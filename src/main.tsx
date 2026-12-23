@@ -20,6 +20,9 @@ import { AUTH_PATHS } from '../shared/authLanguagePath';
 import { APP_RENDERED_PATHS, splitAppPath } from '../shared/siteLanguages';
 import { loadAuthPages } from './features/site/authPagesLoader';
 import { prepareAuthLanguage } from './features/site/authLanguage';
+import { APP_SIGN_IN_PATH } from './features/site/appSignIn';
+import { prepareAppSignInLanguage } from './features/i18n/interfaceLanguage';
+import { openDesktopWindow } from './features/i18n/desktopStartup';
 import { captureEmbeddedLandingStats } from './features/site/embeddedLandingStats';
 import { isTauriEnvironment } from './services/desktop/desktopBridge';
 import { installExternalLinkInterceptor } from './services/desktop/externalLinkInterceptor';
@@ -62,6 +65,11 @@ if (!isTauriEnvironment() && page.code !== 'ru') {
   // Keep the styled, disabled server form until its lazy module AND CSS are
   // ready. Otherwise createRoot commits an empty Suspense fallback in between.
   void loadAuthPages().then(mountApp);
+} else if (!isTauriEnvironment() && window.location.pathname === APP_SIGN_IN_PATH) {
+  // B874: открывается из приложения, поэтому язык — у браузера, а не у адреса.
+  void prepareAppSignInLanguage(navigator.languages)
+    .catch(() => undefined)
+    .then(mountApp);
 } else if (!isTauriEnvironment()) {
   // B577: a public page is loaded before the mount, so createRoot replaces the
   // prerendered page with the same page in one commit, never with an empty root.
@@ -69,7 +77,8 @@ if (!isTauriEnvironment() && page.code !== 'ru') {
     .catch(() => undefined)
     .then(mountApp);
 } else {
-  mountApp();
+  // B874: до входа окно говорит на языке системы и открывается не позже чем через 1,5 с.
+  void openDesktopWindow(mountApp);
 }
 
 if (isTauriEnvironment()) {

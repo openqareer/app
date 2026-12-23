@@ -1,4 +1,6 @@
 import {
+  acceptedInterfaceLanguage,
+  INTERFACE_LANGUAGES,
   isCabinetLanguage,
   SOURCE_LANGUAGE,
   type CabinetLanguage,
@@ -9,7 +11,8 @@ import {
   authLanguageForHtmlLang,
   type AuthLanguage,
 } from '../../../shared/authLanguagePath';
-import { isTauriEnvironment } from '../../services/desktop/desktopBridge';
+import { invokeDesktopCommand, isTauriEnvironment } from '../../services/desktop/desktopBridge';
+import { desktopLanguages } from './systemLanguages';
 
 /** Подсказка до ответа `/auth/me`: словарь нужен раньше, чем исполнятся модули кабинета. */
 export const INTERFACE_LANGUAGE_KEY = 'oq_interface_language';
@@ -33,15 +36,41 @@ function rememberLanguage(language: CabinetLanguage): void {
   } catch {
     // Хранилище закрыто: страница остаётся на русском.
   }
+  tellShell(language);
 }
 
-async function applyDictionary(language: TranslatedLanguage): Promise<void> {
+/** B874: меню в трее и индикатор записи пишет оболочка приложения, язык ей нужен тот же. */
+function tellShell(language: CabinetLanguage): void {
+  if (!isTauriEnvironment()) return;
+  const shellLanguage = language === SOURCE_LANGUAGE ? 'ru' : 'en';
+  void invokeDesktopCommand('set_shell_language', { language: shellLanguage }).catch(
+    () => undefined,
+  );
+}
+
+/**
+ * B874: без аккаунта язык берётся у системы, по правилу `/` на сайте (22.12): русский, если он
+ * есть в списке где угодно, иначе первый из наших языков в нём, затем английский.
+ */
+function signedOutLanguage(tags: readonly string[]): CabinetLanguage {
+  const list = tags.join(',');
+  if (acceptedInterfaceLanguage(list, [SOURCE_LANGUAGE])) return SOURCE_LANGUAGE;
+  return acceptedInterfaceLanguage(list, INTERFACE_LANGUAGES) ?? 'en';
+}
+
+/** `isStale` — окно уже нарисовано: словарь, приехавший поздно, перевёл бы его наполовину. */
+async function applyDictionary(
+  language: TranslatedLanguage,
+  isStale: () => boolean = () => false,
+): Promise<void> {
   try {
     const [{ activateDictionary }, { DICTIONARIES }] = await Promise.all([
       import('./activateDictionary'),
       import('./dictionaries'),
     ]);
     const { messages } = await DICTIONARIES[language]();
+    // Отметку языка для нарисованного окна ставит тот, кто его рисовал.
+    if (isStale()) return;
     activateDictionary(language, messages);
     document.documentElement.lang = language;
   } catch {
@@ -50,9 +79,9 @@ async function applyDictionary(language: TranslatedLanguage): Promise<void> {
 }
 
 /** Готовит язык до загрузки кабинета; для русского ждать нечего — `null`. */
-export function prepareInterfaceLanguage(): Promise<void> | null {
+export function prepareInterfaceLanguage(isStale?: () => boolean): Promise<void> | null {
   loadedLanguage = rememberedLanguage();
-  return loadedLanguage === SOURCE_LANGUAGE ? null : applyDictionary(loadedLanguage);
+  return loadedLanguage === SOURCE_LANGUAGE ? null : applyDictionary(loadedLanguage, isStale);
 }
 
 /**
@@ -65,7 +94,43 @@ export function markLoadedLanguage(language: CabinetLanguage): void {
 
 /** Человек вышел: следующему на этом устройстве чужой язык не достаётся. */
 export function forgetInterfaceLanguage(): void {
-  rememberLanguage(SOURCE_LANGUAGE);
+  if (!isTauriEnvironment()) {
+    rememberLanguage(SOURCE_LANGUAGE);
+    return;
+  }
+  void desktopLanguages().then((tags) => {
+    // Пока словарь не грузили, окно говорит по-русски.
+    loadedLanguage ??= SOURCE_LANGUAGE;
+    syncInterfaceLanguage(signedOutLanguage(tags));
+  });
+}
+
+/**
+ * B874: запуск приложения, до первой отрисовки. Без сохранённого входа окно говорит на языке
+ * системы. Русскому ждать нечего: словарь не грузится, и вход в аккаунт на другом языке
+ * обходится без перезагрузки.
+ */
+export async function prepareDesktopSignInLanguage(
+  hasSession: boolean,
+  isLate: () => boolean = () => false,
+): Promise<void> {
+  if (isLate()) return;
+  if (!hasSession) {
+    const tags = await desktopLanguages();
+    // Окно уже нарисовано: запомненный язык посреди сеанса не меняем.
+    if (isLate()) return;
+    rememberLanguage(signedOutLanguage(tags));
+  } else tellShell(rememberedLanguage());
+  if (rememberedLanguage() !== SOURCE_LANGUAGE) await prepareInterfaceLanguage(isLate);
+}
+
+/**
+ * B874: страница «Войти в приложение» в браузере говорит на языке браузера. Загруженным
+ * кабинетом это не считается: иначе русский аккаунт перезагружал бы страницу по кругу.
+ */
+export async function prepareAppSignInLanguage(tags: readonly string[]): Promise<void> {
+  const language = signedOutLanguage(tags);
+  if (language !== SOURCE_LANGUAGE) await applyDictionary(language);
 }
 
 /**
@@ -94,6 +159,7 @@ export function syncInterfaceLanguage(
  * Пока почта не подтверждена, язык держит адрес страницы: с /en/signup код из письма вводят
  * по-английски, даже если язык аккаунта не записан. С русского адреса аккаунт на другом языке
  * уходит на свою страницу подтверждения. После подтверждения язык берётся из аккаунта.
+ * В приложении адресов языков нет: до подтверждения окно держит тот язык, на котором открылось.
  * B874: публичная страница под префиксом языка (`pagePath` не из входа) говорит на языке
  * адреса, поэтому вошедший остаётся на ней и видит свою кнопку кабинета.
  */
@@ -104,10 +170,8 @@ export function syncSessionLanguage(
 ): boolean {
   if (pageLanguage !== 'ru' && !AUTH_PATHS.includes(pagePath)) return false;
   if (session.emailVerified === false) {
-    if (pageLanguage !== 'ru') return false;
-    const own = isTauriEnvironment()
-      ? undefined
-      : authLanguageForHtmlLang(session.interfaceLanguage ?? SOURCE_LANGUAGE);
+    if (pageLanguage !== 'ru' || isTauriEnvironment()) return false;
+    const own = authLanguageForHtmlLang(session.interfaceLanguage ?? SOURCE_LANGUAGE);
     if (own) {
       window.location.replace(`/${own}/verify-email`);
       return true;

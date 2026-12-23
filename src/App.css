@@ -100,3 +100,24 @@ textarea:focus-visible {
   padding: 24px;
   overflow-y: auto;
 }
+
+/* B874: окно приложения не на русском рисует вход без кабинета под ним, а значит без
+   career-shell.css, где стоит логотип. Значения те же. */
+.desktop-auth-overlay .brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.44em;
+  font-size: var(--career-text-md, 1rem);
+  font-weight: 720;
+  letter-spacing: -0.028em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.desktop-auth-overlay .brand-lockup-open {
+  color: var(--brand-ink);
+}
+
+.desktop-auth-overlay .brand-lockup-qareer {
+  color: var(--brand-core);
+}

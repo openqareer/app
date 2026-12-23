@@ -1096,6 +1096,7 @@
 "Другой вариант не собрался. Попробуйте позже.":["Impossible d’écrire une autre version. Réessayez plus tard."],\
 "Проверьте правку.":["Vérifiez votre modification."],\
 "Такой правки больше нет. Откройте разбор заново.":["Cette modification n’est plus disponible. Rouvrez l’analyse."],\
+"hh.ru не подтвердил отклик. Проверьте его на hh.ru.":["hh.ru n’a pas confirmé votre candidature. Vérifiez-la sur hh.ru."],\
 "hh.ru просил проверку. Следующий отклик через hh.ru — через час.":["hh.ru a demandé une vérification. Vous pourrez postuler de nouveau via hh.ru dans une heure."],\
 "Вы уже откликнулись на эту вакансию через hh.ru.":["Vous avez déjà postulé à cette offre via hh.ru."],\
 "Выберите резюме hh.ru.":["Choisissez un CV hh.ru."],\
@@ -1247,6 +1248,10 @@
 "Список предложений изменился. Обновите экран.":["Les suggestions ont changé. Actualisez la page."],\
 "Список фактов изменился.":["La liste des faits a changé."],\
 "Фактов для добавления нет.":["Aucun fait à ajouter."],\
+"Вы запросили удаление данных: вход закрыт, {day} они сотрутся. Чтобы вернуть аккаунт, напишите на privacy@openqareer.com.":["Vous avez demandé la suppression de vos données : la connexion est fermée et les données seront effacées le ",["day"],". Pour récupérer votre compte, écrivez à privacy@openqareer.com."],\
+"Проверьте формат и длину переданных данных.":["Vérifiez le format et la longueur des données saisies."],\
+"Сервис не завершил запрос. Повторите попытку позже.":["La demande n’a pas pu aboutir. Réessayez plus tard."],\
+"Хранилище занято обновлением вакансий. Повторите через несколько секунд.":["Les offres sont en cours de mise à jour. Réessayez dans quelques secondes."],\
 "Список вакансий не распознан.":["Impossible de lire la liste des offres."],\
 "Введите 6 цифр из письма.":["Saisissez les 6 chiffres reçus par e-mail."],\
 "Документы обновились, пока была открыта страница. Обновите страницу и примите действующую редакцию.":["Les documents ont été mis à jour pendant que la page était ouverte. Rechargez la page et acceptez la version en vigueur."],\
@@ -2660,6 +2665,7 @@
 "Своё пожелание":["Votre propre demande"],\
 "Сделать вариант":["Créer une version"],\
 "Отправить":["Envoyer"],\
+"{host} не подтвердил отклик. Проверьте его на {host}.":[["host"]," n’a pas confirmé votre candidature. Vérifiez-la sur ",["host"],"."],\
 "Не получилось. Повторите.":["Ça n’a pas marché. Réessayez."],\
 "Не ушёл":["Cela n’a pas été envoyé"],\
 "Отклик точно не ушёл?":["Cela n’a-t-il vraiment pas été envoyé ?"],\
@@ -2668,7 +2674,6 @@
 "Код из письма на почте":["Code reçu par e-mail"],\
 "Код не отправлен. Повторите.":["Le code n’a pas été envoyé. Réessayez."],\
 "Неверный код":["Code incorrect"],\
-"{host} не подтвердил отклик. Проверьте его на {host}.":[["host"]," n’a pas confirmé votre candidature. Vérifiez-la sur ",["host"],"."],\
 "{host} не принял отклик.":[["host"]," n’a pas accepté votre candidature."],\
 "{host} не принял письмо. Повторите.":[["host"]," n’a pas accepté la lettre. Réessayez."],\
 "{host} не принял резюме. Повторите.":[["host"]," n’a pas accepté le CV. Réessayez."],\
@@ -2757,7 +2762,6 @@
 "Резюме hh.ru «{title}»":["CV hh.ru « ",["title"]," »"],\
 "hh.ru не загрузился, отклик не отправлен. Повторите.":["hh.ru ne s’est pas chargé, votre candidature n’a donc pas été envoyée. Réessayez."],\
 "hh.ru не открыл окно отклика. Повторите.":["hh.ru n’a pas ouvert la fenêtre de candidature. Réessayez."],\
-"hh.ru не подтвердил отклик. Проверьте его на hh.ru.":["hh.ru n’a pas confirmé votre candidature. Vérifiez-la sur hh.ru."],\
 "hh.ru не принял отклик.":["hh.ru n’a pas accepté votre candidature."],\
 "hh.ru не сохранил ответы анкеты, отклик не отправлен. Повторите.":["hh.ru n’a pas enregistré vos réponses, votre candidature n’a donc pas été envoyée. Réessayez."],\
 "hh.ru покажет ваше резюме работодателям из другой страны. Разрешить и откликнуться?":["hh.ru montrera votre CV aux employeurs d’un autre pays. Autoriser et postuler ?"],\
@@ -5893,6 +5897,17 @@
 "LinkedIn показывает проверку — пройдите её в окне входа.":["LinkedIn affiche une vérification. Effectuez-la dans la fenêtre de connexion."],\
 "Вход выполнен, но OpenQareer не узнаёт страницу LinkedIn. Откройте свой профиль в окне LinkedIn или загрузите PDF-экспорт профиля.":["Vous êtes connecté, mais OpenQareer ne reconnaît pas la page LinkedIn. Ouvrez votre profil dans la fenêtre LinkedIn ou importez un export PDF de votre profil."],\
 "Ждём, пока вы войдёте в LinkedIn в открывшемся окне.":["En attente de votre connexion à LinkedIn dans la fenêtre qui vient de s’ouvrir."],\
+"В отклике появился новый ответ работодателя.":["Un employeur a répondu à l’une de vos candidatures."],\
+"В подборке появились вакансии по выбранной роли.":["De nouvelles offres pour votre poste figurent dans les offres recommandées."],\
+"Ещё {count, plural, one {# новое событие} few {# новых события} many {# новых событий} other {# новых событий}}.":[["count","plural",{"one":["#"," autre nouveauté"],"other":["#"," autres nouveautés"]}],"."],\
+"Новые подходящие вакансии":["Nouvelles offres pour vous"],\
+"не удалось изменить настройку":["impossible de modifier le réglage"],\
+"не удалось подключить пункт меню":["impossible d’activer l’élément de menu"],\
+"не удалось показать тестовое уведомление: {reason}":["impossible d’afficher la notification de test : ",["reason"]],\
+"не удалось показать уведомление: {reason}":["impossible d’afficher la notification : ",["reason"]],\
+"не удалось проверить разрешение":["impossible de vérifier l’autorisation"],\
+"сбой службы уведомлений":["erreur du service de notifications"],\
+"Уведомления OpenQareer включены":["Les notifications OpenQareer sont activées"],\
 "Введите код из приложения-аутентификатора.":["Saisissez le code de votre application d’authentification."],\
 "Не удалось получить ответ полностью. Повторите попытку.":["Impossible de récupérer la réponse complète. Veuillez réessayer."],\
 "Не удалось связаться с сервисом. Проверьте соединение и повторите.":["Impossible de joindre OpenQareer. Vérifiez votre connexion et réessayez."],\
@@ -5952,6 +5967,10 @@
 "Смотрим старые сохранённые версии выбранных вами страниц: в них остаётся то, что вы уже удалили или исправили.":["Nous consultons d’anciennes versions enregistrées des pages que vous choisissez : elles conservent encore ce que vous avez depuis supprimé ou corrigé."],\
 "Учётные данные и сессионные параметры хранятся в зашифрованном виде и никогда не передаются третьим лицам.":["Les identifiants et les données de session sont stockés chiffrés et ne sont jamais transmis à des tiers."],\
 "Фоновая активность в подключённом профиле":["Activité en arrière-plan dans votre profil connecté"],\
+"Вход устарел. Войдите снова, один раз для всего приложения.":["Votre session a expiré. Reconnectez-vous, une seule fois pour toute l’app."],\
+"Не удалось войти: сервер не ответил. Данные не потеряны.":["Connexion impossible : le serveur n’a pas répondu. Vos données ne sont pas perdues."],\
+"Произошла непредвиденная ошибка при отображении раздела. Ваши сохранённые данные в безопасности.":["Une erreur inattendue s’est produite à l’affichage de cette section. Vos données enregistrées sont en sécurité."],\
+"Технические подробности":["Détails techniques"],\
 "Автор":["Auteur"],\
 "Контакты и документы":["Contacts et documents"],\
 "Начать бесплатно":["Commencer gratuitement"],\
@@ -5960,6 +5979,12 @@
 "Почта поддержки":["E-mail de l’assistance"],\
 "Связаться":["Nous contacter"],\
 "Согласие на обработку персональных данных":["Consentement au traitement des données personnelles"],\
+"Аккаунт {name}":["Compte ",["name"]],\
+"Войти в приложение OpenQareer на этом Mac":["Se connecter à l’app OpenQareer sur ce Mac"],\
+"Вход в приложение":["Connexion à l’app"],\
+"Можно вернуться в приложение.":["Vous pouvez revenir à l’app."],\
+"Не удалось войти. Начните вход в приложении заново.":["Connexion impossible. Recommencez depuis l’app."],\
+"Открыть приложение":["Ouvrir l’app"],\
 "Показать пароль":["Afficher le mot de passe"],\
 "Скрыть пароль":["Masquer le mot de passe"],\
 ", в том числе на передачу данных за границу.":[", y compris au transfert de mes données à l’étranger."],\

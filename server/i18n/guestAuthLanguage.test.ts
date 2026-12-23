@@ -17,6 +17,16 @@ async function app() {
     subject: emailVerificationSubject(),
     error: new AuthEmailVerificationInvalidCodeError().message,
   }));
+  // Так отказывает лимит частоты: в `onRequest`, ещё до разбора тела.
+  server.post(
+    '/api/v1/auth/refused-early',
+    {
+      onRequest: async () => {
+        throw new AuthEmailVerificationInvalidCodeError();
+      },
+    },
+    async () => ({}),
+  );
   server.post('/api/v1/other/probe', async () => ({ subject: emailVerificationSubject() }));
   return server;
 }
@@ -45,6 +55,18 @@ describe('guest auth language', () => {
     });
     expect(response.json<{ subject: string }>().subject).toBe(
       'Код подтверждения email — OpenQareer',
+    );
+  });
+
+  it('answers in the page language when the request is refused before its body is read', async () => {
+    const server = await app();
+    const response = await server.inject({
+      method: 'POST',
+      url: '/api/v1/auth/refused-early',
+      headers: { 'x-openqareer-page-language': 'en' },
+    });
+    expect(response.json<{ message: string }>().message).toBe(
+      "That code doesn't match. Check the email and try again.",
     );
   });
 

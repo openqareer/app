@@ -4396,6 +4396,10 @@ msgid "Такой правки больше нет. Откройте разбо�
 msgstr "Diese Änderung ist nicht mehr verfügbar. Öffnen Sie die Auswertung erneut."
 
 #. js-lingui-explicit-id
+msgid "hh.ru не подтвердил отклик. Проверьте его на hh.ru."
+msgstr "hh.ru hat Ihre Bewerbung nicht bestätigt. Prüfen Sie sie auf hh.ru."
+
+#. js-lingui-explicit-id
 msgid "hh.ru просил проверку. Следующий отклик через hh.ru — через час."
 msgstr "hh.ru hat eine Prüfung verlangt. In einer Stunde können Sie sich wieder über hh.ru bewerben."
 
@@ -4998,6 +5002,22 @@ msgstr "Die Liste der Fakten hat sich geändert."
 #. js-lingui-explicit-id
 msgid "Фактов для добавления нет."
 msgstr "Es gibt keine Fakten zum Hinzufügen."
+
+#. js-lingui-explicit-id
+msgid "Вы запросили удаление данных: вход закрыт, {day} они сотрутся. Чтобы вернуть аккаунт, напишите на privacy@openqareer.com."
+msgstr "Sie haben die Löschung Ihrer Daten beantragt: Die Anmeldung ist gesperrt, die Daten werden am {day} gelöscht. Um Ihr Konto zurückzuerhalten, schreiben Sie an privacy@openqareer.com."
+
+#. js-lingui-explicit-id
+msgid "Проверьте формат и длину переданных данных."
+msgstr "Prüfen Sie Format und Länge Ihrer Eingaben."
+
+#. js-lingui-explicit-id
+msgid "Сервис не завершил запрос. Повторите попытку позже."
+msgstr "Die Anfrage konnte nicht abgeschlossen werden. Versuchen Sie es später erneut."
+
+#. js-lingui-explicit-id
+msgid "Хранилище занято обновлением вакансий. Повторите через несколько секунд."
+msgstr "Die Stellenangebote werden gerade aktualisiert. Versuchen Sie es in einigen Sekunden erneut."
 
 #. js-lingui-explicit-id
 msgid "Список вакансий не распознан."
@@ -10652,6 +10672,10 @@ msgid "Отправить"
 msgstr "Senden"
 
 #. js-lingui-explicit-id
+msgid "{host} не подтвердил отклик. Проверьте его на {host}."
+msgstr "{host} hat Ihre Bewerbung nicht bestätigt. Prüfen Sie sie auf {host}."
+
+#. js-lingui-explicit-id
 msgid "Не получилось. Повторите."
 msgstr "Das hat nicht geklappt. Versuchen Sie es erneut."
 
@@ -10682,10 +10706,6 @@ msgstr "Der Code wurde nicht gesendet. Versuchen Sie es erneut."
 #. js-lingui-explicit-id
 msgid "Неверный код"
 msgstr "Falscher Code"
-
-#. js-lingui-explicit-id
-msgid "{host} не подтвердил отклик. Проверьте его на {host}."
-msgstr "{host} hat Ihre Bewerbung nicht bestätigt. Prüfen Sie sie auf {host}."
 
 #. js-lingui-explicit-id
 msgid "{host} не принял отклик."
@@ -11038,10 +11058,6 @@ msgstr "hh.ru wurde nicht geladen, daher wurde Ihre Bewerbung nicht gesendet. Ve
 #. js-lingui-explicit-id
 msgid "hh.ru не открыл окно отклика. Повторите."
 msgstr "hh.ru hat das Bewerbungsfenster nicht geöffnet. Versuchen Sie es erneut."
-
-#. js-lingui-explicit-id
-msgid "hh.ru не подтвердил отклик. Проверьте его на hh.ru."
-msgstr "hh.ru hat Ihre Bewerbung nicht bestätigt. Prüfen Sie sie auf hh.ru."
 
 #. js-lingui-explicit-id
 msgid "hh.ru не принял отклик."
@@ -23584,6 +23600,50 @@ msgid "Ждём, пока вы войдёте в LinkedIn в открывшем�
 msgstr "Wir warten, bis Sie sich im geöffneten Fenster bei LinkedIn anmelden."
 
 #. js-lingui-explicit-id
+msgid "В отклике появился новый ответ работодателя."
+msgstr "Zu einer Ihrer Bewerbungen hat ein Arbeitgeber geantwortet."
+
+#. js-lingui-explicit-id
+msgid "В подборке появились вакансии по выбранной роли."
+msgstr "Unter den Treffern gibt es neue Stellen für Ihre gewählte Rolle."
+
+#. js-lingui-explicit-id
+msgid "Ещё {count, plural, one {# новое событие} few {# новых события} many {# новых событий} other {# новых событий}}."
+msgstr "{count, plural, one {# weitere neue Meldung} other {# weitere neue Meldungen}}."
+
+#. js-lingui-explicit-id
+msgid "Новые подходящие вакансии"
+msgstr "Neue passende Stellen"
+
+#. js-lingui-explicit-id
+msgid "не удалось изменить настройку"
+msgstr "Einstellung konnte nicht geändert werden"
+
+#. js-lingui-explicit-id
+msgid "не удалось подключить пункт меню"
+msgstr "Menüpunkt konnte nicht verbunden werden"
+
+#. js-lingui-explicit-id
+msgid "не удалось показать тестовое уведомление: {reason}"
+msgstr "Testmitteilung konnte nicht angezeigt werden: {reason}"
+
+#. js-lingui-explicit-id
+msgid "не удалось показать уведомление: {reason}"
+msgstr "Mitteilung konnte nicht angezeigt werden: {reason}"
+
+#. js-lingui-explicit-id
+msgid "не удалось проверить разрешение"
+msgstr "Berechtigung konnte nicht geprüft werden"
+
+#. js-lingui-explicit-id
+msgid "сбой службы уведомлений"
+msgstr "Fehler im Mitteilungsdienst"
+
+#. js-lingui-explicit-id
+msgid "Уведомления OpenQareer включены"
+msgstr "OpenQareer-Mitteilungen sind aktiviert"
+
+#. js-lingui-explicit-id
 msgid "Введите код из приложения-аутентификатора."
 msgstr "Geben Sie den Code aus Ihrer Authentifizierungs-App ein."
 
@@ -23820,6 +23880,22 @@ msgid "Фоновая активность в подключённом проф�
 msgstr "Hintergrundaktivität in Ihrem verbundenen Profil"
 
 #. js-lingui-explicit-id
+msgid "Вход устарел. Войдите снова, один раз для всего приложения."
+msgstr "Ihre Anmeldung ist abgelaufen. Melden Sie sich erneut an, einmal für die ganze App."
+
+#. js-lingui-explicit-id
+msgid "Не удалось войти: сервер не ответил. Данные не потеряны."
+msgstr "Die Anmeldung ist fehlgeschlagen: Der Server hat nicht geantwortet. Ihre Daten sind nicht verloren."
+
+#. js-lingui-explicit-id
+msgid "Произошла непредвиденная ошибка при отображении раздела. Ваши сохранённые данные в безопасности."
+msgstr "Beim Anzeigen dieses Bereichs ist ein unerwarteter Fehler aufgetreten. Ihre gespeicherten Daten sind sicher."
+
+#. js-lingui-explicit-id
+msgid "Технические подробности"
+msgstr "Technische Details"
+
+#. js-lingui-explicit-id
 msgid "Автор"
 msgstr "Autor"
 
@@ -23850,6 +23926,30 @@ msgstr "Kontakt aufnehmen"
 #. js-lingui-explicit-id
 msgid "Согласие на обработку персональных данных"
 msgstr "Einwilligung in die Verarbeitung personenbezogener Daten"
+
+#. js-lingui-explicit-id
+msgid "Аккаунт {name}"
+msgstr "Konto {name}"
+
+#. js-lingui-explicit-id
+msgid "Войти в приложение OpenQareer на этом Mac"
+msgstr "In der OpenQareer-App auf diesem Mac anmelden"
+
+#. js-lingui-explicit-id
+msgid "Вход в приложение"
+msgstr "Anmeldung in der App"
+
+#. js-lingui-explicit-id
+msgid "Можно вернуться в приложение."
+msgstr "Sie können zur App zurückkehren."
+
+#. js-lingui-explicit-id
+msgid "Не удалось войти. Начните вход в приложении заново."
+msgstr "Die Anmeldung ist fehlgeschlagen. Starten Sie die Anmeldung in der App neu."
+
+#. js-lingui-explicit-id
+msgid "Открыть приложение"
+msgstr "App öffnen"
 
 #. js-lingui-explicit-id
 msgid "Показать пароль"

@@ -1,4 +1,6 @@
 import type { TranslatedLanguageCode } from '../../shared/guides/localized';
+import { dayMonth } from '../../shared/i18n/dates';
+import { t } from '../../shared/i18n/t';
 import { applyPriceCurrency } from '../../shared/priceCurrencyHtml';
 import type { PageCurrency } from '../billing/pageCurrency';
 import { AuthAccountDeletionRequestedError } from '../auth/authErrors';
@@ -480,16 +482,16 @@ function respondDeletionRequested(
   reply: FastifyReply,
 ): FastifyReply | null {
   if (!(error instanceof AuthAccountDeletionRequestedError)) return null;
-  const day = new Date(error.purgeAfter).toLocaleDateString('ru-RU', {
-    day: 'numeric',
-    month: 'long',
-  });
+  const day = dayMonth(new Date(error.purgeAfter));
   return sendError(
     reply,
     request,
     403,
     'account_deletion_requested',
-    `Вы запросили удаление данных: вход закрыт, ${day} они сотрутся. Чтобы вернуть аккаунт, напишите на privacy@openqareer.com.`,
+    t(
+      'Вы запросили удаление данных: вход закрыт, {day} они сотрутся. Чтобы вернуть аккаунт, напишите на privacy@openqareer.com.',
+      { day },
+    ),
     false,
   );
 }
@@ -505,7 +507,7 @@ function respondKnownError(
       request,
       422,
       'validation_failed',
-      'Проверьте формат и длину переданных данных.',
+      t('Проверьте формат и длину переданных данных.'),
       false,
     );
   }
@@ -589,7 +591,7 @@ function sendStorageBusy(
     request,
     503,
     'storage_busy',
-    'Хранилище занято обновлением вакансий. Повторите через несколько секунд.',
+    t('Хранилище занято обновлением вакансий. Повторите через несколько секунд.'),
     true,
   );
 }
@@ -636,7 +638,7 @@ function handleRouteError(
     request,
     500,
     'internal_error',
-    'Сервис не завершил запрос. Повторите попытку позже.',
+    t('Сервис не завершил запрос. Повторите попытку позже.'),
     true,
   );
 }

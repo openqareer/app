@@ -1096,6 +1096,7 @@
 "Другой вариант не собрался. Попробуйте позже.":["Não foi possível escrever outra versão. Tente de novo mais tarde."],\
 "Проверьте правку.":["Confira sua edição."],\
 "Такой правки больше нет. Откройте разбор заново.":["Esta edição não está mais disponível. Abra a análise de novo."],\
+"hh.ru не подтвердил отклик. Проверьте его на hh.ru.":["O hh.ru não confirmou sua candidatura. Confira no hh.ru."],\
 "hh.ru просил проверку. Следующий отклик через hh.ru — через час.":["O hh.ru pediu uma verificação. Você poderá se candidatar de novo pelo hh.ru em uma hora."],\
 "Вы уже откликнулись на эту вакансию через hh.ru.":["Você já se candidatou a esta vaga pelo hh.ru."],\
 "Выберите резюме hh.ru.":["Escolha um currículo do hh.ru."],\
@@ -1247,6 +1248,10 @@
 "Список предложений изменился. Обновите экран.":["As sugestões mudaram. Atualize a página."],\
 "Список фактов изменился.":["A lista de fatos mudou."],\
 "Фактов для добавления нет.":["Não há fatos para adicionar."],\
+"Вы запросили удаление данных: вход закрыт, {day} они сотрутся. Чтобы вернуть аккаунт, напишите на privacy@openqareer.com.":["Você pediu a exclusão dos seus dados: o acesso está fechado e os dados serão apagados em ",["day"],". Para recuperar a conta, escreva para privacy@openqareer.com."],\
+"Проверьте формат и длину переданных данных.":["Verifique o formato e o tamanho dos dados informados."],\
+"Сервис не завершил запрос. Повторите попытку позже.":["Não conseguimos concluir o pedido. Tente de novo mais tarde."],\
+"Хранилище занято обновлением вакансий. Повторите через несколько секунд.":["As vagas estão sendo atualizadas. Tente de novo em alguns segundos."],\
 "Список вакансий не распознан.":["Não foi possível ler a lista de vagas."],\
 "Введите 6 цифр из письма.":["Digite os 6 dígitos do e-mail."],\
 "Документы обновились, пока была открыта страница. Обновите страницу и примите действующую редакцию.":["Os documentos foram atualizados enquanto a página estava aberta. Recarregue a página e aceite a versão atual."],\
@@ -2660,6 +2665,7 @@
 "Своё пожелание":["Seu próprio pedido"],\
 "Сделать вариант":["Criar uma versão"],\
 "Отправить":["Enviar"],\
+"{host} не подтвердил отклик. Проверьте его на {host}.":[["host"]," não confirmou sua candidatura. Confira em ",["host"],"."],\
 "Не получилось. Повторите.":["Não funcionou. Tente de novo."],\
 "Не ушёл":["Não foi enviada"],\
 "Отклик точно не ушёл?":["Tem certeza de que não foi enviada?"],\
@@ -2668,7 +2674,6 @@
 "Код из письма на почте":["Código do e-mail"],\
 "Код не отправлен. Повторите.":["O código não foi enviado. Tente de novo."],\
 "Неверный код":["Código incorreto"],\
-"{host} не подтвердил отклик. Проверьте его на {host}.":[["host"]," não confirmou sua candidatura. Confira em ",["host"],"."],\
 "{host} не принял отклик.":[["host"]," não aceitou sua candidatura."],\
 "{host} не принял письмо. Повторите.":[["host"]," não aceitou a carta. Tente de novo."],\
 "{host} не принял резюме. Повторите.":[["host"]," não aceitou o currículo. Tente de novo."],\
@@ -2757,7 +2762,6 @@
 "Резюме hh.ru «{title}»":["Currículo do hh.ru “",["title"],"”"],\
 "hh.ru не загрузился, отклик не отправлен. Повторите.":["O hh.ru não carregou, então sua candidatura não foi enviada. Tente de novo."],\
 "hh.ru не открыл окно отклика. Повторите.":["O hh.ru não abriu a janela da candidatura. Tente de novo."],\
-"hh.ru не подтвердил отклик. Проверьте его на hh.ru.":["O hh.ru não confirmou sua candidatura. Confira no hh.ru."],\
 "hh.ru не принял отклик.":["O hh.ru não aceitou sua candidatura."],\
 "hh.ru не сохранил ответы анкеты, отклик не отправлен. Повторите.":["O hh.ru não salvou suas respostas, então sua candidatura não foi enviada. Tente de novo."],\
 "hh.ru покажет ваше резюме работодателям из другой страны. Разрешить и откликнуться?":["O hh.ru vai mostrar seu currículo a empregadores de outro país. Permitir e se candidatar?"],\
@@ -5893,6 +5897,17 @@
 "LinkedIn показывает проверку — пройдите её в окне входа.":["O LinkedIn está mostrando uma verificação. Conclua-a na janela de login."],\
 "Вход выполнен, но OpenQareer не узнаёт страницу LinkedIn. Откройте свой профиль в окне LinkedIn или загрузите PDF-экспорт профиля.":["Você entrou, mas o OpenQareer não reconhece a página do LinkedIn. Abra seu perfil na janela do LinkedIn ou envie uma exportação do seu perfil em PDF."],\
 "Ждём, пока вы войдёте в LinkedIn в открывшемся окне.":["Aguardando você entrar no LinkedIn na janela que foi aberta."],\
+"В отклике появился новый ответ работодателя.":["Uma empresa respondeu a uma das suas candidaturas."],\
+"В подборке появились вакансии по выбранной роли.":["Há vagas novas para o seu cargo nas recomendadas."],\
+"Ещё {count, plural, one {# новое событие} few {# новых события} many {# новых событий} other {# новых событий}}.":[["count","plural",{"one":["Mais ","#"," novidade"],"other":["Mais ","#"," novidades"]}],"."],\
+"Новые подходящие вакансии":["Novas vagas para você"],\
+"не удалось изменить настройку":["não foi possível alterar o ajuste"],\
+"не удалось подключить пункт меню":["não foi possível ativar o item do menu"],\
+"не удалось показать тестовое уведомление: {reason}":["não foi possível mostrar a notificação de teste: ",["reason"]],\
+"не удалось показать уведомление: {reason}":["não foi possível mostrar a notificação: ",["reason"]],\
+"не удалось проверить разрешение":["não foi possível verificar a permissão"],\
+"сбой службы уведомлений":["erro no serviço de notificações"],\
+"Уведомления OpenQareer включены":["As notificações do OpenQareer estão ativadas"],\
 "Введите код из приложения-аутентификатора.":["Digite o código do seu app autenticador."],\
 "Не удалось получить ответ полностью. Повторите попытку.":["Não foi possível obter a resposta completa. Tente novamente."],\
 "Не удалось связаться с сервисом. Проверьте соединение и повторите.":["Não foi possível conectar ao OpenQareer. Confira sua conexão e tente de novo."],\
@@ -5952,6 +5967,10 @@
 "Смотрим старые сохранённые версии выбранных вами страниц: в них остаётся то, что вы уже удалили или исправили.":["Olhamos versões antigas salvas das páginas que você escolher: elas ainda guardam o que você já apagou ou corrigiu."],\
 "Учётные данные и сессионные параметры хранятся в зашифрованном виде и никогда не передаются третьим лицам.":["As credenciais e os dados de sessão são armazenados criptografados e nunca são compartilhados com terceiros."],\
 "Фоновая активность в подключённом профиле":["Atividade em segundo plano no seu perfil conectado"],\
+"Вход устарел. Войдите снова, один раз для всего приложения.":["Sua sessão expirou. Entre novamente, uma vez para o app inteiro."],\
+"Не удалось войти: сервер не ответил. Данные не потеряны.":["Não foi possível entrar: o servidor não respondeu. Seus dados não foram perdidos."],\
+"Произошла непредвиденная ошибка при отображении раздела. Ваши сохранённые данные в безопасности.":["Ocorreu um erro inesperado ao mostrar esta seção. Seus dados salvos estão seguros."],\
+"Технические подробности":["Detalhes técnicos"],\
 "Автор":["Autor"],\
 "Контакты и документы":["Contatos e documentos"],\
 "Начать бесплатно":["Começar grátis"],\
@@ -5960,6 +5979,12 @@
 "Почта поддержки":["E-mail do suporte"],\
 "Связаться":["Fale conosco"],\
 "Согласие на обработку персональных данных":["Consentimento para o tratamento de dados pessoais"],\
+"Аккаунт {name}":["Conta ",["name"]],\
+"Войти в приложение OpenQareer на этом Mac":["Entrar no app OpenQareer neste Mac"],\
+"Вход в приложение":["Entrada no app"],\
+"Можно вернуться в приложение.":["Você já pode voltar ao app."],\
+"Не удалось войти. Начните вход в приложении заново.":["Não foi possível entrar. Recomece a entrada pelo app."],\
+"Открыть приложение":["Abrir o app"],\
 "Показать пароль":["Mostrar senha"],\
 "Скрыть пароль":["Ocultar senha"],\
 ", в том числе на передачу данных за границу.":[", inclusive para a transferência dos meus dados para o exterior."],\

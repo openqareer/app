@@ -10,7 +10,9 @@ import { preview } from 'vite';
 const DESKTOP_DIST = process.argv[2] ?? 'dist-desktop';
 const LANDING_TEXT = /Отклик уйдёт в/u;
 const CRASH_TEXT = /Что-то пошло не так/u;
-const SIGN_IN_TEXT = /Вход в кабинет/u;
+// B874: без аккаунта язык берётся у системы: русский, английский и один из остальных четырёх.
+const SIGN_IN_TEXT = { 'ru-RU': /Вход в кабинет/u, 'en-US': /Sign in/u, 'de-DE': /Anmelden/u };
+const CYRILLIC = /[а-яё]/iu;
 const SESSION = {
   username: 'candidate.test',
   role: 'candidate',
@@ -59,8 +61,8 @@ function watchForProblems(page) {
   return problems;
 }
 
-async function walk(browser, origin, { path, signedIn }) {
-  const context = await browser.newContext({ viewport: VIEWPORT, reducedMotion: 'reduce' });
+async function walk(browser, origin, { path, signedIn, locale = 'ru-RU' }) {
+  const context = await browser.newContext({ viewport: VIEWPORT, reducedMotion: 'reduce', locale });
   await context.addInitScript(fakeTauri);
   const page = await context.newPage();
   const problems = watchForProblems(page);
@@ -94,10 +96,17 @@ async function walk(browser, origin, { path, signedIn }) {
     const shown = await page.getByTestId('career-shell').isVisible();
     assert(shown, `${path}: the cabinet did not render: ${text.slice(0, 200)}`);
   } else {
-    assert(SIGN_IN_TEXT.test(text), `${path}: no sign-in form: ${text.slice(0, 200)}`);
+    assert(SIGN_IN_TEXT[locale].test(text), `${path}: no sign-in form: ${text.slice(0, 200)}`);
+    // Под окном входа не на русском кабинета нет, и его стили не приезжают вместе с ним.
+    const logo = await page
+      .locator('.auth-card .brand-lockup')
+      .evaluate((element) => getComputedStyle(element).display);
+    assert(logo === 'flex', `${path}: unstyled logo for ${locale} (display: ${logo})`);
+    if (locale !== 'ru-RU')
+      assert(!CYRILLIC.test(text), `${path}: Russian text for ${locale}: ${text.slice(0, 200)}`);
   }
   await context.close();
-  return { path, signedIn, frames: painted.length };
+  return { path, signedIn, locale, frames: painted.length };
 }
 
 const rawIndex = await readFile(`${DESKTOP_DIST}/index.html`, 'utf8');
@@ -118,6 +127,9 @@ try {
   for (const signedIn of [false, true]) {
     for (const path of ['/', '/app']) results.push(await walk(browser, origin, { path, signedIn }));
   }
+  for (const locale of ['en-US', 'de-DE'])
+    for (const path of ['/', '/app'])
+      results.push(await walk(browser, origin, { path, signedIn: false, locale }));
   process.stdout.write(`${JSON.stringify({ status: 'pass', results })}\n`);
 } finally {
   await browser.close();

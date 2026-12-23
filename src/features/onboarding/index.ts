@@ -12,11 +12,7 @@ export {
   FirstRunPartialSources,
 } from './FirstRunStates';
 export { useFirstRunSpecialState, type FirstRunSpecialView } from './useFirstRunSpecialState';
-export {
-  SESSION_EXPIRED_TEXT,
-  SESSION_STALE_LABEL,
-  sessionGateState,
-} from './firstRunSpecialState';
+export { sessionExpiredText, SESSION_STALE_LABEL, sessionGateState } from './firstRunSpecialState';
 export {
   filterCities,
   selectCity,

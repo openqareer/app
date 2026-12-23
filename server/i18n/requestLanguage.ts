@@ -52,21 +52,20 @@ export function guestLanguage(request: FastifyRequest): CabinetLanguage | null {
 
 /**
  * B845: один процесс отвечает на разных языках одновременно, поэтому язык живёт в контексте
- * запроса, а не в модуле. Второй вход — после чтения тела: разбор тела продолжается из событий
- * сокета и может потерять контекст, открытый в `onRequest`.
+ * запроса, а не в модуле. Язык гостя известен сразу из заголовка: лимит частоты отказывает уже
+ * в `onRequest`. Второй вход — после чтения тела: разбор тела продолжается из событий сокета
+ * и может потерять контекст, открытый в `onRequest`.
  */
 export function registerRequestLanguage(app: FastifyInstance): void {
   setTranslatorSource(() => translators[requestLanguage()]);
   app.addHook('onRequest', (request, _reply, done) => {
-    const context: LanguageContext = { language: SOURCE_LANGUAGE };
+    const context: LanguageContext = { language: guestLanguage(request) ?? SOURCE_LANGUAGE };
     contexts.set(request, context);
     languageContext.run(context, done);
   });
   app.addHook('preValidation', (request, _reply, done) => {
     const context = contexts.get(request);
     if (!context) return done();
-    const guest = guestLanguage(request);
-    if (guest) context.language = guest;
     languageContext.run(context, done);
   });
 }

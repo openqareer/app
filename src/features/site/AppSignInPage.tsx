@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { t } from '../../../shared/i18n/t';
 import type { AuthUser } from '../coach/coachApi';
 import { AuthCardHeader } from './AuthPageComponents';
 import {
@@ -17,7 +18,6 @@ interface AppSignInPageProps {
 }
 
 const openInPlace = (url: string) => window.location.assign(url);
-const PAGE_TITLE = 'Вход в приложение | OpenQareer';
 
 /**
  * B755: «Войти в приложение openqareer на этом Mac». Код уходит в приложение только по
@@ -33,7 +33,7 @@ export function AppSignInPage({
   const [sent, setSent] = useState<string | null>(null);
 
   useEffect(() => {
-    document.title = PAGE_TITLE;
+    document.title = `${t('Вход в приложение')} | OpenQareer`;
   }, []);
 
   useEffect(() => {
@@ -41,19 +41,21 @@ export function AppSignInPage({
   }, [request, session, onNavigate]);
 
   if (!request) {
-    return <AppSignInCard onNavigate={onNavigate} subtitle="Начните вход в приложении заново." />;
+    return (
+      <AppSignInCard onNavigate={onNavigate} subtitle={t('Начните вход в приложении заново.')} />
+    );
   }
   if (!session) return <AppSignInCard onNavigate={onNavigate} busy />;
   if (sent) {
     return (
-      <AppSignInCard onNavigate={onNavigate} subtitle="Можно вернуться в приложение.">
+      <AppSignInCard onNavigate={onNavigate} subtitle={t('Можно вернуться в приложение.')}>
         <div className="auth-form">
           <button
             type="button"
             className="site-btn is-primary auth-submit-btn"
             onClick={() => openCallback(sent)}
           >
-            Открыть приложение
+            {t('Открыть приложение')}
           </button>
         </div>
       </AppSignInCard>
@@ -97,12 +99,12 @@ function ChoiceCard({ request, session, onNavigate, onBack }: ChoiceCardProps) {
   return (
     <AppSignInCard
       onNavigate={onNavigate}
-      subtitle={`Аккаунт ${session.email ?? session.username}`}
+      subtitle={t('Аккаунт {name}', { name: session.email ?? session.username })}
     >
       <div className="auth-form">
         {failed ? (
           <p className="auth-field-error" role="alert">
-            Не удалось войти. Начните вход в приложении заново.
+            {t('Не удалось войти. Начните вход в приложении заново.')}
           </p>
         ) : null}
         <button
@@ -111,7 +113,7 @@ function ChoiceCard({ request, session, onNavigate, onBack }: ChoiceCardProps) {
           disabled={busy}
           onClick={() => void signIn()}
         >
-          Войти
+          {t('Войти')}
         </button>
         <button
           type="button"
@@ -119,7 +121,7 @@ function ChoiceCard({ request, session, onNavigate, onBack }: ChoiceCardProps) {
           disabled={busy}
           onClick={() => onBack(appCallbackUrl(request, 'cancel'))}
         >
-          Отмена
+          {t('Отмена')}
         </button>
       </div>
     </AppSignInCard>
@@ -141,7 +143,7 @@ function AppSignInCard({
     <div className="auth-page-container" aria-busy={busy}>
       <div className="auth-card">
         <AuthCardHeader
-          title="Войти в приложение OpenQareer на этом Mac"
+          title={t('Войти в приложение OpenQareer на этом Mac')}
           subtitle={subtitle}
           onNavigate={onNavigate}
         />

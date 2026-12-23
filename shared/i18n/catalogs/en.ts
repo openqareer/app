@@ -1096,6 +1096,7 @@
 "Другой вариант не собрался. Попробуйте позже.":["We couldn’t write another version. Try again later."],\
 "Проверьте правку.":["Check your edit."],\
 "Такой правки больше нет. Откройте разбор заново.":["This edit is no longer available. Open the review again."],\
+"hh.ru не подтвердил отклик. Проверьте его на hh.ru.":["hh.ru didn’t confirm your application. Check it on hh.ru."],\
 "hh.ru просил проверку. Следующий отклик через hh.ru — через час.":["hh.ru asked for a check. You can apply through hh.ru again in an hour."],\
 "Вы уже откликнулись на эту вакансию через hh.ru.":["You’ve already applied to this job through hh.ru."],\
 "Выберите резюме hh.ru.":["Choose an hh.ru resume."],\
@@ -1247,6 +1248,10 @@
 "Список предложений изменился. Обновите экран.":["The suggestions have changed. Refresh the page."],\
 "Список фактов изменился.":["The list of facts has changed."],\
 "Фактов для добавления нет.":["There are no facts to add."],\
+"Вы запросили удаление данных: вход закрыт, {day} они сотрутся. Чтобы вернуть аккаунт, напишите на privacy@openqareer.com.":["You asked us to delete your data: sign-in is closed, and the data will be erased on ",["day"],". To get your account back, write to privacy@openqareer.com."],\
+"Проверьте формат и длину переданных данных.":["Check the format and length of what you entered."],\
+"Сервис не завершил запрос. Повторите попытку позже.":["We couldn’t complete your request. Try again later."],\
+"Хранилище занято обновлением вакансий. Повторите через несколько секунд.":["We’re updating job listings right now. Try again in a few seconds."],\
 "Список вакансий не распознан.":["Couldn’t read the list of jobs."],\
 "Введите 6 цифр из письма.":["Enter the 6 digits from the email."],\
 "Документы обновились, пока была открыта страница. Обновите страницу и примите действующую редакцию.":["The documents were updated while this page was open. Reload the page and accept the current version."],\
@@ -2660,6 +2665,7 @@
 "Своё пожелание":["Your own request"],\
 "Сделать вариант":["Create a version"],\
 "Отправить":["Send"],\
+"{host} не подтвердил отклик. Проверьте его на {host}.":[["host"]," didn’t confirm your application. Check it on ",["host"],"."],\
 "Не получилось. Повторите.":["That didn’t work. Try again."],\
 "Не ушёл":["It wasn’t sent"],\
 "Отклик точно не ушёл?":["Are you sure it wasn’t sent?"],\
@@ -2668,7 +2674,6 @@
 "Код из письма на почте":["Code from the email"],\
 "Код не отправлен. Повторите.":["The code wasn’t sent. Try again."],\
 "Неверный код":["Wrong code"],\
-"{host} не подтвердил отклик. Проверьте его на {host}.":[["host"]," didn’t confirm your application. Check it on ",["host"],"."],\
 "{host} не принял отклик.":[["host"]," didn’t accept your application."],\
 "{host} не принял письмо. Повторите.":[["host"]," didn’t accept the letter. Try again."],\
 "{host} не принял резюме. Повторите.":[["host"]," didn’t accept the resume. Try again."],\
@@ -2757,7 +2762,6 @@
 "Резюме hh.ru «{title}»":["hh.ru resume “",["title"],"”"],\
 "hh.ru не загрузился, отклик не отправлен. Повторите.":["hh.ru didn’t load, so your application wasn’t sent. Try again."],\
 "hh.ru не открыл окно отклика. Повторите.":["hh.ru didn’t open the application window. Try again."],\
-"hh.ru не подтвердил отклик. Проверьте его на hh.ru.":["hh.ru didn’t confirm your application. Check it on hh.ru."],\
 "hh.ru не принял отклик.":["hh.ru didn’t accept your application."],\
 "hh.ru не сохранил ответы анкеты, отклик не отправлен. Повторите.":["hh.ru didn’t save your answers, so your application wasn’t sent. Try again."],\
 "hh.ru покажет ваше резюме работодателям из другой страны. Разрешить и откликнуться?":["hh.ru will show your resume to employers in another country. Allow this and apply?"],\
@@ -5893,6 +5897,17 @@
 "LinkedIn показывает проверку — пройдите её в окне входа.":["LinkedIn is showing a verification check. Complete it in the sign-in window."],\
 "Вход выполнен, но OpenQareer не узнаёт страницу LinkedIn. Откройте свой профиль в окне LinkedIn или загрузите PDF-экспорт профиля.":["You’re signed in, but OpenQareer doesn’t recognize the LinkedIn page. Open your profile in the LinkedIn window or upload a PDF export of your profile."],\
 "Ждём, пока вы войдёте в LinkedIn в открывшемся окне.":["Waiting for you to sign in to LinkedIn in the window that opened."],\
+"В отклике появился новый ответ работодателя.":["An employer replied to one of your applications."],\
+"В подборке появились вакансии по выбранной роли.":["New jobs for your chosen role are in your matches."],\
+"Ещё {count, plural, one {# новое событие} few {# новых события} many {# новых событий} other {# новых событий}}.":[["count","plural",{"one":["#"," more new update"],"other":["#"," more new updates"]}],"."],\
+"Новые подходящие вакансии":["New matching jobs"],\
+"не удалось изменить настройку":["couldn’t change the setting"],\
+"не удалось подключить пункт меню":["couldn’t connect the menu item"],\
+"не удалось показать тестовое уведомление: {reason}":["couldn’t show a test notification: ",["reason"]],\
+"не удалось показать уведомление: {reason}":["couldn’t show the notification: ",["reason"]],\
+"не удалось проверить разрешение":["couldn’t check the permission"],\
+"сбой службы уведомлений":["notification service error"],\
+"Уведомления OpenQareer включены":["OpenQareer notifications are on"],\
 "Введите код из приложения-аутентификатора.":["Enter the code from your authenticator app."],\
 "Не удалось получить ответ полностью. Повторите попытку.":["Couldn’t get the full reply. Please try again."],\
 "Не удалось связаться с сервисом. Проверьте соединение и повторите.":["Couldn\'t reach OpenQareer. Check your connection and try again."],\
@@ -5952,6 +5967,10 @@
 "Смотрим старые сохранённые версии выбранных вами страниц: в них остаётся то, что вы уже удалили или исправили.":["We look at old saved versions of the pages you choose: they still hold what you have since deleted or corrected."],\
 "Учётные данные и сессионные параметры хранятся в зашифрованном виде и никогда не передаются третьим лицам.":["Credentials and session data are stored encrypted and are never shared with third parties."],\
 "Фоновая активность в подключённом профиле":["Background activity in your connected profile"],\
+"Вход устарел. Войдите снова, один раз для всего приложения.":["Your sign-in has expired. Sign in again, once for the whole app."],\
+"Не удалось войти: сервер не ответил. Данные не потеряны.":["We couldn’t sign you in: the server didn’t respond. Your data is safe."],\
+"Произошла непредвиденная ошибка при отображении раздела. Ваши сохранённые данные в безопасности.":["Something unexpected broke while showing this section. Your saved data is safe."],\
+"Технические подробности":["Technical details"],\
 "Автор":["Author"],\
 "Контакты и документы":["Contacts and documents"],\
 "Начать бесплатно":["Start free"],\
@@ -5960,6 +5979,12 @@
 "Почта поддержки":["Support email"],\
 "Связаться":["Get in touch"],\
 "Согласие на обработку персональных данных":["Consent to personal data processing"],\
+"Аккаунт {name}":["Account ",["name"]],\
+"Войти в приложение OpenQareer на этом Mac":["Sign in to the OpenQareer app on this Mac"],\
+"Вход в приложение":["App sign-in"],\
+"Можно вернуться в приложение.":["You can go back to the app."],\
+"Не удалось войти. Начните вход в приложении заново.":["We couldn’t sign you in. Start signing in from the app again."],\
+"Открыть приложение":["Open the app"],\
 "Показать пароль":["Show password"],\
 "Скрыть пароль":["Hide password"],\
 ", в том числе на передачу данных за границу.":[", including transfer of my data abroad."],\

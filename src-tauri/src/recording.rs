@@ -17,8 +17,6 @@ use tauri::{AppHandle, Emitter, Manager, State};
 use crate::recording_upload::{SegmentMeta, Track, UploadTarget, RETRY_DELAYS_MS};
 
 pub const STATE_EVENT: &str = "recording://state";
-const TRAY_TITLE: &str = "● Запись";
-const TRAY_TOOLTIP: &str = "Идёт запись";
 const DRAIN_TIMEOUT: Duration = Duration::from_secs(20);
 
 /// Что сделал писатель дорожки с очередным куском.
@@ -125,8 +123,12 @@ fn emit_state(app: &AppHandle, state: &'static str, elapsed_ms: u64, error: Opti
 fn show_in_tray(app: &AppHandle, recording: bool) {
     if let Some(tray) = app.tray_by_id(crate::device_settings::TRAY_ID) {
         #[cfg(target_os = "macos")]
-        let _ = tray.set_title(recording.then_some(TRAY_TITLE));
-        let _ = tray.set_tooltip(recording.then_some(TRAY_TOOLTIP));
+        let _ = tray
+            .set_title(recording.then_some(crate::shell_language::pick("● Запись", "● Recording")));
+        let _ = tray.set_tooltip(recording.then_some(crate::shell_language::pick(
+            "Идёт запись",
+            "Recording in progress",
+        )));
     }
 }
 

@@ -32,7 +32,11 @@ import { CareerShellBootstrap } from './features/shell/CareerShellBootstrap';
 import { loadCabinetB640 } from './features/b640/loadCabinetB640';
 import { CabinetB640Bootstrap } from './features/b640/CabinetB640Bootstrap';
 import { legalSlugFromPath } from '../shared/legalRegistry';
-import { localizeAuthTarget, type AuthLanguage } from '../shared/authLanguagePath';
+import {
+  authLanguageForHtmlLang,
+  localizeAuthTarget,
+  type AuthLanguage,
+} from '../shared/authLanguagePath';
 import { splitAppPath } from '../shared/siteLanguages';
 import { siteHref } from './features/site/siteHref';
 import { getLoadedAuthPages, loadAuthPages } from './features/site/authPagesLoader';
@@ -52,7 +56,7 @@ import {
 } from './features/workspace/workspaceStorage';
 import type { ResumeImportSource } from './features/resume/resumeApi';
 import { clearCareerCabinetCache } from './features/cabinet/careerCabinetCache';
-import { SESSION_EXPIRED_TEXT } from './features/onboarding/firstRunSpecialState';
+import { sessionExpiredText } from './features/onboarding/firstRunSpecialState';
 import { readRememberedCabinetB640, rememberSignedIn } from './features/site/signedInFlag';
 import { dictionaryDiffersFromAddress } from './features/i18n/addressLanguage';
 import {
@@ -61,8 +65,6 @@ import {
   syncSessionLanguage,
 } from './features/i18n/interfaceLanguage';
 import { APP_SIGN_IN_PATH } from './features/site/appSignIn';
-
-const EXPIRED_SESSION_NOTICE = SESSION_EXPIRED_TEXT;
 
 const AdminConsole = lazy(() => loadAdminConsole());
 const CareerWorkspaceShell = lazy(async () => {
@@ -78,11 +80,15 @@ const CabinetB640 = lazy(async () => {
 // B760: устройство, где новый кабинет уже открывался, грузит его код рядом с /auth/me,
 // а не после ответа сессии. Сбой загрузки здесь молчит: lazy выше повторит и покажет ошибку.
 // B874: вместе с кодом встаёт словарь аккаунта, а на публичной странице язык задаёт только
-// адрес. Поэтому вне кабинета (и .app) предзагрузка идёт, когда и аккаунт, и адрес русские.
-const canPreloadCabinet = (pathname: string): boolean =>
-  isTauriEnvironment() ||
-  isAppPath(pathname) ||
-  (rememberedLanguage() === 'ru' && splitAppPath(pathname).code === 'ru');
+// адрес. Поэтому в браузере вне кабинета предзагрузка идёт, когда и аккаунт, и адрес русские.
+// В приложении без входа заранее не грузим: тексты кабинета вычислились бы на языке прошлого
+// аккаунта раньше, чем выбран язык системы.
+const canPreloadCabinet = (pathname: string): boolean => {
+  if (isTauriEnvironment()) return Boolean(getStoredSessionToken());
+  return (
+    isAppPath(pathname) || (rememberedLanguage() === 'ru' && splitAppPath(pathname).code === 'ru')
+  );
+};
 if (readRememberedCabinetB640() && canPreloadCabinet(window.location.pathname))
   void loadCabinetB640().catch(() => undefined);
 const landingPage = preloadablePage(loadLandingPage);
@@ -164,6 +170,11 @@ export function preloadPublicPage(path: string): Promise<void> {
   return PUBLIC_PAGE_PRELOADS[page]?.() ?? Promise.resolve();
 }
 const LoginPage = lazy(() => loadAuthPages().then((module) => ({ default: module.LoginPage })));
+const DesktopSessionError = lazy(() =>
+  import('./features/b640/DesktopSessionError').then((module) => ({
+    default: module.DesktopSessionError,
+  })),
+);
 const SignupPage = lazy(() => loadAuthPages().then((module) => ({ default: module.SignupPage })));
 const EmailVerificationPage = lazy(() =>
   import('./features/site/EmailVerificationPage').then((module) => ({
@@ -318,7 +329,9 @@ export default function App() {
           return;
         }
         window.history.pushState(null, '', target);
-        setCurrentPath(path);
+        // Экраны входа узнаются по адресу без параметров: `/login?from=…` — тот же `/login`.
+        const screen = path.split('?')[0] ?? path;
+        setCurrentPath(isAuthPath(screen) ? screen : path);
         window.scrollTo(0, 0);
       }
     },
@@ -497,7 +510,7 @@ export default function App() {
       });
       setSessionError(undefined);
       expiredSessionNotice.current = true;
-      setSignInNotice(EXPIRED_SESSION_NOTICE);
+      setSignInNotice(sessionExpiredText());
       navigate('/login');
     };
     window.addEventListener(SESSION_EXPIRED_EVENT, handleExpired);
@@ -658,7 +671,7 @@ export default function App() {
       expiredSessionNotice.current = false;
       setSignInNotice(undefined);
     } else {
-      setSignInNotice(expiredSessionNotice.current ? EXPIRED_SESSION_NOTICE : undefined);
+      setSignInNotice(expiredSessionNotice.current ? sessionExpiredText() : undefined);
     }
     if (session === null) {
       clearCareerCabinetCache();
@@ -790,6 +803,22 @@ export default function App() {
       />
     </Suspense>
   );
+  // B874: прежний кабинет не переведён. Приложение на другом языке не показывает его там,
+  // где аккаунт ещё неизвестен или сессия не прочиталась.
+  const legacyHidden =
+    isDesktop &&
+    rememberedLanguage() !== 'ru' &&
+    (!state.session || state.session.emailVerified === false || Boolean(sessionError));
+  const renderWithoutLegacy = () =>
+    sessionError ? (
+      <Suspense fallback={<CabinetB640Bootstrap />}>
+        <DesktopSessionError onRetry={() => void resolveSession()} />
+      </Suspense>
+    ) : (
+      <CabinetB640Bootstrap />
+    );
+  // Фон под окном входа в приложении.
+  const renderBackdrop = () => (legacyHidden ? null : renderWorkspace(true));
   const renderWorkspace = (pending = sessionPending) =>
     b640Session ? (
       <Suspense fallback={<CabinetB640Bootstrap />}>
@@ -802,6 +831,8 @@ export default function App() {
       </Suspense>
     ) : b640Expected ? (
       <CabinetB640Bootstrap />
+    ) : legacyHidden ? (
+      renderWithoutLegacy()
     ) : (
       renderLegacyWorkspace(pending)
     );
@@ -829,7 +860,7 @@ export default function App() {
       return (
         <AppErrorBoundary>
           <div className="desktop-app-container">
-            {renderWorkspace(true)}
+            {renderBackdrop()}
             <div className="desktop-auth-overlay">
               <Suspense fallback={<AuthLoadingFallback />}>{renderAuthContent()}</Suspense>
             </div>
@@ -847,7 +878,8 @@ export default function App() {
             <ReadyAuthSiteFrame
               onNavigate={navigate}
               signedIn={Boolean(state.session)}
-              language={authLanguage}
+              // B874: у /app-sign-in и входа оттуда префикса нет: шапка и подвал берут язык словаря.
+              language={authLanguageForHtmlLang(document.documentElement.lang) ?? authLanguage}
             >
               {renderAuthContent()}
             </ReadyAuthSiteFrame>
@@ -951,7 +983,7 @@ export default function App() {
     return (
       <AppErrorBoundary>
         <div className="desktop-app-container">
-          {renderWorkspace(true)}
+          {renderBackdrop()}
           <div className="desktop-auth-overlay">
             <Suspense fallback={<AuthLoadingFallback />}>
               <LoginPage
