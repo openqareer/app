@@ -76,7 +76,7 @@ export interface ProposedPlace {
 
 export type FactRewriteProposal = ResumeFactRewriteProposal;
 
-function linkedMemoryIds(draft: ResumeDraft): Set<string> {
+export function linkedMemoryIds(draft: ResumeDraft): Set<string> {
   const lists = [
     draft.skills,
     draft.education,

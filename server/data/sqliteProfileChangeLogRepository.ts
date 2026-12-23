@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { diffProfileDrafts } from '../domain/profileChangeDiff';
 import type { ResumeDraft } from '../domain/resumeDraft';
+import { DetachedProfileFactStore } from './detachedProfileFactStore';
 import { PROFILE_CHANGE_LOG_MIGRATION } from './profileChangeLogSchema';
 import type { SealedText } from './sealedText';
 
@@ -63,11 +64,15 @@ const SELECT_COLUMNS = `id, candidate_id, actor, section, kind, item_id, label_c
 
 /** Journal of every profile change, plus the fact-trust writes that accepts and reverts need. */
 export class SqliteProfileChangeLogRepository {
+  /** Факты, ушедшие из профиля: сохранение снимает их, отмена возвращает. */
+  readonly detachedFacts: DetachedProfileFactStore;
+
   constructor(
     private readonly database: DatabaseSync,
     private readonly sealedText: SealedText,
   ) {
     this.database.exec(PROFILE_CHANGE_LOG_MIGRATION);
+    this.detachedFacts = new DetachedProfileFactStore(database, sealedText);
   }
 
   record(input: NewProfileChange): ProfileChangeEntry {
