@@ -23340,6 +23340,10 @@ msgid "Поддержка OpenQareer: support@openqareer.com. Отвечаем �
 msgstr "OpenQareer support: support@openqareer.com. We reply within one business day to questions about resumes, jobs and plans."
 
 #. js-lingui-explicit-id
+msgid "Поддержка OpenQareer: почта и Telegram-бот"
+msgstr "OpenQareer support: email and Telegram bot"
+
+#. js-lingui-explicit-id
 msgid "Поддержка OpenQareer: почта, Telegram-бот и сообщество"
 msgstr "OpenQareer support: email, Telegram bot and community"
 

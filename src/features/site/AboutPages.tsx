@@ -277,8 +277,8 @@ function legalTitle(slug: LegalDocSlug, russian: string): string {
 /** Строки, которым есть куда вести на языке страницы. */
 function ownRows(rows: readonly ContactRow[]): readonly ContactRow[] {
   return rows.flatMap((row) => {
-    // Почта и профиль LinkedIn одни на всех языках; Telegram и разделы — по языку, как в подвале.
-    if (row.href.startsWith('mailto:') || row.href === AUTHOR.linkedin) return [row];
+    // Почта, бот и профиль LinkedIn одни на всех языках; разделы — по языку, как в подвале.
+    if (row.href.startsWith('mailto:') || row.href.startsWith('https://')) return [row];
     const href = pageHref(row.href);
     return href ? [{ ...row, href }] : [];
   });

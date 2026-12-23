@@ -100,7 +100,7 @@ describe('B874: страницы на других языках — те же к
         expect(text).not.toMatch(/[\u0400-\u04FF]/u);
         expect(text).not.toMatch(/hh\.ru/iu);
         const own = new RegExp(
-          `^(?:#|/${code}(?:[/#?]|$)|/downloads/|/app$|/admin$|/en/legal/|mailto:|https://www\\.linkedin\\.com/)`,
+          `^(?:#|/${code}(?:[/#?]|$)|/downloads/|/app$|/admin$|/en/legal/|mailto:|https://t\\.me/openqareer_bot$|https://www\\.linkedin\\.com/)`,
           'u',
         );
         const switcher = new Set(openSiteLanguages().map((item) => `/${item.code}`));
@@ -121,6 +121,13 @@ describe('B874: страницы на других языках — те же к
         );
         expect(page.html).not.toMatch(/<(p|ul|ol)(?: class="[^"]*")?><\/\1>/u);
         expect(page.html).not.toContain('application/ld+json');
+      });
+
+      it('keeps the Telegram bot where the Russian page has it', () => {
+        const bot = 'href="https://t.me/openqareer_bot"';
+        expect(count(page.html, new RegExp(bot, 'gu'))).toBe(
+          count(russian.html, new RegExp(bot, 'gu')),
+        );
       });
 
       it('keeps the title and description short', () => {

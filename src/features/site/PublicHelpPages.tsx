@@ -10,7 +10,9 @@ import { isAbroad, pageHref } from './pageHref';
 import { t } from '../../../shared/i18n/t';
 
 export function supportTitle(): string {
-  return t('Поддержка OpenQareer: почта, Telegram-бот и сообщество');
+  return isAbroad()
+    ? t('Поддержка OpenQareer: почта и Telegram-бот')
+    : t('Поддержка OpenQareer: почта, Telegram-бот и сообщество');
 }
 
 export function supportDescription(): string {
@@ -78,25 +80,22 @@ function Crumbs({ current, onNavigate }: { current: string; onNavigate: (p: stri
   );
 }
 
-/** Telegram есть там же, где его называет подвал: только на русском. */
+/** Бот один на всех языках; группа пользователей говорит по-русски, и на других языках её нет. */
 function TelegramChannels() {
-  const bot = pageHref(TELEGRAM_BOT_URL);
-  const community = pageHref(TELEGRAM_COMMUNITY_URL);
+  const community = isAbroad() ? null : TELEGRAM_COMMUNITY_URL;
   return (
     <>
-      {bot ? (
-        <div className="ps-channel">
-          <h3>{t('Telegram-бот')}</h3>
-          <p>
-            {t(
-              'Уведомления об откликах и интервью приходят в Telegram. Вопросы поддержки пишите на почту.',
-            )}
-          </p>
-          <a className="ps-btn" href={bot} rel="noopener">
-            {t('Открыть @openqareer_bot')}
-          </a>
-        </div>
-      ) : null}
+      <div className="ps-channel">
+        <h3>{t('Telegram-бот')}</h3>
+        <p>
+          {t(
+            'Уведомления об откликах и интервью приходят в Telegram. Вопросы поддержки пишите на почту.',
+          )}
+        </p>
+        <a className="ps-btn" href={TELEGRAM_BOT_URL} rel="noopener">
+          {t('Открыть @openqareer_bot')}
+        </a>
+      </div>
       {community ? (
         <div className="ps-channel">
           <h3>{t('Сообщество')}</h3>

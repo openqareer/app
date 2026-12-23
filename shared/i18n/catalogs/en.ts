@@ -5832,6 +5832,7 @@
 "Поддержка OpenQareer":["OpenQareer support"],\
 "Поддержка OpenQareer: support@openqareer.com, Telegram-бот @openqareer_bot. Отвечаем в течение рабочего дня на вопросы о резюме, вакансиях и тарифах.":["OpenQareer support: support@openqareer.com, Telegram bot @openqareer_bot. We reply within one business day to questions about resumes, jobs and plans."],\
 "Поддержка OpenQareer: support@openqareer.com. Отвечаем в течение рабочего дня на вопросы о резюме, вакансиях и тарифах.":["OpenQareer support: support@openqareer.com. We reply within one business day to questions about resumes, jobs and plans."],\
+"Поддержка OpenQareer: почта и Telegram-бот":["OpenQareer support: email and Telegram bot"],\
 "Поддержка OpenQareer: почта, Telegram-бот и сообщество":["OpenQareer support: email, Telegram bot and community"],\
 "Приложите снимок экрана, если что-то выглядит не так.":["Attach a screenshot if something looks wrong."],\
 "Соберите профиль из резюме и посмотрите подходящие вакансии.":["Build a profile from your resume and see matching jobs."],\
