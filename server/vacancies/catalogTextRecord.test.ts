@@ -502,3 +502,104 @@ describe('B891: замены — сначала видимые карточки,
     expect(lines).toHaveLength(2);
   });
 });
+
+describe('B891: шаг делит время между очередью замен и кругом по каталогу', () => {
+  const BUDGET_MS = 150;
+  const WRITE_MS = 40;
+  const indices = (count: number) => Array.from({ length: count }, (_, index) => index);
+
+  /** Живая запись Oracle с пустой выжимкой и текстом в пуле: работа только для круга. */
+  function seedBare(index: number): void {
+    const stub = { ...vacancy(`ats-oracle-s${index}`, ''), title: `Бухгалтер ${index}` };
+    seed([stub]);
+    store.replaceSourceSlice(stub.provenance.sourceId, [
+      { ...stub, fullDescription: text('Пришедшая', 8) },
+    ]);
+  }
+
+  /** Две вакансии склейки; снятие основателя ставит карточку в срочную очередь. */
+  function seedReplaceable(index: number): string {
+    const title = `Аналитик ${index}`;
+    const first = { ...vacancy(`src-test-q${index}`, text('Основатель', 8)), title };
+    seed([first, { ...vacancy(`src-test-r${index}`, text('Вторая', 6)), title }]);
+    return first.id;
+  }
+
+  /** Часы идут только во время записи карточки. */
+  function timedRecords(windowRows?: number) {
+    let clock = 0;
+    const written: string[] = [];
+    const steps = createCatalogTextRecords(
+      database,
+      {
+        deleteCluster: (id) => store.deleteCluster(id),
+        retargetClusterText: (cluster) => {
+          clock += WRITE_MS;
+          written.push(cluster.id);
+          store.retargetClusterText(cluster);
+        },
+      },
+      { now: () => clock, budgetMs: BUDGET_MS, windowRows },
+    );
+    const step = () => {
+      const from = clock;
+      written.length = 0;
+      const { passFinished } = steps.step();
+      return {
+        passFinished,
+        written: [...written],
+        elapsed: clock - from,
+        swept: written.filter((id) => id.startsWith('cluster-ats-oracle')).length,
+        queued: written.filter((id) => id.startsWith('cluster-src-test')).length,
+      };
+    };
+    return step;
+  }
+
+  it('при непустой очереди круг берёт за шаг больше одной карточки, предел шага цел', () => {
+    indices(4).forEach(seedBare);
+    const founders = indices(8).map(seedReplaceable);
+    const step = timedRecords();
+    store.markExpired(founders, GONE_AT);
+
+    const { swept, queued, elapsed } = step();
+
+    expect(swept).toBeGreaterThan(1);
+    expect(queued).toBeGreaterThan(1);
+    expect(elapsed).toBeLessThanOrEqual(BUDGET_MS + WRITE_MS);
+  });
+
+  it('пустая очередь отдаёт всё время кругу: он читает следующие окна, пока есть время', () => {
+    indices(6).forEach(seedBare);
+
+    const { swept, elapsed } = timedRecords(1)();
+
+    expect(swept).toBe(4);
+    expect(elapsed).toBeLessThanOrEqual(BUDGET_MS + WRITE_MS);
+  });
+
+  it('по нескольким окнам круг идёт подряд: каждую карточку один раз и до конца', () => {
+    indices(6).forEach(seedBare);
+    const step = timedRecords(1);
+
+    const first = step();
+    const second = step();
+
+    const written = [...first.written, ...second.written];
+    expect(written).toHaveLength(6);
+    expect(new Set(written).size).toBe(6);
+    expect([first.passFinished, second.passFinished]).toEqual([false, true]);
+  });
+
+  it('круг на суточной паузе отдаёт всё время очереди', () => {
+    const founders = indices(6).map(seedReplaceable);
+    const step = timedRecords();
+    step();
+    store.markExpired(founders, GONE_AT);
+
+    const { queued, elapsed } = step();
+
+    expect(queued).toBe(4);
+    expect(elapsed).toBeLessThanOrEqual(BUDGET_MS + WRITE_MS);
+  });
+});
