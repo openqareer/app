@@ -85,6 +85,8 @@ describe('B919: калькулятор на языках сайта', () => {
 
   it.each(TRANSLATED)('$code: у второй страны в сравнении видна её оговорка', async (language) => {
     const page = await renderIn(language.htmlLang as TranslatedLanguage);
+    // Пометку читаем на том же языке, что и страница.
+    await speak(language.htmlLang as TranslatedLanguage);
     // Второй по умолчанию идёт США, а на странице США — Германия.
     const second = calcCountry(language.code === 'en' ? 'DE' : 'US')!;
     expect(page.querySelector('.sc-compare-body')!.textContent).toContain(second.note);
