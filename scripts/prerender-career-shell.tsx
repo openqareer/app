@@ -230,7 +230,7 @@ export const NOT_FOUND_DOCUMENT = 'not-found.html';
  * маршруте это 10–17 с, и владелец 2026-09-20 не мог нажать «Войти»). `inert`
  * остаётся только у консоли, где до гидратации нечего нажимать.
  */
-function bootstrapRoot(markup: string, options: { inert?: boolean } = {}): string {
+export function bootstrapRoot(markup: string, options: { inert?: boolean } = {}): string {
   const inert = options.inert ? ' inert' : '';
   return (
     `<div id="root" aria-busy="true">` +
@@ -895,6 +895,7 @@ export async function prerenderShells(
   await writeServerTemplates(html, indexPath, distDirectory);
   await writeLocalizedPages(html, distDirectory, {
     docStyles: pageAssets(manifest, 'publicDocsRoute'),
+    homeStyles: landingBlocksStylesheet(manifest) + pageModuleHints(manifest, LANDING_CHUNKS),
     articleStyles: `<link rel="stylesheet" href="${await writeServerPageStyles(distDirectory)}">`,
   });
   await writeAuthPages(html, distDirectory, manifest ? authResourceHints(manifest) : '');

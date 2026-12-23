@@ -25,7 +25,6 @@ describe('textos em português do Brasil', () => {
     expect(PT_CONTENT.faq.topics.map((topic) => topic.items.length)).toEqual(
       EN_CONTENT.faq.topics.map((topic) => topic.items.length),
     );
-    expect(PT_CONTENT.home.steps).toHaveLength(EN_CONTENT.home.steps.length);
     expect(PT_CONTENT.tariffs.payment).toHaveLength(EN_CONTENT.tariffs.payment.length);
   });
 
@@ -36,13 +35,7 @@ describe('textos em português do Brasil', () => {
   });
 
   it('têm título e descrição limitados em cada página', () => {
-    for (const page of [
-      PT_CONTENT.home,
-      PT_CONTENT.tariffs,
-      PT_CONTENT.faq,
-      PT_CONTENT.support,
-      PT_CONTENT.about,
-    ]) {
+    for (const page of [PT_CONTENT.tariffs, PT_CONTENT.faq, PT_CONTENT.support, PT_CONTENT.about]) {
       expect(page.title.length, page.title).toBeLessThanOrEqual(80);
       expect(page.description.length, page.description).toBeLessThanOrEqual(200);
     }

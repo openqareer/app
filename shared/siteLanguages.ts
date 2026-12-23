@@ -56,6 +56,9 @@ export const NOINDEX_PATHS: readonly string[] = ['/login', '/signup'];
 
 export const SOURCE_SITE_LANGUAGE: SiteLanguageCode = 'ru';
 
+/** B874: главная на всех языках — одна страница, блоки у неё одни. */
+const HOME_BLOCKS: readonly string[] = ['how', 'vacancies', 'tools', 'tariffs', 'faq', 'download'];
+
 export const SITE_LANGUAGES: readonly SiteLanguage[] = [
   {
     code: 'ru',
@@ -64,7 +67,7 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
     switcherLabel: 'Язык',
     open: true,
     translatedPaths: LOCALIZABLE_PATHS,
-    homeBlocks: ['how', 'vacancies', 'tools', 'tariffs', 'faq', 'download'],
+    homeBlocks: HOME_BLOCKS,
     articleSections: ['/blog', '/guides'],
   },
   {
@@ -84,7 +87,7 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
       '/legal/consent',
       '/legal/disclaimer',
     ],
-    homeBlocks: ['how'],
+    homeBlocks: HOME_BLOCKS,
     articleSections: ['/blog'],
     suggestion: {
       text: 'This site is also available in English.',
@@ -99,7 +102,7 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
     switcherLabel: 'Sprache',
     open: true,
     translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about'],
-    homeBlocks: ['how'],
+    homeBlocks: HOME_BLOCKS,
     articleSections: ['/blog'],
     suggestion: {
       text: 'Diese Website gibt es auch auf Deutsch.',
@@ -114,7 +117,7 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
     switcherLabel: 'Idioma',
     open: true,
     translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about'],
-    homeBlocks: ['how'],
+    homeBlocks: HOME_BLOCKS,
     articleSections: ['/blog'],
     suggestion: {
       text: 'Este sitio también está disponible en español.',
@@ -129,7 +132,7 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
     switcherLabel: 'Idioma',
     open: true,
     translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about'],
-    homeBlocks: ['how'],
+    homeBlocks: HOME_BLOCKS,
     articleSections: ['/blog'],
     suggestion: {
       text: 'Este site também está disponível em português.',
@@ -144,7 +147,7 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
     switcherLabel: 'Langue',
     open: true,
     translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about'],
-    homeBlocks: ['how'],
+    homeBlocks: HOME_BLOCKS,
     articleSections: ['/blog'],
     suggestion: {
       text: 'Ce site est aussi disponible en français.',

@@ -54,8 +54,10 @@ if (!isTauriEnvironment() && page.code !== 'ru') {
     .then((): Promise<unknown> =>
       AUTH_PATHS.includes(page.path) ? loadAuthPages() : preloadPublicPage(page.path),
     )
-    .catch(() => undefined)
-    .then(mountApp);
+    .then(mountApp, () => {
+      // Без словаря приложение нарисовало бы главную по-русски: готовая страница на её языке лучше.
+      if (page.path !== '/') mountApp();
+    });
 } else if (!isTauriEnvironment() && ['/login', '/signup'].includes(window.location.pathname)) {
   // Keep the styled, disabled server form until its lazy module AND CSS are
   // ready. Otherwise createRoot commits an empty Suspense fallback in between.

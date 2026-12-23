@@ -59,24 +59,6 @@ export interface TierText {
 
 export interface SiteContent {
   readonly chrome: ChromeText;
-  readonly home: PageMeta & {
-    readonly kicker: string;
-    readonly heading: string;
-    readonly lead: string;
-    readonly primary: string;
-    readonly howKicker: string;
-    readonly howHeading: string;
-    readonly howLead: string;
-    readonly steps: readonly Card[];
-    readonly tariffsHeading: string;
-    readonly tariffsLink: string;
-    readonly faqHeading: string;
-    readonly faqLink: string;
-    readonly faq: readonly Question[];
-    readonly endHeading: string;
-    readonly endText: string;
-    readonly endAction: string;
-  };
   readonly tariffs: PageMeta & {
     readonly kicker: string;
     readonly heading: string;

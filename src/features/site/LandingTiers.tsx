@@ -1,13 +1,15 @@
 import React from 'react';
 import { Check } from '@phosphor-icons/react';
-import { HOME_TIERS, type HomeTier } from './landingHomeContent';
+import { t } from '../../../shared/i18n/t';
+import { homeTiers, type HomeTier } from './landingHomeContent';
+import { pageHref } from './pageHref';
 
 function TierCard({ tier }: { readonly tier: HomeTier }) {
   return (
     <div className={tier.recommended ? 'tier hl' : 'tier'}>
       <span className="nm">
         {tier.name}
-        {tier.recommended ? <span className="chip blue">Рекомендуем</span> : null}
+        {tier.recommended ? <span className="chip blue">{t('Рекомендуем')}</span> : null}
       </span>
       <span className="who">{tier.who}</span>
       <div className="pt">
@@ -27,7 +29,7 @@ function TierCard({ tier }: { readonly tier: HomeTier }) {
           so the card never redraws when the session is known. */}
       <a
         className={`${tier.recommended ? 'btn primary' : 'btn'}${tier.memberAction ? ' ps-guest' : ''}`}
-        href={tier.action.href}
+        href={pageHref(tier.action.href) ?? tier.action.href}
       >
         {tier.action.label}
       </a>
@@ -65,6 +67,7 @@ function nearestCard(track: HTMLElement): number {
 /** Five cards; on a phone they swipe sideways, Pro first, with dot switches. */
 export function LandingTiers() {
   const track = React.useRef<HTMLDivElement>(null);
+  const tiers = homeTiers();
   const [current, setCurrent] = React.useState(2);
 
   React.useEffect(() => {
@@ -90,12 +93,12 @@ export function LandingTiers() {
         ref={track}
         onScroll={() => track.current && setCurrent(nearestCard(track.current))}
       >
-        {HOME_TIERS.map((tier) => (
+        {tiers.map((tier) => (
           <TierCard key={tier.id} tier={tier} />
         ))}
       </div>
-      <div className="dots" aria-label="Тарифы">
-        {HOME_TIERS.map((tier, index) => (
+      <div className="dots" aria-label={t({ id: 'site.pricing', message: 'Тарифы' })}>
+        {tiers.map((tier, index) => (
           <button
             key={tier.id}
             type="button"

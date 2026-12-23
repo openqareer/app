@@ -1,10 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import Fastify from 'fastify';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { registerRequestLanguage } from '../i18n/requestLanguage';
 import {
+  LANDING_FEED_SHOWN,
   LANDING_STATS_SNAPSHOT,
-  LOCALIZED_FEED_SLOT,
+  LANDING_TOKENS,
   type LandingStats,
 } from '../../shared/landingStats';
-import { fillLocalizedFeed, localizeFeed } from './localizedFeed';
+import { applyLocalizedLandingStats, localizeFeed } from './localizedFeed';
 
 const rates = { date: '2026-12-22', rubPerUnit: { USD: 80, EUR: 100 } };
 
@@ -32,29 +35,46 @@ const stats: LandingStats = {
   ],
 };
 
-const slot = `<main>${LOCALIZED_FEED_SLOT}</main>`;
+/** Та же разметка строки, что у пререндера, на метках. */
+const rows = Array.from({ length: LANDING_FEED_SHOWN }, (_, index) => {
+  const href = LANDING_TOKENS.feed(index, 'href');
+  return (
+    `<li><a class="v" href="${href}">${LANDING_TOKENS.feed(index, 'title')}` +
+    `<span class="m">${LANDING_TOKENS.feed(index, 'meta')}</span></a><span class="s">` +
+    `${LANDING_TOKENS.feedAmount(index)}<small>${LANDING_TOKENS.feedPeriod(index)}</small></span></li>`
+  );
+}).join('');
+const slot = `<main><p>${LANDING_TOKENS.active} ${LANDING_TOKENS.activeWord}</p><ul>${rows}</ul></main>`;
+
+/** Как на сервере: `t()` отвечает на языке, заданном вокруг подстановки. */
+beforeAll(() => registerRequestLanguage(Fastify()));
 
 describe('B926: feed of the translated home page', () => {
   it('speaks the page language, escapes the title and marks the conversion', () => {
-    const html = fillLocalizedFeed(slot, 'de', stats, { currency: 'EUR', rates });
+    const html = applyLocalizedLandingStats(slot, 'de', stats, { currency: 'EUR', rates });
     expect(html).toContain('Data &lt;Analyst&gt;');
     expect(html).toContain('Remote · Vereinigte Staaten · GitLab');
     expect(html).toContain('≈');
     expect(html).toContain('€');
-    expect(html).toContain('pro Jahr');
-    expect(html).toContain('href="/vacancies/job/b"');
+    expect(html).toContain('<small>pro Jahr</small>');
+    // Каталога на этом языке ещё нет: строка не ведёт на русскую карточку.
+    expect(html).toContain('href="/de/signup?from=home"');
     expect(html).not.toMatch(/hh\.ru|[а-яё]/iu);
   });
 
   it('shows the employer sum as is when it is already in that currency', () => {
-    const html = fillLocalizedFeed(slot, 'en', stats, { currency: 'USD', rates });
+    const html = applyLocalizedLandingStats(slot, 'en', stats, { currency: 'USD', rates });
     expect(html).not.toContain('≈');
     expect(html).toMatch(/\$100.{0,4}120K/u);
   });
 
-  it('drops the whole card while there is no reading yet', () => {
-    const html = fillLocalizedFeed(slot, 'fr', LANDING_STATS_SNAPSHOT, { currency: 'EUR', rates });
-    expect(html).toBe('<main></main>');
+  it('keeps no empty rows and no Russian examples while there is no reading yet', () => {
+    const html = applyLocalizedLandingStats(slot, 'fr', LANDING_STATS_SNAPSHOT, {
+      currency: 'EUR',
+      rates,
+    });
+    expect(html).not.toContain('<li');
+    expect(html).not.toMatch(/%%OQ|[а-яё]/iu);
   });
 
   it('converts the Russian rows and keeps their other fields', () => {
@@ -87,19 +107,20 @@ describe('B926: the feed keeps only sums it can show in the visitor currency', (
     })),
     feedIntl: salaries.map((salary, index) => ({
       ...stats.feedIntl![0]!,
+      title: `Vaga ${index}`,
       salary,
       href: `/vacancies/job/i${index}`,
     })),
   };
-  const links = (html: string) => [...html.matchAll(/jobs?\/(i\d)"/gu)].map((match) => match[1]);
+  const links = (html: string) => [...html.matchAll(/Vaga (\d)/gu)].map((match) => `i${match[1]}`);
 
   it.each(['en', 'de', 'es', 'fr', 'pt-br'] as const)(
     '%s: skips them and takes the next ones',
     (code) => {
-      const html = fillLocalizedFeed(slot, code, mixed, { currency: 'EUR', rates });
+      const html = applyLocalizedLandingStats(slot, code, mixed, { currency: 'EUR', rates });
       expect(links(html)).toEqual(['i2', 'i3', 'i4', 'i5', 'i6']);
       expect(html).not.toContain('PHP');
-      expect(html).not.toContain('<span class="s"></span>');
+      expect(html).not.toContain('<span class="s"><small>');
     },
   );
 
@@ -116,7 +137,7 @@ describe('B926: the feed keeps only sums it can show in the visitor currency', (
   });
 
   it('is not left empty when there are no rates at all', () => {
-    const en = fillLocalizedFeed(slot, 'en', mixed, { currency: 'AED', rates: undefined });
+    const en = applyLocalizedLandingStats(slot, 'en', mixed, { currency: 'AED', rates: undefined });
     expect(links(en).length).toBeGreaterThan(0);
     expect(localizeFeed(mixed, { currency: 'AED', rates: undefined }).feed?.length).toBe(7);
   });

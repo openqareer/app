@@ -37,7 +37,7 @@ describe('B874: шапка и подвал на языке страницы', ()
       expect(href).toMatch(/^\/(de([/#]|$)|en\/legal\/|downloads\/|app$|admin$)/u);
     }
     expect(html).toContain('href="/de#how"');
-    expect(html).toContain('href="/de/faq" aria-current="page"');
+    expect(html).toContain('href="/de#faq" aria-current="page"');
     expect(html).toContain('href="/de/login">Anmelden</a>');
   });
 
@@ -46,7 +46,8 @@ describe('B874: шапка и подвал на языке страницы', ()
       translatedPaths: ['/', '/vacancies'],
       homeBlocks: ['how', 'tools'],
     });
-    expect(chromeHref('/#vacancies', 'de')).toBeNull();
+    const bare = withReady('de', { homeBlocks: ['how'] });
+    expect(chromeHref('/#vacancies', 'de', bare)).toBeNull();
     expect(chromeHref('/#vacancies', 'de', ready)).toBe('/de/vacancies');
     expect(chromeHref('/#tools', 'de', ready)).toBe('/de#tools');
     expect(chromeHref('/reports', 'en')).toBeNull();

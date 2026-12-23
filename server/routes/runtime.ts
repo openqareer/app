@@ -25,7 +25,7 @@ import {
 } from '../../shared/siteLanguages';
 import { applyLandingStats, deferEntryScript, stripPageHints } from '../../shared/landingStats';
 import { getLandingStats } from '../landing/landingStatsCache';
-import { feedVisitor, fillLocalizedFeed, localizeFeed } from '../landing/localizedFeed';
+import { applyLocalizedLandingStats, feedVisitor, localizeFeed } from '../landing/localizedFeed';
 import { registerAeoRoutes } from '../seo/aeoRoutes';
 import { registerSalaryMarketRoutes } from './salaryMarketRoutes';
 import { registerInterviewQuestionRoutes } from './interviewQuestionRoutes';
@@ -212,7 +212,9 @@ function translatedAuthDocument(html: string, { language, path }: SplitAuthPath)
 
 /** B874: пререндер страницы на другом языке; есть только там, где есть перевод. */
 function localizedDocumentFor(url: string, staticRoot: string): string | undefined {
-  const { code, path } = splitSitePath(url);
+  const { code, path: asked } = splitSitePath(url);
+  // Файл главной по имени отдаётся той же страницей, иначе в нём остались бы метки.
+  const path = asked === '/index.html' ? '/' : asked;
   if (code === SOURCE_SITE_LANGUAGE) return undefined;
   if (!LOCALIZABLE_PATHS.includes(path) && !ARTICLE_PATH.test(path)) return undefined;
   const document = localizedDocumentFile(code, path);
@@ -237,10 +239,10 @@ function entryDocumentHtml(staticRoot: string, request: FastifyRequest): string 
   return applyLandingStats(entryCache.raw, stats);
 }
 
-/** B926: переведённая главная — статичный файл, ленту на её место ставит сервер. */
+/** B874: переведённая главная — тот же пререндер с метками, числа и ленту ставит сервер. */
 function translatedHomeLanguage(url: string): TranslatedLanguageCode | undefined {
   const { code, path } = splitSitePath(url);
-  return code !== 'ru' && path === '/' ? code : undefined;
+  return code !== 'ru' && (path === '/' || path === '/index.html') ? code : undefined;
 }
 
 async function sendEntryDocument(
@@ -278,7 +280,7 @@ function entryHtml(document: string, staticRoot: string, request: FastifyRequest
   if (translatedAuth) return translatedAuthDocument(html, translatedAuth);
   const home = translatedHomeLanguage(url);
   if (home && document !== ENTRY_DOCUMENT) {
-    return fillLocalizedFeed(html, home, getLandingStats(), feedVisitor(request, home));
+    return applyLocalizedLandingStats(html, home, getLandingStats(), feedVisitor(request, home));
   }
   if (document !== ENTRY_DOCUMENT) return html;
   // B535: only the landing defers the application bundle; deep links keep it.

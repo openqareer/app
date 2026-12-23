@@ -13,15 +13,18 @@ import {
   namesCurrency,
 } from '../../shared/landingFeedMoney';
 import {
-  hasLiveCount,
+  applyLandingStats,
   LANDING_FEED_ROWS,
   LANDING_FEED_SHOWN,
-  LOCALIZED_FEED_SLOT,
+  LANDING_TOKENS,
   type LandingIntlRow,
   type LandingStats,
 } from '../../shared/landingStats';
+import type { TranslatedLanguage } from '../../shared/i18n/language';
+import { inLanguage } from '../i18n/requestLanguage';
 import { authHrefFor } from '../../shared/authLanguagePath';
 import {
+  localizedPath,
   siteLanguage,
   SOURCE_SITE_LANGUAGE,
   type SiteLanguageCode,
@@ -77,14 +80,6 @@ export function localizeFeed(stats: LandingStats, visitor: FeedVisitor): Landing
   };
 }
 
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/gu, '&amp;')
-    .replace(/</gu, '&lt;')
-    .replace(/>/gu, '&gt;')
-    .replace(/"/gu, '&quot;');
-}
-
 /** «$100K – $120K», «100.000–120.000 $»: вилку одной строкой пишет сам Intl. */
 function money(values: readonly number[], currency: string, locale: string): string {
   const compact = Math.max(...values) >= 10_000;
@@ -131,48 +126,64 @@ function areaName(area: string, code: TranslatedLanguageCode): string {
   return new Intl.DisplayNames(siteLanguage(code).htmlLang, { type: 'region' }).of(area) ?? '';
 }
 
-function rowHtml(row: LandingIntlRow, code: TranslatedLanguageCode, visitor: FeedVisitor): string {
+/** Карточка вакансии на языке страницы; пока каталога на нём нет, строка ведёт в регистрацию. */
+function rowHref(href: string, code: TranslatedLanguageCode): string {
+  return siteLanguage(code).translatedPaths.includes('/vacancies')
+    ? localizedPath(href, code)
+    : authHrefFor('/signup?from=home', code);
+}
+
+function feedRow(row: LandingIntlRow, code: TranslatedLanguageCode, visitor: FeedVisitor) {
   const text = LOCALIZED_FEED_TEXT[code];
-  const salary = salaryText(row.salary, code, visitor);
+  const short = salaryText(row.salary, code, visitor);
   const meta = [row.remote ? text.remote : text.office, areaName(row.area, code), row.company]
     .filter(Boolean)
     .join(' · ');
-  const period = salary.period ? `<small>${escapeHtml(salary.period)}</small>` : '';
-  return (
-    `<li><a class="v" href="${escapeHtml(row.href)}"><span class="t">${escapeHtml(row.title)}</span>` +
-    `<span class="m">${escapeHtml(meta)}</span></a>` +
-    `<span class="s">${escapeHtml(salary.amount)}${period}</span></li>`
-  );
+  return {
+    title: row.title,
+    salary: [short.amount, short.period].filter(Boolean).join(' '),
+    meta,
+    href: rowHref(row.href, code),
+    short,
+  };
 }
 
-function headHtml(stats: LandingStats, code: TranslatedLanguageCode): string {
-  const text = LOCALIZED_FEED_TEXT[code];
-  const reach = hasLiveCount(stats) ? stats.reach : undefined;
-  const count = (value: number) => value.toLocaleString(siteLanguage(code).htmlLang);
-  const fresh = reach
-    ? `<strong>${count(reach.newToday)}</strong> ${escapeHtml(text.fresh)}`
-    : escapeHtml(text.label);
-  const sources = reach
-    ? `<span class="n"><strong>${count(reach.sources)}</strong> ${escapeHtml(text.sources)}</span>`
-    : '';
-  return `<div class="card-h k"><b><i aria-hidden="true"></i><span>${fresh}</span></b>${sources}</div>`;
+/** Числа и лента переведённой главной: те же поля, что у русской, строки на языке страницы. */
+function localizedStats(
+  stats: LandingStats,
+  code: TranslatedLanguageCode,
+  visitor: FeedVisitor,
+): LandingStats {
+  const { feedIntl, ...own } = stats;
+  const rows = inCurrency(feedIntl ?? [], visitor, 1).slice(0, LANDING_FEED_ROWS);
+  return {
+    ...own,
+    vacancies: [],
+    feed: rows.map((row) => feedRow(row, code, visitor)),
+    localized: true,
+  };
 }
 
-/** Ставит карточку ленты на место в переведённой главной; без чтения каталога места не остаётся. */
-export function fillLocalizedFeed(
+/** В готовой разметке пять строк; тех, что не из чего заполнить, не остаётся. */
+function dropEmptyRows(html: string, rows: number): string {
+  let out = html;
+  for (let index = rows; index < LANDING_FEED_SHOWN; index += 1) {
+    const href = LANDING_TOKENS.feed(index, 'href');
+    out = out.replace(new RegExp(`<li[^>]*><a class="v" href="${href}">.*?</li>`, 'u'), '');
+  }
+  return out;
+}
+
+/** B874: та же подстановка, что на русской, на языке страницы. */
+export function applyLocalizedLandingStats(
   html: string,
   code: TranslatedLanguageCode,
   stats: LandingStats,
   visitor: FeedVisitor,
 ): string {
-  const rows = inCurrency(stats.feedIntl ?? [], visitor, 1).slice(0, LANDING_FEED_SHOWN);
-  if (rows.length === 0) return html.replace(LOCALIZED_FEED_SLOT, '');
-  const text = LOCALIZED_FEED_TEXT[code];
-  const card =
-    `<div class="feed"><div class="card raised">${headHtml(stats, code)}` +
-    `<ul class="rows k wide" aria-label="${escapeHtml(text.label)}">` +
-    `${rows.map((row) => rowHtml(row, code, visitor)).join('')}</ul>` +
-    `<div class="card-f"><a class="link" href="${authHrefFor('/signup', code)}">${escapeHtml(text.alerts)}</a>` +
-    `<a class="link" href="/vacancies">${escapeHtml(text.all)}</a></div></div></div>`;
-  return html.replace(LOCALIZED_FEED_SLOT, () => card);
+  const own = localizedStats(stats, code, visitor);
+  const language = siteLanguage(code).htmlLang as TranslatedLanguage;
+  return inLanguage(language, () =>
+    applyLandingStats(dropEmptyRows(html, own.feed?.length ?? 0), own),
+  );
 }

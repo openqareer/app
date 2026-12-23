@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowRight } from '@phosphor-icons/react';
 import { t } from '../../../shared/i18n/t';
+import { pageHref } from './pageHref';
 import {
   LANDING_TOKENS,
   shortSalary,
@@ -61,6 +62,8 @@ function MatchIcon() {
 }
 
 function rowSalary(row: LandingFeedRow, id: number) {
+  // B874: на других языках сумму уже записал сервер, в правилах языка.
+  if (row.short) return row.short;
   // Prerendered file: the server fills these tokens in; the ticker's later rows are real.
   if (row.salary.startsWith(TOKEN_MARK)) {
     return { amount: LANDING_TOKENS.feedAmount(id), period: LANDING_TOKENS.feedPeriod(id) };
@@ -164,18 +167,21 @@ export function LandingFeed({
   readonly onMatch: (row: LandingFeedRow, opener: HTMLElement) => void;
 }) {
   const { rows, paused, reduced, setPaused, setHeld } = useFeed(pool, frozen);
+  const catalog = pageHref('/vacancies');
   return (
     <div className="feed">
       <div className="card raised">
         <FeedHead head={head} reduced={reduced} paused={paused} setPaused={setPaused} />
         <FeedList rows={rows} setHeld={setHeld} onMatch={onMatch} />
         <div className="card-f">
-          <a className="link" href="/signup?from=home&alert=1">
+          <a className="link" href={pageHref('/signup?from=home&alert=1') ?? '/signup'}>
             {t('Присылать новые по моей профессии')}
           </a>
-          <a className="link" href="/vacancies">
-            {t('Все вакансии')} <ArrowRight className="ic" aria-hidden="true" />
-          </a>
+          {catalog ? (
+            <a className="link" href={catalog}>
+              {t('Все вакансии')} <ArrowRight className="ic" aria-hidden="true" />
+            </a>
+          ) : null}
         </div>
       </div>
     </div>

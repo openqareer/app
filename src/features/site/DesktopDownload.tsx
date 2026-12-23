@@ -1,4 +1,5 @@
 import React from 'react';
+import { t } from '../../../shared/i18n/t';
 
 /** Постоянные адреса: сервер всегда отдаёт по ним текущую сборку (B576). */
 export const DESKTOP_DOWNLOAD_PATH = '/downloads/openqareer-macos.dmg';
@@ -35,7 +36,7 @@ export function AppVersionNote({ version }: { readonly version: string | null })
   if (!version) return <p className="appver" aria-hidden="true" />;
   return (
     <p className="appver">
-      Версия <span className="appver-num">{version}</span>
+      {t('Версия')} <span className="appver-num">{version}</span>
     </p>
   );
 }
