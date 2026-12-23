@@ -176,6 +176,7 @@ pub fn step_script(request: &EasyApplyRequest) -> String {
         "submit": request.submit,
         "resume": request.resume,
         "watch": request.watch,
+        "background": request.background,
     });
     SCRIPT.replacen(ACT_MARK, &act.to_string(), 1)
 }

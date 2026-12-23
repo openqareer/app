@@ -1,5 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it } from 'vitest';
+import { AUTO_APPLY_PROTOCOL } from '../../shared/autoApply';
 import { SqliteCapabilityConsentStore } from '../auth/capabilityConsentStore';
 import { APPLY_MANDATE_VERSION } from '../candidate/applyMandate';
 import { SqliteCandidateAutomationRepository } from '../candidate/sqliteCandidateAutomationRepository';
@@ -26,7 +27,7 @@ function clusterOf(id: string) {
   return { ...cluster, primaryUrl: HH_URL, sources: [{ sourceId: 'hh', sourceType: 'hh', sourceUrl: HH_URL }] };
 }
 
-async function setup(options: { readonly usernames?: readonly string[]; readonly plan?: 'enterprise' | 'pro'; readonly mandate?: boolean } = {}) {
+async function setup(options: { readonly usernames?: readonly string[]; readonly plan?: 'enterprise' | 'pro'; readonly mandate?: false | string } = {}) {
   const harness = await createB640Harness({
     pool: () => [],
     billing: true,
@@ -46,7 +47,7 @@ async function setup(options: { readonly usernames?: readonly string[]; readonly
   closers.push(() => repository.close(), () => hh.close(), () => consents.close());
   const candidateId = harness.candidateIds['flagged.test'];
   if (options.mandate !== false) {
-    consents.recordConsent({ userId: candidateId, capability: 'actions_on_behalf', versionId: APPLY_MANDATE_VERSION });
+    consents.recordConsent({ userId: candidateId, capability: 'actions_on_behalf', versionId: options.mandate ?? APPLY_MANDATE_VERSION });
   }
   hh.saveSnapshot(candidateId, {
     resumes: [{ id: 'abc123', title: 'Инженер данных' }],
@@ -89,7 +90,7 @@ async function setup(options: { readonly usernames?: readonly string[]; readonly
   const approvedAt = new Date(Date.now() - 20 * 60_000).toISOString();
   const approve = () => repository.transitionQueueItem(candidateId, item.id, 'approve', approvedAt);
   const passPause = () => scheduler.setRuntime(candidateId, { nextSendAt: approvedAt });
-  const claim = async (user: HarnessUser = 'flagged.test') => (await harness.post(CLAIM, {}, user)).json().data;
+  const claim = async (user: HarnessUser = 'flagged.test') => (await harness.post(CLAIM, { protocol: AUTO_APPLY_PROTOCOL }, user)).json().data;
   const resume = (query = '') =>
     harness.app.inject({
       method: 'DELETE', url: `${STATE}/pause${query}`, headers: { authorization: `Bearer ${harness.tokens['flagged.test']}` },
@@ -147,7 +148,7 @@ describe('автоотклики приложению', () => {
     expect((await h.post(CLAIM, { platforms: ['site'] }, user)).statusCode).toBe(400);
     expect((await h.claim()).task).toBeNull();
 
-    const both = async () => (await h.post(CLAIM, { platforms: ['hh', 'linkedin'] }, user)).json().data;
+    const both = async () => (await h.post(CLAIM, { platforms: ['hh', 'linkedin'], protocol: AUTO_APPLY_PROTOCOL }, user)).json().data;
     // Своего резюме нет: файл, который хранит LinkedIn, за кандидата не прикладываем.
     expect((await both()).task).toBeNull();
     seedResume(h.candidates, h.candidateId, 'Инженер данных');
@@ -196,6 +197,37 @@ describe('автоотклики приложению', () => {
     expect(again.statusCode).toBe(409);
     expect(again.json().error.code).toBe('auto_apply_task_closed');
     expect((await h.claim()).task).toBeNull();
+  });
+
+  it('старое приложение заданий не получает: ничего не списано, причина видна и уходит с обновлением', async () => {
+    const h = await setup();
+    h.approve();
+    for (const body of [{}, { platforms: ['hh', 'linkedin'] }, { platforms: ['hh'], protocol: AUTO_APPLY_PROTOCOL - 1 }]) {
+      expect((await h.post(CLAIM, body, 'flagged.test')).json().data).toMatchObject({ task: null });
+    }
+    const stop = async () => (await h.get(STATE, 'flagged.test')).json().data.autoApply.stop;
+    expect(await stop()).toEqual({ code: 'app_update_required', company: null, applicationId: null });
+    expect(h.repository.getQueueItem(h.candidateId, h.item.id)?.status).toBe('approved');
+    expect((await h.claim()).task).toMatchObject({ taskId: h.item.id });
+  });
+
+  it('после обновления приложения просьба обновить уходит и при пустой очереди', async () => {
+    const h = await setup();
+    h.approve();
+    await h.post(CLAIM, {}, 'flagged.test');
+    const stop = async () => (await h.get(STATE, 'flagged.test')).json().data.autoApply.stop;
+    expect((await stop()).code).toBe('app_update_required');
+    // Приложение обновили, а очередь пуста: строка всё равно уходит.
+    h.repository.transitionQueueItem(h.candidateId, h.item.id, 'remove', new Date().toISOString());
+    expect((await h.claim()).task).toBeNull();
+    expect(await stop()).toBeNull();
+  });
+
+  it('прежнее поручение «по моей команде» автоотправку не разрешает', async () => {
+    const h = await setup({ mandate: 'actions_on_behalf-v1.1' });
+    h.approve();
+    expect((await h.claim()).task).toBeNull();
+    expect((await h.get(STATE, 'flagged.test')).json().data.autoApply.stop.code).toBe('apply_mandate_required');
   });
 
   it('два одновременных запроса получают одно задание', async () => {

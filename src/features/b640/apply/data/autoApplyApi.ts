@@ -1,4 +1,9 @@
-import type { AutoApplyClaim, AutoApplyPlatform, AutoApplyReport } from '../../../../../shared/autoApply';
+import {
+  AUTO_APPLY_PROTOCOL,
+  type AutoApplyClaim,
+  type AutoApplyPlatform,
+  type AutoApplyReport,
+} from '../../../../../shared/autoApply';
 import { apiFetch, readDataObject } from '../../../coach/apiClient';
 
 const BASE = '/api/v1/candidate/b640/auto-apply';
@@ -11,7 +16,7 @@ export async function claimAutoApply(platforms: readonly AutoApplyPlatform[]): P
   const response = await apiFetch(`${BASE}/claim`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ platforms }),
+    body: JSON.stringify({ platforms, protocol: AUTO_APPLY_PROTOCOL }),
   });
   return readDataObject<AutoApplyClaim>(response);
 }

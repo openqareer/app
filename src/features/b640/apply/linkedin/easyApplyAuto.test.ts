@@ -69,7 +69,6 @@ describe('B922: автоотклик Easy Apply', () => {
     [report('failed', 'form_timeout')],
     [report('failed', 'captcha')],
     [report('failed', 'no_confirmation')],
-    [report('needs_candidate')],
     [new Error('связь оборвалась')],
   ])('после «Submit application» без подтверждения (%j) исход неизвестен', async (step) => {
     const { result } = await send([READY, step]);
@@ -78,6 +77,11 @@ describe('B922: автоотклик Easy Apply', () => {
 
   it('форма изменилась или окно заняли до нажатия: точно не отправлено', async () => {
     expect((await send([READY, READY])).result).toEqual({ outcome: 'failed', failureCode: 'form_incomplete', submitted: false });
+    expect((await send([READY, report('needs_candidate')])).result).toEqual({
+      outcome: 'failed',
+      failureCode: 'questionnaire_required',
+      submitted: false,
+    });
     expect((await send([READY, report('failed', 'session_window_in_use')])).result).toEqual({
       outcome: 'failed',
       failureCode: 'apply_running',

@@ -12,7 +12,7 @@ import {
 } from './applicationsApi';
 import type { ApplicationView } from './applicationsApi';
 import { CoachApiError } from '../coach/apiClient';
-import { CAPABILITY_CONSENTS_APPROVED, CAPABILITY_CONSENT_CURRENT_VERSION } from '../legal/capabilityConsents';
+import { CAPABILITY_CONSENTS_APPROVED, CAPABILITY_CONSENT_CURRENT_VERSION, MANUAL_APPLY_MANDATES } from '../legal/capabilityConsents';
 import { formatActionCount, getActionLimitMessage, getSelectableActionApplications } from './candidateActionModel';
 
 interface SubmitActionBatchInput {
@@ -69,10 +69,9 @@ function useActionPanelData() {
     ]);
     setUsage(nextUsage);
     setReceipts(nextReceipts);
-    // B787: принята прежняя версия — действующую нужно принять один раз.
+    // B787: v1.0 на отклик не хватает — поручение нужно принять один раз.
     const current =
-      nextConsent.granted &&
-      nextConsent.consent?.versionId === CAPABILITY_CONSENT_CURRENT_VERSION.actions_on_behalf;
+      nextConsent.granted && MANUAL_APPLY_MANDATES.includes(nextConsent.consent?.versionId ?? '');
     setConsentGranted(current);
     setConsentGrantedAt(current ? (nextConsent.consent?.grantedAt ?? null) : null);
   }, []);
