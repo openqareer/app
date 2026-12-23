@@ -6,10 +6,11 @@ import {
   capabilityConsentDocument,
 } from '../../src/features/legal/capabilityConsents';
 import { SqliteCapabilityConsentStore } from '../auth/capabilityConsentStore';
-import { hasActionsConsent, hasApplyMandate } from './applyMandate';
+import { acceptedMandate, hasActionsConsent, hasApplyMandate, hasAutoApplyMandate } from './applyMandate';
 
 const V1 = 'actions_on_behalf-v1.0';
 const V11 = 'actions_on_behalf-v1.1';
+const V12 = 'actions_on_behalf-v1.2';
 
 function setup() {
   const database = new DatabaseSync(':memory:');
@@ -20,19 +21,40 @@ function setup() {
 }
 
 describe('B787: поручение на отклик', () => {
-  it('текст v1.1 — дословно одобренный владельцем, v1.0 остаётся в истории', () => {
-    expect(CAPABILITY_CONSENT_CURRENT_VERSION.actions_on_behalf).toBe(V11);
-    expect(CAPABILITY_CONSENT_DOCUMENTS.actions_on_behalf.items).toEqual([
+  it('B922: v1.2 говорит об отправке без нажатия и о галочке в форме работодателя', () => {
+    expect(CAPABILITY_CONSENT_CURRENT_VERSION.actions_on_behalf).toBe(V12);
+    const [sending, checkbox] = CAPABILITY_CONSENT_DOCUMENTS.actions_on_behalf.items;
+    expect(sending).toContain('без моего нажатия на каждую вакансию');
+    expect(checkbox).toContain('обязательную галочку в форме работодателя');
+    expect(checkbox).toContain('рассылки, рекламу и передачу данных третьим лицам за меня не даются');
+  });
+
+  it('принятые раньше тексты остаются в истории дословно', () => {
+    expect(capabilityConsentDocument('actions_on_behalf', V11).items).toEqual([
       'Поручаю OpenQareer по моей команде направлять отклик выбранному работодателю и от моего имени подтверждать согласие на обработку моих данных для рассмотрения этого отклика на hh, LinkedIn и сайте работодателя; текст сохраняется и доступен мне.',
     ]);
     expect(capabilityConsentDocument('actions_on_behalf', V1).versionId).toBe(V1);
     expect(capabilityConsentDocument('actions_on_behalf', V1).items).toHaveLength(4);
-    expect(capabilityConsentDocument('actions_on_behalf', V11)).toBe(
+    expect(capabilityConsentDocument('actions_on_behalf', V12)).toBe(
       CAPABILITY_CONSENT_DOCUMENTS.actions_on_behalf,
     );
   });
 
-  it('принято только v1.1: ни v1.0, ни отозванное, ни чужое, ни отсутствие хранилища', () => {
+  it('B922: v1.1 разрешает отклик по нажатию, но не автоотправку', () => {
+    const store = setup();
+    const grant = (versionId: string) => store.recordConsent({ userId: 'usr-1', capability: 'actions_on_behalf', versionId });
+    grant(V11);
+    expect(acceptedMandate(store, 'cand-1')).toBe(V11);
+    expect(hasAutoApplyMandate(store, 'cand-1')).toBe(false);
+    grant(V12);
+    expect(acceptedMandate(store, 'cand-1')).toBe(V12);
+    expect(hasAutoApplyMandate(store, 'cand-1')).toBe(true);
+    store.revokeConsent('usr-1', 'actions_on_behalf');
+    expect(hasAutoApplyMandate(store, 'cand-1')).toBe(false);
+    expect(hasAutoApplyMandate(undefined, 'cand-1')).toBe(false);
+  });
+
+  it('отклику по нажатию хватает v1.1: ни v1.0, ни отозванное, ни чужое, ни отсутствие хранилища', () => {
     const store = setup();
     const grant = (versionId: string, userId = 'usr-1') =>
       store.recordConsent({ userId, capability: 'actions_on_behalf', versionId });

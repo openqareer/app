@@ -1,0 +1,203 @@
+{
+  "slug": "fp-analyst",
+  "label": "FP&A Analyst",
+  "questions": [
+    {
+      "id": "budget-process",
+      "kind": "professional",
+      "question": "How do you run the budgeting process from start to approval?",
+      "checks": "Whether you understand the whole cycle, not just collecting numbers.",
+      "strong": "“I start with assumptions: market growth, pricing, exchange rates, headcount. I send budget owners templates with deadlines and check the submissions are consistent across departments. We consolidate version one in two weeks, then two iterations with managers and CFO approval. Every assumption is documented so we can explain variances later.”",
+      "weak": "“I collect spreadsheets from departments and merge them into one file.”",
+      "topic": "budgeting and planning"
+    },
+    {
+      "id": "forecast",
+      "kind": "professional",
+      "question": "How does a rolling forecast differ from a budget, and how do you maintain one?",
+      "checks": "Whether you understand what a forecast is for and how it supports decisions.",
+      "strong": "“The budget sets the target for the year; the forecast shows where we'll land on current data. I update a 12-month rolling forecast monthly: actuals plus revised sales and cost assumptions. I keep accuracy a quarter out within 5% of revenue and go through variances with owners to improve the assumptions.”",
+      "topic": "forecasting"
+    },
+    {
+      "id": "variance",
+      "kind": "professional",
+      "question": "How do you do variance analysis, and what do you do with the results?",
+      "checks": "Whether you find the cause and propose an action.",
+      "strong": "“I split revenue variance into volume, price and mix, and cost variance into rate, usage and volume. If revenue is 6% under plan, I check whether it's lost customers, price or timing. The report ends with a conclusion and a proposal: what to change in the forecast and what the manager needs to decide.”",
+      "weak": "“I show a table with plan, actual and the difference.”",
+      "topic": "variance analysis"
+    },
+    {
+      "id": "financial-model",
+      "kind": "professional",
+      "question": "How do you build a financial model and check that it works?",
+      "checks": "Model structure, scenarios and self-checking.",
+      "strong": "“Separate tabs for assumptions, calculations and outputs, with no inputs hidden in formulas. I add check totals: the balance sheet balances and cash flow equals the change in cash. Base, upside and downside scenarios, plus sensitivities on key assumptions. A colleague reviews the model against a checklist before it goes out.”",
+      "topic": "financial modeling"
+    },
+    {
+      "id": "excel-bi",
+      "kind": "professional",
+      "question": "Which analysis and visualization tools do you use, and what have you automated?",
+      "checks": "Your real level in Excel, SQL and BI, not a list of names.",
+      "strong": "“Excel with Power Query and pivot models, SQL to pull from the warehouse, Power BI for dashboards. I automated the monthly cost report: data flows in from the ERP and CRM, and the only manual work is commentary. Preparation went from two days to three hours. I use Python for one-off work on large extracts.”",
+      "topic": "Excel, SQL and BI"
+    },
+    {
+      "id": "planning-systems",
+      "kind": "professional",
+      "question": "Which planning and accounting systems have you worked with?",
+      "checks": "Experience with enterprise systems and understanding why they're there.",
+      "strong": "“I've planned in Anaplan, and before that in Excel and an ERP. We did the migration with IT: I documented the calculation logic and checked tests against a historical budget, with differences under 0.1%. After the switch, budget consolidation went from six weeks to three.”",
+      "topic": "planning systems (Anaplan, Hyperion, SAP)"
+    },
+    {
+      "id": "unit-economics",
+      "kind": "professional",
+      "question": "How do you calculate the unit economics of a product or customer?",
+      "checks": "Whether you can work out contribution margin and decide where to grow.",
+      "strong": "“Revenue per customer minus variable costs gives contribution per customer. I compare it with acquisition cost and customer lifetime. On a past project one segment paid back acquisition in 14 months and another in 5, so I proposed shifting acquisition budget. I revisit the calculation quarterly.”",
+      "topic": "unit economics and margins"
+    },
+    {
+      "id": "business-case",
+      "kind": "professional",
+      "question": "How do you evaluate an investment project or business case?",
+      "checks": "Whether you know the valuation methods and their limits.",
+      "strong": "“I build project cash flows over a horizon matching the asset's life and calculate NPV, IRR and payback. I agree the discount rate with the CFO. I show three scenarios and the most sensitive assumptions. The decision records conditions for stopping the project, for example if costs rise 15%.”",
+      "topic": "investment appraisal and business cases"
+    },
+    {
+      "id": "reporting-dashboards",
+      "kind": "professional",
+      "question": "Which reports and dashboards do you produce for leadership, and how do you know they're used?",
+      "checks": "Whether your reports serve decisions rather than the archive.",
+      "strong": "“For an executive, one page with 6–8 metrics, trends and commentary; for the CFO, a detailed report with breakdowns. I ask what decisions they make and cut metrics that don't affect them. I check dashboard views in the system; last year I retired four reports nobody opened.”",
+      "topic": "reporting and dashboards"
+    },
+    {
+      "id": "business-partnering",
+      "kind": "professional",
+      "question": "How do you work with department heads who don't like finance people?",
+      "checks": "Whether you can be useful to the business and build trust.",
+      "strong": "“I go to a manager with their numbers, not demands: I show what's visible in their costs and margins. I help them build the case for their budget. We have a short meeting every two weeks. After six months they come to me for numbers before making a decision.”",
+      "topic": "business partnering with leadership"
+    },
+    {
+      "id": "pnl-structure",
+      "kind": "professional",
+      "question": "How would you explain the difference between EBITDA, net income and cash flow?",
+      "checks": "Understanding of financial measures and how the statements connect.",
+      "strong": "“EBITDA is operating profit before depreciation, amortization, interest and tax. Net income includes all charges, including tax and interest. Cash flow is actual money: it also depends on working capital and investment. A company can report positive EBITDA and still lose cash if receivables grow or there are large purchases.”",
+      "topic": "P&L, EBITDA and cash flow"
+    },
+    {
+      "id": "communication",
+      "kind": "professional",
+      "question": "How do you present analysis to people without a finance background?",
+      "checks": "Whether you can turn numbers into a clear conclusion.",
+      "strong": "“I open with the conclusion and action: ‘If we change nothing, margin falls 3 points by the fourth quarter.’ Then two or three numbers that explain it, and an option. Tables go in the appendix. Before the meeting I test the wording on a colleague outside finance.”",
+      "weak": "“I show a 30-slide deck full of tables.”",
+      "topic": "presenting results and communication"
+    },
+    {
+      "id": "insight",
+      "kind": "experience",
+      "question": "Tell me about a time your analysis changed a leadership decision",
+      "checks": "Impact on the business, not just the quality of the calculation.",
+      "strong": "“A business line head wanted to open a second warehouse. I calculated utilization and showed the current one was at 55% and the problem was routing, not space. I proposed changing routes and the dispatch schedule. They didn't open it, saving about $150,000 a year, and delivery times fell by a day.”"
+    },
+    {
+      "id": "model-error",
+      "kind": "experience",
+      "question": "Tell me about an error in a model or report and how you fixed it",
+      "checks": "Honesty, speed of response and what you changed in the process.",
+      "strong": "“In a budget model, a rate reference on one tab pointed to the previous year, understating people costs by 2%. I caught it reconciling to HR data before approval, told my manager that day and recalculated. Now all assumptions live on one tab, and reconciling to HR data is a mandatory checklist step.”",
+      "weak": "“There have never been errors in my models.”"
+    },
+    {
+      "id": "deadline-conflict",
+      "kind": "experience",
+      "question": "Tell me about a time a budget owner disagreed with your numbers",
+      "checks": "Whether you can defend conclusions and reach agreement without conflict.",
+      "strong": "“The head of sales thought my revenue forecast was 10% too low. I showed six months of conversion data and pipeline deal timing. We agreed on a base forecast using actual conversion rates and a separate stretch scenario. At quarter end, actual revenue came within 2% of the base.”"
+    },
+    {
+      "id": "why-fpa",
+      "kind": "motivation",
+      "question": "Why FP&A in particular?",
+      "checks": "Real interest in shaping decisions and growing in finance.",
+      "strong": "“I like working where numbers meet decisions: understanding why the business departs from plan and what can change. In accounting I saw results after the fact; in FP&A I can influence them beforehand. I've already built a forecast and model for one business line and want to do it company-wide.”"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Why are you leaving your current job, and what attracts you here?",
+      "checks": "Whether you're moving toward something and know where you're going.",
+      "strong": "“We're a small team; I finished the reporting automation and built the forecast. There's no further to grow: no project modeling or investment appraisal. You have product lines and a strong finance team where I can learn from senior colleagues.”",
+      "weak": "“Low pay and too much work.”"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "What salary are you expecting?",
+      "checks": "Whether you know the market and understand what you're paid for.",
+      "strong": "Base it on published ranges for your location and level. Name a range and explain the basis: “My experience in budgeting, my Excel and BI skills and how much I own independently.” Ask about the bonus share and its conditions.",
+      "weak": "“Whatever you offer” or a figure with no reasoning."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Actual revenue is 6% below plan. What do you do first?",
+      "options": [
+        "Show the manager the variance table",
+        "Split the variance into volume, price and mix, find the cause and propose a decision",
+        "Adjust the plan to match actuals"
+      ],
+      "correct": 1,
+      "explain": "An analyst's value is in the cause and the decision, not the size of the gap."
+    },
+    {
+      "question": "How should a financial model be structured?",
+      "options": [
+        "Everything on one tab for convenience",
+        "Assumptions, calculations and outputs kept separate, with check totals",
+        "Just a summary table with no formulas",
+        "A copy of last year's model"
+      ],
+      "correct": 1,
+      "explain": "Separate tabs and checks let you find errors and explain the result."
+    },
+    {
+      "question": "A manager says “Your forecast is unrealistic.” What's the best response?",
+      "options": [
+        "Insist the numbers are right",
+        "Agree at once and change the forecast",
+        "Show the data behind it and offer a base and a target scenario"
+      ],
+      "correct": 2,
+      "explain": "Data and two scenarios let you reach agreement and test assumptions against actuals."
+    },
+    {
+      "question": "What must a report for an executive contain?",
+      "options": [
+        "All the data from the system",
+        "A conclusion, 2–3 key numbers and the decision to be made",
+        "Charts only"
+      ],
+      "correct": 1,
+      "explain": "Executives need the conclusion and the action; detail stays in the appendix."
+    },
+    {
+      "question": "A company's EBITDA is growing but cash is shrinking. What do you check?",
+      "options": [
+        "An error in the EBITDA calculation",
+        "Changes in working capital, investment and debt payments",
+        "Sales volume"
+      ],
+      "correct": 1,
+      "explain": "Receivables, inventory and capital spending absorb cash even as profit rises."
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 import type { AtsEntry, AtsField, AtsFile, AtsOption } from './atsFormTypes';
 import { identityOf, type IdentityFacts } from './atsIdentity';
+import { isOwnProcessingLabel } from './atsOwnConsent';
 
 /**
  * B787: что приложение ставит в поле формы само, а что спрашивает у кандидата.
@@ -54,6 +55,11 @@ export interface PlanContext {
   readonly host: string;
   readonly mandateAccepted: boolean;
   readonly now: Date;
+  /**
+   * B922: форма уходит без нажатия кандидата. Из согласий ставится только обязательная галочка об
+   * обработке данных для этого отклика; за кандидата не отвечаем и отказом.
+   */
+  readonly automatic?: boolean;
 }
 
 export type Category =
@@ -72,6 +78,13 @@ const PROCESSING =
 /** Своё согласие на обработку, а не только слова о данных в просьбе о рассылке или хранении. */
 const OWN_PROCESSING =
   /privacy (policy|notice|statement)|data protection|gdpr|processing of (my|your)|обработк|политик\S* конфиденциальности/i;
+/** Обязательная галочка только об обработке данных для отклика. */
+export const isOwnProcessing = (field: AtsField): boolean =>
+  field.kind === 'checkbox' &&
+  field.required &&
+  categoryOf(field) === 'processing' &&
+  (isOwnProcessingLabel(field.label) || field.namesEmployer === true);
+
 /** Рассылку, резерв и хранение отмечают; поле, куда пишут текст, — обычный вопрос. */
 const CHOICES: ReadonlySet<AtsField['kind']> = new Set([
   'checkbox',
@@ -135,6 +148,7 @@ function checkboxStep(field: AtsField, category: Category, context: PlanContext)
   if (category === 'processing') {
     if (!field.required) return null;
     if (!context.mandateAccepted) return { ask: 'consent_needs_mandate' };
+    if (!isOwnProcessing(field)) return { ask: 'optional_consent_required' };
     return { entry: { key: field.key, value: 'true' }, consent: true };
   }
   if (category === 'fact') return { ask: 'fact_needed' };
@@ -164,23 +178,51 @@ function answerStep(field: AtsField, answer: string, context: PlanContext): Step
     if (!field.required && categoryOf(field) !== 'composite') return null;
   }
   if (!agrees) return { entry };
+  if (context.automatic) return { ask: 'optional_consent_required' };
   return context.mandateAccepted ? { entry, consent: true } : { ask: 'consent_needs_mandate' };
 }
 
-const CONSENT_WORD =
-  /agree|consent|accept|acknowledg|соглас|принима|ознаком|einwillig|einverstanden|zustimm|consenti|acepto|aceito/i;
+/** Вариант без своих условий: всё, на что соглашаются, стоит в подписи вопроса. */
+const PLAIN_YES = /^(?:yes|i agree|i accept|i consent|agree|accept|да|согласен|согласна|принимаю)$/iu;
 
-/** Вариант списка, которым даётся согласие на обработку; `null` — вопрос не об этом. */
+/** Вариант списка, которым даётся согласие на обработку; `null` — на вопрос отвечает кандидат. */
 export function consentOption(field: AtsField): string | null {
   if (!field.required || categoryOf(field) !== 'processing') return null;
+  if (!isOwnProcessingLabel(field.label)) return null;
   const yes = field.options.filter((option) => AFFIRMATIVE.test(option.label.trim()));
   if (yes.length !== 1) return null;
-  const asked = [field.label, yes[0]!.label].some((text) => CONSENT_WORD.test(text));
-  return asked ? yes[0]!.label : null;
+  const label = yes[0]!.label;
+  return PLAIN_YES.test(label.trim()) || isOwnProcessingLabel(label) ? label : null;
 }
 
-function demographicStep(field: AtsField): Step {
-  const decline = field.options.find((option) => DECLINE.test(option.label));
+/** Передача данных другим и чужие предложения: за кандидата не соглашаемся и заранее выбранным «Да». */
+const SHARING =
+  /third part|\b(?:your|our|its) partners?\b|affiliate|\bshar(?:e|ing) (?:my|your|it|this|personal)\b|третьи(?:м|х) лиц|партн[её]р|передач\S* (?:\S+ )?(?:персональн|данн)|информационн\S* (?:сообщени|материал)|предложени\S* (?:от|о) /i;
+/** Только явный отказ: «Нет возражений» и «No problem» — согласие, незнакомый вариант решает кандидат. */
+const REFUSAL =
+  /^(?:no|none|no,? (?:thanks|thank you)|(?:no,? )?(?:i )?(?:do not|don'?t) (?:agree|consent|accept|contact|share|send|subscribe)(?!\p{L}).*|(?:i )?prefer not to(?!\p{L}).*|opt out|нет|нет,? спасибо|(?:нет,? )?(?:я )?не (?:согласен|согласна|даю согласи[ея]|хочу получать|получать|присылать|отправлять|передавать)(?!\p{L}).*)$/iu;
+const LISTS: ReadonlySet<AtsField['kind']> = new Set(['radio', 'select', 'combobox']);
+
+/**
+ * Согласие, которое страница выбрала в списке заранее: значение, которым оно снимается. `undefined` —
+ * снимать нечего, `null` — нейтрального варианта нет и решает кандидат.
+ */
+export function clearedChoice(field: AtsField, held: string): string | null | undefined {
+  if (!held || !LISTS.has(field.kind)) return undefined;
+  const chosen = field.options.find(({ value, label }) => value === held || label === held);
+  const label = `${field.label} ${chosen?.label ?? held}`;
+  const category = categoryOf({ label, kind: field.kind });
+  const isConsent = ['marketing', 'composite', 'processing'].includes(category);
+  if (!isConsent && !SHARING.test(label)) return undefined;
+  const isNeutral = (text: string) => REFUSAL.test(text.trim());
+  if (isNeutral(chosen?.label ?? held) || chosen?.value === '') return undefined;
+  const empty = field.kind === 'select' && field.options.some(({ value }) => value === '');
+  if (empty) return '';
+  return field.options.find((option) => isNeutral(option.label))?.value ?? null;
+}
+
+function demographicStep(field: AtsField, context: PlanContext): Step {
+  const decline = !context.automatic && field.options.find((option) => DECLINE.test(option.label));
   if (decline) return { entry: { key: field.key, value: decline.label } };
   return field.required ? { ask: 'demographic' } : null;
 }
@@ -188,6 +230,7 @@ function demographicStep(field: AtsField): Step {
 /** Согласие списком: под поручением ставится без отдельного вопроса. */
 function processingStep(field: AtsField, context: PlanContext): Step {
   if (!context.mandateAccepted) return { ask: 'consent_needs_mandate' };
+  if (context.automatic) return field.required ? { ask: 'optional_consent_required' } : null;
   const value = consentOption(field);
   return value ? { entry: { key: field.key, value }, consent: true } : { ask: 'no_answer' };
 }
@@ -211,7 +254,7 @@ function stepFor(
     return field.required ? { ask: 'optional_consent_required' } : null;
   }
   if (category === 'fact') return { ask: 'fact_needed' };
-  if (category === 'demographic') return demographicStep(field);
+  if (category === 'demographic') return demographicStep(field, context);
   if (category === 'processing') return processingStep(field, context);
   const known = identityOf(field, fields, facts);
   if (known) return { entry: { key: field.key, value: known } };
@@ -247,3 +290,13 @@ export function planForm(
   );
   return { entries, questions, consents };
 }
+
+const CONSENT_REASONS: ReadonlySet<AtsQuestionReason> = new Set([
+  'optional_consent_required',
+  'consent_needs_mandate',
+  'unknown_checkbox',
+]);
+
+/** Форма требует согласия, которое даёт только сам кандидат. */
+export const needsConsent = ({ questions }: Pick<AtsPlan, 'questions'>): boolean =>
+  questions.some(({ required, reason }) => required && CONSENT_REASONS.has(reason));

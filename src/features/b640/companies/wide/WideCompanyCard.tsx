@@ -4,9 +4,9 @@ import { rich } from '../../../i18n/rich';
 import { useState } from 'react';
 import type { B640CompanyPerson } from '../../../../../shared/b640Companies';
 import { useCurrencyRates } from '../../../vacancies/useCurrencyRates';
+import { usePreferredListCurrency } from '../../account/usePreferredListCurrency';
 import { Button, Icon, Link, StatusLine } from '../../kit';
 import { buildNodePath } from '../../routes';
-import type { MoneyCurrency } from '../../vacancies/format';
 import { SERVER_SORT, nextSort, sortItems, type SortState } from '../../vacancies/list/sortModel';
 import { TableBlock } from '../../vacancies/list/TableBlock';
 import { useRowInteractions } from '../../vacancies/list/useRowInteractions';
@@ -84,7 +84,7 @@ function RoleTable({ card }: { readonly card: LoadedCard }) {
   const rates = useCurrencyRates();
   const rows = useRowInteractions(links);
   const [sort, setSort] = useState<SortState | null>(null);
-  const [currency, setCurrency] = useState<MoneyCurrency>('RUB');
+  const [currency, setCurrency] = usePreferredListCurrency();
   const items = sortItems(
     card.vacancies.filter((item) => !rows.hiddenIds.has(item.cluster.id)),
     sort,

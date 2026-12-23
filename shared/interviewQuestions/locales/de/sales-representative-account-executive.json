@@ -1,0 +1,204 @@
+{
+  "slug": "sales-representative-account-executive",
+  "label": "Account Executive",
+  "questions": [
+    {
+      "id": "sales-cycle",
+      "kind": "professional",
+      "question": "Beschreiben Sie Ihren Verkauf vom Erstkontakt bis zum Zahlungseingang: Stufen und Dauer",
+      "checks": "Ob Sie den Deal nach einem Prozess führen und nicht nach der Laune des Kunden.",
+      "strong": "„Erstkontakt, Bedarfsanalyse, Kalkulation und Angebot, Abstimmung mit der entscheidenden Person, Vertrag, Zahlung und Übergabe an die Umsetzung. Bei einem Deal über 25.000 € dauert mein Zyklus drei bis sechs Wochen. Für jede Stufe weiß ich, was passiert sein muss, um weiterzugehen: Kalkuliert wird erst, wenn ich Budget und Termin kenne. Steht ein Deal länger als zwei Wochen auf einer Stufe, suche ich die Ursache oder lege ihn auf Wiedervorlage.“",
+      "weak": "„Ich finde den Kunden, erzähle vom Produkt und warte auf die Entscheidung.“",
+      "topic": "Sales-Zyklus und Funnel"
+    },
+    {
+      "id": "discovery",
+      "kind": "professional",
+      "question": "Wie ermitteln Sie beim ersten Termin den Bedarf des Kunden?",
+      "checks": "Ob Sie zuhören und fragen können, statt sofort zu präsentieren.",
+      "strong": "„Ich beginne mit Fragen zur Situation: Wie wird die Aufgabe heute gelöst, was stört, was soll erreicht werden, was wurde schon versucht. Dann kläre ich die Folgen: Was kostet das Problem in Geld oder Zeit. Erst danach spreche ich über unsere Lösung, und nur über die Funktionen, die zur Aufgabe gehören. Am Ende halte ich die Schritte fest: was ich tue, was der Kunde tut und bis wann.“",
+      "weak": "„Ich erzähle vom Unternehmen, zeige die Präsentation, und der Kunde stellt Fragen.“",
+      "topic": "Bedarfsanalyse"
+    },
+    {
+      "id": "objections",
+      "kind": "professional",
+      "question": "Der Kunde sagt „Zu teuer“. Wie antworten Sie?",
+      "checks": "Ob Sie mit dem Preiseinwand umgehen und den Wert verteidigen können.",
+      "strong": "„Ich frage nach: teuer im Vergleich wozu, zum Budget oder zu einem anderen Angebot. Bei einem anderen Angebot vergleiche ich, was drin ist: Fristen, Gewährleistung, Service. Beim Budget zeige ich, was sie in Geld oder Zeit gewinnen. Rabatt biete ich nicht sofort an, ich kann Umfang oder Zahlungsbedingungen ändern. In meinen Deals liegt der durchschnittliche Rabatt bei höchstens 5 %.“",
+      "weak": "„Ich sage, dass unsere Qualität besser ist und deshalb der Preis höher.“",
+      "topic": "Einwandbehandlung"
+    },
+    {
+      "id": "prospecting",
+      "kind": "professional",
+      "question": "Wo finden Sie neue Kunden, wenn die eingehenden Anfragen nicht reichen?",
+      "checks": "Ob Sie selbstständig und systematisch Kunden suchen.",
+      "strong": "„Ich spreche Zielunternehmen nach einer selbst erstellten Liste an, wo eine Ansprache zulässig ist. Ich nutze LinkedIn, XING, Firmendatenbanken, Branchenveranstaltungen und Empfehlungen von Bestandskunden. Täglich kommen 15 neue Kontaktpunkte zusammen, pro Woche zwei bis drei Termine. Etwa ein Viertel der Neukunden kommt über Empfehlungen, und ich frage jeden zufriedenen Kunden danach.“",
+      "weak": "„Ich warte auf Anfragen aus dem Marketing und bearbeite sie.“",
+      "topic": "Neukundenakquise"
+    },
+    {
+      "id": "negotiation",
+      "kind": "professional",
+      "question": "Wie bringen Sie einen Deal zur Unterschrift, wenn der Kunde die Entscheidung hinauszögert?",
+      "checks": "Ob Sie den Zeitplan steuern und abschließen können.",
+      "strong": "„Ich kläre, was im Weg steht: Budget, Abstimmung oder Zweifel am Produkt. Ich frage direkt: Was brauchen Sie, um bis Monatsende zu entscheiden? Den nächsten Schritt vereinbare ich mit Datum, etwa ein Gespräch mit der kaufmännischen Leitung am Dienstag. Meldet sich der Kunde zwei Wochen nicht, schlage ich vor, den Deal zu schließen und später wieder aufzunehmen, und rund 20 solche Kunden sind zurückgekommen.“",
+      "weak": "„Ich rufe an und frage, ob schon entschieden ist.“",
+      "topic": "Verhandlung und Abschluss"
+    },
+    {
+      "id": "plan",
+      "kind": "professional",
+      "question": "Wie erreichen Sie Ihr Umsatzziel und was tun Sie, wenn Sie zur Monatsmitte zurückliegen?",
+      "checks": "Ob Sie Ihr Ergebnis über Zahlen steuern.",
+      "strong": "„Ich breche das Ziel auf den Funnel herunter: wie viele Termine, Angebote und Abschlüsse es für den Umsatz braucht. Wöchentlich prüfe ich, was in Arbeit ist. Liege ich zur Monatsmitte 40 % darunter, schaue ich, was fehlt: Termine oder Conversion. Fehlen Termine, verstärke ich die Akquise, ist die Conversion niedrig, analysiere ich die letzten verlorenen Deals. In den letzten sechs Quartalen lag ich immer bei mindestens 100 %.“",
+      "topic": "Zielerreichung im Vertrieb"
+    },
+    {
+      "id": "lost-deal",
+      "kind": "experience",
+      "question": "Erzählen Sie von einem großen Deal, den Sie verloren haben. Was haben Sie verstanden?",
+      "checks": "Ehrlichkeit und die Fähigkeit, Schlüsse zu ziehen.",
+      "strong": "„Ein Deal über 80.000 €, wir kamen ins Finale und verloren beim Preis. Danach habe ich den Kunden angerufen und erfahren: Entscheidend war nicht der Preis, sondern dass der Wettbewerber eine Einführung in zwei Wochen anbieten konnte. Wir haben ins Angebot einen einmonatigen Pilot aufgenommen. Seitdem hilft der Pilot in ähnlichen Deals beim Gewinnen.“"
+    },
+    {
+      "id": "crm",
+      "kind": "professional",
+      "question": "Mit welchem CRM haben Sie gearbeitet und was halten Sie darin immer fest?",
+      "checks": "Disziplin: Deals sind für die Führungskraft und für Sie selbst sichtbar.",
+      "strong": "„Mit HubSpot, Salesforce und Pipedrive. Ich erfasse jeden Termin und Anruf am selben Tag, jeder Deal hat Betrag, Datum des nächsten Schritts und Wahrscheinlichkeit. Freitags räume ich meine Deals auf: was hängt, wen ich anrufen muss. Meine Führungskraft sieht meine Prognose aus der Pipeline und kann sich darauf stützen.“",
+      "topic": "CRM"
+    },
+    {
+      "id": "proposal",
+      "kind": "professional",
+      "question": "Wie erstellen Sie Angebot und Produktpräsentation?",
+      "checks": "Ob Sie in der Sprache des Kundennutzens sprechen und nicht Merkmale auflisten.",
+      "strong": "„Das Angebot schreibe ich nach dem Termin und für genau diesen Kunden: am Anfang seine Aufgabe in eigenen Worten, dann Lösung, Preis, Zeitplan und Schritte. Ein bis zwei Seiten ohne Floskeln. Ich schicke es nicht nur per E-Mail, sondern gehe es im Gespräch gemeinsam durch und höre die Fragen sofort. Danach vereinbare ich einen Termin für die Rückmeldung.“",
+      "weak": "„Ich schicke die Standardpreisliste und die Unternehmenspräsentation.“",
+      "topic": "Angebote und Präsentationen"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Welches Einkommen erwarten Sie und wie stehen Sie zu einer Provisionsregelung?",
+      "checks": "Ob Ihre Erwartungen realistisch sind und Sie erfolgsabhängig arbeiten wollen.",
+      "strong": "„Fixgehalt plus Provision passt mir, weil ich von meinem Ergebnis überzeugt bin. Die Spanne nenne ich anhand veröffentlichter Werte für mein Niveau und meiner Zahlen: Umsatz der letzten Jahre und Zielerreichung. Ich frage, wie der variable Teil berechnet wird, wovon das Ziel abhängt und was eine typische Person im Team nach einem halben Jahr verdient.“",
+      "weak": "„So viel wie möglich“ oder „Sagen Sie, was Sie zahlen“."
+    },
+    {
+      "id": "why-sales",
+      "kind": "motivation",
+      "question": "Warum arbeiten Sie im Vertrieb und was gefällt Ihnen daran?",
+      "checks": "Ob der Beruf zu Ihnen passt und Sie von sich aus motiviert sind.",
+      "strong": "„Mir gefällt, dass das Ergebnis in Zahlen sichtbar ist: Viele Termine bringen Abschlüsse. Ich verstehe gern das Geschäft des Kunden und finde heraus, was ihm wichtig ist. Ich mag komplexe Deals, in denen man mehrere Menschen überzeugen muss. Ich möchte mich im Produktvertrieb entwickeln, deshalb interessieren Sie mich.“",
+      "weak": "„Im Vertrieb verdient man viel.“"
+    },
+    {
+      "id": "decision-maker",
+      "kind": "professional",
+      "question": "Wie kommen Sie an die Person, die über den Kauf entscheidet?",
+      "checks": "Ob Sie mit mehreren Beteiligten an einem Deal arbeiten können.",
+      "strong": "„Beim ersten Termin frage ich, wer noch an der Entscheidung mitwirkt und wie solche Käufe entschieden werden. Ist eine Führungskraft beteiligt, bitte ich um eine Vorstellung oder ihre Teilnahme am nächsten Gespräch. Für meine Kontaktperson bereite ich eine kurze Zusammenfassung vor, die sie intern zeigen kann. Bei mehreren Beteiligten erstelle ich eine Übersicht: wer welches Interesse und welche Zweifel hat.“",
+      "topic": "Arbeit mit Entscheidern"
+    },
+    {
+      "id": "repeat-sales",
+      "kind": "professional",
+      "question": "Wie arbeiten Sie nach dem ersten Abschluss mit Bestandskunden?",
+      "checks": "Ob Sie den Kunden entwickeln oder nach der Zahlung vergessen.",
+      "strong": "„Nach der Zahlung übergebe ich den Kunden an die Umsetzung und behalte den Start selbst im Blick. Nach einem Monat frage ich nach, wie es läuft, und nach drei Monaten schlage ich ein Gespräch über weitere Aufgaben vor. Etwa ein Drittel meines Umsatzes sind Folgegeschäfte. Für jeden Kunden stehen im CRM das Datum des nächsten Kontakts und der Anlass.“",
+      "topic": "Folgegeschäft und Kundenstamm"
+    },
+    {
+      "id": "forecast",
+      "kind": "professional",
+      "question": "Wie prognostizieren Sie, welche Deals in diesem Monat abschließen?",
+      "checks": "Ob Ihre Prognose ehrlich und belastbar ist.",
+      "strong": "„Ich bewerte Deals nach Kriterien, nicht nach Gefühl: Gibt es Budget, kennt der Kunde den Preis, steht ein Entscheidungsdatum, ist der Vertrag abgestimmt. Ein Deal ohne Datum für den nächsten Schritt kommt nicht in die Prognose. Meine Prognose der letzten drei Monate wich höchstens um 10 % vom Ist ab.“",
+      "topic": "Sales-Forecast"
+    },
+    {
+      "id": "biggest-deal",
+      "kind": "experience",
+      "question": "Erzählen Sie vom größten Deal, den Sie abgeschlossen haben",
+      "checks": "Umfang, eigene Rolle und die Fähigkeit zu erklären, wie es gelang.",
+      "strong": "„Ein Vertrag über 180.000 € mit einem Industrieunternehmen. Der Zyklus dauerte elf Wochen, beteiligt waren technische Leitung, Einkauf und kaufmännische Leitung. Ich habe drei Termine mit verschiedenen Personen geführt, einen Pilot an einem Standort organisiert und danach den Vertrag abgestimmt. Der Abschluss kam termingerecht, und der Kunde hat für das zweite Jahr verlängert.“"
+    },
+    {
+      "id": "missed-plan",
+      "kind": "experience",
+      "question": "Erzählen Sie von einer Phase, in der Sie Ihr Ziel verfehlt haben. Was haben Sie geändert?",
+      "checks": "Die Fähigkeit, das eigene Ergebnis zu analysieren.",
+      "strong": "„In einem Quartal kam ich auf 68 %: Der Markt brach ein, und ich arbeitete weiter die alte Liste ab. Die Analyse des Funnels zeigte, dass es genug Termine gab, aber zu viele in einem Segment, das Anschaffungen stoppte. Ich bin auf zwei andere Segmente gewechselt und war im nächsten Quartal wieder bei 105 %.“"
+    },
+    {
+      "id": "why-us",
+      "kind": "motivation",
+      "question": "Warum möchten Sie gerade unser Produkt verkaufen?",
+      "checks": "Ob Sie Unternehmen und Kunden kennen und an das Produkt glauben.",
+      "strong": "„Sie verkaufen eine Lösung für die Buchhaltung kleiner Unternehmen, und ich habe drei Jahre mit dieser Zielgruppe gearbeitet und kenne ihre Probleme. Mir gefällt, dass Preis und Testphase klar sind, das erleichtert den ersten Abschluss. Ich habe drei Ihrer Fallstudien angesehen und verstehe, bei welchen Kunden Sie gewinnen.“"
+    },
+    {
+      "id": "documents",
+      "kind": "professional",
+      "question": "Wie führen Sie den Deal nach der Zusage: Vertrag, Zahlung, Unterlagen?",
+      "checks": "Ob Sie den Deal bis zum Geldeingang führen.",
+      "strong": "„Den Vertrag schicke ich am Tag der Zusage, verfolge die Unterschrift selbst und stimme Änderungen mit der Rechtsabteilung innerhalb von höchstens zwei Tagen ab. Ist eine Anzahlung vereinbart, verfolge ich den Eingang und kläre, wo sie gerade steht. Als abgeschlossen zähle ich nur bezahlte Deals. Schwierige Vertragsabstimmungen bespreche ich mit meiner Führungskraft, damit der Deal nicht hängen bleibt.“",
+      "topic": "Verträge und Zahlung"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Beim ersten Termin bittet der Kunde: „Erzählen Sie mir von Ihrem Produkt.“ Was tun Sie?",
+      "options": [
+        "Ein paar Fragen zu seinen Aufgaben stellen und das erzählen, was sie betrifft",
+        "Die vollständige Präsentation mit allen Funktionen zeigen",
+        "Ein Angebot schicken und gehen"
+      ],
+      "correct": 0,
+      "explain": "Alle Funktionen zu zeigen, bevor man die Aufgabe kennt, ermüdet den Kunden. Fragen liefern den Stoff für eine passgenaue Präsentation."
+    },
+    {
+      "question": "„Zu teuer.“ Was ist die beste erste Reaktion?",
+      "options": [
+        "10 % Rabatt anbieten",
+        "Klären, womit der Kunde vergleicht, und zeigen, was er bekommt",
+        "Erklären, dass Billiges immer schlecht ist"
+      ],
+      "correct": 1,
+      "explain": "Erst muss klar sein, was gemeint ist: Budget, anderes Angebot oder unklarer Nutzen. Ein Rabatt ohne das schmälert den Gewinn und sichert den Deal nicht."
+    },
+    {
+      "question": "Was zeigt, dass ein Deal in der Prognose gut qualifiziert ist?",
+      "options": [
+        "Der Kunde spricht höflich und will darüber nachdenken",
+        "Das Budget ist bekannt, ein Entscheidungsdatum steht, die entscheidende Person ist bestimmt",
+        "Wir haben drei E-Mails geschickt"
+      ],
+      "correct": 1,
+      "explain": "Eine Prognose stützt sich auf prüfbare Merkmale. Höflichkeit und Bedenkzeit sagen nichts über die Abschlusswahrscheinlichkeit."
+    },
+    {
+      "question": "Was antworten Sie am besten auf „Erzählen Sie von Ihren Ergebnissen“?",
+      "options": [
+        "Ich gehöre zu den Besten",
+        "In den letzten vier Quartalen 108 % Zielerreichung, im Schnitt fünf Wochen Zyklus, ein Drittel des Umsatzes aus Folgegeschäften",
+        "Die Kunden schätzen mich"
+      ],
+      "correct": 1,
+      "explain": "Zahlen zu Ziel, Zyklus und Umsatzstruktur lassen sich prüfen. Allgemeine Aussagen bringen dem Unternehmen nichts."
+    },
+    {
+      "question": "Zur Monatsmitte liegen Sie 40 % unter Plan. Was tun Sie zuerst?",
+      "options": [
+        "Sofort in allen Angeboten den Preis senken",
+        "Das Monatsende abwarten",
+        "Den Funnel ansehen, ob Termine oder Conversion fehlen, und an der Ursache ansetzen"
+      ],
+      "correct": 2,
+      "explain": "Die Ursache des Rückstands bestimmt die Maßnahme: wenige Termine verlangen Akquise, niedrige Conversion die Analyse verlorener Deals."
+    }
+  ]
+}

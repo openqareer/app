@@ -1,14 +1,17 @@
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it } from 'vitest';
+import { AUTO_APPLY_PROTOCOL } from '../../shared/autoApply';
 import { SqliteCapabilityConsentStore } from '../auth/capabilityConsentStore';
 import { APPLY_MANDATE_VERSION } from '../candidate/applyMandate';
 import { SqliteCandidateAutomationRepository } from '../candidate/sqliteCandidateAutomationRepository';
 import { SqliteHhSessionRepository } from '../candidate/sqliteHhSessionRepository';
 import { autoApplyRuleKey } from '../domain/autoApply';
 import { createB640Harness, poolItem, type HarnessUser } from '../testHelpers/b640VacancyHarness';
+import { seedResume } from '../testHelpers/letterApprovalHarness';
 
 const CLAIM = '/api/v1/candidate/b640/auto-apply/claim';
 const STATE = '/api/v1/candidate/automation';
+const checkUrl = (taskId: string) => `/api/v1/candidate/b640/auto-apply/${taskId}/check`;
 const resultUrl = (taskId: string) => `/api/v1/candidate/b640/auto-apply/${taskId}/result`;
 const KEY = Buffer.alloc(32, 8);
 const ROLES = ['Инженер данных'];
@@ -24,7 +27,7 @@ function clusterOf(id: string) {
   return { ...cluster, primaryUrl: HH_URL, sources: [{ sourceId: 'hh', sourceType: 'hh', sourceUrl: HH_URL }] };
 }
 
-async function setup(options: { readonly usernames?: readonly string[]; readonly plan?: 'enterprise' | 'pro'; readonly mandate?: boolean } = {}) {
+async function setup(options: { readonly usernames?: readonly string[]; readonly plan?: 'enterprise' | 'pro'; readonly mandate?: string | boolean } = {}) {
   const harness = await createB640Harness({
     pool: () => [],
     billing: true,
@@ -44,7 +47,7 @@ async function setup(options: { readonly usernames?: readonly string[]; readonly
   closers.push(() => repository.close(), () => hh.close(), () => consents.close());
   const candidateId = harness.candidateIds['flagged.test'];
   if (options.mandate !== false) {
-    consents.recordConsent({ userId: candidateId, capability: 'actions_on_behalf', versionId: APPLY_MANDATE_VERSION });
+    consents.recordConsent({ userId: candidateId, capability: 'actions_on_behalf', versionId: typeof options.mandate === 'string' ? options.mandate : APPLY_MANDATE_VERSION });
   }
   hh.saveSnapshot(candidateId, {
     resumes: [{ id: 'abc123', title: 'Инженер данных' }],
@@ -64,7 +67,7 @@ async function setup(options: { readonly usernames?: readonly string[]; readonly
   const allDay = { start: '00:00', end: '23:59', days: [0, 1, 2, 3, 4, 5, 6] };
   scheduler.saveSchedule(candidateId, {
     ...scheduler.getSchedule(candidateId),
-    sendWindows: { hh: allDay, linkedin: allDay },
+    sendWindows: { hh: allDay, linkedin: allDay, site: allDay },
     quietWindows: [],
   });
   const card = harness.candidates.createApplication(candidateId, {
@@ -87,8 +90,12 @@ async function setup(options: { readonly usernames?: readonly string[]; readonly
   const approvedAt = new Date(Date.now() - 20 * 60_000).toISOString();
   const approve = () => repository.transitionQueueItem(candidateId, item.id, 'approve', approvedAt);
   const passPause = () => scheduler.setRuntime(candidateId, { nextSendAt: approvedAt });
-  const claim = async (user: HarnessUser = 'flagged.test') => (await harness.post(CLAIM, {}, user)).json().data;
-  return { ...harness, repository, hh, candidateId, card, item, approve, passPause, claim };
+  const claim = async (user: HarnessUser = 'flagged.test') => (await harness.post(CLAIM, { protocol: AUTO_APPLY_PROTOCOL }, user)).json().data;
+  const resume = (query = '') =>
+    harness.app.inject({
+      method: 'DELETE', url: `${STATE}/pause${query}`, headers: { authorization: `Bearer ${harness.tokens['flagged.test']}` },
+    });
+  return { ...harness, repository, hh, candidateId, card, item, approve, passPause, claim, resume };
 }
 
 describe('автоотклики приложению', () => {
@@ -120,8 +127,54 @@ describe('автоотклики приложению', () => {
     expect((await listed.post(CLAIM, {})).statusCode).toBe(404);
     expect((await listed.get(STATE, 'other.test')).json().data.autoApply).toBeNull();
     expect((await listed.get(STATE, 'flagged.test')).json().data.autoApply).toEqual({
-      stop: null, unanswered: 0, waiting: { count: 1, company: 'Ромашка', applicationId: listed.card.id },
+      stop: null, unanswered: 0, waiting: { count: 1, company: 'Ромашка', applicationId: listed.card.id }, waitingForApp: 0,
     });
+  });
+
+  it('LinkedIn: старому приложению не выдаётся, шаг кандидата виден и снимается «Продолжить»', async () => {
+    const h = await setup();
+    const { rules, mode } = h.repository.getSettings(h.candidateId);
+    h.repository.saveSettings(h.candidateId, { enabled: true, mode, rules: { ...rules, platforms: ['hh', 'linkedin'] } });
+    const queued = h.repository.addQueueItem(
+      h.candidateId,
+      { ...h.item.payload, clusterId: 'c2', platform: 'linkedin', targetUrl: 'https://www.linkedin.com/jobs/view/501' },
+      'today',
+      false,
+    );
+    const past = new Date(Date.now() - 20 * 60_000).toISOString();
+    h.repository.transitionQueueItem(h.candidateId, h.item.id, 'remove', past);
+    h.repository.transitionQueueItem(h.candidateId, queued.id, 'approve', past);
+    const user = 'flagged.test' as const;
+    expect((await h.post(CLAIM, { platforms: ['other'] }, user)).statusCode).toBe(400);
+    expect((await h.claim()).task).toBeNull();
+
+    const both = async () => (await h.post(CLAIM, { platforms: ['hh', 'linkedin'], protocol: AUTO_APPLY_PROTOCOL }, user)).json().data;
+    // Своего резюме нет: файл, который хранит LinkedIn, за кандидата не прикладываем.
+    expect((await both()).task).toBeNull();
+    seedResume(h.candidates, h.candidateId, 'Инженер данных');
+    h.passPause();
+    const { task, claimId } = await both();
+    expect(task).toMatchObject({ taskId: queued.id, platform: 'linkedin', jobId: '501', resume: { kind: 'targeted' } });
+
+    const check = (body: object, who: HarnessUser = user) => h.post(checkUrl(task.taskId), body, who);
+    expect((await check({ claimId })).json().data).toEqual({ send: true });
+    expect((await check({})).statusCode).toBe(400);
+    expect((await check({ claimId }, 'other.test')).statusCode).toBe(404);
+    expect((await check({ claimId: '2026-01-01T00:00:00.000Z' })).json().data).toEqual({ send: false });
+    const stopped = await h.post(resultUrl(task.taskId), { outcome: 'failed', failureCode: 'captcha', submitted: false, claimId }, user);
+    expect(stopped.statusCode).toBe(200);
+    const stop = async () => (await h.get(STATE, user)).json().data.autoApply.stop;
+    expect(await stop()).toEqual({ code: 'linkedin_captcha', platform: 'linkedin', company: null, applicationId: null });
+
+    // Без названия площадки и с другой площадкой остановка LinkedIn остаётся видна.
+    for (const query of ['', '?platform=hh']) {
+      expect((await h.resume(query)).statusCode).toBe(200);
+      expect((await stop()).code).toBe('linkedin_captcha');
+    }
+    expect((await h.resume('?platform=other')).statusCode).toBe(400);
+    await h.resume('?platform=linkedin');
+    expect(await stop()).toBeNull();
+    expect(h.repository.getQueueItem(h.candidateId, queued.id)?.status).toBe('approved');
   });
 
   it('неодобренное письмо не выдаётся, одобренное уходит один раз и закрывается квитанцией', async () => {
@@ -146,6 +199,37 @@ describe('автоотклики приложению', () => {
     expect((await h.claim()).task).toBeNull();
   });
 
+  it('старое приложение заданий не получает: ничего не списано, причина видна и уходит с обновлением', async () => {
+    const h = await setup();
+    h.approve();
+    for (const body of [{}, { platforms: ['hh', 'linkedin'] }, { platforms: ['hh'], protocol: AUTO_APPLY_PROTOCOL - 1 }]) {
+      expect((await h.post(CLAIM, body, 'flagged.test')).json().data).toMatchObject({ task: null });
+    }
+    const stop = async () => (await h.get(STATE, 'flagged.test')).json().data.autoApply.stop;
+    expect(await stop()).toEqual({ code: 'app_update_required', company: null, applicationId: null });
+    expect(h.repository.getQueueItem(h.candidateId, h.item.id)?.status).toBe('approved');
+    expect((await h.claim()).task).toMatchObject({ taskId: h.item.id });
+  });
+
+  it('после обновления приложения просьба обновить уходит и при пустой очереди', async () => {
+    const h = await setup();
+    h.approve();
+    await h.post(CLAIM, {}, 'flagged.test');
+    const stop = async () => (await h.get(STATE, 'flagged.test')).json().data.autoApply.stop;
+    expect((await stop()).code).toBe('app_update_required');
+    // Приложение обновили, а очередь пуста: строка всё равно уходит.
+    h.repository.transitionQueueItem(h.candidateId, h.item.id, 'remove', new Date().toISOString());
+    expect((await h.claim()).task).toBeNull();
+    expect(await stop()).toBeNull();
+  });
+
+  it('прежнее поручение «по моей команде» автоотправку не разрешает', async () => {
+    const h = await setup({ mandate: 'actions_on_behalf-v1.1' });
+    h.approve();
+    expect((await h.claim()).task).toBeNull();
+    expect((await h.get(STATE, 'flagged.test')).json().data.autoApply.stop.code).toBe('apply_mandate_required');
+  });
+
   it('два одновременных запроса получают одно задание', async () => {
     const h = await setup();
     h.approve();
@@ -160,16 +244,13 @@ describe('автоотклики приложению', () => {
     await h.post(resultUrl(task.taskId), { outcome: 'failed', failureCode: 'captcha' }, 'flagged.test');
 
     expect((await h.get(STATE, 'flagged.test')).json().data.autoApply.stop).toEqual({
-      code: 'captcha', company: 'Ромашка', applicationId: h.card.id,
+      code: 'captcha', platform: 'hh', company: 'Ромашка', applicationId: h.card.id,
     });
     expect((await h.claim()).task).toBeNull();
     expect(h.candidates.getApplication(h.candidateId, h.card.id)).toMatchObject({ stage: 'saved' });
 
     // «Продолжить»: остановка снята, но тот же отклик второй раз не уходит.
-    const resumed = await h.app.inject({
-      method: 'DELETE', url: `${STATE}/pause`, headers: { authorization: `Bearer ${h.tokens['flagged.test']}` },
-    });
-    expect(resumed.statusCode).toBe(200);
+    expect((await h.resume('?platform=hh')).statusCode).toBe(200);
     expect((await h.get(STATE, 'flagged.test')).json().data.autoApply.stop).toBeNull();
     expect((await h.claim()).task).toBeNull();
   });
@@ -184,11 +265,83 @@ describe('автоотклики приложению', () => {
     expect((await h.get(STATE, 'flagged.test')).json().data.autoApply.stop?.code).toBe(code);
   });
 
+  it('анкета работодателя: очередь не стоит, строки об остановке нет', async () => {
+    const h = await setup();
+    h.approve();
+    const { task } = await h.claim();
+    await h.post(resultUrl(task.taskId), { outcome: 'failed', failureCode: 'questionnaire_required' }, 'flagged.test');
+
+    expect((await h.get(STATE, 'flagged.test')).json().data.autoApply.stop).toBeNull();
+    expect(h.candidates.getApplication(h.candidateId, h.card.id)).toMatchObject({ stage: 'saved' });
+    expect(h.repository.getQueueItem(h.candidateId, h.item.id)?.status).toBe('failed');
+  });
+
+  it('приложение закрыли посреди отклика: кандидат видит это, не открывая приложения', async () => {
+    const h = await setup();
+    h.approve();
+    const { task } = await h.claim();
+    const database = new DatabaseSync(h.databasePath);
+    const old = new Date(Date.now() - 16 * 60_000).toISOString();
+    database.prepare('UPDATE candidate_action_receipts SET executed_at = ? WHERE id = ?').run(old, task.taskId);
+    database.close();
+
+    expect((await h.get(STATE, 'flagged.test')).json().data.autoApply.stop).toEqual({
+      code: 'no_confirmation', platform: 'hh', company: 'Ромашка', applicationId: h.card.id,
+    });
+  });
+
+  it('приложение давно не спрашивало: видно, сколько откликов его ждёт', async () => {
+    const h = await setup();
+    h.approve();
+    const waiting = async () => (await h.get(STATE, 'flagged.test')).json().data.autoApply.waitingForApp;
+    const asked = (minutesAgo: number) =>
+      h.repository.schedulerRepository.setRuntime(h.candidateId, {}, new Date(Date.now() - minutesAgo * 60_000).toISOString());
+    asked(10);
+    expect(await waiting()).toBe(0);
+    asked(45);
+    expect(await waiting()).toBe(1);
+    // Приложение спросило: ждать его больше не нужно.
+    await h.claim();
+    expect(await waiting()).toBe(0);
+  });
+
+  it('окна отправки идут по часовому поясу кандидата', async () => {
+    const h = await setup();
+    const database = new DatabaseSync(h.databasePath);
+    database.prepare("UPDATE users SET timezone = 'Asia/Almaty' WHERE username = 'flagged.test'").run();
+    database.close();
+    await h.claim();
+    expect(h.repository.schedulerRepository.getSchedule(h.candidateId).timezone).toBe('Asia/Almaty');
+  });
+
   it('экстренная пауза держит и одобренное', async () => {
     const h = await setup();
     h.approve();
     expect((await h.post('/api/v1/candidate/automation/emergency-pause', {}, 'flagged.test')).statusCode).toBe(200);
     expect((await h.claim()).task).toBeNull();
+  });
+
+  it('кандидат отправляет сам: отклик выходит из очереди, а начатый приложением мешает нажать', async () => {
+    const h = await setup({ usernames: ['flagged.test', 'other.test'] });
+    const TAKEN = '/api/v1/candidate/b640/auto-apply/taken';
+    h.approve();
+    expect((await h.post(TAKEN, {}, 'flagged.test')).statusCode).toBe(400);
+    expect((await h.post(TAKEN, { vacancyId: 'c1' }, 'other.test')).json().data).toEqual({ taken: true });
+    const { task } = await h.claim();
+    const busy = await h.post(TAKEN, { vacancyId: 'c1' }, 'flagged.test');
+    expect([busy.statusCode, busy.json().error.code]).toEqual([409, 'auto_apply_running']);
+    await h.post(resultUrl(task.taskId), { outcome: 'failed', failureCode: 'apply_running' }, 'flagged.test');
+    expect((await h.post(TAKEN, { vacancyId: 'c1' }, 'flagged.test')).json().data).toEqual({ taken: true });
+    expect(h.repository.getQueueItem(h.candidateId, h.item.id)?.status).toBe('removed');
+    const again = await h.post(TAKEN, { vacancyId: 'c1' }, 'flagged.test');
+    expect([again.statusCode, again.json().error.code]).toEqual([409, 'auto_apply_unconfirmed']);
+    expect((await h.post(TAKEN, { vacancyId: 'c1', repeat: true }, 'flagged.test')).statusCode).toBe(200);
+    expect((await h.post(`${TAKEN}/result`, { vacancyId: 'c1' }, 'flagged.test')).statusCode).toBe(400);
+    expect((await h.post(`${TAKEN}/result`, { vacancyId: 'c1', sent: false }, 'flagged.test')).statusCode).toBe(200);
+    expect((await h.post(TAKEN, { vacancyId: 'c1' }, 'flagged.test')).statusCode).toBe(200);
+    await h.post(`${TAKEN}/result`, { vacancyId: 'c1', sent: true }, 'flagged.test');
+    const sent = await h.post(TAKEN, { vacancyId: 'c1', repeat: true }, 'flagged.test');
+    expect([sent.statusCode, sent.json().error.code]).toEqual([409, 'auto_apply_sent']);
   });
 
   it('чужое задание и лишние поля не принимаются', async () => {

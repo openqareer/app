@@ -6,6 +6,7 @@ import {
 } from './clusterSiblingsQuery';
 import { CITY_PLACES_SCHEMA } from './cityPlacesTable';
 import { withTextSalary } from './textSalary';
+import { readCompanyCatalogRows } from './catalogCompanySearch';
 import { parsePlaceRow, type PlaceCountRow } from './conditionPlaceCounts';
 import { freshnessAnchorMs, VACANCY_POOL_INDEX_FIRST_SEEN_COLUMN } from './poolLiveness';
 /** B889: сколько строк списка просматривает страница с фильтром формата и зарплаты. */
@@ -78,6 +79,7 @@ import {
   publicCatalogEntrySql,
   unhideCatalogText,
 } from './catalogTextHidden';
+import { clustersWithArrivedExcerpt } from './catalogTextRecord';
 import { freeSpaceCritical, hasWriteRoomMb } from './diskGuard';
 import { matchMoveHoldsFill } from './matchMoveGate';
 import { createWalGate } from './textFillGuard';
@@ -159,6 +161,7 @@ import {
   registerPoolText,
   rowPayload,
 } from './poolText';
+import { unchangedRowMarker } from './unchangedRows';
 import {
   createTextNeedFill,
   type TextNeedSlice,
@@ -167,6 +170,7 @@ import {
   prepareTextNeedSync,
   TEXT_NEED_TABLE,
 } from './textNeedQueue';
+import { noteWriteBusy } from './syncStages';
 import {
   ensureTextCheckMarks,
   MARK_RULE_VERSION,
@@ -481,6 +485,8 @@ export type PoolWriteEvent =
       readonly operation: 'replace' | 'merge';
       readonly sourceId: string;
       readonly upserted: number;
+      /** Из них без перезаписи: только отметка «видели» (B901). */
+      readonly unchanged: number;
       readonly removed: number;
       readonly transactions: number;
       readonly maxTransactionMs: number;
@@ -492,6 +498,8 @@ export interface SqliteVacancyPoolStoreOptions {
   readonly databasePath: string;
   /** B878: места меньше порога; по умолчанию — по свободному месту рядом с базой. */
   readonly diskCritical?: () => boolean;
+  /** Откат B901: переписывать и неизменившиеся записи. */
+  readonly rewriteUnchanged?: boolean;
   readonly matchReader?: MatchRowReader;
   /** Строк на одну транзакцию записи среза; по умолчанию `DEFAULT_POOL_WRITE_CHUNK`. */
   readonly writeChunkSize?: number;
@@ -561,6 +569,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   private readonly database: DatabaseSync;
   private readonly databasePath: string;
   private readonly diskCritical: () => boolean;
+  private readonly rewriteUnchanged: boolean;
   private readonly fillWalGate = createWalGate();
   /** Newest `stored_at` this process gave each source (see nextSliceTimestamp). */
   private readonly lastSliceAt = new Map<string, number>();
@@ -630,6 +639,8 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       mkdirSync(dirname(options.databasePath), { recursive: true });
     this.databasePath = options.databasePath;
     this.diskCritical = options.diskCritical ?? (() => freeSpaceCritical(this.database));
+    this.rewriteUnchanged =
+      options.rewriteUnchanged ?? process.env.OPENQAREER_POOL_REWRITE_UNCHANGED === 'on';
     this.database = new DatabaseSync(options.databasePath);
     this.database.exec('PRAGMA journal_mode = WAL;');
     applySqliteBusyTimeout(this.database);
@@ -1307,7 +1318,10 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     if (this.databasePath === ':memory:') return this.readVacancies(query.sql, query.params);
     const reader = (this.matchReader ??= new VacancyMatchReader(this.databasePath));
     const rows = await reader.read(query.sql, query.params);
-    return rows.flatMap((row) => parseVacancy(rowPayload(row)) ?? []);
+    return rows.flatMap((row) => {
+      const vacancy = parseVacancy(rowPayload(row));
+      return vacancy ? [seenAtLeast(vacancy, (row as { observedMs?: number }).observedMs)] : [];
+    });
   }
 
   /** Запускает дочерний read-only процесс вне HTTP-обработчика (C44). */
@@ -1720,7 +1734,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     sourceId: string,
     vacancies: readonly UnifiedVacancy[],
     tally: WriteTally,
-  ): string {
+  ): { storedAt: string; unchanged: number } {
     const storedAt = this.nextSliceTimestamp(sourceId);
     const statements = this.prepareUpsertStatements();
     for (let offset = 0; offset < vacancies.length; offset += this.writeChunkSize) {
@@ -1737,7 +1751,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
         );
       }
     }
-    return storedAt;
+    return { storedAt, unchanged: statements.unchanged.size };
   }
 
   /** Async counterpart for the maintenance worker: one event-loop turn per transaction. */
@@ -1746,7 +1760,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     vacancies: readonly UnifiedVacancy[],
     tally: WriteTally,
     onChunkWritten?: SliceWriteOptions['onChunkWritten'],
-  ): Promise<string> {
+  ): Promise<{ storedAt: string; unchanged: number }> {
     const storedAt = this.nextSliceTimestamp(sourceId);
     const statements = this.prepareUpsertStatements();
     for (let offset = 0; offset < vacancies.length; offset += this.writeChunkSize) {
@@ -1763,9 +1777,13 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
         await yieldToEventLoop();
       }
       // B763: порция сводится сразу — остановка посреди среза не оставит её без кластера.
-      await onChunkWritten?.(chunk);
+      const { unchanged } = statements;
+      await onChunkWritten?.(
+        chunk.filter((vacancy) => !unchanged.has(vacancy.id)),
+        chunk.filter((vacancy) => unchanged.has(vacancy.id)),
+      );
     }
-    return storedAt;
+    return { storedAt, unchanged: statements.unchanged.size };
   }
 
   private prepareUpsertStatements() {
@@ -1780,6 +1798,9 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       reopened: this.database.prepare('DELETE FROM vacancy_pool_gone WHERE id = ?'),
       textArrival: prepareTextArrival(this.database),
       freshHhText: prepareFreshHhText(this.database),
+      markUnchanged: this.rewriteUnchanged ? undefined : unchangedRowMarker(this.database),
+      /** Id вакансий этого вызова, получивших только отметку «видели». */
+      unchanged: new Set<string>(),
     };
   }
 
@@ -1794,6 +1815,12 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     let written = 0;
     for (const row of this.refreshChangedRows(sourceId, prepared)) {
       const { previous, stored, payload, textPack, projection } = row;
+      if (statements.markUnchanged?.(sourceId, stored, storedAt)) {
+        statements.unchanged.add(stored.id);
+        written += 1;
+        if (performance.now() - startedAt >= this.writeBudgetMs) break;
+        continue;
+      }
       statements.insert.run(stored.id, sourceId, stored.publishedAt, storedAt, payload);
       statements.text(stored.id, textPack);
       statements.index.run(...indexColumns(stored, sourceId), 0);
@@ -1921,7 +1948,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   replaceSourceSlice(sourceId: string, vacancies: readonly UnifiedVacancy[]): void {
     const startedAt = performance.now();
     const tally: WriteTally = { transactions: 0, maxTransactionMs: 0 };
-    const storedAt = this.upsertAll(sourceId, vacancies, tally);
+    const { storedAt, unchanged } = this.upsertAll(sourceId, vacancies, tally);
     // Курсор по rowid: индекс `vacancy_pool_source` хранит rowid, поэтому срез
     // источника проходится один раз, а не с начала на каждую порцию. Нового
     // индекса не нужно — его создание на 3,8 ГБ прода съело бы окно выката.
@@ -1953,6 +1980,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       operation: 'replace',
       sourceId,
       upserted: vacancies.length,
+      unchanged,
       removed,
       transactions: tally.transactions,
       maxTransactionMs: tally.maxTransactionMs,
@@ -1967,7 +1995,12 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   ): Promise<void> {
     const startedAt = performance.now();
     const tally: WriteTally = { transactions: 0, maxTransactionMs: 0 };
-    const storedAt = await this.upsertAllAsync(sourceId, vacancies, tally, options.onChunkWritten);
+    const { storedAt, unchanged } = await this.upsertAllAsync(
+      sourceId,
+      vacancies,
+      tally,
+      options.onChunkWritten,
+    );
     const stale = this.database.prepare(
       `SELECT p.rowid AS row, p.id, i.url FROM vacancy_pool p
          LEFT JOIN vacancy_pool_index i ON i.id = p.id
@@ -1997,6 +2030,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       operation: 'replace',
       sourceId,
       upserted: vacancies.length,
+      unchanged,
       removed,
       transactions: tally.transactions,
       maxTransactionMs: tally.maxTransactionMs,
@@ -2012,7 +2046,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     const startedAt = performance.now();
     const tally: WriteTally = { transactions: 0, maxTransactionMs: 0 };
     const dropBeforeMs = parseMs(dropObservedBefore);
-    this.upsertAll(sourceId, vacancies, tally);
+    const { unchanged } = this.upsertAll(sourceId, vacancies, tally);
     let dropped: VacancyLink[] = [];
     if (dropBeforeMs !== undefined) {
       // Полное перечисление, растянутое на тики, закончилось: запись, которую
@@ -2035,6 +2069,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       operation: 'merge',
       sourceId,
       upserted: vacancies.length,
+      unchanged,
       removed: dropped.length,
       transactions: tally.transactions,
       maxTransactionMs: tally.maxTransactionMs,
@@ -2052,7 +2087,12 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     const startedAt = performance.now();
     const tally: WriteTally = { transactions: 0, maxTransactionMs: 0 };
     const dropBeforeMs = parseMs(dropObservedBefore);
-    await this.upsertAllAsync(sourceId, vacancies, tally, options.onChunkWritten);
+    const { unchanged } = await this.upsertAllAsync(
+      sourceId,
+      vacancies,
+      tally,
+      options.onChunkWritten,
+    );
     let dropped: VacancyLink[] = [];
     if (dropBeforeMs !== undefined) {
       dropped = this.database
@@ -2073,6 +2113,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       operation: 'merge',
       sourceId,
       upserted: vacancies.length,
+      unchanged,
       removed: dropped.length,
       transactions: tally.transactions,
       maxTransactionMs: tally.maxTransactionMs,
@@ -2938,9 +2979,12 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     return readCatalogTextMarks(this.database, clusterIds);
   }
 
-  /** B891: текст пришёл — карточка возвращается в каталог без ожидания круга обхода. */
-  unhideCatalogText(poolId: string): void {
+  /** B891: текст пришёл — карточка возвращается в каталог и получает выжимку, не дожидаясь круга. */
+  textArrived(poolId: string): void {
     unhideCatalogText(this.database, poolId);
+    for (const cluster of clustersWithArrivedExcerpt(this.database, poolId)) {
+      this.retargetClusterText(cluster);
+    }
   }
 
   /** B891: площадки, где есть карточка без текста, открытая человеком или из подборки. */
@@ -4020,11 +4064,11 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   }
 
   /**
-   * B889: страница с фильтром «Формат работы» и «Зарплата от». Идёт по индексу раздела в порядке
-   * списка, по одной строке и ищет фасеты по первичному ключу; останавливается, когда нашла
-   * `limit + 1` совпадений или просмотрела `FACET_SCAN_CAP` строк. Во втором случае страница
-   * может быть короче, а курсор ведёт дальше с последней просмотренной строки, поэтому редкое
-   * сочетание не держит запрос дольше обычного.
+   * B889: страница с фильтром «Формат работы», «Зарплата от» и компания. Компания ищется по ключам
+   * названия. Остальное идёт по индексу раздела в порядке списка, по одной строке и ищет фасеты по
+   * первичному ключу; останавливается, когда нашла `limit + 1` совпадений или просмотрела
+   * `FACET_SCAN_CAP` строк. Тогда страница может быть короче, а курсор ведёт дальше с последней
+   * просмотренной строки, поэтому редкое сочетание не держит запрос дольше обычного.
    */
   private loadCatalogFacetPage(query: CatalogEntriesQuery): CatalogEntriesPage {
     const limit = Math.max(1, Math.min(Math.trunc(query.limit), 500));
@@ -4042,12 +4086,17 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
         WHERE ${where.join(' AND ')}
         ORDER BY catalog_entries.published_ms DESC, catalog_entries.entry_key ASC`,
     );
-    const cap = Math.max(1, query.scanCap ?? FACET_SCAN_CAP);
     const wantedCompany = query.company?.trim().toLowerCase() || undefined;
+    const indexed = wantedCompany
+      ? readCompanyCatalogRows(this.database, wantedCompany, where, params)
+      : null;
+    // Пусто по ключам — ещё смотрим свежие карточки: у части из них ключи прежнего названия.
+    const fromKeys = indexed?.length ? indexed : undefined;
+    const cap = fromKeys ? Infinity : Math.max(1, query.scanCap ?? FACET_SCAN_CAP);
     const matched: { entryKey: string; publishedMs: number }[] = [];
     let last: { entryKey: string; publishedMs: number } | undefined;
     let examined = 0;
-    for (const raw of statement.iterate(...params)) {
+    for (const raw of fromKeys ?? statement.iterate(...params)) {
       const row = raw as unknown as FacetRow & { entryKey: string; publishedMs: number };
       examined += 1;
       last = row;
@@ -4061,7 +4110,10 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       .filter((entry): entry is CatalogEntryRow => entry !== undefined);
     // Курсор: за последним показанным, если совпадений больше; за последней просмотренной
     // строкой, если просмотр упёрся в потолок и конец списка не достигнут.
-    const cursorFrom = hasMatchNext ? selected.at(-1) : examined >= cap ? last : undefined;
+    // Компанию искали по ключам и не нашли: пустой список без «Показать ещё».
+    const notFound = indexed !== null && selected.length === 0;
+    const unread = examined >= cap && !notFound ? last : undefined;
+    const cursorFrom = hasMatchNext ? selected.at(-1) : unread;
     return {
       items,
       total: selected.length,
@@ -4245,6 +4297,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
    * если другой процесс успел закоммитить. IMMEDIATE ждёт по busy_timeout.
    */
   private inTransaction(operation: () => void): void {
+    const startedAt = performance.now();
     this.database.exec('BEGIN IMMEDIATE');
     try {
       operation();
@@ -4252,6 +4305,8 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     } catch (error) {
       this.database.exec('ROLLBACK');
       throw error;
+    } finally {
+      noteWriteBusy(Math.round(performance.now() - startedAt));
     }
   }
 }
@@ -4384,6 +4439,13 @@ interface PreparedUpsertRow {
   readonly projection: UnifiedVacancy;
   /** Stored payload length when the snapshot was read; undefined for a new row. */
   readonly bytes: number | undefined;
+}
+
+/** Неизменившаяся запись не переписывается (B901): дата чтения новее — в индексе. */
+function seenAtLeast(vacancy: UnifiedVacancy, observedMs?: number): UnifiedVacancy {
+  if (!observedMs || !(observedMs > Date.parse(vacancy.provenance.observedAt))) return vacancy;
+  const observedAt = new Date(observedMs).toISOString();
+  return { ...vacancy, provenance: { ...vacancy.provenance, observedAt } };
 }
 
 function mergesStoredSnapshot(sourceId: string): boolean {

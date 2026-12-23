@@ -69,7 +69,11 @@ export interface StoredSourceState {
 /** Что снял `mergeSourceSlice`: по этим ссылкам записи покидают кластеры (B230). */
 /** B763: что делать с каждой записанной порцией среза, пока срез ещё пишется. */
 export interface SliceWriteOptions {
-  readonly onChunkWritten?: (chunk: readonly UnifiedVacancy[]) => Promise<void> | void;
+  /** `unchanged` — записи без перезаписи (B901): сводить их заново незачем. */
+  readonly onChunkWritten?: (
+    changed: readonly UnifiedVacancy[],
+    unchanged?: readonly UnifiedVacancy[],
+  ) => Promise<void> | void;
 }
 
 export interface MergeSliceResult {
@@ -397,8 +401,8 @@ export interface VacancyPoolStore {
   hostChallengePauses?(): HostChallengePauses;
   /** B886: площадка ответила окончательно, карточки уходят с первого места. */
   settleDetailTextPriority?(vacancyIds: readonly string[], nowMs?: number): void;
-  /** B891: текст пришёл в пул — карточка возвращается в каталог. */
-  unhideCatalogText?(poolId: string): void;
+  /** B891: текст пришёл в пул — карточка возвращается в каталог и получает выжимку. */
+  textArrived?(poolId: string): void;
   /** Bounded maintenance tick: enriches stored vacancies that have descriptions with management skills (B307). */
   backfillDescriptionSkillsStep?(chunk?: number): {
     inspected: number;

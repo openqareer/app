@@ -1,3 +1,4 @@
+import { goneWithPlace } from '../domain/profilePackageGone';
 import { randomUUID } from 'node:crypto';
 import type { ProfilePackageDecision } from '../../shared/profilePackage';
 import {
@@ -190,10 +191,16 @@ function revertStored(
         .filter(({ id: memoryId, statement }) => now.has(memoryId) && now.get(memoryId) !== statement)
         .map((item) => item.id),
     );
-    const undone = undoPackage(resume?.draft ?? EMPTY_RESUME_DRAFT, applied.undo, edited);
+    const current = resume?.draft ?? EMPTY_RESUME_DRAFT;
+    const undone = undoPackage(current, applied.undo, edited);
     // Место, которое кандидат успел дополнить сам, остаётся, и его даты ещё держатся за запись.
     const linked = new Set(undone.experience.map((entry) => entry.chronologyMemoryId));
     setFactStatus(deps, candidateId, applied.removedFacts);
+    const returned = new Set(applied.removedFacts.map((fact) => fact.memoryId));
+    for (const fact of goneWithPlace(current, undone, applied.undo, stored.content.lines)) {
+      if (returned.has(fact.memoryId))
+        deps.profileChangeLog.detachedFacts.detach(candidateId, fact.memoryId, fact.experienceId);
+    }
     setFactStatus(
       deps,
       candidateId,

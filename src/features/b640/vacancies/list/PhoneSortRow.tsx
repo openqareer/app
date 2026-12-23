@@ -1,6 +1,6 @@
 import { t } from '../../../../../shared/i18n/t';
 import type { MoneyCurrency } from '../format';
-import { CURRENCY_OPTIONS } from './filterModel';
+import { currencyOptions } from './filterModel';
 import { SORT_COLUMNS, type SortKey, type SortState } from './sortModel';
 
 const ORDERS: ReadonlyArray<{ readonly key: SortKey; readonly label: string }> = [
@@ -49,7 +49,7 @@ export function PhoneSortRow({ sort, onSetSort, currency, onCurrency }: PhoneSor
           aria-label={t('Валюта денег')}
           onChange={(event) => onCurrency(event.target.value as MoneyCurrency)}
         >
-          {CURRENCY_OPTIONS.map((option) => (
+          {currencyOptions(currency).map((option) => (
             <option key={option.code} value={option.code}>
               {option.label}
             </option>

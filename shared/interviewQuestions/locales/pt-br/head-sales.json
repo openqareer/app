@@ -1,0 +1,195 @@
+{
+  "slug": "head-sales",
+  "label": "Gerente Comercial",
+  "questions": [
+    {
+      "id": "plan",
+      "kind": "professional",
+      "question": "Como você constrói a meta de vendas e a distribui pelo time?",
+      "checks": "Se a meta se apoia no funil e na capacidade do time, e não num desejo.",
+      "strong": "“Parto da meta de receita e volto pelo funil: ticket médio, conversão por etapa, número de vendas e reuniões necessárias. Distribuo pelos vendedores conforme a carteira e o tempo de casa, e quem é novo tem rampa até a meta cheia. Toda semana comparo forecast e realizado.”",
+      "weak": "“Pego a meta da diretoria e divido igualmente entre todos.”",
+      "topic": "meta e forecast de vendas"
+    },
+    {
+      "id": "funnel",
+      "kind": "professional",
+      "question": "Que indicadores de funil você olha toda semana?",
+      "checks": "Se você gerencia vendas por números.",
+      "strong": "“Número de oportunidades novas, conversão por etapa, ticket médio, ciclo de vendas e cobertura de pipeline. Se a cobertura fica abaixo de três vezes a meta do trimestre, reforço a prospecção em vez de pressionar o fechamento.”",
+      "topic": "funil e CRM"
+    },
+    {
+      "id": "underperformer",
+      "kind": "professional",
+      "question": "Um vendedor não bate a meta há dois meses. O que você faz?",
+      "checks": "Se você investiga a causa e sabe tomar decisões.",
+      "strong": "“Vejo em que etapa do funil ele trava, escuto ligações e acompanho reuniões. Montamos um plano de um mês com metas concretas de atividade e de habilidade. Se não houver melhora, conversamos com franqueza sobre mudar de função ou sobre o desligamento.”",
+      "topic": "gestão de equipe"
+    },
+    {
+      "id": "hiring",
+      "kind": "professional",
+      "question": "Como você contrata vendedores?",
+      "checks": "Se você sabe selecionar pessoas para o seu processo de vendas.",
+      "strong": "“Procuro experiência com ciclo de venda parecido. Na entrevista, faço uma simulação com uma objeção real e analiso vendas anteriores com números. O onboarding tem duas semanas de treinamento e depois vendas comigo.”",
+      "topic": "contratação e onboarding"
+    },
+    {
+      "id": "turnaround",
+      "kind": "experience",
+      "question": "Conte como você tirou uma área comercial de uma fase ruim",
+      "checks": "Se você tem experiência real de mudança com resultado.",
+      "strong": "“A área estava há três trimestres em 70% da meta. Tornamos obrigatório o registro das oportunidades no CRM, separamos prospecção de gestão de carteira e criamos uma revisão semanal de oportunidades. Em dois trimestres, chegamos a 104% da meta e o turnover caiu pela metade.”"
+    },
+    {
+      "id": "motivation-scheme",
+      "kind": "professional",
+      "question": "Como você desenha a remuneração variável do time comercial?",
+      "checks": "Se você entende que comportamento o modelo incentiva.",
+      "strong": "“Fixo mais variável pelo atingimento da meta, com acelerador acima de 100%. Um indicador separado, de margem ou de clientes novos, se for o foco do ano. Reviso o modelo uma vez por ano, não no meio do trimestre.”",
+      "topic": "remuneração variável e KPIs"
+    },
+    {
+      "id": "big-deal",
+      "kind": "experience",
+      "question": "Conte sobre a maior venda de que você participou",
+      "checks": "Se você sabe conduzir vendas complexas por conta própria.",
+      "strong": "“Um contrato de R$ 3 milhões com uma rede de clínicas, ciclo de 7 meses e cinco pessoas influenciando a decisão. Fizemos o mapa de decisão, envolvemos nossa equipe técnica no piloto e negociamos pagamento por etapas. O cliente renovou para o segundo ano.”"
+    },
+    {
+      "id": "key-accounts",
+      "kind": "professional",
+      "question": "Como você trabalha as contas estratégicas?",
+      "checks": "Se você faz a receita crescer nos clientes atuais.",
+      "strong": "“Cada conta estratégica tem um plano anual: que produtos acrescentar, quem decide e quais os riscos de perda. Uma vez por trimestre, me reúno pessoalmente com a diretoria do cliente.”",
+      "topic": "contas estratégicas"
+    },
+    {
+      "id": "why-us",
+      "kind": "motivation",
+      "question": "Por que esta posição interessa a você?",
+      "checks": "Se a sua experiência combina com o desafio da empresa.",
+      "strong": "“Vocês estão entrando em um novo segmento e montando a área do zero. Já estruturei duas vezes um time de vendas em segmento novo, e os dois bateram a meta em seis meses.”"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Que remuneração você espera?",
+      "checks": "Se você conhece o mercado e como se remunera quem lidera vendas.",
+      "strong": "Negocie o fixo e o variável: “fixo de X e bônus pelo atingimento da meta da área; batendo a meta, a remuneração anual fica em Y.”"
+    },
+    {
+      "id": "pricing",
+      "kind": "professional",
+      "question": "Como você decide se dá desconto a um cliente?",
+      "checks": "Se você protege a margem.",
+      "strong": "“Desconto só em troca de algo: volume, prazo de contrato, pagamento antecipado. A alçada dos vendedores depende do nível, e o que passar disso vem para mim com o cálculo de margem.”",
+      "topic": "negociação e preço"
+    },
+    {
+      "id": "reporting",
+      "kind": "professional",
+      "question": "O que você apresenta à diretoria sobre o desempenho da área?",
+      "checks": "Se você fala a língua do negócio.",
+      "strong": "“Atingimento da meta, forecast do trimestre com nível de confiança, pipeline e principais riscos, custo de aquisição de clientes. E o que preciso da empresa para entregar a meta.”",
+      "topic": "relatórios para a diretoria"
+    },
+    {
+      "id": "marketing",
+      "kind": "professional",
+      "question": "Como você trabalha com o marketing?",
+      "checks": "Se você sabe chegar a um acordo sobre a qualidade dos leads.",
+      "strong": "“Definimos juntos o que é um lead qualificado e, toda semana, vemos quantos leads de cada canal viraram venda. Deslocamos a verba para os canais que trazem receita, não volume.”",
+      "topic": "alinhamento com marketing"
+    },
+    {
+      "id": "process",
+      "kind": "professional",
+      "question": "Que padrões do processo de vendas você implantou?",
+      "checks": "Se você sabe tornar o resultado repetível.",
+      "strong": "“Etapas do funil com critérios de passagem, roteiro de qualificação e padrão de proposta comercial. Depois da implantação, o ciclo médio de vendas caiu de 60 para 45 dias.”",
+      "topic": "processo comercial"
+    },
+    {
+      "id": "crm-discipline",
+      "kind": "professional",
+      "question": "Como você consegue que os vendedores alimentem o CRM?",
+      "checks": "Se você sabe criar disciplina sem burocracia.",
+      "strong": "“Deixo no CRM só os campos necessários para o forecast e a análise das oportunidades. As revisões e os bônus se baseiam apenas nos dados do CRM: o que não está no sistema não existe.”"
+    },
+    {
+      "id": "lost-deal",
+      "kind": "experience",
+      "question": "Conte sobre uma grande venda que você perdeu",
+      "checks": "Se você tira lições das derrotas.",
+      "strong": "“Perdemos uma concorrência de R$ 2 milhões para uma empresa com preço menor. Na análise, vimos que chegamos tarde à direção técnica. Hoje, em vendas grandes, o mapa de influenciadores é obrigatório, e vencemos a concorrência seguinte, muito parecida.”"
+    },
+    {
+      "id": "new-market",
+      "kind": "professional",
+      "question": "Como você entra em um novo segmento ou região?",
+      "checks": "Se você testa a hipótese antes de contratar o time.",
+      "strong": "“Primeiro um piloto: dois vendedores, uma lista de clientes-alvo, três meses. Olhamos conversão e ciclo de vendas e só então escalamos time e meta.”"
+    },
+    {
+      "id": "management-style",
+      "kind": "motivation",
+      "question": "Como as pessoas do seu time descreveriam você?",
+      "checks": "Se você conhece seus pontos fortes e fracos como liderança.",
+      "strong": "“Uma liderança exigente, mas clara: metas e regras são conhecidas desde o começo. Ponto fraco: por muito tempo, segurei vendedores que não entregavam; hoje, decido depois de dois meses de plano de desenvolvimento.”"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "A área não está batendo a meta. Por onde você começa?",
+      "options": [
+        "Aumento o número de ligações de todos",
+        "Acho a etapa do funil onde estamos perdendo e analiso a causa venda a venda",
+        "Troco metade do time"
+      ],
+      "correct": 1,
+      "explain": "A solução começa pelo diagnóstico do funil, não por pressão geral."
+    },
+    {
+      "question": "O cliente pede 20% de desconto. Sua resposta?",
+      "options": [
+        "Dou, para não perder a venda",
+        "Recuso",
+        "Ofereço desconto em troca de volume, prazo de contrato ou pagamento antecipado"
+      ],
+      "correct": 2,
+      "explain": "Desconto em troca de valor protege a margem."
+    },
+    {
+      "question": "“Fale sobre seu principal resultado.”",
+      "options": [
+        "A área foi de 70% para 104% da meta em dois trimestres depois que reorganizamos o funil",
+        "Sempre bato a meta",
+        "O time me respeita"
+      ],
+      "correct": 0,
+      "explain": "Resultado com números e prazo convence mais que frases genéricas."
+    },
+    {
+      "question": "Como definir a meta de alguém recém-contratado?",
+      "options": [
+        "Meta cheia desde o início",
+        "Rampa gradual até a meta cheia, com treinamento em vendas reais",
+        "Sem meta nos primeiros seis meses"
+      ],
+      "correct": 1,
+      "explain": "A rampa gradual reduz o turnover e gera um forecast realista."
+    },
+    {
+      "question": "“Por que você está saindo?”",
+      "options": [
+        "O dono da empresa interfere no trabalho",
+        "A área está batendo a meta e estável, e quero construir vendas em um novo segmento",
+        "Não me promoveram"
+      ],
+      "correct": 1,
+      "explain": "Uma missão concluída e um próximo passo são uma motivação forte."
+    }
+  ]
+}

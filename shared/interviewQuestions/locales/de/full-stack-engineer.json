@@ -1,0 +1,204 @@
+{
+  "slug": "full-stack-engineer",
+  "label": "Full-Stack-Entwickler",
+  "questions": [
+    {
+      "id": "feature-end-to-end",
+      "kind": "experience",
+      "question": "Erzählen Sie von einem Feature, das Sie selbst von der Idee bis in die Produktion gebracht haben: Was haben Sie auf jeder Schicht getan?",
+      "checks": "Ob Sie eine Aufgabe wirklich ganz verantworten oder nur beide Repositorys öffnen können.",
+      "strong": "„Ich habe ein Abo mit Testphase gebaut. Mit dem Produktmanagement den Umfang abgesteckt, Tabellen und API entworfen, die Serverlogik mit den Webhooks des Zahlungsanbieters geschrieben, den Bestellablauf und die Abo-Verwaltung im Frontend umgesetzt. Ich habe selbst ein Feature-Flag eingerichtet, für 10 % der Nutzer ausgerollt und Conversion und Zahlungsfehler beobachtet. Wir fanden eine Abweichung bei wiederholten Webhooks und haben sie vor dem vollen Rollout behoben.“",
+      "weak": "„Ich mache Frontend und Backend, alles, was anfällt.“"
+    },
+    {
+      "id": "stack-balance",
+      "kind": "professional",
+      "question": "Wo ist Ihr Stack stärker, wo schwächer, und wie gleichen Sie das aus?",
+      "checks": "Ehrliche Selbsteinschätzung: Fast jeder Full-Stack hat eine Schlagseite, und das ist normal.",
+      "strong": "„Stärker bin ich auf der Serverseite: Datenbankdesign, API, Queues. Oberflächen schreibe ich sicher mit React und TypeScript, in komplexe Animationen und feines responsives Layout steige ich aber nicht tief ein: Dafür bitte ich jemanden aus dem Frontend um ein Review oder nutze eine fertige Komponentenbibliothek. Mein Niveau sehe ich so: im Frontend solider Mid-Level, im Backend Senior.“",
+      "weak": "„Ich kenne alles gleich gut.“",
+      "topic": "Frontend und Backend zusammen"
+    },
+    {
+      "id": "api-contract",
+      "kind": "professional",
+      "question": "Wie stimmen Sie den Vertrag zwischen Client und Server ab, wenn Sie beide Seiten schreiben?",
+      "checks": "Ob Flexibilität nicht zu Chaos wird: gemeinsamer Vertrag, Typen, Versionen.",
+      "strong": "„Ich beschreibe den Vertrag vor der Umsetzung in OpenAPI oder einem gemeinsamen Schema und generiere daraus die Typen für den Client. Dann fällt eine Abweichung beim Build auf und nicht im Browser. Mit tRPC werden die Typen automatisch geteilt. Änderungen sind nur additiv, brechende kommen über eine neue Version, weil eine mobile App oder ein alter Browser-Tab länger leben als ein Release.“",
+      "weak": "„Ich stimme mich mit mir selbst ab, also gibt es keine Probleme.“",
+      "topic": "REST, GraphQL und API-Verträge"
+    },
+    {
+      "id": "db-schema",
+      "kind": "professional",
+      "question": "Wie entwerfen Sie ein Datenbankschema und ändern es ohne Ausfall?",
+      "checks": "Ob Sie Daten bei laufendem Traffic sicher migrieren können.",
+      "strong": "„Ich beginne mit Entitäten und Beziehungen, Constraints und Fremdschlüssel gehören in die Datenbank und nicht nur in den Code. Migrationen verteile ich auf zwei bis drei Releases: Spalte mit NULL anlegen, in beide schreiben, Daten in Paketen übertragen, das Lesen umstellen, danach die alte Spalte löschen. Die Migration teste ich vorher auf einer Kopie der Produktionsdatenbank, um Dauer und Sperren zu sehen. Auf ein Zurücknehmen des Spaltenlöschens verlasse ich mich nicht und mache vorher ein Backup.“",
+      "topic": "Datenbanken und SQL"
+    },
+    {
+      "id": "frontend-state",
+      "kind": "professional",
+      "question": "Wie organisieren Sie das Frontend, damit es nicht zu einem Brei aus State und Anfragen wird?",
+      "checks": "Disziplin im Client bei jemandem, der vor allem an den Server denkt.",
+      "strong": "„Serverdaten hole ich über eine Cache-Schicht, lokaler State bleibt in den Komponenten, im globalen Store liegen nur Sitzung und Theme. Anfragen leben in einer eigenen, typisierten Schicht, die Komponenten bauen sie nicht selbst. Formulare validiere ich mit demselben Schema auf Client und Server, damit die Regeln nicht auseinanderlaufen.“",
+      "topic": "React und Frontend"
+    },
+    {
+      "id": "auth",
+      "kind": "professional",
+      "question": "Wie setzen Sie Login und Zugriffsrechte in einer Webanwendung um?",
+      "checks": "Ob Sie die Verantwortung beider Seiten kennen: Der Server entscheidet, der Client zeigt nur an.",
+      "strong": "„Ich schreibe keine eigene Kryptografie, sondern nutze einen bewährten Anbieter oder eine Bibliothek. Die Sitzung liegt in einem httpOnly-Cookie mit CSRF-Schutz, Passwörter werden mit argon2 oder bcrypt gehasht. Rechte prüfe ich serverseitig für jedes Objekt, im Client blende ich Buttons nur aus Komfort aus. Für Social Login und Unternehmens-SSO nutze ich OAuth und OIDC. Loginversuche sind per Rate Limit begrenzt.“",
+      "weak": "„Ich speichere das Token in localStorage und prüfe die Rolle im Client.“",
+      "topic": "Authentifizierung und Autorisierung"
+    },
+    {
+      "id": "deploy",
+      "kind": "professional",
+      "question": "Wie kommt Ihr Code in die Produktion und was tun Sie, wenn ein Rollout den Service beschädigt hat?",
+      "checks": "Ob Sie Auslieferung und Rollback beherrschen oder das Sache eines anderen Teams ist.",
+      "strong": "„Ein Pull Request durchläuft Tests, Linter und Build in der CI, dann automatisches Deployment auf Staging und nach manueller Prüfung in die Produktion. Das Image baut Docker, ausgerollt wird stufenweise, die Datenbank ändert sich durch kompatible Migrationen, damit ein Code-Rollback keinen Schema-Rollback braucht. Bei einem Fehler rolle ich innerhalb weniger Minuten zurück und analysiere danach. Alarme zu Fehlern und Antwortzeit kommen direkt in meinen Messenger.“",
+      "topic": "CI/CD, Docker und Cloud"
+    },
+    {
+      "id": "performance",
+      "kind": "professional",
+      "question": "Eine Seite öffnet langsam. Wie stellen Sie fest, ob Server, Datenbank oder Browser schuld ist?",
+      "checks": "Ob Sie den Engpass entlang der ganzen Kette suchen und nicht auf Ihrer vertrauten Seite.",
+      "strong": "„Ich öffne den Network-Tab und schaue auf die Time to First Byte: Ist sie hoch, liegt es an Server oder Datenbank, kommt die Antwort schnell und die Seite ist schwer, liegt es am Client. Auf dem Server sehe ich mir den Request-Trace und den Query-Plan an, im Client die Bundle-Größe und blockierende Skripte. Kürzlich war es ein N+1 auf dem Server und ein unnötiges Rendering im Client, beides musste repariert werden.“",
+      "weak": "„Wahrscheinlich die Datenbank, das ist immer so.“",
+      "topic": "Performance"
+    },
+    {
+      "id": "testing",
+      "kind": "professional",
+      "question": "Welche Tests schreiben Sie, um das System schnell und ohne Bruch zu ändern?",
+      "checks": "Ob Sie entscheiden können, wo ein Test die meiste Sicherheit bringt.",
+      "strong": "„Fachregeln bekommen Unit-Tests. Die API mit echter Datenbank prüfe ich mit Integrationstests im Container. Die Oberfläche mit Testing Library für Komponenten und Playwright für 10 bis 15 Hauptszenarien durch den gesamten Stack, inklusive Bezahlung beim Test-Zahlungsanbieter. Zufällig fehlschlagende Tests repariere ich innerhalb einer Woche, sonst vertraut man ihnen nicht mehr.“",
+      "topic": "Testen"
+    },
+    {
+      "id": "tradeoffs",
+      "kind": "experience",
+      "question": "Wann haben Sie bewusst schnell und unperfekt gebaut und wann auf Tempo zugunsten der Qualität verzichtet?",
+      "checks": "Ob Sie technische Schulden steuern und die Wahl erklären können.",
+      "strong": "„Um eine Hypothese mit einer Benachrichtigungsfunktion zu prüfen, habe ich in zwei Tagen eine Lösung auf einem fertigen Queue-Dienst gebaut, im Wissen, dass wir sie bei Wachstum neu schreiben. Dafür sahen wir nach einer Woche, dass die Funktion nicht gebraucht wird, und haben keinen Monat in eine eigene Queue gesteckt. Das Zahlungsmodul habe ich dagegen langsamer gebaut: Idempotenz, Wiederholungen und Audit. Dort hätte ein Fehler Geld und Vertrauen gekostet.“",
+      "weak": "„Ich mache immer alles perfekt“ oder „Ich mache immer alles schnell“."
+    },
+    {
+      "id": "queues-jobs",
+      "kind": "professional",
+      "question": "Wie lagern Sie lange Vorgänge wie E-Mails, Berichte oder Importe aus der Nutzeranfrage aus?",
+      "checks": "Ob Sie den Unterschied zwischen sofortiger Antwort und Hintergrundarbeit sehen.",
+      "strong": "„Die Anfrage stellt einen Job in die Queue und antwortet sofort mit einer ID. Der Worker ist idempotent: Bricht er halb ab und läuft erneut, entsteht kein Duplikat. Die Oberfläche fragt den Status ab oder bekommt eine Meldung per WebSocket, der Nutzer sieht immer einen Zustand: wartet, läuft, fertig, Fehler. Beim Import großer Dateien zeige ich den Fortschritt und erlaube den Abbruch.“",
+      "topic": "Queues und Hintergrundjobs"
+    },
+    {
+      "id": "learning-new",
+      "kind": "experience",
+      "question": "Erzählen Sie, wie Sie sich in einem laufenden Projekt in eine unbekannte Technologie eingearbeitet haben",
+      "checks": "Für Full-Stack ist das Alltag: wie schnell und systematisch Sie Neues erschließen.",
+      "strong": "„Wir brauchten eine Suchmaschine, mit der ich noch nicht gearbeitet hatte. Ein Tag ging in Dokumentation und Beispielcode, dann ein Prototyp mit echten Daten: 5.000 Datensätze, 20 typische Suchanfragen. Der Prototyp zeigte Probleme mit deutschen Komposita, und ich habe rechtzeitig einen anderen Analyzer gewählt. Nach einer Woche waren wir live, die Suche antwortet in unter 80 ms.“",
+      "weak": "„Ich lese Artikel und schaue Videos.“"
+    },
+    {
+      "id": "product-thinking",
+      "kind": "experience",
+      "question": "Wie wirken Sie daran mit, was gebaut wird: Haben Sie dem Team schon einmal von einem Feature abgeraten?",
+      "checks": "Produktdenken: Full-Stack-Entwickler arbeiten oft in kleinen Teams nah am Geschäft.",
+      "strong": "„Gewünscht war ein Bericht mit 30 Filtern. In der Analytics sah ich, dass 90 % der Nutzer zwei davon verwenden, und habe vorgeschlagen, zuerst diese und gespeicherte Ansichten zu bauen. Meine Schätzung: 3 Tage statt 3 Wochen. Wir haben die einfache Version veröffentlicht, und nach einem Monat hatte niemand nach den anderen Filtern gefragt.“"
+    },
+    {
+      "id": "security",
+      "kind": "professional",
+      "question": "Auf welche Schwachstellen prüfen Sie Ihren Code auf beiden Seiten?",
+      "checks": "Ob Sie die Grundrisiken auf Server- und Browserseite kennen.",
+      "strong": "„SQL-Injections verhindere ich mit parametrisierten Abfragen, XSS mit Escaping und Content Security Policy, CSRF mit SameSite und Token. Beim Datei-Upload prüfe ich Typ und Größe auf dem Server und speichere außerhalb des Webroots. Secrets kommen nur aus der Umgebung. Abhängigkeiten werden in der CI gescannt, kritische Updates spiele ich innerhalb einer Woche ein.“",
+      "weak": "„Sicherheit ist ein eigenes Team.“",
+      "topic": "Sicherheit"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Warum suchen Sie eine neue Stelle und warum gerade eine Full-Stack-Rolle?",
+      "checks": "Ob Sie die breite Rolle bewusst wählen und sich nicht vor Tiefe drücken.",
+      "strong": "„Ich verantworte gern ein Produkt als Ganzes: von der Idee bis zur Kennzahl nach dem Rollout, und in großen Teams mit engem Zuschnitt geht das nicht. An meiner letzten Stelle ist das Unternehmen gewachsen, die Aufgaben wurden auf Einzelteams verteilt, und ich habe nur noch das Admin-Backend gemacht. Bei Ihnen gibt es ein Team aus acht Engineers und durchgängige Aufgaben, das passt zu mir.“"
+    },
+    {
+      "id": "growth",
+      "kind": "motivation",
+      "question": "Wie sehen Sie Ihren Weg: in eine Richtung vertiefen oder Generalist bleiben?",
+      "checks": "Ob Sie einen Plan haben, der zu dem passt, was das Team braucht.",
+      "strong": "„Ich möchte Generalist bleiben, aber mit einer starken Spezialisierung: Gerade vertiefe ich Backend und Datenmodellierung. In ein bis anderthalb Jahren möchte ich die technische Leitung eines kleinen Produkts übernehmen: Architekturentscheidungen treffen und zwei Entwickler fördern.“"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Welche Gehaltsvorstellung haben Sie?",
+      "checks": "Ob Sie den Markt kennen und wie Sie die Breite Ihrer Rolle bewerten.",
+      "strong": "Eine marktgerechte Spanne für Ihr Niveau plus der Wert der Breite: „Ich erledige eine Aufgabe komplett ohne Übergaben zwischen Teams, das spart Ihnen bei einem durchgängigen Feature ein bis zwei Entwickler.“ Bei einem ausländischen Arbeitgeber klären Sie Währung und Vertragsform.",
+      "weak": "„Na ja, wie alle.“"
+    },
+    {
+      "id": "ownership-incident",
+      "kind": "professional",
+      "question": "In der Produktion steigt die Fehlerzahl. Wie stellen Sie fest, auf welcher Seite das Problem liegt?",
+      "checks": "Ob Sie die Ursache entlang der ganzen Kette suchen: Browser, Server, Datenbank, externer Dienst.",
+      "strong": "„Ich prüfe, seit wann die Fehler steigen, und gleiche das mit den Deployments ab. Sentry im Client zeigt, welcher Endpunkt mit Fehler antwortet, die Serverlogs zur Request-ID zeigen, wo es scheitert: Validierung, Datenbank oder externer Anbieter. Liegt es am Rollout, rolle ich zurück, sonst prüfe ich die Abhängigkeiten. Danach schreibe ich kurz in den Teamchat: was passiert ist, was wir getan haben, was wir ändern.“",
+      "topic": "Monitoring und Logs"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Wie hält man den Vertrag zwischen Client und Server am besten konsistent?",
+      "options": [
+        "Mündlich absprechen, da eine Person beide Seiten schreibt",
+        "Den Vertrag als Schema beschreiben und die Typen für den Client generieren",
+        "Die Typen in beiden Projekten von Hand doppelt pflegen"
+      ],
+      "correct": 1,
+      "explain": "Ein gemeinsames Schema deckt Abweichungen beim Build auf. Manuelles Duplizieren läuft schon bei der ersten Änderung auseinander."
+    },
+    {
+      "question": "Wo prüft man Zugriffsrechte auf Daten?",
+      "options": [
+        "Nur im Client, indem man Buttons ausblendet",
+        "Auf dem Server für jedes Objekt, im Client nur für den Bedienkomfort",
+        "Dort, wo es im Code einfacher ist"
+      ],
+      "correct": 1,
+      "explain": "Den Client kontrolliert der Nutzer: Jede Anfrage lässt sich fälschen. Es entscheidet der Server."
+    },
+    {
+      "question": "Eine Seite ist langsam. Womit beginnen Sie?",
+      "options": [
+        "Mit der Optimierung der Datenbankabfragen, denn es liegt immer daran",
+        "Mit Messen: Time to First Byte, Bundle-Größe, Request-Trace",
+        "Mit dem Neuschreiben der Oberfläche in einem anderen Framework"
+      ],
+      "correct": 1,
+      "explain": "Ein Generalist sucht den Engpass entlang der ganzen Kette. Eine Vermutung ohne Messung geht oft daneben."
+    },
+    {
+      "question": "„Wo ist Ihr Stack schwächer?“ Welche Antwort ist stärker?",
+      "options": [
+        "Nirgends, ich bin überall gleich stark",
+        "Schwächer bei komplexem responsivem Layout; dafür hole ich mir ein Review oder nutze eine fertige Bibliothek",
+        "Weiß ich nicht, darüber habe ich noch nicht nachgedacht"
+      ],
+      "correct": 1,
+      "explain": "Ein Generalist hat immer eine Schlagseite. Eine ehrliche Antwort mit einem klaren Ausgleich schafft mehr Vertrauen als „Ich kann alles“."
+    },
+    {
+      "question": "„Welche Gehaltsvorstellung haben Sie?“",
+      "options": [
+        "Eine marktgerechte Spanne für mein Niveau mit Erklärung, welchen Teil der Arbeit ich allein abdecke",
+        "So viel, wie Sie den anderen zahlen",
+        "Nicht weniger als mein Freund in einem anderen Unternehmen"
+      ],
+      "correct": 0,
+      "explain": "Eine Spanne, die sich auf den Markt und den Wert der Breite stützt, zeigt, dass Sie verstehen, wofür bezahlt wird."
+    }
+  ]
+}

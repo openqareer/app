@@ -418,6 +418,46 @@ describe('пакет правок профиля', () => {
     expect(words()).toContain('ну склад на адреса перевели мы');
   });
 
+  it('место удалили после внесения: отмена пакета не возвращает его записи, место возвращает', async () => {
+    const composer = composerAnswering({
+      places: [
+        {
+          place: 'e1',
+          lines: [{ text: 'Перевёл склад на адреса', replaces: ['e1.2'], from: ['s2'] }],
+        },
+      ],
+    });
+    const { store, candidateId, tell, act } = await setup(composer);
+    store.addManualExperienceFact(candidateId, 'note', 'Готов к сменному графику.');
+    await tell(STORY);
+    const [pack] = store.profilePackages.list(candidateId);
+    expect((await act(pack!.id, 'apply')).statusCode).toBe(200);
+    const kept = store.getSnapshot(candidateId).resume!.draft;
+    store.saveResumeDraft(candidateId, { ...kept, experience: [] }, []);
+    expect((await act(pack!.id, 'revert')).statusCode).toBe(200);
+
+    const known = () => {
+      const started = store.startTurn(candidateId, randomUUID(), {
+        messageId: randomUUID(),
+        content: 'Что улучшить?',
+        phase: 'discovery',
+      });
+      return started.state === 'ready' ? JSON.stringify(started.input.knowledgeContext) : '';
+    };
+    const memory = () => store.getSnapshot(candidateId).memory.map((item) => item.statement);
+    const aboutPlace = /на адреса|Приёмка|Склад Север/u;
+    // Консультант, сбор пакета, письма и сообщения читают эту память.
+    expect(known()).toContain('сменному графику');
+    expect(known()).not.toMatch(aboutPlace);
+    expect(memory().join('\n')).not.toMatch(aboutPlace);
+    await tell(STORY);
+    expect(JSON.stringify(composer.requests.at(-1)!.facts)).not.toMatch(aboutPlace);
+
+    store.saveResumeDraft(candidateId, kept, []);
+    expect(memory()).toContain('ну склад на адреса перевели мы');
+    expect(memory()).toContain('Приёмка и отгрузка товара.');
+  });
+
   it('просьбу консультант выполняет целиком, факт рядом с ней собирается пакетом', async () => {
     const plan =
       'План на неделю:\n1. Обновите резюме.\n2. Отберите 10 вакансий.\n3. Напишите трём знакомым.\n\nПервый шаг — резюме. Второй — отбор. Третий — знакомые. Четвёртый — созвон. С чего начнём?';

@@ -186,4 +186,25 @@ describe('память идёт за профилем', () => {
     expect(known()).toContain('Склад Север');
     expect(known()).not.toContain('Чужой завод');
   });
+
+  it('строку удалённого места, накопленную раньше, консультант не видит, «Отменить» возвращает', async () => {
+    const { store, candidateId, save, revertLast, words, draft, known } = await setup();
+    await save(withPlaces(place('north', 'Склад Север')));
+    // До B930 удаление места оставляло его строку в памяти обычным фактом.
+    store.addManualExperienceFact(candidateId, 'old-line', 'Сократил ошибки на 47 %.');
+    expect(known()).toContain('ошибки на 47');
+    const south = place('south', 'Склад Юг', { bulletMemoryIds: ['old-line'] });
+    store.profileChangeLog.record({
+      ...{ id: randomUUID(), candidateId, actor: 'candidate', section: 'experience', itemId: 'south' },
+      ...{ label: 'Кладовщик · Склад Юг', applied: '', commandId: null },
+      previous: JSON.stringify(south),
+      createdAt: new Date(Date.now() + 1000).toISOString(),
+    });
+    expect(known()).not.toContain('ошибки на 47');
+    expect(words()).toContain('Сократил ошибки на 47 %.');
+
+    await revertLast('experience');
+    expect(draft().experience.at(-1)!.bulletMemoryIds).toEqual(['old-line']);
+    expect(known()).toContain('ошибки на 47');
+  });
 });

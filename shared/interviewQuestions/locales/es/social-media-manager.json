@@ -1,0 +1,199 @@
+{
+  "slug": "social-media-manager",
+  "label": "Social Media Manager",
+  "questions": [
+    {
+      "id": "content-strategy",
+      "kind": "professional",
+      "question": "¿Cómo construyes la estrategia de contenidos de una marca nueva desde cero?",
+      "checks": "Si empiezas por la audiencia y los objetivos del negocio o directamente por las publicaciones.",
+      "strong": "«Primero el objetivo: por ejemplo, 300 solicitudes al trimestre desde redes. Después la audiencia: entrevistas con 5 a 7 clientes y análisis de comentarios de la competencia. Luego 3 o 4 secciones según el embudo: utilidad, pruebas, producto y lado personal. El primer mes lanzo 12 formatos de prueba y me quedo con los mejores por alcance, guardados y clics. A los 3 meses, el canal de un cliente tenía 4200 suscriptores con un presupuesto de 800 USD al mes».",
+      "weak": "«Invento contenido interesante y publico tres veces por semana».",
+      "topic": "estrategia de contenidos"
+    },
+    {
+      "id": "metrics",
+      "kind": "professional",
+      "question": "¿Con qué métricas evalúas el trabajo en redes y qué haces cuando bajan?",
+      "checks": "Si distingues las métricas de vanidad de las que afectan al negocio.",
+      "strong": "«Para alcance miro el alcance por publicación y la parte de seguidores alcanzada; para interacción, la tasa sobre alcance y los guardados; para ventas, clics, solicitudes y coste por lead con UTM. Si la interacción cae del 6 al 3,5 %, primero veo qué cambió: formato, hora, plataforma o algoritmo. Luego pruebo dos formatos en la semana y ajusto el plan. Los seguidores son secundarios: en un cliente bajaron un 20 % tras limpiar bots y las solicitudes subieron».",
+      "topic": "métricas y analítica"
+    },
+    {
+      "id": "platforms",
+      "kind": "professional",
+      "question": "¿Qué plataformas gestionas y cómo decides dónde debe estar una marca?",
+      "checks": "Si entiendes las particularidades de cada plataforma y las condiciones de tu mercado.",
+      "strong": "«Trabajo con Instagram, TikTok, LinkedIn, YouTube, Facebook y canales de WhatsApp o Telegram según el país. Elijo por audiencia y objetivo: para servicios B2B, LinkedIn; para comercio minorista, Instagram y vídeos cortos. No abro varias plataformas a la vez: primero logro resultados en una y después replico el formato».",
+      "topic": "plataformas sociales"
+    },
+    {
+      "id": "paid",
+      "kind": "professional",
+      "question": "¿Cómo lanzas la promoción de pago y con qué presupuesto has trabajado?",
+      "checks": "Si controlas el dinero y sabes usar las plataformas de anuncios.",
+      "strong": "«Meta Ads, TikTok Ads y patrocinios en canales, con presupuestos de 1000 a 6000 USD al mes. Antes de lanzar escribo 4 o 5 creatividades y defino tres audiencias; dedico el 15 % del presupuesto a pruebas y el resto solo a las combinaciones con coste por lead por debajo del plan. Para un cliente bajé el coste por solicitud de 15 a 9 USD en 6 semanas apagando 3 de 8 audiencias y rehaciendo los 2 primeros segundos del vídeo».",
+      "topic": "publicidad segmentada"
+    },
+    {
+      "id": "crisis",
+      "kind": "experience",
+      "question": "Háblame de una crisis o una ola de comentarios negativos en redes. ¿Qué hiciste?",
+      "checks": "Si actúas rápido y con calma cuando la reputación de la marca está en riesgo.",
+      "strong": "«En una publicación apareció una queja sobre envíos con 80 comentarios en una tarde. En 20 minutos comprobé los hechos con soporte y respondí en público: reconocimos el problema, dimos plazo de solución y ofrecimos contacto privado. Solo borré insultos y spam. Al día siguiente publicamos el resultado. Más de la mitad de las personas descontentas volvió y el tono de las menciones se normalizó en una semana».",
+      "weak": "«Borramos los comentarios negativos y bloqueamos a quien escribe».",
+      "topic": "reputación y gestión de comentarios negativos"
+    },
+    {
+      "id": "influencers",
+      "kind": "professional",
+      "question": "¿Cómo eliges creadores de contenido y compruebas el resultado de una colaboración?",
+      "checks": "Si distingues alcance de efecto real y cumples las exigencias legales.",
+      "strong": "«No miro seguidores, sino el alcance del último mes, la parte de audiencia real y los comentarios: si hay preguntas de verdad. Acuerdo formato, plazos y métricas de antemano y doy códigos y UTM personales. La colaboración se etiqueta claramente como publicidad y con las herramientas de la plataforma, y lo compruebo antes de publicar. De 12 colaboraciones de prueba me quedé con 4; las demás no se amortizaron y les pasé su presupuesto a las buenas».",
+      "topic": "influencers y señalización publicitaria"
+    },
+    {
+      "id": "video",
+      "kind": "professional",
+      "question": "¿Cómo trabajas el vídeo corto y qué grabas tú?",
+      "checks": "Si dominas el formato que hoy da más alcance.",
+      "strong": "«Planifico de 8 a 12 vídeos cortos al mes con guion: gancho en los 2 primeros segundos, una idea y llamada a la acción. Grabo con el móvil y monto en CapCut o Premiere. Para Reels, TikTok y Shorts uso un mismo vídeo adaptando subtítulos y formato vertical. Los mejores del trimestre tuvieron entre 40.000 y 120.000 visualizaciones y la retención media subió del 28 al 41 %».",
+      "topic": "vídeo y edición"
+    },
+    {
+      "id": "tools",
+      "kind": "professional",
+      "question": "¿Qué herramientas usas para planificar, analizar y diseñar?",
+      "checks": "Si trabajas con método o lo haces todo a mano.",
+      "strong": "«Planifico en Notion y Trello, programo con Metricool o Hootsuite, analizo con las estadísticas de cada plataforma y Google Analytics con UTM, y diseño en Figma y Canva. Para recoger solicitudes por mensaje configuré un chatbot, y el informe del cliente se monta en 30 minutos en vez de tres horas».",
+      "topic": "herramientas de redes sociales"
+    },
+    {
+      "id": "ai",
+      "kind": "professional",
+      "question": "¿Cómo usas la IA en el contenido y dónde está el límite?",
+      "checks": "Si sabes ahorrar tiempo sin perder calidad ni confianza de la audiencia.",
+      "strong": "«Uso la IA para borradores de ideas, variantes de titulares, transcripciones y resumir textos: me ahorra unas 6 horas a la semana. El texto final siempre lo edito: añado datos del cliente, verifico cifras y quito frases genéricas y giros reconocibles. No publico personas ni opiniones generadas como si fueran reales, y señalo las imágenes generadas cuando importa para la confianza».",
+      "weak": "«La IA escribe las publicaciones y yo las subo»."
+    },
+    {
+      "id": "funnel",
+      "kind": "professional",
+      "question": "¿Cómo conectas las redes sociales con las ventas y los leads?",
+      "checks": "Si tus publicaciones traen solicitudes y no solo likes.",
+      "strong": "«A cada tipo de publicación le asigno una acción: seguir, hacer clic o pedir información. Uso una publicación fijada con lead magnet, un flujo por mensajes y enlaces con UTM. Cada semana miro con ventas de qué publicaciones vinieron los leads y con qué calidad. En un cliente se cerraba el 11 % de los leads de redes frente al 7 % de la publicidad en buscadores, así que subimos el peso de redes en el presupuesto».",
+      "topic": "leads y embudo"
+    },
+    {
+      "id": "flop",
+      "kind": "experience",
+      "question": "Háblame de una campaña o formato que no funcionó. ¿Qué cambiaste?",
+      "checks": "Si reconoces el fallo y sacas conclusiones rápido.",
+      "strong": "«Lancé una serie de publicaciones expertas largas en el canal de un cliente. El alcance cayó un 35 % y subieron las bajas. A la semana revisé las estadísticas: los casos cortos con cifras se guardaban 4 veces más. Acorté el formato, añadí un análisis largo a la semana y el alcance volvió a su nivel en 3 semanas»."
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "¿Qué salario esperas?",
+      "checks": "Si conoces el mercado y vinculas tu precio a resultados.",
+      "strong": "Una cifra o un rango estrecho apoyado en el mercado y en tu resultado: «a partir de X, dentro de los rangos publicados para mi nivel; en los últimos 6 meses mi canal dio 420 solicitudes con un coste por lead un 30 % por debajo del plan». Aclara si hay una parte variable por resultados."
+    },
+    {
+      "id": "community",
+      "kind": "professional",
+      "question": "¿Cómo haces crecer la comunidad y mantienes la conversación?",
+      "checks": "Si conviertes seguidores en una audiencia que responde.",
+      "strong": "«Respondo comentarios en menos de una hora en horario laboral. Cada semana lanzo una pregunta o encuesta y cada mes un directo con una persona experta. A los seguidores más activos los reúno en un grupo privado donde probamos ideas. En seis meses llegó a 600 personas, un 18 % compró el producto y su feedback sirvió para cambiar dos ofertas».",
+      "topic": "comunidad"
+    },
+    {
+      "id": "team-contractors",
+      "kind": "professional",
+      "question": "¿Con quién trabajas: diseño, redacción, vídeo? ¿Cómo haces los encargos?",
+      "checks": "Si sabes coordinar proveedores y obtener resultados sin microgestión.",
+      "strong": "«Trabajo con dos diseñadores y una persona de vídeo por proyecto. Cada sección tiene brief: objetivo, público, referencias, formato y plazo. La aprobación es en una sola ronda, con dos cambios como máximo. Cada semana reviso la carga; en un año no he tenido rotación de colaboradores y se cumplieron los plazos en el 95 % de las piezas»."
+    },
+    {
+      "id": "reporting",
+      "kind": "professional",
+      "question": "¿Cómo informas a tu responsable o al cliente?",
+      "checks": "Si sabes mostrar resultados y sacar conclusiones para el negocio.",
+      "strong": "«Un informe mensual de una página: resultado frente a objetivo, tres conclusiones y próximos pasos. Métricas de embudo, no likes: alcance, clics, leads y coste por lead. Pido al cliente que valore la calidad de los leads para que las cifras no se alejen de la realidad. Desde ese informe dejó de preguntar por los likes y empezó a hablar de presupuesto».",
+      "topic": "informes"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "¿Por qué dejas tu empleo actual?",
+      "checks": "Si huyes de problemas que también tendrás aquí.",
+      "strong": "«El canal que llevaba cumplió los objetivos: cuatro veces más seguidores y las solicitudes desde redes pasaron de 40 a 160 al mes. La empresa no piensa ampliar su presencia y quiero trabajar con más presupuesto y estrategia». Sin criticar a tu responsable anterior.",
+      "weak": "«Me cansé de hacer siempre lo mismo»."
+    },
+    {
+      "id": "why-us",
+      "kind": "motivation",
+      "question": "¿Por qué quieres llevar las redes de esta marca?",
+      "checks": "Si has estudiado la marca y ves oportunidades de crecimiento.",
+      "strong": "«He revisado sus perfiles. En LinkedIn los casos de clientes funcionan bien y en Instagram el contenido es el mismo y llega a cinco veces menos gente. Empezaría con una auditoría de plataformas y reharía las secciones para Instagram. En mi puesto anterior así subimos el alcance de 6000 a 18.000 en dos meses»."
+    },
+    {
+      "id": "growth",
+      "kind": "motivation",
+      "question": "¿Dónde te ves dentro de tres años?",
+      "checks": "Si tu trayectoria encaja con las posibilidades del puesto.",
+      "strong": "«Dirigiendo redes y contenidos con un equipo de 3 o 4 personas. Hoy tienen una sola persona para todas las plataformas y un presupuesto que crece, y me interesa montar el proceso: estrategia, proveedores e informes. Además estoy aprendiendo analítica web para relacionar las redes con los ingresos»."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "«¿Cómo evalúas el resultado del trabajo en redes?» ¿Qué respuesta es más sólida?",
+      "options": [
+        "Por el número de seguidores y likes",
+        "Por el objetivo de negocio: alcance y guardados para el contenido, clics y solicitudes con UTM y coste por lead; los seguidores son secundarios",
+        "Por la opinión de mi responsable"
+      ],
+      "correct": 1,
+      "explain": "Seguidores y likes se inflan con facilidad y no garantizan ventas. Las métricas de embudo muestran la aportación al negocio."
+    },
+    {
+      "question": "Una publicación acumula 80 comentarios negativos en una tarde. ¿Qué haces?",
+      "options": [
+        "Borrar todos los comentarios negativos y bloquear a sus autores",
+        "No responder hasta que se calmen",
+        "En 20 minutos comprobar los hechos con soporte, responder en público, ofrecer solución y contacto privado y borrar solo insultos y spam"
+      ],
+      "correct": 2,
+      "explain": "Una respuesta pública serena y con solución protege la reputación. Borrar críticas aumenta la desconfianza y suele provocar otra ola."
+    },
+    {
+      "question": "«¿Cómo eliges un creador para una colaboración?»",
+      "options": [
+        "Elijo a quien tenga más seguidores",
+        "Miro el alcance del mes, la audiencia real y los comentarios; acuerdo métricas, doy código y UTM y señalo la publicación como publicidad",
+        "Elijo a quienes me recomiendan conocidos"
+      ],
+      "correct": 1,
+      "explain": "Los seguidores no muestran el alcance real. No señalar la publicidad incumple normas y reglas de plataforma y puede perjudicar a la marca."
+    },
+    {
+      "question": "«¿Cómo usas la IA en tu trabajo?»",
+      "options": [
+        "La IA escribe las publicaciones y las subo sin cambios",
+        "No la uso porque baja la calidad",
+        "La uso para ideas y borradores y edito el texto final: verifico datos y cifras, añado información del cliente y no presento lo generado como opiniones o personas reales"
+      ],
+      "correct": 2,
+      "explain": "La IA acelera, pero el resultado es responsabilidad tuya. Errores y reseñas falsas destruyen la confianza e infringen las reglas de las plataformas."
+    },
+    {
+      "question": "«¿Por qué quieres llevar nuestra marca?»",
+      "options": [
+        "Me gusta su marca",
+        "He revisado sus perfiles: los casos funcionan bien en LinkedIn y en Instagram el alcance es cinco veces menor. Empezaría con una auditoría y nuevas secciones; así subí el alcance de 6000 a 18.000",
+        "Quiero trabajar en una empresa grande"
+      ],
+      "correct": 1,
+      "explain": "Muestras que has estudiado la marca, has encontrado una oportunidad y la respaldas con experiencia. «Me gusta la marca» no te distingue."
+    }
+  ]
+}

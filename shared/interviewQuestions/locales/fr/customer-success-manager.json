@@ -1,0 +1,202 @@
+{
+  "slug": "customer-success-manager",
+  "label": "Customer Success Manager",
+  "questions": [
+    {
+      "id": "onboarding",
+      "kind": "professional",
+      "question": "Comment organisez-vous le lancement d’un nouveau client pour qu’il en tire vite un bénéfice ?",
+      "checks": "Comprenez-vous que le succès d’un client se joue dans les premières semaines et non à la signature ?",
+      "strong": "« Au démarrage, je cherche pour quel résultat le client a acheté : quel chiffre il veut améliorer et à quelle échéance. Je l’inscris dans un plan de lancement avec des étapes, des responsables des deux côtés et des dates. Le premier résultat concret doit arriver sous 30 jours, sinon l’usage ne s’installe pas. Si les utilisateurs clés ne sont pas actifs en troisième semaine, j’appelle moi-même pour comprendre pourquoi. »",
+      "weak": "« Je fais une formation aux fonctionnalités et j’envoie le mode d’emploi. »",
+      "topic": "lancement et onboarding client"
+    },
+    {
+      "id": "churn",
+      "kind": "professional",
+      "question": "Comment retenez-vous les clients et que faites-vous face à un risque d’attrition ?",
+      "checks": "Savez-vous détecter le risque en amont et traiter la cause plutôt que distribuer des remises ?",
+      "strong": "« Le risque se voit à des signaux : baisse d’activité, changement d’interlocuteur, réclamations, silence. 90 jours avant la fin du contrat, j’organise un rendez-vous pour vérifier quel objectif est atteint. Si le client envisage de partir, je demande la vraie raison : prix, produit, changement de priorités. La remise vient en dernier ; je règle d’abord le problème. L’an dernier, sur 12 clients à risque, j’en ai retenu neuf. »",
+      "weak": "« J’appelle la veille du renouvellement et je propose une remise. »",
+      "topic": "rétention et attrition"
+    },
+    {
+      "id": "health-score",
+      "kind": "professional",
+      "question": "Comment savez-vous si un client est en bonne santé ou à risque ?",
+      "checks": "Vous appuyez-vous sur des données et non sur l’impression laissée par les échanges ?",
+      "strong": "« Je construis un score de santé à partir de plusieurs signaux : part d’utilisateurs actifs, usage des fonctions clés, fréquence des tickets, paiements à l’heure, notes de satisfaction et présence aux réunions. Je pondère chaque signal et je regarde chaque semaine les comptes dont le score baisse. Je teste le modèle sur les clients perdus : les signaux étaient-ils visibles trois mois avant ? »",
+      "topic": "score de santé client et NPS"
+    },
+    {
+      "id": "qbr",
+      "kind": "professional",
+      "question": "Comment menez-vous les points réguliers avec un client et qu’y montrez-vous ?",
+      "checks": "Savez-vous parler au client dans le langage de ses propres résultats ?",
+      "strong": "« Chaque trimestre, je rencontre le dirigeant : ce qui était prévu, ce qui est atteint en chiffres, ce qui bloque, la suite. Je ne récite pas les fonctionnalités, je montre l’effet sur son activité, par exemple le traitement d’une demande passé de 3 jours à 1. Je termine par trois engagements datés et j’envoie le compte rendu le jour même. »",
+      "topic": "points réguliers et revues d’activité"
+    },
+    {
+      "id": "upsell",
+      "kind": "professional",
+      "question": "Comment repérez-vous les occasions d’extension ou de vente additionnelle sans forcer la main au client ?",
+      "checks": "Savez-vous faire grandir un compte comme conséquence de la valeur apportée, et non par une vente à part ?",
+      "strong": "« Je vois une occasion quand le client atteint une limite, demande une fonction de l’offre supérieure ou qu’un nouveau service a un besoin semblable. Je ne propose pas d’acheter : je montre, données à l’appui, ce que l’extension apporterait. J’associe un commercial à la vente, mais la relation reste chez moi. Sur mon portefeuille, les revenus ont progressé de 18 % en un an sans hausse de l’attrition. »",
+      "weak": "« Je propose de nouveaux services à chaque appel. »",
+      "topic": "ventes additionnelles et expansion"
+    },
+    {
+      "id": "escalation",
+      "kind": "professional",
+      "question": "Un client écrit qu’il est mécontent et menace de partir. Que faites-vous dans la première heure et la première semaine ?",
+      "checks": "Savez-vous désamorcer un conflit et mobiliser les équipes internes ?",
+      "strong": "« Dans l’heure, je réponds que j’ai compris le problème et j’indique quand je reviens avec un plan. Je rassemble les faits : ce qui s’est passé, le préjudice, le responsable en interne. J’appelle au lieu d’écrire et je reformule ses propos pour qu’il se sente entendu. Dans la semaine, je propose une solution et une échéance, et je donne des nouvelles à chaque étape. Ensuite, nous analysons en équipe ce qui a failli pour que cela ne se reproduise pas. »",
+      "topic": "escalades et clients mécontents"
+    },
+    {
+      "id": "lost-client",
+      "kind": "experience",
+      "question": "Parlez-moi d’un client que vous avez perdu. Qu’en avez-vous tiré ?",
+      "checks": "Honnêteté et capacité à apprendre d’une perte.",
+      "strong": "« Un gros client est parti après un changement de directeur. Je n’échangeais qu’avec l’ancien et je n’avais pas noué de lien avec son successeur. Depuis, nous établissons dès le premier mois deux ou trois contacts à différents niveaux et vérifions chaque trimestre que notre sponsor est toujours en place. La fois suivante, nous avons repéré le changement en une semaine et conservé le contrat. »"
+    },
+    {
+      "id": "saved-client",
+      "kind": "experience",
+      "question": "Racontez comment vous avez retenu un client qui allait partir.",
+      "checks": "Comment agissez-vous en situation de risque et avec quel résultat ?",
+      "strong": "« Le client n’utilisait que 15 % de ses licences et disait ne pas voir l’intérêt de renouveler. J’ai animé deux ateliers avec son équipe, reparamétré le scénario sur leur processus et formé cinq personnes clés. En deux mois, l’usage est monté à 70 % et le contrat a été renouvelé pour un an avec une extension. »"
+    },
+    {
+      "id": "portfolio",
+      "kind": "professional",
+      "question": "Vous avez 40 clients, chacun avec ses problèmes. Comment répartissez-vous votre temps ?",
+      "checks": "Savez-vous prioriser sans vous épuiser ?",
+      "strong": "« Je segmente par montant de contrat et niveau de risque. Les grands comptes et les comptes à risque ont des rendez-vous réguliers ; les petits, des e-mails, des webinaires et des points types. Chaque semaine, je consulte les scores de santé et je choisis trois à cinq comptes à traiter tout de suite. Je ne remplis mon agenda qu’à 70 % et je garde le reste pour les urgences. »",
+      "weak": "« J’essaie de répondre à tout le monde immédiatement et je travaille tard. »",
+      "topic": "gestion de portefeuille et segmentation"
+    },
+    {
+      "id": "tools",
+      "kind": "professional",
+      "question": "Dans quels outils avez-vous travaillé et comment conservez-vous l’historique des échanges ?",
+      "checks": "Suivez-vous vos clients dans un système et non dans votre tête ou vos notes personnelles ?",
+      "strong": "« J’ai travaillé avec HubSpot et Salesforce, avec Gainsight et des extractions produit dans un outil de BI pour les signaux d’usage, et Zendesk pour les tickets. Je consigne chaque réunion le jour même : engagements, risques, contacts. Si je pars en congé, un collègue comprend en une heure où en est le client. »",
+      "topic": "CRM et outils de customer success"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Quelle rémunération attendez-vous et que pensez-vous d’une prime sur la rétention et l’expansion ?",
+      "checks": "Vos attentes sont-elles réalistes et comprenez-vous comment votre travail est évalué ?",
+      "strong": "« J’envisage un fixe plus une prime sur la rétention et la croissance de mon portefeuille. Je donne une fourchette appuyée sur les fourchettes publiées pour mon niveau et sur mes résultats : rétention et expansion de mon précédent portefeuille. Je demande comment les objectifs sont fixés : si une partie des comptes m’arrive en mauvais état, je souhaite que ce soit pris en compte. »",
+      "weak": "« Donnez-moi votre fourchette, j’accepterai. »"
+    },
+    {
+      "id": "why-cs",
+      "kind": "motivation",
+      "question": "Pourquoi le suivi client après la vente plutôt que la vente elle-même ?",
+      "checks": "Comprenez-vous la différence entre les deux rôles et la relation de long terme vous convient-elle ?",
+      "strong": "« Ce qui m’intéresse, c’est le résultat dans la durée : aider le client à tirer de la valeur et le voir grandir avec nous. Dans la vente, on signe puis on passe au suivant ; en customer success, on répond de ce qui a été promis. Je sais vendre et je m’en sers quand il faut étendre un contrat, mais ce qui compte pour moi, c’est le résultat du client. »",
+      "weak": "« La vente met trop de pression, ici c’est plus tranquille. »"
+    },
+    {
+      "id": "metrics",
+      "kind": "professional",
+      "question": "Quels indicateurs jugez-vous essentiels dans votre travail et comment en répondez-vous ?",
+      "checks": "Comprenez-vous le lien entre votre travail et le chiffre d’affaires de l’entreprise ?",
+      "strong": "« Sur mon portefeuille, je suis la rétention des revenus et des clients, la croissance sur les comptes existants, la part d’utilisateurs actifs et le délai avant le premier bénéfice. J’ai par exemple ramené le lancement de 45 à 28 jours, et les clients lancés plus vite ont renouvelé plus souvent. Je présente ces chiffres à mon responsable chaque mois. »",
+      "topic": "indicateurs de rétention et de revenus"
+    },
+    {
+      "id": "product-feedback",
+      "kind": "professional",
+      "question": "Comment faites-vous remonter la voix des clients à l’équipe produit ?",
+      "checks": "Savez-vous transformer des plaintes en demandes claires pour le produit ?",
+      "strong": "« Je tiens un registre des demandes avec, pour chacune, le nombre de clients concernés et le revenu en jeu. Une fois par mois, je viens voir l’équipe produit non pas avec une plainte mais avec trois demandes, la description du problème et des chiffres. L’une d’elles, une intégration comptable, est entrée dans la feuille de route ; à sa sortie, nous avons conservé deux contrats menacés. »",
+      "topic": "retours clients vers le produit"
+    },
+    {
+      "id": "stakeholders",
+      "kind": "professional",
+      "question": "Comment élargissez-vous la relation chez un client quand vous n’avez qu’un seul contact ?",
+      "checks": "Savez-vous réduire la dépendance à un seul interlocuteur ?",
+      "strong": "« Je demande à mon contact principal de me présenter au responsable qui paie et à deux utilisateurs du produit. J’ai un entretien avec chacun pour connaître son objectif. Aujourd’hui, la plupart de mes clients ont au moins trois contacts à des niveaux différents, et le départ d’une personne ne rompt pas la relation. »",
+      "topic": "relation avec plusieurs interlocuteurs"
+    },
+    {
+      "id": "difficult-stakeholder",
+      "kind": "experience",
+      "question": "Parlez-moi de votre interlocuteur le plus difficile et de votre façon de travailler avec.",
+      "checks": "Patience, limites posées et capacité à rester professionnel.",
+      "strong": "« Un responsable de service m’envoyait chaque jour des demandes urgentes hors contrat. J’ai rassemblé toutes les demandes d’un mois et montré que 40 % sortaient du périmètre. J’ai proposé des priorités et un forfait payant pour les tâches supplémentaires. Il a accepté, la charge a baissé et le contrat a été renouvelé. »"
+    },
+    {
+      "id": "why-us",
+      "kind": "motivation",
+      "question": "Pourquoi voulez-vous être Customer Success Manager chez nous ?",
+      "checks": "Comprenez-vous nos clients et notre produit ?",
+      "strong": "« Vos clients sont des industriels, et j’ai trois ans d’expérience avec ce type de clients sur un produit comparable. Je vois que la part des ETI augmente chez vous et qu’il vous faut quelqu’un pour construire un standard de lancement. C’est précisément ce que j’ai fait à mon dernier poste. »"
+    },
+    {
+      "id": "renewal-negotiation",
+      "kind": "money",
+      "question": "Un client demande une baisse de prix au renouvellement. Comment menez-vous la discussion ?",
+      "checks": "Savez-vous défendre le prix par la valeur et non par des concessions ?",
+      "strong": "« Je commence par demander ce qui motive la demande : budget, concurrent, sentiment de faible utilité. S’il s’agit d’un ressenti, je montre les résultats de l’année en chiffres. S’il s’agit du budget, je propose une autre formule plutôt qu’une simple remise, ou un contrat long avec prix bloqué. Je n’accorde une remise qu’en échange de quelque chose : durée, témoignage, extension. Les limites sont fixées à l’avance avec mon responsable. »",
+      "weak": "« Je donne tout de suite une remise pour ne pas perdre le client. »"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Qu’est-ce qui signale le mieux un risque de départ trois mois avant la fin du contrat ?",
+      "options": [
+        "L’activité dans le produit a chuté et notre contact a changé",
+        "Le client ne s’est jamais plaint",
+        "Le client a signé les documents à temps"
+      ],
+      "correct": 0,
+      "explain": "La baisse d’usage et le changement de sponsor sont des signaux précoces classiques. L’absence de plaintes ne prouve rien : beaucoup de clients partent en silence."
+    },
+    {
+      "question": "Un client demande une remise au renouvellement. Par quoi commencer ?",
+      "options": [
+        "Proposer aussitôt 10 % pour ne prendre aucun risque",
+        "Comprendre la raison de la demande et montrer les résultats de l’année",
+        "Refuser sans explication"
+      ],
+      "correct": 1,
+      "explain": "Une remise sans comprendre la raison dévalorise le produit et ne règle rien. Si c’est la valeur perçue qui pose problème, les chiffres font mieux qu’une concession."
+    },
+    {
+      "question": "Qu’est-ce qui compte le plus dans la synthèse d’un point trimestriel avec un dirigeant client ?",
+      "options": [
+        "Une revue détaillée de toutes les nouveautés",
+        "Les résultats obtenus par le client et trois engagements pour le trimestre suivant",
+        "Une demande de témoignage"
+      ],
+      "correct": 1,
+      "explain": "Le dirigeant s’intéresse à l’effet sur son activité et aux prochaines étapes, pas à la liste des fonctionnalités."
+    },
+    {
+      "question": "Vous avez 40 clients. Comment répartir votre temps ?",
+      "options": [
+        "À parts égales entre tous",
+        "Seulement à ceux qui écrivent le plus",
+        "Davantage aux grands comptes et aux comptes à risque, des contacts types pour les autres"
+      ],
+      "correct": 2,
+      "explain": "Le temps est limité : la priorité suit le montant du contrat et le risque. Celui qui écrit le plus n’est pas forcément le plus important."
+    },
+    {
+      "question": "À la question « Comment prouvez-vous que vous êtes efficace ? », il vaut mieux répondre :",
+      "options": [
+        "Les clients m’apprécient",
+        "La rétention de mon portefeuille est de 92 %, les revenus ont progressé de 15 % et le lancement est passé de 45 à 28 jours",
+        "Je travaille beaucoup et je réponds vite"
+      ],
+      "correct": 1,
+      "explain": "Des résultats chiffrés montrent l’apport aux revenus et à la fidélité. Les compliments et l’assiduité sans chiffres ne disent rien du résultat."
+    }
+  ]
+}

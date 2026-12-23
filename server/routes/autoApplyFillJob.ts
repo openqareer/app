@@ -1,26 +1,32 @@
 import { DatabaseSync } from 'node:sqlite';
 import type { FastifyInstance } from 'fastify';
+import type { AutoApplyPlatform } from '../../shared/autoApply';
+import { knownAtsAddress } from '../../shared/atsForm';
 import { hhVacancyIdFromUrl } from '../../shared/hhCandidateSession';
 import { preferredApplySource } from '../../shared/hhVacancySource';
+import { linkedinJobId } from '../../shared/linkedinJobId';
 import { vacancyFitPercent } from '../../shared/vacancyFitPercent';
 import { autoApplyEnabled } from '../auth/autoApplyAccess';
 import { userDirectoryFor } from '../auth/userDirectory';
-import { hasApplyMandate } from '../candidate/applyMandate';
+import { hasAutoApplyMandate } from '../candidate/applyMandate';
 import { fillAutoApplyQueue, type AutoApplyFillPorts, type AutoApplyVacancy } from '../candidate/autoApplyFill';
+import { platformStopOf } from '../candidate/autoApplyStops';
 import { SqliteCandidateAutomationRepository } from '../candidate/sqliteCandidateAutomationRepository';
 import { SqliteHhSessionRepository } from '../candidate/sqliteHhSessionRepository';
+import { SqliteQuestionnaireRepository } from '../candidate/sqliteQuestionnaireRepository';
 import { mayHaveSent } from '../domain/autoApply';
-import type { CandidateAutomationRules } from '../domain/candidateAutomation';
 import { foreignSites, hasLetterContacts, letterSites } from '../domain/letterProfile';
 import type { MatchedVacancyItem } from '../vacancies/multiSourceVacancyEngine';
 import { candidateRoleFunctionCodes } from '../vacancies/titleParse/candidateRoleFunctions';
 import { evaluateTitleRole } from '../vacancies/vacancyMatcher';
 import { ensureSavedApplication } from './automationSavedApplication';
-import { hasMaxPlan } from './autoApplyPorts';
+import { hasMaxPlan, siteFormOf } from './autoApplyPorts';
+import { hasAutoApplyResume, prepareAutoApplyResume } from './autoApplyResume';
 import { readB640PoolRows } from './b640MatchedVacancyRoutes';
 import { readB640ListContext } from './b640VacancyContext';
 import type { RouteDeps } from './deps';
-import type { QueuedLetterWriter } from './manualApplyRoutes';
+import { prepareFormAnswers, type QueuedLetterWriter } from './manualApplyRoutes';
+import type { ResumeEditDeps } from './resumeEditRoutes';
 
 /** Очередь на день собирается порциями: по три письма за проход. */
 const TICK_MS = 10 * 60_000;
@@ -28,19 +34,55 @@ const TICK_MS = 10 * 60_000;
 const FIRST_RUN_MS = 5 * 60_000;
 /** Письмо не написалось — к этой вакансии возвращаемся через сутки, проход идёт к следующим. */
 const LETTER_RETRY_MS = 24 * 60 * 60_000;
+/** Типовые вопросы заданы заранее: спросит ли о них форма, ещё не известно. */
+const STANDARD_QUESTION_PREFIX = 'std-';
+
+/** Источник на карточке отклика: площадка вакансии словами. */
+const SOURCES: Readonly<Record<AutoApplyPlatform, string>> = {
+  hh: 'hh.ru',
+  linkedin: 'LinkedIn',
+  site: 'сайт компании',
+};
 
 const isTargetRole = (title: string, roles: readonly string[]): boolean =>
   evaluateTitleRole(title, roles, candidateRoleFunctionCodes(roles)) === 'target';
 
-/** Строка подборки, на которую можно откликнуться через hh.ru по этому правилу; иначе `null`. */
-export function autoApplyVacancyOf(item: MatchedVacancyItem, roles: readonly string[]): AutoApplyVacancy | null {
+interface Route {
+  readonly platform: AutoApplyPlatform;
+  readonly url: string;
+}
+
+/**
+ * Куда откликаться на вакансию: hh.ru, если она там есть, форма работодателя на узнанной площадке,
+ * иначе LinkedIn, если вакансия только там.
+ */
+function routeOf(cluster: MatchedVacancyItem['cluster'], platforms: readonly AutoApplyPlatform[]): Route | null {
+  const { hh, url } = preferredApplySource(cluster);
+  if (hh && platforms.includes('hh') && hhVacancyIdFromUrl(url) !== null) return { platform: 'hh', url };
+  if (!hh && platforms.includes('site') && knownAtsAddress(url)) return { platform: 'site', url };
+  if (!platforms.includes('linkedin')) return null;
+  const linkedin = [...(hh ? [] : [url]), ...cluster.sources.flatMap(({ sourceUrl }) => sourceUrl ?? [])].find(
+    (one) => linkedinJobId(one) !== null,
+  );
+  // Вакансия есть на сайте компании: там отклик ближе к работодателю, чем в LinkedIn.
+  const elsewhere = !hh && linkedinJobId(url) === null;
+  return linkedin && !elsewhere ? { platform: 'linkedin', url: linkedin } : null;
+}
+
+/** Строка подборки, на которую приложение откликается само по этому правилу; иначе `null`. */
+export function autoApplyVacancyOf(
+  item: MatchedVacancyItem,
+  roles: readonly string[],
+  platforms: readonly AutoApplyPlatform[] = ['hh'],
+): AutoApplyVacancy | null {
   const { cluster, explanation } = item;
-  const route = preferredApplySource(cluster);
-  if (!route.hh || hhVacancyIdFromUrl(route.url) === null) return null;
+  const route = routeOf(cluster, platforms);
+  if (!route) return null;
   if (explanation.roleMatch !== 'target' || !isTargetRole(cluster.canonicalTitle, roles)) return null;
   // Город, формат или занятость не подходят: такой отклик кандидат сам бы не отправил.
   if (explanation.fitView?.result?.conditionBlocks?.length) return null;
   return {
+    platform: route.platform,
     clusterId: cluster.id,
     title: cluster.canonicalTitle,
     company: cluster.canonicalCompany,
@@ -91,31 +133,88 @@ function hasForeignSite(deps: RouteDeps, candidateId: string, clusterId: string,
   return foreignSites(text, known.join('\n')).length > 0;
 }
 
+/**
+ * Обязательный вопрос работодателя: такую анкету отправляет кандидат, даже если ответ подставился из
+ * прежних. Контактов среди вопросов нет, типовые вопросы не в счёт.
+ */
+function hasRequiredQuestions(forms: SqliteQuestionnaireRepository, candidateId: string, vacancyId: string): boolean {
+  const questions = forms.get(candidateId, vacancyId)?.questions ?? [];
+  return questions.some(({ id, required }) => required && !id.startsWith(STANDARD_QUESTION_PREFIX));
+}
+
+/** Форма больше не узнаётся или спрашивает то, на что отвечает только кандидат. */
+async function siteAsks(
+  deps: ResumeEditDeps,
+  forms: SqliteQuestionnaireRepository,
+  candidateId: string,
+  clusterId: string,
+  url: string,
+): Promise<boolean> {
+  if (!siteFormOf(deps, clusterId)) return true;
+  await prepareFormAnswers(deps, forms, candidateId, { vacancyId: clusterId, url });
+  return hasRequiredQuestions(forms, candidateId, clusterId);
+}
+
+/** Площадка не ждёт шага кандидата и не выключена, а приложению есть что приложить к отклику. */
+function isPlatformReady({ deps, hh }: { deps: RouteDeps; hh: SqliteHhSessionRepository }, candidateId: string, platform: AutoApplyPlatform): boolean {
+  const actions = deps.candidateActionRepository;
+  if (!actions || platformStopOf(actions, candidateId, platform)) return false;
+  if (platform === 'hh') return Boolean(hh.getSnapshot(candidateId)?.resumes.length);
+  return !actions.isKillSwitchActive(platform, candidateId) && hasAutoApplyResume(deps, candidateId);
+}
+
+function saveCard(
+  app: Pick<FastifyInstance, 'log'>,
+  deps: RouteDeps,
+  candidateId: string,
+  { clusterId, platform, targetUrl }: AutoApplyVacancy,
+): string | null {
+  const cluster = deps.multiSourceEngine.getActiveCluster(clusterId);
+  return cluster ? ensureSavedApplication(deps, app.log, candidateId, { cluster, source: SOURCES[platform], url: targetUrl }) : null;
+}
+
 interface FillStores {
   readonly repository: SqliteCandidateAutomationRepository;
   readonly hh: SqliteHhSessionRepository;
+  readonly forms: SqliteQuestionnaireRepository;
 }
 
 /** Пишет письмо и оставляет его на экране письма: кандидат одобряет ровно тот текст, что уйдёт. */
 export type AutoApplyLetterWriter = QueuedLetterWriter;
 
+/** Письмо, которое можно отправить без кандидата; `null` — не написалось или в нём чужой адрес. */
+async function safeLetter(
+  app: Pick<FastifyInstance, 'log'>,
+  deps: ResumeEditDeps,
+  writeLetter: AutoApplyLetterWriter,
+  candidateId: string,
+  clusterId: string,
+): Promise<string | null> {
+  const letter = letterOf(
+    await writeLetter(deps, app, candidateId, clusterId).catch((error: unknown) => {
+      app.log.warn({ errorName: errorName(error), clusterId }, 'auto-apply-letter-failed');
+      return null;
+    }),
+  );
+  return letter && !hasForeignSite(deps, candidateId, clusterId, letter) ? letter : null;
+}
+
 export function createAutoApplyFillPorts(
   app: Pick<FastifyInstance, 'log'>,
-  deps: RouteDeps,
-  { repository, hh }: FillStores,
+  deps: ResumeEditDeps,
+  { repository, hh, forms }: FillStores,
   writeLetter: AutoApplyLetterWriter,
 ): AutoApplyFillPorts {
   const retries = new LetterRetries();
-  const vacancies = async (candidateId: string, { roles }: CandidateAutomationRules) => {
+  const vacancies: AutoApplyFillPorts['vacancies'] = async (candidateId, { roles }, platforms) => {
     const rows = await readB640PoolRows(deps, app, candidateId, readB640ListContext(deps, candidateId), {});
-    return (rows ?? []).flatMap((item) => autoApplyVacancyOf(item, roles) ?? []);
+    return (rows ?? []).flatMap((item) => autoApplyVacancyOf(item, roles, platforms) ?? []);
   };
   return {
     repository,
     isAllowed: async (candidateId) =>
-      hasApplyMandate(deps.capabilityConsentStore, candidateId) &&
-      Boolean(hh.getSnapshot(candidateId)?.resumes.length) &&
-      (await hasMaxPlan(deps, candidateId)),
+      hasAutoApplyMandate(deps.capabilityConsentStore, candidateId) && (await hasMaxPlan(deps, candidateId)),
+    isReady: (candidateId, platform) => isPlatformReady({ deps, hh }, candidateId, platform),
     vacancies,
     fitsRoles: ({ payload }, roles) => isTargetRole(payload.title, roles),
     applications: (candidateId) => deps.candidateStore.listApplications(candidateId),
@@ -128,22 +227,21 @@ export function createAutoApplyFillPorts(
         (vacancyId !== null && hh.attemptsFor(candidateId, vacancyId).some(mayHaveSent))
       );
     },
-    saveCard: (candidateId, { clusterId, targetUrl }) => {
-      const cluster = deps.multiSourceEngine.getActiveCluster(clusterId);
-      return cluster
-        ? ensureSavedApplication(deps, app.log, candidateId, { cluster, source: 'hh.ru', url: targetUrl })
-        : null;
-    },
+    saveCard: (candidateId, vacancy) => saveCard(app, deps, candidateId, vacancy),
     writeLetter: async (candidateId, clusterId) => {
-      const letter = letterOf(
-        await writeLetter(deps, app, candidateId, clusterId).catch((error: unknown) => {
-          app.log.warn({ errorName: errorName(error), clusterId }, 'auto-apply-letter-failed');
-          return null;
-        }),
-      );
-      if (letter && !hasForeignSite(deps, candidateId, clusterId, letter)) return letter;
-      retries.postpone(candidateId, clusterId);
-      return null;
+      const letter = await safeLetter(app, deps, writeLetter, candidateId, clusterId);
+      if (!letter) retries.postpone(candidateId, clusterId);
+      return letter;
+    },
+    asksCandidate: async (candidateId, { platform, clusterId, targetUrl }) => {
+      const asks = platform === 'site' && (await siteAsks(deps, forms, candidateId, clusterId, targetUrl));
+      if (asks) retries.postpone(candidateId, clusterId);
+      return asks;
+    },
+    prepareForm: async (candidateId, { platform, clusterId, targetUrl }) => {
+      if (platform === 'hh') return;
+      await prepareFormAnswers(deps, forms, candidateId, { vacancyId: clusterId, url: targetUrl });
+      await prepareAutoApplyResume(deps, candidateId, clusterId);
     },
   };
 }
@@ -190,7 +288,7 @@ export interface AutoApplyLetters {
  */
 export function startAutoApplyFill(
   app: FastifyInstance,
-  deps: RouteDeps,
+  deps: ResumeEditDeps,
   writeLetter: AutoApplyLetterWriter,
 ): AutoApplyLetters | null {
   if (!deps.config.autoApplyUsernames?.length) return null;
@@ -198,6 +296,7 @@ export function startAutoApplyFill(
   const stores = {
     repository: new SqliteCandidateAutomationRepository(options),
     hh: new SqliteHhSessionRepository(options),
+    forms: new SqliteQuestionnaireRepository(options),
   };
   const ports = createAutoApplyFillPorts(app, deps, stores, writeLetter);
   let running: Promise<void> | null = null;
@@ -218,6 +317,7 @@ export function startAutoApplyFill(
     await running;
     stores.repository.close();
     stores.hh.close();
+    stores.forms.close();
   });
   return {
     approved: (candidateId, clusterId, text) => void stores.repository.approveLetter(candidateId, clusterId, text),

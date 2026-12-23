@@ -17,6 +17,7 @@ const later = (minutes: number) => new Date(NOW.getTime() + minutes * 60_000);
 const ROLES = ['CTO'];
 
 const vacancy = (id: string, extra: Partial<AutoApplyVacancy> = {}): AutoApplyVacancy => ({
+  platform: 'hh',
   clusterId: id,
   title: 'CTO',
   company: `Компания ${id}`,
@@ -47,6 +48,7 @@ function setup(
   const ports: AutoApplyFillPorts = {
     repository,
     isAllowed: async () => true,
+    isReady: () => true,
     vacancies: async () => vacancies,
     fitsRoles: () => true,
     applications: () => [],
@@ -87,6 +89,22 @@ describe('наполнение очереди автооткликов', () => {
     expect(harness.statuses()).toEqual(['1:approved', '2:approved', '3:approved']);
     expect(harness.repository.getQueueItemByCluster('alice', '1')?.payload).toMatchObject({ letterText: 'Моё письмо', approvalType: 'candidate' });
     expect(harness.repository.getQueueItemByCluster('alice', '2')?.payload.approvalType).toBe('automatic_consent');
+  });
+
+  it('срок одобрения вышел: правило за кандидата не одобряет, только он сам', async () => {
+    const harness = setup([vacancy('1'), vacancy('2')]);
+    await harness.fill();
+    harness.repository.approveLetter('alice', '1', 'Моё письмо', later(5).toISOString());
+    await harness.fill(10);
+    const second = harness.repository.getQueueItemByCluster('alice', '2')!;
+    harness.repository.approveLetter('alice', '1', 'Моё письмо', later(60).toISOString());
+
+    harness.repository.returnExpiredApprovals('alice', later(30).toISOString(), () => false, later(61).toISOString());
+    await harness.fill(62);
+    expect(harness.statuses()).toEqual(['1:approved', '2:pending_approval']);
+
+    harness.repository.transitionQueueItem('alice', second.id, 'approve', later(63).toISOString());
+    expect(harness.repository.getQueueItem('alice', second.id)?.payload.approvalExpired).toBeUndefined();
   });
 
   it('первое письмо отправлено — одобрение правила помнится', async () => {
@@ -132,7 +150,7 @@ describe('наполнение очереди автооткликов', () => {
   it('«Сначала мне на одобрение»: каждое письмо ждёт кандидата, не больше дневного лимита', async () => {
     const harness = setup(['1', '2', '3', '4', '5'].map((id) => vacancy(id)), 'approval_required');
     const { schedulerRepository } = harness.repository;
-    schedulerRepository.saveSchedule('alice', { ...schedulerRepository.getSchedule('alice'), dailyLimits: { hh: 4, linkedin: 1 } });
+    schedulerRepository.saveSchedule('alice', { ...schedulerRepository.getSchedule('alice'), dailyLimits: { hh: 4, linkedin: 1, site: 10 } });
 
     await harness.fill();
     expect(harness.written).toHaveLength(AUTO_APPLY_LETTERS_PER_PASS);
@@ -219,6 +237,81 @@ describe('наполнение очереди автооткликов', () => {
 
     await harness.fill();
 
+    expect(harness.statuses()).toEqual(['2:pending_approval']);
+  });
+});
+
+describe('две площадки в одной очереди', () => {
+  const linkedin = (id: string) =>
+    vacancy(id, { platform: 'linkedin', targetUrl: `https://www.linkedin.com/jobs/view/${id}` });
+  const both = (harness: ReturnType<typeof setup>) =>
+    harness.repository.saveSettings('alice', {
+      ...harness.settings,
+      rules: { ...harness.settings.rules, platforms: ['hh', 'linkedin'] },
+    });
+
+  it('у каждой площадки свой остаток дня: LinkedIn не занимает места hh.ru', async () => {
+    const asked: string[][] = [];
+    const list = [linkedin('501'), linkedin('502'), vacancy('1'), vacancy('2')];
+    const harness = setup([], 'automatic', {
+      vacancies: async (_candidateId, _rules, platforms) => {
+        asked.push([...platforms]);
+        return list;
+      },
+    });
+    both(harness);
+    const { schedulerRepository } = harness.repository;
+    schedulerRepository.saveSchedule('alice', {
+      ...schedulerRepository.getSchedule('alice'),
+      dailyLimits: { hh: 10, linkedin: 1, site: 10 },
+    });
+    await harness.fill();
+    harness.repository.approveLetter('alice', '501', 'Моё письмо', later(5).toISOString());
+
+    await harness.fill(10);
+
+    expect(harness.statuses()).toEqual(['1:approved', '2:approved', '501:approved']);
+    expect(harness.repository.getQueueItemByCluster('alice', '501')?.payload).toMatchObject({
+      platform: 'linkedin',
+      targetUrl: 'https://www.linkedin.com/jobs/view/501',
+    });
+    expect(asked).toEqual([['hh', 'linkedin'], ['hh']]);
+  });
+
+  it('первое письмо одно на обе площадки', async () => {
+    const harness = setup([linkedin('501'), vacancy('1')]);
+    both(harness);
+    await harness.fill();
+    await harness.fill(10);
+    expect(harness.statuses()).toEqual(['501:pending_approval']);
+  });
+
+  it('hh.ru не подключён — готовятся отклики LinkedIn, и наоборот', async () => {
+    const harness = setup([vacancy('1'), linkedin('501')], 'automatic', {
+      isReady: (_candidateId, platform) => platform === 'linkedin',
+    });
+    both(harness);
+    await harness.fill();
+    expect(harness.statuses()).toEqual(['501:pending_approval']);
+  });
+
+  it('ответы формы собираются до очереди, без письма — не собираются', async () => {
+    const prepared: string[] = [];
+    const harness = setup([linkedin('501'), linkedin('502')], 'approval_required', {
+      prepareForm: async (_candidateId, { clusterId }) => void prepared.push(clusterId),
+      writeLetter: async (_candidateId, clusterId) => (clusterId === '501' ? null : 'Письмо'),
+    });
+    both(harness);
+    await harness.fill();
+    expect(prepared).toEqual(['502']);
+  });
+
+  it('работодатель спрашивает кандидата: письмо не пишется, очередь берёт следующую', async () => {
+    const harness = setup([vacancy('1'), vacancy('2')], 'approval_required', {
+      asksCandidate: async (_candidateId, { clusterId }) => clusterId === '1',
+    });
+    await harness.fill();
+    expect(harness.written).toEqual(['2']);
     expect(harness.statuses()).toEqual(['2:pending_approval']);
   });
 });

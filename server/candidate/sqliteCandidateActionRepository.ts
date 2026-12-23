@@ -1,8 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { applySqliteBusyTimeout } from '../data/sqliteBusyTimeout';
+import { PLATFORM_CHECK_WITH_SITE, widenCheck } from '../data/widenCheck';
 import type {
   CandidateActionKind,
+  CandidateActionPlatform,
   CandidateActionUsageSummary,
   CandidateLinkedinSafetyStopReason,
 } from '../../shared/candidateActionPolicy';
@@ -22,7 +24,7 @@ export interface StoredActionReceipt {
   readonly id: string;
   readonly batchId: string;
   readonly candidateId: string;
-  readonly platform: 'hh' | 'linkedin';
+  readonly platform: CandidateActionPlatform;
   readonly actionKind: CandidateActionKind;
   readonly status: 'pending' | 'delivered' | 'attempted' | 'failed';
   readonly applicationId?: string | null;
@@ -35,7 +37,7 @@ export interface RecordActionReceiptInput {
   readonly id?: string;
   readonly batchId: string;
   readonly candidateId: string;
-  readonly platform: 'hh' | 'linkedin';
+  readonly platform: CandidateActionPlatform;
   readonly actionKind: CandidateActionKind;
   readonly status: 'pending' | 'delivered' | 'attempted' | 'failed';
   readonly applicationId?: string | null;
@@ -47,7 +49,7 @@ interface ActionReceiptRow {
   id: string;
   batch_id: string;
   candidate_id: string;
-  platform: 'hh' | 'linkedin';
+  platform: CandidateActionPlatform;
   action_kind: CandidateActionKind;
   status: 'pending' | 'delivered' | 'attempted' | 'failed';
   application_id: string | null;
@@ -72,6 +74,13 @@ interface DailyUsageRow {
   last_hh_boost_at: string | null;
 }
 
+const RECEIPTS = 'candidate_action_receipts';
+/** B922: отклик через форму работодателя. */
+const ACTION_KIND_CHECK_WITH_SITE = {
+  from: "action_kind IN ('hh_apply', 'hh_resume_boost', 'linkedin_easy_apply')",
+  to: "action_kind IN ('hh_apply', 'hh_resume_boost', 'linkedin_easy_apply', 'site_apply')",
+} as const;
+
 export const CANDIDATE_ACTION_SCHEMA = `
 CREATE TABLE IF NOT EXISTS candidate_action_batches (
   id TEXT PRIMARY KEY,
@@ -85,8 +94,8 @@ CREATE TABLE IF NOT EXISTS candidate_action_receipts (
   id TEXT PRIMARY KEY,
   batch_id TEXT NOT NULL,
   candidate_id TEXT NOT NULL,
-  platform TEXT NOT NULL CHECK (platform IN ('hh', 'linkedin')),
-  action_kind TEXT NOT NULL CHECK (action_kind IN ('hh_apply', 'hh_resume_boost', 'linkedin_easy_apply')),
+  platform TEXT NOT NULL CHECK (platform IN ('hh', 'linkedin', 'site')),
+  action_kind TEXT NOT NULL CHECK (action_kind IN ('hh_apply', 'hh_resume_boost', 'linkedin_easy_apply', 'site_apply')),
   status TEXT NOT NULL CHECK (status IN ('pending', 'delivered', 'attempted', 'failed')),
   application_id TEXT,
   target_url TEXT NOT NULL,
@@ -137,6 +146,8 @@ export class SqliteCandidateActionRepository {
     applySqliteBusyTimeout(this.database);
     this.database.exec(CANDIDATE_ACTION_SCHEMA);
     this.migrateReceiptStatusConstraint();
+    widenCheck(this.database, { table: RECEIPTS, ...PLATFORM_CHECK_WITH_SITE });
+    widenCheck(this.database, { table: RECEIPTS, ...ACTION_KIND_CHECK_WITH_SITE });
     this.clearRetiredActionPayloads();
     this.normalizeStoredFailureCodes();
   }
@@ -170,8 +181,8 @@ export class SqliteCandidateActionRepository {
         id TEXT PRIMARY KEY,
         batch_id TEXT NOT NULL,
         candidate_id TEXT NOT NULL,
-        platform TEXT NOT NULL CHECK (platform IN ('hh', 'linkedin')),
-        action_kind TEXT NOT NULL CHECK (action_kind IN ('hh_apply', 'hh_resume_boost', 'linkedin_easy_apply')),
+        platform TEXT NOT NULL CHECK (platform IN ('hh', 'linkedin', 'site')),
+        action_kind TEXT NOT NULL CHECK (action_kind IN ('hh_apply', 'hh_resume_boost', 'linkedin_easy_apply', 'site_apply')),
         status TEXT NOT NULL CHECK (status IN ('pending', 'delivered', 'attempted', 'failed')),
         application_id TEXT,
         target_url TEXT NOT NULL,
@@ -236,7 +247,7 @@ export class SqliteCandidateActionRepository {
     return row ? { active: row.active === 1, updatedAt: row.updated_at, reason: row.reason } : null;
   }
 
-  isKillSwitchActive(platform?: 'hh' | 'linkedin', candidateId?: string): boolean {
+  isKillSwitchActive(platform?: CandidateActionPlatform, candidateId?: string): boolean {
     const scopes = ['global'];
     if (platform && candidateId) scopes.push(`candidate:${candidateId}:${platform}`);
     if (platform) scopes.push(`platform:${platform}`);
@@ -356,7 +367,7 @@ export class SqliteCandidateActionRepository {
     candidateId: string,
     actions: readonly {
       id: string;
-      platform: 'hh' | 'linkedin';
+      platform: CandidateActionPlatform;
       actionKind: CandidateActionKind;
       applicationId?: string | null;
     }[],
@@ -406,15 +417,15 @@ export class SqliteCandidateActionRepository {
     return mapReceiptRow(row);
   }
 
-  /** B922: незакрытая квитанция кандидата — отклик выдан приложению и его исход ещё не известен. */
-  openReceipt(candidateId: string): StoredActionReceipt | null {
-    const row = this.database
+  /** B922: незакрытые квитанции кандидата — действие начато, и его исход ещё не известен. */
+  openReceipts(candidateId: string): readonly StoredActionReceipt[] {
+    const rows = this.database
       .prepare(
         `SELECT * FROM candidate_action_receipts
-         WHERE candidate_id = ? AND status = 'pending' ORDER BY executed_at, id LIMIT 1`,
+         WHERE candidate_id = ? AND status = 'pending' ORDER BY executed_at, id`,
       )
-      .get(candidateId) as ActionReceiptRow | undefined;
-    return row ? mapReceiptRow(row) : null;
+      .all(candidateId) as unknown as ActionReceiptRow[];
+    return rows.map(mapReceiptRow);
   }
 
   /** B922: приложение не дошло до площадки. Закрытую квитанцию не трогает. */
@@ -429,6 +440,15 @@ export class SqliteCandidateActionRepository {
       .prepare('DELETE FROM candidate_action_batches WHERE candidate_id = ? AND id = ?')
       .run(candidateId, id);
     return true;
+  }
+
+  /** B922: действие с неизвестным исходом точно не состоялось. */
+  discardAttemptedReceipt(candidateId: string, id: string): void {
+    this.database
+      .prepare(
+        "DELETE FROM candidate_action_receipts WHERE candidate_id = ? AND id = ? AND status = 'attempted'",
+      )
+      .run(candidateId, id);
   }
 
   /** B922: пачка без квитанций осталась от сбоя: по ней ничего не отправлялось. */

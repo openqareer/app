@@ -53,7 +53,8 @@ import { TARIFFS_DESCRIPTION, TARIFFS_TITLE } from '../src/features/site/tariffs
 import { deferEntryScript, landingTokenStats } from '../shared/landingStats';
 import { LegalDocumentPage, legalDocumentTitle } from '../src/features/legal/LegalDocumentPage';
 import { buildLlmsFullTxt, buildLlmsTxt } from '../shared/aeoSurface';
-import { CATALOG_STYLE, CATALOG_STYLESHEET_PATH } from '../server/vacancies/vacancyCatalogDocument';
+import { writeCatalogStylesheets } from './prerender-catalog-styles';
+import { joinPageAssets } from './prerender-page-assets';
 import { MATCH_BUNDLE_FILE, matchBundleFromManifest } from '../server/vacancies/catalogMatchBundle';
 import { publicPages } from '../shared/publicPages';
 import {
@@ -298,8 +299,9 @@ function toolStructuredData(options: {
  * B567: the builder renders its sample resume and copy before the bundle loads.
  * 28_500: the shared footer gained the «О проекте» link (+~60 bytes on every page).
  * 29_000: B888, the shared header gained «Как это работает», «Скачать», «Блог» and two arrows (+~500 bytes).
+ * 31_000: B918, the language split preloads more shared chunks; the menu still has links to gain.
  */
-const RESUME_BUILDER_DOCUMENT_BUDGET = 29_000;
+const RESUME_BUILDER_DOCUMENT_BUDGET = 31_000;
 
 async function writeResumeBuilderPage(
   html: string,
@@ -665,7 +667,7 @@ export function landingBlocksStylesheet(manifest: Manifest | undefined): string 
 
 /** A page chunk's stylesheet plus the preloads of its modules (B574). */
 export function pageAssets(manifest: Manifest | undefined, name: string): string {
-  return pageStylesheets(manifest, name) + pageModuleHints(manifest, [name]);
+  return joinPageAssets(pageStylesheets(manifest, name), pageModuleHints(manifest, [name]));
 }
 
 export function withPageStyles(html: string, styles: string): string {
@@ -914,17 +916,7 @@ export async function prerenderShells(
   // поэтому расхождение с ним невозможно (B209).
   await writeFile(`${distDirectory}/llms.txt`, buildLlmsTxt());
   await writeFile(`${distDirectory}/llms-full.txt`, buildLlmsFullTxt());
-  await writeCatalogStylesheet(distDirectory);
-}
-
-/**
- * Стиль публичного каталога — настоящий файл, а не инлайн: боевая политика
- * `style-src 'self'` инлайновый стиль не применит (B209). Бандла у каталога нет,
- * поэтому шрифт Onest объявлен в самом файле (B569).
- */
-async function writeCatalogStylesheet(distDirectory: string): Promise<void> {
-  const faces = onestFontFaceCss(await onestFiles(distDirectory));
-  await writeFile(`${distDirectory}${CATALOG_STYLESHEET_PATH}`, `${faces}${CATALOG_STYLE}`);
+  await writeCatalogStylesheets(distDirectory, onestFontFaceCss(await onestFiles(distDirectory)));
 }
 
 const directPath = process.argv[1];

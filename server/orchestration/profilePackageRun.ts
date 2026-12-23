@@ -14,7 +14,7 @@ const QUESTION_CHARS = 600;
 /** Между внесением и ответом на вопрос кандидат может переспросить: «а зачем?». */
 const ANSWER_WITHIN = 3;
 
-type Store = Pick<CandidateStore, 'getSnapshot' | 'profilePackages'>;
+type Store = Pick<CandidateStore, 'getSnapshot' | 'profilePackages' | 'profileChangeLog'>;
 
 export interface PackageMessage {
   readonly id: string;
@@ -118,11 +118,11 @@ function requestOf(
   story: string,
   question: { readonly question: string; readonly clarified: boolean },
 ) {
-  const { resume, memory } = store.getSnapshot(candidateId);
+  const snapshot = store.getSnapshot(candidateId);
   const today = new Date().toISOString().slice(0, 10);
   return buildPackageRequest({
-    draft: resume?.draft ?? EMPTY_RESUME_DRAFT,
-    memory,
+    draft: snapshot.resume?.draft ?? EMPTY_RESUME_DRAFT,
+    memory: store.profileChangeLog.factsForWriting(candidateId, snapshot),
     story,
     ...question,
     today,

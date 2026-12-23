@@ -1,0 +1,207 @@
+{
+  "slug": "mobile-engineer",
+  "label": "Mobile Engineer",
+  "questions": [
+    {
+      "id": "architecture",
+      "kind": "professional",
+      "question": "Which architecture do you use in a mobile app, and why?",
+      "checks": "Whether you understand why layers are separated or apply a fashionable pattern without reason.",
+      "strong": "“On Android, MVVM with unidirectional data flow: screen state in the ViewModel, a Compose UI that only renders it. The data layer is separated behind repositories, with Hilt for dependencies. I chose it because logic can be tested without a device and state survives rotation. For small screens I don't add extra layers; needless abstraction slows the team.”",
+      "weak": "“I use MVVM because that's the standard.”",
+      "topic": "app architecture"
+    },
+    {
+      "id": "lifecycle-state",
+      "kind": "professional",
+      "question": "What happens to a screen on rotation, backgrounding and low memory, and how do you preserve state?",
+      "checks": "Whether you know the platform lifecycle, the main source of nasty mobile bugs.",
+      "strong": "“The system can kill a backgrounded process, so I save important state, like typed text or a wizard step, with SavedStateHandle on Android and scene storage on iOS, and user data in a local database. I test by hand with ‘Don't keep activities’ and by killing the process with adb. I catch context leaks with LeakCanary.”",
+      "weak": "“The app just restarts, that's normal.”",
+      "topic": "lifecycle and state"
+    },
+    {
+      "id": "platform-stack",
+      "kind": "professional",
+      "question": "What stack do you write in, and what are the strengths and weaknesses of each approach: native, Flutter, React Native, Kotlin Multiplatform?",
+      "checks": "Whether you choose a tool for the task rather than by habit.",
+      "strong": "“My core experience is Kotlin and Jetpack Compose on Android, Swift and SwiftUI on iOS. Cross-platform gives one codebase and a fast start, but platform features like camera, background work and payments run into native modules. For a product heavy on device features I choose native; for a standard client with a shared UI, Flutter, or Kotlin Multiplatform with shared logic and native UI.”",
+      "topic": "platforms and frameworks"
+    },
+    {
+      "id": "offline-sync",
+      "kind": "professional",
+      "question": "How do you design an app to work offline or on a poor connection?",
+      "checks": "Whether you think about real conditions: subway, elevator, roaming.",
+      "strong": "“The local database is the source of truth: the UI reads only from it and the network updates it. User changes go into a queue sent with WorkManager; on conflict I use record versions and show a clear message. Requests retry with backoff, and the screen says honestly that data may be out of date. I test with airplane mode and network throttling.”",
+      "weak": "“If there's no network, I show an error.”",
+      "topic": "offline and local storage"
+    },
+    {
+      "id": "performance-battery",
+      "kind": "professional",
+      "question": "The app lags or drains the battery fast. How do you find the cause?",
+      "checks": "Whether you use profilers rather than guess.",
+      "strong": "“Android Studio Profiler and Perfetto on Android, Instruments on iOS. For smoothness I look for frames over 16 ms: heavy work on the main thread, needless recompositions in Compose, large images not downsampled. For battery I look for frequent wake-ups, constant GPS and extra background network calls. On my last project I removed a once-a-second location update, and background drain fell several times over by our metrics.”",
+      "weak": "“I optimize by feel.”",
+      "topic": "performance and profiling"
+    },
+    {
+      "id": "release-store",
+      "kind": "professional",
+      "question": "How do you release to the App Store and Google Play, and what do you do if you ship a bug?",
+      "checks": "A mobile release can't be rolled back instantly: whether you understand what follows.",
+      "strong": "“Releases go through CI: build, tests, signing, upload to TestFlight and Play's internal track. Then a staged rollout at 5, 20, 50 and 100%, watching crash rate in Crashlytics. Critical features sit behind remote flags so they can be turned off without a new release. For a serious bug I halt the staged rollout and prepare a fix, and on iOS request an expedited review.”",
+      "weak": "“I upload by hand, and if something's wrong we fix it in the next version.”",
+      "topic": "releases and publishing"
+    },
+    {
+      "id": "testing",
+      "kind": "professional",
+      "question": "What tests do you write for a mobile app?",
+      "checks": "Whether you know the testing pyramid and the difference between on-device and off-device tests.",
+      "strong": "“ViewModel and repository logic gets unit tests that run in seconds without an emulator. Main screens get Compose UI Test and XCUITest for 8–10 key flows such as login and payment. Screenshot tests catch accidental UI changes. Emulators in CI are slow, so pull requests run only affected modules and the full suite runs nightly.”",
+      "topic": "testing"
+    },
+    {
+      "id": "networking",
+      "kind": "professional",
+      "question": "How do you structure the network layer: requests, auth, token refresh, errors?",
+      "checks": "Whether you'll end up with an endless refresh loop or lose data on failure.",
+      "strong": "“Retrofit or URLSession in one layer, with an interceptor that adds the token. On a 401 a single shared request refreshes the token while others wait and retry, and if it fails again the user goes to login. Errors map to our own types: offline, timeout, server error, validation error. Tokens live in Keychain and Keystore, not app preferences.”",
+      "weak": "“A request on each screen, errors handled with try-catch.”",
+      "topic": "networking and APIs"
+    },
+    {
+      "id": "ui-adaptive",
+      "kind": "professional",
+      "question": "How do you build a UI that works across screen sizes and system settings?",
+      "checks": "Whether you test beyond your own phone.",
+      "strong": "“I don't tie sizes to specific devices. I use adaptive layouts, sp text that respects large system fonts and dark mode from the start. I test on a narrow screen, a foldable and with large text, because that's where truncated labels break. For accessibility I add content descriptions and check with TalkBack and VoiceOver.”",
+      "topic": "UI and platform design"
+    },
+    {
+      "id": "permissions-security",
+      "kind": "professional",
+      "question": "How do you handle permissions, personal data and on-device security?",
+      "checks": "Consequences: store rejection, data leaks, lost trust.",
+      "strong": "“I ask for a permission at the moment it's needed, explain why and handle refusal. Secrets go in Keychain and Keystore, and sensitive data stays out of logs. Network traffic is HTTPS only, with certificate pinning for payment requests. I follow store rules on data disclosures and check new ones before release, not after a rejection.”",
+      "weak": "“I ask for all permissions on first launch so I don't have to again.”",
+      "topic": "security and data"
+    },
+    {
+      "id": "tough-bug",
+      "kind": "experience",
+      "question": "Tell me about the hardest bug you've tracked down in a mobile app",
+      "checks": "Debugging method: reproduction, logs, crashes on devices you don't have.",
+      "strong": "“The app crashed for 0.4% of Android 12 users on one phone model and didn't reproduce on my devices. Crashlytics showed a common factor: background work interrupted with battery saver on. I reproduced it on a cloud device farm and found a race when the service restarted. I fixed it and added a test and monitoring. Crashes dropped noticeably.”",
+      "weak": "“There were various crashes, we fixed them all.”"
+    },
+    {
+      "id": "metrics",
+      "kind": "experience",
+      "question": "Which metrics do you use to judge app quality, and what have you improved?",
+      "checks": "Whether you see the product through users' and data's eyes.",
+      "strong": "“The main metric is crash-free sessions: the target was 99.7% and we started at 98.9%. Then cold start time, and store rating and review text. I found that three places caused 40% of crashes, fixed them in two weeks and the store rating rose from 4.1 to 4.5 in a quarter.”"
+    },
+    {
+      "id": "product-collab",
+      "kind": "experience",
+      "question": "How do you work with designers, testers and backend when a deadline is tight?",
+      "checks": "Whether you can negotiate and flag risks early.",
+      "strong": "“If the API spec changes late, I note it in the team channel and show what slips. I build client stubs from the contract before the server is ready so I'm not blocked. I agree simplifications with the designer before building. On the last release we dropped a transition animation, kept the date and added it back next sprint.”",
+      "weak": "“I do what I'm told, and if we're running late I work nights.”"
+    },
+    {
+      "id": "sdk-update",
+      "kind": "professional",
+      "question": "How do you maintain an app through new iOS and Android releases and dependency updates?",
+      "checks": "Whether you do maintenance or react when everything breaks.",
+      "strong": "“I install OS betas on test devices in the summer and find incompatibilities before release. I raise the target API level ahead of Google Play's requirements. Dependencies get updated monthly in small pull requests, which makes breakage easy to trace. I set the minimum OS version from analytics: if 2% of users cause 15% of the complexity, I propose raising it.”",
+      "topic": "versions and maintenance"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Why do you want to change jobs?",
+      "checks": "What drives you: interesting work, growth or escape.",
+      "strong": "“The app reached steady growth and the work is now mostly fixes and support. I want to own a product from scratch or through a major rearchitecture, and you're rebuilding your client in Compose and moving shared logic to Kotlin Multiplatform. It matters to me to be part of decisions, not just implementation.”"
+    },
+    {
+      "id": "growth",
+      "kind": "motivation",
+      "question": "Which areas do you want to master over the next year?",
+      "checks": "Whether you're growing in a direction the company needs.",
+      "strong": "“I want to go deeper into shared logic with Kotlin Multiplatform and into Swift so I'm confident on both platforms. Also startup performance: ours takes 2.8 seconds and I want to know how to get to 1.5. Both are on your product roadmap.”"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "What salary are you expecting?",
+      "checks": "Whether you know the market and can explain the figure.",
+      "strong": "A market range for your level backed by results: “I'm going by published ranges at my level, and my contribution was a higher app rating and fewer crashes.” For international offers, confirm the currency and type of contract.",
+      "weak": "“I don't know, you make an offer.”"
+    },
+    {
+      "id": "background-work",
+      "kind": "professional",
+      "question": "How do you implement background work and push notifications given system limits?",
+      "checks": "Whether you know platforms restrict background work hard.",
+      "strong": "“On Android, long tasks go to WorkManager, and Firebase Cloud Messaging sends high priority only when something is truly urgent. On iOS background execution is tightly limited: silent pushes don't guarantee a launch, so I don't rely on them for critical logic. I ask for notification permission after showing value, not on first launch. I track delivery and opens in analytics.”",
+      "weak": "“I'll start a service and it'll run forever.”",
+      "topic": "push and background work"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "What should you do with important screen state when the system can kill a backgrounded process?",
+      "options": [
+        "Nothing; the user can type it again",
+        "Save it with state restoration mechanisms and a local database",
+        "Stop the app from being backgrounded"
+      ],
+      "correct": 1,
+      "explain": "The system kills background processes without warning. Saved state returns the user to where they were."
+    },
+    {
+      "question": "What's the safer way to store a token on a device?",
+      "options": [
+        "App preferences in plain text",
+        "Keychain on iOS and Keystore on Android",
+        "A text file in app storage"
+      ],
+      "correct": 1,
+      "explain": "System stores encrypt data and protect it from other apps."
+    },
+    {
+      "question": "You've shipped a version with a bug. What's the stronger move?",
+      "options": [
+        "Halt the staged rollout, disable the feature with a flag and ship a fix",
+        "Wait for users to update on their own",
+        "Pull the app from the store"
+      ],
+      "correct": 0,
+      "explain": "A mobile release can't be rolled back instantly, so you need staged rollouts and remote flags to limit damage."
+    },
+    {
+      "question": "“Tell me about a difficult bug.” Which answer is stronger?",
+      "options": [
+        "There were various crashes, we fixed them all",
+        "I found a common factor in Crashlytics, reproduced it on the device model, fixed it and added a test and monitoring",
+        "I just kept restarting the app until it went away"
+      ],
+      "correct": 1,
+      "explain": "It shows a method and steps against a repeat. Generalities don't prove experience."
+    },
+    {
+      "question": "“What salary are you expecting?”",
+      "options": [
+        "A market range for my level, backed by project results",
+        "Whatever you can spare",
+        "Whatever the highest-paying company in town pays"
+      ],
+      "correct": 0,
+      "explain": "A range backed by the market and your contribution shows you know your worth. Extremes raise doubts."
+    }
+  ]
+}

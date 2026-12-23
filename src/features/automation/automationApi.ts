@@ -7,12 +7,13 @@ import type {
   CandidateAutomationStopCompany,
 } from '../../../server/candidate/sqliteCandidateAutomationRepository';
 import type {
+  CandidateAutomationPlatform,
   CandidateAutomationQueueStatus,
   CandidateAutomationRules,
 } from '../../../server/domain/candidateAutomation';
 import type { CandidateAutomationDeliveryStats } from '../../../server/candidate/sqliteCandidateAutomationScheduleRepository';
 import type { CandidateAutomationSchedule } from '../../../server/candidate/candidateAutomationScheduler';
-import type { AutoApplyState } from '../../../shared/autoApply';
+import type { AutoApplyPlatform, AutoApplyState } from '../../../shared/autoApply';
 import { apiFetch, readDataObject, throwApiError } from '../coach/apiClient';
 
 export interface CandidateAutomationSnapshot {
@@ -38,7 +39,7 @@ export interface AutomationQueueItem {
   readonly createdAt: string;
   readonly updatedAt: string;
   readonly clusterId: string;
-  readonly platform: 'hh' | 'linkedin';
+  readonly platform: CandidateAutomationPlatform;
   readonly title: string;
   readonly role: string;
   readonly company: string;
@@ -61,7 +62,7 @@ export interface AutomationQueuePreview {
   readonly title: string;
   readonly company: string;
   readonly role: string;
-  readonly platform: 'hh' | 'linkedin';
+  readonly platform: CandidateAutomationPlatform;
   readonly targetUrl: string;
   readonly requirements: { readonly matched: number; readonly total: number };
   readonly letterText: string;
@@ -88,7 +89,7 @@ export interface AutomationJournalPage {
 
 export interface AutomationQueueFilter {
   readonly status?: CandidateAutomationQueueStatus;
-  readonly platform?: 'hh' | 'linkedin';
+  readonly platform?: CandidateAutomationPlatform;
   readonly limit?: number;
   readonly offset?: number;
 }
@@ -198,8 +199,10 @@ export async function pauseCandidateAutomation(days: number): Promise<void> {
   await readDataObject(response);
 }
 
-export async function resumeCandidateAutomation(): Promise<void> {
-  const response = await apiFetch('/api/v1/candidate/automation/pause', { method: 'DELETE' });
+/** `platform` — снять остановку одной площадки; без неё снимается общая пауза. */
+export async function resumeCandidateAutomation(platform?: AutoApplyPlatform): Promise<void> {
+  const query = platform ? `?platform=${platform}` : '';
+  const response = await apiFetch(`/api/v1/candidate/automation/pause${query}`, { method: 'DELETE' });
   await readDataObject(response);
 }
 
@@ -235,7 +238,7 @@ export async function pauseCandidateAutomationImmediately(): Promise<void> {
 export async function listCandidateAutomationJournal(options: {
   readonly periodDays: number;
   readonly result?: 'delivered' | 'error' | 'removed';
-  readonly platform?: 'hh' | 'linkedin';
+  readonly platform?: CandidateAutomationPlatform;
   readonly limit?: number;
   readonly offset?: number;
 }): Promise<AutomationJournalPage> {
