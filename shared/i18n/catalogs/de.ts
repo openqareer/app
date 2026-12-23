@@ -1590,13 +1590,16 @@
 "Армения":["Armenien"],\
 "Без вычетов на детей, ФСЗН 1 % в пределах лимита по Белстату.":["Ohne Kinderfreibeträge, 1 % an den Sozialschutzfonds im Rahmen der Belstat-Grenze."],\
 "Без накопительной пенсии.":["Ohne kapitalgedeckte Rente."],\
+"Без статуса cadre и дополнительной медстраховки, один налоговый пай. Налог на высокие доходы (CEHR) не учтён.":["Ohne Cadre-Status und ohne Zusatzkrankenversicherung, ein Steueranteil. Die Sondersteuer auf hohe Einkommen (CEHR) ist nicht berücksichtigt."],\
 "Беларусь":["Belarus"],\
+"Бразилия":["Brasilien"],\
 "Великобритания":["Vereinigtes Königreich"],\
 "ВНЖ по работе: подоходный налог, накопительная пенсия и военный взнос.":["Aufenthaltstitel zur Arbeit: Einkommensteuer, kapitalgedeckte Rente und Militärabgabe."],\
 "Германия":["Deutschland"],\
 "Грузия":["Georgien"],\
 "Декабрь":["Dezember"],\
 "Иностранный работник: подоходного налога и обязательных взносов нет.":["Ausländische Beschäftigte: keine Einkommensteuer und keine Pflichtbeiträge."],\
+"Испания":["Spanien"],\
 "Июль":["Juli"],\
 "Июнь":["Juni"],\
 "Казахстан":["Kasachstan"],\
@@ -1611,13 +1614,18 @@
 "ОАЭ":["VAE"],\
 "Октябрь":["Oktober"],\
 "Подгорица, надбавка к налогу 15 %, предел пенсионного взноса за 2025 г.":["Podgorica, Steuerzuschlag 15 %, Höchstgrenze der Rentenbeiträge 2025"],\
+"Постоянный договор, без детей, 12 выплат в год; региональная часть налога взята по одной условной шкале.":["Unbefristeter Vertrag, keine Kinder, 12 Zahlungen im Jahr; für den regionalen Steueranteil gilt ein angenommener Tarif."],\
 "Россия":["Russland"],\
 "Сентябрь":["September"],\
 "Сербия":["Serbien"],\
 "Соцстрахование вычтено из базы, GeSY не вычитается, без индивидуальных вычетов.":["Die Sozialversicherung wird von der Bemessungsgrundlage abgezogen, GeSY nicht; keine individuellen Freibeträge."],\
+"США":["USA"],\
+"Только федеральный налог и FICA, налог штата не учтён. Одинокий работник, стандартный вычет.":["Nur Bundessteuer und FICA, ohne Steuer des Bundesstaats. Alleinstehend, Standardabzug."],\
+"Трудовой договор (CLT), без иждивенцев и тринадцатой зарплаты.":["Arbeitsvertrag (CLT), ohne Unterhaltsberechtigte und ohne 13. Gehalt."],\
 "Турция":["Türkei"],\
 "Узбекистан":["Usbekistan"],\
 "Февраль":["Februar"],\
+"Франция":["Frankreich"],\
 "Черногория":["Montenegro"],\
 "Штатный работник, без годового налога на высокий доход.":["Angestellte in Vollzeit, ohne jährliche Zusatzsteuer auf hohe Einkommen."],\
 "Январь":["Januar"],\
@@ -1659,6 +1667,19 @@
 "Службени лист Черногории 160/2025: ставки налога на доход с 1 января 2026 года":["Amtsblatt Montenegros 160/2025: Einkommensteuersätze ab 1. Januar 2026"],\
 "Службени лист Черногории 94/2024: пенсионный взнос работника 10%":["Amtsblatt Montenegros 94/2024: Rentenbeitrag der Arbeitnehmer 10 %"],\
 "Социальный кодекс РК, ст. 249: ставка и предел обязательных пенсионных взносов":["Sozialgesetzbuch Kasachstans, Art. 249: Satz und Grenze der Pflichtbeiträge zur Rente"],\
+"BOE, Ley 35/2006: налог на доходы физических лиц (IRPF)":["BOE, Ley 35/2006: Einkommensteuer (IRPF)"],\
+"BOE, Orden PJC/297/2026: взносы в социальное страхование 2026 года":["BOE, Orden PJC/297/2026: Sozialversicherungsbeiträge 2026"],\
+"BOE, Real Decreto-ley 5/2026: вычет при низкой зарплате в 2026 году":["BOE, Real Decreto-ley 5/2026: Abzug bei niedrigem Lohn 2026"],\
+"INSS: таблица взносов работника 2026 года":["INSS: Tabelle der Arbeitnehmerbeiträge 2026"],\
+"IRS, Publication 505: ставки и стандартный вычет 2026 года":["IRS, Publication 505: Steuersätze und Standardabzug 2026"],\
+"IRS, Tax Topic 560: дополнительный взнос Medicare":["IRS, Tax Topic 560: zusätzlicher Medicare-Beitrag"],\
+"IRS, Tax Topic 751: взносы Social Security и Medicare":["IRS, Tax Topic 751: Beiträge zu Social Security und Medicare"],\
+"Planalto, Lei 15.270/2025: уменьшение налога на доходы":["Planalto, Lei 15.270/2025: Senkung der Einkommensteuer"],\
+"Receita Federal: таблицы налога на доходы 2026 года":["Receita Federal: Einkommensteuertabellen 2026"],\
+"Service-public.fr: décote и порог взимания налога":["Service-public.fr: Décote und Erhebungsgrenze der Steuer"],\
+"Service-public.fr: взносы из зарплаты в частном секторе":["Service-public.fr: Lohnabzüge in der Privatwirtschaft"],\
+"Service-public.fr: вычет 10 % профессиональных расходов":["Service-public.fr: 10-%-Abzug für Werbungskosten"],\
+"Service-public.fr: шкала налога на доходы 2026 года за 2025 год":["Service-public.fr: Einkommensteuertarif 2026 für die Einkünfte 2025"],\
 "Больше цифр":["Mehr Zahlen"],\
 "Короче":["Kürzer"],\
 "Официальнее":["Formeller"],\
@@ -6051,28 +6072,48 @@
 "Таблица от 2 000 до 10 000 € в месяц и порог Blue Card.":["Tabelle von 2.000 bis 10.000 € im Monat und Gehaltsschwelle der Blauen Karte."],\
 "Что входит бесплатно и что добавляют платные тарифы.":["Was kostenlos ist und was die Tarife zusätzlich bieten."],\
 "{net} в месяц на руки, налоги и взносы — {tax}.":[["net"]," netto im Monat; Steuern und Abgaben ",["tax"],"."],\
-"Великобритания: сколько остаётся на руки":["Vereinigtes Königreich: Was netto bleibt"],\
+"Берётся взнос INSS или упрощённый вычет {amount} в месяц — что выгоднее. Иждивенцы и тринадцатая зарплата не учитываются.":["Abgezogen wird der INSS-Beitrag oder der vereinfachte Abzug von ",["amount"]," im Monat, je nachdem, was günstiger ist. Unterhaltsberechtigte und das 13. Gehalt sind nicht berücksichtigt."],\
+"Бразилия: сколько остаётся на руки":["Brasilien: Was netto bleibt"],\
 "Выберите страну, укажите сумму до налогов или нужную на руки. Калькулятор покажет налоги и взносы по ставкам 2026 года и зарплату на руки в месяц.":["Wählen Sie ein Land und geben Sie das Brutto oder das gewünschte Netto ein. Der Rechner zeigt Steuern und Abgaben mit den Sätzen 2026 und das Netto pro Monat."],\
+"Вычет 10 % расходов и décote для одного человека. Семья и другие вычеты не считаются.":["Der 10-%-Abzug für Werbungskosten und die Décote für Alleinstehende. Familie und andere Abzüge werden nicht berücksichtigt."],\
+"Государственная часть вместе с условной региональной: у каждого сообщества свои ставки. Применяются к годовому доходу после вычетов.":["Staatlicher Anteil plus ein angenommener regionaler Anteil, da jede autonome Gemeinschaft eigene Sätze hat. Sie gelten für das Jahreseinkommen nach Abzügen."],\
+"Для одинокого налогоплательщика, после стандартного вычета. Налог штата не учтён.":["Für Alleinstehende, nach dem Standardabzug. Die Steuer des Bundesstaats ist nicht enthalten."],\
+"До {amount} в месяц налог не удерживают: его отменяет скидка по закону 15.270/2025.":["Bis ",["amount"]," im Monat wird keine Steuer einbehalten: Die Ermäßigung nach Gesetz 15.270/2025 hebt sie auf."],\
 "Из зарплаты удерживаются ещё пенсионный взнос, медстраховка, страхование по безработице и уходу. Калькулятор считает их по ставкам 2026 года для I налогового класса.":["Außerdem werden Renten-, Kranken-, Arbeitslosen- und Pflegeversicherung abgezogen. Der Rechner nutzt die Sätze 2026 für Steuerklasse I."],\
+"Испания: сколько остаётся на руки":["Spanien: Was netto bleibt"],\
 "Как рассчитать зарплату на руки после вычета налогов?":["Wie berechnet man das Netto nach Steuern?"],\
-"Кроме налога на доходы удерживается National Insurance: 8 % с дохода от £12 570 до £50 270 в год и 2 % сверх этого.":["Neben der Einkommensteuer wird National Insurance abgezogen: 8 % auf das Jahreseinkommen von 12.570 £ bis 50.270 £ und 2 % darüber."],\
+"Кроме IRPF из зарплаты удерживают взносы в социальное страхование: 6,5 % при постоянном договоре с суммы до {cap} в месяц, сверх неё — небольшой взнос солидарности.":["Neben der IRPF werden Sozialbeiträge vom Lohn einbehalten: 6,5 % bei unbefristetem Vertrag auf bis zu ",["cap"]," im Monat, darüber ein kleiner Solidaritätsbeitrag."],\
+"Кроме IRRF удерживают взнос INSS по ступеням от 7,5 % до 14 %, но не больше чем с {cap} в месяц.":["Neben der IRRF wird der INSS-Beitrag in Stufen von 7,5 % bis 14 % abgezogen, höchstens auf ",["cap"]," im Monat."],\
+"Кроме налога из зарплаты удерживают пенсионные взносы, CSG и CRDS — в сумме около пятой части зарплаты.":["Neben der Steuer werden Rentenbeiträge, CSG und CRDS abgezogen, zusammen etwa ein Fünftel des Gehalts."],\
+"Кроме федерального налога удерживаются Social Security — 6,2 % с дохода до {cap} в год — и Medicare 1,45 %. Налог штата не учтён.":["Neben der Bundessteuer werden Social Security (6,2 % bis ",["cap"]," im Jahr) und Medicare (1,45 %) einbehalten. Die Steuer des Bundesstaats ist nicht enthalten."],\
+"Месячная таблица IRRF. Применяется к зарплате после взноса INSS или упрощённого вычета.":["Die monatliche IRRF-Tabelle. Angewendet auf das Gehalt nach dem INSS-Beitrag oder dem vereinfachten Abzug."],\
 "Откуда берутся расходы на жильё и жизнь?":["Woher kommen die Wohn- und Lebenshaltungskosten?"],\
-"Пороги для Англии, Уэльса и Северной Ирландии. С дохода выше £100 000 необлагаемый минимум уменьшается.":["Schwellen für England, Wales und Nordirland. Ab 100.000 £ wird der Grundfreibetrag gekürzt."],\
 "Почему в Германии на руки меньше, чем «минус налог»?":["Warum bleibt in Deutschland weniger als „Gehalt minus Steuer“?"],\
 "Почему на руки меньше, чем «минус налог»?":["Warum bleibt weniger als „Gehalt minus Steuer“?"],\
-"С {amount} дохода в год.":["Ab ",["amount"]," Einkommen pro Jahr."],\
+"Расходы {expenses} в год, личный минимум {minimum} и вычеты для небольших зарплат. Семейные и региональные вычеты не считаются.":["Werbungskosten von ",["expenses"]," im Jahr, der persönliche Grundbetrag von ",["minimum"]," und die Entlastungen für niedrige Gehälter. Familien- und regionale Abzüge werden nicht berücksichtigt."],\
+"С {amount} дохода после вычета в год.":["Ab ",["amount"]," Jahreseinkommen nach dem Abzug."],\
+"С {amount} налогооблагаемого дохода в год.":["Ab ",["amount"]," zu versteuerndem Einkommen im Jahr."],\
 "С {amount} налогооблагаемого дохода в год. Он меньше зарплаты до налогов.":["Ab ",["amount"]," zu versteuerndem Einkommen pro Jahr. Es liegt unter dem Bruttogehalt."],\
-"С какой суммы ставка 40 %?":["Ab welchem Betrag gilt der Satz von 40 %?"],\
+"С какой зарплаты начинается налог?":["Ab welchem Gehalt fällt Steuer an?"],\
+"С какой суммы ставка 22 %?":["Ab welchem Betrag gilt der Satz von 22 %?"],\
+"С какой суммы ставка 30 %?":["Ab welchem Betrag gilt der Satz von 30 %?"],\
+"С какой суммы ставка 37 %?":["Ab welchem Betrag gilt der Satz von 37 %?"],\
 "С какой суммы ставка 42 %?":["Ab welchem Betrag gilt der Satz von 42 %?"],\
 "свыше {amount}":["über ",["amount"]],\
 "Сколько будет на руки со {amount}?":["Was bleibt netto von ",["amount"],"?"],\
 "Ставка применяется к годовому налогооблагаемому доходу после вычетов, а не к зарплате до налогов.":["Der Satz gilt für das zu versteuernde Jahreseinkommen nach Abzügen, nicht für das Bruttogehalt."],\
-"Ставки налога на доходы в Великобритании 2026–27":["Einkommensteuersätze im Vereinigten Königreich 2026–27"],\
+"Ставки для доходов 2025 года, по ним платят налог в 2026 году. Применяются после вычета 10 % расходов.":["Sätze für die Einkünfte 2025, versteuert im Jahr 2026. Angewendet nach dem 10-%-Abzug für Werbungskosten."],\
+"Ставки налога на доходы в Бразилии 2026":["Einkommensteuersätze in Brasilien 2026"],\
 "Ставки налога на доходы в Германии 2026":["Einkommensteuersätze in Deutschland 2026"],\
+"Ставки налога на доходы в Испании 2026":["Einkommensteuersätze in Spanien 2026"],\
+"Ставки налога на доходы во Франции 2026":["Einkommensteuersätze in Frankreich 2026"],\
+"Ставки федерального налога на доходы в США 2026":["Sätze der Bundeseinkommensteuer in den USA 2026"],\
 "Суммы аренды, страховки и прочих расходов вы задаёте сами. Расчёт подходит для зарплаты по найму, не для самозанятых.":["Miete, Versicherung und weitere Ausgaben geben Sie selbst ein. Die Berechnung gilt für Angestellte, nicht für Selbstständige."],\
-"Только необлагаемый минимум £12 570; с дохода выше £100 000 он уменьшается. Личные льготы не считаются.":["Nur der Grundfreibetrag von 12.570 £; ab 100.000 £ Einkommen wird er gekürzt. Persönliche Vergünstigungen zählen nicht."],\
+"США: сколько остаётся на руки":["USA: Was netto bleibt"],\
 "Только стандартные суммы I налогового класса. Личные вычеты не считаются: с ними на руки может быть больше.":["Nur die Pauschbeträge der Steuerklasse I. Persönliche Abzüge zählen nicht: mit ihnen kann das Netto höher sein."],\
+"Только стандартный вычет {amount} для одинокого налогоплательщика. Другие вычеты и налоговые кредиты не считаются.":["Nur der Standardabzug von ",["amount"]," für Alleinstehende. Andere Abzüge und Steuergutschriften werden nicht berücksichtigt."],\
 "Учитываются ли вычеты?":["Werden Abzüge berücksichtigt?"],\
+"Франция: сколько остаётся на руки":["Frankreich: Was netto bleibt"],\
 "Все 12 месяцев":["Alle 12 Monate"],\
 "Все суммы":["Alle Beträge"],\
 "До налогов в месяц":["Brutto pro Monat"],\

@@ -1,5 +1,21 @@
 export type CountryCode =
-  'DE' | 'CY' | 'RS' | 'AE' | 'GE' | 'RU' | 'AM' | 'KZ' | 'TR' | 'UZ' | 'BY' | 'ME' | 'GB';
+  | 'DE'
+  | 'CY'
+  | 'RS'
+  | 'AE'
+  | 'GE'
+  | 'RU'
+  | 'AM'
+  | 'KZ'
+  | 'TR'
+  | 'UZ'
+  | 'BY'
+  | 'ME'
+  | 'GB'
+  | 'US'
+  | 'ES'
+  | 'BR'
+  | 'FR';
 
 export interface TaxDataSource {
   readonly title: string;
@@ -15,6 +31,8 @@ export interface TaxBand {
 
 export type IncomeTaxRule =
   | { readonly kind: 'germany-2026'; readonly source: TaxDataSource }
+  /** The monthly IRRF table of Receita Federal; the taxable income is twelve monthly bases. */
+  | { readonly kind: 'brazil-irrf-2026'; readonly source: TaxDataSource }
   | {
       readonly kind: 'brackets';
       readonly bands: readonly TaxBand[];
@@ -45,6 +63,8 @@ export interface ContributionRule {
   readonly annualCap?: number;
   readonly monthlyCap?: number;
   readonly monthlyFloor?: number;
+  /** Nothing is charged until monthly pay exceeds this; then the whole pay is (French CET). */
+  readonly monthlyThreshold?: number;
   /** Pay up to this amount is not charged (a threshold, not a minimum base). */
   readonly annualExemptUpTo?: number;
   readonly monthlyExemptUpTo?: number;
@@ -60,6 +80,8 @@ export interface CountryTaxData {
   readonly taxYear: number;
   readonly incomeTax: IncomeTaxRule;
   readonly employeeContributions: readonly ContributionRule[];
+  /** Вычеты и льготы, взятые из другого документа, чем шкала. */
+  readonly additionalSources?: readonly TaxDataSource[];
   /** A surtax charged as a share of the income tax (Montenegro's municipal prirez). */
   readonly incomeTaxSurtax?: { readonly rate: number; readonly source: TaxDataSource };
   readonly costOfLiving: {
