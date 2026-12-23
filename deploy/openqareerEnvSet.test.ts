@@ -68,6 +68,7 @@ describe('openqareer-env-set: ворота кредита Vertex (04.11)', () =>
 describe.each([
   ['нового кабинета B640 (B649)', 'OPENQAREER_CABINET_B640_USERNAMES'],
   ['английского интерфейса (B845)', 'OPENQAREER_ENGLISH_USERNAMES'],
+  ['автооткликов (B922)', 'OPENQAREER_AUTO_APPLY_USERNAMES'],
 ])('openqareer-env-set: флаг %s', (_flag, KEY) => {
   const envFile = (): string => {
     const file = join(mkdtempSync(join(tmpdir(), 'oq-env-')), 'openqareer.env');
@@ -252,6 +253,17 @@ describe('openqareer-env-set: чистка снятых вакансий (B878)'
       expect(() => run(`${key}=yes\n`, file)).toThrow(/unexpected shape/u);
     },
   );
+});
+
+describe('openqareer-env-set: закрытие карточек без живых вакансий (B891)', () => {
+  it('принимает только on и off', () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'oq-env-')), 'openqareer.env');
+    writeFileSync(file, '');
+    for (const value of ['off', 'on']) {
+      expect(run(`OPENQAREER_CLOSE_DEAD_CARDS=${value}\n`, file)).toContain('set');
+    }
+    expect(() => run('OPENQAREER_CLOSE_DEAD_CARDS=count\n', file)).toThrow(/unexpected shape/u);
+  });
 });
 
 describe('openqareer-env-set: дозаполнение текстов (B891)', () => {

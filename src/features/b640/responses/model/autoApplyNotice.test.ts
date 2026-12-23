@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'vitest';
+import type { AutoApplyState } from '../../../../../shared/autoApply';
+import { autoApplyNotice } from './autoApplyNotice';
+
+const CALM: AutoApplyState = { stop: null, waiting: null, unanswered: 0 };
+const stop = (code: string, company: string | null = null): AutoApplyState => ({
+  ...CALM,
+  stop: { code, company, applicationId: company ? 'card-1' : null },
+});
+
+describe('B922: строка под «Автооткликами»', () => {
+  it('всё идёт, автоотклики выключены или кандидату не включены — строки нет', () => {
+    expect(autoApplyNotice(CALM, true)).toBeNull();
+    expect(autoApplyNotice(null, true)).toBeNull();
+    expect(autoApplyNotice(undefined, true)).toBeNull();
+    expect(autoApplyNotice(stop('captcha'), false)).toBeNull();
+  });
+
+  it.each([
+    ['apply_mandate_required', 'mandate'],
+    ['automation_consent_required', 'consent'],
+    ['max_plan_required', 'plan'],
+    ['quota_exhausted', 'plan'],
+    ['hh_resumes_not_read', 'resumes'],
+    ['not_signed_in', 'sign_in'],
+    ['captcha', 'captcha'],
+  ])('%s зовёт к своему шагу', (code, action) => {
+    expect(autoApplyNotice(stop(code), true)).toMatchObject({ kind: 'stop', action });
+  });
+
+  it('неизвестный исход не выдаётся за «не отправлен»: просим проверить', () => {
+    for (const code of ['no_confirmation', 'page_load_timeout', 'desktop_failed', 'hh_error']) {
+      expect(autoApplyNotice(stop(code, 'Ромашка'), true)).toEqual({
+        kind: 'stop',
+        action: 'continue',
+        applicationId: 'card-1',
+        text: 'Ромашка: hh.ru не подтвердил отклик, проверьте его на hh.ru',
+      });
+    }
+    for (const code of ['captcha', 'not_signed_in']) {
+      expect(autoApplyNotice(stop(code, 'Ромашка'), true)?.text).toContain('Ромашка: отклик не подтверждён');
+    }
+  });
+
+  it('точно не ушёл — называет причину', () => {
+    expect(autoApplyNotice(stop('questionnaire_required', 'Ромашка'), true)?.text).toBe(
+      'Ромашка: работодатель просит ответить на вопросы, отклик не отправлен',
+    );
+    expect(autoApplyNotice(stop('letter_not_kept', 'Ромашка'), true)?.text).toBe('Ромашка: отклик не отправлен');
+  });
+
+  it('остановка важнее письма, письмо важнее предложения паузы', () => {
+    const waiting = { count: 2, company: 'Василёк', applicationId: 'card-2' };
+    const all = { ...stop('captcha'), waiting, unanswered: 40 };
+    expect(autoApplyNotice(all, true)?.kind).toBe('stop');
+    expect(autoApplyNotice({ ...all, stop: null }, true)).toEqual({
+      kind: 'letter',
+      applicationId: 'card-2',
+      text: 'Василёк: письмо ждёт вашего одобрения, всего писем: 2',
+    });
+    expect(autoApplyNotice({ ...all, stop: null, waiting: null }, true)?.kind).toBe('pause_offer');
+  });
+
+  it('пауза предлагается с 30 без ответа, после «Оставить» — ещё через 30, после ответа — заново', () => {
+    const at = (unanswered: number, keptAt = 0) => autoApplyNotice({ ...CALM, unanswered }, true, keptAt)?.kind;
+    expect(at(29)).toBeUndefined();
+    expect(at(30)).toBe('pause_offer');
+    expect(at(45, 30)).toBeUndefined();
+    expect(at(60, 30)).toBe('pause_offer');
+    expect(at(12, 45)).toBeUndefined();
+    expect(at(30, 45)).toBe('pause_offer');
+  });
+});

@@ -609,7 +609,7 @@ ${NAV_SPLIT_STYLE}
 .cat-ac li.sep{min-height:0;height:1px;padding:0;margin:4px 0;background:var(--ps-line);cursor:default}
 .cat-ac li.hint{color:var(--ps-mute);cursor:default}
 @media (max-width:760px){.cat-vh{grid-template-columns:minmax(0,1fr)}.cat-vh>.ps-btn{display:none}.cat-search{grid-template-columns:minmax(0,1fr);box-shadow:none}.cat-fld+.cat-fld{border-left:0;border-top:1px solid var(--ps-line)}}
-/* B874: переключатель языка, копия правил publicSite.css. */
+/* B874: переключатель языка, копия правил siteLanguage.css (catalogSwitcherStyle.test.ts). */
 /* .ps details и .ps summary оформляют вопросы-ответы: переключателю это не нужно. */
 .ps details.ps-lang.is-bar {
   position: relative;
@@ -683,21 +683,52 @@ ${NAV_SPLIT_STYLE}
   color: var(--ps-blue);
   font-weight: 600;
 }
-.ps-lang.is-menu {
-  display: flex;
-  flex-direction: column;
-  border-top: 1px solid var(--ps-line);
-  margin-top: 4px;
-  padding-top: 4px;
-}
-.ps-lang-label {
-  padding: 8px 12px 0;
-  font-size: 13px;
-  color: var(--ps-mute);
-}
-@media (max-width: 1080px) {
-  .ps details.ps-lang.is-bar {
+/* Телефон: значок и код языка; список встаёт под шапкой у правого края, а не у кнопки. Отступы
+   поджаты, чтобы вход оставался в шапке на всех языках; кнопка меню не сжимается. */
+@media (max-width: 760px) {
+  .ps .ps-top-row {
+    gap: 8px;
+  }
+  .ps .ps-top-actions {
+    gap: 4px;
+  }
+  .ps .ps-top-actions .ps-btn {
+    min-width: 0;
+    padding: 0 10px;
+    line-height: 1.2;
+    text-align: center;
+  }
+  .ps .ps-top .ps-brand,
+  .ps .ps-menu-btn {
+    flex: none;
+    min-width: 44px;
+  }
+  /* «Администрирование» рядом с кнопкой языка помещается только без слова в знаке. */
+  html[data-oq-admin] .ps .ps-top .brand-lockup-word {
     display: none;
+  }
+  .ps details.ps-lang.is-bar {
+    flex: none;
+    position: static;
+  }
+  .ps details.ps-lang.is-bar summary {
+    justify-content: center;
+    min-width: 44px;
+    gap: 3px;
+    padding: 10px 4px;
+  }
+  .ps details.ps-lang.is-bar summary::after {
+    display: none;
+  }
+  .ps details.ps-lang.is-bar .ps-lang-name {
+    display: none;
+  }
+  .ps details.ps-lang.is-bar .ps-lang-code {
+    display: inline;
+  }
+  .ps-lang-list {
+    top: 100%;
+    right: 16px;
   }
 }
 .ps-lang :is(a, summary):focus-visible {

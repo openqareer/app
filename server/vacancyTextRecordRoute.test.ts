@@ -59,7 +59,7 @@ describe('B891: страница карточки после снятия осн
     store.replaceSourceSlice(gone.provenance.sourceId, [gone]);
     store.replaceSourceSlice(live.provenance.sourceId, [live]);
     store.saveClusters([cluster]);
-    const records = createCatalogTextRecords(database, (next) => store.retargetClusterText(next));
+    const records = createCatalogTextRecords(database, store);
     store.markExpired([gone.id], new Date().toISOString());
     records.step();
 

@@ -1,10 +1,23 @@
-import { CALC_COUNTRIES } from '../../../shared/salaryCalculator';
+import { calcCountry, CALC_COUNTRIES } from '../../../shared/salaryCalculator';
+import { interfaceLocale, t } from '../../../shared/i18n/t';
+import { calcHome, calcHomeFaq } from './salaryCalculatorHome';
+import { pageSiteCode } from '../../../shared/publicSiteChrome';
+import { hasTranslation, siteHref } from './siteHref';
 
 /** The number of countries comes from the calculator data, never typed by hand. */
 export const CALC_COUNTRY_COUNT = CALC_COUNTRIES.length;
-export const CALC_H1 = 'Калькулятор зарплаты на руки после вычета налогов';
-export const CALC_TITLE = 'Калькулятор зарплаты на руки и НДФЛ 2026 | OpenQareer';
-export const CALC_DESCRIPTION = `Расчёт зарплаты на руки после вычета налогов. НДФЛ 2026 по месяцам и ещё ${CALC_COUNTRY_COUNT - 1} стран. Личный бюджет расходов и сравнение двух стран.`;
+export const calcH1 = (): string => t('Калькулятор зарплаты на руки после вычета налогов');
+export const calcTitle = (): string => t('Калькулятор зарплаты на руки и НДФЛ 2026 | OpenQareer');
+export const calcDescription = (): string =>
+  pageSiteCode() === 'ru'
+    ? t(
+        'Расчёт зарплаты на руки после вычета налогов. НДФЛ 2026 по месяцам и ещё {count, plural, one {# страна} few {# страны} many {# стран} other {# страны}}. Личный бюджет расходов и сравнение двух стран.',
+        { count: CALC_COUNTRY_COUNT - 1 },
+      )
+    : t(
+        'Расчёт зарплаты на руки после вычета налогов в {count, plural, one {# стране} other {# странах}} по ставкам 2026 года. Личный бюджет расходов и сравнение двух стран.',
+        { count: CALC_COUNTRY_COUNT },
+      );
 
 export const CALC_SCALE: readonly { readonly rate: string; readonly range: string }[] = [
   { rate: '13 %', range: 'до 2,4 млн ₽' },
@@ -14,30 +27,48 @@ export const CALC_SCALE: readonly { readonly rate: string; readonly range: strin
   { rate: '22 %', range: 'свыше 50 млн ₽' },
 ];
 
-export const CALC_NEXT: readonly {
-  readonly href: string;
+interface NextCard {
+  readonly path: string;
   readonly title: string;
   readonly text: string;
-}[] = [
+}
+
+/** Пустого ряда не оставляем: на языковой странице переведённых карточек меньше, чем по-русски. */
+const MIN_NEXT_CARDS = 2;
+
+const tariffsCard = (): NextCard => ({
+  path: '/tariffs',
+  title: t('Тарифы'),
+  text: t('Что входит бесплатно и что добавляют платные тарифы.'),
+});
+
+export function calcNext(): readonly (NextCard & { readonly href: string })[] {
+  const translated = calcNextAll().filter((item) => hasTranslation(item.path));
+  const cards =
+    translated.length < MIN_NEXT_CARDS ? [...translated, tariffsCard()] : [...translated];
+  return cards.map((item) => ({ ...item, href: siteHref(item.path) }));
+}
+
+const calcNextAll = (): readonly NextCard[] => [
   {
-    href: '/salaries/accountant',
-    title: 'Зарплаты по профессиям',
-    text: 'Вилки из вакансий по городам, с выборкой и датой.',
+    path: '/salaries/accountant',
+    title: t('Зарплаты по профессиям'),
+    text: t('Вилки из вакансий по городам, с выборкой и датой.'),
   },
   {
-    href: '/salaries/germany',
-    title: 'Германия: сколько остаётся на руки',
-    text: 'Таблица от 2 000 до 10 000 € в месяц и порог Blue Card.',
+    path: '/salaries/germany',
+    title: t('Германия: сколько остаётся на руки'),
+    text: t('Таблица от 2 000 до 10 000 € в месяц и порог Blue Card.'),
   },
   {
-    href: '/tools/relocation',
-    title: 'Куда переехать работать',
-    text: 'Пути переезда, которые открыты вам, с требованиями и зарплатой после налогов.',
+    path: '/tools/relocation',
+    title: t('Куда переехать работать'),
+    text: t('Пути переезда, которые открыты вам, с требованиями и зарплатой после налогов.'),
   },
   {
-    href: '/signup?from=calc',
-    title: 'Вакансии от нужной суммы',
-    text: 'Задайте зарплату на руки, и OpenQareer покажет вакансии, где столько платят.',
+    path: '/signup?from=calc',
+    title: t('Вакансии от нужной суммы'),
+    text: t('Задайте зарплату на руки, и OpenQareer покажет вакансии, где столько платят.'),
   },
 ];
 
@@ -70,39 +101,54 @@ export const CALC_FAQ: readonly { readonly q: string; readonly a: string }[] = [
 
 const SITE = 'https://openqareer.com';
 
-export const CALC_STRUCTURED_DATA = {
-  '@context': 'https://schema.org',
-  '@graph': [
-    {
-      '@type': 'BreadcrumbList',
-      itemListElement: [
-        { '@type': 'ListItem', position: 1, name: 'Главная', item: `${SITE}/` },
-        { '@type': 'ListItem', position: 2, name: 'Зарплаты', item: `${SITE}/salaries` },
-        {
-          '@type': 'ListItem',
-          position: 3,
-          name: 'Калькулятор зарплаты на руки',
-          item: `${SITE}/tools/salary-calculator`,
+/** Разметка для поиска на языке страницы. */
+export function calcStructuredData() {
+  const home = `${SITE}${siteHref('/')}`;
+  const page = `${SITE}${siteHref('/tools/salary-calculator')}`;
+  const start = calcHome();
+  const faq = start === 'RU' ? CALC_FAQ : calcHomeFaq(start);
+  const salaries =
+    start === 'RU'
+      ? [{ '@type': 'ListItem', position: 2, name: t('Зарплаты'), item: `${SITE}/salaries` }]
+      : [];
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: t('Главная'), item: home },
+          ...salaries,
+          {
+            '@type': 'ListItem',
+            position: salaries.length + 2,
+            name: t('Калькулятор зарплаты на руки'),
+            item: page,
+          },
+        ],
+      },
+      {
+        '@type': 'WebApplication',
+        name: calcH1(),
+        url: page,
+        description: calcDescription(),
+        applicationCategory: 'FinanceApplication',
+        operatingSystem: 'Web',
+        inLanguage: interfaceLocale(),
+        offers: {
+          '@type': 'Offer',
+          price: '0',
+          priceCurrency: calcCountry(start)!.currency,
         },
-      ],
-    },
-    {
-      '@type': 'WebApplication',
-      name: CALC_H1,
-      url: `${SITE}/tools/salary-calculator`,
-      description: CALC_DESCRIPTION,
-      applicationCategory: 'FinanceApplication',
-      operatingSystem: 'Web',
-      inLanguage: 'ru-RU',
-      offers: { '@type': 'Offer', price: '0', priceCurrency: 'RUB' },
-    },
-    {
-      '@type': 'FAQPage',
-      mainEntity: CALC_FAQ.map((item) => ({
-        '@type': 'Question',
-        name: item.q,
-        acceptedAnswer: { '@type': 'Answer', text: item.a },
-      })),
-    },
-  ],
-};
+      },
+      {
+        '@type': 'FAQPage',
+        mainEntity: faq.map((item) => ({
+          '@type': 'Question',
+          name: item.q,
+          acceptedAnswer: { '@type': 'Answer', text: item.a },
+        })),
+      },
+    ],
+  };
+}

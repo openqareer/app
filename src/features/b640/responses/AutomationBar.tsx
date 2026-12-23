@@ -10,6 +10,7 @@ import {
 import { apiErrorMessage } from '../../coach/apiClient';
 import { fetchTariffQuotas, type TariffQuotaSummary } from '../../tariffs/tariffQuotaApi';
 import { Icon, StatusLine, useIsMobile, useToast } from '../kit';
+import { AutoApplyNotice } from './AutoApplyNotice';
 import { AutomationSheet } from './AutomationSheet';
 import { useAsync } from './data/useAsync';
 import { buildAutomationView, type AutomationView } from './model/automationView';
@@ -130,6 +131,12 @@ export function AutomationBar({ state, reload }: ReturnType<typeof useAutomation
     <>
       <BarRow id={id} view={view} toggle={toggle} onSetup={() => setSheet(true)} />
       {toggle.error ? <StatusLine state="err" text={toggle.error} /> : null}
+      <AutoApplyNotice
+        state={snapshot.autoApply}
+        on={view.on}
+        onSetup={() => setSheet(true)}
+        reload={reload}
+      />
       {sheet ? (
         <AutomationSheet
           open

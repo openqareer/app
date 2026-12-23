@@ -15,9 +15,10 @@ import { buildNodePath } from '../routes';
 import { useAsync } from './data/useAsync';
 import { automationRoleOptions, type AutomationRoleOption } from './model/automationRoles';
 import {
-  DAY_LIMIT_MAX,
   PLATFORM_LABELS,
   consentsToGrant,
+  dayLimitMax,
+  missingConsents,
   pauseDays,
   splitDayLimit,
   type AutomationPlatform,
@@ -63,10 +64,11 @@ export function validateAutomationDraft(
   if (hasRoles && draft.roles.length === 0) return t('Оставьте хотя бы одну роль.');
   if (draft.platforms.length === 0) return t('Выберите хотя бы одну площадку.');
   const limit = Number(draft.dayLimit);
-  if (!Number.isInteger(limit) || limit < draft.platforms.length || limit > DAY_LIMIT_MAX) {
+  const max = dayLimitMax(draft.platforms);
+  if (!Number.isInteger(limit) || limit < draft.platforms.length || limit > max) {
     return t('Лимит в день — от {min} до {max}.', {
       min: draft.platforms.length,
-      max: DAY_LIMIT_MAX,
+      max,
     });
   }
   if (draft.pauseUntil && pauseDays(draft.pauseUntil) === null) {
@@ -82,20 +84,21 @@ async function saveAutomation(
   view: AutomationView,
 ): Promise<void> {
   const { settings, schedule } = snapshot;
-  await updateCandidateAutomationRules({
-    ...settings.rules,
-    roles: [...draft.roles],
-    platforms: [...draft.platforms],
-  });
+  const atOnce = draft.letter === 'automatic';
+  const grant = consentsToGrant(view, draft.consent, atOnce);
+  // Первое включение записывает согласия и режим вместе (ниже); дальше режим меняется с правилами.
+  const acceptAutomatic = atOnce && !view.automaticConsented && draft.consent;
+  await updateCandidateAutomationRules(
+    { ...settings.rules, roles: [...draft.roles], platforms: [...draft.platforms] },
+    !grant && view.canSendAtOnce
+      ? { mode: draft.letter, ...(acceptAutomatic ? { acceptAutomatic: true as const } : {}) }
+      : {},
+  );
   await saveCandidateAutomationSchedule({
     ...schedule,
     dailyLimits: splitDayLimit(Number(draft.dayLimit), draft.platforms, schedule.dailyLimits),
   });
-  if (view.canSendAtOnce && settings.enabled && draft.letter !== settings.mode) {
-    await enableCandidateAutomation({ mode: draft.letter, consentKeys: view.consentKeys });
-  }
-  const grant = consentsToGrant(view, draft.consent);
-  if (grant) await enableCandidateAutomation({ mode: 'approval_required', consentKeys: grant });
+  if (grant) await enableCandidateAutomation({ mode: draft.letter, consentKeys: grant });
   const days = draft.pauseUntil ? pauseDays(draft.pauseUntil) : null;
   if (days !== null) await pauseCandidateAutomation(days);
 }
@@ -164,7 +167,7 @@ function DayLimitField({ id, draft, setDraft }: Pick<FieldsProps, 'id' | 'draft'
         type="number"
         inputMode="numeric"
         min={1}
-        max={DAY_LIMIT_MAX}
+        max={dayLimitMax(draft.platforms)}
         value={draft.dayLimit}
         onChange={(event) => setDraft({ ...draft, dayLimit: event.currentTarget.value })}
       />
@@ -267,8 +270,23 @@ function SaveFooter({ busy, onSave, onClose }: FooterProps) {
   );
 }
 
+/** Кандидат отмечает ровно то, что запишется: у «Отправлять сразу» своё согласие (B922). */
+function consentText(missing: readonly string[]): string {
+  if (!missing.includes('automatic_submission')) {
+    return t('Разрешаю готовить отклики, отправлять их после моего одобрения и присылать уведомления');
+  }
+  return missing.length === 1
+    ? t('Разрешаю отправлять подходящие отклики без отдельного одобрения каждого, в рамках выбранных правил и тарифных лимитов')
+    : t('Разрешаю готовить отклики, отправлять подходящие без отдельного одобрения каждого, в рамках выбранных правил и тарифных лимитов, и присылать уведомления');
+}
+
 /** Согласие на автоотклики: без него включить нельзя (B645). */
-function ConsentCheck({ id, draft, setDraft }: Pick<FieldsProps, 'id' | 'draft' | 'setDraft'>) {
+function ConsentCheck({
+  id,
+  draft,
+  setDraft,
+  missing,
+}: Pick<FieldsProps, 'id' | 'draft' | 'setDraft'> & { readonly missing: readonly string[] }) {
   return (
     <label className="vt-opt" htmlFor={`${id}-consent`}>
       <input
@@ -277,9 +295,7 @@ function ConsentCheck({ id, draft, setDraft }: Pick<FieldsProps, 'id' | 'draft' 
         checked={draft.consent}
         onChange={(event) => setDraft({ ...draft, consent: event.currentTarget.checked })}
       />
-      <span className="vt-opt-t">
-        {t('Разрешаю готовить отклики, отправлять их после моего одобрения и присылать уведомления')}
-      </span>
+      <span className="vt-opt-t">{consentText(missing)}</span>
     </label>
   );
 }
@@ -290,23 +306,26 @@ function useRoleOptions(ruleRoles: readonly string[]): readonly AutomationRoleOp
   return automationRoleOptions(ruleRoles, campaign?.roles.value ?? [], campaign?.titlesRu);
 }
 
+const draftOf = ({ rules, mode }: AutomationSheetProps['snapshot']['settings'], dayLimit: number): AutomationDraft => ({
+  roles: rules.roles,
+  platforms: rules.platforms,
+  dayLimit: String(dayLimit || rules.platforms.length),
+  letter: mode === 'automatic' ? 'automatic' : 'approval_required',
+  pauseUntil: '',
+  consent: false,
+});
+
 function RulesSheet({ open, snapshot, view, onClose, onSaved, onFailed }: AutomationSheetProps) {
   const id = useId();
   const { settings } = snapshot;
-  const [draft, setDraft] = useState<AutomationDraft>(() => ({
-    roles: settings.rules.roles,
-    platforms: settings.rules.platforms,
-    dayLimit: String(view.dayLimit || settings.rules.platforms.length),
-    letter: settings.mode === 'automatic' ? 'automatic' : 'approval_required',
-    pauseUntil: '',
-    consent: false,
-  }));
+  const [draft, setDraft] = useState(() => draftOf(settings, view.dayLimit));
   const roles = useRoleOptions(settings.rules.roles);
+  const missing = missingConsents(view, draft.letter === 'automatic');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function save() {
-    const problem = validateAutomationDraft(draft, roles.length > 0, !view.consented);
+    const problem = validateAutomationDraft(draft, roles.length > 0, missing.length > 0);
     setError(problem);
     if (problem) return;
     setBusy(true);
@@ -335,7 +354,9 @@ function RulesSheet({ open, snapshot, view, onClose, onSaved, onFailed }: Automa
         roles={roles}
         canSendAtOnce={view.canSendAtOnce}
       />
-      {view.consented ? null : <ConsentCheck id={id} draft={draft} setDraft={setDraft} />}
+      {missing.length > 0 ? (
+        <ConsentCheck id={id} draft={draft} setDraft={setDraft} missing={missing} />
+      ) : null}
       {error ? <StatusLine state="err" text={error} /> : null}
     </Dialog>
   );

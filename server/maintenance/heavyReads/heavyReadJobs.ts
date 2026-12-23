@@ -13,6 +13,7 @@ import { computeAndWriteSitemaps } from '../../seo/catalogSitemapWrite';
 import { chooseCardRolloutCandidates } from '../../seo/catalogCardRollout';
 import { reconcilePoolCounts } from '../../vacancies/poolCounts';
 import { computeAndWriteLanding } from '../../landing/landingResultWrite';
+import { computeFreshLanding } from '../../landing/landingFreshRefresh';
 import { applySqliteBusyTimeout, SQLITE_HTTP_BUSY_TIMEOUT_MS } from '../../data/sqliteBusyTimeout';
 
 export interface HeavyReadArgs {
@@ -31,6 +32,9 @@ const JOBS = {
       chips: computeCatalogChips(database, nowMs),
     };
   },
+  // B927: число за 24 часа и ленты отдельно от долгого пересчёта.
+  landingFresh: (database: DatabaseSync, { nowMs }: HeavyReadArgs) =>
+    computeFreshLanding(database, new Date(nowMs)),
   salarySnapshots: (database: DatabaseSync, { nowMs }: HeavyReadArgs) =>
     computeSalaryMarketSnapshots(database, new Date(nowMs)),
   cardRolloutCandidates: (database: DatabaseSync, { nowMs, quota }: HeavyReadArgs) =>

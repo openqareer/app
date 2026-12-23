@@ -1,14 +1,15 @@
 /**
  * B878: тяжёлые строки давно снятых вакансий занимают четверть пула. Проход идёт
  * окнами по индексу пула, удаляет короткими транзакциями и помнит место.
- * B891: запись, которую площадка показала после снятия, не удаляется: снятие под вопросом.
+ * B891: запись, которую площадка показала после снятия, не удаляется, пока показ свежий и
+ * страница не ответила «нет»: снятие под вопросом.
  * `OPENQAREER_EXPIRED_PURGE`: `dry` — только счёт, `on` — удаление; иначе выключен.
  */
 import { poolPayload, registerPoolText } from './poolText';
 import { createExpiryTrust } from './expiredPurgeTrust';
 import type { DatabaseSync } from 'node:sqlite';
 import { createPassCursor } from '../maintenance/passCursor';
-import { cardRecord } from './expiredPurgeCards';
+import { cardRecord, hasHiddenTable } from './expiredPurgeCards';
 import type { PurgeStage } from './expiredPurgeFailure';
 import {
   directlyReferenced,
@@ -16,9 +17,12 @@ import {
   peopleReferencedIds,
 } from './expiredPurgeReferences';
 import { VACANCY_POOL_GONE_TABLE } from './expiredPurgeSchema';
+import { FEED_RELISTED_TABLE } from './feedRelisting';
 import { dropTextCheckMarks } from './textCheckMarks';
 
 export const EXPIRED_PURGE_AGE_DAYS = 7;
+/** Показ площадкой держит снятую запись, только пока он не старше. */
+const LISTED_HOLD_DAYS = 3;
 /** Примеры пробного прогона: по одному на окно, чтобы были из разных мест пула. */
 const EXAMPLES = 20;
 const WINDOW_ROWS = 2_000;
@@ -39,7 +43,7 @@ export interface ExpiredPurgeTally {
   readonly expired: number;
   /** Из них оставлены: на них ссылается что-то у людей. */
   readonly referenced: number;
-  /** Из них оставлены: площадка показывала запись после снятия (B891). */
+  /** Из них оставлены: площадка показывает запись после снятия (B891). */
   readonly listed: number;
   /** Удалены (в пробном режиме — были бы удалены). */
   readonly removed: number;
@@ -135,12 +139,14 @@ function statements(database: DatabaseSync) {
       `SELECT i.observed_ms AS observedMs FROM vacancy_pool p
          LEFT JOIN vacancy_pool_index i ON i.id = p.id WHERE p.id = ? AND p.expired_at = ?`,
     ),
+    saidNo: database.prepare('SELECT 1 FROM vacancy_pool_relist_gone WHERE id = ?'),
     trusted: createExpiryTrust(database),
     drops: [
       'DELETE FROM vacancy_semantic WHERE id = ?',
       'DELETE FROM vacancy_company WHERE vacancy_id = ?',
       'DELETE FROM vacancy_cluster_input WHERE id = ?',
       'DELETE FROM vacancy_match_row WHERE id = ?',
+      'DELETE FROM vacancy_pool_relisted WHERE id = ?',
       'DELETE FROM vacancy_pool_index WHERE id = ?',
       'DELETE FROM vacancy_pool WHERE id = ?',
     ]
@@ -152,15 +158,35 @@ function statements(database: DatabaseSync) {
 
 type Statements = ReturnType<typeof statements>;
 
-/** Позже снятия хоть на миг: реальное снятие чтение не застаёт. */
-const listedSince = (observedMs: number | null, expiredAt: string): boolean =>
-  observedMs !== null && observedMs > Date.parse(expiredAt);
+interface Listing {
+  readonly id: string;
+  readonly observedMs: number | null;
+  readonly expiredAt: string;
+}
 
-/** Всё ещё снята тем же снятием и с тех пор не показана. */
-function stillRemovable(sql: Statements, item: Candidate): boolean {
+/** Показана после снятия, показ свежий, и страница не ответила явным «нет». */
+function heldByListing(sql: Statements, listing: Listing, listedAfterMs: number): boolean {
+  const { id, observedMs, expiredAt } = listing;
+  return (
+    observedMs !== null &&
+    observedMs > Date.parse(expiredAt) &&
+    observedMs > listedAfterMs &&
+    sql.saidNo.get(id) === undefined
+  );
+}
+
+/** Всё ещё снята тем же снятием и показ её не держит. */
+function stillRemovable(sql: Statements, item: Candidate, listedAfterMs: number): boolean {
   const row = sql.stillGone.get(item.id, item.expiredAt) as
     { observedMs: number | null } | undefined;
-  return row !== undefined && !listedSince(row.observedMs, item.expiredAt);
+  return (
+    row !== undefined &&
+    !heldByListing(
+      sql,
+      { id: item.id, observedMs: row.observedMs, expiredAt: item.expiredAt },
+      listedAfterMs,
+    )
+  );
 }
 
 /** Одна короткая транзакция; возвращает, сколько кандидатов разобрала. */
@@ -168,6 +194,7 @@ function removeChunk(
   database: DatabaseSync,
   sql: Statements,
   candidates: readonly Candidate[],
+  listedAfterMs: number,
 ): number {
   database.exec('BEGIN IMMEDIATE');
   const lockedAt = performance.now();
@@ -182,7 +209,7 @@ function removeChunk(
     for (const item of chunk) {
       done += 1;
       // Между чтением и записью вакансия могла вернуться.
-      if (!taken.has(item.id) && stillRemovable(sql, item)) {
+      if (!taken.has(item.id) && stillRemovable(sql, item, listedAfterMs)) {
         sql.keep.run(item.id, item.expiredAt, item.firstSeenMs, cardRecord(item.payload));
         for (const drop of sql.drops) drop.run(item.id);
       }
@@ -196,7 +223,12 @@ function removeChunk(
   return done;
 }
 
-function expiredIn(sql: Statements, rows: readonly IndexRow[], cutoff: string): Candidate[] {
+function expiredIn(
+  sql: Statements,
+  rows: readonly IndexRow[],
+  cutoff: string,
+  listedAfterMs: number,
+): Candidate[] {
   return rows
     .filter((row) => row.expired === 1)
     .flatMap((row) => {
@@ -204,7 +236,11 @@ function expiredIn(sql: Statements, rows: readonly IndexRow[], cutoff: string): 
         { payload: string; expiredAt: string } | undefined;
       if (!found || !sql.trusted(row.id, row.sourceId, found.expiredAt, row.url)) return [];
       const { searchBytes, firstSeenMs, observedMs } = row;
-      const listed = listedSince(observedMs, found.expiredAt);
+      const listed = heldByListing(
+        sql,
+        { id: row.id, observedMs, expiredAt: found.expiredAt },
+        listedAfterMs,
+      );
       return [{ ...found, id: row.id, searchBytes, firstSeenMs, listed }];
     });
 }
@@ -242,11 +278,26 @@ function refuseBlindRemoval(
     throw new ExpiredPurgeRefused(`reference tables are missing: ${missingTables.join(', ')}`);
 }
 
+/** Кто снят достаточно давно и какой показ площадкой ещё держит. */
+function passBounds(nowMs: number) {
+  return {
+    cutoff: new Date(nowMs - EXPIRED_PURGE_AGE_DAYS * DAY_MS).toISOString(),
+    listedAfterMs: nowMs - LISTED_HOLD_DAYS * DAY_MS,
+  };
+}
+
 /** Карточки старше срока, на которые никто не ссылается. */
 function dropOldCards(database: DatabaseSync, now: number): void {
   const cutoffMs = now - CARD_KEEP_DAYS * DAY_MS;
+  // Карточка скрытой не стареет: по ней приём отказывает, пока компанию не показали снова.
+  const shown = hasHiddenTable(database)
+    ? 'AND id NOT IN (SELECT vacancy_id FROM vacancy_hidden)'
+    : '';
   const old = database
-    .prepare('SELECT id FROM vacancy_pool_gone WHERE expired_at < ? AND coalesce(listed_ms, 0) < ?')
+    .prepare(
+      `SELECT id FROM vacancy_pool_gone
+        WHERE expired_at < ? AND coalesce(listed_ms, 0) < ? ${shown}`,
+    )
     .all(new Date(cutoffMs).toISOString(), cutoffMs) as { id: string }[];
   if (old.length === 0) return;
   const referenced = peopleReferencedIds(database);
@@ -271,11 +322,11 @@ export function createExpiredPurge(
   },
 ): ExpiredPurge {
   const { mode, now = Date.now, windowRows = WINDOW_ROWS } = options;
-  database.exec(VACANCY_POOL_GONE_TABLE);
+  database.exec(VACANCY_POOL_GONE_TABLE + FEED_RELISTED_TABLE);
   const cursor = createPassCursor(database, {
     name: `expired-purge-${mode}`,
-    // 2: в итоге прохода появились оставленные из-за показа после снятия.
-    version: '2',
+    // 3: показ держит три дня и только без «нет» страницы; скрытие компании не ссылка людей.
+    version: '3',
     accepts: isPassState,
   });
   const sql = statements(database);
@@ -291,8 +342,8 @@ export function createExpiredPurge(
       const state = cursor.load() ?? START;
       stage = 'read';
       const rows = sql.window.all(state.after, windowRows) as unknown as IndexRow[];
-      const cutoff = new Date(now() - EXPIRED_PURGE_AGE_DAYS * DAY_MS).toISOString();
-      const old = expiredIn(sql, rows, cutoff);
+      const { cutoff, listedAfterMs } = passBounds(now());
+      const old = expiredIn(sql, rows, cutoff, listedAfterMs);
       stage = 'people';
       const referenced = old.length > 0 ? peopleReferencedIds(database) : new Set<string>();
       let pending = old.filter((item) => !item.listed && !referenced.has(item.id));
@@ -300,7 +351,7 @@ export function createExpiredPurge(
       options.beforeRemove?.();
       stage = 'remove';
       while (mode === 'on' && pending.length > 0) {
-        pending = pending.slice(removeChunk(database, sql, pending));
+        pending = pending.slice(removeChunk(database, sql, pending, listedAfterMs));
         await new Promise((resolve) => setImmediate(resolve));
       }
       const passFinished = rows.length < windowRows;
