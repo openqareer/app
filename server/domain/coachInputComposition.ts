@@ -27,6 +27,7 @@ const BLOCK_OF_KEY: Readonly<Record<string, string>> = {
   pastMessageMatches: 'turnTail',
   correctionCards: 'turnTail',
   resumeEditCard: 'turnTail',
+  profileEditsCard: 'turnTail',
   phase: 'turnTail',
   conversation: 'conversation',
 };

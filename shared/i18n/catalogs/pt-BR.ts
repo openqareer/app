@@ -451,7 +451,7 @@
 "{count, plural, one {# новая вакансия} few {# новые вакансии} many {# новых вакансий} other {# новой вакансии}} {role}":[["count","plural",{"one":["#"," nova vaga"],"other":["#"," novas vagas"]}]," para ",["role"]],\
 "{count, plural, one {# новая вакансия} few {# новые вакансии} many {# новых вакансий} other {# новой вакансии}} по вашей роли":[["count","plural",{"one":["#"," nova vaga"],"other":["#"," novas vagas"]}]," para o seu cargo"],\
 "{count, plural, one {# новая вакансия} few {# новые вакансии} many {# новых вакансий} other {# новой вакансии}} по вашим ролям":[["count","plural",{"one":["#"," nova vaga"],"other":["#"," novas vagas"]}]," para seus cargos"],\
-"{source}, курс ЦБ на {date}":[["source"],", câmbio do Banco Central da Rússia em ",["date"]],\
+"{source}, курс ЦБ на {date}":[["source"],", câmbio de ",["date"]],\
 "в год":["por ano"],\
 "в месяц":["por mês"],\
 "в час":["por hora"],\
@@ -713,7 +713,9 @@
 "Для этой команды нет правки профиля.":["Este comando não tem nenhuma alteração de perfil."],\
 "Правка уже откатана.":["Esta alteração já foi desfeita."],\
 "Профиль изменился после подготовки. Обновите предложение перед повтором.":["Seu perfil mudou depois que a sugestão foi preparada. Atualize a sugestão antes de tentar de novo."],\
+"{count, plural, one {# правка} few {# правки} many {# правок} other {# правки}}":[["count","plural",{"one":["#"," edição"],"other":["#"," edições"]}]],\
 "Изменение не найдено.":["Alteração não encontrada."],\
+"Рассказ об опыте":["Relato da sua experiência"],\
 "С тех пор это место изменилось. Вернуть прежнее значение нельзя.":["Este item mudou desde então, então o valor anterior não pode ser restaurado."],\
 "Эта правка сейчас действует: возвращать нечего.":["Esta edição já está em vigor. Não há o que restaurar."],\
 "Это изменение уже возвращено.":["Esta alteração já foi desfeita."],\
@@ -1175,6 +1177,9 @@
 "С тех пор это место изменилось. Вернуть правку нельзя.":["Este item mudou desde então, então a edição não pode ser restaurada."],\
 "Слишком много загрузок фото. Попробуйте через час.":["Muitos envios de foto. Tente de novo em uma hora."],\
 "Укажите сумму в рублях целым числом.":["Informe o valor em rublos, como número inteiro."],\
+"Правки не найдены.":["Alterações não encontradas."],\
+"Проверьте текст правок.":["Verifique o texto das alterações."],\
+"Эти правки уже изменились. Обновите беседу.":["Estas alterações já mudaram. Atualize a conversa."],\
 "Слишком много запросов. Повторите действие позже.":["Muitas solicitações. Tente de novo mais tarde."],\
 "Слишком много запросов. Повторите действие через {minutes, plural, one {# минуту} few {# минуты} many {# минут} other {# минут}}.":["Muitas solicitações. Tente de novo em ",["minutes","plural",{"one":["#"," minuto"],"other":["#"," minutos"]}],"."],\
 "Вакансия не найдена в серверном пуле.":["Vaga não encontrada no pool do servidor."],\
@@ -2466,7 +2471,6 @@
 "Показать резюме работодателям из другой страны":["Mostrar meu currículo a empregadores de outro país"],\
 "Согласен на обработку персональных данных работодателем":["Concordo que o empregador processe meus dados pessoais"],\
 "Чтобы отправить отклик, войдите в hh.ru в окне приложения":["Para enviar sua candidatura, entre no hh.ru na janela do app"],\
-"{count, plural, one {# правка} few {# правки} many {# правок} other {# правки}}":[["count","plural",{"one":["#"," edição"],"other":["#"," edições"]}]],\
 "{count, plural, one {# правка} few {# правки} many {# правок} other {# правки}} под эту вакансию":[["count","plural",{"one":["#"," edição"],"other":["#"," edições"]}]," para esta vaga"],\
 "Без правок":["Sem edições"],\
 "Изменено на hh.ru":["Atualizado no hh.ru"],\
@@ -2809,7 +2813,7 @@
 "Доход до налогов — середина вилок {sampleSize} вакансий страны.{rate}":["A renda antes dos impostos é o ponto médio das faixas de ",["sampleSize"]," vagas do país.",["rate"]],\
 "Зарплаты не прочитались":["Os salários não foram carregados"],\
 "Зарплаты: мало данных":["Salários: poucos dados"],\
-"Курс ЦБ на {date}.":["Câmbio do Banco Central em ",["date"],"."],\
+"Курс ЦБ на {date}.":["Câmbio em ",["date"],"."],\
 "На руки":["Líquido"],\
 "на руки {net}":["líquido ",["net"]],\
 "Налоги и взносы":["Impostos e contribuições"],\
@@ -3963,8 +3967,9 @@
 "доллары":["dólares americanos"],\
 "евро":["euros"],\
 "Как в вакансии":["Como na vaga"],\
-"Курс ЦБ на {day}: 1 $ = {usd} ₽, 1 € = {eur} ₽. Нет курса: исходная сумма без «≈»":["Cotação do Banco da Rússia em ",["day"],": US$1 = ₽",["usd"],", €1 = ₽",["eur"],". Sem cotação, você vê o valor original sem “≈”"],\
-"Курса ЦБ нет. Суммы показаны в исходной валюте, без «≈».":["A cotação do Banco da Rússia não está disponível. Os valores aparecem na moeda original, sem “≈”."],\
+"Курс ЦБ на {day}: 1 $ = {usd} ₽, 1 € = {eur} ₽. Нет курса: исходная сумма без «≈»":["Câmbio em ",["day"],": US$1 = ₽",["usd"],", €1 = ₽",["eur"],". Sem cotação, você vê o valor original sem “≈”"],\
+"Курса ЦБ нет. Суммы показаны в исходной валюте, без «≈».":["O câmbio não está disponível. Os valores aparecem na moeda original, sem “≈”."],\
+"Пересчёт по курсу ЦБ на {date}: {pairs}. Нет курса — исходная сумма без «≈».":["Convertido pelo câmbio de ",["date"],": ",["pairs"],". Se não houver cotação, o valor original aparece sem “≈”."],\
 "рубли":["rublos"],\
 "Оклад":["Salário"],\
 "Подготовить встречное":["Preparar uma contraproposta"],\
@@ -4892,6 +4897,8 @@
 "Путь":["Trilha de navegação"],\
 "{feature}: на тарифе {plan}":[["feature"],": disponível no ",["plan"]],\
 "Эта функция открывается на тарифе {plan} и выше.":["Este recurso está disponível no ",["plan"]," e superiores."],\
+"Открыть «Сегодня»":["Abrir Hoje"],\
+"Такой страницы нет":["Página não encontrada"],\
 "OpenQareer, Сегодня":["OpenQareer, Hoje"],\
 "Загрузить снова":["Enviar de novo"],\
 "Итог разбора скрыт. Факты остались в профиле":["Resultados ocultos. Os detalhes continuam no seu perfil"],\
@@ -4900,8 +4907,6 @@
 "Кабинет":["Espaço de trabalho"],\
 "Назад к «Сегодня»":["Voltar a Hoje"],\
 "Общие компоненты":["Componentes compartilhados"],\
-"Открыть «Сегодня»":["Abrir Hoje"],\
-"Такой страницы нет":["Página não encontrada"],\
 "ИИ-консультант: открыть":["Abrir o coach de IA"],\
 "ИИ-консультант: открыть. Есть предложение":["Abrir o coach de IA. Nova sugestão"],\
 "ИИ-консультант: свернуть":["Fechar o coach de IA"],\
@@ -5222,8 +5227,8 @@
 "{amount} {sign}":[["sign"],["amount"]],\
 "{amount} ₽":["₽",["amount"]],\
 "{amount} тыс. ₽":["₽",["amount"]," mil"],\
-"{money} в месяц по курсу ЦБ на {day}":[["money"]," por mês pela cotação do Banco da Rússia de ",["day"]],\
-"{money} по курсу ЦБ на {day}":[["money"]," pela cotação do Banco da Rússia de ",["day"]],\
+"{money} в месяц по курсу ЦБ на {day}":[["money"]," por mês pelo câmbio de ",["day"]],\
+"{money} по курсу ЦБ на {day}":[["money"]," pelo câmbio de ",["day"]],\
 "Ваши ожидания выше: здесь платят до {sum}.":["Sua expectativa é maior: esta vaga paga até ",["sum"],"."],\
 "Ваши ожидания: от {amount}":["Sua expectativa: a partir de ",["amount"]],\
 "до {money}":["até ",["money"]],\
@@ -5256,7 +5261,7 @@
 "частично · {quote}":["em parte · ",["quote"]],\
 "{count, plural, one {# вакансия} few {# вакансии} many {# вакансий} other {# вакансии}} с зарплатой":[["count","plural",{"one":["#"," vaga"],"other":["#"," vagas"]}]," com salário informado"],\
 "в вакансии":["na vaga"],\
-"в вакансии {money}, курс ЦБ на {day}":[["money"]," na vaga, cotação do Banco da Rússia de ",["day"]],\
+"в вакансии {money}, курс ЦБ на {day}":[["money"]," na vaga, câmbio de ",["day"]],\
 "Ваши ожидания — {value}":["Você espera ",["value"]],\
 "рынка по роли нет":["sem dados de mercado para o cargo"],\
 "Рынка по этой роли нет: мало вакансий с зарплатой.":["Sem dados de mercado para este cargo: poucas vagas informam salário."],\
@@ -5277,11 +5282,10 @@
 "Через знакомого: {name}":["Por alguém que você conhece: ",["name"]],\
 "{cities}, ещё {rest}":[["cities"],", mais ",["rest"]],\
 "{sum} в час":[["sum"]," por hora"],\
-"1 {sign} = {rate} ₽":[["sign"],"1 = ₽",["rate"]],\
 "В вакансии {original}; {rates}":["Informado como ",["original"],"; ",["rates"]],\
 "В валюте оценки {original}; {rates}":["Estimado em ",["original"],"; ",["rates"]],\
-"курс ЦБ на {date}":["cotação do Banco da Rússia de ",["date"]],\
-"курс ЦБ на {date}: {pairs}":["cotação do Banco da Rússia de ",["date"],": ",["pairs"]],\
+"курс ЦБ на {date}":["câmbio de ",["date"]],\
+"курс ЦБ на {date}: {pairs}":["câmbio de ",["date"],": ",["pairs"]],\
 "сильное":["forte"],\
 "слабое":["fraca"],\
 "Удалённо · везде":["Remoto · de qualquer lugar"],\
@@ -5484,7 +5488,6 @@
 "Требования в тексте не нашлись":["Nenhum requisito encontrado na descrição"],\
 "Уровень вакансии не входит в ваши условия поиска":["O nível da vaga está fora das suas preferências de busca"],\
 "Формат работы не входит в ваши условия поиска":["O formato de trabalho está fora das suas preferências de busca"],\
-"Пересчёт по курсу ЦБ на {date}: {pairs}. Нет курса — исходная сумма без «≈».":["Convertido pela cotação do Banco da Rússia de ",["date"],": ",["pairs"],". Se não houver cotação, o valor original aparece sem “≈”."],\
 "Не удалось снять условие. Попробуйте ещё раз.":["Não foi possível remover o filtro. Tente de novo."],\
 "С условием «{label}» вакансий нет":["Nenhuma vaga corresponde a “",["label"],"”"],\
 "Не удалось вернуть вакансий: {failed}":["Vagas que não puderam ser restauradas: ",["failed"]],\
@@ -5499,6 +5502,7 @@
 "Процент показывает, сколько требований вакансии есть в вашем опыте: {matched} из {total}{partial, plural, =0 {} other { и ещё # частично}} дают {percent} %. Пожелания «будет плюсом» процент не снижают.":["O percentual mostra quantos requisitos da vaga você tem na sua experiência: ",["matched"]," de ",["total"],["partial","plural",{"0":[],"one":[" e mais ","#"," em parte"],"other":[" e mais ","#"," em parte"]}]," dão ",["percent"],"%. Os diferenciais não o reduzem."],\
 "текст скрыт":["texto oculto"],\
 "Подборка ещё собирается. Обновите экран через минуту.":["Suas vagas recomendadas ainda estão sendo montadas. Atualize a página em um minuto."],\
+"1 {sign} = {rate} ₽":[["sign"],"1 = ₽",["rate"]],\
 "Зарплата ниже ожиданий":["Salário abaixo da expectativa"],\
 "Не подходят условия":["As condições não servem para mim"],\
 "Не та компания или отрасль":["Empresa ou setor errado"],\

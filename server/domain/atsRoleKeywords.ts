@@ -1,4 +1,4 @@
-import { canonicalizeSkill } from '../connectors/managementSkillsDictionary';
+import { canonicalizeSkill, shownManagementSkill } from '../connectors/managementSkillsDictionary';
 import { isRoleTitleLabel } from './roleTitleLabel';
 import { labelVacancyRequirement } from './vacancyRequirementLabel';
 import type { VacancyRequirementsResult } from './vacancyRequirements';
@@ -72,6 +72,6 @@ export function topRoleKeywords(perVacancy: readonly (readonly string[])[]): Rol
     .filter((entry) => entry.count >= MIN_KEYWORD_VACANCIES)
     .sort((left, right) => right.count - left.count || left.display.localeCompare(right.display))
     .slice(0, MAX_ROLE_KEYWORDS)
-    .map((entry) => entry.display);
+    .map((entry) => shownManagementSkill(entry.display));
   return { keywords, vacanciesCounted };
 }

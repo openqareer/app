@@ -19,6 +19,7 @@ import { RowMenu, type RowMenuActions } from './RowMenu';
 import { useDetailCompany, useExpectation } from './useDetailFacts';
 import { fitSummary, inline } from './wideModel';
 import { CompanyName, type RowEnv } from './VacancyRow';
+import { fallbackCurrency } from '../../account/fallbackCurrency';
 
 interface Read {
   readonly brief?: BriefView;
@@ -68,7 +69,7 @@ function useFriends(clusterId: string): { name: string; rest: number } | null {
 /** Валюта, в которой написана вилка: выбранная, а в «как в вакансии» — самой вакансии. */
 function shownCurrency(item: MatchedVacancyItem, env: RowEnv): string {
   if (env.currency !== 'ORIG') return env.currency;
-  return monthlySalary(item.cluster.salary, env.rates)?.currency ?? 'RUB';
+  return monthlySalary(item.cluster.salary, env.rates)?.currency ?? fallbackCurrency();
 }
 
 /** «250» в рублях (тысячи, как в вилке), в другой валюте — сумма целиком со знаком кода. */

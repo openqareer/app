@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { createTranslator, setTranslatorSource } from '../../../../../shared/i18n/t';
 import {
   emptyOfferForm,
   formFromCard,
@@ -157,5 +158,24 @@ describe('leftFieldError (B733): ошибка при уходе с поля, к�
     expect(leftFieldError('respondBy', '25.12.2026')).toBeUndefined();
     expect(leftFieldError('respondBy', '')).toBeUndefined();
     expect(leftFieldError('base', 'abc')).toBeUndefined();
+  });
+});
+
+describe('B845: валюта в форме оффера вне русского интерфейса', () => {
+  afterEach(() => setTranslatorSource(null));
+  const english = () => {
+    const translator = createTranslator('en');
+    setTranslatorSource(() => translator);
+  };
+
+  it('сохранённый оффер без валюты остаётся рублёвым: так его читает сервер', () => {
+    english();
+    const saved = { ...vector, terms: { ...vector.terms, currency: undefined } };
+    expect(formFromCard(saved).currency).toBe('RUB');
+  });
+
+  it('новый оффер начинается с долларов', () => {
+    english();
+    expect(emptyOfferForm().currency).toBe('USD');
   });
 });

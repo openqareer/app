@@ -150,6 +150,7 @@ interface BuildAppOptions {
   /** Absent when no provider credential is configured; the rules parser runs alone. */
   resumeStructurer?: ResumeStructurer;
   experienceFactRewriter?: RouteDeps['experienceFactRewriter'];
+  profilePackageComposer?: RouteDeps['profilePackageComposer'];
   kpiExtractor?: RouteDeps['kpiExtractor'];
   goalTaskSuggester?: RouteDeps['goalTaskSuggester'];
   roleNamer?: RoleNamer;
@@ -759,6 +760,7 @@ function createCandidateDraftDeps(
   | 'linkedinDraftWriter'
   | 'skillQuizModel'
   | 'experienceFactRewriter'
+  | 'profilePackageComposer'
   | 'kpiExtractor'
   | 'goalTaskSuggester'
 > {
@@ -766,6 +768,7 @@ function createCandidateDraftDeps(
   return {
     skillQuizModel: options.skillQuizModel,
     experienceFactRewriter: options.experienceFactRewriter,
+    profilePackageComposer: options.profilePackageComposer,
     kpiExtractor:
       options.kpiExtractor ??
       buildKpiExtractor({
