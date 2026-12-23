@@ -6241,7 +6241,7 @@
 "Добавить страну":["Add a country"],\
 "Зарплата здесь считается в {needed}.":["Pay here is calculated in ",["needed"],"."],\
 "Источник:":["Source:"],\
-"Курс Банка России на {date}.":["Bank of Russia exchange rate as of ",["date"],"."],\
+"Курс на {date}.":["Exchange rate as of ",["date"],"."],\
 "Можно сравнить до трёх стран":["You can compare up to three countries"],\
 "Налога на доход нет: на руки":["No income tax: take-home"],\
 "Нужно проверить":["Needs checking"],\

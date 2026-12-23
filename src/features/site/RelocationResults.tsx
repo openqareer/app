@@ -99,9 +99,7 @@ function MoneyRow({
           net: formatMoney(answers.netMonthly, answers.netCurrency),
           year: String(money.taxYear),
         })}
-        {money.rateDate
-          ? ` · ${t('Курс Банка России на {date}.', { date: formatDate(money.rateDate) })}`
-          : null}
+        {money.rateDate ? ` · ${t('Курс на {date}.', { date: formatDate(money.rateDate) })}` : null}
       </span>
       <b>≈ {formatMoney(money.grossMonthly, money.currency)}</b>
     </div>

@@ -11,7 +11,13 @@ import { SITE_LANGUAGES } from '../../../shared/siteLanguages';
 import { DICTIONARIES } from '../i18n/dictionaries';
 import { RelocationPage } from './RelocationPage';
 import { countryName } from './RelocationWizard';
-import { formatDate, relocationExample, relocationLocale } from './relocationLanguage';
+import {
+  citizenshipOptions,
+  destinationCountries,
+  formatDate,
+  relocationExample,
+  relocationLocale,
+} from './relocationLanguage';
 import { relocationCurrencies, relocationQuery } from './relocationQuery';
 
 const TRANSLATED = SITE_LANGUAGES.filter((language) => language.code !== 'ru');
@@ -47,16 +53,19 @@ async function openPage(search = '', rates: unknown = null): Promise<HTMLElement
 }
 
 afterEach(async () => {
-  if (mounted) {
-    const { host, root } = mounted;
-    await act(async () => root.unmount());
-    host.remove();
-    mounted = undefined;
-  }
+  await closePage();
   vi.unstubAllGlobals();
   setTranslatorSource(null);
   window.history.replaceState(null, '', '/');
 });
+
+async function closePage(): Promise<void> {
+  if (!mounted) return;
+  const { host, root } = mounted;
+  await act(async () => root.unmount());
+  host.remove();
+  mounted = undefined;
+}
 
 const answerTo = (main: HTMLElement, index: number): string =>
   main.querySelectorAll('.ps-faq details p')[index]!.textContent!;
@@ -150,5 +159,52 @@ describe('B919: валюта идёт за языком страницы', () =>
       kind: 'other_currency',
       currency: 'EUR',
     });
+  });
+});
+
+/** Россия, «российский» и рубли на пяти языках; `.ru` — ссылка на российский сайт. */
+const RUSSIA = /\bruss|\brússi|\brus(?:o|a|os|as|ia)\b|₽|\bRUB\b|\.ru[/"]/iu;
+
+const threes = <Item,>(items: readonly Item[]): readonly (readonly Item[])[] =>
+  items.length === 0 ? [] : [items.slice(0, 3), ...threes(items.slice(3))];
+
+describe('B919: на языковых страницах нет России и рублей', () => {
+  const PROFILES = [
+    { profession: 'it', experienceYears: 5, hasDegree: false, english: 'B2' },
+    { profession: 'other', experienceYears: 10, hasDegree: true, english: 'none' },
+  ] as const;
+
+  it.each(TRANSLATED)(
+    '$code: все гражданства и все страны, после прихода курса',
+    async ({ htmlLang }) => {
+      await speak(htmlLang);
+      const found: string[] = [];
+      for (const citizenship of citizenshipOptions()) {
+        for (const countries of threes(destinationCountries(citizenship))) {
+          for (const profile of PROFILES) {
+            const answers = { ...relocationExample(), ...profile, citizenship, countries };
+            const main = await openPage(relocationQuery(answers), RATES);
+            expect(main.querySelectorAll('.rl-card')).toHaveLength(countries.length);
+            const hit = RUSSIA.exec(document.body.innerHTML);
+            if (hit) {
+              const around = document.body.innerHTML.slice(hit.index - 80, hit.index + 60);
+              found.push(`${citizenship} ${countries.join(',')}: ${around}`);
+            }
+            await closePage();
+          }
+        }
+      }
+      expect(found.slice(0, 5)).toEqual([]);
+    },
+    60_000,
+  );
+
+  it.each(TRANSLATED)('$code: дата курса без названия банка и страны', async ({ htmlLang }) => {
+    await speak(htmlLang);
+    const answers = { ...relocationExample(), netCurrency: 'GBP', countries: ['DE'] };
+    const main = await openPage(relocationQuery(answers), RATES);
+    const row = main.querySelector('.rl-money')!.textContent!;
+    expect(row).toContain(formatDate('2026-12-23'));
+    expect(row).not.toMatch(/bank|banco|banque|банк/iu);
   });
 });

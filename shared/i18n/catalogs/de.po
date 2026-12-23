@@ -24976,8 +24976,8 @@ msgid "Источник:"
 msgstr "Quelle:"
 
 #. js-lingui-explicit-id
-msgid "Курс Банка России на {date}."
-msgstr "Wechselkurs der Bank Russlands vom {date}."
+msgid "Курс на {date}."
+msgstr "Wechselkurs vom {date}."
 
 #. js-lingui-explicit-id
 msgid "Можно сравнить до трёх стран"
