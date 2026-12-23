@@ -2,13 +2,19 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { HhAutoApplyTask } from '../../../../../shared/autoApply';
 
 const bridge = vi.hoisted(() => ({ invokeDesktopCommand: vi.fn() }));
-const session = vi.hoisted(() => ({ inspectSessionPage: vi.fn(), readSessionPage: vi.fn() }));
+const session = vi.hoisted(() => ({
+  inspectSessionPage: vi.fn(),
+  readSessionPage: vi.fn(),
+  logConnectorDiagnostic: vi.fn(),
+}));
+const api = vi.hoisted(() => ({ claimAutoApply: vi.fn(), mayAutoApply: vi.fn(), sendAutoApplyResult: vi.fn() }));
 const hhWindow = vi.hoisted(() => ({ ensureHhWindow: vi.fn(), ensureSettledHhWindow: vi.fn() }));
 const vpn = vi.hoisted(() => ({ noteHhFailure: vi.fn(), noteHhRead: vi.fn() }));
 vi.mock('../../../../services/desktop/desktopBridge', () => bridge);
 vi.mock('../../../connections/connectorSession', () => session);
 vi.mock('../../../connections/hhVpn', () => vpn);
 vi.mock('./hhWindow', () => hhWindow);
+vi.mock('../data/autoApplyApi', () => api);
 vi.mock('./hhPersonWindow', () => ({
   hideHhWindow: vi.fn(),
   openHhSignIn: vi.fn(),
@@ -18,6 +24,7 @@ vi.mock('./hhPersonWindow', () => ({
 }));
 
 const { sendHhTask } = await import('./hhAutoApplyTask');
+const { runHhAutoApplyOnce } = await import('./hhAutoApplyPoller');
 const { runHhApplyInSession } = await import('./hhDesktop');
 
 const task: HhAutoApplyTask = {
@@ -91,6 +98,22 @@ describe('B868: проверка VPN у hh.ru в автоотклике', () => 
     bridge.invokeDesktopCommand.mockRejectedValue('hh_window_not_loaded: x');
 
     await expect(sendHhTask(task, allowed)).rejects.toBe('hh_window_not_loaded: x');
+  });
+});
+
+describe('B868: сбой окна hh.ru не оставляет задание автоотклика висеть', () => {
+  it.each([
+    ['проверка VPN', 'hh_vpn_check', notSent],
+    ['другой сбой моста', 'hh_window_not_loaded: x', { outcome: 'failed', failureCode: 'hh_window_not_loaded' }],
+  ])('%s — сервер получает исход', async (_name, reason, expected) => {
+    api.claimAutoApply.mockResolvedValue({ task, claimId: 'c1', nextCheckAt: null });
+    api.mayAutoApply.mockResolvedValue(true);
+    bridge.invokeDesktopCommand.mockRejectedValue(reason);
+    const driver = { free: async () => true, send: sendHhTask, sendLinkedin: vi.fn(), sendSite: vi.fn() };
+
+    await runHhAutoApplyOnce(driver);
+
+    expect(api.sendAutoApplyResult).toHaveBeenCalledWith('t1', { ...expected, claimId: 'c1' });
   });
 });
 
