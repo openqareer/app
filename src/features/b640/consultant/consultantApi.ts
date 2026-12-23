@@ -10,8 +10,12 @@ import {
   readDataObject,
   throwApiError,
 } from '../../coach/apiClient';
-import type { ProfilePackageDecision, ProfilePackageView } from '../../../../shared/profilePackage';
-import { readPackages } from './packageModel';
+import {
+  PROFILE_PACKAGE_TEXT_MAX,
+  type ProfilePackageDecision,
+  type ProfilePackageView,
+} from '../../../../shared/profilePackage';
+import { readPackages, type PackageDraft } from './packageModel';
 import { readReplies, type ConsultantReplyExtras } from './replyModel';
 
 export type { ConsultantConversationDetail, ConsultantConversationSummary };
@@ -126,4 +130,25 @@ export async function actOnPackage(
     },
   );
   return readPackages([await readData<unknown>(response)])[0] ?? null;
+}
+
+/** Больше этого браузер не дошлёт после закрытия страницы; кириллица занимает два байта. */
+const KEEPALIVE_CHARS = 20_000;
+const SAVE_TIMEOUT_MS = 10_000;
+
+/** Выбор кандидата в невнесённом пакете, целиком: последний и остаётся. */
+export async function savePackageDraft(id: string, draft: PackageDraft): Promise<void> {
+  // Слишком длинный текст сервер не примет: остальной выбор из-за него не теряется.
+  const edits = [...draft.edits]
+    .filter(([, text]) => text.length <= PROFILE_PACKAGE_TEXT_MAX)
+    .map(([lineId, text]) => ({ id: lineId, text }));
+  const body = JSON.stringify({ excluded: [...draft.excluded], edits });
+  const response = await apiFetch(`${CONSULTANT_URL}/packages/${encodeURIComponent(id)}/draft`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body,
+    signal: AbortSignal.timeout(SAVE_TIMEOUT_MS),
+    keepalive: body.length < KEEPALIVE_CHARS,
+  });
+  if (!response.ok) await throwApiError(response);
 }

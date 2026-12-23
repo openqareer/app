@@ -212,6 +212,7 @@ describe('решения по строкам переходят в новый п
     const off = { ...own, kept: { off: true } };
     expect(continueDecisions([line('l1', ERRORS)], [earlier([off])])[0]!.kept).toEqual({
       off: true,
+      text: own.text,
     });
   });
 

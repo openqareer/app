@@ -437,6 +437,27 @@ function settled(line: PackageLine): PackageLine {
   return own;
 }
 
+/** Решение, ещё не внесённое: строки ждут такими, какими кандидат их оставил. */
+export function draftedContent(
+  content: PackageContent,
+  { excluded, edits }: ProfilePackageDecision,
+): PackageContent {
+  const known = new Set(content.lines.map((line) => line.id));
+  if ([...excluded, ...edits.map(({ id }) => id)].some((id) => !known.has(id)))
+    throw new InvalidPackageEditError('unknown_line');
+  const off = new Set(excluded);
+  const texts = new Map(edits.map(({ id, text }) => [id, text]));
+  const lines = content.lines.map(({ kept: _kept, ...line }) => {
+    const text = texts.get(line.id);
+    const kept = {
+      ...(off.has(line.id) ? { off: true } : {}),
+      ...(text === undefined ? {} : { text }),
+    };
+    return Object.keys(kept).length > 0 ? { ...line, kept } : line;
+  });
+  return { ...content, lines };
+}
+
 /** Что остаётся в пакете после внесения: принятые строки и факты, которые снимать нельзя. */
 export function acceptedContent(
   content: PackageContent,

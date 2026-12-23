@@ -1,5 +1,9 @@
 import { mkdirSync } from 'node:fs';
-import type { ProfilePackageStatus, ProfilePackageView } from '../../shared/profilePackage';
+import type {
+  ProfilePackageDecision,
+  ProfilePackageStatus,
+  ProfilePackageView,
+} from '../../shared/profilePackage';
 import { mockSignedInCabinet } from '../fixtures/mockSignedInCabinet';
 import { expect, test, type Locator, type Page } from '../fixtures/test';
 
@@ -83,6 +87,7 @@ async function openPackage(page: Page, mocks: Mocks = {}) {
       createdAt: at,
     },
   ];
+  let kept: Record<string, { off?: boolean; text?: string }> = {};
   let status: ProfilePackageStatus = mocks.status ?? 'proposed';
   const calls: { action: string; body: unknown }[] = [];
   let told: string | null = null;
@@ -91,7 +96,9 @@ async function openPackage(page: Page, mocks: Mocks = {}) {
     messageId: told ?? 'u1',
     messageIds: told ? ['u1', told] : ['u1'],
     status,
-    lines: told ? RETOLD : status === 'preparing' ? [] : mocks.single ? [LINES[4]] : LINES,
+    lines: (told ? RETOLD : status === 'preparing' ? [] : mocks.single ? [LINES[4]!] : LINES).map(
+      (line) => (kept[line.id] ? { ...line, kept: kept[line.id] } : line),
+    ),
     ...(mocks.clarify ? { clarify: mocks.clarify } : {}),
     ...(status === 'applied' ? { appliedCount: LINES.length } : {}),
   });
@@ -121,6 +128,15 @@ async function openPackage(page: Page, mocks: Mocks = {}) {
         },
       });
     }
+    if (action === 'draft') {
+      // Выбор по строкам приходит целиком и возвращается с карточкой, как на сервере.
+      const { excluded, edits } = route.request().postDataJSON() as ProfilePackageDecision;
+      kept = Object.fromEntries([
+        ...edits.map(({ id, text }) => [id, { text }] as const),
+        ...excluded.map((id) => [id, { off: true }] as const),
+      ]);
+      return route.fulfill({ json: { data: pack() } });
+    }
     calls.push({ action, body: route.request().postDataJSON() });
     if (action === 'apply' && mocks.failApply && calls.length === 1) return route.abort();
     const next = {
@@ -133,6 +149,11 @@ async function openPackage(page: Page, mocks: Mocks = {}) {
     return route.fulfill({ json: { data: pack() } });
   });
   await page.goto('/app/profile', { waitUntil: 'domcontentloaded' });
+  const panel = await openPanel(page);
+  return { panel, calls, turns };
+}
+
+async function openPanel(page: Page): Promise<Locator> {
   await page
     .getByRole('button', { name: /консультант/iu })
     .or(page.getByRole('link', { name: /консультант/iu }))
@@ -141,7 +162,7 @@ async function openPackage(page: Page, mocks: Mocks = {}) {
     .click({ timeout: 20_000 });
   const panel = page.locator('.b640 aside.panel-col');
   await expect(panel.locator('.msg.bot').last()).toBeVisible({ timeout: 20_000 });
-  return { panel, calls, turns };
+  return panel;
 }
 
 async function shot(page: Page, name: string) {
@@ -226,6 +247,38 @@ test('k11c, k11d: строка правится на месте, исключа�
         action: 'apply',
         body: {
           excluded: ['l4', 'l7'],
+          edits: [{ id: 'l2', text: 'Сократила срок выпуска до трёх дней' }],
+        },
+      },
+    ]);
+});
+
+test('решения по карточке переживают перезагрузку', async ({ page }) => {
+  const { panel, calls } = await openPackage(page);
+  await panel.getByRole('button', { name: /Исправить: Сократила/u }).click();
+  await panel.getByLabel('Текст правки').fill('Сократила срок выпуска до трёх дней');
+  await panel.getByRole('button', { name: 'Сохранить' }).click();
+  const saved = page.waitForResponse((response) => response.url().endsWith('/draft'));
+  await panel.getByRole('button', { name: 'Найм' }).click();
+  await saved;
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  // Панель может открыться сама: её состояние живёт в адресе.
+  const again = (await page.locator('.b640 aside.panel-col .pk').isVisible())
+    ? page.locator('.b640 aside.panel-col')
+    : await openPanel(page);
+  await expect(again.locator('.pk h3')).toHaveText('Правки профиля · 9');
+  await expect(again.getByRole('button', { name: 'Найм' })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
+  await again.getByRole('button', { name: 'Внести в профиль' }).click();
+  await expect
+    .poll(() => calls)
+    .toEqual([
+      {
+        action: 'apply',
+        body: {
+          excluded: ['l7'],
           edits: [{ id: 'l2', text: 'Сократила срок выпуска до трёх дней' }],
         },
       },
