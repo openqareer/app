@@ -260,16 +260,19 @@ const hhFetchInWorker = existsSync(hhFetchWorkerFile)
       log: (fields, message) => log.warn(fields, message),
     })
   : undefined;
-// B886: запрос и разбор текста вакансий в своём потоке. Включает `OPENQAREER_TEXT_FETCH_THREAD=on`;
-// без него дочитка идёт прежним путём, в этом процессе.
+// B886 и B903: тексты вакансий (`OPENQAREER_TEXT_FETCH_THREAD=on`) и доски ATS
+// (`OPENQAREER_BOARD_FETCH_THREAD=on`) читает один общий поток; без флага — этот процесс.
+const textThreadOn = process.env.OPENQAREER_TEXT_FETCH_THREAD === 'on';
+const boardThreadOn = process.env.OPENQAREER_BOARD_FETCH_THREAD === 'on';
 const textFetchWorkerFile = new URL('./text-fetch-worker.mjs', import.meta.url);
-const TEXT_FETCH_HEAP_MB = 192;
+const FETCH_THREAD_HEAP_MB = boardThreadOn ? 384 : 192;
 const textFetchInWorker =
-  process.env.OPENQAREER_TEXT_FETCH_THREAD === 'on' && existsSync(textFetchWorkerFile)
+  (textThreadOn || boardThreadOn) && existsSync(textFetchWorkerFile)
     ? createTextFetchInWorker({
         spawn: () =>
           new Worker(textFetchWorkerFile, {
-            resourceLimits: { maxOldGenerationSizeMb: TEXT_FETCH_HEAP_MB },
+            resourceLimits: { maxOldGenerationSizeMb: FETCH_THREAD_HEAP_MB },
+            ...(boardThreadOn ? { workerData: { databasePath: config.databasePath } } : {}),
           }),
         log: (fields, message) => log.warn(fields, message),
       })
@@ -305,7 +308,8 @@ const composed = composeVacancyEngine({
   // B756: где стоит выборка hh.ru — соединение, тело или цикл событий процесса.
   onHhFetch: (event) => hhFetchSummary.record(event),
   ...(hhFetchInWorker ? { hhDirect: hhFetchInWorker.transport } : {}),
-  ...(textFetchInWorker ? { textFetchThread: textFetchInWorker } : {}),
+  ...(textFetchInWorker && textThreadOn ? { textFetchThread: textFetchInWorker } : {}),
+  ...(textFetchInWorker && boardThreadOn ? { boardFetchThread: textFetchInWorker.board } : {}),
   // HTTP ждёт запись на главном потоке: между транзакциями кластеров ему нужен зазор.
   clusterWritePause: pauseClusterWrite,
 });

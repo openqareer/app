@@ -41,13 +41,18 @@ export const SALARY_CLASSIFIED_SQL = `CREATE TABLE salary_market_classified (
   CREATE TABLE salary_market_cursor (cluster_id TEXT NOT NULL, done INTEGER NOT NULL);
   INSERT INTO salary_market_cursor VALUES ('', 0)`;
 
+/**
+ * B916: порция берётся обходом по `cluster_id`. Унарный плюс не даёт SQLite выбрать индекс по
+ * статусу и дате: с ним каждая порция перебирала всё 90-дневное окно (2 млн строк) и сортировала
+ * его заново. Прод 23.12: 500 строк за 114 с против 0,1 с, строки те же.
+ */
 const SOURCE_PAGE_SQL = `SELECT e.cluster_id, e.title, e.role_slug, e.skills_json, e.location, e.is_remote,
     json_extract(c.cluster_json, '$.salary') AS salary_json,
     EXISTS(SELECT 1 FROM json_each(c.cluster_json, '$.sources') source
       WHERE json_extract(source.value, '$.sourceId') = 'src-himalayas-api') AS skills_withheld
     FROM catalog_entries e
     LEFT JOIN vacancy_clusters c ON c.id = e.cluster_id
-    WHERE e.cluster_id > ? AND e.status = 'active' AND e.published_ms >= ? AND e.published_ms <= ?
+    WHERE e.cluster_id > ? AND +e.status = 'active' AND +e.published_ms >= ? AND +e.published_ms <= ?
     ORDER BY e.cluster_id LIMIT 500`;
 
 function classifiedValues(row: SourceRow) {

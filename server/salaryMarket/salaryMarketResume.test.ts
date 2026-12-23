@@ -4,6 +4,10 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { runHeavyReadJob } from '../maintenance/heavyReads/heavyReadJobs';
+import {
+  dropEstimateDraft,
+  openEstimateDraft,
+} from '../vacancies/marketSalary/marketSalaryEstimateDraft';
 import { classifySalaryMarketTitle } from './salaryMarketClassification';
 import { prepareSalaryCountries } from './salaryMarketCountries';
 import { computeSalaryMarketSnapshots, writeSalaryMarketSnapshots } from './salaryMarketSnapshot';
@@ -99,6 +103,22 @@ describe('зарплатные снимки продолжают с отметк
 
     expect(classify).toHaveBeenCalledTimes(700);
     expect(resumed).toEqual(whole);
+  });
+
+  it('проход оценок между запусками черновик снимков не трогает', () => {
+    const { db } = catalog();
+    classify.mockClear();
+    stopAfterClassified(700);
+    expect(() => computeSalaryMarketSnapshots(db, NOW)).toThrow('stopped');
+    const estimates = openEstimateDraft(db, new Date(+NOW + HOUR));
+    estimates.save('vacancy_match_rows', 1_000, [{ key: 'k', unit: 'EUR|year', midpoint: 1 }]);
+    estimates.close();
+    dropEstimateDraft(db);
+    classify.mockClear().mockImplementation(realClassify);
+
+    computeSalaryMarketSnapshots(db, new Date(+NOW + 2 * HOUR));
+
+    expect(classify).toHaveBeenCalledTimes(700);
   });
 
   it('после остановки на сборке ролей готовую роль не пересчитывает', () => {
