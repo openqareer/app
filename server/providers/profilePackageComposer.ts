@@ -123,6 +123,9 @@ const MAX_CORRECTIONS = 2;
 /** Столько раз длинный рассказ спрашивается заново, если правок в ответе единицы. */
 const MAX_RETELLINGS = 2;
 
+const needsCorrection = ({ incomplete, fewSkills }: PackageCheck, asked: number): boolean =>
+  incomplete || (fewSkills && asked === 0);
+
 /** Ступени по очереди; ответ, где не прошли проверку несколько строк, та же ступень исправляет. */
 export class QueuedProfilePackageComposer implements ProfilePackageComposer {
   constructor(
@@ -181,7 +184,8 @@ export class QueuedProfilePackageComposer implements ProfilePackageComposer {
     let best = { output, check: first };
     let costUsd = 0;
     let calls = 0;
-    while (best.check.incomplete && calls < MAX_CORRECTIONS) {
+    // О навыках спрашиваем один раз: у полного профиля новых может и не быть.
+    while (calls < MAX_CORRECTIONS && needsCorrection(best.check, calls)) {
       calls += 1;
       try {
         const answer = await ask(stage, request, [
