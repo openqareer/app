@@ -11,6 +11,7 @@
  * `JobPosting` получает каждая живая карточка с полным текстом, если известны
  * обязательные поля Google (`canMarkPosting`, B904).
  */
+import { shownRoleLabel } from './catalogRoleNamesRu';
 import { catalogSummarySourceText, type CatalogRuSummary } from '../seo/catalogRuSummary';
 import type { CatalogRuSummaryRead } from '../seo/catalogRuSummaryReader';
 import { publishedDateUnknown } from './expiredPurgeCards';
@@ -601,10 +602,11 @@ function listingHeading(summary: ListingSummary): string {
   // B574: the relocation list spans every place.
   if (summary.place === RELOCATION_PLACE) return t('Вакансии с релокацией');
   const remote = summary.place === 'remote';
-  if (summary.roleLabel) {
+  const role = summary.role && summary.roleLabel && shownRoleLabel(summary.role, summary.roleLabel);
+  if (role) {
     return remote
-      ? t('{role} — удалённые вакансии', { role: summary.roleLabel })
-      : t('{role} — вакансии, {place}', { role: summary.roleLabel, place: summary.placeLabel });
+      ? t('{role} — удалённые вакансии', { role })
+      : t('{role} — вакансии, {place}', { role, place: summary.placeLabel });
   }
   return remote
     ? t('Удалённая работа и вакансии')
