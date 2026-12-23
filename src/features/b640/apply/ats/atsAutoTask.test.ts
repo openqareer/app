@@ -4,7 +4,7 @@ import type { ApplicationQuestionnaire } from '../../../../../shared/application
 import { sendSiteTask, type SiteTaskSources } from './atsAutoTask';
 import type { AtsRunDeps, AtsRunResult } from './atsRun';
 import { questionIdOf } from './atsQuestions';
-import { isCandidateWindow, keepForCandidate, releaseCandidateWindow } from './atsSession';
+import { ATS_DEPS, isCandidateWindow, keepForCandidate, releaseCandidateWindow } from './atsSession';
 
 const journal = vi.hoisted(() => ({ record: vi.fn(), result: vi.fn() }));
 vi.mock('./atsConsentJournal', () => ({ serverConsentJournal: journal }));
@@ -90,7 +90,7 @@ describe('B922: автоотклик через форму работодате�
   it('отправляет письмо, контакты и резюме; прежние ответы и сайт кандидата сами не уходят', async () => {
     const from = sources();
     expect(await sendSiteTask(TASK, yes, from)).toEqual({ outcome: 'sent' });
-    expect(from.open).toHaveBeenCalledWith('cluster-1', { url: URL_, host: 'jobs.lever.co' });
+    expect(from.open).toHaveBeenCalledWith('cluster-1', { url: URL_, host: 'jobs.lever.co' }, 'Acme');
     expect(from.send.mock.calls[0]![1]).toEqual({
       vacancyId: 'cluster-1',
       employer: 'Acme',
@@ -107,6 +107,16 @@ describe('B922: автоотклик через форму работодате�
     const from = sources();
     expect(await sendSiteTask(TASK, async () => false, from)).toEqual(NOT_SENT('not_started'));
     expect(from.submit).not.toHaveBeenCalled();
+  });
+
+  it('сервер не разрешил: форма не заполнена, резюме на сайт не загружено', async () => {
+    const fill = vi.spyOn(ATS_DEPS.desktop, 'fillAtsForm');
+    const from = sources(async (deps) => {
+      await deps.desktop.fillAtsForm('cluster-1', []);
+      return SENT;
+    });
+    expect(await sendSiteTask(TASK, async () => false, from)).toEqual(NOT_SENT('not_started'));
+    expect(fill).not.toHaveBeenCalled();
   });
 
   it('согласие записано, но сервер отправку не разрешил: в журнале «не отправлен»', async () => {

@@ -49,16 +49,16 @@ afterEach(() => releaseCandidateWindow());
 
 describe('B922: окно форм у кандидата и у автооткликов одно', () => {
   it('открытая форма держит окно за кандидатом', async () => {
-    await openForm('v1', ADDRESS);
+    await openForm('v1', ADDRESS, 'Acme');
     expect(isCandidateWindow()).toBe(true);
   });
 
   it('форма не открылась или не для приложения: окно свободно', async () => {
     desktop.openAtsForm.mockRejectedValueOnce(new Error('сеть'));
-    await expect(openForm('v1', ADDRESS)).rejects.toThrow();
+    await expect(openForm('v1', ADDRESS, 'Acme')).rejects.toThrow();
     expect(isCandidateWindow()).toBe(false);
     desktop.openAtsForm.mockResolvedValueOnce({ ...READY, state: 'captcha' });
-    await openForm('v1', ADDRESS);
+    await openForm('v1', ADDRESS, 'Acme');
     expect(isCandidateWindow()).toBe(false);
   });
 
@@ -88,7 +88,7 @@ describe('B922: окно форм у кандидата и у автооткли
   });
 
   it('кандидат ушёл, пока форма открывалась: окно закрыто и свободно', async () => {
-    const opened = openForm('v1', ADDRESS);
+    const opened = openForm('v1', ADDRESS, 'Acme');
     const closed = closeCandidateWindow();
     await opened;
     await closed;

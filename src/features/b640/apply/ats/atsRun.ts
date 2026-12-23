@@ -4,6 +4,7 @@ import type { AtsConsentJournal } from './atsConsentJournal';
 import type * as desktop from './atsDesktop';
 import {
   categoryOf,
+  clearedChoice,
   isCoverLetter,
   isResumeFile,
   needsConsent,
@@ -15,6 +16,7 @@ import type { AtsEntry, AtsField, AtsFile, AtsFormReport, AtsReceipt } from './a
 import type { IdentityFacts } from './atsIdentity';
 import { acceptedNumber } from '../../../../../shared/questionnaireNumber';
 import { askedFields, fieldAnswers, isBeyondForm, isNumeric, missingAnswers } from './atsQuestions';
+import { namesEmployer } from './atsOwnConsent';
 import { sendAtsForm } from './atsSend';
 
 /** B787: форма работодателя целиком — от чтения до одного нажатия. Экрана здесь нет. */
@@ -86,11 +88,14 @@ const manual = (reason: ManualApplyReason, host: string): AtsManual => ({
 export function formOf(
   report: AtsFormReport,
   fallbackHost: string,
+  employer: string,
   before?: AtsForm,
 ): AtsForm | AtsManual {
   const host = report.host || fallbackHost;
   if (report.state !== 'ready') return manual(READ_REASONS[report.state], host);
-  const page = report.form.fields ?? [];
+  const page = (report.form.fields ?? []).map((field) =>
+    namesEmployer(field.label, employer) ? { ...field, namesEmployer: true as const } : field,
+  );
   const form: AtsForm = {
     adapter: report.adapter,
     host,
@@ -177,18 +182,32 @@ const wrote = (
       ? sameNumber(entry.value, values[entry.key])
       : Boolean(values[entry.key])));
 
-/** Галочки, которые страница поставила сама: кандидат их не подтверждал. */
+interface PageTicks {
+  /** Чем снимаются согласия, которые страница поставила сама: кандидат их не подтверждал. */
+  readonly entries: readonly AtsEntry[];
+  /** Снять нечем: форму видит кандидат. */
+  readonly isStuck: boolean;
+}
+
 function tickedByPage(
   fields: readonly AtsField[],
   entries: readonly AtsEntry[],
   values: Readonly<Record<string, string>>,
-): readonly AtsEntry[] {
+): PageTicks {
   const ours = new Set(entries.map((entry) => entry.key));
-  return fields.flatMap(({ key, kind }) => {
-    if (ours.has(key) || !values[key]) return [];
-    if (kind === 'checkbox' && values[key] === 'true') return [{ key, value: 'false' }];
-    return kind === 'checkbox_group' ? [{ key, value: '' }] : [];
+  const cleared = fields.flatMap((field) => {
+    const { key, kind } = field;
+    const held = values[key];
+    if (ours.has(key) || !held) return [];
+    if (kind === 'checkbox') return held === 'true' ? [{ key, value: 'false' }] : [];
+    if (kind === 'checkbox_group') return [{ key, value: '' }];
+    const value = clearedChoice(field, held);
+    return value === undefined ? [] : [{ key, value }];
   });
+  return {
+    entries: cleared.flatMap(({ key, value }) => (value === null ? [] : [{ key, value }])),
+    isStuck: cleared.some(({ value }) => value === null),
+  };
 }
 
 async function fill(
@@ -205,11 +224,13 @@ async function fill(
     return page.filter((field) => failed.some((entry) => entry.key === field.key));
   };
   const ticked = tickedByPage(page, entries, first.values);
-  if (ticked.length === 0) return { values: first.values, failed: missed(first.values) };
-  const second = await deps.desktop.fillAtsForm(input.vacancyId, ticked);
+  if (ticked.isStuck) return 'page_ticked';
+  if (ticked.entries.length === 0) return { values: first.values, failed: missed(first.values) };
+  const second = await deps.desktop.fillAtsForm(input.vacancyId, ticked.entries);
   if (!second) return null;
   const left = tickedByPage(page, entries, second.values);
-  return left.length > 0 ? 'page_ticked' : { values: second.values, failed: missed(second.values) };
+  const isLeft = left.isStuck || left.entries.length > 0;
+  return isLeft ? 'page_ticked' : { values: second.values, failed: missed(second.values) };
 }
 
 /** Список не взял значение: его варианты читаются и выбираются кандидатом. */
@@ -262,7 +283,7 @@ async function reread(
   if (Object.keys(values).every((key) => known.has(key))) return form;
   const report = await deps.desktop.readAtsForm(input.vacancyId);
   if (!report) return manual('other', form.host);
-  return formOf(report, form.host, form);
+  return formOf(report, form.host, input.employer, form);
 }
 
 type Page =
@@ -284,7 +305,6 @@ async function fillPage(
   form: AtsForm,
   refills = MAX_REFILLS,
 ): Promise<Page> {
-  if (missingAnswers(form.page, input.draft) > 0) return { kind: 'ask', form };
   const context = {
     host: form.host,
     mandateAccepted: true,
@@ -293,6 +313,11 @@ async function fillPage(
   };
   const facts = shownFacts(candidateFacts(input, form.page));
   const plan = planForm(form.page, facts, context);
+  if (missingAnswers(form.page, input.draft) > 0) {
+    // Без кандидата согласие не вопрос анкеты: причина остановки называется прямо.
+    const isConsent = input.automatic && needsConsent(plan);
+    return isConsent ? { ...manual('other', form.host), consent: true } : { kind: 'ask', form };
+  }
   if (plan.questions.some((question) => question.required)) {
     return needsConsent(plan)
       ? { ...manual('other', form.host), consent: true }
@@ -301,7 +326,7 @@ async function fillPage(
   if (plan.entries.length === 0) return manual('other', form.host);
   const filled = await fill(input, deps, form.page, plan.entries);
   if (!filled) return { kind: 'failed' };
-  if (filled === 'page_ticked') return manual('other', form.host);
+  if (filled === 'page_ticked') return { ...manual('other', form.host), consent: true };
   if (filled.failed.length > 0) {
     const next = await withOptions(input, deps, form, filled.failed);
     if ('kind' in next) return next;
@@ -330,7 +355,7 @@ async function turnPage(
   if (step.state === 'captcha') return manual('captcha', form.host);
   if (step.state === 'invalid') return { kind: 'refused', host: form.host };
   if (step.state !== 'moved' || !step.form) return manual('other', form.host);
-  return formOf(step.form, form.host, { ...form, passed: allFields(form) });
+  return formOf(step.form, form.host, input.employer, { ...form, passed: allFields(form) });
 }
 
 /** Причины, по которым приложение не нажало кнопку, хотя могло бы: повтор уместен. */

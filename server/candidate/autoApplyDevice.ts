@@ -28,6 +28,7 @@ import {
   type AutoApplyDevice,
   type AutoApplyNext,
 } from './candidateAutomationDispatch';
+import { ByHandRecords, type ByHandTake } from './autoApplyByHand';
 import type { SqliteCandidateActionRepository, StoredActionReceipt } from './sqliteCandidateActionRepository';
 import type {
   CandidateAutomationQueueItem,
@@ -144,6 +145,7 @@ class QueueDevice implements AutoApplyDevice {
   private isGone(candidateId: string, item: CandidateAutomationQueueItem): boolean {
     return (
       this.ports.alreadySent(candidateId, item) ||
+      new ByHandRecords(this.ports.actions).earlier(candidateId, item.payload.clusterId) !== null ||
       !this.ports.isOpenVacancy(item) ||
       this.ports.actions.getReceipt(candidateId, item.id) !== null
     );
@@ -265,7 +267,9 @@ export interface AutoApplyService {
   /** Закрывает задание, исход которого уже не придёт. */
   closeAbandoned(candidateId: string, now?: Date): void;
   /** Кандидат отправляет сам: отклик выходит из очереди. `false` — приложение уже отправляет его. */
-  takeByHand(candidateId: string, clusterId: string, now?: Date): boolean;
+  takeByHand(candidateId: string, clusterId: string, isRepeat?: boolean, now?: Date): ByHandTake;
+  /** Исход отклика, который кандидат отправил сам. */
+  settleByHand(candidateId: string, clusterId: string, isSent: boolean, now?: Date): void;
 }
 
 /** Приложение обновили: просьба обновить больше не нужна, даже если отправлять пока нечего. */
@@ -405,13 +409,22 @@ export function createAutoApplyService(ports: AutoApplyPorts): AutoApplyService 
       closing().closeAbandoned(candidateId, now);
       refreshQueue(ports, candidateId, now);
     },
-    takeByHand(candidateId, clusterId, now = new Date()) {
+    takeByHand(candidateId, clusterId, isRepeat = false, now = new Date()) {
       closing().closeAbandoned(candidateId, now);
       const item = ports.repository.getQueueItemByCluster(candidateId, clusterId);
-      if (!item || !OPEN_ITEM.has(item.status)) return true;
-      if (ports.actions.getReceipt(candidateId, item.id)?.status === 'pending') return false;
-      ports.repository.transitionQueueItem(candidateId, item.id, 'remove', now.toISOString());
-      return true;
+      if (item && ports.actions.getReceipt(candidateId, item.id)?.status === 'pending') return 'running';
+      const byHand = new ByHandRecords(ports.actions);
+      const earlier = byHand.earlier(candidateId, clusterId);
+      if (earlier === 'sent' || item?.status === 'sent') return 'sent';
+      if (!isRepeat && (earlier || item?.status === 'attempted')) return 'unknown';
+      if (item && OPEN_ITEM.has(item.status)) {
+        ports.repository.transitionQueueItem(candidateId, item.id, 'remove', now.toISOString());
+      }
+      byHand.start(candidateId, clusterId, now);
+      return 'taken';
+    },
+    settleByHand(candidateId, clusterId, isSent, now = new Date()) {
+      new ByHandRecords(ports.actions).settle(candidateId, clusterId, isSent, now);
     },
   };
 }

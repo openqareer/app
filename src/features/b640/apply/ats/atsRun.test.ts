@@ -24,7 +24,7 @@ const field = (key: string, label: string, more: Partial<AtsField> = {}): AtsFie
 });
 const name = field('id:name', 'Full name');
 const resume = field('id:resume', 'Resume', { kind: 'file' });
-const gdpr = field('id:gdpr', 'I agree to the privacy policy', { kind: 'checkbox' });
+const gdpr = field('id:gdpr', 'I consent to the processing of my personal data', { kind: 'checkbox' });
 const why = field('id:why', 'Why us?');
 const report = (
   fields: readonly AtsField[],
@@ -70,7 +70,7 @@ const run = (form: AtsForm, more: Partial<AtsRunInput> = {}) =>
     },
     { desktop: desktop as unknown as AtsDesktop, journal, newId: () => 'id' },
   );
-const form = (...fields: AtsField[]) => formOf(report(fields), HOST) as AtsForm;
+const form = (...fields: AtsField[]) => formOf(report(fields), HOST, 'Acme') as AtsForm;
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -231,7 +231,7 @@ describe('отклик формой работодателя', () => {
       invalidKeys: [],
       form: report([why]),
     });
-    const first = formOf(report([name], 'next'), HOST) as AtsForm;
+    const first = formOf(report([name], 'next'), HOST, 'Acme') as AtsForm;
     expect((await run(first)).kind).toBe('sent');
     expect(desktop.nextAtsStep).toHaveBeenCalledTimes(1);
     expect(desktop.submitAtsForm).toHaveBeenCalledTimes(1);
@@ -275,12 +275,12 @@ describe('отклик формой работодателя', () => {
     ['form_missing', 'other'],
     ['off_target', 'other'],
   ] as const)('страница %s: причина очереди %s', (state, reason) => {
-    expect(formOf({ ...report([]), state }, HOST)).toEqual({ kind: 'manual', reason, host: HOST });
+    expect(formOf({ ...report([]), state }, HOST, 'Acme')).toEqual({ kind: 'manual', reason, host: HOST });
   });
 });
 
 it('форма помнит площадку по отчёту, а не по имени хоста', () => {
-  const read = formOf({ ...report([name]), adapter: 'teamtailor' }, 'careers.acme.example');
+  const read = formOf({ ...report([name]), adapter: 'teamtailor' }, 'careers.acme.example', 'Acme');
   expect(read).toMatchObject({ adapter: 'teamtailor' });
 });
 
@@ -311,5 +311,39 @@ describe('B922: форма уходит без нажатия кандидата
   it('обязательная рассылка узнаётся уже при чтении формы', () => {
     const news = { ...gdpr, label: 'Subscribe me to your newsletter' };
     expect(form(name, news)).toMatchObject({ kind: 'manual', consent: true });
+  });
+
+  const news = field('id:news', 'Receive our newsletter?', {
+    kind: 'radio',
+    required: false,
+    options: ['Yes', 'No'].map((label) => ({ value: label, label })),
+  });
+  const heldNews = (options = news.options) => {
+    const list = { ...news, options };
+    let held = options[0]!.value;
+    desktop.fillAtsForm.mockImplementation(async (_: string, entries: readonly AtsEntry[]) => {
+      held = entries.find(({ key }) => key === list.key)?.value ?? held;
+      const own = entries.map(({ key, value, file }) => [key, file?.name ?? value]);
+      return {
+        results: Object.fromEntries(entries.map(({ key }) => [key, 'set'])),
+        values: { 'id:name': 'Марина', 'id:resume': 'cv.pdf', ...Object.fromEntries(own), 'id:news': held },
+      };
+    });
+    return list;
+  };
+
+  it('страница заранее выбрала рассылку: стоит «нет», отклик уходит', async () => {
+    const list = heldNews();
+    expect((await run(form(name, resume, list))).kind).toBe('sent');
+    expect(desktop.fillAtsForm).toHaveBeenLastCalledWith('v1', [{ key: 'id:news', value: 'No' }]);
+  });
+
+  it('снять рассылку нечем: кнопка не нажата, форма у кандидата', async () => {
+    const list = heldNews([{ value: 'Weekly', label: 'Weekly' }]);
+    expect(await run(form(name, resume, list), { automatic: true })).toMatchObject({
+      kind: 'manual',
+      consent: true,
+    });
+    expect(desktop.submitAtsForm).not.toHaveBeenCalled();
   });
 });

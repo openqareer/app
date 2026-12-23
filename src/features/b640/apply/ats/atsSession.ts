@@ -92,10 +92,14 @@ export type Opened =
   { readonly kind: 'form'; readonly form: AtsForm; readonly facts: IdentityFacts } | AtsManual;
 
 /** Кандидат открывает форму: окно за ним, только пока в нём есть что заполнять. */
-export function openForm(vacancyId: string, address: AtsAddress): Promise<Opened> {
+export function openForm(
+  vacancyId: string,
+  address: AtsAddress,
+  employer: string,
+): Promise<Opened> {
   return inWindow(async () => {
     releaseCandidateWindow();
-    const opened = await readFormAt(vacancyId, address);
+    const opened = await readFormAt(vacancyId, address, employer);
     if (opened.kind === 'form') keepForCandidate();
     return opened;
   });
@@ -119,12 +123,16 @@ export function closeCandidateWindow(): Promise<void> {
 }
 
 /** Открыть форму, когда окно уже наше. */
-export async function readFormAt(vacancyId: string, address: AtsAddress): Promise<Opened> {
+export async function readFormAt(
+  vacancyId: string,
+  address: AtsAddress,
+  employer: string,
+): Promise<Opened> {
   const facts = await loadAtsFacts();
   try {
     const report = await desktop.openAtsForm(vacancyId, address.url);
     if (!report) throw new Error('ats_no_answer');
-    const form = formOf(report, address.host);
+    const form = formOf(report, address.host, employer);
     return 'kind' in form ? form : { kind: 'form', form, facts };
   } catch (reason) {
     if (isUnknownForm(reason)) return { kind: 'manual', reason: 'other', host: address.host };

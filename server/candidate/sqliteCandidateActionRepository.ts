@@ -442,6 +442,15 @@ export class SqliteCandidateActionRepository {
     return true;
   }
 
+  /** B922: действие с неизвестным исходом точно не состоялось. */
+  discardAttemptedReceipt(candidateId: string, id: string): void {
+    this.database
+      .prepare(
+        "DELETE FROM candidate_action_receipts WHERE candidate_id = ? AND id = ? AND status = 'attempted'",
+      )
+      .run(candidateId, id);
+  }
+
   /** B922: пачка без квитанций осталась от сбоя: по ней ничего не отправлялось. */
   discardEmptyBatch(candidateId: string, id: string): void {
     this.database

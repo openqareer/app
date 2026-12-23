@@ -51,10 +51,9 @@ describe('автоотклик через форму работодателя', 
   it('кандидат отправляет форму сам: этот отклик из очереди уже не уйдёт', async () => {
     const harness = setup(ALL);
     const item = queue(harness, 'site', '1');
-    expect(harness.service.takeByHand('alice', '1', at(1))).toBe(true);
+    expect(harness.service.takeByHand('alice', '1', false, at(1))).toBe('taken');
     expect(harness.repository.getQueueItem('alice', item.id)?.status).toBe('removed');
-    expect(harness.service.takeByHand('alice', '1', at(1))).toBe(true);
-    expect(harness.service.takeByHand('alice', 'другая', at(1))).toBe(true);
+    expect(harness.service.takeByHand('alice', 'другая', false, at(1))).toBe('taken');
     await harness.claim(1, ALL);
     expect((await harness.claim(5, ALL)).task).toBeNull();
   });
@@ -64,11 +63,35 @@ describe('автоотклик через форму работодателя', 
     const item = queue(harness, 'site', '1');
     await harness.claim(0, ALL);
     expect((await harness.claim(2, ALL)).task).not.toBeNull();
-    expect(harness.service.takeByHand('alice', '1', at(3))).toBe(false);
+    expect(harness.service.takeByHand('alice', '1', false, at(3))).toBe('running');
     expect(harness.repository.getQueueItem('alice', item.id)?.status).toBe('approved');
     // Исход так и не пришёл: отклик закрыт как неизвестный и сам не повторится.
-    expect(harness.service.takeByHand('alice', '1', at(20))).toBe(true);
+    expect(harness.service.takeByHand('alice', '1', false, at(20))).toBe('unknown');
     expect(harness.repository.getQueueItem('alice', item.id)?.status).toBe('attempted');
+    expect(harness.service.takeByHand('alice', '1', true, at(21))).toBe('taken');
+  });
+
+  it('второй компьютер: исход первого неизвестен, повтор — только по слову кандидата', () => {
+    const { service } = setup(ALL);
+    expect(service.takeByHand('alice', '1', false, at(1))).toBe('taken');
+    expect(service.takeByHand('alice', '1', false, at(2))).toBe('unknown');
+    expect(service.takeByHand('alice', '1', true, at(3))).toBe('taken');
+    service.settleByHand('alice', '1', false, at(4));
+    expect(service.takeByHand('alice', '1', false, at(5))).toBe('taken');
+    service.settleByHand('alice', '1', true, at(6));
+    service.settleByHand('alice', '1', false, at(7));
+    expect(service.takeByHand('alice', '1', false, at(8))).toBe('sent');
+    expect(service.takeByHand('alice', '1', true, at(9))).toBe('sent');
+  });
+
+  it('ручная отправка без подтверждения: автоотклик эту вакансию не берёт', async () => {
+    const harness = setup(ALL);
+    harness.service.takeByHand('alice', '1', false, at(0));
+    const item = queue(harness, 'site', '1');
+    queue(harness, 'site', '2');
+    await harness.claim(0, ALL);
+    expect((await harness.claim(2, ALL)).task).toMatchObject({ vacancyId: '2' });
+    expect(harness.repository.getQueueItem('alice', item.id)?.status).toBe('removed');
   });
 
   it('форма больше не узнаётся: отклик выходит из очереди, следующий уходит', async () => {

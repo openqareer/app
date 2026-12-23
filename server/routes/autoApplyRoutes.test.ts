@@ -333,6 +333,15 @@ describe('автоотклики приложению', () => {
     await h.post(resultUrl(task.taskId), { outcome: 'failed', failureCode: 'apply_running' }, 'flagged.test');
     expect((await h.post(TAKEN, { vacancyId: 'c1' }, 'flagged.test')).json().data).toEqual({ taken: true });
     expect(h.repository.getQueueItem(h.candidateId, h.item.id)?.status).toBe('removed');
+    const again = await h.post(TAKEN, { vacancyId: 'c1' }, 'flagged.test');
+    expect([again.statusCode, again.json().error.code]).toEqual([409, 'auto_apply_unconfirmed']);
+    expect((await h.post(TAKEN, { vacancyId: 'c1', repeat: true }, 'flagged.test')).statusCode).toBe(200);
+    expect((await h.post(`${TAKEN}/result`, { vacancyId: 'c1' }, 'flagged.test')).statusCode).toBe(400);
+    expect((await h.post(`${TAKEN}/result`, { vacancyId: 'c1', sent: false }, 'flagged.test')).statusCode).toBe(200);
+    expect((await h.post(TAKEN, { vacancyId: 'c1' }, 'flagged.test')).statusCode).toBe(200);
+    await h.post(`${TAKEN}/result`, { vacancyId: 'c1', sent: true }, 'flagged.test');
+    const sent = await h.post(TAKEN, { vacancyId: 'c1', repeat: true }, 'flagged.test');
+    expect([sent.statusCode, sent.json().error.code]).toEqual([409, 'auto_apply_sent']);
   });
 
   it('чужое задание и лишние поля не принимаются', async () => {

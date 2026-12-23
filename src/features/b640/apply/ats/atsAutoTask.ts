@@ -74,6 +74,11 @@ function guarded(
   maySend: () => Promise<boolean>,
 ): AtsRunDeps {
   const { journal } = ATS_DEPS;
+  const allowed = async (): Promise<void> => {
+    if (await maySend().catch(() => false)) return;
+    seen.refused = true;
+    throw new Error('auto_apply_refused');
+  };
   return {
     ...ATS_DEPS,
     journal: {
@@ -93,11 +98,13 @@ function guarded(
       nextAtsStep: async () => {
         throw new Error('form_many_pages');
       },
+      // Многие формы забирают файл, как только он выбран: разрешение нужно уже для заполнения.
+      fillAtsForm: async (...request) => {
+        await allowed();
+        return ATS_DEPS.desktop.fillAtsForm(...request);
+      },
       submitAtsForm: async (...request) => {
-        if (!(await maySend().catch(() => false))) {
-          seen.refused = true;
-          throw new Error('auto_apply_refused');
-        }
+        await allowed();
         // Ответ потерян или команда упала — нажатие могло быть.
         seen.pressed = true;
         const receipt = await submit(...request);
@@ -184,7 +191,7 @@ async function run(
   try {
     const address = knownAtsAddress(task.url);
     if (!address) return notSent('form_not_opened');
-    const opened = await sources.open(task.vacancyId, address);
+    const opened = await sources.open(task.vacancyId, address, task.company);
     return opened.kind === 'manual'
       ? manualResult(opened)
       : await fillAndSend(task, opened, maySend, sources);

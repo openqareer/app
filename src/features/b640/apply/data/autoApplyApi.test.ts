@@ -12,10 +12,20 @@ const answer = (status: number, body: unknown) =>
 describe('B922: кандидат отправляет форму сам', () => {
   it('автоотклик снят или автооткликов нет: нажимать можно', async () => {
     answer(200, { data: { taken: true } });
-    await expect(takeFromAutoApply('v1')).resolves.toBeUndefined();
+    await expect(takeFromAutoApply('v1')).resolves.toBe('taken');
     expect(fetchMock.mock.calls[0]![1]).toMatchObject({ method: 'POST', body: '{"vacancyId":"v1"}' });
     answer(404, { error: { code: 'route_not_found', message: 'Такого API-маршрута нет.' } });
-    await expect(takeFromAutoApply('v1')).resolves.toBeUndefined();
+    await expect(takeFromAutoApply('v1')).resolves.toBe('taken');
+  });
+
+  it('отклик мог уйти раньше: повтор — по слову кандидата', async () => {
+    answer(409, { error: { code: 'auto_apply_unconfirmed', message: 'Отклик не подтверждён' } });
+    await expect(takeFromAutoApply('v1')).resolves.toBe('unknown');
+    answer(409, { error: { code: 'auto_apply_sent', message: 'Отклик отправлен' } });
+    await expect(takeFromAutoApply('v1', true)).resolves.toBe('sent');
+    answer(200, { data: { taken: true } });
+    await takeFromAutoApply('v1', true);
+    expect(fetchMock.mock.lastCall![1]).toMatchObject({ body: '{"vacancyId":"v1","repeat":true}' });
   });
 
   it('отклик уже отправляется или сервер не ответил: нажимать нельзя', async () => {

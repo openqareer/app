@@ -49,19 +49,33 @@ export async function sendAutoApplyResult(taskId: string, report: AutoApplyRepor
   await readDataObject<{ recorded: boolean }>(await postTask(taskId, 'result', report));
 }
 
+const isCode = (error: unknown, code: string): boolean => error instanceof CoachApiError && error.code === code;
+
+const postTaken = (path: string, body: unknown): Promise<Response> =>
+  apiFetch(`${BASE}/${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+
 /**
- * Кандидат отправляет форму сам: автоотклик на эту вакансию снимается до нажатия. Ошибка — нажимать
- * нельзя: отклик мог уйти с другого компьютера. Без автооткликов снимать нечего.
+ * Кандидат отправляет форму сам: автоотклик на эту вакансию снимается до нажатия. `sent` — он
+ * уже ушёл, `unknown` — мог уйти, в том числе с другого компьютера: повтор — только с `isRepeat`, по слову кандидата.
+ * Ошибка — нажимать нельзя. Без автооткликов снимать нечего.
  */
-export async function takeFromAutoApply(vacancyId: string): Promise<void> {
+export async function takeFromAutoApply(vacancyId: string, isRepeat = false): Promise<'taken' | 'sent' | 'unknown'> {
   try {
-    const response = await apiFetch(`${BASE}/taken`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ vacancyId }),
-    });
-    await readDataObject<{ taken: boolean }>(response);
+    const body = isRepeat ? { vacancyId, repeat: true } : { vacancyId };
+    await readDataObject<{ taken: boolean }>(await postTaken('taken', body));
   } catch (error: unknown) {
-    if (!(error instanceof CoachApiError && error.code === 'route_not_found')) throw error;
+    if (isCode(error, 'auto_apply_sent')) return 'sent';
+    if (isCode(error, 'auto_apply_unconfirmed')) return 'unknown';
+    if (!isCode(error, 'route_not_found')) throw error;
   }
+  return 'taken';
+}
+
+/** Исход своей отправки. Не дошёл до сервера — там остаётся «мог уйти», и повтор спросит кандидата. */
+export async function settleByHand(vacancyId: string, isSent: boolean): Promise<void> {
+  await postTaken('taken/result', { vacancyId, sent: isSent }).catch(() => undefined);
 }

@@ -49,7 +49,10 @@ const resultSchema = z
     claimId: z.string().datetime().optional(),
   })
   .strict();
-const takenSchema = z.object({ vacancyId: z.string().min(1).max(200) }).strict();
+const vacancyId = z.string().min(1).max(200);
+/** `repeat` — кандидат подтвердил, что прежний отклик не ушёл. */
+const takenSchema = z.object({ vacancyId, repeat: z.literal(true).optional() }).strict();
+const byHandSchema = z.object({ vacancyId, sent: z.boolean() }).strict();
 const checkSchema = z.object({ claimId: z.string().datetime() }).strict();
 
 interface Who {
@@ -134,10 +137,28 @@ const takeByHand = async (deps: Bound, request: FastifyRequest, reply: FastifyRe
   if (!body.success) {
     return sendError(reply, request, 400, 'invalid_auto_apply_taken', t('Неверный запрос.'), false);
   }
-  if (!deps.autoApply.takeByHand(who.candidateId, body.data.vacancyId)) {
+  const take = deps.autoApply.takeByHand(who.candidateId, body.data.vacancyId, body.data.repeat);
+  if (take === 'unknown') {
+    return sendError(reply, request, 409, 'auto_apply_unconfirmed', t('Отклик не подтверждён'), false);
+  }
+  if (take === 'sent') {
+    return sendError(reply, request, 409, 'auto_apply_sent', t('Отклик отправлен'), false);
+  }
+  if (take === 'running') {
     return sendError(reply, request, 409, 'auto_apply_running', t('Отклик на эту вакансию уже отправляется.'), true);
   }
   return { data: { taken: true }, meta: { requestId: request.id } };
+};
+
+const settleByHand = async (deps: Bound, request: FastifyRequest, reply: FastifyReply) => {
+  const who = await candidateOf(deps, request, reply);
+  if (!who) return reply;
+  const body = byHandSchema.safeParse(request.body);
+  if (!body.success) {
+    return sendError(reply, request, 400, 'invalid_auto_apply_taken', t('Неверный запрос.'), false);
+  }
+  deps.autoApply.settleByHand(who.candidateId, body.data.vacancyId, body.data.sent);
+  return { data: { recorded: true }, meta: { requestId: request.id } };
 };
 
 /** Что показать в «Откликах»; `null` — автоотклики из приложения этому кандидату не включены. */
@@ -159,6 +180,7 @@ export function registerAutoApplyRoutes(
   const limit = { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } };
   app.post(`${base}/claim`, limit, withDeps(bound, claimTask));
   app.post(`${base}/taken`, limit, withDeps(bound, takeByHand));
+  app.post(`${base}/taken/result`, limit, withDeps(bound, settleByHand));
   app.post(`${base}/:taskId/check`, limit, withDeps(bound, checkTask));
   app.post(`${base}/:taskId/result`, limit, withDeps(bound, settleTask));
   return (candidateId, username) =>

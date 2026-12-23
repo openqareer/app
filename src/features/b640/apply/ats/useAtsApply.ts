@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ManualApplyReason } from '../../../../../shared/manualApply';
 import type { ApprovedVacancyLetterResult } from '../../../vacancies/vacancyLetterApi';
-import { takeFromAutoApply } from '../data/autoApplyApi';
+import { settleByHand, takeFromAutoApply } from '../data/autoApplyApi';
 import type { QuestionnaireState } from '../FormStep';
 import { answerOf, type AnswerDraft } from '../model/formModel';
-import { closeAtsForm, readAtsOutcome, releaseAtsAttempt } from './atsDesktop';
+import { closeAtsForm, readAtsAttempt, readAtsOutcome, releaseAtsAttempt } from './atsDesktop';
 import { askedFields, atsFormInput, isOffList, missingAnswers, questionIdOf } from './atsQuestions';
 import { allFields, isOffTarget, type AtsRunResult } from './atsRun';
 import {
@@ -92,6 +92,8 @@ interface Core {
   readonly inFlight: Box<boolean>;
   /** Форма ждёт кандидата: уход с экрана её не закрывает. */
   readonly held: Box<boolean>;
+  /** Кандидат подтвердил, что прежний отклик не ушёл: следующая отправка — повтор. */
+  readonly repeat: Box<boolean>;
   readonly session: AtsSession | null;
   readonly show: (next: AtsApplyState) => void;
   /** Вопросы формы встают в «Анкету»; ответ не из списка стирается. */
@@ -118,6 +120,7 @@ function useCore(
   const inFlight = useRef(false);
   const alive = useRef(true);
   const held = useRef(false);
+  const repeat = useRef(false);
   const show = useCallback(
     (next: AtsApplyState) => {
       if (alive.current) setState(next);
@@ -142,13 +145,13 @@ function useCore(
     [show],
   );
   const dropSession = useCallback(() => setSession(null), []);
-  return { latest, alive, inFlight, held, session, show, takeForm, dropSession, reject, toManual };
+  return { latest, alive, inFlight, held, repeat, session, show, takeForm, dropSession, reject, toManual };
 }
 
 /** Открыть форму; прежнее нажатие показывает свой итог вместо неё. */
 function useOpen({ latest, alive, show, takeForm, toManual }: Core): () => Promise<void> {
   return useCallback(async () => {
-    const { address, vacancyId } = latest.current;
+    const { address, vacancyId, employer } = latest.current;
     if (!address) return;
     show({ kind: 'reading' });
     try {
@@ -159,7 +162,7 @@ function useOpen({ latest, alive, show, takeForm, toManual }: Core): () => Promi
         show(prior);
         return;
       }
-      const opened = await openForm(vacancyId, address);
+      const opened = await openForm(vacancyId, address, employer);
       if (!alive.current) return;
       if (opened.kind === 'manual') {
         toManual(opened.reason, opened.host);
@@ -227,6 +230,9 @@ async function finish(core: Core, result: AtsRunResult, current: AtsSession): Pr
   return show(result);
 }
 
+/** Отклик точно не ушёл: ни одной кнопки отправки форма не приняла. */
+const NOT_SENT: ReadonlySet<AtsRunResult['kind']> = new Set(['ask', 'manual', 'refused', 'failed']);
+
 async function sendNow(core: Core, open: () => Promise<void>): Promise<void> {
   const { session: current, latest, show } = core;
   // Форма отказала или потеряна: она читается заново, дальше — снова по команде кандидата.
@@ -236,9 +242,23 @@ async function sendNow(core: Core, open: () => Promise<void>): Promise<void> {
   const { vacancyId, employer, approved, letterText, questionnaire } = latest.current;
   if (!approved) return show({ kind: 'failed' });
   let result: AtsRunResult = { kind: 'failed' };
+  let isTaken = false;
   try {
     if (!(await mandateAccepted())) return show({ kind: 'mandate' });
-    await takeFromAutoApply(vacancyId);
+    const taken = await takeFromAutoApply(vacancyId, core.repeat.current);
+    if (taken === 'sent' || taken === 'unknown') {
+      core.dropSession();
+      closeWindow();
+    }
+    if (taken === 'sent') {
+      show({ kind: 'sent', receipt: { host: current.form.host, path: '', pressedAtMs: null } });
+      return latest.current.onSent().catch(() => undefined);
+    }
+    if (taken === 'unknown') {
+      return show({ kind: 'unconfirmed', host: current.form.host, live: false });
+    }
+    core.repeat.current = false;
+    isTaken = true;
     const { draft } = questionnaire;
     result = await inCandidateWindow(() =>
       sendSession(current, { vacancyId, employer, approved, letterText, draft }),
@@ -246,6 +266,8 @@ async function sendNow(core: Core, open: () => Promise<void>): Promise<void> {
   } catch (reason) {
     if (isOffTarget(reason)) result = { kind: 'manual', reason: 'other', host: current.form.host };
   }
+  const isSent = result.kind === 'sent';
+  if (isTaken && (isSent || NOT_SENT.has(result.kind))) await settleByHand(vacancyId, isSent);
   return finish(core, result, current);
 }
 
@@ -262,6 +284,7 @@ function useCandidateWindow(
     onConfirmed: ({ host, path, pressedAtMs }) => {
       setState({ kind: 'sent', receipt: { host, path, pressedAtMs } });
       closeWindow();
+      void settleByHand(latest.current.vacancyId, true);
       void latest.current.onSent().catch(() => undefined);
     },
   });
@@ -283,6 +306,7 @@ async function dropCodeAttempt(
       await inWindow(closeAtsForm);
       releaseCandidateWindow();
       await releaseAtsAttempt(vacancyId);
+      await settleByHand(vacancyId, false);
       if (leave) return leave();
     }
     await open();
@@ -332,7 +356,9 @@ export function useAtsApply(input: AtsApplyInput): AtsApplyControls {
     showForm,
     sendCode,
     again: async () => {
-      await releaseAtsAttempt(input.vacancyId);
+      // Отклик мог уйти с другого компьютера: здесь своей попытки тогда нет.
+      if (await readAtsAttempt(input.vacancyId)) await releaseAtsAttempt(input.vacancyId);
+      core.repeat.current = true;
       await open();
     },
     againFromCode: () => dropCodeAttempt(input.vacancyId, open),
