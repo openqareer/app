@@ -380,3 +380,67 @@ describe('B891: карточка без живых вакансий закрыв
     expect(asked).toEqual([]);
   });
 });
+
+describe('B891: выжимка карточки, чей текст пришёл после сведения', () => {
+  const bare = vacancy('src-test-a', '');
+  const arrived = { ...bare, fullDescription: text('Пришедшая', 8) };
+  const receive = () => store.replaceSourceSlice(bare.provenance.sourceId, [arrived]);
+
+  it('круг по каталогу берёт живую запись Oracle с пустой выжимкой и текстом в пуле', () => {
+    const oracle = vacancy('ats-oracle-test', '');
+    const full = { ...oracle, fullDescription: text('Пришедшая', 8) };
+    seed([oracle]);
+    store.replaceSourceSlice(oracle.provenance.sourceId, [full]);
+    const summaryOf = () =>
+      database.prepare('SELECT summary FROM catalog_entries').get() as { summary: string };
+    expect(summaryOf().summary).toBe('');
+
+    expect(records().step()).toMatchObject({ replaced: 1 });
+
+    expect(summaryOf().summary).toBe(full.fullDescription.slice(0, 300));
+  });
+
+  it('остальные площадки круг не переписывает: пустых выжимок там сотни тысяч', () => {
+    seed([bare]);
+    receive();
+
+    expect(records().step()).toMatchObject({ replaced: 0 });
+    expect(card().summary).toBe('');
+  });
+
+  it('пришедший текст ставит склейку в срочную очередь, не дожидаясь круга', () => {
+    seed([bare]);
+    const step = records();
+    step.step();
+    receive();
+
+    store.textArrived(arrived.id);
+
+    expect(step.step()).toMatchObject({ replaced: 1 });
+    expect(card().summary).toBe(arrived.fullDescription.slice(0, 300));
+  });
+
+  it('текст участника склейки тоже ставит её в очередь', () => {
+    seed([bare, second]);
+    const step = records();
+    step.step();
+
+    store.textArrived(second.id);
+
+    expect(database.prepare('SELECT cluster_id FROM catalog_text_record_dirty').all()).toEqual([
+      { cluster_id: CARD },
+    ]);
+  });
+
+  it('без текста в пуле карточка не переписывается, и повторно заполненная тоже', () => {
+    seed([bare]);
+    const steps = records();
+    expect(steps.step()).toMatchObject({ replaced: 0 });
+    receive();
+    store.textArrived(arrived.id);
+    steps.step();
+    store.textArrived(arrived.id);
+
+    expect(steps.step()).toMatchObject({ replaced: 0 });
+  });
+});
