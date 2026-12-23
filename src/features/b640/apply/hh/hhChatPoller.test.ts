@@ -3,6 +3,7 @@ import type { ChatRequestTask } from '../../../../../shared/applicationChat';
 import { claimChatRequest, listChatRequests, reportChatRequest } from '../data/applicationChatApi';
 import { logConnectorDiagnostic } from '../../../connections/connectorSession';
 import { runHhChatRequestsOnce, type HhChatDriver } from './hhChatPoller';
+import { noteHhFailure } from '../../../connections/hhVpn';
 
 vi.mock('../data/applicationChatApi', () => ({
   claimChatRequest: vi.fn(),
@@ -12,6 +13,7 @@ vi.mock('../data/applicationChatApi', () => ({
 }));
 
 vi.mock('../../../connections/connectorSession', () => ({ logConnectorDiagnostic: vi.fn() }));
+vi.mock('../../../connections/hhVpn', () => ({ noteHhFailure: vi.fn() }));
 
 const diagnostic = vi.mocked(logConnectorDiagnostic);
 const list = vi.mocked(listChatRequests);
@@ -156,5 +158,16 @@ describe('B795 hhChatPoller', () => {
       'threw_hh_window__not_loaded',
     );
     expect(report).toHaveBeenCalledWith('r-1', 'failed');
+  });
+
+  it('B868: проверка VPN при отправке запоминается и просьба не повторяется сама', async () => {
+    queued('r-1', 'r-2');
+    claim.mockResolvedValue(task('r-1'));
+    const window = driver();
+    vi.mocked(window.send).mockRejectedValue('hh_vpn_check');
+    await runHhChatRequestsOnce(window);
+    expect(noteHhFailure).toHaveBeenCalledWith('hh_vpn_check');
+    expect(report).toHaveBeenCalledWith('r-1', 'failed');
+    expect(window.send).toHaveBeenCalledTimes(1);
   });
 });

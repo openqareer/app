@@ -1,6 +1,7 @@
 import { clockTime } from '../../../../../shared/i18n/dates';
 import { t } from '../../../../../shared/i18n/t';
 import type { B640HhRaiseState } from '../../../../../shared/b640HhRaise';
+import { hhVpnText } from '../../../connections/hhVpn';
 
 export type HhRaiseLine =
   | { readonly state: 'off' }
@@ -28,8 +29,10 @@ export function lineOf(view: B640HhRaiseState, now: number = Date.now()): HhRais
   }
   // «Ещё рано» — не сбой: hh.ru поднимет резюме в следующий срок.
   const tooEarly = view.lastResult?.reason === 'too_early';
-  if (view.lastResult?.status === 'error' && !tooEarly)
-    return { state: 'err', text: t('Не поднято'), action: 'retry' };
+  if (view.lastResult?.status === 'error' && !tooEarly) {
+    const text = view.lastResult.reason === 'vpn_check' ? hhVpnText() : t('Не поднято');
+    return { state: 'err', text, action: 'retry' };
+  }
   if (view.lastRaisedAt) {
     const nextAt = ahead(view.nextRaiseAt, now);
     const time = clock(view.lastRaisedAt);

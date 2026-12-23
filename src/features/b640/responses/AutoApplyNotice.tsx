@@ -108,6 +108,7 @@ const RESUMED_BY_HAND: ReadonlySet<AutoApplyAction> = new Set([
   'linkedin_sign_in',
   'linkedin_captcha',
   'linkedin_language',
+  'hh_vpn',
   'continue',
   'consent',
   'plan',
@@ -131,7 +132,7 @@ function StopLine({ notice, ...props }: NoticeProps & { readonly notice: Extract
           ) : null}
           {RESUMED_BY_HAND.has(action) ? (
             <Button size="sm" busy={busy} onClick={() => run(() => resumeCandidateAutomation(notice.platform))}>
-              {t('Продолжить')}
+              {action === 'hh_vpn' ? t('Повторить') : t('Продолжить')}
             </Button>
           ) : null}
         </>

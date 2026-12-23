@@ -1,3 +1,4 @@
+import { HH_VPN_CHECK, isHhVpnCheck } from '../../../shared/hhVpnCheck';
 import type { SessionPageResult } from './connectorSession';
 
 /**
@@ -41,9 +42,11 @@ export async function captureSignedInPage<T>(
   const wait = options.waitBeforeRetry ?? defaultRetryWait;
   for (let attempt = 0; attempt < CAPTURE_ATTEMPTS; attempt += 1) {
     if (attempt > 0) await wait(attempt);
-    const page = await options
-      .read()
-      .catch((): SessionPageResult => ({ ok: false }));
+    const page = await options.read().catch((reason: unknown): SessionPageResult => {
+      // B868: проверку VPN повтором не пройти: причину видит человек.
+      if (isHhVpnCheck(reason)) throw new Error(HH_VPN_CHECK);
+      return { ok: false };
+    });
     if (!page.ok || !page.body) continue;
     if (options.isChallenge?.(page.body)) break;
     const captured = options.interpret({ ...page, body: page.body });

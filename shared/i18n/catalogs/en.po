@@ -7584,14 +7584,6 @@ msgid "Окно входа не найдено. Нажмите «Отмена» 
 msgstr "Couldn’t find the sign-in window. Select “Cancel” and connect again."
 
 #. js-lingui-explicit-id
-msgid "Открыть окно входа в hh.ru"
-msgstr "Open the hh.ru sign-in window"
-
-#. js-lingui-explicit-id
-msgid "Подключить снова"
-msgstr "Reconnect"
-
-#. js-lingui-explicit-id
 msgid "Показать окно"
 msgstr "Show window"
 
@@ -22540,6 +22532,10 @@ msgid "Подключение LinkedIn"
 msgstr "Connect LinkedIn"
 
 #. js-lingui-explicit-id
+msgid "Подключить снова"
+msgstr "Reconnect"
+
+#. js-lingui-explicit-id
 msgid "Сессия LinkedIn истекла. Войдите снова в открытом окне."
 msgstr "Your LinkedIn session has expired. Sign in again in the open window."
 
@@ -22702,6 +22698,14 @@ msgstr "The resume was read, but the server didn’t confirm it was saved to you
 #. js-lingui-explicit-id
 msgid "Страница выбранного резюме не прочиталась. Выберите другое резюме, повторите попытку или загрузите PDF-резюме."
 msgstr "The selected resume page couldn’t be read. Choose another resume, try again, or upload a PDF resume."
+
+#. js-lingui-explicit-id
+msgid "hh.ru не открывается через VPN. Выключите VPN для hh.ru и повторите."
+msgstr "hh.ru won’t open over a VPN. Turn off the VPN for hh.ru and try again."
+
+#. js-lingui-explicit-id
+msgid "Открыть окно входа в hh.ru"
+msgstr "Open the hh.ru sign-in window"
 
 #. js-lingui-explicit-id
 msgid "LinkedIn сейчас занят другим чтением. Повторите импорт через несколько минут."

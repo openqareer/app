@@ -99,6 +99,9 @@ pub struct SessionInspectionReport {
     pub login: bool,
     pub otp: bool,
     pub captcha: bool,
+    /// B868: hh.ru shows its VPN check instead of the page.
+    #[serde(default)]
+    pub vpn_check: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -2172,6 +2175,10 @@ async fn read_page(
         Err(_) => window.url().map(|url| url.to_string()).unwrap_or_default(),
     };
     read_diagnostic(app, request, "read", Some(first_path_segment(&final_url)));
+    // B868: a VPN check is not the page; the person turns the VPN off and repeats.
+    if request.platform == "hh" && is_hh_vpn_check(&final_url) {
+        return Err("hh_vpn_check".to_string());
+    }
 
     Ok(SessionPageReport {
         ok: !body.is_empty(),
@@ -2183,6 +2190,11 @@ async fn read_page(
 /// Opens the collapsed experience text of the candidate's own hh.ru resume.
 const HH_RESUME_EXPAND_SCRIPT: &str = include_str!("hh_resume_expand.js");
 const HH_RESUME_EXPAND_DELAY: Duration = Duration::from_millis(400);
+
+/// B868: hh.ru answers 451 at /vpncheeck instead of any page while it sees a VPN.
+fn is_hh_vpn_check(raw: &str) -> bool {
+    Url::parse(raw).is_ok_and(|url| url.path().starts_with("/vpncheeck"))
+}
 
 fn url_is_resume(raw: &str) -> bool {
     Url::parse(raw).is_ok_and(|url| url.path().starts_with("/resume/"))
@@ -2674,6 +2686,12 @@ pub fn append_connector_diagnostic(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_vpn_check_address_is_not_a_page() {
+        assert!(super::is_hh_vpn_check("https://hh.ru/vpncheeck?backurl=%2F"));
+        assert!(!super::is_hh_vpn_check("https://hh.ru/applicant/resumes"));
+    }
+
     #[test]
     fn markup_sketch_accepts_only_masked_ascii() {
         assert!(super::valid_markup_sketch(

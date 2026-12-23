@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { CoachApiError } from '../../../coach/apiClient';
 import type { HhForm, HhFormAnswer } from '../../../../../shared/hhCandidateSession';
 import { runHhApplyInSession, type HhDesktopReport } from './hhDesktop';
 import { desktopFailureCode, refusalOf, resultOf, type HhSendQuestion, type HhSendResult } from './hhSendModel';
 import { finishHhApply, startHhApply } from './hhSessionApi';
 import { stopHhWindowWatch, watchHhWindow } from './hhWindowWatch';
+import { hhVpnText, useHhVpnBlocked } from '../../../connections/hhVpn';
 
 export type HhApplyState =
   | { readonly kind: 'idle' }
@@ -118,9 +119,24 @@ async function sendOnce(
   return result;
 }
 
+/** B868: проверка VPN снята — прежний исход с этой причиной под активной кнопкой не висит. */
+function useClearVpnOutcome(setState: Dispatch<SetStateAction<HhApplyState>>): void {
+  const vpn = useHhVpnBlocked();
+  const wasBlocked = useRef(vpn);
+  useEffect(() => {
+    if (wasBlocked.current && !vpn) {
+      setState((shown) =>
+        shown.kind === 'error' && shown.text === hhVpnText() ? { kind: 'idle' } : shown,
+      );
+    }
+    wasBlocked.current = vpn;
+  }, [vpn, setState]);
+}
+
 /** Отклик через hh.ru от имени кандидата: подтверждение → отклик в его окне hh.ru → исход на месте. */
 export function useHhApply(input: HhApplyInput): HhApplyControls {
   const [state, setState] = useState<HhApplyState>({ kind: 'idle' });
+  useClearVpnOutcome(setState);
   const sending = state.kind === 'sending';
   const tickRef = useRef((seconds: number) =>
     setState((current) => (current.kind === 'sending' ? { kind: 'sending', seconds } : current)),
