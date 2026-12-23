@@ -397,8 +397,47 @@ export interface TitleRows {
   readonly next?: CatalogCursor;
 }
 
-/** Место перед самой свежей карточкой: список с начала. */
-const FROM_START: CatalogCursor = { publishedMs: Number.MAX_SAFE_INTEGER, key: '-' };
+/** Режим «начало слова», если в запросе вообще есть что дописывать. */
+const undecidedStart = (title: string): LastWord | undefined =>
+  unfinishedWord(title) === undefined ? undefined : 'start';
+
+interface Collecting {
+  readonly title: string;
+  readonly lastWord: LastWord | undefined;
+  readonly accepts: (row: TitleRow) => boolean;
+  readonly limit: number;
+  readonly stopScan: (examined: number) => boolean;
+}
+
+/**
+ * Карточки по порядку, пока не набралась страница. Без решения о слове не проходим карточку,
+ * которую оно может добавить; пока на странице пусто, решение принимается здесь — «начало слова».
+ */
+function collectTitleRows(source: Iterable<TitleRow>, asked: Collecting) {
+  let { lastWord } = asked;
+  let wanted = titleQuery(asked.title, lastWord);
+  const start = undecidedStart(asked.title);
+  const maybe = !lastWord && start ? titleQuery(asked.title, start) : undefined;
+  const matched: TitleRow[] = [];
+  let examined = 0;
+  let last: TitleRow | undefined;
+  let cut = false;
+  for (const row of source) {
+    cut = examined > 0 && asked.stopScan(examined);
+    if (cut) break;
+    if (maybe && !lastWord && !titleMatches(row.title, wanted) && titleMatches(row.title, maybe)) {
+      cut = matched.length > 0;
+      if (cut) break;
+      lastWord = start;
+      wanted = maybe;
+    }
+    examined += 1;
+    last = row;
+    if (titleMatches(row.title, wanted) && asked.accepts(row)) matched.push(row);
+    if (matched.length > asked.limit) break;
+  }
+  return { matched, last, cut, lastWord };
+}
 
 /** Откуда читать дальше: после последней карточки, с режимом слова, если он решён. */
 const cursorFrom = (row: TitleRow, lastWord: LastWord | undefined): CatalogCursor => ({
@@ -426,31 +465,20 @@ export function readTitleRows(
   const source = keyed ?? newestFirst(database, query);
   const ceiling = query.scanCap ?? TITLE_SCAN_ROWS;
   const scanUntil = keyed ? 0 : Math.max(deadline, performance.now() + TITLE_SCAN_MIN_MS);
-  // Без решения о слове не проходим карточку, которую оно может добавить: иначе она пропадёт.
-  const unsure = !lastWord && unfinishedWord(query.title!) !== undefined;
-  const maybe = unsure ? titleQuery(query.title!, 'start') : undefined;
-  const matched: TitleRow[] = [];
-  let examined = 0;
-  let last: TitleRow | undefined;
-  let cut = false;
-  for (const row of source) {
-    cut = !keyed && examined > 0 && (examined >= ceiling || performance.now() >= scanUntil);
-    cut ||= !!maybe && !titleMatches(row.title, wanted) && titleMatches(row.title, maybe);
-    if (cut) break;
-    examined += 1;
-    last = row;
-    if (titleMatches(row.title, wanted) && accepts(row)) matched.push(row);
-    if (matched.length > limit) break;
-  }
+  const read = collectTitleRows(source, {
+    title: query.title!,
+    lastWord,
+    accepts,
+    limit,
+    stopScan: (examined) => !keyed && (examined >= ceiling || performance.now() >= scanUntil),
+  });
+  const { matched, last, cut } = read;
   const rows = matched.slice(0, limit);
   // Компанию искали по ключам и не нашли: пустой список без «Показать ещё».
   const notFound = indexed !== null && rows.length === 0;
   const from = matched.length > limit ? rows.at(-1) : cut && !notFound ? last : undefined;
-  // Встали на первой же карточке: пусто не значит «таких нет», читать с того же места.
-  const next = from
-    ? cursorFrom(from, lastWord)
-    : cut && !notFound
-      ? (query.after ?? FROM_START)
-      : undefined;
+  // Не успели решить и на странице пусто — режим «начало слова» закрепляется: чтение идёт дальше.
+  const mode = read.lastWord ?? (rows.length === 0 ? undecidedStart(query.title!) : undefined);
+  const next = from ? cursorFrom(from, mode) : undefined;
   return { rows, ...(next ? { next } : {}) };
 }

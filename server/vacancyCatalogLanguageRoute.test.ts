@@ -322,6 +322,31 @@ describe('B918: каталог на других языках', () => {
     await cold.app.close();
   });
 
+  it('«Найти» ничего не пересчитывает по базе: каждое чтение идёт без COUNT', async () => {
+    const other = await build();
+    const read = vi.spyOn(other.engine, 'getPublicCatalogEntriesPage');
+    await other.app.inject({
+      method: 'GET',
+      url: `/vacancies/resolve.json?role=${encodeURIComponent('Фронтенд')}&roleSlug=frontend-developer&city=Berlin`,
+    });
+    expect(read.mock.calls.length).toBeGreaterThan(0);
+    expect(read.mock.calls.filter(([query]) => query.knownTotal === undefined)).toEqual([]);
+    await other.app.close();
+  });
+
+  it('счётчики «Найти» и страницы поиска раздельные: на 429 «Найти» страница ещё открывается', async () => {
+    const other = await build();
+    const call = (url: string) => other.app.inject({ method: 'GET', url });
+    for (const root of ['/vacancies', '/de/vacancies']) {
+      for (let turn = 0; turn < TITLE_SEARCH_MAX; turn += 1) {
+        await call(`${root}/resolve.json?role=Glas${turn}`);
+      }
+      expect((await call(`${root}/resolve.json?role=Glas`)).statusCode).toBe(429);
+      expect((await call(`${root}?title=Glas`)).statusCode).toBe(200);
+    }
+    await other.app.close();
+  });
+
   it('без входа поиск по названию из «Найти» ограничен по частоте, выбор с городом — нет', async () => {
     const other = await build();
     const call = (url: string) => other.app.inject({ method: 'GET', url });

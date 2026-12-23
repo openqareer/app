@@ -194,27 +194,48 @@ describe('поиск списка каталога по названию вак�
     return vi.spyOn(performance, 'now').mockImplementation(() => (clock += TITLE_REQUEST_MS));
   };
 
-  it('не успели посчитать слово — курсор не закрепляет «слово целое»: следующая страница решает заново', () => {
-    const { page } = open([['Product Manager'], ['Vitrier Monteur']]);
-    const slow = coldDisk();
-    const first = page({ limit: 5, title: 'monteu' });
-    expect(first?.nextCursor).toBeDefined();
-    expect(first?.nextCursor).not.toHaveProperty('lastWord');
-    slow.mockRestore();
-    const rest = page({ limit: 5, title: 'monteu', after: first!.nextCursor });
-    expect([...ids(first), ...ids(rest)]).toEqual(['cluster-1']);
+  it('целое слово на странице есть, а подсчёт не успел: курсор не закрепляет режим', () => {
+    const { page } = open([['Monteu Vitrier'], ['Product Manager']]);
+    coldDisk();
+    const first = page({ limit: 1, title: 'monteu' });
+    const second = page({ limit: 1, title: 'monteu', after: first?.nextCursor });
+    expect([...ids(first), ...ids(second)]).toContain('cluster-0');
+    const cursor = ids(first).length > 0 ? first?.nextCursor : second?.nextCursor;
+    expect(cursor ?? {}).not.toHaveProperty('lastWord');
   });
 
-  it('пусто при непосчитанном слове — не «таких нет»: остаётся продолжение', () => {
+  it('пусто при непосчитанном слове: берётся начало слова и карточка отдаётся сразу', () => {
     const { page } = open([['Vitrier Monteur']]);
     expect(ids(page({ limit: 5, title: 'vitrier' }))).toEqual(['cluster-0']);
-    const slow = coldDisk();
-    const first = page({ limit: 5, title: 'vitrier monteu' });
-    expect(ids(first)).toEqual([]);
-    expect(first?.nextCursor).toBeDefined();
-    slow.mockRestore();
-    const after = first!.nextCursor;
-    expect(ids(page({ limit: 5, title: 'vitrier monteu', after }))).toEqual(['cluster-0']);
+    coldDisk();
+    expect(ids(page({ limit: 5, title: 'vitrier monteu' }))).toEqual(['cluster-0']);
+  });
+
+  it('подсчёт не успевает ни на одной странице: листание доходит до конца без повторов и пропусков', () => {
+    const { page } = open([
+      ['Monteu Vitrier'],
+      ['Product Manager'],
+      ['Vitrier Monteur'],
+      ['Product Owner'],
+      ['Monteuse'],
+      ['Monteu'],
+      ['Data Analyst'],
+      ['Monteur'],
+    ]);
+    coldDisk();
+    const query = { limit: 2, title: 'monteu' };
+    const seen: string[] = [];
+    let after: CatalogEntriesQuery['after'];
+    for (let pages = 0; pages < 30; pages += 1) {
+      const found = page({ ...query, ...(after ? { after } : {}) });
+      seen.push(...ids(found));
+      if (!found?.nextCursor) break;
+      // Курсор, равный входному, оставил бы «Показать ещё» на месте.
+      expect(found.nextCursor).not.toEqual(after);
+      after = found.nextCursor;
+    }
+    const all = ['cluster-0', 'cluster-2', 'cluster-4', 'cluster-5', 'cluster-7'];
+    expect([...seen].sort()).toEqual(all);
   });
 
   const SPECIAL: Titles = [

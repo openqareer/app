@@ -102,7 +102,10 @@ async function mount(variant: Variant, state: SearchState = {}, network: Network
     const list = document.getElementById(`cat-${kind}-l`)!;
     return list.hidden ? [] : [...list.querySelectorAll('li')].map((item) => item.textContent);
   };
-  return { assign, input, type, click, enter, settle, options };
+  /** Сколько раз спросили сервер, куда вести. */
+  const asked = () => fetch.mock.calls.filter(([url]) => url.includes('/resolve.json?')).length;
+  const button = () => document.querySelector('button[type=submit]')!;
+  return { assign, asked, button, input, type, click, enter, settle, options };
 }
 
 describe.each(VARIANTS)('поиск каталога: $name', (variant) => {
@@ -248,6 +251,44 @@ describe.each(VARIANTS)('поиск каталога: $name', (variant) => {
     page.click();
     await page.settle();
     expect(page.assign).toHaveBeenCalledWith(at('/paris?title=comptable'));
+  });
+
+  it('пока ответ идёт, кнопка занята; тот же текст второй раз не спрашивается, другой — да', async () => {
+    const page = await mount(variant, {}, { resolve: 'hang' });
+    page.type('role', 'comptable');
+    expect(page.button().hasAttribute('aria-busy')).toBe(false);
+    page.click();
+    expect(page.button().getAttribute('aria-busy')).toBe('true');
+    page.click();
+    page.enter('role');
+    await page.settle();
+    expect(page.asked()).toBe(1);
+    page.type('role', 'comptable senior');
+    page.enter('role');
+    expect(page.asked()).toBe(2);
+  });
+
+  it('сервер переспросил город: кнопка свободна, тот же текст можно отправить снова', async () => {
+    const page = await mount(variant);
+    page.type('city', 'Atlantis');
+    page.type('role', 'comptable');
+    page.click();
+    await page.settle();
+    expect(page.button().hasAttribute('aria-busy')).toBe(false);
+    page.click();
+    await page.settle();
+    expect(page.asked()).toBe(2);
+  });
+
+  it('сервер недоступен, город набран, но не выбран: переспрашиваем город, а не ищем везде', async () => {
+    const page = await mount(variant, {}, { resolve: 'down' });
+    page.type('city', 'Paris');
+    page.type('role', 'comptable');
+    page.click();
+    await page.settle();
+    expect(page.assign).not.toHaveBeenCalled();
+    expect(page.input('city').getAttribute('aria-invalid')).toBe('true');
+    expect(page.button().hasAttribute('aria-busy')).toBe(false);
   });
 
   it.each(['hang', 'down'] as const)(

@@ -55,7 +55,8 @@ export function registerCatalogResolveRoute(app: FastifyInstance, deps: RouteDep
     const engine = deps.multiSourceEngine;
     const listings = engine.getPublicCatalogListings() ?? [];
     const hasShortList = (place: string, role: string) =>
-      (engine.getPublicCatalogEntriesPage({ limit: 1, place, role })?.items.length ?? 0) > 0;
+      (engine.getPublicCatalogEntriesPage({ limit: 1, place, role, knownTotal: 0 })?.items.length ??
+        0) > 0;
     // Не дочитанный в срок поиск пуст, но с продолжением: считаем, что нашлось.
     const findsTitle = (title: string) => {
       const page = engine.getPublicCatalogEntriesPage({ limit: 1, title, knownTotal: 0 });

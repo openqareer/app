@@ -307,26 +307,48 @@
     );
   }
   /* The server decides where «Find» leads, so the outcome does not depend on how fast the
-   * suggestion list downloads. A second press replaces the first. */
+   * suggestion list downloads. A press with another text replaces the running one. */
   var turn = 0;
+  var button = form.querySelector('[type=submit]');
+  var pending = '';
+  function busy(query) {
+    pending = query;
+    if (query) button.setAttribute('aria-busy', 'true');
+    else button.removeAttribute('aria-busy');
+  }
+  /* A page brought back by «Back» is not waiting for anything. */
+  if (window.addEventListener) {
+    window.addEventListener('pageshow', function () {
+      busy('');
+    });
+  }
   form.addEventListener('submit', function (e) {
     e.preventDefault();
-    var mine = ++turn;
     var typed = role.input.value.trim();
     var query = pair('role', role) + '&' + pair('city', city);
     /* The page already searches titles for this text: search it again. */
     if (typed && typed === role.input.getAttribute('data-title')) query += '&keep=1';
+    if (query === pending) return;
+    var mine = ++turn;
+    busy(query);
     answer(base + '/resolve.json?' + query).then(
       function (to) {
         if (mine !== turn) return;
-        if (to.ask) return city.ask();
+        if (to.ask) {
+          busy('');
+          return city.ask();
+        }
         var place = to.place ? '/' + to.place : '';
         go(base + place + (to.role ? '/' + to.role : ''), to.title);
       },
       function () {
-        /* No answer: search the titles, in the city if it was picked from the list. */
+        if (mine !== turn) return;
+        busy('');
+        /* No answer: search the titles, in the city if it was picked from the list. A city
+         * that was typed but not picked is asked again, not dropped. */
         var picked = city.input.getAttribute('data-slug');
-        if (mine === turn) go(base + (picked ? '/' + picked : ''), typed);
+        if (!picked && city.input.value.trim()) return city.ask();
+        go(base + (picked ? '/' + picked : ''), typed);
       },
     );
   });
