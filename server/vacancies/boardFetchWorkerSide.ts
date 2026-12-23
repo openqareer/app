@@ -69,9 +69,11 @@ function useMainThreadRules(post: (reply: BoardReply) => void) {
       post({ kind: 'gate-acquire', gate, provider, robotsDelayMs });
     };
     await inStage('queue_ats', () => gates.wait(send, syncAbortSignal(), () => release()));
-    const startedAt = Date.now();
+    let startedAt = Date.now();
     try {
-      const result = await request();
+      const result = await request((atMs) => {
+        startedAt = atMs;
+      });
       release({ startedAt });
       return result;
     } catch (error) {

@@ -136,8 +136,9 @@ async function requestText(
   if (!isPublicHost(parsed) || !(await resolvesPublic(parsed.hostname))) return null;
   if ((await robotsFor(fetchImpl).policyFor(url)).verdict !== 'allowed') return null;
   if (!(await resolvesPublic(parsed.hostname))) return null;
-  return withAtsRequest(provider, async () => {
+  return withAtsRequest(provider, async (startedAt) => {
     if (!(await resolvesPublic(parsed.hostname))) return '';
+    startedAt(Date.now());
     const response = await fetchImpl(url, {
       ...init,
       headers: {
