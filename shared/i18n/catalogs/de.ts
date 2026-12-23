@@ -1248,6 +1248,10 @@
 "Список предложений изменился. Обновите экран.":["Die Vorschläge haben sich geändert. Laden Sie die Seite neu."],\
 "Список фактов изменился.":["Die Liste der Fakten hat sich geändert."],\
 "Фактов для добавления нет.":["Es gibt keine Fakten zum Hinzufügen."],\
+"Вы запросили удаление данных: вход закрыт, {day} они сотрутся. Чтобы вернуть аккаунт, напишите на privacy@openqareer.com.":["Sie haben die Löschung Ihrer Daten beantragt: Die Anmeldung ist gesperrt, die Daten werden am ",["day"]," gelöscht. Um Ihr Konto zurückzuerhalten, schreiben Sie an privacy@openqareer.com."],\
+"Проверьте формат и длину переданных данных.":["Prüfen Sie Format und Länge Ihrer Eingaben."],\
+"Сервис не завершил запрос. Повторите попытку позже.":["Die Anfrage konnte nicht abgeschlossen werden. Versuchen Sie es später erneut."],\
+"Хранилище занято обновлением вакансий. Повторите через несколько секунд.":["Die Stellenangebote werden gerade aktualisiert. Versuchen Sie es in einigen Sekunden erneut."],\
 "Список вакансий не распознан.":["Die Liste der Stellen konnte nicht gelesen werden."],\
 "Введите 6 цифр из письма.":["Geben Sie die 6 Ziffern aus der E-Mail ein."],\
 "Документы обновились, пока была открыта страница. Обновите страницу и примите действующую редакцию.":["Die Dokumente wurden aktualisiert, während die Seite geöffnet war. Laden Sie die Seite neu und akzeptieren Sie die aktuelle Fassung."],\

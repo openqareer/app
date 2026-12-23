@@ -5004,6 +5004,22 @@ msgid "Фактов для добавления нет."
 msgstr "Não há fatos para adicionar."
 
 #. js-lingui-explicit-id
+msgid "Вы запросили удаление данных: вход закрыт, {day} они сотрутся. Чтобы вернуть аккаунт, напишите на privacy@openqareer.com."
+msgstr "Você pediu a exclusão dos seus dados: o acesso está fechado e os dados serão apagados em {day}. Para recuperar a conta, escreva para privacy@openqareer.com."
+
+#. js-lingui-explicit-id
+msgid "Проверьте формат и длину переданных данных."
+msgstr "Verifique o formato e o tamanho dos dados informados."
+
+#. js-lingui-explicit-id
+msgid "Сервис не завершил запрос. Повторите попытку позже."
+msgstr "Não conseguimos concluir o pedido. Tente de novo mais tarde."
+
+#. js-lingui-explicit-id
+msgid "Хранилище занято обновлением вакансий. Повторите через несколько секунд."
+msgstr "As vagas estão sendo atualizadas. Tente de novo em alguns segundos."
+
+#. js-lingui-explicit-id
 msgid "Список вакансий не распознан."
 msgstr "Não foi possível ler a lista de vagas."
 
