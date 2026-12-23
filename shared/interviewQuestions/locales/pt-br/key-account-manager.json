@@ -1,0 +1,200 @@
+{
+  "slug": "key-account-manager",
+  "label": "Gerente de Contas-Chave (KAM)",
+  "questions": [
+    {
+      "id": "account-plan",
+      "kind": "professional",
+      "question": "Como você monta o plano de conta de um cliente estratégico?",
+      "checks": "Se você conduz a conta com estratégia ou só reage aos pedidos.",
+      "strong": "“Começo pelo retrato do cliente: metas do ano, estrutura de compras, quem decide, nossa participação nas compras dele e os concorrentes. Depois defino metas anuais: subir o share of wallet de 22% para 35%, abrir duas frentes novas e um contrato de 24 meses. Cada meta tem passos, prazos e responsáveis internos. A cada trimestre reviso e atualizo o plano.”",
+      "weak": "“Recebo os pedidos, processo e mantenho o cliente de bom humor.”",
+      "topic": "plano de contas"
+    },
+    {
+      "id": "segmentation",
+      "kind": "professional",
+      "question": "Como você decide quais clientes da carteira são realmente estratégicos?",
+      "checks": "Se você prioriza pela contribuição ao lucro, e não por quem faz mais barulho.",
+      "strong": "“Olho três parâmetros: volume de compras, margem e potencial de crescimento. Quem responde por 80% do faturamento é estratégico, mas separo também alguns em crescimento que vale desenvolver agora. A cada seis meses reviso a lista: uns vão para o atendimento padrão, outros sobem. O tempo segue isso: visitas e plano para os estratégicos, acompanhamento padrão para os demais.”",
+      "topic": "segmentação e priorização de clientes"
+    },
+    {
+      "id": "negotiations",
+      "kind": "professional",
+      "question": "Como você se prepara para negociar o contrato anual com um grande cliente?",
+      "checks": "Se você sabe negociar em vez de só ceder.",
+      "strong": "“Defino antes três coisas: o que quero, o que posso ceder e qual é o meu limite. Reúno dados do cliente: volumes, evolução, concorrentes, condições atuais. Alinho internamente os limites de desconto e prazo de pagamento. Na reunião, primeiro entendo as prioridades deles e depois proponho um pacote, não concessões soltas: volume em troca de preço, antecipação em troca de condições.”",
+      "weak": "“Vejo o que o cliente pede e tento não perdê-lo.”",
+      "topic": "negociação e contratos"
+    },
+    {
+      "id": "growth",
+      "kind": "professional",
+      "question": "Como você aumenta o faturamento de um cliente estratégico que já compra o principal de vocês?",
+      "checks": "Se você encontra novas frentes de crescimento dentro do cliente atual.",
+      "strong": "“Investigo o que o cliente compra de outros e por quê. Faço o mapa das áreas: onde já atuamos e onde não. Numa reunião com a liderança de uma área nova, mostro o case da área vizinha. No ano passado, levei um cliente a duas frentes adicionais e o faturamento cresceu 27% sem queda de margem.”",
+      "topic": "expansão de contas"
+    },
+    {
+      "id": "discount",
+      "kind": "professional",
+      "question": "O cliente exige 15% de desconto ou vai para o concorrente. O que você faz?",
+      "checks": "Se você protege a margem e distingue blefe de ameaça real.",
+      "strong": "“Primeiro verifico se há mesmo proposta de concorrente e comparo as condições: prazos, serviço, garantias. Calculo quanto perdemos com o desconto e com a saída do cliente. Não dou desconto de graça: proponho troca por volume, prazo de contrato ou condição de pagamento. Se ele vai mesmo sair e a conta é rentável, envolvo meu gestor e busco uma solução que ainda dê lucro.”",
+      "weak": "“Dou o desconto porque o cliente é importante.”",
+      "topic": "margem e precificação"
+    },
+    {
+      "id": "stakeholders",
+      "kind": "professional",
+      "question": "Com quem você constrói relacionamento dentro da empresa do cliente e para quê?",
+      "checks": "Se você cria vínculos em vários níveis para não depender de uma única pessoa.",
+      "strong": "“Atuo em três níveis: compras, usuários do produto e a liderança que toma decisões estratégicas. Cada um tem seu interesse: compras olha preço e condições, usuários olham qualidade e entrega, a liderança olha resultado para o negócio. Mantenho um mapa de contatos e checo a cada trimestre se há pontos cegos. Se um contato sai, temos a quem ligar.”",
+      "topic": "relacionamento multinível"
+    },
+    {
+      "id": "lost-key-client",
+      "kind": "experience",
+      "question": "Conte sobre um cliente estratégico que você perdeu ou quase perdeu",
+      "checks": "Honestidade e capacidade de analisar causas e tirar lições.",
+      "strong": "“Uma rede que era 12% do meu faturamento começou a levar parte das compras para um concorrente. Entendi que não dávamos conta das entregas nas semanas de pico e não avisávamos antes. Combinei com a logística um cronograma e um responsável dedicado, e passei a mandar o status ao cliente toda semana. O volume voltou em um trimestre, e a lição ficou: perceber o problema antes da reclamação.”"
+    },
+    {
+      "id": "cross-functional",
+      "kind": "professional",
+      "question": "Como você consegue que logística, operações e financeiro cumpram o que foi prometido ao cliente?",
+      "checks": "Se você sabe liderar sem autoridade formal dentro da empresa.",
+      "strong": "“Antes de prometer, confirmo prazo e volume com operações e logística, não prometo no feeling. Com o financeiro, discuto antes prazos de pagamento e limites de crédito. Faço uma reunião semanal curta com as áreas sobre os pedidos grandes. Quando preciso de decisão urgente, mostro o que está em jogo: valor e prazo do contrato.”",
+      "topic": "articulação com áreas internas"
+    },
+    {
+      "id": "receivables",
+      "kind": "professional",
+      "question": "Como você gerencia os recebíveis em atraso dos seus clientes?",
+      "checks": "Se você entende que a venda só termina quando o dinheiro entra.",
+      "strong": "“Toda semana olho o relatório de atrasos e separo quem passou de cinco dias. Ligo antes de o caso ir para o financeiro e descubro o motivo: documento, orçamento, contestação de qualidade. Com clientes problemáticos, combino um cronograma de pagamento e limito as entregas. O atraso na minha carteira fica abaixo de 3% do faturamento.”",
+      "topic": "inadimplência"
+    },
+    {
+      "id": "tenders",
+      "kind": "professional",
+      "question": "Como você participa de concorrências e RFPs de grandes clientes?",
+      "checks": "Se você sabe vencer compras formais, e não só mandar preço.",
+      "strong": "“Se sei da concorrência com antecedência, tento contribuir com o escopo: me reúno com o cliente e descubro os critérios. Na RFP, monto a proposta em cima dos critérios de avaliação, não do nosso pacote padrão. Toda proposta traz preço, prazo, garantias e referências. Das últimas dez concorrências, venci quatro; das demais, pedi feedback e ajustei a abordagem.”",
+      "topic": "concorrências e RFPs"
+    },
+    {
+      "id": "forecast",
+      "kind": "professional",
+      "question": "Como você faz a previsão de vendas da carteira para o trimestre?",
+      "checks": "Se o seu resultado é previsível para a liderança e o financeiro.",
+      "strong": "“Para cada cliente, uso o histórico de pedidos do ano, a sazonalidade, os projetos conhecidos e os riscos. Separo o forecast em três cenários: base, otimista e conservador. Uma vez por mês, comparo com o realizado, explico os desvios e ajusto as ações. No último ano, minha previsão trimestral não se afastou mais de 7% do realizado.”",
+      "topic": "forecast e plano de vendas"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Que remuneração você espera e o que acha de um bônus atrelado ao faturamento dos clientes?",
+      "checks": "Se a expectativa é realista e se você entende o modelo de remuneração.",
+      "strong": "“Numa função que responde por faturamento de clientes, o importante é um fixo e um bônus que dependa de rentabilidade, não só de volume. A faixa que indico se apoia nas faixas publicadas para o meu nível e no meu resultado: tamanho da carteira e crescimento nos últimos dois anos. Peço para ver como a carteira evoluiu com quem ocupava a posição, para avaliar a meta real.”",
+      "weak": "“Quero o que ganhava antes, mais o que vocês puderem acrescentar.”"
+    },
+    {
+      "id": "why-kam",
+      "kind": "motivation",
+      "question": "Por que você quer cuidar de contas-chave em vez de fazer novas vendas?",
+      "checks": "Se você entende as particularidades da função e se o relacionamento longo combina com você.",
+      "strong": "“Me interessa responder por uma carteira grande durante anos e ver a relação crescer. Fiz novas vendas por três anos e sei quanto custa conquistar um cliente, por isso valorizo a retenção. Em contas-chave, me identifico mais com estratégia e negociações complexas com várias pessoas do que com volume de vendas novas.”",
+      "weak": "“Quero um trabalho tranquilo com clientes já conquistados.”"
+    },
+    {
+      "id": "biggest-deal",
+      "kind": "experience",
+      "question": "Conte sobre o maior contrato que você fechou ou renovou",
+      "checks": "A dimensão da responsabilidade e o seu papel real.",
+      "strong": "“Um contrato anual de R$ 12 milhões com uma rede nacional. A negociação durou quatro meses, com compras, jurídico e a diretoria comercial do cliente. Consegui manter o preço concordando com um prazo de pagamento maior, com limite, e um contrato de dois anos. Minha parte: os cálculos, o alinhamento interno e a condução das reuniões com o cliente.”"
+    },
+    {
+      "id": "conflict-client",
+      "kind": "experience",
+      "question": "Conte sobre um conflito com um cliente e como você o resolveu",
+      "checks": "Capacidade de preservar a relação sob pressão.",
+      "strong": "“Um cliente recebeu um lote com defeito e exigiu indenização e rescisão. Fui ao centro de distribuição no mesmo dia, conferi o lote com o técnico deles e combinei a troca em três dias e um desconto no lote seguinte. Evitamos a rescisão e depois mudamos nossa conferência para o defeito não chegar ao cliente.”"
+    },
+    {
+      "id": "crm",
+      "kind": "professional",
+      "question": "Em quais sistemas você registra os clientes e como presta contas à liderança?",
+      "checks": "Disciplina de registro e capacidade de mostrar dados.",
+      "strong": "“Trabalhei com RD Station CRM, Pipedrive, TOTVS e Salesforce. Cada reunião e combinado vão para o CRM no mesmo dia. Na segunda-feira, envio um resumo à liderança: faturamento versus meta, mudanças em cada conta-chave, riscos e o que preciso da diretoria. Qualquer colega abre o cadastro e entende o que está acontecendo.”",
+      "topic": "CRM e gestão de clientes"
+    },
+    {
+      "id": "why-us",
+      "kind": "motivation",
+      "question": "Por que você quer trabalhar com os nossos clientes estratégicos?",
+      "checks": "Se você entende o mercado e os clientes da empresa.",
+      "strong": "“Vocês fornecem equipamentos para redes nacionais, e tenho sete anos trabalhando com redes numa categoria próxima. Sei como funcionam as compras e os prazos delas e posso entrar rápido nas questões práticas. Me interessa o fato de vocês estarem lançando uma linha nova, e quero participar da introdução nos clientes.”"
+    },
+    {
+      "id": "new-contact",
+      "kind": "experience",
+      "question": "Como você assumiu uma carteira de contas-chave de outra pessoa?",
+      "checks": "Se você entra rápido em relações já existentes sem perder a confiança.",
+      "strong": "“Nas duas primeiras semanas, estudei o histórico de cada cliente: contratos, pendências, entregas. Quem saía da conta e a liderança me apresentaram. Nas reuniões, não prometi mudanças; perguntei o que funcionava e o que não. Em 30 dias, apresentei à liderança um plano por cliente e três riscos que encontrei. Nenhum cliente saiu no primeiro ano.”"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "O que define, em primeiro lugar, que um cliente é estratégico?",
+      "options": [
+        "A contribuição para faturamento e lucro e o potencial de crescimento",
+        "Ser o que mais exige atenção",
+        "Estar conosco há muito tempo"
+      ],
+      "correct": 0,
+      "explain": "Uma conta-chave traz parcela relevante da receita ou do lucro, ou tem potencial de crescer. Tempo de casa e barulho não dizem nada."
+    },
+    {
+      "question": "O cliente exige desconto e ameaça sair. Qual é a melhor primeira reação?",
+      "options": [
+        "Aceitar na hora para manter o faturamento",
+        "Verificar se há proposta real de concorrente e propor uma troca por volume ou prazo",
+        "Recusar e confiar na fidelidade"
+      ],
+      "correct": 1,
+      "explain": "Primeiro é preciso saber se a ameaça é real e negociar com contrapartidas, não com concessões unilaterais."
+    },
+    {
+      "question": "Por que é importante ter contatos em vários níveis no cliente?",
+      "options": [
+        "Para receber mais convites para eventos",
+        "Para que a troca ou saída de uma pessoa não interrompa a relação",
+        "Para passar por cima de compras"
+      ],
+      "correct": 1,
+      "explain": "Se você só conhece uma pessoa no cliente, a saída dela ou uma mudança de prioridade pode parar a parceria."
+    },
+    {
+      "question": "O que faz um bom gerente diante de um atraso de pagamento de uma conta-chave?",
+      "options": [
+        "Espera o cliente pagar sozinho",
+        "Suspende todas as entregas sem conversar",
+        "Descobre a causa, combina um cronograma de pagamento e controla as entregas"
+      ],
+      "correct": 2,
+      "explain": "O atraso pode vir de documentos, orçamento ou contestação. Conversa e cronograma preservam a relação e o dinheiro."
+    },
+    {
+      "question": "Qual é a melhor forma de responder a uma pergunta sobre resultados?",
+      "options": [
+        "Sempre bati a meta",
+        "Uma carteira de 12 clientes cresceu 22% em um ano, atraso abaixo de 3% e nenhuma conta-chave perdida",
+        "Tenho bom relacionamento com todos os clientes"
+      ],
+      "correct": 1,
+      "explain": "Números de crescimento, atraso e retenção mostram como você gere a carteira. Afirmações genéricas não podem ser verificadas."
+    }
+  ]
+}

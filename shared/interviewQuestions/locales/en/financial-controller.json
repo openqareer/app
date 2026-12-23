@@ -1,0 +1,202 @@
+{
+  "slug": "financial-controller",
+  "label": "Financial Controller",
+  "questions": [
+    {
+      "id": "month-close",
+      "kind": "professional",
+      "question": "How is your month-end close organized, and how many days does it take?",
+      "checks": "Whether you manage the close as a process, not just the journal entries.",
+      "strong": "“There's a close calendar with owners and daily deadlines: source documents and vendor reconciliations by working day three, accruals and cost allocations by day five, management reporting by day seven. Open issues go on a list we work through after the close. We cut it from ten working days to six by posting more during the month.”",
+      "weak": "“We close when everyone has sent their documents.”",
+      "topic": "period close"
+    },
+    {
+      "id": "ifrs",
+      "kind": "professional",
+      "question": "Which reporting standards have you worked with, and which IFRS issues were hardest?",
+      "checks": "Real experience with IFRS and consolidation, not just the names of standards.",
+      "strong": "“I ran the conversion from local GAAP to IFRS for a group of six companies. The hardest parts were leases under IFRS 16, revenue under IFRS 15 and eliminating intercompany balances. For leases I built a contract register and discounting calculation, for revenue a performance obligation matrix. We close the consolidation pack five days after the local close.”",
+      "topic": "IFRS and consolidation"
+    },
+    {
+      "id": "internal-control",
+      "kind": "professional",
+      "question": "How do you build internal control into finance processes?",
+      "checks": "Whether you know segregation of duties, risk matrices and control activities.",
+      "strong": "“I start with a process map and a risk and control matrix: payments, purchasing, revenue, close. For each significant risk I define the control, owner and frequency, such as dual approval for payments above a limit and monthly reconciliations. I regularly sample to check the control works, not just exists on paper. I record exceptions and take them to management with a recommendation.”",
+      "topic": "internal control"
+    },
+    {
+      "id": "budgeting",
+      "kind": "professional",
+      "question": "How are you involved in budgeting, and how do you control performance against budget?",
+      "checks": "Whether your work reaches management decisions rather than stopping at a variance table.",
+      "strong": "“I collect budgets from owners and check them against the overall plan and assumptions. Each month I run budget versus actual: owners explain in writing any variance over 5% and $5,000, and I verify the cause against the data. Quarterly we update the full-year forecast and show which decisions it calls for.”",
+      "weak": "“I consolidate the departments' numbers in Excel.”",
+      "topic": "budgeting and variance analysis"
+    },
+    {
+      "id": "management-reporting",
+      "kind": "professional",
+      "question": "How is your management reporting structured, and who uses it?",
+      "checks": "Whether your reports make managers act.",
+      "strong": "“The core pack is a P&L by business line, cash flow, balance sheet and margin metrics. Each report is one page with commentary on the main variances and a question for the manager. Before release I reconcile management and statutory revenue and allow no more than a 0.5% difference.”",
+      "topic": "management reporting"
+    },
+    {
+      "id": "cost-control",
+      "kind": "professional",
+      "question": "How do you calculate product cost and control spending?",
+      "checks": "Whether you can find why costs rise and propose what to change.",
+      "strong": "“Direct costs go to products at standard and actual; indirect costs are allocated on a clear driver such as hours or revenue. Monthly I compare standard and actual cost and look for the cause: price, usage, product mix. Last year I found a 4% cost increase was linked to line downtime and got the maintenance schedule changed.”",
+      "topic": "costing and cost control"
+    },
+    {
+      "id": "tax",
+      "kind": "professional",
+      "question": "What tax issues have you handled, and how do you manage tax risk?",
+      "checks": "Whether you understand the tax consequences of business decisions.",
+      "strong": "“Before a major transaction I assess the corporate income tax and VAT effects and write a memo for management. I keep a register of uncertain positions with risk assessments and provisions. I've been through audits: I answered the tax authority's queries with documents in ten working days, with no additional assessment. I've also handled transfer pricing on intercompany transactions.”",
+      "topic": "tax and tax risk"
+    },
+    {
+      "id": "audit",
+      "kind": "professional",
+      "question": "How do you work with external auditors, and what do you do to avoid surprises?",
+      "checks": "Whether you prepare data in advance and can defend a position.",
+      "strong": "“Two months before the audit I agree the plan and request list, and prepare workpapers for key balances and explanations of unusual transactions. I review the auditor's adjustments on substance: I accept some and argue the disputed ones with reference to the standard. The sign-off date hasn't slipped in recent years.”",
+      "topic": "working with auditors"
+    },
+    {
+      "id": "erp-tools",
+      "kind": "professional",
+      "question": "Which accounting and analytics systems do you work in, and what have you automated in them?",
+      "checks": "Command of the systems and initiative in automating.",
+      "strong": "“I'm a key user of NetSuite and SAP, with reporting in Excel, Power Query and Power BI. I automated data collection from branches: one validated template instead of emailed files. Preparing the consolidated report went from three days to one. I use SQL for reconciliations and extracts.”",
+      "topic": "accounting systems and analytics"
+    },
+    {
+      "id": "cashflow",
+      "kind": "professional",
+      "question": "How do you manage cash flow and the payment calendar?",
+      "checks": "Whether you see a liquidity gap early and understand working capital.",
+      "strong": "“I maintain a 13-week cash forecast updated weekly: receipts by customer terms, fixed obligations, supplier payment runs. I agree payment priorities with the CFO. If I see a gap, I negotiate a deferral or speed up collections: that's how we cut overdue receivables from 18% to 9% of turnover.”",
+      "topic": "cash flow and liquidity"
+    },
+    {
+      "id": "team-lead",
+      "kind": "professional",
+      "question": "How do you organize the work of an accounting and controlling team?",
+      "checks": "Whether you can delegate, train and hold quality.",
+      "strong": "“Each area has an owner and a backup, with one calendar and one list of open items. A new joiner gets one area, and I review their output over their first three closes. We look at errors without blame and add a check to the checklist. It's a team of eight, with one departure in the past two years.”",
+      "topic": "team management"
+    },
+    {
+      "id": "business-partner",
+      "kind": "professional",
+      "question": "How do you work with business leaders when their decision clashes with financial logic?",
+      "checks": "Whether you can be a partner, not just a controller.",
+      "strong": "“I bring numbers and options: what the decision costs, what happens to margin and cash, and an alternative. If the risk is material, I put it in writing and escalate to the CFO. My principle isn't to say no but to show the price of a decision and the conditions under which it pays off.”",
+      "topic": "business partnering with leadership"
+    },
+    {
+      "id": "misstatement",
+      "kind": "experience",
+      "question": "Tell me about a time you found a material error in the financial statements or reports",
+      "checks": "Your response: how you found it, whom you told, what changed in the process.",
+      "strong": "“During a reconciliation I found two months of revenue overstated by 3% because an integration duplicated shipments. I told the CFO the same day, corrected the books, restated the reports and informed stakeholders. I added a daily automated duplicate check to the close. Since then, discrepancies like that are resolved within the month.”",
+      "weak": "“I don't make mistakes” or “A team member made the error.”"
+    },
+    {
+      "id": "saying-no",
+      "kind": "experience",
+      "question": "Tell me about a time you refused to approve a transaction or payment. How did it end?",
+      "checks": "Integrity and the ability to reach agreement without wrecking the relationship.",
+      "strong": "“A business line head asked me to pay a contractor without proof of delivery to get it into the quarter. I explained the control and tax risk and offered two options: speed up sign-off of the work or book an advance payment under the contract. We chose the advance, the paperwork was signed in two days and reviewers raised no comments.”"
+    },
+    {
+      "id": "process-improvement",
+      "kind": "experience",
+      "question": "Which process did you improve, and what changed in numbers?",
+      "checks": "Initiative and the ability to measure the result.",
+      "strong": "“I moved vendor reconciliations from email to an automated feed from the ERP and our document exchange service. Differences now show daily, the close is two days shorter and a specialist spends one day a month on reconciliations instead of five. Rollout, including training, took six weeks.”"
+    },
+    {
+      "id": "why-company",
+      "kind": "motivation",
+      "question": "Why do you want to be a financial controller here?",
+      "checks": "Whether you understand the business and the problem you're being hired to solve.",
+      "strong": "“You're growing through several legal entities and moving to IFRS. I've built that before: close calendar, consolidation, internal controls. I want my reports to drive decisions, and I can see your CFO expects that.”"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Why are you leaving your current job?",
+      "checks": "Whether you're moving toward something rather than away from something.",
+      "strong": "“The processes are in place: a six-day close, a clean audit, a team that runs on its own. Further growth needs a change of scale: I want to work with a group of companies and take part in planning, and there's no such role in the current structure.”",
+      "weak": "“My boss doesn't appreciate me and the pay is low.”"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "What salary are you expecting?",
+      "checks": "Whether you know the market and the value of your level of responsibility.",
+      "strong": "Base it on published ranges for your location, company size and IFRS reporting. Name a range and explain: “I'm going by team size, reporting standards and my accountability for the close and internal controls.”",
+      "weak": "“Whatever is usual here” or a figure with no reasoning."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "The month-end close keeps slipping. Where do you start?",
+      "options": [
+        "Ask the team to work overtime",
+        "Build a close calendar, find the delayed steps and move some work into the month",
+        "Close with incomplete data and fix it later"
+      ],
+      "correct": 1,
+      "explain": "A managed process with owners and deadlines shortens the close, not overtime."
+    },
+    {
+      "question": "A manager asks you to release a payment without supporting documents. What do you do?",
+      "options": [
+        "Pay it so the deal doesn't fall through",
+        "Refuse and won't discuss it",
+        "Explain the risk, offer a compliant option and escalate if needed"
+      ],
+      "correct": 2,
+      "explain": "A controller protects the company and offers a workable alternative rather than just blocking."
+    },
+    {
+      "question": "What should budget versus actual analysis show in a controller's work?",
+      "options": [
+        "Only the size of the variances",
+        "The cause of each variance and the decision management needs to make",
+        "How the accounting team performed",
+        "Whether the sales target was met"
+      ],
+      "correct": 1,
+      "explain": "A controller adds value by explaining causes and proposing action, not by producing a variance table."
+    },
+    {
+      "question": "You find an error in reports that have already been issued. What's right?",
+      "options": [
+        "Correct it next period without explanation",
+        "Tell the CFO, correct it, restate the reports and fix the cause",
+        "Wait for the audit"
+      ],
+      "correct": 1,
+      "explain": "A hidden error costs more than an open one: flag it fast and close the gap in the process."
+    },
+    {
+      "question": "Which description of working with auditors sounds stronger?",
+      "options": [
+        "We give the auditors whatever they ask for",
+        "We agree the plan and request list in advance, prepare workpapers and argue disputed positions",
+        "We try not to talk to the auditors"
+      ],
+      "correct": 1,
+      "explain": "Preparation and a reasoned position shorten the audit and reduce adjustments."
+    }
+  ]
+}

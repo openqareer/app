@@ -1,0 +1,195 @@
+{
+  "slug": "data-analyst",
+  "label": "Data Analyst",
+  "questions": [
+    {
+      "id": "sql",
+      "kind": "professional",
+      "question": "Wie ermitteln Sie in SQL für jeden Kunden seine letzte Bestellung?",
+      "checks": "Ob Sie Window-Funktionen beherrschen und an Duplikate denken.",
+      "strong": "„Mit einer Window-Funktion: ROW_NUMBER() OVER (PARTITION BY client_id ORDER BY created_at DESC) und Filter auf die Nummer 1. Können Bestellungen denselben Zeitstempel haben, ergänze ich ein zweites Sortierkriterium, sonst ist das Ergebnis nicht deterministisch.“",
+      "weak": "„Ich gruppiere nach Kunde und nehme das MAX des Datums.“",
+      "topic": "SQL"
+    },
+    {
+      "id": "metric-drop",
+      "kind": "professional",
+      "question": "Die Conversion ist in einer Woche um 15 % gefallen. Wie suchen Sie die Ursache?",
+      "checks": "Ob Sie systematisch vorgehen, statt zu raten.",
+      "strong": "„Zuerst prüfe ich die Daten: Event-Erfassung, Releases, Änderungen am Tracking. Dann zerlege ich den Rückgang nach Segmenten: Plattform, Traffic-Quelle, Land, neue oder wiederkehrende Nutzer. Ich suche das Segment mit dem stärksten Einbruch und gleiche den Zeitpunkt mit Releases und Kampagnen ab.“",
+      "topic": "Kennzahlenanalyse"
+    },
+    {
+      "id": "ab-test",
+      "kind": "professional",
+      "question": "Wie führen Sie einen A/B-Test durch und wie werten Sie ihn aus?",
+      "checks": "Ob Sie die Statistik des Experiments und die Fallstricke verstehen.",
+      "strong": "„Vor dem Start lege ich Zielmetrik, Mindesteffekt und Stichprobengröße fest. Ich schaue nicht vorzeitig hinein und breche nicht früher ab. Ich prüfe, ob die Gruppen gleichmäßig aufgeteilt sind, und betrachte das Konfidenzintervall, nicht nur den p-Wert.“",
+      "topic": "A/B-Tests und Statistik"
+    },
+    {
+      "id": "dashboard",
+      "kind": "professional",
+      "question": "Wie bauen Sie ein Dashboard für eine Führungskraft?",
+      "checks": "Ob Sie an die Entscheidungen der Nutzer denken und nicht an die Zahl der Diagramme.",
+      "strong": "„Ich beginne mit den Fragen, die die Führungskraft jede Woche beantworten muss. Auf der ersten Seite stehen drei bis fünf Kernkennzahlen mit Verlauf und Ziel, die Details darunter. Nach dem Start schaue ich, welche Bereiche geöffnet werden, und streiche Überflüssiges.“",
+      "topic": "BI und Visualisierung"
+    },
+    {
+      "id": "insight",
+      "kind": "experience",
+      "question": "Erzählen Sie von einer Analyse, nach der das Unternehmen etwas geändert hat",
+      "checks": "Ob Sie eine Analyse bis zur Entscheidung und zum Ergebnis bringen.",
+      "strong": "„Die Analyse zeigte, dass 40 % der Abbrüche im Checkout auf die Auswahl der Versandart auf dem Smartphone entfallen. Ich habe dem Produktteam Session-Aufzeichnungen und eine Berechnung der Verluste gezeigt. Der Schritt wurde vereinfacht, die mobile Conversion stieg um 6 %.“"
+    },
+    {
+      "id": "python",
+      "kind": "professional",
+      "question": "Wofür nutzen Sie Python in Ihrer Arbeit?",
+      "checks": "Ob Sie Routinen automatisieren und mit Daten auch außerhalb von SQL arbeiten.",
+      "strong": "„Mit Pandas bereinige und verbinde ich Daten aus verschiedenen Quellen, dazu zeitgesteuerte Berichte und statistische Tests mit SciPy. Ein Wochenbericht, der früher einen halben Tag Handarbeit war, entsteht jetzt von selbst.“",
+      "topic": "Python"
+    },
+    {
+      "id": "explain",
+      "kind": "experience",
+      "question": "Wie haben Sie ein Analyseergebnis jemandem ohne technischen Hintergrund erklärt?",
+      "checks": "Ob Sie die Sprache der Entscheidungen sprechen.",
+      "strong": "„Ich beginne mit Fazit und Empfehlung, dann ein oder zwei Belege als Grafik, die Details kommen in den Anhang. Der Vertriebsleitung habe ich keine Regression gezeigt, sondern wie viel Geld wir mit jedem Tag Verzögerung bei der Antwort an den Kunden verlieren.“"
+    },
+    {
+      "id": "data-quality",
+      "kind": "professional",
+      "question": "Wie prüfen Sie die Datenqualität vor einer Analyse?",
+      "checks": "Ob Sie Schlüsse auf fehlerhaften Daten vermeiden.",
+      "strong": "„Ich prüfe fehlende Werte, Duplikate, Ausreißer und die Übereinstimmung mit einer Referenzquelle, etwa dem Umsatz aus der Buchhaltung. Abweichungen über 1 % kläre ich vor der Analyse und dokumentiere ihre Herkunft.“",
+      "topic": "Datenqualität"
+    },
+    {
+      "id": "why-analytics",
+      "kind": "motivation",
+      "question": "Warum möchten Sie bei uns als Data Analyst arbeiten?",
+      "checks": "Ob Sie sich für das Geschäftsfeld des Unternehmens interessieren.",
+      "strong": "„Sie haben viele Daten zum Kaufverhalten und treffen Entscheidungen auf Basis von Experimenten. Ich möchte, dass meine Analysen direkt zu Änderungen am Produkt führen, und bei Ihnen ist das möglich.“"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Welche Gehaltsvorstellung haben Sie?",
+      "checks": "Ob Sie den Markt kennen und ins Budget passen.",
+      "strong": "Eine Spanne, gestützt auf den Markt und Ihren Tool-Stack: „Ab X. Das liegt im Rahmen der veröffentlichten Spannen für Data Analysts mit SQL, Python und Experimenterfahrung.“"
+    },
+    {
+      "id": "excel",
+      "kind": "professional",
+      "question": "Wann wählen Sie Excel und wann SQL oder Python?",
+      "checks": "Ob Sie das Werkzeug passend zur Aufgabe wählen.",
+      "strong": "„Excel für eine schnelle Prüfung an kleinen Datenmengen und für Dateien, die der Fachbereich selbst ändern wird. SQL, wenn die Daten in der Datenbank liegen und es viele sind. Python, wenn sich die Berechnung wiederholt oder Statistik gefragt ist.“",
+      "topic": "Excel"
+    },
+    {
+      "id": "cohorts",
+      "kind": "professional",
+      "question": "Wie berechnen Sie die Kundenbindung?",
+      "checks": "Ob Sie die Kohortenanalyse kennen.",
+      "strong": "„Ich teile Nutzer nach dem Monat des Erstkaufs in Kohorten ein und berechne für jeden Folgemonat den Anteil der Wiederkehrer. Dann vergleiche ich Kohorten vor und nach Änderungen am Produkt.“",
+      "topic": "Produktanalyse"
+    },
+    {
+      "id": "priorities",
+      "kind": "professional",
+      "question": "Sie bekommen gleichzeitig fünf Anfragen. Wie legen Sie die Reihenfolge fest?",
+      "checks": "Ob Sie Prioritäten am Nutzen fürs Geschäft ausrichten.",
+      "strong": "„Ich frage jeden Auftraggeber, welche Entscheidung von der Antwort abhängt und bis wann. Zuerst kommt, was Geld betrifft oder einen Start blockiert. Wiederkehrende Anfragen mache ich zu einem Dashboard.“",
+      "topic": "Zusammenarbeit mit Stakeholdern"
+    },
+    {
+      "id": "model",
+      "kind": "professional",
+      "question": "Haben Sie eine Prognose oder ein Modell gebaut? Wie haben Sie die Güte geprüft?",
+      "checks": "Ob Sie die Validierung auf zurückgehaltenen Daten verstehen.",
+      "strong": "„Eine wöchentliche Nachfrageprognose. Das Modell wurde auf der Historie bis zu einem Stichtag trainiert, an den letzten acht Wochen geprüft und mit der naiven Prognose ‚wie in der Vorwoche‘ verglichen. Es hat den Fehler um 18 % gesenkt.“",
+      "topic": "Prognosen und Modelle"
+    },
+    {
+      "id": "unit-econ",
+      "kind": "professional",
+      "question": "Wie berechnen Sie die Unit Economics eines Produkts?",
+      "checks": "Ob Sie verstehen, wie sich das Geld im Geschäft zusammensetzt.",
+      "strong": "„Ich nehme Umsatz und variable Kosten je Kunde, berechne die Akquisekosten je Kanal und die Amortisation der Kohorte. Dann zeige ich, ab welcher Bindungsquote sich ein Kanal rechnet.“"
+    },
+    {
+      "id": "funnel",
+      "kind": "professional",
+      "question": "Wie analysieren Sie den Funnel eines Produkts?",
+      "checks": "Ob Sie die Stufe finden, an der Menschen abspringen, und erklären können, warum.",
+      "strong": "„Ich baue den Funnel auf Event-Basis und vergleiche die Conversion nach Segmenten und Plattformen. Den größten Verlust untersuche ich mit Session-Aufzeichnungen und einer Befragung und schlage dann einen Hypothesentest vor.“"
+    },
+    {
+      "id": "mistake",
+      "kind": "experience",
+      "question": "Erzählen Sie von einem Fehler in einer Ihrer Analysen",
+      "checks": "Ob Sie zu Fehlern stehen und wie Sie Wiederholungen verhindern.",
+      "strong": "„In einem Umsatzbericht waren die Retouren doppelt gezählt, beinahe wäre auf falscher Basis entschieden worden. Ich habe den Fehler selbst gefunden, korrigiert und meine Führungskraft informiert und in den Bericht eine Abstimmung mit der Buchhaltung eingebaut.“"
+    },
+    {
+      "id": "growth",
+      "kind": "motivation",
+      "question": "Was möchten Sie im nächsten Jahr lernen?",
+      "checks": "Ob Sie einen Entwicklungsplan haben und wie er mit der Rolle zusammenhängt.",
+      "strong": "„Ich möchte Experimente und Kausalanalyse vertiefen. Sie haben ein Produkt mit viel Traffic und eine Testkultur, hier kann man das an echten Aufgaben tun.“"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "„Eine Kennzahl ist gefallen. Womit beginnen Sie?“",
+      "options": [
+        "Ich melde der Führungskraft sofort, dass das Produkt schlechter geworden ist",
+        "Ich prüfe Datenerfassung und Releases und zerlege dann den Rückgang nach Segmenten",
+        "Ich warte eine Woche, vielleicht erholt sie sich"
+      ],
+      "correct": 1,
+      "explain": "Erst einen Datenfehler ausschließen, dann das Segment suchen, in dem der Rückgang liegt."
+    },
+    {
+      "question": "Ein A/B-Test zeigt nach drei Tagen einen signifikanten Anstieg. Was tun Sie?",
+      "options": [
+        "Ich breche ab und rolle für alle aus",
+        "Ich warte die vorab berechnete Stichprobengröße ab und ziehe erst dann ein Fazit",
+        "Ich starte noch einen Test"
+      ],
+      "correct": 1,
+      "explain": "Vorzeitiges Hineinschauen erhöht den Anteil falsch-positiver Ergebnisse."
+    },
+    {
+      "question": "Wie beginnen Sie am besten eine Präsentation vor der Geschäftsleitung?",
+      "options": [
+        "Mit der Beschreibung von Methodik und Daten",
+        "Mit Fazit und Empfehlung, Details im Anhang",
+        "Mit der komplexesten Grafik"
+      ],
+      "correct": 1,
+      "explain": "Die Leitung braucht Fazit und Entscheidung, die Methodik auf Nachfrage."
+    },
+    {
+      "question": "„Erzählen Sie von Ihrer besten Analyse“",
+      "options": [
+        "Wir fanden einen Schritt mit 40 % Abbrüchen, er wurde vereinfacht, und die mobile Conversion stieg um 6 %",
+        "Ich habe viele Dashboards gebaut",
+        "Ich kann gut SQL"
+      ],
+      "correct": 0,
+      "explain": "Eine starke Antwort zeigt den Weg von den Daten über die Änderung zum Ergebnis."
+    },
+    {
+      "question": "In den Daten sind 3 % der Bestellungen doppelt. Was tun Sie?",
+      "options": [
+        "Nicht schlimm, 3 % sind wenig",
+        "Ich lösche alle Zeilen mit fehlenden Werten",
+        "Ich suche die Ursache der Duplikate, entferne sie anhand des Schlüssels und gleiche die Summe mit einer Referenzquelle ab"
+      ],
+      "correct": 2,
+      "explain": "Die Datenqualität wird vor den Schlussfolgerungen geprüft und die Fehlerursache dokumentiert."
+    }
+  ]
+}

@@ -1,0 +1,195 @@
+{
+  "slug": "accountant",
+  "label": "Analista Contábil",
+  "questions": [
+    {
+      "id": "month-close",
+      "kind": "professional",
+      "question": "Conte como você faz o fechamento do mês",
+      "checks": "Se você tem método e prazos ou se cada fechamento acontece de um jeito.",
+      "strong": "“Recolho a documentação até o dia 3 e faço as conciliações com os principais fornecedores e clientes até o dia 4. Depois vêm depreciação, folha, encerramento das contas de resultado e revisão do balancete. O fechamento levava 10 dias; com um checklist e um cronograma de entrega de documentos, passou para 6.”",
+      "weak": "“O de sempre: lanço todos os documentos e fecho o período no sistema.”",
+      "topic": "fechamento contábil"
+    },
+    {
+      "id": "tax-audit",
+      "kind": "professional",
+      "question": "Como você se prepara para uma fiscalização?",
+      "checks": "Se você sabe quais documentos serão pedidos e mantém a escrituração pronta com antecedência.",
+      "strong": "“Uma vez por trimestre concilio os tributos apurados com os recolhidos e reviso as entradas em busca de fornecedores com sinais de risco. Quando chega a intimação, monto o dossiê com índice, confiro assinaturas e dados e entrego no prazo pelo canal eletrônico. Na última fiscalização, não houve autuação.”",
+      "topic": "tributos e fiscalizações"
+    },
+    {
+      "id": "erp-1c",
+      "kind": "professional",
+      "question": "Em quais sistemas contábeis você já trabalhou e o que fazia neles por conta própria?",
+      "checks": "Se você opera o sistema com autonomia ou só lança documentos.",
+      "strong": "“TOTVS Protheus e Domínio, e SAP no último emprego. Conduzo o ciclo completo com autonomia: documentos, fechamento, demonstrações. Já parametrizei contas contábeis e modelos de lançamento e investiguei erros depois de atualizações junto com a equipe de TI.”",
+      "topic": "sistemas contábeis e ERP"
+    },
+    {
+      "id": "vat-request",
+      "kind": "professional",
+      "question": "Como você responde a uma intimação sobre divergência na apuração de tributos?",
+      "checks": "Se você entende os prazos e sabe encontrar rápido a causa da divergência.",
+      "strong": "“Respondo dentro do prazo, pelo canal eletrônico. Primeiro cruzo a escrituração com os documentos fiscais e identifico a causa: erro no número ou no valor da nota, fornecedor que não declarou a operação ou lançamento em período errado. Se o erro é nosso, retifico a declaração; se não é, apresento os esclarecimentos com os documentos.”",
+      "topic": "apuração de tributos"
+    },
+    {
+      "id": "worst-error",
+      "kind": "experience",
+      "question": "Conte sobre o erro contábil mais sério que você encontrou ou cometeu",
+      "checks": "Se você reconhece os erros e o que muda depois deles.",
+      "strong": "“Descobrimos que, durante seis meses, um grupo do imobilizado vinha sendo depreciado com vida útil errada. Recalculamos, registramos o ajuste e retificamos o que era preciso. Depois disso, implantei uma conciliação mensal entre o controle patrimonial e a conta de depreciação.”"
+    },
+    {
+      "id": "primary-docs",
+      "kind": "professional",
+      "question": "Como você confere os documentos recebidos de um fornecedor?",
+      "checks": "Se você enxerga riscos fiscais nos documentos, e não só os dados cadastrais.",
+      "strong": "“Confiro dados cadastrais, se valores e impostos batem com o contrato, e as datas. Fornecedor novo eu verifico pelo CNPJ. Documento com divergência eu devolvo à área solicitante antes do lançamento, não depois do fechamento.”",
+      "topic": "documentos fiscais"
+    },
+    {
+      "id": "deadlines-clash",
+      "kind": "experience",
+      "question": "Como você se organiza quando os prazos das obrigações coincidem?",
+      "checks": "Se você sabe planejar e avisar sobre riscos com antecedência.",
+      "strong": "“Mantenho um calendário trimestral de obrigações e começo pelas que têm as penalidades mais pesadas. Passo a rotina para um colega com antecedência e reviso o que ele entrega. Se não for dar tempo, aviso a coordenação uma semana antes e proponho o que pode ser adiado internamente.”"
+    },
+    {
+      "id": "ifrs",
+      "kind": "professional",
+      "question": "Na sua prática, qual é a diferença entre a contabilidade societária (CPC/IFRS) e a apuração fiscal?",
+      "checks": "Se você entende de onde vêm os ajustes, e não só os nomes das normas.",
+      "strong": "“Faço os ajustes trimestralmente. Os principais são perdas esperadas de crédito, impairment, reconhecimento de receita pelo CPC 47 e tributos diferidos, além de arrendamentos pelo CPC 06. Mantenho uma planilha de ajustes para que a auditoria veja o caminho entre o resultado contábil e a base fiscal.”",
+      "topic": "CPC/IFRS"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Por que você quer sair do emprego atual?",
+      "checks": "Se você não está fugindo de problemas que também vai encontrar aqui.",
+      "strong": "“Cumpri o objetivo para o qual me contrataram: a contabilidade migrou para um sistema novo e o fechamento caiu de 10 para 6 dias. Agora quero trabalhar com IFRS e consolidação, e onde estou não existe essa frente.” Sem queixas do gestor anterior."
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Qual é a sua pretensão salarial?",
+      "checks": "Se você conhece o mercado e cabe no orçamento.",
+      "strong": "Um número ou uma faixa curta, apoiada no mercado e no seu resultado: “a partir de X, dentro das faixas publicadas para o meu nível, e reduzir o fechamento para 6 dias foi um resultado meu.”"
+    },
+    {
+      "id": "banks",
+      "kind": "professional",
+      "question": "Como você organiza o trabalho com bancos e tesouraria?",
+      "checks": "Se você entende de fluxo de caixa e controle do dinheiro, não só de lançamentos.",
+      "strong": "“Mantenho a programação de pagamentos com duas semanas de antecedência, concilio os extratos todo dia e as alçadas de pagamento são definidas com a direção financeira. Contratos de câmbio e documentos pedidos pelo banco ficam prontos antes do prazo.”",
+      "topic": "bancos e pagamentos"
+    },
+    {
+      "id": "payroll",
+      "kind": "professional",
+      "question": "Como você confere a folha e os encargos antes do pagamento?",
+      "checks": "Se você enxerga os riscos de erro na folha e nos encargos.",
+      "strong": "“Cruzo o ponto e os eventos de pessoal com os lançamentos da folha, comparo o total com o mês anterior e analiso toda variação acima de 10%. Confiro as bases de INSS, FGTS e IRRF e valido as informações enviadas ao eSocial antes de fechar.”",
+      "topic": "folha de pagamento e encargos"
+    },
+    {
+      "id": "audit",
+      "kind": "professional",
+      "question": "Como você trabalha com auditores?",
+      "checks": "Se você sabe preparar o material e defender o tratamento contábil adotado.",
+      "strong": "“Preparo com antecedência o que foi solicitado: composições de contas, conciliações, políticas contábeis. Discuto os pontos controversos com a coordenação antes da reunião, para chegar com documentos, não com opinião.”",
+      "topic": "auditoria"
+    },
+    {
+      "id": "automation",
+      "kind": "professional",
+      "question": "O que você já automatizou na contabilidade?",
+      "checks": "Se você procura formas de reduzir o trabalho manual.",
+      "strong": "“Implantamos a importação dos extratos bancários e a conciliação automática de pagamentos com contratos. O lançamento manual caiu para um terço e os erros nas contas de clientes praticamente sumiram.”",
+      "topic": "Excel e automação"
+    },
+    {
+      "id": "fixed-assets",
+      "kind": "professional",
+      "question": "Como você faz o controle do ativo imobilizado?",
+      "checks": "Se você conhece o ciclo completo: do reconhecimento à baixa.",
+      "strong": "“Registro o bem com base na documentação e na aprovação interna, defino a vida útil conforme a política contábil e concilio a depreciação com o controle patrimonial todo mês. Uma vez por ano há inventário com relatório, e as baixas são registradas com a apuração do ganho ou da perda.”"
+    },
+    {
+      "id": "inventory",
+      "kind": "experience",
+      "question": "Conte como você conduziu um inventário",
+      "checks": "Se você leva a conciliação até o lançamento, e não só até o relatório.",
+      "strong": "“Antes do balanço anual, fiz o inventário do estoque e das contas a receber e a pagar: encontramos uma falta de R$ 12 mil e dois recebíveis esquecidos. A falta foi tratada conforme a decisão da diretoria, os valores a receber foram cobrados e os ajustes entraram antes da emissão das demonstrações.”"
+    },
+    {
+      "id": "reporting",
+      "kind": "professional",
+      "question": "Quais obrigações e demonstrações você já entregou por conta própria?",
+      "checks": "Se você responde por uma frente inteira ou só prepara os dados.",
+      "strong": "“Já entreguei apurações de tributos, obrigações do SPED, como ECD e ECF, e as demonstrações contábeis anuais. Antes de transmitir, faço o cruzamento das informações; no último ano, não recebi nenhuma intimação por erro.”"
+    },
+    {
+      "id": "growth",
+      "kind": "motivation",
+      "question": "Onde você se vê daqui a três anos?",
+      "checks": "Se o seu plano combina com o que a empresa pode oferecer.",
+      "strong": "“Quero assumir a frente de IFRS e chegar à coordenação contábil. Vocês têm demonstrações em IFRS e um grupo de empresas em crescimento, e é exatamente a experiência que me falta.”"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "“Por que você quer sair do emprego atual?” Qual resposta é a mais forte?",
+      "options": [
+        "Meu chefe não me valoriza e não tenho aumento há três anos",
+        "Cumpri o objetivo para o qual me contrataram: a contabilidade migrou para um sistema novo. Quero trabalhar com um grupo de empresas",
+        "Quero experimentar algo novo"
+      ],
+      "correct": 1,
+      "explain": "Mostra um resultado e fala do futuro, não de mágoas. Queixas sobre o gestor deixam qualquer empregador em alerta."
+    },
+    {
+      "question": "“Qual é a sua pretensão salarial?”",
+      "options": [
+        "Uma faixa de mercado para o meu nível, apoiada em resultado: reduzir o fechamento para 6 dias foi um resultado meu",
+        "O que vocês oferecerem",
+        "Quanto mais, melhor"
+      ],
+      "correct": 0,
+      "explain": "Uma faixa apoiada no mercado e no seu resultado. “O que vocês oferecerem” entrega a negociação ao empregador."
+    },
+    {
+      "question": "“Conte sobre uma fiscalização difícil.”",
+      "options": [
+        "As fiscalizações na empresa correram normalmente",
+        "O fisco sempre implica com alguma coisa",
+        "Pediram os documentos de um trimestre. Montamos o dossiê em 5 dias, esclarecemos 14 divergências e não houve autuação"
+      ],
+      "correct": 2,
+      "explain": "Resposta no método STAR: situação, tarefa, ação e resultado com número."
+    },
+    {
+      "question": "“Como você organiza o fechamento do mês?”",
+      "options": [
+        "Faço o que a coordenação mandar",
+        "Por cronograma: documentos até o dia 3, conciliações até o dia 4, depois encerramento das contas e revisão do balancete. O prazo caiu de 10 para 6 dias",
+        "Fecho quando todos os documentos chegam"
+      ],
+      "correct": 1,
+      "explain": "Processo e resultado mensurável mostram que você controla os prazos em vez de esperar por eles."
+    },
+    {
+      "question": "“Por que você quer trabalhar aqui?”",
+      "options": [
+        "Vocês têm um grupo de empresas e estão migrando para um sistema novo. Já passei por uma migração assim",
+        "O horário me atende",
+        "Preciso de um emprego estável"
+      ],
+      "correct": 0,
+      "explain": "Liga a sua experiência ao desafio da empresa. A resposta sobre o horário só fala de você."
+    }
+  ]
+}

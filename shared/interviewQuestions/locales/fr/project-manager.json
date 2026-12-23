@@ -1,0 +1,195 @@
+{
+  "slug": "project-manager",
+  "label": "Chef de projet",
+  "questions": [
+    {
+      "id": "plan",
+      "kind": "professional",
+      "question": "Comment établissez-vous le plan d’un projet et estimez-vous les délais ?",
+      "checks": "Vous appuyez-vous sur un découpage et les estimations de l’équipe, et non sur la date souhaitée ?",
+      "strong": "« Je découpe le résultat en lots et en tâches, je recueille les estimations auprès de ceux qui exécutent et j’ajoute une marge pour les risques à chaque étape. Je suis le chemin critique sur un diagramme de Gantt et j’annonce la date après l’estimation, pas avant. Sur le dernier projet, l’écart au plan était inférieur à 10 %. »",
+      "weak": "« Je regarde quand le client en a besoin et je répartis les tâches en conséquence. »",
+      "topic": "planification et délais"
+    },
+    {
+      "id": "scope-change",
+      "kind": "professional",
+      "question": "Au milieu du projet, le client demande une nouvelle fonction. Que faites-vous ?",
+      "checks": "Savez-vous gérer les changements sans faire dérailler délais et budget ?",
+      "strong": "« Je consigne la demande, j’évalue avec l’équipe son effet sur les délais, le budget et les risques, et je présente au client des options : décaler la date, retirer autre chose ou reporter à une deuxième phase. La décision est inscrite au journal des changements. »",
+      "topic": "gestion des changements et du périmètre"
+    },
+    {
+      "id": "risks",
+      "kind": "professional",
+      "question": "Comment gérez-vous les risques d’un projet ?",
+      "checks": "Voyez-vous les risques à l’avance et ont-ils un responsable ?",
+      "strong": "« Je tiens un registre des risques avec probabilité, impact et responsable, revu chaque semaine. Les trois principaux ont un plan de réponse. Ainsi, quand un fournisseur a manqué une livraison, le lancement n’a pas été touché : le remplaçant était convenu d’avance. »",
+      "topic": "risques"
+    },
+    {
+      "id": "stakeholders",
+      "kind": "professional",
+      "question": "Comment travaillez-vous avec des parties prenantes aux objectifs différents ?",
+      "checks": "Savez-vous négocier et tenir chacun informé ?",
+      "strong": "« Je cartographie les parties prenantes : qui a de l’influence et ce qui compte pour chacune. Avec les principales, je conviens au départ des critères de réussite, puis j’envoie un point d’avancement court et régulier. Les arbitrages vont au comité de pilotage avec des options et non avec un problème. »",
+      "topic": "parties prenantes"
+    },
+    {
+      "id": "failed-project",
+      "kind": "experience",
+      "question": "Parlez-moi d’un projet qui ne s’est pas déroulé comme prévu.",
+      "checks": "Prenez-vous vos responsabilités et que retirez-vous de vos erreurs ?",
+      "strong": "« Le lancement glissait d’un mois à cause d’une intégration sous-estimée. Nous avons replanifié, convenu d’un lancement par étapes et d’un point hebdomadaire avec le client. Nous avons livré avec deux semaines de retard au lieu d’un mois, et depuis, chaque intégration est estimée comme un lot à part. »"
+    },
+    {
+      "id": "methodology",
+      "kind": "professional",
+      "question": "Quelles méthodes avez-vous appliquées et comment choisissez-vous l’approche ?",
+      "checks": "Adaptez-vous la méthode au projet et non l’inverse ?",
+      "strong": "« Pour une phase à périmètre figé, un plan en cascade ; pour le développement produit, Scrum avec des sprints de deux semaines. Je combine les deux quand le périmètre bouge mais que la date de lancement est ferme. »",
+      "topic": "méthodologies"
+    },
+    {
+      "id": "conflict",
+      "kind": "experience",
+      "question": "Comment avez-vous réglé un conflit dans une équipe ?",
+      "checks": "Savez-vous intervenir à temps et préserver le travail ?",
+      "strong": "« Deux responsables techniques s’opposaient sur l’architecture et les tâches étaient bloquées depuis une semaine. J’ai parlé à chacun, puis je les ai réunis avec des critères de décision et une échéance. Une option a été retenue en une heure et l’autre personne est devenue responsable des risques de ce choix. »"
+    },
+    {
+      "id": "budget",
+      "kind": "professional",
+      "question": "Comment contrôlez-vous le budget d’un projet ?",
+      "checks": "Suivez-vous l’argent avec la même rigueur que les délais ?",
+      "strong": "« Chaque mois, je compare coûts prévus et réels et je projette le coût à terminaison. Au-delà de 5 % d’écart, je préviens le sponsor avec la cause et des options. »",
+      "topic": "budget"
+    },
+    {
+      "id": "why-us",
+      "kind": "motivation",
+      "question": "Pourquoi voulez-vous travailler chez nous ?",
+      "checks": "Connaissez-vous l’entreprise et voyez-vous où votre expérience lui sert ?",
+      "strong": "« Vous menez plusieurs projets en parallèle et agrandissez l’équipe. J’ai géré un portefeuille de quatre projets et mis en place un reporting commun : c’est ce dont vous aurez besoin dans l’année. »"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Quelles sont vos prétentions salariales ?",
+      "checks": "Connaissez-vous le marché et entrez-vous dans le budget ?",
+      "strong": "Une fourchette appuyée sur le marché et l’ampleur de vos projets : « À partir de X, dans les fourchettes publiées pour un chef de projet gérant un portefeuille de cette taille. »"
+    },
+    {
+      "id": "status",
+      "kind": "professional",
+      "question": "À quoi ressemble votre rapport d’avancement hebdomadaire ?",
+      "checks": "Parlez-vous de décisions et de risques plutôt que de travail accompli ?",
+      "strong": "« Une page : indicateurs vert, orange, rouge sur les délais, le budget et le périmètre, les trois principaux risques, les décisions attendues de la direction et le programme de la semaine suivante. »",
+      "topic": "reporting"
+    },
+    {
+      "id": "vendors",
+      "kind": "professional",
+      "question": "Comment pilotez-vous les prestataires ?",
+      "checks": "Contrôlez-vous le résultat du prestataire et pas seulement les paiements ?",
+      "strong": "« Le contrat prévoit des jalons avec un livrable mesurable et une réception. Des points d’avancement réguliers, et le paiement après réception du jalon. Pour les travaux critiques, je garde un prestataire de secours. »",
+      "topic": "prestataires"
+    },
+    {
+      "id": "tools",
+      "kind": "professional",
+      "question": "Quels outils utilisez-vous pour gérer vos projets ?",
+      "checks": "Savez-vous organiser le travail, au-delà de connaître le nom des logiciels ?",
+      "strong": "« Jira ou un équivalent pour les tâches de l’équipe, un diagramme de Gantt sous MS Project pour le planning et un registre des risques partagé. Je les configure pour que l’état d’avancement remonte automatiquement des tâches et non à la main. »",
+      "topic": "outils de gestion"
+    },
+    {
+      "id": "certification",
+      "kind": "professional",
+      "question": "Que vous a apporté une certification ou une formation en gestion de projet ?",
+      "checks": "Appliquez-vous vos connaissances sur le terrain ?",
+      "strong": "« Après une formation sur les risques, nous avons mis en place dans l’équipe un registre avec des responsables. En un an, le nombre de jalons manqués a été divisé par deux. »",
+      "topic": "certification"
+    },
+    {
+      "id": "priorities",
+      "kind": "professional",
+      "question": "Comment arbitrez-vous quand les ressources ne suffisent pas pour tout ?",
+      "checks": "Décidez-vous selon la valeur et non selon la force de la demande ?",
+      "strong": "« Je confronte les tâches à l’objectif du projet, j’évalue valeur et charge et je porte les cas discutables au sponsor avec des options. Ce qui n’entre pas dans la phase est honnêtement reporté et inscrit au plan. »"
+    },
+    {
+      "id": "remote-team",
+      "kind": "experience",
+      "question": "Racontez comment vous avez dirigé une équipe répartie.",
+      "checks": "Savez-vous maintenir le rythme et la transparence sans bureau commun ?",
+      "strong": "« Une équipe sur trois fuseaux horaires : un point commun de 15 minutes le matin, l’état dans les tickets, les décisions par écrit. La date de lancement a été tenue, et les questions qui traînaient des jours se réglaient en 24 heures. »"
+    },
+    {
+      "id": "quality",
+      "kind": "professional",
+      "question": "Comment contrôlez-vous la qualité du résultat ?",
+      "checks": "Avez-vous des critères d’acceptation avant le début des travaux ?",
+      "strong": "« Je fixe les critères d’acceptation avec le client avant le démarrage d’une phase et je présente l’avancement toutes les deux semaines. Les défauts trouvés après la livraison sont analysés en rétrospective et le processus est adapté. »"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Pourquoi quittez-vous votre poste actuel ?",
+      "checks": "Allez-vous vers quelque chose plutôt que de fuir ?",
+      "strong": "« J’ai mené un grand projet jusqu’au lancement ; l’étape suivante est de piloter plusieurs projets et des personnes. Dans mon entreprise actuelle, ce rôle n’existera pas dans l’année. »"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "« Le projet a deux semaines de retard. Que faites-vous ? »",
+      "options": [
+        "Je demande à l’équipe de travailler le week-end",
+        "Je cherche la cause, je présente au sponsor des options sur le délai, le périmètre ou les ressources et je fais valider la décision",
+        "J’attends : on rattrapera peut-être"
+      ],
+      "correct": 1,
+      "explain": "Une bonne réponse repose sur la transparence et des options, pas sur des heures supplémentaires cachées."
+    },
+    {
+      "question": "« Le client demande une nouvelle fonction pour la même date. »",
+      "options": [
+        "J’accepte pour ne pas abîmer la relation",
+        "Je refuse",
+        "J’évalue l’impact et je propose des options : décaler la date, remplacer une autre fonction ou prévoir une deuxième phase"
+      ],
+      "correct": 2,
+      "explain": "Gérer le changement, c’est décider sur une évaluation et non sur une concession."
+    },
+    {
+      "question": "« Parlez-moi de votre principale réussite. »",
+      "options": [
+        "J’ai déployé un système dans 12 agences avec 3 semaines d’avance et dans le budget",
+        "Je livre toujours mes projets à temps",
+        "Mon équipe m’apprécie"
+      ],
+      "correct": 0,
+      "explain": "Un résultat concret et chiffré convainc plus qu’une généralité."
+    },
+    {
+      "question": "Que vaut-il mieux montrer dans le point hebdomadaire à la direction ?",
+      "options": [
+        "La liste de toutes les tâches faites",
+        "Les délais, le budget, les principaux risques et les décisions attendues",
+        "Rien tant que tout suit le plan"
+      ],
+      "correct": 1,
+      "explain": "La direction a besoin d’un état et de décisions, pas d’un journal de travaux."
+    },
+    {
+      "question": "« Pourquoi partez-vous ? »",
+      "options": [
+        "Les projets sont devenus répétitifs et je veux piloter un portefeuille et une équipe",
+        "La direction ne comprend rien aux projets",
+        "J’en ai simplement assez"
+      ],
+      "correct": 0,
+      "explain": "Parlez d’évolution et de l’étape suivante plutôt que de griefs."
+    }
+  ]
+}

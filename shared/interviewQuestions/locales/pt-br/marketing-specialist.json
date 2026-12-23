@@ -1,0 +1,200 @@
+{
+  "slug": "marketing-specialist",
+  "label": "Analista de Marketing",
+  "questions": [
+    {
+      "id": "marketing-plan",
+      "kind": "professional",
+      "question": "Como você monta o plano e o orçamento de marketing de um trimestre ou de um ano?",
+      "checks": "Se você constrói o plano a partir da meta do negócio e de dados ou só lista canais.",
+      "strong": "“Começo pela meta de vendas: por exemplo, 600 clientes novos no ano com ticket médio de R$ 5 mil. Pelas conversões do funil, calculo quantos leads preciso e de qual canal. Divido a verba: 70% em canais comprovados, 20% em crescimento e 10% em testes. Todo mês comparo com o realizado e tiro verba dos canais com custo por cliente acima do plano. No ano passado, esse ajuste economizou cerca de 15% da verba sem perder leads.”",
+      "weak": "“Faço uma lista de ações: anúncios, redes sociais, eventos.”",
+      "topic": "plano e orçamento de marketing"
+    },
+    {
+      "id": "channels",
+      "kind": "professional",
+      "question": "Quais canais de aquisição você já operou por conta própria e qual deu o melhor resultado?",
+      "checks": "Experiência de mão na massa, não só nomes de canais.",
+      "strong": "“Google Ads, SEO, e-mail marketing, parcerias com creators e programas de afiliados. Operei mídia paga com verba de até R$ 50 mil por mês. O melhor custo por cliente veio do SEO: depois de 8 meses, 30% dos leads vinham da busca orgânica, com custo 40% menor que o dos anúncios. Mesmo assim, a mídia paga continuou necessária para lançamentos rápidos.”",
+      "topic": "canais de aquisição"
+    },
+    {
+      "id": "metrics",
+      "kind": "professional",
+      "question": "Que métricas você acompanha e como decide com base nelas?",
+      "checks": "Se você liga o marketing à receita, e não à atividade.",
+      "strong": "“No funil: alcance, tráfego, conversão de cada etapa, CPL e CAC. Na economia: ROI de marketing, LTV e payback. Se o CAC sobe 25% num mês, vejo onde a conversão caiu, no site, nos leads ou em vendas, e não corto a verba toda. Para a liderança, monto um único dashboard que mostra o caminho do gasto até a receita.”",
+      "topic": "métricas de marketing"
+    },
+    {
+      "id": "analytics",
+      "kind": "professional",
+      "question": "Que ferramentas de analytics você usa e como configura a mensuração de ponta a ponta?",
+      "checks": "Se você consegue levantar os dados por conta própria ou depende totalmente de um analista.",
+      "strong": "“Google Analytics 4, Google Tag Manager, Looker Studio para dashboards, call tracking e CRM. Já configurei metas e eventos, UTMs e o envio de dados para o CRM. Descobri que 18% dos leads de anúncios se perdiam por um formulário quebrado no celular: depois da correção, a conversão do site subiu de 2,1% para 2,9%.”",
+      "topic": "web analytics"
+    },
+    {
+      "id": "seo",
+      "kind": "professional",
+      "question": "Como você trabalha SEO e conteúdo para tráfego de busca?",
+      "checks": "Se você entende como a busca vira cliente, e não só visualização.",
+      "strong": "“Começo pela pesquisa de palavras-chave: volume, intenção e concorrência. Já classifico os termos por etapa do funil e priorizo os comerciais. Faço auditoria técnica a cada trimestre: velocidade, indexação, conteúdo duplicado. Em 10 meses, o tráfego orgânico foi de 4 mil para 11 mil visitas por mês, e os leads vindos dele, de 40 para 105.”",
+      "topic": "SEO e conteúdo"
+    },
+    {
+      "id": "launch",
+      "kind": "professional",
+      "question": "Conte sobre um lançamento de produto ou campanha, da ideia ao resultado",
+      "checks": "Se você leva o lançamento até a venda, e não só até a publicação.",
+      "strong": "“Lançamos um serviço novo para pequenas empresas. Pesquisa: 12 entrevistas e análise de 6 concorrentes, com posicionamento em cima de uma dor. Preparamos landing page, três criativos, e-mail para uma base de 8 mil contatos e um roteiro de ligação para vendas. A meta era 80 leads em 6 semanas, e chegamos a 97. A análise mostrou que perdíamos 30% no formulário, e nós o simplificamos.”",
+      "weak": "“Lançamos uma campanha e tivemos muito alcance.”",
+      "topic": "lançamento de produtos e campanhas"
+    },
+    {
+      "id": "positioning",
+      "kind": "professional",
+      "question": "Como você define o posicionamento e o público-alvo?",
+      "checks": "Se você se apoia em pesquisa com clientes ou em palpites.",
+      "strong": "“Entrevistas com 10 a 15 clientes, análise de leads, avaliações e motivos de perda, e segmentação por necessidade, não por idade. Separo 2 ou 3 segmentos, escrevo uma proposta de valor para cada um e testo em anúncios. Num produto, descobrimos que quem comprava de fato não era a chefia, e sim quem cuidava do escritório: mudamos as mensagens e a conversão em lead subiu de 3% para 5%.”",
+      "topic": "posicionamento e público-alvo"
+    },
+    {
+      "id": "sales-alignment",
+      "kind": "professional",
+      "question": "Como você trabalha com o time de vendas?",
+      "checks": "Se você responde pela qualidade dos leads ou considera a tarefa cumprida ao entregá-los.",
+      "strong": "“Definimos juntos o que é um lead qualificado: orçamento, prazo e cargo. Toda semana vemos com vendas de quais canais os leads fecham. Descobrimos que o canal de parceiros fechava 3% contra 12% da busca e revimos as condições com eles. Vendas vê no CRM a origem de cada lead, e eu vejo o status e o motivo de perda.”",
+      "topic": "integração com vendas"
+    },
+    {
+      "id": "automation",
+      "kind": "professional",
+      "question": "Que processos de marketing você automatizou?",
+      "checks": "Se você cria sistemas que funcionam todo dia sem você.",
+      "strong": "“Configurei fluxos de e-mail no RD Station: uma sequência de boas-vindas com 5 mensagens e um contato após 14 dias sem atividade. Os leads dos formulários vão direto para o CRM com origem e tag, e o vendedor recebe um aviso no celular. O tempo de resposta caiu de 3 horas para 15 minutos, e a taxa de resposta aos e-mails subiu de 2% para 5%.”",
+      "topic": "automação de marketing"
+    },
+    {
+      "id": "ab-testing",
+      "kind": "professional",
+      "question": "Como você valida hipóteses e faz testes A/B?",
+      "checks": "Se você decide com base em dados e entende os limites dos testes.",
+      "strong": "“Formulo a hipótese, a métrica e o efeito mínimo e calculo o tamanho da amostra, para não encerrar o teste cedo. Exemplo: assunto de e-mail “até 30% de desconto” contra “uma solução sob medida para o seu negócio”. A segunda versão teve abertura 4 pontos percentuais maior e 22% mais cliques. Com pouco tráfego, testo diferenças grandes e comparo por segmento, não detalhes.”",
+      "topic": "testes e hipóteses"
+    },
+    {
+      "id": "wasted-budget",
+      "kind": "experience",
+      "question": "Conte sobre uma campanha que não se pagou. O que você fez?",
+      "checks": "Se você sabe admitir o fracasso e parar o gasto a tempo.",
+      "strong": "“Gastamos R$ 20 mil em banners e mídia de alcance para um lançamento e vieram 9 leads em vez de 40. Depois de duas semanas, parei a campanha e analisei público e criativos: a mensagem falava da marca, não do problema do cliente. Levei o restante da verba para anúncios de busca e e-mail e criei um material rico. O lançamento seguinte trouxe 55 leads com a mesma verba.”"
+    },
+    {
+      "id": "agency",
+      "kind": "professional",
+      "question": "Como você trabalha com agências e fornecedores?",
+      "checks": "Se você sabe passar a demanda e validar a entrega, em vez de transferir a responsabilidade.",
+      "strong": "“Para cada demanda, envio um briefing com objetivo, métrica e restrições, e já combinamos relatórios e limites: se o CPL passar 20% do plano por duas semanas, investigamos. Uma vez por mês, confiro os acessos às contas e cruzo gastos com notas fiscais. De três fornecedores, mantivemos dois e renegociamos com o terceiro, e o custo por lead caiu de R$ 130 para R$ 90 em um trimestre.”",
+      "topic": "agências e fornecedores"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Qual é a sua pretensão salarial?",
+      "checks": "Se você conhece o mercado e liga o valor ao resultado.",
+      "strong": "Um número ou uma faixa curta, apoiada no mercado e no seu resultado: “a partir de X, dentro das faixas publicadas para o meu nível; em um ano, o canal que eu operava passou de 40 para 105 leads por mês com custo por lead 25% menor.” Confirme se há bônus por resultado."
+    },
+    {
+      "id": "brand-pr",
+      "kind": "professional",
+      "question": "O que você já fez em marca, PR e eventos?",
+      "checks": "Se você sabe trabalhar reconhecimento, e não só performance.",
+      "strong": "“Organizei três eventos do setor, com 120 a 200 participantes, e 11% viraram leads. Em PR, publicamos artigos de especialistas em dois veículos do setor: cresceram as buscas pela marca e vieram 90 visitas por mês ao site. Limito a verba de marca a 15% do total; o resto vai para canais mensuráveis.”",
+      "topic": "marca, PR e eventos"
+    },
+    {
+      "id": "content",
+      "kind": "professional",
+      "question": "Como você organiza o conteúdo: site, redes sociais, e-mails, cases?",
+      "checks": "Se você distingue conteúdo que traz cliente de conteúdo por conteúdo.",
+      "strong": "“Divido por etapa do funil: conteúdo útil para atrair, cases e comparativos para a escolha, guias para reter. Os cases eu recolho com vendas: o mais forte do ano passado ajudou a fechar uma venda de R$ 80 mil. Cada publicação tem uma ação esperada, que confiro um mês depois. O que não dá resultado eu reescrevo ou tiro do ar.”",
+      "topic": "conteúdo e redes sociais"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Por que você quer sair do emprego atual?",
+      "checks": "Se você não está fugindo de problemas que também vai encontrar aqui.",
+      "strong": "“O funil está ajustado, os leads foram de 40 para 105 por mês e o custo por cliente caiu 25%. Daqui em diante, a empresa não tem verba nem desafios de crescimento, e quero trabalhar com orçamento e time maiores.” Sem criticar a chefia anterior.",
+      "weak": "“Pagam pouco e não tem crescimento.”"
+    },
+    {
+      "id": "why-us",
+      "kind": "motivation",
+      "question": "Por que você quer trabalhar com marketing aqui?",
+      "checks": "Se você estudou o negócio e enxerga oportunidades de crescimento.",
+      "strong": "“Estudei o site e os anúncios de vocês. O tráfego vem de mídia paga, quase não há orgânico e vocês não aparecem nos principais termos em que os concorrentes aparecem. Eu começaria por uma auditoria de canais e palavras-chave e, nos três primeiros meses, rodaria 2 ou 3 testes. Resolvi um desafio parecido na empresa anterior: a busca passou de 8% para 30% dos leads.”"
+    },
+    {
+      "id": "growth",
+      "kind": "motivation",
+      "question": "Onde você se vê daqui a três anos?",
+      "checks": "Se o seu caminho combina com as possibilidades da vaga.",
+      "strong": "“Na gerência de marketing ou liderando growth, com um time de 4 ou 5 pessoas. Hoje vocês têm uma pessoa só no marketing e as verbas estão crescendo, e me interessa estruturar os processos: analytics, conteúdo, integração com vendas. Estou aprendendo agora a gerir orçamento e a trabalhar com produto.”"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "“Como você avalia a eficácia do marketing?” Qual resposta é a mais forte?",
+      "options": [
+        "Pelo alcance e número de cliques",
+        "Pelo funil e pela economia: custo por lead e por cliente, ROI e payback; se o CAC sobe, vejo onde a conversão caiu",
+        "Pela quantidade de ações realizadas"
+      ],
+      "correct": 1,
+      "explain": "Alcance e cliques não dizem se a empresa ganha dinheiro. Funil e economia mostram a contribuição para a receita e onde consertar."
+    },
+    {
+      "question": "Uma campanha gastou R$ 20 mil e trouxe 9 leads em vez de 40. O que você faz?",
+      "options": [
+        "Espero a campanha acabar, o efeito pode vir depois",
+        "Paro em até duas semanas, procuro a causa no público e na mensagem, levo o restante para canais comprovados e testo com correções",
+        "Aumento a verba para juntar mais dados"
+      ],
+      "correct": 1,
+      "explain": "Parar rápido e analisar limita a perda. Aumentar a verba sem entender a causa multiplica o prejuízo."
+    },
+    {
+      "question": "“Como você trabalha com o time de vendas?”",
+      "options": [
+        "Passo os leads e espero o relatório de vendas fechadas",
+        "Trabalho em separado, temos tarefas diferentes",
+        "Alinhamos o que é lead qualificado, vemos o fechamento por canal toda semana, vendas vê a origem no CRM e eu vejo o motivo de perda"
+      ],
+      "correct": 2,
+      "explain": "O marketing responde pela qualidade dos leads, não pela quantidade. Um indicador comum e feedback direcionam a verba para os canais que geram venda."
+    },
+    {
+      "question": "“Como você valida uma hipótese?”",
+      "options": [
+        "Coloco a mudança no ar e vejo se melhorou",
+        "Formulo hipótese e métrica, calculo a amostra, não encerro o teste antes da hora e comparo por segmento",
+        "Peço a opinião dos colegas"
+      ],
+      "correct": 1,
+      "explain": "Sem métrica e tamanho de amostra, oscilação aleatória parece resultado. Definir hipótese e métrica antes protege contra conclusões falsas."
+    },
+    {
+      "question": "“Por que você quer trabalhar aqui?”",
+      "options": [
+        "Gosto do produto de vocês",
+        "Quero entrar numa grande empresa",
+        "Estudei o site: o tráfego vem de anúncios e quase não há orgânico. Começo por auditoria e palavras-chave; na empresa anterior, assim levei a busca de 8% para 30% dos leads"
+      ],
+      "correct": 2,
+      "explain": "Você mostra que estudou a empresa, achou uma oportunidade e a sustenta com experiência. Frases genéricas não diferenciam você."
+    }
+  ]
+}

@@ -1,0 +1,199 @@
+{
+  "slug": "social-media-manager",
+  "label": "Social Media Manager",
+  "questions": [
+    {
+      "id": "content-strategy",
+      "kind": "professional",
+      "question": "Comment construisez-vous la stratégie de contenu d’une marque partie de zéro ?",
+      "checks": "Commencez-vous par l’audience et les objectifs de l’entreprise ou directement par des publications ?",
+      "strong": "« D’abord l’objectif : par exemple 300 demandes par trimestre depuis les réseaux. Puis l’audience : entretiens avec 5 à 7 clients et lecture des commentaires chez les concurrents. Ensuite 3 ou 4 rubriques selon le tunnel : utile, preuves, produit, coulisses. Le premier mois, je teste 12 formats et je garde les meilleurs en portée, enregistrements et clics. En 3 mois, un compte client a atteint 4 200 abonnés avec 1 000 € par mois. »",
+      "weak": "« Je trouve du contenu intéressant et je publie trois fois par semaine. »",
+      "topic": "stratégie de contenu"
+    },
+    {
+      "id": "metrics",
+      "kind": "professional",
+      "question": "Sur quels indicateurs jugez-vous les réseaux sociaux et que faites-vous quand ils baissent ?",
+      "checks": "Distinguez-vous les indicateurs de vanité de ceux qui pèsent sur l’activité ?",
+      "strong": "« Pour la visibilité, la portée et la part des abonnés atteints ; pour l’engagement, le taux sur la portée et les enregistrements ; pour les ventes, les clics, les demandes et le coût par lead via des UTM. Si l’engagement tombe de 6 à 3,5 %, je cherche d’abord ce qui a changé : format, horaire, plateforme, algorithme. Puis je teste deux formats dans la semaine et j’ajuste le planning. Le nombre d’abonnés est secondaire : chez un client, il a baissé de 20 % après suppression des robots et les demandes ont augmenté. »",
+      "topic": "indicateurs et analytics"
+    },
+    {
+      "id": "platforms",
+      "kind": "professional",
+      "question": "Quelles plateformes animez-vous et comment choisissez-vous où la marque doit être ?",
+      "checks": "Comprenez-vous les spécificités de chaque plateforme et ses audiences ?",
+      "strong": "« Je travaille avec LinkedIn, Instagram, TikTok, YouTube et Facebook. Je choisis selon l’audience et la mission : pour des services B2B, LinkedIn et YouTube ; pour le commerce de détail, Instagram, TikTok et les vidéos courtes. Je n’ouvre pas plusieurs comptes à la fois : j’obtiens d’abord un résultat sur un canal, puis je décline le format. »",
+      "topic": "plateformes"
+    },
+    {
+      "id": "paid",
+      "kind": "professional",
+      "question": "Comment lancez-vous la promotion payante et avec quels budgets avez-vous travaillé ?",
+      "checks": "Suivez-vous les coûts et savez-vous utiliser les régies ?",
+      "strong": "« Meta Ads, LinkedIn Ads, TikTok Ads et des partenariats, avec des budgets de 1 000 à 8 000 € par mois. Avant de lancer, je prépare 4 ou 5 créations et trois audiences, je consacre 15 % du budget aux tests et le reste aux combinaisons dont le coût par lead est sous l’objectif. Pour un client, j’ai fait passer le coût d’une demande de 29 à 18 € en 6 semaines en coupant 3 audiences sur 8 et en retravaillant les 2 premières secondes de la vidéo. »",
+      "topic": "publicité sur les réseaux sociaux"
+    },
+    {
+      "id": "crisis",
+      "kind": "experience",
+      "question": "Parlez-moi d’un bad buzz ou d’une crise sur les réseaux. Qu’avez-vous fait ?",
+      "checks": "Savez-vous agir vite et avec calme quand la réputation est menacée ?",
+      "strong": "« Une réclamation sur la livraison a attiré 80 commentaires en une soirée. En 20 minutes, j’ai vérifié les faits avec le support et répondu publiquement : problème reconnu, délai de résolution annoncé, contact direct proposé. Je n’ai supprimé que les insultes et le spam. Le lendemain, nous avons publié le bilan. Plus de la moitié des mécontents sont revenus et la tonalité des mentions s’est normalisée en une semaine. »",
+      "weak": "« Nous supprimons les commentaires négatifs et bloquons leurs auteurs. »",
+      "topic": "réputation et gestion du négatif"
+    },
+    {
+      "id": "influencers",
+      "kind": "professional",
+      "question": "Comment choisissez-vous les influenceurs et mesurez-vous le résultat d’un partenariat ?",
+      "checks": "Distinguez-vous la portée de l’effet réel et respectez-vous les règles ?",
+      "strong": "« Je regarde moins le nombre d’abonnés que la portée des publications du dernier mois, la part d’audience réelle et les commentaires : y a-t-il de vraies questions ? Format, délais et indicateurs sont fixés à l’avance par contrat, avec des codes promo et des UTM dédiés. Les publications sont clairement identifiées comme publicité ou collaboration commerciale. Sur 12 partenariats testés, j’en ai gardé 4, les autres n’étaient pas rentables, et j’ai reporté le budget sur eux. »",
+      "topic": "influence et transparence publicitaire"
+    },
+    {
+      "id": "video",
+      "kind": "professional",
+      "question": "Comment travaillez-vous les vidéos courtes et que tournez-vous vous-même ?",
+      "checks": "Maîtrisez-vous le format qui apporte aujourd’hui l’essentiel de la portée ?",
+      "strong": "« Je planifie 8 à 12 vidéos courtes par mois avec un script : accroche dans les 2 premières secondes, une idée, un appel à l’action. Je tourne au téléphone et je monte avec CapCut ou Premiere. Une même vidéo sert pour Reels, TikTok et Shorts avec des sous-titres et un cadrage adaptés. Les meilleures du trimestre ont fait de 40 000 à 120 000 vues et le taux de visionnage complet est passé de 28 à 41 %. »",
+      "topic": "vidéo et montage"
+    },
+    {
+      "id": "tools",
+      "kind": "professional",
+      "question": "Quels outils utilisez-vous pour la planification, l’analyse et le design ?",
+      "checks": "Travaillez-vous avec méthode ou tout à la main ?",
+      "strong": "« Calendrier sous Notion et Trello, programmation avec Metricool ou Hootsuite, statistiques natives des plateformes, clics suivis dans Google Analytics avec des UTM, design sous Figma et Canva. J’ai automatisé la collecte des demandes venant des messageries et le rapport client se prépare en 30 minutes au lieu de trois heures. »",
+      "topic": "outils"
+    },
+    {
+      "id": "ai",
+      "kind": "professional",
+      "question": "Comment utilisez-vous l’IA dans le contenu et où placez-vous la limite ?",
+      "checks": "Savez-vous gagner du temps sans perdre en qualité ni la confiance de l’audience ?",
+      "strong": "« J’utilise l’IA pour des ébauches d’idées, des variantes de titres, des transcriptions et des raccourcissements : environ 6 heures gagnées par semaine. Je relis et réécris toujours le texte final : faits du client, chiffres vérifiés, formules creuses et tournures reconnaissables supprimées. Je ne publie pas de personnes ou d’avis générés comme réels, et je signale les images générées quand la confiance est en jeu. »",
+      "weak": "« L’IA écrit les publications et je les mets en ligne. »"
+    },
+    {
+      "id": "funnel",
+      "kind": "professional",
+      "question": "Comment reliez-vous les réseaux sociaux aux ventes et aux leads ?",
+      "checks": "Vos publications génèrent-elles des demandes et pas seulement des likes ?",
+      "strong": "« Pour chaque type de publication, je définis l’action attendue : abonnement, clic, demande. J’épingle un contenu à télécharger, je mets en place un parcours par messagerie et je marque les liens avec des UTM. Chaque semaine, avec les commerciaux, nous voyons de quelles publications viennent les leads et leur qualité. Chez un client, 11 % des leads des réseaux aboutissaient, contre 7 % pour le search, et nous avons augmenté la part des réseaux. »",
+      "topic": "leads et tunnel"
+    },
+    {
+      "id": "flop",
+      "kind": "experience",
+      "question": "Parlez-moi d’une campagne ou d’un format qui n’a pas marché. Qu’avez-vous changé ?",
+      "checks": "Savez-vous reconnaître un échec et en tirer vite des leçons ?",
+      "strong": "« J’ai lancé une série de longues publications d’expertise pour un client. La portée a chuté de 35 % et les désabonnements ont augmenté. Au bout d’une semaine, les statistiques montraient que les cas courts chiffrés étaient enregistrés 4 fois plus souvent. J’ai raccourci le format, gardé une analyse longue par semaine, et la portée est revenue à son niveau en 3 semaines. »"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Quelles sont vos prétentions salariales ?",
+      "checks": "Connaissez-vous le marché et rattachez-vous votre prix à des résultats ?",
+      "strong": "Un chiffre ou une fourchette resserrée, appuyés sur le marché et vos résultats : « À partir de X, dans les fourchettes publiées pour mon niveau ; en 6 mois, mon canal a apporté 420 demandes à un coût par lead inférieur de 30 % à l’objectif. » Demandez s’il existe une part variable liée aux résultats."
+    },
+    {
+      "id": "community",
+      "kind": "professional",
+      "question": "Comment développez-vous la communauté et entretenez-vous le dialogue avec les abonnés ?",
+      "checks": "Savez-vous transformer des abonnés en audience qui répond ?",
+      "strong": "« Je réponds aux commentaires dans l’heure pendant les horaires de travail. Une question ou un sondage chaque semaine, un live avec un expert chaque mois. Les abonnés les plus engagés sont réunis dans un groupe privé où nous testons de nouvelles idées. En six mois, il a atteint 600 personnes, dont 18 % ont acheté le produit, et leurs retours ont fait évoluer deux offres. »",
+      "topic": "community management"
+    },
+    {
+      "id": "team-contractors",
+      "kind": "professional",
+      "question": "Avec qui travaillez-vous : designers, rédacteurs, vidéastes ? Comment leur confiez-vous des missions ?",
+      "checks": "Savez-vous piloter des prestataires et obtenir un résultat sans micro-management ?",
+      "strong": "« Je travaille avec deux designers et un vidéaste en mission. Chaque rubrique a son brief : objectif, cible, références, format, échéance. Validation en un seul tour, avec deux corrections au maximum. Je vérifie la charge chaque semaine, je n’ai changé aucun prestataire en un an et 95 % des livrables sont arrivés à temps. »"
+    },
+    {
+      "id": "reporting",
+      "kind": "professional",
+      "question": "Comment rendez-vous compte à votre responsable ou à votre client ?",
+      "checks": "Savez-vous montrer un résultat et en tirer des conclusions pour l’activité ?",
+      "strong": "« Un rapport mensuel d’une page : résultat face à l’objectif, trois enseignements, prochaines actions. Des indicateurs de tunnel plutôt que des likes : portée, clics, leads, coût par lead. Je demande au client d’évaluer la qualité des leads pour que les chiffres collent au réel. Avec ce format, il a cessé de parler du nombre de likes pour discuter du budget. »",
+      "topic": "reporting"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Pourquoi quittez-vous votre poste actuel ?",
+      "checks": "Fuyez-vous des problèmes que vous retrouverez ici ?",
+      "strong": "« Le compte que j’animais a atteint ses objectifs : quatre fois plus d’abonnés et des demandes passées de 40 à 160 par mois. L’entreprise ne prévoit pas d’élargir sa présence, et je veux travailler sur un budget et une stratégie plus importants. » Sans critiquer votre ancien responsable.",
+      "weak": "« J’en ai assez de faire toujours la même chose. »"
+    },
+    {
+      "id": "why-us",
+      "kind": "motivation",
+      "question": "Pourquoi voulez-vous gérer les réseaux de cette marque en particulier ?",
+      "checks": "Avez-vous étudié la marque et voyez-vous des leviers ?",
+      "strong": "« J’ai étudié vos comptes. Sur LinkedIn, vos cas clients sont bien accueillis, mais sur Instagram le contenu est recopié et fait cinq fois moins de portée. Je commencerais par un audit des plateformes puis je repenserais les rubriques pour Instagram. Dans mon précédent poste, cette méthode a fait passer la portée de 6 000 à 18 000 en deux mois. »"
+    },
+    {
+      "id": "growth",
+      "kind": "motivation",
+      "question": "Où vous voyez-vous dans trois ans ?",
+      "checks": "Votre trajectoire correspond-elle aux perspectives du poste ?",
+      "strong": "« Responsable des réseaux sociaux et du contenu avec une équipe de 3 ou 4 personnes. Vous n’avez aujourd’hui qu’une personne sur toutes les plateformes et un budget en hausse : j’aimerais structurer le processus, stratégie, prestataires et reporting. En parallèle, je me forme à la web analytics pour relier les réseaux au chiffre d’affaires. »"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "« Comment évaluez-vous votre travail sur les réseaux ? » Quelle réponse est la plus solide ?",
+      "options": [
+        "Au nombre d’abonnés et de likes",
+        "Selon l’objectif business : portée et enregistrements pour le contenu, clics et demandes via UTM, coût par lead ; les abonnés sont secondaires",
+        "Selon l’avis de mon responsable"
+      ],
+      "correct": 1,
+      "explain": "Abonnés et likes se gonflent facilement et ne garantissent pas des ventes. Les indicateurs de tunnel montrent la contribution à l’activité."
+    },
+    {
+      "question": "Une publication reçoit 80 commentaires négatifs en une soirée. Que faites-vous ?",
+      "options": [
+        "Je supprime les commentaires négatifs et je bloque leurs auteurs",
+        "Je ne réponds pas jusqu’à ce que ça se calme",
+        "En 20 minutes, je vérifie les faits avec le support, je réponds publiquement avec une solution et un contact direct et je ne supprime que les insultes et le spam"
+      ],
+      "correct": 2,
+      "explain": "Une réponse publique calme et concrète protège la réputation. Effacer les critiques accroît la méfiance et relance souvent la vague."
+    },
+    {
+      "question": "« Comment choisissez-vous un influenceur pour un partenariat ? »",
+      "options": [
+        "Je prends ceux qui ont le plus d’abonnés",
+        "Je regarde la portée du mois, l’audience réelle et les commentaires, je fixe les indicateurs, je prévois code promo et UTM et je fais signaler clairement la collaboration commerciale",
+        "Je choisis ceux que des connaissances recommandent"
+      ],
+      "correct": 1,
+      "explain": "Le nombre d’abonnés ne dit rien de la portée réelle. La transparence publicitaire est obligatoire et un manquement expose aussi la marque."
+    },
+    {
+      "question": "« Comment utilisez-vous l’IA dans votre travail ? »",
+      "options": [
+        "L’IA rédige les publications et je les publie telles quelles",
+        "Je ne l’utilise pas, cela baisse la qualité",
+        "Je l’utilise pour les idées et les brouillons, je réécris le texte final en vérifiant faits et chiffres et je ne présente jamais du contenu généré comme de vrais avis ou de vraies personnes"
+      ],
+      "correct": 2,
+      "explain": "L’IA accélère le travail, mais c’est vous qui répondez du résultat. Erreurs factuelles et faux avis détruisent la confiance et enfreignent les règles des plateformes."
+    },
+    {
+      "question": "« Pourquoi voulez-vous gérer notre marque ? »",
+      "options": [
+        "J’aime votre marque",
+        "J’ai étudié vos comptes : vos cas clients marchent sur LinkedIn mais la portée est cinq fois plus faible sur Instagram. Je commencerais par un audit et de nouvelles rubriques ; ailleurs, j’ai ainsi fait passer la portée de 6 000 à 18 000",
+        "Je veux travailler dans une grande entreprise"
+      ],
+      "correct": 1,
+      "explain": "Vous montrez que vous avez étudié la marque, repéré un levier et l’appuyez par l’expérience. « J’aime la marque » ne vous distingue pas."
+    }
+  ]
+}

@@ -1,0 +1,204 @@
+{
+  "slug": "full-stack-engineer",
+  "label": "Full-Stack Engineer",
+  "questions": [
+    {
+      "id": "feature-end-to-end",
+      "kind": "experience",
+      "question": "Tell me about a feature you took from idea to production yourself: what did you do at each layer?",
+      "checks": "Whether you really own a task end to end or just know how to open both repositories.",
+      "strong": "“I built a subscription with a free trial. I agreed the scope with product, designed the tables and API, wrote the server logic with payment provider webhooks, the checkout UI and the subscription management screen. I set up a feature flag myself, released to 10% of users and watched conversion and payment errors. We found a mismatch in how repeat webhooks were handled and fixed it before full rollout.”",
+      "weak": "“I do frontend and backend, whatever's needed.”"
+    },
+    {
+      "id": "stack-balance",
+      "kind": "professional",
+      "question": "Where is your stack stronger and where weaker, and how do you compensate?",
+      "checks": "Honest self-assessment: full-stack engineers almost always lean one way, and that's fine.",
+      "strong": "“I'm stronger on the server side: database design, APIs, queues. I'm confident building UIs in React and TypeScript, but I don't go deep on complex animation or fine-grained responsive layout; for those I ask a frontend colleague to review or use an existing component library. I'd call myself a solid mid-level on the frontend and senior on the backend.”",
+      "weak": "“I know everything equally well.”",
+      "topic": "frontend and backend"
+    },
+    {
+      "id": "api-contract",
+      "kind": "professional",
+      "question": "How do you keep client and server in agreement when you write both?",
+      "checks": "Whether flexibility turns into chaos: shared contract, types, versions.",
+      "strong": "“I define the contract in OpenAPI or a shared schema before implementing and generate client types from it. A mismatch then shows up at build time, not in the browser. With tRPC, types are shared automatically. Changes are additive only; breaking ones go into a new version, because a mobile app or an old browser tab outlives the release.”",
+      "weak": "“I only have to agree with myself, so there are no problems.”",
+      "topic": "REST, GraphQL and API contracts"
+    },
+    {
+      "id": "db-schema",
+      "kind": "professional",
+      "question": "How do you design a database schema and change it without downtime?",
+      "checks": "Whether you can migrate data safely under live traffic.",
+      "strong": "“I start the schema from entities and relationships, and put constraints and foreign keys in the database, not just in code. Migrations run over two or three releases: add a nullable column, write to both, backfill in batches, switch reads, then drop the old one. I rehearse the migration on a copy of production to see timing and locks. I don't count on undoing a dropped column, so I take a backup first.”",
+      "topic": "databases and SQL"
+    },
+    {
+      "id": "frontend-state",
+      "kind": "professional",
+      "question": "How do you organize the client so it doesn't turn into a tangle of state and requests?",
+      "checks": "Discipline on the client from someone who mostly thinks about the server.",
+      "strong": "“Server data comes through a request cache layer, local state stays in components and only session and theme go in the shared store. Requests live in a separate typed layer; components don't build them. Forms are validated with one schema on both client and server so the rules don't drift.”",
+      "topic": "React and the client side"
+    },
+    {
+      "id": "auth",
+      "kind": "professional",
+      "question": "How do you implement login and permissions in a web application?",
+      "checks": "Whether you know each side's responsibility: the server decides, the client only displays.",
+      "strong": "“I don't write my own cryptography; I use a proven provider or library. Sessions in httpOnly cookies, CSRF protection, passwords hashed with argon2 or bcrypt. I check permissions on the server for every object, and only hide buttons on the client for convenience. For Google sign-in and enterprise SSO I use OAuth and OIDC. Login attempts are rate limited.”",
+      "weak": "“I keep the token in localStorage and check the role on the client.”",
+      "topic": "authentication and authorization"
+    },
+    {
+      "id": "deploy",
+      "kind": "professional",
+      "question": "How does your code get to production, and what do you do if a release breaks the service?",
+      "checks": "Whether you own delivery and rollback or leave it to another team.",
+      "strong": "“A pull request runs tests, linting and build in CI, then deploys automatically to staging and, after a manual check, to production. The image is built with Docker, the rollout is staged and the database changes through compatible migrations so rolling back code doesn't require rolling back the schema. If something breaks, I roll back in a couple of minutes and investigate afterwards. Error and latency alerts come to my chat.”",
+      "topic": "CI/CD, Docker and cloud"
+    },
+    {
+      "id": "performance",
+      "kind": "professional",
+      "question": "A page is slow. How do you work out whether it's the server, the database or the browser?",
+      "checks": "Whether you search the whole chain for the bottleneck, not just your usual side.",
+      "strong": "“I open the Network tab and check time to first byte: if it's high, it's the server or database; if the response is fast and the page is heavy, it's the client. On the server I look at the request trace and query plan, on the client at bundle size and blocking scripts. Recently a page was slow because of N+1 queries on the server and an extra render on the client, and both needed fixing.”",
+      "weak": "“Probably the database, it always is.”",
+      "topic": "performance"
+    },
+    {
+      "id": "testing",
+      "kind": "professional",
+      "question": "What tests do you write so you can change the system fast without breaking it?",
+      "checks": "Whether you can choose where a test buys the most confidence.",
+      "strong": "“Domain rules get unit tests. The API with a real database gets integration tests in a container. The UI gets Testing Library for components and Playwright for 10–15 core flows across the whole stack, including payment with the provider's test mode. Flaky tests get fixed within a week, or you stop trusting them.”",
+      "topic": "testing"
+    },
+    {
+      "id": "tradeoffs",
+      "kind": "experience",
+      "question": "When have you deliberately built something quick and imperfect, and when did you give up speed for quality?",
+      "checks": "Whether you can manage technical debt and explain your choice.",
+      "strong": "“To test a hypothesis about email campaigns I built it on a hosted queue service in two days, knowing we'd rewrite it if it grew. Within a week we saw the feature wasn't needed, and we hadn't spent a month on our own queue. The payment module I built slowly: idempotency, retries, audit trail. A mistake there would have cost money and trust.”",
+      "weak": "“I always do it perfectly” or “I always do it fast.”"
+    },
+    {
+      "id": "queues-jobs",
+      "kind": "professional",
+      "question": "How do you move long operations out of the user's request: emails, reports, imports?",
+      "checks": "Whether you see the difference between an instant response and background work.",
+      "strong": "“The request puts a job on a queue and returns an ID right away. The worker is idempotent: if it fails halfway and retries, there are no duplicates. The UI polls for status or gets a WebSocket notification, and the user always sees a state: queued, running, done, failed. For a large file import I show progress and allow cancel.”",
+      "topic": "queues and background jobs"
+    },
+    {
+      "id": "learning-new",
+      "kind": "experience",
+      "question": "Tell me how you learned an unfamiliar technology on a live project",
+      "checks": "Daily work for full-stack: how fast and methodically you get into something new.",
+      "strong": "“I needed to add a search engine I hadn't used. I spent a day on the docs and example source, then built a prototype on real data: 5,000 records and 20 typical queries. It exposed a problem with how word forms were being matched, so I chose a different analyzer early. We launched a week later with search responses under 80 ms.”",
+      "weak": "“I read articles and watch videos.”"
+    },
+    {
+      "id": "product-thinking",
+      "kind": "experience",
+      "question": "How do you take part in deciding what to build: have you ever talked the team out of a feature?",
+      "checks": "Product thinking: full-stack engineers often work in small teams close to the business.",
+      "strong": "“We were asked for a report with 30 filters. Analytics showed 90% of users used two, so I proposed building those plus saved views first. My estimate was 3 days versus 3 weeks. We shipped the simple version, and a month later nobody had asked for the other filters.”"
+    },
+    {
+      "id": "security",
+      "kind": "professional",
+      "question": "Which vulnerabilities do you check for in your code on both sides?",
+      "checks": "Whether you know the basic risks on both server and browser.",
+      "strong": "“Parameterized queries against SQL injection, escaping and a Content Security Policy against XSS, SameSite and tokens against CSRF. For uploads I check type and size on the server and store files outside the web root. Secrets come only from the environment. Dependency scanning runs in CI, and I apply critical updates within a week.”",
+      "weak": "“Security is a separate team.”",
+      "topic": "security"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Why are you looking for a new role, and why full-stack in particular?",
+      "checks": "Whether you choose a broad role deliberately rather than hiding from depth.",
+      "strong": "“I like owning a product end to end, from the idea to the metric after release, and a narrow slice in a big team doesn't give that. My company grew, work was split into separate teams and I ended up only on the admin panel. You have a team of 8 engineers with cross-stack work, which suits me.”"
+    },
+    {
+      "id": "growth",
+      "kind": "motivation",
+      "question": "How do you see your path: going deep on one side or staying a generalist?",
+      "checks": "Whether you have a plan and whether it matches what the team needs.",
+      "strong": "“I want to stay a generalist with one strong specialty: right now I'm going deeper on the backend and data design. In a year or so I'd like to lead the technical side of a small product, make architecture decisions and develop two engineers.”"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "What salary are you expecting?",
+      "checks": "Whether you know the market and how you value the breadth of your role.",
+      "strong": "A market range for your level plus the value of breadth: “I deliver a task end to end without handoffs between teams, which saves you time on cross-stack features.” For an employer in another country, confirm the currency and type of contract.",
+      "weak": "“Well, the same as everyone.”"
+    },
+    {
+      "id": "ownership-incident",
+      "kind": "professional",
+      "question": "Errors in production have spiked. How do you work out which side the problem is on?",
+      "checks": "Whether you can trace a cause across the whole chain: browser, server, database, third party.",
+      "strong": "“I check when it started and compare with releases. Sentry on the client shows which endpoint returns errors, and server logs by request ID show where it fails: validation, database or external provider. If it started after a release, I roll back; if not, I check dependencies. Then I post a short note to the team: what happened, what we did, what we'll change.”",
+      "topic": "monitoring and logs"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "What's the best way to keep the client-server contract consistent?",
+      "options": [
+        "Agree it informally, since one person writes both",
+        "Define it in a schema and generate client types from it",
+        "Duplicate the types by hand in both projects"
+      ],
+      "correct": 1,
+      "explain": "A single schema catches mismatches at build time. Hand-copied types drift with the first change."
+    },
+    {
+      "question": "Where should data access permissions be checked?",
+      "options": [
+        "Only on the client, by hiding buttons",
+        "On the server for every object, with the client used only for UI convenience",
+        "Wherever it's easiest in code"
+      ],
+      "correct": 1,
+      "explain": "The user controls the client and any request can be forged. The server decides."
+    },
+    {
+      "question": "A page is slow. Where do you start?",
+      "options": [
+        "Optimizing database queries, since it's always the database",
+        "Measuring: time to first byte, bundle size, request trace",
+        "Rewriting the UI in another framework"
+      ],
+      "correct": 1,
+      "explain": "A generalist's edge is finding the bottleneck across the whole chain. Guessing without measuring often misses."
+    },
+    {
+      "question": "“Where is your stack weaker?” Which answer is stronger?",
+      "options": [
+        "Nowhere, I'm equally strong at everything",
+        "Complex responsive layout; for that I get a colleague's review or use a library",
+        "I don't know, I haven't thought about it"
+      ],
+      "correct": 1,
+      "explain": "A generalist always leans one way. An honest answer with a way to cover the gap earns more trust than “I know it all.”"
+    },
+    {
+      "question": "“What salary are you expecting?”",
+      "options": [
+        "A market range for my level, with an explanation of how much of the work I can cover alone",
+        "Whatever you pay everyone else",
+        "No less than my friend gets at another company"
+      ],
+      "correct": 0,
+      "explain": "A range backed by the market and the value of breadth shows you understand what you're paid for."
+    }
+  ]
+}

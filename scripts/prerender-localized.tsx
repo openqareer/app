@@ -41,6 +41,7 @@ import { AboutBody, FaqBody, SupportBody, TariffsBody } from '../src/features/si
 import { LocalizedShell, SWITCHER_SLOT } from '../src/features/site/localized/shell';
 import type { PageMeta, SiteContent } from '../src/features/site/localized/types';
 import { bootstrapRoot, pageHead } from './prerender-career-shell';
+import { writeInterviewTemplates } from './prerender-interview-templates';
 import { createTranslator, withTranslator } from '../shared/i18n/t';
 import type { TranslatedLanguage } from '../shared/i18n/language';
 import { messages as DE_MESSAGES } from '../shared/i18n/catalogs/de';
@@ -344,6 +345,7 @@ export async function writeLocalizedPages(
   assets: LocalizedAssets,
 ): Promise<void> {
   const switcherStyles = await writeSwitcherStyles(distDirectory);
+  await writeInterviewTemplates(html, distDirectory, assets.articleStyles);
   const pageStyles = `${assets.docStyles}${switcherStyles}`;
   for (const language of SITE_LANGUAGES) {
     if (language.code === 'ru') continue;

@@ -1,0 +1,203 @@
+{
+  "slug": "solutions-architect",
+  "label": "Architecte Solutions",
+  "questions": [
+    {
+      "id": "requirements",
+      "kind": "professional",
+      "question": "Comment recueillez-vous les besoins et les transformez-vous en architecture ?",
+      "checks": "Distinguez-vous le besoin métier de la technologie souhaitée et savez-vous fixer les contraintes ?",
+      "strong": "« Je pars de l’objectif métier et d’exigences mesurables : charge, disponibilité, délais, budget, réglementation. Je liste à part les exigences non fonctionnelles, par exemple 99,9 % de disponibilité et 95 % des requêtes sous 300 ms. Puis je propose deux ou trois options avec leurs compromis et j’en recommande une, pour que le client choisisse en connaissance de cause. »",
+      "weak": "« Je prends les souhaits du client et je choisis les technologies les plus modernes. »",
+      "topic": "recueil et analyse des besoins"
+    },
+    {
+      "id": "architecture-design",
+      "kind": "professional",
+      "question": "Comment concevez-vous l’architecture d’un nouveau système ?",
+      "checks": "Avez-vous une vision d’ensemble : composants, données, intégrations, déploiement ?",
+      "strong": "« D’abord le contexte et les limites du système, puis les composants clés et les flux de données, ensuite le déploiement et l’exploitation. Chaque décision importante fait l’objet d’un ADR : options étudiées, raisons du choix, conditions de révision. Les diagrammes suivent le modèle C4 sur trois niveaux pour que le métier et les développeurs les comprennent. »",
+      "topic": "conception d’architecture"
+    },
+    {
+      "id": "monolith-vs-micro",
+      "kind": "professional",
+      "question": "Monolithe ou microservices : comment tranchez-vous ?",
+      "checks": "Vous appuyez-vous sur le contexte et non sur la mode ?",
+      "strong": "« Je regarde la taille des équipes, la fréquence des livraisons, les différences de charge entre parties du système et la maturité de l’exploitation. Pour 10 développeurs et un produit, je choisirais un monolithe modulaire aux frontières nettes et j’extrairais des services au besoin. Les microservices se justifient quand les équipes se gênent à la livraison ou que des parties demandent une montée en charge différente. »",
+      "weak": "« Les microservices sont toujours meilleurs, c’est l’approche moderne. »",
+      "topic": "microservices et systèmes distribués"
+    },
+    {
+      "id": "integration",
+      "kind": "professional",
+      "question": "Comment concevez-vous l’intégration entre systèmes, en particulier externes ou anciens ?",
+      "checks": "Connaissez-vous les modèles d’intégration et les risques de couplage ?",
+      "strong": "« Je choisis selon les exigences de latence et de fiabilité : REST ou gRPC synchrone quand la réponse doit être immédiate, une file comme Kafka ou RabbitMQ quand la livraison et le découplage comptent. Pour un système ancien, je place une couche d’adaptation pour que ses particularités ne se diffusent pas partout. Je prévois toujours l’idempotence et des reprises limitées. »",
+      "topic": "intégrations et API"
+    },
+    {
+      "id": "cloud",
+      "kind": "professional",
+      "question": "Quelle est votre expérience du cloud et comment arbitrez-vous entre cloud et serveurs propres ?",
+      "checks": "Savez-vous évaluer le coût, la dépendance au fournisseur et les exigences sur les données ?",
+      "strong": "« J’ai travaillé avec AWS et OVHcloud et conçu des solutions sur Kubernetes et des bases de données managées. Je décide selon le coût total sur trois ans, les exigences d’hébergement des données et le risque d’enfermement. Quand le contrat ou la réglementation impose une localisation ou un niveau de qualification, je retiens un fournisseur qui y répond, hébergé dans l’Union européenne. L’infrastructure est décrite en code avec Terraform pour être reproductible. »",
+      "topic": "plateformes cloud"
+    },
+    {
+      "id": "nfr",
+      "kind": "professional",
+      "question": "Comment intégrez-vous scalabilité, résilience et performance à l’architecture ?",
+      "checks": "Comprenez-vous les qualités non fonctionnelles et savez-vous les vérifier, pas seulement les annoncer ?",
+      "strong": "« Pour chaque qualité, je fixe un objectif mesurable et un moyen de le vérifier. Scalabilité : test de charge à trois fois le flux habituel. Résilience : redondance, test de restauration chaque trimestre et exercices avec coupure d’un nœud. Performance : cache et index là où le profilage montre des goulots, pas d’avance. »",
+      "weak": "« On ajoute des serveurs et du cache. »",
+      "topic": "charge et résilience"
+    },
+    {
+      "id": "security",
+      "kind": "professional",
+      "question": "Comment prenez-vous en compte la sécurité dès la conception ?",
+      "checks": "Intégrez-vous la sécurité au départ et non après la mise en service ?",
+      "strong": "« Je commence par une modélisation des menaces : quelles données et qui y accède. Je prévois le moindre privilège, le chiffrement au repos et en transit, des secrets dans un coffre et la traçabilité des actions. Pour les données personnelles, j’applique le RGPD, y compris la localisation et la conservation. Les contrôles de sécurité sont intégrés à la chaîne de build et non laissés à la fin. »",
+      "topic": "sécurité et données"
+    },
+    {
+      "id": "data-storage",
+      "kind": "professional",
+      "question": "Comment choisissez-vous le stockage des données adapté au besoin ?",
+      "checks": "Connaissez-vous les différences entre bases relationnelles, documentaires, orientées colonnes et caches ?",
+      "strong": "« Je choisis selon les accès et la cohérence requise. Données transactionnelles à forte intégrité : PostgreSQL. Recherche plein texte : Elasticsearch. Cache chaud et sessions : Redis. Requêtes analytiques : ClickHouse ou un entrepôt orienté colonnes. Je n’ajoute pas de nouvelle base si l’existante fait l’affaire, car chaque technologie supplémentaire doit aussi être exploitée. »",
+      "topic": "bases de données et stockage"
+    },
+    {
+      "id": "devops",
+      "kind": "professional",
+      "question": "Comment travaillez-vous avec le développement et l’exploitation pour que l’architecture soit vraiment appliquée ?",
+      "checks": "Savez-vous influencer sans autorité directe et suivre la solution après validation ?",
+      "strong": "« Je discute les décisions avec les responsables techniques avant de les arrêter plutôt que de leur livrer un résultat. Nous convenons de principes et d’un socle minimal de standards ; le reste appartient aux équipes. Après la mise en service, je participe aux revues des changements importants et je compare chaque trimestre le système réel au projet. Si une équipe contourne la solution, je cherche où elle gêne et je la corrige au besoin. »",
+      "weak": "« Je valide l’architecture, les équipes l’implémentent. »",
+      "topic": "CI/CD et DevOps"
+    },
+    {
+      "id": "tradeoffs",
+      "kind": "professional",
+      "question": "Parlez-moi d’une décision d’architecture que vous avez ensuite abandonnée ou revue.",
+      "checks": "Maturité : reconnaissez-vous vos erreurs et en tirez-vous les leçons ?",
+      "strong": "« Nous avons isolé le service de notifications en prévision d’une croissance qui n’est pas venue. Il exigeait son déploiement, sa supervision et ses astreintes pour une charge minime. Six mois plus tard, nous l’avons réintégré au module principal. Depuis, j’extrais un service sur un seuil de charge ou un besoin d’équipe précis, pas sur une hypothèse. »",
+      "weak": "« Mes décisions ont toujours été bonnes, les problèmes venaient de l’exécution. »"
+    },
+    {
+      "id": "stakeholders",
+      "kind": "professional",
+      "question": "Comment expliquez-vous une décision d’architecture au métier et à la direction ?",
+      "checks": "Savez-vous traduire un choix technique en coûts, risques et délais ?",
+      "strong": "« Je parle de conséquences et non de technologies : l’option A coûte 20 % de plus en développement mais supporte une croissance d’un facteur cinq sans refonte. L’option B est plus rapide de deux mois mais imposera de réécrire une partie dans un an. Je montre un schéma sur une page et un tableau des risques et je demande une décision avec une échéance claire. »",
+      "topic": "communication avec le client"
+    },
+    {
+      "id": "presales",
+      "kind": "professional",
+      "question": "Comment participez-vous à la proposition client et à l’estimation des délais et des coûts ?",
+      "checks": "Savez-vous estimer honnêtement et tenir compte des risques ?",
+      "strong": "« Je découpe la solution en grands blocs, j’estime chacun par une fourchette et non un chiffre unique et j’écris les risques et les hypothèses. J’ajoute une réserve de 15 à 25 % selon l’incertitude. Si les besoins sont flous, je propose une phase de cadrage payante plutôt qu’un prix forfaitaire à l’aveugle. »",
+      "topic": "avant-vente et estimation"
+    },
+    {
+      "id": "tech-debt",
+      "kind": "professional",
+      "question": "Comment décidez-vous du sort d’un système hérité : réécrire, moderniser ou garder ?",
+      "checks": "Savez-vous évaluer la dette technique par son coût et son risque ?",
+      "strong": "« Je chiffre le coût du statu quo : temps de maintenance, incidents par trimestre, évolutions bloquées. Je le compare au coût d’une migration par étapes. Je ne choisis presque jamais la réécriture totale : j’applique le modèle de l’étrangleur, en sortant les fonctions une à une derrière une interface et en coupant l’ancienne partie quand la nouvelle fonctionne. Les premiers résultats se voient dans le trimestre. »",
+      "weak": "« L’ancien code doit être réécrit de zéro. »",
+      "topic": "migration et modernisation"
+    },
+    {
+      "id": "hard-project",
+      "kind": "experience",
+      "question": "Parlez-moi du projet le plus complexe dont vous avez porté l’architecture.",
+      "checks": "Ampleur, rôle et résultat.",
+      "strong": "« Une plateforme de traitement des commandes pour trois activités commerciales, avec environ 800 requêtes par seconde en pointe. J’ai conçu le découpage en six services, le schéma d’événements et la migration depuis le monolithe en neuf mois sans interrompre les ventes. Après la mise en service, le temps de réponse a été divisé par deux et les livraisons sont passées d’une par mois à plusieurs par semaine. »"
+    },
+    {
+      "id": "disagreement",
+      "kind": "experience",
+      "question": "Racontez un désaccord avec l’équipe ou la direction sur une architecture.",
+      "checks": "Savez-vous défendre votre position avec des arguments et accepter la décision d’autrui ?",
+      "strong": "« Mon responsable voulait une plateforme du marché ; je pensais qu’elle ne tiendrait pas nos scénarios. J’ai construit en une semaine un prototype sur des données réelles et montré les mesures. La plateforme n’a pas tenu une charge double de la cible, et nous avons pris une autre voie. Une autre fois, mes arguments n’ont pas convaincu : j’ai accepté la décision, consigné les risques et je les ai suivis. »",
+      "weak": "« J’ai toujours raison, donc on a fait comme je voulais. »"
+    },
+    {
+      "id": "why-architect",
+      "kind": "motivation",
+      "question": "Pourquoi être devenu architecte plutôt que de rester développeur ou de passer au management ?",
+      "checks": "Un choix de rôle réfléchi.",
+      "strong": "« J’aime prendre des décisions qui engagent plusieurs équipes et le produit pour des années, et en assumer les conséquences. Manager des personnes, avec recrutement et évaluations, m’attire moins. Je tiens à rester dans la technique tout en travaillant avec le métier. »"
+    },
+    {
+      "id": "why-company",
+      "kind": "motivation",
+      "question": "Pourquoi notre entreprise et ce sujet vous attirent-ils ?",
+      "checks": "Comprenez-vous le contexte technique de l’entreprise et ce que vous apportez ?",
+      "strong": "« Vous passez d’un monolithe à plusieurs équipes produit, et c’est le chantier que j’ai mené dans mon poste précédent. J’ai envie de le refaire à une autre échelle. J’ai parcouru votre blog technique et votre stack est proche de la mienne. »"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Quelles sont vos prétentions salariales ?",
+      "checks": "Connaissez-vous le marché et reliez-vous la rémunération à la portée de vos décisions ?",
+      "strong": "Donnez une fourchette appuyée sur l’échelle des systèmes dont vous répondiez, le nombre d’équipes concernées et votre expérience de la stack. Si l’on vous propose d’arbitrer entre rôle et salaire, précisez le périmètre : un même intitulé peut recouvrir des missions différentes."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Huit développeurs, un produit, une livraison par mois. Quelle architecture choisir ?",
+      "options": [
+        "Des microservices, parce que c’est moderne",
+        "Un monolithe modulaire aux frontières nettes, en extrayant des services quand un besoin réel apparaît",
+        "Un back-end sans découpage en modules"
+      ],
+      "correct": 1,
+      "explain": "Les microservices ajoutent de la complexité d’exploitation. Pour une petite équipe, un monolithe bien découpé est plus simple et moins cher."
+    },
+    {
+      "question": "Comment consigner au mieux une décision d’architecture importante ?",
+      "options": [
+        "S’accorder à l’oral en réunion",
+        "Rédiger un ADR : options, choix, raisons et conditions de révision",
+        "Laisser un commentaire dans le code"
+      ],
+      "correct": 1,
+      "explain": "L’ADR conserve le contexte. Au bout d’un an, personne ne se rappelle pourquoi ce choix a été fait."
+    },
+    {
+      "question": "Le client dit : « Il nous faut une haute disponibilité. » Que faire ?",
+      "options": [
+        "Installer un serveur de secours",
+        "Préciser l’objectif mesurable : 99,9 % ou 99,99 %, l’indisponibilité tolérée et le coût de chaque option",
+        "Promettre 100 %"
+      ],
+      "correct": 1,
+      "explain": "Sans chiffre, on ne peut ni concevoir ni vérifier. Chaque « neuf » supplémentaire renchérit nettement la solution."
+    },
+    {
+      "question": "Il faut remplacer un gros système hérité. Quelle approche est la plus sensée ?",
+      "options": [
+        "Arrêter les développements et tout réécrire de zéro",
+        "Sortir les fonctions une à une derrière une interface et couper l’ancien code quand le nouveau fonctionne",
+        "Le laisser tel quel pour toujours"
+      ],
+      "correct": 1,
+      "explain": "Le remplacement progressif réduit le risque et produit vite des résultats. La réécriture complète s’éternise souvent et perd la connaissance métier."
+    },
+    {
+      "question": "Comment expliquer à un responsable le choix entre deux solutions ?",
+      "options": [
+        "Décrire en détail les technologies de chacune",
+        "Présenter coûts, délais et risques des deux options et votre recommandation",
+        "Le laisser choisir sans explication"
+      ],
+      "correct": 1,
+      "explain": "Un responsable a besoin des conséquences : argent, délais et risques. Une liste de technologies n’aide pas à décider."
+    }
+  ]
+}

@@ -1,0 +1,204 @@
+{
+  "slug": "executive-assistant",
+  "label": "Assistant de direction",
+  "questions": [
+    {
+      "id": "calendar",
+      "kind": "professional",
+      "question": "Comment gérez-vous l’agenda d’un dirigeant quand il y a plus de réunions que de temps ?",
+      "checks": "Savez-vous protéger son temps et prioriser selon l’enjeu et non par ordre d’arrivée ?",
+      "strong": "« Je conviens d’abord de règles avec le dirigeant : les réunions intouchables, le temps hebdomadaire de travail de fond, les jours sans rendez-vous externes. Ensuite, je décide seul selon ces règles et je traite les cas douteux avec lui en un point quotidien très court. Je laisse 15 minutes entre deux réunions et l’agenda cesse de dériver. En fin de semaine, je lui montre à quoi son temps a été consacré. »",
+      "weak": "« Je note tout ce qu’on demande et je préviens le dirigeant en cas de chevauchement. »",
+      "topic": "gestion d’agenda"
+    },
+    {
+      "id": "prioritization",
+      "kind": "professional",
+      "question": "Trois demandes urgentes de trois directeurs arrivent en même temps. Que faites-vous ?",
+      "checks": "Comment priorisez-vous et parlez-vous à plusieurs responsables ?",
+      "strong": "« Je compare les échéances et les conséquences : qu’est-ce qui casse si ce n’est pas fait aujourd’hui ? Si la priorité n’est pas évidente, je demande aux directeurs de s’accorder et je demande à mon dirigeant ce qui prime. J’indique aux autres quand ce sera prêt et pourquoi. Il n’y a pas de conflit et chacun connaît les délais. Si la situation se répète, je propose au dirigeant de fixer une règle de priorité. »",
+      "weak": "« J’essaie de tout faire et je travaille tard. »",
+      "topic": "priorités et multitâche"
+    },
+    {
+      "id": "confidentiality",
+      "kind": "professional",
+      "question": "Quelles informations confidentielles avez-vous traitées et comment les avez-vous protégées ?",
+      "checks": "Peut-on vous confier les secrets du dirigeant et de l’entreprise ?",
+      "strong": "« J’ai eu accès à des informations sur des transactions, l’organisation et la rémunération des cadres dirigeants. Les documents sensibles sont dans des dossiers à accès restreint et je ne les transfère jamais sur des messageries personnelles. Si quelqu’un demande une information à laquelle il n’a pas droit, je ne l’éconduis pas brutalement, je l’oriente vers le dirigeant. Je ne parle pas de ce que je vois, même à des collègues proches. »",
+      "weak": "« Je ne dis rien à personne, c’est évident. »",
+      "topic": "confidentialité"
+    },
+    {
+      "id": "travel",
+      "kind": "professional",
+      "question": "Comment organisez-vous un déplacement, et que faites-vous si le vol est annulé le jour du départ ?",
+      "checks": "Savez-vous anticiper et agir face à l’imprévu ?",
+      "strong": "« Je prépare le voyage en entier : billets, hôtel près des rendez-vous, transferts, visas, assurance, programme heure par heure et solutions de repli. Je privilégie les itinéraires avec de la marge entre les correspondances. En cas d’annulation, je propose dans l’heure deux ou trois options : autre vol, autre aéroport, autre trajet ou réunion à distance. Je préviens aussitôt les hôtes et je réorganise le reste du programme. »",
+      "weak": "« J’achète les billets demandés et j’attends qu’on me dise quoi changer. »",
+      "topic": "déplacements et visas"
+    },
+    {
+      "id": "communication",
+      "kind": "professional",
+      "question": "Comment gérez-vous la correspondance au nom du dirigeant, y compris en anglais ?",
+      "checks": "Savez-vous écrire avec sa voix sans créer de risque ?",
+      "strong": "« Pour les courriers courants, nous avons convenu de modèles et d’un ton. Dans les cas nouveaux, je rédige un brouillon et je le fais valider jusqu’à retrouver exactement son style. J’échange en anglais avec les partenaires et je prépare le dirigeant à recevoir des visiteurs étrangers. Je n’envoie rien sur un sujet sensible sans validation, même si l’on me presse. »",
+      "topic": "correspondance professionnelle et anglais"
+    },
+    {
+      "id": "meetings",
+      "kind": "professional",
+      "question": "Comment préparez-vous le dirigeant à une réunion importante, et que faites-vous après ?",
+      "checks": "Aidez-vous le dirigeant à être efficace, au-delà de la logistique ?",
+      "strong": "« Deux jours avant, je prépare une fiche : participants, objectif, historique de la relation, points ouverts, chiffres. Pendant la réunion, je prends le compte rendu si nécessaire. Dans la journée, j’envoie un relevé court : décisions, responsables, échéances. Je relance ensuite les personnes concernées et je suis l’exécution jusqu’au résultat. »",
+      "topic": "préparation de réunions et comptes rendus"
+    },
+    {
+      "id": "tools",
+      "kind": "professional",
+      "question": "Quels outils utilisez-vous pour l’agenda, les tâches et les documents ?",
+      "checks": "Niveau de maîtrise de la bureautique actuelle.",
+      "strong": "« Je maîtrise Outlook et Google Workspace, Excel avec formules et tableaux croisés, PowerPoint pour les présentations. Je suis les tâches du dirigeant dans Notion ou Trello pour qu’il voie leur statut sans avoir à demander. Zoom et Teams pour la visioconférence, Drive et Confluence pour les notes et documents. Je prendrai votre outil en main en une semaine, ayant déjà paramétré des solutions comparables. »",
+      "topic": "outils bureautiques"
+    },
+    {
+      "id": "tasks-control",
+      "kind": "professional",
+      "question": "Comment suivez-vous l’exécution par les autres des demandes du dirigeant ?",
+      "checks": "Savez-vous obtenir un résultat sans autorité hiérarchique ?",
+      "strong": "« Je consigne chaque demande avec le responsable, l’échéance et le résultat attendu dans une liste unique. La veille, je rappelle l’échéance, et le jour dit, je vérifie. Si ce n’est pas fait, je demande ce qui bloque et j’aide au lieu de me plaindre. Le dirigeant reçoit chaque semaine une synthèse courte : fait, en retard et pourquoi. »",
+      "weak": "« Si ce n’est pas fait, je le signale au dirigeant. »",
+      "topic": "suivi des actions"
+    },
+    {
+      "id": "new-boss",
+      "kind": "experience",
+      "question": "Racontez vos débuts auprès d’un nouveau dirigeant.",
+      "checks": "Savez-vous vous ajuster vite à son style et à ses attentes ?",
+      "strong": "« La première semaine, j’observe et je questionne : comment il préfère recevoir l’information, ce qu’il faut régler sans lui, quels messages lui montrer. Je rédige un court document de règles et je le valide avec lui. Au bout d’un mois, un point : ce qui marche, ce qu’il faut changer. Au troisième mois, il ne vérifiait plus mes arbitrages sur l’agenda et la messagerie. »"
+    },
+    {
+      "id": "hard-situation",
+      "kind": "experience",
+      "question": "Parlez-moi de la situation la plus difficile de votre parcours et de la façon dont vous l’avez résolue.",
+      "checks": "Comment agissez-vous sous pression et prenez-vous vos responsabilités ?",
+      "strong": "« La veille d’une négociation importante, l’interprète est tombé malade et les documents n’étaient pas prêts. En trois heures, j’ai trouvé un autre interprète par mon réseau, préparé une fiche bilingue avec les chiffres et déplacé les autres réunions du dirigeant. La négociation a eu lieu et j’ai ensuite constitué une liste de prestataires de secours pour que cela ne se reproduise pas. »"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Quelle rémunération attendez-vous ?",
+      "checks": "Connaissez-vous le marché et entrez-vous dans le budget du poste ?",
+      "strong": "Le montant dépend du niveau du dirigeant, de l’entreprise et des missions. Donnez une fourchette appuyée sur les fourchettes publiées pour votre niveau et sur l’étendue de vos responsabilités : nombre de dirigeants assistés, degré d’autonomie, anglais, missions au-delà de l’agenda.",
+      "weak": "« Ce que vous proposerez » ou « Le plus possible »."
+    },
+    {
+      "id": "why-ea",
+      "kind": "motivation",
+      "question": "Pourquoi avoir choisi le métier d’assistant de direction ?",
+      "checks": "Comprenez-vous l’essence du poste et voulez-vous y progresser ?",
+      "strong": "« J’aime être le bras droit d’un dirigeant et voir comment se prennent les décisions à haut niveau. Mes points forts sont l’organisation, le sens du détail et la capacité à suivre de nombreux sujets à la fois. Je voudrais évoluer vers un poste de chef de cabinet ou d’office manager, et je sais que cela suppose de connaître l’activité à fond. »",
+      "weak": "« Je cherche un poste de bureau tranquille, près de la direction. »"
+    },
+    {
+      "id": "boundaries",
+      "kind": "professional",
+      "question": "Comment filtrez-vous les sollicitations adressées au dirigeant sans paraître fermer la porte ?",
+      "checks": "Savez-vous être un filtre tout en restant un point d’entrée accueillant ?",
+      "strong": "« Je ne réponds pas par un refus sec. Je cherche le fond de la demande et je la règle moi-même ou avec un autre collaborateur si cela relève de mes attributions. Si le dirigeant est nécessaire, je propose le prochain créneau et je demande un résumé du sujet. Je réserve des plages aux partenaires clés et aux urgences. En un an, le dirigeant a ainsi récupéré environ six heures par semaine. »",
+      "topic": "filtrage des sollicitations et représentation"
+    },
+    {
+      "id": "events",
+      "kind": "professional",
+      "question": "Comment organisez-vous un événement de direction : conseil d’administration, séminaire, soirée d’entreprise ?",
+      "checks": "Savez-vous conduire un projet avec budget, prestataires et délais ?",
+      "strong": "« Je pars de l’objectif et du budget, puis je construis le plan : lieu, programme horaire, restauration, matériel, transferts, liste des participants. Une semaine avant, je fais un point avec les prestataires, et la veille je visite le lieu. J’ai un plan de secours en cas d’incident : panne technique, intervenant en retard, météo. J’ai tenu le dernier séminaire de 40 personnes dans le budget et sans accroc. »",
+      "topic": "organisation d’événements"
+    },
+    {
+      "id": "documents",
+      "kind": "professional",
+      "question": "Comment organisez-vous les documents du dirigeant : signatures, archives, validations ?",
+      "checks": "Rigueur documentaire et connaissance de la gestion administrative.",
+      "strong": "« Contrats et décisions sont réunis dans un registre unique avec dates et statuts. Je ne présente à la signature que ce qui a été validé par le juridique et la finance, avec une note courte sur le contenu. Pour les documents électroniques, j’utilise une solution de signature électronique ; les originaux papier sont archivés selon un plan de classement. En un an, aucun document n’a été perdu. »",
+      "topic": "gestion documentaire et administrative"
+    },
+    {
+      "id": "expenses",
+      "kind": "professional",
+      "question": "Comment gérez-vous le budget du bureau de direction, les factures et les notes de frais ?",
+      "checks": "Rigueur financière et compréhension des processus de l’entreprise.",
+      "strong": "« Je tiens un tableau des dépenses par catégorie : déplacements, représentation, prestataires. Je valide les devis avec la finance en amont et je rassemble les justificatifs dans les cinq jours qui suivent un voyage pour éviter qu’ils s’accumulent. Chaque trimestre, je montre au dirigeant l’emploi du budget et je propose des économies sans perte de qualité. »",
+      "topic": "budget et dépenses"
+    },
+    {
+      "id": "hours",
+      "kind": "money",
+      "question": "Le poste implique des horaires étendus. Qu’en pensez-vous ?",
+      "checks": "Franchise sur la charge et capacité à poser des limites.",
+      "strong": "« Je sais qu’un dirigeant a parfois des urgences le soir ou le week-end et je m’y attends. Je souhaite toutefois convenir à l’avance de la façon dont c’est pris en compte, repos compensateur ou rémunération, et de la fréquence. D’après mon expérience, cela arrive quelques fois par mois, et j’organise mon temps à l’avance pour être joignable les jours qui comptent. »",
+      "weak": "« Je travaille n’importe quand et autant qu’il faut » ou « Uniquement de 9:00 à 18:00 »."
+    },
+    {
+      "id": "why-us",
+      "kind": "motivation",
+      "question": "Pourquoi voulez-vous travailler avec notre dirigeant en particulier ?",
+      "checks": "Vous êtes-vous renseigné sur le dirigeant et l’entreprise, et voyez-vous ce que vous pouvez apporter ?",
+      "strong": "« J’ai lu les interviews de votre directeur général : il se déplace beaucoup et pilote plusieurs activités. J’ai l’expérience d’un dirigeant à l’agenda chargé, avec des voyages en Europe et en Asie. J’aime les environnements où les décisions se prennent vite, et je pense pouvoir prendre en charge une partie de sa charge opérationnelle dès le premier mois. »"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Le dirigeant demande à voir un partenaire en urgence, mais une autre réunion importante occupe le créneau. Que fait un bon assistant ?",
+      "options": [
+        "Il annule la première réunion sans poser de question",
+        "Il présente au dirigeant les options et leurs conséquences : déplacer l’une des réunions ou trouver un autre créneau",
+        "Il refuse le partenaire"
+      ],
+      "correct": 1,
+      "explain": "L’arbitrage revient au dirigeant ; l’assistant arrive avec des options prêtes et leurs conséquences."
+    },
+    {
+      "question": "Un collègue demande le compte rendu d’une réunion confidentielle du dirigeant. Que faire ?",
+      "options": [
+        "L’envoyer tout de suite, c’est un collègue",
+        "Demander au dirigeant si l’on peut le partager et ne transmettre que ce qui est autorisé",
+        "Faire comme si le document n’existait pas"
+      ],
+      "correct": 1,
+      "explain": "C’est le dirigeant qui décide de l’accès aux informations confidentielles. L’assistant n’élargit pas le cercle sans accord."
+    },
+    {
+      "question": "Le vol est annulé une heure avant le départ. Par quoi commencer ?",
+      "options": [
+        "Prévenir les hôtes et préparer deux ou trois solutions de remplacement pour le dirigeant",
+        "Attendre que la compagnie aérienne propose une solution",
+        "Annoncer au dirigeant que le déplacement tombe à l’eau"
+      ],
+      "correct": 0,
+      "explain": "Un bon assistant vient avec des solutions et non un problème, après avoir prévenu les personnes concernées."
+    },
+    {
+      "question": "Comment montrer au mieux votre valeur en entretien ?",
+      "options": [
+        "Dire que vous êtes très consciencieux",
+        "Décrire des résultats : dirigeants assistés, tâches prises en charge, réduction des problèmes d’agenda",
+        "Énumérer tous les logiciels que vous connaissez"
+      ],
+      "correct": 1,
+      "explain": "Les résultats et l’étendue des responsabilités montrent un apport réel. Une liste de qualités et d’outils ne prouve rien."
+    },
+    {
+      "question": "On vous demande de travailler le week-end. Quelle réponse montre de la maturité ?",
+      "options": [
+        "Accepter en silence pour éviter les problèmes",
+        "Refuser parce que ce n’est pas prévu au contrat",
+        "Accepter et convenir à l’avance de la compensation et de la fréquence"
+      ],
+      "correct": 2,
+      "explain": "L’employeur a besoin de souplesse et vous, d’un cadre. Une réponse mûre allie disponibilité et règles claires."
+    }
+  ]
+}
