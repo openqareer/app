@@ -4,6 +4,7 @@ import { isTauriEnvironment } from '../../../../services/desktop/desktopBridge';
 import { Button, ResultLine, StatusLine } from '../../kit';
 import type { ApprovedVacancyLetterResult } from '../../../vacancies/vacancyLetterApi';
 import { loadAtsFacts, loadAtsResume } from '../ats/atsFacts';
+import { settleByHand, takeLinkedinByHand } from '../data/autoApplyApi';
 import { runEasyApplyInSession, type EasyApplyReport } from './easyApplyDesktop';
 import { stopSentWatch, useSentWatch } from './sentWatch';
 import {
@@ -127,6 +128,20 @@ function notStarted(reason: unknown): EasyApplyReport {
   return { outcome: 'failed', failureCode, missing: 0 };
 }
 
+/** Форму кандидат может отправить и в самом окне: автоотклик снимается ещё до заполнения. */
+async function startByHand(
+  jobId: string,
+  request: EasyApplyPayload & { readonly submit: boolean },
+  source: EasyApplyResumeSource | null,
+  vacancyId: string,
+): Promise<EasyApplyReport> {
+  if (!(await takeLinkedinByHand(vacancyId))) {
+    return { outcome: 'failed', failureCode: 'apply_running', missing: 0 };
+  }
+  const file = source && (await approvedFile(source));
+  return runEasyApplyInSession(jobId, { ...request, ...(file ? { resume: file } : {}) });
+}
+
 function reportState(value: EasyApplyReport, sending: boolean, approved: boolean): EasyApplyState {
   if (value.outcome === 'failed')
     return {
@@ -152,6 +167,10 @@ export function useEasyApplyFill(props: EasyApplyFillProps) {
   const [attached, setAttached] = useState(false);
   const jobId = isTauriEnvironment() ? linkedinJobId(url) : null;
   const action = easyApplyAction(state);
+  const sent = (appliedAt?: string) => {
+    void settleByHand(resume.vacancyId, true);
+    onSent(appliedAt);
+  };
   function run(id: string, submit: boolean) {
     stopSentWatch();
     setState({ kind: submit ? 'sending' : 'filling' });
@@ -159,22 +178,18 @@ export function useEasyApplyFill(props: EasyApplyFillProps) {
       // Форма, открытая заново, возвращается на проверку: файл в ней — тоже новый ответ.
       if (!submit || value.outcome === 'ready') setAttached(Boolean(value.resumeOurs));
       setState(reportState(value, submit, Boolean(resume.approved)));
-      if (value.outcome === 'sent') onSent(value.appliedAt ?? undefined);
+      if (value.outcome === 'sent') sent(value.appliedAt ?? undefined);
       if (value.failureCode === 'job_closed') onClosed?.();
     };
-    const answers = payload();
     // При отправке прикладываем файл, только если кандидат видел его принятым.
-    (submit && !attached ? Promise.resolve(null) : approvedFile(resume))
-      .then((file) =>
-        runEasyApplyInSession(id, { ...answers, submit, ...(file ? { resume: file } : {}) }),
-      )
+    startByHand(id, { ...payload(), submit }, submit && !attached ? null : resume, resume.vacancyId)
       .then(report)
       .catch((reason: unknown) => report(notStarted(reason)));
   }
   // «Submit application» есть и в самом окне LinkedIn: нажатое там тоже отмечаем.
   useSentWatch(jobId, watchesWindow(state), (appliedAt) => {
     setState({ kind: 'done', outcome: 'sent', text: t('Отклик отправлен в LinkedIn') });
-    onSent(appliedAt);
+    sent(appliedAt);
   });
   const busy = state.kind === 'filling' || state.kind === 'sending';
   const button = jobId ? (

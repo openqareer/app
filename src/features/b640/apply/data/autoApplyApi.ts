@@ -63,9 +63,13 @@ const postTaken = (path: string, body: unknown): Promise<Response> =>
  * уже ушёл, `unknown` — мог уйти, в том числе с другого компьютера: повтор — только с `isRepeat`, по слову кандидата.
  * Ошибка — нажимать нельзя. Без автооткликов снимать нечего.
  */
-export async function takeFromAutoApply(vacancyId: string, isRepeat = false): Promise<'taken' | 'sent' | 'unknown'> {
+export async function takeFromAutoApply(
+  vacancyId: string,
+  isRepeat = false,
+  platform?: 'linkedin',
+): Promise<'taken' | 'sent' | 'unknown'> {
   try {
-    const body = isRepeat ? { vacancyId, repeat: true } : { vacancyId };
+    const body = { vacancyId, ...(isRepeat ? { repeat: true } : {}), ...(platform ? { platform } : {}) };
     await readDataObject<{ taken: boolean }>(await postTaken('taken', body));
   } catch (error: unknown) {
     if (isCode(error, 'auto_apply_sent')) return 'sent';
@@ -73,6 +77,18 @@ export async function takeFromAutoApply(vacancyId: string, isRepeat = false): Pr
     if (!isCode(error, 'route_not_found')) throw error;
   }
   return 'taken';
+}
+
+/** `false` — приложение само отправляет эту вакансию прямо сейчас. */
+export async function takeLinkedinByHand(vacancyId: string): Promise<boolean> {
+  try {
+    // Прежний отклик LinkedIn покажет сам и второй не примет: спрашивать кандидата не о чем.
+    await takeFromAutoApply(vacancyId, true, 'linkedin');
+    return true;
+  } catch (error: unknown) {
+    if (isCode(error, 'auto_apply_running')) return false;
+    throw error;
+  }
 }
 
 /** Исход своей отправки. Не дошёл до сервера — там остаётся «мог уйти», и повтор спросит кандидата. */

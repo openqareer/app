@@ -41,4 +41,15 @@ describe('дневной предел hh.ru', () => {
     const open = attempt('101', { outcome: null, finishedAt: null, startedAt: '2026-10-12T11:59:00.000Z' });
     expect(gate([], true, [open])).toEqual({ ok: false, refusal: 'hh_apply_in_progress' });
   });
+
+  it('рукой не начать, пока автоотклик ещё может уйти: он ждёт исхода 15 минут, ручной — 5', () => {
+    const open = (id: string, startedAt: string) =>
+      attempt(id, { outcome: null, finishedAt: null, startedAt });
+    expect(gate([], false, [open(autoAttemptId('a'), '2026-10-12T11:46:00.000Z')])).toEqual({
+      ok: false,
+      refusal: 'hh_apply_in_progress',
+    });
+    expect(gate([], false, [open(autoAttemptId('a'), '2026-10-12T11:44:00.000Z')]).ok).toBe(true);
+    expect(gate([], false, [open('m', '2026-10-12T11:54:00.000Z')]).ok).toBe(true);
+  });
 });

@@ -16,7 +16,7 @@ import { createAutoApplyService, type AutoApplyPorts, type AutoApplyService } fr
 import { platformStopOf } from '../candidate/autoApplyStops';
 import type { SqliteCandidateAutomationRepository } from '../candidate/sqliteCandidateAutomationRepository';
 import { unansweredAutoApplies } from '../domain/autoApply';
-import { createAutoApplyPorts, openAutoApplyStores } from './autoApplyPorts';
+import { createAutoApplyPorts, openAutoApplyStores, vacancyFactsOf } from './autoApplyPorts';
 import { sessionCandidate } from './b640VacancyContext';
 import { requireCabinetB640 } from './cabinetB640Flag';
 import type { RouteDeps } from './deps';
@@ -51,7 +51,13 @@ const resultSchema = z
   .strict();
 const vacancyId = z.string().min(1).max(200);
 /** `repeat` — кандидат подтвердил, что прежний отклик не ушёл. */
-const takenSchema = z.object({ vacancyId, repeat: z.literal(true).optional() }).strict();
+const takenSchema = z
+  .object({
+    vacancyId,
+    repeat: z.literal(true).optional(),
+    platform: z.enum(['linkedin', 'site']).optional(),
+  })
+  .strict();
 const byHandSchema = z.object({ vacancyId, sent: z.boolean() }).strict();
 const checkSchema = z.object({ claimId: z.string().datetime() }).strict();
 
@@ -137,7 +143,11 @@ const takeByHand = async (deps: Bound, request: FastifyRequest, reply: FastifyRe
   if (!body.success) {
     return sendError(reply, request, 400, 'invalid_auto_apply_taken', t('Неверный запрос.'), false);
   }
-  const take = deps.autoApply.takeByHand(who.candidateId, body.data.vacancyId, body.data.repeat);
+  const { vacancyId: id, repeat, platform } = body.data;
+  const take = deps.autoApply.takeByHand(who.candidateId, id, repeat, new Date(), {
+    platform,
+    ...vacancyFactsOf(deps, id),
+  });
   if (take === 'unknown') {
     return sendError(reply, request, 409, 'auto_apply_unconfirmed', t('Отклик не подтверждён'), false);
   }

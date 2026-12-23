@@ -109,6 +109,7 @@ export const USERS_TABLES: readonly string[] = [
   'candidate_status_changes',
   'candidate_status_signal_answers',
   'candidate_telegram_usernames',
+  'candidate_vacancy_sends',
   'candidate_visits',
   'candidate_weekly_selection',
   'candidate_workspaces',
