@@ -20,6 +20,15 @@
       display: flex;
     }
 
+    /* B922: состояние автооткликов — текст во всю ширину, кнопки под ним. */
+    .b640 .ot-wrap > .ot-auto-note.re-line {
+      display: flex;
+      flex-wrap: wrap;
+    }
+    .b640 .ot-wrap > .ot-auto-note.re-line > span {
+      flex-basis: calc(100% - var(--career-icon-sm) - var(--career-space-2));
+    }
+
     /* Автоотклики строкой: переключатель, название, счётчик, значок настроек. */
     .b640 .ot-wrap .ot-auto {
       display: flex;

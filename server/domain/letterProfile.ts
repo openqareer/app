@@ -30,6 +30,52 @@ function withoutContacts(text: string): string {
   return cleared.replace(PHONE, (match) => (match.replace(/\D/gu, '').length >= MIN_PHONE_DIGITS ? ' ' : match));
 }
 
+/** Письмо, каким его прочтёт почтовая программа: без невидимых знаков, буквы, точки и тире обычные. */
+const plainText = (text: string): string =>
+  text
+    .replace(/\p{Default_Ignorable_Code_Point}/gu, '')
+    .replace(/…/gu, ' ')
+    .normalize('NFKC')
+    .replace(/。/gu, '.')
+    .replace(/[\p{Pd}−]/gu, '-')
+    .replace(/\\/gu, '/');
+
+/** B922: ссылка, почта, телефон или имя в мессенджере в готовом письме. */
+export function hasLetterContacts(text: string): boolean {
+  const plain = plainText(text);
+  return withoutContacts(plain) !== plain || /:\/\/|www\./iu.test(plain);
+}
+
+/** Имя сайта на любом алфавите или IP, порт и путь за ним. Лишнее срабатывание не страшно: письмо прочтёт кандидат. */
+const SITE =
+  /(?<![\p{L}\p{M}\d-])(?:(?:[\p{L}\p{M}\d-]+\.)+(?:xn--[a-z\d-]+|[\p{L}\p{M}]{2,24})|\d{1,3}(?:\.\d{1,3}){3})(?![\p{L}\p{M}\d])(?:[:/?#][^\s"'«»<>()[\]]*)?/giu;
+/** Технологии с точкой в названии: «Node.js», «ASP.NET». */
+const TECHNOLOGY = /\.js$|^(?:asp|ado|vb|ml)\.net$/u;
+
+const hostOf = (site: string): string => site.split(/[:/?#]/u)[0]!;
+
+function sitesIn(plain: string): readonly string[] {
+  return [...plain.matchAll(SITE)].flatMap(([match]) => {
+    const site = match.toLowerCase().replace(/^-+|[.,;:!?/]+$/gu, '');
+    const host = hostOf(site);
+    // За названием технологии может стоять адрес: «Node.js/example.com».
+    return TECHNOLOGY.test(host) ? sitesIn(site.slice(host.length)) : [site];
+  });
+}
+
+/** B922: адреса сайтов вместе с путём, с «https://» и без, строчными буквами. */
+export const letterSites = (text: string): readonly string[] => sitesIn(plainText(text));
+
+/**
+ * Адреса письма, которых нет в `known`. Имя сайта без пути достаточно назвать; путь сверяется целиком:
+ * «github.com/ivan» кандидата не разрешает «github.com/other».
+ */
+export function foreignSites(text: string, known: string): readonly string[] {
+  const addresses = letterSites(known);
+  const allowed = new Set([...addresses, ...addresses.map(hostOf)]);
+  return letterSites(text).filter((site) => !allowed.has(site));
+}
+
 function visibleItems<T extends { readonly evidenceMemoryId?: string }>(
   items: readonly T[] | undefined,
   withheld: ReadonlySet<string>,
