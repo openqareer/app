@@ -19,17 +19,15 @@ const NOINDEX = '<meta name="robots" content="noindex, follow">';
 const CATALOG_URL =
   /(href="|action="|&quot;|"url":"|"item":"|https:\/\/openqareer\.com)\/vacancies(?=[/?#"&]|$)/gu;
 const SWITCHER =
-  /<details class="ps-lang is-bar"[\s\S]*?<\/details>(?:<script src="\/assets\/oq-lang-1\.js" defer><\/script>)?/u;
+  /<details class="ps-lang is-bar"[\s\S]*?<\/details>(?:<script src="\/assets\/oq-lang-\d+\.js" defer><\/script>)?/u;
 
+/** Шапка нарисована с адресом корня: переключатель ставится заново с парами этой страницы. */
 function switcher(options: LanguageDocumentOptions): string {
-  const html = renderLanguageSwitcherHtml(
+  return renderLanguageSwitcherHtml(
     SITE_LANGUAGES,
     localizedPath(CATALOG_ROOT_PATH, options.code),
+    options.pairs ?? {},
   );
-  return html.replace(/<a href="([^"]*)" lang="([^"]+)"/gu, (link, _href, lang: string) => {
-    const pair = options.pairs?.[lang];
-    return pair ? `<a href="${pair}" lang="${lang}"` : link;
-  });
 }
 
 export function languageDocument(html: string, options: LanguageDocumentOptions): string {

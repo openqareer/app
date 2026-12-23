@@ -71,6 +71,22 @@ const figures = {
   computedOn: '2026-12-20',
 };
 
+/** Как в маршрутах: на русском медиана в рублях, на другом языке — в валюте страны. */
+function salaryData(language: CabinetLanguage) {
+  if (language === 'ru') {
+    const median = { rubPerMonth: 150_000, sample: 40, lower: 110_000, upper: 210_000 };
+    return { figures: { ...figures, median } };
+  }
+  const localMedian = {
+    value: '€65,000',
+    low: '€52,000',
+    high: '€81,000',
+    period: 'per year',
+    sample: 40,
+  };
+  return { figures, localMedian };
+}
+
 const archived = {
   entry: entries[0]!,
   closedAt: '2026-12-01T00:00:00Z',
@@ -91,11 +107,11 @@ function skeleton(html: string): string[] {
   return (main.match(/<[a-z][a-z0-9]*(?: class="[^"]*")?/gu) ?? []).map((tag) => tag);
 }
 
-const documents = (): Record<string, string> => ({
+const documents = (language: CabinetLanguage): Record<string, string> => ({
   list: renderCatalogDocument(
     buildListingPageFromEntries(entries, summary, 1, 41),
     catalogFilterGroupsFromListings(listings, summary),
-    { figures, stats: { withSalary: 3, withRange: 0 }, search: {} },
+    { ...salaryData(language), stats: { withSalary: 3, withRange: 0 }, search: {} },
   ),
   empty: renderCatalogDocument(buildListingPageFromEntries([], summary, 1, 0), [], {
     fresh: entries,
@@ -103,14 +119,14 @@ const documents = (): Record<string, string> => ({
   root: renderCatalogDocument(
     buildCatalogPageFromEntries(entries, 1, 2_568_284),
     catalogFilterGroupsFromListings(listings),
-    { figures },
+    salaryData(language),
   ),
   archived: renderArchivedVacancyDocument(archived),
   archivedAlone: renderArchivedVacancyDocument({ ...archived, similar: [] }),
   gone: renderGoneDocument(buildCatalogPageFromEntries(entries, 1, 3)),
 });
 
-const render = (language: CabinetLanguage) => inLanguage(language, documents);
+const render = (language: CabinetLanguage) => inLanguage(language, () => documents(language));
 
 describe('B918: каталог на других языках', () => {
   beforeAll(() => {
@@ -129,6 +145,21 @@ describe('B918: каталог на других языках', () => {
     for (const [name, html] of Object.entries(render(language))) {
       expect(skeleton(html), `${language} ${name}`).toEqual(skeleton(russian[name]!));
     }
+  });
+
+  it('без медианы в валюте страны нет ни строки, ни вопроса о зарплате', () => {
+    const list = () =>
+      renderCatalogDocument(
+        buildListingPageFromEntries(entries, summary, 1, 41),
+        catalogFilterGroupsFromListings(listings, summary),
+        { figures, stats: { withSalary: 3, withRange: 0 }, search: {} },
+      );
+    const questions = (html: string) => html.match(/<details class="lv-q"/gu)?.length;
+    const german = inLanguage('de', list);
+    expect(questions(german)).toBe(2);
+    expect(german).not.toContain('₽');
+    // Русский список без медианы, как прежде, говорит, сколько вакансий называют зарплату.
+    expect(questions(inLanguage('ru', list))).toBe(3);
   });
 
   it('пишет числа и даты на языке страницы', () => {

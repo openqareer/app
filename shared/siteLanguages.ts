@@ -57,6 +57,9 @@ export const LOCALIZABLE_PATHS: readonly string[] = [
  */
 export const CATALOG_ROOT_PATH = '/vacancies';
 
+/** Списки каталога из меню и подвала: на других языках открываются, но в поиск не идут. */
+export const CATALOG_LIST_PATHS: readonly string[] = ['/vacancies/remote', '/vacancies/relocation'];
+
 /** Вход и регистрация переводятся, но в поиске не участвуют ни на одном языке. */
 export const NOINDEX_PATHS: readonly string[] = ['/login', '/signup'];
 
@@ -90,6 +93,7 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
       '/legal/consent',
       '/legal/disclaimer',
       CATALOG_ROOT_PATH,
+      ...CATALOG_LIST_PATHS,
     ],
     homeBlocks: ['how'],
     articleSections: ['/blog'],
@@ -105,7 +109,15 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
     name: 'Deutsch',
     switcherLabel: 'Sprache',
     open: true,
-    translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about', CATALOG_ROOT_PATH],
+    translatedPaths: [
+      '/',
+      '/tariffs',
+      '/faq',
+      '/support',
+      '/about',
+      CATALOG_ROOT_PATH,
+      ...CATALOG_LIST_PATHS,
+    ],
     homeBlocks: ['how'],
     articleSections: ['/blog'],
     suggestion: {
@@ -120,7 +132,15 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
     name: 'Español',
     switcherLabel: 'Idioma',
     open: true,
-    translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about', CATALOG_ROOT_PATH],
+    translatedPaths: [
+      '/',
+      '/tariffs',
+      '/faq',
+      '/support',
+      '/about',
+      CATALOG_ROOT_PATH,
+      ...CATALOG_LIST_PATHS,
+    ],
     homeBlocks: ['how'],
     articleSections: ['/blog'],
     suggestion: {
@@ -135,7 +155,15 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
     name: 'Português (Brasil)',
     switcherLabel: 'Idioma',
     open: true,
-    translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about', CATALOG_ROOT_PATH],
+    translatedPaths: [
+      '/',
+      '/tariffs',
+      '/faq',
+      '/support',
+      '/about',
+      CATALOG_ROOT_PATH,
+      ...CATALOG_LIST_PATHS,
+    ],
     homeBlocks: ['how'],
     articleSections: ['/blog'],
     suggestion: {
@@ -150,7 +178,15 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
     name: 'Français',
     switcherLabel: 'Langue',
     open: true,
-    translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about', CATALOG_ROOT_PATH],
+    translatedPaths: [
+      '/',
+      '/tariffs',
+      '/faq',
+      '/support',
+      '/about',
+      CATALOG_ROOT_PATH,
+      ...CATALOG_LIST_PATHS,
+    ],
     homeBlocks: ['how'],
     articleSections: ['/blog'],
     suggestion: {
@@ -218,9 +254,10 @@ export function switchTarget(
   const current = splitSitePath(pathname);
   if (current.code === code) return localizedPath(current.path, code);
   const { path } = current;
-  // B918: русский корень вакансий есть, хотя в `translatedPaths` русского его нет.
+  // B918: русский каталог есть, хотя в `translatedPaths` русского его нет.
   const has =
-    (code === SOURCE_SITE_LANGUAGE && path === CATALOG_ROOT_PATH) ||
+    (code === SOURCE_SITE_LANGUAGE &&
+      (path === CATALOG_ROOT_PATH || CATALOG_LIST_PATHS.includes(path))) ||
     siteLanguage(code, languages).translatedPaths.includes(path);
   return localizedPath(has ? path : '/', code);
 }
@@ -283,12 +320,15 @@ export interface AlternateLink {
   readonly path: string;
 }
 
+const outOfSearch = (path: string): boolean =>
+  NOINDEX_PATHS.includes(path) || CATALOG_LIST_PATHS.includes(path);
+
 /** Взаимные hreflang открытых языков; пусто, пока у страницы нет пары. */
 export function alternateLinks(
   path: string,
   languages: readonly SiteLanguage[] = SITE_LANGUAGES,
 ): readonly AlternateLink[] {
-  if (NOINDEX_PATHS.includes(path)) return [];
+  if (outOfSearch(path)) return [];
   const paired = openSiteLanguages(languages).filter((language) =>
     language.translatedPaths.includes(path),
   );
@@ -336,7 +376,7 @@ export function localizedSitemapPaths(
     .filter((language) => language.code !== SOURCE_SITE_LANGUAGE)
     .flatMap((language) =>
       language.translatedPaths
-        .filter((path) => !NOINDEX_PATHS.includes(path))
+        .filter((path) => !outOfSearch(path))
         .map((path) => localizedPath(path, language.code)),
     );
 }

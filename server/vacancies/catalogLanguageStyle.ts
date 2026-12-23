@@ -10,13 +10,22 @@ const CUT_LABELS: Readonly<Record<string, readonly [string, string]>> = {
   fr: ['Afficher', 'Masquer'],
 };
 
-export const CATALOG_LANGUAGE_STYLE = Object.entries(CUT_LABELS)
-  .map(
-    ([lang, [show, hide]]) =>
-      `html[lang="${lang}"] .cat-cut>summary::after{content:"${show}"}` +
-      `html[lang="${lang}"] .cat-cut[open]>summary::after{content:"${hide}"}`,
-  )
-  .join('');
+/** Подписи колонок и кнопки совпадения в переводах длиннее колонки: переносятся на две строки. */
+const LONG_LABELS =
+  'html[lang] .jt th{white-space:normal}' +
+  'html[lang] .jt .fit{white-space:normal;text-align:left;line-height:1.3}' +
+  // На телефоне подписи полей карточки шире русских («Unternehmen», «Entreprise»).
+  '@media(max-width:1099px){html[lang] .ps .jt td.c2,html[lang] .ps .jt td.c3,' +
+  'html[lang] .ps .jt td.c4,html[lang] .ps .jt td.c5{grid-template-columns:104px minmax(0,1fr)}}';
+
+export const CATALOG_LANGUAGE_STYLE =
+  Object.entries(CUT_LABELS)
+    .map(
+      ([lang, [show, hide]]) =>
+        `html[lang="${lang}"] .cat-cut>summary::after{content:"${show}"}` +
+        `html[lang="${lang}"] .cat-cut[open]>summary::after{content:"${hide}"}`,
+    )
+    .join('') + LONG_LABELS;
 
 function fingerprint(text: string): string {
   let hash = 0x811c9dc5;

@@ -8,7 +8,8 @@ import { isRussianInterface, tightPercent } from '../../shared/i18n/dates';
 import { interfaceLocale, t } from '../../shared/i18n/t';
 import { vacancyWord } from './catalogCopy';
 import { escapeHtml } from './catalogHtml';
-import type { SectionFacts, SectionMedian } from './catalogSectionFacts';
+import type { LocalMedian } from './catalogLocalMedian';
+import type { SectionFacts } from './catalogSectionFacts';
 import type { Names } from './catalogListingNames';
 
 const NBSP = '\u00a0';
@@ -36,25 +37,48 @@ function sample(count: number, day: string): string {
   );
 }
 
-function half(median: SectionMedian): string {
-  // Строка, записанная до появления квартилей, обходится без этой подписи.
-  if (typeof median.lower !== 'number' || typeof median.upper !== 'number') return '';
-  const range = `${grouped(median.lower)}–${grouped(median.upper)}${NBSP}₽`;
+interface MedianView {
+  readonly value: string;
+  readonly period: string;
+  readonly half: string;
+  readonly sample: number;
+}
+
+function halfLine(range: string): string {
   return `<p class="half">${escapeHtml(t('У половины вакансий'))} <span class="nb">${range}</span></p>`;
 }
 
-function medianColumn(facts: SectionFacts, salaryHref: string | null): string {
+/** Рублёвая медиана раздела; на другом языке — медиана в валюте страны (B918). */
+function medianView(facts: SectionFacts, local?: LocalMedian): MedianView | undefined {
   const median = facts.median;
-  if (!median) return '';
-  const value = `${grouped(median.rubPerMonth)}${NBSP}₽`;
+  if (median) {
+    // Строка, записанная до появления квартилей, обходится без подписи о половине вакансий.
+    const quartiles = typeof median.lower === 'number' && typeof median.upper === 'number';
+    return {
+      value: `${grouped(median.rubPerMonth)}${NBSP}₽`,
+      period: t('в месяц'),
+      half: quartiles ? halfLine(`${grouped(median.lower)}–${grouped(median.upper)}${NBSP}₽`) : '',
+      sample: median.sample,
+    };
+  }
+  if (!local) return undefined;
+  return {
+    value: escapeHtml(local.value),
+    period: local.period,
+    half: halfLine(escapeHtml(`${local.low}–${local.high}`)),
+    sample: local.sample,
+  };
+}
+
+function medianColumn(view: MedianView, day: string, salaryHref: string | null): string {
   return (
     `<div><h3>${escapeHtml(t('Медиана зарплат'))}</h3>` +
-    `<p class="big">${value} <small>${escapeHtml(t('в месяц'))}</small></p>` +
-    half(median) +
+    `<p class="big">${view.value} <small>${escapeHtml(view.period)}</small></p>` +
+    view.half +
     (salaryHref
       ? `<a class="lv-link" href="${escapeHtml(salaryHref)}">${escapeHtml(t('Зарплаты по городам'))}</a>`
       : '') +
-    `${sample(median.sample, facts.computedOn)}</div>`
+    `${sample(view.sample, day)}</div>`
   );
 }
 
@@ -103,14 +127,15 @@ function figuresTitle(names: Names): string {
 }
 
 export function figuresBlock(
-  facts: SectionFacts | undefined,
+  { figures: facts, localMedian }: { figures?: SectionFacts; localMedian?: LocalMedian },
   names: Names,
   sectionPath: string,
   salaryHref: string | null,
 ): string {
   if (!facts) return '';
+  const median = medianView(facts, localMedian);
   const columns = [
-    medianColumn(facts, salaryHref),
+    median ? medianColumn(median, facts.computedOn, salaryHref) : '',
     companiesColumn(facts, sectionPath),
     formatsColumn(facts),
   ].filter(Boolean);

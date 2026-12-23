@@ -9,9 +9,8 @@ import { t } from '../../shared/i18n/t';
 import { catalogLanguage, siteHref } from './catalogSiteLinks';
 import { catalogNumber } from './catalogCopy';
 import { escapeHtml } from './catalogHtml';
+import type { ListingExtras } from './catalogListingHtml';
 import { type Names } from './catalogListingNames';
-import type { SalaryStats } from './catalogSalaryStats';
-import type { SectionFacts } from './catalogSectionFacts';
 import type { CatalogPage } from './vacancyCatalogPage';
 
 interface Item {
@@ -29,8 +28,7 @@ const moreByCity = (path: string): string => {
 function salaryItem(
   names: Names,
   role: string | undefined,
-  stats?: SalaryStats,
-  figures?: SectionFacts,
+  { stats, figures, localMedian }: ListingExtras,
 ): Item | undefined {
   const question =
     names.roleDat && names.placePrep
@@ -44,7 +42,16 @@ function salaryItem(
     });
     return { question, answerHtml: `${escapeHtml(answer)}${moreByCity(salaryPath)}` };
   }
-  if (stats && stats.withSalary > 0) {
+  if (localMedian) {
+    const answer = t('Медиана вилок — {median} {period}, по {sample} вакансиям.', {
+      median: localMedian.value,
+      period: localMedian.period,
+      sample: catalogNumber(localMedian.sample),
+    });
+    return { question, answerHtml: `${escapeHtml(answer)}${moreByCity(salaryPath)}` };
+  }
+  // B918: на другом языке без медианы в валюте страны вопроса о зарплате нет.
+  if (!catalogLanguage() && stats && stats.withSalary > 0) {
     // Меньше 30 вилок: медианы нет, говорим только, сколько вакансий называют зарплату.
     const answer = t('Зарплата указана в {count} вакансиях.', {
       count: catalogNumber(stats.withSalary),
@@ -94,19 +101,14 @@ function interviewItem(role: string | undefined): Item | undefined {
   };
 }
 
-function items(
-  page: CatalogPage,
-  names: Names,
-  stats?: SalaryStats,
-  figures?: SectionFacts,
-): Item[] {
+function items(page: CatalogPage, names: Names, extras: ListingExtras): Item[] {
   const role = page.listing?.role;
-  const salary = page.listing ? salaryItem(names, role, stats, figures) : undefined;
+  const salary = page.listing ? salaryItem(names, role, extras) : undefined;
   const apply: Item = {
     question: t('Как откликнуться?'),
     answerHtml: escapeHtml(
       t(
-        'Отклик подаётся на сайте работодателя по ссылке из вакансии. В OpenQareer вы один раз задаёте правила — какие вакансии, от какой зарплаты, сколько откликов в день, — и на тарифе Pro сервис откликается сам, показывая каждый отправленный отклик.',
+        'Отклик подаётся на сайте работодателя по ссылке из вакансии. В OpenQareer ИИ собирает резюме, письмо и ответы на анкету под вакансию, а приложение для Mac и Windows отправляет отклик в одно нажатие.',
       ),
     ),
   };
@@ -119,14 +121,9 @@ function items(
   ];
 }
 
-export function listingFaq(
-  page: CatalogPage,
-  names: Names,
-  stats?: SalaryStats,
-  figures?: SectionFacts,
-): string {
+export function listingFaq(page: CatalogPage, names: Names, extras: ListingExtras = {}): string {
   if (page.total === 0) return '';
-  const all = items(page, names, stats, figures);
+  const all = items(page, names, extras);
   const half = Math.ceil(all.length / 2);
   const render = (list: readonly Item[], offset: number) =>
     '<div>' +

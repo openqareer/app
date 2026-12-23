@@ -22,6 +22,7 @@ import {
   LANGUAGE_PLACES,
   REMOTE_SLUG,
   languagePlace,
+  placeCurrency,
   slugsOf,
   type CatalogLanguage,
   type LanguagePlace,
@@ -35,6 +36,8 @@ import {
   type LanguageListRequest,
 } from '../vacancies/catalogLanguageList';
 import { cityTotal, languageListings } from '../vacancies/catalogLanguageListings';
+import { RELOCATION_LIST_KEY, RELOCATION_PLACE } from '../vacancies/catalogChips';
+import { localMedian } from '../vacancies/catalogLocalMedian';
 import { languageDocument } from '../vacancies/catalogLanguageDocument';
 import { localizedSalaryLabel } from '../vacancies/salaryLabelLocalized';
 import { textRecordIdOf } from '../vacancies/catalogTextRecord';
@@ -67,6 +70,8 @@ import { archiveEntry, publishedListingPath, similarOpen } from './vacancyCatalo
 const CITY_WINDOW = 1200;
 const REMOTE_WINDOW = 3000;
 const ROOT_WINDOW = 150;
+/** Свежая часть списка с релокацией: больше чтение списка за раз не отдаёт. */
+const RELOCATION_WINDOW = 500;
 const MAX_OFFSET = 10_000;
 
 const cabinetLanguage = (code: CatalogLanguage) => (code === 'pt-br' ? 'pt-BR' : code);
@@ -265,13 +270,21 @@ function cityPairs(
   return pairs;
 }
 
-/** Медиана в базе в рублях, а цифры «удалённо» посчитаны и по русским вакансиям: их не выводим. */
-function sectionData(deps: RouteDeps, key: { place: string; role?: string }) {
-  if (key.place === REMOTE_SLUG) return {};
+/**
+ * Медиана в базе в рублях: вместо неё идёт медиана в валюте страны, а без такой — никакой. Цифры
+ * «удалённо» посчитаны в основном по русским вакансиям: их не выводим.
+ */
+function sectionData(deps: RouteDeps, key: { place: string; role?: string }, city: string) {
+  if (city === REMOTE_SLUG) return {};
   const stats = deps.multiSourceEngine.getPublicCatalogSalaryStats(key);
   const facts = deps.multiSourceEngine.getPublicCatalogSectionFacts(key);
   const figures: SectionFacts | undefined = facts ? { ...facts, median: null } : undefined;
-  return { ...(stats ? { stats } : {}), ...(figures ? { figures } : {}) };
+  const median = localMedian(placeCurrency(city), stats);
+  return {
+    ...(stats ? { stats } : {}),
+    ...(figures ? { figures } : {}),
+    ...(median ? { localMedian: median } : {}),
+  };
 }
 
 interface ListingTarget {
@@ -344,12 +357,54 @@ function listingDocument(
     paged(built, summary.path, list, facets, offset),
     catalogFilterGroupsFromListings(listings, key),
     {
-      ...sectionData(deps, { ...key, place: places[0]! }),
+      ...sectionData(deps, { ...key, place: places[0]! }, city.slug),
       search: searchState(facets),
       ...(entries.length === 0 ? { fresh: freshEntries(deps, code) } : {}),
     },
   );
   const pairs = cityPairs(deps, city, summary.role);
+  return { html: languageDocument(document, { code, indexed: false, pairs }) };
+}
+
+/** B574: список с релокацией идёт по всему каталогу; здесь из него остаются вакансии языка. */
+function relocationDocument(
+  code: CatalogLanguage,
+  deps: RouteDeps,
+  listings: readonly CatalogListingSummary[],
+  offset: number,
+): { readonly html: string } | { readonly moved: string } | undefined {
+  const engine = deps.multiSourceEngine;
+  const reader: EntriesReader = () =>
+    engine.getPublicCatalogChipPage({
+      listKey: RELOCATION_LIST_KEY,
+      chip: 'relocation',
+      limit: RELOCATION_WINDOW,
+    });
+  const window = { code, places: [RELOCATION_PLACE], perPlace: RELOCATION_WINDOW };
+  const list = languageList(engine, reader, window);
+  if (!list) return undefined;
+  if (list.keys.length === 0) return { moved: `/${code}/vacancies` };
+  const russian = listingPath(RELOCATION_PLACE)!;
+  const summary = {
+    place: RELOCATION_PLACE,
+    placeLabel: t('С релокацией'),
+    path: russian,
+    count: list.keys.length,
+  };
+  const built = buildListingPageFromEntries(
+    entriesAt(deps, list, offset),
+    summary,
+    Math.floor(offset / CATALOG_PAGE_SIZE) + 1,
+    list.keys.length,
+  );
+  const document = renderCatalogDocument(
+    paged(built, russian, list, {}, offset),
+    catalogFilterGroupsFromListings(listings),
+  );
+  const pairs = Object.fromEntries([
+    ['ru', russian],
+    ...CATALOG_LANGUAGES.map((other) => [cabinetLanguage(other), `/${other}${russian}`]),
+  ]);
   return { html: languageDocument(document, { code, indexed: false, pairs }) };
 }
 
@@ -366,6 +421,9 @@ async function handleListing(
   const result = inLanguage(cabinetLanguage(code), () => {
     const listings = listingsOf(deps, code);
     if (!listings) return undefined;
+    if (parsed.place === RELOCATION_PLACE && !parsed.role) {
+      return relocationDocument(code, deps, listings, asked.offset);
+    }
     const target = listingTarget(listings, code, parsed.place, parsed.role);
     return 'moved' in target ? target : listingDocument(deps, listings, asked, target);
   });

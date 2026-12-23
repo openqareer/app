@@ -89,7 +89,7 @@ function pool(): UnifiedVacancy[] {
     ...CATALOG_LANGUAGES.flatMap((code) => many(8, LOCAL[code])),
     ...many(8, REMOTE),
     ...many(3, { ...LOCAL.en, location: 'Berlin' }),
-    vacancy(RUSSIAN, { company: 'Kompaniya Odin' }),
+    vacancy(RUSSIAN, { company: 'Quiet Harbor' }),
     vacancy(
       { ...LOCAL.de, title: 'Vertriebsleiter (m/w/d)' },
       { url: 'https://hh.ru/vacancy/101', company: 'Headhunter Only' },
@@ -182,7 +182,7 @@ describe('B918: каталог на других языках', () => {
 
   it('русская вакансия открывается только на русском адресе', async () => {
     const russian = (await get('/vacancies/berlin')).body;
-    const path = /href="(\/vacancies\/job\/[^"]*kompaniya-odin[^"]*)"/u.exec(russian)?.[1];
+    const path = /href="(\/vacancies\/job\/[^"]*quiet-harbor[^"]*)"/u.exec(russian)?.[1];
     expect(path).toBeTruthy();
 
     const response = await get(`/de${path}`);

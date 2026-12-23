@@ -385,12 +385,12 @@ msgid "{count, plural, =1 {ссылка} one {# ссылка} few {# ссылк�
 msgstr "{count, plural, =1 {link} one {# link} other {# links}}"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingFaq.ts:69
+#: server/vacancies/catalogListingFaq.ts:76
 msgid "{count, plural, one {{shown} вакансия в городах из списка: с открытых площадок и сайтов работодателей.} few {{shown} вакансии в городах из списка: с открытых площадок и сайтов работодателей.} many {{shown} вакансий в городах из списка: с открытых площадок и сайтов работодателей.} other {{shown} вакансии в городах из списка: с открытых площадок и сайтов работодателей.}}"
 msgstr "{count, plural, one {{shown} job in the listed cities, from public job sites and employer websites.} other {{shown} jobs in the listed cities, from public job sites and employer websites.}}"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingFaq.ts:73
+#: server/vacancies/catalogListingFaq.ts:80
 msgid "{count, plural, one {{shown} вакансия с открытых площадок и сайтов работодателей.} few {{shown} вакансии с открытых площадок и сайтов работодателей.} many {{shown} вакансий с открытых площадок и сайтов работодателей.} other {{shown} вакансии с открытых площадок и сайтов работодателей.}}"
 msgstr "{count, plural, one {{shown} job from public job sites and employer websites.} other {{shown} jobs from public job sites and employer websites.}}"
 
@@ -438,7 +438,7 @@ msgid "{count, plural, one {# вакансия} few {# вакансии} many {#
 msgstr "{count, plural, one {# job} other {# jobs}} with a listed salary"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingFaq.ts:85
+#: server/vacancies/catalogListingFaq.ts:92
 msgid "{count, plural, one {# вопрос на собеседовании {role}} few {# вопроса на собеседовании {role}} many {# вопросов на собеседовании {role}} other {# вопроса на собеседовании {role}}}"
 msgstr "{count, plural, one {# interview question for {role}} other {# interview questions for {role}}}"
 
@@ -606,7 +606,7 @@ msgid "{count, plural, one {<num>#</num> человек, который нани
 msgstr "{count, plural, one {<num>#</num> person who hires} other {<num>#</num> people who hire}}"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingHtml.ts:96
+#: server/vacancies/catalogListingHtml.ts:99
 msgid "{count, plural, one {вакансия в городах из списка} few {вакансии в городах из списка} many {вакансий в городах из списка} other {вакансии в городах из списка}}"
 msgstr "{count, plural, one {job in the listed cities} other {jobs in the listed cities}}"
 
@@ -1236,7 +1236,7 @@ msgid "{role} в «{company}»"
 msgstr "{role} at {company}"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingHtml.ts:135
+#: server/vacancies/catalogListingHtml.ts:139
 msgid "{role} в других городах"
 msgstr "{role} in other cities"
 
@@ -2033,12 +2033,12 @@ msgid "OpenQareer не кадровое агентство: вакансия и�
 msgstr "OpenQareer is not a staffing agency: this job comes from a public source, and you apply with the employer."
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingHtml.ts:121
+#: server/vacancies/catalogListingHtml.ts:125
 msgid "OpenQareer соберёт свежие вакансии {role} и подготовит резюме под каждую."
 msgstr "OpenQareer will collect fresh {role} jobs and prepare a resume for each."
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingHtml.ts:124
+#: server/vacancies/catalogListingHtml.ts:128
 msgid "OpenQareer соберёт свежие вакансии и подготовит резюме под каждую."
 msgstr "OpenQareer will collect fresh jobs and prepare a resume for each."
 
@@ -2992,8 +2992,8 @@ msgstr "The root of the {repo} repository has an environment file: {file}. Publi
 
 #. js-lingui-explicit-id
 #: server/domain/salaryMarketAnswer.ts:74
-#: server/vacancies/catalogListingFigures.ts:52
-#: server/vacancies/catalogListingHtml.ts:112
+#: server/vacancies/catalogListingFigures.ts:59
+#: server/vacancies/catalogListingHtml.ts:114
 #: server/vacancies/salaryLabelLocalized.ts:31
 #: shared/landingStats.ts:257
 #: src/features/b640/account/TariffsScreen.tsx:91
@@ -3322,7 +3322,7 @@ msgid "В этом городе компаний с релокацией не н
 msgstr "No companies with relocation help found in this city"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingHtml.ts:207
+#: server/vacancies/catalogListingHtml.ts:211
 #: server/vacancies/vacancyCatalogDocument.ts:269
 msgid "В этом разделе сейчас нет вакансий"
 msgstr "There are no jobs in this section right now"
@@ -3364,8 +3364,8 @@ msgid "Важность, %: {name}"
 msgstr "Weight, %: {name}"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingHtml.ts:77
-#: server/vacancies/catalogListingHtml.ts:79
+#: server/vacancies/catalogListingHtml.ts:80
+#: server/vacancies/catalogListingHtml.ts:82
 #: server/vacancies/vacancyCatalogDocument.ts:448
 #: server/vacancies/vacancyCatalogDocument.ts:554
 #: server/vacancies/vacancyCatalogPage.ts:251
@@ -3401,12 +3401,12 @@ msgid "Вакансии — страница {page} · OpenQareer"
 msgstr "Jobs — page {page} · OpenQareer"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingFigures.ts:101
+#: server/vacancies/catalogListingFigures.ts:125
 msgid "Вакансии {place} в цифрах"
 msgstr "{place} jobs in numbers"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingHtml.ts:65
+#: server/vacancies/catalogListingHtml.ts:68
 msgid "Вакансии {role} в {place}"
 msgstr "{role} jobs in {place}"
 
@@ -3416,12 +3416,12 @@ msgid "Вакансии в OpenQareer"
 msgstr "Jobs on OpenQareer"
 
 #. js-lingui-explicit-id
-#: server/routes/vacancyCatalogLanguageRoutes.ts:204
+#: server/routes/vacancyCatalogLanguageRoutes.ts:209
 msgid "Вакансии в городах: {cities}. С сайтов работодателей и открытых площадок, у каждой источник, дата и ссылка на отклик."
 msgstr "Jobs in these places: {cities}. From employer websites and public job sites, each with its source, date and link to apply."
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingFigures.ts:102
+#: server/vacancies/catalogListingFigures.ts:126
 msgid "Вакансии в цифрах"
 msgstr "Jobs in numbers"
 
@@ -4621,7 +4621,7 @@ msgid "site.faq"
 msgstr "FAQ"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingFaq.ts:146
+#: server/vacancies/catalogListingFaq.ts:143
 msgid "Вопросы"
 msgstr "Questions"
 
@@ -4669,14 +4669,14 @@ msgid "Вопросы к собеседованиям"
 msgstr "Interview questions"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingHtml.ts:178
+#: server/vacancies/catalogListingHtml.ts:182
 #: shared/publicSiteChrome.ts:157
 #: shared/publicSiteChrome.ts:230
 msgid "Вопросы на собеседовании"
 msgstr "Interview questions"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingHtml.ts:177
+#: server/vacancies/catalogListingHtml.ts:181
 msgid "Вопросы на собеседовании {role}"
 msgstr "Interview questions for {role}"
 
@@ -4752,7 +4752,7 @@ msgid "Вс"
 msgstr "Sun"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingHtml.ts:156
+#: server/vacancies/catalogListingHtml.ts:160
 #: src/features/b640/career/RelocationScreen.tsx:41
 #: src/features/b640/diary/EntriesScreen.tsx:39
 #: src/features/b640/responses/CompanyWantsScreen.tsx:34
@@ -5779,7 +5779,7 @@ msgstr "hybrid"
 
 #. js-lingui-explicit-id
 #: server/vacancies/catalogLabels.ts:30
-#: server/vacancies/catalogListingFigures.ts:80
+#: server/vacancies/catalogListingFigures.ts:104
 #: src/features/b640/career/ConditionsForm.tsx:17
 #: src/features/b640/offers/model/offerModel.ts:55
 #: src/features/b640/offers/OfferFields.tsx:47
@@ -5804,7 +5804,7 @@ msgid "Гипотеза по рынку: {vacancies} с этим названи�
 msgstr "Suggested by the market: {vacancies} with this title in the functions you’ve worked in{basis}. Whether it suits you isn’t confirmed yet."
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingHtml.ts:75
+#: server/vacancies/catalogListingHtml.ts:78
 msgid "Главная"
 msgstr "Home"
 
@@ -7376,7 +7376,7 @@ msgid "Другая роль внутри компании"
 msgstr "A different role at the same company"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingHtml.ts:138
+#: server/vacancies/catalogListingHtml.ts:142
 msgid "Другие вакансии в {place}"
 msgstr "Other jobs in {place}"
 
@@ -8507,7 +8507,7 @@ msgid "Загрузить запись"
 msgstr "Upload a recording"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingHtml.ts:230
+#: server/vacancies/catalogListingHtml.ts:234
 #: src/features/b640/profile/DesktopEmpty.tsx:75
 #: src/features/b640/profile/ProfileMobileEmpty.tsx:82
 #: src/features/b640/profile/SourcesScreen.tsx:122
@@ -9298,7 +9298,7 @@ msgid "Зарплата от — в условиях поиска"
 msgstr "Minimum salary is in your job preferences"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingFaq.ts:49
+#: server/vacancies/catalogListingFaq.ts:56
 msgid "Зарплата указана в {count} вакансиях."
 msgstr "Salary is listed in {count} jobs."
 
@@ -9313,7 +9313,7 @@ msgid "зарплаты"
 msgstr "salaries"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingHtml.ts:183
+#: server/vacancies/catalogListingHtml.ts:187
 msgid "Зарплаты {role} по городам"
 msgstr "{role} salaries by city"
 
@@ -9323,12 +9323,12 @@ msgid "Зарплаты не прочитались"
 msgstr "Pay data did not load"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingFigures.ts:55
+#: server/vacancies/catalogListingFigures.ts:79
 msgid "Зарплаты по городам"
 msgstr "Salaries by city"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingHtml.ts:184
+#: server/vacancies/catalogListingHtml.ts:188
 #: shared/publicSiteChrome.ts:155
 #: shared/publicSiteChrome.ts:232
 msgid "Зарплаты по профессиям"
@@ -9416,7 +9416,7 @@ msgid "Здесь открыта часть пула. После регистр�
 msgstr "This page shows part of our jobs. After you sign up you get every OpenQareer job, including those not listed here, with a match score against your resume. OpenQareer checks your resume for ATS and prepares an application for you to approve."
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingHtml.ts:55
+#: server/vacancies/catalogListingHtml.ts:58
 msgid "Здесь пока мало вакансий"
 msgstr "Not many jobs here yet"
 
@@ -9646,7 +9646,7 @@ msgid "Из любой страны"
 msgstr "From any country"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingHtml.ts:106
+#: server/vacancies/catalogListingHtml.ts:109
 msgid "из них {count} с вилкой «от — до»"
 msgstr "{count} with a “from–to” range"
 
@@ -10848,7 +10848,7 @@ msgid "Как откликнуться"
 msgstr "How to apply"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingFaq.ts:106
+#: server/vacancies/catalogListingFaq.ts:108
 msgid "Как откликнуться?"
 msgstr "How do I apply?"
 
@@ -10929,7 +10929,7 @@ msgid "Как прошло интервью?"
 msgstr "How did the interview go?"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingFigures.ts:93
+#: server/vacancies/catalogListingFigures.ts:117
 msgid "Как работают"
 msgstr "How they work"
 
@@ -10972,7 +10972,7 @@ msgid "Как это работает"
 msgstr "How it works"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingFaq.ts:90
+#: server/vacancies/catalogListingFaq.ts:97
 msgid "Какие вопросы зададут на собеседовании?"
 msgstr "What will they ask in the interview?"
 
@@ -11834,7 +11834,7 @@ msgid "круги знакомства"
 msgstr "degrees of connection"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingFigures.ts:70
+#: server/vacancies/catalogListingFigures.ts:94
 msgid "Кто больше нанимает"
 msgstr "Who hires the most"
 
@@ -12184,17 +12184,22 @@ msgid "Материалы для кандидата"
 msgstr "Guides for job seekers"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingHtml.ts:112
+#: server/vacancies/catalogListingHtml.ts:117
 msgid "медиана вилок"
 msgstr "median range"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingFaq.ts:41
+#: server/vacancies/catalogListingFaq.ts:46
+msgid "Медиана вилок — {median} {period}, по {sample} вакансиям."
+msgstr "The median salary range is {median} {period}, based on {sample} jobs."
+
+#. js-lingui-explicit-id
+#: server/vacancies/catalogListingFaq.ts:39
 msgid "Медиана вилок — {median} ₽ в месяц, по {sample} вакансиям."
 msgstr "Median pay range: ₽{median} a month, based on {sample} jobs."
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingFigures.ts:51
+#: server/vacancies/catalogListingFigures.ts:75
 msgid "Медиана зарплат"
 msgstr "Median salary"
 
@@ -15808,7 +15813,7 @@ msgid "Новые вакансии из открытого каталога"
 msgstr "New jobs from the open catalog"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingHtml.ts:126
+#: server/vacancies/catalogListingHtml.ts:130
 msgid "Новые вакансии каждый день"
 msgstr "New jobs every day"
 
@@ -16146,12 +16151,12 @@ msgid "О вакансии"
 msgstr "About this job"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingFaq.ts:142
+#: server/vacancies/catalogListingFaq.ts:139
 msgid "О вакансиях {role} в {place}"
 msgstr "About {role} jobs in {place}"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingFaq.ts:143
+#: server/vacancies/catalogListingFaq.ts:140
 msgid "О вакансиях этого раздела"
 msgstr "About the jobs in this section"
 
@@ -17624,9 +17629,9 @@ msgid "Отклик отправлен на hh.ru"
 msgstr "Application sent on hh.ru"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingFaq.ts:108
-msgid "Отклик подаётся на сайте работодателя по ссылке из вакансии. В OpenQareer вы один раз задаёте правила — какие вакансии, от какой зарплаты, сколько откликов в день, — и на тарифе Pro сервис откликается сам, показывая каждый отправленный отклик."
-msgstr "You apply on the employer’s website through the link in the job. In OpenQareer you set your rules once — which jobs, from what salary, how many applications a day — and on the Pro plan the service applies for you and shows every application it sends."
+#: server/vacancies/catalogListingFaq.ts:110
+msgid "Отклик подаётся на сайте работодателя по ссылке из вакансии. В OpenQareer ИИ собирает резюме, письмо и ответы на анкету под вакансию, а приложение для Mac и Windows отправляет отклик в одно нажатие."
+msgstr "You apply on the employer’s website through the link in the job. In OpenQareer, AI puts together a resume, a cover letter and answers to the application form for the job, and the app for Mac and Windows sends the application in one click."
 
 #. js-lingui-explicit-id
 #: src/features/b640/hints/hintSteps.ts:156
@@ -19021,7 +19026,7 @@ msgstr "on-site"
 
 #. js-lingui-explicit-id
 #: server/vacancies/catalogLabels.ts:32
-#: server/vacancies/catalogListingFigures.ts:81
+#: server/vacancies/catalogListingFigures.ts:105
 #: src/features/b640/offers/model/offerModel.ts:56
 #: src/features/b640/offers/OfferFields.tsx:48
 #: src/features/b640/profile/ExperienceFields.tsx:159
@@ -20605,7 +20610,7 @@ msgid "Подготовьтесь к интервью"
 msgstr "Prepare for your interview"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingHtml.ts:193
+#: server/vacancies/catalogListingHtml.ts:197
 msgid "Подготовьтесь к отклику"
 msgstr "Prepare to apply"
 
@@ -20821,7 +20826,7 @@ msgid "Подписка и оплата"
 msgstr "Subscription and billing"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingHtml.ts:126
+#: server/vacancies/catalogListingHtml.ts:130
 msgid "Подписка на вакансии"
 msgstr "Job alerts"
 
@@ -20836,12 +20841,12 @@ msgid "Подпись у галочки: {label}"
 msgstr "Checkbox label: {label}"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingHtml.ts:208
+#: server/vacancies/catalogListingHtml.ts:212
 msgid "Подпишитесь, и мы пришлём новые. А пока посмотрите свежие вакансии из других разделов."
 msgstr "Subscribe and we will send new ones. Meanwhile, look at fresh jobs from other sections."
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingFaq.ts:26
+#: server/vacancies/catalogListingFaq.ts:25
 msgid "Подробнее по городам"
 msgstr "More by city"
 
@@ -21463,7 +21468,7 @@ msgid "Получатель не найден."
 msgstr "We couldn’t find this recipient."
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingHtml.ts:127
+#: server/vacancies/catalogListingHtml.ts:131
 msgid "Получать новые вакансии"
 msgstr "Get new jobs"
 
@@ -24665,7 +24670,7 @@ msgid "резюме «{resumeTitle}», есть пропуски"
 msgstr "resume “{resumeTitle}”, some gaps"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingHtml.ts:172
+#: server/vacancies/catalogListingHtml.ts:176
 msgid "Резюме {role} по шаблону"
 msgstr "{role} resume template"
 
@@ -24828,7 +24833,7 @@ msgid "Резюме переводится"
 msgstr "Translating the resume"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingHtml.ts:172
+#: server/vacancies/catalogListingHtml.ts:176
 msgid "Резюме по шаблону"
 msgstr "Resume template"
 
@@ -25464,7 +25469,7 @@ msgid "с вакансиями по вашим ролям"
 msgstr "with jobs for your roles"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingHtml.ts:104
+#: server/vacancies/catalogListingHtml.ts:107
 msgid "с зарплатой"
 msgstr "with salary"
 
@@ -25514,9 +25519,14 @@ msgid "С переездом"
 msgstr "With relocation"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingFaq.ts:93
+#: server/vacancies/catalogListingFaq.ts:100
 msgid "с разбором сильного ответа и тем, что проверяет работодатель."
 msgstr "with a strong sample answer and what the employer is checking."
+
+#. js-lingui-explicit-id
+#: server/routes/vacancyCatalogLanguageRoutes.ts:390
+msgid "С релокацией"
+msgstr "With relocation"
 
 #. js-lingui-explicit-id
 #: shared/landingStats.ts:171
@@ -25662,7 +25672,7 @@ msgid "Свежесть витрин для бизнеса"
 msgstr "Data mart freshness for the business"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingHtml.ts:213
+#: server/vacancies/catalogListingHtml.ts:217
 #: server/vacancies/vacancyCatalogPage.ts:293
 msgid "Свежие вакансии"
 msgstr "Fresh jobs"
@@ -25941,7 +25951,7 @@ msgid "Сейчас {amount} ₽"
 msgstr "Now ₽{amount}"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingHtml.ts:50
+#: server/vacancies/catalogListingHtml.ts:53
 msgid "Сейчас в этом списке {count}. Он пополняется, когда площадки публикуют новые; ниже — списки рядом, где выбор больше."
 msgstr "This list has {count} right now. It grows as job sites publish new ones; below are nearby lists with more to choose from."
 
@@ -26178,12 +26188,12 @@ msgid "склад и оплата получают события асинхро
 msgstr "warehouse and payment receive events asynchronously; responses are faster, but reconciliation is needed"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingFaq.ts:60
+#: server/vacancies/catalogListingFaq.ts:67
 msgid "Сколько вакансий {role} сейчас в {place}?"
 msgstr "How many {role} jobs are in {place} now?"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingFaq.ts:64
+#: server/vacancies/catalogListingFaq.ts:71
 msgid "Сколько вакансий сейчас в этом разделе?"
 msgstr "How many jobs are in this section now?"
 
@@ -26213,12 +26223,12 @@ msgid "Сколько откликов на подходящие роли OpenQa
 msgstr "How many applications to matching roles OpenQareer takes on"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingFaq.ts:37
+#: server/vacancies/catalogListingFaq.ts:35
 msgid "Сколько платят {role} в {place}?"
 msgstr "How much do {role} jobs pay in {place}?"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingFaq.ts:38
+#: server/vacancies/catalogListingFaq.ts:36
 msgid "Сколько платят в этих вакансиях?"
 msgstr "How much do these jobs pay?"
 
@@ -28914,7 +28924,7 @@ msgid "У показателя нужны название и цель"
 msgstr "A metric needs a name and a target"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingFigures.ts:43
+#: server/vacancies/catalogListingFigures.ts:48
 msgid "У половины вакансий"
 msgstr "Half of the jobs pay"
 
@@ -29169,7 +29179,7 @@ msgstr "remote"
 #. js-lingui-explicit-id
 #: server/vacancies/catalogLabels.ts:20
 #: server/vacancies/catalogLabels.ts:28
-#: server/vacancies/catalogListingFigures.ts:79
+#: server/vacancies/catalogListingFigures.ts:103
 #: shared/remoteScope.ts:215
 #: src/features/b640/career/ConditionsWhere.tsx:161
 #: src/features/b640/offers/model/offerModel.ts:54
@@ -30109,7 +30119,7 @@ msgid "Хабр Карьера"
 msgstr "Habr Career"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingHtml.ts:88
+#: server/vacancies/catalogListingHtml.ts:91
 msgid "Хлебные крошки"
 msgstr "Breadcrumbs"
 
@@ -31193,7 +31203,7 @@ msgid "Эта правка уже отменена."
 msgstr "This edit has already been undone."
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingHtml.ts:135
+#: server/vacancies/catalogListingHtml.ts:139
 msgid "Эта роль"
 msgstr "This role"
 

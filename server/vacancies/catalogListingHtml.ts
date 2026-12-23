@@ -16,6 +16,7 @@ import { isRussianInterface } from '../../shared/i18n/dates';
 import { escapeHtml } from './catalogHtml';
 import { ARROW, jobsTable } from './catalogListingJobs';
 import { figuresBlock } from './catalogListingFigures';
+import type { LocalMedian } from './catalogLocalMedian';
 import { searchForm, type SearchState } from './catalogListingSearch';
 import type { NearbyListing } from './catalogNearbyListings';
 import type { SalaryStats } from './catalogSalaryStats';
@@ -31,6 +32,8 @@ export interface ListingExtras {
   readonly now?: Date;
   /** B889: median, top employers and format shares of the list, written by maintenance. */
   readonly figures?: SectionFacts;
+  /** B918: на другом языке медиана в валюте страны вместо рублёвой. */
+  readonly localMedian?: LocalMedian;
   /** B889: `?salary=` and `?format=` of the request, shown in the search card. */
   readonly search?: SearchState;
   /** B889: fresh vacancies shown under an empty list. */
@@ -89,7 +92,7 @@ function crumbs(page: CatalogPage, names: Names): string {
 }
 
 /** Под заголовком: число вакансий, с зарплатой и с вилкой, медиана. Чего нет в данных — не пишем. */
-function factsLine(page: CatalogPage, stats?: SalaryStats, figures?: SectionFacts): string {
+function factsLine(page: CatalogPage, { stats, figures, localMedian }: ListingExtras): string {
   // B918: в корне другого языка это сумма по городам этого языка, а не весь каталог.
   const unit =
     catalogLanguage() && !page.listing
@@ -107,10 +110,11 @@ function factsLine(page: CatalogPage, stats?: SalaryStats, figures?: SectionFact
           : '') +
         '</span>'
       : '';
+  const amount = figures?.median
+    ? `${catalogNumber(figures.median.rubPerMonth)}\u00a0₽ ${escapeHtml(t('в месяц'))}`
+    : localMedian && escapeHtml(`${localMedian.value} ${localMedian.period}`);
   const median =
-    page.listing && figures?.median
-      ? `<span>${escapeHtml(t('медиана вилок'))} <b>${catalogNumber(figures.median.rubPerMonth)}\u00a0₽ ${escapeHtml(t('в месяц'))}</b></span>`
-      : '';
+    page.listing && amount ? `<span>${escapeHtml(t('медиана вилок'))} <b>${amount}</b></span>` : '';
   return `<div class="lv-facts">${count}${salaried}${median}</div>`;
 }
 
@@ -226,7 +230,7 @@ function heroBlock(
 ): string {
   return (
     '<section class="lv-phero"><div class="ps-wrap"><div class="cat-vh"><div>' +
-    `<h1>${escapeHtml(heading(page, names))}</h1>${factsLine(page, extras.stats, extras.figures)}</div>` +
+    `<h1>${escapeHtml(heading(page, names))}</h1>${factsLine(page, extras)}</div>` +
     `<a class="ps-btn is-primary is-lg" href="${siteHref(`/signup?from=catalog${role ? `&amp;role=${encodeURIComponent(role)}` : ''}`)}">${escapeHtml(t('Загрузить резюме'))}</a></div>` +
     `${searchForm(page, names, extras.search)}</div></section>`
   );
@@ -263,11 +267,11 @@ export function renderListingMain(
       : '<div class="ps-wrap lv-grid k">' +
         fewCard(page, extras.nearby) +
         jobsTable(page.entries, page.nextPath) +
-        figuresBlock(extras.figures, names, sectionPath, salaryHref(page, extras.stats)) +
+        figuresBlock(extras, names, sectionPath, salaryHref(page, extras.stats)) +
         alertStrip(page, names) +
         '</div>') +
     introSection(page, names, extras) +
     `<section class="lv-sec"><div class="ps-wrap lv-facets">${facetCards(filters, names)}${prepCard(page, names, extras.stats)}</div></section>` +
-    listingFaq(page, names, extras.stats, extras.figures)
+    listingFaq(page, names, extras)
   );
 }
