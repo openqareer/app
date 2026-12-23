@@ -288,13 +288,38 @@ describe('B918: каталог на других языках', () => {
     expect(await answer('/de/vacancies/resolve.json?role=Softwareentwickler')).toEqual({
       title: 'Softwareentwickler',
     });
-    // Русское название профессии в английских и немецких названиях не встречается.
-    const roles = (await get('/vacancies/search-index.json')).json<{
-      roles: [string, string][];
-    }>().roles;
-    const [slug, label] = roles.find(([, name]) => /^[А-ЯЁ]/u.test(name))!;
-    const target = await answer(`/vacancies/resolve.json?role=${encodeURIComponent(label)}`);
-    expect(target).toEqual({ place: expect.any(String), role: slug });
+    // Подсказка, которой нет ни в одном названии: открывается раздел «удалённо».
+    const suggested = `?role=${encodeURIComponent('Фронтенд')}&roleSlug=frontend-developer`;
+    expect(await answer(`/vacancies/resolve.json${suggested}`)).toEqual({
+      place: 'remote',
+      role: 'frontend-developer',
+    });
+  });
+
+  it('раздел открывается, только когда поиск названия дочитан и пуст: «не успели» — не «нет»', async () => {
+    const other = await build();
+    const real = other.engine.getPublicCatalogEntriesPage.bind(other.engine);
+    vi.spyOn(other.engine, 'getPublicCatalogEntriesPage').mockImplementation((query) =>
+      query.title ? { items: [], total: 0 } : real(query),
+    );
+    const answer = async (url: string) =>
+      (await other.app.inject({ method: 'GET', url })).json<Record<string, string>>();
+    const label = 'Фронтенд';
+    const ru = `/vacancies/resolve.json?role=${encodeURIComponent(label)}&roleSlug=frontend-developer`;
+    const de = '/de/vacancies/resolve.json?role=Softwareentwickler';
+    expect(await answer(ru)).toEqual({ place: 'remote', role: 'frontend-developer' });
+    expect(await answer(de)).toHaveProperty('role');
+    // Списки другого языка кешируются: берётся приложение без прежнего ответа.
+    const cold = await build();
+    vi.spyOn(cold.engine, 'getPublicCatalogEntriesPage').mockImplementation((query) =>
+      query.title ? { items: [], total: 0, nextCursor: { publishedMs: 1, key: 'k' } } : real(query),
+    );
+    const late = async (url: string) =>
+      (await cold.app.inject({ method: 'GET', url })).json<Record<string, string>>();
+    expect(await late(ru)).toEqual({ title: label });
+    expect(await late(de)).toEqual({ title: 'Softwareentwickler' });
+    await other.app.close();
+    await cold.app.close();
   });
 
   it('без входа поиск по названию из «Найти» ограничен по частоте, выбор с городом — нет', async () => {

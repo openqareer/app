@@ -293,14 +293,14 @@ const typedAs = (title: string, word: string): string[] =>
 
 /**
  * Целое слово или начало — один раз на запрос, по всему каталогу без учёта города. Не успели
- * посчитать — слово целое.
+ * посчитать — `undefined`: эта страница ищет слово целиком, следующая решает заново.
  */
 function lastWordOf(database: DatabaseSync, title: string, expired: Expired): LastWord | undefined {
   const word = unfinishedWord(title);
   if (!word) return undefined;
   const lookup = { word, typed: typedAs(title, word), prefix: false };
   const counted = wordKeys(database, lookup, expired);
-  return counted ? lastWordFor(counted.rows) : 'whole';
+  return counted ? lastWordFor(counted.rows) : undefined;
 }
 
 /** Карточки самого редкого слова; `null` — слова частые, без ключей («R») или не успели. */
@@ -397,6 +397,16 @@ export interface TitleRows {
   readonly next?: CatalogCursor;
 }
 
+/** Место перед самой свежей карточкой: список с начала. */
+const FROM_START: CatalogCursor = { publishedMs: Number.MAX_SAFE_INTEGER, key: '-' };
+
+/** Откуда читать дальше: после последней карточки, с режимом слова, если он решён. */
+const cursorFrom = (row: TitleRow, lastWord: LastWord | undefined): CatalogCursor => ({
+  publishedMs: row.publishedMs,
+  key: row.entryKey,
+  ...(lastWord ? { lastWord } : {}),
+});
+
 /** До `limit` карточек с этим названием, новые первыми; `accepts` — остальные фильтры. */
 export function readTitleRows(
   database: DatabaseSync,
@@ -416,12 +426,16 @@ export function readTitleRows(
   const source = keyed ?? newestFirst(database, query);
   const ceiling = query.scanCap ?? TITLE_SCAN_ROWS;
   const scanUntil = keyed ? 0 : Math.max(deadline, performance.now() + TITLE_SCAN_MIN_MS);
+  // Без решения о слове не проходим карточку, которую оно может добавить: иначе она пропадёт.
+  const unsure = !lastWord && unfinishedWord(query.title!) !== undefined;
+  const maybe = unsure ? titleQuery(query.title!, 'start') : undefined;
   const matched: TitleRow[] = [];
   let examined = 0;
   let last: TitleRow | undefined;
   let cut = false;
   for (const row of source) {
     cut = !keyed && examined > 0 && (examined >= ceiling || performance.now() >= scanUntil);
+    cut ||= !!maybe && !titleMatches(row.title, wanted) && titleMatches(row.title, maybe);
     if (cut) break;
     examined += 1;
     last = row;
@@ -432,16 +446,11 @@ export function readTitleRows(
   // Компанию искали по ключам и не нашли: пустой список без «Показать ещё».
   const notFound = indexed !== null && rows.length === 0;
   const from = matched.length > limit ? rows.at(-1) : cut && !notFound ? last : undefined;
-  return {
-    rows,
-    ...(from
-      ? {
-          next: {
-            publishedMs: from.publishedMs,
-            key: from.entryKey,
-            ...(lastWord ? { lastWord } : {}),
-          },
-        }
-      : {}),
-  };
+  // Встали на первой же карточке: пусто не значит «таких нет», читать с того же места.
+  const next = from
+    ? cursorFrom(from, lastWord)
+    : cut && !notFound
+      ? (query.after ?? FROM_START)
+      : undefined;
+  return { rows, ...(next ? { next } : {}) };
 }

@@ -178,6 +178,45 @@ describe('поиск списка каталога по названию вак�
     expect(page(query)?.nextCursor).toBeUndefined();
   });
 
+  it('нет таких вакансий — пусто без продолжения; не успели прочитать — с продолжением', () => {
+    const { page } = open();
+    expect(page({ limit: 1, title: 'glasbläser' })?.nextCursor).toBeUndefined();
+    let clock = 0;
+    vi.spyOn(performance, 'now').mockImplementation(() => (clock += TITLE_REQUEST_MS));
+    const unfinished = page({ limit: 1, title: 'vitrier' });
+    expect(ids(unfinished)).toEqual([]);
+    expect(unfinished?.nextCursor).toBeDefined();
+  });
+
+  /** Часы, по которым ни один подсчёт не укладывается в срок. */
+  const coldDisk = () => {
+    let clock = 0;
+    return vi.spyOn(performance, 'now').mockImplementation(() => (clock += TITLE_REQUEST_MS));
+  };
+
+  it('не успели посчитать слово — курсор не закрепляет «слово целое»: следующая страница решает заново', () => {
+    const { page } = open([['Product Manager'], ['Vitrier Monteur']]);
+    const slow = coldDisk();
+    const first = page({ limit: 5, title: 'monteu' });
+    expect(first?.nextCursor).toBeDefined();
+    expect(first?.nextCursor).not.toHaveProperty('lastWord');
+    slow.mockRestore();
+    const rest = page({ limit: 5, title: 'monteu', after: first!.nextCursor });
+    expect([...ids(first), ...ids(rest)]).toEqual(['cluster-1']);
+  });
+
+  it('пусто при непосчитанном слове — не «таких нет»: остаётся продолжение', () => {
+    const { page } = open([['Vitrier Monteur']]);
+    expect(ids(page({ limit: 5, title: 'vitrier' }))).toEqual(['cluster-0']);
+    const slow = coldDisk();
+    const first = page({ limit: 5, title: 'vitrier monteu' });
+    expect(ids(first)).toEqual([]);
+    expect(first?.nextCursor).toBeDefined();
+    slow.mockRestore();
+    const after = first!.nextCursor;
+    expect(ids(page({ limit: 5, title: 'vitrier monteu', after }))).toEqual(['cluster-0']);
+  });
+
   const SPECIAL: Titles = [
     ['C++ Developer'],
     ['C# Developer'],
