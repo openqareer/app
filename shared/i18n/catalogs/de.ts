@@ -1893,8 +1893,6 @@
 "Войдите в hh.ru в отдельном окне. Веб-версия не может прочитать страницу и не обновит резюме.":["Melden Sie sich bei hh.ru in einem separaten Fenster an. Die Webversion kann diese Seite nicht lesen, daher wird Ihr Lebenslauf nicht aktualisiert."],\
 "Вход в hh.ru":["Anmeldung bei hh.ru"],\
 "Окно входа не найдено. Нажмите «Отмена» и подключитесь снова.":["Das Anmeldefenster wurde nicht gefunden. Wählen Sie „Abbrechen“ und verbinden Sie erneut."],\
-"Открыть окно входа в hh.ru":["Anmeldefenster von hh.ru öffnen"],\
-"Подключить снова":["Erneut verbinden"],\
 "Показать окно":["Fenster anzeigen"],\
 "hh.ru просит пройти проверку":["hh.ru verlangt eine Prüfung von Ihnen"],\
 "Войти в hh.ru":["Bei hh.ru anmelden"],\
@@ -5632,6 +5630,7 @@
 "Загружаем страницу LinkedIn…":["Die LinkedIn-Seite wird geladen …"],\
 "Открыть окно входа в LinkedIn":["LinkedIn-Anmeldefenster öffnen"],\
 "Подключение LinkedIn":["LinkedIn verbinden"],\
+"Подключить снова":["Erneut verbinden"],\
 "Сессия LinkedIn истекла. Войдите снова в открытом окне.":["Ihre LinkedIn-Sitzung ist abgelaufen. Melden Sie sich im geöffneten Fenster erneut an."],\
 "LinkedIn: импорт идёт в фоне…":["LinkedIn: Import läuft im Hintergrund …"],\
 "LinkedIn: сохраняем профиль…":["LinkedIn: Profil wird gespeichert …"],\
@@ -5673,6 +5672,8 @@
 "Резюме прочитано, но импорт отклонён: {reason}":["Der Lebenslauf wurde gelesen, der Import wurde jedoch abgelehnt: ",["reason"]],\
 "Резюме прочитано, но сервер не подтвердил сохранение в профиль. Повторите импорт или загрузите PDF-резюме.":["Der Lebenslauf wurde gelesen, aber der Server hat das Speichern im Profil nicht bestätigt. Wiederholen Sie den Import oder laden Sie einen Lebenslauf als PDF hoch."],\
 "Страница выбранного резюме не прочиталась. Выберите другое резюме, повторите попытку или загрузите PDF-резюме.":["Die Seite des ausgewählten Lebenslaufs konnte nicht gelesen werden. Wählen Sie einen anderen Lebenslauf, versuchen Sie es erneut oder laden Sie einen Lebenslauf als PDF hoch."],\
+"hh.ru не открывается через VPN. Выключите VPN для hh.ru и повторите.":["hh.ru lässt sich über ein VPN nicht öffnen. Schalten Sie das VPN für hh.ru aus und versuchen Sie es erneut."],\
+"Открыть окно входа в hh.ru":["Anmeldefenster von hh.ru öffnen"],\
 "LinkedIn сейчас занят другим чтением. Повторите импорт через несколько минут.":["LinkedIn wird gerade für einen anderen Lesevorgang verwendet. Wiederholen Sie den Import in einigen Minuten."],\
 "Вход в LinkedIn выполнен, но получить данные профиля не удалось. Повторите импорт или загрузите PDF-экспорт.":["Sie sind bei LinkedIn angemeldet, aber die Profildaten konnten nicht abgerufen werden. Wiederholen Sie den Import oder laden Sie einen PDF-Export hoch."],\
 "Вход в LinkedIn не завершён. Профиль не изменился — повторите импорт.":["Die Anmeldung bei LinkedIn wurde nicht abgeschlossen. Ihr Profil hat sich nicht geändert; wiederholen Sie den Import."],\
@@ -6475,6 +6476,8 @@
 "Резюме сохранено в профиле, источник — «конструктор резюме».":["Der Lebenslauf ist im Profil gespeichert, Quelle: Lebenslauf-Editor."],\
 "Браузер не дал сохранить резюме перед регистрацией. Разрешите хранение данных сайта.":["Ihr Browser hat den Lebenslauf vor der Registrierung nicht gespeichert. Erlauben Sie die Datenspeicherung für diese Website."],\
 "В тексте не нашлось требований. Вставьте текст вакансии целиком, с разделом «Требования».":["Im Text wurden keine Anforderungen gefunden. Fügen Sie die ganze Stellenanzeige samt Abschnitt „Anforderungen“ ein."],\
+"Места работы в файле разобрать не получилось, ваши оставили. Пустые поля заполнили из файла.":["Die Stationen aus der Datei ließen sich nicht zuordnen, Ihre sind geblieben. Leere Felder wurden aus der Datei ausgefüllt."],\
+"Места работы прочитаны не полностью. Поправьте их на этом шаге, строки из файла на месте.":["Die Stationen wurden nur teilweise erkannt. Korrigieren Sie sie in diesem Schritt, die Zeilen aus der Datei sind erhalten."],\
 "Опыт и учёбу в файле не нашли, ваш черновик на месте. Заполните шаги или загрузите другой файл.":["In der Datei haben wir weder Berufserfahrung noch Ausbildung gefunden, Ihr Entwurf bleibt erhalten. Füllen Sie die Schritte aus oder laden Sie eine andere Datei hoch."],\
 "По этой ссылке вакансию не открыть. Вставьте текст вакансии.":["Über diesen Link lässt sich die Stelle nicht öffnen. Fügen Sie den Stellentext ein."],\
 "Проверка не удалась. Вставьте текст вакансии.":["Die Prüfung ist fehlgeschlagen. Fügen Sie den Stellentext ein."],\

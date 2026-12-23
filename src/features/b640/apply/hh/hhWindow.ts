@@ -1,8 +1,12 @@
+import { HH_VPN_CHECK } from '../../../../../shared/hhVpnCheck';
 import {
   inspectSessionPage,
   isConnectorSessionOpen,
   openConnectorSession,
+  readSessionPage,
 } from '../../../connections/connectorSession';
+import { showsHhVpnCheck } from '../../../connections/hhSessionPoll';
+import { noteHhFailure } from '../../../connections/hhVpn';
 
 export const HH_LOGIN_URL = 'https://hh.ru/account/login';
 /** Сколько ждём страницу окна hh.ru. */
@@ -10,6 +14,8 @@ export const HH_WINDOW_READY_MS = 20_000;
 const HH_WINDOW_POLL_MS = 500;
 /** Страница может сама увести вошедшего дальше или дорисоваться: невошедший — тот, кто на ней остался. */
 const HH_SIGNED_OUT_SETTLE_MS = 4_000;
+/** Страница кандидата, которой окно грузится заново после проверки VPN. */
+const HH_RELOAD_URL = 'https://hh.ru/applicant/resumes';
 const HH_PAGE = /^https:\/\/(?:[a-z0-9-]+\.)*hh\.ru\//u;
 
 export type HhWindowState = 'ready' | 'signed_out';
@@ -21,10 +27,18 @@ export type HhWindowState = 'ready' | 'signed_out';
 async function settleHhWindow(confirmed = false): Promise<HhWindowState> {
   const deadline = Date.now() + HH_WINDOW_READY_MS;
   let signedOutSince: number | null = null;
+  let reloaded = false;
   while (Date.now() < deadline) {
     // Пока страница сменяется, чтение окна обрывается: читаем снова до срока.
     const page = await inspectSessionPage('hh').catch(() => null);
     if (page?.ready && HH_PAGE.test(page.url)) {
+      if (showsHhVpnCheck(page)) {
+        // B868: свежее окно — ответ hh.ru; в открытом могла остаться прежняя проверка: грузим один раз.
+        if (confirmed || reloaded) throw vpnBlocked();
+        reloaded = true;
+        await readSessionPage('hh', HH_RELOAD_URL);
+        continue;
+      }
       if (!page.login && (page.signedInApplicant || page.captcha)) return 'ready';
       const signedOut = page.login || !confirmed;
       signedOutSince = signedOut ? (signedOutSince ?? Date.now()) : null;
@@ -33,6 +47,11 @@ async function settleHhWindow(confirmed = false): Promise<HhWindowState> {
     await new Promise((resolve) => setTimeout(resolve, HH_WINDOW_POLL_MS));
   }
   throw new Error('hh_window_not_loaded');
+}
+
+function vpnBlocked(): Error {
+  noteHhFailure(HH_VPN_CHECK);
+  return new Error(HH_VPN_CHECK);
 }
 
 async function openInBackground(): Promise<HhWindowState> {

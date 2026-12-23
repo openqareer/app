@@ -440,6 +440,11 @@
       font-size: var(--career-text-md);
       opacity: 1;
     }
+    /* B868: причина стоит под кнопкой — вид неактивной, как в ленте действий на 390. */
+    .b640 .ap-wide .ap-w-card.ap-w-send.is-held > .btn.btn.is-primary:disabled {
+      border-color: transparent;
+      background: color-mix(in oklab, var(--career-accent) 55%, var(--career-bg));
+    }
     .b640 .ap-wide .ap-w-note {
       color: var(--career-text-dim);
       font-size: var(--career-text-xs);

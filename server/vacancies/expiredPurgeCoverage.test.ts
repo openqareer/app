@@ -24,6 +24,7 @@ const OWNER_COLUMN =
 
 const POOL = 'служебная таблица пула или каталога, данных человека в ней нет';
 const ADMIN = 'служебное действие администратора, не ссылка человека на вакансию';
+const COLLECTOR = 'id источника в буфере сбора (B934), не ссылка человека на вакансию';
 const SALARY_DRAFT =
   'черновой файл расчёта зарплат рядом с базой: только вакансии пула, удаляется после расчёта';
 
@@ -71,6 +72,9 @@ const ID_EXCEPTIONS: Readonly<Record<string, string>> = {
   'catalog_text_short.cluster_id':
     'служебная отметка «только выдержка» для порядка списка; строку уносит триггер вместе с карточкой',
   'catalog_sources.source_id': POOL,
+  'collector_source_read.source_id': COLLECTOR,
+  'result.source_id': COLLECTOR,
+  'result_failed.source_id': COLLECTOR,
   'cluster_text_pending.vacancy_id': POOL,
   'company_discovery_queue.sample_vacancy_id': POOL,
   'company_placement.source_id': POOL,

@@ -87,6 +87,16 @@ function marked(line: string): Place | null {
 const isHeaderLine = (line: string | undefined): line is string =>
   Boolean(line?.trim()) && !BULLET.test(line!) && !PERIOD.test(line!.trim());
 
+/** Два имени на двух строках: компанию выдаёт её форма, иначе первой стоит должность. */
+function pair(first: string, second: string): Place {
+  const firstIsCompany = COMPANY.test(first) && !COMPANY.test(second);
+  const [role, company] = firstIsCompany ? [second, first] : [first, second];
+  const [name, ...city] = commaParts(company);
+  return place(role, name, city.join(', '));
+}
+
+const alone = (name: string): Place => (COMPANY.test(name) ? place('', name) : place(name));
+
 /** The lines above a period: one line with both names, or «role», «company» on two lines. */
 function header(lines: readonly string[], period: number): { start: number; read: Place } {
   const near = lines[period - 1];
@@ -96,18 +106,48 @@ function header(lines: readonly string[], period: number): { start: number; read
   const both = isTitleOverCompany(lines, period) ? null : oneLine(near.trim());
   if (both) return { start: period - 1, read: both };
   const far = lines[period - 2];
-  if (!isHeaderLine(far)) {
-    const name = near.trim();
-    return {
-      start: period - 1,
-      read: COMPANY.test(name) ? place('', name) : place(name),
-    };
+  if (!isHeaderLine(far)) return { start: period - 1, read: alone(near.trim()) };
+  return { start: period - 2, read: pair(far.trim(), near.trim()) };
+}
+
+/** A name of a title or a company, as opposed to a line of the description. */
+function isNameLine(line: string | undefined): line is string {
+  if (!isHeaderLine(line)) return false;
+  const text = line.trim();
+  return COMPANY.test(text) || (!/[.!?;:]$/u.test(text) && text.split(/\s+/u).length <= 8);
+}
+
+/** «Dates / company / title»: the section opens with a period and the names stand under it. */
+function headerBelow(lines: readonly string[], period: number): { body: number; read: Place } {
+  const first = lines[period + 1];
+  if (!isNameLine(first)) return { body: period + 1, read: place() };
+  const second = lines[period + 2];
+  const [name, ...city] = commaParts(first.trim());
+  // «Company Ltd, Berlin» over the title is not «title, company».
+  if (COMPANY.test(name) && isNameLine(second) && !oneLine(second.trim())) {
+    return { body: period + 3, read: place(second.trim(), name, city.join(', ')) };
   }
-  const [first, second] = [far.trim(), near.trim()];
-  const firstIsCompany = COMPANY.test(first) && !COMPANY.test(second);
-  const [role, company] = firstIsCompany ? [second, first] : [first, second];
-  const [name, ...city] = commaParts(company);
-  return { start: period - 2, read: place(role, name, city.join(', ')) };
+  const both = oneLine(first.trim());
+  if (both) return { body: period + 2, read: both };
+  if (!isNameLine(second)) return { body: period + 2, read: alone(first.trim()) };
+  return { body: period + 3, read: pair(first.trim(), second.trim()) };
+}
+
+/** Where each place's names are and where its bullets begin and end. */
+function places(lines: readonly string[], periods: readonly number[]) {
+  if (lines.findIndex((line) => line.trim()) === periods[0]) {
+    return periods.map((period, index) => {
+      const { body, read } = headerBelow(lines, period);
+      return { period, read, body, end: periods[index + 1] ?? lines.length };
+    });
+  }
+  const headers = periods.map((period) => header(lines, period));
+  return periods.map((period, index) => ({
+    period,
+    read: headers[index].read,
+    body: period + 1,
+    end: headers[index + 1]?.start ?? lines.length,
+  }));
 }
 
 /** A year without a month stays in the field: the person sees it and can complete it. */
@@ -134,13 +174,11 @@ export function readJobs(
   const lines = section.flatMap(periodLines);
   const periods = lines.flatMap((line, index) => (PERIOD.test(line.trim()) ? [index] : []));
   if (periods.length === 0) return null;
-  const headers = periods.map((period) => header(lines, period));
-  return periods.slice(0, RESUME_JOBS_MAX).map((period, index) => {
+  return places(lines, periods).slice(0, RESUME_JOBS_MAX).map(({ period, read, body, end: last }) => {
     const [, city, start, end] = PERIOD.exec(lines[period].trim())!;
-    const { read } = headers[index];
     const current = end.toLowerCase() === 'present';
     const bullets = lines
-      .slice(period + 1, headers[index + 1]?.start ?? lines.length)
+      .slice(body, last)
       .map((line) => line.replace(BULLET, '').trim())
       .filter(Boolean)
       .slice(0, RESUME_BULLETS_MAX);
@@ -186,6 +224,33 @@ export function readContacts(
     ...(link ? { link: link.trim().slice(0, 300) } : {}),
   };
 }
+
+/** A period written in a way not read here, «2015 to 2019 (4 years)». */
+const RANGE = /(?:19|20)\d{2}\s*(?:—|–|-|\bto\b)\s*(?:\p{L}+\s+)?(?:(?:19|20)\d{2}|present)/iu;
+
+const unreadPeriod = (line: string): boolean =>
+  !BULLET.test(line) && line.length <= 80 && !PERIOD.test(line.trim()) && RANGE.test(line);
+
+/** A company told by its form, «Ltd», «GmbH», «S.L.», so the two names are not swapped. */
+const allNameCompany = (jobs: readonly BuilderJob[]) =>
+  jobs.every((job) => job.role && COMPANY.test(job.company));
+
+/**
+ * False when two places may have run into one, or when the names stand under the
+ * dates and nothing tells which one is the company: the person has to check.
+ */
+export function readsSurely(section: readonly string[], jobs: readonly BuilderJob[]): boolean {
+  const lines = section.flatMap(periodLines);
+  if (lines.some(unreadPeriod)) return false;
+  const datesFirst = PERIOD.test(lines.find((line) => line.trim())?.trim() ?? '');
+  return !datesFirst || allNameCompany(jobs);
+}
+
+/** The shared parser is left only when every place is certain here. */
+export const readsWithCompanies = (
+  section: readonly string[],
+  jobs: readonly BuilderJob[],
+): boolean => allNameCompany(jobs) && readsSurely(section, jobs);
 
 /** Study rows, only when every line of the section is one; otherwise the parser reads them. */
 export function readEducation(lines: readonly string[]): BuilderEducation[] | null {

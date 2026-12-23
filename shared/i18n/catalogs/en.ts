@@ -1893,8 +1893,6 @@
 "Войдите в hh.ru в отдельном окне. Веб-версия не может прочитать страницу и не обновит резюме.":["Sign in to hh.ru in a separate window. The web version can’t read that page, so your resume won’t be updated."],\
 "Вход в hh.ru":["hh.ru sign-in"],\
 "Окно входа не найдено. Нажмите «Отмена» и подключитесь снова.":["Couldn’t find the sign-in window. Select “Cancel” and connect again."],\
-"Открыть окно входа в hh.ru":["Open the hh.ru sign-in window"],\
-"Подключить снова":["Reconnect"],\
 "Показать окно":["Show window"],\
 "hh.ru просит пройти проверку":["hh.ru is asking you to complete a check"],\
 "Войти в hh.ru":["Sign in to hh.ru"],\
@@ -5632,6 +5630,7 @@
 "Загружаем страницу LinkedIn…":["Loading the LinkedIn page…"],\
 "Открыть окно входа в LinkedIn":["Open the LinkedIn sign-in window"],\
 "Подключение LinkedIn":["Connect LinkedIn"],\
+"Подключить снова":["Reconnect"],\
 "Сессия LinkedIn истекла. Войдите снова в открытом окне.":["Your LinkedIn session has expired. Sign in again in the open window."],\
 "LinkedIn: импорт идёт в фоне…":["LinkedIn: importing in the background…"],\
 "LinkedIn: сохраняем профиль…":["LinkedIn: saving your profile…"],\
@@ -5673,6 +5672,8 @@
 "Резюме прочитано, но импорт отклонён: {reason}":["The resume was read, but the import was rejected: ",["reason"]],\
 "Резюме прочитано, но сервер не подтвердил сохранение в профиль. Повторите импорт или загрузите PDF-резюме.":["The resume was read, but the server didn’t confirm it was saved to your profile. Try importing again or upload a PDF resume."],\
 "Страница выбранного резюме не прочиталась. Выберите другое резюме, повторите попытку или загрузите PDF-резюме.":["The selected resume page couldn’t be read. Choose another resume, try again, or upload a PDF resume."],\
+"hh.ru не открывается через VPN. Выключите VPN для hh.ru и повторите.":["hh.ru won’t open over a VPN. Turn off the VPN for hh.ru and try again."],\
+"Открыть окно входа в hh.ru":["Open the hh.ru sign-in window"],\
 "LinkedIn сейчас занят другим чтением. Повторите импорт через несколько минут.":["LinkedIn is busy with another read right now. Try the import again in a few minutes."],\
 "Вход в LinkedIn выполнен, но получить данные профиля не удалось. Повторите импорт или загрузите PDF-экспорт.":["You’re signed in to LinkedIn, but your profile data couldn’t be retrieved. Try the import again or upload a PDF export."],\
 "Вход в LinkedIn не завершён. Профиль не изменился — повторите импорт.":["LinkedIn sign-in wasn’t completed. Your profile hasn’t changed; try the import again."],\
@@ -6475,6 +6476,8 @@
 "Резюме сохранено в профиле, источник — «конструктор резюме».":["The resume is saved to your profile, source: resume builder."],\
 "Браузер не дал сохранить резюме перед регистрацией. Разрешите хранение данных сайта.":["Your browser did not let us save the resume before sign-up. Allow this site to store data."],\
 "В тексте не нашлось требований. Вставьте текст вакансии целиком, с разделом «Требования».":["No requirements found in the text. Paste the whole job posting, including the requirements section."],\
+"Места работы в файле разобрать не получилось, ваши оставили. Пустые поля заполнили из файла.":["We couldn\'t sort out the jobs in the file, so yours are unchanged. Empty fields were filled from the file."],\
+"Места работы прочитаны не полностью. Поправьте их на этом шаге, строки из файла на месте.":["The jobs were read only in part. Fix them in this step: the lines from your file are all there."],\
 "Опыт и учёбу в файле не нашли, ваш черновик на месте. Заполните шаги или загрузите другой файл.":["We found no experience or education in this file, so your draft is unchanged. Fill in the steps or upload another file."],\
 "По этой ссылке вакансию не открыть. Вставьте текст вакансии.":["This link can’t be opened. Paste the job text."],\
 "Проверка не удалась. Вставьте текст вакансии.":["The check failed. Paste the job text."],\

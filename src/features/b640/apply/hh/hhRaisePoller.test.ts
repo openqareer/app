@@ -140,3 +140,15 @@ describe('B699: опрос поднятия резюме', () => {
     stop();
   });
 });
+
+describe('B868: проверка VPN при поднятии', () => {
+  it.each([
+    ['команда приложения', () => bridge.invokeDesktopCommand.mockRejectedValue('hh_vpn_check')],
+    ['окно hh.ru', () => hhWindow.ensureHhWindow.mockRejectedValue(new Error('hh_vpn_check'))],
+  ])('%s сообщает о ней — уходит свой исход, а не «ошибка»', async (_from, fail) => {
+    api.claimHhRaise.mockResolvedValue({ task });
+    fail();
+    await runHhRaiseOnce();
+    expect(api.sendHhRaiseResult).toHaveBeenCalledWith('t1', 'vpn_check', undefined);
+  });
+});

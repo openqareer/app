@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AutoApplyState } from '../../../../../shared/autoApply';
+import { hhVpnText } from '../../../connections/hhVpn';
 import { autoApplyNotice } from './autoApplyNotice';
 
 const CALM: AutoApplyState = { stop: null, unconfirmed: null, waiting: null, unanswered: 0, waitingForApp: 0 };
@@ -79,6 +80,12 @@ describe('B922: строка под «Автооткликами»', () => {
     const state = { ...CALM, stop: { code: 'linkedin_captcha', platform: 'linkedin' as const, company: null, applicationId: null } };
     expect(autoApplyNotice(state, true)).toEqual({
       kind: 'stop', action: 'linkedin_captcha', text: 'LinkedIn просит пройти проверку', applicationId: null, platform: 'linkedin',
+    });
+  });
+
+  it('hh.ru увидел VPN: тот же текст, что на других экранах, и «Повторить»', () => {
+    expect(autoApplyNotice(stop('hh_vpn_check'), true)).toEqual({
+      kind: 'stop', action: 'hh_vpn', text: hhVpnText(), applicationId: null,
     });
   });
 

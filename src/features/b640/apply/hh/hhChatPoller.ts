@@ -10,6 +10,7 @@ import {
   saveApplicationChat,
 } from '../data/applicationChatApi';
 import { logConnectorDiagnostic } from '../../../connections/connectorSession';
+import { noteHhFailure } from '../../../connections/hhVpn';
 import { withHhWindow } from './hhWindowTurn';
 
 /** B795: как часто настольное приложение спрашивает, не нажал ли кандидат «Отправить» с телефона. */
@@ -119,6 +120,7 @@ export async function runHhChatRequestsOnce(driver: HhChatDriver = windowDriver)
     if (!task) continue;
     const outcome = await withHhWindow(() => execute(task, driver)).catch(
       async (error: unknown): Promise<ChatRequestOutcome> => {
+        noteHhFailure(error);
         logStep(task, `threw_${thrownCode(error)}`);
         await reportChatRequest(task.id, 'failed');
         return 'failed';

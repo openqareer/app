@@ -4,6 +4,8 @@ import { hhPlacesUnchecked, hhSectionsRead, type HhResumeContent, type HhResumeS
 import { isTauriEnvironment } from '../../../../services/desktop/desktopBridge';
 import { apiErrorMessage } from '../../../coach/apiClient';
 import { publishedResumes, type HhResumeItem } from '../../../connections/hhSessionPoll';
+import { isHhVpnCheck } from '../../../../../shared/hhVpnCheck';
+import { hhVpnText, useHhVpnBlocked } from '../../../connections/hhVpn';
 import { useAsync } from '../../responses/data/useAsync';
 import { HH_CAPTCHA, openHhSignIn, readHhResumeContent, readHhResumes, summaryOf } from './hhDesktop';
 import { forReview, readResumesForReview, type ReadPace } from './hhResumeReading';
@@ -121,6 +123,13 @@ function useSectionsRefresh(vacancyId: string, snapshot: HhResumeSnapshot | null
     if (whole && !needsFreshRead(snapshot, Date.now())) return;
     reread();
   }, [snapshot, reread]);
+  // B868: человек выключил VPN и повторил — выбранное дочитывается этим же нажатием.
+  const vpn = useHhVpnBlocked();
+  const wasBlocked = useRef(vpn);
+  useEffect(() => {
+    if (wasBlocked.current && !vpn) reread();
+    wasBlocked.current = vpn;
+  }, [vpn, reread]);
   const settled = async () => {
     await refreshed.current?.done;
     return latest.current;
@@ -141,9 +150,16 @@ async function saveChoice(
 function listFailure(reason: unknown): HhPicker {
   return {
     kind: 'error',
-    text: t('Список резюме hh.ru не прочитался. Повторите.'),
+    text: isHhVpnCheck(reason) ? hhVpnText() : t('Список резюме hh.ru не прочитался. Повторите.'),
     captcha: reason instanceof Error && reason.message === HH_CAPTCHA,
   };
+}
+
+function chooseFailure(reason: unknown): HhPicker {
+  const text = isHhVpnCheck(reason)
+    ? hhVpnText()
+    : apiErrorMessage(reason, t('Резюме не прочиталось. Выберите его ещё раз.'));
+  return { kind: 'error', text };
 }
 
 /** Список для листа: прочитан в окне hh.ru и сверен с вакансией. */
@@ -236,9 +252,7 @@ export function useHhResumes(vacancyId: string, options: HhResumesOptions = {}):
         setPicker({ kind: 'closed' });
         onChosen?.();
       })
-      .catch((reason: unknown) =>
-        setPicker({ kind: 'error', text: apiErrorMessage(reason, t('Резюме не прочиталось. Выберите его ещё раз.')) }),
-      )
+      .catch((reason: unknown) => setPicker(chooseFailure(reason)))
       .finally(() => setSaving(false));
   };
 

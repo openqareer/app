@@ -121,3 +121,21 @@ describe('capturing a page after the sign-in is already recognised', () => {
     expect(Date.now() - started).toBeGreaterThanOrEqual(350);
   });
 });
+
+describe('B868: проверка VPN у hh.ru', () => {
+  it.each(['hh_vpn_check', new Error('hh_vpn_check')])(
+    'чтение не повторяется: ответ площадки виден сразу (%s)',
+    async (reason) => {
+      const read = vi.fn().mockRejectedValue(reason);
+      await expect(
+        captureSignedInPage({
+          read,
+          interpret: anyPage,
+          failureCode: 'capture_failed',
+          waitBeforeRetry: noWait,
+        }),
+      ).rejects.toThrow('hh_vpn_check');
+      expect(read).toHaveBeenCalledTimes(1);
+    },
+  );
+});

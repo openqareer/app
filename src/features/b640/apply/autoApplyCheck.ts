@@ -1,6 +1,8 @@
 import type { AutoApplyCheckResult, AutoApplyCheckTask } from '../../../../shared/autoApply';
+import { HH_VPN_CHECK, isHhVpnCheck } from '../../../../shared/hhVpnCheck';
 import { invokeDesktopCommand } from '../../../services/desktop/desktopBridge';
 import { readSessionPage } from '../../connections/connectorSession';
+import { noteHhFailure } from '../../connections/hhVpn';
 import { withLinkedInRoute } from '../../connections/linkedinProtectedRoute';
 import { NEGOTIATIONS_URL } from './hh/hhChatReading';
 import { respondedVacancies } from './hh/hhChatParse';
@@ -75,7 +77,10 @@ export async function checkAutoApply(
 ): Promise<AutoApplyCheckResult> {
   try {
     return await (platform === 'hh' ? checkHh(postingId, sources) : checkLinkedin(postingId, sources));
-  } catch {
-    return unclear('look_failed');
+  } catch (reason: unknown) {
+    if (!isHhVpnCheck(reason)) return unclear('look_failed');
+    // Проверку VPN не обходим: hh.ru ждёт, пока кандидат выключит VPN.
+    noteHhFailure(reason);
+    return unclear(HH_VPN_CHECK);
   }
 }
