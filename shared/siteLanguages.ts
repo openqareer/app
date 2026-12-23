@@ -66,7 +66,7 @@ export const NOINDEX_PATHS: readonly string[] = ['/login', '/signup'];
 
 export const SOURCE_SITE_LANGUAGE: SiteLanguageCode = 'ru';
 
-export const SITE_LANGUAGES: readonly SiteLanguage[] = [
+const LANGUAGE_PAGES: readonly SiteLanguage[] = [
   {
     code: 'ru',
     htmlLang: 'ru',
@@ -94,8 +94,6 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
       '/legal/privacy',
       '/legal/consent',
       '/legal/disclaimer',
-      CATALOG_ROOT_PATH,
-      ...CATALOG_LIST_PATHS,
     ],
     homeBlocks: ['how'],
     articleSections: ['/blog'],
@@ -111,16 +109,7 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
     name: 'Deutsch',
     switcherLabel: 'Sprache',
     open: true,
-    translatedPaths: [
-      '/',
-      '/tariffs',
-      '/faq',
-      '/support',
-      '/about',
-      '/tools/salary-calculator',
-      CATALOG_ROOT_PATH,
-      ...CATALOG_LIST_PATHS,
-    ],
+    translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about', '/tools/salary-calculator'],
     homeBlocks: ['how'],
     articleSections: ['/blog'],
     suggestion: {
@@ -135,15 +124,7 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
     name: 'Español',
     switcherLabel: 'Idioma',
     open: true,
-    translatedPaths: [
-      '/',
-      '/tariffs',
-      '/faq',
-      '/support',
-      '/about',
-      CATALOG_ROOT_PATH,
-      ...CATALOG_LIST_PATHS,
-    ],
+    translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about'],
     homeBlocks: ['how'],
     articleSections: ['/blog'],
     suggestion: {
@@ -158,15 +139,7 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
     name: 'Português (Brasil)',
     switcherLabel: 'Idioma',
     open: true,
-    translatedPaths: [
-      '/',
-      '/tariffs',
-      '/faq',
-      '/support',
-      '/about',
-      CATALOG_ROOT_PATH,
-      ...CATALOG_LIST_PATHS,
-    ],
+    translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about'],
     homeBlocks: ['how'],
     articleSections: ['/blog'],
     suggestion: {
@@ -181,15 +154,7 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
     name: 'Français',
     switcherLabel: 'Langue',
     open: true,
-    translatedPaths: [
-      '/',
-      '/tariffs',
-      '/faq',
-      '/support',
-      '/about',
-      CATALOG_ROOT_PATH,
-      ...CATALOG_LIST_PATHS,
-    ],
+    translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about'],
     homeBlocks: ['how'],
     articleSections: ['/blog'],
     suggestion: {
@@ -199,6 +164,21 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
     },
   },
 ];
+
+/**
+ * B918: каталог есть на каждом открытом языке, и его адреса стоят сразу после главной.
+ * Добавляются здесь, а не в каждом списке: соседние задачи правят те же строки списков.
+ */
+function withCatalog(language: SiteLanguage): SiteLanguage {
+  if (language.code === SOURCE_SITE_LANGUAGE || !language.open) return language;
+  const [home = '/', ...rest] = language.translatedPaths;
+  return {
+    ...language,
+    translatedPaths: [home, CATALOG_ROOT_PATH, ...CATALOG_LIST_PATHS, ...rest],
+  };
+}
+
+export const SITE_LANGUAGES: readonly SiteLanguage[] = LANGUAGE_PAGES.map(withCatalog);
 
 export function siteLanguage(
   code: SiteLanguageCode,
