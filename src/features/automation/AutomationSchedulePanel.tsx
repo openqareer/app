@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { AUTO_APPLY_PLATFORM_DAY_MAX } from '../../../shared/autoApply';
 import type { CandidateAutomationRuntime } from '../../../server/candidate/sqliteCandidateAutomationRepository';
 import type { CandidateAutomationSchedule } from '../../../server/candidate/candidateAutomationScheduler';
 
@@ -56,7 +57,7 @@ function PlatformRow({ platform, label, days, limit, window, timezone, update }:
   readonly timezone: string;
   readonly update: ScheduleUpdate;
 }) {
-  const maximum = platform === 'hh' ? 15 : 10;
+  const maximum = AUTO_APPLY_PLATFORM_DAY_MAX[platform];
   function updateLimit(value: number) {
     update((current) => ({ ...current, dailyLimits: { ...current.dailyLimits, [platform]: value } }));
   }

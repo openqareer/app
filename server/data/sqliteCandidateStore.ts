@@ -574,9 +574,9 @@ export class SqliteCandidateStore implements CandidateStore {
   ): StoredResumeDraft {
     this.requireCandidate(candidateId);
     return this.transaction(() => {
-      const saved = this.resumeRepository.save(candidateId, draft, evidenceSnapshot);
+      this.profileChangeLog.detachedFacts.sync(candidateId, this.resumeRepository.get(candidateId)?.draft, draft);
       this.candidateMediaRepository.pruneUnreferenced(candidateId, referencedMediaIds(draft));
-      return saved;
+      return this.resumeRepository.save(candidateId, draft, evidenceSnapshot);
     });
   }
 
