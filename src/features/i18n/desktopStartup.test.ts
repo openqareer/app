@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const dictionary = vi.hoisted(() => ({ activate: vi.fn(), load: vi.fn() }));
 vi.mock('./activateDictionary', () => ({ activateDictionary: dictionary.activate }));
-vi.mock('./dictionaries', () => ({ DICTIONARIES: { en: dictionary.load } }));
+vi.mock('./dictionaries', () => ({ DICTIONARIES: { en: dictionary.load, de: dictionary.load } }));
 
 const shell = vi.hoisted(() => ({ bridge: vi.fn(), core: vi.fn() }));
 vi.mock('../../services/desktop/desktopBridge', () => ({
@@ -103,6 +103,6 @@ describe('B874: окно приложения открывается, что б�
     void startup.openDesktopWindow(mount);
     await vi.advanceTimersByTimeAsync(50);
     expect(mount).toHaveBeenCalledTimes(1);
-    expect(document.documentElement.lang).toBe('en');
+    expect(document.documentElement.lang).toBe('de');
   });
 });

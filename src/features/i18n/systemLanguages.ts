@@ -15,10 +15,15 @@ export async function desktopLanguages(): Promise<readonly string[]> {
 /**
  * B845: в `.app` запрос идёт мимо браузера, без `Accept-Language`, поэтому языки системы
  * передаются своим заголовком. В браузере заголовка нет.
+ * B874: первым идёт язык окна: на нём человек регистрируется, на нём ждёт и аккаунт.
  */
 export async function systemLanguagesHeader(): Promise<Record<string, string>> {
   if (!isTauriEnvironment()) return {};
-  const languages = (await desktopLanguages()).filter((tag) => /^[A-Za-z0-9-]+$/u.test(tag));
+  const shown = document.documentElement.lang;
+  const system = await desktopLanguages();
+  const languages = (shown ? [shown, ...system] : system).filter((tag) =>
+    /^[A-Za-z0-9-]+$/u.test(tag),
+  );
   return languages.length
     ? { 'X-OpenQareer-Languages': languages.slice(0, MAX_LANGUAGES).join(',') }
     : {};

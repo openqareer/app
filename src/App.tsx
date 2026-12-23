@@ -32,7 +32,11 @@ import { CareerShellBootstrap } from './features/shell/CareerShellBootstrap';
 import { loadCabinetB640 } from './features/b640/loadCabinetB640';
 import { CabinetB640Bootstrap } from './features/b640/CabinetB640Bootstrap';
 import { legalSlugFromPath } from '../shared/legalRegistry';
-import { localizeAuthTarget, type AuthLanguage } from '../shared/authLanguagePath';
+import {
+  authLanguageForHtmlLang,
+  localizeAuthTarget,
+  type AuthLanguage,
+} from '../shared/authLanguagePath';
 import { splitAppPath } from '../shared/siteLanguages';
 import { siteHref } from './features/site/siteHref';
 import { getLoadedAuthPages, loadAuthPages } from './features/site/authPagesLoader';
@@ -82,8 +86,7 @@ const CabinetB640 = lazy(async () => {
 const canPreloadCabinet = (pathname: string): boolean => {
   if (isTauriEnvironment()) return Boolean(getStoredSessionToken());
   return (
-    isAppPath(pathname) ||
-    (rememberedLanguage() === 'ru' && splitAppPath(pathname).code === 'ru')
+    isAppPath(pathname) || (rememberedLanguage() === 'ru' && splitAppPath(pathname).code === 'ru')
   );
 };
 if (readRememberedCabinetB640() && canPreloadCabinet(window.location.pathname))
@@ -326,7 +329,9 @@ export default function App() {
           return;
         }
         window.history.pushState(null, '', target);
-        setCurrentPath(path);
+        // Экраны входа узнаются по адресу без параметров: `/login?from=…` — тот же `/login`.
+        const screen = path.split('?')[0] ?? path;
+        setCurrentPath(isAuthPath(screen) ? screen : path);
         window.scrollTo(0, 0);
       }
     },
@@ -873,7 +878,8 @@ export default function App() {
             <ReadyAuthSiteFrame
               onNavigate={navigate}
               signedIn={Boolean(state.session)}
-              language={authLanguage}
+              // B874: у /app-sign-in и входа оттуда префикса нет: шапка и подвал берут язык словаря.
+              language={authLanguageForHtmlLang(document.documentElement.lang) ?? authLanguage}
             >
               {renderAuthContent()}
             </ReadyAuthSiteFrame>

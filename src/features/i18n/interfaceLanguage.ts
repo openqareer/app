@@ -1,5 +1,6 @@
 import {
   acceptedInterfaceLanguage,
+  INTERFACE_LANGUAGES,
   isCabinetLanguage,
   SOURCE_LANGUAGE,
   type CabinetLanguage,
@@ -47,9 +48,14 @@ function tellShell(language: CabinetLanguage): void {
   );
 }
 
-/** B874: без аккаунта язык берётся у системы: русский для русской, иначе английский. */
-function signedOutLanguage(tags: readonly string[]): 'ru' | 'en' {
-  return acceptedInterfaceLanguage(tags.join(','), ['ru', 'en']) ?? 'en';
+/**
+ * B874: без аккаунта язык берётся у системы, по правилу `/` на сайте (22.12): русский, если он
+ * есть в списке где угодно, иначе первый из наших языков в нём, затем английский.
+ */
+function signedOutLanguage(tags: readonly string[]): CabinetLanguage {
+  const list = tags.join(',');
+  if (acceptedInterfaceLanguage(list, [SOURCE_LANGUAGE])) return SOURCE_LANGUAGE;
+  return acceptedInterfaceLanguage(list, INTERFACE_LANGUAGES) ?? 'en';
 }
 
 /** `isStale` — окно уже нарисовано: словарь, приехавший поздно, перевёл бы его наполовину. */
@@ -123,7 +129,8 @@ export async function prepareDesktopSignInLanguage(
  * кабинетом это не считается: иначе русский аккаунт перезагружал бы страницу по кругу.
  */
 export async function prepareAppSignInLanguage(tags: readonly string[]): Promise<void> {
-  if (signedOutLanguage(tags) === 'en') await applyDictionary('en');
+  const language = signedOutLanguage(tags);
+  if (language !== SOURCE_LANGUAGE) await applyDictionary(language);
 }
 
 /**
@@ -152,6 +159,7 @@ export function syncInterfaceLanguage(
  * Пока почта не подтверждена, язык держит адрес страницы: с /en/signup код из письма вводят
  * по-английски, даже если язык аккаунта не записан. С русского адреса аккаунт на другом языке
  * уходит на свою страницу подтверждения. После подтверждения язык берётся из аккаунта.
+ * В приложении адресов языков нет: до подтверждения окно держит тот язык, на котором открылось.
  * B874: публичная страница под префиксом языка (`pagePath` не из входа) говорит на языке
  * адреса, поэтому вошедший остаётся на ней и видит свою кнопку кабинета.
  */
@@ -162,10 +170,8 @@ export function syncSessionLanguage(
 ): boolean {
   if (pageLanguage !== 'ru' && !AUTH_PATHS.includes(pagePath)) return false;
   if (session.emailVerified === false) {
-    if (pageLanguage !== 'ru') return false;
-    const own = isTauriEnvironment()
-      ? undefined
-      : authLanguageForHtmlLang(session.interfaceLanguage ?? SOURCE_LANGUAGE);
+    if (pageLanguage !== 'ru' || isTauriEnvironment()) return false;
+    const own = authLanguageForHtmlLang(session.interfaceLanguage ?? SOURCE_LANGUAGE);
     if (own) {
       window.location.replace(`/${own}/verify-email`);
       return true;

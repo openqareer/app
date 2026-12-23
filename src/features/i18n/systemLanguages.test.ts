@@ -30,6 +30,15 @@ describe('B845: языки системы при регистрации из .ap
     expect(await systemLanguagesHeader()).toEqual({ 'X-OpenQareer-Languages': 'kk-Cyrl' });
   });
 
+  it('первым идёт язык окна: на нём человек регистрируется', async () => {
+    document.documentElement.lang = 'ru';
+    bridge.invoke.mockResolvedValue(['en-US', 'ru-RU']);
+    expect(await systemLanguagesHeader()).toEqual({
+      'X-OpenQareer-Languages': 'ru,en-US,ru-RU',
+    });
+    document.documentElement.removeAttribute('lang');
+  });
+
   it('в браузере заголовка нет', async () => {
     bridge.desktop = false;
     expect(await systemLanguagesHeader()).toEqual({});

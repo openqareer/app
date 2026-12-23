@@ -5,20 +5,18 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 static RUSSIAN: AtomicBool = AtomicBool::new(true);
 
-/// Русский для русской системы, иначе английский. Пустой список (Windows и Linux) оставляет
-/// русский, пока окно не назовёт свой язык.
-fn russian_first(tags: &[String]) -> bool {
-    tags.iter()
-        .find_map(|tag| match tag.split('-').next() {
-            Some(base) if base.eq_ignore_ascii_case("ru") => Some(true),
-            Some(base) if base.eq_ignore_ascii_case("en") => Some(false),
-            _ => None,
-        })
-        .unwrap_or(tags.is_empty())
+/// Русский, если он есть в языках системы где угодно (правило окна и сайта), иначе английский.
+/// Пустой список (Windows и Linux) оставляет русский, пока окно не назовёт свой язык.
+fn lists_russian(tags: &[String]) -> bool {
+    tags.is_empty()
+        || tags
+            .iter()
+            .filter_map(|tag| tag.split('-').next())
+            .any(|base| base.eq_ignore_ascii_case("ru"))
 }
 
 pub fn init() {
-    set(russian_first(&crate::system_languages::system_languages()));
+    set(lists_russian(&crate::system_languages::system_languages()));
 }
 
 pub fn set(russian: bool) {
@@ -39,17 +37,17 @@ pub fn pick(russian: &'static str, english: &'static str) -> &'static str {
 
 #[cfg(test)]
 mod tests {
-    use super::russian_first;
+    use super::lists_russian;
 
     fn tags(list: &[&str]) -> Vec<String> {
         list.iter().map(|tag| (*tag).to_string()).collect()
     }
 
     #[test]
-    fn takes_the_first_of_russian_and_english() {
-        assert!(russian_first(&tags(&["kk-KZ", "ru-RU", "en-US"])));
-        assert!(!russian_first(&tags(&["en-US", "ru-RU"])));
-        assert!(!russian_first(&tags(&["de-DE"])));
-        assert!(russian_first(&[]));
+    fn russian_anywhere_in_the_list_wins() {
+        assert!(lists_russian(&tags(&["kk-KZ", "ru-RU", "en-US"])));
+        assert!(lists_russian(&tags(&["en-US", "ru-RU"])));
+        assert!(!lists_russian(&tags(&["de-DE", "en-US"])));
+        assert!(lists_russian(&[]));
     }
 }

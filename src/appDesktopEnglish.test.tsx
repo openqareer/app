@@ -74,6 +74,11 @@ describe('B874: экраны приложения на английском бе
       open(path);
       await hasPassword();
       expect(russianOnScreen()).toEqual([]);
+      expect(document.body.textContent).not.toMatch(/₽|ruble|russia/iu);
+      // Из окна приложения открываются только полные адреса: относительный — это `tauri://`.
+      for (const link of document.body.querySelectorAll('a[target="_blank"]')) {
+        expect(link.getAttribute('href')).toMatch(/^https:\/\/openqareer\.com\/en\/legal\//u);
+      }
     },
     30_000,
   );

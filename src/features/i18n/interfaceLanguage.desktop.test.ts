@@ -37,19 +37,44 @@ const shellLanguages = () =>
     .map(([, args]) => (args as { language: string }).language);
 
 describe('B874: приложение до входа говорит на языке системы', () => {
-  it('для немецкой системы — по-английски, и трей получает тот же язык', async () => {
-    shell.languages = ['de-DE'];
+  it.each([
+    ['de-DE', 'de'],
+    ['es-419', 'es'],
+    ['fr-CA', 'fr'],
+    ['pt-PT', 'pt-BR'],
+    ['en-GB', 'en'],
+    ['ja-JP', 'en'],
+  ])('система %s — окно на %s, трей по-английски', async (system, language) => {
+    shell.languages = [system];
     await module.prepareDesktopSignInLanguage(false);
-    expect(dictionary.activateDictionary).toHaveBeenCalledWith('en', expect.anything());
-    expect(document.documentElement.lang).toBe('en');
+    expect(dictionary.activateDictionary).toHaveBeenCalledWith(language, expect.anything());
+    expect(document.documentElement.lang).toBe(language);
     expect(shellLanguages()).toEqual(['en']);
   });
 
-  it('русский в списке раньше английского — по-русски', async () => {
-    shell.languages = ['kk-KZ', 'ru-RU', 'en-US'];
+  it('русский в любом месте списка — по-русски, как `/` на сайте', async () => {
+    shell.languages = ['en-US', 'ru-RU'];
     await module.prepareDesktopSignInLanguage(false);
     expect(dictionary.activateDictionary).not.toHaveBeenCalled();
     expect(shellLanguages()).toEqual(['ru']);
+  });
+
+  it('пока почта не подтверждена, окно держит свой язык, а не язык аккаунта', async () => {
+    shell.languages = ['de-DE'];
+    await module.prepareDesktopSignInLanguage(false);
+    const session = { interfaceLanguage: 'en', emailVerified: false } as const;
+    expect(module.syncSessionLanguage('ru', session)).toBe(false);
+    expect(reload).not.toHaveBeenCalled();
+    expect(module.rememberedLanguage()).toBe('de');
+  });
+
+  it('после подтверждения почты окно переходит на язык аккаунта', async () => {
+    shell.languages = ['de-DE'];
+    await module.prepareDesktopSignInLanguage(false);
+    module.markLoadedLanguage('de');
+    const session = { interfaceLanguage: 'en', emailVerified: true } as const;
+    expect(module.syncSessionLanguage('ru', session)).toBe(true);
+    expect(reload).toHaveBeenCalledTimes(1);
   });
 
   it('с сохранённым входом остаётся язык аккаунта', async () => {
@@ -88,15 +113,15 @@ describe('B874: страница «Войти в приложение» гово
     shell.desktop = false;
   });
 
-  it('для немецкого браузера — по-английски, и русский аккаунт страницу не перезагружает', async () => {
+  it('для немецкого браузера — по-немецки, и русский аккаунт страницу не перезагружает', async () => {
     await module.prepareAppSignInLanguage(['de-DE']);
-    expect(dictionary.activateDictionary).toHaveBeenCalledWith('en', expect.anything());
+    expect(dictionary.activateDictionary).toHaveBeenCalledWith('de', expect.anything());
     expect(module.syncSessionLanguage('ru', { interfaceLanguage: 'ru' })).toBe(false);
     expect(reload).not.toHaveBeenCalled();
   });
 
-  it('для русского браузера ничего не грузит', async () => {
-    await module.prepareAppSignInLanguage(['ru']);
+  it('когда в списке есть русский, ничего не грузит', async () => {
+    await module.prepareAppSignInLanguage(['en-US', 'ru']);
     expect(dictionary.activateDictionary).not.toHaveBeenCalled();
   });
 });
