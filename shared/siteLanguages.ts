@@ -53,6 +53,15 @@ export const LOCALIZABLE_PATHS: readonly string[] = [
   '/legal/disclaimer',
 ];
 
+/**
+ * B918: корень каталога вакансий. Страница серверная (пререндера нет), русский адрес прежний,
+ * поэтому в `LOCALIZABLE_PATHS` его нет: hreflang связывает только языковые корни.
+ */
+export const CATALOG_ROOT_PATH = '/vacancies';
+
+/** Списки каталога из меню и подвала: на других языках открываются, но в поиск не идут. */
+export const CATALOG_LIST_PATHS: readonly string[] = ['/vacancies/remote', '/vacancies/relocation'];
+
 /** Вход и регистрация переводятся, но в поиске не участвуют ни на одном языке. */
 export const NOINDEX_PATHS: readonly string[] = ['/login', '/signup'];
 
@@ -61,7 +70,7 @@ export const SOURCE_SITE_LANGUAGE: SiteLanguageCode = 'ru';
 /** B874: главная на всех языках — одна страница, блоки у неё одни. */
 const HOME_BLOCKS: readonly string[] = ['how', 'vacancies', 'tools', 'tariffs', 'faq', 'download'];
 
-export const SITE_LANGUAGES: readonly SiteLanguage[] = [
+const LANGUAGE_PAGES: readonly SiteLanguage[] = [
   {
     code: 'ru',
     htmlLang: 'ru',
@@ -169,6 +178,21 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
   },
 ];
 
+/**
+ * B918: каталог есть на каждом открытом языке, и его адреса стоят сразу после главной.
+ * Добавляются здесь, а не в каждом списке: соседние задачи правят те же строки списков.
+ */
+function withCatalog(language: SiteLanguage): SiteLanguage {
+  if (language.code === SOURCE_SITE_LANGUAGE || !language.open) return language;
+  const [home = '/', ...rest] = language.translatedPaths;
+  return {
+    ...language,
+    translatedPaths: [home, CATALOG_ROOT_PATH, ...CATALOG_LIST_PATHS, ...rest],
+  };
+}
+
+export const SITE_LANGUAGES: readonly SiteLanguage[] = LANGUAGE_PAGES.map(withCatalog);
+
 export function siteLanguage(
   code: SiteLanguageCode,
   languages: readonly SiteLanguage[] = SITE_LANGUAGES,
@@ -226,7 +250,11 @@ export function switchTarget(
   const current = splitSitePath(pathname);
   if (current.code === code) return localizedPath(current.path, code);
   const { path } = current;
-  const has = siteLanguage(code, languages).translatedPaths.includes(path);
+  // B918: русский каталог есть, хотя в `translatedPaths` русского его нет.
+  const has =
+    (code === SOURCE_SITE_LANGUAGE &&
+      (path === CATALOG_ROOT_PATH || CATALOG_LIST_PATHS.includes(path))) ||
+    siteLanguage(code, languages).translatedPaths.includes(path);
   return localizedPath(has ? path : '/', code);
 }
 
@@ -288,12 +316,15 @@ export interface AlternateLink {
   readonly path: string;
 }
 
+const outOfSearch = (path: string): boolean =>
+  NOINDEX_PATHS.includes(path) || CATALOG_LIST_PATHS.includes(path);
+
 /** Взаимные hreflang открытых языков; пусто, пока у страницы нет пары. */
 export function alternateLinks(
   path: string,
   languages: readonly SiteLanguage[] = SITE_LANGUAGES,
 ): readonly AlternateLink[] {
-  if (NOINDEX_PATHS.includes(path)) return [];
+  if (outOfSearch(path)) return [];
   const paired = openSiteLanguages(languages).filter((language) =>
     language.translatedPaths.includes(path),
   );
@@ -341,7 +372,7 @@ export function localizedSitemapPaths(
     .filter((language) => language.code !== SOURCE_SITE_LANGUAGE)
     .flatMap((language) =>
       language.translatedPaths
-        .filter((path) => !NOINDEX_PATHS.includes(path))
+        .filter((path) => !outOfSearch(path))
         .map((path) => localizedPath(path, language.code)),
     );
 }

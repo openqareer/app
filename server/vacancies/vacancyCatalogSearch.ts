@@ -40,7 +40,11 @@ export function russianRoleLabel(slug: string, label: string): string {
   return CYRILLIC.test(label) ? label : (RU_ROLE[slug] ?? label);
 }
 
-export function buildSearchIndex(listings: readonly CatalogListingSummary[]): CatalogSearchIndex {
+/** `locale` другого языка: подписи как в списках, без русских названий ролей. */
+export function buildSearchIndex(
+  listings: readonly CatalogListingSummary[],
+  locale = 'ru',
+): CatalogSearchIndex {
   const cities: SearchEntry[] = [];
   const roles = new Map<string, { label: string; count: number; top: string; topCount: number }>();
   for (const listing of listings) {
@@ -48,7 +52,8 @@ export function buildSearchIndex(listings: readonly CatalogListingSummary[]): Ca
       cities.push([listing.place, listing.placeLabel, listing.count]);
       continue;
     }
-    const label = russianRoleLabel(listing.role, listing.roleLabel ?? listing.role);
+    const published = listing.roleLabel ?? listing.role;
+    const label = locale === 'ru' ? russianRoleLabel(listing.role, published) : published;
     const known = roles.get(listing.role);
     const biggest = known && known.topCount >= listing.count;
     roles.set(listing.role, {
@@ -59,7 +64,7 @@ export function buildSearchIndex(listings: readonly CatalogListingSummary[]): Ca
     });
   }
   return {
-    cities: cities.sort((a, b) => a[1].localeCompare(b[1], 'ru')),
+    cities: cities.sort((a, b) => a[1].localeCompare(b[1], locale)),
     roles: [...roles.entries()]
       .map(([slug, value]): SearchEntry => [slug, value.label, value.count, value.top])
       .sort((a, b) => b[2] - a[2])
