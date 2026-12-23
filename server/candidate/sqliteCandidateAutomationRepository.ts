@@ -63,6 +63,8 @@ export interface CandidateAutomationQueuePayload {
   readonly materials: readonly CandidateAutomationMaterial[];
   readonly approvalType?: 'candidate' | 'automatic_consent';
   readonly approvedAt?: string | null;
+  /** B922: срок одобрения вышел: правило за кандидата больше не одобряет, только он сам. */
+  readonly approvalExpired?: true;
   /** B922: правило (роли), по которому вакансия попала в очередь. */
   readonly ruleKey?: string;
   /** B922: процент, с которым вакансия попала в очередь: порог правила могли поднять. */
@@ -259,7 +261,7 @@ export class SqliteCandidateAutomationRepository {
       this.writeSettings(candidateId, input, now);
       if (!input.enabled) this.returnApprovedItemsToReview(candidateId, now);
       // B922: «сначала мне на одобрение» — одобренное само возвращается к кандидату.
-      else if (input.mode !== 'automatic') this.returnApprovedItemsToReview(candidateId, now, 'automatic_consent');
+      else if (input.mode !== 'automatic') this.returnApprovedItemsToReview(candidateId, now, { only: 'automatic_consent' });
       this.database.exec('COMMIT');
     } catch (error) {
       this.database.exec('ROLLBACK');
@@ -342,16 +344,33 @@ export class SqliteCandidateAutomationRepository {
     }
   }
 
+  /** B922: одобренное раньше `before` снова ждёт кандидата; `isHeld` — отклик уже у приложения. */
+  returnExpiredApprovals(
+    candidateId: string,
+    before: string,
+    isHeld: (itemId: string) => boolean,
+    now = new Date().toISOString(),
+  ): void {
+    this.returnApprovedItemsToReview(candidateId, now, {
+      isExpired: ({ id, payload, updatedAt }) =>
+        Date.parse(payload.approvedAt ?? updatedAt) < Date.parse(before) && !isHeld(id),
+    });
+  }
+
   private returnApprovedItemsToReview(
     candidateId: string,
     now: string,
-    only?: CandidateAutomationQueuePayload['approvalType'],
+    { only, isExpired }: {
+      readonly only?: CandidateAutomationQueuePayload['approvalType'];
+      readonly isExpired?: (item: CandidateAutomationQueueItem) => boolean;
+    } = {},
   ): void {
     const rows = this.database.prepare(`SELECT * FROM candidate_auto_apply_queue
       WHERE candidate_id = ? AND status = 'approved'`).all(candidateId) as unknown as QueueRow[];
     for (const row of rows) {
       const current = this.queueFromRow(row);
       if (only && current.payload.approvalType !== only) continue;
+      if (isExpired && !isExpired(current)) continue;
       const payload: CandidateAutomationQueuePayload = {
         clusterId: current.payload.clusterId,
         applicationId: current.payload.applicationId,
@@ -365,6 +384,7 @@ export class SqliteCandidateAutomationRepository {
         materials: current.payload.materials,
         ...(current.payload.ruleKey ? { ruleKey: current.payload.ruleKey } : {}),
         ...(current.payload.fit === undefined ? {} : { fit: current.payload.fit }),
+        ...(isExpired ? { approvalExpired: true as const } : {}),
       };
       this.database.prepare(`UPDATE candidate_auto_apply_queue SET status = 'pending_approval',
         payload_cipher = ?, updated_at = ? WHERE candidate_id = ? AND id = ? AND status = 'approved'`)
@@ -547,7 +567,7 @@ export class SqliteCandidateAutomationRepository {
       }
       const status = transitionCandidateAutomationQueue(current.status, action, current.payload.letterText.trim().length > 0);
       const payload = status === 'approved'
-        ? { ...current.payload, approvalType, approvedAt: now }
+        ? { ...current.payload, approvalType, approvedAt: now, approvalExpired: undefined }
         : status === 'removed' || status === 'sent' || status === 'attempted' || status === 'failed'
           ? scrubQueuePayload(current.payload)
           : current.payload;
@@ -631,7 +651,7 @@ export class SqliteCandidateAutomationRepository {
   approveLetter(candidateId: string, clusterId: string, letterText: string, now = new Date().toISOString()): CandidateAutomationQueueItem | null {
     const current = this.getQueueItemByCluster(candidateId, clusterId);
     if (!current || !LETTER_OPEN_STATUSES.has(current.status) || !letterText.trim()) return null;
-    const payload = { ...current.payload, letterText, approvalType: 'candidate' as const, approvedAt: now };
+    const payload = { ...current.payload, letterText, approvalType: 'candidate' as const, approvedAt: now, approvalExpired: undefined };
     const result = this.database.prepare(`UPDATE candidate_auto_apply_queue SET status = 'approved',
       payload_cipher = ?, updated_at = ? WHERE candidate_id = ? AND id = ? AND status = ?`)
       .run(this.encryptQueuePayload(candidateId, current.id, payload), now, candidateId, current.id, current.status);
