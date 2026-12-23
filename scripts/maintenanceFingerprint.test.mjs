@@ -35,6 +35,7 @@ function maintenanceDist(release, body = 'run()') {
     'text-fetch-worker.mjs': 'texts()',
     'data/freehire/boards.tsv.gz': 'boards',
     'chunks/freehire-pages/chunk-A.mjs': 'shared()',
+    'chunks/text-fetch/chunk-B.mjs': 'adapters()',
     'chunks/chunk-HAND.mjs': 'hand()',
   });
 }
@@ -66,6 +67,13 @@ describe('отпечаток обслуживания (B759)', () => {
     const base = maintenanceDist(SHA_A);
     const a = fingerprintOf(base, MAINTENANCE_FILES, SHA_A, SCHEMA);
     writeFileSync(join(base, 'chunks/freehire-pages/chunk-A.mjs'), 'shared2()');
+    expect(fingerprintOf(base, MAINTENANCE_FILES, SHA_A, SCHEMA)).not.toBe(a);
+  });
+
+  it('смена кода досок в потоке чтения меняет отпечаток (B903)', () => {
+    const base = maintenanceDist(SHA_A);
+    const a = fingerprintOf(base, MAINTENANCE_FILES, SHA_A, SCHEMA);
+    writeFileSync(join(base, 'chunks/text-fetch/chunk-B.mjs'), 'adapters2()');
     expect(fingerprintOf(base, MAINTENANCE_FILES, SHA_A, SCHEMA)).not.toBe(a);
   });
 

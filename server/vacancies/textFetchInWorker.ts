@@ -1,6 +1,5 @@
 import {
   SERIES_BUDGET_MS,
-  type CardRead,
   type CardSeries,
   type SeriesAnswer,
   type SeriesFetch,
@@ -10,6 +9,7 @@ import { createBoardChannel } from './boardFetchInWorker';
 import type { BoardReply, BoardRequest } from './boardFetchProtocol';
 import type { BoardFetchThread } from './boardFetchThread';
 import type { DetailFormat } from './detailTextSources';
+import type { SeriesNote, TextFetchErrorNote } from './textFetchNotes';
 
 /**
  * B886: дочитка текста — запрос, тело и разбор JSON — в отдельном потоке. Цикл обслуживания стоит
@@ -19,14 +19,6 @@ import type { DetailFormat } from './detailTextSources';
 export type TextFetchRequest =
   | { readonly id: number; readonly url: string; readonly format: DetailFormat }
   | { readonly id: number; readonly series: CardSeries };
-
-/** Имя и код ошибки: по ним `reasonForError` называет причину. Адреса и текста ошибки здесь нет. */
-export interface TextFetchErrorNote {
-  readonly name: string;
-  readonly code?: string;
-}
-
-export type SeriesNote = CardRead | { readonly error: TextFetchErrorNote };
 
 export type TextFetchReply =
   | { readonly id: number; readonly response: WorkdayDetailResponse }
@@ -74,20 +66,10 @@ interface Pending {
   timer: NodeJS.Timeout;
 }
 
-export function errorNote(error: unknown): TextFetchErrorNote {
-  if (!(error instanceof Error)) return { name: 'Error' };
-  const code = (error.cause as { code?: unknown } | undefined)?.code;
-  return { name: error.name, ...(typeof code === 'string' ? { code } : {}) };
-}
-
 function errorFrom({ name, code }: TextFetchErrorNote): Error {
   const error = new Error('text fetch failed', code ? { cause: { code } } : undefined);
   error.name = name;
   return error;
-}
-
-export function answerNote(answer: SeriesAnswer): SeriesNote {
-  return 'error' in answer ? { error: errorNote(answer.error) } : answer;
 }
 
 function answerFrom(note: SeriesNote): SeriesAnswer {

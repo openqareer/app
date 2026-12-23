@@ -233,6 +233,37 @@ describe('B903 — опрос досок в потоке', () => {
     expect(time.handoffMs).toBeGreaterThanOrEqual(5);
   });
 
+  it('без флага поток текстов не грузит код досок', async () => {
+    const { metafile } = await build({
+      entryPoints: { worker: join(import.meta.dirname, 'textFetchWorker.ts') },
+      bundle: true,
+      platform: 'node',
+      format: 'esm',
+      splitting: true,
+      outdir: 'out',
+      write: false,
+      metafile: true,
+      logLevel: 'error',
+    });
+    const loaded = new Set<string>();
+    const load = (file: string): void => {
+      if (loaded.has(file)) return;
+      loaded.add(file);
+      for (const { path, kind } of metafile.outputs[file]?.imports ?? []) {
+        if (kind === 'import-statement') load(path);
+      }
+    };
+    load(Object.keys(metafile.outputs).find((file) => file.endsWith('out/worker.js'))!);
+    const modules = [...loaded].flatMap((file) =>
+      Object.keys(metafile.outputs[file]?.inputs ?? {}),
+    );
+
+    expect(modules.some((path) => path.endsWith('vacancies/textFetchWorker.ts'))).toBe(true);
+    expect(
+      modules.filter((path) => /multiSourceFetcher|atsBoardSourceFetchers/.test(path)),
+    ).toEqual([]);
+  }, 60_000);
+
   it('настоящий поток поднимается, читает доску и возвращает ошибку сети', async () => {
     const directory = mkdtempSync(join(tmpdir(), 'oq-board-fetch-'));
     const file = join(directory, 'text-fetch-worker.mjs');
