@@ -131,6 +131,33 @@ describe('автоотклики приложению', () => {
     });
   });
 
+  it.each([
+    ['поручения нет', { mandate: false }, 'apply_mandate_required'],
+    ['поручение прежнее', { mandate: 'actions_on_behalf-v1.1' }, 'apply_mandate_required'],
+    ['тариф не Max', { plan: 'pro' }, 'max_plan_required'],
+    ['автоотклики выключены', { enabled: false }, null],
+  ] as const)('открыто всем, но %s: одобренный отклик не выдаётся', async (_name, { enabled = true, ...options }, code) => {
+    const h = await setup({ ...options, usernames: ['*'] });
+    h.approve();
+    if (!enabled) h.repository.saveSettings(h.candidateId, { ...h.repository.getSettings(h.candidateId), enabled });
+    expect((await h.claim()).task).toBeNull();
+    const { autoApply } = (await h.get(STATE, 'flagged.test')).json().data;
+    expect(autoApply.stop?.code ?? null).toBe(code);
+  });
+
+  it('открыто всем: с поручением, Max и включёнными автооткликами отклик выдаётся', async () => {
+    const h = await setup({ usernames: ['*'] });
+    h.approve();
+    expect((await h.claim()).task).toMatchObject({ platform: 'hh' });
+  });
+
+  it('в списке одно несуществующее имя: закрыто всем', async () => {
+    const h = await setup({ usernames: ['auto-apply-off'] });
+    h.approve();
+    expect((await h.post(CLAIM, { protocol: AUTO_APPLY_PROTOCOL }, 'flagged.test')).statusCode).toBe(404);
+    expect((await h.get(STATE, 'flagged.test')).json().data.autoApply).toBeNull();
+  });
+
   it('LinkedIn: старому приложению не выдаётся, шаг кандидата виден и снимается «Продолжить»', async () => {
     const h = await setup();
     const { rules, mode } = h.repository.getSettings(h.candidateId);

@@ -5,7 +5,7 @@ export type AutoApplyConfig = Pick<ServerConfig, 'cabinetB640Usernames' | 'autoA
 
 /**
  * B922: автоотклики уходят из приложения только у имён из `OPENQAREER_AUTO_APPLY_USERNAMES`
- * (по умолчанию ни у кого) и только в новом кабинете.
+ * (по умолчанию у всех) и только в новом кабинете.
  */
 export function autoApplyEnabled(
   config: AutoApplyConfig,

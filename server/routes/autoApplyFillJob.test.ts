@@ -136,6 +136,26 @@ describe('письмо автоотклика', () => {
   });
 });
 
+describe('кому готовятся письма', () => {
+  it.each([
+    ['поручение v1.2 и Max', 'actions_on_behalf-v1.2', 'max', true],
+    ['поручения нет', null, 'max', false],
+    ['поручение прежнее', 'actions_on_behalf-v1.1', 'max', false],
+    ['тариф не Max', 'actions_on_behalf-v1.2', 'pro', false],
+  ])('%s', async (_name, version, plan, expected) => {
+    const { isAllowed } = createAutoApplyFillPorts(
+      { log: { warn: vi.fn(), info: vi.fn(), error: vi.fn() } } as never,
+      {
+        billingStore: { accountOfCandidate: async () => ({ plan }) },
+        capabilityConsentStore: { hasConsentVersion: (_id: string, _key: string, asked: string) => asked === version },
+      } as never,
+      { repository: {}, hh: {}, forms: {} } as never,
+      async () => null,
+    );
+    expect(await isAllowed('alice')).toBe(expected);
+  });
+});
+
 describe('готовность LinkedIn', () => {
   const ready = (over: { step?: string; stopped?: boolean } = {}) =>
     createAutoApplyFillPorts(
