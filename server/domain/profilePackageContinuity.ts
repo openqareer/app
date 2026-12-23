@@ -92,7 +92,8 @@ function saysNewNumber(next: PackageLine, old: PackageLine, past: Past): boolean
 function likeness(next: PackageLine, old: PackageLine, past: Past): number {
   if (next.kind !== old.kind || next.group !== old.group) return 0;
   const [now, before] = [consultantText(next), consultantText(old)];
-  if (now === before) return 1;
+  const own = [old.kept?.text, old.text];
+  if (now === before || (next.kind !== 'remove' && own.includes(now))) return 1;
   const [a, b] = [stems(now), stems(before)];
   const same = common(a, b);
   const overlap = same / (a.length + b.length - same || 1);
@@ -217,11 +218,34 @@ function continuedLine(
   return { ...next, ...link };
 }
 
+/** Какую прежнюю строку продолжает каждая новая; ключ — id новой. */
+export function matchLines(
+  lines: readonly PackageLine[],
+  earlier: readonly PackageLine[],
+): ReadonlyMap<string, PackageLine> {
+  const { matches } = matched(
+    lines,
+    earlier.map((line) => ({ line, link: {} })),
+  );
+  return new Map([...matches].map(([id, { line }]) => [id, line]));
+}
+
 export function continueDecisions(
   lines: readonly PackageLine[],
   packages: readonly EarlierPackage[],
 ): ContinuedLines {
   const earlier = packages.flatMap(earlierLines);
+  const { matches, taken } = matched(lines, earlier);
+  return {
+    lines: lines.map((line) => continuedLine(line, matches, lines)),
+    pastLines: earlier
+      .filter((old) => !taken.has(old) && (old.link.continues ?? old.link.kept))
+      .map(({ line, link }) => ({ ...line, ...link }))
+      .slice(0, PROFILE_PACKAGE_MAX_LINES),
+  };
+}
+
+function matched(lines: readonly PackageLine[], earlier: readonly Earlier[]) {
   const names = samePlaceNames(lines, earlier);
   const named = lines.map((line) => ({ ...line, group: names.get(line.group) ?? line.group }));
   const before = new Set(onlyLines(earlier.map(({ line }) => line)));
@@ -240,11 +264,5 @@ export function continueDecisions(
     matches.set(next.id, old);
     taken.add(old);
   }
-  return {
-    lines: lines.map((line) => continuedLine(line, matches, lines)),
-    pastLines: earlier
-      .filter((old) => !taken.has(old) && (old.link.continues ?? old.link.kept))
-      .map(({ line, link }) => ({ ...line, ...link }))
-      .slice(0, PROFILE_PACKAGE_MAX_LINES),
-  };
+  return { matches, taken };
 }

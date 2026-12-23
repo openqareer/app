@@ -37,6 +37,7 @@ import { RETOLD_SHARE, saysTheSame, stems } from './textStems';
 import { lostSpans } from './shortSpans';
 import { textLanguage, type ProfileLanguage } from './profileLanguage';
 import { longerThanPlace, type PlaceDates } from './periodConflict';
+import { correctedNumbers, editedTexts } from './profilePackageCard';
 import { sourceMark } from './profilePackageContinuity';
 import { quantityFacts, unsourcedQuantities } from './quantityFacts';
 
@@ -248,6 +249,7 @@ class PackageChecker {
     );
     const stands = quantityFacts(this.standing().join('\n'));
     const disputed = new Set(quantityFacts(this.conflict?.said ?? '').map(({ value }) => value));
+    const corrected = correctedNumbers(this.request);
     return this.own.flatMap(({ key, text }) => {
       // «152-ФЗ» среди знаний и «на пять предложений» в просьбе — не потерянные результаты.
       if (this.knowledge.has(text) || asksForAbout(text)) return [];
@@ -256,6 +258,7 @@ class PackageChecker {
         ({ value }) =>
           value > 3 &&
           !disputed.has(value) &&
+          !corrected(value) &&
           ![...written, ...stands].some((fact) => fact.value === value),
       );
       if (lost.length === 0) return [];
@@ -351,7 +354,11 @@ class PackageChecker {
 
   /** Весь рассказ: названия кандидат часто даёт в одном предложении, а число — в соседнем. */
   private allWords(): string[] {
-    return [...this.story.values(), ...this.placedFacts().map((fact) => fact.text)];
+    return [
+      ...this.story.values(),
+      ...this.placedFacts().map((fact) => fact.text),
+      ...editedTexts(this.request),
+    ];
   }
 
   private placedFacts() {
@@ -558,7 +565,7 @@ class PackageChecker {
     for (const proposal of this.output.places) {
       const known = this.request.places.find(({ key }) => key === proposal.place);
       const target = known
-        ? { id: known.experienceId, group: groupOf(known.employer, known.title), place: known }
+        ? { id: known.experienceId, group: known.employer || known.title, place: known }
         : this.newPlace(proposal);
       if (!target) continue;
       const { place, dates = place ?? {}, ...link } = target;
@@ -586,7 +593,7 @@ class PackageChecker {
         nameKey(place.employer) === nameKey(employer) && nameKey(place.title) === nameKey(title),
     );
     if (twin) {
-      return { id: twin.experienceId, group: groupOf(twin.employer, twin.title), place: twin };
+      return { id: twin.experienceId, group: twin.employer || twin.title, place: twin };
     }
     if (!employer && !title) return null;
     const names = unsourcedNames(`${title}, ${employer}`, this.allWords());
@@ -594,7 +601,7 @@ class PackageChecker {
       this.refuse(`новое место «${employer}»: названий ${names.join(', ')} нет в рассказе`);
       return null;
     }
-    const group = groupOf(employer, title);
+    const group = employer || title;
     const dates = this.dates(proposal.new);
     const text = [title, employer].filter(Boolean).join(' · ');
     const lineId = this.add(
@@ -883,7 +890,7 @@ class PackageChecker {
       this.add(
         {
           kind: 'remove',
-          group: groupOf(place.employer, place.title),
+          group: place.employer || place.title,
           text: '',
           previous: line.text,
           experienceId: place.experienceId,
@@ -905,8 +912,6 @@ interface NewPlaceLink extends PlaceLink {
   readonly dates?: PlaceDates;
   readonly place: PackagePlace | undefined;
 }
-
-const groupOf = (employer: string, title: string): string => employer || title;
 
 export function checkPackageOutput(request: PackageRequest, output: PackageOutput): PackageCheck {
   return new PackageChecker(request, output).run();

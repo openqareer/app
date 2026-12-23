@@ -4,12 +4,15 @@ import { checkPackageOutput, type PackageCheck } from '../domain/profilePackageC
 import {
   mergePackageOutputs,
   packageCorrectionMessage,
+  packageLossMessage,
   packageOutputSchema,
   packageUserMessage,
   PROFILE_PACKAGE_INSTRUCTIONS,
   PROFILE_PACKAGE_JSON_SCHEMA,
+  restoredOutput,
   type PackageOutput,
 } from '../domain/profilePackagePrompt';
+import { lostFromCard, restoreCard } from '../domain/profilePackageCard';
 import type { PackageRequest } from '../domain/profilePackageRequest';
 import { MODEL_CHAINS, resolveChain } from './modelChains';
 import { modelRegistry, type ProviderId } from './modelRegistry';
@@ -21,10 +24,13 @@ import {
 import type { ChatCompletionClient } from './resumeStructurer';
 
 const STAGE_TIMEOUT_MS = 90_000;
+/** Без размышления ответ приходит за секунды: дольше ждать незачем. */
+const QUICK_TIMEOUT_MS = 45_000;
 /** Длинный рассказ с размышлением занимал до 19 тысяч токенов; на 12 тысячах ответ обрывался (23.12). */
 const MAX_OUTPUT_TOKENS = 20_000;
 /** GLM без размышления отвечает отказом 400. */
 const REASONING_REQUIRED = 'z-ai/';
+/** Просьба, а не предел: DeepSeek размышляет на 9–20 тысяч токенов, и на ответ места не остаётся (24.12). */
 const MAX_REASONING_TOKENS = 3_000;
 
 export interface ComposedPackage {
@@ -74,40 +80,44 @@ function readOutput(content: string): PackageOutput | null {
   }
 }
 
+const needsThinking = ({ model }: PackageStage): boolean => model.startsWith(REASONING_REQUIRED);
+
 async function ask(
   stage: PackageStage,
   request: PackageRequest,
   followUp: readonly { readonly role: 'assistant' | 'user'; readonly content: string }[] = [],
+  // Уточнение — работа по готовому списку: без размышления оно занимает секунды.
+  thinking = followUp.length === 0,
 ): Promise<StageAnswer> {
   if (stage.openRouter) assertOpenRouterModelForPersonalData(stage.model);
-  const response = await stage.client.chat.completions.create({
-    model: stage.model,
-    messages: [
-      { role: 'system', content: PROFILE_PACKAGE_INSTRUCTIONS },
-      { role: 'user', content: packageUserMessage(request) },
-      ...followUp,
-    ],
-    max_completion_tokens: MAX_OUTPUT_TOKENS,
-    response_format: {
-      type: 'json_schema' as const,
-      json_schema: {
-        name: 'profile_package',
-        strict: true,
-        schema: PROFILE_PACKAGE_JSON_SCHEMA as unknown as Record<string, unknown>,
+  const quick = !thinking && !needsThinking(stage);
+  const response = await stage.client.chat.completions.create(
+    {
+      model: stage.model,
+      messages: [
+        { role: 'system', content: PROFILE_PACKAGE_INSTRUCTIONS },
+        { role: 'user', content: packageUserMessage(request) },
+        ...followUp,
+      ],
+      max_completion_tokens: MAX_OUTPUT_TOKENS,
+      response_format: {
+        type: 'json_schema' as const,
+        json_schema: {
+          name: 'profile_package',
+          strict: true,
+          schema: PROFILE_PACKAGE_JSON_SCHEMA as unknown as Record<string, unknown>,
+        },
       },
+      ...openRouterRouting({ personal: stage.openRouter, model: stage.model }),
+      ...(stage.openRouter
+        ? {
+            reasoning: quick ? { enabled: false } : { max_tokens: MAX_REASONING_TOKENS },
+            usage: { include: true },
+          }
+        : {}),
     },
-    ...openRouterRouting({ personal: stage.openRouter, model: stage.model }),
-    ...(stage.openRouter
-      ? {
-          // Уточнение — работа по готовому списку: без размышления оно занимает секунды.
-          reasoning:
-            followUp.length > 0 && !stage.model.startsWith(REASONING_REQUIRED)
-              ? { enabled: false }
-              : { max_tokens: MAX_REASONING_TOKENS },
-          usage: { include: true },
-        }
-      : {}),
-  });
+    ...(quick ? [{ timeout: QUICK_TIMEOUT_MS }] : []),
+  );
   const { usage, choices } = response as {
     usage?: { cost?: number };
     choices: readonly { finish_reason?: string | null }[];
@@ -138,26 +148,52 @@ export class QueuedProfilePackageComposer implements ProfilePackageComposer {
     let calls = 0;
     for (const stage of this.stages) {
       try {
-        const answer = await ask(stage, request);
+        const answer = await this.told(stage, request);
         costUsd += answer.costUsd;
-        calls += 1;
+        calls += answer.calls;
         if (!answer.output) throw new Error(`invalid_answer:${answer.finish}`);
         const full = await this.fullest(stage, request, answer.output);
         costUsd += full.costUsd;
         calls += full.calls;
         const best = await this.corrected(stage, request, full.output, full.check);
+        const kept = await this.keepingCard(stage, request, best);
         return {
-          content: best.content,
+          content: kept.content,
           model: stage.model,
-          costUsd: costUsd + best.costUsd,
-          calls: calls + best.calls,
-          refused: best.problems.length,
+          costUsd: costUsd + best.costUsd + kept.costUsd,
+          calls: calls + best.calls + kept.calls,
+          refused: kept.refused,
         };
       } catch (error) {
         this.onStageFailure(stage.model, error);
       }
     }
     return null;
+  }
+
+  /** Размышление съело весь ответ или время: та же модель отвечает без него, это секунды. */
+  private async told(
+    stage: PackageStage,
+    request: PackageRequest,
+  ): Promise<StageAnswer & { readonly calls: number }> {
+    let spentUsd = 0;
+    try {
+      const answer = await ask(stage, request);
+      if (answer.output || answer.finish !== 'length' || needsThinking(stage))
+        return { ...answer, calls: 1 };
+      spentUsd = answer.costUsd;
+      this.onStageFailure(stage.model, new Error('reasoning_overrun:length'));
+    } catch (error) {
+      if (!(error instanceof OpenAI.APIConnectionTimeoutError) || needsThinking(stage)) throw error;
+      this.onStageFailure(stage.model, error);
+    }
+    try {
+      const answer = await ask(stage, request, [], false);
+      return { ...answer, costUsd: spentUsd + answer.costUsd, calls: 2 };
+    } catch (error) {
+      this.onStageFailure(stage.model, error);
+      return { output: null, finish: 'no_answer', costUsd: spentUsd, calls: 2 };
+    }
   }
 
   /** Из бедного ответа недостающее не выспросить: рассказ читается заново, остаётся самый полный ответ. */
@@ -168,7 +204,7 @@ export class QueuedProfilePackageComposer implements ProfilePackageComposer {
     while (best.check.sparse && calls < MAX_RETELLINGS) {
       const again = await this.askedAgain(stage, request);
       costUsd += again.costUsd;
-      calls += 1;
+      calls += again.calls;
       if (again.answer && size(again.answer.check) > size(best.check)) best = again.answer;
     }
     return { ...best, costUsd, calls };
@@ -205,25 +241,65 @@ export class QueuedProfilePackageComposer implements ProfilePackageComposer {
     if (best.check.thin) {
       const again = await this.askedAgain(stage, request);
       costUsd += again.costUsd;
-      calls += 1;
+      calls += again.calls;
       if (again.answer && size(again.answer.check) > size(best.check)) {
-        return { ...again.answer.check, costUsd, calls };
+        return { ...again.answer, costUsd, calls };
       }
     }
-    return { ...best.check, costUsd, calls };
+    return { ...best, costUsd, calls };
+  }
+
+  /** Дополнение не теряет прежних фактов: один повтор с их перечнем, дальше — прежняя строка целиком. */
+  private async keepingCard(
+    stage: PackageStage,
+    request: PackageRequest,
+    { output, check }: CheckedOutput,
+  ) {
+    const plain = { content: check.content, refused: check.problems.length };
+    const losses = lostFromCard(request, output, check.content);
+    if (losses.length === 0) return { ...plain, costUsd: 0, calls: 0 };
+    let best = { output, check, losses };
+    let costUsd = 0;
+    try {
+      const answer = await ask(stage, request, [
+        { role: 'assistant', content: JSON.stringify(output) },
+        { role: 'user', content: packageLossMessage(losses) },
+      ]);
+      costUsd = answer.costUsd;
+      if (answer.output) {
+        const merged = restoredOutput(output, answer.output);
+        const checked = checkPackageOutput(request, merged);
+        const left = lostFromCard(request, merged, checked.content);
+        if (left.length < losses.length) best = { output: merged, check: checked, losses: left };
+      }
+    } catch (error) {
+      // Повтор не удался: потерянное вернут прежние строки.
+      this.onStageFailure(stage.model, error);
+    }
+    return {
+      content: restoreCard(request, best.check.content, best.losses),
+      refused: best.check.problems.length,
+      costUsd,
+      calls: 1,
+    };
   }
 
   /** Небрежный ответ уточнения не спасают: тот же рассказ спрашивается ещё раз с чистого листа. */
   private async askedAgain(
     stage: PackageStage,
     request: PackageRequest,
-  ): Promise<{ readonly answer: CheckedOutput | null; readonly costUsd: number }> {
+  ): Promise<{
+    readonly answer: CheckedOutput | null;
+    readonly costUsd: number;
+    readonly calls: number;
+  }> {
     try {
-      const { output, costUsd } = await ask(stage, request);
-      return { answer: output && { output, check: checkPackageOutput(request, output) }, costUsd };
+      const { output, costUsd, calls } = await this.told(stage, request);
+      const answer = output && { output, check: checkPackageOutput(request, output) };
+      return { answer, costUsd, calls };
     } catch (error) {
       this.onStageFailure(stage.model, error);
-      return { answer: null, costUsd: 0 };
+      return { answer: null, costUsd: 0, calls: 1 };
     }
   }
 }
