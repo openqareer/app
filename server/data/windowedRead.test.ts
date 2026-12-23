@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, truncateSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -98,5 +98,25 @@ describe('walLimitGuard', () => {
     writeFileSync(`${path}-wal`, Buffer.alloc(2 * 1024 * 1024));
     expect(() => walLimitGuard(path, 1)()).toThrow(WalLimitError);
     expect(() => walLimitGuard(null, 1)()).not.toThrow();
+  });
+});
+
+/** B927, прод 23.12: файл WAL 1 179 МБ при 3–4 МБ несведённых обрывал пересчёт за секунду. */
+describe('walLimitGuard: the default limit', () => {
+  const sized = (megabytes: number): (() => void) => {
+    folder = mkdtempSync(join(tmpdir(), 'wal-guard-'));
+    const path = join(folder, 'db.sqlite');
+    writeFileSync(`${path}-wal`, '');
+    truncateSync(`${path}-wal`, megabytes * 1_048_576);
+    return walLimitGuard(path);
+  };
+
+  it('lets a read run at the WAL sizes prod reaches in a normal day', () => {
+    expect(sized(1_179)).not.toThrow();
+    expect(sized(2_469)).not.toThrow();
+  });
+
+  it('still stops it before the WAL eats the disk', () => {
+    expect(sized(4_097)).toThrow(WalLimitError);
   });
 });
