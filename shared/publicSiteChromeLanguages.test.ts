@@ -34,10 +34,12 @@ describe('B874: шапка и подвал на языке страницы', ()
     const html = inGerman(serverChrome).replace(SWITCHER, '');
     expect(html).not.toMatch(/[а-яё]/iu);
     for (const href of hrefs(html)) {
-      expect(href).toMatch(/^\/(de([/#]|$)|en\/legal\/|downloads\/|app$|admin$)/u);
+      expect(href).toMatch(
+        /^(https:\/\/t\.me\/|\/(de([/#]|$)|en\/legal\/|downloads\/|app$|admin$))/u,
+      );
     }
     expect(html).toContain('href="/de#how"');
-    expect(html).toContain('href="/de/faq" aria-current="page"');
+    expect(html).toContain('href="/de#faq" aria-current="page"');
     expect(html).toContain('href="/de/login">Anmelden</a>');
   });
 

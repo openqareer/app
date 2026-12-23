@@ -8,6 +8,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { AdminConsole } from '../src/features/admin/AdminConsole';
 import { ResumeBuilderPage } from '../src/features/site/resumeBuilder/ResumeBuilderPage';
+import { sitemapUrls } from './sitemapUrls';
 import {
   RESUME_BUILDER_DESCRIPTION,
   RESUME_BUILDER_PATH,
@@ -92,10 +93,7 @@ export function legalDocumentFileName(slug: LegalDocSlug): string {
   return `legal-${slug}.html`;
 }
 
-/**
- * A legal page is indexed on its own terms: its own title, description and
- * canonical have to be in the served HTML, not applied after hydration.
- */
+/** A legal page carries its own title, description and canonical in the served HTML. */
 function legalHead(html: string, slug: LegalDocSlug, description: string): string {
   return pageHead(html, {
     path: legalPath(slug),
@@ -203,11 +201,6 @@ export function buildSitemap(): string {
     )
     .join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>\n`;
-}
-
-/** Адреса из готовой карты сайта — вход для сторожа политики адресов. */
-export function sitemapUrls(sitemap: string): readonly string[] {
-  return Array.from(sitemap.matchAll(/<loc>([^<]+)<\/loc>/gu), (match) => match[1] as string);
 }
 
 /**
@@ -901,6 +894,7 @@ export async function prerenderShells(
   await writeServerTemplates(html, indexPath, distDirectory);
   await writeLocalizedPages(html, distDirectory, {
     docStyles: pageAssets(manifest, 'publicDocsRoute'),
+    homeStyles: landingBlocksStylesheet(manifest) + pageModuleHints(manifest, LANDING_CHUNKS),
     articleStyles: `<link rel="stylesheet" href="${await writeServerPageStyles(distDirectory)}">`,
   });
   await writeLocalizedTools(html, distDirectory, manifest);

@@ -5741,6 +5741,7 @@
 "Разделы сайта":["Rubriques"],\
 "Частые вопросы":["FAQ"],\
 "Войти через браузер":["Se connecter avec votre navigateur"],\
+"Версия":["Version"],\
 "ваш адрес":["votre adresse"],\
 "Введите код из письма":["Saisissez le code reçu par e-mail"],\
 "Вернуться к коду":["Retour au code"],\
@@ -5849,8 +5850,41 @@
 "Частые профессии из разных сфер":["Des métiers courants de différents secteurs"],\
 "Четыре типа. Профессиональные проверяют знания и инструменты из требований вакансий. Вопросы про опыт звучат как «Расскажите о случае, когда…». Вопросы о мотивации выясняют, почему вы уходите и почему идёте к этому работодателю. Вопросы про деньги касаются зарплатных ожиданий.":["Quatre types. Les questions techniques vérifient les connaissances et outils demandés dans les offres. Les questions d’expérience ressemblent à « Racontez une situation où… ». Les questions de motivation cherchent pourquoi vous partez et pourquoi cet employeur. Les questions d’argent portent sur vos prétentions salariales."],\
 "Что проверяют:":["Ce qui est vérifié :"],\
+"site.feed.pause":["Pause"],\
+"site.feed.resume":["Reprendre"],\
 "Новые вакансии из открытого каталога":["Nouvelles offres du catalogue ouvert"],\
 "Присылать новые по моей профессии":["Recevoir par e-mail les nouvelles offres de mon métier"],\
+"В приложении: отклик в одно нажатие, подключение LinkedIn, посты и комментарии":["Dans l’application : candidature en un clic, connexion LinkedIn, posts et commentaires"],\
+"Все вопросы и ответы":["Toutes les questions et réponses"],\
+"Вы выбираете вакансии, ИИ готовит резюме, письма и ответы на анкеты. Отклик уходит из приложения в одно нажатие.":["Vous choisissez les offres, l’IA prépare CV, lettres et réponses aux questionnaires. La candidature part de l’application en un clic."],\
+"Выберите вакансию.":["Choisissez le poste."],\
+"Загрузите резюме и посмотрите, на какие должности вы проходите прямо сейчас.":["Importez votre CV et voyez les postes que vous pouvez viser dès maintenant."],\
+"Загрузите резюме: ИИ покажет, кем вам работать и сколько там платят, найдёт <a>свежие вакансии</a> с процентом совпадения, сделает резюме, письмо и ответы на анкету. Вы нажимаете один раз, и приложение для Mac или Windows отправляет отклик.":["Importez votre CV : l’IA montre quel métier exercer et combien il paie, trouve des <a>offres récentes</a> avec leur compatibilité, prépare CV, lettre et réponses au questionnaire. Vous cliquez une fois, et l’application pour Mac ou Windows envoie la candidature."],\
+"Как составить резюме и почему отклики остаются без ответа.":["Comment rédiger un CV et pourquoi des candidatures restent sans réponse."],\
+"Как устроены подбор вакансий, отклики и тарифы.":["Comment fonctionnent la recherche d’offres, les candidatures et les tarifs."],\
+"Какую работу выбрать и как её найти":["Quel travail choisir et comment le trouver"],\
+"Какую работу выбрать? Начните с резюме":["Quel travail choisir ? Commencez par le CV"],\
+"Начать бесплатно":["Commencer gratuitement"],\
+"Не ищите работу. Выбирайте":["Ne cherchez plus. Choisissez"],\
+"Ответы на вопросы":["Vos questions"],\
+"Отклик уйдёт в одно нажатие":["Candidature en un clic"],\
+"Попробуйте без регистрации":["Essayez sans inscription"],\
+"Пять шагов от резюме до оффера":["Cinq étapes du CV à la proposition d’embauche"],\
+"Скачать для":["Télécharger pour"],\
+"Сколько работы отдать нам":["Quelle part du travail déléguer"],\
+"Сравнить тарифы":["Comparer les tarifs"],\
+"Сравнить тарифы подробно":["Comparer les tarifs en détail"],\
+"Статьи о поиске работы":["Articles sur la recherche d’emploi"],\
+"Что входит в бесплатный и платные тарифы.":["Ce que comprennent la formule gratuite et les formules payantes."],\
+"Вакансии из разных источников собраны вместе, повторы убраны.":["Des offres de plusieurs sources réunies, sans doublons."],\
+"Ещё города":["Plus de villes"],\
+"Загрузите резюме: у каждой вакансии появится процент совпадения с вашим опытом.":["Importez votre CV : chaque offre affichera sa compatibilité avec votre expérience."],\
+"На какие вакансии вы подходите?":["Quelles offres vous correspondent ?"],\
+"Найдите свою вакансию":["Trouvez votre offre"],\
+"Один список без дублей":["Une liste sans doublons"],\
+"По городам":["Par ville"],\
+"По профессиям в Москве":["Par métier à Moscou"],\
+"У каждой вакансии видно, насколько она совпадает с вашим опытом.":["Chaque offre indique sa compatibilité avec votre expérience."],\
 "Войдите, чтобы узнать процент":["Connectez-vous pour voir votre compatibilité"],\
 "Вы подходите на":["Vous correspondez à"],\
 "Если резюме уже в профиле, сразу покажем совпадение с этой вакансией.":["Si votre CV est déjà dans votre profil, nous vous montrerons tout de suite votre adéquation avec cette offre."],\
@@ -5914,6 +5948,74 @@
 "Введите код":["Saisissez le code"],\
 "Код из приложения или резервный код":["Code de votre application d’authentification ou code de secours"],\
 "Не удалось войти. Повторите попытку.":["Connexion impossible. Réessayez."],\
+"Free бесплатно и без срока, карта не нужна. Платные тарифы от {price} в месяц.":["Free gratuit et sans durée limite, sans carte. Formules payantes à partir de ",["price"]," par mois."],\
+"Free остаётся с вами навсегда, карта не нужна. В нём оценка профиля, должности, на которые вы проходите, подбор вакансий по одной роли с процентом совпадения и 2 отклика в месяц с резюме и письмом под вакансию.":["Free reste à vous pour toujours, sans carte. Il comprend l’évaluation de votre profil, les postes que vous pouvez viser, des offres pour un poste avec leur compatibilité et 2 candidatures par mois avec CV et lettre adaptés."],\
+"Больше ролей и откликов":["Plus de postes et de candidatures"],\
+"Вакансии из разных источников в одном списке без дублей, у каждой процент совпадения с вашим опытом.":["Des offres de plusieurs sources en une liste sans doublons, chacune avec sa compatibilité avec votre expérience."],\
+"Вопросы к собеседованиям, проверка навыков":["Questions d’entretien, vérification des compétences"],\
+"Всё из Free, плюс:":["Tout Free, plus :"],\
+"Всё из Pro, плюс:":["Tout Pro, plus :"],\
+"Всё из Standard, плюс:":["Tout Standard, plus :"],\
+"Выберите вакансии":["Choisissez des offres"],\
+"Выбрать {name}":["Choisir ",["name"]],\
+"Да, напишите на support@openqareer.com. Если отмените платный тариф, профиль и история останутся на Free.":["Oui, écrivez à support@openqareer.com. Si vous résiliez une formule payante, votre profil et l’historique restent sur Free."],\
+"Да: удалённые и зарубежные вакансии и оценка путей переезда.":["Oui : des offres à distance et à l’étranger, ainsi qu’une évaluation des voies d’expatriation."],\
+"Да: удалённые и зарубежные вакансии и расчёт зарплаты на руки в {count} странах.":["Oui : des offres à distance et à l’étranger, ainsi que le calcul du salaire net dans ",["count"]," pays."],\
+"Да: удалённые и зарубежные вакансии, расчёт зарплаты на руки в {count} странах и оценка путей переезда.":["Oui : offres à distance et à l’étranger, calcul du salaire net dans ",["count"]," pays et évaluation des voies d’expatriation."],\
+"Да: удалённые и зарубежные вакансии.":["Oui : des offres à distance et à l’étranger."],\
+"Загрузите резюме или расскажите о себе":["Importez votre CV ou parlez de vous"],\
+"Загрузите резюме или расскажите о себе. Покажем должности, на которые вы проходите уже сейчас, чего не хватает для соседних и сколько там платят. Знать свою профессию заранее не нужно.":["Importez votre CV ou parlez de vous. Nous vous montrons les postes que vous pouvez viser dès aujourd’hui, ce qui manque pour les postes voisins et combien ils paient. Pas besoin de connaître votre métier à l’avance."],\
+"ИИ готовит резюме под вакансию, письмо и ответы на анкету. Вы всё видите, нажимаете один раз, и приложение отправляет отклик.":["L’IA prépare un CV adapté à l’offre, la lettre et les réponses au questionnaire. Vous voyez tout, vous cliquez une fois, et l’application envoie la candidature."],\
+"ИИ карьерный консультант: 10 диалогов в месяц":["Coach de carrière IA : 10 conversations par mois"],\
+"ИИ карьерный консультант: 3 диалога в месяц":["Coach de carrière IA : 3 conversations par mois"],\
+"ИИ карьерный консультант: 40 диалогов в месяц":["Coach de carrière IA : 40 conversations par mois"],\
+"ИИ карьерный консультант: без ограничений":["Coach de carrière IA : illimité"],\
+"Как составить резюме, если не умею?":["Comment rédiger un CV si je ne sais pas faire ?"],\
+"Какие пути открыты с вашим паспортом и профессией.":["Les voies ouvertes avec votre passeport et votre métier."],\
+"Кем я могу работать с моим опытом?":["Quel métier puis-je exercer avec mon expérience ?"],\
+"Конструктор резюме, подключение LinkedIn и hh.ru, усиление резюме и проверка на ATS":["Éditeur de CV, connexion LinkedIn, CV renforcé et vérification ATS"],\
+"конструкторе резюме":["éditeur de CV"],\
+"Кто отправляет отклики?":["Qui envoie les candidatures ?"],\
+"Можно ли вернуть деньги?":["Puis-je être remboursé ?"],\
+"Можно начать и с нуля в конструкторе резюме.":["Vous pouvez aussi partir de zéro dans l’éditeur de CV."],\
+"навсегда":["pour toujours"],\
+"НДФЛ 2026 и налоги ещё в {count} странах.":["L’impôt sur le revenu 2026 et les impôts dans ",["count"]," autres pays."],\
+"Откликнитесь в одно нажатие":["Postulez en un clic"],\
+"оценка путей переезда":["évaluation des voies d’expatriation"],\
+"Оценка соответствия вакансии: по 1 роли":["Compatibilité avec les offres : 1 poste"],\
+"Оценка соответствия вакансии: по 3 ролям":["Compatibilité avec les offres : 3 postes"],\
+"Оценка соответствия вакансии: по всем ролям":["Compatibilité avec les offres : tous les postes"],\
+"По городам и профессиям, удалённые тоже.":["Par ville et par métier, à distance aussi."],\
+"По профессиям, с разбором сильного ответа.":["Par métier, avec l’analyse d’une bonne réponse."],\
+"По шагам, с примерами. Скачать в PDF и DOCX.":["Pas à pas, avec des exemples. Export en PDF et DOCX."],\
+"Подготовка к собеседованиям и все роли":["Préparation aux entretiens et tous les postes"],\
+"Подключите LinkedIn или hh.ru, загрузите резюме или просто расскажите о себе. ИИ задаст вопросы о ваших результатах и соберёт резюме сам.":["Connectez LinkedIn, importez votre CV ou parlez simplement de vous. L’IA vous interroge sur vos résultats et rédige le CV elle-même."],\
+"Подходит ли, если я хочу переехать или работать удалённо?":["Est-ce adapté si je veux déménager ou travailler à distance ?"],\
+"Покажем должности, на которые вы проходите, даже если не знаете, куда идти, и зарплаты по ним.":["Nous montrons les postes que vous pouvez viser, même si vous ne savez pas où aller, et leurs salaires."],\
+"Приложение для Mac или Windows, по вашему нажатию. ИИ готовит резюме, письмо и ответы на анкету из ваших фактов, вы их видите и можете поправить. Без вашего нажатия ничего не уйдёт. Все отклики видны одним списком.":["Application pour Mac ou Windows, sur votre clic. L’IA prépare CV, lettre et réponses au questionnaire à partir de vos données ; vous les voyez et pouvez les corriger. Rien ne part sans votre clic. Toutes les candidatures sont réunies dans une liste."],\
+"Пройдите собеседование и обсудите оффер":["Passez l’entretien et négociez la proposition"],\
+"Профиль видите только вы. Работодатели его не видят, отклик получает только компания, куда он отправлен. Резюме и письма собираются из ваших фактов, и вы правите текст до отправки.":["Vous seul voyez votre profil. Les employeurs ne le voient pas ; seule l’entreprise destinataire reçoit la candidature. CV et lettres sont rédigés à partir de vos données, et vous modifiez le texte avant envoi."],\
+"расчёт зарплаты на руки":["calcul du salaire net"],\
+"Резюме и письма для откликов в одно нажатие: без лимита":["CV et lettres pour les candidatures en un clic : illimité"],\
+"Резюме, письма и тренировки без лимита":["CV, lettres et entraînements illimités"],\
+"Рекомендации по должностям и зарплатам":["Recommandations de postes et de salaires"],\
+"Сколько останется на руки":["Ce qu’il vous reste net"],\
+"Сколько просить на вашей должности и в вашем городе.":["Combien demander à votre poste et dans votre ville."],\
+"Сколько стоит?":["Combien ça coûte ?"],\
+"Соберём резюме из вашего опыта и проверим его на ATS.":["Nous rédigeons un CV à partir de votre expérience et le vérifions pour les ATS."],\
+"Собрать резюме":["Créer un CV"],\
+"Сопроводительное письмо и резюме под вакансию: 150 в месяц":["Lettre de motivation et CV adaptés : 150 par mois"],\
+"Сопроводительное письмо и резюме под вакансию: 2 в месяц":["Lettre de motivation et CV adaptés : 2 par mois"],\
+"Сопроводительное письмо и резюме под вакансию: 30 в месяц":["Lettre de motivation et CV adaptés : 30 par mois"],\
+"Тренировки собеседований, разбор прохождения интервью и подготовка к разговору о деньгах: какую сумму назвать и как её обосновать.":["Entraînement aux entretiens, débriefing et préparation à la discussion salariale : quel montant annoncer et comment le justifier."],\
+"Тренировки собеседований: 15 в месяц":["Entraînement aux entretiens : 15 par mois"],\
+"Тренировки собеседований: 3 в месяц":["Entraînement aux entretiens : 3 par mois"],\
+"Тренировки собеседований: без лимита":["Entraînement aux entretiens : illimité"],\
+"Узнайте, кем вам работать":["Découvrez quel métier exercer"],\
+"Узнайте, кем и где вам работать":["Découvrez quel métier exercer et où"],\
+"Хочу в компанию и адаптация на новом месте":["Entreprises cibles et intégration au nouveau poste"],\
+"Что с моим резюме и данными?":["Que deviennent mon CV et mes données ?"],\
+"Что я получу бесплатно?":["Qu’est-ce que j’obtiens gratuitement ?"],\
 "Вакансии от нужной суммы":["Offres à partir de ce montant"],\
 "Вилки из вакансий по городам, с выборкой и датой.":["Fourchettes des offres par ville, avec échantillon et date."],\
 "Германия: сколько остаётся на руки":["Allemagne : ce qu’il reste net"],\
@@ -5961,6 +6063,8 @@
 "НДФЛ в месяц, в среднем":["Impôt par mois, en moyenne"],\
 "При зарплате выше 200 000 ₽ в месяц доход за год превышает 2,4 млн ₽, и с превышения берут 15 %. Источник ставок: ФНС России.":["Avec un salaire supérieur à 200 000 ₽ par mois, le revenu annuel dépasse 2,4 millions de ₽ et l’excédent est imposé à 15 %. Source des taux : service fédéral des impôts de Russie."],\
 "Ставка":["Taux"],\
+"ИИ найдёт вакансии под ваш опыт, сделает резюме под вакансию и сопроводительное письмо. Отклик на вакансию уходит в одно нажатие. Начните бесплатно.":["L’IA trouve des offres adaptées à votre expérience, prépare un CV pour chaque offre et une lettre de motivation. Postulez en un clic. Commencez gratuitement."],\
+"Какую работу выбрать и кем работать по резюме":["Quel travail choisir et quel métier exercer selon votre CV"],\
 "Не удалось начать проверку.":["Impossible de lancer la vérification."],\
 "Не удалось отозвать. Попробуйте ещё раз.":["Impossible de retirer la demande. Réessayez."],\
 "Не удалось сохранить ответ. Попробуйте ещё раз.":["Impossible d’enregistrer votre réponse. Réessayez."],\

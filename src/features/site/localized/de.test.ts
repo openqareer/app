@@ -25,7 +25,6 @@ describe('deutsche Seitentexte', () => {
     expect(DE_CONTENT.faq.topics.map((topic) => topic.items.length)).toEqual(
       EN_CONTENT.faq.topics.map((topic) => topic.items.length),
     );
-    expect(DE_CONTENT.home.steps).toHaveLength(EN_CONTENT.home.steps.length);
     expect(DE_CONTENT.tariffs.payment).toHaveLength(EN_CONTENT.tariffs.payment.length);
   });
 
@@ -36,13 +35,7 @@ describe('deutsche Seitentexte', () => {
   });
 
   it('haben für jede Seite einen eigenen Titel unter 70 und eine Beschreibung bis 180 Zeichen', () => {
-    for (const page of [
-      DE_CONTENT.home,
-      DE_CONTENT.tariffs,
-      DE_CONTENT.faq,
-      DE_CONTENT.support,
-      DE_CONTENT.about,
-    ]) {
+    for (const page of [DE_CONTENT.tariffs, DE_CONTENT.faq, DE_CONTENT.support, DE_CONTENT.about]) {
       expect(page.title.length, page.title).toBeLessThanOrEqual(80);
       expect(page.description.length, page.description).toBeLessThanOrEqual(200);
     }

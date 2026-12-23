@@ -38,7 +38,7 @@ export function rememberedCurrency(request: FastifyRequest, key: Buffer): PriceC
   );
 }
 
-function robotCurrency(url: string): PriceCurrency {
+function defaultCurrency(url: string): PriceCurrency {
   return splitSitePath(url.split(/[?#]/u)[0] ?? '/').code === SOURCE_SITE_LANGUAGE ? 'RUB' : 'USD';
 }
 
@@ -55,7 +55,7 @@ export function createPageCurrency(deps: {
   const resolve: PageCurrency = async (request, reply) => {
     if (!pricing.enabled) return 'RUB';
     // B874: на страницах другого языка робот видит доллары, как посетитель из США.
-    if (isRobot(request.headers['user-agent'])) return robotCurrency(request.url);
+    if (isRobot(request.headers['user-agent'])) return defaultCurrency(request.url);
     const remembered = rememberedCurrency(request, config.dataEncryptionKey);
     const language = request.headers['accept-language'] ?? null;
     const now = new Date().toISOString();
@@ -79,7 +79,8 @@ export function createPageCurrency(deps: {
         secure: config.secureCookies,
       });
     }
-    return found ?? 'RUB';
+    // B874: страну определить нечем — другой язык показывает доллары, как роботу; не запоминаем.
+    return found ?? defaultCurrency(request.url);
   };
   // Цена — не повод отдать вместо страницы ошибку: при сбое базы показываем рубли.
   return async (request, reply) => {

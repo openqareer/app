@@ -8,7 +8,7 @@ import {
   type LandingStats,
 } from '../../../shared/landingStats';
 import { LandingPage } from './LandingPage';
-import { HOME_TIERS } from './landingHomeContent';
+import { homeTiers } from './landingHomeContent';
 import { TARIFF_LEVELS } from '../tariffs/tariffsData';
 
 const candidate = {
@@ -150,7 +150,7 @@ describe('LandingPage (B569, mockup 01-home)', () => {
 
   it('shows the tariffs of tariffsData in order, Pro recommended first on a phone', () => {
     const html = render();
-    expect(HOME_TIERS.map((tier) => tier.name)).toEqual(TARIFF_LEVELS.map((level) => level.name));
+    expect(homeTiers().map((tier) => tier.name)).toEqual(TARIFF_LEVELS.map((level) => level.name));
     expect(html).toContain('<span class="chip blue">Рекомендуем</span>');
     expect(html).toMatch(
       /class="btn primary" href="\/signup\?plan=pro&amp;from=home">Выбрать Pro</u,

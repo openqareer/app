@@ -14,6 +14,9 @@ import {
   type LandingFeedRow,
   type LandingStats,
 } from '../../../shared/landingStats';
+import { t } from '../../../shared/i18n/t';
+import { rich } from '../i18n/rich';
+import { isSourcePage, openPage, pageHref } from './pageHref';
 import {
   AppVersionNote,
   DESKTOP_DOWNLOAD_PATH,
@@ -27,10 +30,16 @@ import { FaqAnswer, PublicFooter, PublicHeader } from './PublicSiteChrome';
 import { LandingFeed } from './LandingFeed';
 import { LandingTiers } from './LandingTiers';
 import { LandingVacancies } from './LandingVacancies';
-import { HOME_FAQ, HOME_TOOLS, HOW_STEPS } from './landingHomeContent';
+import {
+  homeFaq,
+  homeTools,
+  howSteps,
+  type HomeFaqLink,
+  type HomeTool,
+} from './landingHomeContent';
 import { TOOL_ICONS } from './homeToolIcons';
 import { landingStructuredData } from './publicSiteStructuredData';
-import { LANDING_TITLE } from './siteTitles';
+import { landingTitle } from './siteTitles';
 
 interface LandingPageProps {
   readonly session?: AuthUser | null;
@@ -91,6 +100,14 @@ function Cta({
   readonly onNavigate: Navigate;
   readonly children: React.ReactNode;
 }) {
+  // На другом языке вход и кабинет берут свой язык при открытии страницы: обычная ссылка.
+  if (!isSourcePage()) {
+    return (
+      <a href={pageHref(to) ?? to} className={className}>
+        {children}
+      </a>
+    );
+  }
   return (
     <SiteLink to={to} className={className} onNavigate={onNavigate} onWarm={preloadAuthPages}>
       {children}
@@ -117,10 +134,16 @@ function SessionCta({
         {label}
       </Cta>
       <Cta to="/app" className={`${size} ps-member`} onNavigate={onNavigate}>
-        Открыть кабинет
+        {t('Открыть кабинет')}
       </Cta>
     </>
   );
+}
+
+/** Ссылка есть, только когда на языке страницы есть куда вести. */
+function OptionalLink({ href, text }: { readonly href: string; readonly text: string }) {
+  const own = pageHref(href);
+  return own ? <a href={own}>{text}</a> : <>{text}</>;
 }
 
 function Count({ active, word }: { readonly active: string; readonly word: string }) {
@@ -146,6 +169,11 @@ interface OpenMatch {
 
 const MatchDialog = React.lazy(() => import('./MatchDialog'));
 
+/** Пока каталога на языке страницы нет, вместо карточки вакансии открывается кабинет. */
+function jobTarget(href: string): string {
+  return pageHref('/vacancies') ? href : '/app';
+}
+
 /** The feed and the sign-in window it opens (B887). */
 function HeroFeed({
   pool,
@@ -163,7 +191,7 @@ function HeroFeed({
   const openMatch = (job: LandingFeedRow, opener: HTMLElement) => {
     // A signed-in visitor needs no window: straight to the vacancy.
     if (document.documentElement.hasAttribute('data-oq-signed-in')) {
-      onNavigate(job.href);
+      openPage(jobTarget(job.href), onNavigate);
       return;
     }
     preloadAuthPages();
@@ -175,10 +203,10 @@ function HeroFeed({
       {match ? (
         <React.Suspense fallback={null}>
           <MatchDialog
-            job={match.job}
+            job={{ ...match.job, href: jobTarget(match.job.href) }}
             opener={match.opener}
             onClose={closeMatch}
-            onNavigate={onNavigate}
+            onNavigate={(path) => openPage(path, onNavigate)}
             onSessionChange={onSessionChange}
           />
         </React.Suspense>
@@ -193,19 +221,21 @@ function Hero({ stats, onNavigate, onSessionChange }: HeroProps) {
     <section className="scr hero" aria-labelledby="hero-heading">
       <div className="wrap">
         <div>
-          <span className="label">Не ищите работу. Выбирайте</span>
+          <span className="label">{t('Не ищите работу. Выбирайте')}</span>
           <h1 id="hero-heading">
-            Выберите вакансию. <br />
-            <span>Отклик уйдёт в&nbsp;одно&nbsp;нажатие</span>
+            {t('Выберите вакансию.')} <br />
+            <span>{t('Отклик уйдёт в\u00a0одно\u00a0нажатие')}</span>
           </h1>
           <p className="lead">
-            Загрузите резюме: ИИ покажет, кем вам работать и сколько там платят, найдёт{' '}
-            <a href="/vacancies">свежие вакансии</a> с процентом совпадения, сделает резюме, письмо
-            и ответы на анкету. Вы нажимаете один раз, и приложение для Mac или Windows отправляет
-            отклик.
+            {rich(
+              t(
+                'Загрузите резюме: ИИ покажет, кем вам работать и сколько там платят, найдёт <a>свежие вакансии</a> с процентом совпадения, сделает резюме, письмо и ответы на анкету. Вы нажимаете один раз, и приложение для Mac или Windows отправляет отклик.',
+              ),
+              { a: (text) => <OptionalLink href="/vacancies" text={text} /> },
+            )}
           </p>
           <div className="cta">
-            <SessionCta onNavigate={onNavigate} label="Загрузить резюме бесплатно" />
+            <SessionCta onNavigate={onNavigate} label={t('Загрузить резюме бесплатно')} />
           </div>
           <Count active={c.active} word={c.word} />
         </div>
@@ -231,16 +261,17 @@ function How({ onNavigate }: { onNavigate: Navigate }) {
       <div className="wrap">
         <div className="sh one">
           <div>
-            <span className="label">Как это работает</span>
-            <h2 id="how-heading">Пять шагов от резюме до оффера</h2>
+            <span className="label">{t('Как это работает')}</span>
+            <h2 id="how-heading">{t('Пять шагов от резюме до оффера')}</h2>
             <p className="lead hide-m">
-              Вы выбираете вакансии, ИИ готовит резюме, письма и ответы на анкеты. Отклик уходит из
-              приложения в одно нажатие.
+              {t(
+                'Вы выбираете вакансии, ИИ готовит резюме, письма и ответы на анкеты. Отклик уходит из приложения в одно нажатие.',
+              )}
             </p>
           </div>
         </div>
         <ol className="how">
-          {HOW_STEPS.map(([title, text], index) => (
+          {howSteps().map(([title, text], index) => (
             <li key={title}>
               <span className="n">{String(index + 1).padStart(2, '0')}</span>
               <h3>{title}</h3>
@@ -249,14 +280,55 @@ function How({ onNavigate }: { onNavigate: Navigate }) {
           ))}
         </ol>
         <div className="after">
-          <SessionCta onNavigate={onNavigate} label="Загрузить резюме" />
+          <SessionCta onNavigate={onNavigate} label={t('Загрузить резюме')} />
           <a className="link" href="#tariffs">
-            Сравнить тарифы <ArrowRight className="ic" aria-hidden="true" />
+            {t('Сравнить тарифы')} <ArrowRight className="ic" aria-hidden="true" />
           </a>
         </div>
       </div>
     </section>
   );
+}
+
+const MIN_TOOL_CARDS = 3;
+
+/** Что на этом языке открыто без регистрации помимо инструментов: добирает ряд до трёх карточек. */
+function readingCards(): readonly HomeTool[] {
+  return [
+    {
+      href: '/blog',
+      icon: 'doc',
+      title: t('Статьи о поиске работы'),
+      text: t('Как составить резюме и почему отклики остаются без ответа.'),
+    },
+    {
+      href: '/faq',
+      icon: 'chat',
+      title: t('Вопросы и ответы'),
+      text: t('Как устроены подбор вакансий, отклики и тарифы.'),
+    },
+    {
+      href: '/tariffs',
+      icon: 'list',
+      title: t('Сравнение тарифов'),
+      text: t('Что входит в бесплатный и платные тарифы.'),
+    },
+  ];
+}
+
+/**
+ * B874: инструменты, которые есть на языке страницы. Переведённый инструмент появляется сам;
+ * пока их меньше трёх, ряд дополняют статьи, вопросы и тарифы, чтобы не стояла одна карточка.
+ */
+function shownTools(): readonly HomeTool[] {
+  const own = (tools: readonly HomeTool[]) =>
+    tools.flatMap((tool) => {
+      const href = pageHref(tool.href);
+      return href ? [{ ...tool, href }] : [];
+    });
+  const tools = own(homeTools());
+  if (tools.length >= MIN_TOOL_CARDS) return tools;
+  return [...tools, ...own(readingCards()).slice(0, MIN_TOOL_CARDS - tools.length)];
 }
 
 function Tools() {
@@ -265,12 +337,12 @@ function Tools() {
       <div className="wrap">
         <div className="sh">
           <div>
-            <span className="label">Инструменты</span>
-            <h2 id="tools-heading">Попробуйте без регистрации</h2>
+            <span className="label">{t('Инструменты')}</span>
+            <h2 id="tools-heading">{t('Попробуйте без регистрации')}</h2>
           </div>
         </div>
         <div className="tools">
-          {HOME_TOOLS.map((tool) => {
+          {shownTools().map((tool) => {
             const Icon = TOOL_ICONS[tool.icon];
             return (
               <a className="tool" href={tool.href} key={tool.href}>
@@ -297,12 +369,12 @@ function Tariffs() {
       <div className="wrap">
         <div className="sh">
           <div>
-            <span className="label">Тарифы</span>
-            <h2 id="tariffs-heading">Сколько работы отдать нам</h2>
+            <span className="label">{t({ id: 'site.pricing', message: 'Тарифы' })}</span>
+            <h2 id="tariffs-heading">{t('Сколько работы отдать нам')}</h2>
           </div>
           <p>
-            <a className="link" href="/tariffs">
-              Сравнить тарифы подробно <ArrowRight className="ic" aria-hidden="true" />
+            <a className="link" href={pageHref('/tariffs') ?? '/tariffs'}>
+              {t('Сравнить тарифы подробно')} <ArrowRight className="ic" aria-hidden="true" />
             </a>
           </p>
         </div>
@@ -312,29 +384,36 @@ function Tariffs() {
   );
 }
 
+function faqLinks(links: readonly HomeFaqLink[] | undefined) {
+  return links?.flatMap((link) => {
+    const href = pageHref(link.href);
+    return href ? [{ ...link, href }] : [];
+  });
+}
+
 function Faq() {
   return (
     <section className="scr" id="faq" aria-labelledby="faq-heading">
       <div className="wrap">
         <div className="sh">
           <div>
-            <span className="label">Вопросы</span>
-            <h2 id="faq-heading">Ответы на вопросы</h2>
+            <span className="label">{t({ id: 'site.faq', message: 'Вопросы' })}</span>
+            <h2 id="faq-heading">{t('Ответы на вопросы')}</h2>
           </div>
           <p>
-            <a className="link" href="/faq">
-              Все вопросы и ответы <ArrowRight className="ic" aria-hidden="true" />
+            <a className="link" href={pageHref('/faq') ?? '/faq'}>
+              {t('Все вопросы и ответы')} <ArrowRight className="ic" aria-hidden="true" />
             </a>
           </p>
         </div>
         <div className="faq">
-          {HOME_FAQ.map((column, columnIndex) => (
+          {homeFaq().map((column, columnIndex) => (
             <div key={columnIndex}>
               {column.map((item) => (
                 <details className="q" key={item.question}>
                   <summary>{item.question}</summary>
                   <div className="a">
-                    <FaqAnswer text={item.answer} links={item.links} />
+                    <FaqAnswer text={item.answer} links={faqLinks(item.links)} />
                   </div>
                 </details>
               ))}
@@ -352,13 +431,13 @@ function AppBadges() {
       <a className="macbadge" href={DESKTOP_DOWNLOAD_PATH} download>
         <AppleLogo className="apl" weight="fill" aria-hidden="true" />
         <span>
-          <small>Скачать для</small>macOS
+          <small>{t('Скачать для')}</small>macOS
         </span>
       </a>
       <a className="macbadge" href={WINDOWS_DOWNLOAD_PATH} download>
         <WindowsLogo className="apl" weight="fill" aria-hidden="true" />
         <span>
-          <small>Скачать для</small>Windows
+          <small>{t('Скачать для')}</small>Windows
         </span>
       </a>
     </>
@@ -370,17 +449,19 @@ function End({ onNavigate, appVersion }: { onNavigate: Navigate; appVersion: str
     <section className="scr end" aria-labelledby="end-heading">
       <div className="wrap">
         <div>
-          <h2 id="end-heading">Какую работу выбрать? Начните с резюме</h2>
+          <h2 id="end-heading">{t('Какую работу выбрать? Начните с резюме')}</h2>
           <p>
-            Загрузите резюме и посмотрите, на какие должности вы проходите прямо сейчас.{' '}
-            <a href="/faq">Какую работу выбрать и как её найти</a>
+            {t('Загрузите резюме и посмотрите, на какие должности вы проходите прямо сейчас.')}{' '}
+            <a href={pageHref('/faq') ?? '/faq'}>{t('Какую работу выбрать и как её найти')}</a>
           </p>
           <div className="cta">
-            <SessionCta onNavigate={onNavigate} label="Начать бесплатно" />
+            <SessionCta onNavigate={onNavigate} label={t('Начать бесплатно')} />
           </div>
           <div className="getapp" id="download">
             <AppBadges />
-            <p>В приложении: отклик в одно нажатие, подключение LinkedIn, посты и комментарии</p>
+            <p>
+              {t('В приложении: отклик в одно нажатие, подключение LinkedIn, посты и комментарии')}
+            </p>
             <AppVersionNote version={appVersion} />
           </div>
         </div>
@@ -394,20 +475,23 @@ export function LandingPage({ session, onNavigate, onSessionChange, stats }: Lan
   const signedIn = Boolean(session);
   const appVersion = useDesktopRelease();
   React.useEffect(() => {
-    document.title = LANDING_TITLE;
+    document.title = landingTitle();
   }, []);
 
   return (
     <div className="ps">
       <a className="ps-skip" href="#main">
-        К содержимому
+        {t('К содержимому')}
       </a>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(landingStructuredData()).replace(/</gu, '\\u003c'),
-        }}
-      />
+      {/* Разметка для поисковика описывает русскую страницу; у других языков её не было. */}
+      {isSourcePage() ? (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(landingStructuredData()).replace(/</gu, '\\u003c'),
+          }}
+        />
+      ) : null}
       <PublicHeader
         onNavigate={onNavigate}
         onLanding
@@ -420,7 +504,7 @@ export function LandingPage({ session, onNavigate, onSessionChange, stats }: Lan
         <LandingVacancies
           onNavigate={onNavigate}
           signupLabel={
-            <SessionCta onNavigate={onNavigate} label="Загрузить резюме" size="btn primary" />
+            <SessionCta onNavigate={onNavigate} label={t('Загрузить резюме')} size="btn primary" />
           }
         />
         <Tools />

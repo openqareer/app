@@ -97,7 +97,8 @@ export function chromeHref(
 /** Ссылки списка, которые есть на языке страницы, с адресами этого языка. */
 export function visibleLinks<T extends ChromeLink>(links: readonly T[]): T[] {
   return links.flatMap((link) => {
-    const href = chromeHref(link.href);
+    // Внешняя ссылка (бот в Telegram) есть на любом языке.
+    const href = link.external ? link.href : chromeHref(link.href);
     if (!href) return [];
     return href === link.href ? [link] : [{ ...link, label: link.label, href }];
   });
