@@ -16,5 +16,9 @@ if (permanentPages) setPermanentPagesPath(permanentPages);
 try {
   parentPort?.postMessage({ result: runHeavyReadJob(path, job, args) });
 } catch (error: unknown) {
-  parentPort?.postMessage({ error: error instanceof Error ? error.message : String(error) });
+  parentPort?.postMessage(
+    error instanceof Error
+      ? { error: error.message, errorName: error.name }
+      : { error: String(error) },
+  );
 }
