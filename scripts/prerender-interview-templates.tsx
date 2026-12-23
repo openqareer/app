@@ -17,7 +17,7 @@ import {
   renderPlanBarHtml,
 } from '../shared/publicSiteChrome';
 import { localizedPath, SITE_LANGUAGES } from '../shared/siteLanguages';
-import type { InterviewLanguage } from '../shared/interviewQuestions/localized';
+import type { InterviewLanguage } from '../server/interviewBank/localized';
 import { withOgImage } from '../shared/seoHead';
 import { interviewTemplateFile } from '../server/routes/interviewQuestionRoutes';
 import { BrandMark } from '../src/features/brand/BrandMark';

@@ -119,7 +119,7 @@ await build({
 });
 
 // B567: the resume export embeds these fonts (Cyrillic and ₽); the bundle cannot carry binaries.
-const { copyFile, mkdir } = await import('node:fs/promises');
+const { copyFile, cp, mkdir } = await import('node:fs/promises');
 const RESUME_FONTS = [
   'DejaVuSerif.ttf',
   'DejaVuSerif-Bold.ttf',
@@ -132,6 +132,13 @@ await mkdir('dist/fonts/resume', { recursive: true });
 for (const font of RESUME_FONTS) {
   await copyFile(`node_modules/dejavu-fonts-ttf/ttf/${font}`, `dist/fonts/resume/${font}`);
 }
+
+// B920: городской справочник и переводы банка вопросов — по одной копии файлами, не в бандлах.
+await mkdir('dist/data/geonames', { recursive: true });
+await copyFile('server/domain/data/geonames/cities.json.gz', 'dist/data/geonames/cities.json.gz');
+await cp('shared/interviewQuestions/locales', 'dist/shared/interviewQuestions/locales', {
+  recursive: true,
+});
 
 // B644: freehire repo board catalog, read by the maintenance step at runtime.
 await mkdir('dist/data/freehire', { recursive: true });

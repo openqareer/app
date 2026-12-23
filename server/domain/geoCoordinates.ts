@@ -1,6 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { isCountryName } from '../../shared/placeNames';
-import { GEONAMES_CITY_DATA_GZIP_BASE64 } from './geonamesCityData';
+import { releaseFile } from '../releaseFile';
 
 type GeoNamesCityRow = readonly [
   countryCode: string,
@@ -163,8 +164,13 @@ function normalizeGeoKey(text?: string): string {
     .replace(/[^\p{L}\p{N}]/gu, '');
 }
 
+/**
+ * Справочник читается при старте процесса: без файла процесс не поднимается, а не падает на
+ * первом запросе. Источник и лицензия — `data/geonames/SOURCE.md`.
+ */
+export const GEONAMES_CITY_FILE = 'data/geonames/cities.json.gz';
 const GEO_NAMES_DATA = JSON.parse(
-  gunzipSync(Buffer.from(GEONAMES_CITY_DATA_GZIP_BASE64.join(''), 'base64')).toString('utf8'),
+  gunzipSync(readFileSync(releaseFile(GEONAMES_CITY_FILE, import.meta.url))).toString('utf8'),
 ) as GeoNamesSnapshot;
 
 function buildCityIndex(
