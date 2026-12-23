@@ -307,6 +307,8 @@ const composed = composeVacancyEngine({
   ...(fetchThreads?.boards ? { boardFetchThread: fetchThreads.boards } : {}),
   // HTTP ждёт запись на главном потоке: между транзакциями кластеров ему нужен зазор.
   clusterWritePause: pauseClusterWrite,
+  // B934: волна складывает списки в `collector.db`, приём переносит их в базу.
+  collectorBuffer: { enabled: process.env.OPENQAREER_COLLECTOR_BUFFER === 'on', log },
 });
 // B817: новое название и показ/скрытие вакансий по правкам админа; откат — OPENQAREER_COMPANY_CURATION_OFF=1.
 const curationJobs =
@@ -536,7 +538,10 @@ function shutdown(signal: string): Promise<void> {
       void hhFetchInWorker?.close();
       void fetchThreads?.close();
     },
-    stopWorker: () => worker.stop(),
+    stopWorker: async () => {
+      const [stopped] = await Promise.all([worker.stop(), composed.collector?.stop()]);
+      return stopped;
+    },
     startup: restoreInFlight,
     closeStores: () => {
       semanticDatabase.close();
@@ -571,6 +576,7 @@ try {
   // B761: что держит цикл — минута профиля процессора на старте и через 15 минут, дальше раз в час.
   startCpuProfileLog(log, { atStart: true });
   worker.start();
+  composed.collector?.start(composed.engine);
   // B878: по умолчанию выключено; включает OPENQAREER_EXPIRED_PURGE=dry|on.
   scheduleExpiredPurge(
     semanticDatabase,

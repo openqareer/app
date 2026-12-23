@@ -4,6 +4,8 @@ import { LaneSeats } from './laneSeats';
 import { closesOldList, OldListTwins, splitOldList } from './oldListTwins';
 import type { ReadingCounts, ReadingDayLog } from './readingDay';
 import { detachRecordByOwnKeys, replacePrimaryUrl } from './restoredAddress';
+import type { CollectorWiring, PreparedReading } from './collectorIntake';
+import type { StoredResult } from './collectorResult';
 import { logGoneEvidence } from './goneEvidence';
 import { isCompanySite } from './companySitePage';
 import { confirmsAlive, OPEN_PAGE_SAVE_EVERY_MS, type PageEvidence } from './pageGoneTrust';
@@ -580,6 +582,17 @@ function extractErrorHttpDetails(err: unknown): { statusCode?: number; retryAfte
 /** B903: опрос прерван по сроку: не 404 и не отказ сети. */
 const LANE_ABORTED = 'vacancy_source_lane_aborted';
 
+/** Что запись среза узнала о чтении: по этому переписываются состояние и счётчики. */
+interface WrittenReading {
+  readonly slice: { readonly total: number; readonly active: number };
+  readonly known: ReturnType<NonNullable<VacancyPoolStore['countListed']>> | undefined;
+  readonly freshFetched: UnifiedVacancy[];
+  readonly refusedClosed: number;
+  readonly partial: boolean;
+  readonly closed: number;
+  readonly replaceRefused: ReplaceRefusal | undefined;
+}
+
 export class MultiSourceVacancyEngine {
   private listingsCache: { at: number; value: CatalogListingSummary[] | undefined } | null = null;
   /** Whole-catalog total: the one count no listing summary covers. */
@@ -704,6 +717,7 @@ export class MultiSourceVacancyEngine {
     signal?: AbortSignal;
     laneAbortMs?: number;
     stopReadingGraceMs?: number;
+    /** B934: буфер прочитанного; без него волна пишет в пул сама. */
   }) {
     this.signal = options?.signal;
     this.laneAbortMs = options?.laneAbortMs ?? COMPANY_LANE_ABORT_MS;
@@ -736,6 +750,9 @@ export class MultiSourceVacancyEngine {
   }
 
   private sliceRecounts: SliceRecounts | undefined;
+  private collector: CollectorWiring | undefined;
+  /** Снимается на каждый отбор волны: запрос буфера на каждую площадку был бы дорог. */
+  private bufferHolds: (source: VacancySourceConfig) => boolean = () => false;
 
   /** B761: в потоке чтения, если хранилище это умеет; хранилище в памяти считает сразу. */
   private recountSlice(source: VacancySourceConfig): void {
@@ -2266,13 +2283,16 @@ export class MultiSourceVacancyEngine {
     sourceId: string,
     query: string | undefined,
     nowMs: number,
+    viaBuffer = false,
   ): Promise<SourceSyncOutcome> {
     const inFlight = this.running.get(sourceId);
     if (inFlight) return inFlight;
     const source = this.sources.get(sourceId);
     const record = newSyncRecord(providerOfSource(sourceId, source?.type ?? 'unknown'));
     this.syncRecords.set(sourceId, record);
-    const started = runTracked(record, () => this.runSync(sourceId, query, nowMs)).finally(() => {
+    const started = runTracked(record, () =>
+      this.runSync(sourceId, query, nowMs, viaBuffer),
+    ).finally(() => {
       this.tickTime = addChannelTime(this.tickTime, record);
       this.running.delete(sourceId);
       this.syncRecords.delete(sourceId);
@@ -2286,31 +2306,27 @@ export class MultiSourceVacancyEngine {
     source: VacancySourceConfig,
     query: string | undefined,
     nowMs: number,
+    viaBuffer: boolean,
   ): Promise<SourceSyncOutcome> {
     const reading = await this.fetchUnlessAborted(source, query);
     const fetched: UnifiedVacancy[] = Array.isArray(reading) ? reading : reading.vacancies;
     const partial = Array.isArray(reading) ? false : reading.partial;
+    const dropObservedBefore = Array.isArray(reading) ? undefined : reading.dropObservedBefore;
+    // B934: запись в буфер короткая, поэтому идёт и при остановке — прочитанное не теряется.
+    if (viaBuffer && !dropObservedBefore && this.queueReading(source, fetched, partial, nowMs)) {
+      return {
+        sourceId: source.id,
+        status: 'healthy',
+        fetched: fetched.length,
+        kept: fetched.length,
+      };
+    }
     // B759: полное чтение площадки повторит следующий старт, а его запись и сведение держали
     // остановку десятки секунд. Частичное (обход hh) уже сдвинуло курсор — его записываем.
     if (this.signal?.aborted && !partial) throw new ReadingStopped();
-    const dropObservedBefore = Array.isArray(reading) ? undefined : reading.dropObservedBefore;
 
-    // Перепись улова считается по тому, что площадка отдала, — до фильтра
-    // свежести. Пул хранит только 30 дней, поэтому по нему доля «свежее 180
-    // дней» всегда была бы 100 %: тавтология вместо меры (B200).
-    this.observe(source.id, {
-      succeeded: true,
-      census: censusOfReading(fetched, nowMs),
-      atMs: nowMs,
-    });
-
-    const newItemsCount = fetched.filter((v) => !this.pool.hasVacancy(v.id)).length;
-    this.scheduler.recordAttempt(source.id, {
-      success: true,
-      statusCode: 200,
-      newItemsCount,
-      nowMs,
-    });
+    this.noteReading(source, fetched, nowMs, this.countNew(fetched));
+    this.collector?.queue?.markRead(source.id, nowMs, partial ? 'partial' : 'full');
 
     const record = this.syncRecords.get(source.id);
     if (record) record.writing = true;
@@ -2324,6 +2340,84 @@ export class MultiSourceVacancyEngine {
       fetched: fetched.length,
       kept,
       ...(replaceRefused ? { replaceRefused } : {}),
+    };
+  }
+
+  private countNew(fetched: readonly UnifiedVacancy[]): number {
+    return fetched.filter((v) => !this.pool.hasVacancy(v.id)).length;
+  }
+
+  /** Перепись улова и расписание опроса. */
+  private noteReading(
+    source: VacancySourceConfig,
+    fetched: readonly UnifiedVacancy[],
+    nowMs: number,
+    newItemsCount: number,
+  ): void {
+    // Перепись улова считается по тому, что площадка отдала, — до фильтра
+    // свежести. Пул хранит только 30 дней, поэтому по нему доля «свежее 180
+    // дней» всегда была бы 100 %: тавтология вместо меры (B200).
+    this.observe(source.id, {
+      succeeded: true,
+      census: censusOfReading([...fetched], nowMs),
+      atMs: nowMs,
+    });
+    this.scheduler.recordAttempt(source.id, {
+      success: true,
+      statusCode: 200,
+      newItemsCount,
+      nowMs,
+    });
+  }
+
+  /** B934: удачный список — в буфер. hh идёт напрямую: его курсор двигается внутри чтения. */
+  private queueReading(
+    source: VacancySourceConfig,
+    fetched: readonly UnifiedVacancy[],
+    partial: boolean,
+    nowMs: number,
+  ): boolean {
+    const queue = this.collector?.queue;
+    if (!queue || source.type === 'hh_search') return false;
+    return queue.append({
+      sourceId: source.id,
+      readAtMs: nowMs,
+      kind: partial ? 'partial' : 'full',
+      vacancies: fetched,
+      newItems: this.countNew(fetched),
+    });
+  }
+
+  /** B934: буфер прочитанного; без него волна пишет в пул сама. */
+  public attachCollector(wiring: CollectorWiring): void {
+    this.collector = wiring;
+  }
+
+  get stopping(): boolean {
+    return this.signal?.aborted ?? false;
+  }
+
+  /**
+   * B934: запись лежавшего в буфере среза. `commit` — в транзакции с номером
+   * результата, `finish` — после неё. `undefined` — источника больше нет или он выключен.
+   */
+  public async prepareBuffered(result: StoredResult): Promise<PreparedReading | undefined> {
+    const source = this.sources.get(result.sourceId);
+    if (!source?.enabled || this.collector?.switchedOff?.(source.id)) return undefined;
+    const { vacancies: fetched, readAtMs } = result;
+    const partial = result.kind === 'partial';
+    const written = await this.writeReading(source, fetched, partial, undefined, readAtMs);
+    return {
+      commit: () => {
+        this.noteReading(source, fetched, readAtMs, result.newItems ?? 0);
+        this.settleReading(source, written.slice, readAtMs, !written.partial);
+      },
+      finish: async () => {
+        this.countReading(source, readAtMs, written);
+        await this.finishReading(source, fetched, written, readAtMs);
+        if (written.freshFetched.length > 0) this.workdayDescriptions?.wake(source.id);
+        this.reclusterIfChanged();
+      },
     };
   }
 
@@ -2350,6 +2444,7 @@ export class MultiSourceVacancyEngine {
     sourceId: string,
     query: string | undefined,
     nowMs: number,
+    viaBuffer: boolean,
   ): Promise<SourceSyncOutcome> {
     const source = this.sources.get(sourceId);
     if (!source) return { sourceId, status: 'unknown_source', fetched: 0, kept: 0 };
@@ -2369,7 +2464,7 @@ export class MultiSourceVacancyEngine {
       }
       await untilStopped(this.applyRobotsManners(source, nowMs), this.signal, 0);
       if (this.signal?.aborted) return { sourceId, status: 'stopped', fetched: 0, kept: 0 };
-      return await this.readSource(source, query, nowMs);
+      return await this.readSource(source, query, nowMs, viaBuffer);
     } catch (err) {
       if (err instanceof ReadingStopped)
         return { sourceId, status: 'stopped', fetched: 0, kept: 0 };
@@ -2447,6 +2542,25 @@ export class MultiSourceVacancyEngine {
     readingPartial = false,
     dropObservedBefore?: string,
   ): Promise<{ kept: number; replaceRefused?: ReplaceRefusal }> {
+    const written = await this.writeReading(source, fetched, readingPartial, dropObservedBefore);
+    // The clock of the run, so the next due check measures the same instant
+    // the scheduler used rather than drifting against wall time.
+    this.settleReading(source, written.slice, nowMs, !written.partial);
+    this.countReading(source, nowMs, written);
+    await this.finishReading(source, fetched, written, nowMs);
+    const { freshFetched, replaceRefused } = written;
+    return { kept: freshFetched.length, ...(replaceRefused ? { replaceRefused } : {}) };
+  }
+
+  /** Запись среза в пул; состояние источника и счётчики — отдельно. */
+  private async writeReading(
+    source: VacancySourceConfig,
+    fetched: readonly UnifiedVacancy[],
+    readingPartial: boolean,
+    dropObservedBefore?: string,
+    readAtMs?: number,
+  ): Promise<WrittenReading> {
+    const dated = readAtMs === undefined ? {} : { readAtMs };
     // Название площадки едет вместе с записью: на экране кандидат читает
     // источник, а не тип адаптера (PRB-017).
     const kept = await this.relistedReading(source, fetched, readingPartial);
@@ -2468,16 +2582,22 @@ export class MultiSourceVacancyEngine {
     // уборка и проверка живости ссылок (B214).
     let closed = 0;
     if (this.reclusterMode.mode === 'keyed') {
-      closed = await this.acceptReadingKeyed(source, freshFetched, partial, dropObservedBefore);
+      closed = await this.acceptReadingKeyed(
+        source,
+        freshFetched,
+        partial,
+        dropObservedBefore,
+        readAtMs,
+      );
     } else if (partial) {
       if (this.pool.mergeSourceSliceAsync) {
-        await this.pool.mergeSourceSliceAsync(source.id, freshFetched, dropObservedBefore);
+        await this.pool.mergeSourceSliceAsync(source.id, freshFetched, dropObservedBefore, dated);
       } else {
         this.pool.mergeSourceSlice(source.id, freshFetched, dropObservedBefore);
       }
     } else {
       if (this.pool.replaceSourceSliceAsync) {
-        await this.pool.replaceSourceSliceAsync(source.id, freshFetched);
+        await this.pool.replaceSourceSliceAsync(source.id, freshFetched, dated);
       } else {
         this.pool.replaceSourceSlice(source.id, freshFetched);
       }
@@ -2487,15 +2607,25 @@ export class MultiSourceVacancyEngine {
       if (dropObservedBefore) this.requiresFullRecluster = true;
       if (changedExistingMembership) this.requiresFullRecluster = true;
     }
-    // The clock of the run, so the next due check measures the same instant
-    // the scheduler used rather than drifting against wall time.
-    this.settleReading(source, await this.sourceSlice(source.id), nowMs, !partial);
-    if (known) {
-      const { open: confirmed, buried, returned } = known;
-      const added = Math.max(0, freshFetched.length - confirmed - buried - returned);
-      const shownClosed = buried + refusedClosed;
-      this.recordReading(source, nowMs, { confirmed, added, returned, closed, shownClosed });
-    }
+    const slice = await this.sourceSlice(source.id);
+    return { slice, known, freshFetched, refusedClosed, partial, closed, replaceRefused };
+  }
+
+  private countReading(source: VacancySourceConfig, nowMs: number, written: WrittenReading): void {
+    const { known, freshFetched, refusedClosed, closed } = written;
+    if (!known) return;
+    const { open: confirmed, buried, returned } = known;
+    const added = Math.max(0, freshFetched.length - confirmed - buried - returned);
+    const shownClosed = buried + refusedClosed;
+    this.recordReading(source, nowMs, { confirmed, added, returned, closed, shownClosed });
+  }
+
+  private async finishReading(
+    source: VacancySourceConfig,
+    fetched: readonly UnifiedVacancy[],
+    { partial, freshFetched }: WrittenReading,
+    nowMs: number,
+  ): Promise<void> {
     await this.confirmOldLists(source, fetched, partial, nowMs);
 
     // В режимах `off` и `keyed` очередь на сведение не копится: `off` её не
@@ -2505,7 +2635,6 @@ export class MultiSourceVacancyEngine {
       this.pendingVacancies.push(...freshFetched);
     }
     this.poolChangedSinceRecluster = true;
-    return { kept: freshFetched.length, ...(replaceRefused ? { replaceRefused } : {}) };
   }
 
   private settleReading(
@@ -2674,8 +2803,10 @@ export class MultiSourceVacancyEngine {
     freshFetched: readonly UnifiedVacancy[],
     partial: boolean,
     dropObservedBefore?: string,
+    readAtMs?: number,
   ): Promise<number> {
     const store = this.keyedStore();
+    const dated = readAtMs === undefined ? {} : { readAtMs };
     // B763: каждая записанная порция сводится сразу. Раньше сведение шло после
     // записи всего среза, и остановка посреди записи (выкат) оставляла уже
     // записанные строки без кластера навсегда.
@@ -2697,6 +2828,7 @@ export class MultiSourceVacancyEngine {
       const result = this.pool.mergeSourceSliceAsync
         ? await this.pool.mergeSourceSliceAsync(source.id, freshFetched, dropObservedBefore, {
             onChunkWritten: clusterChunk,
+            ...dated,
           })
         : this.pool.mergeSourceSlice(source.id, freshFetched, dropObservedBefore);
       gone = result.dropped;
@@ -2706,6 +2838,7 @@ export class MultiSourceVacancyEngine {
       if (this.pool.replaceSourceSliceAsync) {
         await this.pool.replaceSourceSliceAsync(source.id, freshFetched, {
           onChunkWritten: clusterChunk,
+          ...dated,
         });
       } else {
         this.pool.replaceSourceSlice(source.id, freshFetched);
@@ -3053,7 +3186,7 @@ export class MultiSourceVacancyEngine {
     rechecks: VacancySourceConfig[];
     rereadsLeft?: number;
   } {
-    this.admitRolloutDay(nowMs);
+    this.prepareWave(nowMs);
     const { rereads, rereadsLeft } = this.pickOnceRereads(nowMs);
     const rereadIds = new Set(rereads.map(({ id }) => id));
     const order = (source: VacancySourceConfig): number =>
@@ -3107,9 +3240,24 @@ export class MultiSourceVacancyEngine {
     };
   }
 
+  /** B934: источник с непринятым срезом занят; при полном буфере новые опросы ждут. */
+  private bufferWaits(): (source: VacancySourceConfig) => boolean {
+    const queue = this.collector?.queue;
+    if (!queue) return () => false;
+    const busy = queue.busySources();
+    const room = queue.hasRoom();
+    return (source) => busy.has(source.id) || (!room && source.type !== 'hh_search');
+  }
+
+  private prepareWave(nowMs: number): void {
+    this.admitRolloutDay(nowMs);
+    this.bufferHolds = this.bufferWaits();
+  }
+
   private canStart(source: VacancySourceConfig, nowMs: number): boolean {
     return (
       !this.holdSource(source) &&
+      !this.bufferHolds(source) &&
       !this.restsUnresolved(source, nowMs) &&
       !this.running.has(source.id) &&
       (this.hostPausedUntil.get(sourceHost(source)) ?? 0) <= nowMs &&
@@ -3184,7 +3332,7 @@ export class MultiSourceVacancyEngine {
         this.companyLaneSourceTimeoutMs,
       );
     });
-    const started = this.syncOne(sourceId, undefined, nowMs);
+    const started = this.syncOne(sourceId, undefined, nowMs, true);
     if (abortable) this.abortAfterDeadline(sourceId, started);
     return Promise.race([started, timeout]).finally(() => clearTimeout(timer));
   }
