@@ -2623,22 +2623,28 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     const want = Math.max(1, Math.min(Math.trunc(limit), 100));
     const ids: string[] = [];
     let scanned = 0;
+    let pages = 0;
     let at: HhTextPosition | undefined = parseHhTextCursor(cursor);
     while (at && ids.length < want) {
       if (scanned >= HH_TEXT_SCAN_LIMIT) break;
-      if (scanned > 0 && clock() - startedAt >= budgetMs) break;
-      const rows = this.hhTextPage(at, HH_TEXT_PAGE);
-      if (rows.length === 0) {
+      if (pages > 0 && clock() - startedAt >= budgetMs) break;
+      const { rows, next }: HhTextScanPage = this.hhTextPage(at, HH_TEXT_PAGE);
+      if (rows.length === 0 && !next) {
         at = nextHhTextPhase(at);
         continue;
       }
+      pages += 1;
       this.markHhTextSeen(rows);
+      let taken = 0;
       for (const row of rows) {
         scanned += 1;
+        taken += 1;
         at = { phase: at.phase, ms: row.ms, key: row.key };
         if (row.need === 1) ids.push(row.id);
         if (ids.length >= want) break;
       }
+      // Строки кончились раньше куска каталога: позиция встаёт на его конец.
+      if (taken === rows.length && next) at = { phase: at.phase, ...next };
     }
     if (!at) this.hhFirstPass().save({ done: true });
     return { ids, ...(at ? { cursor: formatHhTextCursor(at) } : {}) };
@@ -2818,8 +2824,9 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     ).get(id) as HhTextMarkRow | undefined;
   }
 
-  private hhTextPage(at: HhTextPosition, size: number): HhTextRow[] {
-    return at.phase === 'catalog' ? this.hhCatalogPage(at, size) : this.hhPoolPage(at, size);
+  private hhTextPage(at: HhTextPosition, size: number): HhTextScanPage {
+    if (at.phase === 'catalog') return this.hhCatalogPage(at, size);
+    return { rows: this.hhPoolPage(at, size) };
   }
 
   /** B901: строки, которым текст не нужен, в следующий раз не распаковываются. */
@@ -2831,8 +2838,31 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     this.inTransaction(() => seen.forEach((row) => mark(row.id, row.sig as string)));
   }
 
+  /**
+   * B901: каталог проходится кусками по `HH_CATALOG_WINDOW` карточек всех площадок. Раньше один
+   * оператор шёл, пока не наберёт страницу hh, и там, где карточки hh редки, держал цикл 13 с (23.12).
+   */
+  private hhCatalogPage(at: HhTextPosition, size: number): HhTextScanPage {
+    const end = this.hhCatalogWindowEnd(at);
+    const rows = this.hhCatalogRows(at, end ?? HH_CATALOG_LAST, size);
+    // Полная страница: внутри куска строки ещё остались.
+    return { rows, ...(end && rows.length < size ? { next: end } : {}) };
+  }
+
+  /** Последняя карточка куска; `undefined` — до конца каталога меньше куска. Читает только индекс. */
+  private hhCatalogWindowEnd(at: HhTextPosition): HhTextKey | undefined {
+    return this.hhStatement(
+      'catalog-end',
+      () =>
+        `SELECT published_ms AS ms, entry_key AS key FROM catalog_entries
+          WHERE status = 'active' AND published_ms <= ? AND (published_ms < ? OR entry_key > ?)
+          ORDER BY published_ms DESC, entry_key ASC
+          LIMIT 1 OFFSET ${HH_CATALOG_WINDOW - 1}`,
+    ).get(at.ms, at.ms, at.key) as HhTextKey | undefined;
+  }
+
   /** B761: отдельное `published_ms <= ?` даёт индексу прыгнуть к курсору; с одним `OR` проход рос квадратично. */
-  private hhCatalogPage(at: HhTextPosition, size: number): HhTextRow[] {
+  private hhCatalogRows(at: HhTextPosition, end: HhTextKey, size: number): HhTextRow[] {
     const needsText = hhNeedsTextOn('txt', 'pexp', 'pshort', 'phidden');
     const unseen = 'p.id IS NOT NULL AND p.expired_at IS NULL AND m.id IS NULL';
     return this.hhStatement(
@@ -2854,9 +2884,10 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
                       AND c.cluster_id >= 'cluster-${HH_SEARCH_SOURCE_ID}:'
                       AND c.cluster_id < 'cluster-${HH_SEARCH_SOURCE_ID};'
                       AND c.published_ms <= ? AND (c.published_ms < ? OR c.entry_key > ?)
+                      AND c.published_ms >= ? AND (c.published_ms > ? OR c.entry_key <= ?)
                     ORDER BY c.published_ms DESC, c.entry_key ASC
                     LIMIT ?)`,
-    ).all(at.ms, at.ms, at.key, size) as unknown as HhTextRow[];
+    ).all(at.ms, at.ms, at.key, end.ms, end.ms, end.key, size) as unknown as HhTextRow[];
   }
 
   private hhPoolPage(at: HhTextPosition, size: number): HhTextRow[] {
@@ -4399,6 +4430,9 @@ const HH_TEXT_SCAN_BUDGET_MS = 100;
 /** Пока первый проход не расставил отметки, вызову нужно вдвое больше, иначе очередь пустеет. */
 const HH_TEXT_FIRST_PASS_BUDGET_MS = 200;
 const HH_TEXT_SCAN_LIMIT = 2_000;
+const HH_CATALOG_WINDOW = 500;
+/** Конец, за которым в каталоге ничего нет. */
+const HH_CATALOG_LAST = { ms: Number.MIN_SAFE_INTEGER, key: '\u{10FFFF}' };
 /** Цели кампаний, чей подбор считался за последние 14 дней: активные кампании. */
 const HH_TEXT_TARGET_TTL_MS = 14 * 24 * 60 * 60 * 1_000;
 /** `checked` — строку в этот раз распаковывали; `sig` нужна, чтобы это запомнить. */
@@ -4412,6 +4446,14 @@ interface HhTextMarkRow {
 interface HhTextRow extends HhTextMarkRow {
   readonly ms: number;
   readonly key: string;
+}
+
+type HhTextKey = Pick<HhTextRow, 'ms' | 'key'>;
+
+/** `next` — докуда дошёл обход, если это дальше последней строки. */
+interface HhTextScanPage {
+  readonly rows: readonly HhTextRow[];
+  readonly next?: HhTextKey;
 }
 
 const HH_TEXT_MAX_TARGETS = 50;
