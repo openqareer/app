@@ -2421,7 +2421,7 @@ msgid "Абзац этого поля уже есть в вопросе"
 msgstr "Cette question a déjà un paragraphe pour ce champ"
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:229
+#: shared/salaryCalculator.ts:232
 msgid "Август"
 msgstr "août"
 
@@ -2695,7 +2695,7 @@ msgid "Анкета отправлена в чат hh.ru"
 msgstr "Réponses envoyées dans le chat hh.ru"
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:225
+#: shared/salaryCalculator.ts:228
 msgid "Апрель"
 msgstr "avril"
 
@@ -2834,7 +2834,7 @@ msgid "Без встречи — {count, plural, one {# человек} few {# �
 msgstr "{count, plural, one {# personne pas encore rencontrée} other {# personnes pas encore rencontrées}}"
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:180
+#: shared/salaryCalculator.ts:183
 msgid "Без вычетов на детей, ФСЗН 1 % в пределах лимита по Белстату."
 msgstr "Sans déduction pour enfants, 1 % au fonds de protection sociale dans la limite fixée par Belstat."
 
@@ -2983,7 +2983,7 @@ msgstr "L’entrée sans visa permet de vivre en Géorgie, mais depuis le 1er ma
 #. js-lingui-explicit-id
 #: shared/countryFit/mobilityData.ts:60
 #: shared/countryFit/mobilityData.ts:161
-#: shared/salaryCalculator.ts:173
+#: shared/salaryCalculator.ts:176
 #: src/features/site/relocationLanguage.ts:50
 msgid "Беларусь"
 msgstr "Biélorussie"
@@ -7118,7 +7118,7 @@ msgid "Действует до {until}."
 msgstr "Actif jusqu’au {until}."
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:233
+#: shared/salaryCalculator.ts:236
 msgid "Декабрь"
 msgstr "décembre"
 
@@ -11618,12 +11618,12 @@ msgid "Ищу, кем работать"
 msgstr "Je cherche ma voie"
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:228
+#: shared/salaryCalculator.ts:231
 msgid "Июль"
 msgstr "juillet"
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:227
+#: shared/salaryCalculator.ts:230
 msgid "Июнь"
 msgstr "juin"
 
@@ -13265,7 +13265,7 @@ msgid "Люди не загрузились."
 msgstr "Les personnes n’ont pas été chargées."
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:226
+#: shared/salaryCalculator.ts:229
 msgid "Май"
 msgstr "mai"
 
@@ -13325,7 +13325,7 @@ msgid "Мало требований для расчёта"
 msgstr "Trop peu d’exigences pour un score"
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:224
+#: shared/salaryCalculator.ts:227
 msgid "Март"
 msgstr "mars"
 
@@ -14362,7 +14362,7 @@ msgid "Налоговый резидент: ОПВ, ОСМС и базовый �
 msgstr "Résident fiscal : cotisations retraite et santé et abattement de base de 30 indices de calcul par mois."
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:167
+#: shared/salaryCalculator.ts:170
 msgid "Налоговый резидент: ставка 12 %, пенсионный взнос включён в налог."
 msgstr "Résident fiscal : taux de 12 %, cotisation retraite comprise dans l’impôt."
 
@@ -17328,7 +17328,7 @@ msgid "Новых уведомлений нет"
 msgstr "Aucune nouvelle notification"
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:232
+#: shared/salaryCalculator.ts:235
 msgid "Ноябрь"
 msgstr "novembre"
 
@@ -18245,7 +18245,7 @@ msgid "Окончание раньше начала"
 msgstr "La date de fin est antérieure à la date de début"
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:231
+#: shared/salaryCalculator.ts:234
 msgid "Октябрь"
 msgstr "octobre"
 
@@ -22155,7 +22155,7 @@ msgid "Подвожу итоги первого месяца: {facts}."
 msgstr "Voici où j’en suis après mon premier mois : {facts}."
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:193
+#: shared/salaryCalculator.ts:196
 msgid "Подгорица, надбавка к налогу 15 %, предел пенсионного взноса за 2025 г."
 msgstr "Podgorica, surtaxe d’impôt de 15 %, plafond de la cotisation retraite de 2025"
 
@@ -28036,7 +28036,7 @@ msgid "секретный ключ API (sk-*)"
 msgstr "clé API secrète (sk-*)"
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:230
+#: shared/salaryCalculator.ts:233
 msgid "Сентябрь"
 msgstr "septembre"
 
@@ -32235,7 +32235,7 @@ msgid "Факты профиля изменились. Письмо подгот
 msgstr "Les faits de votre profil ont changé. Nous avons réécrit la lettre. Vérifiez-la et validez-la."
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:223
+#: shared/salaryCalculator.ts:226
 msgid "Февраль"
 msgstr "février"
 
@@ -33017,7 +33017,7 @@ msgstr "Les brouillons LinkedIn sont disponibles avec le tarif Max."
 #. js-lingui-explicit-id
 #: shared/countryFit/mobilityData.ts:87
 #: shared/countryFit/mobilityData.ts:202
-#: shared/salaryCalculator.ts:186
+#: shared/salaryCalculator.ts:189
 msgid "Черногория"
 msgstr "Monténégro"
 
@@ -33884,7 +33884,7 @@ msgid "Языки не сохранились. Повторите."
 msgstr "Les langues n’ont pas été enregistrées. Réessayez."
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:222
+#: shared/salaryCalculator.ts:225
 msgid "Январь"
 msgstr "janvier"
 

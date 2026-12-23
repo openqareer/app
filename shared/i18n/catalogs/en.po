@@ -2421,7 +2421,7 @@ msgid "Абзац этого поля уже есть в вопросе"
 msgstr "This question already has a paragraph for this field"
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:229
+#: shared/salaryCalculator.ts:232
 msgid "Август"
 msgstr "August"
 
@@ -2695,7 +2695,7 @@ msgid "Анкета отправлена в чат hh.ru"
 msgstr "Answers sent to the hh.ru chat"
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:225
+#: shared/salaryCalculator.ts:228
 msgid "Апрель"
 msgstr "April"
 
@@ -2834,7 +2834,7 @@ msgid "Без встречи — {count, plural, one {# человек} few {# �
 msgstr "{count, plural, one {# person} other {# people}} not met yet"
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:180
+#: shared/salaryCalculator.ts:183
 msgid "Без вычетов на детей, ФСЗН 1 % в пределах лимита по Белстату."
 msgstr "No child deductions, 1% to the Social Protection Fund within the Belstat limit."
 
@@ -2983,7 +2983,7 @@ msgstr "You can live in Georgia on visa-free entry, but from 1 March 2026 you ne
 #. js-lingui-explicit-id
 #: shared/countryFit/mobilityData.ts:60
 #: shared/countryFit/mobilityData.ts:161
-#: shared/salaryCalculator.ts:173
+#: shared/salaryCalculator.ts:176
 #: src/features/site/relocationLanguage.ts:50
 msgid "Беларусь"
 msgstr "Belarus"
@@ -7118,7 +7118,7 @@ msgid "Действует до {until}."
 msgstr "Active until {until}."
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:233
+#: shared/salaryCalculator.ts:236
 msgid "Декабрь"
 msgstr "December"
 
@@ -11618,12 +11618,12 @@ msgid "Ищу, кем работать"
 msgstr "Figuring out what to do"
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:228
+#: shared/salaryCalculator.ts:231
 msgid "Июль"
 msgstr "July"
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:227
+#: shared/salaryCalculator.ts:230
 msgid "Июнь"
 msgstr "June"
 
@@ -13265,7 +13265,7 @@ msgid "Люди не загрузились."
 msgstr "People did not load."
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:226
+#: shared/salaryCalculator.ts:229
 msgid "Май"
 msgstr "May"
 
@@ -13325,7 +13325,7 @@ msgid "Мало требований для расчёта"
 msgstr "Too few requirements for a score"
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:224
+#: shared/salaryCalculator.ts:227
 msgid "Март"
 msgstr "March"
 
@@ -14362,7 +14362,7 @@ msgid "Налоговый резидент: ОПВ, ОСМС и базовый �
 msgstr "Tax resident: pension and health contributions and the basic deduction of 30 monthly calculation indices."
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:167
+#: shared/salaryCalculator.ts:170
 msgid "Налоговый резидент: ставка 12 %, пенсионный взнос включён в налог."
 msgstr "Tax resident: 12% rate, pension contribution included in the tax."
 
@@ -17328,7 +17328,7 @@ msgid "Новых уведомлений нет"
 msgstr "No new notifications"
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:232
+#: shared/salaryCalculator.ts:235
 msgid "Ноябрь"
 msgstr "November"
 
@@ -18245,7 +18245,7 @@ msgid "Окончание раньше начала"
 msgstr "The end date is before the start date"
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:231
+#: shared/salaryCalculator.ts:234
 msgid "Октябрь"
 msgstr "October"
 
@@ -22155,7 +22155,7 @@ msgid "Подвожу итоги первого месяца: {facts}."
 msgstr "Here is where I am after my first month: {facts}."
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:193
+#: shared/salaryCalculator.ts:196
 msgid "Подгорица, надбавка к налогу 15 %, предел пенсионного взноса за 2025 г."
 msgstr "Podgorica, 15% tax surcharge, 2025 pension contribution cap"
 
@@ -28036,7 +28036,7 @@ msgid "секретный ключ API (sk-*)"
 msgstr "secret API key (sk-*)"
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:230
+#: shared/salaryCalculator.ts:233
 msgid "Сентябрь"
 msgstr "September"
 
@@ -32235,7 +32235,7 @@ msgid "Факты профиля изменились. Письмо подгот
 msgstr "The facts in your profile have changed. We rewrote the letter. Check it and approve it."
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:223
+#: shared/salaryCalculator.ts:226
 msgid "Февраль"
 msgstr "February"
 
@@ -33017,7 +33017,7 @@ msgstr "LinkedIn drafts are available on the Max plan."
 #. js-lingui-explicit-id
 #: shared/countryFit/mobilityData.ts:87
 #: shared/countryFit/mobilityData.ts:202
-#: shared/salaryCalculator.ts:186
+#: shared/salaryCalculator.ts:189
 msgid "Черногория"
 msgstr "Montenegro"
 
@@ -33884,7 +33884,7 @@ msgid "Языки не сохранились. Повторите."
 msgstr "The languages weren’t saved. Try again."
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:222
+#: shared/salaryCalculator.ts:225
 msgid "Январь"
 msgstr "January"
 
