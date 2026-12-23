@@ -3,7 +3,9 @@ import {
   compactBuilderResume,
   contactLine,
   jobPeriod,
+  resumeFileLocale,
   resumeHeadings,
+  resumePageSize,
   tailSections,
   type BuilderResume,
   type ResumeTemplate,
@@ -153,7 +155,7 @@ export function countPdfPages(pdf: Buffer): number {
   return (pdf.toString('latin1').match(/\/Type \/Page\b/gu) ?? []).length;
 }
 
-/** A real PDF with embedded Cyrillic fonts, A4, text selectable for ATS. */
+/** A real PDF with embedded Cyrillic fonts, A4 or Letter, text selectable for ATS. */
 export function renderResumePdf(
   input: BuilderResume,
   template: ResumeTemplate,
@@ -163,12 +165,12 @@ export function renderResumePdf(
   const style = TEMPLATE_STYLES[template];
   const fonts = loadResumeFonts(style.family);
   const doc = new PDFDocument({
-    size: 'A4',
+    size: [resumePageSize(resume).width, resumePageSize(resume).height],
     margin: style.margin,
     // pdfkit takes a font buffer here (its typings say only a path); the default
     // Helvetica would read an AFM file that the bundled server does not carry.
     font: fonts.regular as unknown as string,
-    lang: resume.lang === 'en' ? 'en-US' : 'ru-RU',
+    lang: resumeFileLocale(resume),
     info: {
       Title: resume.fullName
         ? `${resumeHeadings(resume).file} — ${resume.fullName}`

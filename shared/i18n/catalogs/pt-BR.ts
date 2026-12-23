@@ -1585,6 +1585,26 @@
 "Удалённо, только {place}":["Remoto, somente ",["place"]],\
 "Удалённо: {shown}":["Remoto: ",["shown"]],\
 "Удалённо: {shown} и ещё {hidden}":["Remoto: ",["shown"]," e mais ",["hidden"]],\
+"Все {count} слов из требований есть в резюме.":["Todas as ",["count"]," palavras dos requisitos estão no currículo."],\
+"Вставьте ссылку или текст вакансии — покажем, каких слов из требований нет в резюме.":["Cole o link ou o texto da vaga e mostramos quais palavras dos requisitos faltam no currículo."],\
+"Даты":["Datas"],\
+"Добавьте опыт с месяцем и годом начала и окончания.":["Adicione experiência com mês e ano de início e fim."],\
+"Есть {present} из {total}. Нет: {list}.":["Há ",["present"]," de ",["total"],". Faltam: ",["list"],"."],\
+"заголовок":["título"],\
+"Ключевые слова":["Palavras-chave"],\
+"место работы":["cargo"],\
+"навыки":["habilidades"],\
+"Не хватает разделов: {list}.":["Faltam seções: ",["list"],"."],\
+"Нет месяца и года (ММ.ГГГГ): {list}.":["Falta mês e ano (MM/AAAA): ",["list"],"."],\
+"образование":["formação"],\
+"Одна колонка, без таблиц и картинок с текстом.":["Uma coluna, sem tabelas nem imagens com texto."],\
+"опыт":["experiência"],\
+"Разделы читаются системой: заголовок, опыт, образование, навыки.":["O sistema lê as seções: título, experiência, formação, habilidades."],\
+"Структура":["Estrutura"],\
+"У каждого места работы есть месяц и год начала и окончания.":["Cada cargo tem mês e ano de início e fim."],\
+"Компактный":["Compacto"],\
+"Современный":["Moderno"],\
+"Строгий":["Clássico"],\
 "I налоговый класс, без церковного налога, медстраховка со средней надбавкой 2,9 %, без детей.":["Classe fiscal I, sem imposto de igreja, seguro saúde com o adicional médio de 2,9%, sem filhos."],\
 "Август":["agosto"],\
 "Англия, Уэльс и Северная Ирландия (2026–27), National Insurance категории A.":["Inglaterra, País de Gales e Irlanda do Norte (2026–27), National Insurance categoria A."],\
@@ -2390,11 +2410,8 @@
 "Где пересеклись":["Onde vocês se conheceram"],\
 "Не отправлять":["Não enviar"],\
 "Цепочка знакомств":["Cadeia de contatos"],\
-"Компактный":["Compacto"],\
 "Параметры файла":["Opções do arquivo"],\
 "Скачать PDF или DOCX":["Baixar PDF ou DOCX"],\
-"Современный":["Moderno"],\
-"Строгий":["Clássico"],\
 "Шаблон":["Modelo"],\
 "Шаблон резюме":["Modelo de currículo"],\
 "Шаблон: {name}":["Modelo: ",["name"]],\
@@ -4508,7 +4525,6 @@
 "Из конструктора возьмём места работы и навыки, а правки, сделанные вручную, заменятся.":["Vamos pegar os empregos e as habilidades do criador. Suas edições manuais serão substituídas."],\
 "Из файла возьмём места работы и навыки, а правки, сделанные вручную, заменятся.":["Vamos pegar os empregos e as habilidades do arquivo. Suas edições manuais serão substituídas."],\
 "Дальше":["Avançar"],\
-"Даты":["Datas"],\
 "Исправить: {name}":["Corrigir: ",["name"]],\
 "Мест работы пока нет":["Ainda sem empregos"],\
 "Не удалось загрузить записи.":["Não foi possível carregar os registros."],\
@@ -5668,9 +5684,7 @@
 "контакты":["informações de contato"],\
 "курсы":["cursos"],\
 "места работы":["experiência profissional"],\
-"навыки":["habilidades"],\
 "обо мне":["sobre"],\
-"образование":["formação"],\
 "проекты":["projetos"],\
 "рекомендации":["recomendações"],\
 "сертификаты":["certificações"],\
@@ -6352,6 +6366,121 @@
 "Хочу в компанию и адаптация на новом месте":["Empresas-alvo e integração no novo emprego"],\
 "Что входит в бесплатный и платные тарифы.":["O que inclui o plano gratuito e os pagos."],\
 "Что с моим резюме и данными?":["E meu currículo e meus dados?"],\
+"{label}, пункт {number}":[["label"],", item ",["number"]],\
+"Удалить пункт {number}":["Excluir item ",["number"]],\
+"3–5 пунктов: глагол, что сделали, цифра.":["3–5 itens: verbo, o que você fez, número."],\
+"Главные результаты":["Principais resultados"],\
+"Год окончания":["Ano de conclusão"],\
+"Добавить пункт":["Adicionar item"],\
+"Добавить результат":["Adicionar resultado"],\
+"Добавить учёбу":["Adicionar formação"],\
+"Имя и фамилия":["Nome e sobrenome"],\
+"Место работы {number}":["Experiência ",["number"]],\
+"Навыки через запятую":["Habilidades separadas por vírgulas"],\
+"Начало, ММ.ГГГГ":["Início, MM/AAAA"],\
+"Одна должность, словами из вакансий: «Главный бухгалтер», а не «Специалист по финансам и учёту».":["Um cargo só, com as palavras das vagas: “Gerente de Contabilidade”, não “Especialista em finanças e contabilidade”."],\
+"Окончание, ММ.ГГГГ":["Fim, MM/AAAA"],\
+"Опыт в обратном порядке: последнее место — первым. Месяц и год у каждой даты.":["Experiência em ordem inversa: o cargo mais recente primeiro. Mês e ano em cada data."],\
+"Работаю сейчас":["Trabalho aqui atualmente"],\
+"Результат цифрой: «Перевела учёт 4 юрлиц на 1С:ERP за 7 месяцев».":["Um resultado com número: “Migrei a contabilidade de 4 empresas para o SAP em 7 meses”."],\
+"Словами из вакансии: если в требованиях «1С:ERP», не пишите «программы учёта».":["Com as palavras da vaga: se os requisitos dizem “TOTVS Protheus”, não escreva “sistema contábil”."],\
+"Сократила закрытие месяца с 10 до 6 рабочих дней":["Reduzi o fechamento mensal de 10 para 6 dias úteis"],\
+"Степень и специальность":["Diploma e área"],\
+"Учёба {number}":["Formação ",["number"]],\
+"Что сделали":["O que você fez"],\
+"PDF и DOCX":["PDF e DOCX"],\
+"PDF и DOCX.":["PDF e DOCX."],\
+"В кабинете помощник задаст вопросы о ваших результатах, соберёт резюме и покажет вакансии, где оно подходит.":["Na sua conta, o assistente pergunta sobre seus resultados, monta o currículo e mostra vagas em que ele se encaixa."],\
+"в порядке":["em ordem"],\
+"Вакансии, где подойдёт это резюме":["Vagas em que este currículo se encaixa"],\
+"Версия под каждую вакансию на Standard и выше":["Uma versão para cada vaga no Standard ou superior"],\
+"Вопросы на собеседовании по вашей профессии":["Perguntas de entrevista para a sua profissão"],\
+"Вопросы о конструкторе резюме":["Perguntas sobre o criador de currículo"],\
+"Все вопросы о резюме":["Todas as perguntas sobre currículo"],\
+"Гайд":["Guia"],\
+"Должность, результаты, опыт, образование, навыки — с примерами сильных формулировок.":["Cargo, resultados, experiência, formação e habilidades, com exemplos de textos fortes."],\
+"Ещё {count, plural, one {# шаг} few {# шага} many {# шагов} other {# шага}}":["Mais ",["count","plural",{"one":["#"," etapa"],"other":["#"," etapas"]}]],\
+"Загрузить готовое":["Enviar o seu"],\
+"И сразу список вакансий, на которые с ним можно откликнуться.":["E logo as vagas às quais você pode se candidatar com ele."],\
+"Как составить резюме на работу":["Como fazer um currículo para emprego"],\
+"Компании принимают отклики через ATS: система разбирает резюме и ищет слова из вакансии. Структуру, даты и формат проверяем сразу, ключевые слова — по вакансии: вставьте ссылку или текст.":["As empresas recebem candidaturas por ATS: o sistema lê o currículo e procura palavras da vaga. Estrutura, datas e formato são verificados na hora; as palavras-chave, pela vaga: cole o link ou o texto."],\
+"Конструктор резюме · 3 шаблона":["Criador de currículo · 3 modelos"],\
+"Конструктор резюме онлайн с образцом и проверкой на ATS":["Criador de currículo online com exemplo e verificação ATS"],\
+"нужна вакансия":["falta a vaga"],\
+"Обновите резюме за один сеанс":["Atualize seu currículo de uma só vez"],\
+"одна колонка":["uma coluna"],\
+"поправить":["corrigir"],\
+"Проверка на ATS сразу.":["Verificação ATS na hora."],\
+"Проверка резюме на ATS":["Verificação ATS do currículo"],\
+"Проверки, листаются вбок":["Verificações, deslize para o lado"],\
+"Резюме из всех ваших фактов":["Um currículo com todos os seus dados"],\
+"Сильно":["Forte"],\
+"Скачать можно после регистрации: резюме сохранится в профиле, и его не придётся заполнять заново.":["O download fica disponível após o cadastro: o currículo é salvo no perfil e você não precisa preencher de novo."],\
+"Слабо":["Fraco"],\
+"Соберём резюме по вашим фактам":["Vamos montar o currículo com seus dados"],\
+"Собрать резюме в кабинете":["Criar o currículo na conta"],\
+"Создать резюме":["Criar currículo"],\
+"Составьте резюме онлайн по образцу прямо на этой странице. К каждому полю есть подсказка, как записать результат цифрой. Готовое резюме скачайте в PDF или DOCX.":["Monte o currículo online a partir do exemplo nesta página. Cada campo tem uma dica para escrever o resultado com números. Baixe o currículo pronto em PDF ou DOCX."],\
+"Структура, даты и формат проверяются по ходу; вставьте ссылку или текст вакансии — проверим и ключевые слова.":["Estrutura, datas e formato são verificados durante o preenchimento; cole o link ou o texto da vaga e verificamos também as palavras-chave."],\
+"Читаем файл…":["Lendo o arquivo…"],\
+"Что видит система":["O que o sistema vê"],\
+"Шаг за шагом.":["Passo a passo."],\
+"ATS: есть что поправить":["ATS: há algo a corrigir"],\
+"ATS: структура, даты и формат в порядке":["ATS: estrutura, datas e formato em ordem"],\
+"Вакансии, где подойдёт это резюме, — показать процент совпадения →":["Vagas em que este currículo se encaixa — ver o percentual de compatibilidade →"],\
+"Ключевые слова —":["Palavras-chave —"],\
+"по ссылке на вакансию":["pelo link da vaga"],\
+"Резюме под каждую вакансию — в Standard":["Um currículo para cada vaga, no Standard"],\
+"Скачать PDF":["Baixar PDF"],\
+"Собираем…":["Montando…"],\
+"Шаги резюме":["Etapas do currículo"],\
+"Имя Фамилия":["Nome Sobrenome"],\
+"Превью резюме":["Pré-visualização do currículo"],\
+"https://hh.ru/vacancy/… или текст вакансии":["https://www.linkedin.com/jobs/view/… ou o texto da vaga"],\
+"Вакансия из каталога: {title}":["Vaga do catálogo: ",["title"]],\
+"Проверить ключевые слова":["Verificar palavras-chave"],\
+"Проверка по вакансии":["Verificação pela vaga"],\
+"Ссылка на вакансию или её текст":["Link ou texto da vaga"],\
+"Ссылки с hh.ru и LinkedIn ищем в каталоге OpenQareer. Если вакансии там нет — вставьте её текст.":["Procuramos links do LinkedIn no catálogo do OpenQareer. Se a vaga não estiver lá, cole o texto."],\
+"3–5 главных результатов наверху":["3–5 principais resultados no topo"],\
+"Вела бухгалтерский учёт организации":["Cuidava da contabilidade da empresa"],\
+"Да: заполните шаги конструктора, у каждого поля есть подсказка и пример сильной формулировки.":["Sim: preencha as etapas do criador; cada campo tem uma dica e um exemplo de texto forte."],\
+"Да. Составлять резюме, менять шаблон и проверять его на ATS можно без регистрации. Регистрация нужна, чтобы скачать готовое резюме в PDF или DOCX.":["Sim. Você pode montar o currículo, trocar o modelo e verificá-lo para ATS sem cadastro. O cadastro é necessário para baixar o currículo em PDF ou DOCX."],\
+"Для отклика через сайты и ATS — «Строгий» (классический формат Стэнфорда: одна колонка, опыт и образование с датами) или «Современный». «Компактный» — чтобы уместиться на одну страницу.":["Para candidaturas em sites e ATS, use “Clássico” (o formato clássico de Stanford: uma coluna, experiência e formação com datas) ou “Moderno”. O “Compacto” ajuda a caber em uma página."],\
+"Если в требованиях «1С:ERP», не пишите «программы учёта» — система не поймёт, что это одно и то же.":["Se os requisitos dizem “TOTVS Protheus”, não escreva “sistema contábil”: o sistema não entende que é a mesma coisa."],\
+"Заполните шаги конструктора. Он, шаблоны и проверка на ATS бесплатны. Скачать PDF и DOCX можно после регистрации на бесплатном тарифе.":["Preencha as etapas. O criador, os modelos e a verificação ATS são gratuitos. PDF e DOCX podem ser baixados após o cadastro no plano gratuito."],\
+"Зачем регистрироваться, чтобы скачать резюме?":["Por que me cadastrar para baixar o currículo?"],\
+"Как выглядит образец резюме на работу?":["Como é um exemplo de currículo para emprego?"],\
+"Как составить резюме онлайн бесплатно?":["Como fazer um currículo online de graça?"],\
+"Какой шаблон выбрать?":["Qual modelo escolher?"],\
+"Конструктор резюме онлайн и образец резюме · OpenQareer":["Criar currículo online com exemplo · OpenQareer"],\
+"Можно ли начать с нуля, без старого резюме?":["Posso começar do zero, sem um currículo antigo?"],\
+"Можно ли составить резюме онлайн без регистрации?":["Dá para fazer um currículo online sem cadastro?"],\
+"Навыки словами из вакансии":["Habilidades com as palavras das vagas"],\
+"Образец открыт на этой странице. Это заполненное резюме главного бухгалтера в строгом шаблоне. Выберите шаблон и замените данные своими.":["O exemplo está aberto nesta página: o currículo preenchido de uma gerente de contabilidade no modelo clássico. Escolha um modelo e troque os dados pelos seus."],\
+"Одна должность в заголовке":["Um só cargo no título"],\
+"Одна колонка, без таблиц и картинок с текстом. PDF для отклика, DOCX — если просят редактируемый файл.":["Uma coluna, sem tabelas nem imagens com texto. PDF para se candidatar, DOCX se pedirem um arquivo editável."],\
+"Опыт в обратном порядке":["Experiência em ordem inversa"],\
+"Последние 10–15 лет подробно, более раннее — строкой. Месяц и год у каждой даты.":["Os últimos 10–15 anos em detalhe, o anterior em uma linha. Mês e ano em cada data."],\
+"Простой формат и проверка":["Formato simples e verificação"],\
+"Работает ли проверка на ATS без вакансии?":["A verificação ATS funciona sem vaga?"],\
+"Резюме хранится в вашем профиле: его можно править, собирать версии под вакансии и откликаться, не загружая файл заново.":["O currículo fica no seu perfil: dá para editar, criar versões para vagas e se candidatar sem enviar o arquivo de novo."],\
+"Рекрутер смотрит первый экран секунды. Глагол, что сделали, цифра.":["Quem recruta olha a primeira tela por segundos. Verbo, o que você fez, número."],\
+"Система разбирает резюме на поля — должность, опыт, даты, навыки — и ищет слова из вакансии. Таблицы, колонки и текст на картинках она часто не читает.":["O sistema divide o currículo em campos (cargo, experiência, datas, habilidades) e procura palavras da vaga. Muitas vezes não lê tabelas, colunas nem texto em imagens."],\
+"Составьте резюме онлайн бесплатно по образцу. Три шаблона, подсказки к полям, проверка на ATS. Составлять без регистрации, PDF и DOCX после неё.":["Monte um currículo online grátis a partir de um exemplo. Três modelos, dicas nos campos e verificação ATS. Escreva sem cadastro; PDF e DOCX depois."],\
+"Та, которую ищете, и словами из вакансий: «Главный бухгалтер», а не «Специалист по финансам и учёту».":["O que você procura, com as palavras das vagas: “Gerente de Contabilidade”, não “Especialista em finanças e contabilidade”."],\
+"Частично: структуру, даты и формат проверяем сразу. Ключевые слова сравниваются с требованиями, поэтому для них нужна вакансия — вставьте ссылку на неё или её текст.":["Em parte: estrutura, datas e formato são verificados na hora. As palavras-chave são comparadas com os requisitos, então precisam de uma vaga: cole o link ou o texto."],\
+"Что видит ATS в моём резюме?":["O que o ATS vê no meu currículo?"],\
+"Резюме пока не сохранилось в профиле. Попробуйте скачать ещё раз.":["O currículo ainda não foi salvo no perfil. Tente baixar de novo."],\
+"Резюме сохранено в профиле, источник — «конструктор резюме».":["Currículo salvo no perfil, origem: criador de currículo."],\
+"Браузер не дал сохранить резюме перед регистрацией. Разрешите хранение данных сайта.":["Seu navegador não deixou salvar o currículo antes do cadastro. Permita que o site armazene dados."],\
+"В тексте не нашлось требований. Вставьте текст вакансии целиком, с разделом «Требования».":["Não encontramos requisitos no texto. Cole a vaga inteira, com a seção de requisitos."],\
+"Опыт и учёбу в файле не нашли, ваш черновик на месте. Заполните шаги или загрузите другой файл.":["Não encontramos experiência nem formação no arquivo: seu rascunho continua como estava. Preencha as etapas ou envie outro arquivo."],\
+"По этой ссылке вакансию не открыть. Вставьте текст вакансии.":["Não é possível abrir a vaga por este link. Cole o texto."],\
+"Проверка не удалась. Вставьте текст вакансии.":["A verificação falhou. Cole o texto da vaga."],\
+"Резюме прочитано. Проверьте поля: где не хватает месяца и года, проверка на ATS подскажет.":["Currículo lido. Confira os campos: a verificação ATS mostra onde faltam mês e ano."],\
+"Файл не прочитался. Загрузите PDF или DOCX либо заполните шаги.":["Não foi possível ler o arquivo. Envie um PDF ou DOCX ou preencha as etapas."],\
+"Этой вакансии нет в нашей базе. Вставьте текст вакансии.":["Esta vaga não está no nosso catálogo. Cole o texto."],\
 "Вакансии от нужной суммы":["Vagas a partir deste valor"],\
 "Вилки из вакансий по городам, с выборкой и датой.":["Faixas salariais das vagas por cidade, com amostra e data."],\
 "Германия: сколько остаётся на руки":["Alemanha: quanto sobra líquido"],\

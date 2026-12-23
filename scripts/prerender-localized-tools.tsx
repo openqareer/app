@@ -16,6 +16,12 @@ import {
   type SiteLanguageCode,
 } from '../shared/siteLanguages';
 import { DICTIONARIES } from '../src/features/i18n/dictionaries';
+import { ResumeBuilderPage } from '../src/features/site/resumeBuilder/ResumeBuilderPage';
+import {
+  RESUME_BUILDER_PATH,
+  resumeBuilderDescription,
+  resumeBuilderTitle,
+} from '../src/features/site/resumeBuilder/resumeBuilderContent';
 import { SalaryCalculatorPage } from '../src/features/site/SalaryCalculatorPage';
 import { calcDescription, calcTitle } from '../src/features/site/salaryCalculatorData';
 import type { Manifest } from 'vite';
@@ -46,7 +52,22 @@ const TOOLS: readonly LocalizedTool[] = [
     description: calcDescription,
     page: () => <SalaryCalculatorPage onNavigate={() => {}} />,
   },
+  {
+    path: RESUME_BUILDER_PATH,
+    route: 'resumeBuilderRoute',
+    title: resumeBuilderTitle,
+    description: resumeBuilderDescription,
+    page: () => <ResumeBuilderPage onNavigate={() => {}} />,
+  },
 ];
+
+/** Имя файла русского документа; у двух инструментов оно не повторяет адрес. */
+export function russianDocumentFile(path: string): string {
+  if (path === '/') return 'index.html';
+  if (path === '/tools/salary-calculator') return 'salary-calculator.html';
+  if (path === RESUME_BUILDER_PATH) return 'resume-builder.html';
+  return `${path.slice(1).replace('/', '-')}.html`;
+}
 
 /**
  * Из шаблона убираются русские комментарии и картинки ссылок: свою картинку языка

@@ -1,7 +1,9 @@
 import React from 'react';
 import { DownloadSimple } from '@phosphor-icons/react';
 import { RESUME_TEMPLATES, RESUME_TEMPLATE_LABELS } from '../../../../shared/resumeBuilder/model';
-import { BUILDER_STEPS, BuilderStep } from './BuilderSteps';
+import { builderSteps, BuilderStep } from './BuilderSteps';
+import { t } from '../../../../shared/i18n/t';
+import { siteHref } from '../siteHref';
 import { ResumeSheet } from './ResumeSheet';
 import type { ResumeBuilderModel } from './useResumeBuilder';
 
@@ -9,7 +11,7 @@ const TEMPLATE_CLASS = { strict: 't1', modern: 't2', compact: 't3' } as const;
 
 function TemplatePicker({ model }: { readonly model: ResumeBuilderModel }) {
   return (
-    <div className="tpl" role="group" aria-label="Шаблон">
+    <div className="tpl" role="group" aria-label={t('Шаблон')}>
       {RESUME_TEMPLATES.map((template) => (
         <button
           key={template}
@@ -29,8 +31,8 @@ function TemplatePicker({ model }: { readonly model: ResumeBuilderModel }) {
 function StepsPanel({ model }: { readonly model: ResumeBuilderModel }) {
   return (
     <div className="rb-steps">
-      <div className="rb-step-tabs" role="tablist" aria-label="Шаги резюме">
-        {BUILDER_STEPS.map(([id, label], index) => (
+      <div className="rb-step-tabs" role="tablist" aria-label={t('Шаги резюме')}>
+        {builderSteps().map(([id, label], index) => (
           <button
             key={id}
             type="button"
@@ -76,13 +78,15 @@ function AtsSummary({ model }: { readonly model: ResumeBuilderModel }) {
         </b>
       </span>
       <p>
-        <b>{othersOk ? 'ATS: структура, даты и формат в порядке' : 'ATS: есть что поправить'}</b>
+        <b>
+          {othersOk ? t('ATS: структура, даты и формат в порядке') : t('ATS: есть что поправить')}
+        </b>
         <br />
         {keywords?.status === 'needs_vacancy' ? (
           <>
-            Ключевые слова —{' '}
+            {t('Ключевые слова —')}{' '}
             <button type="button" className="link" onClick={openVacancyField}>
-              по ссылке на вакансию
+              {t('по ссылке на вакансию')}
             </button>
           </>
         ) : (
@@ -103,7 +107,7 @@ function Downloads({ model }: { readonly model: ResumeBuilderModel }) {
         onClick={() => void model.download('pdf')}
       >
         <DownloadSimple className="ic" aria-hidden="true" />
-        {model.busy === 'pdf' ? 'Собираем…' : 'Скачать PDF'}
+        {model.busy === 'pdf' ? t('Собираем…') : t('Скачать PDF')}
       </button>
       <button
         type="button"
@@ -111,7 +115,7 @@ function Downloads({ model }: { readonly model: ResumeBuilderModel }) {
         disabled={Boolean(model.busy)}
         onClick={() => void model.download('docx')}
       >
-        {model.busy === 'docx' ? 'Собираем…' : 'DOCX'}
+        {model.busy === 'docx' ? t('Собираем…') : 'DOCX'}
       </button>
     </div>
   );
@@ -119,10 +123,10 @@ function Downloads({ model }: { readonly model: ResumeBuilderModel }) {
 
 export function ResumeEditor({ model }: { readonly model: ResumeBuilderModel }) {
   return (
-    <div className="ed" id="builder" aria-label="Конструктор резюме">
+    <div className="ed" id="builder" aria-label={t('Конструктор резюме')}>
       <div className="ed-top">
         <TemplatePicker model={model} />
-        {model.editing ? null : <span className="ps-chip">Пример</span>}
+        {model.editing ? null : <span className="ps-chip">{t('Пример')}</span>}
       </div>
       {model.editing ? <StepsPanel model={model} /> : null}
       <div className="paper">
@@ -139,10 +143,10 @@ export function ResumeEditor({ model }: { readonly model: ResumeBuilderModel }) 
         </p>
       ) : null}
       <p className="small nextj">
-        <a className="link" href="/signup?from=resume&next=match">
-          Вакансии, где подойдёт это резюме, — показать процент совпадения →
+        <a className="link" href={siteHref('/signup?from=resume&next=match')}>
+          {t('Вакансии, где подойдёт это резюме, — показать процент совпадения →')}
         </a>
-        <span>Резюме под каждую вакансию — в Standard</span>
+        <span>{t('Резюме под каждую вакансию — в Standard')}</span>
       </p>
     </div>
   );

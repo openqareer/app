@@ -1,3 +1,4 @@
+import { t } from '../i18n/t';
 import { compactBuilderResume, MONTH_YEAR, type BuilderResume } from './model';
 import { builderResumeText } from './text';
 
@@ -28,18 +29,18 @@ export interface BuilderAtsResult {
 
 function structureCheck(resume: BuilderResume): AtsCheck {
   const missing = [
-    !resume.fullName.trim() || !resume.title.trim() ? 'заголовок' : '',
-    resume.jobs.length === 0 ? 'опыт' : '',
-    resume.education.length === 0 ? 'образование' : '',
-    !resume.skills.trim() ? 'навыки' : '',
+    !resume.fullName.trim() || !resume.title.trim() ? t('заголовок') : '',
+    resume.jobs.length === 0 ? t('опыт') : '',
+    resume.education.length === 0 ? t('образование') : '',
+    !resume.skills.trim() ? t('навыки') : '',
   ].filter(Boolean);
   return {
     id: 'structure',
-    title: 'Структура',
+    title: t('Структура'),
     status: missing.length ? 'fix' : 'ok',
     detail: missing.length
-      ? `Не хватает разделов: ${missing.join(', ')}.`
-      : 'Разделы читаются системой: заголовок, опыт, образование, навыки.',
+      ? t('Не хватает разделов: {list}.', { list: missing.join(', ') })
+      : t('Разделы читаются системой: заголовок, опыт, образование, навыки.'),
   };
 }
 
@@ -48,26 +49,26 @@ function datesCheck(resume: BuilderResume): AtsCheck {
     (job) => !MONTH_YEAR.test(job.start) || (!job.current && !MONTH_YEAR.test(job.end)),
   );
   const ok = resume.jobs.length > 0 && broken.length === 0;
-  const names = broken.map((job) => job.company || job.role || 'место работы').slice(0, 3);
+  const names = broken.map((job) => job.company || job.role || t('место работы')).slice(0, 3);
   return {
     id: 'dates',
-    title: 'Даты',
+    title: t('Даты'),
     status: ok ? 'ok' : 'fix',
     detail: ok
-      ? 'У каждого места работы есть месяц и год начала и окончания.'
+      ? t('У каждого места работы есть месяц и год начала и окончания.')
       : resume.jobs.length === 0
-        ? 'Добавьте опыт с месяцем и годом начала и окончания.'
-        : `Нет месяца и года (ММ.ГГГГ): ${names.join(', ')}.`,
+        ? t('Добавьте опыт с месяцем и годом начала и окончания.')
+        : t('Нет месяца и года (ММ.ГГГГ): {list}.', { list: names.join(', ') }),
   };
 }
 
 /** Every template is one column of text with no tables or pictures. */
-const FORMAT_CHECK: AtsCheck = {
+const formatCheck = (): AtsCheck => ({
   id: 'format',
-  title: 'Формат',
+  title: t('Формат'),
   status: 'ok',
-  detail: 'Одна колонка, без таблиц и картинок с текстом.',
-};
+  detail: t('Одна колонка, без таблиц и картинок с текстом.'),
+});
 
 function normalize(value: string): string {
   return value.toLowerCase().replace(/ё/gu, 'е').replace(/\s+/gu, ' ').trim();
@@ -88,21 +89,26 @@ function keywordsCheck(resume: BuilderResume, keywords?: readonly string[]): Ats
   if (!keywords) {
     return {
       id: 'keywords',
-      title: 'Ключевые слова',
+      title: t('Ключевые слова'),
       status: 'needs_vacancy',
-      detail:
+      detail: t(
         'Вставьте ссылку или текст вакансии — покажем, каких слов из требований нет в резюме.',
+      ),
     };
   }
   const { present, missing } = matchKeywords(resume, keywords);
   return {
     id: 'keywords',
-    title: 'Ключевые слова',
+    title: t('Ключевые слова'),
     status: missing.length === 0 ? 'ok' : 'fix',
     detail:
       missing.length === 0
-        ? `Все ${present.length} слов из требований есть в резюме.`
-        : `Есть ${present.length} из ${keywords.length}. Нет: ${missing.slice(0, 8).join(', ')}.`,
+        ? t('Все {count} слов из требований есть в резюме.', { count: present.length })
+        : t('Есть {present} из {total}. Нет: {list}.', {
+            present: present.length,
+            total: keywords.length,
+            list: missing.slice(0, 8).join(', '),
+          }),
   };
 }
 
@@ -115,7 +121,7 @@ export function assessBuilderResume(
     structureCheck(resume),
     keywordsCheck(resume, keywords && keywords.length ? keywords : undefined),
     datesCheck(resume),
-    FORMAT_CHECK,
+    formatCheck(),
   ];
   return {
     checks,
