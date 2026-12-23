@@ -356,7 +356,7 @@ export function registerInterviewQuestionRoutes(
   const readIndex = options.readIndex ?? (() => loadPublicSalaryIndex(options.databasePath));
   const unavailable = 'Страница временно недоступна';
   for (const { code, translatedPaths } of SITE_LANGUAGES) {
-    if (code !== SOURCE_SITE_LANGUAGE && translatedPaths.includes(INTERVIEW_HUB_PATH))
+    if (code !== 'ru' && translatedPaths.includes(INTERVIEW_HUB_PATH))
       registerLocalizedInterviewRoutes(app, options, readIndex, code);
   }
   app.get(INTERVIEW_HUB_PATH, (_request, reply) => {

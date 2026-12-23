@@ -614,7 +614,10 @@ function ProfessionHero({
   return (
     <header className="iq-hero">
       <p className="ps-label">
-        {t('Собеседование · {profession}', { profession: profession.label.toLowerCase() })}
+        {t('Собеседование · {profession}', {
+          // Строчными — только по-русски: в немецком название профессии пишется с прописной.
+          profession: isSource() ? profession.label.toLowerCase() : profession.label,
+        })}
       </p>
       <h1>
         {t('Вопросы на собеседовании {genitive} и ответы на них', {
