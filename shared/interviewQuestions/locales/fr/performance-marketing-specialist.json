@@ -1,0 +1,204 @@
+{
+  "slug": "performance-marketing-specialist",
+  "label": "Traffic Manager",
+  "questions": [
+    {
+      "id": "channels",
+      "kind": "professional",
+      "question": "Sur quels canaux publicitaires avez-vous travaillé et comment décidez-vous où investir ?",
+      "checks": "Expérience des canaux et capacité à choisir sur des données plutôt que par habitude.",
+      "strong": "« Google Ads, Meta Ads, LinkedIn Ads, TikTok Ads et Microsoft Ads. Je choisis selon l’audience et le coût de l’action visée : un nouveau canal est testé avec 10 à 15 % du budget mensuel et un critère de réussite, un coût par lead au plus 20 % au-dessus de la cible. Je ne fais monter en charge que ce qui respecte le plan deux semaines de suite. »",
+      "weak": "« Je lance partout et je regarde où le clic est le moins cher. »",
+      "topic": "canaux et plateformes publicitaires"
+    },
+    {
+      "id": "metrics",
+      "kind": "professional",
+      "question": "Quels indicateurs jugez-vous essentiels et comment distinguez-vous un bon résultat d’un mauvais ?",
+      "checks": "Comptez-vous l’argent de l’entreprise et pas seulement les clics ?",
+      "strong": "« En e-commerce, la part des dépenses publicitaires dans le chiffre d’affaires et le ROAS ; pour les services, le coût du lead qualifié et le coût par vente. Pour un abonnement, le CAC face à la LTV et le délai de retour. CTR et CPC me servent au diagnostic, pas d’objectif. Par exemple, si la part publicitaire est à 18 % pour 15 % prévus, j’analyse les campagnes par groupe et je coupe les déficitaires. »",
+      "weak": "« L’essentiel, c’est un clic pas cher et un CTR élevé. »",
+      "topic": "indicateurs : CPA, ROAS, CAC"
+    },
+    {
+      "id": "analytics",
+      "kind": "professional",
+      "question": "Comment paramétrez-vous l’analytics pour voir le rendement réel de la publicité ?",
+      "checks": "Savez-vous suivre la donnée jusqu’à la vente et vérifier la qualité du tracking ?",
+      "strong": "« Je marque toutes les annonces avec des UTM, je configure les conversions dans GA4 avec Google Tag Manager, dans le respect du consentement, et je transmets les leads avec leur identifiant au CRM. Pour les appels, du call tracking. Je rapproche chaque semaine les données avec le CRM : au-delà de 10 % d’écart, je cherche une erreur de marquage ou des doublons. »",
+      "weak": "« Je regarde les statistiques dans les régies. »",
+      "topic": "analytics, marquage, mesure de bout en bout"
+    },
+    {
+      "id": "optimization",
+      "kind": "professional",
+      "question": "Comment optimisez-vous une campagne qui fait moins bien que prévu ?",
+      "checks": "De la méthode, du diagnostic à l’action.",
+      "strong": "« Je remonte le tunnel : impressions, clics, leads, ventes. CTR faible : je revois la création et l’audience ; bons clics sans leads : la page et le formulaire ; beaucoup de leads sans ventes : la qualité et les motifs de refus. Je change une seule chose par groupe, j’attends 5 à 7 jours ou 30 à 50 conversions et je compare. J’ajoute des mots-clés négatifs et je revois les enchères et les stratégies. »",
+      "topic": "optimisation, enchères, stratégies automatiques"
+    },
+    {
+      "id": "ab-tests",
+      "kind": "professional",
+      "question": "Comment testez-vous les créations, les audiences et les landing pages ?",
+      "checks": "Savez-vous construire des tests sans conclure sur le hasard ?",
+      "strong": "« Je fixe à l’avance l’hypothèse et la métrique et je teste un facteur à la fois. Les créations tournent dans un même groupe à budget égal jusqu’à 30 à 50 conversions chacune ou 2 à 3 fois le coût cible dépensé. Pour les pages, un test A/B avec un échantillon suffisant. Je consigne les résultats dans un tableau d’hypothèses pour ne pas répéter les échecs. »",
+      "topic": "tests A/B et conversion"
+    },
+    {
+      "id": "budget",
+      "kind": "professional",
+      "question": "Comment planifiez-vous et répartissez-vous le budget publicitaire ?",
+      "checks": "Maîtrisez-vous le plan média et le pilotage de la dépense au fil du mois ?",
+      "strong": "« Je pars de l’objectif de leads ou de ventes et du coût cible : le budget est le volume multiplié par le coût. Je répartis entre canaux d’après les résultats passés et je garde 10 à 15 % pour les tests. Chaque semaine, je compare dépense et résultat et je réalloue entre campagnes en cas d’écart. Le lundi, j’envoie à mon responsable l’estimation de dépense à fin de mois. »",
+      "topic": "budget et plan média"
+    },
+    {
+      "id": "creatives",
+      "kind": "professional",
+      "question": "Comment travaillez-vous les créations et qu’est-ce qui rend une annonce efficace ?",
+      "checks": "Comprenez-vous le lien entre message, audience et étape du tunnel ?",
+      "strong": "« Je pars des questions et objections des clients, tirées des ventes et des avis. J’écris 3 à 5 versions : bénéfice, preuve, offre limitée dans le temps. Pour les vidéos et bannières, je brief le designer avec une hypothèse et une métrique. Je fais monter les meilleures créations et je les renouvelle au bout de 3 à 4 semaines, avant que l’audience se lasse, avec une fréquence au-delà de 3 ou 4. »",
+      "topic": "créations publicitaires"
+    },
+    {
+      "id": "retargeting",
+      "kind": "professional",
+      "question": "Comment utilisez-vous le retargeting et la base clients ?",
+      "checks": "Pensez-vous au retour des clients et pas seulement à l’acquisition ?",
+      "strong": "« Je crée des segments par comportement : produit consulté, panier abandonné, achat il y a un mois. Chacun a son message et sa fréquence. Avec le consentement requis, j’importe la base dans les régies et je construis des audiences similaires à partir des meilleurs clients. J’exclus ceux qui ont déjà payé pour ne pas gaspiller. Le retargeting représente 15 à 20 % du budget, avec une rentabilité 2 à 3 fois supérieure aux campagnes à froid. »",
+      "topic": "retargeting et CRM marketing"
+    },
+    {
+      "id": "lead-quality",
+      "kind": "professional",
+      "question": "Les leads sont nombreux mais les commerciaux se plaignent de leur qualité. Que faites-vous ?",
+      "checks": "Répondez-vous du résultat après la demande et pas seulement avant ?",
+      "strong": "« Je demande un export du CRM avec motifs de refus et sources, et je regarde par campagne et par audience. J’ajoute une question qualifiante au formulaire, j’exclus les emplacements et requêtes qui produisent de mauvais leads et je remonte les conversions hors ligne aux régies pour que l’algorithme optimise sur les ventes. Point hebdomadaire avec les commerciaux sur 20 à 30 leads. »",
+      "weak": "« J’explique que mon KPI, c’est le nombre de leads. »",
+      "topic": "qualité des leads et travail avec les ventes"
+    },
+    {
+      "id": "reporting",
+      "kind": "professional",
+      "question": "Quels rapports préparez-vous pour un responsable ou un client ?",
+      "checks": "Savez-vous montrer des conclusions et des décisions plutôt que des tableaux ?",
+      "strong": "« Un rapport hebdomadaire d’une page : dépense, leads, coût, ventes, écart au plan et trois actions pour la semaine. Le mensuel détaille les canaux, les hypothèses et les résultats de tests. Le tableau de bord sous Looker Studio s’actualise seul ; à mon responsable, je n’envoie que les conclusions. »",
+      "topic": "reporting et tableaux de bord"
+    },
+    {
+      "id": "ad-marking",
+      "kind": "professional",
+      "question": "Que savez-vous des règles sur les traceurs publicitaires et la transparence des annonces, et comment les respectez-vous ?",
+      "checks": "Connaissez-vous les règles applicables à la publicité en ligne et les risques en cas de manquement ?",
+      "strong": "« Les traceurs publicitaires ne sont déposés qu’avec le consentement de la personne, et refuser doit être aussi simple qu’accepter. Je vérifie que la plateforme de gestion du consentement transmet bien le choix aux outils de mesure et aux régies. Les contenus sponsorisés et les partenariats sont clairement identifiés comme tels. La base légale et la conservation des données sont vues avec le DPO, et ce contrôle fait partie de la check-list de lancement. »",
+      "topic": "conformité publicitaire et consentement"
+    },
+    {
+      "id": "sudden-drop",
+      "kind": "professional",
+      "question": "Un mercredi, les résultats d’une campagne chutent brutalement. Que faites-vous les deux premières heures ?",
+      "checks": "Sang-froid et ordre des vérifications.",
+      "strong": "« Je vérifie dans l’ordre : campagnes arrêtées et budget restant, annonces refusées, site et formulaire en état de marche, marquage et conversions toujours actifs dans l’analytics. Puis les causes externes : jours fériés, concurrents, évolution des enchères. Si la régie est en cause, je contacte son support. Dans l’heure, j’informe mon responsable de ce que l’on sait et de ce que je vérifie. »",
+      "topic": "diagnostic d’une chute de performance"
+    },
+    {
+      "id": "scaling",
+      "kind": "experience",
+      "question": "Racontez comment vous avez fait monter une campagne en charge sans perdre en efficacité.",
+      "checks": "Savez-vous croître sans dégrader la rentabilité ?",
+      "strong": "« Pour une boutique en ligne avec 8 000 € de budget mensuel et une part publicitaire de 14 %, nous sommes montés en quatre mois à 24 000 € à 17 %. J’augmentais le budget de 20 % par semaine, j’ajoutais des audiences et des formats et je suivais le coût marginal. Quand la part a dépassé 18 %, nous avons arrêté et ramené le budget au niveau où la rentabilité tenait. »"
+    },
+    {
+      "id": "wasted-budget",
+      "kind": "experience",
+      "question": "Parlez-moi d’une fois où du budget a été dépensé pour rien. Qu’en avez-vous retenu ?",
+      "checks": "Maturité face à l’erreur.",
+      "strong": "« J’ai lancé une campagne sur une audience large sans exclusions : 3 000 € dépensés en une semaine pour des leads de faible qualité. Je l’ai arrêtée au troisième jour de vérification avec les commerciaux. Désormais, je lance avec un plafond quotidien, je contrôle les 50 premiers leads avec un commercial et je ne poursuis qu’ensuite. »",
+      "weak": "« Cela ne m’est jamais arrivé » ou « C’est le site du client qui était en cause »."
+    },
+    {
+      "id": "best-result",
+      "kind": "experience",
+      "question": "Quel est votre meilleur résultat, et qu’y avez-vous fait personnellement ?",
+      "checks": "Effet sur le chiffre et contribution personnelle.",
+      "strong": "« J’ai fait passer le coût par lead d’un service B2B de 64 à 38 € en six mois, avec 35 % de volume en plus. J’ai reconstruit la structure des campagnes par requêtes et segments, exclu les emplacements sans valeur et mis en place la remontée des conversions hors ligne. Le résultat est confirmé par les paiements enregistrés dans le CRM. »"
+    },
+    {
+      "id": "why-company",
+      "kind": "motivation",
+      "question": "Pourquoi voulez-vous être Traffic Manager chez nous en particulier ?",
+      "checks": "Compréhension du produit, du marché et des raisons de l’intérêt.",
+      "strong": "« Vous devez augmenter le flux de demandes et vous avez des données et un CRM qui permettent d’optimiser sur les ventes. J’ai travaillé sur un produit comparable et je sais quels canaux apportent des leads de qualité sur ce créneau. Je veux travailler là où le résultat se mesure en ventes, et je vois ces indicateurs chez vous. »"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Pourquoi quittez-vous votre poste actuel ?",
+      "checks": "Allez-vous vers quelque chose plutôt que de fuir ?",
+      "strong": "« J’ai porté la publicité au point où la croissance est limitée par le marché. Je veux travailler avec des budgets plus importants, plusieurs canaux et une mesure de bout en bout. Je vois chez vous de quoi progresser en échelle comme en expertise. »",
+      "weak": "« Je suis mal payé et on ne me donne pas de budget. »"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Quelles sont vos prétentions salariales ?",
+      "checks": "Connaissez-vous le marché et comment évaluez-vous votre valeur ?",
+      "strong": "Appuyez-vous sur les fourchettes publiées pour votre ville et votre niveau, en tenant compte des budgets gérés et du mode de rémunération. Donnez une fourchette et expliquez-la : « Je tiens compte des budgets que je pilote et de mes résultats sur le coût par lead. » Si une part dépend des résultats, demandez les conditions.",
+      "weak": "« Vous payez combien ? » ou un chiffre sans explication."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Quel indicateur montre le mieux l’efficacité de la publicité d’une boutique en ligne ?",
+      "options": [
+        "Le CTR et le nombre de clics",
+        "La part des dépenses publicitaires dans le chiffre d’affaires ou le ROAS, rapportés au plan",
+        "Le nombre d’impressions"
+      ],
+      "correct": 1,
+      "explain": "Ces indicateurs relient la dépense au chiffre d’affaires ; clics et impressions ne décrivent que l’activité."
+    },
+    {
+      "question": "Les leads sont nombreux mais les commerciaux jugent leur qualité mauvaise. Que faites-vous ?",
+      "options": [
+        "J’augmente le budget pour en avoir encore plus",
+        "J’examine dans le CRM les motifs de refus par source, je coupe les sources faibles et je remonte les conversions hors ligne aux régies",
+        "Je dis que ma mission s’arrête aux leads"
+      ],
+      "correct": 1,
+      "explain": "Il faut répondre des ventes et non des formulaires : la qualité ne se voit que dans le CRM."
+    },
+    {
+      "question": "Comment bien tester deux versions d’une annonce ?",
+      "options": [
+        "Diffuser une version une semaine, puis l’autre",
+        "En même temps, dans les mêmes conditions, avec un seul facteur modifié et assez de conversions",
+        "Changer à la fois le texte, l’image et l’audience",
+        "Retenir la version préférée de l’équipe"
+      ],
+      "correct": 1,
+      "explain": "Des conditions égales et un seul facteur donnent un résultat comparable au lieu d’un écart dû au hasard."
+    },
+    {
+      "question": "Qu’est-ce qui est indispensable avant de déposer des traceurs publicitaires sur un visiteur en France ?",
+      "options": [
+        "Seulement l’accord du client annonceur sur le texte",
+        "Le consentement du visiteur, avec un refus aussi simple que l’acceptation",
+        "Un site distinct pour chaque campagne"
+      ],
+      "correct": 1,
+      "explain": "Sans consentement valable, les traceurs publicitaires exposent l’entreprise à des sanctions et faussent la confiance."
+    },
+    {
+      "question": "La dépense hebdomadaire d’une campagne monte de 40 % pour autant de leads. Par quoi commencez-vous ?",
+      "options": [
+        "Je ne change rien et j’attends une semaine",
+        "Je vérifie les changements dans les campagnes, les enchères, le marquage et le site, puis je limite le budget des groupes inefficaces",
+        "J’augmente les enchères pour reprendre les positions"
+      ],
+      "correct": 1,
+      "explain": "On cherche d’abord la cause, puis on limite les pertes au lieu d’accroître la dépense."
+    }
+  ]
+}

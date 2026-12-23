@@ -1111,6 +1111,10 @@
 "Неверные данные разбора.":["The review data is invalid."],\
 "Обновите список записей.":["Refresh the list of recordings."],\
 "Проверьте тренировку.":["Check the practice session."],\
+"OpenQareer: вопросы на собеседовании с разбором ответов":["OpenQareer: interview questions with answer breakdowns"],\
+"Вопросы на собеседовании":["Interview questions"],\
+"Вопросы на собеседовании по профессиям":["Interview questions by profession"],\
+"Главная":["Home"],\
 "Неверные данные завершения записи.":["The recording couldn’t be finished: some of the data is invalid."],\
 "Неверный источник записи.":["The recording source is invalid."],\
 "Ключ записи недействителен.":["The recording key isn’t valid."],\
@@ -1332,10 +1336,8 @@
 "В этом разделе сейчас нет вакансий":["There are no jobs in this section right now"],\
 "Вакансии":["Jobs"],\
 "Вакансии {role} в {place}":[["role"]," jobs in ",["place"]],\
-"Вопросы на собеседовании":["Interview questions"],\
 "Вопросы на собеседовании {role}":["Interview questions for ",["role"]],\
 "Все":["All"],\
-"Главная":["Home"],\
 "Другие вакансии в {place}":["Other jobs in ",["place"]],\
 "Загрузить резюме":["Upload resume"],\
 "Зарплаты {role} по городам":[["role"]," salaries by city"],\
@@ -5751,6 +5753,90 @@
 "Сохранить адрес":["Save email"],\
 "Укажите новый адрес и текущий пароль.":["Enter the new email and your current password."],\
 "указанный адрес":["the address you gave"],\
+" — тренажёр с ИИ в Standard.":[" — AI interview practice in Standard."],\
+"«Расскажите о случае, когда…» — ответ по методу STAR":["“Tell me about a time when…” — answer with the STAR method"],\
+"[i] из [n]":["[i] of [n]"],\
+"{base} с ответами":[["base"]," and answers"],\
+"{count, plural, one {# вакансии} few {# вакансий} many {# вакансий} other {# вакансий}}":[["count","plural",{"one":["#"," job posting"],"other":["#"," job postings"]}]],\
+"{count, plural, one {# вопрос} few {# вопроса} many {# вопросов} other {# вопроса}}":[["count","plural",{"one":["#"," question"],"other":["#"," questions"]}]],\
+"{open} вопросов с разбором ответа открыты сразу, ещё {locked} после бесплатной регистрации.":[["open"]," questions with answer breakdowns are open right away, ",["locked"]," more after free sign-up."],\
+"{open} вопросов с разбором ответа открыты сразу.":[["open"]," questions with answer breakdowns are open right away."],\
+"{open} вопросов с разбором ответа.":[["open"]," questions with answer breakdowns."],\
+"{open} вопросов с разбором открыты сразу, ещё {locked} — после бесплатной регистрации.":[["open"]," questions with breakdowns are open right away, ",["locked"]," more after free sign-up."],\
+"{open} вопросов с разбором открыты сразу.":[["open"]," questions with breakdowns are open right away."],\
+"Верно [score] из [n]":["[score] of [n] correct"],\
+"Верно.":["Correct."],\
+"Вопросы и ответы о собеседовании":["Questions and answers about interviews"],\
+"Вопросы на собеседовании {genitive}":[["genitive"],": interview questions"],\
+"Вопросы на собеседовании {genitive} и ответы на них":[["genitive"],": interview questions and answers"],\
+"Вопросы на собеседовании и ответы по профессиям":["Interview questions and answers by profession"],\
+"Вопросы на собеседовании и ответы по профессиям · OpenQareer":["Interview questions and answers by profession · OpenQareer"],\
+"Вопросы по другим профессиям":["Questions for other professions"],\
+"Вопросы после регистрации":["Questions available after sign-up"],\
+"Вопросы составила редакция OpenQareer по темам из требований вакансий: что работодатели просят, то и проверяют на собеседовании.":["The OpenQareer editorial team wrote these questions around the topics in job requirements: what employers ask for is what they check in the interview."],\
+"Вопросы составила редакция OpenQareer по темам, которые чаще всего встречаются в требованиях вакансий каталога за {days} дней: что работодатели просят, то и проверяют на собеседовании. У каждого вопроса указано, в скольких вакансиях встречается тема, у страницы — выборка и дата замера.":["The OpenQareer editorial team wrote these questions around the topics that appear most often in the requirements of catalog job postings over ",["days"]," days: what employers ask for is what they check in the interview. Each question shows how many job postings mention the topic, and each page shows the sample and the measurement date."],\
+"Все открытые":["All open"],\
+"Все профессии":["All professions"],\
+"Выберите профессию, прочитайте разборы вопросов и пройдите тест самопроверки из 5 вопросов. Для подготовки под конкретную вакансию есть тренажёр, он доступен в Standard и выше.":["Pick a profession, read the question breakdowns and take the 5-question self-check. To prepare for a specific job there is a practice tool, available in Standard and higher."],\
+"Выберите свою профессию":["Choose your profession"],\
+"Для каких профессий есть вопросы?":["Which professions have questions?"],\
+"Для профессий, по которым в каталоге достаточно вакансий с полным текстом требований — от {min} описаний. Список растёт по мере вычитки новых профессий.":["Professions for which the catalog has enough job postings with the full requirements text — at least ",["min"]," descriptions. The list grows as new professions are reviewed."],\
+"Ещё [questions] с разбором — после бесплатной регистрации. Тренажёр с ИИ под конкретную вакансию — в Standard.":["[questions] more with breakdowns — after free sign-up. AI practice for a specific job is in Standard."],\
+"Ещё {questions} с разбором ответа":[["questions"]," more with answer breakdowns"],\
+"Знания и инструменты из требований вакансий":["Knowledge and tools from job requirements"],\
+"ИИ разберёт ваш ответ по тем же критериям, что и работодатель. Тренажёр — в Standard.":["AI reviews your answer by the same criteria an employer uses. Practice is in Standard."],\
+"Итог":["Result"],\
+"К каждому вопросу показано, что проверяет работодатель и как звучит сильный ответ.":["Every question shows what the employer is checking and what a strong answer sounds like."],\
+"Как отвечать на вопросы на собеседовании?":["How should I answer interview questions?"],\
+"Как подготовиться к собеседованию?":["How do I prepare for an interview?"],\
+"Какие вопросы задают на собеседовании {genitive} и как отвечать. {open} из {total} вопросов с разбором ответа открыты.":[["genitive"],": which questions come up in the interview and how to answer them. ",["open"]," of ",["total"]," questions with answer breakdowns are open."],\
+"Какие вопросы задают на собеседовании и как на них отвечать. Вопросы сверены с требованиями реальных вакансий. У каждого показано, что им проверяют и как звучит сильный ответ, а в конце есть тест на 5 вопросов. Выберите профессию, и вопросы откроются сразу, без регистрации.":["Which questions come up in interviews and how to answer them. The questions are matched against the requirements of real job postings. Each one shows what it checks and what a strong answer sounds like, and there is a 5-question test at the end. Pick a profession and the questions open right away, no sign-up."],\
+"Какие вопросы задают на собеседовании по вашей профессии и как на них отвечать. Разбор сильного ответа, тест без регистрации. Темы сверены с вакансиями.":["Which questions come up in interviews for your profession and how to answer them. Strong-answer breakdowns and a test with no sign-up."],\
+"Какие вопросы задают на собеседовании?":["Which questions are asked in an interview?"],\
+"мотивация":["motivation"],\
+"Мотивация":["Motivation"],\
+"Мотивация и деньги":["Motivation and money"],\
+"Найти профессию":["Find a profession"],\
+"Найти профессию, например «бухгалтер»":["Find a profession, for example “accountant”"],\
+"Нет: первые {open} вопросов с разбором и тест самопроверки открыты. Регистрация нужна для остальных вопросов профессии; тренажёр под конкретную вакансию — в Standard и выше.":["No: the first ",["open"]," questions with breakdowns and the self-check test are open. Sign-up is needed for the rest of the questions for a profession; practice for a specific job is in Standard and higher."],\
+"Нужна ли регистрация?":["Do I need to sign up?"],\
+"Ожидания по зарплате с опорой на рынок":["Salary expectations grounded in the market"],\
+"Ответы проверяются сразу":["Answers are checked instantly"],\
+"открываются после бесплатной регистрации. Первые {open} — на этой странице целиком.":["open after free sign-up. The first ",["open"]," are on this page in full."],\
+"Открыть все вопросы с разбором — бесплатно":["Open all questions with breakdowns — free"],\
+"Открыть ещё {count} бесплатно":["Open ",["count"]," more for free"],\
+"Открыть остальные вопросы":["Open the remaining questions"],\
+"Откуда эти вопросы?":["Where do these questions come from?"],\
+"Отрепетировать ответ":["Practice the answer"],\
+"Отрепетировать ответ в тренажёре":["Practice the answer in the trainer"],\
+"Отрепетировать ответы под вашу профессию":["Practice answers for your profession"],\
+"Перейти к тренажёру":["Go to practice"],\
+"По этой профессии":["For this profession"],\
+"Подготовка к собеседованию под вакансию":["Prepare for an interview for a specific job"],\
+"Показать все профессии":["Show all professions"],\
+"после регистрации":["after sign-up"],\
+"Почему уходите и почему к нам":["Why are you leaving and why us"],\
+"про опыт":["experience"],\
+"Про опыт":["Experience"],\
+"Проверьте себя · без регистрации":["Check yourself · no sign-up"],\
+"Профессиональные":["Professional"],\
+"профессиональный":["professional"],\
+"Сильнее вариант [k].":["Option [k] is stronger."],\
+"Сильный ответ":["Strong answer"],\
+"Слабый ответ":["Weak answer"],\
+"Собеседование · {profession}":["Interview · ",["profession"]],\
+"Собеседование · вопросы по профессиям":["Interview · questions by profession"],\
+"Составить резюме онлайн с проверкой на ATS":["Build a resume online with an ATS check"],\
+"Темы сверены с требованиями {vacancies}.":["Topics are matched against the requirements of ",["vacancies"],"."],\
+"Тип вопросов":["Question type"],\
+"Тренажёр задаёт вопросы из требований выбранной вакансии, разбирает ваш ответ и собирает истории по методу STAR из вашего опыта. Тренажёр — в Standard и выше.":["The practice tool asks questions from the requirements of the job you chose, reviews your answer and collects STAR stories from your experience. Practice is in Standard and higher."],\
+"Тренажёр задаст вопросы по требованиям любой вакансии.":["The practice tool asks questions based on the requirements of any job."],\
+"Тренажёр с ИИ разберёт ваши ответы под конкретную вакансию — в Standard.":["AI practice reviews your answers for a specific job — in Standard."],\
+"Тренажёр собеседования":["Interview practice"],\
+"У каждого вопроса показано, что им проверяют, и как звучит сильный ответ; у части есть слабый ответ для сравнения. На вопросы про опыт отвечайте по методу STAR, то есть ситуация, задача, действие, результат.":["Every question shows what it checks and what a strong answer sounds like; some also show a weak answer for comparison. Answer experience questions with the STAR method: situation, task, action, result."],\
+"Частые профессии из разных сфер":["Common professions from different fields"],\
+"Четыре типа. Профессиональные проверяют знания и инструменты из требований вакансий. Вопросы про опыт звучат как «Расскажите о случае, когда…». Вопросы о мотивации выясняют, почему вы уходите и почему идёте к этому работодателю. Вопросы про деньги касаются зарплатных ожиданий.":["Four types. Professional questions check the knowledge and tools named in job requirements. Experience questions sound like “Tell me about a time when…”. Motivation questions find out why you are leaving and why you want this employer. Money questions are about salary expectations."],\
+"Что проверяют:":["What they check:"],\
 "Новые вакансии из открытого каталога":["New jobs from the open catalog"],\
 "Присылать новые по моей профессии":["Email me new jobs for my profession"],\
 "Войдите, чтобы узнать процент":["Sign in to see your match"],\

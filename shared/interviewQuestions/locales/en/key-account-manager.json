@@ -1,0 +1,200 @@
+{
+  "slug": "key-account-manager",
+  "label": "Key Account Manager",
+  "questions": [
+    {
+      "id": "account-plan",
+      "kind": "professional",
+      "question": "How do you build an account plan for a key customer?",
+      "checks": "Whether you run the account to a strategy rather than just reacting to orders.",
+      "strong": "“I start with a picture of the customer: their goals for the year, how they buy, who decides, our share of their spend and the competitors. Then I set goals for the year: share up from 22% to 35%, two new categories, a 24-month contract. Each goal gets steps, dates and internal owners. Quarterly I check progress and update.”",
+      "weak": "“I take orders, process them and keep the customer happy.”",
+      "topic": "key account planning"
+    },
+    {
+      "id": "segmentation",
+      "kind": "professional",
+      "question": "How do you decide which customers in your portfolio are truly key?",
+      "checks": "Whether you prioritize by profit contribution rather than noise level.",
+      "strong": "“I look at three things: purchase volume, margin and growth potential. The customers who make up 80% of turnover are key, but I also pick a few growing ones worth developing now. Every six months I review the list, moving some to standard service and promoting others. Time follows: visits and a plan for key accounts, standard support for the rest.”",
+      "topic": "segmentation and prioritization"
+    },
+    {
+      "id": "negotiations",
+      "kind": "professional",
+      "question": "How do you prepare to negotiate an annual contract with a large customer?",
+      "checks": "Whether you can negotiate rather than just concede.",
+      "strong": "“I settle three things in advance: what I want, what I can give and where my limit is. I gather data on the customer: volumes, trends, competitors, current terms. I agree discount and payment term limits internally. In the meeting I learn their priorities first, then offer a package rather than separate concessions: volume for price, upfront payment for terms.”",
+      "weak": "“I see what the customer asks for and try not to lose them.”",
+      "topic": "negotiation and contracts"
+    },
+    {
+      "id": "growth",
+      "kind": "professional",
+      "question": "How do you grow a key account that already buys your core offering?",
+      "checks": "Whether you find new growth inside an existing customer.",
+      "strong": "“I look for what they buy elsewhere and why. I map their divisions: where we're in and where we're not. When I meet a new division head, I show a case from a neighboring one. Last year I got a customer into two more categories and revenue grew 27% without margin falling.”",
+      "topic": "account growth"
+    },
+    {
+      "id": "discount",
+      "kind": "professional",
+      "question": "A customer demands a 15% discount or they'll move to a competitor. What do you do?",
+      "checks": "Whether you protect margin and can tell a bluff from a real threat.",
+      "strong": "“First I check whether there really is a competing offer and compare terms: lead times, service, warranty. I calculate what we lose with the discount and if they leave. I don't discount for nothing: I offer a trade for volume, contract length or payment terms. If they really are going and the account is profitable, I bring in my manager and find a solution that stays profitable.”",
+      "weak": "“I give the discount because the customer is important.”",
+      "topic": "margin and pricing"
+    },
+    {
+      "id": "stakeholders",
+      "kind": "professional",
+      "question": "Who do you build relationships with at the customer, and why?",
+      "checks": "Whether you can connect at several levels and avoid depending on one person.",
+      "strong": "“I work at three levels: procurement, product users and the executive who makes strategic decisions. Each cares about different things: procurement about price and terms, users about quality and delivery, the executive about business results. I keep a contact map and check for blind spots quarterly. If someone leaves, we still have someone to call.”",
+      "topic": "multi-level relationships"
+    },
+    {
+      "id": "lost-key-client",
+      "kind": "experience",
+      "question": "Tell me about a key account you lost or nearly lost",
+      "checks": "Honesty and the ability to analyze causes and learn.",
+      "strong": "“A retail chain worth 12% of my turnover started shifting purchases to a competitor. I realized we'd been late with shipments in peak weeks without warning them. I agreed a schedule and a named owner with logistics and sent the customer a weekly status. Volume recovered within a quarter, and I kept the lesson: spot the problem before the customer complains.”"
+    },
+    {
+      "id": "cross-functional",
+      "kind": "professional",
+      "question": "How do you get logistics, production and finance to deliver on promises to customers?",
+      "checks": "Whether you can lead without formal authority inside the company.",
+      "strong": "“Before promising anything I confirm dates and volumes with production and logistics instead of guessing. I discuss payment terms and limits with finance in advance. I hold a short weekly meeting with internal teams on large orders. When I need a fast decision, I show what's at stake: contract value and term.”",
+      "topic": "working with internal teams"
+    },
+    {
+      "id": "receivables",
+      "kind": "professional",
+      "question": "How do you manage receivables on your accounts?",
+      "checks": "Whether you understand a sale ends when the money arrives.",
+      "strong": "“Weekly I check the aging report and flag customers more than five days late. I call before it goes to finance and find the cause: paperwork, budget, a quality dispute. For problem accounts I agree a payment schedule and limit shipments. Overdue balances in my portfolio are under 3% of turnover.”",
+      "topic": "accounts receivable"
+    },
+    {
+      "id": "tenders",
+      "kind": "professional",
+      "question": "How do you take part in tenders and RFPs from large customers?",
+      "checks": "Whether you can win formal procurement, not just send a price.",
+      "strong": "“If I know about a tender early, I try to shape the requirements: meet the customer and learn their criteria. I write the response to the scoring criteria, not our standard package. Every proposal has price, timeline, warranty and references. I won four of my last ten tenders, and for the rest I asked for feedback and adjusted.”",
+      "topic": "tenders and RFPs"
+    },
+    {
+      "id": "forecast",
+      "kind": "professional",
+      "question": "How do you forecast quarterly sales for your portfolio?",
+      "checks": "Whether your results are predictable for your manager and finance.",
+      "strong": "“For each customer I take a year of order history, seasonality, known projects and risks. I build base, upside and conservative scenarios. Monthly I compare plan with actual, explain variances and adjust actions. Over the past year my quarterly forecast was never more than 7% off.”",
+      "topic": "sales forecasting and planning"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "What earnings are you expecting, and how do you feel about a bonus tied to account revenue?",
+      "checks": "Whether your expectations are realistic and you understand the incentive plan.",
+      "strong": "“For an account role I want a fixed salary and a bonus tied to profit, not just volume. I base my range on published figures for my level and on my results: portfolio revenue and growth over two years. I'd ask how my predecessor's portfolio moved so I can judge the real target.”",
+      "weak": "“I want what I got before, plus whatever you add on top.”"
+    },
+    {
+      "id": "why-kam",
+      "kind": "motivation",
+      "question": "Why do you want to manage key accounts rather than win new business?",
+      "checks": "Whether you understand the role and suit long-term customer work.",
+      "strong": "“I like owning a large portfolio over several years and watching the relationships grow. I did new business for three years and know how expensive a customer is to win, so I value retention. In key accounts I'm drawn to strategy and complex multi-stakeholder negotiation more than deal volume.”",
+      "weak": "“I want a quiet job with customers already in place.”"
+    },
+    {
+      "id": "biggest-deal",
+      "kind": "experience",
+      "question": "Tell me about the largest contract you've won or renewed",
+      "checks": "Scale of responsibility and your real role.",
+      "strong": "“A $2 million annual contract with a national retail chain. Negotiations took four months and involved procurement, legal and their commercial director. I held the price by agreeing capped deferred payment and a two-year term. My part was the numbers, internal approvals and running the customer meetings.”"
+    },
+    {
+      "id": "conflict-client",
+      "kind": "experience",
+      "question": "Tell me about a conflict with a customer and how you resolved it",
+      "checks": "Keeping the relationship under pressure.",
+      "strong": "“A customer received a defective batch and demanded compensation and termination. I went to the warehouse that day, checked the batch with their specialist, agreed a replacement in three days and a discount on the next order. We avoided termination, then changed our own inspection so defects didn't reach them.”"
+    },
+    {
+      "id": "crm",
+      "kind": "professional",
+      "question": "Which systems do you manage accounts in, and how do you report to your manager?",
+      "checks": "Record-keeping discipline and the ability to show data.",
+      "strong": "“I've used Salesforce, HubSpot and SAP. Every meeting and commitment goes into the CRM the same day. On Monday I send my manager a short report: revenue against plan, changes at each key account, risks and what I need from leadership. Any colleague can open a record and see what's happening.”",
+      "topic": "CRM and account records"
+    },
+    {
+      "id": "why-us",
+      "kind": "motivation",
+      "question": "Why do you want to work with our key accounts?",
+      "checks": "Whether you understand the company's market and customers.",
+      "strong": "“You supply equipment to national chains, and I have seven years with chain customers in an adjacent category. I know how they buy and their timelines, so I can get to working questions fast. I'm interested that you're launching a new line, and I'd like to help roll it out with customers.”"
+    },
+    {
+      "id": "new-contact",
+      "kind": "experience",
+      "question": "How have you taken over a key account portfolio from a predecessor?",
+      "checks": "Whether you can step into existing relationships quickly without losing trust.",
+      "strong": "“In the first two weeks I studied each account's history: contracts, disputes, shipments. My predecessor and manager introduced me to the customers. In meetings I didn't promise changes; I asked what worked and what didn't. After 30 days I presented a plan for each account and three risks I'd found. No customer left in the first year.”"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "What mainly determines that a customer is a key account?",
+      "options": [
+        "Their contribution to revenue and profit, and growth potential",
+        "They demand the most attention",
+        "They've been with us a long time"
+      ],
+      "correct": 0,
+      "explain": "A key account brings a significant share of revenue or profit or has growth potential. Tenure and noise say little."
+    },
+    {
+      "question": "A customer demands a discount and threatens to leave. What's the best first response?",
+      "options": [
+        "Agree at once to keep the revenue",
+        "Check whether there's a real competing offer and propose a trade for volume or term",
+        "Refuse and count on loyalty"
+      ],
+      "correct": 1,
+      "explain": "First find out if the threat is real, then negotiate through trade-offs rather than one-sided concessions."
+    },
+    {
+      "question": "Why have contacts at several levels in the customer's organization?",
+      "options": [
+        "To get more event invitations",
+        "So one person leaving or moving doesn't break the relationship",
+        "To get around procurement"
+      ],
+      "correct": 1,
+      "explain": "If you only know one person, their departure or a shift in their priorities can halt the business."
+    },
+    {
+      "question": "What does a strong manager do when a key account is overdue on payment?",
+      "options": [
+        "Waits for the customer to pay",
+        "Stops all shipments without a conversation",
+        "Finds the cause, agrees a payment schedule and controls shipments"
+      ],
+      "correct": 2,
+      "explain": "Delays can come from paperwork, budget or a dispute. Talking and agreeing a schedule protect both relationship and money."
+    },
+    {
+      "question": "What's the best way to answer a question about your results?",
+      "options": [
+        "I always hit my target",
+        "A portfolio of 12 accounts grew 22% in a year, overdue under 3%, no key account lost",
+        "I get on well with all my customers"
+      ],
+      "correct": 1,
+      "explain": "Numbers on growth, overdue balances and retention show how you manage a portfolio. General claims can't be checked."
+    }
+  ]
+}

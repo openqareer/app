@@ -1,0 +1,205 @@
+{
+  "slug": "operations-manager",
+  "label": "Gerente de Operações",
+  "questions": [
+    {
+      "id": "process-improvement",
+      "kind": "professional",
+      "question": "Conte sobre um processo que você melhorou. Por onde começou e o que mudou?",
+      "checks": "Se você sabe achar o gargalo pelos dados e levar a melhoria até o resultado.",
+      "strong": "“Os pedidos passavam por três aprovações e levavam em média 26 horas. Medi onde o pedido parava: 70% do tempo esperava assinatura. Eliminamos uma aprovação para pedidos até um limite e levamos o resto para um canal único com os responsáveis. O tempo caiu para 9 horas e as reclamações de clientes, pela metade.”",
+      "weak": "“Otimizei tudo e coloquei ordem na casa.”",
+      "topic": "melhoria de processos"
+    },
+    {
+      "id": "kpi",
+      "kind": "professional",
+      "question": "Com quais métricas você gerencia a operação?",
+      "checks": "Se você enxerga o trabalho por números e não por impressão.",
+      "strong": "“Tempo de ciclo, percentual de pedidos no prazo, taxa de erros e de recontatos, custo por operação. Toda semana olho o dashboard com o time: se o OTD cai abaixo de 95%, analisamos as causas no mesmo dia, não no fim do mês.”",
+      "weak": "“O importante é o cliente estar satisfeito.”",
+      "topic": "KPIs e métricas"
+    },
+    {
+      "id": "budget",
+      "kind": "professional",
+      "question": "Como você gerencia o orçamento da área e reduz custos?",
+      "checks": "Se você entende o dinheiro da operação e sabe economizar sem perder qualidade.",
+      "strong": "“Acompanho o orçamento por linha: pessoal, aluguel, terceiros, logística. Todo mês comparo orçado e realizado e analiso desvios acima de 5%. Renegociei o contrato com a transportadora e migrei parte das entregas para outra tabela: o custo logístico caiu 12% com os mesmos prazos.”",
+      "topic": "orçamento e custos"
+    },
+    {
+      "id": "team-management",
+      "kind": "professional",
+      "question": "Como você organiza o trabalho do time e acompanha o resultado?",
+      "checks": "Se você lidera por metas e rituais, e não controlando cada passo.",
+      "strong": "“Cada líder de turno e analista tem metas trimestrais com números. Há uma reunião semanal curta de resultados e um one-on-one por mês. Se um indicador cai, primeiro descubro a causa, se é carga, ferramenta ou treinamento, e só depois falo em consequências.”",
+      "weak": "“Sou uma chefia exigente, controlo tudo.”",
+      "topic": "gestão de equipe"
+    },
+    {
+      "id": "vendors",
+      "kind": "professional",
+      "question": "Como você escolhe fornecedores e prestadores e o que faz quando descumprem prazos?",
+      "checks": "Se você sabe gerir parceiros externos e contratos.",
+      "strong": "“Comparo no mínimo três em preço, prazo e referências e sempre peço um lote piloto. No contrato, fixo SLA e multa por atraso. Nos itens críticos, mantenho um fornecedor reserva com 20% do volume. Quando um fornecedor falhou em duas entregas seguidas, passei parte do volume para o reserva e fiz com ele uma análise das causas.”",
+      "topic": "fornecedores e terceiros"
+    },
+    {
+      "id": "incident",
+      "kind": "professional",
+      "question": "Um processo crítico parou: armazém, linha ou sistema. O que você faz na primeira hora?",
+      "checks": "Como você age sob pressão e se sabe evitar a repetição.",
+      "strong": "“Primeiro, dimensionar: quantos pedidos e clientes foram afetados, e nomear um único responsável pela solução. Segundo, avisar clientes e áreas relacionadas sem esperar perguntarem. Terceiro, um contorno temporário. Depois de restabelecer, em até três dias analiso as causas sem caça a culpados e transformo em tarefas com prazo.”",
+      "weak": "“Corro para resolver por conta própria até tudo voltar.”",
+      "topic": "incidentes e continuidade"
+    },
+    {
+      "id": "automation",
+      "kind": "professional",
+      "question": "Que sistemas e ferramentas você usa para gerir a operação?",
+      "checks": "Se você se apoia em sistemas e automação ou deixa tudo em planilha.",
+      "strong": "“Uso o ERP e um gestor de tarefas para pedidos e demandas e monto relatórios em Excel e Power BI. Migrei o controle manual de estoque das planilhas para o ERP, com dados num dashboard: os erros de separação caíram de 6% para 1% e o fechamento do mês ganhou dois dias.”",
+      "topic": "sistemas e automação"
+    },
+    {
+      "id": "regulations",
+      "kind": "professional",
+      "question": "Como você documenta e implanta procedimentos para que sejam de fato seguidos?",
+      "checks": "Se você transforma a experiência de uma pessoa em processo que funciona sem você.",
+      "strong": "“Escrevo o POP junto com quem executa: uma página, passos, responsáveis e um checklist no fim. Treino o turno com casos reais e, duas semanas depois, confiro a aderência numa amostra de 10 operações. Se as pessoas pulam um passo, ele é desnecessário ou incômodo, e eu mudo.”",
+      "weak": "“Escrevi a instrução e mandei para todo mundo.”",
+      "topic": "procedimentos e padronização"
+    },
+    {
+      "id": "cross-functional",
+      "kind": "professional",
+      "question": "Como você negocia com áreas parceiras: vendas, financeiro, compras?",
+      "checks": "Se você consegue resultado sem autoridade direta.",
+      "strong": "“Vendas prometia prazos que o armazém não conseguia cumprir. Mostrei com dados que 30% dos atrasos vinham de pedidos feitos depois das 16h. Combinamos um horário de corte e uma linha prioritária para urgências. Os atrasos caíram pela metade e os conflitos diminuíram.”",
+      "topic": "articulação entre áreas"
+    },
+    {
+      "id": "hiring",
+      "kind": "professional",
+      "question": "Como você contrata e treina o pessoal operacional e as lideranças de turno?",
+      "checks": "Se você sabe montar o time e retê-lo.",
+      "strong": "“Para funções operacionais, uso uma seleção prática curta: uma tarefa de 20 minutos em vez de uma conversa longa. Quem chega tem um padrinho nas duas primeiras semanas e acompanho o resultado semana a semana. O turnover na experiência caiu de 30% para 15% depois que criamos o apadrinhamento e passamos a descrever as condições com honestidade na vaga.”",
+      "topic": "contratação e treinamento"
+    },
+    {
+      "id": "capacity",
+      "kind": "professional",
+      "question": "Como você planeja a carga e o quadro do time nos picos sazonais?",
+      "checks": "Se você sabe planejar recursos com antecedência.",
+      "strong": "“Uso os dados semanais dos anos anteriores e a previsão de vendas, calculo quantas pessoas preciso no pico e deixo 10% de folga. Dois meses antes, fecho com uma agência de temporários e treino uma reserva de áreas vizinhas. O último pico passou sem hora extra e sem queda no OTD.”",
+      "weak": "“No pico, todo mundo vem e trabalha mais.”",
+      "topic": "planejamento de capacidade"
+    },
+    {
+      "id": "quality",
+      "kind": "professional",
+      "question": "Como você controla a qualidade e o que faz quando a taxa de erros sobe?",
+      "checks": "Se você enxerga as causas dos erros e sabe eliminá-las de forma sistêmica.",
+      "strong": "“Toda semana tiro uma amostra de operações e calculo a taxa de erro por tipo. Quando as devoluções subiram de 2% para 5%, vimos que 60% dos erros vinham de uma etapa da embalagem. Mudamos o checklist, treinamos o turno e em um mês as devoluções voltaram a 2%.”",
+      "topic": "controle de qualidade"
+    },
+    {
+      "id": "hard-case",
+      "kind": "experience",
+      "question": "Conte sobre a situação mais difícil que você viveu em operações",
+      "checks": "Maturidade e responsabilidade: como você age quando nada sai como planejado.",
+      "strong": "“Às vésperas da alta temporada, um fornecedor falhou num lote grande, e vendas já tinha prometido prazos aos clientes. Em um dia, achei substituição em outros dois fornecedores, combinei entregas parciais com parte dos clientes e passei a mandar um boletim diário à diretoria. Cumprimos 92% dos pedidos no prazo e perdemos um cliente pequeno em vez de vários grandes.”"
+    },
+    {
+      "id": "team-conflict",
+      "kind": "experience",
+      "question": "Conte sobre uma vez em que você precisou desligar alguém competente, mas problemático",
+      "checks": "Se você toma decisões difíceis de pessoas e preserva o time.",
+      "strong": "“Uma liderança de turno experiente batia a meta, mas o time ia embora: quatro saídas em seis meses. Conversei duas vezes, com fatos, ofereci um mentor e um prazo para mudar. Não houve melhora e fizemos o desligamento por acordo. No trimestre seguinte, o turnover do turno caiu pela metade e a meta se manteve.”",
+      "weak": "“Nunca desligo ninguém: todo mundo no meu time é ótimo.”"
+    },
+    {
+      "id": "why-ops",
+      "kind": "motivation",
+      "question": "Por que você escolheu a gestão de operações?",
+      "checks": "Se há interesse real por processos e resultado, e não um cargo que caiu no colo.",
+      "strong": "“Gosto de ver um processo organizado virar dinheiro e tranquilidade para o time. O momento mais interessante é quando os números confirmam que a mudança funcionou. Quero fazer isso numa empresa em que a operação é a base do produto, como a de vocês.”"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Por que você está procurando uma nova oportunidade?",
+      "checks": "Se você está indo em direção a um desafio, e não só saindo do atual.",
+      "strong": "“Estruturei os processos onde estou: os indicadores estão estáveis e o time funciona sem minha participação diária. Quero uma escala maior e mais complexa: vocês têm várias unidades e faturamento em crescimento, um desafio que ainda não tive.”",
+      "weak": "“A chefia não valoriza e paga pouco.”"
+    },
+    {
+      "id": "why-us",
+      "kind": "motivation",
+      "question": "O que você quer mudar na nossa operação nos três primeiros meses?",
+      "checks": "Se você se preparou e começa pelo diagnóstico, não por reformas barulhentas.",
+      "strong": "“No primeiro mês, estudo processos e números: onde o pedido para, onde há erro, quanto custa a operação. No segundo, escolho duas ou três melhorias de efeito rápido e alinho com o time e a diretoria. Até o fim do terceiro, mostro o primeiro resultado mensurável, por exemplo, menos tempo de processamento ou menos erros.”",
+      "weak": "“Vou mudar tudo, porque aí deve estar uma bagunça.”"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Qual é a sua pretensão salarial?",
+      "checks": "Se você conhece o mercado e liga a remuneração ao escopo de responsabilidade.",
+      "strong": "Dê uma faixa apoiada na escala: número de pessoas lideradas, tamanho do orçamento e faturamento pelo qual você respondia. Confirme que parte da remuneração é bônus e do que depende."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Os pedidos demoram muito. Por onde começar?",
+      "options": [
+        "Contratar mais gente",
+        "Medir em qual etapa o pedido espera mais e eliminar esse gargalo",
+        "Criar punições para atrasos"
+      ],
+      "correct": 1,
+      "explain": "Sem medir, é fácil reforçar a etapa errada. Quem aponta o gargalo são os dados, não a impressão."
+    },
+    {
+      "question": "Qual é a melhor forma de implantar um novo procedimento?",
+      "options": [
+        "Enviar o documento para todos",
+        "Escrever com quem executa, treinar com casos e, umas duas semanas depois, conferir a aderência por amostragem",
+        "Definir punições para quem descumprir"
+      ],
+      "correct": 1,
+      "explain": "Procedimento feito com quem executa e conferido depois é seguido. Documento só enviado, em geral não."
+    },
+    {
+      "question": "Como mostrar na entrevista o resultado de uma melhoria de processo?",
+      "options": [
+        "Dizer que ficou muito melhor",
+        "Citar a métrica antes e depois: o tempo de processamento caiu de 26 para 9 horas",
+        "Contar quantas horas extras você fez"
+      ],
+      "correct": 1,
+      "explain": "Números de antes e depois mostram o tamanho da mudança e o seu papel nela."
+    },
+    {
+      "question": "Vendas promete aos clientes prazos que o armazém não consegue cumprir. Qual é o melhor passo?",
+      "options": [
+        "Reclamar com a gerência de vendas",
+        "Mostrar os dados dos atrasos e combinar regras de entrada de pedidos e prazos",
+        "Exigir que o armazém trabalhe mais rápido"
+      ],
+      "correct": 1,
+      "explain": "Dados e regras comuns funcionam melhor que reclamação. Você não tem autoridade sobre a outra área."
+    },
+    {
+      "question": "O que responder a “O que você fará nos três primeiros meses?”",
+      "options": [
+        "Vou refazer todos os processos",
+        "Primeiro estudo processos e números, depois escolho algumas melhorias de efeito rápido e mostro resultado",
+        "Vou trocar parte do time"
+      ],
+      "correct": 1,
+      "explain": "Um bom candidato começa pelo diagnóstico e promete resultado mensurável, não revolução."
+    }
+  ]
+}

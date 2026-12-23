@@ -1,0 +1,202 @@
+{
+  "slug": "financial-controller",
+  "label": "Controller financiero",
+  "questions": [
+    {
+      "id": "month-close",
+      "kind": "professional",
+      "question": "¿Cómo tienes organizado el cierre mensual y en cuántos días lo cierras?",
+      "checks": "Si gestionas el proceso de cierre y no solo los asientos.",
+      "strong": "«Hay un calendario de cierre con responsables y plazos por día: hasta el tercer día hábil, documentos y conciliaciones con clientes y proveedores; hasta el quinto, provisiones y reparto de costes; hasta el séptimo, informes de gestión. Lo que queda abierto va a una lista y se resuelve tras el cierre. Bajamos de diez a seis días hábiles adelantando asientos durante el mes».",
+      "weak": "«Cerramos cuando todo el mundo envía los documentos».",
+      "topic": "cierre contable"
+    },
+    {
+      "id": "ifrs",
+      "kind": "professional",
+      "question": "¿Con qué normas de información financiera has trabajado y qué temas de NIIF te resultaron más difíciles?",
+      "checks": "Experiencia real en NIIF y consolidación, no solo conocer los títulos de las normas.",
+      "strong": "«Llevé la conversión de la norma local a NIIF en un grupo de seis sociedades. Lo más complejo fueron los arrendamientos según la NIIF 16, los ingresos según la NIIF 15 y las eliminaciones intragrupo. Para arrendamientos monté un registro de contratos con el cálculo de descuento, y para ingresos, una matriz de obligaciones de desempeño. El paquete de consolidación lo cerramos cinco días después del cierre local».",
+      "topic": "NIIF y consolidación"
+    },
+    {
+      "id": "internal-control",
+      "kind": "professional",
+      "question": "¿Cómo construyes el control interno en los procesos financieros?",
+      "checks": "Si conoces la segregación de funciones, las matrices de riesgos y los controles.",
+      "strong": "«Empiezo por el mapa de procesos y la matriz de riesgos y controles: pagos, compras, ingresos y cierre. Para cada riesgo relevante defino el control, el responsable y la frecuencia, por ejemplo doble aprobación de pagos sobre un límite y conciliaciones mensuales. Compruebo por muestreo que el control funciona y no solo está escrito. Registro los incumplimientos y los llevo a la dirección con una recomendación».",
+      "topic": "control interno"
+    },
+    {
+      "id": "budgeting",
+      "kind": "professional",
+      "question": "¿Cómo participas en el presupuesto y controlas su ejecución?",
+      "checks": "Si tu trabajo llega a las decisiones de gestión y no se queda en una tabla de desviaciones.",
+      "strong": "«Recojo los presupuestos de cada responsable y compruebo que sean coherentes con el plan global y sus supuestos. Cada mes hago el real contra presupuesto: las desviaciones de más del 5 % y 1000 USD las explica por escrito el responsable y yo verifico la causa con datos. Cada trimestre actualizamos la previsión de cierre de año y mostramos qué decisiones exige».",
+      "weak": "«Junto en Excel las cifras de cada área».",
+      "topic": "presupuesto y análisis de desviaciones"
+    },
+    {
+      "id": "management-reporting",
+      "kind": "professional",
+      "question": "¿Cómo es tu reporting de gestión y quién lo usa?",
+      "checks": "Si haces informes sobre los que la dirección actúa.",
+      "strong": "«El paquete básico: cuenta de resultados por línea de negocio, flujo de caja, balance e indicadores de margen. Cada informe cabe en una página, con un comentario sobre las principales desviaciones y una pregunta para quien dirige. Antes de publicar concilio los ingresos de gestión con los contables y no admito diferencias de más del 0,5 %».",
+      "topic": "reporting de gestión"
+    },
+    {
+      "id": "cost-control",
+      "kind": "professional",
+      "question": "¿Cómo calculas los costes del producto y los controlas?",
+      "checks": "Si sabes encontrar la causa de una subida de costes y proponer qué cambiar.",
+      "strong": "«Imputo los costes directos al producto según estándar y real, y reparto los indirectos con una base clara, como horas o ingresos. Cada mes comparo el coste estándar con el real y busco la causa: precio, consumo o cambio de mix. El año pasado vi que una subida del 4 % venía de paradas de línea y promoví cambiar el calendario de mantenimiento».",
+      "topic": "costes y control del gasto"
+    },
+    {
+      "id": "tax",
+      "kind": "professional",
+      "question": "¿Qué cuestiones fiscales has resuelto y cómo gestionas el riesgo fiscal?",
+      "checks": "Si entiendes las consecuencias fiscales de las decisiones de negocio.",
+      "strong": "«Antes de una operación grande evalúo el efecto en el impuesto sobre sociedades y el IVA y preparo un informe para la dirección. Mantengo un registro de posiciones discutibles con su riesgo y provisión. He pasado inspecciones: preparé en diez días hábiles la documentación que pidió la administración y no hubo liquidaciones adicionales. También he llevado los precios de transferencia de operaciones intragrupo».",
+      "topic": "impuestos y riesgo fiscal"
+    },
+    {
+      "id": "audit",
+      "kind": "professional",
+      "question": "¿Cómo trabajas con los auditores externos y qué haces para que la auditoría no traiga sorpresas?",
+      "checks": "Si preparas los datos con antelación y sabes defender tu postura.",
+      "strong": "«Dos meses antes acuerdo con los auditores el plan y la lista de documentos, y preparo papeles de trabajo de las partidas clave y explicaciones de las operaciones no habituales. Reviso sus ajustes a fondo: unos los acepto y en los discutibles argumento citando la norma. En los últimos años no se ha retrasado la emisión del informe».",
+      "topic": "trabajo con auditores"
+    },
+    {
+      "id": "erp-tools",
+      "kind": "professional",
+      "question": "¿En qué sistemas contables y analíticos trabajas y qué has automatizado en ellos?",
+      "checks": "Nivel de manejo de los sistemas e iniciativa para automatizar.",
+      "strong": "«SAP y otro ERP como usuario clave, e informes en Excel con Power Query y Power BI. Automaticé la recogida de datos de las filiales: en lugar de enviar archivos, un formulario único con validaciones. El informe consolidado pasó de tres días a uno. Uso SQL para conciliaciones y extracciones».",
+      "topic": "sistemas contables y analítica"
+    },
+    {
+      "id": "cashflow",
+      "kind": "professional",
+      "question": "¿Cómo gestionas el flujo de caja y el calendario de pagos?",
+      "checks": "Si ves venir las tensiones de liquidez y entiendes el capital circulante.",
+      "strong": "«Llevo una previsión de tesorería a 13 semanas actualizada cada semana: cobros según vencimientos, pagos obligatorios y calendario de proveedores. Las prioridades de pago las acuerdo con la dirección financiera. Si veo un hueco, negocio un aplazamiento o acelero cobros: así bajamos las cuentas por cobrar vencidas del 18 al 9 % de la facturación».",
+      "topic": "flujo de caja y liquidez"
+    },
+    {
+      "id": "team-lead",
+      "kind": "professional",
+      "question": "¿Cómo organizas el trabajo del equipo de contabilidad y control de gestión?",
+      "checks": "Si sabes delegar, formar y mantener la calidad.",
+      "strong": "«Cada área tiene un responsable y un suplente, con un calendario común y una lista de temas abiertos. A quien entra le doy un área y reviso el resultado en sus tres primeros cierres. Analizamos los errores sin buscar culpables y añadimos el control a la lista de comprobación. Somos ocho personas y en dos años solo ha rotado un puesto».",
+      "topic": "gestión de equipos"
+    },
+    {
+      "id": "business-partner",
+      "kind": "professional",
+      "question": "¿Cómo trabajas con los responsables de negocio cuando su decisión no cuadra con la lógica financiera?",
+      "checks": "Si sabes ser un socio y no solo un controlador.",
+      "strong": "«Voy con números y alternativas: muestro cuánto cuesta la decisión, qué pasa con el margen y la caja y propongo otra vía. Si el riesgo es relevante, lo dejo por escrito y lo elevo a la dirección financiera. Mi principio es no decir “no”, sino mostrar el precio de la decisión y en qué condiciones compensa».",
+      "topic": "business partnering y relación con la dirección"
+    },
+    {
+      "id": "misstatement",
+      "kind": "experience",
+      "question": "Cuéntame una vez que detectaste un error significativo en los estados financieros",
+      "checks": "Reacción ante el error: cómo lo viste, a quién avisaste y qué cambiaste en el proceso.",
+      "strong": "«En una conciliación vi que los ingresos de dos meses estaban inflados un 3 % por envíos duplicados en una integración. Avisé a la dirección financiera ese mismo día, corregí la contabilidad, rehíce los informes y avisé a los interesados. Añadí al cierre una comprobación diaria automática de duplicados. Desde entonces esas diferencias se resuelven dentro del mes».",
+      "weak": "«Yo no cometo errores» o «fue culpa de alguien de mi equipo»."
+    },
+    {
+      "id": "saying-no",
+      "kind": "experience",
+      "question": "Háblame de una vez que te negaste a aprobar una operación o un pago. ¿Cómo acabó?",
+      "checks": "Firmeza y capacidad de llegar a acuerdos sin romper la relación.",
+      "strong": "«El responsable de un área pidió pagar a un proveedor sin justificante de entrega para entrar en el trimestre. Expliqué el riesgo para la deducción fiscal y propuse dos vías: acelerar la firma del justificante o registrarlo como anticipo según contrato. Elegimos el anticipo, el contrato se firmó en dos días y no hubo observaciones de auditoría»."
+    },
+    {
+      "id": "process-improvement",
+      "kind": "experience",
+      "question": "¿Qué proceso mejoraste y qué cambió en cifras?",
+      "checks": "Iniciativa y capacidad de medir el resultado.",
+      "strong": "«Pasé las conciliaciones con proveedores del correo a una extracción automática del ERP y de la plataforma de facturación electrónica. Ahora las diferencias se ven a diario, el cierre se acortó dos días y la persona encargada pasó de cinco días de conciliaciones a uno al mes. La implantación, con formación, duró seis semanas»."
+    },
+    {
+      "id": "why-company",
+      "kind": "motivation",
+      "question": "¿Por qué quieres ser controller precisamente en nuestra empresa?",
+      "checks": "Si entiendes el negocio y el encargo que se te hace.",
+      "strong": "«Crecen con varias sociedades y están pasando a NIIF. Tengo experiencia montando ese proceso: calendario de cierre, consolidación y controles internos. Quiero que mis informes sirvan para decidir y veo que su dirección financiera lo espera»."
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "¿Por qué dejas tu empleo actual?",
+      "checks": "Si vas hacia algo y no solo huyes de algo.",
+      "strong": "«Los procesos están montados: cierre en seis días, auditoría sin salvedades relevantes y un equipo autónomo. El siguiente paso requiere otra escala: quiero llevar un grupo de empresas y participar en la planificación, y en la estructura actual ese puesto no existe».",
+      "weak": "«Mi jefe no me valora y paga poco»."
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "¿Qué salario esperas?",
+      "checks": "Si conoces el mercado y el valor de tu nivel de responsabilidad.",
+      "strong": "Apóyate en los rangos publicados para tu ciudad, el tamaño de la empresa y el reporting en NIIF. Da un rango y explícalo: «Me baso en el tamaño del equipo, las normas contables y el alcance de la responsabilidad sobre el cierre y el control interno».",
+      "weak": "«Lo habitual aquí» o una cifra sin justificar."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "El cierre mensual se retrasa siempre. ¿Por dónde empiezas?",
+      "options": [
+        "Pido que se hagan horas extra",
+        "Preparo un calendario de cierre, localizo las etapas que se retrasan y adelanto parte del trabajo dentro del mes",
+        "Cierro con datos incompletos y lo corrijo después"
+      ],
+      "correct": 1,
+      "explain": "El plazo se acorta con un proceso gestionado, con responsables y fechas, no con horas extra."
+    },
+    {
+      "question": "Un responsable pide hacer un pago sin la documentación de respaldo. ¿Qué haces?",
+      "options": [
+        "Lo pago para no perder el acuerdo",
+        "Me niego y no lo discuto",
+        "Explico el riesgo, propongo una vía correcta y, si hace falta, lo elevo"
+      ],
+      "correct": 2,
+      "explain": "El controller protege a la empresa y ofrece una alternativa que funcione, no solo bloquea."
+    },
+    {
+      "question": "¿Qué aporta el análisis de desviaciones en el trabajo de un controller?",
+      "options": [
+        "Solo el tamaño de las desviaciones",
+        "La causa de la desviación y la decisión que debe tomar la dirección",
+        "El trabajo de contabilidad",
+        "El cumplimiento del objetivo de ventas"
+      ],
+      "correct": 1,
+      "explain": "El valor del controller está en explicar la causa y proponer una acción, no en la tabla."
+    },
+    {
+      "question": "Encuentras un error en unos informes ya publicados. ¿Qué es lo correcto?",
+      "options": [
+        "Corregirlo en el siguiente periodo sin explicaciones",
+        "Avisar a la dirección financiera, corregir, rehacer los informes y eliminar la causa",
+        "Esperar a la auditoría"
+      ],
+      "correct": 1,
+      "explain": "Un error oculto sale más caro que uno declarado: importa avisar rápido y cerrar la causa en el proceso."
+    },
+    {
+      "question": "¿Qué descripción del trabajo con auditores suena más sólida?",
+      "options": [
+        "Les damos todo lo que piden",
+        "Acordamos antes el plan y los documentos, preparamos papeles de trabajo y argumentamos los puntos discutibles",
+        "Intentamos tratar lo menos posible con ellos"
+      ],
+      "correct": 1,
+      "explain": "La preparación y una postura argumentada acortan la auditoría y reducen los ajustes."
+    }
+  ]
+}

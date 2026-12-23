@@ -1,0 +1,195 @@
+{
+  "slug": "recruiter-talent-acquisition-specialist",
+  "label": "Recruiter",
+  "questions": [
+    {
+      "id": "intake",
+      "kind": "professional",
+      "question": "Wie führen Sie das Briefing mit der einstellenden Führungskraft bei einer neuen Stelle?",
+      "checks": "Ob Sie aus „Wir brauchen jemand Gutes“ Auswahlkriterien machen.",
+      "strong": "„Ich kläre die Aufgaben im ersten halben Jahr, Muss- und Kann-Anforderungen, die Gehaltsspanne und die Interviewstufen. Wir vereinbaren eine Frist für die Rückmeldung zu Lebensläufen, höchstens zwei Tage. Das Ergebnis schicke ich schriftlich, damit es später keinen Streit über die Kriterien gibt.“",
+      "weak": "„Ich nehme die Stellenbeschreibung und fange an zu suchen.“",
+      "topic": "Zusammenarbeit mit Führungskräften"
+    },
+    {
+      "id": "sourcing",
+      "kind": "professional",
+      "question": "Wo und wie suchen Sie Kandidaten, wenn es wenige Bewerbungen gibt?",
+      "checks": "Ob Sie Active Sourcing beherrschen und nicht nur Bewerbungen sichten.",
+      "strong": "„Suche in Lebenslaufdatenbanken mit booleschen Abfragen, LinkedIn, XING und Fachcommunitys, Empfehlungen aus der Belegschaft, Personen aus früheren Verfahren. Ich schreibe persönliche Nachrichten mit Bezug auf die Erfahrung der Person: Darauf wird deutlich häufiger geantwortet als auf eine Vorlage.“",
+      "topic": "Kandidatensuche und Sourcing"
+    },
+    {
+      "id": "metrics",
+      "kind": "professional",
+      "question": "Welche Recruiting-Kennzahlen verfolgen Sie?",
+      "checks": "Ob Sie den Funnel über Zahlen steuern.",
+      "strong": "„Time to Hire, Conversion je Stufe, Angebotsannahmequote, Einstellungsquellen und wie viele Neue die Probezeit bestehen. Liegt die Conversion nach dem Gespräch mit der Führungskraft unter 30 %, gehe ich mit ihr die Kriterien durch.“",
+      "topic": "Recruiting-Kennzahlen"
+    },
+    {
+      "id": "ats",
+      "kind": "professional",
+      "question": "Mit welchen Bewerbermanagementsystemen haben Sie gearbeitet?",
+      "checks": "Ob Sie den Funnel im System führen und nicht im Kopf und in Tabellen.",
+      "strong": "„Mit Personio und SAP SuccessFactors: Ich führe alle Kandidaten durch die Stufen, pflege E-Mail-Vorlagen und Berichte für Führungskräfte. Stufen und Absagegründe richte ich so ein, dass man sieht, wo wir Kandidaten verlieren.“",
+      "topic": "Bewerbermanagementsysteme (ATS)"
+    },
+    {
+      "id": "hard-vacancy",
+      "kind": "experience",
+      "question": "Erzählen Sie von der schwierigsten Stelle, die Sie besetzt haben",
+      "checks": "Wie Sie handeln, wenn die Standardsuche nicht funktioniert.",
+      "strong": "„Eine leitende Ingenieursstelle in einer ländlichen Region, vor mir ein halbes Jahr ohne Ergebnis. Mit der Führungskraft haben wir die Anforderungen überarbeitet, zwei Kann-Kriterien gestrichen und zum Start mobiles Arbeiten ergänzt. Die Person kam über eine Empfehlung in fünf Wochen und arbeitet jetzt das zweite Jahr dort.“"
+    },
+    {
+      "id": "offer-decline",
+      "kind": "professional",
+      "question": "Jemand lehnt das Angebot im letzten Moment ab. Was tun Sie?",
+      "checks": "Ob Sie Absagen vorbeugen und mit ihnen umgehen können.",
+      "strong": "„Ich kläre den wahren Grund: Geld, ein Gegenangebot, Zweifel an den Aufgaben. Lässt sich das lösen, stimme ich es mit der Führungskraft ab. Damit das seltener passiert, frage ich in jeder Stufe nach der Motivation und nach anderen Angeboten.“",
+      "topic": "Angebote und Verhandlungen"
+    },
+    {
+      "id": "manager-conflict",
+      "kind": "experience",
+      "question": "Wie haben Sie mit einer Führungskraft gearbeitet, die alle Kandidaten ablehnte?",
+      "checks": "Ob Sie den internen Auftraggeber mit Argumenten beeinflussen können.",
+      "strong": "„Ich habe die Absagegründe von 15 Kandidaten gesammelt: Die Hälfte scheiterte an einer Anforderung, die es zu Beginn nicht gab. Wir haben die Kriterien aktualisiert, und die nächste Person bekam ein Angebot.“"
+    },
+    {
+      "id": "candidate-experience",
+      "kind": "professional",
+      "question": "Wie kümmern Sie sich um die Candidate Experience?",
+      "checks": "Ob Ihnen klar ist, dass Recruiting auch den Ruf als Arbeitgeber prägt.",
+      "strong": "„Wer im Interview war, bekommt innerhalb von zwei Tagen Antwort, die Stufen erkläre ich vorab, Absagen begründe ich sachlich. Einmal im Quartal mache ich eine kurze Befragung unter Bewerbenden.“",
+      "topic": "Employer Branding"
+    },
+    {
+      "id": "why-recruiting",
+      "kind": "motivation",
+      "question": "Warum möchten Sie bei uns arbeiten?",
+      "checks": "Ob Sie verstehen, wen das Unternehmen einstellt und wozu.",
+      "strong": "„Sie bauen einen neuen Bereich auf und werden Ingenieurinnen und Ingenieure in mehreren Ländern einstellen. Ich habe Erfahrung mit Massenrecruiting technischer Profile und Einstellungen im Ausland: Genau das ist Ihre Aufgabe fürs Jahr.“"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Welche Gehaltsvorstellung haben Sie?",
+      "checks": "Ob Sie den Markt kennen und ins Budget passen.",
+      "strong": "Im Recruiting sollte man den Markt besser kennen als andere: Nennen Sie eine Spanne, gestützt auf veröffentlichte Werte für Ihr Niveau und auf das Einstellungsvolumen, das Sie verantwortet haben."
+    },
+    {
+      "id": "assessment",
+      "kind": "professional",
+      "question": "Wie beurteilen Sie jemanden im ersten Gespräch?",
+      "checks": "Ob Sie Fakten von Eindrücken trennen.",
+      "strong": "„Strukturiertes Interview nach vorab abgestimmten Kompetenzen, Fragen zu konkreten Situationen aus der Erfahrung. Ich bewerte auf einer Skala und notiere Beispiele, damit die Führungskraft sieht, worauf die Bewertung beruht.“",
+      "topic": "Eignungsbeurteilung"
+    },
+    {
+      "id": "volume",
+      "kind": "professional",
+      "question": "Wie viele Stellen betreuen Sie gleichzeitig und wie verlieren Sie dabei niemanden?",
+      "checks": "Ob Sie großes Volumen organisieren können.",
+      "strong": "„Bis zu 20 Stellen. Neue Bewerbungen sichte ich täglich, den Funnel bereinige ich wöchentlich, und freitags bekommt jede Führungskraft einen kurzen Bericht zu ihren Stellen.“",
+      "topic": "Recruiting bei hohem Volumen"
+    },
+    {
+      "id": "law",
+      "kind": "professional",
+      "question": "Welche Regeln halten Sie beim Umgang mit Bewerberdaten ein?",
+      "checks": "Ob Sie die Anforderungen des Datenschutzes kennen.",
+      "strong": "„Bewerbungsunterlagen verarbeite ich für die betreffende Stelle, für einen Talentpool hole ich eine gesonderte Einwilligung ein. Die Daten liegen nur im Bewerbermanagementsystem und werden nach Ablauf der festgelegten Löschfrist oder nach Widerruf der Einwilligung gelöscht. Lebensläufe leite ich nicht über Messenger weiter.“",
+      "topic": "Datenschutz und DSGVO"
+    },
+    {
+      "id": "onboarding",
+      "kind": "professional",
+      "question": "Was tun Sie, nachdem die neue Person angefangen hat?",
+      "checks": "Ob Sie für den Erfolg der Einstellung einstehen und nicht nur für die besetzte Stelle.",
+      "strong": "„Ich treffe die neue Person und die Führungskraft nach einem und nach drei Monaten, um ein Abgangsrisiko früh zu erkennen. Die Abgänge in der Probezeit lagen bei meinen Stellen unter 5 %.“",
+      "topic": "Onboarding"
+    },
+    {
+      "id": "employer-brand",
+      "kind": "professional",
+      "question": "Wie erzählen Sie Kandidaten vom Unternehmen?",
+      "checks": "Ob Sie eine Stelle ehrlich verkaufen können.",
+      "strong": "„Ich arbeite mit der Führungskraft drei Stärken der Rolle heraus und spreche offen über die Schwierigkeiten. Die Anzeige beschreibt Aufgaben und Ergebnis statt einer Anforderungsliste. Danach ist der Anteil der Absagen in der letzten Runde gesunken.“"
+    },
+    {
+      "id": "analytics",
+      "kind": "professional",
+      "question": "Wie finden Sie heraus, wo Kandidaten im Funnel verloren gehen?",
+      "checks": "Ob Sie das Recruiting datenbasiert steuern.",
+      "strong": "„Ich sehe mir Conversion und Verweildauer je Stufe an. Springen Leute nach der Testaufgabe ab, kürzen wir sie oder verschieben sie nach hinten, und nach einem Monat prüfe ich das Ergebnis.“"
+    },
+    {
+      "id": "mass-hiring",
+      "kind": "experience",
+      "question": "Erzählen Sie von einem Massenrecruiting, das Sie geleitet haben",
+      "checks": "Ob Sie den Prozess skalieren können, ohne an Qualität zu verlieren.",
+      "strong": "„In zwei Monaten haben wir für die Eröffnung eines neuen Servicecenters 60 Personen eingestellt: Gruppeninterviews, ein Auswahlleitfaden, ein Chatbot für die Terminbuchung. Der Plan wurde erfüllt, nach drei Monaten waren 85 % noch da.“"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Warum verlassen Sie Ihre jetzige Stelle?",
+      "checks": "Ob Sie zu etwas hin wechseln und nicht von etwas weg.",
+      "strong": "„Ich bin im Recruiting operativer Stellen gewachsen und möchte jetzt Fach- und Führungspositionen besetzen. Sie haben genau solche Stellen und ein starkes Team, von dem man lernen kann.“"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Eine Führungskraft will „irgendjemand Gutes, möglichst schnell“. Was tun Sie?",
+      "options": [
+        "Sofort mit der Suche beginnen",
+        "Ein Briefing führen: Aufgaben, Muss-Anforderungen, Gehaltsspanne, Stufen und Rückmeldefristen",
+        "Die Führungskraft bitten, die Anzeige selbst zu schreiben"
+      ],
+      "correct": 1,
+      "explain": "Ohne abgestimmte Kriterien endet die Suche in endlosen Absagen."
+    },
+    {
+      "question": "Wie schreibt man die erste Nachricht an jemanden, der nicht aktiv sucht?",
+      "options": [
+        "Eine Vorlage mit Unternehmensbeschreibung",
+        "Persönlich: was in der Erfahrung zur Aufgabe passt und was die Person davon hat",
+        "Ein Link zur Stelle ohne Text"
+      ],
+      "correct": 1,
+      "explain": "Eine persönliche Nachricht bekommt mehr Antworten als eine Vorlage."
+    },
+    {
+      "question": "„Erzählen Sie von Ihrem Ergebnis.“",
+      "options": [
+        "48 besetzte Stellen im Jahr, im Schnitt 31 Tage, 4 % Abgänge in der Probezeit",
+        "Ich arbeite sehr viel",
+        "Die Kandidaten mögen mich"
+      ],
+      "correct": 0,
+      "explain": "Recruiting-Kennzahlen sind eine Sprache, die Führungskräfte verstehen."
+    },
+    {
+      "question": "Jemand hat das Angebot abgelehnt. Was ist am wichtigsten?",
+      "options": [
+        "Sofort zur nächsten Person übergehen",
+        "Den wahren Grund erfahren und ihn in den nächsten Verfahren berücksichtigen",
+        "Ohne Abstimmung mehr Geld anbieten"
+      ],
+      "correct": 1,
+      "explain": "Der Absagegrund hilft, die nächsten Kandidaten nicht zu verlieren."
+    },
+    {
+      "question": "„Warum wechseln Sie von der Personalberatung in ein Unternehmen?“",
+      "options": [
+        "In der Beratung ist alles schlecht",
+        "Ich möchte die Einstellung ganz verantworten, von der Planung bis zum Onboarding, nicht nur die Besetzung",
+        "Hier wird mehr gezahlt"
+      ],
+      "correct": 1,
+      "explain": "Motivation durch wachsende Verantwortung statt Kritik an der früheren Stelle."
+    }
+  ]
+}

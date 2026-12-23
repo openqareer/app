@@ -1,0 +1,195 @@
+{
+  "slug": "data-analyst",
+  "label": "Data Analyst",
+  "questions": [
+    {
+      "id": "sql",
+      "kind": "professional",
+      "question": "How would you find each customer's most recent order in SQL?",
+      "checks": "Whether you know window functions and think about duplicates.",
+      "strong": "“With a window function: ROW_NUMBER() OVER (PARTITION BY client_id ORDER BY created_at DESC), then filter on row number 1. If orders can share a timestamp, I add a second sort key, otherwise the result is non-deterministic.”",
+      "weak": "“I'd group by customer and take MAX of the date.”",
+      "topic": "SQL"
+    },
+    {
+      "id": "metric-drop",
+      "kind": "professional",
+      "question": "Conversion fell 15% in a week. How do you find the cause?",
+      "checks": "Whether you have a method rather than guesses.",
+      "strong": "“First I check the data: event collection, releases, tracking changes. Then I break the drop down by segment: platform, traffic source, country, new versus returning users. I find the segment that fell most and line up the timing with releases and campaigns.”",
+      "topic": "metrics analysis"
+    },
+    {
+      "id": "ab-test",
+      "kind": "professional",
+      "question": "How do you run and read an A/B test?",
+      "checks": "Whether you understand experiment statistics and the traps.",
+      "strong": "“Before launch I fix the metric, minimum detectable effect and sample size. I don't peek and stop early. I check the groups split evenly and look at the confidence interval, not just the p-value.”",
+      "topic": "A/B testing and statistics"
+    },
+    {
+      "id": "dashboard",
+      "kind": "professional",
+      "question": "How do you build a dashboard for an executive?",
+      "checks": "Whether you think about the user's decisions rather than the number of charts.",
+      "strong": "“I start with the questions they answer every week. The first screen has 3 to 5 key metrics with trend and target, with detail below. After launch I see which sections get opened and cut the rest.”",
+      "topic": "BI and data visualization"
+    },
+    {
+      "id": "insight",
+      "kind": "experience",
+      "question": "Tell me about an analysis that led the business to change something",
+      "checks": "Whether you carry analysis through to a decision and a result.",
+      "strong": "“An analysis showed that 40% of checkout abandonments happened at the delivery selection step on mobile. I showed the product team session recordings and an estimate of the losses. The step was simplified and mobile conversion rose 6%.”"
+    },
+    {
+      "id": "python",
+      "kind": "professional",
+      "question": "What do you use Python for at work?",
+      "checks": "Whether you automate routine work and can handle data outside SQL.",
+      "strong": "“pandas to clean and join data from different sources, scheduled automated reports, statistical tests with SciPy. A weekly report that took half a day by hand now builds itself.”",
+      "topic": "Python"
+    },
+    {
+      "id": "explain",
+      "kind": "experience",
+      "question": "How have you explained an analysis to someone without a technical background?",
+      "checks": "Whether you can speak in terms of decisions.",
+      "strong": "“I lead with the conclusion and recommendation, then one or two pieces of evidence on a chart, with detail in the appendix. I didn't show the sales director a regression; I showed how much money we lose for every day a customer reply is delayed.”"
+    },
+    {
+      "id": "data-quality",
+      "kind": "professional",
+      "question": "How do you check data quality before analyzing it?",
+      "checks": "Whether you avoid drawing conclusions from bad data.",
+      "strong": "“I check for missing values, duplicates, outliers and agreement with a source of truth, for example revenue in the accounting books. I investigate any discrepancy over 1% before analyzing and note where it comes from.”",
+      "topic": "data quality"
+    },
+    {
+      "id": "why-analytics",
+      "kind": "motivation",
+      "question": "Why do you want to work here as an analyst?",
+      "checks": "Whether you're interested in the company's domain.",
+      "strong": "“You have rich data on buyer behavior and make decisions from experiments. I want my analysis to turn straight into product changes, and here that's possible.”"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "What salary are you expecting?",
+      "checks": "Whether you know the market and fit the budget.",
+      "strong": "A range backed by the market and your stack: “From X, which is within published ranges for an analyst with SQL, Python and experimentation experience.”"
+    },
+    {
+      "id": "excel",
+      "kind": "professional",
+      "question": "When do you choose Excel, and when SQL or Python?",
+      "checks": "Whether you match the tool to the task.",
+      "strong": "“Excel for a quick check on a small sample and for a file the business will edit itself. SQL when the data is in a database and there's a lot of it. Python when a calculation repeats or needs statistics.”",
+      "topic": "Excel"
+    },
+    {
+      "id": "cohorts",
+      "kind": "professional",
+      "question": "How do you measure customer retention?",
+      "checks": "Whether you know cohort analysis.",
+      "strong": "“I group users into cohorts by month of first purchase and calculate the share who come back in each following month. I compare cohorts before and after product changes.”",
+      "topic": "product analytics"
+    },
+    {
+      "id": "priorities",
+      "kind": "professional",
+      "question": "Five requests arrive at once. How do you decide the order?",
+      "checks": "Whether you tie priorities to business value.",
+      "strong": "“I ask each requester which decision depends on the answer and by when. Anything that affects money or blocks a launch goes first. Recurring requests become a dashboard.”",
+      "topic": "stakeholder management"
+    },
+    {
+      "id": "model",
+      "kind": "professional",
+      "question": "Have you built a forecast or model? How did you check its quality?",
+      "checks": "Whether you understand holdout validation.",
+      "strong": "“A weekly demand forecast. I trained it on history up to a cutoff date, tested it on the last eight weeks and compared it with a naive ‘same as last week’ forecast. The model cut error by 18%.”",
+      "topic": "forecasting and modeling"
+    },
+    {
+      "id": "unit-econ",
+      "kind": "professional",
+      "question": "How do you work out a product's unit economics?",
+      "checks": "Whether you understand what makes up the business's money.",
+      "strong": "“I take revenue and variable costs per customer, calculate acquisition cost by channel and cohort payback. I show the retention level at which a channel pays for itself.”"
+    },
+    {
+      "id": "funnel",
+      "kind": "professional",
+      "question": "How do you analyze a product funnel?",
+      "checks": "Whether you can find the step where people drop off and explain why.",
+      "strong": "“I build an event-based funnel and compare conversion by segment and platform. I dig into the biggest drop-off with session recordings and a survey, then propose a hypothesis test.”"
+    },
+    {
+      "id": "mistake",
+      "kind": "experience",
+      "question": "Tell me about a mistake in your analysis",
+      "checks": "Whether you admit mistakes and how you prevent repeats.",
+      "strong": "“A revenue report double-counted refunds, and a decision was nearly made on the wrong numbers. I found the error myself, fixed it, told my manager and added a reconciliation with finance to the report.”"
+    },
+    {
+      "id": "growth",
+      "kind": "motivation",
+      "question": "What do you want to learn over the next year?",
+      "checks": "Whether you have a development plan and how it connects to the role.",
+      "strong": "“I want to get deeper into experimentation and causal inference. Your product has a lot of traffic and a testing culture, so I can do that on real problems.”"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "“A metric has dropped. Where do you start?”",
+      "options": [
+        "Tell my manager straight away that the product got worse",
+        "Check data collection and releases, then break the drop down by segment",
+        "Wait a week in case it recovers"
+      ],
+      "correct": 1,
+      "explain": "Rule out a data error first, then find the segment that fell."
+    },
+    {
+      "question": "An A/B test shows a significant lift after three days. What do you do?",
+      "options": [
+        "Stop it and roll out to everyone",
+        "Wait for the pre-calculated sample size before drawing a conclusion",
+        "Start another test"
+      ],
+      "correct": 1,
+      "explain": "Early peeking inflates the false positive rate."
+    },
+    {
+      "question": "How should you open an analysis presentation to a director?",
+      "options": [
+        "With the methodology and data",
+        "With the conclusion and recommendation, details in the appendix",
+        "With the most complex chart"
+      ],
+      "correct": 1,
+      "explain": "An executive needs the conclusion and the decision; method on request."
+    },
+    {
+      "question": "“Tell me about your best analysis”",
+      "options": [
+        "We found a step with 40% abandonment, simplified it and mobile conversion rose 6%",
+        "I built a lot of dashboards",
+        "I'm good at SQL"
+      ],
+      "correct": 0,
+      "explain": "A strong answer shows the path from data to change to result."
+    },
+    {
+      "question": "3% of the orders in your data are duplicates. What do you do?",
+      "options": [
+        "It's fine, 3% is small",
+        "Delete every row with missing values",
+        "Find the cause, deduplicate on a key and reconcile the total against a source of truth"
+      ],
+      "correct": 2,
+      "explain": "Check data quality before drawing conclusions, and record the cause of the error."
+    }
+  ]
+}

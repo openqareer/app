@@ -1,0 +1,211 @@
+{
+  "slug": "frontend-engineer",
+  "label": "Frontend Engineer",
+  "questions": [
+    {
+      "id": "react-rendering",
+      "kind": "professional",
+      "question": "How does rendering work in React, and why might a component re-render unnecessarily?",
+      "checks": "Whether you understand what happens under the hood, not just write components from a template.",
+      "strong": "“A component re-renders when its state, props or parent changes. A new object or function in props breaks the comparison, so a memoized child still updates. I measure with the React Profiler first and only then add memo and useMemo: often it's enough to move state down or split the component. On my last project a change like that removed 300 unnecessary list renders while typing in a search box.”",
+      "weak": "“I use useMemo and useCallback everywhere so it's fast.”",
+      "topic": "React and component architecture"
+    },
+    {
+      "id": "web-performance",
+      "kind": "professional",
+      "question": "A page loads slowly. How do you find the cause and what do you improve?",
+      "checks": "Whether you can measure performance and rely on metrics rather than feel.",
+      "strong": "“I start with Lighthouse and the Performance panel on a throttled, slow device and look at LCP, INP and CLS. Typical causes are a heavy bundle, images without dimensions or modern formats, and blocking scripts. I split the bundle by route, defer third-party scripts and serve AVIF or WebP with lazy loading. On my last project LCP fell from 4.1 to 2.3 seconds, and I saw it in field data, not just lab tests.”",
+      "weak": "“I'd compress the images and add caching.”",
+      "topic": "performance and Core Web Vitals"
+    },
+    {
+      "id": "state-management",
+      "kind": "professional",
+      "question": "How do you decide where state lives: locally, in a global store or on the server?",
+      "checks": "Whether you distinguish UI state from server data and don't put everything in one store.",
+      "strong": "“I split state into four kinds. Server data goes in React Query, which already handles caching, refetching and invalidation. Form state and an open menu stay local. Anything a user might want to share, like filters and page number, goes in the URL. The global store is only for the little that's truly shared: user session, theme. Moving from Redux for everything to this split cut reducer code by about a third.”",
+      "weak": "“I keep everything in Redux, it's simpler.”",
+      "topic": "state management"
+    },
+    {
+      "id": "typescript",
+      "kind": "professional",
+      "question": "How do you use TypeScript, and where doesn't it save you?",
+      "checks": "Whether you use types as a tool rather than a formality full of any.",
+      "strong": "“Strict mode is on, the linter bans any, and I validate external data with a schema at the boundary, for example with Zod, because types disappear at runtime. I use discriminated unions for loading states so you can't get the data without checking the status. It doesn't protect against wrong API responses or logic bugs, so types don't replace tests.”",
+      "weak": "“I write TypeScript, and where it doesn't work out I use any.”",
+      "topic": "TypeScript"
+    },
+    {
+      "id": "browser-basics",
+      "kind": "professional",
+      "question": "What happens between typing a URL and the page being painted, and where can time be lost?",
+      "checks": "Whether you know the platform, not just the framework.",
+      "strong": "“DNS, TCP and TLS, the document request, HTML parsing, parallel loading of CSS and scripts. CSS blocks rendering and a synchronous script blocks parsing. Then tree construction, layout, paint and compositing. Time goes into request chains, fonts that block text and layout thrashing, when a script alternately reads and writes dimensions. For critical resources I use preload and preconnect.”",
+      "topic": "HTML, CSS and browser fundamentals"
+    },
+    {
+      "id": "testing-front",
+      "kind": "professional",
+      "question": "How do you test a UI, and which tests have been most useful?",
+      "checks": "Whether you can choose the test level and avoid brittle tests tied to implementation.",
+      "strong": "“I cover logic and hooks with unit tests in Vitest, and test components with Testing Library the way a person uses them: by role and text, not class names. Critical flows like checkout and login are covered by about 12 Playwright tests that run in CI on every pull request. We catch visual regressions in the component library with screenshots. I removed markup snapshot tests: they failed on any edit and verified nothing.”",
+      "weak": "“I check it by hand in the browser; tests later if there's time.”",
+      "topic": "UI testing"
+    },
+    {
+      "id": "accessibility",
+      "kind": "professional",
+      "question": "How do you make an interface accessible?",
+      "checks": "Whether you know accessibility basics and apply them day to day.",
+      "strong": "“I use semantic elements: a button is a button, not a div with a click handler. Everything works from the keyboard, focus is visible and moves into a modal when it opens. Fields have labels, images have alt text, and I check contrast against WCAG AA. axe runs in CI, and once per release I walk key flows with a screen reader.”",
+      "weak": "“That's the designer's job; I build what's in the mockup.”",
+      "topic": "accessibility"
+    },
+    {
+      "id": "build-tooling",
+      "kind": "professional",
+      "question": "How is your project built, and what have you done to make it faster or smaller?",
+      "checks": "Whether you understand your build tools or treat them as a black box.",
+      "strong": "“We build with Vite, with Rollup producing route-split production bundles. The bundle analyzer showed a date library taking 70 KB because of all its locales. I swapped it for a lighter one and loaded only the locale we needed. Cold CI builds went from 6 to 2 minutes after caching dependencies and moving transpilation to esbuild.”",
+      "topic": "build and tooling"
+    },
+    {
+      "id": "api-integration",
+      "kind": "professional",
+      "question": "How do you work with an API that often fails or responds slowly?",
+      "checks": "Whether you treat error and loading states as part of the interface.",
+      "strong": "“For every request I design four states: loading, empty, error, success. I retry network errors with backoff but never retry requests that change data without an idempotency key. For slow responses I show a skeleton, and use optimistic updates where rollback is safe. Canceling stale requests with AbortController prevents race conditions when someone types fast in search.”",
+      "weak": "“If the API is down, that's the backend's problem.”",
+      "topic": "REST and GraphQL integration"
+    },
+    {
+      "id": "design-collab",
+      "kind": "experience",
+      "question": "Tell me how you work with a designer, and what you do when a design is impossible or expensive to build",
+      "checks": "Whether you can negotiate rather than quietly do it your way or refuse.",
+      "strong": "“Before starting I go through the design with the designer and flag risks: animations, unusual fields, error states missing from the mockup. Recently a drag-and-drop block meant a week of work for little gain. I showed a prototype built from existing components and two timelines, we picked the simpler one and released a week earlier.”",
+      "weak": "“I build it as drawn, and if I can't, I say it's impossible.”"
+    },
+    {
+      "id": "component-library",
+      "kind": "professional",
+      "question": "How do you build a design system or component library that other teams actually use?",
+      "checks": "Whether you can design reusable components and maintain them.",
+      "strong": "“Base components take as few props as possible and are built on tokens for color, spacing and size. Composition over flags: instead of 15 boolean props I build compound components. Docs and examples live in Storybook, and changes ship with versioning and a changelog. Before releasing I check a few real apps to make sure I haven't broken consumers.”",
+      "topic": "design systems and components"
+    },
+    {
+      "id": "security-front",
+      "kind": "professional",
+      "question": "What frontend vulnerabilities are there, and how do you protect against them?",
+      "checks": "Whether you know the basic risks: XSS, CSRF, token storage.",
+      "strong": "“The main risk is XSS: I don't insert user text as HTML, and if I must, I sanitize it with DOMPurify. I set up a Content Security Policy. I don't put access tokens in localStorage, where scripts can read them; I use httpOnly cookies with SameSite and CSRF protection. Dependencies are audited in CI, since much of the risk arrives through packages.”",
+      "weak": "“The backend handles security.”",
+      "topic": "client-side security"
+    },
+    {
+      "id": "tough-bug",
+      "kind": "experience",
+      "question": "Tell me about the hardest frontend bug you've tracked down",
+      "checks": "How you debug and what you do so it doesn't come back.",
+      "strong": "“About once a week the payment form froze for some Safari users. I couldn't reproduce it locally. Sentry showed a common factor: an old browser version and one polyfill. A minimal example showed the event handler was being attached twice after a re-render. I fixed it, added a regression test and a real-device check in the pipeline. The complaints stopped.”",
+      "weak": "“There've been all sorts of bugs, I can't remember them all.”"
+    },
+    {
+      "id": "framework-choice",
+      "kind": "professional",
+      "question": "How would you choose between an SPA, server-side rendering and static generation for a new project?",
+      "checks": "Whether you understand what the choice means for SEO, speed and complexity.",
+      "strong": "“I look at requirements. A public catalog that gets search traffic needs server rendering or static with revalidation, or indexing and first paint suffer. A logged-in dashboard is fine as an SPA: no SEO needed and simpler infrastructure. I use Next.js with server components when the team can handle the added complexity; for a static landing page Astro is enough.”",
+      "weak": "“I always use Next.js because it's popular.”",
+      "topic": "SSR, SPA and meta-frameworks"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Why are you looking for a new role?",
+      "checks": "What drives you and whether the reason will recur here.",
+      "strong": "“I shipped the customer portal and component library, and the team has moved into maintenance. I want to work on a product where the interface is the core value and responsiveness matters, and you have a client app with offline mode. No complaints about my current team.”"
+    },
+    {
+      "id": "growth",
+      "kind": "motivation",
+      "question": "Which skills do you want to build over the next year?",
+      "checks": "Whether you want to grow and whether it matches the company's needs.",
+      "strong": "“I want to go deeper into server components and streaming rendering, which I see as the future of our stack, and take on client-side observability, since we don't yet measure real user experience. Your team is rebuilding the app on Next.js, so I'd be learning on real work.”"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "What salary are you expecting?",
+      "checks": "Whether you know the market and can justify the figure.",
+      "strong": "Name a market range for your level and tie it to results: “I'm going by market ranges for my level, given that I own the client side independently and made our product load faster.” If the offer is international, confirm the currency, tax treatment and type of contract early.",
+      "weak": "“I need more than I get now.”"
+    },
+    {
+      "id": "live-coding-approach",
+      "kind": "professional",
+      "question": "How would you approach “build search with suggestions” in a production app?",
+      "checks": "Whether you think through edge cases: input delay, race conditions, empty responses.",
+      "strong": "“A 250 ms debounce so we don't send a request per keystroke. I cancel the previous request, or a slow old response will overwrite the new one. Empty query, network error and no results are separate states. Keyboard support: arrows, Enter, Escape, the combobox role and ARIA attributes. I cache results for the session and highlight matches without inserting HTML from the server.”",
+      "weak": "“I'd put a handler on the input and send a request.”",
+      "topic": "asynchronous JavaScript"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "What do you do first if a page loads slowly?",
+      "options": [
+        "Add useMemo to every component",
+        "Measure with Lighthouse and the Performance panel and find the main source of delay from the metrics",
+        "Move the project to another framework",
+        "Halve the size of every image"
+      ],
+      "correct": 1,
+      "explain": "Measure first, or you'll optimize the wrong thing. Extra memoization and switching frameworks add complexity with no guaranteed gain."
+    },
+    {
+      "question": "Where should data from the server be kept?",
+      "options": [
+        "In the global store alongside UI state",
+        "In a request cache layer such as React Query, with invalidation",
+        "In localStorage so the page opens faster"
+      ],
+      "correct": 1,
+      "explain": "Server data has its own life cycle: staleness, refetching, cancellation. A ready-made cache layer handles it better than a hand-rolled store."
+    },
+    {
+      "question": "Where is it safest to keep an access token in the browser?",
+      "options": [
+        "In localStorage",
+        "In an httpOnly cookie with SameSite and CSRF protection",
+        "In a global variable on the page"
+      ],
+      "correct": 1,
+      "explain": "Under XSS a script can read localStorage and global variables, but not an httpOnly cookie."
+    },
+    {
+      "question": "“Tell me about a difficult bug.” Which answer is stronger?",
+      "options": [
+        "There were lots of bugs and they were all difficult",
+        "I found the cause with Sentry and a minimal example, fixed it and added a regression test",
+        "I rebuilt the component and the bug went away"
+      ],
+      "correct": 1,
+      "explain": "A strong answer shows a debugging method and steps to stop a repeat. “It went away” leaves the cause unknown."
+    },
+    {
+      "question": "“What salary are you expecting?”",
+      "options": [
+        "A market range for my level, backed by results",
+        "Whatever you can spare",
+        "At least 50% more than now, no explanation"
+      ],
+      "correct": 0,
+      "explain": "A range backed by the market and your contribution shows you know your worth. A number with no basis looks like haggling for its own sake."
+    }
+  ]
+}

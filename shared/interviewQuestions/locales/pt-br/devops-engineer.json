@@ -1,0 +1,208 @@
+{
+  "slug": "devops-engineer",
+  "label": "Engenheiro DevOps",
+  "questions": [
+    {
+      "id": "ci-cd-pipeline",
+      "kind": "professional",
+      "question": "Descreva um pipeline de entrega que você construiu ou manteve: do commit à produção",
+      "checks": "Se você enxerga o processo inteiro, incluindo verificações, rollback e velocidade do feedback.",
+      "strong": "“O commit dispara lint e testes unitários, depois o build da imagem e a varredura de vulnerabilidades. A mesma imagem vai para staging e depois para produção com deploy canário em 10% do tráfego e rollback automático pela taxa de erro. O pipeline todo leva 12 minutos: dividi os testes em jobs paralelos e fiz cache das dependências. Antes eram 35 minutos, e o time passou a publicar com mais frequência.”",
+      "weak": "“O Jenkins faz o build e joga no servidor.”",
+      "topic": "CI/CD"
+    },
+    {
+      "id": "kubernetes",
+      "kind": "professional",
+      "question": "O que você faz quando um pod no Kubernetes reinicia sem parar?",
+      "checks": "Se você sabe diagnosticar um cluster, e não só aplicar manifestos.",
+      "strong": "“Olho kubectl describe e os eventos: CrashLoopBackOff, OOMKilled ou falha de probe. Vejo os logs da execução anterior com --previous. Se for OOMKilled, comparo o limite com o consumo real nas métricas; se a liveness mata o pod na inicialização, adiciono uma startupProbe. Se a causa for uma dependência, como o banco, verifico rede e políticas. Registro a conclusão no runbook, para o plantonista não ter que descobrir de novo.”",
+      "weak": "“Deleto o pod e ele é recriado.”",
+      "topic": "Kubernetes"
+    },
+    {
+      "id": "iac",
+      "kind": "professional",
+      "question": "Como você gerencia infraestrutura como código e o que faz com alterações manuais?",
+      "checks": "Disciplina: se você tem uma fonte única da verdade e proteção contra drift.",
+      "strong": "“Toda a infraestrutura está em Terraform, num repositório próprio, e as mudanças passam por pull request com a saída do plan na própria discussão. O state fica em backend remoto com lock, e não há segredos no código. O drift é detectado por uma execução noturna: se o plan não vier vazio, sai um alerta. Ajuste manual no console é proibido, exceto em incidente, e depois eu preciso levar a mudança para o código.”",
+      "weak": "“O principal está no Terraform, o resto faço na mão no console, é mais rápido.”",
+      "topic": "infraestrutura como código"
+    },
+    {
+      "id": "monitoring-slo",
+      "kind": "professional",
+      "question": "Como você monta monitoramento e alertas para o plantonista só ser acordado quando importa?",
+      "checks": "Se você distingue sintomas de causas e SLO de uso de recursos.",
+      "strong": "“Alerto pelos sintomas que o usuário sente: erros e latência contra o SLO, não uso de CPU. O esquema é janela de error budget, queima rápida e lenta, com canais diferentes conforme a urgência. Todo alerta tem link para runbook e dashboard. Uma vez por mês reviso o ruído: em um trimestre, os chamados noturnos caíram de 20 para 4 depois de removermos regras redundantes.”",
+      "weak": "“O alerta dispara quando a CPU passa de 80%.”",
+      "topic": "monitoramento e observabilidade"
+    },
+    {
+      "id": "incident",
+      "kind": "experience",
+      "question": "Conte sobre um incidente em que você esteve à frente: como agiu e o que mudou depois",
+      "checks": "Comportamento sob pressão, comunicação e hábito de investigar causas de forma sistêmica.",
+      "strong": "“De madrugada, o disco do banco encheu e o serviço começou a retornar erros. Primeiro limpei logs e restabeleci o serviço em 25 minutos, publicando o status no canal de incidentes a cada 10 minutos. Depois fizemos um post-mortem sem culpados: faltava alerta de previsão de disco cheio e a rotação do arquivamento de logs não funcionava. Criamos um alerta com projeção de 48 horas e rotação automática. Não se repetiu.”",
+      "weak": "“Caiu tudo e arrumei rápido. A culpa foi do dev.”"
+    },
+    {
+      "id": "containers-security",
+      "kind": "professional",
+      "question": "Como você garante a segurança de imagens, segredos e acessos no pipeline?",
+      "checks": "Se a segurança está embutida na entrega ou foi colada no final.",
+      "strong": "“Imagens base mínimas e fixadas por digest, e o scanner barra o build com vulnerabilidade crítica. Segredos só vêm de um cofre, como o Vault, e são injetados na execução. Privilégio mínimo: o pipeline tem uma role própria, só para os recursos necessários, com tokens de vida curta. Acesso à produção é sob solicitação e registrado.”",
+      "weak": "“As senhas ficam nas variáveis do pipeline, ninguém vê.”",
+      "topic": "segurança e segredos"
+    },
+    {
+      "id": "cloud",
+      "kind": "professional",
+      "question": "Com quais nuvens e ambientes on-premises você trabalhou e como controla custos?",
+      "checks": "Se você sabe fazer conta e escolher entre nuvem e hardware próprio.",
+      "strong": "“Trabalhei com AWS e Azure; no último emprego, parte da carga ficava em data center próprio por causa de dados que não podiam sair. Vejo os custos por tags de time e serviço e, uma vez por mês, analiso os 5 maiores. Removi discos e snapshots sem uso e passei a desligar os ambientes de teste à noite, o que economizou cerca de 30% do orçamento desses ambientes. Para carga previsível, uso instâncias reservadas.”",
+      "topic": "plataformas de nuvem"
+    },
+    {
+      "id": "linux-network",
+      "kind": "professional",
+      "question": "Um serviço está inacessível pela rede. Como você procura a causa no Linux e na rede?",
+      "checks": "Base técnica: sem ela, as ferramentas de alto nível viram mágica.",
+      "strong": "“Vou por camadas. DNS: dig. Porta acessível: curl e nc. Rota e perda de pacotes: traceroute e mtr. No host: o processo está escutando na porta (ss), regras de firewall, carga, se os descritores de arquivo acabaram. Se a suspeita é de rede, tcpdump dos dois lados para ver onde o pacote se perde. No cluster, verifico também as network policies e a configuração do ingress.”",
+      "weak": "“Reinicio o servidor.”",
+      "topic": "Linux e redes"
+    },
+    {
+      "id": "database-ops",
+      "kind": "professional",
+      "question": "Como você faz backup e restauração de dados e como verifica que a restauração funciona?",
+      "checks": "Backup que nunca foi testado não é backup.",
+      "strong": "“Backup completo à noite e arquivamento contínuo dos logs, o que permite restaurar para qualquer minuto. Os objetivos são acordados com o negócio: RPO de 5 minutos e RTO de 1 hora. Uma vez por mês, restauro automaticamente a cópia num ambiente isolado e confiro dados de controle; a cada trimestre, faço um simulado. As cópias ficam em outra região e não podem ser apagadas por contas de produção.”",
+      "weak": "“O backup está configurado e não há erro no log.”",
+      "topic": "backup e alta disponibilidade"
+    },
+    {
+      "id": "release-strategy",
+      "kind": "professional",
+      "question": "Que estratégias de deploy você usa e como escolhe entre elas?",
+      "checks": "Se você conhece o custo de cada abordagem e os riscos para os dados.",
+      "strong": "“Rolling update por padrão. Canário para mudanças de risco: 5, 25 e 100%, com rollback automático por erro. Blue-green quando é preciso voltar na hora, mas exige infraestrutura em dobro. Tudo esbarra no banco: faço migrações retrocompatíveis, para o rollback do código não exigir rollback do schema. Em funcionalidades arriscadas, coloco uma feature flag para desligar sem deploy.”",
+      "topic": "estratégias de deploy"
+    },
+    {
+      "id": "dev-collab",
+      "kind": "experience",
+      "question": "Como você convence times de desenvolvimento a mudar hábitos, como adicionar métricas ou testes automatizados?",
+      "checks": "DevOps também é influenciar sem ter autoridade.",
+      "strong": "“Não proíbo, mostro o custo. Levei dados: 30% do tempo de deploy ia em verificações manuais. Propus um piloto com um time, montei o template de pipeline para eles e passei a dar suporte. Em um mês, o tempo de deploy caiu pela metade e os outros times pediram o template por conta própria.”",
+      "weak": "“Crio regras obrigatórias; quem não concordar que se vire.”"
+    },
+    {
+      "id": "automation-scripts",
+      "kind": "professional",
+      "question": "O que você automatizou por conta própria e qual foi o efeito?",
+      "checks": "Concretude: scripts, ferramentas, horas economizadas.",
+      "strong": "“Criei um autosserviço de ambientes de teste: a pessoa desenvolvedora manda um comando no chat, em 6 minutos recebe um ambiente a partir de um template e, em um dia, ele é apagado sozinho. Antes o pedido passava por mim e levava um dia. Escrevi em Python e Bash e usei um módulo Terraform. A demanda sobre o time de infraestrutura caiu umas cinco horas por semana.”",
+      "topic": "scripts e automação"
+    },
+    {
+      "id": "scaling",
+      "kind": "professional",
+      "question": "Como você escala um serviço quando a carga cresce e como sabe que chegou a hora?",
+      "checks": "Se você se apoia em testes de carga e métricas, e não em impressão.",
+      "strong": "“Primeiro, um teste de carga com perfil realista para achar o gargalo: muitas vezes é o banco ou uma dependência externa, não o número de pods. Autoscaling por requisições por segundo ou tamanho da fila, não por CPU. Para gargalo no banco, réplicas de leitura e pool de conexões. Mantenho folga suficiente para aguentar a queda de uma zona de disponibilidade.”",
+      "weak": "“Adiciono mais servidores.”",
+      "topic": "escalabilidade e carga"
+    },
+    {
+      "id": "toil",
+      "kind": "experience",
+      "question": "Conte como você reduziu trabalho repetitivo e manual nas operações",
+      "checks": "Se você sabe achar e eliminar a causa da rotina em vez de aturá-la.",
+      "strong": "“Medi uma semana: 40% do tempo do plantão ia em reiniciar um serviço com vazamento de memória. Combinei com o time do serviço a correção do vazamento e, até lá, configurei reinício automático com base numa métrica. Não há mais chamados noturnos por isso, e sobraram cerca de seis horas por semana.”"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Por que você está procurando uma nova oportunidade?",
+      "checks": "O que move você e se o motivo pode se repetir.",
+      "strong": "“Arrumamos a infraestrutura: tudo em código, deploy em 12 minutos, monitoramento por SLO. A empresa não pretende evoluir a plataforma, e eu quero fazer engenharia de plataforma em uma escala maior. Vocês têm dezenas de times e uma plataforma interna, e esse é o meu próximo passo. Sem queixas do time anterior.”"
+    },
+    {
+      "id": "growth",
+      "kind": "motivation",
+      "question": "Em que direção você está crescendo: SRE, engenharia de plataforma, segurança ou arquitetura?",
+      "checks": "Se o seu rumo combina com os desafios da empresa.",
+      "strong": "“Nos próximos dois anos, engenharia de plataforma: ferramentas internas, templates, autosserviço para quem desenvolve. Em paralelo, estou me aprofundando em confiabilidade e gestão de capacidade. Não quero ter segurança como especialidade principal, mas me disponho a trabalhar bem próximo do time de segurança.”"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Qual é a sua pretensão salarial?",
+      "checks": "Se você conhece o mercado e o seu valor.",
+      "strong": "Faixa de mercado para o seu nível mais resultado: “considero as faixas de mercado para o meu nível. No último emprego, reduzi o deploy de 35 para 12 minutos e os chamados noturnos a um quinto.” Em propostas do exterior, confirme a moeda, o tipo de contrato e as condições e o pagamento do plantão.",
+      "weak": "“Quanto ganha quem é engenheiro aí?”"
+    },
+    {
+      "id": "on-call",
+      "kind": "experience",
+      "question": "Como você encara o plantão e como o torna sustentável para o time?",
+      "checks": "Realismo: plantão é inevitável, e esgotamento acontece.",
+      "strong": "“Plantão semanal em um grupo de 6 pessoas, com folga compensatória e pagamento. Todo alerta tem runbook, e serviço sem runbook não entra no plantão. Depois da semana, faço uma revisão: o que acordou a pessoa e o que dá para eliminar. A meta é no máximo dois chamados noturnos por semana; acima disso, o problema é do sistema, não de quem está de plantão.”",
+      "weak": "“Para mim tanto faz, posso ficar disponível o tempo todo.”"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Com base em que é mais correto configurar alertas?",
+      "options": [
+        "Uso de CPU acima de 80%",
+        "Sintomas percebidos pelo usuário: erros e latência contra o SLO",
+        "Qualquer evento nos logs"
+      ],
+      "correct": 1,
+      "explain": "Um alerta deve significar um problema para o usuário. CPU alta muitas vezes é inofensiva e gera ruído que faz os incidentes reais passarem batidos."
+    },
+    {
+      "question": "Como verificar se o backup do banco serve?",
+      "options": [
+        "Confirmar que o job de backup terminou sem erro",
+        "Restaurar a cópia regularmente num ambiente isolado e conferir os dados",
+        "Guardar cópias em dois lugares"
+      ],
+      "correct": 1,
+      "explain": "Uma cópia nunca restaurada pode não funcionar. Só o teste de restauração confirma RPO e RTO."
+    },
+    {
+      "question": "Um pod no Kubernetes termina com OOMKilled. O que isso significa?",
+      "options": [
+        "Não há acesso à imagem",
+        "O processo passou do limite de memória e foi encerrado",
+        "A readiness probe falhou",
+        "Falta espaço em disco no nó"
+      ],
+      "correct": 1,
+      "explain": "OOMKilled indica que o container passou do limite de memória. Compare o limite com o consumo real nas métricas."
+    },
+    {
+      "question": "O que fazer com ajustes manuais no console da nuvem feitos durante um incidente?",
+      "options": [
+        "Deixar como estão, já que voltou a funcionar",
+        "Depois do incidente, registrar no código para não haver drift",
+        "Reverter tudo imediatamente"
+      ],
+      "correct": 1,
+      "explain": "Num incidente, o ajuste manual é aceitável. Mas, se não voltar para o código, a próxima execução da automação o sobrescreve ou cria divergência."
+    },
+    {
+      "question": "“Qual é a sua pretensão salarial?”",
+      "options": [
+        "Uma faixa de mercado para o meu nível, apoiada em resultado mensurável",
+        "O que a empresa vizinha paga",
+        "Qualquer uma, desde que me contratem"
+      ],
+      "correct": 0,
+      "explain": "Uma faixa apoiada no mercado e no resultado mostra segurança e conhecimento do mercado."
+    }
+  ]
+}

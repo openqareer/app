@@ -1,0 +1,201 @@
+{
+  "slug": "account-manager",
+  "label": "Account Manager",
+  "questions": [
+    {
+      "id": "portfolio",
+      "kind": "professional",
+      "question": "Comment gérez-vous votre portefeuille clients : comment le segmentez-vous et à quoi consacrez-vous votre temps ?",
+      "checks": "Avez-vous une méthode, ou répondez-vous à ceux qui parlent le plus fort ?",
+      "strong": "« J’ai 38 clients, répartis en trois groupes selon le chiffre d’affaires et le potentiel : 6 comptes clés, 14 comptes à développer et les autres en suivi d’entretien. Pour les comptes clés, un contact direct toutes les 2 semaines et un plan de développement trimestriel. Aux comptes à développer, je propose une extension chaque mois ; les autres reçoivent des messages automatisés et un appel par trimestre. Le chiffre d’affaires du groupe à développer a ainsi progressé de 35 % en un an. »",
+      "weak": "« J’appelle tout le monde à tour de rôle et je réponds aux demandes. »",
+      "topic": "gestion de portefeuille et des comptes clés"
+    },
+    {
+      "id": "upsell",
+      "kind": "professional",
+      "question": "Comment augmentez-vous le chiffre d’affaires sur les clients existants ?",
+      "checks": "Savez-vous identifier un besoin, au lieu de proposer simplement « autre chose » ?",
+      "strong": "« Chaque trimestre, je regarde les modules et services que le client n’utilise pas et je le compare à des clients similaires. Je ne propose pas un produit mais la solution d’un problème, par exemple : 40 % de vos commandes sont saisies à la main, soit 2 heures par jour, et une intégration supprimerait cette tâche. L’an dernier, les ventes additionnelles ont représenté 28 % de mon chiffre d’affaires et le panier moyen est passé de 3 200 à 4 400 €. »",
+      "topic": "ventes additionnelles"
+    },
+    {
+      "id": "retention",
+      "kind": "professional",
+      "question": "Comment fidélisez-vous vos clients et détectez-vous le risque de départ à l’avance ?",
+      "checks": "Voyez-vous les signes avant-coureurs, sans attendre la lettre de résiliation ?",
+      "strong": "« Je surveille des signaux : un volume de commandes en baisse de 30 % sur deux mois, un changement d’interlocuteur, un retard de paiement, des réclamations au support. Dès qu’un signal apparaît, j’appelle le client dans la semaine, je cherche la cause et je propose une solution. Pour les renouvellements du trimestre, j’organise un rendez-vous 60 jours avant. L’attrition de mon portefeuille est de 6 % sur l’année, contre environ 10 % en moyenne dans l’entreprise. »",
+      "weak": "« Quand un client n’est pas content, en général il le dit lui-même. »",
+      "topic": "rétention et fidélisation"
+    },
+    {
+      "id": "difficult-client",
+      "kind": "experience",
+      "question": "Parlez-moi de votre client le plus difficile et de la façon dont vous avez réglé le problème.",
+      "checks": "Savez-vous gérer un conflit et garder le client sans sacrifier les intérêts de l’entreprise ?",
+      "strong": "« Un client bloquait ses paiements et exigeait 20 % de remise sur la commande suivante à cause d’un retard de livraison. J’ai vérifié : le retard venait d’un sous-traitant et nous n’avions pas prévenu le client. Je l’ai reconnu, j’ai proposé 7 % de remise à condition de respecter l’échéancier et j’ai fait inscrire cet accord dans un avenant. Le client est resté, a réglé son arriéré en 3 semaines et a augmenté son volume de 15 % l’année suivante. »",
+      "weak": "« Le client était ingérable, je l’ai renvoyé vers mon responsable. »"
+    },
+    {
+      "id": "crm",
+      "kind": "professional",
+      "question": "Quels CRM avez-vous utilisés et comment y suivez-vous vos clients ?",
+      "checks": "Tracez-vous votre travail de façon à ce que n’importe quel collègue puisse prendre le relais ?",
+      "strong": "« HubSpot et Pipedrive, puis Salesforce à mon dernier poste. Je saisis chaque contact et chaque engagement le jour même, avec pour chaque client la prochaine action et sa date. J’ai paramétré des rappels de renouvellement à 90 jours et un rapport sur les clients sans contact depuis plus de 30 jours. Mon responsable voit où en est chaque compte sans avoir à me le demander. »",
+      "topic": "CRM"
+    },
+    {
+      "id": "qbr",
+      "kind": "professional",
+      "question": "Comment menez-vous les points réguliers et les bilans avec vos comptes clés ?",
+      "checks": "Apportez-vous de la valeur au client pendant la réunion, ou énumérez-vous seulement ce qui a été fait ?",
+      "strong": "« Chaque trimestre, je réunis le dirigeant côté client : résultats de la période dans ses propres indicateurs (délais, erreurs, économies), plan du trimestre suivant, risques et propositions. Une semaine avant, je valide l’ordre du jour avec mon interlocuteur. Après la réunion, j’envoie le relevé de décisions par écrit. Deux clients ont augmenté leur budget à la suite de ces bilans sans que je le propose. »",
+      "topic": "QBR et reporting client"
+    },
+    {
+      "id": "negotiation",
+      "kind": "professional",
+      "question": "Comment négociez-vous le prix quand un client demande une remise ?",
+      "checks": "Savez-vous défendre la marge et proposer une contrepartie plutôt que céder ?",
+      "strong": "« Je n’annonce jamais de remise tout de suite, je cherche d’abord la raison : budget, concurrent ou habitude de négocier. Je propose un échange : 5 % de remise contre un paiement d’avance ou un contrat de 12 mois au lieu de 6, ou un périmètre réduit au même tarif. Je fixe la remise maximale avec mon responsable en amont. La remise moyenne de mon portefeuille est de 4 % pour un plafond autorisé de 10 %. »",
+      "weak": "« Si le client insiste, j’accepte pour ne pas le perdre. »",
+      "topic": "négociation"
+    },
+    {
+      "id": "receivables",
+      "kind": "professional",
+      "question": "Que faites-vous quand un client paie en retard ?",
+      "checks": "Savez-vous gérer les impayés sans abîmer la relation ?",
+      "strong": "« Trois jours après l’échéance, j’envoie une relance avec la facture et le justificatif de livraison ; au septième jour, j’appelle pour comprendre la cause : comptabilité, circuit de validation ou litige sur la qualité. En cas de litige, j’implique mon responsable et je cherche une solution. Au quatorzième jour, je suspends les nouvelles commandes dans les conditions prévues au contrat, et après 30 jours le dossier passe au service juridique. Les retards de mon portefeuille restent sous 3 % du chiffre d’affaires. »",
+      "topic": "paiements et recouvrement"
+    },
+    {
+      "id": "onboarding",
+      "kind": "professional",
+      "question": "Comment intégrez-vous un nouveau client après la vente ?",
+      "checks": "Savez-vous que les 90 premiers jours décident si le client restera ?",
+      "strong": "« Je fais une réunion de passation avec le commercial pour savoir ce qui a été promis au client. Puis un plan à 30, 60 et 90 jours : mise en service, formation, premier résultat concret. Lors du lancement, nous fixons les interlocuteurs et le critère de réussite. Au trentième jour, j’appelle pour demander ce qui ne va pas. Sur 12 clients arrivés l’an dernier, un seul est parti, contre 4 auparavant. »",
+      "topic": "onboarding client"
+    },
+    {
+      "id": "escalation",
+      "kind": "experience",
+      "question": "Racontez comment vous avez géré une situation où l’erreur venait de votre entreprise.",
+      "checks": "Êtes-vous capable de reconnaître les erreurs de l’entreprise et de répondre du résultat devant le client ?",
+      "strong": "« Nous avons livré la mauvaise configuration et la ligne du client a été arrêtée une journée. J’ai appelé dans l’heure, reconnu l’erreur, proposé un remplacement sous 24 heures à nos frais et rappelé toutes les 4 heures. En interne, j’ai animé l’analyse de la cause et ajouté un contrôle de la configuration avant expédition. Le client est resté et, un mois plus tard, a passé une commande une fois et demie plus importante. »",
+      "weak": "« J’ai dit au client que c’était la faute de l’entrepôt. »"
+    },
+    {
+      "id": "kpi-plan",
+      "kind": "professional",
+      "question": "Sur quels indicateurs étiez-vous évalué et comment les avez-vous atteints ?",
+      "checks": "Connaissez-vous vos chiffres et comprenez-vous ce qui les produit ?",
+      "strong": "« On m’évaluait sur le chiffre d’affaires du portefeuille, la croissance sur les clients, la rétention et les impayés. Sur l’année : 22 % de croissance du portefeuille pour un objectif de 15 %, 6 % d’attrition et moins de 3 % de retards. Ce résultat tient à trois choses : les ventes additionnelles sur les comptes clés, une réaction rapide aux signaux de départ et un échéancier de paiement strict. »",
+      "topic": "KPI et atteinte des objectifs"
+    },
+    {
+      "id": "handoff",
+      "kind": "experience",
+      "question": "Comment travaillez-vous avec les services internes pour que le client obtienne ce qui lui a été promis ?",
+      "checks": "Savez-vous piloter sans autorité hiérarchique : commercial, production, support, finance ?",
+      "strong": "« Pour chaque compte clé, je constitue un groupe avec le support, la production et la finance, avec un point hebdomadaire de 15 minutes. Si un délai est menacé, je préviens le client à l’avance avec une solution : livraison partielle ou alternative. Résultat : environ 2 % de retards sur mes clients, contre près de 6 % en moyenne dans l’entreprise. »"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Quelles sont vos prétentions salariales et que pensez-vous de la part variable ?",
+      "checks": "Connaissez-vous le marché et acceptez-vous de travailler sur des KPI ?",
+      "strong": "Un chiffre ou une fourchette resserrée, appuyés sur le marché et vos résultats : « Un fixe à partir de X, plus une prime sur le chiffre d’affaires et la rétention ; l’an dernier, ma prime représentait environ 30 % de ma rémunération et mon portefeuille a progressé de 22 %. » Demandez comment le variable est calculé et quand il est versé."
+    },
+    {
+      "id": "reporting",
+      "kind": "professional",
+      "question": "Comment établissez-vous les prévisions clients et planifiez-vous les renouvellements ?",
+      "checks": "Savez-vous anticiper le chiffre d’affaires et traiter les risques ?",
+      "strong": "« Chaque mois, j’actualise la prévision du portefeuille : renouvellements confirmés, ventes additionnelles probables, risques de départ. Je lance le renouvellement 90 jours avant la fin du contrat, rendez-vous à 60 jours, signature à 30 jours. Ma prévision trimestrielle s’écarte du réalisé d’environ 8 % et mon responsable s’en sert pour planifier les achats. »",
+      "topic": "prévisions et reporting"
+    },
+    {
+      "id": "b2b-b2c",
+      "kind": "professional",
+      "question": "Avec quels clients et sur quels cycles de vente avez-vous travaillé ?",
+      "checks": "Votre expérience correspond-elle à notre type de clients et à la durée de nos ventes ?",
+      "strong": "« En B2B, de la petite entreprise au grand groupe, avec des contrats moyens de 20 000 à 100 000 € et un cycle de validation de 1 à 3 mois impliquant 3 à 5 personnes : utilisateur, direction, achats, juristes. Je sais travailler avec les appels d’offres et les commissions d’achat, et mener en parallèle les échanges avec deux ou trois décideurs. »",
+      "topic": "B2B et grands comptes"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Pourquoi quittez-vous votre poste actuel ?",
+      "checks": "Fuyez-vous des problèmes que vous retrouverez ici ?",
+      "strong": "« Mon portefeuille a progressé de 22 %, les processus sont en place, et la suite dépend d’une offre que nous n’élargissons pas. Je veux travailler avec des clients plus complexes et des contrats plus importants, et votre stratégie vise justement les grandes entreprises. » Sans critiquer vos anciens responsables.",
+      "weak": "« On me paie mal et il n’y a pas d’augmentation. »"
+    },
+    {
+      "id": "why-us",
+      "kind": "motivation",
+      "question": "Pourquoi voulez-vous travailler chez nous ?",
+      "checks": "Vous êtes-vous renseigné sur l’entreprise et comprenez-vous ses clients ?",
+      "strong": "« Vos clients achètent sur des cycles longs et attendent un accompagnement : c’est mon expérience. En lisant vos études de cas, j’ai eu l’impression que les ventes récurrentes passent surtout par un seul partenaire. J’aimerais mettre en place un travail systématique sur le portefeuille : segmentation, plan de développement pour les comptes clés et détection précoce des départs. »"
+    },
+    {
+      "id": "growth",
+      "kind": "motivation",
+      "question": "Où vous voyez-vous dans trois ans ?",
+      "checks": "Votre trajectoire correspond-elle aux perspectives du poste ?",
+      "strong": "« À la tête d’une équipe d’Account Managers ou en direction des grands comptes. Vous avez aujourd’hui quatre personnes pour 150 clients, et j’aimerais leur construire un cadre : segmentation, standards de rendez-vous, indicateurs. J’ai déjà formé deux nouveaux collègues, qui ont atteint leurs objectifs en 4 mois. »"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "« Le client demande 15 % de remise. » Quelle réponse est la plus solide ?",
+      "options": [
+        "J’accepte pour ne pas perdre le client",
+        "Je refuse, nos prix sont fixes",
+        "Je cherche la raison de la demande et je propose un échange : une petite remise contre un paiement d’avance ou un engagement plus long, avec un plafond fixé à l’avance avec mon responsable"
+      ],
+      "correct": 2,
+      "explain": "Une remise sans contrepartie réduit la marge et habitue le client à marchander. Comprendre la raison et poser une condition ouvre un espace d’accord."
+    },
+    {
+      "question": "« Comment voyez-vous qu’un client risque de partir ? »",
+      "options": [
+        "J’attends que le client le dise",
+        "Je surveille les signaux : baisse des commandes, changement d’interlocuteur, retard de paiement, réclamations ; j’appelle dans la semaine pour trouver la cause",
+        "Je fais une enquête de satisfaction une fois par an"
+      ],
+      "correct": 1,
+      "explain": "Les signaux précoces laissent le temps de corriger. Une enquête annuelle ou l’attente d’une plainte arrivent trop tard."
+    },
+    {
+      "question": "« Un client paie en retard. » Que faites-vous ?",
+      "options": [
+        "Je transmets immédiatement au service juridique",
+        "Je continue comme d’habitude, le paiement finira par arriver",
+        "Je relance au troisième jour, j’appelle au septième, je cherche la cause et, si nécessaire, je suspends les nouvelles commandes selon le contrat"
+      ],
+      "correct": 2,
+      "explain": "Des étapes datées montrent que vous travaillez avec méthode sans abîmer la relation inutilement."
+    },
+    {
+      "question": "« Parlez d’une situation où l’erreur venait de votre côté. »",
+      "options": [
+        "Je dis au client que c’est la faute du sous-traitant",
+        "J’appelle le client dans l’heure, je reconnais l’erreur, je propose un remplacement avec un délai, je le tiens informé et j’ajoute en interne un contrôle pour éviter que cela se reproduise",
+        "J’attends que mon responsable décide de la réaction"
+      ],
+      "correct": 1,
+      "explain": "Le client retient la façon dont vous réagissez à un problème. Reconnaître vite, résoudre et corriger le processus préserve la confiance."
+    },
+    {
+      "question": "« Comment organisez-vous un portefeuille de 40 clients ? »",
+      "options": [
+        "J’appelle chacun à tour de rôle",
+        "Je réponds aux demandes à mesure qu’elles arrivent",
+        "Je segmente par chiffre d’affaires et potentiel : plan de développement et rendez-vous réguliers pour les comptes clés, messages automatisés et appel trimestriel pour les autres"
+      ],
+      "correct": 2,
+      "explain": "La segmentation place votre temps là où il rapporte le plus en revenus et en fidélité. Travailler en réaction laisse la croissance au hasard."
+    }
+  ]
+}

@@ -3,6 +3,7 @@
  * поэтому стили не дублируются; тексты целиком из `SiteContent`.
  */
 import React from 'react';
+import { ArrowRight, ChatCircle } from '@phosphor-icons/react';
 import { authHrefFor } from '../../../../shared/authLanguagePath';
 import { localizedPath } from '../../../../shared/siteLanguages';
 import { formatTariffPrice, TARIFF_PRICES } from '../../../../shared/tariffPrices';
@@ -106,6 +107,34 @@ function HomeHow({ content }: PageProps) {
   );
 }
 
+function HomeTools({ code, content }: PageProps) {
+  const { tools } = content.home;
+  return (
+    <section className="scr" id="tools" aria-labelledby="tools-heading">
+      <div className="wrap">
+        <div className="sh">
+          <div>
+            <span className="label">{tools.kicker}</span>
+            <h2 id="tools-heading">{tools.heading}</h2>
+          </div>
+        </div>
+        <div className="tools">
+          <a className="tool" href={localizedPath('/tools/interview-questions', code)}>
+            <span className="ib">
+              <ChatCircle size={22} aria-hidden="true" />
+            </span>
+            <h3>
+              {tools.interviews.title}
+              <ArrowRight className="ic" aria-hidden="true" />
+            </h3>
+            <p>{tools.interviews.text}</p>
+          </a>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function HomeOffer({ code, content }: PageProps) {
   const home = content.home;
   return (
@@ -192,6 +221,7 @@ export function HomeBody(props: PageProps) {
     <>
       <HomeHero {...props} />
       <HomeHow {...props} />
+      <HomeTools {...props} />
       <HomeOffer {...props} />
       <HomeEnd {...props} />
     </>
