@@ -507,6 +507,11 @@ jobs:
           echo "$verdict"
           case "$verdict" in
             retry*)
+              # Production may have moved on while the runner was awaited: the plan
+              # refuses a commit it no longer serves.
+              live="$(curl -fsS --max-time 15 -H 'Cache-Control: no-cache' https://openqareer.com/health || true)"
+              sha="$(node scripts/desktop-retry.mjs sha "$live" "$RELEASE_SHA")"
+              echo "release commit $sha (was $RELEASE_SHA)"
               gh workflow run desktop-release.yml --repo "$GITHUB_REPOSITORY" --ref main \
-                -f sha="$RELEASE_SHA" -f force="$FORCE" -f attempt="$((ATTEMPT + 1))" ;;
+                -f sha="$sha" -f force="$FORCE" -f attempt="$((ATTEMPT + 1))" ;;
           esac

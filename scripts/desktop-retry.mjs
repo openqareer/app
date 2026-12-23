@@ -3,6 +3,7 @@
 // публикуется. Тогда «Desktop release» запускает себя заново (workflow_dispatch: единственное,
 // что GITHUB_TOKEN может запустить; события workflow_run для таких запусков нет).
 //   node scripts/desktop-retry.mjs   (JSON {attempt, newerRuns, jobs} на stdin; «retry …» или «skip …»)
+//   node scripts/desktop-retry.mjs sha <ответ /health> <прежний sha>   (коммит для повтора)
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -30,7 +31,20 @@ export function decideRetry({ attempt, newerRuns, jobs }) {
   return { retry: true, reason: cancelled.map((job) => job.name).join(', ') };
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+/**
+ * Коммит повтора: тот, что прод отдаёт сейчас. С прежним выпуск ответил бы «no release», если прод
+ * обновился, пока ждали раннер. Прод не ответил — прежний.
+ */
+export function retrySha({ live, previous }) {
+  const answer = (live ?? '').trim();
+  return /^[0-9a-f]{40}$/.test(answer) ? answer : previous;
+}
+
+const isCommand =
+  process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isCommand && process.argv[2] === 'sha') {
+  console.log(retrySha({ live: process.argv[3], previous: process.argv[4] }));
+} else if (isCommand) {
   const decision = decideRetry(JSON.parse(readFileSync(0, 'utf8')));
   console.log(`${decision.retry ? 'retry' : 'skip'} ${decision.reason}`);
 }

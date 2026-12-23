@@ -1,6 +1,8 @@
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { MAX_RETRIES, decideRetry } from './desktop-retry.mjs';
+import { MAX_RETRIES, decideRetry, retrySha } from './desktop-retry.mjs';
 import { appPathsOf, decideRelease } from './desktop-release-due.mjs';
 
 const noRunner = { name: 'Build macOS (universal)', conclusion: 'cancelled', steps: [] };
@@ -35,6 +37,30 @@ describe('desktop-retry (B851)', () => {
   });
 });
 
+// 23.12: пока ждали Mac, прод обновился; повтор с прежним коммитом отвечал «no release».
+describe('desktop-retry: коммит повтора (B922)', () => {
+  const previous = 'a'.repeat(40);
+  const live = 'b'.repeat(40);
+
+  it('прод обновился — повтор собирает коммит, который он отдаёт сейчас', () => {
+    expect(retrySha({ live, previous })).toBe(live);
+    expect(retrySha({ live: `${live}\n`, previous })).toBe(live);
+  });
+
+  it('прод не ответил или ответил не коммитом — остаётся прежний', () => {
+    for (const answer of ['', undefined, 'b'.repeat(39), '<html>502</html>', `${live} ${live}`])
+      expect(retrySha({ live: answer, previous })).toBe(previous);
+  });
+
+  it('команда для выпуска печатает только коммит', () => {
+    const script = fileURLToPath(new URL('./desktop-retry.mjs', import.meta.url));
+    const ask = (answer) =>
+      execFileSync(process.execPath, [script, 'sha', answer, previous], { encoding: 'utf8' });
+    expect(ask(live)).toBe(`${live}\n`);
+    expect(ask('')).toBe(`${previous}\n`);
+  });
+});
+
 describe('desktop-release.yml', () => {
   const workflow = readFileSync(
     new URL('../.github/workflows/desktop-release.yml', import.meta.url),
@@ -50,6 +76,13 @@ describe('desktop-release.yml', () => {
     expect(job).toContain('actions: write');
     expect(job).toContain('gh workflow run desktop-release.yml');
     expect(job).toContain('-f attempt=');
+  });
+
+  it('повтор спрашивает прод прямо перед запуском, без ответа не падает', () => {
+    const start = job.slice(job.indexOf('retry*)'));
+    expect(start).toMatch(/live="\$\(curl [^\n]*https:\/\/openqareer\.com\/health \|\| true\)"/);
+    expect(start).toContain('sha="$(node scripts/desktop-retry.mjs sha "$live" "$RELEASE_SHA")"');
+    expect(start).toContain('-f sha="$sha"');
   });
 
   it('PR, меняющий загрузку sing-box, собирает оба клиента', () => {
