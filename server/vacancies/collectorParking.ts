@@ -9,6 +9,7 @@ export interface ParkedStore {
   /** Неудача приёма; после третьей результат уходит в `result_failed`. */
   fail(seq: number, reason: string): 'retry' | 'parked';
   parked(): ParkedResult[];
+  takeParked(): readonly string[];
   /** Повтор после исправления. Что приём счёл бы устаревшим, отбрасывается сразу. */
   requeue(isStale: (sourceId: string, readAtMs: number) => boolean): {
     readonly requeued: number;
@@ -16,7 +17,7 @@ export interface ParkedStore {
   };
 }
 
-const COLUMNS = 'source_id, read_ms, kind, error, bytes, payload';
+const COLUMNS = 'source_id, read_ms, kind, error, new_items, bytes, payload';
 
 /** Пара «вставить и удалить» неделима: обрыв между ними не должен оставить обе строки. */
 function atomically<T>(database: DatabaseSync, work: () => T): T {
@@ -46,6 +47,8 @@ export function collectorParking(database: DatabaseSync, log: CollectorLog, limi
   );
   const parked = (): ParkedResult[] => list.all() as unknown as ParkedResult[];
   const trim = trimmer(database, log, limitBytes);
+  /** Источники отложенных с прошлого вопроса: им нужна пауза перед новым опросом. */
+  let justParked: string[] = [];
 
   const park = (seq: number, reason: string): void => {
     const moved = atomically(database, () => {
@@ -53,6 +56,7 @@ export function collectorParking(database: DatabaseSync, log: CollectorLog, limi
       remove.run(seq);
       return row;
     });
+    if (moved) justParked = [...justParked, moved.sourceId];
     log.warn({ sourceId: moved?.sourceId, seq, reason }, 'collector-result-parked');
     trim();
   };
@@ -65,6 +69,11 @@ export function collectorParking(database: DatabaseSync, log: CollectorLog, limi
       return 'parked';
     },
     parked,
+    takeParked() {
+      const taken = justParked;
+      justParked = [];
+      return taken;
+    },
     requeue: requeuer(database, log, parked),
   };
   return { park, store };

@@ -12,6 +12,8 @@ import {
 } from './registrySnapshot';
 import { readVerifiedRequestedAts } from './verifiedRequestedAts';
 import { readAdminRequestedSource, readAdminSources } from './adminLinkSources';
+import { collectorPath, openCollectorIntake, type CollectorIntake } from './collectorIntake';
+import type { CollectorLog } from './collectorBuffer';
 import { SwitchedOffCache, readSwitchedOffSources } from './switchedOffSources';
 import { DatabaseSync } from 'node:sqlite';
 import { applySqliteBusyTimeout } from '../data/sqliteBusyTimeout';
@@ -62,6 +64,8 @@ export interface ComposedVacancyEngine {
   readonly engine: MultiSourceVacancyEngine;
   readonly pool: SqliteVacancyPoolStore;
   readonly hhCrawlSettings: SqliteHhCrawlSettings;
+  /** B934: приём из буфера; есть, когда буфер включён или в нём что-то осталось. */
+  readonly collector?: CollectorIntake;
   readonly hhCrawlCoordinator: HhCrawlCoordinator;
   close(): void;
 }
@@ -99,6 +103,8 @@ export interface ComposeVacancyEngineOptions {
   readonly signal?: AbortSignal;
   /** Ожидание между транзакциями записи кластеров: только у фонового процесса. */
   readonly clusterWritePause?: () => void;
+  /** B934: буфер прочитанного; только у процесса обслуживания. */
+  readonly collectorBuffer?: { readonly enabled: boolean; readonly log: CollectorLog };
   /** Подбор по смыслу вместо LIKE (B267 S3); по умолчанию старое поведение. */
   readonly matchMode?: 'legacy' | 'semantic';
   /** Общий бюджет гостевого LinkedIn процесса (B622): тот же отдаётся резолверу B621. */
@@ -328,12 +334,7 @@ function registryFor(options: ComposeVacancyEngineOptions): RegisteredVacancySou
 }
 
 export function composeVacancyEngine(options: ComposeVacancyEngineOptions): ComposedVacancyEngine {
-  const pool = new SqliteVacancyPoolStore({
-    databasePath: options.databasePath,
-    ...(options.onPoolWrite ? { onWrite: options.onPoolWrite } : {}),
-    ...(options.clusterWritePause ? { clusterWritePause: options.clusterWritePause } : {}),
-    ...(options.matchMode ? { matchMode: options.matchMode } : {}),
-  });
+  const { pool, collector } = openStores(options);
   // Настройки веера обхода hh.ru: набор ролей выбирает владелец, отметка
   // глубокого прохода переживает выкат (B214).
   const hhCrawlSettings = createHhCrawlSettings({ databasePath: options.databasePath });
@@ -375,13 +376,16 @@ export function composeVacancyEngine(options: ComposeVacancyEngineOptions): Comp
   });
   // The worker holds sources dynamically (no restart needed to switch one back on); only the HTTP list is set here.
   if (!options.registerRequestedAts) applyPersistedSwitches(engine, options.databasePath);
+  attachCollector(engine, options, collector);
   return {
     engine,
     pool,
     hhCrawlSettings,
+    ...(collector ? { collector } : {}),
     hhCrawlCoordinator,
     close: () => {
       poolJobs.close();
+      collector?.close();
       pool.close();
       hhCrawlSettings.close();
     },
@@ -413,6 +417,33 @@ function sourceQueueOptions({ readingDay, laneSeats }: ComposeVacancyEngineOptio
 function rereadOption(raw: string | undefined): { rereadSinceMs?: number } {
   const rereadSinceMs = parseRereadSince(raw);
   return rereadSinceMs === undefined ? {} : { rereadSinceMs };
+}
+
+function openStores(options: ComposeVacancyEngineOptions) {
+  const pool = new SqliteVacancyPoolStore({
+    databasePath: options.databasePath,
+    ...(options.onPoolWrite ? { onWrite: options.onPoolWrite } : {}),
+    ...(options.clusterWritePause ? { clusterWritePause: options.clusterWritePause } : {}),
+    ...(options.matchMode ? { matchMode: options.matchMode } : {}),
+  });
+  const collector = options.collectorBuffer
+    ? openCollectorIntake({
+        ...options.collectorBuffer,
+        database: pool.transactionDatabase(),
+        path: collectorPath(options.databasePath),
+      })
+    : undefined;
+  return { pool, collector };
+}
+
+function attachCollector(
+  engine: MultiSourceVacancyEngine,
+  { databasePath }: ComposeVacancyEngineOptions,
+  queue: CollectorIntake | undefined,
+): void {
+  if (!queue) return;
+  const off = new SwitchedOffCache(() => readSwitchedOffSources(databasePath));
+  engine.attachCollector({ queue, switchedOff: (sourceId) => off.has(sourceId) });
 }
 
 function holdForWorker(options: ComposeVacancyEngineOptions) {
