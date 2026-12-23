@@ -3223,6 +3223,7 @@
 "Разговоров пока нет":["Noch keine Chats"],\
 "Разговоры не загрузились":["Die Chats konnten nicht geladen werden"],\
 "Разговоры, последние сверху":["Chats, neueste zuerst"],\
+"consultant.package.toProfile":["Zum Profil"],\
 "Внесено: {count}":["Übernommen: ",["count"]],\
 "Внести в профиль":["Ins Profil übernehmen"],\
 "Готовлю правки профиля":["Profiländerungen werden vorbereitet"],\

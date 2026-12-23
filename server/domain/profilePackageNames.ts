@@ -45,11 +45,12 @@ const LATIN: Readonly<Record<string, string>> = {
   я: 'ya',
 };
 
+export const transliterated = (text: string): string =>
+  [...text].map((letter) => LATIN[letter] ?? letter).join('');
+
 /** «Битрикс24», «Bitrix24» и «битриксе» сводятся к одному виду. */
 function skeleton(word: string): string {
-  return [...word.toLocaleLowerCase('ru')]
-    .map((letter) => LATIN[letter] ?? letter)
-    .join('')
+  return transliterated(word.toLocaleLowerCase('ru'))
     .replace(/[^a-z0-9]/gu, '')
     .replace(/x/gu, 'ks')
     .replace(/c(?!h)/gu, 'k')
@@ -76,6 +77,26 @@ function russianNames(text: string): string[] {
 }
 
 const STEM = 5;
+
+/** Собственные названия: слова особой формы, «152-ФЗ» и слова с заглавной не в начале фразы. */
+export function nameTokens(text: string): string[] {
+  const shaped = wordsOf(text).filter(
+    (word) => isShaped(word) || /^\d+-\p{Lu}{2,}$/u.test(word) || /^\p{Lu}{2,}-\p{L}+$/u.test(word),
+  );
+  const capital = [
+    ...text.matchAll(/(?<=[\p{L}\d,;»)]\s+[«"(]?)\p{Lu}\p{Ll}[\p{L}\d&+#.-]*/gu),
+  ].map(([word]) => word.replace(/[.-]+$/u, ''));
+  return [...new Set([...shaped, ...capital])];
+}
+
+/** «Россетях» и «Россети», «152-ФЗ» и «152-FZ»: короткие названия сравниваются целиком. */
+export function sameName(left: string, right: string): boolean {
+  const [a, b] = [skeleton(left), skeleton(right)];
+  if (!a || !b) return false;
+  if (a === b) return true;
+  const stem = Math.max(STEM, Math.min(a.length, b.length) - 2);
+  return Math.min(a.length, b.length) >= STEM && a.slice(0, stem) === b.slice(0, stem);
+}
 
 export function unsourcedNames(text: string, sources: readonly string[]): string[] {
   const known = [

@@ -3223,6 +3223,7 @@
 "Разговоров пока нет":["Ainda não há conversas"],\
 "Разговоры не загрузились":["As conversas não carregaram"],\
 "Разговоры, последние сверху":["Conversas, as mais recentes primeiro"],\
+"consultant.package.toProfile":["Ver perfil"],\
 "Внесено: {count}":["Adicionados: ",["count"]],\
 "Внести в профиль":["Adicionar ao perfil"],\
 "Готовлю правки профиля":["Preparando alterações do perfil"],\

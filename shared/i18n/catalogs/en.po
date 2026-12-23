@@ -12904,6 +12904,10 @@ msgid "Разговоры, последние сверху"
 msgstr "Chats, newest first"
 
 #. js-lingui-explicit-id
+msgid "consultant.package.toProfile"
+msgstr "View profile"
+
+#. js-lingui-explicit-id
 msgid "Внесено: {count}"
 msgstr "Added: {count}"
 
