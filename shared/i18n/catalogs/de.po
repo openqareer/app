@@ -696,6 +696,7 @@ msgstr "{count, plural, one {Firma} other {Firmen}} in Ihren Treffern"
 msgid "{count, plural, one {На # последний автоотклик} few {На # последних автоотклика} many {На # последних автооткликов} other {На # последних автоотклика}} пока нет ответа"
 msgstr "{count, plural, one {Noch keine Antwort auf die letzte # Auto-Bewerbung} other {Noch keine Antwort auf die letzten # Auto-Bewerbungen}}"
 
+#. js-lingui-explicit-id
 #: shared/landingStats.ts:206
 msgid "{count, plural, one {новая вакансия за сутки} few {новые вакансии за сутки} many {новых вакансий за сутки} other {новой вакансии за сутки}}"
 msgstr "{count, plural, one {neue Stelle in den letzten 24 Stunden} other {neue Stellen in den letzten 24 Stunden}}"
