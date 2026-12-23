@@ -18,6 +18,7 @@ import {
   SqliteProfilePackageRepository,
   type StoredProfilePackage,
 } from './sqliteProfilePackageRepository';
+import { SqliteProfilePackageRunRepository } from './sqliteProfilePackageRunRepository';
 import type { FactTrustState } from './sqliteProfileChangeLogRepository';
 import { CandidateStoreConflictError } from './store/errors';
 
@@ -218,12 +219,30 @@ function revertStored(
 
 export function createProfilePackageMethods(deps: MemoryMethodDeps) {
   const packages = new SqliteProfilePackageRepository(deps.database, deps.sealedText);
+  const runs = new SqliteProfilePackageRunRepository(deps.database, deps.transaction);
   return {
     profilePackages: {
-      start: (candidateId: string, messageId: string, origin: Pick<PackageContent, 'messageIds' | 'asked'>) => {
-        const id = randomUUID();
-        return packages.start(candidateId, id, messageId, origin) ? id : null;
-      },
+      /** `null` — собирать здесь нечего: пакет уже есть или сервер останавливается. */
+      start: (candidateId: string, messageId: string, origin: Pick<PackageContent, 'messageIds' | 'asked'>) =>
+        deps.transaction(() => {
+          const id = randomUUID();
+          if (!packages.start(candidateId, id, messageId, origin)) return null;
+          return runs.begin(candidateId, id) ? id : null;
+        }),
+      /** Итог сборки: пишет только тот сервер, который её ведёт. */
+      settle: (candidateId: string, id: string, next: { status: 'proposed'; content: PackageContent } | { status: 'failed' }) =>
+        deps.transaction(() => runs.finish(id) && packages.update(candidateId, id, 'preparing', next)),
+      /** В рассказе не нашлось правок: пакета не остаётся. */
+      discard: (candidateId: string, id: string) =>
+        deps.transaction(() => {
+          // Прежний выпуск владения не знает и мог успеть собрать карточку: её не стираем.
+          if (runs.finish(id) && packages.get(candidateId, id)?.status === 'preparing')
+            packages.remove(candidateId, id);
+        }),
+      claimAbandoned: runs.claimAbandoned.bind(runs),
+      keepAlive: runs.keepAlive.bind(runs),
+      leave: runs.leave.bind(runs),
+      handOver: runs.handOver.bind(runs),
       get: packages.get.bind(packages),
       list: packages.list.bind(packages),
       update: packages.update.bind(packages),

@@ -26,6 +26,7 @@ import {
   COVER_LETTER_VERTEX_TIMEOUT_MS,
 } from './providers/coverLetterWriter';
 import { buildExperienceFactRewriter } from './providers/experienceFactRewriter';
+import { handOverPackages } from './orchestration/profilePackageRecovery';
 import { buildProfilePackageComposer } from './providers/profilePackageComposer';
 import { BudgetedCoachProvider } from './providers/budgetedCoachProvider';
 import { MeteredCoachProvider } from './providers/meteredCoachProvider';
@@ -545,6 +546,7 @@ function runLinkedinPoolSessionExpiryPurge(): void {
 
 async function shutdown(signal: string): Promise<void> {
   app.log.info({ signal }, 'shutdown-started');
+  handOverPackages(candidateStore);
   if (vacancyRefreshTimer) clearInterval(vacancyRefreshTimer);
   if (recruiterIntelligenceTimer) clearInterval(recruiterIntelligenceTimer);
   if (documentRetentionTimer) clearInterval(documentRetentionTimer);
