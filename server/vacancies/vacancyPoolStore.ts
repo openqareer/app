@@ -68,7 +68,11 @@ export interface StoredSourceState {
 /** Что снял `mergeSourceSlice`: по этим ссылкам записи покидают кластеры (B230). */
 /** B763: что делать с каждой записанной порцией среза, пока срез ещё пишется. */
 export interface SliceWriteOptions {
-  readonly onChunkWritten?: (chunk: readonly UnifiedVacancy[]) => Promise<void> | void;
+  /** `unchanged` — записи без перезаписи (B901): сводить их заново незачем. */
+  readonly onChunkWritten?: (
+    changed: readonly UnifiedVacancy[],
+    unchanged: readonly UnifiedVacancy[],
+  ) => Promise<void> | void;
 }
 
 export interface MergeSliceResult {
