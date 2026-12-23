@@ -1,5 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { computeFreshLanding, writeFreshLanding } from './landingFreshRefresh';
 import { computeLandingStats } from './landingStatsJob';
 import { landingStatsRowIsCurrent } from './landingStatsRow';
 import { scheduleLandingStatsJob } from './landingStatsSchedule';
@@ -27,6 +28,11 @@ vi.mock('../vacancies/catalogChipStore', () => ({
   writeCatalogChips: vi.fn(() => ({ rows: 0 })),
 }));
 
+vi.mock('./landingFreshRefresh', () => ({
+  computeFreshLanding: vi.fn(() => ({ newToday: 1, feed: [], feedIntl: [] })),
+  writeFreshLanding: vi.fn(() => true),
+}));
+
 const MINUTE = 60_000;
 const silentLog = () => ({ info: vi.fn(), error: vi.fn() });
 
@@ -34,6 +40,8 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date('2026-11-05T20:00:00Z'));
   vi.mocked(computeLandingStats).mockClear();
+  vi.mocked(computeFreshLanding).mockClear();
+  vi.mocked(writeFreshLanding).mockClear();
 });
 afterEach(() => vi.useRealTimers());
 
@@ -70,7 +78,7 @@ describe('счёт лендинга и фишек по сохранённому 
 
   it('сбой счёта пишется в журнал, и новый старт повторяет его', async () => {
     vi.mocked(computeLandingStats).mockImplementationOnce(() => {
-      throw new Error('locked');
+      throw new Error('heavy read stopped: WAL 1179 MB over 1024 MB');
     });
     const database = new DatabaseSync(':memory:');
     const log = silentLog();
@@ -78,10 +86,32 @@ describe('счёт лендинга и фишек по сохранённому 
     await vi.advanceTimersByTimeAsync(MINUTE);
     stopFirst();
     expect(log.error).toHaveBeenCalledOnce();
+    expect(log.error).toHaveBeenCalledWith(
+      expect.objectContaining({
+        errorName: 'Error',
+        errorMessage: 'heavy read stopped: WAL 1179 MB over 1024 MB',
+      }),
+      'landing-stats-failed',
+    );
 
     const stopSecond = scheduleLandingStatsJob(database, silentLog());
     await vi.advanceTimersByTimeAsync(MINUTE);
     expect(computeLandingStats).toHaveBeenCalledTimes(2);
     stopSecond();
+  });
+
+  it('B927: the 24-hour count is refreshed every half hour, whatever the full reading does', async () => {
+    vi.mocked(computeLandingStats).mockImplementationOnce(() => {
+      throw new Error('stopped');
+    });
+    const database = new DatabaseSync(':memory:');
+    const stop = scheduleLandingStatsJob(database, silentLog());
+    await vi.advanceTimersByTimeAsync(2 * MINUTE);
+    expect(writeFreshLanding).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(30 * MINUTE);
+    expect(writeFreshLanding).toHaveBeenCalledTimes(2);
+    stop();
+    await vi.advanceTimersByTimeAsync(60 * MINUTE);
+    expect(writeFreshLanding).toHaveBeenCalledTimes(2);
   });
 });
