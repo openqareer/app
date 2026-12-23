@@ -4571,7 +4571,7 @@
 "Автоотклики не загрузились.":["A candidatura automática não carregou."],\
 "Настройки автооткликов сохранены":["Configurações da candidatura automática salvas"],\
 "Не получилось переключить автоотклики.":["Não foi possível alternar a candidatura automática."],\
-"Автоотклики на Max (скоро)":["Candidatura automática no Max (em breve)"],\
+"Автоотклики на Max":["Candidatura automática no Max"],\
 "Выберите хотя бы одну площадку.":["Escolha pelo menos uma plataforma de vagas."],\
 "Дата паузы — с завтрашнего дня и не дальше года.":["A pausa pode terminar amanhã, no mínimo, e daqui a um ano, no máximo."],\
 "Лимит в день":["Limite diário"],\

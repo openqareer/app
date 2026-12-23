@@ -132,11 +132,11 @@ describe('автоотклики приложению', () => {
   });
 
   it.each([
-    ['поручения нет', { mandate: false }, 'apply_mandate_required'],
-    ['поручение прежнее', { mandate: 'actions_on_behalf-v1.1' }, 'apply_mandate_required'],
-    ['тариф не Max', { plan: 'pro' }, 'max_plan_required'],
-    ['автоотклики выключены', { enabled: false }, null],
-  ] as const)('открыто всем, но %s: одобренный отклик не выдаётся', async (_name, { enabled = true, ...options }, code) => {
+    ['поручения нет', true, { mandate: false }, 'apply_mandate_required'],
+    ['поручение прежнее', true, { mandate: 'actions_on_behalf-v1.1' }, 'apply_mandate_required'],
+    ['тариф не Max', true, { plan: 'pro' }, 'max_plan_required'],
+    ['автоотклики выключены', false, {}, null],
+  ] as const)('открыто всем, но %s: одобренный отклик не выдаётся', async (_name, enabled, options, code) => {
     const h = await setup({ ...options, usernames: ['*'] });
     h.approve();
     if (!enabled) h.repository.saveSettings(h.candidateId, { ...h.repository.getSettings(h.candidateId), enabled });

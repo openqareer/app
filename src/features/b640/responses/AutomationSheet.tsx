@@ -245,7 +245,7 @@ function PlanSheet({ open, onClose }: Pick<AutomationSheetProps, 'open' | 'onClo
       }
     >
       <p className="au3-free">
-        <b>{t('Автоотклики на Max (скоро)')}</b>
+        <b>{t('Автоотклики на Max')}</b>
       </p>
     </Dialog>
   );
