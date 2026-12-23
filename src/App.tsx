@@ -287,6 +287,12 @@ export default function App() {
         const herePath = splitAppPath(window.location.pathname).path;
         const here = `${herePath}${window.location.search}`;
         if (path === here) return;
+        // B919: адрес с префиксом языка — готовая страница сервера: маршрутизатор знает только
+        // русские адреса и без этого увёл бы после регистрации в кабинет.
+        if (splitAppPath(path).code !== 'ru') {
+          window.location.assign(path);
+          return;
+        }
         if (isDesktop && path === '/') {
           navigateDesktopHome(setCurrentPath);
           return;
