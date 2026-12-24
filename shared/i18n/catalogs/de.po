@@ -8408,6 +8408,22 @@ msgid "Работа приложения"
 msgstr "Verhalten der App"
 
 #. js-lingui-explicit-id
+msgid "Не сейчас"
+msgstr "Jetzt nicht"
+
+#. js-lingui-explicit-id
+msgid "Поручаю"
+msgstr "Ich beauftrage"
+
+#. js-lingui-explicit-id
+msgid "Поручение"
+msgstr "Auftrag"
+
+#. js-lingui-explicit-id
+msgid "Само ответит о контактах, опыте и языках. О деньгах, переезде и остальном спросит вас"
+msgstr "Zu Kontakten, Erfahrung und Sprachen antwortet die App selbst. Nach Geld, Umzug und allem anderen fragt sie Sie"
+
+#. js-lingui-explicit-id
 msgid "Подключить hh.ru"
 msgstr "hh.ru verbinden"
 
@@ -10650,6 +10666,14 @@ msgstr "Text kopiert"
 #. js-lingui-explicit-id
 msgid "Я откликнулся"
 msgstr "Ich habe mich beworben"
+
+#. js-lingui-explicit-id
+msgid "Ответ отправлен"
+msgstr "Antwort gesendet"
+
+#. js-lingui-explicit-id
+msgid "Отправлено {date}, {time}"
+msgstr "Gesendet {date}, {time}"
 
 #. js-lingui-explicit-id
 msgid "Вакансия скрыта"
@@ -13850,10 +13874,6 @@ msgstr "Profiländerungen · {count}"
 #. js-lingui-explicit-id
 msgid "Исправить: {text}"
 msgstr "Bearbeiten: {text}"
-
-#. js-lingui-explicit-id
-msgid "Не сейчас"
-msgstr "Jetzt nicht"
 
 #. js-lingui-explicit-id
 msgid "«{statement}» — из беседы {day}, запись вы подтвердили: «Верно»."
@@ -19534,6 +19554,10 @@ msgstr "Nachricht öffnen"
 #. js-lingui-explicit-id
 msgid "Отправить ещё раз"
 msgstr "Erneut senden"
+
+#. js-lingui-explicit-id
+msgid "Отправленные ответы"
+msgstr "Gesendete Antworten"
 
 #. js-lingui-explicit-id
 msgid "Переписка"

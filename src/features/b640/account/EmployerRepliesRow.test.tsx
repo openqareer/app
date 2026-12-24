@@ -1,0 +1,67 @@
+// @vitest-environment jsdom
+import { act } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { click, mount, type Mounted } from '../kit/testDom';
+import { EmployerRepliesRow } from './EmployerRepliesRow';
+
+const api = vi.hoisted(() => ({ grant: vi.fn(), revoke: vi.fn() }));
+vi.mock('../../account/accountCapabilityConsentApi', () => ({
+  grantAccountCapabilityConsent: api.grant,
+  revokeAccountCapabilityConsent: api.revoke,
+}));
+
+let view: Mounted | null = null;
+const changed = vi.fn();
+const open = (granted: boolean) => {
+  view = mount(
+    <ul>
+      <EmployerRepliesRow granted={granted} onChanged={changed} />
+    </ul>,
+  );
+  return view.container;
+};
+const toggle = (root: ParentNode) => root.querySelector('[role="switch"]');
+const button = (root: ParentNode, text: string) =>
+  [...root.querySelectorAll('button')].find((item) => item.textContent?.trim() === text) ?? null;
+const settle = () => act(async () => new Promise((done) => setTimeout(done, 0)));
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  api.grant.mockResolvedValue(undefined);
+  api.revoke.mockResolvedValue(undefined);
+});
+afterEach(() => view?.unmount());
+
+describe('B947: «Отвечать работодателям»', () => {
+  it('выключено; включение сначала показывает поручение под строкой, ничего не выдавая', () => {
+    const root = open(false);
+    expect((toggle(root) as HTMLInputElement).checked).toBe(false);
+    act(() => click(toggle(root)));
+    expect(root.querySelector('.confirm')?.querySelectorAll('p')).toHaveLength(3);
+    expect(api.grant).not.toHaveBeenCalled();
+  });
+
+  it('«Поручаю» выдаёт согласие', async () => {
+    const root = open(false);
+    act(() => click(toggle(root)));
+    act(() => click(button(root, 'Поручаю')));
+    await settle();
+    expect(api.grant).toHaveBeenCalledExactlyOnceWith('employer_replies', 'employer_replies-v1.0');
+    expect(changed).toHaveBeenCalled();
+  });
+
+  it('«Не сейчас» закрывает поручение без согласия', () => {
+    const root = open(false);
+    act(() => click(toggle(root)));
+    act(() => click(button(root, 'Не сейчас')));
+    expect(root.querySelector('.confirm')).toBeNull();
+    expect(api.grant).not.toHaveBeenCalled();
+  });
+
+  it('выключение отзывает сразу', async () => {
+    const root = open(true);
+    act(() => click(toggle(root)));
+    await settle();
+    expect(api.revoke).toHaveBeenCalledExactlyOnceWith('employer_replies');
+  });
+});

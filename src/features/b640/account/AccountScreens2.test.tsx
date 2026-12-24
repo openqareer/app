@@ -200,7 +200,7 @@ describe('n05 «Согласия и данные»', () => {
       ['Подключённый профиль', false],
       ['Отклики', false],
       ['Связи для рекомендаций', true],
-      ['Посредник для других кандидатов', true],
+      ['Посредник для других кандидатов', true], ['Отвечать работодателям', false],
     ]);
     const titles = [...root.querySelectorAll('.set-t, .set-h')].map((item) => item.textContent);
     expect(titles.filter((title) => title === 'Действия от вашего имени')).toHaveLength(1);
@@ -231,7 +231,7 @@ describe('n05 «Согласия и данные»', () => {
     const row = root.querySelector('.set-row') as HTMLElement;
     expect(row.querySelector('.set-t')?.textContent).toBe('«Вы в поиске»');
     expect(row.querySelector('.set-res.is-err')?.textContent).toContain('Не загрузилось');
-    expect(root.querySelectorAll('input.sw')).toHaveLength(5);
+    expect(root.querySelectorAll('input.sw')).toHaveLength(6);
     api.getSearchConsent.mockResolvedValue({ granted: true, policyVersion: 'v', updatedAt: '' });
     click(button(row, 'Повторить'));
     await settle();
@@ -277,7 +277,7 @@ describe('n05 «Согласия и данные»', () => {
       ['Подключённый профиль', false],
       ['Отклики', false],
       ['Связи для рекомендаций', true],
-      ['Посредник для других кандидатов', true],
+      ['Посредник для других кандидатов', true], ['Отвечать работодателям', false],
     ]);
     const remove = button(root, 'Удалить аккаунт') as HTMLButtonElement;
     expect(remove.className).toBe('btn is-line is-danger');
@@ -411,7 +411,7 @@ describe('n05 «Согласия и данные»', () => {
   it('«Остановить всё» спрашивает подтверждение; после — «Возобновить»', async () => {
     api.pauseAutomation.mockResolvedValue(undefined);
     const root = await open(<DataScreen node={node('n05')} />);
-    expect(root.querySelectorAll('.set-group')[1].querySelector('.set-v')?.textContent).toBe('идут');
+    expect(root.querySelectorAll('.set-group')[1].querySelectorAll('.set-v')[1]?.textContent).toBe('идут');
     click(button(root, 'Остановить всё'));
     expect(api.pauseAutomation).not.toHaveBeenCalled();
     const dialog = document.querySelector('.pf-dialog[role=dialog]') as HTMLElement;
@@ -422,7 +422,7 @@ describe('n05 «Согласия и данные»', () => {
     click(button(dialog, 'Остановить всё'));
     await settle();
     expect(api.pauseAutomation).toHaveBeenCalledWith(365);
-    expect(root.querySelectorAll('.set-group')[1].querySelector('.set-v')?.textContent).toBe('остановлены');
+    expect(root.querySelectorAll('.set-group')[1].querySelectorAll('.set-v')[1]?.textContent).toBe('остановлены');
     expect(button(root, 'Возобновить')).not.toBeNull();
   });
 
@@ -432,7 +432,7 @@ describe('n05 «Согласия и данные»', () => {
       schedulerRuntime: { emergencyPaused: true },
     });
     const root = await open(<DataScreen node={node('n05')} />);
-    expect(root.querySelectorAll('.set-group')[1].querySelector('.set-v')?.textContent).toBe('остановлены');
+    expect(root.querySelectorAll('.set-group')[1].querySelectorAll('.set-v')[1]?.textContent).toBe('остановлены');
     expect(button(root, 'Возобновить')).toBeNull();
     expect(button(root, 'Остановить всё')).toBeNull();
   });
@@ -440,7 +440,7 @@ describe('n05 «Согласия и данные»', () => {
   it('автоотклики выключены — останавливать нечего', async () => {
     api.getAutomation.mockResolvedValue({ settings: { enabled: false, pausedUntil: null } });
     const root = await open(<DataScreen node={node('n05')} />);
-    expect(root.querySelectorAll('.set-group')[1].querySelector('.set-v')?.textContent).toBe('выключены');
+    expect(root.querySelectorAll('.set-group')[1].querySelectorAll('.set-v')[1]?.textContent).toBe('выключены');
     expect(button(root, 'Остановить всё')).toBeNull();
   });
 
@@ -450,8 +450,8 @@ describe('n05 «Согласия и данные»', () => {
     api.pauseAutomation.mockResolvedValue(undefined);
     const root = await open(<DataScreen node={node('n05')} />);
     const group = root.querySelectorAll('.set-group')[1];
-    expect(group.querySelector('.set-t')?.textContent).toBe('Автоотклики и публикации в LinkedIn');
-    expect(group.querySelector('.set-v')?.textContent).toBe('идут');
+    expect(group.querySelectorAll('.set-t')[1]?.textContent).toBe('Автоотклики и публикации в LinkedIn');
+    expect(group.querySelectorAll('.set-v')[1]?.textContent).toBe('идут');
     click(button(root, 'Остановить всё'));
     const dialog = document.querySelector('.pf-dialog[role=dialog]') as HTMLElement;
     expect(dialog.querySelector('.c5-lead')?.textContent).toBe('Остановятся автоотклики на hh.ru и публикации в LinkedIn.');
@@ -461,7 +461,7 @@ describe('n05 «Согласия и данные»', () => {
     click(button(dialog, 'Остановить всё'));
     await settle();
     expect(api.pauseAutomation).toHaveBeenCalledWith(365);
-    expect(root.querySelectorAll('.set-group')[1].querySelector('.set-v')?.textContent).toBe('остановлены');
+    expect(root.querySelectorAll('.set-group')[1].querySelectorAll('.set-v')[1]?.textContent).toBe('остановлены');
     expect(button(root, 'Возобновить')).not.toBeNull();
   });
 
@@ -469,7 +469,7 @@ describe('n05 «Согласия и данные»', () => {
     api.getAutomation.mockResolvedValue({ settings: { enabled: false, pausedUntil: null } });
     api.countScheduledPosts.mockRejectedValue(new Error('сеть'));
     const root = await open(<DataScreen node={node('n05')} />);
-    expect(root.querySelectorAll('.set-group')[1].querySelector('.set-v')?.textContent).toBe('выключены');
+    expect(root.querySelectorAll('.set-group')[1].querySelectorAll('.set-v')[1]?.textContent).toBe('выключены');
     expect(button(root, 'Остановить всё')).toBeNull();
   });
 

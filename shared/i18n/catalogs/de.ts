@@ -2099,6 +2099,10 @@
 "Обновления":["Updates"],\
 "Обновлять автоматически":["Automatisch aktualisieren"],\
 "Работа приложения":["Verhalten der App"],\
+"Не сейчас":["Jetzt nicht"],\
+"Поручаю":["Ich beauftrage"],\
+"Поручение":["Auftrag"],\
+"Само ответит о контактах, опыте и языках. О деньгах, переезде и остальном спросит вас":["Zu Kontakten, Erfahrung und Sprachen antwortet die App selbst. Nach Geld, Umzug und allem anderen fragt sie Sie"],\
 "Подключить hh.ru":["hh.ru verbinden"],\
 "hh.ru не открывается из вашей сети. Смените сеть или загрузите PDF-резюме.":["hh.ru lässt sich aus Ihrem Netzwerk nicht öffnen. Wechseln Sie das Netzwerk oder laden Sie Ihren Lebenslauf als PDF hoch."],\
 "Войдите в hh.ru в отдельном окне. Веб-версия не может прочитать страницу и не обновит резюме.":["Melden Sie sich bei hh.ru in einem separaten Fenster an. Die Webversion kann diese Seite nicht lesen, daher wird Ihr Lebenslauf nicht aktualisiert."],\
@@ -2660,6 +2664,8 @@
 "Сначала одобрите резюме":["Geben Sie zuerst den Lebenslauf frei"],\
 "Текст скопирован":["Text kopiert"],\
 "Я откликнулся":["Ich habe mich beworben"],\
+"Ответ отправлен":["Antwort gesendet"],\
+"Отправлено {date}, {time}":["Gesendet ",["date"],", ",["time"]],\
 "Вакансия скрыта":["Stelle ausgeblendet"],\
 "Не удалось вернуть вакансию":["Die Stelle konnte nicht wiederhergestellt werden"],\
 "Не удалось скрыть вакансию":["Die Stelle konnte nicht ausgeblendet werden"],\
@@ -3460,7 +3466,6 @@
 "Правки отменены":["Änderungen verworfen"],\
 "Правки профиля · {count}":["Profiländerungen · ",["count"]],\
 "Исправить: {text}":["Bearbeiten: ",["text"]],\
-"Не сейчас":["Jetzt nicht"],\
 "«{statement}» — из беседы {day}, запись вы подтвердили: «Верно».":["„",["statement"],"“ – aus dem Chat vom ",["day"],"; Sie haben den Eintrag bestätigt: „Stimmt“."],\
 "«{statement}» — из беседы {day}.":["„",["statement"],"“ – aus dem Chat vom ",["day"],"."],\
 "«{statement}» — из беседы, запись вы подтвердили: «Верно».":["„",["statement"],"“ – aus dem Chat; Sie haben den Eintrag bestätigt: „Stimmt“."],\
@@ -4881,6 +4886,7 @@
 "Вы:":["Sie:"],\
 "Открыть сообщение":["Nachricht öffnen"],\
 "Отправить ещё раз":["Erneut senden"],\
+"Отправленные ответы":["Gesendete Antworten"],\
 "Переписка":["Nachrichten"],\
 "Переписка не загрузилась.":["Die Nachrichten wurden nicht geladen."],\
 "Подключите площадку этой вакансии, чтобы читать и отвечать здесь.":["Verbinden Sie das Jobportal dieser Stelle, um hier zu lesen und zu antworten."],\

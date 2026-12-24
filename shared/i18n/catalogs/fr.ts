@@ -2099,6 +2099,10 @@
 "Обновления":["Mises à jour"],\
 "Обновлять автоматически":["Mettre à jour automatiquement"],\
 "Работа приложения":["Comportement de l’application"],\
+"Не сейчас":["Pas maintenant"],\
+"Поручаю":["Je le lui confie"],\
+"Поручение":["Mandat"],\
+"Само ответит о контактах, опыте и языках. О деньгах, переезде и остальном спросит вас":["Elle répond seule sur les coordonnées, l’expérience et les langues. Pour l’argent, le déménagement et le reste, elle vous demande"],\
 "Подключить hh.ru":["Connecter hh.ru"],\
 "hh.ru не открывается из вашей сети. Смените сеть или загрузите PDF-резюме.":["hh.ru ne s’ouvre pas depuis votre réseau. Changez de réseau ou importez votre CV en PDF."],\
 "Войдите в hh.ru в отдельном окне. Веб-версия не может прочитать страницу и не обновит резюме.":["Connectez-vous à hh.ru dans une fenêtre séparée. La version web ne peut pas lire cette page, donc votre CV ne sera pas mis à jour."],\
@@ -2660,6 +2664,8 @@
 "Сначала одобрите резюме":["Validez d’abord le CV"],\
 "Текст скопирован":["Texte copié"],\
 "Я откликнулся":["J’ai postulé"],\
+"Ответ отправлен":["Réponse envoyée"],\
+"Отправлено {date}, {time}":["Envoyée le ",["date"],", ",["time"]],\
 "Вакансия скрыта":["Offre masquée"],\
 "Не удалось вернуть вакансию":["Impossible de rétablir l’offre"],\
 "Не удалось скрыть вакансию":["Impossible de masquer l’offre"],\
@@ -3460,7 +3466,6 @@
 "Правки отменены":["Modifications annulées"],\
 "Правки профиля · {count}":["Modifications du profil · ",["count"]],\
 "Исправить: {text}":["Modifier : ",["text"]],\
-"Не сейчас":["Pas maintenant"],\
 "«{statement}» — из беседы {day}, запись вы подтвердили: «Верно».":["« ",["statement"]," » — issue de la conversation du ",["day"]," ; vous avez confirmé l’entrée : « Oui »."],\
 "«{statement}» — из беседы {day}.":["« ",["statement"]," » — issue de la conversation du ",["day"],"."],\
 "«{statement}» — из беседы, запись вы подтвердили: «Верно».":["« ",["statement"]," » — issue de la conversation ; vous avez confirmé l’entrée : « Oui »."],\
@@ -4881,6 +4886,7 @@
 "Вы:":["Vous :"],\
 "Открыть сообщение":["Ouvrir le message"],\
 "Отправить ещё раз":["Renvoyer"],\
+"Отправленные ответы":["Réponses envoyées"],\
 "Переписка":["Messages"],\
 "Переписка не загрузилась.":["Les messages ne se sont pas chargés."],\
 "Подключите площадку этой вакансии, чтобы читать и отвечать здесь.":["Connectez le site de cette offre pour lire et répondre ici."],\

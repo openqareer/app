@@ -2099,6 +2099,10 @@
 "Обновления":["Updates"],\
 "Обновлять автоматически":["Update automatically"],\
 "Работа приложения":["App behavior"],\
+"Не сейчас":["Not now"],\
+"Поручаю":["I authorise it"],\
+"Поручение":["Authorisation"],\
+"Само ответит о контактах, опыте и языках. О деньгах, переезде и остальном спросит вас":["It answers about contacts, experience and languages on its own. It asks you about money, relocation and everything else"],\
 "Подключить hh.ru":["Connect hh.ru"],\
 "hh.ru не открывается из вашей сети. Смените сеть или загрузите PDF-резюме.":["hh.ru won’t open from your network. Switch networks or upload your resume as a PDF."],\
 "Войдите в hh.ru в отдельном окне. Веб-версия не может прочитать страницу и не обновит резюме.":["Sign in to hh.ru in a separate window. The web version can’t read that page, so your resume won’t be updated."],\
@@ -2660,6 +2664,8 @@
 "Сначала одобрите резюме":["Approve the resume first"],\
 "Текст скопирован":["Text copied"],\
 "Я откликнулся":["I’ve applied"],\
+"Ответ отправлен":["Reply sent"],\
+"Отправлено {date}, {time}":["Sent ",["date"],", ",["time"]],\
 "Вакансия скрыта":["Job hidden"],\
 "Не удалось вернуть вакансию":["Couldn’t restore the job"],\
 "Не удалось скрыть вакансию":["Couldn’t hide the job"],\
@@ -3460,7 +3466,6 @@
 "Правки отменены":["Edits cancelled"],\
 "Правки профиля · {count}":["Profile edits · ",["count"]],\
 "Исправить: {text}":["Edit: ",["text"]],\
-"Не сейчас":["Not now"],\
 "«{statement}» — из беседы {day}, запись вы подтвердили: «Верно».":["“",["statement"],"” — from the chat on ",["day"],"; you confirmed the entry: “Yes”."],\
 "«{statement}» — из беседы {day}.":["“",["statement"],"” — from the chat on ",["day"],"."],\
 "«{statement}» — из беседы, запись вы подтвердили: «Верно».":["“",["statement"],"” — from the chat; you confirmed the entry: “Yes”."],\
@@ -4881,6 +4886,7 @@
 "Вы:":["You:"],\
 "Открыть сообщение":["Open message"],\
 "Отправить ещё раз":["Send again"],\
+"Отправленные ответы":["Sent replies"],\
 "Переписка":["Messages"],\
 "Переписка не загрузилась.":["Messages didn’t load."],\
 "Подключите площадку этой вакансии, чтобы читать и отвечать здесь.":["Connect this job’s site to read and reply here."],\

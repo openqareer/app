@@ -2099,6 +2099,10 @@
 "Обновления":["Atualizações"],\
 "Обновлять автоматически":["Atualizar automaticamente"],\
 "Работа приложения":["Comportamento do app"],\
+"Не сейчас":["Agora não"],\
+"Поручаю":["Autorizo"],\
+"Поручение":["Autorização"],\
+"Само ответит о контактах, опыте и языках. О деньгах, переезде и остальном спросит вас":["Responde sozinho sobre contatos, experiência e idiomas. Sobre dinheiro, mudança e o restante, pergunta a você"],\
 "Подключить hh.ru":["Conectar o hh.ru"],\
 "hh.ru не открывается из вашей сети. Смените сеть или загрузите PDF-резюме.":["O hh.ru não abre a partir da sua rede. Troque de rede ou envie seu currículo em PDF."],\
 "Войдите в hh.ru в отдельном окне. Веб-версия не может прочитать страницу и не обновит резюме.":["Entre no hh.ru em uma janela separada. A versão web não consegue ler essa página, então seu currículo não será atualizado."],\
@@ -2660,6 +2664,8 @@
 "Сначала одобрите резюме":["Aprove primeiro o currículo"],\
 "Текст скопирован":["Texto copiado"],\
 "Я откликнулся":["Eu me candidatei"],\
+"Ответ отправлен":["Resposta enviada"],\
+"Отправлено {date}, {time}":["Enviado em ",["date"],", ",["time"]],\
 "Вакансия скрыта":["Vaga oculta"],\
 "Не удалось вернуть вакансию":["Não foi possível restaurar a vaga"],\
 "Не удалось скрыть вакансию":["Não foi possível ocultar a vaga"],\
@@ -3460,7 +3466,6 @@
 "Правки отменены":["Alterações canceladas"],\
 "Правки профиля · {count}":["Alterações do perfil · ",["count"]],\
 "Исправить: {text}":["Editar: ",["text"]],\
-"Не сейчас":["Agora não"],\
 "«{statement}» — из беседы {day}, запись вы подтвердили: «Верно».":["“",["statement"],"” — da conversa de ",["day"],"; você confirmou o registro: “Correto”."],\
 "«{statement}» — из беседы {day}.":["“",["statement"],"” — da conversa de ",["day"],"."],\
 "«{statement}» — из беседы, запись вы подтвердили: «Верно».":["“",["statement"],"” — da conversa; você confirmou o registro: “Correto”."],\
@@ -4881,6 +4886,7 @@
 "Вы:":["Você:"],\
 "Открыть сообщение":["Abrir mensagem"],\
 "Отправить ещё раз":["Enviar de novo"],\
+"Отправленные ответы":["Respostas enviadas"],\
 "Переписка":["Mensagens"],\
 "Переписка не загрузилась.":["As mensagens não carregaram."],\
 "Подключите площадку этой вакансии, чтобы читать и отвечать здесь.":["Conecte a plataforma desta vaga para ler e responder aqui."],\

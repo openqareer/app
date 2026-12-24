@@ -166,3 +166,32 @@ describe('B807: o04t — анкета из чата hh.ru', () => {
     expect(view.container.textContent).toContain('Открыть: отклик');
   });
 });
+
+describe('B947: что отправлено по поручению', () => {
+  const autoReplies = [
+    {
+      question: 'Владеете ли вы английским на уровне не ниже B2?',
+      answer: 'Да',
+      sentAt: '2026-11-12T09:41:00.000Z',
+    },
+  ];
+
+  it('без анкеты к заполнению — «Ответ отправлен»: вопрос, ответ и время', async () => {
+    api.getChatQuestionnaire.mockResolvedValue({ ...FORM, state: 'none', questions: [] });
+    chat.getApplicationChat.mockResolvedValue({ ...IDLE, autoReplies });
+    view = mount(<ChatFormScreen applicationId="a1" />);
+    await flush();
+    const text = view.container.textContent ?? '';
+    expect(view.container.querySelector('h2')?.textContent).toBe('Ответ отправлен');
+    expect(text).toContain('Владеете ли вы английским на уровне не ниже B2?');
+    expect(view.container.querySelector('.qa-a')?.textContent).toBe('Да');
+    expect(view.container.querySelector('.qa-meta')?.textContent).toMatch(/Отправлено 12 ноября/u);
+  });
+
+  it('пока есть неотвеченная анкета, показывается она', async () => {
+    chat.getApplicationChat.mockResolvedValue({ ...IDLE, autoReplies });
+    view = mount(<ChatFormScreen applicationId="a1" />);
+    await flush();
+    expect(view.container.querySelector('h2')?.textContent).toBe('2 ответа из 4 готовы');
+  });
+});

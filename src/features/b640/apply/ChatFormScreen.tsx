@@ -11,6 +11,7 @@ import { answerOf, readiness, readinessTitle, type FormReadiness } from './model
 import { useChatQuestionnaire, type ChatQuestionnaireState } from './hh/useChatQuestionnaire';
 import { chatReadyLine } from './model/phoneTexts';
 import { shownQuestionText } from './model/standardQuestion';
+import { SentReplies, useSentReplies } from './SentReplies';
 
 /** Пройденный шаг: ссылка-заглушка без адреса, как в макете, — отклик уже ушёл. */
 function DoneStep({ label, checked }: { readonly label: string; readonly checked: boolean }) {
@@ -235,6 +236,10 @@ function Body({
 }) {
   const { state } = chat;
   const form = state.data;
+  const sent = useSentReplies(applicationId);
+  const open = form?.state === 'ready' && !form.submittedAt;
+  // B947: заполнять нечего — показываем то, что ушло по поручению.
+  if (form && !open && sent?.length) return <SentReplies replies={sent} />;
   if (form?.state === 'ready') return <ChatForm form={form} chat={chat} />;
   if (state.status === 'error' && !form) {
     return (
