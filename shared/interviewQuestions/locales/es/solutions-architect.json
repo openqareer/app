@@ -190,14 +190,14 @@
       "explain": "La sustitución gradual reduce el riesgo y da resultados pronto. Reescribir todo suele alargarse y perder conocimiento del negocio."
     },
     {
-      "question": "¿Cómo explicas a dirección la elección entre dos opciones?",
+      "question": "¿Cómo explicas a la dirección la elección entre dos opciones?",
       "options": [
         "Describiendo en detalle las tecnologías de cada una",
         "Mostrando coste, plazos y riesgos de ambas y tu recomendación",
         "Dejando que elija sin explicaciones"
       ],
       "correct": 1,
-      "explain": "Dirección necesita consecuencias: dinero, plazos y riesgos. Una lista de tecnologías no ayuda a decidir."
+      "explain": "La dirección necesita consecuencias: dinero, plazos y riesgos. Una lista de tecnologías no ayuda a decidir."
     }
   ]
 }

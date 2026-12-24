@@ -11,6 +11,7 @@ import { acceptedMandate, hasActionsConsent, hasApplyMandate, hasAutoApplyMandat
 const V1 = 'actions_on_behalf-v1.0';
 const V11 = 'actions_on_behalf-v1.1';
 const V12 = 'actions_on_behalf-v1.2';
+const V13 = 'actions_on_behalf-v1.3';
 
 function setup() {
   const database = new DatabaseSync(':memory:');
@@ -21,11 +22,12 @@ function setup() {
 }
 
 describe('B787: поручение на отклик', () => {
-  it('B922: v1.2 говорит об отправке без нажатия и о галочке в форме работодателя', () => {
-    expect(CAPABILITY_CONSENT_CURRENT_VERSION.actions_on_behalf).toBe(V12);
+  it('B922: v1.3 говорит об отправке без нажатия, галочке обработки данных и политике', () => {
+    expect(CAPABILITY_CONSENT_CURRENT_VERSION.actions_on_behalf).toBe(V13);
     const [sending, checkbox] = CAPABILITY_CONSENT_DOCUMENTS.actions_on_behalf.items;
     expect(sending).toContain('без моего нажатия на каждую вакансию');
-    expect(checkbox).toContain('обязательную галочку в форме работодателя');
+    expect(checkbox).toContain('согласие с политикой конфиденциальности работодателя');
+    expect(checkbox).toContain('такие обязательные галочки в форме работодателя');
     expect(checkbox).toContain('рассылки, рекламу и передачу данных третьим лицам за меня не даются');
   });
 
@@ -35,7 +37,12 @@ describe('B787: поручение на отклик', () => {
     ]);
     expect(capabilityConsentDocument('actions_on_behalf', V1).versionId).toBe(V1);
     expect(capabilityConsentDocument('actions_on_behalf', V1).items).toHaveLength(4);
-    expect(capabilityConsentDocument('actions_on_behalf', V12)).toBe(
+    const v12 = capabilityConsentDocument('actions_on_behalf', V12);
+    expect(v12.versionId).toBe(V12);
+    expect(v12.items[1]).toBe(
+      'Поручаю от моего имени подтверждать согласие на обработку моих данных для рассмотрения отклика и ставить такую обязательную галочку в форме работодателя. Согласия на рассылки, рекламу и передачу данных третьим лицам за меня не даются. Текст согласия сохраняется и доступен мне.',
+    );
+    expect(capabilityConsentDocument('actions_on_behalf', V13)).toBe(
       CAPABILITY_CONSENT_DOCUMENTS.actions_on_behalf,
     );
   });
@@ -48,6 +55,9 @@ describe('B787: поручение на отклик', () => {
     expect(hasAutoApplyMandate(store, 'cand-1')).toBe(false);
     grant(V12);
     expect(acceptedMandate(store, 'cand-1')).toBe(V12);
+    expect(hasAutoApplyMandate(store, 'cand-1')).toBe(true);
+    grant(V13);
+    expect(acceptedMandate(store, 'cand-1')).toBe(V13);
     expect(hasAutoApplyMandate(store, 'cand-1')).toBe(true);
     store.revokeConsent('usr-1', 'actions_on_behalf');
     expect(hasAutoApplyMandate(store, 'cand-1')).toBe(false);
@@ -68,6 +78,25 @@ describe('B787: поручение на отклик', () => {
     store.revokeConsent('usr-1', 'actions_on_behalf');
     expect(hasApplyMandate(store, 'cand-1')).toBe(false);
     expect(hasApplyMandate(undefined, 'cand-1')).toBe(false);
+  });
+
+  it('B922: v1.2 из старого приложения записывается, но v1.3 не отменяет; отменяет отзыв', () => {
+    const store = setup();
+    const grant = (versionId: string) => store.recordConsent({ userId: 'usr-1', capability: 'actions_on_behalf', versionId });
+    const active = () =>
+      store.listConsents('usr-1').filter((item) => item.revokedAt === null).map((item) => item.versionId);
+    grant(V13);
+    grant(V12);
+    grant(V12);
+    expect(active().sort()).toEqual([V12, V13]);
+    expect(store.getActiveConsent('usr-1', 'actions_on_behalf')?.versionId).toBe(V13);
+    expect(acceptedMandate(store, 'cand-1')).toBe(V13);
+    expect(store.revokeConsent('usr-1', 'actions_on_behalf')?.versionId).toBe(V13);
+    expect(active()).toEqual([]);
+    expect(hasApplyMandate(store, 'cand-1')).toBe(false);
+    grant(V12);
+    grant(V13);
+    expect(active()).toEqual([V13]);
   });
 
   it('подъём резюме остаётся у принявших v1.0; отклик в том же пакете требует v1.1', () => {

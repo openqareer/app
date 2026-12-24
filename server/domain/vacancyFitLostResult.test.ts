@@ -67,6 +67,31 @@ describe('a finished fit job whose result is gone (04.11)', () => {
     expect(results[0]!.cache_key).not.toBe(jobs[0]!.cache_key);
   });
 
+  it('B877: an unanswered count is asked again only when the candidate says so', async () => {
+    const runtime = setup(); const source = input(); const { client, fitCalls } = model();
+    const silent = { complete: async (request: BulkLlmInput) =>
+      request.task === 'vacancy-requirements' ? client.complete(request as never) : { content: '{"assessments":[]}' } } as unknown as BulkLlmClient;
+    await counted(runtime, source, silent);
+    expect(runtime.view(source).result?.reason).toBe('assessment_unavailable');
+
+    runtime.enqueue(source);
+    await runtime.runNext(client);
+    expect(fitCalls()).toBe(0);
+
+    runtime.enqueue(source, { retryUnanswered: true });
+    expect(runtime.view(source)).toMatchObject({ state: 'processing' });
+    expect(runtime.view(source).result).toBeUndefined();
+    await runtime.runNext(client);
+    expect(fitCalls()).toBe(1);
+    expect(runtime.view(source)).toMatchObject({ state: 'ready', result: { reason: 'assessed' } });
+
+    // An answered count is never asked again this way.
+    runtime.enqueue(source, { retryUnanswered: true });
+    expect(runtime.view(source).state).toBe('ready');
+    await runtime.runNext(client);
+    expect(fitCalls()).toBe(1);
+  });
+
   it('new requirements under the same text queue the row again, and the worker counts it', async () => {
     const runtime = setup(); const source = input(); const { client, fitCalls } = model();
     await counted(runtime, source, client);

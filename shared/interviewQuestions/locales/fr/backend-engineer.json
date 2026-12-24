@@ -1,163 +1,163 @@
 {
   "slug": "backend-engineer",
-  "label": "Développeur Backend",
+  "label": "Développeur back-end",
   "questions": [
     {
       "id": "api-design",
       "kind": "professional",
-      "question": "Comment concevez-vous une API destinée à d’autres équipes ?",
-      "checks": "Pensez-vous aux consommateurs et à la compatibilité, ou exposez-vous simplement la structure des tables ?",
-      "strong": "« Je commence par décrire le contrat en OpenAPI et je le valide avec les consommateurs avant de coder. Les erreurs suivent un format unique avec un code et un message clair, les listes sont paginées par curseur. Je ne modifie pas les champs d’une version existante : j’en ajoute, je marque les anciens comme deprecated et je les retire deux versions plus tard, quand les logs montrent que plus aucun client ne les utilise. »",
-      "weak": "« Je fais les endpoints que le front demande, on écrit la documentation après. »",
+      "question": "Comment concevez-vous une API destinée à d’autres équipes ?",
+      "checks": "Pensez-vous aux consommateurs et à la compatibilité, ou exposez-vous simplement la structure des tables ?",
+      "strong": "« Je commence par décrire le contrat en OpenAPI et je le valide avec les consommateurs avant de coder. Les erreurs suivent un format unique avec un code et un message clair, les listes sont paginées par curseur. Je ne modifie pas les champs d’une version existante : j’en ajoute, je marque les anciens comme deprecated et je les retire deux versions plus tard, quand les logs montrent que plus aucun client ne les utilise. »",
+      "weak": "« Je fais les endpoints que le front demande, on écrit la documentation après. »",
       "topic": "conception d’API"
     },
     {
       "id": "slow-query",
       "kind": "professional",
-      "question": "Une requête répond désormais en 5 secondes au lieu de 200 millisecondes. Que faites-vous ?",
-      "checks": "Savez-vous chercher la cause dans le plan d’exécution, sans deviner ni ajouter des index au hasard ?",
-      "strong": "« Je regarde d’abord ce qui a changé : volume de données, livraison, statistiques. Puis EXPLAIN (ANALYZE, BUFFERS) avec les paramètres réels. Le plus souvent, c’est un parcours complet ou des statistiques périmées, plus rarement un mauvais ordre de colonnes dans un index composite. Je crée l’index avec CREATE INDEX CONCURRENTLY pour ne pas bloquer les écritures et je vérifie que les autres requêtes sur la table n’ont pas ralenti. »",
-      "weak": "« J’ajoute un index sur toutes les colonnes du WHERE. »",
+      "question": "Une requête répond désormais en 5 secondes au lieu de 200 millisecondes. Que faites-vous ?",
+      "checks": "Savez-vous chercher la cause dans le plan d’exécution, sans deviner ni ajouter des index au hasard ?",
+      "strong": "« Je regarde d’abord ce qui a changé : volume de données, livraison, statistiques. Puis EXPLAIN (ANALYZE, BUFFERS) avec les paramètres réels. Le plus souvent, c’est un parcours complet ou des statistiques périmées, plus rarement un mauvais ordre de colonnes dans un index composite. Je crée l’index avec CREATE INDEX CONCURRENTLY pour ne pas bloquer les écritures et je vérifie que les autres requêtes sur la table n’ont pas ralenti. »",
+      "weak": "« J’ajoute un index sur toutes les colonnes du WHERE. »",
       "topic": "SQL et optimisation de requêtes"
     },
     {
       "id": "transactions",
       "kind": "professional",
-      "question": "Comment garantissez-vous l’intégrité des données quand une opération touche plusieurs tables ou services ?",
-      "checks": "Comprenez-vous les transactions, les niveaux d’isolation et que faire quand une transaction ne peut pas tout couvrir ?",
-      "strong": "« Dans une même base, tout passe en une transaction, avec un niveau d’isolation choisi : Read Committed par défaut, Serializable avec nouvelle tentative uniquement pour les opérations financières. Entre services, je n’utilise pas de transaction distribuée : j’écris un événement dans une table outbox au sein de la même transaction, et un processus séparé l’envoie au broker. Le consommateur est idempotent : une seconde livraison ne crée pas une deuxième commande. »",
-      "weak": "« J’utilise des transactions, donc tout est cohérent. »",
+      "question": "Comment garantissez-vous l’intégrité des données quand une opération touche plusieurs tables ou services ?",
+      "checks": "Comprenez-vous les transactions, les niveaux d’isolation et que faire quand une transaction ne peut pas tout couvrir ?",
+      "strong": "« Dans une même base, tout passe en une transaction, avec un niveau d’isolation choisi : Read Committed par défaut, Serializable avec nouvelle tentative uniquement pour les opérations financières. Entre services, je n’utilise pas de transaction distribuée : j’écris un événement dans une table outbox au sein de la même transaction, et un processus séparé l’envoie au broker. Le consommateur est idempotent : une seconde livraison ne crée pas une deuxième commande. »",
+      "weak": "« J’utilise des transactions, donc tout est cohérent. »",
       "topic": "transactions et intégrité"
     },
     {
       "id": "queues",
       "kind": "professional",
-      "question": "Quand déportez-vous un traitement dans une file, et comment gérez-vous les doublons et les pertes de messages ?",
-      "checks": "Connaissez-vous les propriétés réelles des brokers, au-delà du nom de Kafka ?",
-      "strong": "« Je mets en file ce que l’utilisateur n’attend pas : e-mails, rapports, intégrations avec des systèmes externes lents. Je pars d’une livraison au moins une fois, donc le traitement est idempotent et la clé de déduplication est stockée en base. Les messages en échec sont rejoués avec des délais croissants puis placés dans une dead letter queue dont la taille déclenche une alerte. L’ordre n’est pas nécessaire partout : là où il l’est, je partitionne par identifiant de commande. »",
-      "weak": "« J’ai mis Kafka, c’est fiable. »",
+      "question": "Quand déportez-vous un traitement dans une file, et comment gérez-vous les doublons et les pertes de messages ?",
+      "checks": "Connaissez-vous les propriétés réelles des brokers, au-delà du nom de Kafka ?",
+      "strong": "« Je mets en file ce que l’utilisateur n’attend pas : e-mails, rapports, intégrations avec des systèmes externes lents. Je pars d’une livraison au moins une fois, donc le traitement est idempotent et la clé de déduplication est stockée en base. Les messages en échec sont rejoués avec des délais croissants puis placés dans une dead letter queue dont la taille déclenche une alerte. L’ordre n’est pas nécessaire partout : là où il l’est, je partitionne par identifiant de commande. »",
+      "weak": "« J’ai mis Kafka, c’est fiable. »",
       "topic": "files de messages et brokers"
     },
     {
       "id": "caching",
       "kind": "professional",
-      "question": "Comment décidez-vous quoi mettre en cache et comment gérez-vous les données périmées ?",
-      "checks": "Voyez-vous le coût d’un cache, ou le considérez-vous comme une accélération gratuite ?",
-      "strong": "« Je ne mets en cache qu’après mesure : une métrique montre que la requête est fréquente et que les données changent peu. La durée de vie dépend du métier : une heure pour un référentiel, une minute pour une fiche produit avec invalidation par événement. Contre la ruée à l’expiration d’une clé, je pose un verrou sur le recalcul et j’ajoute une part aléatoire à la durée de vie. Avec Redis, je dimensionne toujours la mémoire et la politique d’éviction à l’avance. »",
+      "question": "Comment décidez-vous quoi mettre en cache et comment gérez-vous les données périmées ?",
+      "checks": "Voyez-vous le coût d’un cache, ou le considérez-vous comme une accélération gratuite ?",
+      "strong": "« Je ne mets en cache qu’après mesure : une métrique montre que la requête est fréquente et que les données changent peu. La durée de vie dépend du métier : une heure pour un référentiel, une minute pour une fiche produit avec invalidation par événement. Contre la ruée à l’expiration d’une clé, je pose un verrou sur le recalcul et j’ajoute une part aléatoire à la durée de vie. Avec Redis, je dimensionne toujours la mémoire et la politique d’éviction à l’avance. »",
       "topic": "mise en cache"
     },
     {
       "id": "architecture",
       "kind": "professional",
-      "question": "Monolithe ou microservices : comment tranchez-vous ?",
-      "checks": "Savez-vous peser le coût d’un système distribué au lieu de suivre la mode ?",
-      "strong": "« Je commence par un monolithe modulaire si l’équipe compte moins de 15 personnes et que les frontières du domaine ne sont pas stabilisées. J’extrais un service quand il y a une raison précise : cycle de livraison indépendant, profil de charge différent ou équipe propriétaire distincte. Je connais le prix : pannes réseau, traçage, versionnage des contrats, débogage. À mon dernier poste, nous avons isolé les paiements parce qu’ils exigeaient un audit distinct et leur propre base, et laissé le reste ensemble. »",
-      "weak": "« Les microservices passent mieux à l’échelle, donc j’en fais. »",
+      "question": "Monolithe ou microservices : comment tranchez-vous ?",
+      "checks": "Savez-vous peser le coût d’un système distribué au lieu de suivre la mode ?",
+      "strong": "« Je commence par un monolithe modulaire si l’équipe compte moins de 15 personnes et que les frontières du domaine ne sont pas stabilisées. J’extrais un service quand il y a une raison précise : cycle de livraison indépendant, profil de charge différent ou équipe propriétaire distincte. Je connais le prix : pannes réseau, traçage, versionnage des contrats, débogage. À mon dernier poste, nous avons isolé les paiements parce qu’ils exigeaient un audit distinct et leur propre base, et laissé le reste ensemble. »",
+      "weak": "« Les microservices passent mieux à l’échelle, donc j’en fais. »",
       "topic": "architecture et microservices"
     },
     {
       "id": "incident",
       "kind": "experience",
       "question": "Racontez un incident en production que vous avez analysé.",
-      "checks": "Comment agissez-vous sous pression et que changez-vous ensuite dans le système, au-delà du symptôme ?",
-      "strong": "« Après une livraison, le temps de réponse des commandes est passé de 300 ms à 4 secondes. J’ai d’abord fait un retour arrière, car rétablir le service prime sur la recherche de la cause. J’ai ensuite trouvé qu’une nouvelle requête produisait un problème N+1 sur les grosses commandes. Nous avons rédigé un post-mortem sans chercher de coupable : ajout d’un test sur le nombre de requêtes et d’une alerte sur le p95 de l’endpoint. Cela ne s’est pas reproduit. »",
-      "weak": "« Tout est tombé, on a vite réparé. C’était la faute d’un collègue qui n’avait pas vérifié. »"
+      "checks": "Comment agissez-vous sous pression et que changez-vous ensuite dans le système, au-delà du symptôme ?",
+      "strong": "« Après une livraison, le temps de réponse des commandes est passé de 300 ms à 4 secondes. J’ai d’abord fait un retour arrière, car rétablir le service prime sur la recherche de la cause. J’ai ensuite trouvé qu’une nouvelle requête produisait un problème N+1 sur les grosses commandes. Nous avons rédigé un post-mortem sans chercher de coupable : ajout d’un test sur le nombre de requêtes et d’une alerte sur le p95 de l’endpoint. Cela ne s’est pas reproduit. »",
+      "weak": "« Tout est tombé, on a vite réparé. C’était la faute d’un collègue qui n’avait pas vérifié. »"
     },
     {
       "id": "observability",
       "kind": "professional",
-      "question": "Comment savez-vous qu’un service fonctionne mal avant les utilisateurs ?",
-      "checks": "Avez-vous une pratique de la supervision et des alertes, et pas seulement des logs consultés après une plainte ?",
-      "strong": "« Sur chaque endpoint, des métriques RED : requêtes, erreurs, durée en percentiles. Les alertes portent sur les SLO, pas sur le processeur : si plus de 5 % du budget d’erreur est consommé en une heure, l’astreinte est déclenchée. Les logs sont structurés avec un identifiant de requête, et le traçage OpenTelemetry montre quel appel ralentit. Il y a un seul tableau de bord d’astreinte, lisible en 10 secondes. »",
-      "weak": "« Je regarde les logs s’il se passe quelque chose. »",
+      "question": "Comment savez-vous qu’un service fonctionne mal avant les utilisateurs ?",
+      "checks": "Avez-vous une pratique de la supervision et des alertes, et pas seulement des logs consultés après une plainte ?",
+      "strong": "« Sur chaque endpoint, des métriques RED : requêtes, erreurs, durée en percentiles. Les alertes portent sur les SLO, pas sur le processeur : si plus de 5 % du budget d’erreur est consommé en une heure, l’astreinte est déclenchée. Les logs sont structurés avec un identifiant de requête, et le traçage OpenTelemetry montre quel appel ralentit. Il y a un seul tableau de bord d’astreinte, lisible en 10 secondes. »",
+      "weak": "« Je regarde les logs s’il se passe quelque chose. »",
       "topic": "supervision et observabilité"
     },
     {
       "id": "testing",
       "kind": "professional",
-      "question": "Comment testez-vous le code backend et quels tests vous donnent une vraie confiance ?",
-      "checks": "Distinguez-vous les tests qui attrapent des bugs de ceux écrits pour la couverture ?",
-      "strong": "« La logique métier est couverte par des tests unitaires rapides ; la base et les files sont vérifiées par des tests d’intégration en conteneurs avec Testcontainers, car simuler la base ne détecte pas les problèmes de migrations et de requêtes. Aux frontières entre services, j’utilise des tests de contrat. Je réserve l’end-to-end aux 5 à 10 parcours principaux. Un test instable est corrigé ou supprimé dans la semaine. »",
-      "weak": "« On a 90 % de couverture, ça suffit. »",
+      "question": "Comment testez-vous le code backend et quels tests vous donnent une vraie confiance ?",
+      "checks": "Distinguez-vous les tests qui attrapent des bugs de ceux écrits pour la couverture ?",
+      "strong": "« La logique métier est couverte par des tests unitaires rapides ; la base et les files sont vérifiées par des tests d’intégration en conteneurs avec Testcontainers, car simuler la base ne détecte pas les problèmes de migrations et de requêtes. Aux frontières entre services, j’utilise des tests de contrat. Je réserve l’end-to-end aux 5 à 10 parcours principaux. Un test instable est corrigé ou supprimé dans la semaine. »",
+      "weak": "« On a 90 % de couverture, ça suffit. »",
       "topic": "tests"
     },
     {
       "id": "security",
       "kind": "professional",
-      "question": "Comment protégez-vous un backend : authentification, autorisation, secrets, failles courantes ?",
-      "checks": "Connaissez-vous les règles de base de la sécurité et les appliquez-vous dans le code ?",
-      "strong": "« Requêtes SQL uniquement paramétrées. Les droits sont vérifiés côté serveur pour chaque objet, et pas seulement par endpoint, pour qu’on ne puisse pas substituer l’identifiant d’autrui. Les jetons sont à courte durée de vie, le refresh token est soumis à rotation. Les secrets sont dans un coffre et non dans le dépôt, les dépendances sont analysées en CI. Les endpoints publics sont limités en fréquence. »",
-      "weak": "« J’utilise des JWT, donc tout est sécurisé. »",
+      "question": "Comment protégez-vous un backend : authentification, autorisation, secrets, failles courantes ?",
+      "checks": "Connaissez-vous les règles de base de la sécurité et les appliquez-vous dans le code ?",
+      "strong": "« Requêtes SQL uniquement paramétrées. Les droits sont vérifiés côté serveur pour chaque objet, et pas seulement par endpoint, pour qu’on ne puisse pas substituer l’identifiant d’autrui. Les jetons sont à courte durée de vie, le refresh token est soumis à rotation. Les secrets sont dans un coffre et non dans le dépôt, les dépendances sont analysées en CI. Les endpoints publics sont limités en fréquence. »",
+      "weak": "« J’utilise des JWT, donc tout est sécurisé. »",
       "topic": "sécurité et autorisation"
     },
     {
       "id": "stack-depth",
       "kind": "professional",
-      "question": "Parlez de votre langage et framework principaux : que maîtrisez-vous au-delà de la documentation pour débutants ?",
-      "checks": "Profondeur de maîtrise de l’outil : concurrence, mémoire, particularités du runtime.",
-      "strong": "« Mon langage principal est Go. Je sais comment fonctionnent les goroutines et l’ordonnanceur, comment éviter les fuites de goroutines en annulant le contexte, quand utiliser sync.Pool et quand s’en passer. Je profile avec pprof : sur un service précédent, j’ai trouvé des allocations inutiles dans la sérialisation et le p99 a été divisé par deux. Je peux écrire en Java et en Python, mais je ne m’y considère pas comme expert. »",
-      "weak": "« Je connais bien le langage, je code depuis longtemps. »",
+      "question": "Parlez de votre langage et framework principaux : que maîtrisez-vous au-delà de la documentation pour débutants ?",
+      "checks": "Profondeur de maîtrise de l’outil : concurrence, mémoire, particularités du runtime.",
+      "strong": "« Mon langage principal est Go. Je sais comment fonctionnent les goroutines et l’ordonnanceur, comment éviter les fuites de goroutines en annulant le contexte, quand utiliser sync.Pool et quand s’en passer. Je profile avec pprof : sur un service précédent, j’ai trouvé des allocations inutiles dans la sérialisation et le p99 a été divisé par deux. Je peux écrire en Java et en Python, mais je ne m’y considère pas comme expert. »",
+      "weak": "« Je connais bien le langage, je code depuis longtemps. »",
       "topic": "langages et frameworks"
     },
     {
       "id": "legacy",
       "kind": "experience",
-      "question": "Comment avez-vous travaillé sur du code hérité que tout le monde craint de toucher ?",
-      "checks": "Savez-vous améliorer un système progressivement et sans risque, au lieu d’exiger de tout réécrire ?",
-      "strong": "« Personne n’avait touché au module de calcul des remises depuis deux ans. J’ai d’abord écrit des tests de caractérisation sur le comportement existant, y compris les cas étranges. J’ai ensuite extrait une interface et migré la logique par morceaux derrière un feature flag, en comparant les résultats de l’ancien et du nouveau code sur une copie du trafic. En trois mois, le remplacement était terminé, sans écart en production. »",
-      "weak": "« J’ai proposé de tout réécrire de zéro. »"
+      "question": "Comment avez-vous travaillé sur du code hérité que tout le monde craint de toucher ?",
+      "checks": "Savez-vous améliorer un système progressivement et sans risque, au lieu d’exiger de tout réécrire ?",
+      "strong": "« Personne n’avait touché au module de calcul des remises depuis deux ans. J’ai d’abord écrit des tests de caractérisation sur le comportement existant, y compris les cas étranges. J’ai ensuite extrait une interface et migré la logique par morceaux derrière un feature flag, en comparant les résultats de l’ancien et du nouveau code sur une copie du trafic. En trois mois, le remplacement était terminé, sans écart en production. »",
+      "weak": "« J’ai proposé de tout réécrire de zéro. »"
     },
     {
       "id": "containers",
       "kind": "professional",
-      "question": "Que savez-vous de la vie de votre service en production : Docker, Kubernetes, CI/CD ?",
-      "checks": "Pouvez-vous mener un service jusqu’en production et comprendre pourquoi il se comporte bizarrement dans le cluster ?",
-      "strong": "« J’écris des Dockerfile en plusieurs étapes, avec une image d’environ 80 Mo exécutée sans droits root. Dans Kubernetes, je configure séparément readiness et liveness, les limites mémoire d’après des mesures et un arrêt propre sur SIGTERM pour ne perdre aucune requête au déploiement. Le pipeline enchaîne tests, linter, analyse de l’image et déploiement canary. J’ai travaillé avec Helm et ArgoCD, sans administrer le cluster lui-même. »",
+      "question": "Que savez-vous de la vie de votre service en production : Docker, Kubernetes, CI/CD ?",
+      "checks": "Pouvez-vous mener un service jusqu’en production et comprendre pourquoi il se comporte bizarrement dans le cluster ?",
+      "strong": "« J’écris des Dockerfile en plusieurs étapes, avec une image d’environ 80 Mo exécutée sans droits root. Dans Kubernetes, je configure séparément readiness et liveness, les limites mémoire d’après des mesures et un arrêt propre sur SIGTERM pour ne perdre aucune requête au déploiement. Le pipeline enchaîne tests, linter, analyse de l’image et déploiement canary. J’ai travaillé avec Helm et ArgoCD, sans administrer le cluster lui-même. »",
       "topic": "Docker, Kubernetes et CI/CD"
     },
     {
       "id": "code-review",
       "kind": "experience",
-      "question": "Comment abordez-vous la revue de code et que faites-vous en cas de désaccord avec un collègue ?",
+      "question": "Comment abordez-vous la revue de code et que faites-vous en cas de désaccord avec un collègue ?",
       "checks": "Travail en équipe, capacité à argumenter et à accepter la critique.",
-      "strong": "« En revue, je regarde d’abord le comportement et les risques : transactions, gestion des erreurs, migrations, puis le style, que je laisse au linter. Je formule mes commentaires sous forme de question ou avec un exemple. Au-delà de deux échanges, je propose un appel de 10 minutes et je note la décision dans la pull request. Récemment, un collègue a démontré qu’un de mes index était redondant et je l’ai retiré. »",
-      "weak": "« J’ai généralement raison, donc je ne discute pas, j’écris comme il faut. »"
+      "strong": "« En revue, je regarde d’abord le comportement et les risques : transactions, gestion des erreurs, migrations, puis le style, que je laisse au linter. Je formule mes commentaires sous forme de question ou avec un exemple. Au-delà de deux échanges, je propose un appel de 10 minutes et je note la décision dans la pull request. Récemment, un collègue a démontré qu’un de mes index était redondant et je l’ai retiré. »",
+      "weak": "« J’ai généralement raison, donc je ne discute pas, j’écris comme il faut. »"
     },
     {
       "id": "why-leave",
       "kind": "motivation",
-      "question": "Pourquoi cherchez-vous un nouveau poste ?",
-      "checks": "Qu’est-ce qui vous anime : progression, sujets, salaire ou fuite d’un problème ?",
-      "strong": "« Notre système est passé en maintenance : l’essentiel du travail consiste désormais en correctifs et mises à jour de dépendances. Je veux à nouveau construire des services à forte charge, et votre projet traite justement des dizaines de milliers d’événements par seconde. Je n’ai rien à reprocher à l’équipe, nous nous quittons en bons termes. »"
+      "question": "Pourquoi cherchez-vous un nouveau poste ?",
+      "checks": "Qu’est-ce qui vous anime : progression, sujets, salaire ou fuite d’un problème ?",
+      "strong": "« Notre système est passé en maintenance : l’essentiel du travail consiste désormais en correctifs et mises à jour de dépendances. Je veux à nouveau construire des services à forte charge, et votre projet traite justement des dizaines de milliers d’événements par seconde. Je n’ai rien à reprocher à l’équipe, nous nous quittons en bons termes. »"
     },
     {
       "id": "growth",
       "kind": "motivation",
-      "question": "Comment voulez-vous évoluer : en profondeur comme ingénieur ou vers le leadership ?",
-      "checks": "Votre trajectoire correspond-elle à ce que l’entreprise peut offrir sur ce poste ?",
-      "strong": "« Ces deux prochaines années, je veux approfondir la conception de systèmes distribués et porter les décisions d’architecture de mon domaine. J’aime accompagner les juniors, mais je ne souhaite pas encore faire du management mon activité principale. Si vous proposez un parcours senior ou staff sans management obligatoire, cela me convient. »"
+      "question": "Comment voulez-vous évoluer : en profondeur comme ingénieur ou vers le leadership ?",
+      "checks": "Votre trajectoire correspond-elle à ce que l’entreprise peut offrir sur ce poste ?",
+      "strong": "« Ces deux prochaines années, je veux approfondir la conception de systèmes distribués et porter les décisions d’architecture de mon domaine. J’aime accompagner les juniors, mais je ne souhaite pas encore faire du management mon activité principale. Si vous proposez un parcours senior ou staff sans management obligatoire, cela me convient. »"
     },
     {
       "id": "salary",
       "kind": "money",
-      "question": "Quelles sont vos prétentions salariales ?",
-      "checks": "Connaissez-vous le marché et pouvez-vous justifier un chiffre par l’expérience et non par l’envie ?",
-      "strong": "Donnez une fourchette appuyée sur le marché et votre niveau : « J’ai consulté les fourchettes publiées pour ce niveau et je vise la partie haute : je porte seul un service, de la conception à l’astreinte. » Le télétravail pour un employeur étranger se calcule à part : précisez la devise et le droit applicable au contrat.",
-      "weak": "« Vous payez combien ? »"
+      "question": "Quelles sont vos prétentions salariales ?",
+      "checks": "Connaissez-vous le marché et pouvez-vous justifier un chiffre par l’expérience et non par l’envie ?",
+      "strong": "Donnez une fourchette appuyée sur le marché et votre niveau : « J’ai consulté les fourchettes publiées pour ce niveau et je vise la partie haute : je porte seul un service, de la conception à l’astreinte. » Pour du télétravail au service d’un employeur étranger, raisonnez à part : précisez la devise et le droit applicable au contrat.",
+      "weak": "« Vous payez combien ? »"
     },
     {
       "id": "concurrency",
       "kind": "professional",
-      "question": "Deux opérations parallèles débitent le même compte. Comment évitez-vous le solde négatif ?",
-      "checks": "Comprenez-vous les situations de concurrence et les moyens de les éliminer ?",
-      "strong": "« Il y a trois façons. Le verrou pessimiste de ligne avec SELECT FOR UPDATE : simple et fiable quand la concurrence est faible. Le verrou optimiste par version avec nouvelle tentative en cas de conflit : préférable quand les conflits sont rares. Ou un UPDATE conditionnel qui vérifie le solde dans la requête elle-même, avec une contrainte CHECK en base comme filet contre les erreurs de code. Pour de l’argent, je retiens la dernière, avec une clé d’idempotence sur l’opération. »",
-      "weak": "« Je vérifie le solde dans le code avant de débiter. »",
+      "question": "Deux opérations parallèles débitent le même compte. Comment évitez-vous le solde négatif ?",
+      "checks": "Comprenez-vous les situations de concurrence et les moyens de les éliminer ?",
+      "strong": "« Il y a trois façons. Le verrou pessimiste de ligne avec SELECT FOR UPDATE : simple et fiable quand la concurrence est faible. Le verrou optimiste par version avec nouvelle tentative en cas de conflit : préférable quand les conflits sont rares. Ou un UPDATE conditionnel qui vérifie le solde dans la requête elle-même, avec une contrainte CHECK en base comme filet contre les erreurs de code. Pour de l’argent, je retiens la dernière, avec une clé d’idempotence sur l’opération. »",
+      "weak": "« Je vérifie le solde dans le code avant de débiter. »",
       "topic": "concurrence et verrous"
     }
   ],
   "quiz": [
     {
-      "question": "Une requête est devenue lente. Que faites-vous en premier ?",
+      "question": "Une requête est devenue lente. Que faites-vous en premier ?",
       "options": [
         "J’ajoute des index sur toutes les colonnes de la condition",
         "Je sors le plan avec EXPLAIN ANALYZE sur les paramètres réels et je regarde ce qui a changé",
@@ -168,7 +168,7 @@
       "explain": "Sans plan d’exécution, vous traitez une hypothèse. Des index superflus ralentissent les écritures et un serveur plus puissant ne masque le problème qu’un temps."
     },
     {
-      "question": "Comment publier de façon fiable un événement dans un broker après une écriture en base ?",
+      "question": "Comment publier de façon fiable un événement dans un broker après une écriture en base ?",
       "options": [
         "Écrire en base puis envoyer au broker dans le même traitement",
         "Envoyer d’abord au broker, puis écrire en base",
@@ -178,20 +178,20 @@
       "explain": "Une double écriture sans transaction commune perd des événements en cas de panne entre les deux étapes. L’outbox rend l’écriture et l’événement atomiques, et un consommateur idempotent supporte les doublons."
     },
     {
-      "question": "« Racontez un incident en production. » Quelle réponse est la plus solide ?",
+      "question": "« Racontez un incident en production. » Quelle réponse est la plus solide ?",
       "options": [
         "Tout est tombé, on a vite réparé, c’était la faute du testeur",
         "J’ai fait un retour arrière, puis trouvé une requête N+1, ajouté un test sur le nombre de requêtes et une alerte sur le p95",
         "Il ne m’est rien arrivé de sérieux"
       ],
       "correct": 1,
-      "explain": "Une bonne réponse montre l’ordre des actions : rétablir, puis comprendre et modifier le système. Chercher un coupable ou dire qu’il ne s’est rien passé inquiète."
+      "explain": "Une bonne réponse montre l’ordre des actions : rétablir, puis comprendre et modifier le système. Chercher un coupable ou dire qu’il ne s’est rien passé inquiète."
     },
     {
-      "question": "Quand est-il justifié d’extraire un microservice ?",
+      "question": "Quand est-il justifié d’extraire un microservice ?",
       "options": [
         "Dès qu’un nouveau module apparaît dans le code",
-        "Quand il y a une raison précise : livraison indépendante, charge différente ou équipe propriétaire distincte",
+        "Quand il y a une raison précise : livraison indépendante, charge différente ou équipe propriétaire distincte",
         "Quand une grande entreprise le fait",
         "Quand l’équipe n’aime plus le monolithe"
       ],
@@ -199,14 +199,14 @@
       "explain": "Les microservices apportent pannes réseau, traçage et versionnage de contrats. Ce coût n’a de sens qu’avec un bénéfice précis."
     },
     {
-      "question": "« Quelles sont vos prétentions salariales ? »",
+      "question": "« Quelles sont vos prétentions salariales ? »",
       "options": [
         "Une fourchette conforme au marché pour mon niveau, appuyée sur mes résultats",
         "Ce que vous proposerez",
         "Autant qu’un ami qui travaille chez vous"
       ],
       "correct": 0,
-      "explain": "Une fourchette fondée sur le marché et votre apport montre que vous connaissez votre valeur. « Ce que vous proposerez » laisse la négociation à l’employeur."
+      "explain": "Une fourchette fondée sur le marché et votre apport montre que vous connaissez votre valeur. « Ce que vous proposerez » laisse la négociation à l’employeur."
     }
   ]
 }

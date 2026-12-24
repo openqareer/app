@@ -30,7 +30,7 @@ export interface RevisionProvenance {
 export type ImportPlatform = ResumeProfileUpdateInput['platform'];
 
 /** B639, B801: the candidate's answers about a place survive a re-import of it. */
-function placeAnswers(entry: ResumeExperienceInput): Partial<ResumeExperienceInput> {
+export function placeAnswers(entry: ResumeExperienceInput): Partial<ResumeExperienceInput> {
   const { employerRealName, employerNameMemoryId, employerMaskKept, teamSizeDeclined } = entry;
   return {
     ...(employerRealName ? { employerRealName } : {}),

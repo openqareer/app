@@ -43,7 +43,7 @@
       "kind": "professional",
       "question": "Wie entscheiden Sie, was gecacht wird, und wie gehen Sie mit veralteten Cache-Daten um?",
       "checks": "Ob Sie den Preis eines Caches sehen oder ihn für kostenlose Beschleunigung halten.",
-      "strong": "„Ich cache erst nach einer Messung: Es muss belegt sein, dass die Abfrage häufig ist und die Daten sich selten ändern. Die TTL richtet sich nach dem Fachlichen: Stammdaten eine Stunde, Produktdetails eine Minute mit Invalidierung per Ereignis. Gegen den Ansturm beim Ablauf eines Schlüssels sichere ich mit einer Sperre für die Neuberechnung und zufällig gestreuter TTL. Bei Redis plane ich Speicherbedarf und Verdrängungsstrategie immer vorab.“",
+      "strong": "„Ich cache erst nach einer Messung: Es muss belegt sein, dass die Abfrage häufig ist und die Daten sich selten ändern. Die TTL richtet sich nach dem Fachlichen: Stammdaten eine Stunde, Produktdetails eine Minute mit Invalidierung per Ereignis. Gegen den Ansturm beim Ablauf eines Schlüssels sichere ich mich mit einer Sperre für die Neuberechnung und zufällig gestreuter TTL. Bei Redis plane ich Speicherbedarf und Verdrängungsstrategie immer vorab.“",
       "topic": "Caching"
     },
     {

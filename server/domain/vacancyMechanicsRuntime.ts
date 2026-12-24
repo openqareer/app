@@ -153,9 +153,12 @@ export class VacancyMechanicsRuntime {
     // Until the worker answers, the rules give the chips; the state below stays honest.
     const shown = extracted ?? extractVacancyRequirements({ vacancyId: input.vacancyId, description: input.description });
     const resolved = { ...input, requirements: extracted?.requirements ?? [] };
-    const current = this.fit.getCache(resolved);
+    const cached = this.fit.getCache(resolved);
     const job = this.fit.getJobStatus(input) ?? this.fit.getJobStatus(resolved);
     const queued = job?.state;
+    // B877: an unanswered count that is asked again reads as counting, not as the old «no answer».
+    const askedAgain = cached?.reason === 'assessment_unavailable' && queued !== undefined && queued !== 'completed';
+    const current = askedAgain ? undefined : cached;
     // B562-r: a version bump keeps the known percent on screen until the new result is ready.
     // A failed refresh keeps it too (29.10): «не посчитан» over a known percent broke the order.
     const previous = current ? undefined : this.fit.getPreviousCache(resolved);
@@ -222,6 +225,12 @@ export class VacancyMechanicsRuntime {
     const state = this.fit.getJobState(input);
     return state !== undefined && state !== 'failed' && !this.lostItsResult(input);
   }
+  /** B877: the count finished without an answer of the model; «Повторить» on the card asks again. */
+  private unansweredNow(input: VacancyFitInput): boolean {
+    if (this.fit.getJobState(input) !== 'completed') return false;
+    const extracted = this.requirements.getLatestOrLegacy(input.vacancyId, vacancyDescriptionHash(input.description));
+    return this.fit.getCache({ ...input, requirements: extracted?.requirements ?? [] })?.reason === 'assessment_unavailable';
+  }
   /**
    * The job is finished and no result exists for the requirements as they are now. Requirements not
    * read yet leave the job alone: the worker would only count the old ones again.
@@ -240,7 +249,7 @@ export class VacancyMechanicsRuntime {
    * under the day's ceiling; a page or a card the candidate opened passes none.
    * B702: one short lock for the four writes; throws `SQLITE_BUSY`, the caller waits off the loop.
    */
-  enqueue(input: VacancyFitInput, options: FitEnqueueOptions & { readonly reviveSlot?: () => boolean } = {}) {
+  enqueue(input: VacancyFitInput, options: FitEnqueueOptions & { readonly reviveSlot?: () => boolean; readonly retryUnanswered?: boolean } = {}) {
     const requirementInput = { vacancyId: input.vacancyId, description: input.description };
     return writeBriefly(this.database, () => {
       // This method is reached only by an explicit authenticated POST, never by the worker retry loop.
@@ -248,6 +257,7 @@ export class VacancyMechanicsRuntime {
       this.requirements.enqueue(requirementInput, { titleStrategyPriority: options.backgroundRank === undefined ? 1 : BACKGROUND_REQUIREMENTS_PRIORITY });
       this.fit.retryFailed(input, undefined, options);
       if (this.lostItsResult(input) && (options.reviveSlot?.() ?? true)) this.fit.reviveCompleted(input, undefined, options);
+      else if (options.retryUnanswered && this.unansweredNow(input)) this.fit.reviveCompleted(input, undefined, options);
       return this.fit.enqueue(input, undefined, options);
     });
   }

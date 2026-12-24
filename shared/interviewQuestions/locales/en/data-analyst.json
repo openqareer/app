@@ -62,7 +62,7 @@
       "kind": "professional",
       "question": "How do you check data quality before analyzing it?",
       "checks": "Whether you avoid drawing conclusions from bad data.",
-      "strong": "“I check for missing values, duplicates, outliers and agreement with a source of truth, for example revenue in the accounting books. I investigate any discrepancy over 1% before analyzing and note where it comes from.”",
+      "strong": "“I check for missing values, duplicates, outliers and agreement with a source of truth, for example revenue in the finance ledger. I investigate any discrepancy over 1% before analyzing and note where it comes from.”",
       "topic": "data quality"
     },
     {

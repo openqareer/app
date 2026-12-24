@@ -16,7 +16,7 @@
       "kind": "professional",
       "question": "How does a rolling forecast differ from a budget, and how do you maintain one?",
       "checks": "Whether you understand what a forecast is for and how it supports decisions.",
-      "strong": "“The budget sets the target for the year; the forecast shows where we'll land on current data. I update a 12-month rolling forecast monthly: actuals plus revised sales and cost assumptions. I keep accuracy a quarter out within 5% of revenue and go through variances with owners to improve the assumptions.”",
+      "strong": "“The budget sets the target for the year; the forecast shows where we'll land on current data. I update a 12-month rolling forecast monthly: actuals plus revised sales and cost assumptions. I keep revenue forecast accuracy a quarter out within 5% and go through variances with owners to improve the assumptions.”",
       "topic": "forecasting"
     },
     {
@@ -89,7 +89,7 @@
       "kind": "professional",
       "question": "How would you explain the difference between EBITDA, net income and cash flow?",
       "checks": "Understanding of financial measures and how the statements connect.",
-      "strong": "“EBITDA is operating profit before depreciation, amortization, interest and tax. Net income includes all charges, including tax and interest. Cash flow is actual money: it also depends on working capital and investment. A company can report positive EBITDA and still lose cash if receivables grow or there are large purchases.”",
+      "strong": "“EBITDA is earnings before interest, taxes, depreciation and amortization. Net income includes all charges, including tax and interest. Cash flow is actual money: it also depends on working capital and investment. A company can report positive EBITDA and still lose cash if receivables grow or there are large purchases.”",
       "topic": "P&L, EBITDA and cash flow"
     },
     {
@@ -135,7 +135,7 @@
       "kind": "motivation",
       "question": "Why are you leaving your current job, and what attracts you here?",
       "checks": "Whether you're moving toward something and know where you're going.",
-      "strong": "“We're a small team; I finished the reporting automation and built the forecast. There's no further to grow: no project modeling or investment appraisal. You have product lines and a strong finance team where I can learn from senior colleagues.”",
+      "strong": "“We're a small team; I finished the reporting automation and built the forecast. There's no further to grow: no project modeling or investment appraisal. You have several product lines and a strong finance team where I can learn from senior colleagues.”",
       "weak": "“Low pay and too much work.”"
     },
     {

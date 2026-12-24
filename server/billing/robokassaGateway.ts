@@ -22,6 +22,7 @@ export interface BillingRecurringChargeInput {
   readonly invoiceId: number;
   readonly previousInvoiceId: number;
   readonly userId: string;
+  readonly userEmail: string | null;
   readonly planId: PaidPlanId;
   readonly amountKopecks: number;
 }

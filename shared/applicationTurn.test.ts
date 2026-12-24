@@ -28,7 +28,11 @@ describe('computeApplicationTurn', () => {
 
   it('is the candidate’s turn once follow-up is due or overdue', () => {
     expect(computeApplicationTurn({ ...base, followUpUrgency: 'due' })).toBe('candidate');
-    expect(computeApplicationTurn({ ...base, followUpUrgency: 'stale' })).toBe('candidate');
+    expect(computeApplicationTurn({ ...base, followUpUrgency: 'overdue' })).toBe('candidate');
+  });
+
+  it('is not the candidate’s turn on an application without reply (B942)', () => {
+    expect(computeApplicationTurn({ ...base, followUpUrgency: 'stale' })).toBe('company');
   });
 
   it('is the candidate’s turn ahead of an unprepared interview', () => {

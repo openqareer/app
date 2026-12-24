@@ -12,7 +12,7 @@ import { t } from '../../shared/i18n/t';
 import { isRussianInterface } from '../../shared/i18n/dates';
 import { shownEmployer, shownWorkFormat } from './catalogLabels';
 import { escapeHtml } from './catalogHtml';
-import { siteHref } from './catalogSiteLinks';
+import { catalogLanguage, siteHref } from './catalogSiteLinks';
 import { salaryPeriods } from './salaryLabelLocalized';
 import { catalogPlaceOf } from './vacancyCatalogFacets';
 import { placeDisplayName } from './catalogPlaceName';
@@ -138,13 +138,22 @@ function tableHead(): string {
 }
 
 /** Подписи состояний «загружаем» и «не удалось»: скрипт берёт их отсюда, сам он их не знает. */
-/** `fills` — список под названием: скрипт догружает его сам и может дойти до пустого конца. */
-function statesData(fills: boolean): string {
-  const empty = fills
-    ? ` data-t-empty="${escapeHtml(t('В этом разделе сейчас нет вакансий'))}"` +
-      ` data-t-none="${escapeHtml(t('Среди свежих вакансий таких не нашлось'))}"`
-    : '';
+const FILTER_PARAM = /[?&](?:format|salary|company)=/u;
+
+/**
+ * Скрипт сам догружает список под названием, а на других языках — и пустой кусок под фильтром
+ * (B928): тогда ему нужны слова про пустой конец.
+ */
+function statesData(nextPath = ''): string {
+  const titled = nextPath.includes('title=');
+  const fillsEmpty = catalogLanguage() !== null && FILTER_PARAM.test(nextPath);
+  const empty =
+    titled || fillsEmpty
+      ? ` data-t-empty="${escapeHtml(t('В этом разделе сейчас нет вакансий'))}"` +
+        ` data-t-none="${escapeHtml(t('Среди свежих вакансий таких не нашлось'))}"`
+      : '';
   return (
+    (fillsEmpty ? 'data-fill-empty ' : '') +
     `data-t-loading="${escapeHtml(t('Загружаем…'))}" data-t-more="${escapeHtml(t('Показать ещё'))}" ` +
     `data-t-fail="${escapeHtml(t('Не удалось загрузить вакансии'))}" ` +
     `data-t-fail-hint="${escapeHtml(t('Проверьте интернет и попробуйте ещё раз.'))}" ` +
@@ -157,7 +166,7 @@ export function jobsTable(entries: readonly CatalogEntry[], nextPath?: string): 
     ? `<div class="more"><a class="ps-btn" rel="next" data-more href="${escapeHtml(nextPath)}">${escapeHtml(t('Показать ещё'))}</a></div>`
     : '';
   return (
-    `<div class="jl" data-jobs ${statesData(nextPath?.includes('title=') ?? false)}><table class="jt">${tableHead()}` +
+    `<div class="jl" data-jobs ${statesData(nextPath)}><table class="jt">${tableHead()}` +
     `<tbody>${entries.map(jobRow).join('')}</tbody></table></div>${next}`
   );
 }

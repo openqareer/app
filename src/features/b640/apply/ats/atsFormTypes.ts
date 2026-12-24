@@ -41,6 +41,8 @@ export interface AtsField {
   readonly link: string | null;
   /** Галочка говорит об обработке данных самим работодателем этой вакансии и называет его. */
   readonly namesEmployer?: true;
+  /** Галочка только о политике конфиденциальности, и поручение кандидата её называет. */
+  readonly isPolicyMandated?: true;
   /** Номер вопроса на самой доске (Teamtailor): тот же, что на её открытой странице. */
   readonly question?: string | null;
 }

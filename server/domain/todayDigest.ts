@@ -253,7 +253,7 @@ const MAX_FOLLOW_UPS = 5;
 const MAX_FOLLOW_UP_CAPTIONS = 2;
 
 function eyebrowFor(application: ApplicationView): string | null {
-  if (application.followUp && ['due', 'overdue', 'stale'].includes(application.followUp.urgency)) {
+  if (application.followUp && ['due', 'overdue'].includes(application.followUp.urgency)) {
     const days = application.followUp.daysSinceContact;
     return t('ответа нет {days, plural, one {# день} few {# дня} many {# дней} other {# дня}}', {
       days,
@@ -282,7 +282,7 @@ function byQueueUrgency(left: ApplicationView, right: ApplicationView): number {
 }
 
 function queueKindFor(application: ApplicationView): 'follow_up' | 'interview' | 'candidate_turn' {
-  if (application.followUp && ['due', 'overdue', 'stale'].includes(application.followUp.urgency)) {
+  if (application.followUp && ['due', 'overdue'].includes(application.followUp.urgency)) {
     return 'follow_up';
   }
   if (application.nearestInterview?.scheduledAt) return 'interview';
@@ -296,9 +296,7 @@ function companyOf(application: ApplicationView): string | null {
 
 function followUpStatusFor(application: ApplicationView): TodayFollowUpStatus | null {
   if (application.followUp?.urgency === 'due') return 'today';
-  if (application.followUp?.urgency === 'overdue' || application.followUp?.urgency === 'stale') {
-    return 'overdue';
-  }
+  if (application.followUp?.urgency === 'overdue') return 'overdue';
   if (application.followUp?.urgency === 'sent') return 'sent';
   return null;
 }
@@ -346,6 +344,7 @@ export function countApplicationsWaitingOver7Days(
     if (application.stage !== 'applied' && application.stage !== 'responded') {
       return false;
     }
+    if (application.followUp?.urgency === 'stale') return false;
     if (application.followUp && typeof application.followUp.daysSinceContact === 'number') {
       return application.followUp.daysSinceContact > 7;
     }
@@ -524,8 +523,7 @@ export function buildTodaySnapshot(input: BuildTodaySnapshotInput): TodaySnapsho
         (application) => application.followUp?.urgency === 'due',
       ).length,
       followUpsOverdue: input.applications.filter(
-        (application) =>
-          application.followUp?.urgency === 'overdue' || application.followUp?.urgency === 'stale',
+        (application) => application.followUp?.urgency === 'overdue',
       ).length,
       closedVacancies: input.closedVacanciesSinceVisit,
       interviewsAhead: upcomingInterviews.length,

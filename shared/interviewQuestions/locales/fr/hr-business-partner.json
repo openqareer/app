@@ -5,150 +5,150 @@
     {
       "id": "first-90-days",
       "kind": "professional",
-      "question": "Comment prendriez-vous vos fonctions de HR Business Partner dans un périmètre nouveau pour vous ?",
-      "checks": "Partez-vous de l’activité et des personnes plutôt que des processus RH ?",
-      "strong": "« Les deux premières semaines : des rendez-vous avec le manager et son équipe, l’analyse des objectifs, de l’organisation, du turnover et de la masse salariale. Je formule ensuite 2 ou 3 priorités, par exemple pourvoir les postes critiques et réduire les départs des meilleurs. Je les valide avec le manager et je présente chaque mois l’avancement en chiffres. »",
-      "weak": "« Je découvre les processus et je lance une enquête d’engagement. »",
+      "question": "Comment prendriez-vous vos fonctions de HR Business Partner dans un périmètre nouveau pour vous ?",
+      "checks": "Partez-vous de l’activité et des personnes plutôt que des processus RH ?",
+      "strong": "« Les deux premières semaines : des rendez-vous avec le manager et son équipe, l’analyse des objectifs, de l’organisation, du turnover et de la masse salariale. Je formule ensuite 2 ou 3 priorités, par exemple pourvoir les postes critiques et réduire les départs des meilleurs. Je les valide avec le manager et je présente chaque mois l’avancement en chiffres. »",
+      "weak": "« Je découvre les processus et je lance une enquête d’engagement. »",
       "topic": "rôle de HR Business Partner"
     },
     {
       "id": "org-diagnostics",
       "kind": "professional",
-      "question": "Comment menez-vous le diagnostic d’une organisation ou d’une équipe, et qu’en faites-vous ?",
-      "checks": "Savez-vous trouver les causes des problèmes et les traduire en plan ?",
-      "strong": "« D’abord les faits : organigramme, taux d’encadrement, turnover, délais de recrutement, résultats des évaluations. Puis 10 à 12 entretiens avec des managers et des salariés et une courte enquête. J’en tire 3 ou 4 hypothèses appuyées sur des données et un plan de transformation pour le trimestre. Par exemple, si un manager a 14 collaborateurs directs, je propose un niveau intermédiaire. »",
+      "question": "Comment menez-vous le diagnostic d’une organisation ou d’une équipe, et qu’en faites-vous ?",
+      "checks": "Savez-vous trouver les causes des problèmes et les traduire en plan ?",
+      "strong": "« D’abord les faits : organigramme, taux d’encadrement, turnover, délais de recrutement, résultats des évaluations. Puis 10 à 12 entretiens avec des managers et des salariés et une courte enquête. J’en tire 3 ou 4 hypothèses appuyées sur des données et un plan de transformation pour le trimestre. Par exemple, si un manager a 14 collaborateurs directs, je propose un niveau intermédiaire. »",
       "topic": "diagnostic et organisation"
     },
     {
       "id": "talent-review",
       "kind": "professional",
-      "question": "Comment organisez-vous la revue des talents et le vivier de relève ?",
-      "checks": "Savez-vous transformer une évaluation en décisions de développement et de carrière ?",
-      "strong": "« Une fois par an, nous tenons un comité de calibrage avec les managers : nous évaluons performance et potentiel, construisons la matrice à 9 cases et identifions qui préparer à un rôle supérieur. Chaque personne du vivier a un plan de développement annuel et un successeur à son poste. Un an plus tard, je regarde combien ont effectivement évolué. »",
+      "question": "Comment organisez-vous la revue des talents et le vivier de relève ?",
+      "checks": "Savez-vous transformer une évaluation en décisions de développement et de carrière ?",
+      "strong": "« Une fois par an, nous tenons un comité de calibrage avec les managers : nous évaluons performance et potentiel, construisons la matrice à 9 cases et identifions qui préparer à un rôle supérieur. Chaque personne du vivier a un plan de développement annuel et un successeur à son poste. Un an plus tard, je regarde combien ont effectivement évolué. »",
       "topic": "revue des talents, plan de succession"
     },
     {
       "id": "performance",
       "kind": "professional",
-      "question": "Comment construisez-vous le système d’objectifs et d’évaluation de la performance ?",
-      "checks": "Reliez-vous l’évaluation aux résultats de l’entreprise et à une discussion franche ?",
-      "strong": "« Les objectifs sont déclinés à partir de ceux de l’entreprise, en OKR ou KPI : chacun a 3 à 5 objectifs mesurables. Les managers font un point sur les résultats chaque trimestre avec un support commun. En calibrage, nous harmonisons les notes entre équipes pour que la sévérité ne dépende pas du manager. Je vérifie que les entretiens ont bien lieu : l’an dernier, 96 % des managers les ont tenus. »",
+      "question": "Comment construisez-vous le système d’objectifs et d’évaluation de la performance ?",
+      "checks": "Reliez-vous l’évaluation aux résultats de l’entreprise et à une discussion franche ?",
+      "strong": "« Les objectifs sont déclinés à partir de ceux de l’entreprise, en OKR ou KPI : chacun a 3 à 5 objectifs mesurables. Les managers font un point sur les résultats chaque trimestre avec un support commun. En calibrage, nous harmonisons les notes entre équipes pour que la sévérité ne dépende pas du manager. Je vérifie que les entretiens ont bien lieu : l’an dernier, 96 % des managers les ont tenus. »",
       "topic": "objectifs et évaluation de la performance"
     },
     {
       "id": "attrition",
       "kind": "professional",
-      "question": "Le turnover a augmenté dans un département. Comment en cherchez-vous les causes ?",
-      "checks": "Vous appuyez-vous sur des données et des échanges plutôt que sur des suppositions ?",
-      "strong": "« Je regarde qui part : ancienneté, évaluation, manager, salaire par rapport au marché. Je mène des entretiens de départ et 6 à 8 entretiens avec ceux qui restent. La dernière fois, 70 % des départs venaient de deux équipes sous le même manager : nous avons travaillé son style de management et la charge. En six mois, le turnover du département est passé de 22 à 14 %. »",
-      "weak": "« Je fais une enquête d’engagement et un team building. »",
+      "question": "Le turnover a augmenté dans un département. Comment en cherchez-vous les causes ?",
+      "checks": "Vous appuyez-vous sur des données et des échanges plutôt que sur des suppositions ?",
+      "strong": "« Je regarde qui part : ancienneté, évaluation, manager, salaire par rapport au marché. Je mène des entretiens de départ et 6 à 8 entretiens avec ceux qui restent. La dernière fois, 70 % des départs venaient de deux équipes sous le même manager : nous avons travaillé son style de management et la charge. En six mois, le turnover du département est passé de 22 à 14 %. »",
+      "weak": "« Je fais une enquête d’engagement et un team building. »",
       "topic": "turnover et rétention"
     },
     {
       "id": "labor-law",
       "kind": "professional",
-      "question": "Quelles questions de droit du travail avez-vous traitées en autonomie ?",
-      "checks": "Connaissez-vous le droit du travail en pratique et savez-vous quand solliciter un juriste ?",
-      "strong": "« En autonomie : mobilités et modifications du contrat, procédures disciplinaires, ruptures conventionnelles, télétravail et préparation des consultations du CSE. Les cas sensibles, licenciements et contentieux, je les traite avec un juriste. Ces deux dernières années, aucun de mes dossiers n’a donné lieu à un contentieux prud’homal. »",
+      "question": "Quelles questions de droit du travail avez-vous traitées en autonomie ?",
+      "checks": "Connaissez-vous le droit du travail en pratique et savez-vous quand solliciter un juriste ?",
+      "strong": "« En autonomie : mobilités et modifications du contrat, procédures disciplinaires, ruptures conventionnelles, télétravail et préparation des consultations du CSE. Les cas sensibles, licenciements et contentieux, je les traite avec un juriste. Ces deux dernières années, aucun de mes dossiers n’a donné lieu à un contentieux prud’homal. »",
       "topic": "droit du travail"
     },
     {
       "id": "employee-relations",
       "kind": "professional",
-      "question": "Un salarié vient se plaindre de son manager. Que faites-vous ?",
-      "checks": "Savez-vous mener une enquête, respecter la confidentialité et équilibrer les intérêts ?",
-      "strong": "« J’écoute, j’explique que je garantis la confidentialité dans les limites de la loi et je consigne les faits. Je vérifie ensuite de façon impartiale : entretiens avec le manager et les témoins, documents. La suite dépend du résultat : mise au point, formation du manager ou mesure disciplinaire. J’informe le salarié de l’issue et je veille à ce qu’il ne subisse aucune pression. Si les faits évoquent un harcèlement, j’applique sans délai la procédure prévue. »",
+      "question": "Un salarié vient se plaindre de son manager. Que faites-vous ?",
+      "checks": "Savez-vous mener une enquête, respecter la confidentialité et équilibrer les intérêts ?",
+      "strong": "« J’écoute, j’explique que je garantis la confidentialité dans les limites de la loi et je consigne les faits. Je vérifie ensuite de façon impartiale : entretiens avec le manager et les témoins, documents. La suite dépend du résultat : mise au point, formation du manager ou mesure disciplinaire. J’informe le salarié de l’issue et je veille à ce qu’il ne subisse aucune pression. Si les faits évoquent un harcèlement, j’applique sans délai la procédure prévue. »",
       "topic": "relations sociales et conflits"
     },
     {
       "id": "compensation",
       "kind": "professional",
-      "question": "Comment traitez-vous les questions de salaires et de grades dans votre périmètre ?",
-      "checks": "Connaissez-vous les principes de rémunération et d’équité ?",
-      "strong": "« Je m’appuie sur une grille de grades et des études de marché, et je compare les fourchettes de chaque rôle au marché au moins une fois par an. Une augmentation se justifie par le résultat, la position dans la fourchette et le prix du marché. Si un bon élément est approché ailleurs, je vérifie son écart au marché et j’en discute avec le manager avant toute contre-proposition. »",
+      "question": "Comment traitez-vous les questions de salaires et de grades dans votre périmètre ?",
+      "checks": "Connaissez-vous les principes de rémunération et d’équité ?",
+      "strong": "« Je m’appuie sur une grille de grades et des études de marché, et je compare les fourchettes de chaque rôle au marché au moins une fois par an. Une augmentation se justifie par le résultat, la position dans la fourchette et le prix du marché. Si un bon élément est approché ailleurs, je vérifie son écart au marché et j’en discute avec le manager avant toute contre-proposition. »",
       "topic": "rémunération et grades"
     },
     {
       "id": "change-management",
       "kind": "professional",
-      "question": "Comment accompagnez-vous une réorganisation ou un autre changement important ?",
-      "checks": "Savez-vous conduire le changement avec les personnes et pas seulement les documents ?",
-      "strong": "« Avant l’annonce, je valide avec la direction la raison du changement et la liste des questions que les salariés poseront, et je veille à la consultation des représentants du personnel. Je prépare la communication : ce qui change, qui est concerné, ce qui reste. Les managers reçoivent un guide pour parler à leur équipe. Après l’annonce, je suis les départs et le climat : points hebdomadaires avec les personnes clés et réponse aux questions sous 24 heures. »",
+      "question": "Comment accompagnez-vous une réorganisation ou un autre changement important ?",
+      "checks": "Savez-vous conduire le changement avec les personnes et pas seulement les documents ?",
+      "strong": "« Avant l’annonce, je valide avec la direction la raison du changement et la liste des questions que les salariés poseront, et je veille à la consultation des représentants du personnel. Je prépare la communication : ce qui change, qui est concerné, ce qui reste. Les managers reçoivent un guide pour parler à leur équipe. Après l’annonce, je suis les départs et le climat : points hebdomadaires avec les personnes clés et réponse aux questions sous 24 heures. »",
       "topic": "conduite du changement"
     },
     {
       "id": "hr-analytics",
       "kind": "professional",
-      "question": "Quels indicateurs RH suivez-vous et comment pèsent-ils sur les décisions ?",
-      "checks": "Vous appuyez-vous sur des données face aux managers ?",
-      "strong": "« Le turnover par service et par ancienneté, les délais de recrutement, la part des mobilités internes, la masse salariale et le taux de postes pourvus. Chaque mois, je remets au manager une page avec des conclusions. J’ai par exemple montré que deux tiers des départs survenaient la première année, et nous avons ajouté un parcours d’intégration et un entretien à 30 jours. »",
+      "question": "Quels indicateurs RH suivez-vous et comment pèsent-ils sur les décisions ?",
+      "checks": "Vous appuyez-vous sur des données face aux managers ?",
+      "strong": "« Le turnover par service et par ancienneté, les délais de recrutement, la part des mobilités internes, la masse salariale et le taux de postes pourvus. Chaque mois, je remets au manager une page avec des conclusions. J’ai par exemple montré que deux tiers des départs survenaient la première année, et nous avons ajouté un parcours d’intégration et un entretien à 30 jours. »",
       "topic": "analytics RH et indicateurs"
     },
     {
       "id": "workforce-planning",
       "kind": "professional",
-      "question": "Comment participez-vous à la planification des effectifs et au recrutement ?",
-      "checks": "Reliez-vous les effectifs aux plans et au budget ?",
-      "strong": "« Une fois par an, avec le manager et la finance, nous rapprochons le plan de chiffre d’affaires et de projets des effectifs et de la masse salariale. Pour chaque poste, nous fixons les missions à six mois et les critères de sélection. Je participe aux entretiens finaux et je suis le délai de recrutement, avec 45 jours au plus visés pour les postes courants. Après l’arrivée, je vois la recrue à 30 et à 90 jours. »",
+      "question": "Comment participez-vous à la planification des effectifs et au recrutement ?",
+      "checks": "Reliez-vous les effectifs aux plans et au budget ?",
+      "strong": "« Une fois par an, avec le manager et la finance, nous rapprochons le plan de chiffre d’affaires et de projets des effectifs et de la masse salariale. Pour chaque poste, nous fixons les missions à six mois et les critères de sélection. Je participe aux entretiens finaux et je suis le délai de recrutement, avec 45 jours au plus visés pour les postes courants. Après l’arrivée, je vois la recrue à 30 et à 90 jours. »",
       "topic": "planification des effectifs et recrutement"
     },
     {
       "id": "manager-coaching",
       "kind": "professional",
-      "question": "Comment aidez-vous les managers à progresser ?",
-      "checks": "Savez-vous influencer les managers et les faire grandir ?",
-      "strong": "« Je pars de données : enquêtes d’équipe, turnover, retours à 360. Je propose des actions concrètes, par exemple des tête-à-tête hebdomadaires et des retours fondés sur les faits. J’anime de courtes séances d’analyse de situations difficiles. Un trimestre plus tard, je reprends les données de l’équipe et je montre l’évolution au manager. »",
+      "question": "Comment aidez-vous les managers à progresser ?",
+      "checks": "Savez-vous influencer les managers et les faire grandir ?",
+      "strong": "« Je pars de données : enquêtes d’équipe, turnover, retours à 360. Je propose des actions concrètes, par exemple des tête-à-tête hebdomadaires et des retours fondés sur les faits. J’anime de courtes séances d’analyse de situations difficiles. Un trimestre plus tard, je reprends les données de l’équipe et je montre l’évolution au manager. »",
       "topic": "coaching et développement des managers"
     },
     {
       "id": "hard-reorg",
       "kind": "experience",
       "question": "Parlez-moi de votre projet le plus difficile, une réduction d’effectifs ou une réorganisation par exemple.",
-      "checks": "Savez-vous mener des entretiens difficiles, respecter la loi et préserver la confiance ?",
-      "strong": "« Nous avons supprimé 18 % des postes dans une entité de 120 personnes. Avec les juristes, j’ai préparé les critères, le calendrier d’information et de consultation et les mesures d’accompagnement. Chaque manager avait une trame d’entretien et j’ai assisté aux plus délicats. Il n’y a pas eu de contentieux, deux des salariés restés sont partis dans les six mois et nous avons aidé 15 personnes à se reclasser grâce à des partenaires. »"
+      "checks": "Savez-vous mener des entretiens difficiles, respecter la loi et préserver la confiance ?",
+      "strong": "« Nous avons supprimé 18 % des postes dans une entité de 120 personnes. Avec les juristes, j’ai préparé les critères, le calendrier d’information et de consultation et le plan de sauvegarde de l’emploi. Chaque manager avait une trame d’entretien et j’ai assisté aux plus délicats. Il n’y a pas eu de contentieux, seuls deux des salariés restés sont partis dans les six mois et nous avons aidé 15 personnes à se reclasser grâce à des partenaires. »"
     },
     {
       "id": "pushback",
       "kind": "experience",
-      "question": "Un manager vous demande de faire partir un salarié « sans s’embarrasser de formalités ». Comment avez-vous agi ?",
-      "checks": "Protégez-vous l’entreprise et les personnes tout en restant un partenaire ?",
-      "strong": "« J’ai expliqué le risque au manager : sans motif réel et sérieux, un licenciement est très exposé aux prud’hommes et coûte plus cher au bout du compte. J’ai proposé deux voies : si les manquements sont avérés, les documenter ; s’il s’agit de résultats, un plan de progression de deux mois ou une rupture conventionnelle, si le salarié y consent librement. La seconde a été retenue et le départ s’est fait avec une indemnité, sans conflit. »",
-      "weak": "« J’ai fait ce que le manager demandait » ou « J’ai refusé en citant la loi »."
+      "question": "Un manager vous demande de faire partir un salarié « sans s’embarrasser de formalités ». Comment avez-vous agi ?",
+      "checks": "Protégez-vous l’entreprise et les personnes tout en restant un partenaire ?",
+      "strong": "« J’ai expliqué le risque au manager : sans cause réelle et sérieuse, un licenciement est très exposé aux prud’hommes et coûte plus cher au bout du compte. J’ai proposé deux voies : si les manquements sont avérés, les documenter ; s’il s’agit de résultats, un plan de progression de deux mois ou une rupture conventionnelle, si le salarié y consent librement. La seconde a été retenue et le départ s’est fait avec une indemnité, sans conflit. »",
+      "weak": "« J’ai fait ce que le manager demandait » ou « J’ai refusé en citant la loi »."
     },
     {
       "id": "result",
       "kind": "experience",
-      "question": "Quel résultat jugez-vous essentiel pour un HR Business Partner, et quelle y est votre part personnelle ?",
+      "question": "Quel résultat jugez-vous essentiel pour un HR Business Partner, et quelle y est votre part personnelle ?",
       "checks": "Effet sur les indicateurs de l’entreprise et honnêteté sur votre contribution.",
-      "strong": "« En deux ans, j’ai ramené le départ des meilleurs commerciaux de 25 à 12 %. Ma part : l’analyse des causes, la refonte de la rémunération variable et la formation des managers. Le chiffre d’affaires par salarié a progressé de 9 %, même si une partie vient du marché : nous l’évaluons à part. »"
+      "strong": "« En deux ans, j’ai ramené le départ des meilleurs commerciaux de 25 à 12 %. Ma part : l’analyse des causes, la refonte de la rémunération variable et la formation des managers. Le chiffre d’affaires par salarié a progressé de 9 %, même si une partie vient du marché : nous l’évaluons à part. »"
     },
     {
       "id": "why-company",
       "kind": "motivation",
-      "question": "Pourquoi voulez-vous être HR Business Partner chez nous en particulier ?",
-      "checks": "Avez-vous étudié l’activité et comprenez-vous les enjeux qui vous attendent ?",
-      "strong": "« Vous grandissez vite et vous revoyez l’organisation : il faut quelqu’un qui aide les managers sur les sujets humains et organisationnels. J’ai accompagné un département passé de 60 à 180 personnes. Je comprends que votre DRH attend un partenaire et non un exécutant de procédures. »"
+      "question": "Pourquoi voulez-vous être HR Business Partner chez nous en particulier ?",
+      "checks": "Avez-vous étudié l’activité et comprenez-vous les enjeux qui vous attendent ?",
+      "strong": "« Vous grandissez vite et vous revoyez l’organisation : il faut quelqu’un qui aide les managers sur les sujets humains et organisationnels. J’ai accompagné un département passé de 60 à 180 personnes. Je comprends que votre DRH attend un partenaire et non un exécutant de procédures. »"
     },
     {
       "id": "why-leave",
       "kind": "motivation",
-      "question": "Pourquoi quittez-vous votre poste actuel ?",
-      "checks": "Allez-vous vers quelque chose plutôt que de fuir ?",
-      "strong": "« J’ai installé les processus, je les ai transmis à la personne qui me succède et le turnover a baissé. Je veux maintenant travailler avec une organisation plus complexe et peser sur les décisions de direction. Vous offrez cette possibilité et je peux contribuer dès le premier mois. »",
-      "weak": "« La direction n’écoute pas les RH. »"
+      "question": "Pourquoi quittez-vous votre poste actuel ?",
+      "checks": "Allez-vous vers quelque chose plutôt que de fuir ?",
+      "strong": "« J’ai installé les processus, je les ai transmis à la personne qui me succède et le turnover a baissé. Je veux maintenant travailler avec une organisation plus complexe et peser sur les décisions de direction. Vous offrez cette possibilité et je peux contribuer dès le premier mois. »",
+      "weak": "« La direction n’écoute pas les RH. »"
     },
     {
       "id": "salary",
       "kind": "money",
-      "question": "Quelles sont vos prétentions salariales ?",
-      "checks": "Connaissez-vous le marché et vos attentes correspondent-elles à l’étendue des responsabilités ?",
-      "strong": "Appuyez-vous sur les fourchettes publiées pour votre ville et votre niveau, en tenant compte du nombre de salariés accompagnés et de la part variable. Donnez une fourchette et expliquez-la : « Je tiens compte de la taille du périmètre et de mon expérience auprès des managers. »",
-      "weak": "« Combien êtes-vous prêts à payer ? » ou un chiffre sans explication."
+      "question": "Quelles sont vos prétentions salariales ?",
+      "checks": "Connaissez-vous le marché et vos attentes correspondent-elles à l’étendue des responsabilités ?",
+      "strong": "Appuyez-vous sur les salaires affichés dans les offres pour votre ville et votre niveau, en tenant compte du nombre de salariés accompagnés et de la part variable. Donnez une fourchette et expliquez-la : « Je tiens compte de la taille du périmètre et de mon expérience auprès des managers. »",
+      "weak": "« Combien êtes-vous prêts à payer ? » ou un chiffre sans explication."
     }
   ],
   "quiz": [
     {
-      "question": "Un manager dit : « Il me faut trois personnes de plus. » Par quoi commencez-vous ?",
+      "question": "Un manager dit : « Il me faut trois personnes de plus. » Par quoi commencez-vous ?",
       "options": [
         "J’ouvre aussitôt les postes",
         "J’examine les missions et la charge, je les confronte au plan et à la masse salariale, puis je fixe les critères de recrutement",
@@ -158,7 +158,7 @@
       "explain": "Le partenaire vérifie d’abord ce qui manque à l’activité avant de lancer le recrutement."
     },
     {
-      "question": "Le turnover augmente dans un service. Qu’est-ce qui est le plus utile ?",
+      "question": "Le turnover augmente dans un service. Qu’est-ce qui est le plus utile ?",
       "options": [
         "Organiser un team building",
         "Analyser par les données et des entretiens qui part et pourquoi, puis convenir d’actions avec le manager",
@@ -169,27 +169,27 @@
       "explain": "Les actions doivent répondre à la cause des départs, qu’il faut d’abord trouver."
     },
     {
-      "question": "Un manager veut licencier un salarié sans motif. Que faites-vous ?",
+      "question": "Un manager veut licencier un salarié sans cause réelle et sérieuse. Que faites-vous ?",
       "options": [
         "J’exécute le licenciement comme demandé",
-        "J’explique les risques et je propose des voies conformes au droit : plan de progression ou rupture d’un commun accord",
+        "J’explique les risques et je propose des voies conformes au droit : plan de progression ou rupture d’un commun accord",
         "Je refuse d’en discuter"
       ],
       "correct": 1,
       "explain": "Protéger l’entreprise tout en cherchant une solution praticable distingue le partenaire de l’exécutant."
     },
     {
-      "question": "Comment présenter au mieux les résultats RH à un dirigeant ?",
+      "question": "Comment présenter au mieux les résultats RH à un dirigeant ?",
       "options": [
         "Le nombre de formations organisées",
-        "L’effet sur les indicateurs de l’entreprise : départs des talents, délais de recrutement, productivité",
+        "L’effet sur les indicateurs de l’entreprise : départs des talents, délais de recrutement, productivité",
         "Les résultats d’une enquête d’engagement sans conclusions"
       ],
       "correct": 1,
       "explain": "Le dirigeant juge le résultat pour l’entreprise, pas le volume d’activité RH."
     },
     {
-      "question": "Quelle réponse exprime le mieux la motivation d’un changement de poste ?",
+      "question": "Quelle réponse exprime le mieux la motivation d’un changement de poste ?",
       "options": [
         "Je m’ennuyais dans mon ancienne entreprise",
         "Je veux peser sur les décisions de direction et travailler avec une organisation plus complexe",

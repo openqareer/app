@@ -90,6 +90,8 @@ export interface UnifiedVacancy {
   remoteScope?: string;
   postType?: 'vacancy' | 'candidate_resume' | 'ad' | 'digest';
   url: string;
+  /** B886: адрес отклика, названный площадкой: форма работодателя или `mailto:`. */
+  applyUrl?: string;
   provenance: VacancyProvenance;
   publishedAt: string;
   status: 'active' | 'archived';

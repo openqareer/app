@@ -170,6 +170,7 @@ describe('письмо автоотклика', () => {
 
 describe('кому готовятся письма', () => {
   it.each([
+    ['поручение v1.3 и Max', 'actions_on_behalf-v1.3', 'max', true],
     ['поручение v1.2 и Max', 'actions_on_behalf-v1.2', 'max', true],
     ['поручения нет', null, 'max', false],
     ['поручение прежнее', 'actions_on_behalf-v1.1', 'max', false],

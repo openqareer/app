@@ -101,8 +101,10 @@ export async function extractPdfResume(
   }
 
   const bytes = new Uint8Array(await file.arrayBuffer());
-  // Без `inspect` читает запасной движок: так кабинет работал всегда, быстрый в
-  // браузере не загружался. Перевод кабинета на быстрый — отдельная задача.
+  // Без `inspect` читает pdfjs: это движок кабинета (B937, 24.12). Быстрый склеивает
+  // компанию, должность, даты и пункты в абзац: на 15 PDF разбор по правилам нашёл
+  // 41 место из 74 против 66, компаний и должностей 0 против 42 и 33, пунктов 22 из
+  // 197 против 116. Он нужен только конструктору для своего PDF с жирным шрифтом (B919).
   if (dependencies.inspect) {
     try {
       return importFromInspection(file.name, await dependencies.inspect(bytes));

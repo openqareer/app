@@ -635,9 +635,11 @@ export class SqliteApplicationRepository {
   countSystemClosuresSince(candidateId: string, since: string): number {
     const row = this.database
       .prepare(
-        `SELECT COUNT(*) AS count FROM application_events
-          WHERE candidate_id = ? AND kind = 'stage' AND to_stage = 'archived'
-            AND provenance = 'system' AND occurred_at > ?`,
+        `SELECT COUNT(*) AS count FROM application_events AS event
+           JOIN applications AS application ON application.id = event.application_id
+          WHERE event.candidate_id = ? AND event.kind = 'stage' AND event.to_stage = 'archived'
+            AND event.provenance = 'system' AND event.occurred_at > ?
+            AND application.archive_reason IS NOT 'stale'`,
       )
       .get(candidateId, since) as unknown as { count: number };
     return row.count;

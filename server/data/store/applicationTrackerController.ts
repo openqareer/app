@@ -8,6 +8,7 @@ import {
   type PatchApplicationInput,
   type StoredApplication,
   type ApplicationEventKind,
+  type StoredApplicationEvent,
 } from '../sqliteApplicationRepository';
 import type { SqliteVacancyApplicationRepository, VacancyApplicationInput } from '../sqliteVacancyApplicationRepository';
 import { SqliteApplicationMaterialsRepository, type ApplicationMaterialRole, type StoredApplicationMaterial } from '../sqliteApplicationMaterialsRepository';
@@ -183,6 +184,11 @@ export class ApplicationTrackerController {
   }
 
   /** B868: the candidate's own app read «вакансия закрыта» on the posting itself. */
+  /** B942: the system archives an application left without reply; restore brings it back. */
+  archiveSilent(candidateId: string, applicationId: string, staleDays: number): void {
+    this.applications.archiveStale(candidateId, applicationId, new Date().toISOString(), staleDays);
+  }
+
   archiveClosedVacancy(candidateId: string, applicationId: string): void {
     const application = this.mustGetOwn(candidateId, applicationId);
     const vacancy = application.vacancy;
@@ -423,10 +429,18 @@ export class ApplicationTrackerController {
       vacancy: employerOfVacancy(withSentChannel(application, sent), application.clusterId),
       ...derived,
       starred: isStarred(application.stage, markOfEvents(events)),
+      favorite: wasFavorite(events),
       offer: offer ?? null,
       archiveStaleDays: options.archiveStaleDays ?? DEFAULT_APPLICATION_ARCHIVE_STALE_DAYS,
     };
   }
+}
+
+/** B942: a `saved` event the candidate made; drafts are saved by the system. */
+function wasFavorite(events: readonly StoredApplicationEvent[]): boolean {
+  return events.some(
+    (event) => event.kind === 'stage' && event.toStage === 'saved' && event.provenance === 'candidate',
+  );
 }
 
 /** B801: имя страницы-сообщества или замена площадки — не работодатель. B815: ФИО частного лица — тоже. */

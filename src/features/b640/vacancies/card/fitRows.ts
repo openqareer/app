@@ -36,6 +36,8 @@ export function fitBlockState(
   if (BUSY_STATES.includes(view.state)) return 'busy';
   if (view.state === 'failed' || view.state === 'not_requested') return 'err';
   if (view.result?.reason === 'no_eligible_facts') return 'none';
+  // B877: требования есть, не ответил расчёт: это сбой с повтором, а не «мало требований».
+  if (view.result?.reason === 'assessment_unavailable') return 'err';
   return 'few';
 }
 

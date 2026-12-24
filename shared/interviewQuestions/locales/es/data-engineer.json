@@ -100,21 +100,21 @@
       "kind": "professional",
       "question": "¿Cómo detectas que la plataforma de datos va lenta o cuesta demasiado?",
       "checks": "Si mides la plataforma y sabes encontrar las principales causas de gasto.",
-      "strong": "«Sigo por semanas el tiempo de ejecución de las tareas clave, el desfase respecto a la hora en que deben estar los informes y el coste por equipo y tarea. El trimestre pasado el 10 % de las tareas generaba cerca del 60 % de la carga. Rehicimos el particionado y quitamos recálculos completos innecesarios, y la carga nocturna volvió a terminar antes de las 9:00 a. m»."
+      "strong": "«Sigo por semanas el tiempo de ejecución de las tareas clave, el desfase respecto a la hora en que deben estar los informes y el coste por equipo y tarea. El trimestre pasado el 10 % de las tareas generaba cerca del 60 % de la carga. Rehicimos el particionado y quitamos recálculos completos innecesarios, y la carga nocturna volvió a terminar antes de las 9:00»."
     },
     {
       "id": "biggest-pipeline",
       "kind": "experience",
       "question": "Háblame del pipeline o la plataforma más compleja que hayas construido",
       "checks": "Escala, tu papel, decisiones técnicas y resultado para el negocio.",
-      "strong": "«Una plataforma de reporting para una cadena de 600 tiendas: cinco fuentes y unos 400 gigabytes de datos nuevos al mes. Diseñé las capas del warehouse, la carga con Airflow y los marts en ClickHouse. Antes el informe de ventas se montaba a mano durante un día; desde el lanzamiento está listo a las 7:00 a. m. y las diferencias con contabilidad son menos de diez al mes»."
+      "strong": "«Una plataforma de reporting para una cadena de 600 tiendas: cinco fuentes y unos 400 gigabytes de datos nuevos al mes. Diseñé las capas del warehouse, la carga con Airflow y los marts en ClickHouse. Antes el informe de ventas se montaba a mano durante un día; desde el lanzamiento está listo a las 7:00 y las diferencias con contabilidad son menos de diez al mes»."
     },
     {
       "id": "incident",
       "kind": "experience",
       "question": "Cuéntame una vez que tu pipeline falló o se corrompieron datos. ¿Qué hiciste?",
       "checks": "Responsabilidad, rapidez de reacción y conclusiones de fondo.",
-      "strong": "«Una noche la fuente cambió el formato de fecha, la carga escribió valores vacíos y por la mañana el informe mostraba ventas a cero. Detuve la carga, avisé a los usuarios de negocio, revertí la partición y recalculé el día antes de las 11:00 a. m. Luego añadí validación de esquema a la entrada y una alerta, y ese fallo ahora se detecta de noche».",
+      "strong": "«Una noche la fuente cambió el formato de fecha, la carga escribió valores vacíos y por la mañana el informe mostraba ventas a cero. Detuve la carga, avisé a los usuarios de negocio, revertí la partición y recalculé el día antes de las 11:00. Luego añadí validación de esquema a la entrada y una alerta, y ese fallo ahora se detecta de noche».",
       "weak": "«Nunca me ha pasado»."
     },
     {
