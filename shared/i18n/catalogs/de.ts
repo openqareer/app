@@ -399,6 +399,7 @@
 "Уточните цель и критерий успеха.":["Klären Sie Ziel und Erfolgskriterium."],\
 "Цели и ограничения названы.":["Ziele und Rahmenbedingungen sind benannt."],\
 "Эксплуатация учтена.":["Der Betrieb ist berücksichtigt."],\
+"Из раздела «Языки» вашего профиля":["Aus dem Abschnitt „Sprachen“ in Ihrem Profil"],\
 "дата проверки":["Prüfdatum"],\
 "источник":["Quelle"],\
 "Навык {name}":["Fähigkeit: ",["name"]],\

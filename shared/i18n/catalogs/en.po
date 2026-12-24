@@ -1608,6 +1608,10 @@ msgid "Эксплуатация учтена."
 msgstr "Operations are covered."
 
 #. js-lingui-explicit-id
+msgid "Из раздела «Языки» вашего профиля"
+msgstr "From the Languages section of your profile"
+
+#. js-lingui-explicit-id
 msgid "дата проверки"
 msgstr "test date"
 

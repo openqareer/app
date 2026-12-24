@@ -399,6 +399,7 @@
 "Уточните цель и критерий успеха.":["Clarify the goal and the success criterion."],\
 "Цели и ограничения названы.":["The goals and constraints are named."],\
 "Эксплуатация учтена.":["Operations are covered."],\
+"Из раздела «Языки» вашего профиля":["From the Languages section of your profile"],\
 "дата проверки":["test date"],\
 "источник":["source"],\
 "Навык {name}":["Skill: ",["name"]],\

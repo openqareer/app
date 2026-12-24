@@ -59,7 +59,7 @@ export function languageAnswers(
     if (!level || !LEVELS.includes(level)) return [];
     const text = answerFor(question.text, level);
     return text
-      ? [{ questionId: question.id, text, source: t('Из контактов вашего профиля') }]
+      ? [{ questionId: question.id, text, source: t('Из раздела «Языки» вашего профиля') }]
       : [];
   });
 }
