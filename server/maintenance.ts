@@ -90,6 +90,7 @@ import type { LinkedinPoolExecutorConfig } from './linkedinPool/companyPageExecu
 import { notifyOwner } from './notifications/ownerTelegram';
 import { scheduleOverdueAlert } from './maintenance/overdueAlert';
 import { startEventLoopDelayLog } from './maintenance/eventLoopDelayLog';
+import { runAsStep } from './maintenance/stallSteps';
 import { recordStepStall, startStepTimingLog } from './maintenance/stepTiming';
 import { startCpuProfileLog } from './maintenance/cpuProfileTop';
 import { startStallProfile } from './maintenance/stallProfile';
@@ -604,7 +605,8 @@ try {
   // B761: что держит цикл — минута профиля процессора на старте и через 15 минут, дальше раз в час.
   startCpuProfileLog(log, { atStart: true });
   worker.start();
-  composed.collector?.start(untilWalReset(composed.engine));
+  // B901: приём буфера идёт своим таймером, не шагом обхода; в стоянке называется отдельно.
+  runAsStep('collectorIntake', () => composed.collector?.start(untilWalReset(composed.engine)));
   // B878: по умолчанию выключено; включает OPENQAREER_EXPIRED_PURGE=dry|on.
   scheduleExpiredPurge(
     semanticDatabase,
