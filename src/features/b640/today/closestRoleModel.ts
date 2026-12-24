@@ -9,7 +9,7 @@ export interface ClosestRoleFork {
   readonly title: string;
   /** «380–520 тыс. ₽»; `null` — зарплат в выборке мало. */
   readonly wage: string | null;
-  /** «96 вакансий за 30 дней». */
+  /** «96 вакансий». */
   readonly line: string | null;
   /** Как посчитана вилка; `null` — вилки нет. */
   readonly tip: string | null;
@@ -43,12 +43,10 @@ export function closestRoleFork(role: ProposedRole): ClosestRoleFork {
     wage: model.isWageCalculated ? model.wageDisplay : null,
     line:
       model.vacancyCount > 0
-        ? t('{vacancies} за 30 дней', {
-            vacancies: formatVacancyCount(model.vacancyCount),
-          })
+        ? formatVacancyCount(model.vacancyCount)
         : null,
     tip: model.isWageCalculated
-      ? t('Вилка — по {sample} с указанной зарплатой за 30 дней. {label}.', {
+      ? t('Вилка — по {sample} с указанной зарплатой. {label}.', {
           sample: vacanciesWithWage(sample),
           label,
         })

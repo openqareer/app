@@ -2915,7 +2915,7 @@
 "Чего может не хватать":["What may be missing"],\
 "Ближе всего к вашему опыту":["Closest to your experience"],\
 "Больше вакансий":["More jobs"],\
-"Вилка и число вакансий — по вакансиям за 30 дней; вилка — по вакансиям с указанной зарплатой.":["The range and the number of jobs cover the last 30 days. The range uses jobs with a listed salary."],\
+"Вилка и число вакансий — по открытым вакансиям; вилка — по вакансиям с указанной зарплатой.":["The range and the number of jobs cover open jobs. The range uses jobs with a listed salary."],\
 "Выше зарплата":["Higher pay"],\
 "Искать в этой роли":["Search for this role"],\
 "Как посчитано":["How it’s calculated"],\
@@ -3080,7 +3080,7 @@
 "Роли поиска":["Target roles"],\
 "Сравнить роли":["Compare roles"],\
 "Вакансии по роли «{label}»":["Jobs for ",["label"]],\
-"Вилка — по вакансиям с указанной зарплатой за 30 дней; число вакансий с зарплатой — у каждой роли. Где таких вакансий нет, вилку не показываем.":["The range comes from jobs with a listed salary in the last 30 days. Each role shows how many of them have a salary. Where there are none, we don’t show a range."],\
+"Вилка — по открытым вакансиям с указанной зарплатой; число вакансий с зарплатой — у каждой роли. Где таких вакансий нет, вилку не показываем.":["The range comes from open jobs with a listed salary. Each role shows how many of them have a salary. Where there are none, we don’t show a range."],\
 "Ролей пока нет — добавьте опыт в профиль":["No roles yet. Add your experience to your profile"],\
 "Роли по вашему опыту · {count}":["Roles from your experience · ",["count"]],\
 "Роли по вашему профилю":["Roles that fit your profile"],\
@@ -5258,9 +5258,8 @@
 "Не удалось загрузить «Сегодня».":["Couldn’t load Today."],\
 "{day} в {time}":[["day"]," at ",["time"]],\
 "{count, plural, one {# вакансии} few {# вакансиям} many {# вакансиям} other {# вакансиям}}":[["count","plural",{"one":["#"," job"],"other":["#"," jobs"]}]],\
-"{vacancies} за 30 дней":[["vacancies"]," in the last 30 days"],\
 "Ближе всего — роль «{label}»":["Closest match: ",["label"]],\
-"Вилка — по {sample} с указанной зарплатой за 30 дней. {label}.":["Range based on ",["sample"]," with a listed salary from the last 30 days. ",["label"],"."],\
+"Вилка — по {sample} с указанной зарплатой. {label}.":["Range based on ",["sample"]," with a listed salary. ",["label"],"."],\
 "Отклик не дошёл":["Your application wasn’t delivered"],\
 "Посмотреть находку":["View the finding"],\
 "{interviews, plural, one {# интервью} few {# интервью} many {# интервью} other {# интервью}}":[["interviews","plural",{"one":["#"," interview"],"other":["#"," interviews"]}]],\

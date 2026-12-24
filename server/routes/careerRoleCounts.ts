@@ -3,8 +3,6 @@ import type { MatchedVacancyItem } from '../vacancies/multiSourceVacancyEngine';
 import { confirmChosenTitle } from '../vacancies/roleHypotheses';
 import { isValidTimezone } from '../../shared/timezoneUtils';
 
-/** Окно подписи «по подборке за 30 дней» в «Карьере» (макет s09) и фильтра «Дата: 30 дней». */
-export const CAREER_ROLE_WINDOW_DAYS = 30;
 const DAY_MS = 86_400_000;
 
 /** Пояс кандидата из запроса (`?tz=`), как у «Сегодня»: только IANA, иначе UTC. */
@@ -67,22 +65,17 @@ export function withinLastDays(
 /**
  * Число и данные роли «Карьеры» (B726) — по тем же строкам, что откроет «Вакансии по роли»:
  * список «Подборки» после её фильтров и ворот уровня, тот же признак роли, что у фильтра
- * «Роли», за 30 дней. Иначе кандидат видит 174 в «Карьере» и 267 после перехода.
+ * «Роли», при любом возрасте вакансии (B941). Иначе кандидат видит 174 в «Карьере» и 267 в списке.
  */
 export function countRolesLikeTheList(
   roles: readonly ProposedRole[],
   listed: readonly MatchedVacancyItem[],
-  options: {
-    readonly skills: readonly string[];
-    readonly now: Date;
-    readonly timeZone?: string;
-  },
+  options: { readonly skills: readonly string[] },
 ): ProposedRole[] {
-  const recent = withinLastDays(listed, CAREER_ROLE_WINDOW_DAYS, options.now, options.timeZone);
   return roles.map((role) => ({
     ...role,
     confirmation: confirmChosenTitle({
-      matched: recent,
+      matched: listed,
       title: role.title,
       candidateSkills: options.skills,
     }),
