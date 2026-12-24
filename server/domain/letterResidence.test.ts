@@ -28,6 +28,11 @@ describe('B946: письмо не говорит, где кандидат жив
       ['I led IT. Location: Dubai, UAE.', 'I led IT.'],
       ['Опыт 15 лет. Мой город: Дубай.', 'Опыт 15 лет.'],
       ['Опыт 15 лет. Сейчас я в Дубае и работаю удалённо.', 'Опыт 15 лет.'],
+      ['Опыт 15 лет. Базируюсь в Дубае, часовой пояс UTC+4.', 'Опыт 15 лет.'],
+      ['Опыт 15 лет. Работаю удалённо из Дубая, часовой пояс GMT+4.', 'Опыт 15 лет.'],
+      ['Опыт 15 лет. Живу в Дубае, часовой пояс — UTC+4.', 'Опыт 15 лет.'],
+      ['I led IT. I am based in Dubai, time zone GMT+4.', 'I led IT.'],
+      ['I led IT. I am based in Dubai and near the sea.', 'I led IT.'],
       ['Опыт 15 лет. Живу и работаю в Дубае.', 'Опыт 15 лет.'],
       ['Опыт 15 лет. Сам живу в Санкт-Петербурге.', 'Опыт 15 лет.'],
       ['Опыт 15 лет. На данный момент проживаю в Казани.', 'Опыт 15 лет.'],
@@ -58,6 +63,13 @@ describe('B946: письмо не говорит, где кандидат жив
       ],
       ['15 лет руковожу ИТ и живу в Дубае.', '15 лет руковожу ИТ.'],
       ['I am based in Dubai and lead a team of 250.', 'I lead a team of 250.'],
+      ['I am located in Dubai and available immediately.', 'I am available immediately.'],
+      ["I'm based in Dubai and ready to start in January.", 'I am ready to start in January.'],
+      ['I am living in Dubai and a certified PMP.', 'I am a certified PMP.'],
+      ['I am based in Dubai and experienced in P&L.', 'I am experienced in P&L.'],
+      ['I am based in Dubai and managed 40 people.', 'I managed 40 people.'],
+      ['I am based in Dubai and looking for a COO role.', 'I am looking for a COO role.'],
+      ['I am based in Dubai, a COO with 15 years of P&L.', 'I am a COO with 15 years of P&L.'],
       ['Based in Dubai, I lead IT teams.', 'I lead IT teams.'],
       [
         'I am a Dubai-based executive with 15 years of P&L.',
@@ -101,6 +113,7 @@ describe('B946: письмо не говорит, где кандидат жив
     'Имею опыт оформления рабочих виз и приглашений.',
     'I verified the right to work of 300 new hires and ran onboarding.',
     'I built a hybrid work policy for 1,200 employees.',
+    'Работаю с клиентами в 5 часовых поясах.',
     // Продавец.
     'Работаю в продажах 8 лет, живу результатом и веду 40 клиентов.',
     'Открыл продажи в Казани и Самаре, выручка выросла на 30 %.',
@@ -171,6 +184,7 @@ describe('B946: письмо не говорит, где кандидат жив
   it.each([
     ['заглавные подряд', `Живу в Дубае, ${'A'.repeat(12_000)}1`],
     ['слова с заглавной', `Живу в Дубае, ${'Ab '.repeat(4_000)}1`],
+    ['заглавные и город в конце', `Работаю в ${'Аб '.repeat(3_900)}Москве.`],
     ['повторы «Ab-based»', 'Ab-based '.repeat(1_300)],
     ['повторы «open»', 'open '.repeat(2_400)],
   ])('длинный текст не подвешивает сервер: %s', (_name, body) => {

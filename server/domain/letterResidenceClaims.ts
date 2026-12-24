@@ -69,6 +69,11 @@ const PLACE_LABEL = new RegExp(
 const OWN_RIGHT = new RegExp(`^(?:${RU_RIGHT}${RU_WHERE}|${EN_RIGHT}${EN_WHERE})$`, 'u');
 const FORMAT_WORDS =
   /офис|гибрид|удал[её]н|дистанц|remote|office|hybrid|on-?site|переезд|релокац|relocat/iu;
+/** Часовой пояс рядом с убранным местом выдаёт само место. */
+const TIME_ZONE =
+  /^(?:(?:мой\s+)?часовой\s+пояс|(?:my\s+)?time\s?zone)(?!\p{L})|^(?:UTC|GMT|МСК)\s?[+−–-]?\s?\d{0,2}$/iu;
+/** Длиннее названия мест не бывают: проверка каждого слова не растёт с длиной письма. */
+const MAX_PLACE_WORDS = 5;
 const MAX_TAIL_WORDS = 4;
 const COMPOUND_PLACE = /^(?:New|Нью|San|Los|Greater|Central|Downtown)(?!\p{L})/u;
 
@@ -85,8 +90,8 @@ export function bareClause(clause: string): string {
 /** «Россети Москва» и «Dubai Holding» — компании, «Нижний Новгород» — город. */
 function isPlace(text: string): boolean {
   if (/^(?:г\.|город)/u.test(text)) return true;
-  if (!namesPlace(text)) return false;
   const words = text.split(/\s+/u);
+  if (words.length > MAX_PLACE_WORDS || !namesPlace(text)) return false;
   return (
     words.length === 1 ||
     COMPOUND_PLACE.test(text) ||
@@ -120,6 +125,7 @@ export function isPlaceLabel(sentence: string): boolean {
 /** Хвост убранной части без своего сказуемого: «…, ОАЭ», «… и гибридный формат». */
 export function continuesClaim(clause: string): boolean {
   const text = clause.trim().replace(/[.!?…]{1,3}$/u, '');
+  if (TIME_ZONE.test(text)) return true;
   if (/\d/u.test(text)) return false;
   if (new RegExp(`^${CAPITALISED}$`, 'u').test(text)) return isPlace(text);
   if (OWN_RIGHT.test(bareClause(text))) return true;

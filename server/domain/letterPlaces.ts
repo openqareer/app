@@ -18,6 +18,7 @@ export interface LetterPlaceSources {
 
 interface Place {
   readonly name: string;
+  readonly names: readonly string[];
   readonly pattern: RegExp;
 }
 
@@ -52,6 +53,7 @@ function placeOf(names: readonly string[]): Place {
   const pattern = names.map((name) => namePattern(name.toLocaleLowerCase('ru-RU'))).join('|');
   return {
     name: names[0] ?? '',
+    names,
     pattern: new RegExp(`(?<![\\p{L}\\p{N}])(?:${pattern})(?![\\p{L}\\p{N}])`, 'giu'),
   };
 }
@@ -78,6 +80,24 @@ function knownPlaces(): Place[] {
 }
 
 const PLACES = knownPlaces();
+const FIRST_LETTERS = /(?<![\p{L}\p{N}])[\p{L}\p{N}]/gu;
+
+/** Города по первой букве: сверять слово со всеми городами на длинном письме долго. */
+const PLACES_BY_LETTER: ReadonlyMap<string, RegExp> = (() => {
+  const sources = new Map<string, string[]>();
+  for (const { names, pattern } of PLACES) {
+    for (const letter of new Set(names.map((name) => plain(name).charAt(0).toLowerCase()))) {
+      sources.set(letter, [...(sources.get(letter) ?? []), pattern.source]);
+    }
+  }
+  return new Map([...sources].map(([letter, all]) => [letter, new RegExp(all.join('|'), 'iu')]));
+})();
+
+function namesKnownCity(name: string): boolean {
+  const text = plain(name);
+  const letters = new Set(text.toLowerCase().match(FIRST_LETTERS));
+  return [...letters].some((letter) => PLACES_BY_LETTER.get(letter)?.test(text));
+}
 
 const REMOTE_WORK = /удал[её]н|дистанц|гибрид|remote|hybrid|anywhere/iu;
 
@@ -117,7 +137,7 @@ function isMentioned(place: Place, text: string): boolean {
 /** Текст называет известный город или страну. */
 export function namesPlace(text: string): boolean {
   const name = text.trim();
-  return isCountryName(name) || COUNTRY_CODE.test(name) || PLACES.some((place) => isMentioned(place, name));
+  return isCountryName(name) || COUNTRY_CODE.test(name) || namesKnownCity(name);
 }
 
 const COUNTRY_CODE = /^(?:US|USA|UK|UAE|EU|США|ОАЭ|РФ)$/u;

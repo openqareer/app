@@ -79,7 +79,10 @@ const EXPLAINS_CLAIM =
 /** Союз держался за убранную часть: «живу в Дубае, поэтому легко работаю с Азией». */
 const LINK_WORD = /^(?:поэтому|но|а|где|откуда|так\s+что|so|but|therefore|where)\s+/iu;
 const EN_VERB =
-  /^(?:(?:also|now|currently)\s+)?(?:am|have|had|led|lead|built|build|run|ran|can|will|would|bring|manage|oversee|help|know|work|speak|\p{L}{3,}ed)(?!\p{L})/u;
+  /^(?:(?:also|now|currently)\s+)?(?:am|have|had|led|lead|built|build|run|ran|can|will|would|bring|manage|oversee|help|know|work|speak|sell|support|develop|design|drive|serve|travel|consult|advise|teach|hold|report|\p{L}{3,}ed)(?!\p{L})/u;
+/** Остаток без глагола: «available immediately», «a certified PMP». */
+const EN_COMPLEMENT =
+  /^(?:(?:also|now|currently|fully|highly)\s+)?(?:an?|the|available|ready|open|able|happy|willing|keen|eager|fluent|bilingual|confident|passionate|proficient|responsible|free|experienced|skilled|certified|qualified|licensed|trained|focused|interested|motivated|dedicated|prepared|excited)(?!\p{L})/u;
 const GERUNDS: Readonly<Record<string, string>> = {
   working: 'work',
   leading: 'lead',
@@ -118,13 +121,17 @@ function isClaim(clauses: readonly Clause[], index: number): boolean {
   return index === 1 && /^I(?:\s+am|['’]m)\s+an?\s/u.test(first) && !aboutOthers(first);
 }
 
-/** Остаток английской фразы, потерявшей «I»: «lead a team» → «I lead a team». */
-function withSubject(text: string, link: string): string {
+/** Остаток английской фразы, потерявшей «I»; пустая строка — остаток не складывается во фразу. */
+function withSubject(text: string, link: string, hadAm: boolean): string {
   if (/^I(?!\p{L})/u.test(text)) return text;
-  const verb = GERUNDS[/^\p{L}+/u.exec(text)?.[0] ?? ''];
-  if (verb) return `I ${text.replace(/^\p{L}+/u, verb)}`;
-  if (EN_VERB.test(text) || (/and/u.test(link) && /^\p{Ll}/u.test(text))) return `I ${text}`;
-  return upperFirst(text);
+  if (EN_COMPLEMENT.test(text)) return `I am ${text}`;
+  if (EN_VERB.test(text)) return `I ${text}`;
+  const first = /^\p{L}+/u.exec(text)?.[0] ?? '';
+  const verb = hadAm ? undefined : GERUNDS[first];
+  if (verb) return `I ${verb}${text.slice(first.length)}`;
+  if (/^\p{Ll}+ing$/u.test(first)) return `I am ${text}`;
+  if (!/and/u.test(link) || !/^\p{Ll}/u.test(text)) return upperFirst(text);
+  return hadAm ? '' : `I ${text}`;
 }
 
 function withoutClaimClauses(sentence: string): string {
@@ -147,8 +154,11 @@ function withoutClaimClauses(sentence: string): string {
     .trim();
   if (!/[\p{L}\d]/u.test(text)) return '';
   const lostSubject = /^\s*I(?!\p{L})/u.test(sentence) && kept[0] !== clauses[0];
-  const end = /[.!?…]$/u.test(text) ? '' : (/[.!?…]{1,3}$/u.exec(sentence.trimEnd())?.[0] ?? '');
-  return (lostSubject ? withSubject(text, kept[0]?.link ?? '') : upperFirst(text)) + end;
+  const hadAm = /^\s*I(?:\s+am|['’]m)(?!\p{L})/u.test(sentence);
+  const rest = lostSubject ? withSubject(text, kept[0]?.link ?? '', hadAm) : upperFirst(text);
+  if (!rest) return '';
+  const end = /[.!?…]$/u.test(rest) ? '' : (/[.!?…]{1,3}$/u.exec(sentence.trimEnd())?.[0] ?? '');
+  return rest + end;
 }
 
 function cleanSentence(sentence: string): string {
