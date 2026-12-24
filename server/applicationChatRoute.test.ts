@@ -250,6 +250,16 @@ describe('chat requests (B795)', () => {
     expect((await view()).reply.state).toBe('failed');
   });
 
+  // B947: чтение принесло и сами сообщения, чат уже не «непрочитанный».
+  it('does not send into a chat where the employer wrote again after the press', async () => {
+    const { claim, view, call, base } = await queued();
+    const later = { ...employer, sentAt: new Date(Date.now() + 1000).toISOString() };
+    const history = { closed: false, messages: [employer, later] };
+    await call('PUT', base, { ...sync, listCount: sync.listCount + 1, unread: true, history });
+    expect(await claim()).toBeNull();
+    expect((await view()).reply.state).toBe('failed');
+  });
+
   it('does not carry a reply over to another chat of the vacancy', async () => {
     const { view, call, base } = await queued();
     await call('PUT', base, { ...sync, chatId: '999' });
