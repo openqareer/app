@@ -6976,6 +6976,14 @@ msgid "Оценка OpenQareer, {date}"
 msgstr "Schätzung von OpenQareer, {date}"
 
 #. js-lingui-explicit-id
+msgid "до {money}"
+msgstr "bis {money}"
+
+#. js-lingui-explicit-id
+msgid "от {money}"
+msgstr "ab {money}"
+
+#. js-lingui-explicit-id
 msgid "Free навсегда"
 msgstr "Free für immer"
 
@@ -11704,8 +11712,8 @@ msgid "В офисе"
 msgstr "Vor Ort"
 
 #. js-lingui-explicit-id
-msgid "Деньги от, ₽ в месяц на руки"
-msgstr "Mindestgehalt, ₽ pro Monat netto"
+msgid "Деньги от, {currency} в месяц на руки"
+msgstr "Mindestgehalt, {currency} pro Monat netto"
 
 #. js-lingui-explicit-id
 msgid "Карьера"
@@ -11920,8 +11928,8 @@ msgid "Роль не сохранилась. Попробуйте ещё раз.
 msgstr "Die Rolle konnte nicht gespeichert werden. Versuchen Sie es erneut."
 
 #. js-lingui-explicit-id
-msgid "Сейчас {amount} ₽"
-msgstr "Jetzt {amount} ₽"
+msgid "Сейчас {amount}"
+msgstr "Aktuell {amount}"
 
 #. js-lingui-explicit-id
 msgid "Собираем шаги к цели"
@@ -18376,8 +18384,8 @@ msgid "Фото профиля, обрезка кругом"
 msgstr "Profilfoto, rund zugeschnitten"
 
 #. js-lingui-explicit-id
-msgid "Доход сейчас, ₽ в месяц на руки"
-msgstr "Aktuelles Einkommen, ₽ pro Monat netto"
+msgid "Доход сейчас, {currency} в месяц на руки"
+msgstr "Aktuelles Einkommen, {currency} pro Monat netto"
 
 #. js-lingui-explicit-id
 msgid "Только число"
@@ -18552,8 +18560,8 @@ msgid "видно только вам"
 msgstr "nur für Sie sichtbar"
 
 #. js-lingui-explicit-id
-msgid "Доход сейчас, ₽ в месяц"
-msgstr "Aktuelles Einkommen, ₽ pro Monat"
+msgid "Доход сейчас, {currency} в месяц"
+msgstr "Aktuelles Einkommen, {currency} pro Monat"
 
 #. js-lingui-explicit-id
 msgid "Место работы не сохранилось."
@@ -22020,10 +22028,6 @@ msgid "Ваши ожидания: от {amount}"
 msgstr "Ihre Erwartung: ab {amount}"
 
 #. js-lingui-explicit-id
-msgid "до {money}"
-msgstr "bis {money}"
-
-#. js-lingui-explicit-id
 msgid "до вычета налога"
 msgstr "vor Steuern"
 
@@ -22034,10 +22038,6 @@ msgstr "Sie können ab {sum} verlangen."
 #. js-lingui-explicit-id
 msgid "на руки"
 msgstr "netto"
-
-#. js-lingui-explicit-id
-msgid "от {money}"
-msgstr "ab {money}"
 
 #. js-lingui-explicit-id
 msgid "Рынок роли в {city}: {range}"
@@ -23146,6 +23146,10 @@ msgstr "Die Aufnahme wurde nicht gestartet"
 #. js-lingui-explicit-id
 msgid "Не удалось распознать запись"
 msgstr "Die Aufnahme konnte nicht erkannt werden"
+
+#. js-lingui-explicit-id
+msgid "Зарплата от, {currency} в месяц"
+msgstr "Gehalt ab, {currency} pro Monat"
 
 #. js-lingui-explicit-id
 msgid "Сервер не подтвердил решение. Попробуйте ещё раз."

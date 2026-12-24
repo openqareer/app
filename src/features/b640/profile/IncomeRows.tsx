@@ -2,7 +2,15 @@ import { t } from '../../../../shared/i18n/t';
 import { useState, type FormEvent } from 'react';
 import { apiErrorMessage } from '../../coach/apiClient';
 import { Button, Dialog, Icon, StatusLine } from '../kit';
-import { incomeAmount, incomeLabel, saveIncome, type ProfileIncome } from './profileExtrasApi';
+import { currencyUnit, useInputCurrency } from '../account/moneyDisplay';
+import {
+  incomeAmount,
+  incomeCurrency,
+  incomeLabel,
+  saveIncome,
+  withCurrentIncome,
+  type ProfileIncome,
+} from './profileExtrasApi';
 
 interface FieldProps {
   readonly id: string;
@@ -56,6 +64,7 @@ function useIncomeForm(income: ProfileIncome, onSaved: (income: ProfileIncome) =
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const amount = incomeAmount(current);
+  const currency = useInputCurrency(incomeCurrency(income));
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -64,7 +73,7 @@ function useIncomeForm(income: ProfileIncome, onSaved: (income: ProfileIncome) =
     setBusy(true);
     setError(null);
     try {
-      onSaved(await saveIncome({ current: amount, expected: income.expected }));
+      onSaved(await saveIncome(withCurrentIncome(income, amount, await currency.resolve())));
     } catch (reason) {
       setError(apiErrorMessage(reason, t('Не удалось сохранить. Нажмите ещё раз.')));
       setBusy(false);
@@ -72,7 +81,7 @@ function useIncomeForm(income: ProfileIncome, onSaved: (income: ProfileIncome) =
   }
 
   const invalid = checked && amount === 'invalid';
-  return { current, invalid, busy, error, setCurrent, submit };
+  return { current, currency: currency.shown, invalid, busy, error, setCurrent, submit };
 }
 
 function IncomeDialog({ income, onClose, onSaved }: DialogProps) {
@@ -103,8 +112,10 @@ function IncomeDialog({ income, onClose, onSaved }: DialogProps) {
       >
         <AmountField
           id="inc-now"
-          label={t('Доход сейчас, ₽ в месяц на руки')}
-          placeholder={t('Например: 440 000')}
+          label={t('Доход сейчас, {currency} в месяц на руки', {
+            currency: currencyUnit(form.currency),
+          })}
+          placeholder={form.currency === 'RUB' ? t('Например: 440 000') : ''}
           value={form.current}
           invalid={form.invalid}
           onChange={form.setCurrent}
@@ -115,8 +126,8 @@ function IncomeDialog({ income, onClose, onSaved }: DialogProps) {
   );
 }
 
-function Amount({ value }: { readonly value: number | null }) {
-  const label = incomeLabel(value);
+function Amount({ income }: { readonly income: ProfileIncome }) {
+  const label = incomeLabel(income.current, income.currentCurrency);
   return label ? (
     <span className="rec-text num">{label}</span>
   ) : (
@@ -136,7 +147,7 @@ export function IncomeRows({ initial }: { readonly initial: ProfileIncome }) {
     <>
       <dt>{t('Доход сейчас')}</dt>
       <dd className="rec">
-        <Amount value={income.current} />
+        <Amount income={income} />
         <span className="rec-meta">
           <span className="from">
             <Icon name="lock" />

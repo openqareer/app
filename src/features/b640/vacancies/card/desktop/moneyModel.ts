@@ -5,6 +5,7 @@ import { placeLabel } from '../../../../i18n/placeLabel';
 import { convertAmount, type CurrencyRates } from '../../../../../../shared/currencyRates';
 import { monthlySalary, salaryPeriodOf } from '../../../../../../shared/monthlyRubSalary';
 import {
+  convertMarketSalary,
   formatMarketSalaryRange,
   formatSalaryAmount,
   type MarketSalaryEstimateView,
@@ -226,7 +227,7 @@ function convertedLine(money: string, ratesDate: string, yearly: boolean): strin
 /** Деньги карточки: сумма вакансии (или оценка), пересчёт, шкала и сколько просить. */
 export function moneyModel({
   item,
-  market,
+  market: estimate,
   rates,
   currency,
   expectation,
@@ -234,7 +235,9 @@ export function moneyModel({
   const salary = item.cluster.salary;
   const stated =
     salary && (salary.from !== undefined || salary.to !== undefined) ? salary : undefined;
-  if (!stated && !market) return null;
+  if (!stated && !estimate) return null;
+  // B935: оценка рынка — в выбранной валюте; вилка самой вакансии остаётся в своей.
+  const market = estimate ? convertMarketSalary(estimate, currency, rates) : estimate;
   const period = stated ? salaryPeriodOf(stated, rates) : 'month';
   const original = stated ? salaryMoneyView(stated, { currency: 'ORIG', rates }).text : undefined;
   const shown = stated ? salaryMoneyView(stated, { currency, rates }) : undefined;

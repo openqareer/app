@@ -22,6 +22,7 @@ import { shareRead } from '../../shell/earlyRead';
 import { dropSectionCache, SECTION_CACHE_KEYS } from '../../shell/sectionCache';
 import { getStatus } from '../profile/statusChoice';
 import { readSelectionTotal } from '../vacancies/list/selectionCount';
+import { loadMoneyDisplay } from '../account/moneyDisplay';
 import { buildRoleRows, type RoleRow } from './rolesModel';
 
 /** Всё, что нужно вкладке «Роли»: строки ролей, роли поиска и пробелы в навыках. */
@@ -213,7 +214,7 @@ async function emptyCauseOf(reason: string | null): Promise<RolesData['emptyCaus
 
 export async function loadRoles(signal: AbortSignal): Promise<RolesData> {
   let reason: string | null = null;
-  const [roles, campaign, checked, demand] = await Promise.all([
+  const [roles, campaign, checked, demand, money] = await Promise.all([
     readRolesWhenCounted(signal, (value) => {
       reason = value;
     }),
@@ -221,9 +222,11 @@ export async function loadRoles(signal: AbortSignal): Promise<RolesData> {
     // B811: на Free статусы проверок отвечают 402 — это не повод терять выбор ролей.
     getCheckedRoles(signal).catch(() => []),
     readDemand(),
+    loadMoneyDisplay(),
   ]);
   const searchTitles = campaign.roles.value;
-  const rows = withLacks(buildRoleRows(roles, searchTitles, checked, campaign.titlesRu), demand);
+  const built = buildRoleRows(roles, searchTitles, checked, campaign.titlesRu, money);
+  const rows = withLacks(built, demand);
   return {
     rows,
     searchTitles,

@@ -31,7 +31,8 @@ function row(field: ConditionField, label: string, value: string | null): Condit
 
 /** Четыре строки условий (макет c10): каждое значение правится отдельно. */
 export function conditionRows(conditions: SearchConditionsDraft): readonly ConditionRow[] {
-  const salary = formatSalaryFloor(conditions.salaryFrom.amountRubles);
+  const { amountRubles, currency } = conditions.salaryFrom;
+  const salary = formatSalaryFloor(amountRubles, currency);
   const stop = conditions.stopList.map((company) => company.name).join(', ');
   return [
     row('geo', t('География'), formatGeography(conditions.geography.selected)),

@@ -97,3 +97,16 @@ describe('b640 profile: клиент фото, дохода и повтора п
     expect(incomeLabel(null)).toBeNull();
   });
 });
+
+describe('B935: сумма в поле ввода в любой валюте', () => {
+  it('знаки и коды валют не мешают прочитать число', () => {
+    expect(incomeAmount('$3,000')).toBe(3_000);
+    expect(incomeAmount('3 000 €')).toBe(3_000);
+    expect(incomeAmount('440 000 RUB')).toBe(440_000);
+    expect(incomeAmount('AED 12,000')).toBe(12_000);
+  });
+
+  it('подписывает доход его валютой', () => {
+    expect(incomeLabel(3_000, 'USD')?.replace(/\s/gu, ' ')).toBe('$3 000 на руки');
+  });
+});
