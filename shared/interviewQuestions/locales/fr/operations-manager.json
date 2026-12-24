@@ -5,154 +5,154 @@
     {
       "id": "process-improvement",
       "kind": "professional",
-      "question": "Parlez-moi d’un processus que vous avez amélioré. Par où avez-vous commencé et qu’est-ce qui a changé ?",
-      "checks": "Savez-vous trouver le goulot à partir des données et mener l’amélioration jusqu’au résultat ?",
-      "strong": "« Les commandes passaient par trois validations, avec un délai moyen de traitement de 26 heures. J’ai mesuré où elles stationnaient : 70 % du temps, elles attendaient une signature. Nous avons supprimé une validation sous un certain montant et regroupé le reste dans un canal commun avec les responsables. Le délai est tombé à 9 heures et les réclamations ont été divisées par deux. »",
-      "weak": "« J’ai tout optimisé et remis de l’ordre. »",
+      "question": "Parlez-moi d’un processus que vous avez amélioré. Par où avez-vous commencé et qu’est-ce qui a changé ?",
+      "checks": "Savez-vous trouver le goulot à partir des données et mener l’amélioration jusqu’au résultat ?",
+      "strong": "« Les commandes passaient par trois validations, avec un délai moyen de traitement de 26 heures. J’ai mesuré où elles stationnaient : 70 % du temps, elles attendaient une signature. Nous avons supprimé une validation sous un certain montant et regroupé le reste dans un canal commun avec les responsables. Le délai est tombé à 9 heures et les réclamations ont été divisées par deux. »",
+      "weak": "« J’ai tout optimisé et remis de l’ordre. »",
       "topic": "optimisation des processus"
     },
     {
       "id": "kpi",
       "kind": "professional",
-      "question": "Avec quels indicateurs pilotez-vous les opérations ?",
-      "checks": "Voyez-vous le travail à travers des chiffres plutôt que des impressions ?",
-      "strong": "« Délai d’exécution, part des commandes à l’heure, taux d’erreurs et de recontacts, coût par opération. Chaque semaine, je consulte le tableau de bord avec l’équipe : si le taux à l’heure passe sous 95 %, nous analysons les causes le jour même et non en fin de mois. »",
-      "weak": "« L’essentiel, c’est que les clients soient contents. »",
+      "question": "Avec quels indicateurs pilotez-vous les opérations ?",
+      "checks": "Voyez-vous le travail à travers des chiffres plutôt que des impressions ?",
+      "strong": "« Délai d’exécution, part des commandes à l’heure, taux d’erreurs et de recontacts, coût par opération. Chaque semaine, je consulte le tableau de bord avec l’équipe : si le taux à l’heure passe sous 95 %, nous analysons les causes le jour même et non en fin de mois. »",
+      "weak": "« L’essentiel, c’est que les clients soient contents. »",
       "topic": "KPI et indicateurs"
     },
     {
       "id": "budget",
       "kind": "professional",
-      "question": "Comment gérez-vous le budget de votre périmètre et réduisez-vous les coûts ?",
-      "checks": "Comprenez-vous l’argent des opérations et savez-vous économiser sans perdre en qualité ?",
-      "strong": "« Je suis le budget par poste : personnel, loyers, prestataires, logistique. Chaque mois, je compare réel et prévu et j’analyse les écarts de plus de 5 %. J’ai renégocié le contrat de transport et basculé une partie des expéditions sur un autre tarif : les coûts logistiques ont baissé de 12 % à délais identiques. »",
+      "question": "Comment gérez-vous le budget de votre périmètre et réduisez-vous les coûts ?",
+      "checks": "Comprenez-vous l’argent des opérations et savez-vous économiser sans perdre en qualité ?",
+      "strong": "« Je suis le budget par poste : personnel, loyers, prestataires, logistique. Chaque mois, je compare réel et prévu et j’analyse les écarts de plus de 5 %. J’ai renégocié le contrat de transport et basculé une partie des expéditions sur un autre tarif : les coûts logistiques ont baissé de 12 % à délais identiques. »",
       "topic": "budget et coûts"
     },
     {
       "id": "team-management",
       "kind": "professional",
-      "question": "Comment organisez-vous l’équipe et contrôlez-vous les résultats ?",
-      "checks": "Savez-vous manager par objectifs et avec régularité, sans surveiller chaque geste ?",
-      "strong": "« Chaque chef d’équipe et chaque spécialiste a des objectifs trimestriels chiffrés. Un point court sur les résultats chaque semaine, un tête-à-tête chaque mois. Si un indicateur décroche, je cherche d’abord la cause, charge, outil ou formation, avant de parler de sanction. »",
-      "weak": "« Je suis exigeant, je garde tout sous contrôle. »",
+      "question": "Comment organisez-vous l’équipe et contrôlez-vous les résultats ?",
+      "checks": "Savez-vous manager par objectifs et avec régularité, sans surveiller chaque geste ?",
+      "strong": "« Chaque chef d’équipe et chaque spécialiste a des objectifs trimestriels chiffrés. Un point court sur les résultats chaque semaine, un tête-à-tête chaque mois. Si un indicateur décroche, je cherche d’abord la cause, charge, outil ou formation, avant de parler de sanction. »",
+      "weak": "« Je suis exigeant, je garde tout sous contrôle. »",
       "topic": "management d’équipe"
     },
     {
       "id": "vendors",
       "kind": "professional",
-      "question": "Comment choisissez-vous prestataires et fournisseurs, et que faites-vous quand ils ne tiennent pas les délais ?",
-      "checks": "Savez-vous piloter des partenaires externes et des contrats ?",
-      "strong": "« J’en compare au moins trois sur le prix, les délais et les références, et je demande toujours un lot d’essai. Le contrat fixe des SLA et des pénalités. Sur les postes clés, je garde un second fournisseur avec 20 % du volume. Quand un prestataire a manqué deux livraisons de suite, j’ai basculé une partie du volume sur le second et analysé les causes avec lui. »",
+      "question": "Comment choisissez-vous prestataires et fournisseurs, et que faites-vous quand ils ne tiennent pas les délais ?",
+      "checks": "Savez-vous piloter des partenaires externes et des contrats ?",
+      "strong": "« J’en compare au moins trois sur le prix, les délais et les références, et je demande toujours un lot d’essai. Le contrat fixe des SLA et des pénalités. Sur les postes clés, je garde un second fournisseur avec 20 % du volume. Quand un prestataire a manqué deux livraisons de suite, j’ai basculé une partie du volume sur le second et analysé les causes avec lui. »",
       "topic": "fournisseurs et prestataires"
     },
     {
       "id": "incident",
       "kind": "professional",
-      "question": "Un processus clé s’arrête : entrepôt, ligne ou service. Que faites-vous la première heure ?",
-      "checks": "Comment agissez-vous sous pression et savez-vous empêcher la répétition ?",
-      "strong": "« D’abord, mesurer l’ampleur, combien de commandes et de clients sont touchés, et désigner un seul responsable de la résolution. Ensuite, prévenir les clients et les services concernés sans attendre leurs questions. Puis mettre en place un contournement. Dans les trois jours qui suivent le rétablissement, j’analyse les causes sans chercher de coupable et je les traite par des actions datées. »",
-      "weak": "« Je me jette sur le problème moi-même jusqu’à ce que tout refonctionne. »",
+      "question": "Un processus clé s’arrête : entrepôt, ligne ou service. Que faites-vous la première heure ?",
+      "checks": "Comment agissez-vous sous pression et savez-vous empêcher la répétition ?",
+      "strong": "« D’abord, mesurer l’ampleur, combien de commandes et de clients sont touchés, et désigner un seul responsable de la résolution. Ensuite, prévenir les clients et les services concernés sans attendre leurs questions. Puis mettre en place un contournement. Dans les trois jours qui suivent le rétablissement, j’analyse les causes sans chercher de coupable et je les traite par des actions datées. »",
+      "weak": "« Je me jette sur le problème moi-même jusqu’à ce que tout refonctionne. »",
       "topic": "incidents et continuité"
     },
     {
       "id": "automation",
       "kind": "professional",
-      "question": "Quels systèmes et outils utilisez-vous pour piloter les opérations ?",
-      "checks": "Vous appuyez-vous sur des systèmes de gestion et l’automatisation, ou tout tient-il dans des tableurs ?",
-      "strong": "« Je travaille avec un ERP et un outil de gestion de tâches, et je construis les rapports sous Excel et Power BI. J’ai fait passer le suivi manuel des stocks des tableurs à l’ERP avec un tableau de bord : les erreurs de référence sont tombées de 6 à 1 % et la clôture mensuelle a gagné deux jours. »",
+      "question": "Quels systèmes et outils utilisez-vous pour piloter les opérations ?",
+      "checks": "Vous appuyez-vous sur des systèmes de gestion et l’automatisation, ou tout tient-il dans des tableurs ?",
+      "strong": "« Je travaille avec un ERP et un outil de gestion de tâches, et je construis les rapports sous Excel et Power BI. J’ai fait passer le suivi manuel des stocks des tableurs à l’ERP avec un tableau de bord : les erreurs de référence sont tombées de 6 à 1 % et la clôture mensuelle a gagné deux jours. »",
       "topic": "systèmes et automatisation"
     },
     {
       "id": "regulations",
       "kind": "professional",
-      "question": "Comment rédigez-vous et déployez-vous des procédures pour qu’elles soient appliquées ?",
-      "checks": "Savez-vous transformer l’expérience d’une personne en un processus qui tourne sans vous ?",
-      "strong": "« Je rédige la procédure avec ceux qui l’exécutent : une page, les étapes, les responsables, une check-list à la fin. Je forme l’équipe sur des cas réels et, deux semaines plus tard, je contrôle un échantillon de 10 opérations. Si les gens contournent une étape, c’est qu’elle est inutile ou pénible, et je la modifie. »",
-      "weak": "« J’ai écrit une consigne et je l’ai envoyée à tout le monde. »",
+      "question": "Comment rédigez-vous et déployez-vous des procédures pour qu’elles soient appliquées ?",
+      "checks": "Savez-vous transformer l’expérience d’une personne en un processus qui tourne sans vous ?",
+      "strong": "« Je rédige la procédure avec ceux qui l’exécutent : une page, les étapes, les responsables, une check-list à la fin. Je forme l’équipe sur des cas réels et, deux semaines plus tard, je contrôle un échantillon de 10 opérations. Si les gens contournent une étape, c’est qu’elle est inutile ou pénible, et je la modifie. »",
+      "weak": "« J’ai écrit une consigne et je l’ai envoyée à tout le monde. »",
       "topic": "procédures et standardisation"
     },
     {
       "id": "cross-functional",
       "kind": "professional",
-      "question": "Comment vous accordez-vous avec les autres services : ventes, finance, achats ?",
-      "checks": "Savez-vous obtenir un résultat sans autorité directe ?",
-      "strong": "« Les commerciaux promettaient aux clients des délais que l’entrepôt ne pouvait pas tenir. J’ai montré avec les données que 30 % des retards venaient des commandes passées après 16:00. Nous avons convenu d’une heure limite et d’une file prioritaire pour les urgences. Les retards ont été divisés par deux et les tensions ont diminué. »",
+      "question": "Comment vous accordez-vous avec les autres services : ventes, finance, achats ?",
+      "checks": "Savez-vous obtenir un résultat sans autorité directe ?",
+      "strong": "« Les commerciaux promettaient aux clients des délais que l’entrepôt ne pouvait pas tenir. J’ai montré avec les données que 30 % des retards venaient des commandes passées après 16 h. Nous avons convenu d’une heure limite et d’une file prioritaire pour les urgences. Les retards ont été divisés par deux et les tensions ont diminué. »",
       "topic": "coordination entre services"
     },
     {
       "id": "hiring",
       "kind": "professional",
-      "question": "Comment recrutez-vous et formez-vous les opérateurs et les chefs d’équipe ?",
-      "checks": "Savez-vous constituer une équipe et la garder ?",
-      "strong": "« Pour les postes opérationnels, une courte sélection pratique : un exercice de 20 minutes plutôt qu’un long entretien. Le nouveau a un tuteur les deux premières semaines et je suis ses résultats semaine par semaine. Les départs en période d’essai sont passés de 30 à 15 % avec le tutorat et une description honnête des conditions dans l’offre. »",
+      "question": "Comment recrutez-vous et formez-vous les opérateurs et les chefs d’équipe ?",
+      "checks": "Savez-vous constituer une équipe et la garder ?",
+      "strong": "« Pour les postes opérationnels, une courte sélection pratique : un exercice de 20 minutes plutôt qu’un long entretien. Le nouveau a un tuteur les deux premières semaines et je suis ses résultats semaine par semaine. Les départs en période d’essai sont passés de 30 à 15 % avec le tutorat et une description honnête des conditions dans l’offre. »",
       "topic": "recrutement et formation"
     },
     {
       "id": "capacity",
       "kind": "professional",
-      "question": "Comment planifiez-vous la charge et les effectifs lors des pics saisonniers ?",
-      "checks": "Savez-vous anticiper les ressources ?",
-      "strong": "« Je pars des données hebdomadaires des années précédentes et de la prévision des ventes, je calcule l’effectif nécessaire au pic et j’ajoute 10 % de marge. Deux mois avant, je cale les intérimaires avec l’agence et je forme des renforts issus de services voisins. Le dernier pic est passé sans heures supplémentaires et sans baisse du taux à l’heure. »",
-      "weak": "« Pendant les pics, tout le monde vient et travaille davantage. »",
+      "question": "Comment planifiez-vous la charge et les effectifs lors des pics saisonniers ?",
+      "checks": "Savez-vous anticiper les ressources ?",
+      "strong": "« Je pars des données hebdomadaires des années précédentes et de la prévision des ventes, je calcule l’effectif nécessaire au pic et j’ajoute 10 % de marge. Deux mois avant, je cale les intérimaires avec l’agence et je forme des renforts issus de services voisins. Le dernier pic est passé sans heures supplémentaires et sans baisse du taux à l’heure. »",
+      "weak": "« Pendant les pics, tout le monde vient et travaille davantage. »",
       "topic": "planification des ressources"
     },
     {
       "id": "quality",
       "kind": "professional",
-      "question": "Comment contrôlez-vous la qualité et que faites-vous quand le taux d’erreurs monte ?",
-      "checks": "Voyez-vous les causes des erreurs et savez-vous les supprimer méthodiquement ?",
-      "strong": "« Je prélève chaque semaine un échantillon d’opérations et je calcule le taux d’erreurs par type. Quand les retours sont passés de 2 à 5 %, il s’est avéré que 60 % des erreurs venaient d’une étape d’emballage. Nous avons modifié la check-list et formé l’équipe : les retours sont revenus à 2 % en un mois. »",
+      "question": "Comment contrôlez-vous la qualité et que faites-vous quand le taux d’erreurs monte ?",
+      "checks": "Voyez-vous les causes des erreurs et savez-vous les supprimer méthodiquement ?",
+      "strong": "« Je prélève chaque semaine un échantillon d’opérations et je calcule le taux d’erreurs par type. Quand les retours sont passés de 2 à 5 %, il s’est avéré que 60 % des erreurs venaient d’une étape d’emballage. Nous avons modifié la check-list et formé l’équipe : les retours sont revenus à 2 % en un mois. »",
       "topic": "contrôle qualité"
     },
     {
       "id": "hard-case",
       "kind": "experience",
       "question": "Parlez-moi de la situation la plus difficile de votre parcours dans les opérations.",
-      "checks": "Maturité et responsabilité : comment agissez-vous quand rien ne se passe comme prévu ?",
-      "strong": "« À la veille de la saison, un fournisseur a manqué une grosse livraison alors que les ventes avaient déjà annoncé des délais. En une journée, j’ai trouvé un remplacement chez deux autres fournisseurs, convenu avec certains clients d’une livraison partielle et envoyé chaque jour un point à la direction. Nous avons livré 92 % des commandes à temps et perdu un petit client au lieu de plusieurs grands. »"
+      "checks": "Maturité et responsabilité : comment agissez-vous quand rien ne se passe comme prévu ?",
+      "strong": "« À la veille de la saison, un fournisseur a manqué une grosse livraison alors que les ventes avaient déjà annoncé des délais. En une journée, j’ai trouvé un remplacement chez deux autres fournisseurs, convenu avec certains clients d’une livraison partielle et envoyé chaque jour un point à la direction. Nous avons livré 92 % des commandes à temps et perdu un petit client au lieu de plusieurs grands. »"
     },
     {
       "id": "team-conflict",
       "kind": "experience",
-      "question": "Racontez une fois où vous avez dû vous séparer d’un collaborateur performant mais problématique.",
-      "checks": "Savez-vous prendre une décision humaine difficile et préserver l’équipe ?",
-      "strong": "« Un chef d’équipe expérimenté tenait ses objectifs, mais ses collaborateurs partaient : quatre en six mois. Je lui en ai parlé deux fois avec des faits, proposé un accompagnement et une échéance. Sans changement, nous nous sommes séparés par une rupture convenue. Au trimestre suivant, les départs dans son équipe ont été divisés par deux et les objectifs tenus. »",
-      "weak": "« Je ne licencie jamais : tous mes collaborateurs sont formidables. »"
+      "question": "Racontez une situation où vous avez dû vous séparer d’un collaborateur performant mais problématique.",
+      "checks": "Savez-vous prendre une décision humaine difficile et préserver l’équipe ?",
+      "strong": "« Un chef d’équipe expérimenté tenait ses objectifs, mais ses collaborateurs partaient : quatre en six mois. Je lui en ai parlé deux fois avec des faits, proposé un accompagnement et une échéance. Sans changement, nous nous sommes séparés par une rupture conventionnelle. Au trimestre suivant, les départs dans son équipe ont été divisés par deux et les objectifs tenus. »",
+      "weak": "« Je ne licencie jamais : tous mes collaborateurs sont formidables. »"
     },
     {
       "id": "why-ops",
       "kind": "motivation",
-      "question": "Pourquoi avoir choisi les opérations ?",
-      "checks": "Avez-vous un réel intérêt pour les processus et le résultat, ou êtes-vous arrivé là par hasard ?",
-      "strong": "« J’aime voir un processus bien réglé se transformer en argent et en sérénité pour l’équipe. Le moment le plus intéressant est celui où les chiffres confirment qu’un changement a fonctionné. Je veux le faire dans une entreprise où les opérations sont au cœur du produit, comme chez vous. »"
+      "question": "Pourquoi avoir choisi les opérations ?",
+      "checks": "Avez-vous un réel intérêt pour les processus et le résultat, ou êtes-vous arrivé là par hasard ?",
+      "strong": "« J’aime voir un processus bien réglé faire gagner de l’argent à l’entreprise et de la sérénité à l’équipe. Le moment le plus intéressant est celui où les chiffres confirment qu’un changement a fonctionné. Je veux le faire dans une entreprise où les opérations sont au cœur du produit, comme chez vous. »"
     },
     {
       "id": "why-leave",
       "kind": "motivation",
-      "question": "Pourquoi cherchez-vous un nouveau poste ?",
-      "checks": "Allez-vous vers un défi et non simplement loin de l’actuel ?",
-      "strong": "« J’ai structuré les processus là où je suis : les indicateurs sont stables et l’équipe tourne sans mon intervention quotidienne. Je veux une échelle plus grande et plus complexe : vous avez plusieurs sites et un chiffre d’affaires en croissance, un défi que je n’ai pas encore eu. »",
-      "weak": "« La direction ne reconnaît pas mon travail et paie mal. »"
+      "question": "Pourquoi cherchez-vous un nouveau poste ?",
+      "checks": "Allez-vous vers un défi et non simplement loin de l’actuel ?",
+      "strong": "« J’ai structuré les processus là où je suis : les indicateurs sont stables et l’équipe tourne sans mon intervention quotidienne. Je veux une échelle plus grande et plus complexe : vous avez plusieurs sites et un chiffre d’affaires en croissance, un défi que je n’ai pas encore eu. »",
+      "weak": "« La direction ne reconnaît pas mon travail et paie mal. »"
     },
     {
       "id": "why-us",
       "kind": "motivation",
-      "question": "Que voudriez-vous changer dans nos opérations au cours des trois premiers mois ?",
-      "checks": "Avez-vous préparé l’entretien et commencez-vous par un diagnostic plutôt que par de grandes réformes ?",
-      "strong": "« Le premier mois, j’étudie les processus et les chiffres : où les commandes stationnent, où sont les erreurs, ce que coûte une opération. Le deuxième, je choisis deux ou trois améliorations à effet rapide et je les valide avec l’équipe et la direction. À la fin du troisième, je présente un premier résultat mesurable, par exemple un délai de traitement ou un taux d’erreurs réduit. »",
-      "weak": "« Je changerai tout, parce que ça doit être le désordre chez vous. »"
+      "question": "Que voudriez-vous changer dans nos opérations au cours des trois premiers mois ?",
+      "checks": "Avez-vous préparé l’entretien et commencez-vous par un diagnostic plutôt que par de grandes réformes ?",
+      "strong": "« Le premier mois, j’étudie les processus et les chiffres : où les commandes stationnent, où sont les erreurs, ce que coûte une opération. Le deuxième, je choisis deux ou trois améliorations à effet rapide et je les valide avec l’équipe et la direction. À la fin du troisième, je présente un premier résultat mesurable, par exemple un délai de traitement ou un taux d’erreurs réduit. »",
+      "weak": "« Je changerai tout, parce que ça doit être le désordre chez vous. »"
     },
     {
       "id": "salary",
       "kind": "money",
-      "question": "Quelles sont vos prétentions salariales ?",
-      "checks": "Connaissez-vous le marché et reliez-vous la rémunération à votre périmètre ?",
-      "strong": "Donnez une fourchette appuyée sur l’échelle : effectif encadré, budget et chiffre d’affaires dont vous répondiez. Demandez quelle part est variable et de quoi elle dépend."
+      "question": "Quelles sont vos prétentions salariales ?",
+      "checks": "Connaissez-vous le marché et reliez-vous la rémunération à votre périmètre ?",
+      "strong": "Donnez une fourchette appuyée sur l’échelle : effectif encadré, budget et chiffre d’affaires dont vous répondiez. Demandez quelle part est variable et de quoi elle dépend."
     }
   ],
   "quiz": [
     {
-      "question": "Les commandes sont traitées trop lentement. Par quoi commencer ?",
+      "question": "Les commandes sont traitées trop lentement. Par quoi commencer ?",
       "options": [
         "Recruter davantage",
         "Mesurer à quelle étape la commande attend le plus et supprimer ce goulot",
@@ -162,7 +162,7 @@
       "explain": "Sans mesure, on renforce facilement la mauvaise étape. Ce sont les données qui désignent le goulot."
     },
     {
-      "question": "Comment déployer au mieux une nouvelle procédure ?",
+      "question": "Comment déployer au mieux une nouvelle procédure ?",
       "options": [
         "Envoyer le document à tout le monde",
         "La rédiger avec ceux qui l’appliquent, former sur des cas et contrôler par échantillon après deux semaines",
@@ -172,17 +172,17 @@
       "explain": "Une procédure construite avec les exécutants et vérifiée est appliquée. Un document simplement diffusé ne l’est généralement pas."
     },
     {
-      "question": "Comment montrer en entretien le résultat d’une amélioration ?",
+      "question": "Comment montrer en entretien le résultat d’une amélioration ?",
       "options": [
         "Dire que la situation est bien meilleure",
-        "Donner l’indicateur avant et après : le délai de traitement est passé de 26 à 9 heures",
+        "Donner l’indicateur avant et après : le délai de traitement est passé de 26 à 9 heures",
         "Raconter vos heures supplémentaires"
       ],
       "correct": 1,
       "explain": "Des chiffres avant et après montrent l’ampleur du changement et votre rôle."
     },
     {
-      "question": "Les commerciaux promettent des délais que l’entrepôt ne tient pas. Quelle est la meilleure démarche ?",
+      "question": "Les commerciaux promettent des délais que l’entrepôt ne tient pas. Quelle est la meilleure démarche ?",
       "options": [
         "Se plaindre au directeur commercial",
         "Montrer les données sur les retards et convenir de règles de prise de commande et de délais",
@@ -192,7 +192,7 @@
       "explain": "Des données et des règles communes marchent mieux que des plaintes. Vous n’avez pas d’autorité sur le service voisin."
     },
     {
-      "question": "Que répondre à « Que ferez-vous les trois premiers mois ? »",
+      "question": "Que répondre à « Que ferez-vous les trois premiers mois ? »",
       "options": [
         "Je refondrai tous les processus",
         "J’étudierai les processus et les chiffres, puis je choisirai quelques améliorations rapides et je montrerai le résultat",

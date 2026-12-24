@@ -29,6 +29,12 @@ describe('B920: translated interview bank', () => {
     expect(text).not.toMatch(/hh\.ru|headhunter\.ru/iu);
   });
 
+  it('keeps French punctuation on a non-breaking space', () => {
+    const text = JSON.stringify(interviewTranslations('fr'));
+    // Обычный пробел перед : ; ! ? » или после « переносит знак на новую строку.
+    expect(text).not.toMatch(/ [:;!?»]|« /u);
+  });
+
   it.each(LANGUAGES)('%s never sends the reader to a salary page', (code) => {
     // Страниц зарплат на языках сайта нет: отсылка к ним вела бы в никуда.
     expect(JSON.stringify(interviewTranslations(code))).not.toMatch(SALARY_PAGE_REFERENCE);
