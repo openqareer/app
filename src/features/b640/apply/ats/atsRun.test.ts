@@ -301,6 +301,50 @@ describe('отклик формой работодателя', () => {
     });
   });
 
+  describe.each([
+    ['автоотклик', { automatic: true as const }],
+    ['по кнопке', {}],
+  ])('согласие на первой странице, %s', (_name, more) => {
+    const first = () => formOf(report([name, resume, gdpr], 'next'), HOST, 'Acme') as AtsForm;
+    const next = (state: string, ...fields: AtsField[]) => ({
+      state,
+      reason: null,
+      invalidKeys: [],
+      ...(state === 'moved' ? { form: report(fields) } : {}),
+    });
+
+    it('записано до «Далее» и один раз, номер уходит с отправкой', async () => {
+      desktop.nextAtsStep.mockResolvedValue(next('moved'));
+      expect((await run(first(), more)).kind).toBe('sent');
+      expect(journal.record).toHaveBeenCalledTimes(1);
+      expect(journal.record.mock.invocationCallOrder[0]).toBeLessThan(
+        desktop.nextAtsStep.mock.invocationCallOrder[0]!,
+      );
+      expect(desktop.submitAtsForm.mock.calls[0]![2]).toMatchObject({ consentIds: ['id'] });
+      expect(journal.result.mock.calls).toEqual([['id', 'sent']]);
+    });
+
+    it('не записалось: «Далее» не нажато', async () => {
+      journal.record.mockRejectedValue(new Error('сеть'));
+      expect(await run(first(), more)).toEqual({ kind: 'failed' });
+      expect(desktop.nextAtsStep).not.toHaveBeenCalled();
+      expect(desktop.submitAtsForm).not.toHaveBeenCalled();
+    });
+
+    it('анкета оборвалась на следующей странице: запись есть, отклик не отправлен', async () => {
+      const broken = { ...why, key: 'id:other', label: 'Other question' };
+      desktop.nextAtsStep.mockResolvedValue(next('moved', broken));
+      expect((await run(first(), more)).kind).toBe('ask');
+      desktop.nextAtsStep.mockResolvedValue(next('captcha'));
+      expect((await run(first(), more)).kind).toBe('manual');
+      desktop.nextAtsStep.mockRejectedValue(new Error('окно закрыто'));
+      await expect(run(first(), more)).rejects.toThrow('окно закрыто');
+      expect(journal.record).toHaveBeenCalledTimes(3);
+      expect(journal.result.mock.calls).toEqual(Array(3).fill(['id', 'failed']));
+      expect(desktop.submitAtsForm).not.toHaveBeenCalled();
+    });
+  });
+
   it('страница без единого ответа проходится, если она не первая', async () => {
     const gender = field('id:gender', 'Gender', { kind: 'select', required: false });
     const options = [{ value: 'm', label: 'Male' }];

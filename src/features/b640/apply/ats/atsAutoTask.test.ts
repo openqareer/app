@@ -51,6 +51,7 @@ const FORM = {
   passed: [],
   step: 'submit',
   consents: [],
+  recorded: [],
 };
 const OPENED = { kind: 'form', form: FORM, facts: FACTS } as never;
 const SENT = { kind: 'sent', receipt: {} } as unknown as AtsRunResult;
