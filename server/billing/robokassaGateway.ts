@@ -1,3 +1,5 @@
+import type { CabinetLanguage } from '../../shared/i18n/language';
+
 export type PaidPlanId = 'basic' | 'pro' | 'max';
 
 export interface BillingCheckoutInput {
@@ -7,6 +9,8 @@ export interface BillingCheckoutInput {
   readonly planId: PaidPlanId;
   readonly amountKopecks: number;
   readonly autoRenew: boolean;
+  /** Язык кабинета: на нём человек видит платёжную форму. */
+  readonly language: CabinetLanguage;
 }
 
 export interface BillingCheckoutResult {
@@ -18,6 +22,7 @@ export interface BillingRecurringChargeInput {
   readonly invoiceId: number;
   readonly previousInvoiceId: number;
   readonly userId: string;
+  readonly userEmail: string | null;
   readonly planId: PaidPlanId;
   readonly amountKopecks: number;
 }

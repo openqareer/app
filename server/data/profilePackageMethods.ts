@@ -220,6 +220,11 @@ function revertStored(
 export function createProfilePackageMethods(deps: MemoryMethodDeps) {
   const packages = new SqliteProfilePackageRepository(deps.database, deps.sealedText);
   const runs = new SqliteProfilePackageRunRepository(deps.database, deps.transaction);
+  /** Готовящийся пакет знает, жива ли его сборка. */
+  const claimed = (item: StoredProfilePackage): StoredProfilePackage => {
+    const claimedUntil = item.status === 'preparing' ? runs.claimedUntil(item.id) : undefined;
+    return claimedUntil ? { ...item, claimedUntil } : item;
+  };
   return {
     profilePackages: {
       /** `null` — собирать здесь нечего: пакет уже есть или сервер останавливается. */
@@ -243,8 +248,11 @@ export function createProfilePackageMethods(deps: MemoryMethodDeps) {
       keepAlive: runs.keepAlive.bind(runs),
       leave: runs.leave.bind(runs),
       handOver: runs.handOver.bind(runs),
-      get: packages.get.bind(packages),
-      list: packages.list.bind(packages),
+      get: (candidateId: string, id: string) => {
+        const item = packages.get(candidateId, id);
+        return item && claimed(item);
+      },
+      list: (candidateId: string) => packages.list(candidateId).map(claimed),
       update: packages.update.bind(packages),
       remove: packages.remove.bind(packages),
       conversationMessageIds: packages.conversationMessageIds.bind(packages),

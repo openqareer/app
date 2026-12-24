@@ -12,8 +12,10 @@ import {
   sendError,
   withDeps,
 } from '../routes/helpers';
+import { requestLanguage } from '../i18n/languageContext';
 import type { PaymentRejection } from './paymentEventStore';
 import { receiptPeriods } from './receiptPeriods';
+import { renewalPriceMinor } from './renewalPrice';
 import { rememberedCurrency } from './pageCurrency';
 import type { PaidPlanId } from './robokassaGateway';
 import type { BillingStore, CheckoutReservation } from './billingStore';
@@ -236,6 +238,7 @@ async function saveProviderCheckout(
     planId: plan.id,
     amountKopecks: invoice.amountKopecks,
     autoRenew: invoice.autoRenewOptIn,
+    language: requestLanguage(),
   });
   if (created.invoiceId !== invoice.invoiceId || !isRobokassaPaymentUrl(created.paymentUrl)) {
     throw new Error('robokassa_checkout_response_invalid');
@@ -244,6 +247,17 @@ async function saveProviderCheckout(
   const saved = await repository.getInvoice(created.invoiceId);
   if (!saved) throw new Error('billing_invoice_missing_after_checkout');
   return saved;
+}
+
+/** Точка раньше любого срока: подписка читается без отбора по дате. */
+const BEFORE_ANY_PERIOD = new Date(0).toISOString();
+
+/** Месяц кончился, а списание ещё впереди: подписку показываем, иначе её негде отключить. */
+async function shownSubscription(store: BillingStore, userId: string, now: string) {
+  const current = await store.getSubscription(userId, now);
+  if (current) return current;
+  const lapsed = await store.getSubscription(userId, BEFORE_ANY_PERIOD);
+  return lapsed?.autoRenew && lapsed.status === 'active' ? lapsed : null;
 }
 
 async function handleGetBillingSummary(
@@ -263,10 +277,8 @@ async function handleGetBillingSummary(
       true,
     );
   }
-  const subscription = await deps.billingStore.getSubscription(
-    principal.userId,
-    new Date().toISOString(),
-  );
+  const subscription = await shownSubscription(deps.billingStore, principal.userId, new Date().toISOString());
+  const agreed = subscription?.autoRenew ? await deps.billingStore.getInvoice(subscription.parentInvoiceId) : null;
   const currentPlan = await deps.billingStore.getEffectivePlan(principal.userId, new Date().toISOString());
   const priceCurrency = accountCurrency(deps, request, principal, new Date().toISOString());
   return reply.send({
@@ -280,6 +292,14 @@ async function handleGetBillingSummary(
             currentPeriodEndsAt: subscription.currentPeriodEndsAt,
             nextChargeAt: subscription.nextChargeAt,
             autoRenew: subscription.autoRenew,
+            planId: subscription.planId,
+            // Сколько спишется: цена из согласия, а не из витрины.
+            renewalPrice: agreed
+              ? {
+                  priceCurrency: agreed.priceCurrency,
+                  priceMinor: renewalPriceMinor(subscription.planId, agreed.priceCurrency, agreed.priceMinor),
+                }
+              : null,
           }
         : null,
       // Цена для показа — в валюте аккаунта; `amountKopecks` остаётся рублёвой ценой тарифа.

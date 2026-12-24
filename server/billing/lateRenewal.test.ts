@@ -183,3 +183,42 @@ describe('B881: автосписание долларовой подписки',
     ).toMatchObject({ price_currency: 'USD', price_minor: 1_900, fx_rate: 90 });
   });
 });
+
+describe('B883: автосписание по согласию', () => {
+  function subscriber(paidKopecks: number) {
+    const base = standardSubscriber();
+    base.database.prepare('UPDATE billing_invoices SET amount_kopecks = ?, price_minor = ?').run(paidKopecks, paidKopecks);
+    const charges: Array<{ amountKopecks: number; userEmail: string | null }> = [];
+    const gateway = {
+      testMode: true,
+      createRecurringCharge: async (input: { invoiceId: number; amountKopecks: number; userEmail: string | null }) => {
+        charges.push({ amountKopecks: input.amountKopecks, userEmail: input.userEmail });
+        return { invoiceId: input.invoiceId, accepted: true };
+      },
+    } as unknown as RobokassaGateway;
+    const run = () =>
+      runDueBillingRenewals({
+        repository: sqliteBillingStore(base.repository), gateway, now: END, receiptEmail: async () => 'u1@example.test',
+      });
+    return { ...base, charges, run };
+  }
+
+  it('тариф подорожал — списывается согласованная цена, чек уходит на почту', async () => {
+    const { charges, run } = subscriber(79_000);
+    await run();
+    expect(charges).toEqual([{ amountKopecks: 79_000, userEmail: 'u1@example.test' }]);
+  });
+
+  it('тариф подешевел — списывается новая, меньшая цена', async () => {
+    const { charges, run } = subscriber(149_000);
+    await run();
+    expect(charges.map((charge) => charge.amountKopecks)).toEqual([BILLING_PLANS.basic.amountKopecks]);
+  });
+
+  it('после отключения списаний нет', async () => {
+    const { repository, charges, run } = subscriber(99_000);
+    repository.cancelRenewal('u1', after(1));
+    await run();
+    expect(charges).toEqual([]);
+  });
+});

@@ -116,7 +116,7 @@ describe('sources of a company from its collected card', () => {
     ]);
   });
 
-  it('leaves a confirmed link and a link that came with a placement', () => {
+  it('drops a confirmed link the card names no more and leaves the one a placement brought', () => {
     const t = openCompanySourceDb();
     t.company('acme');
     t.card('acme', [job('lever', 'https://jobs.lever.co/acme/1')], [['lever', 'acme']]);
@@ -125,12 +125,33 @@ describe('sources of a company from its collected card', () => {
       ('acme', 'ats-gupy-acme', 'same_company', NULL, NULL, 'placement+name')`);
     expect(run(t.db)).toMatchObject({ written: 0, removed: 0 });
     t.card('acme', [job('shine', 'https://shine.com/1')]);
-    expect(run(t.db)).toMatchObject({ written: 1, removed: 0 });
+    expect(run(t.db)).toMatchObject({ written: 1, removed: 1 });
     expect(t.rows().map(({ source, kind }) => `${source} ${kind}`)).toEqual([
       'ats-gupy-acme same_company',
-      'ats-lever-acme same_company',
       'shine platform',
     ]);
+  });
+
+  it('drops the sources of a company that lost its card, but not when every card is gone', () => {
+    const t = openCompanySourceDb();
+    for (const key of ['a', 'b', 'c']) {
+      t.company(key);
+      t.card(key, [job('shine', `https://shine.com/${key}`)]);
+    }
+    run(t.db);
+    t.db.exec(`INSERT INTO company_source VALUES
+      ('b', 'ats-gupy-b', 'same_company', NULL, NULL, 'placement+name');
+      UPDATE freehire_source_cards SET company_key = NULL WHERE slug = 'b';
+      UPDATE freehire_company_source_candidates SET evidence = '{"name":"Other"}' WHERE slug = 'b'`);
+    expect(run(t.db)).toMatchObject({ written: 0, removed: 1 });
+    expect(t.rows().map(({ company, source }) => `${company} ${source}`)).toEqual([
+      'a shine',
+      'b ats-gupy-b',
+      'c shine',
+    ]);
+    expect(run(t.db)).toMatchObject({ written: 0, removed: 0 });
+    t.db.exec('DELETE FROM freehire_source_cards');
+    expect(run(t.db)).toMatchObject({ removed: 0 });
   });
 
   it('adds what the card says to a row that came with a placement', () => {

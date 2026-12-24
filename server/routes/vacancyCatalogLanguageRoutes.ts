@@ -201,9 +201,9 @@ function positionOf(request: FastifyRequest): Position {
 
 const isFirst = ({ offset, from }: Position): boolean => offset === 0 && !from;
 
-/** Читает базу мимо кеша: продолжение списка (даже испорченное) или поиск по названию. */
+/** Читает базу мимо кеша: продолжение списка (даже испорченное), поиск по названию и компании. */
 const asksMore = (request: FastifyRequest): boolean =>
-  ['from', 'after', 'title'].some((name) => queryValue(request, name) !== undefined);
+  ['from', 'after', 'title', 'company'].some((name) => queryValue(request, name) !== undefined);
 
 /** Ссылки «дальше» вместо номеров страниц: сначала по куску, потом со следующего куска. */
 function paged(

@@ -132,8 +132,8 @@ msgid "Сброс пароля — OpenQareer"
 msgstr "Passwort für OpenQareer zurücksetzen"
 
 #. js-lingui-explicit-id
-msgid "Автопродление можно отключить в OpenQareer в разделе «Тарифы». При отмене доступ останется до конца оплаченного периода."
-msgstr "Sie können die automatische Verlängerung in OpenQareer unter „Tarife“ ausschalten. Nach der Kündigung behalten Sie den Zugang bis zum Ende des bezahlten Zeitraums."
+msgid "Автопродление можно отключить в OpenQareer в разделе «Подписка и оплата». При отмене доступ останется до конца оплаченного периода."
+msgstr "Sie können die automatische Verlängerung in OpenQareer unter „Abo und Zahlung“ ausschalten. Nach der Kündigung behalten Sie den Zugang bis zum Ende des bezahlten Zeitraums."
 
 #. js-lingui-explicit-id
 msgid "Здравствуйте."
@@ -234,6 +234,10 @@ msgstr "Die Tarifverwaltung ist vorübergehend nicht verfügbar."
 #. js-lingui-explicit-id
 msgid "Этот ключ уже использован для другого тарифа."
 msgstr "Dieser Schlüssel wurde bereits für einen anderen Tarif verwendet."
+
+#. js-lingui-explicit-id
+msgid "Оплата тарифа {plan}"
+msgstr "Zahlung für den Tarif {plan}"
 
 #. js-lingui-explicit-id
 msgid "{feature}: доступно на тарифе {plan} и выше."
@@ -13922,6 +13926,22 @@ msgstr "{group} · Ergebnisse"
 #. js-lingui-explicit-id
 msgid "{group} · убрать"
 msgstr "{group} · entfernen"
+
+#. js-lingui-explicit-id
+msgid "{named} и ещё {count}"
+msgstr "{named} und {count} weitere"
+
+#. js-lingui-explicit-id
+msgid "В «О себе» больше нет места, туда не вошло: {left}. Сократите раздел и напишите мне об этом ещё раз."
+msgstr "Der Abschnitt „Über mich“ ist voll, das passte nicht mehr hinein: {left}. Kürzen Sie den Abschnitt und schreiben Sie mir noch einmal davon."
+
+#. js-lingui-explicit-id
+msgid "В карточке больше нет места, в неё не вошло: {left}. Внесите эти правки и напишите мне об остальном ещё раз."
+msgstr "Die Karte ist voll, das passte nicht mehr hinein: {left}. Übernehmen Sie diese Änderungen und schreiben Sie mir den Rest noch einmal."
+
+#. js-lingui-explicit-id
+msgid "В описании проекта «{group}» больше нет места, туда не вошло: {left}. Сократите описание и напишите мне об этом ещё раз."
+msgstr "Die Beschreibung von „{group}“ ist voll, das passte nicht mehr hinein: {left}. Kürzen Sie sie und schreiben Sie mir noch einmal davon."
 
 #. js-lingui-explicit-id
 msgid "Пожелания"

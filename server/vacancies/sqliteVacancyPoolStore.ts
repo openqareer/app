@@ -8,7 +8,7 @@ import { CITY_PLACES_SCHEMA } from './cityPlacesTable';
 import { withTextSalary } from './textSalary';
 import { readCompanyCatalogRows } from './catalogCompanySearch';
 import { warmCatalogSearch } from './catalogSearchWarmup';
-import { readTitleRows } from './catalogTitleSearch';
+import { readCompanyRows, readTitleRows } from './catalogTitleSearch';
 import { parsePlaceRow, type PlaceCountRow } from './conditionPlaceCounts';
 import { freshnessAnchorMs, VACANCY_POOL_INDEX_FIRST_SEEN_COLUMN } from './poolLiveness';
 /** B889: сколько строк списка просматривает страница с фильтром формата и зарплаты. */
@@ -4179,14 +4179,23 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     };
   }
 
-  /** B918: список с поиском по названию; формат, зарплату и компанию проверяет то же правило. */
-  private loadCatalogTitlePage(query: CatalogEntriesQuery): CatalogEntriesPage {
+  /**
+   * B918: список с поиском по названию (B928 — и компания в городах языка); формат, зарплату и
+   * компанию проверяет то же правило.
+   */
+  private loadCatalogSearchPage(query: CatalogEntriesQuery): CatalogEntriesPage {
     const limit = Math.max(1, Math.min(Math.trunc(query.limit), 500));
     if (!this.hasCatalogFacets()) return { items: [], total: 0 };
     const company = query.company?.trim().toLowerCase() || undefined;
-    const { rows, next } = readTitleRows(this.database, query, limit, (row) =>
-      facetRowMatches(row, query, company),
-    );
+    const accepts = (row: FacetRow) => facetRowMatches(row, query, company);
+    const { rows, next } = query.title
+      ? readTitleRows(this.database, query, limit, accepts)
+      : readCompanyRows(
+          this.database,
+          { ...query, scanCap: query.scanCap ?? FACET_SCAN_CAP },
+          limit,
+          accepts,
+        );
     const items = this.catalogEntriesByKeys(rows);
     return { items, total: items.length, ...(next ? { nextCursor: next } : {}) };
   }
@@ -4209,7 +4218,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   }
 
   loadCatalogEntriesPage(query: CatalogEntriesQuery): CatalogEntriesPage {
-    if (query.title) return this.loadCatalogTitlePage(query);
+    if (query.title || (query.company && query.places)) return this.loadCatalogSearchPage(query);
     if (query.format || query.salaryFrom !== undefined || query.company) {
       return this.loadCatalogFacetPage(query);
     }

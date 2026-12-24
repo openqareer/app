@@ -30,7 +30,7 @@
 "Мы получили запрос на сброс пароля. Ссылка действует один час и сработает только один раз.":["We received a request to reset your password. The link works once and expires in one hour."],\
 "Сброс пароля":["Reset your password"],\
 "Сброс пароля — OpenQareer":["Reset your OpenQareer password"],\
-"Автопродление можно отключить в OpenQareer в разделе «Тарифы». При отмене доступ останется до конца оплаченного периода.":["You can turn off auto-renewal in OpenQareer under Plans. If you cancel, you keep access until the end of the paid period."],\
+"Автопродление можно отключить в OpenQareer в разделе «Подписка и оплата». При отмене доступ останется до конца оплаченного периода.":["You can turn off auto-renewal in OpenQareer under “Subscription and billing.” If you cancel, you keep access until the end of the paid period."],\
 "Здравствуйте.":["Hello,"],\
 "Списание за тариф {plan} {chargeAt}":[["plan"]," plan payment on ",["chargeAt"]],\
 "Списание за тариф {plan} запланировано на {chargeAt}. Сумма — {amount}.":["Your ",["plan"]," plan payment is scheduled for ",["chargeAt"],". The amount is ",["amount"],"."],\
@@ -56,6 +56,7 @@
 "Управление подпиской временно недоступно.":["Subscription settings are temporarily unavailable."],\
 "Управление тарифом временно недоступно.":["Plan settings are temporarily unavailable."],\
 "Этот ключ уже использован для другого тарифа.":["This key has already been used for another plan."],\
+"Оплата тарифа {plan}":["Payment for the ",["plan"]," plan"],\
 "{feature}: доступно на тарифе {plan} и выше.":[["feature"],": available on ",["plan"]," and higher."],\
 "Адаптация на новом месте":["Onboarding in a new job"],\
 "Ведение аккаунта и оптимизация профиля LinkedIn":["LinkedIn profile and account management"],\
@@ -3478,6 +3479,10 @@
 "{group} · новое место":[["group"]," · new job"],\
 "{group} · результаты":[["group"]," · results"],\
 "{group} · убрать":[["group"]," · remove"],\
+"{named} и ещё {count}":[["named"]," and ",["count"]," more"],\
+"В «О себе» больше нет места, туда не вошло: {left}. Сократите раздел и напишите мне об этом ещё раз.":["Your About section is full, so this didn’t fit: ",["left"],". Shorten the section and tell me about it again."],\
+"В карточке больше нет места, в неё не вошло: {left}. Внесите эти правки и напишите мне об остальном ещё раз.":["This card is full, so this didn’t fit: ",["left"],". Add these edits to your profile and tell me about the rest again."],\
+"В описании проекта «{group}» больше нет места, туда не вошло: {left}. Сократите описание и напишите мне об этом ещё раз.":["The description of “",["group"],"” is full, so this didn’t fit: ",["left"],". Shorten it and tell me about it again."],\
 "Пожелания":["Preferences"],\
 "Проекты":["Projects"],\
 "ИИ-консультант печатает":["The AI coach is typing"],\

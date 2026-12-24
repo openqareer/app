@@ -1,6 +1,11 @@
 (function () {
   var OP = __OQ_ATS_OP__;
   var ARG = __OQ_ATS_ARG__;
+  // Past jobs, schools and people who vouch: the resume carries them.
+  var PAST_GROUPS = '.work-history-group, .education-history-group, .reference-group';
+  var DAYFORCE_PAST =
+    'form[id^="workHistory-"], form[id^="educationHistory-"], form[id^="reference-"]';
+  var DAYFORCE_AGREE = '[test-id="client-privacy-policy-modal-agree-checkbox"]';
   // One board family per entry, known by its own markup. `block` is one question,
   // `title` its label, `mark` a required sign that is not an attribute.
   var PROFILES = [
@@ -79,6 +84,66 @@
       title: '.external-form__label--required, .external-form__label',
       mark: '.external-form__label--required',
     },
+    {
+      // Paylocity: a page of steps without a form element around them.
+      root: '#app #appDetailDiv',
+      scope: appScope,
+      block: '.form-group, label',
+      title: '.type-semibold, label, [data-automation-id$="-label-span"]',
+      mark: '.form-required',
+      markText: 'p',
+      drop: 'em',
+      above: 'label',
+      names: { 'btn-resume': 'Resume', 'btn-coverLetter': 'Cover Letter' },
+      skip: '#btn-forceResume, #useAttachedResumeToFillOutApplication',
+      onlyRequired: PAST_GROUPS,
+      waits: '[data-automation-id="public-site-address"]',
+      waitsFor: '#public-site-address-country',
+      full: paylocityLabel,
+      statement: '#applyAcknowledgement',
+      words: accepted,
+      list: '.pcty-input-select__input input',
+      listBox: '.pcty-input-select-full-container',
+      listValue: '.input-select-input-single-value',
+      listRows: '[role="listitem"]',
+      listRoll: '.pcty-input-select__menu-list',
+      hint: /^(--+|select an? \w+)$/i,
+      plainText: '[aria-controls$="-autocomplete-list"]',
+      invalid: '.form-error',
+      // Left on, the page rewrites the answers with its own reading of the resume.
+      parser: '#useAttachedResumeToFillOutApplication',
+      submit: '#btn-submit[data-automation-id="btnSubmit"]',
+      handsOver: paylocityHandsOver,
+    },
+    {
+      // Dayforce: pages of one address; a notice over the page is a page of its own.
+      root: '[test-id="manual-application-dayforce-jobs"]',
+      scope: dayforceScope,
+      block: '.ant-form-item',
+      title: '.ant-form-item-label label',
+      mark: '.ant-form-item-required',
+      named: 'test-id',
+      groupChecks: true,
+      full: dayforceLabel,
+      statement: '[test-id="user-acknowledged-checkbox"]',
+      words: dayforceWords,
+      onlyRequired: DAYFORCE_PAST,
+      // The page writes the past jobs itself from the resume it has taken.
+      resumeFirst: '[id="jobPostingApplication_files_resume"]',
+      list: '.ant-select input[role="combobox"]',
+      listBox: '.ant-select',
+      listValue: '.ant-select-selection-item',
+      listMenu: '.ant-select-dropdown',
+      listRows: '.ant-select-item-option',
+      listRoll: '.rc-virtual-list-holder',
+      busy: '[test-id="application-next-step"].ant-btn-loading, .ant-upload .ant-btn-loading',
+      // A phone finds its own country when the field is left.
+      leaves: 'input[autocomplete="tel-national"]',
+      declined: '[test-id="sms-consent-dialog"]',
+      next: '[test-id="application-next-step"], [test-id="client-privacy-policy-modal-save-button"]',
+      submit: '[test-id="application-submit"]',
+      handsOver: dayforceHandsOver,
+    },
     { root: 'form[data-ui="application-form"]', submit: '[data-ui="apply-button"]' },
     { root: 'form#application-form' },
     { root: 'form#application_form' },
@@ -87,6 +152,8 @@
   var SEND_TEXT =
     /^(submit|send|apply)( (now|form|application|my application))?$|^(отправить|откликнуться)( (отклик|заявку|резюме))?$/i;
   var LABEL_LEVELS = 3;
+  // The app shows a question up to this length.
+  var LABEL_MAX = 500;
   // An open application or a talent pool is not the vacancy the candidate chose.
   var GENERAL_TEXT =
     /general application|open application|speculative application|spontaneous application|unsolicited application|talent (pool|community|network)|send us your (cv|resume)|initiativbewerbung|candidature spontan|candidatura espont|кадровый резерв/i;
@@ -98,7 +165,7 @@
   var CODE_INPUTS = 'fieldset#email-verification input, input[id^="security-input-"]';
   var CODE_CELLS = 'input[id^="security-input-"]';
   var LEAVE_BLANK = /leave (this|it)( field)? (blank|empty)/i;
-  var CALLING_CODE = /calling code|country code|dial code|phone code/i;
+  var CALLING_CODE = /calling code|country code|dial(?:ing)? code|phone code/i;
   var CONTROLS =
     'input, select, textarea, button[role="combobox"], button[aria-haspopup="listbox"], div[role="combobox"]';
   var SKIPPED_TYPES = ['hidden', 'submit', 'button', 'image', 'reset'];
@@ -116,6 +183,9 @@
   var HELD_LEVELS = 8;
   var MENU_WAIT_MS = 120;
   var MENU_TRIES = 15;
+  var ROLL_WAIT_MS = 40;
+  // Paylocity saves an address whole and late: a field written sooner is lost.
+  var ADDRESS_WAIT_MS = 600;
   var UPLOAD_WAIT_MS = 300;
   var UPLOAD_TRIES = 90;
 
@@ -160,6 +230,7 @@
   function nameOf(node) {
     var known = profile();
     if (node.name) return node.name;
+    if (known.named && node.getAttribute(known.named)) return node.getAttribute(known.named);
     var box = known.fileBox ? node.closest(known.fileBox) : null;
     var twin =
       node.tagName === 'BUTTON' && blockOf(node)
@@ -183,6 +254,96 @@
   }
   function formScope(node) {
     return node.closest('form');
+  }
+  function appScope(node) {
+    return node.closest('#app');
+  }
+  // The words the candidate accepts stand above the checkbox, not in its label:
+  // in the block before the column that holds the checkbox.
+  function accepted(node) {
+    var group = node.closest('.form-group');
+    var words = (group.previousElementSibling ? group : group.parentElement).previousElementSibling;
+    return words && !words.querySelector('.section-heading') ? text(words) : '';
+  }
+  // A question whose own label does not say whose or what it is.
+  function paylocityLabel(node, kind, label) {
+    if (node.matches(profile().statement)) return (accepted(node) + ' ' + label).trim();
+    if (kind === 'checkbox' && node.closest('.multi-question')) {
+      return (blockTitle(node) + ' ' + label).trim();
+    }
+    if (node.id === 'info.minimumDesiredSalary') return 'Minimum Desired Salary';
+    if (node.id === 'info.maximumDesiredSalary') return 'Maximum Desired Salary';
+    var group = node.closest(PAST_GROUPS);
+    return group ? text(group.querySelector('.section-heading')) + ': ' + label : label;
+  }
+  // A signature is drawn by the candidate; a statement too long for the app's
+  // question is read and accepted on the page itself.
+  function paylocityHandsOver() {
+    var box = document.querySelector(profile().statement);
+    return Boolean(document.querySelector('#pcty-wr-esignature')) || Boolean(box && tooLong(box));
+  }
+  function tooLong(statement) {
+    // Words the app did not find are read on the page as well.
+    if (profile().words && !profile().words(statement)) return true;
+    return profile().full(statement, 'checkbox', ownLabel(statement)).length > LABEL_MAX;
+  }
+  function dayforceScope(page) {
+    var agree = visible(DAYFORCE_AGREE)[0];
+    return (agree && agree.closest('[role="dialog"]')) || page;
+  }
+  function dayforceWords(statement) {
+    return text(statement.closest('form').previousElementSibling);
+  }
+  function dayforceLabel(node, kind, label) {
+    // The page stays shut until these are ticked, and says so by its button alone.
+    if (node.matches(DAYFORCE_AGREE)) return label + ' *';
+    if (node.matches(profile().statement)) {
+      return dayforceWords(node) + ' ' + label + ' *';
+    }
+    if (kind === 'file') {
+      // The resume is taken in two places; the second one says whether it must be.
+      var twin = findAll(document, 'input[type="file"]').filter(function (other) {
+        return other.id === node.id && other.closest('section');
+      })[0];
+      if (!twin) return label;
+      return text(twin.closest('section').querySelector('h2')) + (isMarked(twin) ? ' *' : '');
+    }
+    if (node.closest('[test-id="disability-questionnaire-form"]')) {
+      // Its name and date stand for a signature: never taken from the profile.
+      var survey = 'Voluntary Self-Identification of Disability';
+      return kind === 'checkbox_group' ? survey : survey + ': ' + label;
+    }
+    var past = node.closest(DAYFORCE_PAST);
+    if (past) {
+      var section = past.id.split('-')[0].toLowerCase();
+      return text(document.querySelector('[test-id="' + section + '-title"]')) + ': ' + label;
+    }
+    // A comment to the chosen answer is asked together with its question.
+    var item = /answerFollowup/.test(node.id) && node.closest('[test-id="question-item"]');
+    return item ? text(item.querySelector(profile().title)) + ' ' + label : label;
+  }
+  // The one name of the checkboxes that answer a question together.
+  function groupName(node) {
+    var block = blockOf(node);
+    var title = block.querySelector(profile().title);
+    if (title && title.htmlFor) return title.htmlFor;
+    var named = block.querySelector('[' + profile().named + ']');
+    return named ? named.getAttribute(profile().named) : '';
+  }
+  function dayforceHandsOver() {
+    var box = document.querySelector(profile().statement);
+    return Boolean(box && tooLong(box));
+  }
+  // An offer of text messages stands over the page with «no» chosen: it is left so.
+  function declineOffer() {
+    var box = profile().declined && visible(profile().declined)[0];
+    if (!box || window.__oqAtsDeclined || !inPlace()) return Boolean(box);
+    var no = box.querySelector('input[type="radio"][value="no"]');
+    var save = document.querySelector('[test-id="sms-consent-dialog-save-button"]');
+    if (!no || !no.checked || !save) return true;
+    window.__oqAtsDeclined = true;
+    save.click();
+    return true;
   }
   function profile() {
     return (
@@ -231,8 +392,9 @@
   }
   function blockTitle(node) {
     var block = blockOf(node);
-    if (block) return text(block.querySelector(profile().title));
-    return aboveTitle(node) || (profile().names || {})[node.name] || '';
+    if (block) return plain(block.querySelector(profile().title));
+    var names = profile().names || {};
+    return names[node.id] || aboveTitle(node) || names[node.name] || '';
   }
   function groupLabel(node) {
     var title = blockTitle(node) || fileTitle(node);
@@ -292,11 +454,16 @@
       })[0] || null
     );
   }
+  // A field that only filters the list beside it; the choice stands next to it.
+  function isListInput(node) {
+    return Boolean(profile().list && node.matches(profile().list));
+  }
   function kindOf(node) {
     if (isUploaded(node)) return 'file';
     if (node.tagName === 'SELECT') return 'select';
     if (node.tagName === 'TEXTAREA') return 'textarea';
-    if (node.matches(SUGGESTED)) return 'combobox';
+    if (node.matches(SUGGESTED) || isListInput(node)) return 'combobox';
+    if (profile().plainText && node.matches(profile().plainText)) return 'text';
     if (node.getAttribute('role') === 'combobox' || node.tagName === 'BUTTON') return 'combobox';
     var type = (node.getAttribute('type') || 'text').toLowerCase();
     return [
@@ -315,6 +482,9 @@
       : 'text';
   }
   function keyOf(node, kind) {
+    if (kind === 'checkbox_group' && profile().named) {
+      return groupName(node) && 'name:' + groupName(node);
+    }
     if (yesNoOf(node) || (kind === 'checkbox_group' && profile().groupChecks)) {
       var path = blockOf(node).getAttribute('data-field-path');
       return path ? 'path:' + path : '';
@@ -329,15 +499,44 @@
   }
   function isRequired(node, label) {
     var group = groupOf(node);
-    var mark = profile().mark;
-    var place = blockOf(node) || labelFor(node);
     return (
-      Boolean(mark && place && (place.matches(mark) || place.querySelector(mark))) ||
+      isMarked(node) ||
+      saysRequired(blockOf(node) || labelFor(node)) ||
       node.required ||
       node.getAttribute('aria-required') === 'true' ||
       Boolean(group && group.getAttribute('aria-required') === 'true') ||
       /^\s*[*✱]|[*✱]\s*$/.test(label)
     );
+  }
+  function isMarked(node) {
+    var mark = profile().mark;
+    var place = blockOf(node) || labelFor(node);
+    return Boolean(mark && place && (place.matches(mark) || place.querySelector(mark)));
+  }
+  function saysRequired(place) {
+    var words = profile().markText && place && place.querySelector(profile().markText);
+    return /\(required\)\s*$/i.test(text(words));
+  }
+  // A field the page can do without, or one that depends on an answer not given yet.
+  function leftOut(node) {
+    var known = profile();
+    if (known.statement && node.matches(known.statement) && tooLong(node)) return true;
+    if (known.onlyRequired && node.closest(known.onlyRequired)) {
+      return !(blockOf(node) && isMarked(node)) || Boolean(known.resumeFirst && fromResume(node));
+    }
+    if (!known.waits || !node.closest(known.waits) || node.matches(known.waitsFor)) return false;
+    return !(window.__oqAtsChosen || {})[known.waitsFor];
+  }
+  // Past jobs wait for the resume, or for a page filled without one; then only
+  // what it did not say is asked, and a field once asked stays asked.
+  function fromResume(node) {
+    window.__oqAtsPast = window.__oqAtsPast || {};
+    if (window.__oqAtsPast[node.id]) return false;
+    var file = document.querySelector(profile().resumeFirst);
+    var waiting = file && !isHeld('id:' + file.id) && !window.__oqAtsFilled;
+    if (node.value || waiting) return true;
+    window.__oqAtsPast[node.id] = true;
+    return false;
   }
   function controls(form) {
     return findAll(form, CONTROLS).filter(function (node) {
@@ -353,6 +552,7 @@
         !(node.tagName === 'DIV' && node.querySelector('input')) &&
         !(kindOf(node) === 'combobox' && CALLING_CODE.test(ownLabel(node))) &&
         !LEAVE_BLANK.test(ownLabel(node)) &&
+        !leftOut(node) &&
         reachable(node, type)
       );
     });
@@ -416,6 +616,10 @@
       });
   }
   function linkOf(node) {
+    // The employer's statement has an open page of its own.
+    if (node.matches(DAYFORCE_AGREE)) {
+      return location.origin + location.pathname.split('/jobs/')[0] + '/clientPrivacyPolicy';
+    }
     var holder = node.closest('label') || labelFor(node);
     var link = holder ? holder.querySelector('a[href]') : null;
     return link ? link.href : null;
@@ -619,6 +823,7 @@
         (kind !== 'checkbox' && blockTitle(node)) ||
         ownLabel(node) ||
         groupLabel(node);
+      if (profile().full) label = profile().full(node, kind, label);
       fields.push({
         key: key,
         label: label.replace(/^\s*[*✱]\s*|\s*[*✱]\s*$/g, ''),
@@ -681,6 +886,7 @@
     return !profile().root && findAll(form, 'input[type="file"]').length === 0;
   }
   function read() {
+    var offered = declineOffer();
     var form = findForm();
     var base = {
       host: location.hostname,
@@ -704,7 +910,7 @@
     var result = readFields(form);
     var buttons = submitButtons(form);
     base.state = form.querySelector('input[type="password"]') ? 'account_required' : 'ready';
-    if (!drawn(form)) base.state = 'loading';
+    if (!drawn(form) || offered) base.state = 'loading';
     base.fields = result.fields;
     base.unkeyed = result.unkeyed;
     base.submitButtons = buttons.length;
@@ -746,6 +952,9 @@
           var block = blockOf(candidate);
           return Boolean(block) && block.getAttribute('data-field-path') === name;
         }
+        if (profile().named && kindOf(candidate) === 'checkbox' && blockOf(candidate)) {
+          if (groupName(candidate) === name) return true;
+        }
         if (key.indexOf('label:') === 0) return keyOf(candidate, kindOf(candidate)) === key;
         return nameOf(candidate) === name;
       })[0] || null
@@ -770,6 +979,13 @@
     if (kind === 'file') {
       var file = node.files && node.files[0];
       return file ? file.name + ':' + file.size : '';
+    }
+    if (kind === 'combobox' && (profile().hint || isListInput(node))) {
+      var chosen = isListInput(node)
+        ? node.closest(profile().listBox).querySelector(profile().listValue)
+        : node.querySelector('.rw-input') || node;
+      var words = text(chosen) || node.value || '';
+      return profile().hint && profile().hint.test(words) ? '' : words;
     }
     if (kind === 'combobox') {
       var shell = node.closest('[class*="select__control"]');
@@ -818,6 +1034,7 @@
     fire(node, 'input');
     fire(node, 'change');
     fire(node, 'blur');
+    if (profile().leaves && node.matches(profile().leaves)) fire(node, 'focusout');
   }
   function numberOr(text, otherwise) {
     return text !== null && text !== '' && isFinite(Number(text)) ? Number(text) : otherwise;
@@ -919,6 +1136,12 @@
     if (node.matches(SUGGESTED)) {
       return Array.prototype.slice.call(node.parentNode.querySelectorAll(SUGGESTION)).filter(shown);
     }
+    if (isListInput(node)) {
+      var own = node.closest(profile().listBox).getAttribute('aria-owns');
+      var rows = byId(node, own || node.getAttribute('aria-controls'));
+      if (rows && profile().listMenu) rows = rows.closest(profile().listMenu);
+      return rows ? findAll(rows, profile().listRows).filter(shown) : [];
+    }
     var menuId = node.getAttribute('aria-controls') || node.getAttribute('aria-owns');
     var scope =
       (menuId && byId(node, menuId)) ||
@@ -948,6 +1171,8 @@
     node.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
   }
   function openMenu(node) {
+    // Paylocity's list stays shut when the focus and the press come together.
+    if (isListInput(node)) return press(node);
     focusOn(node);
     var control = node.closest('[class*="select__control"]');
     if (!control) return press(node);
@@ -972,13 +1197,16 @@
     }
   }
   async function menuFor(node, query) {
+    // This list narrows a moment after the typing: rows still as they were say nothing.
+    var stale = query && isListInput(node) ? menuOptions(node).map(text).join('\n') : null;
     if (query && node.tagName === 'INPUT') typeInto(node, query);
     var before = -1;
     var tries = query && node.matches(SUGGESTED) ? SUGGESTED_TRIES : MENU_TRIES;
     for (var attempt = 0; attempt < tries; attempt += 1) {
       await wait(MENU_WAIT_MS);
       var found = menuOptions(node);
-      if (found.length > 0 && found.length === before) return found;
+      var narrowed = stale === null || found.map(text).join('\n') !== stale;
+      if (narrowed && found.length > 0 && found.length === before) return found;
       before = found.length;
     }
     return menuOptions(node);
@@ -1004,12 +1232,39 @@
       return options.length === 0 ? 'menu_missing' : 'option_missing';
     }
     press(match);
-    await wait(0);
+    await wait(isListInput(node) ? MENU_WAIT_MS : 0);
+    if (profile().waitsFor && node.matches(profile().waitsFor)) {
+      window.__oqAtsChosen = Object.assign({}, window.__oqAtsChosen, {
+        [profile().waitsFor]: true,
+      });
+    }
     return 'set';
+  }
+  // A long list draws only the rows in view: it is rolled to its end.
+  async function rolled(node, seen) {
+    var first = menuOptions(node)[0];
+    var box = first && first.closest(profile().listRoll);
+    var labels = seen;
+    for (var before = -1; box && box.scrollTop !== before && labels.length < MAX_OPTIONS;) {
+      before = box.scrollTop;
+      box.scrollTop = before + box.clientHeight;
+      fire(box, 'scroll');
+      await wait(ROLL_WAIT_MS);
+      labels = menuOptions(node)
+        .map(text)
+        .reduce(function (list, label) {
+          return list.indexOf(label) < 0 ? list.concat(label) : list;
+        }, labels);
+    }
+    return labels;
   }
   async function readMenu(node, query) {
     openMenu(node);
-    var labels = (await menuFor(node, query)).slice(0, MAX_OPTIONS).map(text);
+    var found = (await menuFor(node, query)).map(text);
+    if (isListInput(node)) found = await rolled(node, found);
+    var labels = found.slice(0, MAX_OPTIONS).filter(function (label) {
+      return !(profile().hint && profile().hint.test(label));
+    });
     if (query && node.tagName === 'INPUT') typeInto(node, '');
     closeMenu(node);
     await wait(0);
@@ -1119,7 +1374,9 @@
         return (
           place.isConnected &&
           shows(place, held.name) &&
-          !place.querySelector('[role="progressbar"], [aria-busy="true"]')
+          !place.querySelector(
+            '[role="progressbar"], [aria-busy="true"], .ant-upload-list-item-error',
+          )
         );
       }),
     );
@@ -1135,7 +1392,8 @@
     while (Date.now() < deadline) {
       var node = nodeFor(form, entry.key);
       kept = node && kindOf(node) === 'file' && valueOf(form, node) === value ? kept + 1 : 0;
-      if (kept > 5 || (kept === 0 && isHeld(entry.key))) return 'set';
+      var busy = profile().busy && document.querySelector(profile().busy);
+      if (!busy && (kept > 5 || (kept === 0 && isHeld(entry.key)))) return 'set';
       await wait(HELD_WAIT_MS);
     }
     delete heldFiles()[entry.key];
@@ -1148,8 +1406,13 @@
       var same = held.value === entry.file.name + ':' + atob(entry.file.base64).length;
       return same ? 'set' : 'file_not_attached';
     }
+    var parser = node && profile().parser && document.querySelector(profile().parser);
+    if (parser && parser.checked) parser.click();
     var places = node ? placesOf(node) : [];
+    var target = entry.file ? null : nodeFor(form, entry.key);
+    var slow = Boolean(target && profile().waits && target.closest(profile().waits));
     var result = await setOne(form, entry);
+    if (slow) await wait(ADDRESS_WAIT_MS);
     return node && kindOf(node) === 'file' ? settledFile(form, entry, places, result) : result;
   }
   function fill() {
@@ -1166,6 +1429,7 @@
           job.results[entry.key] = 'fill_failed';
         }
       }
+      window.__oqAtsFilled = true;
       job.done = true;
     })();
     return { state: 'started' };
@@ -1178,7 +1442,12 @@
   }
 
   function invalidNodes(form) {
-    return Array.prototype.slice.call(findAll(form, '[aria-invalid="true"]'));
+    var marked = Array.prototype.slice.call(findAll(form, '[aria-invalid="true"]'));
+    var block = profile().invalid;
+    if (!block) return marked;
+    return controls(form).filter(function (node) {
+      return marked.indexOf(node) >= 0 || Boolean(node.closest(block));
+    });
   }
   function keysOf(form, nodes) {
     return nodes
@@ -1255,6 +1524,7 @@
     if (captcha()) return { state: 'captcha' };
     // The board checks that a person sends the form: the last press is the candidate's.
     if (profile().byHand) return { state: 'captcha' };
+    if (profile().handsOver && profile().handsOver()) return { state: 'captcha' };
     var buttons = submitButtons(form);
     // A page that still offers «Next» is not the last one.
     if (nextButtons(form).length > 0) return { state: 'submit_ambiguous', count: buttons.length };

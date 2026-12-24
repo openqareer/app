@@ -50,7 +50,7 @@ export function forgetPackages(
     const stored = status === 'applied' ? packages.get(candidateId, id) : null;
     if (status !== 'applied') packages.remove(candidateId, id);
     if (!stored) continue;
-    const { excludedLines: _excluded, pastLines: _past, ...content } = stored.content;
+    const { excludedLines: _off, pastLines: _past, noRoom: _left, ...content } = stored.content;
     packages.update(candidateId, id, 'applied', { status: 'applied', content });
   }
 }
