@@ -4,7 +4,7 @@
   var nav = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
   if (nav && nav.responseStatus >= 400) return 'request_blocked';
   // WebKit leaves responseStatus out, and LinkedIn refuses with a page that shows nothing.
-  if (isBlank(document.body)) return 'request_blocked';
+  if (document.readyState === 'complete' && isBlank(document.body)) return 'request_blocked';
   var text =
     document.title +
     ' ' +

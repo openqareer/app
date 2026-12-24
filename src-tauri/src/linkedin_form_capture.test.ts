@@ -42,8 +42,9 @@ describe('захват формы LinkedIn', () => {
 
 const stateSource = readFileSync(join(__dirname, 'linkedin_form_state.js'), 'utf8');
 
-function state(html: string, wantsForm = true, status?: number): string {
+function state(html: string, wantsForm = true, status?: number, ready = 'complete'): string {
   const dom = new JSDOM(html, { runScripts: 'outside-only' });
+  Object.defineProperty(dom.window.document, 'readyState', { value: ready });
   dom.window.Element.prototype.getClientRects = function () {
     return (this.closest('[hidden]') ? [] : [{}]) as unknown as DOMRectList;
   };
@@ -75,6 +76,13 @@ describe('страница формы LinkedIn', () => {
     for (const html of [refused, '<body></body>']) {
       expect(state(html, false)).toBe('request_blocked');
       expect(state(html, true)).toBe('request_blocked');
+    }
+  });
+
+  it('пустая страница во время загрузки — ещё не отказ', () => {
+    for (const ready of ['loading', 'interactive']) {
+      expect(state('<body></body>', false, undefined, ready)).toBe('ok');
+      expect(state('<body></body>', true, undefined, ready)).toBe('form_missing');
     }
   });
 
