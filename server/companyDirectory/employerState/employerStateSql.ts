@@ -98,7 +98,7 @@ const OWNS = `EXISTS (SELECT 1 FROM company_placement p WHERE p.source_id = x.so
 const CARD_RANK = `CASE WHEN x.kind = 'platform' THEN ${labelRank('x.source')}
       WHEN x.kind = 'same_company' OR ${OWNS} THEN COALESCE(
         (SELECT ${SOURCE_RANK} FROM vacancy_source_state s WHERE s.source_id = x.source), ${RANKS.unread})
-      ELSE ${boardRank('x.source', PLATFORM_OF)} END`;
+      WHEN x.kind = 'network' THEN ${RANKS.shared} ELSE ${boardRank('x.source', PLATFORM_OF)} END`;
 
 /** Rank of one `company_placement p` row. Unary plus: `source_id` is unique, `IS NULL` is not one row. */
 const PLACEMENT_RANK = `CASE WHEN +p.source_id IS NOT NULL THEN COALESCE(

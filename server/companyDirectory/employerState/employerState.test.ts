@@ -143,6 +143,7 @@ describe('employer state', () => {
     t.db.exec("INSERT INTO company_board_shared VALUES ('ats-lever-network', 2, 1)");
     expect(stateOf(t, 'north')).toBe('board_shared');
     t.db.exec("UPDATE company_source SET kind = 'network' WHERE company_key = 'north'");
+    t.db.exec('DELETE FROM company_board_shared');
     expect(stateOf(t, 'north')).toBe('board_shared');
     expect(stateOf(t, 'network')).toBe('reading_open');
   });

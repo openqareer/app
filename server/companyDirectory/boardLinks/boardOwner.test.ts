@@ -90,4 +90,12 @@ describe('a new board of a company the directory already has', () => {
       VALUES ('mcatee-psychology','','jazzhr','mcateepsychology','','admin',1)`);
     expect(pass(t).owner).not.toBe('mcatee-psychology');
   });
+
+  it('does not attach a namesake the check of 22.12 refused', () => {
+    const t = openWithVacancy('ats-jazzhr-leap', 'Leap');
+    t.company('leap', 'Leap');
+    t.card('leap', 'jazzhr', 'leap');
+    expect(pass(t).owner).not.toBe('leap');
+    expect(t.links()).toEqual([]);
+  });
 });

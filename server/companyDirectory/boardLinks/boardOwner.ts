@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { judgeBoardLink } from './boardLinkRules';
 import { BoardLinkStore, boardOfSource } from './boardLinkStore';
+import { knownRefusal } from './knownRefusals';
 
 /**
  * B910: before a board gets a card of its own, looks for a company the directory already has. A name
@@ -47,7 +48,7 @@ export function linkKnownBoardOwner(
   const store = new BoardLinkStore(database);
   const ref = { companyKey: only, ...board, sourceId };
   const names = store.namesOf(ref);
-  if (!names || store.adminRefusal(ref)) return null;
+  if (!names || store.adminRefusal(ref) || knownRefusal(only, sourceId)) return null;
   const shared = database
     .prepare(
       `SELECT EXISTS (SELECT 1 FROM company_board_shared) AS counted,
