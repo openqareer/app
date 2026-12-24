@@ -8,7 +8,7 @@ export interface BillingHarness {
   /** Кандидат, с которым связан пользователь: по нему считаются квоты. */
   readonly candidateOf: (userId: string) => Promise<string>;
   /** События отказа от автопродления: кто отказался и почему. */
-  readonly cancellationsOf: (userId: string) => Promise<Array<{ actorUserId: string | null; detailCode: string | null }>>;
+  readonly cancellationsOf: (userId: string) => Promise<ReadonlyArray<{ actorUserId: string | null; detailCode: string | null }>>;
 }
 
 const NOW = '2026-11-10T10:00:00.000Z';
