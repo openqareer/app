@@ -921,14 +921,12 @@
 "Требуется согласие на действия от вашего имени":["Consent to act on your behalf needed"],\
 "В списке есть компания не из текущей подборки.":["The list includes a company that isn’t in your current job matches."],\
 "В текущей подборке нет вакансии компании, по которой можно искать рекрутёра.":["Your current job matches have no job at this company to search for a recruiter."],\
-"Источник неизвестен":["Source unknown"],\
 "Название компании не указано.":["The company name is missing."],\
 "Нужен список от 1 до {limit} компаний.":["Provide a list of 1 to ",["limit"]," companies."],\
 "Нужно включить режим «Вы в поиске», чтобы искать контакты рекрутёров.":["Turn on Open to work to search for recruiter contacts."],\
 "Объявление вакансии":["Job posting"],\
 "Поиск рекрутёра временно недоступен.":["Recruiter search is temporarily unavailable."],\
 "Проверьте параметры вакансий компании.":["Check the company jobs settings."],\
-"Публичный источник":["Public source"],\
 "Публичный профиль":["Public profile"],\
 "Публичный профиль LinkedIn":["Public LinkedIn profile"],\
 "Сначала добавьте компанию в «Хочу».":["First add the company to Target companies."],\
@@ -1009,6 +1007,7 @@
 "Неизвестная возможность профиля.":["Unknown profile feature."],\
 "Отзыв согласия временно недоступен.":["You can’t withdraw consent right now."],\
 "Поле versionId обязательно.":["The versionId field is required."],\
+"Согласие не сохранилось":["Consent wasn’t saved"],\
 "Сохранение согласия временно недоступно.":["Consent can’t be saved right now."],\
 "Текст согласия находится на согласовании и пока не может быть принят.":["This consent text is under review and can’t be accepted yet."],\
 "В предложении нет проверяемого раздела профиля и новой формулировки.":["The suggestion has no verifiable profile section or new wording."],\
@@ -1061,6 +1060,8 @@
 "Откройте обсуждение из карьерного дневника.":["Open the discussion from your career journal."],\
 "Сократите вопрос до 7000 символов.":["Shorten your question to 7000 characters."],\
 "Компания не найдена в реестре":["Company not found in the registry"],\
+"Источник неизвестен":["Source unknown"],\
+"Публичный источник":["Public source"],\
 "Защищённый маршрут LinkedIn сейчас не настроен.":["The secure LinkedIn route isn’t set up right now."],\
 "Неверная настройка.":["Invalid setting."],\
 "Неверное состояние обхода.":["Invalid walk state."],\
@@ -1091,6 +1092,8 @@
 "Это не адрес страницы.":["This isn’t a web page address."],\
 "Впишите ответ сайта.":["Enter the site’s reply."],\
 "У этой находки нет адреса для проверки.":["This result has no address to check."],\
+"К отклику приложено другое резюме. Откройте шаг «Резюме» ещё раз.":["This application has a different resume attached. Open the “Resume” step again."],\
+"Не удалось подготовить резюме. Подготовьте его, чтобы одобрить письмо.":["We couldn’t prepare your resume. Prepare it to approve the letter."],\
 "Выберите одну из целей.":["Choose one of the goals."],\
 "Сначала добавьте место работы.":["Add your workplace first."],\
 "Запрос отклонён: источник страницы не подтверждён.":["Request rejected: the page’s origin isn’t confirmed."],\
@@ -1300,9 +1303,7 @@
 "С релокацией":["With relocation"],\
 "У каждой вакансии работодатель, источник и дата публикации. Отклик подаётся на сайте работодателя.":["Each job shows the employer, source and publication date. You apply on the employer’s website."],\
 "Расчёт пока недоступен.":["The match score isn’t available yet."],\
-"К отклику приложено другое резюме. Откройте шаг «Резюме» ещё раз.":["This application has a different resume attached. Open the “Resume” step again."],\
 "Не удалось подготовить письмо. Попробуйте ещё раз.":["We couldn’t write the letter. Try again."],\
-"Не удалось подготовить резюме. Подготовьте его, чтобы одобрить письмо.":["We couldn’t prepare your resume. Prepare it to approve the letter."],\
 "Проверьте текст письма и повторите одобрение.":["Check the letter and approve it again."],\
 "Резюме в профиле изменилось. Письмо подготовлено заново: проверьте его и одобрите.":["The resume in your profile has changed. We rewrote the letter. Check it and approve it."],\
 "Убрали из письма, где вы живёте и как работаете. Проверьте текст и одобрите его.":["We removed where you live and how you work from the letter. Check the text and approve it."],\
@@ -2067,7 +2068,6 @@
 "На что вы дали согласие":["What you’ve agreed to"],\
 "Настроить":["Set up"],\
 "Настроить автоотклики":["Set up auto-apply"],\
-"Обновить согласие":["Update consent"],\
 "Остановить всё":["Stop all"],\
 "Остановить всё?":["Stop all?"],\
 "Остановить не получилось":["Couldn’t stop"],\
@@ -2144,7 +2144,6 @@
 "Текущий пароль":["Current password"],\
 "Платёж не прошёл":["Payment failed"],\
 "Дать согласие":["Give consent"],\
-"Согласие не сохранилось":["Consent wasn’t saved"],\
 "Согласия, выгрузка, удаление":["Consents, export, deletion"],\
 "Тема, язык, часовой пояс, валюта":["Theme, language, time zone, currency"],\
 "Вход":["Sign-in"],\
@@ -2215,6 +2214,7 @@
 "Следующее списание {next}":["Next charge ",["next"]],\
 "Тариф":["Plan"],\
 "{title}: текст согласия":[["title"],": consent text"],\
+"Обновить согласие":["Update consent"],\
 "Текст согласия":["Consent text"],\
 "«Вы в поиске»":["Open to work"],\
 "выключены":["off"],\
@@ -2841,6 +2841,7 @@
 "Войдите в OpenQareer заново и повторите":["Sign in to OpenQareer again and retry"],\
 "Выберите в LinkedIn английский язык и нажмите «Ответить в LinkedIn» ещё раз":["Set LinkedIn’s language to English and press “Answer on LinkedIn” again"],\
 "На эту вакансию откликаются на сайте компании. Откройте вакансию и отправьте отклик там":["This job takes applications on the company’s website. Open the job and apply there"],\
+"Не удалось собрать резюме. Попробуйте ещё раз.":["Couldn’t create the resume. Try again."],\
 "Не удалось убедиться, что отклик отправлен. Проверьте в окне LinkedIn":["We couldn’t confirm that your application was sent. Check the LinkedIn window"],\
 "Отклик не отправился. Откройте вакансию и отправьте в ней":["Your application wasn’t sent. Open the job and apply there"],\
 "Отклик не отправлен: в форме другое резюме. Выберите своё и отправьте в окне LinkedIn":["Not sent: the form has a different resume. Choose yours and submit in the LinkedIn window"],\
@@ -4224,7 +4225,6 @@
 "Одобрить и отправить":["Approve and send"],\
 "Письмо: {recipientName}":["Message: ",["recipientName"]],\
 "Черновик":["Draft"],\
-"Не удалось собрать резюме. Попробуйте ещё раз.":["Couldn’t create the resume. Try again."],\
 "Резюме под вакансию, PDF":["Tailored resume, PDF"],\
 "Адреса профиля нет.":["There’s no profile link."],\
 "Не получилось подготовить сообщение: {recipientName}.":["Couldn’t prepare the message: ",["recipientName"],"."],\
@@ -5326,7 +5326,6 @@
 "Показано {shown} из {total} дел":["Showing ",["shown"]," of ",["total"]," tasks"],\
 "Что ещё сделать сегодня":["What else to do today"],\
 "Скрыто":["Hidden"],\
-"Строка скрыта":["Line hidden"],\
 "«{company}» прислала оффер":[["company"]," sent an offer"],\
 "Ближайшее интервью {day}, «{who}»":["Next interview ",["day"],", ",["who"]],\
 "Как прошло интервью с «{employer}»?":["How did the interview with ",["employer"]," go?"],\
@@ -5358,6 +5357,7 @@
 "В архив {count}":["Archive ",["count"]],\
 "В архиве {count}":["Archived ",["count"]],\
 "Можно напомнить о себе: {company}":["You can follow up with ",["company"]],\
+"Строка скрыта":["Line hidden"],\
 "Сменим статус на «{status}» и покажем подборку.":["We’ll change your status to “",["status"],"” and show your matches."],\
 "Статус возвращён: «{title}»":["Status restored: ",["title"]],\
 "Статус: «{title}»":["Status: ",["title"]],\

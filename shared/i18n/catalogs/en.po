@@ -3696,10 +3696,6 @@ msgid "В текущей подборке нет вакансии компани
 msgstr "Your current job matches have no job at this company to search for a recruiter."
 
 #. js-lingui-explicit-id
-msgid "Источник неизвестен"
-msgstr "Source unknown"
-
-#. js-lingui-explicit-id
 msgid "Название компании не указано."
 msgstr "The company name is missing."
 
@@ -3722,10 +3718,6 @@ msgstr "Recruiter search is temporarily unavailable."
 #. js-lingui-explicit-id
 msgid "Проверьте параметры вакансий компании."
 msgstr "Check the company jobs settings."
-
-#. js-lingui-explicit-id
-msgid "Публичный источник"
-msgstr "Public source"
 
 #. js-lingui-explicit-id
 msgid "Публичный профиль"
@@ -4048,6 +4040,10 @@ msgid "Поле versionId обязательно."
 msgstr "The versionId field is required."
 
 #. js-lingui-explicit-id
+msgid "Согласие не сохранилось"
+msgstr "Consent wasn’t saved"
+
+#. js-lingui-explicit-id
 msgid "Сохранение согласия временно недоступно."
 msgstr "Consent can’t be saved right now."
 
@@ -4256,6 +4252,14 @@ msgid "Компания не найдена в реестре"
 msgstr "Company not found in the registry"
 
 #. js-lingui-explicit-id
+msgid "Источник неизвестен"
+msgstr "Source unknown"
+
+#. js-lingui-explicit-id
+msgid "Публичный источник"
+msgstr "Public source"
+
+#. js-lingui-explicit-id
 msgid "Защищённый маршрут LinkedIn сейчас не настроен."
 msgstr "The secure LinkedIn route isn’t set up right now."
 
@@ -4374,6 +4378,14 @@ msgstr "Enter the site’s reply."
 #. js-lingui-explicit-id
 msgid "У этой находки нет адреса для проверки."
 msgstr "This result has no address to check."
+
+#. js-lingui-explicit-id
+msgid "К отклику приложено другое резюме. Откройте шаг «Резюме» ещё раз."
+msgstr "This application has a different resume attached. Open the “Resume” step again."
+
+#. js-lingui-explicit-id
+msgid "Не удалось подготовить резюме. Подготовьте его, чтобы одобрить письмо."
+msgstr "We couldn’t prepare your resume. Prepare it to approve the letter."
 
 #. js-lingui-explicit-id
 msgid "Выберите одну из целей."
@@ -5212,16 +5224,8 @@ msgid "Расчёт пока недоступен."
 msgstr "The match score isn’t available yet."
 
 #. js-lingui-explicit-id
-msgid "К отклику приложено другое резюме. Откройте шаг «Резюме» ещё раз."
-msgstr "This application has a different resume attached. Open the “Resume” step again."
-
-#. js-lingui-explicit-id
 msgid "Не удалось подготовить письмо. Попробуйте ещё раз."
 msgstr "We couldn’t write the letter. Try again."
-
-#. js-lingui-explicit-id
-msgid "Не удалось подготовить резюме. Подготовьте его, чтобы одобрить письмо."
-msgstr "We couldn’t prepare your resume. Prepare it to approve the letter."
 
 #. js-lingui-explicit-id
 msgid "Проверьте текст письма и повторите одобрение."
@@ -8280,10 +8284,6 @@ msgid "Настроить автоотклики"
 msgstr "Set up auto-apply"
 
 #. js-lingui-explicit-id
-msgid "Обновить согласие"
-msgstr "Update consent"
-
-#. js-lingui-explicit-id
 msgid "Остановить всё"
 msgstr "Stop all"
 
@@ -8588,10 +8588,6 @@ msgid "Дать согласие"
 msgstr "Give consent"
 
 #. js-lingui-explicit-id
-msgid "Согласие не сохранилось"
-msgstr "Consent wasn’t saved"
-
-#. js-lingui-explicit-id
 msgid "Согласия, выгрузка, удаление"
 msgstr "Consents, export, deletion"
 
@@ -8870,6 +8866,10 @@ msgstr "Plan"
 #. js-lingui-explicit-id
 msgid "{title}: текст согласия"
 msgstr "{title}: consent text"
+
+#. js-lingui-explicit-id
+msgid "Обновить согласие"
+msgstr "Update consent"
 
 #. js-lingui-explicit-id
 msgid "Текст согласия"
@@ -11374,6 +11374,10 @@ msgstr "Set LinkedIn’s language to English and press “Answer on LinkedIn” 
 #. js-lingui-explicit-id
 msgid "На эту вакансию откликаются на сайте компании. Откройте вакансию и отправьте отклик там"
 msgstr "This job takes applications on the company’s website. Open the job and apply there"
+
+#. js-lingui-explicit-id
+msgid "Не удалось собрать резюме. Попробуйте ещё раз."
+msgstr "Couldn’t create the resume. Try again."
 
 #. js-lingui-explicit-id
 msgid "Не удалось убедиться, что отклик отправлен. Проверьте в окне LinkedIn"
@@ -16908,10 +16912,6 @@ msgid "Черновик"
 msgstr "Draft"
 
 #. js-lingui-explicit-id
-msgid "Не удалось собрать резюме. Попробуйте ещё раз."
-msgstr "Couldn’t create the resume. Try again."
-
-#. js-lingui-explicit-id
 msgid "Резюме под вакансию, PDF"
 msgstr "Tailored resume, PDF"
 
@@ -21316,10 +21316,6 @@ msgid "Скрыто"
 msgstr "Hidden"
 
 #. js-lingui-explicit-id
-msgid "Строка скрыта"
-msgstr "Line hidden"
-
-#. js-lingui-explicit-id
 msgid "«{company}» прислала оффер"
 msgstr "{company} sent an offer"
 
@@ -21442,6 +21438,10 @@ msgstr "Archived {count}"
 #. js-lingui-explicit-id
 msgid "Можно напомнить о себе: {company}"
 msgstr "You can follow up with {company}"
+
+#. js-lingui-explicit-id
+msgid "Строка скрыта"
+msgstr "Line hidden"
 
 #. js-lingui-explicit-id
 msgid "Сменим статус на «{status}» и покажем подборку."
