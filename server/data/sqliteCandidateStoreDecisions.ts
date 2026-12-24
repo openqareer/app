@@ -1,9 +1,9 @@
 import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
-import { candidateEditsOf, samePlace } from '../domain/candidateProfileEdits';
+import { candidateEditsOf } from '../domain/candidateProfileEdits';
 import { keepCandidateEdits } from '../domain/keepCandidateEdits';
 import { applyHumanDecisions, textDigest, type ImportPlanPart, type KnownFact } from '../domain/resumeDecidedFacts';
-import type { ResumeDraft } from '../domain/resumeDraft';
 import { isImportedMemoryId } from '../domain/resumeImport';
+import { standingFactIds, withStandingAbout } from '../domain/standingRecords';
 import type { ResumeImportCommit } from './candidateStore';
 import type { ConversationController } from './store/conversationController';
 import type { SqliteProfileChangeLogRepository } from './sqliteProfileChangeLogRepository';
@@ -26,7 +26,8 @@ interface RevisionRow {
 
 interface HumanDecisions {
   readonly facts: ReadonlyMap<string, KnownFact>;
-  readonly rejectedDigests: Set<string>;
+  readonly rejectedDigests: ReadonlySet<string>;
+  readonly deletedFactIds: ReadonlySet<string>;
   readonly earlier: ReadonlyMap<string, ReadonlySet<string>>;
 }
 
@@ -39,6 +40,7 @@ function decisionsOf(dependencies: DecisionDependencies, candidateId: string): H
     }
   }
   const rejectedDigests = new Set<string>();
+  const deletedFactIds = new Set<string>();
   const earlier = new Map<string, Set<string>>();
   const revisions = dependencies.database
     .prepare('SELECT memory_id, action, previous_digest FROM memory_revisions WHERE candidate_id = ?')
@@ -46,13 +48,16 @@ function decisionsOf(dependencies: DecisionDependencies, candidateId: string): H
   for (const revision of revisions) {
     if (revision.action === 'delete' && isImportedMemoryId(revision.memory_id)) {
       rejectedDigests.add(revision.previous_digest);
+      deletedFactIds.add(revision.memory_id);
     }
     if (revision.action === 'correct') {
       earlier.set(revision.memory_id, new Set([...(earlier.get(revision.memory_id) ?? []), revision.previous_digest]));
     }
   }
   for (const fact of facts.values()) rejectedDigests.delete(textDigest(fact.statement));
-  return { facts, rejectedDigests, earlier };
+  // Факт с тем же id снова действует: его вернули.
+  for (const id of facts.keys()) deletedFactIds.delete(id);
+  return { facts, rejectedDigests, deletedFactIds, earlier };
 }
 
 /**
@@ -71,48 +76,40 @@ export function withHumanDecisions(
   input: ResumeImportCommit,
   replacing = false,
 ): ResumeImportCommit {
-  const { facts, rejectedDigests, earlier } = decisionsOf(dependencies, candidateId);
+  const { facts, rejectedDigests, deletedFactIds, earlier } = decisionsOf(dependencies, candidateId);
   const previous = dependencies.resumeRepository.get(candidateId)?.draft;
   const fromPlatform = Boolean(input.sourceReceipt);
-  if (fromPlatform) {
-    for (const digest of heldPlaceDigests(input, previous)) rejectedDigests.delete(digest);
-  }
+  const history = dependencies.profileChangeLog.editHistory(candidateId);
+  const edits = candidateEditsOf(history.edits);
+  const standing = previous && { previous, edits, deletedFactIds };
   const decided = applyHumanDecisions(
     { entries: input.evidence.entries, draft: input.draft },
     {
       previous: fromPlatform ? undefined : previous,
       facts,
       rejectedDigests,
+      ...(standing ? { standingIds: standingFactIds(input.draft, standing) } : {}),
       earlierDigests: earlier,
       keepAbsent: Boolean(input.refinement),
     },
   );
-  const kept = keptEdits(decided);
+  const kept = keptEdits(
+    standing ? { ...decided, draft: withStandingAbout(input.draft, decided.draft, standing) } : decided,
+  );
   return { ...input, evidence: { ...input.evidence, entries: kept.entries }, draft: kept.draft };
 
   function keptEdits(plan: ImportPlanPart): ImportPlanPart {
     if (!previous || input.writtenByCandidate) return plan;
-    const { edits, statements } = dependencies.profileChangeLog.editHistory(candidateId);
     return keepCandidateEdits(plan, {
       previous,
-      edits: candidateEditsOf(edits),
+      edits,
       facts,
-      statements,
+      statements: history.statements,
       earlierDigests: earlier,
       // Новый файл и замена источника убирают прежние места (B811), но не вписанные кандидатом.
       keepAbsent: fromPlatform && !replacing ? 'edited' : 'created',
     });
   }
-}
-
-/** Место, которое стоит в профиле, не уходит из него вместе с одной удалённой записью о должности. */
-function heldPlaceDigests(input: ResumeImportCommit, previous: ResumeDraft | undefined): string[] {
-  const statements = new Map(input.evidence.entries.map((entry) => [entry.memoryId, entry.statement]));
-  return input.draft.experience
-    .filter((place) =>
-      previous?.experience.some((old) => samePlace(place, old)),
-    )
-    .map((place) => textDigest(statements.get(place.chronologyMemoryId) ?? ''));
 }
 
 /**
