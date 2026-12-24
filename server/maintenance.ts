@@ -22,6 +22,11 @@ import {
   startClusterSplit,
 } from './maintenance/clusterSplitDriver';
 import {
+  CompanySourceBackfill,
+  companySourceMode,
+  CompanySourceTicker,
+} from './companyDirectory/companySources/companySourceBackfill';
+import {
   PlacementBackfill,
   PlacementBackfillTicker,
 } from './companyDirectory/placement/placementBackfill';
@@ -421,6 +426,7 @@ if (linkReview) {
       );
   }, 60_000).unref();
 }
+const companySources = companySourceMode(process.env.OPENQAREER_COMPANY_SOURCES);
 const worker = new MaintenanceWorker({
   engine: composed.engine,
   log,
@@ -495,6 +501,14 @@ const worker = new MaintenanceWorker({
   ...(process.env.OPENQAREER_CAREERS_PRUNE_OFF === '1'
     ? {}
     : { careersPrune: new CareersPruneTicker(new CareersPrune(semanticDatabase)) }),
+  // B910: every source of a company from its collected FreeHire card; OPENQAREER_COMPANY_SOURCES=count|on.
+  ...(companySources === 'off'
+    ? {}
+    : {
+        companySources: new CompanySourceTicker([
+          new CompanySourceBackfill(semanticDatabase, { mode: companySources }),
+        ]),
+      }),
   purgeRecruiters: () => purgeExpiredRecruiters(semanticDatabase, new Date()),
 });
 
