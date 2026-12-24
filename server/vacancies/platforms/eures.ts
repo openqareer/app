@@ -1,6 +1,6 @@
 import type { FeedClient } from '../freehire/feedClient';
 import { asArray, fromEpochMilliseconds, record, text } from '../jsonVacancyRecord';
-import { platformVacancy, sections, worthDetail } from './build';
+import { isCancelled, mailto, platformVacancy, sections, worthDetail } from './build';
 import type { PlatformPlan } from './partitionReader';
 
 /**
@@ -137,7 +137,7 @@ export function euresApplyUrl(instructions: readonly string[]): string | undefin
   );
   if (links.length > 0) return links.length === 1 ? links[0] : undefined;
   const emails = unique(plain.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g) ?? []);
-  return emails.length === 1 ? `mailto:${emails[0]}` : undefined;
+  return emails.length === 1 ? mailto(emails[0] as string) : undefined;
 }
 
 function detailOf(payload: unknown) {
@@ -176,6 +176,7 @@ export const euresPlan: PlatformPlan<EuresPartition, unknown> = {
       ? undefined
       : ISCO_SUBMAJOR.map((isco) => ({ country: partition.country, isco })),
   maxPages: MAX_PAGES,
+  idOf: (item) => text(record(item).id),
   pageDelayMs: 1_000,
   async readPage(client, partition, page) {
     const payload = record(
@@ -211,8 +212,10 @@ export const euresPlan: PlatformPlan<EuresPartition, unknown> = {
         full = detail.full || undefined;
         applyUrl = detail.applyUrl;
         company = company || detail.company;
-      } catch {
+      } catch (error) {
+        if (isCancelled(error)) throw error;
         // Карточка не открылась: текст списка; полный дочитает следующий обход.
+        env.detailFailed();
       }
     }
     const location = Object.entries(record(row.locationMap))

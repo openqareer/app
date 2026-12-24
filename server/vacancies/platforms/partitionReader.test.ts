@@ -48,6 +48,7 @@ function plan(
       return { items, total, more: page * 2 + 2 < total };
     },
     build: async (item) => vacancy(item),
+    idOf: (item) => item,
     ...extra,
   };
 }
@@ -144,10 +145,90 @@ describe('чтение площадки порциями', () => {
     expect(second.dropObservedBefore).toBeUndefined();
   });
 
-  it('потолок вакансий обрывает обход без снятия', async () => {
+  it('предел — на карточки площадки: сверх него новые не берутся, взятые обновляются', async () => {
     const read = reader(plan({ a: 10 }), { cap: 4 });
-    expect(ids(await read())).toEqual(['a0', 'a1', 'a2', 'a3']);
+    const known = (id: string) => (id === 'src-test:a7' ? vacancy('a7') : undefined);
+    const result = await read({ held: 2, getKnownVacancy: known });
+    expect(ids(result)).toEqual(['a0', 'a1', 'a7']);
+  });
+
+  it('пустой ответ не подтверждает снятие, сколько бы раз ни пришёл', async () => {
+    const sizes: Record<string, number> = { a: 4 };
+    const read = reader(plan(sizes));
+    await read();
+    sizes.a = 0;
+    for (let i = 0; i < 3; i += 1) expect((await read()).dropObservedBefore).toBeUndefined();
+  });
+
+  it('обвал числа записей начинает отсчёт двух полных обходов заново', async () => {
+    const sizes: Record<string, number> = { a: 10 };
+    const read = reader(plan(sizes));
+    await read();
+    await read();
+    sizes.a = 4;
     expect((await read()).dropObservedBefore).toBeUndefined();
+    sizes.a = 10;
+    expect((await read()).dropObservedBefore).toBeUndefined();
+    expect((await read()).dropObservedBefore).toBeDefined();
+  });
+
+  it('пустая страница посреди выдачи при большем total — обход не чистый', async () => {
+    const p = plan({ a: 6 });
+    let holes = false;
+    const read = reader({
+      ...p,
+      readPage: async (c, part, page) =>
+        holes && page === 1 ? { items: [], total: 6, more: false } : p.readPage(c, part, page),
+    });
+    await read();
+    holes = true;
+    expect((await read()).dropObservedBefore).toBeUndefined();
+  });
+
+  it('дробление без потерь обход не пачкает, дробление выборками — пачкает', async () => {
+    for (const lossless of [true, false]) {
+      const p = plan(
+        { big: 100, x: 2, y: 2 },
+        {
+          roots: () => [{ name: 'big' }],
+          maxPerPartition: 10,
+          split: (part) => (part.name === 'big' ? [{ name: 'x' }, { name: 'y' }] : undefined),
+          losslessSplit: lossless,
+        },
+      );
+      const read = reader(p);
+      await read();
+      expect(Boolean((await read()).dropObservedBefore)).toBe(lossless);
+    }
+  });
+
+  it('полное свежее окно не останавливает основной обход', async () => {
+    const p = plan({ fresh: 40, a: 4 }, { roots: () => [{ name: 'a' }] });
+    const read = reader({ ...p, preamble: () => [{ name: 'fresh' }] }, { maxItems: 8 });
+    expect(ids(await read())).toEqual(expect.arrayContaining(['a0', 'a1', 'a2', 'a3']));
+  });
+
+  it('после остановки процесса последняя порция читается заново', async () => {
+    const file = memoryCursorStore();
+    const read = reader(plan({ a: 8 }), { maxItems: 2 });
+    const asProcess = () => ({ load: file.load, save: file.save });
+    const first = asProcess();
+    await read({ store: first });
+    expect(ids(await read({ store: first }))).toEqual(['a2', 'a3']);
+    expect(ids(await read({ store: asProcess() }))).toEqual(['a2', 'a3']);
+  });
+
+  it('отмена уходит наверх и не считается неудачей площадки', async () => {
+    const abort = Object.assign(new Error('stop'), { name: 'AbortError' });
+    const p = plan({ a: 4 });
+    const read = reader({
+      ...p,
+      readPage: async (c, part, page) => {
+        if (page === 1) throw abort;
+        return p.readPage(c, part, page);
+      },
+    });
+    await expect(read()).rejects.toThrow('stop');
   });
 
   it('квота карточек откладывает страницу на следующий опрос', async () => {

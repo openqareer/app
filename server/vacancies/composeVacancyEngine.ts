@@ -1,4 +1,5 @@
-import { useCursorFile } from './platforms/platformSources';
+import { useCursorFile, useHeldCount } from './platforms/platformSources';
+import type { VacancyPoolStore } from './vacancyPoolStore';
 import { DatabaseRuleRuntime } from '../companyDirectory/readingRules/ruleRuntime';
 import { NEW_BOARDS_PER_DAY_ENV, readRolloutPlacementBoards } from './placementBoardRollout';
 import { registryFingerprintNow } from './registryFingerprint';
@@ -244,6 +245,17 @@ function buildFetcher(
   });
 }
 
+/** B886: предел площадки считается по её карточкам, уже лежащим в пуле. */
+function holdPlatformCaps(pool: VacancyPoolStore): void {
+  useHeldCount(
+    async (id) =>
+      (pool.countSourceSliceAsync
+        ? await pool.countSourceSliceAsync(id)
+        : pool.countSourceSlice(id)
+      ).total,
+  );
+}
+
 /** B797: объявления LinkedIn сверяет только процесс с гостевым бюджетом. */
 function linkedinLiveness({ linkedinBudget, linkedinFetch }: ComposeVacancyEngineOptions) {
   return linkedinBudget
@@ -346,6 +358,7 @@ export function composeVacancyEngine(options: ComposeVacancyEngineOptions): Comp
   );
   // Карточки пула LinkedIn читаются своим соединением и только при опросе источника.
   const poolJobs = createPoolJobsReader(options.databasePath, (id) => engine.hasVacancy(id));
+  holdPlatformCaps(pool);
   const engine: MultiSourceVacancyEngine = new MultiSourceVacancyEngine({
     sources: registryFor(options),
     ...(options.deferSourceStates ? { deferSourceStates: true } : {}),

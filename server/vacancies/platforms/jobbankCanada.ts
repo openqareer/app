@@ -1,6 +1,6 @@
 import { htmlToFeedText } from '../../connectors/feedText';
 import { fromLooseDate, numeric } from '../jsonVacancyRecord';
-import { platformVacancy, sections, worthDetail } from './build';
+import { isCancelled, platformVacancy, sections, worthDetail } from './build';
 import type { PlatformPlan } from './partitionReader';
 
 /**
@@ -85,13 +85,15 @@ export function readJobBankDetail(page: string): {
 export const jobBankPlan: PlatformPlan<'all', JobBankCard> = {
   roots: () => ['all'],
   maxPages: 3_000,
+  idOf: (card) => card.id,
   pageDelayMs: 5_000,
   async readPage(client, _partition, page) {
     const html = await client.getText(`${BASE}/jobsearch/jobsearch?sort=D&page=${page + 1}`);
     const items = readJobBankCards(html);
     if (items.length === 0 && page === 0)
       throw new Error('vacancy_source_payload_unreadable: jobbank results');
-    return { items, more: items.length > 0 };
+    const count = /id="results-count">\s*([\d,]+)/.exec(html)?.[1];
+    return { items, total: numeric(count?.replace(/,/g, '')), more: items.length > 0 };
   },
   async build(card, env) {
     if (external.has(card.id)) return undefined;
@@ -110,8 +112,10 @@ export const jobBankPlan: PlatformPlan<'all', JobBankCard> = {
         const detail = readJobBankDetail(html);
         full = detail.full || undefined;
         salary = detail.salary ? { ...detail.salary, currency: 'CAD' } : salary;
-      } catch {
+      } catch (error) {
+        if (isCancelled(error)) throw error;
         // Страница не открылась: следующий обход.
+        env.detailFailed();
       }
     }
     return platformVacancy(env, {

@@ -3,10 +3,16 @@
  * по умолчанию выключена: включает оркестратор источников после проверки и с учётом диска.
  * `OPENQAREER_PLATFORM_<ID>=on` включает, `OPENQAREER_PLATFORM_<ID>_MAX` меняет потолок.
  */
-export const PLATFORM_IDS = ['trudvsem', 'jobtech', 'cbop', 'eures', 'jobbankca'] as const;
+export const PLATFORM_IDS = ['trudvsem', 'jobtech', 'eures', 'jobbankca'] as const;
 export type PlatformId = (typeof PLATFORM_IDS)[number];
 
-/** Потолок новых вакансий с площадки до решения о диске (B878). */
+/**
+ * Площадки, чей полный обход проверяем (число записей сходится с названным): их список
+ * подтверждает, что вакансия открыта, и она снимается по обходу, а не по возрасту.
+ */
+export const CONFIRMING_PLATFORM_IDS: readonly PlatformId[] = ['jobtech'];
+
+/** Карточек площадки в пуле не больше этого до решения о диске (B878). */
 const DEFAULT_CAP = 100_000;
 
 const envKey = (id: PlatformId): string => `OPENQAREER_PLATFORM_${id.toUpperCase()}`;

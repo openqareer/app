@@ -1,12 +1,16 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { resolveApplyTarget } from '../../domain/applyTarget/applyTarget';
 import { createFeedClient } from '../freehire/feedClient';
-import { FREEHIRE_FEED_SOURCES } from '../freehire/freehireFeeds';
-import { sourceKind } from '../poolLiveness';
-import { cbopPlan, plSalary } from './cbop';
+import {
+  fetchFreehireFeed,
+  FREEHIRE_FEED_SOURCES,
+  freehireFeedFor,
+} from '../freehire/freehireFeeds';
+import { confirmsLiveness, sourceKind } from '../poolLiveness';
+import { isCancelled, mailto } from './build';
 import { fileCursorStore, memoryCursorStore } from './cursorStore';
 import { euresApplyUrl, euresPlan } from './eures';
 import { PLATFORM_IDS, platformCap, platformEnabled } from './flags';
@@ -76,7 +80,7 @@ describe('место обхода', () => {
       page: 3,
       cycleStartedAt: 'x',
       dirty: false,
-      emitted: 1,
+      seen: 1,
       failures: 0,
     };
     fileCursorStore(path).save('src', cursor);
@@ -123,56 +127,6 @@ describe('JobTech', () => {
     expect(
       splitWindow({ from: '2026-01-01T00:00:00Z', to: '2026-01-01T00:00:30Z' }),
     ).toBeUndefined();
-  });
-});
-
-describe('CBOP', () => {
-  const list = {
-    payload: {
-      ofertyPracyPage: {
-        totalElements: 1,
-        last: true,
-        content: [
-          {
-            id: 'abc',
-            stanowisko: 'Opiekun',
-            pracodawca: 'DPS',
-            miejscePracy: 'Wronki',
-            dataDodaniaCbop: '23.12.2026',
-            wynagrodzenie: 'od 5 110 PLN',
-            zakresObowiazkow: 'Opieka',
-            email: 'dps@example.pl',
-          },
-        ],
-      },
-    },
-  };
-  const detail = {
-    payload: {
-      warunki: { zakresObowiazkow: 'Opieka nad osobami', inneInformacje: 'Koniec oferty' },
-      wymagania: { wyksztalcenie: ['średnie'] },
-      pracodawca: { email: 'dps@example.pl', sposobAplikowania: 'bezpośrednio do pracodawcy' },
-    },
-  };
-
-  it('берёт все разделы карточки, зарплату и почту', async () => {
-    const result = await read(cbopPlan, { wyszukiwanie: list, 'szczegoly/abc': detail });
-    const [vacancy] = result.vacancies;
-    for (const part of ['Opieka nad osobami', 'średnie', 'Koniec oferty', 'do pracodawcy'])
-      expect(vacancy?.fullDescription).toContain(part);
-    expect(vacancy?.salary).toMatchObject({ from: 5110, currency: 'PLN' });
-    expect(vacancy?.applyUrl).toBe('mailto:dps@example.pl');
-  });
-
-  it('карточка не открылась — вакансия с текстом списка без полного', async () => {
-    const [vacancy] = (await read(cbopPlan, { wyszukiwanie: list })).vacancies;
-    expect(vacancy?.description).toContain('Opieka');
-    expect(vacancy?.fullDescription).toBeUndefined();
-  });
-
-  it('разбирает зарплату с диапазоном и копейками', () => {
-    expect(plSalary('od 30,50 PLN do 35 PLN')).toEqual({ from: 30.5, to: 35, currency: 'PLN' });
-    expect(plSalary('')).toBeUndefined();
   });
 });
 
@@ -317,5 +271,50 @@ describe('Работа России целиком', () => {
     expect(result.vacancies[0]?.fullDescription).toContain('Соцпакет');
     expect(JSON.stringify(result.vacancies)).not.toContain('secret@');
     expect(asked[0]).toContain('modifiedFrom=2026-12-23T22');
+  });
+});
+
+describe('живость и отклик', () => {
+  it('JobTech подтверждает открытую вакансию, остальные площадки — нет', () => {
+    expect(confirmsLiveness('src-fh-jobtech')).toBe(true);
+    expect(confirmsLiveness('src-fh-eures')).toBe(false);
+    expect(confirmsLiveness('src-fh-jobbankca')).toBe(false);
+  });
+
+  it('в mailto попадает ровно один адрес без параметров', () => {
+    expect(mailto(' hr@acme.se ')).toBe('mailto:hr@acme.se');
+    for (const bad of ['a@x.pl, b@x.pl', 'a@x.pl?bcc=b@y.pl', 'a@x.pl;b@x.pl', 'x.pl', ''])
+      expect(mailto(bad)).toBeUndefined();
+    expect(euresApplyUrl(['mailto:a@x.pl?bcc=b@y.pl'])).toBeUndefined();
+  });
+
+  it('отмена отличается от таймаута', () => {
+    expect(isCancelled(Object.assign(new Error('x'), { name: 'AbortError' }))).toBe(true);
+    expect(isCancelled(Object.assign(new Error('x'), { name: 'TimeoutError' }))).toBe(false);
+  });
+});
+
+describe('прежняя запись — только включённым площадкам', () => {
+  async function asked(sourceId: string): Promise<number> {
+    let calls = 0;
+    const { client } = site({ '': { jobs: [], hits: [], total: { value: 0 }, results: [] } });
+    await fetchFreehireFeed(sourceId, 'x', client, () => {
+      calls += 1;
+      return undefined;
+    }).catch(() => undefined);
+    return calls;
+  }
+
+  it('обычной ленте и выключенной площадке она не передаётся', async () => {
+    const seen: unknown[] = [];
+    const feed = freehireFeedFor('src-fh-jobindex')!;
+    const list = vi.spyOn(feed, 'list').mockImplementation(async (...args) => {
+      seen.push(args[3]);
+      return { vacancies: [], partial: true };
+    });
+    await fetchFreehireFeed('src-fh-jobindex', 'x', undefined, () => undefined);
+    list.mockRestore();
+    expect(seen).toEqual([undefined]);
+    expect(await asked('src-fh-jobtech')).toBe(0);
   });
 });

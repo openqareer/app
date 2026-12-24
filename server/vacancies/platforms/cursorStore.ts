@@ -8,7 +8,12 @@ export interface PlatformCursor<P = unknown> {
   /** Начало прошлого полного и чистого обхода: записи, не виденные с него, сняты. */
   readonly previousCycleStartedAt?: string;
   readonly dirty: boolean;
-  readonly emitted: number;
+  /** Строк получено за обход и за прошлый чистый обход. */
+  readonly seen?: number;
+  readonly baseline?: number;
+  /** Строк получено в текущей части и сколько их там по счёту площадки. */
+  readonly read?: number;
+  readonly total?: number;
   readonly failures: number;
   /** Когда место записано: брошенный надолго обход начинается заново. */
   readonly savedAt?: number;

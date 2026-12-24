@@ -61,6 +61,8 @@ export const trudvsemPlan: PlatformPlan<TimeWindow, TrudvsemItem> = {
   ],
   maxPerPartition: PAGE * MAX_PAGES,
   split: splitWindow,
+  losslessSplit: true,
+  idOf: ({ vacancy }) => vacancy.id.slice('src-trudvsem:'.length),
   maxPages: MAX_PAGES,
   pageDelayMs: 1_000,
   async readPage(client, window, page) {
@@ -83,6 +85,7 @@ export const trudvsemPlan: PlatformPlan<TimeWindow, TrudvsemItem> = {
     return {
       items,
       total: Number(record(payload.meta).total) || 0,
+      received: rows?.length ?? 0,
       more: (rows?.length ?? 0) === PAGE && page + 1 < MAX_PAGES,
     };
   },

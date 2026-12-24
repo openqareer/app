@@ -13,7 +13,7 @@ import { MEASURED_ATS_BOARDS } from './atsBoards';
 import { atsFuseTripped, recordAtsReading } from './atsFuse';
 import { readJsonLdJobPosting } from '../detailTextSources';
 import { PLATFORM_FEEDS } from '../platforms/platformSources';
-import { PLATFORM_DISABLED_REASON, platformEnabled } from '../platforms/flags';
+import { PLATFORM_DISABLED_REASON, PLATFORM_IDS, platformEnabled } from '../platforms/flags';
 
 /**
  * Ленты, перенесённые из github.com/strelov1/freehire (MIT, © 2026 freehire
@@ -122,7 +122,6 @@ const MEASURED_ITEMS: Readonly<Record<string, number>> = {
   uzum: 49,
   kaspi: 42,
   jobtech: 46_395,
-  cbop: 15_355,
   eures: 1_873_689,
   jobbankca: 59_418,
 };
@@ -163,7 +162,10 @@ export async function fetchFreehireFeed(
   // Предохранитель: срез сохраняется, новых вакансий нет (частичное чтение без строк).
   if (tripped) return { vacancies: [], partial: true };
   const observedAt = new Date().toISOString();
-  const listing = await feed.list(client, { observedAt, sourceName }, sourceId, getKnownVacancy);
+  // Прочим лентам прежняя запись не передаётся: из неё бралась бы старая дата публикации.
+  const isPlatform = PLATFORM_IDS.some((id) => id === feed.id && platformEnabled(id));
+  const known = isPlatform ? getKnownVacancy : undefined;
+  const listing = await feed.list(client, { observedAt, sourceName }, sourceId, known);
   if (isAts) recordAtsReading(sourceId, listing.vacancies.length, listing.partial);
   return {
     vacancies: [...listing.vacancies],

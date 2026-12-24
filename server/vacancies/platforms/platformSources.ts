@@ -1,7 +1,6 @@
 import type { UnifiedVacancy } from '../../domain/unifiedVacancy';
 import type { FeedClient } from '../freehire/feedClient';
 import type { FreehireFeed } from '../freehire/feedKit';
-import { cbopPlan } from './cbop';
 import { fileCursorStore, memoryCursorStore, type CursorStore } from './cursorStore';
 import { euresPlan } from './eures';
 import { platformCap, type PlatformId } from './flags';
@@ -16,6 +15,13 @@ import {
 } from './partitionReader';
 
 let store: CursorStore = memoryCursorStore();
+
+let countHeld: (sourceId: string) => Promise<number> = async () => 0;
+
+/** Сколько карточек площадки уже в пуле: по этому держится её предел. */
+export function useHeldCount(count: (sourceId: string) => Promise<number>): void {
+  countHeld = count;
+}
 
 /** Место обхода переживает перезапуск: файл рядом с базой. */
 export function useCursorFile(databasePath: string): void {
@@ -34,7 +40,7 @@ interface Platform<P, I> {
 }
 
 export function platform<P, I>(definition: Platform<P, I>) {
-  const read = (
+  const read = async (
     client: FeedClient,
     observedAt: string,
     sourceName: string,
@@ -43,6 +49,7 @@ export function platform<P, I>(definition: Platform<P, I>) {
   ): Promise<PortionResult> =>
     readPortion({
       plan: definition.plan,
+      held: await countHeld(sourceId),
       store,
       client,
       context: { observedAt, sourceName },
@@ -65,14 +72,6 @@ export const PLATFORMS = [
     homeUrl: 'https://arbetsformedlingen.se/platsbanken/',
     refreshMinutes: 60,
     plan: jobtechPlan,
-  }),
-  platform({
-    id: 'cbop',
-    name: 'CBOP (oferty.praca.gov.pl)',
-    market: 'Польша',
-    homeUrl: 'https://oferty.praca.gov.pl/portal/lista-ofert',
-    refreshMinutes: 60,
-    plan: cbopPlan,
   }),
   platform({
     id: 'eures',

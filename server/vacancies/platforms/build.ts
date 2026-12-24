@@ -9,6 +9,18 @@ const FRESH_MS = 30 * 24 * 60 * 60_000;
 export const worthDetail = (publishedAt: string, nowMs: number = Date.now()): boolean =>
   nowMs - Date.parse(publishedAt) <= FRESH_MS;
 
+/** Ровно один адрес почты и ничего больше: `?bcc=` и второй адрес в ссылку не попадают. */
+export function mailto(value: string): string | undefined {
+  const email = value.trim();
+  return /^[^\s@?&#%,;:<>"'()]+@[^\s@?&#%,;:<>"'()./]+(?:\.[^\s@?&#%,;:<>"'()./]+)+$/.test(email)
+    ? `mailto:${email}`
+    : undefined;
+}
+
+/** Отмена чтения — не «карточка не открылась»: она уходит наверх. */
+export const isCancelled = (error: unknown): boolean =>
+  error instanceof Error && error.name === 'AbortError';
+
 export interface PlatformRecord {
   readonly externalId: string;
   readonly title: string;

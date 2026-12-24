@@ -1,5 +1,5 @@
 import { asArray, fromIso, record, text } from '../jsonVacancyRecord';
-import { platformVacancy, sections } from './build';
+import { mailto, platformVacancy, sections } from './build';
 import type { PlatformPlan } from './partitionReader';
 import { isoSeconds, splitWindow, type TimeWindow } from './timeWindows';
 
@@ -26,15 +26,15 @@ function requirements(value: unknown): string {
 
 function applyUrlOf(details: Record<string, unknown>): string | undefined {
   const url = text(details.url).trim();
-  if (url) return url;
-  const email = text(details.email).trim();
-  return email ? `mailto:${email}` : undefined;
+  return /^https?:\/\//i.test(url) ? url : mailto(text(details.email));
 }
 
 export const jobtechPlan: PlatformPlan<TimeWindow, unknown> = {
   roots: (nowMs) => [{ from: HISTORY_FROM, to: isoSeconds(nowMs + 24 * 60 * 60_000) }],
   maxPerPartition: MAX_OFFSET + PAGE,
   split: splitWindow,
+  losslessSplit: true,
+  idOf: (item) => text(record(item).id),
   maxPages: MAX_OFFSET / PAGE + 1,
   pageDelayMs: 500,
   async readPage(client, window, page) {

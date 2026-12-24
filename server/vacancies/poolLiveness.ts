@@ -1,5 +1,5 @@
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
-import { PLATFORM_IDS } from './platforms/flags';
+import { CONFIRMING_PLATFORM_IDS, PLATFORM_IDS } from './platforms/flags';
 
 function parseMs(value: string | undefined): number | undefined {
   if (!value) return undefined;
@@ -99,7 +99,12 @@ export const NOT_SEEN_PRUNE_DAYS = 7;
 
 export function confirmsLiveness(sourceId: string): boolean {
   const { kind } = sourceKind(sourceId);
-  return kind === 'ats' || kind === 'employer_site';
+  return kind === 'ats' || kind === 'employer_site' || isConfirmingPlatform(sourceId);
+}
+
+/** B886: площадка с проверяемым полным обходом: видна в нём — открыта. */
+export function isConfirmingPlatform(sourceId: string): boolean {
+  return CONFIRMING_PLATFORM_IDS.some((id) => sourceId === `${FREEHIRE_PREFIX}${id}`);
 }
 
 /**
