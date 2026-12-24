@@ -20,6 +20,8 @@ export interface BoardLinkFacts {
   readonly slug: string;
   /** Other companies whose collected cards point at the same board. */
   readonly otherCompanies: number;
+  /** The company names this board itself on its collected card; no placement was ever checked. */
+  readonly fromCard?: boolean;
 }
 
 export type BoardLinkVerdict =
@@ -60,6 +62,9 @@ export function judgeBoardLink(facts: BoardLinkFacts): BoardLinkVerdict {
   if (isTestBoard(slug)) return { refusal: 'test_board' };
   if (ANONYMOUS_BOARD.test(slug)) return { refusal: 'board_anonymous' };
   const name = compact(companyName);
+  // A point of a network bears its own name, the board bears the network's.
+  if (facts.fromCard && otherCompanies > 0 && (holderName === null || name !== compact(holderName)))
+    return { kind: 'network' };
   if (holderName === null || name !== compact(holderName)) return { refusal: 'name_differs' };
   if (name.length >= SLUG_NAME_MIN && compact(slug).includes(name)) return { kind: 'same_company' };
   if (otherCompanies > 0) return { kind: 'network' };

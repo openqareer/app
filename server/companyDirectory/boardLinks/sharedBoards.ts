@@ -6,7 +6,7 @@ import { atsBoardSourceId, type AtsProvider } from '../../vacancies/atsBoardAdap
  * index by board, so the count is built page by page along their own key; boards of one company cost
  * one string each. `freehire_source_*` come from the B886 collector and may be absent.
  */
-interface CardRow {
+export interface CardRow {
   readonly slug: string;
   readonly provider: string;
   readonly identity: string;
@@ -23,13 +23,13 @@ export function hasFreehireCards(database: DatabaseSync): boolean {
   return n === 2;
 }
 
-export class SharedBoards {
-  private readonly companies = new Map<string, string | Set<string>>();
+/** Walks the board addresses of the collected cards along their own key. */
+export class CardBoards {
   private cursor = { slug: '', provider: '', identity: '' };
   private readonly page: StatementSync;
 
   constructor(
-    private readonly database: DatabaseSync,
+    database: DatabaseSync,
     private readonly chunk: number,
   ) {
     this.page =
@@ -39,16 +39,33 @@ export class SharedBoards {
       ORDER BY o.slug, o.kind, o.provider, o.identity LIMIT ?`);
   }
 
-  /** Reads the next page; false once the cards are over. */
-  readPage(): boolean {
+  /** The next page and whether it was the last one. */
+  next(): { readonly rows: readonly CardRow[]; readonly last: boolean } {
     const { slug, provider, identity } = this.cursor;
     const rows = this.page.all(slug, provider, identity, this.chunk) as unknown as CardRow[];
+    const end = rows[rows.length - 1];
+    if (end) this.cursor = end;
+    return { rows: rows.filter((row) => row.companyKey), last: rows.length < this.chunk };
+  }
+}
+
+export class SharedBoards {
+  private readonly companies = new Map<string, string | Set<string>>();
+  private readonly cards: CardBoards;
+
+  constructor(
+    private readonly database: DatabaseSync,
+    chunk: number,
+  ) {
+    this.cards = new CardBoards(database, chunk);
+  }
+
+  /** Reads the next page; false once the cards are over. */
+  readPage(): boolean {
+    const { rows, last } = this.cards.next();
     for (const row of rows)
-      if (row.companyKey)
-        this.add(atsBoardSourceId(row.provider as AtsProvider, row.identity), row.companyKey);
-    const last = rows[rows.length - 1];
-    if (last) this.cursor = last;
-    return rows.length === this.chunk;
+      this.add(atsBoardSourceId(row.provider as AtsProvider, row.identity), row.companyKey);
+    return !last;
   }
 
   private add(sourceId: string, companyKey: string): void {

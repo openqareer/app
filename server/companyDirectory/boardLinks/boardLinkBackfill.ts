@@ -2,12 +2,18 @@ import type { DatabaseSync, StatementSync } from 'node:sqlite';
 import { atsBoardSourceId, type AtsProvider } from '../../vacancies/atsBoardAdapters';
 import { PLACEMENT_TABLES } from '../placement/placementSchema';
 import { judgeBoardLink, type BoardLinkRefusal, type BoardLinkVerdict } from './boardLinkRules';
-import { BoardLinkStore, boardOfSource, type BoardRef } from './boardLinkStore';
-import { hasFreehireCards, SharedBoards } from './sharedBoards';
+import {
+  BoardLinkStore,
+  boardOfSource,
+  type BoardLinkEvidence,
+  type BoardRef,
+} from './boardLinkStore';
+import { knownRefusal } from './knownRefusals';
+import { CardBoards, hasFreehireCards, SharedBoards } from './sharedBoards';
 
 /**
  * B910: ties companies to boards that are already read under a second card of the same company.
- * A pass counts the companies of every board, walks placements that have no source of their own, then
+ * A pass counts the companies of every board, walks placements that have no source of their own, then the boards known from the collected cards, then
  * rechecks the stored links. Cards, placements and `source_id` are only read. A second pass over the
  * same data writes nothing.
  */
@@ -19,6 +25,8 @@ export interface BoardLinkReport {
   readonly ready: boolean;
   readonly checked: number;
   readonly linked: number;
+  /** Of the linked ones: found through the collected cards alone. */
+  readonly fromCards: number;
   readonly network: number;
   readonly written: number;
   readonly removed: number;
@@ -27,6 +35,8 @@ export interface BoardLinkReport {
 
 interface Options {
   readonly mode: Exclude<BoardLinkMode, 'off'>;
+  /** Boards known only from the collected cards; writes need `on` here and in `mode`. */
+  readonly cards?: BoardLinkMode;
   readonly chunk?: number;
   readonly now?: () => number;
 }
@@ -43,9 +53,10 @@ interface PlacementRow {
 interface Change {
   readonly ref: BoardRef;
   readonly verdict: BoardLinkVerdict;
+  readonly evidence: BoardLinkEvidence;
 }
 
-type Phase = 'count' | 'placements' | 'recheck';
+type Phase = 'count' | 'placements' | 'cards' | 'recheck';
 
 /** Collected cards per page: reads only, a few milliseconds. */
 const CARD_CHUNK = 200;
@@ -55,6 +66,7 @@ const EMPTY: Omit<BoardLinkReport, 'done'> = {
   ready: true,
   checked: 0,
   linked: 0,
+  fromCards: 0,
   network: 0,
   written: 0,
   removed: 0,
@@ -72,10 +84,12 @@ export class BoardLinkBackfill {
   private readonly store: BoardLinkStore;
   private readonly placementPage: StatementSync;
   private readonly ownSource: StatementSync;
+  private readonly boardPlace: StatementSync;
   private readonly linkPage: StatementSync;
   private readonly isRead: StatementSync;
   private phase: Phase = 'count';
   private shared: SharedBoards | undefined;
+  private cards: CardBoards | undefined;
   private placementCursor = 'ats:';
   private linkCursor = { companyKey: '', sourceId: '' };
   private totals = EMPTY;
@@ -97,6 +111,9 @@ export class BoardLinkBackfill {
     this.ownSource = database.prepare(
       'SELECT 1 AS hit FROM company_placement WHERE company_key = ? AND source_id IS NOT NULL LIMIT 1',
     );
+    this.boardPlace = database.prepare(
+      `SELECT 1 AS hit FROM company_placement WHERE company_key = ? AND type IN ('ats', 'ats_candidate') LIMIT 1`,
+    );
     this.linkPage = database.prepare(`SELECT company_key AS companyKey, source_id AS sourceId
       FROM company_board_link WHERE (company_key, source_id) > (?, ?) ORDER BY company_key, source_id LIMIT ?`);
     this.isRead = database.prepare('SELECT 1 AS hit FROM vacancy_source_state WHERE source_id = ?');
@@ -105,7 +122,8 @@ export class BoardLinkBackfill {
   /** One short portion; `done` ends the pass and the next call starts a new one. */
   step(): BoardLinkReport {
     if (this.phase === 'count') return this.countStep();
-    return this.phase === 'placements' ? this.placementStep() : this.recheckStep();
+    if (this.phase === 'placements') return this.placementStep();
+    return this.phase === 'cards' ? this.cardStep() : this.recheckStep();
   }
 
   private countStep(): BoardLinkReport {
@@ -130,13 +148,33 @@ export class BoardLinkBackfill {
       if (!this.isRead.get(sourceId) || this.ownSource.get(row.companyKey)) return [];
       const ref = { ...row, sourceId };
       const verdict = this.judge(ref);
-      return verdict ? [{ ref, verdict }] : [];
+      return verdict ? [{ ref, verdict, evidence: 'placement+name' }] : [];
     });
     this.count(changes);
     this.apply(changes);
     const last = rows[rows.length - 1];
     if (last) this.placementCursor = last.placementId;
-    if (rows.length < this.chunk) this.phase = 'recheck';
+    if (rows.length < this.chunk)
+      this.phase = (this.options.cards ?? 'off') === 'off' ? 'recheck' : 'cards';
+    return this.report(false);
+  }
+
+  /** Companies whose board is known from the collected card alone: no board place was ever added. */
+  private cardStep(): BoardLinkReport {
+    this.cards ??= new CardBoards(this.database, this.chunk);
+    const { rows, last } = this.cards.next();
+    const changes = rows.flatMap(({ companyKey, provider, identity }): Change[] => {
+      const sourceId = atsBoardSourceId(provider as AtsProvider, identity);
+      if (!this.isRead.get(sourceId)) return [];
+      if (this.ownSource.get(companyKey) || this.boardPlace.get(companyKey)) return [];
+      const ref = { companyKey, provider, slug: identity, sourceId };
+      const verdict = this.judge(ref, true);
+      if (!verdict) return [];
+      return [{ ref, verdict, evidence: verdict.kind === 'network' ? 'card' : 'card+name' }];
+    });
+    this.count(changes, true);
+    if (this.options.cards === 'on') this.apply(changes);
+    if (last) this.phase = 'recheck';
     return this.report(false);
   }
 
@@ -151,9 +189,7 @@ export class BoardLinkBackfill {
       const board = boardOfSource(row.sourceId);
       const ref = { ...row, provider: board?.provider ?? '', slug: board?.slug ?? '' };
       return (
-        !this.isRead.get(row.sourceId) ||
-        !this.store.namesOf(ref) ||
-        this.store.adminRefusal(ref) !== null
+        !this.isRead.get(row.sourceId) || !this.store.namesOf(ref) || this.refusal(ref) !== null
       );
     });
     this.remove(lost);
@@ -162,10 +198,15 @@ export class BoardLinkBackfill {
     return rows.length < this.chunk ? this.finish() : this.report(false);
   }
 
-  private judge(ref: BoardRef): BoardLinkVerdict | undefined {
+  /** What people already decided about the pair: the admin, then the check of 22.12. */
+  private refusal(ref: BoardRef): BoardLinkRefusal | null {
+    return this.store.adminRefusal(ref) ?? knownRefusal(ref.companyKey, ref.sourceId);
+  }
+
+  private judge(ref: BoardRef, fromCard = false): BoardLinkVerdict | undefined {
     const names = this.store.namesOf(ref);
     if (!names) return undefined;
-    const refusal = this.store.adminRefusal(ref);
+    const refusal = this.refusal(ref);
     if (refusal) return { refusal };
     const otherCompanies = this.shared?.othersThan(ref.companyKey, ref.sourceId) ?? 0;
     return judgeBoardLink({
@@ -173,10 +214,11 @@ export class BoardLinkBackfill {
       ...names,
       slug: ref.slug,
       otherCompanies,
+      fromCard,
     });
   }
 
-  private count(changes: readonly Change[]): void {
+  private count(changes: readonly Change[], fromCards = false): void {
     const refused = { ...this.totals.refused };
     for (const { verdict } of changes)
       if (verdict.refusal) refused[verdict.refusal] = (refused[verdict.refusal] ?? 0) + 1;
@@ -185,6 +227,7 @@ export class BoardLinkBackfill {
       ...this.totals,
       checked: this.totals.checked + changes.length,
       linked: this.totals.linked + kinds.length,
+      fromCards: this.totals.fromCards + (fromCards ? kinds.length : 0),
       network:
         this.totals.network + kinds.filter(({ verdict }) => verdict.kind === 'network').length,
       refused,
@@ -200,15 +243,9 @@ export class BoardLinkBackfill {
     const writes = differing.filter(({ verdict }) => verdict.kind);
     if (this.options.mode !== 'on' || writes.length === 0) return;
     this.transaction(() => {
-      for (const { ref, verdict } of writes)
+      for (const { ref, verdict, evidence } of writes)
         if (verdict.kind)
-          this.store.write(
-            ref.companyKey,
-            ref.sourceId,
-            verdict.kind,
-            'placement+name',
-            this.now(),
-          );
+          this.store.write(ref.companyKey, ref.sourceId, verdict.kind, evidence, this.now());
     });
     this.totals = { ...this.totals, written: this.totals.written + writes.length };
   }
@@ -240,6 +277,7 @@ export class BoardLinkBackfill {
     const report = { ...this.report(true), ...over };
     this.phase = 'count';
     this.shared = undefined;
+    this.cards = undefined;
     this.placementCursor = 'ats:';
     this.linkCursor = { companyKey: '', sourceId: '' };
     this.totals = EMPTY;

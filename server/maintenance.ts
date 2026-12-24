@@ -497,12 +497,16 @@ const worker = new MaintenanceWorker({
   ...(process.env.OPENQAREER_CAREERS_PRUNE_OFF === '1'
     ? {}
     : { careersPrune: new CareersPruneTicker(new CareersPrune(semanticDatabase)) }),
-  // B910: companies tied to boards already read under a second card; OPENQAREER_BOARD_LINKS=count|on.
+  // B910: companies tied to boards already read under a second card; OPENQAREER_BOARD_LINKS=count|on;
+  // OPENQAREER_BOARD_LINKS_CARDS=count|on adds boards known only from the collected FreeHire cards.
   ...(boardLinks === 'off'
     ? {}
     : {
         boardLinks: new BoardLinkTicker(
-          new BoardLinkBackfill(semanticDatabase, { mode: boardLinks }),
+          new BoardLinkBackfill(semanticDatabase, {
+            mode: boardLinks,
+            cards: boardLinkMode(process.env.OPENQAREER_BOARD_LINKS_CARDS),
+          }),
         ),
       }),
   purgeRecruiters: () => purgeExpiredRecruiters(semanticDatabase, new Date()),
