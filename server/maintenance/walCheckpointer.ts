@@ -1,3 +1,4 @@
+import { DatabaseSync } from 'node:sqlite';
 import { Worker } from 'node:worker_threads';
 
 export type CheckpointMode = 'PASSIVE' | 'TRUNCATE';
@@ -19,6 +20,14 @@ export interface WalCheckpointerLog {
 
 export interface WalCheckpointerOptions {
   readonly run: CheckpointRunner;
+  /**
+   * B878: TRUNCATE на потоке, который сам читает чаще всех: пока идёт сброс, он не начинает
+   * новое чтение. Берётся вместо `run`, когда WAL больше `hereFromMb`.
+   */
+  readonly runHere?: CheckpointRunner;
+  readonly hereFromMb?: number;
+  /** Размер WAL после каждого такта, и когда сбрасывать нечего. */
+  readonly onWalMb?: (walMb: number) => void;
   readonly readWalMb: () => number;
   readonly log: WalCheckpointerLog;
   /** Ниже этого размера файла WAL ничего не делается. */
@@ -36,23 +45,26 @@ const MIN_WAL_MB = 256;
 const BUSY_LOG_EVERY = 10;
 const PAGE_BYTES = 4_096;
 const TRUNCATE_MAX_REST_MB = 20;
+const HERE_FROM_MB = 512;
 
 async function attemptCheckpoint(
-  run: CheckpointRunner,
+  options: WalCheckpointerOptions,
   now: () => number,
-  pageBytes: number,
-  truncateMaxRestMb: number,
+  walMb: number,
 ) {
-  const timed = async (mode: CheckpointMode) => {
+  const { run, runHere, pageBytes = PAGE_BYTES, hereFromMb = HERE_FROM_MB } = options;
+  const truncateMaxRestMb = options.truncateMaxRestMb ?? TRUNCATE_MAX_REST_MB;
+  const truncateRun = (walMb > hereFromMb ? runHere : undefined) ?? run;
+  const timed = async (mode: CheckpointMode, runner: CheckpointRunner) => {
     const at = now();
-    const result = await run(mode);
+    const result = await runner(mode);
     return { result, ms: now() - at };
   };
-  const { result: passive, ms: passiveMs } = await timed('PASSIVE');
+  const { result: passive, ms: passiveMs } = await timed('PASSIVE', run);
   const restMb = ((passive.log - passive.checkpointed) * pageBytes) / 1_048_576;
   // TRUNCATE держит блокировку записи, пока переносит остаток: к нему идём, когда переносить почти нечего.
   if (restMb > truncateMaxRestMb) return { passive, passiveMs, restMb };
-  const { result: truncate, ms: truncateMs } = await timed('TRUNCATE');
+  const { result: truncate, ms: truncateMs } = await timed('TRUNCATE', truncateRun);
   return { passive, passiveMs, restMb, truncate, truncateMs };
 }
 
@@ -69,24 +81,23 @@ async function attemptCheckpoint(
 export function createWalCheckpointer(options: WalCheckpointerOptions): { tick(): Promise<void> } {
   const minWalMb = options.minWalMb ?? MIN_WAL_MB;
   const busyLogEvery = options.busyLogEvery ?? BUSY_LOG_EVERY;
-  const pageBytes = options.pageBytes ?? PAGE_BYTES;
-  const truncateMaxRestMb = options.truncateMaxRestMb ?? TRUNCATE_MAX_REST_MB;
   const now = options.now ?? Date.now;
   let running = false;
   let busyStreak = 0;
-  const attempt = () => attemptCheckpoint(options.run, now, pageBytes, truncateMaxRestMb);
   return {
     async tick(): Promise<void> {
       if (running) return;
       const before = options.readWalMb();
-      if (before < minWalMb) {
+      if (!(before >= minWalMb)) {
         busyStreak = 0;
+        options.onWalMb?.(before);
         return;
       }
       running = true;
       const startedAt = now();
       try {
-        const { passive, passiveMs, restMb, truncate, truncateMs } = await attempt();
+        const outcome = await attemptCheckpoint(options, now, before);
+        const { passive, passiveMs, restMb, truncate, truncateMs } = outcome;
         const truncated = truncate !== undefined && truncate.busy === 0;
         busyStreak = truncated ? 0 : busyStreak + 1;
         if (truncated || busyStreak % busyLogEvery === 1) {
@@ -111,6 +122,7 @@ export function createWalCheckpointer(options: WalCheckpointerOptions): { tick()
         );
       } finally {
         running = false;
+        options.onWalMb?.(options.readWalMb());
       }
     },
   };
@@ -125,6 +137,27 @@ const row = db.prepare('PRAGMA wal_checkpoint(' + workerData.mode + ')').get();
 db.close();
 parentPort.postMessage({ busy: Number(row.busy), log: Number(row.log), checkpointed: Number(row.checkpointed) });
 `;
+
+/** Контрольная точка на вызывающем потоке: ждёт чужих читателей не дольше `busyMs`. */
+export function checkpointOnThisThread(databasePath: string, busyMs = 250): CheckpointRunner {
+  return async (mode) => {
+    const database = new DatabaseSync(databasePath);
+    try {
+      database.exec(`PRAGMA busy_timeout = ${busyMs}`);
+      const row = database.prepare(`PRAGMA wal_checkpoint(${mode})`).get() as Record<
+        keyof CheckpointResult,
+        unknown
+      >;
+      return {
+        busy: Number(row.busy),
+        log: Number(row.log),
+        checkpointed: Number(row.checkpointed),
+      };
+    } finally {
+      database.close();
+    }
+  };
+}
 
 /** Контрольная точка отдельным потоком со своим соединением: цикл событий не ждёт переноса кадров. */
 export function checkpointInWorker(databasePath: string, busyMs = 250): CheckpointRunner {

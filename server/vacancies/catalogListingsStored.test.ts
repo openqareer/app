@@ -1,3 +1,4 @@
+import { readWorkerStats } from '../data/readInWorker';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -100,6 +101,22 @@ describe('stored catalog listings (PRB-041)', () => {
     expect(
       store.loadCatalogListings().find((listing) => listing.role === 'accountant')?.count,
     ).toBe(3);
+  });
+
+  it('counts clusters on a file database in windows, each in its own short read (B878)', async () => {
+    // Прод 23.12: одно чтение на 337–356 с раз в 15 минут не давало WAL начаться заново.
+    const { store } = openStore();
+    store.saveClusters([
+      ...listingClusters(['Бухгалтер', 'Бухгалтер', 'Бухгалтер', 'Юрист']),
+      { ...sampleCluster, id: 'cluster-closed', status: 'archived' as const },
+    ]);
+    const before = readWorkerStats().started;
+    const totals = await store.recomputeCatalogTotalsInSlices('2026-12-24T10:00:00.000Z', {
+      workerSliceRows: 2,
+    });
+    expect(totals.clusters).toBe(4);
+    // Три окна по два кластера, список мест и число карточек.
+    expect(readWorkerStats().started - before).toBe(5);
   });
 
   it('reads totals and listings in a worker thread on a file database (B641)', async () => {
