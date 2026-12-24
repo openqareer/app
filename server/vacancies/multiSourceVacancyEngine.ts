@@ -910,7 +910,7 @@ export class MultiSourceVacancyEngine {
     const oldestPublishedAt = new Date(
       nowMs - MAX_VACANCY_AGE_DAYS * 24 * 60 * 60 * 1000,
     ).toISOString();
-    this.pool.prune(Array.from(this.sources.keys()), oldestPublishedAt);
+    this.pool.prune(Array.from(this.sources.keys()));
     this.pruneClusters(oldestPublishedAt);
   }
 

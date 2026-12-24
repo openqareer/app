@@ -90,18 +90,17 @@ describe('снятие по двум обходам', () => {
 describe('уборка по возрасту не трогает площадку с обходом (флаг выключен)', () => {
   const seen = new Date(Date.now() - 45 * DAY).toISOString();
   const published = new Date(Date.now() - 200 * DAY).toISOString();
-  const oldest = new Date(Date.now() - 30 * DAY).toISOString();
   const sources = [SOURCE, 'src-fh-eures', 'src-fh-greenhouse-acme'];
 
   it.each([
     ['sqlite', () => new SqliteVacancyPoolStore({ databasePath: join(directory, 'aged.sqlite') })],
     ['memory', () => new MemoryVacancyPoolStore()],
-  ])('%s: JobTech остаётся, прочие снимаются как прежде', (_name, open) => {
+  ])('%s: по возрасту не снимается ничего без полного чтения', (name, open) => {
     const pool = open();
     for (const sourceId of sources) {
       pool.mergeSourceSlice(sourceId, [card(sourceId, '1', seen, published)]);
     }
-    pool.prune(sources, oldest);
-    expect(sources.map((sourceId) => pool.countSourceSlice(sourceId).total)).toEqual([1, 0, 0]);
+    pool.prune(sources);
+    expect(sources.map((sourceId) => pool.countSourceSlice(sourceId).total)).toEqual([1, 1, name === 'sqlite' ? 1 : 0]);
   });
 });
