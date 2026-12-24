@@ -26,9 +26,9 @@ export const FR_TRAVAILLER_SUISSE: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
-    label: 'Mettre le CV aux attentes de l’annonce',
+    label: 'Adapter votre CV aux attentes de l’annonce',
     href: '/signup',
     note: 'Reprenez les outils, normes et langues demandés, s’ils sont vrais pour vous.',
     signedIn: true,
@@ -46,7 +46,7 @@ export const FR_TRAVAILLER_SUISSE: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Pour un contrat d’un an ou plus, il est valable cinq ans. Pour un contrat plus court, il suit la durée du contrat. Vous n’avez pas besoin de l’obtenir avant de chercher.',
+          text: 'Pour un contrat à durée indéterminée ou de plus d’un an, il est valable cinq ans. Pour un contrat de plus de trois mois et de moins d’un an, il dure autant que le contrat. Vous n’avez pas besoin de l’obtenir avant de chercher.',
         },
         {
           kind: 'paragraph',
@@ -100,7 +100,7 @@ export const FR_TRAVAILLER_SUISSE: LocalizedGuide = {
         {
           kind: 'example',
           title: 'Comparer à l’heure',
-          text: 'Offre A, Annecy : 2 600 € brut, 35 heures, soit environ 17,10 € de l’heure.\nOffre B, Genève : 4 900 CHF brut, 41 heures, soit environ 27,60 CHF de l’heure.\nDe B, retirez l’assurance maladie, 90 minutes de trajet par jour et le stationnement.',
+          text: 'Offre A, Annecy : 2 600 € brut, 35 heures, soit environ 17,10 € de l’heure.\nOffre B, Genève : 4 900 CHF brut, 41 heures, soit environ 27,60 CHF de l’heure.\nPour B, comptez aussi l’assurance maladie, 90 minutes de trajet par jour et le stationnement.',
           why: 'L’écart horaire est le bon point de départ, pas le montant mensuel.',
         },
       ],

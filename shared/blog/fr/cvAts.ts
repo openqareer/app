@@ -27,12 +27,12 @@ export const FR_CV_ATS: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-17',
-  updatedAt: '2026-12-17',
+  updatedAt: '2026-12-24',
   primaryAction: {
-    label: 'Adapter son CV à une offre',
-    href: '/signup',
-    note: 'La version est construite à partir des faits de votre CV. Aucune sélection n’est promise.',
-    signedIn: true,
+    label: 'Vérifier votre CV',
+    href: '/fr/tools/resume',
+    note: 'Sans inscription, l’éditeur vérifie la structure, les dates et le format pour les ATS, et compare votre CV à une offre.',
+    signedIn: false,
   },
   sections: [
     {

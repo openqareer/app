@@ -18,7 +18,7 @@ export const FR_PROMESSE_EMBAUCHE: LocalizedGuide = {
       caption: 'Offre ou promesse unilatérale',
       head: ['Question', 'Offre de contrat', 'Promesse unilatérale'],
       rows: [
-        ['L’employeur peut-il se retirer ?', 'Tant que vous ne l’avez pas reçue', 'Non'],
+        ['L’employeur peut-il se retirer ?', 'Oui, tant que vous n’avez pas accepté ; si vous l’aviez reçue, des dommages et intérêts sont possibles', 'Non'],
         [
           'S’il se retire après votre accord ?',
           'Licenciement injustifié',
@@ -29,7 +29,7 @@ export const FR_PROMESSE_EMBAUCHE: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Suivre une candidature jusqu’à la signature',
     href: '/signup',
@@ -115,7 +115,7 @@ export const FR_PROMESSE_EMBAUCHE: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Une fois l’offre acceptée ou la promesse reçue, son retrait est traité comme un licenciement sans cause réelle et sérieuse. Rassemblez les mails, les dates et ce que vous avez perdu, par exemple un poste quitté. Un avocat, un syndicat ou un point-justice peut vous dire s’il faut saisir le conseil de prud’hommes.',
+          text: 'Une fois l’offre acceptée ou la promesse reçue, son retrait est traité comme un licenciement sans cause réelle et sérieuse. Rassemblez les mails, les dates et ce que vous avez perdu, par exemple un poste quitté. Si une offre est retirée avant votre acceptation, vous pouvez seulement demander des dommages et intérêts, à condition de prouver un préjudice. Un avocat, un syndicat ou un point-justice peut vous dire s’il faut saisir le conseil de prud’hommes.',
         },
       ],
       action: {

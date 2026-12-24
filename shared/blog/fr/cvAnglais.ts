@@ -27,7 +27,7 @@ export const FR_CV_ANGLAIS: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Adapter le CV à une offre en anglais',
     href: '/signup',
@@ -53,7 +53,7 @@ export const FR_CV_ANGLAIS: LocalizedGuide = {
     {
       id: 'diplomes',
       title: 'Expliquer les diplômes',
-      symptom: '« BTS » n’évoque qu’un groupe de musique coréen.',
+      symptom: 'Pour un recruteur anglophone, « BTS » évoque surtout un groupe de K-pop.',
       blocks: [
         {
           kind: 'table',
@@ -101,7 +101,7 @@ export const FR_CV_ANGLAIS: LocalizedGuide = {
       action: {
         label: 'Comparer votre CV aux exigences d’une annonce anglaise',
         href: '/signup',
-        note: 'Les mots de l’offre que votre CV ne contient pas sont listés.',
+        note: 'Les exigences de l’offre absentes de votre CV sont listées.',
         signedIn: true,
       },
     },

@@ -26,11 +26,11 @@ export const FR_REFUSER_OFFRE: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Continuer la recherche avec une liste à jour',
     href: '/signup',
-    note: 'Les offres refusées sortent de votre suivi, et les nouvelles restent visibles.',
+    note: 'Archivez les offres refusées et gardez à l’écran celles qui restent ouvertes.',
     signedIn: true,
   },
   sections: [
@@ -62,7 +62,7 @@ export const FR_REFUSER_OFFRE: LocalizedGuide = {
         {
           kind: 'example',
           title: 'Refus à cause du salaire',
-          text: 'Bonjour Monsieur Koné,\nMerci pour l’offre. À 29 000 €, je ne peux pas l’accepter, même si l’équipe m’a beaucoup plu. Si le budget évolue, je serai content d’en reparler.\nBien cordialement, Sonia Weber',
+          text: 'Bonjour Monsieur Koné,\nMerci pour l’offre. À 29 000 €, je ne peux pas l’accepter, même si l’équipe m’a beaucoup plu. Si le budget évolue, je serai contente d’en reparler.\nBien cordialement, Sonia Weber',
           why: 'Laisse la porte ouverte sur un point précis.',
         },
         {
@@ -112,7 +112,7 @@ export const FR_REFUSER_OFFRE: LocalizedGuide = {
       action: {
         label: 'Comparer deux propositions point par point',
         href: '/signup',
-        note: 'Contrat, salaire, lieu et tâches, côte à côte, à partir des deux annonces.',
+        note: 'Salaire, primes, format de travail et avantages de vos offres, côte à côte.',
         signedIn: true,
       },
     },
@@ -122,7 +122,7 @@ export const FR_REFUSER_OFFRE: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Ne critiquez ni le manager ni le salaire des autres. Dans un métier où tout le monde se croise, la personne refusée aujourd’hui sera peut-être votre cliente l’an prochain. Si quelqu’un de votre entourage convient au poste, proposez son nom avec son accord.',
+          text: 'Ne critiquez ni le manager ni le salaire des autres. Dans un métier où tout le monde se croise, la personne à qui vous dites non aujourd’hui sera peut-être votre cliente l’an prochain. Si quelqu’un de votre entourage convient au poste, proposez son nom avec son accord.',
         },
       ],
     },
