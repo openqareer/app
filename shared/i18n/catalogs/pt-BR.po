@@ -1608,6 +1608,10 @@ msgid "Эксплуатация учтена."
 msgstr "A operação está abordada."
 
 #. js-lingui-explicit-id
+msgid "Из раздела «Языки» вашего профиля"
+msgstr "Da seção “Idiomas” do seu perfil"
+
+#. js-lingui-explicit-id
 msgid "дата проверки"
 msgstr "data do teste"
 
@@ -2964,6 +2968,14 @@ msgid "Переписка не прочиталась."
 msgstr "Não foi possível ler as mensagens."
 
 #. js-lingui-explicit-id
+msgid "Отклик не найден."
+msgstr "Candidatura não encontrada."
+
+#. js-lingui-explicit-id
+msgid "Отправленный отклик не удаляется. Его можно убрать в архив."
+msgstr "Uma candidatura enviada não é excluída. Você pode arquivá-la."
+
+#. js-lingui-explicit-id
 msgid "Интервью не найдено."
 msgstr "Entrevista não encontrada."
 
@@ -2986,10 +2998,6 @@ msgstr "O número de itens mudou depois da prévia"
 #. js-lingui-explicit-id
 msgid "Метка не найдена."
 msgstr "Etiqueta não encontrada."
-
-#. js-lingui-explicit-id
-msgid "Отклик не найден."
-msgstr "Candidatura não encontrada."
 
 #. js-lingui-explicit-id
 msgid "Период задан в обратном порядке"
@@ -9984,16 +9992,16 @@ msgid "Загружаем анкету"
 msgstr "Carregando o formulário"
 
 #. js-lingui-explicit-id
-msgid "Ответы скопированы: вставьте их в открытом чате hh.ru"
-msgstr "Respostas copiadas. Cole no chat do hh.ru aberto"
-
-#. js-lingui-explicit-id
 msgid "Отправить анкету"
 msgstr "Enviar respostas"
 
 #. js-lingui-explicit-id
 msgid "Отправка"
 msgstr "Envio"
+
+#. js-lingui-explicit-id
+msgid "отправляется"
+msgstr "enviando"
 
 #. js-lingui-explicit-id
 msgid "Письмо"
@@ -11134,6 +11142,10 @@ msgstr "O hh.ru não oferece este currículo para a candidatura. Escolha outro."
 #. js-lingui-explicit-id
 msgid "Анкета не загрузилась."
 msgstr "O formulário não carregou."
+
+#. js-lingui-explicit-id
+msgid "Ответ не отправлен. Текст сохранён."
+msgstr "Sua resposta não foi enviada. O texto está salvo."
 
 #. js-lingui-explicit-id
 msgid "Ответы не отправились. Повторите."
@@ -19496,20 +19508,12 @@ msgid "Вы:"
 msgstr "Você:"
 
 #. js-lingui-explicit-id
-msgid "Ответ не отправлен. Текст сохранён."
-msgstr "Sua resposta não foi enviada. O texto está salvo."
-
-#. js-lingui-explicit-id
 msgid "Открыть сообщение"
 msgstr "Abrir mensagem"
 
 #. js-lingui-explicit-id
 msgid "Отправить ещё раз"
 msgstr "Enviar de novo"
-
-#. js-lingui-explicit-id
-msgid "отправляется"
-msgstr "enviando"
 
 #. js-lingui-explicit-id
 msgid "Переписка"
@@ -19646,6 +19650,18 @@ msgstr "alvo"
 #. js-lingui-explicit-id
 msgid "Число вакансий появится, когда подборка догрузится."
 msgstr "O número de vagas aparece quando suas vagas recomendadas carregarem."
+
+#. js-lingui-explicit-id
+msgid "«{name}» и вся его история исчезнут навсегда."
+msgstr "“{name}” e todo o histórico serão excluídos para sempre."
+
+#. js-lingui-explicit-id
+msgid "Не получилось удалить. Повторите."
+msgstr "Não foi possível excluir. Tente novamente."
+
+#. js-lingui-explicit-id
+msgid "Удалить отклик?"
+msgstr "Excluir candidatura?"
 
 #. js-lingui-explicit-id
 msgid "{count, plural, one {# отказ} few {# отказа} many {# отказов} other {# отказа}}: что поправить"

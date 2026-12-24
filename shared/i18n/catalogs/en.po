@@ -1608,6 +1608,10 @@ msgid "Эксплуатация учтена."
 msgstr "Operations are covered."
 
 #. js-lingui-explicit-id
+msgid "Из раздела «Языки» вашего профиля"
+msgstr "From the Languages section of your profile"
+
+#. js-lingui-explicit-id
 msgid "дата проверки"
 msgstr "test date"
 
@@ -2964,6 +2968,14 @@ msgid "Переписка не прочиталась."
 msgstr "Couldn’t read the messages."
 
 #. js-lingui-explicit-id
+msgid "Отклик не найден."
+msgstr "Application not found."
+
+#. js-lingui-explicit-id
+msgid "Отправленный отклик не удаляется. Его можно убрать в архив."
+msgstr "A sent application can't be deleted. You can move it to the archive."
+
+#. js-lingui-explicit-id
 msgid "Интервью не найдено."
 msgstr "Interview not found."
 
@@ -2986,10 +2998,6 @@ msgstr "The number of items changed after the preview"
 #. js-lingui-explicit-id
 msgid "Метка не найдена."
 msgstr "Label not found."
-
-#. js-lingui-explicit-id
-msgid "Отклик не найден."
-msgstr "Application not found."
 
 #. js-lingui-explicit-id
 msgid "Период задан в обратном порядке"
@@ -9984,16 +9992,16 @@ msgid "Загружаем анкету"
 msgstr "Loading the form"
 
 #. js-lingui-explicit-id
-msgid "Ответы скопированы: вставьте их в открытом чате hh.ru"
-msgstr "Answers copied. Paste them into the open hh.ru chat"
-
-#. js-lingui-explicit-id
 msgid "Отправить анкету"
 msgstr "Send answers"
 
 #. js-lingui-explicit-id
 msgid "Отправка"
 msgstr "Send"
+
+#. js-lingui-explicit-id
+msgid "отправляется"
+msgstr "sending"
 
 #. js-lingui-explicit-id
 msgid "Письмо"
@@ -11134,6 +11142,10 @@ msgstr "hh.ru doesn’t offer this resume for the application. Choose another."
 #. js-lingui-explicit-id
 msgid "Анкета не загрузилась."
 msgstr "The form didn’t load."
+
+#. js-lingui-explicit-id
+msgid "Ответ не отправлен. Текст сохранён."
+msgstr "Your reply wasn’t sent. The text is saved."
 
 #. js-lingui-explicit-id
 msgid "Ответы не отправились. Повторите."
@@ -19496,20 +19508,12 @@ msgid "Вы:"
 msgstr "You:"
 
 #. js-lingui-explicit-id
-msgid "Ответ не отправлен. Текст сохранён."
-msgstr "Your reply wasn’t sent. The text is saved."
-
-#. js-lingui-explicit-id
 msgid "Открыть сообщение"
 msgstr "Open message"
 
 #. js-lingui-explicit-id
 msgid "Отправить ещё раз"
 msgstr "Send again"
-
-#. js-lingui-explicit-id
-msgid "отправляется"
-msgstr "sending"
 
 #. js-lingui-explicit-id
 msgid "Переписка"
@@ -19646,6 +19650,18 @@ msgstr "target"
 #. js-lingui-explicit-id
 msgid "Число вакансий появится, когда подборка догрузится."
 msgstr "The number of jobs will appear once your job matches load."
+
+#. js-lingui-explicit-id
+msgid "«{name}» и вся его история исчезнут навсегда."
+msgstr "“{name}” and its entire history will be deleted permanently."
+
+#. js-lingui-explicit-id
+msgid "Не получилось удалить. Повторите."
+msgstr "Couldn't delete. Try again."
+
+#. js-lingui-explicit-id
+msgid "Удалить отклик?"
+msgstr "Delete application?"
 
 #. js-lingui-explicit-id
 msgid "{count, plural, one {# отказ} few {# отказа} many {# отказов} other {# отказа}}: что поправить"

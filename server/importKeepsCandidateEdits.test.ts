@@ -130,6 +130,17 @@ async function setup() {
       },
       profile: { ...profile, ...overrides },
     });
+  const hh = (text: string) =>
+    send('POST', '/api/v1/candidate/resume/import', {
+      text,
+      source: 'hh',
+      sourceReceipt: {
+        platform: 'hh',
+        accessMode: 'native_session_snapshot',
+        sourceUrl: 'https://hh.ru/resume/synthetic949',
+        capturedAt: '2026-09-23T12:00:00.000Z',
+      },
+    });
   const file = (text: string) =>
     send('POST', '/api/v1/candidate/resume/import', { text, source: 'pdf', fileName: 'resume.pdf' });
   const edit = (change: (current: ResumeDraft) => ResumeDraft) =>
@@ -144,7 +155,10 @@ async function setup() {
     snapshot().memory.find((fact) => fact.statement === statement)!.id;
   const change = (statement: string, next: { action: 'delete' } | { action: 'correct'; statement: string }) =>
     store.changeMemory(candidate.id, factId(statement), next);
-  return { store, id: candidate.id, linkedin, file, edit, draft, facts, lines, factId, change };
+  /** Черновик мимо «Истории»: так выглядят записи, вернувшиеся в профиль до неё. */
+  const settle = (next: (current: ResumeDraft) => ResumeDraft) =>
+    store.saveResumeDraft(candidate.id, next(draft()), snapshot().resume!.evidenceSnapshot);
+  return { store, id: candidate.id, linkedin, hh, settle, file, edit, draft, facts, lines, factId, change };
 }
 
 const editPlace = (employer: string, patch: object) => (current: ResumeDraft) => ({
@@ -428,5 +442,190 @@ describe('B949: правка кандидата важнее файла резю
     expect(t.lines(employer!)).toHaveLength(3);
     await t.file(FILE('Руководитель проектов', 'Открыл второй цех.'));
     expect(t.draft().experience.map((entry) => entry.title)).toEqual(['Директор проектов']);
+  });
+});
+
+describe('B949: запись, которая стоит в профиле, импорт не убирает из-за снятого факта', () => {
+  const lists = {
+    skills: ['Docker', 'Kafka'],
+    education: [{ institution: 'Lisbon Technical University', qualification: 'MSc Physics', endDate: '2009' }],
+    languages: [{ name: 'Portuguese', cefr: 'B2' }],
+    projects: [project],
+    certifications: [{ name: 'Cloud Architect', issuer: 'Contoso Academy' }],
+    courses: [{ name: 'Systems Thinking', institution: 'Open School' }],
+  };
+  const FACTS = {
+    skills: 'Kafka',
+    education: 'Lisbon Technical University, MSc Physics, 2009',
+    languages: 'Portuguese — B2',
+    projects: 'Atlas — Moved billing to the cloud.',
+    certifications: 'Cloud Architect — Contoso Academy',
+  } as const;
+  type Listed = keyof typeof FACTS;
+  const SECTIONS = Object.keys(FACTS) as Listed[];
+  type Named = { id: string; name?: string; institution?: string; evidenceMemoryId?: string };
+  const listOf = (draft: ResumeDraft, section: Listed) => (draft[section] ?? []) as unknown as Named[];
+  const names = (draft: ResumeDraft, section: Listed) =>
+    listOf(draft, section).map((item) => item.name ?? item.institution);
+  /** Запись стоит в профиле, а её прежний факт снят: на снятый факт запись не ссылается. */
+  const standing = (section: Listed) => (current: ResumeDraft) => ({
+    ...current,
+    [section]: listOf(current, section).map(({ evidenceMemoryId: _gone, ...item }) =>
+      section === 'education' || section === 'languages' ? { ...item, evidenceMemoryId: `earlier-${item.id}` } : item,
+    ),
+  });
+
+  it.each(SECTIONS)('LinkedIn прислал её снова: %s на месте', async (section) => {
+    const t = await setup();
+    await t.linkedin(lists);
+    const before = names(t.draft(), section);
+    t.change(FACTS[section], { action: 'delete' });
+    t.settle(standing(section));
+    await t.linkedin({ ...lists, ...CHANGED });
+    expect(names(t.draft(), section)).toEqual(before);
+    await t.linkedin({ ...lists, headline: 'Third headline' });
+    expect(names(t.draft(), section)).toEqual(before);
+  });
+
+  it.each(SECTIONS)('факт снят последним: %s уходит и не возвращается', async (section) => {
+    const t = await setup();
+    await t.linkedin(lists);
+    const before = names(t.draft(), section);
+    t.change(FACTS[section], { action: 'delete' });
+    await t.linkedin({ ...lists, ...CHANGED });
+    expect(names(t.draft(), section)).toHaveLength(before.length - 1);
+    await t.linkedin({ ...lists, headline: 'Third headline' });
+    expect(names(t.draft(), section)).toHaveLength(before.length - 1);
+  });
+
+  it('курс без факта остаётся, убранный кандидатом не возвращается', async () => {
+    const t = await setup();
+    await t.linkedin(lists);
+    await t.linkedin({ ...lists, ...CHANGED });
+    expect(t.draft().courses).toHaveLength(1);
+    await t.edit((current) => ({ ...current, courses: [] }));
+    await t.linkedin({ ...lists, headline: 'Third headline' });
+    expect(t.draft().courses ?? []).toHaveLength(0);
+  });
+
+  it('«О себе», которое стоит в профиле, снятый факт с тем же текстом не стирает', async () => {
+    const t = await setup();
+    await t.linkedin(lists);
+    t.change(profile.about, { action: 'delete' });
+    t.settle((current) => ({
+      ...current,
+      candidate: { ...current.candidate, aboutMemoryId: undefined },
+    }));
+    await t.linkedin({ ...lists, headline: 'SVP Technology' });
+
+    expect(t.draft().candidate.about).toBe(profile.about);
+  });
+
+  it('источник прислал «О себе», которое кандидат снял раньше: в профиле остаётся нынешнее', async () => {
+    const t = await setup();
+    await t.linkedin({ ...lists, about: 'Text the candidate deleted.' });
+    t.change('Text the candidate deleted.', { action: 'delete' });
+    t.settle((current) => ({
+      ...current,
+      candidate: { ...current.candidate, about: 'Standing text.', aboutMemoryId: undefined },
+    }));
+    await t.linkedin({ ...lists, about: 'Text the candidate deleted.', headline: 'SVP Technology' });
+
+    expect(t.draft().candidate.about).toBe('Standing text.');
+  });
+
+  it('снятое кандидатом не возвращается по более ранней редакции той же записи', async () => {
+    const t = await setup();
+    await t.linkedin(lists);
+    await t.linkedin({ ...lists, languages: [{ name: 'Portuguese', cefr: 'C1' }] });
+    t.change('Portuguese — C1', { action: 'delete' });
+    for (const headline of ['Third headline', 'Fourth headline']) {
+      await t.linkedin({ ...lists, headline, languages: [{ name: 'Portuguese', cefr: 'C1' }] });
+      expect(t.draft().languages).toEqual([]);
+    }
+  });
+
+  it('снятое прежним импортом возвращается следующим', async () => {
+    const t = await setup();
+    await t.linkedin(lists);
+    t.change('Kafka', { action: 'delete' });
+    t.settle(standing('skills'));
+    const before = t.draft();
+    const after = { ...before, skills: before.skills!.filter((skill) => skill.name !== 'Kafka') };
+    t.settle(() => after);
+    t.store.profileChangeLog.recordDraftChanges(t.id, before, after, 'import');
+    await t.linkedin({ ...lists, ...CHANGED });
+
+    expect(names(t.draft(), 'skills')).toEqual(['Docker', 'Kafka']);
+  });
+
+  it('«Вернуть» на снятом импортом держит запись, даже если её факт удалён', async () => {
+    const t = await setup();
+    await t.linkedin(lists);
+    t.change('Kafka', { action: 'delete' });
+    await t.linkedin({ ...lists, ...CHANGED });
+    const entry = t.store.profileChangeLog
+      .list(t.id, 0, 50)
+      .entries.find((change) => change.label === 'Kafka' && change.actor === 'import' && !change.applied)!;
+    await revertProfileChange(t.store, t.id, entry.id, async () => {
+      throw new Error('no career command here');
+    });
+    expect(names(t.draft(), 'skills')).toContain('Kafka');
+    await t.linkedin({ ...lists, headline: 'Third headline' });
+    expect(names(t.draft(), 'skills')).toContain('Kafka');
+    await t.linkedin({ ...lists, skills: ['Docker'], headline: 'Fourth headline' });
+    expect(names(t.draft(), 'skills')).toContain('Kafka');
+  });
+
+  const RESUME = (note: string) =>
+    [
+      'Смирнова Ольга',
+      'Опыт работы',
+      'ООО «Северная Верфь», Мурманск — Руководитель проектов',
+      'Март 2019 — настоящее время',
+      note,
+      'Навыки',
+      'Сварка, Пайка',
+    ].join('\n');
+
+  it.each(['hh', 'file'] as const)('%s: навык на месте, хотя его прежний факт снят', async (source) => {
+    const t = await setup();
+    await t[source](RESUME('Вёл портфель проектов.'));
+    expect(names(t.draft(), 'skills')).toEqual(['Сварка', 'Пайка']);
+    t.change('Пайка', { action: 'delete' });
+    t.settle(standing('skills'));
+    await t[source](RESUME('Запустил учебный центр сварщиков.'));
+
+    expect(names(t.draft(), 'skills')).toEqual(['Сварка', 'Пайка']);
+  });
+
+  it('контакты: своя ссылка и телефон остаются, повтор Telegram и LinkedIn не двоится', async () => {
+    const t = await setup();
+    await t.linkedin();
+    await t.edit((current) => ({
+      ...current,
+      candidate: {
+        ...current.candidate,
+        contact: {
+          ...current.candidate.contact,
+          phone: '+351 000 000 000',
+          links: ['https://github.com/jordan-synthetic', 't.me/jordan_synthetic', 'www.linkedin.com/in/jordan-synthetic'],
+        },
+      },
+    }));
+    await t.linkedin({
+      ...CHANGED,
+      contact: {
+        links: ['https://jordan.example.com/'],
+        telegram: 'https://t.me/jordan_synthetic',
+        linkedinUrl: 'https://www.linkedin.com/in/jordan-synthetic/',
+      },
+    });
+
+    expect(t.draft().candidate.contact).toMatchObject({
+      phone: '+351 000 000 000',
+      links: ['https://jordan.example.com/', 'https://github.com/jordan-synthetic'],
+      telegram: 'https://t.me/jordan_synthetic',
+    });
   });
 });

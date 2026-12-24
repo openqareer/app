@@ -22,8 +22,9 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock('./data/hhChatQuestionnaireApi', () => api);
 
-const opened = vi.hoisted(() => vi.fn(async () => true));
-vi.mock('../../../services/desktop/openExternalLink', () => ({ openExternalLink: opened }));
+const chat = vi.hoisted(() => ({ getApplicationChat: vi.fn(), askChatReply: vi.fn() }));
+vi.mock('./data/applicationChatApi', () => chat);
+vi.mock('./hh/hhChatPoller', () => ({ requestHhChatStep: vi.fn() }));
 
 const { ChatFormScreen } = await import('./ChatFormScreen');
 
@@ -58,14 +59,19 @@ const FORM: HhChatQuestionnaire = {
 };
 
 let view: Mounted | null = null;
-const writeText = vi.fn(async () => undefined);
+const IDLE = { connected: true, chat: null, reply: null, opening: null };
 beforeEach(() => {
-  vi.stubGlobal('navigator', { clipboard: { writeText } });
+  chat.getApplicationChat.mockResolvedValue(IDLE);
+  chat.askChatReply.mockImplementation(async (_id: string, text: string) => ({
+    ...IDLE,
+    reply: { text, state: 'pending' },
+  }));
   api.getChatQuestionnaire.mockResolvedValue(FORM);
   api.saveChatAnswers.mockImplementation(async () => FORM);
   api.markChatSubmitted.mockResolvedValue(undefined);
 });
 afterEach(() => {
+  vi.useRealTimers();
   view?.unmount();
   vi.clearAllMocks();
 });
@@ -107,27 +113,49 @@ describe('B807: o04t — анкета из чата hh.ru', () => {
     expect(tabs).toEqual(['Резюме', 'Письмо', 'Анкета', 'Отправка']);
   });
 
-  it('отправляет только по кнопке кандидата: копирует ответы и открывает чат', async () => {
+  it('B947: одна кнопка отправляет ответы в чат hh.ru, повторно не нажимается', async () => {
     view = mount(<ChatFormScreen applicationId="a1" />);
     await flush();
     const fields = [...view.container.querySelectorAll('textarea')];
     type(fields[2]!, 'Через месяц');
     type(fields[3]!, 'Да, нанимала двух тимлидов');
     expect(view.container.querySelector('h2')?.textContent).toBe('4 ответа из 4 готовы');
-    expect(api.markChatSubmitted).not.toHaveBeenCalled();
-    const send = buttons('Отправить анкету')[0]!;
-    expect(send.disabled).toBe(false);
-    click(send);
+    expect(chat.askChatReply).not.toHaveBeenCalled();
+    click(buttons('Отправить анкету')[0]!);
     await flush();
     await flush();
-    expect(writeText).toHaveBeenCalledWith(
+    expect(chat.askChatReply).toHaveBeenCalledTimes(1);
+    expect(chat.askChatReply).toHaveBeenCalledWith(
+      'a1',
       expect.stringContaining('Когда готовы выйти на работу?\nЧерез месяц'),
     );
-    expect(opened).toHaveBeenCalledWith('https://chatik.hh.ru/chat/4512345');
-    expect(api.markChatSubmitted).toHaveBeenCalledWith('a1');
-    expect(view.container.textContent).toContain(
-      'Ответы скопированы: вставьте их в открытом чате hh.ru',
-    );
+    expect(buttons('Отправить анкету').every((button) => button.disabled)).toBe(true);
+    expect(view.container.textContent).toContain('отправляется');
+    expect(api.markChatSubmitted).not.toHaveBeenCalled();
+  });
+
+  it('B947: после доставки кнопка не оживает, пока анкета не перечитана', async () => {
+    vi.useFakeTimers();
+    const tick = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+    view = mount(<ChatFormScreen applicationId="a1" />);
+    await tick(0);
+    const fields = [...view.container.querySelectorAll('textarea')];
+    type(fields[2]!, 'Через месяц');
+    type(fields[3]!, 'Да');
+    click(buttons('Отправить анкету')[0]!);
+    await tick(0);
+    await tick(5000);
+    expect(buttons('Отправить анкету').every((button) => button.disabled)).toBe(true);
+  });
+
+  it('B947: неудачная отправка видна и даёт повторить', async () => {
+    const text = FORM.answers
+      .map((answer, index) => `${FORM.questions[index]!.text}\n${answer.text}`)
+      .join('\n\n');
+    chat.getApplicationChat.mockResolvedValue({ ...IDLE, reply: { text, state: 'failed' } });
+    view = mount(<ChatFormScreen applicationId="a1" />);
+    await flush();
+    expect(view.container.textContent).toContain('Ответ не отправлен. Текст сохранён.');
   });
 
   it('без анкеты в чате не оставляет тупика', async () => {

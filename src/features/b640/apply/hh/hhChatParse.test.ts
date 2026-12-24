@@ -140,9 +140,61 @@ describe('B807 chatQuestionnaire', () => {
     expect(chatQuestionnaire(body, '1')).toBeNull();
   });
 
-  it('needs at least two questions from the employer', () => {
-    expect(chatQuestionnaire(chatJson([employer('Удобно созвониться завтра?')]), '1')).toBeNull();
+  it('B947: берёт и один вопрос обычным сообщением, но не вопросы кандидата', () => {
+    expect(
+      chatQuestionnaire(chatJson([employer('Удобно созвониться завтра?')]), '1'),
+    ).toMatchObject({ questions: [{ text: 'Удобно созвониться завтра?' }] });
     expect(chatQuestionnaire(chatJson([applicant('Опыт?\nКоманда?')]), '1')).toBeNull();
+    expect(chatQuestionnaire(chatJson([employer('Спасибо за отклик.')]), '1')).toBeNull();
+  });
+
+  it('B947: собирает вопросы нескольких сообщений после ответа кандидата, одним списком', () => {
+    const robot = {
+      text: 'Здравствуйте! Какие у вас зарплатные ожидания (руб. на руки)? Ждём ответ.',
+      creationTime: '2026-11-13T11:00:00.000+03:00',
+      participantId: '38000001-EMPLOYER_USER',
+    };
+    const body = chatJson([
+      employer('Где живёте?'),
+      applicant('Москва.'),
+      robot,
+      employer('Когда готовы выйти?', '2026-11-13T12:00:00.000+03:00'),
+    ]);
+    expect(chatQuestionnaire(body, '1')).toMatchObject({
+      receivedAt: '2026-11-13T09:00:00.000Z',
+      questions: [
+        { text: 'Какие у вас зарплатные ожидания (руб. на руки)?' },
+        { text: 'Когда готовы выйти?' },
+      ],
+    });
+  });
+
+  it('B947: сообщения робота RocketCloud — один вопрос', () => {
+    const body = chatJson([
+      applicant('Сопроводительное письмо.', '2026-12-24T11:16:03.000+03:00'),
+      employer(
+        'Здравствуйте!\nСпасибо за интерес к вакансии. Это займет всего пару минут.',
+        '2026-12-24T11:16:04.049+03:00',
+      ),
+      employer(
+        'Есть ли у вас технический бэкграунд в хостинге, облаках, IT или телекоме?',
+        '2026-12-24T11:16:04.063+03:00',
+      ),
+    ]);
+    expect(chatQuestionnaire(body, '5888900171')?.questions).toEqual([
+      { text: 'Есть ли у вас технический бэкграунд в хостинге, облаках, IT или телекоме?' },
+    ]);
+  });
+
+  it('B947: сводка робота не вопросы, а вопрос рекрутера после неё — вопрос', () => {
+    const body = chatJson([
+      applicant('Да'),
+      employer('Владеете ли вы английским?\nДа\nСпасибо за ответы! Мы передали их работодателю.'),
+      employer('Подскажите, пожалуйста, какие у вас финансовые ожидания?'),
+    ]);
+    expect(chatQuestionnaire(body, '1')?.questions).toEqual([
+      { text: 'Подскажите, пожалуйста, какие у вас финансовые ожидания?' },
+    ]);
   });
 
   it('tells authors apart by resources.participants when ids are bare numbers', () => {
@@ -214,7 +266,7 @@ describe('B807 findChatForms', () => {
     ]);
   });
 
-  it('rereads a chat once it stops being unread and stops at an unexpected answer', async () => {
+  it('rereads a chat last known as unread and stops at an unexpected answer', async () => {
     const urls: string[] = [];
     const read = async (url: string) => {
       urls.push(url);
@@ -248,14 +300,13 @@ describe('B807 findChatForms', () => {
     ]);
   });
 
-  it('never requests a chat with unread messages or with the flag unknown', async () => {
+  it('B947: читает непрочитанный чат сам, первым, и находит в нём вопросы', async () => {
     const topic = { conversationMessagesCount: 2 };
     const list = JSON.stringify({
       applicantNegotiations: {
         topicList: [
-          { ...topic, vacancyId: 1, chatId: 11, hasNewMessages: true },
-          { ...topic, vacancyId: 2, chatId: 12 },
           { ...topic, vacancyId: 3, chatId: 13, hasNewMessages: false },
+          { ...topic, vacancyId: 1, chatId: 11, hasNewMessages: true },
         ],
       },
     });
@@ -264,13 +315,26 @@ describe('B807 findChatForms', () => {
       urls.push(url);
       return url.includes('negotiations') ? list : CHAT;
     };
-    const targets = ['1', '2', '3'].map((id) => ({ applicationId: `a${id}`, hhVacancyId: id }));
-    const { chats } = await findChatForms(targets, read);
-    expect(urls).toEqual(['https://hh.ru/applicant/negotiations', chatDataUrl('13')]);
-    expect(chats[0]).toMatchObject({
-      applicationId: 'a1',
-      sync: { unread: true, history: null },
+    const targets = ['1', '3'].map((id) => ({ applicationId: `a${id}`, hhVacancyId: id }));
+    const { chats, forms } = await findChatForms(targets, read);
+    expect(urls.slice(1)).toEqual([chatDataUrl('11'), chatDataUrl('13')]);
+    expect(forms.map((item) => item.applicationId)).toContain('a1');
+    expect(chats.filter((item) => item.applicationId === 'a1')).toMatchObject([
+      { sync: { unread: true, history: { closed: false } } },
+    ]);
+  });
+
+  it('B947: непрочитанный чат, который не прочитался, остаётся пометкой о новом сообщении', async () => {
+    const list = JSON.stringify({
+      applicantNegotiations: {
+        topicList: [
+          { vacancyId: 1, chatId: 11, conversationMessagesCount: 2, hasNewMessages: true },
+        ],
+      },
     });
+    const read = async (url: string) => (url.includes('negotiations') ? list : null);
+    const { chats } = await findChatForms([{ applicationId: 'a1', hhVacancyId: '1' }], read);
+    expect(chats).toMatchObject([{ applicationId: 'a1', sync: { unread: true, history: null } }]);
   });
 
   it('reads nothing without targets and stops when the list is unreadable', async () => {

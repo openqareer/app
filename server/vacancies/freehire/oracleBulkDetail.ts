@@ -52,10 +52,29 @@ export function oracleText(item: unknown): string {
   return [...new Set([...role, ...company])].join('\n\n');
 }
 
+/**
+ * Одно определение на дочитку и закрыватель (замер 24.12): пустой полный список — объявление
+ * закрыто; есть `ExternalPostedStartDate` и срок `ExternalPostedEndDate` не прошёл — открыто; всё
+ * остальное ничего не говорит.
+ */
+export function oracleVerdict(
+  payload: unknown,
+  nowMs: number = Date.now(),
+): 'closed' | 'open' | 'unknown' {
+  const body = record(payload);
+  const items = asArray(body.items);
+  if (!items) return 'unknown';
+  if (items.length === 0) return body.count === 0 && body.hasMore === false ? 'closed' : 'unknown';
+  const card = record(items[0]);
+  if (!text(card.ExternalPostedStartDate)) return 'unknown';
+  return Date.parse(text(card.ExternalPostedEndDate)) < nowMs ? 'unknown' : 'open';
+}
+
 export const ORACLE_BULK: BulkDetail = {
   size: BULK_SIZE,
   key: (vacancy) => oracleCard(vacancy.url),
   url: oracleDetailUrl,
+  verdict: oracleVerdict,
   read: (payload) => {
     const items = asArray(record(payload).items);
     if (!items) return undefined;
