@@ -71,6 +71,23 @@ export const MANUAL_APPLY_MANDATES: readonly string[] = [
   'actions_on_behalf-v1.1',
 ];
 
+/**
+ * Поручение, которое разрешает больше остальных. Раньше установленное приложение знает только
+ * прежние версии: принятая в нём не отменяет более новую, и действуют обе.
+ */
+export function strongestConsent<T extends { readonly versionId: string }>(
+  accepted: readonly T[],
+): T | undefined {
+  const rank = ({ versionId }: T) => {
+    const index = MANUAL_APPLY_MANDATES.indexOf(versionId);
+    return index < 0 ? MANUAL_APPLY_MANDATES.length : index;
+  };
+  return accepted.reduce<T | undefined>(
+    (best, item) => (best && rank(best) < rank(item) ? best : item),
+    undefined,
+  );
+}
+
 export interface CapabilityConsentDocument {
   readonly capability: CandidateCapability;
   readonly versionId: string;

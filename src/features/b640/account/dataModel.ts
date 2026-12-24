@@ -3,6 +3,7 @@ import {
   CAPABILITY_CONSENT_CURRENT_VERSION,
   type CandidateCapability,
   DEFAULT_ON_CAPABILITIES,
+  strongestConsent,
 } from '../../legal/capabilityConsents';
 
 export interface ConsentRow {
@@ -76,7 +77,12 @@ export function grantedVersions(
     ),
     ...consents
       .filter((item) => item.revokedAt === null)
-      .map((item) => [item.capability, item.versionId]),
+      .map(({ capability }) => [
+        capability,
+        strongestConsent(
+          consents.filter((item) => item.capability === capability && item.revokedAt === null),
+        )!.versionId,
+      ]),
   ]);
 }
 

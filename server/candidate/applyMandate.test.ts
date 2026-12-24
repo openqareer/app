@@ -80,6 +80,25 @@ describe('B787: поручение на отклик', () => {
     expect(hasApplyMandate(undefined, 'cand-1')).toBe(false);
   });
 
+  it('B922: v1.2 из старого приложения записывается, но v1.3 не отменяет; отменяет отзыв', () => {
+    const store = setup();
+    const grant = (versionId: string) => store.recordConsent({ userId: 'usr-1', capability: 'actions_on_behalf', versionId });
+    const active = () =>
+      store.listConsents('usr-1').filter((item) => item.revokedAt === null).map((item) => item.versionId);
+    grant(V13);
+    grant(V12);
+    grant(V12);
+    expect(active().sort()).toEqual([V12, V13]);
+    expect(store.getActiveConsent('usr-1', 'actions_on_behalf')?.versionId).toBe(V13);
+    expect(acceptedMandate(store, 'cand-1')).toBe(V13);
+    expect(store.revokeConsent('usr-1', 'actions_on_behalf')?.versionId).toBe(V13);
+    expect(active()).toEqual([]);
+    expect(hasApplyMandate(store, 'cand-1')).toBe(false);
+    grant(V12);
+    grant(V13);
+    expect(active()).toEqual([V13]);
+  });
+
   it('подъём резюме остаётся у принявших v1.0; отклик в том же пакете требует v1.1', () => {
     const store = setup();
     const boost = { actionKind: 'hh_resume_boost' };
