@@ -30,6 +30,8 @@ function applyUrlOf(details: Record<string, unknown>): string | undefined {
 }
 
 export const jobtechPlan: PlatformPlan<TimeWindow, unknown> = {
+  // Замер 24.12: выдача меняется во время чтения, поэтому снимает только карточка с 404.
+  dropsByWalk: false,
   roots: (nowMs) => [{ from: HISTORY_FROM, to: isoSeconds(nowMs + 24 * 60 * 60_000) }],
   maxPerPartition: MAX_OFFSET + PAGE,
   split: splitWindow,

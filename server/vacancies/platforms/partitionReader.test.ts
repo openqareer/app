@@ -191,10 +191,10 @@ describe('чтение площадки порциями', () => {
   it('дробление без потерь обход не пачкает, дробление выборками — пачкает', async () => {
     for (const lossless of [true, false]) {
       const p = plan(
-        { big: 100, x: 2, y: 2 },
+        { big: 4, x: 2, y: 2 },
         {
           roots: () => [{ name: 'big' }],
-          maxPerPartition: 10,
+          maxPerPartition: 3,
           split: (part) => (part.name === 'big' ? [{ name: 'x' }, { name: 'y' }] : undefined),
           losslessSplit: lossless,
         },
