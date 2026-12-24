@@ -51,6 +51,7 @@ import { salaryAboveFloor, type DigestFloor, type DigestVacancy } from '../domai
 import { getCurrencyRates } from '../currency/cbrRates';
 import { addStoredVacancyLevels } from '../vacancies/storedVacancyLevels';
 import { registerApplicationOperationsRoutes } from './applicationOperationsRoutes';
+import { registerApplicationDeleteRoutes } from './applicationDeleteRoutes';
 import { registerRejectionReviewRoutes } from './rejectionReviewRoutes';
 import { registerHhRoutes } from './hhRoutes';
 import { registerQuestionnaireRoutes } from './questionnaireRoutes';
@@ -641,6 +642,7 @@ function registerPreparationRoutes(app: FastifyInstance, deps: RouteDeps): void 
 /** Трекер откликов (B251, S1–S2, architecture.md §4). */
 export function registerApplicationRoutes(app: FastifyInstance, deps: RouteDeps): void {
   registerApplicationOperationsRoutes(app, deps);
+  registerApplicationDeleteRoutes(app, deps);
   registerRejectionReviewRoutes(app, deps);
   registerQuestionnaireRoutes(app, deps);
   registerTextVariantRoutes(app, deps);

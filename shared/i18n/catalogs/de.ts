@@ -738,13 +738,14 @@
 "Начните вход в приложении заново.":["Starten Sie die Anmeldung in der App neu."],\
 "Не удалось войти. Попробуйте ещё раз.":["Anmeldung nicht möglich. Versuchen Sie es erneut."],\
 "Переписка не прочиталась.":["Die Nachrichten konnten nicht gelesen werden."],\
+"Отклик не найден.":["Bewerbung nicht gefunden."],\
+"Отправленный отклик не удаляется. Его можно убрать в архив.":["Eine gesendete Bewerbung wird nicht gelöscht. Sie können sie ins Archiv verschieben."],\
 "Интервью не найдено.":["Interview nicht gefunden."],\
 "Заметка не найдена.":["Notiz nicht gefunden."],\
 "Для следующего шага нужен текст":["Geben Sie einen Text für den nächsten Schritt ein"],\
 "Для смены статуса нужен статус":["Wählen Sie einen Status"],\
 "Количество записей изменилось после предпросмотра":["Die Anzahl der Einträge hat sich nach der Vorschau geändert"],\
 "Метка не найдена.":["Label nicht gefunden."],\
-"Отклик не найден.":["Bewerbung nicht gefunden."],\
 "Период задан в обратном порядке":["Das Enddatum liegt vor dem Startdatum"],\
 "Список компаний временно недоступен.":["Die Liste der Unternehmen ist vorübergehend nicht verfügbar."],\
 "Очередь изменилась. Обновите экран и попробуйте ещё раз.":["Ihre Liste hat sich geändert. Laden Sie die Seite neu und versuchen Sie es erneut."],\
@@ -2493,9 +2494,9 @@
 "Ваш ответ":["Ihre Antwort"],\
 "Готовность анкеты":["Fortschritt des Formulars"],\
 "Загружаем анкету":["Das Formular wird geladen"],\
-"Ответы скопированы: вставьте их в открытом чате hh.ru":["Antworten kopiert. Fügen Sie sie im geöffneten hh.ru-Chat ein"],\
 "Отправить анкету":["Antworten senden"],\
 "Отправка":["Senden"],\
+"отправляется":["wird gesendet"],\
 "Письмо":["Anschreiben"],\
 "Работодатель прислал анкету в чат hh.ru":["Der Arbeitgeber hat Fragen im hh.ru-Chat gesendet"],\
 "Ваш ответ: {text}":["Ihre Antwort: ",["text"]],\
@@ -2781,6 +2782,7 @@
 "Страница вакансии на hh.ru не догрузилась, отклик не отправлен. Повторите.":["Die Stellenseite auf hh.ru wurde nicht fertig geladen, daher wurde Ihre Bewerbung nicht gesendet. Versuchen Sie es erneut."],\
 "Этого резюме нет в отклике на hh.ru. Выберите другое.":["hh.ru bietet diesen Lebenslauf für die Bewerbung nicht an. Wählen Sie einen anderen."],\
 "Анкета не загрузилась.":["Das Formular wurde nicht geladen."],\
+"Ответ не отправлен. Текст сохранён.":["Ihre Antwort wurde nicht gesendet. Der Text ist gespeichert."],\
 "Ответы не отправились. Повторите.":["Ihre Antworten wurden nicht gesendet. Versuchen Sie es erneut."],\
 "hh.ru не даёт менять резюме под вакансию.":["hh.ru erlaubt nicht, den Lebenslauf für diese Stelle zu bearbeiten."],\
 "hh.ru не ответил, создано ли резюме.":["hh.ru hat nicht bestätigt, ob der Lebenslauf erstellt wurde."],\
@@ -4871,10 +4873,8 @@
 "Разрешаю отправлять подходящие отклики без отдельного одобрения каждого, в рамках выбранных правил и тарифных лимитов":["Ich erlaube openqareer, passende Bewerbungen ohne einzelne Freigabe zu senden, im Rahmen der gewählten Regeln und der Tariflimits"],\
 "Сначала мне на одобрение":["Zuerst mir zur Freigabe"],\
 "Вы:":["Sie:"],\
-"Ответ не отправлен. Текст сохранён.":["Ihre Antwort wurde nicht gesendet. Der Text ist gespeichert."],\
 "Открыть сообщение":["Nachricht öffnen"],\
 "Отправить ещё раз":["Erneut senden"],\
-"отправляется":["wird gesendet"],\
 "Переписка":["Nachrichten"],\
 "Переписка не загрузилась.":["Die Nachrichten wurden nicht geladen."],\
 "Подключите площадку этой вакансии, чтобы читать и отвечать здесь.":["Verbinden Sie das Jobportal dieser Stelle, um hier zu lesen und zu antworten."],\
@@ -4909,6 +4909,9 @@
 "С таким статусом компаний нет":["Keine Unternehmen mit diesem Status"],\
 "хочу":["Wunsch"],\
 "Число вакансий появится, когда подборка догрузится.":["Die Zahl der Stellen erscheint, sobald Ihre Treffer geladen sind."],\
+"«{name}» и вся его история исчезнут навсегда.":["„",["name"],"“ und der gesamte Verlauf werden endgültig gelöscht."],\
+"Не получилось удалить. Повторите.":["Löschen fehlgeschlagen. Versuchen Sie es erneut."],\
+"Удалить отклик?":["Bewerbung löschen?"],\
 "{count, plural, one {# отказ} few {# отказа} many {# отказов} other {# отказа}}: что поправить":[["count","plural",{"one":["#"," Absage"],"other":["#"," Absagen"]}],": was zu verbessern ist"],\
 "{offer, plural, one {Оффер} few {Оффера} many {Офферов} other {Оффера}}":[["offer","plural",{"one":["Angebot"],"other":["Angebote"]}]],\
 "Автоотклики считаются отдельно: в эти числа не входят {sent, plural, one {# автоотклик} few {# автоотклика} many {# автооткликов} other {# автоотклика}} и {answers, plural, one {# ответ} few {# ответа} many {# ответов} other {# ответа}} на них.":["Auto-Bewerbungen werden getrennt gezählt. In diesen Zahlen fehlen ",["sent","plural",{"one":["#"," Auto-Bewerbung"],"other":["#"," Auto-Bewerbungen"]}]," und ",["answers","plural",{"one":["#"," Antwort"],"other":["#"," Antworten"]}]," darauf."],\

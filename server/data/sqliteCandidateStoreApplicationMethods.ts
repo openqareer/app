@@ -90,6 +90,7 @@ export interface ApplicationTrackerMethods
   recordVacancyApplication(candidateId: string, input: VacancyApplicationInput): VacancyApplication;
   listApplications(candidateId: string, options?: ReadApplicationOptions): ApplicationView[];
   getApplication(candidateId: string, applicationId: string): ApplicationView | null;
+  deleteApplication(candidateId: string, applicationId: string): void;
   findSentApplication(candidateId: string, lookup: SentLookup): string | null;
   createApplication(
     candidateId: string,

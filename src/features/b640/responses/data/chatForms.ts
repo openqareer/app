@@ -4,7 +4,7 @@ import type { ApplicationChatMark } from '../../../../../shared/applicationChat'
 import type { HhChatQuestionnaireMark } from '../../../../../shared/hhChatQuestionnaire';
 import { hhVacancyIdFromUrl } from '../../../../../shared/hhCandidateSession';
 import { isTauriEnvironment } from '../../../../services/desktop/desktopBridge';
-import type { ApplicationView } from '../../../applications/applicationsApi';
+import { listApplicationsPool, type ApplicationView } from '../../../applications/applicationsApi';
 import { listApplicationChats, saveApplicationChat } from '../../apply/data/applicationChatApi';
 import {
   listChatQuestionnaires,
@@ -17,6 +17,7 @@ import {
   type HhChatSynced,
   type HhChatTarget,
 } from '../../apply/hh/hhChatReading';
+import { HH_CHATS_SCANNED_EVENT } from '../../apply/hh/hhChatScanPoller';
 
 export type ChatForms = ReadonlyMap<string, HhChatQuestionnaireMark>;
 export type ChatMarks = ReadonlyMap<string, ApplicationChatMark>;
@@ -114,6 +115,18 @@ async function scanChats(
   return { found: saved > 0 || chats.length > 0 || answered.length > 0, moved };
 }
 
+/** B947: тот же проход вне экрана «Откликов»; `true` — появилось новое. */
+export async function scanHhChatsNow(): Promise<boolean> {
+  const [applications, marks, forms] = await Promise.all([
+    listApplicationsPool(),
+    listApplicationChats(),
+    listChatQuestionnaires(),
+  ]);
+  const known = new Map(forms.map((item) => [item.applicationId, item]));
+  const { found, moved } = await scanChats(chatTargets(applications.items), marks, known);
+  return found || moved.length > 0;
+}
+
 const byApplication = <T extends { readonly applicationId: string }>(
   items: readonly T[],
 ): ReadonlyMap<string, T> => new Map(items.map((item) => [item.applicationId, item]));
@@ -151,7 +164,13 @@ export function useHhChats(
         if (found && !signal.aborted) await Promise.all([listForms(), listMarks()]);
       })
       .catch(() => undefined);
-    return () => controller.abort();
+    // Фоновый проход принёс новое: перечитать пометки без перезагрузки экрана.
+    const refresh = () => void Promise.all([listForms(), listMarks()]);
+    window.addEventListener(HH_CHATS_SCANNED_EVENT, refresh);
+    return () => {
+      controller.abort();
+      window.removeEventListener(HH_CHATS_SCANNED_EVENT, refresh);
+    };
     // Проход один на набор откликов, а не на каждую перерисовку списка.
   }, [key]);
   const onSeen = useCallback((applicationId: string) => {

@@ -134,7 +134,8 @@ export class SqliteApplicationChatRepository {
     const closed = history ? history.closed : input.listArchived || known?.closed === 1;
     // Кандидат уже открыл этот чат у нас, а площадка всё ещё считает его непрочитанным.
     const opened = !history && known?.unread === 0 && known.list_count === input.listCount;
-    const unread = input.unread && !opened;
+    // B947: вместе с историей чат уже не «непрочитанный»; новым он остаётся по seen_at.
+    const unread = input.unread && !opened && !history;
     this.database
       .prepare(
         `INSERT INTO application_chats (candidate_id, application_id, chat_id, messages_cipher,
