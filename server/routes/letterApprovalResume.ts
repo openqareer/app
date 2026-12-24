@@ -250,16 +250,17 @@ interface SnapshotPlan {
 }
 
 function targetedPlan(deps: RouteDeps, candidateId: string, applicationId: string, master: CandidateResumeMaster, cluster: VacancyCluster, choices: ResumeEditChoices): SnapshotPlan {
-  return versionPlan(applicationId, builtVersion(deps, candidateId, master, cluster, choices));
+  return versionPlan(applicationId, cluster, builtVersion(deps, candidateId, master, cluster, choices));
 }
 
-function versionPlan(applicationId: string, version: StoredResumeVersion): SnapshotPlan {
+/** Версию могли поправить после сборки: в приложенный снимок город проживания не попадает и тогда (B641). */
+function versionPlan(applicationId: string, cluster: VacancyCluster, version: StoredResumeVersion): SnapshotPlan {
   return {
     kind: 'targeted',
     versionId: version.id,
     fileName: snapshotFilePrefix(applicationId) + version.id + '.json',
     snapshotAt: version.createdAt,
-    content: { resumeVersionId: version.id, sourceMasterRevision: version.sourceMasterRevision, title: version.title, snapshot: version.snapshot },
+    content: { resumeVersionId: version.id, sourceMasterRevision: version.sourceMasterRevision, title: version.title, snapshot: withVacancyResidence(version.snapshot, cluster) },
   };
 }
 
@@ -357,7 +358,7 @@ export function attachShownVersion(deps: RouteDeps, candidateId: string, applica
   approveVersion(deps, candidateId, versionId);
   if (current?.versionId === versionId) return current;
   if (!version) return null;
-  return saveSnapshot(deps, candidateId, versionPlan(applicationId, version), {
+  return saveSnapshot(deps, candidateId, versionPlan(applicationId, cluster, version), {
     applicationId, cluster, approvedAt: new Date().toISOString(),
   });
 }

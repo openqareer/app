@@ -1,13 +1,12 @@
-import type { StoredResumeVersion } from '../domain/resumeVersions';
+import { isBuiltVersion, type StoredResumeVersion } from '../domain/resumeVersions';
 import type { CandidateSnapshot, CandidateStore } from './candidateStore';
 
 type Documents = CandidateSnapshot['documents'];
 export type ApprovalRecordStore = Pick<CandidateStore, 'getSnapshot' | 'getDocument'>;
 
 const LETTER_PREFIX = 'approved-letter-';
-const RESUME_PREFIX = 'approved-resume-';
-/** Версию под отклик собирает сервис: её id считается из содержимого, поэтому это UUID версии 5. */
-const BUILT_VERSION_ID = /^[\da-f]{8}-[\da-f]{4}-5[\da-f]{3}-/iu;
+/** `approved-resume-<отклик>-<версия>.json`. */
+const ATTACHED_VERSION = /^approved-resume-(.+)-([\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12})\.json$/iu;
 
 interface ApprovalRecord {
   readonly applicationId: string;
@@ -36,32 +35,37 @@ function letterApprovals(store: ApprovalRecordStore, candidateId: string, docume
     });
 }
 
+/** Версии из записей писем и снимки, приложенные после одобрения письма: это «Одобрить резюме». */
+function approvedVersionIds(store: ApprovalRecordStore, candidateId: string): ReadonlySet<string> {
+  const { documents } = store.getSnapshot(candidateId);
+  const approvals = letterApprovals(store, candidateId, documents);
+  const firstApproval = new Map(
+    [...approvals]
+      .sort((left, right) => right.approvedAt.localeCompare(left.approvedAt))
+      .map(({ applicationId, approvedAt }) => [applicationId, approvedAt]),
+  );
+  const attachedLater = documents.flatMap(({ fileName, createdAt }) => {
+    const [, applicationId, versionId] = ATTACHED_VERSION.exec(fileName) ?? [];
+    const approvedAt = applicationId ? firstApproval.get(applicationId) : undefined;
+    return versionId && approvedAt && createdAt >= approvedAt ? [versionId] : [];
+  });
+  return new Set([...approvals.flatMap(({ versionId }) => versionId ?? []), ...attachedLater]);
+}
+
 /**
- * B952: раньше версия записывалась одобренной при сборке. В выгрузке одобренной названа только та, что
- * приложена к отклику, письмо которого кандидат одобрил; сами записи не меняются.
+ * B952: раньше версия записывалась одобренной при сборке. Для выгрузки и списка «Под вакансии» одобрена
+ * только та, что приложена к отклику, письмо которого кандидат одобрил; сами записи не меняются.
+ * Документы читаются один раз на весь список.
  */
 export function withTrueApproval(
   store: ApprovalRecordStore,
   candidateId: string,
   versions: readonly StoredResumeVersion[],
 ): readonly StoredResumeVersion[] {
-  if (!versions.some(({ id, status }) => status === 'approved' && BUILT_VERSION_ID.test(id))) return versions;
-  const { documents } = store.getSnapshot(candidateId);
-  const approvals = letterApprovals(store, candidateId, documents);
-  const attached = documents.filter(({ fileName }) => fileName.startsWith(RESUME_PREFIX));
-  // Снимок, приложенный после одобрения письма, — это «Одобрить резюме».
-  const isApproved = (versionId: string) =>
-    approvals.some(
-      (approval) =>
-        approval.versionId === versionId ||
-        attached.some(
-          ({ fileName, createdAt }) =>
-            fileName === RESUME_PREFIX + approval.applicationId + '-' + versionId + '.json' &&
-            createdAt >= approval.approvedAt,
-        ),
-    );
+  if (!versions.some((version) => version.status === 'approved' && isBuiltVersion(version))) return versions;
+  const approvedIds = approvedVersionIds(store, candidateId);
   return versions.map((version) =>
-    version.status === 'approved' && BUILT_VERSION_ID.test(version.id) && !isApproved(version.id)
+    version.status === 'approved' && isBuiltVersion(version) && !approvedIds.has(version.id)
       ? { ...version, status: 'draft' as const }
       : version,
   );

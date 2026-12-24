@@ -118,6 +118,50 @@ describe('B952: версию одобряет кандидат, а не сбор
     expect(candidates.getResumeVersion(candidateId, versionId)).toMatchObject({ status: 'draft', vacancyId: 'cluster-99' });
   });
 
+  it('версия, одобренная при прежней сборке, не прячет в списке новую', async () => {
+    const { call, candidates, candidateId, prepareResume, approve } = await setup('Head of Platform');
+    const list = async () => (await call('GET', '/api/v1/candidate/resume/versions?perVacancy=1')).json().data;
+    const old = (await prepareResume()).json().data.versionId;
+    const { id, revision, sourceMasterRevision, createdAt: _c, updatedAt: _u, ...content } = candidates.getResumeVersion(candidateId, old)!;
+    // Самые старые записи не хранят и вакансию.
+    const { vacancyId: _v, ...legacy } = content;
+    candidates.updateResumeVersion(candidateId, id, revision, sourceMasterRevision, { ...legacy, status: 'approved' });
+    seedResume(candidates, candidateId, 'VP Platform Engineering');
+    const fresh = (await prepareResume()).json().data.versionId;
+    expect(await list()).toMatchObject({ totalCount: 1, items: [{ id: fresh }] });
+    expect(candidates.getResumeVersion(candidateId, old)?.status).toBe('approved');
+    // Одобрил кандидат: следующая сборка эту версию уже не вытесняет.
+    await approve();
+    seedResume(candidates, candidateId, 'Chief Platform Officer');
+    await prepareResume();
+    expect(await list()).toMatchObject({ totalCount: 1, items: [{ id: fresh, status: 'approved' }] });
+  });
+
+  it('после правки город проживания не возвращается ни в версию, ни в приложенный снимок (B641)', async () => {
+    const { call, candidates, candidateId, approve, prepareResume } = await setup('Head of Platform');
+    const { draft } = candidates.getSnapshot(candidateId).resume!;
+    candidates.saveResumeDraft(candidateId, { ...draft, candidate: { ...draft.candidate, contact: { links: [], location: 'Казань' } } }, []);
+    const { versionId } = (await prepareResume()).json().data;
+    const version = candidates.getResumeVersion(candidateId, versionId)!;
+    await call('PUT', '/api/v1/candidate/resume/versions/' + versionId, {
+      title: version.title, requirements: ['Kubernetes'],
+      expectedRevision: version.revision, expectedMasterRevision: version.sourceMasterRevision,
+    });
+    const edited = candidates.getResumeVersion(candidateId, versionId)!;
+    expect(edited.requirements).toEqual(['Kubernetes']);
+    expect(edited.snapshot.document.contact.location).toBeNull();
+    // Версия, которую правили до этой защиты.
+    const { id, revision, sourceMasterRevision, createdAt: _c, updatedAt: _u, ...content } = edited;
+    const { document } = content.snapshot;
+    candidates.updateResumeVersion(candidateId, id, revision, sourceMasterRevision, {
+      ...content, snapshot: { ...content.snapshot, document: { ...document, contact: { ...document.contact, location: 'Казань' } } },
+    });
+    const { resume } = (await approve()).json().data;
+    expect(resume.versionId).toBe(versionId);
+    const attached = candidates.getDocument(candidateId, resume.documentId)!;
+    expect(Buffer.from(attached.contentBase64, 'base64').toString('utf8')).not.toContain('Казань');
+  });
+
   it('в выгрузке собранная версия без одобрения отклика не названа одобренной', async () => {
     const { candidates, candidateId, prepareResume, approve } = await setup('Head of Platform');
     const { versionId } = (await prepareResume()).json().data;

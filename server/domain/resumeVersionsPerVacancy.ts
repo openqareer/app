@@ -1,4 +1,4 @@
-import type { StoredResumeVersion } from './resumeVersions';
+import { isBuiltVersion, type StoredResumeVersion } from './resumeVersions';
 
 const targetOf = (version: StoredResumeVersion): string =>
   JSON.stringify([version.title, version.requirements]);
@@ -19,10 +19,11 @@ export function latestPerVacancy(
   const seenVacancies = new Set<string>();
   const seenTargets = new Set<string>();
   return versions.filter((version) => {
-    const builtDraft = version.status === 'draft' && Boolean(version.vacancyId);
+    const builtDraft = version.status === 'draft' && isBuiltVersion(version);
     if (version.status !== 'approved' && !builtDraft) return true;
     const target = targetOf(version);
-    if (builtDraft && (approvedVacancies.has(version.vacancyId) || legacyTargets.has(target))) return false;
+    if (builtDraft && (legacyTargets.has(target) || (version.vacancyId && approvedVacancies.has(version.vacancyId))))
+      return false;
     const repeated = version.vacancyId
       ? seenVacancies.has(version.vacancyId)
       : seenTargets.has(target);

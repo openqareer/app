@@ -15,6 +15,7 @@ import type {
   ResumeVersionUpdateResult,
   StoredResumeVersion,
 } from '../domain/resumeVersions';
+import { withTrueApproval } from '../data/letterApprovedVersions';
 import { latestPerVacancy } from '../domain/resumeVersionsPerVacancy';
 import type { RouteDeps } from './deps';
 import { buildVersionContent, canonicalJson, currentMaster } from './resumeMaster';
@@ -22,7 +23,7 @@ import { currentMasterVersion, observedCareerRoles, roleKeywordBasis } from '../
 import { readCareerRoleContext } from './careerRolesRead';
 import { readRoleKeywords, readVacancyKeywords } from './atsRequirementSources';
 import { readVacancyFitTarget } from './vacancyFitContext';
-import { approvedDocument } from './generalResume';
+import { approvedDocument, withoutForeignResidence } from './generalResume';
 import {
   authenticateCandidate,
   csrfError,
@@ -120,7 +121,7 @@ function pagePerVacancy(deps: RouteDeps, candidateId: string, limit: number): Re
     all.push(...page.items);
     cursor = page.nextCursor;
   } while (cursor);
-  const latest = latestPerVacancy(all);
+  const latest = latestPerVacancy(withTrueApproval(deps.candidateStore, candidateId, all));
   return { items: latest.slice(0, limit), nextCursor: null, totalCount: latest.length };
 }
 
@@ -441,11 +442,10 @@ function updateCandidateResumeVersion(
     return sourceChangedError(reply, request, master.revision);
   }
 
-  const content = buildVersionContent(
-    master,
-    input.title,
-    input.requirements,
-    input.status ?? 'draft',
+  const content = withoutForeignResidence(
+    deps,
+    buildVersionContent(master, input.title, input.requirements, input.status ?? 'draft'),
+    existing,
   );
   if (input.status === 'approved') {
     const conflict = resumeVersionApprovalConflict(existing, input, content, request, reply);
@@ -457,7 +457,7 @@ function updateCandidateResumeVersion(
     existing.id,
     input.expectedRevision,
     master.revision,
-    { ...content, vacancyId: existing.vacancyId, vacancyCompany: existing.vacancyCompany },
+    content,
   );
   const outcome = resumeVersionUpdateOutcome(result, request, reply);
   if (!outcome.ok) return outcome.response;

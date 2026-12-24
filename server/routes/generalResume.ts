@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { residenceForVacancy, type ResidenceVacancy } from '../../shared/residenceForVacancy';
 import { wasSent } from '../../shared/applicationSent';
 import { resolveRowVacancyCluster } from '../vacancies/poolVacancyCluster';
-import { isResumeDocument } from '../domain/resumeVersions';
+import { isResumeDocument, type ResumeVersionContent } from '../domain/resumeVersions';
 import type { ResumeDocument } from '../domain/resumeStudioTypes';
 import type { VacancyCluster } from '../domain/unifiedVacancy';
 import type { RouteDeps } from './deps';
@@ -44,6 +44,18 @@ export function documentForVacancy(document: ResumeDocument, vacancy: ResidenceV
   const { contact } = document;
   const location = residenceForVacancy(contact.location, vacancy) ?? null;
   return location === contact.location ? document : { ...document, contact: { ...contact, location } };
+}
+
+/** Правка версии под вакансию: вакансия остаётся, а город проживания из профиля в неё не возвращается (B952). */
+export function withoutForeignResidence(
+  deps: RouteDeps,
+  content: ResumeVersionContent,
+  { vacancyId, vacancyCompany }: Pick<ResumeVersionContent, 'vacancyId' | 'vacancyCompany'>,
+): ResumeVersionContent {
+  if (!vacancyId) return content;
+  const vacancy = residenceVacancy(resolveRowVacancyCluster(deps.multiSourceEngine, vacancyId));
+  const document = documentForVacancy(content.snapshot.document, vacancy);
+  return { ...content, vacancyId, vacancyCompany, snapshot: { ...content.snapshot, document } };
 }
 
 /** Снимок общего резюме; удалён или не читается — `null`: текущее резюме его не заменяет. */
