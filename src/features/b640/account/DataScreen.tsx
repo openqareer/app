@@ -29,9 +29,17 @@ import { AccountDeletionRow } from './AccountDeletion';
 import { getAccountDeletion, type AccountDeletion } from './accountDeletionApi';
 import { countScheduledPosts } from '../platforms/linkedin/linkedinQueueApi';
 import { useHhOffered } from '../profile/hhOffer';
-import { ConsentDialog, ConsentItems, ConsentSwitch, ConsentTitle, useAction } from './consentParts';
+import {
+  ConsentDialog,
+  ConsentItems,
+  ConsentSwitch,
+  ConsentTitle,
+  RenewConsent,
+  useAction,
+} from './consentParts';
 import {
   automationLine,
+  canRenewConsent,
   CONSENT_ROWS,
   grantedVersions,
   type AutomationState,
@@ -137,10 +145,10 @@ function acceptedText(capability: CandidateCapability, versionId: string | undef
   };
 }
 
-/** Согласие: отзыв — переключателем, выдача — после текста согласия в окне. */
-function Consent({ row, grantedVersion, onChanged }: ConsentProps) {
-  const granted = grantedVersion !== undefined;
+/** Окна строки согласия и запросы на выдачу и отзыв. */
+function useConsentRow(row: ConsentRow, onChanged: () => void) {
   const [asking, setAsking] = useState(false);
+  const [revoking, setRevoking] = useState(false);
   const { busy, failed, run } = useAction(() => {
     setAsking(false);
     setRevoking(false);
@@ -149,20 +157,38 @@ function Consent({ row, grantedVersion, onChanged }: ConsentProps) {
   const grant = () =>
     run(() => grantAccountCapabilityConsent(row.capability, CAPABILITY_CONSENT_CURRENT_VERSION[row.capability]));
   const revoke = () => run(() => revokeAccountCapabilityConsent(row.capability));
-  const [revoking, setRevoking] = useState(false);
   const toggle = (checked: boolean) => {
     if (checked) return setAsking(true);
     // Отзыв, который стирает данные, идёт только через подтверждение.
     return row.revokeWarning ? setRevoking(true) : revoke();
   };
+  return { asking, setAsking, revoking, setRevoking, busy, failed, grant, revoke, toggle };
+}
+
+/** Согласие: отзыв — переключателем, выдача — после текста согласия в окне. */
+function Consent({ row, grantedVersion, onChanged }: ConsentProps) {
+  const granted = grantedVersion !== undefined;
+  const { asking, setAsking, revoking, setRevoking, busy, failed, grant, revoke, toggle } =
+    useConsentRow(row, onChanged);
+  const mobile = useIsMobile();
+  const renew = canRenewConsent(grantedVersion) ? (
+    <RenewConsent busy={busy} onOpen={() => setAsking(true)} />
+  ) : null;
   return (
     <li className="set-row">
       <div className="set-l">
         <ConsentTitle title={row.title} doc={acceptedText(row.capability, grantedVersion)} />
         <span className="set-v">{row.line}</span>
+        {mobile ? renew : null}
         {failed && !asking && !revoking ? <ErrorLine text={t('Не сохранилось')} /> : null}
       </div>
-      <ConsentSwitch label={row.title} checked={granted} disabled={busy} onChange={toggle} />
+      <ConsentSwitch
+        label={row.title}
+        checked={granted}
+        disabled={busy}
+        onChange={toggle}
+        action={mobile ? null : renew}
+      />
       <RevokeDialog
         row={row}
         open={revoking}

@@ -16,7 +16,7 @@
       "kind": "professional",
       "question": "¿Cómo te preparas para una inspección fiscal?",
       "checks": "Si sabes qué documentos pedirán y mantienes la contabilidad lista de antemano.",
-      "strong": "«Cada trimestre concilio los saldos con la administración tributaria y reviso el libro de compras en busca de proveedores con indicios de riesgo. Ante un requerimiento, armo el expediente con su índice, compruebo firmas y datos y lo presento en plazo por vía electrónica. En la última inspección no hubo liquidaciones adicionales».",
+      "strong": "«Cada trimestre concilio los saldos con la administración tributaria y reviso el libro registro de facturas recibidas en busca de proveedores con indicios de riesgo. Ante un requerimiento, armo el expediente con su índice, compruebo firmas y datos y lo presento en plazo por vía electrónica. En la última inspección no hubo liquidaciones adicionales».",
       "topic": "impuestos e inspecciones"
     },
     {
@@ -32,7 +32,7 @@
       "kind": "professional",
       "question": "¿Cómo respondes a un requerimiento de aclaración sobre el IVA?",
       "checks": "Si entiendes los plazos y sabes encontrar rápido la causa de una diferencia.",
-      "strong": "«Respondo en el plazo establecido y por vía electrónica. Primero cruzo el libro de compras con los datos del proveedor y localizo la causa: un número de factura mal registrado, una venta que el proveedor no declaró o una operación imputada a otro periodo. Si el error es nuestro, presento una declaración rectificativa; si no, envío la explicación con los documentos».",
+      "strong": "«Respondo en el plazo establecido y por vía electrónica. Primero cruzo el libro registro de facturas recibidas con los datos del proveedor y localizo la causa: un número de factura mal registrado, una venta que el proveedor no declaró o una operación imputada a otro periodo. Si el error es nuestro, presento una autoliquidación rectificativa; si no, envío la explicación con los documentos».",
       "topic": "IVA"
     },
     {
@@ -123,7 +123,7 @@
       "kind": "experience",
       "question": "Cuéntame cómo hiciste un inventario",
       "checks": "Si llevas la conciliación hasta los asientos y no solo hasta el acta.",
-      "strong": "«Antes del cierre anual revisé el almacén y los saldos pendientes: encontramos un faltante de 2500 USD y dos cuentas por cobrar olvidadas. El faltante se regularizó en libros por decisión de la dirección tras analizar su causa, se cobraron las deudas y las diferencias quedaron registradas antes de presentar las cuentas»."
+      "strong": "«Antes del cierre anual revisé el almacén y los saldos pendientes: encontramos un faltante de 2.500 € y dos cuentas por cobrar olvidadas. El faltante se regularizó en libros por decisión de la dirección tras analizar su causa, se cobraron las deudas y las diferencias quedaron registradas antes de presentar las cuentas»."
     },
     {
       "id": "reporting",

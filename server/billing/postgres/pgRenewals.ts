@@ -36,7 +36,12 @@ export async function listDueSubscriptions(
 }
 
 /** Отказ принимается, пока списание возможно, в том числе после конца оплаченного месяца. */
-export function cancelRenewal(pool: PgPool, userId: string, now: string): Promise<BillingSubscription | null> {
+export function cancelRenewal(
+  pool: PgPool,
+  userId: string,
+  now: string,
+  operatorId?: string,
+): Promise<BillingSubscription | null> {
   return pool.transaction(async (tx) => {
     // Тот же порядок замков, что у оплаты: пользователь, потом подписка; иначе взаимная блокировка.
     await lockUser(tx, userId);
@@ -48,8 +53,8 @@ export function cancelRenewal(pool: PgPool, userId: string, now: string): Promis
     if (!row) return null;
     if (row.auto_renew !== 1) return toSubscription(row);
     const eventId = await insertEvent(tx, {
-      userId, actorUserId: userId, type: 'subscription.auto_renew_disabled', invoiceId: null, at: now,
-      detail: 'candidate_request',
+      userId, actorUserId: operatorId ?? userId, type: 'subscription.auto_renew_disabled', invoiceId: null, at: now,
+      detail: operatorId ? 'operator_request' : 'candidate_request',
     });
     const [updated] = await tx.query<SubscriptionRow>(
       `UPDATE billing_subscriptions

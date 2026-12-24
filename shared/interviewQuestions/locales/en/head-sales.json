@@ -123,7 +123,7 @@
       "kind": "experience",
       "question": "Tell me about a large deal you lost",
       "checks": "Whether you learn from defeats.",
-      "strong": "“We lost a $400,000 tender to a lower-priced competitor. Our review showed we reached the technical director too late. Now an influence map is mandatory on large deals, and we won the next similar tender.”"
+      "strong": "“We lost a $400,000 tender to a lower-priced competitor, but our review showed price wasn't the whole story: we had reached the technical director too late. Now an influence map is mandatory on large deals, and we won the next similar tender.”"
     },
     {
       "id": "new-market",
@@ -142,7 +142,7 @@
   ],
   "quiz": [
     {
-      "question": "The team is missing plan. Where do you start?",
+      "question": "The team is behind plan. Where do you start?",
       "options": [
         "Raise everyone's call targets",
         "Find the funnel stage where we lose and examine the cause deal by deal",

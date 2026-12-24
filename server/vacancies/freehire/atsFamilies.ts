@@ -6,6 +6,9 @@ import { feed, REMOTE_RE, type FreehireFeed, type Row } from './feedKit';
 import { sitemapFeed } from './sitemapJsonLdFeed';
 import { readJsonLdPostings, type JsonLdPosting } from './jsonLdPosting';
 import { ORACLE_BULK, oracleCard, oracleDetailUrl, oracleText } from './oracleBulkDetail';
+import { readOracleBoard } from './oracleList';
+
+export { ORACLE_ROWS_PER_POLL, resetOracleCursors } from './oracleList';
 
 /* eslint-disable max-lines, max-lines-per-function -- Each provider adapter keeps its bounded fetch, validation, pagination and normalization path together. */
 
@@ -158,21 +161,6 @@ function oracleListUrl(host: string, site: string, offset: number): string {
   );
 }
 
-/** Новых строк Oracle за опрос (по аналогии с sitemap, B641): крупная доска набирается за несколько опросов. */
-export const ORACLE_ROWS_PER_POLL = 1_500;
-
-interface OracleCursor {
-  offset: number;
-  rows: Map<string, Row>;
-}
-
-/** Прочитанное по доскам Oracle между опросами одного процесса. */
-const oracleCursors = new Map<string, OracleCursor>();
-
-export function resetOracleCursors(): void {
-  oracleCursors.clear();
-}
-
 function oracleRow(host: string, site: string, r: Record<string, unknown>): Row {
   return {
     externalId: text(r.Id),
@@ -184,10 +172,6 @@ function oracleRow(host: string, site: string, r: Record<string, unknown>): Row 
   };
 }
 
-/**
- * Читает с курсора не больше ORACLE_ROWS_PER_POLL строк. Пока доска не дочитана —
- * частичное чтение только новых строк; дочитав, отдаёт полный срез и начинает новый круг.
- */
 function oracleFeed(entry: AtsBoardEntry): FreehireFeed {
   const [host = '', site = ''] = entry.board.split('/');
   return feed(
@@ -198,35 +182,12 @@ function oracleFeed(entry: AtsBoardEntry): FreehireFeed {
       market: 'Международный',
       homeUrl: `https://${host}/hcmUI/CandidateExperience/en/sites/${site}/jobs`,
     },
-    async (client, delay) => {
-      const cursor = oracleCursors.get(entry.board) ?? { offset: 0, rows: new Map() };
-      oracleCursors.set(entry.board, cursor);
-      const fresh: Row[] = [];
-      let total = Number.POSITIVE_INFINITY;
-      while (fresh.length < ORACLE_ROWS_PER_POLL && cursor.offset < total) {
-        if (cursor.offset > 0 || fresh.length > 0) await client.pause(delay);
-        let payload: unknown;
-        try {
-          payload = await client.getJson(oracleListUrl(host, site, cursor.offset));
-        } catch (error) {
-          // Первая страница опроса падает громко; дальше — отдаём уже прочитанное.
-          if (fresh.length === 0) throw error;
-          break;
-        }
-        const first = record(asArray(record(payload).items)?.[0]);
-        total = numeric(first.TotalJobsCount) ?? 0;
-        const rows = (asArray(first.requisitionList) ?? [])
-          .map(record)
-          .map((r) => oracleRow(host, site, r));
-        if (rows.length === 0) break;
-        cursor.offset += rows.length;
-        for (const row of rows) cursor.rows.set(row.externalId, row);
-        fresh.push(...rows);
-      }
-      if (cursor.offset < total) return { rows: fresh, partial: true };
-      oracleCursors.delete(entry.board);
-      return { rows: [...cursor.rows.values()], partial: false };
-    },
+    (client, delay) =>
+      readOracleBoard(client, delay, {
+        board: entry.board,
+        pageUrl: (offset) => oracleListUrl(host, site, offset),
+        toRow: (item) => oracleRow(host, site, item),
+      }),
   );
 }
 

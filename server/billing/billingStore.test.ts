@@ -24,6 +24,14 @@ describeBillingStoreContract('SQLite', async () => {
   return {
     store: sqliteBillingStore(repository),
     candidateOf: async (id) => candidateIds.get(id) ?? '',
+    cancellationsOf: async (id) =>
+      database
+        .prepare(
+          `SELECT actor_user_id AS actorUserId, detail_code AS detailCode FROM billing_events
+           WHERE user_id = ? AND event_type = 'subscription.auto_renew_disabled'`,
+        )
+        .all(id)
+        .map((row) => ({ ...row })) as Array<{ actorUserId: string | null; detailCode: string | null }>,
     addUser: async (id, email) => {
       const candidate = candidates.createCandidate({ dataClass: 'synthetic', locale: 'ru-RU' });
       candidateIds.set(id, candidate.id);

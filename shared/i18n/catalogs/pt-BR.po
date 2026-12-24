@@ -5212,6 +5212,10 @@ msgid "Резюме в профиле изменилось. Письмо под�
 msgstr "O currículo do seu perfil mudou. Reescrevemos a carta. Confira e aprove."
 
 #. js-lingui-explicit-id
+msgid "Убрали из письма, где вы живёте и как работаете. Проверьте текст и одобрите его."
+msgstr "Tiramos da carta onde você mora e como trabalha. Confira o texto e aprove."
+
+#. js-lingui-explicit-id
 msgid "Факты письма изменились. Подготовьте письмо ещё раз."
 msgstr "Os fatos da carta mudaram. Escreva a carta de novo."
 
@@ -8254,6 +8258,10 @@ msgstr "Configurar"
 #. js-lingui-explicit-id
 msgid "Настроить автоотклики"
 msgstr "Configurar a candidatura automática"
+
+#. js-lingui-explicit-id
+msgid "Обновить согласие"
+msgstr "Atualizar consentimento"
 
 #. js-lingui-explicit-id
 msgid "Остановить всё"
@@ -23886,6 +23894,10 @@ msgstr "Autorizo o OpenQareer a enviar candidaturas em meu nome no hh, no Linked
 #. js-lingui-explicit-id
 msgid "Поручаю OpenQareer по моей команде направлять отклик выбранному работодателю и от моего имени подтверждать согласие на обработку моих данных для рассмотрения этого отклика на hh, LinkedIn и сайте работодателя; текст сохраняется и доступен мне."
 msgstr "Autorizo o OpenQareer, por meu comando, a enviar uma candidatura ao empregador que eu escolher e a confirmar em meu nome o consentimento para o tratamento dos meus dados na análise dessa candidatura no hh, no LinkedIn e no site do empregador; o texto fica salvo e disponível para mim."
+
+#. js-lingui-explicit-id
+msgid "Поручаю от моего имени подтверждать согласие на обработку моих данных для рассмотрения отклика и согласие с политикой конфиденциальности работодателя и ставить такие обязательные галочки в форме работодателя. Согласия на рассылки, рекламу и передачу данных третьим лицам за меня не даются. Текст согласия сохраняется и доступен мне."
+msgstr "Autorizo o OpenQareer a confirmar em meu nome o consentimento para o tratamento dos meus dados na análise de uma candidatura e a concordância com a política de privacidade do empregador, e a marcar essas caixas obrigatórias no formulário do empregador. Não é dado em meu nome consentimento para envios de e-mails, publicidade ou transferência de dados a terceiros. O texto do consentimento fica salvo e disponível para mim."
 
 #. js-lingui-explicit-id
 msgid "Поручаю от моего имени подтверждать согласие на обработку моих данных для рассмотрения отклика и ставить такую обязательную галочку в форме работодателя. Согласия на рассылки, рекламу и передачу данных третьим лицам за меня не даются. Текст согласия сохраняется и доступен мне."

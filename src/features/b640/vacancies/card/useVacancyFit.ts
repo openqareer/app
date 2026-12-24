@@ -28,7 +28,9 @@ export function useVacancyFit(vacancyId: string): VacancyFitState {
 
     const settle = async (polls: number, queued: boolean): Promise<void> => {
       let next = await readVacancyFit(vacancyId);
-      const stale = next.state === 'not_requested' || (forced && next.state === 'failed');
+      const stale =
+        next.state === 'not_requested' ||
+        (forced && (next.state === 'failed' || next.result?.reason === 'assessment_unavailable'));
       if (stale && !queued) next = await requestVacancyFit(vacancyId);
       if (!alive) return;
       setView(next);

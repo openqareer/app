@@ -33,7 +33,7 @@
       "kind": "professional",
       "question": "An welchen Kennzahlen messen Sie die Arbeit des Teams und wie nutzen Sie sie?",
       "checks": "Ob Sie Ergebnisse messen können, ohne Kennzahlen zum Druckmittel zu machen.",
-      "strong": "„Ich schaue auf die DORA-Metriken: Deployment-Häufigkeit, Zeit vom Commit bis in die Produktion, Anteil fehlgeschlagener Deployments und Wiederherstellungszeit. Dazu die Review-Dauer und den Anteil der Bug-Arbeit. Die Zahlen zeige ich dem Team und bespreche sie gemeinsam, ich hänge sie niemandem an und nutze sie nicht zur Einzelbewertung. Die Durchlaufzeit ist von neun auf vier Tage gesunken, seit wir die Work in Progress begrenzen.“",
+      "strong": "„Ich schaue auf die DORA-Metriken: Deployment-Häufigkeit, Zeit vom Commit bis in die Produktion, Anteil fehlgeschlagener Deployments und Wiederherstellungszeit. Dazu die Review-Dauer und den Anteil der Bug-Arbeit. Die Zahlen zeige ich dem Team und bespreche sie gemeinsam, ich mache sie an niemandem fest und nutze sie nicht zur Einzelbewertung. Die Durchlaufzeit ist von neun auf vier Tage gesunken, seit wir die Work in Progress begrenzen.“",
       "weak": "„Ich zähle geschlossene Tickets und Codezeilen pro Kopf.“",
       "topic": "Entwicklungskennzahlen"
     },
@@ -122,7 +122,7 @@
       "kind": "motivation",
       "question": "Warum haben Sie sich für Führung und nicht für die Fachlaufbahn entschieden?",
       "checks": "Ob es eine bewusste Wahl war und kein erzwungener Aufstieg.",
-      "strong": "„Ich habe gemerkt, dass ich mit einem Team mehr bewirken kann als allein. Mir macht es Freude, Menschen zu entwickeln und Hindernisse zu beseitigen, statt selbst zu schreiben. Zeit für Fachlektüre und Reviews halte ich mir frei, um den Bezug zum Produkt nicht zu verlieren. Wollte ich nur programmieren, wäre ich in der Architektenrolle geblieben.“",
+      "strong": "„Ich habe gemerkt, dass ich mit einem Team mehr bewirken kann als allein. Mir macht es Freude, Menschen zu entwickeln und Hindernisse zu beseitigen, statt selbst zu schreiben. Zeit für Fachlektüre und Reviews halte ich mir frei, um den Bezug zum Produkt nicht zu verlieren. Wollte ich nur programmieren, hätte ich die Architektenlaufbahn gewählt.“",
       "weak": "„Man hat es mir angeboten, und ablehnen wäre unangenehm gewesen.“"
     },
     {

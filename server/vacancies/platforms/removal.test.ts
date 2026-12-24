@@ -90,7 +90,7 @@ describe('снятие по двум обходам', () => {
 describe('уборка по возрасту не трогает площадку с обходом (флаг выключен)', () => {
   const seen = new Date(Date.now() - 45 * DAY).toISOString();
   const published = new Date(Date.now() - 200 * DAY).toISOString();
-  const sources = [SOURCE, 'src-fh-eures', 'src-fh-greenhouse-acme'];
+  const sources = [SOURCE, 'src-fh-jobbankca', 'src-fh-greenhouse-acme'];
 
   it.each([
     ['sqlite', () => new SqliteVacancyPoolStore({ databasePath: join(directory, 'aged.sqlite') })],

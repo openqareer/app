@@ -60,7 +60,7 @@
       "kind": "professional",
       "question": "¿Qué tests escribes para una app móvil?",
       "checks": "Si conoces la pirámide de pruebas y la diferencia entre probar con y sin dispositivo.",
-      "strong": "«La lógica de los ViewModel y repositorios, con tests unitarios, sin emulador y en segundos. Las pantallas principales, con Compose UI Test y XCUITest para 8 a 10 flujos clave, como el acceso y el pago. Los tests de capturas detectan cambios de interfaz no deseados. Los emuladores en CI son lentos, así que en cada pull request corro solo los módulos afectados y la batería completa por la noche».",
+      "strong": "«La lógica de los ViewModel y repositorios, con tests unitarios, sin emulador y en segundos. Las pantallas principales, con Compose UI Test y XCUITest para 8 a 10 flujos clave, como el acceso y el pago. Los tests de capturas detectan cambios de interfaz no deseados. Los emuladores en CI son lentos, así que en cada pull request ejecuto solo los módulos afectados y la batería completa por la noche».",
       "topic": "testing"
     },
     {

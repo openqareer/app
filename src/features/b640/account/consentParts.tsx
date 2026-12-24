@@ -35,11 +35,14 @@ interface ConsentSwitchProps {
   readonly checked: boolean;
   readonly disabled: boolean;
   readonly onChange: (checked: boolean) => void;
+  /** Действие слева от переключателя. */
+  readonly action?: ReactNode;
 }
 
-export function ConsentSwitch({ label, checked, disabled, onChange }: ConsentSwitchProps) {
+export function ConsentSwitch({ label, checked, disabled, onChange, action }: ConsentSwitchProps) {
   return (
     <div className="set-r">
+      {action}
       <span className="sw-cell">
         <input
           className="sw"
@@ -52,6 +55,21 @@ export function ConsentSwitch({ label, checked, disabled, onChange }: ConsentSwi
         />
       </span>
     </div>
+  );
+}
+
+/** «Обновить согласие»: новый текст в том же окне, действующее согласие не отзывается. */
+export function RenewConsent({
+  busy,
+  onOpen,
+}: {
+  readonly busy: boolean;
+  readonly onOpen: () => void;
+}) {
+  return (
+    <button className="btn is-sm set-renew" type="button" disabled={busy} onClick={onOpen}>
+      {t('Обновить согласие')}
+    </button>
   );
 }
 
