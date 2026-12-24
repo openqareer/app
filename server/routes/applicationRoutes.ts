@@ -585,7 +585,8 @@ const handleToday: Handler = async (deps, request, reply) => {
       ...queuePage,
       todayDecisionSelection,
       todayActionDeferral,
-      todayDismissed: workspace?.todayDismissed,
+      // Заготовка записи (мастер не пройден) тоже хранит скрытые карточки.
+      todayDismissed: candidateStore.getCandidateWorkspace(candidate.id)?.todayDismissed,
       connectedSources,
     },
     meta: { requestId: request.id },
