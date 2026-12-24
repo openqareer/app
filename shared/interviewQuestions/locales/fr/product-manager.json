@@ -5,159 +5,159 @@
     {
       "id": "prioritization",
       "kind": "professional",
-      "question": "Comment priorisez-vous quand tout le monde veut tout, tout de suite ?",
-      "checks": "Avez-vous une méthode de décision, ou cédez-vous à la partie prenante la plus bruyante ?",
-      "strong": "« Je pars de l’objectif du trimestre, par exemple faire passer la conversion de l’inscription à la première commande de 22 à 28 %. J’évalue les idées avec RICE : portée, impact, confiance, effort. Tout ce qui ne fait pas avancer l’objectif va au backlog avec la raison. Je présente le résultat en réunion commune pour que les ventes et le support voient pourquoi leur demande n’est pas pour ce trimestre. »",
-      "weak": "« Je regarde ce qui compte le plus pour l’activité et on fait dans l’ordre. »",
+      "question": "Comment priorisez-vous quand tout le monde veut tout, tout de suite ?",
+      "checks": "Avez-vous une méthode de décision, ou cédez-vous à la partie prenante la plus bruyante ?",
+      "strong": "« Je pars de l’objectif du trimestre, par exemple faire passer la conversion de l’inscription à la première commande de 22 à 28 %. J’évalue les idées avec RICE : portée, impact, confiance, effort. Tout ce qui ne fait pas avancer l’objectif va au backlog avec la raison. Je présente le résultat en réunion commune pour que les ventes et le support voient pourquoi leur demande n’est pas pour ce trimestre. »",
+      "weak": "« Je regarde ce qui compte le plus pour l’activité et on fait dans l’ordre. »",
       "topic": "priorisation"
     },
     {
       "id": "discovery",
       "kind": "professional",
-      "question": "Comment découvrez-vous les besoins des utilisateurs avant de lancer le développement ?",
-      "checks": "Construisez-vous le produit sur des données et des échanges avec les utilisateurs, ou sur des opinions ?",
-      "strong": "« Toutes les deux semaines, je mène 4 ou 5 entretiens avec des utilisateurs actifs et partis, en cherchant des problèmes récurrents plutôt que des demandes de fonctionnalités. En parallèle, je regarde le tunnel et les enregistrements de sessions. Avant le développement, je teste l’hypothèse avec un prototype Figma auprès de 5 utilisateurs. C’est ainsi que nous avons abandonné une fonction réclamée par trois clients : le test a montré qu’eux seuls en avaient besoin. »",
-      "weak": "« Je lis les retours, je recueille les besoins et j’écris le cahier des charges. »",
+      "question": "Comment découvrez-vous les besoins des utilisateurs avant de lancer le développement ?",
+      "checks": "Construisez-vous le produit sur des données et des échanges avec les utilisateurs, ou sur des opinions ?",
+      "strong": "« Toutes les deux semaines, je mène 4 ou 5 entretiens avec des utilisateurs actifs et partis, en cherchant des problèmes récurrents plutôt que des demandes de fonctionnalités. En parallèle, je regarde le tunnel et les enregistrements de sessions. Avant le développement, je teste l’hypothèse avec un prototype Figma auprès de 5 utilisateurs. C’est ainsi que nous avons abandonné une fonction réclamée par trois clients : le test a montré qu’eux seuls en avaient besoin. »",
+      "weak": "« Je lis les retours, je recueille les besoins et j’écris le cahier des charges. »",
       "topic": "recherche utilisateur"
     },
     {
       "id": "metrics",
       "kind": "professional",
-      "question": "Quels indicateurs suivez-vous sur le produit et comment décidez-vous à partir d’eux ?",
-      "checks": "Distinguez-vous les indicateurs cibles des indicateurs secondaires et les reliez-vous à des actions ?",
-      "strong": "« Notre North Star est le nombre d’équipes actives par semaine, avec la rétention à 4 et 12 semaines sur cette base. En appui : conversion à l’activation, délai jusqu’à la première valeur, NPS. Si la rétention baisse, je regarde les cohortes et les segments et non la courbe globale. Après la refonte de l’onboarding, le délai jusqu’à la première valeur est passé de 3 jours à 1 et la rétention à 4 semaines a gagné 4 points dans nos cohortes. »",
+      "question": "Quels indicateurs suivez-vous sur le produit et comment décidez-vous à partir d’eux ?",
+      "checks": "Distinguez-vous les indicateurs cibles des indicateurs secondaires et les reliez-vous à des actions ?",
+      "strong": "« Notre indicateur “North Star” est le nombre d’équipes actives par semaine, avec la rétention à 4 et 12 semaines sur cette base. En appui : conversion à l’activation, délai jusqu’à la première valeur, NPS. Si la rétention baisse, je regarde les cohortes et les segments et non la courbe globale. Après la refonte de l’onboarding, le délai jusqu’à la première valeur est passé de 3 jours à 1 et la rétention à 4 semaines a gagné 4 points dans nos cohortes. »",
       "topic": "indicateurs produit"
     },
     {
       "id": "ab-tests",
       "kind": "professional",
-      "question": "Comment menez-vous vos tests A/B et quand vaut-il mieux s’en passer ?",
-      "checks": "Comprenez-vous la statistique et les limites des expérimentations ?",
-      "strong": "« Avant le test, je fixe l’hypothèse, la métrique de succès, l’effet minimal et la taille d’échantillon avec un calculateur. Je ne regarde pas le résultat avant l’échéance et je n’arrête pas au premier seuil de significativité. Pas de test avec peu de trafic : à 2 000 utilisateurs par mois, nous avons préféré des lancements successifs et des vérifications qualitatives. Notre dernier test de prix n’a montré aucune différence significative, et nous avons gardé l’ancien prix sans perte. »",
+      "question": "Comment menez-vous vos tests A/B et quand vaut-il mieux s’en passer ?",
+      "checks": "Comprenez-vous la statistique et les limites des expérimentations ?",
+      "strong": "« Avant le test, je fixe l’hypothèse, la métrique de succès, l’effet minimal et la taille d’échantillon avec un calculateur. Je ne regarde pas le résultat avant l’échéance et je n’arrête pas au premier seuil de significativité. Pas de test avec peu de trafic : à 2 000 utilisateurs par mois, nous avons préféré des lancements successifs et des vérifications qualitatives. Notre dernier test de prix n’a montré aucune différence significative, et nous avons gardé l’ancien prix sans perte. »",
       "topic": "expérimentations et tests A/B"
     },
     {
       "id": "roadmap",
       "kind": "professional",
-      "question": "Comment construisez-vous et défendez-vous une roadmap ?",
-      "checks": "Savez-vous relier le plan aux objectifs et le faire évoluer sans chaos ?",
-      "strong": "« Une roadmap trimestrielle par objectifs et résultats plutôt que par dates de fonctionnalités : quel indicateur nous voulons faire bouger et quelles expérimentations nous lançons pour cela. À six mois, des axes avec leurs hypothèses. Je la revois chaque mois avec la technique et le métier. Quand un client clé a demandé une intégration urgente, nous avons montré ce qu’elle coûtait et décidé ensemble de décaler une initiative. »",
+      "question": "Comment construisez-vous et défendez-vous une roadmap ?",
+      "checks": "Savez-vous relier le plan aux objectifs et le faire évoluer sans chaos ?",
+      "strong": "« Une roadmap trimestrielle par objectifs et résultats plutôt que par dates de fonctionnalités : quel indicateur nous voulons faire bouger et quelles expérimentations nous lançons pour cela. À six mois, des axes avec leurs hypothèses. Je la revois chaque mois avec les équipes techniques et métier. Quand un client clé a demandé une intégration urgente, nous avons montré ce qu’elle coûtait et décidé ensemble de décaler une initiative. »",
       "topic": "roadmap"
     },
     {
       "id": "dev-conflict",
       "kind": "experience",
-      "question": "Parlez-moi d’un désaccord avec les développeurs sur les délais ou le périmètre. Comment s’est-il terminé ?",
-      "checks": "Savez-vous vous accorder avec l’équipe sans faire pression ?",
-      "strong": "« L’équipe estimait la version à 8 semaines, le métier en attendait 4. J’ai découpé : en 4 semaines, nous livrions le cœur pour les 20 premiers clients, le reste après leurs retours. J’ai expliqué aux développeurs ce que cela apportait aux clients et demandé ce qu’ils pouvaient simplifier. Nous avons livré à temps, et deux fonctions dites indispensables se sont révélées inutiles ensuite. »",
-      "weak": "« J’ai imposé une date ferme et l’équipe a dû faire des heures supplémentaires. »"
+      "question": "Parlez-moi d’un désaccord avec les développeurs sur les délais ou le périmètre. Comment s’est-il terminé ?",
+      "checks": "Savez-vous vous accorder avec l’équipe sans faire pression ?",
+      "strong": "« L’équipe estimait la version à 8 semaines, le métier en attendait 4. J’ai découpé le périmètre : en 4 semaines, nous livrions le cœur pour les 20 premiers clients, le reste après leurs retours. J’ai expliqué aux développeurs ce que cela apportait aux clients et demandé ce qu’ils pouvaient simplifier. Nous avons livré à temps, et deux fonctions dites indispensables se sont révélées inutiles ensuite. »",
+      "weak": "« J’ai imposé une date ferme et l’équipe a dû faire des heures supplémentaires. »"
     },
     {
       "id": "stakeholders",
       "kind": "professional",
-      "question": "Comment travaillez-vous avec des parties prenantes aux attentes différentes ?",
-      "checks": "Savez-vous gérer les attentes et négocier sans imposer par la hiérarchie ?",
-      "strong": "« Une fois par mois, je réunis ventes, support, marketing et technique pendant 45 minutes : objectif, résultats, ce que nous prenons et ce que nous ne prenons pas. Sur chaque demande, je reviens avec des données : combien de clients concernés, quel revenu. Si le désaccord persiste, je le porte au responsable produit avec des options et leurs conséquences, pas sous forme de plainte. »",
+      "question": "Comment travaillez-vous avec des parties prenantes aux attentes différentes ?",
+      "checks": "Savez-vous gérer les attentes et négocier sans imposer par la hiérarchie ?",
+      "strong": "« Une fois par mois, je réunis ventes, support, marketing et technique pendant 45 minutes : objectif, résultats, ce que nous prenons et ce que nous ne prenons pas. Sur chaque demande, je reviens avec des données : combien de clients concernés, quel revenu. Si le désaccord persiste, je le porte au responsable produit avec des options et leurs conséquences, pas sous forme de plainte. »",
       "topic": "parties prenantes"
     },
     {
       "id": "analytics-tools",
       "kind": "professional",
-      "question": "Quels outils d’analyse utilisez-vous vous-même et qu’avez-vous découvert grâce à eux ?",
-      "checks": "Savez-vous obtenir une réponse des données par vous-même ou attendez-vous un analyste ?",
-      "strong": "« J’écris mon propre SQL : cohortes, tunnels, revenu par segment. Pour l’analyse produit, Amplitude et Google Analytics, les tableaux de bord sous Metabase. J’ai découvert que 40 % des abandons au paiement venaient d’un seul navigateur ; après correction, la conversion de l’étape a gagné 6 points. Je confie les modèles complexes à l’analyste, mais je traite les questions simples en une heure. »",
+      "question": "Quels outils d’analyse utilisez-vous vous-même et qu’avez-vous découvert grâce à eux ?",
+      "checks": "Savez-vous obtenir une réponse des données par vous-même ou attendez-vous un analyste ?",
+      "strong": "« J’écris mon propre SQL : cohortes, tunnels, revenu par segment. Pour l’analyse produit, Amplitude et Google Analytics, les tableaux de bord sous Metabase. J’ai découvert que 40 % des abandons au paiement venaient d’un seul navigateur ; après correction, la conversion de l’étape a gagné 6 points. Je confie les modèles complexes à l’analyste, mais je traite les questions simples en une heure. »",
       "topic": "analyse de données et SQL"
     },
     {
       "id": "unit-economics",
       "kind": "professional",
-      "question": "Comment calculez-vous l’économie du produit et la monétisation ?",
-      "checks": "Comprenez-vous comment le produit gagne de l’argent et pas seulement comment on l’utilise ?",
-      "strong": "« Je calcule l’économie unitaire par client : CAC, panier moyen, marge, durée de vie. Avec un CAC de 600 € et une marge de 200 € par mois, le retour est de 3 mois, ce qui est acceptable si la rétention dépasse 70 % au 6e mois. Avant de changer les tarifs, nous testons sur les nouveaux clients et regardons l’effet sur la conversion et le churn, pas seulement sur le panier moyen. »",
+      "question": "Comment calculez-vous l’économie du produit et la monétisation ?",
+      "checks": "Comprenez-vous comment le produit gagne de l’argent et pas seulement comment on l’utilise ?",
+      "strong": "« Je calcule l’économie unitaire par client : CAC, panier moyen, marge, durée de vie. Avec un CAC de 600 € et une marge de 200 € par mois, le retour est de 3 mois, ce qui est acceptable si la rétention dépasse 70 % au 6e mois. Avant de changer les tarifs, nous testons sur les nouveaux clients et regardons l’effet sur la conversion et le churn, pas seulement sur le panier moyen. »",
       "topic": "économie unitaire et monétisation"
     },
     {
       "id": "launch",
       "kind": "professional",
       "question": "Parlez-moi du lancement d’un produit ou d’une grande fonctionnalité, de l’idée à l’indicateur.",
-      "checks": "Menez-vous un lancement jusqu’au résultat et pas seulement jusqu’à la mise en production ?",
-      "strong": "« Nous lancions une offre entreprise. Hypothèse vérifiée par 10 entretiens, MVP construit en 6 semaines, d’abord ouvert à 15 clients. Nous avons préparé avec les ventes et le support le discours commercial et la FAQ, et fixé le succès : 8 entreprises payantes sur le trimestre. Nous en avons eu 11, puis nous avons corrigé l’onboarding d’après les retours, car 4 sur 15 bloquaient sur la configuration des accès. »",
-      "weak": "« La livraison s’est bien passée, il y a eu peu de bugs. »",
+      "checks": "Menez-vous un lancement jusqu’au résultat et pas seulement jusqu’à la mise en production ?",
+      "strong": "« Nous lancions une offre entreprise. Hypothèse vérifiée par 10 entretiens, MVP construit en 6 semaines, d’abord ouvert à 15 clients. Nous avons préparé avec les ventes et le support le discours commercial et la FAQ, et fixé le succès : 8 entreprises payantes sur le trimestre. Nous en avons eu 11, puis nous avons corrigé l’onboarding d’après les retours, car 4 sur 15 bloquaient sur la configuration des accès. »",
+      "weak": "« La livraison s’est bien passée, il y a eu peu de bugs. »",
       "topic": "lancement produit"
     },
     {
       "id": "worst-failure",
       "kind": "experience",
-      "question": "Parlez-moi d’une fonctionnalité ou d’un lancement raté. Qu’en avez-vous retiré ?",
-      "checks": "Savez-vous reconnaître une erreur produit et en tirer les conséquences ?",
-      "strong": "« Nous avons construit un rapport complexe pour les administrateurs, trois mois de développement, utilisé par 3 % des clients. J’avais sauté l’étape de vérification en me contentant de la demande de deux grands comptes. J’ai ensuite instauré une règle : au moins 5 entretiens et un prototype avant tout développement. Le rapport a été simplifié à trois écrans et son usage est monté à 18 %. »"
+      "question": "Parlez-moi d’une fonctionnalité ou d’un lancement raté. Qu’en avez-vous retiré ?",
+      "checks": "Savez-vous reconnaître une erreur produit et en tirer les conséquences ?",
+      "strong": "« Nous avons construit un rapport complexe pour les administrateurs, trois mois de développement, utilisé par 3 % des clients. J’avais sauté l’étape de vérification en me contentant de la demande de deux grands comptes. J’ai ensuite instauré une règle : au moins 5 entretiens et un prototype avant tout développement. Le rapport a été simplifié à trois écrans et son usage est monté à 18 %. »"
     },
     {
       "id": "agile-tools",
       "kind": "professional",
-      "question": "Comment organisez-vous le travail avec l’équipe de développement : rituels, spécifications, recette ?",
-      "checks": "Savez-vous formuler les tâches pour que l’équipe n’ait pas à deviner ?",
-      "strong": "« Des sprints de deux semaines, un planning toutes les deux semaines, des démos le vendredi. Pour chaque tâche, j’écris le contexte, la user story, les critères d’acceptation et la métrique de succès. Je fais la recette sur l’environnement de test avant la mise en production. Jira pour les tâches, Confluence pour les spécifications, Figma pour les maquettes. Depuis les critères d’acceptation, les retours de tickets ont été divisés par deux environ. »",
+      "question": "Comment organisez-vous le travail avec l’équipe de développement : rituels, spécifications, recette ?",
+      "checks": "Savez-vous formuler les tâches pour que l’équipe n’ait pas à deviner ?",
+      "strong": "« Des sprints de deux semaines, un planning toutes les deux semaines, des démos le vendredi. Pour chaque tâche, j’écris le contexte, la user story, les critères d’acceptation et la métrique de succès. Je fais la recette sur l’environnement de test avant la mise en production. Jira pour les tâches, Confluence pour les spécifications, Figma pour les maquettes. Depuis les critères d’acceptation, les retours de tickets ont été divisés par deux environ. »",
       "topic": "processus et outils de développement"
     },
     {
       "id": "salary",
       "kind": "money",
-      "question": "Quelles sont vos prétentions salariales ?",
-      "checks": "Connaissez-vous le marché et rattachez-vous votre prix à un résultat ?",
-      "strong": "Un chiffre ou une fourchette resserrée, appuyés sur le marché et vos résultats : « À partir de X, dans les fourchettes publiées pour mon niveau ; la conversion est passée de 22 à 28 %, c’est mon résultat de l’année. » Abordez le variable et les stock-options après la fourchette."
+      "question": "Quelles sont vos prétentions salariales ?",
+      "checks": "Connaissez-vous le marché et rattachez-vous votre prix à un résultat ?",
+      "strong": "Un chiffre ou une fourchette resserrée, appuyés sur le marché et vos résultats : « À partir de X € bruts par an, dans les fourchettes publiées pour mon niveau ; la conversion est passée de 22 à 28 %, c’est mon résultat de l’année. » Abordez le variable et les stock-options après la fourchette."
     },
     {
       "id": "strategy",
       "kind": "professional",
-      "question": "Comment formulez-vous la stratégie produit à un an ?",
-      "checks": "Savez-vous penser le marché et choisir ce que vous ne ferez pas ?",
-      "strong": "« Je pars du marché et des clients : à qui nous sommes le plus utiles et où nous perdons face aux concurrents. Je choisis un pari sur un segment, deux ou trois initiatives à son service et la liste de ce que nous ne faisons pas. Pour les petites entreprises, nous avons choisi la rétention plutôt que les nouveautés et renoncé à une intégration qui représentait 2 % du revenu. La stratégie est débattue avec la direction et revue chaque trimestre. »",
+      "question": "Comment formulez-vous la stratégie produit à un an ?",
+      "checks": "Savez-vous penser le marché et choisir ce que vous ne ferez pas ?",
+      "strong": "« Je pars du marché et des clients : à qui nous sommes le plus utiles et où nous perdons face aux concurrents. Je choisis un pari sur un segment, deux ou trois initiatives à son service et la liste de ce que nous ne faisons pas. Pour les petites entreprises, nous avons choisi la rétention plutôt que les nouveautés et renoncé à une intégration qui représentait 2 % du revenu. La stratégie est débattue avec la direction et revue chaque trimestre. »",
       "topic": "stratégie produit"
     },
     {
       "id": "why-leave",
       "kind": "motivation",
-      "question": "Pourquoi quittez-vous votre poste actuel ?",
-      "checks": "Fuyez-vous des problèmes que vous retrouverez ici ?",
-      "strong": "« Le produit pour lequel on m’avait recruté a atteint ses objectifs : le revenu a doublé en deux ans et l’équipe tourne sans mon intervention quotidienne. Je veux travailler sur un produit à l’audience plus complexe et à plus grande échelle, alors qu’ici la croissance est limitée par le marché. » Sans critiquer l’ancienne équipe.",
-      "weak": "« La direction n’écoute pas les décisions produit. »"
+      "question": "Pourquoi quittez-vous votre poste actuel ?",
+      "checks": "Fuyez-vous des problèmes que vous retrouverez ici ?",
+      "strong": "« Le produit pour lequel on m’avait recruté a atteint ses objectifs : le revenu a doublé en deux ans et l’équipe tourne sans mon intervention quotidienne. Je veux travailler sur un produit à l’audience plus complexe et à plus grande échelle, alors qu’ici la croissance est limitée par le marché. » Sans critiquer l’ancienne équipe.",
+      "weak": "« La direction n’écoute pas les décisions produit. »"
     },
     {
       "id": "why-us",
       "kind": "motivation",
-      "question": "Pourquoi voulez-vous développer notre produit en particulier ?",
-      "checks": "Avez-vous étudié le produit et voyez-vous comment le renforcer ?",
-      "strong": "« J’utilise votre service depuis trois semaines. J’ai remarqué que les nouveaux utilisateurs mettent plus de 10 minutes à le configurer, contre 3 chez les concurrents. Je commencerais par l’onboarding en mesurant l’effet sur l’activation. J’ai mené le même chantier dans ma précédente entreprise et fait passer l’activation de 31 à 45 %. »"
+      "question": "Pourquoi voulez-vous développer notre produit en particulier ?",
+      "checks": "Avez-vous étudié le produit et voyez-vous comment le renforcer ?",
+      "strong": "« J’utilise votre service depuis trois semaines. J’ai remarqué que les nouveaux utilisateurs mettent plus de 10 minutes à le configurer, contre 3 chez les concurrents. Je commencerais par l’onboarding en mesurant l’effet sur l’activation. J’ai mené le même chantier dans ma précédente entreprise et fait passer l’activation de 31 à 45 %. »"
     },
     {
       "id": "team-growth",
       "kind": "motivation",
-      "question": "Vers quoi voulez-vous évoluer : l’expertise produit, le management ou la stratégie ?",
-      "checks": "Votre trajectoire correspond-elle à ce que le poste peut offrir ?",
-      "strong": "« Dans trois ans, je me vois à la tête d’un périmètre avec deux ou trois product managers. Vous avez justement plusieurs gammes de produits et pas encore d’équipe produit solide : j’ai envie de la construire, et j’ai l’expérience du mentorat, avec deux juniors que j’ai accompagnés jusqu’au niveau confirmé. »"
+      "question": "Vers quoi voulez-vous évoluer : l’expertise produit, le management ou la stratégie ?",
+      "checks": "Votre trajectoire correspond-elle à ce que le poste peut offrir ?",
+      "strong": "« Dans trois ans, je me vois à la tête d’un périmètre avec deux ou trois product managers. Vous avez justement plusieurs gammes de produits et pas encore d’équipe produit solide : j’ai envie de la construire, et j’ai l’expérience du mentorat, avec deux juniors que j’ai accompagnés jusqu’au niveau confirmé. »"
     },
     {
       "id": "conflict-ceo",
       "kind": "experience",
-      "question": "La direction exige une fonctionnalité à laquelle vous ne croyez pas. Que faites-vous ?",
-      "checks": "Savez-vous défendre votre position et agir si l’on ne vous suit pas ?",
-      "strong": "« Je demande l’objectif et les arguments, puis je montre les données : combien d’utilisateurs l’ont demandée et ce qu’elle apporte à la métrique. Je propose une vérification peu coûteuse, un prototype ou un test sur 10 % de l’audience. Si la décision est maintenue, je la réalise, avec une métrique de succès et une date de revue. C’est ainsi qu’une fonction sans effet a été retirée deux mois plus tard, selon la condition convenue d’avance. »"
+      "question": "La direction exige une fonctionnalité à laquelle vous ne croyez pas. Que faites-vous ?",
+      "checks": "Savez-vous défendre votre position et agir si l’on ne vous suit pas ?",
+      "strong": "« Je demande l’objectif et les arguments, puis je montre les données : combien d’utilisateurs l’ont demandée et ce qu’elle apporte à la métrique. Je propose une vérification peu coûteuse, un prototype ou un test sur 10 % de l’audience. Si la décision est maintenue, je la réalise, avec une métrique de succès et une date de revue. C’est ainsi qu’une fonction sans effet a été retirée deux mois plus tard, selon la condition convenue d’avance. »"
     }
   ],
   "quiz": [
     {
-      "question": "« Comment priorisez-vous ? » Quelle réponse est la plus solide ?",
+      "question": "« Comment priorisez-vous ? » Quelle réponse est la plus solide ?",
       "options": [
         "Je prends ce que mon responsable juge le plus important",
         "Je fais ce que les clients demandent le plus",
-        "Je relie le backlog à l’objectif trimestriel et j’évalue portée, impact, confiance et effort ; ce qui ne fait pas avancer l’objectif reste au backlog avec une explication"
+        "Je relie le backlog à l’objectif trimestriel et j’évalue portée, impact, confiance et effort ; ce qui ne fait pas avancer l’objectif reste au backlog avec une explication"
       ],
       "correct": 2,
       "explain": "Une bonne réponse montre une méthode et un lien avec l’objectif. Les demandes des clients et l’avis du responsable sont des entrées, pas un mode de décision."
     },
     {
-      "question": "« Comment découvrez-vous les besoins des utilisateurs ? »",
+      "question": "« Comment découvrez-vous les besoins des utilisateurs ? »",
       "options": [
         "Je recueille les besoins auprès des ventes et du support",
         "Je mène des entretiens toutes les deux semaines, j’étudie le tunnel et les sessions, et je teste l’hypothèse avec un prototype avant le développement",
@@ -167,20 +167,20 @@
       "explain": "Entretiens, données et prototype évitent de développer l’inutile. Concurrents et avis des collègues sont des sources secondaires."
     },
     {
-      "question": "« Parlez-moi d’un lancement raté. »",
+      "question": "« Parlez-moi d’un lancement raté. »",
       "options": [
         "Tous mes lancements ont réussi",
-        "Un rapport complexe n’était utilisé que par 3 % des clients. J’avais suivi deux grands comptes sans vérifier. Désormais, 5 entretiens et un prototype avant le développement ; après simplification, l’usage est passé à 18 %",
+        "Un rapport complexe n’était utilisé que par 3 % des clients. J’avais suivi deux grands comptes sans vérifier. Désormais, 5 entretiens et un prototype avant le développement ; après simplification, l’usage est passé à 18 %",
         "Le lancement a échoué parce que les développeurs ont dépassé les délais"
       ],
       "correct": 1,
       "explain": "Une bonne réponse nomme son erreur, un chiffre et le changement de méthode. Rejeter la faute sur les développeurs inquiète."
     },
     {
-      "question": "« La direction exige une fonctionnalité à laquelle vous ne croyez pas. »",
+      "question": "« La direction exige une fonctionnalité à laquelle vous ne croyez pas. »",
       "options": [
         "Je fais ce qu’on me dit",
-        "Je refuse : c’est mauvais pour le produit",
+        "Je refuse : c’est mauvais pour le produit",
         "Je montre les données, je propose un test limité et, si la décision est maintenue, je fixe une métrique de succès et une date de revue",
         "Je demande à l’équipe de trancher à ma place"
       ],
@@ -188,11 +188,11 @@
       "explain": "Vous défendez votre position par les données sans bloquer la décision. La métrique et la date de revue transforment le débat en expérience."
     },
     {
-      "question": "« Pourquoi voulez-vous travailler chez nous ? »",
+      "question": "« Pourquoi voulez-vous travailler chez nous ? »",
       "options": [
         "Je veux rejoindre une entreprise produit",
         "Votre produit est intéressant, l’idée me plaît",
-        "La configuration prend plus de 10 minutes aux nouveaux utilisateurs, environ 3 chez vos concurrents. Je commencerais par l’onboarding ; ailleurs, j’ai fait passer l’activation de 31 à 45 %"
+        "La configuration prend plus de 10 minutes aux nouveaux utilisateurs, environ 3 chez vos concurrents. Je commencerais par l’onboarding ; ailleurs, j’ai fait passer l’activation de 31 à 45 %"
       ],
       "correct": 2,
       "explain": "Vous montrez que vous avez étudié le produit, nommez un problème précis et l’appuyez par l’expérience. Les généralités ne vous distinguent pas."
