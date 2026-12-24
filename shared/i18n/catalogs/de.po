@@ -23928,6 +23928,14 @@ msgid "Ни один отклик не направляется работода
 msgstr "Keine Bewerbung wird automatisch an einen Arbeitgeber gesendet, ohne dass Sie zuvor die Stelle gewählt und den Text freigegeben haben."
 
 #. js-lingui-explicit-id
+msgid "О деньгах, городе, переезде, гражданстве и праве на работу приложение всегда сначала спрашивает меня. Так же оно поступает со всем, чего в профиле нет, и ничего не придумывает."
+msgstr "Nach Geld, Stadt, Umzug, Staatsangehörigkeit und Arbeitserlaubnis fragt die App immer zuerst mich. Ebenso verfährt sie mit allem, was nicht in meinem Profil steht, und erfindet nichts."
+
+#. js-lingui-explicit-id
+msgid "Отвечать работодателям"
+msgstr "Arbeitgebern antworten"
+
+#. js-lingui-explicit-id
 msgid "Платформа действует строго в рамках предоставленных полномочий и фиксирует каждое совершённое действие в журнале событий."
 msgstr "Die Plattform handelt streng im Rahmen der erteilten Befugnisse und hält jede ausgeführte Handlung im Ereignisprotokoll fest."
 
@@ -23960,12 +23968,20 @@ msgid "Поручаю от моего имени подтверждать сог
 msgstr "Ich beauftrage OpenQareer, in meinem Namen die Einwilligung in die Verarbeitung meiner Daten zur Prüfung einer Bewerbung zu bestätigen und dieses Pflichtfeld im Formular des Arbeitgebers anzukreuzen. Einwilligungen in Newsletter, Werbung und die Weitergabe von Daten an Dritte werden nicht für mich erteilt. Der Text der Einwilligung wird gespeichert und steht mir zur Verfügung."
 
 #. js-lingui-explicit-id
+msgid "Поручаю приложению самому отвечать на вопросы работодателя в чате по моему отклику, если точный ответ есть в моём профиле: контакты, годы опыта, уровень языка."
+msgstr "Ich beauftrage die App, Fragen des Arbeitgebers im Chat zu meiner Bewerbung selbst zu beantworten, wenn die genaue Antwort in meinem Profil steht: Kontakte, Berufsjahre, Sprachniveau."
+
+#. js-lingui-explicit-id
 msgid "Проверяем, попадала ли ваша почта в известные утечки данных, чтобы вы успели сменить пароли. Полный адрес и пароль при этом никуда не передаются."
 msgstr "Wir prüfen, ob Ihre E-Mail in bekannten Datenlecks aufgetaucht ist, damit Sie rechtzeitig Ihre Passwörter ändern können. Ihre vollständige Adresse und Ihr Passwort werden dabei nirgendwohin übermittelt."
 
 #. js-lingui-explicit-id
 msgid "Смотрим старые сохранённые версии выбранных вами страниц: в них остаётся то, что вы уже удалили или исправили."
 msgstr "Wir sehen uns alte gespeicherte Versionen der von Ihnen gewählten Seiten an: Dort steht noch, was Sie inzwischen gelöscht oder korrigiert haben."
+
+#. js-lingui-explicit-id
+msgid "Соглашаться на встречи, предложения и условия за меня оно не может. Все отправленные ответы я вижу в отклике."
+msgstr "Terminen, Angeboten und Bedingungen kann sie nicht für mich zustimmen. Alle gesendeten Antworten sehe ich in der Bewerbung."
 
 #. js-lingui-explicit-id
 msgid "Учётные данные и сессионные параметры хранятся в зашифрованном виде и никогда не передаются третьим лицам."
