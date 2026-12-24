@@ -96,6 +96,12 @@ describe('поля о кандидате', () => {
     expect(identityFact(field('Work phone', { kind: 'tel' }), [])).toBe('phone');
   });
 
+  it('имя в добровольной анкете об инвалидности само не ставится', () => {
+    const label = 'Voluntary Self-Identification of Disability: Name';
+    for (const more of [{}, { autocomplete: 'name' }])
+      expect(identityOf(field(label, more), [], { fullName: 'Марина' })).toBeUndefined();
+  });
+
   it('у списка берёт только его вариант', () => {
     const options = ['Germany', 'France'].map((label) => ({ value: label[0]!, label }));
     const country = field('Land', { kind: 'select', options });

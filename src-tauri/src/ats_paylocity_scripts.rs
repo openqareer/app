@@ -349,7 +349,16 @@ fn a_signature_or_a_long_acknowledgement_is_left_to_the_candidate() {
         "By submitting",
         &format!("{} By submitting", "Terms. ".repeat(80)),
     );
-    for html in [signed, long] {
+    // The words are gone, or an empty block stands in their place.
+    let (before, rest) = REVIEW.split_once("By submitting").unwrap();
+    let (_, after) = rest.split_once("</div>").unwrap();
+    let empty = format!("{before}<p></p></div>{after}");
+    let gone = empty.replace(
+        "<div class=\"col-xs-12\" style=\"font-size: 14px; line-height: 1.4;\"><p></p></div>",
+        "",
+    );
+    assert_ne!(gone, empty);
+    for html in [signed, long, empty, gone] {
         let Some(out) = run_on(&html, PAGE, "", &[press("submit"), read()]) else {
             return;
         };
@@ -358,7 +367,7 @@ fn a_signature_or_a_long_acknowledgement_is_left_to_the_candidate() {
         let asked = parsed(&out, 1)
             .to_string()
             .contains("id:applyAcknowledgement");
-        assert_eq!(asked, !html.contains("Terms. Terms."));
+        assert_eq!(asked, html.contains("pcty-wr-esignature"));
         assert_eq!(out["clicks"], json!([]));
     }
 }

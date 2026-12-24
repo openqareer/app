@@ -257,3 +257,63 @@ fn a_long_acknowledgement_is_left_to_the_candidate() {
     assert_eq!(parsed(&out, 1)["state"], "captcha");
     assert_eq!(out["clicks"], json!([]));
 }
+
+#[test]
+fn an_acknowledgement_without_its_words_is_left_to_the_candidate() {
+    let words = "<p>I certify that the answers given by me on this application are true, complete, and correct to the best of my knowledge.</p>";
+    let empty = SUBMIT.replace(words, "");
+    assert_ne!(empty, SUBMIT);
+    let open = "document.querySelector('[test-id=\"application-submit\"]').disabled = false;";
+    let Some(out) = run_on(&empty, PAGE, open, &[placed("read"), placed("submit")]) else {
+        return;
+    };
+    assert_eq!(brief(&parsed(&out, 0)), []);
+    assert_eq!(parsed(&out, 1)["state"], "captcha");
+    assert_eq!(out["clicks"], json!([]));
+}
+
+#[test]
+fn past_jobs_are_asked_when_the_page_was_filled_without_a_resume() {
+    let name = "id:jobPostingApplication_personalInfo_firstName";
+    let scripts = [
+        placed("read"),
+        op(
+            "fill",
+            json!({ "entries": [{ "key": name, "value": "Anna" }] }),
+        ),
+        op("job", json!(null)),
+        placed("read"),
+    ];
+    let setup = "window.setTimeout = (f) => { queueMicrotask(f); };";
+    let Some(out) = run_on(INFO, PAGE, setup, &scripts) else {
+        return;
+    };
+    let past = |index: usize| {
+        brief(&parsed(&out, index))
+            .into_iter()
+            .filter(|field| field.0.contains("workHistory"))
+            .count()
+    };
+    assert_eq!(parsed(&out, 2)["results"][name], "set");
+    assert_eq!(past(0), 0);
+    assert!(past(3) > 0);
+}
+
+#[test]
+fn the_name_in_the_disability_survey_is_not_a_plain_name() {
+    let survey = "<form test-id=\"disability-questionnaire-form\"><div class=\"ant-form-item\"><div class=\"ant-form-item-label\"><label for=\"survey_name\">Name</label></div><input id=\"survey_name\" type=\"text\"></div></form>";
+    let page = "<div test-id=\"manual-application-dayforce-jobs\">";
+    let html = SUBMIT.replace(page, &format!("{page}{survey}"));
+    let Some(out) = run_on(&html, PAGE, "", &[placed("read")]) else {
+        return;
+    };
+    assert_eq!(
+        brief(&parsed(&out, 0))[0],
+        (
+            "id:survey_name",
+            "Voluntary Self-Identification of Disability: Name",
+            "text",
+            false
+        )
+    );
+}
