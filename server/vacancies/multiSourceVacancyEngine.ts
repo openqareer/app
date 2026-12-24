@@ -150,6 +150,7 @@ import {
   pickWave,
   type ChannelTier,
 } from './syncWave';
+import { minutesSinceRead, SIDE_LANE_SOURCE_IDS, splitLanes } from './sideLane';
 import { tallyStaleReasons, type StaleTally } from './staleReasons';
 import {
   WorkdayDescriptionBackfill,
@@ -183,6 +184,8 @@ export interface SourceReading {
    * не показывает — они снимаются. Только вместе с `partial: true`.
    */
   readonly dropObservedBefore?: string;
+  /** Улов записан: читатель порций может запомнить место (перезапуск не вернёт назад). */
+  readonly commit?: () => void;
 }
 
 export type SourceFetcher = (
@@ -258,6 +261,8 @@ export interface SourceSyncOutcome {
   readonly message?: string;
   /** A full reading that would have wiped most of the slice and was merged instead. */
   readonly replaceRefused?: ReplaceRefusal;
+  /** Полоса площадок: минут с прошлого чтения, `null` — читается впервые. */
+  readonly sinceMinutes?: number | null;
 }
 
 export interface ReplaceRefusal {
@@ -641,6 +646,10 @@ export class MultiSourceVacancyEngine {
     time: emptyTickTime(),
   };
   private tickTime = emptyTickTime();
+  /** Чтения боковой полосы, начатые последним тактом. */
+  private sideStarted: Promise<SourceSyncOutcome[]> = Promise.resolve([]);
+  /** Крупные записи полосы идут по одной. */
+  private sideWrites: Promise<unknown> = Promise.resolve();
   private readonly laneAbortMs: number;
   private readonly signal?: AbortSignal;
   private readonly stopReadingGraceMs: number;
@@ -2324,8 +2333,10 @@ export class MultiSourceVacancyEngine {
     const fetched: UnifiedVacancy[] = Array.isArray(reading) ? reading : reading.vacancies;
     const partial = Array.isArray(reading) ? false : reading.partial;
     const dropObservedBefore = Array.isArray(reading) ? undefined : reading.dropObservedBefore;
+    const commit = Array.isArray(reading) ? undefined : reading.commit;
     // B934: запись в буфер короткая, поэтому идёт и при остановке — прочитанное не теряется.
     if (viaBuffer && !dropObservedBefore && this.queueReading(source, fetched, partial, nowMs)) {
+      commit?.();
       return {
         sourceId: source.id,
         status: 'healthy',
@@ -2342,9 +2353,12 @@ export class MultiSourceVacancyEngine {
 
     const record = this.syncRecords.get(source.id);
     if (record) record.writing = true;
-    const { kept, replaceRefused } = await inStage('write', () =>
-      this.acceptReading(source, fetched, nowMs, partial, dropObservedBefore),
-    );
+    const write = () =>
+      inStage('write', () =>
+        this.acceptReading(source, fetched, nowMs, partial, dropObservedBefore),
+      );
+    const { kept, replaceRefused } = await this.oneSideWriteAtATime(source.id, write);
+    commit?.();
     if (kept > 0) this.workdayDescriptions?.wake(source.id);
     return {
       sourceId: source.id,
@@ -2353,6 +2367,13 @@ export class MultiSourceVacancyEngine {
       kept,
       ...(replaceRefused ? { replaceRefused } : {}),
     };
+  }
+
+  private oneSideWriteAtATime<T>(sourceId: string, write: () => Promise<T>): Promise<T> {
+    if (!SIDE_LANE_SOURCE_IDS.has(sourceId)) return write();
+    const next = this.sideWrites.then(write, write);
+    this.sideWrites = next.catch(() => undefined);
+    return next;
   }
 
   private countNew(fetched: readonly UnifiedVacancy[]): number {
@@ -3171,8 +3192,10 @@ export class MultiSourceVacancyEngine {
    * pressed it by hand (B161 review §2).
    */
   public async syncDue(nowMs: number = Date.now()): Promise<SourceSyncOutcome[]> {
-    const { companyLane, live, rechecks, rereadsLeft } = this.pickDueSources(nowMs);
-    const stale = this.staleReasons(nowMs, [...companyLane, ...live, ...rechecks]);
+    const { companyLane, live, rechecks, side, rereadsLeft } = this.pickDueSources(nowMs);
+    const stale = this.staleReasons(nowMs, [...companyLane, ...live, ...rechecks, ...side]);
+    // Такт полосу не ждёт: долгое чтение не задерживает следующий.
+    this.sideStarted = Promise.all(side.map((source) => this.readAside(source, nowMs)));
     const tickStartedAt = Date.now();
     const pastDeadline = (): boolean => Date.now() - tickStartedAt >= this.laneStartBudgetMs;
     const [lane, rest] = await Promise.all([
@@ -3206,11 +3229,25 @@ export class MultiSourceVacancyEngine {
     return outcomes;
   }
 
+  /** Чтения, начатые последним тактом сверх волны. */
+  public sideReads(): Promise<SourceSyncOutcome[]> {
+    return this.sideStarted;
+  }
+
+  private async readAside(source: VacancySourceConfig, nowMs: number): Promise<SourceSyncOutcome> {
+    const sinceMinutes = minutesSinceRead(source, nowMs);
+    const outcome = await this.syncOne(source.id, undefined, nowMs, true);
+    this.pauseRateLimitedHosts([outcome]);
+    this.reclusterIfChanged();
+    return { ...outcome, sinceMinutes };
+  }
+
   /** Выбор площадок такта: полоса каналов компаний, живые уровни 2–3 и повторные проверки мёртвых. */
   private pickDueSources(nowMs: number): {
     companyLane: VacancySourceConfig[];
     live: VacancySourceConfig[];
     rechecks: VacancySourceConfig[];
+    side: VacancySourceConfig[];
     rereadsLeft?: number;
   } {
     this.prepareWave(nowMs);
@@ -3227,25 +3264,20 @@ export class MultiSourceVacancyEngine {
       .filter((source) => source.enabled && !source.requiresQuery && this.isDue(source, nowMs))
       .filter(({ id }) => !rereadIds.has(id) && !this.isReadByBoard(id))
       .sort((left, right) => laneTier(left) - laneTier(right) || order(left) - order(right));
-    // Мёртвую площадку плановый опрос не выбирает: вежливость к чужому серверу
-    // этим и измеряется (B200). Вердикт снимается только новым замером, поэтому
-    // раз в неделю одна такая площадка за такт получает повторный опрос.
+    // Мёртвую площадку плановый опрос не выбирает: вежливость к чужому серверу этим и измеряется
+    // (B200). Вердикт снимается замером, поэтому раз в неделю такая получает повторный опрос.
     const dead = due.filter((source) => isPausedSource(this.healthOf(source.id, nowMs)));
     const deadIds = new Set(dead.map((source) => source.id));
     const rechecks = dead
       .filter((source) => nowMs - lastSyncMs(source) >= DEAD_SOURCE_RECHECK_MS)
       .slice(0, DEAD_SOURCE_RECHECKS_PER_TICK);
-    // B628: источник, который ещё опрашивается прошлой волной, места не занимает.
-    // B761: у площадок с темпом в работе не больше, чем успевает их очередь.
+    // B628: ещё идущий опрос места не занимает. B761: у площадок с темпом — по их очереди.
     const ready = admitPaced(
       due.filter((source) => !deadIds.has(source.id) && this.canStart(source, nowMs)),
       [...this.running.keys()].flatMap((id) => this.sources.get(id) ?? []),
       (source) => source.targetUrl,
     );
-    // B929: выдача hh читается раз в 20 минут и в общей очереди по давности не стоит. 23.12 перед
-    // ней ждали 1 836 площадок (1 755 каналов компаний LinkedIn), и приток упал с 10 000 до 1 600.
-    const hhSearch = ready.filter((source) => source.type === 'hh_search');
-    const queued = ready.filter((source) => source.type !== 'hh_search');
+    const { hhSearch, side, queued } = splitLanes(ready, this.running.keys());
     const companyLane = pickCompanyLaneWithRetries(
       queued.filter((source) => laneTier(source) === 1),
       COMPANY_LANE_LIMIT - rereads.length,
@@ -3262,7 +3294,7 @@ export class MultiSourceVacancyEngine {
     return {
       companyLane: mixRereads(rereads, companyLane),
       live: [...hhSearch, ...wave],
-      rechecks,
+      ...{ rechecks, side },
       ...(rereadsLeft === undefined ? {} : { rereadsLeft }),
     };
   }

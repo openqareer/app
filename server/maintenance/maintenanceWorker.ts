@@ -33,6 +33,7 @@ import { nextStorePassDelayMs, runStorePass, STORE_PASS_DELAY_MS } from './store
 import { guardStep } from './guardStep';
 import type { StorePassMark } from './storePassMark';
 import type { StorePassOptions } from '../vacancies/storePassSteps';
+import { followSideReads } from '../vacancies/sideLane';
 
 export { STORE_PASS_MIN_GAP_MS } from './storePass';
 export type * from './maintenanceSteps';
@@ -52,6 +53,8 @@ export interface MaintenanceEngine extends MeasuredEngine, SelectionLivenessEngi
   ): Promise<{ backfillWindows: number }>;
   syncSource(sourceId: string): Promise<SourceSyncOutcome>;
   syncDue(nowMs?: number): Promise<SourceSyncOutcome[]>;
+  /** B886: чтения сверх волны, начатые последним `syncDue`. */
+  sideReads?(): Promise<SourceSyncOutcome[]>;
   getLastTickStats?(): SyncTickStats | undefined;
   getRequestedSourceSyncs(): RequestedSourceSync[];
   markSourceSyncStarted(request: RequestedSourceSync, startedAt?: string): boolean;
@@ -374,7 +377,10 @@ export class MaintenanceWorker {
     // B903: такты не накладываются; полоса сама укладывается в срок (COMPANY_LANE_START_BUDGET_MS).
     if (this.syncWaveRunning) return { synced: 0, failed: [], kept: 0, skipped: 'busy' };
     this.syncWaveRunning = true;
-    const wave = this.engine.syncDue().then(async (outcomes) => {
+    const started = this.engine.syncDue();
+    const side = followSideReads(this.engine.sideReads?.(), this.log, (o) => this.reportWave(o));
+    if (side) void this.track(side, 'side-lane-failed', undefined);
+    const wave = started.then(async (outcomes) => {
       const report = await this.reportWave(outcomes);
       const tick = this.engine.getLastTickStats?.();
       if (tick) this.log.info({ ...tick }, 'multi-source-sync-tick');
@@ -778,7 +784,8 @@ export class MaintenanceWorker {
       this.timers.push(timer);
     };
     // B878: пишущие и читающие помногу шаги пропускают такт, пока WAL выше предела.
-    const heavy: typeof every = (ms, tick, name) => every(ms, skipOnWal(tick), name ?? stepName(tick));
+    const heavy: typeof every = (ms, tick, name) =>
+      every(ms, skipOnWal(tick), name ?? stepName(tick));
     every(this.intervals.manualSyncMs, () => this.runManualSyncWave());
     every(this.intervals.syncMs, () => this.runSyncWave());
     heavy(this.intervals.livenessMs, () => this.runLivenessProbe());

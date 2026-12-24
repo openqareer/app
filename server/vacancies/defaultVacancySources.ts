@@ -270,7 +270,8 @@ const PLATFORM_SOURCES: readonly RegisteredVacancySource[] = [
     // те же вакансии, и дедупликатор их склеит.
     enabled: true,
     targetUrl: 'https://himalayas.app/jobs/api?limit=20',
-    refreshIntervalMinutes: 120,
+    // B886: идёт боковой полосой; раз в час, иначе свежее выпадает из 25 страниц.
+    refreshIntervalMinutes: 60,
     itemsFoundTotal: 0,
     itemsActiveTotal: 0,
   },

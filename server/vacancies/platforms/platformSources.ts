@@ -80,7 +80,8 @@ export const PLATFORMS = [
     name: 'EURES',
     market: 'Евросоюз',
     homeUrl: 'https://europa.eu/eures/portal/jv-se/search',
-    refreshMinutes: 60,
+    // Crawl-delay 10 с: за чтение выходит 50 карточек, поэтому читается чаще.
+    refreshMinutes: 15,
     plan: euresPlan,
   }),
   platform({

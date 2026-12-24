@@ -12,6 +12,8 @@ export interface FeedListing {
   readonly partial: boolean;
   /** B886: записи площадки, не виденные с этого момента, сняты (см. `partitionReader`). */
   readonly dropObservedBefore?: string;
+  /** Вызывается после записи улова. */
+  readonly commit?: () => void;
 }
 
 export interface FreehireFeed {

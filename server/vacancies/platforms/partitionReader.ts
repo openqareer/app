@@ -88,6 +88,8 @@ export interface PortionResult {
   readonly vacancies: readonly UnifiedVacancy[];
   readonly partial: true;
   readonly dropObservedBefore?: string;
+  /** Вызывается после записи улова. */
+  readonly commit?: () => void;
 }
 
 export interface PortionInput<P, I> {
@@ -417,7 +419,14 @@ function deferredStore(store: CursorStore, sourceId: string, now: () => number) 
   unsaved.set(store, pending);
   const previous = pending.get(sourceId);
   if (previous) store.save(sourceId, previous);
-  return (next: PlatformCursor) => void pending.set(sourceId, { ...next, savedAt: now() });
+  return {
+    save: (next: PlatformCursor) => void pending.set(sourceId, { ...next, savedAt: now() }),
+    /** Улов записан: место кладётся в файл сразу, не дожидаясь следующего опроса. */
+    commit: () => {
+      const next = pending.get(sourceId);
+      if (next) store.save(sourceId, next);
+    },
+  };
 }
 
 export async function readPortion<P, I>(input: PortionInput<P, I>): Promise<PortionResult> {
@@ -425,7 +434,7 @@ export async function readPortion<P, I>(input: PortionInput<P, I>): Promise<Port
   const now = input.now ?? Date.now;
   const started = now();
   const deadline = started + limits.maxReadMs;
-  const save = deferredStore(store, sourceId, now);
+  const { save, commit } = deferredStore(store, sourceId, now);
   const session = openSession(input);
   try {
     await readPreamble(session, now(), () => now() < started + limits.maxReadMs / 2);
@@ -454,6 +463,7 @@ export async function readPortion<P, I>(input: PortionInput<P, I>): Promise<Port
   return {
     vacancies: [...session.out.values()],
     partial: true,
+    commit,
     ...(drop ? { dropObservedBefore: drop } : {}),
   };
 }
