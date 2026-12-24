@@ -17,14 +17,17 @@ const RANKS = {
   platform: 12,
   unread: 13,
   error: 14,
+  stale: 15,
+  off: 16,
   partial: 20,
   notStarted: 21,
-  unconfirmed: 22,
-  stopped: 23,
-  boardUnknown: 24,
-  noConnector: 25,
-  closed: 26,
-  site: 27,
+  shared: 22,
+  unconfirmed: 23,
+  stopped: 24,
+  boardUnknown: 25,
+  noConnector: 26,
+  closed: 27,
+  site: 28,
   nothing: 99,
 } as const;
 
@@ -34,8 +37,11 @@ const STATE_OF_RANK: readonly (readonly [number, EmployerState, SourceState])[] 
   [RANKS.platform, 'reading_platform', 'reading'],
   [RANKS.unread, 'connected_unread', 'unread'],
   [RANKS.error, 'connected_error', 'stopped'],
+  [RANKS.stale, 'connected_stale', 'stopped'],
+  [RANKS.off, 'connected_off', 'stopped'],
   [RANKS.partial, 'platform_partial', 'partial'],
   [RANKS.notStarted, 'board_not_started', 'not_started'],
+  [RANKS.shared, 'board_shared', 'unconfirmed'],
   [RANKS.unconfirmed, 'owner_unconfirmed', 'unconfirmed'],
   [RANKS.stopped, 'platform_stopped', 'stopped'],
   [RANKS.boardUnknown, 'board_unknown', 'unconfirmed'],
@@ -77,13 +83,21 @@ const labelRank = (label: string): string => `CASE ${label}
       ELSE CASE WHEN ${label} IN (${list(CLOSED_PLATFORMS)}) THEN ${RANKS.closed}
         WHEN ${label} IN (${list(BOARD_PLATFORMS)}) THEN ${RANKS.boardUnknown} ELSE ${RANKS.noConnector} END END`;
 
-const SOURCE_RANK = `CASE WHEN s.last_status = 'healthy' AND s.items_active_total > 0 THEN ${RANKS.open}
-      WHEN s.last_status = 'healthy' THEN ${RANKS.empty} WHEN s.last_sync_at IS NULL THEN ${RANKS.unread}
-      ELSE ${RANKS.error} END`;
+/** Own boards go round more slowly than sites: a week without a reading is a halt, whatever the last one said. */
+const READ_LATELY = `s.last_sync_at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-7 days')`;
+const SWITCHED_OFF = `(EXISTS (SELECT 1 FROM vacancy_source_switch w WHERE w.source_id = s.source_id AND w.polled = 0)
+      OR EXISTS (SELECT 1 FROM company_link_admin a WHERE a.polled = 0 AND a.placement_id = (
+        SELECT o.placement_id FROM company_placement o WHERE o.source_id = s.source_id)))`;
 
-/** Rank of a board outside the poll or read under a card nobody confirmed as this company. */
+const SOURCE_RANK = `CASE WHEN ${SWITCHED_OFF} THEN ${RANKS.off} WHEN s.last_sync_at IS NULL THEN ${RANKS.unread}
+      WHEN s.last_status <> 'healthy' OR s.last_status IS NULL THEN ${RANKS.error}
+      WHEN NOT ${READ_LATELY} THEN ${RANKS.stale}
+      WHEN s.items_active_total > 0 THEN ${RANKS.open} ELSE ${RANKS.empty} END`;
+
+/** Rank of a board outside the poll or of one read under another card; a shared one is a network's only by its `kind`. */
 const boardRank = (id: string, platform: string): string =>
-  `CASE WHEN EXISTS (SELECT 1 FROM vacancy_source_state s WHERE s.source_id = ${id}) THEN ${RANKS.unconfirmed}
+  `CASE WHEN EXISTS (SELECT 1 FROM vacancy_source_state s WHERE s.source_id = ${id})
+        THEN ${RANKS.unconfirmed}
       WHEN ${platform} IN (${list(BOARD_PLATFORMS)}) THEN ${RANKS.notStarted} ELSE ${RANKS.noConnector} END`;
 
 /** Platform of a board source id: no platform name has a hyphen. */
@@ -94,7 +108,7 @@ const OWNS = `EXISTS (SELECT 1 FROM company_placement p WHERE p.source_id = x.so
 const CARD_RANK = `CASE WHEN x.kind = 'platform' THEN ${labelRank('x.source')}
       WHEN x.kind = 'same_company' OR ${OWNS} THEN COALESCE(
         (SELECT ${SOURCE_RANK} FROM vacancy_source_state s WHERE s.source_id = x.source), ${RANKS.unread})
-      ELSE ${boardRank('x.source', PLATFORM_OF)} END`;
+      WHEN x.kind = 'network' THEN ${RANKS.shared} ELSE ${boardRank('x.source', PLATFORM_OF)} END`;
 
 /** Rank of one `company_placement p` row. Unary plus: `source_id` is unique, `IS NULL` is not one row. */
 const PLACEMENT_RANK = `CASE WHEN +p.source_id IS NOT NULL THEN COALESCE(

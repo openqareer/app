@@ -30,7 +30,7 @@
 "Мы получили запрос на сброс пароля. Ссылка действует один час и сработает только один раз.":["Hemos recibido una solicitud para restablecer tu contraseña. El enlace caduca en una hora y solo funciona una vez."],\
 "Сброс пароля":["Restablecer la contraseña"],\
 "Сброс пароля — OpenQareer":["Restablece tu contraseña de OpenQareer"],\
-"Автопродление можно отключить в OpenQareer в разделе «Тарифы». При отмене доступ останется до конца оплаченного периода.":["Puedes desactivar la renovación automática en OpenQareer, en la sección «Planes». Si cancelas, conservas el acceso hasta el final del periodo pagado."],\
+"Автопродление можно отключить в OpenQareer в разделе «Подписка и оплата». При отмене доступ останется до конца оплаченного периода.":["Puedes desactivar la renovación automática en OpenQareer, en la sección «Suscripción y pagos». Si cancelas, conservas el acceso hasta el final del periodo pagado."],\
 "Здравствуйте.":["Hola:"],\
 "Списание за тариф {plan} {chargeAt}":["Cobro del plan ",["plan"],": ",["chargeAt"]],\
 "Списание за тариф {plan} запланировано на {chargeAt}. Сумма — {amount}.":["El cobro del plan ",["plan"]," está previsto para el ",["chargeAt"],". Importe: ",["amount"],"."],\
@@ -56,6 +56,7 @@
 "Управление подпиской временно недоступно.":["La gestión de la suscripción no está disponible por ahora."],\
 "Управление тарифом временно недоступно.":["La gestión del plan no está disponible por ahora."],\
 "Этот ключ уже использован для другого тарифа.":["Esta clave ya se usó para otro plan."],\
+"Оплата тарифа {plan}":["Pago del plan ",["plan"]],\
 "{feature}: доступно на тарифе {plan} и выше.":[["feature"],": disponible en el plan ",["plan"]," y superiores."],\
 "Адаптация на новом месте":["Incorporación a un nuevo puesto"],\
 "Ведение аккаунта и оптимизация профиля LinkedIn":["Gestión de tu cuenta y perfil de LinkedIn"],\
@@ -3478,6 +3479,10 @@
 "{group} · новое место":[["group"]," · nuevo empleo"],\
 "{group} · результаты":[["group"]," · resultados"],\
 "{group} · убрать":[["group"]," · eliminar"],\
+"{named} и ещё {count}":[["named"]," y ",["count"]," más"],\
+"В «О себе» больше нет места, туда не вошло: {left}. Сократите раздел и напишите мне об этом ещё раз.":["La sección «Sobre ti» está completa y esto no cupo: ",["left"],". Acorta la sección y vuelve a contármelo."],\
+"В карточке больше нет места, в неё не вошло: {left}. Внесите эти правки и напишите мне об остальном ещё раз.":["La tarjeta está completa y esto no cupo: ",["left"],". Añade estos cambios al perfil y vuelve a contarme el resto."],\
+"В описании проекта «{group}» больше нет места, туда не вошло: {left}. Сократите описание и напишите мне об этом ещё раз.":["La descripción de «",["group"],"» está completa y esto no cupo: ",["left"],". Acórtala y vuelve a contármelo."],\
 "Пожелания":["Preferencias"],\
 "Проекты":["Proyectos"],\
 "ИИ-консультант печатает":["El coach de IA está escribiendo"],\

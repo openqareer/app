@@ -132,8 +132,8 @@ msgid "Сброс пароля — OpenQareer"
 msgstr "Restablece tu contraseña de OpenQareer"
 
 #. js-lingui-explicit-id
-msgid "Автопродление можно отключить в OpenQareer в разделе «Тарифы». При отмене доступ останется до конца оплаченного периода."
-msgstr "Puedes desactivar la renovación automática en OpenQareer, en la sección «Planes». Si cancelas, conservas el acceso hasta el final del periodo pagado."
+msgid "Автопродление можно отключить в OpenQareer в разделе «Подписка и оплата». При отмене доступ останется до конца оплаченного периода."
+msgstr "Puedes desactivar la renovación automática en OpenQareer, en la sección «Suscripción y pagos». Si cancelas, conservas el acceso hasta el final del periodo pagado."
 
 #. js-lingui-explicit-id
 msgid "Здравствуйте."
@@ -234,6 +234,10 @@ msgstr "La gestión del plan no está disponible por ahora."
 #. js-lingui-explicit-id
 msgid "Этот ключ уже использован для другого тарифа."
 msgstr "Esta clave ya se usó para otro plan."
+
+#. js-lingui-explicit-id
+msgid "Оплата тарифа {plan}"
+msgstr "Pago del plan {plan}"
 
 #. js-lingui-explicit-id
 msgid "{feature}: доступно на тарифе {plan} и выше."
@@ -13922,6 +13926,22 @@ msgstr "{group} · resultados"
 #. js-lingui-explicit-id
 msgid "{group} · убрать"
 msgstr "{group} · eliminar"
+
+#. js-lingui-explicit-id
+msgid "{named} и ещё {count}"
+msgstr "{named} y {count} más"
+
+#. js-lingui-explicit-id
+msgid "В «О себе» больше нет места, туда не вошло: {left}. Сократите раздел и напишите мне об этом ещё раз."
+msgstr "La sección «Sobre ti» está completa y esto no cupo: {left}. Acorta la sección y vuelve a contármelo."
+
+#. js-lingui-explicit-id
+msgid "В карточке больше нет места, в неё не вошло: {left}. Внесите эти правки и напишите мне об остальном ещё раз."
+msgstr "La tarjeta está completa y esto no cupo: {left}. Añade estos cambios al perfil y vuelve a contarme el resto."
+
+#. js-lingui-explicit-id
+msgid "В описании проекта «{group}» больше нет места, туда не вошло: {left}. Сократите описание и напишите мне об этом ещё раз."
+msgstr "La descripción de «{group}» está completa y esto no cupo: {left}. Acórtala y vuelve a contármelo."
 
 #. js-lingui-explicit-id
 msgid "Пожелания"

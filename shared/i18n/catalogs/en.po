@@ -132,8 +132,8 @@ msgid "Сброс пароля — OpenQareer"
 msgstr "Reset your OpenQareer password"
 
 #. js-lingui-explicit-id
-msgid "Автопродление можно отключить в OpenQareer в разделе «Тарифы». При отмене доступ останется до конца оплаченного периода."
-msgstr "You can turn off auto-renewal in OpenQareer under Plans. If you cancel, you keep access until the end of the paid period."
+msgid "Автопродление можно отключить в OpenQareer в разделе «Подписка и оплата». При отмене доступ останется до конца оплаченного периода."
+msgstr "You can turn off auto-renewal in OpenQareer under “Subscription and billing.” If you cancel, you keep access until the end of the paid period."
 
 #. js-lingui-explicit-id
 msgid "Здравствуйте."
@@ -234,6 +234,10 @@ msgstr "Plan settings are temporarily unavailable."
 #. js-lingui-explicit-id
 msgid "Этот ключ уже использован для другого тарифа."
 msgstr "This key has already been used for another plan."
+
+#. js-lingui-explicit-id
+msgid "Оплата тарифа {plan}"
+msgstr "Payment for the {plan} plan"
 
 #. js-lingui-explicit-id
 msgid "{feature}: доступно на тарифе {plan} и выше."
@@ -13922,6 +13926,22 @@ msgstr "{group} · results"
 #. js-lingui-explicit-id
 msgid "{group} · убрать"
 msgstr "{group} · remove"
+
+#. js-lingui-explicit-id
+msgid "{named} и ещё {count}"
+msgstr "{named} and {count} more"
+
+#. js-lingui-explicit-id
+msgid "В «О себе» больше нет места, туда не вошло: {left}. Сократите раздел и напишите мне об этом ещё раз."
+msgstr "Your About section is full, so this didn’t fit: {left}. Shorten the section and tell me about it again."
+
+#. js-lingui-explicit-id
+msgid "В карточке больше нет места, в неё не вошло: {left}. Внесите эти правки и напишите мне об остальном ещё раз."
+msgstr "This card is full, so this didn’t fit: {left}. Add these edits to your profile and tell me about the rest again."
+
+#. js-lingui-explicit-id
+msgid "В описании проекта «{group}» больше нет места, туда не вошло: {left}. Сократите описание и напишите мне об этом ещё раз."
+msgstr "The description of “{group}” is full, so this didn’t fit: {left}. Shorten it and tell me about it again."
 
 #. js-lingui-explicit-id
 msgid "Пожелания"

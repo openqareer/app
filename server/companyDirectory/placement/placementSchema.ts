@@ -9,6 +9,7 @@
  *   работодателя связь выводится через `company_placement`.
  * - `company_discovery_queue` — компании, найденные агрегатором без сайта и ATS.
  */
+import { BOARD_LINK_TABLES } from '../boardLinks/boardLinkSchema';
 import { COMPANY_SOURCE_TABLES } from '../companySources/companySourceSchema';
 import { CURATION_TABLES, PLACEMENT_GUARD_TRIGGERS } from '../curation/curationSchema';
 
@@ -47,5 +48,6 @@ CREATE TABLE IF NOT EXISTS company_discovery_queue (
 ) STRICT;
 `
   + COMPANY_SOURCE_TABLES
+  + BOARD_LINK_TABLES
   + CURATION_TABLES
   + PLACEMENT_GUARD_TRIGGERS;
