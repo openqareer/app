@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { DatabaseSync } from 'node:sqlite';
-import { BoardLinkBackfill, type BoardLinkMode, type BoardLinkReport } from './boardLinkBackfill';
+import { BoardLinkBackfill, type BoardLinkReport } from './boardLinkBackfill';
 import { openBoardLinkDb, type BoardLinkTestDb } from './boardLinkTestDb';
 
-function run(db: DatabaseSync, cards: BoardLinkMode = 'on', now = 1): BoardLinkReport {
-  const backfill = new BoardLinkBackfill(db, { mode: 'on', cards, chunk: 2, now: () => now });
+function run(db: DatabaseSync, mode: 'on' | 'count' = 'on', now = 1): BoardLinkReport {
+  const backfill = new BoardLinkBackfill(db, { mode, chunk: 2, now: () => now });
   for (let step = 0; step < 500; step += 1) {
     const report = backfill.step();
     if (report.done) return report;
@@ -98,19 +98,18 @@ describe('boards known only from the collected cards', () => {
       named(t, key, `${key} works`, 'jazzhr', `${key}works`);
     }
     run(t.db);
-    const first = t.db.prepare('SELECT * FROM company_board_link ORDER BY 1, 2').all();
+    const first = t.db.prepare('SELECT * FROM company_source ORDER BY 1, 2').all();
     expect(first).toHaveLength(5);
     t.card('alpha', 'jazzhr', 'alphaworks');
     expect(run(t.db, 'on', 99)).toMatchObject({ linked: 5, written: 0, removed: 0 });
-    expect(t.db.prepare('SELECT * FROM company_board_link ORDER BY 1, 2').all()).toEqual(first);
+    expect(t.db.prepare('SELECT * FROM company_source ORDER BY 1, 2').all()).toEqual(first);
   });
 
-  it('counts without writing in the count mode and skips the cards when off', () => {
+  it('counts without writing in the count mode', () => {
     const t = openBoardLinkDb();
     board(t, 'jazzhr', 'aurex', 'Aurex');
     named(t, 'aurex', 'Aurex', 'jazzhr', 'aurex');
     expect(run(t.db, 'count')).toMatchObject({ fromCards: 1, written: 0 });
-    expect(run(t.db, 'off')).toMatchObject({ fromCards: 0, checked: 0 });
     expect(t.links()).toEqual([]);
   });
 });

@@ -19,11 +19,12 @@ import {
   readClusterSplitConfig,
   startClusterSplit,
 } from './maintenance/clusterSplitDriver';
+import { BoardLinkBackfill, boardLinkMode } from './companyDirectory/boardLinks/boardLinkBackfill';
 import {
-  BoardLinkBackfill,
-  boardLinkMode,
-  BoardLinkTicker,
-} from './companyDirectory/boardLinks/boardLinkBackfill';
+  CompanySourceBackfill,
+  companySourceMode,
+  CompanySourceTicker,
+} from './companyDirectory/companySources/companySourceBackfill';
 import {
   PlacementBackfill,
   PlacementBackfillTicker,
@@ -420,6 +421,8 @@ if (linkReview) {
       );
   }, 60_000).unref();
 }
+const companySources = companySourceMode(process.env.OPENQAREER_COMPANY_SOURCES);
+// B910: which of those boards are the company's own; works together with OPENQAREER_COMPANY_SOURCES=on.
 const boardLinks = boardLinkMode(process.env.OPENQAREER_BOARD_LINKS);
 const newPlacementBackfill = (): PlacementBackfill =>
   new PlacementBackfill(semanticDatabase, { linkKnownBoards: boardLinks === 'on' });
@@ -497,17 +500,16 @@ const worker = new MaintenanceWorker({
   ...(process.env.OPENQAREER_CAREERS_PRUNE_OFF === '1'
     ? {}
     : { careersPrune: new CareersPruneTicker(new CareersPrune(semanticDatabase)) }),
-  // B910: companies tied to boards already read under a second card; OPENQAREER_BOARD_LINKS=count|on;
-  // OPENQAREER_BOARD_LINKS_CARDS=count|on adds boards known only from the collected FreeHire cards.
-  ...(boardLinks === 'off'
+  // B910: every source of a company from its collected FreeHire card; OPENQAREER_COMPANY_SOURCES=count|on.
+  ...(companySources === 'off'
     ? {}
     : {
-        boardLinks: new BoardLinkTicker(
-          new BoardLinkBackfill(semanticDatabase, {
-            mode: boardLinks,
-            cards: boardLinkMode(process.env.OPENQAREER_BOARD_LINKS_CARDS),
-          }),
-        ),
+        companySources: new CompanySourceTicker([
+          new CompanySourceBackfill(semanticDatabase, { mode: companySources }),
+          ...(boardLinks === 'off'
+            ? []
+            : [new BoardLinkBackfill(semanticDatabase, { mode: boardLinks })]),
+        ]),
       }),
   purgeRecruiters: () => purgeExpiredRecruiters(semanticDatabase, new Date()),
 });

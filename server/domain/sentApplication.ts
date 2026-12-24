@@ -13,11 +13,14 @@ export function rowIds(id: string): readonly string[] {
   return [record, `${ROW_PREFIX}${record}`];
 }
 
+/** Якоря разделов отбрасываются; номер вакансии после решётки различает соседей по списку. */
+const SECTION_ANCHOR = /#(?!(?:\d+|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$).*$/iu;
+
 /** Объявление: адрес и название. Одного адреса мало — на общей странице бывает несколько вакансий. */
 export function postingKey(
   url: string | null | undefined,
   title: string | undefined,
 ): string | null {
   if (!url?.trim() || !title?.trim()) return null;
-  return `${url.trim().replace(/#.*$/u, '').replace(/\/+$/u, '')}\n${title.trim().toLocaleLowerCase('und')}`;
+  return `${url.trim().replace(SECTION_ANCHOR, '').replace(/\/+$/u, '')}\n${title.trim().toLocaleLowerCase('und')}`;
 }

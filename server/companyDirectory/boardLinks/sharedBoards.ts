@@ -1,70 +1,58 @@
 import type { DatabaseSync, StatementSync } from 'node:sqlite';
-import { atsBoardSourceId, type AtsProvider } from '../../vacancies/atsBoardAdapters';
 
 /**
- * B910: how many companies point at each board, from the collected FreeHire cards. The cards have no
- * index by board, so the count is built page by page along their own key; boards of one company cost
- * one string each. `freehire_source_*` come from the B886 collector and may be absent.
+ * B910: how many companies point at each board, from the sources their cards name. The table has no
+ * index by board, so the count is built page by page along its own key; boards of one company cost one
+ * string each. Links that came with a placement are left out: they are not the card's word.
  */
-export interface CardRow {
-  readonly slug: string;
-  readonly provider: string;
-  readonly identity: string;
+export interface SourceRow {
   readonly companyKey: string;
+  readonly source: string;
+  readonly kind: string;
+  readonly evidence: string;
 }
 
-export function hasFreehireCards(database: DatabaseSync): boolean {
-  const { n } = database
-    .prepare(
-      `SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table'
-        AND name IN ('freehire_source_observations', 'freehire_source_cards')`,
-    )
-    .get() as unknown as { n: number };
-  return n === 2;
-}
-
-/** Walks the board addresses of the collected cards along their own key. */
-export class CardBoards {
-  private cursor = { slug: '', provider: '', identity: '' };
+/** Walks `company_source` along its key; the page is cut by the key alone, filters come after. */
+export class SourceRows {
+  private cursor = { companyKey: '', source: '' };
   private readonly page: StatementSync;
 
   constructor(
     database: DatabaseSync,
     private readonly chunk: number,
   ) {
-    this.page =
-      database.prepare(`SELECT o.slug, o.provider, o.identity, COALESCE(c.company_key, '') AS companyKey
-      FROM freehire_source_observations o LEFT JOIN freehire_source_cards c ON c.slug = o.slug
-      WHERE (o.slug, o.kind, o.provider, o.identity) > (?, 'board', ?, ?) AND o.kind = 'board'
-      ORDER BY o.slug, o.kind, o.provider, o.identity LIMIT ?`);
+    this.page = database.prepare(`SELECT company_key AS companyKey, source, kind, evidence
+      FROM company_source WHERE (company_key, source) > (?, ?) ORDER BY company_key, source LIMIT ?`);
   }
 
   /** The next page and whether it was the last one. */
-  next(): { readonly rows: readonly CardRow[]; readonly last: boolean } {
-    const { slug, provider, identity } = this.cursor;
-    const rows = this.page.all(slug, provider, identity, this.chunk) as unknown as CardRow[];
+  next(): { readonly rows: readonly SourceRow[]; readonly last: boolean } {
+    const { companyKey, source } = this.cursor;
+    const rows = this.page.all(companyKey, source, this.chunk) as unknown as SourceRow[];
     const end = rows[rows.length - 1];
     if (end) this.cursor = end;
-    return { rows: rows.filter((row) => row.companyKey), last: rows.length < this.chunk };
+    return { rows, last: rows.length < this.chunk };
   }
 }
 
+export const isCardBoard = ({ kind, evidence }: SourceRow): boolean =>
+  kind !== 'platform' && evidence.startsWith('card');
+
 export class SharedBoards {
   private readonly companies = new Map<string, string | Set<string>>();
-  private readonly cards: CardBoards;
+  private readonly sources: SourceRows;
 
   constructor(
     private readonly database: DatabaseSync,
     chunk: number,
   ) {
-    this.cards = new CardBoards(database, chunk);
+    this.sources = new SourceRows(database, chunk);
   }
 
   /** Reads the next page; false once the cards are over. */
   readPage(): boolean {
-    const { rows, last } = this.cards.next();
-    for (const row of rows)
-      this.add(atsBoardSourceId(row.provider as AtsProvider, row.identity), row.companyKey);
+    const { rows, last } = this.sources.next();
+    for (const row of rows) if (isCardBoard(row)) this.add(row.source, row.companyKey);
     return !last;
   }
 

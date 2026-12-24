@@ -3,7 +3,7 @@ import { atsBoardSourceId, type AtsProvider } from '../../vacancies/atsBoardAdap
 import type { BoardLinkKind, BoardLinkRefusal } from './boardLinkRules';
 
 /** Which record ties the company to the board; the name check comes on top of it. */
-export type BoardLinkEvidence = 'placement+name' | 'card+name' | 'card';
+export type BoardLinkEvidence = 'placement+name' | 'card+name' | 'card' | 'placement';
 
 export interface BoardRef {
   readonly companyKey: string;
@@ -23,7 +23,7 @@ interface AdminRow {
   readonly held?: number | null;
 }
 
-/** Point reads and writes of `company_board_link`, shared by the pass and by the board adoption. */
+/** Point reads and writes of `company_source`, shared by the pass and by the board adoption. */
 export class BoardLinkStore {
   private readonly parties: StatementSync;
   private readonly rejected: StatementSync;
@@ -31,6 +31,7 @@ export class BoardLinkStore {
   private readonly offPlaces: StatementSync;
   private readonly current: StatementSync;
   private readonly upsert: StatementSync;
+  private readonly demote: StatementSync;
   private readonly drop: StatementSync;
 
   constructor(database: DatabaseSync) {
@@ -50,15 +51,15 @@ export class BoardLinkStore {
       database.prepare(`SELECT p.provider, p.slug FROM company_placement p JOIN company_link_admin a
         ON a.placement_id = p.placement_id AND a.polled = 0 WHERE p.company_key = ? AND p.type = 'ats'`);
     this.current = database.prepare(
-      'SELECT kind FROM company_board_link WHERE company_key = ? AND source_id = ?',
+      'SELECT kind, evidence FROM company_source WHERE company_key = ? AND source = ?',
     );
-    this.upsert =
-      database.prepare(`INSERT INTO company_board_link (company_key, source_id, kind, evidence, linked_at)
-      VALUES (?, ?, ?, ?, ?) ON CONFLICT(company_key, source_id) DO UPDATE SET
-        kind = excluded.kind, evidence = excluded.evidence, linked_at = excluded.linked_at`);
-    this.drop = database.prepare(
-      'DELETE FROM company_board_link WHERE company_key = ? AND source_id = ?',
-    );
+    this.upsert = database.prepare(`INSERT INTO company_source (company_key, source, kind, evidence)
+      VALUES (?, ?, ?, ?) ON CONFLICT(company_key, source) DO UPDATE SET
+        kind = excluded.kind, evidence = excluded.evidence`);
+    this.demote = database.prepare(`UPDATE company_source SET kind = 'board', evidence = 'card'
+      WHERE company_key = ? AND source = ? AND evidence LIKE 'card%'`);
+    this.drop = database.prepare(`DELETE FROM company_source
+      WHERE company_key = ? AND source = ? AND evidence NOT LIKE 'card%'`);
   }
 
   /** Both names, or undefined for a hidden or missing company. */
@@ -82,23 +83,31 @@ export class BoardLinkStore {
     return off ? 'switched_off' : null;
   }
 
+  /** The confirmed kind of the link; undefined for a board nobody confirmed. */
   kindOf(companyKey: string, sourceId: string): BoardLinkKind | undefined {
-    const row = this.current.get(companyKey, sourceId) as { kind: BoardLinkKind } | undefined;
-    return row?.kind;
+    const kind = this.rowOf(companyKey, sourceId)?.kind;
+    return kind === 'same_company' || kind === 'network' ? kind : undefined;
   }
 
-  write(
+  /** What the card said stays in the evidence: the shared boards are counted by it. */
+  write(companyKey: string, sourceId: string, kind: BoardLinkKind): void {
+    const fromCard = this.rowOf(companyKey, sourceId)?.evidence.startsWith('card') ?? false;
+    const base = fromCard ? 'card' : 'placement';
+    const evidence: BoardLinkEvidence = kind === 'network' ? base : `${base}+name`;
+    this.upsert.run(companyKey, sourceId, kind, evidence);
+  }
+
+  /** The link goes; the source the card named stays as an unconfirmed board. */
+  remove(companyKey: string, sourceId: string): void {
+    this.demote.run(companyKey, sourceId);
+    this.drop.run(companyKey, sourceId);
+  }
+
+  private rowOf(
     companyKey: string,
     sourceId: string,
-    kind: BoardLinkKind,
-    evidence: BoardLinkEvidence,
-    now: number,
-  ): void {
-    this.upsert.run(companyKey, sourceId, kind, evidence, now);
-  }
-
-  remove(companyKey: string, sourceId: string): void {
-    this.drop.run(companyKey, sourceId);
+  ): { readonly kind: string; readonly evidence: string } | undefined {
+    return this.current.get(companyKey, sourceId) as { kind: string; evidence: string } | undefined;
   }
 }
 

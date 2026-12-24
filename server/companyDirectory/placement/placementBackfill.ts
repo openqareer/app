@@ -259,7 +259,7 @@ export class PlacementBackfill {
     const name = this.names.get(item.sourceId) ?? null;
     // B910: a company the directory already has gets a link, not a second card.
     const owner = this.linksKnownBoards
-      ? linkKnownBoardOwner(this.database, item.sourceId, name, this.now())
+      ? linkKnownBoardOwner(this.database, item.sourceId, name)
       : null;
     if (owner) return { ...item, companyKey: owner };
     const companyKey = adoptBoardCompany(this.database, item, new Date(this.now()).toISOString(), name);

@@ -1,105 +1,52 @@
+import {
+  BOARD_PLATFORMS,
+  CLOSED_PLATFORMS,
+  PLATFORM_READERS,
+  type PlatformReader,
+} from '../companySources/platformReaders';
+import type { EmployerState, SourceState } from './employerStates';
+
 /**
- * B910: the one state of every directory company, in one query. No imports: the read-only census
- * script (`sostoyaniya.sh` next to the block's measurements) runs this same text on production.
+ * B910: the state of every source and the one state of every company, as SQL. Each source gets a
+ * rank, a company takes the lowest rank of its sources. The read-only census (`sostoyaniya.sh` next
+ * to the block's measurements) runs this same text on production.
  */
-export interface EmployerStateInfo {
-  readonly title: string;
-  readonly reason: string;
-  readonly next: string;
-}
+const RANKS = {
+  open: 10,
+  empty: 11,
+  platform: 12,
+  unread: 13,
+  error: 14,
+  partial: 20,
+  notStarted: 21,
+  shared: 22,
+  unconfirmed: 23,
+  stopped: 24,
+  boardUnknown: 25,
+  noConnector: 26,
+  closed: 27,
+  site: 28,
+  nothing: 99,
+} as const;
 
-export type EmployerState =
-  | 'reading_open'
-  | 'reading_empty'
-  | 'connected_unread'
-  | 'connected_error'
-  | 'via_hh'
-  | 'board_not_started'
-  | 'board_shared'
-  | 'owner_unconfirmed'
-  | 'site_only'
-  | 'platforms_only'
-  | 'no_address'
-  | 'hidden';
+const STATE_OF_RANK: readonly (readonly [number, EmployerState, SourceState])[] = [
+  [RANKS.open, 'reading_open', 'reading'],
+  [RANKS.empty, 'reading_empty', 'reading'],
+  [RANKS.platform, 'reading_platform', 'reading'],
+  [RANKS.unread, 'connected_unread', 'unread'],
+  [RANKS.error, 'connected_error', 'stopped'],
+  [RANKS.partial, 'platform_partial', 'partial'],
+  [RANKS.notStarted, 'board_not_started', 'not_started'],
+  [RANKS.shared, 'board_shared', 'unconfirmed'],
+  [RANKS.unconfirmed, 'owner_unconfirmed', 'unconfirmed'],
+  [RANKS.stopped, 'platform_stopped', 'stopped'],
+  [RANKS.boardUnknown, 'board_unknown', 'unconfirmed'],
+  [RANKS.noConnector, 'no_connector', 'no_connector'],
+  [RANKS.closed, 'platform_closed', 'closed'],
+];
 
-export const EMPLOYER_STATES: Readonly<Record<EmployerState, EmployerStateInfo>> = {
-  reading_open: {
-    title: 'Читается, вакансии есть',
-    reason: 'Последнее чтение источника прошло, есть открытые вакансии.',
-    next: 'Ничего: читать по расписанию.',
-  },
-  reading_empty: {
-    title: 'Читается, вакансий сейчас нет',
-    reason: 'Последнее чтение источника прошло, открытых вакансий нет.',
-    next: 'Ничего: читать по расписанию.',
-  },
-  connected_unread: {
-    title: 'Подключён, ещё не читан',
-    reason: 'Источник заведён, но ни одного чтения не было.',
-    next: 'Дождаться очереди чтения.',
-  },
-  connected_error: {
-    title: 'Подключён, чтение с ошибкой',
-    reason: 'Последнее чтение источника не прошло или прошло частично.',
-    next: 'Разобрать ошибку источника.',
-  },
-  via_hh: {
-    title: 'Через hh.ru',
-    reason: 'Известен работодатель на hh.ru, своего источника нет.',
-    next: 'Найти сайт или доску работодателя.',
-  },
-  board_not_started: {
-    title: 'Доска известна, источник не заведён',
-    reason: 'Адрес доски записан, в опросе её нет.',
-    next: 'Завести источник в суточной норме новых досок.',
-  },
-  board_shared: {
-    title: 'Доска общая для сети',
-    reason: 'На одну доску ведут карточки нескольких компаний.',
-    next: 'Искать точку в вакансиях доски; доску сети ей не приписывать.',
-  },
-  owner_unconfirmed: {
-    title: 'Владелец доски не подтверждён',
-    reason: 'Доска читается под другой карточкой, и проверка владельца не пройдена.',
-    next: 'Сверить название на самой доске.',
-  },
-  site_only: {
-    title: 'Известен только сайт',
-    reason: 'Есть сайт или страница вакансий, источника нет.',
-    next: 'Проверить сайт поиском страницы вакансий.',
-  },
-  platforms_only: {
-    title: 'Известны только площадки',
-    reason: 'Есть только ссылки на площадки вакансий или соцсеть.',
-    next: 'Найти сайт по названию.',
-  },
-  no_address: {
-    title: 'Адреса нет',
-    reason: 'Ни сайта, ни доски, ни площадки.',
-    next: 'Найти сайт по названию, в последнюю очередь.',
-  },
-  hidden: {
-    title: 'Скрыт',
-    reason: 'Запись скрыта или объединена с другой.',
-    next: 'Ничего.',
-  },
-};
-
-const RANK = `MIN(CASE WHEN s.last_status = 'healthy' AND s.items_active_total > 0 THEN 1
-      WHEN s.last_status = 'healthy' THEN 2 WHEN s.last_sync_at IS NULL THEN 3 ELSE 4 END)`;
-const OWN = `(SELECT ${RANK} FROM company_placement p LEFT JOIN vacancy_source_state s ON s.source_id = p.source_id
-      WHERE p.company_key = c.company_key AND p.source_id IS NOT NULL)`;
-const LINKED = `(SELECT ${RANK} FROM company_board_link l JOIN vacancy_source_state s ON s.source_id = l.source_id
-      WHERE l.company_key = c.company_key AND l.kind = 'same_company')`;
-const PLACED = (test: string): string =>
-  `EXISTS (SELECT 1 FROM company_placement p WHERE p.company_key = c.company_key AND ${test})`;
-const FILLED = (column: string): string => `COALESCE(c.${column}, '') <> ''`;
-
-/** 1 not in the poll, 2 shared by several companies, 3 read under a card nobody confirmed. */
-const boardRank = (id: string, candidate = '0'): string =>
-  `MIN(CASE WHEN ${candidate} THEN 3
-      WHEN NOT EXISTS (SELECT 1 FROM vacancy_source_state s WHERE s.source_id = ${id}) THEN 1
-      WHEN EXISTS (SELECT 1 FROM company_board_shared b WHERE b.source_id = ${id}) THEN 2 ELSE 3 END)`;
+const quoted = (value: string): string => `'${value.replaceAll("'", "''")}'`;
+const list = (values: readonly string[]): string => values.map(quoted).join(',');
 
 /** The SQL twin of `atsBoardSourceId`: three platforms name the source by a part of the address. */
 export function boardSourceIdSql(provider: string, slug: string): string {
@@ -108,44 +55,90 @@ export function boardSourceIdSql(provider: string, slug: string): string {
       WHEN 'ukgready' THEN ${tail}
       WHEN 'dayforce' THEN CASE instr(${tail}, '/') WHEN 0 THEN ${slug}
         ELSE substr(${slug}, 1, instr(${slug}, '/') + instr(${tail}, '/') - 1) END
-      WHEN 'gusto' THEN lower(substr(${slug}, -36)) ELSE ${slug} END)`;
+      WHEN 'gusto' THEN CASE WHEN ${slug} LIKE '%-________-____-____-____-____________'
+        THEN lower(substr(${slug}, -36)) ELSE ${slug} END ELSE ${slug} END)`;
 }
 
-/**
- * Rows `company_key, state` for keys in (`:from`, `:to`]. `cards` is false while the collected
- * FreeHire tables do not exist. `LIMIT -1` keeps the source rank computed once per company.
- */
-export function employerStateSql({ cards }: { readonly cards: boolean }): string {
-  // Unary plus: `source_id` is unique, so without statistics SQLite takes `IS NULL` for one row.
-  const placedBoard = `(SELECT ${boardRank(boardSourceIdSql('p.provider', 'p.slug'), "p.type = 'ats_candidate'")}
-      FROM company_placement p WHERE p.company_key = c.company_key AND +p.source_id IS NULL
-        AND p.type IN ('ats', 'ats_candidate') AND p.provider IS NOT NULL AND p.slug <> '')`;
-  const cardBoard = cards
-    ? `(SELECT ${boardRank(boardSourceIdSql('o.provider', 'o.identity'))}
-      FROM freehire_source_cards f JOIN freehire_source_observations o ON o.slug = f.slug AND o.kind = 'board'
-      WHERE f.company_key = c.company_key)`
-    : 'NULL';
-  // `links` counts the addresses collected from the card; reading the addresses themselves is far slower.
-  const platforms = cards
-    ? `EXISTS (SELECT 1 FROM freehire_source_cards f WHERE f.company_key = c.company_key AND f.links > 0)`
-    : '0';
-  return `SELECT company_key, CASE
-    WHEN status = 'hidden' THEN 'hidden'
-    WHEN source = 1 THEN 'reading_open'
-    WHEN source = 2 THEN 'reading_empty'
-    WHEN source = 3 THEN 'connected_unread'
-    WHEN source = 4 THEN 'connected_error'
-    WHEN rest IS NULL THEN 'no_address' ELSE rest END AS state
-  FROM (SELECT c.company_key, c.status, source, CASE WHEN source < 9 OR c.status = 'hidden' THEN NULL
-      WHEN ${PLACED("p.provider = 'hh'")} THEN 'via_hh'
-      ELSE COALESCE(
-        CASE COALESCE(${placedBoard}, ${cardBoard})
-          WHEN 1 THEN 'board_not_started' WHEN 2 THEN 'board_shared' WHEN 3 THEN 'owner_unconfirmed' END,
-        CASE WHEN ${FILLED('website_url')} OR ${FILLED('careers_url')} OR ${PLACED("p.type = 'employer_site'")}
-          THEN 'site_only'
-          WHEN ${FILLED('linkedin_url')} OR ${FILLED('linkedin_org_id')} OR ${PLACED('1')} OR ${platforms}
-          THEN 'platforms_only' END) END AS rest
-    FROM (SELECT c.*, MIN(COALESCE(${OWN}, 9), COALESCE(${LINKED}, 9)) AS source FROM (
-      SELECT company_key, status, website_url, careers_url, linkedin_url, linkedin_org_id FROM company_directory
-      WHERE company_key > :from AND company_key <= :to) c LIMIT -1) c)`;
+/** A site is polled daily at the slowest; four days of silence mean its reader stands still. */
+const FRESH = `last_status = 'healthy' AND last_sync_at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-4 days')`;
+
+function readerRank({ sourceId, whole }: PlatformReader): string {
+  const prefix = sourceId.endsWith('*') ? sourceId.slice(0, -1) : undefined;
+  const which =
+    prefix === undefined
+      ? `source_id = ${quoted(sourceId)}`
+      : `source_id >= ${quoted(prefix)} AND source_id < ${quoted(`${prefix}\u{10ffff}`)}`;
+  // Not tied to the row, so SQLite runs it once per query however many companies carry the label.
+  return `(SELECT CASE WHEN COUNT(*) > 0 THEN ${whole ? RANKS.platform : RANKS.partial} ELSE ${RANKS.stopped} END
+      FROM vacancy_source_state WHERE ${which} AND ${FRESH})`;
 }
+
+/** Rank of a job site by its label. */
+const labelRank = (label: string): string => `CASE ${label}
+      ${PLATFORM_READERS.map((reader) => `WHEN ${quoted(reader.label)} THEN ${readerRank(reader)}`).join('\n      ')}
+      ELSE CASE WHEN ${label} IN (${list(CLOSED_PLATFORMS)}) THEN ${RANKS.closed}
+        WHEN ${label} IN (${list(BOARD_PLATFORMS)}) THEN ${RANKS.boardUnknown} ELSE ${RANKS.noConnector} END END`;
+
+const SOURCE_RANK = `CASE WHEN s.last_status = 'healthy' AND s.items_active_total > 0 THEN ${RANKS.open}
+      WHEN s.last_status = 'healthy' THEN ${RANKS.empty} WHEN s.last_sync_at IS NULL THEN ${RANKS.unread}
+      ELSE ${RANKS.error} END`;
+
+/** Rank of a board outside the poll, of a network's board or of one read under another card. */
+const boardRank = (id: string, platform: string): string =>
+  `CASE WHEN EXISTS (SELECT 1 FROM vacancy_source_state s WHERE s.source_id = ${id})
+        THEN CASE WHEN EXISTS (SELECT 1 FROM company_board_shared b WHERE b.source_id = ${id})
+          THEN ${RANKS.shared} ELSE ${RANKS.unconfirmed} END
+      WHEN ${platform} IN (${list(BOARD_PLATFORMS)}) THEN ${RANKS.notStarted} ELSE ${RANKS.noConnector} END`;
+
+/** Platform of a board source id: no platform name has a hyphen. */
+const PLATFORM_OF = `substr(x.source, 5, instr(substr(x.source, 5), '-') - 1)`;
+const OWNS = `EXISTS (SELECT 1 FROM company_placement p WHERE p.source_id = x.source AND p.company_key = x.company_key)`;
+
+/** Rank of one `company_source x` row. */
+const CARD_RANK = `CASE WHEN x.kind = 'platform' THEN ${labelRank('x.source')}
+      WHEN x.kind = 'same_company' OR ${OWNS} THEN COALESCE(
+        (SELECT ${SOURCE_RANK} FROM vacancy_source_state s WHERE s.source_id = x.source), ${RANKS.unread})
+      ELSE ${boardRank('x.source', PLATFORM_OF)} END`;
+
+/** Rank of one `company_placement p` row. Unary plus: `source_id` is unique, `IS NULL` is not one row. */
+const PLACEMENT_RANK = `CASE WHEN +p.source_id IS NOT NULL THEN COALESCE(
+        (SELECT ${SOURCE_RANK} FROM vacancy_source_state s WHERE s.source_id = p.source_id), ${RANKS.unread})
+      WHEN p.provider = 'hh' THEN ${labelRank("'hh'")}
+      WHEN p.type = 'linkedin' THEN ${labelRank("'linkedin'")}
+      WHEN p.type = 'ats_candidate' THEN ${RANKS.unconfirmed}
+      WHEN p.type = 'ats' AND p.provider IS NOT NULL AND p.slug <> ''
+        THEN ${boardRank(boardSourceIdSql('p.provider', 'p.slug'), 'p.provider')}
+      WHEN p.type = 'employer_site' THEN ${RANKS.site} ELSE ${RANKS.nothing} END`;
+
+const FILLED = (column: string): string => `COALESCE(c.${column}, '') <> ''`;
+const COMPANY_RANK = `MIN(
+      COALESCE((SELECT MIN(${PLACEMENT_RANK}) FROM company_placement p WHERE p.company_key = c.company_key), ${RANKS.nothing}),
+      COALESCE((SELECT MIN(${CARD_RANK}) FROM company_source x WHERE x.company_key = c.company_key), ${RANKS.nothing}),
+      CASE WHEN ${FILLED('linkedin_url')} OR ${FILLED('linkedin_org_id')} THEN ${labelRank("'linkedin'")}
+        ELSE ${RANKS.nothing} END,
+      CASE WHEN ${FILLED('website_url')} OR ${FILLED('careers_url')} THEN ${RANKS.site} ELSE ${RANKS.nothing} END)`;
+
+/** Rows `company_key, state` for keys in (`:from`, `:to`]. */
+export const EMPLOYER_STATE_SQL = `SELECT company_key, CASE WHEN rank IS NULL THEN 'hidden' ELSE CASE rank
+    ${STATE_OF_RANK.map(([rank, state]) => `WHEN ${rank} THEN '${state}'`).join('\n    ')}
+    WHEN ${RANKS.site} THEN 'site_only' WHEN ${RANKS.nothing} THEN 'no_source' END END AS state
+  FROM (SELECT c.company_key, CASE WHEN c.status <> 'hidden' THEN ${COMPANY_RANK} END AS rank FROM (
+      SELECT company_key, status, website_url, careers_url, linkedin_url, linkedin_org_id FROM company_directory
+      WHERE company_key > :from AND company_key <= :to) c LIMIT -1)`;
+
+const sourceState = (rank: string): string =>
+  `CASE ${rank} ${STATE_OF_RANK.map(([n, , state]) => `WHEN ${n} THEN '${state}'`).join(' ')} END`;
+
+/** Rows `company_key, source, kind, state` of `company_source` for keys in (`:from`, `:to`]. */
+export const SOURCE_STATE_SQL = `SELECT x.company_key, x.source, x.kind, ${sourceState(CARD_RANK)} AS state
+  FROM company_source x WHERE x.company_key > :from AND x.company_key <= :to`;
+
+/** Every source of the company `:key`: its own ones first, then those of its card. */
+export const COMPANY_SOURCES_SQL = `SELECT source, kind, jobs, example, state FROM (
+    SELECT COALESCE(p.source_id, p.provider, p.type) AS source, 'own' AS kind, NULL AS jobs, p.url AS example,
+      ${sourceState(PLACEMENT_RANK)} AS state, 0 AS n
+    FROM company_placement p WHERE p.company_key = :key AND (p.source_id IS NOT NULL OR p.provider = 'hh' OR p.type = 'linkedin')
+    UNION ALL
+    SELECT x.source, x.kind, x.jobs, x.example, ${sourceState(CARD_RANK)}, 1
+    FROM company_source x WHERE x.company_key = :key AND NOT ${OWNS})
+  ORDER BY n, jobs DESC, source`;

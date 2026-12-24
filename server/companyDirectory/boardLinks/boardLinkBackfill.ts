@@ -2,30 +2,25 @@ import type { DatabaseSync, StatementSync } from 'node:sqlite';
 import { atsBoardSourceId, type AtsProvider } from '../../vacancies/atsBoardAdapters';
 import { PLACEMENT_TABLES } from '../placement/placementSchema';
 import { judgeBoardLink, type BoardLinkRefusal, type BoardLinkVerdict } from './boardLinkRules';
-import {
-  BoardLinkStore,
-  boardOfSource,
-  type BoardLinkEvidence,
-  type BoardRef,
-} from './boardLinkStore';
+import { BoardLinkStore, boardOfSource, type BoardRef } from './boardLinkStore';
 import { knownRefusal } from './knownRefusals';
-import { CardBoards, hasFreehireCards, SharedBoards } from './sharedBoards';
+import { isCardBoard, SharedBoards, SourceRows } from './sharedBoards';
 
 /**
- * B910: ties companies to boards that are already read under a second card of the same company.
- * A pass counts the companies of every board, walks placements that have no source of their own, then the boards known from the collected cards, then
- * rechecks the stored links. Cards, placements and `source_id` are only read. A second pass over the
- * same data writes nothing.
+ * B910: confirms the boards of `company_source` that are already read under a second card, and adds
+ * those known only from a placement. A pass counts the companies of every board, walks the placements
+ * without a source of their own, then the boards the cards name, then rechecks the confirmed links.
+ * Cards, placements and `source_id` are only read. A second pass over the same data writes nothing.
  */
 export type BoardLinkMode = 'off' | 'count' | 'on';
 
 export interface BoardLinkReport {
   readonly done: boolean;
-  /** False when the collected cards are missing: without them a shared board looks like an own one. */
+  /** False until the sources of the cards are written: without them a shared board looks like an own one. */
   readonly ready: boolean;
   readonly checked: number;
   readonly linked: number;
-  /** Of the linked ones: found through the collected cards alone. */
+  /** Of the linked ones: named by the card alone. */
   readonly fromCards: number;
   readonly network: number;
   readonly written: number;
@@ -35,8 +30,6 @@ export interface BoardLinkReport {
 
 interface Options {
   readonly mode: Exclude<BoardLinkMode, 'off'>;
-  /** Boards known only from the collected cards; writes need `on` here and in `mode`. */
-  readonly cards?: BoardLinkMode;
   readonly chunk?: number;
   readonly now?: () => number;
 }
@@ -53,14 +46,13 @@ interface PlacementRow {
 interface Change {
   readonly ref: BoardRef;
   readonly verdict: BoardLinkVerdict;
-  readonly evidence: BoardLinkEvidence;
 }
 
 type Phase = 'count' | 'placements' | 'cards' | 'recheck';
 
-/** Collected cards per page: reads only, a few milliseconds. */
-const CARD_CHUNK = 200;
-/** Placements and links per page: each row costs several point reads. */
+/** Sources per page: reads only, and most rows are job sites passed by. */
+const SOURCE_CHUNK = 500;
+/** Placements per page: each row costs several point reads. */
 const ROW_CHUNK = 50;
 const EMPTY: Omit<BoardLinkReport, 'done'> = {
   ready: true,
@@ -85,13 +77,11 @@ export class BoardLinkBackfill {
   private readonly placementPage: StatementSync;
   private readonly ownSource: StatementSync;
   private readonly boardPlace: StatementSync;
-  private readonly linkPage: StatementSync;
   private readonly isRead: StatementSync;
   private phase: Phase = 'count';
   private shared: SharedBoards | undefined;
-  private cards: CardBoards | undefined;
+  private sources: SourceRows | undefined;
   private placementCursor = 'ats:';
-  private linkCursor = { companyKey: '', sourceId: '' };
   private totals = EMPTY;
 
   constructor(
@@ -114,8 +104,6 @@ export class BoardLinkBackfill {
     this.boardPlace = database.prepare(
       `SELECT 1 AS hit FROM company_placement WHERE company_key = ? AND type IN ('ats', 'ats_candidate') LIMIT 1`,
     );
-    this.linkPage = database.prepare(`SELECT company_key AS companyKey, source_id AS sourceId
-      FROM company_board_link WHERE (company_key, source_id) > (?, ?) ORDER BY company_key, source_id LIMIT ?`);
     this.isRead = database.prepare('SELECT 1 AS hit FROM vacancy_source_state WHERE source_id = ?');
   }
 
@@ -127,8 +115,7 @@ export class BoardLinkBackfill {
   }
 
   private countStep(): BoardLinkReport {
-    if (!this.shared && !hasFreehireCards(this.database)) return this.finish({ ready: false });
-    this.shared ??= new SharedBoards(this.database, this.options.chunk ?? CARD_CHUNK);
+    this.shared ??= new SharedBoards(this.database, this.options.chunk ?? SOURCE_CHUNK);
     if (this.shared.readPage()) return this.report(false);
     if (this.shared.size === 0) return this.finish({ ready: false });
     if (this.options.mode === 'on') this.transaction(() => this.shared?.save(this.now()));
@@ -148,54 +135,63 @@ export class BoardLinkBackfill {
       if (!this.isRead.get(sourceId) || this.ownSource.get(row.companyKey)) return [];
       const ref = { ...row, sourceId };
       const verdict = this.judge(ref);
-      return verdict ? [{ ref, verdict, evidence: 'placement+name' }] : [];
+      return verdict ? [{ ref, verdict }] : [];
     });
     this.count(changes);
     this.apply(changes);
     const last = rows[rows.length - 1];
     if (last) this.placementCursor = last.placementId;
-    if (rows.length < this.chunk)
-      this.phase = (this.options.cards ?? 'off') === 'off' ? 'recheck' : 'cards';
+    if (rows.length < this.chunk) this.phase = 'cards';
     return this.report(false);
   }
 
-  /** Companies whose board is known from the collected card alone: no board place was ever added. */
+  /** Companies whose board only the card names: no board place was ever added. */
   private cardStep(): BoardLinkReport {
-    this.cards ??= new CardBoards(this.database, this.chunk);
-    const { rows, last } = this.cards.next();
-    const changes = rows.flatMap(({ companyKey, provider, identity }): Change[] => {
-      const sourceId = atsBoardSourceId(provider as AtsProvider, identity);
-      if (!this.isRead.get(sourceId)) return [];
+    const { rows, last } = this.nextSources();
+    const changes = rows.filter(isCardBoard).flatMap(({ companyKey, source }): Change[] => {
+      const board = boardOfSource(source);
+      if (!board || !this.isRead.get(source)) return [];
       if (this.ownSource.get(companyKey) || this.boardPlace.get(companyKey)) return [];
-      const ref = { companyKey, provider, slug: identity, sourceId };
+      const ref = { companyKey, ...board, sourceId: source };
       const verdict = this.judge(ref, true);
-      if (!verdict) return [];
-      return [{ ref, verdict, evidence: verdict.kind === 'network' ? 'card' : 'card+name' }];
+      return verdict ? [{ ref, verdict }] : [];
     });
     this.count(changes, true);
-    if (this.options.cards === 'on') this.apply(changes);
-    if (last) this.phase = 'recheck';
+    this.apply(changes);
+    if (last) this.nextPhase('recheck');
     return this.report(false);
   }
 
-  /** A stored link loses its ground when the board leaves the poll, the admin rejects it or the company is hidden. */
+  /** A confirmed link loses its ground when the board leaves the poll, the admin rejects it or the company is hidden. */
   private recheckStep(): BoardLinkReport {
-    const { companyKey, sourceId } = this.linkCursor;
-    const rows = this.linkPage.all(companyKey, sourceId, this.chunk) as unknown as {
-      companyKey: string;
-      sourceId: string;
-    }[];
-    const lost = rows.filter((row) => {
-      const board = boardOfSource(row.sourceId);
-      const ref = { ...row, provider: board?.provider ?? '', slug: board?.slug ?? '' };
-      return (
-        !this.isRead.get(row.sourceId) || !this.store.namesOf(ref) || this.refusal(ref) !== null
+    const { rows, last } = this.nextSources();
+    const lost = rows
+      .filter(({ kind }) => kind === 'same_company' || kind === 'network')
+      .map(({ companyKey, source }) => {
+        const board = boardOfSource(source);
+        return {
+          companyKey,
+          sourceId: source,
+          provider: board?.provider ?? '',
+          slug: board?.slug ?? '',
+        };
+      })
+      .filter(
+        (ref) =>
+          !this.isRead.get(ref.sourceId) || !this.store.namesOf(ref) || this.refusal(ref) !== null,
       );
-    });
     this.remove(lost);
-    const last = rows[rows.length - 1];
-    if (last) this.linkCursor = last;
-    return rows.length < this.chunk ? this.finish() : this.report(false);
+    return last ? this.finish() : this.report(false);
+  }
+
+  private nextSources(): ReturnType<SourceRows['next']> {
+    this.sources ??= new SourceRows(this.database, this.options.chunk ?? SOURCE_CHUNK);
+    return this.sources.next();
+  }
+
+  private nextPhase(phase: Phase): void {
+    this.phase = phase;
+    this.sources = undefined;
   }
 
   /** What people already decided about the pair: the admin, then the check of 22.12. */
@@ -243,9 +239,8 @@ export class BoardLinkBackfill {
     const writes = differing.filter(({ verdict }) => verdict.kind);
     if (this.options.mode !== 'on' || writes.length === 0) return;
     this.transaction(() => {
-      for (const { ref, verdict, evidence } of writes)
-        if (verdict.kind)
-          this.store.write(ref.companyKey, ref.sourceId, verdict.kind, evidence, this.now());
+      for (const { ref, verdict } of writes)
+        if (verdict.kind) this.store.write(ref.companyKey, ref.sourceId, verdict.kind);
     });
     this.totals = { ...this.totals, written: this.totals.written + writes.length };
   }
@@ -277,36 +272,9 @@ export class BoardLinkBackfill {
     const report = { ...this.report(true), ...over };
     this.phase = 'count';
     this.shared = undefined;
-    this.cards = undefined;
+    this.sources = undefined;
     this.placementCursor = 'ats:';
-    this.linkCursor = { companyKey: '', sourceId: '' };
     this.totals = EMPTY;
     return report;
-  }
-}
-
-export const BOARD_LINK_TICK_BUDGET_MS = 100;
-export const BOARD_LINK_PASS_PAUSE_MS = 12 * 60 * 60_000;
-
-/** Portions within the budget of one maintenance tick, then a rest until the next pass. */
-export class BoardLinkTicker {
-  private nextPassAt = 0;
-
-  constructor(
-    private readonly backfill: Pick<BoardLinkBackfill, 'step'>,
-    private readonly now: () => number = Date.now,
-  ) {}
-
-  tick(): BoardLinkReport | undefined {
-    const startedAt = this.now();
-    if (startedAt < this.nextPassAt) return undefined;
-    do {
-      const report = this.backfill.step();
-      if (report.done) {
-        this.nextPassAt = this.now() + BOARD_LINK_PASS_PAUSE_MS;
-        return report;
-      }
-    } while (this.now() - startedAt < BOARD_LINK_TICK_BUDGET_MS);
-    return undefined;
   }
 }

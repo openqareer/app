@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DatabaseSync } from 'node:sqlite';
-import {
-  BoardLinkBackfill,
-  BoardLinkTicker,
-  boardLinkMode,
-  type BoardLinkReport,
-} from './boardLinkBackfill';
+import { BoardLinkBackfill, boardLinkMode, type BoardLinkReport } from './boardLinkBackfill';
 import { addSecondCard, openBoardLinkDb } from './boardLinkTestDb';
 
 function run(db: DatabaseSync, mode: 'on' | 'count' = 'on', now = 1): BoardLinkReport {
@@ -34,10 +29,10 @@ describe('BoardLinkBackfill', () => {
     for (const key of ['alpha', 'bravo', 'charlie', 'delta', 'echo'])
       addSecondCard(t, key, `${key} works`, 'jazzhr', `${key}works`);
     run(t.db);
-    const first = t.db.prepare('SELECT * FROM company_board_link ORDER BY 1, 2').all();
+    const first = t.db.prepare('SELECT * FROM company_source ORDER BY 1, 2').all();
     expect(first).toHaveLength(5);
     expect(run(t.db, 'on', 99)).toMatchObject({ linked: 5, written: 0, removed: 0 });
-    expect(t.db.prepare('SELECT * FROM company_board_link ORDER BY 1, 2').all()).toEqual(first);
+    expect(t.db.prepare('SELECT * FROM company_source ORDER BY 1, 2').all()).toEqual(first);
   });
 
   it('does not attach a board of another owner', () => {
@@ -53,7 +48,25 @@ describe('BoardLinkBackfill', () => {
     t.company('pjs-berlin', "PJ's Berlin");
     t.card('pjs-berlin', 'careerplug', 'pjs-careers');
     run(t.db);
-    expect(t.links()).toEqual([{ company: 'pjs-algiers', source, kind: 'network' }]);
+    expect(t.links()).toEqual([
+      { company: 'pjs-algiers', source, kind: 'network' },
+      { company: 'pjs-berlin', source, kind: 'network' },
+    ]);
+  });
+
+  it('adds a board known only from a placement and takes it away without a trace', () => {
+    const t = openBoardLinkDb();
+    const source = addSecondCard(t, 'aurex', 'Aurex', 'hrmdirect', 'aurex');
+    t.db.exec("UPDATE company_source SET source = 'shine', kind = 'platform'");
+    expect(run(t.db)).toMatchObject({ ready: false });
+    addSecondCard(t, 'other', 'Other', 'jazzhr', 'other');
+    expect(run(t.db)).toMatchObject({ linked: 2, written: 2 });
+    expect(t.links()).toContainEqual({ company: 'aurex', source, kind: 'same_company' });
+    t.db.prepare('DELETE FROM vacancy_source_state WHERE source_id = ?').run(source);
+    expect(run(t.db)).toMatchObject({ removed: 1 });
+    expect(
+      t.db.prepare("SELECT source FROM company_source WHERE company_key = 'aurex'").all(),
+    ).toMatchObject([{ source: 'shine' }]);
   });
 
   it('counts a shared board under the id the engine reads it by', () => {
@@ -85,12 +98,16 @@ describe('BoardLinkBackfill', () => {
       VALUES ('aurex','','hrmdirect','aurex','ats:hrmdirect:aurex','admin',1)`);
     expect(run(t.db)).toMatchObject({ linked: 0, removed: 1, refused: { rejected: 1 } });
     expect(t.links()).toEqual([]);
+    expect(t.db.prepare('SELECT kind, jobs, evidence FROM company_source').all()).toMatchObject([
+      { kind: 'board', jobs: 1, evidence: 'card' },
+    ]);
+    expect(run(t.db)).toMatchObject({ written: 0, removed: 0 });
   });
 
   it('sees a rejection written under the full address of the board', () => {
     const t = openBoardLinkDb();
     t.db.exec(
-      `INSERT INTO company_board_link VALUES ('acme','ats-dayforce-acme/careers','same_company','placement+name',1)`,
+      `INSERT INTO company_source VALUES ('acme','ats-dayforce-acme/careers','same_company',1,NULL,'card+name')`,
     );
     t.company('acme', 'Acme');
     t.source('ats-dayforce-acme/careers');
@@ -139,24 +156,10 @@ describe('BoardLinkBackfill', () => {
     expect(run(t.db)).toMatchObject({ linked: 0, checked: 0 });
   });
 
-  it('does nothing without the collected cards: a shared board could not be told', () => {
-    const t = openBoardLinkDb(false);
+  it('does nothing before the sources of the cards are written: a shared board could not be told', () => {
+    const t = openBoardLinkDb();
     t.company('aurex', 'Aurex');
     expect(run(t.db)).toMatchObject({ ready: false, linked: 0 });
-  });
-});
-
-describe('BoardLinkTicker', () => {
-  it('reports a finished pass once and rests until the next one', () => {
-    const t = openBoardLinkDb();
-    addSecondCard(t, 'aurex', 'Aurex', 'hrmdirect', 'aurex');
-    let now = 0;
-    const ticker = new BoardLinkTicker(new BoardLinkBackfill(t.db, { mode: 'on' }), () => now);
-    expect(ticker.tick()).toMatchObject({ done: true, linked: 1 });
-    now += 60_000;
-    expect(ticker.tick()).toBeUndefined();
-    now += 24 * 60 * 60_000;
-    expect(ticker.tick()).toMatchObject({ done: true, written: 0 });
   });
 });
 

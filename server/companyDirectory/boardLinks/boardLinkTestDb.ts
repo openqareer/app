@@ -1,7 +1,8 @@
 import { DatabaseSync } from 'node:sqlite';
+import { atsBoardSourceId, type AtsProvider } from '../../vacancies/atsBoardAdapters';
 import { PLACEMENT_TABLES } from '../placement/placementSchema';
 
-/** Directory, sources and FreeHire cards in memory, with short writers for tests. */
+/** Directory, polled boards and the sources of the cards in memory, with short writers for tests. */
 export interface BoardLinkTestDb {
   readonly db: DatabaseSync;
   company(key: string, name: string, over?: Readonly<Record<string, string>>): void;
@@ -19,12 +20,6 @@ const DIRECTORY = `CREATE TABLE company_directory (company_key TEXT PRIMARY KEY,
   CREATE TABLE vacancy_source_state (source_id TEXT PRIMARY KEY, last_sync_at TEXT, last_status TEXT,
     items_active_total INTEGER NOT NULL DEFAULT 0);`;
 
-export const FREEHIRE_TABLES = `
-  CREATE TABLE freehire_source_observations(slug text,kind text,provider text,identity text,refs text,
-    observations integer,primary key(slug,kind,provider,identity)) without rowid;
-  CREATE TABLE freehire_source_cards(slug text primary key,company_key text,match_status text,fetched_at text,
-    digest text,jobs integer,links integer,truncated integer) without rowid;`;
-
 type Row = Readonly<Record<string, string | number | null>>;
 type Insert = (table: string, row: Row) => void;
 
@@ -36,19 +31,19 @@ function insertRow(db: DatabaseSync, table: string, row: Row): void {
 }
 
 function insertCard(insert: Insert, key: string, provider: string, slug: string): void {
-  insert('freehire_source_cards', { slug: key, company_key: key });
-  insert('freehire_source_observations', {
-    slug: key,
+  insert('company_source', {
+    company_key: key,
+    source: atsBoardSourceId(provider as AtsProvider, slug),
     kind: 'board',
-    provider,
-    identity: slug,
-    observations: 1,
+    jobs: 1,
+    example: 'https://x.test/1',
+    evidence: 'card',
   });
 }
 
-export function openBoardLinkDb(withCards = true): BoardLinkTestDb {
+export function openBoardLinkDb(): BoardLinkTestDb {
   const db = new DatabaseSync(':memory:');
-  db.exec(DIRECTORY + (withCards ? FREEHIRE_TABLES : ''));
+  db.exec(DIRECTORY);
   db.exec(PLACEMENT_TABLES);
   const insert: Insert = (table, row) => insertRow(db, table, row);
   return {
@@ -84,7 +79,8 @@ export function openBoardLinkDb(withCards = true): BoardLinkTestDb {
     links: () =>
       db
         .prepare(
-          'SELECT company_key AS company, source_id AS source, kind FROM company_board_link ORDER BY 1, 2',
+          `SELECT company_key AS company, source, kind FROM company_source
+            WHERE kind IN ('same_company', 'network') ORDER BY 1, 2`,
         )
         .all()
         .map((row) => ({ ...row })),

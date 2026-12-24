@@ -1,4 +1,5 @@
 import { leverSalaryPeriod, recruiteeSalaryPeriod } from '../../shared/vacancySalaryPeriod';
+import { employerPageUrl } from './employerPages';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import { htmlToFeedText } from '../connectors/feedText';
 import { isPublicHost } from '../connectors/publicHost';
@@ -3777,7 +3778,9 @@ const READERS: Readonly<Record<AtsProvider, BoardReader>> = {
           description: text(job.descriptionPlain) || text(job.descriptionHtml) || text(job.title),
           skills: [],
           employmentType: text(job.employmentType) || undefined,
-          url: text(job.jobUrl) || text(job.applyUrl),
+          url:
+            employerPageUrl('ashby', board, text(job.id)) ??
+            (text(job.jobUrl) || text(job.applyUrl)),
           publishedAt: fromIso(job.publishedAt),
         });
       }),
@@ -4734,7 +4737,9 @@ const READERS: Readonly<Record<AtsProvider, BoardReader>> = {
             .filter(Boolean)
             .join(' · ') || undefined,
         experienceLevel: xmlTag(position, 'seniority') || undefined,
-        url: id ? `https://${board}.jobs.personio.de/job/${id}` : '',
+        url:
+          employerPageUrl('personio', board, id) ??
+          (id ? `https://${board}.jobs.personio.de/job/${id}` : ''),
         publishedAt: fromIso(xmlTag(position, 'createdAt')),
       });
     });
