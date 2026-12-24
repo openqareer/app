@@ -135,7 +135,10 @@ export function sameCareerRole(vacancyTitle: string, role: string): boolean {
   if (titleMatchesRole(title, role) && !differentChiefs(title, role)) return true;
   const roleKey = careerRoleKey(role);
   if (roleKey === null) return false;
-  return careerRoleKey(title) === roleKey || chiefParts(title).some((part) => careerRoleKey(part) === roleKey);
+  return (
+    careerRoleKey(title) === roleKey ||
+    chiefParts(title).some((part) => careerRoleKey(part) === roleKey)
+  );
 }
 
 const TITLE_PARTS = /[/|,+]|\s[-–—·]\s/u;

@@ -415,7 +415,8 @@ function matchesAnchor(
   matcher: AnchorMatcher,
   compactTitle: boolean,
 ): boolean {
-  if (!normalizedTitle.includes(matcher.anchor) || matcher.unless?.test(normalizedTitle)) return false;
+  if (!normalizedTitle.includes(matcher.anchor) || matcher.unless?.test(normalizedTitle))
+    return false;
   if (matcher.pattern === null) return true;
   if (compactTitle && matcher.compactPattern) return matcher.compactPattern.test(normalizedTitle);
   return matcher.pattern.test(normalizedTitle);
