@@ -349,7 +349,11 @@ fn a_signature_or_a_long_acknowledgement_is_left_to_the_candidate() {
         "By submitting",
         &format!("{} By submitting", "Terms. ".repeat(80)),
     );
-    for html in [signed, long] {
+    let unread = REVIEW
+        .replace("By submitting your application", "<!--")
+        .replace("best of your knowledge.<br><br><br></div>", "--></div>");
+    assert!(!unread.contains("By submitting"));
+    for html in [signed, long, unread] {
         let Some(out) = run_on(&html, PAGE, "", &[press("submit"), read()]) else {
             return;
         };
@@ -358,7 +362,7 @@ fn a_signature_or_a_long_acknowledgement_is_left_to_the_candidate() {
         let asked = parsed(&out, 1)
             .to_string()
             .contains("id:applyAcknowledgement");
-        assert_eq!(asked, !html.contains("Terms. Terms."));
+        assert_eq!(asked, html.contains("pcty-wr-esignature"));
         assert_eq!(out["clicks"], json!([]));
     }
 }
