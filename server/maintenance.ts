@@ -28,11 +28,6 @@ import {
   CompanySourceTicker,
 } from './companyDirectory/companySources/companySourceBackfill';
 import {
-  CompanySourceBackfill,
-  companySourceMode,
-  CompanySourceTicker,
-} from './companyDirectory/companySources/companySourceBackfill';
-import {
   PlacementBackfill,
   PlacementBackfillTicker,
 } from './companyDirectory/placement/placementBackfill';

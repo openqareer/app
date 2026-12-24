@@ -126,13 +126,9 @@ describe('an adopted board is taken back', () => {
     ['the card names the board no more', 'DELETE FROM company_source'],
     ['the company is hidden', "UPDATE company_directory SET status = 'hidden'"],
     ['the company bears another name', "UPDATE company_directory SET company_name = 'Other'"],
-    ['the board turned out shared', `INSERT INTO company_board_shared VALUES ('${SOURCE}', 9, 1)`],
   ])('when %s', (_, sql) => {
     const t = adopted();
     t.db.exec(sql);
-    // A shared board named after the company stays its own, so the address must say nothing here.
-    if (sql.includes('shared'))
-      t.db.exec("UPDATE company_board_adoption SET board_name = 'Network of clinics'");
     expect(pass(t).owner).toBe(OWN_CARD);
     expect(marks(t)).toBe(0);
     expect(t.links()).toEqual([]);

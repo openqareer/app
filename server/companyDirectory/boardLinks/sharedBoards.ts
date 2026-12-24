@@ -41,6 +41,8 @@ export class SourceRows {
 export const isCardBoard = ({ kind, evidence }: SourceRow): boolean =>
   kind !== 'platform' && evidence.startsWith('card');
 
+const KIN_MIN = 3;
+
 export class SharedBoards {
   private readonly companies = new Map<string, string | Set<string>>();
   private readonly brands = new Map<string, ReadonlyMap<string, number>>();
@@ -79,12 +81,12 @@ export class SharedBoards {
     return seen.size - (seen.has(companyKey) ? 1 : 0);
   }
 
-  /** Whether the company's brand is borne by at least half of the companies on the board, itself aside one more. */
+  /** Whether at least three companies and half of the board bear the company's brand; an agency may have two namesakes. */
   oneBrand(companyKey: string, sourceId: string): boolean {
     const seen = this.companies.get(sourceId);
     if (seen === undefined || typeof seen === 'string' || !seen.has(companyKey)) return false;
     const kin = this.brandsOf(sourceId, seen).get(brandOf(companyKey)) ?? 0;
-    return kin > 1 && kin * 2 >= seen.size;
+    return kin >= KIN_MIN && kin * 2 >= seen.size;
   }
 
   private brandsOf(sourceId: string, keys: ReadonlySet<string>): ReadonlyMap<string, number> {

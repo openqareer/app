@@ -59,6 +59,12 @@ describe('judgeBoardLink', () => {
     expect(verdict({ ...point, companyName: 'StaffCo Reno' })).toBe('network');
   });
 
+  it('does not tie a Cyrillic name to a Latin namesake', () => {
+    const ares = { companyKey: 'ares', companyName: 'АРЕС', holderName: 'АРЕС', slug: 'ares' };
+    expect(verdict({ ...ares, provider: 'gupy' })).toBe('name_differs');
+    expect(verdict({ ...ares, provider: 'huntflow' })).toBe('same_company');
+  });
+
   it('leaves a board whose address reads as another name', () => {
     const cena = { companyName: 'Cena5', holderName: 'Cena5', provider: 'gupy' };
     expect(verdict({ ...cena, slug: 'feelalive' })).toBe('address_differs');

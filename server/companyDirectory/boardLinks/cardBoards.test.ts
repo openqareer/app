@@ -47,8 +47,8 @@ describe('boards known only from the collected cards', () => {
   it('does not take the board of a staffing agency for a network', () => {
     const t = openBoardLinkDb();
     board(t, 'jazzhr', 'staffco', 'StaffCo');
-    for (const name of ['Acme', 'Bravo', 'Charlie'])
-      named(t, name.toLowerCase(), name, 'jazzhr', 'staffco');
+    for (const name of ['Acme', 'Hilton Reno', 'Hilton Ulm'])
+      named(t, name.toLowerCase().replace(' ', '-'), name, 'jazzhr', 'staffco');
     expect(run(t.db)).toMatchObject({ linked: 0, refused: { network_unproven: 3 } });
     expect(t.links()).toEqual([]);
   });

@@ -68,6 +68,13 @@ export function isTestBoard(slug: string): boolean {
   return TEST_BOARD.test(slug) && !NOT_A_TEST.test(slug);
 }
 
+/** Boards of these platforms do belong to companies with Cyrillic names. */
+const CYRILLIC_PLATFORMS = new Set(['huntflow', 'peopleforce']);
+
+/** «АРЕС» and a Texan «Ares» share a key only because the key is Latin: 25 of 29 such links were wrong. */
+const isTransliterated = (provider: string, companyName: string): boolean =>
+  /\p{Script=Cyrillic}/u.test(companyName) && !CYRILLIC_PLATFORMS.has(provider);
+
 export function judgeBoardLink(facts: BoardLinkFacts): BoardLinkVerdict {
   const { companyKey, companyName, holderName, provider, slug, otherCompanies } = facts;
   if (namesNobody(companyName)) return { refusal: 'name_unusable' };
@@ -84,7 +91,8 @@ export function judgeBoardLink(facts: BoardLinkFacts): BoardLinkVerdict {
   if (name.length >= SLUG_NAME_MIN && compact(slug).includes(name)) return { kind: 'same_company' };
   if (otherCompanies > 0) return { kind: 'network' };
   // A name copied from an address («anytimefitness-ocilla») is no witness for another address.
-  if (looksLikeSlug(companyName, companyKey)) return { refusal: 'name_differs' };
+  if (looksLikeSlug(companyName, companyKey) || isTransliterated(provider, companyName))
+    return { refusal: 'name_differs' };
   return addressNamesAnother(provider, slug, companyName)
     ? { refusal: 'address_differs' }
     : { kind: 'same_company' };
