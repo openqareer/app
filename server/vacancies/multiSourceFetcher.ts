@@ -61,6 +61,8 @@ import {
   fetchRipplingBoard,
 } from './atsBoardSourceFetchers';
 import { fetchFreehireFeed, freehireFeedFor } from './freehire/freehireFeeds';
+import { platformEnabled } from './platforms/flags';
+import { readTrudvsemFull } from './platforms/trudvsemSource';
 
 type HhSearch = (input: { text: string; perPage?: number }) => Promise<HhVacancySample>;
 type RemotiveSearch = (input: { text: string; perPage?: number }) => Promise<VacancySample>;
@@ -14472,7 +14474,12 @@ async function fetchJsonOrCareerSite(
     return isPartialReading(read) ? { vacancies: read, partial: true } : read;
   }
   if (source.type === 'json_api') {
-    if (freehireFeedFor(source.id)) return fetchFreehireFeed(source.id, source.name);
+    if (freehireFeedFor(source.id))
+      return fetchFreehireFeed(source.id, source.name, undefined, deps.getKnownVacancy);
+    if (source.id === 'src-trudvsem' && platformEnabled('trudvsem')) {
+      const reading = await readTrudvsemFull(source.name, deps.getKnownVacancy);
+      return { ...reading, vacancies: [...reading.vacancies] };
+    }
     if (source.id === CROSSOVER_SOURCE_ID) return fetchCrossoverSource(source);
     if (source.id === LINKEDIN_SOURCE_ID)
       return fetchLinkedinGuestSource(sleep, linkedinBudget, deps.linkedinFetch ?? fetch);

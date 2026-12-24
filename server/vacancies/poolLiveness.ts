@@ -1,4 +1,5 @@
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
+import { PLATFORM_IDS } from './platforms/flags';
 
 function parseMs(value: string | undefined): number | undefined {
   if (!value) return undefined;
@@ -35,6 +36,7 @@ const FREEHIRE_AGGREGATORS: ReadonlySet<string> = new Set([
   'habr-career',
   'jobindex',
   'mycareersfuture',
+  ...PLATFORM_IDS,
 ]);
 const ATS_PROVIDERS: readonly string[] = [
   'greenhouse',

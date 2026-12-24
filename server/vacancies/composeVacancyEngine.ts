@@ -1,3 +1,4 @@
+import { useCursorFile } from './platforms/platformSources';
 import { DatabaseRuleRuntime } from '../companyDirectory/readingRules/ruleRuntime';
 import { NEW_BOARDS_PER_DAY_ENV, readRolloutPlacementBoards } from './placementBoardRollout';
 import { registryFingerprintNow } from './registryFingerprint';
@@ -230,6 +231,7 @@ function buildFetcher(
   readLinkedinPoolJobs: NonNullable<MultiSourceFetcherDeps['readLinkedinPoolJobs']>,
   getKnownVacancy: NonNullable<MultiSourceFetcherDeps['getKnownVacancy']>,
 ) {
+  useCursorFile(options.databasePath);
   return buildMultiSourceFetcher(searchHhVacancies, searchRemotiveVacancies, hhCrawlCoordinator, {
     readLinkedinPoolJobs,
     getKnownVacancy,
