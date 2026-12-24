@@ -32,7 +32,7 @@ export const EN_JOB_BOARDS: LocalizedGuide = {
   publishedAt: '2026-12-24',
   updatedAt: '2026-12-24',
   primaryAction: {
-    label: 'See vacancies from many sources in one list',
+    label: 'See jobs from many sources in one list',
     href: '/signup',
     note: 'The same job from different sources becomes one card with its source and how it matches your resume.',
     signedIn: true,
@@ -64,19 +64,19 @@ export const EN_JOB_BOARDS: LocalizedGuide = {
         {
           kind: 'table',
           caption: 'From each board’s own pages, December 24, 2026',
-          head: ['Board', 'Built for', 'Cost to you'],
+          head: ['Board', 'Built for', 'Worth knowing'],
           rows: [
             ['Wellfound', 'Startups; apply to founders and hiring managers', 'Free to apply'],
-            ['USAJOBS', 'US federal government jobs', 'No fee stated'],
-            ['Idealist', 'Social impact jobs, internships, volunteering', 'No fee stated'],
+            ['USAJOBS', 'US federal government jobs', 'Official US government site'],
+            ['Idealist', 'Social impact jobs, internships, volunteering', 'Nonprofit salary data'],
             [
               'Welcome to the Jungle',
-              'Tech jobs with company profiles and matching',
-              'No fee stated',
+              'Tech jobs, with job matching',
+              'Company profiles with video',
             ],
-            ['Remotive', 'Curated remote jobs', 'Has a paid unlock'],
+            ['Remotive', 'Curated remote jobs', 'Some listings need a paid unlock'],
             ['Remote OK', 'Remote jobs across programming, design, sales', 'Has a premium option'],
-            ['Hacker News Jobs', 'Openings at Y Combinator startups', 'No fee stated'],
+            ['Hacker News Jobs', 'Openings at Y Combinator startups', 'A single-page list'],
           ],
         },
         {
@@ -143,11 +143,11 @@ export const EN_JOB_BOARDS: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'OpenQareer is not one more board to post a profile on. Its catalog holds over 2 million vacancies from company career systems, open feeds and other sources, with repeats merged into one card that shows the source and the date it was seen.',
+          text: 'OpenQareer is not one more board to post a profile on. Its catalog holds over 2 million job openings from company career systems, open feeds and other sources, with repeats merged into one card that shows the source and the date it was seen.',
         },
         {
           kind: 'paragraph',
-          text: 'For the vacancies in your shortlist it shows how well they match your resume and what is missing. For a role you choose, it drafts a resume, letter and form answers from your facts; you read them, press once and the Mac or Windows app sends the application.',
+          text: 'For the jobs in your shortlist it shows how well they match your resume and what is missing. For a role you choose, it drafts a resume, letter and form answers from your facts; you read them, press once and the Mac or Windows app sends the application.',
         },
         {
           kind: 'paragraph',
@@ -193,7 +193,7 @@ export const EN_JOB_BOARDS: LocalizedGuide = {
     {
       question: 'Are job boards free for job seekers?',
       answer:
-        'Many are free to search. Some, such as Remotive and Remote OK, offer paid extras, so check what you get before you pay.',
+        'It depends on the board. Wellfound says applying is free for candidates. Remotive and Remote OK offer paid extras, so check what you get before you pay.',
     },
   ],
   sources: [

@@ -13,7 +13,7 @@ export const EN_AI_JOB_SEARCH_TOOLS: LocalizedGuide = {
   eyebrow: 'Comparison',
   lead: 'Every tool says it uses AI to get you hired, and they do very different things. Pick by the step where your search stalls, not by the longest feature list.',
   short: {
-    text: 'For a resume builder start with Rezi, for tracking applications with Huntr or Teal, and for faster form filling with Simplify Copilot, a free browser extension; LazyApply advertises applying for you. To find vacancies from many sources, see how well each matches your resume and apply after review, use OpenQareer. Checked on December 24, 2026.',
+    text: 'For a resume builder start with Rezi, for tracking applications with Huntr or Teal, and for faster form filling with Simplify Copilot, a free browser extension; LazyApply advertises applying for you. To find jobs from many sources, see how well each matches your resume and apply after review, use OpenQareer. Checked on December 24, 2026.',
     table: {
       caption: 'Which tool for which step',
       head: ['If you need', 'Start with'],
@@ -29,7 +29,7 @@ export const EN_AI_JOB_SEARCH_TOOLS: LocalizedGuide = {
   publishedAt: '2026-12-24',
   updatedAt: '2026-12-24',
   primaryAction: {
-    label: 'See how vacancies match your resume',
+    label: 'See how jobs match your resume',
     href: '/signup',
     note: 'Free: matching for one role with a fit percentage and two tailored resumes with cover letters a month.',
     signedIn: true,
@@ -47,7 +47,7 @@ export const EN_AI_JOB_SEARCH_TOOLS: LocalizedGuide = {
           kind: 'checklist',
           title: 'Before you pay for any tool',
           items: [
-            'can you use the free part on a real vacancy first;',
+            'can you use the free part on a real posting first;',
             'do you see the resume and letter before they are sent;',
             'does the price renew by itself;',
             'does it invent skills you do not have.',
@@ -125,7 +125,7 @@ export const EN_AI_JOB_SEARCH_TOOLS: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'OpenQareer starts before the resume. It keeps over 2 million vacancies from company career systems, open feeds and other sources, merges repeats into one card and shows how well the vacancies in your shortlist match your resume and what is missing.',
+          text: 'OpenQareer starts before the resume. It keeps over 2 million job openings from company career systems, open feeds and other sources, merges repeats into one card and shows how well the jobs in your shortlist match your resume and what is missing.',
         },
         {
           kind: 'paragraph',
@@ -153,7 +153,7 @@ export const EN_AI_JOB_SEARCH_TOOLS: LocalizedGuide = {
           ordered: true,
           items: [
             'Choose one target role and one resume.',
-            'Pick five real vacancies and run them through both tools.',
+            'Pick five real postings and run them through both tools.',
             'Read every generated line and delete what is not true.',
             'Count the minutes it took and keep the tool that cost you fewer.',
           ],
