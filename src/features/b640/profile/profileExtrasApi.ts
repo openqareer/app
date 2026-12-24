@@ -1,4 +1,5 @@
 import { withoutThousands } from '../../i18n/amountInput';
+import { withCurrencyUnit } from '../../i18n/currencyUnit';
 import { interfaceLocale, t } from '../../../../shared/i18n/t';
 import { apiFetch, readData } from '../../coach/apiClient';
 
@@ -14,9 +15,12 @@ export interface PhotoResult {
 }
 
 export interface ProfileIncome {
-  /** Доход сейчас, ₽ в месяц на руки. */
+  /** Доход сейчас, в месяц на руки. */
   readonly current: number | null;
   readonly expected: number | null;
+  /** B935: валюта суммы; нет поля — рубли. */
+  readonly currentCurrency?: string;
+  readonly expectedCurrency?: string;
 }
 
 /** Причина не отправлять файл; формат проверяет сервер по содержимому. */
@@ -137,9 +141,18 @@ export async function reapplyChange(changeId: string): Promise<void> {
   await readData<{ readonly reapplied: boolean }>(response);
 }
 
-/** Сумма из поля ввода: число, `null` для пустого поля или `'invalid'`. */
-export function incomeAmount(text: string): number | null | 'invalid' {
-  const digits = withoutThousands(text.replace(/₽/gu, ''));
+/** Обозначения валюты поля: чужое в нём — ошибка, а не сумма в другой валюте. */
+const CURRENCY_MARKS: Readonly<Record<string, RegExp>> = {
+  RUB: /₽|\bRUB\b/gu,
+  USD: /\$|\bUSD\b/gu,
+  EUR: /€|\bEUR\b/gu,
+  AED: /\bAED\b/gu,
+};
+
+/** Сумма из поля ввода в валюте `currency`: число, `null` для пустого поля или `'invalid'`. */
+export function incomeAmount(text: string, currency: string): number | null | 'invalid' {
+  const mark = CURRENCY_MARKS[currency];
+  const digits = withoutThousands(mark ? text.replace(mark, '') : text);
   if (digits === '') return null;
   if (!/^\d+$/u.test(digits)) return 'invalid';
   const value = Number(digits);
@@ -148,6 +161,29 @@ export function incomeAmount(text: string): number | null | 'invalid' {
 
 const RUBLES = new Intl.NumberFormat(interfaceLocale());
 
-export function incomeLabel(value: number | null): string | null {
-  return value === null ? null : t('{value} ₽ на руки', { value: RUBLES.format(value) });
+export function incomeLabel(value: number | null, currency = 'RUB'): string | null {
+  if (value === null) return null;
+  const amount = RUBLES.format(value);
+  return currency === 'RUB'
+    ? t('{value} ₽ на руки', { value: amount })
+    : t('{salary} на руки', { salary: withCurrencyUnit(amount, currency) });
+}
+
+/** Валюта записанного «Дохода сейчас»; у пустого поля своей нет. */
+export function incomeCurrency(income: ProfileIncome | null): string | undefined {
+  return income?.current != null ? (income.currentCurrency ?? 'RUB') : undefined;
+}
+
+/** Новая «сумма сейчас»; ожидания и их валюта уходят на сервер как были. */
+export function withCurrentIncome(
+  income: ProfileIncome,
+  current: number | null,
+  currency: string,
+): ProfileIncome {
+  return {
+    current,
+    expected: income.expected,
+    ...(current === null ? {} : { currentCurrency: currency }),
+    ...(income.expectedCurrency ? { expectedCurrency: income.expectedCurrency } : {}),
+  };
 }

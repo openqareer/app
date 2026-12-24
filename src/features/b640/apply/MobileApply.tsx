@@ -29,7 +29,7 @@ export interface MobileApplyProps {
   readonly questionnaire: QuestionnaireState;
   readonly resumeOk: boolean;
   /** Приложенное резюме и можно ли с ним отправлять. */
-  readonly resume: Pick<ShownResume, 'attached' | 'gate'>;
+  readonly resume: Pick<ShownResume, 'attached' | 'gate' | 'retry'>;
   readonly resumeSeen: boolean;
   /** Отклик отправляют на сайте работодателя. */
   readonly onSite: boolean;

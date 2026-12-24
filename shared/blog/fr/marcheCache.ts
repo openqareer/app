@@ -7,11 +7,11 @@ export const FR_MARCHE_CACHE: LocalizedGuide = {
   slug: 'marche-cache-de-l-emploi',
   title: 'Marché caché de l’emploi : ce que l’on sait vraiment',
   description:
-    'Marché caché de l’emploi : d’où vient le « 70 % », ce que disent les études trouvées et comment approcher une entreprise qui n’a rien publié.',
+    'Marché caché de l’emploi : d’où vient le « 70 % », ce que montre une étude suisse et comment approcher une entreprise qui n’a rien publié.',
   h1: 'Marché caché de l’emploi : ce qu’on en sait vraiment',
   crumb: 'Marché caché',
   eyebrow: 'Recherche d’emploi',
-  lead: '« 70 % des postes ne sont jamais publiés » : la phrase circule partout, presque toujours sans source. L’idée derrière est plus utile que le chiffre.',
+  lead: '« 70 % des postes ne sont jamais publiés » : la phrase circule partout, presque toujours sans source. L’idée qu’il y a derrière est plus utile que le chiffre.',
   short: {
     text: 'Oui, des postes se pourvoient sans annonce, surtout dans les petites structures. Non, nous n’avons pas trouvé d’étude publique française qui établisse 70 ou 80 %. Répartissez vos efforts : les annonces d’un côté, une liste courte d’entreprises et de contacts de l’autre. Méfiez-vous de qui vend l’accès à des « offres cachées ».',
     table: {
@@ -26,7 +26,7 @@ export const FR_MARCHE_CACHE: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Commencer par les offres visibles',
     href: '/signup',
@@ -36,7 +36,7 @@ export const FR_MARCHE_CACHE: LocalizedGuide = {
   sections: [
     {
       id: 'chiffre',
-      title: 'D’où vient le 70 %',
+      title: 'D’où vient le « 70 % »',
       symptom: 'Votre conseiller, un article et votre beau-frère disent la même chose.',
       blocks: [
         {
@@ -56,7 +56,7 @@ export const FR_MARCHE_CACHE: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Si vous croyez au 70 %, vous abandonnez les annonces. Si vous n’y croyez pas du tout, vous n’appelez personne. Les deux erreurs coûtent cher.',
+          text: 'Si vous croyez au « 70 % », vous abandonnez les annonces. Si vous n’y croyez pas du tout, vous n’appelez personne. Les deux erreurs coûtent cher.',
         },
         {
           kind: 'paragraph',

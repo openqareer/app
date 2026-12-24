@@ -7,7 +7,7 @@ export const DE_HOBBYS_IM_LEBENSLAUF: LocalizedGuide = {
   slug: 'hobbys-im-lebenslauf',
   title: 'Hobbys im Lebenslauf: ja oder nein? Mit Beispielen',
   description:
-    'Gehören Hobbys in den Lebenslauf? Wann sie helfen, wann Sie sie weglassen, wie man sie formuliert und wohin das Ehrenamt gehört. Mit Beispielen nach Beruf.',
+    'Gehören Hobbys in den Lebenslauf? Wann sie helfen, wann Sie sie weglassen, wie Sie sie formulieren und wohin das Ehrenamt gehört. Mit Beispielen nach Beruf.',
   h1: 'Hobbys im Lebenslauf: ja oder nein?',
   crumb: 'Hobbys im Lebenslauf',
   eyebrow: 'Lebenslauf',
@@ -31,7 +31,7 @@ export const DE_HOBBYS_IM_LEBENSLAUF: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-22',
-  updatedAt: '2026-12-22',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Lebenslauf für eine konkrete Stelle erstellen',
     href: '/de',
@@ -135,7 +135,7 @@ export const DE_HOBBYS_IM_LEBENSLAUF: LocalizedGuide = {
         {
           kind: 'example',
           title: 'Ehrenamt mit Verantwortung',
-          text: 'Ehrenamt\n\nseit 03/2021 Einsatzleitung, Tafel Göttingen\nPlanung von 25 Helferinnen und Helfern in drei Schichten, Absprache mit acht Supermärkten',
+          text: 'Ehrenamt\n\nseit 03/2021 Einsatzleitung, Tafel Göttingen\nEinsatzplanung für 25 Helferinnen und Helfer in drei Schichten, Absprache mit acht Supermärkten',
           why: 'Das liest sich wie eine Station im Beruf, und so ist es auch gemeint.',
         },
         {

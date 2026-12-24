@@ -26,7 +26,7 @@ export const PT_BR_GUPY: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Conferir se a vaga combina com você',
     href: '/signup',
@@ -40,7 +40,7 @@ export const PT_BR_GUPY: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'A Gupy conta que a ferramenta lê os campos Habilidades e Experiência, compara com os requisitos cadastrados pela empresa e coloca as candidaturas em ordem. A decisão final fica com as pessoas do recrutamento.',
+          text: 'A Gupy explica que a ferramenta lê os campos Habilidades e Experiência, compara com os requisitos cadastrados pela empresa e coloca as candidaturas em ordem. A decisão final fica com as pessoas do recrutamento.',
           sourceIds: ['passar'],
         },
         {

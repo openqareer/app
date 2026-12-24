@@ -41,7 +41,7 @@ describe('отклик из очереди: куда отправить и от�
       <MarkSent
         sent={sent}
         questionnaire={questionnaire}
-        resume={{ attached: null, gate: 'open' }}
+        resume={{ attached: null, gate: 'open', retry: () => undefined }}
       />,
     );
     expect(html).toContain('Отметить отправленным');

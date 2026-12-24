@@ -15,7 +15,7 @@ export const FR_ARNAQUE: LocalizedGuide = {
   short: {
     text: 'Un employeur ne demande ni argent, ni avance de matériel, ni passage de fonds par votre compte. Vérifiez l’entreprise dans un annuaire officiel, puis appelez le numéro trouvé ailleurs que dans l’annonce. N’envoyez ni RIB ni pièce d’identité avant une vraie rencontre et un contrat. Si vous avez payé, appelez votre banque tout de suite.',
     table: {
-      caption: 'Le même détail, vrai ou faux',
+      caption: 'Les détails qui doivent alerter',
       head: ['Détail', 'Suspect'],
       rows: [
         ['Adresse mail', 'Gratuite, ou nom de domaine presque identique'],
@@ -26,7 +26,7 @@ export const FR_ARNAQUE: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Chercher des offres avec un lien vers la source',
     href: '/signup',
@@ -132,7 +132,7 @@ export const FR_ARNAQUE: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Surveillez vos relevés et le courrier. Une lettre d’une société de crédit que vous ne connaissez pas est un signal. Avec le récépissé de la plainte, vous pourrez contester. Changez aussi le mot de passe de votre messagerie si vous l’aviez donné ou réutilisé.',
+          text: 'Surveillez vos relevés et le courrier. Une lettre d’une société de crédit que vous ne connaissez pas est un signal d’alerte. Avec le récépissé de la plainte, vous pourrez contester. Changez aussi le mot de passe de votre messagerie si vous l’aviez donné ou réutilisé.',
         },
       ],
     },

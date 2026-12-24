@@ -11,7 +11,7 @@ export const PT_BR_PONTOS_FORTES: LocalizedGuide = {
   h1: 'Pontos fortes e fracos: responda com fatos do trabalho',
   crumb: 'Pontos fortes e fracos',
   eyebrow: 'Entrevista',
-  lead: '“Sou perfeccionista” já foi dito a cada recrutador centenas de vezes. Um defeito pequeno e verdadeiro chama mais atenção.',
+  lead: 'Na pergunta sobre pontos fortes e fracos, o recrutador já ouviu “sou perfeccionista” centenas de vezes. Um defeito pequeno e verdadeiro chama mais atenção.',
   short: {
     text: 'Escolha dois pontos fortes que a vaga pede e tenha um fato para cada um. Para o fraco, conte algo real que não atrapalhe a função, o problema que causou e o que você faz hoje para controlar. Dê a resposta toda em menos de dois minutos.',
     table: {
@@ -34,7 +34,7 @@ export const PT_BR_PONTOS_FORTES: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Achar seus pontos fortes no que você já fez',
     href: '/signup',

@@ -449,6 +449,14 @@ function quantityKey(item: Quantity): string {
   return [item.kind, item.value, item.currency ?? ''].join(':');
 }
 
+/** Письмо и строка профиля называют одно и то же число; числа вакансии не в счёт. */
+export function sharesQuantity(body: string, line: string, vacancy: readonly string[]): boolean {
+  const own = new Set(quantities(line).map(quantityKey));
+  return own.size > 0 && sentencesOf(body)
+    .flatMap((sentence) => quantities(withoutVacancyText(sentence, vacancy)))
+    .some((item) => own.has(quantityKey(item)));
+}
+
 /** Переход «с 23% до 68%» держится на фразе профиля, где стоят оба числа: порознь они могут быть о другом. */
 function backedTransition([from, to]: [number, number], source: readonly Quantity[]): boolean {
   return [from, to].every((number) =>

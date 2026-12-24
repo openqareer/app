@@ -11,7 +11,7 @@ export const EN_INFORMATIONAL_INTERVIEWS: LocalizedGuide = {
   h1: 'Informational interviews: how to ask and what to ask',
   crumb: 'Informational interviews',
   eyebrow: 'Networking',
-  lead: 'You ask a person about their work for 20 minutes. Most people like the question. What they do not like is finding out halfway through that you wanted a job.',
+  lead: 'In an informational interview, you ask someone about their work for 20 minutes. Most people like the question. What they do not like is finding out halfway through that you wanted a job.',
   short: {
     text: 'An informational interview is a short talk with someone who does work you are curious about. You ask the questions and you do not ask for a job. Write four sentences: who you are, why this person, what you want to know, and a request for 15 or 20 minutes. Prepare six questions, finish on time, and send a thank you the same day that mentions one thing you will do with the advice.',
     table: {
@@ -27,7 +27,7 @@ export const EN_INFORMATIONAL_INTERVIEWS: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Pick the roles worth asking about',
     href: '/signup',
@@ -61,7 +61,7 @@ export const EN_INFORMATIONAL_INTERVIEWS: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Career offices give similar advice here. The University of Illinois suggests asking for a specific amount of time, such as 20 minutes, and naming the person who referred you. Reed College warns against writing to a stranger out of the blue to ask for a job or for connections.',
+          text: 'Career offices give similar advice about the request. The University of Illinois suggests asking for a specific amount of time, such as 20 minutes, and naming the person who referred you. Reed College warns against writing to a stranger out of the blue to ask for a job or for connections.',
           sourceIds: ['uiuc', 'reed'],
         },
         {

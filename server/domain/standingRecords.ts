@@ -15,7 +15,7 @@ type Section = (typeof LIST_SECTIONS)[number];
 
 const listOf = (draft: ResumeDraft, section: Section) =>
   (draft[section] ?? []) as unknown as readonly ProfileItem[];
-const recordId = (item: ProfileItem) =>
+export const recordId = (item: ProfileItem) =>
   (item.chronologyMemoryId ?? item.evidenceMemoryId) as string | undefined;
 
 /**

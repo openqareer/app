@@ -3,7 +3,14 @@ import { useCallback, useState } from 'react';
 import { apiErrorMessage } from '../../coach/apiClient';
 import { Icon } from '../kit';
 import { useLoad } from '../today/useLoad';
-import { getIncome, incomeAmount, saveIncome } from './profileExtrasApi';
+import { currencyUnit, useInputCurrency } from '../account/moneyDisplay';
+import {
+  getIncome,
+  incomeAmount,
+  incomeCurrency,
+  saveIncome,
+  withCurrentIncome,
+} from './profileExtrasApi';
 
 const RUBLES = new Intl.NumberFormat(interfaceLocale());
 
@@ -22,6 +29,7 @@ export function useCurrentIncome(enabled: boolean) {
   const [invalid, setInvalid] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const currency = useInputCurrency(incomeCurrency(stored));
   const initial = stored && stored.current !== null ? RUBLES.format(stored.current) : '';
 
   function change(value: string) {
@@ -33,7 +41,7 @@ export function useCurrentIncome(enabled: boolean) {
   /** `false` — место пока не сохраняем: в поле не число или доход не записался. */
   async function commit(): Promise<boolean> {
     if (!stored || typed === null) return true;
-    const amount = incomeAmount(typed);
+    const amount = incomeAmount(typed, currency.shown);
     if (amount === 'invalid') {
       setInvalid(true);
       return false;
@@ -41,7 +49,7 @@ export function useCurrentIncome(enabled: boolean) {
     if (amount === stored.current) return true;
     setBusy(true);
     try {
-      await saveIncome({ current: amount, expected: stored.expected });
+      await saveIncome(withCurrentIncome(stored, amount, await currency.resolve()));
       return true;
     } catch (reason) {
       setError(apiErrorMessage(reason, t('Не удалось сохранить. Нажмите ещё раз.')));
@@ -51,14 +59,27 @@ export function useCurrentIncome(enabled: boolean) {
     }
   }
 
-  return { shown: stored !== null, value: typed ?? initial, invalid, busy, error, change, commit };
+  return {
+    shown: stored !== null,
+    currency: currency.shown,
+    value: typed ?? initial,
+    invalid,
+    busy,
+    error,
+    change,
+    commit,
+  };
 }
 
 export function IncomeField({ income }: { readonly income: ReturnType<typeof useCurrentIncome> }) {
   if (!income.shown) return null;
   return (
     <div className="pf-f">
-      <label htmlFor="inc-now">{t('Доход сейчас, ₽ в месяц на руки')}</label>
+      <label htmlFor="inc-now">
+        {t('Доход сейчас, {currency} в месяц на руки', {
+          currency: currencyUnit(income.currency),
+        })}
+      </label>
       <input
         id="inc-now"
         type="text"

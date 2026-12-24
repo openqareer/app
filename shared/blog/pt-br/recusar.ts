@@ -11,7 +11,7 @@ export const PT_BR_RECUSAR_PROPOSTA: LocalizedGuide = {
   h1: 'Como recusar uma proposta de emprego com educação',
   crumb: 'Recusar proposta',
   eyebrow: 'Propostas',
-  lead: 'Do outro lado há alguém com uma vaga parada esperando você. Um “não” rápido e claro é lembrado com simpatia.',
+  lead: 'Quando você vai recusar uma proposta de emprego, do outro lado há alguém com uma vaga parada esperando você. Um “não” rápido e claro é lembrado com simpatia.',
   short: {
     text: 'Avise assim que decidir, de preferência no mesmo dia. Agradeça, diga que não vai seguir e dê um motivo curto, se quiser. Use o canal em que vocês já conversam. Não invente história nem deixe a pessoa esperando. Se o problema tem conserto, como o salário, negocie antes de recusar.',
     table: {
@@ -26,7 +26,7 @@ export const PT_BR_RECUSAR_PROPOSTA: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Seguir com as vagas que fazem sentido',
     href: '/signup',
@@ -120,7 +120,7 @@ export const PT_BR_RECUSAR_PROPOSTA: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Recusar uma vaga que você achou sozinho num site é diferente de recusar uma oferta do Sine. O benefício pode ser cancelado pela recusa de emprego condizente com a sua qualificação e a sua remuneração anterior.',
+          text: 'A lei manda cancelar o benefício quando o trabalhador desempregado recusa outro emprego condizente com a sua qualificação registrada ou declarada e com a sua remuneração anterior. Antes de dizer não, compare a proposta com esses dois pontos.',
           sourceIds: ['lei'],
         },
         {

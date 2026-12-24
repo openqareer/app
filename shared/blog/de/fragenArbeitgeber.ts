@@ -7,7 +7,7 @@ export const DE_FRAGEN_ARBEITGEBER: LocalizedGuide = {
   slug: 'fragen-an-den-arbeitgeber',
   title: 'Fragen an den Arbeitgeber im Vorstellungsgespräch',
   description:
-    '„Haben Sie noch Fragen?“ 24 Rückfragen für das Vorstellungsgespräch nach Themen, dazu Nachfragen bei ausweichenden Antworten und Tipps zur Arbeitszeit.',
+    '„Haben Sie noch Fragen?“ 20 Rückfragen für das Vorstellungsgespräch nach Themen, dazu Nachfragen bei ausweichenden Antworten und Tipps zur Arbeitszeit.',
   h1: 'Fragen an den Arbeitgeber im Vorstellungsgespräch',
   crumb: 'Fragen an den Arbeitgeber',
   eyebrow: 'Vorstellungsgespräch',
@@ -26,7 +26,7 @@ export const DE_FRAGEN_ARBEITGEBER: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Stelle vorab mit der eigenen Erfahrung vergleichen',
     href: '/signup',
@@ -100,9 +100,9 @@ export const DE_FRAGEN_ARBEITGEBER: LocalizedGuide = {
         },
       ],
       action: {
-        label: 'Rückfragen im Interviewtraining einbauen',
+        label: 'Rückfragen im Interviewtraining üben',
         href: '/de/tariffs',
-        note: 'Auch der Schluss des Gesprächs lässt sich üben. Umfang und Preise der Trainings stehen in der Übersicht.',
+        note: 'Auch der Schluss des Gesprächs lässt sich üben. Umfang und Preise finden Sie in der Tarifübersicht.',
         signedIn: true,
       },
     },

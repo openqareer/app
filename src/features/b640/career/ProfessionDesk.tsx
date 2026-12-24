@@ -12,10 +12,16 @@ type Bridge = ReturnType<typeof bridgeRole>;
 
 const choosePath = `${buildNodePath('s02')}?status=changing_profession`;
 
-function Hero({ path, bridge }: { readonly path: Ready; readonly bridge: Bridge }) {
+interface HeroProps {
+  readonly path: Ready;
+  readonly bridge: Bridge;
+  readonly money: ProfessionData['money'];
+}
+
+function Hero({ path, bridge, money }: HeroProps) {
   const owned = path.requirements.filter((item) => item.inProfile).length;
   const missing = path.requirements.length - owned;
-  const wage = path.wage.state === 'ready' ? formatFork(path.wage.min, path.wage.max) : null;
+  const wage = path.wage.state === 'ready' ? formatFork(path.wage.min, path.wage.max, money) : null;
   return (
     <section className="card cr-card cr-next cr-desk" aria-labelledby="path-title">
       <p className="cr-kicker">{t('Новая роль')}</p>
@@ -135,7 +141,7 @@ export function ProfessionDesk({
   const bridge = data.roles ? bridgeRole(data.roles.rows, path.target, path.requirements) : null;
   return (
     <>
-      <Hero path={path} bridge={bridge} />
+      <Hero path={path} bridge={bridge} money={data.money} />
       <Missing path={path} checkReady={data.checkReady} />
     </>
   );

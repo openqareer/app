@@ -43,11 +43,13 @@ export function notificationSource(kind: NotificationEventKind): string {
 
 export function notificationPrimaryLabel(item: CandidateNotification): string {
   if (item.kind === 'interview_reminder') return 'Подготовиться';
+  if (item.source === 'application_question') return item.action.label;
   if (item.kind === 'employer_reply') return 'Открыть отклик';
   return item.action.label;
 }
 
 export function notificationSecondaryLabel(item: CandidateNotification): string | null {
+  if (item.source === 'application_question') return null;
   if (item.kind === 'interview_reminder' && notificationSourceId(item)) return item.action.label;
   if (item.kind === 'employer_reply' && notificationSourceId(item)) return item.action.label;
   return null;

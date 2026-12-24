@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { act } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { B640Node } from '../routes';
 import { mount, type Mounted } from '../kit/testDom';
@@ -21,4 +22,13 @@ it('B801: форма нового места — «Что делали» и «Р
   expect(view.container.querySelector('textarea#wk')).not.toBeNull();
   expect(view.container.textContent).toContain('Результаты');
   expect(view.container.querySelector('textarea#rs')).not.toBeNull();
+});
+
+it('B949: повторное нажатие на выбранный формат снимает его', () => {
+  view = mount(<ExperienceNewScreen node={{ code: 'p07', section: 'profile' } as B640Node} />);
+  const remote = view.container.querySelectorAll<HTMLInputElement>('input[name="fm"]')[1]!;
+  act(() => remote.click());
+  expect(remote.checked).toBe(true);
+  act(() => remote.click());
+  expect(remote.checked).toBe(false);
 });

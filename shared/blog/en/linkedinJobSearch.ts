@@ -27,7 +27,7 @@ export const EN_LINKEDIN_JOB_SEARCH: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'See vacancies scored against your resume',
     href: '/signup',
@@ -139,7 +139,7 @@ export const EN_LINKEDIN_JOB_SEARCH: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'The titles you list there are used to match you to recruiter searches. Fill all of them with real job titles. “Open to opportunities” matches nothing.',
+          text: 'The titles you list there are used to match you to recruiter searches. Fill all of them with real job titles. A phrase such as “Open to opportunities” is not a job title and will not help.',
         },
       ],
     },

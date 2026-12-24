@@ -11,7 +11,7 @@ export const ES_SUIZA_ALEMANIA: LocalizedGuide = {
   h1: 'Trabajar en Suiza o Alemania desde España',
   crumb: 'Suiza o Alemania',
   eyebrow: 'Trabajar fuera',
-  lead: 'El sueldo suizo impresiona hasta que ves el alquiler. El alemán parece accesible hasta que la oferta pide B2. Conviene hacer las cuentas en casa.',
+  lead: 'Antes de irte a trabajar a Suiza o Alemania, haz las cuentas en casa. El sueldo suizo impresiona hasta que ves el alquiler, y Alemania parece accesible hasta que la oferta pide B2.',
   short: {
     text: 'Con nacionalidad de la UE puedes trabajar en Alemania sin permiso. En Suiza necesitas inscribirte y un permiso de residencia si trabajas más de tres meses. Empieza por el idioma y por saber si tu profesión está regulada. Busca en EURES, en Job-Room para Suiza y en la agencia de empleo alemana. No te mudes sin contrato o sin dinero para varios meses.',
     table: {
@@ -27,7 +27,7 @@ export const ES_SUIZA_ALEMANIA: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Ver qué puestos encajan con tu experiencia',
     href: '/signup',
@@ -136,7 +136,7 @@ export const ES_SUIZA_ALEMANIA: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Job-Room mostraba más de 52.000 vacantes en diciembre de 2026 y se puede consultar en inglés.',
+          text: 'Job-Room rondaba las 52.000 vacantes en diciembre de 2026 y se puede consultar en inglés.',
           sourceIds: ['job'],
         },
         {

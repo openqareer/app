@@ -20,11 +20,7 @@ import { candidateFlagsFor } from '../candidate/hhRaiseQueue';
 import { SqliteQuestionnaireRepository } from '../candidate/sqliteQuestionnaireRepository';
 import { knownAnswers, skillYearAnswers, standardQuestions } from '../domain/manualApplyQuestions';
 import { profileWorkplaces } from '../candidate/profileWorkplaces';
-import {
-  letterFactSource,
-  letterFreshness,
-  type LetterFactSource,
-} from '../domain/letterFreshness';
+import { letterFactSource, type LetterFactSource } from '../domain/letterFreshness';
 import type { VacancyCluster } from '../domain/unifiedVacancy';
 import { SqliteHhSessionRepository } from '../candidate/sqliteHhSessionRepository';
 import { resolveRowVacancyCluster } from '../vacancies/poolVacancyCluster';
@@ -33,7 +29,7 @@ import { requireCabinetB640 } from './cabinetB640Flag';
 import type { RouteDeps } from './deps';
 import { sendError, withDeps } from './helpers';
 import { latestLetterApproval } from './letterApprovalRead';
-import { letterVacancyTexts } from './letterDraftRoutes';
+import type { QueueLetterReader } from './queueLetter';
 import { appliesOnHh } from '../vacancies/applyOnHh';
 import { prepareVacancyLang } from './resumeDefaultLang';
 import { prepareLetterResume } from './letterApprovalResume';
@@ -48,7 +44,7 @@ import { prepareTariffQuota, releaseTariffQuota } from './tariffQuotaGuard';
  */
 export interface ManualApplyService {
   /** Собранное для очереди письмо; если оно собирается — дождаться. `null` — его там нет. */
-  preparedPitch(candidateId: string, vacancyId: string): Promise<unknown>;
+  preparedPitch(candidateId: string, vacancyId: string): Promise<object | null>;
 }
 
 export type QueuedLetterWriter = (
@@ -58,11 +54,17 @@ export type QueuedLetterWriter = (
   vacancyId: string,
 ) => Promise<{ readonly text: string; readonly pitch: unknown } | null>;
 
+/** Письма очереди: собрать новое и прочитать то, что сейчас показывает экран. */
+export interface QueueLetters {
+  readonly write: QueuedLetterWriter;
+  readonly reader: (candidateId: string) => Promise<QueueLetterReader>;
+}
+
 type Bound = ResumeEditDeps & {
   readonly queue: SqliteManualApplyRepository;
   readonly hh: SqliteHhSessionRepository;
   readonly forms: SqliteQuestionnaireRepository;
-  readonly writeLetter: QueuedLetterWriter;
+  readonly letters: QueueLetters;
   readonly inFlight: Map<string, Promise<void>>;
   /** B649: фоновая задача кандидата без флага нового кабинета не берёт. */
   readonly flagsFor: (candidateIds: readonly string[]) => Promise<(candidateId: string) => boolean>;
@@ -185,29 +187,6 @@ function factSource(deps: RouteDeps, candidateId: string): LetterFactSource {
   return letterFactSource(deps.candidateStore.getSnapshot(candidateId));
 }
 
-const pitchProfileSchema = z.object({ profileHash: z.string() });
-
-/** Профиль, по которому собрано письмо очереди. */
-function pitchProfile(pitch: unknown): string | null {
-  return pitchProfileSchema.safeParse(pitch).data?.profileHash ?? null;
-}
-
-/** Письмо отклика; текст с опровергнутым числом профиля не отдаём. */
-function currentLetter(
-  deps: Bound,
-  candidateId: string,
-  item: StoredManualApply,
-  source: LetterFactSource,
-): string | null {
-  const approved = latestLetterApproval(deps, candidateId, item.vacancyId, source);
-  if (approved) return approved.factsChanged ? null : approved.body;
-  if (!item.letter) return null;
-  const profileHash = pitchProfile(item.pitch);
-  const mark = profileHash ? { profileHash, ownNumbers: [] } : null;
-  const texts = letterVacancyTexts(deps, item.vacancyId);
-  return letterFreshness(source, item.letter, texts, mark).factsChanged ? null : item.letter;
-}
-
 async function prepare(
   deps: Bound,
   request: LogContext,
@@ -219,7 +198,7 @@ async function prepare(
   await prepareResume(deps, request, candidateId, vacancyId);
   const source = factSource(deps, candidateId);
   if (!item.letter && !latestLetterApproval(deps, candidateId, vacancyId, source)) {
-    const letter = await deps.writeLetter(deps, request, candidateId, vacancyId);
+    const letter = await deps.letters.write(deps, request, candidateId, vacancyId);
     if (!letter) throw new Error('manual_apply_letter_failed');
     deps.queue.saveLetter(candidateId, vacancyId, letter.text, letter.pitch);
   }
@@ -285,7 +264,7 @@ function toItem(
   deps: Bound,
   who: Who,
   item: StoredManualApply,
-  source = factSource(deps, who.candidateId),
+  letterOf: QueueLetterReader,
 ): ManualApplyItem {
   const { vacancyId, applicationId, title, company, url, reason, host, createdAt } = item;
   const preparing = !item.prepared && item.attempts <= MAX_ATTEMPTS;
@@ -294,7 +273,7 @@ function toItem(
     ? questionnaireView(deps, { ...who, vacancyId }, stored, { state: 'ready', formUrl: null })
         .missingRequired
     : 0;
-  const letter = currentLetter(deps, who.candidateId, item, source);
+  const letter = letterOf(item);
   const ready = missingAnswers > 0 ? 'needs_answer' : 'ready';
   // Вопросы видны сразу, как прочитаны: кандидат отвечает, пока остальное собирается.
   const state = preparing && missingAnswers === 0 ? 'preparing' : ready;
@@ -318,9 +297,9 @@ const listQueue: Handler = async (deps, request, reply) => {
   const who = await signed(deps, request, reply);
   if (!who) return reply;
   const open = deps.queue.listOpen(who.candidateId);
-  const source = factSource(deps, who.candidateId);
+  const letterOf = await deps.letters.reader(who.candidateId);
   return {
-    data: open.map((item) => toItem(deps, who, item, source)),
+    data: open.map((item) => toItem(deps, who, item, letterOf)),
     meta: { requestId: request.id },
   };
 };
@@ -342,7 +321,8 @@ const readItem: Handler = async (deps, request, reply) => {
   if (!who) return reply;
   const item = openItem(deps, request, who.candidateId);
   if (!item) return notFound(request, reply);
-  return { data: toItem(deps, who, item), meta: { requestId: request.id } };
+  const letterOf = await deps.letters.reader(who.candidateId);
+  return { data: toItem(deps, who, item, letterOf), meta: { requestId: request.id } };
 };
 
 function vacancyFacts(
@@ -461,7 +441,7 @@ async function enqueueVacancy(
   });
   startPreparing(deps, request, candidateId, item);
   return reply.code(known ? 200 : 201).send({
-    data: toItem(deps, who, item),
+    data: toItem(deps, who, item, await deps.letters.reader(who.candidateId)),
     meta: { requestId: request.id },
   });
 }
@@ -524,7 +504,7 @@ export function registerManualApplyRoutes(
   app: FastifyInstance,
   deps: ResumeEditDeps,
   database: DatabaseSync,
-  writeLetter: QueuedLetterWriter,
+  letters: QueueLetters,
 ): ManualApplyService {
   const key = deps.config.dataEncryptionKey;
   const bound: Bound = {
@@ -535,7 +515,7 @@ export function registerManualApplyRoutes(
     }),
     queue: new SqliteManualApplyRepository(database, key),
     forms: new SqliteQuestionnaireRepository(database, key),
-    writeLetter,
+    letters,
     inFlight: new Map(),
     flagsFor: (ids) => candidateFlagsFor(userDirectoryFor(deps.config, database), deps.config, ids),
   };
@@ -554,9 +534,7 @@ export function registerManualApplyRoutes(
   return {
     async preparedPitch(candidateId, vacancyId) {
       await bound.inFlight.get(flightKey(candidateId, vacancyId));
-      const pitch = bound.queue.get(candidateId, vacancyId)?.pitch ?? null;
-      // Профиль изменился: письмо собирается заново, иначе «Пересобрать» вернула бы прежнее.
-      return pitchProfile(pitch) === factSource(bound, candidateId).profileHash ? pitch : null;
+      return (bound.queue.get(candidateId, vacancyId)?.pitch ?? null) as object | null;
     },
   };
 }

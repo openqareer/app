@@ -11,7 +11,7 @@ export const ES_VIDEOENTREVISTA: LocalizedGuide = {
   h1: 'Videoentrevista: cómo prepararla y qué graban',
   crumb: 'Videoentrevista',
   eyebrow: 'Entrevista',
-  lead: 'Hay dos tipos y se preparan distinto. En una te escucha una persona. En la otra hablas con un contador que baja de sesenta a cero.',
+  lead: 'Hay dos tipos de videoentrevista y se preparan distinto. En una te escucha una persona. En la otra hablas con un contador que baja de sesenta a cero.',
   short: {
     text: 'Pregunta si es en directo o grabada, cuánto dura y con qué programa. Haz una prueba la tarde anterior en el mismo sitio y a la misma hora. Pon la cámara a la altura de los ojos y la luz de frente. Si te van a grabar, en España y en la UE tienes derecho a saber quién guarda el vídeo, para qué y durante cuánto tiempo.',
     table: {
@@ -26,11 +26,11 @@ export const ES_VIDEOENTREVISTA: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Ensayar en voz alta antes de la real',
     href: '/signup',
-    note: 'Puedes practicar con una entrevista simulada por IA si tienes un plan de pago. No adivina el resultado.',
+    note: 'En los planes de pago puedes practicar con una entrevista simulada por IA.',
     signedIn: true,
   },
   sections: [
@@ -156,7 +156,7 @@ export const ES_VIDEOENTREVISTA: LocalizedGuide = {
       action: {
         label: 'Preparar los casos que vas a contar',
         href: '/signup',
-        note: 'El asesor con IA te pregunta por situaciones de tu trabajo y ordena los hechos contigo.',
+        note: 'El coach de IA te pregunta por situaciones de tu trabajo y ordena los hechos contigo.',
         signedIn: true,
       },
     },

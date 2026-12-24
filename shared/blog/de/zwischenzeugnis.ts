@@ -27,11 +27,11 @@ export const DE_ZWISCHENZEUGNIS: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Aufgabenliste aus dem Lebenslauf übernehmen',
     href: '/signup',
-    note: 'Ihre Stationen und Ergebnisse liegen nach dem Hochladen geordnet vor. Die letzte davon ist die Grundlage für den Entwurf.',
+    note: 'Ihre Stationen und Ergebnisse liegen nach dem Hochladen geordnet vor. Die aktuelle Station ist die Grundlage für den Entwurf.',
     signedIn: true,
   },
   sections: [

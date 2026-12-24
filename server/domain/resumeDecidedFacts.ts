@@ -24,6 +24,8 @@ export interface KnownFact {
   readonly domain: string;
   readonly statement: string;
   readonly status: string;
+  /** Площадка, с которой пришёл факт. */
+  readonly platform?: string;
 }
 
 export interface DecisionContext {

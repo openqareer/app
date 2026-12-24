@@ -11,7 +11,7 @@ export const EN_JOB_REFERENCES: LocalizedGuide = {
   h1: 'References for a job: who to ask and what they are asked',
   crumb: 'Job references',
   eyebrow: 'Offer',
-  lead: 'A reference call takes ten minutes and usually comes when the company has nearly decided. Your job is to make sure nobody on the list is surprised by it.',
+  lead: 'A call to your job references takes ten minutes and usually comes when the company has nearly decided. Your job is to make sure nobody on the list is surprised by it.',
   short: {
     text: 'Line up three to five people who have seen you work, and give them only when an employer asks, normally after the interviews. A former manager is the strongest choice, then a senior colleague, a client or someone you managed. Ask each one first, tell them about the job and send your resume. Keep the list on its own page with name, title, relationship, phone and email. Do not list your current boss unless they know you are leaving.',
     table: {
@@ -27,7 +27,7 @@ export const EN_JOB_REFERENCES: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Keep your job documents together',
     href: '/signup',

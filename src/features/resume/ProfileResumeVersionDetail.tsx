@@ -39,7 +39,8 @@ interface ResumeVersionMutationProps {
 
 export function versionStatus(status: StoredResumeVersion['status']): string {
   if (status === 'draft') return 'Черновик';
-  if (status === 'approved') return 'Одобрено';
+  // Версию под отклик собирает и сервис: одобряет её человек вместе с откликом (B952).
+  if (status === 'approved') return 'Собрано';
   return 'Статус отправки не подтверждён';
 }
 
