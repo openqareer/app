@@ -6,8 +6,9 @@
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
-import { applyNext, type ApplyContext, type ApplyOutcome } from './collectorApply';
+import { applyResult, type ApplyContext } from './collectorApply';
 import { openCollectorBuffer, type CollectorBuffer, type CollectorLog } from './collectorBuffer';
+import { runLanes, type LaneRun } from './collectorLanes';
 import { collectorLedger } from './collectorLedger';
 import type { BufferedResult, ResultKind, StoredResult } from './collectorResult';
 
@@ -57,7 +58,8 @@ export interface CollectorIntakeOptions {
   readonly now?: () => number;
 }
 
-const DRAIN_BUDGET_MS = 2_000;
+/** Порция длиннее такта отчёта не нужна; короче — дорожки простаивают на её конце. */
+const DRAIN_BUDGET_MS = 30_000;
 const BUSY_PAUSE_MS = 200;
 const IDLE_PAUSE_MS = 2_000;
 const REPORT_EVERY_MS = 60_000;
@@ -133,7 +135,7 @@ class Intake implements CollectorIntake {
     const tick = async (): Promise<boolean> => {
       // Без ключей сведения срез записался бы без кластеров: ждём, как и волна.
       const more = target.clusterKeysReady && (await this.drainOnce(target, DRAIN_BUDGET_MS));
-      if (this.now() - this.reportedAt >= REPORT_EVERY_MS) this.report();
+      this.reportIfDue();
       return more;
     };
     const next = (pauseMs: number): void => {
@@ -170,23 +172,36 @@ class Intake implements CollectorIntake {
   /** `true` — порция кончилась по времени, в буфере ещё есть. */
   private async drainOnce(target: CollectorTarget, budgetMs: number): Promise<boolean> {
     const startedAt = performance.now();
-    while (!this.closed && !target.stopping) {
-      const outcome = await this.applyOne(target);
+    const halted = () => this.closed || target.stopping;
+    while (!halted()) {
+      const last = await runLanes({
+        take: (afterSeq) => this.guarded(() => this.buffer.next(afterSeq), undefined),
+        apply: (result, before) => this.applyLane(target, result, before),
+        halted,
+        spent: () => performance.now() - startedAt >= budgetMs,
+      });
       this.pauseParked(target);
-      if (outcome === 'idle' || outcome === 'busy') return false;
-      if (outcome === 'applied') this.applied += 1;
-      if (performance.now() - startedAt >= budgetMs) return true;
+      // Отказ одного результата остальных не держит: они берутся заново.
+      if (last !== 'failed') return last === 'spent';
     }
     return false;
   }
 
+  private reportIfDue(): void {
+    if (this.now() - this.reportedAt >= REPORT_EVERY_MS) this.report();
+  }
+
   private pauseParked(target: CollectorTarget): void {
-    for (const sourceId of this.buffer.takeParked()) {
+    for (const sourceId of this.guarded(() => this.buffer.takeParked(), [])) {
       this.guarded(() => target.noteParked(sourceId, this.now()), undefined);
     }
   }
 
-  private applyOne(target: CollectorTarget): Promise<ApplyOutcome> {
+  private applyLane(
+    target: CollectorTarget,
+    result: StoredResult,
+    before: Promise<boolean>,
+  ): LaneRun {
     const context: ApplyContext = {
       database: this.options.database,
       buffer: this.buffer,
@@ -195,15 +210,21 @@ class Intake implements CollectorIntake {
       isTransient: () => target.stopping,
     };
     let prepared: PreparedReading | undefined;
-    return applyNext(context, {
-      replaceSlice: async (result) => {
-        prepared = await target.prepareBuffered(result);
+    const handlers = {
+      replaceSlice: async (stored: StoredResult) => {
+        prepared = await target.prepareBuffered(stored);
       },
       commit: () => prepared?.commit(),
-    }).then(async (outcome) => {
-      if (outcome === 'applied') await this.finish(prepared);
-      return outcome;
+    };
+    const outcome = applyResult(context, result, handlers, before);
+    const done = outcome.then(async (applied) => {
+      this.pauseParked(target);
+      if (applied !== 'applied') return;
+      await this.finish(prepared);
+      this.applied += 1;
+      this.reportIfDue();
     });
+    return { outcome, done };
   }
 
   /** Срез и счётчики уже приняты: отказ догоняющего шага результат не возвращает. */

@@ -45,7 +45,8 @@ export interface CollectorBuffer extends ParkedStore {
   hasRoom(): boolean;
   /** Источники с непринятым результатом: очередь их повторно не берёт. */
   busySources(): ReadonlySet<string>;
-  next(): StoredResult | undefined;
+  /** Самый старый после `afterSeq`. */
+  next(afterSeq?: number): StoredResult | undefined;
   remove(seq: number): void;
   stats(): CollectorStats;
   /** Итог проверки файла; `false` — писать в него больше нельзя. */
@@ -215,7 +216,7 @@ function appender(database: DatabaseSync, log: CollectorLog): CollectorBuffer['a
   };
 }
 
-/** Самый старый читаемый результат; нечитаемый уходит в `result_failed`. */
+/** Самый старый читаемый результат после `afterSeq`; нечитаемый уходит в `result_failed`. */
 function reader(
   database: DatabaseSync,
   park: (seq: number, reason: string) => void,
@@ -223,11 +224,11 @@ function reader(
   const oldest = database.prepare(
     `SELECT seq, source_id AS sourceId, read_ms AS readAtMs, kind, error, new_items AS newItems,
             payload, attempts
-       FROM result ORDER BY seq LIMIT 1`,
+       FROM result WHERE seq > ? ORDER BY seq LIMIT 1`,
   );
-  return () => {
+  return (afterSeq = 0) => {
     for (;;) {
-      const row = oldest.get() as unknown as ResultRow | undefined;
+      const row = oldest.get(afterSeq) as unknown as ResultRow | undefined;
       if (!row) return undefined;
       try {
         return stored(row);
