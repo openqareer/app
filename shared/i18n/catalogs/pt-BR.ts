@@ -30,7 +30,7 @@
 "Мы получили запрос на сброс пароля. Ссылка действует один час и сработает только один раз.":["Recebemos uma solicitação para redefinir sua senha. O link vale por uma hora e funciona apenas uma vez."],\
 "Сброс пароля":["Redefinir senha"],\
 "Сброс пароля — OpenQareer":["Redefina sua senha do OpenQareer"],\
-"Автопродление можно отключить в OpenQareer в разделе «Тарифы». При отмене доступ останется до конца оплаченного периода.":["Você pode desativar a renovação automática no OpenQareer, na seção “Planos”. Se cancelar, o acesso continua até o fim do período pago."],\
+"Автопродление можно отключить в OpenQareer в разделе «Подписка и оплата». При отмене доступ останется до конца оплаченного периода.":["Você pode desativar a renovação automática no OpenQareer, na seção “Assinatura e pagamento”. Se cancelar, o acesso continua até o fim do período pago."],\
 "Здравствуйте.":["Olá!"],\
 "Списание за тариф {plan} {chargeAt}":["Cobrança do plano ",["plan"],": ",["chargeAt"]],\
 "Списание за тариф {plan} запланировано на {chargeAt}. Сумма — {amount}.":["A cobrança do plano ",["plan"]," está programada para ",["chargeAt"],". Valor: ",["amount"],"."],\

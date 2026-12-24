@@ -35,8 +35,9 @@ export async function sendBillingRenewalReminder(
       amount,
     }),
     t(
-      'Автопродление можно отключить в OpenQareer в разделе «Тарифы». При отмене доступ останется до конца оплаченного периода.',
+      'Автопродление можно отключить в OpenQareer в разделе «Подписка и оплата». При отмене доступ останется до конца оплаченного периода.',
     ),
+    new URL('/app/account/billing', emailConfig.publicBaseUrl).toString(),
   ].join('\n');
   const response = await fetchImpl('https://api.resend.com/emails', {
     method: 'POST',
