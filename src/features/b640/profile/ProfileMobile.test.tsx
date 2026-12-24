@@ -26,6 +26,7 @@ vi.mock('./profileAsideApi', () => ({
       id: `v${n}`,
       title: `Под вакансию ${n}`,
       updatedAt: '2026-11-28T10:00:00.000Z',
+      ...(n === 1 ? { vacancyId: 'cluster-1' } : {}),
     })),
   }),
 }));
@@ -74,6 +75,9 @@ it('B842: два готовых резюме, «Ещё N», консультан
   ]);
   expect(rows('Под вакансии')).toHaveLength(3);
   expect(rows('Под вакансии')[2]).toBe('Ещё 10');
+  // B952: строка ведёт на свою вакансию; прежняя версия вакансии не хранит.
+  const links = [...group('Под вакансии').querySelectorAll('a')].map((a) => a.getAttribute('href'));
+  expect(links).toEqual(['/app/vacancies/cluster-1', '/app/responses', '/app/responses']);
   click(more('Готовые резюме'));
   expect(rows('Готовые резюме')).toHaveLength(ROLES.length + 1);
 });

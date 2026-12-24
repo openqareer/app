@@ -150,7 +150,7 @@ describe('B952: версию одобряет кандидат, а не сбор
     const edited = candidates.getResumeVersion(candidateId, versionId)!;
     expect(edited.requirements).toEqual(['Kubernetes']);
     expect(edited.snapshot.document.contact.location).toBeNull();
-    // Версия, которую правили до этой защиты.
+    // Версия, которую правили до этой защиты: приложение и экран читают её по id.
     const { id, revision, sourceMasterRevision, createdAt: _c, updatedAt: _u, ...content } = edited;
     const { document } = content.snapshot;
     candidates.updateResumeVersion(candidateId, id, revision, sourceMasterRevision, {
@@ -158,6 +158,9 @@ describe('B952: версию одобряет кандидат, а не сбор
     });
     const { resume } = (await approve()).json().data;
     expect(resume.versionId).toBe(versionId);
+    expect(candidates.getResumeVersion(candidateId, versionId)).toMatchObject({
+      status: 'approved', vacancyId: 'cluster-99', snapshot: { document: { contact: { location: null } } },
+    });
     const attached = candidates.getDocument(candidateId, resume.documentId)!;
     expect(Buffer.from(attached.contentBase64, 'base64').toString('utf8')).not.toContain('Казань');
   });

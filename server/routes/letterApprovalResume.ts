@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { StoredCandidateDocument } from '../data/candidateStore';
 import type { ResumeDocument, TargetedResumeSlice } from '../domain/resumeStudioTypes';
-import type { StoredResumeVersion } from '../domain/resumeVersions';
+import type { ResumeVersionContent, StoredResumeVersion } from '../domain/resumeVersions';
 import { buildTargetedResumeSlice } from '../domain/resumeStudio';
 import { translatedDocument } from '../domain/resumeTranslation';
 import { relevanceOf, type ResumeRelevance } from '../domain/resumeRelevance';
@@ -191,16 +191,36 @@ function builtVersion(
     ? candidateStore.getResumeVersion(candidateId, versionId)
     : created.version;
   if (!version) throw new Error('letter approval resume version could not be read');
-  return version;
+  return withCleanDraft(deps, candidateId, version, cluster, target);
+}
+
+/**
+ * Черновик могли поправить до B952, и в него вернулся город проживания (B641). Показ и отправка читают
+ * саму версию, поэтому город убирается из неё. Одобренная не меняется.
+ */
+function withCleanDraft(
+  deps: RouteDeps,
+  candidateId: string,
+  version: StoredResumeVersion,
+  cluster: VacancyCluster,
+  target: Pick<ResumeVersionContent, 'vacancyId' | 'vacancyCompany'>,
+): StoredResumeVersion {
+  const snapshot = withVacancyResidence(version.snapshot, cluster);
+  if (version.status !== 'draft' || snapshot === version.snapshot) return version;
+  return updateVersion(deps, candidateId, version, { ...target, snapshot });
+}
+
+function updateVersion(deps: RouteDeps, candidateId: string, version: StoredResumeVersion, patch: Partial<ResumeVersionContent>): StoredResumeVersion {
+  const { id, revision, sourceMasterRevision, createdAt: _created, updatedAt: _updated, ...content } = version;
+  const result = deps.candidateStore.updateResumeVersion(candidateId, id, revision, sourceMasterRevision, { ...content, ...patch });
+  if (result.status !== 'updated') throw new Error('resume version could not be updated: ' + result.status);
+  return result.version;
 }
 
 /** Кандидат одобрил показанную версию: содержимое то же, меняется только статус. */
 function approveVersion(deps: RouteDeps, candidateId: string, versionId: string): void {
   const version = candidateVersion(deps, candidateId, versionId);
-  if (version?.status !== 'draft') return;
-  const { id, revision, sourceMasterRevision, createdAt: _created, updatedAt: _updated, ...content } = version;
-  const { status } = deps.candidateStore.updateResumeVersion(candidateId, id, revision, sourceMasterRevision, { ...content, status: 'approved' });
-  if (status !== 'updated') throw new Error('resume version could not be approved: ' + status);
+  if (version?.status === 'draft') updateVersion(deps, candidateId, version, { status: 'approved' });
 }
 
 function snapshotFilePrefix(applicationId: string): string {
@@ -250,17 +270,16 @@ interface SnapshotPlan {
 }
 
 function targetedPlan(deps: RouteDeps, candidateId: string, applicationId: string, master: CandidateResumeMaster, cluster: VacancyCluster, choices: ResumeEditChoices): SnapshotPlan {
-  return versionPlan(applicationId, cluster, builtVersion(deps, candidateId, master, cluster, choices));
+  return versionPlan(applicationId, builtVersion(deps, candidateId, master, cluster, choices));
 }
 
-/** Версию могли поправить после сборки: в приложенный снимок город проживания не попадает и тогда (B641). */
-function versionPlan(applicationId: string, cluster: VacancyCluster, version: StoredResumeVersion): SnapshotPlan {
+function versionPlan(applicationId: string, version: StoredResumeVersion): SnapshotPlan {
   return {
     kind: 'targeted',
     versionId: version.id,
     fileName: snapshotFilePrefix(applicationId) + version.id + '.json',
     snapshotAt: version.createdAt,
-    content: { resumeVersionId: version.id, sourceMasterRevision: version.sourceMasterRevision, title: version.title, snapshot: withVacancyResidence(version.snapshot, cluster) },
+    content: { resumeVersionId: version.id, sourceMasterRevision: version.sourceMasterRevision, title: version.title, snapshot: version.snapshot },
   };
 }
 
@@ -358,7 +377,7 @@ export function attachShownVersion(deps: RouteDeps, candidateId: string, applica
   approveVersion(deps, candidateId, versionId);
   if (current?.versionId === versionId) return current;
   if (!version) return null;
-  return saveSnapshot(deps, candidateId, versionPlan(applicationId, cluster, version), {
+  return saveSnapshot(deps, candidateId, versionPlan(applicationId, version), {
     applicationId, cluster, approvedAt: new Date().toISOString(),
   });
 }
