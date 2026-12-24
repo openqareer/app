@@ -57,7 +57,13 @@ function setup(sourceId: string, readings: ReadonlyArray<() => UnifiedVacancy[]>
     sources: [source],
     pool,
     fetcher: async () => queue.shift()!(),
-    linkProbe: async (url) => ({ status: url.endsWith('closed') ? 404 : 200 }),
+    linkProbe: async (url) => {
+      if (url.endsWith('closed')) return { status: 404 };
+      if (url.endsWith('denied')) return { status: 403 };
+      if (url.endsWith('moved'))
+        return { status: 302, location: 'https://careers.example.com/jobs' };
+      return { status: 200 };
+    },
   });
   const ids = () =>
     pool
@@ -68,14 +74,14 @@ function setup(sourceId: string, readings: ReadonlyArray<() => UnifiedVacancy[]>
 }
 
 describe('карточку снимает только её страница (B911)', () => {
-  it('какие источники: сайты компаний, Teamtailor и Factorial', () => {
-    expect(
-      ['src-company-site-acme', 'ats-teamtailor-a', 'src-fh-factorial-a'].every(closesByPageOnly),
-    ).toBe(true);
-    expect(['ats-greenhouse-a', 'src-indeed', 'hh'].some(closesByPageOnly)).toBe(false);
+  it('только сайты компаний', () => {
+    expect(closesByPageOnly('src-company-site-acme')).toBe(true);
+    expect(['ats-greenhouse-a', 'ats-teamtailor-a', 'src-indeed'].some(closesByPageOnly)).toBe(
+      false,
+    );
   });
 
-  it.each(['src-company-site-acme', 'ats-teamtailor-acme'])(
+  it.each(['src-company-site-acme'])(
     '%s: пропавшая из списка остаётся; 404 снимает, открытая живёт и после недели',
     async (id) => {
       vi.useFakeTimers({ toFake: ['Date'] });
@@ -96,6 +102,48 @@ describe('карточку снимает только её страница (B9
       expect(ids()).toEqual(['listed', 'open']);
     },
   );
+
+  it('403 и переход на список не снимают', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const id = 'src-company-site-acme';
+    const { engine, ids } = setup(id, [
+      () => ['denied', 'moved', 'listed'].map((key) => vacancy(id, key)),
+      () => [vacancy(id, 'listed')],
+    ]);
+    await engine.syncSource(id);
+    vi.setSystemTime(Date.now() + 2 * DAY);
+    await engine.syncSource(id);
+    await engine.probeUnseenEmployerLinks();
+    expect(ids()).toEqual(['denied', 'listed', 'moved']);
+  });
+
+  it('выключатель останавливает снятие, чтение идёт', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.stubEnv('OPENQAREER_SITE_PAGE_REMOVAL', 'off');
+    cleanup.push(() => vi.unstubAllEnvs());
+    const id = 'src-company-site-acme';
+    const { engine, ids } = setup(id, [
+      () => [vacancy(id, 'closed'), vacancy(id, 'listed')],
+      () => [vacancy(id, 'listed'), vacancy(id, 'added')],
+    ]);
+    await engine.syncSource(id);
+    vi.setSystemTime(Date.now() + 2 * DAY);
+    await engine.syncSource(id);
+    await engine.probeUnseenEmployerLinks();
+    expect(ids()).toEqual(['added', 'closed', 'listed']);
+  });
+
+  it('номер, на который ссылаются люди, не пропадает при смене номера', async () => {
+    const id = 'src-company-site-acme';
+    const { engine, pool, ids } = setup(id, [
+      () => [vacancy(id, 'old', 'one')],
+      () => [vacancy(id, 'new', 'one')],
+    ]);
+    vi.spyOn(pool, 'peopleReferenced').mockReturnValue(new Set(['old']));
+    await engine.syncSource(id);
+    await engine.syncSource(id);
+    expect(ids()).toEqual(['new', 'old']);
+  });
 
   it('тот же адрес под новым номером: старая запись не остаётся двойником', async () => {
     const id = 'src-company-site-acme';

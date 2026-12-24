@@ -8,7 +8,13 @@ import type { CollectorWiring, PreparedReading } from './collectorIntake';
 import type { StoredResult } from './collectorResult';
 import { logGoneEvidence } from './goneEvidence';
 import { isCompanySite } from './companySitePage';
-import { closesByPageOnly, unlistedRows, type Unlisted } from './pageConfirmedRemoval';
+import {
+  closesByPageOnly,
+  pageRemovalEnabled,
+  strictClosureProbe,
+  unlistedRows,
+  type Unlisted,
+} from './pageConfirmedRemoval';
 import { confirmsAlive, OPEN_PAGE_SAVE_EVERY_MS, type PageEvidence } from './pageGoneTrust';
 import { mixRereads, needsReread, pickRereads } from './onceReread';
 import { runStorePassSteps, type StorePassOptions } from './storePassSteps';
@@ -2811,8 +2817,8 @@ export class MultiSourceVacancyEngine {
 
   /**
    * B911: в списке нет записей, которые снимает только их страница. Такое чтение дополняет срез,
-   * а пропавших спрашивает проверка ссылок. Если все пропавшие — старые номера тех же адресов,
-   * срез заменяется как обычно.
+   * а пропавших спрашивает проверка ссылок. Если все пропавшие — старые номера тех же адресов и
+   * на них никто из людей не ссылается, срез заменяется как обычно.
    */
   private keptUntilPageSaysNo(
     sourceId: string,
@@ -2821,7 +2827,13 @@ export class MultiSourceVacancyEngine {
   ): Unlisted | undefined {
     if (readingPartial || !closesByPageOnly(sourceId)) return undefined;
     const unlisted = unlistedRows(this.pool.loadSourceLinks(sourceId), listed);
-    return unlisted.absent > 0 ? unlisted : undefined;
+    const { renamed, absent } = unlisted;
+    if (renamed.length === 0) return absent > 0 ? unlisted : undefined;
+    // Отклик, сохранённая вакансия и письмо помнят старый номер: такая строка пока остаётся.
+    const referenced = this.pool.peopleReferenced?.() ?? new Set<string>();
+    const replaced = renamed.filter(({ id }) => !referenced.has(id));
+    const kept = absent + renamed.length - replaced.length;
+    return kept > 0 ? { absent, renamed: replaced } : undefined;
   }
 
   private buryRenamed(renamed: readonly VacancyLink[]): void {
@@ -3049,11 +3061,14 @@ export class MultiSourceVacancyEngine {
     const links = this.pool.loadSourceLinks(sourceId);
     if (links.length === 0) return undefined;
 
+    // B911: у сайта компании переход на список не закрывает вакансию.
+    const byPage = closesByPageOnly(sourceId);
     const probed = await this.unlessStopped(
-      probeVacancyLinks(links, this.linkProbe, {
+      probeVacancyLinks(links, byPage ? strictClosureProbe(this.linkProbe) : this.linkProbe, {
         sample,
         nowMs,
         ...this.sourceEvidence(sourceId, nowMs),
+        ...(byPage && !pageRemovalEnabled() ? { mayRetire: () => false } : {}),
       }),
     );
     if (!probed) return undefined;

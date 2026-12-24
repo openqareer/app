@@ -1,5 +1,5 @@
 import { probeVacancyLinks, type LinkProbe } from './linkLivenessProbe';
-import { closesByPageOnly } from './pageConfirmedRemoval';
+import { closesByPageOnly, pageRemovalEnabled, strictClosureProbe } from './pageConfirmedRemoval';
 import { memoryGoneStore, type GoneStore } from './platforms/goneStore';
 import { confirmsLiveness, WALK_HELD_SOURCE_IDS } from './poolLiveness';
 import { TRUST_EVERY_PAGE, type PageEvidence } from './pageGoneTrust';
@@ -159,13 +159,21 @@ export async function checkUnseenLinks(
   // Забытые отметки не копятся: дольше срока повтора они ни на что не влияют.
   for (const [id, at] of walk.askedAt) if (nowMs - at >= UNSEEN_REPROBE_MS) walk.askedAt.delete(id);
   due.forEach((link) => walk.askedAt.set(link.id, nowMs));
-  const { census, goneVacancyIds, openVacancyIds } = await probeVacancyLinks(due, probe, {
+  const strict = strictClosureProbe(probe);
+  const byPage = new Set(
+    due.filter((link) => closesByPageOnly(sourceOf.get(link.id)!)).map((link) => link.url),
+  );
+  const ask: LinkProbe = (url) => (byPage.has(url) ? strict(url) : probe(url));
+  const removal = pageRemovalEnabled();
+  const { census, goneVacancyIds, openVacancyIds } = await probeVacancyLinks(due, ask, {
     sample: due.length,
     concurrency: UNSEEN_CONCURRENCY,
     nowMs,
     opened: (ids) => ids.forEach((id) => evidence.opened(sourceOf.get(id)!, id, nowMs)),
     mayRetire: (id) =>
-      evidence.mayRetire(sourceOf.get(id)!, id, nowMs) && confirmedGone(walk, sourceOf.get(id)!, id, nowMs),
+      (removal || !closesByPageOnly(sourceOf.get(id)!)) &&
+      evidence.mayRetire(sourceOf.get(id)!, id, nowMs) &&
+      confirmedGone(walk, sourceOf.get(id)!, id, nowMs),
   });
   openVacancyIds.forEach((id) => walk.goneOnce.delete(id));
   // B911: открытую, но пропавшую из списка, не открываем каждые сутки.

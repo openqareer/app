@@ -11,6 +11,7 @@ import { warmCatalogSearch } from './catalogSearchWarmup';
 import { readCompanyRows, readTitleRows } from './catalogTitleSearch';
 import { parsePlaceRow, type PlaceCountRow } from './conditionPlaceCounts';
 import { freshnessAnchorMs, VACANCY_POOL_INDEX_FIRST_SEEN_COLUMN } from './poolLiveness';
+import { peopleReferencedIds } from './expiredPurgeReferences';
 /** B889: сколько строк списка просматривает страница с фильтром формата и зарплаты. */
 export const FACET_SCAN_CAP = 4000;
 
@@ -1410,6 +1411,10 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
           ORDER BY i.observed_ms LIMIT ?`,
       )
       .all(JSON.stringify(sourceIds), beforeMs, limit) as unknown as VacancyLink[];
+  }
+
+  peopleReferenced(): ReadonlySet<string> {
+    return peopleReferencedIds(this.database);
   }
 
   countListed(vacancyIds: readonly string[]): ListedCounts {
