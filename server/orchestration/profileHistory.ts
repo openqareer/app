@@ -8,7 +8,7 @@ import {
 } from '../data/factRewriteConfirmation';
 import { CandidateStoreConflictError } from '../data/store/errors';
 import type { ProfilePackageWrittenLine } from '../../shared/profilePackage';
-import { PROFILE_PACKAGE_COMMAND_PREFIX } from '../data/profilePackageMethods';
+import { PROFILE_PACKAGE_COMMAND_PREFIX } from '../data/profilePackageKeys';
 import type {
   FactTrustState,
   ProfileChangeActor,

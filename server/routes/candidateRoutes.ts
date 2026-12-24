@@ -622,7 +622,7 @@ function resumeImportCommit(
       })),
     },
     draft: plan.draft,
-    reader,
+    ...{ reader, writtenByCandidate: body.source === 'builder' },
     sourceReceipt: body.sourceReceipt
       ? {
           ...body.sourceReceipt,
