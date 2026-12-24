@@ -11,7 +11,7 @@ export const PT_BR_CLT_OU_PJ: LocalizedGuide = {
   h1: 'CLT ou PJ: como comparar duas propostas',
   crumb: 'CLT ou PJ',
   eyebrow: 'Propostas',
-  lead: 'R$ 10 mil como PJ parecem muito mais que R$ 7 mil na carteira. Na conta do ano, a diferença pode sumir.',
+  lead: 'Na dúvida entre CLT ou PJ, R$ 10 mil como PJ parecem muito mais que R$ 7 mil na carteira. Na conta do ano, a diferença pode sumir.',
   short: {
     text: 'Transforme a proposta CLT em valor anual: doze salários, 13º, um terço de férias, FGTS e benefícios. Depois calcule o PJ com onze meses faturados, impostos da empresa, contador e plano de saúde. Só então compare. Se a vaga PJ tem horário, chefe e exclusividade, converse com um advogado antes de assinar.',
     table: {
@@ -27,7 +27,7 @@ export const PT_BR_CLT_OU_PJ: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Comparar vagas CLT e PJ para o seu perfil',
     href: '/signup',
@@ -63,7 +63,7 @@ export const PT_BR_CLT_OU_PJ: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Como PJ, você emite nota e recebe o combinado. Se ficar doente uma semana, o contrato diz se recebe. Se o cliente encerrar, vale o prazo de aviso que estiver escrito, e ele pode ser de dez dias.',
+          text: 'Como PJ, você emite nota e recebe o combinado. Se ficar doente uma semana, o contrato diz se recebe. Se o cliente encerrar o contrato, vale o prazo de aviso que estiver escrito, e ele pode ser de dez dias.',
         },
         {
           kind: 'list',
@@ -71,7 +71,7 @@ export const PT_BR_CLT_OU_PJ: LocalizedGuide = {
           items: [
             'Guarde o equivalente a três meses de contas antes de trocar.',
             'Continue contribuindo para o INSS, ou afastamento e aposentadoria ficam descobertos.',
-            'Peça no contrato aviso de 30 dias, reajuste anual e um período de descanso combinado.',
+            'Peça que o contrato preveja aviso de 30 dias, reajuste anual e um período de descanso.',
             'Confirme quem paga notebook, licenças e viagens.',
           ],
         },
@@ -154,7 +154,7 @@ export const PT_BR_CLT_OU_PJ: LocalizedGuide = {
     {
       question: 'Posso ser CLT e PJ ao mesmo tempo?',
       answer:
-        'Em geral sim, se os horários não chocam e o seu contrato não proíbe atividade concorrente. Leia as cláusulas dos dois.',
+        'Em geral sim, se os horários não se chocam e o seu contrato não proíbe atividade concorrente. Leia as cláusulas dos dois.',
     },
     {
       question: 'PJ recebe FGTS?',

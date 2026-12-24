@@ -11,7 +11,7 @@ export const PT_BR_NAO_CONSIGO_EMPREGO: LocalizedGuide = {
   h1: 'Não consigo emprego: em que etapa a busca trava',
   crumb: 'Não consigo emprego',
   eyebrow: 'Diagnóstico',
-  lead: '“Ninguém me chama” e “fui a seis entrevistas e nada” são problemas diferentes, com consertos diferentes. Antes de refazer tudo, conte.',
+  lead: 'Por trás de “não consigo emprego” há problemas diferentes: “ninguém me chama” e “fui a seis entrevistas e nada” pedem consertos diferentes. Antes de refazer tudo, conte.',
   short: {
     text: 'Anote as candidaturas das últimas quatro semanas e quantas viraram resposta, entrevista e proposta. Se quase ninguém responde, o problema está nas vagas escolhidas ou no currículo. Se há entrevista e nenhuma proposta, está na conversa ou na pretensão. Mude um ponto por vez, por duas semanas, e conte de novo.',
     table: {
@@ -26,7 +26,7 @@ export const PT_BR_NAO_CONSIGO_EMPREGO: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Ver em quais vagas você entra forte',
     href: '/signup',
@@ -40,7 +40,7 @@ export const PT_BR_NAO_CONSIGO_EMPREGO: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Abra o e-mail e o histórico das plataformas. Quatro números bastam: candidaturas enviadas, respostas de gente, entrevistas e propostas. Resposta automática de “recebemos seu currículo” não conta.',
+          text: 'Abra o e-mail e o histórico das plataformas. Quatro números bastam: candidaturas enviadas, respostas de pessoas, entrevistas e propostas. Resposta automática de “recebemos seu currículo” não conta.',
         },
         {
           kind: 'example',
