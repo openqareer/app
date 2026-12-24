@@ -329,7 +329,7 @@ describe('B922: автоотклик через форму работодате�
         return { kind: 'ask', form: later as never };
       });
       expect(await sendSiteTask(TASK, yes, from)).toEqual(NOT_SENT('questionnaire_required'));
-      const saved = from.saveForm.mock.calls as unknown as [
+      const saved = vi.mocked(from.saveForm).mock.calls as unknown as [
         string,
         { questions: { text: string }[] },
       ][];
