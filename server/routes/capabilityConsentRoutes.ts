@@ -20,14 +20,17 @@ import {
   sendError,
   withDeps,
 } from './helpers';
+import { renewConsent } from './consentRenewal';
 import { cancelFootprintRunForUser } from '../osint/candidateFootprintWorker';
 
 const postConsentSchema = z.object({
   versionId: z.string().min(1),
+  /** «Обновить согласие»: только замена действующего, отозванное не возвращается. */
+  renew: z.boolean().optional(),
 });
 
 type ConsentSubmissionResult =
-  | { versionId: string }
+  | { versionId: string; renew: boolean }
   | { error: { status: number; code: string; message: string } };
 
 /**
@@ -64,7 +67,9 @@ function validateConsentSubmission(
       },
     };
   }
-  if (!isAcceptable(capability, parsed.data.versionId)) {
+  const { versionId, renew = false } = parsed.data;
+  const isCurrent = versionId === CAPABILITY_CONSENT_CURRENT_VERSION[capability];
+  if (renew ? !isCurrent : !isAcceptable(capability, versionId)) {
     return {
       error: {
         status: 409,
@@ -73,7 +78,7 @@ function validateConsentSubmission(
       },
     };
   }
-  return { versionId: parsed.data.versionId };
+  return { versionId, renew };
 }
 
 /** Согласие даёт только вошедший пользователь: токен кандидата без строки в users не годится. */
@@ -162,14 +167,8 @@ async function handlePostConsent(
 
   const validation = validateConsentSubmission(capability, request.body);
   if ('error' in validation) {
-    return sendError(
-      reply,
-      request,
-      validation.error.status,
-      validation.error.code,
-      validation.error.message,
-      false,
-    );
+    const { status, code, message } = validation.error;
+    return sendError(reply, request, status, code, message, false);
   }
   if (!deps.capabilityConsentStore) {
     return sendError(
@@ -181,11 +180,17 @@ async function handlePostConsent(
       true,
     );
   }
-  const consent = deps.capabilityConsentStore.recordConsent({
-    userId,
-    capability,
-    versionId: validation.versionId,
-  });
+  const store = deps.capabilityConsentStore;
+  const consent = validation.renew
+    ? renewConsent(deps.config, store, {
+        userId,
+        candidateId: await candidateIdOfUser(deps, userId),
+        capability,
+      })
+    : store.recordConsent({ userId, capability, versionId: validation.versionId });
+  if (!consent) {
+    return sendError(reply, request, 409, 'consent_not_active', t('Согласие не сохранилось'), false);
+  }
   return {
     data: { capability, granted: true, consent },
     meta: { requestId: request.id },

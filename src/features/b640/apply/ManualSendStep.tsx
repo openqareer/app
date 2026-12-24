@@ -244,7 +244,7 @@ export function useAnswers(
   target: { readonly url: string | null; readonly vacancyId: string },
   questionnaire: QuestionnaireState,
   close: (how: 'sent', appliedAt?: string) => void,
-  approved: EasyApplyResumeSource['approved'],
+  resume: Omit<EasyApplyResumeSource, 'vacancyId'>,
 ) {
   const questions = questionnaire.form?.questions ?? [];
   const ready = readiness(questions, questionnaire.draft);
@@ -255,7 +255,7 @@ export function useAnswers(
     onSent: (appliedAt) => close('sent', appliedAt),
     // Строка причины остаётся на экране, отклик уходит в архив «вакансия закрыта».
     onClosed: () => void closeManualApply(target.vacancyId, 'closed').catch(() => undefined),
-    resume: { vacancyId: target.vacancyId, approved },
+    resume: { vacancyId: target.vacancyId, ...resume },
   });
   return { questions, ready, easy };
 }
@@ -273,7 +273,7 @@ export function ManualSendStep({
 }: ManualSendStepProps) {
   const { item, refresh } = manual;
   const { closing, close } = useClosing(item.vacancyId);
-  const { questions, ready, easy } = useAnswers(item, questionnaire, close, resume);
+  const { questions, ready, easy } = useAnswers(item, questionnaire, close, { approved: resume });
   // Вернулись с ответов: состояние очереди на сервере уже другое.
   useEffect(refresh, [refresh]);
 

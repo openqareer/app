@@ -1,3 +1,4 @@
+import { keptContact } from '../domain/importedContact';
 import { importedResidence, keptProfilePhoto } from '../domain/residenceImport';
 import type { DatabaseSync } from 'node:sqlite';
 import type { SqliteProfileChangeLogRepository } from './sqliteProfileChangeLogRepository';
@@ -272,7 +273,7 @@ function saveResumeImportDraft(
   const residence = importedResidence(previous?.candidate, remapped.candidate, platform, new Date().toISOString());
   const draft = {
     ...remapped,
-    candidate: input.sourceReceipt ? residence : keptProfilePhoto(previous?.candidate, residence),
+    candidate: input.sourceReceipt ? keptContact(previous?.candidate, residence) : keptProfilePhoto(previous?.candidate, residence),
   };
   const projection = buildResumeStudioProjection({
     ...draft,

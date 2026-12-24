@@ -1,9 +1,13 @@
 import { EMPTY_RESUME_DRAFT } from '../../../server/domain/resumeDraft';
-import { getResumeStudio } from '../resume/resumeApi';
 import { formatResumeAsAtsText, formatTargetedResumeAsAtsText } from '../resume/resumeExport';
 import { getResumeVersion } from '../resume/resumeVersionsApi';
 import type { ResumeDocument } from '../resume/resumeTypes';
-import { prepareVacancyLetterResume, type ApprovedVacancyLetterResult } from './vacancyLetterApi';
+import {
+  prepareVacancyLetterResume,
+  readGeneralResume,
+  type ApprovedVacancyLetterResult,
+  type ShownResumeChoice,
+} from './vacancyLetterApi';
 
 export type LetterResumePreviewKind = 'targeted' | 'master' | 'general' | 'none';
 
@@ -15,8 +19,8 @@ export interface LetterResumePreview {
   readonly text: string;
   /** Документ, из которого собран текст: лист страницы и файл PDF/DOCX строятся из него. */
   readonly document?: ResumeDocument;
-  /** Показанная версия под вакансию. */
-  readonly versionId?: string;
+  /** Что именно показано: это и прикладывает «Одобрить резюме». */
+  readonly choice?: ShownResumeChoice;
   /** `none`, но места работы есть и ждут проверки фактов (B845). */
   readonly awaitsReview?: boolean;
 }
@@ -30,17 +34,23 @@ async function targetedPreview(versionId: string, signal?: AbortSignal) {
     title: 'Резюме под вакансию',
     text: formatTargetedResumeAsAtsText(version.snapshot),
     document: version.snapshot.document,
-    versionId,
+    choice: { versionId },
   } satisfies LetterResumePreview;
 }
 
-async function masterPreview(): Promise<LetterResumePreview> {
-  const studio = await getResumeStudio();
+/** Одобренное общее резюме — это снимок; нет снимка — ошибка, а не то, что в профиле сейчас. */
+async function masterPreview(
+  vacancyId: string,
+  of: 'approved' | 'current',
+  signal?: AbortSignal,
+): Promise<LetterResumePreview> {
+  const { document, digest } = await readGeneralResume(vacancyId, of, signal);
   return {
     kind: 'master',
     title: 'Резюме',
-    text: formatResumeAsAtsText(studio.projection.master, studio.draft ?? EMPTY_RESUME_DRAFT),
-    document: studio.projection.master,
+    text: formatResumeAsAtsText(document, EMPTY_RESUME_DRAFT),
+    document,
+    choice: { digest },
   };
 }
 
@@ -58,9 +68,13 @@ export async function loadLetterResumePreview(
 ): Promise<LetterResumePreview> {
   if (approved) {
     if (approved.kind === 'general') return GENERAL;
-    return approved.versionId ? targetedPreview(approved.versionId, signal) : masterPreview();
+    return approved.kind === 'targeted' && approved.versionId
+      ? targetedPreview(approved.versionId, signal)
+      : masterPreview(vacancyId, 'approved', signal);
   }
   const prepared = await prepareVacancyLetterResume(vacancyId);
   if (!prepared.ready) return prepared.awaitsReview ? { ...NONE, awaitsReview: true } : NONE;
-  return prepared.versionId ? targetedPreview(prepared.versionId, signal) : masterPreview();
+  return prepared.versionId
+    ? targetedPreview(prepared.versionId, signal)
+    : masterPreview(vacancyId, 'current', signal);
 }

@@ -51,7 +51,7 @@ describe('o03: смена языка резюме (B785)', () => {
       title: 'Резюме под вакансию',
       text: '',
       document: sheet('Руководитель группы'),
-      versionId: 'v-ru',
+      choice: { versionId: 'v-ru' },
     });
     api.getResumeEdits.mockResolvedValue({ edits: [], lang: 'ru' });
     let finish: (value: unknown) => void = () => undefined;
@@ -77,7 +77,7 @@ describe('o03: смена языка резюме (B785)', () => {
       title: 'Резюме под вакансию',
       text: '',
       document: sheet('Team Lead'),
-      versionId: 'v-en',
+      choice: { versionId: 'v-en' },
     });
     api.getResumeEdits.mockResolvedValue({ edits: [], lang: 'en' });
     await act(async () => finish({ edits: [], lang: 'en' }));

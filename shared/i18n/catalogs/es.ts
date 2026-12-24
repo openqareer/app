@@ -399,6 +399,7 @@
 "Уточните цель и критерий успеха.":["Aclara el objetivo y el criterio de éxito."],\
 "Цели и ограничения названы.":["Los objetivos y las limitaciones están indicados."],\
 "Эксплуатация учтена.":["La operación está contemplada."],\
+"Из раздела «Языки» вашего профиля":["De la sección «Idiomas» de tu perfil"],\
 "дата проверки":["fecha de comprobación"],\
 "источник":["fuente"],\
 "Навык {name}":["Competencia: ",["name"]],\
@@ -5322,6 +5323,8 @@
 "Все отклики":["Todas las candidaturas"],\
 "Показано {shown} из {total} дел":["Mostrando ",["shown"]," de ",["total"]," tareas"],\
 "Что ещё сделать сегодня":["Qué más hacer hoy"],\
+"Скрыто":["Oculta"],\
+"Строка скрыта":["Línea oculta"],\
 "«{company}» прислала оффер":[["company"]," envió una oferta de trabajo"],\
 "Ближайшее интервью {day}, «{who}»":["Próxima entrevista ",["day"],", ",["who"]],\
 "Как прошло интервью с «{employer}»?":["¿Cómo fue la entrevista con ",["employer"],"?"],\
@@ -5347,6 +5350,12 @@
 "Посмотрите, кем вы можете работать":["Mira en qué podrías trabajar"],\
 "Поставить цель":["Fijar un objetivo"],\
 "Сравним с вашей ролью и соберём план на 90 дней в «Дневнике».":["Lo compararemos con tu puesto y armaremos un plan a 90 días en tu Diario."],\
+"{count, plural, one {# отклик} few {# отклика} many {# откликов} other {# отклика}}":[["count","plural",{"one":["#"," candidatura"],"other":["#"," candidaturas"]}]],\
+"{count} без ответа дольше двух недель":[["count"]," sin respuesta desde hace más de dos semanas"],\
+"Без ответа {silent} · можно напомнить {remind}":["Sin respuesta ",["silent"]," · puede insistir en ",["remind"]],\
+"В архив {count}":["Archivar ",["count"]],\
+"В архиве {count}":["En el archivo: ",["count"]],\
+"Можно напомнить о себе: {company}":["Puede escribir de nuevo a ",["company"]],\
 "Сменим статус на «{status}» и покажем подборку.":["Cambiaremos tu estado a «",["status"],"» y te mostraremos tus ofertas recomendadas."],\
 "Статус возвращён: «{title}»":["Estado restablecido: ",["title"]],\
 "Статус: «{title}»":["Estado: ",["title"]],\
@@ -5755,7 +5764,6 @@
 "Роли: выбрано {count}":["Puestos: ",["count"]," seleccionados"],\
 "формат":["modalidad"],\
 "Формат «{formats}»":["Modalidad «",["formats"],"»"],\
-"Скрыто":["Oculta"],\
 "Скрыто {day}":["Oculta el ",["day"]],\
 "Вакансия требует права на работу, которого нет в профиле":["La oferta exige un permiso de trabajo que no figura en tu perfil"],\
 "Регион вакансии не входит в ваши условия поиска":["La región de la oferta queda fuera de tus preferencias de búsqueda"],\

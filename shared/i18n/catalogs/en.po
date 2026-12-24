@@ -1608,6 +1608,10 @@ msgid "Эксплуатация учтена."
 msgstr "Operations are covered."
 
 #. js-lingui-explicit-id
+msgid "Из раздела «Языки» вашего профиля"
+msgstr "From the Languages section of your profile"
+
+#. js-lingui-explicit-id
 msgid "дата проверки"
 msgstr "test date"
 
@@ -21300,6 +21304,14 @@ msgid "Что ещё сделать сегодня"
 msgstr "What else to do today"
 
 #. js-lingui-explicit-id
+msgid "Скрыто"
+msgstr "Hidden"
+
+#. js-lingui-explicit-id
+msgid "Строка скрыта"
+msgstr "Line hidden"
+
+#. js-lingui-explicit-id
 msgid "«{company}» прислала оффер"
 msgstr "{company} sent an offer"
 
@@ -21398,6 +21410,30 @@ msgstr "Set a goal"
 #. js-lingui-explicit-id
 msgid "Сравним с вашей ролью и соберём план на 90 дней в «Дневнике»."
 msgstr "We’ll compare it with your role and build a 90-day plan in your Journal."
+
+#. js-lingui-explicit-id
+msgid "{count, plural, one {# отклик} few {# отклика} many {# откликов} other {# отклика}}"
+msgstr "{count, plural, one {# application} other {# applications}}"
+
+#. js-lingui-explicit-id
+msgid "{count} без ответа дольше двух недель"
+msgstr "{count} without a reply for over two weeks"
+
+#. js-lingui-explicit-id
+msgid "Без ответа {silent} · можно напомнить {remind}"
+msgstr "No reply {silent} · you can remind {remind}"
+
+#. js-lingui-explicit-id
+msgid "В архив {count}"
+msgstr "Archive {count}"
+
+#. js-lingui-explicit-id
+msgid "В архиве {count}"
+msgstr "Archived {count}"
+
+#. js-lingui-explicit-id
+msgid "Можно напомнить о себе: {company}"
+msgstr "You can follow up with {company}"
 
 #. js-lingui-explicit-id
 msgid "Сменим статус на «{status}» и покажем подборку."
@@ -23030,10 +23066,6 @@ msgstr "work format"
 #. js-lingui-explicit-id
 msgid "Формат «{formats}»"
 msgstr "Work format “{formats}”"
-
-#. js-lingui-explicit-id
-msgid "Скрыто"
-msgstr "Hidden"
 
 #. js-lingui-explicit-id
 msgid "Скрыто {day}"
