@@ -1,7 +1,8 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { SqliteAutoReplyRepository } from './candidate/sqliteAutoReplyRepository';
 import { buildApp } from './app';
 import { SqliteCapabilityConsentStore } from './auth/capabilityConsentStore';
 import { SqliteCandidateStore } from './data/sqliteCandidateStore';
@@ -187,6 +188,16 @@ describe('B947: само отвечает по поручению', () => {
     revoke();
     grant();
     await call('PUT', base, sync());
+    expect(await queued()).toEqual([]);
+  });
+
+  it('сбой записи в журнал не оставляет в очереди ответ без пометки «сам»', async () => {
+    const { call, base, queued } = await setup();
+    const add = vi.spyOn(SqliteAutoReplyRepository.prototype, 'add').mockImplementationOnce(() => {
+      throw new Error('disk');
+    });
+    await call('PUT', base, sync());
+    expect(add).toHaveBeenCalled();
     expect(await queued()).toEqual([]);
   });
 
