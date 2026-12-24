@@ -2492,6 +2492,7 @@
 "К откликам":["Back to applications"],\
 "Отклик не загрузился.":["Your application didn’t load."],\
 "Открыть: отклик":["Open application"],\
+"Резюме не собралось.":["We couldn’t build the resume."],\
 "У этого отклика нет вакансии из подбора: письмо собрать не из чего":["This application isn’t linked to a job, so there’s nothing to write a letter from"],\
 "<b>{answered} из {total}</b> готовы":["<b>",["answered"]," of ",["total"],"</b> ready"],\
 "Анкета":["Questions"],\
@@ -2593,7 +2594,6 @@
 "Отметка не сохранилась. Повторите.":["The mark wasn’t saved. Try again."],\
 "Отправил":["I sent it"],\
 "Отправлено":["Sent"],\
-"Резюме не собралось.":["We couldn’t build the resume."],\
 "Резюме, письмо и ответы":["Resume, letter, and answers"],\
 "Сопроводительное письмо":["Cover letter"],\
 "На основе резюме: {baseResume}":["Based on resume: ",["baseResume"]],\
@@ -2688,6 +2688,8 @@
 "{host} не принял отклик.":[["host"]," didn’t accept your application."],\
 "{host} не принял письмо. Повторите.":[["host"]," didn’t accept the letter. Try again."],\
 "{host} не принял резюме. Повторите.":[["host"]," didn’t accept the resume. Try again."],\
+"Вакансию сняли, отправлять некуда":["The job was taken down, so there is nowhere to apply"],\
+"Вакансия закрыта":["This job is closed"],\
 "Вакансия на сайте":["Job on the site"],\
 "Всё одобрено — можно отправлять":["Everything is approved and ready to send"],\
 "Ждём ответа {host}":["Waiting for ",["host"]],\
@@ -4915,6 +4917,9 @@
 "С таким статусом компаний нет":["No companies with this status"],\
 "хочу":["target"],\
 "Число вакансий появится, когда подборка догрузится.":["The number of jobs will appear once your job matches load."],\
+"Подпись у галочки: {label}":["Checkbox label: ",["label"]],\
+"Политика работодателя":["Employer’s policy"],\
+"Согласие на обработку данных":["Consent to data processing"],\
 "«{name}» и вся его история исчезнут навсегда.":["“",["name"],"” and its entire history will be deleted permanently."],\
 "Не получилось удалить. Повторите.":["Couldn\'t delete. Try again."],\
 "Удалить отклик?":["Delete application?"],\
@@ -4945,17 +4950,11 @@
 "Отмечено":["Saved"],\
 "Что исправить":["What to fix"],\
 "Что написали":["What they wrote"],\
-"SHA-256 политики: {hash}":["Policy SHA-256: ",["hash"]],\
 "Ещё {count, plural, one {# событие} few {# события} many {# событий} other {# события}}":[["count","plural",{"one":["#"," more event"],"other":["#"," more events"]}]],\
 "Ждём ответа «{company}».":["Waiting for a reply from “",["company"],"”."],\
-"Команда: {command}":["Command: ",["command"]],\
 "Напоминание":["Reminder"],\
 "Не доставлен · {failure}":["Not delivered · ",["failure"]],\
 "Отметить ответ":["Log a reply"],\
-"Подпись у галочки: {label}":["Checkbox label: ",["label"]],\
-"Политика работодателя":["Employer’s policy"],\
-"Поручение: {version}":["Authorization: ",["version"]],\
-"Согласие на обработку данных":["Consent to data processing"],\
 "Что было":["History"],\
 "Я напомнил":["I sent it"],\
 "Кто нанимает · {count}":["Who’s hiring · ",["count"]],\
@@ -5071,7 +5070,6 @@
 "Было интервью":["Had an interview"],\
 "в архиве":["archived"],\
 "в очереди с":["queued since"],\
-"Вакансию сняли, отправлять некуда":["The job was taken down, so there is nowhere to apply"],\
 "вакансия закрыта":["job closed"],\
 "готовим":["preparing"],\
 "доставлен":["delivered"],\
@@ -5396,7 +5394,6 @@
 "Знакомые в компании":["People you know at the company"],\
 "Знакомые в компании · {count}":["People you know at the company · ",["count"]],\
 "Откликнулся":["Applied"],\
-"Вакансия закрыта":["This job is closed"],\
 "Вакансия не найдена":["Job not found"],\
 "Загружаем вакансию…":["Loading the job…"],\
 "Не удалось загрузить вакансию":["Couldn’t load the job"],\

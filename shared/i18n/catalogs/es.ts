@@ -2492,6 +2492,7 @@
 "К откликам":["Volver a candidaturas"],\
 "Отклик не загрузился.":["No se cargó tu candidatura."],\
 "Открыть: отклик":["Abrir candidatura"],\
+"Резюме не собралось.":["No pudimos crear el currículum."],\
 "У этого отклика нет вакансии из подбора: письмо собрать не из чего":["Esta candidatura no está vinculada a una oferta, así que no hay base para escribir una carta"],\
 "<b>{answered} из {total}</b> готовы":["<b>",["answered"]," de ",["total"],"</b> listas"],\
 "Анкета":["Preguntas"],\
@@ -2593,7 +2594,6 @@
 "Отметка не сохранилась. Повторите.":["No se guardó la marca. Inténtalo de nuevo."],\
 "Отправил":["Ya lo envié"],\
 "Отправлено":["Enviado"],\
-"Резюме не собралось.":["No pudimos crear el currículum."],\
 "Резюме, письмо и ответы":["Currículum, carta y respuestas"],\
 "Сопроводительное письмо":["Carta de presentación"],\
 "На основе резюме: {baseResume}":["Basado en el currículum: ",["baseResume"]],\
@@ -2688,6 +2688,8 @@
 "{host} не принял отклик.":[["host"]," no aceptó tu candidatura."],\
 "{host} не принял письмо. Повторите.":[["host"]," no aceptó la carta. Inténtalo de nuevo."],\
 "{host} не принял резюме. Повторите.":[["host"]," no aceptó el currículum. Inténtalo de nuevo."],\
+"Вакансию сняли, отправлять некуда":["Retiraron la oferta, no hay dónde enviar la candidatura"],\
+"Вакансия закрыта":["Esta oferta está cerrada"],\
 "Вакансия на сайте":["Oferta en el sitio"],\
 "Всё одобрено — можно отправлять":["Todo está aprobado y listo para enviar"],\
 "Ждём ответа {host}":["Esperando a ",["host"]],\
@@ -4915,6 +4917,9 @@
 "С таким статусом компаний нет":["No hay empresas con este estado"],\
 "хочу":["objetivo"],\
 "Число вакансий появится, когда подборка догрузится.":["El número de ofertas aparecerá cuando terminen de cargarse tus ofertas recomendadas."],\
+"Подпись у галочки: {label}":["Texto junto a la casilla: ",["label"]],\
+"Политика работодателя":["Política de la empresa"],\
+"Согласие на обработку данных":["Consentimiento para el tratamiento de datos"],\
 "«{name}» и вся его история исчезнут навсегда.":["«",["name"],"» y todo su historial se eliminarán para siempre."],\
 "Не получилось удалить. Повторите.":["No se pudo eliminar. Inténtelo de nuevo."],\
 "Удалить отклик?":["¿Eliminar la candidatura?"],\
@@ -4945,17 +4950,11 @@
 "Отмечено":["Marcado"],\
 "Что исправить":["Qué corregir"],\
 "Что написали":["Qué escribieron"],\
-"SHA-256 политики: {hash}":["SHA-256 de la política: ",["hash"]],\
 "Ещё {count, plural, one {# событие} few {# события} many {# событий} other {# события}}":[["count","plural",{"one":["#"," evento más"],"other":["#"," eventos más"]}]],\
 "Ждём ответа «{company}».":["Esperamos respuesta de «",["company"],"»."],\
-"Команда: {command}":["Comando: ",["command"]],\
 "Напоминание":["Recordatorio"],\
 "Не доставлен · {failure}":["No entregado · ",["failure"]],\
 "Отметить ответ":["Registrar una respuesta"],\
-"Подпись у галочки: {label}":["Texto junto a la casilla: ",["label"]],\
-"Политика работодателя":["Política de la empresa"],\
-"Поручение: {version}":["Autorización: ",["version"]],\
-"Согласие на обработку данных":["Consentimiento para el tratamiento de datos"],\
 "Что было":["Historial"],\
 "Я напомнил":["Ya lo envié"],\
 "Кто нанимает · {count}":["Quién contrata · ",["count"]],\
@@ -5071,7 +5070,6 @@
 "Было интервью":["Tuvo una entrevista"],\
 "в архиве":["archivada"],\
 "в очереди с":["en cola desde"],\
-"Вакансию сняли, отправлять некуда":["Retiraron la oferta, no hay dónde enviar la candidatura"],\
 "вакансия закрыта":["oferta cerrada"],\
 "готовим":["preparando"],\
 "доставлен":["entregado"],\
@@ -5396,7 +5394,6 @@
 "Знакомые в компании":["Personas que conoces en la empresa"],\
 "Знакомые в компании · {count}":["Personas que conoces en la empresa · ",["count"]],\
 "Откликнулся":["Enviada"],\
-"Вакансия закрыта":["Esta oferta está cerrada"],\
 "Вакансия не найдена":["Oferta no encontrada"],\
 "Загружаем вакансию…":["Cargando la oferta…"],\
 "Не удалось загрузить вакансию":["No se pudo cargar la oferta"],\
