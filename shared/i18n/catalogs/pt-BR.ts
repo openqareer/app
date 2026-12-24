@@ -5323,6 +5323,8 @@
 "Все отклики":["Todas as candidaturas"],\
 "Показано {shown} из {total} дел":["Mostrando ",["shown"]," de ",["total"]," tarefas"],\
 "Что ещё сделать сегодня":["O que mais fazer hoje"],\
+"Скрыто":["Oculta"],\
+"Строка скрыта":["Linha oculta"],\
 "«{company}» прислала оффер":[["company"]," enviou uma proposta"],\
 "Ближайшее интервью {day}, «{who}»":["Próxima entrevista ",["day"],", ",["who"]],\
 "Как прошло интервью с «{employer}»?":["Como foi a entrevista com a ",["employer"],"?"],\
@@ -5348,6 +5350,12 @@
 "Посмотрите, кем вы можете работать":["Veja em que você poderia trabalhar"],\
 "Поставить цель":["Definir uma meta"],\
 "Сравним с вашей ролью и соберём план на 90 дней в «Дневнике».":["Vamos compará-la com o seu cargo e montar um plano de 90 dias no seu Diário."],\
+"{count, plural, one {# отклик} few {# отклика} many {# откликов} other {# отклика}}":[["count","plural",{"one":["#"," candidatura"],"other":["#"," candidaturas"]}]],\
+"{count} без ответа дольше двух недель":[["count"]," sem resposta há mais de duas semanas"],\
+"Без ответа {silent} · можно напомнить {remind}":["Sem resposta ",["silent"]," · dá para lembrar ",["remind"]],\
+"В архив {count}":["Arquivar ",["count"]],\
+"В архиве {count}":["No arquivo: ",["count"]],\
+"Можно напомнить о себе: {company}":["Você pode voltar a falar com ",["company"]],\
 "Сменим статус на «{status}» и покажем подборку.":["Vamos mudar seu status para “",["status"],"” e mostrar suas vagas recomendadas."],\
 "Статус возвращён: «{title}»":["Status restaurado: ",["title"]],\
 "Статус: «{title}»":["Status: ",["title"]],\
@@ -5756,7 +5764,6 @@
 "Роли: выбрано {count}":["Cargos: ",["count"]," selecionados"],\
 "формат":["formato de trabalho"],\
 "Формат «{formats}»":["Formato de trabalho “",["formats"],"”"],\
-"Скрыто":["Oculta"],\
 "Скрыто {day}":["Oculta em ",["day"]],\
 "Вакансия требует права на работу, которого нет в профиле":["A vaga exige uma autorização de trabalho que não está no seu perfil"],\
 "Регион вакансии не входит в ваши условия поиска":["A região da vaga está fora das suas preferências de busca"],\

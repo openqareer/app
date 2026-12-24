@@ -21304,6 +21304,14 @@ msgid "Что ещё сделать сегодня"
 msgstr "Que faire d’autre aujourd’hui"
 
 #. js-lingui-explicit-id
+msgid "Скрыто"
+msgstr "Masquée"
+
+#. js-lingui-explicit-id
+msgid "Строка скрыта"
+msgstr "Ligne masquée"
+
+#. js-lingui-explicit-id
 msgid "«{company}» прислала оффер"
 msgstr "{company} a envoyé une proposition d’embauche"
 
@@ -21402,6 +21410,30 @@ msgstr "Définir un objectif"
 #. js-lingui-explicit-id
 msgid "Сравним с вашей ролью и соберём план на 90 дней в «Дневнике»."
 msgstr "Nous le comparerons à votre poste et construirons un plan à 90 jours dans votre Journal."
+
+#. js-lingui-explicit-id
+msgid "{count, plural, one {# отклик} few {# отклика} many {# откликов} other {# отклика}}"
+msgstr "{count, plural, one {# candidature} other {# candidatures}}"
+
+#. js-lingui-explicit-id
+msgid "{count} без ответа дольше двух недель"
+msgstr "{count} sans réponse depuis plus de deux semaines"
+
+#. js-lingui-explicit-id
+msgid "Без ответа {silent} · можно напомнить {remind}"
+msgstr "Sans réponse {silent} · relances possibles {remind}"
+
+#. js-lingui-explicit-id
+msgid "В архив {count}"
+msgstr "Archiver {count}"
+
+#. js-lingui-explicit-id
+msgid "В архиве {count}"
+msgstr "Dans les archives : {count}"
+
+#. js-lingui-explicit-id
+msgid "Можно напомнить о себе: {company}"
+msgstr "Vous pouvez relancer {company}"
 
 #. js-lingui-explicit-id
 msgid "Сменим статус на «{status}» и покажем подборку."
@@ -23034,10 +23066,6 @@ msgstr "format de travail"
 #. js-lingui-explicit-id
 msgid "Формат «{formats}»"
 msgstr "Format de travail « {formats} »"
-
-#. js-lingui-explicit-id
-msgid "Скрыто"
-msgstr "Masquée"
 
 #. js-lingui-explicit-id
 msgid "Скрыто {day}"

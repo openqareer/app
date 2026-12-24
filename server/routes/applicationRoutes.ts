@@ -4,6 +4,7 @@ import { currentTodayDecision, isTodayActionDeferred } from '../../shared/todayD
 import { matchGeographyOf } from '../vacancies/matchGeography';
 import { buildTodayTeamSizeDecision } from '../domain/todayTeamSizeDecision';
 import { registerTodayDecisionRoutes } from './todayDecisionRoutes';
+import { registerTodayCardRoutes } from './todayCardRoutes';
 import { readApplicationContacts, registerTodayChangesRoutes } from './todayChangesRoutes';
 import { registerEmployerReadRoutes } from './employerReadRoutes';
 import { registerHhNegotiationRoutes } from './hhNegotiationRoutes';
@@ -621,6 +622,8 @@ const handleToday: Handler = async (deps, request, reply) => {
       ...queuePage,
       todayDecisionSelection,
       todayActionDeferral,
+      // Заготовка записи (мастер не пройден) тоже хранит скрытые карточки.
+      todayDismissed: candidateStore.getCandidateWorkspace(candidate.id)?.todayDismissed,
       connectedSources,
     },
     meta: { requestId: request.id },
@@ -674,6 +677,7 @@ export function registerApplicationRoutes(app: FastifyInstance, deps: RouteDeps)
     withDeps(deps, handleRecordVisit),
   );
   registerTodayDecisionRoutes(app, deps);
+  registerTodayCardRoutes(app, deps);
   registerTodayChangesRoutes(app, deps);
   registerEmployerReadRoutes(app, deps);
   registerHhNegotiationRoutes(app, deps);
