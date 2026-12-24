@@ -54,6 +54,14 @@ export interface ProfilePackageWrittenLine {
   readonly text: string;
 }
 
+/** Новое, которое не поместилось: в раздел или в сам пакет. */
+export interface ProfilePackageNoRoom {
+  readonly where: 'about' | 'project' | 'package';
+  /** Проект, в описании которого нет места. */
+  readonly group: string;
+  readonly texts: readonly string[];
+}
+
 export interface ProfilePackageView {
   readonly id: string;
   /** Реплика кандидата, из которой собран пакет. */
@@ -64,6 +72,7 @@ export interface ProfilePackageView {
   readonly lines: readonly ProfilePackageLineView[];
   /** Вопрос консультанта: срок из рассказа не сходится с датами, поэтому в правки не вошёл. */
   readonly clarify?: string;
+  readonly noRoom?: readonly ProfilePackageNoRoom[];
   /** Сколько строк внесено; есть только у внесённого пакета. */
   readonly appliedCount?: number;
 }

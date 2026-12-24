@@ -132,8 +132,8 @@ msgid "Сброс пароля — OpenQareer"
 msgstr "Réinitialisez votre mot de passe OpenQareer"
 
 #. js-lingui-explicit-id
-msgid "Автопродление можно отключить в OpenQareer в разделе «Тарифы». При отмене доступ останется до конца оплаченного периода."
-msgstr "Vous pouvez désactiver le renouvellement automatique dans OpenQareer, rubrique « Tarifs ». En cas d’annulation, vous gardez l’accès jusqu’à la fin de la période payée."
+msgid "Автопродление можно отключить в OpenQareer в разделе «Подписка и оплата». При отмене доступ останется до конца оплаченного периода."
+msgstr "Vous pouvez désactiver le renouvellement automatique dans OpenQareer, rubrique « Abonnement et paiement ». En cas d’annulation, vous gardez l’accès jusqu’à la fin de la période payée."
 
 #. js-lingui-explicit-id
 msgid "Здравствуйте."
@@ -234,6 +234,10 @@ msgstr "Les réglages des tarifs sont temporairement indisponibles."
 #. js-lingui-explicit-id
 msgid "Этот ключ уже использован для другого тарифа."
 msgstr "Cette clé a déjà servi pour un autre tarif."
+
+#. js-lingui-explicit-id
+msgid "Оплата тарифа {plan}"
+msgstr "Paiement du tarif {plan}"
 
 #. js-lingui-explicit-id
 msgid "{feature}: доступно на тарифе {plan} и выше."
@@ -13926,6 +13930,22 @@ msgstr "{group} · résultats"
 #. js-lingui-explicit-id
 msgid "{group} · убрать"
 msgstr "{group} · à supprimer"
+
+#. js-lingui-explicit-id
+msgid "{named} и ещё {count}"
+msgstr "{named} et {count} de plus"
+
+#. js-lingui-explicit-id
+msgid "В «О себе» больше нет места, туда не вошло: {left}. Сократите раздел и напишите мне об этом ещё раз."
+msgstr "La section « À propos » est pleine, ceci n’a pas pu y entrer : {left}. Raccourcissez-la et reparlez-m’en."
+
+#. js-lingui-explicit-id
+msgid "В карточке больше нет места, в неё не вошло: {left}. Внесите эти правки и напишите мне об остальном ещё раз."
+msgstr "La carte est pleine, ceci n’a pas pu y entrer : {left}. Ajoutez ces modifications au profil et reparlez-moi du reste."
+
+#. js-lingui-explicit-id
+msgid "В описании проекта «{group}» больше нет места, туда не вошло: {left}. Сократите описание и напишите мне об этом ещё раз."
+msgstr "La description de « {group} » est pleine, ceci n’a pas pu y entrer : {left}. Raccourcissez-la et reparlez-m’en."
 
 #. js-lingui-explicit-id
 msgid "Пожелания"

@@ -64,6 +64,16 @@ export function BillingManagementPanel({
   );
 }
 
+/** Спишется цена из согласия; старый сервер её не отдаёт — тогда цена тарифа. */
+function chargeAmountOf(
+  plan: CandidateBillingSummary['plans'][number] | undefined,
+  subscription: CandidateBillingSummary['subscription'],
+): string | null {
+  const agreed = subscription?.renewalPrice;
+  if (agreed) return foreignPrice(agreed) ?? formatRubles(agreed.priceMinor);
+  return plan ? (foreignPrice(plan) ?? formatRubles(plan.amountKopecks)) : null;
+}
+
 function BillingOverview({
   summary,
   titleId,
@@ -79,7 +89,7 @@ function BillingOverview({
 }) {
   const subscription = summary.subscription;
   const plan = subscription
-    ? summary.plans.find((candidatePlan) => candidatePlan.id === summary.currentPlan)
+    ? summary.plans.find((candidatePlan) => candidatePlan.id === (subscription.planId ?? summary.currentPlan))
     : undefined;
   const currentPlanName =
     summary.currentPlan === 'free'
@@ -89,7 +99,7 @@ function BillingOverview({
   const hasNextCharge = Boolean(
     subscription?.status === 'active' && subscription.autoRenew && subscription.nextChargeAt,
   );
-  const chargeAmount = plan ? (foreignPrice(plan) ?? formatRubles(plan.amountKopecks)) : null;
+  const chargeAmount = chargeAmountOf(plan, subscription);
 
   return (
     <section className="career-billing-overview" aria-labelledby={titleId}>

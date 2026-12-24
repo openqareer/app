@@ -2,6 +2,7 @@ import type {
   ProfilePackageDecision,
   ProfilePackageLineKind,
   ProfilePackageLineView,
+  ProfilePackageNoRoom,
   ProfilePackageView,
 } from '../../../../shared/profilePackage';
 import { t } from '../../../../shared/i18n/t';
@@ -165,9 +166,45 @@ export function decisionOf(
 export interface PlacedPackages {
   /** Пакет стоит под ответом на рассказ, а пока ответа нет — под самим рассказом. */
   readonly after: ReadonlyMap<string, ProfilePackageView>;
-  /** Вопрос о сроке — строка этого же ответа. */
+  /** Вопрос о сроке и то, чему не хватило места, — строка этого же ответа. */
   readonly questions: ReadonlyMap<string, string>;
 }
+
+const NAMED_LEFT = 5;
+
+function leftOut(texts: readonly string[]): string {
+  const named = texts
+    .slice(0, NAMED_LEFT)
+    .map((text) => text.replace(/[.\s]+$/u, ''))
+    .join('; ');
+  const count = texts.length - NAMED_LEFT;
+  return count > 0 ? t('{named} и ещё {count}', { named, count }) : named;
+}
+
+/** Новое, которому не хватило места: консультант называет его, иначе кандидат пропажу не заметит. */
+function roomNote({ where, group, texts }: ProfilePackageNoRoom): string {
+  const left = leftOut(texts);
+  switch (where) {
+    case 'about':
+      return t(
+        'В «О себе» больше нет места, туда не вошло: {left}. Сократите раздел и напишите мне об этом ещё раз.',
+        { left },
+      );
+    case 'project':
+      return t(
+        'В описании проекта «{group}» больше нет места, туда не вошло: {left}. Сократите описание и напишите мне об этом ещё раз.',
+        { group, left },
+      );
+    case 'package':
+      return t(
+        'В карточке больше нет места, в неё не вошло: {left}. Внесите эти правки и напишите мне об остальном ещё раз.',
+        { left },
+      );
+  }
+}
+
+const roomNotes = ({ noRoom = [], status }: ProfilePackageView): string[] =>
+  status === 'proposed' || status === 'applied' ? noRoom.map(roomNote) : [];
 
 export function placePackages(
   messages: readonly ChatMessage[],
@@ -181,7 +218,9 @@ export function placePackages(
     const next = messages[told + 1];
     const reply = next?.role === 'assistant' ? next : undefined;
     after.set((reply ?? messages[told]!).id, item);
-    if (reply && item.clarify && item.status !== 'dismissed') questions.set(reply.id, item.clarify);
+    const said = item.status === 'dismissed' ? [] : [item.clarify, ...roomNotes(item)];
+    const text = said.filter(Boolean).join('\n\n');
+    if (reply && text) questions.set(reply.id, text);
   }
   return { after, questions };
 }

@@ -30,7 +30,7 @@
 "Мы получили запрос на сброс пароля. Ссылка действует один час и сработает только один раз.":["Wir haben eine Anfrage zum Zurücksetzen Ihres Passworts erhalten. Der Link ist eine Stunde gültig und funktioniert nur einmal."],\
 "Сброс пароля":["Passwort zurücksetzen"],\
 "Сброс пароля — OpenQareer":["Passwort für OpenQareer zurücksetzen"],\
-"Автопродление можно отключить в OpenQareer в разделе «Тарифы». При отмене доступ останется до конца оплаченного периода.":["Sie können die automatische Verlängerung in OpenQareer unter „Tarife“ ausschalten. Nach der Kündigung behalten Sie den Zugang bis zum Ende des bezahlten Zeitraums."],\
+"Автопродление можно отключить в OpenQareer в разделе «Подписка и оплата». При отмене доступ останется до конца оплаченного периода.":["Sie können die automatische Verlängerung in OpenQareer unter „Abo und Zahlung“ ausschalten. Nach der Kündigung behalten Sie den Zugang bis zum Ende des bezahlten Zeitraums."],\
 "Здравствуйте.":["Guten Tag,"],\
 "Списание за тариф {plan} {chargeAt}":["Zahlung für den Tarif ",["plan"]," am ",["chargeAt"]],\
 "Списание за тариф {plan} запланировано на {chargeAt}. Сумма — {amount}.":["Die Zahlung für den Tarif ",["plan"]," ist für den ",["chargeAt"]," geplant. Betrag: ",["amount"],"."],\
@@ -56,6 +56,7 @@
 "Управление подпиской временно недоступно.":["Die Abo-Verwaltung ist vorübergehend nicht verfügbar."],\
 "Управление тарифом временно недоступно.":["Die Tarifverwaltung ist vorübergehend nicht verfügbar."],\
 "Этот ключ уже использован для другого тарифа.":["Dieser Schlüssel wurde bereits für einen anderen Tarif verwendet."],\
+"Оплата тарифа {plan}":["Zahlung für den Tarif ",["plan"]],\
 "{feature}: доступно на тарифе {plan} и выше.":[["feature"],": ab dem Tarif ",["plan"]," verfügbar."],\
 "Адаптация на новом месте":["Einarbeitung in der neuen Stelle"],\
 "Ведение аккаунта и оптимизация профиля LinkedIn":["LinkedIn-Profil und Kontoführung"],\
@@ -3479,6 +3480,10 @@
 "{group} · новое место":[["group"]," · neue Stelle"],\
 "{group} · результаты":[["group"]," · Ergebnisse"],\
 "{group} · убрать":[["group"]," · entfernen"],\
+"{named} и ещё {count}":[["named"]," und ",["count"]," weitere"],\
+"В «О себе» больше нет места, туда не вошло: {left}. Сократите раздел и напишите мне об этом ещё раз.":["Der Abschnitt „Über mich“ ist voll, das passte nicht mehr hinein: ",["left"],". Kürzen Sie den Abschnitt und schreiben Sie mir noch einmal davon."],\
+"В карточке больше нет места, в неё не вошло: {left}. Внесите эти правки и напишите мне об остальном ещё раз.":["Die Karte ist voll, das passte nicht mehr hinein: ",["left"],". Übernehmen Sie diese Änderungen und schreiben Sie mir den Rest noch einmal."],\
+"В описании проекта «{group}» больше нет места, туда не вошло: {left}. Сократите описание и напишите мне об этом ещё раз.":["Die Beschreibung von „",["group"],"“ ist voll, das passte nicht mehr hinein: ",["left"],". Kürzen Sie sie und schreiben Sie mir noch einmal davon."],\
 "Пожелания":["Wünsche"],\
 "Проекты":["Projekte"],\
 "ИИ-консультант печатает":["Der KI-Coach tippt"],\

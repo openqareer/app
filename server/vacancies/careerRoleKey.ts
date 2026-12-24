@@ -134,7 +134,28 @@ export function sameCareerRole(vacancyTitle: string, role: string): boolean {
   const title = withoutBracketed(vacancyTitle);
   if (titleMatchesRole(title, role) && !differentChiefs(title, role)) return true;
   const roleKey = careerRoleKey(role);
-  return roleKey !== null && careerRoleKey(title) === roleKey;
+  if (roleKey === null) return false;
+  return (
+    careerRoleKey(title) === roleKey ||
+    chiefParts(title).some((part) => careerRoleKey(part) === roleKey)
+  );
+}
+
+const TITLE_PARTS = /[/|,+]|\s[-–—·]\s/u;
+const CHIEF_ACRONYM = /^(?:co-)?(cto|cpto|cio|coo|cco)$/iu;
+
+/**
+ * B941: «Architect / CTO», «co-CTO», «Co-Founder / CPTO» — должность первого лица стоит отдельной
+ * частью названия. «Chief of Staff to CTO» и «Field CTO» — нет. CPTO ведёт и технологии.
+ */
+function chiefParts(title: string): string[] {
+  // Горячий путь: пара «название–роль» без аббревиатуры не разбирается.
+  if (!/c(?:t|pt|i|o|c)o/iu.test(title)) return [];
+  return title
+    .replace(/\([^)]*\)/gu, ' ')
+    .split(TITLE_PARTS)
+    .flatMap((part) => CHIEF_ACRONYM.exec(part.trim())?.[1] ?? [])
+    .map((chief) => (chief.toUpperCase() === 'CPTO' ? 'CTO' : chief.toUpperCase()));
 }
 
 /**

@@ -5,150 +5,150 @@
     {
       "id": "month-close",
       "kind": "professional",
-      "question": "Comment est organisée votre clôture mensuelle et en combien de jours la bouclez-vous ?",
-      "checks": "Pilotez-vous le processus de clôture, au-delà des écritures ?",
-      "strong": "« Nous avons un calendrier de clôture avec des responsables et des échéances par jour : pièces et rapprochements de tiers au troisième jour ouvré, provisions et répartition des charges au cinquième, reporting de gestion au septième. Les points ouverts sont listés et traités après la clôture. Nous sommes passés de dix à six jours ouvrés grâce à des écritures préparatoires au fil du mois. »",
-      "weak": "« On clôture quand tout le monde a envoyé ses pièces. »",
+      "question": "Comment est organisée votre clôture mensuelle et en combien de jours la bouclez-vous ?",
+      "checks": "Pilotez-vous le processus de clôture, au-delà des écritures ?",
+      "strong": "« Nous avons un calendrier de clôture avec des responsables et des échéances par jour : pièces et rapprochements de tiers au troisième jour ouvré, provisions et répartition des charges au cinquième, reporting de gestion au septième. Les points ouverts sont listés et traités après la clôture. Nous sommes passés de dix à six jours ouvrés grâce à des écritures préparatoires au fil du mois. »",
+      "weak": "« On clôture quand tout le monde a envoyé ses pièces. »",
       "topic": "clôture des comptes"
     },
     {
       "id": "ifrs",
       "kind": "professional",
-      "question": "Avec quels référentiels avez-vous travaillé, et quels sujets IFRS vous ont posé le plus de difficultés ?",
+      "question": "Avec quels référentiels avez-vous travaillé, et quels sujets IFRS vous ont posé le plus de difficultés ?",
       "checks": "Une vraie pratique des IFRS et de la consolidation, et non la connaissance des intitulés de normes.",
-      "strong": "« J’ai mené le passage des comptes sociaux aux IFRS pour un groupe de six sociétés. Les points les plus délicats : les contrats de location selon IFRS 16, le chiffre d’affaires selon IFRS 15 et l’élimination des flux intragroupe. Pour les locations, j’ai construit un registre des contrats et le calcul d’actualisation ; pour le chiffre d’affaires, une matrice des obligations de prestation. La liasse de consolidation est bouclée cinq jours après la clôture sociale. »",
+      "strong": "« J’ai mené le passage des comptes sociaux aux IFRS pour un groupe de six sociétés. Les points les plus délicats : les contrats de location selon IFRS 16, le chiffre d’affaires selon IFRS 15 et l’élimination des flux intragroupe. Pour les locations, j’ai construit un registre des contrats et le calcul d’actualisation ; pour le chiffre d’affaires, une matrice des obligations de prestation. La liasse de consolidation est bouclée cinq jours après la clôture des comptes sociaux. »",
       "topic": "IFRS et consolidation"
     },
     {
       "id": "internal-control",
       "kind": "professional",
-      "question": "Comment construisez-vous le contrôle interne des processus financiers ?",
-      "checks": "Connaissez-vous la séparation des tâches, la cartographie des risques et les procédures de contrôle ?",
-      "strong": "« Je pars d’une cartographie des processus et d’une matrice risques et contrôles : paiements, achats, chiffre d’affaires, clôture. Pour chaque risque significatif, je définis un contrôle, un responsable et une fréquence, par exemple la double validation des paiements au-delà d’un seuil et des rapprochements mensuels. Je teste régulièrement par échantillon que le contrôle fonctionne, et pas seulement qu’il est écrit. Je consigne les écarts et je les remonte à la direction avec une recommandation. »",
+      "question": "Comment construisez-vous le contrôle interne des processus financiers ?",
+      "checks": "Connaissez-vous la séparation des tâches, la cartographie des risques et les procédures de contrôle ?",
+      "strong": "« Je pars d’une cartographie des processus et d’une matrice risques et contrôles : paiements, achats, chiffre d’affaires, clôture. Pour chaque risque significatif, je définis un contrôle, un responsable et une fréquence, par exemple la double validation des paiements au-delà d’un seuil et des rapprochements mensuels. Je teste régulièrement par échantillon que le contrôle fonctionne, et pas seulement qu’il est écrit. Je consigne les écarts et je les remonte à la direction avec une recommandation. »",
       "topic": "contrôle interne"
     },
     {
       "id": "budgeting",
       "kind": "professional",
-      "question": "Quelle est votre part dans le budget et comment en suivez-vous l’exécution ?",
-      "checks": "Votre travail débouche-t-il sur des décisions, ou sur un tableau d’écarts ?",
-      "strong": "« Je collecte les budgets auprès des responsables et je vérifie leur cohérence avec le plan global et les hypothèses. Chaque mois, je fais le réel contre budget : tout écart de plus de 5 % et de 5 000 € est expliqué par écrit par le responsable, et je vérifie la cause dans les données. Chaque trimestre, nous actualisons l’atterrissage annuel et montrons les décisions qu’il appelle. »",
-      "weak": "« Je regroupe les chiffres des services dans Excel. »",
+      "question": "Quelle est votre part dans le budget et comment en suivez-vous l’exécution ?",
+      "checks": "Votre travail débouche-t-il sur des décisions, ou sur un tableau d’écarts ?",
+      "strong": "« Je collecte les budgets auprès des responsables et je vérifie leur cohérence avec le plan global et les hypothèses. Chaque mois, je fais le réel contre budget : tout écart de plus de 5 % et de 5 000 € est expliqué par écrit par le responsable, et je vérifie la cause dans les données. Chaque trimestre, nous actualisons l’atterrissage annuel et montrons les décisions qu’il appelle. »",
+      "weak": "« Je regroupe les chiffres des services dans Excel. »",
       "topic": "budget et analyse des écarts"
     },
     {
       "id": "management-reporting",
       "kind": "professional",
-      "question": "Comment est construit votre reporting de gestion et qui l’utilise ?",
-      "checks": "Produisez-vous des rapports sur lesquels les managers agissent ?",
-      "strong": "« Le socle : compte de résultat par activité, flux de trésorerie, bilan et indicateurs de marge. Chaque état tient sur une page avec un commentaire sur les principaux écarts et une question au responsable. Avant diffusion, je rapproche le chiffre d’affaires de gestion et le comptable, avec un écart toléré de 0,5 % au plus. »",
+      "question": "Comment est construit votre reporting de gestion et qui l’utilise ?",
+      "checks": "Produisez-vous des rapports sur lesquels les managers agissent ?",
+      "strong": "« Le socle : compte de résultat par activité, flux de trésorerie, bilan et indicateurs de marge. Chaque état tient sur une page avec un commentaire sur les principaux écarts et une question au responsable. Avant diffusion, je rapproche le chiffre d’affaires de gestion et le comptable, avec un écart toléré de 0,5 % au plus. »",
       "topic": "reporting de gestion"
     },
     {
       "id": "cost-control",
       "kind": "professional",
-      "question": "Comment calculez-vous les coûts de revient et maîtrisez-vous les charges ?",
-      "checks": "Savez-vous trouver la cause d’une dérive des coûts et proposer quoi changer ?",
-      "strong": "« J’affecte les coûts directs aux produits d’après les standards et le réel, et je répartis les indirects sur une clé compréhensible, par exemple les heures ou le chiffre d’affaires. Chaque mois, je compare coût standard et coût réel et je cherche la cause des écarts : prix, consommation, changement de mix. L’an dernier, j’ai constaté qu’une hausse de 4 % du coût de revient venait d’arrêts de ligne et j’ai fait revoir le planning de maintenance. »",
+      "question": "Comment calculez-vous les coûts de revient et maîtrisez-vous les charges ?",
+      "checks": "Savez-vous trouver la cause d’une dérive des coûts et proposer quoi changer ?",
+      "strong": "« J’affecte les coûts directs aux produits d’après les standards et le réel, et je répartis les indirects sur une clé compréhensible, par exemple les heures ou le chiffre d’affaires. Chaque mois, je compare coût standard et coût réel et je cherche la cause des écarts : prix, consommation, changement de mix. L’an dernier, j’ai constaté qu’une hausse de 4 % du coût de revient venait d’arrêts de ligne et j’ai fait revoir le planning de maintenance. »",
       "topic": "coûts de revient et maîtrise des charges"
     },
     {
       "id": "tax",
       "kind": "professional",
-      "question": "Quelles questions fiscales avez-vous traitées et comment gérez-vous le risque fiscal ?",
-      "checks": "Comprenez-vous les conséquences fiscales des décisions de l’entreprise ?",
-      "strong": "« Avant une opération importante, j’évalue ses effets sur l’impôt sur les sociétés et la TVA et je rédige une note pour la direction. Je tiens un registre des positions discutables avec une évaluation du risque et une provision. J’ai vécu des contrôles : j’ai réuni les pièces demandées en dix jours ouvrés et il n’y a pas eu de redressement. J’ai aussi suivi les prix de transfert sur les flux intragroupe. »",
+      "question": "Quelles questions fiscales avez-vous traitées et comment gérez-vous le risque fiscal ?",
+      "checks": "Comprenez-vous les conséquences fiscales des décisions de l’entreprise ?",
+      "strong": "« Avant une opération importante, j’évalue ses effets sur l’impôt sur les sociétés et la TVA et je rédige une note pour la direction. Je tiens un registre des positions discutables avec une évaluation du risque et une provision. J’ai vécu des contrôles : j’ai réuni les pièces demandées en dix jours ouvrés et il n’y a pas eu de redressement. J’ai aussi suivi les prix de transfert sur les flux intragroupe. »",
       "topic": "fiscalité et risques fiscaux"
     },
     {
       "id": "audit",
       "kind": "professional",
-      "question": "Comment travaillez-vous avec les commissaires aux comptes et comment évitez-vous les surprises à l’audit ?",
-      "checks": "Préparez-vous les données à l’avance et savez-vous défendre une position ?",
-      "strong": "« Deux mois avant l’audit, je valide avec eux le plan et la liste des documents, et je prépare les dossiers sur les postes clés ainsi que des notes sur les opérations inhabituelles. J’examine leurs ajustements sur le fond : j’en accepte certains et, sur les points discutés, j’argumente en m’appuyant sur la norme. La date de certification n’a pas glissé ces dernières années. »",
+      "question": "Comment travaillez-vous avec les commissaires aux comptes et comment évitez-vous les surprises à l’audit ?",
+      "checks": "Préparez-vous les données à l’avance et savez-vous défendre une position ?",
+      "strong": "« Deux mois avant l’audit, je valide avec eux le plan et la liste des documents, et je prépare les dossiers sur les postes clés ainsi que des notes sur les opérations inhabituelles. J’examine leurs ajustements sur le fond : j’en accepte certains et, sur les points discutés, j’argumente en m’appuyant sur la norme. La date de certification n’a pas glissé ces dernières années. »",
       "topic": "relation avec les auditeurs"
     },
     {
       "id": "erp-tools",
       "kind": "professional",
-      "question": "Sur quels systèmes comptables et analytiques travaillez-vous, et qu’y avez-vous automatisé ?",
+      "question": "Sur quels systèmes comptables et analytiques travaillez-vous, et qu’y avez-vous automatisé ?",
       "checks": "Niveau de maîtrise des outils et initiative en matière d’automatisation.",
-      "strong": "« SAP et Sage en tant qu’utilisateur clé, les rapports avec Excel, Power Query et Power BI. J’ai automatisé la remontée des données des filiales : au lieu d’échanges de fichiers, un format unique avec des contrôles. La préparation du rapport consolidé est passée de trois jours à un. J’utilise SQL pour les rapprochements et les extractions. »",
+      "strong": "« SAP et Sage en tant qu’utilisateur clé, les rapports avec Excel, Power Query et Power BI. J’ai automatisé la remontée des données des filiales : au lieu d’échanges de fichiers, un format unique avec des contrôles. La préparation du rapport consolidé est passée de trois jours à un. J’utilise SQL pour les rapprochements et les extractions. »",
       "topic": "systèmes comptables et analytiques"
     },
     {
       "id": "cashflow",
       "kind": "professional",
-      "question": "Comment pilotez-vous les flux de trésorerie et l’échéancier des paiements ?",
-      "checks": "Voyez-vous venir un manque de liquidité et comprenez-vous le besoin en fonds de roulement ?",
-      "strong": "« Je tiens un prévisionnel à 13 semaines, actualisé chaque semaine : encaissements selon les échéances clients, paiements obligatoires, échéanciers fournisseurs. Les priorités de paiement sont arrêtées avec le directeur financier. Si je vois un creux, je négocie un report ou j’accélère le recouvrement : les créances échues sont ainsi passées de 18 à 9 % du chiffre d’affaires. »",
+      "question": "Comment pilotez-vous les flux de trésorerie et l’échéancier des paiements ?",
+      "checks": "Voyez-vous venir un manque de liquidité et comprenez-vous le besoin en fonds de roulement ?",
+      "strong": "« Je tiens un prévisionnel à 13 semaines, actualisé chaque semaine : encaissements selon les échéances clients, paiements obligatoires, échéanciers fournisseurs. Les priorités de paiement sont arrêtées avec le directeur financier. Si je vois un creux, je négocie un report ou j’accélère le recouvrement : les créances échues sont ainsi passées de 18 à 9 % du chiffre d’affaires. »",
       "topic": "trésorerie et liquidité"
     },
     {
       "id": "team-lead",
       "kind": "professional",
-      "question": "Comment organisez-vous le travail de l’équipe comptabilité et contrôle de gestion ?",
-      "checks": "Savez-vous déléguer, former et maintenir la qualité ?",
-      "strong": "« Chaque domaine a un titulaire et un suppléant, avec un calendrier commun et une liste des points ouverts. Je confie un seul domaine à un nouveau venu et je contrôle son résultat sur les trois premières clôtures. Nous analysons les erreurs sans chercher de coupable et ajoutons un contrôle à la check-list. L’équipe compte huit personnes, avec un seul départ en deux ans. »",
+      "question": "Comment organisez-vous le travail de l’équipe comptabilité et contrôle de gestion ?",
+      "checks": "Savez-vous déléguer, former et maintenir la qualité ?",
+      "strong": "« Chaque domaine a un titulaire et un suppléant, avec un calendrier commun et une liste des points ouverts. Je confie un seul domaine à un nouveau venu et je contrôle son résultat sur les trois premières clôtures. Nous analysons les erreurs sans chercher de coupable et ajoutons un contrôle à la check-list. L’équipe compte huit personnes, avec un seul départ en deux ans. »",
       "topic": "management d’équipe"
     },
     {
       "id": "business-partner",
       "kind": "professional",
-      "question": "Comment travaillez-vous avec les opérationnels quand leur décision va contre la logique financière ?",
-      "checks": "Savez-vous être un partenaire et pas seulement un contrôleur ?",
-      "strong": "« J’arrive avec un calcul et des options : ce que coûte la décision, son effet sur la marge et la trésorerie, et une alternative. Si le risque est significatif, je l’écris et je le remonte au directeur financier. Mon principe n’est pas de dire « non » mais de montrer le prix de la décision et les conditions dans lesquelles elle est rentable. »",
+      "question": "Comment travaillez-vous avec les opérationnels quand leur décision va contre la logique financière ?",
+      "checks": "Savez-vous être un partenaire et pas seulement un contrôleur ?",
+      "strong": "« J’arrive avec un calcul et des options : ce que coûte la décision, son effet sur la marge et la trésorerie, et une alternative. Si le risque est significatif, je l’écris et je le remonte au directeur financier. Mon principe n’est pas de dire “non” mais de montrer le prix de la décision et les conditions dans lesquelles elle est rentable. »",
       "topic": "business partnering et relation avec la direction"
     },
     {
       "id": "misstatement",
       "kind": "experience",
-      "question": "Racontez une fois où vous avez découvert une erreur significative dans les comptes.",
-      "checks": "Réaction à l’erreur : comment vous l’avez trouvée, qui vous avez prévenu, ce qui a changé dans le processus.",
-      "strong": "« Lors d’un rapprochement, j’ai constaté que le chiffre d’affaires de deux mois était surévalué de 3 % à cause de livraisons dupliquées par une interface. J’ai prévenu le directeur financier le jour même, corrigé les comptes, refait les rapports et informé les personnes concernées. J’ai ajouté à la clôture un contrôle automatique quotidien des doublons. Depuis, ce type d’écart se résout dans le mois. »",
-      "weak": "« Je ne fais pas d’erreurs » ou « C’est un collaborateur qui s’est trompé »."
+      "question": "Racontez une situation où vous avez découvert une erreur significative dans les comptes.",
+      "checks": "Réaction à l’erreur : comment vous l’avez trouvée, qui vous avez prévenu, ce qui a changé dans le processus.",
+      "strong": "« Lors d’un rapprochement, j’ai constaté que le chiffre d’affaires de deux mois était surévalué de 3 % à cause de livraisons dupliquées par une interface. J’ai prévenu le directeur financier le jour même, corrigé les comptes, refait les rapports et informé les personnes concernées. J’ai ajouté à la clôture un contrôle automatique quotidien des doublons. Depuis, ce type d’écart se résout dans le mois. »",
+      "weak": "« Je ne fais pas d’erreurs » ou « C’est un collaborateur qui s’est trompé »."
     },
     {
       "id": "saying-no",
       "kind": "experience",
-      "question": "Racontez un refus de valider une opération ou un paiement. Comment cela s’est-il terminé ?",
+      "question": "Racontez un refus de valider une opération ou un paiement. Comment cela s’est-il terminé ?",
       "checks": "Fermeté sur les principes et capacité à trouver un accord sans casser la relation.",
-      "strong": "« Un directeur d’activité demandait de payer un prestataire sans justificatif de prestation pour tenir le trimestre. J’ai expliqué le risque sur la déduction fiscale et proposé deux options : accélérer la signature du procès-verbal de réception ou verser un acompte prévu au contrat. L’acompte a été retenu, l’avenant signé en deux jours, et les auditeurs n’ont fait aucune remarque. »"
+      "strong": "« Un directeur d’activité demandait de payer un prestataire sans justificatif de prestation pour tenir le trimestre. J’ai expliqué le risque sur la déduction fiscale et proposé deux options : accélérer la signature du procès-verbal de réception ou verser un acompte prévu au contrat. L’acompte a été retenu, l’avenant signé en deux jours, et les auditeurs n’ont fait aucune remarque. »"
     },
     {
       "id": "process-improvement",
       "kind": "experience",
-      "question": "Quel processus avez-vous amélioré et qu’est-ce qui a changé en chiffres ?",
+      "question": "Quel processus avez-vous amélioré et qu’est-ce qui a changé en chiffres ?",
       "checks": "Initiative et capacité à mesurer le résultat.",
-      "strong": "« J’ai remplacé les rapprochements de tiers par e-mail par une extraction automatique depuis le logiciel comptable et la plateforme d’échange de documents. Les écarts se voient désormais chaque jour, la clôture a gagné deux jours et le temps consacré aux rapprochements est passé de cinq jours à un par mois. La mise en place a pris six semaines, formation comprise. »"
+      "strong": "« J’ai remplacé les rapprochements de tiers par e-mail par une extraction automatique depuis le logiciel comptable et la plateforme d’échange de documents. Les écarts se voient désormais chaque jour, la clôture a gagné deux jours et le temps consacré aux rapprochements est passé de cinq jours à un par mois. La mise en place a pris six semaines, formation comprise. »"
     },
     {
       "id": "why-company",
       "kind": "motivation",
-      "question": "Pourquoi voulez-vous être contrôleur financier chez nous ?",
-      "checks": "Comprenez-vous l’activité de l’entreprise et la mission qu’on vous confie ?",
-      "strong": "« Vous grandissez avec plusieurs entités juridiques et vous passez aux IFRS. J’ai déjà construit ce processus : calendrier de clôture, consolidation, contrôles internes. Je veux que mes rapports servent à décider, et je vois que votre directeur financier l’attend. »"
+      "question": "Pourquoi voulez-vous être contrôleur financier chez nous ?",
+      "checks": "Comprenez-vous l’activité de l’entreprise et la mission qu’on vous confie ?",
+      "strong": "« Vous grandissez avec plusieurs entités juridiques et vous passez aux IFRS. J’ai déjà construit ce processus : calendrier de clôture, consolidation, contrôles internes. Je veux que mes rapports servent à décider, et je vois que votre directeur financier l’attend. »"
     },
     {
       "id": "why-leave",
       "kind": "motivation",
-      "question": "Pourquoi quittez-vous votre poste actuel ?",
-      "checks": "Allez-vous vers quelque chose plutôt que de fuir ?",
-      "strong": "« Les processus sont en place : clôture en six jours, audit sans observation majeure, équipe autonome. La suite passe par un changement d’échelle : je veux suivre un groupe et participer à la planification, et ce poste n’existe pas dans la structure actuelle. »",
-      "weak": "« Mon chef ne me reconnaît pas et on me paie mal. »"
+      "question": "Pourquoi quittez-vous votre poste actuel ?",
+      "checks": "Allez-vous vers quelque chose plutôt que de fuir ?",
+      "strong": "« Les processus sont en place : clôture en six jours, audit sans observation majeure, équipe autonome. La suite passe par un changement d’échelle : je veux suivre un groupe et participer à la planification, et ce poste n’existe pas dans la structure actuelle. »",
+      "weak": "« Mon chef ne me reconnaît pas et on me paie mal. »"
     },
     {
       "id": "salary",
       "kind": "money",
-      "question": "Quelles sont vos prétentions salariales ?",
-      "checks": "Connaissez-vous le marché et la valeur de votre niveau de responsabilité ?",
-      "strong": "Appuyez-vous sur les fourchettes publiées pour votre ville, la taille de l’entreprise et le reporting en IFRS. Donnez une fourchette et expliquez-la : « Je tiens compte de la taille de l’équipe, des référentiels et de ma responsabilité sur la clôture et le contrôle interne. »",
-      "weak": "« Ce qui se pratique chez vous » ou un chiffre sans justification."
+      "question": "Quelles sont vos prétentions salariales ?",
+      "checks": "Connaissez-vous le marché et la valeur de votre niveau de responsabilité ?",
+      "strong": "Appuyez-vous sur les fourchettes publiées pour votre ville, la taille de l’entreprise et le reporting en IFRS. Donnez une fourchette et expliquez-la : « Je tiens compte de la taille de l’équipe, des référentiels et de ma responsabilité sur la clôture et le contrôle interne. »",
+      "weak": "« Ce qui se pratique chez vous » ou un chiffre sans justification."
     }
   ],
   "quiz": [
     {
-      "question": "La clôture mensuelle traîne systématiquement. Par quoi commencez-vous ?",
+      "question": "La clôture mensuelle traîne systématiquement. Par quoi commencez-vous ?",
       "options": [
         "Je demande des heures supplémentaires",
         "J’établis un calendrier de clôture, je repère les étapes en retard et j’avance une partie des travaux en cours de mois",
@@ -158,7 +158,7 @@
       "explain": "Le délai se raccourcit avec un processus piloté, des responsables et des échéances, pas avec des heures supplémentaires."
     },
     {
-      "question": "Un directeur demande de payer sans justificatifs. Que faites-vous ?",
+      "question": "Un directeur demande de payer sans justificatifs. Que faites-vous ?",
       "options": [
         "Je paie pour ne pas faire échouer l’affaire",
         "Je refuse sans discuter",
@@ -168,7 +168,7 @@
       "explain": "Le contrôleur protège l’entreprise et propose une alternative praticable au lieu de simplement bloquer."
     },
     {
-      "question": "Que doit apporter l’analyse réel contre budget d’un contrôleur ?",
+      "question": "Que doit apporter l’analyse réel contre budget d’un contrôleur ?",
       "options": [
         "Seulement le montant des écarts",
         "La cause de l’écart et la décision attendue de la direction",
@@ -179,17 +179,17 @@
       "explain": "La valeur du contrôleur est d’expliquer la cause et de proposer une action, pas d’aligner des écarts."
     },
     {
-      "question": "Vous trouvez une erreur dans des états déjà diffusés. Quelle est la bonne conduite ?",
+      "question": "Vous trouvez une erreur dans des états déjà diffusés. Quelle est la bonne conduite ?",
       "options": [
         "La corriger sur la période suivante sans explication",
         "Prévenir le directeur financier, corriger, refaire les rapports et traiter la cause",
         "Attendre l’audit"
       ],
       "correct": 1,
-      "explain": "Une erreur cachée coûte plus cher qu’une erreur signalée : il faut alerter vite et corriger la cause dans le processus."
+      "explain": "Une erreur cachée coûte plus cher qu’une erreur signalée : il faut alerter vite et corriger la cause dans le processus."
     },
     {
-      "question": "Quelle description du travail avec les auditeurs est la plus solide ?",
+      "question": "Quelle description du travail avec les auditeurs est la plus solide ?",
       "options": [
         "Nous donnons aux auditeurs tout ce qu’ils demandent",
         "Nous validons à l’avance le plan et la liste des documents, préparons les dossiers et argumentons les points discutés",
