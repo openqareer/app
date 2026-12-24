@@ -8,6 +8,8 @@ import {
   type LetterFactSource,
   type LetterFreshness,
 } from '../domain/letterFreshness';
+import { wasSent } from '../../shared/applicationSent';
+import { withoutResidence } from '../domain/letterResidence';
 import type { RouteDeps } from './deps';
 import { authenticateCandidate } from './helpers';
 import { attachedVersion } from './letterApprovalResume';
@@ -76,8 +78,11 @@ function* vacancyApprovals(deps: RouteDeps, candidateId: string, vacancyId: stri
   for (const document of recentApprovalDocuments(deps, candidateId)) {
     const snapshot = readSnapshot(deps, candidateId, document);
     if (!snapshot || snapshot.vacancyId !== vacancyId) continue;
-    if (!deps.candidateStore.getApplication(candidateId, snapshot.applicationId)) continue;
-    yield { document, snapshot };
+    const application = deps.candidateStore.getApplication(candidateId, snapshot.applicationId);
+    if (!application) continue;
+    // B946: ушедшее письмо остаётся тем, что получил работодатель.
+    const body = wasSent(application) ? snapshot.body : withoutResidence(snapshot.body);
+    yield { document, snapshot: { ...snapshot, body } };
   }
 }
 

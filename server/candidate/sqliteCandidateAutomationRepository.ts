@@ -11,6 +11,10 @@ import { applySqliteBusyTimeout } from '../data/sqliteBusyTimeout';
 import { SealedText } from '../data/sealedText';
 import { PLATFORM_CHECK_WITH_SITE, widenCheck } from '../data/widenCheck';
 import { SqliteCandidateAutomationScheduleRepository } from './sqliteCandidateAutomationScheduleRepository';
+import { withoutResidence } from '../domain/letterResidence';
+
+/** Письмо ещё не ушло. */
+const AWAITS_SENDING: ReadonlySet<string> = new Set(['letter_not_ready', 'pending_approval', 'approved']);
 
 export type CandidateAutomationMode = 'drafts_only' | 'approval_required' | 'automatic';
 export type CandidateAutomationConsentKey =
@@ -696,6 +700,7 @@ export class SqliteCandidateAutomationRepository {
   }
 
   private queueFromRow(row: QueueRow): CandidateAutomationQueueItem {
+    const payload = JSON.parse(this.sealedText.open(row.payload_cipher, queueAad(row.candidate_id, row.id))) as CandidateAutomationQueuePayload;
     return {
       id: row.id,
       candidateId: row.candidate_id,
@@ -704,7 +709,8 @@ export class SqliteCandidateAutomationRepository {
       sendTiming: row.send_timing,
       createdAt: row.created_at,
       updatedAt: row.updated_at,
-      payload: JSON.parse(this.sealedText.open(row.payload_cipher, queueAad(row.candidate_id, row.id))) as CandidateAutomationQueuePayload,
+      // B946: ушедшее письмо остаётся тем, что получил работодатель.
+      payload: AWAITS_SENDING.has(row.status) ? { ...payload, letterText: withoutResidence(payload.letterText) } : payload,
     };
   }
 

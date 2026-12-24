@@ -15,7 +15,8 @@ import {
 } from '../candidate/sqliteTextVariantRepository';
 import { normalizeWish, wishInstruction } from '../domain/textVariants';
 import { letterFactSource } from '../domain/letterFreshness';
-import { letterResidenceClaims, unbackedLetterNumbers } from '../domain/letterModelGate';
+import { unbackedLetterNumbers } from '../domain/letterModelGate';
+import { pitchWithoutResidence, withoutResidence } from '../domain/letterResidence';
 import { letterVacancyTexts } from './letterDraftRoutes';
 import { requireCabinetB640 } from './cabinetB640Flag';
 import type { RouteDeps } from './deps';
@@ -85,7 +86,7 @@ async function candidateOf(
   return principal.candidate.id;
 }
 
-/** Вариант письма с неподтверждённым числом или словами о месте жительства не предлагается. */
+/** Вариант письма с неподтверждённым числом не предлагается, слова о месте жительства убираются (B946). */
 function currentVariants(deps: BoundDeps, subject: TextSubject): TextVariantList {
   const list = deps.variants.list(subject);
   if (subject.kind !== 'letter' || list.variants.length === 0) return list;
@@ -93,11 +94,13 @@ function currentVariants(deps: BoundDeps, subject: TextSubject): TextVariantList
   const vacancy = letterVacancyTexts(deps, subject.subjectId);
   return {
     ...list,
-    variants: list.variants.filter(
-      (variant) =>
-        unbackedLetterNumbers(variant.text, lines, vacancy).length === 0 &&
-        letterResidenceClaims(variant.text).length === 0,
-    ),
+    variants: list.variants
+      .map((variant) => ({
+        ...variant,
+        text: withoutResidence(variant.text),
+        payload: pitchWithoutResidence(variant.payload),
+      }))
+      .filter((variant) => unbackedLetterNumbers(variant.text, lines, vacancy).length === 0),
   };
 }
 
