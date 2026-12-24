@@ -20,6 +20,7 @@ const LEGAL_FORM_END = /(?<!\p{L})(?:inc|ltd|llc|co|corp|plc|gmbh|s\.a|s\.l)\.$/
 const UNIT =
   /(?<!\p{L})(?:отдел|департамент|управление|служба|дирекция|цех|сектор|department|division|team|unit)(?!\p{L})/iu;
 const LEGAL_ENTITY = /(?<!\p{L})(?:ООО|АО|ПАО|ЗАО|ОАО|ИП|ФГУП|МУП|LLC|Ltd|GmbH|Inc)(?!\p{L})/u;
+const QUOTED_NAME = /[«“"][^«»“”"]+[»”"]/u;
 const LETTER = /\p{L}/u;
 
 /** ROLE_WORDS with Latin words taken whole: «cto» is not a role inside «Victory». */
@@ -31,9 +32,13 @@ function readsAsRole(line: string): boolean {
   );
 }
 
-/** «Должность» over «Компания»: only the top line reads as a role and it is no legal entity. */
+/**
+ * «Должность» over «Компания»: the top line reads as a role and the bottom one is plainly a company
+ * (a legal form or a quoted name). «Молочные Продукты» over «Бухгалтер» keeps the usual order.
+ */
 export function isTitleOverEmployer(top: string, bottom: string): boolean {
-  return !LEGAL_ENTITY.test(top) && readsAsRole(top) && !readsAsRole(bottom);
+  const isCompany = LEGAL_ENTITY.test(bottom) || QUOTED_NAME.test(bottom);
+  return isCompany && !LEGAL_ENTITY.test(top) && readsAsRole(top) && !readsAsRole(bottom);
 }
 
 /** «Компания[, город] — Должность»: the employer does not read as a role, the title or city agrees. */
