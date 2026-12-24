@@ -25,7 +25,7 @@ describe('isManualApplication (B943)', () => {
   });
 
   it('отклик с квитанцией отправки не удаляется', () => {
-    const deliveryReceipt = { kind: 'platform_confirmation' as const, value: 'ok' };
+    const deliveryReceipt = { kind: 'auto_reply' as const, value: 'ok' };
     expect(isManualApplication({ ...manual, deliveryReceipt })).toBe(false);
   });
 });
