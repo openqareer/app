@@ -90,6 +90,12 @@ describe('поля о кандидате', () => {
     expect(identityFact(field('電話', { autocomplete: 'section-a tel' }), [])).toBe('phone');
   });
 
+  it('телефон прежней работы и учёбы — не телефон кандидата', () => {
+    for (const label of ['Work History 1: Phone', 'Education 2: Phone', 'Employment 1: Phone'])
+      expect(identityFact(field(label, { kind: 'tel' }), []), label).toBeNull();
+    expect(identityFact(field('Work phone', { kind: 'tel' }), [])).toBe('phone');
+  });
+
   it('у списка берёт только его вариант', () => {
     const options = ['Germany', 'France'].map((label) => ({ value: label[0]!, label }));
     const country = field('Land', { kind: 'select', options });

@@ -17,6 +17,7 @@ import type { IdentityFacts } from './atsIdentity';
 import { acceptedNumber } from '../../../../../shared/questionnaireNumber';
 import { askedFields, fieldAnswers, isBeyondForm, isNumeric, missingAnswers } from './atsQuestions';
 import { namesEmployer } from './atsOwnConsent';
+import { contactDraft } from './atsContactDraft';
 import { sendAtsForm } from './atsSend';
 
 /** B787: форма работодателя целиком — от чтения до одного нажатия. Экрана здесь нет. */
@@ -409,6 +410,16 @@ async function press(
   return resultOfReceipt(result.receipt, form.host);
 }
 
+/** Контакты кандидата на странице, которую при открытии формы ещё не было видно. */
+const withContacts = (input: AtsRunInput, form: AtsForm): AtsRunInput =>
+  input.automatic && form.passed.length > 0
+    ? { ...input, draft: { ...contactDraft(form.page, input.facts), ...input.draft } }
+    : input;
+
+/** Форма прошла все страницы и нигде не попросила резюме: без нажатия такой отклик не уходит. */
+const lacksResume = (input: AtsRunInput, form: AtsForm): boolean =>
+  Boolean(input.automatic) && form.passed.length > 0 && !allFields(form).some(isResumeFile);
+
 /**
  * Заполнить форму и отправить её одним нажатием. Вызывать только по команде кандидата и при
  * принятом поручении; всё, чего приложение не знает, возвращается вопросом.
@@ -420,8 +431,11 @@ export async function runAtsForm(
 ): Promise<AtsRunResult> {
   let form = start;
   for (let pages = 0; pages < MAX_PAGES; pages += 1) {
-    const page = await fillPage(input, deps, form);
+    const page = await fillPage(withContacts(input, form), deps, form);
     if (page.kind !== 'filled') return page;
+    if (page.form.step === 'submit' && lacksResume(input, page.form)) {
+      return manual('other', form.host);
+    }
     if (page.form.step === 'submit') return press(input, deps, page.form, page.values);
     const next = await turnPage(input, deps, page.form, page.values);
     if ('kind' in next) return next;

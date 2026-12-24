@@ -4,7 +4,12 @@ import type { ApplicationQuestionnaire } from '../../../../../shared/application
 import { OUTCOME_LOOKS, sendSiteTask, type SiteTaskSources } from './atsAutoTask';
 import type { AtsRunDeps, AtsRunResult } from './atsRun';
 import { questionIdOf } from './atsQuestions';
-import { ATS_DEPS, isCandidateWindow, keepForCandidate, releaseCandidateWindow } from './atsSession';
+import {
+  ATS_DEPS,
+  isCandidateWindow,
+  keepForCandidate,
+  releaseCandidateWindow,
+} from './atsSession';
 
 const journal = vi.hoisted(() => ({ record: vi.fn(), result: vi.fn() }));
 vi.mock('./atsConsentJournal', () => ({ serverConsentJournal: journal }));
@@ -74,6 +79,7 @@ function sources(script: Script = press(SENT), over: Partial<Omit<SiteTaskSource
         ({ answers: [{ questionId: 'q', text: 'Да' }] }) as unknown as ApplicationQuestionnaire,
     ),
     send: vi.fn<SiteTaskSources['send']>(async (_opened, _input, deps) => script(deps!)),
+    next: vi.fn(async () => ({ state: 'moved' }) as never),
     submit: vi.fn(async () => ({}) as never),
     outcome: vi.fn(async () => null),
     pause: vi.fn(async () => undefined),
@@ -92,7 +98,11 @@ describe('B922: автоотклик через форму работодате�
   it('отправляет письмо, контакты и резюме; прежние ответы и сайт кандидата сами не уходят', async () => {
     const from = sources();
     expect(await sendSiteTask(TASK, yes, from)).toEqual({ outcome: 'sent' });
-    expect(from.open).toHaveBeenCalledWith('cluster-1', { url: URL_, host: 'jobs.lever.co' }, 'Acme');
+    expect(from.open).toHaveBeenCalledWith(
+      'cluster-1',
+      { url: URL_, host: 'jobs.lever.co' },
+      'Acme',
+    );
     expect(from.send.mock.calls[0]![1]).toEqual({
       vacancyId: 'cluster-1',
       employer: 'Acme',
@@ -180,14 +190,19 @@ describe('B922: автоотклик через форму работодате�
     /** Исход по квитанции, которую вернуло окно. */
     const byReceipt: Script = async (deps) => {
       const seen = await deps.desktop.submitAtsForm(...SUBMIT_CALL);
-      return seen?.outcome === 'confirmed' ? SENT : ({ kind: 'unconfirmed', host: 'x' } as AtsRunResult);
+      return seen?.outcome === 'confirmed'
+        ? SENT
+        : ({ kind: 'unconfirmed', host: 'x' } as AtsRunResult);
     };
     const silent = (outcome: SiteTaskSources['outcome']) =>
       sources(byReceipt, { submit: vi.fn(async () => SILENT), outcome });
 
     it('окно не закрывается, пока не видна благодарность; кнопка нажата один раз', async () => {
       const s = silent(
-        vi.fn(async () => receipt('confirmed')).mockResolvedValueOnce(SILENT).mockResolvedValueOnce(SILENT) as never,
+        vi
+          .fn(async () => receipt('confirmed'))
+          .mockResolvedValueOnce(SILENT)
+          .mockResolvedValueOnce(SILENT) as never,
       );
       expect(await sendSiteTask(TASK, yes, s)).toEqual({ outcome: 'sent' });
       expect(s.outcome).toHaveBeenCalledTimes(3);
@@ -262,15 +277,70 @@ describe('B922: автоотклик через форму работодате�
       async () => ({ kind: 'failed', rejected: 'resume' }),
       'form_not_filled',
     ],
-    [
-      'анкета на несколько страниц',
-      async (deps) => deps.desktop.nextAtsStep(...STEP_CALL) as never,
-      'form_not_filled',
-    ],
   ])('до нажатия точно не ушёл: %s', async (_name, script, code) => {
     const from = sources(script);
     expect(await sendSiteTask(TASK, yes, from)).toEqual(NOT_SENT(code));
     expect(from.submit).not.toHaveBeenCalled();
+  });
+
+  describe('анкета на несколько страниц', () => {
+    const turn: Script = async (deps) => {
+      await deps.desktop.nextAtsStep(...STEP_CALL);
+      return press(SENT)(deps);
+    };
+    /** Сервер разрешает первые `times` раз. */
+    const allowedTimes = (times: number) => {
+      let left = times;
+      return async () => left-- > 0;
+    };
+
+    it('страницы проходятся, отправка одна', async () => {
+      const from = sources(turn);
+      expect(await sendSiteTask(TASK, yes, from)).toEqual({ outcome: 'sent' });
+      expect(from.next).toHaveBeenCalledOnce();
+      expect(from.submit).toHaveBeenCalledOnce();
+    });
+
+    it('сервер не разрешил: «Далее» не нажато, этот же отклик уйдёт позже', async () => {
+      const from = sources(turn);
+      expect(await sendSiteTask(TASK, async () => false, from)).toEqual(NOT_SENT('not_started'));
+      expect(from.next).not.toHaveBeenCalled();
+    });
+
+    it('запрет после первой страницы: отклик не ушёл и сам не повторяется', async () => {
+      const from = sources(turn);
+      expect(await sendSiteTask(TASK, allowedTimes(1), from)).toEqual(NOT_SENT('form_not_filled'));
+      expect(from.submit).not.toHaveBeenCalled();
+    });
+
+    it('обрыв на «Далее» — не отправка и не повод начать заново', async () => {
+      const from = sources(turn, { next: vi.fn(async () => Promise.reject(new Error('окно'))) });
+      expect(await sendSiteTask(TASK, yes, from)).toEqual(NOT_SENT('form_not_filled'));
+      expect(from.next).toHaveBeenCalledOnce();
+      expect(from.submit).not.toHaveBeenCalled();
+    });
+
+    it('вопрос второй страницы встаёт в «Анкету» вместе с первой', async () => {
+      const SECOND = field('id:second', 'Notice period');
+      const later = { ...FORM, passed: FORM.page, page: [SECOND] };
+      const from = sources(async (deps) => {
+        await deps.desktop.nextAtsStep(...STEP_CALL);
+        return { kind: 'ask', form: later as never };
+      });
+      expect(await sendSiteTask(TASK, yes, from)).toEqual(NOT_SENT('questionnaire_required'));
+      const saved = from.saveForm.mock.calls as unknown as [
+        string,
+        { questions: { text: string }[] },
+      ][];
+      expect(saved).toHaveLength(2);
+      expect(saved[1]![1].questions.map(({ text }) => text)).toEqual([
+        'Full name',
+        'Years of experience',
+        'Website',
+        'Notice period',
+      ]);
+      expect(from.submit).not.toHaveBeenCalled();
+    });
   });
 
   it('прежний отклик подтверждён: второй не уходит', async () => {

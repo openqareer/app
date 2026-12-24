@@ -249,6 +249,58 @@ describe('отклик формой работодателя', () => {
     expect(desktop.submitAtsForm).toHaveBeenCalledTimes(1);
   });
 
+  describe('без нажатия, несколько страниц', () => {
+    const phone = field('id:phone', 'Phone', { kind: 'tel' });
+    const moveTo = (...fields: AtsField[]) =>
+      desktop.nextAtsStep.mockResolvedValue({
+        state: 'moved',
+        reason: null,
+        invalidKeys: [],
+        form: report(fields),
+      });
+    const auto = (fields: readonly AtsField[], more: Partial<AtsRunInput> = {}) =>
+      run(formOf(report(fields, 'next'), HOST, 'Acme') as AtsForm, {
+        automatic: true,
+        draft: { [questionIdOf(name)]: 'Марина' },
+        facts: { phone: '+79990000000', website: 'https://example.com' },
+        ...more,
+      });
+
+    it('контакт второй страницы подставляется, отправка одна', async () => {
+      moveTo(phone);
+      expect((await auto([name, resume])).kind).toBe('sent');
+      expect(desktop.fillAtsForm.mock.calls[1]![1]).toEqual([
+        { key: 'id:phone', value: '+79990000000' },
+      ]);
+      expect(desktop.submitAtsForm).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ['вопрос', why, 'ask'],
+      ['сайт кандидата', field('id:site', 'Website'), 'ask'],
+      ['согласие шире обработки', { ...gdpr, label: 'I accept the terms' }, 'manual'],
+    ])('вторая страница требует ответа (%s): отправки нет', async (_name, asked, kind) => {
+      moveTo(asked);
+      expect((await auto([name, resume])).kind).toBe(kind);
+      expect(desktop.submitAtsForm).not.toHaveBeenCalled();
+      expect(journal.record).not.toHaveBeenCalled();
+    });
+
+    it('капча вместо следующей страницы: отправки нет', async () => {
+      desktop.nextAtsStep.mockResolvedValue({ state: 'captcha', reason: null, invalidKeys: [] });
+      expect(await auto([name, resume])).toMatchObject({ kind: 'manual', reason: 'captcha' });
+      expect(desktop.submitAtsForm).not.toHaveBeenCalled();
+    });
+
+    it('резюме на второй странице прикладывается; форма без резюме не уходит', async () => {
+      moveTo(resume);
+      expect((await auto([name])).kind).toBe('sent');
+      moveTo(phone);
+      expect((await auto([name])).kind).toBe('manual');
+      expect(desktop.submitAtsForm).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it('страница без единого ответа проходится, если она не первая', async () => {
     const gender = field('id:gender', 'Gender', { kind: 'select', required: false });
     const options = [{ value: 'm', label: 'Male' }];
