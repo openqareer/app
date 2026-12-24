@@ -96,6 +96,27 @@ describe('B911: доска Oracle из списка читается целик�
     expect([result.count, result.partial]).toEqual([910, true]);
   });
 
+  it('5 000 из 9 000, затем пусто со счётчиком 0: частичное', async () => {
+    const result = await read(LISTED, board(9_000, 5_000));
+    expect([result.count, result.partial]).toEqual([5_000, true]);
+  });
+
+  it.each([LISTED, OTHER])('первая страница пустая со счётчиком 0: частичное (%s)', async (key) => {
+    const result = await read(key, () => ({ total: 0, ids: [] }));
+    expect([result.count, result.partial]).toEqual([0, true]);
+  });
+
+  it('счётчик 0 на непустой странице не делает чтение полным', async () => {
+    const result = await read(LISTED, (o) => ({ total: 0, ids: board(150)(o).ids }));
+    expect(result.partial).toBe(true);
+  });
+
+  it('счётчик 0 на непустой странице посередине: сравнение с прежним ненулевым', async () => {
+    const page = (o: number): Page => ({ total: o ? 0 : 500, ids: board(500)(o).ids });
+    const result = await read(LISTED, page);
+    expect([result.count, result.partial]).toEqual([500, false]);
+  });
+
   it('дальше 10 000 площадка не отдаёт: доска остаётся частичной', async () => {
     const result = await read(LISTED, board(12_000));
     expect([result.count, result.partial]).toEqual([10_000, true]);
@@ -110,6 +131,16 @@ describe('B911: остальные доски Oracle читаются порци
     expect(first.offsets.slice(0, 2)).toEqual([0, 100]);
     const second = await read(OTHER, board(1_600));
     expect([second.count, second.partial]).toEqual([1_600, false]);
+  });
+
+  it('5 000 из 9 000, затем пусто и 0: порции остаются частичными, круг начинается заново', async () => {
+    let last = await read(OTHER, board(9_000, 5_000));
+    for (let poll = 1; poll < 4; poll += 1) {
+      last = await read(OTHER, board(9_000, 5_000));
+      expect(last.partial).toBe(true);
+    }
+    expect(last.offsets.at(-1)).toBe(5_000);
+    expect((await read(OTHER, board(9_000, 5_000))).offsets[0]).toBe(0);
   });
 
   it('пустой ответ без счётчика за 10 000 не делает чтение полным, круг начинается заново', async () => {

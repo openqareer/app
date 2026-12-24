@@ -61,9 +61,9 @@ async function readPage(client: FeedClient, read: OracleBoardRead, offset: numbe
 }
 
 /**
- * Полным чтение считается, только если уникальных номеров не меньше счётчика последней страницы.
- * Нет счётчика, пустая страница раньше конца, ошибка или предел площадки — частичное, и тогда
- * ничего не снимается.
+ * Полным чтение считается, только если уникальных номеров не меньше последнего ненулевого
+ * счётчика. Пустая страница (в том числе первая: одного такого ответа для снятия мало), нет
+ * счётчика, ошибка или предел площадки — частичное, и тогда ничего не снимается.
  */
 export async function readOracleBoard(
   client: FeedClient,
@@ -78,6 +78,7 @@ export async function readOracleBoard(
   const unfinished = () => ({ rows: whole ? [...cursor.rows.values()] : fresh, partial: true });
   let total: number | undefined;
   let ended = false;
+  let unreadable = false;
   // Целую доску останавливает смещение (предел площадки), а не число строк с повторами.
   while (!ended && (whole || fresh.length < ORACLE_ROWS_PER_POLL)) {
     if (cursor.offset > 0) await client.pause(delayMs);
@@ -89,20 +90,18 @@ export async function readOracleBoard(
       if (fresh.length === 0) throw error;
       return unfinished();
     }
-    total = page.total;
+    // За пределом и при сбое площадка отвечает `TotalJobsCount: 0`: прежний счётчик сохраняется.
+    total = page.total || total;
     const reached = cursor.offset + page.rows.length;
     const step = whole ? Math.max(page.rows.length - OVERLAP, 1) : page.rows.length;
     for (const row of page.rows) cursor.rows.set(row.externalId, row);
     fresh.push(...page.rows);
-    ended =
-      total === undefined ||
-      page.rows.length === 0 ||
-      reached >= total ||
-      reached >= ORACLE_API_CAP;
+    unreadable = page.rows.length === 0 || page.total === undefined;
+    ended = unreadable || total === undefined || reached >= total || reached >= ORACLE_API_CAP;
     cursor.offset += step;
   }
   if (!ended) return unfinished();
   oracleCursors.delete(read.board);
-  if (total === undefined || cursor.rows.size < total) return unfinished();
+  if (unreadable || total === undefined || cursor.rows.size < total) return unfinished();
   return { rows: [...cursor.rows.values()], partial: false };
 }
