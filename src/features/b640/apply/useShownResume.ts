@@ -6,6 +6,7 @@ import {
   attachLetterResume,
   prepareVacancyLetterResume,
   readGeneralResume,
+  readStoredLetter,
   type ApprovedVacancyLetterResult,
   type ShownResumeChoice,
 } from '../../vacancies/vacancyLetterApi';
@@ -47,11 +48,30 @@ async function wasPressed(vacancyId: string): Promise<boolean> {
   return Boolean(attempt && attempt.result !== 'failed');
 }
 
-async function checkVersion(vacancyId: string, resume: Resume): Promise<CheckedResume> {
+/**
+ * Нового резюме нет. Уйдёт ровно то, которое одобрено, — если его строки в профиле на месте.
+ * Не узнать и этого: после правки профиля на этом экране отправка ждёт, иначе сбой её не держит.
+ */
+async function checkUnbuilt(vacancyId: string, resume: Resume, edited: boolean): Promise<CheckedResume> {
+  const kept = same(resume, resume?.versionId ?? null);
+  try {
+    const { approval } = await readStoredLetter(vacancyId);
+    return approval?.resumeOutdated && !(await wasPressed(vacancyId)) ? NOT_BUILT : kept;
+  } catch {
+    return edited ? NOT_BUILT : kept;
+  }
+}
+
+async function checkVersion(
+  vacancyId: string,
+  resume: Resume,
+  edited: boolean,
+): Promise<CheckedResume> {
   const attachedId = resume?.versionId ?? null;
   if (!resume || !attachedId || (await wasPressed(vacancyId))) return same(resume, attachedId);
   const { replaceable, versionId } = await prepareVacancyLetterResume(vacancyId);
-  if (!replaceable || !versionId || versionId === attachedId) return same(resume, attachedId);
+  if (versionId === attachedId) return same(resume, attachedId);
+  if (!replaceable || !versionId) return checkUnbuilt(vacancyId, resume, edited);
   return { attachedId, shown: { ...resume, versionId }, shownId: versionId, changed: true };
 }
 
@@ -78,13 +98,12 @@ async function checkGeneral(vacancyId: string, resume: Resume): Promise<CheckedR
   }
 }
 
-async function check(vacancyId: string, resume: Resume): Promise<CheckedResume> {
+async function check(vacancyId: string, resume: Resume, edited: boolean): Promise<CheckedResume> {
   if (!resume) return checkMissing(vacancyId, null);
   try {
-    return await (resume.kind === 'master' ? checkGeneral : checkVersion)(vacancyId, resume);
+    return await (resume.kind === 'master' ? checkGeneral : checkVersion)(vacancyId, resume, edited);
   } catch {
-    // Уйдёт ровно то резюме, которое одобрено; не прочитается и тогда — отклик не уйдёт.
-    return same(resume, resume.versionId);
+    return checkUnbuilt(vacancyId, resume, edited);
   }
 }
 
@@ -95,14 +114,19 @@ function checkKey(vacancyId: string, approved: Approved | null, attached: Resume
 }
 
 /** Профиль изменился при открытом экране: приложенное резюме сверяется заново. */
-function useRecheck(): readonly [number, () => void] {
+function useRecheck() {
   const [round, setRound] = useState(0);
+  const [edited, setEdited] = useState(false);
   const recheck = useCallback(() => setRound((value) => value + 1), []);
   useEffect(() => {
-    window.addEventListener(PROFILE_CHANGED, recheck);
-    return () => window.removeEventListener(PROFILE_CHANGED, recheck);
+    const onChanged = () => {
+      setEdited(true);
+      recheck();
+    };
+    window.addEventListener(PROFILE_CHANGED, onChanged);
+    return () => window.removeEventListener(PROFILE_CHANGED, onChanged);
   }, [recheck]);
-  return [round, recheck];
+  return { round, edited, recheck };
 }
 
 export interface ShownResume {
@@ -125,11 +149,11 @@ export function useShownResume(vacancyId: string, approved: Approved | null): Sh
   const [seen, setSeen] = useState<string | null>(null);
   const attached =
     approved && replaced?.of === approved.documentId ? replaced.resume : (approved?.resume ?? null);
-  const [round, recheck] = useRecheck();
+  const { round, edited, recheck } = useRecheck();
   const base = checkKey(vacancyId, approved, attached);
   const key = base && `${base}:${round}`;
   const load = useCallback(
-    async () => ({ key, checked: key ? await check(vacancyId, attached) : null }),
+    async () => ({ key, checked: key ? await check(vacancyId, attached, edited) : null }),
     // `key` меняется вместе с приложенным резюме.
     [vacancyId, key],
   );

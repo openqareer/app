@@ -285,6 +285,8 @@ export async function runAutoApplyFill(
 export interface AutoApplyLetters {
   /** Кандидат одобрил письмо отклика: отклик из очереди уходит с этим текстом. */
   approved(candidateId: string, clusterId: string, text: string): void;
+  /** Одобрено новое резюме: уходит отклик, который ждал только его, с этим же письмом. */
+  resumeApproved(candidateId: string, clusterId: string, text: string): void;
   /** Письмо собрали заново: в очереди тот же текст. С контактом или чужим адресом он ждёт одобрения. */
   replaced(candidateId: string, clusterId: string, text: string): void;
 }
@@ -328,6 +330,7 @@ export function startAutoApplyFill(
   });
   return {
     approved: (candidateId, clusterId, text) => void stores.repository.approveLetter(candidateId, clusterId, text),
+    resumeApproved: (candidateId, clusterId, text) => stores.repository.approveResume(candidateId, clusterId, text),
     replaced: (candidateId, clusterId, text) =>
       void stores.repository.replaceLetter(candidateId, clusterId, text, goesAlone(deps, candidateId, clusterId, text)),
   };

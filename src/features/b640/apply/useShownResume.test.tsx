@@ -101,6 +101,49 @@ describe('показанная версия резюме (B785)', () => {
     expect(result.current.shown?.versionId).toBe('v1');
   });
 
+  const unbuilt = () =>
+    vi.spyOn(letterApi, 'prepareVacancyLetterResume').mockRejectedValue(new Error('503'));
+  const stored = (resumeOutdated?: true) =>
+    vi.spyOn(letterApi, 'readStoredLetter').mockResolvedValue({
+      approval: { ...approved('v1')!, ...(resumeOutdated ? { resumeOutdated } : {}) } as never,
+    });
+
+  it('факт исправили, а новое резюме не собралось: отправка закрыта до повтора', async () => {
+    const failing = unbuilt();
+    stored(true);
+    const { result, gates } = await mount(approved('v1'));
+    expect(result.current.gate).toBe('failed');
+    failing.mockResolvedValue({ ready: true, versionId: 'v2', replaceable: true });
+    await act(async () => result.current.retry());
+    expect(result.current.gate).toBe('changed');
+    expect(gates).not.toContain('open');
+  });
+
+  it('весь опыт убран, собирать не из чего: прежнее резюме не уходит', async () => {
+    vi.spyOn(letterApi, 'prepareVacancyLetterResume').mockResolvedValue({
+      ready: false,
+      versionId: null,
+      replaceable: true,
+    });
+    stored(true);
+    expect((await mount(approved('v1'))).result.current.gate).toBe('failed');
+  });
+
+  it('сервис не ответил, строки резюме в профиле на месте: отправка открыта', async () => {
+    unbuilt();
+    stored();
+    expect((await mount(approved('v1'))).result.current.gate).toBe('open');
+  });
+
+  it('сети нет: отправку держит только правка профиля на этом экране', async () => {
+    unbuilt();
+    vi.spyOn(letterApi, 'readStoredLetter').mockRejectedValue(new Error('offline'));
+    const { result } = await mount(approved('v1'));
+    expect(result.current.gate).toBe('open');
+    await act(async () => void window.dispatchEvent(new Event(PROFILE_CHANGED)));
+    expect(result.current.gate).toBe('failed');
+  });
+
   it('нажатие без подтверждения: версия не пересобирается', async () => {
     vi.spyOn(bridge, 'isTauriEnvironment').mockReturnValue(true);
     vi.spyOn(atsDesktop, 'readAtsAttempt').mockResolvedValue({ result: 'unconfirmed' } as never);

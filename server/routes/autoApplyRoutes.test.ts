@@ -7,6 +7,7 @@ import { SqliteCandidateAutomationRepository } from '../candidate/sqliteCandidat
 import { SqliteHhSessionRepository } from '../candidate/sqliteHhSessionRepository';
 import { autoApplyRuleKey } from '../domain/autoApply';
 import { createB640Harness, poolItem, type HarnessUser } from '../testHelpers/b640VacancyHarness';
+import type { ResumeDraft } from '../domain/resumeDraft';
 import { seedResume } from '../testHelpers/letterApprovalHarness';
 
 const CLAIM = '/api/v1/candidate/b640/auto-apply/claim';
@@ -23,18 +24,19 @@ afterEach(async () => {
   for (const close of closers.splice(0).reverse()) await close();
 });
 
-function clusterOf(id: string) {
+function clusterOf(id: string, url = HH_URL) {
   const { cluster } = poolItem({ id, title: 'Инженер данных', company: 'Ромашка' });
-  return { ...cluster, primaryUrl: HH_URL, sources: [{ sourceId: 'hh', sourceType: 'hh', sourceUrl: HH_URL }] };
+  const sourceType = url === HH_URL ? 'hh' : 'linkedin';
+  return { ...cluster, primaryUrl: url, sources: [{ sourceId: sourceType, sourceType, sourceUrl: url }] };
 }
 
-async function setup(options: { readonly usernames?: readonly string[]; readonly plan?: 'enterprise' | 'pro'; readonly mandate?: string | boolean; readonly letter?: string } = {}) {
+async function setup(options: { readonly primaryUrl?: string; readonly usernames?: readonly string[]; readonly plan?: 'enterprise' | 'pro'; readonly mandate?: string | boolean; readonly letter?: string } = {}) {
   const harness = await createB640Harness({
     pool: () => [],
     billing: true,
     autoApplyUsernames: options.usernames ?? ['flagged.test'],
     engine: {
-      getActiveCluster: (id: string) => clusterOf(id), getVacancy: () => undefined,
+      getActiveCluster: (id: string) => clusterOf(id, options.primaryUrl), getVacancy: () => undefined,
       loadVacancyDescription: async () => ({ status: 'not_found' }),
     },
     ...(options.letter ? { coverLetterWriter: { writeCoverLetter: async () => ({ body: options.letter!, stage: 'openai:gpt-test' }) } } : {}),
@@ -531,5 +533,102 @@ describe('B952: письмо сверяется с профилем перед �
     const h = await stand(NUMBER, 'candidate');
     h.removePlace();
     expect((await h.claim()).task).toMatchObject({ letter: h.letter });
+  });
+});
+
+describe('B955: резюме автоотклика сверяется с профилем', () => {
+  const LINE = 'Сократил ошибки на складе на 47% за год.';
+  const JOB = 'https://www.linkedin.com/jobs/view/501';
+  const user = 'flagged.test' as const;
+
+  /** Кандидат одобрил письмо вместе с резюме, и отклик в LinkedIn ждёт отправки. */
+  async function stand() {
+    const h = await setup({ primaryUrl: JOB });
+    seedResume(h.candidates, h.candidateId, 'Инженер данных', [LINE, 'Собрал хранилище данных.']);
+    const { rules, mode } = h.repository.getSettings(h.candidateId);
+    h.repository.saveSettings(h.candidateId, { enabled: true, mode, rules: { ...rules, platforms: ['linkedin'] } });
+    h.repository.transitionQueueItem(h.candidateId, h.item.id, 'remove');
+    const queued = h.repository.addQueueItem(
+      h.candidateId,
+      { ...h.item.payload, clusterId: 'c2', platform: 'linkedin', targetUrl: JOB },
+      'today',
+      false,
+    );
+    const approveLetter = () =>
+      h.post('/api/v1/candidate/vacancies/c2/letter-approvals', {
+        circle: 1, language: 'ru', tone: 'executive', body: 'Готов обсудить задачи.', usedEvidenceIds: [], includedWorkplaceIds: [],
+      }, user);
+    const approved = await approveLetter();
+    expect(approved.statusCode, approved.body).toBe(200);
+    expect(approved.json().data.resume).toMatchObject({ kind: 'targeted' });
+    const claim = async () => {
+      h.passPause();
+      return (await h.post(CLAIM, { platforms: ['linkedin'], protocol: AUTO_APPLY_PROTOCOL }, user)).json().data;
+    };
+    const fact = h.candidates.getSnapshot(h.candidateId).memory.find(({ statement }) => statement === LINE)!;
+    const status = () => h.repository.getQueueItem(h.candidateId, queued.id)?.status;
+    return { ...h, claim, status, queuedId: queued.id, factId: fact.id, resume: approved.json().data.resume };
+  }
+
+  type Stand = Awaited<ReturnType<typeof stand>>;
+  const correct = (h: Stand) =>
+    h.candidates.changeMemory(h.candidateId, h.factId, { action: 'correct', statement: 'Сократил ошибки на складе на 30% за год.' });
+  const editDraft = (h: Stand, change: (draft: ResumeDraft) => ResumeDraft) =>
+    h.candidates.saveResumeDraft(h.candidateId, change(h.candidates.getSnapshot(h.candidateId).resume!.draft), []);
+  const editPlace = (h: Stand, change: (place: ResumeDraft['experience'][number]) => object) =>
+    editDraft(h, (draft) => ({ ...draft, experience: draft.experience.map((place) => ({ ...place, ...change(place) })) }));
+
+  it.each<[string, (h: Stand) => unknown]>([
+    ['пункт исправили', correct],
+    ['пункт убрали', (h) => editPlace(h, (place) => ({ bulletMemoryIds: place.bulletMemoryIds.filter((id) => id !== h.factId) }))],
+    ['место убрали', (h) => editDraft(h, (draft) => ({ ...draft, experience: [] }))],
+    ['должность исправили', (h) => editPlace(h, () => ({ title: 'Аналитик данных' }))],
+  ])('%s после одобрения: прежнее резюме не выдаётся, отклик ждёт одобрения', async (_name, edit) => {
+    const h = await stand();
+    edit(h);
+    expect((await h.claim()).task).toBeNull();
+    expect(h.status()).toBe('pending_approval');
+  });
+
+  it('профиль прежний или пополнился: одобренное резюме уходит', async () => {
+    const h = await stand();
+    h.candidates.addManualExperienceFact(h.candidateId, 'new-line', 'Обучил пять новых сотрудников.');
+    editPlace(h, (place) => ({ bulletMemoryIds: [...place.bulletMemoryIds, 'new-line'] }));
+    editDraft(h, (draft) => ({ ...draft, skills: [...(draft.skills ?? []), { id: 'sql', name: 'SQL' }] }) as ResumeDraft);
+    expect((await h.claim()).task).toMatchObject({ platform: 'linkedin', resume: { versionId: h.resume.versionId } });
+  });
+
+  it('факт исправили, когда отклик уже у приложения: перед нажатием он останавливается', async () => {
+    const h = await stand();
+    const { task, claimId } = await h.claim();
+    const mayPress = async () => (await h.post(checkUrl(task.taskId), { claimId }, user)).json().data;
+    expect(await mayPress()).toEqual({ send: true });
+    correct(h);
+    expect(await mayPress()).toEqual({ send: false });
+  });
+
+  it('кандидат одобрил новое резюме: отклик уходит с ним', async () => {
+    const h = await stand();
+    correct(h);
+    expect((await h.claim()).task).toBeNull();
+    const read = async () => (await h.get('/api/v1/candidate/vacancies/c2/letter-approvals/latest', user)).json().data.approval;
+    expect(await read()).toMatchObject({ resumeOutdated: true });
+    const url = '/api/v1/candidate/vacancies/c2/letter-resume';
+    const { versionId } = (await h.post(url, {}, user)).json().data;
+    expect(versionId).not.toBe(h.resume.versionId);
+    const attached = await h.app.inject({ method: 'PUT', url, headers: { authorization: `Bearer ${h.tokens[user]}` }, payload: { versionId } });
+    expect(attached.statusCode, attached.body).toBe(200);
+    expect(await read()).not.toHaveProperty('resumeOutdated');
+    expect(h.status()).toBe('approved');
+    expect((await h.claim()).task).toMatchObject({ resume: { versionId } });
+  });
+
+  it('письмо в очереди другое: одобрение резюме его не отправляет', async () => {
+    const h = await stand();
+    correct(h);
+    await h.claim();
+    h.repository.updateQueueLetter(h.candidateId, h.queuedId, 'Другое письмо');
+    h.repository.approveResume(h.candidateId, 'c2', 'Готов обсудить задачи.');
+    expect(h.status()).toBe('pending_approval');
   });
 });

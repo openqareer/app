@@ -153,6 +153,10 @@ export function withVacancyResidence<T extends { readonly document: ResumeDocume
   return document === fitted.document ? fitted : { ...fitted, document };
 }
 
+/** Факты показывают, как кандидат сам пишет названия латиницей. */
+export const nameSources = (master: CandidateResumeMaster, memory: readonly { readonly statement: string; readonly sensitive?: boolean }[] = []): string[] =>
+  [master.document.about ?? '', ...memory.flatMap((fact) => (fact.sensitive === true ? [] : [fact.statement]))];
+
 function approvedVersion(
   deps: RouteDeps,
   candidateId: string,
@@ -163,10 +167,7 @@ function approvedVersion(
   const sent = sentVersion(deps, candidateId, cluster);
   if (sent) return sent;
   const tailor = (slice: ReturnType<typeof targetedSliceFor>) => tailorResumeSlice(slice, choices);
-  // Факты показывают, как кандидат сам пишет названия латиницей.
-  const facts = [master.document.about ?? '', ...(deps.candidateStore.getSnapshot(candidateId).memory ?? []).flatMap((fact) =>
-    fact.sensitive === true ? [] : [fact.statement],
-  )];
+  const facts = nameSources(master, deps.candidateStore.getSnapshot(candidateId).memory);
   const translate = (fitted: ResumeDocument, tailored: ResumeDocument) =>
     translatedDocument(fitted, choices.lang, choices.translations ?? {}, tailored, facts);
   const { candidateStore } = deps;
