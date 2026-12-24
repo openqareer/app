@@ -142,14 +142,16 @@ describe('employer state', () => {
     place(t, 'hh', 'aggregator', 'hh');
     place(t, 'li', 'linkedin', null);
     t.company('li-url', { linkedin_url: 'https://www.linkedin.com/company/x' });
+    t.company('guest', { source_type: 'linkedin_guest' });
     t.company('site', { website_url: 'https://site.test/' });
     t.company('gone', { status: 'hidden', website_url: 'https://gone.test/' });
     t.card('none', []);
     mark(t);
-    const keys = ['board', 'hh', 'li', 'li-url', 'site', 'none', 'gone'];
+    const keys = ['board', 'hh', 'li', 'li-url', 'guest', 'site', 'none', 'gone'];
     expect(keys.map((key) => stateOf(t, key))).toEqual([
       'board_not_started',
       'platform_partial',
+      'platform_stopped',
       'platform_stopped',
       'platform_stopped',
       'site_only',
@@ -181,6 +183,7 @@ describe('employer state', () => {
     for (const [provider, slug] of [
       ['ukgready', 'saashr.com/6199997'],
       ['gusto', '100-degrees-ec8f0e9c-d6b4-4a32-8544-9c213ca6bc90'],
+      ['gusto', 'acme'],
       ['dayforce', '4refuel/candidateportal'],
       ['dayforce', '4refuel/candidateportal/en-US'],
       ['lever', 'aurex'],

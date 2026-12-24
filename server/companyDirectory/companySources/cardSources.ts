@@ -30,9 +30,9 @@ export function cardSources(observations: readonly CardObservation[]): readonly 
     if (!boards.has(source))
       boards.set(source, { source, kind: 'board', provider, identity, jobs: null });
   }
-  const jobs = new Map(
-    observations.filter(({ kind }) => kind === 'label').map((o) => [o.provider, o.observations]),
-  );
+  const jobs = new Map<string, number>();
+  for (const { kind, provider, observations: n } of observations)
+    if (kind === 'label') jobs.set(provider, (jobs.get(provider) ?? 0) + n);
   const boardsOf = (provider: string): number =>
     [...boards.values()].filter((board) => board.provider === provider).length;
   const labels = [...jobs]

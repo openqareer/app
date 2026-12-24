@@ -1,12 +1,15 @@
 import type { DatabaseSync, StatementSync } from 'node:sqlite';
-import { PLACEMENT_TABLES } from '../placement/placementSchema';
+import { strictNameKey } from '../placement/aggregatorLinkage';
 import { cardSources, sourceExamples, type CardObservation, type CardSource } from './cardSources';
+import { COMPANY_SOURCE_TABLES } from './companySourceSchema';
 
 /**
  * B910: writes every source of a collected FreeHire card into `company_source`, company by company.
  * The cards are only read. The body of a card is opened for its example link only when a source is
  * new, so a second pass over the same cards reads little and writes nothing. A row another pass
  * confirmed (`same_company`, `network`) keeps its kind.
+ * The collector left some cards without a company because several share the name. Such a card is taken
+ * when its slug is the key of a directory company of the same name, the legal form aside.
  */
 export type CompanySourceMode = 'off' | 'count' | 'on';
 
@@ -33,9 +36,14 @@ interface StoredRow {
   readonly evidence: string;
 }
 
+interface Card {
+  readonly slug: string;
+  readonly evidence: 'card' | 'card+name';
+}
+
 interface CompanyChange {
   readonly companyKey: string;
-  readonly slugs: readonly string[];
+  readonly cards: readonly Card[];
   readonly sources: readonly CardSource[];
   readonly added: readonly CardSource[];
   readonly recounted: readonly CardSource[];
@@ -67,17 +75,54 @@ export function hasFreehireCards(database: DatabaseSync): boolean {
   return n === 3;
 }
 
+/** `strictNameKey` drops other scripts, so a short key proves little: «株式会社M's» is left with `m s`. */
+const KEY_NAME_MIN = 4;
+
+const compact = (value: string): string =>
+  value
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, '');
+
+function sameName(left: string, right: string): boolean {
+  const key = strictNameKey(left);
+  return (
+    compact(left) === compact(right) || (key.length >= KEY_NAME_MIN && key === strictNameKey(right))
+  );
+}
+
+function nameOnCard(evidence: string): string {
+  try {
+    const name = (JSON.parse(evidence) as { name?: unknown } | null)?.name;
+    return typeof name === 'string' ? name : '';
+  } catch {
+    // A broken card names nobody, so it stays without a company.
+    return '';
+  }
+}
+
 class CardReader {
-  private readonly page: StatementSync;
+  private readonly owned: StatementSync;
+  private readonly ownerless: StatementSync;
+  private readonly company: StatementSync;
   private readonly slugs: StatementSync;
+  private readonly namesake: StatementSync;
   private readonly observations: StatementSync;
   private readonly evidence: StatementSync;
 
   constructor(database: DatabaseSync) {
-    this.page = database.prepare(`SELECT DISTINCT company_key AS k FROM freehire_source_cards
+    this.owned = database.prepare(`SELECT DISTINCT company_key AS k FROM freehire_source_cards
       WHERE company_key > ? ORDER BY company_key LIMIT ?`);
-    this.slugs = database.prepare(`SELECT slug FROM freehire_source_cards WHERE company_key = ?
-      AND EXISTS (SELECT 1 FROM company_directory d WHERE d.company_key = ?1) ORDER BY slug`);
+    this.ownerless = database.prepare(`SELECT slug AS k FROM freehire_source_cards
+      WHERE company_key IS NULL AND slug > ? ORDER BY slug LIMIT ?`);
+    this.company = database.prepare(
+      'SELECT company_name AS name FROM company_directory WHERE company_key = ?',
+    );
+    this.slugs = database.prepare(
+      'SELECT slug FROM freehire_source_cards WHERE company_key = ? ORDER BY slug',
+    );
+    this.namesake = database.prepare(`SELECT e.evidence FROM freehire_source_cards c
+      JOIN freehire_company_source_candidates e ON e.slug = c.slug WHERE c.slug = ? AND c.company_key IS NULL`);
     this.observations =
       database.prepare(`SELECT kind, provider, identity, observations FROM freehire_source_observations
       WHERE slug = ? AND kind IN ('label', 'board') AND provider <> '' ORDER BY kind, provider, identity`);
@@ -86,24 +131,33 @@ class CardReader {
     );
   }
 
-  companies(after: string, limit: number): readonly string[] {
-    return (this.page.all(after, limit) as unknown as { k: string }[]).map(({ k }) => k);
+  /** Company keys of the next cards; an ownerless card stands for the company its slug names. */
+  keys(ownerless: boolean, after: string, limit: number): readonly string[] {
+    const page = ownerless ? this.ownerless : this.owned;
+    return (page.all(after, limit) as unknown as { k: string }[]).map(({ k }) => k);
   }
 
-  slugsOf(companyKey: string): readonly string[] {
-    return (this.slugs.all(companyKey) as unknown as { slug: string }[]).map(({ slug }) => slug);
-  }
-
-  sources(slugs: readonly string[]): readonly CardSource[] {
-    const rows = slugs.flatMap(
-      (slug) => this.observations.all(slug) as unknown as CardObservation[],
+  cardsOf(companyKey: string): readonly Card[] {
+    const company = this.company.get(companyKey) as { name: string } | undefined;
+    if (!company) return [];
+    const owned = (this.slugs.all(companyKey) as unknown as { slug: string }[]).map(
+      ({ slug }): Card => ({ slug, evidence: 'card' }),
     );
-    return cardSources(rows);
+    const card = this.namesake.get(companyKey) as { evidence: string } | undefined;
+    return card && sameName(nameOnCard(card.evidence), company.name)
+      ? [...owned, { slug: companyKey, evidence: 'card+name' }]
+      : owned;
   }
 
-  examples(slugs: readonly string[], sources: readonly CardSource[]): ReadonlyMap<string, string> {
+  sources(cards: readonly Card[]): readonly CardSource[] {
+    return cardSources(
+      cards.flatMap(({ slug }) => this.observations.all(slug) as unknown as CardObservation[]),
+    );
+  }
+
+  examples(cards: readonly Card[], sources: readonly CardSource[]): ReadonlyMap<string, string> {
     return new Map(
-      slugs.flatMap((slug) => {
+      cards.flatMap(({ slug }) => {
         const row = this.evidence.get(slug) as { evidence: string } | undefined;
         return row ? [...sourceExamples(row.evidence, sources)] : [];
       }),
@@ -119,6 +173,7 @@ export class CompanySourceBackfill {
   private readonly drop: StatementSync;
   private cards: CardReader | undefined;
   private cursor = '';
+  private ownerless = false;
   private totals = EMPTY;
 
   constructor(
@@ -126,13 +181,13 @@ export class CompanySourceBackfill {
     private readonly options: Options,
   ) {
     this.chunk = options.chunk ?? COMPANY_CHUNK;
-    database.exec(PLACEMENT_TABLES);
+    database.exec(COMPANY_SOURCE_TABLES);
     this.stored = database.prepare(
       'SELECT source, kind, jobs, evidence FROM company_source WHERE company_key = ?',
     );
     this.insert =
       database.prepare(`INSERT INTO company_source (company_key, source, kind, jobs, example, evidence)
-      VALUES (?, ?, ?, ?, ?, 'card') ON CONFLICT(company_key, source) DO NOTHING`);
+      VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(company_key, source) DO NOTHING`);
     this.recount = database.prepare(
       'UPDATE company_source SET jobs = ? WHERE company_key = ? AND source = ?',
     );
@@ -144,18 +199,23 @@ export class CompanySourceBackfill {
     if (!this.cards && !hasFreehireCards(this.database)) return this.finish({ ready: false });
     this.cards ??= new CardReader(this.database);
     const cards = this.cards;
-    const keys = cards.companies(this.cursor, this.chunk);
+    const keys = cards.keys(this.ownerless, this.cursor, this.chunk);
     const changes = keys.flatMap((key) => this.changeOf(cards, key));
-    this.count(changes);
+    // Counted after the write: a busy database repeats the same portion on the next tick.
     if (this.options.mode === 'on') this.apply(cards, changes);
+    this.count(changes);
     this.cursor = keys[keys.length - 1] ?? this.cursor;
-    return keys.length < this.chunk ? this.finish() : { done: false, ...this.totals };
+    if (keys.length === this.chunk) return { done: false, ...this.totals };
+    if (this.ownerless) return this.finish();
+    this.ownerless = true;
+    this.cursor = '';
+    return { done: false, ...this.totals };
   }
 
-  private changeOf(cards: CardReader, companyKey: string): CompanyChange[] {
-    const slugs = cards.slugsOf(companyKey);
-    if (slugs.length === 0) return [];
-    const sources = cards.sources(slugs);
+  private changeOf(reader: CardReader, companyKey: string): CompanyChange[] {
+    const cards = reader.cardsOf(companyKey);
+    if (cards.length === 0) return [];
+    const sources = reader.sources(cards);
     const stored = new Map(
       (this.stored.all(companyKey) as unknown as StoredRow[]).map((row) => [row.source, row]),
     );
@@ -163,16 +223,21 @@ export class CompanySourceBackfill {
     return [
       {
         companyKey,
-        slugs,
+        cards,
         sources,
         added: sources.filter(({ source }) => !stored.has(source)),
         recounted: sources.filter(({ source, jobs }) => {
           const row = stored.get(source);
           return row !== undefined && row.jobs !== jobs;
         }),
-        // A row that came with a placement is not the card's to take away.
+        // A confirmed link and a row that came with a placement are not the card's to take away.
         gone: [...stored.values()]
-          .filter(({ source, evidence }) => evidence.startsWith('card') && !named.has(source))
+          .filter(
+            ({ source, kind, evidence }) =>
+              (kind === 'platform' || kind === 'board') &&
+              evidence.startsWith('card') &&
+              !named.has(source),
+          )
           .map(({ source }) => source),
       },
     ];
@@ -189,21 +254,22 @@ export class CompanySourceBackfill {
     };
   }
 
-  private apply(cards: CardReader, changes: readonly CompanyChange[]): void {
+  private apply(reader: CardReader, changes: readonly CompanyChange[]): void {
     const work = changes
       .filter(({ added, recounted, gone }) => added.length + recounted.length + gone.length > 0)
       .map((change) => ({
         ...change,
         examples:
           change.added.length > 0
-            ? cards.examples(change.slugs, change.sources)
+            ? reader.examples(change.cards, change.sources)
             : new Map<string, string>(),
       }));
     if (work.length === 0) return;
     this.transaction(() => {
-      for (const { companyKey, added, recounted, gone, examples } of work) {
+      for (const { companyKey, cards, added, recounted, gone, examples } of work) {
+        const evidence = cards[0]?.evidence ?? 'card';
         for (const { source, kind, jobs } of added)
-          this.insert.run(companyKey, source, kind, jobs, examples.get(source) ?? null);
+          this.insert.run(companyKey, source, kind, jobs, examples.get(source) ?? null, evidence);
         for (const { source, jobs } of recounted) this.recount.run(jobs, companyKey, source);
         for (const source of gone) this.drop.run(companyKey, source);
       }
@@ -232,6 +298,7 @@ export class CompanySourceBackfill {
     const report = { done: true, ...this.totals, ...over };
     this.cards = undefined;
     this.cursor = '';
+    this.ownerless = false;
     this.totals = EMPTY;
     return report;
   }

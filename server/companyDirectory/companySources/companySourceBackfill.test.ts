@@ -124,7 +124,43 @@ describe('sources of a company from its collected card', () => {
       ('acme', 'ats-lever-acme', 'same_company', 1, NULL, 'card+name'),
       ('acme', 'ats-gupy-acme', 'same_company', NULL, NULL, 'placement+name')`);
     expect(run(t.db)).toMatchObject({ written: 0, removed: 0 });
-    expect(t.rows()).toHaveLength(2);
+    t.card('acme', [job('shine', 'https://shine.com/1')]);
+    expect(run(t.db)).toMatchObject({ written: 1, removed: 0 });
+    expect(t.rows().map(({ source, kind }) => `${source} ${kind}`)).toEqual([
+      'ats-gupy-acme same_company',
+      'ats-lever-acme same_company',
+      'shine platform',
+    ]);
+  });
+
+  it('adds up the vacancies of two cards of one company', () => {
+    const t = openCompanySourceDb();
+    t.company('acme');
+    t.card('acme', [job('shine', 'https://shine.com/1')]);
+    t.card('acme-2', [job('shine', 'https://shine.com/2'), job('shine', 'https://shine.com/3')]);
+    t.db.exec("UPDATE freehire_source_cards SET company_key = 'acme' WHERE slug = 'acme-2'");
+    run(t.db);
+    expect(t.rows()).toMatchObject([{ source: 'shine', jobs: 3 }]);
+    expect(run(t.db)).toMatchObject({ written: 0 });
+  });
+
+  it('takes an ownerless card only for the company of the same key and name', () => {
+    const t = openCompanySourceDb();
+    t.company('0nlu', { company_name: '0NLU GmbH' });
+    t.company('1001', { company_name: 'Group 1001' });
+    t.company('acme');
+    t.card('acme', [job('shine', 'https://shine.com/1')]);
+    t.ownerless('0nlu', '0NLU', [job('xing', 'https://xing.com/1')]);
+    t.ownerless('1001', '1001', [job('xing', 'https://xing.com/2')]);
+    t.company('m-s', { company_name: '株式会社M’ｓ' });
+    t.ownerless('m-s', 'M&S', [job('indeed', 'https://indeed.com/4')]);
+    t.ownerless('nobody', 'Nobody', [job('xing', 'https://xing.com/3')]);
+    expect(run(t.db)).toMatchObject({ companies: 2, written: 2 });
+    expect(t.rows().map(({ company, source }) => `${company} ${source}`)).toEqual([
+      '0nlu xing',
+      'acme shine',
+    ]);
+    expect(run(t.db)).toMatchObject({ written: 0, removed: 0 });
   });
 
   it('skips a card without a company and survives a broken card', () => {

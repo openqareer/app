@@ -15,7 +15,9 @@ export interface CompanySourceTestDb {
   /** Row of `vacancy_source_state`, read a minute ago and healthy unless told otherwise. */
   source(id: string, over?: Readonly<Record<string, string | number | null>>): void;
   placement(key: string, provider: string, slug: string, sourceId?: string): void;
-  /** A collected card: labels come from the jobs, boards are given as `provider/slug`. */
+  /** A card the collector gave to no company. */
+  ownerless(slug: string, name: string, jobs: readonly CardJobRow[]): void;
+  /** A collected card: labels come from the jobs, boards are given as provider and address. */
   card(
     key: string,
     jobs: readonly CardJobRow[],
@@ -74,6 +76,21 @@ function writeCard(
   for (const [provider, slug] of boards) observe('board', provider, slug, 1);
 }
 
+function writeOwnerless(
+  db: DatabaseSync,
+  slug: string,
+  name: string,
+  jobs: readonly CardJobRow[],
+): void {
+  writeCard(db, slug, jobs, []);
+  insert(db, 'freehire_source_cards', { slug, company_key: null });
+  insert(db, 'freehire_company_source_candidates', {
+    slug,
+    evidence: JSON.stringify({ slug, name, jobs }),
+    fetched_at: 'x',
+  });
+}
+
 export function openCompanySourceDb(withCards = true): CompanySourceTestDb {
   const db = new DatabaseSync(':memory:');
   db.exec(TABLES + (withCards ? CARD_TABLES : ''));
@@ -108,6 +125,7 @@ export function openCompanySourceDb(withCards = true): CompanySourceTestDb {
         updated_at: 1,
       }),
     card: (key, jobs, boards = []) => writeCard(db, key, jobs, boards),
+    ownerless: (slug, name, jobs) => writeOwnerless(db, slug, name, jobs),
     rows: () =>
       db
         .prepare(
