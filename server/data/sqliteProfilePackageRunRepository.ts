@@ -76,6 +76,16 @@ export class SqliteProfilePackageRunRepository {
     return Number(changes) > 0;
   }
 
+  /** До какого времени сборка точно кем-то ведётся. */
+  claimedUntil(packageId: string): string | undefined {
+    const row = this.database
+      .prepare(
+        'SELECT claimed_until FROM profile_package_runs WHERE package_id = ? AND owner IS NOT NULL',
+      )
+      .get(packageId) as { claimed_until: string } | undefined;
+    return row?.claimed_until;
+  }
+
   /** Продлевает свои сборки. Без них в базу не пишет: общая блокировка записи нужна другим. */
   keepAlive(): void {
     if (this.active.size === 0) return;

@@ -393,6 +393,25 @@ describe('перенос результатов в другое место', () 
     });
   });
 
+  it.each([
+    ['одно место под двумя ключами стоит один раз', {}, 1],
+    ['другое начало работы — другое место', { start: '2024-01', from: ['s2'] }, 2],
+  ])('%s', (_name, over, count) => {
+    const { lines } = check(
+      {
+        places: [
+          { place: 'new1', new: { ...founder, from: ['s1'] }, lines: [line] },
+          { place: 'new2', new: { ...founder, from: ['s1'], ...over }, lines: [line] },
+        ],
+      },
+      'Школу ухода заведи отдельным местом: я её основатель, начала в июле 2026 года. Раньше я была основатель Школа ухода с января 2024 года.',
+    );
+    const created = lines.filter(({ kind }) => kind === 'place');
+    expect(created).toHaveLength(count);
+    const results = lines.filter(({ kind }) => kind === 'result');
+    if (count === 1) expect(results.map(({ dependsOn }) => dependsOn)).toEqual([created[0]!.id]);
+  });
+
   it('просьбу о разделах результатом не пишет', () => {
     const words = 'Клинику оставь параллельно, с марта 2017 года.';
     const lines = [{ text: 'Работала в клинике параллельно с марта 2017 года', from: ['s1'] }];

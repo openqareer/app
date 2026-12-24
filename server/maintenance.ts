@@ -3,6 +3,8 @@ import { poolRepackMode } from './vacancies/poolRepack';
 import { createLaneSeatsCursor, LaneSeats } from './vacancies/laneSeats';
 import { createReadingDayCursor, ReadingDayLog } from './vacancies/readingDay';
 import { schedulePoolRepack } from './vacancies/poolRepackSchedule';
+import { poolCompactMode } from './vacancies/poolCompact';
+import { schedulePoolCompact } from './vacancies/poolCompactSchedule';
 import { headRecheckMode } from './vacancies/headRecheck';
 import { scheduleHeadRecheck } from './vacancies/headRecheckSchedule';
 import { scheduleWorkdayRestore } from './vacancies/workdayRestore';
@@ -19,6 +21,12 @@ import {
   readClusterSplitConfig,
   startClusterSplit,
 } from './maintenance/clusterSplitDriver';
+import { BoardLinkBackfill, boardLinkMode } from './companyDirectory/boardLinks/boardLinkBackfill';
+import {
+  CompanySourceBackfill,
+  companySourceMode,
+  CompanySourceTicker,
+} from './companyDirectory/companySources/companySourceBackfill';
 import {
   PlacementBackfill,
   PlacementBackfillTicker,
@@ -147,7 +155,8 @@ import { shutdownMaintenance } from './maintenance/maintenanceShutdown';
 import { leaveProcess } from './maintenance/leaveProcess';
 import { busyHeavyReads } from './maintenance/heavyReads/runHeavyRead';
 import { readDiskCapacity } from './vacancies/diskCapacity';
-import { checkpointInWorker, createWalCheckpointer } from './maintenance/walCheckpointer';
+import { checkpointInWorker, checkpointOnThisThread, createWalCheckpointer } from './maintenance/walCheckpointer';
+import { createWalPressure, untilWalReset, walLimitMb } from './maintenance/walPressure';
 import { createStorePassMark } from './maintenance/storePassMark';
 
 /**
@@ -178,7 +187,10 @@ setInterval(
 // B901: WAL сбрасывается сам по паузам между чтениями основного потока, отдельным потоком; результат в журнале.
 const walCheckpointer = createWalCheckpointer({
   run: checkpointInWorker(config.databasePath),
-  readWalMb: () => readDiskCapacity(config.databasePath)?.walSizeMb ?? 0,
+  runHere: checkpointOnThisThread(config.databasePath),
+  // B878: выше предела обслуживание ждёт сброса WAL.
+  onWalMb: createWalPressure({ limitMb: walLimitMb(process.env.OPENQAREER_WAL_LIMIT_MB), log }).note,
+  readWalMb: () => readDiskCapacity(config.databasePath)?.walSizeMb ?? Number.NaN,
   log,
 });
 setInterval(() => void walCheckpointer.tick(), WAL_CHECKPOINT_EVERY_MS).unref();
@@ -415,6 +427,11 @@ if (linkReview) {
       );
   }, 60_000).unref();
 }
+const companySources = companySourceMode(process.env.OPENQAREER_COMPANY_SOURCES);
+// B910: which of those boards are the company's own; works together with OPENQAREER_COMPANY_SOURCES=on.
+const boardLinks = boardLinkMode(process.env.OPENQAREER_BOARD_LINKS);
+const newPlacementBackfill = (): PlacementBackfill =>
+  new PlacementBackfill(semanticDatabase, { linkKnownBoards: boardLinks === 'on' });
 const worker = new MaintenanceWorker({
   engine: composed.engine,
   log,
@@ -463,10 +480,10 @@ const worker = new MaintenanceWorker({
     : {
         placements:
           process.env.OPENQAREER_COMPANY_ADMIN_SUMMARY_OFF === '1'
-            ? new PlacementBackfillTicker(new PlacementBackfill(semanticDatabase))
+            ? new PlacementBackfillTicker(newPlacementBackfill())
             : // B817: the admin company summary shares this tick; off — OPENQAREER_COMPANY_ADMIN_SUMMARY_OFF=1.
               new PlacementWithSummaryTicker(
-                new PlacementBackfill(semanticDatabase),
+                newPlacementBackfill(),
                 new CompanySummaryTicker(new CompanySummaryBuilder(semanticDatabase)),
                 {
                   onPass: (report) => log.info({ ...report }, 'company-admin-summary-pass'),
@@ -489,6 +506,17 @@ const worker = new MaintenanceWorker({
   ...(process.env.OPENQAREER_CAREERS_PRUNE_OFF === '1'
     ? {}
     : { careersPrune: new CareersPruneTicker(new CareersPrune(semanticDatabase)) }),
+  // B910: every source of a company from its collected FreeHire card; OPENQAREER_COMPANY_SOURCES=count|on.
+  ...(companySources === 'off'
+    ? {}
+    : {
+        companySources: new CompanySourceTicker([
+          new CompanySourceBackfill(semanticDatabase, { mode: companySources }),
+          ...(boardLinks === 'off'
+            ? []
+            : [new BoardLinkBackfill(semanticDatabase, { mode: boardLinks })]),
+        ]),
+      }),
   purgeRecruiters: () => purgeExpiredRecruiters(semanticDatabase, new Date()),
 });
 
@@ -576,7 +604,7 @@ try {
   // B761: что держит цикл — минута профиля процессора на старте и через 15 минут, дальше раз в час.
   startCpuProfileLog(log, { atStart: true });
   worker.start();
-  composed.collector?.start(composed.engine);
+  composed.collector?.start(untilWalReset(composed.engine));
   // B878: по умолчанию выключено; включает OPENQAREER_EXPIRED_PURGE=dry|on.
   scheduleExpiredPurge(
     semanticDatabase,
@@ -586,6 +614,8 @@ try {
   );
   // B878: пережатие старых записей; включает OPENQAREER_POOL_REPACK=count|on.
   schedulePoolRepack(semanticDatabase, poolRepackMode(process.env.OPENQAREER_POOL_REPACK), log);
+  // B878: строки пула вплотную, без изменения содержимого; включает OPENQAREER_POOL_COMPACT=count|on.
+  stopJobs.push(schedulePoolCompact(semanticDatabase, poolCompactMode(process.env.OPENQAREER_POOL_COMPACT), log));
   // B891: признак «без текста» карточек каталога; включает OPENQAREER_HIDE_NO_TEXT=count|on.
   scheduleCatalogTextScan(
     semanticDatabase,

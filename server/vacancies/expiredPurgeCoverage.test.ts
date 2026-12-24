@@ -76,6 +76,8 @@ const ID_EXCEPTIONS: Readonly<Record<string, string>> = {
   'result.source_id': COLLECTOR,
   'result_failed.source_id': COLLECTOR,
   'cluster_text_pending.vacancy_id': POOL,
+  'company_board_adoption.source_id': POOL,
+  'company_board_shared.source_id': POOL,
   'company_discovery_queue.sample_vacancy_id': POOL,
   'company_placement.source_id': POOL,
   'detail_text_priority.source_id': POOL,

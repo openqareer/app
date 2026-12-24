@@ -50,8 +50,9 @@ describe('B918: список вакансий языка', () => {
     expect(keys({ format: 'remote' })).toEqual(['1']);
     expect(keys({ salaryFrom: 200_000 })).toEqual(['1']);
     expect(keys({ company: ' acme ' })).toEqual(['3', '2']);
-    for (let i = 0; i < 20; i += 1) expect(keys({ company: `nobody ${i}` })).toEqual([]);
-    expect(read).toHaveBeenCalledTimes(1);
+    // Компанию ищет база (B928): свежий кусок городов при этом не перечитывается.
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(read.mock.calls[1]![0]).toMatchObject({ places: ['berlin'], company: ' acme ' });
     expect(read.mock.calls[0]![0]).toEqual({ limit: 100, place: 'berlin', knownTotal: 0 });
   });
 
@@ -86,7 +87,6 @@ describe('B918: список вакансий языка', () => {
     const summary = 'Nous recherchons un développeur pour rejoindre notre équipe et le produit.';
     expect(entryLanguage({ ...empty, summary })).toBe('fr');
   });
-
 });
 
 const cursor = (publishedMs: number, key: string) => ({ publishedMs, key });
@@ -118,6 +118,29 @@ describe('B918: список продолжается', () => {
     expect(read.mock.calls.map(([query]) => [query.place, query.after])).toEqual([
       ['munich', from.munich],
     ]);
+  });
+
+  it('недочитанный в срок список по названию держится в кэше секунды, а не пять минут', () => {
+    const read = vi.fn<EntriesReader>(() => ({
+      items: [],
+      total: 0,
+      nextCursor: cursor(5, 'abc'),
+    }));
+    const owner = {};
+    const asked = { ...two, title: 'engineer' };
+    languageList(owner, read, asked, 0);
+    languageList(owner, read, asked, 10_000);
+    expect(read).toHaveBeenCalledTimes(1);
+    languageList(owner, read, asked, 20_000);
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+
+  it('дочитанный список по названию держится пять минут', () => {
+    const read = reader();
+    const owner = {};
+    languageList(owner, read, { ...request, title: 'engineer' }, 0);
+    languageList(owner, read, { ...request, title: 'engineer' }, 4 * 60_000);
+    expect(read).toHaveBeenCalledTimes(1);
   });
 
   it('место остановки переживает адрес страницы', () => {

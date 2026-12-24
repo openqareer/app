@@ -94,10 +94,10 @@ function contentLanguageOf(detail: VacancyDetail): string | undefined {
     : undefined;
 }
 
-const SEARCH_SCRIPT = '<script src="/assets/oq-vacancy-search-10.js" defer></script>';
+const SEARCH_SCRIPT = '<script src="/assets/oq-vacancy-search-12.js" defer></script>';
 /** Подсказки поиска на других языках берут тексты из формы. */
-const LANGUAGE_SEARCH_SCRIPT = '<script src="/assets/oq-vacancy-search-11.js" defer></script>';
-const LIST_SCRIPT = '<script src="/assets/oq-vacancy-list-3.js" defer></script>';
+const LANGUAGE_SEARCH_SCRIPT = '<script src="/assets/oq-vacancy-search-13.js" defer></script>';
+const LIST_SCRIPT = '<script src="/assets/oq-vacancy-list-5.js" defer></script>';
 
 function pageScripts(): string {
   const base =

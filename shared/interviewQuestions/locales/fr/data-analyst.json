@@ -5,144 +5,144 @@
     {
       "id": "sql",
       "kind": "professional",
-      "question": "Comment obtenir en SQL la dernière commande de chaque client ?",
-      "checks": "Maîtrisez-vous les fonctions de fenêtrage et pensez-vous aux doublons ?",
-      "strong": "« Avec une fonction de fenêtrage : ROW_NUMBER() OVER (PARTITION BY client_id ORDER BY created_at DESC), puis un filtre sur le rang 1. Si deux commandes peuvent avoir le même horodatage, j’ajoute une seconde clé de tri, sinon le résultat n’est pas déterministe. »",
-      "weak": "« Je groupe par client et je prends le MAX de la date. »",
+      "question": "Comment obtenir en SQL la dernière commande de chaque client ?",
+      "checks": "Maîtrisez-vous les fonctions de fenêtrage et pensez-vous aux doublons ?",
+      "strong": "« Avec une fonction de fenêtrage : ROW_NUMBER() OVER (PARTITION BY client_id ORDER BY created_at DESC), puis un filtre sur le rang 1. Si deux commandes peuvent avoir le même horodatage, j’ajoute une seconde clé de tri, sinon le résultat n’est pas déterministe. »",
+      "weak": "« Je groupe par client et je prends le MAX de la date. »",
       "topic": "SQL"
     },
     {
       "id": "metric-drop",
       "kind": "professional",
-      "question": "La conversion a chuté de 15 % en une semaine. Comment cherchez-vous la cause ?",
-      "checks": "Avez-vous une démarche d’investigation plutôt que des suppositions ?",
-      "strong": "« Je vérifie d’abord les données : collecte des événements, mises en production, changements de tracking. Puis je décompose la baisse par segment : plateforme, source de trafic, pays, nouveaux ou anciens utilisateurs. Je repère le segment le plus touché et je rapproche les dates avec les livraisons et les campagnes. »",
+      "question": "La conversion a chuté de 15 % en une semaine. Comment cherchez-vous la cause ?",
+      "checks": "Avez-vous une démarche d’investigation plutôt que des suppositions ?",
+      "strong": "« Je vérifie d’abord les données : collecte des événements, mises en production, changements de tracking. Puis je décompose la baisse par segment : plateforme, source de trafic, pays, nouveaux ou anciens utilisateurs. Je repère le segment le plus touché et je rapproche les dates avec les livraisons et les campagnes. »",
       "topic": "analyse d’indicateurs"
     },
     {
       "id": "ab-test",
       "kind": "professional",
-      "question": "Comment menez-vous et interprétez-vous un test A/B ?",
-      "checks": "Comprenez-vous les statistiques d’une expérimentation et ses pièges ?",
-      "strong": "« Avant le lancement, je fixe la métrique, l’effet minimal et la taille d’échantillon. Je ne regarde pas en douce et je n’arrête pas le test avant le terme. Je vérifie que les groupes sont répartis à parts égales et je lis l’intervalle de confiance, pas seulement la p-value. »",
+      "question": "Comment menez-vous et interprétez-vous un test A/B ?",
+      "checks": "Comprenez-vous les statistiques d’une expérimentation et ses pièges ?",
+      "strong": "« Avant le lancement, je fixe la métrique, l’effet minimal et la taille d’échantillon. Je ne consulte pas les résultats en cours de route et je n’arrête pas le test avant son terme. Je vérifie que les groupes sont répartis à parts égales et je lis l’intervalle de confiance, pas seulement la p-value. »",
       "topic": "tests A/B et statistiques"
     },
     {
       "id": "dashboard",
       "kind": "professional",
-      "question": "Comment construisez-vous un tableau de bord pour un dirigeant ?",
-      "checks": "Pensez-vous aux décisions de l’utilisateur plutôt qu’au nombre de graphiques ?",
-      "strong": "« Je pars des questions auxquelles le dirigeant répond chaque semaine. Le premier écran montre 3 à 5 indicateurs clés avec leur tendance et leur objectif, le détail vient en dessous. Après la mise en ligne, je regarde quelles sections sont consultées et je retire le superflu. »",
+      "question": "Comment construisez-vous un tableau de bord pour un dirigeant ?",
+      "checks": "Pensez-vous aux décisions de l’utilisateur plutôt qu’au nombre de graphiques ?",
+      "strong": "« Je pars des questions auxquelles le dirigeant répond chaque semaine. Le premier écran montre 3 à 5 indicateurs clés avec leur tendance et leur objectif, le détail vient en dessous. Après la mise en ligne, je regarde quelles sections sont consultées et je retire le superflu. »",
       "topic": "BI et visualisation"
     },
     {
       "id": "insight",
       "kind": "experience",
       "question": "Racontez une analyse à la suite de laquelle l’entreprise a changé quelque chose.",
-      "checks": "Menez-vous l’analyse jusqu’à la décision et au résultat ?",
-      "strong": "« Une analyse a montré que 40 % des abandons à la commande survenaient à l’étape du choix de livraison sur mobile. J’ai présenté à l’équipe produit des enregistrements de sessions et un chiffrage des pertes. L’étape a été simplifiée et la conversion mobile a progressé de 6 %. »"
+      "checks": "Menez-vous l’analyse jusqu’à la décision et au résultat ?",
+      "strong": "« Une analyse a montré que 40 % des abandons à la commande survenaient à l’étape du choix de livraison sur mobile. J’ai présenté à l’équipe produit des enregistrements de sessions et un chiffrage des pertes. L’étape a été simplifiée et la conversion mobile a progressé de 6 %. »"
     },
     {
       "id": "python",
       "kind": "professional",
-      "question": "À quoi vous sert Python dans votre travail ?",
-      "checks": "Automatisez-vous les tâches répétitives et savez-vous traiter des données hors SQL ?",
-      "strong": "« Pandas pour nettoyer et fusionner des données de sources différentes, des rapports automatiques planifiés, des tests statistiques avec scipy. Un rapport hebdomadaire qui prenait une demi-journée à la main se génère désormais tout seul. »",
+      "question": "À quoi vous sert Python dans votre travail ?",
+      "checks": "Automatisez-vous les tâches répétitives et savez-vous traiter des données hors SQL ?",
+      "strong": "« Pandas pour nettoyer et fusionner des données de sources différentes, des rapports automatiques planifiés, des tests statistiques avec scipy. Un rapport hebdomadaire qui prenait une demi-journée à la main se génère désormais tout seul. »",
       "topic": "Python"
     },
     {
       "id": "explain",
       "kind": "experience",
-      "question": "Comment avez-vous expliqué un résultat à une personne sans bagage technique ?",
-      "checks": "Savez-vous parler le langage de la décision ?",
-      "strong": "« Je commence par la conclusion et la recommandation, puis une ou deux preuves sur un graphique, le détail en annexe. Au directeur commercial, je n’ai pas montré une régression, mais l’argent perdu à chaque jour de retard de réponse au client. »"
+      "question": "Comment avez-vous expliqué un résultat à une personne sans bagage technique ?",
+      "checks": "Savez-vous parler le langage de la décision ?",
+      "strong": "« Je commence par la conclusion et la recommandation, puis une ou deux preuves sur un graphique, le détail en annexe. Au directeur commercial, je n’ai pas montré une régression, mais l’argent perdu à chaque jour de retard de réponse au client. »"
     },
     {
       "id": "data-quality",
       "kind": "professional",
-      "question": "Comment contrôlez-vous la qualité des données avant une analyse ?",
-      "checks": "Évitez-vous de tirer des conclusions à partir de données fausses ?",
-      "strong": "« Je cherche les valeurs manquantes, les doublons, les valeurs aberrantes et je rapproche avec une source de référence, par exemple le chiffre d’affaires comptable. J’examine tout écart de plus de 1 % avant d’analyser et j’en note l’origine. »",
+      "question": "Comment contrôlez-vous la qualité des données avant une analyse ?",
+      "checks": "Évitez-vous de tirer des conclusions à partir de données fausses ?",
+      "strong": "« Je cherche les valeurs manquantes, les doublons, les valeurs aberrantes et je rapproche avec une source de référence, par exemple le chiffre d’affaires comptable. J’examine tout écart de plus de 1 % avant d’analyser et j’en note l’origine. »",
       "topic": "qualité des données"
     },
     {
       "id": "why-analytics",
       "kind": "motivation",
-      "question": "Pourquoi voulez-vous être analyste chez nous ?",
-      "checks": "Le domaine d’activité de l’entreprise vous intéresse-t-il ?",
-      "strong": "« Vous disposez de beaucoup de données sur le comportement des acheteurs et vous décidez à partir d’expérimentations. Je veux que mes analyses se traduisent directement en évolutions du produit, et chez vous c’est possible. »"
+      "question": "Pourquoi voulez-vous être analyste chez nous ?",
+      "checks": "Le domaine d’activité de l’entreprise vous intéresse-t-il ?",
+      "strong": "« Vous disposez de beaucoup de données sur le comportement des acheteurs et vous décidez à partir d’expérimentations. Je veux que mes analyses se traduisent directement en évolutions du produit, et chez vous c’est possible. »"
     },
     {
       "id": "salary",
       "kind": "money",
-      "question": "Quelles sont vos prétentions salariales ?",
-      "checks": "Connaissez-vous le marché et entrez-vous dans le budget ?",
-      "strong": "Une fourchette appuyée sur le marché et vos compétences : « À partir de X, dans les fourchettes publiées pour un analyste maîtrisant SQL, Python et l’expérimentation. »"
+      "question": "Quelles sont vos prétentions salariales ?",
+      "checks": "Connaissez-vous le marché et entrez-vous dans le budget ?",
+      "strong": "Une fourchette appuyée sur le marché et vos compétences : « À partir de X, dans les fourchettes publiées pour un analyste maîtrisant SQL, Python et l’expérimentation. »"
     },
     {
       "id": "excel",
       "kind": "professional",
-      "question": "Quand choisissez-vous Excel, et quand SQL ou Python ?",
-      "checks": "Adaptez-vous l’outil à la tâche ?",
-      "strong": "« Excel pour une vérification rapide sur un petit échantillon et pour un fichier que le métier modifiera lui-même. SQL quand les données sont en base et volumineuses. Python quand le calcul se répète ou demande des statistiques. »",
+      "question": "Quand choisissez-vous Excel, et quand SQL ou Python ?",
+      "checks": "Adaptez-vous l’outil à la tâche ?",
+      "strong": "« Excel pour une vérification rapide sur un petit échantillon et pour un fichier que le métier modifiera lui-même. SQL quand les données sont en base et volumineuses. Python quand le calcul se répète ou demande des statistiques. »",
       "topic": "Excel"
     },
     {
       "id": "cohorts",
       "kind": "professional",
-      "question": "Comment mesurez-vous la rétention des clients ?",
-      "checks": "Connaissez-vous l’analyse de cohortes ?",
-      "strong": "« Je répartis les utilisateurs en cohortes selon le mois du premier achat et je calcule la part de ceux qui reviennent chaque mois suivant. Je compare les cohortes avant et après les évolutions du produit. »",
+      "question": "Comment mesurez-vous la rétention des clients ?",
+      "checks": "Connaissez-vous l’analyse de cohortes ?",
+      "strong": "« Je répartis les utilisateurs en cohortes selon le mois du premier achat et je calcule la part de ceux qui reviennent chaque mois suivant. Je compare les cohortes avant et après les évolutions du produit. »",
       "topic": "analytics produit"
     },
     {
       "id": "priorities",
       "kind": "professional",
-      "question": "Cinq demandes arrivent en même temps. Dans quel ordre les traitez-vous ?",
-      "checks": "Reliez-vous les priorités à la valeur pour l’entreprise ?",
-      "strong": "« Je demande à chacun quelle décision dépend de la réponse et pour quand. D’abord ce qui touche au chiffre d’affaires ou bloque un lancement. Les demandes récurrentes deviennent un tableau de bord. »",
+      "question": "Cinq demandes arrivent en même temps. Dans quel ordre les traitez-vous ?",
+      "checks": "Reliez-vous les priorités à la valeur pour l’entreprise ?",
+      "strong": "« Je demande à chacun quelle décision dépend de la réponse et pour quand. D’abord ce qui touche au chiffre d’affaires ou bloque un lancement. Les demandes récurrentes deviennent un tableau de bord. »",
       "topic": "relation avec les demandeurs"
     },
     {
       "id": "model",
       "kind": "professional",
-      "question": "Avez-vous construit une prévision ou un modèle ? Comment en avez-vous vérifié la qualité ?",
-      "checks": "Comprenez-vous la validation sur un échantillon mis de côté ?",
-      "strong": "« Une prévision de la demande à une semaine. Le modèle a été entraîné sur l’historique jusqu’à une date de coupure, testé sur les huit dernières semaines et comparé à une prévision naïve reprenant la semaine précédente. Il a réduit l’erreur de 18 %. »",
+      "question": "Avez-vous construit une prévision ou un modèle ? Comment en avez-vous vérifié la qualité ?",
+      "checks": "Comprenez-vous la validation sur un échantillon mis de côté ?",
+      "strong": "« Une prévision de la demande à une semaine. Le modèle a été entraîné sur l’historique jusqu’à une date de coupure, testé sur les huit dernières semaines et comparé à une prévision naïve reprenant la semaine précédente. Il a réduit l’erreur de 18 %. »",
       "topic": "prévisions et modèles"
     },
     {
       "id": "unit-econ",
       "kind": "professional",
-      "question": "Comment calculez-vous les unit economics d’un produit ?",
-      "checks": "Comprenez-vous d’où vient l’argent de l’entreprise ?",
-      "strong": "« Je pars du revenu et des coûts variables par client, je calcule le coût d’acquisition par canal et la rentabilisation de chaque cohorte. Je montre à partir de quelle rétention un canal devient rentable. »"
+      "question": "Comment calculez-vous les unit economics d’un produit ?",
+      "checks": "Comprenez-vous d’où vient l’argent de l’entreprise ?",
+      "strong": "« Je pars du revenu et des coûts variables par client, je calcule le coût d’acquisition par canal et le retour sur investissement de chaque cohorte. Je montre à partir de quelle rétention un canal devient rentable. »"
     },
     {
       "id": "funnel",
       "kind": "professional",
-      "question": "Comment analysez-vous le tunnel d’un produit ?",
-      "checks": "Savez-vous trouver l’étape où les gens décrochent et expliquer pourquoi ?",
-      "strong": "« Je construis le tunnel à partir des événements et je compare les conversions par segment et par plateforme. J’examine la plus grosse perte avec des enregistrements de sessions et une enquête, puis je propose de tester une hypothèse. »"
+      "question": "Comment analysez-vous le tunnel d’un produit ?",
+      "checks": "Savez-vous trouver l’étape où les gens décrochent et expliquer pourquoi ?",
+      "strong": "« Je construis le tunnel à partir des événements et je compare les conversions par segment et par plateforme. J’examine la plus grosse perte avec des enregistrements de sessions et une enquête, puis je propose de tester une hypothèse. »"
     },
     {
       "id": "mistake",
       "kind": "experience",
       "question": "Parlez-moi d’une erreur dans une de vos analyses.",
-      "checks": "Reconnaissez-vous vos erreurs et comment les évitez-vous ensuite ?",
-      "strong": "« Un rapport de chiffre d’affaires comptait les remboursements en double et une décision a failli être prise sur de faux chiffres. J’ai trouvé l’erreur, je l’ai corrigée, j’ai prévenu mon responsable et ajouté au rapport un rapprochement avec la comptabilité. »"
+      "checks": "Reconnaissez-vous vos erreurs et comment les évitez-vous ensuite ?",
+      "strong": "« Un rapport de chiffre d’affaires comptait les remboursements en double et une décision a failli être prise sur de faux chiffres. J’ai trouvé l’erreur, je l’ai corrigée, j’ai prévenu mon responsable et ajouté au rapport un rapprochement avec la comptabilité. »"
     },
     {
       "id": "growth",
       "kind": "motivation",
-      "question": "Qu’aimeriez-vous apprendre au cours de l’année à venir ?",
-      "checks": "Avez-vous un plan de progression et est-il lié au poste ?",
-      "strong": "« Je veux approfondir l’expérimentation et l’analyse causale. Votre produit a beaucoup de trafic et une culture du test : ici, on peut le faire sur de vrais sujets. »"
+      "question": "Qu’aimeriez-vous apprendre au cours de l’année à venir ?",
+      "checks": "Avez-vous un plan de progression et est-il lié au poste ?",
+      "strong": "« Je veux approfondir l’expérimentation et l’analyse causale. Votre produit a beaucoup de trafic et une culture du test : ici, on peut le faire sur de vrais sujets. »"
     }
   ],
   "quiz": [
     {
-      "question": "« Un indicateur a chuté. Par quoi commencez-vous ? »",
+      "question": "« Un indicateur a chuté. Par quoi commencez-vous ? »",
       "options": [
         "J’annonce tout de suite à mon responsable que le produit s’est dégradé",
         "Je vérifie la collecte des données et les livraisons, puis je décompose la baisse par segment",
@@ -152,7 +152,7 @@
       "explain": "On écarte d’abord une erreur de données, puis on cherche le segment en baisse."
     },
     {
-      "question": "Au bout de trois jours, un test A/B montre une hausse significative. Que faites-vous ?",
+      "question": "Au bout de trois jours, un test A/B montre une hausse significative. Que faites-vous ?",
       "options": [
         "Je l’arrête et je déploie pour tout le monde",
         "J’attends la taille d’échantillon calculée à l’avance avant de conclure",
@@ -162,19 +162,19 @@
       "explain": "Regarder trop tôt augmente la part de faux positifs."
     },
     {
-      "question": "Comment commencer au mieux la présentation d’une analyse à un directeur ?",
+      "question": "Comment commencer au mieux la présentation d’une analyse à un directeur ?",
       "options": [
         "Par la méthode et les données",
         "Par la conclusion et la recommandation, le détail en annexe",
         "Par le graphique le plus complexe"
       ],
       "correct": 1,
-      "explain": "Le dirigeant a besoin d’une conclusion et d’une décision ; la méthode vient sur demande."
+      "explain": "Le dirigeant a besoin d’une conclusion et d’une décision ; la méthode vient sur demande."
     },
     {
-      "question": "« Parlez-moi de votre meilleure analyse. »",
+      "question": "« Parlez-moi de votre meilleure analyse. »",
       "options": [
-        "J’ai trouvé une étape avec 40 % d’abandons, elle a été simplifiée et la conversion mobile a progressé de 6 %",
+        "J’ai trouvé une étape avec 40 % d’abandons, elle a été simplifiée et la conversion mobile a progressé de 6 %",
         "J’ai créé beaucoup de tableaux de bord",
         "Je maîtrise bien SQL"
       ],
@@ -182,9 +182,9 @@
       "explain": "Une réponse forte montre le chemin des données jusqu’au changement et au résultat."
     },
     {
-      "question": "Les données contiennent 3 % de commandes en double. Que faites-vous ?",
+      "question": "Les données contiennent 3 % de commandes en double. Que faites-vous ?",
       "options": [
-        "Ce n’est pas grave, 3 % c’est peu",
+        "Ce n’est pas grave, 3 % c’est peu",
         "Je supprime toutes les lignes avec des valeurs manquantes",
         "Je cherche la cause des doublons, je les supprime par clé et je rapproche le total avec la source de référence"
       ],

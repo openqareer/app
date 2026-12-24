@@ -30,7 +30,7 @@
 "Мы получили запрос на сброс пароля. Ссылка действует один час и сработает только один раз.":["Nous avons reçu une demande de réinitialisation de votre mot de passe. Le lien est valable une heure et ne fonctionne qu’une fois."],\
 "Сброс пароля":["Réinitialiser le mot de passe"],\
 "Сброс пароля — OpenQareer":["Réinitialisez votre mot de passe OpenQareer"],\
-"Автопродление можно отключить в OpenQareer в разделе «Тарифы». При отмене доступ останется до конца оплаченного периода.":["Vous pouvez désactiver le renouvellement automatique dans OpenQareer, rubrique « Tarifs ». En cas d’annulation, vous gardez l’accès jusqu’à la fin de la période payée."],\
+"Автопродление можно отключить в OpenQareer в разделе «Подписка и оплата». При отмене доступ останется до конца оплаченного периода.":["Vous pouvez désactiver le renouvellement automatique dans OpenQareer, rubrique « Abonnement et paiement ». En cas d’annulation, vous gardez l’accès jusqu’à la fin de la période payée."],\
 "Здравствуйте.":["Bonjour,"],\
 "Списание за тариф {plan} {chargeAt}":["Paiement du tarif ",["plan"]," : ",["chargeAt"]],\
 "Списание за тариф {plan} запланировано на {chargeAt}. Сумма — {amount}.":["Le paiement du tarif ",["plan"]," est prévu le ",["chargeAt"],". Montant : ",["amount"],"."],\
@@ -56,6 +56,7 @@
 "Управление подпиской временно недоступно.":["Les réglages de l’abonnement sont temporairement indisponibles."],\
 "Управление тарифом временно недоступно.":["Les réglages des tarifs sont temporairement indisponibles."],\
 "Этот ключ уже использован для другого тарифа.":["Cette clé a déjà servi pour un autre tarif."],\
+"Оплата тарифа {plan}":["Paiement du tarif ",["plan"]],\
 "{feature}: доступно на тарифе {plan} и выше.":[["feature"]," : disponible à partir de ",["plan"],"."],\
 "Адаптация на новом месте":["Intégration dans un nouveau poste"],\
 "Ведение аккаунта и оптимизация профиля LinkedIn":["Profil LinkedIn et gestion du compte"],\
@@ -1382,6 +1383,7 @@
 "Проверьте интернет и попробуйте ещё раз.":["Vérifiez votre connexion et réessayez."],\
 "Регион":["Région"],\
 "Совпадение":["Compatibilité"],\
+"Среди свежих вакансий таких не нашлось":["Aucune parmi les offres récentes"],\
 "Узнать совпадение":["Voir ma compatibilité"],\
 "Формат":["Format"],\
 "Формат работы":["Format de travail"],\
@@ -3477,6 +3479,10 @@
 "{group} · новое место":[["group"]," · nouveau poste"],\
 "{group} · результаты":[["group"]," · résultats"],\
 "{group} · убрать":[["group"]," · à supprimer"],\
+"{named} и ещё {count}":[["named"]," et ",["count"]," de plus"],\
+"В «О себе» больше нет места, туда не вошло: {left}. Сократите раздел и напишите мне об этом ещё раз.":["La section « À propos » est pleine, ceci n’a pas pu y entrer : ",["left"],". Raccourcissez-la et reparlez-m’en."],\
+"В карточке больше нет места, в неё не вошло: {left}. Внесите эти правки и напишите мне об остальном ещё раз.":["La carte est pleine, ceci n’a pas pu y entrer : ",["left"],". Ajoutez ces modifications au profil et reparlez-moi du reste."],\
+"В описании проекта «{group}» больше нет места, туда не вошло: {left}. Сократите описание и напишите мне об этом ещё раз.":["La description de « ",["group"]," » est pleine, ceci n’a pas pu y entrer : ",["left"],". Raccourcissez-la et reparlez-m’en."],\
 "Пожелания":["Préférences"],\
 "Проекты":["Projets"],\
 "ИИ-консультант печатает":["Le coach IA est en train d’écrire"],\

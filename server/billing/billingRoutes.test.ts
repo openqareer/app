@@ -69,6 +69,9 @@ async function createBillingApp() {
     secureCookies: false,
     allowedOrigins: ['http://localhost:3000'],
     seedAccounts: [],
+    // Выбор языка кабинета открыт только по списку имён.
+    cabinetB640Usernames: ['billing.candidate'],
+    englishUsernames: ['billing.candidate'],
   };
   const gateway: RobokassaGateway = {
     testMode: true,
@@ -209,6 +212,28 @@ describe('candidate billing HTTP contract', () => {
     expect(retry.statusCode).toBe(200);
     expect(retry.json().data).toEqual(first.json().data);
     expect(gateway.createCheckout).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['ru', 'en'])('passes the %s cabinet language to the payment gateway', async (language) => {
+    const { app, gateway, authorization } = await createBillingApp();
+    const headers = { authorization, origin: 'http://localhost:3000' };
+    const saved = await app.inject({
+      method: 'PUT',
+      url: '/api/v1/account/interface-language',
+      headers,
+      payload: { language },
+    });
+    expect(saved.statusCode).toBe(200);
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/v1/candidate/billing/checkouts',
+      headers: { ...headers, 'idempotency-key': 'checkout-language-001' },
+      payload: { planId: 'basic', autoRenew: false },
+    });
+
+    expect(response.statusCode).toBe(201);
+    expect(gateway.createCheckout).toHaveBeenCalledWith(expect.objectContaining({ language }));
   });
 
   it('allows a past-due candidate to create a recurring checkout for the current plan', async () => {
@@ -422,6 +447,43 @@ describe('candidate billing HTTP contract', () => {
     } finally {
       database.close();
     }
+  });
+
+  it('B883: месяц кончился, списание ждёт — подписка видна и отключается, доступ не возвращается', async () => {
+    const { app, authorization, databasePath } = await createBillingApp();
+    const headers = { authorization, origin: 'http://localhost:3000' };
+    const summary = async () =>
+      (await app.inject({ method: 'GET', url: '/api/v1/candidate/billing', headers })).json().data;
+    expect(await summary()).toMatchObject({ currentPlan: 'free', subscription: null });
+    await app.inject({
+      method: 'POST',
+      url: '/api/v1/candidate/billing/checkouts',
+      headers: { ...headers, 'idempotency-key': 'checkout-basic-lapsed' },
+      payload: { planId: 'basic', autoRenew: true },
+    });
+    await app.inject({
+      method: 'POST',
+      url: '/api/v1/billing/robokassa/result',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      payload: new URLSearchParams({ OutSum: '990.000000', InvId: '1', SignatureValue: 'valid-signature' }).toString(),
+    });
+    const database = new DatabaseSync(databasePath);
+    try {
+      const ended = new Date(Date.now() - 60_000).toISOString();
+      database.prepare('UPDATE billing_subscriptions SET current_period_ends_at = ?, next_charge_at = ?').run(ended, ended);
+    } finally {
+      database.close();
+    }
+
+    expect(await summary()).toMatchObject({
+      currentPlan: 'free',
+      subscription: { planId: 'basic', autoRenew: true, renewalPrice: { priceCurrency: 'RUB', priceMinor: 99_000 } },
+    });
+    const canceled = await app.inject({
+      method: 'POST', url: '/api/v1/candidate/billing/subscription/cancel-renewal', headers,
+    });
+    expect(canceled.statusCode).toBe(200);
+    expect(await summary()).toMatchObject({ currentPlan: 'free', subscription: null });
   });
 
   it('starts one due child charge, retains the parent invoice, and waits for ResultURL before extending access', async () => {

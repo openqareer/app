@@ -44,5 +44,5 @@ export interface SyncWaveReport {
   readonly synced: number;
   readonly failed: readonly string[];
   readonly kept: number;
-  readonly skipped?: 'stopped' | 'memory' | 'keys' | 'busy';
+  readonly skipped?: 'stopped' | 'memory' | 'keys' | 'busy' | 'wal';
 }

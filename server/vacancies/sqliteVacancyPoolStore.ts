@@ -7,7 +7,8 @@ import {
 import { CITY_PLACES_SCHEMA } from './cityPlacesTable';
 import { withTextSalary } from './textSalary';
 import { readCompanyCatalogRows } from './catalogCompanySearch';
-import { readTitleRows } from './catalogTitleSearch';
+import { warmCatalogSearch } from './catalogSearchWarmup';
+import { readCompanyRows, readTitleRows } from './catalogTitleSearch';
 import { parsePlaceRow, type PlaceCountRow } from './conditionPlaceCounts';
 import { freshnessAnchorMs, VACANCY_POOL_INDEX_FIRST_SEEN_COLUMN } from './poolLiveness';
 /** B889: сколько строк списка просматривает страница с фильтром формата и зарплаты. */
@@ -264,7 +265,15 @@ import { placeDisplayName } from './catalogPlaceName';
 import { CLOSED_SELECTION_TTL_MS, memoizeClosedSelection } from './closedSelectionMemo';
 
 const CATALOG_TOTALS_SLICE_ROWS = 20_000;
-const CATALOG_ACTIVE_CLUSTERS_SQL = `SELECT coalesce(sum(json_extract(cluster_json, '$.status') = 'active'), 0) AS active FROM vacancy_clusters`;
+const CATALOG_ACTIVE_SLICE_SQL = `SELECT count(*) AS seen, max(rowid) AS last,
+              coalesce(sum(json_extract(cluster_json, '$.status') = 'active'), 0) AS active
+         FROM (SELECT rowid, cluster_json FROM vacancy_clusters
+                WHERE rowid > ? ORDER BY rowid LIMIT ?)`;
+interface ActiveSliceRow {
+  readonly seen: number;
+  readonly last: number | null;
+  readonly active: number;
+}
 export const TEXT_BACKFILL_MIN_ROOM_MB = 7 * 1024;
 const TEXT_NEED_SOURCES_TTL_MS = 60_000;
 const TEXT_SCANS_TURN_MS = 25;
@@ -298,6 +307,8 @@ const SNAPSHOT_READ_TIMEOUT_MS = 120_000;
 const SNAPSHOT_BUSY_WAIT = { waitMs: 60_000, maxWaiting: 32 } as const;
 
 export interface CatalogTotalsSliceOptions {
+  /** B878: окно счёта на файловой базе, в потоке чтения. */
+  readonly workerSliceRows?: number;
   readonly sliceRows?: number;
   readonly pause?: () => Promise<void>;
   readonly computedAt?: string;
@@ -1333,6 +1344,13 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     if (reader instanceof VacancyMatchReader) reader.warm();
     const snapshots = this.snapshotRowReader();
     if (snapshots instanceof VacancyMatchReader) snapshots.warm();
+  }
+
+  /** B918: прогрев дискового кэша под поиск по названию. */
+  async warmTitleSearch() {
+    // Таблицу фильтров создаёт первая запись вакансий; до неё читать нечего.
+    if (!this.hasCatalogFacets()) return { recent: 0, words: 0 };
+    return warmCatalogSearch(this.database);
   }
 
   /** An injected stand-in (tests) answers the snapshot reads too. */
@@ -3972,40 +3990,56 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     // B641 10.11: на проде первая порция держала цикл до 4,9 с, а свод мест в
     // конце — ещё ~2 с. На файловой базе оба чтения идут в своём потоке.
     if (this.database.location() && options.sliceRows === undefined) {
-      const [activeRows, listingRows, entryRows] = await Promise.all([
-        readInWorker<{ active: number }>(this.database, CATALOG_ACTIVE_CLUSTERS_SQL),
+      const [active, listingRows, entryRows] = await Promise.all([
+        this.countActiveClustersInWorker(options.workerSliceRows ?? CATALOG_TOTALS_SLICE_ROWS),
         readInWorker<CatalogListingRow>(this.database, CATALOG_LISTINGS_SQL()),
         readInWorker<{ n: number }>(this.database, CATALOG_ENTRIES_TOTAL_SQL()),
       ]);
       return this.writeCatalogTotals(
-        activeRows[0]?.active ?? 0,
+        active,
         observedAt,
         computedAt,
         listingRows.map(listingSummaryOf),
         entryRows[0]?.n ?? 0,
       );
     }
-    const slice = this.database.prepare(
-      `SELECT count(*) AS seen, max(rowid) AS last,
-              coalesce(sum(json_extract(cluster_json, '$.status') = 'active'), 0) AS active
-         FROM (SELECT rowid, cluster_json FROM vacancy_clusters
-                WHERE rowid > ? ORDER BY rowid LIMIT ?)`,
+    const slice = this.database.prepare(CATALOG_ACTIVE_SLICE_SQL);
+    const active = await this.countActiveClusters(
+      sliceRows,
+      (after) => slice.get(after, sliceRows) as unknown as ActiveSliceRow,
+      pause,
     );
-    let lastRowid = 0;
+    return this.writeCatalogTotals(active, observedAt, computedAt);
+  }
+
+  /** B878: окно — своё короткое чтение; одно на весь проход держало снимок 337–356 с, и WAL рос. */
+  private countActiveClustersInWorker(sliceRows: number): Promise<number> {
+    return this.countActiveClusters(sliceRows, async (after) => {
+      const params = [after, sliceRows];
+      const rows = await readInWorker<ActiveSliceRow>(
+        this.database,
+        CATALOG_ACTIVE_SLICE_SQL,
+        params,
+      );
+      return rows[0];
+    });
+  }
+
+  private async countActiveClusters(
+    sliceRows: number,
+    read: (after: number) => ActiveSliceRow | undefined | Promise<ActiveSliceRow | undefined>,
+    pause: () => Promise<void> = async () => undefined,
+  ): Promise<number> {
+    let after = 0;
     let active = 0;
     for (;;) {
-      const row = slice.get(lastRowid, sliceRows) as {
-        seen: number;
-        last: number | null;
-        active: number;
-      };
+      const row = await read(after);
+      if (!row || row.last === null) return active;
       active += row.active;
-      if (row.last === null) break;
-      lastRowid = row.last;
-      if (row.seen < sliceRows) break;
+      after = row.last;
+      if (row.seen < sliceRows) return active;
       await pause();
     }
-    return this.writeCatalogTotals(active, observedAt, computedAt);
   }
 
   private writeCatalogTotals(
@@ -4155,14 +4189,23 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     };
   }
 
-  /** B918: список с поиском по названию; формат, зарплату и компанию проверяет то же правило. */
-  private loadCatalogTitlePage(query: CatalogEntriesQuery): CatalogEntriesPage {
+  /**
+   * B918: список с поиском по названию (B928 — и компания в городах языка); формат, зарплату и
+   * компанию проверяет то же правило.
+   */
+  private loadCatalogSearchPage(query: CatalogEntriesQuery): CatalogEntriesPage {
     const limit = Math.max(1, Math.min(Math.trunc(query.limit), 500));
     if (!this.hasCatalogFacets()) return { items: [], total: 0 };
     const company = query.company?.trim().toLowerCase() || undefined;
-    const { rows, next } = readTitleRows(this.database, query, limit, (row) =>
-      facetRowMatches(row, query, company),
-    );
+    const accepts = (row: FacetRow) => facetRowMatches(row, query, company);
+    const { rows, next } = query.title
+      ? readTitleRows(this.database, query, limit, accepts)
+      : readCompanyRows(
+          this.database,
+          { ...query, scanCap: query.scanCap ?? FACET_SCAN_CAP },
+          limit,
+          accepts,
+        );
     const items = this.catalogEntriesByKeys(rows);
     return { items, total: items.length, ...(next ? { nextCursor: next } : {}) };
   }
@@ -4185,7 +4228,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   }
 
   loadCatalogEntriesPage(query: CatalogEntriesQuery): CatalogEntriesPage {
-    if (query.title) return this.loadCatalogTitlePage(query);
+    if (query.title || (query.company && query.places)) return this.loadCatalogSearchPage(query);
     if (query.format || query.salaryFrom !== undefined || query.company) {
       return this.loadCatalogFacetPage(query);
     }

@@ -18,9 +18,9 @@ import {
   isPaidPlan,
   PAY_PARAM,
   payUrl,
-  planPrice,
   receiptLine,
   renewalLine,
+  renewalPriceLine,
   renewsByHand,
   subscriptionLine,
   tierOf,
@@ -113,7 +113,7 @@ function RenewalConfirm({ open, line, busy, failed, onConfirm, onClose }: Confir
 function Renewal({ billing, load }: PartProps) {
   const [asking, setAsking] = useState(false);
   const { busy, failed, run } = useRequest();
-  const { subscription, currentPlan } = billing.summary;
+  const { subscription } = billing.summary;
   if (!subscription) return null;
   const cancel = () =>
     run(async () => {
@@ -123,9 +123,7 @@ function Renewal({ billing, load }: PartProps) {
     });
   const line = renewalLine(billing.summary);
   // B883: рядом с датой списания стоит сумма.
-  const price = subscription.autoRenew && subscription.nextChargeAt
-    ? planPrice(billing.summary, currentPlan)
-    : null;
+  const price = renewalPriceLine(billing.summary);
   return (
     <li className="set-row">
       <div className="set-l">
