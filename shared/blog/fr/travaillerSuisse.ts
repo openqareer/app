@@ -46,7 +46,7 @@ export const FR_TRAVAILLER_SUISSE: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Pour un contrat à durée indéterminée ou de plus d’un an, il est valable cinq ans. Pour un contrat de plus de trois mois et de moins d’un an, il dure autant que le contrat. Vous n’avez pas besoin de l’obtenir avant de chercher.',
+          text: 'Pour un contrat à durée indéterminée ou d’un an et plus, il est valable cinq ans. Pour un contrat de plus de trois mois et de moins d’un an, il dure autant que le contrat. Vous n’avez pas besoin de l’obtenir avant de chercher.',
         },
         {
           kind: 'paragraph',
