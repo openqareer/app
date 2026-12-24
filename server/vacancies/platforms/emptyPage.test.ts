@@ -24,7 +24,7 @@ function platform(
 ): PlatformPlan<Range, number> {
   return {
     roots: () => [[0, count]],
-    maxPages: 100,
+    maxPages: 200,
     pageDelayMs: 0,
     idOf: String,
     async readPage(_client, range, page) {
@@ -236,15 +236,19 @@ describe('пустая страница или счётчик 0 — обход �
           ? { total: 22 }
           : undefined;
       const store = memoryCursorStore();
-      await readPortion({
-        plan: platform(20, shrinking, halves),
-        store,
-        client: { pause: async () => {} } as unknown as FeedClient,
-        context: { observedAt: '2026-12-24T00:00:00.000Z', sourceName: 'Test' },
-        sourceId: SOURCE,
-        limits: DEFAULT_LIMITS,
-        now: () => Date.parse('2026-12-24T00:00:00.000Z'),
-      });
+      const plan = platform(20, shrinking, halves);
+      // Место обхода пишется в начале следующего опроса: второй опрос сохраняет первый обход.
+      for (let poll = 0; poll < 2; poll += 1) {
+        await readPortion({
+          plan,
+          store,
+          client: { pause: async () => {} } as unknown as FeedClient,
+          context: { observedAt: '2026-12-24T00:00:00.000Z', sourceName: 'Test' },
+          sourceId: SOURCE,
+          limits: DEFAULT_LIMITS,
+          now: () => Date.parse('2026-12-24T00:00:00.000Z'),
+        });
+      }
       expect(store.load(SOURCE)).toMatchObject({ dirty: false, baseline: 20 });
     });
 

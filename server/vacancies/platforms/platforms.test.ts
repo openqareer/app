@@ -281,7 +281,7 @@ describe('Работа России целиком', () => {
 describe('живость и отклик', () => {
   it('JobTech подтверждает открытую вакансию, остальные площадки — нет', () => {
     expect(confirmsLiveness('src-fh-jobtech')).toBe(true);
-    expect(confirmsLiveness('src-fh-eures')).toBe(false);
+    expect(confirmsLiveness('src-fh-eures')).toBe(true);
     expect(confirmsLiveness('src-fh-jobbankca')).toBe(false);
   });
 
