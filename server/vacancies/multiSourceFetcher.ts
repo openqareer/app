@@ -126,6 +126,7 @@ export function jsonSourceTimeoutMs(url: string): number {
   return isLargeBoard ? LARGE_BOARD_TIMEOUT_MS : JSON_SOURCE_TIMEOUT_MS;
 }
 const LINKEDIN_PAGE_TIMEOUT_MS = 20_000;
+const TRUDVSEM_API = 'https://opendata.trudvsem.ru/';
 
 const FETCH_HEADERS = {
   'User-Agent': 'Mozilla/5.0 (compatible; openqareer/1.0; +https://openqareer.com)',
@@ -14091,7 +14092,9 @@ async function fetchFirstPageOnce(
   try {
     return await fetchJsonPayload(request, fetchStealth);
   } catch (err) {
-    if (!isFirst || !isTimeoutError(err)) throw err;
+    // B886: молчащий API «Работы России» с повтором занимал место боковой полосы 94 с; один
+    // запрос укладывается в минуту.
+    if (!isFirst || !isTimeoutError(err) || request.url.startsWith(TRUDVSEM_API)) throw err;
     await pause();
     return fetchJsonPayload(request, fetchStealth);
   }

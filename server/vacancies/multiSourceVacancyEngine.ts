@@ -151,6 +151,7 @@ import {
   type ChannelTier,
 } from './syncWave';
 import { minutesSinceRead, SIDE_LANE_SOURCE_IDS, splitLanes } from './sideLane';
+import { emptyReading, noteEmptyReading } from './emptyReading';
 import { tallyStaleReasons, type StaleTally } from './staleReasons';
 import {
   WorkdayDescriptionBackfill,
@@ -186,6 +187,8 @@ export interface SourceReading {
   readonly dropObservedBefore?: string;
   /** Улов записан: читатель порций может запомнить место (перезапуск не вернёт назад). */
   readonly commit?: () => void;
+  /** Чтение пропустили мы сами (предохранитель): о площадке оно не говорит ничего. */
+  readonly skipped?: boolean;
 }
 
 export type SourceFetcher = (
@@ -264,6 +267,12 @@ export interface SourceSyncOutcome {
   /** Полоса площадок: минут с прошлого чтения, `null` — читается впервые. */
   readonly sinceMinutes?: number | null;
 }
+
+/** Что показала площадка и отказано ли в замене среза — для признака «чтение пустое». */
+const emptyOf = (fetched: readonly unknown[], written: { readonly replaceRefused?: unknown }) => ({
+  read: fetched.length,
+  refused: written.replaceRefused !== undefined,
+});
 
 export interface ReplaceRefusal {
   readonly existing: number;
@@ -650,6 +659,7 @@ export class MultiSourceVacancyEngine {
   private sideStarted: Promise<SourceSyncOutcome[]> = Promise.resolve([]);
   /** Крупные записи полосы идут по одной. */
   private sideWrites: Promise<unknown> = Promise.resolve();
+  private readonly skippedReadings = new Set<string>();
   private readonly laneAbortMs: number;
   private readonly signal?: AbortSignal;
   private readonly stopReadingGraceMs: number;
@@ -2334,6 +2344,8 @@ export class MultiSourceVacancyEngine {
     const partial = Array.isArray(reading) ? false : reading.partial;
     const dropObservedBefore = Array.isArray(reading) ? undefined : reading.dropObservedBefore;
     const commit = Array.isArray(reading) ? undefined : reading.commit;
+    if (!Array.isArray(reading) && reading.skipped) this.skippedReadings.add(source.id);
+    else this.skippedReadings.delete(source.id);
     // B934: запись в буфер короткая, поэтому идёт и при остановке — прочитанное не теряется.
     if (viaBuffer && !dropObservedBefore && this.queueReading(source, fetched, partial, nowMs)) {
       commit?.();
@@ -2457,7 +2469,8 @@ export class MultiSourceVacancyEngine {
     return {
       commit: () => {
         this.noteReading(source, fetched, readAtMs, result.newItems ?? 0);
-        this.settleReading(source, written.slice, readAtMs, !written.partial);
+        const unread = emptyOf(fetched, written);
+        this.settleReading(source, written.slice, readAtMs, !written.partial, unread);
       },
       finish: async () => {
         this.countReading(source, readAtMs, written);
@@ -2592,7 +2605,8 @@ export class MultiSourceVacancyEngine {
     const written = await this.writeReading(source, fetched, readingPartial, dropObservedBefore);
     // The clock of the run, so the next due check measures the same instant
     // the scheduler used rather than drifting against wall time.
-    this.settleReading(source, written.slice, nowMs, !written.partial);
+    const unread = this.skippedReadings.has(source.id) ? undefined : emptyOf(fetched, written);
+    this.settleReading(source, written.slice, nowMs, !written.partial, unread);
     this.countReading(source, nowMs, written);
     await this.finishReading(source, fetched, written, nowMs);
     const { freshFetched, replaceRefused } = written;
@@ -2689,15 +2703,19 @@ export class MultiSourceVacancyEngine {
     slice: { readonly total: number; readonly active: number },
     nowMs: number,
     complete: boolean,
+    unread?: { readonly read: number; readonly refused: boolean },
   ): void {
+    const empty = unread ? emptyReading({ ...unread, open: slice.active }) : false;
     source.lastSyncAt = new Date(nowMs).toISOString();
-    source.lastStatus = 'healthy';
-    source.lastErrorMessage = undefined;
+    source.lastStatus = empty ? 'degraded' : 'healthy';
+    source.lastErrorMessage = empty
+      ? noteEmptyReading(source.id, source.lastErrorMessage, slice.active)
+      : undefined;
     // Счётчик называет размер среза, а не размер одного чтения: после
     // частичного прохода «найдено 1 464» при 36 376 в пуле было бы неправдой.
     source.itemsFoundTotal = slice.total;
     source.itemsActiveTotal = slice.active;
-    this.persistSourceState(source, complete);
+    this.persistSourceState(source, complete && !empty);
   }
 
   private recordReading(source: VacancySourceConfig, nowMs: number, counts: ReadingCounts): void {
