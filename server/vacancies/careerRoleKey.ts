@@ -134,7 +134,20 @@ export function sameCareerRole(vacancyTitle: string, role: string): boolean {
   const title = withoutBracketed(vacancyTitle);
   if (titleMatchesRole(title, role) && !differentChiefs(title, role)) return true;
   const roleKey = careerRoleKey(role);
-  return roleKey !== null && careerRoleKey(title) === roleKey;
+  if (roleKey === null) return false;
+  return careerRoleKey(title) === roleKey || namesChief(vacancyTitle, roleKey);
+}
+
+/**
+ * B941: «Co-Founder / CTO» называет технического директора отдельной частью названия, а функцию
+ * по первым словам берут другую. «Field CTO» и «Chief of Staff to CTO» — не эта часть.
+ */
+function namesChief(vacancyTitle: string, roleKey: string): boolean {
+  return vacancyTitle
+    .replace(/\([^)]*\)/gu, ' ')
+    .split(/[/|]/u)
+    .map((part) => part.trim())
+    .some((part) => /^(?:cto|cio|coo)$/iu.test(part) && careerRoleKey(part) === roleKey);
 }
 
 /**
