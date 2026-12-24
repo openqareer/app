@@ -218,7 +218,7 @@ describe('PlacementBackfillTicker pause', () => {
         changed: 1,
         changedTotal: 1,
         duplicateSources: 0,
-        adoptedCompanies: 3,
+        releasedBoards: 0, adoptedCompanies: 3,
         ms: 1,
       };
     };
@@ -245,7 +245,7 @@ describe('PlacementBackfillTicker', () => {
         changed: 1,
         changedTotal: calls,
         duplicateSources: 0,
-        adoptedCompanies: 0,
+        releasedBoards: 0, adoptedCompanies: 0,
         ms: 40,
       };
     };
