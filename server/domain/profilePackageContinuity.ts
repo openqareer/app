@@ -203,6 +203,16 @@ function afterApplied(next: PackageLine, applied: PackageLine): PackageLine {
   return instead ? { ...next, aboutMode: 'paragraph', previous: applied.text } : next;
 }
 
+/** Новый результат из новой реплики с новыми словами: выключенный прежний его не прячет. */
+function saysMoreThan(next: PackageLine, old: PackageLine, told: ReadonlySet<string>): boolean {
+  if (next.kind !== 'result' && next.kind !== 'wish') return false;
+  const known = stems(old.text);
+  return (
+    marksOf(next).some((mark) => !told.has(mark)) &&
+    stems(next.text).some((stem) => !known.includes(stem))
+  );
+}
+
 /**
  * Раздел и место узнаются по одной общей фразе. Если к ним добавилось новое, внесённое минуту назад
  * его не прячет: строка остаётся включённой.
@@ -211,6 +221,7 @@ function continuedLine(
   next: PackageLine,
   matches: ReadonlyMap<string, Earlier>,
   all: readonly PackageLine[],
+  told: ReadonlySet<string>,
 ): PackageLine {
   const old = matches.get(next.id);
   if (!old) return next;
@@ -223,9 +234,10 @@ function continuedLine(
     // Место уже в профиле: под прежним именем оно не заведётся второй раз, а новые строки встанут в него.
     if (toldMore || all.some(fresh)) return { ...next, text: line.text, fields: line.fields };
   }
-  const { kept } = link;
-  if (kept?.text && extendsOwn(next, line))
-    return { ...next, ...link, kept: { ...kept, text: next.text } };
+  // Дополнение уже учло ручной текст и дописало или исправило его словами кандидата.
+  if (link.kept?.off && saysMoreThan(next, line, told)) return next;
+  if (next.kept?.text !== undefined)
+    return { ...next, ...link, kept: { ...link.kept, ...next.kept } };
   return { ...next, ...link };
 }
 
@@ -247,8 +259,9 @@ export function continueDecisions(
 ): ContinuedLines {
   const earlier = packages.flatMap(earlierLines);
   const { matches, taken } = matched(lines, earlier);
+  const told = new Set(earlier.flatMap(({ line }) => marksOf(line)));
   return {
-    lines: lines.map((line) => continuedLine(line, matches, lines)),
+    lines: lines.map((line) => continuedLine(line, matches, lines, told)),
     pastLines: earlier
       .filter((old) => !taken.has(old) && (old.link.continues ?? old.link.kept))
       .map(({ line, link }) => ({ ...line, ...link }))

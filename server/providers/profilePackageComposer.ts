@@ -1,5 +1,5 @@
 import OpenAI from 'openai';
-import type { CheckedContent } from '../domain/profilePackage';
+import type { CheckedContent, PackageLine } from '../domain/profilePackage';
 import { checkPackageOutput, type PackageCheck } from '../domain/profilePackageCheck';
 import {
   mergePackageOutputs,
@@ -7,12 +7,18 @@ import {
   packageLossMessage,
   packageOutputSchema,
   packageUserMessage,
-  PROFILE_PACKAGE_INSTRUCTIONS,
+  packageInstructions,
   PROFILE_PACKAGE_JSON_SCHEMA,
   restoredOutput,
   type PackageOutput,
 } from '../domain/profilePackagePrompt';
-import { lostFromCard, restoreCard, settledCard } from '../domain/profilePackageCard';
+import {
+  lostFromCard,
+  openInCard,
+  restoreCard,
+  settledCard,
+  withFirstNews,
+} from '../domain/profilePackageCard';
 import type { PackageRequest } from '../domain/profilePackageRequest';
 import { MODEL_CHAINS, resolveChain } from './modelChains';
 import { modelRegistry, type ProviderId } from './modelRegistry';
@@ -95,7 +101,7 @@ async function ask(
     {
       model: stage.model,
       messages: [
-        { role: 'system', content: PROFILE_PACKAGE_INSTRUCTIONS },
+        { role: 'system', content: packageInstructions(request) },
         { role: 'user', content: packageUserMessage(request) },
         ...followUp,
       ],
@@ -255,31 +261,47 @@ export class QueuedProfilePackageComposer implements ProfilePackageComposer {
     request: PackageRequest,
     { output, check: first }: CheckedOutput,
   ) {
-    const check = { ...first, content: settledCard(request, output, first.content) };
-    const plain = { content: check.content, refused: check.problems.length };
-    const losses = lostFromCard(request, output, check.content);
-    if (losses.length === 0) return { ...plain, costUsd: 0, calls: 0 };
-    let best = { output, check, losses };
+    const reviewed = (
+      answer: PackageOutput,
+      checked: PackageCheck,
+      told: readonly PackageLine[] = [],
+    ) => {
+      const settled = settledCard(request, answer, checked.content);
+      const check = { ...checked, content: withFirstNews(request, told, settled) };
+      const losses = lostFromCard(request, answer, check.content);
+      return { output: answer, check, losses, open: openInCard(request, answer, check.content) };
+    };
+    let best = reviewed(output, first);
+    const { losses, open } = best;
+    if (losses.length === 0 && open.length === 0) {
+      const { content, problems } = best.check;
+      return { content, refused: problems.length, costUsd: 0, calls: 0 };
+    }
     let costUsd = 0;
     try {
       const answer = await ask(stage, request, [
         { role: 'assistant', content: JSON.stringify(output) },
-        { role: 'user', content: packageLossMessage(request, losses) },
+        { role: 'user', content: packageLossMessage(request, losses, open) },
       ]);
       costUsd = answer.costUsd;
       if (answer.output) {
         const merged = restoredOutput(output, answer.output);
-        const again = checkPackageOutput(request, merged);
-        const checked = { ...again, content: settledCard(request, merged, again.content) };
-        const left = lostFromCard(request, merged, checked.content);
-        if (left.length < losses.length) best = { output: merged, check: checked, losses: left };
+        const next = reviewed(
+          merged,
+          checkPackageOutput(request, merged),
+          best.check.content.lines,
+        );
+        const fewer =
+          next.losses.length < losses.length ||
+          (next.losses.length === losses.length && next.open.length < open.length);
+        if (fewer) best = next;
       }
     } catch (error) {
       // Повтор не удался: потерянное вернут прежние строки.
       this.onStageFailure(stage.model, error);
     }
     return {
-      content: restoreCard(request, best.check.content, best.losses),
+      content: restoreCard(request, best.output, best.check.content, best.losses),
       refused: best.check.problems.length,
       costUsd,
       calls: 1,

@@ -41,6 +41,8 @@ const LANGUAGES = 'Localized the ordering app into six languages';
 const BAKERS = result('Trained 12 bakers', ['s2']);
 const FIRST = both(result(LAUNCH, ['s1'], ['e1.1']), BAKERS);
 
+const NOTHING = packageOutputSchema.parse({});
+
 const earlier = (answer: object = FIRST): PackageLine[] =>
   checkPackageOutput(ask(TOLD), packageOutputSchema.parse(answer)).content.lines;
 
@@ -108,7 +110,7 @@ describe('дополнение рассказа держится прежней 
 
   it('повтор вернул срок — остаётся его строка, лишних вызовов нет', async () => {
     const whole = result(
-      'Launched the ordering app in six languages, with the first version within one week',
+      'Launched the ordering app in six languages, shipping the first version within one week',
       ['s1', 's3'],
       ['e1.1'],
     );
@@ -116,7 +118,7 @@ describe('дополнение рассказа держится прежней 
     const { create, texts } = await continued(earlier(), [both(retold, BAKERS), whole]);
     expect(create).toHaveBeenCalledTimes(2);
     expect(texts.filter((text) => /ordering app/u.test(text))).toEqual([
-      'Launched the ordering app in six languages, with the first version within one week.',
+      'Launched the ordering app in six languages, shipping the first version within one week.',
     ]);
     const kept = await continued(earlier(), [both(FIRST, result(LANGUAGES, ['s3']))]);
     expect(askedForLoss(kept.create)).toBe(false);
@@ -173,37 +175,6 @@ describe('дополнение рассказа держится прежней 
     ]);
   });
 
-  it('исправление без пометки модели не возвращает прежнее число', async () => {
-    const answer = both(result(LAUNCH, ['s1'], ['e1.1']), result('Trained 14 bakers', ['s3']));
-    for (const fixed of ['Not 12 bakers but 14.', 'I was wrong, I trained 14 bakers.']) {
-      const { create, texts } = await continued(earlier(), [answer], fixed);
-      expect(askedForLoss(create)).toBe(false);
-      const asked = create.mock.calls.map(([{ messages }]) => messages.at(-1)!.content);
-      expect(asked.join('\n')).not.toContain(fixed.startsWith('Not') ? 'числа 12' : 'пропало');
-      expect(texts).toEqual([`${LAUNCH}.`, 'Trained 14 bakers.']);
-    }
-  });
-
-  it('обновлённый факт стоит один раз, даже если модель ничего не пометила', async () => {
-    const story = 'I cut the release cycle from 10 to 3 days. I trained 12 bakers.';
-    const cut = result('Cut the release cycle from 10 to 3 days', ['s1'], ['e1.1']);
-    const now = result('Cut the release cycle to 2 days', ['s3']);
-    const lines = checkPackageOutput(ask(story), packageOutputSchema.parse(both(cut, BAKERS)))
-      .content.lines;
-    const added = 'Now a release takes 2 days.';
-    const request = ask(`${story}\n${added}`, { card: packageCard([lines]), added });
-    // Модель вернула обе строки или только новую: остаётся новая, запись профиля меняет она же.
-    for (const answer of [both(cut, BAKERS, now), both(BAKERS, now)]) {
-      const { composer, create } = model([answer, answer, answer]);
-      const { content } = (await composer.compose(request))!;
-      expect(content.lines.map(({ text }) => text).sort()).toEqual([
-        'Cut the release cycle to 2 days.',
-        'Trained 12 bakers.',
-      ]);
-      expect(askedForLoss(create)).toBe(false);
-    }
-  });
-
   it('то же число о другом не скрывает потерю', async () => {
     const about = (text: string, from: string[]) => ({
       about: { mode: 'paragraph', paragraph: 'a1', text, from },
@@ -248,32 +219,6 @@ describe('дополнение рассказа держится прежней 
     expect(askedForLoss(create)).toBe(false);
   });
 
-  it('отменённое словами не возвращается, даже если модель ничего не пометила', async () => {
-    const added = 'Forget about the trained bakers, that never happened.';
-    const kept = result(LAUNCH, ['s1'], ['e1.1']);
-    const { create, texts } = await continued(earlier(), [kept, kept, kept], added);
-    expect(texts).toEqual([`${LAUNCH}.`]);
-    expect(askedForLoss(create)).toBe(false);
-    // Ссылка на реплику из нетронутой прежней строки новым фактом её не делает.
-    const cited = result(LAUNCH, ['s1', 's3'], ['e1.1']);
-    expect((await continued(earlier(), [cited, cited, cited], added)).texts).toEqual([
-      `${LAUNCH}.`,
-    ]);
-    // Назвала отменённой и тут же вернула: слова кандидата важнее.
-    const again = {
-      ...both(kept, BAKERS),
-      outdated: packageCard([earlier()])
-        .filter(({ line }) => /bakers/u.test(line.text))
-        .map(({ key }) => ({ key, from: ['s3'] })),
-    };
-    expect((await continued(earlier(), [again, again, again], added)).texts).toEqual([
-      `${LAUNCH}.`,
-    ]);
-    // Реплика о другом прежнюю строку не отменяет.
-    const other = await continued(earlier(), [kept, kept, kept], 'Thanks a lot, looks good.');
-    expect(other.texts).toContain('Trained 12 bakers.');
-  });
-
   it('вернувшаяся строка не попадает под предел пакета: уступает последний навык', () => {
     const card = packageCard([earlier()]);
     const request = ask(`${TOLD}\n${ADDED}`, { card, added: ADDED });
@@ -284,7 +229,9 @@ describe('дополнение рассказа держится прежней 
       kind: 'skill' as const,
       text: `Skill ${index + 1}`,
     }));
-    const { lines } = restoreCard(request, { lines: skills }, [{ card: card[0]!, missing: [] }]);
+    const { lines } = restoreCard(request, NOTHING, { lines: skills }, [
+      { card: card[0]!, missing: [] },
+    ]);
     expect(lines).toHaveLength(PROFILE_PACKAGE_MAX_LINES);
     expect(lines.map(({ text }) => text)).toContain(line.text);
     expect(lines.map(({ text }) => text)).not.toContain(`Skill ${PROFILE_PACKAGE_MAX_LINES}`);
@@ -344,17 +291,6 @@ describe('дополнение рассказа держится прежней 
     expect(packageCard([off as PackageLine[]])).toEqual([]);
   });
 
-  it('исправленный кандидатом факт потерей не считается', async () => {
-    const fixed = 'I was wrong, I trained 14 bakers.';
-    const answer = {
-      ...both(result(LAUNCH, ['s1'], ['e1.1']), result('Trained 14 bakers', ['s3'])),
-      outdated: [{ key: 'd2', from: ['s3'] }],
-    };
-    const { create, texts } = await continued(earlier(), [answer], fixed);
-    expect(create.mock.calls.length).toBeLessThanOrEqual(2);
-    expect(texts).toEqual([`${LAUNCH}.`, 'Trained 14 bakers.']);
-  });
-
   it('абзац «О себе» возвращается целиком, дополнение встаёт после него', async () => {
     const about = (text: string, from: string[]) => ({
       about: { mode: 'paragraph', paragraph: 'a1', text, from },
@@ -370,5 +306,338 @@ describe('дополнение рассказа держится прежней 
     expect(next.lines.filter(({ kind }) => kind === 'about').map(({ text }) => text)).toEqual([
       `${old} The app works in six languages.`,
     ]);
+  });
+
+  const about = (text: string, from: string[]) => ({
+    about: { mode: 'paragraph', paragraph: 'a1', text, from },
+  });
+  /** Прежняя карточка из одной фразы, реплика и ответ модели на неё. */
+  async function added(story: string, old: object, reply: string, answer: object, own?: string) {
+    const lines = checkPackageOutput(ask(story), packageOutputSchema.parse(old)).content.lines;
+    const [first, ...rest] = lines as [PackageLine, ...PackageLine[]];
+    const card = packageCard([own ? [{ ...first, kept: { text: own } }, ...rest] : lines]);
+    const { composer, create } = model([answer, answer, answer]);
+    const request = ask(`${story}\n${reply}`, { card, added: reply });
+    const { content } = (await composer.compose(request))!;
+    return { texts: content.lines.map(({ text }) => text).sort(), lines: content.lines, create };
+  }
+
+  it.each([
+    [
+      'I hired 10 engineers.',
+      'Hired 10 engineers.',
+      'Then I hired 5 engineers.',
+      'Hired 5 engineers.',
+    ],
+    [
+      'I trained 12 bakers.',
+      'Trained 12 bakers.',
+      'Later I trained 5 bakers.',
+      'Trained 5 bakers.',
+    ],
+    [
+      'I grew sales in Boston by 40%.',
+      'Grew sales in Boston by 40%.',
+      'I grew sales by 15%.',
+      'Grew sales by 15%.',
+    ],
+    [
+      'I cut the build to 5 minutes.',
+      'Cut the build to 5 minutes.',
+      'Now the build takes 2 minutes.',
+      'Cut the build to 2 minutes.',
+    ],
+  ])('без названной замены стоят обе: %s', async (story, old, reply, next) => {
+    const [was, now] = [result(old, ['s1']), result(next, ['s2'])];
+    for (const answer of [both(was, now), now]) {
+      expect((await added(story, was, reply, answer)).texts).toEqual([old, next].sort());
+    }
+  });
+
+  it('пропущенная моделью строка возвращается, похвала её не отменяет', async () => {
+    for (const story of ['I trained 12 bakers.', 'I trained the bakers of the city.']) {
+      const text = story.replace('I trained', 'Trained');
+      const { texts } = await added(
+        story,
+        result(text, ['s1']),
+        'The bakers loved it.',
+        about('Product lead for bakery tools, loved by bakers.', ['s1', 's2']),
+      );
+      expect(texts).toContain(text);
+    }
+  });
+
+  it.each([
+    ['5 minutes', '2 minutes'],
+    ['5%', '2%'],
+    ['5 hours', '1 hour'],
+    ['10 to 3 days', '2 days'],
+  ])('названная замена оставляет одну строку: %s → %s', async (before, after) => {
+    const story = `I cut the build to ${before}.`;
+    const was = result(`Cut the build to ${before}`, ['s1'], ['e1.1']);
+    const now = result(`Cut the build to ${after}`, ['s2']);
+    const quote = `the build is ${after}`;
+    const outdated = [
+      { key: 'd1', was: `Cut the build to ${before}`, quote, now: `the build to ${after}` },
+    ];
+    for (const answer of [both(was, now), now]) {
+      const { texts, lines, create } = await added(story, was, `Now ${quote}.`, {
+        ...answer,
+        outdated,
+      });
+      expect(texts).toEqual([`Cut the build to ${after}.`]);
+      expect(askedForLoss(create)).toBe(false);
+      expect(lines[0]!.replacesMemoryIds ?? ['m1']).toEqual(['m1']);
+    }
+  });
+
+  it('отмену называет модель, неверная ссылка ничего не отменяет', async () => {
+    const launch = result(LAUNCH, ['s1'], ['e1.1']);
+    const reply = 'Forget about the trained bakers, that never happened.';
+    const link = { key: 'd2', was: 'Trained 12 bakers.', quote: 'that never happened', now: '' };
+    const gone = await continued(earlier(), [{ ...both(launch, BAKERS), outdated: [link] }], reply);
+    expect(gone.texts).toEqual([`${LAUNCH}.`]);
+    const wrong = [
+      { ...link, quote: 'I never trained anyone' },
+      { ...link, was: 'Trained 14 bakers.' },
+      { ...link, key: 'd9' },
+      { ...link, now: 'Trained 40 cooks' },
+    ];
+    for (const item of wrong) {
+      const answer = { ...launch, outdated: [item] };
+      const { texts } = await continued(earlier(), [answer, answer, answer], reply);
+      expect(texts).toContain('Trained 12 bakers.');
+    }
+  });
+
+  it('отмена одного факта не уносит остальные из той же строки', async () => {
+    const story = 'I trained 12 bakers and cut waste by 35%.';
+    const old = result('Trained 12 bakers and cut waste by 35%', ['s1']);
+    const outdated = [
+      { key: 'd1', was: 'Trained 12 bakers', quote: 'Forget the training', now: '' },
+    ];
+    const { texts } = await added(story, old, 'Forget the training.', {
+      ...about('Product lead for bakery tools.', ['s1']),
+      outdated,
+    });
+    expect(texts).toContain('Trained 12 bakers and cut waste by 35%.');
+    const rest = { ...result('Cut waste by 35%', ['s1']), outdated };
+    expect((await added(story, old, 'Forget the training.', rest)).texts).toEqual([
+      'Cut waste by 35%.',
+    ]);
+  });
+
+  it('после текста, поправленного рукой, встаёт и новое без числа, заменённое уходит', async () => {
+    const story = 'I lead bakery tools.';
+    const old = about('Product lead for bakery tools and apps.', ['s1']);
+    const mentor = about('Product lead for bakery tools and apps. Mentors new bakers.', [
+      's1',
+      's2',
+    ]);
+    const first = await added(story, old, 'I also mentor new bakers.', mentor, 'I love bread.');
+    expect(first.texts).toEqual(['I love bread. Mentors new bakers.']);
+
+    const reply = 'Now a release takes 2 days.';
+    const next = about('Product lead for bakery tools and apps. Releases within 2 days.', [
+      's1',
+      's2',
+    ]);
+    const own = 'Release in 5 days. I love bread.';
+    const outdated = [
+      {
+        key: 'd1',
+        was: 'Release in 5 days',
+        quote: 'a release takes 2 days',
+        now: 'Releases within 2 days',
+      },
+    ];
+    const second = await added(story, old, reply, { ...next, outdated }, own);
+    expect(second.texts).toEqual(['I love bread. Releases within 2 days.']);
+    const unnamed = await added(story, old, reply, next, own);
+    expect(unnamed.texts).toEqual([`${own} Releases within 2 days.`]);
+  });
+
+  it('пропущенную реплику и старое число в ручном тексте переспрашивает один раз', async () => {
+    const story = 'I cut the release to 5 days.';
+    const release = result('Cut the release to 5 days', ['s1']);
+    const old = { ...release, ...about('Product lead for bakery tools and apps.', ['s1']) };
+    const own = 'Release in 5 days.';
+    const kept = await added(story, old, 'I also mentor new bakers.', old, own);
+    expect(kept.create.mock.calls.at(-1)![0].messages.at(-1)!.content).toContain(
+      's2 «I also mentor new bakers.» не вошло',
+    );
+    const quote = 'a release takes 2 days';
+    const now = result('Cut the release to 2 days', ['s2']);
+    const outdated = [{ key: 'd2', was: 'to 5 days', quote, now: 'to 2 days' }];
+    const stale = { ...now, ...about(own, ['s1']), outdated };
+    const next = await added(story, old, `Now ${quote}.`, stale, own);
+    const last = next.create.mock.calls.at(-1)![0].messages.at(-1)!.content;
+    expect(last).toContain('d1 «Release in 5 days.»: здесь ещё стоит «to 5 days»');
+    expect(next.texts).toEqual(['Cut the release to 2 days.', own]);
+  });
+
+  it('слово или число, которых новая строка не назвала, держат прежнюю', async () => {
+    const story = 'I trained 12 bakers in Boston.';
+    const old = result('Trained 12 bakers in Boston', ['s1']);
+    const outdated = [{ key: 'd1', was: '12', quote: 'not 12 but 14', now: '14' }];
+    const answer = { ...result('Trained 14 bakers', ['s2']), outdated };
+    expect((await added(story, old, 'It was not 12 but 14.', answer)).texts).toEqual([
+      'Trained 12 bakers in Boston.',
+      'Trained 14 bakers.',
+    ]);
+
+    const two = both(
+      result('Mentored couriers of 12 bakers', ['s1']),
+      result('Ran tasting panels with 12 bakers', ['s1']),
+    );
+    const coached = result('Coached the 12 bakers', ['s1']);
+    const merged = await added('I mentor couriers and run panels, 12 bakers.', two, ADDED, coached);
+    expect(merged.texts).toContain('Mentored couriers of 12 bakers.');
+    expect(merged.texts).toContain('Ran tasting panels with 12 bakers.');
+  });
+
+  it('повтор вернул потерянное и забыл новое — остаётся и то и другое', async () => {
+    const story = 'I trained 12 bakers. I had a team of 8.';
+    const team = (size: number, from: string[]) => ({ size, from });
+    const card = (size: number, from: string[], text: string, own: string[]) => ({
+      places: [{ place: 'e1', lines: [], team: team(size, from) }],
+      ...about(text, own),
+    });
+    const old = card(8, ['s2'], 'Product lead for bakery tools, training 12 bakers.', ['s1']);
+    const first = card(15, ['s3'], 'Product lead for bakery tools. Mentors couriers.', [
+      's1',
+      's3',
+    ]);
+    const lines = checkPackageOutput(ask(story), packageOutputSchema.parse(old)).content.lines;
+    const reply = 'Now the team is 15 and I mentor couriers.';
+    const { composer } = model([first, old, old]);
+    const request = ask(`${story}\n${reply}`, { card: packageCard([lines]), added: reply });
+    const { content } = (await composer.compose(request))!;
+    const text = content.lines.map((line) => line.text).join('\n');
+    expect(text).toContain('training 12 bakers');
+    expect(text).toContain('Mentors couriers.');
+    expect(content.lines.find(({ kind }) => kind === 'teamSize')?.text).toBe('15');
+  });
+
+  it('повтор дал прежний текст с ключом новой реплики — новое не потеряно', async () => {
+    const story = 'I had a team of 8.';
+    const team = (size: number, from: string[]) => ({
+      places: [{ place: 'e1', lines: [], team: { size, from } }],
+    });
+    const tale = (text: string, size: number, from: string[]) => ({
+      ...team(size, from),
+      ...about(text, from),
+      wishes: [{ text: 'Remote work', kind: 'preference', from: ['s1'] }],
+    });
+    const old = tale('Product lead for bakery tools.', 8, ['s1']);
+    const first = {
+      ...tale('Product lead for bakery tools. Mentors couriers.', 15, ['s1', 's2']),
+      wishes: [],
+    };
+    const again = tale('Product lead for bakery tools.', 8, ['s1', 's2']);
+    const lines = checkPackageOutput(ask(story), packageOutputSchema.parse(old)).content.lines;
+    const reply = 'Now the team is 15 and I mentor couriers.';
+    const { composer } = model([first, again, again]);
+    const request = ask(`${story}\n${reply}`, { card: packageCard([lines]), added: reply });
+    const { content } = (await composer.compose(request))!;
+    expect(content.lines.find(({ kind }) => kind === 'about')?.text).toContain('Mentors couriers.');
+    expect(content.lines.find(({ kind }) => kind === 'teamSize')?.text).toBe('15');
+  });
+
+  it('строка карточки не уступает длинной, которой в карточке нет', async () => {
+    const { texts } = await added(
+      'I trained 12 bakers and I also trained 12 bakers and couriers in Boston.',
+      result('Trained 12 bakers', ['s1']),
+      ADDED,
+      both(
+        result('Trained 12 bakers and couriers in Boston', ['s1']),
+        result('Trained 12 bakers', ['s1']),
+      ),
+    );
+    expect(texts).toContain('Trained 12 bakers.');
+  });
+
+  it('замена без слов исправления не принимается, число без строки переспрашивается', async () => {
+    const story = 'I trained 12 bakers.';
+    const old = result('Trained 12 bakers', ['s1']);
+    const reply = 'Later I trained 5 bakers.';
+    const outdated = [{ key: 'd1', was: '12', quote: 'I trained 5 bakers', now: '5' }];
+    const next = { ...result('Trained 5 bakers', ['s2']), outdated };
+    expect((await added(story, old, reply, next)).texts).toEqual([
+      'Trained 12 bakers.',
+      'Trained 5 bakers.',
+    ]);
+
+    const skill = { ...old, skills: [{ name: 'Staff training', from: ['s1', 's2'] }] };
+    const lines = checkPackageOutput(ask(story), packageOutputSchema.parse(old)).content.lines;
+    const { composer } = model([skill, result('Trained 5 bakers', ['s2'])]);
+    const request = ask(`${story}\n${reply}`, { card: packageCard([lines]), added: reply });
+    const { content } = (await composer.compose(request))!;
+    expect(content.lines.map(({ text }) => text)).toContain('Trained 5 bakers.');
+  });
+
+  it('выключенная строка не прячет новый факт из новой реплики', async () => {
+    const [launch, bakers] = earlier();
+    const off = [launch!, { ...bakers!, kept: { off: true as const } }] as PackageLine[];
+    const next = both(
+      result(LAUNCH, ['s1'], ['e1.1']),
+      result('Trained 12 bakers for the night shift', ['s3']),
+    );
+    const { lines } = await continued(
+      off,
+      [next, next, next],
+      'Later 12 bakers for the night shift.',
+    );
+    expect(lines.find(({ text }) => /night/u.test(text))?.kept?.off).toBeUndefined();
+  });
+
+  it('должность и даты нового места пересказ не стирает, реплика дополняет', async () => {
+    const story = 'I opened my own bakery Crumb in 2021 as its owner and baker. I sold 300 loaves.';
+    const crumb = (extra: object) => ({
+      places: [
+        {
+          ...{ place: 'new1', new: { title: 'Owner', employer: 'Crumb', from: ['s1'], ...extra } },
+          lines: [{ text: 'Sold 300 loaves', from: ['s2'] }],
+        },
+      ],
+    });
+    const old = crumb({ start: '2021', current: true });
+    const { lines } = await added(story, old, ADDED, crumb({ title: 'Baker' }));
+    expect(lines.find(({ kind }) => kind === 'place')).toMatchObject({
+      ...{ text: 'Owner · Crumb', fields: { title: 'Owner', startDate: '2021', current: true } },
+    });
+    const later = await added(
+      story,
+      crumb({ start: '2021', current: true }),
+      'I closed it in 2023.',
+      crumb({ start: '2021', end: '2023', from: ['s1', 's3'] }),
+    );
+    const { fields } = later.lines.find(({ kind }) => kind === 'place')!;
+    expect(fields).toMatchObject({ startDate: '2021', endDate: '2023' });
+    expect(fields?.current).toBeUndefined();
+  });
+
+  it('противоположное дело теми же словами прежнего не стирает', async () => {
+    const { texts } = await added(
+      'I opened the Boston bakery.',
+      result('Opened the Boston bakery', ['s1']),
+      'I also sold the Boston bakery later.',
+      result('Sold the Boston bakery', ['s1', 's2']),
+    );
+    expect(texts).toEqual(['Opened the Boston bakery.', 'Sold the Boston bakery.']);
+  });
+
+  it('строка, целиком стоящая внутри соседней, второй раз не выводится', async () => {
+    const story = 'I trained 12 bakers.';
+    const { texts } = await added(
+      story,
+      result('Trained 12 bakers', ['s1']),
+      'It was for the night shift, too.',
+      both(
+        result('Trained 12 bakers', ['s1']),
+        result('Trained 12 bakers for the night shift', ['s1', 's2']),
+      ),
+    );
+    expect(texts).toEqual(['Trained 12 bakers for the night shift.']);
   });
 });
