@@ -27,7 +27,7 @@ export const FR_PHOTO_CV: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Mettre le CV en page sans tableau ni image',
     href: '/signup',
@@ -104,9 +104,9 @@ export const FR_PHOTO_CV: LocalizedGuide = {
       ],
       action: {
         label: 'Vérifier l’ordre de lecture du CV',
-        href: '/signup',
-        note: 'Le service relit le texte extrait du fichier et signale ce qui manque.',
-        signedIn: true,
+        href: '/fr/tools/resume',
+        note: 'Sans inscription, l’éditeur vérifie la structure, les dates et le format pour les ATS, et compare votre CV à une offre.',
+        signedIn: false,
       },
     },
     {

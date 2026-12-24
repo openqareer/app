@@ -20,13 +20,13 @@ export const FR_PORTAGE_SALARIAL: LocalizedGuide = {
       rows: [
         ['Statut', 'Salarié', 'Indépendant'],
         ['Démarches', 'La société s’en charge', 'À votre charge'],
-        ['Reste à vivre', 'Plus faible à chiffre égal', 'Plus élevé'],
+        ['Revenu net', 'Plus faible à chiffre d’affaires égal', 'Plus élevé'],
         ['Chômage', 'Cotisations versées', 'Pas de cotisation'],
       ],
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Repérer des missions proches de votre métier',
     href: '/signup',
@@ -61,7 +61,7 @@ export const FR_PORTAGE_SALARIAL: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Le salaire brut mensuel ne peut pas être inférieur à 2 517,13 € pour un temps plein, hors accord de branche. La branche fixe ses propres montants : 2 288,30 € pour un salarié junior, 2 451,75 € pour un senior, et 2 778,65 € au forfait jours.',
+          text: 'Pour un temps plein, la rémunération brute mensuelle totale ne peut pas être inférieure à 2 517,13 €. Ce total réunit le salaire garanti pendant les missions et une réserve financière de 10 % pour les périodes sans mission. Le salaire garanti, qui comprend les congés payés et la prime d’apport d’affaires de 5 %, est de 2 288,30 € pour un junior, 2 451,75 € pour un senior et 2 778,65 € au forfait jours.',
           sourceIds: ['port'],
         },
         {

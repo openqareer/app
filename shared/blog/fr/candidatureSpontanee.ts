@@ -13,7 +13,7 @@ export const FR_CANDIDATURE_SPONTANEE: LocalizedGuide = {
   eyebrow: 'Candidature',
   lead: 'Une candidature spontanée arrive sans être attendue. Elle doit donc dire dès l’objet pourquoi quelqu’un a intérêt à l’ouvrir.',
   short: {
-    text: 'Choisissez une entreprise où votre métier existe et cherchez le nom du responsable. Écrivez huit lignes : ce que vous faites, une preuve, le lien avec eux, une demande simple. Joignez le CV. Relancez une fois au bout de dix jours. Dix envois préparés valent mieux que cent copies.',
+    text: 'Choisissez une entreprise où votre métier existe et cherchez le nom du responsable. Écrivez huit lignes : ce que vous faites, une preuve, le lien avec eux, une demande simple. Joignez le CV. Relancez une fois au bout de dix jours. Dix envois préparés valent mieux que cent copies identiques.',
     table: {
       caption: 'Un objet qui donne envie d’ouvrir',
       head: ['À éviter', 'Mieux'],
@@ -25,7 +25,7 @@ export const FR_CANDIDATURE_SPONTANEE: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Ajuster le CV à l’entreprise visée',
     href: '/signup',
@@ -73,7 +73,7 @@ export const FR_CANDIDATURE_SPONTANEE: LocalizedGuide = {
         {
           kind: 'example',
           title: 'Métier manuel, petite entreprise',
-          text: 'Objet : Couvreur zingueur, libre au 1er mars\n\nBonjour Monsieur Le Goff,\nJe suis couvreur depuis neuf ans, ardoise et zinc. J’ai refait la toiture de l’école de Plouay avec l’équipe Morvan.\nJe déménage à Quimper en février et votre camion est sur la moitié des chantiers de ma rue.\nAvez-vous besoin de bras au printemps ? Je peux passer un matin avant 8 h. 06 00 00 00 00.',
+          text: 'Objet : Couvreur zingueur, libre au 1er mars\n\nBonjour Monsieur Le Goff,\nJe suis couvreur depuis neuf ans, ardoise et zinc. J’ai refait la toiture de l’école de Plouay avec l’équipe Morvan.\nJe déménage à Quimper en février et on voit votre camion sur la moitié des chantiers de ma rue.\nAvez-vous besoin de bras au printemps ? Je peux passer un matin avant 8 h. 06 00 00 00 00.',
           why: 'Une réalisation que le gérant peut aller voir.',
         },
         {

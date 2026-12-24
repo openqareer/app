@@ -26,7 +26,7 @@ export const FR_CENTRES_INTERET: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Choisir ce qui mérite une ligne',
     href: '/signup',
@@ -106,7 +106,7 @@ export const FR_CENTRES_INTERET: LocalizedGuide = {
       action: {
         label: 'Relire le CV avec les yeux du recruteur',
         href: '/signup',
-        note: 'Les lignes qui n’apportent rien à l’offre ressortent à la comparaison.',
+        note: 'La comparaison avec l’offre fait ressortir les lignes qui n’apportent rien.',
         signedIn: true,
       },
     },

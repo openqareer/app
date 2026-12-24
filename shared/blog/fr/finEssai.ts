@@ -26,11 +26,11 @@ export const FR_FIN_ESSAI: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Reprendre la recherche sans attendre',
     href: '/signup',
-    note: 'Les offres parues depuis votre embauche sont là, avec les points de votre profil qui correspondent.',
+    note: 'Les offres récentes s’affichent avec les points de votre profil qui correspondent.',
     signedIn: true,
   },
   sections: [
@@ -116,8 +116,8 @@ export const FR_FIN_ESSAI: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Si l’employeur rompt, vous pouvez être indemnisé à condition d’avoir travaillé assez : au moins six mois sur les 24 derniers mois, tous employeurs confondus. Si vous aviez démissionné de votre emploi précédent, demandez à France Travail comment cette démission compte.',
-          sourceIds: ['are'],
+          text: 'Si l’employeur rompt, vous pouvez être indemnisé à condition d’avoir travaillé assez : en règle générale au moins six mois sur les 24 derniers mois (36 pour les seniors), tous employeurs confondus. Pour une première ouverture de droits, cinq mois suffisent si le contrat prend fin depuis le 1er avril 2026. Si vous aviez démissionné de votre emploi précédent, demandez à France Travail comment cette démission compte.',
+          sourceIds: ['are', 'primo'],
         },
       ],
     },
@@ -169,6 +169,13 @@ export const FR_FIN_ESSAI: LocalizedGuide = {
       publisher: 'Service Public',
       url: 'https://www.service-public.gouv.fr/particuliers/vosdroits/F14860',
       date: '2026-12-21',
+    },
+    {
+      id: 'primo',
+      title: 'Une condition d’accès assouplie pour les primo-entrants',
+      publisher: 'Unédic',
+      url: 'https://www.unedic.org/actualites/assurance-chomage-une-condition-dacces-assouplie-pour-les-primo-entrants',
+      date: '2026-12-24',
     },
   ],
   related: ['demission-et-chomage', 'trou-dans-le-cv', 'questions-a-poser-en-entretien'],
