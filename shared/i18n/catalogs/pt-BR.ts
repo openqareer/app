@@ -1744,6 +1744,8 @@
 "Проверка на сайте":["Verificação no site"],\
 "Оценка OpenQareer":["Estimativa do OpenQareer"],\
 "Оценка OpenQareer, {date}":["Estimativa do OpenQareer, ",["date"]],\
+"до {money}":["até ",["money"]],\
+"от {money}":["a partir de ",["money"]],\
 "Free навсегда":["Free para sempre"],\
 "OpenQareer — на главную":["OpenQareer, início"],\
 "site.faq":["Perguntas"],\
@@ -2927,7 +2929,7 @@
 "Как посчитано":["Como é calculado"],\
 "Роль по опыту":["Cargo pela sua experiência"],\
 "В офисе":["Presencial"],\
-"Деньги от, ₽ в месяц на руки":["Pagamento mínimo, ₽ por mês, líquido"],\
+"Деньги от, {currency} в месяц на руки":["Mínimo, ",["currency"]," por mês líquidos"],\
 "Карьера":["Carreira"],\
 "Не сохранилось.":["Não foi possível salvar."],\
 "Не указано":["Não adicionado"],\
@@ -2981,7 +2983,7 @@
 "Прибавка":["Aumento"],\
 "Проверить навык":["Verificar habilidade"],\
 "Роль не сохранилась. Попробуйте ещё раз.":["Não foi possível salvar o cargo. Tente de novo."],\
-"Сейчас {amount} ₽":["Agora ₽",["amount"]],\
+"Сейчас {amount}":["Atualmente ",["amount"]],\
 "Собираем шаги к цели":["Reunindo os passos até a meta"],\
 "Цель":["Meta"],\
 "цель выбрана {day}":["meta definida em ",["day"]],\
@@ -4595,7 +4597,7 @@
 "Только компании из подборки":["Só empresas das suas vagas recomendadas"],\
 "Масштаб":["Zoom"],\
 "Фото профиля, обрезка кругом":["Foto do perfil, cortada em círculo"],\
-"Доход сейчас, ₽ в месяц на руки":["Renda atual, ₽ por mês, líquida"],\
+"Доход сейчас, {currency} в месяц на руки":["Renda atual, ",["currency"]," por mês líquidos"],\
 "Только число":["Somente números"],\
 "Готовые резюме":["Seus currículos"],\
 "Ещё {more}":["Mais ",["more"]],\
@@ -4639,7 +4641,7 @@
 "{current} ₽ в месяц":["₽",["current"]," por mês"],\
 "Видите только вы.":["Só você vê isto."],\
 "видно только вам":["só você vê isto"],\
-"Доход сейчас, ₽ в месяц":["Renda atual, ₽ por mês"],\
+"Доход сейчас, {currency} в месяц":["Renda atual, ",["currency"]," por mês"],\
 "Место работы не сохранилось.":["O emprego não foi salvo."],\
 "Место работы сохранено":["Emprego salvo"],\
 "Новое место работы":["Novo emprego"],\
@@ -5515,11 +5517,9 @@
 "{money} по курсу ЦБ на {day}":[["money"]," pelo câmbio de ",["day"]],\
 "Ваши ожидания выше: здесь платят до {sum}.":["Sua expectativa é maior: esta vaga paga até ",["sum"],"."],\
 "Ваши ожидания: от {amount}":["Sua expectativa: a partir de ",["amount"]],\
-"до {money}":["até ",["money"]],\
 "до вычета налога":["antes dos impostos"],\
 "Можно просить от {sum}.":["Você pode pedir ",["sum"]," ou mais."],\
 "на руки":["após impostos"],\
-"от {money}":["a partir de ",["money"]],\
 "Рынок роли в {city}: {range}":["Mercado para o cargo em ",["city"],": ",["range"]],\
 "Рынок роли: {range}":["Mercado para o cargo: ",["range"]],\
 "Работодатель снял её {day}.":["O empregador a retirou em ",["day"],"."],\
@@ -5796,6 +5796,7 @@
 "По этой вакансии уже есть отклик":["Você já tem uma candidatura para esta vaga"],\
 "Запись не началась":["A gravação não começou"],\
 "Не удалось распознать запись":["Não foi possível reconhecer a gravação"],\
+"Зарплата от, {currency} в месяц":["Salário a partir de, ",["currency"]," por mês"],\
 "Сервер не подтвердил решение. Попробуйте ещё раз.":["Não foi possível confirmar que a alteração foi salva. Tente de novo."],\
 "вилка не считается":["ainda sem faixa"],\
 "до {max} тыс. ₽":["até ₽",["max"]," mil"],\

@@ -1,4 +1,5 @@
 import { interfaceLocale, t } from '../../../shared/i18n/t';
+import { DECIMAL_BELOW } from '../../../shared/marketSalaryEstimate';
 import type { CurrencyRates } from '../../../shared/currencyRates';
 import { shownSalaryPeriod, type SalaryPeriod } from '../../../shared/monthlyRubSalary';
 import type { MatchedVacancyItem } from '../coach/cabinetTypes';
@@ -19,11 +20,12 @@ function currencyCode(currency?: string): string {
   return (currency ?? '').trim().toLowerCase();
 }
 
-/** `450000` → `450` (тысячи). */
-function thousandsAmount(amount: number): string {
-  return new Intl.NumberFormat(interfaceLocale(), { maximumFractionDigits: 0 }).format(
-    amount / 1000,
-  );
+/** `450000` → `450` (тысячи). Небольшая сумма в валюте — с долей: «2,4», не «2» (B935). */
+function thousandsAmount(amount: number, currency?: string): string {
+  const small = amount < DECIMAL_BELOW && !ROUBLE.has(currencyCode(currency));
+  return new Intl.NumberFormat(interfaceLocale(), {
+    maximumFractionDigits: small ? 1 : 0,
+  }).format(amount / 1000);
 }
 
 /** «450–600 тыс. ₽», «$190–240 тыс.», «5 000 тыс. JPY» — как деньги в макете 4. */
@@ -46,22 +48,17 @@ export function formatCompensationCompact(salary: Salary): string {
     return t('не указана');
   }
   if (Math.max(salary.from ?? 0, salary.to ?? 0) < THOUSAND) return plainCompensation(salary);
-  // Himalayas отдаёт одну сумму как from = to: «€500–500 тыс.» читается как ошибка (29.10).
-  if (salary.from !== undefined && salary.from === salary.to) {
-    return withCurrency(thousandsAmount(salary.from), salary.currency);
+  const [from, to] = [salary.from, salary.to].map((amount) =>
+    amount === undefined ? undefined : thousandsAmount(amount, salary.currency),
+  );
+  if (from !== undefined && to !== undefined) {
+    // Himalayas отдаёт одну сумму как from = to: «€500–500 тыс.» читается как ошибка (29.10).
+    return withCurrency(from === to ? from : `${from}–${to}`, salary.currency);
   }
-  if (salary.from !== undefined && salary.to !== undefined) {
-    return withCurrency(
-      `${thousandsAmount(salary.from)}–${thousandsAmount(salary.to)}`,
-      salary.currency,
-    );
+  if (from !== undefined) {
+    return t('от {value}', { value: withCurrency(from, salary.currency) });
   }
-  if (salary.from !== undefined) {
-    return t('от {value}', { value: withCurrency(thousandsAmount(salary.from), salary.currency) });
-  }
-  return t('до {value}', {
-    value: withCurrency(thousandsAmount(salary.to as number), salary.currency),
-  });
+  return t('до {value}', { value: withCurrency(to as string, salary.currency) });
 }
 
 const PERIOD_WORDS: Readonly<Record<SalaryPeriod, string>> = {

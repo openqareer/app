@@ -6988,6 +6988,14 @@ msgid "Оценка OpenQareer, {date}"
 msgstr "OpenQareer estimate, {date}"
 
 #. js-lingui-explicit-id
+msgid "до {money}"
+msgstr "up to {money}"
+
+#. js-lingui-explicit-id
+msgid "от {money}"
+msgstr "from {money}"
+
+#. js-lingui-explicit-id
 msgid "Free навсегда"
 msgstr "Free forever"
 
@@ -11720,8 +11728,8 @@ msgid "В офисе"
 msgstr "On-site"
 
 #. js-lingui-explicit-id
-msgid "Деньги от, ₽ в месяц на руки"
-msgstr "Minimum pay, ₽ a month after tax"
+msgid "Деньги от, {currency} в месяц на руки"
+msgstr "Minimum pay, {currency} a month after tax"
 
 #. js-lingui-explicit-id
 msgid "Карьера"
@@ -11936,8 +11944,8 @@ msgid "Роль не сохранилась. Попробуйте ещё раз.
 msgstr "Couldn’t save the role. Try again."
 
 #. js-lingui-explicit-id
-msgid "Сейчас {amount} ₽"
-msgstr "Now ₽{amount}"
+msgid "Сейчас {amount}"
+msgstr "Now {amount}"
 
 #. js-lingui-explicit-id
 msgid "Собираем шаги к цели"
@@ -18392,8 +18400,8 @@ msgid "Фото профиля, обрезка кругом"
 msgstr "Profile photo, cropped to a circle"
 
 #. js-lingui-explicit-id
-msgid "Доход сейчас, ₽ в месяц на руки"
-msgstr "Current income, ₽ a month after tax"
+msgid "Доход сейчас, {currency} в месяц на руки"
+msgstr "Current income, {currency} a month after tax"
 
 #. js-lingui-explicit-id
 msgid "Только число"
@@ -18568,8 +18576,8 @@ msgid "видно только вам"
 msgstr "only you can see this"
 
 #. js-lingui-explicit-id
-msgid "Доход сейчас, ₽ в месяц"
-msgstr "Current income, ₽ a month"
+msgid "Доход сейчас, {currency} в месяц"
+msgstr "Current income, {currency} a month"
 
 #. js-lingui-explicit-id
 msgid "Место работы не сохранилось."
@@ -22072,10 +22080,6 @@ msgid "Ваши ожидания: от {amount}"
 msgstr "Your target: from {amount}"
 
 #. js-lingui-explicit-id
-msgid "до {money}"
-msgstr "up to {money}"
-
-#. js-lingui-explicit-id
 msgid "до вычета налога"
 msgstr "before tax"
 
@@ -22086,10 +22090,6 @@ msgstr "You can ask for {sum} or more."
 #. js-lingui-explicit-id
 msgid "на руки"
 msgstr "after tax"
-
-#. js-lingui-explicit-id
-msgid "от {money}"
-msgstr "from {money}"
 
 #. js-lingui-explicit-id
 msgid "Рынок роли в {city}: {range}"
@@ -23194,6 +23194,10 @@ msgstr "Recording didn’t start"
 #. js-lingui-explicit-id
 msgid "Не удалось распознать запись"
 msgstr "Couldn’t recognize the recording"
+
+#. js-lingui-explicit-id
+msgid "Зарплата от, {currency} в месяц"
+msgstr "Minimum pay, {currency} a month"
 
 #. js-lingui-explicit-id
 msgid "Сервер не подтвердил решение. Попробуйте ещё раз."
