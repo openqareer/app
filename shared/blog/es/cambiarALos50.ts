@@ -33,7 +33,7 @@ export const ES_CAMBIAR_A_LOS_50: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Ver qué puestos admite tu experiencia',
     href: '/signup',
@@ -79,7 +79,7 @@ export const ES_CAMBIAR_A_LOS_50: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Añade una herramienta actual que uses de verdad. Quita la duda de si te manejas con lo digital mejor que cualquier adjetivo.',
+          text: 'Añade una herramienta actual que uses de verdad. Despeja mejor que cualquier adjetivo la duda de si te manejas con lo digital.',
         },
         {
           kind: 'links',
@@ -145,7 +145,7 @@ export const ES_CAMBIAR_A_LOS_50: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Si llevas al menos doce meses en paro e inscrito dentro de los últimos dieciocho, la empresa que te haga un contrato indefinido puede tener una bonificación de 128 euros al mes durante tres años cuando tienes 45 o más. No la pides tú, pero puedes mencionarla.',
+          text: 'Si has estado en paro e inscrito al menos doce de los últimos dieciocho meses, la empresa que te haga un contrato indefinido puede tener una bonificación de 128 euros al mes durante tres años cuando tienes 45 o más. No la pides tú, pero puedes mencionarla.',
           sourceIds: ['rdl1'],
         },
         {
