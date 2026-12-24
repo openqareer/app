@@ -1,4 +1,5 @@
 import { probeVacancyLinks, type LinkProbe } from './linkLivenessProbe';
+import { closesByPageOnly, pageRemovalEnabled, strictClosureProbe } from './pageConfirmedRemoval';
 import { memoryGoneStore, type GoneStore } from './platforms/goneStore';
 import { confirmsLiveness, WALK_HELD_SOURCE_IDS } from './poolLiveness';
 import { TRUST_EVERY_PAGE, type PageEvidence } from './pageGoneTrust';
@@ -15,6 +16,8 @@ import type { VacancyLink, VacancyPoolStore } from './vacancyPoolStore';
 export const UNSEEN_PROBE_AFTER_MS = 24 * 60 * 60 * 1000;
 /** Одна и та же ссылка с ответом «неизвестно» спрашивается не чаще раза в 6 ч. */
 export const UNSEEN_REPROBE_MS = 6 * 60 * 60 * 1000;
+/** B911: открытая страница пропавшей из списка спрашивается снова не раньше чем через столько. */
+export const PAGE_OPEN_REPROBE_MS = 3 * 24 * 60 * 60 * 1000;
 /** Ссылок за такт. */
 export const UNSEEN_PROBE_LIMIT = 100;
 /** Ссылок одного источника за такт: чужой сервер не нагружается, молчащий не занимает весь такт. */
@@ -156,15 +159,27 @@ export async function checkUnseenLinks(
   // Забытые отметки не копятся: дольше срока повтора они ни на что не влияют.
   for (const [id, at] of walk.askedAt) if (nowMs - at >= UNSEEN_REPROBE_MS) walk.askedAt.delete(id);
   due.forEach((link) => walk.askedAt.set(link.id, nowMs));
-  const { census, goneVacancyIds, openVacancyIds } = await probeVacancyLinks(due, probe, {
+  const strict = strictClosureProbe(probe);
+  const byPage = new Set(
+    due.filter((link) => closesByPageOnly(sourceOf.get(link.id)!)).map((link) => link.url),
+  );
+  const ask: LinkProbe = (url) => (byPage.has(url) ? strict(url) : probe(url));
+  const removal = pageRemovalEnabled();
+  const { census, goneVacancyIds, openVacancyIds } = await probeVacancyLinks(due, ask, {
     sample: due.length,
     concurrency: UNSEEN_CONCURRENCY,
     nowMs,
     opened: (ids) => ids.forEach((id) => evidence.opened(sourceOf.get(id)!, id, nowMs)),
     mayRetire: (id) =>
-      evidence.mayRetire(sourceOf.get(id)!, id, nowMs) && confirmedGone(walk, sourceOf.get(id)!, id, nowMs),
+      (removal || !closesByPageOnly(sourceOf.get(id)!)) &&
+      evidence.mayRetire(sourceOf.get(id)!, id, nowMs) &&
+      confirmedGone(walk, sourceOf.get(id)!, id, nowMs),
   });
   openVacancyIds.forEach((id) => walk.goneOnce.delete(id));
+  // B911: открытую, но пропавшую из списка, не открываем каждые сутки.
+  openVacancyIds
+    .filter((id) => closesByPageOnly(sourceOf.get(id)!))
+    .forEach((id) => walk.askedAt.set(id, nowMs + PAGE_OPEN_REPROBE_MS));
   walk.goneOnce.flush();
   if (goneVacancyIds.length > 0) pool.markExpired(goneVacancyIds, census.checkedAt);
   pool.markSeen(openVacancyIds, nowMs);
