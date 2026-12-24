@@ -738,13 +738,14 @@
 "Начните вход в приложении заново.":["Vuelve a empezar el inicio de sesión en la aplicación."],\
 "Не удалось войти. Попробуйте ещё раз.":["No se pudo iniciar sesión. Inténtalo de nuevo."],\
 "Переписка не прочиталась.":["No se pudieron leer los mensajes."],\
+"Отклик не найден.":["No se encontró la candidatura."],\
+"Отправленный отклик не удаляется. Его можно убрать в архив.":["Una candidatura enviada no se elimina. Puede moverla al archivo."],\
 "Интервью не найдено.":["No se encontró la entrevista."],\
 "Заметка не найдена.":["No se encontró la nota."],\
 "Для следующего шага нужен текст":["Escribe el texto del siguiente paso"],\
 "Для смены статуса нужен статус":["Elige un estado"],\
 "Количество записей изменилось после предпросмотра":["El número de elementos cambió después de la vista previa"],\
 "Метка не найдена.":["No se encontró la etiqueta."],\
-"Отклик не найден.":["No se encontró la candidatura."],\
 "Период задан в обратном порядке":["La fecha de fin es anterior a la de inicio"],\
 "Список компаний временно недоступен.":["La lista de empresas no está disponible por ahora."],\
 "Очередь изменилась. Обновите экран и попробуйте ещё раз.":["Tu lista ha cambiado. Actualiza la página e inténtalo de nuevo."],\
@@ -4907,6 +4908,9 @@
 "С таким статусом компаний нет":["No hay empresas con este estado"],\
 "хочу":["objetivo"],\
 "Число вакансий появится, когда подборка догрузится.":["El número de ofertas aparecerá cuando terminen de cargarse tus ofertas recomendadas."],\
+"«{name}» и вся его история исчезнут навсегда.":["«",["name"],"» y todo su historial se eliminarán para siempre."],\
+"Не получилось удалить. Повторите.":["No se pudo eliminar. Inténtelo de nuevo."],\
+"Удалить отклик?":["¿Eliminar la candidatura?"],\
 "{count, plural, one {# отказ} few {# отказа} many {# отказов} other {# отказа}}: что поправить":[["count","plural",{"one":["#"," rechazo"],"other":["#"," rechazos"]}],": qué corregir"],\
 "{offer, plural, one {Оффер} few {Оффера} many {Офферов} other {Оффера}}":[["offer","plural",{"one":["Oferta de trabajo"],"other":["Ofertas de trabajo"]}]],\
 "Автоотклики считаются отдельно: в эти числа не входят {sent, plural, one {# автоотклик} few {# автоотклика} many {# автооткликов} other {# автоотклика}} и {answers, plural, one {# ответ} few {# ответа} many {# ответов} other {# ответа}} на них.":["Las candidaturas automáticas se cuentan aparte. Estas cifras no incluyen ",["sent","plural",{"one":["#"," candidatura automática"],"other":["#"," candidaturas automáticas"]}]," ni ",["answers","plural",{"one":["#"," respuesta"],"other":["#"," respuestas"]}]," a ellas."],\

@@ -90,6 +90,7 @@ export interface ApplicationTrackerMethods
   recordVacancyApplication(candidateId: string, input: VacancyApplicationInput): VacancyApplication;
   listApplications(candidateId: string, options?: ReadApplicationOptions): ApplicationView[];
   getApplication(candidateId: string, applicationId: string): ApplicationView | null;
+  deleteApplication(candidateId: string, applicationId: string): void;
   findSentApplication(candidateId: string, lookup: SentLookup): string | null;
   createApplication(
     candidateId: string,
@@ -257,9 +258,13 @@ function createApplicationMutationMethods(
   requireCandidate: RequireCandidate,
 ): Pick<
   ApplicationTrackerMethods,
-  'patchApplication' | 'restoreApplication' | 'archiveClosedVacancy' | 'linkedMaterialId'
+  'patchApplication' | 'restoreApplication' | 'archiveClosedVacancy' | 'linkedMaterialId' | 'deleteApplication'
 > {
   return {
+    deleteApplication(candidateId, applicationId) {
+      requireCandidate(candidateId);
+      tracker.delete(candidateId, applicationId);
+    },
     archiveClosedVacancy(candidateId, applicationId) {
       requireCandidate(candidateId);
       tracker.archiveClosedVacancy(candidateId, applicationId);

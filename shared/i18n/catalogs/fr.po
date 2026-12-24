@@ -2964,6 +2964,14 @@ msgid "Переписка не прочиталась."
 msgstr "Impossible de lire les messages."
 
 #. js-lingui-explicit-id
+msgid "Отклик не найден."
+msgstr "Candidature introuvable."
+
+#. js-lingui-explicit-id
+msgid "Отправленный отклик не удаляется. Его можно убрать в архив."
+msgstr "Une candidature envoyée ne se supprime pas. Vous pouvez l’archiver."
+
+#. js-lingui-explicit-id
 msgid "Интервью не найдено."
 msgstr "Entretien introuvable."
 
@@ -2986,10 +2994,6 @@ msgstr "Le nombre d’éléments a changé après l’aperçu"
 #. js-lingui-explicit-id
 msgid "Метка не найдена."
 msgstr "Étiquette introuvable."
-
-#. js-lingui-explicit-id
-msgid "Отклик не найден."
-msgstr "Candidature introuvable."
 
 #. js-lingui-explicit-id
 msgid "Период задан в обратном порядке"
@@ -19638,6 +19642,18 @@ msgstr "cible"
 #. js-lingui-explicit-id
 msgid "Число вакансий появится, когда подборка догрузится."
 msgstr "Le nombre d’offres s’affichera une fois vos offres recommandées chargées."
+
+#. js-lingui-explicit-id
+msgid "«{name}» и вся его история исчезнут навсегда."
+msgstr "« {name} » et tout son historique seront supprimés définitivement."
+
+#. js-lingui-explicit-id
+msgid "Не получилось удалить. Повторите."
+msgstr "Impossible de supprimer. Réessayez."
+
+#. js-lingui-explicit-id
+msgid "Удалить отклик?"
+msgstr "Supprimer la candidature ?"
 
 #. js-lingui-explicit-id
 msgid "{count, plural, one {# отказ} few {# отказа} many {# отказов} other {# отказа}}: что поправить"

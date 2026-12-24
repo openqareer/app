@@ -168,6 +168,10 @@ export class ApplicationTrackerController {
     return this.toView(application, { archiveStaleDays });
   }
 
+  delete(candidateId: string, applicationId: string): void {
+    this.applications.delete(candidateId, applicationId);
+  }
+
   restoreFromArchive(
     candidateId: string,
     applicationId: string,

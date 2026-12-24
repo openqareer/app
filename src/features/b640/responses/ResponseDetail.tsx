@@ -21,6 +21,7 @@ import { useApplyConsents } from './useApplyConsents';
 import { useSentMessages } from './useSentMessages';
 import { actionPath } from './ResponsesTable';
 import { ChatBlock, hasChatBlock } from './ChatBlock';
+import { DeleteResponse } from './DeleteResponse';
 import { InterviewActions } from './InterviewActions';
 import { useRecordingLine } from './useRecordingLine';
 import {
@@ -321,6 +322,8 @@ export interface ResponseDetailProps {
   readonly titleId: string;
   /** Отклик изменился на сервере: обновить строку списка. */
   readonly onChanged: (next: ApplicationView) => void;
+  /** B943: кандидат удалил ручную запись — убрать строку из списка. */
+  readonly onDeleted: (applicationId: string) => void;
   /** Меняется, когда приложение прочитало чат отклика заново. */
   readonly chatStamp?: string;
   readonly onChatSeen?: (applicationId: string) => void;
@@ -438,6 +441,7 @@ export function ResponseDetail(props: ResponseDetailProps) {
       {application.vacancy?.company ? (
         <ResponseHiring company={application.vacancy.company} />
       ) : null}
+      <DeleteResponse application={application} onDeleted={props.onDeleted} />
     </>
   );
 }

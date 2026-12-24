@@ -712,6 +712,7 @@ export interface CandidateStore extends ConsultantHistoryMethods, NativeSourceCo
   listApplications(candidateId: string, options?: ReadApplicationOptions): ApplicationView[];
 
   getApplication(candidateId: string, applicationId: string): ApplicationView | null;
+  deleteApplication(candidateId: string, applicationId: string): void;
 
   findSentApplication(candidateId: string, lookup: import('../domain/sentApplication').SentLookup): string | null;
 
