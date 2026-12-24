@@ -1,5 +1,6 @@
 import { probeVacancyLinks, type LinkProbe } from './linkLivenessProbe';
-import { WALK_HELD_SOURCE_IDS } from './poolLiveness';
+import { memoryGoneStore, type GoneStore } from './platforms/goneStore';
+import { confirmsLiveness, WALK_HELD_SOURCE_IDS } from './poolLiveness';
 import { TRUST_EVERY_PAGE, type PageEvidence } from './pageGoneTrust';
 import type { VacancyLink, VacancyPoolStore } from './vacancyPoolStore';
 
@@ -27,12 +28,12 @@ const UNSEEN_CONCURRENCY = 4;
 /** Память обхода: когда спрашивали ссылку и с какого источника продолжать. */
 export class UnseenLinkWalk {
   readonly askedAt = new Map<string, number>();
-  /** Вакансии, чья карточка один раз ответила «нет»: снимает только второй такой ответ подряд. */
-  readonly goneOnce = new Set<string>();
   /** Начало случайное: после перезапуска обход не проходит одно и то же начало списка. */
   constructor(
     public position = Math.floor(Math.random() * Number.MAX_SAFE_INTEGER),
     readonly random: () => number = Math.random,
+    /** Первые «нет» карточек площадок: снимает только второй такой ответ подряд. */
+    readonly goneOnce: GoneStore = memoryGoneStore(),
   ) {}
 }
 
@@ -102,15 +103,31 @@ export interface UnseenLinkResult extends UnseenLinkReport {
  * свой поток проверок вне общей очереди, и один ответ «нет» ещё не снимает.
  */
 const PLATFORM_SOURCES: ReadonlySet<string> = new Set(WALK_HELD_SOURCE_IDS);
-/** Карточек площадки за такт (такт 15 мин): 2 400 в сутки, каждая — раз в сутки-двое. */
+/** Карточек площадки за такт (такт 15 мин): 2 400 в сутки. EURES — каждая раз в сутки, JobTech — раз в 20 суток. */
 export const UNSEEN_PER_PLATFORM = 25;
-const UNSEEN_PLATFORM_ROWS = 100;
+/** Окно выборки: спрошенные и отвечающие «неизвестно» не должны его занимать целиком. */
+const UNSEEN_PLATFORM_ROWS = 2_000;
 
 function confirmedGone(walk: UnseenLinkWalk, sourceId: string, id: string): boolean {
   if (!PLATFORM_SOURCES.has(sourceId)) return true;
-  if (walk.goneOnce.delete(id)) return true;
+  if (walk.goneOnce.has(id)) {
+    walk.goneOnce.delete(id);
+    return true;
+  }
   walk.goneOnce.add(id);
   return false;
+}
+
+/**
+ * Чьи ссылки проверяются: включённые источники, подтверждающие живость, и площадки даже
+ * выключенные — их карточки не снимает ни возраст, ни обход.
+ */
+export function linkCheckSourceIds(
+  sources: Iterable<{ readonly id: string; readonly enabled: boolean }>,
+): string[] {
+  return [...sources]
+    .filter((s) => PLATFORM_SOURCES.has(s.id) || (s.enabled && confirmsLiveness(s.id)))
+    .map((s) => s.id);
 }
 
 const EMPTY: UnseenLinkResult = { checked: 0, gone: 0, open: 0, unknown: 0, goneLinks: [] };

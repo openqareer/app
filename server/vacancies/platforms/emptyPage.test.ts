@@ -133,30 +133,69 @@ describe('пустая страница или счётчик 0 — обход �
     expect(await kept(scene(20, silent, { roots }))).toEqual([20, 20]);
   });
 
-  it('достигнутый потолок: взятые остаются, новые не добавляются', async () => {
-    const limits = { ...DEFAULT_LIMITS, cap: 6 };
-    const plan = platform(10, () => undefined);
+  it('потолок: исчезнувшая карточка снята после двух обходов, на её место взята новая', async () => {
+    let gone = false;
+    const plan = platform(10, () => undefined, {
+      async readPage(_client, _range, page) {
+        const all = Array.from({ length: 10 }, (_, i) => i).filter((i) => !gone || i !== 3);
+        const items = all.slice(page * 2, page * 2 + 2);
+        return { items, total: all.length, more: page * 2 + 2 < all.length };
+      },
+    });
     const pool = new SqliteVacancyPoolStore({ databasePath: join(directory, 'cap.db') });
     const store = memoryCursorStore();
-    const held = new Set<string>();
-    for (let walk = 1; walk <= 3; walk += 1) {
+    const held = () => pool.loadSourceLinks(SOURCE).map((v) => v.url.split('/').pop());
+    for (let walk = 1; walk <= 4; walk += 1) {
       const clock = Date.parse('2026-12-24T00:00:00.000Z') + walk * 3_600_000;
+      const known = new Set(pool.loadSourceLinks(SOURCE).map((v) => v.id));
       const portion = await readPortion({
         plan,
         store,
         client: { pause: async () => {} } as unknown as FeedClient,
         context: { observedAt: new Date(clock).toISOString(), sourceName: 'Test' },
         sourceId: SOURCE,
-        limits,
-        held: held.size,
-        getKnownVacancy: (id) => (held.has(id) ? ({} as never) : undefined),
+        limits: { ...DEFAULT_LIMITS, cap: 6 },
+        held: known.size,
+        getKnownVacancy: (id) => (known.has(id) ? ({} as never) : undefined),
         now: () => clock,
       });
-      portion.vacancies.forEach((v) => held.add(v.id));
-      expect(portion.dropObservedBefore).toBeUndefined();
       pool.mergeSourceSlice(SOURCE, [...portion.vacancies], portion.dropObservedBefore);
-      expect(pool.countSourceSlice(SOURCE).total).toBe(6);
+      expect(pool.countSourceSlice(SOURCE).total).toBeLessThanOrEqual(6);
+      if (walk === 1) expect(held()).toContain('3');
+      gone = true;
     }
+    expect(held()).not.toContain('3');
+    expect(held()).toContain('6');
+  });
+
+  it('доля потолка: каждая корневая часть даёт свои самые свежие и дальше не листается', async () => {
+    const asked: string[] = [];
+    const plan = platform(20, () => undefined, {
+      roots: () => [
+        [0, 10],
+        [10, 20],
+      ],
+      dropsByWalk: false,
+      newestPerRoot: true,
+      async readPage(_client, [from, to], page) {
+        asked.push(`${from}:${page}`);
+        const all = Array.from({ length: to - from }, (_, i) => from + i);
+        return { items: all.slice(page * 2, page * 2 + 2), total: all.length, more: page < 4 };
+      },
+    });
+    const portion = await readPortion({
+      plan,
+      store: memoryCursorStore(),
+      client: { pause: async () => {} } as unknown as FeedClient,
+      context: { observedAt: '2026-12-24T00:00:00.000Z', sourceName: 'Test' },
+      sourceId: SOURCE,
+      limits: { ...DEFAULT_LIMITS, cap: 6 },
+      now: () => Date.parse('2026-12-24T00:00:00.000Z'),
+    });
+    expect(portion.vacancies.map((v) => v.url.split('/').pop()).sort()).toEqual(
+      ['0', '1', '2', '10', '11', '12'].sort(),
+    );
+    expect(asked.sort()).toEqual(['0:0', '0:1', '10:0', '10:1']);
   });
 
   describe('разрезанная часть', () => {

@@ -44,7 +44,13 @@ import type {
   VacancySourceConfig,
 } from '../domain/unifiedVacancy';
 import { confirmsLiveness, isConfirmingPlatform, sourceKind } from './poolLiveness';
-import { checkUnseenLinks, UnseenLinkWalk, type UnseenLinkReport } from './unseenLinkCheck';
+import { sharedGoneStore } from './platforms/goneStore';
+import {
+  checkUnseenLinks,
+  linkCheckSourceIds,
+  UnseenLinkWalk,
+  type UnseenLinkReport,
+} from './unseenLinkCheck';
 import {
   calculateSourceAuthenticity,
   clusterVacancies,
@@ -676,7 +682,7 @@ export class MultiSourceVacancyEngine {
    */
   private readonly linkProbe?: LinkProbe;
   private readonly linkedinProbe?: LinkedinLivenessProbe;
-  private readonly unseenWalk = new UnseenLinkWalk();
+  private readonly unseenWalk = new UnseenLinkWalk(undefined, undefined, sharedGoneStore);
   private readonly descriptionLoader?: VacancyDescriptionLoader;
   private readonly descriptionLoads = new Map<string, Promise<VacancyDescriptionLoadResult>>();
   private readonly workdayDetailFetch?: WorkdayDetailFetch;
@@ -3044,9 +3050,7 @@ export class MultiSourceVacancyEngine {
   public async probeUnseenEmployerLinks(nowMs: number = Date.now()): Promise<UnseenLinkReport> {
     const empty = { checked: 0, gone: 0, open: 0, unknown: 0 };
     if (!this.linkProbe || this.signal?.aborted) return empty;
-    const sourceIds = [...this.sources.values()]
-      .filter((source) => source.enabled && confirmsLiveness(source.id))
-      .map((source) => source.id);
+    const sourceIds = linkCheckSourceIds(this.sources.values());
     const checked = await this.unlessStopped(
       checkUnseenLinks(
         this.pool,

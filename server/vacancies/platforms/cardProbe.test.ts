@@ -1,13 +1,18 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createHttpLinkProbe, judgeLinkOutcome } from '../linkLivenessProbe';
 import {
   checkUnseenLinks,
+  linkCheckSourceIds,
   UNSEEN_PER_PLATFORM,
   UNSEEN_REPROBE_MS,
   UnseenLinkWalk,
 } from '../unseenLinkCheck';
 import type { VacancyPoolStore } from '../vacancyPoolStore';
 import { platformCardUrl } from './cardProbe';
+import { fileGoneStore } from './goneStore';
 
 describe('карточка площадки вместо страницы, которая всегда отвечает 200', () => {
   it('подставляет адрес API для EURES и JobTech и не трогает чужие', () => {
@@ -82,5 +87,34 @@ describe('EURES снимает только второй «нет» подряд
     await checkUnseenLinks(store, probe, [...others, 'src-fh-eures'], new UnseenLinkWalk(0), 1e12);
     expect(asked.filter((url) => url.includes('src-fh-eures'))).toHaveLength(UNSEEN_PER_PLATFORM);
     expect(asked).toHaveLength(UNSEEN_PER_PLATFORM + 100);
+  });
+
+  it('первый «нет» переживает перезапуск: второй после него снимает', async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'platform-gone-'));
+    const path = join(directory, 'gone.json');
+    const gone: number[] = [];
+    for (let run = 0; run < 2; run += 1) {
+      const walk = new UnseenLinkWalk(0, Math.random, fileGoneStore(path));
+      const report = await checkUnseenLinks(
+        pool(),
+        answers(404),
+        ['src-fh-eures'],
+        walk,
+        Date.parse('2026-12-24T00:00:00Z'),
+      );
+      gone.push(report.goneLinks.length);
+    }
+    expect(gone).toEqual([0, 1]);
+    rmSync(directory, { recursive: true, force: true });
+  });
+
+  it('карточки выключенной площадки проверяются, выключенной доски — нет', () => {
+    expect(
+      linkCheckSourceIds([
+        { id: 'src-fh-jobtech', enabled: false },
+        { id: 'src-fh-greenhouse-acme', enabled: false },
+        { id: 'src-fh-greenhouse-open', enabled: true },
+      ]),
+    ).toEqual(['src-fh-jobtech', 'src-fh-greenhouse-open']);
   });
 });
