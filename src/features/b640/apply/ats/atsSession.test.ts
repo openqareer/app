@@ -4,7 +4,8 @@ const desktop = vi.hoisted(() => ({ openAtsForm: vi.fn(), closeAtsForm: vi.fn() 
 const consents = vi.hoisted(() => ({ getAccountCapabilityConsents: vi.fn() }));
 vi.mock('./atsDesktop', () => desktop);
 vi.mock('../../../account/accountCapabilityConsentApi', () => consents);
-vi.mock('./atsFacts', () => ({ loadAtsFacts: async () => ({}), loadAtsResume: vi.fn() }));
+const loadAtsResume = vi.hoisted(() => vi.fn());
+vi.mock('./atsFacts', () => ({ loadAtsFacts: async () => ({}), loadAtsResume }));
 
 const {
   closeCandidateWindow,
@@ -13,6 +14,7 @@ const {
   isCandidateWindow,
   openForm,
   releaseCandidateWindow,
+  sendSession,
 } = await import('./atsSession');
 
 const ADDRESS = { url: 'https://jobs.lever.co/acme/1/apply', host: 'jobs.lever.co' };
@@ -101,8 +103,17 @@ describe('B922: окно форм у кандидата и у автооткли
 });
 
 describe('B922: галочку политики ставит только поручение, которое её называет', () => {
-  const policy = { ...NAME, key: 'id:policy', label: 'I accept the privacy policy', kind: 'checkbox' };
-  const mixed = { ...policy, key: 'id:mixed', label: 'I accept the Privacy Policy and Terms of Use' };
+  const policy = {
+    ...NAME,
+    key: 'id:policy',
+    label: 'I accept the privacy policy',
+    kind: 'checkbox',
+  };
+  const mixed = {
+    ...policy,
+    key: 'id:mixed',
+    label: 'I accept the Privacy Policy and Terms of Use',
+  };
   const marks = async () => {
     const form = { fields: [NAME, policy, mixed], step: 'submit' };
     desktop.openAtsForm.mockResolvedValue({ ...READY, form });
@@ -130,4 +141,25 @@ describe('B922: галочку политики ставит только пор
     consents.getAccountCapabilityConsents.mockRejectedValue(new Error('сеть'));
     expect(await marks()).toEqual([]);
   });
+});
+
+it('B922: одобренное резюме не прочиталось — форма сайта не заполняется и не отправляется', async () => {
+  loadAtsResume.mockRejectedValue(new Error('404'));
+  const deps = new Proxy({}, { get: () => () => expect.unreachable('форма тронута') }) as never;
+  const resume = { kind: 'master', versionId: null, documentId: 'd', snapshotAt: '' } as const;
+  const form = { ...READY.form, adapter: 'teamtailor' } as never;
+  await expect(
+    sendSession(
+      { form, facts: { fullName: 'Мила Пример' } } as never,
+      {
+        vacancyId: 'v1',
+        employer: 'Acme',
+        approved: { applicationId: 'a', resume },
+        letterText: '',
+        draft: {},
+      },
+      deps,
+    ),
+  ).rejects.toThrow('404');
+  expect(loadAtsResume).toHaveBeenCalledWith('v1', resume, 'Мила Пример');
 });
