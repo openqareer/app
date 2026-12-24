@@ -107,7 +107,7 @@
       "kind": "experience",
       "question": "Conte sobre o pipeline ou a plataforma mais complexa que você construiu",
       "checks": "Escala, seu papel, decisões técnicas e resultado para o negócio.",
-      "strong": "“Uma plataforma de relatórios para uma rede varejista com 600 lojas: cinco fontes e cerca de 400 gigabytes de dados novos por mês. Projetei as camadas do warehouse, a ingestão com Airflow e os data marts no ClickHouse. Antes, o relatório de vendas levava um dia para ser montado à mão; depois, fica pronto às 7h, e as divergências com a contabilidade caíram para menos de dez por mês.”"
+      "strong": "“Uma plataforma de relatórios para uma rede varejista com 600 lojas: cinco fontes e cerca de 400 gigabytes de dados novos por mês. Projetei as camadas do warehouse, a ingestão com Airflow e os data marts no ClickHouse. Antes, o relatório de vendas levava um dia para ser montado à mão; depois, passou a ficar pronto às 7h, e as divergências com a contabilidade caíram para menos de dez por mês.”"
     },
     {
       "id": "incident",

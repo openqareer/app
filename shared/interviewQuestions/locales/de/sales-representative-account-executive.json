@@ -43,7 +43,7 @@
       "kind": "professional",
       "question": "Wie bringen Sie einen Deal zur Unterschrift, wenn der Kunde die Entscheidung hinauszögert?",
       "checks": "Ob Sie den Zeitplan steuern und abschließen können.",
-      "strong": "„Ich kläre, was im Weg steht: Budget, Abstimmung oder Zweifel am Produkt. Ich frage direkt: Was brauchen Sie, um bis Monatsende zu entscheiden? Den nächsten Schritt vereinbare ich mit Datum, etwa ein Gespräch mit der kaufmännischen Leitung am Dienstag. Meldet sich der Kunde zwei Wochen nicht, schlage ich vor, den Deal zu schließen und später wieder aufzunehmen, und rund 20 solche Kunden sind zurückgekommen.“",
+      "strong": "„Ich kläre, was im Weg steht: Budget, Abstimmung oder Zweifel am Produkt. Ich frage direkt: Was brauchen Sie, um bis Monatsende zu entscheiden? Den nächsten Schritt vereinbare ich mit Datum, etwa ein Gespräch mit der kaufmännischen Leitung am Dienstag. Meldet sich der Kunde zwei Wochen nicht, schlage ich vor, den Deal vorerst ruhen zu lassen und später wieder aufzunehmen, und rund 20 solche Kunden sind zurückgekommen.“",
       "weak": "„Ich rufe an und frage, ob schon entschieden ist.“",
       "topic": "Verhandlung und Abschluss"
     },
@@ -60,7 +60,7 @@
       "kind": "experience",
       "question": "Erzählen Sie von einem großen Deal, den Sie verloren haben. Was haben Sie verstanden?",
       "checks": "Ehrlichkeit und die Fähigkeit, Schlüsse zu ziehen.",
-      "strong": "„Ein Deal über 80.000 €, wir kamen ins Finale und verloren beim Preis. Danach habe ich den Kunden angerufen und erfahren: Entscheidend war nicht der Preis, sondern dass der Wettbewerber eine Einführung in zwei Wochen anbieten konnte. Wir haben ins Angebot einen einmonatigen Pilot aufgenommen. Seitdem hilft der Pilot in ähnlichen Deals beim Gewinnen.“"
+      "strong": "„Ein Deal über 80.000 €, wir kamen in die Endrunde und sind offiziell am Preis gescheitert. Danach habe ich den Kunden angerufen und erfahren: Ausschlaggebend war aber, dass der Wettbewerber eine Einführung in zwei Wochen anbieten konnte. Wir haben ins Angebot einen einmonatigen Pilot aufgenommen. Seitdem hilft der Pilot in ähnlichen Deals beim Gewinnen.“"
     },
     {
       "id": "crm",

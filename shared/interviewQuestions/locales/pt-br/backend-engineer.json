@@ -51,7 +51,7 @@
       "kind": "professional",
       "question": "Monólito ou microsserviços: como você toma essa decisão?",
       "checks": "Se você pesa o custo de um sistema distribuído em vez de seguir a moda.",
-      "strong": "“Começo com um monólito modular quando o time tem menos de 15 pessoas e os limites do domínio ainda não se firmaram. Separo um serviço quando há um motivo concreto: ciclo de release independente, perfil de carga diferente ou um time próprio responsável. Sei o custo: falhas de rede, tracing, versionamento de contratos, depuração. No último emprego, separamos pagamentos porque precisava de auditoria e banco próprios, e o resto ficou junto.”",
+      "strong": "“Começo com um monólito modular quando o time tem menos de 15 pessoas e os limites do domínio ainda não se firmaram. Separo um serviço quando há um motivo concreto: ciclo de release independente, perfil de carga diferente ou um time próprio responsável. Sei o custo: falhas de rede, tracing, versionamento de contratos, depuração. No último emprego, separamos pagamentos porque essa área precisava de auditoria e banco próprios, e o resto ficou junto.”",
       "weak": "“Microsserviços escalam melhor, por isso uso.”",
       "topic": "arquitetura e microsserviços"
     },
@@ -142,7 +142,7 @@
       "kind": "money",
       "question": "Qual é a sua pretensão salarial?",
       "checks": "Se você conhece o mercado e justifica o número com experiência, não com vontade.",
-      "strong": "Dê uma faixa apoiada no mercado e no seu nível: “vi as faixas publicadas para o meu nível e miro a parte de cima, porque conduzo um serviço do design ao plantão com autonomia.” Trabalho remoto para empresa do exterior é outra conta: confirme a moeda e o tipo de contrato.",
+      "strong": "Dê uma faixa apoiada no mercado e no seu nível: “vi as faixas publicadas para o meu nível e miro a parte de cima, porque conduzo um serviço do design ao plantão com autonomia.” Trabalho remoto para empresa do exterior é outra história: confirme a moeda e o tipo de contrato.",
       "weak": "“Quanto vocês pagam?”"
     },
     {

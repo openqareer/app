@@ -55,7 +55,7 @@
       "kind": "experience",
       "question": "How have you resolved a conflict in the team?",
       "checks": "Whether you step in early and keep the work going.",
-      "strong": "“Two leads disagreed about architecture and tasks stalled for a week. I talked to each, then brought them together with decision criteria and a deadline. They chose an option within an hour, and the other lead took ownership of its risks.”"
+      "strong": "“Two leads disagreed about architecture and tasks stalled for a week. I talked to each, then brought them together with decision criteria and a deadline. They chose an option within an hour, and the lead whose proposal lost agreed to manage the risks of the chosen one.”"
     },
     {
       "id": "budget",
@@ -106,9 +106,9 @@
     {
       "id": "certification",
       "kind": "professional",
-      "question": "What did project management certification or training give you?",
+      "question": "What did you gain from project management certification or training?",
       "checks": "Whether you apply what you learned.",
-      "strong": "“After a risk management course, our team got a risk register with owners. Within a year, missed milestones halved.”",
+      "strong": "“After a risk management course, I set up a risk register with owners for our team. Within a year, missed milestones halved.”",
       "topic": "project management certification"
     },
     {

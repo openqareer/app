@@ -42,7 +42,7 @@
       "kind": "professional",
       "question": "Wie wählen Sie Dienstleister und Lieferanten aus und was tun Sie, wenn sie Termine reißen?",
       "checks": "Ob Sie externe Partner und Verträge steuern können.",
-      "strong": "„Ich vergleiche mindestens drei nach Preis, Lieferzeit und Referenzen und verlange immer eine Probelieferung. Im Vertrag halte ich SLAs und Vertragsstrafen fest. Für kritische Positionen habe ich einen Zweitlieferanten mit 20 % Anteil. Als ein Dienstleister zweimal in Folge nicht lieferte, habe ich einen Teil des Volumens auf den Zweiten verlegt und mit dem ersten die Ursachen geklärt.“",
+      "strong": "„Ich vergleiche mindestens drei nach Preis, Lieferzeit und Referenzen und verlange immer eine Probelieferung. Im Vertrag halte ich SLAs und Vertragsstrafen fest. Für kritische Positionen habe ich einen Zweitlieferanten mit 20 % Anteil. Als ein Dienstleister zweimal in Folge nicht lieferte, habe ich einen Teil des Volumens auf den zweiten verlegt und mit dem ersten die Ursachen geklärt.“",
       "topic": "Lieferanten- und Dienstleistersteuerung"
     },
     {
@@ -199,7 +199,7 @@
         "Ich tausche einen Teil des Teams aus"
       ],
       "correct": 1,
-      "explain": "Eine starke Bewerbung beginnt mit der Diagnose und verspricht ein messbares Ergebnis statt einer Revolution."
+      "explain": "Eine starke Antwort beginnt mit der Diagnose und verspricht ein messbares Ergebnis statt einer Revolution."
     }
   ]
 }

@@ -94,7 +94,7 @@
       "kind": "professional",
       "question": "¿Cómo construyes un design system o una librería de componentes que usen otros equipos?",
       "checks": "Si sabes diseñar componentes reutilizables y mantenerlos.",
-      "strong": "«Los componentes base aceptan las props mínimas y se apoyan en tokens: colores, espaciado y tamaños. Composición en lugar de flags: en vez de 15 props booleanas, componentes compuestos. La documentación y los ejemplos viven en Storybook, y los cambios se publican con versionado y registro de cambios. Antes de publicar compruebo en varias aplicaciones reales que no rompo a quienes los usan».",
+      "strong": "«Los componentes base aceptan las props mínimas y se apoyan en tokens: colores, espaciado y tamaños. Composición en lugar de flags: en vez de 15 props booleanas, componentes compuestos. La documentación y los ejemplos viven en Storybook, y los cambios se publican con versionado y registro de cambios. Antes de publicar compruebo en varias aplicaciones reales que no rompo nada a quienes los usan».",
       "topic": "design system y componentes"
     },
     {

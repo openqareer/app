@@ -145,7 +145,7 @@
       "kind": "money",
       "question": "Welche Gehaltsvorstellung haben Sie?",
       "checks": "Ob Sie den Markt kennen und die Vergütung mit der Tragweite der Entscheidungen verbinden.",
-      "strong": "Nennen Sie eine Spanne, gestützt auf die Größe der Systeme, die Sie verantwortet haben, die Zahl der Teams und Ihre Erfahrung im Stack. Stellt man Sie vor die Wahl zwischen Rolle und Vergütung, klären Sie den Verantwortungsbereich: Hinter derselben Bezeichnung können verschiedene Aufgaben stehen."
+      "strong": "Nennen Sie eine Spanne, gestützt auf die Größe der Systeme, die Sie verantwortet haben, die Zahl der Teams und Ihre Erfahrung im Stack. Müssen Sie zwischen Titel und Gehalt wählen, klären Sie den Verantwortungsbereich: Hinter derselben Bezeichnung können verschiedene Aufgaben stehen."
     }
   ],
   "quiz": [
