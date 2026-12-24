@@ -21,7 +21,9 @@ const LEVELS: readonly string[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 /** Уровень в вопросе; буквы B и C могут набрать кириллицей. */
 const ASKED = /(?<!\p{L})([ABCАВС])([12])(?!\p{L}|\d)/iu;
 const LATIN: Readonly<Record<string, string>> = { А: 'A', В: 'B', С: 'C' };
-const WHICH_LEVEL = /как(ой|ым)\b.*уров|уровень .*\?|what.*level|level of/iu;
+const WHICH_LEVEL = /как(ой|им|ым).*уров|уровень .*\?|what.*level|level of/iu;
+/** «Ниже B2?» и «below B2»: «Да» здесь значило бы обратное. */
+const BELOW = /(?<!не )ниже|below/iu;
 
 function askedLevel(text: string): string | null {
   const found = ASKED.exec(text);
@@ -32,7 +34,10 @@ function askedLevel(text: string): string | null {
 
 /** «Да», только когда уровень профиля не ниже спрошенного; ниже или неизвестен — отвечает кандидат. */
 function answerFor(text: string, level: string): string | undefined {
+  if (BELOW.test(text)) return undefined;
   const asked = askedLevel(text);
+  // Перечень уровней — это выбор из вариантов, а не порог.
+  if (asked && (text.match(new RegExp(ASKED, 'giu'))?.length ?? 0) > 1) return level;
   if (asked) {
     if (LEVELS.indexOf(level) < LEVELS.indexOf(asked)) return undefined;
     return /\p{Script=Cyrillic}{3}/u.test(text) ? 'Да' : 'Yes';
