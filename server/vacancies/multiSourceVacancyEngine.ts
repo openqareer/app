@@ -2349,7 +2349,9 @@ export class MultiSourceVacancyEngine {
     if (!Array.isArray(reading) && reading.skipped) this.skippedReadings.add(source.id);
     else this.skippedReadings.delete(source.id);
     // B934: запись в буфер короткая, поэтому идёт и при остановке — прочитанное не теряется.
-    if (viaBuffer && !dropObservedBefore && this.queueReading(source, fetched, partial, nowMs)) {
+    // Пропущенное нами чтение в буфер не идёт: при записи из него признак пропуска потерян.
+    const buffered = viaBuffer && !dropObservedBefore && !this.skippedReadings.has(source.id);
+    if (buffered && this.queueReading(source, fetched, partial, nowMs)) {
       commit?.();
       return {
         sourceId: source.id,
