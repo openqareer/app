@@ -12,6 +12,7 @@ import {
   sendError,
   withDeps,
 } from '../routes/helpers';
+import { requestLanguage } from '../i18n/languageContext';
 import type { PaymentRejection } from './paymentEventStore';
 import { receiptPeriods } from './receiptPeriods';
 import { rememberedCurrency } from './pageCurrency';
@@ -236,6 +237,7 @@ async function saveProviderCheckout(
     planId: plan.id,
     amountKopecks: invoice.amountKopecks,
     autoRenew: invoice.autoRenewOptIn,
+    language: requestLanguage(),
   });
   if (created.invoiceId !== invoice.invoiceId || !isRobokassaPaymentUrl(created.paymentUrl)) {
     throw new Error('robokassa_checkout_response_invalid');

@@ -69,6 +69,9 @@ async function createBillingApp() {
     secureCookies: false,
     allowedOrigins: ['http://localhost:3000'],
     seedAccounts: [],
+    // Выбор языка кабинета открыт только по списку имён.
+    cabinetB640Usernames: ['billing.candidate'],
+    englishUsernames: ['billing.candidate'],
   };
   const gateway: RobokassaGateway = {
     testMode: true,
@@ -209,6 +212,28 @@ describe('candidate billing HTTP contract', () => {
     expect(retry.statusCode).toBe(200);
     expect(retry.json().data).toEqual(first.json().data);
     expect(gateway.createCheckout).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['ru', 'en'])('passes the %s cabinet language to the payment gateway', async (language) => {
+    const { app, gateway, authorization } = await createBillingApp();
+    const headers = { authorization, origin: 'http://localhost:3000' };
+    const saved = await app.inject({
+      method: 'PUT',
+      url: '/api/v1/account/interface-language',
+      headers,
+      payload: { language },
+    });
+    expect(saved.statusCode).toBe(200);
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/v1/candidate/billing/checkouts',
+      headers: { ...headers, 'idempotency-key': 'checkout-language-001' },
+      payload: { planId: 'basic', autoRenew: false },
+    });
+
+    expect(response.statusCode).toBe(201);
+    expect(gateway.createCheckout).toHaveBeenCalledWith(expect.objectContaining({ language }));
   });
 
   it('allows a past-due candidate to create a recurring checkout for the current plan', async () => {

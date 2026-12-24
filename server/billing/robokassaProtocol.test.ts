@@ -1,5 +1,8 @@
 import { createHash, createHmac } from 'node:crypto';
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { setTranslatorSource } from '../../shared/i18n/t';
+import { requestLanguage } from '../i18n/languageContext';
+import { languageTranslator } from '../i18n/requestLanguage';
 import { createRobokassaGateway, type RobokassaGatewayConfig } from './robokassaProtocol';
 
 const config: RobokassaGatewayConfig = {
@@ -29,6 +32,9 @@ function decodeJwt(token: string) {
 }
 
 describe('Robokassa invoice gateway', () => {
+  beforeAll(() => setTranslatorSource(() => languageTranslator(requestLanguage())));
+  afterAll(() => setTranslatorSource(null));
+
   it('creates a signed recurring invoice with the server price and fiscal itemization', async () => {
     const fetchImpl = vi.fn(async () => new Response(JSON.stringify({
       invId: 731,
@@ -44,6 +50,7 @@ describe('Robokassa invoice gateway', () => {
       planId: 'basic',
       amountKopecks: 99_000,
       autoRenew: true,
+      language: 'ru',
     })).resolves.toEqual({
       invoiceId: 731,
       paymentUrl: 'https://auth.robokassa.ru/Merchant/Invoice/test-link',
@@ -91,6 +98,7 @@ describe('Robokassa invoice gateway', () => {
       planId: 'basic',
       amountKopecks: 99_000,
       autoRenew: false,
+      language: 'ru',
     });
 
     const [, init] = vi.mocked(fetchImpl).mock.calls[0] as unknown as [string, RequestInit];
@@ -102,6 +110,39 @@ describe('Robokassa invoice gateway', () => {
     expect(payload.OutSum).toBe(990);
     expect(raw).not.toMatch(/Basic/u);
     expect(raw).not.toMatch(/Shp_/u);
+  });
+
+  it.each([
+    ['ru', 'ru', 'Оплата тарифа Standard'],
+    ['en', 'en', 'Payment for the Standard plan'],
+    ['de', 'en', 'Payment for the Standard plan'],
+    ['es', 'en', 'Payment for the Standard plan'],
+    ['pt-BR', 'en', 'Payment for the Standard plan'],
+    ['fr', 'en', 'Payment for the Standard plan'],
+  ] as const)('opens the payment form for a %s cabinet in culture %s', async (language, culture, description) => {
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({
+      invId: 734,
+      url: 'https://auth.robokassa.ru/Merchant/Invoice/culture-link',
+      isSuccess: true,
+    }), { status: 200 })) as unknown as typeof fetch;
+
+    await createRobokassaGateway(config, fetchImpl).createCheckout({
+      invoiceId: 734,
+      userId: 'user-1',
+      userEmail: null,
+      planId: 'basic',
+      amountKopecks: 99_000,
+      autoRenew: false,
+      language,
+    });
+
+    const [, init] = vi.mocked(fetchImpl).mock.calls[0] as unknown as [string, RequestInit];
+    expect(decodeJwt(JSON.parse(String(init.body)) as string).payload).toMatchObject({
+      Culture: culture,
+      Description: description,
+      // Позиция уходит в чек, чек российский.
+      InvoiceItems: [{ Name: 'Подписка Standard' }],
+    });
   });
 
   it('rejects an Invoice API application error even when HTTP returned 200', async () => {
@@ -118,6 +159,7 @@ describe('Robokassa invoice gateway', () => {
       planId: 'basic',
       amountKopecks: 99_000,
       autoRenew: true,
+      language: 'ru',
     })).rejects.toThrow('robokassa_invoice_api_rejected');
   });
 
@@ -135,6 +177,7 @@ describe('Robokassa invoice gateway', () => {
       planId: 'basic',
       amountKopecks: 99_000,
       autoRenew: false,
+      language: 'ru',
     });
     const [, init] = vi.mocked(fetchImpl).mock.calls[0] as unknown as [string, RequestInit];
     const decoded = decodeJwt(JSON.parse(String(init.body)) as string);
