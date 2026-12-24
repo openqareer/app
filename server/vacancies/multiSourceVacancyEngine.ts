@@ -3098,7 +3098,8 @@ export class MultiSourceVacancyEngine {
     // 3,6 с. Сначала порядок по давности проверки, потом счёт до первой
     // площадки с записями, с уступкой потоку каждые LIVENESS_COUNT_CHUNK.
     const ordered = [...this.sources.values()]
-      .filter((source) => source.enabled)
+      // B886: площадки снимают только двумя ответами своей проверки (unseenLinkCheck).
+      .filter((source) => source.enabled && !isConfirmingPlatform(source.id))
       .sort(
         (left, right) =>
           (this.linkCheckedAt.get(left.id) ?? 0) - (this.linkCheckedAt.get(right.id) ?? 0),
