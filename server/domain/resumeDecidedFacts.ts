@@ -33,6 +33,8 @@ export interface DecisionContext {
   readonly facts: ReadonlyMap<string, KnownFact>;
   /** Отпечатки текстов отклонённых фактов. */
   readonly rejectedDigests: ReadonlySet<string>;
+  /** Факты плана, чья запись стоит в профиле: снятый факт с тем же текстом их не отсекает. */
+  readonly standingIds?: ReadonlySet<string>;
   /** Отпечатки прежних текстов исправленных фактов: то, что человек переписал. */
   readonly earlierDigests: ReadonlyMap<string, ReadonlySet<string>>;
   /**
@@ -72,7 +74,12 @@ const compatibleYears = (a: string | undefined, b: string | undefined) =>
 
 export function applyHumanDecisions(plan: ImportPlanPart, context: DecisionContext): ImportPlanPart {
   const rejected = new Set(
-    plan.entries.filter((entry) => context.rejectedDigests.has(textDigest(entry.statement))).map((entry) => entry.memoryId),
+    plan.entries
+      .filter(
+        (entry) =>
+          context.rejectedDigests.has(textDigest(entry.statement)) && !context.standingIds?.has(entry.memoryId),
+      )
+      .map((entry) => entry.memoryId),
   );
   const cleaned = rejected.size === 0 ? plan : withoutIds(plan, rejected);
   if (!context.previous) return cleaned;
