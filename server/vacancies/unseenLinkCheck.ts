@@ -1,4 +1,5 @@
 import { probeVacancyLinks, type LinkProbe } from './linkLivenessProbe';
+import { closesByPageOnly } from './pageConfirmedRemoval';
 import { memoryGoneStore, type GoneStore } from './platforms/goneStore';
 import { confirmsLiveness, WALK_HELD_SOURCE_IDS } from './poolLiveness';
 import { TRUST_EVERY_PAGE, type PageEvidence } from './pageGoneTrust';
@@ -15,6 +16,8 @@ import type { VacancyLink, VacancyPoolStore } from './vacancyPoolStore';
 export const UNSEEN_PROBE_AFTER_MS = 24 * 60 * 60 * 1000;
 /** Одна и та же ссылка с ответом «неизвестно» спрашивается не чаще раза в 6 ч. */
 export const UNSEEN_REPROBE_MS = 6 * 60 * 60 * 1000;
+/** B911: открытая страница пропавшей из списка спрашивается снова не раньше чем через столько. */
+export const PAGE_OPEN_REPROBE_MS = 3 * 24 * 60 * 60 * 1000;
 /** Ссылок за такт. */
 export const UNSEEN_PROBE_LIMIT = 100;
 /** Ссылок одного источника за такт: чужой сервер не нагружается, молчащий не занимает весь такт. */
@@ -165,6 +168,10 @@ export async function checkUnseenLinks(
       evidence.mayRetire(sourceOf.get(id)!, id, nowMs) && confirmedGone(walk, sourceOf.get(id)!, id, nowMs),
   });
   openVacancyIds.forEach((id) => walk.goneOnce.delete(id));
+  // B911: открытую, но пропавшую из списка, не открываем каждые сутки.
+  openVacancyIds
+    .filter((id) => closesByPageOnly(sourceOf.get(id)!))
+    .forEach((id) => walk.askedAt.set(id, nowMs + PAGE_OPEN_REPROBE_MS));
   if (goneVacancyIds.length > 0) pool.markExpired(goneVacancyIds, census.checkedAt);
   pool.markSeen(openVacancyIds, nowMs);
   const goneSet = new Set(goneVacancyIds);

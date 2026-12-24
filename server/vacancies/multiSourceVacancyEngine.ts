@@ -8,6 +8,7 @@ import type { CollectorWiring, PreparedReading } from './collectorIntake';
 import type { StoredResult } from './collectorResult';
 import { logGoneEvidence } from './goneEvidence';
 import { isCompanySite } from './companySitePage';
+import { closesByPageOnly, unlistedRows, type Unlisted } from './pageConfirmedRemoval';
 import { confirmsAlive, OPEN_PAGE_SAVE_EVERY_MS, type PageEvidence } from './pageGoneTrust';
 import { mixRereads, needsReread, pickRereads } from './onceReread';
 import { runStorePassSteps, type StorePassOptions } from './storePassSteps';
@@ -2594,7 +2595,8 @@ export class MultiSourceVacancyEngine {
     const known = this.pool.countListed?.(listed.map(({ id }) => id));
     logStaleIntake(source, fetched.length, listed.length, readingPartial);
     const replaceRefused = await this.replaceRefusal(source.id, listed, readingPartial);
-    const partial = readingPartial || replaceRefused !== undefined;
+    const unlisted = this.keptUntilPageSaysNo(source.id, listed, readingPartial);
+    const partial = readingPartial || replaceRefused !== undefined || unlisted !== undefined;
     const changedExistingMembership =
       partial && hasChangedExistingMembership(this.pool, freshFetched);
 
@@ -2633,6 +2635,7 @@ export class MultiSourceVacancyEngine {
       if (dropObservedBefore) this.requiresFullRecluster = true;
       if (changedExistingMembership) this.requiresFullRecluster = true;
     }
+    if (unlisted) this.buryRenamed(unlisted.renamed);
     const slice = await this.sourceSlice(source.id);
     return { slice, known, freshFetched, refusedClosed, partial, closed, replaceRefused };
   }
@@ -2803,6 +2806,38 @@ export class MultiSourceVacancyEngine {
     return this.pool.countSourceSliceAsync
       ? this.pool.countSourceSliceAsync(sourceId)
       : this.pool.countSourceSlice(sourceId);
+  }
+
+  /**
+   * B911: в списке нет записей, которые снимает только их страница. Такое чтение дополняет срез,
+   * а пропавших спрашивает проверка ссылок. Если все пропавшие — старые номера тех же адресов,
+   * срез заменяется как обычно.
+   */
+  private keptUntilPageSaysNo(
+    sourceId: string,
+    listed: readonly UnifiedVacancy[],
+    readingPartial: boolean,
+  ): Unlisted | undefined {
+    if (readingPartial || !closesByPageOnly(sourceId)) return undefined;
+    const unlisted = unlistedRows(this.pool.loadSourceLinks(sourceId), listed);
+    return unlisted.absent > 0 ? unlisted : undefined;
+  }
+
+  private buryRenamed(renamed: readonly VacancyLink[]): void {
+    if (renamed.length === 0) return;
+    this.pool.markExpired(
+      renamed.map(({ id }) => id),
+      new Date().toISOString(),
+    );
+    this.detachExpired(renamed);
+  }
+
+  private detachExpired(links: readonly VacancyLink[]): void {
+    if (this.reclusterMode.mode === 'keyed') detachVacanciesByKeys(this.keyedStore(), links);
+    else {
+      this.handleExpiredVacancies(links.map((link) => link.id));
+      this.poolChangedSinceRecluster = true;
+    }
   }
 
   private async replaceRefusal(
@@ -3066,13 +3101,7 @@ export class MultiSourceVacancyEngine {
     );
     if (!checked) return empty;
     const { goneLinks, ...report } = checked;
-    if (goneLinks.length > 0) {
-      if (this.reclusterMode.mode === 'keyed') detachVacanciesByKeys(this.keyedStore(), goneLinks);
-      else {
-        this.handleExpiredVacancies(goneLinks.map((link) => link.id));
-        this.poolChangedSinceRecluster = true;
-      }
-    }
+    if (goneLinks.length > 0) this.detachExpired(goneLinks);
     return report;
   }
 

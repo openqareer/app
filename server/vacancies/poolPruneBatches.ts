@@ -5,6 +5,7 @@ import {
   NOT_SEEN_PRUNE_DAYS,
   WALK_HELD_SOURCE_IDS,
 } from './poolLiveness';
+import { closesByPageOnly } from './pageConfirmedRemoval';
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import { createPassCursor } from '../maintenance/passCursor';
 
@@ -220,7 +221,12 @@ function* findNotSeen(
 function* pruneNotSeenVacancies(pass: PrunePass, knownSourceIds: readonly string[]): PruneSteps {
   // B878: двойника не читают, поэтому «не видели» про его строки ничего не значит.
   const confirming = knownSourceIds.filter(
-    (id) => confirmsLiveness(id) && !isCaseTwin(id) && !isConfirmingPlatform(id),
+    (id) =>
+      confirmsLiveness(id) &&
+      !isCaseTwin(id) &&
+      !isConfirmingPlatform(id) &&
+      // B911: эти записи снимает только ответ их страницы.
+      !closesByPageOnly(id),
   );
   if (confirming.length === 0) return;
   const cutoffMs = Date.now() - NOT_SEEN_PRUNE_DAYS * 24 * 60 * 60 * 1000;
