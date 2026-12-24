@@ -134,3 +134,13 @@ describe('n01b: блок «Важно»', () => {
     );
   });
 });
+
+describe('B947: вопрос работодателя в ленте', () => {
+  it('кнопка «Ответить» ведёт к полю ответа отклика', () => {
+    const question = item({ kind: 'employer_reply', sourceType: 'application_question' });
+    expect(feedAction(question)).toEqual({
+      label: 'Ответить',
+      path: '/app/responses/app-7/letter?step=chat',
+    });
+  });
+});

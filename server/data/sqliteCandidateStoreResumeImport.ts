@@ -1,3 +1,5 @@
+import { candidateEditsOf } from '../domain/candidateProfileEdits';
+import { clearedContacts } from '../domain/contactClearing';
 import { keptContact } from '../domain/importedContact';
 import { importedResidence, keptProfilePhoto } from '../domain/residenceImport';
 import type { DatabaseSync } from 'node:sqlite';
@@ -90,7 +92,7 @@ export function commitNewResumeImport(
   keepingRemovedLines(dependencies, candidateId, () =>
     removeReplacedResumeFacts(dependencies, candidateId, input, replaced, prepared, evidence),
   );
-  const resume = saveResumeImportDraft(dependencies, candidateId, input, prepared);
+  const resume = saveResumeImportDraft(dependencies, candidateId, input, prepared, replacing);
   const sourceConnection = input.sourceReceipt
     ? dependencies.sourceConnections.upsert(candidateId, input.sourceReceipt, evidence)
     : undefined;
@@ -266,14 +268,19 @@ function saveResumeImportDraft(
   candidateId: string,
   input: ResumeImportCommit,
   prepared: PreparedResumeImport,
+  replacing: boolean,
 ) {
   const previous = dependencies.resumeRepository.get(candidateId)?.draft;
   const remapped = remapResumeImportDraftEvidence(input.draft, prepared.memoryIdMap);
   const platform = input.sourceReceipt?.platform ?? input.evidence.platform;
   const residence = importedResidence(previous?.candidate, remapped.candidate, platform, new Date().toISOString());
+  const { edits } = dependencies.profileChangeLog.editHistory(candidateId);
+  const cleared = clearedContacts(previous, candidateEditsOf(edits).texts);
   const draft = {
     ...remapped,
-    candidate: input.sourceReceipt ? keptContact(previous?.candidate, residence) : keptProfilePhoto(previous?.candidate, residence),
+    candidate: input.sourceReceipt
+      ? keptContact(previous?.candidate, residence, !replacing, cleared)
+      : keptProfilePhoto(previous?.candidate, residence),
   };
   const projection = buildResumeStudioProjection({
     ...draft,

@@ -212,9 +212,14 @@ describe('B843: настройка «Импортировать данные» �
     await importHh(ctx);
     const before = facts(ctx);
     await setToggle(ctx, { enabled: false });
-    await importHh(ctx, CHANGED);
+    // Заполненное профиль держит (B951), новое место с площадки добавляется.
+    const added = LINKEDIN_MARKDOWN.replace(
+      '## Education',
+      'Northwind Systems Chief Technology Officer March 2019 - October 2025 (6 years 8 months)\n\n- Ran a platform organization.\n\n## Education',
+    );
+    await importHh(ctx, added);
     await setToggle(ctx, { enabled: true });
-    const response = await importHh(ctx, CHANGED);
+    const response = await importHh(ctx, added);
     expect(response.json().data.connectOnly).toBeUndefined();
     expect(facts(ctx)).not.toEqual(before);
   });

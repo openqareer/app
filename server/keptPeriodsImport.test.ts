@@ -130,12 +130,12 @@ describe('B868: повторный импорт hh.ru не стирает сох
     expect(ctx.profile().facts.join('\n')).toContain('2023-04 — 2025-10');
   });
 
-  it('новые даты с площадки заменяют сохранённые', async () => {
+  it('B951: другие даты с площадки сохранённых не меняют', async () => {
     const ctx = await createApp();
     await ctx.importHh(DATED);
 
     await ctx.importHh(places('Апрель 2023 — Ноябрь 2025'));
 
-    expect(ctx.profile().periods).toContainEqual(['Россети Цифра', '2023-04', '2025-11', false]);
+    expect(ctx.profile().periods).toContainEqual(['Россети Цифра', '2023-04', '2025-10', false]);
   });
 });
