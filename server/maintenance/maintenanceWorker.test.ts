@@ -421,7 +421,10 @@ describe('MaintenanceWorker (B230)', () => {
 
     expect(result).toEqual({ waveFinished: false });
     expect(Date.now() - started).toBeLessThan(timeBudget(2_000));
-    const details = expect.objectContaining({ pending: ['multi-source-sync'] });
+    // B886: незавершённые чтения полосы площадок остановка тоже ждёт и называет.
+    const details = expect.objectContaining({
+      pending: expect.arrayContaining(['side-lane', 'multi-source-sync']),
+    });
     expect(warn).toHaveBeenCalledWith(details, 'maintenance-stop-wave-abandoned');
     composed.close();
   });
