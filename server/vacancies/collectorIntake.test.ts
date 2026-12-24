@@ -337,3 +337,74 @@ describe('отложенный результат и живучесть приё
     }
   });
 });
+
+describe('приём несколькими дорожками (B934, 24.12)', () => {
+  interface Held {
+    readonly sourceId: string;
+    release(): void;
+  }
+
+  /** Приём с подставным движком: подготовка каждого результата ждёт `release`. */
+  function lanes(sources: readonly string[], failOnce: readonly string[] = []) {
+    const { pool, intake } = world();
+    const held: Held[] = [];
+    const committed: string[] = [];
+    const failing = new Set(failOnce);
+    const target = {
+      stopping: false,
+      clusterKeysReady: true,
+      noteParked: () => undefined,
+      prepareBuffered: async ({ sourceId }: { sourceId: string }) => {
+        await new Promise<void>((release) => held.push({ sourceId, release }));
+        if (failing.delete(sourceId)) throw new Error('boom');
+        return { commit: () => committed.push(sourceId), finish: async () => undefined };
+      },
+    };
+    sources.forEach((sourceId, n) =>
+      intake!.append({ sourceId, readAtMs: T0 + n, kind: 'full', vacancies: [] }),
+    );
+    const turn = () => new Promise((resolve) => setImmediate(resolve));
+    /** Отпускает подготовки по одной, начиная с последней начатой, пока приём не кончится. */
+    const finish = async (drain: Promise<void>) => {
+      let done = false;
+      void drain.then(() => (done = true));
+      for (let step = 0; step < 500 && !done; step += 1) {
+        held.pop()?.release();
+        await turn();
+      }
+      expect(done).toBe(true);
+    };
+    return { pool, intake: intake!, target, held, committed, turn, finish };
+  }
+
+  const names = Array.from({ length: 12 }, (_, n) => `s${String(n).padStart(2, '0')}`);
+
+  it('готовит восемь площадок сразу, а фиксирует по порядку чтения', async () => {
+    const run = lanes(names);
+    const drain = run.intake.drain(run.target, 60_000);
+    await run.turn();
+    expect(run.held.map(({ sourceId }) => sourceId)).toEqual(names.slice(0, 8));
+
+    await run.finish(drain);
+    expect(run.committed).toEqual(names);
+    expect(run.intake.busySources().size).toBe(0);
+  });
+
+  it('отказ подготовки не даёт зафиксировать следующие раньше повтора', async () => {
+    const run = lanes(['a', 'b', 'c', 'd'], ['b']);
+    await run.finish(run.intake.drain(run.target, 60_000));
+
+    expect(run.committed).toEqual(['a', 'b', 'c', 'd']);
+    expect(run.intake.busySources().size).toBe(0);
+  });
+
+  it('два результата одной площадки идут друг за другом', async () => {
+    const run = lanes(['a', 'a']);
+    const drain = run.intake.drain(run.target, 60_000);
+    await run.turn();
+    expect(run.held).toHaveLength(1);
+
+    await run.finish(drain);
+    expect(run.committed).toEqual(['a', 'a']);
+  });
+});

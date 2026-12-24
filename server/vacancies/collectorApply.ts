@@ -50,13 +50,17 @@ async function apply(
   { database, buffer, ledger }: ApplyContext,
   result: StoredResult,
   handlers: ApplyHandlers,
+  before: Promise<boolean>,
 ): Promise<ApplyOutcome> {
   if (result.seq <= ledger.appliedSeq(buffer.epoch)) return 'duplicate';
   if (ledger.isStale(result.sourceId, result.readAtMs)) {
+    if (!(await before)) return 'busy';
     inTransaction(database, () => ledger.markApplied(buffer.epoch, result));
     return 'stale';
   }
   if (result.kind !== 'error') await handlers.replaceSlice(result);
+  // Номер `applied` только растёт: раньше предыдущего не фиксируем, иначе его повтор сочли бы принятым.
+  if (!(await before)) return 'busy';
   inTransaction(database, () => {
     handlers.commit(result);
     ledger.markApplied(buffer.epoch, result);
@@ -67,26 +71,42 @@ async function apply(
 /**
  * Отказ самого буфера (диск, блокировка) приём не роняет: `busy` — вызывающий
  * ждёт и повторяет. Применённый, но не удалённый результат повтор увидит по номеру.
+ * `before` — принят ли предыдущий по номеру; при `false` этот повторится позже.
  */
-export async function applyNext(
+export async function applyResult(
   context: ApplyContext,
+  result: StoredResult,
   handlers: ApplyHandlers,
+  before: Promise<boolean> = Promise.resolve(true),
 ): Promise<ApplyOutcome> {
   try {
-    const result = context.buffer.next();
-    if (!result) return 'idle';
     let outcome: ApplyOutcome;
     try {
-      outcome = await apply(context, result, handlers);
+      outcome = await apply(context, result, handlers, before);
     } catch (error) {
       if (isBusyError(error) || context.isTransient?.()) return 'busy';
       context.buffer.fail(result.seq, (error as Error).message);
       return 'failed';
     }
-    context.buffer.remove(result.seq);
+    if (outcome !== 'busy') context.buffer.remove(result.seq);
     return outcome;
   } catch (error) {
     context.log?.warn({ reason: (error as Error).message }, 'collector-buffer-failed');
     return 'busy';
   }
+}
+
+/** Самый старый результат буфера. */
+export async function applyNext(
+  context: ApplyContext,
+  handlers: ApplyHandlers,
+): Promise<ApplyOutcome> {
+  let result: StoredResult | undefined;
+  try {
+    result = context.buffer.next();
+  } catch (error) {
+    context.log?.warn({ reason: (error as Error).message }, 'collector-buffer-failed');
+    return 'busy';
+  }
+  return result ? applyResult(context, result, handlers) : 'idle';
 }
