@@ -16,12 +16,19 @@ export function poolCompactMode(value: string | undefined): PoolCompactMode {
   return value === 'count' || value === 'on' ? value : 'off';
 }
 
+export interface PoolCompactStop {
+  readonly reason: 'mismatch' | 'rowid' | 'sqlite' | 'other';
+  readonly errcode?: number;
+}
+
 export interface PoolCompactState {
   readonly after: number;
   readonly rows: number;
   /** Сколько страниц таблица займёт вплотную; считает только `count`. */
   readonly densePages: number;
   readonly done: boolean;
+  /** Остановка до разбора: переживает перезапуск, снимает её запуск с `off`. */
+  readonly stopped?: PoolCompactStop;
 }
 
 export interface PoolCompactStep {
@@ -30,15 +37,14 @@ export interface PoolCompactStep {
 }
 
 export interface PoolCompact {
+  state(): PoolCompactState;
   step(rows: number): PoolCompactStep;
+  stop(stopped: PoolCompactStop): void;
 }
 
 /** Порция откатана, дальше идти нельзя: `mismatch` — не равна себе, `rowid` — в пуле есть rowid ≤ 0. */
 export class PoolCompactStopError extends Error {
-  constructor(
-    readonly reason: 'mismatch' | 'rowid',
-    readonly after: number,
-  ) {
+  constructor(readonly reason: 'mismatch' | 'rowid') {
     super(`pool-compact-${reason}`);
     this.name = 'PoolCompactStopError';
   }
@@ -122,7 +128,7 @@ function createMover(database: DatabaseSync) {
       .update(JSON.stringify(content.all(after, last)))
       .digest('hex');
   return (state: PoolCompactState, limit: number): PoolCompactState => {
-    if (foreign.get()) throw new PoolCompactStopError('rowid', state.after);
+    if (foreign.get()) throw new PoolCompactStopError('rowid');
     const rows = (window.all(state.after, limit) as unknown as { row: number }[]).map(
       ({ row }) => row,
     );
@@ -130,10 +136,25 @@ function createMover(database: DatabaseSync) {
     const before = digest(state.after, last);
     away.run(state.after, last);
     for (const row of rows) back.run(-row);
-    if (digest(state.after, last) !== before)
-      throw new PoolCompactStopError('mismatch', state.after);
+    if (digest(state.after, last) !== before) throw new PoolCompactStopError('mismatch');
     return { ...state, after: last, rows: state.rows + rows.length, done: rows.length < limit };
   };
+}
+
+const cursorName = (mode: Exclude<PoolCompactMode, 'off'>): string => `pool-compact-${mode}`;
+
+/** Запуск с `off` — знак, что остановку разобрали: место обхода остаётся, отметка уходит. */
+export function clearPoolCompactStop(database: DatabaseSync): void {
+  const table = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'maintenance_cursors'";
+  if (!database.prepare(table).get()) return;
+  const names = [cursorName('count'), cursorName('on')];
+  const where = "name IN (?, ?) AND json_type(value, '$.stopped') IS NOT NULL";
+  if (!database.prepare(`SELECT 1 FROM maintenance_cursors WHERE ${where}`).get(...names)) return;
+  database
+    .prepare(
+      `UPDATE maintenance_cursors SET value = json_remove(value, '$.stopped') WHERE ${where}`,
+    )
+    .run(...names);
 }
 
 export function createPoolCompact(
@@ -141,7 +162,7 @@ export function createPoolCompact(
   mode: Exclude<PoolCompactMode, 'off'>,
 ): PoolCompact {
   const saved = createPassCursor(database, {
-    name: `pool-compact-${mode}`,
+    name: cursorName(mode),
     version: '1',
     accepts: isState,
   });
@@ -166,10 +187,13 @@ export function createPoolCompact(
       throw error;
     }
   };
+  const current = (): PoolCompactState => saved.load() ?? START;
   return {
+    state: current,
+    stop: (stopped) => saved.save({ ...current(), stopped }),
     step(rows) {
-      const state = saved.load();
-      if (state?.done) return { state, lockMs: 0 };
+      const state = current();
+      if (state.done || state.stopped) return { state, lockMs: 0 };
       return mode === 'on' ? move(rows) : count(rows);
     },
   };

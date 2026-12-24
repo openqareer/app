@@ -64,7 +64,8 @@ describe('предел WAL (B878)', () => {
 
   it('предел 0 выключает паузу; непонятное значение — предел по умолчанию', () => {
     expect(walLimitMb(undefined)).toBe(1_536);
-    expect(walLimitMb('3000')).toBe(3_000);
+    expect(walLimitMb('1800')).toBe(1_800);
+    expect(walLimitMb('1801')).toBe(1_536);
     expect(walLimitMb('много')).toBe(1_536);
     expect(walLimitMb('-5')).toBe(1_536);
     expect(walLimitMb('300')).toBe(1_536);

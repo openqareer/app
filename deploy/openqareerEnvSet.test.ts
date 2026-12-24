@@ -337,13 +337,13 @@ describe('openqareer-env-set: пережатие и перепроверка (B8
     expect(() => run('OPENQAREER_MATCH_ROW_MOVE=count\n', file)).toThrow(/unexpected shape/u);
   });
 
-  it('предел WAL — 0 или 1000–9999 МБ', () => {
+  it('предел WAL — 0 или 1000–1800 МБ', () => {
     const file = join(mkdtempSync(join(tmpdir(), 'oq-env-')), 'openqareer.env');
     writeFileSync(file, '');
-    for (const value of ['0', '1000', '1536', '9999']) {
+    for (const value of ['0', '1000', '1536', '1799', '1800']) {
       expect(run(`OPENQAREER_WAL_LIMIT_MB=${value}\n`, file)).toContain('set');
     }
-    for (const value of ['1', '512', '10000', '-1', 'off']) {
+    for (const value of ['1', '512', '1801', '1900', '2000', '10000', '-1', 'off']) {
       expect(() => run(`OPENQAREER_WAL_LIMIT_MB=${value}\n`, file)).toThrow(/unexpected shape/u);
     }
   });
