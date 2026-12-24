@@ -246,7 +246,7 @@ function buildFetcher(
 }
 
 /** B886: предел площадки считается по её карточкам, уже лежащим в пуле. */
-function holdPlatformCaps(pool: VacancyPoolStore): void {
+export function holdPlatformCaps(pool: VacancyPoolStore): void {
   useHeldCount(
     async (id) =>
       (pool.countSourceSliceAsync
