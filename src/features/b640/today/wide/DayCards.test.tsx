@@ -7,7 +7,13 @@ import { TodoCard } from './DayCards';
 import type { WideRow } from './wideModel';
 
 const SHELL = { navigate: () => undefined } as never;
-const row = (key: string): WideRow => ({ key, title: key, sub: null, label: 'Открыть', path: '/app' });
+const row = (key: string): WideRow => ({
+  key,
+  title: key,
+  sub: '',
+  label: 'Открыть',
+  path: '/app',
+});
 const day = (queued: number, queueTotal: number) =>
   ({
     snapshot: { queue: Array.from({ length: queued }, () => ({})), queueTotal },
