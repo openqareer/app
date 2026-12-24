@@ -342,9 +342,10 @@ fn the_last_page_shows_what_is_accepted_and_sends_once() {
 #[test]
 fn a_signature_or_a_long_acknowledgement_is_left_to_the_candidate() {
     let signed = REVIEW.replace(
-        "<div class=\"section-top-border\">",
-        "<div id=\"pcty-wr-esignature\">",
+        "<span><div",
+        "<span><div id=\"pcty-wr-esignature\"></div><div",
     );
+    assert_ne!(signed, REVIEW);
     let long = REVIEW.replace(
         "By submitting",
         &format!("{} By submitting", "Terms. ".repeat(80)),
