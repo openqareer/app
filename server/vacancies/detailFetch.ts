@@ -1,6 +1,7 @@
 import { readBounded, refusedResponse } from './boundedBody';
 import type { DetailFormat } from './detailTextSources';
 import { fetchJobPage } from './jobPageFetch';
+import { fetchPublicHops } from './publicSiteFetch';
 
 export const DETAIL_TIMEOUT_MS = 20_000;
 const USER_AGENT = 'Mozilla/5.0 (compatible; openqareer/1.0; +https://openqareer.com)';
@@ -9,6 +10,7 @@ const ACCEPT: Readonly<Record<DetailFormat, string>> = {
   json: 'application/json',
   html: HTML,
   page: HTML,
+  public: HTML,
 };
 
 export interface WorkdayDetailResponse {
@@ -31,7 +33,7 @@ export function asksToWait(response: WorkdayDetailResponse, backoffOn403: boolea
   );
 }
 
-/** `payload` — разобранный JSON для `json` и строка страницы для `html`, текст вакансии для `page`. */
+/** `payload` — разобранный JSON для `json` и строка страницы для `html` и `public`, текст вакансии для `page`. */
 export type WorkdayDetailFetch = (
   url: string,
   format: DetailFormat,
@@ -41,7 +43,8 @@ export function createDetailFetch(timeoutMs: number = DETAIL_TIMEOUT_MS): Workda
   return async (url, format) => {
     const headers = { 'User-Agent': USER_AGENT, Accept: ACCEPT[format] };
     if (format === 'page') return fetchJobPage(url, headers, timeoutMs);
-    const res = await fetch(url, { headers, signal: AbortSignal.timeout(timeoutMs) });
+    const send = format === 'public' ? fetchPublicHops : fetch;
+    const res = await send(url, { headers, signal: AbortSignal.timeout(timeoutMs) });
     if (!res.ok) return refusedResponse(res);
     const body = await readBounded(res);
     return {

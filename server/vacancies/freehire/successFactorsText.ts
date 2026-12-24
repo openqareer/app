@@ -7,9 +7,9 @@ import { elementInnerHtml } from '../htmlElement';
  * блоках `joblayouttoken`; берётся то, что полнее. Раньше читался только первый блок.
  */
 const MARKED =
-  /<([a-z][a-z0-9]*)\b[^>]*?(?:itemprop\s*=\s*["']description["']|class\s*=\s*["'][^"']*(?<![\w-])jobdescription(?![\w-])[^"']*["'])[^>]*>/gi;
+  /<([a-z][a-z0-9]*)\b[^<>]*?(?:itemprop\s*=\s*["']description["']|class\s*=\s*["'][^"'<>]*(?<![\w-])jobdescription(?![\w-])[^"'<>]*["'])[^<>]*>/gi;
 const TOKEN =
-  /<(div)\b[^>]*class\s*=\s*["'][^"']*(?<![\w-])joblayouttoken(?![\w-])[^"']*["'][^>]*>/gi;
+  /<(div)\b[^<>]*class\s*=\s*["'][^"'<>]*(?<![\w-])joblayouttoken(?![\w-])[^"'<>]*["'][^<>]*>/gi;
 /** Заголовок, кнопки отклика и подписка на вакансии — не описание. */
 const NOT_TEXT = /itemprop\s*=\s*["']title["']|social-apply|socialbutton|emailGetter/i;
 
@@ -20,7 +20,8 @@ function elements(html: string, opening: RegExp, skip?: RegExp): string[] {
   for (const match of html.matchAll(opening)) {
     if (match.index < takenTo) continue;
     const element = elementInnerHtml(html, match[1]!, match);
-    if (!element) continue;
+    // Незакрытый блок — битая страница: каждый следующий перечитывал бы её до конца.
+    if (!element) break;
     takenTo = element.end;
     if (skip?.test(element.content)) continue;
     const text = htmlToFeedText(element.content).trim();

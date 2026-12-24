@@ -43,6 +43,7 @@ describe('SuccessFactors: весь блок описания (B911)', () => {
     expect(
       source.detailUrl(sourceId, card('https://careers.pitchblackcompany.com/search')),
     ).toBeUndefined();
+    expect(source.detailUrl(sourceId, card(url.replace('.com/', '.com:8443/')))).toBeUndefined();
     expect(source.family?.id).toBe('ats-successfactors');
   });
 
@@ -55,6 +56,23 @@ describe('SuccessFactors: весь блок описания (B911)', () => {
       '',
     );
     expect(read(sourceId, fixture('successfactors-layout.html'))).toContain('Rising Sun');
+  });
+});
+
+describe('SuccessFactors: защита от чужой страницы (B911)', () => {
+  it('переадресации карточки проверяются на каждом шаге', () => {
+    expect(detailTextSourceFor('ats-successfactors-jobs.acme.com')!.format).toBe('public');
+  });
+
+  it('тысячи незакрытых блоков не вешают разбор', () => {
+    const page =
+      '<div class="jobDisplayShell" itemscope itemtype="http://schema.org/JobPosting">' +
+      '<span itemprop="title">Clerk</span>' +
+      '<span class="jobdescription">'.repeat(20_000) +
+      '<a '.repeat(20_000);
+    const startedAt = performance.now();
+    readJobPostingMicrodata(page);
+    expect(performance.now() - startedAt).toBeLessThan(2_000);
   });
 });
 

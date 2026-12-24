@@ -46,7 +46,8 @@ import { COMPANY_SITE_PAGE, COMPANY_SITE_PREFIX, isCompanySite } from './company
  * `page` — страница чужого сайта: публичный хост, robots.txt и каждый переход проверяются, а
  * разбор остаётся в потоке загрузки, и ответ несёт готовый текст.
  */
-export type DetailFormat = 'json' | 'html' | 'page';
+/** `public` — как `html`, но сайт чужой: хост и каждый переход проверяются на публичность. */
+export type DetailFormat = 'json' | 'html' | 'page' | 'public';
 
 /** B891: площадка отдаёт тексты списком — один запрос на пачку номеров вместо запроса на карточку. */
 export interface BulkDetail {

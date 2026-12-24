@@ -18,7 +18,7 @@ function htmlText(html: string): string {
 function httpsOn(raw: string, host: string): URL | undefined {
   try {
     const url = new URL(raw);
-    return url.protocol === 'https:' && url.hostname === host ? url : undefined;
+    return url.protocol === 'https:' && url.hostname === host && !url.port ? url : undefined;
   } catch {
     return undefined;
   }
@@ -26,7 +26,7 @@ function httpsOn(raw: string, host: string): URL | undefined {
 
 /** Хост доски и есть имя доски; каждая стоит на своём сайте, поэтому общий предел — только счёт мест. */
 export const SUCCESSFACTORS_DETAIL: DetailTextSource = {
-  format: 'html',
+  format: 'public',
   detailUrl: (sourceId, vacancy) => {
     const host = sourceId.slice(SUCCESSFACTORS_PREFIX.length).split('/')[0]!.toLowerCase();
     const url = host.includes('.') ? httpsOn(vacancy.url, host) : undefined;
