@@ -607,6 +607,20 @@ describe('t03 «Подписка и оплата»', () => {
     expect(n(root.querySelectorAll('.set-row .set-v')[1].textContent)).toBe('Следующее списание 15 декабря, 2 400 ₽');
   });
 
+  it('B883: месяц кончился, списание впереди — видна цена из согласия и выключатель', async () => {
+    api.getSummary.mockResolvedValue({
+      ...paid,
+      currentPlan: 'free',
+      subscription: { ...paid.subscription, planId: 'pro', renewalPrice: { priceCurrency: 'RUB', priceMinor: 199_000 } },
+    });
+    const root = await open(<BillingScreen node={node('t03')} />);
+    expect(n(root.querySelectorAll('.set-row .set-v')[1].textContent)).toBe('Следующее списание 15 декабря, 1 990 ₽');
+    const input = root.querySelector('input[aria-label="Автопродление"]') as HTMLInputElement;
+    expect([input.checked, input.disabled]).toEqual([true, false]);
+    click(input);
+    expect(document.querySelector('.pf-dialog[role=dialog]')?.textContent).toContain('Pro действует до');
+  });
+
   it('Free: «Платежей нет» и путь к тарифам; автопродления нет', async () => {
     api.getSummary.mockResolvedValue(free);
     api.getReceipts.mockResolvedValue({ receipts: [], nextCursor: null });

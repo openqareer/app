@@ -39,12 +39,12 @@ export function useCandidateBillingSummary() {
       current
         ? {
             ...current,
-            currentPlan: cancellation.planId,
             subscription: {
               status: cancellation.status,
               currentPeriodEndsAt: cancellation.currentPeriodEndsAt,
               nextChargeAt: cancellation.nextChargeAt,
               autoRenew: cancellation.autoRenew,
+              planId: cancellation.planId,
             },
           }
         : current,

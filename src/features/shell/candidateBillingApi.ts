@@ -21,6 +21,9 @@ export interface CandidateBillingSubscription {
   readonly currentPeriodEndsAt: string;
   readonly nextChargeAt: string | null;
   readonly autoRenew: boolean;
+  /** Старый сервер полей не отдаёт. */
+  readonly planId?: CandidateBillingPlanId;
+  readonly renewalPrice?: { readonly priceCurrency: PriceCurrency; readonly priceMinor: number } | null;
 }
 
 export interface CandidateBillingSummary {

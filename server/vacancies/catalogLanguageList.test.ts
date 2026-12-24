@@ -50,8 +50,9 @@ describe('B918: список вакансий языка', () => {
     expect(keys({ format: 'remote' })).toEqual(['1']);
     expect(keys({ salaryFrom: 200_000 })).toEqual(['1']);
     expect(keys({ company: ' acme ' })).toEqual(['3', '2']);
-    for (let i = 0; i < 20; i += 1) expect(keys({ company: `nobody ${i}` })).toEqual([]);
-    expect(read).toHaveBeenCalledTimes(1);
+    // Компанию ищет база (B928): свежий кусок городов при этом не перечитывается.
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(read.mock.calls[1]![0]).toMatchObject({ places: ['berlin'], company: ' acme ' });
     expect(read.mock.calls[0]![0]).toEqual({ limit: 100, place: 'berlin', knownTotal: 0 });
   });
 

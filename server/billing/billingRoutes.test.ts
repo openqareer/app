@@ -449,6 +449,43 @@ describe('candidate billing HTTP contract', () => {
     }
   });
 
+  it('B883: месяц кончился, списание ждёт — подписка видна и отключается, доступ не возвращается', async () => {
+    const { app, authorization, databasePath } = await createBillingApp();
+    const headers = { authorization, origin: 'http://localhost:3000' };
+    const summary = async () =>
+      (await app.inject({ method: 'GET', url: '/api/v1/candidate/billing', headers })).json().data;
+    expect(await summary()).toMatchObject({ currentPlan: 'free', subscription: null });
+    await app.inject({
+      method: 'POST',
+      url: '/api/v1/candidate/billing/checkouts',
+      headers: { ...headers, 'idempotency-key': 'checkout-basic-lapsed' },
+      payload: { planId: 'basic', autoRenew: true },
+    });
+    await app.inject({
+      method: 'POST',
+      url: '/api/v1/billing/robokassa/result',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      payload: new URLSearchParams({ OutSum: '990.000000', InvId: '1', SignatureValue: 'valid-signature' }).toString(),
+    });
+    const database = new DatabaseSync(databasePath);
+    try {
+      const ended = new Date(Date.now() - 60_000).toISOString();
+      database.prepare('UPDATE billing_subscriptions SET current_period_ends_at = ?, next_charge_at = ?').run(ended, ended);
+    } finally {
+      database.close();
+    }
+
+    expect(await summary()).toMatchObject({
+      currentPlan: 'free',
+      subscription: { planId: 'basic', autoRenew: true, renewalPrice: { priceCurrency: 'RUB', priceMinor: 99_000 } },
+    });
+    const canceled = await app.inject({
+      method: 'POST', url: '/api/v1/candidate/billing/subscription/cancel-renewal', headers,
+    });
+    expect(canceled.statusCode).toBe(200);
+    expect(await summary()).toMatchObject({ currentPlan: 'free', subscription: null });
+  });
+
   it('starts one due child charge, retains the parent invoice, and waits for ResultURL before extending access', async () => {
     const { app, gateway, authorization, databasePath } = await createBillingApp();
     await app.inject({

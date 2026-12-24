@@ -5,118 +5,118 @@
     {
       "id": "sales-cycle",
       "kind": "professional",
-      "question": "Décrivez votre vente, du premier contact au paiement : étapes et délais.",
-      "checks": "Menez-vous l’affaire selon un processus et non selon l’humeur du client ?",
-      "strong": "« Premier contact, découverte, chiffrage et proposition commerciale, validation avec le décideur, contrat, paiement et passage à la mise en œuvre. Mon cycle va de trois à six semaines pour une affaire de 5 000 €. À chaque étape, je sais ce qui doit se produire pour avancer : je ne passe au chiffrage qu’une fois le budget et l’échéance connus. Si une affaire stagne plus de deux semaines à la même étape, je cherche pourquoi ou je la mets en attente. »",
-      "weak": "« Je trouve un client, je présente le produit et j’attends sa décision. »",
+      "question": "Décrivez votre vente, du premier contact au paiement : étapes et délais.",
+      "checks": "Menez-vous l’affaire selon un processus et non selon l’humeur du client ?",
+      "strong": "« Premier contact, découverte, chiffrage et proposition commerciale, validation avec le décideur, contrat, paiement et passage à la mise en œuvre. Mon cycle va de trois à six semaines pour une affaire de 5 000 €. À chaque étape, je sais ce qui doit se produire pour avancer : je ne passe au chiffrage qu’une fois le budget et l’échéance connus. Si une affaire stagne plus de deux semaines à la même étape, je cherche pourquoi ou je la mets en attente. »",
+      "weak": "« Je trouve un client, je présente le produit et j’attends sa décision. »",
       "topic": "cycle de vente complet et pipeline"
     },
     {
       "id": "discovery",
       "kind": "professional",
-      "question": "Comment identifiez-vous le besoin du client au premier rendez-vous ?",
-      "checks": "Savez-vous écouter et questionner au lieu de présenter d’emblée ?",
-      "strong": "« Je commence par des questions sur la situation : comment ils traitent le sujet aujourd’hui, ce qui ne va pas, ce qu’ils veulent atteindre, ce qu’ils ont déjà essayé. Puis je précise les conséquences : ce que le problème leur coûte en argent ou en temps. Ensuite seulement, je parle de notre solution, et uniquement des fonctions qui touchent leur besoin. À la fin, je fixe les prochaines étapes : ce que je fais, ce que fait le client et pour quand. »",
-      "weak": "« Je présente l’entreprise avec une présentation et le client pose ses questions. »",
+      "question": "Comment identifiez-vous le besoin du client au premier rendez-vous ?",
+      "checks": "Savez-vous écouter et questionner au lieu de présenter d’emblée ?",
+      "strong": "« Je commence par des questions sur la situation : comment ils traitent le sujet aujourd’hui, ce qui ne va pas, ce qu’ils veulent atteindre, ce qu’ils ont déjà essayé. Puis je précise les conséquences : ce que le problème leur coûte en argent ou en temps. Ensuite seulement, je parle de notre solution, et uniquement des fonctions qui touchent leur besoin. À la fin, je fixe les prochaines étapes : ce que je fais, ce que fait le client et pour quand. »",
+      "weak": "« Je présente l’entreprise avec une présentation et le client pose ses questions. »",
       "topic": "découverte du besoin"
     },
     {
       "id": "objections",
       "kind": "professional",
-      "question": "Le client dit « c’est cher ». Que répondez-vous ?",
-      "checks": "Savez-vous traiter l’objection prix et défendre la valeur ?",
-      "strong": "« Je demande : cher par rapport à quoi, au budget ou à une autre offre ? Face à une autre offre, je compare ce qu’elle inclut : délais, garanties, service. Face au budget, je montre ce qu’ils gagneront en argent ou en temps. Je ne propose pas de remise d’emblée : je peux ajuster le périmètre ou les conditions de paiement. Sur mes affaires, la remise moyenne ne dépasse pas 5 %. »",
-      "weak": "« Je dis que notre qualité est meilleure et que c’est pour cela que c’est plus cher. »",
+      "question": "Le client dit « c’est cher ». Que répondez-vous ?",
+      "checks": "Savez-vous traiter l’objection prix et défendre la valeur ?",
+      "strong": "« Je demande : cher par rapport à quoi, au budget ou à une autre offre ? Face à une autre offre, je compare ce qu’elle inclut : délais, garanties, service. Face au budget, je montre ce qu’ils gagneront en argent ou en temps. Je ne propose pas de remise d’emblée : je peux ajuster le périmètre ou les conditions de paiement. Sur mes affaires, la remise moyenne ne dépasse pas 5 %. »",
+      "weak": "« Je dis que notre qualité est meilleure et que c’est pour cela que c’est plus cher. »",
       "topic": "traitement des objections"
     },
     {
       "id": "prospecting",
       "kind": "professional",
-      "question": "Où trouvez-vous de nouveaux clients quand les demandes entrantes ne suffisent pas ?",
-      "checks": "Êtes-vous autonome en prospection et méthodique ?",
-      "strong": "« J’écris et j’appelle des entreprises cibles à partir d’une liste que je constitue. J’utilise LinkedIn, des annuaires d’entreprises, les salons du secteur et les recommandations de clients actuels. Chaque jour, 15 nouveaux contacts, soit deux ou trois rendez-vous par semaine. Environ un quart des nouveaux clients viennent d’une recommandation, que je demande à chaque client satisfait. »",
-      "weak": "« J’attends les leads du marketing et je les traite. »",
+      "question": "Où trouvez-vous de nouveaux clients quand les demandes entrantes ne suffisent pas ?",
+      "checks": "Êtes-vous autonome en prospection et méthodique ?",
+      "strong": "« J’écris et j’appelle des entreprises cibles à partir d’une liste que je constitue. J’utilise LinkedIn, des annuaires d’entreprises, les salons du secteur et les recommandations de clients actuels. Chaque jour, 15 nouveaux contacts, soit deux ou trois rendez-vous par semaine. Environ un quart des nouveaux clients viennent d’une recommandation, que je demande à chaque client satisfait. »",
+      "weak": "« J’attends les leads du marketing et je les traite. »",
       "topic": "prospection"
     },
     {
       "id": "negotiation",
       "kind": "professional",
-      "question": "Comment menez-vous une affaire à la signature quand le client fait traîner sa décision ?",
-      "checks": "Savez-vous piloter le calendrier d’une affaire et la conclure ?",
-      "strong": "« Je cherche ce qui bloque : budget, validation interne, doutes sur le produit. Je demande directement : de quoi avez-vous besoin pour décider avant la fin du mois ? Je fixe à l’avance la prochaine étape avec une date, par exemple un appel avec le directeur financier mardi. Si le client se tait deux semaines, je propose de clore le dossier avec la possibilité d’y revenir, et environ 20 % d’entre eux reviennent. »",
-      "weak": "« J’appelle pour demander si la décision est prise. »",
+      "question": "Comment menez-vous une affaire à la signature quand le client fait traîner sa décision ?",
+      "checks": "Savez-vous piloter le calendrier d’une affaire et la conclure ?",
+      "strong": "« Je cherche ce qui bloque : budget, validation interne, doutes sur le produit. Je demande directement : de quoi avez-vous besoin pour décider avant la fin du mois ? Je fixe à l’avance la prochaine étape avec une date, par exemple un appel avec le directeur financier mardi. Si le client se tait deux semaines, je propose de clore le dossier avec la possibilité d’y revenir, et environ 20 % d’entre eux reviennent. »",
+      "weak": "« J’appelle pour demander si la décision est prise. »",
       "topic": "négociation et conclusion"
     },
     {
       "id": "plan",
       "kind": "professional",
-      "question": "Comment atteignez-vous vos objectifs de vente, et que faites-vous si vous êtes en retard à mi-mois ?",
-      "checks": "Pilotez-vous le résultat par les chiffres ?",
-      "strong": "« Je décompose l’objectif en pipeline : combien de rendez-vous, de propositions et de ventes pour atteindre le chiffre. Chaque semaine, je vérifie ce qui est en cours. Si à mi-mois je suis 40 % en dessous, je regarde ce qui manque : les rendez-vous ou la conversion. Pas assez de rendez-vous : je prospecte davantage ; conversion faible : j’analyse les dernières affaires perdues. Sur les six derniers trimestres, j’ai atteint au moins 100 % de l’objectif. »",
+      "question": "Comment atteignez-vous vos objectifs de vente, et que faites-vous si vous êtes en retard à mi-mois ?",
+      "checks": "Pilotez-vous le résultat par les chiffres ?",
+      "strong": "« Je décompose l’objectif en pipeline : combien de rendez-vous, de propositions et de ventes pour atteindre le chiffre. Chaque semaine, je vérifie ce qui est en cours. Si à mi-mois je suis 40 % en dessous, je regarde ce qui manque : les rendez-vous ou la conversion. Pas assez de rendez-vous : je prospecte davantage ; conversion faible : j’analyse les dernières affaires perdues. Sur les six derniers trimestres, j’ai atteint au moins 100 % de l’objectif. »",
       "topic": "atteinte des objectifs"
     },
     {
       "id": "lost-deal",
       "kind": "experience",
-      "question": "Parlez-moi d’une grosse affaire perdue. Qu’avez-vous compris ?",
+      "question": "Parlez-moi d’une grosse affaire perdue. Qu’avez-vous compris ?",
       "checks": "Honnêteté et capacité à tirer des leçons.",
-      "strong": "« Une affaire de 20 000 € : nous étions en finale et avons perdu sur le prix. J’ai rappelé le client et appris que le point décisif n’était pas le prix : le concurrent proposait un déploiement prêt en deux semaines. Nous avons ajouté à l’offre un pilote d’un mois. Depuis, sur des affaires semblables, le pilote aide à gagner. »"
+      "strong": "« Une affaire de 20 000 € : nous étions en finale et avons perdu, officiellement à cause du prix. J’ai rappelé le client et appris que le point décisif n’était pas le prix : le concurrent proposait un déploiement prêt en deux semaines. Nous avons ajouté à l’offre un pilote d’un mois. Depuis, sur des affaires semblables, le pilote aide à gagner. »"
     },
     {
       "id": "crm",
       "kind": "professional",
-      "question": "Sur quel CRM avez-vous travaillé et qu’y saisissez-vous systématiquement ?",
-      "checks": "Rigueur de saisie : les affaires sont visibles par votre responsable et par vous.",
-      "strong": "« J’ai travaillé sur Salesforce, HubSpot et Pipedrive. Je saisis chaque rendez-vous et chaque appel le jour même ; chaque affaire a un montant, une date pour la prochaine étape et une probabilité. Le vendredi, je nettoie mes affaires : lesquelles sont bloquées, qui appeler. Mon responsable voit ma prévision dans le pipeline et peut s’y fier. »",
+      "question": "Sur quel CRM avez-vous travaillé et qu’y saisissez-vous systématiquement ?",
+      "checks": "Rigueur de saisie : les affaires sont visibles par votre responsable et par vous.",
+      "strong": "« J’ai travaillé sur Salesforce, HubSpot et Pipedrive. Je saisis chaque rendez-vous et chaque appel le jour même ; chaque affaire a un montant, une date pour la prochaine étape et une probabilité. Le vendredi, je nettoie mes affaires : lesquelles sont bloquées, qui appeler. Mon responsable voit ma prévision dans le pipeline et peut s’y fier. »",
       "topic": "CRM"
     },
     {
       "id": "proposal",
       "kind": "professional",
-      "question": "Comment préparez-vous une proposition commerciale et une démonstration ?",
-      "checks": "Parlez-vous le langage du bénéfice client plutôt que d’une liste de caractéristiques ?",
-      "strong": "« Je rédige la proposition après le rendez-vous, pour ce client précis : d’abord son besoin avec ses mots, puis la solution, le prix, le délai et les étapes. Une ou deux pages, sans formules creuses. Je ne l’envoie pas par simple e-mail : je la parcours avec lui lors d’un appel pour entendre tout de suite ses questions. Après envoi, je fixe une date de retour. »",
-      "weak": "« J’envoie le tarif standard et la présentation de l’entreprise. »",
+      "question": "Comment préparez-vous une proposition commerciale et une démonstration ?",
+      "checks": "Parlez-vous le langage du bénéfice client plutôt que d’une liste de caractéristiques ?",
+      "strong": "« Je rédige la proposition après le rendez-vous, pour ce client précis : d’abord son besoin avec ses mots, puis la solution, le prix, le délai et les étapes. Une ou deux pages, sans formules creuses. Je ne me contente pas de l’envoyer par e-mail : je la parcours avec lui lors d’un appel pour entendre tout de suite ses questions. Après envoi, je fixe une date de retour. »",
+      "weak": "« J’envoie le tarif standard et la présentation de l’entreprise. »",
       "topic": "propositions commerciales et démonstrations"
     },
     {
       "id": "salary",
       "kind": "money",
-      "question": "Quelle rémunération visez-vous et que pensez-vous d’un fixe plus commissions ?",
-      "checks": "Vos attentes sont-elles réalistes et acceptez-vous de travailler au résultat ?",
-      "strong": "« Je suis favorable à un fixe plus variable, car j’ai confiance dans mes résultats. Je donne une fourchette appuyée sur les fourchettes publiées pour mon niveau et sur mes chiffres : chiffre d’affaires des dernières années et atteinte des objectifs. Je demande comment se calcule le variable, de quoi dépend l’objectif et ce que gagne un commercial type de l’équipe au bout de six mois. »",
-      "weak": "« Le plus possible » ou « Dites-moi ce que vous payez »."
+      "question": "Quelle rémunération visez-vous et que pensez-vous d’un fixe plus commissions ?",
+      "checks": "Vos attentes sont-elles réalistes et acceptez-vous de travailler au résultat ?",
+      "strong": "« Je suis favorable à un fixe plus variable, car j’ai confiance dans mes résultats. Je donne une fourchette appuyée sur les fourchettes publiées pour mon niveau et sur mes chiffres : chiffre d’affaires des dernières années et atteinte des objectifs. Je demande comment se calcule le variable, de quoi dépend l’objectif et ce que gagne un commercial type de l’équipe au bout de six mois. »",
+      "weak": "« Le plus possible » ou « Dites-moi ce que vous payez »."
     },
     {
       "id": "why-sales",
       "kind": "motivation",
-      "question": "Pourquoi travaillez-vous dans la vente et qu’est-ce qui vous plaît ?",
-      "checks": "Le métier vous convient-il et avez-vous une motivation propre ?",
-      "strong": "« J’aime que le résultat se voie en chiffres : beaucoup de rendez-vous, des ventes. J’aime comprendre l’activité du client et découvrir ce qui compte pour lui. J’apprécie les affaires complexes où il faut convaincre plusieurs personnes. Je veux progresser dans la vente de produits, c’est pourquoi vous m’intéressez. »",
-      "weak": "« Dans la vente, on gagne bien sa vie. »"
+      "question": "Pourquoi travaillez-vous dans la vente et qu’est-ce qui vous plaît ?",
+      "checks": "Le métier vous convient-il et avez-vous une motivation propre ?",
+      "strong": "« J’aime que le résultat se voie en chiffres : les rendez-vous, les ventes. J’aime comprendre l’activité du client et découvrir ce qui compte pour lui. J’apprécie les affaires complexes où il faut convaincre plusieurs personnes. Je veux progresser dans la vente d’un produit, c’est pourquoi vous m’intéressez. »",
+      "weak": "« Dans la vente, on gagne bien sa vie. »"
     },
     {
       "id": "decision-maker",
       "kind": "professional",
-      "question": "Comment atteignez-vous la personne qui décide de l’achat ?",
-      "checks": "Savez-vous travailler avec plusieurs intervenants ?",
-      "strong": "« Au premier rendez-vous, je demande qui d’autre participe à la décision et comment ils décident ce type d’achat. Si un responsable intervient, je demande à le rencontrer ou à l’associer au prochain appel. Je prépare pour mon contact un résumé court à lui montrer. Quand les intervenants sont nombreux, je dresse une carte : les intérêts et les réserves de chacun. »",
+      "question": "Comment atteignez-vous la personne qui décide de l’achat ?",
+      "checks": "Savez-vous travailler avec plusieurs intervenants ?",
+      "strong": "« Au premier rendez-vous, je demande qui d’autre participe à la décision et comment ils décident ce type d’achat. Si un responsable intervient, je demande à le rencontrer ou à l’associer au prochain appel. Je prépare pour mon contact un résumé court à lui montrer. Quand les intervenants sont nombreux, je dresse une carte : les intérêts et les réserves de chacun. »",
       "topic": "accès au décideur"
     },
     {
       "id": "repeat-sales",
       "kind": "professional",
-      "question": "Comment suivez-vous les clients après la première vente ?",
-      "checks": "Développez-vous le client ou l’oubliez-vous après le paiement ?",
-      "strong": "« Après le paiement, je le passe à la mise en œuvre et je suis moi-même le démarrage. Au bout d’un mois, j’appelle pour savoir comment cela se passe, et au bout de trois je propose de parler des besoins suivants. Environ un tiers de mon chiffre vient de ventes répétées. Pour chaque client, le CRM contient la date du prochain contact et son motif. »",
+      "question": "Comment suivez-vous les clients après la première vente ?",
+      "checks": "Développez-vous le client ou l’oubliez-vous après le paiement ?",
+      "strong": "« Après le paiement, je le passe à la mise en œuvre et je suis moi-même le démarrage. Au bout d’un mois, j’appelle pour savoir comment cela se passe, et au bout de trois je propose de parler des besoins suivants. Environ un tiers de mon chiffre vient de ventes répétées. Pour chaque client, le CRM contient la date du prochain contact et son motif. »",
       "topic": "ventes répétées et portefeuille clients"
     },
     {
       "id": "forecast",
       "kind": "professional",
-      "question": "Comment prévoyez-vous les affaires qui se concluront ce mois-ci ?",
-      "checks": "Votre prévision est-elle honnête et fiable ?",
-      "strong": "« Je juge sur des critères et non au ressenti : y a-t-il un budget, le client connaît-il le prix, une date de décision est-elle fixée, le contrat est-il validé ? Une affaire sans date de prochaine étape n’entre pas dans la prévision. Sur les trois derniers mois, ma prévision s’écartait du réel de 10 % au plus. »",
+      "question": "Comment prévoyez-vous les affaires qui se concluront ce mois-ci ?",
+      "checks": "Votre prévision est-elle honnête et fiable ?",
+      "strong": "« Je juge sur des critères et non au ressenti : y a-t-il un budget, le client connaît-il le prix, une date de décision est-elle fixée, le contrat est-il validé ? Une affaire sans date de prochaine étape n’entre pas dans la prévision. Sur les trois derniers mois, ma prévision s’écartait du réel de 10 % au plus. »",
       "topic": "prévision des ventes"
     },
     {
@@ -124,34 +124,34 @@
       "kind": "experience",
       "question": "Parlez-moi de la plus grosse affaire que vous avez conclue.",
       "checks": "Ampleur, rôle et capacité à expliquer comment vous avez procédé.",
-      "strong": "« Un contrat de 45 000 € avec un industriel. Un cycle de 11 semaines, avec le directeur technique, les achats et le directeur financier dans la décision. J’ai mené trois rendez-vous avec des interlocuteurs différents, organisé un pilote sur un site, puis fait valider le contrat. L’affaire s’est conclue à la date prévue et le client a renouvelé la deuxième année. »"
+      "strong": "« Un contrat de 45 000 € avec un industriel. Un cycle de 11 semaines, avec le directeur technique, les achats et le directeur financier dans la décision. J’ai mené trois rendez-vous avec des interlocuteurs différents, organisé un pilote sur un site, puis fait valider le contrat. L’affaire s’est conclue à la date prévue et le client a renouvelé la deuxième année. »"
     },
     {
       "id": "missed-plan",
       "kind": "experience",
-      "question": "Parlez-moi d’une période où vous n’avez pas atteint l’objectif. Qu’avez-vous changé ?",
+      "question": "Parlez-moi d’une période où vous n’avez pas atteint l’objectif. Qu’avez-vous changé ?",
       "checks": "Capacité à analyser ses propres résultats.",
-      "strong": "« Un trimestre, j’ai fait 68 % de l’objectif : le marché ralentissait et je travaillais toujours la même liste. En analysant mon pipeline, j’ai vu que les rendez-vous étaient suffisants mais trop concentrés sur un segment qui gelait ses achats. J’ai basculé sur deux autres segments et, le trimestre suivant, j’ai retrouvé 105 %. »"
+      "strong": "« Un trimestre, j’ai fait 68 % de l’objectif : le marché ralentissait et je travaillais toujours la même liste. En analysant mon pipeline, j’ai vu que les rendez-vous étaient suffisants mais trop concentrés sur un segment qui gelait ses achats. J’ai basculé sur deux autres segments et, le trimestre suivant, j’ai retrouvé 105 %. »"
     },
     {
       "id": "why-us",
       "kind": "motivation",
-      "question": "Pourquoi voulez-vous vendre notre produit en particulier ?",
-      "checks": "Avez-vous étudié l’entreprise et ses clients, et croyez-vous au produit ?",
-      "strong": "« Vous vendez une solution aux cabinets et services comptables des petites entreprises, et j’ai travaillé trois ans auprès de ce public dont je connais les irritants. J’ai apprécié votre tarif lisible et la période d’essai, qui facilitent la première vente. J’ai lu trois de vos cas clients et je comprends avec quels profils vous gagnez. »"
+      "question": "Pourquoi voulez-vous vendre notre produit en particulier ?",
+      "checks": "Avez-vous étudié l’entreprise et ses clients, et croyez-vous au produit ?",
+      "strong": "« Vous vendez une solution destinée aux cabinets comptables et aux services comptables des petites entreprises, et j’ai travaillé trois ans auprès de ce public dont je connais les irritants. J’ai apprécié votre tarif lisible et la période d’essai, qui facilitent la première vente. J’ai lu trois de vos cas clients et je comprends avec quels profils vous gagnez. »"
     },
     {
       "id": "documents",
       "kind": "professional",
-      "question": "Comment suivez-vous l’affaire après l’accord du client : contrat, paiement, documents ?",
-      "checks": "Menez-vous l’affaire jusqu’à l’encaissement ?",
-      "strong": "« J’envoie le contrat le jour de l’accord, je suis la signature et je règle les amendements avec le juridique en deux jours au plus. S’il y a un acompte, je contrôle son paiement et son avancement. Je ne considère comme conclues que les affaires payées. Les blocages de validation, je les traite avec mon responsable pour que l’affaire ne reste pas en suspens. »",
+      "question": "Comment suivez-vous l’affaire après l’accord du client : contrat, paiement, documents ?",
+      "checks": "Menez-vous l’affaire jusqu’à l’encaissement ?",
+      "strong": "« J’envoie le contrat le jour de l’accord, je suis la signature et je règle les amendements avec le juridique en deux jours au plus. S’il y a un acompte, je contrôle son paiement et son avancement. Je ne considère comme conclues que les affaires payées. Les blocages de validation, je les traite avec mon responsable pour que l’affaire ne reste pas en suspens. »",
       "topic": "contrats et paiement"
     }
   ],
   "quiz": [
     {
-      "question": "Au premier rendez-vous, le client demande « parlez-moi de votre produit ». Que faire ?",
+      "question": "Au premier rendez-vous, le client demande « parlez-moi de votre produit ». Que faire ?",
       "options": [
         "Poser quelques questions sur ses besoins et présenter ce qui les concerne",
         "Montrer la présentation complète avec toutes les fonctions",
@@ -161,17 +161,17 @@
       "explain": "Montrer toutes les fonctions avant de comprendre le besoin lasse le client. Les questions permettent une présentation ciblée."
     },
     {
-      "question": "« C’est cher. » Quelle est la meilleure première réaction ?",
+      "question": "« C’est cher. » Quelle est la meilleure première réaction ?",
       "options": [
-        "Proposer une remise de 10 %",
+        "Proposer une remise de 10 %",
         "Demander à quoi le client compare et montrer ce qu’il obtiendra",
         "Expliquer que le bon marché est toujours mauvais"
       ],
       "correct": 1,
-      "explain": "Il faut d’abord comprendre de quoi il parle : budget, autre offre ou valeur mal perçue. Une remise accordée à l’aveugle réduit votre marge sans garantir la vente."
+      "explain": "Il faut d’abord comprendre de quoi il parle : budget, autre offre ou valeur mal perçue. Une remise accordée à l’aveugle réduit votre marge sans garantir la vente."
     },
     {
-      "question": "Qu’est-ce qui témoigne d’une affaire bien qualifiée dans la prévision ?",
+      "question": "Qu’est-ce qui témoigne d’une affaire bien qualifiée dans la prévision ?",
       "options": [
         "Le client est courtois et dit qu’il réfléchit",
         "Le budget est connu, la date de décision fixée et le décideur identifié",
@@ -181,24 +181,24 @@
       "explain": "La prévision repose sur des signes vérifiables. La courtoisie et une promesse de réfléchir ne disent rien de la probabilité de conclusion."
     },
     {
-      "question": "Que répondre à « parlez-moi de vos résultats » ?",
+      "question": "Que répondre à « parlez-moi de vos résultats » ?",
       "options": [
         "Je fais partie des meilleurs commerciaux",
-        "Sur quatre trimestres, 108 % de l’objectif, un cycle moyen de cinq semaines et un tiers du chiffre en ventes répétées",
+        "Sur quatre trimestres, 108 % de l’objectif, un cycle moyen de cinq semaines et un tiers du chiffre en ventes répétées",
         "Les clients m’apprécient"
       ],
       "correct": 1,
       "explain": "Objectif, cycle et composition du chiffre sont vérifiables. Les généralités n’apportent rien au recruteur."
     },
     {
-      "question": "À mi-mois, vous êtes à 40 % sous l’objectif. Que faire d’abord ?",
+      "question": "À mi-mois, vous êtes à 40 % sous l’objectif. Que faire d’abord ?",
       "options": [
         "Baisser aussitôt les prix sur toutes les propositions",
         "Attendre la fin du mois",
         "Examiner le pipeline, rendez-vous ou conversion, et agir sur la cause"
       ],
       "correct": 2,
-      "explain": "La cause du retard dicte l’action : trop peu de rendez-vous appelle la prospection, une faible conversion l’analyse des affaires perdues."
+      "explain": "La cause du retard dicte l’action : trop peu de rendez-vous appelle la prospection, une faible conversion l’analyse des affaires perdues."
     }
   ]
 }

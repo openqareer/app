@@ -30,7 +30,7 @@
 "Мы получили запрос на сброс пароля. Ссылка действует один час и сработает только один раз.":["We received a request to reset your password. The link works once and expires in one hour."],\
 "Сброс пароля":["Reset your password"],\
 "Сброс пароля — OpenQareer":["Reset your OpenQareer password"],\
-"Автопродление можно отключить в OpenQareer в разделе «Тарифы». При отмене доступ останется до конца оплаченного периода.":["You can turn off auto-renewal in OpenQareer under Plans. If you cancel, you keep access until the end of the paid period."],\
+"Автопродление можно отключить в OpenQareer в разделе «Подписка и оплата». При отмене доступ останется до конца оплаченного периода.":["You can turn off auto-renewal in OpenQareer under “Subscription and billing.” If you cancel, you keep access until the end of the paid period."],\
 "Здравствуйте.":["Hello,"],\
 "Списание за тариф {plan} {chargeAt}":[["plan"]," plan payment on ",["chargeAt"]],\
 "Списание за тариф {plan} запланировано на {chargeAt}. Сумма — {amount}.":["Your ",["plan"]," plan payment is scheduled for ",["chargeAt"],". The amount is ",["amount"],"."],\

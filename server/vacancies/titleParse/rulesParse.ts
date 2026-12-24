@@ -29,6 +29,7 @@ interface AnchorHit {
 }
 
 interface AnchorMatcher extends AnchorHit {
+  readonly unless?: RegExp;
   readonly compactPattern: RegExp | null;
   readonly pattern: RegExp | null;
 }
@@ -347,16 +348,61 @@ const ADDITIONAL_ANCHORS: readonly AnchorHit[] = [
   { code: 'other', anchor: 'sustainability' },
 ];
 
+/**
+ * B941: ИТ и разработка, названные словами целиком, — «Руководитель отдела информационных
+ * технологий», «IT Head». Те же слова у продавца, рекрутера или преподавателя роли не дают.
+ */
+const SPELLED_OUT_ANCHORS: readonly AnchorHit[] = [
+  { code: 'it-ops', anchor: 'it head' },
+  { code: 'it-ops', anchor: 'information technology' },
+  { code: 'it-ops', anchor: 'information & technology' },
+  { code: 'it-ops', anchor: 'it service management' },
+  { code: 'it-ops', anchor: 'информационных технологий' },
+  { code: 'it-ops', anchor: 'информационных систем' },
+  { code: 'it-ops', anchor: 'it-инфраструктуры' },
+  { code: 'it-ops', anchor: 'ит-инфраструктуры' },
+  { code: 'it-ops', anchor: 'инфраструктуры ит' },
+  { code: 'it-ops', anchor: 'сетевой инфраструктуры' },
+  { code: 'it-ops', anchor: 'серверной инфраструктуры' },
+  { code: 'it-ops', anchor: 'вычислительной инфраструктуры' },
+  { code: 'it-ops', anchor: 'отдела инфраструктуры' },
+  { code: 'it-ops', anchor: 'направления инфраструктуры' },
+  { code: 'it-ops', anchor: 'it-решений' },
+  { code: 'it-ops', anchor: 'ит-решений' },
+  { code: 'it-ops', anchor: 'it-направления' },
+  { code: 'it-ops', anchor: 'ит-направления' },
+  { code: 'it-ops', anchor: 'ит направления' },
+  { code: 'eng-mgmt', anchor: 'vice president of engineering' },
+  { code: 'eng-mgmt', anchor: 'vp, engineering' },
+  { code: 'eng-mgmt', anchor: 'avp, engineering' },
+  { code: 'eng-mgmt', anchor: 'направления разработки' },
+  { code: 'it-ops', anchor: 'corporate technology' },
+  { code: 'eng-mgmt', anchor: 'engineering management' },
+  { code: 'eng-mgmt', anchor: 'разработки по' },
+  { code: 'eng-mgmt', anchor: 'разработка по)' },
+  { code: 'eng-mgmt', anchor: 'разработки ит-решений' },
+  { code: 'support', anchor: 'support engineering' },
+  { code: 'support', anchor: 'global support' },
+  { code: 'support', anchor: 'customer services' },
+  { code: 'support', anchor: 'customer experience' },
+  { code: 'ai-ml', anchor: 'искусственного интеллекта' },
+];
+
+const NOT_SPELLED_OUT_ROLE =
+  /продаж|пресейл|sales|recruit|рекрут|hunter|преподав|учител|teacher|юрист|защит|безопасност|разработки (?:месторожд|бизнес|нов\p{L}* продукт)/iu;
+
 const ANCHOR_MATCHERS: readonly AnchorMatcher[] = [
   ...ROLE_TAXONOMY.flatMap((definition) =>
     definition.anchors.map((anchor) => ({ code: definition.code, anchor })),
   ),
   ...ADDITIONAL_ANCHORS,
-].map((hit) => {
+  ...SPELLED_OUT_ANCHORS.map((hit) => ({ ...hit, unless: NOT_SPELLED_OUT_ROLE })),
+].map((hit: AnchorHit & { readonly unless?: RegExp }) => {
   const compactLatin = COMPACT_CJK_LATIN_ANCHORS.has(hit.anchor);
   return {
     code: hit.code,
     anchor: hit.anchor,
+    unless: hit.unless,
     compactPattern: compactLatin ? new RegExp(`(?<![a-z])${hit.anchor}(?![a-z])`, 'u') : null,
     pattern: CJK_SCRIPT.test(hit.anchor)
       ? null
@@ -369,7 +415,8 @@ function matchesAnchor(
   matcher: AnchorMatcher,
   compactTitle: boolean,
 ): boolean {
-  if (!normalizedTitle.includes(matcher.anchor)) return false;
+  if (!normalizedTitle.includes(matcher.anchor) || matcher.unless?.test(normalizedTitle))
+    return false;
   if (matcher.pattern === null) return true;
   if (compactTitle && matcher.compactPattern) return matcher.compactPattern.test(normalizedTitle);
   return matcher.pattern.test(normalizedTitle);
