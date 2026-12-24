@@ -56,17 +56,21 @@ function read<P, I>(plan: PlatformPlan<P, I>, routes: Record<string, unknown>) {
 const PARAGRAPH = 'Start of the text. Middle of the text. End of the text.';
 
 describe('флаги площадок', () => {
-  it('без переменной выключены и в реестре, включается `on`', () => {
-    expect(platformEnabled('jobtech', {})).toBe(false);
+  it('по умолчанию включены только названные с потолком, `off` выключает', () => {
+    expect(platformEnabled('jobtech', {})).toBe(true);
+    expect(platformEnabled('jobtech', { OPENQAREER_PLATFORM_JOBTECH: 'off' })).toBe(false);
+    expect(platformEnabled('trudvsem', {})).toBe(false);
+    expect(platformCap('jobtech', {})).toBe(48_000);
+    expect(platformCap('eures', {})).toBe(2_000);
     expect(platformEnabled('jobtech', { OPENQAREER_PLATFORM_JOBTECH: 'on' })).toBe(true);
-    for (const id of PLATFORM_IDS.filter((p) => p !== 'trudvsem')) {
+    for (const id of PLATFORM_IDS.filter((p) => p === 'jobbankca')) {
       expect(FREEHIRE_FEED_SOURCES.find((s) => s.id === `src-fh-${id}`)?.enabled).toBe(false);
       expect(sourceKind(`src-fh-${id}`).kind).toBe('aggregator');
     }
   });
 
-  it('потолок по умолчанию 100 тысяч, меняется переменной', () => {
-    expect(platformCap('eures', {})).toBe(100_000);
+  it('потолок из кода, меняется переменной', () => {
+    expect(platformCap('jobbankca', {})).toBe(100_000);
     expect(platformCap('eures', { OPENQAREER_PLATFORM_EURES_MAX: '500' })).toBe(500);
   });
 });
