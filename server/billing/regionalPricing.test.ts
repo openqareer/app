@@ -280,6 +280,36 @@ describe('B881: зарубежный гость, чей браузер шлёт 
     expect(pricing.currencyFor(account, '1.1.1.1', NOW, null, 'en')).toBe('RUB');
   });
 
+  it('признак России закрепляет рубли, даже если следующая оценка его не видит', () => {
+    const { pricing, region, account } = setup();
+    region('ru', [...abroad, 'email:ru-domain']);
+    expect(pricing.currencyFor(account, null, NOW, 'USD', 'de')).toBe('RUB');
+    region('ru', abroad);
+    expect(pricing.currencyFor(account, null, NOW, 'USD', 'de')).toBe('RUB');
+  });
+
+  it('закреплённые доллары сменяются рублями один раз и обратно не возвращаются', () => {
+    const { pricing, region, account } = setup();
+    const seen = [abroad, ['language:ru', 'ip:non-ru'], abroad].map((fired) => {
+      region('ru', fired);
+      return pricing.currencyFor(account, null, NOW, 'USD', 'de');
+    });
+    expect(seen).toEqual(['USD', 'RUB', 'RUB']);
+  });
+
+  it('увидевший рубли в кабинете не получает доллары после захода гостем', () => {
+    const { pricing, region, account } = setup();
+    region('ru', abroad);
+    expect(pricing.currencyFor(account, null, NOW)).toBe('RUB');
+    expect(pricing.currencyFor(account, null, NOW, 'USD', 'de')).toBe('RUB');
+  });
+
+  it('с российского адреса долларовая cookie из поездки в кабинет не переносится', () => {
+    const { pricing, region, account } = setup();
+    region('ru', ['language:non-ru', 'ip:ru']);
+    expect(pricing.currencyFor(account, null, NOW, 'USD', 'en')).toBe('RUB');
+  });
+
   it('cookie администратора под чужим входом валюту человека не меняет', () => {
     const { pricing, region, account } = setup();
     region('ru', abroad);

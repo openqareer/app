@@ -274,11 +274,15 @@ export class RegionalPricing {
     const assessed = this.assessedRegion(account.candidateId);
     if (!assessed) return null;
     if (assessed.region === 'eu') return 'USD';
-    // Адрес не в счёт: поездка цену не меняет.
-    if (!looksForeign(assessed.fired.filter((key) => key !== 'ip:ru'))) return 'RUB';
+    const locked = this.lockedCurrency(account.userId);
+    // Признак России закрепляет рубли: следующая оценка может его уже не увидеть. Адрес не в счёт,
+    // поездка цену не меняет.
+    const russian = !looksForeign(assessed.fired.filter((key) => key !== 'ip:ru'));
+    if (locked && !(russian && locked === 'USD')) return locked;
     // Доллары, увиденные гостем, остаются и в кабинете. Под чужим входом cookie не этого человека.
-    const seen = this.lockedCurrency(account.userId) ?? (account.readOnly ? null : remembered);
-    return seen === 'USD' ? this.lock(account, 'USD', now) : 'RUB';
+    const sawDollars = remembered === 'USD' && !account.readOnly;
+    const foreign = sawDollars && looksForeign(assessed.fired);
+    return this.lock(account, foreign ? 'USD' : 'RUB', now);
   }
 
   private assessedRegion(
@@ -320,7 +324,8 @@ export class RegionalPricing {
     if (account.readOnly) return currency;
     this.database
       .prepare(
-        `INSERT OR IGNORE INTO billing_price_currency (user_id, currency, locked_at) VALUES (?, ?, ?)`,
+        `INSERT INTO billing_price_currency (user_id, currency, locked_at) VALUES (?, ?, ?)
+         ON CONFLICT (user_id) DO UPDATE SET currency = excluded.currency, locked_at = excluded.locked_at`,
       )
       .run(account.userId, currency, now);
     return currency;
