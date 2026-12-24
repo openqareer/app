@@ -247,15 +247,10 @@ describe('B726: число роли «Карьеры» равно строкам
       headers: { cookie },
     });
     expect(list.statusCode).toBe(200);
-    const start = new Date();
-    start.setUTCHours(0, 0, 0, 0);
-    const recent = (list.json().data as Row[]).filter(
-      (row) =>
-        Date.parse(row.cluster.sources[0]?.observedAt ?? row.cluster.firstObservedAt) >=
-        start.getTime() - 30 * DAY,
-    );
-    expect(recent.length).toBeGreaterThan(0);
-    expect(xray!.confirmation).toMatchObject({ sampleSize: recent.length });
+    // B941: вакансия 45-дневной давности тоже в числе роли.
+    const rows = list.json().data as Row[];
+    expect(rows.length).toBe(3);
+    expect(xray!.confirmation).toMatchObject({ sampleSize: rows.length });
   });
 });
 
