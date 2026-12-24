@@ -95,12 +95,12 @@ describe('уборка по возрасту не трогает площадк�
   it.each([
     ['sqlite', () => new SqliteVacancyPoolStore({ databasePath: join(directory, 'aged.sqlite') })],
     ['memory', () => new MemoryVacancyPoolStore()],
-  ])('%s: JobTech остаётся, невиденные 45 дней доски снимаются', (_name, open) => {
+  ])('%s: JobTech и агрегатор остаются, невиденная 45 дней доска снимается', (_name, open) => {
     const pool = open();
     for (const sourceId of sources) {
       pool.mergeSourceSlice(sourceId, [card(sourceId, '1', seen, published)]);
     }
     pool.prune(sources);
-    expect(sources.map((sourceId) => pool.countSourceSlice(sourceId).total)).toEqual([1, 0, 0]);
+    expect(sources.map((sourceId) => pool.countSourceSlice(sourceId).total)).toEqual([1, 1, 0]);
   });
 });
