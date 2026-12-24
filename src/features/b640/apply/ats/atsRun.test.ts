@@ -24,7 +24,9 @@ const field = (key: string, label: string, more: Partial<AtsField> = {}): AtsFie
 });
 const name = field('id:name', 'Full name');
 const resume = field('id:resume', 'Resume', { kind: 'file' });
-const gdpr = field('id:gdpr', 'I consent to the processing of my personal data', { kind: 'checkbox' });
+const gdpr = field('id:gdpr', 'I consent to the processing of my personal data', {
+  kind: 'checkbox',
+});
 const why = field('id:why', 'Why us?');
 const report = (
   fields: readonly AtsField[],
@@ -151,9 +153,19 @@ describe('отклик формой работодателя', () => {
       values: { 'id:name': 'Марина', 'id:why': '' },
     });
     desktop.readAtsForm.mockResolvedValue(report([name, why]));
-    const result = await run(form(name));
+    const result = await run(form(name), { draft: { [questionIdOf(name)]: 'Марина' } });
     expect(result).toMatchObject({ kind: 'ask', form: { page: [name, why] } });
     expect(desktop.submitAtsForm).not.toHaveBeenCalled();
+  });
+
+  it('на открывшийся вопрос кандидат уже ответил: второй раз не спрашивается', async () => {
+    desktop.fillAtsForm.mockResolvedValue({
+      results: { 'id:name': 'set', 'id:why': 'set' },
+      values: { 'id:name': 'Марина', 'id:why': 'Продукт' },
+    });
+    desktop.readAtsForm.mockResolvedValue(report([name, why]));
+    expect((await run(form(name))).kind).toBe('sent');
+    expect(desktop.fillAtsForm).toHaveBeenCalledTimes(2);
   });
 
   it('список не взял текст: его варианты становятся вопросом', async () => {
@@ -237,6 +249,24 @@ describe('отклик формой работодателя', () => {
     expect(desktop.submitAtsForm).toHaveBeenCalledTimes(1);
   });
 
+  it('страница без единого ответа проходится, если она не первая', async () => {
+    const gender = field('id:gender', 'Gender', { kind: 'select', required: false });
+    const options = [{ value: 'm', label: 'Male' }];
+    const moved = (fields: readonly AtsField[], step: 'next' | 'submit') => ({
+      state: 'moved',
+      reason: null,
+      invalidKeys: [],
+      form: report(fields, step),
+    });
+    desktop.nextAtsStep
+      .mockResolvedValueOnce(moved([{ ...gender, options }], 'next'))
+      .mockResolvedValueOnce(moved([], 'submit'));
+    const first = formOf(report([name], 'next'), HOST, 'Acme') as AtsForm;
+    expect((await run(first)).kind).toBe('sent');
+    expect(desktop.nextAtsStep).toHaveBeenCalledTimes(2);
+    expect(desktop.fillAtsForm.mock.calls.map((call) => call[1].length)).toEqual([1, 0, 0]);
+  });
+
   it.each([
     [receipt({ outcome: 'unconfirmed' }), 'unconfirmed'],
     [receipt({ outcome: 'captcha' }), 'captcha'],
@@ -275,7 +305,11 @@ describe('отклик формой работодателя', () => {
     ['form_missing', 'other'],
     ['off_target', 'other'],
   ] as const)('страница %s: причина очереди %s', (state, reason) => {
-    expect(formOf({ ...report([]), state }, HOST, 'Acme')).toEqual({ kind: 'manual', reason, host: HOST });
+    expect(formOf({ ...report([]), state }, HOST, 'Acme')).toEqual({
+      kind: 'manual',
+      reason,
+      host: HOST,
+    });
   });
 });
 
@@ -326,7 +360,12 @@ describe('B922: форма уходит без нажатия кандидата
       const own = entries.map(({ key, value, file }) => [key, file?.name ?? value]);
       return {
         results: Object.fromEntries(entries.map(({ key }) => [key, 'set'])),
-        values: { 'id:name': 'Марина', 'id:resume': 'cv.pdf', ...Object.fromEntries(own), 'id:news': held },
+        values: {
+          'id:name': 'Марина',
+          'id:resume': 'cv.pdf',
+          ...Object.fromEntries(own),
+          'id:news': held,
+        },
       };
     });
     return list;

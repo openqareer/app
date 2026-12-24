@@ -56,6 +56,13 @@ describe('поля о кандидате', () => {
     ['País', 'country'],
   ])('«%s» — %s', (label, fact) => expect(factOf(label)).toBe(fact));
 
+  it('почту вписывает и в поле для повтора', () => {
+    const labels = ['Email Address', 'Confirm Email Address'];
+    for (const label of labels) expect(factOf(label, ...labels)).toBe('email');
+    expect(factOf('Confirm your email')).toBe('email');
+    expect(factOf('Confirm email preferences')).toBeNull();
+  });
+
   it('имя одним словом решает соседнее поле', () => {
     expect(factOf('Name')).toBe('fullName');
     expect(factOf('Nome', 'Cognome')).toBe('firstName');
@@ -81,6 +88,12 @@ describe('поля о кандидате', () => {
     expect(identityFact(field('名', { autocomplete: 'given-name' }), [])).toBe('firstName');
     expect(identityFact(field('メール', { kind: 'email' }), [])).toBe('email');
     expect(identityFact(field('電話', { autocomplete: 'section-a tel' }), [])).toBe('phone');
+  });
+
+  it('имя в добровольной анкете об инвалидности само не ставится', () => {
+    const label = 'Voluntary Self-Identification of Disability: Name';
+    for (const more of [{}, { autocomplete: 'name' }])
+      expect(identityOf(field(label, more), [], { fullName: 'Марина' })).toBeUndefined();
   });
 
   it('у списка берёт только его вариант', () => {

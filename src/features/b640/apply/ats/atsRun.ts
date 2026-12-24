@@ -293,10 +293,11 @@ type Page =
 /** Столько раз страница заполняется заново, когда дорисовала поля, о которых не спрашивают. */
 const MAX_REFILLS = 2;
 
-/** На перечитанной странице есть вопрос, которого кандидат не видел. */
-function hasNewQuestion(before: AtsForm, now: AtsForm): boolean {
+/** На перечитанной странице есть вопрос, которого кандидат не видел и на который не отвечал. */
+function hasNewQuestion(before: AtsForm, now: AtsForm, draft: AnswerDraft): boolean {
   const known = new Set(before.page.map((field) => field.key));
-  return askedFields(now.page).some((field) => !known.has(field.key));
+  const answers = fieldAnswers(now.page, draft);
+  return askedFields(now.page).some(({ key }) => !known.has(key) && !(key in answers));
 }
 
 async function fillPage(
@@ -323,7 +324,8 @@ async function fillPage(
       ? { ...manual('other', form.host), consent: true }
       : manual('other', form.host);
   }
-  if (plan.entries.length === 0) return manual('other', form.host);
+  // Пустой может быть только следующая страница: добровольные вопросы или проверка перед отправкой.
+  if (plan.entries.length === 0 && form.passed.length === 0) return manual('other', form.host);
   const filled = await fill(input, deps, form.page, plan.entries);
   if (!filled) return { kind: 'failed' };
   if (filled === 'page_ticked') return { ...manual('other', form.host), consent: true };
@@ -335,7 +337,7 @@ async function fillPage(
   const shown = await reread(input, deps, form, filled.values);
   if ('kind' in shown) return shown;
   if (shown !== form) {
-    if (hasNewQuestion(form, shown) || missingAnswers(shown.page, input.draft) > 0) {
+    if (hasNewQuestion(form, shown, input.draft) || missingAnswers(shown.page, input.draft) > 0) {
       return { kind: 'ask', form: shown };
     }
     return refills > 0 ? fillPage(input, deps, shown, refills - 1) : { kind: 'failed' };

@@ -1,0 +1,60 @@
+<div id="app"><div id="appDetailDiv"><div hidden="">
+<input accept=".doc,.docx,.pdf" id="btn-forceResume" type="file"></div><div>
+<input accept=".doc,.docx,.pdf" id="btn-resume" type="file">
+<button class="button branding-button-color full-width" data-automation-id="btn-resume"><span>Select Resume to Upload</span></button></div><div>
+<input id="useAttachedResumeToFillOutApplication" type="checkbox" checked=""><label for="useAttachedResumeToFillOutApplication">Fill out application with my resume</label></div>
+<div class="form-group form-required"><label>First Name<em> (required)</em></label>
+<input data-automation-id="infoFirstName" data-for="First Name" id="info.firstName" type="text" value=""></div>
+<div class="form-group form-required"><label>Last Name<em> (required)</em></label>
+<input data-automation-id="infoLastName" data-for="Last Name" id="info.lastName" type="text" value=""></div>
+<div class="form-group form-required"><label>Email Address<em> (required)</em></label>
+<input data-automation-id="infoEmail" data-for="Email Address" id="info.email" type="text" value=""></div>
+<div class="form-group"><label>Mobile Number</label>
+<input data-automation-id="infoCellPhone" data-for="Mobile Number" id="info.cellPhone" type="text" value=""></div>
+<div class="form-group"><label>Home Phone Number</label>
+<input data-automation-id="infoPhone" data-for="Home Phone Number" id="info.phone" type="text" value=""></div>
+<div class="form-group form-required"><label>We may use SMS during the hiring process. Do you give us permission to text you?<em> (required)</em></label><div data-for="We may use SMS during the hiring process. Do you give us permission to text you?" id="info.smsOptedIn" role="combobox" aria-owns="info.smsOptedIn__listbox" aria-expanded="false" aria-haspopup="true" aria-autocomplete="list" aria-disabled="false" tabindex="0" class="rw-dropdownlist rw-widget"><div class="rw-input">--</div></div></div><div data-automation-id="public-site-address">
+<div data-automation-id="public-site-address-country-wrapper" type="dropdown-wrapper"><label for="public-site-address-country" data-automation-id="public-site-address-country-label"><span data-automation-id="public-site-address-country-label-span">Country</span><div data-automation-id="public-site-address-country-input-select-main-container">
+<div class="pcty-input-select-full-container" data-automation-id="public-site-address-country-input-base" aria-expanded="false" aria-haspopup="listbox" aria-owns="public-site-address-country-dropdown-list-container" required="" id="public-site-address-country-select-wrapper"><div class="pcty-input-select-input-container"><div><div class="input-select-input-single-value">United States</div><div class="pcty-input-select__input">
+<input aria-autocomplete="list" id="public-site-address-country" required="" tabindex="0" type="text" value=""></div></div></div></div></div></label></div>
+<div data-automation-id="public-site-address-address-1-wrapper"><label for="public-site-address-address-1" data-automation-id="public-site-address-address-1-label"><span data-automation-id="public-site-address-address-1-label-span">Address Line 1</span><div>
+<input data-automation-id="public-site-address-address-1" aria-autocomplete="list" aria-controls="public-site-address-address-1-autocomplete-list" aria-expanded="false" autocomplete="off" role="combobox" id="public-site-address-address-1" required="" type="text" value=""></div></label></div>
+<div data-automation-id="public-site-address-address-2-wrapper"><label for="public-site-address-address-2" data-automation-id="public-site-address-address-2-label"><span data-automation-id="public-site-address-address-2-label-span">Address Line 2<em>(optional)</em></span>
+<input data-automation-id="public-site-address-address-2" autocomplete="off" id="public-site-address-address-2" type="text" value=""></label></div>
+<div data-automation-id="public-site-address-city-wrapper"><label for="public-site-address-city" data-automation-id="public-site-address-city-label"><span data-automation-id="public-site-address-city-label-span">City</span>
+<input data-automation-id="public-site-address-city" autocomplete="off" id="public-site-address-city" required="" type="text" value=""></label></div>
+<div data-automation-id="public-site-address-county-wrapper"><label for="public-site-address-county" data-automation-id="public-site-address-county-label"><span data-automation-id="public-site-address-county-label-span">County</span>
+<input data-automation-id="public-site-address-county" autocomplete="off" id="public-site-address-county" required="" type="text" value=""></label></div>
+<div data-automation-id="public-site-address-us-state-wrapper" type="dropdown-wrapper"><label for="public-site-address-us-state" data-automation-id="public-site-address-us-state-label"><span data-automation-id="public-site-address-us-state-label-span">State</span><div data-automation-id="public-site-address-us-state-input-select-main-container">
+<div class="pcty-input-select-full-container" data-automation-id="public-site-address-us-state-input-base" aria-expanded="false" aria-haspopup="listbox" aria-owns="public-site-address-us-state-dropdown-list-container" required="" id="public-site-address-us-state-select-wrapper"><div class="pcty-input-select-input-container"><div><div class="input-select-input-single-value">Select a state</div><div class="pcty-input-select__input">
+<input aria-autocomplete="list" id="public-site-address-us-state" required="" tabindex="0" type="text" value=""></div></div></div></div></div></label></div>
+<div data-automation-id="public-site-address-zip-wrapper"><label for="public-site-address-zip" data-automation-id="public-site-address-zip-label"><span data-automation-id="public-site-address-zip-label-span">Zip Code</span>
+<input data-automation-id="public-site-address-zip" autocomplete="off" id="public-site-address-zip" required="" type="text" value=""></label></div></div>
+<div class="form-group"><label>Salary Range</label>
+<input id="info.minimumDesiredSalary" type="text" value=""></div>
+<div class="form-group"><label></label>
+<input id="info.maximumDesiredSalary" type="text" value=""></div>
+<div class="form-group"><label>Available to Start</label><div format="MM/dd/yyyy"><div>
+<input id="info.dateAvailableToStart" max="" min="1920-01-01" placeholder="MM/DD/YYYY" type="text" value=""></div></div></div><div>
+<input accept=".doc,.docx,.pdf" id="btn-coverLetter" type="file">
+<button class="button branding-button-outline-color full-width" data-automation-id="btn-coverLetter"><span>Select Cover Letter</span></button></div>
+<div class="work-history-group"><div class="section-heading">Work History 1</div><div>
+<div class="form-group form-required"><label>Company Name<em> (required)</em></label>
+<input data-automation-id="workHistoryCompanyName0" data-for="Company Name" id="workHistory.companyName.0" type="text" value=""></div>
+<div class="form-group"><label>Position</label>
+<input data-automation-id="workHistoryPosition0" data-for="Position" id="workHistory.position.0" type="text" value=""></div></div>
+<div class="form-group"><label>Company Phone Number</label>
+<input data-automation-id="workHistoryCompanyPhone0" data-for="Company Phone Number" id="workHistory.companyPhone.0" type="text" value=""></div>
+<div class="form-group"><label>Responsibilities</label>
+<textarea data-for="Responsibilities" id="workHistory.responsibilities.0" rows="4" type="text"></textarea></div><div class="section-wrapper section-top-border"><div data-automation-id="public-candidate-work-history-address-0">
+<div data-automation-id="public-candidate-work-history-address-0-city-wrapper"><label for="public-candidate-work-history-address-0-city" data-automation-id="public-candidate-work-history-address-0-city-label"><span data-automation-id="public-candidate-work-history-address-0-city-label-span">City</span>
+<input data-automation-id="public-candidate-work-history-address-0-city" autocomplete="off" id="public-candidate-work-history-address-0-city" required="" type="text" value=""></label></div></div></div><div class="section-wrapper section-top-border">
+<div class="form-group"><label>Start Date</label><div>
+<input data-automation-id="txt-workHistory-startDate-0" id="txt-workHistory-startDate-0" placeholder="MM/YYYY" type="text" value=""></div></div>
+<div class="form-group"><label>End Date</label><div>
+<input data-automation-id="txt-workHistory-endDate-0" id="txt-workHistory-endDate-0" placeholder="MM/YYYY" type="text" value=""></div></div>
+<div class="form-group"><label>Reason for Leaving</label>
+<input data-automation-id="workHistoryReasonForLeaving0" data-for="Reason for Leaving" id="workHistory.reasonForLeaving.0" type="text" value=""></div><div>
+<input class="config-app-checkbox" id="workHistory.currentlyWorkingHere.0" type="checkbox"><label for="workHistory.currentlyWorkingHere.0"> Currently Working Here</label></div></div><div class="section-wrapper section-top-border">
+<div class="form-group"><label>May We Contact for Reference?</label><div data-for="May We Contact for Reference?" id="workHistory.mayWeContactSupervisor.0" role="combobox" aria-owns="workHistory.mayWeContactSupervisor.0__listbox" aria-expanded="false" aria-haspopup="true" aria-autocomplete="list" aria-disabled="false" tabindex="0" class="rw-dropdownlist rw-widget"><div class="rw-input">--</div></div></div></div></div></div>
+<button class="button form-button branding-button-color full-width" data-automation-id="btnNext" id="btn-submit">Next Step</button></div>
