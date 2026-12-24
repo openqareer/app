@@ -19,13 +19,15 @@ const consented = (deps: ChatDeps, candidateId: string): boolean =>
   ) ?? false;
 
 function facts(deps: ChatDeps, candidateId: string): AutoReplyFacts {
-  const contact = deps.candidateStore.getResumeCandidate(candidateId)?.contact;
+  const resume = deps.candidateStore.getResumeCandidate(candidateId);
+  const contact = resume?.contact;
   const snapshot = deps.candidateStore.getSnapshot(candidateId);
   return {
     email: contact?.email,
     phone: contact?.phone,
     languages: snapshot.resume?.draft.languages ?? [],
     experience: profileWorkplaces(snapshot),
+    statements: [resume?.headline, resume?.about].filter((text): text is string => Boolean(text)),
     now: new Date(),
   };
 }
