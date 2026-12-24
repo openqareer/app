@@ -13601,7 +13601,7 @@ msgstr "mit Stellen zu Ihren Rollen"
 
 #. js-lingui-explicit-id
 msgid "Сначала"
-msgstr "Sortiert nach"
+msgstr "Sortierung:"
 
 #. js-lingui-explicit-id
 msgid "Снять все фильтры"

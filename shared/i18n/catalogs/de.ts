@@ -3397,7 +3397,7 @@
 "Помогают с переездом":["Helfen beim Umzug"],\
 "Порядок":["Reihenfolge"],\
 "с вакансиями по вашим ролям":["mit Stellen zu Ihren Rollen"],\
-"Сначала":["Sortiert nach"],\
+"Сначала":["Sortierung:"],\
 "Снять все фильтры":["Alle Filter entfernen"],\
 "Снять: {label}":["Entfernen: ",["label"]],\
 "Фильтры компаний":["Firmenfilter"],\
