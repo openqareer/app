@@ -74,6 +74,8 @@ export interface LaneReport {
   readonly max: number;
   readonly busy: Readonly<Record<string, number>>;
   readonly given: Readonly<Record<string, number>>;
+  /** B911: сколько мест занято карточками, открытыми человеком или из подборки. */
+  readonly priority?: number;
 }
 
 export function countLanes(

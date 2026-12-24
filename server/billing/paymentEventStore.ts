@@ -156,9 +156,12 @@ export class PaymentEventStore {
   }
 
   private recentInvoices(): AdminPaymentRow[] {
-    return this.database
+    const rows = this.database
       .prepare(
-        `SELECT i.invoice_id AS invoiceId, i.created_at AS createdAt, u.username, i.plan_id AS planId,
+        `SELECT i.invoice_id AS invoiceId, i.created_at AS createdAt, u.username, u.id AS userId,
+           EXISTS (SELECT 1 FROM billing_subscriptions AS s
+             WHERE s.user_id = i.user_id AND s.auto_renew = 1 AND s.status <> 'expired') AS autoRenew,
+           i.plan_id AS planId,
            i.amount_kopecks AS amountKopecks, i.status,
            i.price_currency AS priceCurrency, i.price_minor AS priceMinor,
            (SELECT CASE e.kind WHEN 'result_rejected' THEN e.reason ELSE e.kind END
@@ -169,6 +172,7 @@ export class PaymentEventStore {
          FROM billing_invoices AS i LEFT JOIN users AS u ON u.id = i.user_id
          ORDER BY i.invoice_id DESC LIMIT 100`,
       )
-      .all() as unknown as AdminPaymentRow[];
+      .all() as unknown as Array<Omit<AdminPaymentRow, 'autoRenew'> & { autoRenew: number }>;
+    return rows.map((row) => ({ ...row, autoRenew: row.autoRenew === 1 }));
   }
 }

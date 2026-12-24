@@ -4,7 +4,7 @@ import { namesEmployer } from './atsOwnConsent';
 import { askedFields } from './atsQuestions';
 import type { AtsField, AtsFormReport, AtsReceipt } from './atsFormTypes';
 import { manualCaseAfterSubmit, manualCaseBeforeSubmit } from './atsManualReason';
-import { hasApplyMandate } from './atsMandate';
+import { hasApplyMandate, hasPolicyMandate } from './atsMandate';
 
 const field = (key: string, label: string, extra: Partial<AtsField> = {}): AtsField => ({
   key,
@@ -274,7 +274,14 @@ describe('план заполнения формы работодателя', ()
 });
 
 describe('поручение и коды причин для очереди', () => {
-  it('поручение на отклик по нажатию дают v1.1 и v1.2, но не v1.0', () => {
+  it('политику конфиденциальности называет только v1.3', () => {
+    expect(hasPolicyMandate(['actions_on_behalf-v1.3'])).toBe(true);
+    for (const version of ['actions_on_behalf-v1.2', 'actions_on_behalf-v1.1'])
+      expect(hasPolicyMandate([version]), version).toBe(false);
+  });
+
+  it('поручение на отклик по нажатию дают v1.1, v1.2 и v1.3, но не v1.0', () => {
+    expect(hasApplyMandate(['actions_on_behalf-v1.3'])).toBe(true);
     expect(hasApplyMandate(['actions_on_behalf-v1.2'])).toBe(true);
     expect(hasApplyMandate(['terms-v3', 'actions_on_behalf-v1.1'])).toBe(true);
     expect(hasApplyMandate(['actions_on_behalf-v1.0'])).toBe(false);
@@ -367,10 +374,10 @@ describe('B922: форма уходит без нажатия кандидата
   });
 
   it.each([
-    'I agree to the privacy policy',
-    'I accept the privacy policy',
-    'I have read and agree to the Privacy Notice. *',
-    'Согласен с политикой конфиденциальности',
+    'I agree to the privacy policy of our partners',
+    'I accept the Privacy Policy and Terms of Use',
+    'I have read the Privacy Notice and certify that my answers are true',
+    'Согласен с политикой конфиденциальности и условиями сервиса',
     'I agree to the processing of my personal data and sharing it with third parties',
     'Согласен на обработку персональных данных и передачу третьим лицам',
     'I consent to the processing of my personal data and offers from your partners',
@@ -384,6 +391,29 @@ describe('B922: форма уходит без нажатия кандидата
     }
     expect(askedFields([consent])).toEqual([consent]);
     expect(plan([consent], true, { 'id:x': 'true' }).consents.map((item) => item.key)).toEqual(['id:x']);
+  });
+
+  it.each([
+    'I agree to the Privacy Statement',
+    'I accept the privacy policy',
+    'I have read and agree to the Privacy Notice. *',
+    'Согласен с политикой конфиденциальности',
+    'Принимаю политику конфиденциальности',
+  ])('галочку политики ставит поручение v1.3 с записью, при v1.2 её ставит кандидат: %s', (label) => {
+    const link = 'https://acme.example/privacy';
+    const before = { ...box('id:x', label), link };
+    const policy = { ...before, isPolicyMandated: true as const };
+    expect(plan([before]).entries).toEqual([]);
+    expect(askedFields([before])).toEqual([before]);
+    for (const automatic of [true, false]) {
+      const context_ = { ...context(true), automatic };
+      const result = planForm([policy], { ...facts, answers: {} }, context_);
+      expect(result.entries).toEqual([{ key: 'id:x', value: 'true' }]);
+      expect(result.consents).toMatchObject([{ key: 'id:x', text: label, link }]);
+    }
+    expect(askedFields([policy])).toEqual([]);
+    expect(plan([policy], false).entries).toEqual([]);
+    expect(plan([{ ...policy, required: false }]).entries).toEqual([]);
   });
 
   it('согласие списком: шире обработки — отвечает кандидат', () => {

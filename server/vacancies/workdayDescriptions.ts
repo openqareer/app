@@ -33,6 +33,7 @@ import {
   FailureLog,
   FINAL_REASONS,
   NETWORK_REASONS,
+  NetworkBackoff,
   NoTextStreak,
   reasonForError,
   reasonForStatus,
@@ -157,6 +158,7 @@ export class WorkdayDescriptionBackfill {
   /** Доски с карточкой, которую только что открыл человек: она идёт одна, серию не ждёт. */
   private opened: ReadonlySet<string> = new Set();
   private readonly noTextStreak = new NoTextStreak();
+  private readonly network = new NetworkBackoff();
   /** B886: карточки с окончательным ответом, ещё не снятые с первого места. */
   private settled: readonly string[] = [];
   /** С какого места списка площадок продолжается обход без известной работы. */
@@ -287,6 +289,7 @@ export class WorkdayDescriptionBackfill {
       priority.size === 0
         ? priority
         : new Set(this.pool.sourcesWithPriority?.(nowMs - JUST_OPENED_MS));
+    this.opened.forEach((sourceId) => this.network.reopen(sourceId));
     const needing = this.pool.sourcesNeedingText?.();
     const eligible = this.sourceIds()
       .map((sourceId, position) => ({ sourceId, position }))
@@ -351,7 +354,12 @@ export class WorkdayDescriptionBackfill {
     );
     if (!this.threaded) return { due };
     const count = (sources: Iterable<string>) => countLanes(sources, (id) => this.paceOf(id));
-    const lanes = { max: this.maxInFlight, busy: count(this.inFlight), given: count(chosen) };
+    const lanes = {
+      max: this.maxInFlight,
+      busy: count(this.inFlight),
+      given: count(chosen),
+      priority: [...this.inFlight, ...chosen].filter((id) => priority.has(id)).length,
+    };
     return { due, lanes };
   }
 
@@ -523,7 +531,11 @@ export class WorkdayDescriptionBackfill {
     const loaded = await this.pool.loadVacanciesWithoutFullText(
       sourceId,
       this.batchSize(source, inSeries),
-      [...this.attempts.exhausted(sourceId), ...this.bulkQueue.awaiting(sourceId)],
+      [
+        ...this.attempts.exhausted(sourceId),
+        ...this.bulkQueue.awaiting(sourceId),
+        ...this.network.deferred(sourceId, this.now()),
+      ],
     );
     if (loaded.length > 0) return loaded;
     // Новых карточек нет: черёд пропавших из списка, по одной.
@@ -637,6 +649,8 @@ export class WorkdayDescriptionBackfill {
       failures.add(sourceId, answer.reason);
       return [...outcomes, NETWORK_REASONS.has(answer.reason) ? 'offline' : 'failed'];
     }
+    // Ответ пачки тоже говорит, что сеть жива.
+    this.network.answered(sourceId, same[0]!.vacancy.id);
     return [...outcomes, ...(await this.storeBulk(sourceId, same, answer, failures))];
   }
 
@@ -758,6 +772,7 @@ export class WorkdayDescriptionBackfill {
     if ('error' in answer)
       return this.fail(failures, vacancy.id, sourceId, reasonForError(answer.error));
     const { response, text, gone } = answer;
+    this.network.answered(sourceId, vacancy.id);
     if (asksToWait(response, source.backoffOn403 === true)) {
       if (response.challenged) failures.add(sourceId, 'challenge');
       return 'throttled';
@@ -842,7 +857,11 @@ export class WorkdayDescriptionBackfill {
   ): Outcome {
     failures.add(sourceId, reason);
     // Сеть упала у нас, а не у карточки: попытки она не теряет, площадка ждёт обычный темп.
-    if (NETWORK_REASONS.has(reason)) return 'offline';
+    if (NETWORK_REASONS.has(reason)) {
+      // Уступает только первое место: в очереди на текст карточка остаётся.
+      if (this.network.failed(sourceId, id, this.now())) this.settled = [...this.settled, id];
+      return 'offline';
+    }
     const spent = this.attempts.add(sourceId, id, by);
     if (spent || FINAL_REASONS.has(reason)) this.settled = [...this.settled, id];
     return 'failed';

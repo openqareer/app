@@ -461,6 +461,8 @@ export interface ResumeImportCommit {
    * (проверка и запись в одной транзакции). Подтверждённое человеком уточнение не меняет.
    */
   readonly refinement?: { readonly profileStamp: string };
+  /** Резюме кандидат заполнил сам в конструкторе: прежние его правки оно и меняет. */
+  readonly writtenByCandidate?: boolean;
 }
 
 export interface CommittedResumeImport {

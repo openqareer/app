@@ -35,11 +35,13 @@ export async function registerVacancyFitRoutes(app: FastifyInstance, deps: Route
       const input = vacancyFitContext(deps, candidate.id, target, []);
       reply.header('Cache-Control', 'private, no-store');
       const view = runtime.view(input);
-      if (request.method === 'POST' && !['ready', 'no_description', 'no_requirements'].includes(view.state)) {
+      // B877: расчёт закончился без ответа модели; «Повторить» ставит его заново, как сбой.
+      const unanswered = view.state === 'ready' && view.result?.reason === 'assessment_unavailable';
+      if (request.method === 'POST' && (unanswered || !['ready', 'no_description', 'no_requirements'].includes(view.state))) {
         const versionBump = view.state === 'refreshing' && (runtime.hasPreviousVersionResult?.(input) ?? false);
-        const { refusal, ticket } = admitFitCalculation(deps, candidate.id, input, view.state, versionBump);
+        const { refusal, ticket } = admitFitCalculation(deps, candidate.id, input, unanswered ? 'failed' : view.state, versionBump);
         if (refusal) return sendFitRefusal(reply, request, refusal);
-        const queued = await retryOnSqliteBusy(() => runtime.enqueue(input)).then(
+        const queued = await retryOnSqliteBusy(() => runtime.enqueue(input, { retryUnanswered: true })).then(
           (result) => {
             if (result.status === 'failed') warnIfNotReleased(request, ticket.release());
             return result;

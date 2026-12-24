@@ -1,3 +1,4 @@
+import { platformCardUrl } from './platforms/cardProbe';
 import { guardWebFetch } from '../connectors/publicFetch';
 import { logGoneEvidence } from './goneEvidence';
 import { officialFeedAsker } from './listedInFeed';
@@ -385,7 +386,7 @@ export function createHttpLinkProbe(options: HttpLinkProbeOptions = {}): LinkPro
   const timeoutMs = options.timeoutMs ?? LINK_PROBE_TIMEOUT_MS;
 
   async function ask(url: string, method: 'HEAD' | 'GET'): Promise<Response> {
-    return fetchImpl(url, {
+    return fetchImpl(platformCardUrl(url) ?? url, {
       method,
       // Переход не выполняется: адрес назначения выбирает чужая площадка, и
       // следовать за ним — значит снова открыть тот же путь во внутреннюю сеть.
@@ -410,7 +411,9 @@ export function createHttpLinkProbe(options: HttpLinkProbeOptions = {}): LinkPro
   return async (url: string): Promise<LinkProbeOutcome> => {
     try {
       let refused: Response | undefined;
-      if (!options.getOnly && !ATS_PAGE_HOST.test(new URL(url).hostname)) {
+      // Карточка площадки на HEAD отвечает 405: сразу GET.
+      const headWorks = !options.getOnly && !platformCardUrl(url);
+      if (headWorks && !ATS_PAGE_HOST.test(new URL(url).hostname)) {
         const head = await ask(url, 'HEAD');
         if (!HEAD_NEEDS_PAGE.has(head.status)) return outcomeOf(head);
         if (!HEAD_NOT_SUPPORTED.has(head.status)) refused = head;

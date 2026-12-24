@@ -134,6 +134,22 @@
       line-height: 1.2;
     }
 
+    /* «Обновить согласие» под описанием: зона нажатия 44, нижний отступ строки прежний. */
+    .b640 .page[data-b640-node='n05'] .set-l > .set-renew {
+      display: inline-flex;
+      align-self: flex-start;
+      inline-size: auto;
+      min-block-size: var(--career-target-min);
+      margin: 0 0 calc(var(--career-space-3) * -1);
+      padding: 0 var(--career-space-3) 0 0;
+      border: 0;
+      background: none;
+      color: var(--career-accent-hover);
+      font-size: var(--career-text-sm);
+      font-weight: 600;
+      line-height: 1.2;
+    }
+
     /* g37b, g37c: листы подтверждения. */
     .b640 .pf-dialog.acc-sheet.dlx-sheet .pf-db {
       display: grid;
