@@ -6,7 +6,8 @@ import type {
 
 /** B947: вопрос об уровне языка отвечается из раздела «Языки» профиля, и только из него. */
 export interface LanguageFact {
-  readonly name: string;
+  /** В черновике резюме название может быть ещё не заполнено. */
+  readonly name?: string;
   readonly cefr?: string;
 }
 
@@ -53,7 +54,7 @@ export function languageAnswers(
     if (question.kind !== 'text') return [];
     const asked = LANGUAGES.filter((language) => language.test(question.text));
     if (asked.length !== 1) return [];
-    const known = languages.find((item) => asked[0]!.test(item.name));
+    const known = languages.find((item) => asked[0]!.test(item.name ?? ''));
     const level = known?.cefr?.toUpperCase();
     if (!level || !LEVELS.includes(level)) return [];
     const text = answerFor(question.text, level);
