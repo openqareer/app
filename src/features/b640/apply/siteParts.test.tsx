@@ -33,7 +33,6 @@ function Parts({ of }: { readonly of: SiteSent }) {
   const { markSent, where, skip } = useSiteParts(of, questionnaire, {
     attached: null,
     gate: 'open',
-    see: () => undefined,
     retry: () => undefined,
   });
   return (
