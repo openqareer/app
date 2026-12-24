@@ -1,9 +1,9 @@
 import {
   isPostingPage,
+  namesClosed,
   platformCardUrl,
-  postingExpired,
   saraminCard,
-  saraminClosed,
+  saysClosed,
 } from './platforms/cardProbe';
 import { guardWebFetch } from '../connectors/publicFetch';
 import { logGoneEvidence } from './goneEvidence';
@@ -385,12 +385,9 @@ function htmlPageSignal(html: string, url: string): LinkProbeOutcome['pageSignal
   return undefined;
 }
 
-/** Страница площадки читается целиком: разметка с validThrough стоит не в начале. */
 async function pageSignalOf(page: Response, url: string): Promise<LinkProbeOutcome['pageSignal']> {
-  if (saraminCard(url)) return saraminClosed(await page.text()) ? 'closed' : undefined;
-  if (!isPostingPage(url)) return htmlPageSignal(await pagePrefix(page), url);
-  const html = await page.text();
-  return htmlPageSignal(html, url) ?? (postingExpired(html) ? 'closed' : undefined);
+  if (!namesClosed(url)) return htmlPageSignal(await pagePrefix(page), url);
+  return saysClosed(url, await page.text()) ? 'closed' : undefined;
 }
 
 function outcomeOf(response: Response): LinkProbeOutcome {

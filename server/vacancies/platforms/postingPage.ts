@@ -61,14 +61,26 @@ const place = (value: unknown): string => {
     .join(', ');
 };
 
+const DAY_MS = 24 * 60 * 60_000;
+
+/**
+ * Дата без времени действует до конца дня в любом часовом поясе: истекшей считается через сутки
+ * после конца этих суток по UTC.
+ */
+export function validThroughExpired(value: unknown, nowMs: number): boolean {
+  const raw = text(value);
+  const start = Date.parse(raw);
+  if (!Number.isFinite(start)) return false;
+  return (/^\d{4}-\d{2}-\d{2}$/.test(raw) ? start + 2 * DAY_MS : start) < nowMs;
+}
+
 export function postingRecord(
   html: string,
   input: { id: string; url: string; observedAt: string },
 ): PlatformRecord | undefined {
   const node = readPostingNode(html);
   if (!node) return undefined;
-  const deadline = Date.parse(text(node.validThrough));
-  if (Number.isFinite(deadline) && deadline < Date.parse(input.observedAt)) return undefined;
+  if (validThroughExpired(node.validThrough, Date.parse(input.observedAt))) return undefined;
   const description = withoutTrailingNull(text(node.description));
   const full = sections([
     ['', description],

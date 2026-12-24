@@ -1,5 +1,6 @@
 import { htmlToFeedText } from '../../connectors/feedText';
 import { isCancelled } from './build';
+import { saysClosed } from './cardProbe';
 import { postingRecord } from './postingPage';
 import { sitemapPlan, type SitemapSpec } from './sitemapPlan';
 
@@ -36,7 +37,8 @@ export const JOBKOREA: SitemapSpec = {
   async read(client, entry, observedAt) {
     const page = await client.getText(entry.url);
     const row = postingRecord(page, { id: entry.id, url: entry.url, observedAt });
-    if (!row) return undefined;
+    // Закрытая отдаётся с разметкой и без срока: берётся по надписи.
+    if (!row || saysClosed(entry.url, page)) return undefined;
     await client.pause(PAUSE_MS);
     let body = '';
     try {

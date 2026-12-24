@@ -54,13 +54,15 @@ describe('закрытие по карточке', () => {
     expect((await judge(CATHO, 403)).verdict).toBe('unknown');
   });
 
-  it('JobKorea: 404 и прошедший validThrough — снята; отказ — неизвестно', async () => {
+  it('JobKorea: 404 и надпись о закрытии — снята; прошедший срок и отказ — нет', async () => {
     const past = `<script type="application/ld+json">${JSON.stringify({
       '@type': 'JobPosting',
       validThrough: '2020-01-01',
     })}</script>`;
+    const closed = `<title>Вакансия</title>${' '.repeat(200_000)}<p>마감되었습니다.</p>`;
     expect((await judge(JOBKOREA, 404)).verdict).toBe('gone');
-    expect((await judge(JOBKOREA, 200, past)).verdict).toBe('gone');
+    expect((await judge(JOBKOREA, 200, closed)).verdict).toBe('gone');
+    expect((await judge(JOBKOREA, 200, past)).verdict).toBe('open');
     expect((await judge(JOBKOREA, 403)).verdict).toBe('unknown');
   });
 });
