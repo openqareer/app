@@ -287,6 +287,25 @@ describe('пакет правок профиля', () => {
     );
   });
 
+  it('дополнение получает прежнюю карточку: поправленное рукой есть, выключенного нет', async () => {
+    const composer = composerAnswering(ANSWER);
+    const { tell, act, shown } = await setup(composer);
+    await tell(STORY);
+    const [pack] = await shown();
+    const [result, team] = pack!.lines;
+    const mine = 'Перевёл склад на адреса, ошибок меньше на 40 %.';
+    const draft = { excluded: [team!.id], edits: [{ id: result!.id, text: mine }] };
+    await act(pack!.id, 'draft', draft);
+    await tell('Ещё я веду учёт паллет.');
+
+    const [first, second] = composer.requests;
+    expect(first!.card).toBeUndefined();
+    expect(second!.card!.map(({ line }) => line.kind)).toEqual(['result', 'skill']);
+    expect(second!.card![0]).toMatchObject({ edited: true, line: { kept: { text: mine } } });
+    const added = second!.sentences.filter(({ key }) => second!.added!.includes(key));
+    expect(added.map(({ text }) => text)).toEqual(['Ещё я веду учёт паллет.']);
+  });
+
   it('карточка вошла в новый рассказ: в прошлом разговоре только новая, прежнюю не внести', async () => {
     const { app, headers, store, candidateId, tell, act, shown, place1 } = await setup(
       composerAnswering(ANSWER),

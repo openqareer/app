@@ -5,7 +5,7 @@
  */
 import type { DatabaseSync } from 'node:sqlite';
 import { readDiskCapacity } from './diskCapacity';
-import { LATE_TEXT_FAMILIES } from './detailTextSources';
+import { lateTextFamilies } from './detailTextSources';
 import { matchMoveHoldsFill } from './matchMoveGate';
 import { createTextNeedFamilyFill } from './textNeedFamilyFill';
 import { createTextNeedFill, type TextNeedSlice } from './textNeedQueue';
@@ -45,7 +45,7 @@ interface FillLog {
 export function createPasses(
   database: DatabaseSync,
 ): () => TextNeedSlice & { readonly pass: 'families' | 'all' } {
-  const families = createTextNeedFamilyFill(database, immediate(database), LATE_TEXT_FAMILIES);
+  const families = createTextNeedFamilyFill(database, immediate(database), lateTextFamilies());
   const all = createTextNeedFill(database, immediate(database));
   let familiesDone = false;
   return () => {

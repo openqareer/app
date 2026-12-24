@@ -3,6 +3,7 @@ import type { CandidateStore } from '../data/candidateStore';
 import type { StoredProfilePackage } from '../data/sqliteProfilePackageRepository';
 import { packageLineView, type PackageContent } from '../domain/profilePackage';
 import { continueDecisions, type EarlierPackage } from '../domain/profilePackageContinuity';
+import { packageCard } from '../domain/profilePackageCard';
 import { buildPackageRequest } from '../domain/profilePackageRequest';
 import { EMPTY_RESUME_DRAFT } from '../domain/resumeDraft';
 import type { ProfilePackageComposer } from '../providers/profilePackageComposer';
@@ -83,15 +84,41 @@ function storyOf(
   messages: readonly PackageMessage[],
   latest: PackageMessage,
   open: readonly StoredProfilePackage[],
-): { readonly story: string; readonly messageIds: string[]; readonly merged: boolean } {
-  const alone = { story: latest.content, messageIds: [latest.id], merged: false };
+): {
+  readonly story: string;
+  readonly messageIds: string[];
+  readonly merged: boolean;
+  readonly base: RequestBase;
+} {
+  const alone = { story: latest.content, messageIds: [latest.id], merged: false, base: {} };
   if (open.length === 0) return alone;
   const ids = new Set([...open.flatMap((item) => item.content.messageIds), latest.id]);
   const parts = messages.filter((message) => message.role === 'user' && ids.has(message.id));
   const story = parts.map((message) => message.content).join('\n');
   // Реплика выпала из окна беседы — прежний пакет остаётся отдельным, иначе её правки пропали бы.
   if (parts.length !== ids.size || story.length > MAX_STORY_CHARS) return alone;
-  return { story, messageIds: parts.map((message) => message.id), merged: true };
+  return {
+    ...{ story, messageIds: parts.map((message) => message.id), merged: true },
+    base: baseOf(parts, open),
+  };
+}
+
+type RequestBase = Pick<Parameters<typeof buildPackageRequest>[0], 'card' | 'added'>;
+
+/** Карточка, которая ждёт решения, и то, что кандидат сказал после неё. */
+function baseOf(
+  parts: readonly PackageMessage[],
+  open: readonly StoredProfilePackage[],
+): RequestBase {
+  const waiting = open.filter(({ status }) => status === 'proposed');
+  const told = new Set(waiting.flatMap(({ content }) => content.messageIds));
+  return {
+    card: packageCard(waiting.map(({ content }) => content.lines)),
+    added: parts
+      .filter(({ id }) => !told.has(id))
+      .map(({ content }) => content)
+      .join('\n'),
+  };
 }
 
 /** Вопрос консультанта, на который отвечает реплика: «38 человек» без него непонятно. */
@@ -134,6 +161,7 @@ function requestOf(
   candidateId: string,
   story: string,
   question: { readonly question: string; readonly clarified: boolean },
+  base: RequestBase,
 ) {
   const snapshot = store.getSnapshot(candidateId);
   const today = new Date().toISOString().slice(0, 10);
@@ -142,6 +170,7 @@ function requestOf(
     memory: store.profileChangeLog.factsForWriting(candidateId, snapshot),
     story,
     ...question,
+    ...base,
     today,
   });
 }
@@ -153,7 +182,7 @@ function planOf(store: Store, candidateId: string, messages: readonly PackageMes
   const waiting = openPackages(store, candidateId, messages, latest.id);
   const awaited = awaitedPackage(store, candidateId, messages);
   const open = waiting.length > 0 || !awaited ? waiting : [awaited];
-  const { story, messageIds, merged } = storyOf(messages, latest, open);
+  const { story, messageIds, merged, base } = storyOf(messages, latest, open);
   const { asked, pending } = questionOf(merged ? open : []);
   // Ответ на вопрос из прежнего пакета без самого вопроса непонятен.
   const before = pending ? undefined : questionBefore(messages, latest);
@@ -161,6 +190,7 @@ function planOf(store: Store, candidateId: string, messages: readonly PackageMes
     messageId: latest.id,
     origin: { messageIds, ...(asked ? { asked } : {}) },
     story,
+    base,
     question: {
       question: [asked, before].filter(Boolean).join('\n'),
       clarified: asked !== undefined,
@@ -192,11 +222,13 @@ async function composePackage(
   deps: PackageRunDeps,
   candidateId: string,
   id: string,
-  { story, question, origin, replaces }: NonNullable<ReturnType<typeof planOf>>,
+  { story, base, question, origin, replaces }: NonNullable<ReturnType<typeof planOf>>,
 ): Promise<void> {
   const { store } = deps;
   try {
-    const composed = await deps.composer.compose(requestOf(store, candidateId, story, question));
+    const composed = await deps.composer.compose(
+      requestOf(store, candidateId, story, question, base),
+    );
     if (!composed) {
       store.profilePackages.settle(candidateId, id, { status: 'failed' });
       deps.log({ event: 'profile-package-failed' });

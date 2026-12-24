@@ -139,9 +139,9 @@ readonly TEXT_FILL_TICK_PATTERN='^([1-9]|1[0-6])$'
 # Списочные запросы текстов Oracle (B891): номеров в пачке 2–50; 0 или off — по одной карточке.
 readonly TEXT_BULK_KEY='^OPENQAREER_TEXT_BULK$'
 readonly TEXT_BULK_PATTERN='^(off|0|[2-9]|[1-4][0-9]|50)$'
-# Предел WAL, МБ (B878): 1000–9999; 0 — без паузы обслуживания.
+# Предел WAL, МБ (B878): 1000–1800, копия людей прерывается при 2 ГБ; 0 — без паузы обслуживания.
 readonly WAL_LIMIT_KEY='^OPENQAREER_WAL_LIMIT_MB$'
-readonly WAL_LIMIT_PATTERN='^(0|[1-9][0-9]{3})$'
+readonly WAL_LIMIT_PATTERN='^(0|1[0-7][0-9]{2}|1800)$'
 # Общая очередь опроса по давности (B886); off — прежний порядок.
 readonly SOURCE_QUEUE_KEY='^OPENQAREER_SOURCE_QUEUE$'
 # Разовое перечитывание сайтов и лент (B886): момент выкатки в UTC; off — выключено.

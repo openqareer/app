@@ -1,5 +1,6 @@
 import { htmlToFeedText } from '../../connectors/feedText';
 import { elementInnerHtml } from '../htmlElement';
+import { isSuccessFactorsPage, successFactorsText } from './successFactorsText';
 
 /**
  * schema.org JobPosting со страницы вакансии (B641). Перенос `jsonld.go`
@@ -110,7 +111,7 @@ export function readJsonLdPostings(html: string): JsonLdPosting[] {
 export function readJobPostingMicrodata(html: string): JsonLdPosting[] {
   if (!/itemtype=["'][^"']*(?:https?:\/\/)?schema\.org\/JobPosting\b/i.test(html)) return [];
   const field = (property: string): string => {
-    const opening = new RegExp(`<([a-z][a-z0-9:-]*)\\b(?=[^>]*\\bitemprop\\s*=\\s*["']${property}["'])[^>]*>`, 'i').exec(html);
+    const opening = new RegExp(`<([a-z][a-z0-9:-]{0,63})(?=[\\s/>])(?=[^<>]{0,4000}?\\bitemprop\\s{0,8}=\\s{0,8}["']${property}["'])[^<>]{0,8000}>`, 'i').exec(html);
     if (!opening) return '';
     const tag = opening[1]?.toLowerCase() ?? '';
     const attribute = /\\b(?:content|datetime|href)\\s*=\\s*(["'])(.*?)\\1/i.exec(opening[0]);
@@ -130,7 +131,8 @@ export function readJobPostingMicrodata(html: string): JsonLdPosting[] {
   return [{
     title,
     company: field('hiringOrganization'),
-    description: field('description') || title,
+    description:
+      (isSuccessFactorsPage(html) ? successFactorsText(html) : '') || field('description') || title,
     location,
     datePosted: field('datePosted'),
     remote: /remote|telecommute/i.test(`${title} ${location} ${field('jobLocationType')}`),

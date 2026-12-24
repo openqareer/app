@@ -219,6 +219,26 @@ describe('ats board adapters', () => {
     expect(description.trimEnd().endsWith('Equal opportunity employer.')).toBe(true);
   });
 
+  it('B911: блок о зарплате Lever входит в текст, даже когда он единственный', () => {
+    const [vacancy] = normalizeAtsBoard(
+      'ats-lever-zeneducate',
+      [
+        {
+          id: '2ea6373b-cd88-4d91-b33c-a409ee5c14dd',
+          text: 'Account Manager',
+          categories: { location: 'Denver' },
+          descriptionPlain: '',
+          lists: [],
+          salaryDescriptionPlain: '$60,000 - $66,000 a year. About the Role: a fast-moving role.',
+          createdAt: 1794526247855,
+          hostedUrl: 'https://jobs.lever.co/zeneducate/2ea6373b-cd88-4d91-b33c-a409ee5c14dd',
+        },
+      ],
+      { observedAt: OBSERVED_AT },
+    );
+    expect(vacancy?.description).toContain('About the Role');
+  });
+
   it('читает запись Ashby с настоящей датой публикации', () => {
     const [vacancy] = normalizeAtsBoard(
       'ats-ashby-ramp',
@@ -360,6 +380,31 @@ describe('ats board adapters', () => {
     }
     expect(read(null)).toEqual(range);
     expect(read('week')).toBeUndefined();
+  });
+
+  it('B911: текст Recruitee — описание и требования; без них — название', () => {
+    const read = (offer: Record<string, unknown>) =>
+      normalizeAtsBoard(
+        'ats-recruitee-zigchain',
+        {
+          offers: [
+            {
+              id: 2,
+              title: 'Infrastructure Engineer',
+              careers_url: 'https://zigchain.recruitee.com/o/infrastructure-engineer',
+              ...offer,
+            },
+          ],
+        },
+        { observedAt: OBSERVED_AT },
+      )[0]?.description;
+    const text = read({
+      description: '<p>We build blockchain infrastructure.</p>',
+      requirements: '<ul><li>Terraform at a working level</li></ul>',
+    });
+    expect(text).toContain('blockchain infrastructure');
+    expect(text).toContain('Terraform at a working level');
+    expect(read({})).toBe('Infrastructure Engineer');
   });
 
   it('читает запись Recruitee с зарплатой и публичной ссылкой', () => {
