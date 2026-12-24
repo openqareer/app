@@ -399,6 +399,7 @@
 "Уточните цель и критерий успеха.":["Esclareça a meta e o critério de sucesso."],\
 "Цели и ограничения названы.":["As metas e as restrições estão nomeadas."],\
 "Эксплуатация учтена.":["A operação está abordada."],\
+"Из раздела «Языки» вашего профиля":["Da seção “Idiomas” do seu perfil"],\
 "дата проверки":["data do teste"],\
 "источник":["fonte"],\
 "Навык {name}":["Habilidade: ",["name"]],\

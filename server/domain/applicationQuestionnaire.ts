@@ -20,6 +20,7 @@ import {
   profileAnswers,
   type QuestionnaireProfileFacts,
 } from './questionnaireProfileAnswers';
+import { languageAnswers, type LanguageFact } from './languageAnswers';
 import { salaryMarketAnswers, type SalaryMarketInput } from './salaryMarketAnswer';
 import { isSalaryExpectation } from './salaryQuestion';
 import { workRightAnswers } from './workRightAnswers';
@@ -206,7 +207,11 @@ export function salarySuggestions(
     questions
       // В числовое поле «от 500 000 ₽» не встанет, а период и валюту поля профиль не знает.
       .filter((question) => isSalaryExpectation(question) && !question.numeric)
-      .map((question) => ({ questionId: question.id, text, source: t('Ожидания из вашего профиля') }))
+      .map((question) => ({
+        questionId: question.id,
+        text,
+        source: t('Ожидания из вашего профиля'),
+      }))
   );
 }
 
@@ -219,6 +224,8 @@ export interface QuestionnaireInput {
   readonly profile: SalaryProfile | null;
   /** Контакты и гражданство из профиля: из них подставляются ответы. */
   readonly facts?: QuestionnaireProfileFacts | null;
+  /** Раздел «Языки» профиля. */
+  readonly languages?: readonly LanguageFact[];
   /** Подтверждённое право на работу и страна вакансии (B788). */
   readonly workRights?: readonly WorkRight[];
   readonly vacancyCountry?: string;
@@ -282,6 +289,14 @@ function withProfileAnswers(
   });
 }
 
+/** Ответы из контактов и раздела «Языки» профиля. */
+function knownAnswers(input: QuestionnaireInput): readonly QuestionnaireSuggestion[] {
+  return [
+    ...profileAnswers(input.questions, input.facts ?? null),
+    ...languageAnswers(input.questions, input.languages ?? []),
+  ];
+}
+
 /** Город есть в профиле — ответ только из него: сохранённый устаревает, когда кандидат сменил город. */
 function profileCityQuestions(input: QuestionnaireInput): ReadonlySet<string> {
   if (!input.facts?.location?.trim()) return new Set();
@@ -317,7 +332,7 @@ export function buildQuestionnaire(input: QuestionnaireInput): ApplicationQuesti
     input.questions,
     input.answers.filter(({ questionId }) => !cities.has(questionId)),
   );
-  const contacts = profileAnswers(input.questions, input.facts ?? null);
+  const contacts = knownAnswers(input);
   const taken = new Set(contacts.map((item) => item.questionId));
   const cleared = new Set(
     input.answers
