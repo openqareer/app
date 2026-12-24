@@ -36,6 +36,7 @@ import {
 } from './notificationRepositoryAccess';
 import { readCampaign } from './campaignContext';
 import { readMatchProfile, readMatchedSnapshot } from '../vacancies/matchedPoolContext';
+import { VacancyMatchUnavailable } from '../vacancies/vacancyMatchReader';
 import type { MatchedVacancyItem } from '../vacancies/multiSourceVacancyEngine';
 import { readTargetLevel } from './vacancyRoleContext';
 import { buildTodaySnapshot, type TodayNewVacancy } from '../domain/todayDigest';
@@ -314,6 +315,21 @@ const todayQuerySchema = z
     'queue_pagination_requires_offset_and_revision',
   );
 
+interface TodaySelection {
+  /** `undefined` — подборка ещё считается, прежней нет. */
+  readonly matched: MatchedVacancyItem[] | undefined;
+  /** Вакансии из прежней подборки тех же ролей, новая считается. */
+  readonly refreshing: boolean;
+  readonly targetRoles: readonly string[];
+  readonly targetLevel: ReturnType<typeof readTargetLevel>;
+}
+
+function todaySearch(candidateStore: RouteDeps['candidateStore'], candidateId: string) {
+  const campaign = readCampaign(candidateStore, candidateId);
+  const targetRoles = [...campaign.roles.value];
+  return { campaign, targetRoles, targetLevel: readTargetLevel(candidateStore, candidateId, targetRoles) };
+}
+
 /**
  * Тот же отпечаток снимка, что и у самого подбора (уровень включительно), но
  * читается асинхронно (`readMatchedSnapshot`), не `peek`: очередь дня не
@@ -324,16 +340,12 @@ const todayQuerySchema = z
 export async function readTodayMatchedVacancies(
   deps: Pick<RouteDeps, 'candidateStore' | 'multiSourceEngine'>,
   candidateId: string,
-): Promise<{
-  matched: MatchedVacancyItem[];
-  targetRoles: readonly string[];
-  targetLevel: ReturnType<typeof readTargetLevel>;
-}> {
+  options: { readonly waitMs?: number } = {},
+): Promise<TodaySelection & { readonly matched: MatchedVacancyItem[] }> {
   const { candidateStore, multiSourceEngine } = deps;
   const { confirmedSkills } = readMatchProfile(candidateStore, candidateId);
-  const campaign = readCampaign(candidateStore, candidateId);
-  const targetRoles = [...campaign.roles.value];
-  const targetLevel = readTargetLevel(candidateStore, candidateId, targetRoles);
+  const { campaign, targetRoles, targetLevel } = todaySearch(candidateStore, candidateId);
+  let refreshing = false;
   const matched =
     confirmedSkills.length === 0 && targetRoles.length === 0
       ? []
@@ -344,12 +356,30 @@ export async function readTodayMatchedVacancies(
           targetRoles,
           targetLevel,
           matchGeographyOf(campaign.careerGeography),
+          { ...options, onStandIn: () => (refreshing = true) },
         );
   return {
     matched: matched.filter((item) => !campaign.remoteOnly || item.cluster.isRemote),
+    refreshing,
     targetRoles,
     targetLevel,
   };
+}
+
+const TODAY_SELECTION_WAIT_MS = 2_000;
+
+/**
+ * B940 (прод 23.12): дела дня от подборки не зависят, а маршрут ждал её 12 с и отдавал 503.
+ * Не успела — ответ без новых вакансий, экран спрашивает снова.
+ */
+async function readTodaySelection(deps: RouteDeps, candidateId: string): Promise<TodaySelection> {
+  try {
+    return await readTodayMatchedVacancies(deps, candidateId, { waitMs: TODAY_SELECTION_WAIT_MS });
+  } catch (error) {
+    if (!(error instanceof VacancyMatchUnavailable)) throw error;
+    const { targetRoles, targetLevel } = todaySearch(deps.candidateStore, candidateId);
+    return { matched: undefined, refreshing: false, targetRoles, targetLevel };
+  }
 }
 
 function todayNewVacancies(
@@ -446,6 +476,15 @@ function sinceVisitCounts(
   };
 }
 
+function contactNames(
+  deps: RouteDeps,
+  candidateId: string,
+  applications: ReturnType<RouteDeps['candidateStore']['listApplications']>,
+): ReadonlyMap<string, string> {
+  const contacts = readApplicationContacts(deps, candidateId, applications);
+  return new Map([...contacts].map(([id, contact]) => [id, contact.name]));
+}
+
 async function readTodaySnapshot(
   deps: RouteDeps,
   request: FastifyRequest,
@@ -455,9 +494,10 @@ async function readTodaySnapshot(
   const { candidateStore, titleParseStore } = deps;
   const since = candidateStore.getSinceLastVisit(candidateId);
   const applications = readTrackedApplications(deps, candidateId);
-  const { matched, targetRoles, targetLevel } = await readTodayMatchedVacancies(deps, candidateId);
-  const newVacancies = todayNewVacancies(matched, targetLevel, titleParseStore) ?? [];
-  const freshNewVacancies = newVacancies.filter(
+  const selection = await readTodaySelection(deps, candidateId);
+  const { matched, targetRoles, targetLevel } = selection;
+  const newVacancies = todayNewVacancies(matched, targetLevel, titleParseStore);
+  const freshNewVacancies = newVacancies?.filter(
     (vacancy) => vacancy.fit.role !== 'none' && (since === null || vacancy.firstObservedAt > since),
   );
   const snapshot = buildTodaySnapshot({
@@ -466,16 +506,11 @@ async function readTodaySnapshot(
     since,
     ...sinceVisitCounts(candidateStore, candidateId, since),
     campaignRole: targetRoles[0] ?? null,
-    shortlist: newVacancies,
+    shortlist: newVacancies ?? [],
     approvedLetterIds: new Set(approvedLetterApplicationIds(deps, candidateId)),
     closedApplicationIds: closedSavedApplicationIds(deps.multiSourceEngine, applications),
     pendingLinkedinPosts: pendingLinkedinPosts(deps, candidateId),
-    contacts: new Map(
-      [...readApplicationContacts(deps, candidateId, applications)].map(([id, contact]) => [
-        id,
-        contact.name,
-      ]),
-    ),
+    contacts: contactNames(deps, candidateId, applications),
     changeEvents:
       since === null
         ? []
@@ -487,11 +522,12 @@ async function readTodaySnapshot(
     changesDismissedAt: candidateStore.getCandidateWorkspace(candidateId)?.todayChangesDismissedAt,
     now: now.toISOString(),
   });
-  recordFreshVacancyNotification(deps, request, candidateId, freshNewVacancies, targetRoles);
+  recordFreshVacancyNotification(deps, request, candidateId, freshNewVacancies ?? [], targetRoles);
   return {
     snapshot: {
       ...snapshot,
-      teamSizeDecision: todayTeamSizeDecision(deps, candidateId, applications, matched, now),
+      vacanciesRefreshing: selection.refreshing,
+      teamSizeDecision: matched && todayTeamSizeDecision(deps, candidateId, applications, matched, now),
     },
     workspace: answeredWorkspace(candidateStore.getCandidateWorkspace(candidateId)),
   };
