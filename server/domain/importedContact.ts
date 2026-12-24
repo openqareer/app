@@ -1,3 +1,4 @@
+import type { ClearableContact } from './contactClearing';
 import type { ResumeCandidateInput } from './resumeDraft';
 
 type Contact = NonNullable<ResumeCandidateInput['contact']>;
@@ -21,17 +22,22 @@ const filled = (contact: Contact | undefined) =>
 
 /**
  * B949: площадка дополняет контакты, но не стирает их. При обновлении (`profileLeads`, B951)
- * заполненное в профиле важнее; при замене источника важнее новое, а чего в нём нет, остаётся.
+ * заполненное в профиле важнее, а стёртое кандидатом (`cleared`) не возвращается; при замене источника важнее новое, а чего в нём нет, остаётся.
  * Ссылка уходит из списка, только если тот же адрес уже стоит в других контактах.
  */
 export function keptContact(
   previous: ResumeCandidateInput | undefined,
   next: ResumeCandidateInput,
   profileLeads: boolean,
+  cleared: ReadonlySet<ClearableContact> = new Set(),
 ): ResumeCandidateInput {
-  if (!previous?.contact) return next;
+  if (!previous) return next;
   const own = filled(previous.contact);
-  const given = filled(next.contact);
+  const given = Object.fromEntries(
+    Object.entries(filled(next.contact)).filter(
+      ([field]) => !profileLeads || !cleared.has(field as ClearableContact),
+    ),
+  ) as Contact;
   const [first, second] = profileLeads ? [own, given] : [given, own];
   const contact = { ...second, ...first };
   const fields = [contact.telegram, contact.linkedinUrl].filter((link) => link !== undefined);
@@ -41,7 +47,7 @@ export function keptContact(
     return known.has(key) ? false : Boolean(known.add(key));
   });
   const merged = { ...next, contact: { ...contact, links: links.slice(0, MAX_LINKS) } };
-  if (!profileLeads || !own.location) return merged;
+  if (!profileLeads || !(own.location || cleared.has('location'))) return merged;
   const { locationOrigin: _source, ...rest } = merged;
   return previous.locationOrigin ? { ...rest, locationOrigin: previous.locationOrigin } : rest;
 }
