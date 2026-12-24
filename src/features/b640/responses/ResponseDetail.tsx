@@ -2,8 +2,6 @@ import { t } from '../../../../shared/i18n/t';
 import { pressSend } from '../apply/applyIntent';
 import { useRef, useState } from 'react';
 import type { ApplicationView } from '../../applications/applicationsApi';
-import type { ApplyConsentEntry } from '../../../../shared/applyConsent';
-import { ConsentItems, ConsentTextLink } from '../account/consentParts';
 import { Button, Icon, Link, ResultLine, StatusLine, useToast } from '../kit';
 import {
   stageEventTitle,
@@ -15,6 +13,7 @@ import { responsePlatform, vacancyOn } from './model/platform';
 import { reminderDraft } from './model/reminderDraft';
 import { RejectionReasonForm } from './RejectionReasonForm';
 import { ResponseHiring } from './ResponseHiring';
+import { ConsentRecord } from './ConsentRecord';
 import { ResponseNotes } from './ResponseNotes';
 import type { ApplicationNotes } from './data/notesApi';
 import { useApplyConsents } from './useApplyConsents';
@@ -32,37 +31,6 @@ import {
   type ResponseActions,
 } from './useResponseActions';
 import { PrimaryDemoted, usePrimaryClass } from '../kit/Button';
-
-/** B787: сохранённый текст согласия, поручение, по которому оно дано, и данные записи. */
-function ConsentRecord({ entry }: { readonly entry: ApplyConsentEntry }) {
-  const facts = [
-    entry.employer,
-    entry.host,
-    `${entry.occurredAt.slice(0, 19).replace('T', ' ')} UTC`,
-    t('Команда: {command}', { command: entry.command }),
-    ...(entry.checkboxLabel ? [t('Подпись у галочки: {label}', { label: entry.checkboxLabel })] : []),
-    ...(entry.policySha256 ? [t('SHA-256 политики: {hash}', { hash: entry.policySha256 })] : []),
-    t('Поручение: {version}', { version: entry.mandateVersion }),
-  ];
-  return (
-    <ConsentTextLink title={t('Согласие на обработку данных')}>
-      <p className="c5-lead">{entry.checkboxText}</p>
-      <ul className="c5-list">
-        {facts.map((fact) => (
-          <li key={fact}>{fact}</li>
-        ))}
-        {entry.policyUrl ? (
-          <li>
-            <a href={entry.policyUrl} target="_blank" rel="noopener noreferrer">
-              {t('Политика работодателя')}
-            </a>
-          </li>
-        ) : null}
-      </ul>
-      <ConsentItems capability="actions_on_behalf" versionId={entry.mandateVersion} />
-    </ConsentTextLink>
-  );
-}
 
 /** Отправленное согласие на широком экране стоит одной строкой макета: название и ссылка на текст. */
 function rowClass(item: TimelineEvent): string {

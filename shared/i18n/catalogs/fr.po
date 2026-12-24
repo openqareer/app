@@ -3676,10 +3676,6 @@ msgid "В текущей подборке нет вакансии компани
 msgstr "Vos offres recommandées actuelles ne contiennent aucune offre de l’entreprise pour chercher un recruteur."
 
 #. js-lingui-explicit-id
-msgid "Источник неизвестен"
-msgstr "Source inconnue"
-
-#. js-lingui-explicit-id
 msgid "Название компании не указано."
 msgstr "Le nom de l’entreprise n’est pas indiqué."
 
@@ -3702,10 +3698,6 @@ msgstr "La recherche de recruteurs est temporairement indisponible."
 #. js-lingui-explicit-id
 msgid "Проверьте параметры вакансий компании."
 msgstr "Vérifiez les réglages des offres de l’entreprise."
-
-#. js-lingui-explicit-id
-msgid "Публичный источник"
-msgstr "Source publique"
 
 #. js-lingui-explicit-id
 msgid "Публичный профиль"
@@ -4236,6 +4228,14 @@ msgid "Компания не найдена в реестре"
 msgstr "Entreprise introuvable dans le registre"
 
 #. js-lingui-explicit-id
+msgid "Источник неизвестен"
+msgstr "Source inconnue"
+
+#. js-lingui-explicit-id
+msgid "Публичный источник"
+msgstr "Source publique"
+
+#. js-lingui-explicit-id
 msgid "Защищённый маршрут LinkedIn сейчас не настроен."
 msgstr "La route sécurisée vers LinkedIn n’est pas configurée pour le moment."
 
@@ -4354,6 +4354,14 @@ msgstr "Saisissez la réponse du site."
 #. js-lingui-explicit-id
 msgid "У этой находки нет адреса для проверки."
 msgstr "Ce résultat n’a pas d’adresse à vérifier."
+
+#. js-lingui-explicit-id
+msgid "К отклику приложено другое резюме. Откройте шаг «Резюме» ещё раз."
+msgstr "Un autre CV est joint à cette candidature. Rouvrez l’étape « CV »."
+
+#. js-lingui-explicit-id
+msgid "Не удалось подготовить резюме. Подготовьте его, чтобы одобрить письмо."
+msgstr "Impossible de préparer votre CV. Préparez-le pour valider la lettre."
 
 #. js-lingui-explicit-id
 msgid "Выберите одну из целей."
@@ -5192,16 +5200,8 @@ msgid "Расчёт пока недоступен."
 msgstr "Le score de compatibilité n’est pas encore disponible."
 
 #. js-lingui-explicit-id
-msgid "К отклику приложено другое резюме. Откройте шаг «Резюме» ещё раз."
-msgstr "Un autre CV est joint à cette candidature. Rouvrez l’étape « CV »."
-
-#. js-lingui-explicit-id
 msgid "Не удалось подготовить письмо. Попробуйте ещё раз."
 msgstr "Impossible de rédiger la lettre. Réessayez."
-
-#. js-lingui-explicit-id
-msgid "Не удалось подготовить резюме. Подготовьте его, чтобы одобрить письмо."
-msgstr "Impossible de préparer votre CV. Préparez-le pour valider la lettre."
 
 #. js-lingui-explicit-id
 msgid "Проверьте текст письма и повторите одобрение."
@@ -8260,10 +8260,6 @@ msgid "Настроить автоотклики"
 msgstr "Configurer les candidatures automatiques"
 
 #. js-lingui-explicit-id
-msgid "Обновить согласие"
-msgstr "Mettre à jour le consentement"
-
-#. js-lingui-explicit-id
 msgid "Остановить всё"
 msgstr "Tout arrêter"
 
@@ -8850,6 +8846,10 @@ msgstr "Tarif"
 #. js-lingui-explicit-id
 msgid "{title}: текст согласия"
 msgstr "{title} : texte du consentement"
+
+#. js-lingui-explicit-id
+msgid "Обновить согласие"
+msgstr "Mettre à jour le consentement"
 
 #. js-lingui-explicit-id
 msgid "Текст согласия"
@@ -9952,6 +9952,10 @@ msgid "Открыть: отклик"
 msgstr "Ouvrir la candidature"
 
 #. js-lingui-explicit-id
+msgid "Резюме не собралось."
+msgstr "Impossible de créer le CV."
+
+#. js-lingui-explicit-id
 msgid "У этого отклика нет вакансии из подбора: письмо собрать не из чего"
 msgstr "Cette candidature n’est liée à aucune offre, il n’y a donc rien à partir de quoi rédiger une lettre"
 
@@ -10356,10 +10360,6 @@ msgid "Отправлено"
 msgstr "Envoyé"
 
 #. js-lingui-explicit-id
-msgid "Резюме не собралось."
-msgstr "Impossible de créer le CV."
-
-#. js-lingui-explicit-id
 msgid "Резюме, письмо и ответы"
 msgstr "CV, lettre et réponses"
 
@@ -10734,6 +10734,14 @@ msgstr "{host} n’a pas accepté la lettre. Réessayez."
 #. js-lingui-explicit-id
 msgid "{host} не принял резюме. Повторите."
 msgstr "{host} n’a pas accepté le CV. Réessayez."
+
+#. js-lingui-explicit-id
+msgid "Вакансию сняли, отправлять некуда"
+msgstr "L’offre a été retirée, il n’y a donc plus où postuler"
+
+#. js-lingui-explicit-id
+msgid "Вакансия закрыта"
+msgstr "Cette offre est clôturée"
 
 #. js-lingui-explicit-id
 msgid "Вакансия на сайте"
@@ -11350,6 +11358,10 @@ msgstr "Passez LinkedIn en anglais et cliquez à nouveau sur « Répondre sur Li
 #. js-lingui-explicit-id
 msgid "На эту вакансию откликаются на сайте компании. Откройте вакансию и отправьте отклик там"
 msgstr "Pour cette offre, on postule sur le site de l’entreprise. Ouvrez l’offre et postulez là-bas"
+
+#. js-lingui-explicit-id
+msgid "Не удалось собрать резюме. Попробуйте ещё раз."
+msgstr "Impossible de créer le CV. Réessayez."
 
 #. js-lingui-explicit-id
 msgid "Не удалось убедиться, что отклик отправлен. Проверьте в окне LinkedIn"
@@ -16884,10 +16896,6 @@ msgid "Черновик"
 msgstr "Brouillon"
 
 #. js-lingui-explicit-id
-msgid "Не удалось собрать резюме. Попробуйте ещё раз."
-msgstr "Impossible de créer le CV. Réessayez."
-
-#. js-lingui-explicit-id
 msgid "Резюме под вакансию, PDF"
 msgstr "CV adapté, PDF"
 
@@ -19648,6 +19656,18 @@ msgid "Число вакансий появится, когда подборка
 msgstr "Le nombre d’offres s’affichera une fois vos offres recommandées chargées."
 
 #. js-lingui-explicit-id
+msgid "Подпись у галочки: {label}"
+msgstr "Libellé de la case : {label}"
+
+#. js-lingui-explicit-id
+msgid "Политика работодателя"
+msgstr "Politique de l’employeur"
+
+#. js-lingui-explicit-id
+msgid "Согласие на обработку данных"
+msgstr "Consentement au traitement des données"
+
+#. js-lingui-explicit-id
 msgid "{count, plural, one {# отказ} few {# отказа} many {# отказов} other {# отказа}}: что поправить"
 msgstr "{count, plural, one {# refus} other {# refus}} : quoi corriger"
 
@@ -19756,20 +19776,12 @@ msgid "Что написали"
 msgstr "Ce qu’ils ont écrit"
 
 #. js-lingui-explicit-id
-msgid "SHA-256 политики: {hash}"
-msgstr "SHA-256 de la politique : {hash}"
-
-#. js-lingui-explicit-id
 msgid "Ещё {count, plural, one {# событие} few {# события} many {# событий} other {# события}}"
 msgstr "{count, plural, one {# événement de plus} other {# événements de plus}}"
 
 #. js-lingui-explicit-id
 msgid "Ждём ответа «{company}»."
 msgstr "En attente d’une réponse de « {company} »."
-
-#. js-lingui-explicit-id
-msgid "Команда: {command}"
-msgstr "Commande : {command}"
 
 #. js-lingui-explicit-id
 msgid "Напоминание"
@@ -19782,22 +19794,6 @@ msgstr "Non remis · {failure}"
 #. js-lingui-explicit-id
 msgid "Отметить ответ"
 msgstr "Noter une réponse"
-
-#. js-lingui-explicit-id
-msgid "Подпись у галочки: {label}"
-msgstr "Libellé de la case : {label}"
-
-#. js-lingui-explicit-id
-msgid "Политика работодателя"
-msgstr "Politique de l’employeur"
-
-#. js-lingui-explicit-id
-msgid "Поручение: {version}"
-msgstr "Autorisation : {version}"
-
-#. js-lingui-explicit-id
-msgid "Согласие на обработку данных"
-msgstr "Consentement au traitement des données"
 
 #. js-lingui-explicit-id
 msgid "Что было"
@@ -20258,10 +20254,6 @@ msgstr "archivée"
 #. js-lingui-explicit-id
 msgid "в очереди с"
 msgstr "en file depuis"
-
-#. js-lingui-explicit-id
-msgid "Вакансию сняли, отправлять некуда"
-msgstr "L’offre a été retirée, il n’y a donc plus où postuler"
 
 #. js-lingui-explicit-id
 msgid "вакансия закрыта"
@@ -21530,10 +21522,6 @@ msgstr "Personnes que vous connaissez dans l’entreprise · {count}"
 #. js-lingui-explicit-id
 msgid "Откликнулся"
 msgstr "Déjà postulé"
-
-#. js-lingui-explicit-id
-msgid "Вакансия закрыта"
-msgstr "Cette offre est clôturée"
 
 #. js-lingui-explicit-id
 msgid "Вакансия не найдена"
