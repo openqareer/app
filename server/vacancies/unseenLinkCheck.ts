@@ -165,6 +165,7 @@ export async function checkUnseenLinks(
       evidence.mayRetire(sourceOf.get(id)!, id, nowMs) && confirmedGone(walk, sourceOf.get(id)!, id, nowMs),
   });
   openVacancyIds.forEach((id) => walk.goneOnce.delete(id));
+  walk.goneOnce.flush();
   if (goneVacancyIds.length > 0) pool.markExpired(goneVacancyIds, census.checkedAt);
   pool.markSeen(openVacancyIds, nowMs);
   const goneSet = new Set(goneVacancyIds);
