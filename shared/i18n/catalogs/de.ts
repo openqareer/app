@@ -3479,6 +3479,10 @@
 "{group} · новое место":[["group"]," · neue Stelle"],\
 "{group} · результаты":[["group"]," · Ergebnisse"],\
 "{group} · убрать":[["group"]," · entfernen"],\
+"{named} и ещё {count}":[["named"]," und ",["count"]," weitere"],\
+"В «О себе» больше нет места, туда не вошло: {left}. Сократите раздел и напишите мне об этом ещё раз.":["Der Abschnitt „Über mich“ ist voll, das passte nicht mehr hinein: ",["left"],". Kürzen Sie den Abschnitt und schreiben Sie mir noch einmal davon."],\
+"В карточке больше нет места, в неё не вошло: {left}. Внесите эти правки и напишите мне об остальном ещё раз.":["Die Karte ist voll, das passte nicht mehr hinein: ",["left"],". Übernehmen Sie diese Änderungen und schreiben Sie mir den Rest noch einmal."],\
+"В описании проекта «{group}» больше нет места, туда не вошло: {left}. Сократите описание и напишите мне об этом ещё раз.":["Die Beschreibung von „",["group"],"“ ist voll, das passte nicht mehr hinein: ",["left"],". Kürzen Sie sie und schreiben Sie mir noch einmal davon."],\
 "Пожелания":["Wünsche"],\
 "Проекты":["Projekte"],\
 "ИИ-консультант печатает":["Der KI-Coach tippt"],\

@@ -3479,6 +3479,10 @@
 "{group} · новое место":[["group"]," · new job"],\
 "{group} · результаты":[["group"]," · results"],\
 "{group} · убрать":[["group"]," · remove"],\
+"{named} и ещё {count}":[["named"]," and ",["count"]," more"],\
+"В «О себе» больше нет места, туда не вошло: {left}. Сократите раздел и напишите мне об этом ещё раз.":["Your About section is full, so this didn’t fit: ",["left"],". Shorten the section and tell me about it again."],\
+"В карточке больше нет места, в неё не вошло: {left}. Внесите эти правки и напишите мне об остальном ещё раз.":["This card is full, so this didn’t fit: ",["left"],". Add these edits to your profile and tell me about the rest again."],\
+"В описании проекта «{group}» больше нет места, туда не вошло: {left}. Сократите описание и напишите мне об этом ещё раз.":["The description of “",["group"],"” is full, so this didn’t fit: ",["left"],". Shorten it and tell me about it again."],\
 "Пожелания":["Preferences"],\
 "Проекты":["Projects"],\
 "ИИ-консультант печатает":["The AI coach is typing"],\

@@ -208,4 +208,30 @@ describe('пакет правок профиля', () => {
     expect(placed.questions.get('a1')).toBe('За какой срок?');
     expect(placed.after.get('a1')).toBe(asking);
   });
+
+  it('о новом, которому не хватило места, говорит ответ консультанта, пока карточка в силе', () => {
+    const noteOf = (over: Partial<ProfilePackageView>) =>
+      placePackages(
+        [
+          { id: 'u1', role: 'user', content: 'рассказ' },
+          { id: 'a1', role: 'assistant', content: 'ответ' },
+        ],
+        [
+          {
+            ...PACK,
+            noRoom: [{ where: 'about', group: '', texts: ['Наставляю новичков.'] }],
+            ...over,
+          },
+        ],
+      ).questions.get('a1');
+    expect(noteOf({})).toBe(
+      'В «О себе» больше нет места, туда не вошло: Наставляю новичков. Сократите раздел и напишите мне об этом ещё раз.',
+    );
+    expect(noteOf({ clarify: 'За какой срок?' })).toMatch(/^За какой срок\?\n\nВ «О себе»/u);
+    expect(noteOf({ status: 'dismissed' })).toBeUndefined();
+    const texts = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
+    expect(noteOf({ noRoom: [{ where: 'package', group: '', texts }] })).toContain(
+      'не вошло: a; b; c; d; e и ещё 2. Внесите',
+    );
+  });
 });

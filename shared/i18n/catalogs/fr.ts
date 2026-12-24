@@ -3479,6 +3479,10 @@
 "{group} · новое место":[["group"]," · nouveau poste"],\
 "{group} · результаты":[["group"]," · résultats"],\
 "{group} · убрать":[["group"]," · à supprimer"],\
+"{named} и ещё {count}":[["named"]," et ",["count"]," de plus"],\
+"В «О себе» больше нет места, туда не вошло: {left}. Сократите раздел и напишите мне об этом ещё раз.":["La section « À propos » est pleine, ceci n’a pas pu y entrer : ",["left"],". Raccourcissez-la et reparlez-m’en."],\
+"В карточке больше нет места, в неё не вошло: {left}. Внесите эти правки и напишите мне об остальном ещё раз.":["La carte est pleine, ceci n’a pas pu y entrer : ",["left"],". Ajoutez ces modifications au profil et reparlez-moi du reste."],\
+"В описании проекта «{group}» больше нет места, туда не вошло: {left}. Сократите описание и напишите мне об этом ещё раз.":["La description de « ",["group"]," » est pleine, ceci n’a pas pu y entrer : ",["left"],". Raccourcissez-la et reparlez-m’en."],\
 "Пожелания":["Préférences"],\
 "Проекты":["Projets"],\
 "ИИ-консультант печатает":["Le coach IA est en train d’écrire"],\

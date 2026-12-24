@@ -562,8 +562,12 @@ export function restoreCard<Content extends Pick<CheckedContent, 'lines'>>(
     });
   }, content.lines);
   const given = new Set(content.lines.map(({ id }) => id));
-  const whole = withinLimit(withoutEchoes(request, lines), given);
-  return { ...content, lines: withNames(request, replaced, whole) };
+  const whole = withNames(request, replaced, withoutEchoes(request, lines));
+  // Программы, к которым вернулись прежние, целиком новыми уже не считаются.
+  const spare = whole.filter(
+    (line) => given.has(line.id) && (line.kind !== 'tools' || content.lines.includes(line)),
+  );
+  return { ...content, lines: withinLimit(request, whole, spare) };
 }
 
 const namesIn = (text: string): string[] => text.split(/\s*[,;]\s*/u).filter(Boolean);
@@ -588,30 +592,32 @@ function withNames(
     replaced.some(
       ({ key, by }) => by.length === 0 && card.some((one) => one.key === key && one.line.id === id),
     );
-  const whole = listed.reduce<readonly PackageLine[]>((current, { key, line }) => {
-    if (line.dependsOn && cancelled(line.dependsOn)) return current;
-    const target = placeFor(line, current, card);
-    const place = target.place;
-    const own = {
-      ...plainLine(line),
-      id: freeId(target.lines),
-      ...(place ? { dependsOn: place.id, experienceId: place.id, group: place.group } : {}),
-    };
-    const beside = target.lines.filter((next) => next.kind === line.kind && sameRole(next, own));
-    const known = [
-      ...beside.flatMap(({ text }) => (line.kind === 'tools' ? namesIn(text) : [text])),
-      ...namesGone(replaced, key),
-    ];
-    const names = line.kind === 'tools' ? namesIn(line.text) : [line.text];
-    const missing = names.filter((name) => !known.some((other) => sameName(other, name)));
-    if (missing.length === 0) return current;
-    const tools = line.kind === 'tools' ? beside[0] : undefined;
-    if (!tools) return [...target.lines, { ...own, text: missing.join(', ') }];
-    const source = [...new Set([...(tools.source ?? []), ...(line.source ?? [])])];
-    const text = [tools.text, ...missing].join(', ');
-    return target.lines.map((next) => (next === tools ? { ...tools, text, source } : next));
-  }, lines);
-  return whole.slice(0, PROFILE_PACKAGE_MAX_LINES);
+  return listed.reduce<PackageLine[]>(
+    (current, { key, line }) => {
+      if (line.dependsOn && cancelled(line.dependsOn)) return current;
+      const target = placeFor(line, current, card);
+      const place = target.place;
+      const own = {
+        ...plainLine(line),
+        id: freeId(target.lines),
+        ...(place ? { dependsOn: place.id, experienceId: place.id, group: place.group } : {}),
+      };
+      const beside = target.lines.filter((next) => next.kind === line.kind && sameRole(next, own));
+      const known = [
+        ...beside.flatMap(({ text }) => (line.kind === 'tools' ? namesIn(text) : [text])),
+        ...namesGone(replaced, key),
+      ];
+      const names = line.kind === 'tools' ? namesIn(line.text) : [line.text];
+      const missing = names.filter((name) => !known.some((other) => sameName(other, name)));
+      if (missing.length === 0) return current;
+      const tools = line.kind === 'tools' ? beside[0] : undefined;
+      if (!tools) return [...target.lines, { ...own, text: missing.join(', ') }];
+      const source = [...new Set([...(tools.source ?? []), ...(line.source ?? [])])];
+      const text = [tools.text, ...missing].join(', ');
+      return target.lines.map((next) => (next === tools ? { ...tools, text, source } : next));
+    },
+    [...lines],
+  );
 }
 
 /** Результат, который слово в слово стоит внутри соседнего с той же фразы, второй раз не нужен. */
@@ -634,14 +640,22 @@ function withoutEchoes(request: PackageRequest, lines: readonly PackageLine[]): 
   );
 }
 
-/** Пакет не длиннее предела: вернувшимся фактам уступают последние навыки, затем последние строки. */
-function withinLimit(lines: readonly PackageLine[], given: ReadonlySet<string>): PackageLine[] {
+/** Пакет не длиннее предела: прежним фактам уступает новое, сначала навыки, затем остальные строки. */
+function withinLimit(
+  request: PackageRequest,
+  lines: readonly PackageLine[],
+  given: readonly PackageLine[],
+): PackageLine[] {
   const extra = lines.length - PROFILE_PACKAGE_MAX_LINES;
   if (extra <= 0) return [...lines];
-  const fresh = lines.filter(({ id, kind }) => given.has(id) && kind !== 'place');
-  const skills = fresh.filter(({ kind }) => kind === 'skill');
-  const rest = fresh.filter(({ kind }) => kind !== 'skill');
-  const spare = new Set([...rest, ...skills].slice(-extra));
+  const fresh = given.filter(({ kind }) => kind !== 'place');
+  const skillsLast = (some: readonly PackageLine[]) => [
+    ...some.filter(({ kind }) => kind !== 'skill'),
+    ...some.filter(({ kind }) => kind === 'skill'),
+  ];
+  const isNew = (line: PackageLine) => citesAdded(request, line);
+  const old = skillsLast(fresh.filter((line) => !isNew(line)));
+  const spare = new Set([...old, ...skillsLast(fresh.filter(isNew))].slice(-extra));
   return lines.filter((line) => !spare.has(line)).slice(0, PROFILE_PACKAGE_MAX_LINES);
 }
 

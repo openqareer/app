@@ -26,6 +26,7 @@ import {
   lostNumbers,
   missingScale,
   nameKey,
+  sameNewPlace,
   sameProject,
   sentence,
   type Gender,
@@ -48,6 +49,8 @@ import { quantityFacts, unsourcedQuantities } from './quantityFacts';
  */
 export interface PackageCheck {
   readonly content: CheckedContent;
+  /** Строки сверх предела пакета. */
+  readonly overflow: readonly PackageLine[];
   /** Что модель может исправить со второй попытки. */
   readonly problems: readonly string[];
   /** Ответу не хватает целого раздела или нескольких строк: стоит спросить ещё раз. */
@@ -196,6 +199,7 @@ class PackageChecker {
       fewSkills,
       thin: fewSkills && added + this.request.skills.length < SKILLS_EXPECTED,
       sparse: this.sparse(),
+      overflow: this.lines.slice(PROFILE_PACKAGE_MAX_LINES),
       content: {
         lines: this.lines.slice(0, PROFILE_PACKAGE_MAX_LINES),
         droppedFactIds,
@@ -605,6 +609,8 @@ class PackageChecker {
     }
     const group = employer || title;
     const dates = this.dates(proposal.new);
+    const twinId = sameNewPlace(this.lines, title, employer, dates.startDate);
+    if (twinId) return [...this.created.values()].find(({ id }) => id === twinId) ?? null;
     const text = [title, employer].filter(Boolean).join(' · ');
     const lineId = this.add(
       { kind: 'place', group, text, fields: { title, employer, ...dates } },
