@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const SCRIPT = readFileSync(join(process.cwd(), 'public/assets/oq-vacancy-list-4.js'), 'utf8');
+const SCRIPT = readFileSync(join(process.cwd(), 'public/assets/oq-vacancy-list-5.js'), 'utf8');
 
 const row = (title: string): string => `<tr><td class="c1"><a href="#">${title}</a></td></tr>`;
 const more = (href: string): string =>
@@ -214,6 +214,29 @@ describe('B918: короткий первый экран при ?title=', () => 
     expect(link()).toBe('/1');
     expect(titles()).toHaveLength(1);
     expect(document.querySelector('[role=alert]')).toBeNull();
+  });
+
+  /** Список другого языка под фильтром: сервер помечает его `data-fill-empty`. */
+  const marked = (html: string): string => html.replace('data-jobs ', 'data-jobs data-fill-empty ');
+
+  it('фильтр на другом языке: дочитывает до первых вакансий и дальше по нажатию', async () => {
+    chunks(2, 0);
+    answers.set('/3', page(rows(2), '/4'));
+    titled(marked(page('', '/1')), '?company=a');
+    await wait(30);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(titles()).toHaveLength(2);
+    expect(link()).toBe('/4');
+  });
+
+  it('фильтр на другом языке: ничего не нашлось — фраза без «Показать ещё»', async () => {
+    chunks(20, 0);
+    titled(marked(page('', '/1')), '?salary=9000');
+    await wait(30);
+    expect(fetchMock).toHaveBeenCalledTimes(12);
+    expect(status()).toBe('Не нашлось');
+    expect(table().hidden).toBe(true);
+    expect(link()).toBeNull();
   });
 
   it.each([
