@@ -640,4 +640,102 @@ describe('дополнение рассказа держится прежней 
     );
     expect(texts).toEqual(['Trained 12 bakers for the night shift.']);
   });
+
+  describe('навыки и программы, связь без явной отмены', () => {
+    /** Профиль на русском: правки в нём тоже по-русски. */
+    const draft = {
+      ...EMPTY_RESUME_DRAFT,
+      candidate: { ...EMPTY_RESUME_DRAFT.candidate, about: 'Веду учёт в пекарне.' },
+      experience: [
+        {
+          ...{ id: 'exp-1', chronologyMemoryId: 'c1', title: 'Бухгалтер', employer: 'Пекарня' },
+          ...{ current: true, bulletMemoryIds: ['m1'] },
+        },
+      ],
+    } as ResumeDraft;
+    const memory = [{ id: 'm1', statement: 'Готовила отчёты.' }] as never;
+    const line = (text: string, from: string[]) => ({ text, from, replaces: [] });
+    const work = (lines: object[], tools?: string[]) => ({
+      places: [{ place: 'e1', lines, ...(tools ? { tools: { names: tools, from: ['s1'] } } : {}) }],
+    });
+
+    async function reply(story: string, old: object, told: string, answer: object) {
+      const base = { draft, memory, today: '2026-12-24' };
+      const first = buildPackageRequest({ ...base, story });
+      const { lines } = checkPackageOutput(first, packageOutputSchema.parse(old)).content;
+      const { composer, create } = model([answer, answer, answer]);
+      const request = buildPackageRequest({
+        ...{ ...base, story: `${story}\n${told}` },
+        ...{ card: packageCard([lines]), added: told },
+      });
+      const { content } = (await composer.compose(request))!;
+      const of = (kind: string) =>
+        content.lines.filter((item) => item.kind === kind).map(({ text }) => text);
+      return { of, calls: create.mock.calls.length };
+    }
+
+    const ACCOUNTS = 'Вёл учёт в 1С и Excel. Обучал персонал.';
+    const CARD = {
+      ...work([line('Вёл учёт в 1С и Excel', ['s1'])], ['1С', 'Excel']),
+      skills: [{ name: 'Обучение персонала', from: ['s2'] }],
+    };
+    const MENTOR = line('Наставлял новичков', ['s3']);
+    const kept = line('Вёл учёт в 1С и Excel', ['s1']);
+
+    it('пропущенные навык и программы возвращаются без лишнего вызова', async () => {
+      const told = 'Ещё наставляю новичков.';
+      const none = await reply(ACCOUNTS, CARD, told, work([kept, MENTOR]));
+      expect(none.of('tools')).toEqual(['1С, Excel']);
+      expect(none.of('skill')).toEqual(['Обучение персонала']);
+      expect(none.of('result')).toContain('Наставлял новичков.');
+      expect(none.calls).toBe(1);
+
+      const part = await reply(ACCOUNTS, CARD, told, {
+        ...work([kept, MENTOR], ['excel']),
+        skills: [{ name: 'обучение персонала', from: ['s2'] }],
+      });
+      expect(part.of('tools')).toEqual(['excel, 1С']);
+      expect(part.of('skill')).toEqual(['обучение персонала']);
+    });
+
+    it('названная отмена убирает только свою программу и свой навык', async () => {
+      const quote = 'Убери Excel и обучение персонала';
+      const { of } = await reply(ACCOUNTS, CARD, `${quote}.`, {
+        ...work([kept]),
+        outdated: [
+          { key: 'd2', was: 'Excel', quote, now: '' },
+          { key: 'd3', was: 'Обучение персонала', quote, now: '' },
+        ],
+      });
+      expect(of('tools')).toEqual(['1С']);
+      expect(of('skill')).toEqual([]);
+    });
+
+    const TRAINED = 'Обучил 12 пекарей.';
+    const trained = work([line('Обучил 12 пекарей', ['s1'])]);
+    it.each([
+      ['Пекарям это не сразу понравилось.', true],
+      ['Сейчас пекарей уже нет в штате.', true],
+      ['Забудь про пекарей.', false],
+      ['Это неправда.', false],
+      ['Такого не было.', false],
+      ['Пекарей я не обучал.', false],
+    ])('отмена по словам «%s»: строка остаётся — %s', async (told, stays) => {
+      const outdated = [{ key: 'd1', was: 'Обучил 12 пекарей.', quote: told, now: '' }];
+      const { of } = await reply(TRAINED, trained, told, { ...work([]), outdated });
+      expect(of('result')).toEqual(stays ? ['Обучил 12 пекарей.'] : []);
+    });
+
+    it.each([
+      ['Нанял 10 инженеров', 'Уже в новом отделе нанял 5 инженеров.', 'Нанял 5 инженеров', true],
+      ['Нанял 10 инженеров', 'Не сразу, но нанял 5 инженеров.', 'Нанял 5 инженеров', true],
+      ['Обучил 12 пекарей', 'Не 12, а 15.', 'Обучил 15 пекарей', false],
+      ['Собрал сайт за 5 минут', 'Теперь за 2 минуты.', 'Собрал сайт за 2 минуты', false],
+    ])('замена «%s» по словам «%s»', async (before, told, now, stays) => {
+      const outdated = [{ key: 'd1', was: `${before}.`, quote: told, now }];
+      const answer = { ...work([line(now, ['s1', 's2'])]), outdated };
+      const { of } = await reply(`${before}.`, work([line(before, ['s1'])]), told, answer);
+      expect(of('result').sort()).toEqual(stays ? [`${before}.`, `${now}.`].sort() : [`${now}.`]);
+    });
+  });
 });

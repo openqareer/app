@@ -274,8 +274,8 @@ export class QueuedProfilePackageComposer implements ProfilePackageComposer {
     let best = reviewed(output, first);
     const { losses, open } = best;
     if (losses.length === 0 && open.length === 0) {
-      const { content, problems } = best.check;
-      return { content, refused: problems.length, costUsd: 0, calls: 0 };
+      const content = restoreCard(request, output, best.check.content, []);
+      return { content, refused: best.check.problems.length, costUsd: 0, calls: 0 };
     }
     let costUsd = 0;
     try {

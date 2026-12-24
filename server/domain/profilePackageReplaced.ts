@@ -4,6 +4,7 @@ import { LINK, measuresOf, named } from './profilePackageMeasures';
 import type { PackageOutput } from './profilePackagePrompt';
 import type { PackageCardLine, PackageRequest } from './profilePackageRequest';
 import { sentencesOf } from './profilePackageSources';
+import { sameSkill } from './skillIdentity';
 import { stems } from './textStems';
 
 /**
@@ -37,12 +38,73 @@ export function citesAdded(request: PackageRequest, line: PackageLine): boolean 
   return addedSentences(request).some((text) => line.source?.includes(sourceMark(text)));
 }
 
-/**
- * Слово, которым исправляют, обновляют или отменяют. Без него «позже обучил 5 пекарей» — новое дело,
- * даже если модель назвала его заменой: дубль человек уберёт, а пропажу не заметит.
- */
-const CHANGE =
-  /(?<!\p{L})(?:теперь|сейчас|уже|сегодня|стал[аои]?|не|нет|ни|вместо|точнее|вернее|верн(?:о|ый|ая)|правильн\p{L}*|на самом деле|оказал\p{L}*|ошиб\p{L}*|перепут\p{L}*|забуд\p{L}*|убер\p{L}*|удали\p{L}*|исправ\p{L}*|поправ\p{L}*|замени\p{L}*|обнови\p{L}*|отмен\p{L}*|now|currently|today|already|not|never|no|instead|rather|actually|wrong\p{L}*|mistake\p{L}*|mistook|correct\p{L}*|forget|remove|delete|replace|drop|updated?|anymore|became|\p{L}+n['’]t)(?!\p{L})/iu;
+const wordOf = (words: string): RegExp => new RegExp(`(?<!\\p{L})(?:${words})(?!\\p{L})`, 'iu');
+
+/** Явная отмена: одного «не» мало, «пекарям это не сразу понравилось» ничего не отменяет. */
+const CANCEL = wordOf(
+  [
+    'забуд(?:ь|ьте)|убери(?:те)?|убрать|удали(?:те)?|удалить|вычеркни(?:те)?|сотри(?:те)?',
+    'неправда|не правда|это ошибка|я ошиб\\p{L}*|я перепут\\p{L}*|не было (?:такого|этого)',
+    '(?:такого|этого) (?:и |никогда )?не было|(?:такого|этого) (?:я )?не делал[аи]?',
+    'forget|remove|delete|drop|scrap|not true|untrue|my mistake|i was wrong|never happened',
+    "did(?:n['’]t| not) happen",
+  ].join('|'),
+);
+
+/** Исправление или обновление. Без него «позже обучил 5 пекарей» — новое дело: дубль человек уберёт, пропажу не заметит. */
+const UPDATE = wordOf(
+  [
+    'теперь|сейчас|сегодня|стал[аои]?|вместо|точнее|вернее|верн(?:о|ый|ая)|правильн\\p{L}*',
+    'на самом деле|оказал\\p{L}*|ошиб\\p{L}*|перепут\\p{L}*|исправ\\p{L}*|поправ\\p{L}*',
+    'замени\\p{L}*|обнови\\p{L}*|отмен\\p{L}*|now|currently|instead|rather|actually|wrong\\p{L}*',
+    'mistake\\p{L}*|mistook|correct\\p{L}*|replace|updated?|anymore|became',
+  ].join('|'),
+);
+
+/** «Не 12, а 15», «не в Казани, а в Самаре», «нет, 15». */
+const NOT_BUT =
+  /(?<!\p{L})(?:не (?:(?:за|на|до|с|в|по) )?\d|не (?!сразу|только|просто)[^.!?]*, а |not (?:\p{L}+ )?\d|not (?!only)[^.!?]* but )|^\s*(?:нет|no)(?!\p{L})/iu;
+
+const NEGATED = /(?<!\p{L})(?:не|not|never|\p{L}+n['’]t)\s+(\p{L}+)/giu;
+
+/** Отрицание самого факта: «не обучал» о строке «Обучил 12 пекарей». */
+function denies(said: string, fact: string): boolean {
+  const known = fact.toLocaleLowerCase('ru').match(/\p{L}{4,}/gu) ?? [];
+  return [...said.toLocaleLowerCase('ru').matchAll(NEGATED)].some(([, verb = '']) =>
+    known.some((word) => {
+      const common = commonStart(word, verb);
+      return common >= 4 && common >= Math.min(word.length, verb.length) - 3;
+    }),
+  );
+}
+
+function commonStart(left: string, right: string): number {
+  const end = [...left].findIndex((letter, index) => letter !== right[index]);
+  return end < 0 ? left.length : end;
+}
+
+const ENDING = /^[аеиоуыэюяйьмхвг]{0,3}$/u;
+
+/** Одно слово в разных формах: «персонал» и «персонала». Латиница сравнивается целиком. */
+function sameWord(left: string, right: string): boolean {
+  if (left === right) return true;
+  const common = commonStart(left, right);
+  return (
+    common >= 4 &&
+    /^[а-я]+$/u.test(left + right) &&
+    ENDING.test(left.slice(common)) &&
+    ENDING.test(right.slice(common))
+  );
+}
+
+/** Одно название навыка или программы без учёта регистра и формы слов. */
+export function sameName(left: string, right: string): boolean {
+  if (sameSkill(left, right)) return true;
+  const [a, b] = [left, right].map((name) =>
+    name.toLocaleLowerCase('ru').replace(/ё/gu, 'е').split(/\s+/u).filter(Boolean),
+  ) as [string[], string[]];
+  return a.length === b.length && a.every((word, index) => sameWord(word, b[index]!));
+}
 
 export function replacedIn(
   request: PackageRequest,
@@ -56,8 +118,10 @@ export function replacedIn(
     const old = card.find((item) => item.key === key);
     if (!old || !contains(textOf(old.line), was) || !contains(added.join(' '), quote)) return [];
     const said = added.filter((text) => contains(text, quote) || contains(quote, text));
-    if (!CHANGE.test([quote, ...said].join(' '))) return [];
-    if (plain(now) === '') return [{ key, was, by: [] }];
+    const words = [quote, ...said];
+    const cancelled = words.some((text) => CANCEL.test(text) || denies(text, textOf(old.line)));
+    if (plain(now) === '') return cancelled ? [{ key, was, by: [] }] : [];
+    if (!cancelled && !words.some((text) => UPDATE.test(text) || NOT_BUT.test(text))) return [];
     const by = lines.filter(
       (line) =>
         contains(line.text, now) || said.some((text) => line.source?.includes(sourceMark(text))),

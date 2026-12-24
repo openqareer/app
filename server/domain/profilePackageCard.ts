@@ -10,6 +10,7 @@ import {
   contains,
   covers,
   leftOf,
+  sameName,
   newSentences,
   replacedFor,
   replacedIn,
@@ -28,7 +29,7 @@ export interface CardLoss {
   readonly missing: readonly string[];
 }
 
-/** Правки с фактами в тексте; навыки и программы модель вправе назвать иначе. */
+/** Правки с фактами в тексте. Навыки и программы сверяются по названиям в `withNames`. */
 const PROSE: ReadonlySet<string> = new Set(['about', 'result', 'project', 'wish']);
 /** У места одна такая правка: другая того же вида заменяет её. */
 const SINGLE: ReadonlySet<string> = new Set(['place', 'teamSize']);
@@ -561,7 +562,56 @@ export function restoreCard<Content extends Pick<CheckedContent, 'lines'>>(
     });
   }, content.lines);
   const given = new Set(content.lines.map(({ id }) => id));
-  return { ...content, lines: withinLimit(withoutEchoes(request, lines), given) };
+  const whole = withinLimit(withoutEchoes(request, lines), given);
+  return { ...content, lines: withNames(request, replaced, whole) };
+}
+
+const namesIn = (text: string): string[] => text.split(/\s*[,;]\s*/u).filter(Boolean);
+
+/** Названия, которые человек отменил или заменил: «1С и Excel» — это два. */
+const namesGone = (replaced: readonly Replaced[], key: string): string[] =>
+  replaced
+    .filter((item) => item.key === key)
+    .flatMap(({ was }) => [was, ...was.split(/\s*[,;]\s*|\s+(?:и|and)\s+/u)]);
+
+/** Навыки и программы, которых нет в новой карточке, возвращаются сами: переспрашивать о них незачем. */
+function withNames(
+  request: PackageRequest,
+  replaced: readonly Replaced[],
+  lines: readonly PackageLine[],
+): PackageLine[] {
+  const { card = [] } = request;
+  const listed = card.filter(
+    ({ line, edited }) => !edited && (line.kind === 'skill' || line.kind === 'tools'),
+  );
+  const cancelled = (id: string) =>
+    replaced.some(
+      ({ key, by }) => by.length === 0 && card.some((one) => one.key === key && one.line.id === id),
+    );
+  const whole = listed.reduce<readonly PackageLine[]>((current, { key, line }) => {
+    if (line.dependsOn && cancelled(line.dependsOn)) return current;
+    const target = placeFor(line, current, card);
+    const place = target.place;
+    const own = {
+      ...plainLine(line),
+      id: freeId(target.lines),
+      ...(place ? { dependsOn: place.id, experienceId: place.id, group: place.group } : {}),
+    };
+    const beside = target.lines.filter((next) => next.kind === line.kind && sameRole(next, own));
+    const known = [
+      ...beside.flatMap(({ text }) => (line.kind === 'tools' ? namesIn(text) : [text])),
+      ...namesGone(replaced, key),
+    ];
+    const names = line.kind === 'tools' ? namesIn(line.text) : [line.text];
+    const missing = names.filter((name) => !known.some((other) => sameName(other, name)));
+    if (missing.length === 0) return current;
+    const tools = line.kind === 'tools' ? beside[0] : undefined;
+    if (!tools) return [...target.lines, { ...own, text: missing.join(', ') }];
+    const source = [...new Set([...(tools.source ?? []), ...(line.source ?? [])])];
+    const text = [tools.text, ...missing].join(', ');
+    return target.lines.map((next) => (next === tools ? { ...tools, text, source } : next));
+  }, lines);
+  return whole.slice(0, PROFILE_PACKAGE_MAX_LINES);
 }
 
 /** Результат, который слово в слово стоит внутри соседнего с той же фразы, второй раз не нужен. */
