@@ -15,7 +15,7 @@ export function priceLabel(minor: number, currency: PriceCurrency): string {
 }
 
 /** Цена в иностранной валюте из ответа сервера; `null` — цена рублёвая. */
-export function foreignPriceLabel(price: ServerPrice): string | null {
+export function foreignPriceLabel(price: Partial<ServerPrice>): string | null {
   if (price.priceCurrency !== 'USD' || price.priceMinor === undefined) return null;
   return priceLabel(price.priceMinor, price.priceCurrency);
 }

@@ -27,3 +27,17 @@ export function hhNextStage(current: ApplicationStage, lastState: string): Appli
   const next = Object.hasOwn(HH_STAGES, lastState) ? HH_STAGES[lastState]! : null;
   return next && FROM[next]?.includes(current) ? next : null;
 }
+
+/**
+ * B942: отклик, убранный по сроку без ответа, ждёт компанию так же, как до архива: её ответ
+ * возвращает его в работу. Остальной архив hh.ru не трогает.
+ */
+export function hhStageBefore(application: {
+  readonly stage: ApplicationStage;
+  readonly archiveReason?: string | null;
+  readonly archivePreviousStage?: ApplicationStage | null;
+}): ApplicationStage {
+  return application.stage === 'archived' && application.archiveReason === 'stale'
+    ? (application.archivePreviousStage ?? 'applied')
+    : application.stage;
+}

@@ -129,6 +129,29 @@ export function describeBillingStoreContract(name: string, setup: () => Promise<
       expect(await store.cancelRenewal('nobody', NOW)).toBeNull();
     });
 
+    it('B883: отказ принимается и после конца месяца, пока списание не ушло', async () => {
+      const { store } = await ready();
+      const parent = await paid(store);
+      const later = '2026-12-12T10:00:00.000Z';
+      expect(await store.cancelRenewal('u1', later)).toMatchObject({ autoRenew: false, nextChargeAt: null });
+      expect(await store.listDueSubscriptions(later, 10)).toEqual([]);
+      expect(
+        await store.reserveRenewal({
+          userId: 'u1', planId: 'pro', amountKopecks: 199_000, parentInvoiceId: parent,
+          periodEnd: MONTH_LATER, testMode: true, now: later,
+        }),
+      ).toEqual({ kind: 'not_due' });
+    });
+
+    it('B883: напоминание называет цену из согласия, а не подорожавшую', async () => {
+      const { store } = await ready();
+      await paid(store, { amountKopecks: 171_000, price: { currency: 'USD', priceMinor: 1_900, fxRate: 90, fxRateDate: '2026-11-10' } });
+      const [reminder] = await store.claimDueRenewalReminders({
+        now: '2026-12-09T10:00:00.000Z', dueBefore: MONTH_LATER, limit: 10, emailVerificationRequired: false,
+      });
+      expect(reminder).toMatchObject({ planId: 'pro', currency: 'USD', priceMinor: 1_900 });
+    });
+
     it('отмена автопродления одновременно с отказом списания и оплатой не взаимоблокируются', async () => {
       const harness = await setup();
       for (let round = 0; round < 8; round += 1) {

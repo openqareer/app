@@ -180,7 +180,18 @@ function appliedFace(application: ApplicationView, failure: string | null): Face
     application.deliveryReceipt ? t('доставлен') : t('отправлен'),
     dotDate(application.deliveryReceiptRecordedAt ?? application.appliedAt),
   );
-  if (urgency === 'due' || urgency === 'overdue' || urgency === 'stale') {
+  if (urgency === 'stale') {
+    return {
+      tag: { tone: '', label: t('без ответа') },
+      next: t('Без ответа'),
+      event: sentEvent,
+      action: null,
+      yours: false,
+      remind: false,
+      urgency: 7,
+    };
+  }
+  if (urgency === 'due' || urgency === 'overdue') {
     const days = application.followUp?.daysSinceContact ?? 0;
     return {
       tag: { tone: '', label: t('молчат {days} дн.', { days }) },

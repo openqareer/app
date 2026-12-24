@@ -26,6 +26,7 @@ import {
   lostNumbers,
   missingScale,
   nameKey,
+  sameNewPlace,
   sameProject,
   sentence,
   type Gender,
@@ -33,11 +34,13 @@ import {
 } from './profilePackageText';
 import { sameSkill } from './skillIdentity';
 import { splitSkill } from './skillSplit';
-import { RETOLD_SHARE, saysTheSame, stems } from './textStems';
+import { saysTheSame, stems } from './textStems';
 import { lostSpans } from './shortSpans';
 import { textLanguage, type ProfileLanguage } from './profileLanguage';
 import { longerThanPlace, type PlaceDates } from './periodConflict';
+import { editedTexts, writtenBefore } from './profilePackageCard';
 import { sourceMark } from './profilePackageContinuity';
+import { toldBefore } from './profilePackageMeasures';
 import { quantityFacts, unsourcedQuantities } from './quantityFacts';
 
 /**
@@ -46,6 +49,8 @@ import { quantityFacts, unsourcedQuantities } from './quantityFacts';
  */
 export interface PackageCheck {
   readonly content: CheckedContent;
+  /** Строки сверх предела пакета. */
+  readonly overflow: readonly PackageLine[];
   /** Что модель может исправить со второй попытки. */
   readonly problems: readonly string[];
   /** Ответу не хватает целого раздела или нескольких строк: стоит спросить ещё раз. */
@@ -194,6 +199,7 @@ class PackageChecker {
       fewSkills,
       thin: fewSkills && added + this.request.skills.length < SKILLS_EXPECTED,
       sparse: this.sparse(),
+      overflow: this.lines.slice(PROFILE_PACKAGE_MAX_LINES),
       content: {
         lines: this.lines.slice(0, PROFILE_PACKAGE_MAX_LINES),
         droppedFactIds,
@@ -248,14 +254,17 @@ class PackageChecker {
     );
     const stands = quantityFacts(this.standing().join('\n'));
     const disputed = new Set(quantityFacts(this.conflict?.said ?? '').map(({ value }) => value));
+    const told = toldBefore(this.request);
     return this.own.flatMap(({ key, text }) => {
       // «152-ФЗ» среди знаний и «на пять предложений» в просьбе — не потерянные результаты.
       if (this.knowledge.has(text) || asksForAbout(text)) return [];
       if (this.weak.has(key) || CHAT_TALK.test(text.replace(CHAT_TALK, ' '))) return [];
+      const settled = told(key, text);
       const lost = quantityFacts(text.replace(CHAT_TALK, ' ')).filter(
         ({ value }) =>
           value > 3 &&
           !disputed.has(value) &&
+          !settled(value) &&
           ![...written, ...stands].some((fact) => fact.value === value),
       );
       if (lost.length === 0) return [];
@@ -351,7 +360,11 @@ class PackageChecker {
 
   /** Весь рассказ: названия кандидат часто даёт в одном предложении, а число — в соседнем. */
   private allWords(): string[] {
-    return [...this.story.values(), ...this.placedFacts().map((fact) => fact.text)];
+    return [
+      ...this.story.values(),
+      ...this.placedFacts().map((fact) => fact.text),
+      ...editedTexts(this.request),
+    ];
   }
 
   private placedFacts() {
@@ -558,7 +571,7 @@ class PackageChecker {
     for (const proposal of this.output.places) {
       const known = this.request.places.find(({ key }) => key === proposal.place);
       const target = known
-        ? { id: known.experienceId, group: groupOf(known.employer, known.title), place: known }
+        ? { id: known.experienceId, group: known.employer || known.title, place: known }
         : this.newPlace(proposal);
       if (!target) continue;
       const { place, dates = place ?? {}, ...link } = target;
@@ -586,7 +599,7 @@ class PackageChecker {
         nameKey(place.employer) === nameKey(employer) && nameKey(place.title) === nameKey(title),
     );
     if (twin) {
-      return { id: twin.experienceId, group: groupOf(twin.employer, twin.title), place: twin };
+      return { id: twin.experienceId, group: twin.employer || twin.title, place: twin };
     }
     if (!employer && !title) return null;
     const names = unsourcedNames(`${title}, ${employer}`, this.allWords());
@@ -594,8 +607,10 @@ class PackageChecker {
       this.refuse(`новое место «${employer}»: названий ${names.join(', ')} нет в рассказе`);
       return null;
     }
-    const group = groupOf(employer, title);
+    const group = employer || title;
     const dates = this.dates(proposal.new);
+    const twinId = sameNewPlace(this.lines, title, employer, dates.startDate);
+    if (twinId) return [...this.created.values()].find(({ id }) => id === twinId) ?? null;
     const text = [title, employer].filter(Boolean).join(' · ');
     const lineId = this.add(
       { kind: 'place', group, text, fields: { title, employer, ...dates } },
@@ -653,7 +668,7 @@ class PackageChecker {
       if (replaced.length === 1 && own.includes(replaced[0]!) && replaced[0]!.text === text)
         continue;
       // Одно дело не стоит под двумя местами: остаётся то, где модель назвала его первым.
-      if (this.alreadyWritten(text, link.id)) continue;
+      if (writtenBefore(this.request, this.lines, text, link.id)) continue;
       if (replaced.length === 0 && retellsLayout(text, evidence.sentences)) continue;
       const known = [...own, ...replaced].map((line) => line.text);
       if (!moved && !this.belongs(evidence, place?.employer ?? link.group)) continue;
@@ -691,14 +706,6 @@ class PackageChecker {
       ids: replaced.map((line) => line.memoryId),
     });
     return true;
-  }
-
-  private alreadyWritten(text: string, placeId: string): boolean {
-    return this.lines.some(
-      (line) =>
-        line.kind === 'result' &&
-        saysTheSame(line.text, text, line.experienceId === placeId ? RETOLD_SHARE : undefined),
-    );
   }
 
   private replacedBy(keys: readonly string[], lines: readonly PackagePlaceLine[]) {
@@ -883,7 +890,7 @@ class PackageChecker {
       this.add(
         {
           kind: 'remove',
-          group: groupOf(place.employer, place.title),
+          group: place.employer || place.title,
           text: '',
           previous: line.text,
           experienceId: place.experienceId,
@@ -905,8 +912,6 @@ interface NewPlaceLink extends PlaceLink {
   readonly dates?: PlaceDates;
   readonly place: PackagePlace | undefined;
 }
-
-const groupOf = (employer: string, title: string): string => employer || title;
 
 export function checkPackageOutput(request: PackageRequest, output: PackageOutput): PackageCheck {
   return new PackageChecker(request, output).run();

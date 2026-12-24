@@ -1,4 +1,5 @@
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
+import { CONFIRMING_PLATFORM_IDS, PLATFORM_IDS } from './platforms/flags';
 
 function parseMs(value: string | undefined): number | undefined {
   if (!value) return undefined;
@@ -35,6 +36,7 @@ const FREEHIRE_AGGREGATORS: ReadonlySet<string> = new Set([
   'habr-career',
   'jobindex',
   'mycareersfuture',
+  ...PLATFORM_IDS,
 ]);
 const ATS_PROVIDERS: readonly string[] = [
   'greenhouse',
@@ -97,8 +99,22 @@ export const NOT_SEEN_PRUNE_DAYS = 7;
 
 export function confirmsLiveness(sourceId: string): boolean {
   const { kind } = sourceKind(sourceId);
-  return kind === 'ats' || kind === 'employer_site';
+  return kind === 'ats' || kind === 'employer_site' || isConfirmingPlatform(sourceId);
 }
+
+/** B886: площадка с проверяемым полным обходом: видна в нём — открыта. */
+export function isConfirmingPlatform(sourceId: string): boolean {
+  return WALK_HELD_SOURCE_IDS.includes(sourceId);
+}
+
+/**
+ * Карточки этих источников снимает только их обход (`dropObservedBefore`). Уборка по
+ * возрасту и «давно не видели» их не трогают: выключенный флаг или недоступная площадка
+ * не говорят, что вакансия закрыта (B886).
+ */
+export const WALK_HELD_SOURCE_IDS: readonly string[] = CONFIRMING_PLATFORM_IDS.map(
+  (id) => `src-fh-${id}`,
+);
 
 /**
  * Дата, которую меряет окно свежести. У подтверждающего источника — последнее

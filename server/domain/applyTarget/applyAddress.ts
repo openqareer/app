@@ -138,6 +138,18 @@ const RULES: readonly Rule[] = [
   tenant('icims', /\.icims\.com$/u, /^(\/jobs\/\d+(?:\/[^/]+)?\/job)/u),
 ];
 
+/**
+ * Paylocity (своего канала нет): форма лежит на `/Apply/`, а по ссылке вакансии `/Details/`
+ * полей нет, и приложение само на неё не переходит (B911).
+ */
+function siteFormUrl(url: URL): string {
+  const posting =
+    url.hostname === 'recruiting.paylocity.com'
+      ? /^\/recruiting\/jobs\/details\/(\d+)/iu.exec(url.pathname)
+      : null;
+  return posting ? `https://${url.hostname}/Recruiting/Jobs/Apply/${posting[1]}` : url.href;
+}
+
 /** Адрес вакансии на узнанной площадке; иначе `null`. */
 function knownAddress(url: URL): ApplyAddress | null {
   const parts = url.pathname.split('/').filter(Boolean);
@@ -184,7 +196,7 @@ export function applyAddress(value: string | undefined): ApplyAddress | null {
   const known = atsAddress(value);
   if (known) return known;
   const url = parseHttpUrl(value);
-  return url ? address(plainChannel(url), url.href) : null;
+  return url ? address(plainChannel(url), url.href, siteFormUrl(url)) : null;
 }
 
 /** Канал работодателя: его ATS или сайт, а не площадка вакансий. */

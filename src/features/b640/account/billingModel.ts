@@ -96,7 +96,17 @@ export function renewalLine(summary: CandidateBillingSummary): string | null {
   const next = subscription.autoRenew ? day(subscription.nextChargeAt) : null;
   if (next) return t('Следующее списание {next}', { next });
   const until = day(subscription.currentPeriodEndsAt);
-  return until ? t('{name} действует до {until}', { name: tierOf(currentPlan).name, until }) : null;
+  const name = tierOf(subscription.planId ?? currentPlan).name;
+  return until ? t('{name} действует до {until}', { name, until }) : null;
+}
+
+/** Сумма следующего списания: цена из согласия; старый сервер её не отдаёт — тогда цена тарифа. */
+export function renewalPriceLine(summary: CandidateBillingSummary): string | null {
+  const { subscription, currentPlan } = summary;
+  if (!subscription?.autoRenew || !subscription.nextChargeAt) return null;
+  const agreed = subscription.renewalPrice;
+  if (!agreed) return planPrice(summary, currentPlan);
+  return foreignPriceLabel(agreed) ?? rubles(agreed.priceMinor);
 }
 
 const DAY_MS = 86_400_000;

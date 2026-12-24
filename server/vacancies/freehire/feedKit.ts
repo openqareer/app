@@ -10,6 +10,8 @@ export interface FeedListing {
   readonly vacancies: readonly UnifiedVacancy[];
   /** Список дочитан не до конца — срез дополняется, а не заменяется. */
   readonly partial: boolean;
+  /** B886: записи площадки, не виденные с этого момента, сняты (см. `partitionReader`). */
+  readonly dropObservedBefore?: string;
 }
 
 export interface FreehireFeed {

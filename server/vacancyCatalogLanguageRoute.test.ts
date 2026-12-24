@@ -392,4 +392,16 @@ describe('B918: каталог на других языках', () => {
     expect((await from('/en/vacancies?from=zzz')).statusCode).toBe(429);
     expect((await from('/de/vacancies/berlin')).statusCode).toBe(200);
   });
+
+  it('без входа поиск по компании тоже ограничен по частоте: он читает базу мимо кеша', async () => {
+    const from = (url: string) => app.inject({ method: 'GET', url, remoteAddress: '203.0.113.9' });
+    const codes: number[] = [];
+    for (let index = 0; index < 61; index += 1) {
+      codes.push((await from(`/de/vacancies/berlin?company=nobody${index}`)).statusCode);
+    }
+
+    expect(codes[59]).toBe(200);
+    expect(codes[60]).toBe(429);
+    expect((await from('/de/vacancies/berlin')).statusCode).toBe(200);
+  });
 });

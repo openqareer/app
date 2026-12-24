@@ -21,6 +21,12 @@ import {
   readClusterSplitConfig,
   startClusterSplit,
 } from './maintenance/clusterSplitDriver';
+import { BoardLinkBackfill, boardLinkMode } from './companyDirectory/boardLinks/boardLinkBackfill';
+import {
+  CompanySourceBackfill,
+  companySourceMode,
+  CompanySourceTicker,
+} from './companyDirectory/companySources/companySourceBackfill';
 import {
   PlacementBackfill,
   PlacementBackfillTicker,
@@ -421,6 +427,11 @@ if (linkReview) {
       );
   }, 60_000).unref();
 }
+const companySources = companySourceMode(process.env.OPENQAREER_COMPANY_SOURCES);
+// B910: which of those boards are the company's own; works together with OPENQAREER_COMPANY_SOURCES=on.
+const boardLinks = boardLinkMode(process.env.OPENQAREER_BOARD_LINKS);
+const newPlacementBackfill = (): PlacementBackfill =>
+  new PlacementBackfill(semanticDatabase, { linkKnownBoards: boardLinks === 'on' });
 const worker = new MaintenanceWorker({
   engine: composed.engine,
   log,
@@ -469,10 +480,10 @@ const worker = new MaintenanceWorker({
     : {
         placements:
           process.env.OPENQAREER_COMPANY_ADMIN_SUMMARY_OFF === '1'
-            ? new PlacementBackfillTicker(new PlacementBackfill(semanticDatabase))
+            ? new PlacementBackfillTicker(newPlacementBackfill())
             : // B817: the admin company summary shares this tick; off — OPENQAREER_COMPANY_ADMIN_SUMMARY_OFF=1.
               new PlacementWithSummaryTicker(
-                new PlacementBackfill(semanticDatabase),
+                newPlacementBackfill(),
                 new CompanySummaryTicker(new CompanySummaryBuilder(semanticDatabase)),
                 {
                   onPass: (report) => log.info({ ...report }, 'company-admin-summary-pass'),
@@ -495,6 +506,17 @@ const worker = new MaintenanceWorker({
   ...(process.env.OPENQAREER_CAREERS_PRUNE_OFF === '1'
     ? {}
     : { careersPrune: new CareersPruneTicker(new CareersPrune(semanticDatabase)) }),
+  // B910: every source of a company from its collected FreeHire card; OPENQAREER_COMPANY_SOURCES=count|on.
+  ...(companySources === 'off'
+    ? {}
+    : {
+        companySources: new CompanySourceTicker([
+          new CompanySourceBackfill(semanticDatabase, { mode: companySources }),
+          ...(boardLinks === 'off'
+            ? []
+            : [new BoardLinkBackfill(semanticDatabase, { mode: boardLinks })]),
+        ]),
+      }),
   purgeRecruiters: () => purgeExpiredRecruiters(semanticDatabase, new Date()),
 });
 

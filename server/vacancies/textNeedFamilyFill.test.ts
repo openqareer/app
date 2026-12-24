@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
-import { LATE_TEXT_FAMILIES, isDetailTextSource } from './detailTextSources';
+import { lateTextFamilies, isDetailTextSource } from './detailTextSources';
 import { createPasses } from './textNeedFillSchedule';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
 import { createTextNeedFamilyFill } from './textNeedFamilyFill';
@@ -122,6 +122,6 @@ describe('B886: старые вакансии площадок с новым ч�
   });
 
   it('у каждой площадки из списка есть чтец', () => {
-    for (const prefix of LATE_TEXT_FAMILIES) expect(isDetailTextSource(`${prefix}acme`)).toBe(true);
+    for (const prefix of lateTextFamilies()) expect(isDetailTextSource(`${prefix}acme`)).toBe(true);
   });
 });

@@ -1,3 +1,4 @@
+import type { PackageLine } from './profilePackage';
 import { quantityFacts } from './quantityFacts';
 
 /** Разбор текстов для проверки пакета правок. */
@@ -90,3 +91,18 @@ export function sameProject(
     return true;
   return key.length >= 4 && (known.startsWith(key) || key.startsWith(known));
 }
+
+/** Модель называет одно новое место дважды под разными ключами. Другое начало работы — другое место. */
+export const sameNewPlace = (
+  lines: readonly PackageLine[],
+  title: string,
+  employer: string,
+  start = '',
+): string | undefined =>
+  lines.find(
+    ({ kind, fields }) =>
+      kind === 'place' &&
+      nameKey(fields?.employer ?? '') === nameKey(employer) &&
+      nameKey(fields?.title ?? '') === nameKey(title) &&
+      (!start || !fields?.startDate || fields.startDate === start),
+  )?.id;

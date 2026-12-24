@@ -23,6 +23,8 @@ describe('адрес формы работодателя', () => {
     'https://acme.breezy.hr/p/0123456789ab-dev/apply',
     'https://acme.bamboohr.com/careers/90',
     'https://jobs.smartrecruiters.com/acme/744000145449249',
+    'https://recruiting.paylocity.com/Recruiting/Jobs/Apply/4664734',
+    'https://jobs.dayforcehcm.com/en-US/acme/candidateportal/jobs/3268/apply',
   ])('%s', (url) => {
     expect(atsAddressOf(target('site', url), null)?.url).toBe(url);
   });
