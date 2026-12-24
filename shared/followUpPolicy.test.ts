@@ -3,6 +3,7 @@ import {
   addBusinessDays,
   businessDaysBetween,
   computeFollowUpStatus,
+  type FollowUpInput,
 } from './followUpPolicy';
 
 // 2024-01-01 is a Monday; 01-06/01-07 and 01-13/01-14 are the surrounding
@@ -46,68 +47,37 @@ describe('computeFollowUpStatus — application follow-up schedule', () => {
     expect(status.daysSinceContact).toBe(4);
   });
 
-  it('keeps the second reminder on applied day 8 after the first is sent', () => {
-    const status = computeFollowUpStatus({
+  const at = (now: string, extra: Partial<FollowUpInput> = {}) =>
+    computeFollowUpStatus({
       processProfile: 'standard',
       appliedAt,
       lastContactAt: appliedAt,
-      now: '2024-01-06T00:00:00Z',
-    });
-    expect(status.urgency).toBe('due');
-    expect(status.dueAt).toBe('2024-01-06T00:00:00.000Z');
-    expect(status.daysSinceContact).toBe(5);
+      now,
+      ...extra,
+    }).urgency;
 
-    const afterSendingFirst = computeFollowUpStatus({
-      processProfile: 'standard',
-      appliedAt,
-      lastContactAt: '2024-01-06T10:00:00Z',
-      remindersSent: 1,
-      now: '2024-01-06T12:00:00Z',
-    });
-    expect(afterSendingFirst.urgency).toBe('upcoming');
-    expect(afterSendingFirst.dueAt).toBe('2024-01-09T00:00:00.000Z');
-    expect(afterSendingFirst.daysSinceContact).toBe(0);
-
-    const second = computeFollowUpStatus({
-      processProfile: 'standard',
-      appliedAt,
-      lastContactAt: '2024-01-06T10:00:00Z',
-      remindersSent: 1,
-      now: '2024-01-09T12:00:00Z',
-    });
-    expect(second.urgency).toBe('due');
-    expect(second.dueAt).toBe('2024-01-09T00:00:00.000Z');
-    expect(second.daysSinceContact).toBe(3);
+  it('asks for one reminder only on calendar days 5 to 8 (B942)', () => {
+    expect(at('2024-01-06T00:00:00Z')).toBe('due');
+    expect(at('2024-01-09T23:59:59Z')).toBe('due');
+    expect(at('2024-01-10T00:00:00Z')).toBe('passed');
+    expect(at('2024-01-14T23:59:59Z')).toBe('passed');
   });
 
-  it('classifies the due UTC date as today and older dates as overdue', () => {
-    const dueToday = computeFollowUpStatus({
-      processProfile: 'standard',
-      appliedAt,
-      lastContactAt: appliedAt,
-      now: '2024-01-06T23:59:59Z',
-    });
-    expect(dueToday.urgency).toBe('due');
-
-    const overdue = computeFollowUpStatus({
-      processProfile: 'standard',
-      appliedAt,
-      lastContactAt: appliedAt,
-      now: '2024-01-07T00:00:00Z',
-    });
-    expect(overdue.urgency).toBe('overdue');
-    expect(overdue.dueAt).toBe('2024-01-06T00:00:00.000Z');
+  it('never asks a second time once one reminder is sent (B942)', () => {
+    const sent = { remindersSent: 1, lastContactAt: '2024-01-06T10:00:00Z' };
+    expect(at('2024-01-08T12:00:00Z', sent)).toBe('sent');
+    expect(at('2024-01-15T00:00:00Z', sent)).toBe('stale');
   });
 
-  it('stops reminders after both scheduled follow-ups have been sent', () => {
-    const status = computeFollowUpStatus({
-      processProfile: 'standard',
-      appliedAt,
-      lastContactAt: '2024-01-09T10:00:00Z',
-      remindersSent: 2,
-      now: '2024-01-15T00:00:00Z',
-    });
-    expect(status.urgency).toBe('sent');
+  it('is without reply from day 14, also 85 days later (B942)', () => {
+    expect(at('2024-01-15T00:00:00Z')).toBe('stale');
+    expect(at('2024-03-26T00:00:00Z')).toBe('stale');
+  });
+
+  it('counts the silence from the latest company reply', () => {
+    const replied = { silentSince: '2024-01-20T09:00:00Z' };
+    expect(at('2024-01-22T00:00:00Z', replied)).toBe('upcoming');
+    expect(at('2024-01-25T00:00:00Z', replied)).toBe('due');
   });
 });
 
@@ -122,17 +92,6 @@ describe('computeFollowUpStatus — executive profile', () => {
       now: '2024-01-05T09:00:00Z',
     });
     expect(beforeWindow.urgency).toBe('upcoming');
-
-    const insideWindow = computeFollowUpStatus({
-      processProfile: 'executive',
-      appliedAt: lastContactAt,
-      lastContactAt,
-      remindersSent: 1,
-      now: '2024-01-06T09:00:00Z',
-    });
-    expect(insideWindow.urgency).toBe('upcoming');
-    expect(insideWindow.source).toBe('standard_schedule');
-    expect(insideWindow.dueAt).toBe('2024-01-09T00:00:00.000Z');
 
     const afterWindow = computeFollowUpStatus({
       processProfile: 'executive',
@@ -168,5 +127,16 @@ describe('computeFollowUpStatus — company deadline', () => {
     });
     expect(status.source).toBe('company_deadline');
     expect(status.urgency).toBe('overdue');
+  });
+
+  it('stops asking two weeks after the promised date passed (B942)', () => {
+    const status = computeFollowUpStatus({
+      processProfile: 'standard',
+      appliedAt: '2024-01-01T09:00:00Z',
+      lastContactAt: '2024-01-01T09:00:00Z',
+      companyDueAt: '2024-01-02T00:00:00Z',
+      now: '2024-01-16T09:00:00Z',
+    });
+    expect(status.urgency).toBe('stale');
   });
 });

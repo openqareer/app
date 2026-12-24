@@ -9,6 +9,7 @@ import { createStartupSteps } from './observability/startupSteps';
 import { readServerConfig } from './config';
 import {
   scheduleLandingStatsRefresh,
+  scheduleCountryCatalogRefresh,
   scheduleSalaryMarketRefresh,
 } from './landing/landingStatsSchedule';
 import { scheduleCurrencyRatesRefresh } from './currency/cbrRatesSchedule';
@@ -593,6 +594,7 @@ try {
     );
   scheduleLandingStatsRefresh(config.databasePath, scheduleLog);
   scheduleSalaryMarketRefresh(config.databasePath, scheduleLog);
+  scheduleCountryCatalogRefresh(config.databasePath, scheduleLog);
   scheduleCurrencyRatesRefresh(config.databasePath, scheduleLog);
   // B861: страна по IP из локальной таблицы DB-IP Lite (CC BY 4.0); файл в выпуске не лежит.
   scheduleIpCountryRefresh({

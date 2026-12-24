@@ -1,3 +1,4 @@
+import { hhStageBefore } from '../../../../../shared/hhNegotiationStage';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ApplicationChatMark } from '../../../../../shared/applicationChat';
 import type { HhChatQuestionnaireMark } from '../../../../../shared/hhChatQuestionnaire';
@@ -40,7 +41,7 @@ const CHAT_STAGES: ReadonlySet<string> = new Set([
 export function chatTargets(applications: readonly ApplicationView[]): readonly HhChatTarget[] {
   return applications.flatMap((application) => {
     const hhVacancyId = hhVacancyIdFromUrl(application.vacancy?.url);
-    return hhVacancyId && CHAT_STAGES.has(application.stage)
+    return hhVacancyId && CHAT_STAGES.has(hhStageBefore(application))
       ? [{ applicationId: application.id, hhVacancyId }]
       : [];
   });

@@ -183,7 +183,7 @@ describe('B704: отклик через hh.ru в приложении', () => {
     expect(desktop.runHhApplyInSession).not.toHaveBeenCalled();
     click(button('Дать согласие'));
     await settle();
-    expect(consentApi.grantAccountCapabilityConsent).toHaveBeenCalledExactlyOnceWith('actions_on_behalf', 'actions_on_behalf-v1.2');
+    expect(consentApi.grantAccountCapabilityConsent).toHaveBeenCalledExactlyOnceWith('actions_on_behalf', 'actions_on_behalf-v1.3');
     expect(desktop.runHhApplyInSession).toHaveBeenCalledOnce();
     expect(onSent).toHaveBeenCalledOnce();
   });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { VacancyFitView } from '../../../../../shared/vacancyFit';
-import { vacancyFitSentence } from '../../../vacancies/vacancyFitModel';
+import { vacancyFitMark, vacancyFitSentence } from '../../../vacancies/vacancyFitModel';
 import { countLine, fitBlockState, fitRows, listedRows, requirementsLabel } from './fitRows';
 
 function req(id: string, text: string, skill = true) {
@@ -183,6 +183,22 @@ describe('fitBlockState', () => {
     });
     expect(fitBlockState(none, false)).toBe('none');
     expect(fitBlockState(view(), false)).toBe('ready');
+  });
+  it('B877: модель не ответила — err с повтором, а не «мало требований»', () => {
+    const unanswered = view({
+      result: {
+        ...view().result!,
+        reason: 'assessment_unavailable',
+        status: 'unknown',
+        coveragePercent: null,
+        assessments: [],
+      },
+    });
+    expect(fitBlockState(unanswered, false)).toBe('err');
+    expect(vacancyFitMark(unanswered)).toMatchObject({
+      kind: 'none',
+      caption: 'откройте вакансию',
+    });
   });
   it('мало требований — few', () => {
     expect(fitBlockState(view({ state: 'no_requirements', result: undefined }), false)).toBe('few');
