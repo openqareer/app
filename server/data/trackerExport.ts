@@ -205,7 +205,10 @@ function stagePromotions(database: DatabaseSync, candidateId: string): StageProm
   );
 }
 
-const autoReplyReader = ({ database, encryptionKey }: TrackerExportSources) =>
+const autoReplyReader = ({
+  database,
+  encryptionKey,
+}: Pick<TrackerExportSources, 'database' | 'encryptionKey'>) =>
   whenTableExists(
     database,
     'application_auto_replies',
