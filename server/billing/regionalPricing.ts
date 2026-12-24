@@ -89,8 +89,12 @@ export class RegionalPricing {
   }
 
   /** `null` — долларовую цену сейчас не выставить: курса нет, он старый или скакнул. */
-  quote(planId: PaidPlanId, currency: PriceCurrency, now: string): PriceQuote | null {
-    const priceMinor = TARIFF_PRICES[planId][currency];
+  quote(
+    planId: PaidPlanId,
+    currency: PriceCurrency,
+    now: string,
+    priceMinor: number = TARIFF_PRICES[planId][currency],
+  ): PriceQuote | null {
     if (currency === 'RUB') {
       return { currency, priceMinor, amountKopecks: priceMinor, fxRate: null, fxRateDate: null };
     }

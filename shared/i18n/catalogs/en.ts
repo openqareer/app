@@ -30,7 +30,7 @@
 "Мы получили запрос на сброс пароля. Ссылка действует один час и сработает только один раз.":["We received a request to reset your password. The link works once and expires in one hour."],\
 "Сброс пароля":["Reset your password"],\
 "Сброс пароля — OpenQareer":["Reset your OpenQareer password"],\
-"Автопродление можно отключить в OpenQareer в разделе «Тарифы». При отмене доступ останется до конца оплаченного периода.":["You can turn off auto-renewal in OpenQareer under Plans. If you cancel, you keep access until the end of the paid period."],\
+"Автопродление можно отключить в OpenQareer в разделе «Подписка и оплата». При отмене доступ останется до конца оплаченного периода.":["You can turn off auto-renewal in OpenQareer under “Subscription and billing.” If you cancel, you keep access until the end of the paid period."],\
 "Здравствуйте.":["Hello,"],\
 "Списание за тариф {plan} {chargeAt}":[["plan"]," plan payment on ",["chargeAt"]],\
 "Списание за тариф {plan} запланировано на {chargeAt}. Сумма — {amount}.":["Your ",["plan"]," plan payment is scheduled for ",["chargeAt"],". The amount is ",["amount"],"."],\
@@ -56,6 +56,7 @@
 "Управление подпиской временно недоступно.":["Subscription settings are temporarily unavailable."],\
 "Управление тарифом временно недоступно.":["Plan settings are temporarily unavailable."],\
 "Этот ключ уже использован для другого тарифа.":["This key has already been used for another plan."],\
+"Оплата тарифа {plan}":["Payment for the ",["plan"]," plan"],\
 "{feature}: доступно на тарифе {plan} и выше.":[["feature"],": available on ",["plan"]," and higher."],\
 "Адаптация на новом месте":["Onboarding in a new job"],\
 "Ведение аккаунта и оптимизация профиля LinkedIn":["LinkedIn profile and account management"],\
@@ -2060,6 +2061,7 @@
 "На что вы дали согласие":["What you’ve agreed to"],\
 "Настроить":["Set up"],\
 "Настроить автоотклики":["Set up auto-apply"],\
+"Обновить согласие":["Update consent"],\
 "Остановить всё":["Stop all"],\
 "Остановить всё?":["Stop all?"],\
 "Остановить не получилось":["Couldn’t stop"],\
@@ -3478,6 +3480,10 @@
 "{group} · новое место":[["group"]," · new job"],\
 "{group} · результаты":[["group"]," · results"],\
 "{group} · убрать":[["group"]," · remove"],\
+"{named} и ещё {count}":[["named"]," and ",["count"]," more"],\
+"В «О себе» больше нет места, туда не вошло: {left}. Сократите раздел и напишите мне об этом ещё раз.":["Your About section is full, so this didn’t fit: ",["left"],". Shorten the section and tell me about it again."],\
+"В карточке больше нет места, в неё не вошло: {left}. Внесите эти правки и напишите мне об остальном ещё раз.":["This card is full, so this didn’t fit: ",["left"],". Add these edits to your profile and tell me about the rest again."],\
+"В описании проекта «{group}» больше нет места, туда не вошло: {left}. Сократите описание и напишите мне об этом ещё раз.":["The description of “",["group"],"” is full, so this didn’t fit: ",["left"],". Shorten it and tell me about it again."],\
 "Пожелания":["Preferences"],\
 "Проекты":["Projects"],\
 "ИИ-консультант печатает":["The AI coach is typing"],\
@@ -4931,7 +4937,7 @@
 "Что написали":["What they wrote"],\
 "SHA-256 политики: {hash}":["Policy SHA-256: ",["hash"]],\
 "Ещё {count, plural, one {# событие} few {# события} many {# событий} other {# события}}":[["count","plural",{"one":["#"," more event"],"other":["#"," more events"]}]],\
-"Ждём ответа «{company}». Если компания промолчит 5 дней, подготовим письмо-напоминание.":["Waiting for a reply from ",["company"],". If there’s none in 5 days, we’ll draft a reminder."],\
+"Ждём ответа «{company}».":["Waiting for a reply from “",["company"],"”."],\
 "Команда: {command}":["Command: ",["command"]],\
 "Напоминание":["Reminder"],\
 "Не доставлен · {failure}":["Not delivered · ",["failure"]],\
@@ -5049,6 +5055,7 @@
 "Сайт компании":["Company site"],\
 "{count, plural, one {# вопрос} few {# вопроса} many {# вопросов} other {# вопроса}} без ответа":[["count","plural",{"one":["#"," question"],"other":["#"," questions"]}]," unanswered"],\
 "анкета в чате hh.ru":["form in the hh.ru chat"],\
+"без ответа":["no reply"],\
 "Без ответа":["No reply"],\
 "Был оффер":["Had an offer"],\
 "Было интервью":["Had an interview"],\
@@ -5963,6 +5970,7 @@
 "Платформа помогает направлять согласованные отклики на выбранные вами вакансии и обновлять дату актуальности резюме на карьерных площадках.":["The platform helps you send approved applications to the jobs you choose and refresh the date of your resume on job sites."],\
 "Поручаю OpenQareer направлять от моего имени отклики на hh, LinkedIn и сайтах работодателей: по моей команде, а когда включены автоотклики — по заданным мной правилам, без моего нажатия на каждую вакансию.":["I authorize OpenQareer to send applications on my behalf on hh, LinkedIn and employers’ sites: at my command and, when auto-apply is on, under the rules I set, without my pressing a button for each job."],\
 "Поручаю OpenQareer по моей команде направлять отклик выбранному работодателю и от моего имени подтверждать согласие на обработку моих данных для рассмотрения этого отклика на hh, LinkedIn и сайте работодателя; текст сохраняется и доступен мне.":["I authorize OpenQareer, at my command, to send an application to the employer I choose and to confirm on my behalf consent to the processing of my data for the review of that application on hh, LinkedIn and the employer’s site; the text is saved and available to me."],\
+"Поручаю от моего имени подтверждать согласие на обработку моих данных для рассмотрения отклика и согласие с политикой конфиденциальности работодателя и ставить такие обязательные галочки в форме работодателя. Согласия на рассылки, рекламу и передачу данных третьим лицам за меня не даются. Текст согласия сохраняется и доступен мне.":["I authorize OpenQareer to confirm on my behalf consent to the processing of my data for the review of an application and agreement to the employer’s privacy policy, and to tick those required boxes in the employer’s form. Consent to mailings, advertising and the transfer of data to third parties is not given for me. The text of the consent is saved and available to me."],\
 "Поручаю от моего имени подтверждать согласие на обработку моих данных для рассмотрения отклика и ставить такую обязательную галочку в форме работодателя. Согласия на рассылки, рекламу и передачу данных третьим лицам за меня не даются. Текст согласия сохраняется и доступен мне.":["I authorize OpenQareer to confirm on my behalf consent to the processing of my data for the review of an application and to tick that required box in the employer’s form. Consent to mailings, advertising and the transfer of data to third parties is not given for me. The text of the consent is saved and available to me."],\
 "Проверяем, попадала ли ваша почта в известные утечки данных, чтобы вы успели сменить пароли. Полный адрес и пароль при этом никуда не передаются.":["We check whether your email has appeared in known data breaches, so you can change your passwords in time. Your full address and password are never sent anywhere."],\
 "Смотрим старые сохранённые версии выбранных вами страниц: в них остаётся то, что вы уже удалили или исправили.":["We look at old saved versions of the pages you choose: they still hold what you have since deleted or corrected."],\

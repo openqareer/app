@@ -12,6 +12,7 @@ import { setLandingStats } from './landingStatsCache';
 import { heavyRead } from '../maintenance/heavyReads/runHeavyRead';
 import { setCatalogSources, type CatalogSourceCount } from '../vacancies/catalogSources';
 import { setPublicSalaryCache, type PublicSnapshot } from '../salaryMarket/publicSalaryCache';
+import { setCountryCatalog } from '../salaryMarket/countryCatalogCache';
 import { runWebRefresh, type RunWebRefreshOptions } from '../webRefresh/runWebRefresh';
 
 interface StatsLog {
@@ -26,6 +27,8 @@ const JOB_FIRST_RUN_MS = 60_000;
  */
 export const LANDING_JOB_INTERVAL_MS = 3 * 60 * 60_000;
 const REFRESH_INTERVAL_MS = 5 * 60_000;
+/** B702: счёт по городам шести стран читает много страниц базы, а цифры за полчаса почти не меняются. */
+const COUNTRY_REFRESH_INTERVAL_MS = 30 * 60_000;
 /** B927: полный пересчёт ждёт своей очереди и переживает не каждую выкатку, быстрая часть — нет. */
 const FRESH_FIRST_RUN_MS = 2 * 60_000;
 const FRESH_INTERVAL_MS = 30 * 60_000;
@@ -204,6 +207,38 @@ export function scheduleSalaryMarketRefresh(
   );
   refresh();
   const every = setInterval(refresh, REFRESH_INTERVAL_MS);
+  every.unref();
+  return () => clearInterval(every);
+}
+
+/** Web server: каталог стран для `/salaries/:country` — в память раз в полчаса, чтение в потоке. */
+export function scheduleCountryCatalogRefresh(
+  databasePath: string,
+  log: StatsLog,
+  options: RunWebRefreshOptions = {},
+): () => void {
+  let running = false;
+  const failed = (error: unknown) => log.error(failure(error), 'country-catalog-refresh-failed');
+  const read = async () => {
+    if (running) return;
+    running = true;
+    try {
+      await runWebRefresh(
+        { path: databasePath, job: 'countries', sitemapSeen: null },
+        (part) => {
+          if (part.kind === 'country-catalog') setCountryCatalog(part.code, part.catalog);
+        },
+        options,
+      );
+    } catch (error: unknown) {
+      failed(error);
+    } finally {
+      running = false;
+    }
+  };
+  const refresh = labelledTimer('web:country-refresh', read, failed);
+  refresh();
+  const every = setInterval(refresh, COUNTRY_REFRESH_INTERVAL_MS);
   every.unref();
   return () => clearInterval(every);
 }

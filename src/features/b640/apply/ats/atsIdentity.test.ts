@@ -90,6 +90,12 @@ describe('поля о кандидате', () => {
     expect(identityFact(field('電話', { autocomplete: 'section-a tel' }), [])).toBe('phone');
   });
 
+  it('телефон прежней работы и учёбы — не телефон кандидата', () => {
+    for (const label of ['Work History 1: Phone', 'Education 2: Phone', 'Employment 1: Phone'])
+      expect(identityFact(field(label, { kind: 'tel' }), []), label).toBeNull();
+    expect(identityFact(field('Work phone', { kind: 'tel' }), [])).toBe('phone');
+  });
+
   it('имя в добровольной анкете об инвалидности само не ставится', () => {
     const label = 'Voluntary Self-Identification of Disability: Name';
     for (const more of [{}, { autocomplete: 'name' }])

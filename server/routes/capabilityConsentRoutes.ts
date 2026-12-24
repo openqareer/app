@@ -31,8 +31,8 @@ type ConsentSubmissionResult =
   | { error: { status: number; code: string; message: string } };
 
 /**
- * Принимается действующая версия. Установленное приложение показывает поручение v1.1: его тоже
- * принимаем, но отправку без нажатия оно не разрешает (B922).
+ * Принимается действующая версия. Установленное раньше приложение показывает прежнее поручение: его
+ * тоже принимаем, и разрешает оно только то, что в нём названо (B922).
  */
 function isAcceptable(capability: CandidateCapability, versionId: string): boolean {
   return (

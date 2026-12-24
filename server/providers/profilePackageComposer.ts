@@ -20,6 +20,7 @@ import {
   withFirstNews,
 } from '../domain/profilePackageCard';
 import type { PackageRequest } from '../domain/profilePackageRequest';
+import { withoutRoom } from '../domain/profilePackageRoom';
 import { MODEL_CHAINS, resolveChain } from './modelChains';
 import { modelRegistry, type ProviderId } from './modelRegistry';
 import {
@@ -272,11 +273,16 @@ export class QueuedProfilePackageComposer implements ProfilePackageComposer {
       return { output: answer, check, losses, open: openInCard(request, answer, check.content) };
     };
     let best = reviewed(output, first);
+    let told = [...first.content.lines, ...first.overflow];
+    let cut = first.overflow.length > 0;
+    const finished = () => {
+      const content = restoreCard(request, best.output, best.check.content, best.losses);
+      const noRoom = withoutRoom(request, told, content.lines, cut);
+      const refused = best.check.problems.length;
+      return { content: noRoom.length > 0 ? { ...content, noRoom } : content, refused };
+    };
     const { losses, open } = best;
-    if (losses.length === 0 && open.length === 0) {
-      const content = restoreCard(request, output, best.check.content, []);
-      return { content, refused: best.check.problems.length, costUsd: 0, calls: 0 };
-    }
+    if (losses.length === 0 && open.length === 0) return { ...finished(), costUsd: 0, calls: 0 };
     let costUsd = 0;
     try {
       const answer = await ask(stage, request, [
@@ -286,11 +292,10 @@ export class QueuedProfilePackageComposer implements ProfilePackageComposer {
       costUsd = answer.costUsd;
       if (answer.output) {
         const merged = restoredOutput(output, answer.output);
-        const next = reviewed(
-          merged,
-          checkPackageOutput(request, merged),
-          best.check.content.lines,
-        );
+        const again = checkPackageOutput(request, merged);
+        const next = reviewed(merged, again, best.check.content.lines);
+        told = [...told, ...again.content.lines, ...again.overflow];
+        cut ||= again.overflow.length > 0;
         const fewer =
           next.losses.length < losses.length ||
           (next.losses.length === losses.length && next.open.length < open.length);
@@ -300,12 +305,7 @@ export class QueuedProfilePackageComposer implements ProfilePackageComposer {
       // Повтор не удался: потерянное вернут прежние строки.
       this.onStageFailure(stage.model, error);
     }
-    return {
-      content: restoreCard(request, best.output, best.check.content, best.losses),
-      refused: best.check.problems.length,
-      costUsd,
-      calls: 1,
-    };
+    return { ...finished(), costUsd, calls: 1 };
   }
 
   /** Небрежный ответ уточнения не спасают: тот же рассказ спрашивается ещё раз с чистого листа. */

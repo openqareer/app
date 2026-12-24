@@ -66,6 +66,34 @@ describe('employer state', () => {
     ]);
   });
 
+  it('reads only what is switched on and was read within a week', () => {
+    const t = openCompanySourceDb();
+    const daysAgo = (days: number): string =>
+      new Date(Date.now() - days * 86_400_000).toISOString();
+    addOwnSource(t, 'slow', { last_sync_at: daysAgo(6) });
+    addOwnSource(t, 'stale', { last_sync_at: daysAgo(8) });
+    addOwnSource(t, 'stale-empty', { last_sync_at: daysAgo(8), items_active_total: 0 });
+    addOwnSource(t, 'stale-error', { last_sync_at: daysAgo(8), last_status: 'error' });
+    addOwnSource(t, 'off');
+    addOwnSource(t, 'link-off');
+    t.db.exec(`INSERT INTO vacancy_source_switch (source_id, polled, actor, updated_at)
+        SELECT source_id, 0, 'admin', 1 FROM company_placement WHERE company_key = 'off';
+      INSERT INTO company_link_admin (placement_id, company_key, polled, actor, created_at, updated_at)
+        SELECT placement_id, company_key, 0, 'admin', 1, 1 FROM company_placement WHERE company_key = 'link-off'`);
+    expect(
+      ['slow', 'stale', 'stale-empty', 'stale-error', 'off', 'link-off'].map((key) =>
+        stateOf(t, key),
+      ),
+    ).toEqual([
+      'reading_open',
+      'connected_stale',
+      'connected_stale',
+      'connected_error',
+      'connected_off',
+      'connected_off',
+    ]);
+  });
+
   it('derives the state from the job sites of the card', () => {
     const t = openCompanySourceDb();
     t.source('src-fh-mycareersfuture');
@@ -132,6 +160,20 @@ describe('employer state', () => {
     expect(stateOf(t, 'acme')).toBe('owner_unconfirmed');
     t.db.exec("UPDATE company_source SET kind = 'same_company' WHERE company_key = 'acme'");
     expect(stateOf(t, 'acme')).toBe('reading_open');
+  });
+
+  it('tells a board of a network from a board of another owner', () => {
+    const t = openCompanySourceDb();
+    addOwnSource(t, 'network');
+    t.company('north');
+    t.card('north', [{ source: 'lever' }], [['lever', 'network']]);
+    mark(t);
+    t.db.exec("INSERT INTO company_board_shared VALUES ('ats-lever-network', 2, 1)");
+    // Shared alone may be a staffing agency; only the confirmed kind makes it a network.
+    expect(stateOf(t, 'north')).toBe('owner_unconfirmed');
+    t.db.exec("UPDATE company_source SET kind = 'network' WHERE company_key = 'north'");
+    expect(stateOf(t, 'north')).toBe('board_shared');
+    expect(stateOf(t, 'network')).toBe('reading_open');
   });
 
   it('separates hh.ru, LinkedIn, a site, an empty card and a hidden row', () => {

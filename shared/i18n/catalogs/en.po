@@ -132,8 +132,8 @@ msgid "Сброс пароля — OpenQareer"
 msgstr "Reset your OpenQareer password"
 
 #. js-lingui-explicit-id
-msgid "Автопродление можно отключить в OpenQareer в разделе «Тарифы». При отмене доступ останется до конца оплаченного периода."
-msgstr "You can turn off auto-renewal in OpenQareer under Plans. If you cancel, you keep access until the end of the paid period."
+msgid "Автопродление можно отключить в OpenQareer в разделе «Подписка и оплата». При отмене доступ останется до конца оплаченного периода."
+msgstr "You can turn off auto-renewal in OpenQareer under “Subscription and billing.” If you cancel, you keep access until the end of the paid period."
 
 #. js-lingui-explicit-id
 msgid "Здравствуйте."
@@ -234,6 +234,10 @@ msgstr "Plan settings are temporarily unavailable."
 #. js-lingui-explicit-id
 msgid "Этот ключ уже использован для другого тарифа."
 msgstr "This key has already been used for another plan."
+
+#. js-lingui-explicit-id
+msgid "Оплата тарифа {plan}"
+msgstr "Payment for the {plan} plan"
 
 #. js-lingui-explicit-id
 msgid "{feature}: доступно на тарифе {plan} и выше."
@@ -8252,6 +8256,10 @@ msgid "Настроить автоотклики"
 msgstr "Set up auto-apply"
 
 #. js-lingui-explicit-id
+msgid "Обновить согласие"
+msgstr "Update consent"
+
+#. js-lingui-explicit-id
 msgid "Остановить всё"
 msgstr "Stop all"
 
@@ -13922,6 +13930,22 @@ msgstr "{group} · results"
 #. js-lingui-explicit-id
 msgid "{group} · убрать"
 msgstr "{group} · remove"
+
+#. js-lingui-explicit-id
+msgid "{named} и ещё {count}"
+msgstr "{named} and {count} more"
+
+#. js-lingui-explicit-id
+msgid "В «О себе» больше нет места, туда не вошло: {left}. Сократите раздел и напишите мне об этом ещё раз."
+msgstr "Your About section is full, so this didn’t fit: {left}. Shorten the section and tell me about it again."
+
+#. js-lingui-explicit-id
+msgid "В карточке больше нет места, в неё не вошло: {left}. Внесите эти правки и напишите мне об остальном ещё раз."
+msgstr "This card is full, so this didn’t fit: {left}. Add these edits to your profile and tell me about the rest again."
+
+#. js-lingui-explicit-id
+msgid "В описании проекта «{group}» больше нет места, туда не вошло: {left}. Сократите описание и напишите мне об этом ещё раз."
+msgstr "The description of “{group}” is full, so this didn’t fit: {left}. Shorten it and tell me about it again."
 
 #. js-lingui-explicit-id
 msgid "Пожелания"
@@ -19736,8 +19760,8 @@ msgid "Ещё {count, plural, one {# событие} few {# события} many
 msgstr "{count, plural, one {# more event} other {# more events}}"
 
 #. js-lingui-explicit-id
-msgid "Ждём ответа «{company}». Если компания промолчит 5 дней, подготовим письмо-напоминание."
-msgstr "Waiting for a reply from {company}. If there’s none in 5 days, we’ll draft a reminder."
+msgid "Ждём ответа «{company}»."
+msgstr "Waiting for a reply from “{company}”."
 
 #. js-lingui-explicit-id
 msgid "Команда: {command}"
@@ -20206,6 +20230,10 @@ msgstr "{count, plural, one {# question} other {# questions}} unanswered"
 #. js-lingui-explicit-id
 msgid "анкета в чате hh.ru"
 msgstr "form in the hh.ru chat"
+
+#. js-lingui-explicit-id
+msgid "без ответа"
+msgstr "no reply"
 
 #. js-lingui-explicit-id
 msgid "Без ответа"
@@ -23862,6 +23890,10 @@ msgstr "I authorize OpenQareer to send applications on my behalf on hh, LinkedIn
 #. js-lingui-explicit-id
 msgid "Поручаю OpenQareer по моей команде направлять отклик выбранному работодателю и от моего имени подтверждать согласие на обработку моих данных для рассмотрения этого отклика на hh, LinkedIn и сайте работодателя; текст сохраняется и доступен мне."
 msgstr "I authorize OpenQareer, at my command, to send an application to the employer I choose and to confirm on my behalf consent to the processing of my data for the review of that application on hh, LinkedIn and the employer’s site; the text is saved and available to me."
+
+#. js-lingui-explicit-id
+msgid "Поручаю от моего имени подтверждать согласие на обработку моих данных для рассмотрения отклика и согласие с политикой конфиденциальности работодателя и ставить такие обязательные галочки в форме работодателя. Согласия на рассылки, рекламу и передачу данных третьим лицам за меня не даются. Текст согласия сохраняется и доступен мне."
+msgstr "I authorize OpenQareer to confirm on my behalf consent to the processing of my data for the review of an application and agreement to the employer’s privacy policy, and to tick those required boxes in the employer’s form. Consent to mailings, advertising and the transfer of data to third parties is not given for me. The text of the consent is saved and available to me."
 
 #. js-lingui-explicit-id
 msgid "Поручаю от моего имени подтверждать согласие на обработку моих данных для рассмотрения отклика и ставить такую обязательную галочку в форме работодателя. Согласия на рассылки, рекламу и передачу данных третьим лицам за меня не даются. Текст согласия сохраняется и доступен мне."

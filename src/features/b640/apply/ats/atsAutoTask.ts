@@ -2,12 +2,17 @@ import { knownAtsAddress } from '../../../../../shared/atsForm';
 import type { AutoApplyResult, SiteAutoApplyTask } from '../../../../../shared/autoApply';
 import type { ManualApplyReason } from '../../../../../shared/manualApply';
 import { saveAtsForm } from '../data/questionnaireApi';
-import type { AnswerDraft } from '../model/formModel';
 import * as desktop from './atsDesktop';
 import type { AtsReceipt } from './atsFormTypes';
-import { identityFact, identityOf } from './atsIdentity';
-import { atsFormInput, questionIdOf } from './atsQuestions';
-import { allFields, type AtsManual, type AtsRunDeps, type AtsRunResult } from './atsRun';
+import { contactDraft } from './atsContactDraft';
+import { atsFormInput } from './atsQuestions';
+import {
+  allFields,
+  type AtsForm,
+  type AtsManual,
+  type AtsRunDeps,
+  type AtsRunResult,
+} from './atsRun';
 import {
   ATS_DEPS,
   inWindow,
@@ -25,6 +30,7 @@ export interface SiteTaskSources {
   readonly open: typeof readFormAt;
   readonly saveForm: typeof saveAtsForm;
   readonly send: typeof sendSession;
+  readonly next: typeof desktop.nextAtsStep;
   readonly submit: typeof desktop.submitAtsForm;
   /** Ещё один взгляд на то же окно после нажатия; ничего не нажимает. */
   readonly outcome: typeof desktop.readAtsOutcome;
@@ -37,6 +43,7 @@ const SOURCES: SiteTaskSources = {
   open: readFormAt,
   saveForm: saveAtsForm,
   send: sendSession,
+  next: desktop.nextAtsStep,
   submit: desktop.submitAtsForm,
   outcome: desktop.readAtsOutcome,
   pause: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
@@ -65,6 +72,8 @@ const MANUAL_CODES: Partial<Record<ManualApplyReason, string>> = {
 interface Seen {
   pressed: boolean;
   refused: boolean;
+  /** Первая страница уже ушла на сайт: ту же форму приложение само второй раз не начинает. */
+  turned: boolean;
 }
 
 /** Приложение само видело, что кнопка не нажата; «уже отправлено» — это прежнее нажатие. */
@@ -92,7 +101,7 @@ async function waitForAnswer(
 }
 
 /**
- * Без нажатия кандидата форма уходит только простая, в одну страницу. Обязательную галочку об
+ * Каждая страница, её «Далее» и отправка спрашивают разрешение сервера. Обязательную галочку об
  * обработке данных ставит поручение кандидата, и запись о ней есть до нажатия.
  */
 function guarded(
@@ -122,8 +131,10 @@ function guarded(
     },
     desktop: {
       ...ATS_DEPS.desktop,
-      nextAtsStep: async () => {
-        throw new Error('form_many_pages');
+      nextAtsStep: async (...request) => {
+        await allowed();
+        seen.turned = true;
+        return sources.next(...request);
       },
       // Многие формы забирают файл, как только он выбран: разрешение нужно уже для заполнения.
       fillAtsForm: async (...request) => {
@@ -150,31 +161,9 @@ function resultOf(result: AtsRunResult | null, seen: Seen): AutoApplyResult {
   // Та же форма вернулась с ошибкой в заполненных полях: сайт отклик не принял.
   if (result?.kind === 'refused') return notSent('form_rejected');
   if (seen.pressed) return result?.kind === 'sent' ? { outcome: 'sent' } : UNKNOWN;
-  if (seen.refused) return notSent('not_started');
+  if (seen.refused) return notSent(seen.turned ? 'form_not_filled' : 'not_started');
   if (result?.kind === 'ask') return notSent('questionnaire_required');
   return result?.kind === 'manual' ? manualResult(result) : notSent('form_not_filled');
-}
-
-/** Сами подставляются только контакты; на остальное отвечает кандидат. */
-const CONTACTS: ReadonlySet<ReturnType<typeof identityFact>> = new Set([
-  'fullName',
-  'firstName',
-  'lastName',
-  'email',
-  'phone',
-  'city',
-]);
-
-function contactDraft({ form, facts }: Extract<Opened, { kind: 'form' }>): AnswerDraft {
-  const fields = allFields(form);
-  return Object.fromEntries(
-    fields.flatMap((field) => {
-      const value = CONTACTS.has(identityFact(field, fields))
-        ? identityOf(field, fields, facts)
-        : undefined;
-      return value ? [[questionIdOf(field), value]] : [];
-    }),
-  );
 }
 
 async function fillAndSend(
@@ -184,19 +173,23 @@ async function fillAndSend(
   sources: SiteTaskSources,
 ): Promise<AutoApplyResult> {
   const { vacancyId, applicationId, company, letter, resume, url } = task;
-  const seen: Seen = { pressed: false, refused: false };
+  const seen: Seen = { pressed: false, refused: false, turned: false };
   try {
     // Вопросы формы кандидат увидит в «Анкете», если отклик останется ему.
-    await sources.saveForm(vacancyId, atsFormInput(url, allFields(opened.form), opened.facts));
+    const save = (form: AtsForm) =>
+      sources.saveForm(vacancyId, atsFormInput(url, allFields(form), opened.facts));
+    await save(opened.form);
     const input = {
       vacancyId,
       employer: company,
       approved: { applicationId, resume },
       letterText: letter,
-      draft: contactDraft(opened),
+      draft: contactDraft(allFields(opened.form), opened.facts),
       automatic: true as const,
     };
     const result = await sources.send(opened, input, guarded(seen, sources, maySend));
+    // Спросила следующая страница: её вопросы встают в «Анкету» к прежним.
+    if (result.kind === 'ask' && seen.turned) await save(result.form).catch(() => undefined);
     // Код из письма или проверка: окно ждёт кандидата на его отклике.
     if (result.kind === 'code' || result.kind === 'captcha') keepForCandidate();
     return resultOf(result, seen);

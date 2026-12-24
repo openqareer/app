@@ -60,7 +60,36 @@ function Counters({ counts }: { readonly counts: AdminPaymentsOverview['counts']
   );
 }
 
-function PaymentRow({ row }: { readonly row: AdminPaymentRow }) {
+/** B883: человек отказался письмом в поддержку или получил возврат. */
+function CancelRenewal({ userId, who, onDone }: { userId: string; who: string; onDone: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const cancel = async () => {
+    const question = `Отключить автопродление у ${who}? Списаний больше не будет, оплаченный срок сохранится.`;
+    if (!window.confirm(question)) return;
+    setBusy(true);
+    setFailed(false);
+    try {
+      const path = `/api/v1/admin/payments/${encodeURIComponent(userId)}/cancel-renewal`;
+      await readData(await apiFetch(path, { method: 'POST' }));
+      onDone();
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <button className="admin-btn is-secondary" type="button" disabled={busy} onClick={() => void cancel()}>
+        Отключить автопродление
+      </button>
+      {failed ? <p role="alert">Не удалось отключить. Повторите.</p> : null}
+    </>
+  );
+}
+
+function PaymentRow({ row, onChanged }: { readonly row: AdminPaymentRow; readonly onChanged: () => void }) {
   const who = row.username ? `@${row.username}` : 'Аккаунт удалён';
   return (
     <details className="admin-audit-row">
@@ -78,6 +107,7 @@ function PaymentRow({ row }: { readonly row: AdminPaymentRow }) {
       <div className="admin-audit-row__detail">
         <p>Счёт {row.invoiceId}</p>
         <p>{row.problem ? PAYMENT_PROBLEM_TEXT[row.problem] : 'Ошибок нет'}</p>
+        {row.autoRenew && row.userId ? <CancelRenewal userId={row.userId} who={who} onDone={onChanged} /> : null}
       </div>
     </details>
   );
@@ -107,7 +137,7 @@ export function AdminPaymentsView() {
           {data.items.length > 0 ? (
             <div className="admin-audit-list">
               {data.items.map((row) => (
-                <PaymentRow key={row.invoiceId} row={row} />
+                <PaymentRow key={row.invoiceId} row={row} onChanged={retry} />
               ))}
             </div>
           ) : (

@@ -39,7 +39,7 @@ export interface LanguageListRequest {
   /** Рублей в месяц, как хранит база. */
   readonly salaryFrom?: number;
   readonly company?: string;
-  /** Название вакансии: все города читаются одним запросом, отбирает база. */
+  /** Название вакансии: все города читаются одним запросом, отбирает база. Так же с компанией. */
   readonly title?: string;
   /** Продолжение: читаются только названные здесь города, каждый со своего места. */
   readonly from?: PlaceCursors;
@@ -188,7 +188,7 @@ function read(reader: EntriesReader, request: LanguageListRequest): Omit<Cached,
   };
 }
 
-/** Поиск по названию идёт по всем городам по дате, поэтому место остановки у него одно. */
+/** Поиск по названию и компании идёт по всем городам по дате, поэтому место остановки у него одно. */
 const TITLE_CURSOR = '*';
 
 /** Фильтры страницы проверяет база: иначе первые найденные по названию могли бы отсеяться все. */
@@ -198,7 +198,7 @@ const titleFilters = ({ company, format, salaryFrom }: LanguageListRequest) => (
   ...(salaryFrom !== undefined ? { salaryFrom } : {}),
 });
 
-function readByTitle(
+function readFiltered(
   reader: EntriesReader,
   request: LanguageListRequest,
 ): Omit<Cached, 'at'> | undefined {
@@ -210,7 +210,7 @@ function readByTitle(
     limit: CATALOG_PAGE_SIZE,
     places,
     knownTotal: 0,
-    title: title!,
+    ...(title ? { title } : {}),
     ...(role ? { role } : {}),
     ...titleFilters(request),
     ...(after ? { after } : {}),
@@ -289,15 +289,17 @@ export function languageList(
 ): LanguageList | undefined {
   const cache = lists.get(owner) ?? new Map<string, Cached>();
   lists.set(owner, cache);
-  const { code, places, role, perPlace, from, title } = request;
-  // С названием остальные фильтры уходят в базу вместе с ним, поэтому они тоже часть ключа.
-  const searched = title ? [titleSearchKey(title), titleFilters(request)] : [];
+  const { code, places, role, perPlace, from, title, company } = request;
+  // Названию и компании свежего куска мало: ищет база, и остальные фильтры уходят вместе с ними,
+  // поэтому они тоже часть ключа.
+  const asked = Boolean(title || company);
+  const searched = asked ? [title ? titleSearchKey(title) : '', titleFilters(request)] : [];
   const id = JSON.stringify([code, places, role ?? '', perPlace, from ?? null, ...searched]);
   const known = cache.get(id);
-  const unfinished = title && known?.next && known.items.length < CATALOG_PAGE_SIZE;
+  const unfinished = asked && known?.next && known.items.length < CATALOG_PAGE_SIZE;
   const ttl = unfinished ? UNFINISHED_TTL_MS : TTL_MS;
   if (known && now - known.at < ttl) return filtered(known, request);
-  const found = title ? readByTitle(reader, request) : read(reader, request);
+  const found = asked ? readFiltered(reader, request) : read(reader, request);
   if (!found) return undefined;
   if (cache.size >= MAX_LISTS) cache.delete(cache.keys().next().value!);
   const fresh = { at: now, ...found };

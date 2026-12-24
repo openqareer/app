@@ -6,6 +6,7 @@ import { workspaceForWrite } from '../domain/workspacePlaceholder';
 import { authenticateCandidate, csrfError, hasSafeMutationOrigin } from './helpers';
 import { candidateCalendarDate, todayActionDeferralInputSchema } from '../../shared/todayDecision';
 import { buildTodaySnapshot } from '../domain/todayDigest';
+import { withReminderRule } from './applicationReminders';
 
 const selectionInput = z
   .object({
@@ -33,7 +34,11 @@ function registerTodayDecisionSelectionRoute(app: FastifyInstance, deps: RouteDe
     const body = selectionInput.parse(request.body);
     const workspace = workspaceForWrite(deps.candidateStore, candidate.id);
     const today = buildTodaySnapshot({
-      applications: deps.candidateStore.listApplications(candidate.id),
+      applications: withReminderRule(
+        deps,
+        candidate.id,
+        deps.candidateStore.listApplications(candidate.id),
+      ),
       newVacancies: [],
       since: null,
       closedVacanciesSinceVisit: 0,
