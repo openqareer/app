@@ -1,3 +1,5 @@
+import { runAsStep } from './stallSteps';
+
 /**
  * Длительность шагов обслуживания (B641, первый тикет разбора сканов). Для каждого
  * шага: запуски, полное время, синхронная часть до первого await (она и держит
@@ -50,7 +52,7 @@ export function timedStep<T>(
     stat.runs += 1;
     let result: T;
     try {
-      result = step();
+      result = runAsStep(name, step);
     } catch (error) {
       finish(name, startedAt, now);
       throw error;

@@ -1300,6 +1300,7 @@
 "Не удалось подготовить резюме. Подготовьте его, чтобы одобрить письмо.":["We couldn’t prepare your resume. Prepare it to approve the letter."],\
 "Проверьте текст письма и повторите одобрение.":["Check the letter and approve it again."],\
 "Резюме в профиле изменилось. Письмо подготовлено заново: проверьте его и одобрите.":["The resume in your profile has changed. We rewrote the letter. Check it and approve it."],\
+"Убрали из письма, где вы живёте и как работаете. Проверьте текст и одобрите его.":["We removed where you live and how you work from the letter. Check the text and approve it."],\
 "Факты письма изменились. Подготовьте письмо ещё раз.":["The facts in the letter have changed. Write the letter again."],\
 "Факты профиля изменились. Письмо подготовлено заново: проверьте его и одобрите.":["The facts in your profile have changed. We rewrote the letter. Check it and approve it."],\
 "hh.ru закрыл поиск вакансий без авторизации. Пока официальный доступ не получен, выборку с hh.ru продукт не показывает.":["hh.ru has closed job search to signed-out users. Until we get official access, we don’t show hh.ru results."],\

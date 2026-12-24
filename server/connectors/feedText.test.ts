@@ -48,9 +48,9 @@ describe('feed HTML turned into readable text (B164)', () => {
 
 describe('Indeed double escaping and typographic entities', () => {
   it('decodes typographic named entities', () => {
-    expect(decodeFeedEntities('It&rsquo;s &ldquo;ok&rdquo; &bull; 9&ndash;5 &hellip; a&nbsp;b')).toBe(
-      'It’s “ok” • 9–5 … a b',
-    );
+    expect(
+      decodeFeedEntities('It&rsquo;s &ldquo;ok&rdquo; &bull; 9&ndash;5 &hellip; a&nbsp;b'),
+    ).toBe('It’s “ok” • 9–5 … a b');
   });
 
   it('decodes an escape that was escaped twice', () => {
@@ -92,7 +92,8 @@ describe('htmlToFeedText: пункты с абзацем внутри', () => {
 /** B869: до 25.11 маркер пункта сохранялся отдельным абзацем — на hh таких вакансий 48 тыс. */
 describe('list items stored apart from their text (B869)', () => {
   it('puts the text of an item back on the marker line', () => {
-    const stored = 'Обязанности:\n-\n\nОперационное управление;\n\n-\n\nКонтроль задач.\n\nТребования:\n-\n\nОпыт от 3 лет.';
+    const stored =
+      'Обязанности:\n-\n\nОперационное управление;\n\n-\n\nКонтроль задач.\n\nТребования:\n-\n\nОпыт от 3 лет.';
     expect(joinSplitListItems(stored)).toBe(
       'Обязанности:\n- Операционное управление;\n\n- Контроль задач.\n\nТребования:\n- Опыт от 3 лет.',
     );
@@ -115,4 +116,25 @@ describe('list items stored apart from their text (B869)', () => {
     const whole = 'Условия:\n- Оформление по ТК РФ;\n- ДМС.\n\nОклад - по договорённости.';
     expect(joinSplitListItems(whole)).toBe(whole);
   });
+});
+
+it('страница из одних «<» разбирается быстро (B911)', () => {
+  const page = '<'.repeat(100_000);
+  const startedAt = performance.now();
+  htmlToFeedText(page);
+  htmlToFeedText('<p'.repeat(50_000));
+  htmlToFeedText('<li '.repeat(25_000));
+  htmlToFeedText('<script '.repeat(12_000));
+  htmlToFeedText('<script>'.repeat(20_000));
+  expect(performance.now() - startedAt).toBeLessThan(1_000);
+});
+
+it('script и style убираются вместе с содержимым (B911)', () => {
+  expect(
+    htmlToFeedText('a<style>p{}</style>b<script type="x">var i = "<p>";</script>c<script>d'),
+  ).toBe('a b c d');
+});
+
+it('угловая скобка в тексте не съедает слова до следующего тега (B911)', () => {
+  expect(htmlToFeedText('опыт < 3 лет <b>офис</b>')).toBe('опыт < 3 лет офис');
 });

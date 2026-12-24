@@ -319,8 +319,8 @@ describe('MatchedPoolSnapshots: a miss says why (B770)', () => {
       .readAsync('one', 'fresh', () => new Promise(() => undefined))
       .catch(() => undefined);
     expect(misses).toEqual([
-      { candidateId: 'one', keyInStore: true, seals: 2 },
-      { candidateId: 'one', keyInStore: false, seals: 2 },
+      { candidateId: 'one', keyInStore: true, seals: 2, standIn: false },
+      { candidateId: 'one', keyInStore: false, seals: 2, standIn: false },
     ]);
   });
 

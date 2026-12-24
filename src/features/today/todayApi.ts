@@ -235,6 +235,8 @@ export interface TodaySnapshot {
   readonly followUps: readonly TodayFollowUp[];
   readonly sinceLastVisit: TodaySinceLastVisit;
   readonly vacanciesPending: boolean;
+  /** B940: вакансии из прежней подборки, новая считается. */
+  readonly vacanciesRefreshing?: boolean;
   readonly momentum?: SearchMomentum;
   readonly funnel?: TodayFunnelCounts;
   /** B540: server-born «Подтвердите размер команды» (`todayTeamSizeDecision.ts`). */
@@ -348,6 +350,12 @@ export async function archiveSilentResponses(): Promise<readonly string[]> {
 
 export async function restoreSilentResponses(ids: readonly string[]): Promise<void> {
   await postJson('/api/v1/candidate/applications/silent/restore', { ids });
+}
+
+/** Тихое перечитывание дня (B940) не сворачивает очередь, которую человек уже раскрыл. */
+export function keepOpenedQueue(shown: TodaySnapshot | null, next: TodaySnapshot): TodaySnapshot {
+  const same = shown?.queueRevision !== undefined && shown.queueRevision === next.queueRevision;
+  return same && shown.queue.length > next.queue.length ? { ...next, queue: shown.queue } : next;
 }
 
 export async function getTodaySnapshot(tz: string, signal?: AbortSignal): Promise<TodaySnapshot> {

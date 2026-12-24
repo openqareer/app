@@ -39,8 +39,9 @@ export function useCompany(companyId: string): CompanyCard {
       return undefined;
     }
     let live = true;
+    const controller = new AbortController();
     setLoad('loading');
-    getB640Company(companyId)
+    getB640Company(companyId, 0, controller.signal)
       .then((read) => {
         if (!live) return;
         setDetails(read);
@@ -52,6 +53,7 @@ export function useCompany(companyId: string): CompanyCard {
       });
     return () => {
       live = false;
+      controller.abort();
     };
   }, [companyId, attempt]);
 

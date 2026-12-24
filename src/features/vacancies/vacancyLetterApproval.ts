@@ -28,6 +28,8 @@ interface ApprovalInput {
   readonly includedWorkplaceIds: readonly string[];
   /** Резюме в профиле изменилось после черновика: письмо готовится заново. */
   readonly onResumeChanged: () => void;
+  /** B946: сервер убрал лишнее из письма — новый текст встаёт в поле до одобрения. */
+  readonly onTextCleaned?: (body: string) => void;
   /** Выбранный вариант письма: одобрение помнит его (B711). */
   readonly variantId?: string | null;
   /** Одобрение, прочитанное с сервера: показывается, пока кандидат не нажал «Изменить». */
@@ -115,6 +117,7 @@ interface ApprovalFailureSinks {
   readonly setResumeFailure: Dispatch<SetStateAction<ResumeSnapshotFailure | null>>;
   readonly setError: (message: string) => void;
   readonly onResumeChanged: () => void;
+  readonly onTextCleaned?: (body: string) => void;
 }
 
 /** Резюме или факты профиля изменились после черновика: письмо готовится заново. */
@@ -131,6 +134,9 @@ function approvalFailed(reason: unknown, sinks: ApprovalFailureSinks): void {
   }
   if (reason instanceof CoachApiError && REBUILD_CODES.has(reason.code)) {
     sinks.onResumeChanged();
+  }
+  if (reason instanceof CoachApiError && reason.code === 'letter_text_cleaned' && typeof reason.details.body === 'string') {
+    sinks.onTextCleaned?.(reason.details.body);
   }
   sinks.setError(errorMessage(reason, t('Не удалось сохранить снимок письма.')));
 }
@@ -200,11 +206,7 @@ export function useLetterApproval(input: ApprovalInput): LetterApprovalState {
         setSaved(await approveVacancyLetter(input.vacancyId, snapshot));
         setResumeFailure(null);
       } catch (reason: unknown) {
-        approvalFailed(reason, {
-          setResumeFailure,
-          setError,
-          onResumeChanged: input.onResumeChanged,
-        });
+        approvalFailed(reason, { ...input, setResumeFailure, setError });
       } finally {
         setBusy(false);
       }

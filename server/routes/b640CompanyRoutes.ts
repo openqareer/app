@@ -56,6 +56,20 @@ function badQuery(request: FastifyRequest, reply: FastifyReply): FastifyReply {
   );
 }
 
+/** Через сколько экран спрашивает снова, пока подборка считается. */
+const BUILDING_RETRY_MS = 3_000;
+
+/**
+ * B939 (прод 23.12): без готовой подборки маршрут ждал 12 с и отдавал 503. Ответ тот же, что у
+ * списка вакансий: экран остаётся на загрузке и спрашивает снова (`untilListBuilt`).
+ */
+function buildingResponse(request: FastifyRequest) {
+  return {
+    data: null,
+    meta: { requestId: request.id, building: true, retryAfterMs: BUILDING_RETRY_MS },
+  };
+}
+
 async function getCompanies(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
   const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return reply;
@@ -64,7 +78,8 @@ async function getCompanies(deps: RouteDeps, request: FastifyRequest, reply: Fas
   const parsed = listSchema.safeParse(request.query);
   if (!parsed.success) return badQuery(request, reply);
   const query = parsed.data;
-  const context = await companyContext(deps, candidate.id);
+  const context = await companyContext(deps, candidate.id, { allowPendingVacancies: true });
+  if (context.vacanciesPending) return buildingResponse(request);
   const all = withRelocation(context.rows, findCompany);
   const relocation = query.relocation === '1';
   const placed = filterByPlace(all, { relocation, city: query.city ?? null });
@@ -92,6 +107,7 @@ async function getCompanies(deps: RouteDeps, request: FastifyRequest, reply: Fas
     relocation,
     city: query.city ?? null,
     cities: citiesOf(filterByPlace(all, { relocation, city: null })),
+    refreshing: context.vacanciesRefreshing ?? false,
   };
   const nextOffset =
     query.offset + items.length < sorted.length ? query.offset + items.length : null;
@@ -132,7 +148,8 @@ async function getCompany(backgroundDeps: RouteDeps, request: FastifyRequest, re
   if (!parsed.success) return badQuery(request, reply);
   const deps = withRequestScopedCandidateReads(backgroundDeps);
   const companyId = (request.params as { companyId: string }).companyId;
-  const context = await companyContext(deps, candidate.id);
+  const context = await companyContext(deps, candidate.id, { allowPendingVacancies: true });
+  if (context.vacanciesPending) return buildingResponse(request);
   const row = findCompanyRow(context.rows, companyId);
   if (!row) return companyMissing(request, reply);
   const listContext = readB640ListContext(deps, candidate.id);
