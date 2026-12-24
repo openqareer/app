@@ -280,6 +280,8 @@ export async function runAutoApplyFill(
 export interface AutoApplyLetters {
   /** Кандидат одобрил письмо отклика: отклик из очереди уходит с этим текстом. */
   approved(candidateId: string, clusterId: string, text: string): void;
+  /** Письмо собрали заново: в очереди тот же текст. Письмо с чужим адресом само не уходит. */
+  replaced(candidateId: string, clusterId: string, text: string): void;
 }
 
 /**
@@ -321,5 +323,9 @@ export function startAutoApplyFill(
   });
   return {
     approved: (candidateId, clusterId, text) => void stores.repository.approveLetter(candidateId, clusterId, text),
+    replaced: (candidateId, clusterId, text) => {
+      if (hasForeignSite(deps, candidateId, clusterId, text)) return;
+      stores.repository.replaceLetter(candidateId, clusterId, text);
+    },
   };
 }

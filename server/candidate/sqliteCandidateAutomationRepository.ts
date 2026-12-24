@@ -667,6 +667,17 @@ export class SqliteCandidateAutomationRepository {
     return result.changes === 1 ? this.getQueueItem(candidateId, current.id) : null;
   }
 
+  /** B952: письмо собрали заново на экране — неотправленный отклик уходит с ним. Одобренный текст не меняется. */
+  replaceLetter(candidateId: string, clusterId: string, letterText: string, now = new Date().toISOString()): boolean {
+    const current = this.getQueueItemByCluster(candidateId, clusterId);
+    if (!current || !LETTER_OPEN_STATUSES.has(current.status) || !letterText.trim()) return false;
+    if (!current.payload.letterText.trim() || current.payload.approvalType === 'candidate') return false;
+    const result = this.database.prepare(`UPDATE candidate_auto_apply_queue SET payload_cipher = ?, updated_at = ?
+      WHERE candidate_id = ? AND id = ? AND status = ?`)
+      .run(this.encryptQueuePayload(candidateId, current.id, { ...current.payload, letterText }), now, candidateId, current.id, current.status);
+    return result.changes === 1;
+  }
+
   queueCounts(candidateId: string): Readonly<Record<CandidateAutomationQueueStatus, number>> {
     const counts: Record<CandidateAutomationQueueStatus, number> = {
       letter_not_ready: 0, pending_approval: 0, approved: 0, removed: 0,

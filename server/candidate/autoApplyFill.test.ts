@@ -91,6 +91,20 @@ describe('наполнение очереди автооткликов', () => {
     expect(harness.repository.getQueueItemByCluster('alice', '2')?.payload.approvalType).toBe('automatic_consent');
   });
 
+  it('B952: письмо собрали заново — в очереди новый текст и прежний статус; одобренное кандидатом не меняется', async () => {
+    const harness = setup([vacancy('1'), vacancy('2')]);
+    await harness.fill();
+    harness.repository.approveLetter('alice', '1', 'Моё письмо', later(5).toISOString());
+    await harness.fill(10);
+
+    expect(harness.repository.replaceLetter('alice', '1', 'Новое письмо')).toBe(false);
+    expect(harness.repository.replaceLetter('alice', '2', 'Новое письмо')).toBe(true);
+
+    const [first, second] = ['1', '2'].map((id) => harness.repository.getQueueItemByCluster('alice', id));
+    expect(first?.payload.letterText).toBe('Моё письмо');
+    expect(second).toMatchObject({ status: 'approved', payload: { letterText: 'Новое письмо', approvalType: 'automatic_consent' } });
+  });
+
   it('срок одобрения вышел: правило за кандидата не одобряет, только он сам', async () => {
     const harness = setup([vacancy('1'), vacancy('2')]);
     await harness.fill();

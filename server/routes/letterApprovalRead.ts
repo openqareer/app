@@ -164,7 +164,7 @@ function freshnessOf(
 }
 
 /** Правка письма до одобрения; одобренное письмо она не заменяет. */
-function storedDraft(
+export function storedDraft(
   deps: LetterDraftDeps,
   candidateId: string,
   vacancyId: string,

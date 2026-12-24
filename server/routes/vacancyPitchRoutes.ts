@@ -1,5 +1,5 @@
 import { t } from '../../shared/i18n/t';
-import { namedEmployerOrNone, publicEmployerName } from '../../shared/privateEmployer';
+import { publicEmployerName } from '../../shared/privateEmployer';
 import { residenceForVacancy, type ResidenceVacancy } from '../../shared/residenceForVacancy';
 import { candidateGenderFromName } from '../../shared/candidateGender';
 import { preferredApplySource } from '../../shared/hhVacancySource';
@@ -45,8 +45,13 @@ import {
   readReadyLetter,
   readyLetterKey,
   type ReadyLetterDeps,
-  letterSourceMark,
+  candidateLetterSource,
+  isCurrentLetter,
+  letterSource,
 } from './readyLetter';
+import { letterBasis } from '../domain/letterBasis';
+import { letterChecks, letterConditions, pitchSourceId, resolvePitchVacancy, vacancyPitchInputSchema } from './letterVacancy';
+import { queueLetterReader } from './queueLetter';
 import { letterFactMark, letterFactSource, type LetterFactMark } from '../domain/letterFreshness';
 import { candidateCompanyKey } from '../domain/candidateCompanies';
 import { wantedCompanyKeys } from '../domain/wantedCompanyOrder';
@@ -74,36 +79,10 @@ import { vacancyDescriptionHash } from '../domain/vacancyRequirements';
 import { labelVacancyRequirement } from '../domain/vacancyRequirementLabel';
 import { pitchWithoutResidence, withoutResidence } from '../domain/letterResidence';
 
+export { pitchSourceId, resolvePitchVacancy } from './letterVacancy';
+
 type LetterDeps = ResumeEditDeps & LetterDraftDeps & { readonly autoApplyLetters?: AutoApplyLetters | null };
 
-const vacancyPitchInputSchema = z
-  .object({
-    tone: z.enum(['executive', 'confident', 'technical']).optional(),
-    /** Overrides language auto-detected from the vacancy's own text (B266). */
-    language: z.enum(['en', 'ru']).optional(),
-    /** Saved, candidate-owned cover letter for an application card (B251). */
-    applicationId: z.string().trim().min(1).max(200).optional(),
-    /** B869: кандидат просит новый текст; без этого отдаётся уже написанный. */
-    regenerate: z.boolean().optional(),
-    recipient: z
-      .object({
-        name: z.string().trim().min(1).max(200).optional(),
-        role: z.string().trim().max(200).optional(),
-      })
-      .optional(),
-    vacancy: z
-      .object({
-        title: z.string().trim().min(1).optional(),
-        company: z.string().trim().optional(),
-        description: z.string().optional(),
-        requiredSkills: z.array(z.string()).optional(),
-        responsibilities: z.array(z.string()).optional(),
-        location: z.string().optional(),
-        isRemote: z.boolean().optional(),
-      })
-      .optional(),
-  })
-  .optional();
 const approvedLetterSnapshotSchema = z.object({
   circle: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   language: z.enum(['en', 'ru']),
@@ -135,38 +114,6 @@ const LETTER_TRANSLATION_BUDGET_MS = 5_000;
 function isWantedCompany(deps: RouteDeps, candidateId: string, company: string | undefined): boolean {
   if (!company) return false;
   return wantedCompanyKeys(deps.candidateCompanyWantsRepo, candidateId).has(candidateCompanyKey(company));
-}
-
-export function resolvePitchVacancy(
-  body: z.infer<typeof vacancyPitchInputSchema>,
-  vacancyId: string,
-  storedCluster: ReturnType<RouteDeps['multiSourceEngine']['getActiveCluster']>,
-  poolVacancy: ReturnType<NonNullable<RouteDeps['multiSourceEngine']['getVacancy']>> | undefined,
-) {
-  // B778 (прод 23.11): строка подборки `cluster-<запись>` по ключу `member` находит сохранённый кластер,
-  // склеенный вокруг другого основателя (Arootah → Himalayas «Fractional CAO»). Его название и требования
-  // не берём: кластер годится, только если он и есть выбранная вакансия.
-  const cluster = storedCluster?.id === vacancyId ? storedCluster : undefined;
-  return {
-    id: vacancyId,
-    title: body?.vacancy?.title ?? cluster?.canonicalTitle ?? poolVacancy?.title,
-    // B815: ФИО частного работодателя в письмо не идёт — ни из клиента, ни из пула.
-    company: namedEmployerOrNone(
-      body?.vacancy?.company ?? cluster?.canonicalCompany ?? poolVacancy?.company,
-      cluster?.employerIsPerson ?? poolVacancy?.employerIsPerson,
-    ),
-    description:
-      body?.vacancy?.description ?? cluster?.descriptionSummary ?? poolVacancy?.description,
-    // Письмо модели пишется по полному тексту из пула: экран письма присылает в description сводку (B601).
-    fullDescription:
-      poolVacancy?.fullDescription ?? poolVacancy?.description ?? body?.vacancy?.description ?? cluster?.descriptionSummary,
-    requiredSkills:
-      body?.vacancy?.requiredSkills ?? cluster?.skills ?? poolVacancy?.requiredSkills ?? [],
-    responsibilities: body?.vacancy?.responsibilities ?? poolVacancy?.responsibilities ?? [],
-    location: body?.vacancy?.location ?? cluster?.canonicalLocation ?? poolVacancy?.location,
-    isRemote: body?.vacancy?.isRemote ?? cluster?.isRemote ?? poolVacancy?.isRemote ?? false,
-    recipient: body?.recipient,
-  };
 }
 
 /** B641: город проживания в письме допустим, только если вакансия в этом же городе. */
@@ -211,20 +158,6 @@ function letterWorkplaces(
   }));
 }
 
-/** Места и переезд из условий поиска и резюме: только их письмо может назвать. */
-function letterConditions(
-  deps: RouteDeps,
-  candidateId: string,
-  relocation: string | undefined,
-): string[] {
-  const profile = deps.candidateStore.decisionProfileRepo?.get(candidateId);
-  return [
-    ...(profile?.searchLocations ?? []),
-    ...(profile?.workFormats?.includes('relocation') ? ['Релокация'] : []),
-    ...(relocation ? [relocation] : []),
-  ];
-}
-
 /** Всё, что письму нужно из базы; занятая база здесь не доходит до вызова модели. */
 function readLetterContext(
   deps: RouteDeps,
@@ -254,7 +187,7 @@ function readLetterContext(
     resume,
     facts: allFacts,
     conditions,
-    sourceMark: letterSourceMark({ ...snapshot, memory: allFacts }, conditions, vacancy),
+    source: letterSource(candidateLetterSource({ ...snapshot, memory: allFacts }, conditions), vacancy),
     candidateWorkplaces,
     workplaces,
     draft,
@@ -358,7 +291,7 @@ export async function writeVacancyPitch(
   const context = await retryOnSqliteBusy(async () =>
     readLetterContext(deps, candidateId, body, vacancy, await currentLetterResume(deps, candidateId)),
   );
-  const { candidateName, candidateWorkplaces, language, contextMs, resume, profileHash, sourceMark } = context;
+  const { candidateName, candidateWorkplaces, language, contextMs, resume, profileHash, source } = context;
   const { toTranslate, translations, translatedFacts, profile } = await translatedLetterInput(
     deps,
     context,
@@ -393,10 +326,10 @@ export async function writeVacancyPitch(
         candidateWorkplaces,
         resume,
         profileHash,
-        sourceMark,
+        source,
         outputFactChecks: { ...templateChecks, emailBody: written.factCheck, atsCoverLetter: written.factCheck },
       }
-    : { pitch, written, atsCoverLetter, candidateWorkplaces, resume, profileHash, sourceMark, outputFactChecks: templateChecks };
+    : { pitch, written, atsCoverLetter, candidateWorkplaces, resume, profileHash, source, outputFactChecks: templateChecks };
 }
 
 function saveGeneratedCoverLetter(
@@ -478,10 +411,6 @@ export function readFreshPitchSkills(
   return [...new Set(skills.filter(Boolean))];
 }
 
-export function pitchSourceId(vacancyId: string): string {
-  return vacancyId.startsWith('cluster-') ? vacancyId.slice('cluster-'.length) : vacancyId;
-}
-
 /**
  * Занятая база на мгновение не доходит до кандидата (G3c, 03.11). Текст вакансии может идти по
  * сети, поэтому он читается один раз, вне повторов: повтор не запрашивает hh.ru второй раз.
@@ -513,7 +442,7 @@ export function letterNotices(
 type PitchResult = Awaited<ReturnType<typeof writeVacancyPitch>>;
 
 /** Ответ экрану письма. */
-function pitchData(result: PitchResult) {
+function pitchData(result: PitchResult, vacancyTexts: readonly string[]) {
   return {
     ...result.pitch,
     atsCoverLetter: result.atsCoverLetter,
@@ -521,7 +450,12 @@ function pitchData(result: PitchResult) {
     resumeAvailable: result.resume.available,
     resumeKind: result.resume.kind,
     profileHash: result.profileHash,
-    sourceMark: result.sourceMark,
+    sourceMark: result.source.mark,
+    basis: letterBasis(
+      result.source,
+      { body: result.pitch.emailPitch.body, usedEvidenceIds: result.pitch.usedEvidenceIds },
+      vacancyTexts,
+    ),
     outputFactChecks: result.outputFactChecks,
     ...(result.written.factCheck ? { factCheck: result.written.factCheck } : {}),
     notices: letterNotices(result),
@@ -530,35 +464,11 @@ function pitchData(result: PitchResult) {
   };
 }
 
-/** Признак того, из чего письмо собралось бы сейчас: по уже прочитанному, без похода к площадке. */
-function currentSourceMark(
-  deps: RouteDeps,
-  candidateId: string,
-  vacancyId: string,
-  body: z.infer<typeof vacancyPitchInputSchema>,
-): string {
-  const founder = pitchSourceId(vacancyId);
-  // B891: письмо пишется по записи, заменившей снятую основную: пометка сверяется по ней же.
-  const sourceId = deps.multiSourceEngine.textRecordIdFor?.(founder) ?? founder;
-  const vacancy = resolvePitchVacancy(
-    body,
-    vacancyId,
-    deps.multiSourceEngine.getActiveCluster(vacancyId),
-    deps.multiSourceEngine.getVacancy?.(sourceId),
-  );
-  const snapshot = deps.candidateStore.getSnapshot(candidateId);
-  const relocation = snapshot.resume?.draft.additional?.relocation;
-  const memory = deps.candidateStore.profileChangeLog.factsForWriting(candidateId, snapshot);
-  const conditions = letterConditions(deps, candidateId, relocation);
-  return letterSourceMark({ ...snapshot, memory }, conditions, vacancy);
-}
-
 /** Письмо отклика из очереди «отправить вручную» (B787): первое письмо к вакансии, без экрана. */
 const queuedLetterWriter = (letters: ReadyLetterDeps): QueuedLetterWriter => async (deps, request, candidateId, vacancyId) => {
-  // Показанное кандидату письмо очередь берёт как есть. Своё она не запоминает: пока его не видели,
-  // смена профиля пересобирает его по-прежнему.
-  const mark = currentSourceMark(letters, candidateId, vacancyId, {});
-  const ready = readReadyLetter(letters, candidateId, readyLetterKey(vacancyId, {}), mark, await currentLetterResume(letters, candidateId)) as ReturnType<typeof pitchData> | null;
+  // Показанное кандидату письмо очередь берёт как есть.
+  const check = (await letterChecks(letters, candidateId))(vacancyId);
+  const ready = readReadyLetter(letters, candidateId, readyLetterKey(vacancyId, {}), check) as ReturnType<typeof pitchData> | null;
   if (ready) return { text: ready.emailPitch.body, pitch: ready };
   const loaded = await deps.multiSourceEngine.loadVacancyDescription(pitchSourceId(vacancyId));
   const cluster = deps.multiSourceEngine.getActiveCluster(vacancyId);
@@ -570,21 +480,29 @@ const queuedLetterWriter = (letters: ReadyLetterDeps): QueuedLetterWriter => asy
       poolVacancy?.fullDescription ?? poolVacancy?.description);
   const result = await writeVacancyPitch(deps, request, candidateId, {}, { ...vacancy, requiredSkills, title: vacancy.title });
   if (result.written.refused) return null;
-  return { text: result.pitch.emailPitch.body, pitch: pitchData(result) };
+  return { text: result.pitch.emailPitch.body, pitch: pitchData(result, letterVacancyTexts(deps, vacancyId)) };
 };
 
 /** B922: письмо автоотклика остаётся на экране письма — кандидат одобряет ровно тот текст, что уйдёт. */
 const keptLetterWriter = (letters: ReadyLetterDeps, write: QueuedLetterWriter): QueuedLetterWriter => async (deps, request, candidateId, vacancyId) => {
-  const mark = currentSourceMark(letters, candidateId, vacancyId, {});
   const written = await write(deps, request, candidateId, vacancyId);
-  if (written) keepReadyLetter(letters, candidateId, readyLetterKey(vacancyId, {}), written.pitch as object, mark);
+  if (written) keepReadyLetter(letters, candidateId, readyLetterKey(vacancyId, {}), written.pitch as object);
   return written;
 };
 
 /** Тон экрана письма по умолчанию: только такое письмо собирается в очереди заранее. */
 const DEFAULT_LETTER_TONE = 'executive';
 
-type PitchDeps = ReadyLetterDeps & { readonly manualApply: ManualApplyService };
+type PitchDeps = ReadyLetterDeps & {
+  readonly manualApply: ManualApplyService;
+  readonly autoApplyLetters: AutoApplyLetters | null;
+};
+
+/** Письмо по умолчанию: такое собирает очередь; у других тонов, языков и адресатов оно своё. */
+function isQueueLetter(body: z.infer<typeof vacancyPitchInputSchema>): boolean {
+  if (body?.language || body?.recipient || body?.applicationId || body?.vacancy) return false;
+  return (body?.tone ?? DEFAULT_LETTER_TONE) === DEFAULT_LETTER_TONE;
+}
 
 /** Письмо, уже собранное для очереди: второй раз модель не зовём. */
 async function queuedPitch(
@@ -593,8 +511,7 @@ async function queuedPitch(
   access: NonNullable<Awaited<ReturnType<typeof readPitchAccess>>>,
 ) {
   const { body, candidateId } = access;
-  if (body?.language || body?.recipient || body?.applicationId || body?.vacancy) return null;
-  if ((body?.tone ?? DEFAULT_LETTER_TONE) !== DEFAULT_LETTER_TONE) return null;
+  if (!isQueueLetter(body)) return null;
   return deps.manualApply.preparedPitch(candidateId, (request.params as { id: string }).id);
 }
 
@@ -608,14 +525,13 @@ async function writtenLetter(
   const { candidateId } = access;
   const vacancyId = (request.params as { id: string }).id;
   const key = readyLetterKey(vacancyId, access.body);
-  const mark = await retryOnSqliteBusy(() => currentSourceMark(deps, candidateId, vacancyId, access.body));
-  const resume = await currentLetterResume(deps, candidateId);
-  const ready = await retryOnSqliteBusy(() => readReadyLetter(deps, candidateId, key, mark, resume));
+  const check = await retryOnSqliteBusy(async () => (await letterChecks(deps, candidateId))(vacancyId, access.body));
+  const ready = await retryOnSqliteBusy(() => readReadyLetter(deps, candidateId, key, check));
   if (ready) return ready;
-  const queued = (await queuedPitch(deps, request, access)) as { sourceMark?: string } | null;
-  // Очередь могла собрать письмо под прежнее имя или прежний текст вакансии.
-  if (!queued || (queued.sourceMark !== undefined && queued.sourceMark !== mark)) return null;
-  await retryOnSqliteBusy(() => keepReadyLetter(deps, candidateId, key, queued, mark));
+  const queued = await queuedPitch(deps, request, access);
+  // Очередь могла собрать письмо под прежнее имя, факт или текст вакансии.
+  if (!queued || !isCurrentLetter(queued, check)) return null;
+  await retryOnSqliteBusy(() => keepReadyLetter(deps, candidateId, key, queued));
   return queued;
 }
 
@@ -644,10 +560,11 @@ const handleGenerateVacancyPitch = async (deps: PitchDeps, request: FastifyReque
     await retryOnSqliteBusy(() =>
       saveGeneratedCoverLetter(deps.candidateStore, candidateId, applicationId, result.atsCoverLetter));
   }
-  const data = pitchData(result);
   const { id: vacancyId } = request.params as { id: string };
+  const data = pitchData(result, letterVacancyTexts(deps, vacancyId));
   await retryOnSqliteBusy(() =>
-    keepReadyLetter(deps, candidateId, readyLetterKey(vacancyId, body), data, result.sourceMark));
+    keepReadyLetter(deps, candidateId, readyLetterKey(vacancyId, body), data));
+  if (result.written.body && isQueueLetter(body)) deps.autoApplyLetters?.replaced(candidateId, vacancyId, result.written.body);
   return { data, meta: { requestId: request.id } };
 };
 
@@ -865,12 +782,16 @@ export function registerVacancyPitchRoutes(app: FastifyInstance, deps: RouteDeps
   registerLetterDraftRoutes(app, editDeps);
   const letterTexts = new SqliteLetterTextRepository(database, deps.config.dataEncryptionKey);
   const writeQueuedLetter = queuedLetterWriter({ ...deps, letterTexts });
-  const manualApply = registerManualApplyRoutes(app, editDeps, database, writeQueuedLetter);
+  const letterDeps = { ...editDeps, letterTexts };
+  const manualApply = registerManualApplyRoutes(app, editDeps, database, {
+    write: writeQueuedLetter,
+    reader: async (candidateId) => queueLetterReader(letterDeps, candidateId, await letterChecks(deps, candidateId)),
+  });
   const autoApplyLetters = startAutoApplyFill(app, editDeps, keptLetterWriter({ ...deps, letterTexts }, writeQueuedLetter));
   app.post(
     '/api/v1/candidate/vacancies/:id/pitch',
     { config: { rateLimit: { max: 60, timeWindow: '1 hour' } } },
-    withDeps({ ...deps, manualApply, letterTexts }, handleGenerateVacancyPitch),
+    withDeps({ ...deps, manualApply, letterTexts, autoApplyLetters }, handleGenerateVacancyPitch),
   );
   app.post(
     '/api/v1/candidate/vacancies/:id/letter-approvals',
