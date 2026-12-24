@@ -183,3 +183,83 @@ export class NoTextStreak {
     return (this.bySource.get(sourceId) ?? 0) >= limit;
   }
 }
+
+/** Через сколько спрашивать снова карточку, до которой не дотянулась сеть; дальше последнее. */
+const NETWORK_RETRY_MS = [60 * 60_000, 6 * 60 * 60_000, 24 * 60 * 60_000] as const;
+/** Столько отказов сети подряд, и карточка уступает место. */
+const NETWORK_STREAK = 3;
+/**
+ * Когда не отвечает никто, отказ считается раз в столько. Иначе недоступные карточки, занявшие все
+ * места, не уступили бы никогда: отвечать было бы некому.
+ */
+const NETWORK_ALONE_MS = 60 * 60_000;
+/** Молчат больше площадок, чем мест в работе, — это сеть у нас: не считается ничего. */
+const OUTAGE_SOURCES = 8;
+
+interface NetworkCard {
+  readonly streak: number;
+  /** Сколько ответов было получено к этому отказу: без новых ответов сбой похож на наш. */
+  readonly answersAt: number;
+  readonly countedAtMs: number;
+  readonly deferrals: number;
+  readonly untilMs: number;
+}
+
+/**
+ * B911: отказ сети не тратит попытку, и две карточки с недоступных сайтов держали 2 места из 8
+ * сутки. Отказ считается сразу, если после прошлого кто-то другой ответил; при сбое у нас молчат
+ * все, и тогда не чаще раза в час, а когда отказали больше восьми площадок, не считается вовсе. Память процесса, после перезапуска счёт с начала.
+ */
+export class NetworkBackoff {
+  private answers = 0;
+  /** Площадки с отказом после последнего ответа. */
+  private readonly silent = new Set<string>();
+  private readonly bySource = new Map<string, Map<string, NetworkCard>>();
+
+  /** Площадка ответила чем угодно: сеть жива, а у этой карточки счёт с начала. */
+  answered(sourceId: string, id: string): void {
+    this.answers += 1;
+    this.silent.clear();
+    this.bySource.get(sourceId)?.delete(id);
+  }
+
+  /** `true` — карточка отложена этим отказом. */
+  failed(sourceId: string, id: string, nowMs: number): boolean {
+    const cards = this.bySource.get(sourceId) ?? new Map<string, NetworkCard>();
+    const prior = cards.get(id);
+    const alone = prior?.answersAt === this.answers;
+    this.silent.add(sourceId);
+    if (prior && alone) {
+      if (this.silent.size > OUTAGE_SOURCES) return false;
+      if (nowMs - prior.countedAtMs < NETWORK_ALONE_MS) return false;
+    }
+    const streak = (prior?.streak ?? 0) + 1;
+    const deferrals = prior?.deferrals ?? 0;
+    const defer = streak >= NETWORK_STREAK;
+    const wait = NETWORK_RETRY_MS[Math.min(deferrals, NETWORK_RETRY_MS.length - 1)]!;
+    this.bySource.set(
+      sourceId,
+      cards.set(id, {
+        // После паузы хватает одного отказа, чтобы отложить на следующий срок.
+        streak: defer ? NETWORK_STREAK - 1 : streak,
+        answersAt: this.answers,
+        countedAtMs: nowMs,
+        deferrals: defer ? deferrals + 1 : deferrals,
+        untilMs: defer ? nowMs + wait : 0,
+      }),
+    );
+    return defer;
+  }
+
+  /** Человек снова открыл карточку площадки: пауза снимается, следующий отказ вернёт её. */
+  reopen(sourceId: string): void {
+    const cards = this.bySource.get(sourceId);
+    cards?.forEach((card, id) => cards.set(id, { ...card, untilMs: 0 }));
+  }
+
+  /** Карточки площадки, которым ещё рано. */
+  deferred(sourceId: string, nowMs: number): string[] {
+    const cards = this.bySource.get(sourceId) ?? [];
+    return [...cards].filter(([, card]) => card.untilMs > nowMs).map(([id]) => id);
+  }
+}
