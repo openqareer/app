@@ -399,6 +399,7 @@
 "Уточните цель и критерий успеха.":["Aclara el objetivo y el criterio de éxito."],\
 "Цели и ограничения названы.":["Los objetivos y las limitaciones están indicados."],\
 "Эксплуатация учтена.":["La operación está contemplada."],\
+"Из раздела «Языки» вашего профиля":["De la sección «Idiomas» de tu perfil"],\
 "дата проверки":["fecha de comprobación"],\
 "источник":["fuente"],\
 "Навык {name}":["Competencia: ",["name"]],\
@@ -738,13 +739,14 @@
 "Начните вход в приложении заново.":["Vuelve a empezar el inicio de sesión en la aplicación."],\
 "Не удалось войти. Попробуйте ещё раз.":["No se pudo iniciar sesión. Inténtalo de nuevo."],\
 "Переписка не прочиталась.":["No se pudieron leer los mensajes."],\
+"Отклик не найден.":["No se encontró la candidatura."],\
+"Отправленный отклик не удаляется. Его можно убрать в архив.":["Una candidatura enviada no se elimina. Puede moverla al archivo."],\
 "Интервью не найдено.":["No se encontró la entrevista."],\
 "Заметка не найдена.":["No se encontró la nota."],\
 "Для следующего шага нужен текст":["Escribe el texto del siguiente paso"],\
 "Для смены статуса нужен статус":["Elige un estado"],\
 "Количество записей изменилось после предпросмотра":["El número de elementos cambió después de la vista previa"],\
 "Метка не найдена.":["No se encontró la etiqueta."],\
-"Отклик не найден.":["No se encontró la candidatura."],\
 "Период задан в обратном порядке":["La fecha de fin es anterior a la de inicio"],\
 "Список компаний временно недоступен.":["La lista de empresas no está disponible por ahora."],\
 "Очередь изменилась. Обновите экран и попробуйте ещё раз.":["Tu lista ha cambiado. Actualiza la página e inténtalo de nuevo."],\
@@ -1002,6 +1004,7 @@
 "Неизвестная возможность профиля.":["Función de perfil desconocida."],\
 "Отзыв согласия временно недоступен.":["No puedes retirar el consentimiento ahora mismo."],\
 "Поле versionId обязательно.":["El campo versionId es obligatorio."],\
+"Согласие не сохранилось":["No se guardó el consentimiento"],\
 "Сохранение согласия временно недоступно.":["No se puede guardar el consentimiento ahora mismo."],\
 "Текст согласия находится на согласовании и пока не может быть принят.":["Este texto de consentimiento está en revisión y aún no se puede aceptar."],\
 "В предложении нет проверяемого раздела профиля и новой формулировки.":["La sugerencia no incluye una sección del perfil verificable ni una redacción nueva."],\
@@ -1742,6 +1745,8 @@
 "Проверка на сайте":["Verificación en el sitio"],\
 "Оценка OpenQareer":["Estimación de OpenQareer"],\
 "Оценка OpenQareer, {date}":["Estimación de OpenQareer, ",["date"]],\
+"до {money}":["hasta ",["money"]],\
+"от {money}":["desde ",["money"]],\
 "Free навсегда":["Free para siempre"],\
 "OpenQareer — на главную":["OpenQareer, inicio"],\
 "site.faq":["Preguntas"],\
@@ -2138,7 +2143,6 @@
 "Текущий пароль":["Contraseña actual"],\
 "Платёж не прошёл":["El pago falló"],\
 "Дать согласие":["Dar consentimiento"],\
-"Согласие не сохранилось":["No se guardó el consentimiento"],\
 "Согласия, выгрузка, удаление":["Consentimientos, exportación, eliminación"],\
 "Тема, язык, часовой пояс, валюта":["Tema, idioma, zona horaria, moneda"],\
 "Вход":["Inicio de sesión"],\
@@ -2494,9 +2498,9 @@
 "Ваш ответ":["Tu respuesta"],\
 "Готовность анкеты":["Avance del formulario"],\
 "Загружаем анкету":["Cargando el formulario"],\
-"Ответы скопированы: вставьте их в открытом чате hh.ru":["Respuestas copiadas. Pégalas en el chat abierto de hh.ru"],\
 "Отправить анкету":["Enviar respuestas"],\
 "Отправка":["Enviar"],\
+"отправляется":["enviando"],\
 "Письмо":["Carta de presentación"],\
 "Работодатель прислал анкету в чат hh.ru":["La empresa envió preguntas en el chat de hh.ru"],\
 "Ваш ответ: {text}":["Tu respuesta: ",["text"]],\
@@ -2783,6 +2787,7 @@
 "Страница вакансии на hh.ru не догрузилась, отклик не отправлен. Повторите.":["La página de la oferta en hh.ru no terminó de cargarse, así que no se envió tu candidatura. Inténtalo de nuevo."],\
 "Этого резюме нет в отклике на hh.ru. Выберите другое.":["hh.ru no ofrece este currículum para la candidatura. Elige otro."],\
 "Анкета не загрузилась.":["No se cargó el formulario."],\
+"Ответ не отправлен. Текст сохранён.":["No se envió tu respuesta. El texto está guardado."],\
 "Ответы не отправились. Повторите.":["No se enviaron tus respuestas. Inténtalo de nuevo."],\
 "hh.ru не даёт менять резюме под вакансию.":["hh.ru no te deja editar el currículum para esta oferta."],\
 "hh.ru не ответил, создано ли резюме.":["hh.ru no confirmó si se creó el currículum."],\
@@ -2927,7 +2932,7 @@
 "Как посчитано":["Cómo se calcula"],\
 "Роль по опыту":["Puesto según tu experiencia"],\
 "В офисе":["Presencial"],\
-"Деньги от, ₽ в месяц на руки":["Mínimo, ₽ al mes netos"],\
+"Деньги от, {currency} в месяц на руки":["Mínimo, ",["currency"]," al mes netos"],\
 "Карьера":["Carrera"],\
 "Не сохранилось.":["No se pudo guardar."],\
 "Не указано":["Sin añadir"],\
@@ -2981,7 +2986,7 @@
 "Прибавка":["Aumento"],\
 "Проверить навык":["Comprobar competencia"],\
 "Роль не сохранилась. Попробуйте ещё раз.":["No se pudo guardar el puesto. Inténtalo de nuevo."],\
-"Сейчас {amount} ₽":["Ahora ",["amount"]," ₽"],\
+"Сейчас {amount}":["Ahora ",["amount"]],\
 "Собираем шаги к цели":["Reuniendo los pasos hacia tu objetivo"],\
 "Цель":["Objetivo"],\
 "цель выбрана {day}":["objetivo fijado el ",["day"]],\
@@ -4594,7 +4599,7 @@
 "Только компании из подборки":["Solo empresas de tus ofertas recomendadas"],\
 "Масштаб":["Zoom"],\
 "Фото профиля, обрезка кругом":["Foto de perfil, recortada en círculo"],\
-"Доход сейчас, ₽ в месяц на руки":["Ingresos actuales, ₽ al mes netos"],\
+"Доход сейчас, {currency} в месяц на руки":["Ingresos actuales, ",["currency"]," al mes netos"],\
 "Только число":["Solo números"],\
 "Готовые резюме":["Tus currículums"],\
 "Ещё {more}":[["more"]," más"],\
@@ -4638,7 +4643,7 @@
 "{current} ₽ в месяц":[["current"]," ₽ al mes"],\
 "Видите только вы.":["Solo tú puedes verlo."],\
 "видно только вам":["solo tú puedes verlo"],\
-"Доход сейчас, ₽ в месяц":["Ingresos actuales, ₽ al mes"],\
+"Доход сейчас, {currency} в месяц":["Ingresos actuales, ",["currency"]," al mes"],\
 "Место работы не сохранилось.":["El empleo no se guardó."],\
 "Место работы сохранено":["Empleo guardado"],\
 "Новое место работы":["Nuevo empleo"],\
@@ -4873,10 +4878,8 @@
 "Разрешаю отправлять подходящие отклики без отдельного одобрения каждого, в рамках выбранных правил и тарифных лимитов":["Permito enviar las candidaturas adecuadas sin aprobar cada una, dentro de las reglas elegidas y los límites de mi plan"],\
 "Сначала мне на одобрение":["Pedirme aprobación antes"],\
 "Вы:":["Tú:"],\
-"Ответ не отправлен. Текст сохранён.":["No se envió tu respuesta. El texto está guardado."],\
 "Открыть сообщение":["Abrir mensaje"],\
 "Отправить ещё раз":["Enviar de nuevo"],\
-"отправляется":["enviando"],\
 "Переписка":["Mensajes"],\
 "Переписка не загрузилась.":["Los mensajes no se cargaron."],\
 "Подключите площадку этой вакансии, чтобы читать и отвечать здесь.":["Conecta el portal de esta oferta para leer y responder aquí."],\
@@ -4914,6 +4917,9 @@
 "Подпись у галочки: {label}":["Texto junto a la casilla: ",["label"]],\
 "Политика работодателя":["Política de la empresa"],\
 "Согласие на обработку данных":["Consentimiento para el tratamiento de datos"],\
+"«{name}» и вся его история исчезнут навсегда.":["«",["name"],"» y todo su historial se eliminarán para siempre."],\
+"Не получилось удалить. Повторите.":["No se pudo eliminar. Inténtelo de nuevo."],\
+"Удалить отклик?":["¿Eliminar la candidatura?"],\
 "{count, plural, one {# отказ} few {# отказа} many {# отказов} other {# отказа}}: что поправить":[["count","plural",{"one":["#"," rechazo"],"other":["#"," rechazos"]}],": qué corregir"],\
 "{offer, plural, one {Оффер} few {Оффера} many {Офферов} other {Оффера}}":[["offer","plural",{"one":["Oferta de trabajo"],"other":["Ofertas de trabajo"]}]],\
 "Автоотклики считаются отдельно: в эти числа не входят {sent, plural, one {# автоотклик} few {# автоотклика} many {# автооткликов} other {# автоотклика}} и {answers, plural, one {# ответ} few {# ответа} many {# ответов} other {# ответа}} на них.":["Las candidaturas automáticas se cuentan aparte. Estas cifras no incluyen ",["sent","plural",{"one":["#"," candidatura automática"],"other":["#"," candidaturas automáticas"]}]," ni ",["answers","plural",{"one":["#"," respuesta"],"other":["#"," respuestas"]}]," a ellas."],\
@@ -5317,6 +5323,7 @@
 "Все отклики":["Todas las candidaturas"],\
 "Показано {shown} из {total} дел":["Mostrando ",["shown"]," de ",["total"]," tareas"],\
 "Что ещё сделать сегодня":["Qué más hacer hoy"],\
+"Скрыто":["Oculta"],\
 "«{company}» прислала оффер":[["company"]," envió una oferta de trabajo"],\
 "Ближайшее интервью {day}, «{who}»":["Próxima entrevista ",["day"],", ",["who"]],\
 "Как прошло интервью с «{employer}»?":["¿Cómo fue la entrevista con ",["employer"],"?"],\
@@ -5342,6 +5349,13 @@
 "Посмотрите, кем вы можете работать":["Mira en qué podrías trabajar"],\
 "Поставить цель":["Fijar un objetivo"],\
 "Сравним с вашей ролью и соберём план на 90 дней в «Дневнике».":["Lo compararemos con tu puesto y armaremos un plan a 90 días en tu Diario."],\
+"{count, plural, one {# отклик} few {# отклика} many {# откликов} other {# отклика}}":[["count","plural",{"one":["#"," candidatura"],"other":["#"," candidaturas"]}]],\
+"{count} без ответа дольше двух недель":[["count"]," sin respuesta desde hace más de dos semanas"],\
+"Без ответа {silent} · можно напомнить {remind}":["Sin respuesta ",["silent"]," · puede insistir en ",["remind"]],\
+"В архив {count}":["Archivar ",["count"]],\
+"В архиве {count}":["En el archivo: ",["count"]],\
+"Можно напомнить о себе: {company}":["Puede escribir de nuevo a ",["company"]],\
+"Строка скрыта":["Línea oculta"],\
 "Сменим статус на «{status}» и покажем подборку.":["Cambiaremos tu estado a «",["status"],"» y te mostraremos tus ofertas recomendadas."],\
 "Статус возвращён: «{title}»":["Estado restablecido: ",["title"]],\
 "Статус: «{title}»":["Estado: ",["title"]],\
@@ -5500,11 +5514,9 @@
 "{money} по курсу ЦБ на {day}":[["money"]," al tipo de cambio del ",["day"]],\
 "Ваши ожидания выше: здесь платят до {sum}.":["Tus expectativas son más altas: aquí pagan hasta ",["sum"],"."],\
 "Ваши ожидания: от {amount}":["Tus expectativas: desde ",["amount"]],\
-"до {money}":["hasta ",["money"]],\
 "до вычета налога":["antes de impuestos"],\
 "Можно просить от {sum}.":["Puedes pedir ",["sum"]," o más."],\
 "на руки":["neto"],\
-"от {money}":["desde ",["money"]],\
 "Рынок роли в {city}: {range}":["Mercado del puesto en ",["city"],": ",["range"]],\
 "Рынок роли: {range}":["Mercado del puesto: ",["range"]],\
 "Работодатель снял её {day}.":["La empresa la retiró el ",["day"],"."],\
@@ -5749,7 +5761,6 @@
 "Роли: выбрано {count}":["Puestos: ",["count"]," seleccionados"],\
 "формат":["modalidad"],\
 "Формат «{formats}»":["Modalidad «",["formats"],"»"],\
-"Скрыто":["Oculta"],\
 "Скрыто {day}":["Oculta el ",["day"]],\
 "Вакансия требует права на работу, которого нет в профиле":["La oferta exige un permiso de trabajo que no figura en tu perfil"],\
 "Регион вакансии не входит в ваши условия поиска":["La región de la oferta queda fuera de tus preferencias de búsqueda"],\
@@ -5782,6 +5793,7 @@
 "По этой вакансии уже есть отклик":["Ya tienes una candidatura para esta oferta"],\
 "Запись не началась":["La grabación no se inició"],\
 "Не удалось распознать запись":["No se pudo reconocer la grabación"],\
+"Зарплата от, {currency} в месяц":["Salario desde, ",["currency"]," al mes"],\
 "Сервер не подтвердил решение. Попробуйте ещё раз.":["No se pudo confirmar que el cambio se guardó. Inténtalo de nuevo."],\
 "вилка не считается":["aún sin rango"],\
 "до {max} тыс. ₽":["hasta ",["max"]," k ₽"],\

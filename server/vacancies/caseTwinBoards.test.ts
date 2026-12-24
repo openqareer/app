@@ -55,9 +55,16 @@ describe('строки двойника переживают чистку «не
            VALUES (?, ?, ?, ?, 1, '', '', 0)`,
         )
         .run(`${source}:1`, source, Date.now(), old);
+      database
+        .prepare(
+          `INSERT INTO company_placement
+             (placement_id, type, priority, source_id, last_full_read_at, discovered_by, updated_at)
+           VALUES (?1, 'ats', 1, ?1, ?2, 'test', ?2)`,
+        )
+        .run(source, Date.now());
     }
 
-    store.prune([twin!, kept!], '2026-08-01T00:00:00.000Z');
+    store.prune([twin!, kept!]);
 
     const left = database.prepare('SELECT source_id FROM vacancy_pool').all();
     database.close();

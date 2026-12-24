@@ -11,7 +11,7 @@ export const PT_BR_CURRICULO_INGLES: LocalizedGuide = {
   h1: 'Currículo em inglês para vagas internacionais',
   crumb: 'Currículo em inglês',
   eyebrow: 'Currículo',
-  lead: 'Traduzir linha por linha produz um currículo brasileiro com palavras inglesas. O leitor de fora espera outra ordem e menos dados pessoais.',
+  lead: 'Um currículo em inglês traduzido linha por linha continua brasileiro, só que com palavras inglesas. O leitor de fora espera outra ordem e menos dados pessoais.',
   short: {
     text: 'Tire CPF, RG, foto, idade e estado civil. Comece com duas linhas sobre o que você faz e siga com experiência em frases que abrem com um verbo no passado. Explique empresas e cursos que ninguém conhece fora. Escreva o nível real de inglês. Use Letter para os Estados Unidos e A4 para a Europa.',
     table: {
@@ -27,7 +27,7 @@ export const PT_BR_CURRICULO_INGLES: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Criar uma versão para uma vaga em inglês',
     href: '/signup',
@@ -81,7 +81,7 @@ export const PT_BR_CURRICULO_INGLES: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Não aumente o cargo na tradução. “Head of” no lugar de “coordenador” cai na checagem de referências.',
+          text: 'Não aumente o cargo na tradução. “Head of” no lugar de “coordenador” não resiste à checagem de referências.',
         },
         {
           kind: 'paragraph',

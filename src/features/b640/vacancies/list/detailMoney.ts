@@ -3,7 +3,7 @@ import { convertAmount, type CurrencyRates } from '../../../../../shared/currenc
 import { formatMarketSalaryRange } from '../../../../../shared/marketSalaryEstimate';
 import { monthlySalary } from '../../../../../shared/monthlyRubSalary';
 import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
-import { moneyTip } from '../card/moneyLines';
+import { moneyTip, shownExpectation, withDisplayMarket } from '../card/moneyLines';
 import { moneyScale, type Expectation } from '../card/moneyScale';
 import { moneyView, type MoneyOptions } from '../format';
 
@@ -11,7 +11,7 @@ import { moneyView, type MoneyOptions } from '../format';
 export function detailMoneyText(item: MatchedVacancyItem, options: MoneyOptions): string {
   const { text } = moneyView(item, options);
   if (text !== t('не указана')) return text;
-  const market = item.explanation.marketSalary;
+  const market = withDisplayMarket(item, options.currency, options.rates).explanation.marketSalary;
   if (market?.low === undefined || market.high === undefined) return t('не указаны');
   return formatMarketSalaryRange({
     low: market.low,
@@ -21,8 +21,13 @@ export function detailMoneyText(item: MatchedVacancyItem, options: MoneyOptions)
 }
 
 /** «Откуда это число» у денег сводки — та же подсказка, что у карточки (v04/v06b2, 30.11). */
-export function detailMoneyNote(item: MatchedVacancyItem, expectation?: Expectation): string {
-  return moneyTip(item, expectation);
+export function detailMoneyNote(
+  item: MatchedVacancyItem,
+  expectation?: Expectation,
+  options?: MoneyOptions,
+): string {
+  const shown = withDisplayMarket(item, options?.currency, options?.rates);
+  return moneyTip(shown, shownExpectation(expectation, options?.currency, options?.rates));
 }
 
 /** «ожидания внутри вилки»; нет ожиданий или сравнить не с чем — `undefined`. */

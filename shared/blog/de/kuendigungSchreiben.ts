@@ -28,7 +28,7 @@ export const DE_KUENDIGUNG_SCHREIBEN: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Noch ohne neuen Vertrag? Stellen ansehen',
     href: '/signup',
@@ -121,7 +121,7 @@ export const DE_KUENDIGUNG_SCHREIBEN: LocalizedGuide = {
       action: {
         label: 'Gegenangebot in Ruhe bewerten',
         href: '/de/tariffs',
-        note: 'Im Tarif Max gehört Unterstützung bei der Gehaltsverhandlung dazu. Was die anderen Tarife enthalten, steht daneben.',
+        note: 'Unterstützung bei der Gehaltsverhandlung gehört zu den Tarifen Pro und Max.',
         signedIn: true,
       },
     },
@@ -142,7 +142,7 @@ export const DE_KUENDIGUNG_SCHREIBEN: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Haben Sie noch keine neue Stelle, melden Sie sich bei der Agentur für Arbeit arbeitsuchend. Bei einer eigenen Kündigung ohne wichtigen Grund droht eine Sperrzeit von zwölf Wochen.',
+          text: 'Haben Sie noch keine neue Stelle, melden Sie sich bei der Agentur für Arbeit arbeitsuchend. Bei einer eigenen Kündigung ohne wichtigen Grund droht in der Regel eine Sperrzeit von zwölf Wochen.',
           sourceIds: ['p159'],
         },
         {

@@ -13,21 +13,21 @@ export const EN_INDEED_JOB_SEARCH: LocalizedGuide = {
   eyebrow: 'Job boards',
   lead: 'Type “project manager” into Indeed and you get construction, software and somebody’s franchise pitch on one page. A few characters in the search box fix most of that.',
   short: {
-    text: 'Search by title with title:"project manager" so the words must be in the job title. Remove what you do not want with a dash, as in -intern, up to two per search. Set a location radius, then filter by date posted, pay and work setting, and save the result as a job alert. Before you apply, look for the same job on the company’s own site to see whether it is live. If it is missing there, skip it or ask.',
+    text: 'Search by title with title:"project manager" so the words must be in the job title. Remove what you do not want with a dash, as in -intern. Set a location radius, then filter by date posted, pay and work setting, and save the result as a job alert. Before you apply, look for the same job on the company’s own site to see whether it is live. If it is missing there, skip it or ask.',
     table: {
       caption: 'Search operators listed in Indeed’s help center',
       head: ['Type this', 'What it does'],
       rows: [
         ['title:"product manager"', 'Words must be in the job title'],
         ['"math skills"', 'Exact phrase anywhere'],
-        ['nurse -intern', 'Removes a word, two at most'],
+        ['nurse -intern', 'Removes a word'],
         ['company:Kroger', 'One employer'],
         ['engineer no security clearance', 'Hides jobs that mention clearance'],
       ],
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'See vacancies from many sources in one list',
     href: '/signup',

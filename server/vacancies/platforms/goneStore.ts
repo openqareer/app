@@ -5,6 +5,8 @@ export interface GoneStore {
   get(id: string): number | undefined;
   set(id: string, atMs: number): void;
   delete(id: string): void;
+  /** Записать накопленное: один раз за такт проверок, а не на каждую карточку. */
+  flush(): void;
 }
 
 export const memoryGoneStore = (): GoneStore => {
@@ -13,6 +15,7 @@ export const memoryGoneStore = (): GoneStore => {
     get: (id) => map.get(id),
     set: (id, atMs) => void map.set(id, atMs),
     delete: (id) => void map.delete(id),
+    flush: () => {},
   };
 };
 
@@ -26,18 +29,27 @@ export function fileGoneStore(path: string): GoneStore {
     }
   };
   const map = read();
-  const save = (): void => {
+  let dirty = false;
+  const flush = (): void => {
+    if (!dirty) return;
     try {
       writeFileSync(`${path}.tmp`, JSON.stringify(Object.fromEntries(map)));
       renameSync(`${path}.tmp`, path);
+      dirty = false;
     } catch (error) {
       console.warn(JSON.stringify({ event: 'platform_gone_unsaved', error: String(error) }));
     }
   };
   return {
     get: (id) => map.get(id),
-    set: (id, atMs) => void (map.set(id, atMs), save()),
-    delete: (id) => void (map.delete(id) && save()),
+    set: (id, atMs) => {
+      map.set(id, atMs);
+      dirty = true;
+    },
+    delete: (id) => {
+      if (map.delete(id)) dirty = true;
+    },
+    flush,
   };
 }
 
@@ -52,4 +64,5 @@ export const sharedGoneStore: GoneStore = {
   get: (id) => current.get(id),
   set: (id, atMs) => current.set(id, atMs),
   delete: (id) => current.delete(id),
+  flush: () => current.flush(),
 };

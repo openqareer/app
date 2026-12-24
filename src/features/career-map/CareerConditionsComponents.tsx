@@ -1,3 +1,5 @@
+import { currencyUnit } from '../i18n/currencyUnit';
+import { t } from '../../../shared/i18n/t';
 import { useEffect, useState, type KeyboardEvent, type ReactElement } from 'react';
 import {
   Buildings,
@@ -81,19 +83,24 @@ function useEditorKeys(onSubmit: () => void, onCancel: () => void) {
   };
 }
 
-export function CareerInlineSalaryEditor({
-  initialSalary,
-  initialShowWithoutSalary,
-  onSave,
-  onCancel,
-  errorMessage,
-}: {
+interface SalaryEditorProps {
   initialSalary: number | null;
   initialShowWithoutSalary: boolean;
+  /** B935: валюта записанной суммы. */
+  currency?: string | undefined;
   onSave: (salary: number | null, showWithoutSalary: boolean) => void;
   onCancel: () => void;
   errorMessage?: string | null;
-}): ReactElement {
+}
+
+export function CareerInlineSalaryEditor({
+  initialSalary,
+  initialShowWithoutSalary,
+  currency = 'RUB',
+  onSave,
+  onCancel,
+  errorMessage,
+}: SalaryEditorProps): ReactElement {
   const [val, setVal] = useState(initialSalary === null ? '' : initialSalary.toString());
   const [showNoWage, setShowNoWage] = useState(initialShowWithoutSalary);
 
@@ -106,7 +113,7 @@ export function CareerInlineSalaryEditor({
   return (
     <div className="career-inline-edit" aria-label="Редактирование зарплаты">
       <label className="career-section-subhead" htmlFor="salary-input">
-        Зарплата от, ₽ в месяц
+        {t('Зарплата от, {currency} в месяц', { currency: currencyUnit(currency) })}
       </label>
       <div className="career-inline-row">
         <input
@@ -331,7 +338,7 @@ export function conditionRows(
     {
       field: 'sal',
       label: 'Зарплата от',
-      value: formatSalaryFloor(conditions.salaryFrom.amountRubles),
+      value: formatSalaryFloor(conditions.salaryFrom.amountRubles, conditions.salaryFrom.currency),
     },
     { field: 'fmt', label: 'Формат', value: formatConditionsFormat(conditions.format) },
     {

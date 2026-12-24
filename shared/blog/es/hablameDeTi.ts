@@ -7,7 +7,7 @@ export const ES_HABLAME_DE_TI: LocalizedGuide = {
   slug: 'hablame-de-ti-entrevista',
   title: '«Háblame de ti» en una entrevista: estructura y ejemplos',
   description:
-    'Cómo responder a «háblame de ti» en una entrevista de trabajo: tres partes, minuto y medio y ejemplos para enfermería, ventas, primer empleo y cambio.',
+    'Cómo responder a «háblame de ti» en una entrevista de trabajo: tres partes, minuto y medio y ejemplos para enfermería, ventas, primer empleo y cambio de oficio.',
   h1: '«Háblame de ti» en una entrevista: estructura y ejemplo',
   crumb: 'Háblame de ti',
   eyebrow: 'Entrevista',
@@ -25,7 +25,7 @@ export const ES_HABLAME_DE_TI: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Preparar la entrevista con la oferta delante',
     href: '/signup',
@@ -138,7 +138,7 @@ export const ES_HABLAME_DE_TI: LocalizedGuide = {
       action: {
         label: 'Encontrar el caso que vas a contar',
         href: '/signup',
-        note: 'El asesor con IA te pregunta por tu trabajo y te ayuda a encontrar resultados. El plan gratuito incluye tres conversaciones.',
+        note: 'El coach de IA te pregunta por tu trabajo y te ayuda a encontrar resultados. El plan gratuito incluye tres conversaciones al mes.',
         signedIn: true,
       },
     },
@@ -152,7 +152,7 @@ export const ES_HABLAME_DE_TI: LocalizedGuide = {
     {
       question: '¿Me la aprendo de memoria?',
       answer:
-        'Aprende las tres ideas, no las frases. Si la recitas, cualquier interrupción te deja sin suelo.',
+        'Aprende las tres ideas, no las frases. Si la recitas, cualquier interrupción puede dejarte en blanco.',
     },
     {
       question: '¿Menciono que estoy en paro?',

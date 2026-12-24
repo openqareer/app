@@ -21,6 +21,8 @@ export interface ItemEdits {
   readonly removedByCandidate: boolean;
   /** Запись увёл новый файл: вернётся из источника — вернутся и правки кандидата. */
   readonly lostToImport: boolean;
+  /** Номер правки, которой импорт увёл запись: позже увели — новее сведения. */
+  readonly lostAt: number;
   /** Прежние редакции записи: по ним источник узнаёт переименованное и удалённое. */
   readonly versions: readonly ProfileItem[];
 }
@@ -37,6 +39,7 @@ const NOTHING: ItemEdits = {
   createdByCandidate: false,
   removedByCandidate: false,
   lostToImport: false,
+  lostAt: -1,
   versions: [],
 };
 
@@ -80,14 +83,19 @@ function withOwner(
   return new Set(own ? [...rest, ...touched] : rest);
 }
 
-function afterEdit(state: ItemEdits, edit: ProfileEdit): ItemEdits {
+function afterEdit(state: ItemEdits, edit: ProfileEdit, order: number): ItemEdits {
   const now = parsedItem(edit.applied);
   const before = parsedItem(edit.previous);
   if (!before && !now) return state;
-  if (!now && !edit.byCandidate) return { ...state, lostToImport: true };
+  if (!now && !edit.byCandidate) {
+    const versions = before ? [...state.versions, before] : state.versions;
+    return { ...state, lostToImport: true, lostAt: order, versions };
+  }
   // Вернувшаяся из источника запись сравнивается с той, которую он же и увёл.
   const was = before ?? (state.lostToImport ? state.versions.at(-1) : undefined);
-  return afterChange(state, was, now, edit.byCandidate);
+  const next = afterChange(state, was, now, edit.byCandidate);
+  // Запись, которую кандидат сам вернул, держится как вписанная им.
+  return !before && edit.byCandidate ? { ...next, createdByCandidate: true } : next;
 }
 
 function afterChange(
@@ -106,6 +114,7 @@ function afterChange(
     createdByCandidate: was ? state.createdByCandidate : own,
     removedByCandidate: !now && own,
     lostToImport: false,
+    lostAt: state.lostAt,
     versions: [...state.versions, ...[was, now].filter((item) => item !== undefined)],
   };
 }
@@ -113,14 +122,14 @@ function afterChange(
 export function candidateEditsOf(edits: readonly ProfileEdit[]): CandidateEdits {
   const texts = new Set<string>();
   const items = new Map<string, Map<string, ItemEdits>>();
-  for (const edit of edits) {
+  for (const [order, edit] of edits.entries()) {
     if (edit.itemId === null) {
       if (edit.byCandidate) texts.add(edit.section);
       else texts.delete(edit.section);
       continue;
     }
     const section = items.get(edit.section) ?? new Map<string, ItemEdits>();
-    section.set(edit.itemId, afterEdit(section.get(edit.itemId) ?? NOTHING, edit));
+    section.set(edit.itemId, afterEdit(section.get(edit.itemId) ?? NOTHING, edit, order));
     items.set(edit.section, section);
   }
   return { texts, items };
@@ -130,7 +139,7 @@ const textOf = (value: unknown) => (typeof value === 'string' ? value : '');
 const sameText = (left: unknown, right: unknown) =>
   matchKey(textOf(left)).trim() !== '' && matchKey(textOf(left)) === matchKey(textOf(right));
 
-export function samePlace(a: ResumeExperienceInput, b: ResumeExperienceInput): boolean {
+function samePlace(a: ResumeExperienceInput, b: ResumeExperienceInput): boolean {
   if (!sameName(a.employer, b.employer)) return false;
   if (a.startDate && a.startDate === b.startDate) return true;
   const [from, to] = [yearOf(a.startDate), yearOf(b.startDate)];

@@ -5,10 +5,10 @@ export const EN_TWO_WEEKS_NOTICE: LocalizedGuide = {
   language: 'en',
   kind: 'blog',
   slug: 'two-weeks-notice',
-  title: 'Two Weeks’ Notice: What to Write and When to Skip It',
+  title: 'Two Weeks’ Notice Letter: What to Write and When to Skip It',
   description:
     'A two weeks notice letter you can copy, when notice is not required, what happens to vacation pay and your last paycheck, and how to handle a counteroffer.',
-  h1: 'Two weeks’ notice: what to write and when it isn’t required',
+  h1: 'Two weeks’ notice letter: what to write and when notice isn’t required',
   crumb: 'Two weeks’ notice',
   eyebrow: 'Leaving a job',
   lead: 'The letter takes three sentences. The order of steps around it matters more: signed offer first, then your manager, then the email.',
@@ -27,7 +27,7 @@ export const EN_TWO_WEEKS_NOTICE: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Check the next move before you resign',
     href: '/signup',
@@ -91,7 +91,7 @@ export const EN_TWO_WEEKS_NOTICE: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'California is one of the stricter states. Earned, unused vacation has to be paid at your final rate, whatever the reason you leave. If you give at least 72 hours’ notice, the final wages are due on your last day; without it, within 72 hours of quitting.',
+          text: 'California is one of the stricter states. Earned, unused vacation has to be paid at your final rate, whatever the reason you leave, unless a union contract provides otherwise. If you have no written contract for a fixed term and give at least 72 hours’ notice, the final wages are due on your last day; without that notice, within 72 hours of quitting.',
           sourceIds: ['caday', 'cavac'],
         },
         {

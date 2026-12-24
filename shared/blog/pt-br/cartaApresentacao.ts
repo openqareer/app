@@ -11,7 +11,7 @@ export const PT_BR_CARTA_APRESENTACAO: LocalizedGuide = {
   h1: 'Carta de apresentação para emprego: curta e específica',
   crumb: 'Carta de apresentação',
   eyebrow: 'Candidatura',
-  lead: 'No Brasil, muita vaga nem pede carta. Quando há um campo aberto ou um e-mail de verdade, oito linhas certas fazem alguém abrir o currículo.',
+  lead: 'No Brasil, muita vaga nem pede carta de apresentação. Quando há um campo aberto ou um e-mail de verdade, oito linhas certas fazem alguém abrir o currículo.',
   short: {
     text: 'Escreva quando houver espaço para isso ou quando algo no currículo precisar de explicação. Diga qual é a vaga, um caso parecido com o que ela pede, por que aquela empresa e quando pode conversar. Meia página é o limite. Se a carta serve para outra empresa sem mudar nada, ainda não está pronta.',
     table: {
@@ -26,7 +26,7 @@ export const PT_BR_CARTA_APRESENTACAO: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Escrever a carta a partir do seu currículo',
     href: '/signup',
@@ -141,11 +141,11 @@ export const PT_BR_CARTA_APRESENTACAO: LocalizedGuide = {
       answer: 'No Brasil, quase sempre. O texto vai no corpo da mensagem e o currículo, no anexo.',
     },
     {
-      question: 'A quem dirijo se não há nome?',
+      question: 'A quem me dirijo se não há nome?',
       answer: '“Olá, equipe de recrutamento” resolve. Evite “Prezados senhores”.',
     },
     {
-      question: 'Falo de pretensão?',
+      question: 'Falo da pretensão salarial?',
       answer: 'Só se o anúncio pedir. Ponha a faixa e o regime em uma linha.',
     },
     {

@@ -66,8 +66,8 @@ import {
   prunePoolInBatches,
   prunePoolInBatchesAsync,
   type PruneControl,
-  pruneClustersInBatches,
-  pruneClustersInBatchesAsync,
+  pruneClusterKeysInBatches,
+  pruneClusterKeysInBatchesAsync,
   type PruneLimits,
   type PruneReport,
 } from './poolPruneBatches';
@@ -1426,21 +1426,24 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     return { open: row.open, buried: row.buried, returned: row.returned };
   }
 
-  markSeen(vacancyIds: readonly string[], nowMs: number): void {
-    if (vacancyIds.length === 0) return;
+  markSeen(vacancyIds: readonly string[], nowMs: number, seenBeforeMs?: number): number {
+    if (vacancyIds.length === 0) return 0;
     const index = this.database.prepare(
       `UPDATE vacancy_pool_index SET observed_ms = ?2, published_ms = max(coalesce(published_ms, 0), ?2)
-        WHERE id = ?1 AND expired = 0`,
+        WHERE id = ?1 AND expired = 0 AND coalesce(observed_ms, 0) < ?3`,
     );
     const semantic = this.database.prepare(
       'UPDATE vacancy_semantic SET published_ms = max(coalesce(published_ms, 0), ?2) WHERE id = ?1',
     );
+    let marked = 0;
     this.inTransaction(() => {
       for (const id of vacancyIds) {
-        index.run(id, nowMs);
-        semantic.run(id, nowMs);
+        const { changes } = index.run(id, nowMs, seenBeforeMs ?? Number.MAX_SAFE_INTEGER);
+        marked += Number(changes);
+        if (seenBeforeMs === undefined || changes) semantic.run(id, nowMs);
       }
     });
+    return marked;
   }
 
   reinstateExpired(vacancyIds: readonly string[]): number {
@@ -2248,48 +2251,27 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     return Number(result.changes) === 1;
   }
 
-  prune(knownSourceIds: readonly string[], oldestPublishedAt: string): void {
+  prune(knownSourceIds: readonly string[]): void {
     // Пустой или неполный список значит «источники не загрузились», а не
     // «всё чужое»: чистка неизвестных тогда пропускается (инцидент 12.11).
-    const report = prunePoolInBatches(
-      this.database,
-      knownSourceIds,
-      oldestPublishedAt,
-      this.pruneLimits(),
-    );
+    const report = prunePoolInBatches(this.database, knownSourceIds, this.pruneLimits());
     this.onWrite?.({ kind: 'prune', ...report });
   }
 
   /** То же, что `prune`, но отпускает цикл событий между транзакциями (B649-2). */
-  async pruneAsync(
-    knownSourceIds: readonly string[],
-    oldestPublishedAt: string,
-    control?: PruneControl,
-  ): Promise<void> {
+  async pruneAsync(knownSourceIds: readonly string[], control?: PruneControl): Promise<void> {
     const report = await prunePoolInBatchesAsync(
       this.database,
       knownSourceIds,
-      oldestPublishedAt,
       this.pruneLimits(),
       control,
     );
     this.onWrite?.({ kind: 'prune', ...report });
   }
 
-  async pruneClustersBeforeAsync(
-    oldestPublishedAt: string,
-    control?: PruneControl,
-  ): Promise<number> {
-    const cutoffMs = Date.parse(oldestPublishedAt);
-    if (!Number.isFinite(cutoffMs)) return 0;
-    const { clusters, report } = await pruneClustersInBatchesAsync(
-      this.database,
-      cutoffMs,
-      this.pruneLimits(),
-      control,
-    );
+  async pruneClusterKeysAsync(control?: PruneControl): Promise<void> {
+    const report = await pruneClusterKeysInBatchesAsync(this.database, this.pruneLimits(), control);
     this.onWrite?.({ kind: 'prune', ...report });
-    return clusters;
   }
 
   private pruneLimits(): PruneLimits {
@@ -3749,7 +3731,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   }
 
   /**
-   * Один шаг очистки сирот (B535). Пул чистится по возрасту и заменой среза,
+   * Один шаг очистки сирот (B535). Пул чистится по подтверждению и заменой среза,
    * а кластер и его карточка каталога оставались: карточка показывала вакансию,
    * которой у нас уже нет, и попадала в sitemap. Кластер удаляется, когда ни
    * одного его члена (`sourceId:externalId`, `sourceId:sourceUrl` или id
@@ -3877,21 +3859,9 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     this.database.prepare('DELETE FROM catalog_entries_seen WHERE cluster_id = ?').run(clusterId);
   }
 
-  pruneClustersBefore(oldestPublishedAt: string): number {
-    const cutoffMs = Date.parse(oldestPublishedAt);
-    if (!Number.isFinite(cutoffMs)) return 0;
-    // `cluster_json` can be hundreds of thousands of rows. Parsing JSON in a
-    // synchronous startup statement blocks Fastify's event loop for minutes.
-    // `updated_at` is a cheap numeric snapshot freshness guard; exact
-    // lastSeenAt reconciliation belongs to the bounded maintenance pass, never
-    // to the readiness path.
-    const { clusters, report } = pruneClustersInBatches(
-      this.database,
-      cutoffMs,
-      this.pruneLimits(),
-    );
+  pruneClusterKeys(): void {
+    const report = pruneClusterKeysInBatches(this.database, this.pruneLimits());
     this.onWrite?.({ kind: 'prune', ...report });
-    return clusters;
   }
 
   upsertCluster(cluster: VacancyCluster): void {

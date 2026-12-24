@@ -11,7 +11,7 @@ export const ES_CURRICULUM_INGLES: LocalizedGuide = {
   h1: 'Currículum en inglés: adaptar, no traducir',
   crumb: 'Currículum en inglés',
   eyebrow: 'Currículum',
-  lead: 'Un currículum traducido palabra por palabra se entiende, pero deja dudas: qué título es ese, qué hacía la empresa, cuánto inglés hablas de verdad.',
+  lead: 'Un currículum en inglés traducido palabra por palabra se entiende, pero deja dudas: qué título es ese, qué hacía la empresa, cuánto inglés hablas de verdad.',
   short: {
     text: 'Averigua si te piden un CV británico o un résumé de Estados Unidos. Quita foto, edad, estado civil y DNI. Explica tus títulos con una línea en inglés y añade qué hacía cada empresa. Empieza cada logro con un verbo en pasado y pon tu nivel de inglés real, porque la entrevista lo va a comprobar.',
     table: {
@@ -27,7 +27,7 @@ export const ES_CURRICULUM_INGLES: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Ver qué pide una oferta en inglés',
     href: '/signup',
@@ -47,7 +47,7 @@ export const ES_CURRICULUM_INGLES: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'En Estados Unidos la agencia de igualdad en el empleo dice que la empresa no debería pedir fotografía a quien se presenta. Si la envías tú, pones al reclutador en un aprieto.',
+          text: 'En Estados Unidos la agencia de igualdad en el empleo dice que la empresa no debería pedir fotografía a los candidatos. Si la envías tú, pones al reclutador en un aprieto.',
           sourceIds: ['eeoc'],
         },
         {

@@ -11,7 +11,7 @@ export const PT_BR_LINKEDIN: LocalizedGuide = {
   h1: 'LinkedIn para conseguir emprego',
   crumb: 'LinkedIn',
   eyebrow: 'Plataformas',
-  lead: 'Você não precisa virar criador de conteúdo. Um perfil claro, uma busca salva e cinco mensagens por semana já movimentam.',
+  lead: 'Para conseguir emprego pelo LinkedIn, você não precisa virar criador de conteúdo. Um perfil claro, uma busca salva e cinco mensagens por semana já movimentam a busca.',
   short: {
     text: 'Ponha no título o cargo que você procura e a sua especialidade. Escreva resultados na experiência. Salve uma busca de vagas e abra as novas no mesmo dia. Depois de se candidatar, escreva para alguém da área com uma pergunta curta. Se está empregado, avise só os recrutadores.',
     table: {
@@ -26,7 +26,7 @@ export const PT_BR_LINKEDIN: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Preparar o currículo antes de se candidatar',
     href: '/signup',
@@ -71,7 +71,7 @@ export const PT_BR_LINKEDIN: LocalizedGuide = {
     },
     {
       id: 'busca',
-      title: 'Uma busca de vagas que não afoga',
+      title: 'Uma busca de vagas sem excesso de resultados',
       symptom: 'Aparecem 800 resultados e metade não serve.',
       blocks: [
         {
@@ -91,7 +91,7 @@ export const PT_BR_LINKEDIN: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Ignore o número de candidatos. Ele conta gente que clicou e não terminou, e não diz quantas pessoas cumprem os requisitos.',
+          text: 'Ignore o número de candidatos. Ele pode incluir gente que clicou e não terminou, e não diz quantas pessoas cumprem os requisitos.',
         },
       ],
       action: {
@@ -131,7 +131,7 @@ export const PT_BR_LINKEDIN: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Relato de desemprego com pedido de curtida traz apoio e pouca vaga. Se fizer, diga o cargo, a cidade e o que você sabe fazer, para quem quiser indicar conseguir.',
+          text: 'Relato de desemprego com pedido de curtida traz apoio e pouca vaga. Se fizer, diga o cargo, a cidade e o que você sabe fazer, para que quem quiser indicar você consiga.',
         },
       ],
     },
@@ -152,7 +152,7 @@ export const PT_BR_LINKEDIN: LocalizedGuide = {
         'Se você quer vaga fora ou em multinacional, crie a segunda versão do perfil nas configurações de idioma.',
     },
     {
-      question: 'Conexão com desconhecido é estranho?',
+      question: 'É estranho adicionar desconhecidos?',
       answer: 'É comum. Diga em uma frase por que está adicionando a pessoa.',
     },
   ],

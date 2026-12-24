@@ -25,11 +25,11 @@ export const FR_PARLEZ_MOI_DE_VOUS: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-17',
-  updatedAt: '2026-12-17',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'S’entraîner à un entretien avec l’IA',
     href: '/signup',
-    note: 'Avec les formules payantes. L’exercice ne prédit pas le résultat de l’entretien.',
+    note: 'Inclus dans les formules payantes.',
     signedIn: true,
   },
   sections: [

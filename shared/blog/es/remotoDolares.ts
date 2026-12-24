@@ -27,7 +27,7 @@ export const ES_REMOTO_DOLARES: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Encontrar vacantes remotas para tu perfil',
     href: '/signup',
@@ -105,7 +105,7 @@ export const ES_REMOTO_DOLARES: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Pacta en dólares y calcula tus gastos en moneda local con un tipo de cambio prudente. Si el peso se aprecia un diez por ciento, tu ingreso baja lo mismo.',
+          text: 'Pacta en dólares y calcula tus gastos en moneda local con un tipo de cambio prudente. Si el peso se aprecia un diez por ciento, tu ingreso en pesos baja casi en la misma proporción.',
         },
       ],
     },
@@ -121,7 +121,7 @@ export const ES_REMOTO_DOLARES: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'En Argentina, el Banco Central eliminó el tope anual de 36.000 dólares para que las personas humanas que cobran servicios del exterior no tengan que liquidarlos en el mercado de cambios. El dinero sí debe entrar en una cuenta local dentro de plazo.',
+          text: 'En Argentina, el Banco Central eliminó el tope anual de 36.000 dólares: las personas humanas que cobran servicios del exterior ya no tienen que liquidar esos cobros en el mercado de cambios, sea cual sea el importe. El dinero sí debe entrar en una cuenta local dentro de plazo.',
           sourceIds: ['bcra'],
         },
         {
@@ -171,7 +171,7 @@ export const ES_REMOTO_DOLARES: LocalizedGuide = {
     {
       question: '¿Qué es el W-8BEN?',
       answer:
-        'Un formulario de la administración fiscal de Estados Unidos con el que declaras que no eres residente fiscal allí. Te lo pide el cliente y no se envía dinero con él.',
+        'Un formulario de la administración fiscal de Estados Unidos con el que declaras que no eres residente fiscal allí. Te lo pide el cliente y no implica ningún pago.',
     },
     {
       question: '¿Es mejor cobrar por hora o por mes?',

@@ -69,7 +69,7 @@ export function createPageCurrency(deps: {
       return pricing.currencyFor(account, request.ip, now, remembered, language);
     }
     if (remembered) return remembered;
-    const found = pricing.guestCurrency(request.ip, language, now);
+    const found = pricing.guestCurrency(request.ip, language);
     if (found) {
       reply.setCookie(PRICE_COOKIE, signed(found, config.dataEncryptionKey), {
         path: '/',

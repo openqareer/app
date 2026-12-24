@@ -26,7 +26,7 @@ export const FR_QUESTIONS_ENTRETIEN: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Repérer ce que l’annonce ne dit pas',
     href: '/signup',
@@ -61,7 +61,7 @@ export const FR_QUESTIONS_ENTRETIEN: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Demandez la convention collective et la classification proposée. Avec les deux, vous pouvez vérifier le minimum salarial, la durée du préavis et les congés en plus.',
+          text: 'Demandez la convention collective et la classification proposée. Avec les deux, vous pouvez vérifier le minimum salarial, la durée du préavis et les congés supplémentaires.',
         },
         {
           kind: 'paragraph',

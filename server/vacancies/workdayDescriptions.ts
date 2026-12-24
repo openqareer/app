@@ -1,3 +1,4 @@
+import { addConfirmed, confirmCards, NOTHING_CONFIRMED, type Confirmed } from './bulkConfirm';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import { askCard, SERIES_CARDS, type SeriesAnswer, type SeriesFetch } from './cardSeries';
 import { askBulk, BulkQueue, type BulkAnswer, type BulkCard } from './bulkText';
@@ -132,6 +133,10 @@ export class WorkdayDescriptionBackfill {
   private readonly massFill: () => boolean;
   private readonly familyPerTick: number | undefined;
   private readonly bulkSize: number;
+  private readonly confirmPerTurn: number;
+  /** B911: доски, чья последняя пачка или проверка нашла живую карточку. */
+  private readonly listed = new Set<string>();
+  private confirmed = NOTHING_CONFIRMED;
   private readonly loopStallMs: () => number;
   private readonly maxInFlight: number;
   private readonly boardUrl: (sourceId: string) => string | undefined;
@@ -185,6 +190,7 @@ export class WorkdayDescriptionBackfill {
     this.massFill = options.massFill ?? (() => true);
     this.familyPerTick = options.familyPerTick;
     this.bulkSize = options.bulkSize ?? 0;
+    this.confirmPerTurn = options.confirmPerTurn ?? 0;
     this.loopStallMs = options.loopStallMs ?? (() => 0);
     this.maxInFlight = options.maxInFlight ?? Number.POSITIVE_INFINITY;
     this.threaded = options.maxInFlight !== undefined;
@@ -198,6 +204,7 @@ export class WorkdayDescriptionBackfill {
   async step(): Promise<WorkdayDescriptionReport> {
     const startedAt = this.now();
     const failures = new FailureLog();
+    this.confirmed = NOTHING_CONFIRMED;
     const { working, probes, lanes } = this.dueSources(startedAt);
     // B641 10.11: выборка площадки без текста — до 100 мс; 147 площадок подряд
     // держали цикл событий до 8 с. Каждая площадка начинается в своём обороте.
@@ -237,6 +244,7 @@ export class WorkdayDescriptionBackfill {
       ...failures.report(familyOf),
       ...this.gateReport(),
       ...(lanes ? { lanes } : {}),
+      ...(this.confirmed.checked > 0 ? { confirm: this.confirmed } : {}),
       requested: flat.length,
       loaded: flat.filter((o) => o === 'loaded').length,
       gone: flat.filter((o) => o === 'gone').length,
@@ -414,7 +422,8 @@ export class WorkdayDescriptionBackfill {
     // Решается один раз: карточку могут открыть, пока читается очередь.
     const inSeries = this.takesSeries(sourceId, source);
     const batch = await this.nextBatch(sourceId, source, inSeries);
-    if (batch.length === 0) {
+    const confirms = this.confirms(source);
+    if (batch.length === 0 && !(confirms && this.bulkQueue.awaiting(sourceId).length > 0)) {
       this.idle.add(sourceId);
       this.nextDueAt.set(sourceId, this.now() + this.idlePauseMs());
       return [];
@@ -422,7 +431,9 @@ export class WorkdayDescriptionBackfill {
     this.idle.delete(sourceId);
     if (source?.anySite) return this.stepSite(sourceId, source, batch[0]!, interval, failures);
     let outcomes: Outcome[];
-    if (source?.bulk && batch.length > 1) {
+    if (confirms) {
+      outcomes = await this.stepListed(sourceId, source!, batch, failures);
+    } else if (source?.bulk && batch.length > 1) {
       outcomes = await this.loadBulk(sourceId, source, batch, failures);
     } else if (source && host && inSeries) {
       outcomes = await this.loadSeries(sourceId, source, batch, failures);
@@ -434,6 +445,84 @@ export class WorkdayDescriptionBackfill {
     }
     this.settlePace(sourceId, source, host ?? sourceId, outcomes, failures);
     return outcomes;
+  }
+
+  private confirms(source: DetailTextSource | undefined): boolean {
+    return this.confirmPerTurn > 0 && this.bulkSize > 1 && source?.bulk?.verdict !== undefined;
+  }
+
+  /** B911: пачка, а за ней в том же ходу — одиночные запросы о пропавших из неё. */
+  private async stepListed(
+    sourceId: string,
+    source: DetailTextSource,
+    batch: readonly UnifiedVacancy[],
+    failures: FailureLog,
+  ): Promise<Outcome[]> {
+    // Одна карточка списком не спрашивается: упавшая «пачка» из одной вставала бы в голову вечно.
+    const single = batch.length === 1 ? batch : [];
+    // Новая пачка даёт новое доказательство; остаток прошлой проверяется с её доказательством.
+    if (batch.length > 1) this.listed.delete(sourceId);
+    const outcomes = batch.length > 1 ? await this.loadBulk(sourceId, source, batch, failures) : [];
+    if (outcomes.includes('throttled') || outcomes.includes('offline')) return outcomes;
+    const waiting = this.bulkQueue.takeConfirm(sourceId, this.confirmPerTurn - single.length);
+    const cards = [...single, ...waiting];
+    if (cards.length === 0) return outcomes;
+    const answers = await confirmCards({
+      sourceId,
+      source,
+      cards,
+      fetchDetail: this.fetchDetail,
+      pause: () => this.sleep(this.delayMs),
+    });
+    for (const card of answers.rest) this.bulkQueue.awaitConfirm(sourceId, card);
+    const applied = this.applyConfirmed(sourceId, answers.confirmed, failures);
+    return [...outcomes, ...applied, ...(answers.stopped ? [answers.stopped] : [])];
+  }
+
+  /**
+   * Пустота подтверждает снятие, только если площадка в этом ходу кого-то назвала: иначе она могла
+   * переехать или сломался запрос. Неясные и удержанные уходят из очереди на срок «текста нет» —
+   * отметка живёт в базе и переживает перезапуск.
+   */
+  private applyConfirmed(
+    sourceId: string,
+    confirmed: readonly Confirmed[],
+    failures: FailureLog,
+  ): Outcome[] {
+    if (confirmed.some((card) => card.verdict === 'open')) this.listed.add(sourceId);
+    const alive = this.listed.has(sourceId);
+    const outcomes: Outcome[] = [];
+    const deferred: UnifiedVacancy[] = [];
+    let held = 0;
+    for (const { vacancy, verdict, url, status, text } of confirmed) {
+      if (verdict === 'open') {
+        this.evidence.opened(sourceId, vacancy.id, this.now());
+        if (text) outcomes.push(this.store(failures, sourceId, vacancy, text));
+        else outcomes.push(...this.noteTextless(sourceId, [vacancy], failures));
+      } else if (verdict === 'closed' && alive) {
+        outcomes.push(this.expire(failures, vacancy.id, sourceId, status, url));
+      } else {
+        if (verdict === 'closed') held += 1;
+        deferred.push(vacancy);
+      }
+    }
+    this.confirmed = addConfirmed(this.confirmed, confirmed, held);
+    return [...outcomes, ...this.defer(sourceId, deferred, failures)];
+  }
+
+  private defer(
+    sourceId: string,
+    vacancies: readonly UnifiedVacancy[],
+    failures: FailureLog,
+  ): Outcome[] {
+    if (vacancies.length === 0) return [];
+    const kept =
+      this.pool.textAbsent !== undefined &&
+      this.write(failures, () => this.pool.textAbsent!(vacancies));
+    return vacancies.map(({ id }): Outcome => {
+      if (!kept) return this.fail(failures, id, sourceId, 'bad_body', this.maxAttempts);
+      return 'failed';
+    });
   }
 
   /** База занята: отметка повторится после следующей площадки. */
@@ -538,7 +627,8 @@ export class WorkdayDescriptionBackfill {
       ],
     );
     if (loaded.length > 0) return loaded;
-    // Новых карточек нет: черёд пропавших из списка, по одной.
+    // Новых карточек нет: черёд пропавших из списка — проверками хода или по одной.
+    if (this.confirms(source)) return [];
     const confirm = this.bulkQueue.nextConfirm(sourceId);
     return confirm ? [confirm] : [];
   }
@@ -675,6 +765,7 @@ export class WorkdayDescriptionBackfill {
       if (this.elapsed() - startedAt >= BULK_PARSE_MS) {
         rest.push(vacancy);
       } else if (read) {
+        this.listed.add(sourceId);
         // Карточка в ответе есть — площадка жива, даже если описания работодатель не дал.
         this.evidence.opened(sourceId, vacancy.id, this.now());
         const text = read();
@@ -685,7 +776,8 @@ export class WorkdayDescriptionBackfill {
       } else {
         // Нет в списке — ещё не «снята»: попытка засчитана, закроет только одиночный запрос.
         this.bulkQueue.awaitConfirm(sourceId, vacancy);
-        outcomes.push(this.fail(failures, vacancy.id, sourceId, 'not_listed'));
+        if (this.confirms(detailTextSourceFor(sourceId))) failures.add(sourceId, 'not_listed');
+        else outcomes.push(this.fail(failures, vacancy.id, sourceId, 'not_listed'));
       }
     }
     outcomes.push(...this.storeChunk(sourceId, found, failures));

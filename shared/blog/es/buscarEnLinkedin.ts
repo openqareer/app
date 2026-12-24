@@ -11,7 +11,7 @@ export const ES_BUSCAR_EN_LINKEDIN: LocalizedGuide = {
   h1: 'Buscar trabajo en LinkedIn: filtros, alertas y mensajes',
   crumb: 'Trabajo en LinkedIn',
   eyebrow: 'Búsqueda de empleo',
-  lead: 'En LinkedIn se pierde mucho tiempo mirando. Con tres búsquedas guardadas y dos mensajes bien escritos a la semana ya le sacas más partido que a una hora diaria de portada.',
+  lead: 'Al buscar trabajo en LinkedIn se pierde mucho tiempo mirando. Con tres búsquedas guardadas y dos mensajes bien escritos a la semana ya le sacas más partido que a una hora diaria de portada.',
   short: {
     text: 'Guarda tres búsquedas con nombres distintos del mismo puesto y activa una alerta para cada una. Filtra por fecha de publicación y mira solo lo nuevo. En las ofertas que de verdad te interesan, inscríbete y escribe además a alguien del equipo. Si trabajas, activa «Open to work» solo para técnicos de selección, sabiendo que no es infalible.',
     table: {
@@ -26,7 +26,7 @@ export const ES_BUSCAR_EN_LINKEDIN: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Reunir ofertas de varias webs en una lista',
     href: '/signup',
@@ -119,7 +119,7 @@ export const ES_BUSCAR_EN_LINKEDIN: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Funciona mejor quien haría de compañero o de jefe que el buzón general. Busca la empresa, entra en «Personas» y filtra por departamento.',
+          text: 'Funciona mejor escribir a quien sería tu compañero o tu jefe que al buzón general. Busca la empresa, entra en «Personas» y filtra por departamento.',
         },
         {
           kind: 'example',
@@ -158,7 +158,7 @@ export const ES_BUSCAR_EN_LINKEDIN: LocalizedGuide = {
     {
       question: '¿El marco verde perjudica?',
       answer:
-        'Hay opiniones para todo. Si no trabajas ahora, ahorra una pregunta. Si trabajas, la opción privada es la razonable.',
+        'Hay opiniones para todo. Si ahora no trabajas, te ahorra preguntas. Si trabajas, la opción privada es la razonable.',
     },
   ],
   sources: [

@@ -175,6 +175,13 @@ const CAPABILITY_CONSENT_HISTORY: readonly CapabilityConsentDocument[] = [
   },
 ];
 
+/** Действует прежняя редакция; неизвестная (новее этой страницы) прежней не считается. */
+export function isOlderConsent(capability: CandidateCapability, versionId: string): boolean {
+  return CAPABILITY_CONSENT_HISTORY.some(
+    (item) => item.capability === capability && item.versionId === versionId,
+  );
+}
+
 /** Текст принятой версии; неизвестная версия показывается действующим текстом. */
 export function capabilityConsentDocument(
   capability: CandidateCapability,

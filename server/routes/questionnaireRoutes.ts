@@ -341,14 +341,16 @@ export function questionnaireView(
 ): ApplicationQuestionnaire {
   const decision = deps.candidateStore.decisionProfileRepo.get(who.candidateId);
   const market = vacancyMarket(deps, who.vacancyId);
+  const snapshot = deps.candidateStore.getSnapshot(who.candidateId);
   return buildQuestionnaire({
+    languages: snapshot.resume?.draft.languages,
     vacancyId: who.vacancyId,
     workRights: decision?.workRights,
     vacancyCountry: countryOf(market),
     salaryMarket: market,
     ...vacancyLabel(deps, who.vacancyId),
     facts: profileFacts(deps, who, decision),
-    experience: profileWorkplaces(deps.candidateStore.getSnapshot(who.candidateId)),
+    experience: profileWorkplaces(snapshot),
     state: stored ? 'ready' : fallback.state,
     formUrl: stored?.formUrl ?? fallback.formUrl,
     questions: stored?.questions ?? [],

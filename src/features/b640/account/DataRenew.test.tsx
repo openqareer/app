@@ -40,12 +40,14 @@ vi.mock('./accountDeletionApi', () => ({
   requestAccountDeletion: vi.fn(),
 }));
 
-const accepted = (...versions: string[]) =>
+const accepted = (...versions: string[]) => records(versions, null);
+const revoked = (...versions: string[]) => records(versions, '2026-12-21T10:00:00.000Z');
+const records = (versions: string[], revokedAt: string | null) =>
   versions.map((version) => ({
     capability: 'actions_on_behalf',
     versionId: `actions_on_behalf-${version}`,
     grantedAt: '2026-12-20T10:00:00.000Z',
-    revokedAt: null,
+    revokedAt,
   }));
 
 let view: Mounted | null = null;
@@ -92,11 +94,13 @@ afterEach(() => {
 describe('«Обновить согласие» в строке «Отклики»', () => {
   it.each([
     ['не дано', []],
-    ['v1.1', ['v1.1']],
-    ['v1.3', ['v1.3']],
-    ['v1.3, а следом v1.2 из старого приложения', ['v1.3', 'v1.2']],
-  ])('кнопки нет: %s', async (_name, versions) => {
-    api.consents.mockResolvedValue(accepted(...versions));
+    ['v1.3', accepted('v1.3')],
+    ['v1.3, а следом v1.2 из старого приложения', accepted('v1.3', 'v1.2')],
+    ['v1.1 отозвана', revoked('v1.1')],
+    ['v1.2 отозвана', revoked('v1.2')],
+    ['редакция новее этой страницы', accepted('v9.9')],
+  ])('кнопки нет: %s', async (_name, consents) => {
+    api.consents.mockResolvedValue(consents);
     expect(renew(await open())).toBeNull();
   });
 
@@ -109,6 +113,24 @@ describe('«Обновить согласие» в строке «Отклики
     const root = await open();
     expect(renew(root)!.parentElement!.matches(place)).toBe(true);
     expect(root.querySelectorAll('.set-renew')).toHaveLength(1);
+  });
+
+  it.each(['v1.0', 'v1.1', 'v1.2'])('действует %s: согласие можно обновить', async (version) => {
+    api.consents.mockResolvedValue(accepted(version));
+    expect(renew(await open())).not.toBeNull();
+  });
+
+  it('согласие после отзыва даётся переключателем и обновлением не считается', async () => {
+    api.consents.mockResolvedValue(revoked('v1.1'));
+    const root = await open();
+    act(() => click(root.querySelector('[role="switch"][aria-label="Отклики"]')));
+    act(() => click(button(document.querySelector('.pf-dialog')!, 'Дать согласие')));
+    await settle();
+    expect(api.grant).toHaveBeenCalledExactlyOnceWith(
+      'actions_on_behalf',
+      'actions_on_behalf-v1.3',
+      { renew: false },
+    );
   });
 
   it('новое согласие только после текста; прежнее не отзывается, автоотклики идут, кнопка исчезает', async () => {
@@ -126,6 +148,7 @@ describe('«Обновить согласие» в строке «Отклики
     expect(api.grant).toHaveBeenCalledExactlyOnceWith(
       'actions_on_behalf',
       'actions_on_behalf-v1.3',
+      { renew: true },
     );
     expect(api.revoke).not.toHaveBeenCalled();
     expect(api.pause).not.toHaveBeenCalled();

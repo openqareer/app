@@ -27,7 +27,7 @@ export const DE_ARBEITSAGENTUR_JOBSUCHE: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Zusätzlich auf Karriereseiten suchen',
     href: '/signup',
@@ -53,7 +53,7 @@ export const DE_ARBEITSAGENTUR_JOBSUCHE: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Schritt 6 bringt oft am meisten. Arbeitgeber benennen gleiche Stellen verschieden, und wer nur einen Begriff eingibt, sieht einen Teil nie. Andere Bezeichnungen finden Sie im BERUFENET.',
+          text: 'Schritt 6 bringt oft am meisten. Arbeitgeber benennen gleiche Stellen verschieden, und wer nur einen Begriff eingibt, übersieht einen Teil der Angebote. Andere Bezeichnungen finden Sie im BERUFENET.',
           sourceIds: ['js'],
         },
       ],
@@ -148,7 +148,7 @@ export const DE_ARBEITSAGENTUR_JOBSUCHE: LocalizedGuide = {
         },
       ],
       action: {
-        label: 'Match-Wert für eine Stelle ansehen',
+        label: 'Übereinstimmung mit einer Stelle prüfen',
         href: '/signup',
         note: 'Sie sehen, welche Anforderungen Sie erfüllen und was fehlt, bevor Sie Zeit in eine Bewerbung stecken.',
         signedIn: true,

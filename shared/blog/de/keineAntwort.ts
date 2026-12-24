@@ -31,11 +31,11 @@ export const DE_KEINE_ANTWORT: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-17',
-  updatedAt: '2026-12-17',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Prüfen, welche Rollen Ihre Erfahrung belegt',
     href: '/signup',
-    note: 'Der Dienst liest Ihren Lebenslauf und vergleicht ihn mit Stellen. Er verspricht keine Einladung.',
+    note: 'Der Dienst liest Ihren Lebenslauf und vergleicht ihn mit offenen Stellen und deren Anforderungen.',
     signedIn: true,
   },
   sections: [
@@ -73,7 +73,7 @@ export const DE_KEINE_ANTWORT: LocalizedGuide = {
         },
       ],
       action: {
-        label: 'Lebenslauf in belegte Fakten überführen',
+        label: 'Lebenslauf für die Stelle anpassen',
         href: '/signup',
         note: 'Der Dienst erstellt angepasste Fassungen nur aus bestätigten Angaben.',
         signedIn: true,

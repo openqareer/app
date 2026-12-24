@@ -11,7 +11,7 @@ export const PT_BR_AVISO_PREVIO: LocalizedGuide = {
   h1: 'Aviso prévio: trabalhado, indenizado e quantos dias',
   crumb: 'Aviso prévio',
   eyebrow: 'Direitos',
-  lead: 'O mês do aviso é também o melhor mês para procurar emprego: você ainda recebe, tem horário livre garantido e pode dizer que está empregado.',
+  lead: 'O mês do aviso prévio é também o melhor mês para procurar emprego: você ainda recebe, tem horário livre garantido e pode dizer que está empregado.',
   short: {
     text: 'Se a empresa dispensa, o aviso é de 30 dias mais três por ano completo de casa, até 90. Trabalhado, você sai duas horas antes todo dia ou falta sete dias corridos no fim, sem desconto. Indenizado, você sai na hora e recebe o período em dinheiro. Se é você quem pede, são 30 dias.',
     table: {
@@ -28,7 +28,7 @@ export const PT_BR_AVISO_PREVIO: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Usar o aviso para achar a próxima vaga',
     href: '/signup',

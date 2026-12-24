@@ -7,11 +7,11 @@ export const PT_BR_PRETENSAO_SALARIAL: LocalizedGuide = {
   slug: 'pretensao-salarial-o-que-responder',
   title: 'Pretensão salarial: o que responder na candidatura',
   description:
-    'Como definir sua faixa salarial, o que responder no formulário e na entrevista, a diferença entre CLT e PJ e frases prontas para adaptar.',
+    'Como definir sua pretensão salarial, o que responder no formulário e na entrevista, a diferença entre CLT e PJ e frases prontas para adaptar.',
   h1: 'Pretensão salarial: o que responder sem se prejudicar',
   crumb: 'Pretensão salarial',
   eyebrow: 'Salário',
-  lead: 'A pergunta assusta porque parece que um número errado elimina você. Com uma faixa preparada antes, a resposta vira uma frase curta.',
+  lead: 'A pergunta sobre pretensão salarial assusta porque parece que um número errado elimina você. Com uma faixa preparada antes, a resposta vira uma frase curta.',
   short: {
     text: 'Pesquise o que o mercado paga para o cargo, a cidade e o nível, defina o mínimo que você aceita e responda com uma faixa. Deixe claro se o valor é bruto e se é CLT ou PJ, porque os dois não se comparam diretamente. Diga que a faixa pode ser conversada conforme o pacote.',
     table: {
@@ -29,11 +29,11 @@ export const PT_BR_PRETENSAO_SALARIAL: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-17',
-  updatedAt: '2026-12-17',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Ver quais vagas combinam com seu perfil',
     href: '/signup',
-    note: 'O serviço compara seu currículo com vagas e mostra o que falta. Ele não promete salário nem contratação.',
+    note: 'O serviço compara seu currículo com vagas e mostra o que falta.',
     signedIn: true,
   },
   sections: [

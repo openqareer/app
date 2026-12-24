@@ -27,11 +27,11 @@ export const ES_PUNTOS_FUERTES: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Ensayar la respuesta con tu oferta',
     href: '/signup',
-    note: 'En los planes de pago hay entrevistas de práctica con IA. Te dan comentarios y no adivinan el resultado.',
+    note: 'En los planes de pago puedes ensayar en entrevistas de práctica con IA.',
     signedIn: true,
   },
   sections: [
@@ -174,7 +174,7 @@ export const ES_PUNTOS_FUERTES: LocalizedGuide = {
       action: {
         label: 'Encontrar hechos en tu experiencia',
         href: '/signup',
-        note: 'El asesor con IA te pregunta por situaciones concretas de tu trabajo. En el plan gratuito tienes tres conversaciones.',
+        note: 'El coach de IA te pregunta por situaciones concretas de tu trabajo. En el plan gratuito tienes tres conversaciones al mes.',
         signedIn: true,
       },
     },

@@ -137,7 +137,7 @@ describe('SqliteVacancyPoolStore', () => {
     ]);
     store.saveSourceState({ sourceId: 'src', itemsFoundTotal: 1, itemsActiveTotal: 1 });
 
-    store.prune([], '2026-08-01T00:00:00.000Z');
+    store.prune([]);
 
     expect(store.loadVacancies()).toHaveLength(1);
     expect(store.loadSourceStates()).toHaveLength(1);

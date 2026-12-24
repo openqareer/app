@@ -5,11 +5,10 @@ import { DatabaseSync, type StatementSync } from 'node:sqlite';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   PrunePassStopped,
-  pruneClustersInBatchesAsync,
+  pruneClusterKeysInBatchesAsync,
   prunePoolInBatchesAsync,
 } from './poolPruneBatches';
 import { SqliteVacancyPoolStore, type PoolWriteEvent } from './sqliteVacancyPoolStore';
-import { STALE_CLUSTERS_SQL } from './poolPruneBatches';
 
 const directories: string[] = [];
 const stores: SqliteVacancyPoolStore[] = [];
@@ -109,7 +108,7 @@ describe('pool prune at worker start (PRB-041: one transaction held the write lo
     seedOrphanIndex(seed, 3);
     const inTransaction = watchReads(store);
 
-    store.prune(['board'], '2026-08-01T00:00:00.000Z');
+    store.prune(['board']);
 
     expect(inTransaction.length).toBeGreaterThan(0);
     expect(inTransaction.every((flag) => !flag)).toBe(true);
@@ -119,7 +118,7 @@ describe('pool prune at worker start (PRB-041: one transaction held the write lo
     const { store, events, seed } = openStore({ writeChunkSize: 10 });
     seedPool(seed, 'gone', 25, 'g');
 
-    store.prune(['board'], '2026-08-01T00:00:00.000Z');
+    store.prune(['board']);
 
     expect(countOf(seed, 'vacancy_pool')).toBe(0);
     expect(pruneReports(events)).toEqual([
@@ -131,7 +130,7 @@ describe('pool prune at worker start (PRB-041: one transaction held the write lo
     const { store, events, seed } = openStore({ writeBudgetMs: 0 });
     seedPool(seed, 'gone', 4, 'g');
 
-    store.prune(['board'], '2026-08-01T00:00:00.000Z');
+    store.prune(['board']);
 
     expect(pruneReports(events)[0]).toMatchObject({ removed: 4, transactions: 4 });
   });
@@ -157,12 +156,12 @@ describe('pool prune at worker start (PRB-041: one transaction held the write lo
       return statement;
     }) as DatabaseSync['prepare'];
 
-    store.prune(['board'], '2026-08-01T00:00:00.000Z');
+    store.prune(['board']);
 
     expect(countOf(seed, 'vacancy_pool_index')).toBe(1);
   });
 
-  it('removes clusters and orphan keys the same way and returns the cluster count', () => {
+  it('removes orphan keys the same way and keeps clusters of any age (B878)', () => {
     const { store, events, seed } = openStore({ writeChunkSize: 2 });
     const cluster = seed.prepare(
       `INSERT INTO vacancy_clusters (id, fingerprint, title, company, cluster_json, items_count, updated_at)
@@ -173,20 +172,18 @@ describe('pool prune at worker start (PRB-041: one transaction held the write lo
       .prepare(`INSERT INTO vacancy_cluster_keys (kind, key, cluster_id) VALUES ('k', ?, 'lost')`)
       .run('a');
 
-    const removed = store.pruneClustersBefore('2026-08-01T00:00:00.000Z');
+    store.pruneClusterKeys();
 
-    expect(removed).toBe(3);
-    expect(countOf(seed, 'vacancy_clusters')).toBe(0);
+    expect(countOf(seed, 'vacancy_clusters')).toBe(3);
     expect(countOf(seed, 'vacancy_cluster_keys')).toBe(0);
-    expect(pruneReports(events)[0]).toMatchObject({ scope: 'clusters', removed: 4 });
-    expect(pruneReports(events)[0]?.transactions).toBeGreaterThanOrEqual(3);
+    expect(pruneReports(events)[0]).toMatchObject({ scope: 'clusters', removed: 1 });
   });
 
   it('still retires at most one bounded portion per pass', () => {
     const { store, seed } = openStore();
     seedPool(seed, 'gone', 1001, 'g');
 
-    store.prune(['board'], '2026-08-01T00:00:00.000Z');
+    store.prune(['board']);
 
     expect(countOf(seed, 'vacancy_pool')).toBe(1);
   });
@@ -212,7 +209,7 @@ describe('B643 side tables follow the pool', () => {
       .run(Date.now());
     seedPool(seed, 'board', 1, 'kept');
     seed.prepare(`UPDATE vacancy_pool SET id='kept' WHERE id='kept0'`).run();
-    store.prune(['board'], '2026-08-01T00:00:00.000Z');
+    store.prune(['board']);
     expect(seed.prepare('SELECT vacancy_id FROM vacancy_company').all()).toEqual([
       { vacancy_id: 'kept' },
     ]);
@@ -230,7 +227,7 @@ describe('prune with more known sources than SQLite variables (prod 12.11: too m
     seedPool(seed, 'ats:company-39999', 2, 'k');
     seedPool(seed, 'board', 2, 'b');
     seedPool(seed, 'gone', 3, 'g');
-    store.prune(manySources(['board']), '2026-01-01T00:00:00.000Z');
+    store.prune(manySources(['board']));
     const left = seed
       .prepare('SELECT source_id AS s, count(*) AS n FROM vacancy_pool GROUP BY s ORDER BY s')
       .all();
@@ -245,7 +242,7 @@ describe('prune with more known sources than SQLite variables (prod 12.11: too m
     seedPool(seed, 'gone', 3, 'g');
     seed.prepare('INSERT INTO vacancy_source_state (source_id) VALUES (?)').run('gone');
     const longest = watchDeletes(store);
-    store.prune(manySources([]), '2026-01-01T00:00:00.000Z');
+    store.prune(manySources([]));
     expect(countOf(seed, 'vacancy_pool')).toBe(0);
     expect(countOf(seed, 'vacancy_source_state')).toBe(0);
     expect(longest).toHaveLength(4);
@@ -261,7 +258,7 @@ describe('prune with more known sources than SQLite variables (prod 12.11: too m
     const longest = watchDeletes(store);
     const left = [1_301, 301, 1, 1];
     for (const rows of left) {
-      store.prune(manySources([]), '2026-01-01T00:00:00.000Z');
+      store.prune(manySources([]));
       expect(countOf(seed, 'vacancy_pool')).toBe(rows);
     }
     expect(Math.max(...longest)).toBeLessThan(2_000);
@@ -274,14 +271,14 @@ describe('prune with more known sources than SQLite variables (prod 12.11: too m
       if (sql.startsWith('SELECT rowid AS key FROM vacancy_pool'))
         seed.exec("UPDATE vacancy_pool SET source_id = 'board' WHERE id = 'g0'");
     });
-    store.prune(manySources(['board']), '2026-01-01T00:00:00.000Z');
+    store.prune(manySources(['board']));
     expect(seed.prepare('SELECT id FROM vacancy_pool').all()).toEqual([{ id: 'g0' }]);
   });
 
   it('removes nothing when the known list is empty', () => {
     const { store, seed } = openStore();
     seedPool(seed, 'board', 2, 'b');
-    store.prune([], '2026-01-01T00:00:00.000Z');
+    store.prune([]);
     expect(countOf(seed, 'vacancy_pool')).toBe(2);
   });
 
@@ -293,11 +290,11 @@ describe('prune with more known sources than SQLite variables (prod 12.11: too m
       state.run(id);
       seedPool(seed, id, 1, `${id}-`);
     });
-    store.prune(ids.slice(0, 5), '2026-01-01T00:00:00.000Z');
+    store.prune(ids.slice(0, 5));
     expect(countOf(seed, 'vacancy_pool')).toBe(10);
     expect(countOf(seed, 'vacancy_source_state')).toBe(10);
     expect(pruneReports(events).at(-1)?.unknownSkipped).toEqual({ known: 5, stateSources: 10 });
-    store.prune(ids, '2026-01-01T00:00:00.000Z');
+    store.prune(ids);
     expect(countOf(seed, 'vacancy_pool')).toBe(10);
   });
 
@@ -312,7 +309,7 @@ describe('prune after readiness yields between transactions (B649-2)', () => {
     const { store, events, seed } = openStore({ writeChunkSize: 10 });
     seedPool(seed, 'gone', 25, 'g');
     const turns: number[] = [];
-    const pending = store.pruneAsync(['board'], '2026-08-01T00:00:00.000Z');
+    const pending = store.pruneAsync(['board']);
     // Отдельные макрозадачи между транзакциями: цикл событий получает ход.
     for (let n = 0; n < 3; n += 1) {
       await new Promise((resolve) => setImmediate(resolve));
@@ -330,7 +327,7 @@ describe('prune after readiness yields between transactions (B649-2)', () => {
     const { store, seed } = openStore({ writeChunkSize: 10 });
     seedPool(seed, 'gone', 25, 'g');
     const startedAt = performance.now();
-    await store.pruneAsync(['board'], '2026-08-01T00:00:00.000Z', { pauseMs: 25 });
+    await store.pruneAsync(['board'], { pauseMs: 25 });
     expect(countOf(seed, 'vacancy_pool')).toBe(0);
     // Three transactions, a pause after each step boundary: at least two pauses.
     expect(performance.now() - startedAt).toBeGreaterThanOrEqual(45);
@@ -340,7 +337,7 @@ describe('prune after readiness yields between transactions (B649-2)', () => {
     const { store, seed } = openStore({ writeChunkSize: 10 });
     seedPool(seed, 'gone', 25, 'g');
     let steps = 0;
-    const pending = store.pruneAsync(['board'], '2026-08-01T00:00:00.000Z', {
+    const pending = store.pruneAsync(['board'], {
       shouldStop: () => {
         steps += 1;
         return steps > 1;
@@ -358,57 +355,31 @@ describe('prune after readiness yields between transactions (B649-2)', () => {
       state.run(id);
       seedPool(seed, id, 1, `${id}-`);
     });
-    await store.pruneAsync(ids.slice(0, 5), '2026-01-01T00:00:00.000Z');
+    await store.pruneAsync(ids.slice(0, 5));
     expect(countOf(seed, 'vacancy_pool')).toBe(10);
     expect(pruneReports(events).at(-1)?.unknownSkipped).toEqual({ known: 5, stateSources: 10 });
   });
 
-  it('prunes clusters the same way', async () => {
+  it('prunes cluster keys the same way', async () => {
     const { store, seed } = openStore();
-    seed
-      .prepare(
-        `INSERT INTO vacancy_clusters (id, fingerprint, title, company, cluster_json, items_count, updated_at)
-         VALUES ('old', 'old', 't', 'c', '{}', 1, 0)`,
-      )
-      .run();
-    expect(await store.pruneClustersBeforeAsync('2026-01-01T00:00:00.000Z')).toBe(1);
+    seed.exec(`INSERT INTO vacancy_cluster_keys (kind, key, cluster_id) VALUES ('k', 'a', 'lost')`);
+    await store.pruneClusterKeysAsync();
+    expect(countOf(seed, 'vacancy_cluster_keys')).toBe(0);
   });
 });
 
-describe('cluster prune reads stale clusters by the freshness index (B759: 919 000 clusters read 160 s a pass)', () => {
-  function seedClusters(seed: DatabaseSync, stale: number, fresh: number): void {
+describe('cluster keys without a cluster (B759)', () => {
+  function seedClusters(seed: DatabaseSync, count: number): void {
     const insert = seed.prepare(
       `INSERT INTO vacancy_clusters (id, fingerprint, title, company, cluster_json, items_count, updated_at)
-       VALUES (?, ?, 't', 'c', '{}', 1, ?)`,
+       VALUES (?, ?, 't', 'c', '{}', 1, 1)`,
     );
-    for (let index = 0; index < fresh; index += 1) insert.run(`f${index}`, `f${index}`, Date.now());
-    for (let index = 0; index < stale; index += 1) insert.run(`s${index}`, `s${index}`, index);
+    for (let index = 0; index < count; index += 1) insert.run(`f${index}`, `f${index}`);
   }
 
-  it('finds stale clusters through vacancy_clusters_freshness, not a scan of the table', () => {
+  it('drops orphan keys window by window, never one read of all keys', async () => {
     const { seed } = openStore();
-    const plan = seed
-      .prepare(`EXPLAIN QUERY PLAN ${STALE_CLUSTERS_SQL}`)
-      .all(Date.parse('2026-01-01'), 1000)
-      .map((row) => String((row as { detail: string }).detail));
-    expect(plan.join(' ')).toMatch(/USING (COVERING )?INDEX vacancy_clusters_freshness/);
-    expect(plan.join(' ')).not.toMatch(/SCAN vacancy_clusters/);
-  });
-
-  it('removes every stale cluster portion by portion and leaves fresh ones', async () => {
-    const { seed } = openStore();
-    seedClusters(seed, 2_500, 40);
-    const { clusters } = await pruneClustersInBatchesAsync(seed, Date.parse('2026-01-01'), {
-      chunkRows: 500,
-      budgetMs: 1000,
-    });
-    expect(clusters).toBe(2_500);
-    expect(countOf(seed, 'vacancy_clusters')).toBe(40);
-  });
-
-  it('drops keys of removed clusters and orphan keys window by window, never one read of all keys', async () => {
-    const { seed } = openStore();
-    seedClusters(seed, 3, 5);
+    seedClusters(seed, 5);
     const key = seed.prepare(
       'INSERT INTO vacancy_cluster_keys (kind, key, cluster_id) VALUES (?, ?, ?)',
     );
@@ -421,7 +392,7 @@ describe('cluster prune reads stale clusters by the freshness index (B759: 919 0
       if (/vacancy_cluster_keys/.test(sql) && /^\s*SELECT/i.test(sql)) reads.push(sql);
       return prepare(sql);
     }) as DatabaseSync['prepare'];
-    await pruneClustersInBatchesAsync(seed, Date.parse('2026-01-01'), {
+    await pruneClusterKeysInBatchesAsync(seed, {
       chunkRows: 100,
       budgetMs: 1000,
       keyWindowRows: 4,
@@ -432,26 +403,25 @@ describe('cluster prune reads stale clusters by the freshness index (B759: 919 0
       .all()
       .map((row) => (row as { id: string }).id);
     expect(left).toEqual(['f0', 'f1', 'f2', 'f3', 'f4']);
-    // 33 key rows in windows of 4 distinct clusters: many bounded reads, no LEFT JOIN over all keys.
+    // 30 key rows in windows of 4 distinct clusters: many bounded reads, no LEFT JOIN over all keys.
     expect(reads.length).toBeGreaterThan(5);
     expect(reads.some((sql) => /LEFT JOIN/i.test(sql))).toBe(false);
   });
 
-  it('nothing stale — one indexed read and no transaction', async () => {
+  it('no orphan keys — no transaction', async () => {
     const { seed } = openStore();
-    seedClusters(seed, 0, 30);
-    const { clusters, report } = await pruneClustersInBatchesAsync(seed, Date.parse('2026-01-01'), {
+    seedClusters(seed, 30);
+    const report = await pruneClusterKeysInBatchesAsync(seed, {
       chunkRows: 100,
       budgetMs: 1000,
     });
-    expect(clusters).toBe(0);
     expect(report.transactions).toBe(0);
     expect(countOf(seed, 'vacancy_clusters')).toBe(30);
   });
 });
 
 describe('B901: невиденные записи ищутся окнами по источникам', () => {
-  const known = Array.from({ length: 2_500 }, (_, index) => `src-company-site-c${index}`);
+  const known = Array.from({ length: 2_500 }, (_, index) => `ats-greenhouse-c${index}`);
 
   function seedUnseen(seed: DatabaseSync, sourceId: string, id: string): void {
     seedPool(seed, sourceId, 1, id);
@@ -461,6 +431,14 @@ describe('B901: невиденные записи ищутся окнами по
          VALUES (?, ?, ?, ?, 1, '', '', 0)`,
       )
       .run(`${id}0`, sourceId, Date.now(), Date.now() - 40 * 86_400_000);
+    // B941: снимается только подтверждённое — доску после этого прочли целиком.
+    seed
+      .prepare(
+        `INSERT INTO company_placement
+           (placement_id, type, priority, source_id, last_full_read_at, discovered_by, updated_at)
+         VALUES (?1, 'ats', 1, ?1, ?2, 'test', ?2)`,
+      )
+      .run(sourceId, Date.now());
   }
 
   it('снимает записи из первого и последнего окна, не разбирая весь список одним запросом', () => {
@@ -480,7 +458,7 @@ describe('B901: невиденные записи ищутся окнами по
       }) as StatementSync['all'];
       return statement;
     }) as DatabaseSync['prepare'];
-    store.prune(known, '2026-01-01T00:00:00.000Z');
+    store.prune(known);
     expect(countOf(seed, 'vacancy_pool')).toBe(0);
     expect(lists).toEqual([1_000, 1_000, 500]);
   });
@@ -488,7 +466,6 @@ describe('B901: невиденные записи ищутся окнами по
 
 describe('B901: сироты ищутся окнами по rowid и переживают перезапуск', () => {
   const limits = { chunkRows: 10, budgetMs: 100, orphanWindowRows: 1 };
-  const old = '2026-01-01T00:00:00.000Z';
 
   /** Нижние границы окон поиска сирот индекса. */
   function watchWindows(database: DatabaseSync): number[] {
@@ -512,21 +489,21 @@ describe('B901: сироты ищутся окнами по rowid и переж�
     seedOrphanIndex(seed, 40);
     const windows = watchWindows(seed);
     await expect(
-      prunePoolInBatchesAsync(seed, ['board'], old, limits, {
+      prunePoolInBatchesAsync(seed, ['board'], limits, {
         shouldStop: () => windows.length >= 25,
       }),
     ).rejects.toBeInstanceOf(PrunePassStopped);
     expect(countOf(seed, 'vacancy_pool_index')).toBeGreaterThan(0);
 
     const before = windows.length;
-    await prunePoolInBatchesAsync(seed, ['board'], old, limits);
+    await prunePoolInBatchesAsync(seed, ['board'], limits);
 
     expect(windows[before]).toBeGreaterThanOrEqual(20);
     expect(countOf(seed, 'vacancy_pool_index')).toBe(0);
     // Дошедший до конца начинает следующий круг сначала.
     const next = windows.length;
     seedOrphanIndex(seed, 1);
-    await prunePoolInBatchesAsync(seed, ['board'], old, limits);
+    await prunePoolInBatchesAsync(seed, ['board'], limits);
     expect(windows[next]).toBe(0);
     expect(countOf(seed, 'vacancy_pool_index')).toBe(0);
   });
