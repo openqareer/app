@@ -1,9 +1,9 @@
-import type { BoardLinkTicker } from '../companyDirectory/boardLinks/boardLinkBackfill';
+import type { CompanySourceTicker } from '../companyDirectory/companySources/companySourceBackfill';
 import type { AggregatorCompanyTicker } from '../companyDirectory/placement/aggregatorBackfill';
 import type { PlacementBackfillTicker } from '../companyDirectory/placement/placementBackfill';
 import type { CareersPruneTicker } from '../companyDirectory/siteDiscovery/careersPrune';
 
-export type { BoardLinkTicker };
+export type { CompanySourceTicker };
 
 export interface PlacementPart {
   readonly ticker: { tick(): unknown };
@@ -14,7 +14,7 @@ const MESSAGES = [
   'company-placement-pass',
   'aggregator-company-pass',
   'careers-prune-pass',
-  'board-link-pass',
+  'company-source-pass',
 ];
 
 /**
@@ -26,7 +26,7 @@ export function nextPlacementPart(
     PlacementBackfillTicker | undefined,
     AggregatorCompanyTicker | undefined,
     CareersPruneTicker | undefined,
-    BoardLinkTicker | undefined,
+    CompanySourceTicker | undefined,
   ],
   turn: number,
 ): PlacementPart | undefined {

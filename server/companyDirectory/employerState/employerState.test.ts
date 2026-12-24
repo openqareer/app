@@ -1,24 +1,37 @@
-import type { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
-import {
-  openBoardLinkDb,
-  addSecondCard,
-  type BoardLinkTestDb,
-} from '../boardLinks/boardLinkTestDb';
-import { BoardLinkBackfill } from '../boardLinks/boardLinkBackfill';
 import { atsBoardSourceId } from '../../vacancies/atsBoardAdapters';
-import { boardSourceIdSql, EMPLOYER_STATES, employerStateSql } from './employerStateSql';
+import { CompanySourceBackfill } from '../companySources/companySourceBackfill';
+import {
+  addOwnSource,
+  openCompanySourceDb,
+  type CompanySourceTestDb,
+} from '../companySources/companySourceTestDb';
+import {
+  BOARD_PLATFORMS,
+  CLOSED_PLATFORMS,
+  PLATFORM_READERS,
+} from '../companySources/platformReaders';
 import { readEmployerState } from './employerState';
+import { EMPLOYER_STATES } from './employerStates';
+import { boardSourceIdSql, EMPLOYER_STATE_SQL } from './employerStateSql';
 
-const stateOf = (t: BoardLinkTestDb, key: string): string | undefined =>
+const stateOf = (t: CompanySourceTestDb, key: string): string | undefined =>
   readEmployerState(t.db, key)?.state;
 
-function link(db: DatabaseSync): void {
-  const backfill = new BoardLinkBackfill(db, { mode: 'on' });
+function mark(t: CompanySourceTestDb): void {
+  const backfill = new CompanySourceBackfill(t.db, { mode: 'on' });
   while (!backfill.step().done);
 }
 
-function other(t: BoardLinkTestDb, key: string, type: string, provider: string | null): void {
+function listed(t: CompanySourceTestDb, key: string, ...labels: string[]): void {
+  t.company(key);
+  t.card(
+    key,
+    labels.map((source) => ({ source, url: `https://${source}.test/${key}` })),
+  );
+}
+
+function place(t: CompanySourceTestDb, key: string, type: string, provider: string | null): void {
   t.db
     .prepare(
       `INSERT INTO company_placement (placement_id, company_key, type, provider, url, priority, discovered_by, updated_at)
@@ -27,106 +40,143 @@ function other(t: BoardLinkTestDb, key: string, type: string, provider: string |
     .run(`${type}:${key}`, key, type, provider);
 }
 
-function own(t: BoardLinkTestDb, key: string, over: Record<string, string | number | null>): void {
-  t.company(key, key);
-  t.source(`ats-lever-${key}`, over);
-  t.placement(key, 'lever', key, `ats-lever-${key}`);
-}
+const OLD = new Date(Date.now() - 5 * 86_400_000).toISOString();
 
 describe('employer state', () => {
-  it('tells how the own source reads', () => {
-    const t = openBoardLinkDb();
-    own(t, 'full', {});
-    own(t, 'empty', { items_active_total: 0 });
-    own(t, 'new', { last_sync_at: null, last_status: null, items_active_total: 0 });
-    own(t, 'broken', { last_status: 'error' });
-    expect(['full', 'empty', 'new', 'broken'].map((key) => stateOf(t, key))).toEqual([
+  it('tells how the own source reads and takes the best of several', () => {
+    const t = openCompanySourceDb();
+    addOwnSource(t, 'full');
+    addOwnSource(t, 'empty', { items_active_total: 0 });
+    addOwnSource(t, 'new', { last_sync_at: null, last_status: null, items_active_total: 0 });
+    addOwnSource(t, 'broken', { last_status: 'error' });
+    addOwnSource(t, 'two', { last_status: 'error' });
+    t.source('ats-gupy-two');
+    t.placement('two', 'gupy', 'two', 'ats-gupy-two');
+    t.company('fresh');
+    t.placement('fresh', 'lever', 'fresh', 'ats-lever-fresh');
+    expect(
+      ['full', 'empty', 'new', 'broken', 'two', 'fresh'].map((key) => stateOf(t, key)),
+    ).toEqual([
       'reading_open',
       'reading_empty',
       'connected_unread',
       'connected_error',
+      'reading_open',
+      'connected_unread',
     ]);
   });
 
-  it('counts a source without a state row as connected and not read yet', () => {
-    const t = openBoardLinkDb();
-    t.company('fresh', 'Fresh');
-    t.placement('fresh', 'lever', 'fresh', 'ats-lever-fresh');
-    expect(stateOf(t, 'fresh')).toBe('connected_unread');
+  it('derives the state from the job sites of the card', () => {
+    const t = openCompanySourceDb();
+    t.source('src-fh-mycareersfuture');
+    t.source('src-trudvsem');
+    t.source('src-indeed', { last_sync_at: OLD });
+    t.source('src-linkedin-guest', { last_status: 'error' });
+    t.source('src-tg-itjobs');
+    listed(t, 'whole', 'shine', 'mycareersfuture');
+    listed(t, 'part', 'trudvsem', 'shine');
+    listed(t, 'tg', 'telegram');
+    listed(t, 'stale', 'indeed');
+    listed(t, 'failed', 'linkedin', 'jobleads');
+    listed(t, 'waiting', 'shine', 'jobleads');
+    listed(t, 'shut', 'jobleads');
+    listed(t, 'no-board', 'paylocity');
+    mark(t);
+    const keys = ['whole', 'part', 'tg', 'stale', 'failed', 'waiting', 'shut', 'no-board'];
+    expect(keys.map((key) => stateOf(t, key))).toEqual([
+      'reading_platform',
+      'platform_partial',
+      'platform_partial',
+      'platform_stopped',
+      'platform_stopped',
+      'no_connector',
+      'platform_closed',
+      'board_unknown',
+    ]);
   });
 
-  it('takes the best of several sources', () => {
-    const t = openBoardLinkDb();
-    own(t, 'two', { last_status: 'error' });
-    t.source('ats-gupy-two');
-    t.placement('two', 'gupy', 'two', 'ats-gupy-two');
-    expect(stateOf(t, 'two')).toBe('reading_open');
-  });
-
-  it('reads the board through the link and changes nothing for a shared board', () => {
-    const t = openBoardLinkDb();
-    addSecondCard(t, 'aurex', 'Aurex', 'hrmdirect', 'aurex');
-    addSecondCard(t, 'pjs-algiers', "PJ's Algiers", 'careerplug', 'pjs-careers');
-    t.company('pjs-berlin', "PJ's Berlin");
-    t.card('pjs-berlin', 'careerplug', 'pjs-careers');
-    expect(stateOf(t, 'aurex')).toBe('owner_unconfirmed');
-    link(t.db);
-    expect(stateOf(t, 'aurex')).toBe('reading_open');
-    expect(stateOf(t, 'pjs-algiers')).toBe('board_shared');
-    expect(stateOf(t, 'pjs-berlin')).toBe('board_shared');
-  });
-
-  it('separates a board without a source, hh.ru, a site, job sites and nothing', () => {
-    const t = openBoardLinkDb();
-    for (const key of ['board', 'hh', 'li', 'none']) t.company(key, key);
-    t.placement('board', 'paycom', 'board');
-    other(t, 'hh', 'aggregator', 'hh');
-    other(t, 'li', 'linkedin', 'linkedin');
-    t.company('site', 'Site', { website_url: 'https://site.test/' });
-    t.company('gone', 'Gone', { status: 'hidden', website_url: 'https://gone.test/' });
-    t.company('carded', 'Carded');
-    t.card('carded', 'icims', 'carded');
-    t.db.exec(
-      "INSERT INTO freehire_source_cards (slug, company_key, links) VALUES ('none','none',0)",
+  it('lists every source of the company with its own state', () => {
+    const t = openCompanySourceDb();
+    addOwnSource(t, 'acme');
+    t.card(
+      'acme',
+      [
+        { source: 'lever', url: 'https://jobs.lever.co/acme/1' },
+        { source: 'shine', url: 'https://shine.test/1' },
+        { source: 'shine', url: 'https://shine.test/2' },
+        { source: 'jobleads', url: 'https://jobleads.test/1' },
+      ],
+      [
+        ['lever', 'acme'],
+        ['gupy', 'acme'],
+      ],
     );
-    t.company('listed', 'Listed');
-    t.db.exec(
-      "INSERT INTO freehire_source_cards (slug, company_key, links) VALUES ('listed','listed',2)",
-    );
-    expect(stateOf(t, 'listed')).toBe('platforms_only');
-    expect(
-      ['board', 'hh', 'site', 'li', 'none', 'gone', 'carded'].map((key) => stateOf(t, key)),
-    ).toEqual([
+    mark(t);
+    expect(readEmployerState(t.db, 'acme')).toMatchObject({
+      state: 'reading_open',
+      sources: [
+        { source: 'ats-lever-acme', kind: 'own', state: 'reading' },
+        { source: 'shine', jobs: 2, example: 'https://shine.test/1', state: 'no_connector' },
+        { source: 'jobleads', jobs: 1, state: 'closed' },
+        { source: 'ats-gupy-acme', kind: 'board', jobs: null, state: 'not_started' },
+      ],
+    });
+  });
+
+  it('does not take a board read under another card for a connection', () => {
+    const t = openCompanySourceDb();
+    addOwnSource(t, 'holder');
+    t.company('acme');
+    t.card('acme', [{ source: 'lever' }], [['lever', 'holder']]);
+    mark(t);
+    expect(stateOf(t, 'acme')).toBe('owner_unconfirmed');
+    t.db.exec("UPDATE company_source SET kind = 'same_company' WHERE company_key = 'acme'");
+    expect(stateOf(t, 'acme')).toBe('reading_open');
+  });
+
+  it('separates hh.ru, LinkedIn, a site, an empty card and a hidden row', () => {
+    const t = openCompanySourceDb();
+    t.source('src-hh-search');
+    for (const key of ['board', 'hh', 'li', 'none']) t.company(key);
+    t.placement('board', 'lever', 'board');
+    place(t, 'hh', 'aggregator', 'hh');
+    place(t, 'li', 'linkedin', null);
+    t.company('li-url', { linkedin_url: 'https://www.linkedin.com/company/x' });
+    t.company('site', { website_url: 'https://site.test/' });
+    t.company('gone', { status: 'hidden', website_url: 'https://gone.test/' });
+    t.card('none', []);
+    mark(t);
+    const keys = ['board', 'hh', 'li', 'li-url', 'site', 'none', 'gone'];
+    expect(keys.map((key) => stateOf(t, key))).toEqual([
       'board_not_started',
-      'via_hh',
+      'platform_partial',
+      'platform_stopped',
+      'platform_stopped',
       'site_only',
-      'platforms_only',
-      'no_address',
+      'no_source',
       'hidden',
-      'board_not_started',
     ]);
+    expect(readEmployerState(t.db, 'nobody')).toBeUndefined();
   });
 
-  it('gives every directory row exactly one known state with a reason and a next step', () => {
-    const t = openBoardLinkDb();
-    own(t, 'full', {});
-    addSecondCard(t, 'aurex', 'Aurex', 'hrmdirect', 'aurex', 'Someone Else');
-    for (const key of ['a', 'b', 'c']) t.company(key, key);
+  it('gives every directory row one known state and never sends to look for a site', () => {
+    const t = openCompanySourceDb();
+    addOwnSource(t, 'full');
+    listed(t, 'waiting', 'shine');
+    for (const key of ['a', 'b', 'c']) t.company(key);
+    mark(t);
     const rows = t.db
-      .prepare(`SELECT state, COUNT(*) AS n FROM (${employerStateSql({ cards: true })}) GROUP BY 1`)
+      .prepare(`SELECT state, COUNT(*) AS n FROM (${EMPLOYER_STATE_SQL}) GROUP BY 1`)
       .all({ from: '', to: '\u{10ffff}' }) as unknown as { state: string; n: number }[];
     const total = t.db.prepare('SELECT COUNT(*) AS n FROM company_directory').get()?.n;
     expect(rows.reduce((sum, row) => sum + row.n, 0)).toBe(total);
-    for (const { state } of rows)
-      expect(EMPLOYER_STATES[state as keyof typeof EMPLOYER_STATES]).toMatchObject({
-        title: expect.stringMatching(/\S/u),
-        reason: expect.stringMatching(/\S/u),
-        next: expect.stringMatching(/\S/u),
-      });
+    for (const { state } of rows) expect(Object.keys(EMPLOYER_STATES)).toContain(state);
+    for (const { next } of Object.values(EMPLOYER_STATES))
+      expect(next).not.toMatch(/(?:найти|искать) (?:сайт|доску)/iu);
   });
 
   it('names the source of a board the way the reader does', () => {
-    const { db } = openBoardLinkDb();
+    const { db } = openCompanySourceDb();
     const id = db.prepare(`SELECT ${boardSourceIdSql('?1', '?2')} AS id`);
     for (const [provider, slug] of [
       ['ukgready', 'saashr.com/6199997'],
@@ -138,10 +188,11 @@ describe('employer state', () => {
       expect(id.get(provider, slug)?.id).toBe(atsBoardSourceId(provider, slug));
   });
 
-  it('works before the FreeHire tables exist and says nothing about an unknown key', () => {
-    const t = openBoardLinkDb(false);
-    t.company('a', 'A');
-    expect(stateOf(t, 'a')).toBe('no_address');
-    expect(readEmployerState(t.db, 'nobody')).toBeUndefined();
+  it('keeps the lists of platforms apart', () => {
+    const labels = [...PLATFORM_READERS.map(({ label }) => label), ...CLOSED_PLATFORMS];
+    expect(new Set(labels).size).toBe(labels.length);
+    expect(BOARD_PLATFORMS.filter((name) => labels.includes(name) || name.includes('-'))).toEqual(
+      [],
+    );
   });
 });

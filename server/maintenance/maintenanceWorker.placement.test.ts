@@ -17,20 +17,23 @@ describe('MaintenanceWorker placement step (B761)', () => {
       placements: part('placements') as never,
       aggregatorCompanies: part('aggregator') as never,
       careersPrune: part('prune') as never,
-      boardLinks: part('board-links') as never,
+      companySources: part('company-sources') as never,
     });
     for (let call = 0; call < 8; call += 1) worker.runPlacementStep();
     expect(calls).toEqual([
       'placements',
       'aggregator',
       'prune',
-      'board-links',
+      'company-sources',
       'placements',
       'aggregator',
       'prune',
-      'board-links',
+      'company-sources',
     ]);
-    expect(log.info).toHaveBeenCalledWith({ done: true, name: 'board-links' }, 'board-link-pass');
+    expect(log.info).toHaveBeenCalledWith(
+      { done: true, name: 'company-sources' },
+      'company-source-pass',
+    );
     expect(log.info).toHaveBeenCalledWith(
       { done: true, name: 'aggregator' },
       'aggregator-company-pass',
