@@ -116,6 +116,23 @@ describe('B656: строка отклика', () => {
     expect(view.remind).toBe(true);
   });
 
+  it('с 14-го дня отклик «Без ответа» и ничего не просит (B942)', () => {
+    const view = row({
+      stage: 'applied',
+      appliedAt: '2026-08-20T10:00:00.000Z',
+      followUp: {
+        dueAt: '2026-08-25T00:00:00.000Z',
+        urgency: 'stale',
+        source: 'standard_schedule',
+        daysSinceContact: 85,
+      },
+    });
+    expect(view.tag).toEqual({ tone: '', label: 'без ответа' });
+    expect(view.next).toBe('Без ответа');
+    expect(view.remind).toBe(false);
+    expect(view.yours).toBe(false);
+  });
+
   it('свежий отклик ждёт ответа', () => {
     const view = row({ stage: 'applied', appliedAt: '2026-11-10T10:00:00.000Z' });
     expect(view.tag.label).toBe('отправлен');

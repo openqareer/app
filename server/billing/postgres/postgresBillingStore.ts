@@ -77,7 +77,7 @@ export function postgresBillingStore(pool: PgPool): BillingStore {
     applySuccessfulInvoice: (input) => applySuccessfulInvoice(pool, input),
     markRenewalFailed: (invoiceId, code, now) => markRenewalFailed(pool, invoiceId, code, now),
     markRenewalProcessing: (invoiceId, code, now) => markRenewalProcessing(pool, invoiceId, code, now),
-    cancelRenewal: (userId, now) => cancelRenewal(pool, userId, now),
+    cancelRenewal: (userId, now, operatorId) => cancelRenewal(pool, userId, now, operatorId),
     claimDueRenewalReminders: (input) => claimDueRenewalReminders(pool, input),
     finishRenewalReminder: (input) => finishRenewalReminder(pool, input),
     listDueSubscriptions: (now, limit, options) => listDueSubscriptions(pool, now, limit, options),

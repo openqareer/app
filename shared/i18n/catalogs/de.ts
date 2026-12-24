@@ -2061,6 +2061,7 @@
 "На что вы дали согласие":["Wozu Sie eingewilligt haben"],\
 "Настроить":["Einrichten"],\
 "Настроить автоотклики":["Auto-Bewerbungen einrichten"],\
+"Обновить согласие":["Einwilligung aktualisieren"],\
 "Остановить всё":["Alles stoppen"],\
 "Остановить всё?":["Alles stoppen?"],\
 "Остановить не получилось":["Stoppen nicht möglich"],\
@@ -4936,7 +4937,7 @@
 "Что написали":["Was man Ihnen schrieb"],\
 "SHA-256 политики: {hash}":["SHA-256 der Richtlinie: ",["hash"]],\
 "Ещё {count, plural, one {# событие} few {# события} many {# событий} other {# события}}":[["count","plural",{"one":["#"," weiteres Ereignis"],"other":["#"," weitere Ereignisse"]}]],\
-"Ждём ответа «{company}». Если компания промолчит 5 дней, подготовим письмо-напоминание.":["Wir warten auf die Antwort von ",["company"],". Kommt in 5 Tagen keine, bereiten wir eine Erinnerung vor."],\
+"Ждём ответа «{company}».":["Wir warten auf eine Antwort von „",["company"],"“."],\
 "Команда: {command}":["Befehl: ",["command"]],\
 "Напоминание":["Erinnerung"],\
 "Не доставлен · {failure}":["Nicht zugestellt · ",["failure"]],\
@@ -5054,6 +5055,7 @@
 "Сайт компании":["Firmenwebsite"],\
 "{count, plural, one {# вопрос} few {# вопроса} many {# вопросов} other {# вопроса}} без ответа":[["count","plural",{"one":["#"," Frage"],"other":["#"," Fragen"]}]," unbeantwortet"],\
 "анкета в чате hh.ru":["Fragebogen im hh.ru-Chat"],\
+"без ответа":["keine Antwort"],\
 "Без ответа":["Keine Antwort"],\
 "Был оффер":["Angebot erhalten"],\
 "Было интервью":["Interview hatten Sie"],\
@@ -5967,6 +5969,7 @@
 "Платформа помогает направлять согласованные отклики на выбранные вами вакансии и обновлять дату актуальности резюме на карьерных площадках.":["Die Plattform hilft Ihnen, freigegebene Bewerbungen an die von Ihnen gewählten Stellen zu senden und das Aktualisierungsdatum Ihres Lebenslaufs auf Jobportalen zu erneuern."],\
 "Поручаю OpenQareer направлять от моего имени отклики на hh, LinkedIn и сайтах работодателей: по моей команде, а когда включены автоотклики — по заданным мной правилам, без моего нажатия на каждую вакансию.":["Ich beauftrage OpenQareer, in meinem Namen Bewerbungen auf hh, LinkedIn und den Websites von Arbeitgebern zu senden: auf meinen Befehl und, wenn Auto-Bewerbungen eingeschaltet sind, nach den von mir festgelegten Regeln, ohne dass ich bei jeder Stelle klicke."],\
 "Поручаю OpenQareer по моей команде направлять отклик выбранному работодателю и от моего имени подтверждать согласие на обработку моих данных для рассмотрения этого отклика на hh, LinkedIn и сайте работодателя; текст сохраняется и доступен мне.":["Ich beauftrage OpenQareer, auf meinen Befehl eine Bewerbung an den von mir gewählten Arbeitgeber zu senden und in meinem Namen die Einwilligung in die Verarbeitung meiner Daten zur Prüfung dieser Bewerbung auf hh, LinkedIn und der Website des Arbeitgebers zu bestätigen; der Text wird gespeichert und steht mir zur Verfügung."],\
+"Поручаю от моего имени подтверждать согласие на обработку моих данных для рассмотрения отклика и согласие с политикой конфиденциальности работодателя и ставить такие обязательные галочки в форме работодателя. Согласия на рассылки, рекламу и передачу данных третьим лицам за меня не даются. Текст согласия сохраняется и доступен мне.":["Ich beauftrage OpenQareer, in meinem Namen die Einwilligung in die Verarbeitung meiner Daten zur Prüfung einer Bewerbung und die Zustimmung zur Datenschutzerklärung des Arbeitgebers zu bestätigen und diese Pflichtfelder im Formular des Arbeitgebers anzukreuzen. Einwilligungen in Newsletter, Werbung und die Weitergabe von Daten an Dritte werden nicht für mich erteilt. Der Text der Einwilligung wird gespeichert und steht mir zur Verfügung."],\
 "Поручаю от моего имени подтверждать согласие на обработку моих данных для рассмотрения отклика и ставить такую обязательную галочку в форме работодателя. Согласия на рассылки, рекламу и передачу данных третьим лицам за меня не даются. Текст согласия сохраняется и доступен мне.":["Ich beauftrage OpenQareer, in meinem Namen die Einwilligung in die Verarbeitung meiner Daten zur Prüfung einer Bewerbung zu bestätigen und dieses Pflichtfeld im Formular des Arbeitgebers anzukreuzen. Einwilligungen in Newsletter, Werbung und die Weitergabe von Daten an Dritte werden nicht für mich erteilt. Der Text der Einwilligung wird gespeichert und steht mir zur Verfügung."],\
 "Проверяем, попадала ли ваша почта в известные утечки данных, чтобы вы успели сменить пароли. Полный адрес и пароль при этом никуда не передаются.":["Wir prüfen, ob Ihre E-Mail in bekannten Datenlecks aufgetaucht ist, damit Sie rechtzeitig Ihre Passwörter ändern können. Ihre vollständige Adresse und Ihr Passwort werden dabei nirgendwohin übermittelt."],\
 "Смотрим старые сохранённые версии выбранных вами страниц: в них остаётся то, что вы уже удалили или исправили.":["Wir sehen uns alte gespeicherte Versionen der von Ihnen gewählten Seiten an: Dort steht noch, was Sie inzwischen gelöscht oder korrigiert haben."],\

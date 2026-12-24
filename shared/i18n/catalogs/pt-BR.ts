@@ -2061,6 +2061,7 @@
 "На что вы дали согласие":["O que você autorizou"],\
 "Настроить":["Configurar"],\
 "Настроить автоотклики":["Configurar a candidatura automática"],\
+"Обновить согласие":["Atualizar consentimento"],\
 "Остановить всё":["Parar tudo"],\
 "Остановить всё?":["Parar tudo?"],\
 "Остановить не получилось":["Não foi possível parar"],\
@@ -4936,7 +4937,7 @@
 "Что написали":["O que escreveram"],\
 "SHA-256 политики: {hash}":["SHA-256 da política: ",["hash"]],\
 "Ещё {count, plural, one {# событие} few {# события} many {# событий} other {# события}}":[["count","plural",{"one":["Mais ","#"," evento"],"other":["Mais ","#"," eventos"]}]],\
-"Ждём ответа «{company}». Если компания промолчит 5 дней, подготовим письмо-напоминание.":["Aguardando resposta da ",["company"],". Se não houver em 5 dias, vamos preparar um rascunho de lembrete."],\
+"Ждём ответа «{company}».":["Aguardando resposta de “",["company"],"”."],\
 "Команда: {command}":["Comando: ",["command"]],\
 "Напоминание":["Lembrete"],\
 "Не доставлен · {failure}":["Não entregue · ",["failure"]],\
@@ -5054,6 +5055,7 @@
 "Сайт компании":["Site da empresa"],\
 "{count, plural, one {# вопрос} few {# вопроса} many {# вопросов} other {# вопроса}} без ответа":[["count","plural",{"one":["#"," pergunta"],"other":["#"," perguntas"]}]," sem resposta"],\
 "анкета в чате hh.ru":["formulário no chat do hh.ru"],\
+"без ответа":["sem resposta"],\
 "Без ответа":["Sem resposta"],\
 "Был оффер":["Teve uma proposta"],\
 "Было интервью":["Teve uma entrevista"],\
@@ -5967,6 +5969,7 @@
 "Платформа помогает направлять согласованные отклики на выбранные вами вакансии и обновлять дату актуальности резюме на карьерных площадках.":["A plataforma ajuda você a enviar candidaturas aprovadas às vagas que você escolher e a atualizar a data do seu currículo nas plataformas de vagas."],\
 "Поручаю OpenQareer направлять от моего имени отклики на hh, LinkedIn и сайтах работодателей: по моей команде, а когда включены автоотклики — по заданным мной правилам, без моего нажатия на каждую вакансию.":["Autorizo o OpenQareer a enviar candidaturas em meu nome no hh, no LinkedIn e nos sites dos empregadores: por meu comando e, quando a candidatura automática estiver ativada, segundo as regras que eu definir, sem que eu clique em cada vaga."],\
 "Поручаю OpenQareer по моей команде направлять отклик выбранному работодателю и от моего имени подтверждать согласие на обработку моих данных для рассмотрения этого отклика на hh, LinkedIn и сайте работодателя; текст сохраняется и доступен мне.":["Autorizo o OpenQareer, por meu comando, a enviar uma candidatura ao empregador que eu escolher e a confirmar em meu nome o consentimento para o tratamento dos meus dados na análise dessa candidatura no hh, no LinkedIn e no site do empregador; o texto fica salvo e disponível para mim."],\
+"Поручаю от моего имени подтверждать согласие на обработку моих данных для рассмотрения отклика и согласие с политикой конфиденциальности работодателя и ставить такие обязательные галочки в форме работодателя. Согласия на рассылки, рекламу и передачу данных третьим лицам за меня не даются. Текст согласия сохраняется и доступен мне.":["Autorizo o OpenQareer a confirmar em meu nome o consentimento para o tratamento dos meus dados na análise de uma candidatura e a concordância com a política de privacidade do empregador, e a marcar essas caixas obrigatórias no formulário do empregador. Não é dado em meu nome consentimento para envios de e-mails, publicidade ou transferência de dados a terceiros. O texto do consentimento fica salvo e disponível para mim."],\
 "Поручаю от моего имени подтверждать согласие на обработку моих данных для рассмотрения отклика и ставить такую обязательную галочку в форме работодателя. Согласия на рассылки, рекламу и передачу данных третьим лицам за меня не даются. Текст согласия сохраняется и доступен мне.":["Autorizo o OpenQareer a confirmar em meu nome o consentimento para o tratamento dos meus dados na análise de uma candidatura e a marcar essa caixa obrigatória no formulário do empregador. Não é dado em meu nome consentimento para envios de e-mails, publicidade ou transferência de dados a terceiros. O texto do consentimento fica salvo e disponível para mim."],\
 "Проверяем, попадала ли ваша почта в известные утечки данных, чтобы вы успели сменить пароли. Полный адрес и пароль при этом никуда не передаются.":["Verificamos se o seu e-mail já apareceu em vazamentos de dados conhecidos, para você trocar suas senhas a tempo. Seu endereço completo e sua senha nunca são enviados a lugar nenhum."],\
 "Смотрим старые сохранённые версии выбранных вами страниц: в них остаётся то, что вы уже удалили или исправили.":["Olhamos versões antigas salvas das páginas que você escolher: elas ainda guardam o que você já apagou ou corrigiu."],\

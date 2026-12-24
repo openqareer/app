@@ -8256,6 +8256,10 @@ msgid "Настроить автоотклики"
 msgstr "Configurer les candidatures automatiques"
 
 #. js-lingui-explicit-id
+msgid "Обновить согласие"
+msgstr "Mettre à jour le consentement"
+
+#. js-lingui-explicit-id
 msgid "Остановить всё"
 msgstr "Tout arrêter"
 
@@ -19756,8 +19760,8 @@ msgid "Ещё {count, plural, one {# событие} few {# события} many
 msgstr "{count, plural, one {# événement de plus} other {# événements de plus}}"
 
 #. js-lingui-explicit-id
-msgid "Ждём ответа «{company}». Если компания промолчит 5 дней, подготовим письмо-напоминание."
-msgstr "En attente d’une réponse de {company}. S’il n’y en a pas sous 5 jours, nous rédigerons une relance."
+msgid "Ждём ответа «{company}»."
+msgstr "En attente d’une réponse de « {company} »."
 
 #. js-lingui-explicit-id
 msgid "Команда: {command}"
@@ -20226,6 +20230,10 @@ msgstr "{count, plural, one {# question sans réponse} other {# questions sans r
 #. js-lingui-explicit-id
 msgid "анкета в чате hh.ru"
 msgstr "questionnaire dans le chat hh.ru"
+
+#. js-lingui-explicit-id
+msgid "без ответа"
+msgstr "sans réponse"
 
 #. js-lingui-explicit-id
 msgid "Без ответа"
@@ -23878,6 +23886,10 @@ msgstr "J’autorise OpenQareer à envoyer des candidatures en mon nom sur hh, L
 #. js-lingui-explicit-id
 msgid "Поручаю OpenQareer по моей команде направлять отклик выбранному работодателю и от моего имени подтверждать согласие на обработку моих данных для рассмотрения этого отклика на hh, LinkedIn и сайте работодателя; текст сохраняется и доступен мне."
 msgstr "J’autorise OpenQareer, sur ma demande, à envoyer une candidature à l’employeur que je choisis et à confirmer en mon nom le consentement au traitement de mes données pour l’examen de cette candidature sur hh, LinkedIn et le site de l’employeur ; le texte est conservé et me reste accessible."
+
+#. js-lingui-explicit-id
+msgid "Поручаю от моего имени подтверждать согласие на обработку моих данных для рассмотрения отклика и согласие с политикой конфиденциальности работодателя и ставить такие обязательные галочки в форме работодателя. Согласия на рассылки, рекламу и передачу данных третьим лицам за меня не даются. Текст согласия сохраняется и доступен мне."
+msgstr "J’autorise OpenQareer à confirmer en mon nom le consentement au traitement de mes données pour l’examen d’une candidature et l’acceptation de la politique de confidentialité de l’employeur, et à cocher ces cases obligatoires dans le formulaire de l’employeur. Aucun consentement aux envois d’e-mails, à la publicité ou à la transmission de données à des tiers n’est donné en mon nom. Le texte du consentement est conservé et me reste accessible."
 
 #. js-lingui-explicit-id
 msgid "Поручаю от моего имени подтверждать согласие на обработку моих данных для рассмотрения отклика и ставить такую обязательную галочку в форме работодателя. Согласия на рассылки, рекламу и передачу данных третьим лицам за меня не даются. Текст согласия сохраняется и доступен мне."
