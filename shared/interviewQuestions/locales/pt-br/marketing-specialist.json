@@ -81,7 +81,7 @@
       "kind": "professional",
       "question": "Como você valida hipóteses e faz testes A/B?",
       "checks": "Se você decide com base em dados e entende os limites dos testes.",
-      "strong": "“Formulo a hipótese, a métrica e o efeito mínimo e calculo o tamanho da amostra, para não encerrar o teste cedo. Exemplo: assunto de e-mail “até 30% de desconto” contra “uma solução sob medida para o seu negócio”. A segunda versão teve abertura 4 pontos percentuais maior e 22% mais cliques. Com pouco tráfego, testo diferenças grandes e comparo por segmento, não detalhes.”",
+      "strong": "“Formulo a hipótese, a métrica e o efeito mínimo e calculo o tamanho da amostra, para não encerrar o teste cedo. Exemplo: assunto de e-mail ‘até 30% de desconto’ contra ‘uma solução sob medida para o seu negócio’. A segunda versão teve abertura 4 pontos percentuais maior e 22% mais cliques. Com pouco tráfego, testo diferenças grandes e comparo por segmento, não detalhes.”",
       "topic": "testes e hipóteses"
     },
     {

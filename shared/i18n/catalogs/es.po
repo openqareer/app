@@ -8256,6 +8256,10 @@ msgid "Настроить автоотклики"
 msgstr "Configurar candidaturas automáticas"
 
 #. js-lingui-explicit-id
+msgid "Обновить согласие"
+msgstr "Actualizar consentimiento"
+
+#. js-lingui-explicit-id
 msgid "Остановить всё"
 msgstr "Detener todo"
 
@@ -23914,6 +23918,10 @@ msgstr "Autorizo a OpenQareer a enviar candidaturas en mi nombre en hh, LinkedIn
 #. js-lingui-explicit-id
 msgid "Поручаю OpenQareer по моей команде направлять отклик выбранному работодателю и от моего имени подтверждать согласие на обработку моих данных для рассмотрения этого отклика на hh, LinkedIn и сайте работодателя; текст сохраняется и доступен мне."
 msgstr "Autorizo a OpenQareer, por orden mía, a enviar una candidatura a la empresa que yo elija y a confirmar en mi nombre el consentimiento para el tratamiento de mis datos con el fin de revisar esa candidatura en hh, LinkedIn y el sitio de la empresa; el texto se guarda y está a mi disposición."
+
+#. js-lingui-explicit-id
+msgid "Поручаю от моего имени подтверждать согласие на обработку моих данных для рассмотрения отклика и согласие с политикой конфиденциальности работодателя и ставить такие обязательные галочки в форме работодателя. Согласия на рассылки, рекламу и передачу данных третьим лицам за меня не даются. Текст согласия сохраняется и доступен мне."
+msgstr "Autorizo a OpenQareer a confirmar en mi nombre el consentimiento para el tratamiento de mis datos con el fin de revisar una candidatura y la aceptación de la política de privacidad de la empresa, y a marcar esas casillas obligatorias en el formulario de la empresa. No se da en mi nombre consentimiento para envíos, publicidad ni cesión de datos a terceros. El texto del consentimiento se guarda y está a mi disposición."
 
 #. js-lingui-explicit-id
 msgid "Поручаю от моего имени подтверждать согласие на обработку моих данных для рассмотрения отклика и ставить такую обязательную галочку в форме работодателя. Согласия на рассылки, рекламу и передачу данных третьим лицам за меня не даются. Текст согласия сохраняется и доступен мне."

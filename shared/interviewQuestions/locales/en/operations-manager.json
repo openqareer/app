@@ -59,7 +59,7 @@
       "kind": "professional",
       "question": "Which systems and tools do you use to manage operations?",
       "checks": "Whether you rely on systems and automation or keep everything in spreadsheets.",
-      "strong": "“I've worked with an ERP and ticketing tools for orders and tasks, with reports in Excel and Power BI. I moved manual stock tracking from spreadsheets into the ERP feeding a dashboard: mis-picks fell from 6% to 1% and month-end close gained two days.”",
+      "strong": "“I've worked with an ERP and ticketing tools for orders and tasks, with reports in Excel and Power BI. I moved manual stock tracking from spreadsheets into the ERP feeding a dashboard: mis-picks fell from 6% to 1% and month-end close got two days shorter.”",
       "topic": "systems and automation"
     },
     {
@@ -84,7 +84,7 @@
       "kind": "professional",
       "question": "How do you hire and train frontline staff and shift leads?",
       "checks": "Whether you can build a team and keep it.",
-      "strong": "“For frontline roles I use a short practical test: a 20-minute task instead of a long chat. A new hire gets a mentor for two weeks and I check results weekly. Probation turnover fell from 30% to 15% after we added mentors and honest working conditions in the job ad.”",
+      "strong": "“For frontline roles I use a short practical test: a 20-minute task instead of a long chat. A new hire gets a mentor for two weeks and I check results weekly. Probation turnover fell from 30% to 15% after we added mentors and described working conditions honestly in the job ad.”",
       "topic": "hiring and training"
     },
     {
@@ -116,7 +116,7 @@
       "kind": "experience",
       "question": "Tell me about a time you had to let go of a strong but difficult employee",
       "checks": "Whether you can make hard people decisions and keep the team.",
-      "strong": "“An experienced shift lead hit targets, but people were leaving their team: four in six months. I talked to them twice with facts, offered a mentor and a deadline for change. Nothing improved and we parted by agreement. Turnover on the shift halved the next quarter and targets held.”",
+      "strong": "“An experienced shift lead hit targets, but people were leaving their team: four in six months. I talked to them twice with facts, offered a mentor and a deadline for change. Nothing improved and we parted ways by mutual agreement. Turnover on the shift halved the next quarter and targets held.”",
       "weak": "“I never let anyone go; all my people are great.”"
     },
     {

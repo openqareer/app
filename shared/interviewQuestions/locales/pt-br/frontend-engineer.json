@@ -51,7 +51,7 @@
       "kind": "professional",
       "question": "Como você testa a interface e quais testes se mostraram mais úteis?",
       "checks": "Se você sabe escolher o nível do teste e não escreve testes frágeis presos à implementação.",
-      "strong": "“Lógica e hooks eu cubro com testes unitários em Vitest; componentes, com Testing Library do jeito que a pessoa usa: por papel e texto, não por classe. Os fluxos críticos, checkout e login, estão em Playwright, uns 12 cenários que rodam no CI em cada PR. Regressão visual da biblioteca de componentes pegamos com screenshots. Removi os snapshot tests de marcação: quebravam com qualquer ajuste e não verificavam nada.”",
+      "strong": "“Lógica e hooks eu cubro com testes unitários em Vitest; componentes, com Testing Library do jeito que a pessoa usa: por papel e texto, não por classe. Os fluxos críticos, checkout e login, estão em Playwright, uns 12 cenários que rodam no CI em cada PR. Regressões visuais da biblioteca de componentes pegamos com screenshots. Removi os snapshot tests de marcação: quebravam com qualquer ajuste e não verificavam nada.”",
       "weak": "“Testo na mão no navegador; teste automatizado fica para depois, se sobrar tempo.”",
       "topic": "testes de interface"
     },

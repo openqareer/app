@@ -27,6 +27,10 @@ export type JsonRecord = Record<string, unknown>;
 
 export const UNREADABLE = 'vacancy_source_payload_unreadable';
 
+function applyField(value: string | undefined): { applyUrl?: string } {
+  return value && /^(https?:\/\/|mailto:)/i.test(value) ? { applyUrl: value } : {};
+}
+
 export function buildJsonVacancy(input: {
   sourceId: string;
   context: JsonAdapterContext;
@@ -43,15 +47,15 @@ export function buildJsonVacancy(input: {
   salary?: UnifiedVacancy['salary'];
   url: string;
   publishedAt: string;
+  /** Куда уходит отклик, если площадка это называет: `https://…` или `mailto:…`. */
+  applyUrl?: string;
 }): UnifiedVacancy {
   // Адрес вакансии печатается ссылкой в публичном каталоге. Чужая площадка
   // могла отдать `javascript:` или иную схему — берём только http(s), иначе
   // адрес пуст и запись отсеивается как непригодная (B218 security-review).
   const url = /^https?:\/\//i.test(input.url) ? input.url : '';
   const id = `${input.sourceId}:${input.externalId || url}`;
-  const fullDescription = input.fullDescription
-    ? htmlToFeedText(input.fullDescription)
-    : undefined;
+  const fullDescription = input.fullDescription ? htmlToFeedText(input.fullDescription) : undefined;
   return {
     id,
     fingerprint: id,
@@ -69,6 +73,7 @@ export function buildJsonVacancy(input: {
     employmentType: input.employmentType,
     experienceLevel: input.experienceLevel,
     url,
+    ...applyField(input.applyUrl),
     provenance: {
       sourceType: 'json_api',
       sourceId: input.sourceId,

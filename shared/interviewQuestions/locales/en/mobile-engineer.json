@@ -42,7 +42,7 @@
       "kind": "professional",
       "question": "The app lags or drains the battery fast. How do you find the cause?",
       "checks": "Whether you use profilers rather than guess.",
-      "strong": "“Android Studio Profiler and Perfetto on Android, Instruments on iOS. For smoothness I look for frames over 16 ms: heavy work on the main thread, needless recompositions in Compose, large images not downsampled. For battery I look for frequent wake-ups, constant GPS and extra background network calls. On my last project I removed a once-a-second location update, and background drain fell several times over by our metrics.”",
+      "strong": "“Android Studio Profiler and Perfetto on Android, Instruments on iOS. For smoothness I look for frames over 16 ms: heavy work on the main thread, needless recompositions in Compose, large images not downsampled. For battery I look for frequent wake-ups, constant GPS and extra background network calls. On my last project I removed a once-a-second location update, and background drain dropped sharply by our metrics.”",
       "weak": "“I optimize by feel.”",
       "topic": "performance and profiling"
     },
@@ -51,7 +51,7 @@
       "kind": "professional",
       "question": "How do you release to the App Store and Google Play, and what do you do if you ship a bug?",
       "checks": "A mobile release can't be rolled back instantly: whether you understand what follows.",
-      "strong": "“Releases go through CI: build, tests, signing, upload to TestFlight and Play's internal track. Then a staged rollout at 5, 20, 50 and 100%, watching crash rate in Crashlytics. Critical features sit behind remote flags so they can be turned off without a new release. For a serious bug I halt the staged rollout and prepare a fix, and on iOS request an expedited review.”",
+      "strong": "“Releases go through CI: build, tests, signing, upload to TestFlight and Play's internal track. Then a staged rollout (5, 20, 50 and 100% on Google Play, phased release on the App Store), watching crash rate in Crashlytics. Critical features sit behind remote flags so they can be turned off without a new release. For a serious bug I halt the staged rollout and prepare a fix, and on iOS request an expedited review.”",
       "weak": "“I upload by hand, and if something's wrong we fix it in the next version.”",
       "topic": "releases and publishing"
     },
@@ -147,7 +147,7 @@
       "kind": "professional",
       "question": "How do you implement background work and push notifications given system limits?",
       "checks": "Whether you know platforms restrict background work hard.",
-      "strong": "“On Android, long tasks go to WorkManager, and Firebase Cloud Messaging sends high priority only when something is truly urgent. On iOS background execution is tightly limited: silent pushes don't guarantee a launch, so I don't rely on them for critical logic. I ask for notification permission after showing value, not on first launch. I track delivery and opens in analytics.”",
+      "strong": "“On Android, long tasks go to WorkManager, and I use high-priority Firebase Cloud Messaging only when something is truly urgent. On iOS background execution is tightly limited: silent pushes don't guarantee a launch, so I don't rely on them for critical logic. I ask for notification permission after showing value, not on first launch. I track delivery and opens in analytics.”",
       "weak": "“I'll start a service and it'll run forever.”",
       "topic": "push and background work"
     }

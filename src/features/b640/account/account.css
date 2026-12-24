@@ -537,3 +537,12 @@
     padding: var(--career-space-3) var(--career-space-4);
   }
 }
+
+@layer b640.sections {
+  /* «Обновить согласие» слева от переключателя. */
+  @media (min-width: 768px) {
+    .b640 .page[data-b640-node='n05'] .set-r > .set-renew {
+      margin-inline-end: var(--career-space-2);
+    }
+  }
+}

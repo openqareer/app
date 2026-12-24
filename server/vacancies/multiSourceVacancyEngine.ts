@@ -43,8 +43,14 @@ import type {
   VacancyMatchExplanation,
   VacancySourceConfig,
 } from '../domain/unifiedVacancy';
-import { confirmsLiveness, sourceKind } from './poolLiveness';
-import { checkUnseenLinks, UnseenLinkWalk, type UnseenLinkReport } from './unseenLinkCheck';
+import { confirmsLiveness, isConfirmingPlatform, sourceKind } from './poolLiveness';
+import { sharedGoneStore } from './platforms/goneStore';
+import {
+  checkUnseenLinks,
+  linkCheckSourceIds,
+  UnseenLinkWalk,
+  type UnseenLinkReport,
+} from './unseenLinkCheck';
 import {
   calculateSourceAuthenticity,
   clusterVacancies,
@@ -144,6 +150,7 @@ import {
   pickWave,
   type ChannelTier,
 } from './syncWave';
+import { tallyStaleReasons, type StaleTally } from './staleReasons';
 import {
   WorkdayDescriptionBackfill,
   type WorkdayDescriptionPool,
@@ -371,7 +378,10 @@ const CONFIRM_WRITE_CHUNK = 100;
 function keptOnIntake(vacancy: UnifiedVacancy, sourceId: string, partial: boolean): boolean {
   if (isVacancyFresh(vacancy.publishedAt)) return true;
   // B886: вакансия видна в списке самого работодателя — открыта, даже если список прочитан не весь.
-  return confirmsLiveness(sourceId) && (!partial || isCompanySite(sourceId));
+  return (
+    confirmsLiveness(sourceId) &&
+    (!partial || isCompanySite(sourceId) || isConfirmingPlatform(sourceId))
+  );
 }
 
 function vacancyMembershipFields(vacancy: UnifiedVacancy): string {
@@ -445,6 +455,8 @@ export interface SyncTickStats {
   readonly time: TickChannelTime;
   /** B886: сколько источников ещё ждут разового перечитывания; без него поля нет. */
   readonly rereadsLeft?: number;
+  /** B911: почему давно не читанные источники не взяты в этот такт. */
+  readonly stale?: StaleTally;
 }
 
 /**
@@ -673,7 +685,7 @@ export class MultiSourceVacancyEngine {
    */
   private readonly linkProbe?: LinkProbe;
   private readonly linkedinProbe?: LinkedinLivenessProbe;
-  private readonly unseenWalk = new UnseenLinkWalk();
+  private readonly unseenWalk = new UnseenLinkWalk(undefined, undefined, sharedGoneStore);
   private readonly descriptionLoader?: VacancyDescriptionLoader;
   private readonly descriptionLoads = new Map<string, Promise<VacancyDescriptionLoadResult>>();
   private readonly workdayDetailFetch?: WorkdayDetailFetch;
@@ -3041,9 +3053,7 @@ export class MultiSourceVacancyEngine {
   public async probeUnseenEmployerLinks(nowMs: number = Date.now()): Promise<UnseenLinkReport> {
     const empty = { checked: 0, gone: 0, open: 0, unknown: 0 };
     if (!this.linkProbe || this.signal?.aborted) return empty;
-    const sourceIds = [...this.sources.values()]
-      .filter((source) => source.enabled && confirmsLiveness(source.id))
-      .map((source) => source.id);
+    const sourceIds = linkCheckSourceIds(this.sources.values());
     const checked = await this.unlessStopped(
       checkUnseenLinks(
         this.pool,
@@ -3095,7 +3105,8 @@ export class MultiSourceVacancyEngine {
     // 3,6 с. Сначала порядок по давности проверки, потом счёт до первой
     // площадки с записями, с уступкой потоку каждые LIVENESS_COUNT_CHUNK.
     const ordered = [...this.sources.values()]
-      .filter((source) => source.enabled)
+      // B886: площадки снимают только двумя ответами своей проверки (unseenLinkCheck).
+      .filter((source) => source.enabled && !isConfirmingPlatform(source.id))
       .sort(
         (left, right) =>
           (this.linkCheckedAt.get(left.id) ?? 0) - (this.linkCheckedAt.get(right.id) ?? 0),
@@ -3161,6 +3172,7 @@ export class MultiSourceVacancyEngine {
    */
   public async syncDue(nowMs: number = Date.now()): Promise<SourceSyncOutcome[]> {
     const { companyLane, live, rechecks, rereadsLeft } = this.pickDueSources(nowMs);
+    const stale = this.staleReasons(nowMs, [...companyLane, ...live, ...rechecks]);
     const tickStartedAt = Date.now();
     const pastDeadline = (): boolean => Date.now() - tickStartedAt >= this.laneStartBudgetMs;
     const [lane, rest] = await Promise.all([
@@ -3186,6 +3198,7 @@ export class MultiSourceVacancyEngine {
       durationMs: Date.now() - tickStartedAt,
       time: this.tickTime,
       ...(rereadsLeft === undefined ? {} : { rereadsLeft }),
+      stale,
     };
     this.tickTime = emptyTickTime();
     this.readingDay?.flush(Date.now());
@@ -3252,6 +3265,29 @@ export class MultiSourceVacancyEngine {
       rechecks,
       ...(rereadsLeft === undefined ? {} : { rereadsLeft }),
     };
+  }
+
+  /** B911: причины в том же порядке, в каком их проверяет выбор такта. */
+  private staleReasons(nowMs: number, taken: readonly VacancySourceConfig[]): StaleTally {
+    const picked = new Set(taken.map(({ id }) => id));
+    return tallyStaleReasons(this.sources.values(), nowMs, [
+      ['picked', ({ id }) => picked.has(id)],
+      ['needsQuery', (source) => Boolean(source.requiresQuery)],
+      ['notDue', (source) => !this.isDue(source, nowMs)],
+      ['readByBoard', ({ id }) => this.isReadByBoard(id)],
+      ['dead', ({ id }) => isPausedSource(this.healthOf(id, nowMs))],
+      ['held', (source) => this.holdSource(source)],
+      ['buffer', (source) => this.bufferHolds(source)],
+      ['unresolved', (source) => this.restsUnresolved(source, nowMs)],
+      ['running', ({ id }) => this.running.has(id)],
+      ['hostPaused', (source) => (this.hostPausedUntil.get(sourceHost(source)) ?? 0) > nowMs],
+      [
+        'hostResting',
+        (source) => this.sourceQueue && this.laneSeats.isResting(sourceHost(source), nowMs),
+      ],
+      ['waitsCompanyLane', (source) => tierOf(source) === 1],
+      ['waitsLiveWave', () => true],
+    ]);
   }
 
   /** B934: источник с непринятым срезом занят; при полном буфере новые опросы ждут. */

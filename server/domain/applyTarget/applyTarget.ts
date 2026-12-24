@@ -112,12 +112,23 @@ function textAddress(vacancy: UnifiedVacancy, own: ApplyAddress): ApplyAddress |
   return contact ? { channel: 'telegram', url: own.url, formUrl: contact } : null;
 }
 
+/** B886: адрес, который назвала сама площадка: почта или форма вне площадки. */
+function declaredAddress(vacancy: UnifiedVacancy): ApplyAddress | null {
+  const declared = vacancy.applyUrl;
+  if (!declared) return null;
+  const email = /^mailto:([^?]+)/iu.exec(declared)?.[1];
+  if (email) return { channel: 'email', url: vacancy.url, formUrl: declared, email };
+  return applyAddress(declared);
+}
+
 /** Конечная цель отклика на вакансию (B787). Сети нет: переход трекера приходит готовым. */
 export function resolveApplyTarget({
   vacancy,
   members = [],
   redirected,
 }: ApplyTargetInput): ApplyTarget | null {
+  const declared = declaredAddress(vacancy);
+  if (declared) return target(declared, 'url');
   const own = recordAddress(vacancy);
   if (!own) return null;
   if (own.channel === 'hh' || isEmployerChannel(own.channel)) return target(own, 'url');

@@ -1,8 +1,11 @@
 import { t } from '../../../../shared/i18n/t';
 import {
+  AUTO_APPLY_MANDATES,
   CAPABILITY_CONSENT_CURRENT_VERSION,
   type CandidateCapability,
   DEFAULT_ON_CAPABILITIES,
+  POLICY_MANDATES,
+  strongestConsent,
 } from '../../legal/capabilityConsents';
 
 export interface ConsentRow {
@@ -76,8 +79,22 @@ export function grantedVersions(
     ),
     ...consents
       .filter((item) => item.revokedAt === null)
-      .map((item) => [item.capability, item.versionId]),
+      .map(({ capability }) => [
+        capability,
+        strongestConsent(
+          consents.filter((item) => item.capability === capability && item.revokedAt === null),
+        )!.versionId,
+      ]),
   ]);
+}
+
+/** Автоотклики идут по прежнему поручению, а новое ещё не принято: его можно принять не отзывая. */
+export function canRenewConsent(versionId: string | undefined): boolean {
+  return (
+    versionId !== undefined &&
+    AUTO_APPLY_MANDATES.includes(versionId) &&
+    !POLICY_MANDATES.includes(versionId)
+  );
 }
 
 /** Сколько согласий включено на n05; то же число показывает n00. */
