@@ -10,6 +10,8 @@ mod ats_files;
 mod ats_form_scripts;
 mod ats_model;
 #[cfg(test)]
+mod ats_dayforce_scripts;
+#[cfg(test)]
 mod ats_paylocity_scripts;
 mod ats_smartrecruiters;
 mod ats_steps;

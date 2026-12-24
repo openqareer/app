@@ -56,6 +56,13 @@ describe('поля о кандидате', () => {
     ['País', 'country'],
   ])('«%s» — %s', (label, fact) => expect(factOf(label)).toBe(fact));
 
+  it('почту вписывает и в поле для повтора', () => {
+    const labels = ['Email Address', 'Confirm Email Address'];
+    for (const label of labels) expect(factOf(label, ...labels)).toBe('email');
+    expect(factOf('Confirm your email')).toBe('email');
+    expect(factOf('Confirm email preferences')).toBeNull();
+  });
+
   it('имя одним словом решает соседнее поле', () => {
     expect(factOf('Name')).toBe('fullName');
     expect(factOf('Nome', 'Cognome')).toBe('firstName');

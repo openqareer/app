@@ -19,7 +19,7 @@ type Fact = keyof IdentityFacts;
 const LABELS: readonly (readonly [RegExp, Fact])[] = [
   [
     whole(
-      'e-?mail(?:[ -]?(?:address|adresse|adres|adress))?|correo(?: electrónico)?|adresse e-?mail|courriel|indirizzo e-?mail|posta elettronica|endereço de e-?mail|электронная почта|эл\\. почта|почта|адрес(?: электронной)? почты|email-?адрес|e-post(?:adress)?|sähköposti|adres e-?mail|електронна пошта',
+      '(?:confirm |re-?enter |repeat |verify )?(?:your )?e-?mail(?:[ -]?(?:address|adresse|adres|adress))?|correo(?: electrónico)?|adresse e-?mail|courriel|indirizzo e-?mail|posta elettronica|endereço de e-?mail|электронная почта|эл\\. почта|почта|адрес(?: электронной)? почты|email-?адрес|e-post(?:adress)?|sähköposti|adres e-?mail|електронна пошта',
     ),
     'email',
   ],

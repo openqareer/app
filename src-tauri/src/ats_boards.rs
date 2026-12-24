@@ -177,6 +177,38 @@ fn paylocity(host: &str, parts: &[&str]) -> Option<AtsTarget> {
     known.then(|| target("paylocity", host, &path("Apply"), path("Success")))
 }
 
+/// The page drops `en-US` from its address on the first step and keeps any other
+/// language: the form opens the way it goes on.
+fn dayforce(host: &str, parts: &[&str]) -> Option<AtsTarget> {
+    let is_language = |part: &str| {
+        matches!(part.as_bytes(), [a, b, b'-', c, d]
+            if [a, b, c, d].iter().all(|byte| byte.is_ascii_alphabetic()))
+    };
+    let (language, rest) = match parts {
+        [language, rest @ ..] if rest.len() > 3 && is_language(language) => (Some(language), rest),
+        _ => (None, parts),
+    };
+    let [company, site, "jobs", job, ..] = rest else {
+        return None;
+    };
+    let numbered = job.len() <= 12 && job.bytes().all(|byte| byte.is_ascii_digit());
+    if !is_token(company) || !is_token(site) || !numbered {
+        return None;
+    }
+    let kept = language.filter(|language| !language.eq_ignore_ascii_case("en-US"));
+    let prefix = kept
+        .map(|language| format!("/{language}"))
+        .unwrap_or_default();
+    let path = format!("{prefix}/{company}/{site}/jobs/{job}/apply");
+    let confirmation = format!("{path}/success");
+    Some(target(
+        "dayforce",
+        host,
+        &format!("{path}/manualApplication"),
+        confirmation,
+    ))
+}
+
 /// `<company>.<two letters>.teamtailor.com`: the same vendor's regional host.
 fn regional_teamtailor(host: &str) -> bool {
     host.strip_suffix(".teamtailor.com")
@@ -209,9 +241,14 @@ pub fn self_hosted(adapter: &str, url: &Url) -> Option<AtsTarget> {
 /// The address the window opens. SmartRecruiters answers 400 to its form page
 /// unless the address also names the company in `dcr_ci`, so the parameter is
 /// added here: the address that names the vacancy stays without it, and the
-/// board's own steps may drop it.
+/// board's own steps may drop it. Dayforce shows its form at once, past the
+/// choice of signing in, only when the address says how the candidate applies.
 pub fn window_url(target: &AtsTarget) -> Option<Url> {
     let mut url = Url::parse(&target.entry_url).ok()?;
+    if target.adapter == "dayforce" {
+        url.query_pairs_mut()
+            .append_pair("applicationSource", "Manual");
+    }
     if target.adapter != "smartrecruiters" {
         return Some(url);
     }
@@ -237,6 +274,7 @@ pub fn resolve(url: &Url, board: Option<&str>) -> Option<Result<AtsTarget, Strin
         "jobs.lever.co" | "jobs.eu.lever.co" => lever(host, &parts),
         "jobs.smartrecruiters.com" => smartrecruiters(host, &parts),
         "recruiting.paylocity.com" => paylocity(host, &parts),
+        "jobs.dayforcehcm.com" => dayforce(host, &parts),
         "apply.workable.com" => workable(host, &parts, board),
         _ if company(".breezy.hr") => breezy(host, &parts),
         _ if company(".bamboohr.com") => bamboohr(host, &parts),
@@ -299,6 +337,32 @@ mod tests {
         }
         let target = resolve(&lever, None).unwrap();
         assert_eq!(target.confirmation_path, format!("/acme/{JOB}/thanks"));
+    }
+
+    #[test]
+    fn dayforce_opens_the_form_the_way_its_steps_go_on() {
+        let base = "https://jobs.dayforcehcm.com";
+        let form = "acme/CANDIDATEPORTAL/jobs/3268/apply";
+        for (path, kept) in [
+            ("en-US/acme/CANDIDATEPORTAL/jobs/3268", ""),
+            ("acme/CANDIDATEPORTAL/jobs/3268", ""),
+            ("en-US/acme/CANDIDATEPORTAL/jobs/3268/apply?x=1", ""),
+            ("fr-CA/acme/CANDIDATEPORTAL/jobs/3268", "fr-CA/"),
+        ] {
+            let target = resolve(&format!("{base}/{path}"), None).unwrap();
+            assert_eq!(target.adapter, "dayforce");
+            let entry = format!("{base}/{kept}{form}/manualApplication");
+            assert_eq!(target.entry_url, entry);
+            let opened = super::window_url(&target).unwrap();
+            assert_eq!(opened.as_str(), format!("{entry}?applicationSource=Manual"));
+            assert!(on_target(&target, &format!("{entry}?step=1")));
+            let sent = format!("{base}/{kept}{form}/success?withAcc=false");
+            assert!(is_confirmation(&target, &sent));
+            assert!(!is_confirmation(&target, &sent.replace("3268", "3269")));
+        }
+        for path in ["en-US/acme/CANDIDATEPORTAL", "acme/x/jobs/y1", "jobs/3268"] {
+            assert!(resolve(&format!("{base}/{path}"), None).is_err());
+        }
     }
 
     #[test]
