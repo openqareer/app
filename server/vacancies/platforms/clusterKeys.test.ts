@@ -3,7 +3,11 @@ import type { UnifiedVacancy } from '../../domain/unifiedVacancy';
 import type { FeedClient } from '../freehire/feedClient';
 import { clusterBatchByKeys } from '../keyedClusterer';
 import { SqliteVacancyPoolStore } from '../sqliteVacancyPoolStore';
+import { cathoPlan } from './catho';
+import { cbopPlan } from './cbop';
 import { euresPlan } from './eures';
+import { jobkoreaPlan } from './jobkorea';
+import { saraminPlan } from './saramin';
 import { jobBankPlan } from './jobbankCanada';
 import { jobtechPlan } from './jobtech';
 import type { BuildEnv, PlatformPlan } from './partitionReader';
@@ -97,6 +101,28 @@ const CASES = [
     'jobsch',
     jobschPlan,
     sitemapItem((n) => `https://www.jobs.ch/en/vacancies/detail/${UUIDS[n]}/`),
+  ],
+  [
+    'cbop',
+    cbopPlan,
+    (n: number) => ({
+      id: `hash-${n}`,
+      stanowisko: TITLES[n],
+      pracodawca: COMPANY,
+      zakresObowiazkow: `Duty ${n}`,
+      dataDodaniaCbop: new Date().toISOString().slice(0, 10),
+    }),
+  ],
+  [
+    'saramin',
+    saraminPlan,
+    (n: number) => ({ id: String(n + 1), title: TITLES[n], company: COMPANY, posted: '' }),
+  ],
+  ['catho', cathoPlan, sitemapItem((n) => `https://www.catho.com.br/vagas/dev/${n + 1}/`)],
+  [
+    'jobkorea',
+    jobkoreaPlan,
+    sitemapItem((n) => `https://www.jobkorea.co.kr/Recruit/GI_Read/${n + 1}`),
   ],
 ] as unknown as readonly Case[];
 

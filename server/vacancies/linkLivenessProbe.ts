@@ -1,4 +1,10 @@
-import { isPostingPage, platformCardUrl, postingExpired } from './platforms/cardProbe';
+import {
+  isPostingPage,
+  platformCardUrl,
+  postingExpired,
+  saraminCard,
+  saraminClosed,
+} from './platforms/cardProbe';
 import { guardWebFetch } from '../connectors/publicFetch';
 import { logGoneEvidence } from './goneEvidence';
 import { officialFeedAsker } from './listedInFeed';
@@ -128,6 +134,10 @@ export function judgeLinkOutcome(outcome: LinkProbeOutcome, url?: string): LinkJ
   }
   if ((status === 404 || status === 410) && url && isSitelessWorkdayUrl(url)) {
     return { verdict: 'unknown', reason: 'Адрес Workday без имени доски: ответ 404 ничего не значит' };
+  }
+  // Saramin отвечает 404 и на отказ: снятой считается только явно названная закрытой.
+  if ((status === 404 || status === 410) && url && saraminCard(url)) {
+    return { verdict: 'unknown', reason: 'Saramin не отдал карточку' };
   }
   if (status === 404 || status === 410) {
     return { verdict: 'gone', reason: `Объявление снято: ответ ${status}` };
@@ -377,6 +387,7 @@ function htmlPageSignal(html: string, url: string): LinkProbeOutcome['pageSignal
 
 /** Страница площадки читается целиком: разметка с validThrough стоит не в начале. */
 async function pageSignalOf(page: Response, url: string): Promise<LinkProbeOutcome['pageSignal']> {
+  if (saraminCard(url)) return saraminClosed(await page.text()) ? 'closed' : undefined;
   if (!isPostingPage(url)) return htmlPageSignal(await pagePrefix(page), url);
   const html = await page.text();
   return htmlPageSignal(html, url) ?? (postingExpired(html) ? 'closed' : undefined);
@@ -393,13 +404,17 @@ export function createHttpLinkProbe(options: HttpLinkProbeOptions = {}): LinkPro
   const timeoutMs = options.timeoutMs ?? LINK_PROBE_TIMEOUT_MS;
 
   async function ask(url: string, method: 'HEAD' | 'GET'): Promise<Response> {
-    return fetchImpl(platformCardUrl(url) ?? url, {
+    const saramin = saraminCard(url);
+    return fetchImpl(saramin?.url ?? platformCardUrl(url) ?? url, {
       method,
       // Переход не выполняется: адрес назначения выбирает чужая площадка, и
       // следовать за ним — значит снова открыть тот же путь во внутреннюю сеть.
       // Сверяем адрес из Location без нового запроса.
       redirect: 'manual',
-      headers: { 'User-Agent': 'openqareer/1.0 (support@openqareer.com)' },
+      headers: {
+        'User-Agent': 'openqareer/1.0 (support@openqareer.com)',
+        ...(saramin ? { Referer: saramin.referer } : {}),
+      },
       signal: AbortSignal.timeout(timeoutMs),
     });
   }
@@ -419,7 +434,8 @@ export function createHttpLinkProbe(options: HttpLinkProbeOptions = {}): LinkPro
     try {
       let refused: Response | undefined;
       // Карточка площадки на HEAD отвечает 405: сразу GET.
-      const headWorks = !options.getOnly && !platformCardUrl(url) && !isPostingPage(url);
+      const headWorks =
+      !options.getOnly && !platformCardUrl(url) && !isPostingPage(url) && !saraminCard(url);
       if (headWorks && !ATS_PAGE_HOST.test(new URL(url).hostname)) {
         const head = await ask(url, 'HEAD');
         if (!HEAD_NEEDS_PAGE.has(head.status)) return outcomeOf(head);

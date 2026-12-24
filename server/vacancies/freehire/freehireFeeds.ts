@@ -14,6 +14,8 @@ import { atsFuseTripped, recordAtsReading } from './atsFuse';
 import { readJsonLdJobPosting } from '../detailTextSources';
 import { PLATFORM_FEEDS } from '../platforms/platformSources';
 import { PLATFORM_DISABLED_REASON, PLATFORM_IDS, platformEnabled } from '../platforms/flags';
+import { jobkoreaBodyUrl, jobkoreaText } from '../platforms/jobkorea';
+import { saraminText } from '../platforms/saramin';
 
 /**
  * Ленты, перенесённые из github.com/strelov1/freehire (MIT, © 2026 freehire
@@ -127,6 +129,10 @@ const MEASURED_ITEMS: Readonly<Record<string, number>> = {
   shine: 184_090,
   xing: 463_057,
   jobsch: 35_144,
+  cbop: 14_951,
+  saramin: 72_107,
+  catho: 186_897,
+  jobkorea: 93_117,
 };
 
 export const FREEHIRE_FEED_MEASUREMENTS: Readonly<
@@ -214,6 +220,23 @@ function jsonDetail(
   };
 }
 
+function htmlDetail(
+  host: string,
+  path: RegExp,
+  textUrl: (url: URL) => string,
+  readText: (page: string) => string,
+): DetailTextSource {
+  return {
+    format: 'html',
+    detailUrl: (_sourceId, vacancy) =>
+      pathMatch(vacancy.url, host, path) ? textUrl(new URL(vacancy.url)) : undefined,
+    readText: (payload) => (typeof payload === 'string' ? readText(payload) : ''),
+    intervalMs: 3_000,
+    intervalJitterMs: 2_000,
+    throttlePauseMs: 600_000,
+  };
+}
+
 /** Текст вакансии VK: блок `itemprop="description"` до панели «Поделиться». */
 export function readVkDescription(page: string): string {
   const start = page.search(/<div[^>]*itemprop="description"[^>]*>/);
@@ -228,6 +251,21 @@ const DETAIL: Record<string, DetailTextSource> = {
     /^\/vacancies\/(\d+)/,
     (m) => `https://getmatch.ru/api/offers/${m[1]}`,
     (p) => html(record(p).description),
+  ),
+  // B886: тело этих площадок приходит отдельной страницей. Объявление картинкой очередь
+  // помечает «текста у источника нет».
+  'src-fh-saramin': htmlDetail(
+    'www.saramin.co.kr',
+    /^\/zf_user\/jobs\/relay\/view$/,
+    (url) =>
+      `https://www.saramin.co.kr/zf_user/jobs/relay/view-detail?rec_idx=${url.searchParams.get('rec_idx')}&rec_seq=0`,
+    saraminText,
+  ),
+  'src-fh-jobkorea': htmlDetail(
+    'www.jobkorea.co.kr',
+    /^\/Recruit\/GI_Read\/(\d+)\/?$/,
+    (url) => jobkoreaBodyUrl(url.pathname.split('/')[3] ?? ''),
+    jobkoreaText,
   ),
   // VK: в API карточки нет текста, он только на странице вакансии (как в vk.go freehire).
   'src-fh-vk': {

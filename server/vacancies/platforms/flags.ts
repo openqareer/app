@@ -11,6 +11,10 @@ export const PLATFORM_IDS = [
   'shine',
   'xing',
   'jobsch',
+  'cbop',
+  'saramin',
+  'catho',
+  'jobkorea',
 ] as const;
 export type PlatformId = (typeof PLATFORM_IDS)[number];
 
@@ -24,6 +28,10 @@ export const CONFIRMING_PLATFORM_IDS: readonly PlatformId[] = [
   'shine',
   'xing',
   'jobsch',
+  'cbop',
+  'saramin',
+  'catho',
+  'jobkorea',
 ];
 
 /**
@@ -36,6 +44,9 @@ const DEFAULT_CAPS: Partial<Record<PlatformId, number>> = {
   shine: 2_000,
   xing: 2_000,
   jobsch: 2_000,
+  saramin: 2_000,
+  catho: 2_000,
+  jobkorea: 2_000,
 };
 /** Потолок площадки, включаемой вручную. */
 const MANUAL_CAP = 100_000;
