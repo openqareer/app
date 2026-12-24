@@ -9976,16 +9976,16 @@ msgid "Загружаем анкету"
 msgstr "Chargement du questionnaire"
 
 #. js-lingui-explicit-id
-msgid "Ответы скопированы: вставьте их в открытом чате hh.ru"
-msgstr "Réponses copiées. Collez-les dans le chat hh.ru ouvert"
-
-#. js-lingui-explicit-id
 msgid "Отправить анкету"
 msgstr "Envoyer les réponses"
 
 #. js-lingui-explicit-id
 msgid "Отправка"
 msgstr "Envoyer"
+
+#. js-lingui-explicit-id
+msgid "отправляется"
+msgstr "envoi en cours"
 
 #. js-lingui-explicit-id
 msgid "Письмо"
@@ -11126,6 +11126,10 @@ msgstr "hh.ru ne propose pas ce CV pour la candidature. Choisissez-en un autre."
 #. js-lingui-explicit-id
 msgid "Анкета не загрузилась."
 msgstr "Le formulaire ne s’est pas chargé."
+
+#. js-lingui-explicit-id
+msgid "Ответ не отправлен. Текст сохранён."
+msgstr "Votre réponse n’a pas été envoyée. Le texte est enregistré."
 
 #. js-lingui-explicit-id
 msgid "Ответы не отправились. Повторите."
@@ -19488,20 +19492,12 @@ msgid "Вы:"
 msgstr "Vous :"
 
 #. js-lingui-explicit-id
-msgid "Ответ не отправлен. Текст сохранён."
-msgstr "Votre réponse n’a pas été envoyée. Le texte est enregistré."
-
-#. js-lingui-explicit-id
 msgid "Открыть сообщение"
 msgstr "Ouvrir le message"
 
 #. js-lingui-explicit-id
 msgid "Отправить ещё раз"
 msgstr "Renvoyer"
-
-#. js-lingui-explicit-id
-msgid "отправляется"
-msgstr "envoi en cours"
 
 #. js-lingui-explicit-id
 msgid "Переписка"

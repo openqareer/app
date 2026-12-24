@@ -2491,9 +2491,9 @@
 "Ваш ответ":["Sua resposta"],\
 "Готовность анкеты":["Progresso do formulário"],\
 "Загружаем анкету":["Carregando o formulário"],\
-"Ответы скопированы: вставьте их в открытом чате hh.ru":["Respostas copiadas. Cole no chat do hh.ru aberto"],\
 "Отправить анкету":["Enviar respostas"],\
 "Отправка":["Envio"],\
+"отправляется":["enviando"],\
 "Письмо":["Carta de apresentação"],\
 "Работодатель прислал анкету в чат hh.ru":["O empregador enviou perguntas no chat do hh.ru"],\
 "Ваш ответ: {text}":["Sua resposta: ",["text"]],\
@@ -2779,6 +2779,7 @@
 "Страница вакансии на hh.ru не догрузилась, отклик не отправлен. Повторите.":["A página da vaga no hh.ru não terminou de carregar, então sua candidatura não foi enviada. Tente de novo."],\
 "Этого резюме нет в отклике на hh.ru. Выберите другое.":["O hh.ru não oferece este currículo para a candidatura. Escolha outro."],\
 "Анкета не загрузилась.":["O formulário não carregou."],\
+"Ответ не отправлен. Текст сохранён.":["Sua resposta não foi enviada. O texto está salvo."],\
 "Ответы не отправились. Повторите.":["Suas respostas não foram enviadas. Tente de novo."],\
 "hh.ru не даёт менять резюме под вакансию.":["O hh.ru não deixa editar o currículo desta vaga."],\
 "hh.ru не ответил, создано ли резюме.":["O hh.ru não confirmou se o currículo foi criado."],\
@@ -4869,10 +4870,8 @@
 "Разрешаю отправлять подходящие отклики без отдельного одобрения каждого, в рамках выбранных правил и тарифных лимитов":["Permito que o openqareer envie candidaturas adequadas sem minha aprovação de cada uma, dentro das regras escolhidas e dos limites do plano"],\
 "Сначала мне на одобрение":["Perguntar antes"],\
 "Вы:":["Você:"],\
-"Ответ не отправлен. Текст сохранён.":["Sua resposta não foi enviada. O texto está salvo."],\
 "Открыть сообщение":["Abrir mensagem"],\
 "Отправить ещё раз":["Enviar de novo"],\
-"отправляется":["enviando"],\
 "Переписка":["Mensagens"],\
 "Переписка не загрузилась.":["As mensagens não carregaram."],\
 "Подключите площадку этой вакансии, чтобы читать и отвечать здесь.":["Conecte a plataforma desta vaga para ler e responder aqui."],\

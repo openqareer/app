@@ -2491,9 +2491,9 @@
 "Ваш ответ":["Your answer"],\
 "Готовность анкеты":["Form progress"],\
 "Загружаем анкету":["Loading the form"],\
-"Ответы скопированы: вставьте их в открытом чате hh.ru":["Answers copied. Paste them into the open hh.ru chat"],\
 "Отправить анкету":["Send answers"],\
 "Отправка":["Send"],\
+"отправляется":["sending"],\
 "Письмо":["Cover letter"],\
 "Работодатель прислал анкету в чат hh.ru":["The employer sent questions in the hh.ru chat"],\
 "Ваш ответ: {text}":["Your answer: ",["text"]],\
@@ -2779,6 +2779,7 @@
 "Страница вакансии на hh.ru не догрузилась, отклик не отправлен. Повторите.":["The job page on hh.ru didn’t finish loading, so your application wasn’t sent. Try again."],\
 "Этого резюме нет в отклике на hh.ru. Выберите другое.":["hh.ru doesn’t offer this resume for the application. Choose another."],\
 "Анкета не загрузилась.":["The form didn’t load."],\
+"Ответ не отправлен. Текст сохранён.":["Your reply wasn’t sent. The text is saved."],\
 "Ответы не отправились. Повторите.":["Your answers weren’t sent. Try again."],\
 "hh.ru не даёт менять резюме под вакансию.":["hh.ru won’t let you edit the resume for this job."],\
 "hh.ru не ответил, создано ли резюме.":["hh.ru didn’t confirm whether the resume was created."],\
@@ -4869,10 +4870,8 @@
 "Разрешаю отправлять подходящие отклики без отдельного одобрения каждого, в рамках выбранных правил и тарифных лимитов":["I allow openqareer to send matching applications without my approval of each one, within the rules I chose and my plan’s limits"],\
 "Сначала мне на одобрение":["Ask me first"],\
 "Вы:":["You:"],\
-"Ответ не отправлен. Текст сохранён.":["Your reply wasn’t sent. The text is saved."],\
 "Открыть сообщение":["Open message"],\
 "Отправить ещё раз":["Send again"],\
-"отправляется":["sending"],\
 "Переписка":["Messages"],\
 "Переписка не загрузилась.":["Messages didn’t load."],\
 "Подключите площадку этой вакансии, чтобы читать и отвечать здесь.":["Connect this job’s site to read and reply here."],\

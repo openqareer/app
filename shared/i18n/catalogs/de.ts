@@ -2491,9 +2491,9 @@
 "Ваш ответ":["Ihre Antwort"],\
 "Готовность анкеты":["Fortschritt des Formulars"],\
 "Загружаем анкету":["Das Formular wird geladen"],\
-"Ответы скопированы: вставьте их в открытом чате hh.ru":["Antworten kopiert. Fügen Sie sie im geöffneten hh.ru-Chat ein"],\
 "Отправить анкету":["Antworten senden"],\
 "Отправка":["Senden"],\
+"отправляется":["wird gesendet"],\
 "Письмо":["Anschreiben"],\
 "Работодатель прислал анкету в чат hh.ru":["Der Arbeitgeber hat Fragen im hh.ru-Chat gesendet"],\
 "Ваш ответ: {text}":["Ihre Antwort: ",["text"]],\
@@ -2779,6 +2779,7 @@
 "Страница вакансии на hh.ru не догрузилась, отклик не отправлен. Повторите.":["Die Stellenseite auf hh.ru wurde nicht fertig geladen, daher wurde Ihre Bewerbung nicht gesendet. Versuchen Sie es erneut."],\
 "Этого резюме нет в отклике на hh.ru. Выберите другое.":["hh.ru bietet diesen Lebenslauf für die Bewerbung nicht an. Wählen Sie einen anderen."],\
 "Анкета не загрузилась.":["Das Formular wurde nicht geladen."],\
+"Ответ не отправлен. Текст сохранён.":["Ihre Antwort wurde nicht gesendet. Der Text ist gespeichert."],\
 "Ответы не отправились. Повторите.":["Ihre Antworten wurden nicht gesendet. Versuchen Sie es erneut."],\
 "hh.ru не даёт менять резюме под вакансию.":["hh.ru erlaubt nicht, den Lebenslauf für diese Stelle zu bearbeiten."],\
 "hh.ru не ответил, создано ли резюме.":["hh.ru hat nicht bestätigt, ob der Lebenslauf erstellt wurde."],\
@@ -4869,10 +4870,8 @@
 "Разрешаю отправлять подходящие отклики без отдельного одобрения каждого, в рамках выбранных правил и тарифных лимитов":["Ich erlaube openqareer, passende Bewerbungen ohne einzelne Freigabe zu senden, im Rahmen der gewählten Regeln und der Tariflimits"],\
 "Сначала мне на одобрение":["Zuerst mir zur Freigabe"],\
 "Вы:":["Sie:"],\
-"Ответ не отправлен. Текст сохранён.":["Ihre Antwort wurde nicht gesendet. Der Text ist gespeichert."],\
 "Открыть сообщение":["Nachricht öffnen"],\
 "Отправить ещё раз":["Erneut senden"],\
-"отправляется":["wird gesendet"],\
 "Переписка":["Nachrichten"],\
 "Переписка не загрузилась.":["Die Nachrichten wurden nicht geladen."],\
 "Подключите площадку этой вакансии, чтобы читать и отвечать здесь.":["Verbinden Sie das Jobportal dieser Stelle, um hier zu lesen und zu antworten."],\
