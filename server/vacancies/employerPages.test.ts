@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { normalizeAtsBoard } from './atsBoardAdapters';
-import { employerPageUrl } from './employerPages';
+import { EMPLOYER_BOARDS, employerPageUrl } from './employerPages';
+import { clusterBatchByKeys, detachVacanciesByKeys } from './keyedClusterer';
+import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
+import { normalizeUrl } from './vacancyLinkKey';
 
 const CONTEXT = { observedAt: '2026-12-24T00:00:00.000Z' };
 
@@ -15,10 +18,21 @@ describe('адрес вакансии на сайте работодателя',
     );
   });
 
-  it('новую вакансию сверенной доски ведёт на список вакансий работодателя', () => {
+  it('новую вакансию сверенной доски ведёт на список вакансий, ссылка у каждой своя', () => {
     expect(employerPageUrl('personio', 'aobis', '1')).toBe(
-      'https://www.aobis.de/karriere/aobis-jobs/',
+      'https://www.aobis.de/karriere/aobis-jobs/#1',
     );
+    expect(employerPageUrl('ashby', 'Lemonade', 'abc')).toBe('https://makers.lemonade.com/#abc');
+    expect(employerPageUrl('personio', 'genuine', '1')).toBe(
+      'https://join.com/companies/genuine-commercecom#1',
+    );
+  });
+
+  it('двух номеров с одной сверенной страницей нет', () => {
+    for (const [board, { postings }] of Object.entries(EMPLOYER_BOARDS)) {
+      const links = Object.values(postings ?? {}).map(normalizeUrl);
+      expect(new Set(links).size, board).toBe(links.length);
+    }
   });
 
   it('у доски, где сайт показывает не всю ленту, остальные не подменяет', () => {
@@ -66,5 +80,39 @@ describe('адрес вакансии на сайте работодателя',
       'https://www.aobis.de/job/fachinformatikerin-fuer-systemintegration-m-w-div/',
     );
     expect(ashby?.url).toBe('https://genki.com/jobs?ashby_jid=abc');
+  });
+});
+
+/** B891: одна ссылка на всех склеивала доску в одну карточку. */
+describe('карточки вакансий со ссылкой на список работодателя', () => {
+  const jobs = (...ids: string[]) =>
+    normalizeAtsBoard(
+      'ats-ashby-lemonade',
+      { jobs: ids.map((id) => ({ id, title: `Role ${id}`, descriptionPlain: `Text ${id}` })) },
+      CONTEXT,
+    );
+  const sizes = (store: SqliteVacancyPoolStore) =>
+    store.loadClusters().map((cluster) => cluster.vacanciesCount);
+
+  it('у каждой вакансии своя карточка, и новая не вливается в чужую', () => {
+    const store = new SqliteVacancyPoolStore({ databasePath: ':memory:' });
+    clusterBatchByKeys(store, jobs('aaa', 'bbb'));
+    expect(sizes(store)).toEqual([1, 1]);
+
+    clusterBatchByKeys(store, jobs('ccc'));
+    expect(sizes(store)).toEqual([1, 1, 1]);
+    store.close();
+  });
+
+  it('вернувшаяся после снятия открывает свою карточку', () => {
+    const store = new SqliteVacancyPoolStore({ databasePath: ':memory:' });
+    const [first, second] = jobs('aaa', 'bbb');
+    clusterBatchByKeys(store, [first!, second!]);
+    detachVacanciesByKeys(store, [first!]);
+    expect(sizes(store)).toEqual([1]);
+
+    clusterBatchByKeys(store, [first!]);
+    expect(sizes(store)).toEqual([1, 1]);
+    store.close();
   });
 });

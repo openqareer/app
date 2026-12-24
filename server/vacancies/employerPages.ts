@@ -5,19 +5,28 @@
 interface EmployerBoard {
   /** Сверенные страницы по номеру объявления. */
   readonly postings?: Readonly<Record<string, string>>;
-  /** Остальные объявления доски; только когда список на сайте показывает всю ленту. */
+  /**
+   * Остальные объявления доски; только когда список на сайте показывает всю ленту. Ссылка у
+   * каждого своя: по ней склеиваются карточки, общая свела бы всю доску в одну.
+   */
   readonly rest?: (id: string) => string;
 }
 
 const at = (base: string, pages: Readonly<Record<string, string>>): Record<string, string> =>
   Object.fromEntries(Object.entries(pages).map(([id, path]) => [id, base + path]));
 
+/** Список вакансий с номером после решётки: страница та же, а ссылка своя. */
+const listed =
+  (list: string) =>
+  (id: string): string =>
+    `${list}#${encodeURIComponent(id)}`;
+
 const LEMONADE = 'https://makers.lemonade.com/';
 const GENUINE = 'https://join.com/companies/genuine-commercecom';
 const SEG = 'https://www.seg-wiesbaden.de/';
 const WIBAU = 'https://www.wibau-wiesbaden.de/bewerberformular_initiativbewerber';
 
-const BOARDS: Readonly<Record<string, EmployerBoard>> = {
+export const EMPLOYER_BOARDS: Readonly<Record<string, EmployerBoard>> = {
   'personio:aobis': {
     postings: at('https://www.aobis.de/job/', {
       '2759657': 'anwendungsentwicklerin-m-w-div-ki-microsoft-365/',
@@ -28,7 +37,7 @@ const BOARDS: Readonly<Record<string, EmployerBoard>> = {
       '1060562': 'it-systemelektronikerin-m-w-div/',
       '2578854': 'service-desk-engineer-m-w-div/',
     }),
-    rest: () => 'https://www.aobis.de/karriere/aobis-jobs/',
+    rest: listed('https://www.aobis.de/karriere/aobis-jobs/'),
   },
   'ashby:lemonade': {
     postings: at(`${LEMONADE}role/`, {
@@ -36,7 +45,7 @@ const BOARDS: Readonly<Record<string, EmployerBoard>> = {
       'e0559560-e074-4993-9f2d-65d706708f28':
         'senior-car-insurance-pricing-expert-tel-aviv-israel-e0559560',
     }),
-    rest: () => LEMONADE,
+    rest: listed(LEMONADE),
   },
   // На сайте Genki встроена та же лента Ashby: вакансию открывает её номер.
   'ashby:genki': { rest: (id) => `https://genki.com/jobs?ashby_jid=${encodeURIComponent(id)}` },
@@ -48,7 +57,7 @@ const BOARDS: Readonly<Record<string, EmployerBoard>> = {
       '2810614': '17035223-marketing-und-sales-manager-m-w-d',
       '2944847': '17058244-finance-and-operations-manager',
     }),
-    rest: () => GENUINE,
+    rest: listed(GENUINE),
   },
   'personio:nbrx': {
     postings: { '433014': 'https://nbrx.com/career/433014-initiativbewerbung' },
@@ -84,7 +93,7 @@ export function employerPageUrl(
   id: string,
 ): string | undefined {
   const key = `${provider}:${board.toLowerCase()}`;
-  if (!id || !Object.hasOwn(BOARDS, key)) return undefined;
-  const { postings, rest } = BOARDS[key]!;
+  if (!id || !Object.hasOwn(EMPLOYER_BOARDS, key)) return undefined;
+  const { postings, rest } = EMPLOYER_BOARDS[key]!;
   return postings && Object.hasOwn(postings, id) ? postings[id] : rest?.(id);
 }
