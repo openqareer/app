@@ -126,6 +126,7 @@
       groupChecks: true,
       full: dayforceLabel,
       statement: '[test-id="user-acknowledged-checkbox"]',
+      words: dayforceWords,
       onlyRequired: DAYFORCE_PAST,
       // The page writes the past jobs itself from the resume it has taken.
       resumeFirst: '[id="jobPostingApplication_files_resume"]',
@@ -290,11 +291,14 @@
     var agree = visible(DAYFORCE_AGREE)[0];
     return (agree && agree.closest('[role="dialog"]')) || page;
   }
+  function dayforceWords(statement) {
+    return text(statement.closest('form').previousElementSibling);
+  }
   function dayforceLabel(node, kind, label) {
     // The page stays shut until these are ticked, and says so by its button alone.
     if (node.matches(DAYFORCE_AGREE)) return label + ' *';
     if (node.matches(profile().statement)) {
-      return text(node.closest('form').previousElementSibling) + ' ' + label + ' *';
+      return dayforceWords(node) + ' ' + label + ' *';
     }
     if (kind === 'file') {
       // The resume is taken in two places; the second one says whether it must be.
@@ -304,8 +308,10 @@
       if (!twin) return label;
       return text(twin.closest('section').querySelector('h2')) + (isMarked(twin) ? ' *' : '');
     }
-    if (node.closest('[test-id="disability-questionnaire-form"]') && kind === 'checkbox_group') {
-      return 'Voluntary Self-Identification of Disability';
+    if (node.closest('[test-id="disability-questionnaire-form"]')) {
+      // Its name and date stand for a signature: never taken from the profile.
+      var survey = 'Voluntary Self-Identification of Disability';
+      return kind === 'checkbox_group' ? survey : survey + ': ' + label;
     }
     var past = node.closest(DAYFORCE_PAST);
     if (past) {
@@ -521,13 +527,14 @@
     if (!known.waits || !node.closest(known.waits) || node.matches(known.waitsFor)) return false;
     return !(window.__oqAtsChosen || {})[known.waitsFor];
   }
-  // Past jobs wait for the resume; then only what it did not say is asked, and
-  // a field once asked stays asked.
+  // Past jobs wait for the resume, or for a page filled without one; then only
+  // what it did not say is asked, and a field once asked stays asked.
   function fromResume(node) {
     window.__oqAtsPast = window.__oqAtsPast || {};
     if (window.__oqAtsPast[node.id]) return false;
     var file = document.querySelector(profile().resumeFirst);
-    if (node.value || (file && !isHeld('id:' + file.id))) return true;
+    var waiting = file && !isHeld('id:' + file.id) && !window.__oqAtsFilled;
+    if (node.value || waiting) return true;
     window.__oqAtsPast[node.id] = true;
     return false;
   }
@@ -1422,6 +1429,7 @@
           job.results[entry.key] = 'fill_failed';
         }
       }
+      window.__oqAtsFilled = true;
       job.done = true;
     })();
     return { state: 'started' };
