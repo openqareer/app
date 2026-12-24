@@ -176,14 +176,15 @@ describe('B886 · старый список подтверждает новая 
     return queue;
   }
 
-  it('сам не читается: показанные подтверждены, остальные сняты', async () => {
+  it('сам не читается: показанные подтверждены, пропавшая из Oracle ждёт карточку', async () => {
     const queue = withOldRows(4, () => vacancies(BOARD, 1, 9));
     expect(await queue.tick()).toEqual([BOARD]);
-    expect(queue.openIds(OLD)).toEqual(['1', '2', '3']);
-    expect(queue.pool.loadUnseenLinks([OLD], NOW, 10)).toEqual([]);
+    // B911: отсутствие в списке Oracle не доказывает, что вакансия снята.
+    expect(queue.openIds(OLD)).toEqual(['0', '1', '2', '3']);
+    expect(queue.pool.loadUnseenLinks([OLD], NOW, 10).map(({ id }) => id)).toEqual([`${OLD}-0`]);
     expect(queue.engine.getSource(OLD)?.lastSyncAt).toBe(new Date(NOW).toISOString());
     expect(queue.lines[0]!.platforms).toMatchObject({
-      fh_oracle: { confirmed: 3, closed: 1 },
+      fh_oracle: { confirmed: 3, closed: 0 },
       ats_oracle: { added: 8, confirmed: 0, closed: 0 },
     });
   });
