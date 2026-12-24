@@ -1,10 +1,22 @@
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 
+/** Часть из `total` записей разрезана, когда в стеке было `depth` частей и прочитано `seen`. */
+export interface SplitCheck {
+  readonly part: unknown;
+  readonly depth: number;
+  readonly total: number;
+  readonly seen: number;
+}
+
 /** Где остановился обход площадки. Переживает выкатку: полный обход длится дольше, чем процесс. */
 export interface PlatformCursor<P = unknown> {
   readonly stack: readonly P[];
   readonly page: number;
   readonly cycleStartedAt: string;
+  /** Разрезанные части, чей счётчик ещё не сверен с суммой половин (вложенные — в конце). */
+  readonly splits?: readonly SplitCheck[];
+  /** Почему обход неполный (первая причина): по неполному ничего не снимается. */
+  readonly reason?: string;
   /** Начало прошлого полного и чистого обхода: записи, не виденные с него, сняты. */
   readonly previousCycleStartedAt?: string;
   readonly dirty: boolean;

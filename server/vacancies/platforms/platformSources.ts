@@ -3,6 +3,7 @@ import type { FeedClient } from '../freehire/feedClient';
 import type { FreehireFeed } from '../freehire/feedKit';
 import { fileCursorStore, memoryCursorStore, type CursorStore } from './cursorStore';
 import { euresPlan } from './eures';
+import { useGoneFile } from './goneStore';
 import { platformCap, type PlatformId } from './flags';
 import { jobBankPlan } from './jobbankCanada';
 import { jobtechPlan } from './jobtech';
@@ -27,6 +28,7 @@ export function useHeldCount(count: (sourceId: string) => Promise<number>): void
 export function useCursorFile(databasePath: string): void {
   if (databasePath === ':memory:') return;
   store = fileCursorStore(`${databasePath}.platform-cursors.json`);
+  useGoneFile(databasePath);
 }
 
 interface Platform<P, I> {
