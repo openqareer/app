@@ -8,6 +8,7 @@ import {
   SqliteApplicationChatRepository,
   type ExportedApplicationChat,
 } from '../candidate/sqliteApplicationChatRepository';
+import { SqliteAutoReplyRepository } from '../candidate/sqliteAutoReplyRepository';
 import {
   SqliteChatRequestRepository,
   type StoredChatRequest,
@@ -115,6 +116,8 @@ export interface TrackerExport {
   readonly chats: ExportedApplicationChat[];
   /** B795: ответы и просьбы, которые ещё не исполнены. */
   readonly chatRequests: StoredChatRequest[];
+  /** B947: ответы по поручению: вопрос, ответ, когда отправлен. */
+  readonly autoReplies: ReturnType<SqliteAutoReplyRepository['exportAll']>;
   /** B787: отклики, которые кандидат отправляет сам. */
   readonly manualApplications: Array<Omit<StoredManualApply, 'pitch'>>;
   readonly rejectionReasons: Array<{ applicationId: string } & RejectionCandidateReason>;
@@ -202,6 +205,15 @@ function stagePromotions(database: DatabaseSync, candidateId: string): StageProm
   );
 }
 
+const autoReplyReader = ({ database, encryptionKey }: TrackerExportSources) =>
+  whenTableExists(
+    database,
+    'application_auto_replies',
+    () => new SqliteAutoReplyRepository(database, encryptionKey),
+    (repository, candidateId) => repository.exportAll(candidateId),
+    () => [],
+  );
+
 /** Анкеты и разбор отказов читаются своими репозиториями на соединении хранилища. */
 function createSeparateReaders({ database, encryptionKey }: TrackerExportSources) {
   return {
@@ -226,6 +238,7 @@ function createSeparateReaders({ database, encryptionKey }: TrackerExportSources
       (repository, candidateId) => repository.exportAll(candidateId),
       () => [],
     ),
+    autoReplies: autoReplyReader({ database, encryptionKey }),
     manualApplications: whenTableExists(
       database,
       'manual_apply_queue',
@@ -290,6 +303,7 @@ export function createTrackerExport(sources: TrackerExportSources): (candidateId
       questionnaires: separate.questionnaires(candidateId),
       chats: separate.chats(candidateId),
       chatRequests: separate.chatRequests(candidateId),
+      autoReplies: separate.autoReplies(candidateId),
       manualApplications: separate.manualApplications(candidateId),
       rejectionReasons: rejections.reasons,
       rejectionReviewHelped: rejections.helped,
