@@ -1,3 +1,4 @@
+import type { ConfirmReport } from './bulkConfirm';
 import { detailTextSourceFor } from './detailTextSources';
 import type { FailureReport } from './textFillFailures';
 import type { LaneReport } from './textLanes';
@@ -31,6 +32,8 @@ export interface WorkdayDescriptionReport extends Partial<FailureReport> {
   readonly gate?: TextFillGate;
   /** B886: места в работе: сколько занято до такта и кому достались свободные. */
   readonly lanes?: LaneReport;
+  /** B911: одиночные проверки карточек, пропавших из пачки, за такт. */
+  readonly confirm?: ConfirmReport;
   /** Ворота сменили состояние с прошлого такта: такт попадает в журнал и без работы. */
   readonly gateChanged?: boolean;
   readonly requested: number;
