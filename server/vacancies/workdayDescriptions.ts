@@ -1,3 +1,4 @@
+import { SiteSeats, type SiteRules } from './siteSeats';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import { askCard, SERIES_CARDS, type SeriesAnswer, type SeriesFetch } from './cardSeries';
 import { askBulk, BulkQueue, type BulkAnswer, type BulkCard } from './bulkText';
@@ -153,6 +154,8 @@ export class WorkdayDescriptionBackfill {
   private readonly siteHosts = new Set<string>();
   /** B891: площадки, чей запрос ещё идёт: следующий такт берёт остальные, медленные его не держат. */
   private readonly inFlight = new Set<string>();
+  /** B911: следующие карточки сайтов компаний, чей хост свободен, на этот такт. */
+  private readonly siteSeats = new SiteSeats();
   /** B891: половины упавших пачек и номера на одиночную проверку. */
   private readonly bulkQueue = new BulkQueue();
   /** Доски с карточкой, которую только что открыл человек: она идёт одна, серию не ждёт. */
@@ -198,7 +201,11 @@ export class WorkdayDescriptionBackfill {
   async step(): Promise<WorkdayDescriptionReport> {
     const startedAt = this.now();
     const failures = new FailureLog();
-    const { working, probes, lanes } = this.dueSources(startedAt);
+    const priority = this.takePriority(startedAt);
+    // Один обход площадок за такт: их десятки тысяч.
+    const open = this.askable(startedAt, priority);
+    await this.fillSiteSeats(open, priority, failures);
+    const { working, probes, lanes } = this.dueSources(startedAt, open, priority);
     // B641 10.11: выборка площадки без текста — до 100 мс; 147 площадок подряд
     // держали цикл событий до 8 с. Каждая площадка начинается в своём обороте.
     const started: Promise<Outcome[]>[] = [];
@@ -245,6 +252,17 @@ export class WorkdayDescriptionBackfill {
     };
   }
 
+  /** Площадки открытых людьми карточек; только что открытые снимают паузу после сбоя сети. */
+  private takePriority(nowMs: number): ReadonlySet<string> {
+    const priority = new Set(this.pool.sourcesWithPriority?.() ?? []);
+    this.opened =
+      priority.size === 0
+        ? priority
+        : new Set(this.pool.sourcesWithPriority?.(nowMs - JUST_OPENED_MS));
+    this.opened.forEach((sourceId) => this.network.reopen(sourceId));
+    return priority;
+  }
+
   private lastGateKey = '';
 
   private gateReport(): { gate: TextFillGate; gateChanged: boolean } {
@@ -277,39 +295,20 @@ export class WorkdayDescriptionBackfill {
   }
 
   /** Площадки с работой — все; новые, разбуженные и пустые — в пределах бюджета такта. */
-  private dueSources(nowMs: number): {
+  private dueSources(
+    nowMs: number,
+    open: readonly SourceAt[],
+    priority: ReadonlySet<string>,
+  ): {
     working: SourceAt[];
     probes: SourceAt[];
     lanes?: LaneReport;
   } {
-    const room = this.hasRoom();
-    const mass = this.massFill() && this.loopCalm();
-    const priority = new Set(this.pool.sourcesWithPriority?.() ?? []);
-    this.opened =
-      priority.size === 0
-        ? priority
-        : new Set(this.pool.sourcesWithPriority?.(nowMs - JUST_OPENED_MS));
-    this.opened.forEach((sourceId) => this.network.reopen(sourceId));
-    const needing = this.pool.sourcesNeedingText?.();
-    const eligible = this.sourceIds()
-      .map((sourceId, position) => ({ sourceId, position }))
-      .filter(({ sourceId }) => isDetailTextSource(sourceId) && !this.inFlight.has(sourceId))
-      .filter(({ sourceId }) => (this.nextDueAt.get(sourceId) ?? 0) <= nowMs)
-      // У площадки без общего темпа пауза хоста записана на неё саму.
-      .filter(({ sourceId }) => !this.hostPace.isWaiting(sourceId, nowMs))
-      // Без записей в очереди спрашивать нечего; место обхода не зависит от перезапуска.
-      .filter(({ sourceId }) => !needing || needing.has(sourceId) || priority.has(sourceId))
-      // Сайтов компаний тысячи: без потока и списка нуждающихся их обход занял бы такт целиком.
-      .filter(({ sourceId }) => needing || !detailTextSourceFor(sourceId)?.anySite)
-      .filter(({ sourceId }) => {
-        // B891: сторож и флаг — только для семейств досок; прежние источники работают как до него.
-        // Открытую человеком карточку семейства читают всегда.
-        return (
-          detailTextSourceFor(sourceId)?.family === undefined ||
-          priority.has(sourceId) ||
-          (room && mass)
-        );
-      });
+    // Сайт компании без свободного хоста место не получает: оно достаётся другой площадке.
+    const eligible = open.filter(
+      ({ sourceId }) =>
+        !detailTextSourceFor(sourceId)?.anySite || this.siteSeats.of(sourceId) !== undefined,
+    );
     const { due, lanes } = this.withinFamilyPace(eligible, nowMs, priority);
     // Доска семейства, выбранная счётом `perTick`, — работа, а не проба: бюджет проб на неё не действует.
     const isProbe = ({ sourceId }: SourceAt) =>
@@ -324,6 +323,78 @@ export class WorkdayDescriptionBackfill {
         ...probes.filter(({ position }) => position >= this.probeCursor),
         ...probes.filter(({ position }) => position < this.probeCursor),
       ],
+    };
+  }
+
+  /** Площадки, которые можно спросить в этот такт. */
+  private askable(nowMs: number, priority: ReadonlySet<string>): SourceAt[] {
+    const room = this.hasRoom();
+    const mass = this.massFill() && this.loopCalm();
+    const needing = this.pool.sourcesNeedingText?.();
+    return (
+      this.sourceIds()
+        .map((sourceId, position) => ({ sourceId, position }))
+        .filter(({ sourceId }) => isDetailTextSource(sourceId) && !this.inFlight.has(sourceId))
+        .filter(({ sourceId }) => (this.nextDueAt.get(sourceId) ?? 0) <= nowMs)
+        // У площадки без общего темпа пауза хоста записана на неё саму.
+        .filter(({ sourceId }) => !this.hostPace.isWaiting(sourceId, nowMs))
+        // Без записей в очереди спрашивать нечего; место обхода не зависит от перезапуска.
+        .filter(({ sourceId }) => !needing || needing.has(sourceId) || priority.has(sourceId))
+        // Сайтов компаний тысячи: без потока и списка нуждающихся их обход занял бы такт целиком.
+        .filter(({ sourceId }) => needing || !detailTextSourceFor(sourceId)?.anySite)
+        .filter(({ sourceId }) => {
+          // B891: сторож и флаг — только для семейств досок; прежние источники работают как до него.
+          // Открытую человеком карточку семейства читают всегда.
+          return (
+            detailTextSourceFor(sourceId)?.family === undefined ||
+            priority.has(sourceId) ||
+            (room && mass)
+          );
+        })
+    );
+  }
+
+  private async fillSiteSeats(
+    open: readonly SourceAt[],
+    priority: ReadonlySet<string>,
+    failures: FailureLog,
+  ): Promise<void> {
+    if (this.inFlight.size >= this.maxInFlight) return;
+    const boards = open
+      .map(({ sourceId }) => sourceId)
+      .filter((sourceId) => detailTextSourceFor(sourceId)?.anySite)
+      .sort(
+        (a, b) =>
+          Number(priority.has(b)) - Number(priority.has(a)) || this.dueRank(a) - this.dueRank(b),
+      );
+    await this.siteSeats.fill(boards, this.siteRules(failures));
+  }
+
+  private siteRules(failures: FailureLog): SiteRules {
+    return {
+      next: async (sourceId) =>
+        (await this.nextBatch(sourceId, detailTextSourceFor(sourceId), false))[0],
+      hostOf: (sourceId, vacancy) => {
+        // Открытая человеком карточка приходит и с готовым описанием из ленты: страница ей не нужна.
+        if (siteTextKnown(vacancy)) {
+          this.write(failures, () => this.pool.textAbsent?.([vacancy]));
+          return undefined;
+        }
+        const url = detailTextSourceFor(sourceId)!.detailUrl(sourceId, vacancy);
+        if (url) return new URL(url).hostname;
+        this.noteTextless(sourceId, [vacancy], failures, 'no_url');
+        return undefined;
+      },
+      empty: (sourceId) => {
+        this.idle.add(sourceId);
+        this.nextDueAt.set(sourceId, this.now() + this.idlePauseMs());
+      },
+      blocked: (sourceId, host) => {
+        if (!this.siteHosts.has(host) && !this.hostPace.isWaiting(host, this.now())) return false;
+        const interval = detailTextSourceFor(sourceId)!.intervalMs!;
+        this.nextDueAt.set(sourceId, Math.max(this.hostPace.readyAt(host), this.now() + interval));
+        return true;
+      },
     };
   }
 
@@ -344,7 +415,11 @@ export class WorkdayDescriptionBackfill {
         isWaiting: (host) => this.hostPace.isWaiting(host, nowMs),
         rankOf: (sourceId) => this.dueRank(sourceId),
         perTick: (pace) => this.familyPerTick ?? pace.perTick,
-        isBulk: (sourceId) => detailTextSourceFor(sourceId)?.bulk !== undefined,
+        // Больший вес — списочным площадкам и сайтам компаний (B911: тысячи разных хостов).
+        isBulk: (sourceId) => {
+          const source = detailTextSourceFor(sourceId);
+          return source?.bulk !== undefined || source?.anySite === true;
+        },
         servedAt: this.servedAt,
       },
     );
@@ -364,6 +439,8 @@ export class WorkdayDescriptionBackfill {
   }
 
   private hostOf(sourceId: string, pace: BoardPace): string {
+    const site = this.siteSeats.of(sourceId);
+    if (site) return site.host;
     return hostKey(sourceId, pace, pace.nodeOf && this.boardUrl(sourceId));
   }
 
@@ -413,7 +490,8 @@ export class WorkdayDescriptionBackfill {
     if (host) this.hostPace.wait(host, this.now() + interval);
     // Решается один раз: карточку могут открыть, пока читается очередь.
     const inSeries = this.takesSeries(sourceId, source);
-    const batch = await this.nextBatch(sourceId, source, inSeries);
+    const peeked = this.siteSeats.of(sourceId)?.vacancy;
+    const batch = peeked ? [peeked] : await this.nextBatch(sourceId, source, inSeries);
     if (batch.length === 0) {
       this.idle.add(sourceId);
       this.nextDueAt.set(sourceId, this.now() + this.idlePauseMs());
@@ -487,9 +565,9 @@ export class WorkdayDescriptionBackfill {
     const url = source.detailUrl(sourceId, vacancy);
     if (!url) return this.noteTextless(sourceId, [vacancy], failures, 'no_url');
     const host = new URL(url).hostname;
-    if (this.siteHosts.has(host) || this.hostPace.isWaiting(host, this.now())) {
-      const readyAt = Math.max(this.hostPace.readyAt(host), this.now() + interval);
-      this.nextDueAt.set(sourceId, readyAt);
+    // Паузу хоста проверила раздача мест; здесь — только незаконченный запрос прошлого такта.
+    if (this.siteHosts.has(host)) {
+      this.nextDueAt.set(sourceId, this.now() + interval);
       return [];
     }
     this.siteHosts.add(host);

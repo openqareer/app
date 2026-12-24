@@ -282,3 +282,47 @@ describe('B886: страницы сайтов компаний', () => {
     expect(asked).toEqual([]);
   });
 });
+
+describe('B911: место получает сайт, чей хост свободен', () => {
+  const addCards = (store: SqliteVacancyPoolStore, urls: Readonly<Record<string, string>>) => {
+    for (const [name, url] of Object.entries(urls))
+      store.mergeSourceSlice(site(name), [vacancy(name, 1, url)]);
+  };
+  const ok = () => ({ status: 200, payload: PAGE });
+  const lanes = (report: { lanes?: { given: Readonly<Record<string, number>> } }) =>
+    report.lanes?.given['src-company-site'] ?? 0;
+
+  it('два сайта на одном хосте берут одно место, а не два', async () => {
+    const { store } = open();
+    const shared = 'https://jobs.shared.com/job/';
+    addCards(store, { a: `${shared}1`, b: `${shared}2`, c: 'https://c.com/job/1' });
+    const { backfill, asked } = reader(store, ['a', 'b', 'c'], ok);
+
+    const report = await backfill.step();
+
+    expect(asked).toHaveLength(2);
+    expect(lanes(report)).toBe(2);
+  });
+
+  it('хост на паузе не получает места, пока пауза не кончится', async () => {
+    const { store } = open();
+    addCards(store, { a: 'https://jobs.shared.com/job/1', b: 'https://jobs.shared.com/job/2' });
+    const { backfill, asked, clock } = reader(store, ['a', 'b'], ok);
+    await backfill.step();
+
+    clock.now += 100;
+    expect(lanes(await backfill.step())).toBe(0);
+    clock.now += 10_000;
+    expect(lanes(await backfill.step())).toBe(1);
+    expect(asked).toHaveLength(2);
+  });
+
+  it('карточка без запроса выходит из очереди и места не занимает', async () => {
+    const { store, queued } = open();
+    addCards(store, { a: 'https://acme.wd5.myworkdayjobs.com/job/x', b: 'https://b.com/job/1' });
+    const { backfill } = reader(store, ['a', 'b'], ok);
+
+    expect(lanes(await backfill.step())).toBe(1);
+    expect(queued()).toEqual([]);
+  });
+});
