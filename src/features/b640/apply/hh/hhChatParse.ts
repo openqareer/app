@@ -3,10 +3,10 @@ import {
   CHAT_MESSAGES_MAX,
   type ChatHistory,
 } from '../../../../../shared/applicationChat';
-import {
-  HH_CHAT_QUESTION_MAX_LENGTH,
-  type HhChatFormInput,
-} from '../../../../../shared/hhChatQuestionnaire';
+import { pendingChatQuestions } from '../../../../../shared/chatQuestions';
+import type { HhChatFormInput } from '../../../../../shared/hhChatQuestionnaire';
+
+export { questionsOf } from '../../../../../shared/chatQuestions';
 
 /**
  * B807: разбор чата отклика hh.ru по снятой разметке (карта полей B807-hh-chat-field-map.md).
@@ -22,7 +22,7 @@ export interface HhNegotiationChat {
   /** Чат в архиве, отклик удалён или работодатель закрыл переписку: ответить нельзя, анкету не ищем. */
   readonly archived: boolean;
   readonly messages: number;
-  /** Есть новые сообщения, или hh не сказал, что их нет: такой чат не запрашиваем. */
+  /** Есть новые сообщения, или hh не сказал, что их нет. */
   readonly unread: boolean;
   /** hh прямо сказал, что есть новое сообщение. */
   readonly hasNew: boolean;
@@ -32,8 +32,6 @@ export interface HhNegotiationChat {
   readonly viewedByEmployer: boolean;
 }
 
-const QUESTIONS_MIN = 2;
-const QUESTIONS_MAX = 40;
 const ENTITIES: Readonly<Record<string, string>> = {
   quot: '"',
   amp: '&',
@@ -137,17 +135,6 @@ export function respondedVacancies(body: string): ReadonlySet<string> | null {
   return list.length > 0 && ids.length === 0 ? null : new Set(ids);
 }
 
-/** Вопросы сообщения: строки с «?»; нумерация и маркеры списка снимаются. */
-export function questionsOf(text: string): readonly string[] {
-  const lines = text
-    .split(/\r?\n/u)
-    .map((line) => line.replace(/^\s*(?:\d{1,2}[.)]|[-•*–])\s*/u, '').trim())
-    .filter((line) => line.endsWith('?') && line.length > 3);
-  return [...new Set(lines)]
-    .slice(0, QUESTIONS_MAX)
-    .map((line) => line.slice(0, HH_CHAT_QUESTION_MAX_LENGTH));
-}
-
 interface ChatMessage {
   readonly text: string;
   readonly creationTime: string;
@@ -230,28 +217,16 @@ export function chatHistory(body: string): ChatHistory | null {
   return { closed: writeClosed(data), messages: messages.slice(-CHAT_MESSAGES_MAX) };
 }
 
-/**
- * Анкета из истории чата: последнее сообщение работодателя с двумя и более вопросами, на которое
- * кандидат ещё не ответил. Время — ISO в UTC.
- */
+/** Анкета из истории чата: вопросы работодателя после последней реплики кандидата. */
 export function chatQuestionnaire(body: string, chatId: string): HhChatFormInput | null {
-  const data = chatData(body);
-  if (!data || writeClosed(data)) return null;
-  const messages = messagesOf(data);
-  for (let index = messages.length - 1; index >= 0; index -= 1) {
-    const message = messages[index]!;
-    if (message.fromApplicant) return null;
-    const questions = message.fromEmployer ? questionsOf(message.text) : [];
-    const at = Date.parse(message.creationTime);
-    if (questions.length >= QUESTIONS_MIN && Number.isFinite(at)) {
-      return {
-        chatUrl: `https://hh.ru/chat/${chatId}`,
-        receivedAt: new Date(at).toISOString(),
-        questions: questions.map((text) => ({ text })),
-      };
-    }
-  }
-  return null;
+  const history = chatHistory(body);
+  const pending = history && !history.closed ? pendingChatQuestions(history.messages) : null;
+  if (!pending) return null;
+  return {
+    chatUrl: `https://hh.ru/chat/${chatId}`,
+    receivedAt: pending.receivedAt,
+    questions: pending.questions.map((text) => ({ text })),
+  };
 }
 
 /** История чата — только JSON, без открытия страницы чата. */

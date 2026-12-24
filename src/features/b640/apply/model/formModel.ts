@@ -32,7 +32,10 @@ export interface FormReadiness {
   readonly missingRequired: number;
 }
 
-export function readiness(questions: readonly QuestionnaireQuestion[], draft: AnswerDraft): FormReadiness {
+export function readiness(
+  questions: readonly QuestionnaireQuestion[],
+  draft: AnswerDraft,
+): FormReadiness {
   const filled = (question: QuestionnaireQuestion) => {
     const text = answerOf(draft, question.id);
     return Boolean(text.trim()) && !isBadNumber(question, text);
@@ -59,12 +62,26 @@ export function readinessTitle(state: FormReadiness): string {
 }
 
 /** Ответы для анкеты в окне hh.ru: у выбора — по варианту, у текста — целиком; пустых нет. */
-export function hhAnswers(questions: readonly QuestionnaireQuestion[], draft: AnswerDraft): readonly HhFormAnswer[] {
+export function hhAnswers(
+  questions: readonly QuestionnaireQuestion[],
+  draft: AnswerDraft,
+): readonly HhFormAnswer[] {
   return questions.flatMap((question) => {
     const text = answerOf(draft, question.id).trim();
     if (!text) return [];
-    return [{ text: question.text, values: question.kind === 'choice' ? choiceValues(text) : [text] }];
+    return [
+      { text: question.text, values: question.kind === 'choice' ? choiceValues(text) : [text] },
+    ];
   });
+}
+
+/** Ответ в чат: на один вопрос — только ответ (робот hh.ru ждёт «Да», а не цитату вопроса). */
+export function chatReplyText(
+  questions: readonly QuestionnaireQuestion[],
+  draft: AnswerDraft,
+): string {
+  const [only, ...rest] = questions;
+  return only && rest.length === 0 ? answerOf(draft, only.id).trim() : copyText(questions, draft);
 }
 
 /** Вопросы и ответы одним текстом — чтобы вставить на странице работодателя. */

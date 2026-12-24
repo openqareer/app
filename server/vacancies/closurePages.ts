@@ -5,7 +5,7 @@
  * карточку на месте.
  */
 import { guardWebFetch } from '../connectors/publicFetch';
-import { oracleCard, oracleDetailUrl } from './freehire/oracleBulkDetail';
+import { oracleCard, oracleDetailUrl, oracleVerdict } from './freehire/oracleBulkDetail';
 import { asArray, record } from './jsonVacancyRecord';
 import {
   createHttpLinkProbe,
@@ -61,8 +61,8 @@ function redirectSaysClosed(url: string, { status, location }: LinkProbeOutcome)
 
 interface Collection {
   readonly items: readonly unknown[];
-  /** Площадка сказала, что записей нет совсем, а не что они не поместились. */
-  readonly empty: boolean;
+  /** Тело ответа: вердикт по объявлению читает его целиком. */
+  readonly body: unknown;
 }
 
 type AskCollection = (url: string) => Promise<Collection | undefined>;
@@ -82,7 +82,7 @@ function collectionAsker(fetchImpl: typeof fetch): AskCollection {
     const body = record(JSON.parse(await pagePrefix(response)));
     const items = asArray(body.items);
     if (!items) return undefined;
-    return { items, empty: items.length === 0 && body.count === 0 && body.hasMore === false };
+    return { items, body };
   };
 }
 
@@ -114,8 +114,10 @@ async function askOracle(
 ): Promise<LinkProbeOutcome> {
   const detail = await ask(oracleDetailUrl(card.base, [card.id]));
   if (!detail) return { error: 'oracle: служба объявления не ответила списком' };
-  if (detail.items.length > 0) return { status: 200 };
-  if (!detail.empty) return { error: 'oracle: пустой ответ не полон' };
+  const verdict = oracleVerdict(detail.body);
+  if (verdict === 'open') return { status: 200 };
+  if (verdict !== 'closed')
+    return { error: 'oracle: по ответу объявления не понять, открыто ли оно' };
   await pause();
   const control = await shownId(card.base, ask);
   if (!control) return { error: 'oracle: площадка не показывает других вакансий' };

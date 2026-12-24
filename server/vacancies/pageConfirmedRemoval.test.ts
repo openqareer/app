@@ -92,7 +92,7 @@ describe('карточку снимает только её страница (B9
 
       vi.setSystemTime(Date.now() + 8 * DAY);
       await engine.syncSource(id);
-      pool.prune([id], new Date(Date.now() - 30 * DAY).toISOString());
+      pool.prune([id]);
       expect(ids()).toEqual(['listed', 'open']);
     },
   );

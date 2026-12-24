@@ -172,6 +172,7 @@ export async function checkUnseenLinks(
   openVacancyIds
     .filter((id) => closesByPageOnly(sourceOf.get(id)!))
     .forEach((id) => walk.askedAt.set(id, nowMs + PAGE_OPEN_REPROBE_MS));
+  walk.goneOnce.flush();
   if (goneVacancyIds.length > 0) pool.markExpired(goneVacancyIds, census.checkedAt);
   pool.markSeen(openVacancyIds, nowMs);
   const goneSet = new Set(goneVacancyIds);

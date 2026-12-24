@@ -1,4 +1,4 @@
-import { platformCardUrl } from './platforms/cardProbe';
+import { isPostingPage, platformCardUrl } from './platforms/cardProbe';
 import { guardWebFetch } from '../connectors/publicFetch';
 import { logGoneEvidence } from './goneEvidence';
 import { officialFeedAsker } from './listedInFeed';
@@ -412,7 +412,7 @@ export function createHttpLinkProbe(options: HttpLinkProbeOptions = {}): LinkPro
     try {
       let refused: Response | undefined;
       // Карточка площадки на HEAD отвечает 405: сразу GET.
-      const headWorks = !options.getOnly && !platformCardUrl(url);
+      const headWorks = !options.getOnly && !platformCardUrl(url) && !isPostingPage(url);
       if (headWorks && !ATS_PAGE_HOST.test(new URL(url).hostname)) {
         const head = await ask(url, 'HEAD');
         if (!HEAD_NEEDS_PAGE.has(head.status)) return outcomeOf(head);
