@@ -13924,6 +13924,22 @@ msgid "{group} · убрать"
 msgstr "{group} · entfernen"
 
 #. js-lingui-explicit-id
+msgid "{named} и ещё {count}"
+msgstr "{named} und {count} weitere"
+
+#. js-lingui-explicit-id
+msgid "В «О себе» больше нет места, туда не вошло: {left}. Сократите раздел и напишите мне об этом ещё раз."
+msgstr "Der Abschnitt „Über mich“ ist voll, das passte nicht mehr hinein: {left}. Kürzen Sie den Abschnitt und schreiben Sie mir noch einmal davon."
+
+#. js-lingui-explicit-id
+msgid "В карточке больше нет места, в неё не вошло: {left}. Внесите эти правки и напишите мне об остальном ещё раз."
+msgstr "Die Karte ist voll, das passte nicht mehr hinein: {left}. Übernehmen Sie diese Änderungen und schreiben Sie mir den Rest noch einmal."
+
+#. js-lingui-explicit-id
+msgid "В описании проекта «{group}» больше нет места, туда не вошло: {left}. Сократите описание и напишите мне об этом ещё раз."
+msgstr "Die Beschreibung von „{group}“ ist voll, das passte nicht mehr hinein: {left}. Kürzen Sie sie und schreiben Sie mir noch einmal davon."
+
+#. js-lingui-explicit-id
 msgid "Пожелания"
 msgstr "Wünsche"
 

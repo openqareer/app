@@ -151,8 +151,22 @@ describe('сборка пакета, оборванная остановкой �
     const old = await boot();
     await tell(old);
     const next = await boot();
-    for (let passed = 0; passed < 180_000; passed += TICK_MS) pass(TICK_MS);
+    for (let passed = 0; passed < 15 * 60_000; passed += TICK_MS) pass(TICK_MS);
     expect(next.compose).not.toHaveBeenCalled();
+    // Обе стороны видят «готовлю», а «Повторить» второй раз сборку не оплачивает.
+    for (const { app } of [old, next]) {
+      const url = `/api/v1/candidate/consultant/packages/${only(old).id}`;
+      const shown = await app.inject({ method: 'GET', url, headers: HEADERS });
+      expect(shown.json().data.status).toBe('preparing');
+      const again = { method: 'POST', url: `${url}/retry`, headers: HEADERS, payload: {} } as const;
+      expect((await app.inject(again)).statusCode).toBe(409);
+    }
+    expect(old.compose).toHaveBeenCalledTimes(1);
+    // Зависшая сборка не держит кандидата вечно.
+    for (let passed = 0; passed < 16 * 60_000; passed += TICK_MS) pass(TICK_MS);
+    const url = `/api/v1/candidate/consultant/packages/${only(old).id}`;
+    const hung = await old.app.inject({ method: 'GET', url, headers: HEADERS });
+    expect(hung.json().data.status).toBe('failed');
     old.answer('Адресное хранение');
     await settled(old, 'proposed');
   });

@@ -63,6 +63,12 @@ export const packageLineSchema = z
 export type PackageLine = z.infer<typeof packageLineSchema>;
 export type PackageLineFields = z.infer<typeof fieldsSchema>;
 
+const noRoomSchema = z.object({
+  where: z.enum(['about', 'project', 'package']),
+  group: z.string(),
+  texts: z.array(z.string().max(200)).max(40).readonly(),
+});
+
 export const packageContentSchema = z
   .object({
     lines: z.array(packageLineSchema).max(PROFILE_PACKAGE_MAX_LINES),
@@ -72,6 +78,8 @@ export const packageContentSchema = z
     messageIds: z.array(z.string().max(120)).max(500).default([]),
     /** Что уточнить у кандидата: срок из рассказа не сходится с датами. */
     clarify: z.string().max(PROFILE_PACKAGE_CLARIFY_MAX).optional(),
+    /** Новое из рассказа, которому не хватило места: консультант говорит о нём в ответе. */
+    noRoom: z.array(noRoomSchema).max(PROFILE_PACKAGE_MAX_LINES).optional(),
     /** Вопрос этого рассказа, на который кандидат уже ответил: второй раз его не задаём. */
     asked: z.string().max(PROFILE_PACKAGE_CLARIFY_MAX).optional(),
     /** Факты исключённых строк: повторное внесение их тоже не снимает. */
