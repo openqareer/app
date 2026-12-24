@@ -156,7 +156,10 @@ describe('B845: язык письма вне запроса', () => {
   it('под «*» невыпущенный язык письма заменяется английским', async () => {
     const everyone = { cabinetB640Usernames: ['*'], englishUsernames: ['*'] };
     const authService = {
-      getCandidateLanguage: async () => ({ username: 'anna', interfaceLanguage: 'de' }),
+      getCandidateLanguage: async () => ({
+        username: 'anna',
+        interfaceLanguage: 'de' as const,
+      }),
     };
     expect(await candidateLetterLanguage({ config: everyone, authService }, 'candidate-1')).toBe(
       'en',
