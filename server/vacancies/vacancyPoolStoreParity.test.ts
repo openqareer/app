@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { UnifiedVacancy, VacancyCluster } from '../domain/unifiedVacancy';
 import { MemoryVacancyPoolStore } from './memoryVacancyPoolStore';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
-import { freshnessWindow } from './vacancyPoolQuery';
+import { freshnessWindow, MAX_VACANCY_AGE_DAYS } from './vacancyPoolQuery';
 import type { VacancyPoolStore } from './vacancyPoolStore';
 
 /**
@@ -16,7 +16,7 @@ import type { VacancyPoolStore } from './vacancyPoolStore';
 
 const NOW = Date.parse('2026-09-15T12:00:00.000Z');
 const DAY_MS = 24 * 60 * 60 * 1000;
-const WINDOW = freshnessWindow(NOW);
+const WINDOW = freshnessWindow(NOW, MAX_VACANCY_AGE_DAYS);
 
 function daysAgo(days: number): string {
   return new Date(NOW - days * DAY_MS).toISOString();
@@ -337,7 +337,7 @@ describe.each(implementations)('VacancyPoolStore parity: %s', (_name, open) => {
     expect(store.markExpired([], daysAgo(0))).toBe(0);
   });
 
-  it('prune drops stale readings and unknown sources, and keeps everything without sources', () => {
+  it('prune keeps old readings, drops unknown sources, and keeps everything without sources', () => {
     const store = open();
     seed(store);
     store.saveSourceState({ sourceId: 'board', itemsFoundTotal: 1, itemsActiveTotal: 1 });
@@ -347,7 +347,7 @@ describe.each(implementations)('VacancyPoolStore parity: %s', (_name, open) => {
         .loadVacancies()
         .map((v) => v.id)
         .sort(),
-    ).toEqual(['b1', 'b2', 'b4']);
+    ).toEqual(['b1', 'b2', 'b3', 'b4']);
     expect(store.countSourceSlice('channel').total).toBe(0);
     expect(store.loadSourceStates().map((s) => s.sourceId)).toEqual(['board']);
     store.prune([]);
@@ -356,7 +356,7 @@ describe.each(implementations)('VacancyPoolStore parity: %s', (_name, open) => {
         .loadVacancies()
         .map((v) => v.id)
         .sort(),
-    ).toEqual(['b1', 'b2', 'b4']);
+    ).toEqual(['b1', 'b2', 'b3', 'b4']);
     expect(store.loadSourceStates().map((s) => s.sourceId)).toEqual(['board']);
   });
 
@@ -426,8 +426,8 @@ describe.each(implementations)('VacancyPoolStore parity: %s', (_name, open) => {
     );
 
     // b1 matches target role and is remote, c1 is remote and fills
-    // b2 is archived (excluded), b3 is old (excluded), b4 is future (excluded)
-    expect(candidates?.map((c) => c.id)).toEqual(['b1', 'c1']);
+    // b2 is archived (excluded), b4 is future (excluded); b3 is old and stays (B941)
+    expect(candidates?.map((c) => c.id)).toEqual(['b1', 'c1', 'b3']);
   });
 
   it('implements cluster storage with full parity (save, load, upsert, delete, count)', () => {

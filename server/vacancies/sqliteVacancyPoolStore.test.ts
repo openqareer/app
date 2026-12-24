@@ -506,7 +506,7 @@ describe('SqliteVacancyPoolStore · queryMatchCandidates (B221 срез 2)', () 
     };
   }
 
-  it('отбирает только активные, непохороненные записи в окне свежести', () => {
+  it('отбирает только активные, непохороненные записи, старые тоже', () => {
     const { store } = openStore();
     const nowMs = Date.parse('2026-09-02T10:00:00.000Z');
     store.replaceSourceSlice('src', [
@@ -526,7 +526,7 @@ describe('SqliteVacancyPoolStore · queryMatchCandidates (B221 срез 2)', () 
       },
       { nowMs },
     );
-    expect(result.map((v) => v.id)).toEqual(['v1']);
+    expect(result.map((v) => v.id)).toEqual(['v1', 'v3']);
   });
 
   it('находит целевую роль и токены в search_text', () => {

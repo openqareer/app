@@ -41,7 +41,7 @@ const directories: string[] = [];
 function sqliteStore(): VacancyPoolStore {
   const directory = mkdtempSync(join(tmpdir(), 'no-age-window-'));
   directories.push(directory);
-  return new SqliteVacancyPoolStore(join(directory, 'pool.db'));
+  return new SqliteVacancyPoolStore({ databasePath: join(directory, 'pool.db') });
 }
 
 afterEach(() => {
@@ -54,14 +54,14 @@ describe.each([
 ])('B941: старые открытые вакансии остаются (%s)', (_name, open) => {
   it('вакансия агрегатора трёхмесячной давности входит в выдачу', () => {
     const store = open();
-    store.saveVacancies([oldVacancy('old-1', 'src-hh-search')]);
+    store.replaceSourceSlice('src-hh-search', [oldVacancy('old-1', 'src-hh-search')]);
 
     expect(store.countVacancies(freshnessWindow())).toBe(1);
   });
 
   it('уборка не удаляет её по возрасту', () => {
     const store = open();
-    store.saveVacancies([oldVacancy('old-1', 'src-hh-search')]);
+    store.replaceSourceSlice('src-hh-search', [oldVacancy('old-1', 'src-hh-search')]);
 
     store.prune(['src-hh-search']);
 

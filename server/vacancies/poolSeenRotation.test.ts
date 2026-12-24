@@ -69,7 +69,7 @@ describe('первое и последнее чтение записи (B642)', 
 });
 
 describe('уборка по последнему чтению (B642)', () => {
-  it('держит старую живую запись работодателя, снимает невиденную неделю и старую с агрегатора', () => {
+  it('держит старую живую запись работодателя, снимает невиденную неделю, старую с агрегатора держит', () => {
     const { store, read } = open();
     store.replaceSourceSlice('ats-greenhouse-acme', [
       vacancy('alive', 'ats-greenhouse-acme', 90, 1),
@@ -77,14 +77,11 @@ describe('уборка по последнему чтению (B642)', () => {
     ]);
     store.replaceSourceSlice('src-himalayas-api', [vacancy('agg', 'src-himalayas-api', 40, 0)]);
     fullReadAt(read, 'ats-greenhouse-acme', Date.now() - DAY);
-    store.prune(
-      ['ats-greenhouse-acme', 'src-himalayas-api'],
-      new Date(Date.now() - 30 * DAY).toISOString(),
-    );
+    store.prune(['ats-greenhouse-acme', 'src-himalayas-api']);
     const ids = (
       read.prepare('SELECT id FROM vacancy_pool ORDER BY id').all() as Array<{ id: string }>
     ).map((row) => row.id);
-    expect(ids).toEqual(['alive']);
+    expect(ids).toEqual(['agg', 'alive']);
   });
 });
 

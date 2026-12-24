@@ -202,7 +202,7 @@ describe('vacancy pool persistence (B164)', () => {
     expect(verifier.loadSourceStates()).toHaveLength(0);
   });
 
-  it('forgets a reading older than the pool keeps', async () => {
+  it('keeps an old posting that nobody has removed (B941)', async () => {
     const path = databasePath();
     const store = openStore(path);
     const stale = vacancy('old');
@@ -211,8 +211,8 @@ describe('vacancy pool persistence (B164)', () => {
 
     const engine = new MultiSourceVacancyEngine({ sources: [SOURCE], pool: store });
     engine.restore();
-    expect(engine.getVacancies().total).toBe(0);
-    expect(store.loadVacancies()).toHaveLength(0);
+    expect(engine.getVacancies().total).toBe(1);
+    expect(store.loadVacancies()).toHaveLength(1);
   });
 
   it('ignores a stored row it cannot read back', () => {
