@@ -94,13 +94,7 @@ import {
 } from './sourceHealthVerdict';
 import { matchCandidateWithVacancy, type CandidateMatchProfile } from './vacancyMatcher';
 import { MemoryVacancyPoolStore } from './memoryVacancyPoolStore';
-import {
-  freshnessWindow,
-  isWithin,
-  parseMs,
-  MAX_VACANCY_AGE_DAYS,
-  clusterProjectionOf,
-} from './vacancyPoolQuery';
+import { freshnessWindow, isWithin, parseMs, clusterProjectionOf } from './vacancyPoolQuery';
 import type { LinkedinLivenessProbe } from './linkedinGuestLiveness';
 import {
   LIVENESS_REFUSED_RETRY_MS,
@@ -864,7 +858,7 @@ export class MultiSourceVacancyEngine {
    * states are read back, and the pool is served from the store as it is.
    */
   public restore(nowMs: number = Date.now()): { restored: number } {
-    this.pruneStore(nowMs);
+    this.pruneStore();
     // Синхронный вариант дочитывает базу до конца: он для тестов и для
     // процесса, которому некому уступать цикл событий.
     while ((this.pool.backfillStep?.() ?? 0) > 0) {
@@ -888,7 +882,7 @@ export class MultiSourceVacancyEngine {
     // A large SQLite pool may need a write-side maintenance pass. Production
     // readiness must not wait for that pass; callers can keep the historical
     // pruning behavior for small/test stores with the default.
-    if (options.prune !== false) this.pruneStore(nowMs);
+    if (options.prune !== false) this.pruneStore();
     if (options.backfill !== false) {
       while ((this.pool.backfillStep?.(chunkSize) ?? 0) > 0) {
         await new Promise((resolve) => setImmediate(resolve));
@@ -906,35 +900,28 @@ export class MultiSourceVacancyEngine {
    * Чистка неизвестных источников — та же, с защитой неполного реестра.
    */
   public async maintainStoreAsync(
-    nowMs: number = Date.now(),
+    _nowMs: number = Date.now(),
     shouldStop: () => boolean = () => false,
     options: StorePassOptions = {},
   ): Promise<{ backfillWindows: number }> {
-    const oldestPublishedAt = new Date(
-      nowMs - MAX_VACANCY_AGE_DAYS * 24 * 60 * 60 * 1000,
-    ).toISOString();
     // B759: в фоне между транзакциями пауза, остановка прерывает проход, шаги продолжаются.
     return runStorePassSteps({
       pool: this.pool,
       knownSourceIds: Array.from(this.sources.keys()),
-      oldestPublishedAt,
       shouldStop,
-      pruneClustersSync: () => this.pruneClusters(oldestPublishedAt),
+      pruneClustersSync: () => this.pruneClusters(),
       options,
     });
   }
 
-  private pruneStore(nowMs: number): void {
-    const oldestPublishedAt = new Date(
-      nowMs - MAX_VACANCY_AGE_DAYS * 24 * 60 * 60 * 1000,
-    ).toISOString();
+  private pruneStore(): void {
     this.pool.prune(Array.from(this.sources.keys()));
-    this.pruneClusters(oldestPublishedAt);
+    this.pruneClusters();
   }
 
-  private pruneClusters(oldestPublishedAt: string): void {
-    if (typeof this.pool.pruneClustersBefore === 'function') {
-      this.pool.pruneClustersBefore(oldestPublishedAt);
+  private pruneClusters(): void {
+    if (typeof this.pool.pruneClusterKeys === 'function') {
+      this.pool.pruneClusterKeys();
       // SQLite-backed production reads remain page-sized after a restart. The
       // in-memory snapshot is intentionally empty until an explicit rebuild or
       // point lookup asks for more data.
@@ -944,20 +931,9 @@ export class MultiSourceVacancyEngine {
     }
     if (this.clusters.length === 0 && this.poolHasClusters()) {
       this.clusters = typeof this.pool.loadClusters === 'function' ? this.pool.loadClusters() : [];
-    }
-    const initialLen = this.clusters.length;
-    this.clusters = this.clusters.filter((cluster) => {
-      if (cluster.lastSeenAt < oldestPublishedAt) {
-        if (typeof this.pool.deleteCluster === 'function') {
-          this.pool.deleteCluster(cluster.id);
-        }
-        return false;
-      }
-      return true;
-    });
-    if (this.clusters.length !== initialLen || !this.clusterBuilder) {
       this.clusterBuilder = new IncrementalClusterBuilder(this.clusters);
     }
+    this.clusterBuilder ??= new IncrementalClusterBuilder(this.clusters);
   }
 
   private poolHasClusters(): boolean {
