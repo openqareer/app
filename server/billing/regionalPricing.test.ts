@@ -50,15 +50,15 @@ function setup(options: { enabled?: boolean; country?: (ip: string) => string | 
     .run(candidate.id);
   const rate = (usd: number, at = NOW, date = at.slice(0, 10)) =>
     writeCurrencyRates(database, { date, rubPerUnit: { USD: usd } }, new Date(at));
-  const region = (value: 'ru' | 'eu') => {
+  const region = (value: 'ru' | 'eu', fired: readonly string[] = []) => {
     ensureUserRegionSchema(database);
     database
       .prepare(
         `INSERT OR REPLACE INTO user_region_assessments
            (candidate_id, region, probability_ru, rule_version, evaluated_at, region_since, fired, contested)
-         VALUES (?, ?, 50, 1, ?, ?, '[]', 0)`,
+         VALUES (?, ?, 50, 1, ?, ?, ?, 0)`,
       )
-      .run(candidate.id, value, NOW, NOW);
+      .run(candidate.id, value, NOW, NOW, JSON.stringify(fired));
   };
   const account = { userId: 'u1', candidateId: candidate.id };
   return { pricing, repository, database, rate, region, account };
@@ -232,5 +232,58 @@ describe('B881: в какой валюте цена у аккаунта', () => 
     region('ru');
     expect(pricing.currencyFor(account, null, NOW)).toBe('USD');
     expect(pricing.currencyFor(account, null, daysLater(60))).toBe('RUB');
+  });
+});
+
+describe('B881: зарубежный гость, чей браузер шлёт язык без страны', () => {
+  it.each([
+    ['DE', 'de', 'USD'],
+    ['DE', 'en', 'USD'],
+    ['DE', 'de-DE,de;q=0.9', 'USD'],
+    ['DE', null, 'USD'],
+    ['DE', 'ru', 'RUB'],
+    ['DE', 'ru-RU', 'RUB'],
+    ['DE', 'en-RU', 'RUB'],
+    ['RU', 'en', 'RUB'],
+    ['RU', 'en-US', 'RUB'],
+    ['RU', null, 'RUB'],
+    [null, 'de', null],
+  ])('адрес %s, язык %s: %s', (country, language, currency) => {
+    const { pricing } = setup({ country: () => country });
+    expect(pricing.guestCurrency('8.8.8.8', language)).toBe(currency);
+  });
+
+  const abroad = ['language:non-ru', 'ip:non-ru'];
+
+  it('после регистрации остаётся в долларах и без cookie, и в поездке в Россию', () => {
+    const { pricing, region, account } = setup();
+    region('ru', abroad);
+    expect(pricing.currencyFor(account, null, NOW, 'USD', 'de')).toBe('USD');
+    expect(pricing.currencyFor(account, null, NOW)).toBe('USD');
+    region('ru', ['language:non-ru', 'ip:ru']);
+    expect(pricing.currencyFor(account, null, NOW)).toBe('USD');
+  });
+
+  it.each(['language:ru', 'locale:ru', 'email:ru-domain', 'profile:ru', 'currency:ru'])(
+    'признак России %s возвращает рубли',
+    (sign) => {
+      const { pricing, region, account } = setup();
+      region('ru', [...abroad.filter((key) => sign !== 'language:ru' || key !== 'language:non-ru'), sign]);
+      expect(pricing.currencyFor(account, null, NOW, 'USD', 'de')).toBe('RUB');
+    },
+  );
+
+  it('россиянин с английским браузером за границей остаётся в рублях', () => {
+    const { pricing, region, account } = setup({ country: () => 'TR' });
+    region('ru', abroad);
+    expect(pricing.currencyFor(account, '1.1.1.1', NOW, 'RUB', 'en')).toBe('RUB');
+    expect(pricing.currencyFor(account, '1.1.1.1', NOW, null, 'en')).toBe('RUB');
+  });
+
+  it('cookie администратора под чужим входом валюту человека не меняет', () => {
+    const { pricing, region, account } = setup();
+    region('ru', abroad);
+    expect(pricing.currencyFor({ ...account, readOnly: true }, null, NOW, 'USD', 'de')).toBe('RUB');
+    expect(pricing.currencyFor(account, null, NOW)).toBe('RUB');
   });
 });
