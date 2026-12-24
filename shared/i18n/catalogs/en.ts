@@ -5391,7 +5391,7 @@
 "Все связи":["All connections"],\
 "Знакомые в компании":["People you know at the company"],\
 "Знакомые в компании · {count}":["People you know at the company · ",["count"]],\
-"Откликнулся":["Applied"],\
+"Откликнулся":["Application sent"],\
 "Вакансия закрыта":["This job is closed"],\
 "Вакансия не найдена":["Job not found"],\
 "Загружаем вакансию…":["Loading the job…"],\
@@ -5479,8 +5479,8 @@
 "Считаем совпадение":["Calculating your match"],\
 "Да, расскажу":["Yes, I’ll explain"],\
 "Есть у вас такой опыт: «{text}»?":["Do you have this experience: “",["text"],"”?"],\
-"Откликнулись":["Applied"],\
-"Откликнулись {date}":["Applied ",["date"]],\
+"Откликнулись":["Application sent"],\
+"Откликнулись {date}":["Application sent ",["date"]],\
 "Сохранить вакансию":["Save job"],\
 "Удалённо · только из ЕС":["Remote · EU only"],\
 "эта вакансия":["this job"],\

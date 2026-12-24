@@ -1043,7 +1043,7 @@
 "План адаптации закрыт.":["Dieser Einarbeitungsplan ist abgeschlossen."],\
 "Повторите действие.":["Versuchen Sie es erneut."],\
 "Место работы в профиле изменилось. Обновите страницу.":["Diese Stelle hat sich in Ihrem Profil geändert. Laden Sie die Seite neu."],\
-"Место работы не найдено.":["Stelle nicht gefunden."],\
+"Место работы не найдено.":["Arbeitsstelle nicht gefunden."],\
 "Напишите результат.":["Geben Sie das Ergebnis ein."],\
 "В подборе уже десять ролей. Уберите одну, чтобы добавить новую.":["In Ihren Treffern sind bereits zehn Rollen. Entfernen Sie eine, um eine neue hinzuzufügen."],\
 "Название роли не прочиталось.":["Die Rollenbezeichnung konnte nicht gelesen werden."],\
@@ -1081,7 +1081,7 @@
 "Исправить не получилось, запись прежняя.":["Die Korrektur hat nicht geklappt. Der Eintrag ist unverändert."],\
 "Правка не прошла проверку.":["Die Änderung hat die Prüfung nicht bestanden."],\
 "Не получилось подготовить правку. Попробуйте ещё раз.":["Die Änderung konnte nicht vorbereitet werden. Versuchen Sie es erneut."],\
-"Проверьте место работы.":["Prüfen Sie die Stelle."],\
+"Проверьте место работы.":["Prüfen Sie die Arbeitsstelle."],\
 "Проценты этого месяца посчитаны. Обновление — в начале следующего месяца.":["Sie haben die Übereinstimmungswerte dieses Monats aufgebraucht. Sie werden zu Beginn des nächsten Monats erneuert."],\
 "Проценты этого периода посчитаны. Обновление — в начале следующего периода.":["Sie haben die Übereinstimmungswerte dieses Zeitraums aufgebraucht. Sie werden zu Beginn des nächsten Zeitraums erneuert."],\
 "Сейчас не получилось начать расчёт. Попробуйте ещё раз через минуту.":["Die Berechnung konnte nicht gestartet werden. Versuchen Sie es in einer Minute erneut."],\
@@ -1813,7 +1813,7 @@
 "Есть {present} из {total}. Нет: {list}.":[["present"]," von ",["total"]," vorhanden. Es fehlen: ",["list"],"."],\
 "заголовок":["Überschrift"],\
 "Ключевые слова":["Schlüsselwörter"],\
-"место работы":["Stelle"],\
+"место работы":["Arbeitsstelle"],\
 "навыки":["Fähigkeiten"],\
 "Не хватает разделов: {list}.":["Fehlende Abschnitte: ",["list"],"."],\
 "Нет месяца и года (ММ.ГГГГ): {list}.":["Monat und Jahr fehlen (MM.JJJJ): ",["list"],"."],\
@@ -2496,7 +2496,7 @@
 "Готовность анкеты":["Fortschritt des Formulars"],\
 "Загружаем анкету":["Das Formular wird geladen"],\
 "Отправить анкету":["Antworten senden"],\
-"Отправка":["Senden"],\
+"Отправка":["Versand"],\
 "отправляется":["wird gesendet"],\
 "Письмо":["Anschreiben"],\
 "Работодатель прислал анкету в чат hh.ru":["Der Arbeitgeber hat Fragen im hh.ru-Chat gesendet"],\
@@ -3066,7 +3066,7 @@
 "В другие страны":["In andere Länder"],\
 "Внутри страны":["Innerhalb des Landes"],\
 "Доход до налогов — середина вилок вакансий страны или города, число вакансий — у строки «Доход до налогов». Налог и взносы — по шкалам страны на текущий год. Траты по разделам вводите вы; раздел «Не про меня» в остаток не входит. Это не юридическая консультация.":["Das Einkommen vor Steuern ist die Mitte der Gehaltsspannen der Stellen im Land oder in der Stadt; die Zahl der Stellen steht in der Zeile „Einkommen vor Steuern“. Steuern und Abgaben folgen den Tarifen des Landes für das laufende Jahr. Die Ausgaben je Kategorie geben Sie selbst ein; eine Kategorie mit „Trifft nicht zu“ fließt nicht in den Restbetrag ein. Das ist keine Rechtsberatung."],\
-"Загрузка":["Upload"],\
+"Загрузка":["Laden"],\
 "Изменить места":["Orte ändern"],\
 "Компании, которые оплачивают релокацию":["Firmen, die den Umzug bezahlen"],\
 "Не удалось посчитать страны.":["Die Länder konnten nicht berechnet werden."],\
@@ -3565,7 +3565,7 @@
 "Задачи":["Aufgaben"],\
 "Задачи не загрузились":["Aufgaben nicht geladen"],\
 "Отметка не сохранилась, повторите":["Ihre Änderung wurde nicht gespeichert. Versuchen Sie es erneut"],\
-"Выберите место работы":["Wählen Sie eine Stelle"],\
+"Выберите место работы":["Wählen Sie eine Arbeitsstelle"],\
 "Напишите строку для профиля":["Geben Sie eine Zeile für Ihr Profil ein"],\
 "Строка в «Моём опыте»: {title}":["Zeile unter „Meine Erfahrung“: ",["title"]],\
 "Строка в профиль":["Zeile ins Profil"],\
@@ -3666,7 +3666,7 @@
 "Остановить диктовку":["Diktat beenden"],\
 "Что произошло?":["Was ist passiert?"],\
 "В профиле нет мест работы":["Ihr Profil enthält noch keine Stellen"],\
-"Загружаем места работы":["Ihre Stellen werden geladen"],\
+"Загружаем места работы":["Arbeitsstellen werden geladen"],\
 "Места работы не загрузились":["Ihre Stellen wurden nicht geladen"],\
 "Место работы":["Berufserfahrung"],\
 "Например: убрали очередь":["Zum Beispiel: Wir haben die Warteschlange abgebaut"],\
@@ -3900,7 +3900,7 @@
 "Вакансии подберутся под них, число видно сразу.":["Ihre Treffer richten sich danach, und die Anzahl sehen Sie sofort."],\
 "Возвращайтесь сюда за ответами":["Schauen Sie hier für Antworten wieder vorbei"],\
 "Выберите роль для поиска":["Wählen Sie eine Zielrolle"],\
-"Добавьте место работы":["Fügen Sie Ihrem Profil eine Stelle hinzu"],\
+"Добавьте место работы":["Arbeitsstelle zum Profil hinzufügen"],\
 "Добавьте опыт в профиль":["Fügen Sie Berufserfahrung hinzu"],\
 "Задайте город, формат и деньги":["Legen Sie Stadt, Arbeitsform und Gehalt fest"],\
 "Закройте дела из списка":["Arbeiten Sie Ihre Liste ab"],\
@@ -4845,7 +4845,7 @@
 "Показать ещё {pageSize}":[["pageSize"]," weitere anzeigen"],\
 "Правки профиля":["Profiländerungen"],\
 "Что показать":["Was angezeigt wird"],\
-"Что сделал OpenQareer":["Von openqareer erledigt"],\
+"Что сделал OpenQareer":["Von OpenQareer erledigt"],\
 "{actions, plural, one {# действие} few {# действия} many {# действий} other {# действия}}":[["actions","plural",{"one":["#"," Aktion"],"other":["#"," Aktionen"]}]],\
 "{edits, plural, one {# правка} few {# правки} many {# правок} other {# правки}}":[["edits","plural",{"one":["#"," Änderung"],"other":["#"," Änderungen"]}]],\
 "Сегодня, {name}":["Heute, ",["name"]],\
@@ -5059,7 +5059,7 @@
 "Приглашение на интервью":["Einladung zum Interview"],\
 "Сайт компании":["Firmenwebsite"],\
 "{count, plural, one {# вопрос} few {# вопроса} many {# вопросов} other {# вопроса}} без ответа":[["count","plural",{"one":["#"," Frage"],"other":["#"," Fragen"]}]," unbeantwortet"],\
-"анкета в чате hh.ru":["Fragebogen im hh.ru-Chat"],\
+"анкета в чате hh.ru":["Formular im hh.ru-Chat"],\
 "без ответа":["keine Antwort"],\
 "Без ответа":["Keine Antwort"],\
 "Был оффер":["Angebot erhalten"],\
@@ -5073,7 +5073,7 @@
 "Ждём компанию":["Warten auf das Unternehmen"],\
 "Ждём ответа":["Warten auf Antwort"],\
 "закрыта":["geschlossen"],\
-"Заполнить анкету":["Fragebogen ausfüllen"],\
+"Заполнить анкету":["Formular ausfüllen"],\
 "интервью":["Interview"],\
 "интервью прошло":["Interview hat stattgefunden"],\
 "Компания ответила":["Das Unternehmen hat geantwortet"],\
@@ -5082,7 +5082,7 @@
 "не доставлен":["nicht zugestellt"],\
 "не отправлен":["nicht gesendet"],\
 "Не отправлен":["Nicht gesendet"],\
-"нужна анкета":["Fragebogen nötig"],\
+"нужна анкета":["Formular nötig"],\
 "ответ":["Antwort"],\
 "ответили":["geantwortet"],\
 "Ответить":["Antworten"],\
@@ -5093,7 +5093,7 @@
 "отказ":["Absage"],\
 "Отказ получен":["Absage erhalten"],\
 "отправлен":["gesendet"],\
-"Отправьте анкету":["Senden Sie den Fragebogen"],\
+"Отправьте анкету":["Senden Sie das Formular"],\
 "Отправьте ещё раз":["Senden Sie es erneut"],\
 "Отправьте на сайте компании":["Senden Sie auf der Firmenwebsite"],\
 "письмо одобрено":["Anschreiben freigegeben"],\
@@ -5165,7 +5165,7 @@
 "Компании и люди":["Unternehmen und Personen"],\
 "Подборка":["Treffer"],\
 "Разделы вакансий":["Stellen-Bereiche"],\
-"Сохранённые":["Gespeichert"],\
+"Сохранённые":["Gemerkt"],\
 "Ещё разделы":["Weitere Bereiche"],\
 "новых":["neu"],\
 "Попробовать снова":["Erneut versuchen"],\
@@ -5391,7 +5391,7 @@
 "Все связи":["Alle Kontakte"],\
 "Знакомые в компании":["Bekannte im Unternehmen"],\
 "Знакомые в компании · {count}":["Bekannte im Unternehmen · ",["count"]],\
-"Откликнулся":["Beworben"],\
+"Откликнулся":["Bewerbung gesendet"],\
 "Вакансия закрыта":["Diese Stelle ist geschlossen"],\
 "Вакансия не найдена":["Stelle nicht gefunden"],\
 "Загружаем вакансию…":["Stelle wird geladen…"],\
@@ -5479,16 +5479,16 @@
 "Считаем совпадение":["Übereinstimmung wird berechnet"],\
 "Да, расскажу":["Ja, ich erkläre es"],\
 "Есть у вас такой опыт: «{text}»?":["Haben Sie diese Erfahrung: „",["text"],"“?"],\
-"Откликнулись":["Beworben"],\
-"Откликнулись {date}":["Beworben ",["date"]],\
-"Сохранить вакансию":["Stelle speichern"],\
+"Откликнулись":["Bewerbung gesendet"],\
+"Откликнулись {date}":["Bewerbung gesendet ",["date"]],\
+"Сохранить вакансию":["Stelle merken"],\
 "Удалённо · только из ЕС":["Remote · nur aus der EU"],\
 "эта вакансия":["diese Stelle"],\
 "Эта вакансия":["Diese Stelle"],\
 "Ещё: не подходит, скрыть, поделиться":["Mehr: passt nicht, verbergen, teilen"],\
 "Не удалось скопировать ссылку":["Der Link konnte nicht kopiert werden"],\
 "Поделиться":["Teilen"],\
-"Скрыта из подборки":["Aus Ihren Treffern verborgen"],\
+"Скрыта из подборки":["Aus Ihren Treffern ausgeblendet"],\
 "Ссылка скопирована":["Link kopiert"],\
 "vacancyText.hide":["Einklappen"],\
 "Не удалось загрузить текст.":["Der Text konnte nicht geladen werden."],\
@@ -5599,19 +5599,19 @@
 "Все фильтры":["Alle Filter"],\
 "Фильтры вакансий":["Stellenfilter"],\
 "Фильтры: {kind}":["Filter: ",["kind"]],\
-"Показать скрытые":["Verborgene anzeigen"],\
+"Показать скрытые":["Ausgeblendete anzeigen"],\
 "Вернуть в подборку":["Zu den Treffern zurück"],\
 "Возвращаем…":["Wird zurückgeholt…"],\
 "Действия: {name}":["Aktionen: ",["name"]],\
 "Скопировать ссылку":["Link kopieren"],\
 "У вакансии нет ссылки":["Diese Stelle hat keinen Link"],\
 "Ещё действия":["Weitere Aktionen"],\
-"Загружаем скрытые…":["Verborgene Stellen werden geladen…"],\
-"Почему скрыто: {name}":["Warum verborgen: ",["name"]],\
-"скрыто":["verborgen"],\
-"Скрытые вакансии":["Verborgene Stellen"],\
+"Загружаем скрытые…":["Ausgeblendete Stellen werden geladen…"],\
+"Почему скрыто: {name}":["Warum ausgeblendet: ",["name"]],\
+"скрыто":["ausgeblendet"],\
+"Скрытые вакансии":["Ausgeblendete Stellen"],\
 "Скрытые вакансии не загрузились":["Verborgene Stellen wurden nicht geladen"],\
-"Скрытых вакансий нет":["Keine verborgenen Stellen"],\
+"Скрытых вакансий нет":["Keine ausgeblendeten Stellen"],\
 "Вакансии по опыту показаны без процента":["Stellen nach Ihrer Erfahrung werden ohne Prozentwert angezeigt"],\
 "Выберите роль, и посчитаем совпадение":["Wählen Sie eine Rolle, dann berechnen wir die Übereinstimmung"],\
 "Загружаем подборку…":["Treffer werden geladen…"],\
@@ -5644,7 +5644,7 @@
 "совпадение, {tier}":["Übereinstimmung, ",["tier"]],\
 "считаем":["wird berechnet"],\
 "считаем…":["wird berechnet…"],\
-"Убрать из сохранённых":["Aus Gespeichert entfernen"],\
+"Убрать из сохранённых":["Aus Gemerkt entfernen"],\
 "Удалить: {title}":["Löschen: ",["title"]],\
 "Вставить текст":["Text einfügen"],\
 "Закрыть: своя вакансия":["Schließen: eigene Stelle"],\
@@ -5673,8 +5673,8 @@
 "Не те условия":["Falsche Konditionen"],\
 "Нет такой даты":["Dieses Datum gibt es nicht"],\
 "Отметить":["Markieren"],\
-"Скрываем…":["Wird verborgen…"],\
-"Скрыть вакансию":["Stelle verbergen"],\
+"Скрываем…":["Wird ausgeblendet…"],\
+"Скрыть вакансию":["Stelle ausblenden"],\
 "Уже неактуально":["Nicht mehr aktuell"],\
 "Уже откликнулись":["Schon beworben"],\
 "Закрытые сохранённые вакансии":["Geschlossene gespeicherte Stellen"],\
@@ -5682,9 +5682,9 @@
 "Загружаем сохранённые вакансии":["Gespeicherte Stellen werden geladen"],\
 "Не удалось удалить. Попробуйте ещё раз.":["Löschen nicht möglich. Versuchen Sie es erneut."],\
 "Перейти в подборку":["Zu den Treffern"],\
-"Сохранённые вакансии":["Gespeicherte Stellen"],\
+"Сохранённые вакансии":["Gemerkte Stellen"],\
 "Сохранённые вакансии не загрузились":["Gespeicherte Stellen wurden nicht geladen"],\
-"Сохранённых вакансий нет":["Keine gespeicherten Stellen"],\
+"Сохранённых вакансий нет":["Keine gemerkten Stellen"],\
 "Сохраните вакансию закладкой в подборке, и она появится здесь":["Speichern Sie eine Stelle mit dem Lesezeichen in den Treffern, dann erscheint sie hier"],\
 "Проверить {count, plural, one {# навык} few {# навыка} many {# навыков} other {# навыка}}":[["count","plural",{"one":["#"," Fähigkeit"],"other":["#"," Fähigkeiten"]}]," prüfen"],\
 "Не скрыто вакансий: {failed}":["Nicht verborgene Stellen: ",["failed"]],\
@@ -5699,7 +5699,7 @@
 "Вы откликнулись":["Sie haben sich beworben"],\
 "Выберите роль":["Rolle wählen"],\
 "Ещё: не подходит, скрыть, поделиться. {name}":["Mehr: passt nicht, verbergen, teilen. ",["name"]],\
-"Скрыть: {name}":["Verbergen: ",["name"]],\
+"Скрыть: {name}":["Ausblenden: ",["name"]],\
 "Вакансии: таблица с сортировкой по столбцам":["Stellen: Tabelle mit sortierbaren Spalten"],\
 "Город и формат":["Stadt und Format"],\
 "Действия":["Aktionen"],\
@@ -5728,13 +5728,13 @@
 "{total, plural, one {Все # вакансия} few {Все # вакансии} many {Все # вакансий} other {Все # вакансии}}":[["total","plural",{"one":["Alle ","#"," Stelle"],"other":["Alle ","#"," Stellen"]}]],\
 "Все роли":["Alle Rollen"],\
 "Добавьте опыт, и увидите, какие вакансии вам подходят.":["Fügen Sie Ihre Erfahrung hinzu, um zu sehen, welche Stellen zu Ihnen passen."],\
-"Загружаем скрытые":["Verborgene werden geladen"],\
+"Загружаем скрытые":["Ausgeblendete werden geladen"],\
 "Искать по фильтрам можно уже сейчас.":["Mit Filtern können Sie schon jetzt suchen."],\
 "Показано {shown} из {total}{own, plural, =0 {} =1 { и ваша вакансия} other { и ваши вакансии}}":["Angezeigt: ",["shown"]," von ",["total"],["own","plural",{"0":[],"one":[" und Ihre eigene Stelle"],"other":[" und Ihre eigenen Stellen"]}]],\
 "Почему скрыто: {canonicalTitle}":["Warum verborgen: ",["canonicalTitle"]],\
 "Скрытые вакансии не загрузились.":["Verborgene Stellen wurden nicht geladen."],\
-"Скрытые вами":["Von Ihnen verborgen"],\
-"Скрытые вами · {total}":["Von Ihnen verborgen · ",["total"]],\
+"Скрытые вами":["Von Ihnen ausgeblendet"],\
+"Скрытые вами · {total}":["Von Ihnen ausgeblendet · ",["total"]],\
 "помогают с переездом":["Hilfe beim Umzug"],\
 "Где уже откликнулись":["Schon beworben"],\
 "Деньги от, в месяц":["Gehalt ab, pro Monat"],\
@@ -5746,7 +5746,7 @@
 "С большей зарплатой":["Höchstes Gehalt"],\
 "С большим совпадением":["Beste Übereinstimmung"],\
 "С переездом":["Mit Umzug"],\
-"Скрытые мной":["Von mir verborgen"],\
+"Скрытые мной":["Von mir ausgeblendet"],\
 "{verdict, select, below {ожидания ниже вилки} inside {ожидания внутри вилки} other {ожидания выше вилки}}":[["verdict","select",{"below":["Ihre Erwartung liegt unter der Spanne"],"inside":["Ihre Erwartung liegt innerhalb der Spanne"],"other":["Ihre Erwartung liegt über der Spanne"]}]],\
 "{verdict, select, below {ожидания ниже оценки} inside {ожидания внутри оценки} other {ожидания выше оценки}}":[["verdict","select",{"below":["Ihre Erwartung liegt unter der Schätzung"],"inside":["Ihre Erwartung liegt innerhalb der Schätzung"],"other":["Ihre Erwartung liegt über der Schätzung"]}]],\
 "{one} «{value}»":[["one"]," „",["value"],"“"],\
@@ -5764,7 +5764,7 @@
 "Роли: выбрано {count}":["Rollen: ",["count"]," gewählt"],\
 "формат":["Arbeitsform"],\
 "Формат «{formats}»":["Arbeitsform „",["formats"],"“"],\
-"Скрыто {day}":["Verborgen am ",["day"]],\
+"Скрыто {day}":["Ausgeblendet am ",["day"]],\
 "Вакансия требует права на работу, которого нет в профиле":["Die Stelle verlangt eine Arbeitserlaubnis, die in Ihrem Profil fehlt"],\
 "Регион вакансии не входит в ваши условия поиска":["Die Region der Stelle gehört nicht zu Ihren Suchkriterien"],\
 "Роль вакансии не входит в ваши условия поиска":["Die Rolle der Stelle gehört nicht zu Ihren Suchkriterien"],\
@@ -5776,7 +5776,7 @@
 "Не удалось вернуть вакансий: {failed}":["Nicht wiederhergestellte Stellen: ",["failed"]],\
 "Не удалось добавить":["Hinzufügen nicht möglich"],\
 "Не удалось изменить сохранённые. Попробуйте ещё раз.":["Ihre gespeicherten Stellen konnten nicht geändert werden. Versuchen Sie es erneut."],\
-"Убрано из сохранённых":["Aus Gespeichert entfernt"],\
+"Убрано из сохранённых":["Aus Gemerkt entfernt"],\
 "{head} и {last}":[["head"]," und ",["last"]],\
 "{matched} из {total, plural, one {# требования} few {# требований} many {# требований} other {# требований}} есть в вашем опыте":[["matched"]," von ",["total","plural",{"one":["#"," Anforderung"],"other":["#"," Anforderungen"]}]," in Ihrer Erfahrung vorhanden"],\
 "добавьте опыт":["Erfahrung hinzufügen"],\
@@ -6749,7 +6749,7 @@
 "Добавить учёбу":["Ausbildung hinzufügen"],\
 "Имя и фамилия":["Vor- und Nachname"],\
 "Место работы {number}":["Station ",["number"]],\
-"Навыки через запятую":["Kenntnisse, durch Kommas getrennt"],\
+"Навыки через запятую":["Fähigkeiten, durch Kommas getrennt"],\
 "Начало, ММ.ГГГГ":["Beginn, MM.JJJJ"],\
 "Одна должность, словами из вакансий: «Главный бухгалтер», а не «Специалист по финансам и учёту».":["Eine Position, mit den Worten der Anzeigen: „Leiterin Finanzbuchhaltung“, nicht „Spezialistin für Finanzen und Rechnungswesen“."],\
 "Окончание, ММ.ГГГГ":["Ende, MM.JJJJ"],\
@@ -6930,7 +6930,7 @@
 "Standard — когда на отклики нет ответа":["Standard: wenn auf Bewerbungen keine Antwort kommt"],\
 "В какой валюте указаны цены?":["In welcher Währung sind die Preise angegeben?"],\
 "В одно нажатие. ИИ готовит резюме, письмо и ответы на анкету, вы нажимаете, и приложение для Mac или Windows отправляет отклик. Если площадка попросит войти или пройти проверку, приложение покажет это, а материалы уже готовы.":["Mit einem Klick. Die KI bereitet Lebenslauf, Anschreiben und Formularantworten vor, Sie klicken, und die App für Mac oder Windows sendet die Bewerbung. Verlangt eine Plattform eine Anmeldung oder Prüfung, zeigt die App das an, und Ihre Unterlagen sind schon fertig."],\
-"Вакансия из подборки":["Stelle aus der Auswahl"],\
+"Вакансия из подборки":["Stelle aus den Treffern"],\
 "Ведение аккаунта LinkedIn":["Betreuung des LinkedIn-Kontos"],\
 "все роли":["alle Rollen"],\
 "Вы видите резюме и письмо, правите, если нужно, и нажимаете. Приложение для Mac или Windows отправляет отклик.":["Sie sehen Lebenslauf und Anschreiben, ändern bei Bedarf etwas und klicken. Die App für Mac oder Windows sendet die Bewerbung."],\

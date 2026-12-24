@@ -21577,7 +21577,7 @@ msgstr "People you know at the company · {count}"
 
 #. js-lingui-explicit-id
 msgid "Откликнулся"
-msgstr "Applied"
+msgstr "Application sent"
 
 #. js-lingui-explicit-id
 msgid "Вакансия закрыта"
@@ -21929,11 +21929,11 @@ msgstr "Do you have this experience: “{text}”?"
 
 #. js-lingui-explicit-id
 msgid "Откликнулись"
-msgstr "Applied"
+msgstr "Application sent"
 
 #. js-lingui-explicit-id
 msgid "Откликнулись {date}"
-msgstr "Applied {date}"
+msgstr "Application sent {date}"
 
 #. js-lingui-explicit-id
 msgid "Сохранить вакансию"
