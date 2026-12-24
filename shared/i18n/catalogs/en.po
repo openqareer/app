@@ -5540,6 +5540,10 @@ msgid "Совпадение"
 msgstr "Match"
 
 #. js-lingui-explicit-id
+msgid "Среди свежих вакансий таких не нашлось"
+msgstr "None among the latest jobs"
+
+#. js-lingui-explicit-id
 msgid "Узнать совпадение"
 msgstr "See my match"
 

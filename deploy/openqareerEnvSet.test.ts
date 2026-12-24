@@ -337,10 +337,22 @@ describe('openqareer-env-set: пережатие и перепроверка (B8
     expect(() => run('OPENQAREER_MATCH_ROW_MOVE=count\n', file)).toThrow(/unexpected shape/u);
   });
 
+  it('предел WAL — 0 или 1000–9999 МБ', () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'oq-env-')), 'openqareer.env');
+    writeFileSync(file, '');
+    for (const value of ['0', '1000', '1536', '9999']) {
+      expect(run(`OPENQAREER_WAL_LIMIT_MB=${value}\n`, file)).toContain('set');
+    }
+    for (const value of ['1', '512', '10000', '-1', 'off']) {
+      expect(() => run(`OPENQAREER_WAL_LIMIT_MB=${value}\n`, file)).toThrow(/unexpected shape/u);
+    }
+  });
+
   it('принимают off, count и on', () => {
     const file = join(mkdtempSync(join(tmpdir(), 'oq-env-')), 'openqareer.env');
     writeFileSync(file, '');
     for (const key of [
+      'OPENQAREER_POOL_COMPACT',
       'OPENQAREER_POOL_REPACK',
       'OPENQAREER_HEAD_RECHECK',
       'OPENQAREER_CATALOG_ADDRESS_FILL',

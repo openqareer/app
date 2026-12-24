@@ -10,6 +10,7 @@ import { importRepoChunk, readRepoFile, type RepoBoard } from './freehireRepoImp
 import { loadDirectoryIndex, type DirectoryIndex } from './freehireImport';
 import { checkRepoBoards, publicApiCounter } from './freehireRepoCheck';
 import { freeSpaceCritical } from '../../vacancies/diskGuard';
+import { walPressureHigh } from '../../maintenance/walPressure';
 
 interface Log {
   info(details: Record<string, unknown>, message: string): void;
@@ -70,7 +71,7 @@ export function scheduleFreehireRepo(database: DatabaseSync, log: Log, env: Node
   const run = async () => {
     try {
       // B878: на полном диске справочник не растёт.
-      if (freeSpaceCritical(database)) return next(IDLE_MS);
+      if (freeSpaceCritical(database) || walPressureHigh()) return next(IDLE_MS);
       rows ??= readRepoFile();
       const started = Date.now();
       if (readOffset(database) < rows.length) index ??= loadDirectoryIndex(database);

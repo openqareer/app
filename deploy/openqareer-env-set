@@ -49,6 +49,7 @@ readonly ALLOWED_KEYS=(
   OPENQAREER_LINK_REVIEW_DAILY_USD
   OPENQAREER_MATCH_MODE
   OPENQAREER_MATCH_ROW_MOVE
+  OPENQAREER_POOL_COMPACT
   OPENQAREER_POOL_REPACK
   OPENQAREER_POOL_REWRITE_UNCHANGED
   OPENQAREER_REREAD_SINCE
@@ -80,6 +81,7 @@ readonly ALLOWED_KEYS=(
   OPENQAREER_VERTEX_LOCATION
   OPENQAREER_VERTEX_MODEL
   OPENQAREER_VERTEX_SERVICE_ACCOUNT_B64
+  OPENQAREER_WAL_LIMIT_MB
   OPENQAREER_YANDEX_CARDS
   OPENQAREER_YANDEX_LISTS
   OPENQAREER_YOUTUBE_API_KEY
@@ -122,9 +124,9 @@ readonly CLOSE_DEAD_CARDS_PATTERN='^(on|off)$'
 # Перенос строк подбора в короткую таблицу (B878): выключен, вперёд или обратно.
 readonly MATCH_ROW_MOVE_KEY='^OPENQAREER_MATCH_ROW_MOVE$'
 readonly MATCH_ROW_MOVE_PATTERN='^(off|on|back)$'
-# Пережатие описаний старых записей и перепроверка снятых по ложному HEAD (B878):
+# Уплотнение таблицы пула, пережатие описаний старых записей и перепроверка снятых по ложному HEAD (B878):
 # выключено, только счёт или запись. Тот же набор у noindex для Яндекса (B912).
-readonly COUNT_MODE_KEY='^OPENQAREER_(CATALOG_ADDRESS_FILL|COMPANY_SOURCES|POOL_REPACK|HEAD_RECHECK|HIDE_NO_TEXT|YANDEX_CARDS|YANDEX_LISTS)$'
+readonly COUNT_MODE_KEY='^OPENQAREER_(CATALOG_ADDRESS_FILL|COMPANY_SOURCES|POOL_COMPACT|POOL_REPACK|HEAD_RECHECK|HIDE_NO_TEXT|YANDEX_CARDS|YANDEX_LISTS)$'
 readonly COUNT_MODE_PATTERN='^(off|count|on)$'
 # Массовое дозаполнение текстов досок ATS (B891): флаг on/off и число досок за такт 1–16;
 # запросы дочитки (B886) и опрос досок ATS (B903) в своём потоке, откат
@@ -136,6 +138,9 @@ readonly TEXT_FILL_TICK_PATTERN='^([1-9]|1[0-6])$'
 # Списочные запросы текстов Oracle (B891): номеров в пачке 2–50; 0 или off — по одной карточке.
 readonly TEXT_BULK_KEY='^OPENQAREER_TEXT_BULK$'
 readonly TEXT_BULK_PATTERN='^(off|0|[2-9]|[1-4][0-9]|50)$'
+# Предел WAL, МБ (B878): 1000–9999; 0 — без паузы обслуживания.
+readonly WAL_LIMIT_KEY='^OPENQAREER_WAL_LIMIT_MB$'
+readonly WAL_LIMIT_PATTERN='^(0|[1-9][0-9]{3})$'
 # Общая очередь опроса по давности (B886); off — прежний порядок.
 readonly SOURCE_QUEUE_KEY='^OPENQAREER_SOURCE_QUEUE$'
 # Разовое перечитывание сайтов и лент (B886): момент выкатки в UTC; off — выключено.
@@ -206,6 +211,8 @@ while IFS= read -r line || [[ -n "$line" ]]; do
     [[ "$value" =~ $TEXT_BULK_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $REREAD_KEY ]]; then
     [[ "$value" =~ $REREAD_PATTERN ]] || fail "value for $key has an unexpected shape"
+  elif [[ "$key" =~ $WAL_LIMIT_KEY ]]; then
+    [[ "$value" =~ $WAL_LIMIT_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $COUNT_MODE_KEY ]]; then
     [[ "$value" =~ $COUNT_MODE_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $LINK_REVIEW_FLAG_KEY ]]; then

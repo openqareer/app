@@ -3,6 +3,8 @@
  * окна между выкатками (медиана 22 мин), и карта сайта, оценки и страны не завершались по двое суток.
  */
 
+import { onWalPressureReleased, walPressureHigh } from './walPressure';
+
 /** short укладывается в окно между выкатками, long — нет и поэтому идёт после всех коротких. */
 export type HeavyKind = 'short' | 'long';
 
@@ -89,7 +91,8 @@ function takePlace(job: Waiting): () => void {
 }
 
 function startNext(): void {
-  if (!open) return;
+  // B878: WAL выше предела — новое задание не начинает долгого чтения; идущее не прерывается.
+  if (!open || walPressureHigh()) return;
   const next = nextJob();
   if (!next) return;
   waiting = waiting.filter((job) => job !== next);
@@ -101,6 +104,7 @@ function startNext(): void {
 /** Открывается не сразу: задания успевают встать, и первым идёт самое просроченное. */
 export function openHeavyLane(afterMs = 2 * 60_000): void {
   configured = true;
+  onWalPressureReleased(startNext);
   timer = setTimeout(() => {
     open = true;
     startNext();

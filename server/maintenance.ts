@@ -3,6 +3,8 @@ import { poolRepackMode } from './vacancies/poolRepack';
 import { createLaneSeatsCursor, LaneSeats } from './vacancies/laneSeats';
 import { createReadingDayCursor, ReadingDayLog } from './vacancies/readingDay';
 import { schedulePoolRepack } from './vacancies/poolRepackSchedule';
+import { poolCompactMode } from './vacancies/poolCompact';
+import { schedulePoolCompact } from './vacancies/poolCompactSchedule';
 import { headRecheckMode } from './vacancies/headRecheck';
 import { scheduleHeadRecheck } from './vacancies/headRecheckSchedule';
 import { scheduleWorkdayRestore } from './vacancies/workdayRestore';
@@ -152,7 +154,8 @@ import { shutdownMaintenance } from './maintenance/maintenanceShutdown';
 import { leaveProcess } from './maintenance/leaveProcess';
 import { busyHeavyReads } from './maintenance/heavyReads/runHeavyRead';
 import { readDiskCapacity } from './vacancies/diskCapacity';
-import { checkpointInWorker, createWalCheckpointer } from './maintenance/walCheckpointer';
+import { checkpointInWorker, checkpointOnThisThread, createWalCheckpointer } from './maintenance/walCheckpointer';
+import { createWalPressure, untilWalReset, walLimitMb } from './maintenance/walPressure';
 import { createStorePassMark } from './maintenance/storePassMark';
 
 /**
@@ -183,7 +186,10 @@ setInterval(
 // B901: WAL сбрасывается сам по паузам между чтениями основного потока, отдельным потоком; результат в журнале.
 const walCheckpointer = createWalCheckpointer({
   run: checkpointInWorker(config.databasePath),
-  readWalMb: () => readDiskCapacity(config.databasePath)?.walSizeMb ?? 0,
+  runHere: checkpointOnThisThread(config.databasePath),
+  // B878: выше предела обслуживание ждёт сброса WAL.
+  onWalMb: createWalPressure({ limitMb: walLimitMb(process.env.OPENQAREER_WAL_LIMIT_MB), log }).note,
+  readWalMb: () => readDiskCapacity(config.databasePath)?.walSizeMb ?? Number.NaN,
   log,
 });
 setInterval(() => void walCheckpointer.tick(), WAL_CHECKPOINT_EVERY_MS).unref();
@@ -590,7 +596,7 @@ try {
   // B761: что держит цикл — минута профиля процессора на старте и через 15 минут, дальше раз в час.
   startCpuProfileLog(log, { atStart: true });
   worker.start();
-  composed.collector?.start(composed.engine);
+  composed.collector?.start(untilWalReset(composed.engine));
   // B878: по умолчанию выключено; включает OPENQAREER_EXPIRED_PURGE=dry|on.
   scheduleExpiredPurge(
     semanticDatabase,
@@ -600,6 +606,8 @@ try {
   );
   // B878: пережатие старых записей; включает OPENQAREER_POOL_REPACK=count|on.
   schedulePoolRepack(semanticDatabase, poolRepackMode(process.env.OPENQAREER_POOL_REPACK), log);
+  // B878: строки пула вплотную, без изменения содержимого; включает OPENQAREER_POOL_COMPACT=count|on.
+  stopJobs.push(schedulePoolCompact(semanticDatabase, poolCompactMode(process.env.OPENQAREER_POOL_COMPACT), log));
   // B891: признак «без текста» карточек каталога; включает OPENQAREER_HIDE_NO_TEXT=count|on.
   scheduleCatalogTextScan(
     semanticDatabase,

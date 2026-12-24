@@ -59,6 +59,7 @@ import { buildPasswordResetNotifier } from './auth/passwordResetEmail';
 import { searchHhVacancies } from './connectors/hhVacancySearch';
 import { searchRemotiveVacancies } from './connectors/remotiveVacancySearch';
 import { composeVacancyEngine } from './vacancies/composeVacancyEngine';
+import { TITLE_WARM_EVERY_MS } from './vacancies/catalogSearchWarmup';
 import { VacancyIntelligenceService } from './vacancies/vacancyIntelligenceService';
 import { CareerCommandConnectorRouter } from './connectors/careerCommandConnectorRouter';
 import { HhConnector } from './connectors/hh/hhConnector';
@@ -621,6 +622,10 @@ try {
   setImmediate(
     webStep('web:match-reader-start', () => vacancyEngine.pool.warmMatchReader()),
   ).unref();
+  // B918: без прогрева первые поиски по названию после выкатки и простоя не укладываются в срок.
+  const warmSearch = webStep('web:title-search-warmup', () => vacancyEngine.pool.warmTitleSearch());
+  setImmediate(warmSearch).unref();
+  setInterval(warmSearch, TITLE_WARM_EVERY_MS).unref();
   // Снимки считаются через тот же изолированный reader, но до первого
   // кандидатского запроса и далее без параллельного дискового шквала.
   setImmediate(() => {

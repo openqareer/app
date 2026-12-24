@@ -3,13 +3,13 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const SCRIPT = readFileSync(join(process.cwd(), 'public/assets/oq-vacancy-list-3.js'), 'utf8');
+const SCRIPT = readFileSync(join(process.cwd(), 'public/assets/oq-vacancy-list-4.js'), 'utf8');
 
 const row = (title: string): string => `<tr><td class="c1"><a href="#">${title}</a></td></tr>`;
 const more = (href: string): string =>
   `<div class="more"><a class="ps-btn" data-more href="${href}">Показать ещё</a></div>`;
 const page = (rows: string, next?: string): string =>
-  `<div class="jl" data-jobs data-t-loading="Загружаем…" data-t-more="Показать ещё" data-t-empty="Пусто" ` +
+  `<div class="jl" data-jobs data-t-loading="Загружаем…" data-t-more="Показать ещё" data-t-empty="Пусто" data-t-none="Не нашлось" ` +
   `data-t-fail="Не удалось" data-t-retry="Повторить">` +
   `<table class="jt"><tbody>${rows}</tbody></table></div>${next ? more(next) : ''}`;
 
@@ -134,13 +134,59 @@ describe('B918: короткий первый экран при ?title=', () => 
     expect(document.querySelector('.skr')).toBeNull();
   });
 
-  it('после шести пустых кусков остаётся «Показать ещё»', async () => {
+  const status = () => document.querySelector('[role=status]')?.textContent ?? null;
+  const table = () => document.querySelector<HTMLElement>('[data-jobs]')!;
+
+  it('пока вакансий нет, читает дальше шести кусков, пока не найдёт', async () => {
     chunks(8, 0);
+    answers.set('/9', page(rows(2), '/10'));
+    titled(page('', '/1'));
+    await wait(30);
+    expect(titles()).toHaveLength(2);
+    expect(fetchMock).toHaveBeenCalledTimes(9);
+    expect(link()).toBe('/10');
+    expect(status()).toBeNull();
+  });
+
+  it('за двенадцать пустых кусков не нашлось: говорит это и оставляет «Показать ещё»', async () => {
+    chunks(20, 0);
+    titled(page('', '/1'));
+    await wait(30);
+    expect(fetchMock).toHaveBeenCalledTimes(12);
+    expect(status()).toBe('Не нашлось');
+    expect(table().hidden).toBe(true);
+    expect(link()).toBe('/13');
+  });
+
+  it('пустые куски читает и тогда, когда поисков в минуту осталось мало', async () => {
+    chunks(3, 0);
+    answers.set('/4', page(rows(1)));
+    for (let i = 1; i <= 3; i += 1) limits.set(`/${i}`, { left: '3' });
+    titled(page('', '/1'));
+    await wait(30);
+    expect(titles()).toHaveLength(1);
+  });
+
+  it('нажатие после «не нашлось» убирает плашку и показывает вакансии', async () => {
+    chunks(12, 0);
+    answers.set('/13', page(rows(2)));
+    titled(page('', '/1'));
+    await wait(30);
+    press();
+    await wait(1);
+    expect(titles()).toHaveLength(2);
+    expect(status()).toBeNull();
+    expect(table().hidden).toBe(false);
+  });
+
+  it('отказ по частоте на пустой странице: ошибка с «Повторить», а не пустая таблица', async () => {
+    limits.set('/1', { status: 429 });
     titled(page('', '/1'));
     await wait(20);
-    expect(fetchMock).toHaveBeenCalledTimes(6);
-    expect(link()).toBe('/7');
-    expect(document.querySelector('[role=status]')).toBeNull();
+    expect(document.querySelector('[role=alert]')!.textContent).toContain('Не удалось');
+    expect(table().hidden).toBe(true);
+    // Атрибут hidden стили перебивают: занятой кнопки в блоке не должно остаться вовсе.
+    expect(busy()).toBeNull();
   });
 
   it('список кончился, а вакансий нет: говорит об этом вместо пустой таблицы', async () => {

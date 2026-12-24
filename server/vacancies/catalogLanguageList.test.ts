@@ -86,7 +86,6 @@ describe('B918: список вакансий языка', () => {
     const summary = 'Nous recherchons un développeur pour rejoindre notre équipe et le produit.';
     expect(entryLanguage({ ...empty, summary })).toBe('fr');
   });
-
 });
 
 const cursor = (publishedMs: number, key: string) => ({ publishedMs, key });
@@ -118,6 +117,29 @@ describe('B918: список продолжается', () => {
     expect(read.mock.calls.map(([query]) => [query.place, query.after])).toEqual([
       ['munich', from.munich],
     ]);
+  });
+
+  it('недочитанный в срок список по названию держится в кэше секунды, а не пять минут', () => {
+    const read = vi.fn<EntriesReader>(() => ({
+      items: [],
+      total: 0,
+      nextCursor: cursor(5, 'abc'),
+    }));
+    const owner = {};
+    const asked = { ...two, title: 'engineer' };
+    languageList(owner, read, asked, 0);
+    languageList(owner, read, asked, 10_000);
+    expect(read).toHaveBeenCalledTimes(1);
+    languageList(owner, read, asked, 20_000);
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+
+  it('дочитанный список по названию держится пять минут', () => {
+    const read = reader();
+    const owner = {};
+    languageList(owner, read, { ...request, title: 'engineer' }, 0);
+    languageList(owner, read, { ...request, title: 'engineer' }, 4 * 60_000);
+    expect(read).toHaveBeenCalledTimes(1);
   });
 
   it('место остановки переживает адрес страницы', () => {

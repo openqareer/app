@@ -8,6 +8,7 @@ import { CATALOG_TOTALS_REFRESH_MS } from '../vacancies/matchedCatalogSummary';
 import type { VacancySourceConfig } from '../domain/unifiedVacancy';
 import { mapWithConcurrency } from '../vacancies/boundedConcurrency';
 import type { LinkCheckCensus } from '../vacancies/linkLivenessProbe';
+import { skipOnWal, walPressureHigh } from './walPressure';
 import { MemoryGuard, readProcessHeap, type HeapReading } from '../vacancies/memoryGuard';
 import type {
   MaintenanceLinkedinPoolExecutor,
@@ -26,7 +27,7 @@ import {
   type RequestedSourceSync,
   type SourceSyncOutcome,
 } from '../vacancies/multiSourceVacancyEngine';
-import { nextPlacementPart, type CompanySourceTicker } from './placementParts';
+import { runPlacementPart, type CompanySourceTicker } from './placementParts';
 import { timedStep } from './stepTiming';
 import { nextStorePassDelayMs, runStorePass, STORE_PASS_DELAY_MS } from './storePass';
 import { guardStep } from './guardStep';
@@ -357,6 +358,7 @@ export class MaintenanceWorker {
   async runSyncWave(): Promise<SyncWaveReport> {
     if (this.stopped) return { synced: 0, failed: [], kept: 0, skipped: 'stopped' };
     if (!this.engine.clusterKeysReady) return { synced: 0, failed: [], kept: 0, skipped: 'keys' };
+    if (walPressureHigh()) return { synced: 0, failed: [], kept: 0, skipped: 'wal' };
     const memory = this.memoryGuard.check();
     if (memory.changed) {
       this.log[memory.paused ? 'warn' : 'info'](
@@ -398,7 +400,7 @@ export class MaintenanceWorker {
     if (this.stopped || typeof this.engine.refreshCatalogTotals !== 'function') return;
     const now = this.now();
     this.catalogTotalsAt ??= this.storedCatalogTotalsAt();
-    if (this.catalogTotalsRunning) return;
+    if (this.catalogTotalsRunning || walPressureHigh()) return;
     if (now - this.catalogTotalsAt < CATALOG_TOTALS_REFRESH_MS) return;
     this.catalogTotalsAt = now;
     this.catalogTotalsRunning = true;
@@ -684,17 +686,8 @@ export class MaintenanceWorker {
   /** B643-3: порции размещений в бюджете такта; итог прохода — в журнал. */
   runPlacementStep(): void {
     if (this.stopped || (!this.placements && !this.careersPrune && !this.companySources)) return;
-    try {
-      const tickers = [this.placements, this.aggregatorCompanies, this.careersPrune] as const;
-      const part = nextPlacementPart([...tickers, this.companySources], this.placementTurn++);
-      const report = part?.ticker.tick();
-      if (report && part) this.log.info({ ...(report as object) }, part.message);
-    } catch (error: unknown) {
-      this.log.error(
-        { errorName: errorName(error), errorMessage: errorMessage(error) },
-        'company-placement-step-failed',
-      );
-    }
+    const tickers = [this.placements, this.aggregatorCompanies, this.careersPrune] as const;
+    runPlacementPart([...tickers, this.companySources], this.placementTurn++, this.log);
   }
 
   /** До трёх батчей Vertex; один запуск не пересекается со следующим тиком. */
@@ -784,16 +777,18 @@ export class MaintenanceWorker {
       const timer = setInterval(() => guardStep(this.log, name, timed), ms);
       this.timers.push(timer);
     };
+    // B878: пишущие и читающие помногу шаги пропускают такт, пока WAL выше предела.
+    const heavy: typeof every = (ms, tick, name) => every(ms, skipOnWal(tick), name ?? stepName(tick));
     every(this.intervals.manualSyncMs, () => this.runManualSyncWave());
     every(this.intervals.syncMs, () => this.runSyncWave());
-    every(this.intervals.livenessMs, () => this.runLivenessProbe());
-    every(this.intervals.catalogMs, () => this.runCatalogStep());
-    every(this.intervals.descriptionSkillsMs, () => this.runDescriptionSkillsStep());
-    every(this.intervals.workdayDescriptionMs, () => this.runWorkdayDescriptionStep());
-    every(this.intervals.orphanClustersMs, () => this.runOrphanClusterStep());
+    heavy(this.intervals.livenessMs, () => this.runLivenessProbe());
+    heavy(this.intervals.catalogMs, () => this.runCatalogStep());
+    heavy(this.intervals.descriptionSkillsMs, () => this.runDescriptionSkillsStep());
+    heavy(this.intervals.workdayDescriptionMs, () => this.runWorkdayDescriptionStep());
+    heavy(this.intervals.orphanClustersMs, () => this.runOrphanClusterStep());
     // B763: догон записей без кластера, см. `unclusteredCatchUpStep.ts`.
-    every(this.intervals.unclusteredCatchUpMs, () => this.catchUp.run(), 'runUnclusteredCatchUp');
-    every(this.intervals.hhCatalogTextMs, () => this.runHhCatalogTextStep());
+    heavy(this.intervals.unclusteredCatchUpMs, () => this.catchUp.run(), 'runUnclusteredCatchUp');
+    heavy(this.intervals.hhCatalogTextMs, () => this.runHhCatalogTextStep());
     this.timers.push(...startSelectionLiveness(this.engine, this.log, () => this.stopped));
     every(this.intervals.reportMs, () => this.reportMemory());
     if (this.purgeRecruiters) {
@@ -802,16 +797,16 @@ export class MaintenanceWorker {
       );
       void this.track(this.runRecruiterPurgeStep(), 'linkedin-recruiter-retention-failed', 0);
     }
-    every(this.intervals.titleParseMs, () => this.runTitleParseStep());
+    heavy(this.intervals.titleParseMs, () => this.runTitleParseStep());
     every(TITLE_PARSE_PROGRESS_INTERVAL_MS, () => this.reportTitleParseProgress());
-    every(this.intervals.titleModelMs, () =>
+    heavy(this.intervals.titleModelMs, () =>
       this.track(this.runTitleModelStep(), 'title-model-step-failed', undefined),
     );
-    every(ROLE_LINK_INTERVAL_MS, () =>
+    heavy(ROLE_LINK_INTERVAL_MS, () =>
       this.track(this.runRoleLinkStep(), 'role-link-step-failed', undefined),
     );
     if (this.placements || this.careersPrune || this.companySources)
-      every(PLACEMENT_INTERVAL_MS, () => this.runPlacementStep());
+      heavy(PLACEMENT_INTERVAL_MS, () => this.runPlacementStep());
     if (this.linkedinPoolExecutor) {
       every(this.intervals.linkedinPoolExecutorMs, () => this.runLinkedinPoolExecutorStep());
     }
