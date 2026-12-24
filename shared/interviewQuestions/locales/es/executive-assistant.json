@@ -5,8 +5,8 @@
     {
       "id": "calendar",
       "kind": "professional",
-      "question": "¿Cómo gestiona la agenda de un directivo cuando hay más reuniones que tiempo?",
-      "checks": "Si sabe proteger su tiempo y priorizar por importancia y no por orden de llegada.",
+      "question": "¿Cómo gestionas la agenda de un directivo cuando hay más reuniones que tiempo?",
+      "checks": "Si sabes proteger su tiempo y priorizar por importancia y no por orden de llegada.",
       "strong": "«Primero pacto con la persona a la que asisto unas reglas: qué reuniones son intocables, cuánto tiempo semanal necesita para trabajo de concentración y qué días no tienen reuniones externas. Con esas reglas decido por mi cuenta y las dudas las vemos en unos minutos una vez al día. Dejo 15 minutos entre reuniones y la agenda deja de desbordarse. Al final de la semana le muestro en qué se fue su tiempo».",
       "weak": "«Apunto todo lo que piden y aviso cuando hay un choque».",
       "topic": "gestión de agenda"
@@ -14,8 +14,8 @@
     {
       "id": "prioritization",
       "kind": "professional",
-      "question": "Llegan a la vez tres encargos urgentes de distintos directivos. ¿Qué hace?",
-      "checks": "Cómo prioriza y cómo habla con varios jefes.",
+      "question": "Llegan a la vez tres encargos urgentes de distintos directivos. ¿Qué haces?",
+      "checks": "Cómo priorizas y cómo hablas con varios jefes.",
       "strong": "«Comparo plazos y consecuencias: qué falla si no se hace hoy. Si la prioridad no está clara, pido que lo acuerden entre ellos y pregunto a mi responsable directo qué pesa más. A los demás les escribo cuándo estará listo y por qué. Así no hay conflicto y todos conocen los plazos. Si se repite, propongo fijar una regla de prioridades».",
       "weak": "«Intento llegar a todo y me quedo hasta tarde».",
       "topic": "prioridades y multitarea"
@@ -23,8 +23,8 @@
     {
       "id": "confidentiality",
       "kind": "professional",
-      "question": "¿Con qué información confidencial ha trabajado y cómo la protegía?",
-      "checks": "Si se le pueden confiar asuntos reservados de la dirección y la empresa.",
+      "question": "¿Con qué información confidencial has trabajado y cómo la protegías?",
+      "checks": "Si se te pueden confiar asuntos reservados de la dirección y la empresa.",
       "strong": "«Pasaba por mí información sobre operaciones, organigrama y salarios de la alta dirección. Guardo los documentos restringidos en carpetas con permisos y no los reenvío por mensajería personal. Si alguien pide información a la que no tiene acceso, no le corto: le sugiero que lo trate con quien dirige. De lo que veo en el trabajo no hablo ni con mis compañeros más cercanos».",
       "weak": "«No le cuento nada a nadie, eso es obvio».",
       "topic": "confidencialidad"
@@ -32,8 +32,8 @@
     {
       "id": "travel",
       "kind": "professional",
-      "question": "¿Cómo organiza un viaje de negocios y qué hace si cancelan el vuelo el mismo día?",
-      "checks": "Si va un paso por delante y actúa ante los imprevistos.",
+      "question": "¿Cómo organizas un viaje de negocios y qué haces si cancelan el vuelo el mismo día?",
+      "checks": "Si vas un paso por delante y actúas ante los imprevistos.",
       "strong": "«Planifico el viaje entero: billetes, hotel cerca de las reuniones, traslados, visados, seguro, programa por horas y alternativas. Prefiero rutas con margen entre conexiones. Si cancelan el vuelo una hora antes, ofrezco dos o tres opciones: otro vuelo, otro aeropuerto, otra ruta o hacer la reunión a distancia. Aviso enseguida a los anfitriones y reorganizo el resto del programa».",
       "weak": "«Compro los billetes que me piden y espero a que me digan qué cambiar».",
       "topic": "viajes y gestión de visados"
@@ -41,23 +41,23 @@
     {
       "id": "communication",
       "kind": "professional",
-      "question": "¿Cómo lleva la correspondencia en nombre de la dirección, también en inglés?",
-      "checks": "Si escribe con la voz de la persona a la que asiste y sin crear riesgos.",
+      "question": "¿Cómo llevas la correspondencia en nombre de la dirección, también en inglés?",
+      "checks": "Si escribes con la voz de la persona a la que asistes y sin crear riesgos.",
       "strong": "«Para los correos habituales acordamos plantillas y tono. En situaciones nuevas redacto un borrador y lo reviso con la persona hasta acertar con su estilo. En inglés escribo a socios y preparo las reuniones con visitas internacionales. No envío nada sobre temas delicados sin su visto bueno, aunque me pidan urgencia».",
       "topic": "correspondencia e inglés"
     },
     {
       "id": "meetings",
       "kind": "professional",
-      "question": "¿Cómo prepara a un directivo para una reunión importante y qué hace después?",
-      "checks": "Si le ayuda a ser eficaz y no solo organiza la logística.",
+      "question": "¿Cómo preparas a un directivo para una reunión importante y qué haces después?",
+      "checks": "Si le ayudas a ser eficaz y no solo organizas la logística.",
       "strong": "«Dos días antes preparo un resumen: quién asiste, objetivo, historial de la relación, temas abiertos y cifras. En la reunión, si hace falta, tomo acta. Ese mismo día envío un resumen breve: decisiones, responsables y plazos. Luego recuerdo a quien tiene algo pendiente y hago seguimiento hasta que se cierra».",
       "topic": "preparación de reuniones y actas"
     },
     {
       "id": "tools",
       "kind": "professional",
-      "question": "¿Qué herramientas usa para la agenda, las tareas y los documentos?",
+      "question": "¿Qué herramientas usas para la agenda, las tareas y los documentos?",
       "checks": "Nivel de manejo de las herramientas de oficina actuales.",
       "strong": "«Manejo con soltura Outlook y Google Workspace, Excel con fórmulas y tablas dinámicas y PowerPoint para presentaciones. Llevo las tareas de la dirección en Notion o Trello para que vea el estado sin preguntar. Para videollamadas, Zoom y Teams; para notas y documentos, Drive y Confluence. Su sistema lo aprenderé en una semana: ya he configurado herramientas parecidas».",
       "topic": "ofimática y herramientas"
@@ -65,8 +65,8 @@
     {
       "id": "tasks-control",
       "kind": "professional",
-      "question": "¿Cómo hace seguimiento de los encargos de la dirección que ejecutan otras personas?",
-      "checks": "Si consigue resultados sin autoridad formal.",
+      "question": "¿Cómo haces seguimiento de los encargos de la dirección que ejecutan otras personas?",
+      "checks": "Si consigues resultados sin autoridad formal.",
       "strong": "«Anoto cada encargo con responsable, plazo y resultado esperado en una lista común. Un día antes lo recuerdo y en la fecha lo compruebo. Si no está hecho, pregunto qué lo frena y ayudo, en lugar de quejarme. Cada semana la dirección recibe un resumen corto: qué está hecho, qué se ha retrasado y por qué».",
       "weak": "«Si no lo hacen, se lo digo a mi jefe».",
       "topic": "seguimiento de encargos"
@@ -74,53 +74,53 @@
     {
       "id": "new-boss",
       "kind": "experience",
-      "question": "Cuénteme cómo empezó a trabajar con un directivo nuevo",
-      "checks": "Si se adapta rápido a su estilo y sus expectativas.",
+      "question": "Cuéntame cómo empezaste a trabajar con un directivo nuevo",
+      "checks": "Si te adaptas rápido a su estilo y sus expectativas.",
       "strong": "«La primera semana observo y pregunto: cómo prefiere recibir la información, qué puedo resolver sin consultar y qué correos quiere ver. Escribo un documento corto con esas reglas y lo acordamos. Al mes revisamos qué funciona y qué cambiar. Al tercer mes ya no comprobaba mis decisiones sobre la agenda y el correo»."
     },
     {
       "id": "hard-situation",
       "kind": "experience",
-      "question": "Hábleme de la situación más difícil de su trabajo y de cómo la resolvió",
-      "checks": "Cómo actúa bajo presión y asume la responsabilidad.",
+      "question": "Háblame de la situación más difícil de tu trabajo y de cómo la resolviste",
+      "checks": "Cómo actúas bajo presión y asumes la responsabilidad.",
       "strong": "«La víspera de unas negociaciones importantes el intérprete se puso enfermo y el material no estaba listo. En tres horas encontré otro intérprete a través de contactos, preparé un resumen bilingüe con las cifras y reprogramé las demás reuniones. Las negociaciones salieron adelante y después hice una lista de proveedores de respaldo para que no se repitiera»."
     },
     {
       "id": "salary",
       "kind": "money",
-      "question": "¿Qué ingresos espera?",
-      "checks": "Si conoce el mercado y encaja en el presupuesto del puesto.",
-      "strong": "Depende del nivel del directivo, la empresa y las funciones. Dé un rango apoyado en los rangos publicados para su nivel y en su responsabilidad: a cuántos directivos ha asistido, cuánta autonomía tiene, si habla inglés y qué asume además de la agenda.",
+      "question": "¿Qué ingresos esperas?",
+      "checks": "Si conoces el mercado y encajas en el presupuesto del puesto.",
+      "strong": "Depende del nivel del directivo, la empresa y las funciones. Da un rango apoyado en los rangos publicados para tu nivel y en tu responsabilidad: a cuántos directivos has asistido, cuánta autonomía tienes, si hablas inglés y qué asumes además de la agenda.",
       "weak": "«Lo que me den» o «cuanto más, mejor»."
     },
     {
       "id": "why-ea",
       "kind": "motivation",
-      "question": "¿Por qué eligió ser asistente de dirección?",
-      "checks": "Si entiende la esencia del puesto y quiere crecer en él.",
+      "question": "¿Por qué elegiste ser asistente de dirección?",
+      "checks": "Si entiendes la esencia del puesto y quieres crecer en él.",
       "strong": "«Me gusta ser la mano derecha de quien dirige y ver cómo se toman las decisiones a alto nivel. Mis puntos fuertes son la organización, la atención al detalle y llevar muchos temas a la vez. Quiero llegar a jefatura de gabinete y sé que para eso tengo que conocer el negocio a fondo».",
       "weak": "«Quiero un trabajo de oficina tranquilo cerca de la jefatura»."
     },
     {
       "id": "boundaries",
       "kind": "professional",
-      "question": "¿Cómo filtra las peticiones a la dirección sin dar imagen de puerta cerrada?",
-      "checks": "Si sabe hacer de barrera y a la vez ser una vía amable hacia la dirección.",
+      "question": "¿Cómo filtras las peticiones a la dirección sin dar imagen de puerta cerrada?",
+      "checks": "Si sabes hacer de barrera y a la vez ser una vía amable hacia la dirección.",
       "strong": "«No respondo con un no seco. Averiguo el fondo del asunto y lo resuelvo por mi cuenta o con otra persona si está en mi mano. Si hace falta la dirección, propongo el primer hueco y pido un resumen breve del tema. Reservo ventanas para socios clave y para quien tiene algo urgente. En un año liberé unas seis horas semanales en su agenda».",
       "topic": "filtrado de peticiones y representación"
     },
     {
       "id": "events",
       "kind": "professional",
-      "question": "¿Cómo organiza un evento para la dirección: un consejo de administración, unas jornadas fuera o una celebración de empresa?",
-      "checks": "Si sabe llevar un proyecto con presupuesto, proveedores y plazos.",
+      "question": "¿Cómo organizas un evento para la dirección: un consejo de administración, unas jornadas fuera o una celebración de empresa?",
+      "checks": "Si sabes llevar un proyecto con presupuesto, proveedores y plazos.",
       "strong": "«Empiezo por el objetivo y el presupuesto y luego armo el plan: espacio, programa por horas, catering, equipos, traslados y lista de asistentes. Una semana antes hago una llamada de control con los proveedores y la víspera visito el lugar. Tengo un plan B para imprevistos: equipos, retraso de un ponente o el tiempo. Las últimas jornadas, para 40 personas, salieron dentro del presupuesto y sin fallos».",
       "topic": "organización de eventos"
     },
     {
       "id": "documents",
       "kind": "professional",
-      "question": "¿Cómo organiza los documentos de la dirección: firmas, archivo y aprobaciones?",
+      "question": "¿Cómo organizas los documentos de la dirección: firmas, archivo y aprobaciones?",
       "checks": "Orden documental y conocimiento de la gestión administrativa.",
       "strong": "«Reúno contratos y resoluciones en un registro único con fechas y estados. A la firma solo llevo lo que ya han aprobado legal y finanzas, con una nota breve. Para lo electrónico uso plataformas de firma digital y el papel se archiva con un sistema de clasificación. En un año no se me ha perdido ningún documento».",
       "topic": "gestión documental y administración"
@@ -128,7 +128,7 @@
     {
       "id": "expenses",
       "kind": "professional",
-      "question": "¿Cómo gestiona el presupuesto de la oficina de dirección, las facturas y las notas de gastos?",
+      "question": "¿Cómo gestionas el presupuesto de la oficina de dirección, las facturas y las notas de gastos?",
       "checks": "Rigor en temas económicos y comprensión de los procesos de la empresa.",
       "strong": "«Llevo una hoja de gastos por categorías: viajes, representación y proveedores. Acuerdo las facturas con finanzas de antemano y presento las notas de gastos en los cinco días siguientes al viaje para que no se acumulen recibos. Cada trimestre muestro a la dirección en qué se ha ido el presupuesto y propongo dónde ahorrar sin perder calidad».",
       "topic": "presupuesto y gastos"
@@ -136,7 +136,7 @@
     {
       "id": "hours",
       "kind": "money",
-      "question": "El puesto implica horario flexible y disponibilidad. ¿Qué le parece?",
+      "question": "El puesto implica horario flexible y disponibilidad. ¿Qué te parece?",
       "checks": "Honestidad sobre la carga y capacidad de poner límites.",
       "strong": "«Entiendo que la dirección tiene urgencias por las tardes y los fines de semana y cuento con ello. Eso sí, quiero acordar de antemano cómo se compensa, con descanso o con pago, y con qué frecuencia ocurre. Por experiencia son unas pocas veces al mes, y organizo mi tiempo para estar disponible esos días».",
       "weak": "«Trabajo cuando sea y lo que haga falta» o «solo de nueve a seis»."
@@ -144,8 +144,8 @@
     {
       "id": "why-us",
       "kind": "motivation",
-      "question": "¿Por qué quiere trabajar precisamente con nuestra dirección?",
-      "checks": "Si ha estudiado a la persona y la empresa y sabe en qué puede ser útil.",
+      "question": "¿Por qué quieres trabajar precisamente con nuestra dirección?",
+      "checks": "Si has estudiado a la persona y la empresa y sabes en qué puedes ser útil.",
       "strong": "«He leído entrevistas a su director general y veo que viaja mucho y lleva varias líneas de negocio. Tengo experiencia asistiendo a directivos con agendas muy densas, incluidos viajes por Europa y Asia. Me va un ritmo en el que se decide rápido y creo que desde el primer mes podré asumir parte de su carga operativa»."
     }
   ],
@@ -161,7 +161,7 @@
       "explain": "La prioridad la decide quien dirige, y el asistente llega con las opciones preparadas y las consecuencias de cada una."
     },
     {
-      "question": "Un compañero le pide el correo con las conclusiones de una reunión cerrada de la dirección. ¿Qué hace?",
+      "question": "Un compañero te pide el correo con las conclusiones de una reunión cerrada de la dirección. ¿Qué haces?",
       "options": [
         "Se lo envío enseguida, es un compañero",
         "Consulto con la dirección si se puede compartir y paso solo lo autorizado",
@@ -171,7 +171,7 @@
       "explain": "El acceso a información confidencial lo decide la dirección. El asistente no amplía el círculo sin autorización."
     },
     {
-      "question": "Cancelan el vuelo una hora antes de salir. ¿Por dónde empieza?",
+      "question": "Cancelan el vuelo una hora antes de salir. ¿Por dónde empiezas?",
       "options": [
         "Avisar a los anfitriones y preparar dos o tres alternativas para la dirección",
         "Esperar a que la aerolínea proponga un cambio",
@@ -181,24 +181,24 @@
       "explain": "Un buen asistente no lleva problemas, sino soluciones, y ya ha avisado a quien corresponde."
     },
     {
-      "question": "¿Cuál es la mejor forma de mostrar su valor en la entrevista?",
+      "question": "¿Cuál es la mejor forma de mostrar tu valor en la entrevista?",
       "options": [
-        "Decir que es una persona muy responsable",
-        "Describir resultados: a cuántos directivos asistió, qué tareas les quitó y cómo redujo los fallos de agenda",
-        "Enumerar todos los programas que conoce"
+        "Decir que eres una persona muy responsable",
+        "Describir resultados: a cuántos directivos asististe, qué tareas les quitaste y cómo redujiste los fallos de agenda",
+        "Enumerar todos los programas que conoces"
       ],
       "correct": 1,
       "explain": "Los resultados y el nivel de responsabilidad muestran la aportación real. Una lista de cualidades y programas no demuestra nada."
     },
     {
-      "question": "Le piden trabajar el fin de semana. ¿Qué respuesta muestra madurez?",
+      "question": "Te piden trabajar el fin de semana. ¿Qué respuesta muestra madurez?",
       "options": [
         "Aceptar sin decir nada para no crear problemas",
-        "Negarse porque no figura en el contrato",
+        "Negarte porque no figura en el contrato",
         "Aceptar y acordar de antemano cómo se compensa y con qué frecuencia ocurre"
       ],
       "correct": 2,
-      "explain": "La empresa necesita flexibilidad y usted necesita acuerdos. Una respuesta madura une disposición y reglas claras."
+      "explain": "La empresa necesita flexibilidad y tú necesitas acuerdos. Una respuesta madura une disposición y reglas claras."
     }
   ]
 }

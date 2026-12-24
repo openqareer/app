@@ -5,7 +5,7 @@
     {
       "id": "strategy",
       "kind": "professional",
-      "question": "¿Cómo construye la estrategia anual de marketing para un negocio que no conoce?",
+      "question": "¿Cómo construyes la estrategia anual de marketing para un negocio que no conoces?",
       "checks": "Si partes de los objetivos del negocio, el cliente y el posicionamiento, y no de una lista de canales.",
       "strong": "«El primer mes hablo con ventas, clientes y la persona fundadora y analizo los datos de ingresos y embudo. Después fijo los segmentos objetivo, el posicionamiento y 2 o 3 prioridades del año con cifras: por ejemplo, subir el peso de la recompra y bajar el coste de adquisición. Elijo los canales según esos objetivos, no al revés. Cada trimestre reviso el plan con los resultados reales».",
       "weak": "«Preparo un calendario de contenidos y activo redes, anuncios y correos».",
@@ -14,16 +14,16 @@
     {
       "id": "budget",
       "kind": "professional",
-      "question": "¿Cómo reparte el presupuesto de marketing entre canales y lo defiende ante finanzas?",
-      "checks": "Si sabe unir gasto y resultado y hablar con la dirección financiera en su idioma.",
+      "question": "¿Cómo repartes el presupuesto de marketing entre canales y lo defiendes ante finanzas?",
+      "checks": "Si sabes unir gasto y resultado y hablar con la dirección financiera en su idioma.",
       "strong": "«Lo divido en tres: canales base con retorno predecible, cerca del 70 %; experimentos, en torno al 20 %; y marca e inversiones a largo plazo, el resto. De cada canal conozco el coste por lead y por venta, el periodo de recuperación y su aportación a ingresos. A finanzas le enseño cada mes el real frente al plan y digo de antemano qué pararé si un canal no alcanza la rentabilidad objetivo en dos trimestres».",
       "topic": "presupuesto y retorno de marketing"
     },
     {
       "id": "metrics",
       "kind": "professional",
-      "question": "¿Con qué métricas evalúa marketing y qué enseña a la dirección?",
-      "checks": "Si mide el resultado en dinero para el negocio y no en alcance y «me gusta».",
+      "question": "¿Con qué métricas evalúas marketing y qué enseñas a la dirección?",
+      "checks": "Si mides el resultado en dinero para el negocio y no en alcance y «me gusta».",
       "strong": "«A la dirección, ingresos generados por marketing, leads cualificados, coste de adquisición (CAC), LTV y periodo de recuperación. Las métricas operativas, como CTR, CPL y conversiones por etapa, las sigue el equipo. Si el CAC sube dos meses seguidos, analizo el canal por segmentos en lugar de recortar sin más».",
       "weak": "«Miro alcance, seguidores e interacción».",
       "topic": "métricas de marketing (CAC, LTV, CPL)"
@@ -31,24 +31,24 @@
     {
       "id": "sales-alignment",
       "kind": "professional",
-      "question": "¿Cómo organiza el trabajo entre marketing y ventas para que no se pierdan leads?",
-      "checks": "Si responde de la calidad de los leads y del resultado conjunto con ventas.",
+      "question": "¿Cómo organizas el trabajo entre marketing y ventas para que no se pierdan leads?",
+      "checks": "Si respondes de la calidad de los leads y del resultado conjunto con ventas.",
       "strong": "«Con la dirección comercial definimos qué es un lead cualificado y los tiempos de respuesta: no más de 15 minutos para una solicitud caliente. Cada semana revisamos los descartes: motivos, fuentes y calidad. Marketing recibe feedback por canal y ajusta la segmentación. El objetivo común son los ingresos, no el número de solicitudes».",
       "topic": "coordinación con ventas y generación de leads"
     },
     {
       "id": "channels",
       "kind": "professional",
-      "question": "¿Cómo elige los canales de captación y decide dónde crecer y qué parar?",
-      "checks": "Si decide con datos y pruebas.",
+      "question": "¿Cómo eliges los canales de captación y decides dónde crecer y qué parar?",
+      "checks": "Si decides con datos y pruebas.",
       "strong": "«Calculo para cada canal el coste por venta y su techo de escalado. Un canal nuevo lo lanzo con presupuesto limitado durante 4 a 6 semanas y un criterio de éxito fijado de antemano. Si se cumple, voy duplicando el presupuesto y vigilo cómo sube el coste. Si no, lo paro y anoto la conclusión para no repetir la misma idea».",
       "topic": "canales: performance, SEO y digital"
     },
     {
       "id": "analytics",
       "kind": "professional",
-      "question": "¿Cómo tiene montada la analítica y cómo sabe qué canal genera ventas de verdad?",
-      "checks": "Si conoce la medición de extremo a extremo y sus límites.",
+      "question": "¿Cómo tienes montada la analítica y cómo sabes qué canal genera ventas de verdad?",
+      "checks": "Si conoces la medición de extremo a extremo y sus límites.",
       "strong": "«Conecto las plataformas publicitarias, la web y el CRM con UTM e identificadores para ver el recorrido del cliente hasta el pago. Para la atribución uso varios modelos y los contrasto con experimentos: apago un canal para una parte de la audiencia y miro qué pasa con las ventas. El panel en Looker Studio o Power BI se actualiza solo; las extracciones manuales son para dudas puntuales».",
       "weak": "«Miro los informes de las plataformas de anuncios y de Google Analytics».",
       "topic": "analítica de extremo a extremo y atribución"
@@ -56,100 +56,100 @@
     {
       "id": "brand",
       "kind": "professional",
-      "question": "¿Cómo desarrolla la marca y mide que ayuda a vender?",
-      "checks": "Si sabe demostrar el valor de la marca sin refugiarte en la «imagen».",
+      "question": "¿Cómo desarrollas la marca y mides que ayuda a vender?",
+      "checks": "Si sabes demostrar el valor de la marca sin refugiarte en la «imagen».",
       "strong": "«Cada trimestre mido el reconocimiento y la proporción de contactos que llegan por nuestro nombre: encuesta a la audiencia y evolución del tráfico directo y de marca. Comparo la conversión de quienes ya nos conocían. Si el trabajo de marca no se nota en búsquedas de marca y contactos entrantes en dos o tres trimestres, reviso mensajes y canales».",
       "topic": "marca y comunicación"
     },
     {
       "id": "team",
       "kind": "professional",
-      "question": "¿Cómo montaría el equipo de marketing y a quién contrataría primero?",
-      "checks": "Si entiende cómo encajan los roles y sabe contratar y desarrollar personas.",
+      "question": "¿Cómo montarías el equipo de marketing y a quién contratarías primero?",
+      "checks": "Si entiendes cómo encajan los roles y sabes contratar y desarrollar personas.",
       "strong": "«Miro el cuello de botella del embudo. Si faltan datos, primero un analista; si no hay demanda entrante, un especialista en performance. Para cada puesto defino el resultado a tres meses y los indicadores para comprobarlo. Hago un 1:1 breve cada dos semanas y una revisión de crecimiento cada trimestre».",
       "topic": "gestión del equipo de marketing"
     },
     {
       "id": "agencies",
       "kind": "professional",
-      "question": "¿Qué encarga a agencias y proveedores y qué hace dentro del equipo?",
-      "checks": "Si sabe gestionar proveedores y calcular el coste de los recursos propios.",
+      "question": "¿Qué encargas a agencias y proveedores y qué haces dentro del equipo?",
+      "checks": "Si sabes gestionar proveedores y calcular el coste de los recursos propios.",
       "strong": "«La estrategia, la analítica y el trabajo con producto se quedan dentro. Lo puntual o poco frecuente, como producción de vídeo, integraciones complejas o picos de carga, va fuera. A una agencia le fijo KPI, no solo volumen de trabajo, y cada trimestre comparo su resultado con el interno: si su coste por venta supera al nuestro en un 30 %, replanteamos el formato».",
       "topic": "trabajo con agencias y proveedores"
     },
     {
       "id": "martech",
       "kind": "professional",
-      "question": "¿Qué herramientas de automatización de marketing ha implantado y para qué?",
-      "checks": "Si usa las herramientas para conseguir resultados y no por tenerlas.",
+      "question": "¿Qué herramientas de automatización de marketing has implantado y para qué?",
+      "checks": "Si usas las herramientas para conseguir resultados y no por tenerlas.",
       "strong": "«Implanté un CRM con secuencias automáticas de correo y avisos a comerciales, y conecté la telefonía a la analítica. Elegí según la necesidad: primero describí los casos de uso y luego comparé tres servicios por precio e integraciones. Las solicitudes atendidas en 15 minutos pasaron del 60 al 90 % y cada comercial ahorró un día semanal de trabajo manual».",
       "topic": "CRM y automatización de marketing"
     },
     {
       "id": "market-research",
       "kind": "professional",
-      "question": "¿Cómo estudia el mercado y los clientes antes de lanzar un producto o una campaña?",
-      "checks": "Si se apoya en hechos sobre el cliente y no en sus suposiciones.",
+      "question": "¿Cómo estudias el mercado y los clientes antes de lanzar un producto o una campaña?",
+      "checks": "Si te apoyas en hechos sobre el cliente y no en tus suposiciones.",
       "strong": "«Uso tres fuentes: datos de ventas y soporte, 8 a 10 entrevistas en profundidad con clientes y 3 a 5 con quienes se fueron a la competencia, y el análisis de la oferta de los competidores. De las entrevistas saco motivos de elección y objeciones y los valido con una encuesta cuantitativa. El resultado son segmentos y mensajes que pruebo en una audiencia pequeña».",
       "topic": "investigación de mercado y clientes"
     },
     {
       "id": "content",
       "kind": "professional",
-      "question": "¿Cómo decide qué contenido hace falta y cómo mide su retorno?",
-      "checks": "Si relaciona el contenido con las etapas del embudo y con resultados.",
+      "question": "¿Cómo decides qué contenido hace falta y cómo mides su retorno?",
+      "checks": "Si relacionas el contenido con las etapas del embudo y con resultados.",
       "strong": "«Parto de las preguntas que los clientes hacen a ventas y soporte y de las búsquedas. A cada tema le pongo un objetivo: atraer, madurar o ayudar a cerrar. No mido visitas, sino la proporción de contactos que habían leído el material y su aportación a las ventas. Lo que no rinde en seis meses lo reescribo o dejo de promocionarlo».",
       "topic": "marketing de contenidos y redes sociales"
     },
     {
       "id": "launch",
       "kind": "experience",
-      "question": "Hábleme del lanzamiento de producto o entrada en un mercado más importante que haya hecho",
-      "checks": "Qué hizo usted en concreto y qué resultado hubo en cifras.",
+      "question": "Háblame del lanzamiento de producto o entrada en un mercado más importante que hayas hecho",
+      "checks": "Qué hiciste tú en concreto y qué resultado hubo en cifras.",
       "strong": "«Lanzamos un plan nuevo para pequeñas empresas. Entrevisté a 12 clientes, propuse un posicionamiento en torno al ahorro de tiempo para el contable y armé el embudo: web, demo y periodo de prueba. En tres meses conseguimos 420 solicitudes y 90 pagos con un coste de adquisición dentro del plan. A los seis meses rehíce los mensajes tras analizar los rechazos»."
     },
     {
       "id": "failed-campaign",
       "kind": "experience",
-      "question": "Hábleme de una campaña que no funcionó. ¿Qué hizo?",
-      "checks": "Si reconoce errores y saca conclusiones en lugar de buscar culpables.",
+      "question": "Háblame de una campaña que no funcionó. ¿Qué hiciste?",
+      "checks": "Si reconoces errores y sacas conclusiones en lugar de buscar culpables.",
       "strong": "«Invertimos cerca del 20 % del presupuesto trimestral en una campaña de display sin objetivo medible. La conversión a solicitud fue un tercio de la esperada. La paré en la tercera semana y analicé las causas: audiencia demasiado amplia y ninguna conexión con ventas. Ahora, antes de lanzar, dejo por escrito el criterio de éxito y el umbral para parar».",
       "weak": "«Eso no me ha pasado» o «falló la agencia»."
     },
     {
       "id": "sales-conflict",
       "kind": "experience",
-      "question": "Ventas dice que los leads son malos y marketing sostiene lo contrario. ¿Cómo ha resuelto esas discusiones?",
-      "checks": "Si sabe sustituir la discusión por datos y llegar a acuerdos.",
+      "question": "Ventas dice que los leads son malos y marketing sostiene lo contrario. ¿Cómo has resuelto esas discusiones?",
+      "checks": "Si sabes sustituir la discusión por datos y llegar a acuerdos.",
       "strong": "«Saqué los últimos 100 leads por fuente y los etiquetamos con la dirección comercial: válido o no, y por qué. Una campaña traía solicitudes un 30 % más baratas, pero casi sin ventas. La reconfiguramos, dejamos el resto y acordamos una revisión mensual»."
     },
     {
       "id": "why-company",
       "kind": "motivation",
-      "question": "¿Por qué quiere dirigir el marketing precisamente en nuestra empresa?",
-      "checks": "Si ha estudiado el producto y el mercado y entiende el encargo.",
+      "question": "¿Por qué quieres dirigir el marketing precisamente en nuestra empresa?",
+      "checks": "Si has estudiado el producto y el mercado y entiendes el encargo.",
       "strong": "«Están entrando en mercados nuevos y el equipo necesita un sistema en lugar de campañas sueltas. Ya he construido ese enfoque y puedo mostrar cómo fue el primer año. Quiero dirigir un marketing que responda de los ingresos y aquí veo esa posibilidad»."
     },
     {
       "id": "why-leave",
       "kind": "motivation",
-      "question": "¿Por qué deja su empleo actual?",
-      "checks": "Si va hacia algo y no solo huye de algo.",
+      "question": "¿Por qué dejas tu empleo actual?",
+      "checks": "Si vas hacia algo y no solo huyes de algo.",
       "strong": "«Cumplimos los objetivos para los que llegué: el coste de adquisición bajó un tercio, los procesos funcionan y el equipo es autónomo. Quiero un reto mayor: entrar en mercados nuevos y responder de los ingresos completos».",
       "weak": "«Mi jefe no entiende de marketing y no da presupuesto»."
     },
     {
       "id": "salary",
       "kind": "money",
-      "question": "¿Qué salario espera?",
-      "checks": "Si conoce el mercado y su expectativa encaja con la responsabilidad y el presupuesto.",
-      "strong": "Apóyese en los rangos publicados para su ciudad y el tamaño del equipo, y tenga en cuenta la parte variable y el presupuesto que gestiona. Dé un rango y explique cómo se compone: «Busco un fijo en tal rango y un bonus vinculado a ingresos o coste de adquisición».",
+      "question": "¿Qué salario esperas?",
+      "checks": "Si conoces el mercado y tu expectativa encaja con la responsabilidad y el presupuesto.",
+      "strong": "Apóyate en los rangos publicados para tu ciudad y el tamaño del equipo, y ten en cuenta la parte variable y el presupuesto que gestionas. Da un rango y explica cómo se compone: «Busco un fijo en tal rango y un bonus vinculado a ingresos o coste de adquisición».",
       "weak": "«¿Cuánto pagan ustedes?» o una cifra sin explicación."
     }
   ],
   "quiz": [
     {
-      "question": "Le piden «subir las ventas con marketing». ¿Por dónde empieza?",
+      "question": "Te piden «subir las ventas con marketing». ¿Por dónde empiezas?",
       "options": [
         "Lanzo anuncios en todos los canales y veo qué funciona",
         "Analizo el embudo y los datos de ventas, localizo el cuello de botella y acuerdo objetivos con ventas",
@@ -170,7 +170,7 @@
       "explain": "La dirección valora dinero y rentabilidad; el alcance no se relaciona directamente con los ingresos."
     },
     {
-      "question": "Ventas se queja de la mala calidad de los leads. ¿Qué hace?",
+      "question": "Ventas se queja de la mala calidad de los leads. ¿Qué haces?",
       "options": [
         "Mostrar que ahora hay más leads",
         "Analizar juntos una muestra con los motivos de descarte y reajustar las fuentes",
@@ -190,14 +190,14 @@
       "explain": "Fijar el criterio antes impide justificar a posteriori un canal que no funciona."
     },
     {
-      "question": "«Hábleme de su principal logro»",
+      "question": "«Háblame de tu principal logro»",
       "options": [
         "Ganamos notoriedad",
         "El equipo trabajó muy bien coordinado",
         "En un año llevé la demanda entrante del 30 al 45 % de los ingresos bajando el CAC un 20 %"
       ],
       "correct": 2,
-      "explain": "Un resultado en dinero y su aportación personal es lo que valora quien contrata."
+      "explain": "Un resultado en dinero y tu aportación personal es lo que valora quien contrata."
     }
   ]
 }

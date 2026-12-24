@@ -5,8 +5,8 @@
     {
       "id": "angry-customer",
       "kind": "professional",
-      "question": "Un cliente escribe de malas formas y exige que le devuelvan el dinero. ¿Cómo responde?",
-      "checks": "Si mantiene la calma y resuelve el problema en lugar de discutir.",
+      "question": "Un cliente escribe de malas formas y exige que le devuelvan el dinero. ¿Cómo respondes?",
+      "checks": "Si mantienes la calma y resuelves el problema en lugar de discutir.",
       "strong": "«Reconozco el problema y me disculpo por las molestias, confirmo los datos del pedido y digo qué voy a hacer y para cuándo. Si le corresponde el reembolso, lo tramito enseguida. Si no, explico por qué y propongo lo que sí se puede hacer».",
       "weak": "«Le digo que según las normas no se puede devolver el dinero».",
       "topic": "gestión de quejas"
@@ -14,135 +14,135 @@
     {
       "id": "unknown-answer",
       "kind": "professional",
-      "question": "¿Qué hace si no sabe responder a la pregunta de un cliente?",
-      "checks": "Si evita inventarse la respuesta y sabe usar la base de conocimiento.",
+      "question": "¿Qué haces si no sabes responder a la pregunta de un cliente?",
+      "checks": "Si evitas inventarte la respuesta y sabes usar la base de conocimiento.",
       "strong": "«Busco en la base de conocimiento y pregunto a mis compañeros. Si la respuesta depende de otro equipo, le digo al cliente para cuándo volveré y vuelvo, aunque todavía no la tenga. Cuando la consigo, propongo añadirla a la base de conocimiento».",
       "topic": "base de conocimiento"
     },
     {
       "id": "metrics",
       "kind": "professional",
-      "question": "¿Con qué indicadores se evaluaba su trabajo?",
-      "checks": "Si conoce las métricas de soporte y sus resultados.",
+      "question": "¿Con qué indicadores se evaluaba tu trabajo?",
+      "checks": "Si conoces las métricas de soporte y tus resultados.",
       "strong": "«Tiempo de primera respuesta, resolución en el primer contacto y valoración del cliente tras la conversación. Tenía un 92 % de valoraciones positivas con un objetivo del 85 % y un tiempo medio de primera respuesta en el chat de dos minutos».",
       "topic": "métricas de soporte"
     },
     {
       "id": "channels",
       "kind": "professional",
-      "question": "¿En qué canales y sistemas ha trabajado?",
-      "checks": "Si está preparado para atender varios canales a la vez.",
+      "question": "¿En qué canales y sistemas has trabajado?",
+      "checks": "Si estás preparado para atender varios canales a la vez.",
       "strong": "«Chat, correo y teléfono, hasta cinco chats simultáneos. Los sistemas: Zendesk y Freshdesk, además de un CRM para el historial del cliente. Uso plantillas, pero siempre las adapto a la persona».",
       "topic": "canales y sistemas"
     },
     {
       "id": "best-case",
       "kind": "experience",
-      "question": "Cuénteme una ocasión en la que ayudó a un cliente más de lo que esperaba",
-      "checks": "Si piensa en el resultado para el cliente y no en cerrar el ticket.",
+      "question": "Cuéntame una ocasión en la que ayudaste a un cliente más de lo que esperaba",
+      "checks": "Si piensas en el resultado para el cliente y no en cerrar el ticket.",
       "strong": "«Un cliente no podía pagar un pedido justo antes de un festivo. Resultó que el banco rechazaba la tarjeta por un límite. Le propuse pagar de otra forma y avisé al almacén. El pedido llegó a tiempo, el cliente dejó una reseña y volvió dos veces más»."
     },
     {
       "id": "escalation",
       "kind": "professional",
-      "question": "¿Cuándo escala un caso al segundo nivel o a su responsable?",
-      "checks": "Si conoce los límites de sus competencias.",
+      "question": "¿Cuándo escalas un caso al segundo nivel o a tu responsable?",
+      "checks": "Si conoces los límites de tus competencias.",
       "strong": "«Cuando la solución excede mis atribuciones: un fallo técnico, una compensación por encima del límite o la amenaza de reclamar ante un organismo de consumo. Lo paso con todos los detalles para que el cliente no tenga que repetirlos y le informo del plazo de respuesta».",
       "topic": "escalado"
     },
     {
       "id": "repeated-issue",
       "kind": "experience",
-      "question": "Nota que muchos clientes escriben por el mismo problema. ¿Qué hace?",
-      "checks": "Si traslada el feedback a la empresa.",
+      "question": "Notas que muchos clientes escriben por el mismo problema. ¿Qué haces?",
+      "checks": "Si trasladas el feedback a la empresa.",
       "strong": "«En una semana llegaron 40 consultas por un error de entrega en una zona y se las pasé a mi responsable con ejemplos. Se corrigió y las consultas sobre ese tema se redujeron a la mitad»."
     },
     {
       "id": "stress",
       "kind": "professional",
-      "question": "¿Cómo lleva la carga alta y las conversaciones desagradables?",
-      "checks": "Si aguantará el ritmo sin perder calidad.",
+      "question": "¿Cómo llevas la carga alta y las conversaciones desagradables?",
+      "checks": "Si aguantarás el ritmo sin perder calidad.",
       "strong": "«Atiendo por prioridad y plazo, no por orden de llegada. Tras una conversación dura hago una pausa breve. Me ayuda separar la queja contra la empresa de algo personal contra mí».",
       "topic": "tolerancia a la presión"
     },
     {
       "id": "why-support",
       "kind": "motivation",
-      "question": "¿Por qué quiere trabajar en soporte con nosotros?",
-      "checks": "Si entiende el producto y los clientes de la empresa.",
+      "question": "¿Por qué quieres trabajar en soporte con nosotros?",
+      "checks": "Si entiendes el producto y los clientes de la empresa.",
       "strong": "«Uso su servicio y sé qué dudas suelen surgir. Me gusta resolver problemas a la gente y en su empresa soporte influye en el producto: es lo que quiero hacer a continuación»."
     },
     {
       "id": "salary",
       "kind": "money",
-      "question": "¿Qué salario espera?",
-      "checks": "Si conoce el mercado y encaja en el presupuesto.",
-      "strong": "Dé un rango apoyado en los rangos publicados y en su horario: los turnos, las noches y los idiomas suelen pagarse más."
+      "question": "¿Qué salario esperas?",
+      "checks": "Si conoces el mercado y encajas en el presupuesto.",
+      "strong": "Da un rango apoyado en los rangos publicados y en tu horario: los turnos, las noches y los idiomas suelen pagarse más."
     },
     {
       "id": "languages",
       "kind": "professional",
-      "question": "¿Puede atender por escrito en inglés?",
-      "checks": "Si su nivel de idioma sirve para atender clientes.",
+      "question": "¿Puedes atender por escrito en inglés?",
+      "checks": "Si tu nivel de idioma sirve para atender clientes.",
       "strong": "«Sí, llevo seis meses respondiendo a clientes europeos en inglés por chat y correo. Las fórmulas legales delicadas las contrasto con las plantillas de la empresa».",
       "topic": "idiomas"
     },
     {
       "id": "tone",
       "kind": "professional",
-      "question": "¿Cómo escribe una respuesta para que el cliente la entienda a la primera?",
-      "checks": "Si escribe de forma clara y al grano.",
+      "question": "¿Cómo escribes una respuesta para que el cliente la entienda a la primera?",
+      "checks": "Si escribes de forma clara y al grano.",
       "strong": "«Párrafos cortos, pasos en orden y sin jerga interna. Al final, qué va a pasar ahora y para cuándo».",
       "topic": "buena redacción"
     },
     {
       "id": "tech",
       "kind": "professional",
-      "question": "¿Cómo aborda el problema técnico de un cliente?",
-      "checks": "Si sabe recoger la información que necesitan los desarrolladores.",
+      "question": "¿Cómo abordas el problema técnico de un cliente?",
+      "checks": "Si sabes recoger la información que necesitan los desarrolladores.",
       "strong": "«Pregunto el dispositivo, el navegador, los pasos y la hora, y pido una captura de pantalla. Intento reproducir el fallo y solo entonces lo paso con la descripción completa».",
       "topic": "soporte técnico"
     },
     {
       "id": "sales",
       "kind": "professional",
-      "question": "¿Ofrece servicios adicionales a los clientes?",
-      "checks": "Si ve la forma de ayudar a la vez a la empresa y al cliente.",
+      "question": "¿Ofreces servicios adicionales a los clientes?",
+      "checks": "Si ves la forma de ayudar a la vez a la empresa y al cliente.",
       "strong": "«Solo si resuelve un problema del cliente. Por ejemplo, a quien paga envíos a menudo le propongo la suscripción con envío gratis: le ahorra dinero y no hay quejas por insistencia».",
       "topic": "ventas desde soporte"
     },
     {
       "id": "knowledge-base",
       "kind": "professional",
-      "question": "¿Cómo trabaja con la base de conocimiento?",
-      "checks": "Si ayuda al equipo y no solo a usted.",
+      "question": "¿Cómo trabajas con la base de conocimiento?",
+      "checks": "Si ayudas al equipo y no solo a ti.",
       "strong": "«Respondo con la base y, si un artículo falta o está desfasado, lo escribo o lo corrijo y lo envío a revisión. En un trimestre añadí 20 artículos y bajaron las preguntas repetidas sobre esos temas»."
     },
     {
       "id": "refund",
       "kind": "professional",
-      "question": "Un cliente pide un reembolso que no permiten las condiciones. ¿Qué hace?",
-      "checks": "Si respeta las normas y a la vez busca una salida para el cliente.",
+      "question": "Un cliente pide un reembolso que no permiten las condiciones. ¿Qué haces?",
+      "checks": "Si respetas las normas y a la vez buscas una salida para el cliente.",
       "strong": "«Explico qué permiten las condiciones y ofrezco lo que está en mi mano: un cambio, un descuento o elevarlo a mi responsable con mi comentario. Me comprometo a un plazo de respuesta y lo cumplo»."
     },
     {
       "id": "feedback",
       "kind": "experience",
-      "question": "Cuénteme una vez que su responsable le hizo una crítica",
-      "checks": "Si sabe recibir feedback y cambiar.",
+      "question": "Cuéntame una vez que tu responsable te hizo una crítica",
+      "checks": "Si sabes recibir feedback y cambiar.",
       "strong": "«Mi responsable me señaló que mis respuestas eran demasiado largas. Reescribí las plantillas más cortas y en un mes la valoración de los clientes subió de 4,5 a 4,8»."
     },
     {
       "id": "growth",
       "kind": "motivation",
-      "question": "¿Dónde se ve dentro de dos años?",
-      "checks": "Si su plan coincide con las posibilidades de la empresa.",
+      "question": "¿Dónde te ves dentro de dos años?",
+      "checks": "Si tu plan coincide con las posibilidades de la empresa.",
       "strong": "«Quiero ser agente sénior y formar a las nuevas incorporaciones. Su equipo está creciendo y existe la figura de mentor: me encaja»."
     }
   ],
   "quiz": [
     {
-      "question": "Un cliente escribe de malas formas. ¿Cuál es su primer paso?",
+      "question": "Un cliente escribe de malas formas. ¿Cuál es tu primer paso?",
       "options": [
         "Pedirle que escriba con educación",
         "Reconocer el problema, confirmar los detalles y dar un plazo de solución",
@@ -152,7 +152,7 @@
       "explain": "Al cliente le importa que se le haya escuchado y que el problema se esté resolviendo."
     },
     {
-      "question": "No sabe la respuesta. ¿Qué le dice al cliente?",
+      "question": "No sabes la respuesta. ¿Qué le dices al cliente?",
       "options": [
         "Lo más probable es que sea así",
         "Lo consulto con mi equipo y le respondo antes de las 15:00",
@@ -162,7 +162,7 @@
       "explain": "Un plazo honesto es mejor que una respuesta inventada."
     },
     {
-      "question": "«Hábleme de sus resultados»",
+      "question": "«Háblame de tus resultados»",
       "options": [
         "92 % de valoraciones positivas con un objetivo del 85 % y primera respuesta en el chat en dos minutos",
         "Siempre contesto con educación",
@@ -172,7 +172,7 @@
       "explain": "Las métricas de soporte muestran la calidad del trabajo mejor que las frases generales."
     },
     {
-      "question": "Muchos clientes escriben por el mismo error. ¿Qué hace?",
+      "question": "Muchos clientes escriben por el mismo error. ¿Qué haces?",
       "options": [
         "Contestar a cada uno con una plantilla",
         "Reunir ejemplos y pasarlos a mi responsable para que se corrija",
@@ -182,7 +182,7 @@
       "explain": "Soporte es una fuente de feedback para toda la empresa."
     },
     {
-      "question": "«¿Por qué quiere trabajar en soporte?»",
+      "question": "«¿Por qué quieres trabajar en soporte?»",
       "options": [
         "Es un trabajo sencillo",
         "Me gusta resolver problemas a la gente y aquí soporte influye en el producto",

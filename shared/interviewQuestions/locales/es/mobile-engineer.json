@@ -5,8 +5,8 @@
     {
       "id": "architecture",
       "kind": "professional",
-      "question": "¿Qué arquitectura usa en una app móvil y por qué?",
-      "checks": "Si entiende para qué se separan las capas o aplica un patrón de moda sin motivo.",
+      "question": "¿Qué arquitectura usas en una app móvil y por qué?",
+      "checks": "Si entiendes para qué se separan las capas o aplicas un patrón de moda sin motivo.",
       "strong": "«En Android, MVVM con flujo de datos unidireccional: el estado de la pantalla en el ViewModel y la interfaz en Compose solo lo muestra. La capa de datos se aísla con repositorios y las dependencias se inyectan con Hilt. Lo elijo porque la lógica se prueba sin dispositivo y al girar la pantalla no se pierde el estado. En pantallas pequeñas no añado capas: las abstracciones de más frenan al equipo».",
       "weak": "«Uso MVVM porque es lo habitual».",
       "topic": "arquitectura de apps"
@@ -14,8 +14,8 @@
     {
       "id": "lifecycle-state",
       "kind": "professional",
-      "question": "¿Qué pasa con la pantalla al girar, al minimizar la app o cuando falta memoria, y cómo conserva el estado?",
-      "checks": "Si conoce el ciclo de vida de la plataforma, principal fuente de errores graves en móvil.",
+      "question": "¿Qué pasa con la pantalla al girar, al minimizar la app o cuando falta memoria, y cómo conservas el estado?",
+      "checks": "Si conoces el ciclo de vida de la plataforma, principal fuente de errores graves en móvil.",
       "strong": "«El sistema puede matar el proceso en segundo plano, así que el estado importante, como el texto escrito o el paso de un asistente, lo guardo con SavedStateHandle en Android y scene storage en iOS, y los datos del usuario en una base local. Lo pruebo a mano con la opción “no conservar actividades” y matando el proceso con adb. Las fugas de contexto las cazo con LeakCanary».",
       "weak": "«La app se reinicia y ya está, es normal».",
       "topic": "ciclo de vida y estado"
@@ -23,16 +23,16 @@
     {
       "id": "platform-stack",
       "kind": "professional",
-      "question": "¿Con qué stack programa y qué ve a favor y en contra de cada enfoque: nativo, Flutter, React Native, Kotlin Multiplatform?",
-      "checks": "Si elige la herramienta según el problema y no por costumbre.",
+      "question": "¿Con qué stack programas y qué ves a favor y en contra de cada enfoque: nativo, Flutter, React Native, Kotlin Multiplatform?",
+      "checks": "Si eliges la herramienta según el problema y no por costumbre.",
       "strong": "«Mi experiencia principal: Kotlin y Jetpack Compose en Android, Swift y SwiftUI en iOS. El multiplataforma da un solo código y arranque rápido, pero las funciones del sistema, como cámara, segundo plano o pagos, acaban en módulos nativos. Para un producto que exprime el dispositivo elijo nativo; para un cliente estándar con interfaz común, Flutter o Kotlin Multiplatform con lógica compartida e interfaz nativa».",
       "topic": "plataformas y frameworks"
     },
     {
       "id": "offline-sync",
       "kind": "professional",
-      "question": "¿Cómo diseña el funcionamiento de la app sin conexión o con mala cobertura?",
-      "checks": "Si piensa en las condiciones reales del usuario: metro, ascensor, itinerancia.",
+      "question": "¿Cómo diseñas el funcionamiento de la app sin conexión o con mala cobertura?",
+      "checks": "Si piensas en las condiciones reales del usuario: metro, ascensor, itinerancia.",
       "strong": "«La fuente de verdad es la base local: la interfaz solo lee de ella y la red la actualiza. Los cambios del usuario van a una cola y se envían con WorkManager; ante un conflicto uso la versión del registro y un mensaje claro. Reintento con espera creciente y en pantalla aviso con honestidad de que los datos pueden estar desactualizados. Lo pruebo en modo avión y con la red limitada».",
       "weak": "«Si no hay red, muestro un error».",
       "topic": "modo sin conexión y almacenamiento local"
@@ -40,8 +40,8 @@
     {
       "id": "performance-battery",
       "kind": "professional",
-      "question": "La app va a tirones o gasta mucha batería. ¿Cómo busca la causa?",
-      "checks": "Si sabe usar los profilers en lugar de adivinar.",
+      "question": "La app va a tirones o gasta mucha batería. ¿Cómo buscas la causa?",
+      "checks": "Si sabes usar los profilers en lugar de adivinar.",
       "strong": "«En Android, Android Studio Profiler y Perfetto; en iOS, Instruments. Para la fluidez miro los fotogramas de más de 16 ms: trabajo pesado en el hilo principal, recomposiciones sobrantes en Compose o imágenes grandes sin reducir. Para la batería busco despertares frecuentes, GPS continuo y peticiones innecesarias en segundo plano. En un proyecto quité la actualización de ubicación cada segundo y el consumo en segundo plano cayó varias veces según nuestras métricas».",
       "weak": "«Optimizo según lo que noto».",
       "topic": "rendimiento y profiling"
@@ -49,8 +49,8 @@
     {
       "id": "release-store",
       "kind": "professional",
-      "question": "¿Cómo es su proceso de publicación en App Store y Google Play y qué hace si sale un error?",
-      "checks": "Una versión móvil no se puede revertir al instante: si entiende las consecuencias.",
+      "question": "¿Cómo es tu proceso de publicación en App Store y Google Play y qué haces si sale un error?",
+      "checks": "Una versión móvil no se puede revertir al instante: si entiendes las consecuencias.",
       "strong": "«La publicación pasa por CI: build, tests, firma y subida a TestFlight y a la pista interna de Play. Después, despliegue por fases al 5, 20, 50 y 100 % vigilando los fallos en Crashlytics. Las funciones críticas van tras un flag remoto para apagarlas sin publicar. Si el error es grave, detengo el despliegue y preparo la corrección; en iOS pido revisión acelerada».",
       "weak": "«Publico a mano y, si pasa algo, lo arreglo en la siguiente versión».",
       "topic": "publicación de versiones"
@@ -58,16 +58,16 @@
     {
       "id": "testing",
       "kind": "professional",
-      "question": "¿Qué tests escribe para una app móvil?",
-      "checks": "Si conoce la pirámide de pruebas y la diferencia entre probar con y sin dispositivo.",
+      "question": "¿Qué tests escribes para una app móvil?",
+      "checks": "Si conoces la pirámide de pruebas y la diferencia entre probar con y sin dispositivo.",
       "strong": "«La lógica de los ViewModel y repositorios, con tests unitarios, sin emulador y en segundos. Las pantallas principales, con Compose UI Test y XCUITest para 8 a 10 flujos clave, como el acceso y el pago. Los tests de capturas detectan cambios de interfaz no deseados. Los emuladores en CI son lentos, así que en cada pull request ejecuto solo los módulos afectados y la batería completa por la noche».",
       "topic": "testing"
     },
     {
       "id": "networking",
       "kind": "professional",
-      "question": "¿Cómo organiza la capa de red: peticiones, autorización, renovación del token y errores?",
-      "checks": "Si evita bucles infinitos al renovar el token y pérdidas de datos ante fallos.",
+      "question": "¿Cómo organizas la capa de red: peticiones, autorización, renovación del token y errores?",
+      "checks": "Si evitas bucles infinitos al renovar el token y pérdidas de datos ante fallos.",
       "strong": "«Retrofit o URLSession, con una capa única e interceptor que añade el token. Ante un 401 renuevo el token con una sola petición compartida, las demás esperan y se repiten, y si vuelve a fallar envío al inicio de sesión. Los errores se traducen a tipos propios: sin red, timeout, error del servidor y de validación. Los tokens van en Keychain y Keystore, no en las preferencias».",
       "weak": "«Una petición en cada pantalla y try-catch para los errores».",
       "topic": "red y APIs"
@@ -75,15 +75,15 @@
     {
       "id": "ui-adaptive",
       "kind": "professional",
-      "question": "¿Cómo hace que la interfaz funcione bien en distintas pantallas y ajustes del sistema?",
-      "checks": "Si prueba más allá de su propio teléfono.",
+      "question": "¿Cómo haces que la interfaz funcione bien en distintas pantallas y ajustes del sistema?",
+      "checks": "Si pruebas más allá de tu propio teléfono.",
       "strong": "«No fijo tamaños para dispositivos concretos. Uso diseños adaptativos, fuentes en sp que respetan el texto grande y tema oscuro desde el principio. Pruebo en pantalla estrecha, en plegable y con letra grande, porque ahí aparecen los textos cortados. Para accesibilidad añado descripciones a los elementos y reviso con TalkBack y VoiceOver».",
       "topic": "interfaz y diseño de plataforma"
     },
     {
       "id": "permissions-security",
       "kind": "professional",
-      "question": "¿Cómo trata los permisos, los datos personales y la seguridad en el dispositivo?",
+      "question": "¿Cómo tratas los permisos, los datos personales y la seguridad en el dispositivo?",
       "checks": "Consecuencias: rechazo en la tienda, fuga de datos, pérdida de confianza.",
       "strong": "«Pido cada permiso cuando hace falta, con una explicación, y preveo la negativa. Los secretos van en Keychain y Keystore y los datos sensibles no se escriben en logs. En red, solo HTTPS y certificate pinning en las peticiones de pago. Cumplo las normas de las tiendas sobre declaración de datos y reviso los cambios antes de publicar, no tras un rechazo».",
       "weak": "«Pido todos los permisos al primer arranque para no volver a hacerlo».",
@@ -92,61 +92,61 @@
     {
       "id": "tough-bug",
       "kind": "experience",
-      "question": "Hábleme del error más difícil que ha encontrado en una app móvil",
-      "checks": "Método de depuración: reproducción, logs y fallos en dispositivos que no tiene.",
+      "question": "Háblame del error más difícil que has encontrado en una app móvil",
+      "checks": "Método de depuración: reproducción, logs y fallos en dispositivos que no tienes.",
       "strong": "«La app fallaba en el 0,4 % de los usuarios de Android 12 en un modelo concreto y en mis dispositivos no se reproducía. En Crashlytics vi el patrón: el trabajo en segundo plano se interrumpía con el ahorro de batería activo. Lo reproduje en una granja de dispositivos en la nube y encontré una condición de carrera al relanzar el servicio. Lo corregí, añadí un test y monitorización, y los fallos bajaron claramente».",
       "weak": "«Hubo varios cierres, los fuimos arreglando»."
     },
     {
       "id": "metrics",
       "kind": "experience",
-      "question": "¿Con qué métricas evalúa la calidad de la app y qué ha mejorado?",
-      "checks": "Si mira el producto con los ojos del usuario y de los datos.",
+      "question": "¿Con qué métricas evalúas la calidad de la app y qué has mejorado?",
+      "checks": "Si miras el producto con los ojos del usuario y de los datos.",
       "strong": "«La principal es el porcentaje de sesiones sin fallos: el objetivo era 99,7 % y partíamos de 98,9 %. La segunda, el tiempo de arranque en frío, y la tercera, la valoración y el texto de las reseñas. Vi que tres puntos causaban el 40 % de los fallos, los cerré en dos semanas y la valoración en la tienda subió de 4,1 a 4,5 en un trimestre»."
     },
     {
       "id": "product-collab",
       "kind": "experience",
-      "question": "Cuénteme cómo trabaja con diseño, QA y backend cuando los plazos aprietan",
-      "checks": "Si sabe negociar y avisar de los riesgos con tiempo.",
+      "question": "Cuéntame cómo trabajas con diseño, QA y backend cuando los plazos aprietan",
+      "checks": "Si sabes negociar y avisar de los riesgos con tiempo.",
       "strong": "«Si la especificación de la API cambia tarde, lo dejo escrito en el chat del equipo y muestro qué se desplaza. Hago mocks según el contrato antes de que el servidor esté listo para no quedarme parado. Con diseño acuerdo las simplificaciones antes de implementar. En la última versión quitamos una animación de transición, cumplimos el plazo y la recuperamos en el sprint siguiente».",
       "weak": "«Hago lo que me dicen y, si no llegamos, trabajo de noche»."
     },
     {
       "id": "sdk-update",
       "kind": "professional",
-      "question": "¿Cómo mantiene la app ante nuevas versiones de iOS y Android y actualizaciones de dependencias?",
-      "checks": "Si hace mantenimiento técnico o reacciona cuando todo se ha roto.",
+      "question": "¿Cómo mantienes la app ante nuevas versiones de iOS y Android y actualizaciones de dependencias?",
+      "checks": "Si haces mantenimiento técnico o reaccionas cuando todo se ha roto.",
       "strong": "«En verano instalo las betas del sistema en dispositivos de prueba y busco incompatibilidades antes del lanzamiento. Subo el nivel de API objetivo según exige Google Play con antelación. Actualizo dependencias cada mes en cambios pequeños, así es fácil encontrar qué rompió. La versión mínima la fijo con la analítica: si un 2 % de la audiencia genera un 15 % de la complejidad, propongo subirla».",
       "topic": "versiones y mantenimiento"
     },
     {
       "id": "why-leave",
       "kind": "motivation",
-      "question": "¿Por qué quiere cambiar de empleo?",
-      "checks": "Qué le mueve: retos interesantes, crecimiento o huida.",
+      "question": "¿Por qué quieres cambiar de empleo?",
+      "checks": "Qué te mueve: retos interesantes, crecimiento o huida.",
       "strong": "«La app entró en una fase estable y ahora el trabajo son correcciones y soporte. Quiero llevar un producto desde cero o con una revisión profunda de la arquitectura, y ustedes están pasando el cliente a Compose y la lógica común a Kotlin Multiplatform. Me importa participar en las decisiones y no solo implementar»."
     },
     {
       "id": "growth",
       "kind": "motivation",
-      "question": "¿Qué áreas quiere dominar en el próximo año?",
-      "checks": "Si crece en la dirección que necesita la empresa.",
+      "question": "¿Qué áreas quieres dominar en el próximo año?",
+      "checks": "Si creces en la dirección que necesita la empresa.",
       "strong": "«Quiero profundizar en lógica compartida con Kotlin Multiplatform y en Swift para moverme con soltura en ambas plataformas. Y en el rendimiento del arranque: el nuestro tarda 2,8 segundos y quiero saber llevarlo a 1,5. En su producto esas dos tareas están en la hoja de ruta»."
     },
     {
       "id": "salary",
       "kind": "money",
-      "question": "¿Qué salario espera?",
-      "checks": "Si conoce el mercado y puede explicar la cifra.",
-      "strong": "Un rango de mercado para su nivel respaldado por un resultado: «Me guío por los rangos publicados para mi nivel; mi aportación: subida de la valoración y menos fallos en el proyecto». En propuestas internacionales, aclare la moneda y la forma de contratación.",
+      "question": "¿Qué salario esperas?",
+      "checks": "Si conoces el mercado y puedes explicar la cifra.",
+      "strong": "Un rango de mercado para tu nivel respaldado por un resultado: «Me guío por los rangos publicados para mi nivel; mi aportación: subida de la valoración y menos fallos en el proyecto». En propuestas internacionales, aclara la moneda y la forma de contratación.",
       "weak": "«No sé, propongan ustedes»."
     },
     {
       "id": "background-work",
       "kind": "professional",
-      "question": "¿Cómo implementa el trabajo en segundo plano y las notificaciones push teniendo en cuenta las limitaciones de los sistemas?",
-      "checks": "Si sabe que las plataformas limitan mucho el segundo plano.",
+      "question": "¿Cómo implementas el trabajo en segundo plano y las notificaciones push teniendo en cuenta las limitaciones de los sistemas?",
+      "checks": "Si sabes que las plataformas limitan mucho el segundo plano.",
       "strong": "«En Android, las tareas largas van en WorkManager y las notificaciones inmediatas por Firebase Cloud Messaging con prioridad alta solo si de verdad es urgente. En iOS el segundo plano está muy limitado: un push silencioso no garantiza la ejecución, así que no construyo lógica crítica sobre él. Pido el permiso de notificaciones después de mostrar el valor, no en el primer arranque. Mido entregas y aperturas en la analítica».",
       "weak": "«Lanzo un servicio y funcionará siempre».",
       "topic": "push y segundo plano"
@@ -154,7 +154,7 @@
   ],
   "quiz": [
     {
-      "question": "¿Qué hace con el estado importante de una pantalla si el sistema puede matar el proceso en segundo plano?",
+      "question": "¿Qué haces con el estado importante de una pantalla si el sistema puede matar el proceso en segundo plano?",
       "options": [
         "Nada: el usuario lo vuelve a escribir",
         "Guardarlo en los mecanismos de restauración de estado y en la base local",
@@ -174,7 +174,7 @@
       "explain": "Los almacenes del sistema cifran los datos e impiden que otras apps los lean."
     },
     {
-      "question": "Ha publicado una versión con un error. ¿Qué es lo más sólido?",
+      "question": "Has publicado una versión con un error. ¿Qué es lo más sólido?",
       "options": [
         "Detener el despliegue por fases, apagar la función con un flag y publicar la corrección",
         "Esperar a que los usuarios actualicen por su cuenta",
@@ -184,7 +184,7 @@
       "explain": "Una versión móvil no se revierte al instante; por eso hacen falta despliegues por fases y flags remotos, que limitan el daño."
     },
     {
-      "question": "«Hábleme de un error difícil». ¿Qué respuesta es más sólida?",
+      "question": "«Háblame de un error difícil». ¿Qué respuesta es más sólida?",
       "options": [
         "Hubo varios cierres, los arreglamos",
         "Encontré el patrón en Crashlytics, lo reproduje en ese modelo, lo corregí y añadí un test y monitorización",
@@ -194,14 +194,14 @@
       "explain": "Muestra método y medidas para que no se repita. Las frases generales no demuestran experiencia."
     },
     {
-      "question": "«¿Qué salario espera?»",
+      "question": "«¿Qué salario esperas?»",
       "options": [
         "Un rango de mercado para mi nivel, apoyado en un resultado del proyecto",
         "Lo que les parezca",
         "Lo que paga la empresa más cara de la ciudad"
       ],
       "correct": 0,
-      "explain": "Un rango apoyado en el mercado y en su aportación muestra que conoce su valor. Los extremos generan dudas."
+      "explain": "Un rango apoyado en el mercado y en tu aportación muestra que conoces tu valor. Los extremos generan dudas."
     }
   ]
 }

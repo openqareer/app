@@ -5,8 +5,8 @@
     {
       "id": "budget-process",
       "kind": "professional",
-      "question": "¿Cómo organiza el proceso presupuestario desde el inicio hasta la aprobación?",
-      "checks": "Si entiende el ciclo completo y no solo la recogida de cifras.",
+      "question": "¿Cómo organizas el proceso presupuestario desde el inicio hasta la aprobación?",
+      "checks": "Si entiendes el ciclo completo y no solo la recogida de cifras.",
       "strong": "«Arranco con los supuestos: crecimiento del mercado, precios, tipo de cambio y plantilla. Envío plantillas con fechas límite a cada responsable y compruebo la coherencia entre áreas. La primera versión sale en dos semanas, luego dos iteraciones con los responsables y la aprobación de la dirección financiera. Documento cada supuesto para poder explicar después las desviaciones».",
       "weak": "«Recojo las hojas de cada área y las junto en un archivo».",
       "topic": "presupuesto y planificación"
@@ -14,16 +14,16 @@
     {
       "id": "forecast",
       "kind": "professional",
-      "question": "¿En qué se diferencia una previsión continua (rolling forecast) del presupuesto y cómo la lleva?",
-      "checks": "Si entiende para qué sirve la previsión y cómo ayuda a decidir.",
+      "question": "¿En qué se diferencia una previsión continua (rolling forecast) del presupuesto y cómo la llevas?",
+      "checks": "Si entiendes para qué sirve la previsión y cómo ayuda a decidir.",
       "strong": "«El presupuesto fija el objetivo del año; la previsión muestra qué vamos a lograr con los datos actuales. La actualizo cada mes para los 12 meses siguientes: real más supuestos revisados de ventas y costes. A un trimestre vista, mantengo la desviación de los ingresos por debajo del 5 % y analizo las desviaciones con cada responsable para afinar los supuestos».",
       "topic": "previsiones financieras"
     },
     {
       "id": "variance",
       "kind": "professional",
-      "question": "¿Cómo hace el análisis de desviaciones y qué hace con el resultado?",
-      "checks": "Si encuentra la causa de la desviación y propone una acción.",
+      "question": "¿Cómo haces el análisis de desviaciones y qué haces con el resultado?",
+      "checks": "Si encuentras la causa de la desviación y propones una acción.",
       "strong": "«Descompongo la desviación de ingresos en volumen, precio y mix, y la de costes en tarifa, consumo y volumen. Si los ingresos están un 6 % por debajo, miro si es por clientes, por precio o por un desplazamiento en el tiempo. Añado al informe la conclusión y una propuesta: qué cambiar en la previsión y qué decisión hace falta».",
       "weak": "«Enseño una tabla con presupuesto, real y la diferencia».",
       "topic": "análisis de desviaciones"
@@ -31,7 +31,7 @@
     {
       "id": "financial-model",
       "kind": "professional",
-      "question": "Explique cómo construye un modelo financiero y comprueba que funciona",
+      "question": "Explica cómo construyes un modelo financiero y compruebas que funciona",
       "checks": "Estructura del modelo, escenarios y autocontrol.",
       "strong": "«Separo las hojas en supuestos, cálculos y resultados, y no mezclo fórmulas con datos introducidos. Añado controles: el balance cuadra y el flujo de caja coincide con la variación de la tesorería. Escenarios base, optimista y pesimista, y análisis de sensibilidad de los supuestos clave. Antes de entregarlo, alguien del equipo lo revisa con una lista de comprobación».",
       "topic": "modelización financiera"
@@ -39,7 +39,7 @@
     {
       "id": "excel-bi",
       "kind": "professional",
-      "question": "¿Qué herramientas de análisis y visualización domina y qué ha automatizado?",
+      "question": "¿Qué herramientas de análisis y visualización dominas y qué has automatizado?",
       "checks": "Nivel real de Excel, SQL y BI, no una enumeración.",
       "strong": "«Excel con Power Query y modelos dinámicos, SQL para extraer del data warehouse y Power BI para paneles. Automaticé el informe mensual de costes: los datos llegan del ERP y el CRM y a mano solo quedan los comentarios. La preparación pasó de dos días a tres horas. Python lo uso para tareas puntuales con grandes volúmenes».",
       "topic": "Excel, SQL y BI"
@@ -47,7 +47,7 @@
     {
       "id": "planning-systems",
       "kind": "professional",
-      "question": "¿Con qué sistemas de planificación y contabilidad ha trabajado?",
+      "question": "¿Con qué sistemas de planificación y contabilidad has trabajado?",
       "checks": "Experiencia con sistemas corporativos y comprensión de para qué sirven.",
       "strong": "«He planificado en Anaplan y antes en Excel y un ERP. La migración la hicimos con sistemas: describí la lógica de cálculo y validé las pruebas con el presupuesto histórico, con desviaciones inferiores al 0,1 %. Tras el cambio, armar el presupuesto pasó de seis semanas a tres».",
       "topic": "sistemas de planificación (Anaplan, Hyperion, SAP)"
@@ -55,39 +55,39 @@
     {
       "id": "unit-economics",
       "kind": "professional",
-      "question": "¿Cómo calcula la economía unitaria de un producto o un cliente?",
-      "checks": "Si sabe calcular márgenes y decidir dónde crecer.",
+      "question": "¿Cómo calculas la economía unitaria de un producto o un cliente?",
+      "checks": "Si sabes calcular márgenes y decidir dónde crecer.",
       "strong": "«Ingresos por cliente menos costes variables: esa es su contribución. La comparo con el coste de adquisición y la vida del cliente. En un proyecto, un segmento recuperaba la inversión en 14 meses y otro en 5, y propuse redistribuir el presupuesto de captación. Reviso el cálculo cada trimestre».",
       "topic": "economía unitaria y márgenes"
     },
     {
       "id": "business-case",
       "kind": "professional",
-      "question": "¿Cómo evalúa un proyecto de inversión o un business case?",
-      "checks": "Si conoce los métodos de valoración y sus límites.",
+      "question": "¿Cómo evalúas un proyecto de inversión o un business case?",
+      "checks": "Si conoces los métodos de valoración y sus límites.",
       "strong": "«Proyecto los flujos de caja en un horizonte acorde a la vida del activo y calculo VAN, TIR y periodo de recuperación. La tasa de descuento la acuerdo con la dirección financiera. Presento tres escenarios y los supuestos más sensibles. En la propuesta dejo escritas las condiciones para frenar el proyecto, por ejemplo si los costes suben un 15 %».",
       "topic": "evaluación de inversiones y business cases"
     },
     {
       "id": "reporting-dashboards",
       "kind": "professional",
-      "question": "¿Qué informes y paneles hace para la dirección y cómo sabe que se usan?",
-      "checks": "Si crea informes para decidir y no para archivar.",
+      "question": "¿Qué informes y paneles haces para la dirección y cómo sabes que se usan?",
+      "checks": "Si creas informes para decidir y no para archivar.",
       "strong": "«Para quien dirige un área, una página con 6 a 8 indicadores, su evolución y un comentario; para la dirección financiera, un informe detallado. Pregunto qué decisiones toman y quito los indicadores que no influyen en ellas. Miro las visualizaciones de los paneles en el sistema; el año pasado eliminé cuatro informes que nadie abría».",
       "topic": "informes y paneles"
     },
     {
       "id": "business-partnering",
       "kind": "professional",
-      "question": "¿Cómo trata con responsables de área que no se llevan bien con finanzas?",
-      "checks": "Si sabe ser útil al negocio y generar confianza.",
+      "question": "¿Cómo tratas con responsables de área que no se llevan bien con finanzas?",
+      "checks": "Si sabes ser útil al negocio y generar confianza.",
       "strong": "«Voy con sus cifras, no con exigencias: les muestro qué se ve en los costes y márgenes de su área y les ayudo a justificar su presupuesto. Quedamos 20 minutos cada dos semanas. A los seis meses, el propio responsable me pide el cálculo antes de decidir».",
       "topic": "business partnering y relación con la dirección"
     },
     {
       "id": "pnl-structure",
       "kind": "professional",
-      "question": "¿Cómo explica la diferencia entre EBITDA, beneficio neto y flujo de caja?",
+      "question": "¿Cómo explicas la diferencia entre EBITDA, beneficio neto y flujo de caja?",
       "checks": "Comprensión de los indicadores y de la relación entre estados financieros.",
       "strong": "«El EBITDA muestra el resultado operativo antes de amortizaciones, intereses e impuestos. El beneficio neto incluye todos los devengos, también impuestos e intereses. El flujo de caja es dinero real: depende además del capital circulante y las inversiones. Una empresa puede tener EBITDA positivo y perder caja si crecen las cuentas por cobrar o hace compras grandes».",
       "topic": "cuenta de resultados, EBITDA y flujo de caja"
@@ -95,8 +95,8 @@
     {
       "id": "communication",
       "kind": "professional",
-      "question": "¿Cómo presenta un análisis a personas sin formación financiera?",
-      "checks": "Si sabe convertir cifras en una conclusión clara.",
+      "question": "¿Cómo presentas un análisis a personas sin formación financiera?",
+      "checks": "Si sabes convertir cifras en una conclusión clara.",
       "strong": "«Empiezo por la conclusión y la acción: “Si no cambiamos nada, el margen caerá 3 puntos en el cuarto trimestre”. Después, dos o tres cifras que lo explican y una opción de solución. Las tablas van en un anexo. Antes de la reunión pruebo el mensaje con alguien que no sea de finanzas».",
       "weak": "«Enseño una presentación de 30 diapositivas con tablas».",
       "topic": "presentación de resultados y comunicación"
@@ -104,52 +104,52 @@
     {
       "id": "insight",
       "kind": "experience",
-      "question": "Cuénteme una vez que su análisis cambió una decisión de la dirección",
+      "question": "Cuéntame una vez que tu análisis cambió una decisión de la dirección",
       "checks": "Impacto en el negocio, no solo calidad del cálculo.",
       "strong": "«Un responsable quería abrir un segundo almacén. Calculé la ocupación y mostré que el actual estaba al 55 % y que el problema eran las rutas, no la superficie. Propuse cambiar rutas y horarios de expedición. No se abrió, ahorramos unos 150.000 € al año y los plazos de entrega bajaron un día»."
     },
     {
       "id": "model-error",
       "kind": "experience",
-      "question": "Hábleme de un error en un modelo o informe y de cómo lo corrigió",
-      "checks": "Honestidad, rapidez de reacción y qué cambió en el proceso.",
+      "question": "Háblame de un error en un modelo o informe y de cómo lo corregiste",
+      "checks": "Honestidad, rapidez de reacción y qué cambiaste en el proceso.",
       "strong": "«En el modelo de presupuesto, una hoja tomaba la tasa del año anterior y el coste de personal estaba infravalorado un 2 %. Lo detecté al cruzar con los datos de RR. HH., antes de la aprobación; avisé ese mismo día y recalculé. Ahora los supuestos viven en una sola hoja y ese cruce es un paso obligatorio».",
       "weak": "«Mis modelos no han tenido errores»."
     },
     {
       "id": "deadline-conflict",
       "kind": "experience",
-      "question": "Hábleme de una situación en la que un responsable de presupuesto no aceptaba sus cifras",
-      "checks": "Si sabe defender sus conclusiones y acordar sin conflicto.",
+      "question": "Háblame de una situación en la que un responsable de presupuesto no aceptaba tus cifras",
+      "checks": "Si sabes defender tus conclusiones y acordar sin conflicto.",
       "strong": "«La dirección de ventas consideraba mi previsión de ingresos un 10 % baja. Enseñé las conversiones de los últimos seis meses y la duración de las ventas en el embudo. Acordamos una previsión base según conversiones reales y un escenario objetivo aparte. Al cierre del trimestre, los ingresos reales quedaron a un 2 % de la previsión base»."
     },
     {
       "id": "why-fpa",
       "kind": "motivation",
-      "question": "¿Por qué quiere dedicarse precisamente a FP&A?",
+      "question": "¿Por qué quieres dedicarte precisamente a FP&A?",
       "checks": "Interés consciente en influir en decisiones y crecer en finanzas.",
       "strong": "«Me interesa trabajar entre las cifras y las decisiones: entender por qué el negocio se desvía del plan y qué se puede cambiar. En contabilidad veía el resultado a posteriori; en FP&A puedo influir antes. Ya he construido la previsión y el modelo de un área y quiero hacerlo para toda la empresa»."
     },
     {
       "id": "why-leave",
       "kind": "motivation",
-      "question": "¿Por qué deja su empleo actual y qué le atrae de nosotros?",
-      "checks": "Si va hacia algo y sabe adónde.",
+      "question": "¿Por qué dejas tu empleo actual y qué te atrae de nosotros?",
+      "checks": "Si vas hacia algo y sabes adónde.",
       "strong": "«Somos un equipo pequeño; ya automaticé el reporting y monté la previsión. No tengo margen para seguir creciendo: no hay modelos por proyecto ni evaluación de inversiones. Ustedes tienen líneas de producto y un equipo financiero fuerte del que puedo aprender».",
       "weak": "«Pagan poco y hay mucho trabajo»."
     },
     {
       "id": "salary",
       "kind": "money",
-      "question": "¿Qué salario espera?",
-      "checks": "Si conoce el mercado y sabe por qué se le paga.",
-      "strong": "Apóyese en los rangos publicados para su ciudad y nivel. Dé un rango y explique su base: «Me baso en mi experiencia en presupuestos, mi manejo de Excel y BI y el grado de autonomía». Aclare el porcentaje de bonus y sus condiciones.",
+      "question": "¿Qué salario esperas?",
+      "checks": "Si conoces el mercado y sabes por qué se te paga.",
+      "strong": "Apóyate en los rangos publicados para tu ciudad y nivel. Da un rango y explica su base: «Me baso en mi experiencia en presupuestos, mi manejo de Excel y BI y el grado de autonomía». Aclara el porcentaje de bonus y sus condiciones.",
       "weak": "«Lo que me den» o una cifra sin justificar."
     }
   ],
   "quiz": [
     {
-      "question": "Los ingresos reales están un 6 % por debajo del presupuesto. ¿Qué hace primero?",
+      "question": "Los ingresos reales están un 6 % por debajo del presupuesto. ¿Qué haces primero?",
       "options": [
         "Enseñar a la dirección la tabla de desviaciones",
         "Descomponer la desviación en volumen, precio y mix, encontrar la causa y proponer una solución",
@@ -170,7 +170,7 @@
       "explain": "Separar hojas y añadir controles permite encontrar errores y explicar el resultado."
     },
     {
-      "question": "Un responsable dice: «Su previsión no es realista». ¿Cuál es la mejor respuesta?",
+      "question": "Un responsable dice: «Tu previsión no es realista». ¿Cuál es la mejor respuesta?",
       "options": [
         "Insistir en que las cifras son correctas",
         "Darle la razón y cambiar la previsión",
@@ -190,7 +190,7 @@
       "explain": "La dirección necesita la conclusión y la acción; el detalle va en el anexo."
     },
     {
-      "question": "El EBITDA de la empresa crece, pero cada vez hay menos dinero en las cuentas. ¿Qué revisa?",
+      "question": "El EBITDA de la empresa crece, pero cada vez hay menos dinero en las cuentas. ¿Qué revisas?",
       "options": [
         "Un error en el cálculo del EBITDA",
         "Los cambios en el capital circulante, las inversiones y los pagos de deuda",
