@@ -144,6 +144,7 @@ import {
   pickWave,
   type ChannelTier,
 } from './syncWave';
+import { keepsAbsent } from './removalByCard';
 import {
   WorkdayDescriptionBackfill,
   type WorkdayDescriptionPool,
@@ -2582,7 +2583,7 @@ export class MultiSourceVacancyEngine {
     const known = this.pool.countListed?.(listed.map(({ id }) => id));
     logStaleIntake(source, fetched.length, listed.length, readingPartial);
     const replaceRefused = await this.replaceRefusal(source.id, listed, readingPartial);
-    const partial = readingPartial || replaceRefused !== undefined;
+    const partial = readingPartial || replaceRefused !== undefined || keepsAbsent(source.id);
     const changedExistingMembership =
       partial && hasChangedExistingMembership(this.pool, freshFetched);
 
