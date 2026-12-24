@@ -1,4 +1,7 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
+import { SOURCE_LANGUAGE } from '../../shared/i18n/language';
+import { t } from '../../shared/i18n/t';
+import { inLanguage } from '../i18n/languageContext';
 import type {
   BillingCheckoutInput,
   BillingRecurringChargeInput,
@@ -66,13 +69,15 @@ async function createCheckout(
 ): Promise<{ invoiceId: number; paymentUrl: string }> {
   if (input.autoRenew && !config.recurringApproved) throw new Error('robokassa_recurring_not_approved');
   const paymentMethods = input.autoRenew ? ['BankCard'] : [...config.paymentMethods];
+  // Форма Робокассы знает только два языка.
+  const culture = input.language === SOURCE_LANGUAGE ? SOURCE_LANGUAGE : 'en';
   const payload = {
     MerchantLogin: config.merchantLogin,
     InvId: input.invoiceId,
     InvoiceType: 'OneTime',
-    Culture: 'ru',
+    Culture: culture,
     OutSum: input.amountKopecks / 100,
-    Description: `Оплата тарифа ${planLabel(input.planId)}`,
+    Description: inLanguage(culture, () => t('Оплата тарифа {plan}', { plan: planLabel(input.planId) })),
     InvoiceItems: [{
       Name: `Подписка ${planLabel(input.planId)}`,
       Quantity: 1,

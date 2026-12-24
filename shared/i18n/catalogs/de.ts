@@ -56,6 +56,7 @@
 "Управление подпиской временно недоступно.":["Die Abo-Verwaltung ist vorübergehend nicht verfügbar."],\
 "Управление тарифом временно недоступно.":["Die Tarifverwaltung ist vorübergehend nicht verfügbar."],\
 "Этот ключ уже использован для другого тарифа.":["Dieser Schlüssel wurde bereits für einen anderen Tarif verwendet."],\
+"Оплата тарифа {plan}":["Zahlung für den Tarif ",["plan"]],\
 "{feature}: доступно на тарифе {plan} и выше.":[["feature"],": ab dem Tarif ",["plan"]," verfügbar."],\
 "Адаптация на новом месте":["Einarbeitung in der neuen Stelle"],\
 "Ведение аккаунта и оптимизация профиля LinkedIn":["LinkedIn-Profil und Kontoführung"],\

@@ -236,6 +236,10 @@ msgid "Этот ключ уже использован для другого т�
 msgstr "Cette clé a déjà servi pour un autre tarif."
 
 #. js-lingui-explicit-id
+msgid "Оплата тарифа {plan}"
+msgstr "Paiement du tarif {plan}"
+
+#. js-lingui-explicit-id
 msgid "{feature}: доступно на тарифе {plan} и выше."
 msgstr "{feature} : disponible à partir de {plan}."
 

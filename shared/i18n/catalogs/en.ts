@@ -56,6 +56,7 @@
 "Управление подпиской временно недоступно.":["Subscription settings are temporarily unavailable."],\
 "Управление тарифом временно недоступно.":["Plan settings are temporarily unavailable."],\
 "Этот ключ уже использован для другого тарифа.":["This key has already been used for another plan."],\
+"Оплата тарифа {plan}":["Payment for the ",["plan"]," plan"],\
 "{feature}: доступно на тарифе {plan} и выше.":[["feature"],": available on ",["plan"]," and higher."],\
 "Адаптация на новом месте":["Onboarding in a new job"],\
 "Ведение аккаунта и оптимизация профиля LinkedIn":["LinkedIn profile and account management"],\
