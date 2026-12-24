@@ -323,6 +323,23 @@ pub fn on_target(target: &AtsTarget, url: &str) -> bool {
         || (within(next.path(), entry.path()) && same_identity(&entry, &next))
 }
 
+/// Greenhouse sends a closed vacancy to its board's list with `error=true`.
+pub fn is_closed_redirect(target: &AtsTarget, url: &str) -> bool {
+    if target.adapter != "greenhouse" {
+        return false;
+    }
+    let (Some(next), Some(entry)) = (on_target_host(target, url), https(&target.entry_url)) else {
+        return false;
+    };
+    let board = entry.path().trim_matches('/').split('/').next();
+    let shown = next.path().trim_matches('/');
+    !shown.is_empty()
+        && Some(shown) == board
+        && next
+            .query_pairs()
+            .any(|(key, value)| key == "error" && value == "true")
+}
+
 /// The board's own confirmation page for this vacancy.
 pub fn is_confirmation(target: &AtsTarget, url: &str) -> bool {
     !target.confirmation_path.is_empty()
@@ -766,6 +783,28 @@ mod tests {
                 &format!("https://{foreign}/acme/jobs/12")
             ));
         }
+    }
+
+    #[test]
+    fn a_closed_greenhouse_vacancy_leads_to_its_own_board_with_an_error() {
+        let target = resolve("https://boards.greenhouse.io/acme/jobs/12", None).unwrap();
+        let closed = |url: &str| is_closed_redirect(&target, url);
+        assert!(closed("https://job-boards.greenhouse.io/acme?error=true"));
+        assert!(closed("https://boards.greenhouse.io/acme/?error=true"));
+        for url in [
+            "https://boards.greenhouse.io/acme",
+            "https://boards.greenhouse.io/other?error=true",
+            "https://boards.greenhouse.io/acme/jobs/12?error=true",
+            "https://boards.greenhouse.io/?error=true",
+            "https://evil.example/acme?error=true",
+        ] {
+            assert!(!closed(url), "{url}");
+        }
+        let teamtailor = resolve("https://acme.teamtailor.com/jobs/8-x", None).unwrap();
+        assert!(!is_closed_redirect(
+            &teamtailor,
+            "https://acme.teamtailor.com/jobs?error=true"
+        ));
     }
 
     #[test]
