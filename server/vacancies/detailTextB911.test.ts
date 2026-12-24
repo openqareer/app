@@ -79,6 +79,7 @@ describe('SuccessFactors: защита от чужой страницы (B911)',
     ['атрибут повторён в незакрытом теге', `<a ${'class="jobdescription" '.repeat(20_000)}`],
     ['незакрытые теги того же имени', `<span class="jobdescription">${'<span '.repeat(40_000)}`],
     ['длинное имя тега', `<${'a-'.repeat(200_000)}`],
+    ['страница у предела размера', `<span class="jobdescription">${'<span '.repeat(1_300_000)}`],
   ])('не виснет: %s', (_name, tail) => {
     const page =
       '<div class="jobDisplayShell" itemscope itemtype="http://schema.org/JobPosting">' +
