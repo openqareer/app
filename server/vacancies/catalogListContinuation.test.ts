@@ -47,6 +47,7 @@ describe('B928: пустой кусок выдачи', () => {
   it('фраза пустого конца списка уходит скрипту только под названием', () => {
     const at = (nextPath: string) => main(empty({ partial: true, nextPath }));
     expect(at('/vacancies?title=chef&after=x')).toContain('data-t-empty="В этом разделе');
+    expect(at('/vacancies?title=chef&after=x')).toContain('data-t-none="Среди свежих');
     expect(at('/vacancies?format=office&after=x')).not.toContain('data-t-empty');
   });
 
