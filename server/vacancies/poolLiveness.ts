@@ -104,8 +104,17 @@ export function confirmsLiveness(sourceId: string): boolean {
 
 /** B886: площадка с проверяемым полным обходом: видна в нём — открыта. */
 export function isConfirmingPlatform(sourceId: string): boolean {
-  return CONFIRMING_PLATFORM_IDS.some((id) => sourceId === `${FREEHIRE_PREFIX}${id}`);
+  return WALK_HELD_SOURCE_IDS.includes(sourceId);
 }
+
+/**
+ * Карточки этих источников снимает только их обход (`dropObservedBefore`). Уборка по
+ * возрасту и «давно не видели» их не трогают: выключенный флаг или недоступная площадка
+ * не говорят, что вакансия закрыта (B886).
+ */
+export const WALK_HELD_SOURCE_IDS: readonly string[] = CONFIRMING_PLATFORM_IDS.map(
+  (id) => `src-fh-${id}`,
+);
 
 /**
  * Дата, которую меряет окно свежести. У подтверждающего источника — последнее

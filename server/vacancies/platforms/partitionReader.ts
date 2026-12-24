@@ -304,7 +304,9 @@ export async function readPortion<P, I>(input: PortionInput<P, I>): Promise<Port
   const stored = resumable<P>(store.load(sourceId), now());
   let cursor = stored?.stack.length
     ? stored
-    : freshCursor(plan.roots(now()), new Date(now()).toISOString(), stored);
+    : // Начало обхода — то же время, что пишется в карточки: иначе записи его первой
+      // порции оказываются «раньше начала» и снимаются после одного пропуска.
+      freshCursor(plan.roots(now()), input.context.observedAt, stored);
   while (cursor.stack.length > 0 && session.out.size < limits.maxItems && now() < deadline) {
     const step = await advance(session, cursor, save);
     cursor = step.cursor;

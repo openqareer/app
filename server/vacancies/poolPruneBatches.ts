@@ -1,5 +1,10 @@
 import { isCaseTwin } from './caseTwinBoards';
-import { confirmsLiveness, NOT_SEEN_PRUNE_DAYS } from './poolLiveness';
+import {
+  confirmsLiveness,
+  isConfirmingPlatform,
+  NOT_SEEN_PRUNE_DAYS,
+  WALK_HELD_SOURCE_IDS,
+} from './poolLiveness';
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import { createPassCursor } from '../maintenance/passCursor';
 
@@ -144,14 +149,17 @@ function startPass(
 function* pruneStaleVacancies(pass: PrunePass, oldestPublishedAt: string): PruneSteps {
   const oldestMs = Date.parse(oldestPublishedAt);
   if (!Number.isFinite(oldestMs)) return;
+  const held = JSON.stringify(WALK_HELD_SOURCE_IDS);
   const stale = pass.find(
     `SELECT i.id AS key
        FROM vacancy_pool_index i INDEXED BY vacancy_pool_index_fresh
       WHERE i.expired = 0
         AND i.published_ms IS NOT NULL
         AND i.published_ms < ?
+        AND i.source_id NOT IN ${SOURCE_SET}
       LIMIT ${PRUNE_PORTION_ROWS}`,
     oldestMs,
+    held,
   );
   yield;
   yield* pass.remove(
@@ -159,9 +167,11 @@ function* pruneStaleVacancies(pass: PrunePass, oldestPublishedAt: string): Prune
        AND EXISTS (
          SELECT 1 FROM vacancy_pool_index i
           WHERE i.id = vacancy_pool.id AND i.expired = 0 AND i.published_ms < ?
+            AND i.source_id NOT IN ${SOURCE_SET}
        )`,
     stale,
     oldestMs,
+    held,
   );
 }
 
@@ -209,7 +219,9 @@ function* findNotSeen(
  */
 function* pruneNotSeenVacancies(pass: PrunePass, knownSourceIds: readonly string[]): PruneSteps {
   // B878: двойника не читают, поэтому «не видели» про его строки ничего не значит.
-  const confirming = knownSourceIds.filter((id) => confirmsLiveness(id) && !isCaseTwin(id));
+  const confirming = knownSourceIds.filter(
+    (id) => confirmsLiveness(id) && !isCaseTwin(id) && !isConfirmingPlatform(id),
+  );
   if (confirming.length === 0) return;
   const cutoffMs = Date.now() - NOT_SEEN_PRUNE_DAYS * 24 * 60 * 60 * 1000;
   const unreadCutoffMs = Date.now() - NOT_SEEN_UNREAD_PRUNE_DAYS * 24 * 60 * 60 * 1000;
