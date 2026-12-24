@@ -74,6 +74,19 @@ describe('SuccessFactors: защита от чужой страницы (B911)',
     readJobPostingMicrodata(page);
     expect(performance.now() - startedAt).toBeLessThan(2_000);
   });
+
+  it.each([
+    ['атрибут повторён в незакрытом теге', `<a ${'class="jobdescription" '.repeat(20_000)}`],
+    ['незакрытые теги того же имени', `<span class="jobdescription">${'<span '.repeat(40_000)}`],
+    ['длинное имя тега', `<${'a-'.repeat(200_000)}`],
+  ])('не виснет: %s', (_name, tail) => {
+    const page =
+      '<div class="jobDisplayShell" itemscope itemtype="http://schema.org/JobPosting">' +
+      `<span itemprop="title">Clerk</span>${tail}`;
+    const startedAt = performance.now();
+    readJobPostingMicrodata(page);
+    expect(performance.now() - startedAt).toBeLessThan(2_000);
+  });
 });
 
 describe('ADP: карточка вакансии по номеру (B911)', () => {

@@ -6,7 +6,7 @@ export function elementInnerHtml(
 ): { content: string; end: number } | undefined {
   if (opening.index === undefined) return undefined;
   const start = opening.index + opening[0].length;
-  const tags = new RegExp('</?' + tagName + '\\b[^>]*>', 'gi');
+  const tags = new RegExp('</?' + tagName + '\\b[^>]{0,4000}>', 'gi');
   tags.lastIndex = start;
   let depth = 1;
   let match: RegExpExecArray | null;

@@ -6,10 +6,11 @@ import { elementInnerHtml } from '../htmlElement';
  * стоит в одном или нескольких `itemprop="description"` / `class="jobdescription"` и в
  * блоках `joblayouttoken`; берётся то, что полнее. Раньше читался только первый блок.
  */
+/** Длина отрезка тега ограничена: без неё один незакрытый тег разбирался бы минутами. */
 const MARKED =
-  /<([a-z][a-z0-9]*)\b[^<>]*?(?:itemprop\s*=\s*["']description["']|class\s*=\s*["'][^"'<>]*(?<![\w-])jobdescription(?![\w-])[^"'<>]*["'])[^<>]*>/gi;
+  /<([a-z][a-z0-9]{0,15})\b[^<>]{0,2000}?(?:itemprop\s{0,8}=\s{0,8}["']description["']|class\s{0,8}=\s{0,8}["'][^"'<>]{0,500}(?<![\w-])jobdescription(?![\w-])[^"'<>]{0,500}["'])[^<>]{0,2000}>/gi;
 const TOKEN =
-  /<(div)\b[^<>]*class\s*=\s*["'][^"'<>]*(?<![\w-])joblayouttoken(?![\w-])[^"'<>]*["'][^<>]*>/gi;
+  /<(div)\b[^<>]{0,2000}?class\s{0,8}=\s{0,8}["'][^"'<>]{0,500}(?<![\w-])joblayouttoken(?![\w-])[^"'<>]{0,500}["'][^<>]{0,2000}>/gi;
 /** Заголовок, кнопки отклика и подписка на вакансии — не описание. */
 const NOT_TEXT = /itemprop\s*=\s*["']title["']|social-apply|socialbutton|emailGetter/i;
 
