@@ -3,6 +3,7 @@ import { holdPlatformCaps } from '../composeVacancyEngine';
 import { createHttpLinkProbe, judgeLinkOutcome } from '../linkLivenessProbe';
 import type { VacancyPoolStore } from '../vacancyPoolStore';
 import { useHeldCount } from './platformSources';
+import { validThroughExpired } from './postingPage';
 
 vi.mock('./platformSources', async (original) => ({
   ...(await original<typeof import('./platformSources')>()),
@@ -47,5 +48,24 @@ describe('потолок площадки считается по карточк
     } as unknown as VacancyPoolStore);
     const count = vi.mocked(useHeldCount).mock.calls.at(-1)![0];
     expect(await count('src-fh-xing')).toBe(7);
+  });
+});
+
+describe('срок вакансии', () => {
+  const at = (iso: string) => Date.parse(iso);
+
+  it('дата без времени действует весь день и ещё сутки по UTC', () => {
+    expect(validThroughExpired('2026-12-24', at('2026-12-24T09:00:00Z'))).toBe(false);
+    expect(validThroughExpired('2026-12-24', at('2026-12-25T23:59:00Z'))).toBe(false);
+    expect(validThroughExpired('2026-12-24', at('2026-12-26T00:01:00Z'))).toBe(true);
+  });
+
+  it('дата со временем истекает в названный миг; пустая и мусор не истекают', () => {
+    expect(validThroughExpired('2026-12-24T10:00:00+02:00', at('2026-12-24T07:59:00Z'))).toBe(
+      false,
+    );
+    expect(validThroughExpired('2026-12-24T10:00:00+02:00', at('2026-12-24T08:01:00Z'))).toBe(true);
+    expect(validThroughExpired(undefined, at('2030-01-01T00:00:00Z'))).toBe(false);
+    expect(validThroughExpired('скоро', at('2030-01-01T00:00:00Z'))).toBe(false);
   });
 });

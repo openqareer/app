@@ -1,5 +1,4 @@
-import { text } from '../jsonVacancyRecord';
-import { readPostingNode } from './postingPage';
+import { readPostingNode, validThroughExpired } from './postingPage';
 
 /**
  * B886: страницы этих площадок отвечают 200 и на снятое объявление. Закрытие видно по
@@ -21,8 +20,7 @@ export const isPostingPage = (url: string): boolean =>
   POSTING_PAGES.some((prefix) => url.startsWith(prefix));
 
 export function postingExpired(html: string, nowMs: number = Date.now()): boolean {
-  const deadline = Date.parse(text(readPostingNode(html)?.validThrough));
-  return Number.isFinite(deadline) && deadline < nowMs;
+  return validThroughExpired(readPostingNode(html)?.validThrough, nowMs);
 }
 
 export function platformCardUrl(url: string): string | undefined {
