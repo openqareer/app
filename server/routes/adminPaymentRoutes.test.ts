@@ -12,6 +12,7 @@ import { SqliteCandidateStore } from '../data/sqliteCandidateStore';
 
 const ADMIN = { username: 'admin.test', password: 'admin-password-for-tests' };
 const CANDIDATE = { username: 'candidate.test', password: 'candidate-password-for-tests' };
+const SECOND_ADMIN = { username: 'second.admin.test', password: 'second-admin-password-for-tests' };
 const ORIGIN = 'http://localhost:3000';
 const cleanups: Array<() => unknown> = [];
 
@@ -26,7 +27,7 @@ async function setup() {
   const candidates = new SqliteCandidateStore({ databasePath, encryptionKey: Buffer.alloc(32, 8) });
   const auth = new AuthService({ databasePath });
   await auth.seedAccounts(
-    [{ ...ADMIN, role: 'admin' }, { ...CANDIDATE, role: 'candidate' }],
+    [{ ...ADMIN, role: 'admin' }, { ...SECOND_ADMIN, role: 'admin' }, { ...CANDIDATE, role: 'candidate' }],
     candidates,
   );
   const repository = new SqliteBillingRepository({ databasePath });
@@ -108,12 +109,12 @@ describe('B883: администратор отключает автопродл
     const cookie = await signIn(app, ADMIN);
     const revoked = await app.inject({
       method: 'PATCH',
-      url: `/api/v1/admin/users/${idOf(database, ADMIN.username)}/permissions`,
+      url: `/api/v1/admin/users/${idOf(database, SECOND_ADMIN.username)}/permissions`,
       headers: { cookie, origin: ORIGIN },
       payload: { permission: 'can_edit_campaigns', enabled: false },
     });
     expect(revoked.statusCode).toBe(200);
-    expect((await cancel(app, userId, cookie)).statusCode).toBe(403);
+    expect((await cancel(app, userId, await signIn(app, SECOND_ADMIN))).statusCode).toBe(403);
     expect(autoRenew(database, userId)).toBe(1);
   }, timeBudget(20_000));
 
