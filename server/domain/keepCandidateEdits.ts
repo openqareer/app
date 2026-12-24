@@ -23,10 +23,15 @@ export interface CandidateEditContext {
   readonly earlierDigests: ReadonlyMap<string, ReadonlySet<string>>;
   /** Записи кандидата, которых в источнике нет: любые правленые или только вписанные им. */
   readonly keepAbsent: 'edited' | 'created';
+  /** Обновление с площадки: профиль главный, место с описанием она не дописывает. */
+  readonly profileLeads: boolean;
 }
 
 const PLACE_RECORD_FIELDS = ['title', 'employer', 'startDate', 'endDate', 'current'] as const;
 const PERIOD_END_FIELDS = ['endDate', 'current'];
+const PLACE_LINE = /-(?:resp|ach)-\d+-\d+$/u;
+const WORK_FORMAT_FIELDS = ['workplaceType', 'employmentType'];
+const REMOTE_LOCATION = /^\s*(?:remote|удал[её]нн?о)\s*$/iu;
 
 type Section = (typeof LIST_SECTIONS)[number];
 
@@ -63,7 +68,15 @@ class EditKeeper {
       candidate: this.mergeTexts(draft.candidate),
       ...Object.fromEntries(lists),
     } as ResumeDraft;
-    return { entries: [...this.entries.values()], draft: kept };
+    return { entries: this.linkedEntries(kept), draft: kept };
+  }
+
+  /** Строка площадки, которую не взяло ни одно место, фактом памяти не становится. */
+  private linkedEntries(draft: ResumeDraft): PlannedEntry[] {
+    const entries = [...this.entries.values()];
+    if (!this.context.profileLeads) return entries;
+    const lines = new Set(listOf(draft, 'experience').flatMap(lineIds));
+    return entries.filter(({ memoryId }) => !PLACE_LINE.test(memoryId) || lines.has(memoryId));
   }
 
   private mergeTexts(fresh: ResumeDraft['candidate']): ResumeDraft['candidate'] {
@@ -173,7 +186,8 @@ class EditKeeper {
     const edits = this.editsOf(section, old.id);
     const recordId = old.chronologyMemoryId ?? old.evidenceMemoryId;
     const touched = Boolean(edits && (edits.fields.size || edits.addedLines.size || edits.removedLines.size));
-    if (!touched && ![recordId, ...lineIds(old)].some((id) => this.corrected(id))) return fresh;
+    const described = section === 'experience' && this.isDescribed(old);
+    if (!described && !touched && ![recordId, ...lineIds(old)].some((id) => this.corrected(id))) return fresh;
     const own = ownFields(edits?.fields ?? new Set(), old);
     if (section === 'experience') return this.mergePlace(fresh, old, own, edits);
     const merged = withFields({ ...fresh, id: old.id }, old, own);
@@ -191,7 +205,8 @@ class EditKeeper {
     edits: ItemEdits | undefined,
   ): ProfileItem {
     const answers = placeAnswers(old as unknown as ResumeExperienceInput);
-    const merged = withFields({ ...fresh, ...answers, id: old.id }, old, own);
+    const kept = this.isDescribed(old) ? [...own, ...formatFields(fresh)] : own;
+    const merged = withFields({ ...fresh, ...answers, id: old.id }, old, kept);
     const chronologyMemoryId = this.placeRecord(merged, old, own);
     return { ...merged, chronologyMemoryId, ...this.mergeLines(fresh, old, edits) } as ProfileItem;
   }
@@ -229,6 +244,11 @@ class EditKeeper {
     );
   }
 
+  /** Место, у которого в профиле уже есть описание: строки и формат источника в него не идут. */
+  private isDescribed(old: ProfileItem): boolean {
+    return this.context.profileLeads && lineIds(old).some((id) => this.context.facts.has(id));
+  }
+
   private isOwnLine(id: string, edits: ItemEdits | undefined): boolean {
     // Факт, которого в памяти уже нет, строкой места не станет.
     if (!this.context.facts.has(id)) return false;
@@ -251,6 +271,7 @@ class EditKeeper {
     old: ProfileItem,
     edits: ItemEdits | undefined,
   ): Partial<Record<'bulletMemoryIds' | 'descriptionMemoryId', unknown>> {
+    if (this.isDescribed(old)) return this.profileLines(fresh, old);
     const rest = [...(fresh.bulletMemoryIds as readonly string[])];
     const kept = (old.bulletMemoryIds as readonly string[]).filter((oldId) => {
       const at = rest.findIndex((freshId) => this.sameLine(freshId, oldId));
@@ -273,6 +294,24 @@ class EditKeeper {
       ...(ownDescription ? { descriptionMemoryId: description } : {}),
     };
   }
+
+  /** Описание места — только из профиля; строки источника не становятся и фактами. */
+  private profileLines(
+    fresh: ProfileItem,
+    old: ProfileItem,
+  ): Partial<Record<'bulletMemoryIds' | 'descriptionMemoryId', unknown>> {
+    const own = lineIds(old).filter((id) => this.context.facts.has(id));
+    for (const freshId of lineIds(fresh)) {
+      const same = own.find((oldId) => this.sameLine(freshId, oldId));
+      if (same) this.reuse(freshId, same);
+      else this.entries.delete(freshId);
+    }
+    const description = own.find((id) => id === old.descriptionMemoryId);
+    return {
+      bulletMemoryIds: (old.bulletMemoryIds as readonly string[]).filter((id) => own.includes(id)),
+      descriptionMemoryId: description,
+    };
+  }
 }
 
 const sameWords = (left: string, right: string) =>
@@ -283,6 +322,12 @@ function ownFields(fields: ReadonlySet<string>, old: ProfileItem): readonly stri
   const own = [...fields].filter((field) => !isInternalField(field));
   if (!('current' in old) && !('endDate' in old)) return own;
   return own.some((field) => PERIOD_END_FIELDS.includes(field)) ? [...own, ...PERIOD_END_FIELDS] : own;
+}
+
+/** Поля о формате работы; «Remote» вместо города — тоже формат. */
+function formatFields(fresh: ProfileItem): readonly string[] {
+  const remote = REMOTE_LOCATION.test(String(fresh.location ?? ''));
+  return remote ? [...WORK_FORMAT_FIELDS, 'location'] : WORK_FORMAT_FIELDS;
 }
 
 function withFields(item: ProfileItem, old: ProfileItem, fields: readonly string[]): ProfileItem {

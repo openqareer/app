@@ -108,6 +108,7 @@ export function withHumanDecisions(
       earlierDigests: earlier,
       // Новый файл и замена источника убирают прежние места (B811), но не вписанные кандидатом.
       keepAbsent: fromPlatform && !replacing ? 'edited' : 'created',
+      profileLeads: fromPlatform && !replacing,
     });
   }
 }

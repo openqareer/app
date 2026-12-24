@@ -441,7 +441,9 @@ describe('POST /api/v1/candidate/resume/import/structured (B265 slice 3)', () =>
         profile: {
           ...firstProfile,
           skills: ['Docker', 'Kubernetes'],
-          experience: [{ ...first.profile.experience[0], title: 'SVP Technology' }],
+          experience: [
+            { ...first.profile.experience[0], title: 'SVP Technology', responsibilities: ['A line rewritten on LinkedIn.'] },
+          ],
         },
       },
     });
@@ -450,6 +452,7 @@ describe('POST /api/v1/candidate/resume/import/structured (B265 slice 3)', () =>
     const draft = store.getSnapshot(candidateId).resume!.draft;
     expect(draft.experience.map((role) => [role.id, role.title])).toEqual([[roleId, 'Chief Technology Officer']]);
     expect(store.getSnapshot(candidateId).memory.some((fact) => fact.id === chronologyMemoryId)).toBe(true);
+    expect(store.getSnapshot(candidateId).memory.map((fact) => fact.statement)).not.toContain('A line rewritten on LinkedIn.');
     expect(draft.skills?.map((skill) => [skill.name, skill.status ?? null])).toEqual([
       ['Docker', 'подтверждён'],
       ['Kubernetes', null],

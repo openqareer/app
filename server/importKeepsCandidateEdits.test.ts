@@ -195,7 +195,7 @@ describe('B949: правка кандидата важнее импорта Link
     expect(t.draft().candidate.about ?? '').toBe('');
   });
 
-  it('должность и компания остаются, новая строка и новое место добавляются', async () => {
+  it('должность и компания остаются, новое место добавляется, строка в описанное место — нет', async () => {
     const t = await setup();
     await t.linkedin();
     const { id } = t.draft().experience[0]!;
@@ -210,7 +210,8 @@ describe('B949: правка кандидата важнее импорта Link
       ['Fabrikam', 'Engineering Manager'],
     ]);
     expect(t.draft().experience[0]!.id).toBe(id);
-    expect(t.lines('Northwind Group')).toEqual([LINE, EXTRA, NEW_LINE]);
+    expect(t.lines('Northwind Group')).toEqual([LINE, EXTRA]);
+    expect(t.facts()).not.toContain(NEW_LINE);
   });
 
   it('источник сменил дату, кандидат правил должность: дата новая, должность его, факт о месте верный', async () => {
@@ -627,5 +628,80 @@ describe('B949: запись, которая стоит в профиле, им�
       links: ['https://jordan.example.com/', 'https://github.com/jordan-synthetic'],
       telegram: 'https://t.me/jordan_synthetic',
     });
+  });
+});
+
+describe('B949: профиль главный — описанное место площадка не дописывает', () => {
+  const REWORDED = 'Heads the platform organisation and its roadmap.';
+  const rewritten = {
+    ...place,
+    responsibilities: [REWORDED, NEW_LINE],
+    employmentType: 'Self-employed',
+    workplaceType: 'remote',
+    location: 'Remote',
+  };
+
+  it('строки, формат и занятость не добавляются, прежние строки не уходят и на третьем импорте', async () => {
+    const t = await setup();
+    await t.linkedin();
+    for (const headline of ['Second headline', 'Third headline']) {
+      await t.linkedin({ headline, experience: [rewritten, older] });
+
+      const entry = t.draft().experience[0]!;
+      expect(t.lines('Northwind Labs')).toEqual([LINE, EXTRA]);
+      expect(entry.employmentType).toBeUndefined();
+      expect(entry.workplaceType).toBeUndefined();
+      expect(entry.location).toBeUndefined();
+      expect(t.facts()).not.toContain(REWORDED);
+      expect(t.facts()).not.toContain(NEW_LINE);
+    }
+  });
+
+  it('свои формат, занятость и город остаются, когда площадка прислала другие', async () => {
+    const t = await setup();
+    await t.linkedin({
+      experience: [
+        { ...place, employmentType: 'Full-time', workplaceType: 'on_site', location: 'Lisbon' },
+        older,
+      ],
+    });
+    await t.linkedin({ experience: [rewritten, older] });
+
+    expect(t.draft().experience[0]).toMatchObject({
+      employmentType: 'Full-time',
+      workplaceType: 'on_site',
+      location: 'Lisbon',
+    });
+  });
+
+  it('пустой город и новые навыки и места дополняются', async () => {
+    const t = await setup();
+    await t.linkedin();
+    const added = { ...older, employer: 'Fabrikam', startDate: '2012-01', endDate: '2015-12' };
+    await t.linkedin({
+      experience: [{ ...place, location: 'Lisbon' }, older, added],
+      skills: ['Docker', 'Kafka', 'Terraform'],
+    });
+
+    expect(t.draft().experience[0]!.location).toBe('Lisbon');
+    expect(t.lines('Fabrikam')).toEqual(['Managed two delivery teams.']);
+    expect(t.draft().skills?.map((skill) => skill.name)).toContain('Terraform');
+  });
+
+  it('место без описания площадка заполняет', async () => {
+    const t = await setup();
+    await t.linkedin({ experience: [{ ...place, responsibilities: [] }, older] });
+    await t.linkedin({ experience: [rewritten, older] });
+
+    expect(t.lines('Northwind Labs')).toEqual([REWORDED, NEW_LINE]);
+    expect(t.draft().experience[0]!.workplaceType).toBe('remote');
+  });
+
+  it('замена профиля источником берёт описание источника', async () => {
+    const t = await setup();
+    await t.linkedin();
+    await t.linkedin({ experience: [rewritten, older] }, 'replace_profile');
+
+    expect(t.lines('Northwind Labs')).toEqual([REWORDED, NEW_LINE]);
   });
 });
