@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { t } from '../../../../shared/i18n/t';
+import { isTauriEnvironment } from '../../../services/desktop/desktopBridge';
+import { useHhOffered } from '../profile/hhOffer';
 import {
   grantAccountCapabilityConsent,
   revokeAccountCapabilityConsent,
@@ -62,6 +64,10 @@ export function EmployerRepliesRow({ granted, onChanged }: Props) {
     setAsking(false);
     onChanged();
   });
+  const hh = useHhOffered();
+  const desktop = isTauriEnvironment();
+  // Отправляет только приложение на компьютере: где его нет, включать нечего, а отозвать — можно.
+  if (!hh || (!desktop && !granted)) return null;
   const { title, items } = CAPABILITY_CONSENT_DOCUMENTS.employer_replies;
   const toggle = (checked: boolean) =>
     checked ? setAsking(true) : run(() => revokeAccountCapabilityConsent('employer_replies'));
@@ -70,6 +76,9 @@ export function EmployerRepliesRow({ granted, onChanged }: Props) {
       <li className="set-row">
         <div className="set-l">
           <span className="set-t">{title}</span>
+          {desktop ? null : (
+            <span className="set-v">{t('Отправляет только приложение на компьютере')}</span>
+          )}
           <span className="set-v">
             {t(
               'Само ответит о контактах, опыте и языках. О деньгах, переезде и остальном спросит вас',

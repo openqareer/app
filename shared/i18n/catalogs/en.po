@@ -8412,6 +8412,10 @@ msgid "Не сейчас"
 msgstr "Not now"
 
 #. js-lingui-explicit-id
+msgid "Отправляет только приложение на компьютере"
+msgstr "Only the desktop app sends replies"
+
+#. js-lingui-explicit-id
 msgid "Поручаю"
 msgstr "I authorise it"
 

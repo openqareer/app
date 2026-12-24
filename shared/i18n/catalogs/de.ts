@@ -2100,6 +2100,7 @@
 "Обновлять автоматически":["Automatisch aktualisieren"],\
 "Работа приложения":["Verhalten der App"],\
 "Не сейчас":["Jetzt nicht"],\
+"Отправляет только приложение на компьютере":["Nur die Desktop-App sendet Antworten"],\
 "Поручаю":["Ich beauftrage"],\
 "Поручение":["Auftrag"],\
 "Само ответит о контактах, опыте и языках. О деньгах, переезде и остальном спросит вас":["Zu Kontakten, Erfahrung und Sprachen antwortet die App selbst. Nach Geld, Umzug und allem anderen fragt sie Sie"],\

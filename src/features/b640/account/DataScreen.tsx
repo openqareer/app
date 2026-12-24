@@ -286,26 +286,26 @@ function Automation({
       {replies}
       {line ? (
         // Выключенные действия на 1440 в макете блока не имеют: включают их в «Откликах».
-      <li className="set-row" data-auto={line.off ? 'off' : undefined}>
-        <div className="set-l">
-          <span className="set-t">{t('Автоотклики и публикации в LinkedIn')}</span>
-          <span className="set-v">{line.text}</span>
-          {failed && !asking ? <ErrorLine text={t('Не получилось')} /> : null}
-        </div>
-        {line.action ? (
-          <div className="set-r">
-            <button
-              className="btn is-line"
-              type="button"
-              disabled={busy}
-              onClick={() => (line.action === 'stop' ? setAsking(true) : run(resumeCandidateAutomation))}
-            >
-              {line.action === 'stop' ? t('Остановить всё') : t('Возобновить')}
-            </button>
+        <li className="set-row" data-auto={line.off ? 'off' : undefined}>
+          <div className="set-l">
+            <span className="set-t">{t('Автоотклики и публикации в LinkedIn')}</span>
+            <span className="set-v">{line.text}</span>
+            {failed && !asking ? <ErrorLine text={t('Не получилось')} /> : null}
           </div>
-        ) : null}
-        {line.off ? <SetUpAutomation /> : null}
-      </li>
+          {line.action ? (
+            <div className="set-r">
+              <button
+                className="btn is-line"
+                type="button"
+                disabled={busy}
+                onClick={() => (line.action === 'stop' ? setAsking(true) : run(resumeCandidateAutomation))}
+              >
+                {line.action === 'stop' ? t('Остановить всё') : t('Возобновить')}
+              </button>
+            </div>
+          ) : null}
+          {line.off ? <SetUpAutomation /> : null}
+        </li>
       ) : null}
       <StopDialog
         open={asking}
@@ -401,16 +401,18 @@ function Sections({ data, load }: { readonly data: AccountData; readonly load: L
           />
         ))}
       </Group>
-      <Automation
-        state={data.automation}
-        onChanged={load.retry}
-        replies={
-          <EmployerRepliesRow
-            granted={data.granted.employer_replies !== undefined}
-            onChanged={load.retry}
-          />
-        }
-      />
+      {data.automation || isTauriEnvironment() || data.granted.employer_replies ? (
+        <Automation
+          state={data.automation}
+          onChanged={load.retry}
+          replies={
+            <EmployerRepliesRow
+              granted={data.granted.employer_replies !== undefined}
+              onChanged={load.retry}
+            />
+          }
+        />
+      ) : null}
       <Export>
         {data.deletion !== undefined ? <AccountDeletionRow initial={data.deletion} idle={idle} /> : null}
       </Export>

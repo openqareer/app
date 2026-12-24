@@ -10,6 +10,12 @@ vi.mock('../../account/accountCapabilityConsentApi', () => ({
   revokeAccountCapabilityConsent: api.revoke,
 }));
 
+const env = vi.hoisted(() => ({ desktop: true, hh: true }));
+vi.mock('../../../services/desktop/desktopBridge', () => ({
+  isTauriEnvironment: () => env.desktop,
+}));
+vi.mock('../profile/hhOffer', () => ({ useHhOffered: () => env.hh }));
+
 let view: Mounted | null = null;
 const changed = vi.fn();
 const open = (granted: boolean) => {
@@ -27,6 +33,7 @@ const settle = () => act(async () => new Promise((done) => setTimeout(done, 0)))
 
 beforeEach(() => {
   vi.clearAllMocks();
+  Object.assign(env, { desktop: true, hh: true });
   api.grant.mockResolvedValue(undefined);
   api.revoke.mockResolvedValue(undefined);
 });
@@ -63,5 +70,22 @@ describe('B947: «Отвечать работодателям»', () => {
     act(() => click(toggle(root)));
     await settle();
     expect(api.revoke).toHaveBeenCalledExactlyOnceWith('employer_replies');
+  });
+
+  it('не в приложении на компьютере включать нечего', () => {
+    env.desktop = false;
+    expect(toggle(open(false))).toBeNull();
+  });
+
+  it('данное поручение видно и с телефона: отозвать можно, отправляет только компьютер', () => {
+    env.desktop = false;
+    const root = open(true);
+    expect(toggle(root)).not.toBeNull();
+    expect(root.textContent).toContain('Отправляет только приложение на компьютере');
+  });
+
+  it('кому hh.ru не предлагают, строки нет', () => {
+    env.hh = false;
+    expect(toggle(open(false))).toBeNull();
   });
 });

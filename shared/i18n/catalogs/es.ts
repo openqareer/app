@@ -2100,6 +2100,7 @@
 "Обновлять автоматически":["Actualizar automáticamente"],\
 "Работа приложения":["Comportamiento de la app"],\
 "Не сейчас":["Ahora no"],\
+"Отправляет только приложение на компьютере":["Solo envía la aplicación de escritorio"],\
 "Поручаю":["Lo encargo"],\
 "Поручение":["Encargo"],\
 "Само ответит о контактах, опыте и языках. О деньгах, переезде и остальном спросит вас":["Responde sola sobre contactos, experiencia e idiomas. Sobre dinero, traslado y lo demás le preguntará"],\

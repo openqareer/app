@@ -2100,6 +2100,7 @@
 "Обновлять автоматически":["Atualizar automaticamente"],\
 "Работа приложения":["Comportamento do app"],\
 "Не сейчас":["Agora não"],\
+"Отправляет только приложение на компьютере":["Só o aplicativo no computador envia"],\
 "Поручаю":["Autorizo"],\
 "Поручение":["Autorização"],\
 "Само ответит о контактах, опыте и языках. О деньгах, переезде и остальном спросит вас":["Responde sozinho sobre contatos, experiência e idiomas. Sobre dinheiro, mudança e o restante, pergunta a você"],\

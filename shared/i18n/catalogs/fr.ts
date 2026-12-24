@@ -2100,6 +2100,7 @@
 "Обновлять автоматически":["Mettre à jour automatiquement"],\
 "Работа приложения":["Comportement de l’application"],\
 "Не сейчас":["Pas maintenant"],\
+"Отправляет только приложение на компьютере":["Seule l’application sur ordinateur envoie"],\
 "Поручаю":["Je le lui confie"],\
 "Поручение":["Mandat"],\
 "Само ответит о контактах, опыте и языках. О деньгах, переезде и остальном спросит вас":["Elle répond seule sur les coordonnées, l’expérience et les langues. Pour l’argent, le déménagement et le reste, elle vous demande"],\
