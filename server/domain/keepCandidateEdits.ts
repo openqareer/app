@@ -262,7 +262,7 @@ class EditKeeper {
     if (holdsFilled && !this.corrected(factId) && own.every((field) => !changed(fresh[field], old[field]))) {
       return merged;
     }
-    if (fresh.evidenceMemoryId !== factId) this.entries.delete(fresh.evidenceMemoryId as string);
+    this.reuse(fresh.evidenceMemoryId as string, factId as string);
     return { ...merged, evidenceMemoryId: factId };
   }
 
@@ -298,7 +298,7 @@ class EditKeeper {
     if (freshId === oldId || !edited) return freshId;
     const same = PLACE_RECORD_FIELDS.every((field) => (merged[field] || undefined) === (old[field] || undefined));
     if (same && this.context.facts.has(oldId)) {
-      this.entries.delete(freshId);
+      this.reuse(freshId, oldId);
       return oldId;
     }
     const entry = this.entries.get(freshId);
@@ -334,7 +334,7 @@ class EditKeeper {
     return !isImportedMemoryId(id) || this.corrected(id) || Boolean(edits?.addedLines.has(id));
   }
 
-  /** Строка источника продолжает жить под прежним id: по нему её узнает и следующий импорт. */
+  /** Площадка говорит то же, что факт профиля: он остаётся под своим id и получает её отметку. */
   private reuse(freshId: string, oldId: string): void {
     if (freshId === oldId) return;
     const entry = this.entries.get(freshId);

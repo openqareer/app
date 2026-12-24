@@ -163,14 +163,15 @@ describe('B868: недочитанная страница резюме hh.ru н�
     expect(ctx.profile()).toEqual(before);
   });
 
-  it('полное чтение с меньшим числом мест принимается: место убрано на hh.ru', async () => {
+  it('место убрано на hh.ru: полное чтение принимается, а в профиле место остаётся и второй раз не появляется (B951)', async () => {
     const ctx = await createApp();
     await ctx.importHh(FULL);
 
+    const before = ctx.profile();
     const response = await ctx.importHh(resume(FIRST_ROLE));
 
     expect(response.statusCode).toBe(200);
-    expect(ctx.profile().employers).toHaveLength(1);
+    expect(ctx.profile()).toEqual(before);
   });
 
   it('первое чтение в пустой профиль принимается, даже если страница прочитана не вся', async () => {
