@@ -146,7 +146,7 @@ function acceptedText(capability: CandidateCapability, versionId: string | undef
 }
 
 /** Окна строки согласия и запросы на выдачу и отзыв. */
-function useConsentRow(row: ConsentRow, onChanged: () => void) {
+function useConsentRow(row: ConsentRow, granted: boolean, onChanged: () => void) {
   const [asking, setAsking] = useState(false);
   const [revoking, setRevoking] = useState(false);
   const { busy, failed, run } = useAction(() => {
@@ -155,7 +155,11 @@ function useConsentRow(row: ConsentRow, onChanged: () => void) {
     onChanged();
   });
   const grant = () =>
-    run(() => grantAccountCapabilityConsent(row.capability, CAPABILITY_CONSENT_CURRENT_VERSION[row.capability]));
+    run(() =>
+      grantAccountCapabilityConsent(row.capability, CAPABILITY_CONSENT_CURRENT_VERSION[row.capability], {
+        renew: granted,
+      }),
+    );
   const revoke = () => run(() => revokeAccountCapabilityConsent(row.capability));
   const toggle = (checked: boolean) => {
     if (checked) return setAsking(true);
@@ -169,9 +173,9 @@ function useConsentRow(row: ConsentRow, onChanged: () => void) {
 function Consent({ row, grantedVersion, onChanged }: ConsentProps) {
   const granted = grantedVersion !== undefined;
   const { asking, setAsking, revoking, setRevoking, busy, failed, grant, revoke, toggle } =
-    useConsentRow(row, onChanged);
+    useConsentRow(row, granted, onChanged);
   const mobile = useIsMobile();
-  const renew = canRenewConsent(grantedVersion) ? (
+  const renew = canRenewConsent(row.capability, grantedVersion) ? (
     <RenewConsent busy={busy} onOpen={() => setAsking(true)} />
   ) : null;
   return (
