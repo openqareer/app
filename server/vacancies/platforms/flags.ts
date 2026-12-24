@@ -11,6 +11,10 @@ export const PLATFORM_IDS = [
   'shine',
   'xing',
   'jobsch',
+  'cbop',
+  'saramin',
+  'catho',
+  'jobkorea',
 ] as const;
 export type PlatformId = (typeof PLATFORM_IDS)[number];
 
@@ -18,7 +22,7 @@ export type PlatformId = (typeof PLATFORM_IDS)[number];
  * Площадки, чей полный обход проверяем (число записей сходится с названным): их список
  * подтверждает, что вакансия открыта, и она снимается по обходу, а не по возрасту.
  */
-export const CONFIRMING_PLATFORM_IDS: readonly PlatformId[] = ['jobtech'];
+export const CONFIRMING_PLATFORM_IDS: readonly PlatformId[] = ['jobtech', 'cbop', 'saramin'];
 
 /** Карточек площадки в пуле не больше этого до решения о диске (B878). */
 const DEFAULT_CAP = 100_000;

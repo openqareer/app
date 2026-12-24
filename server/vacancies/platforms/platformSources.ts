@@ -2,7 +2,11 @@ import type { UnifiedVacancy } from '../../domain/unifiedVacancy';
 import type { FeedClient } from '../freehire/feedClient';
 import type { FreehireFeed } from '../freehire/feedKit';
 import { fileCursorStore, memoryCursorStore, type CursorStore } from './cursorStore';
+import { cathoPlan } from './catho';
+import { cbopPlan } from './cbop';
 import { euresPlan } from './eures';
+import { jobkoreaPlan } from './jobkorea';
+import { saraminPlan } from './saramin';
 import { jobschPlan, shinePlan, xingPlan } from './sitemapPlatforms';
 import { platformCap, type PlatformId } from './flags';
 import { jobBankPlan } from './jobbankCanada';
@@ -115,6 +119,43 @@ export const PLATFORMS = [
     homeUrl: 'https://www.jobs.ch/en/vacancies/',
     refreshMinutes: 60,
     plan: jobschPlan,
+  }),
+  platform({
+    id: 'cbop',
+    name: 'CBOP (oferty.praca.gov.pl)',
+    market: 'Польша',
+    homeUrl: 'https://oferty.praca.gov.pl/portal/lista-ofert',
+    refreshMinutes: 60,
+    plan: cbopPlan,
+  }),
+  platform({
+    id: 'saramin',
+    name: 'Saramin',
+    market: 'Южная Корея',
+    homeUrl: 'https://www.saramin.co.kr/',
+    refreshMinutes: 60,
+    plan: saraminPlan,
+    // Две паузы по полсекунды на карточку: в шесть минут опроса помещается около 600.
+    limits: { maxDetails: 500 },
+  }),
+  platform({
+    id: 'catho',
+    name: 'Catho',
+    market: 'Бразилия',
+    homeUrl: 'https://www.catho.com.br/vagas/',
+    refreshMinutes: 60,
+    plan: cathoPlan,
+    limits: { maxDetails: 500 },
+  }),
+  platform({
+    id: 'jobkorea',
+    name: 'JobKorea',
+    market: 'Южная Корея',
+    homeUrl: 'https://www.jobkorea.co.kr/',
+    refreshMinutes: 60,
+    plan: jobkoreaPlan,
+    // Два запроса на вакансию, не чаще одного в секунду.
+    limits: { maxDetails: 150 },
   }),
 ] as const;
 
