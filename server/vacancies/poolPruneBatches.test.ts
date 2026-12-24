@@ -451,7 +451,7 @@ describe('cluster prune reads stale clusters by the freshness index (B759: 919 0
 });
 
 describe('B901: невиденные записи ищутся окнами по источникам', () => {
-  const known = Array.from({ length: 2_500 }, (_, index) => `src-company-site-c${index}`);
+  const known = Array.from({ length: 2_500 }, (_, index) => `ats-greenhouse-c${index}`);
 
   function seedUnseen(seed: DatabaseSync, sourceId: string, id: string): void {
     seedPool(seed, sourceId, 1, id);

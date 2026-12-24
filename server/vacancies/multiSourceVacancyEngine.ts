@@ -8,6 +8,7 @@ import type { CollectorWiring, PreparedReading } from './collectorIntake';
 import type { StoredResult } from './collectorResult';
 import { logGoneEvidence } from './goneEvidence';
 import { isCompanySite } from './companySitePage';
+import { closesByPageOnly, pageRemovalEnabled, strictClosureProbe } from './pageConfirmedRemoval';
 import { confirmsAlive, OPEN_PAGE_SAVE_EVERY_MS, type PageEvidence } from './pageGoneTrust';
 import { mixRereads, needsReread, pickRereads } from './onceReread';
 import { runStorePassSteps, type StorePassOptions } from './storePassSteps';
@@ -2610,7 +2611,8 @@ export class MultiSourceVacancyEngine {
     const known = this.pool.countListed?.(listed.map(({ id }) => id));
     logStaleIntake(source, fetched.length, listed.length, readingPartial);
     const replaceRefused = await this.replaceRefusal(source.id, listed, readingPartial);
-    const partial = readingPartial || replaceRefused !== undefined;
+    // B911: замены среза, а с ней DELETE без следа, у этих источников нет: снимает только страница.
+    const partial = readingPartial || replaceRefused !== undefined || closesByPageOnly(source.id);
     const changedExistingMembership =
       partial && hasChangedExistingMembership(this.pool, freshFetched);
 
@@ -2825,6 +2827,14 @@ export class MultiSourceVacancyEngine {
       : this.pool.countSourceSlice(sourceId);
   }
 
+  private detachExpired(links: readonly VacancyLink[]): void {
+    if (this.reclusterMode.mode === 'keyed') detachVacanciesByKeys(this.keyedStore(), links);
+    else {
+      this.handleExpiredVacancies(links.map((link) => link.id));
+      this.poolChangedSinceRecluster = true;
+    }
+  }
+
   private async replaceRefusal(
     sourceId: string,
     kept: readonly UnifiedVacancy[],
@@ -3033,11 +3043,14 @@ export class MultiSourceVacancyEngine {
     const links = this.pool.loadSourceLinks(sourceId);
     if (links.length === 0) return undefined;
 
+    // B911: у сайта компании переход на список не закрывает вакансию.
+    const byPage = closesByPageOnly(sourceId);
     const probed = await this.unlessStopped(
-      probeVacancyLinks(links, this.linkProbe, {
+      probeVacancyLinks(links, byPage ? strictClosureProbe(this.linkProbe) : this.linkProbe, {
         sample,
         nowMs,
         ...this.sourceEvidence(sourceId, nowMs),
+        ...(byPage && !pageRemovalEnabled() ? { mayRetire: () => false } : {}),
       }),
     );
     if (!probed) return undefined;
@@ -3086,13 +3099,7 @@ export class MultiSourceVacancyEngine {
     );
     if (!checked) return empty;
     const { goneLinks, ...report } = checked;
-    if (goneLinks.length > 0) {
-      if (this.reclusterMode.mode === 'keyed') detachVacanciesByKeys(this.keyedStore(), goneLinks);
-      else {
-        this.handleExpiredVacancies(goneLinks.map((link) => link.id));
-        this.poolChangedSinceRecluster = true;
-      }
-    }
+    if (goneLinks.length > 0) this.detachExpired(goneLinks);
     return report;
   }
 
