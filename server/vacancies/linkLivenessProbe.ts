@@ -46,6 +46,8 @@ function redirectsToList(url: string, location: string): boolean {
     if (keepsPostingId(from, to)) return false;
     const target = to.pathname.replace(/\/+$/u, '');
     const origin = from.pathname.replace(/\/+$/u, '');
+    // Catho закрытую уводит только на список вакансий: главная и вход — не закрытие.
+    if (to.host === 'www.catho.com.br' && !target.startsWith('/vagas')) return false;
     return target === '' || (target.length < origin.length && origin.startsWith(`${target}/`));
   } catch {
     return false;
@@ -432,7 +434,7 @@ export function createHttpLinkProbe(options: HttpLinkProbeOptions = {}): LinkPro
       let refused: Response | undefined;
       // Карточка площадки на HEAD отвечает 405: сразу GET.
       const headWorks =
-      !options.getOnly && !platformCardUrl(url) && !isPostingPage(url) && !saraminCard(url);
+        !options.getOnly && !platformCardUrl(url) && !isPostingPage(url) && !saraminCard(url);
       if (headWorks && !ATS_PAGE_HOST.test(new URL(url).hostname)) {
         const head = await ask(url, 'HEAD');
         if (!HEAD_NEEDS_PAGE.has(head.status)) return outcomeOf(head);

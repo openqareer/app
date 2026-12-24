@@ -3,7 +3,7 @@ import type { UnifiedVacancy } from '../../domain/unifiedVacancy';
 import { readSitemap } from '../freehire/sitemapJsonLdFeed';
 import type { FeedClient } from '../freehire/feedClient';
 import { fromIso } from '../jsonVacancyRecord';
-import { isCancelled, platformVacancy, worthDetail, type PlatformRecord } from './build';
+import { platformVacancy, silenceGuard, worthDetail, type PlatformRecord } from './build';
 import type { BuildEnv, PlatformPlan } from './partitionReader';
 
 /**
@@ -29,8 +29,6 @@ export interface SitemapSpec {
   readonly newestFirst?: boolean;
   /** Заголовок `Accept` для sitemap, когда без него площадка отвечает не XML. */
   readonly accept?: string;
-  /** Вакансию без текста дочитывает очередь текста: обход её страницу не переоткрывает. */
-  readonly queuedText?: boolean;
   readonly pageDelayMs: number;
   /** Приём берёт только недавние: старую страницу помнить и не открывать. */
   readonly skipOld?: boolean;
@@ -42,13 +40,14 @@ export interface SitemapSpec {
   ): Promise<PlatformRecord | undefined>;
 }
 
+interface Memo {
+  readonly nothing: Set<string>;
+  readonly guard: ReturnType<typeof silenceGuard>;
+}
+
 const PAGE = 100;
 /** Больше файлов вакансий в индексе — не та площадка, что мерили (Shine 19, XING 10). */
 const MAX_FILES = 100;
-const BLOCKED = /\b(403|429)\b/;
-/** Столько неответов подряд — площадка закрылась: дальше в неё не стучимся. */
-const MAX_SILENT = 5;
-
 const unzip = (bytes: Buffer): string =>
   bytes[0] === 0x1f && bytes[1] === 0x8b
     ? gunzipSync(bytes, { maxOutputLength: 64 << 20 }).toString('utf8')
@@ -75,30 +74,27 @@ async function open(
   spec: SitemapSpec,
   entry: SitemapEntry,
   env: BuildEnv,
-  memo: { readonly nothing: Set<string>; silent: number },
+  memo: Memo,
 ): Promise<UnifiedVacancy | undefined> {
   await env.client.pause(spec.pageDelayMs);
+  let row: PlatformRecord | undefined;
   try {
-    const row = await spec.read(env.client, entry, env.context.observedAt);
-    const vacancy = row ? platformVacancy(env, row) : undefined;
-    memo.silent = 0;
-    // Нечего брать или приём всё равно отсечёт по возрасту: заново не открывается.
-    if (spec.skipOld && (!vacancy || !worthDetail(vacancy.publishedAt))) memo.nothing.add(entry.id);
-    return vacancy;
+    row = await spec.read(env.client, entry, env.context.observedAt);
   } catch (error) {
     // Отказ площадки не маскируется под «вакансии нет»: опрос падает и повторит эту страницу.
-    memo.silent += 1;
-    const closed = BLOCKED.test(String(error)) || memo.silent >= MAX_SILENT;
-    if (closed) memo.silent = 0;
-    if (isCancelled(error) || closed) throw error;
-    env.detailFailed();
-    return undefined;
+    return memo.guard.failed(error, env.detailFailed);
   }
+  memo.guard.answered();
+  // Без полного текста вакансия не берётся: страница прочитана, заново не открывается.
+  const vacancy = row?.full ? platformVacancy(env, row) : undefined;
+  const old = spec.skipOld && (!vacancy || !worthDetail(vacancy.publishedAt));
+  if (old || (row && !row.full)) memo.nothing.add(entry.id);
+  return vacancy;
 }
 
 export function sitemapPlan(spec: SitemapSpec): PlatformPlan<string, SitemapEntry> {
   let cache: { url: string; items: SitemapEntry[] } | undefined;
-  const memo = { nothing: new Set<string>(), silent: 0 };
+  const memo: Memo = { nothing: new Set<string>(), guard: silenceGuard() };
   return {
     roots: () => [...spec.roots].reverse(),
     // Закрытая вакансия остаётся в sitemap, поэтому обход по списку не снимает и не продлевает:
@@ -136,7 +132,7 @@ export function sitemapPlan(spec: SitemapSpec): PlatformPlan<string, SitemapEntr
     },
     async build(entry, env) {
       const known = env.known(entry.id);
-      if (known && (known.fullDescription || spec.queuedText)) return undefined;
+      if (known?.fullDescription) return undefined;
       if (memo.nothing.has(entry.id)) return undefined;
       if (spec.datedEntries && entry.lastmod && !worthDetail(fromIso(entry.lastmod)))
         return undefined;

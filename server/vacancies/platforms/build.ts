@@ -71,3 +71,28 @@ export function platformVacancy(env: BuildEnv, row: PlatformRecord): UnifiedVaca
   });
   return isUsableVacancy(vacancy) ? vacancy : undefined;
 }
+
+/** Столько неответов подряд — площадка закрылась: дальше в неё не стучимся. */
+const MAX_SILENT = 5;
+const BLOCKED = /\b(403|429)\b/;
+
+/**
+ * Неответ страницы вакансии: запись не берётся и прочтётся в следующем обходе. Отказ площадки и
+ * неответы подряд роняют опрос.
+ */
+export function silenceGuard() {
+  let silent = 0;
+  return {
+    answered(): void {
+      silent = 0;
+    },
+    failed(error: unknown, detailFailed: () => void): undefined {
+      silent += 1;
+      const closed = BLOCKED.test(String(error)) || silent >= MAX_SILENT;
+      if (closed) silent = 0;
+      if (isCancelled(error) || closed) throw error;
+      detailFailed();
+      return undefined;
+    },
+  };
+}

@@ -54,6 +54,16 @@ describe('закрытие по карточке', () => {
     expect((await judge(CATHO, 403)).verdict).toBe('unknown');
   });
 
+  it.each([
+    '/vagas/analista-senior/123/',
+    'https://seguro.catho.com.br/signin/',
+    '/login/?redirect=/vagas/analista/123/',
+    '/captcha/',
+    '/',
+  ])('Catho: переход на %s — не закрытие', async (location) => {
+    expect((await judge(CATHO, 302, '', location)).verdict).not.toBe('gone');
+  });
+
   it('JobKorea: 404 и надпись о закрытии — снята; прошедший срок и отказ — нет', async () => {
     const past = `<script type="application/ld+json">${JSON.stringify({
       '@type': 'JobPosting',

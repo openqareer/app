@@ -27,6 +27,10 @@ const offline = {
   getJson: async () => Promise.reject(new Error('offline')),
 } as unknown as FeedClient;
 
+/** Тело объявления там, где площадка отдаёт его отдельно: без него вакансия не берётся. */
+const TEXT = `<p>${'Duty of the role. '.repeat(20)}</p>`;
+const BODY = `<div class="user_content">${TEXT}</div><div id="detail-content">${TEXT}</div>`;
+
 const posting = (title: string) =>
   `<script type="application/ld+json">${JSON.stringify({
     '@type': 'JobPosting',
@@ -34,7 +38,7 @@ const posting = (title: string) =>
     hiringOrganization: { name: COMPANY },
     description: `${title} description`,
     datePosted: new Date().toISOString(),
-  })}</script>`;
+  })}</script>${BODY}`;
 
 type Case = readonly [string, PlatformPlan<never, unknown>, (n: number) => unknown];
 

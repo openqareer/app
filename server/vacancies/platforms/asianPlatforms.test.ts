@@ -91,7 +91,7 @@ describe('Saramin', () => {
   const listing = `<div id="default_list_wrap"><span class="total_count"><em>2</em>건</span>${card('11')}${card('12')}</div>`;
   const empty = '<div id="default_list_wrap"><div class="info_empty"></div></div>';
 
-  it('берёт тело из view-detail; картинка без текста остаётся без полного текста', async () => {
+  it('берёт тело из view-detail; объявление картинкой не берёт и заново не открывает', async () => {
     const { asked, result } = read(saraminPlan, {
       'cat_mcls=2&': listing,
       'rec_idx=11': `<div class="user_content"><p>${LONG}</p></div><script>x</script>`,
@@ -99,9 +99,26 @@ describe('Saramin', () => {
       'list/job-category': empty,
     });
     const { vacancies } = await result;
-    expect(vacancies.map((v) => v.fullDescription)).toEqual([LONG, undefined]);
+    expect(vacancies.map((v) => v.fullDescription)).toEqual([LONG]);
     expect(vacancies[0]?.url).toBe('https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=11');
     expect(asked.some((r) => r.url.includes('relay/view?'))).toBe(false);
+
+    const again = read(saraminPlan, { 'cat_mcls=2&': listing, 'list/job-category': empty });
+    await again.result;
+    expect(again.asked.some((r) => r.url.includes('rec_idx=12'))).toBe(false);
+  });
+
+  it('сбой сети: без текста не сохраняет, в следующем обходе читает снова', async () => {
+    const one = listing.replace(card('11') + card('12'), card('31'));
+    const failed = read(saraminPlan, { 'cat_mcls=2&': one, 'list/job-category': empty });
+    expect((await failed.result).vacancies).toEqual([]);
+
+    const retried = read(saraminPlan, {
+      'cat_mcls=2&': one,
+      'rec_idx=31': `<div class="user_content"><p>${LONG}</p></div>`,
+      'list/job-category': empty,
+    });
+    expect((await retried.result).vacancies[0]?.fullDescription).toBe(LONG);
   });
 
   it('перечень отрасли и адреса под картинкой не считается текстом объявления', () => {
@@ -131,6 +148,19 @@ describe('JobKorea', () => {
     });
     expect((await result).vacancies[0]?.fullDescription).toBe(LONG);
     expect(asked[0]?.accept).toBe('application/xml, text/xml');
+  });
+
+  it.each([
+    ['рамка не ответила', {}],
+    ['объявление картинкой', { Comt_Ifrm: '<div id="detail-content"><img src="a.png"></div>' }],
+  ])('%s — вакансию без текста не берёт', async (_name, frame) => {
+    const { result } = read(jobkoreaPlan, {
+      ...routes,
+      'agi/1.xml': routes['agi/1.xml'].replace('GI_Read/7', 'GI_Read/71'),
+      ...frame,
+      'GI_Read/71': posting(),
+    });
+    expect((await result).vacancies).toEqual([]);
   });
 
   it('после пяти неответов подряд бросает опрос, а не стучится дальше', async () => {

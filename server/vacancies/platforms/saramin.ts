@@ -1,5 +1,5 @@
 import { htmlToFeedText } from '../../connectors/feedText';
-import { isCancelled, platformVacancy, sections } from './build';
+import { platformVacancy, sections, silenceGuard } from './build';
 import type { PlatformPlan } from './partitionReader';
 
 /**
@@ -63,6 +63,9 @@ export function saraminText(page: string): string {
   return own.trim().length >= MIN_TEXT ? body : '';
 }
 
+const textless = new Set<string>();
+const guard = silenceGuard();
+
 export const saraminPlan: PlatformPlan<number, SaraminCard> = {
   // Отсутствие в рубрике не подтверждение: закрытие называет только карточка.
   dropsByWalk: false,
@@ -84,11 +87,10 @@ export const saraminPlan: PlatformPlan<number, SaraminCard> = {
     return { items, total, more: items.length === PAGE };
   },
   async build(card, env) {
-    if (!card.id || !card.title || !card.company) return undefined;
+    if (!card.id || !card.title || !card.company || textless.has(card.id)) return undefined;
     const known = env.known(card.id);
     let full = known?.fullDescription;
-    // Уже взятую без текста дочитывает и помечает очередь текста, обход её не переоткрывает.
-    if (!known) {
+    if (!full) {
       if (!env.takeDetail()) return 'defer';
       await env.client.pause(PAUSE_MS);
       try {
@@ -97,8 +99,13 @@ export const saraminPlan: PlatformPlan<number, SaraminCard> = {
         );
         full = saraminText(page) || undefined;
       } catch (error) {
-        if (isCancelled(error)) throw error;
-        env.detailFailed();
+        return guard.failed(error, env.detailFailed);
+      }
+      guard.answered();
+      // Объявление картинкой: без текста не берётся и заново не открывается.
+      if (!full) {
+        textless.add(card.id);
+        return undefined;
       }
     }
     return platformVacancy(env, {

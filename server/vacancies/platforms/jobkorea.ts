@@ -1,5 +1,4 @@
 import { htmlToFeedText } from '../../connectors/feedText';
-import { isCancelled } from './build';
 import { saysClosed } from './cardProbe';
 import { postingRecord } from './postingPage';
 import { sitemapPlan, type SitemapSpec } from './sitemapPlan';
@@ -31,7 +30,6 @@ export const JOBKOREA: SitemapSpec = {
   file: /\/content\/sitemapindex\/agi\/[^/]+\.xml$/,
   vacancy: /^https:\/\/www\.jobkorea\.co\.kr\/Recruit\/GI_Read\/(\d+)\/?$/,
   accept: 'application/xml, text/xml',
-  queuedText: true,
   skipOld: true,
   pageDelayMs: PAUSE_MS,
   async read(client, entry, observedAt) {
@@ -40,12 +38,8 @@ export const JOBKOREA: SitemapSpec = {
     // Закрытая отдаётся с разметкой и без срока: берётся по надписи.
     if (!row || saysClosed(entry.url, page)) return undefined;
     await client.pause(PAUSE_MS);
-    let body = '';
-    try {
-      body = jobkoreaText(await client.getText(jobkoreaBodyUrl(entry.id)));
-    } catch (error) {
-      if (isCancelled(error)) throw error;
-    }
+    // Сбой здесь не даёт сохранить вакансию без текста: она прочтётся в следующем обходе.
+    const body = jobkoreaText(await client.getText(jobkoreaBodyUrl(entry.id)));
     // Разметка несёт краткую сводку, полный текст — только в рамке.
     return { ...row, summary: row.full ?? row.title, full: body || undefined };
   },
