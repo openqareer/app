@@ -1,9 +1,19 @@
 import { z } from 'zod';
 import { namedEmployerOrNone } from '../../shared/privateEmployer';
 import type { CandidateLetterSource, LetterSource } from '../domain/letterBasis';
+import { unbackedLetterNumbers } from '../domain/letterModelGate';
+import { withoutResidence } from '../domain/letterResidence';
 import type { RouteDeps } from './deps';
 import { letterVacancyTexts } from './letterDraftRoutes';
-import { candidateLetterSource, currentLetterResume, letterSource, type LetterCheck } from './readyLetter';
+import {
+  candidateLetterSource,
+  currentLetterResume,
+  letterHolds,
+  letterSource,
+  readyLetterKey,
+  type LetterCheck,
+  type ReadyLetterDeps,
+} from './readyLetter';
 
 /** Что просит экран письма. */
 export const vacancyPitchInputSchema = z
@@ -111,6 +121,24 @@ function currentSource(
     deps.multiSourceEngine.getVacancy?.(sourceId),
   );
   return letterSource(candidate, vacancy);
+}
+
+/**
+ * B952: письмо, одобренное правилом, верно прямо перед отправкой. Его основа — имя, вакансия и строки —
+ * сверяется, как на экране письма; у текста, для которого она не записана, — числа.
+ */
+export function isQueuedLetterTrue(
+  deps: ReadyLetterDeps,
+  candidateId: string,
+  vacancyId: string,
+  letterText: string,
+): boolean {
+  const source = currentSource(deps, currentCandidateSource(deps, candidateId), vacancyId, {});
+  const vacancyTexts = letterVacancyTexts(deps, vacancyId);
+  const key = readyLetterKey(vacancyId, {});
+  const written = key ? deps.letterTexts.read(candidateId, key) : null;
+  if (written?.body === withoutResidence(letterText)) return letterHolds(written.data, source, vacancyTexts);
+  return unbackedLetterNumbers(letterText, source.lines, vacancyTexts).length === 0;
 }
 
 /** Чем сверяются письма кандидата: профиль и резюме читаются один раз на все вакансии. */

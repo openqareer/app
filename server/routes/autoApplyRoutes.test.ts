@@ -28,12 +28,16 @@ function clusterOf(id: string) {
   return { ...cluster, primaryUrl: HH_URL, sources: [{ sourceId: 'hh', sourceType: 'hh', sourceUrl: HH_URL }] };
 }
 
-async function setup(options: { readonly usernames?: readonly string[]; readonly plan?: 'enterprise' | 'pro'; readonly mandate?: string | boolean } = {}) {
+async function setup(options: { readonly usernames?: readonly string[]; readonly plan?: 'enterprise' | 'pro'; readonly mandate?: string | boolean; readonly letter?: string } = {}) {
   const harness = await createB640Harness({
     pool: () => [],
     billing: true,
     autoApplyUsernames: options.usernames ?? ['flagged.test'],
-    engine: { getActiveCluster: (id: string) => clusterOf(id), getVacancy: () => undefined },
+    engine: {
+      getActiveCluster: (id: string) => clusterOf(id), getVacancy: () => undefined,
+      loadVacancyDescription: async () => ({ status: 'not_found' }),
+    },
+    ...(options.letter ? { coverLetterWriter: { writeCoverLetter: async () => ({ body: options.letter!, stage: 'openai:gpt-test' }) } } : {}),
   });
   closers.push(harness.close);
   const database = new DatabaseSync(harness.databasePath);
@@ -82,7 +86,7 @@ async function setup(options: { readonly usernames?: readonly string[]; readonly
     {
       clusterId: 'c1', applicationId: card.id, platform: 'hh', title: 'Инженер данных', role: 'Инженер данных',
       company: 'Ромашка', targetUrl: HH_URL, requirements: { matched: 3, total: 4 }, letterText: 'Письмо',
-      materials: [], ruleKey: autoApplyRuleKey(ROLES),
+      materials: [], ruleKey: autoApplyRuleKey(ROLES), fit: 90,
     },
     'today',
     false,
@@ -459,5 +463,73 @@ describe('автоотклики приложению', () => {
     expect(Date.parse(early.nextCheckAt)).toBeGreaterThan(Date.now());
     h.passPause();
     expect((await h.claim()).task).toMatchObject({ letter: 'Моё исправленное письмо' });
+  });
+});
+
+describe('B952: письмо сверяется с профилем перед самой выдачей', () => {
+  const NUMBER = 'Сократил ошибки на складе на 47% за год.';
+  const WORDS = 'Наладил приёмку хрупких грузов на складе.';
+
+  /** Письмо собрано экраном и стоит в очереди; строка о месте лежит в памяти и после его удаления. */
+  async function stand(line: string, by: 'automatic_consent' | 'candidate') {
+    const h = await setup({ letter: `Добрый день. ${line} Готов обсудить задачи. Резюме приложено.` });
+    seedResume(h.candidates, h.candidateId, 'Инженер данных', ['Собрал хранилище на 12 источников']);
+    h.candidates.addManualExperienceFact(h.candidateId, 'old-line', line);
+    const { rules } = h.repository.getSettings(h.candidateId);
+    h.repository.acceptConsent(h.candidateId, 'automatic_submission', 'B452-1', 'automatic_submission');
+    h.repository.saveSettings(h.candidateId, { enabled: true, mode: 'automatic', rules });
+    const pitch = await h.post('/api/v1/candidate/vacancies/c1/pitch', {}, 'flagged.test');
+    const letter = pitch.json().data.emailPitch.body as string;
+    expect(letter).toContain(line);
+    h.repository.replaceLetter(h.candidateId, 'c1', letter, true);
+    const at = new Date(Date.now() - 20 * 60_000).toISOString();
+    h.repository.transitionQueueItem(h.candidateId, h.item.id, 'approve', at, by);
+    h.passPause();
+    const removePlace = () =>
+      h.candidates.profileChangeLog.record({
+        id: 'gone', candidateId: h.candidateId, actor: 'candidate', section: 'experience', itemId: 'south',
+        label: 'Кладовщик · Склад Юг', applied: '', commandId: null,
+        previous: JSON.stringify({ id: 'south', bulletMemoryIds: ['old-line'] }),
+        createdAt: '2026-12-01T10:00:00.000Z',
+      });
+    const status = () => h.repository.getQueueItem(h.candidateId, h.item.id)?.status;
+    return { ...h, letter, removePlace, status };
+  }
+
+  it.each([['с числом', NUMBER], ['без чисел', WORDS]])(
+    'место удалено, в письме его строка %s: по правилу отклик не выдаётся и ждёт одобрения',
+    async (_name, line) => {
+      const h = await stand(line, 'automatic_consent');
+      h.removePlace();
+      expect(h.candidates.getSnapshot(h.candidateId).memory.map(({ id }) => id)).toContain('old-line');
+      expect((await h.claim()).task).toBeNull();
+      expect(h.status()).toBe('pending_approval');
+    },
+  );
+
+  it('место удалили, когда отклик уже у приложения: перед нажатием он останавливается', async () => {
+    const h = await stand(WORDS, 'automatic_consent');
+    const { task, claimId } = await h.claim();
+    const mayPress = async () => (await h.post(checkUrl(task.taskId), { claimId }, 'flagged.test')).json().data;
+    expect(await mayPress()).toEqual({ send: true });
+    h.removePlace();
+    expect(await mayPress()).toEqual({ send: false });
+  });
+
+  it.each([NUMBER, WORDS])('профиль и вакансия прежние: отклик по правилу уходит с этим письмом', async (line) => {
+    const h = await stand(line, 'automatic_consent');
+    expect((await h.claim()).task).toMatchObject({ letter: h.letter });
+  });
+
+  it('в профиле изменилось то, чего в письме нет: отклик уходит', async () => {
+    const h = await stand(WORDS, 'automatic_consent');
+    h.candidates.addManualExperienceFact(h.candidateId, 'new-line', 'Окончил курс по финансам.');
+    expect((await h.claim()).task).toMatchObject({ letter: h.letter });
+  });
+
+  it('письмо одобрил сам кандидат: удалённое место его не останавливает', async () => {
+    const h = await stand(NUMBER, 'candidate');
+    h.removePlace();
+    expect((await h.claim()).task).toMatchObject({ letter: h.letter });
   });
 });

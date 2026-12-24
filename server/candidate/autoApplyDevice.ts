@@ -83,7 +83,7 @@ export interface AutoApplyPorts extends AutoApplyLanePorts {
   readonly vacancyUrls?: (item: CandidateAutomationQueueItem) => readonly string[];
   /** Вакансия открыта и по этому адресу по-прежнему она. */
   readonly isOpenVacancy: (item: CandidateAutomationQueueItem) => boolean;
-  /** Числа письма по-прежнему есть в профиле кандидата. */
+  /** То, на чём стоит письмо, в профиле и вакансии по-прежнему есть. */
   readonly isLetterTrue?: (item: CandidateAutomationQueueItem) => boolean;
   /** Площадка держит отклик: карточка переходит в «Отправлен». */
   readonly markApplied: (candidateId: string, item: CandidateAutomationQueueItem, now: Date) => void;

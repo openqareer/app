@@ -18,8 +18,8 @@ import type {
 } from '../candidate/sqliteCandidateAutomationRepository';
 import { SqliteHhRaiseRepository } from '../candidate/sqliteHhRaiseRepository';
 import { SqliteHhSessionRepository } from '../candidate/sqliteHhSessionRepository';
+import { SqliteLetterTextRepository } from '../candidate/sqliteLetterTextRepository';
 import { SqliteResumeEditChoicesRepository } from '../candidate/sqliteResumeEditChoicesRepository';
-import { letterFactSource, letterFreshness } from '../domain/letterFreshness';
 import { resolvePoolVacancyCluster } from '../vacancies/poolVacancyCluster';
 import { resolveVacancyApplyTarget } from '../vacancies/vacancyApplyTarget';
 import { sameVacancyTitle } from '../vacancies/vacancyIdentity';
@@ -27,7 +27,7 @@ import { autoApplyResume } from './autoApplyResume';
 import { hhSessionExpiry } from './b640HhSessionState';
 import type { RouteDeps } from './deps';
 import { billingFor, storedPlan } from './helpers';
-import { letterVacancyTexts } from './letterDraftRoutes';
+import { isQueuedLetterTrue } from './letterVacancy';
 import { resumesForVacancy } from './hhVacancyResume';
 
 const QUOTA = 'auto_applications';
@@ -85,6 +85,7 @@ export interface AutoApplyStores {
   readonly hh: SqliteHhSessionRepository;
   readonly raise: SqliteHhRaiseRepository;
   readonly resumeEdits: SqliteResumeEditChoicesRepository;
+  readonly letterTexts: SqliteLetterTextRepository;
 }
 
 export function openAutoApplyStores(app: FastifyInstance, deps: RouteDeps): AutoApplyStores {
@@ -94,6 +95,7 @@ export function openAutoApplyStores(app: FastifyInstance, deps: RouteDeps): Auto
     hh: new SqliteHhSessionRepository(options),
     raise: new SqliteHhRaiseRepository(options),
     resumeEdits: new SqliteResumeEditChoicesRepository(database, deps.config.dataEncryptionKey),
+    letterTexts: new SqliteLetterTextRepository(database, deps.config.dataEncryptionKey),
   };
   app.addHook('onClose', async () => {
     stores.hh.close();
@@ -107,7 +109,7 @@ export function createAutoApplyPorts(
   deps: RouteDeps,
   repository: SqliteCandidateAutomationRepository,
   actions: SqliteCandidateActionRepository,
-  { hh, raise, resumeEdits }: AutoApplyStores,
+  { hh, raise, resumeEdits, letterTexts }: AutoApplyStores,
 ): AutoApplyPorts {
   return {
     repository,
@@ -115,11 +117,8 @@ export function createAutoApplyPorts(
     hh,
     plan: (candidateId) => planOf(deps, candidateId),
     refund: (candidateId, unitKey) => void deps.billingRepository?.releaseQuota(candidateId, QUOTA, unitKey),
-    isLetterTrue: ({ candidateId, payload }) => {
-      const facts = letterFactSource(deps.candidateStore.getSnapshot(candidateId));
-      const texts = letterVacancyTexts(deps, payload.clusterId);
-      return !letterFreshness(facts, payload.letterText, texts, null).factsChanged;
-    },
+    isLetterTrue: ({ candidateId, payload }) =>
+      isQueuedLetterTrue({ ...deps, letterTexts }, candidateId, payload.clusterId, payload.letterText),
     hasMandate: (candidateId) => hasAutoApplyMandate(deps.capabilityConsentStore, candidateId),
     isSignedOut: (candidateId) => hhSessionExpiry(raise, hh, candidateId).expired,
     applications: (candidateId) => deps.candidateStore.listApplications(candidateId),
