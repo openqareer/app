@@ -1,59 +1,33 @@
 import { namesPlace } from './letterPlaces';
+import {
+  CAPITALISED,
+  continuesClaim,
+  isBareBase,
+  isBareLive,
+  isOwnClaim,
+  isPlaceLabel,
+} from './letterResidenceClaims';
 
 /**
  * B946, решение владельца 24.12: письмо не говорит, где кандидат живёт, откуда и в каком формате работает,
  * есть ли у него право на работу. Такие слова убираются из текста, отклик из-за них не останавливается.
- * Города и страны в опыте («Fishance в Малайзии», «a factory located in Penang») остаются.
+ * Опыт остаётся: визы сотрудников, удалённые команды, заводы и офисы в других городах.
  */
 
-const NOT_LETTER_BEFORE = String.raw`(?<!\p{L})`;
-const NOT_LETTER_AFTER = String.raw`(?!\p{L})`;
-const PLACE_NAME = String.raw`(?:the\s+)?\p{Lu}[\p{L}.'’-]*(?:\s+\p{Lu}[\p{L}'’-]*)*(?:,\s+\p{Lu}[\p{L}'’-]+(?:\s+\p{Lu}[\p{L}'’-]+)*)?`;
-
-const RU_FORMAT = String.raw`(?:удал[её]нно|дистанционно|гибридно|на\s+удал[её]нке|(?:в|из)\s+офис\p{L}*|из\s+дома|(?:удал[её]нн|дистанционн|гибридн|офисн)\p{L}*\s+(?:работ|формат|режим|занятост)\p{L}*)`;
-const EN_FORMAT = String.raw`(?:remote(?:ly)?|hybrid|on-?site|in[ -]office|from home)(?=\s*(?:[.,;!)]|$)|\s+(?:or|and|from|for|in|if|work|roles?|positions?|format|basis|setup|jobs?|opportunit|arrangement))`;
-
-/** Части фразы, которые целиком о месте жительства, формате работы или праве на работу. */
-const CLAIMS: readonly RegExp[] = [
-  new RegExp(`${NOT_LETTER_BEFORE}(?:живу|проживаю|базируюсь)${NOT_LETTER_AFTER}`, 'iu'),
-  /(?<!\p{L})[Нн]ахожусь\s+(?:\p{Ll}+\s+)?(?:в|во|на)\s+(?:г\.\s*|город\p{L}*\s+)?\p{Lu}/u,
-  /(?<!\p{L})(?:место\s+жительства|город\s+проживания|мой\s+город)(?!\p{L})/iu,
-  /(?<!\p{L})(?:[Рр]аботаю|[Пп]ишу)\s+(?:\p{Ll}+\s+)?из\s+(?:г\.\s*)?\p{Lu}/u,
-  new RegExp(`${NOT_LETTER_BEFORE}работаю\\s+(?:\\p{L}+\\s+)?${RU_FORMAT}`, 'iu'),
-  new RegExp(
-    `${NOT_LETTER_BEFORE}(?:готов\\p{L}*|могу|хочу|хотел\\p{L}*|планирую|предпочитаю)\\s+(?:\\p{L}+\\s+)?работать\\s+(?:как\\s+)?${RU_FORMAT}`,
-    'iu',
-  ),
-  new RegExp(
-    `${NOT_LETTER_BEFORE}(?:готов\\p{L}*\\s+к|открыт\\p{L}*\\s+к|рассматриваю|предпочитаю|ищу|интересует|подходит)\\s+(?:\\p{L}+\\s+)?${RU_FORMAT}`,
-    'iu',
-  ),
-  /^\s*(?:(?:мой\s+)?часовой\s+пояс|(?:my\s+)?time\s?zone)(?!\p{L})/iu,
-  /\bI(?:\s+am|['’]m)?\s+(?:(?:currently|now|also|presently|permanently)\s+)?(?:live|living|reside|residing|based|located)\s+(?:in|out of|near|between)\b/iu,
-  /^\s*(?:(?:am|and|currently|now)\s+)*(?:living|residing|live|reside|based|located)\s+(?:in|out of)\s+(?:the\s+)?\p{Lu}/u,
-  /\b(?:my\s+(?:home|base)\s+is\s+in|I\s+am\s+a\s+resident\s+of|resident\s+of)\b/iu,
-  new RegExp(
-    `^\\s*(?:and\\s+)?(?:I\\s+|I['’]m\\s+|am\\s+)?(?:am\\s+)?(?:(?:currently|now|can|also|already)\\s+)*work(?:ing)?\\s+(?:(?:fully|entirely|100%)\\s+)?${EN_FORMAT}`,
-    'iu',
-  ),
-  new RegExp(
-    `\\b(?:open|available|ready|able|willing|happy|prefer|looking|comfortable)\\b[^,.;]*\\b${EN_FORMAT}`,
-    'iu',
-  ),
-  /authori[sz]ed to work|right to work|eligible to work|work (?:permit|authori[sz]ation|visa)|visa sponsorship|residence (?:permit|visa)|golden visa|прав\p{L}* на работу|разрешени\p{L}* на работу|рабоч\p{L}* виз|вид\p{L}* на жительство/iu,
-];
-/** «Работаю в Дубае» — о кандидате, «Работаю в Малайзии директором Fishance» — опыт. */
-const WORKS_IN = /(?<!\p{L})[Рр]аботаю\s+(?:\p{Ll}+\s+)?в\s+(\p{Lu}[\p{L}\s-]*?)[\s.!…]*$/u;
-
+const PLACE_NAME = String.raw`(?:the\s+)?${CAPITALISED}(?:,\s+${CAPITALISED})?`;
 const ORGANISATION =
-  /\b(?:compan|firm|start-?up|group|team|business|client|customer|holding|plant|factory|office|provider|operator|bank|agency|manufacturer|retailer|vendor|distributor|employer|subsidiary|organi[sz]ation|enterprise|platform|project)\w*/iu;
+  /\b(?:compan|firm|start-?up|group|team|business|client|customer|holding|plant|factory|office|provider|operator|bank|agency|manufacturer|retailer|vendor|distributor|supplier|employer|subsidiary|organi[sz]ation|enterprise|platform|project|warehouse|hospital|clinic|school|store|shop)\w*/iu;
+/** «Team lead», «project manager» — должность, а не организация. */
+const JOB_TITLE =
+  /\b(?:team|project|product|group|office|platform|business|warehouse|store|shop|bank|client|customer)\s+(?=(?:lead|manager|director|head|developer|owner|engineer|analyst|executive|administrator|partner)\b)/giu;
+/** «Engineers based in Dubai» — о других людях. */
+const PEOPLE =
+  /\b(?!(?:operations|sales|logistics|analytics|systems|business|process)\b)[a-z]{3,}s\b/u;
 
-function claims(clause: string): boolean {
-  const worksIn = WORKS_IN.exec(clause)?.[1];
-  return (
-    CLAIMS.some((claim) => claim.test(clause)) || (worksIn !== undefined && namesPlace(worksIn))
-  );
-}
+const aboutOthers = (words: string) => {
+  const text = words.replace(JOB_TITLE, '');
+  return ORGANISATION.test(text) || PEOPLE.test(text);
+};
 
 function withArticle(article: string, rest: string): string {
   if (!/^an?$/iu.test(article)) return `${article} ${rest}`;
@@ -68,9 +42,13 @@ const upperFirst = (text: string) =>
   );
 
 const PLACE_BASED =
-  /^((?:.*?\b(?:I am|I['’]m|as)\s+(?:\p{L}+\s+){0,3}?)??)(?:(an?|the|your)\s+)?(\p{Lu}[\p{L}]*(?:[ -]\p{Lu}[\p{L}]*)*)-based,?\s+(.*)$/su;
+  /^((?:.*?\b(?:I am|I['’]m|[Aa]s)\s+(?:(?:currently|now|also)\s+)?)??)(?:(an?|the)\s+)?(\p{Lu}[\p{L}]*(?:[ -]\p{Lu}[\p{L}]*)*)-based,?\s+(.*)$/su;
 const LEADING_BASE = new RegExp(
   `^(?:(?:Currently|Now|Presently)\\s+)?(?:[Bb]ased|[Ll]ocated|[Ll]iving|[Rr]esiding)\\s+in\\s+${PLACE_NAME},\\s+(?=I\\b|I['’])`,
+  'u',
+);
+const BASED_WITH = new RegExp(
+  `^I(?:\\s+am|['’]m)\\s+(?:currently\\s+)?(?:based|located|living)\\s+in\\s+${PLACE_NAME},?\\s+with\\s+(?=\\d|over\\s|more\\s+than\\s)`,
   'u',
 );
 const SELF_BASED = new RegExp(
@@ -80,65 +58,101 @@ const SELF_BASED = new RegExp(
 
 /** Слова о месте внутри нужной фразы: «a Dubai-based COO with 15 years…» → «a COO with 15 years…». */
 function withoutInnerPlace(sentence: string): string {
-  const led = sentence.replace(LEADING_BASE, '');
+  const led = sentence.replace(LEADING_BASE, '').replace(BASED_WITH, 'I have ');
   const based = PLACE_BASED.exec(led);
   if (based) {
     const [, lead = '', article, place = '', rest = ''] = based;
-    const owner = rest.split(/\s+/u).slice(0, 4).join(' ');
-    if (namesPlace(place) && !ORGANISATION.test(owner)) {
+    const [head = ''] = rest.split(/\s(?:with|who|and)\s|[,.;]/u);
+    const owner = head.split(/\s+/u).slice(0, 4).join(' ');
+    if (namesPlace(place) && !aboutOthers(owner)) {
       return upperFirst(lead + (article ? withArticle(article, rest) : rest));
     }
   }
   const self = SELF_BASED.exec(led);
-  if (!self || ORGANISATION.test(self[2] ?? '')) return led;
+  if (!self || aboutOthers(self[2] ?? '')) return led;
   return `${self[1]}${self[2]}${self[3]}`;
 }
 
-/** Без этих слов продолжение фразы не стоит само: «живу в Дубае, поэтому…». */
-const CONNECTED =
-  /^(?:поэтому|потому|что|чтобы|где|откуда|а|но|так|благодаря|which|where|so|therefore|but|because|giving|allowing|making)(?!\p{L})/iu;
-const PREDICATE =
-  /(?<!\p{L})(?:\p{L}{2,}(?:ю|юсь|усь|[жчшщ]у|ил|ел|ёл|ал|ял|ила|ела|ала|яла|лся|лась)|веду|могу|хочу|буду|пишу|готов\p{L}*|I|I['’]\p{L}+|am|have|had|led|lead|built|build|run|ran|can|will|would|bring|manage|oversee|help|know|\p{L}{3,}ed)(?!\p{L})/u;
-const PLACE_LIKE = /^\s*(?:\p{Lu}[\p{L}'’-]*\s*)+[.!]?\s*$/u;
-const FORMAT_LIKE = /офис|гибрид|удал[её]н|дистанц|remote|office|hybrid|on-?site|home/iu;
+/** Продолжение целиком о месте: «…, что даёт удобный часовой пояс». */
+const EXPLAINS_CLAIM =
+  /^(?:что|чтобы|потому|благодаря|which|because|giving|allowing|making)(?!\p{L})/iu;
+/** Союз держался за убранную часть: «живу в Дубае, поэтому легко работаю с Азией». */
+const LINK_WORD = /^(?:поэтому|но|а|где|откуда|так\s+что|so|but|therefore|where)\s+/iu;
+const EN_VERB =
+  /^(?:(?:also|now|currently)\s+)?(?:am|have|had|led|lead|built|build|run|ran|can|will|would|bring|manage|oversee|help|know|work|speak|\p{L}{3,}ed)(?!\p{L})/u;
+const GERUNDS: Readonly<Record<string, string>> = {
+  working: 'work',
+  leading: 'lead',
+  managing: 'manage',
+  running: 'run',
+  building: 'build',
+  overseeing: 'oversee',
+  helping: 'help',
+  supporting: 'support',
+  advising: 'advise',
+  developing: 'develop',
+};
 const CLAUSE_BREAK = /(,\s+(?:и|and)\s+|[,;]\s+|\s+[—–]\s+|\s+(?:и|а также|and)\s+)/u;
 
-/** Хвост убранной части: её продолжение без своего сказуемого. */
-function belongsToRemoved(clause: string, link: string, hasKept: boolean): boolean {
-  if (CONNECTED.test(clause)) return true;
-  if (PREDICATE.test(clause)) return false;
-  return !hasKept || /\p{L}/u.test(link) || PLACE_LIKE.test(clause) || FORMAT_LIKE.test(clause);
+interface Clause {
+  readonly link: string;
+  readonly text: string;
+}
+
+function clausesOf(sentence: string): Clause[] {
+  const parts = sentence.split(CLAUSE_BREAK);
+  return parts.flatMap((text, index) =>
+    index % 2 === 1 ? [] : [{ link: index === 0 ? '' : (parts[index - 1] ?? ''), text }],
+  );
+}
+
+function isClaim(clauses: readonly Clause[], index: number): boolean {
+  const text = clauses[index]?.text ?? '';
+  const next = clauses[index + 1]?.text;
+  if (isOwnClaim(text)) return true;
+  if (isBareLive(text)) return next !== undefined && isOwnClaim(next);
+  if (!isBareBase(text)) return false;
+  // «Based in Moscow, open to relocation»: дальше речь о кандидате, а не о заводе.
+  if (index === 0) return next === undefined || continuesClaim(next) || /^\s*\d/u.test(next);
+  const first = clauses[0]?.text ?? '';
+  return index === 1 && /^I(?:\s+am|['’]m)\s+an?\s/u.test(first) && !aboutOthers(first);
+}
+
+/** Остаток английской фразы, потерявшей «I»: «lead a team» → «I lead a team». */
+function withSubject(text: string, link: string): string {
+  if (/^I(?!\p{L})/u.test(text)) return text;
+  const verb = GERUNDS[/^\p{L}+/u.exec(text)?.[0] ?? ''];
+  if (verb) return `I ${text.replace(/^\p{L}+/u, verb)}`;
+  if (EN_VERB.test(text) || (/and/u.test(link) && /^\p{Ll}/u.test(text))) return `I ${text}`;
+  return upperFirst(text);
 }
 
 function withoutClaimClauses(sentence: string): string {
-  const parts = sentence.split(CLAUSE_BREAK);
-  const kept: string[] = [];
-  let afterRemoved = false;
-  let changed = false;
-  for (let index = 0; index < parts.length; index += 2) {
-    const clause = parts[index] ?? '';
-    const link = index === 0 ? '' : (parts[index - 1] ?? '');
-    if (claims(clause) || (afterRemoved && belongsToRemoved(clause, link, kept.length > 0))) {
-      afterRemoved = true;
-      changed = true;
+  const clauses = clausesOf(sentence);
+  const kept: Clause[] = [];
+  let afterClaim = false;
+  for (const [index, clause] of clauses.entries()) {
+    if (isClaim(clauses, index)) {
+      afterClaim = true;
       continue;
     }
-    afterRemoved = false;
-    kept.push(kept.length === 0 ? clause : link + clause);
+    if (afterClaim && (EXPLAINS_CLAIM.test(clause.text) || continuesClaim(clause.text))) continue;
+    kept.push(afterClaim ? { ...clause, text: clause.text.replace(LINK_WORD, '') } : clause);
+    afterClaim = false;
   }
-  if (!changed) return sentence;
-  const text = kept.join('').trim();
-  if (!text) return '';
-  const lostSubject = /^\s*I\b/u.test(parts[0] ?? '') && !/^I\b/u.test(text);
-  // «I live in Dubai, working with…»: без начала остаток не фраза.
-  if (lostSubject && /^\p{L}+ing(?!\p{L})/u.test(text)) return '';
-  const end = /[.!?…]$/u.test(text) ? '' : (/[.!?…]+\s*$/u.exec(sentence)?.[0].trim() ?? '');
-  return (lostSubject ? `I ${text}` : upperFirst(text)) + end;
+  if (kept.length === clauses.length) return sentence;
+  const text = kept
+    .map(({ link, text: part }, index) => (index === 0 ? part : link + part))
+    .join('')
+    .trim();
+  if (!/[\p{L}\d]/u.test(text)) return '';
+  const lostSubject = /^\s*I(?!\p{L})/u.test(sentence) && kept[0] !== clauses[0];
+  const end = /[.!?…]$/u.test(text) ? '' : (/[.!?…]{1,3}$/u.exec(sentence.trimEnd())?.[0] ?? '');
+  return (lostSubject ? withSubject(text, kept[0]?.link ?? '') : upperFirst(text)) + end;
 }
 
 function cleanSentence(sentence: string): string {
-  const inner = withoutInnerPlace(sentence);
-  return withoutClaimClauses(inner);
+  return isPlaceLabel(sentence) ? '' : withoutClaimClauses(withoutInnerPlace(sentence));
 }
 
 /** Граница фразы; после «г.» и «ул.» фраза продолжается. */
