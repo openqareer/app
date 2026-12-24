@@ -17,14 +17,14 @@ describe('waitingLabel', () => {
     ).toEqual({ text: 'Соберите письмо', on: 'you' });
   });
 
-  it('names an overdue follow-up as stale', () => {
+  it('says «Без ответа» and asks for nothing from day 14 (B942)', () => {
     expect(
       waitingLabel({
         ...base,
-        whoseTurn: 'candidate',
-        followUp: { dueAt: '2026-09-01', urgency: 'stale', source: 'standard_schedule', daysSinceContact: 12 },
-      }).text,
-    ).toBe('Напоминание компании просрочено');
+        whoseTurn: 'company',
+        followUp: { dueAt: '2026-09-01', urgency: 'stale', source: 'standard_schedule', daysSinceContact: 85 },
+      }),
+    ).toEqual({ text: 'Без ответа', on: 'them' });
   });
 
   it('shows calendar days once a follow-up is due', () => {

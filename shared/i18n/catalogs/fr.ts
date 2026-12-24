@@ -4936,7 +4936,7 @@
 "Что написали":["Ce qu’ils ont écrit"],\
 "SHA-256 политики: {hash}":["SHA-256 de la politique : ",["hash"]],\
 "Ещё {count, plural, one {# событие} few {# события} many {# событий} other {# события}}":[["count","plural",{"one":["#"," événement de plus"],"other":["#"," événements de plus"]}]],\
-"Ждём ответа «{company}». Если компания промолчит 5 дней, подготовим письмо-напоминание.":["En attente d’une réponse de ",["company"],". S’il n’y en a pas sous 5 jours, nous rédigerons une relance."],\
+"Ждём ответа «{company}».":["En attente d’une réponse de « ",["company"]," »."],\
 "Команда: {command}":["Commande : ",["command"]],\
 "Напоминание":["Rappel"],\
 "Не доставлен · {failure}":["Non remis · ",["failure"]],\
@@ -5054,6 +5054,7 @@
 "Сайт компании":["Site de l’entreprise"],\
 "{count, plural, one {# вопрос} few {# вопроса} many {# вопросов} other {# вопроса}} без ответа":[["count","plural",{"one":["#"," question sans réponse"],"other":["#"," questions sans réponse"]}]],\
 "анкета в чате hh.ru":["questionnaire dans le chat hh.ru"],\
+"без ответа":["sans réponse"],\
 "Без ответа":["Sans réponse"],\
 "Был оффер":["Proposition d’embauche reçue"],\
 "Было интервью":["Entretien passé"],\

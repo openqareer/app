@@ -513,3 +513,15 @@ describe('B702 part 2: the stored ids of a candidate survive the process', () =>
     database.close();
   });
 });
+
+describe('the percent of one vacancy (B942)', () => {
+  it('reads the last counted percent, and null when the vacancy was never counted', () => {
+    const { database, store } = setup();
+    const row = input();
+    store.putCache(row, evaluateVacancyFit(row, now), now);
+    expect(store.latestPercent('candidate-a', 'vacancy')).toBe(100);
+    expect(store.latestPercent('candidate-a', 'other')).toBeNull();
+    expect(store.latestPercent('candidate-b', 'vacancy')).toBeNull();
+    database.close();
+  });
+});

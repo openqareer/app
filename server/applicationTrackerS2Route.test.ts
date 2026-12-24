@@ -160,7 +160,6 @@ describe('applications route · S2 materials/interviews/offer/events', () => {
     });
     const initialDueAt = before.json().data.find((entry: { id: string }) => entry.id === id)
       .followUp.dueAt as string;
-    const secondReminderDueAt = new Date(Date.parse(initialDueAt) + 3 * 86_400_000).toISOString();
     const response = await app.inject({
       method: 'POST',
       url: `${APPLICATIONS_URL}/${id}/events`,
@@ -171,7 +170,8 @@ describe('applications route · S2 materials/interviews/offer/events', () => {
     expect(response.json().data.stage).toBe('applied');
     expect(response.json().data.followUp).toMatchObject({
       source: 'standard_schedule',
-      dueAt: secondReminderDueAt,
+      dueAt: initialDueAt,
+      urgency: 'sent',
     });
 
     const other = candidateStore.createCandidate({ dataClass: 'synthetic', locale: 'ru-RU' });

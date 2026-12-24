@@ -4,12 +4,14 @@
  * The server and the client share the UTC calendar-day schedule so
  * "Сегодня" (S4) and the tracker card (S3) never disagree.
  *
- * Reminders fall on calendar days 5 and 8; the status becomes stale on day 14.
- * A company-provided deadline still takes precedence.
+ * B942: one reminder, only on calendar days 5 to 8; from day 14 the application is
+ * without reply (`stale`) and asks for nothing. A company-provided deadline still
+ * takes precedence until two weeks after it has passed.
  */
 
 export type ApplicationProcessProfile = 'standard' | 'executive';
-export type FollowUpUrgency = 'upcoming' | 'due' | 'overdue' | 'stale' | 'sent';
+/** `passed` — the reminder window is over or there is nothing to remind about; just waiting. */
+export type FollowUpUrgency = 'upcoming' | 'due' | 'passed' | 'overdue' | 'stale' | 'sent';
 export type FollowUpSource = 'company_deadline' | 'standard_schedule';
 
 export interface FollowUpInput {
@@ -18,6 +20,8 @@ export interface FollowUpInput {
   readonly appliedAt: string;
   /** Last of: applied, follow-up sent, company response — used for silence copy. */
   readonly lastContactAt: string;
+  /** Last move to applied or company reply; the schedule runs from it, else from `appliedAt`. */
+  readonly silentSince?: string | null;
   /** Number of scheduled reminders already marked sent. */
   readonly remindersSent?: number;
   /** The deadline the company itself promised. Always wins over the formula. */
@@ -34,9 +38,9 @@ export interface FollowUpStatus {
   readonly daysSinceContact: number;
 }
 
-const STANDARD_FIRST_REMINDER_DAYS = 5;
-const STANDARD_SECOND_REMINDER_DAYS = 8;
-const STANDARD_STALE_AFTER_DAYS = 14;
+const REMINDER_FIRST_DAY = 5;
+const REMINDER_LAST_DAY = 8;
+const STALE_AFTER_DAYS = 14;
 
 /** Local calendar date (midnight UTC of the shifted instant) as epoch days. */
 function localDayIndex(iso: string, timezoneOffsetMinutes: number): number {
@@ -102,32 +106,32 @@ function addUtcCalendarDays(fromIso: string, days: number): string {
   return utcDayToIso(utcDayIndex(fromIso) + days);
 }
 
-function urgencyFromDeadline(now: string, dueAt: string): Exclude<FollowUpUrgency, 'stale' | 'sent'> {
+function urgencyFromDeadline(now: string, dueAt: string): 'upcoming' | 'due' | 'overdue' | 'stale' {
   const today = utcDayIndex(now);
   const dueDay = utcDayIndex(dueAt);
   if (today < dueDay) return 'upcoming';
-  return today === dueDay ? 'due' : 'overdue';
+  if (today === dueDay) return 'due';
+  return today - dueDay < STALE_AFTER_DAYS ? 'overdue' : 'stale';
 }
 
-function standardFollowUp(
-  appliedAt: string,
-  lastContactAt: string,
-  remindersSent: number,
-  now: string,
-): FollowUpStatus {
-  const elapsed = calendarDaysBetween(lastContactAt, now);
-  const sentCount = Math.max(0, Math.floor(remindersSent));
-  const dueAt = addUtcCalendarDays(
-    appliedAt,
-    sentCount === 0 ? STANDARD_FIRST_REMINDER_DAYS : STANDARD_SECOND_REMINDER_DAYS,
-  );
-  const urgency: FollowUpUrgency =
-    sentCount >= 2
-      ? 'sent'
-      : calendarDaysBetween(appliedAt, now) >= STANDARD_STALE_AFTER_DAYS
-        ? 'stale'
-        : urgencyFromDeadline(now, dueAt);
-  return { dueAt, urgency, source: 'standard_schedule', daysSinceContact: elapsed };
+function standardUrgency(silentDays: number, remindersSent: number): FollowUpUrgency {
+  if (silentDays >= STALE_AFTER_DAYS) return 'stale';
+  if (remindersSent >= 1) return 'sent';
+  if (silentDays < REMINDER_FIRST_DAY) return 'upcoming';
+  return silentDays <= REMINDER_LAST_DAY ? 'due' : 'passed';
+}
+
+function standardFollowUp(input: FollowUpInput, now: string): FollowUpStatus {
+  const anchor = input.silentSince ?? input.appliedAt;
+  return {
+    dueAt: addUtcCalendarDays(anchor, REMINDER_FIRST_DAY),
+    urgency: standardUrgency(
+      calendarDaysBetween(anchor, now),
+      Math.floor(input.remindersSent ?? 0),
+    ),
+    source: 'standard_schedule',
+    daysSinceContact: calendarDaysBetween(input.lastContactAt, now),
+  };
 }
 
 /**
@@ -145,10 +149,5 @@ export function computeFollowUpStatus(input: FollowUpInput): FollowUpStatus {
       daysSinceContact: calendarDaysBetween(input.lastContactAt, now),
     };
   }
-  return standardFollowUp(
-    input.appliedAt,
-    input.lastContactAt,
-    input.remindersSent ?? 0,
-    now,
-  );
+  return standardFollowUp(input, now);
 }

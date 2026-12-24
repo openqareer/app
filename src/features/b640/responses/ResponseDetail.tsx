@@ -280,10 +280,11 @@ function pastInterview(item: ListedResponse): boolean {
 function NextLine({ item }: { readonly item: ListedResponse }) {
   const past = pastInterview(item);
   const recording = useRecordingLine(item.application.id, past);
-  if (!past && item.application.stage === 'applied' && !item.row.yours && !item.row.remind) {
+  const silent = item.application.followUp?.urgency === 'stale';
+  if (!past && item.application.stage === 'applied' && !silent && !item.row.yours && !item.row.remind) {
     return (
       <p>
-        {t('Ждём ответа «{company}». Если компания промолчит 5 дней, подготовим письмо-напоминание.', { company: item.row.company })}
+        {t('Ждём ответа «{company}».', { company: item.row.company })}
       </p>
     );
   }

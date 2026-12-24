@@ -19756,8 +19756,8 @@ msgid "Ещё {count, plural, one {# событие} few {# события} many
 msgstr "{count, plural, one {# evento más} other {# eventos más}}"
 
 #. js-lingui-explicit-id
-msgid "Ждём ответа «{company}». Если компания промолчит 5 дней, подготовим письмо-напоминание."
-msgstr "Esperamos respuesta de «{company}». Si la empresa no contesta en 5 días, prepararemos un mensaje de recordatorio."
+msgid "Ждём ответа «{company}»."
+msgstr "Esperamos respuesta de «{company}»."
 
 #. js-lingui-explicit-id
 msgid "Команда: {command}"
@@ -20226,6 +20226,10 @@ msgstr "{count, plural, one {# pregunta} other {# preguntas}} sin respuesta"
 #. js-lingui-explicit-id
 msgid "анкета в чате hh.ru"
 msgstr "formulario en el chat de hh.ru"
+
+#. js-lingui-explicit-id
+msgid "без ответа"
+msgstr "sin respuesta"
 
 #. js-lingui-explicit-id
 msgid "Без ответа"

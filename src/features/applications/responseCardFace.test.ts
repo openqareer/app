@@ -135,3 +135,26 @@ describe('companyReminderStep (B632)', () => {
     expect(companyReminderStep()).toBe('Напомнить компании про ответ');
   });
 });
+
+describe('a silent application (B942)', () => {
+  it('is «Без ответа», not a reminder', () => {
+    expect(
+      responseNextStep({
+        stage: 'applied',
+        closedReason: null,
+        stageChangedAt: '2026-08-25T00:00:00.000Z',
+        whoseTurn: 'company',
+        followUp: {
+          dueAt: '2026-09-01',
+          urgency: 'stale',
+          source: 'standard_schedule',
+          daysSinceContact: 85,
+        },
+        followUpDueAt: null,
+        materials: { coverLetter: true, resume: true },
+        nearestInterview: null,
+        deliveryReceipt: null,
+      }),
+    ).toEqual({ text: 'Без ответа', yours: false });
+  });
+});
