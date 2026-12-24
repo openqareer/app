@@ -38,7 +38,10 @@ async function read(boardKey: string, page: (offset: number) => Page | 'fail') {
   });
   const entry = { provider: 'oracle' as const, board: boardKey, company: 'Big', jobs: 0 };
   const reading = await atsBoardFeed(entry).list(client, ctx, 'ats-oracle-big');
-  return { count: reading.vacancies.length, partial: reading.partial, offsets };
+  const count = new Set(reading.vacancies.map((vacancy) => vacancy.id)).size;
+  // Повторы из перекрытия страниц наружу не отдаются: строк столько же, сколько номеров.
+  expect(reading.vacancies.length).toBe(count);
+  return { count, partial: reading.partial, offsets };
 }
 
 beforeEach(() => {
@@ -49,6 +52,11 @@ beforeEach(() => {
 describe('B911: доска Oracle из списка читается целиком за один опрос', () => {
   it('в списке десять досок', () => {
     expect(ORACLE_FULL_READ_BOARDS.size).toBe(10);
+  });
+
+  it('раздел узнаётся в любом регистре', async () => {
+    const upper = LISTED.replace(/[^/]+$/, (site) => site.toUpperCase());
+    expect((await read(upper, board(2_500))).partial).toBe(false);
   });
 
   it('полный срез за один опрос, страницы с перекрытием в 10 строк', async () => {
@@ -76,6 +84,16 @@ describe('B911: доска Oracle из списка читается целик�
     ['уникальных меньше счётчика', (o: number): Page => ({ total: 500, ids: board(400)(o).ids })],
   ])('%s — чтение частичное', async (_, page) => {
     expect((await read(LISTED, page)).partial).toBe(true);
+  });
+
+  it('доска на 9 500 вакансий читается полностью: предел считается по смещению', async () => {
+    const result = await read(LISTED, board(9_500));
+    expect([result.count, result.partial]).toEqual([9_500, false]);
+  });
+
+  it('ошибка посередине: прочитанное отдаётся без повторов', async () => {
+    const result = await read(LISTED, (o) => (o >= 900 ? 'fail' : board(2_000)(o)));
+    expect([result.count, result.partial]).toEqual([910, true]);
   });
 
   it('дальше 10 000 площадка не отдаёт: доска остаётся частичной', async () => {

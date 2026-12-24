@@ -14,18 +14,20 @@ export const ORACLE_ROWS_PER_POLL = 1_500;
 /**
  * B911: первые десять досок, читаемых целиком за один опрос. Снятие вакансий идёт только после
  * полного чтения, а порциями крупная доска не дочитывалась. Расширять после замера на проде.
+ * Ключи строчными: раздел сайта приходит из адреса и бывает `CX_1` и `cx_1` (прод 24.12).
+ * `emit…/CX_2001` не взята: все её номера есть в `emit…/jobsearch`.
  */
 export const ORACLE_FULL_READ_BOARDS: ReadonlySet<string> = new Set([
   'hdox.fa.us6.oraclecloud.com/cx_1',
   'evac.fa.us2.oraclecloud.com/jobsearch',
   'fa-evxo-saasfaprod1.fa.ocs.oraclecloud.com/jobsearch',
   'ebwh.fa.us2.oraclecloud.com/cx_1001',
-  'ibnjjb.fa.ocs.oraclecloud.com/CX_1',
-  'ibpcjb.fa.ocs.oraclecloud.com/CX_1',
-  'emit.fa.ca3.oraclecloud.com/CX_2001',
+  'ibnjjb.fa.ocs.oraclecloud.com/cx_1',
+  'ibpcjb.fa.ocs.oraclecloud.com/cx_1',
   'emit.fa.ca3.oraclecloud.com/jobsearch',
   'eofd.fa.us6.oraclecloud.com/cx_3002',
   'ecvz.fa.us2.oraclecloud.com/jobsearch',
+  'fa-euwp-saasfaprod1.fa.ocs.oraclecloud.com/cx_1',
 ]);
 
 interface OracleCursor {
@@ -68,14 +70,16 @@ export async function readOracleBoard(
   delayMs: number,
   read: OracleBoardRead,
 ): Promise<{ rows: Row[]; partial: boolean }> {
-  const whole = ORACLE_FULL_READ_BOARDS.has(read.board);
+  const whole = ORACLE_FULL_READ_BOARDS.has(read.board.toLowerCase());
   const cursor = (!whole && oracleCursors.get(read.board)) || { offset: 0, rows: new Map() };
   if (!whole) oracleCursors.set(read.board, cursor);
   const fresh: Row[] = [];
-  const limit = whole ? ORACLE_API_CAP : ORACLE_ROWS_PER_POLL;
+  // Целая доска отдаёт всё прочитанное без повторов перекрытия, порция — только новые строки.
+  const unfinished = () => ({ rows: whole ? [...cursor.rows.values()] : fresh, partial: true });
   let total: number | undefined;
   let ended = false;
-  while (!ended && fresh.length < limit) {
+  // Целую доску останавливает смещение (предел площадки), а не число строк с повторами.
+  while (!ended && (whole || fresh.length < ORACLE_ROWS_PER_POLL)) {
     if (cursor.offset > 0) await client.pause(delayMs);
     let page: OraclePage;
     try {
@@ -83,7 +87,7 @@ export async function readOracleBoard(
     } catch (error) {
       // Первая страница опроса падает громко; дальше — отдаём уже прочитанное.
       if (fresh.length === 0) throw error;
-      return { rows: fresh, partial: true };
+      return unfinished();
     }
     total = page.total;
     const reached = cursor.offset + page.rows.length;
@@ -97,9 +101,8 @@ export async function readOracleBoard(
       reached >= ORACLE_API_CAP;
     cursor.offset += step;
   }
-  if (!ended) return { rows: fresh, partial: true };
+  if (!ended) return unfinished();
   oracleCursors.delete(read.board);
-  const all = [...cursor.rows.values()];
-  const complete = total !== undefined && cursor.rows.size >= total;
-  return complete ? { rows: all, partial: false } : { rows: whole ? all : fresh, partial: true };
+  if (total === undefined || cursor.rows.size < total) return unfinished();
+  return { rows: [...cursor.rows.values()], partial: false };
 }
