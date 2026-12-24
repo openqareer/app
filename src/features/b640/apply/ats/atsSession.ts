@@ -201,9 +201,11 @@ export async function sendSession(
   { vacancyId, employer, approved, letterText, draft, automatic }: AtsSendInput,
   deps: AtsRunDeps = ATS_DEPS,
 ): Promise<AtsRunResult> {
-  // Teamtailor дорисовывает поле файла позже остальных: там резюме нужно заранее.
+  // Teamtailor дорисовывает поле файла позже, а у формы в несколько страниц оно бывает дальше.
   const needsFile =
-    form.adapter === 'teamtailor' || allFields(form).some((field) => isResumeFile(field));
+    form.adapter === 'teamtailor' ||
+    form.step === 'next' ||
+    allFields(form).some((field) => isResumeFile(field));
   const resume = needsFile
     ? await loadAtsResume(vacancyId, approved.resume, facts.fullName ?? '')
     : null;
