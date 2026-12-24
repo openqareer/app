@@ -8,6 +8,8 @@
 import type { CollectorTarget } from '../vacancies/collectorIntake';
 
 const DEFAULT_LIMIT_MB = 1_536;
+/** WAL меньше 256 МБ не сбрасывается (`walCheckpointer`), и пауза с меньшим пределом не снялась бы. */
+const MIN_LIMIT_MB = 512;
 const REMIND_EVERY_MS = 10 * 60_000;
 
 interface WalPressureLog {
@@ -41,7 +43,7 @@ export function onWalPressureReleased(wake: () => void): void {
 /** `OPENQAREER_WAL_LIMIT_MB`: `0` выключает паузу. */
 export function walLimitMb(value: string | undefined): number {
   const limit = Number(value?.trim() || DEFAULT_LIMIT_MB);
-  return Number.isFinite(limit) && limit >= 0 ? limit : DEFAULT_LIMIT_MB;
+  return limit === 0 || (Number.isFinite(limit) && limit >= MIN_LIMIT_MB) ? limit : DEFAULT_LIMIT_MB;
 }
 
 /**

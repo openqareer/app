@@ -67,6 +67,7 @@ describe('предел WAL (B878)', () => {
     expect(walLimitMb('3000')).toBe(3_000);
     expect(walLimitMb('много')).toBe(1_536);
     expect(walLimitMb('-5')).toBe(1_536);
+    expect(walLimitMb('300')).toBe(1_536);
     expect(walLimitMb('0')).toBe(0);
     createWalPressure({ limitMb: 0, log }).note(9_000);
     expect(walPressureHigh()).toBe(false);
