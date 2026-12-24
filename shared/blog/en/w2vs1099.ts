@@ -31,11 +31,11 @@ export const EN_W2_VS_1099: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Find more offers to compare',
     href: '/signup',
-    note: 'The service scores vacancies against your resume and shows pay when it is published. It gives no tax advice.',
+    note: 'The service scores vacancies against your resume and shows pay when it is published.',
     signedIn: true,
   },
   sections: [

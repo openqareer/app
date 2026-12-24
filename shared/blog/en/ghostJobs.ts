@@ -13,7 +13,7 @@ export const EN_GHOST_JOBS: LocalizedGuide = {
   eyebrow: 'Job search',
   lead: 'A ghost job is a posting that is not attached to a real, current hire. You cannot prove it from outside, but you can lower the odds of spending an evening on one.',
   short: {
-    text: 'Check the posting date, confirm the role on the employer’s own careers page, look for the same listing reposted for months and notice vague descriptions. None of these proves anything alone. Spend the most effort on roles that pass, and a quick application on the rest.',
+    text: 'Check the posting date, confirm the role on the employer’s own careers page, look for the same listing reposted for months and notice vague descriptions. None of these proves anything alone. Spend the most effort on roles that pass, and send a quick application to the rest.',
     table: {
       caption: 'Signals to weigh together',
       head: ['Signal', 'What to do'],
@@ -29,11 +29,11 @@ export const EN_GHOST_JOBS: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-17',
-  updatedAt: '2026-12-17',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'See vacancies with their source and observation date',
     href: '/signup',
-    note: 'Each vacancy shows the employer, location, source and the date it was observed. This does not confirm that the employer will hire.',
+    note: 'Each vacancy shows the employer, location, source and the date it was observed.',
     signedIn: true,
   },
   sections: [
@@ -91,7 +91,7 @@ export const EN_GHOST_JOBS: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'This article covers no US-wide rule. As one example abroad, in Ontario, Canada, employers covered by the rules must state in publicly advertised job postings whether the posting is for an existing vacancy. Other places have different rules or none, so check the official site where the employer hires.',
+          text: 'One example comes from outside the US. Since January 1, 2026, employers in Ontario, Canada, with 25 or more employees have had to state in publicly advertised job postings whether the posting is for an existing vacancy. Other places have different rules or none, so check the official government site for the place where the employer hires.',
           sourceIds: ['ontario'],
         },
       ],
