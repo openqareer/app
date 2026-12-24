@@ -1,11 +1,11 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createWalPressure, resetWalPressureForTest } from '../maintenance/walPressure';
 import { createPoolCompact, densePages, poolCompactMode } from './poolCompact';
-import { schedulePoolCompact } from './poolCompactSchedule';
+import { BACKUP_CGROUP, schedulePoolCompact } from './poolCompactSchedule';
 import { VACANCY_POOL_TEXT_TABLE } from './poolText';
 
 const dirs: string[] = [];
@@ -189,11 +189,12 @@ describe('уплотнение vacancy_pool (B878)', () => {
 describe('расписание уплотнения (B878)', () => {
   const setup = (mode: 'off' | 'count' | 'on', waiting?: () => string | undefined) => {
     vi.useFakeTimers();
-    const { db } = loosePool();
+    const { db, path } = loosePool();
     const log = { info: vi.fn(), error: vi.fn() };
-    const stop = schedulePoolCompact(db, mode, log, waiting ? { waiting } : {});
+    const backupCgroup = join(tmpdir(), `нет-копии-${process.pid}`);
+    const stop = schedulePoolCompact(db, mode, log, waiting ? { waiting } : { backupCgroup });
     const named = (name: string) => log.info.mock.calls.filter(([, message]) => message === name);
-    return { db, log, stop, named };
+    return { db, path, log, stop, named };
   };
 
   it('выключено — в базе ничего не появляется', async () => {
@@ -231,5 +232,143 @@ describe('расписание уплотнения (B878)', () => {
     );
     stop();
     db.close();
+  });
+
+  const free = { waiting: () => undefined };
+  const failing = (db: DatabaseSync, row = 5) =>
+    db.exec(`CREATE TEMP TRIGGER spoil AFTER UPDATE ON main.vacancy_pool
+      WHEN new.rowid = ${row} BEGIN SELECT RAISE(ABORT, 'секрет строки'); END`);
+
+  it('полный диск: одна остановка с errcode и без текста ошибки, данные целы', async () => {
+    const { db, log, stop } = setup('on', () => undefined);
+    const before = content(db);
+    // Самой порции новые страницы не нужны, место внутри неё занимает триггер.
+    db.exec(`CREATE TABLE filler (b BLOB);
+      CREATE TEMP TRIGGER grow AFTER UPDATE ON main.vacancy_pool WHEN new.rowid = 5
+      BEGIN INSERT INTO filler VALUES (zeroblob(50000000)); END;
+      PRAGMA max_page_count = ${number(db, 'PRAGMA page_count')};`);
+    await vi.advanceTimersByTimeAsync(60 * 60_000);
+    expect(log.error).toHaveBeenCalledTimes(1);
+    expect(log.error).toHaveBeenCalledWith(
+      {
+        mode: 'on',
+        reason: 'sqlite',
+        errcode: 13,
+        after: expect.any(Number),
+        saved: expect.any(Boolean),
+      },
+      'pool-compact-stopped',
+    );
+    expect(content(db)).toBe(before);
+    stop();
+    db.close();
+  });
+
+  it('остановка переживает перезапуск, снимает её только запуск с off', async () => {
+    const { db, log, stop } = setup('on', () => undefined);
+    failing(db);
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    expect(log.error).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(log.error.mock.calls)).not.toContain('секрет');
+    stop();
+    db.exec('DROP TRIGGER spoil');
+    const changes = number(db, 'SELECT total_changes()');
+
+    const again = { info: vi.fn(), error: vi.fn() };
+    schedulePoolCompact(db, 'on', again, free);
+    await vi.advanceTimersByTimeAsync(60 * 60_000);
+    expect(again.error).toHaveBeenCalledTimes(1);
+    expect(again.error).toHaveBeenCalledWith(
+      expect.objectContaining({ reason: 'sqlite', after: 0, saved: true }),
+      'pool-compact-stopped',
+    );
+    expect(number(db, 'SELECT total_changes()')).toBe(changes);
+
+    schedulePoolCompact(db, 'off', again, free);
+    schedulePoolCompact(db, 'on', again, free);
+    await vi.advanceTimersByTimeAsync(20 * 60_000);
+    expect(again.info).toHaveBeenCalledWith(
+      expect.objectContaining({ done: true }),
+      'pool-compact-done',
+    );
+    db.close();
+  });
+
+  it('место обхода после остановки и off прежнее', async () => {
+    const { db, stop } = setup('on', () => undefined);
+    failing(db, 400);
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    stop();
+    const { after } = createPoolCompact(db, 'on').step(1).state;
+    expect(after).toBeGreaterThan(0);
+    schedulePoolCompact(db, 'off', { info: vi.fn(), error: vi.fn() });
+    db.exec('DROP TRIGGER spoil');
+    expect(createPoolCompact(db, 'on').step(1).state.after).toBeGreaterThan(after);
+    db.close();
+  });
+
+  it('занятая база — порция повторяется, а не останавливается', async () => {
+    const { db, path, log, stop } = setup('on', () => undefined);
+    db.exec('PRAGMA busy_timeout = 0');
+    const web = new DatabaseSync(path);
+    web.exec('BEGIN IMMEDIATE');
+    await vi.advanceTimersByTimeAsync(4 * 60_000);
+    expect(log.error).not.toHaveBeenCalled();
+    expect(log.info).toHaveBeenCalledWith({ mode: 'on', errcode: 5 }, 'pool-compact-busy');
+    web.exec('ROLLBACK');
+    web.close();
+    await vi.advanceTimersByTimeAsync(20 * 60_000);
+    expect(log.info).toHaveBeenCalledWith(
+      expect.objectContaining({ done: true }),
+      'pool-compact-done',
+    );
+    stop();
+    db.close();
+  });
+
+  it('база занята при запуске — обслуживание стартует, уплотнение начнёт позже', async () => {
+    vi.useFakeTimers();
+    const { db, path } = loosePool();
+    db.exec('PRAGMA busy_timeout = 0');
+    const web = new DatabaseSync(path);
+    web.exec('BEGIN IMMEDIATE');
+    const log = { info: vi.fn(), error: vi.fn() };
+    const stop = schedulePoolCompact(db, 'on', log, free);
+    await vi.advanceTimersByTimeAsync(4 * 60_000);
+    web.exec('ROLLBACK');
+    web.close();
+    await vi.advanceTimersByTimeAsync(20 * 60_000);
+    expect(log.error).not.toHaveBeenCalled();
+    expect(log.info).toHaveBeenCalledWith(
+      expect.objectContaining({ done: true }),
+      'pool-compact-done',
+    );
+    stop();
+    db.close();
+  });
+
+  it('идёт копия базы — ждёт её конца при любом WAL', async () => {
+    vi.useFakeTimers();
+    const { db } = loosePool();
+    const backupCgroup = join(dirs.at(-1)!, 'openqareer-db-backup.service');
+    mkdirSync(backupCgroup);
+    const log = { info: vi.fn(), error: vi.fn() };
+    const stop = schedulePoolCompact(db, 'on', log, { backupCgroup });
+    await vi.advanceTimersByTimeAsync(60 * 60_000);
+    expect(log.info.mock.calls).toEqual([
+      [{ mode: 'on', reason: 'backup' }, 'pool-compact-waiting'],
+    ]);
+    rmSync(backupCgroup, { recursive: true });
+    await vi.advanceTimersByTimeAsync(20 * 60_000);
+    expect(log.info).toHaveBeenCalledWith(
+      expect.objectContaining({ done: true }),
+      'pool-compact-done',
+    );
+    stop();
+    db.close();
+  });
+
+  it('служба копии называется так же, как в deploy', () => {
+    expect(existsSync(join('deploy', basename(BACKUP_CGROUP)))).toBe(true);
   });
 });
