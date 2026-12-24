@@ -1,4 +1,5 @@
 import type { DatabaseSync, StatementSync } from 'node:sqlite';
+import { linkKnownBoardOwner } from '../boardLinks/boardOwner';
 import { adoptBoardCompany, topCompanyName } from './directoryFromBoards';
 import { PLACEMENT_TABLES } from './placementSchema';
 import type { DirectoryRow, LinkageIndex } from './placementLinkage';
@@ -24,6 +25,8 @@ export interface PlacementBackfillReport {
 interface Options {
   readonly chunk?: number;
   readonly now?: () => number;
+  /** B910: tie a new board to the company the directory already has; the flag of the link pass. */
+  readonly linkKnownBoards?: boolean;
 }
 
 type Work = Placement & { readonly discoveredBy: 'source' | 'directory'; readonly url: string | null };
@@ -68,6 +71,7 @@ function directoryWork(row: DirectoryRecord): Work[] {
 
 export class PlacementBackfill {
   private readonly chunk: number;
+  private readonly linksKnownBoards: boolean;
   private readonly now: () => number;
   private sources: { index: LinkageIndex; ids: readonly string[]; builtAt: number } | undefined;
   private cursor = 0;
@@ -87,6 +91,7 @@ export class PlacementBackfill {
   constructor(private readonly database: DatabaseSync, options: Options = {}) {
     this.chunk = options.chunk ?? DEFAULT_CHUNK;
     this.now = options.now ?? Date.now;
+    this.linksKnownBoards = options.linkKnownBoards ?? false;
     // Обслуживатель может стартовать раньше API, создающего таблицы пула.
     database.exec(PLACEMENT_TABLES);
     this.directoryPage = database.prepare(`SELECT company_key AS companyKey, company_name AS companyName,
@@ -252,6 +257,11 @@ export class PlacementBackfill {
     if (known) return { ...item, companyKey: known };
     if (!this.names.has(item.sourceId)) return item;
     const name = this.names.get(item.sourceId) ?? null;
+    // B910: a company the directory already has gets a link, not a second card.
+    const owner = this.linksKnownBoards
+      ? linkKnownBoardOwner(this.database, item.sourceId, name, this.now())
+      : null;
+    if (owner) return { ...item, companyKey: owner };
     const companyKey = adoptBoardCompany(this.database, item, new Date(this.now()).toISOString(), name);
     if (companyKey) this.adopted += 1;
     return companyKey ? { ...item, companyKey } : item;

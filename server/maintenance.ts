@@ -20,6 +20,11 @@ import {
   startClusterSplit,
 } from './maintenance/clusterSplitDriver';
 import {
+  BoardLinkBackfill,
+  boardLinkMode,
+  BoardLinkTicker,
+} from './companyDirectory/boardLinks/boardLinkBackfill';
+import {
   PlacementBackfill,
   PlacementBackfillTicker,
 } from './companyDirectory/placement/placementBackfill';
@@ -415,6 +420,9 @@ if (linkReview) {
       );
   }, 60_000).unref();
 }
+const boardLinks = boardLinkMode(process.env.OPENQAREER_BOARD_LINKS);
+const newPlacementBackfill = (): PlacementBackfill =>
+  new PlacementBackfill(semanticDatabase, { linkKnownBoards: boardLinks === 'on' });
 const worker = new MaintenanceWorker({
   engine: composed.engine,
   log,
@@ -463,10 +471,10 @@ const worker = new MaintenanceWorker({
     : {
         placements:
           process.env.OPENQAREER_COMPANY_ADMIN_SUMMARY_OFF === '1'
-            ? new PlacementBackfillTicker(new PlacementBackfill(semanticDatabase))
+            ? new PlacementBackfillTicker(newPlacementBackfill())
             : // B817: the admin company summary shares this tick; off — OPENQAREER_COMPANY_ADMIN_SUMMARY_OFF=1.
               new PlacementWithSummaryTicker(
-                new PlacementBackfill(semanticDatabase),
+                newPlacementBackfill(),
                 new CompanySummaryTicker(new CompanySummaryBuilder(semanticDatabase)),
                 {
                   onPass: (report) => log.info({ ...report }, 'company-admin-summary-pass'),
@@ -489,6 +497,14 @@ const worker = new MaintenanceWorker({
   ...(process.env.OPENQAREER_CAREERS_PRUNE_OFF === '1'
     ? {}
     : { careersPrune: new CareersPruneTicker(new CareersPrune(semanticDatabase)) }),
+  // B910: companies tied to boards already read under a second card; OPENQAREER_BOARD_LINKS=count|on.
+  ...(boardLinks === 'off'
+    ? {}
+    : {
+        boardLinks: new BoardLinkTicker(
+          new BoardLinkBackfill(semanticDatabase, { mode: boardLinks }),
+        ),
+      }),
   purgeRecruiters: () => purgeExpiredRecruiters(semanticDatabase, new Date()),
 });
 
