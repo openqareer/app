@@ -331,3 +331,29 @@ describe('Pinpoint на домене работодателя', () => {
     expect(resolveApplyTarget({ vacancy: vacancy(id, url) })?.formUrl).toBe(url);
   });
 });
+
+describe('Paylocity: форма на отдельной странице (B911)', () => {
+  const posting = 'https://recruiting.paylocity.com/Recruiting/Jobs/Details/4664734';
+  const form = 'https://recruiting.paylocity.com/Recruiting/Jobs/Apply/4664734';
+
+  it('форма — на /Apply/, ссылка на вакансию остаётся /Details/', () => {
+    expect(applyAddress(posting)).toEqual({ channel: 'site', url: posting, formUrl: form });
+    expect(resolveApplyTarget({ vacancy: vacancy('ats-paylocity-acme:1', posting) })).toMatchObject(
+      {
+        url: posting,
+        formUrl: form,
+      },
+    );
+    expect(atsAddress(posting)).toBeNull();
+  });
+
+  it('хвост адреса отбрасывается; чужие пути и хосты не меняются', () => {
+    expect(applyAddress(`${posting}/Acme/Engineer?source=x`)?.formUrl).toBe(form);
+    for (const url of [
+      'https://recruiting.paylocity.com/recruiting/jobs/All/abc',
+      'https://recruiting.paylocity.com.example.org/Recruiting/Jobs/Details/1',
+    ]) {
+      expect(applyAddress(url)?.formUrl).toBe(url);
+    }
+  });
+});
