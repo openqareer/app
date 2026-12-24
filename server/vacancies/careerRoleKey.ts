@@ -135,19 +135,24 @@ export function sameCareerRole(vacancyTitle: string, role: string): boolean {
   if (titleMatchesRole(title, role) && !differentChiefs(title, role)) return true;
   const roleKey = careerRoleKey(role);
   if (roleKey === null) return false;
-  return careerRoleKey(title) === roleKey || namesChief(vacancyTitle, roleKey);
+  return careerRoleKey(title) === roleKey || chiefParts(title).some((part) => careerRoleKey(part) === roleKey);
 }
 
+const TITLE_PARTS = /[/|,+]|\s[-–—·]\s/u;
+const CHIEF_ACRONYM = /^(?:co-)?(cto|cpto|cio|coo|cco)$/iu;
+
 /**
- * B941: «Co-Founder / CTO» называет технического директора отдельной частью названия, а функцию
- * по первым словам берут другую. «Field CTO» и «Chief of Staff to CTO» — не эта часть.
+ * B941: «Architect / CTO», «co-CTO», «Co-Founder / CPTO» — должность первого лица стоит отдельной
+ * частью названия. «Chief of Staff to CTO» и «Field CTO» — нет. CPTO ведёт и технологии.
  */
-function namesChief(vacancyTitle: string, roleKey: string): boolean {
-  return vacancyTitle
+function chiefParts(title: string): string[] {
+  // Горячий путь: пара «название–роль» без аббревиатуры не разбирается.
+  if (!/c(?:t|pt|i|o|c)o/iu.test(title)) return [];
+  return title
     .replace(/\([^)]*\)/gu, ' ')
-    .split(/[/|]/u)
-    .map((part) => part.trim())
-    .some((part) => /^(?:cto|cio|coo)$/iu.test(part) && careerRoleKey(part) === roleKey);
+    .split(TITLE_PARTS)
+    .flatMap((part) => CHIEF_ACRONYM.exec(part.trim())?.[1] ?? [])
+    .map((chief) => (chief.toUpperCase() === 'CPTO' ? 'CTO' : chief.toUpperCase()));
 }
 
 /**

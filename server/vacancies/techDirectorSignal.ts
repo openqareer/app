@@ -42,10 +42,10 @@ const IT_GROUPS: readonly RegExp[] = [
   GO_LANGUAGE,
   /(?:it|ит)[- ]инфраструктур|\bit infrastructure|информационн|кибербезопасн|cybersecurity|\blinux\b|\bwindows server|vmware|виртуализац|zabbix|сетев\S* оборудован/iu,
   /\bweb\b|веб|мобильн\S* приложен|\bmobile app|\bios\b|\bandroid\b|backend|frontend|бэкенд|фронтенд|full-?stack/iu,
+  // B941: «разработка цифровых продуктов для брокерских компаний» и оператор связи — тоже ИТ.
+  /(?:цифров\S*|digital) (?:продукт|платформ|сервис|product|platform|service)|финтех|fintech/iu,
+  /\bethernet\b|\bcisco\b|\bip-сет|\bgpon\b|\bfttx\b/iu,
   /\bscrum\b|\bagile\b|\bsdlc\b|code review|ревью кода|техническ\S* долг|tech(?:nical)? debt/iu,
-  // B941: «Технический директор (CTO)» в финтехе и у оператора связи проходил мимо словаря.
-  /цифров\S* (?:продукт|платформ|сервис)|digital (?:product|platform)|финтех|fintech/iu,
-  /\bcisco\b|\bethernet\b|\bg?e?pon\b|ip[- ](?:сет|телефон)\S*|интернет-провайдер/iu,
 ];
 
 const GENERIC_TITLE = /техническ\S* директор|technical director/iu;
