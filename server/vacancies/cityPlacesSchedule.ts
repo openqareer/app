@@ -6,6 +6,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { backfillCityPlaces, cityPlacesProgress, refreshDirtyCities } from './cityPlacesTable';
 import { readDiskCapacity } from './diskCapacity';
 import { freeSpaceCritical, hasRoomMb } from './diskGuard';
+import { walPressureHigh } from '../maintenance/walPressure';
 
 interface PlacesLog {
   info(details: Record<string, unknown>, message: string): void;
@@ -81,7 +82,7 @@ export function scheduleCityPlaces(
   const run = () => {
     try {
       // B878: производная таблица на полном диске не строится.
-      if (critical(database, options)) return next(RETRY_MS);
+      if (critical(database, options) || walPressureHigh()) return next(RETRY_MS);
       const marked = tick();
       if (Date.now() - loggedAt >= LOG_EVERY_MS) {
         log.info(cityPlacesProgress(database), 'city-places-progress');
