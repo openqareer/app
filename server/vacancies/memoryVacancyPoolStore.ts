@@ -11,7 +11,12 @@ import { hhTextNeedsRead } from './hhStubText';
 import { HH_FRESH_TEXT_RANK } from './hhTextPriorityTable';
 import { isHhCutText } from './hhStubText';
 import { hasDetailText } from './detailTextPriority';
-import { confirmsLiveness, freshnessAnchorMs, NOT_SEEN_PRUNE_DAYS } from './poolLiveness';
+import {
+  confirmsLiveness,
+  freshnessAnchorMs,
+  isConfirmingPlatform,
+  NOT_SEEN_PRUNE_DAYS,
+} from './poolLiveness';
 import { sourceMemberKey, sourceMemberKeys } from './vacancyDeduplicator';
 
 /** B642: запись доски работодателя, невиденная неделю, уборка снимает. */
@@ -409,7 +414,8 @@ export class MemoryVacancyPoolStore implements VacancyPoolStore {
       knownSourceIds.length > 0 && knownSourceIds.length >= this.states.size * 0.98;
     const known = new Set(knownSourceIds);
     for (const [id, row] of this.rows) {
-      if (notSeenTooLong(row.vacancy) || (dropUnknown && !known.has(row.sourceId))) {
+      const aged = !isConfirmingPlatform(row.sourceId) && notSeenTooLong(row.vacancy);
+      if (aged || (dropUnknown && !known.has(row.sourceId))) {
         this.rows.delete(id);
       }
     }

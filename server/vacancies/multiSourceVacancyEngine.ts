@@ -43,7 +43,7 @@ import type {
   VacancyMatchExplanation,
   VacancySourceConfig,
 } from '../domain/unifiedVacancy';
-import { confirmsLiveness, sourceKind } from './poolLiveness';
+import { confirmsLiveness, isConfirmingPlatform, sourceKind } from './poolLiveness';
 import { checkUnseenLinks, UnseenLinkWalk, type UnseenLinkReport } from './unseenLinkCheck';
 import {
   calculateSourceAuthenticity,
@@ -371,7 +371,10 @@ const CONFIRM_WRITE_CHUNK = 100;
 function keptOnIntake(vacancy: UnifiedVacancy, sourceId: string, partial: boolean): boolean {
   if (isVacancyFresh(vacancy.publishedAt)) return true;
   // B886: вакансия видна в списке самого работодателя — открыта, даже если список прочитан не весь.
-  return confirmsLiveness(sourceId) && (!partial || isCompanySite(sourceId));
+  return (
+    confirmsLiveness(sourceId) &&
+    (!partial || isCompanySite(sourceId) || isConfirmingPlatform(sourceId))
+  );
 }
 
 function vacancyMembershipFields(vacancy: UnifiedVacancy): string {
