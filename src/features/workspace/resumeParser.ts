@@ -15,6 +15,7 @@ import { normalizeResumeSourceText } from './resumeSourceText';
 import { readDatedBlocks } from './resumeDatedBlocks';
 import {
   headerBeforePeriod,
+  isTitleOverEmployer,
   namesWholePlace,
   orderedPlace,
   readsAsSentence,
@@ -618,8 +619,10 @@ function extractExperience(text: string): ParsedResumeExperience[] {
       }
 
       if (headerLines.length >= 2) {
-        if (!employer) employer = headerLines[0];
-        if (!title) title = headerLines[1];
+        const [top, bottom] = headerLines;
+        const swapped = !employer && !title && isTitleOverEmployer(top, bottom);
+        if (!employer) employer = swapped ? bottom : top;
+        if (!title) title = swapped ? top : bottom;
       } else if (headerLines.length === 1) {
         const oneLine = !employer && !title ? splitOneLineHeader(headerLines[0]) : null;
         if (oneLine) {

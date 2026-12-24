@@ -16,9 +16,30 @@ const HEADER_BEFORE_SEPARATOR = /^(.*?)\s*[,|·]$/u;
 const NOTHING_BUT_BRACKETS = /^\s*(?:\([^()]*\))?\s*$/u;
 const LEGAL_FORM_END = /(?<!\p{L})(?:inc|ltd|llc|co|corp|plc|gmbh|s\.a|s\.l)\.$/iu;
 
+/** A unit before the dash is part of the title: the company stands on the line above. */
+const UNIT =
+  /(?<!\p{L})(?:отдел|департамент|управление|служба|дирекция|цех|сектор|department|division|team|unit)(?!\p{L})/iu;
+const LEGAL_ENTITY = /(?<!\p{L})(?:ООО|АО|ПАО|ЗАО|ОАО|ИП|ФГУП|МУП|LLC|Ltd|GmbH|Inc)(?!\p{L})/u;
+const LETTER = /\p{L}/u;
+
+/** ROLE_WORDS with Latin words taken whole: «cto» is not a role inside «Victory». */
+function readsAsRole(line: string): boolean {
+  return [...line.matchAll(new RegExp(ROLE_WORDS.source, 'giu'))].some(
+    ({ 0: word, index }) =>
+      /\p{Script=Cyrillic}/u.test(word) ||
+      (!LETTER.test(line[index - 1] ?? '') && !LETTER.test(line[index + word.length] ?? '')),
+  );
+}
+
+/** «Должность» over «Компания»: only the top line reads as a role and it is no legal entity. */
+export function isTitleOverEmployer(top: string, bottom: string): boolean {
+  return !LEGAL_ENTITY.test(top) && readsAsRole(top) && !readsAsRole(bottom);
+}
+
 /** «Компания[, город] — Должность»: the employer does not read as a role, the title or city agrees. */
 export function namesWholePlace(header: PlaceHeader | null): boolean {
-  if (!header || !/^\p{Lu}/u.test(header.title) || ROLE_WORDS.test(header.employer)) return false;
+  if (!header || !/^\p{Lu}/u.test(header.title)) return false;
+  if (ROLE_WORDS.test(header.employer) || UNIT.test(header.employer)) return false;
   return ROLE_WORDS.test(header.title) || header.location !== undefined;
 }
 
@@ -45,7 +66,8 @@ export function orderedPlace(
   split: (line: string) => PlaceHeader | null,
 ): PlaceHeader | null {
   const [left, right, ...more] = head.split(/\s+[—–]\s+/u);
-  if (more.length > 0 || !right || ROLE_WORDS.test(left.split(',')[0])) return null;
+  if (more.length > 0 || !right || ROLE_WORDS.test(left.split(',')[0]) || UNIT.test(left))
+    return null;
   if (!ROLE_WORDS.test(right)) return null;
   const header = split(head);
   return header && header.title === right.trim() ? header : null;
