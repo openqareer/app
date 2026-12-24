@@ -55,14 +55,17 @@ function plan(
 
 function reader(p: PlatformPlan<Part, string>, limits = {}) {
   const store = memoryCursorStore();
-  let clock = Date.parse(context.observedAt);
+  let clock = Date.parse(context.observedAt) + 5_000;
   return (overrides: Partial<Parameters<typeof readPortion<Part, string>>[0]> = {}) => {
-    clock += 3_600_000;
+    clock += 3_600_000 - 5_000;
+    // Опрос помечает карточки временем своего начала, часы читателя идут чуть позже.
+    const observedAt = new Date(clock).toISOString();
+    clock += 5_000;
     return readPortion({
       plan: p,
       store,
       client,
-      context,
+      context: { ...context, observedAt },
       sourceId: 'src-test',
       limits: { ...DEFAULT_LIMITS, ...limits },
       now: () => clock,
