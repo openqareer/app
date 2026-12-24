@@ -9,6 +9,8 @@ import { applySqliteBusyTimeout } from '../data/sqliteBusyTimeout';
 const MAX_READ_MS = 6 * 60_000;
 const MAX_PAGES_PER_READ = 200;
 const UNFINISHED_READS_TO_REPORT = 3;
+/** Пишется из главного потока: ждать занятую базу дольше — значит остановить весь цикл. */
+const POSITION_BUSY_TIMEOUT_MS = 100;
 
 interface Position {
   /** Страница, с которой начинать. */
@@ -34,27 +36,39 @@ function memoryStore(): PositionStore {
   };
 }
 
+/** База открывается при первом обращении: занятая при старте не роняет службу. */
 function databaseStore(databasePath: string): PositionStore {
-  const database = new DatabaseSync(databasePath);
-  applySqliteBusyTimeout(database);
-  database.exec(`CREATE TABLE IF NOT EXISTS source_reading_position (
-    source_id TEXT PRIMARY KEY,
-    page INTEGER NOT NULL,
-    unfinished INTEGER NOT NULL,
-    saved_at TEXT NOT NULL
-  )`);
+  let database: DatabaseSync | undefined;
+  const open = (): DatabaseSync => {
+    if (database) return database;
+    const opened = new DatabaseSync(databasePath);
+    try {
+      applySqliteBusyTimeout(opened, POSITION_BUSY_TIMEOUT_MS);
+      opened.exec(`CREATE TABLE IF NOT EXISTS source_reading_position (
+        source_id TEXT PRIMARY KEY,
+        page INTEGER NOT NULL,
+        unfinished INTEGER NOT NULL,
+        saved_at TEXT NOT NULL
+      )`);
+    } catch (error) {
+      opened.close();
+      throw error;
+    }
+    database = opened;
+    return opened;
+  };
   return {
     load: (id) =>
-      database
+      open()
         .prepare('SELECT page, unfinished FROM source_reading_position WHERE source_id = ?')
         .get(id) as Position | undefined,
     save: (id, position) =>
-      void database
+      void open()
         .prepare('INSERT OR REPLACE INTO source_reading_position VALUES (?, ?, ?, ?)')
         .run(id, position.page, position.unfinished, new Date().toISOString()),
     clear: (id) =>
-      void database.prepare('DELETE FROM source_reading_position WHERE source_id = ?').run(id),
-    close: () => database.close(),
+      void open().prepare('DELETE FROM source_reading_position WHERE source_id = ?').run(id),
+    close: () => database?.close(),
   };
 }
 
@@ -76,6 +90,8 @@ export interface ResumableRead {
   readonly sourceId: string;
   readonly pageSize: number;
   readonly readPage: (page: number) => Promise<ReadingPage>;
+  /** Чем записи различаются: о полноте судят по разным записям, а не по числу строк. */
+  readonly idOf: (row: unknown) => unknown;
   readonly now?: () => number;
 }
 
@@ -112,20 +128,41 @@ async function walk(input: ResumableRead, from: number): Promise<Walk> {
   }
 }
 
-function remember(sourceId: string, before: number, read: Walk): void {
-  if (read.stoppedAt === undefined) return store.clear(sourceId);
-  const unfinished = before + 1;
-  store.save(sourceId, { page: read.stoppedAt, unfinished });
-  if (unfinished < UNFINISHED_READS_TO_REPORT) return;
-  console.warn(
-    JSON.stringify({
-      msg: 'source-read-unfinished',
-      sourceId,
-      reads: unfinished,
-      pages: read.pages,
-      position: read.stoppedAt,
-    }),
-  );
+/** Сбой хранилища места не роняет чтение: улов отдаётся как неполный. */
+function guarded<T>(sourceId: string, action: () => T): { ok: true; value: T } | { ok: false } {
+  try {
+    return { ok: true, value: action() };
+  } catch (error) {
+    console.warn(
+      JSON.stringify({
+        msg: 'source-read-position-failed',
+        sourceId,
+        error: error instanceof Error ? error.message : String(error),
+      }),
+    );
+    return { ok: false };
+  }
+}
+
+/** Без сохранённого места и без остановки писать нечего: лишняя запись ждала бы базу. */
+function remember(sourceId: string, saved: Position | undefined, read: Walk): boolean {
+  if (read.stoppedAt === undefined) {
+    return !saved || guarded(sourceId, () => store.clear(sourceId)).ok;
+  }
+  const position = { page: read.stoppedAt, unfinished: (saved?.unfinished ?? 0) + 1 };
+  if (!guarded(sourceId, () => store.save(sourceId, position)).ok) return false;
+  if (position.unfinished >= UNFINISHED_READS_TO_REPORT) {
+    console.warn(
+      JSON.stringify({
+        msg: 'source-read-unfinished',
+        sourceId,
+        reads: position.unfinished,
+        pages: read.pages,
+        position: position.page,
+      }),
+    );
+  }
+  return true;
 }
 
 /**
@@ -135,14 +172,15 @@ function remember(sourceId: string, before: number, read: Walk): void {
 export async function readResumablePages(
   input: ResumableRead,
 ): Promise<{ rows: unknown[]; partial: boolean }> {
-  const saved = store.load(input.sourceId);
+  const loaded = guarded(input.sourceId, () => store.load(input.sourceId));
+  const saved = loaded.ok ? loaded.value : undefined;
   let from = saved?.page ?? 0;
   let read: Walk;
   try {
     read = await walk(input, from);
   } catch (error) {
     // Страница, на которой встали, не открывается и теперь: дальше — с начала.
-    store.clear(input.sourceId);
+    if (saved) guarded(input.sourceId, () => store.clear(input.sourceId));
     throw error;
   }
   // Список укоротился, и на сохранённом месте пусто: читаем сначала.
@@ -150,8 +188,12 @@ export async function readResumablePages(
     from = 0;
     read = await walk(input, from);
   }
-  remember(input.sourceId, saved?.unfinished ?? 0, read);
-  // Пустая страница до конца счётчика — не конец списка: по такому чтению не снимают.
-  const short = read.total !== undefined && read.rows.length < read.total;
-  return { rows: read.rows, partial: from > 0 || read.stoppedAt !== undefined || short };
+  // Не прочитали место — не пишем новое: следующее чтение начнёт со старого.
+  const kept = loaded.ok && remember(input.sourceId, saved, read);
+  // Список сдвинулся между страницами или страница пуста — по такому чтению не снимают.
+  const short = read.total !== undefined && new Set(read.rows.map(input.idOf)).size < read.total;
+  return {
+    rows: read.rows,
+    partial: !kept || from > 0 || read.stoppedAt !== undefined || short,
+  };
 }

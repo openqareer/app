@@ -13331,6 +13331,7 @@ async function fetchDayforceBoard(
     sourceId: source.id,
     pageSize: 25,
     readPage,
+    idOf: (row) => objectRecord(row).jobPostingId ?? JSON.stringify(row),
   });
   const vacancies = normalizeJsonSource(
     source.id,
