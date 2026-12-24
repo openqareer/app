@@ -16,6 +16,8 @@ import { readMarketDashboardExtras, readMarketReports } from '../seo/marketRepor
 import type { ListingIndexHistory } from '../seo/catalogIndexing';
 import type { SitemapFile } from '../seo/sitemapXml';
 import { readSalaryMarketIndex } from '../salaryMarket/salaryMarketSnapshot';
+import { SALARY_COUNTRY_CITIES, type CountryCatalog } from '../../shared/salaryCountryCities';
+import { countryCatalogFrom } from '../salaryMarket/countryCatalog';
 import { readPublicSalarySnapshots } from '../salaryMarket/publicSalaryCache';
 import type {
   SalaryMarketIndexEntry,
@@ -26,7 +28,7 @@ import { readCatalogSources, type CatalogSourceCount } from '../vacancies/catalo
 /** Строк в одном сообщении: разбор такого куска в главном потоке — единицы миллисекунд. */
 export const PART_ROWS = 2_000;
 
-export type WebRefreshJob = 'landing' | 'sitemap' | 'salary';
+export type WebRefreshJob = 'landing' | 'sitemap' | 'salary' | 'countries';
 
 export interface WebRefreshInput {
   readonly path: string;
@@ -52,7 +54,8 @@ export type WebRefreshPart =
       readonly role: string;
       readonly snapshot: SalaryMarketSnapshot;
     }
-  | { readonly kind: 'salary-done' };
+  | { readonly kind: 'salary-done' }
+  | { readonly kind: 'country-catalog'; readonly code: string; readonly catalog: CountryCatalog };
 
 export function chunksOf<T>(items: readonly T[], size: number = PART_ROWS): T[][] {
   const chunks: T[][] = [];
@@ -89,6 +92,13 @@ function* salaryParts(database: DatabaseSync): Generator<WebRefreshPart> {
   yield { kind: 'salary-done' };
 }
 
+function* countryParts(database: DatabaseSync): Generator<WebRefreshPart> {
+  for (const code of Object.keys(SALARY_COUNTRY_CITIES)) {
+    const catalog = countryCatalogFrom(database, code);
+    if (catalog) yield { kind: 'country-catalog', code, catalog };
+  }
+}
+
 /** Читает на своём соединении readOnly и отдаёт части по одной; соединение закрывается в конце. */
 export async function* readWebRefresh(input: WebRefreshInput): AsyncGenerator<WebRefreshPart> {
   const database = new DatabaseSync(input.path, { readOnly: true });
@@ -96,6 +106,7 @@ export async function* readWebRefresh(input: WebRefreshInput): AsyncGenerator<We
     applySqliteBusyTimeout(database);
     if (input.job === 'landing') yield* landingParts(database);
     else if (input.job === 'salary') yield* salaryParts(database);
+    else if (input.job === 'countries') yield* countryParts(database);
     else yield* sitemapParts(database, input.sitemapSeen);
   } finally {
     database.close();
