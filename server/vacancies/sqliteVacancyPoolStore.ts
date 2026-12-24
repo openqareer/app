@@ -119,6 +119,7 @@ import {
   SELECTION_LIVENESS_TABLE,
 } from './selectionLiveness';
 import { markTextAbsent } from './textAbsent';
+import { ABSENT_QUEUE_TABLE, confirmsAbsence, queueAbsent } from './absentCards';
 import {
   HH_TEXT_PRIORITY_MAX_IDS,
   HH_TEXT_PRIORITY_TABLE,
@@ -669,6 +670,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     this.database.exec(MATCH_ORDER_SCHEMA);
     this.database.exec(VACANCY_CLUSTER_INPUT_TABLE);
     this.database.exec(VACANCY_POOL_GONE_TABLE);
+    this.database.exec(ABSENT_QUEUE_TABLE);
     this.database.exec(FEED_RELISTED_TABLE);
     this.database.exec(VACANCY_CLUSTERS_TABLE);
     this.database.exec(VACANCY_CATALOG_ENTRIES_TABLE);
@@ -1975,6 +1977,20 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     return rows;
   }
 
+  /** B911: кого из пропавших снимать сразу; спрашиваемые площадки ждут проверки в очереди. */
+  private absentToRemove(
+    sourceId: string,
+    rows: readonly { id: string; url: string | null }[],
+    readAt: string,
+  ): readonly { id: string; url: string | null }[] {
+    if (!confirmsAbsence(sourceId)) return rows;
+    let unasked = rows;
+    this.inTransaction(() => {
+      unasked = queueAbsent(this.database, sourceId, rows, readAt);
+    });
+    return unasked;
+  }
+
   /**
    * Замена среза порциями (PRB-043 срез 2). Сначала пишется новое чтение,
    * потом порциями снимается всё живое из этого источника, чего это чтение
@@ -2006,10 +2022,11 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       }>;
       if (rows.length === 0) break;
       cursor = rows[rows.length - 1].row;
-      logAbsentRemoved(sourceId, rows);
+      const gone = this.absentToRemove(sourceId, rows, storedAt);
+      logAbsentRemoved(sourceId, gone);
       removed += this.removeByIds(
         sourceId,
-        rows.map((row) => row.id),
+        gone.map((row) => row.id),
         tally,
       );
     }
@@ -2050,10 +2067,12 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       }>;
       if (rows.length === 0) break;
       cursor = rows[rows.length - 1].row;
-      logAbsentRemoved(sourceId, rows);
+      const gone =
+        options.absent === 'remove' ? rows : this.absentToRemove(sourceId, rows, storedAt);
+      logAbsentRemoved(sourceId, gone);
       removed += await this.removeByIdsAsync(
         sourceId,
-        rows.map((row) => row.id),
+        gone.map((row) => row.id),
         tally,
       );
       await yieldToEventLoop();

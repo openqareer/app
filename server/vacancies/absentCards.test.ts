@@ -1,0 +1,231 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { UnifiedVacancy, VacancySourceConfig } from '../domain/unifiedVacancy';
+import { AbsentConfirm, absentConfirmPerTurn } from './absentCards';
+import { openCollectorIntake } from './collectorIntake';
+import { MultiSourceVacancyEngine } from './multiSourceVacancyEngine';
+import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
+
+const T0 = Date.parse('2026-12-25T10:00:00.000Z');
+const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
+const HOST = 'acme.fa.us2.oraclecloud.com';
+const SOURCE = 'src-fh-oracle-acme-fa-us2-oraclecloud-com-cx';
+
+const source = (id: string): VacancySourceConfig =>
+  ({
+    id,
+    name: id,
+    type: 'json_api',
+    enabled: true,
+    targetUrl: `https://${HOST}/hcmUI/CandidateExperience/en/sites/CX/jobs`,
+    refreshIntervalMinutes: 60,
+    itemsFoundTotal: 0,
+    itemsActiveTotal: 0,
+  }) as VacancySourceConfig;
+
+function vacancy(sourceId: string, key: string): UnifiedVacancy {
+  const url = `https://${HOST}/hcmUI/CandidateExperience/en/sites/CX/job/${key}`;
+  const at = new Date(T0).toISOString();
+  return {
+    id: `${sourceId}:${key}`,
+    fingerprint: `${sourceId}:${key}`,
+    title: `Backend Engineer ${key}`,
+    company: `Firm ${key}Q`,
+    description: 'Go, Kubernetes',
+    requiredSkills: ['Go'],
+    url,
+    provenance: {
+      sourceType: 'json_api',
+      sourceId,
+      externalId: key,
+      sourceUrl: url,
+      observedAt: at,
+    },
+    publishedAt: at,
+    status: 'active',
+  };
+}
+
+const closers: Array<() => void> = [];
+afterEach(() => {
+  for (const close of closers.splice(0).reverse()) close();
+  vi.restoreAllMocks();
+});
+
+/** Список площадки меняется по ходу теста; карточки отвечают из `alive`. */
+async function world(buffered = false) {
+  const dir = mkdtempSync(join(tmpdir(), 'oq-absent-'));
+  const pool = new SqliteVacancyPoolStore({ databasePath: join(dir, 'main.db') });
+  closers.push(() => pool.close());
+  const listed = { keys: ['100', '101', '102'] };
+  const engine = new MultiSourceVacancyEngine({
+    sources: [source(SOURCE)],
+    pool,
+    fetcher: async (item: VacancySourceConfig) => listed.keys.map((key) => vacancy(item.id, key)),
+    recluster: { mode: 'keyed', batchSize: 10 },
+  });
+  const intake = buffered
+    ? openCollectorIntake({
+        database: pool.transactionDatabase(),
+        path: join(dir, 'collector.db'),
+        enabled: true,
+        log: { warn: vi.fn(), info: vi.fn() },
+      })
+    : undefined;
+  if (intake) {
+    engine.attachCollector({ queue: intake });
+    closers.push(() => intake.close());
+  }
+  let at = T0;
+  const read = async (keys: string[]) => {
+    listed.keys = keys;
+    at += 3 * HOUR;
+    await engine.syncDue(at);
+    await intake?.drain(engine);
+  };
+  await read(listed.keys);
+
+  const platform = { alive: new Set(['100']), status: 200, partial: false, asked: [] as string[] };
+  let clock = at;
+  // Одна проверка на весь тест: паузу площадки она помнит между ходами.
+  const checks = new Map<number, AbsentConfirm>();
+  const build = (perTurn: number) =>
+    new AbsentConfirm({
+      database: pool.transactionDatabase(),
+      markExpired: (ids, atIso) => pool.markExpired(ids, atIso),
+      now: () => clock,
+      perTurn,
+      fetchDetail: async (url) => {
+        platform.asked.push(url);
+        const ids = /Id=%22([^"]+?)%22/.exec(url)![1]!.split('%2C');
+        const items = ids.filter((id) => platform.alive.has(id)).map((Id) => ({ Id }));
+        return { status: platform.status, payload: { items, hasMore: platform.partial } } as never;
+      },
+    });
+  const confirm = (perTurn = 1) => {
+    if (!checks.has(perTurn)) checks.set(perTurn, build(perTurn));
+    return checks.get(perTurn)!.step();
+  };
+  const later = (ms: number) => void (clock += ms);
+  const alive = () => pool.loadSourceLinks(SOURCE).map((link) => link.id.split(':')[1]);
+  const expired = () => [...pool.expiredAmong(['100', '101', '102'].map((k) => `${SOURCE}:${k}`))];
+  const clusters = () =>
+    Number(
+      (
+        pool.transactionDatabase().prepare('SELECT count(*) AS n FROM vacancy_clusters').get() as {
+          n: number;
+        }
+      ).n,
+    );
+  return { pool, read, confirm, platform, later, alive, expired, clusters };
+}
+
+describe('пропавшие из списка Oracle снимаются по подтверждению (B911)', () => {
+  it.each([
+    ['напрямую', false],
+    ['через буфер', true],
+  ])(
+    'чтение %s никого не удаляет; пустой ответ при живой контрольной снимает',
+    async (_, buffer) => {
+      const info = vi.spyOn(console, 'info').mockImplementation(() => undefined);
+      const w = await world(buffer);
+      await w.read(['100']);
+      expect(w.alive()).toEqual(['100', '101', '102']);
+      expect(w.expired()).toEqual([]);
+      // Пропавшие не отцеплены от своих кластеров, пока площадка не ответила.
+      expect(w.clusters()).toBe(3);
+
+      expect(await w.confirm()).toEqual({ asked: 2, removed: 2, kept: 0, undecided: 0 });
+      expect(w.expired()).toEqual([`${SOURCE}:101`, `${SOURCE}:102`]);
+      const trace = info.mock.calls.map((call) => String(call[0])).join('\n');
+      expect(trace).toContain('"reason":"detail_empty"');
+      expect(trace).toContain('/job/101');
+    },
+  );
+
+  it('карточка без даты начала остаётся и спрашивается снова только через 3 суток', async () => {
+    vi.spyOn(console, 'info').mockImplementation(() => undefined);
+    const w = await world();
+    await w.read(['100']);
+    w.platform.alive.add('101');
+    expect(await w.confirm()).toMatchObject({ removed: 1, kept: 1 });
+    expect(w.expired()).toEqual([`${SOURCE}:102`]);
+    w.later(2 * DAY);
+    expect((await w.confirm()).asked).toBe(0);
+
+    w.later(2 * DAY);
+    w.platform.alive.delete('101');
+    expect(await w.confirm()).toMatchObject({ removed: 1 });
+    expect(w.expired()).toContain(`${SOURCE}:101`);
+  });
+
+  it('контрольная не пришла: пачка ничего не снимает', async () => {
+    const w = await world();
+    await w.read(['100']);
+    w.platform.alive.clear();
+    expect(await w.confirm()).toMatchObject({ removed: 0, undecided: 2 });
+    expect(w.expired()).toEqual([]);
+  });
+
+  it('пустой список без единой свежей карточки: не спрашивается и не снимается', async () => {
+    const w = await world();
+    await w.read([]);
+    expect(await w.confirm()).toMatchObject({ asked: 0, removed: 0 });
+    expect(w.platform.asked).toEqual([]);
+    expect(w.expired()).toEqual([]);
+  });
+
+  it('отказ площадки ничего не решает', async () => {
+    const w = await world();
+    await w.read(['100']);
+    w.platform.status = 500;
+    expect(await w.confirm()).toMatchObject({ removed: 0, undecided: 2 });
+    expect(w.expired()).toEqual([]);
+  });
+
+  it('частичный ответ пачки ничего не решает', async () => {
+    const w = await world();
+    await w.read(['100']);
+    w.platform.partial = true;
+    expect(await w.confirm()).toMatchObject({ removed: 0, kept: 0, undecided: 2 });
+    expect(w.expired()).toEqual([]);
+  });
+
+  it('429: ничего не решено, площадка отдыхает, и новые пропавшие тоже ждут', async () => {
+    vi.spyOn(console, 'info').mockImplementation(() => undefined);
+    const w = await world();
+    await w.read(['100', '101']);
+    w.platform.status = 429;
+    expect(await w.confirm()).toMatchObject({ removed: 0, undecided: 1 });
+    await w.read(['100']);
+    w.platform.status = 200;
+    expect((await w.confirm()).asked).toBe(0);
+    w.later(16 * 60_000);
+    expect(await w.confirm()).toMatchObject({ asked: 2, removed: 2 });
+  });
+
+  it('выключенная проверка: карточки остаются', async () => {
+    const w = await world();
+    await w.read(['100']);
+    expect((await w.confirm(0)).asked).toBe(0);
+    expect(w.platform.asked).toEqual([]);
+    expect(w.alive()).toEqual(['100', '101', '102']);
+  });
+
+  it('вернувшаяся в список выходит из очереди без запроса', async () => {
+    const w = await world();
+    await w.read(['100']);
+    await w.read(['100', '101', '102']);
+    expect((await w.confirm()).asked).toBe(0);
+    expect(w.platform.asked).toEqual([]);
+  });
+
+  it('выключатель разбирает только 0–20', () => {
+    expect([undefined, '0', '5', '20', '21', 'off'].map(absentConfirmPerTurn)).toEqual([
+      1, 0, 5, 20, 1, 1,
+    ]);
+  });
+});
