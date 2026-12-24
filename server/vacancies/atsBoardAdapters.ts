@@ -49,6 +49,7 @@ function leverText(job: JsonRecord): string {
   const parts = [
     text(job.descriptionPlain) || htmlToFeedText(text(job.description)),
     ...lists,
+    text(job.salaryDescriptionPlain) || htmlToFeedText(text(job.salaryDescription)),
     text(job.additionalPlain) || htmlToFeedText(text(job.additional)),
   ]
     .map((part) => part.trim())

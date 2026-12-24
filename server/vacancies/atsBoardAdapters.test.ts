@@ -219,6 +219,26 @@ describe('ats board adapters', () => {
     expect(description.trimEnd().endsWith('Equal opportunity employer.')).toBe(true);
   });
 
+  it('B911: блок о зарплате Lever входит в текст, даже когда он единственный', () => {
+    const [vacancy] = normalizeAtsBoard(
+      'ats-lever-zeneducate',
+      [
+        {
+          id: '2ea6373b-cd88-4d91-b33c-a409ee5c14dd',
+          text: 'Account Manager',
+          categories: { location: 'Denver' },
+          descriptionPlain: '',
+          lists: [],
+          salaryDescriptionPlain: '$60,000 - $66,000 a year. About the Role: a fast-moving role.',
+          createdAt: 1794526247855,
+          hostedUrl: 'https://jobs.lever.co/zeneducate/2ea6373b-cd88-4d91-b33c-a409ee5c14dd',
+        },
+      ],
+      { observedAt: OBSERVED_AT },
+    );
+    expect(vacancy?.description).toContain('About the Role');
+  });
+
   it('читает запись Ashby с настоящей датой публикации', () => {
     const [vacancy] = normalizeAtsBoard(
       'ats-ashby-ramp',
