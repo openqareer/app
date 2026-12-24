@@ -2494,9 +2494,9 @@
 "Ваш ответ":["Votre réponse"],\
 "Готовность анкеты":["Avancement du questionnaire"],\
 "Загружаем анкету":["Chargement du questionnaire"],\
-"Ответы скопированы: вставьте их в открытом чате hh.ru":["Réponses copiées. Collez-les dans le chat hh.ru ouvert"],\
 "Отправить анкету":["Envoyer les réponses"],\
 "Отправка":["Envoyer"],\
+"отправляется":["envoi en cours"],\
 "Письмо":["Lettre de motivation"],\
 "Работодатель прислал анкету в чат hh.ru":["L’employeur a envoyé des questions dans le chat hh.ru"],\
 "Ваш ответ: {text}":["Votre réponse : ",["text"]],\
@@ -2782,6 +2782,7 @@
 "Страница вакансии на hh.ru не догрузилась, отклик не отправлен. Повторите.":["La page de l’offre sur hh.ru ne s’est pas chargée entièrement, votre candidature n’a donc pas été envoyée. Réessayez."],\
 "Этого резюме нет в отклике на hh.ru. Выберите другое.":["hh.ru ne propose pas ce CV pour la candidature. Choisissez-en un autre."],\
 "Анкета не загрузилась.":["Le formulaire ne s’est pas chargé."],\
+"Ответ не отправлен. Текст сохранён.":["Votre réponse n’a pas été envoyée. Le texte est enregistré."],\
 "Ответы не отправились. Повторите.":["Vos réponses n’ont pas été envoyées. Réessayez."],\
 "hh.ru не даёт менять резюме под вакансию.":["hh.ru ne vous permet pas de modifier le CV pour cette offre."],\
 "hh.ru не ответил, создано ли резюме.":["hh.ru n’a pas confirmé si le CV a été créé."],\
@@ -4872,10 +4873,8 @@
 "Разрешаю отправлять подходящие отклики без отдельного одобрения каждого, в рамках выбранных правил и тарифных лимитов":["J’autorise openqareer à envoyer les candidatures adaptées sans valider chacune, dans le cadre des règles choisies et des limites de mon offre"],\
 "Сначала мне на одобрение":["Me demander d’abord"],\
 "Вы:":["Vous :"],\
-"Ответ не отправлен. Текст сохранён.":["Votre réponse n’a pas été envoyée. Le texte est enregistré."],\
 "Открыть сообщение":["Ouvrir le message"],\
 "Отправить ещё раз":["Renvoyer"],\
-"отправляется":["envoi en cours"],\
 "Переписка":["Messages"],\
 "Переписка не загрузилась.":["Les messages ne se sont pas chargés."],\
 "Подключите площадку этой вакансии, чтобы читать и отвечать здесь.":["Connectez le site de cette offre pour lire et répondre ici."],\
