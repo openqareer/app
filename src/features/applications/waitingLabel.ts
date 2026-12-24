@@ -33,7 +33,7 @@ function closedLabel(stage: string, closedReason: string | null): WaitingLabel {
 
 function candidateTurnLabel(input: WaitingLabelInput): string {
   if (input.stage === 'saved' && !input.hasMaterials) return 'Соберите письмо';
-  if (input.followUp?.urgency === 'stale' || input.followUp?.urgency === 'overdue') {
+  if (input.followUp?.urgency === 'overdue') {
     return 'Напоминание компании просрочено';
   }
   if (input.followUp?.urgency === 'due') {
@@ -49,7 +49,7 @@ function companyTurnLabel(input: WaitingLabelInput): string {
   if (input.followUp?.urgency === 'upcoming') {
     return 'Отправлен · рано для напоминания компании';
   }
-  return 'Ждём ответа компании';
+  return input.followUp?.urgency === 'stale' ? 'Без ответа' : 'Ждём ответа компании';
 }
 
 /** Architecture.md §3 "чья очередь хода" rendered as the card's own copy. */

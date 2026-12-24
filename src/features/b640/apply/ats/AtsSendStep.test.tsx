@@ -543,7 +543,7 @@ describe('«Отправка» формы работодателя', () => {
   });
 
   it('поручение спрашивают один раз, отклик уходит сразу после согласия', async () => {
-    consents.getAccountCapabilityConsents.mockResolvedValueOnce([]);
+    consents.getAccountCapabilityConsents.mockResolvedValueOnce([]).mockResolvedValueOnce([]);
     await open();
     await send();
     expect(desktop.submitAtsForm).not.toHaveBeenCalled();

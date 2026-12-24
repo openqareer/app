@@ -16,6 +16,16 @@ const OWN_PROCESSING_LABELS: readonly RegExp[] = [
   `(?:я )?(?:даю (?:сво[её] )?согласие|согласен|согласна|согласен ?\\(на\\)|согласен ?\\(согласна\\)|согласен ?/ ?согласна|соглашаюсь|согласие) на обработку (?:моих |своих )?персональных данных(?: для рассмотрения (?:моего |этого )?отклика)?(?: (?:в соответствии с|согласно) (?:${POLICY_RU}|${LAW_RU}))?`,
 ].map((pattern) => new RegExp(`^${pattern}$`, 'iu'));
 
+/**
+ * Обязательная галочка только о политике конфиденциальности (решение владельца 24.12.2026):
+ * подпись совпадает целиком. Условия сервиса, рассылка, передача другим — уже не она.
+ */
+const OWN_POLICY_LABELS: readonly RegExp[] = [
+  `i (?:hereby )?(?:have read and )?(?:agree to|agree with|accept) ${POLICY}`,
+  '(?:я )?(?:согласен|согласна|соглашаюсь) с (?:вашей |нашей )?политикой конфиденциальности',
+  '(?:я )?принимаю (?:вашу |нашу )?политику конфиденциальности',
+].map((pattern) => new RegExp(`^${pattern}$`, 'iu'));
+
 const LABEL_MAX = 500;
 
 /** Длинная подпись говорит не только об обработке данных: она не сверяется. */
@@ -27,6 +37,11 @@ const plainLabel = (label: string): string =>
 export function isOwnProcessingLabel(label: string): boolean {
   const plain = plainLabel(label);
   return OWN_PROCESSING_LABELS.some((pattern) => pattern.test(plain));
+}
+
+export function isOwnPolicyLabel(label: string): boolean {
+  const plain = plainLabel(label);
+  return OWN_POLICY_LABELS.some((pattern) => pattern.test(plain));
 }
 
 const LEGAL_FORM = String.raw`(?:,? (?:inc|llc|ltd|limited|gmbh|ag|corp|corporation|plc|s\.?a|b\.?v))?\.?`;

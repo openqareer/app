@@ -14,6 +14,9 @@ export interface AdminPaymentRow {
   readonly invoiceId: number;
   readonly createdAt: string;
   readonly username: string | null;
+  /** B883: кому отключать автопродление; `null`, когда аккаунт удалён. */
+  readonly userId: string | null;
+  readonly autoRenew: boolean;
   readonly planId: 'basic' | 'pro' | 'max';
   readonly amountKopecks: number;
   /** B881: что видел человек; для долларовой цены админка показывает пометку рядом с рублями. */

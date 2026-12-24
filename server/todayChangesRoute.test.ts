@@ -40,7 +40,7 @@ async function setup() {
   });
   store.patchApplication(owner.id, application.id, {
     expectedVersion: application.version,
-    followUpDueAt: '2026-01-02T00:00:00.000Z',
+    followUpDueAt: new Date(Date.now() - 2 * 86_400_000).toISOString(),
   });
   store.notificationRepository.recordEvent(owner.id, {
     idempotencyKey: 'opened-1',

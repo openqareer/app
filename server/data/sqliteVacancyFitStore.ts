@@ -1,3 +1,4 @@
+import { MIN_FIT_SKILL_REQUIREMENTS } from '../../shared/vacancyFitPercent';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import { LEGACY_VACANCY_FIT_ALGORITHM_VERSIONS, VACANCY_FIT_ALGORITHM_VERSION, type VacancyFitResult } from '../../shared/vacancyFit';
@@ -133,6 +134,16 @@ export class SqliteVacancyFitStore {
   /** One row per vacancy and candidate, whatever the profile: the percent shown while a new one is counted. */
   private latestKey(candidateId: string, vacancyId: string): string {
     return this.sealedText.indexToken(`vacancy-fit-latest:${candidateId}`, vacancyId);
+  }
+  /** B942: the last counted percent of one vacancy: one row by key, no recount. */
+  latestPercent(candidateId: string, vacancyId: string): number | null {
+    const key = this.latestKey(candidateId, vacancyId);
+    const row = this.database.prepare('SELECT result_cipher FROM vacancy_fit_latest WHERE latest_key = ? AND candidate_key = ?').get(key, this.candidateKey(candidateId)) as { result_cipher: string } | undefined;
+    if (!row) return null;
+    try {
+      const stored = JSON.parse(this.sealedText.open(row.result_cipher, key)) as VacancyFitResult;
+      return (stored.coverage?.total ?? 0) >= MIN_FIT_SKILL_REQUIREMENTS ? (stored.coveragePercent ?? null) : null;
+    } catch { return null; }
   }
   /** B676: own vacancy rows are linked by this token, so a delete finds them without opening anything. */
   private ownVacancyKey(candidateId: string, vacancyId: string): string {

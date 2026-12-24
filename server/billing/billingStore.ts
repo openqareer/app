@@ -84,7 +84,8 @@ export interface BillingStore {
   getProTrial(userId: string, now: string): Promise<ProTrialState>;
   /** Аккаунт кандидата для квот и ворот модели; `null` — у кандидата нет аккаунта. */
   accountOfCandidate(candidateId: string, now: string): Promise<CandidateAccount | null>;
-  cancelRenewal(userId: string, now: string): Promise<BillingSubscription | null>;
+  /** `operatorId` — администратор, отключающий по обращению; без него это просьба самого человека. */
+  cancelRenewal(userId: string, now: string, operatorId?: string): Promise<BillingSubscription | null>;
   listReceipts(userId: string, input: { cursor?: number; limit: number }): Promise<BillingInvoice[]>;
   listPaidInvoices(userId: string): Promise<BillingInvoice[]>;
   listDueSubscriptions(
@@ -126,7 +127,7 @@ export function sqliteBillingStore(repository: SqliteBillingRepository): Billing
     getEffectivePlan: async (userId, now) => repository.getEffectivePlan(userId, now),
     getProTrial: async (userId, now) => repository.getProTrial(userId, now),
     accountOfCandidate: async (candidateId, now) => repository.candidateAccount(candidateId, now),
-    cancelRenewal: async (userId, now) => repository.cancelRenewal(userId, now),
+    cancelRenewal: async (userId, now, operatorId) => repository.cancelRenewal(userId, now, operatorId),
     listReceipts: async (userId, input) => repository.listReceipts(userId, input),
     listPaidInvoices: async (userId) => repository.listPaidInvoices(userId),
     listDueSubscriptions: async (now, limit, options) => repository.listDueSubscriptions(now, limit, options),
