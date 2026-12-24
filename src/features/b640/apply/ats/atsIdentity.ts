@@ -68,7 +68,7 @@ const AUTOCOMPLETE: Readonly<Record<string, Fact>> = {
 
 /** Поле о другом человеке или о чужом контакте. */
 const NOT_CANDIDATE =
-  /refer|manager|supervisor|emergency|recruiter|employer|company|how did|where did|рекоменд|руковод|экстрен|компани|работодат|узнали/iu;
+  /refer|manager|supervisor|emergency|recruiter|employer|company|how did|where did|рекоменд|руковод|экстрен|компани|работодат|узнали|self-identif/iu;
 
 /** О чём поле: `null` — это не данные кандидата. */
 export function identityFact(field: AtsField, fields: readonly AtsField[]): Fact | null {

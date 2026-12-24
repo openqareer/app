@@ -101,6 +101,7 @@
       waitsFor: '#public-site-address-country',
       full: paylocityLabel,
       statement: '#applyAcknowledgement',
+      words: accepted,
       list: '.pcty-input-select__input input',
       listBox: '.pcty-input-select-full-container',
       listValue: '.input-select-input-single-value',
@@ -125,6 +126,7 @@
       groupChecks: true,
       full: dayforceLabel,
       statement: '[test-id="user-acknowledged-checkbox"]',
+      words: dayforceWords,
       onlyRequired: DAYFORCE_PAST,
       // The page writes the past jobs itself from the resume it has taken.
       resumeFirst: '[id="jobPostingApplication_files_resume"]',
@@ -256,10 +258,12 @@
   function appScope(node) {
     return node.closest('#app');
   }
-  // The words the candidate accepts stand above the checkbox, not in its label.
+  // The words the candidate accepts stand above the checkbox, not in its label:
+  // in the block before the column that holds the checkbox.
   function accepted(node) {
-    var words = node.closest('.form-group').previousElementSibling;
-    return text(words);
+    var group = node.closest('.form-group');
+    var words = (group.previousElementSibling ? group : group.parentElement).previousElementSibling;
+    return words && !words.querySelector('.section-heading') ? text(words) : '';
   }
   // A question whose own label does not say whose or what it is.
   function paylocityLabel(node, kind, label) {
@@ -279,17 +283,22 @@
     return Boolean(document.querySelector('#pcty-wr-esignature')) || Boolean(box && tooLong(box));
   }
   function tooLong(statement) {
+    // Words the app did not find are read on the page as well.
+    if (profile().words && !profile().words(statement)) return true;
     return profile().full(statement, 'checkbox', ownLabel(statement)).length > LABEL_MAX;
   }
   function dayforceScope(page) {
     var agree = visible(DAYFORCE_AGREE)[0];
     return (agree && agree.closest('[role="dialog"]')) || page;
   }
+  function dayforceWords(statement) {
+    return text(statement.closest('form').previousElementSibling);
+  }
   function dayforceLabel(node, kind, label) {
     // The page stays shut until these are ticked, and says so by its button alone.
     if (node.matches(DAYFORCE_AGREE)) return label + ' *';
     if (node.matches(profile().statement)) {
-      return text(node.closest('form').previousElementSibling) + ' ' + label + ' *';
+      return dayforceWords(node) + ' ' + label + ' *';
     }
     if (kind === 'file') {
       // The resume is taken in two places; the second one says whether it must be.
@@ -299,8 +308,10 @@
       if (!twin) return label;
       return text(twin.closest('section').querySelector('h2')) + (isMarked(twin) ? ' *' : '');
     }
-    if (node.closest('[test-id="disability-questionnaire-form"]') && kind === 'checkbox_group') {
-      return 'Voluntary Self-Identification of Disability';
+    if (node.closest('[test-id="disability-questionnaire-form"]')) {
+      // Its name and date stand for a signature: never taken from the profile.
+      var survey = 'Voluntary Self-Identification of Disability';
+      return kind === 'checkbox_group' ? survey : survey + ': ' + label;
     }
     var past = node.closest(DAYFORCE_PAST);
     if (past) {
@@ -516,13 +527,14 @@
     if (!known.waits || !node.closest(known.waits) || node.matches(known.waitsFor)) return false;
     return !(window.__oqAtsChosen || {})[known.waitsFor];
   }
-  // Past jobs wait for the resume; then only what it did not say is asked, and
-  // a field once asked stays asked.
+  // Past jobs wait for the resume, or for a page filled without one; then only
+  // what it did not say is asked, and a field once asked stays asked.
   function fromResume(node) {
     window.__oqAtsPast = window.__oqAtsPast || {};
     if (window.__oqAtsPast[node.id]) return false;
     var file = document.querySelector(profile().resumeFirst);
-    if (node.value || (file && !isHeld('id:' + file.id))) return true;
+    var waiting = file && !isHeld('id:' + file.id) && !window.__oqAtsFilled;
+    if (node.value || waiting) return true;
     window.__oqAtsPast[node.id] = true;
     return false;
   }
@@ -1417,6 +1429,7 @@
           job.results[entry.key] = 'fill_failed';
         }
       }
+      window.__oqAtsFilled = true;
       job.done = true;
     })();
     return { state: 'started' };
