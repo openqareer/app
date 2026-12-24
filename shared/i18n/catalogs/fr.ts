@@ -5312,6 +5312,8 @@
 "Все отклики":["Toutes les candidatures"],\
 "Показано {shown} из {total} дел":[["shown"]," tâches sur ",["total"]," affichées"],\
 "Что ещё сделать сегодня":["Que faire d’autre aujourd’hui"],\
+"Скрыто":["Masquée"],\
+"Строка скрыта":["Ligne masquée"],\
 "«{company}» прислала оффер":[["company"]," a envoyé une proposition d’embauche"],\
 "Ближайшее интервью {day}, «{who}»":["Prochain entretien ",["day"],", ",["who"]],\
 "Как прошло интервью с «{employer}»?":["Comment s’est passé l’entretien avec ",["employer"]," ?"],\
@@ -5337,6 +5339,12 @@
 "Посмотрите, кем вы можете работать":["Voir quels postes vous pourriez occuper"],\
 "Поставить цель":["Définir un objectif"],\
 "Сравним с вашей ролью и соберём план на 90 дней в «Дневнике».":["Nous le comparerons à votre poste et construirons un plan à 90 jours dans votre Journal."],\
+"{count, plural, one {# отклик} few {# отклика} many {# откликов} other {# отклика}}":[["count","plural",{"one":["#"," candidature"],"other":["#"," candidatures"]}]],\
+"{count} без ответа дольше двух недель":[["count"]," sans réponse depuis plus de deux semaines"],\
+"Без ответа {silent} · можно напомнить {remind}":["Sans réponse ",["silent"]," · relances possibles ",["remind"]],\
+"В архив {count}":["Archiver ",["count"]],\
+"В архиве {count}":["Dans les archives : ",["count"]],\
+"Можно напомнить о себе: {company}":["Vous pouvez relancer ",["company"]],\
 "Сменим статус на «{status}» и покажем подборку.":["Nous passerons votre statut à « ",["status"]," » et afficherons vos offres recommandées."],\
 "Статус возвращён: «{title}»":["Statut rétabli : ",["title"]],\
 "Статус: «{title}»":["Statut : ",["title"]],\
@@ -5745,7 +5753,6 @@
 "Роли: выбрано {count}":["Postes : ",["count"]," sélectionnés"],\
 "формат":["format de travail"],\
 "Формат «{formats}»":["Format de travail « ",["formats"]," »"],\
-"Скрыто":["Masquée"],\
 "Скрыто {day}":["Masquée le ",["day"]],\
 "Вакансия требует права на работу, которого нет в профиле":["L’offre exige une autorisation de travail qui ne figure pas dans votre profil"],\
 "Регион вакансии не входит в ваши условия поиска":["La région de l’offre est hors de vos critères de recherche"],\

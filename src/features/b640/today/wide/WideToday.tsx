@@ -18,9 +18,13 @@ import { PromptCard } from './PromptCards';
 import { SignalCard, StatusToast } from './StatusCards';
 import { VacanciesBlock } from './VacanciesBlock';
 import { loadWorkingDay, WorkingCards, type WorkingDay } from './WorkingCards';
+import { DismissalLines, Hideable, useDismissals, type Dismissals } from './Hideable';
+import { SilentLine } from './SilentLine';
+import { applicationCardKey, isCompanyReminder, queueCardKey, silentSummary } from './todayCardsModel';
 import { manualRow, offerNotice, promptFor, wideLead, wideRow } from './wideModel';
 import './today-wide.css';
 import './today-wide-390.css';
+import './today-hide.css';
 
 export interface WideTodayProps {
   readonly status: CandidateStatusToday;
@@ -42,34 +46,94 @@ function dataOf<T>(load: Load<T>): T | null {
   return load.state === 'ready' ? load.data : null;
 }
 
+/** Очередь без напоминаний компаниям (они в сводной строке) и без скрытых крестиком. */
+function visibleDay(
+  today: TodayDay,
+  events: readonly ResponseEvent[],
+  items: readonly ApplicationView[],
+  dismissals: Dismissals,
+) {
+  const snapshot = today.snapshot!;
+  const base = withoutEvents(snapshot, new Set(events.map((event) => event.id)));
+  const queue = base.queue.filter(
+    (item) => !isCompanyReminder(item) && !dismissals.hidden(queueCardKey(item, items)),
+  );
+  const removed = base.queue.length - queue.length;
+  const queueTotal = base.queueTotal === undefined ? undefined : base.queueTotal - removed;
+  return { ...today, snapshot: { ...base, queue, ...(queueTotal === undefined ? {} : { queueTotal }) } };
+}
+
+function Notices({
+  props,
+  dismissals,
+}: {
+  readonly props: WideTodayProps;
+  readonly dismissals: Dismissals;
+}) {
+  const { events, debrief, today } = props;
+  const items = props.items ?? [];
+  const offer = offerNotice(items);
+  const offerId = items.find((item) => item.stage === 'offer')?.id ?? '';
+  return (
+    <>
+      {events
+        .filter((event) => event.failed)
+        .map((event) => (
+          <Hideable key={event.id} cardKey={`failed:${event.id}`} dismissals={dismissals}>
+            <FailedCard event={event} />
+          </Hideable>
+        ))}
+      {debrief ? (
+        <Hideable
+          cardKey={applicationCardKey('debrief', debrief.responseId, items)}
+          dismissals={dismissals}
+        >
+          <DebriefCard data={debrief} next={today.snapshot?.digest.nextInterview ?? null} />
+        </Hideable>
+      ) : null}
+      {offer ? (
+        <Hideable cardKey={applicationCardKey('offer', offerId, items)} dismissals={dismissals}>
+          <OfferCard offer={offer} />
+        </Hideable>
+      ) : null}
+    </>
+  );
+}
+
 /** Главное дело, остальные дела и события откликов. */
-function DayBlocks({ today, items, events, debrief }: WideTodayProps) {
-  const { snapshot } = today;
+function DayBlocks(props: WideTodayProps) {
+  const { today, events, debrief } = props;
+  const items = props.items ?? [];
   const hintOpen = useHintOpen();
-  if (!snapshot) {
+  const dismissals = useDismissals(today.snapshot?.todayDismissed);
+  if (!today.snapshot) {
     return today.failed ? (
       <ErrorCard text={t('«Сегодня» не загрузилось.')} onRetry={() => void today.refresh()} />
     ) : (
       <LoadingCard label={t('Загружаем «Сегодня»')} />
     );
   }
-  const shown = new Set(events.map((event) => event.id));
-  const day = { ...today, snapshot: withoutEvents(snapshot, shown) };
+  const day = visibleDay(today, events, items, dismissals);
   const [first, ...rest] = day.snapshot.queue;
-  const offer = offerNotice(items ?? []);
-  const manual = events.filter((event) => !event.failed).map(manualRow);
-  const rows = [...rest.map(wideRow), ...manual];
-  const noticed = Boolean(debrief || offer || events.some((event) => event.failed));
+  const summary = silentSummary(items);
+  const rows = [...rest.map(wideRow), ...events.filter((event) => !event.failed).map(manualRow)];
+  const noticed = Boolean(
+    debrief || offerNotice(items) || summary || events.some((event) => event.failed),
+  );
   return (
     <>
-      {events
-        .filter((event) => event.failed)
-        .map((event) => (
-          <FailedCard key={event.id} event={event} />
-        ))}
-      {debrief ? <DebriefCard data={debrief} next={snapshot.digest.nextInterview} /> : null}
-      {offer ? <OfferCard offer={offer} /> : null}
-      {first ? <LeadCard lead={wideLead(first)} quiet={Boolean(debrief) || hintOpen} /> : null}
+      <DismissalLines dismissals={dismissals} />
+      <Notices props={props} dismissals={dismissals} />
+      {first ? (
+        <Hideable cardKey={queueCardKey(first, items)} dismissals={dismissals}>
+          <LeadCard lead={wideLead(first)} quiet={Boolean(debrief) || hintOpen} />
+        </Hideable>
+      ) : null}
+      <SilentLine
+        summary={summary}
+        dismissals={dismissals}
+        onChanged={() => void today.refresh()}
+      />
       {!first && !noticed && rows.length === 0 ? <NoTasksCard /> : null}
       <TodoCard rows={rows} today={day} />
     </>

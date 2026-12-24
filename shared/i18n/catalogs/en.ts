@@ -5312,6 +5312,8 @@
 "Все отклики":["All applications"],\
 "Показано {shown} из {total} дел":["Showing ",["shown"]," of ",["total"]," tasks"],\
 "Что ещё сделать сегодня":["What else to do today"],\
+"Скрыто":["Hidden"],\
+"Строка скрыта":["Line hidden"],\
 "«{company}» прислала оффер":[["company"]," sent an offer"],\
 "Ближайшее интервью {day}, «{who}»":["Next interview ",["day"],", ",["who"]],\
 "Как прошло интервью с «{employer}»?":["How did the interview with ",["employer"]," go?"],\
@@ -5337,6 +5339,12 @@
 "Посмотрите, кем вы можете работать":["See what you could work as"],\
 "Поставить цель":["Set a goal"],\
 "Сравним с вашей ролью и соберём план на 90 дней в «Дневнике».":["We’ll compare it with your role and build a 90-day plan in your Journal."],\
+"{count, plural, one {# отклик} few {# отклика} many {# откликов} other {# отклика}}":[["count","plural",{"one":["#"," application"],"other":["#"," applications"]}]],\
+"{count} без ответа дольше двух недель":[["count"]," without a reply for over two weeks"],\
+"Без ответа {silent} · можно напомнить {remind}":["No reply ",["silent"]," · you can remind ",["remind"]],\
+"В архив {count}":["Archive ",["count"]],\
+"В архиве {count}":["Archived ",["count"]],\
+"Можно напомнить о себе: {company}":["You can follow up with ",["company"]],\
 "Сменим статус на «{status}» и покажем подборку.":["We’ll change your status to “",["status"],"” and show your matches."],\
 "Статус возвращён: «{title}»":["Status restored: ",["title"]],\
 "Статус: «{title}»":["Status: ",["title"]],\
@@ -5745,7 +5753,6 @@
 "Роли: выбрано {count}":["Roles: ",["count"]," selected"],\
 "формат":["work format"],\
 "Формат «{formats}»":["Work format “",["formats"],"”"],\
-"Скрыто":["Hidden"],\
 "Скрыто {day}":["Hidden on ",["day"]],\
 "Вакансия требует права на работу, которого нет в профиле":["The job requires work authorization that isn’t in your profile"],\
 "Регион вакансии не входит в ваши условия поиска":["The job’s region is outside your job preferences"],\
