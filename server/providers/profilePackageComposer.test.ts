@@ -1,3 +1,4 @@
+import OpenAI from 'openai';
 import { describe, expect, it, vi } from 'vitest';
 import { buildPackageRequest } from '../domain/profilePackageRequest';
 import { EMPTY_RESUME_DRAFT } from '../domain/resumeDraft';
@@ -28,12 +29,19 @@ const line = (text: string, from: string) => ({
 const FIRST = line('Запустил новую линию за 45 дней', 's1');
 const SECOND = line('Обучил 12 пекарей', 's2');
 
-function stage(model: string, answers: readonly (object | string | Error)[]) {
+/** Ответ, оборванный пределом вывода: размышление съело всё. */
+const CUT = Symbol('cut');
+
+function stage(model: string, answers: readonly (object | string | Error | typeof CUT)[]) {
   const queue = [...answers];
-  const create = vi.fn(async (_body: { messages: unknown[] }) => {
+  const create = vi.fn(async (_body: { messages: unknown[]; reasoning?: unknown }) => {
     const answer = queue.shift();
     if (answer === undefined) throw new Error('лишний вызов');
     if (answer instanceof Error) throw answer;
+    if (answer === CUT) {
+      const cut = { message: { content: '' }, finish_reason: 'length' };
+      return { choices: [cut], usage: { cost: 0.005 } };
+    }
     const content = typeof answer === 'string' ? answer : JSON.stringify(answer);
     return { choices: [{ message: { content }, finish_reason: 'stop' }], usage: { cost: 0.001 } };
   });
@@ -149,5 +157,30 @@ describe('QueuedProfilePackageComposer', () => {
     expect(failures).toHaveBeenCalledWith('one', expect.any(Error));
     const none = stage('one', [new Error('503')]);
     expect(await new QueuedProfilePackageComposer([none.stage]).compose(request)).toBeNull();
+  });
+
+  it('размышление съело ответ или время — та же модель отвечает без него', async () => {
+    const whole = { ...FIRST, places: [...FIRST.places, ...SECOND.places] };
+    const timeout = new OpenAI.APIConnectionTimeoutError();
+    for (const [failure, cost] of [
+      [CUT, 0.006],
+      [timeout, 0.001],
+    ] as const) {
+      const failures = vi.fn();
+      const [one, two] = [stage('one', [failure, whole]), stage('two', [])];
+      const result = await new QueuedProfilePackageComposer(
+        [{ ...one.stage, openRouter: false }, two.stage],
+        failures,
+      ).compose(request);
+      expect(result).toMatchObject({ model: 'one', calls: 2 });
+      expect(result!.costUsd).toBeCloseTo(cost);
+      expect(failures).toHaveBeenCalledTimes(1);
+      expect(two.create).not.toHaveBeenCalled();
+    }
+    // Модель, которая без размышления не отвечает, уступает следующей.
+    const [glm, next] = [stage('z-ai/glm', [CUT]), stage('two', [whole])];
+    const result = await new QueuedProfilePackageComposer([glm.stage, next.stage]).compose(request);
+    expect(result?.model).toBe('two');
+    expect(glm.create).toHaveBeenCalledTimes(1);
   });
 });

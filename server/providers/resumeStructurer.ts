@@ -17,7 +17,11 @@ import {
   splitResumeIntoFragments,
 } from './resumeFragments';
 import { chainRoutes, MODEL_CHAINS } from './modelChains';
-import { assertOpenRouterModelForPersonalData, isOpenRouterBaseUrl, openRouterRouting } from './openRouterPrivacy';
+import {
+  assertOpenRouterModelForPersonalData,
+  isOpenRouterBaseUrl,
+  openRouterRouting,
+} from './openRouterPrivacy';
 
 /** Enough for a long two-column CV; longer input is truncated, never guessed. */
 const MAX_SOURCE_CHARACTERS = 60_000;
@@ -26,7 +30,10 @@ const MAX_SOURCE_CHARACTERS = 60_000;
 export interface ChatCompletionClient {
   readonly chat: {
     readonly completions: {
-      create(request: Record<string, unknown>): Promise<{
+      create(
+        request: Record<string, unknown>,
+        options?: { readonly timeout?: number },
+      ): Promise<{
         choices: Array<{ message: { content?: string | null } }>;
       }>;
     };
@@ -57,7 +64,10 @@ export async function structureWithinBudget(
   structurer: ResumeStructurer,
   budgetMs: number = resumeStructuringBudgetMs(),
 ): Promise<ParsedResume | null> {
-  return answerWithinBudget(structurer.structure(sourceText).catch(() => null), budgetMs);
+  return answerWithinBudget(
+    structurer.structure(sourceText).catch(() => null),
+    budgetMs,
+  );
 }
 
 /**
@@ -88,7 +98,11 @@ export interface ResumeStructurer {
   readonly provenance?: ResumeStageProvenance;
 }
 
-export type ResumeStageProvenance = Readonly<{ provider?: ProviderId; model: string; promptRevision: string }>;
+export type ResumeStageProvenance = Readonly<{
+  provider?: ProviderId;
+  model: string;
+  promptRevision: string;
+}>;
 
 export interface LlmResumeStructurerOptions {
   apiKey: string;
@@ -160,10 +174,7 @@ export class LlmResumeStructurer implements ResumeStructurer {
                 json_schema: {
                   name: 'structured_resume',
                   strict: false,
-                  schema: RESUME_STRUCTURING_JSON_SCHEMA as unknown as Record<
-                    string,
-                    unknown
-                  >,
+                  schema: RESUME_STRUCTURING_JSON_SCHEMA as unknown as Record<string, unknown>,
                 },
               },
             }
@@ -229,7 +240,15 @@ function journalReader(
   answered: ResumeStructurer,
 ): void {
   const { provider, model } = answered.provenance ?? {};
-  log(JSON.stringify({ event: 'resume-reader', read, provider, model, stage: stages.indexOf(answered) + 1 }));
+  log(
+    JSON.stringify({
+      event: 'resume-reader',
+      read,
+      provider,
+      model,
+      stage: stages.indexOf(answered) + 1,
+    }),
+  );
 }
 
 /**
@@ -350,8 +369,16 @@ function carriesAnyFact(parsed: ParsedResume): boolean {
   return (
     hasPlaces(parsed) ||
     hasContent(parsed) ||
-    [parsed.fullName, parsed.targetRole, parsed.about, parsed.contact.email, parsed.contact.phone].some(Boolean) ||
-    [parsed.courses, parsed.tests, parsed.recommendations, parsed.languages].some((list) => (list?.length ?? 0) > 0)
+    [
+      parsed.fullName,
+      parsed.targetRole,
+      parsed.about,
+      parsed.contact.email,
+      parsed.contact.phone,
+    ].some(Boolean) ||
+    [parsed.courses, parsed.tests, parsed.recommendations, parsed.languages].some(
+      (list) => (list?.length ?? 0) > 0,
+    )
   );
 }
 
