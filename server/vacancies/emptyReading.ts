@@ -36,3 +36,10 @@ export function noteEmptyReading(
   );
   return `${EMPTY_READING} n=${inARow} open=${open}`;
 }
+
+/** Числа среза перечитываются после сбоя; пустое чтение записывает их само. */
+export const countsMayBeStale = (state: {
+  readonly lastStatus?: string;
+  readonly lastErrorMessage?: string;
+}): boolean =>
+  state.lastStatus !== 'healthy' && !state.lastErrorMessage?.startsWith(`${EMPTY_READING} `);
