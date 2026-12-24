@@ -33,12 +33,13 @@ import {
 } from './profilePackageText';
 import { sameSkill } from './skillIdentity';
 import { splitSkill } from './skillSplit';
-import { RETOLD_SHARE, saysTheSame, stems } from './textStems';
+import { saysTheSame, stems } from './textStems';
 import { lostSpans } from './shortSpans';
 import { textLanguage, type ProfileLanguage } from './profileLanguage';
 import { longerThanPlace, type PlaceDates } from './periodConflict';
-import { correctedNumbers, editedTexts } from './profilePackageCard';
+import { editedTexts, writtenBefore } from './profilePackageCard';
 import { sourceMark } from './profilePackageContinuity';
+import { toldBefore } from './profilePackageMeasures';
 import { quantityFacts, unsourcedQuantities } from './quantityFacts';
 
 /**
@@ -249,16 +250,17 @@ class PackageChecker {
     );
     const stands = quantityFacts(this.standing().join('\n'));
     const disputed = new Set(quantityFacts(this.conflict?.said ?? '').map(({ value }) => value));
-    const corrected = correctedNumbers(this.request);
+    const told = toldBefore(this.request);
     return this.own.flatMap(({ key, text }) => {
       // «152-ФЗ» среди знаний и «на пять предложений» в просьбе — не потерянные результаты.
       if (this.knowledge.has(text) || asksForAbout(text)) return [];
       if (this.weak.has(key) || CHAT_TALK.test(text.replace(CHAT_TALK, ' '))) return [];
+      const settled = told(key, text);
       const lost = quantityFacts(text.replace(CHAT_TALK, ' ')).filter(
         ({ value }) =>
           value > 3 &&
           !disputed.has(value) &&
-          !corrected(value) &&
+          !settled(value) &&
           ![...written, ...stands].some((fact) => fact.value === value),
       );
       if (lost.length === 0) return [];
@@ -660,7 +662,7 @@ class PackageChecker {
       if (replaced.length === 1 && own.includes(replaced[0]!) && replaced[0]!.text === text)
         continue;
       // Одно дело не стоит под двумя местами: остаётся то, где модель назвала его первым.
-      if (this.alreadyWritten(text, link.id)) continue;
+      if (writtenBefore(this.request, this.lines, text, link.id)) continue;
       if (replaced.length === 0 && retellsLayout(text, evidence.sentences)) continue;
       const known = [...own, ...replaced].map((line) => line.text);
       if (!moved && !this.belongs(evidence, place?.employer ?? link.group)) continue;
@@ -698,14 +700,6 @@ class PackageChecker {
       ids: replaced.map((line) => line.memoryId),
     });
     return true;
-  }
-
-  private alreadyWritten(text: string, placeId: string): boolean {
-    return this.lines.some(
-      (line) =>
-        line.kind === 'result' &&
-        saysTheSame(line.text, text, line.experienceId === placeId ? RETOLD_SHARE : undefined),
-    );
   }
 
   private replacedBy(keys: readonly string[], lines: readonly PackagePlaceLine[]) {

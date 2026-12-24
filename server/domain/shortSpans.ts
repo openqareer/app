@@ -29,7 +29,7 @@ function singleSpans(flat: string): Span[] {
   });
 }
 
-function spansOf(text: string): Span[] {
+export function spansOf(text: string): Span[] {
   const flat = text.toLocaleLowerCase('ru').replace(/ё/gu, 'е');
   const words = flat.matchAll(/(?<![\p{L}\d.,-])(?=(\p{L}+|\d+)[\s-]+(\p{L}+))/gu);
   const counted = [...words].flatMap(([, value, word]) => {

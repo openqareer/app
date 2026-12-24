@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
+import { PROFILE_PACKAGE_MAX_LINES } from '../../shared/profilePackage';
 import {
   QueuedProfilePackageComposer,
   type PackageStage,
 } from '../providers/profilePackageComposer';
 import type { PackageLine } from './profilePackage';
-import { packageCard } from './profilePackageCard';
+import { packageCard, restoreCard } from './profilePackageCard';
 import { checkPackageOutput } from './profilePackageCheck';
 import { continueDecisions } from './profilePackageContinuity';
 import { packageOutputSchema, packageUserMessage } from './profilePackagePrompt';
@@ -183,7 +184,139 @@ describe('дополнение рассказа держится прежней 
     }
   });
 
-  it('поправленное описание проекта не уступает пересказу', async () => {
+  it('обновлённый факт стоит один раз, даже если модель ничего не пометила', async () => {
+    const story = 'I cut the release cycle from 10 to 3 days. I trained 12 bakers.';
+    const cut = result('Cut the release cycle from 10 to 3 days', ['s1'], ['e1.1']);
+    const now = result('Cut the release cycle to 2 days', ['s3']);
+    const lines = checkPackageOutput(ask(story), packageOutputSchema.parse(both(cut, BAKERS)))
+      .content.lines;
+    const added = 'Now a release takes 2 days.';
+    const request = ask(`${story}\n${added}`, { card: packageCard([lines]), added });
+    // Модель вернула обе строки или только новую: остаётся новая, запись профиля меняет она же.
+    for (const answer of [both(cut, BAKERS, now), both(BAKERS, now)]) {
+      const { composer, create } = model([answer, answer, answer]);
+      const { content } = (await composer.compose(request))!;
+      expect(content.lines.map(({ text }) => text).sort()).toEqual([
+        'Cut the release cycle to 2 days.',
+        'Trained 12 bakers.',
+      ]);
+      expect(askedForLoss(create)).toBe(false);
+    }
+  });
+
+  it('то же число о другом не скрывает потерю', async () => {
+    const about = (text: string, from: string[]) => ({
+      about: { mode: 'paragraph', paragraph: 'a1', text, from },
+    });
+    const story = 'I lead 40 people in the bakery tools team.';
+    const old = 'Product lead for bakery tools, leading 40 people.';
+    const lines = checkPackageOutput(ask(story), packageOutputSchema.parse(about(old, ['s1'])))
+      .content.lines;
+    const added = 'Instead of manual checks I set up autotests, from 40 to 10 minutes.';
+    const request = ask(`${story}\n${added}`, { card: packageCard([lines]), added });
+    const tests = result('Set up autotests instead of manual checks, from 40 to 10 minutes', [
+      's2',
+    ]);
+    const poor = {
+      ...tests,
+      ...about('Product lead for bakery tools and autotests.', ['s1', 's2']),
+    };
+    const { composer, create } = model([poor, poor, poor]);
+    const { content } = (await composer.compose(request))!;
+    expect(askedForLoss(create)).toBe(true);
+    expect(content.lines.find(({ kind }) => kind === 'about')?.text).toBe(old);
+    expect(content.lines.filter(({ kind }) => kind === 'result')).toHaveLength(1);
+  });
+
+  it('новое из дополнения встаёт после поправленного рукой «О себе» и держится дальше', async () => {
+    const about = (text: string, from: string[]) => ({
+      about: { mode: 'paragraph', paragraph: 'a1', text, from },
+    });
+    const [line] = earlier(about('Product lead for bakery tools and ordering app.', ['s1']));
+    const mine = 'Bakery tools are my thing.';
+    const next = about('Product lead for bakery tools. The app works in six languages.', [
+      's1',
+      's3',
+    ]);
+    const { lines, create } = await continued(
+      [{ ...line!, kept: { text: mine } }],
+      [next, next, next],
+    );
+    const whole = `${mine} The app works in six languages.`;
+    const [own] = lines.filter(({ kind }) => kind === 'about');
+    expect(own).toMatchObject({ text: whole, kept: { text: whole } });
+    expect(askedForLoss(create)).toBe(false);
+  });
+
+  it('отменённое словами не возвращается, даже если модель ничего не пометила', async () => {
+    const added = 'Forget about the trained bakers, that never happened.';
+    const kept = result(LAUNCH, ['s1'], ['e1.1']);
+    const { create, texts } = await continued(earlier(), [kept, kept, kept], added);
+    expect(texts).toEqual([`${LAUNCH}.`]);
+    expect(askedForLoss(create)).toBe(false);
+    // Ссылка на реплику из нетронутой прежней строки новым фактом её не делает.
+    const cited = result(LAUNCH, ['s1', 's3'], ['e1.1']);
+    expect((await continued(earlier(), [cited, cited, cited], added)).texts).toEqual([
+      `${LAUNCH}.`,
+    ]);
+    // Назвала отменённой и тут же вернула: слова кандидата важнее.
+    const again = {
+      ...both(kept, BAKERS),
+      outdated: packageCard([earlier()])
+        .filter(({ line }) => /bakers/u.test(line.text))
+        .map(({ key }) => ({ key, from: ['s3'] })),
+    };
+    expect((await continued(earlier(), [again, again, again], added)).texts).toEqual([
+      `${LAUNCH}.`,
+    ]);
+    // Реплика о другом прежнюю строку не отменяет.
+    const other = await continued(earlier(), [kept, kept, kept], 'Thanks a lot, looks good.');
+    expect(other.texts).toContain('Trained 12 bakers.');
+  });
+
+  it('вернувшаяся строка не попадает под предел пакета: уступает последний навык', () => {
+    const card = packageCard([earlier()]);
+    const request = ask(`${TOLD}\n${ADDED}`, { card, added: ADDED });
+    const [{ line }] = card as [(typeof card)[number]];
+    const skills = Array.from({ length: PROFILE_PACKAGE_MAX_LINES }, (_, index) => ({
+      ...line,
+      id: `l${index + 1}`,
+      kind: 'skill' as const,
+      text: `Skill ${index + 1}`,
+    }));
+    const { lines } = restoreCard(request, { lines: skills }, [{ card: card[0]!, missing: [] }]);
+    expect(lines).toHaveLength(PROFILE_PACKAGE_MAX_LINES);
+    expect(lines.map(({ text }) => text)).toContain(line.text);
+    expect(lines.map(({ text }) => text)).not.toContain(`Skill ${PROFILE_PACKAGE_MAX_LINES}`);
+  });
+
+  it('общее число ещё не делает дело тем же', async () => {
+    const story = 'I trained 12 engineers and cut failures by 35%.';
+    const old = result('Trained 12 engineers and cut failures by 35%', ['s1']);
+    const next = result('Hired 12 engineers and grew revenue by 20%', ['s2']);
+    const lines = checkPackageOutput(ask(story), packageOutputSchema.parse(old)).content.lines;
+    const added = 'I hired 12 engineers and grew revenue by 20%.';
+    const request = ask(`${story}\n${added}`, { card: packageCard([lines]), added });
+    for (const answer of [next, both(old, next)]) {
+      const { composer } = model([answer, answer, answer]);
+      const { content } = (await composer.compose(request))!;
+      expect(content.lines).toHaveLength(2);
+    }
+  });
+
+  it('разные дела с одной единицей остаются обе', async () => {
+    const story = 'I opened the bakery in Boston, raising sales by 40%.';
+    const boston = result('Opened the bakery in Boston, raising sales by 40%', ['s1']);
+    const denver = result('Opened the bakery in Denver, raising sales by 25%', ['s2']);
+    const lines = checkPackageOutput(ask(story), packageOutputSchema.parse(boston)).content.lines;
+    const added = 'I opened the bakery in Denver, raising sales by 25%.';
+    const request = ask(`${story}\n${added}`, { card: packageCard([lines]), added });
+    const { composer } = model([denver, denver, denver]);
+    const { content } = (await composer.compose(request))!;
+    expect(content.lines).toHaveLength(2);
+  });
+
+  it('поправленное описание проекта не уступает пересказу, новое встаёт после него', async () => {
     const project = (description: string, from: string[]) => ({
       projects: [{ project: 'new', name: 'ordering app', description, from }],
     });
@@ -192,7 +325,7 @@ describe('дополнение рассказа держится прежней 
     const retold = project('Localized service in six languages', ['s3']);
     const { lines } = await continued([{ ...first!, kept: { text: mine } }], [retold, retold]);
     expect(lines.filter(({ kind }) => kind === 'project')).toMatchObject([
-      { kept: { text: mine } },
+      { kept: { text: `${mine} Localized service in six languages.` } },
     ]);
   });
 

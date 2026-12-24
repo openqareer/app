@@ -12,7 +12,7 @@ import {
   restoredOutput,
   type PackageOutput,
 } from '../domain/profilePackagePrompt';
-import { lostFromCard, restoreCard } from '../domain/profilePackageCard';
+import { lostFromCard, restoreCard, settledCard } from '../domain/profilePackageCard';
 import type { PackageRequest } from '../domain/profilePackageRequest';
 import { MODEL_CHAINS, resolveChain } from './modelChains';
 import { modelRegistry, type ProviderId } from './modelRegistry';
@@ -253,8 +253,9 @@ export class QueuedProfilePackageComposer implements ProfilePackageComposer {
   private async keepingCard(
     stage: PackageStage,
     request: PackageRequest,
-    { output, check }: CheckedOutput,
+    { output, check: first }: CheckedOutput,
   ) {
+    const check = { ...first, content: settledCard(request, output, first.content) };
     const plain = { content: check.content, refused: check.problems.length };
     const losses = lostFromCard(request, output, check.content);
     if (losses.length === 0) return { ...plain, costUsd: 0, calls: 0 };
@@ -263,12 +264,13 @@ export class QueuedProfilePackageComposer implements ProfilePackageComposer {
     try {
       const answer = await ask(stage, request, [
         { role: 'assistant', content: JSON.stringify(output) },
-        { role: 'user', content: packageLossMessage(losses) },
+        { role: 'user', content: packageLossMessage(request, losses) },
       ]);
       costUsd = answer.costUsd;
       if (answer.output) {
         const merged = restoredOutput(output, answer.output);
-        const checked = checkPackageOutput(request, merged);
+        const again = checkPackageOutput(request, merged);
+        const checked = { ...again, content: settledCard(request, merged, again.content) };
         const left = lostFromCard(request, merged, checked.content);
         if (left.length < losses.length) best = { output: merged, check: checked, losses: left };
       }

@@ -88,12 +88,20 @@ function saysNewNumber(next: PackageLine, old: PackageLine, past: Past): boolean
   return toldMore && now.some((value) => !before.includes(value));
 }
 
+/** Слова кандидата остались целиком, а после них встало новое из дополнения. */
+const extendsOwn = (next: PackageLine, old: Pick<PackageLine, 'kept' | 'original' | 'text'>) => {
+  const own = old.kept?.text ?? (old.original === undefined ? undefined : old.text);
+  if (own === undefined || (next.kind !== 'about' && next.kind !== 'project')) return false;
+  return next.text.startsWith(own) && /\p{L}/u.test(next.text.slice(own.length));
+};
+
 /** Насколько строка повторяет прежнюю; 0 — это другая строка. */
 function likeness(next: PackageLine, old: PackageLine, past: Past): number {
   if (next.kind !== old.kind || next.group !== old.group) return 0;
   const [now, before] = [consultantText(next), consultantText(old)];
   const own = [old.kept?.text, old.text];
   if (now === before || (next.kind !== 'remove' && own.includes(now))) return 1;
+  if (extendsOwn(next, old)) return 1;
   const [a, b] = [stems(now), stems(before)];
   const same = common(a, b);
   const overlap = same / (a.length + b.length - same || 1);
@@ -215,6 +223,9 @@ function continuedLine(
     // Место уже в профиле: под прежним именем оно не заведётся второй раз, а новые строки встанут в него.
     if (toldMore || all.some(fresh)) return { ...next, text: line.text, fields: line.fields };
   }
+  const { kept } = link;
+  if (kept?.text && extendsOwn(next, line))
+    return { ...next, ...link, kept: { ...kept, text: next.text } };
   return { ...next, ...link };
 }
 

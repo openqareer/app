@@ -1,13 +1,18 @@
 import { PROFILE_PACKAGE_MAX_LINES, PROFILE_PACKAGE_TEXT_MAX } from '../../shared/profilePackage';
 import type { CheckedContent, PackageLine } from './profilePackage';
 import { matchLines, sourceMark } from './profilePackageContinuity';
+import { RETOLD_SHARE, saysTheSame } from './textStems';
+import {
+  measuresOf,
+  named,
+  newsIn,
+  updated,
+  withdrawn,
+  type Measure,
+} from './profilePackageMeasures';
 import type { PackageOutput } from './profilePackagePrompt';
 import type { PackageCardLine, PackageRequest } from './profilePackageRequest';
 import { sentencesOf } from './profilePackageSources';
-import { lostNumbers } from './profilePackageText';
-import { quantityFacts } from './quantityFacts';
-import { lostSpans } from './shortSpans';
-import { RETOLD_SHARE, saysTheSame } from './textStems';
 
 /**
  * Дополненный рассказ собирается на основе прежней карточки. Модель может пересказать правку без
@@ -23,6 +28,8 @@ export interface CardLoss {
 const PROSE: ReadonlySet<string> = new Set(['about', 'result', 'project', 'wish']);
 /** У места одна такая правка: другая того же вида заменяет её. */
 const SINGLE: ReadonlySet<string> = new Set(['place', 'teamSize']);
+/** Один текст на раздел: рядом с ним второй такой же не встанет. */
+const WHOLE: ReadonlySet<string> = new Set(['about', 'project']);
 
 /** Правка карточки без решений о ней: их вернёт сверка с прежними пакетами. */
 export const plainLine = (line: PackageLine): PackageLine => {
@@ -92,42 +99,28 @@ export function cardForModel(request: PackageRequest) {
 export const editedTexts = ({ card = [] }: PackageRequest): string[] =>
   card.filter(({ edited }) => edited).map(({ line }) => plainLine(line).text);
 
+/** Повторяет ли результат уже взятый; в дополнении новое число о том же деле — обновление, а не повтор. */
+export function writtenBefore(
+  request: PackageRequest,
+  lines: readonly PackageLine[],
+  text: string,
+  placeId: string,
+): boolean {
+  const facts = measuresOf(text);
+  return lines.some((line) => {
+    if (line.kind !== 'result') return false;
+    const share = line.experienceId === placeId ? RETOLD_SHARE : undefined;
+    if (!saysTheSame(line.text, text, share)) return false;
+    const before = measuresOf(line.text);
+    return !request.card || facts.every((measure) => named(measure, before));
+  });
+}
+
 /** Правки, которые кандидат сам исправил или отменил: на это указывают слова из дополнения. */
 function outdated(request: PackageRequest, output: PackageOutput): ReadonlySet<string> {
   const added = new Set(request.added);
   return new Set(
     output.outdated.filter(({ from }) => from.some((key) => added.has(key))).map(({ key }) => key),
-  );
-}
-
-/** «Не 40, а 25», «я ошибся»: предложение правит сказанное раньше. */
-const CORRECTION =
-  /ошиб(?:ся|лась)|неверно|неправильно|исправ(?:ь|ляю)|поправ(?:ь|ка|лю)|точнее|вернее|на самом деле|не\s+(?:из\s+)?\d|вместо|(?<!\p{L})(?:убери|удали|mistake|wrong|actually|correction|instead|rather|not\s+\d|remove)(?!\p{L})/iu;
-
-const correctionsIn = ({ sentences, added = [] }: PackageRequest): string[] =>
-  sentences
-    .filter(({ key, text }) => added.includes(key) && CORRECTION.test(text))
-    .map(({ text }) => text);
-
-/** Числа, которые кандидат сам исправил; «не 64, а 46 тысяч» — это и о 64 тысячах. */
-export function correctedNumbers(request: PackageRequest): (value: number) => boolean {
-  const said = new Set(quantityFacts(correctionsIn(request).join('\n')).map(({ value }) => value));
-  return (value) => [1, 1e3, 1e6].some((scale) => said.has(value / scale));
-}
-
-/** Новая строка стоит на исправлении и говорит о том же деле, что прежняя. */
-function correctedIn(
-  line: PackageLine,
-  successor: PackageLine | undefined,
-  lines: readonly PackageLine[],
-  corrections: readonly string[],
-): boolean {
-  const marks = corrections.map(sourceMark);
-  return lines.some(
-    (next) =>
-      next.kind === line.kind &&
-      next.source?.some((mark) => marks.includes(mark)) &&
-      (next === successor || saysTheSame(next.text, plainLine(line).text, RETOLD_SHARE)),
   );
 }
 
@@ -170,6 +163,84 @@ const successorsOf = (
   return new Map([...instead, ...found]);
 };
 
+/** Карточка в порядке до сверки потерь: обновлённое стоит один раз, ручной текст — дословно. */
+export function settledCard<Content extends Pick<CheckedContent, 'lines'>>(
+  request: PackageRequest,
+  output: PackageOutput,
+  content: Content,
+): Content {
+  // Строку, которую модель сама назвала отменённой и всё же вернула слово в слово, карточка не берёт.
+  const marked = outdated(request, output);
+  const gone = new Set(
+    request.card
+      ?.filter(({ key, line }) => marked.has(key) && line.kind === 'result')
+      .map(({ line }) => plainLine(line).text),
+  );
+  const left = content.lines.filter(({ kind, text }) => kind !== 'result' || !gone.has(text));
+  const lines = withoutOutdated(request, withOwnTexts(request, left));
+  return { ...content, lines: [...lines] };
+}
+
+/** «О себе» и описание проекта человек написал сам: новое из дополнения встаёт после его слов. */
+function withOwnTexts(
+  request: PackageRequest,
+  lines: readonly PackageLine[],
+): readonly PackageLine[] {
+  const { card = [] } = request;
+  const successors = successorsOf(lines, card);
+  return card
+    .filter(({ line, edited }) => edited && WHOLE.has(line.kind))
+    .reduce((current, { line }) => {
+      const next = successors.get(line.id);
+      const own = plainLine(line);
+      if (!next || next.text.startsWith(own.text)) return current;
+      const text = withNews(request, own.text, next.text);
+      const { id, source, sourceFactIds, dependsOn, experienceId } = next;
+      const link = { id, source, sourceFactIds, dependsOn, experienceId };
+      return current.map((item) => (item.id === id ? { ...own, ...link, text } : item));
+    }, lines);
+}
+
+/** Прежний результат рядом с его обновлением лишний: остаётся новая строка. */
+function withoutOutdated(
+  request: PackageRequest,
+  lines: readonly PackageLine[],
+): readonly PackageLine[] {
+  const { card = [] } = request;
+  const continued = continuedBy(lines, card);
+  return card
+    .filter(({ line }) => line.kind === 'result')
+    .reduce((current, { line }) => {
+      const old = current.find(({ id }) => id === continued.get(line.id)?.id);
+      if (!old) return current;
+      const others = current.filter((next) => next !== old);
+      const instead = replacedBy(request, plainLine(line).text, others);
+      if (!instead) return current;
+      // Запись профиля, которую меняла прежняя строка, теперь меняет новая.
+      const { previous, replacesMemoryIds } = old;
+      const moved = replacesMemoryIds && !instead.replacesMemoryIds;
+      return others.map((next) =>
+        next === instead && moved ? { ...next, previous, replacesMemoryIds } : next,
+      );
+    }, lines);
+}
+
+/** Строка, которая обновила прежнюю: ни одного своего числа у прежней не осталось. */
+function replacedBy(
+  request: PackageRequest,
+  text: string,
+  lines: readonly PackageLine[],
+): PackageLine | undefined {
+  const facts = measuresOf(text).map((measure) => ({
+    measure,
+    by: updated(request, text, measure, lines),
+  }));
+  const [instead] = facts.flatMap(({ by }) => by ?? []);
+  if (!instead) return undefined;
+  const now = measuresOf(instead.text);
+  return facts.every(({ measure, by }) => by || named(measure, now)) ? instead : undefined;
+}
+
 export function lostFromCard(
   request: PackageRequest,
   output: PackageOutput,
@@ -178,33 +249,53 @@ export function lostFromCard(
   const { card = [] } = request;
   const successors = successorsOf(lines, card);
   const continued = continuedBy(lines, card);
-  const corrections = correctionsIn(request);
-  const corrected = correctedNumbers(request);
-  const gone = outdated(request, output);
+  const marked = outdated(request, output);
+  const gone = new Set(
+    card
+      .filter(
+        ({ key, line }) =>
+          marked.has(key) ||
+          (line.kind === 'result' && !successors.has(line.id) && withdrawn(request, line, lines)),
+      )
+      .map(({ key }) => key),
+  );
+  // Отменённый факт уходит и из «О себе»: там он не потерян.
+  const cancelled = card.filter(({ key }) => gone.has(key)).map(({ line }) => plainLine(line).text);
   // Своя правка кандидата встаёт на строку, которая её продолжает: её числа на месте.
   const own = card.filter(({ line, edited }) => edited && continued.has(line.id));
   const written = [
-    ...lines.map((line) => `${line.text} ${JSON.stringify(line.fields ?? {})}`),
+    ...lines.flatMap((line) => [line.text, ...Object.values(line.fields ?? {}).map(String)]),
     ...own.map(({ line }) => plainLine(line).text),
-    // Срок, который кандидат сам исправил, не потерян.
-    ...corrections,
-  ].join('\n');
-  const numbers = quantityFacts(written);
+    ...cancelled,
+  ].flatMap(measuresOf);
   return card.flatMap((item): CardLoss[] => {
     const { line, key, edited } = item;
-    const successor = successors.get(line.id);
-    if (gone.has(key) || correctedIn(line, successor, lines, corrections)) return [];
-    if (edited) return continued.has(line.id) ? [] : [{ card: item, missing: [] }];
-    if (SINGLE.has(line.kind)) return successor ? [] : [{ card: item, missing: [] }];
+    const { text } = plainLine(line);
+    if (gone.has(key)) return [];
+    if (edited) {
+      const stays = continued.has(line.id) || replacedBy(request, text, lines) !== undefined;
+      return stays ? [] : [{ card: item, missing: [] }];
+    }
+    if (SINGLE.has(line.kind)) return successors.has(line.id) ? [] : [{ card: item, missing: [] }];
     if (!PROSE.has(line.kind)) return [];
-    const missing = [
-      ...lostNumbers(line.text, numbers)
-        .filter((value) => !corrected(value))
-        .map(String),
-      ...lostSpans(line.text, written),
-    ];
+    const missing = lostIn(request, text, lines, written);
     return missing.length > 0 ? [{ card: item, missing }] : [];
   });
+}
+
+/** Числа и сроки, которых в карточке больше нет и которые дополнение не обновило. */
+function lostIn(
+  request: PackageRequest,
+  text: string,
+  lines: readonly PackageLine[],
+  written: readonly Measure[],
+): string[] {
+  const lost = sentencesOf(text).flatMap((said) =>
+    measuresOf(said)
+      .filter((one) => !named(one, written) && !updated(request, said, one, lines))
+      .map((one) => one.said),
+  );
+  return [...new Set(lost)];
 }
 
 /** Место прежней строки в новой карточке; нового места там нет — возвращается и оно. */
@@ -247,24 +338,25 @@ function replacing(line: PackageLine, others: readonly PackageLine[], request: P
   };
 }
 
-/** Есть ли в строке число из дополнения, которого больше нигде нет: такую строку не убирают. */
+/** Говорит ли строка о том, чего нет ни в прежней, ни в соседних: это другое дело, оно остаётся рядом. */
 function onlyHere(next: PackageLine, old: PackageLine, others: readonly PackageLine[]): boolean {
-  const elsewhere = quantityFacts([old, ...others].map(({ text }) => text).join('\n'));
-  return lostNumbers(next.text, elsewhere).length > 0;
+  const elsewhere = [old, ...others].flatMap(({ text }) => measuresOf(text));
+  return measuresOf(next.text).some((measure) => !named(measure, elsewhere));
 }
 
 /** Абзац и описание проекта одни на раздел: сказанное в дополнении встаёт после прежнего текста. */
-function withNews(
-  old: PackageLine,
-  next: PackageLine,
-  others: readonly PackageLine[],
-  edited: boolean,
-): string {
-  if (edited || (old.kind !== 'about' && old.kind !== 'project')) return old.text;
-  const known = quantityFacts([old, ...others].map(({ text }) => text).join('\n'));
-  const news = sentencesOf(next.text).filter((said) => lostNumbers(said, known).length > 0);
-  const text = [old.text, ...news].join(' ');
-  return text.length <= PROFILE_PACKAGE_TEXT_MAX ? text : old.text;
+function withNews(request: PackageRequest, old: string, next: string): string {
+  const text = [old, ...newsIn(request, next, old)].join(' ');
+  return text.length <= PROFILE_PACKAGE_TEXT_MAX ? text : old;
+}
+
+/** Прежний текст без предложений, которые дополнение обновило: новое скажет строка из ответа. */
+function stillTrue(request: PackageRequest, text: string, lines: readonly PackageLine[]): string {
+  return sentencesOf(text)
+    .filter((said) => replacedBy(request, said, lines))
+    .reduce((left, said) => left.replace(said, ''), text)
+    .replace(/ {2,}/gu, ' ')
+    .trim();
 }
 
 /** Потерянное возвращается прежней строкой целиком, вместо её неполного пересказа. */
@@ -292,7 +384,9 @@ export function restoreCard<Content extends Pick<CheckedContent, 'lines'>>(
     const both =
       successor.kind === 'result' &&
       (usedBy(successor.id) > 1 || onlyHere(successor, line, others));
-    const whole = { ...restored, text: withNews(restored, successor, others, edited) };
+    const base = edited ? restored.text : stillTrue(request, restored.text, target.lines);
+    const text = WHOLE.has(line.kind) ? withNews(request, base, successor.text) : restored.text;
+    const whole = { ...restored, text };
     return target.lines.flatMap((next) => {
       if (next !== successor) return [next];
       // Записи профиля заменяет прежняя строка: у второй их больше нет.
@@ -300,14 +394,18 @@ export function restoreCard<Content extends Pick<CheckedContent, 'lines'>>(
       return both ? [restored, beside] : [whole];
     });
   }, content.lines);
-  return { ...content, lines: withinLimit(lines) };
+  const given = new Set(content.lines.map(({ id }) => id));
+  return { ...content, lines: withinLimit(lines, given) };
 }
 
-/** Пакет не длиннее предела: последними добавленные навыки уступают место вернувшимся фактам. */
-function withinLimit(lines: readonly PackageLine[]): PackageLine[] {
+/** Пакет не длиннее предела: вернувшимся фактам уступают последние навыки, затем последние строки. */
+function withinLimit(lines: readonly PackageLine[], given: ReadonlySet<string>): PackageLine[] {
   const extra = lines.length - PROFILE_PACKAGE_MAX_LINES;
   if (extra <= 0) return [...lines];
-  const spare = new Set(lines.filter(({ kind }) => kind === 'skill').slice(-extra));
+  const fresh = lines.filter(({ id, kind }) => given.has(id) && kind !== 'place');
+  const skills = fresh.filter(({ kind }) => kind === 'skill');
+  const rest = fresh.filter(({ kind }) => kind !== 'skill');
+  const spare = new Set([...rest, ...skills].slice(-extra));
   return lines.filter((line) => !spare.has(line)).slice(0, PROFILE_PACKAGE_MAX_LINES);
 }
 
