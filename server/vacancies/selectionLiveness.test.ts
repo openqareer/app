@@ -418,3 +418,47 @@ describe('B797: лента без даты (Pinpoint)', () => {
     expect(old.firstObservedAt).not.toBe(UNKNOWN_PUBLISHED_AT);
   });
 });
+
+describe('B941: давно не виденная запись проверяется перед показом', () => {
+  const longAgo = new Date(Date.now() - 45 * 86_400_000).toISOString();
+  const unseen = (id: string): UnifiedVacancy => {
+    const fresh = vacancy(id, 'src-other', `https://example.com/${id}`);
+    const externalId = id.slice(id.indexOf(':') + 1);
+    return { ...fresh, provenance: { ...fresh.provenance, externalId, observedAt: longAgo } };
+  };
+
+  it('в очереди сверки идёт раньше верхних мест', () => {
+    const pool = openStore();
+    pool.mergeSourceSlice(HH, [hh(1)]);
+    pool.mergeSourceSlice('src-other', [unseen('src-other:old')]);
+    const ids = [`${HH}:1`, ...Array.from({ length: 60 }, (_, n) => `none:${n}`), 'src-other:old'];
+    pool.requestSelectionLiveness(ids);
+
+    expect(pool.dueSelectionLiveness(1)).toContain('src-other:old');
+  });
+
+  it('открытая карточка: страница отвечает 404 — вакансия снимается', async () => {
+    const pool = openStore();
+    pool.mergeSourceSlice('src-other', [unseen('src-other:old')]);
+    pool.saveClusters([createClusterFromVacancy(unseen('src-other:old'))]);
+    const { engine, asked } = engineOf(pool, () => ({ status: 200, body: OPEN }));
+    engine.restore();
+
+    const gone = await engine.openedVacancyGone(pool.getCluster('cluster-src-other:old')!);
+
+    expect(asked).toEqual(['https://example.com/src-other:old']);
+    expect(gone).toBe(true);
+    expect(pool.getVacancy('src-other:old')).toBeUndefined();
+  });
+
+  it('открытая карточка свежей записи площадку не спрашивает', async () => {
+    const pool = openStore();
+    const fresh = vacancy('src-other:new', 'src-other', 'https://example.com/new');
+    pool.mergeSourceSlice('src-other', [fresh]);
+    pool.saveClusters([createClusterFromVacancy(fresh)]);
+    const { engine, asked } = engineOf(pool, () => ({ status: 200, body: OPEN }));
+
+    expect(await engine.openedVacancyGone(pool.getCluster('cluster-src-other:new')!)).toBe(false);
+    expect(asked).toEqual([]);
+  });
+});

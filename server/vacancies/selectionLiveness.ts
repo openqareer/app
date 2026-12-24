@@ -34,6 +34,11 @@ const LIVENESS_REQUEST_MAX = SELECTION_LIVENESS_TOP * 5;
 export const LIVENESS_REQUEST_FRESH_MS = 3 * 24 * HOUR_MS;
 /** Подборка, которую не открывали дольше, больше не сверяется. */
 export const LIVENESS_REQUEST_TTL_MS = 14 * 24 * HOUR_MS;
+/**
+ * B941: запись, которую площадка не показывала дольше, проверяется вне очереди по местам и при
+ * открытии карточки: по возрасту её не скрывают, но и на слово не верят.
+ */
+export const LONG_UNSEEN_MS = 30 * 24 * HOUR_MS;
 /** Одна вакансия перечитывается не чаще. */
 export const LIVENESS_RECHECK_MS = 24 * HOUR_MS;
 /**
@@ -136,7 +141,8 @@ export function dueSelectionLiveness(
       WHERE q.requested_ms >= ? AND q.checked_ms < ?
         AND coalesce(t.tried_ms, 0) < ?
         AND ${PLATFORM_SQL} = ?
-      ORDER BY q.rank / ${RANK_BAND}, max(q.checked_ms, coalesce(t.tried_ms, 0)), q.rank LIMIT ?`,
+      ORDER BY (q.checked_ms = 0 AND i.observed_ms < ?) DESC,
+        q.rank / ${RANK_BAND}, max(q.checked_ms, coalesce(t.tried_ms, 0)), q.rank LIMIT ?`,
   );
   const shares = [
     ['hh', limit],
@@ -150,6 +156,7 @@ export function dueSelectionLiveness(
         nowMs - LIVENESS_RECHECK_MS,
         nowMs - LIVENESS_RETRY_MS,
         platform,
+        nowMs - LONG_UNSEEN_MS,
         share,
       ) as Array<{
         id: string;

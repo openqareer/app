@@ -103,6 +103,7 @@ import {
 import type { LinkedinLivenessProbe } from './linkedinGuestLiveness';
 import {
   LIVENESS_REFUSED_RETRY_MS,
+  LONG_UNSEEN_MS,
   runSelectionLiveness,
   type LivenessVerdict,
   type SelectionLivenessReport,
@@ -1848,19 +1849,17 @@ export class MultiSourceVacancyEngine {
   }
 
   /**
-   * B797: снята ли открытая карточка. Запись hh, которую сутки не сверяли, читается с площадки.
+   * B797: снята ли открытая карточка. Запись hh, которую сутки не сверяли, читается с площадки;
+   * B941: так же проверяется страница любой записи, не виденной больше 30 дней. Нет ответа —
+   * карточка открывается как обычно.
    * Склейка закрыта, только когда сняты все её записи. Список снимает запись индексом; кластер
    * сведёт воркер, как у `retireArchivedVacancy`.
    */
   public async openedVacancyGone(cluster: VacancyCluster): Promise<boolean> {
     const id = cluster.id.replace(/^cluster-/u, '');
-    const vacancy = id.startsWith(HH_ID_PREFIX) ? this.pool.getVacancy(id) : undefined;
-    if (
-      vacancy &&
-      this.descriptionLoader?.recheck &&
-      this.pool.selectionRecentlyChecked?.(id) === false
-    ) {
-      await this.settleOpenedCheck(vacancy);
+    const vacancy = this.pool.getVacancy(id);
+    if (vacancy && this.pool.selectionRecentlyChecked?.(id) === false) {
+      await this.checkBeforeShow(vacancy);
     }
     const sources = cluster.sources;
     if (sources.length === 0) return this.recordGone(id);
@@ -1902,8 +1901,21 @@ export class MultiSourceVacancyEngine {
     return this.pool.getVacancy(id) === undefined && this.memberRecordExists(`cluster-${id}`);
   }
 
+  private async checkBeforeShow(vacancy: UnifiedVacancy): Promise<void> {
+    if (vacancy.id.startsWith(HH_ID_PREFIX)) {
+      if (this.descriptionLoader?.recheck) await this.settleOpenedCheck(vacancy);
+      return;
+    }
+    const seen = parseMs(vacancy.provenance.observedAt);
+    if (seen !== undefined && seen < Date.now() - LONG_UNSEEN_MS) {
+      await this.settleOpenedCheck(vacancy);
+    }
+  }
+
   private async settleOpenedCheck(vacancy: UnifiedVacancy): Promise<void> {
-    const verdict = await this.checkHhLiveness(vacancy);
+    const verdict = vacancy.id.startsWith(HH_ID_PREFIX)
+      ? await this.checkHhLiveness(vacancy)
+      : await this.checkLiveness(vacancy.id);
     // Нет ответа о вакансии — карточка не сверена: следующее открытие спросит снова.
     if (verdict !== 'open' && verdict !== 'gone') return;
     if (verdict === 'gone') this.pool.markExpired([vacancy.id], new Date().toISOString());
