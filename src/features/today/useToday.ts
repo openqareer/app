@@ -11,6 +11,7 @@ import {
   TODAY_DECISION_CHANGED,
   getTodayQueueRemainder,
   getTodaySnapshot,
+  keepOpenedQueue,
   recordCandidateVisit,
   type TodaySnapshot,
 } from './todayApi';
@@ -54,7 +55,7 @@ async function loadTodaySnapshot(
     const snapshot = await getTodaySnapshot(timezone, signal);
     if (!signal?.aborted && requestId === requestSequence.current) {
       hasSnapshot.current = true;
-      setSnapshot(snapshot);
+      setSnapshot((shown) => keepOpenedQueue(shown, snapshot));
     }
   } catch {
     if (!signal?.aborted && requestId === requestSequence.current && !hasSnapshot.current) {
@@ -63,6 +64,27 @@ async function loadTodaySnapshot(
   } finally {
     if (!signal?.aborted && requestId === requestSequence.current) setLoading(false);
   }
+}
+
+/** B940: подборка ещё считается — день перечитывается сам, но не дольше трёх минут. */
+const RECOUNT_MS = 5_000;
+const MAX_RECOUNT_READS = 36;
+
+function useRecountedToday(snapshot: TodaySnapshot | null, load: () => Promise<void>): void {
+  // Счётчик растёт и после сбоя чтения: снимок тогда прежний, а спрашивать надо дальше.
+  const [reads, setReads] = useState(0);
+  const recounting = Boolean(snapshot?.vacanciesPending || snapshot?.vacanciesRefreshing);
+  useEffect(() => {
+    if (!recounting) {
+      setReads(0);
+      return undefined;
+    }
+    if (reads >= MAX_RECOUNT_READS) return undefined;
+    const timer = setTimeout(() => {
+      void load().finally(() => setReads((value) => value + 1));
+    }, RECOUNT_MS);
+    return () => clearTimeout(timer);
+  }, [recounting, reads, load]);
 }
 
 interface CachedToday {
@@ -101,6 +123,7 @@ export function useToday(): TodayRead {
       recordVisit,
     );
   }, []);
+  useRecountedToday(snapshot, load);
   const queue = useTodayQueueRemainder(snapshot, setSnapshot, load);
   const followUps = useTodayFollowUpMarker(load);
 

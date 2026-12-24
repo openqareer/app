@@ -738,13 +738,14 @@
 "Начните вход в приложении заново.":["Starten Sie die Anmeldung in der App neu."],\
 "Не удалось войти. Попробуйте ещё раз.":["Anmeldung nicht möglich. Versuchen Sie es erneut."],\
 "Переписка не прочиталась.":["Die Nachrichten konnten nicht gelesen werden."],\
+"Отклик не найден.":["Bewerbung nicht gefunden."],\
+"Отправленный отклик не удаляется. Его можно убрать в архив.":["Eine gesendete Bewerbung wird nicht gelöscht. Sie können sie ins Archiv verschieben."],\
 "Интервью не найдено.":["Interview nicht gefunden."],\
 "Заметка не найдена.":["Notiz nicht gefunden."],\
 "Для следующего шага нужен текст":["Geben Sie einen Text für den nächsten Schritt ein"],\
 "Для смены статуса нужен статус":["Wählen Sie einen Status"],\
 "Количество записей изменилось после предпросмотра":["Die Anzahl der Einträge hat sich nach der Vorschau geändert"],\
 "Метка не найдена.":["Label nicht gefunden."],\
-"Отклик не найден.":["Bewerbung nicht gefunden."],\
 "Период задан в обратном порядке":["Das Enddatum liegt vor dem Startdatum"],\
 "Список компаний временно недоступен.":["Die Liste der Unternehmen ist vorübergehend nicht verfügbar."],\
 "Очередь изменилась. Обновите экран и попробуйте ещё раз.":["Ihre Liste hat sich geändert. Laden Sie die Seite neu und versuchen Sie es erneut."],\
@@ -4909,6 +4910,9 @@
 "С таким статусом компаний нет":["Keine Unternehmen mit diesem Status"],\
 "хочу":["Wunsch"],\
 "Число вакансий появится, когда подборка догрузится.":["Die Zahl der Stellen erscheint, sobald Ihre Treffer geladen sind."],\
+"«{name}» и вся его история исчезнут навсегда.":["„",["name"],"“ und der gesamte Verlauf werden endgültig gelöscht."],\
+"Не получилось удалить. Повторите.":["Löschen fehlgeschlagen. Versuchen Sie es erneut."],\
+"Удалить отклик?":["Bewerbung löschen?"],\
 "{count, plural, one {# отказ} few {# отказа} many {# отказов} other {# отказа}}: что поправить":[["count","plural",{"one":["#"," Absage"],"other":["#"," Absagen"]}],": was zu verbessern ist"],\
 "{offer, plural, one {Оффер} few {Оффера} many {Офферов} other {Оффера}}":[["offer","plural",{"one":["Angebot"],"other":["Angebote"]}]],\
 "Автоотклики считаются отдельно: в эти числа не входят {sent, plural, one {# автоотклик} few {# автоотклика} many {# автооткликов} other {# автоотклика}} и {answers, plural, one {# ответ} few {# ответа} many {# ответов} other {# ответа}} на них.":["Auto-Bewerbungen werden getrennt gezählt. In diesen Zahlen fehlen ",["sent","plural",{"one":["#"," Auto-Bewerbung"],"other":["#"," Auto-Bewerbungen"]}]," und ",["answers","plural",{"one":["#"," Antwort"],"other":["#"," Antworten"]}]," darauf."],\

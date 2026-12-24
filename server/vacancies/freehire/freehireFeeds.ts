@@ -124,6 +124,9 @@ const MEASURED_ITEMS: Readonly<Record<string, number>> = {
   jobtech: 46_395,
   eures: 1_873_689,
   jobbankca: 59_418,
+  shine: 184_090,
+  xing: 463_057,
+  jobsch: 35_144,
 };
 
 export const FREEHIRE_FEED_MEASUREMENTS: Readonly<
@@ -137,7 +140,7 @@ export const FREEHIRE_FEED_MEASUREMENTS: Readonly<
             items: MEASURED_ITEMS[f.id]!,
             observedAt: '2026-12-24',
             route: f.id === 'jobbankca' ? ('ru-owner' as const) : ('eu-prod' as const),
-            note: 'B886: счёт площадки на первой странице выдачи',
+            note: 'B886: объём по выдаче или sitemap площадки',
           }
         : {
             items: MEASURED_ITEMS[f.id]!,

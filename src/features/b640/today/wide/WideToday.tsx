@@ -113,7 +113,7 @@ export function WideToday(props: WideTodayProps) {
       <StatusToast status={status} onChanged={props.onChanged} />
       <SignalCard statusTitle={status.title} />
       {plan ? <WorkingCards day={plan} /> : <DayBlocks {...props} />}
-      {plan ? null : <VacanciesBlock />}
+      {plan ? null : <VacanciesBlock key={props.today.vacanciesRevision} />}
     </>
   );
 }

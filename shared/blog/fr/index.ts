@@ -1,4 +1,6 @@
 import type { LocalizedGuide } from '../../guides/localized';
+import { FR_AI_JOB_SEARCH_TOOLS } from './outilsIa';
+import { FR_JOB_BOARDS } from './sitesEmploi';
 import { FR_CV_ATS } from './cvAts';
 import { FR_RELANCE_CANDIDATURE } from './relanceCandidature';
 import { FR_PARLEZ_MOI_DE_VOUS } from './parlezMoiDeVous';
@@ -35,6 +37,8 @@ import { FR_CV_SANS_EXPERIENCE } from './cvSansExperience';
 
 /** B885: served with noindex until the language is open. */
 export const FR_POSTS: readonly LocalizedGuide[] = [
+  FR_AI_JOB_SEARCH_TOOLS,
+  FR_JOB_BOARDS,
   FR_CV_ATS,
   FR_RELANCE_CANDIDATURE,
   FR_PARLEZ_MOI_DE_VOUS,

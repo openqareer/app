@@ -92,7 +92,13 @@ export interface MatchedSnapshotMiss {
   readonly candidateId: string;
   readonly keyInStore: boolean;
   readonly seals: number;
+  /** B940: the last list of the same search answers meanwhile. */
+  readonly standIn: boolean;
+  /** B940: what the key is made of, hashed; two lines of the journal show which part changed. */
+  readonly parts?: MatchedKeyParts;
 }
+
+export type MatchedKeyParts = Readonly<Record<string, string | number | null>>;
 
 interface Snapshot {
   readonly items: MatchedVacancyItem[];
@@ -125,6 +131,10 @@ export interface MatchedPoolReadOptions {
    * changed and the build takes longer than the stale wait, the last list of this scope answers.
    */
   readonly scope?: string;
+  /** B940: the parts of the key, for the miss log. */
+  readonly keyParts?: MatchedKeyParts;
+  /** B940: the answer is the last list of this scope; the list of the current profile is being built. */
+  readonly onStandIn?: () => void;
 }
 
 export class MatchedPoolSnapshots {
@@ -271,14 +281,18 @@ export class MatchedPoolSnapshots {
       this.rebuildBehind(key, compute);
       return stored.items;
     }
-    if (!stored && !options.awaitRebuild) this.reportMiss(candidateId, profileKey);
     const held = stored ?? (options.awaitRebuild ? undefined : this.standIn(scopeKey));
+    if (!stored && !options.awaitRebuild) {
+      this.reportMiss(candidateId, profileKey, held !== undefined, options.keyParts);
+    }
     const waitMs = options.awaitRebuild
       ? undefined
       : held
         ? this.staleWaitMs
         : (options.waitMs ?? this.waitMs);
-    return this.awaitCompute(key, compute, held, waitMs, scopeKey);
+    const items = await this.awaitCompute(key, compute, held, waitMs, scopeKey);
+    if (!stored && held && items === held.items) options.onStandIn?.();
+    return items;
   }
 
   /**
@@ -291,10 +305,21 @@ export class MatchedPoolSnapshots {
     return held && this.clock() - held.storedAt < this.maxAgeMs ? held : undefined;
   }
 
-  private reportMiss(candidateId: string, profileKey: string): void {
+  private reportMiss(
+    candidateId: string,
+    profileKey: string,
+    standIn: boolean,
+    parts: MatchedKeyParts | undefined,
+  ): void {
     if (!this.onMiss) return;
     const keys = this.guard(() => this.store?.keys(candidateId)) ?? [];
-    this.onMiss({ candidateId, keyInStore: keys.includes(profileKey), seals: keys.length });
+    this.onMiss({
+      candidateId,
+      keyInStore: keys.includes(profileKey),
+      seals: keys.length,
+      standIn,
+      ...(parts ? { parts } : {}),
+    });
   }
 
   /**

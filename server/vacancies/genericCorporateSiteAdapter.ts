@@ -209,6 +209,10 @@ export function extractNextDataJobs(html: string, baseUrl: string): ExtractedRaw
 const MORE_BUTTON = /\/(?:show|load)[_-]more\/?(?:[?#]|$)/i;
 const MORE_BUTTON_LINK = /href=['"][^"']*\/(?:show|load)[_-]more\/?(?:[?#][^"']*)?['"]/i;
 
+/** iCIMS: поиск, вход и заставка лежат рядом с вакансиями (`/jobs/<номер>/…`), но это не они. */
+const ICIMS_SERVICE_PAGE =
+  /^https?:\/\/[^/]+\.icims\.com\/jobs\/(?:search|intro|login|dashboard)(?:[/?#]|$)/i;
+
 const linkExternalId = (url: string): string => url.replace(/[^a-zA-Z0-9_-]/g, '_').slice(-40);
 
 /**
@@ -230,7 +234,7 @@ export function extractSemanticHtmlJobs(html: string, baseUrl: string): Extracte
     const fullUrl = resolveUrl(href, baseUrl);
     if (seenUrls.has(fullUrl)) continue;
 
-    if (MORE_BUTTON.test(fullUrl)) continue;
+    if (MORE_BUTTON.test(fullUrl) || ICIMS_SERVICE_PAGE.test(fullUrl)) continue;
     if (/glassdoor\.com|indeed\.com|linkedin\.com|hh\.ru|superjob\.ru|habr\.com/i.test(fullUrl)) {
       continue;
     }

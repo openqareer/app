@@ -1,4 +1,6 @@
 import type { LocalizedGuide } from '../../guides/localized';
+import { ES_AI_JOB_SEARCH_TOOLS } from './herramientasIa';
+import { ES_JOB_BOARDS } from './portalesEmpleo';
 import { ES_AUTOCANDIDATURA } from './autocandidatura';
 import { ES_BAJA_VOLUNTARIA } from './bajaVoluntaria';
 import { ES_BUSCAR_EN_LINKEDIN } from './buscarEnLinkedin';
@@ -35,6 +37,8 @@ import { ES_VIDEOENTREVISTA } from './videoentrevista';
 
 /** B885: served with noindex until the language is open. */
 export const ES_POSTS: readonly LocalizedGuide[] = [
+  ES_AI_JOB_SEARCH_TOOLS,
+  ES_JOB_BOARDS,
   ES_CURRICULUM_ATS,
   ES_PRETENSIONES_SALARIALES,
   ES_NO_ME_LLAMAN,

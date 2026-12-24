@@ -7,12 +7,14 @@ import { euresPlan } from './eures';
 import { jobBankPlan } from './jobbankCanada';
 import { jobtechPlan } from './jobtech';
 import type { BuildEnv, PlatformPlan } from './partitionReader';
+import { jobschPlan, shinePlan, xingPlan } from './sitemapPlatforms';
 import { trudvsemPlan } from './trudvsem';
 
 /**
  * Ссылка — ключ склейки (`keyedClusterer` ищет по ней раньше номера): у каждой вакансии
  * площадки она своя, иначе разные вакансии сливаются в одну карточку.
  */
+const UUIDS = [1, 2, 3].map((n) => `0000000${n}-aaaa-bbbb-cccc-000000000000`);
 const TITLES = ['Welder', 'Nurse', 'Accountant'];
 const COMPANY = 'Acme';
 
@@ -21,7 +23,21 @@ const offline = {
   getJson: async () => Promise.reject(new Error('offline')),
 } as unknown as FeedClient;
 
+const posting = (title: string) =>
+  `<script type="application/ld+json">${JSON.stringify({
+    '@type': 'JobPosting',
+    title,
+    hiringOrganization: { name: COMPANY },
+    description: `${title} description`,
+    datePosted: new Date().toISOString(),
+  })}</script>`;
+
 type Case = readonly [string, PlatformPlan<never, unknown>, (n: number) => unknown];
+
+const sitemapItem = (url: (n: number) => string) => (n: number) => ({
+  url: url(n),
+  id: UUIDS[n]!,
+});
 
 const CASES = [
   [
@@ -75,13 +91,20 @@ const CASES = [
       } satisfies UnifiedVacancy,
     }),
   ],
+  ['shine', shinePlan, sitemapItem((n) => `https://www.shine.com/jobs/a/acme/${n + 1}`)],
+  ['xing', xingPlan, sitemapItem((n) => `https://www.xing.com/jobs/city-title-${n + 1}`)],
+  [
+    'jobsch',
+    jobschPlan,
+    sitemapItem((n) => `https://www.jobs.ch/en/vacancies/detail/${UUIDS[n]}/`),
+  ],
 ] as unknown as readonly Case[];
 
 describe('карточки площадок не склеиваются по ссылке', () => {
   it.each(CASES)('%s: две вакансии — две карточки, следующая — третья', async (id, plan, item) => {
     let current = 0;
     const env: BuildEnv = {
-      client: offline,
+      client: { ...offline, getText: async () => posting(TITLES[current]!) } as FeedClient,
       context: { observedAt: new Date().toISOString(), sourceName: id },
       sourceId: `src-fh-${id}`,
       known: () => undefined,
