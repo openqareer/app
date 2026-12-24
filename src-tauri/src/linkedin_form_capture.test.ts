@@ -42,7 +42,7 @@ describe('захват формы LinkedIn', () => {
 
 const stateSource = readFileSync(join(__dirname, 'linkedin_form_state.js'), 'utf8');
 
-function state(html: string, wantsForm = true, status = 200): string {
+function state(html: string, wantsForm = true, status?: number): string {
   const dom = new JSDOM(html, { runScripts: 'outside-only' });
   dom.window.Element.prototype.getClientRects = function () {
     return (this.closest('[hidden]') ? [] : [{}]) as unknown as DOMRectList;
@@ -68,6 +68,14 @@ describe('страница формы LinkedIn', () => {
       'request_blocked',
     );
     expect(state('<body><h1>Too many requests</h1></body>', false)).toBe('request_blocked');
+  });
+
+  it('WebKit кода ответа не даёт: отказ узнаётся по пустой странице', () => {
+    const refused = '<body><script>window.onload = function () { trk(); };</script></body>';
+    for (const html of [refused, '<body></body>']) {
+      expect(state(html, false)).toBe('request_blocked');
+      expect(state(html, true)).toBe('request_blocked');
+    }
   });
 
   it('не принимает страницу без видимой формы', () => {

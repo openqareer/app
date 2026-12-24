@@ -127,7 +127,7 @@
   .b640 #career-main .vg-sub.vg-leg { display: flex; flex-wrap: wrap; column-gap: var(--career-space-4); }
   .b640 .c5-zero { margin: 0; color: var(--career-text-soft); font-size: var(--career-text-xs); }
   .b640 .c5-form { display: grid; gap: var(--career-space-3); max-inline-size: calc(var(--career-space-8) * 14); padding: var(--career-space-4); border: var(--career-border-width) solid var(--career-line); border-radius: var(--career-radius-md); background: var(--career-surface); }
-  .b640 .c5-list { margin: 0; padding-inline-start: var(--career-space-5); display: grid; gap: var(--career-space-2); color: var(--career-text-soft); font-size: var(--career-text-sm); }
+  .b640 .c5-list { margin: 0; padding: 0; display: grid; gap: var(--career-space-2); color: var(--career-text-soft); font-size: var(--career-text-sm); }
   .b640 .c5-lead { margin: 0; color: var(--career-text); font-size: var(--career-text-sm); font-weight: 600; }
   .b640 .c5-status { display: flex; align-items: center; gap: var(--career-space-2); }
   .b640 .v4-fit-skel { display: grid; gap: var(--career-space-2); }
