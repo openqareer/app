@@ -367,10 +367,10 @@ describe('B922: форма уходит без нажатия кандидата
   });
 
   it.each([
-    'I agree to the privacy policy',
-    'I accept the privacy policy',
-    'I have read and agree to the Privacy Notice. *',
-    'Согласен с политикой конфиденциальности',
+    'I agree to the privacy policy of our partners',
+    'I accept the Privacy Policy and Terms of Use',
+    'I have read the Privacy Notice and certify that my answers are true',
+    'Согласен с политикой конфиденциальности и условиями сервиса',
     'I agree to the processing of my personal data and sharing it with third parties',
     'Согласен на обработку персональных данных и передачу третьим лицам',
     'I consent to the processing of my personal data and offers from your partners',
@@ -384,6 +384,26 @@ describe('B922: форма уходит без нажатия кандидата
     }
     expect(askedFields([consent])).toEqual([consent]);
     expect(plan([consent], true, { 'id:x': 'true' }).consents.map((item) => item.key)).toEqual(['id:x']);
+  });
+
+  it.each([
+    'I agree to the Privacy Statement',
+    'I accept the privacy policy',
+    'I have read and agree to the Privacy Notice. *',
+    'Согласен с политикой конфиденциальности',
+    'Принимаю политику конфиденциальности',
+  ])('обязательную галочку политики ставит поручение, с записью: %s', (label) => {
+    const link = 'https://acme.example/privacy';
+    const policy = { ...box('id:x', label), link };
+    for (const automatic of [true, false]) {
+      const context_ = { ...context(true), automatic };
+      const result = planForm([policy], { ...facts, answers: {} }, context_);
+      expect(result.entries).toEqual([{ key: 'id:x', value: 'true' }]);
+      expect(result.consents).toMatchObject([{ key: 'id:x', text: label, link }]);
+    }
+    expect(askedFields([policy])).toEqual([]);
+    expect(plan([policy], false).entries).toEqual([]);
+    expect(plan([box('id:x', label, false)]).entries).toEqual([]);
   });
 
   it('согласие списком: шире обработки — отвечает кандидат', () => {
