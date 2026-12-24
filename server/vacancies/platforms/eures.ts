@@ -125,13 +125,19 @@ function searchBody(partition: EuresPartition, page: number) {
   };
 }
 
-/** Инструкция отклика — свободный текст; берётся первая внешняя ссылка или почта. */
+/**
+ * Инструкция отклика — свободный текст. Адрес берётся, только когда он в ней один: из двух
+ * («не пишите на …, откликайтесь на …») выбрать по тексту нельзя.
+ */
 export function euresApplyUrl(instructions: readonly string[]): string | undefined {
   const plain = instructions.join('\n').replace(/&amp;/g, '&');
-  const link = /https?:\/\/[^\s<>"']+/i.exec(plain)?.[0];
-  if (link) return link.replace(/[.,;)]+$/, '');
-  const email = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/.exec(plain)?.[0];
-  return email ? `mailto:${email}` : undefined;
+  const unique = (found: readonly string[]) => [...new Set(found)];
+  const links = unique(
+    (plain.match(/https?:\/\/[^\s<>"']+/gi) ?? []).map((link) => link.replace(/[.,;)]+$/, '')),
+  );
+  if (links.length > 0) return links.length === 1 ? links[0] : undefined;
+  const emails = unique(plain.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g) ?? []);
+  return emails.length === 1 ? `mailto:${emails[0]}` : undefined;
 }
 
 function detailOf(payload: unknown) {
@@ -199,7 +205,7 @@ export const euresPlan: PlatformPlan<EuresPartition, unknown> = {
       try {
         const detail = detailOf(
           await withRetry(env.client, () =>
-            env.client.getJson(`${API}/jv/id/${id}?requestLang=en`),
+            env.client.getJson(`${API}/jv/id/${encodeURIComponent(id)}?requestLang=en`),
           ),
         );
         full = detail.full || undefined;

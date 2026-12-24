@@ -19,6 +19,7 @@ let store: CursorStore = memoryCursorStore();
 
 /** Место обхода переживает перезапуск: файл рядом с базой. */
 export function useCursorFile(databasePath: string): void {
+  if (databasePath === ':memory:') return;
   store = fileCursorStore(`${databasePath}.platform-cursors.json`);
 }
 

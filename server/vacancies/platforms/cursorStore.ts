@@ -10,6 +10,8 @@ export interface PlatformCursor<P = unknown> {
   readonly dirty: boolean;
   readonly emitted: number;
   readonly failures: number;
+  /** Когда место записано: брошенный надолго обход начинается заново. */
+  readonly savedAt?: number;
 }
 
 export interface CursorStore {

@@ -117,7 +117,9 @@ export const cbopPlan: PlatformPlan<'all', unknown> = {
       if (!env.takeDetail()) return 'defer';
       await env.client.pause(cbopPlan.pageDelayMs);
       try {
-        const detail = record(record(await env.client.getJson(`${API}/szczegoly/${id}`)).payload);
+        const detail = record(
+          record(await env.client.getJson(`${API}/szczegoly/${encodeURIComponent(id)}`)).payload,
+        );
         full = fullText(detail) || undefined;
         const employer = record(detail.pracodawca);
         applyUrl = applyUrlOf(text(employer.email).trim(), text(employer.www).trim()) ?? applyUrl;

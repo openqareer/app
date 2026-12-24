@@ -56,6 +56,8 @@ export const DEFAULT_LIMITS: ReaderLimits = {
 
 /** После стольких неудач на одном месте часть пропускается, а обход перестаёт снимать записи. */
 const MAX_FAILURES = 5;
+/** Обход, не двигавшийся дольше, не считается продолженным: снимать по нему нельзя. */
+const STALE_CURSOR_MS = 3 * 24 * 60 * 60_000;
 
 export interface PortionResult {
   readonly vacancies: readonly UnifiedVacancy[];
@@ -170,8 +172,12 @@ async function advance<P, I>(
     plan.maxPerPartition !== undefined &&
     (result.total ?? 0) > plan.maxPerPartition;
   const children = oversized ? plan.split?.(partition) : undefined;
+  // Дроблёная часть не обещает тех же записей (у части нет кода профессии): обход не снимает.
   if (children?.length)
-    return { cursor: { ...cursor, stack: [...rest, ...children], failures: 0 }, stop: false };
+    return {
+      cursor: { ...cursor, stack: [...rest, ...children], dirty: true, failures: 0 },
+      stop: false,
+    };
   const before = out.size;
   const complete = await session.takePage(result.items);
   const counted = {
@@ -202,24 +208,40 @@ function closeCycle<P>(cursor: PlatformCursor<P>) {
       };
 }
 
+/** Место из файла годится, только если оно целое и свежее. */
+function resumable<P>(value: unknown, nowMs: number): PlatformCursor<P> | undefined {
+  const cursor = value as PlatformCursor<P> | undefined;
+  const whole =
+    Array.isArray(cursor?.stack) &&
+    typeof cursor.page === 'number' &&
+    typeof cursor.emitted === 'number' &&
+    typeof cursor.cycleStartedAt === 'string';
+  return whole && nowMs - (cursor.savedAt ?? nowMs) <= STALE_CURSOR_MS ? cursor : undefined;
+}
+
 export async function readPortion<P, I>(input: PortionInput<P, I>): Promise<PortionResult> {
   const { plan, store, sourceId, limits } = input;
   const now = input.now ?? Date.now;
   const deadline = now() + limits.maxReadMs;
   const session = openSession(input);
-  await readPreamble(session, now(), () => now() < deadline);
+  try {
+    await readPreamble(session, now(), () => now() < deadline);
+  } catch {
+    // Свежая часть не открылась: основной обход идёт; полный отказ площадки всплывёт на нём.
+  }
+  const save = (next: PlatformCursor<P>) => store.save(sourceId, { ...next, savedAt: now() });
 
-  const stored = store.load(sourceId) as PlatformCursor<P> | undefined;
+  const stored = resumable<P>(store.load(sourceId), now());
   let cursor = stored?.stack.length
     ? stored
     : freshCursor(plan.roots(now()), new Date(now()).toISOString(), stored);
   while (cursor.stack.length > 0 && session.out.size < limits.maxItems && now() < deadline) {
-    const step = await advance(session, cursor, (next) => store.save(sourceId, next));
+    const step = await advance(session, cursor, save);
     cursor = step.cursor;
     if (step.stop) break;
   }
   const closed = cursor.stack.length === 0 ? closeCycle(cursor) : { cursor, drop: undefined };
-  store.save(sourceId, closed.cursor);
+  save(closed.cursor);
   return {
     vacancies: [...session.out.values()],
     partial: true,
