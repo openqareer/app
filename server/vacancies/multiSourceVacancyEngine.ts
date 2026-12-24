@@ -324,7 +324,7 @@ export interface SourceOwnershipAudit {
 }
 
 function isVacancyFresh(publishedAt: string, nowMs: number = Date.now()): boolean {
-  return isWithin(parseMs(publishedAt), freshnessWindow(nowMs));
+  return isWithin(parseMs(publishedAt), freshnessWindow(nowMs, MAX_VACANCY_AGE_DAYS));
 }
 
 /** Что из улова вообще принимается, с названием площадки и читаемым текстом. */
@@ -904,7 +904,7 @@ export class MultiSourceVacancyEngine {
     const oldestPublishedAt = new Date(
       nowMs - MAX_VACANCY_AGE_DAYS * 24 * 60 * 60 * 1000,
     ).toISOString();
-    this.pool.prune(Array.from(this.sources.keys()), oldestPublishedAt);
+    this.pool.prune(Array.from(this.sources.keys()));
     this.pruneClusters(oldestPublishedAt);
   }
 

@@ -137,7 +137,7 @@ describe('SqliteVacancyPoolStore', () => {
     ]);
     store.saveSourceState({ sourceId: 'src', itemsFoundTotal: 1, itemsActiveTotal: 1 });
 
-    store.prune([], '2026-08-01T00:00:00.000Z');
+    store.prune([]);
 
     expect(store.loadVacancies()).toHaveLength(1);
     expect(store.loadSourceStates()).toHaveLength(1);
@@ -881,7 +881,10 @@ describe('salaryCurrenciesByClusterIds (B861)', () => {
     insert.run('c4', 'f4', 't', 'c', JSON.stringify({}), 1, 1);
     insert.run('c5', 'f5', 't', 'c', JSON.stringify({ salary: { currency: 'USD' } }), 1, 1);
     const before = database.prepare('SELECT count(*) AS n FROM vacancy_clusters').get();
-    expect(store.salaryCurrenciesByClusterIds(['c1', 'c2', 'c3', 'c4', 'missing'])).toEqual({ EUR: 2, RUB: 1 });
+    expect(store.salaryCurrenciesByClusterIds(['c1', 'c2', 'c3', 'c4', 'missing'])).toEqual({
+      EUR: 2,
+      RUB: 1,
+    });
     expect(store.salaryCurrenciesByClusterIds([])).toEqual({});
     expect(database.prepare('SELECT count(*) AS n FROM vacancy_clusters').get()).toEqual(before);
     database.close();

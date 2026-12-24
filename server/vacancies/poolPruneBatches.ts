@@ -141,30 +141,6 @@ function startPass(
   };
 }
 
-function* pruneStaleVacancies(pass: PrunePass, oldestPublishedAt: string): PruneSteps {
-  const oldestMs = Date.parse(oldestPublishedAt);
-  if (!Number.isFinite(oldestMs)) return;
-  const stale = pass.find(
-    `SELECT i.id AS key
-       FROM vacancy_pool_index i INDEXED BY vacancy_pool_index_fresh
-      WHERE i.expired = 0
-        AND i.published_ms IS NOT NULL
-        AND i.published_ms < ?
-      LIMIT ${PRUNE_PORTION_ROWS}`,
-    oldestMs,
-  );
-  yield;
-  yield* pass.remove(
-    `DELETE FROM vacancy_pool WHERE id = ?
-       AND EXISTS (
-         SELECT 1 FROM vacancy_pool_index i
-          WHERE i.id = vacancy_pool.id AND i.expired = 0 AND i.published_ms < ?
-       )`,
-    stale,
-    oldestMs,
-  );
-}
-
 /**
  * B643-6: «не видели» значит «снято», только если доску после этого прочли
  * целиком. Частичное чтение, пауза квоты или предохранитель полного чтения не
@@ -389,11 +365,9 @@ function* pruneUnknownSources(pass: PrunePass, knownSourceIds: readonly string[]
 function* poolPruneSteps(
   database: DatabaseSync,
   knownSourceIds: readonly string[],
-  oldestPublishedAt: string,
   limits: PruneLimits,
 ): PruneSteps<PruneReport> {
   const pass = startPass(database, limits, 'pool');
-  yield* pruneStaleVacancies(pass, oldestPublishedAt);
   yield* pruneNotSeenVacancies(pass, knownSourceIds);
   const incomplete = registryLooksComplete(database, knownSourceIds.length);
   if (incomplete === null) yield* pruneUnknownSources(pass, knownSourceIds);
@@ -443,23 +417,18 @@ async function drainYielding<T>(steps: PruneSteps<T>, control: PruneControl = {}
 export function prunePoolInBatches(
   database: DatabaseSync,
   knownSourceIds: readonly string[],
-  oldestPublishedAt: string,
   limits: PruneLimits,
 ): PruneReport {
-  return drain(poolPruneSteps(database, knownSourceIds, oldestPublishedAt, limits));
+  return drain(poolPruneSteps(database, knownSourceIds, limits));
 }
 
 export function prunePoolInBatchesAsync(
   database: DatabaseSync,
   knownSourceIds: readonly string[],
-  oldestPublishedAt: string,
   limits: PruneLimits,
   control?: PruneControl,
 ): Promise<PruneReport> {
-  return drainYielding(
-    poolPruneSteps(database, knownSourceIds, oldestPublishedAt, limits),
-    control,
-  );
+  return drainYielding(poolPruneSteps(database, knownSourceIds, limits), control);
 }
 
 interface ClusterPruneResult {

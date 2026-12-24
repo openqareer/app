@@ -2248,28 +2248,18 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     return Number(result.changes) === 1;
   }
 
-  prune(knownSourceIds: readonly string[], oldestPublishedAt: string): void {
+  prune(knownSourceIds: readonly string[]): void {
     // Пустой или неполный список значит «источники не загрузились», а не
     // «всё чужое»: чистка неизвестных тогда пропускается (инцидент 12.11).
-    const report = prunePoolInBatches(
-      this.database,
-      knownSourceIds,
-      oldestPublishedAt,
-      this.pruneLimits(),
-    );
+    const report = prunePoolInBatches(this.database, knownSourceIds, this.pruneLimits());
     this.onWrite?.({ kind: 'prune', ...report });
   }
 
   /** То же, что `prune`, но отпускает цикл событий между транзакциями (B649-2). */
-  async pruneAsync(
-    knownSourceIds: readonly string[],
-    oldestPublishedAt: string,
-    control?: PruneControl,
-  ): Promise<void> {
+  async pruneAsync(knownSourceIds: readonly string[], control?: PruneControl): Promise<void> {
     const report = await prunePoolInBatchesAsync(
       this.database,
       knownSourceIds,
-      oldestPublishedAt,
       this.pruneLimits(),
       control,
     );
@@ -4016,7 +4006,11 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   private countActiveClustersInWorker(sliceRows: number): Promise<number> {
     return this.countActiveClusters(sliceRows, async (after) => {
       const params = [after, sliceRows];
-      const rows = await readInWorker<ActiveSliceRow>(this.database, CATALOG_ACTIVE_SLICE_SQL, params);
+      const rows = await readInWorker<ActiveSliceRow>(
+        this.database,
+        CATALOG_ACTIVE_SLICE_SQL,
+        params,
+      );
       return rows[0];
     });
   }

@@ -57,7 +57,7 @@ describe('строки двойника переживают чистку «не
         .run(`${source}:1`, source, Date.now(), old);
     }
 
-    store.prune([twin!, kept!], '2026-08-01T00:00:00.000Z');
+    store.prune([twin!, kept!]);
 
     const left = database.prepare('SELECT source_id FROM vacancy_pool').all();
     database.close();
