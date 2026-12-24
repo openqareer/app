@@ -7,6 +7,8 @@ export interface BillingHarness {
   readonly addUser: (id: string, email?: string) => Promise<void>;
   /** Кандидат, с которым связан пользователь: по нему считаются квоты. */
   readonly candidateOf: (userId: string) => Promise<string>;
+  /** События отказа от автопродления: кто отказался и почему. */
+  readonly cancellationsOf: (userId: string) => Promise<Array<{ actorUserId: string | null; detailCode: string | null }>>;
 }
 
 const NOW = '2026-11-10T10:00:00.000Z';
@@ -141,6 +143,22 @@ export function describeBillingStoreContract(name: string, setup: () => Promise<
           periodEnd: MONTH_LATER, testMode: true, now: later,
         }),
       ).toEqual({ kind: 'not_due' });
+    });
+
+    it('B883: отказ по обращению в поддержку пишет исполнителем администратора; повтор ничего не меняет', async () => {
+      const harness = await ready();
+      await harness.addUser('operator');
+      await paid(harness.store);
+      expect(await harness.store.cancelRenewal('u1', NOW, 'operator')).toMatchObject({ autoRenew: false, nextChargeAt: null });
+      expect(await harness.store.cancelRenewal('u1', NOW, 'operator')).toMatchObject({ autoRenew: false });
+      expect(await harness.cancellationsOf('u1')).toEqual([{ actorUserId: 'operator', detailCode: 'operator_request' }]);
+    });
+
+    it('B883: отказ самого кандидата записан как его просьба', async () => {
+      const harness = await ready();
+      await paid(harness.store);
+      await harness.store.cancelRenewal('u1', NOW);
+      expect(await harness.cancellationsOf('u1')).toEqual([{ actorUserId: 'u1', detailCode: 'candidate_request' }]);
     });
 
     it('B883: напоминание называет цену из согласия, а не подорожавшую', async () => {
