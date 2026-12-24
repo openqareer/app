@@ -6,7 +6,7 @@ import {
   CompanySourceTicker,
   type CompanySourceReport,
 } from './companySourceBackfill';
-import { openCompanySourceDb } from './companySourceTestDb';
+import { openCompanySourceDb, type CompanySourceTestDb } from './companySourceTestDb';
 
 function run(db: DatabaseSync, mode: 'on' | 'count' = 'on'): CompanySourceReport {
   const backfill = new CompanySourceBackfill(db, { mode, chunk: 2 });
@@ -125,6 +125,7 @@ describe('sources of a company from its collected card', () => {
       ('acme', 'ats-gupy-acme', 'same_company', NULL, NULL, 'placement+name')`);
     expect(run(t.db)).toMatchObject({ written: 0, removed: 0 });
     t.card('acme', [job('shine', 'https://shine.com/1')]);
+    expect(run(t.db, 'count')).toMatchObject({ removable: 1, removed: 0 });
     expect(run(t.db)).toMatchObject({ written: 1, removed: 1 });
     expect(t.rows().map(({ source, kind }) => `${source} ${kind}`)).toEqual([
       'ats-gupy-acme same_company',
@@ -132,26 +133,70 @@ describe('sources of a company from its collected card', () => {
     ]);
   });
 
-  it('drops the sources of a company that lost its card, but not when every card is gone', () => {
+  /** `total` companies, each with one card and one source, already written. */
+  function written(total: number): CompanySourceTestDb {
     const t = openCompanySourceDb();
-    for (const key of ['a', 'b', 'c']) {
-      t.company(key);
-      t.card(key, [job('shine', `https://shine.com/${key}`)]);
+    for (let n = 100; n < 100 + total; n += 1) {
+      t.company(`c${n}`);
+      t.card(`c${n}`, [job('shine', `https://shine.com/${n}`)]);
     }
     run(t.db);
+    return t;
+  }
+
+  it('drops the sources of a company that lost its card and keeps what a placement brought', () => {
+    const t = written(100);
     t.db.exec(`INSERT INTO company_source VALUES
-      ('b', 'ats-gupy-b', 'same_company', NULL, NULL, 'placement+name');
-      UPDATE freehire_source_cards SET company_key = NULL WHERE slug = 'b';
-      UPDATE freehire_company_source_candidates SET evidence = '{"name":"Other"}' WHERE slug = 'b'`);
-    expect(run(t.db)).toMatchObject({ written: 0, removed: 1 });
-    expect(t.rows().map(({ company, source }) => `${company} ${source}`)).toEqual([
-      'a shine',
-      'b ats-gupy-b',
-      'c shine',
+      ('c111', 'ats-gupy-b', 'same_company', NULL, NULL, 'placement+name');
+      UPDATE freehire_source_cards SET company_key = NULL WHERE slug = 'c111';
+      UPDATE freehire_company_source_candidates SET evidence = '{"name":"Other"}' WHERE slug = 'c111'`);
+    const lost = { checkedRows: 101, lostRows: 1, lostCompanies: 1, removalRefused: false };
+    expect(run(t.db, 'count')).toMatchObject({
+      ...lost,
+      lostShare: 1 / 101,
+      removable: 1,
+      removed: 0,
+    });
+    expect(t.rows()).toHaveLength(101);
+    expect(run(t.db)).toMatchObject({ ...lost, written: 0, removed: 1 });
+    expect(t.rows()).toHaveLength(100);
+    expect(t.rows().filter(({ company }) => company === 'c111')).toMatchObject([
+      { source: 'ats-gupy-b' },
     ]);
-    expect(run(t.db)).toMatchObject({ written: 0, removed: 0 });
-    t.db.exec('DELETE FROM freehire_source_cards');
-    expect(run(t.db)).toMatchObject({ removed: 0 });
+    expect(run(t.db)).toMatchObject({ lostRows: 0, removable: 0, removed: 0 });
+  });
+
+  it.each([
+    ['half of the cards', "DELETE FROM freehire_source_cards WHERE slug < 'c150'", 50],
+    ['the sources of half', "DELETE FROM freehire_source_observations WHERE slug < 'c150'", 50],
+    ['every card', 'DELETE FROM freehire_source_cards', 100],
+    ['just over 1 %', "DELETE FROM freehire_source_cards WHERE slug < 'c102'", 2],
+  ])('removes nothing and says so when %s is gone', (_, loss, lostRows) => {
+    const t = written(100);
+    t.db.exec("UPDATE company_source SET kind = 'same_company' WHERE company_key = 'c100'");
+    const before = t.rows();
+    t.db.exec(loss);
+    const refused = { lostRows, lostShare: lostRows / 100, removed: 0, removalRefused: true };
+    expect(run(t.db, 'count')).toMatchObject(refused);
+    expect(run(t.db)).toMatchObject(refused);
+    expect(t.rows()).toEqual(before);
+  });
+
+  it('stops at the limit when the cards start to vanish after the count', () => {
+    const t = written(200);
+    t.db.exec("DELETE FROM freehire_source_cards WHERE slug = 'c100'");
+    const backfill = new CompanySourceBackfill(t.db, { mode: 'on', chunk: 2 });
+    let report = backfill.step();
+    while (report.checkedRows < 200) report = backfill.step();
+    t.db.exec("DELETE FROM freehire_source_cards WHERE slug < 'c150'");
+    while (!report.done) report = backfill.step();
+    expect(report).toMatchObject({
+      lostRows: 4,
+      lostShare: 0.02,
+      removed: 2,
+      removalRefused: true,
+    });
+    expect(t.rows()).toHaveLength(198);
   });
 
   it('adds what the card says to a row that came with a placement', () => {
@@ -177,6 +222,19 @@ describe('sources of a company from its collected card', () => {
     run(t.db);
     expect(t.rows()).toMatchObject([{ source: 'shine', jobs: 3 }]);
     expect(run(t.db)).toMatchObject({ written: 0 });
+  });
+
+  it('counts a company once when an ownerless card carries its key as well', () => {
+    const t = openCompanySourceDb();
+    t.company('acme');
+    t.card('acme-1', [job('shine', 'https://shine.com/1'), job('xing', 'https://xing.com/1')]);
+    t.db.exec("UPDATE freehire_source_cards SET company_key = 'acme' WHERE slug = 'acme-1'");
+    t.ownerless('acme', 'Other', [job('indeed', 'https://indeed.com/2')]);
+    run(t.db);
+    t.db.exec(
+      "DELETE FROM freehire_source_observations WHERE slug = 'acme-1' AND provider = 'xing'",
+    );
+    expect(run(t.db, 'count')).toMatchObject({ companies: 1, platforms: 1, removable: 1 });
   });
 
   it('takes an ownerless card only for the company of the same key and name', () => {
