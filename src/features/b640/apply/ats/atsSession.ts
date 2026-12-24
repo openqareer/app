@@ -5,7 +5,7 @@ import { loadAtsFacts, loadAtsResume } from './atsFacts';
 import { isResumeFile } from './atsFieldPlan';
 import type { AtsConfirmation, AtsReceipt } from './atsFormTypes';
 import type { IdentityFacts } from './atsIdentity';
-import { hasApplyMandate } from './atsMandate';
+import { hasApplyMandate, hasPolicyMandate } from './atsMandate';
 import {
   allFields,
   formOf,
@@ -128,11 +128,11 @@ export async function readFormAt(
   address: AtsAddress,
   employer: string,
 ): Promise<Opened> {
-  const facts = await loadAtsFacts();
+  const [facts, isPolicyMandated] = await Promise.all([loadAtsFacts(), policyMandated()]);
   try {
     const report = await desktop.openAtsForm(vacancyId, address.url);
     if (!report) throw new Error('ats_no_answer');
-    const form = formOf(report, address.host, employer);
+    const form = formOf(report, address.host, employer, undefined, isPolicyMandated);
     return 'kind' in form ? form : { kind: 'form', form, facts };
   } catch (reason) {
     if (isUnknownForm(reason)) return { kind: 'manual', reason: 'other', host: address.host };
@@ -171,11 +171,18 @@ export async function priorAttempt(vacancyId: string): Promise<AtsApplyState | n
   return { kind: 'sent', receipt: attempt.confirmation ?? { host, path: '', pressedAtMs } };
 }
 
-export async function mandateAccepted(): Promise<boolean> {
+async function acceptedVersions(): Promise<readonly string[]> {
   const consents = await getAccountCapabilityConsents();
-  return hasApplyMandate(
-    consents.filter((item) => item.revokedAt === null).map((item) => item.versionId),
-  );
+  return consents.filter((item) => item.revokedAt === null).map((item) => item.versionId);
+}
+
+export async function mandateAccepted(): Promise<boolean> {
+  return hasApplyMandate(await acceptedVersions());
+}
+
+/** Согласия не прочитаны — галочку политики подтверждает кандидат. */
+async function policyMandated(): Promise<boolean> {
+  return acceptedVersions().then(hasPolicyMandate, () => false);
 }
 
 export interface AtsSendInput {

@@ -16,7 +16,7 @@ import type { AtsEntry, AtsField, AtsFile, AtsFormReport, AtsReceipt } from './a
 import type { IdentityFacts } from './atsIdentity';
 import { acceptedNumber } from '../../../../../shared/questionnaireNumber';
 import { askedFields, fieldAnswers, isBeyondForm, isNumeric, missingAnswers } from './atsQuestions';
-import { namesEmployer } from './atsOwnConsent';
+import { isOwnPolicyLabel, namesEmployer } from './atsOwnConsent';
 import { sendAtsForm } from './atsSend';
 
 /** B787: форма работодателя целиком — от чтения до одного нажатия. Экрана здесь нет. */
@@ -34,6 +34,8 @@ export interface AtsForm {
   readonly step: 'next' | 'submit';
   /** Согласия, поставленные на пройденных страницах. */
   readonly consents: readonly AtsConsentRecord[];
+  /** Принятое поручение называет политику конфиденциальности работодателя. */
+  readonly hasPolicyMandate?: boolean;
 }
 
 export const allFields = (form: AtsForm): readonly AtsField[] => [...form.passed, ...form.page];
@@ -90,12 +92,15 @@ export function formOf(
   fallbackHost: string,
   employer: string,
   before?: AtsForm,
+  hasPolicyMandate = before?.hasPolicyMandate === true,
 ): AtsForm | AtsManual {
   const host = report.host || fallbackHost;
   if (report.state !== 'ready') return manual(READ_REASONS[report.state], host);
-  const page = (report.form.fields ?? []).map((field) =>
-    namesEmployer(field.label, employer) ? { ...field, namesEmployer: true as const } : field,
-  );
+  const page = (report.form.fields ?? []).map((field) => ({
+    ...field,
+    ...(namesEmployer(field.label, employer) ? { namesEmployer: true as const } : {}),
+    ...(hasPolicyMandate && isOwnPolicyLabel(field.label) ? { isPolicyMandated: true as const } : {}),
+  }));
   const form: AtsForm = {
     adapter: report.adapter,
     host,
@@ -103,6 +108,7 @@ export function formOf(
     passed: before?.passed ?? [],
     step: report.form.step ?? 'submit',
     consents: before?.consents ?? [],
+    ...(hasPolicyMandate ? { hasPolicyMandate } : {}),
   };
   if (!isBeyondForm(allFields(form))) return form;
   const asksConsent = page.some((field) => field.required && categoryOf(field) === 'marketing');
