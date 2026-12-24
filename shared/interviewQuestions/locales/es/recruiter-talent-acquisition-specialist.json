@@ -5,8 +5,8 @@
     {
       "id": "intake",
       "kind": "professional",
-      "question": "¿Cómo conduces la reunión con el hiring manager al abrir una vacante?",
-      "checks": "Si sabes convertir un «necesito a alguien bueno» en criterios de selección.",
+      "question": "¿Cómo conduce la reunión con el hiring manager al abrir una vacante?",
+      "checks": "Si sabe convertir un «necesito a alguien bueno» en criterios de selección.",
       "strong": "«Averiguo los objetivos de los primeros seis meses, los requisitos imprescindibles y deseables, el rango salarial y las fases de entrevista. Acordamos el plazo para dar feedback sobre los currículums, no más de dos días. Envío el resumen por escrito para no discutir después los criterios».",
       "weak": "«Cojo la descripción del puesto y empiezo a buscar».",
       "topic": "trabajo con hiring managers"
@@ -14,135 +14,135 @@
     {
       "id": "sourcing",
       "kind": "professional",
-      "question": "¿Dónde y cómo buscas candidatos cuando hay pocas candidaturas?",
-      "checks": "Si dominas la búsqueda activa y no solo la criba de candidaturas.",
+      "question": "¿Dónde y cómo busca candidatos cuando hay pocas candidaturas?",
+      "checks": "Si domina la búsqueda activa y no solo la criba de candidaturas.",
       "strong": "«Busco en bases de currículums con consultas booleanas, en LinkedIn y comunidades especializadas, pido referencias a la plantilla y recupero candidaturas de procesos anteriores. Escribo mensajes personalizados que mencionan su experiencia: responden bastante más que a una plantilla».",
       "topic": "búsqueda de candidatos"
     },
     {
       "id": "metrics",
       "kind": "professional",
-      "question": "¿Qué métricas de selección sigues?",
-      "checks": "Si gestionas el embudo con cifras.",
+      "question": "¿Qué métricas de selección sigue?",
+      "checks": "Si gestiona el embudo con cifras.",
       "strong": "«Tiempo de cobertura, conversión por fase, porcentaje de propuestas aceptadas, fuentes de contratación y cuántas incorporaciones superan el periodo de prueba. Si la conversión tras la entrevista con el hiring manager baja del 30 %, reviso con esa persona los criterios».",
       "topic": "métricas de selección"
     },
     {
       "id": "ats",
       "kind": "professional",
-      "question": "¿Con qué sistemas de selección has trabajado?",
-      "checks": "Si llevas el embudo en un sistema y no en la cabeza y en hojas de cálculo.",
+      "question": "¿Con qué sistemas de selección ha trabajado?",
+      "checks": "Si lleva el embudo en un sistema y no en la cabeza y en hojas de cálculo.",
       "strong": "«Con Greenhouse y Teamtailor: llevo cada candidatura por fases, uso plantillas de correo y preparo informes para los hiring managers. Configuro fases y motivos de descarte para ver dónde perdemos gente».",
       "topic": "sistemas de selección (ATS)"
     },
     {
       "id": "hard-vacancy",
       "kind": "experience",
-      "question": "Háblame de la vacante más difícil que has cubierto",
-      "checks": "Cómo actúas cuando la búsqueda habitual no funciona.",
+      "question": "Hábleme de la vacante más difícil que ha cubierto",
+      "checks": "Cómo actúa cuando la búsqueda habitual no funciona.",
       "strong": "«Un perfil de ingeniería sénior fuera de las grandes ciudades, seis meses sin resultado antes de mí. Revisamos los requisitos con el hiring manager, quitamos dos deseables y añadimos trabajo remoto al inicio. Encontramos a la persona por referencias en cinco semanas y ya lleva dos años»."
     },
     {
       "id": "offer-decline",
       "kind": "professional",
-      "question": "Alguien rechaza la propuesta en el último momento. ¿Qué haces?",
-      "checks": "Si sabes prevenir y gestionar los rechazos.",
+      "question": "Alguien rechaza la propuesta en el último momento. ¿Qué hace?",
+      "checks": "Si sabe prevenir y gestionar los rechazos.",
       "strong": "«Averiguo el motivo real: dinero, contraoferta o dudas sobre las funciones. Si tiene solución, la acuerdo con el hiring manager. Para que pase menos, en cada fase pregunto por la motivación y por otras propuestas en marcha».",
       "topic": "propuestas y negociación"
     },
     {
       "id": "manager-conflict",
       "kind": "experience",
-      "question": "¿Cómo has trabajado con un hiring manager que rechaza a todos los candidatos?",
-      "checks": "Si sabes influir en tu cliente interno con argumentos.",
+      "question": "¿Cómo ha trabajado con un hiring manager que rechaza a todos los candidatos?",
+      "checks": "Si sabe influir en su cliente interno con argumentos.",
       "strong": "«Recopilé los motivos de rechazo de 15 candidaturas: la mitad se descartaba por un requisito que no existía al principio. Actualizamos los criterios y la siguiente persona recibió la propuesta»."
     },
     {
       "id": "candidate-experience",
       "kind": "professional",
-      "question": "¿Cómo cuidas la experiencia del candidato?",
-      "checks": "Si entiendes que la selección también es la reputación de la empresa como empleadora.",
+      "question": "¿Cómo cuida la experiencia del candidato?",
+      "checks": "Si entiende que la selección también es la reputación de la empresa como empleadora.",
       "strong": "«Respondo en dos días a todo el que llega a entrevista, explico las fases de antemano y doy el motivo del rechazo. Cada trimestre recojo una encuesta breve a candidatos».",
       "topic": "marca empleadora"
     },
     {
       "id": "why-recruiting",
       "kind": "motivation",
-      "question": "¿Por qué quieres trabajar con nosotros?",
-      "checks": "Si entiendes a quién contrata la empresa y para qué.",
+      "question": "¿Por qué quiere trabajar con nosotros?",
+      "checks": "Si entiende a quién contrata la empresa y para qué.",
       "strong": "«Abren una nueva línea y van a contratar ingenieros en varios países. Tengo experiencia en selección técnica en volumen y en contratación internacional: es justo su reto de este año»."
     },
     {
       "id": "salary",
       "kind": "money",
-      "question": "¿Qué salario esperas?",
-      "checks": "Si conoces el mercado y entras en el presupuesto.",
-      "strong": "Quien recluta debe conocer el mercado mejor que nadie: da un rango apoyado en los rangos publicados para tu nivel y en el volumen de contratación que has llevado."
+      "question": "¿Qué salario espera?",
+      "checks": "Si conoce el mercado y entra en el presupuesto.",
+      "strong": "Quien recluta debe conocer el mercado mejor que nadie: dé un rango apoyado en los rangos publicados para su nivel y en el volumen de contratación que ha llevado."
     },
     {
       "id": "assessment",
       "kind": "professional",
-      "question": "¿Cómo evalúas a un candidato en la primera entrevista?",
-      "checks": "Si separas los hechos de las impresiones.",
+      "question": "¿Cómo evalúa a un candidato en la primera entrevista?",
+      "checks": "Si separa los hechos de las impresiones.",
       "strong": "«Entrevista estructurada sobre competencias acordadas de antemano, con preguntas sobre situaciones concretas. Puntúo con una escala y anoto ejemplos para que el hiring manager vea en qué se basa la valoración».",
       "topic": "evaluación de candidatos"
     },
     {
       "id": "volume",
       "kind": "professional",
-      "question": "¿Cuántas vacantes llevas a la vez y cómo evitas perder candidatos?",
-      "checks": "Si sabes organizar un gran volumen de trabajo.",
+      "question": "¿Cuántas vacantes lleva a la vez y cómo evita perder candidatos?",
+      "checks": "Si sabe organizar un gran volumen de trabajo.",
       "strong": "«Hasta 20 vacantes. Reviso a diario las candidaturas nuevas, limpio el embudo cada semana y los viernes envío un resumen breve por vacante a cada hiring manager».",
       "topic": "selección en volumen"
     },
     {
       "id": "law",
       "kind": "professional",
-      "question": "¿Qué reglas sigues al tratar los datos personales de los candidatos?",
-      "checks": "Si conoces las exigencias de la protección de datos.",
+      "question": "¿Qué reglas sigue al tratar los datos personales de los candidatos?",
+      "checks": "Si conoce las exigencias de la protección de datos.",
       "strong": "«Uso el currículum recibido solo para esa vacante y para una bolsa pido consentimiento aparte. Informo de para qué se usan los datos, los guardo únicamente en el sistema de selección con acceso limitado y los borro según los plazos de la política de la empresa o si retiran el consentimiento. No reenvío currículums por mensajería».",
       "topic": "datos personales"
     },
     {
       "id": "onboarding",
       "kind": "professional",
-      "question": "¿Qué haces después de que la persona se incorpora?",
-      "checks": "Si respondes del resultado de la contratación y no solo de cubrir la vacante.",
+      "question": "¿Qué hace después de que la persona se incorpora?",
+      "checks": "Si responde del resultado de la contratación y no solo de cubrir la vacante.",
       "strong": "«Me reúno con la persona y su responsable al mes y a los tres meses para ver a tiempo el riesgo de salida. La rotación en periodo de prueba en mis vacantes es menor del 5 %».",
       "topic": "onboarding"
     },
     {
       "id": "employer-brand",
       "kind": "professional",
-      "question": "¿Cómo hablas de la empresa a los candidatos?",
-      "checks": "Si sabes vender el puesto con honestidad.",
+      "question": "¿Cómo habla de la empresa a los candidatos?",
+      "checks": "Si sabe vender el puesto con honestidad.",
       "strong": "«Reúno con el hiring manager tres puntos fuertes del puesto y cuento con franqueza las dificultades. La descripción habla de objetivos y resultados, no de una lista de requisitos. Desde entonces hubo menos rechazos en la fase final»."
     },
     {
       "id": "analytics",
       "kind": "professional",
-      "question": "¿Cómo encuentras dónde se pierden candidatos en el embudo?",
-      "checks": "Si gestionas la selección con datos.",
+      "question": "¿Cómo encuentra dónde se pierden candidatos en el embudo?",
+      "checks": "Si gestiona la selección con datos.",
       "strong": "«Miro la conversión y el tiempo de cada fase. Si abandonan tras la prueba práctica, la acortamos o la pasamos más adelante y compruebo el resultado al mes»."
     },
     {
       "id": "mass-hiring",
       "kind": "experience",
-      "question": "Háblame de una contratación masiva que hayas llevado",
-      "checks": "Si sabes escalar el proceso sin perder calidad.",
+      "question": "Hábleme de una contratación masiva que haya llevado",
+      "checks": "Si sabe escalar el proceso sin perder calidad.",
       "strong": "«En dos meses contratamos 60 agentes para abrir un centro nuevo: entrevistas en grupo, guion de selección y un chatbot para agendar. Cumplimos el plan y a los tres meses seguía el 85 %»."
     },
     {
       "id": "why-leave",
       "kind": "motivation",
-      "question": "¿Por qué dejas tu empleo actual?",
-      "checks": "Si vas hacia algo y no solo huyes de algo.",
+      "question": "¿Por qué deja su empleo actual?",
+      "checks": "Si va hacia algo y no solo huye de algo.",
       "strong": "«He crecido cubriendo puestos operativos y quiero seleccionar especialistas y mandos. Ustedes tienen justo esas vacantes y un equipo fuerte del que aprender»."
     }
   ],
   "quiz": [
     {
-      "question": "Un hiring manager pide «alguien bueno, cuanto antes». ¿Qué haces?",
+      "question": "Un hiring manager pide «alguien bueno, cuanto antes». ¿Qué hace?",
       "options": [
         "Empiezo a buscar enseguida",
         "Tengo una reunión: funciones, requisitos imprescindibles, rango, fases y plazos de feedback",
@@ -162,7 +162,7 @@
       "explain": "Un mensaje personalizado recibe más respuestas que una plantilla."
     },
     {
-      "question": "«Háblame de tus resultados»",
+      "question": "«Hábleme de sus resultados»",
       "options": [
         "48 vacantes cubiertas en el año, 31 días de media y 4 % de rotación en el periodo de prueba",
         "Trabajo muchísimo",
@@ -182,7 +182,7 @@
       "explain": "El motivo del rechazo ayuda a no perder a los siguientes candidatos."
     },
     {
-      "question": "«¿Por qué pasas de una consultora de selección a una empresa?»",
+      "question": "«¿Por qué pasa de una consultora de selección a una empresa?»",
       "options": [
         "En la consultora todo va mal",
         "Quiero responder de la contratación completa, desde el plan hasta el onboarding, y no solo de cubrir la vacante",

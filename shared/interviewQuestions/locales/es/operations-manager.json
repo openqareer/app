@@ -5,8 +5,8 @@
     {
       "id": "process-improvement",
       "kind": "professional",
-      "question": "Háblame de un proceso que mejoraste. ¿Por dónde empezaste y qué cambió?",
-      "checks": "Si sabes encontrar el cuello de botella con datos y llevar la mejora hasta el resultado.",
+      "question": "Hábleme de un proceso que mejoró. ¿Por dónde empezó y qué cambió?",
+      "checks": "Si sabe encontrar el cuello de botella con datos y llevar la mejora hasta el resultado.",
       "strong": "«Los pedidos pasaban por tres aprobaciones y tardaban de media 26 horas en tramitarse. Medí dónde se paraban: el 70 % del tiempo esperaban una firma. Quitamos una aprobación para pedidos bajo un límite y el resto lo pasamos a un canal común con responsables. El tiempo bajó a 9 horas y las quejas de clientes se redujeron a la mitad».",
       "weak": "«Lo optimicé todo y puse orden».",
       "topic": "mejora de procesos"
@@ -14,8 +14,8 @@
     {
       "id": "kpi",
       "kind": "professional",
-      "question": "¿Con qué métricas diriges la operación?",
-      "checks": "Si ves el trabajo a través de cifras y no de sensaciones.",
+      "question": "¿Con qué métricas dirige la operación?",
+      "checks": "Si ve el trabajo a través de cifras y no de sensaciones.",
       "strong": "«Tiempo de ejecución, porcentaje de pedidos a tiempo, tasa de errores y de contactos repetidos y coste por operación. Cada semana reviso el panel con el equipo: si los pedidos a tiempo bajan del 95 %, analizamos las causas ese mismo día, no a fin de mes».",
       "weak": "«Lo principal es que los clientes estén contentos».",
       "topic": "KPI y métricas"
@@ -23,16 +23,16 @@
     {
       "id": "budget",
       "kind": "professional",
-      "question": "¿Cómo gestionas el presupuesto del área y reduces costes?",
-      "checks": "Si entiendes el dinero de la operación y sabes ahorrar sin perder calidad.",
+      "question": "¿Cómo gestiona el presupuesto del área y reduce costes?",
+      "checks": "Si entiende el dinero de la operación y sabe ahorrar sin perder calidad.",
       "strong": "«Llevo el presupuesto por partidas: personal, alquiler, proveedores y logística. Cada mes comparo plan y real y analizo las desviaciones de más del 5 %. Renegocié con el transportista y pasé parte de los envíos a otra tarifa: el coste logístico bajó un 12 % con los mismos plazos».",
       "topic": "presupuesto y costes"
     },
     {
       "id": "team-management",
       "kind": "professional",
-      "question": "¿Cómo organizas al equipo y controlas los resultados?",
-      "checks": "Si diriges con objetivos y regularidad y no controlando cada paso.",
+      "question": "¿Cómo organiza al equipo y controla los resultados?",
+      "checks": "Si dirige con objetivos y regularidad y no controlando cada paso.",
       "strong": "«Cada jefe de turno y especialista tiene objetivos trimestrales con cifras. Hay una reunión breve semanal de resultados y un 1:1 mensual. Si un indicador cae, primero averiguo la causa, carga, herramienta o formación, y solo después hablo de medidas».",
       "weak": "«Soy un jefe exigente y lo tengo todo controlado».",
       "topic": "gestión de equipos"
@@ -40,16 +40,16 @@
     {
       "id": "vendors",
       "kind": "professional",
-      "question": "¿Cómo eliges proveedores y contratistas y qué haces si incumplen plazos?",
-      "checks": "Si sabes gestionar socios externos y contratos.",
+      "question": "¿Cómo elige proveedores y contratistas y qué hace si incumplen plazos?",
+      "checks": "Si sabe gestionar socios externos y contratos.",
       "strong": "«Comparo al menos tres por precio, plazos y referencias, y siempre pido un lote de prueba. El contrato recoge el SLA y las penalizaciones. En lo crítico mantengo un proveedor de respaldo con un 20 % del volumen. Cuando uno falló dos entregas seguidas, pasé parte del volumen al de respaldo y analizamos con él las causas».",
       "topic": "proveedores y contratistas"
     },
     {
       "id": "incident",
       "kind": "professional",
-      "question": "Se para un proceso clave: almacén, línea o servicio. ¿Qué haces en la primera hora?",
-      "checks": "Cómo actúas bajo presión y si sabes evitar que se repita.",
+      "question": "Se para un proceso clave: almacén, línea o servicio. ¿Qué hace en la primera hora?",
+      "checks": "Cómo actúa bajo presión y si sabe evitar que se repita.",
       "strong": "«Primero, medir el alcance, cuántos pedidos y clientes afecta, y nombrar un único responsable de resolverlo. Segundo, avisar a clientes y áreas afectadas sin esperar a que pregunten. Tercero, una vía alternativa temporal. Tras la recuperación, en tres días analizo las causas sin buscar culpables y las cierro con tareas y plazos».",
       "weak": "«Me lanzo a resolverlo yo hasta que todo funcione».",
       "topic": "incidentes y continuidad"
@@ -57,16 +57,16 @@
     {
       "id": "automation",
       "kind": "professional",
-      "question": "¿Qué sistemas y herramientas usas para gestionar las operaciones?",
-      "checks": "Si te apoyas en sistemas y automatización o lo llevas todo en hojas de cálculo.",
+      "question": "¿Qué sistemas y herramientas usa para gestionar las operaciones?",
+      "checks": "Si se apoya en sistemas y automatización o lo lleva todo en hojas de cálculo.",
       "strong": "«Trabajo con un ERP para pedidos y stock y una herramienta de tareas, y hago informes en Excel y Power BI. Pasé el control manual de existencias de las hojas al ERP con volcado a un panel: los errores de referencias cruzadas bajaron del 6 al 1 % y el cierre mensual ganó dos días».",
       "topic": "sistemas y automatización"
     },
     {
       "id": "regulations",
       "kind": "professional",
-      "question": "¿Cómo redactas e implantas procedimientos para que se cumplan?",
-      "checks": "Si sabes convertir la experiencia de una persona en un proceso que funciona sin ti.",
+      "question": "¿Cómo redacta e implanta procedimientos para que se cumplan?",
+      "checks": "Si sabe convertir la experiencia de una persona en un proceso que funciona sin usted.",
       "strong": "«Escribo el procedimiento con quienes lo ejecutan: una página, pasos y responsables y una lista de comprobación al final. Formo al turno con casos reales y a las dos semanas reviso una muestra de 10 operaciones. Si la gente se salta un paso, es que sobra o es incómodo, y lo cambio».",
       "weak": "«Escribí unas instrucciones y las envié a todo el mundo».",
       "topic": "procedimientos y estandarización"
@@ -74,24 +74,24 @@
     {
       "id": "cross-functional",
       "kind": "professional",
-      "question": "¿Cómo llegas a acuerdos con otras áreas: ventas, finanzas o compras?",
-      "checks": "Si consigues resultados sin autoridad directa.",
-      "strong": "«Ventas prometía plazos que el almacén no podía cumplir. Mostré con datos que el 30 % de los retrasos venía de pedidos posteriores a las 4:00 p. m. Acordamos una hora límite de entrada y una línea prioritaria para urgentes. Los incumplimientos bajaron a la mitad y hubo menos conflictos».",
+      "question": "¿Cómo llega a acuerdos con otras áreas: ventas, finanzas o compras?",
+      "checks": "Si consigue resultados sin autoridad directa.",
+      "strong": "«Ventas prometía plazos que el almacén no podía cumplir. Mostré con datos que el 30 % de los retrasos venía de pedidos posteriores a las 16:00. Acordamos una hora límite de entrada y una línea prioritaria para urgentes. Los incumplimientos bajaron a la mitad y hubo menos conflictos».",
       "topic": "coordinación entre áreas"
     },
     {
       "id": "hiring",
       "kind": "professional",
-      "question": "¿Cómo seleccionas y formas al personal operativo y a los jefes de turno?",
-      "checks": "Si sabes formar un equipo y retenerlo.",
+      "question": "¿Cómo selecciona y forma al personal operativo y a los jefes de turno?",
+      "checks": "Si sabe formar un equipo y retenerlo.",
       "strong": "«Para puestos operativos uso una prueba práctica corta: un ejercicio de 20 minutos en lugar de una entrevista larga. A quien entra le asigno un mentor las dos primeras semanas y reviso resultados cada semana. La rotación en el periodo de prueba bajó del 30 al 15 % al poner mentores y describir las condiciones con honestidad en la oferta».",
       "topic": "selección y formación de personal"
     },
     {
       "id": "capacity",
       "kind": "professional",
-      "question": "¿Cómo planificas la carga y la plantilla ante los picos estacionales?",
-      "checks": "Si sabes planificar los recursos con antelación.",
+      "question": "¿Cómo planifica la carga y la plantilla ante los picos estacionales?",
+      "checks": "Si sabe planificar los recursos con antelación.",
       "strong": "«Tomo datos semanales de años anteriores y la previsión de ventas, calculo las personas necesarias en el pico y dejo un margen del 10 %. Dos meses antes cierro el acuerdo con una empresa de trabajo temporal y formo una reserva de otras áreas. El último pico lo pasamos sin horas extra ni caída de los pedidos a tiempo».",
       "weak": "«Cuando hay pico, todos vienen y trabajan más».",
       "topic": "planificación de recursos"
@@ -99,60 +99,60 @@
     {
       "id": "quality",
       "kind": "professional",
-      "question": "¿Cómo controlas la calidad y qué haces cuando suben los errores?",
-      "checks": "Si ves las causas de los errores y sabes eliminarlas de forma sistemática.",
+      "question": "¿Cómo controla la calidad y qué hace cuando suben los errores?",
+      "checks": "Si ve las causas de los errores y sabe eliminarlas de forma sistemática.",
       "strong": "«Cada semana tomo una muestra de operaciones y calculo los errores por tipo. Cuando las devoluciones subieron del 2 al 5 %, vimos que el 60 % de los errores venía de una etapa del embalaje. Cambiamos la lista de comprobación, formamos al turno y en un mes volvimos al 2 %».",
       "topic": "control de calidad"
     },
     {
       "id": "hard-case",
       "kind": "experience",
-      "question": "Háblame de la situación más difícil que has vivido en operaciones",
-      "checks": "Madurez y responsabilidad: cómo actúas cuando nada va según lo previsto.",
+      "question": "Hábleme de la situación más difícil que ha vivido en operaciones",
+      "checks": "Madurez y responsabilidad: cómo actúa cuando nada va según lo previsto.",
       "strong": "«En vísperas de la campaña, un proveedor falló con un pedido grande y ventas ya había comprometido fechas. En un día encontré sustitución con otros dos proveedores, acordé con algunos clientes entregas parciales y envié un resumen diario a la dirección. Cumplimos el 92 % de los pedidos a tiempo y perdimos un cliente pequeño en lugar de varios grandes»."
     },
     {
       "id": "team-conflict",
       "kind": "experience",
-      "question": "Cuéntame una vez que tuviste que prescindir de alguien muy competente pero problemático",
-      "checks": "Si sabes tomar decisiones duras sobre personas y mantener al equipo.",
+      "question": "Cuénteme una vez que tuvo que prescindir de alguien muy competente pero problemático",
+      "checks": "Si sabe tomar decisiones duras sobre personas y mantener al equipo.",
       "strong": "«Un jefe de turno con experiencia cumplía el objetivo, pero su equipo se le iba: cuatro salidas en seis meses. Hablé dos veces con él con hechos y le ofrecí un mentor y un plazo para cambiar. No mejoró y acordamos la salida. La rotación del turno se redujo a la mitad el trimestre siguiente y mantuvimos el objetivo».",
       "weak": "«Nunca despido a nadie: todo mi equipo es estupendo»."
     },
     {
       "id": "why-ops",
       "kind": "motivation",
-      "question": "¿Por qué elegiste la gestión de operaciones?",
-      "checks": "Si te interesan de verdad los procesos y el resultado y no llegaste al puesto por casualidad.",
+      "question": "¿Por qué eligió la gestión de operaciones?",
+      "checks": "Si le interesan de verdad los procesos y el resultado y no llegó al puesto por casualidad.",
       "strong": "«Me gusta ver cómo el orden en un proceso se convierte en dinero y en tranquilidad para el equipo. Lo mejor es cuando las cifras confirman que un cambio ha funcionado. Quiero hacerlo en una empresa donde las operaciones sean la base del producto, como la suya»."
     },
     {
       "id": "why-leave",
       "kind": "motivation",
-      "question": "¿Por qué buscas un cambio?",
-      "checks": "Si vas hacia un reto y no solo sales del actual.",
+      "question": "¿Por qué busca un cambio?",
+      "checks": "Si va hacia un reto y no solo sale del actual.",
       "strong": "«Monté los procesos donde estoy: los indicadores son estables y el equipo funciona sin mi intervención diaria. Quiero más escala y complejidad: ustedes tienen varios centros y crece la facturación, y ese reto aún no lo he tenido».",
       "weak": "«La dirección no me valora y paga poco»."
     },
     {
       "id": "why-us",
       "kind": "motivation",
-      "question": "¿Qué querrías cambiar en nuestras operaciones en los primeros tres meses?",
-      "checks": "Si vienes con preparación y sabes empezar por el diagnóstico y no por grandes reformas.",
+      "question": "¿Qué querría cambiar en nuestras operaciones en los primeros tres meses?",
+      "checks": "Si viene con preparación y sabe empezar por el diagnóstico y no por grandes reformas.",
       "strong": "«El primer mes estudio procesos y cifras: dónde se para el pedido, dónde están los errores y cuánto cuesta cada operación. El segundo elijo dos o tres mejoras de efecto rápido y las acuerdo con el equipo y la dirección. Al final del tercero muestro el primer resultado medible, como menos tiempo de tramitación o menos errores».",
       "weak": "«Primero lo cambio todo, porque seguro que hay desorden»."
     },
     {
       "id": "salary",
       "kind": "money",
-      "question": "¿Qué salario esperas?",
-      "checks": "Si conoces el mercado y relacionas la retribución con tu responsabilidad.",
-      "strong": "Da un rango apoyado en la escala: personas a cargo, presupuesto y facturación de la que respondías. Aclara qué parte es variable y de qué depende."
+      "question": "¿Qué salario espera?",
+      "checks": "Si conoce el mercado y relaciona la retribución con su responsabilidad.",
+      "strong": "Dé un rango apoyado en la escala: personas a cargo, presupuesto y facturación de la que respondía. Aclare qué parte es variable y de qué depende."
     }
   ],
   "quiz": [
     {
-      "question": "Los pedidos tardan mucho en completarse. ¿Por dónde empiezas?",
+      "question": "Los pedidos tardan mucho en completarse. ¿Por dónde empieza?",
       "options": [
         "Contratar más gente",
         "Medir en qué etapa espera más el pedido y eliminar ese cuello de botella",
@@ -176,10 +176,10 @@
       "options": [
         "Diciendo que todo va mucho mejor",
         "Con la métrica antes y después: la tramitación pasó de 26 a 9 horas",
-        "Contando cuántas horas extra hiciste"
+        "Contando cuántas horas extra hizo"
       ],
       "correct": 1,
-      "explain": "Las cifras antes y después muestran el alcance del cambio y tu papel."
+      "explain": "Las cifras antes y después muestran el alcance del cambio y su papel."
     },
     {
       "question": "Ventas promete plazos que el almacén no puede cumplir. ¿Cuál es el mejor paso?",
@@ -189,10 +189,10 @@
         "Exigir al almacén que vaya más rápido"
       ],
       "correct": 1,
-      "explain": "Los datos y las reglas comunes funcionan mejor que las quejas. No tienes autoridad sobre otra área."
+      "explain": "Los datos y las reglas comunes funcionan mejor que las quejas. No tiene autoridad sobre otra área."
     },
     {
-      "question": "¿Qué respondes a «¿Qué harás en los primeros tres meses?»",
+      "question": "¿Qué responde a «¿Qué hará en los primeros tres meses?»",
       "options": [
         "Reorganizaré todos los procesos",
         "Primero estudiaré procesos y cifras, luego elegiré mejoras de efecto rápido y mostraré el resultado",

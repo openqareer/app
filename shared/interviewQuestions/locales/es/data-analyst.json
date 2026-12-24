@@ -5,8 +5,8 @@
     {
       "id": "sql",
       "kind": "professional",
-      "question": "¿Cómo obtienes en SQL el último pedido de cada cliente?",
-      "checks": "Si dominas las funciones de ventana y piensas en los duplicados.",
+      "question": "¿Cómo obtiene en SQL el último pedido de cada cliente?",
+      "checks": "Si domina las funciones de ventana y piensa en los duplicados.",
       "strong": "«Con una función de ventana: ROW_NUMBER() OVER (PARTITION BY client_id ORDER BY created_at DESC) y filtrando por el número 1. Si puede haber pedidos con la misma hora, añado un segundo criterio de orden; si no, el resultado no es determinista».",
       "weak": "«Agrupo por cliente y cojo el MAX de la fecha».",
       "topic": "SQL"
@@ -14,135 +14,135 @@
     {
       "id": "metric-drop",
       "kind": "professional",
-      "question": "La conversión ha caído un 15 % en una semana. ¿Cómo buscas la causa?",
-      "checks": "Si tienes un orden de búsqueda y no solo corazonadas.",
+      "question": "La conversión ha caído un 15 % en una semana. ¿Cómo busca la causa?",
+      "checks": "Si tiene un orden de búsqueda y no solo corazonadas.",
       "strong": "«Primero compruebo los datos: registro de eventos, despliegues, cambios en el tracking. Luego desgloso la caída por segmentos: plataforma, fuente de tráfico, país, usuario nuevo o recurrente. Localizo el segmento donde más ha caído y lo cruzo en el tiempo con despliegues y campañas».",
       "topic": "análisis de métricas"
     },
     {
       "id": "ab-test",
       "kind": "professional",
-      "question": "¿Cómo planteas e interpretas un test A/B?",
-      "checks": "Si entiendes la estadística del experimento y sus trampas.",
+      "question": "¿Cómo plantea e interpreta un test A/B?",
+      "checks": "Si entiende la estadística del experimento y sus trampas.",
       "strong": "«Antes de lanzarlo fijo la métrica, el efecto mínimo y el tamaño de muestra. No miro antes de tiempo ni paro el test antes del plazo. Compruebo que el reparto entre grupos es equilibrado y miro el intervalo de confianza, no solo el p-valor».",
       "topic": "tests A/B y estadística"
     },
     {
       "id": "dashboard",
       "kind": "professional",
-      "question": "¿Cómo construyes un panel para la dirección?",
-      "checks": "Si piensas en las decisiones de quien lo usa y no en la cantidad de gráficos.",
+      "question": "¿Cómo construye un panel para la dirección?",
+      "checks": "Si piensa en las decisiones de quien lo usa y no en la cantidad de gráficos.",
       "strong": "«Empiezo por las preguntas que el responsable se hace cada semana. En la primera pantalla, de 3 a 5 métricas clave con su evolución y su meta; el detalle, debajo. Tras publicarlo miro qué secciones se abren y quito lo que sobra».",
       "topic": "BI y visualización"
     },
     {
       "id": "insight",
       "kind": "experience",
-      "question": "Háblame de un análisis que llevó al negocio a cambiar algo",
-      "checks": "Si llevas el análisis hasta una decisión y un resultado.",
+      "question": "Hábleme de un análisis que llevó al negocio a cambiar algo",
+      "checks": "Si lleva el análisis hasta una decisión y un resultado.",
       "strong": "«El análisis mostró que el 40 % de los abandonos en la compra ocurrían en el paso de elegir envío en el móvil. Enseñé al equipo de producto grabaciones de sesiones y el cálculo de pérdidas. Simplificaron el paso y la conversión móvil subió un 6 %»."
     },
     {
       "id": "python",
       "kind": "professional",
-      "question": "¿Para qué usas Python en tu trabajo?",
-      "checks": "Si automatizas la rutina y sabes trabajar con datos fuera de SQL.",
+      "question": "¿Para qué usa Python en su trabajo?",
+      "checks": "Si automatiza la rutina y sabe trabajar con datos fuera de SQL.",
       "strong": "«Pandas para limpiar y unir datos de distintas fuentes, informes automáticos programados y pruebas estadísticas con scipy. Un informe semanal que se montaba a mano en media jornada pasó a generarse solo».",
       "topic": "Python"
     },
     {
       "id": "explain",
       "kind": "experience",
-      "question": "¿Cómo has explicado el resultado de un análisis a alguien sin formación técnica?",
-      "checks": "Si sabes hablar en términos de decisiones.",
+      "question": "¿Cómo ha explicado el resultado de un análisis a alguien sin formación técnica?",
+      "checks": "Si sabe hablar en términos de decisiones.",
       "strong": "«Empiezo por la conclusión y la recomendación, después una o dos pruebas en un gráfico y el detalle en un anexo. A la dirección comercial no le enseñé una regresión, sino cuánto dinero perdíamos por cada día de demora en responder al cliente»."
     },
     {
       "id": "data-quality",
       "kind": "professional",
-      "question": "¿Cómo compruebas la calidad de los datos antes de analizarlos?",
-      "checks": "Si evitas sacar conclusiones de datos erróneos.",
+      "question": "¿Cómo comprueba la calidad de los datos antes de analizarlos?",
+      "checks": "Si evita sacar conclusiones de datos erróneos.",
       "strong": "«Reviso vacíos, duplicados, valores atípicos y que cuadren con una fuente de referencia, por ejemplo los ingresos contables. Las diferencias de más del 1 % las aclaro antes de analizar y anoto de dónde salen».",
       "topic": "calidad de datos"
     },
     {
       "id": "why-analytics",
       "kind": "motivation",
-      "question": "¿Por qué quieres trabajar como analista con nosotros?",
-      "checks": "Si te interesa el área de negocio de la empresa.",
+      "question": "¿Por qué quiere trabajar como analista con nosotros?",
+      "checks": "Si le interesa el área de negocio de la empresa.",
       "strong": "«Tienen muchos datos sobre el comportamiento de compra y deciden con experimentos. Quiero que mi análisis se convierta enseguida en cambios en el producto, y aquí es posible»."
     },
     {
       "id": "salary",
       "kind": "money",
-      "question": "¿Qué salario esperas?",
-      "checks": "Si conoces el mercado y encajas en el presupuesto.",
-      "strong": "Un rango apoyado en el mercado y en tu stack: «a partir de X, dentro de los rangos publicados para un analista con SQL, Python y experiencia en experimentos»."
+      "question": "¿Qué salario espera?",
+      "checks": "Si conoce el mercado y encaja en el presupuesto.",
+      "strong": "Un rango apoyado en el mercado y en su stack: «a partir de X, dentro de los rangos publicados para un analista con SQL, Python y experiencia en experimentos»."
     },
     {
       "id": "excel",
       "kind": "professional",
-      "question": "¿Cuándo eliges Excel y cuándo SQL o Python?",
-      "checks": "Si eliges la herramienta según la tarea.",
+      "question": "¿Cuándo elige Excel y cuándo SQL o Python?",
+      "checks": "Si elige la herramienta según la tarea.",
       "strong": "«Excel, para una comprobación rápida con pocos datos y para un archivo que el negocio va a modificar. SQL, cuando los datos están en la base y son muchos. Python, cuando el cálculo se repite o hace falta estadística».",
       "topic": "Excel"
     },
     {
       "id": "cohorts",
       "kind": "professional",
-      "question": "¿Cómo calculas la retención de clientes?",
-      "checks": "Si conoces el análisis de cohortes.",
+      "question": "¿Cómo calcula la retención de clientes?",
+      "checks": "Si conoce el análisis de cohortes.",
       "strong": "«Agrupo a los usuarios en cohortes por mes de primera compra y calculo el porcentaje que vuelve en cada mes siguiente. Comparo las cohortes anteriores y posteriores a los cambios del producto».",
       "topic": "analítica de producto"
     },
     {
       "id": "priorities",
       "kind": "professional",
-      "question": "Te llegan cinco peticiones a la vez. ¿Cómo decides el orden?",
-      "checks": "Si vinculas las prioridades con el valor para el negocio.",
+      "question": "Le llegan cinco peticiones a la vez. ¿Cómo decide el orden?",
+      "checks": "Si vincula las prioridades con el valor para el negocio.",
       "strong": "«Pregunto a cada solicitante qué decisión depende de la respuesta y para cuándo. Primero va lo que afecta al dinero o bloquea un lanzamiento. Las peticiones que se repiten las convierto en un panel».",
       "topic": "trabajo con áreas solicitantes"
     },
     {
       "id": "model",
       "kind": "professional",
-      "question": "¿Has construido alguna previsión o modelo? ¿Cómo validaste su calidad?",
-      "checks": "Si entiendes la validación con datos reservados.",
+      "question": "¿Ha construido alguna previsión o modelo? ¿Cómo validó su calidad?",
+      "checks": "Si entiende la validación con datos reservados.",
       "strong": "«Una previsión semanal de demanda. Entrené el modelo con el histórico hasta una fecha de corte, lo validé con las ocho últimas semanas y lo comparé con una previsión simple de “igual que la semana pasada”. El modelo redujo el error un 18 %».",
       "topic": "previsiones y modelos"
     },
     {
       "id": "unit-econ",
       "kind": "professional",
-      "question": "¿Cómo calculas la economía unitaria de un producto?",
-      "checks": "Si entiendes de qué se compone el dinero del negocio.",
+      "question": "¿Cómo calcula la economía unitaria de un producto?",
+      "checks": "Si entiende de qué se compone el dinero del negocio.",
       "strong": "«Tomo ingresos y costes variables por cliente, calculo el coste de adquisición por canal y el periodo de recuperación de cada cohorte. Muestro a partir de qué retención un canal es rentable»."
     },
     {
       "id": "funnel",
       "kind": "professional",
-      "question": "¿Cómo analizas el embudo de un producto?",
-      "checks": "Si sabes encontrar la etapa donde se pierde gente y explicar por qué.",
+      "question": "¿Cómo analiza el embudo de un producto?",
+      "checks": "Si sabe encontrar la etapa donde se pierde gente y explicar por qué.",
       "strong": "«Construyo el embudo con eventos y comparo conversiones por segmento y plataforma. La mayor pérdida la estudio con grabaciones de sesiones y una encuesta, y después propongo cómo comprobar la hipótesis»."
     },
     {
       "id": "mistake",
       "kind": "experience",
-      "question": "Háblame de un error en un análisis tuyo",
-      "checks": "Si reconoces los errores y cómo evitas repetirlos.",
-      "strong": "«Un informe de ingresos contaba dos veces las devoluciones y casi se decide con cifras equivocadas. Detecté el error, lo corregí, avisé a mi responsable y añadí al informe una conciliación con contabilidad»."
+      "question": "Hábleme de un error en un análisis suyo",
+      "checks": "Si reconoce los errores y cómo evita repetirlos.",
+      "strong": "«Un informe de ingresos contaba dos veces las devoluciones y casi se toma una decisión con cifras equivocadas. Detecté el error, lo corregí, avisé a mi responsable y añadí al informe una conciliación con contabilidad»."
     },
     {
       "id": "growth",
       "kind": "motivation",
-      "question": "¿Qué quieres aprender en el próximo año?",
-      "checks": "Si tienes un plan de desarrollo y cómo encaja con el puesto.",
+      "question": "¿Qué quiere aprender en el próximo año?",
+      "checks": "Si tiene un plan de desarrollo y cómo encaja con el puesto.",
       "strong": "«Quiero profundizar en experimentación e inferencia causal. Su producto tiene mucho tráfico y cultura de tests: aquí puedo hacerlo con problemas reales»."
     }
   ],
   "quiz": [
     {
-      "question": "«Una métrica ha caído. ¿Por dónde empiezas?»",
+      "question": "«Una métrica ha caído. ¿Por dónde empieza?»",
       "options": [
         "Aviso enseguida a mi responsable de que el producto ha empeorado",
         "Compruebo la recogida de datos y los despliegues, y luego desgloso la caída por segmentos",
@@ -152,7 +152,7 @@
       "explain": "Primero se descarta un error de datos y después se busca el segmento que ha caído."
     },
     {
-      "question": "A los tres días, un test A/B muestra una mejora significativa. ¿Qué haces?",
+      "question": "A los tres días, un test A/B muestra una mejora significativa. ¿Qué hace?",
       "options": [
         "Lo paro y lo aplico a todos los usuarios",
         "Espero al tamaño de muestra calculado de antemano y solo entonces concluyo",
@@ -172,7 +172,7 @@
       "explain": "La dirección necesita la conclusión y la decisión; la metodología, solo si la pide."
     },
     {
-      "question": "«Háblame de tu mejor análisis»",
+      "question": "«Hábleme de su mejor análisis»",
       "options": [
         "Encontré un paso con un 40 % de abandonos, se simplificó y la conversión móvil subió un 6 %",
         "He hecho muchos paneles",
@@ -182,7 +182,7 @@
       "explain": "Una respuesta sólida muestra el camino desde los datos hasta el cambio y su resultado."
     },
     {
-      "question": "En los datos hay un 3 % de pedidos duplicados. ¿Qué haces?",
+      "question": "En los datos hay un 3 % de pedidos duplicados. ¿Qué hace?",
       "options": [
         "No pasa nada, un 3 % es poco",
         "Borro todas las filas con valores vacíos",

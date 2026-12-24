@@ -5,7 +5,7 @@
     {
       "id": "channels",
       "kind": "professional",
-      "question": "¿Con qué canales publicitarios has trabajado y cómo decides dónde invertir el presupuesto?",
+      "question": "¿Con qué canales publicitarios ha trabajado y cómo decide dónde invertir el presupuesto?",
       "checks": "Experiencia en canales y capacidad de elegir con datos y no por costumbre.",
       "strong": "«Google Ads, Meta Ads, LinkedIn Ads y TikTok Ads. Elijo según la audiencia y el coste de la acción objetivo: un canal nuevo lo pruebo con un 10 o 15 % del presupuesto mensual y un criterio de éxito: coste por solicitud no más de un 20 % sobre el previsto. Solo escalo lo que cumple el plan dos semanas seguidas».",
       "weak": "«Lanzo en todas partes y miro dónde sale más barato el clic».",
@@ -14,8 +14,8 @@
     {
       "id": "metrics",
       "kind": "professional",
-      "question": "¿Qué métricas consideras principales y cómo distingues un buen resultado de uno malo?",
-      "checks": "Si piensas en el dinero del negocio y no solo en los clics.",
+      "question": "¿Qué métricas considera principales y cómo distingue un buen resultado de uno malo?",
+      "checks": "Si piensa en el dinero del negocio y no solo en los clics.",
       "strong": "«En e-commerce, el peso del gasto publicitario sobre ventas y el ROAS; en servicios, el coste por lead cualificado y por venta; en suscripciones, CAC frente a LTV y periodo de recuperación. CTR y CPC los miro como diagnóstico, no como objetivo. Por ejemplo, si el gasto supone un 18 % de las ventas y el plan era un 15 %, reviso las campañas por grupos y apago las que pierden».",
       "weak": "«Lo importante es un clic barato y un CTR alto».",
       "topic": "métricas: CPA, ROAS, CAC"
@@ -23,8 +23,8 @@
     {
       "id": "analytics",
       "kind": "professional",
-      "question": "¿Cómo configuras la analítica para ver el retorno real de la publicidad?",
-      "checks": "Si sabes llevar los datos hasta la venta y verificar el seguimiento.",
+      "question": "¿Cómo configura la analítica para ver el retorno real de la publicidad?",
+      "checks": "Si sabe llevar los datos hasta la venta y verificar el seguimiento.",
       "strong": "«Etiqueto todos los anuncios con UTM, configuro las conversiones en GA4 con Google Tag Manager y paso las solicitudes con identificador al CRM. Para las llamadas, call tracking. Concilio con el CRM cada semana: si la diferencia supera el 10 %, busco un error en las etiquetas o duplicados».",
       "weak": "«Miro las estadísticas de las plataformas de anuncios».",
       "topic": "analítica, etiquetado y atribución"
@@ -32,7 +32,7 @@
     {
       "id": "optimization",
       "kind": "professional",
-      "question": "¿Cómo optimizas una campaña que rinde por debajo del plan?",
+      "question": "¿Cómo optimiza una campaña que rinde por debajo del plan?",
       "checks": "Método: del diagnóstico a la acción.",
       "strong": "«Recorro el embudo: impresiones, clics, solicitudes y ventas. Si el CTR es bajo, reviso creatividad y audiencia; si hay clics y no solicitudes, la página y el formulario; si hay solicitudes y no ventas, la calidad de los leads y los rechazos. Cambio una cosa por grupo, espero de 5 a 7 días o entre 30 y 50 conversiones y comparo. Añado palabras negativas y reviso pujas y estrategias».",
       "topic": "optimización de campañas, pujas y estrategias automáticas"
@@ -40,40 +40,40 @@
     {
       "id": "ab-tests",
       "kind": "professional",
-      "question": "¿Cómo pruebas creatividades, audiencias y landing pages?",
-      "checks": "Si sabes montar pruebas sin sacar conclusiones del azar.",
+      "question": "¿Cómo prueba creatividades, audiencias y landing pages?",
+      "checks": "Si sabe montar pruebas sin sacar conclusiones del azar.",
       "strong": "«Fijo de antemano la hipótesis y la métrica y pruebo un solo factor cada vez. Las creatividades van en un mismo grupo con igual presupuesto hasta que cada una reúne entre 30 y 50 conversiones o gasta 2 o 3 veces el coste objetivo. En las páginas, test A/B con muestra suficiente. Anoto los resultados en un registro de hipótesis para no repetir las fallidas».",
       "topic": "tests A/B y conversión"
     },
     {
       "id": "budget",
       "kind": "professional",
-      "question": "¿Cómo planificas y repartes el presupuesto publicitario?",
-      "checks": "Si entiendes un plan de medios y sabes gestionar el gasto durante el mes.",
+      "question": "¿Cómo planifica y reparte el presupuesto publicitario?",
+      "checks": "Si entiende un plan de medios y sabe gestionar el gasto durante el mes.",
       "strong": "«Parto del plan de solicitudes o ventas y del coste objetivo: presupuesto igual a plan por coste. Reparto entre canales según resultados anteriores y dejo un 10 o 15 % para pruebas. Cada semana cruzo gasto y resultado y, si hay desviación, redistribuyo entre campañas. Los lunes envío a mi responsable la previsión de gasto a fin de mes».",
       "topic": "presupuesto y planificación de medios"
     },
     {
       "id": "creatives",
       "kind": "professional",
-      "question": "¿Cómo trabajas las creatividades y qué hace eficaz un anuncio?",
-      "checks": "Si entiendes la relación entre mensaje, audiencia y etapa del embudo.",
+      "question": "¿Cómo trabaja las creatividades y qué hace eficaz un anuncio?",
+      "checks": "Si entiende la relación entre mensaje, audiencia y etapa del embudo.",
       "strong": "«Empiezo por las preguntas y objeciones de los clientes que recogen ventas y las reseñas. Escribo de 3 a 5 variantes: beneficio, prueba y urgencia. Para vídeos y banners doy a diseño un encargo con hipótesis y métrica. Escalo las mejores y las renuevo a las 3 o 4 semanas, antes de que se note la fatiga: una frecuencia por encima de 3 o 4».",
       "topic": "creatividades y materiales publicitarios"
     },
     {
       "id": "retargeting",
       "kind": "professional",
-      "question": "¿Cómo usas el remarketing y la base de clientes?",
-      "checks": "Si piensas no solo en captar, sino en recuperar.",
+      "question": "¿Cómo usa el remarketing y la base de clientes?",
+      "checks": "Si piensa no solo en captar, sino en recuperar.",
       "strong": "«Segmento por comportamiento: vio el producto, lo añadió al carrito o compró hace un mes. Cada grupo tiene su mensaje y frecuencia. Subo la base a las plataformas, con el consentimiento correspondiente, y creo audiencias similares a los mejores clientes. Excluyo a quienes ya han pagado para no gastar de más. El remarketing supone del 15 al 20 % del presupuesto y rinde 2 o 3 veces más que las campañas en frío».",
       "topic": "remarketing y marketing de CRM"
     },
     {
       "id": "lead-quality",
       "kind": "professional",
-      "question": "Hay muchos leads, pero ventas se queja de la calidad. ¿Qué haces?",
-      "checks": "Si respondes del resultado después de la solicitud y no solo hasta ella.",
+      "question": "Hay muchos leads, pero ventas se queja de la calidad. ¿Qué hace?",
+      "checks": "Si responde del resultado después de la solicitud y no solo hasta ella.",
       "strong": "«Pido la extracción del CRM con motivos de descarte y fuentes y la analizo por campaña y audiencia. Añado al formulario una pregunta de cualificación, excluyo ubicaciones y búsquedas con solicitudes basura y envío las conversiones offline a las plataformas para que el algoritmo optimice por ventas. Cada semana repaso con ventas 20 o 30 solicitudes».",
       "weak": "«Explico que mi KPI es el número de solicitudes».",
       "topic": "calidad de leads y trabajo con ventas"
@@ -81,23 +81,23 @@
     {
       "id": "reporting",
       "kind": "professional",
-      "question": "¿Qué informes preparas para tu responsable o el cliente?",
-      "checks": "Si sabes mostrar conclusiones y decisiones y no tablas.",
+      "question": "¿Qué informes prepara para su responsable o el cliente?",
+      "checks": "Si sabe mostrar conclusiones y decisiones y no tablas.",
       "strong": "«Un informe semanal de una página: gasto, solicitudes, coste, ventas, desviación del plan y tres acciones para la semana. Uno mensual con el análisis por canal, hipótesis y resultados de pruebas. El panel en Looker Studio se actualiza solo; a mi responsable le envío las conclusiones».",
       "topic": "informes y paneles"
     },
     {
       "id": "ad-marking",
       "kind": "professional",
-      "question": "¿Qué requisitos legales y de las plataformas revisas antes de publicar un anuncio y cómo los cumples?",
-      "checks": "Si conoces las reglas de la publicidad online y los riesgos de incumplirlas.",
+      "question": "¿Qué requisitos legales y de las plataformas revisa antes de publicar un anuncio y cómo los cumple?",
+      "checks": "Si conoce las reglas de la publicidad online y los riesgos de incumplirlas.",
       "strong": "«Antes de publicar compruebo que el anuncio se identifique como publicidad, que las afirmaciones se puedan demostrar y que cumpla las políticas de cada plataforma, sobre todo en sectores regulados. Con datos personales, verifico el consentimiento para cookies, píxeles y carga de listas junto con el equipo legal. Acuerdo con el cliente quién responde de cada cosa y guardo un registro de creatividades y aprobaciones. Esa revisión está en la lista de lanzamiento».",
       "topic": "requisitos legales de la publicidad"
     },
     {
       "id": "sudden-drop",
       "kind": "professional",
-      "question": "Un miércoles los resultados de la campaña se desploman. ¿Qué haces en las dos primeras horas?",
+      "question": "Un miércoles los resultados de la campaña se desploman. ¿Qué hace en las dos primeras horas?",
       "checks": "Sangre fría y orden en las comprobaciones.",
       "strong": "«Compruebo por orden: si las campañas están paradas y queda presupuesto, si hay anuncios rechazados, si la web y el formulario funcionan y si se han perdido etiquetas y conversiones. Luego miro causas externas: festivos, competidores o cambios en la subasta. Si el problema es de la plataforma, escribo a soporte. En una hora informo a mi responsable de lo que se sabe y de lo que estoy comprobando».",
       "topic": "diagnóstico de caídas de rendimiento"
@@ -105,46 +105,46 @@
     {
       "id": "scaling",
       "kind": "experience",
-      "question": "Cuéntame cómo escalaste una campaña manteniendo la eficiencia",
-      "checks": "Si sabes crecer sin perder rentabilidad.",
-      "strong": "«En una tienda online con 5000 USD al mes y un gasto del 14 % sobre ventas llegamos en cuatro meses a 15.000 USD con un 17 %. Subía el presupuesto un 20 % por semana, añadía audiencias y formatos y calculaba aparte el coste marginal. Cuando superó el 18 %, paramos y volvimos al nivel en el que seguía siendo rentable»."
+      "question": "Cuénteme cómo escaló una campaña manteniendo la eficiencia",
+      "checks": "Si sabe crecer sin perder rentabilidad.",
+      "strong": "«En una tienda online con 5.000 € al mes y un gasto del 14 % sobre ventas llegamos en cuatro meses a 15.000 € con un 17 %. Subía el presupuesto un 20 % por semana, añadía audiencias y formatos y calculaba aparte el coste marginal. Cuando superó el 18 %, paramos y volvimos al nivel en el que seguía siendo rentable»."
     },
     {
       "id": "wasted-budget",
       "kind": "experience",
-      "question": "Háblame de una vez que se malgastó presupuesto. ¿Qué aprendiste?",
+      "question": "Hábleme de una vez que se malgastó presupuesto. ¿Qué aprendió?",
       "checks": "Madurez al tratar los errores.",
-      "strong": "«Lancé una campaña a una audiencia amplia y sin exclusiones: en una semana gastamos 2000 USD y llegaron solicitudes de baja calidad. La paré al tercer día, tras contrastar con ventas. Ahora lanzo con límite diario, reviso las primeras 50 solicitudes con comercial y solo entonces sigo».",
+      "strong": "«Lancé una campaña a una audiencia amplia y sin exclusiones: en una semana gastamos 2.000 € y llegaron solicitudes de baja calidad. La paré al tercer día, tras contrastar con ventas. Ahora lanzo con límite diario, reviso las primeras 50 solicitudes con comercial y solo entonces sigo».",
       "weak": "«Nunca me ha pasado» o «la culpa fue de la web del cliente»."
     },
     {
       "id": "best-result",
       "kind": "experience",
-      "question": "¿Cuál consideras tu mejor resultado y qué hiciste tú en él?",
+      "question": "¿Cuál considera su mejor resultado y qué hizo usted en él?",
       "checks": "Impacto en el dinero y aportación personal.",
-      "strong": "«En un servicio B2B bajé el coste por solicitud de 40 a 24 USD en seis meses con un 35 % más de volumen. Reorganicé las campañas por búsquedas y segmentos, excluí ubicaciones con solicitudes vacías e implanté el envío de conversiones offline. Los datos de pagos del CRM lo confirman»."
+      "strong": "«En un servicio B2B bajé el coste por solicitud de 40 a 24 € en seis meses con un 35 % más de volumen. Reorganicé las campañas por búsquedas y segmentos, excluí ubicaciones con solicitudes vacías e implanté el envío de conversiones offline. Los datos de pagos del CRM lo confirman»."
     },
     {
       "id": "why-company",
       "kind": "motivation",
-      "question": "¿Por qué quieres hacer performance marketing precisamente con nosotros?",
+      "question": "¿Por qué quiere hacer performance marketing precisamente con nosotros?",
       "checks": "Comprensión del producto, del mercado y de los motivos del interés.",
       "strong": "«Necesitan aumentar el flujo de solicitudes y tienen datos y CRM para optimizar por ventas. He trabajado con un producto parecido y sé qué canales traen solicitudes de calidad en este nicho. Quiero estar donde el resultado se mide en ventas y veo que aquí es así»."
     },
     {
       "id": "why-leave",
       "kind": "motivation",
-      "question": "¿Por qué dejas tu empleo actual?",
-      "checks": "Si vas hacia algo y no solo huyes de algo.",
+      "question": "¿Por qué deja su empleo actual?",
+      "checks": "Si va hacia algo y no solo huye de algo.",
       "strong": "«Llevé la publicidad hasta donde el crecimiento ya lo limita el mercado. Quiero trabajar con presupuestos grandes, varios canales y medición de extremo a extremo. Veo aquí retos para crecer en escala y en experiencia».",
       "weak": "«Pagan poco y no dan presupuesto»."
     },
     {
       "id": "salary",
       "kind": "money",
-      "question": "¿Qué salario esperas?",
-      "checks": "Si conoces el mercado y cómo valoras tu aportación.",
-      "strong": "Apóyate en los rangos publicados para tu ciudad y nivel, y ten en cuenta los presupuestos que gestionas y la forma de retribución. Da un rango y explícalo: «Me baso en los presupuestos que gestiono y en mis resultados de coste por solicitud». Si parte del sueldo depende de resultados, aclara las condiciones.",
+      "question": "¿Qué salario espera?",
+      "checks": "Si conoce el mercado y cómo valora su aportación.",
+      "strong": "Apóyese en los rangos publicados para su ciudad y nivel, y tenga en cuenta los presupuestos que gestiona y la forma de retribución. Dé un rango y explíquelo: «Me baso en los presupuestos que gestiono y en mis resultados de coste por solicitud». Si parte del sueldo depende de resultados, aclare las condiciones.",
       "weak": "«¿Cuánto pagan?» o una cifra sin explicación."
     }
   ],
@@ -160,7 +160,7 @@
       "explain": "El ROAS y el peso del gasto unen inversión e ingresos; clics e impresiones solo describen actividad."
     },
     {
-      "question": "Hay muchas solicitudes, pero ventas se queja de la calidad. ¿Qué haces?",
+      "question": "Hay muchas solicitudes, pero ventas se queja de la calidad. ¿Qué hace?",
       "options": [
         "Subir el presupuesto para que haya aún más",
         "Cruzar en el CRM los motivos de descarte por fuente, apagar las flojas y enviar conversiones offline a las plataformas",
@@ -191,7 +191,7 @@
       "explain": "Incumplir esas reglas puede acabar en anuncios rechazados, cuentas bloqueadas o sanciones."
     },
     {
-      "question": "El gasto semanal de una campaña subió un 40 % y las solicitudes son las mismas. ¿Por dónde empiezas?",
+      "question": "El gasto semanal de una campaña subió un 40 % y las solicitudes son las mismas. ¿Por dónde empieza?",
       "options": [
         "No toco nada y espero otra semana",
         "Reviso cambios en campañas, subasta, etiquetas y web, y después limito el gasto en los grupos ineficientes",
