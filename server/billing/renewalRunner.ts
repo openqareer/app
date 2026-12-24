@@ -32,7 +32,7 @@ interface RenewalRunInput {
     planId: BillingSubscription['planId'],
     currency: PriceCurrency,
     now: string,
-    priceMinor: number,
+    priceMinor?: number,
   ) => PriceQuote | null;
   /** Почта для чека за списание; `null` — подтверждённой почты нет. */
   receiptEmail?: (userId: string) => Promise<string | null>;
