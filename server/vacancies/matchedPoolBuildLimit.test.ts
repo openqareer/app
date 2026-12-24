@@ -29,4 +29,19 @@ describe('предел расчётов подборки у одного кан�
     await read('c');
     expect(pool.buildCounts('one')).toEqual({ running: 2, waiting: 1 });
   });
+
+  it('старый расчёт, закончив позже нового, не возвращает список прежних фактов', async () => {
+    const pool = new MatchedPoolSnapshots({ waitMs: 10, staleWaitMs: 10 });
+    const finish = new Map<string, () => void>();
+    const build = (id: string) => () =>
+      new Promise<MatchedVacancyItem[]>((resolve) => finish.set(id, () => resolve([item(id)])));
+    const read = (id: string) => pool.readAsync('one', id, build(id), { scope: 'cto' });
+    await expect(read('old')).rejects.toThrow('vacancy_match_timeout');
+    await expect(read('new')).rejects.toThrow('vacancy_match_timeout');
+    finish.get('new')!();
+    await vi.waitFor(async () => expect((await read('new'))[0]?.cluster.id).toBe('new'));
+    finish.get('old')!();
+    await vi.waitFor(() => expect(pool.buildCounts('one').running).toBe(0));
+    expect((await read('next'))[0]?.cluster.id).toBe('new');
+  });
 });

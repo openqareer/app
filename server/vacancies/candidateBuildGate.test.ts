@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { CandidateBuildGate, type BuildLane } from './candidateBuildGate';
+import {
+  CandidateBuildGate,
+  MAX_WAITING_PER_CANDIDATE,
+  type BuildLane,
+} from './candidateBuildGate';
 
 const turns = async () => {
   for (let turn = 0; turn < 10; turn += 1) await Promise.resolve();
@@ -49,9 +53,19 @@ describe('CandidateBuildGate: сколько подборок одного ка�
   it('ждущий расчёт, который понадобился главному списку, начинается сразу', async () => {
     const { gate, started, start } = setup();
     for (const role of ['r1', 'r2', 'r3']) void start('one', role, 'role');
-    gate.promote('one', 'r3');
+    gate.promote('one', 'r3', 'main');
     await turns();
     expect(started).toEqual(['r1', 'r2', 'r3']);
+  });
+
+  it('роль, которую снова спросил экран, считается следующей', async () => {
+    const { gate, started, start, end } = setup();
+    for (const role of ['r1', 'r2', 'asked', 'r4']) void start('one', role, 'role');
+    await turns();
+    gate.promote('one', 'asked', 'role');
+    end('r1');
+    await turns();
+    expect(started).toEqual(['r1', 'r2', 'asked']);
   });
 
   it('другой кандидат своей очереди не ждёт', async () => {
@@ -60,6 +74,20 @@ describe('CandidateBuildGate: сколько подборок одного ка�
     void start('two', 'other', 'role');
     await turns();
     expect(started).toEqual(['r1', 'r2', 'other']);
+  });
+
+  it('правки подряд не копят очередь: лишней становится самая старая роль', async () => {
+    const { gate, started, start } = setup();
+    void start('one', 'main-1', 'main');
+    void start('one', 'main-2', 'main');
+    void start('one', 'main-3', 'main');
+    const roles = Array.from({ length: 2 + MAX_WAITING_PER_CANDIDATE }, (_, index) =>
+      start('one', `r${index}`, 'role'),
+    );
+    await expect(roles[2]).rejects.toThrow('vacancy_match_queue_full');
+    await turns();
+    expect(gate.counts('one').waiting).toBe(MAX_WAITING_PER_CANDIDATE);
+    expect(started).toEqual(['main-1', 'main-2', 'r0', 'r1']);
   });
 
   it('сбой расчёта освобождает место, пустой кандидат не хранится', async () => {

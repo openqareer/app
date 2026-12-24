@@ -12,12 +12,17 @@ type ListRead = Awaited<ReturnType<typeof readMatchedList>>;
  * Reads whose request was already answered «собираем». The list cache joins builds of the same pool
  * data only, and percents land while a list is built: without this every retry of the screen would
  * start one more build. `choice` holds all the candidate decides, so a hidden vacancy reads anew.
+ * Kept by the pool, which lives as long as the process: the candidate store is wrapped per request.
  */
 const running = new WeakMap<object, Map<string, Promise<ListRead>>>();
 
-function joined(input: MatchedListInput, log: FastifyRequest['log']): Promise<ListRead> {
-  const reads = running.get(input.candidateStore) ?? new Map<string, Promise<ListRead>>();
-  running.set(input.candidateStore, reads);
+function joined(
+  input: MatchedListInput,
+  log: FastifyRequest['log'],
+  pool: object,
+): Promise<ListRead> {
+  const reads = running.get(pool) ?? new Map<string, Promise<ListRead>>();
+  running.set(pool, reads);
   const key = `${input.candidateId}|${input.seal !== false}|${matchedListChoice(input)}`;
   const known = reads.get(key);
   if (known) return known;
@@ -26,14 +31,14 @@ function joined(input: MatchedListInput, log: FastifyRequest['log']): Promise<Li
   return read;
 }
 
-/** The list, or `undefined` when it is still being built after `waitMs`; the build goes on. */
+/** The list, or `undefined` when it is still being built after the wait; the build goes on. */
 export async function readListWithin(
   input: MatchedListInput,
   log: FastifyRequest['log'],
-  waitMs: number | undefined,
+  wait: { readonly pool: object; readonly waitMs: number } | undefined,
 ): Promise<ListRead | undefined> {
-  if (waitMs === undefined) return readMatchedList(input, log);
-  const read = joined(input, log);
+  if (!wait) return readMatchedList(input, log);
+  const read = joined(input, log, wait.pool);
   let timer: ReturnType<typeof setTimeout> | undefined;
   const expired = new Promise<undefined>((resolve) => {
     timer = setTimeout(() => {
@@ -45,7 +50,7 @@ export async function readListWithin(
         ),
       );
       resolve(undefined);
-    }, waitMs);
+    }, wait.waitMs);
     timer.unref?.();
   });
   return Promise.race([read, expired]).finally(() => clearTimeout(timer));

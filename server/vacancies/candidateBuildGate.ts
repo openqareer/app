@@ -1,3 +1,5 @@
+import { VacancyMatchUnavailable } from './vacancyMatchReader';
+
 /** `main` — the candidate's own list; `role` — the list of one role for «Карьера». */
 export type BuildLane = 'main' | 'role';
 
@@ -7,12 +9,19 @@ export type BuildLane = 'main' | 'role';
  * Each lane has its own places, so roles never hold the main list back.
  */
 const MAX_RUNNING_PER_LANE = 2;
+/**
+ * Every edit asks for the main list and 14 roles again. Waiting builds count in the limit all
+ * candidates share, so one candidate keeps no more than the store keeps snapshots for them.
+ */
+export const MAX_WAITING_PER_CANDIDATE = 24;
 
 interface WaitingBuild {
   readonly key: string;
   readonly lane: BuildLane;
   /** Called once, with the lane whose place the build took. */
   readonly start: (lane: BuildLane) => void;
+  /** Newer builds took all the places to wait. */
+  readonly refuse: (error: Error) => void;
 }
 
 interface CandidateBuilds {
@@ -52,9 +61,9 @@ export class CandidateBuildGate {
     work: () => Promise<T>,
   ): Promise<T> {
     // A promoted build starts in another lane than the one it was asked in.
-    const taken = await new Promise<BuildLane>((start) => {
+    const taken = await new Promise<BuildLane>((start, refuse) => {
       const { running, waiting } = this.of(candidateId);
-      this.settle(candidateId, { running, waiting: [...waiting, { key, lane, start }] });
+      this.settle(candidateId, { running, waiting: [...waiting, { key, lane, start, refuse }] });
     });
     try {
       return await work();
@@ -64,18 +73,26 @@ export class CandidateBuildGate {
     }
   }
 
-  /** The main list needs a build that waits among the roles. */
-  promote(candidateId: string, key: string): void {
+  /** A screen asks for a build that still waits: it goes first, in the lane the screen needs. */
+  promote(candidateId: string, key: string, lane: BuildLane): void {
     const { running, waiting } = this.of(candidateId);
-    if (!waiting.some((build) => build.key === key && build.lane === 'role')) return;
-    this.settle(candidateId, {
-      running,
-      waiting: waiting.map((build) => (build.key === key ? { ...build, lane: 'main' } : build)),
-    });
+    const asked = waiting.find((build) => build.key === key);
+    if (!asked) return;
+    const raised = { ...asked, lane: lane === 'main' ? lane : asked.lane };
+    const others = waiting.filter((build) => build !== asked);
+    this.settle(candidateId, { running, waiting: [...others, raised] });
   }
 
   private of(candidateId: string): CandidateBuilds {
     return this.builds.get(candidateId) ?? NO_BUILDS;
+  }
+
+  /** The oldest role goes first: it is a list of facts edited since. */
+  private withoutOldest(waiting: readonly WaitingBuild[]): readonly WaitingBuild[] {
+    if (waiting.length <= MAX_WAITING_PER_CANDIDATE) return waiting;
+    const oldest = waiting.find((build) => build.lane === 'role') ?? waiting[0]!;
+    oldest.refuse(new VacancyMatchUnavailable('vacancy_match_queue_full', 0, waiting.length));
+    return waiting.filter((build) => build !== oldest);
   }
 
   /** Stores the state with every free place taken, then starts the builds that took them. */
@@ -93,7 +110,7 @@ export class CandidateBuildGate {
       }
     }
     if (running.main + running.role === 0) this.builds.delete(candidateId);
-    else this.builds.set(candidateId, { running, waiting });
+    else this.builds.set(candidateId, { running, waiting: this.withoutOldest(waiting) });
     started.forEach((build) => build.start(build.lane));
   }
 }

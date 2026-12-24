@@ -140,6 +140,12 @@ export interface MatchedPoolReadOptions {
   readonly lane?: BuildLane;
 }
 
+interface ScopeAnswer {
+  readonly key: string;
+  /** The order of the asks: a later one is of newer facts. */
+  readonly asked: number;
+}
+
 /** What to build when no current snapshot is held. */
 interface SnapshotBuild {
   readonly candidateId: string;
@@ -154,8 +160,9 @@ export class MatchedPoolSnapshots {
   private readonly pending = new Map<string, Promise<MatchedVacancyItem[]>>();
   /** Stored snapshots being read, one per key. */
   private readonly loading = new Map<string, Promise<Snapshot | undefined>>();
-  /** The key last answered for a candidate and scope (B702). */
-  private readonly lastOfScope = new Map<string, string>();
+  /** The key last asked for and answered for a candidate and scope (B702). */
+  private readonly lastOfScope = new Map<string, ScopeAnswer>();
+  private asked = 0;
   /** Keys of the rebuilds running behind a read (B702). */
   private readonly behind = new Set<string>();
   private readonly gate = new CandidateBuildGate();
@@ -292,7 +299,7 @@ export class MatchedPoolSnapshots {
       (this.store ? await this.loadStored(candidateId, profileKey, key) : undefined);
     const age = stored ? this.clock() - stored.storedAt : Number.POSITIVE_INFINITY;
     const scopeKey = options.scope === undefined ? undefined : this.key(candidateId, options.scope);
-    if (stored && scopeKey !== undefined) this.lastOfScope.set(scopeKey, key);
+    if (stored && scopeKey !== undefined) this.rememberScope(scopeKey, key, this.nextAsk());
     if (stored && this.isCurrent(stored, age)) return stored.items;
     const servable = age < this.maxAgeMs;
     const lane = options.lane ?? 'main';
@@ -320,9 +327,20 @@ export class MatchedPoolSnapshots {
    * minute every list read waited 12 s and got 503. The rows of the same roles are the same.
    */
   private standIn(scopeKey: string | undefined): Snapshot | undefined {
-    const key = scopeKey === undefined ? undefined : this.lastOfScope.get(scopeKey);
+    const key = scopeKey === undefined ? undefined : this.lastOfScope.get(scopeKey)?.key;
     const held = key === undefined ? undefined : this.entries.get(key);
     return held && this.clock() - held.storedAt < this.maxAgeMs ? held : undefined;
+  }
+
+  private nextAsk(): number {
+    this.asked += 1;
+    return this.asked;
+  }
+
+  /** B940: a build that waited may finish after a newer one; its older facts do not come back. */
+  private rememberScope(scopeKey: string, key: string, asked: number): void {
+    const known = this.lastOfScope.get(scopeKey);
+    if (!known || known.asked <= asked) this.lastOfScope.set(scopeKey, { key, asked });
   }
 
   private reportMiss(
@@ -431,7 +449,10 @@ export class MatchedPoolSnapshots {
   ): Promise<MatchedVacancyItem[]> {
     try {
       const running = this.pending.get(build.key);
-      if (running && build.lane === 'main') this.gate.promote(build.candidateId, build.key);
+      // A background pass has no screen waiting for it.
+      if (running && waitMs !== undefined) {
+        this.gate.promote(build.candidateId, build.key, build.lane);
+      }
       if (!running && this.pending.size >= this.maxEntries) {
         throw new VacancyMatchUnavailable('vacancy_match_queue_full', 0, this.pending.size);
       }
@@ -483,13 +504,14 @@ export class MatchedPoolSnapshots {
   private computeInto(build: SnapshotBuild): Promise<MatchedVacancyItem[]> {
     const { candidateId, key, compute, lane, scopeKey } = build;
     const poolWrites = this.poolWrites;
+    const asked = this.nextAsk();
     const computation: Promise<MatchedVacancyItem[]> = this.gate
       .run(candidateId, key, lane, compute)
       .then((items) => {
         if (this.pending.get(key) === computation) {
           const now = this.clock();
           this.entries.set(key, { items, storedAt: now, poolWrites });
-          if (scopeKey !== undefined) this.lastOfScope.set(scopeKey, key);
+          if (scopeKey !== undefined) this.rememberScope(scopeKey, key, asked);
           this.evict(now);
           this.persist(key, { items, storedAt: now });
         }

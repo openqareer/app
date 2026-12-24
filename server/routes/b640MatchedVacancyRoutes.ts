@@ -168,7 +168,8 @@ async function readList(
     seal: sealsMainView(filters),
     ...listReads,
   };
-  const built = await readListWithin(input, request.log, waits?.listMs);
+  const listWait = waits && { pool: deps.multiSourceEngine, waitMs: waits.listMs };
+  const built = await readListWithin(input, request.log, listWait);
   if (!built) return undefined;
   const { list: held, served } = built;
   const list = served === 'built' ? held : withoutClosedFromOldList(held, listReads.closedNow, request.log);
