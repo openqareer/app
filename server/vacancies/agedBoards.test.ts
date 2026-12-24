@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
-import type { AgedBoardOptions } from './agedBoards';
+import { isAgedBoard, type AgedBoardOptions } from './agedBoards';
+import {
+  emptySourceObservations,
+  type ReadingCensus,
+  type SourceHealth,
+} from './sourceHealthVerdict';
 import { MemoryVacancyPoolStore } from './memoryVacancyPoolStore';
 import { MultiSourceVacancyEngine } from './multiSourceVacancyEngine';
 
@@ -122,6 +127,19 @@ describe('B911: порция досок, остановленных по воз�
     vi.useRealTimers();
     const single = await stopped(many, { perTick: 10 }, 'one-host.example.org');
     expect((await single.tick(8)).reads.length).toBeLessThan(10);
+  });
+
+  it('не возвращает доски, где открытые вакансии прячут из списка', () => {
+    const paused = { liveness: { pausedBecause: 'no_fresh_vacancies' } } as SourceHealth;
+    const seen = {
+      ...emptySourceObservations(),
+      census: { total: 2, fresherThan180Days: 0 } as ReadingCensus,
+    };
+
+    expect(isAgedBoard('ats-greenhouse-one', paused, seen)).toBe(true);
+    for (const id of ['ats-teamtailor-one', 'src-fh-teamtailor-one', 'ats-factorial-one']) {
+      expect(isAgedBoard(id, paused, seen)).toBe(false);
+    }
   });
 
   it('выключенная порция оставляет прежнюю перепроверку по одной', async () => {

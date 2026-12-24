@@ -49,6 +49,25 @@ export interface AgedTally {
   readonly noRoom: number;
 }
 
+/**
+ * Тут вакансию прячут из списка, а отклик по ссылке остаётся открытым (24.12: Teamtailor 10 из 15
+ * пропавших, Factorial 1 из 1). Возвращаются после проверки карточки перед снятием.
+ */
+const HIDES_OPEN_POSTINGS = /^(?:ats|src-fh)-(?:teamtailor|factorial)-/;
+
+/** Столько досок за шаг проверяется на «можно начать» и темп площадки. */
+const SCAN_STEP = 200;
+
+interface PickArgs<T> {
+  readonly aged: readonly T[];
+  readonly seen: (id: string) => SourceObservations | undefined;
+  readonly lastSyncMs: (board: T) => number;
+  readonly canStart: (board: T) => boolean;
+  readonly taken: readonly T[];
+  readonly hostOf: (board: T) => string;
+  readonly nowMs: number;
+}
+
 interface Board {
   readonly id: string;
   readonly targetUrl: string;
@@ -68,6 +87,7 @@ export function isAgedBoard(
     // Только доски ATS. У агрегатора `src-indeed` короткая выдача при 129 тыс. наших, а у сайтов
     // компаний (24.12) «лишние» карточки открываются: чтение их списка неполно.
     sourceKind(sourceId).kind === 'ats' &&
+    !HIDES_OPEN_POSTINGS.test(sourceId) &&
     health.liveness.pausedBecause === 'no_fresh_vacancies' &&
     Boolean(census && census.total > 0 && census.fresherThan180Days === 0) &&
     (seen?.consecutiveNotFound ?? 0) < 3
@@ -85,36 +105,24 @@ export class AgedBoardPortion {
   }
 
   /** Порция такта: самые давние и с нашими вакансиями первыми, свой узел не чаще обычного. */
-  pick<T extends Board>(args: {
-    readonly aged: readonly T[];
-    readonly seen: (id: string) => SourceObservations | undefined;
-    readonly lastSyncMs: (board: T) => number;
-    readonly canStart: (board: T) => boolean;
-    readonly taken: readonly T[];
-    readonly hostOf: (board: T) => string;
-    readonly nowMs: number;
-  }): T[] {
+  pick<T extends Board>(args: PickArgs<T>): T[] {
     if (!this.on) return [];
-    const { seen, lastSyncMs, nowMs, hostOf } = args;
+    const { seen, lastSyncMs, nowMs } = args;
     const waiting = args.aged.filter((board) => isWaiting(board, seen(board.id)));
     this.tally.left = waiting.length;
-    const order = (board: T) =>
-      FIRST_IN_LINE.has(board.id)
-        ? 0
-        : laneOrderMs(lastSyncMs(board), board.itemsActiveTotal, nowMs);
+    // Досок десятки тысяч: ключ порядка считается по разу, а дальше смотрим, пока порция не набрана.
     const ready = waiting
-      .filter((board) => nowMs - lastSyncMs(board) >= REREAD_MS && args.canStart(board))
-      .sort((left, right) => order(left) - order(right));
-    const paced = admitPaced(ready, args.taken, (board) => board.targetUrl);
-    const perHost = new Map<string, number>();
-    const take = (board: T): boolean => {
-      const host = hostOf(board);
-      const used = perHost.get(host) ?? 0;
-      perHost.set(host, used + 1);
-      return used < companyLanePerHost(host);
-    };
-    args.taken.forEach(take);
-    const chosen = paced.filter(take).slice(0, this.options.perTick);
+      .map((board) => {
+        const last = lastSyncMs(board);
+        const order = FIRST_IN_LINE.has(board.id)
+          ? 0
+          : laneOrderMs(last, board.itemsActiveTotal, nowMs);
+        return { board, last, order };
+      })
+      .filter(({ last }) => nowMs - last >= REREAD_MS)
+      .sort((left, right) => left.order - right.order)
+      .map(({ board }) => board);
+    const chosen = takeWithinHosts(ready, args, this.options.perTick);
     for (const board of chosen) this.picked.add(board.id);
     return chosen;
   }
@@ -150,6 +158,31 @@ export class AgedBoardPortion {
     this.tally = { left, read: 0, removed: 0, added: 0, noRoom: 0 };
     return tally;
   }
+}
+
+/** Первые по порядку, кого можно начать: свой узел не чаще обычного вместе с уже взятыми. */
+function takeWithinHosts<T extends Board>(
+  ready: readonly T[],
+  { taken, hostOf, canStart }: PickArgs<T>,
+  limit: number,
+): T[] {
+  const perHost = new Map<string, number>();
+  const take = (board: T): boolean => {
+    const host = hostOf(board);
+    const used = perHost.get(host) ?? 0;
+    perHost.set(host, used + 1);
+    return used < companyLanePerHost(host);
+  };
+  taken.forEach(take);
+  const chosen: T[] = [];
+  for (let from = 0; from < ready.length && chosen.length < limit; from += SCAN_STEP) {
+    const startable = ready.slice(from, from + SCAN_STEP).filter(canStart);
+    for (const board of admitPaced(startable, [...taken, ...chosen], (item) => item.targetUrl)) {
+      if (chosen.length >= limit) break;
+      if (take(board)) chosen.push(board);
+    }
+  }
+  return chosen;
 }
 
 function isWaiting(board: Board, seen: SourceObservations | undefined): boolean {

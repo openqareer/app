@@ -614,6 +614,8 @@ interface WrittenReading {
   readonly replaceRefused: ReplaceRefusal | undefined;
 }
 
+type SourceVerdict = 'aged' | 'paused' | 'live';
+
 interface QueueOptions {
   readonly rereadSinceMs?: number;
   readonly sourceQueue?: boolean;
@@ -711,6 +713,7 @@ export class MultiSourceVacancyEngine {
   private hhCatalogText?: HhCatalogTextBackfill;
   private lastHhSideStepAt = 0;
   private agedBoards = new AgedBoardPortion();
+  private readonly tickVerdicts = new Map<string, SourceVerdict>();
   /** Successful fetches become cached only after the pool write also succeeds. */
   private readonly persistedDescriptionIds = new Set<string>();
 
@@ -3220,6 +3223,7 @@ export class MultiSourceVacancyEngine {
   public async syncDue(nowMs: number = Date.now()): Promise<SourceSyncOutcome[]> {
     const { companyLane, live, rechecks, agedPortion, rereadsLeft } = this.pickDueSources(nowMs);
     const stale = this.staleReasons(nowMs, [...companyLane, ...live, ...rechecks, ...agedPortion]);
+    this.tickVerdicts.clear();
     const tickStartedAt = Date.now();
     const pastDeadline = (): boolean => Date.now() - tickStartedAt >= this.laneStartBudgetMs;
     const [lane, rest] = await Promise.all([
@@ -3347,6 +3351,7 @@ export class MultiSourceVacancyEngine {
   }
 
   private prepareWave(nowMs: number): void {
+    this.tickVerdicts.clear();
     this.admitRolloutDay(nowMs);
     this.bufferHolds = this.bufferWaits();
   }
@@ -3491,14 +3496,26 @@ export class MultiSourceVacancyEngine {
     });
   }
 
+  /** B911: приговор живости за такт считается один раз: досок десятки тысяч, цикл событий один. */
+  private verdictOf(sourceId: string, nowMs: number): SourceVerdict {
+    const cached = this.tickVerdicts.get(sourceId);
+    if (cached !== undefined) return cached;
+    const health = this.healthOf(sourceId, nowMs);
+    const aged = isAgedBoard(sourceId, health, this.observations.get(sourceId));
+    const verdict = aged ? 'aged' : isPausedSource(health) ? 'paused' : 'live';
+    this.tickVerdicts.set(sourceId, verdict);
+    return verdict;
+  }
+
   private isAged(sourceId: string, nowMs: number): boolean {
-    return isAgedBoard(sourceId, this.healthOf(sourceId, nowMs), this.observations.get(sourceId));
+    return this.verdictOf(sourceId, nowMs) === 'aged';
   }
 
   /** B911: доска, прочитанная порцией, дальше идёт как обычная. */
   private isPaused(sourceId: string, nowMs: number): boolean {
-    if (!isPausedSource(this.healthOf(sourceId, nowMs))) return false;
-    return this.observations.get(sourceId)?.agedBoard !== 'done' || !this.isAged(sourceId, nowMs);
+    const verdict = this.verdictOf(sourceId, nowMs);
+    if (verdict !== 'aged') return verdict === 'paused';
+    return this.observations.get(sourceId)?.agedBoard !== 'done';
   }
 
   private isDue(source: VacancySourceConfig, nowMs: number): boolean {
