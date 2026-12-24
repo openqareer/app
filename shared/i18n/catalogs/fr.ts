@@ -2492,6 +2492,7 @@
 "К откликам":["Retour aux candidatures"],\
 "Отклик не загрузился.":["Votre candidature ne s’est pas chargée."],\
 "Открыть: отклик":["Ouvrir la candidature"],\
+"Резюме не собралось.":["Impossible de créer le CV."],\
 "У этого отклика нет вакансии из подбора: письмо собрать не из чего":["Cette candidature n’est liée à aucune offre, il n’y a donc rien à partir de quoi rédiger une lettre"],\
 "<b>{answered} из {total}</b> готовы":["<b>",["answered"]," sur ",["total"],"</b> prêtes"],\
 "Анкета":["Questions"],\
@@ -2593,7 +2594,6 @@
 "Отметка не сохранилась. Повторите.":["Le marquage n’a pas été enregistré. Réessayez."],\
 "Отправил":["Je l’ai envoyé"],\
 "Отправлено":["Envoyé"],\
-"Резюме не собралось.":["Impossible de créer le CV."],\
 "Резюме, письмо и ответы":["CV, lettre et réponses"],\
 "Сопроводительное письмо":["Lettre de motivation"],\
 "На основе резюме: {baseResume}":["Basé sur le CV : ",["baseResume"]],\

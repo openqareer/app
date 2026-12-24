@@ -2492,6 +2492,7 @@
 "К откликам":["Back to applications"],\
 "Отклик не загрузился.":["Your application didn’t load."],\
 "Открыть: отклик":["Open application"],\
+"Резюме не собралось.":["We couldn’t build the resume."],\
 "У этого отклика нет вакансии из подбора: письмо собрать не из чего":["This application isn’t linked to a job, so there’s nothing to write a letter from"],\
 "<b>{answered} из {total}</b> готовы":["<b>",["answered"]," of ",["total"],"</b> ready"],\
 "Анкета":["Questions"],\
@@ -2593,7 +2594,6 @@
 "Отметка не сохранилась. Повторите.":["The mark wasn’t saved. Try again."],\
 "Отправил":["I sent it"],\
 "Отправлено":["Sent"],\
-"Резюме не собралось.":["We couldn’t build the resume."],\
 "Резюме, письмо и ответы":["Resume, letter, and answers"],\
 "Сопроводительное письмо":["Cover letter"],\
 "На основе резюме: {baseResume}":["Based on resume: ",["baseResume"]],\

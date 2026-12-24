@@ -2492,6 +2492,7 @@
 "К откликам":["Voltar às candidaturas"],\
 "Отклик не загрузился.":["Sua candidatura não carregou."],\
 "Открыть: отклик":["Abrir candidatura"],\
+"Резюме не собралось.":["Não foi possível montar o currículo."],\
 "У этого отклика нет вакансии из подбора: письмо собрать не из чего":["Esta candidatura não está ligada a uma vaga, então não há base para escrever uma carta"],\
 "<b>{answered} из {total}</b> готовы":["<b>",["answered"]," de ",["total"],"</b> prontas"],\
 "Анкета":["Perguntas"],\
@@ -2593,7 +2594,6 @@
 "Отметка не сохранилась. Повторите.":["A marcação não foi salva. Tente de novo."],\
 "Отправил":["Enviei"],\
 "Отправлено":["Enviado"],\
-"Резюме не собралось.":["Não foi possível montar o currículo."],\
 "Резюме, письмо и ответы":["Currículo, carta e respostas"],\
 "Сопроводительное письмо":["Carta de apresentação"],\
 "На основе резюме: {baseResume}":["Com base no currículo: ",["baseResume"]],\

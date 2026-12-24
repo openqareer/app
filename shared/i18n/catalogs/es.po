@@ -9980,6 +9980,10 @@ msgid "Открыть: отклик"
 msgstr "Abrir candidatura"
 
 #. js-lingui-explicit-id
+msgid "Резюме не собралось."
+msgstr "No pudimos crear el currículum."
+
+#. js-lingui-explicit-id
 msgid "У этого отклика нет вакансии из подбора: письмо собрать не из чего"
 msgstr "Esta candidatura no está vinculada a una oferta, así que no hay base para escribir una carta"
 
@@ -10382,10 +10386,6 @@ msgstr "Ya lo envié"
 #. js-lingui-explicit-id
 msgid "Отправлено"
 msgstr "Enviado"
-
-#. js-lingui-explicit-id
-msgid "Резюме не собралось."
-msgstr "No pudimos crear el currículum."
 
 #. js-lingui-explicit-id
 msgid "Резюме, письмо и ответы"

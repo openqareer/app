@@ -2492,6 +2492,7 @@
 "К откликам":["Zurück zu den Bewerbungen"],\
 "Отклик не загрузился.":["Ihre Bewerbung wurde nicht geladen."],\
 "Открыть: отклик":["Bewerbung öffnen"],\
+"Резюме не собралось.":["Der Lebenslauf konnte nicht erstellt werden."],\
 "У этого отклика нет вакансии из подбора: письмо собрать не из чего":["Diese Bewerbung ist mit keiner Stelle verknüpft, daher gibt es nichts, woraus sich ein Anschreiben verfassen ließe"],\
 "<b>{answered} из {total}</b> готовы":["<b>",["answered"]," von ",["total"],"</b> fertig"],\
 "Анкета":["Fragen"],\
@@ -2593,7 +2594,6 @@
 "Отметка не сохранилась. Повторите.":["Die Markierung wurde nicht gespeichert. Versuchen Sie es erneut."],\
 "Отправил":["Ich habe es gesendet"],\
 "Отправлено":["Gesendet"],\
-"Резюме не собралось.":["Der Lebenslauf konnte nicht erstellt werden."],\
 "Резюме, письмо и ответы":["Lebenslauf, Anschreiben und Antworten"],\
 "Сопроводительное письмо":["Anschreiben"],\
 "На основе резюме: {baseResume}":["Basierend auf Lebenslauf: ",["baseResume"]],\
