@@ -2060,6 +2060,7 @@
 "На что вы дали согласие":["Wozu Sie eingewilligt haben"],\
 "Настроить":["Einrichten"],\
 "Настроить автоотклики":["Auto-Bewerbungen einrichten"],\
+"Обновить согласие":["Einwilligung aktualisieren"],\
 "Остановить всё":["Alles stoppen"],\
 "Остановить всё?":["Alles stoppen?"],\
 "Остановить не получилось":["Stoppen nicht möglich"],\

@@ -2060,6 +2060,7 @@
 "На что вы дали согласие":["O que você autorizou"],\
 "Настроить":["Configurar"],\
 "Настроить автоотклики":["Configurar a candidatura automática"],\
+"Обновить согласие":["Atualizar consentimento"],\
 "Остановить всё":["Parar tudo"],\
 "Остановить всё?":["Parar tudo?"],\
 "Остановить не получилось":["Não foi possível parar"],\

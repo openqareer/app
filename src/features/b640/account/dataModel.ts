@@ -1,8 +1,10 @@
 import { t } from '../../../../shared/i18n/t';
 import {
+  AUTO_APPLY_MANDATES,
   CAPABILITY_CONSENT_CURRENT_VERSION,
   type CandidateCapability,
   DEFAULT_ON_CAPABILITIES,
+  POLICY_MANDATES,
   strongestConsent,
 } from '../../legal/capabilityConsents';
 
@@ -84,6 +86,15 @@ export function grantedVersions(
         )!.versionId,
       ]),
   ]);
+}
+
+/** Автоотклики идут по прежнему поручению, а новое ещё не принято: его можно принять не отзывая. */
+export function canRenewConsent(versionId: string | undefined): boolean {
+  return (
+    versionId !== undefined &&
+    AUTO_APPLY_MANDATES.includes(versionId) &&
+    !POLICY_MANDATES.includes(versionId)
+  );
 }
 
 /** Сколько согласий включено на n05; то же число показывает n00. */

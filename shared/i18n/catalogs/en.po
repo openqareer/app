@@ -8252,6 +8252,10 @@ msgid "Настроить автоотклики"
 msgstr "Set up auto-apply"
 
 #. js-lingui-explicit-id
+msgid "Обновить согласие"
+msgstr "Update consent"
+
+#. js-lingui-explicit-id
 msgid "Остановить всё"
 msgstr "Stop all"
 
