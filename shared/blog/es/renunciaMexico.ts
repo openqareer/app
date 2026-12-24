@@ -11,7 +11,7 @@ export const ES_RENUNCIA_MEXICO: LocalizedGuide = {
   h1: 'Carta de renuncia voluntaria en México',
   crumb: 'Renuncia en México',
   eyebrow: 'México',
-  lead: 'La carta es de cinco líneas. Lo delicado es lo que firmas junto con ella y lo que te pagan después.',
+  lead: 'La carta de renuncia voluntaria cabe en cinco líneas. Lo delicado es lo que firmas junto con ella y lo que te pagan después.',
   short: {
     text: 'Escribe tu nombre, tu puesto, la fecha del último día y tu firma. Entrega dos copias y quédate con una sellada. En México, aunque renuncies, te corresponden los días trabajados y la parte proporcional de aguinaldo, vacaciones y prima vacacional. La prima de antigüedad solo entra si tienes 15 años o más en la empresa. Si te presionan para renunciar, no firmes y llama a la PROFEDET.',
     table: {
@@ -27,11 +27,11 @@ export const ES_RENUNCIA_MEXICO: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Buscar trabajo antes de renunciar',
     href: '/signup',
-    note: 'Compara vacantes con tu experiencia. Nada se envía sin que tú lo envíes.',
+    note: 'Compara vacantes con tu experiencia. Ninguna candidatura sale sin que tú pulses enviar.',
     signedIn: true,
   },
   sections: [

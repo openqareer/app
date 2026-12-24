@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { RouteDeps } from '../routes/deps';
+import type { BuildCounts } from './candidateBuildGate';
 import type { deriveCandidateTargetLevel } from './candidateLevel';
 import {
   MatchedPoolSnapshots,
@@ -250,6 +251,14 @@ export function preloadMatchedSnapshots(
   candidateIds: readonly string[],
 ): Promise<number> {
   return snapshotsOf(engine).preload(candidateIds);
+}
+
+/** B940: how many snapshots of this candidate are being built and wait, for the timing log. */
+export function matchedBuildCounts(
+  engine: RouteDeps['multiSourceEngine'],
+  candidateId: string,
+): BuildCounts {
+  return snapshotsOf(engine).buildCounts(candidateId);
 }
 
 /** B770: a reader with no snapshot for its profile, for the journal. */

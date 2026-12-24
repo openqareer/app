@@ -28,11 +28,11 @@ export const EN_NEGOTIATE_OFFER: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Keep your offers and dates in one place',
     href: '/signup',
-    note: 'The service keeps each application with its status and materials. Help with preparing for an offer negotiation is part of the Max plan.',
+    note: 'The service keeps each application with its status and materials. Help with preparing for an offer negotiation is part of the Pro and Max plans.',
     signedIn: true,
   },
   sections: [
@@ -114,7 +114,7 @@ export const EN_NEGOTIATE_OFFER: LocalizedGuide = {
       action: {
         label: 'Rehearse the call before you make it',
         href: '/signup',
-        note: 'Practice conversations with AI are on paid plans. They help you say the number out loud. They do not predict the answer.',
+        note: 'Practice conversations with AI are on paid plans. They help you say the number out loud.',
         signedIn: true,
       },
     },
@@ -136,7 +136,7 @@ export const EN_NEGOTIATE_OFFER: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'About retirement money: in 2026 you can put up to $24,500 of your own pay into a 401(k), and the employer’s match comes on top of that. A match of 4 percent on $87,000 is $3,480 a year, which is more than many people manage to add to the base.',
+          text: 'About retirement money: you can put up to $24,500 of your own pay into a 401(k) in 2026 and $25,500 in 2027, more if you are 50 or older, and the employer’s match comes on top of that. A match of 4 percent on $87,000 is $3,480 a year, more than the $3,000 between $84,000 and $87,000 in the example above.',
           sourceIds: ['irs'],
         },
       ],
@@ -200,10 +200,10 @@ export const EN_NEGOTIATE_OFFER: LocalizedGuide = {
     },
     {
       id: 'irs',
-      title: '401(k) limit increases to $24,500 for 2026',
+      title: '401(k) limit increases to $25,500 for 2027, IRA limit remains $7,500',
       publisher: 'Internal Revenue Service',
-      url: 'https://www.irs.gov/newsroom/401k-limit-increases-to-24500-for-2026-ira-limit-increases-to-7500',
-      date: '2025-11-13',
+      url: 'https://www.irs.gov/newsroom/401k-limit-increases-to-25500-for-2027-ira-limit-remains-7500',
+      date: '2026-11-12',
     },
   ],
   related: ['salary-expectations-on-application', 'two-weeks-notice', 'job-offer-rescinded'],

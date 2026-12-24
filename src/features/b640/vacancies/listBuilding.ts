@@ -2,6 +2,7 @@ import { t } from '../../../../shared/i18n/t';
 import { CoachApiError } from '../../coach/apiClient';
 
 /** Не дольше двух минут: дольше подборку не собирали ни разу (прод 30.11 — до 90 с). */
+const MAX_WAIT_MS = 120_000;
 const MAX_ASKS = 40;
 const DEFAULT_RETRY_MS = 3_000;
 
@@ -44,11 +45,13 @@ export async function untilListBuilt(
   ask: () => Promise<Response>,
   signal?: AbortSignal,
 ): Promise<Response> {
+  // Сам ответ «собираем» тоже занимает секунды: одного числа повторов мало.
+  const giveUpAt = Date.now() + MAX_WAIT_MS;
   for (let asked = 1; ; asked += 1) {
     const response = await ask();
     const retryMs = await buildingRetryMs(response);
     if (retryMs === null) return response;
-    if (asked >= MAX_ASKS) {
+    if (asked >= MAX_ASKS || Date.now() >= giveUpAt) {
       throw new CoachApiError(
         t('Подборка ещё собирается. Обновите экран через минуту.'),
         'vacancy_match_busy',

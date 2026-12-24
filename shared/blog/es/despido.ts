@@ -13,7 +13,7 @@ export const ES_DESPIDO: LocalizedGuide = {
   eyebrow: 'Despido',
   lead: 'Hoy no hace falta decidir tu futuro. Hace falta guardar los papeles y no perder dos plazos, porque corren desde ya.',
   short: {
-    text: 'Recoge la carta y firma «recibido, no conforme» con la fecha. En España tienes 20 días hábiles para impugnar el despido y 15 días para pedir el paro. Se hacen a la vez y uno no anula el otro. Llama esta semana a un sindicato o a un abogado laboralista, aunque creas que la empresa tiene razón.',
+    text: 'Recoge la carta y firma «recibido, no conforme» con la fecha. En España tienes 20 días hábiles para impugnar el despido y 15 días para pedir el paro. Puedes hacer las dos cosas a la vez: una no anula la otra. Llama esta semana a un sindicato o a un abogado laboralista, aunque creas que la empresa tiene razón.',
     table: {
       caption: 'Los plazos en España',
       head: ['Qué', 'Plazo', 'Cuenta desde'],
@@ -26,7 +26,7 @@ export const ES_DESPIDO: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Empezar a mirar ofertas cuando puedas',
     href: '/signup',
@@ -92,7 +92,7 @@ export const ES_DESPIDO: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Es nulo cuando la causa es una discriminación o vulnera derechos fundamentales. En ese caso tienen que readmitirte.',
+          text: 'Es nulo cuando la causa es una discriminación o vulnera derechos fundamentales. En ese caso tienen que readmitirte. La ley también protege situaciones como el embarazo o ciertos permisos: en ellas el despido es nulo salvo que se declare procedente.',
         },
       ],
     },
@@ -113,7 +113,7 @@ export const ES_DESPIDO: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Cuenta los días con quien te asesore. Un error de uno se paga caro.',
+          text: 'Cuenta los días con quien te asesore. Un error de un solo día se paga caro.',
         },
       ],
     },
@@ -186,7 +186,7 @@ export const ES_DESPIDO: LocalizedGuide = {
       action: {
         label: 'Rehacer tu currículum sin prisa',
         href: '/signup',
-        note: 'Parte de lo que confirmas. Si no sabes por dónde seguir, el asesor con IA tiene tres conversaciones en el plan gratuito.',
+        note: 'Parte de lo que confirmas. Si no sabes por dónde seguir, en el plan gratuito tienes tres conversaciones al mes con el coach de IA.',
         signedIn: true,
       },
     },

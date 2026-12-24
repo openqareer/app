@@ -532,10 +532,12 @@ describe('B702: a busy match reader (prod 16.12: four matched-snapshot-rebuild-f
   const turn = () => new Promise((resolve) => setImmediate(resolve));
   const busy = () => new VacancyMatchUnavailable('vacancy_match_reader_busy', 0, 8);
 
-  async function held(count: number, now: { value: number }) {
+  const always = () => 'one';
+
+  async function held(count: number, now: { value: number }, candidate: (index: number) => string = always) {
     const snapshots = new MatchedPoolSnapshots({ ttlMs: TEN, minStaleRebuildMs: 0, clock: () => now.value });
     for (let index = 0; index < count; index += 1) {
-      await snapshots.readAsync('one', `profile-${index}`, async () => [item(`old-${index}`)]);
+      await snapshots.readAsync(candidate(index), `profile-${index}`, async () => [item(`old-${index}`)]);
     }
     return snapshots;
   }
@@ -566,7 +568,8 @@ describe('B702: a busy match reader (prod 16.12: four matched-snapshot-rebuild-f
 
   it('rebuilds behind readers leave places in the reader queue: at most three run at once', async () => {
     const now = { value: 0 };
-    const snapshots = await held(6, now);
+    const candidate = (index: number) => `candidate-${index}`;
+    const snapshots = await held(6, now, candidate);
     snapshots.markAllStale();
     now.value = 1;
     const started: string[] = [];
@@ -577,7 +580,7 @@ describe('B702: a busy match reader (prod 16.12: four matched-snapshot-rebuild-f
     };
 
     for (let index = 0; index < 6; index += 1) {
-      await snapshots.readAsync('one', `profile-${index}`, slow(`new-${index}`));
+      await snapshots.readAsync(candidate(index), `profile-${index}`, slow(`new-${index}`));
     }
     await turn();
 
@@ -586,8 +589,26 @@ describe('B702: a busy match reader (prod 16.12: four matched-snapshot-rebuild-f
     await turn();
     await turn();
     // The next reads of the others start theirs once places are free.
-    await snapshots.readAsync('one', 'profile-3', slow('new-3'));
+    await snapshots.readAsync(candidate(3), 'profile-3', slow('new-3'));
+    await turn();
     expect(started).toContain('new-3');
     release.splice(0).forEach((done) => done());
+  });
+
+  it('one candidate with many old lists leaves a background place to another (B940)', async () => {
+    const now = { value: 0 };
+    const candidate = (index: number) => (index < 5 ? 'one' : 'two');
+    const snapshots = await held(6, now, candidate);
+    snapshots.markAllStale();
+    now.value = 1;
+    const started: number[] = [];
+    for (let index = 0; index < 6; index += 1) {
+      await snapshots.readAsync(candidate(index), `profile-${index}`, () => {
+        started.push(index);
+        return new Promise<MatchedVacancyItem[]>(() => undefined);
+      });
+    }
+    await turn();
+    expect(started).toEqual([0, 1, 5]);
   });
 });

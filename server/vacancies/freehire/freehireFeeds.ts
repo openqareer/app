@@ -163,7 +163,7 @@ export async function fetchFreehireFeed(
   const isAts = ATS_IDS.has(feed.id);
   const tripped = isAts ? atsFuseTripped() : undefined;
   // Предохранитель: срез сохраняется, новых вакансий нет (частичное чтение без строк).
-  if (tripped) return { vacancies: [], partial: true };
+  if (tripped) return { vacancies: [], partial: true, skipped: true };
   const observedAt = new Date().toISOString();
   // Прочим лентам прежняя запись не передаётся: из неё бралась бы старая дата публикации.
   const isPlatform = PLATFORM_IDS.some((id) => id === feed.id && platformEnabled(id));

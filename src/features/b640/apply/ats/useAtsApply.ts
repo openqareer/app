@@ -6,7 +6,7 @@ import type { QuestionnaireState } from '../FormStep';
 import { answerOf, type AnswerDraft } from '../model/formModel';
 import { closeAtsForm, readAtsAttempt, readAtsOutcome, releaseAtsAttempt } from './atsDesktop';
 import { askedFields, atsFormInput, isOffList, missingAnswers, questionIdOf } from './atsQuestions';
-import { allFields, isOffTarget, type AtsRunResult } from './atsRun';
+import { allFields, isOffTarget, type AtsManual, type AtsRunResult } from './atsRun';
 import {
   closeCandidateWindow,
   inCandidateWindow,
@@ -51,6 +51,8 @@ export interface AtsApplyInput {
   readonly onSent: () => Promise<void>;
   readonly onAsk: () => void;
   readonly onManual: (reason: ManualApplyReason, host: string) => void;
+  /** Площадка ответила, что вакансия закрыта. */
+  readonly onClosed: () => void;
 }
 
 /** Вопрос и ответ, который форма не взяла: изменённый ответ уже не отмечен. */
@@ -100,7 +102,7 @@ interface Core {
   readonly takeForm: (next: AtsSession) => Promise<boolean>;
   readonly dropSession: () => void;
   readonly reject: (questionIds: readonly string[]) => void;
-  readonly toManual: (reason: ManualApplyReason, host: string) => void;
+  readonly toManual: (result: AtsManual) => void;
 }
 
 const offList = (form: AtsSession['form']) => (draft: AnswerDraft) =>
@@ -137,9 +139,10 @@ function useCore(
     return true;
   }, []);
   const toManual = useCallback(
-    (reason: ManualApplyReason, host: string) => {
-      show({ kind: 'manual' });
-      latest.current.onManual(reason, host);
+    ({ reason, host, closed }: AtsManual) => {
+      show({ kind: closed ? 'closed' : 'manual' });
+      if (closed) latest.current.onClosed();
+      else latest.current.onManual(reason, host);
       closeWindow();
     },
     [show],
@@ -165,7 +168,7 @@ function useOpen({ latest, alive, show, takeForm, toManual }: Core): () => Promi
       const opened = await openForm(vacancyId, address, employer);
       if (!alive.current) return;
       if (opened.kind === 'manual') {
-        toManual(opened.reason, opened.host);
+        toManual(opened);
         return;
       }
       show({ kind: (await takeForm(opened)) ? 'ready' : 'read_failed' });
@@ -199,7 +202,7 @@ function useAutoOpen(
 
 async function finish(core: Core, result: AtsRunResult, current: AtsSession): Promise<void> {
   const { show, latest, alive } = core;
-  if (result.kind === 'manual') return core.toManual(result.reason, result.host);
+  if (result.kind === 'manual') return core.toManual(result);
   if (result.kind === 'ask') {
     const taken = await core.takeForm({ ...current, form: result.form });
     show({ kind: taken ? 'ready' : 'read_failed' });

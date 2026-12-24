@@ -3,7 +3,7 @@ import { useEffect, useId, useState } from 'react';
 import type { MarketSalaryEstimateView } from '../../../../../../shared/marketSalaryEstimate';
 import { usePreferredMoneyCurrency } from '../../../account/usePreferredMoneyCurrency';
 import { BarPart } from '../../Bar';
-import { moneyTip, targetMoneyCurrency } from '../moneyLines';
+import { moneyTip, shownExpectation, targetMoneyCurrency, withDisplayMarket } from '../moneyLines';
 import { SrcTip } from '../SrcTip';
 import type { CardData } from '../useCardData';
 import { getVacancyMarket } from './marketApi';
@@ -85,7 +85,13 @@ export function useCardMoney({ vacancyId, item, data }: MoneyCardProps) {
     expectation: data.expectation,
   });
   const withMarket = { ...item, explanation: { ...item.explanation, marketSalary: market } };
-  return { model, tip: moneyTip(withMarket, data.expectation) };
+  return {
+    model,
+    tip: moneyTip(
+      withDisplayMarket(withMarket, currency, data.rates),
+      shownExpectation(data.expectation, currency, data.rates),
+    ),
+  };
 }
 
 /** «Деньги»: сумма, пересчёт, шкала «рынок — вакансия — ожидания» и сколько просить. */

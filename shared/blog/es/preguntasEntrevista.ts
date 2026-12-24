@@ -11,7 +11,7 @@ export const ES_PREGUNTAS_ENTREVISTA: LocalizedGuide = {
   h1: 'Preguntas de entrevista de trabajo: qué quieren saber',
   crumb: 'Preguntas de entrevista',
   eyebrow: 'Entrevista',
-  lead: 'Las preguntas cambian de forma, pero casi todas buscan lo mismo: si sabes hacer el trabajo, si te quedarás y si se puede trabajar contigo.',
+  lead: 'Las preguntas de una entrevista de trabajo cambian de forma, pero casi todas buscan lo mismo: si sabes hacer el trabajo, si te quedarás y si se puede trabajar contigo.',
   short: {
     text: 'Prepara cinco historias cortas de tu experiencia en lugar de treinta respuestas. Con un problema resuelto, un error, un conflicto, un resultado y algo que aprendiste rápido cubres la mayoría de las preguntas. En España no pueden preguntarte por tu salud, ni desde noviembre de 2026 por lo que cobrabas.',
     table: {
@@ -34,11 +34,11 @@ export const ES_PREGUNTAS_ENTREVISTA: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Practicar con preguntas de tu oferta',
     href: '/signup',
-    note: 'Las entrevistas de práctica con IA están en los planes de pago. No predicen si te contratarán.',
+    note: 'Las entrevistas de práctica con IA están en los planes de pago.',
     signedIn: true,
   },
   sections: [
@@ -60,7 +60,7 @@ export const ES_PREGUNTAS_ENTREVISTA: LocalizedGuide = {
             ['Un desacuerdo con un compañero', 'Trabajo en equipo, carácter'],
             ['Un fallo tuyo', 'Errores, puntos débiles'],
             ['Algo que mejoraste sin que te lo pidieran', 'Iniciativa, logros'],
-            ['Una herramienta que aprendiste sola', 'Adaptación, formación'],
+            ['Una herramienta que aprendiste por tu cuenta', 'Adaptación, formación'],
           ],
         },
         {

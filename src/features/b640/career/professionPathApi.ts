@@ -1,6 +1,9 @@
 import { apiFetch, readData } from '../../coach/apiClient';
 import { getCurrentRoleSkillAssessment } from '../../skills/roleSkillAssessmentApi';
-import { getIncome } from '../profile/profileExtrasApi';
+import { convertAmount } from '../../../../shared/currencyRates';
+import { incomeIn, type MoneyDisplay } from '../../../../shared/moneyDisplayFormat';
+import { loadMoneyDisplay } from '../account/moneyDisplay';
+import { getIncome, type ProfileIncome } from '../profile/profileExtrasApi';
 import { loadRoles, type RolesData } from './careerApi';
 import type { ProfessionForms, ProfessionRequirement } from './professionPathModel';
 
@@ -49,8 +52,12 @@ export interface ProfessionData {
   readonly path: ProfessionPath;
   /** Роли по профилю — из них выбирается промежуточная; сбой не мешает пути. */
   readonly roles: RolesData | null;
-  /** Нынешний доход на руки из профиля; `null` — не указан или не прочитан. */
+  /** Нынешний доход на руки в рублях (в них вилка); `null` — нет дохода или курса. */
   readonly currentIncome: number | null;
+  /** B935: тот же доход для подписи «Сейчас» — в своей или выбранной валюте. */
+  readonly currentIncomeText?: string;
+  /** Валюта подборки и курсы: в них показывается вилка. */
+  readonly money?: MoneyDisplay;
   /** B741: проверку навыков профессии можно начать; без неё шаг без кнопки. */
   readonly checkReady: boolean;
 }
@@ -60,16 +67,31 @@ export async function getProfessionPath(signal?: AbortSignal): Promise<Professio
 }
 
 export async function loadProfession(signal: AbortSignal): Promise<ProfessionData> {
-  const [path, roles, income] = await Promise.all([
+  const [path, roles, income, money] = await Promise.all([
     getProfessionPath(signal),
     loadRoles(signal).catch(() => null),
     getIncome(signal).catch(() => null),
+    loadMoneyDisplay(),
   ]);
   return {
     path,
     roles,
-    currentIncome: income?.current ?? null,
+    money,
+    ...currentIncomeOf(income, money),
     checkReady: await readCheckReady(path),
+  };
+}
+
+function currentIncomeOf(
+  income: ProfileIncome | null,
+  money: MoneyDisplay,
+): Pick<ProfessionData, 'currentIncome' | 'currentIncomeText'> {
+  if (income?.current == null) return { currentIncome: null };
+  const shown = incomeIn(income.current, income.currentCurrency ?? 'RUB', money);
+  return {
+    currentIncome:
+      convertAmount(income.current, income.currentCurrency ?? 'RUB', 'RUB', money.rates) ?? null,
+    currentIncomeText: shown,
   };
 }
 

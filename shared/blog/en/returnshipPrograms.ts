@@ -37,11 +37,11 @@ export const EN_RETURNSHIP_PROGRAMS: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'See what your experience still qualifies you for',
     href: '/signup',
-    note: 'The service reads your resume, breaks included, and shows which roles it supports today and which skills are missing. It has no list of returnships.',
+    note: 'The service reads your resume, breaks included, and shows which roles it supports today and which skills are missing.',
     signedIn: true,
   },
   sections: [
@@ -101,7 +101,7 @@ export const EN_RETURNSHIP_PROGRAMS: LocalizedGuide = {
       action: {
         label: 'Update your resume for the return',
         href: '/signup',
-        note: 'The coach asks about your experience and helps you put it into words. The free plan includes three conversations.',
+        note: 'The coach asks about your experience and helps you put it into words. The free plan includes three conversations a month.',
         signedIn: true,
       },
     },

@@ -12,7 +12,7 @@ export const EN_GAP_IN_RESUME: LocalizedGuide = {
   h1: 'How to explain a gap in your resume',
   crumb: 'Gap in resume',
   eyebrow: 'Resume',
-  lead: 'A gap is rarely the problem on its own. An unexplained one is, because the reader fills it with their own guess. Name it briefly and move to what you can do now.',
+  lead: 'A gap in your resume is rarely the problem on its own. An unexplained one is, because the reader fills it with their own guess. Name it briefly and move to what you can do now.',
   short: {
     text: 'Show dates honestly, add one short line that says what the break was, and point to anything relevant you did during it: study, freelance work, volunteering or caregiving. In an interview give a two-sentence answer and return to the job. You do not need to share private details, especially about health.',
     table: {
@@ -28,7 +28,7 @@ export const EN_GAP_IN_RESUME: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-17',
-  updatedAt: '2026-12-17',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Build a resume from your confirmed experience',
     href: '/signup',
@@ -43,7 +43,7 @@ export const EN_GAP_IN_RESUME: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Do not move dates. A background check or a reference call can show the real ones, and then the gap is no longer the issue. A short break between jobs usually needs no comment, and a break from many years ago matters less than your recent work.',
+          text: 'Do not change the dates. A background check or a reference call can show the real ones, and then the gap is no longer the issue. A short break between jobs usually needs no comment, and a break from many years ago matters less than your recent work.',
         },
         {
           kind: 'paragraph',
@@ -105,7 +105,7 @@ export const EN_GAP_IN_RESUME: LocalizedGuide = {
       action: {
         label: 'Practice the answer with an AI mock interview',
         href: '/signup',
-        note: 'Available on paid plans. Mock interviews use the STAR method and your own experience. They do not predict the outcome.',
+        note: 'Available on paid plans. Mock interviews use the STAR method and your own experience. You can repeat the answer until it sounds natural.',
         signedIn: true,
       },
     },
