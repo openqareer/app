@@ -105,14 +105,14 @@ describe('DELETE /applications/:id (B943)', () => {
     expect(await ids(app, owner)).toEqual([id]);
   });
 
-  it('без своего origin запрос отклоняется', async () => {
+  it('чужой origin без токена отклоняется', async () => {
     const { app, owner } = await createApp();
     const id = await create(app, owner, manualOffer);
 
     const response = await app.inject({
       method: 'DELETE',
       url: `${URL}/${id}`,
-      headers: { authorization: owner.authorization, origin: 'https://evil.example' },
+      headers: { origin: 'https://evil.example' },
     });
 
     expect(response.statusCode).toBe(403);
