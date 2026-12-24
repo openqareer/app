@@ -3821,7 +3821,9 @@ const READERS: Readonly<Record<AtsProvider, BoardReader>> = {
         company: employer(text(offer.company_name), context, board),
         location: text(offer.location) || placeOf(text(offer.city), text(offer.country)),
         isRemote: offer.remote === true,
-        description: text(offer.description) || text(offer.title),
+        description:
+          [text(offer.description), text(offer.requirements)].filter(Boolean).join('\n\n') ||
+          text(offer.title),
         skills: [],
         salary: recruiteeSalary(offer.salary),
         url: text(offer.careers_url) || text(offer.careers_apply_url),
