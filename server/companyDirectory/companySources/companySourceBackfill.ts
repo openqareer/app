@@ -187,7 +187,9 @@ export class CompanySourceBackfill {
     );
     this.insert =
       database.prepare(`INSERT INTO company_source (company_key, source, kind, jobs, example, evidence)
-      VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(company_key, source) DO NOTHING`);
+      VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(company_key, source) DO UPDATE SET
+        jobs = excluded.jobs, example = excluded.example,
+        evidence = CASE kind WHEN 'same_company' THEN 'card+name' ELSE 'card' END`);
     this.recount = database.prepare(
       'UPDATE company_source SET jobs = ? WHERE company_key = ? AND source = ?',
     );
@@ -225,10 +227,11 @@ export class CompanySourceBackfill {
         companyKey,
         cards,
         sources,
-        added: sources.filter(({ source }) => !stored.has(source)),
+        // A row that came with a placement learns what the card says about it.
+        added: sources.filter(({ source }) => !stored.get(source)?.evidence.startsWith('card')),
         recounted: sources.filter(({ source, jobs }) => {
           const row = stored.get(source);
-          return row !== undefined && row.jobs !== jobs;
+          return row !== undefined && row.evidence.startsWith('card') && row.jobs !== jobs;
         }),
         // A confirmed link and a row that came with a placement are not the card's to take away.
         gone: [...stored.values()]
@@ -307,22 +310,32 @@ export class CompanySourceBackfill {
 const TICK_BUDGET_MS = 100;
 const PASS_PAUSE_MS = 24 * 60 * 60_000;
 
-/** Portions within the budget of one maintenance tick, then a rest until the next pass. */
+interface Pass {
+  step(): { readonly done: boolean };
+}
+
+/**
+ * Portions within the budget of one maintenance tick. The passes go one after another, since each
+ * builds on what the one before it wrote; then a rest until the next day.
+ */
 export class CompanySourceTicker {
   private nextPassAt = 0;
+  private turn = 0;
 
   constructor(
-    private readonly backfill: Pick<CompanySourceBackfill, 'step'>,
+    private readonly passes: readonly Pass[],
     private readonly now: () => number = Date.now,
   ) {}
 
-  tick(): CompanySourceReport | undefined {
+  tick(): { readonly done: boolean } | undefined {
     const startedAt = this.now();
-    if (startedAt < this.nextPassAt) return undefined;
+    const pass = this.passes[this.turn];
+    if (!pass || startedAt < this.nextPassAt) return undefined;
     do {
-      const report = this.backfill.step();
+      const report = pass.step();
       if (report.done) {
-        this.nextPassAt = this.now() + PASS_PAUSE_MS;
+        this.turn = (this.turn + 1) % this.passes.length;
+        if (this.turn === 0) this.nextPassAt = this.now() + PASS_PAUSE_MS;
         return report;
       }
     } while (this.now() - startedAt < TICK_BUDGET_MS);

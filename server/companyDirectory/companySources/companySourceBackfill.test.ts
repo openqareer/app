@@ -133,6 +133,20 @@ describe('sources of a company from its collected card', () => {
     ]);
   });
 
+  it('adds what the card says to a row that came with a placement', () => {
+    const t = openCompanySourceDb();
+    t.company('acme');
+    t.card('acme', [job('lever', 'https://jobs.lever.co/acme/1')], [['lever', 'acme']]);
+    t.db.exec(
+      "INSERT INTO company_source VALUES ('acme','ats-lever-acme','same_company',NULL,NULL,'placement+name')",
+    );
+    expect(run(t.db)).toMatchObject({ written: 1 });
+    expect(t.rows()).toMatchObject([
+      { kind: 'same_company', jobs: 1, example: 'https://jobs.lever.co/acme/1' },
+    ]);
+    expect(run(t.db)).toMatchObject({ written: 0 });
+  });
+
   it('adds up the vacancies of two cards of one company', () => {
     const t = openCompanySourceDb();
     t.company('acme');
@@ -196,16 +210,17 @@ describe('sources of a company from its collected card', () => {
     ]);
   });
 
-  it('rests a day after a finished pass', () => {
+  it('runs the passes in order and rests a day after the last one', () => {
     let now = 0;
-    let steps = 0;
-    const done = { done: true } as CompanySourceReport;
-    const ticker = new CompanySourceTicker({ step: () => ((steps += 1), done) }, () => now);
-    expect(ticker.tick()).toBe(done);
-    now = 23 * 3_600_000;
-    expect(ticker.tick()).toBeUndefined();
-    now = 24 * 3_600_000;
-    ticker.tick();
-    expect(steps).toBe(2);
+    const calls: string[] = [];
+    const pass = (name: string): { step(): { done: boolean } } => ({
+      step: () => (calls.push(name), { done: true }),
+    });
+    const ticker = new CompanySourceTicker([pass('sources'), pass('links')], () => now);
+    for (const hour of [0, 1, 2, 24, 25]) {
+      now = hour * 3_600_000;
+      ticker.tick();
+    }
+    expect(calls).toEqual(['sources', 'links', 'sources']);
   });
 });

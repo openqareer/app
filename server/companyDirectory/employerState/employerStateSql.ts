@@ -110,7 +110,7 @@ const FILLED = (column: string): string => `COALESCE(c.${column}, '') <> ''`;
 const COMPANY_RANK = `MIN(
       COALESCE((SELECT MIN(${PLACEMENT_RANK}) FROM company_placement p WHERE p.company_key = c.company_key), ${RANKS.nothing}),
       COALESCE((SELECT MIN(${CARD_RANK}) FROM company_source x WHERE x.company_key = c.company_key), ${RANKS.nothing}),
-      CASE WHEN ${FILLED('linkedin_url')} OR ${FILLED('linkedin_org_id')} OR c.source_type = 'linkedin_guest' THEN ${labelRank("'linkedin'")}
+      CASE WHEN ${FILLED('linkedin_url')} OR ${FILLED('linkedin_org_id')} THEN ${labelRank("'linkedin'")}
         ELSE ${RANKS.nothing} END,
       CASE WHEN ${FILLED('website_url')} OR ${FILLED('careers_url')} THEN ${RANKS.site} ELSE ${RANKS.nothing} END)`;
 
@@ -119,7 +119,7 @@ export const EMPLOYER_STATE_SQL = `SELECT company_key, CASE WHEN rank IS NULL TH
     ${STATE_OF_RANK.map(([rank, state]) => `WHEN ${rank} THEN '${state}'`).join('\n    ')}
     WHEN ${RANKS.site} THEN 'site_only' WHEN ${RANKS.nothing} THEN 'no_source' END END AS state
   FROM (SELECT c.company_key, CASE WHEN c.status <> 'hidden' THEN ${COMPANY_RANK} END AS rank FROM (
-      SELECT company_key, status, website_url, careers_url, linkedin_url, linkedin_org_id, source_type FROM company_directory
+      SELECT company_key, status, website_url, careers_url, linkedin_url, linkedin_org_id FROM company_directory
       WHERE company_key > :from AND company_key <= :to) c LIMIT -1)`;
 
 const sourceState = (rank: string): string =>

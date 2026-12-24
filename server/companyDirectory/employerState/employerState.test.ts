@@ -142,19 +142,20 @@ describe('employer state', () => {
     place(t, 'hh', 'aggregator', 'hh');
     place(t, 'li', 'linkedin', null);
     t.company('li-url', { linkedin_url: 'https://www.linkedin.com/company/x' });
+    // The importer gave this type to every company it found nothing for.
     t.company('guest', { source_type: 'linkedin_guest' });
     t.company('site', { website_url: 'https://site.test/' });
     t.company('gone', { status: 'hidden', website_url: 'https://gone.test/' });
     t.card('none', []);
     mark(t);
-    const keys = ['board', 'hh', 'li', 'li-url', 'guest', 'site', 'none', 'gone'];
+    const keys = ['board', 'hh', 'li', 'li-url', 'site', 'guest', 'none', 'gone'];
     expect(keys.map((key) => stateOf(t, key))).toEqual([
       'board_not_started',
       'platform_partial',
       'platform_stopped',
       'platform_stopped',
-      'platform_stopped',
       'site_only',
+      'no_source',
       'no_source',
       'hidden',
     ]);

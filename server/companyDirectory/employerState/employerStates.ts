@@ -111,7 +111,7 @@ export const EMPLOYER_STATES: Readonly<Record<EmployerState, EmployerStateInfo>>
   },
   no_source: {
     title: 'Источника нет',
-    reason: 'В карточке ни одной метки, другого адреса тоже нет.',
+    reason: 'Ни одной метки FreeHire и ни одного другого адреса.',
     next: 'Ничего: ждать новой карточки.',
   },
   hidden: {

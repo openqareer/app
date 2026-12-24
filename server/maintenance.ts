@@ -499,9 +499,9 @@ const worker = new MaintenanceWorker({
   ...(companySources === 'off'
     ? {}
     : {
-        companySources: new CompanySourceTicker(
+        companySources: new CompanySourceTicker([
           new CompanySourceBackfill(semanticDatabase, { mode: companySources }),
-        ),
+        ]),
       }),
   purgeRecruiters: () => purgeExpiredRecruiters(semanticDatabase, new Date()),
 });
