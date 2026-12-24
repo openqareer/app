@@ -350,10 +350,15 @@ fn a_signature_or_a_long_acknowledgement_is_left_to_the_candidate() {
         &format!("{} By submitting", "Terms. ".repeat(80)),
     );
     for html in [signed, long] {
-        let Some(out) = run_on(&html, PAGE, "", &[press("submit")]) else {
+        let Some(out) = run_on(&html, PAGE, "", &[press("submit"), read()]) else {
             return;
         };
         assert_eq!(parsed(&out, 0)["state"], "captcha");
+        // Never asked in the app cut short.
+        let asked = parsed(&out, 1)
+            .to_string()
+            .contains("id:applyAcknowledgement");
+        assert_eq!(asked, !html.contains("Terms. Terms."));
         assert_eq!(out["clicks"], json!([]));
     }
 }

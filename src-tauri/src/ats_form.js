@@ -97,6 +97,7 @@
       waits: '[data-automation-id="public-site-address"]',
       waitsFor: '#public-site-address-country',
       full: paylocityLabel,
+      statement: '#applyAcknowledgement',
       list: '.pcty-input-select__input input',
       listBox: '.pcty-input-select-full-container',
       listValue: '.input-select-input-single-value',
@@ -230,7 +231,7 @@
   }
   // A question whose own label does not say whose or what it is.
   function paylocityLabel(node, kind, label) {
-    if (node.id === 'applyAcknowledgement') return (accepted(node) + ' ' + label).trim();
+    if (node.matches(profile().statement)) return (accepted(node) + ' ' + label).trim();
     if (kind === 'checkbox' && node.closest('.multi-question')) {
       return (blockTitle(node) + ' ' + label).trim();
     }
@@ -240,13 +241,13 @@
     return group ? text(group.querySelector('.section-heading')) + ': ' + label : label;
   }
   // A signature is drawn by the candidate; a statement too long for the app's
-  // question is read on the page itself.
+  // question is read and accepted on the page itself.
   function paylocityHandsOver() {
-    var box = document.getElementById('applyAcknowledgement');
-    return (
-      Boolean(document.querySelector('#pcty-wr-esignature')) ||
-      Boolean(box && paylocityLabel(box, 'checkbox', ownLabel(box)).length > LABEL_MAX)
-    );
+    var box = document.querySelector(profile().statement);
+    return Boolean(document.querySelector('#pcty-wr-esignature')) || Boolean(box && tooLong(box));
+  }
+  function tooLong(statement) {
+    return profile().full(statement, 'checkbox', ownLabel(statement)).length > LABEL_MAX;
   }
   function profile() {
     return (
@@ -417,6 +418,7 @@
   // A field the page can do without, or one that depends on an answer not given yet.
   function leftOut(node) {
     var known = profile();
+    if (known.statement && node.matches(known.statement) && tooLong(node)) return true;
     if (known.onlyRequired && node.closest(known.onlyRequired)) {
       return !(blockOf(node) && blockOf(node).matches(known.mark));
     }
