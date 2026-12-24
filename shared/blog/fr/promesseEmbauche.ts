@@ -18,7 +18,11 @@ export const FR_PROMESSE_EMBAUCHE: LocalizedGuide = {
       caption: 'Offre ou promesse unilatérale',
       head: ['Question', 'Offre de contrat', 'Promesse unilatérale'],
       rows: [
-        ['L’employeur peut-il se retirer ?', 'Oui, tant que vous n’avez pas accepté ; si vous l’aviez reçue, des dommages et intérêts sont possibles', 'Non'],
+        [
+          'L’employeur peut-il se retirer ?',
+          'Oui, tant que vous n’avez pas accepté ; si vous l’aviez reçue, des dommages et intérêts sont possibles',
+          'Non',
+        ],
         [
           'S’il se retire après votre accord ?',
           'Licenciement injustifié',
