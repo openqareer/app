@@ -20,3 +20,35 @@ describe('B901: состояния площадок на старте обслу
     expect((await reads(false)).atStart).toBe(1);
   });
 });
+
+describe('B886: пустое чтение на старте не пересчитывает срез', () => {
+  it('пересчёт идёт после ошибки, а после пустого чтения берётся записанное число', () => {
+    const pool = new MemoryVacancyPoolStore();
+    const state = (sourceId: string, lastErrorMessage: string) => ({
+      sourceId,
+      lastStatus: 'degraded' as const,
+      lastErrorMessage,
+      itemsFoundTotal: 40,
+      itemsActiveTotal: 40,
+    });
+    vi.spyOn(pool, 'loadSourceStates').mockReturnValue([
+      state('src-test', 'empty_reading n=2 open=40'),
+      state('src-other', 'fetch failed'),
+    ]);
+    const count = vi.spyOn(pool, 'countSourceSlice');
+    const source = (id: string) => ({
+      id,
+      name: id,
+      type: 'rss' as const,
+      enabled: true,
+      targetUrl: `https://${id}.example.test/feed`,
+      refreshIntervalMinutes: 60,
+      itemsFoundTotal: 0,
+      itemsActiveTotal: 0,
+    });
+
+    new MultiSourceVacancyEngine({ pool, sources: [source('src-test'), source('src-other')] });
+
+    expect(count.mock.calls.map(([id]) => id)).toEqual(['src-other']);
+  });
+});
