@@ -7,6 +7,7 @@ import {
 import { CITY_PLACES_SCHEMA } from './cityPlacesTable';
 import { withTextSalary } from './textSalary';
 import { readCompanyCatalogRows } from './catalogCompanySearch';
+import { warmCatalogSearch } from './catalogSearchWarmup';
 import { readTitleRows } from './catalogTitleSearch';
 import { parsePlaceRow, type PlaceCountRow } from './conditionPlaceCounts';
 import { freshnessAnchorMs, VACANCY_POOL_INDEX_FIRST_SEEN_COLUMN } from './poolLiveness';
@@ -1343,6 +1344,13 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     if (reader instanceof VacancyMatchReader) reader.warm();
     const snapshots = this.snapshotRowReader();
     if (snapshots instanceof VacancyMatchReader) snapshots.warm();
+  }
+
+  /** B918: прогрев дискового кэша под поиск по названию. */
+  async warmTitleSearch() {
+    // Таблицу фильтров создаёт первая запись вакансий; до неё читать нечего.
+    if (!this.hasCatalogFacets()) return { recent: 0, words: 0 };
+    return warmCatalogSearch(this.database);
   }
 
   /** An injected stand-in (tests) answers the snapshot reads too. */

@@ -1382,6 +1382,7 @@
 "Проверьте интернет и попробуйте ещё раз.":["Vérifiez votre connexion et réessayez."],\
 "Регион":["Région"],\
 "Совпадение":["Compatibilité"],\
+"Среди свежих вакансий таких не нашлось":["Aucune parmi les offres récentes"],\
 "Узнать совпадение":["Voir ma compatibilité"],\
 "Формат":["Format"],\
 "Формат работы":["Format de travail"],\

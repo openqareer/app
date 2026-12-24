@@ -141,7 +141,8 @@ function tableHead(): string {
 /** `fills` — список под названием: скрипт догружает его сам и может дойти до пустого конца. */
 function statesData(fills: boolean): string {
   const empty = fills
-    ? ` data-t-empty="${escapeHtml(t('В этом разделе сейчас нет вакансий'))}"`
+    ? ` data-t-empty="${escapeHtml(t('В этом разделе сейчас нет вакансий'))}"` +
+      ` data-t-none="${escapeHtml(t('Среди свежих вакансий таких не нашлось'))}"`
     : '';
   return (
     `data-t-loading="${escapeHtml(t('Загружаем…'))}" data-t-more="${escapeHtml(t('Показать ещё'))}" ` +

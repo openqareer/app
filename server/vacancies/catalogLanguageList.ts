@@ -70,6 +70,8 @@ interface Cached {
 }
 
 const TTL_MS = 5 * 60_000;
+/** Недочитанный в срок список по названию — не ответ на пять минут: кэш диска успеет прогреться. */
+const UNFINISHED_TTL_MS = 15_000;
 const MAX_LISTS = 300;
 const MAX_REMEMBERED = 100_000;
 /** Столько вакансий одного работодателя стоят подряд с самыми свежими. */
@@ -292,7 +294,9 @@ export function languageList(
   const searched = title ? [titleSearchKey(title), titleFilters(request)] : [];
   const id = JSON.stringify([code, places, role ?? '', perPlace, from ?? null, ...searched]);
   const known = cache.get(id);
-  if (known && now - known.at < TTL_MS) return filtered(known, request);
+  const unfinished = title && known?.next && known.items.length < CATALOG_PAGE_SIZE;
+  const ttl = unfinished ? UNFINISHED_TTL_MS : TTL_MS;
+  if (known && now - known.at < ttl) return filtered(known, request);
   const found = title ? readByTitle(reader, request) : read(reader, request);
   if (!found) return undefined;
   if (cache.size >= MAX_LISTS) cache.delete(cache.keys().next().value!);
