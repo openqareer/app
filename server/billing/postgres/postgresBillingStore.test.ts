@@ -39,6 +39,12 @@ describe('B859: деньги в PostgreSQL', () => {
       store: postgresBillingStore(pool),
       addUser: (id, email) => addUser(pool, id, email),
       candidateOf: async (id) => `cand-${id}`,
+      cancellationsOf: (id) =>
+        pool.query<{ actorUserId: string | null; detailCode: string | null }>(
+          `SELECT actor_user_id AS "actorUserId", detail_code AS "detailCode" FROM billing_events
+           WHERE user_id = $1 AND event_type = 'subscription.auto_renew_disabled'`,
+          [id],
+        ),
     };
   });
 
