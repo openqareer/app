@@ -68,6 +68,51 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+describe('B940: подборка считается заново', () => {
+  it('держит прежний день и сам меняет его, когда подборка досчиталась', async () => {
+    const fresh = {
+      ...SNAPSHOT,
+      queue: SNAPSHOT.queue.slice(0, 1),
+      queueRevision: 'next',
+    } as TodaySnapshot;
+    const read = vi
+      .spyOn(todayApi, 'getTodaySnapshot')
+      .mockResolvedValueOnce({ ...SNAPSHOT, vacanciesRefreshing: true })
+      .mockResolvedValueOnce({ ...SNAPSHOT, vacanciesRefreshing: true })
+      .mockResolvedValueOnce(fresh);
+    view = mount(<Probe />);
+    await act(async () => void (await vi.advanceTimersByTimeAsync(100)));
+    expect(text()).toBe('rows:2');
+    expect(day?.vacanciesRevision).toBe(0);
+    await settle();
+    expect(text()).toBe('rows:1');
+    expect(day?.vacanciesRevision).toBe(1);
+    expect(read).toHaveBeenCalledTimes(3);
+  });
+
+  it('готовый день после действия человека тоже перечитывает вакансии', async () => {
+    vi.spyOn(todayApi, 'getTodaySnapshot')
+      .mockResolvedValueOnce({ ...SNAPSHOT, vacanciesRefreshing: true })
+      .mockResolvedValue(SNAPSHOT);
+    view = mount(<Probe />);
+    await act(async () => void (await vi.advanceTimersByTimeAsync(100)));
+    await act(async () => day?.refresh());
+    expect(day?.vacanciesRevision).toBe(1);
+  });
+
+  it('ушёл с экрана — больше не спрашивает', async () => {
+    const read = vi
+      .spyOn(todayApi, 'getTodaySnapshot')
+      .mockResolvedValue({ ...SNAPSHOT, vacanciesPending: true });
+    view = mount(<Probe />);
+    await act(async () => void (await vi.advanceTimersByTimeAsync(100)));
+    view.unmount();
+    view = null;
+    await settle();
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('useTodayDay: чтение дня для нового «Сегодня»', () => {
   it('читает день в форме прода', async () => {
     vi.spyOn(todayApi, 'getTodaySnapshot').mockResolvedValue(SNAPSHOT);

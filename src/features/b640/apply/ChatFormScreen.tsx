@@ -59,6 +59,7 @@ interface ActionsProps {
 function ChatActions({ ready, chat, quiet }: ActionsProps) {
   const next = ready.nextRequired;
   const done = chat.sent.kind === 'done';
+  const going = chat.sent.kind === 'busy';
   return (
     <>
       {next ? (
@@ -69,7 +70,7 @@ function ChatActions({ ready, chat, quiet }: ActionsProps) {
       <Button
         variant={next || done || quiet ? undefined : 'primary'}
         icon={quiet ? undefined : 'send'}
-        disabled={Boolean(next) || done}
+        disabled={Boolean(next) || done || going}
         busy={chat.sent.kind === 'busy'}
         onClick={chat.send}
       >
@@ -82,16 +83,9 @@ function ChatActions({ ready, chat, quiet }: ActionsProps) {
 function SentLine({ chat }: { readonly chat: ChatQuestionnaireState }) {
   const sent = chat.sent;
   if (sent.kind === 'error') return <StatusLine state="err" text={sent.text} />;
+  if (sent.kind === 'busy') return <StatusLine state="wait" text={t('отправляется')} />;
   if (sent.kind !== 'done') return null;
-  return (
-    <ResultLine
-      text={
-        sent.placed
-          ? t('Анкета отправлена в чат hh.ru')
-          : t('Ответы скопированы: вставьте их в открытом чате hh.ru')
-      }
-    />
-  );
+  return <ResultLine text={t('Анкета отправлена в чат hh.ru')} />;
 }
 
 function Questions({
@@ -120,7 +114,7 @@ function Questions({
                 placeholder={t('Ваш ответ')}
                 maxLength={QUESTIONNAIRE_ANSWER_MAX_LENGTH}
                 value={answerOf(chat.draft, question.id)}
-                readOnly={chat.sent.kind === 'done'}
+                readOnly={chat.sent.kind === 'done' || chat.sent.kind === 'busy'}
                 onChange={(event) => chat.setAnswer(question.id, event.currentTarget.value)}
                 onBlur={chat.save}
               />
@@ -152,9 +146,15 @@ function ReadySide({ ready }: { readonly ready: FormReadiness }) {
     <div className="col">
       <aside className="qa-side" aria-label={t('Готовность анкеты')}>
         <p className="qa-count">
-          {rich(t('<b>{answered} из {total}</b> готовы', { answered: ready.answered, total: ready.total }), {
-            b: (text) => <b className="num">{text}</b>,
-          })}
+          {rich(
+            t('<b>{answered} из {total}</b> готовы', {
+              answered: ready.answered,
+              total: ready.total,
+            }),
+            {
+              b: (text) => <b className="num">{text}</b>,
+            },
+          )}
         </p>
       </aside>
     </div>

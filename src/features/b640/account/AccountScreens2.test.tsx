@@ -356,7 +356,7 @@ describe('n05 «Согласия и данные»', () => {
     expect(dialog.querySelectorAll('.c5-list li').length).toBeGreaterThan(2);
     click(button(dialog, 'Дать согласие'));
     await settle();
-    expect(api.grantConsent).toHaveBeenCalledWith('profile_activity', 'profile_activity-v1.0');
+    expect(api.grantConsent).toHaveBeenCalledWith('profile_activity', 'profile_activity-v1.0', { renew: false });
   });
 
   it('отзыв «Цифрового следа» стирает находки: без подтверждения запрос не уходит', async () => {

@@ -399,6 +399,7 @@
 "Уточните цель и критерий успеха.":["Aclara el objetivo y el criterio de éxito."],\
 "Цели и ограничения названы.":["Los objetivos y las limitaciones están indicados."],\
 "Эксплуатация учтена.":["La operación está contemplada."],\
+"Из раздела «Языки» вашего профиля":["De la sección «Idiomas» de tu perfil"],\
 "дата проверки":["fecha de comprobación"],\
 "источник":["fuente"],\
 "Навык {name}":["Competencia: ",["name"]],\
@@ -738,13 +739,14 @@
 "Начните вход в приложении заново.":["Vuelve a empezar el inicio de sesión en la aplicación."],\
 "Не удалось войти. Попробуйте ещё раз.":["No se pudo iniciar sesión. Inténtalo de nuevo."],\
 "Переписка не прочиталась.":["No se pudieron leer los mensajes."],\
+"Отклик не найден.":["No se encontró la candidatura."],\
+"Отправленный отклик не удаляется. Его можно убрать в архив.":["Una candidatura enviada no se elimina. Puede moverla al archivo."],\
 "Интервью не найдено.":["No se encontró la entrevista."],\
 "Заметка не найдена.":["No se encontró la nota."],\
 "Для следующего шага нужен текст":["Escribe el texto del siguiente paso"],\
 "Для смены статуса нужен статус":["Elige un estado"],\
 "Количество записей изменилось после предпросмотра":["El número de elementos cambió después de la vista previa"],\
 "Метка не найдена.":["No se encontró la etiqueta."],\
-"Отклик не найден.":["No se encontró la candidatura."],\
 "Период задан в обратном порядке":["La fecha de fin es anterior a la de inicio"],\
 "Список компаний временно недоступен.":["La lista de empresas no está disponible por ahora."],\
 "Очередь изменилась. Обновите экран и попробуйте ещё раз.":["Tu lista ha cambiado. Actualiza la página e inténtalo de nuevo."],\
@@ -2493,9 +2495,9 @@
 "Ваш ответ":["Tu respuesta"],\
 "Готовность анкеты":["Avance del formulario"],\
 "Загружаем анкету":["Cargando el formulario"],\
-"Ответы скопированы: вставьте их в открытом чате hh.ru":["Respuestas copiadas. Pégalas en el chat abierto de hh.ru"],\
 "Отправить анкету":["Enviar respuestas"],\
 "Отправка":["Enviar"],\
+"отправляется":["enviando"],\
 "Письмо":["Carta de presentación"],\
 "Работодатель прислал анкету в чат hh.ru":["La empresa envió preguntas en el chat de hh.ru"],\
 "Ваш ответ: {text}":["Tu respuesta: ",["text"]],\
@@ -2781,6 +2783,7 @@
 "Страница вакансии на hh.ru не догрузилась, отклик не отправлен. Повторите.":["La página de la oferta en hh.ru no terminó de cargarse, así que no se envió tu candidatura. Inténtalo de nuevo."],\
 "Этого резюме нет в отклике на hh.ru. Выберите другое.":["hh.ru no ofrece este currículum para la candidatura. Elige otro."],\
 "Анкета не загрузилась.":["No se cargó el formulario."],\
+"Ответ не отправлен. Текст сохранён.":["No se envió tu respuesta. El texto está guardado."],\
 "Ответы не отправились. Повторите.":["No se enviaron tus respuestas. Inténtalo de nuevo."],\
 "hh.ru не даёт менять резюме под вакансию.":["hh.ru no te deja editar el currículum para esta oferta."],\
 "hh.ru не ответил, создано ли резюме.":["hh.ru no confirmó si se creó el currículum."],\
@@ -4871,10 +4874,8 @@
 "Разрешаю отправлять подходящие отклики без отдельного одобрения каждого, в рамках выбранных правил и тарифных лимитов":["Permito enviar las candidaturas adecuadas sin aprobar cada una, dentro de las reglas elegidas y los límites de mi plan"],\
 "Сначала мне на одобрение":["Pedirme aprobación antes"],\
 "Вы:":["Tú:"],\
-"Ответ не отправлен. Текст сохранён.":["No se envió tu respuesta. El texto está guardado."],\
 "Открыть сообщение":["Abrir mensaje"],\
 "Отправить ещё раз":["Enviar de nuevo"],\
-"отправляется":["enviando"],\
 "Переписка":["Mensajes"],\
 "Переписка не загрузилась.":["Los mensajes no se cargaron."],\
 "Подключите площадку этой вакансии, чтобы читать и отвечать здесь.":["Conecta el portal de esta oferta para leer y responder aquí."],\
@@ -4909,6 +4910,9 @@
 "С таким статусом компаний нет":["No hay empresas con este estado"],\
 "хочу":["objetivo"],\
 "Число вакансий появится, когда подборка догрузится.":["El número de ofertas aparecerá cuando terminen de cargarse tus ofertas recomendadas."],\
+"«{name}» и вся его история исчезнут навсегда.":["«",["name"],"» y todo su historial se eliminarán para siempre."],\
+"Не получилось удалить. Повторите.":["No se pudo eliminar. Inténtelo de nuevo."],\
+"Удалить отклик?":["¿Eliminar la candidatura?"],\
 "{count, plural, one {# отказ} few {# отказа} many {# отказов} other {# отказа}}: что поправить":[["count","plural",{"one":["#"," rechazo"],"other":["#"," rechazos"]}],": qué corregir"],\
 "{offer, plural, one {Оффер} few {Оффера} many {Офферов} other {Оффера}}":[["offer","plural",{"one":["Oferta de trabajo"],"other":["Ofertas de trabajo"]}]],\
 "Автоотклики считаются отдельно: в эти числа не входят {sent, plural, one {# автоотклик} few {# автоотклика} many {# автооткликов} other {# автоотклика}} и {answers, plural, one {# ответ} few {# ответа} many {# ответов} other {# ответа}} на них.":["Las candidaturas automáticas se cuentan aparte. Estas cifras no incluyen ",["sent","plural",{"one":["#"," candidatura automática"],"other":["#"," candidaturas automáticas"]}]," ni ",["answers","plural",{"one":["#"," respuesta"],"other":["#"," respuestas"]}]," a ellas."],\

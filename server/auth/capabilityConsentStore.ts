@@ -70,10 +70,12 @@ export function recordCapabilityConsent(
   ensureCapabilityConsentsSchema(database);
   const active = activeConsents(database, input.userId, input.capability);
   const same = active.find((item) => item.versionId === input.versionId);
-  if (same) return same;
   const now = input.grantedAt ?? new Date().toISOString();
-  // Новая версия заменяет прежние; прежняя, принятая в старом приложении, новую не отменяет.
-  if (strongestConsent([...active, input]) === input) revokeActive(database, input, now);
+  if (same) {
+    // Повтор после сбоя: прежняя запись осталась действующей, замену доводим до конца.
+    if (active.length > 1 && strongestConsent(active) === same) revokeActive(database, input, now, same.id);
+    return same;
+  }
   const id = randomUUID();
   database
     .prepare(
@@ -82,6 +84,9 @@ export function recordCapabilityConsent(
        VALUES (?, ?, ?, ?, ?, NULL)`,
     )
     .run(id, input.userId, input.capability, input.versionId, now);
+  // Новая версия заменяет прежние; прежняя, принятая в старом приложении, новую не отменяет.
+  // Сначала запись, потом замена: сбой между ними не оставляет кандидата без согласия.
+  if (strongestConsent([...active, input]) === input) revokeActive(database, input, now, id);
   return {
     id,
     userId: input.userId,
@@ -181,13 +186,14 @@ function revokeActive(
   database: DatabaseSync,
   { userId, capability }: { readonly userId: string; readonly capability: CandidateCapability },
   at: string,
+  keepId = '',
 ): void {
   database
     .prepare(
       `UPDATE candidate_capability_consents SET revoked_at = ?
-        WHERE user_id = ? AND capability = ? AND revoked_at IS NULL`,
+        WHERE user_id = ? AND capability = ? AND revoked_at IS NULL AND id <> ?`,
     )
-    .run(at, userId, capability);
+    .run(at, userId, capability, keepId);
 }
 
 export function listCapabilityConsents(

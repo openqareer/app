@@ -203,7 +203,7 @@ describe('v10b: карточка компании', () => {
     vi.mocked(api.getB640Company).mockRejectedValue(new CoachApiError('нет', 'company_not_in_selection', false));
     const view = mount(<CompanyScreen companyId="ladogabank" />);
     await flush();
-    expect(api.getB640Company).toHaveBeenCalledWith('ladogabank');
+    expect(api.getB640Company).toHaveBeenCalledWith('ladogabank', 0, expect.any(AbortSignal));
     expect(view.container.textContent).toContain('Подходящих вакансий в этой компании нет');
     expect(view.container.querySelector('.vl-empty a')!.getAttribute('href')).toBe('/app/vacancies/companies');
     view.unmount();

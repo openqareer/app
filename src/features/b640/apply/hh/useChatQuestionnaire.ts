@@ -1,21 +1,18 @@
 import { t } from '../../../../../shared/i18n/t';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { ApplicationChatView } from '../../../../../shared/applicationChat';
 import type { HhChatQuestionnaire } from '../../../../../shared/hhChatQuestionnaire';
-import { openExternalLink } from '../../../../services/desktop/openExternalLink';
 import { apiErrorMessage } from '../../../coach/apiClient';
 import { useAsync, type AsyncState } from '../../responses/data/useAsync';
-import {
-  getChatQuestionnaire,
-  markChatSubmitted,
-  saveChatAnswers,
-} from '../data/hhChatQuestionnaireApi';
-import { answersOf, copyText, draftOf, type AnswerDraft } from '../model/formModel';
-import { hhChatAnswerPlacer, type HhChatAnswerPlacer } from './hhChatReading';
+import { askChatReply, getApplicationChat } from '../data/applicationChatApi';
+import { getChatQuestionnaire, saveChatAnswers } from '../data/hhChatQuestionnaireApi';
+import { answersOf, chatReplyText, draftOf, type AnswerDraft } from '../model/formModel';
+import { requestHhChatStep } from './hhChatPoller';
+
+const REPLY_REFRESH_MS = 5000;
 
 export type ChatSendMark =
-  | { readonly kind: 'idle' | 'busy' }
-  | { readonly kind: 'done'; readonly placed: boolean }
-  | { readonly kind: 'error'; readonly text: string };
+  { readonly kind: 'idle' | 'busy' | 'done' } | { readonly kind: 'error'; readonly text: string };
 
 export interface ChatQuestionnaireState {
   readonly state: AsyncState<HhChatQuestionnaire>;
@@ -32,24 +29,62 @@ export interface ChatQuestionnaireState {
 
 const SAVE_FAILED = t('Ответы не сохранились. Повторите.');
 const SEND_FAILED = t('Ответы не отправились. Повторите.');
+const NOT_SENT = t('Ответ не отправлен. Текст сохранён.');
 
-/** Ответы в чат: вставить в поле чата в приложении, иначе скопировать и открыть чат. */
-async function deliver(
-  form: HhChatQuestionnaire,
-  text: string,
-  placer: HhChatAnswerPlacer,
-): Promise<boolean> {
-  if (form.chatUrl && (await placer.place(form.chatUrl, text)) === 'placed') return true;
-  await navigator.clipboard.writeText(text);
-  if (form.chatUrl) await openExternalLink(form.chatUrl);
-  return false;
+/** Ответ, который несёт ответы на эту анкету: в пути или не ушёл. */
+function useReply(applicationId: string, form: HhChatQuestionnaire | null, reload: () => void) {
+  const [reply, setReply] = useState<ApplicationChatView['reply']>(null);
+  const [delivered, setDelivered] = useState<string | null>(null);
+  const settled = useRef<() => void>(reload);
+  settled.current = () => {
+    if (form) setDelivered(questionsKey(form));
+    reload();
+  };
+  const apply = useCallback((view: ApplicationChatView) => setReply(view.reply), []);
+  useEffect(() => {
+    const controller = new AbortController();
+    getApplicationChat(applicationId, controller.signal)
+      .then(apply)
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, [applicationId, apply]);
+  const pending = reply?.state === 'pending';
+  useEffect(() => {
+    if (!pending) return undefined;
+    const timer = setInterval(() => {
+      getApplicationChat(applicationId)
+        .then((view) => {
+          apply(view);
+          // Ушло: сервер отмечает анкету отправленной, перечитываем её.
+          if (!view.reply) settled.current();
+        })
+        .catch(() => undefined);
+    }, REPLY_REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [applicationId, apply, pending]);
+  return { reply, apply, delivered };
+}
+
+const questionsKey = (form: HhChatQuestionnaire): string =>
+  form.questions.map((question) => question.id).join();
+
+function sendMark(
+  form: HhChatQuestionnaire | null,
+  reply: ApplicationChatView['reply'],
+  draft: AnswerDraft,
+  asked: ChatSendMark,
+  delivered: string | null,
+): ChatSendMark {
+  // Ответ доставлен, а анкета ещё не перечитана: кнопка не оживает, чтобы не отправить дважды.
+  if (form && (form.submittedAt || delivered === questionsKey(form))) return { kind: 'done' };
+  const own = form && reply?.text === chatReplyText(form.questions, draft) ? reply : null;
+  if (asked.kind === 'busy' || own?.state === 'pending') return { kind: 'busy' };
+  if (asked.kind === 'error') return asked;
+  return own?.state === 'failed' ? { kind: 'error', text: NOT_SENT } : asked;
 }
 
 /** B807: анкета из чата отклика hh.ru — загрузка, черновик ответов, отправка кандидатом. */
-export function useChatQuestionnaire(
-  applicationId: string,
-  placer: HhChatAnswerPlacer = hhChatAnswerPlacer,
-): ChatQuestionnaireState {
+export function useChatQuestionnaire(applicationId: string): ChatQuestionnaireState {
   const { state, reload } = useAsync(
     useCallback(
       (signal: AbortSignal) => getChatQuestionnaire(applicationId, signal),
@@ -61,6 +96,7 @@ export function useChatQuestionnaire(
   const [draft, setDraft] = useState<AnswerDraft>({});
   const [saveError, setSaveError] = useState<string | null>(null);
   const [sent, setSent] = useState<ChatSendMark>({ kind: 'idle' });
+  const { reply, apply, delivered } = useReply(applicationId, form, reload);
   // Сохранения идут по одному: поздний ответ сервера не затирает более свежий набор.
   const queue = useRef<Promise<unknown>>(Promise.resolve());
 
@@ -80,10 +116,11 @@ export function useChatQuestionnaire(
     setSent({ kind: 'busy' });
     save();
     queue.current = queue.current
-      .then(() => deliver(form, copyText(form.questions, draft), placer))
-      .then(async (placed) => {
-        await markChatSubmitted(applicationId);
-        setSent({ kind: 'done', placed });
+      .then(() => askChatReply(applicationId, chatReplyText(form.questions, draft)))
+      .then((view) => {
+        apply(view);
+        setSent({ kind: 'idle' });
+        requestHhChatStep();
       })
       .catch((reason: unknown) =>
         setSent({ kind: 'error', text: apiErrorMessage(reason, SEND_FAILED) }),
@@ -97,7 +134,7 @@ export function useChatQuestionnaire(
     setAnswer: (questionId, text) => setDraft((current) => ({ ...current, [questionId]: text })),
     save: () => save(),
     saveError,
-    sent: form?.submittedAt && sent.kind === 'idle' ? { kind: 'done', placed: true } : sent,
+    sent: sendMark(form, reply, draft, sent, delivered),
     send,
   };
 }

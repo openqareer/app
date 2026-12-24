@@ -1,3 +1,4 @@
+import { publicSourceLabel, safeHttpsUrl } from './companySourceLabel';
 import { t } from '../../shared/i18n/t';
 import { createHash } from 'node:crypto';
 import { personNameFromTitle } from '../../shared/personName';
@@ -79,26 +80,8 @@ interface CandidateCompanyContext {
   readonly searchConsentGranted: boolean;
   /** Подборка не прочиталась вовремя: компании без её вакансий, счётчики догрузятся (B645). */
   readonly vacanciesPending?: boolean;
-}
-
-function safeHttpsUrl(value: string): string {
-  try {
-    const url = new URL(value);
-    return url.protocol === 'https:' ? url.toString() : '';
-  } catch {
-    return '';
-  }
-}
-
-function publicSourceLabel(name?: string, sourceId?: string): string {
-  const value = (name ?? '').trim();
-  if (/\b(pool|account|node|proxy|crawler)\b/iu.test(value)) {
-    const linkedin = /linkedin/iu.test(value) || sourceId === 'linkedin';
-    return linkedin ? 'LinkedIn' : t('Публичный источник');
-  }
-  if (value) return value;
-  if (sourceId === 'linkedin') return 'LinkedIn';
-  return sourceId === 'hh' ? 'hh.ru' : t('Источник неизвестен');
+  /** B939: счёт идёт по прежней подборке тех же ролей, новая считается. */
+  readonly vacanciesRefreshing?: boolean;
 }
 
 function projectVacancyItems(
@@ -167,6 +150,7 @@ let nextSnapshotId = 0;
 interface SelectionProjection {
   readonly vacancies: ReturnType<typeof projectVacancyItems>;
 }
+type SelectionRead = SelectionProjection & { readonly refreshing: boolean };
 
 function snapshotId(snapshot: readonly MatchedVacancyItem[]): number {
   const known = snapshotIds.get(snapshot);
@@ -182,7 +166,7 @@ function snapshotId(snapshot: readonly MatchedVacancyItem[]): number {
  * the time the event loop was held. The key carries everything the selection is built from,
  * so a changed role, region or decision is seen on the next read.
  */
-async function readSelection(deps: RouteDeps, candidateId: string): Promise<SelectionProjection> {
+async function readSelection(deps: RouteDeps, candidateId: string): Promise<SelectionRead> {
   const { confirmedSkills } = readMatchProfile(deps.candidateStore, candidateId);
   const campaign = readCampaign(deps.candidateStore, candidateId);
   const roles = [...campaign.roles.value];
@@ -190,6 +174,7 @@ async function readSelection(deps: RouteDeps, candidateId: string): Promise<Sele
     confirmedSkills.length === 0 && roles.length === 0
       ? undefined
       : readTargetLevel(deps.candidateStore, candidateId, roles);
+  let refreshing = false;
   const snapshot =
     confirmedSkills.length === 0 && roles.length === 0
       ? NO_MATCHES
@@ -200,6 +185,7 @@ async function readSelection(deps: RouteDeps, candidateId: string): Promise<Sele
           roles,
           level,
           matchGeographyOf(campaign.careerGeography),
+          { onStandIn: () => (refreshing = true) },
         );
   const fingerprint = createHash('sha256')
     .update(
@@ -215,13 +201,14 @@ async function readSelection(deps: RouteDeps, candidateId: string): Promise<Sele
     )
     .digest('hex')
     .slice(0, 16);
-  return selectionCache.read(`${candidateId}|${snapshotId(snapshot)}|${fingerprint}`, () => {
+  const { vacancies } = selectionCache.read(`${candidateId}|${snapshotId(snapshot)}|${fingerprint}`, () => {
     const matches =
       snapshot === NO_MATCHES
         ? []
         : finishMatchedVacancies(snapshot, roles, campaign, deps.candidateStore, candidateId);
     return { vacancies: projectVacancyItems(matches) };
   });
+  return { vacancies, refreshing };
 }
 
 function linkedinStatus(
@@ -270,7 +257,7 @@ const SELECTION_PENDING = Symbol('selection-pending');
 async function readSelectionOrPending(
   deps: RouteDeps,
   candidateId: string,
-): Promise<SelectionProjection & { readonly pending: boolean }> {
+): Promise<SelectionRead & { readonly pending: boolean }> {
   const read = readSelection(deps, candidateId);
   let timer: ReturnType<typeof setTimeout> | undefined;
   const deadline = new Promise<typeof SELECTION_PENDING>((resolve) => {
@@ -281,10 +268,10 @@ async function readSelectionOrPending(
     if (result !== SELECTION_PENDING) return { ...result, pending: false };
     // Ответ уже ушёл; отказ позднего чтения не должен стать необработанным.
     read.catch(() => undefined);
-    return { vacancies: [], pending: true };
+    return { vacancies: [], refreshing: false, pending: true };
   } catch (error) {
     if (!(error instanceof VacancyMatchUnavailable)) throw error;
-    return { vacancies: [], pending: true };
+    return { vacancies: [], refreshing: false, pending: true };
   } finally {
     clearTimeout(timer);
   }
@@ -295,7 +282,7 @@ export async function companyContext(
   candidateId: string,
   options: { readonly allowPendingVacancies?: boolean } = {},
 ): Promise<CandidateCompanyContext> {
-  const { vacancies, pending } = options.allowPendingVacancies
+  const { vacancies, refreshing, pending } = options.allowPendingVacancies
     ? await readSelectionOrPending(deps, candidateId)
     : { ...(await readSelection(deps, candidateId)), pending: false };
   const wants = deps.candidateCompanyWantsRepo?.list(candidateId) ?? [];
@@ -336,6 +323,7 @@ export async function companyContext(
     linkedin: linkedinStatus(deps, candidateId, contactsImportedAt),
     searchConsentGranted: deps.searchConsentRepo?.get(candidateId).granted ?? false,
     ...(pending ? { vacanciesPending: true } : {}),
+    ...(refreshing ? { vacanciesRefreshing: true } : {}),
   };
 }
 

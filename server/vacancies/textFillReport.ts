@@ -1,3 +1,4 @@
+import type { ConfirmReport } from './bulkConfirm';
 import { detailTextSourceFor } from './detailTextSources';
 import type { FailureReport } from './textFillFailures';
 import type { LaneReport } from './textLanes';
@@ -31,6 +32,8 @@ export interface WorkdayDescriptionReport extends Partial<FailureReport> {
   readonly gate?: TextFillGate;
   /** B886: места в работе: сколько занято до такта и кому достались свободные. */
   readonly lanes?: LaneReport;
+  /** B911: одиночные проверки карточек, пропавших из пачки, за такт. */
+  readonly confirm?: ConfirmReport;
   /** Ворота сменили состояние с прошлого такта: такт попадает в журнал и без работы. */
   readonly gateChanged?: boolean;
   readonly requested: number;
@@ -62,4 +65,64 @@ export function countByFamily(
     };
   });
   return total;
+}
+
+export function tickReport(
+  sources: readonly string[],
+  outcomes: readonly (readonly Outcome[])[],
+  parts: {
+    readonly failures: Partial<FailureReport>;
+    readonly gate: { readonly gate: TextFillGate; readonly gateChanged: boolean };
+    readonly lanes: LaneReport | undefined;
+    readonly confirmed: ConfirmReport;
+  },
+): WorkdayDescriptionReport {
+  const flat = outcomes.flat();
+  const count = (...kinds: Outcome[]) => flat.filter((o) => kinds.includes(o)).length;
+  return {
+    byFamily: countByFamily(sources, outcomes),
+    ...parts.failures,
+    ...parts.gate,
+    ...(parts.lanes ? { lanes: parts.lanes } : {}),
+    ...(parts.confirmed.checked > 0 ? { confirm: parts.confirmed } : {}),
+    requested: flat.length,
+    loaded: count('loaded'),
+    gone: count('gone'),
+    failed: count('failed', 'offline'),
+    throttled: count('throttled'),
+  };
+}
+
+export function readGate(
+  state:
+    | {
+        readonly wal: boolean;
+        readonly room: boolean;
+        readonly walMb: number;
+        readonly moving?: boolean;
+      }
+    | undefined,
+  calm: boolean,
+  flag: boolean,
+): TextFillGate {
+  return {
+    calm,
+    flag,
+    wal: state?.wal ?? true,
+    room: state?.room ?? true,
+    walMb: state?.walMb ?? 0,
+    ...(state?.moving ? { moving: true } : {}),
+  };
+}
+
+/** Помнит состояние ворот прошлого такта: смена попадает в журнал и без работы. */
+export class GateChanges {
+  private lastKey = '';
+
+  report(gate: TextFillGate): { gate: TextFillGate; gateChanged: boolean } {
+    const key = `${gate.flag}|${gate.wal}|${gate.room}|${gate.calm}|${gate.moving ?? false}`;
+    const gateChanged = key !== this.lastKey;
+    this.lastKey = key;
+    return { gate, gateChanged };
+  }
 }
