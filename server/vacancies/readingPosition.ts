@@ -6,7 +6,7 @@ import { applySqliteBusyTimeout } from '../data/sqliteBusyTimeout';
  * Полоса прерывает чтение через десять минут, и прочитанное пропадает: постраничный список
  * останавливается раньше, отдаёт прочитанное и в следующий раз идёт с того же места.
  */
-const MAX_READ_MS = 6 * 60_000;
+export const MAX_READ_MS = 6 * 60_000;
 const MAX_PAGES_PER_READ = 200;
 const UNFINISHED_READS_TO_REPORT = 3;
 
@@ -70,6 +70,8 @@ export interface ReadingPage {
   readonly rows: readonly unknown[];
   /** Сколько записей в списке по счёту площадки. */
   readonly total?: number;
+  /** Площадка сама сказала, что страница последняя. */
+  readonly last?: boolean;
 }
 
 export interface ResumableRead {
@@ -77,6 +79,8 @@ export interface ResumableRead {
   readonly pageSize: number;
   readonly readPage: (page: number) => Promise<ReadingPage>;
   readonly now?: () => number;
+  /** Доля срока на список, когда дальше читаются карточки. */
+  readonly maxMs?: number;
 }
 
 interface Walk {
@@ -90,7 +94,7 @@ interface Walk {
 
 async function walk(input: ResumableRead, from: number): Promise<Walk> {
   const now = input.now ?? Date.now;
-  const deadline = now() + MAX_READ_MS;
+  const deadline = now() + (input.maxMs ?? MAX_READ_MS);
   const rows: unknown[] = [];
   for (let page = from; ; page += 1) {
     const pages = page - from;
@@ -106,7 +110,7 @@ async function walk(input: ResumableRead, from: number): Promise<Walk> {
     }
     rows.push(...result.rows);
     const covered = page * input.pageSize + result.rows.length;
-    if (result.rows.length === 0 || (result.total !== undefined && covered >= result.total)) {
+    if (result.last || result.rows.length === 0 || (result.total !== undefined && covered >= result.total)) {
       return { rows, pages: pages + 1, total: result.total };
     }
   }
@@ -116,14 +120,17 @@ function remember(sourceId: string, before: number, read: Walk): void {
   if (read.stoppedAt === undefined) return store.clear(sourceId);
   const unfinished = before + 1;
   store.save(sourceId, { page: read.stoppedAt, unfinished });
+  report(sourceId, unfinished, { pages: read.pages, position: read.stoppedAt });
+}
+
+function report(sourceId: string, unfinished: number, fields: Record<string, number>): void {
   if (unfinished < UNFINISHED_READS_TO_REPORT) return;
   console.warn(
     JSON.stringify({
       msg: 'source-read-unfinished',
       sourceId,
       reads: unfinished,
-      pages: read.pages,
-      position: read.stoppedAt,
+      ...fields,
     }),
   );
 }
@@ -154,4 +161,16 @@ export async function readResumablePages(
   // Пустая страница до конца счётчика — не конец списка: по такому чтению не снимают.
   const short = read.total !== undefined && read.rows.length < read.total;
   return { rows: read.rows, partial: from > 0 || read.stoppedAt !== undefined || short };
+}
+
+/**
+ * Карточки, не открытые в срок: следующее чтение их возьмёт (уже прочитанные с текстом не
+ * открываются). Считает, сколько чтений подряд что-то оставалось.
+ */
+export function noteUnreadCards(sourceId: string, unread: number): void {
+  const key = `${sourceId}#cards`;
+  if (unread === 0) return store.clear(key);
+  const unfinished = (store.load(key)?.unfinished ?? 0) + 1;
+  store.save(key, { page: 0, unfinished });
+  report(sourceId, unfinished, { unread });
 }
