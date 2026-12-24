@@ -3,7 +3,15 @@
  * по умолчанию выключена: включает оркестратор источников после проверки и с учётом диска.
  * `OPENQAREER_PLATFORM_<ID>=on` включает, `OPENQAREER_PLATFORM_<ID>_MAX` меняет потолок.
  */
-export const PLATFORM_IDS = ['trudvsem', 'jobtech', 'eures', 'jobbankca'] as const;
+export const PLATFORM_IDS = [
+  'trudvsem',
+  'jobtech',
+  'eures',
+  'jobbankca',
+  'shine',
+  'xing',
+  'jobsch',
+] as const;
 export type PlatformId = (typeof PLATFORM_IDS)[number];
 
 /**

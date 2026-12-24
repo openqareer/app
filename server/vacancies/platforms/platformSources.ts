@@ -3,6 +3,7 @@ import type { FeedClient } from '../freehire/feedClient';
 import type { FreehireFeed } from '../freehire/feedKit';
 import { fileCursorStore, memoryCursorStore, type CursorStore } from './cursorStore';
 import { euresPlan } from './eures';
+import { jobschPlan, shinePlan, xingPlan } from './sitemapPlatforms';
 import { platformCap, type PlatformId } from './flags';
 import { jobBankPlan } from './jobbankCanada';
 import { jobtechPlan } from './jobtech';
@@ -90,6 +91,30 @@ export const PLATFORMS = [
     plan: jobBankPlan,
     // robots.txt просит 5 с на запрос: в опрос помещается около 70 карточек.
     limits: { maxDetails: 60 },
+  }),
+  platform({
+    id: 'shine',
+    name: 'Shine',
+    market: 'Индия',
+    homeUrl: 'https://www.shine.com/',
+    refreshMinutes: 60,
+    plan: shinePlan,
+  }),
+  platform({
+    id: 'xing',
+    name: 'XING Jobs',
+    market: 'Германия',
+    homeUrl: 'https://www.xing.com/jobs',
+    refreshMinutes: 60,
+    plan: xingPlan,
+  }),
+  platform({
+    id: 'jobsch',
+    name: 'jobs.ch',
+    market: 'Швейцария',
+    homeUrl: 'https://www.jobs.ch/en/vacancies/',
+    refreshMinutes: 60,
+    plan: jobschPlan,
   }),
 ] as const;
 

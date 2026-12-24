@@ -18,6 +18,8 @@ export interface PlatformPage<I> {
   /** Строк пришло от площадки, если разбор отдал в `items` не все. */
   readonly received?: number;
   readonly more: boolean;
+  /** Страница назвала вложенные части (индекс sitemap): они читаются вместо этой. */
+  readonly children?: readonly unknown[];
 }
 
 export interface BuildEnv {
@@ -226,6 +228,11 @@ async function advance<P, I>(
     // Ничего не прочитано за опрос — отказ площадки; иначе отдаём прочитанное.
     if (out.size === 0) throw error;
     return { cursor: next, stop: true };
+  }
+  if (result.children?.length) {
+    const left = leavePartition(cursor, false);
+    const stack = [...left.stack, ...(result.children as readonly P[])];
+    return { cursor: { ...left, stack, failures: 0 }, stop: false };
   }
   const oversized =
     cursor.page === 0 &&
