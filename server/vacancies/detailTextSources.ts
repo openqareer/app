@@ -4,6 +4,15 @@ import { record, text } from './jsonVacancyRecord';
 import { WORKDAY_SOURCE_PREFIX } from './workdayBoardSources';
 import { freehireDetailTextSource } from './freehire/freehireFeeds';
 import { stripControlChars } from './freehire/jsonLdPosting';
+import {
+  ADP_DETAIL,
+  ADP_PREFIX,
+  DAYFORCE_DETAIL,
+  DAYFORCE_PREFIX,
+  dayforceCardsEnabled,
+  SUCCESSFACTORS_DETAIL,
+  SUCCESSFACTORS_PREFIX,
+} from './boardDetailSources';
 import { BREEZY_PAGE, HIRECLICK_PAGE, PAYLOCITY_PAGE, type CardPage } from './publicCardPages';
 import { TALEO_DETAIL, TALEO_SOURCE_PREFIX } from './taleoDetailText';
 import { COMPANY_SITE_PAGE, COMPANY_SITE_PREFIX, isCompanySite } from './companySitePage';
@@ -342,11 +351,16 @@ const PUBLIC_CARDS: Readonly<Record<string, DetailTextSource>> = {
  * Площадки, чтец которых появился позже начала общего прохода по очереди: их уже пройденные
  * строки ставит отдельный проход (`textNeedFamilyFill`). Новая площадка добавляется сюда же.
  */
-export const LATE_TEXT_FAMILIES: readonly string[] = [
-  ...Object.keys(PUBLIC_CARDS),
-  BAMBOOHR_PREFIX,
-  COMPANY_SITE_PREFIX,
-];
+export function lateTextFamilies(): readonly string[] {
+  return [
+    ...Object.keys(PUBLIC_CARDS),
+    BAMBOOHR_PREFIX,
+    COMPANY_SITE_PREFIX,
+    SUCCESSFACTORS_PREFIX,
+    ADP_PREFIX,
+    ...(dayforceCardsEnabled() ? [DAYFORCE_PREFIX] : []),
+  ];
+}
 
 function publicCardFor(sourceId: string): DetailTextSource | undefined {
   const prefix = /^ats-[a-z]+-/.exec(sourceId)?.[0];
@@ -434,6 +448,9 @@ export function detailTextSourceFor(sourceId: string): DetailTextSource | undefi
   if (sourceId.startsWith(TALEO_SOURCE_PREFIX)) return TALEO_DETAIL;
   if (sourceId.startsWith(BAMBOOHR_PREFIX)) return bamboohr;
   if (isCompanySite(sourceId)) return COMPANY_SITE_PAGE;
+  if (sourceId.startsWith(SUCCESSFACTORS_PREFIX)) return SUCCESSFACTORS_DETAIL;
+  if (sourceId.startsWith(ADP_PREFIX)) return ADP_DETAIL;
+  if (sourceId.startsWith(DAYFORCE_PREFIX) && dayforceCardsEnabled()) return DAYFORCE_DETAIL;
   return BY_ID[sourceId] ?? publicCardFor(sourceId) ?? freehireDetailTextSource(sourceId);
 }
 

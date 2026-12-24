@@ -1,5 +1,6 @@
 import { htmlToFeedText } from '../../connectors/feedText';
 import { elementInnerHtml } from '../htmlElement';
+import { isSuccessFactorsPage, successFactorsText } from './successFactorsText';
 
 /**
  * schema.org JobPosting со страницы вакансии (B641). Перенос `jsonld.go`
@@ -130,7 +131,8 @@ export function readJobPostingMicrodata(html: string): JsonLdPosting[] {
   return [{
     title,
     company: field('hiringOrganization'),
-    description: field('description') || title,
+    description:
+      (isSuccessFactorsPage(html) ? successFactorsText(html) : '') || field('description') || title,
     location,
     datePosted: field('datePosted'),
     remote: /remote|telecommute/i.test(`${title} ${location} ${field('jobLocationType')}`),
