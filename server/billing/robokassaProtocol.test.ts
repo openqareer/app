@@ -152,6 +152,7 @@ describe('Robokassa invoice gateway', () => {
       invoiceId: 732,
       previousInvoiceId: 731,
       userId: 'user-1',
+      userEmail: 'buyer@example.test',
       planId: 'basic',
       amountKopecks: 99_000,
     })).resolves.toEqual({ invoiceId: 732, accepted: true });
@@ -162,6 +163,7 @@ describe('Robokassa invoice gateway', () => {
     expect(form.get('PreviousInvoiceID')).toBe('731');
     expect(form.get('InvoiceID')).toBe('732');
     expect(form.get('OutSum')).toBe('990.00');
+    expect(form.get('Email')).toBe('buyer@example.test');
     const receipt = form.get('Receipt');
     expect(receipt).toContain('%7B');
     expect(form.get('SignatureValue')).toBe(createHash('sha256')

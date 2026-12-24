@@ -132,8 +132,8 @@ msgid "Сброс пароля — OpenQareer"
 msgstr "Restablece tu contraseña de OpenQareer"
 
 #. js-lingui-explicit-id
-msgid "Автопродление можно отключить в OpenQareer в разделе «Тарифы». При отмене доступ останется до конца оплаченного периода."
-msgstr "Puedes desactivar la renovación automática en OpenQareer, en la sección «Planes». Si cancelas, conservas el acceso hasta el final del periodo pagado."
+msgid "Автопродление можно отключить в OpenQareer в разделе «Подписка и оплата». При отмене доступ останется до конца оплаченного периода."
+msgstr "Puedes desactivar la renovación automática en OpenQareer, en la sección «Suscripción y pagos». Si cancelas, conservas el acceso hasta el final del periodo pagado."
 
 #. js-lingui-explicit-id
 msgid "Здравствуйте."

@@ -112,6 +112,7 @@ import { createRobokassaGateway } from './billing/robokassaProtocol';
 import { runDueBillingRenewals } from './billing/renewalRunner';
 import { accountInterfaceLanguage } from './i18n/interfaceLanguageAccess';
 import { sendBillingRenewalReminder } from './billing/billingReminderEmail';
+import { receiptEmail } from './billing/receiptEmail';
 
 import { createBulkLlmRuntime } from './providers/bulkLlmRuntime';
 import { buildGoalTaskSuggester } from './providers/goalTaskSuggester';
@@ -636,7 +637,7 @@ function createBillingRouteDependencies(
 function registerBillingRenewalScheduler(
   app: FastifyInstance,
   config: ServerConfig,
-  deps: Pick<RouteDeps, 'billingStore' | 'robokassaGateway' | 'paymentJournal' | 'regionalPricing'>,
+  deps: Pick<RouteDeps, 'billingStore' | 'robokassaGateway' | 'paymentJournal' | 'regionalPricing' | 'authService'>,
 ): () => void {
   const repository = deps.billingStore;
   const gateway = deps.robokassaGateway;
@@ -653,9 +654,10 @@ function registerBillingRenewalScheduler(
         repository,
         gateway,
         emailVerificationRequired: config.emailVerificationRequired,
+        receiptEmail: (userId) => receiptEmail(deps.authService, userId),
         onSecondPayment: (invoiceId) => deps.paymentJournal?.record({ kind: 'second_payment', invoiceId }),
         ...(deps.regionalPricing
-          ? { quote: (planId, currency, at) => deps.regionalPricing!.quote(planId, currency, at) }
+          ? { quote: (...args) => deps.regionalPricing!.quote(...args) }
           : {}),
         ...(config.accountEmail
           ? { sendReminder: (reminder) =>
@@ -682,7 +684,7 @@ function registerBillingRenewalScheduler(
 function registerBillingTimers(
   app: FastifyInstance,
   config: ServerConfig,
-  deps: Pick<RouteDeps, 'billingStore' | 'robokassaGateway' | 'paymentJournal' | 'regionalPricing'>,
+  deps: Pick<RouteDeps, 'billingStore' | 'robokassaGateway' | 'paymentJournal' | 'regionalPricing' | 'authService'>,
 ): () => void {
   const stopRenewals = registerBillingRenewalScheduler(app, config, deps);
   const stopAlerts = registerPaymentAlerts(app, deps);

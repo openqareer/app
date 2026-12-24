@@ -144,6 +144,7 @@ async function createRecurringCharge(
     Description: description,
     Receipt: receipt,
     SignatureValue: signatureValue,
+    ...(input.userEmail ? { Email: input.userEmail } : {}),
   });
   const response = await fetchImpl(RECURRING_URL, {
     method: 'POST',

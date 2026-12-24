@@ -14,6 +14,7 @@ import {
 } from '../routes/helpers';
 import type { PaymentRejection } from './paymentEventStore';
 import { receiptPeriods } from './receiptPeriods';
+import { renewalPriceMinor } from './renewalPrice';
 import { rememberedCurrency } from './pageCurrency';
 import type { PaidPlanId } from './robokassaGateway';
 import type { BillingStore, CheckoutReservation } from './billingStore';
@@ -246,6 +247,14 @@ async function saveProviderCheckout(
   return saved;
 }
 
+/** Месяц кончился, а списание ещё впереди: подписку показываем, иначе её негде отключить. */
+async function shownSubscription(store: BillingStore, userId: string, now: string) {
+  const current = await store.getSubscription(userId, now);
+  if (current) return current;
+  const lapsed = await store.getSubscription(userId, '');
+  return lapsed?.autoRenew && lapsed.status === 'active' ? lapsed : null;
+}
+
 async function handleGetBillingSummary(
   deps: RouteDeps,
   request: FastifyRequest,
@@ -263,10 +272,8 @@ async function handleGetBillingSummary(
       true,
     );
   }
-  const subscription = await deps.billingStore.getSubscription(
-    principal.userId,
-    new Date().toISOString(),
-  );
+  const subscription = await shownSubscription(deps.billingStore, principal.userId, new Date().toISOString());
+  const agreed = subscription?.autoRenew ? await deps.billingStore.getInvoice(subscription.parentInvoiceId) : null;
   const currentPlan = await deps.billingStore.getEffectivePlan(principal.userId, new Date().toISOString());
   const priceCurrency = accountCurrency(deps, request, principal, new Date().toISOString());
   return reply.send({
@@ -280,6 +287,14 @@ async function handleGetBillingSummary(
             currentPeriodEndsAt: subscription.currentPeriodEndsAt,
             nextChargeAt: subscription.nextChargeAt,
             autoRenew: subscription.autoRenew,
+            planId: subscription.planId,
+            // Сколько спишется: цена из согласия, а не из витрины.
+            renewalPrice: agreed
+              ? {
+                  priceCurrency: agreed.priceCurrency,
+                  priceMinor: renewalPriceMinor(subscription.planId, agreed.priceCurrency, agreed.priceMinor),
+                }
+              : null,
           }
         : null,
       // Цена для показа — в валюте аккаунта; `amountKopecks` остаётся рублёвой ценой тарифа.

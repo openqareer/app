@@ -7,7 +7,8 @@ import { paymentEffect, type PaidSubscriptionState } from './paidSubscription';
 import type { PaidPlanId } from './robokassaGateway';
 import type { InvoicePrice, PriceQuote } from './regionalPricing';
 import { LEGAL_PACK_VERSION_ID } from '../../shared/legalRegistry';
-import { TARIFF_PRICES, type PriceCurrency } from '../../shared/tariffPrices';
+import type { PriceCurrency } from '../../shared/tariffPrices';
+import { renewalPriceMinor } from './renewalPrice';
 import { countDialogsInMonth } from './consultationDialogs';
 import { ConsultationRepository } from './consultationRepository';
 import { AccountBoundBilling } from './accountBoundBilling';
@@ -117,6 +118,7 @@ interface ReminderRow {
   plan_id: PaidPlanId;
   period_end: string;
   price_currency: PriceCurrency;
+  agreed_minor: number;
 }
 
 export class SqliteBillingRepository {
@@ -380,12 +382,13 @@ export class SqliteBillingRepository {
       && (row.subscription_expires_at === null || row.subscription_expires_at > now);
   }
 
+  /** Отказ принимается, пока списание возможно, в том числе после конца оплаченного месяца. */
   cancelRenewal(userId: string, now: string): BillingSubscription | null {
     this.database.exec('BEGIN IMMEDIATE');
     try {
       const row = this.database.prepare(
         `SELECT * FROM billing_subscriptions
-         WHERE user_id = ? AND current_period_ends_at > ? AND status != 'expired'`,
+         WHERE user_id = ? AND status != 'expired' AND (current_period_ends_at > ? OR auto_renew = 1)`,
       ).get(userId, now) as SubscriptionRow | undefined;
       if (!row) { this.database.exec('COMMIT'); return null; }
       if (row.auto_renew === 1) {
@@ -402,8 +405,8 @@ export class SqliteBillingRepository {
         ).run(eventId, now, userId);
       }
       const updated = this.database.prepare(
-        `SELECT * FROM billing_subscriptions WHERE user_id = ? AND current_period_ends_at > ?`,
-      ).get(userId, now) as SubscriptionRow | undefined;
+        'SELECT * FROM billing_subscriptions WHERE user_id = ?',
+      ).get(userId) as SubscriptionRow | undefined;
       this.database.exec('COMMIT');
       return updated ? toSubscription(updated) : null;
     } catch (error) {
@@ -519,7 +522,7 @@ export class SqliteBillingRepository {
           planId: row.plan_id,
           periodEnd: row.period_end,
           currency: row.price_currency,
-          priceMinor: TARIFF_PRICES[row.plan_id][row.price_currency],
+          priceMinor: renewalPriceMinor(row.plan_id, row.price_currency, row.agreed_minor),
         });
       }
       this.database.exec('COMMIT');
@@ -721,10 +724,11 @@ function dueReminderRows(
   const verificationFilter = input.emailVerificationRequired ? 'AND v.verified_at IS NOT NULL' : '';
   return database.prepare(
     `SELECT s.user_id, users.email, users.timezone, users.username, users.interface_language, s.plan_id,
-            s.current_period_ends_at AS period_end, last.price_currency
+            s.current_period_ends_at AS period_end, agreed.price_currency,
+            COALESCE(agreed.price_minor, agreed.amount_kopecks) AS agreed_minor
      FROM billing_subscriptions AS s
      JOIN users ON users.id = s.user_id
-     JOIN billing_invoices AS last ON last.invoice_id = s.last_invoice_id
+     JOIN billing_invoices AS agreed ON agreed.invoice_id = s.parent_invoice_id
      ${verificationJoin}
      WHERE s.status = 'active' AND s.auto_renew = 1
        AND s.next_charge_at > ? AND s.next_charge_at <= ?

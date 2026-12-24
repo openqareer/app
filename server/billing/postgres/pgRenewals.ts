@@ -1,7 +1,8 @@
 import type { InterfaceLanguage } from '../../../shared/i18n/language';
 import type { PgPool } from '../../data/postgres/pgPool';
-import { type PriceCurrency, TARIFF_PRICES } from '../../../shared/tariffPrices';
+import type { PriceCurrency } from '../../../shared/tariffPrices';
 import type { ReminderClaim, ReminderOutcome } from '../billingStore';
+import { renewalPriceMinor } from '../renewalPrice';
 import type { PaidPlanId } from '../robokassaGateway';
 import type { BillingRenewalReminder, BillingSubscription } from '../sqliteBillingRepository';
 import { type SubscriptionRow, toSubscription } from './billingRows';
@@ -34,13 +35,14 @@ export async function listDueSubscriptions(
   return rows.map(toSubscription);
 }
 
+/** Отказ принимается, пока списание возможно, в том числе после конца оплаченного месяца. */
 export function cancelRenewal(pool: PgPool, userId: string, now: string): Promise<BillingSubscription | null> {
   return pool.transaction(async (tx) => {
     // Тот же порядок замков, что у оплаты: пользователь, потом подписка; иначе взаимная блокировка.
     await lockUser(tx, userId);
     const [row] = await tx.query<SubscriptionRow>(
       `SELECT * FROM billing_subscriptions
-       WHERE user_id = $1 AND current_period_ends_at > $2 AND status <> 'expired' FOR UPDATE`,
+       WHERE user_id = $1 AND status <> 'expired' AND (current_period_ends_at > $2 OR auto_renew = 1) FOR UPDATE`,
       [userId, now],
     );
     if (!row) return null;
@@ -68,6 +70,7 @@ interface ClaimedRow {
   plan_id: PaidPlanId;
   period_end: string;
   price_currency: PriceCurrency;
+  agreed_minor: number;
 }
 
 /**
@@ -82,10 +85,10 @@ export async function claimDueRenewalReminders(pool: PgPool, input: ReminderClai
   const rows = await pool.query<ClaimedRow>(
     `WITH due AS (
        SELECT s.user_id, users.email, users.timezone, users.username, users.interface_language, s.plan_id, s.current_period_ends_at AS period_end,
-         last.price_currency
+         agreed.price_currency, COALESCE(agreed.price_minor, agreed.amount_kopecks) AS agreed_minor
        FROM billing_subscriptions AS s
        JOIN users ON users.id = s.user_id
-       JOIN billing_invoices AS last ON last.invoice_id = s.last_invoice_id
+       JOIN billing_invoices AS agreed ON agreed.invoice_id = s.parent_invoice_id
        ${verification}
        WHERE s.status = 'active' AND s.auto_renew = 1
          AND s.next_charge_at > $1 AND s.next_charge_at <= $2
@@ -118,7 +121,7 @@ export async function claimDueRenewalReminders(pool: PgPool, input: ReminderClai
     planId: row.plan_id,
     periodEnd: row.period_end,
     currency: row.price_currency,
-    priceMinor: TARIFF_PRICES[row.plan_id][row.price_currency],
+    priceMinor: renewalPriceMinor(row.plan_id, row.price_currency, row.agreed_minor),
   }));
 }
 

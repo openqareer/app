@@ -1,9 +1,10 @@
 import type { InterfaceLanguage } from '../../shared/i18n/language';
 import type { BillingStore } from './billingStore';
-import type { BillingSubscription } from './sqliteBillingRepository';
-import type { RobokassaGateway } from './robokassaGateway';
+import type { BillingInvoice, BillingSubscription } from './sqliteBillingRepository';
+import type { BillingRecurringChargeInput, RobokassaGateway } from './robokassaGateway';
 import type { PriceQuote } from './regionalPricing';
 import { TARIFF_PRICES, type PriceCurrency } from '../../shared/tariffPrices';
+import { renewalPriceMinor } from './renewalPrice';
 
 export interface RenewalReminderSenderInput {
   readonly email: string;
@@ -27,7 +28,14 @@ interface RenewalRunInput {
   /** Сверка нашла оплату, которой подписка уже не ждала: сообщить владельцу. */
   onSecondPayment?: (invoiceId: number) => void;
   /** Сумма списания на дату; `null` — курса нет, списание ждёт. Без неё — рублёвая цена тарифа. */
-  quote?: (planId: BillingSubscription['planId'], currency: PriceCurrency, now: string) => PriceQuote | null;
+  quote?: (
+    planId: BillingSubscription['planId'],
+    currency: PriceCurrency,
+    now: string,
+    priceMinor: number,
+  ) => PriceQuote | null;
+  /** Почта для чека за списание; `null` — подтверждённой почты нет. */
+  receiptEmail?: (userId: string) => Promise<string | null>;
 }
 
 /** Долларовое списание ждёт курс, но не бесконечно: позже этого деньги молча не снимаем. */
@@ -168,11 +176,30 @@ async function renewalPrice(
   subscription: BillingSubscription,
   now: string,
 ): Promise<PriceQuote | null> {
-  const currency = (await repository.getInvoice(subscription.lastInvoiceId))?.priceCurrency ?? 'RUB';
-  if (quote) return quote(subscription.planId, currency, now);
+  // Цену и валюту человек согласовал в первом счёте.
+  const agreed = await repository.getInvoice(subscription.parentInvoiceId);
+  const currency = agreed?.priceCurrency ?? 'RUB';
+  const priceMinor = agreed
+    ? renewalPriceMinor(subscription.planId, currency, agreed.priceMinor)
+    : TARIFF_PRICES[subscription.planId].RUB;
+  if (quote) return quote(subscription.planId, currency, now, priceMinor);
   if (currency !== 'RUB') return null;
-  const priceMinor = TARIFF_PRICES[subscription.planId].RUB;
   return { currency, priceMinor, amountKopecks: priceMinor, fxRate: null, fxRateDate: null };
+}
+
+function chargeOf(
+  subscription: BillingSubscription,
+  invoice: BillingInvoice,
+  userEmail: string | null,
+): BillingRecurringChargeInput {
+  return {
+    invoiceId: invoice.invoiceId,
+    previousInvoiceId: subscription.parentInvoiceId,
+    userId: subscription.userId,
+    userEmail,
+    planId: subscription.planId,
+    amountKopecks: invoice.amountKopecks,
+  };
 }
 
 async function startOneRenewal(
@@ -183,6 +210,7 @@ async function startOneRenewal(
   const { repository, gateway } = input;
   const price = await renewalPrice(input, subscription, now);
   if (!price) return 'skipped';
+  const userEmail = (await input.receiptEmail?.(subscription.userId)) ?? null;
   const reserved = await repository.reserveRenewal({
     userId: subscription.userId,
     planId: subscription.planId,
@@ -195,13 +223,7 @@ async function startOneRenewal(
   });
   if (reserved.kind !== 'created') return 'skipped';
   try {
-    const response = await gateway.createRecurringCharge({
-      invoiceId: reserved.invoice.invoiceId,
-      previousInvoiceId: subscription.parentInvoiceId,
-      userId: subscription.userId,
-      planId: subscription.planId,
-      amountKopecks: reserved.invoice.amountKopecks,
-    });
+    const response = await gateway.createRecurringCharge(chargeOf(subscription, reserved.invoice, userEmail));
     if (!response.accepted) {
       await repository.markRenewalFailed(
         reserved.invoice.invoiceId, 'provider_rejected', new Date().toISOString(),
