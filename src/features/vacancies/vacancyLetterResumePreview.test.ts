@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as letterApi from './vacancyLetterApi';
 import * as versionsApi from '../resume/resumeVersionsApi';
-import * as resumeApi from '../resume/resumeApi';
 import * as resumeExport from '../resume/resumeExport';
 import { loadLetterResumePreview } from './vacancyLetterResumePreview';
 
@@ -48,16 +47,40 @@ describe('loadLetterResumePreview (B631)', () => {
       ready: true,
       versionId: null,
     });
-    vi.spyOn(resumeApi, 'getResumeStudio').mockResolvedValue({
-      draft: null,
-      projection: { master: {} },
-    } as never);
+    const read = vi
+      .spyOn(letterApi, 'readGeneralResume')
+      .mockResolvedValue({ document: {}, digest: 'x', changed: false } as never);
     vi.spyOn(resumeExport, 'formatResumeAsAtsText').mockReturnValue('общее');
     await expect(loadLetterResumePreview('cluster-1', null)).resolves.toMatchObject({
       kind: 'master',
       title: 'Резюме',
       text: 'общее',
+      choice: { digest: 'x' },
     });
+    expect(read).toHaveBeenCalledWith('cluster-1', 'current', undefined);
+  });
+
+  const general = { kind: 'master', versionId: null, documentId: 'd', snapshotAt: '' } as const;
+
+  it('после одобрения общее резюме — его снимок, а не текущее в профиле', async () => {
+    const prepare = vi.spyOn(letterApi, 'prepareVacancyLetterResume');
+    const read = vi
+      .spyOn(letterApi, 'readGeneralResume')
+      .mockResolvedValue({ document: {}, digest: 'x', changed: true } as never);
+    vi.spyOn(resumeExport, 'formatResumeAsAtsText').mockReturnValue('снимок');
+    await expect(loadLetterResumePreview('cluster-1', general)).resolves.toMatchObject({
+      text: 'снимок',
+    });
+    expect(read).toHaveBeenCalledWith('cluster-1', 'approved', undefined);
+    expect(prepare).not.toHaveBeenCalled();
+  });
+
+  it('снимок не читается: ошибка, а не текущее резюме', async () => {
+    const prepare = vi.spyOn(letterApi, 'prepareVacancyLetterResume');
+    const read = vi.spyOn(letterApi, 'readGeneralResume').mockRejectedValue(new Error('404'));
+    await expect(loadLetterResumePreview('cluster-1', general)).rejects.toThrow('404');
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(prepare).not.toHaveBeenCalled();
   });
 
   it('says there is no resume when the profile has no work experience', async () => {

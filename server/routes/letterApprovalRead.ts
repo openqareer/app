@@ -12,7 +12,7 @@ import { wasSent } from '../../shared/applicationSent';
 import { withoutResidence } from '../domain/letterResidence';
 import type { RouteDeps } from './deps';
 import { authenticateCandidate } from './helpers';
-import { attachedVersion } from './letterApprovalResume';
+import { attachedGeneral, attachedVersion, resumeForApp } from './letterApprovalResume';
 import { letterVacancyTexts, type LetterDraftDeps } from './letterDraftRoutes';
 
 /** Имя файла снимка одобренного письма: `approved-letter-<approvalId>.json`. */
@@ -100,7 +100,7 @@ function toApproval(
     approvedAt: snapshot.approvedAt,
     status: 'approved',
     sent: false,
-    resume: shownResume(deps, candidateId, snapshot.applicationId, snapshot.resume ?? null),
+    resume: resumeForApp(shownResume(deps, candidateId, snapshot.applicationId, snapshot.resume)),
     subject: snapshot.subject ?? null,
     body: snapshot.body,
     variantId: snapshot.variantId ?? null,
@@ -146,11 +146,13 @@ function shownResume(
   deps: RouteDeps,
   candidateId: string,
   applicationId: string,
-  approved: StoredLetterApproval['resume'],
+  approved: StoredLetterApproval['resume'] | undefined,
 ): StoredLetterApproval['resume'] {
-  if (approved?.kind !== 'targeted') return approved;
-  const attached = attachedVersion(deps, candidateId, applicationId);
-  return attached && attached.versionId !== approved.versionId ? attached : approved;
+  // Своё резюме кандидата вместо снимка остаётся.
+  if (approved?.kind === 'general') return approved;
+  const version = attachedVersion(deps, candidateId, applicationId);
+  if (version) return version.versionId === approved?.versionId ? approved : version;
+  return attachedGeneral(deps, candidateId, applicationId) ?? approved ?? null;
 }
 
 function freshnessOf(
