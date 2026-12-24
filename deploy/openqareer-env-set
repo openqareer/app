@@ -51,6 +51,14 @@ readonly ALLOWED_KEYS=(
   OPENQAREER_LINK_REVIEW_DAILY_USD
   OPENQAREER_MATCH_MODE
   OPENQAREER_MATCH_ROW_MOVE
+  OPENQAREER_PLATFORM_EURES
+  OPENQAREER_PLATFORM_EURES_MAX
+  OPENQAREER_PLATFORM_JOBBANKCA
+  OPENQAREER_PLATFORM_JOBBANKCA_MAX
+  OPENQAREER_PLATFORM_JOBTECH
+  OPENQAREER_PLATFORM_JOBTECH_MAX
+  OPENQAREER_PLATFORM_TRUDVSEM
+  OPENQAREER_PLATFORM_TRUDVSEM_MAX
   OPENQAREER_POOL_COMPACT
   OPENQAREER_POOL_REPACK
   OPENQAREER_POOL_REWRITE_UNCHANGED
@@ -151,6 +159,10 @@ readonly REREAD_PATTERN='^(off|20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01
 # Порция досок «всё старше 180 дней» за такт (B911); 0 — выключена.
 readonly AGED_KEY='^OPENQAREER_AGED_BOARDS_PER_TICK$'
 readonly AGED_PATTERN='^([0-9]|[1-9][0-9]|100)$'
+# Площадки-источники (B886): выключатель и потолок карточек.
+readonly PLATFORM_KEY='^OPENQAREER_PLATFORM_[A-Z]+$'
+readonly PLATFORM_CAP_KEY='^OPENQAREER_PLATFORM_[A-Z]+_MAX$'
+readonly PLATFORM_CAP_PATTERN='^[1-9][0-9]{0,6}$'
 # Приём оплаты (B875): значения того же вида, что принимает server/config.ts.
 # Тестового режима и тестовых паролей в списке нет: на прод они не попадают.
 readonly ROBOKASSA_KEY='^OPENQAREER_ROBOKASSA_'
@@ -208,7 +220,9 @@ while IFS= read -r line || [[ -n "$line" ]]; do
     [[ "$value" =~ $CLOSE_DEAD_CARDS_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $MATCH_ROW_MOVE_KEY ]]; then
     [[ "$value" =~ $MATCH_ROW_MOVE_PATTERN ]] || fail "value for $key has an unexpected shape"
-  elif [[ "$key" =~ $TEXT_FILL_KEY || "$key" =~ $SOURCE_QUEUE_KEY ]]; then
+  elif [[ "$key" =~ $PLATFORM_CAP_KEY ]]; then
+    [[ "$value" =~ $PLATFORM_CAP_PATTERN ]] || fail "value for $key has an unexpected shape"
+  elif [[ "$key" =~ $TEXT_FILL_KEY || "$key" =~ $SOURCE_QUEUE_KEY || "$key" =~ $PLATFORM_KEY ]]; then
     [[ "$value" =~ $TEXT_FILL_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $TEXT_FILL_TICK_KEY ]]; then
     [[ "$value" =~ $TEXT_FILL_TICK_PATTERN ]] || fail "value for $key has an unexpected shape"

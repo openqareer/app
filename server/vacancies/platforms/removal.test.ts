@@ -91,7 +91,7 @@ describe('уборка по возрасту не трогает площадк�
   const seen = new Date(Date.now() - 45 * DAY).toISOString();
   const published = new Date(Date.now() - 200 * DAY).toISOString();
   const oldest = new Date(Date.now() - 30 * DAY).toISOString();
-  const sources = [SOURCE, 'src-fh-eures', 'src-fh-greenhouse-acme'];
+  const sources = [SOURCE, 'src-fh-jobbankca', 'src-fh-greenhouse-acme'];
 
   it.each([
     ['sqlite', () => new SqliteVacancyPoolStore({ databasePath: join(directory, 'aged.sqlite') })],
