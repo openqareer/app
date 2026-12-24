@@ -150,7 +150,7 @@ import {
   pickWave,
   type ChannelTier,
 } from './syncWave';
-import { emptyReading, noteEmptyReading } from './emptyReading';
+import { countsMayBeStale, emptyReading, noteEmptyReading } from './emptyReading';
 import { tallyStaleReasons, type StaleTally } from './staleReasons';
 import {
   WorkdayDescriptionBackfill,
@@ -840,7 +840,8 @@ export class MultiSourceVacancyEngine {
       // expire, so the admin kept showing 41 271 for an empty slice
       // (2026-11-03). One indexed point count per such source, not per start.
       delete source.countsPending;
-      if (state.lastStatus !== 'healthy' && state.itemsFoundTotal > 0) this.recountSlice(source);
+      // B886: пустых чтений бывают сотни, а запусков 2–3 в час: их числа уже посчитаны.
+      if (countsMayBeStale(state) && state.itemsFoundTotal > 0) this.recountSlice(source);
       source.syncRequestedAt = state.syncRequestedAt;
       source.syncStartedAt = state.syncStartedAt;
       if (state.observations) {
