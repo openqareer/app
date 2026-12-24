@@ -27,12 +27,12 @@ export const DE_LEBENSLAUF_ATS: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-17',
-  updatedAt: '2026-12-17',
+  updatedAt: '2026-12-24',
   primaryAction: {
-    label: 'Lebenslauf auf eine Stelle zuschneiden',
-    href: '/signup',
-    note: 'Die Fassung entsteht aus Angaben in Ihrem Lebenslauf. Eine Auswahl durch System oder Mensch wird nicht versprochen.',
-    signedIn: true,
+    label: 'Lebenslauf auf ATS prüfen',
+    href: '/de/tools/resume',
+    note: 'Ohne Registrierung: Der Editor prüft Aufbau, Datumsangaben und Format für ATS und vergleicht den Lebenslauf mit einer Anzeige.',
+    signedIn: false,
   },
   sections: [
     {
@@ -103,7 +103,7 @@ export const DE_LEBENSLAUF_ATS: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Für ihre genauen Prozentzahlen nennen Vorlagenanbieter selten eine Studie. Jedes Unternehmen stellt sein System anders ein. Versteckter weißer Text mit Schlagwörtern kann nach dem Einlesen sichtbar werden und dann schaden.',
+          text: 'Anbieter von Vorlagen nennen gern genaue Prozentzahlen, aber selten eine Studie dazu. Jedes Unternehmen stellt sein System anders ein. Versteckter weißer Text mit Schlagwörtern kann nach dem Einlesen sichtbar werden und dann schaden.',
         },
       ],
     },
