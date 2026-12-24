@@ -10,7 +10,6 @@ import { conditionsMarketCount, finishMatchedVacanciesYielding } from './matched
 import { readRoleContext, readTargetLevel, type RoleContext } from './vacancyRoleContext';
 import { levelGateSteps } from './matchedVacancyList';
 import { runStepsYielding } from '../vacancies/yieldingSteps';
-import { refreshCampaignRolesInBackground } from '../vacancies/rebuildCampaignRoles';
 
 export interface CareerRolesRead {
   readonly context: RoleContext;
@@ -27,9 +26,6 @@ export async function readCareerRoleContext(
   request: FastifyRequest,
   candidateId: string,
 ): Promise<CareerRolesRead | null> {
-  refreshCampaignRolesInBackground(deps, candidateId, (fields, message) =>
-    request.log.info(fields, message),
-  );
   const context = await readRoleContext(deps, request, candidateId);
   if (!context) return null;
   const campaign = readCampaign(deps.candidateStore, candidateId);

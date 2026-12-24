@@ -38,6 +38,27 @@ describe('B941: уровень названной роли проверяет к
     },
   );
 
+  it('VP of AI в списке не заменяет ступень head', () => {
+    expect(titles({ named: [role('AI Consultant'), role('VP of AI')] })).toContain(
+      'Head of AI / ML',
+    );
+  });
+
+  it.each([
+    [
+      ['HR Director', 'Recruiter'],
+      ['Head of AI / ML', 'Head of IT Operations'],
+    ],
+    [
+      ['CFO', 'Financial Controller'],
+      ['Head of AI / ML', 'Head of Engineering'],
+    ],
+  ])('профилю %j чужие направления не добавляются', (named, foreign) => {
+    const result = titles({ named: named.map((title) => role(title)) });
+
+    for (const title of foreign) expect(result).not.toContain(title);
+  });
+
   it('специалисту руководящая роль не добавляется', () => {
     expect(titles({ named: [role('AI Consultant')], level: 'ic' })).toEqual(['AI Consultant']);
   });

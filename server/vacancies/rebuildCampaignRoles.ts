@@ -100,27 +100,3 @@ export async function rebuildCampaignRoles(
   options.log?.({ builtBy: auto.model, roles: auto.roles.length }, 'campaign-roles-rebuilt');
   deps.matchedPoolPrecompute?.refreshCampaign?.(candidateId);
 }
-
-const refreshing = new WeakMap<object, Set<string>>();
-
-/**
- * B941: роли пересматриваются после изменения профиля, а не только при загрузке резюме и запуске
- * сервера. Чтение списка ролей запускает пересборку в фоне; при тех же фактах она ничего не делает,
- * а вторая, пока идёт первая, не начинается.
- */
-export function refreshCampaignRolesInBackground(
-  deps: Parameters<typeof rebuildCampaignRoles>[0],
-  candidateId: string,
-  log: CampaignRoleLog,
-): void {
-  const running = refreshing.get(deps.candidateStore) ?? new Set<string>();
-  refreshing.set(deps.candidateStore, running);
-  if (running.has(candidateId)) return;
-  running.add(candidateId);
-  void rebuildCampaignRoles(deps, candidateId, { log })
-    .catch((error: unknown) => {
-      const errorName = error instanceof Error ? error.name : 'UnknownError';
-      log({ errorName }, 'campaign-roles-refresh-failed');
-    })
-    .finally(() => running.delete(candidateId));
-}

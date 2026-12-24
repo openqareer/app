@@ -12,8 +12,9 @@ const MAX_ADDED_ROLES = 3;
 /** `resumeImport` называет место работы `<префикс>-exp-<n>`. */
 const IMPORTED_POSITION_ID = /-exp-\d+$/u;
 
-const isLeading = (title: string): boolean =>
-  (rulesParse(title).levelRank ?? LEVEL_RANK.ic) >= LEVEL_RANK.head;
+const rankOf = (title: string): number => rulesParse(title).levelRank ?? LEVEL_RANK.ic;
+const isLeading = (title: string): boolean => rankOf(title) >= LEVEL_RANK.head;
+const isHead = (title: string): boolean => rankOf(title) === LEVEL_RANK.head;
 
 /**
  * Инструкция подбора ролей просит руководящую роль по направлению, а модель руководителю называла
@@ -28,13 +29,14 @@ export function withLeadershipRoles(input: {
 }): NamedRole[] {
   const { named, candidateLevel } = input;
   if (!candidateLevel || LEVEL_RANK[candidateLevel] < LEVEL_RANK.head) return [...named];
+  // Именно ступень head: «VP of AI» в списке не заменяет кандидату Head of AI.
   const covered = new Set(
     [...input.chosenTitles, ...named.map((role) => role.title)]
-      .filter(isLeading)
+      .filter(isHead)
       .flatMap(careerRoleFunctions),
   );
   const added: NamedRole[] = [];
-  for (const role of named) {
+  for (const role of named.filter((item) => !isLeading(item.title))) {
     const [code] = careerRoleFunctions(role.title);
     if (!code || covered.has(code) || role.evidenceRefs.length === 0) continue;
     const head = ontology.rolesById.get(`${code}.head`);
