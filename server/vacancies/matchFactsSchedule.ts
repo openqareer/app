@@ -5,6 +5,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { backfillMatchFactsBatch, ensureMatchFacts, isMatchFactsReady } from './matchFactsTable';
 import { freeSpaceCritical } from './diskGuard';
+import { walPressureHigh } from '../maintenance/walPressure';
 
 interface FactsLog {
   info(details: Record<string, unknown>, message: string): void;
@@ -34,7 +35,7 @@ export function scheduleMatchFacts(database: DatabaseSync, log: FactsLog): () =>
         return;
       }
       // B878: производная таблица на полном диске не строится.
-      if (freeSpaceCritical(database)) return next(RETRY_MS);
+      if (freeSpaceCritical(database) || walPressureHigh()) return next(RETRY_MS);
       if (!prepared) {
         ensureMatchFacts(database);
         prepared = true;

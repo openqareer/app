@@ -27,8 +27,8 @@ const INDEX: CatalogSearchIndex = {
 };
 
 const VARIANTS = [
-  { name: 'русская страница', language: 'ru', script: 10, base: '/vacancies' },
-  { name: 'другой язык', language: 'fr', script: 11, base: '/fr/vacancies' },
+  { name: 'русская страница', language: 'ru', script: 12, base: '/vacancies' },
+  { name: 'другой язык', language: 'fr', script: 13, base: '/fr/vacancies' },
 ] as const;
 
 type Variant = (typeof VARIANTS)[number];
@@ -38,8 +38,8 @@ interface Network {
   readonly moved?: readonly string[];
   /** Ответ «куда вести» не приходит; `down` — сервер недоступен. */
   readonly resolve?: 'hang' | 'down';
-  /** Список подсказок грузится бесконечно или не грузится вовсе. */
-  readonly index?: 'hang' | 'down';
+  /** Список подсказок грузится бесконечно, не грузится вовсе или приходит по сигналу. */
+  readonly index?: 'hang' | 'down' | Promise<void>;
   /** Свой список подсказок вместо общего. */
   readonly data?: typeof INDEX;
 }
@@ -72,6 +72,7 @@ async function mount(variant: Variant, state: SearchState = {}, network: Network
     }
     if (network.index === 'hang') return never();
     if (network.index === 'down') throw new Error('offline');
+    await network.index;
     return { json: async () => data };
   });
   const source = readFileSync(
@@ -125,6 +126,19 @@ describe.each(VARIANTS)('поиск каталога: $name', (variant) => {
       }
     },
   );
+
+  it('подсказки, пришедшие после ухода из поля, его список не открывают', async () => {
+    let arrive!: () => void;
+    const index = new Promise<void>((done) => (arrive = done));
+    const page = await mount(variant, {}, { index });
+    page.type('role', 'analista');
+    page.type('city', 'Par');
+    await page.settle();
+    arrive();
+    await page.settle();
+    expect(page.options('role')).toEqual([]);
+    expect(page.options('city')).not.toEqual([]);
+  });
 
   it('без города поиск по названию идёт по всему каталогу языка', async () => {
     const page = await mount(variant);

@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LONG_YIELDS_MS, openHeavyLane, resetHeavyLaneForTest, type HeavyKind } from './heavyLane';
 import { schedulePersistedJob } from './persistedJobSchedule';
+import { createWalPressure, resetWalPressureForTest } from './walPressure';
 
 // B916: тяжёлые задания читают диск по очереди; вместе они растягивались дольше окна между выкатками.
 const MINUTE = 60_000;
@@ -15,6 +16,7 @@ beforeEach(() => {
 afterEach(() => {
   for (const stop of stops.splice(0)) stop();
   resetHeavyLaneForTest();
+  resetWalPressureForTest();
   vi.useRealTimers();
 });
 
@@ -63,6 +65,19 @@ function world(database = freshDatabase()) {
 }
 
 describe('очередь тяжёлых заданий', () => {
+  it('B878: WAL выше предела — новое задание ждёт и стартует само, когда WAL сброшен', async () => {
+    const wal = createWalPressure({ limitMb: 2_048, log: { info: vi.fn(), warn: vi.fn() } });
+    openHeavyLane(2 * MINUTE);
+    const w = world();
+    w.job('landing', 'short', 37);
+    wal.note(3_000);
+    await vi.advanceTimersByTimeAsync(20 * MINUTE);
+    expect(w.started).toEqual([]);
+    wal.note(0);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(w.started).toEqual(['landing']);
+  });
+
   it('короткое обрывается перезапуском три раза подряд — длинное всё равно стартует', async () => {
     for (let restart = 0; restart < 3; restart += 1) {
       openHeavyLane(2 * MINUTE);
