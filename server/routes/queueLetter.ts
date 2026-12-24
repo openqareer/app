@@ -1,6 +1,6 @@
 import type { StoredManualApply } from '../candidate/sqliteManualApplyRepository';
 import { letterFactSource } from '../domain/letterFreshness';
-import { latestLetterApproval, storedDraft } from './letterApprovalRead';
+import { latestLetterApprovals, storedDraft } from './letterApprovalRead';
 import type { LetterDraftDeps } from './letterDraftRoutes';
 import { isCurrentLetter, readReadyLetter, readyLetterKey, type LetterCheck, type ReadyLetterDeps } from './readyLetter';
 
@@ -22,10 +22,9 @@ export function queueLetterReader(
   checkOf: (vacancyId: string) => LetterCheck,
 ): QueueLetterReader {
   const facts = letterFactSource(deps.candidateStore.getSnapshot(candidateId));
+  const approvals = latestLetterApprovals(deps, candidateId, facts);
   return ({ vacancyId, letter, pitch }) => {
-    const chosen =
-      latestLetterApproval(deps, candidateId, vacancyId, facts) ??
-      storedDraft(deps, candidateId, vacancyId, facts);
+    const chosen = approvals.get(vacancyId) ?? storedDraft(deps, candidateId, vacancyId, facts);
     if (chosen) return chosen.factsChanged ? null : chosen.body;
     const check = checkOf(vacancyId);
     const shown = letterText(readReadyLetter(deps, candidateId, readyLetterKey(vacancyId, {}), check));

@@ -41,10 +41,19 @@ describe('основа письма (B952)', () => {
     expect(basisHolds(basisOf(letter), now)).toBe(false);
   });
 
-  it('английское письмо держится на месте с русским названием', () => {
+  it('английское письмо по русскому профилю: слова не сверить, поэтому основа — все прежние факты и условия', () => {
     const basis = basisOf('At Energoservis I led operations.');
-    expect(basisHolds(basis, source([GROWTH, OTHER]))).toBe(false);
-    expect(basisHolds(basis, source([PLACE]))).toBe(true);
+    expect(basisHolds(basis, source([...profile, 'Новый факт']))).toBe(true);
+    expect(basisHolds(basis, source([GROWTH, OTHER, 'Веду переговоры']))).toBe(false);
+    expect(basisHolds(basis, source([PLACE, GROWTH, 'Веду переговоры']))).toBe(false);
+    expect(basisHolds(basis, source(profile, { conditions: ['Москва'] }))).toBe(false);
+  });
+
+  it('условие в другой форме слова — тоже основа', () => {
+    const ready = source(profile, { conditions: ['Готов к переезду'] });
+    const basis = letterBasis(ready, { body: 'Рассмотрю переезд.', usedEvidenceIds: [] }, []);
+    expect(basisHolds(basis, ready)).toBe(true);
+    expect(basisHolds(basis, source(profile, { conditions: [] }))).toBe(false);
   });
 
   it('пересказанный без чисел факт и факт, на который письмо ссылается, тоже основа', () => {

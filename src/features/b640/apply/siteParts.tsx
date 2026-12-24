@@ -12,7 +12,7 @@ import { MarkSent, SiteWhere, SkipRow, type SiteSent } from './wide/WideApply';
 export function useSiteParts(
   sent: SiteSent | null,
   questionnaire: QuestionnaireState,
-  resume: Pick<ShownResume, 'attached' | 'gate'>,
+  resume: Pick<ShownResume, 'attached' | 'gate' | 'retry'>,
 ) {
   const closing = useClosing(sent?.vacancyId ?? '');
   if (!sent) return {};

@@ -205,8 +205,19 @@ function ManualSendBody({
 
 /** Уходит только одобренная версия резюме (B785). */
 function SendBody(props: BodyProps) {
-  const { gate } = props.resume;
+  const { gate, retry } = props.resume;
   if (gate === 'checking') return <LoadingApply />;
+  // На hh.ru уходит резюме hh.ru: наше там не нужно.
+  if (gate === 'failed' && !hhVacancyIdFromUrl(props.head.url ?? '')) {
+    return (
+      <>
+        <div className="col">
+          <LoadFailed text={t('Резюме не собралось.')} onRetry={retry} />
+        </div>
+        <div className="col" />
+      </>
+    );
+  }
   if (gate === 'changed') {
     return (
       <>

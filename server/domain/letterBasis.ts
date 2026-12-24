@@ -51,6 +51,22 @@ function retells(letter: ReadonlySet<string>, line: string): boolean {
   return common >= MIN_COMMON_WORDS && common / own.length >= MIN_COMMON_SHARE;
 }
 
+const isCyrillic = (text: string): boolean =>
+  (text.match(/\p{Script=Cyrillic}/gu) ?? []).length > (text.match(/\p{Script=Latin}/gu) ?? []).length;
+
+/** Письмо на другом языке, чем строка: по словам их не сверить, поэтому строка считается его основой. */
+const isTranslated = (body: string, line: string): boolean =>
+  /\p{L}/u.test(line) && isCyrillic(body) !== isCyrillic(line);
+
+/** Условие в письме может стоять в другой форме: «готов к переезду» — «готова переехать». */
+function namesCondition(body: string, words: ReadonlySet<string>, condition: string): boolean {
+  return (
+    isTranslated(body, condition) ||
+    body.includes(condition.toLocaleLowerCase('ru-RU')) ||
+    [...stems(condition)].some((stem) => words.has(stem))
+  );
+}
+
 /** Строка места работы «## Должность | Компания | …», которое письмо называет. */
 function namesPlace(body: string, line: string): boolean {
   const [title, employer] = line.slice(3).split(' | ');
@@ -68,14 +84,14 @@ export function letterBasis(
   const used = source.lines.filter((line) =>
     line.startsWith('## ')
       ? namesPlace(body, line) || namesPlace(body, withLatinEmployerNames(line, latin))
-      : sharesQuantity(letter.body, line, vacancyTexts) || retells(words, line),
+      : isTranslated(body, line) || sharesQuantity(letter.body, line, vacancyTexts) || retells(words, line),
   );
   const cited = letter.usedEvidenceIds.flatMap((id) => source.statements.get(id) ?? []);
   return {
     name: source.name,
     vacancy: source.vacancy,
     conditions: source.conditions
-      .filter((condition) => body.includes(condition.toLocaleLowerCase('ru-RU')))
+      .filter((condition) => namesCondition(body, words, condition))
       .map(sourceHash),
     lines: [...new Set([...used, ...cited].map(lineKey))],
   };

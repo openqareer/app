@@ -9,7 +9,7 @@ import {
   type LetterSource,
 } from '../domain/letterBasis';
 import { letterFactSource } from '../domain/letterFreshness';
-import { unbackedLetterNumbers } from '../domain/letterModelGate';
+import { unbackedLetterNumbers, unbackedLetterTransitions } from '../domain/letterModelGate';
 import { letterEmployerNames } from '../domain/letterProfile';
 import { EMPTY_RESUME_DRAFT } from '../domain/resumeDraft';
 import { filterUsablePitchFacts } from '../domain/vacancyPitchService';
@@ -90,7 +90,7 @@ export function letterSource(
 
 /**
  * Письмо ещё верно (B952): то, на чём оно стоит, в профиле и вакансии не изменилось. У писем до этого
- * правила основы нет: у них сверяются факты, на которые они ссылаются, и числа.
+ * правила основы нет: у них сверяются факты, на которые они ссылаются, числа и переходы «с X до Y».
  */
 export function letterHolds(
   letter: object,
@@ -100,9 +100,11 @@ export function letterHolds(
   const data = letter as LetterData;
   if (data.sourceMark === source.mark) return true;
   if (data.basis) return basisHolds(data.basis, source);
+  const body = data.emailPitch?.body ?? '';
   return (
     (data.usedEvidenceIds ?? []).every((id) => source.statements.has(id)) &&
-    unbackedLetterNumbers(data.emailPitch?.body ?? '', source.lines, vacancyTexts).length === 0
+    unbackedLetterNumbers(body, source.lines, vacancyTexts).length === 0 &&
+    unbackedLetterTransitions(body, source.lines, vacancyTexts).length === 0
   );
 }
 

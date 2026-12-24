@@ -73,11 +73,11 @@ function readSnapshot(deps: RouteDeps, candidateId: string, document: StoredCand
   }
 }
 
-/** Одобрения вакансии от свежего к старому. Заявка удалена — одобрения нет. */
-function* vacancyApprovals(deps: RouteDeps, candidateId: string, vacancyId: string) {
+/** Одобрения от свежего к старому. Заявка удалена — одобрения нет. */
+function* recentApprovals(deps: RouteDeps, candidateId: string, vacancyId?: string) {
   for (const document of recentApprovalDocuments(deps, candidateId)) {
     const snapshot = readSnapshot(deps, candidateId, document);
-    if (!snapshot || snapshot.vacancyId !== vacancyId) continue;
+    if (!snapshot || (vacancyId && snapshot.vacancyId !== vacancyId)) continue;
     const application = deps.candidateStore.getApplication(candidateId, snapshot.applicationId);
     if (!application) continue;
     // B946: ушедшее письмо остаётся тем, что получил работодатель.
@@ -86,7 +86,7 @@ function* vacancyApprovals(deps: RouteDeps, candidateId: string, vacancyId: stri
   }
 }
 
-type VacancyApproval = ReturnType<typeof vacancyApprovals> extends Generator<infer T> ? T : never;
+type VacancyApproval = ReturnType<typeof recentApprovals> extends Generator<infer T> ? T : never;
 
 function toApproval(
   deps: RouteDeps,
@@ -120,8 +120,19 @@ export function latestLetterApproval(
   vacancyId: string,
   source: LetterFactSource,
 ): StoredLetterApproval | null {
-  const [found] = vacancyApprovals(deps, candidateId, vacancyId);
+  const [found] = recentApprovals(deps, candidateId, vacancyId);
   return found ? toApproval(deps, candidateId, found, source) : null;
+}
+
+/** Последнее одобренное письмо каждой вакансии: для списка снимки читаются один раз. */
+export function latestLetterApprovals(
+  deps: RouteDeps,
+  candidateId: string,
+  source: LetterFactSource,
+): ReadonlyMap<string, StoredLetterApproval> {
+  const found = [...recentApprovals(deps, candidateId)].reverse();
+  const newest = new Map(found.map((approval) => [approval.snapshot.vacancyId, approval]));
+  return new Map([...newest].map(([id, approval]) => [id, toApproval(deps, candidateId, approval, source)]));
 }
 
 /** B843: самое свежее одобрение вакансии, текст которого отличается от последнего. */
@@ -132,7 +143,7 @@ function previousLetterApproval(
   source: LetterFactSource,
 ): (StoredLetterApproval & { readonly recipient: unknown }) | null {
   let latestBody: string | null = null;
-  for (const found of vacancyApprovals(deps, candidateId, vacancyId)) {
+  for (const found of recentApprovals(deps, candidateId, vacancyId)) {
     latestBody ??= found.snapshot.body;
     if (found.snapshot.body === latestBody) continue;
     // Возврат одобряет этот текст заново: адресат берётся из того же снимка.

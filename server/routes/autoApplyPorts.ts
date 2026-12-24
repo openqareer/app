@@ -19,6 +19,7 @@ import type {
 import { SqliteHhRaiseRepository } from '../candidate/sqliteHhRaiseRepository';
 import { SqliteHhSessionRepository } from '../candidate/sqliteHhSessionRepository';
 import { SqliteResumeEditChoicesRepository } from '../candidate/sqliteResumeEditChoicesRepository';
+import { letterFactSource, letterFreshness } from '../domain/letterFreshness';
 import { resolvePoolVacancyCluster } from '../vacancies/poolVacancyCluster';
 import { resolveVacancyApplyTarget } from '../vacancies/vacancyApplyTarget';
 import { sameVacancyTitle } from '../vacancies/vacancyIdentity';
@@ -26,6 +27,7 @@ import { autoApplyResume } from './autoApplyResume';
 import { hhSessionExpiry } from './b640HhSessionState';
 import type { RouteDeps } from './deps';
 import { billingFor, storedPlan } from './helpers';
+import { letterVacancyTexts } from './letterDraftRoutes';
 import { resumesForVacancy } from './hhVacancyResume';
 
 const QUOTA = 'auto_applications';
@@ -113,6 +115,11 @@ export function createAutoApplyPorts(
     hh,
     plan: (candidateId) => planOf(deps, candidateId),
     refund: (candidateId, unitKey) => void deps.billingRepository?.releaseQuota(candidateId, QUOTA, unitKey),
+    isLetterTrue: ({ candidateId, payload }) => {
+      const facts = letterFactSource(deps.candidateStore.getSnapshot(candidateId));
+      const texts = letterVacancyTexts(deps, payload.clusterId);
+      return !letterFreshness(facts, payload.letterText, texts, null).factsChanged;
+    },
     hasMandate: (candidateId) => hasAutoApplyMandate(deps.capabilityConsentStore, candidateId),
     isSignedOut: (candidateId) => hhSessionExpiry(raise, hh, candidateId).expired,
     applications: (candidateId) => deps.candidateStore.listApplications(candidateId),
