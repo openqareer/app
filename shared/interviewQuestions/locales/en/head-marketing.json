@@ -49,7 +49,7 @@
       "kind": "professional",
       "question": "How is your analytics set up, and how do you know which channel actually drives sales?",
       "checks": "Whether you know full-funnel attribution and its limits.",
-      "strong": "“I connect ad platforms, website and CRM with UTMs and IDs to see the path to payment. I use several attribution models and check them against experiments: switch a channel off for part of the audience and see what happens to sales. A dashboard in Looker Studio or Power BI refreshes automatically; manual exports are only for one-off questions.”",
+      "strong": "“I connect ad platforms, website and CRM with UTMs and IDs to see the path to payment. I use several attribution models and check them against experiments: switch a channel off for part of the audience and see what happens to sales. A dashboard in Data Studio or Power BI refreshes automatically; manual exports are only for one-off questions.”",
       "weak": "“I look at the ad platform and web analytics reports.”",
       "topic": "full-funnel analytics and attribution"
     },

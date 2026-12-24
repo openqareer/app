@@ -66,7 +66,7 @@
       "kind": "professional",
       "question": "What do you do when a client is late paying?",
       "checks": "Whether you can chase receivables without damaging the relationship.",
-      "strong": "“Three days past due, I send a reminder with the invoice and proof of delivery. On day seven I call and find out why: their accounts payable, an approval or a quality dispute. If it's a dispute, I bring in my manager and work on a solution. On day 14 I put new orders on hold as the contract allows, and after 30 days it goes to legal. Overdue balances in my book are under 3% of turnover.”",
+      "strong": "“Three days past due, I send a reminder with the invoice and proof of delivery. On day seven I call and find out why: their accounts payable, an approval or a quality dispute. If it's a dispute, I bring in my manager and work on a solution. On day 14 I put new orders on hold as the contract allows, and after 30 days it goes to legal. Overdue balances in my book are under 3% of revenue.”",
       "topic": "payments and accounts receivable"
     },
     {
@@ -82,7 +82,7 @@
       "kind": "experience",
       "question": "Tell me how you handled a situation where the mistake was on your company's side",
       "checks": "Whether you're ready to own the company's mistakes and answer to the client for the outcome.",
-      "strong": "“We shipped the wrong configuration and the client's line stopped for a day. I called within the hour, admitted the mistake, offered a replacement within 24 hours at our expense and updated them every four hours. Internally I ran a root cause review and added a configuration check before dispatch. The client stayed, and a month later placed an order one and a half times larger.”",
+      "strong": "“We shipped the wrong configuration and the client's line stopped for a day. I called within the hour, admitted the mistake, offered a replacement within 24 hours at our expense and updated them every four hours. Internally I ran a root cause review and added a configuration check before dispatch. The client stayed, and a month later placed an order 50% larger.”",
       "weak": "“I told the client it was the warehouse's fault.”"
     },
     {
@@ -105,14 +105,14 @@
       "kind": "money",
       "question": "What salary are you looking for, and how do you feel about variable pay?",
       "checks": "Whether you know the market and are comfortable working to KPIs.",
-      "strong": "Give one number or a narrow range backed by the market and your results: “A base from X plus a bonus tied to revenue and retention; last year my bonus was about 30% of my pay, and my portfolio grew 22%.” Ask how the variable part is calculated and when it's paid."
+      "strong": "Give one number or a narrow range backed by the market and your results: “A base of at least X plus a bonus tied to revenue and retention; last year my bonus was about 30% of my pay, and my portfolio grew 22%.” Ask how the variable part is calculated and when it's paid."
     },
     {
       "id": "reporting",
       "kind": "professional",
       "question": "How do you forecast your accounts and plan renewals?",
       "checks": "Whether you can see revenue ahead of time and manage risk.",
-      "strong": "“I update my portfolio forecast monthly: confirmed renewals, likely upsells, churn risk. I start a renewal 90 days before the contract ends, meet at 60 and aim to sign at 30. My quarterly forecast came within about 8% of actuals, and my manager uses it to plan purchasing.”",
+      "strong": "“I update my portfolio forecast monthly: confirmed renewals, likely upsells, churn risk. I start a renewal 90 days before the contract ends, meet at 60 days and aim to sign at 30. My quarterly forecast came within about 8% of actuals, and my manager uses it to plan purchasing.”",
       "topic": "forecasting and reporting"
     },
     {
