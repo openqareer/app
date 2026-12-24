@@ -144,6 +144,7 @@ import {
   pickWave,
   type ChannelTier,
 } from './syncWave';
+import { tallyStaleReasons, type StaleTally } from './staleReasons';
 import {
   WorkdayDescriptionBackfill,
   type WorkdayDescriptionPool,
@@ -445,6 +446,8 @@ export interface SyncTickStats {
   readonly time: TickChannelTime;
   /** B886: сколько источников ещё ждут разового перечитывания; без него поля нет. */
   readonly rereadsLeft?: number;
+  /** B911: почему давно не читанные источники не взяты в этот такт. */
+  readonly stale?: StaleTally;
 }
 
 /**
@@ -3161,6 +3164,7 @@ export class MultiSourceVacancyEngine {
    */
   public async syncDue(nowMs: number = Date.now()): Promise<SourceSyncOutcome[]> {
     const { companyLane, live, rechecks, rereadsLeft } = this.pickDueSources(nowMs);
+    const stale = this.staleReasons(nowMs, [...companyLane, ...live, ...rechecks]);
     const tickStartedAt = Date.now();
     const pastDeadline = (): boolean => Date.now() - tickStartedAt >= this.laneStartBudgetMs;
     const [lane, rest] = await Promise.all([
@@ -3186,6 +3190,7 @@ export class MultiSourceVacancyEngine {
       durationMs: Date.now() - tickStartedAt,
       time: this.tickTime,
       ...(rereadsLeft === undefined ? {} : { rereadsLeft }),
+      stale,
     };
     this.tickTime = emptyTickTime();
     this.readingDay?.flush(Date.now());
@@ -3252,6 +3257,29 @@ export class MultiSourceVacancyEngine {
       rechecks,
       ...(rereadsLeft === undefined ? {} : { rereadsLeft }),
     };
+  }
+
+  /** B911: причины в том же порядке, в каком их проверяет выбор такта. */
+  private staleReasons(nowMs: number, taken: readonly VacancySourceConfig[]): StaleTally {
+    const picked = new Set(taken.map(({ id }) => id));
+    return tallyStaleReasons(this.sources.values(), nowMs, [
+      ['picked', ({ id }) => picked.has(id)],
+      ['needsQuery', (source) => Boolean(source.requiresQuery)],
+      ['notDue', (source) => !this.isDue(source, nowMs)],
+      ['readByBoard', ({ id }) => this.isReadByBoard(id)],
+      ['dead', ({ id }) => isPausedSource(this.healthOf(id, nowMs))],
+      ['held', (source) => this.holdSource(source)],
+      ['buffer', (source) => this.bufferHolds(source)],
+      ['unresolved', (source) => this.restsUnresolved(source, nowMs)],
+      ['running', ({ id }) => this.running.has(id)],
+      ['hostPaused', (source) => (this.hostPausedUntil.get(sourceHost(source)) ?? 0) > nowMs],
+      [
+        'hostResting',
+        (source) => this.sourceQueue && this.laneSeats.isResting(sourceHost(source), nowMs),
+      ],
+      ['waitsCompanyLane', (source) => tierOf(source) === 1],
+      ['waitsLiveWave', () => true],
+    ]);
   }
 
   /** B934: источник с непринятым срезом занят; при полном буфере новые опросы ждут. */
