@@ -73,14 +73,14 @@
       "kind": "professional",
       "question": "How do you use AI in content, and where do you draw the line?",
       "checks": "Whether you can save time without losing quality or audience trust.",
-      "strong": "“I use AI for draft ideas, headline variants, transcripts and trimming copy, which saves me about 6 hours a week. I always edit the final text: add the client's facts, check figures, cut generic phrases and telltale turns. I never publish generated people or reviews as real, and I label AI images when it matters for trust.”",
+      "strong": "“I use AI for draft ideas, headline variants, transcripts and trimming copy, which saves me about 6 hours a week. I always edit the final text: add the client's facts, check figures, cut generic, machine-sounding phrasing. I never publish generated people or reviews as real, and I label AI images where the law or platform rules require it, or where it matters for trust.”",
       "weak": "“AI writes the posts and I publish them.”"
     },
     {
       "id": "funnel",
       "kind": "professional",
       "question": "How do you connect social media to sales and leads?",
-      "checks": "Whether your posts lead to leads, not just likes.",
+      "checks": "Whether your posts bring in leads, not just likes.",
       "strong": "“Each post type has a target action: follow, click, lead. I use a pinned post with a lead magnet, a messaging funnel and UTM tagging. Weekly, with sales, I review which posts brought leads and of what quality. For one client 11% of social leads closed, against 7% from search, so we raised social's share of budget.”",
       "topic": "leads and funnel"
     },
@@ -111,7 +111,7 @@
       "kind": "professional",
       "question": "Who do you work with: designers, copywriters, videographers? How do you brief them?",
       "checks": "Whether you can manage freelancers and get results without micromanaging.",
-      "strong": "“I work with two designers and a videographer on the project. Each content pillar has a brief: goal, audience, references, format, deadline. Approval in one round, two edits at most. I check workload weekly, and we haven't lost a freelancer in a year. Assets were on time 95% of the time.”"
+      "strong": "“I work with two designers and a videographer on the project. Each content pillar has a brief: goal, audience, references, format, deadline. One approval round, with two revisions at most. I check workload weekly, and we haven't lost a freelancer in a year. Assets were on time 95% of the time.”"
     },
     {
       "id": "reporting",

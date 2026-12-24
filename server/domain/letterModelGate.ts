@@ -6,7 +6,8 @@
  * и термины направления не отклоняются. Цифры прописью и слово в начале фразы не проверяются.
  */
 import { withWrittenAmounts } from './writtenAmounts';
-import { letterPlaceCheck, residenceClaims } from './letterPlaces';
+import { letterPlaceCheck } from './letterPlaces';
+import { mentionsResidence } from './letterResidence';
 import { missesVerbWithPosition } from './letterGrammar';
 import { distortedWords } from './letterWordDistortion';
 import { hasEnglishWord } from './letterEnglishWords';
@@ -24,7 +25,7 @@ export interface LetterGateSources {
   readonly vacancyLocation?: string;
   /** Название вакансии, компания и получатель: город в них — часть названия. */
   readonly vacancyNames?: readonly string[];
-  /** Город из контактов профиля: где кандидат живёт, письмо говорит только им (B641). */
+  /** Город из контактов профиля: место жительства письмо не называет (B946). */
   readonly residence?: string;
   /**
    * `false` — опыта работы нет, резюме к отклику не приложится: письмо не должно упоминать резюме.
@@ -356,11 +357,6 @@ function sentencesOf(body: string): string[] {
     .filter(Boolean);
 }
 
-/** B641: фразы письма о месте жительства или праве на работу. */
-export function letterResidenceClaims(body: string): readonly string[] {
-  return residenceClaims(sentencesOf(body));
-}
-
 /** Название вакансии цитируется как есть: его числа и слова — не заслуги кандидата. */
 function withoutVacancyText(sentence: string, vacancy: readonly string[]): string {
   // Число без слов и кусок внутри числа или слова — не цитата вакансии.
@@ -422,7 +418,7 @@ export function reviewLetterBody(body: string, sources: LetterGateSources): Lett
     const checks: readonly (readonly [LetterGateRule, boolean])[] = [
       ['number', hasForeignNumber(own, known, profile) || gluesGrowthToAmount(sentence, profileSentences) || movesAmount(own, profileLines)],
       ['name', hasForeignName(sentence, names, language)],
-      ['place', hasForeignPlace(sentence)],
+      ['place', hasForeignPlace(sentence) || mentionsResidence(sentence)],
       ['english', russian && hasEnglishWord(own, companies, sources.vacancy)],
     ];
     return checks.filter(([, failed]) => failed).map(([rule]) => ({ rule, sentence }));

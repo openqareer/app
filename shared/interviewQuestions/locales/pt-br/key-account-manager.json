@@ -16,7 +16,7 @@
       "kind": "professional",
       "question": "Como você decide quais clientes da carteira são realmente estratégicos?",
       "checks": "Se você prioriza pela contribuição ao lucro, e não por quem faz mais barulho.",
-      "strong": "“Olho três parâmetros: volume de compras, margem e potencial de crescimento. Quem responde por 80% do faturamento é estratégico, mas separo também alguns em crescimento que vale desenvolver agora. A cada seis meses reviso a lista: uns vão para o atendimento padrão, outros sobem. O tempo segue isso: visitas e plano para os estratégicos, acompanhamento padrão para os demais.”",
+      "strong": "“Olho três parâmetros: volume de compras, margem e potencial de crescimento. Os clientes que somam 80% do faturamento são estratégicos, mas separo também alguns em crescimento que vale desenvolver agora. A cada seis meses reviso a lista: uns vão para o atendimento padrão, outros sobem. O tempo segue isso: visitas e plano para os estratégicos, acompanhamento padrão para os demais.”",
       "topic": "segmentação e priorização de clientes"
     },
     {
@@ -135,14 +135,14 @@
       "kind": "motivation",
       "question": "Por que você quer trabalhar com os nossos clientes estratégicos?",
       "checks": "Se você entende o mercado e os clientes da empresa.",
-      "strong": "“Vocês fornecem equipamentos para redes nacionais, e tenho sete anos trabalhando com redes numa categoria próxima. Sei como funcionam as compras e os prazos delas e posso entrar rápido nas questões práticas. Me interessa o fato de vocês estarem lançando uma linha nova, e quero participar da introdução nos clientes.”"
+      "strong": "“Vocês fornecem equipamentos para redes nacionais, e tenho sete anos trabalhando com redes numa categoria próxima. Sei como funcionam as compras e os prazos delas e posso entrar rápido nas questões práticas. Me interessa o fato de vocês estarem lançando uma linha nova, e quero participar da introdução dela nos clientes.”"
     },
     {
       "id": "new-contact",
       "kind": "experience",
       "question": "Como você assumiu uma carteira de contas-chave de outra pessoa?",
       "checks": "Se você entra rápido em relações já existentes sem perder a confiança.",
-      "strong": "“Nas duas primeiras semanas, estudei o histórico de cada cliente: contratos, pendências, entregas. Quem saía da conta e a liderança me apresentaram. Nas reuniões, não prometi mudanças; perguntei o que funcionava e o que não. Em 30 dias, apresentei à liderança um plano por cliente e três riscos que encontrei. Nenhum cliente saiu no primeiro ano.”"
+      "strong": "“Nas duas primeiras semanas, estudei o histórico de cada cliente: contratos, pendências, entregas. Quem estava deixando a conta e a liderança me apresentaram. Nas reuniões, não prometi mudanças; perguntei o que funcionava e o que não. Em 30 dias, apresentei à liderança um plano por cliente e três riscos que encontrei. Nenhum cliente saiu no primeiro ano.”"
     }
   ],
   "quiz": [

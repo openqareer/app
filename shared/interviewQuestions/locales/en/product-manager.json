@@ -142,7 +142,7 @@
       "kind": "experience",
       "question": "A leader insists on a feature you don't believe in. What do you do?",
       "checks": "Whether you can argue your position and act if you're overruled.",
-      "strong": "“I ask for the goal and reasoning, then show data: how many users asked and what it would do to the metric. I propose a cheap test: a prototype or a 10% rollout. If the decision stands, I build it, with a success metric and review date. That's how we launched a feature that didn't move the metric, and we removed it two months later under the agreed condition.”"
+      "strong": "“I ask for the goal and reasoning, then show data: how many users asked and what it would do to the metric. I propose a cheap test: a prototype or a 10% rollout. If the decision stands, I build it, with a success metric and review date. We once did that with a feature that didn't move the metric, and we removed it two months later, as agreed.”"
     }
   ],
   "quiz": [

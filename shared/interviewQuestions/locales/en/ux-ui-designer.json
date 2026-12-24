@@ -100,7 +100,7 @@
       "kind": "professional",
       "question": "How much do interface words matter to you, and how do you work with them?",
       "checks": "Whether you understand an interface is also words.",
-      "strong": "“I write copy with the design instead of dropping it in at the end. A button names the action, not “OK”; an error says what happened and what to do. I agree tone and a glossary with a content designer. After we replaced “Error 403” with a plain explanation and a retry button, support contacts for that screen halved.”",
+      "strong": "“I write copy with the design instead of dropping it in at the end. A button names the action, not ‘OK’; an error says what happened and what to do. I agree tone and a glossary with a content designer. After we replaced ‘Error 403’ with a plain explanation and a retry button, support contacts for that screen halved.”",
       "topic": "UX writing"
     },
     {

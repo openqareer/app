@@ -16,7 +16,7 @@
       "kind": "professional",
       "question": "How do you get past gatekeepers and run a first cold call?",
       "checks": "Whether you can reach the right person and hold their attention for the first 30 seconds.",
-      "strong": "“I don't pitch the gatekeeper. I ask to be connected about a specific question that concerns their manager, or find out who owns that area. With the prospect, in half a minute I give the reason for the call and the benefit in numbers, then ask about their current situation. The goal is to book 20 minutes, not to close. On a good day I have 40 to 50 connects and book 1 or 2 meetings.”",
+      "strong": "“I don't pitch the gatekeeper. I ask to be connected about a specific question that concerns their manager, or find out who owns that area. With the prospect, in half a minute I give the reason for the call and the benefit in numbers, then ask about their current situation. The goal is to book 20 minutes, not to close. On a good day I make 40 to 50 calls and book 1 or 2 meetings.”",
       "weak": "“I read the whole script and go straight into everything the product can do.”",
       "topic": "cold calling"
     },
@@ -80,7 +80,7 @@
     {
       "id": "salary",
       "kind": "money",
-      "question": "What earnings are you expecting, and how do you feel about base plus bonus?",
+      "question": "What compensation are you expecting, and how do you feel about base plus bonus?",
       "checks": "Whether your expectations are realistic and you're willing to work for results.",
       "strong": "“I'm looking for a clear base with a bonus on accepted leads and deals. I base my range on published figures for my level and on my own numbers: how many meetings a month I deliver consistently. I'd ask to see how the bonus worked out for colleagues last quarter.”",
       "weak": "“Whatever you offer is fine” or “As much as possible, nothing else matters.”"

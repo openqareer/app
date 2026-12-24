@@ -5212,6 +5212,10 @@ msgid "Резюме в профиле изменилось. Письмо под�
 msgstr "El currículum de tu perfil ha cambiado. Hemos reescrito la carta. Revísala y apruébala."
 
 #. js-lingui-explicit-id
+msgid "Убрали из письма, где вы живёте и как работаете. Проверьте текст и одобрите его."
+msgstr "Hemos quitado de la carta dónde vives y cómo trabajas. Revisa el texto y apruébalo."
+
+#. js-lingui-explicit-id
 msgid "Факты письма изменились. Подготовьте письмо ещё раз."
 msgstr "Los datos de la carta han cambiado. Redacta la carta otra vez."
 

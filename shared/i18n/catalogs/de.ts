@@ -1300,6 +1300,7 @@
 "Не удалось подготовить резюме. Подготовьте его, чтобы одобрить письмо.":["Ihr Lebenslauf konnte nicht vorbereitet werden. Bereiten Sie ihn vor, um das Anschreiben freizugeben."],\
 "Проверьте текст письма и повторите одобрение.":["Prüfen Sie das Anschreiben und geben Sie es erneut frei."],\
 "Резюме в профиле изменилось. Письмо подготовлено заново: проверьте его и одобрите.":["Der Lebenslauf in Ihrem Profil hat sich geändert. Wir haben das Anschreiben neu verfasst. Prüfen Sie es und geben Sie es frei."],\
+"Убрали из письма, где вы живёте и как работаете. Проверьте текст и одобрите его.":["Wir haben aus dem Anschreiben entfernt, wo Sie leben und wie Sie arbeiten. Prüfen Sie den Text und geben Sie ihn frei."],\
 "Факты письма изменились. Подготовьте письмо ещё раз.":["Die Fakten im Anschreiben haben sich geändert. Verfassen Sie es neu."],\
 "Факты профиля изменились. Письмо подготовлено заново: проверьте его и одобрите.":["Die Fakten in Ihrem Profil haben sich geändert. Wir haben das Anschreiben neu verfasst. Prüfen Sie es und geben Sie es frei."],\
 "hh.ru закрыл поиск вакансий без авторизации. Пока официальный доступ не получен, выборку с hh.ru продукт не показывает.":["hh.ru hat die Stellensuche ohne Anmeldung geschlossen. Solange wir keinen offiziellen Zugang haben, zeigen wir keine Treffer von hh.ru an."],\

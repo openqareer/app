@@ -67,7 +67,7 @@
       "question": "¿Cómo trabajas con desarrollo y qué haces cuando la implementación no coincide con el diseño?",
       "checks": "Si sabes llevar la solución a producción y negociar compromisos.",
       "strong": "«Enseño los diseños a desarrollo antes de cerrarlos: me dicen qué es caro o imposible. Reviso la implementación con una lista en el gestor de incidencias, separando lo crítico de lo menor. Si la diferencia no afecta a la tarea del usuario, la acepto y la anoto como deuda. Si rompe el flujo, explico qué le pasa al usuario y acordamos corregirlo en el próximo sprint».",
-      "weak": "«Que desarrollo haga lo del diseño; si no, es su error».",
+      "weak": "«Que desarrollo haga lo que marca el diseño; si no, el error es suyo».",
       "topic": "colaboración con desarrollo"
     },
     {
@@ -92,7 +92,7 @@
       "question": "¿Cómo usas la IA y las herramientas actuales en tu trabajo de diseño?",
       "checks": "Si sigues la práctica sin perder el criterio.",
       "strong": "«Uso la IA para borradores de textos de interfaz, ideas iniciales y análisis de entrevistas, pero decido yo y verifico los datos. Los diseños generados son un punto de partida: sin probarlos con usuarios y contra el sistema de diseño no sirven. Voy más rápido en la fase de alternativas, pero no recorto la validación».",
-      "weak": "«La IA sustituirá a diseño, así que no la uso» o «Lo hago todo con IA».",
+      "weak": "«La IA sustituirá a los diseñadores, así que no la uso» o «Lo hago todo con IA».",
       "topic": "IA y nuevas herramientas"
     },
     {
