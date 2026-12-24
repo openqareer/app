@@ -1,5 +1,6 @@
 import { rewriteSourceFacts, type RewriteMemory } from './experienceFactRewrite';
 import { placeLanguages, textLanguage, type ProfileLanguage } from './profileLanguage';
+import type { PackageLine } from './profilePackage';
 import type { ResumeDraft } from './resumeDraft';
 
 /**
@@ -44,6 +45,14 @@ export interface PackageFact {
   readonly text: string;
 }
 
+/** Правка прежней карточки, которую дополняет рассказ. */
+export interface PackageCardLine {
+  readonly key: string;
+  readonly line: PackageLine;
+  /** Кандидат поправил текст сам. */
+  readonly edited: boolean;
+}
+
 export interface PackageRequest {
   readonly sentences: readonly { readonly key: string; readonly text: string }[];
   readonly facts: readonly PackageFact[];
@@ -60,6 +69,10 @@ export interface PackageRequest {
   /** `question` — уточнение прежнего пакета: второй раз о том же не спрашиваем. */
   readonly clarified: boolean;
   readonly today: string;
+  /** Карточка, собранная из начала этого рассказа: основа ответа. */
+  readonly card?: readonly PackageCardLine[];
+  /** Ключи предложений, сказанных после карточки. */
+  readonly added?: readonly string[];
 }
 
 const MAX_RAW_FACTS = 150;
@@ -128,6 +141,19 @@ function writtenText(draft: ResumeDraft, statements: ReadonlyMap<string, string>
   return [draft.candidate.about, draft.candidate.headline, ...places].filter(Boolean).join('\n');
 }
 
+/** Прежняя карточка и ключи предложений, дописанных после неё. */
+function cardOf(
+  input: { readonly card?: readonly PackageCardLine[]; readonly added?: string },
+  sentences: PackageRequest['sentences'],
+): Pick<PackageRequest, 'card' | 'added'> {
+  if (!input.card?.length) return {};
+  const added = new Set(storySentences(input.added ?? ''));
+  return {
+    card: input.card,
+    added: sentences.filter(({ text }) => added.has(text)).map(({ key }) => key),
+  };
+}
+
 export function buildPackageRequest(input: {
   readonly draft: ResumeDraft;
   readonly memory: readonly RewriteMemory[];
@@ -135,12 +161,15 @@ export function buildPackageRequest(input: {
   readonly question?: string;
   readonly clarified?: boolean;
   readonly today: string;
+  readonly card?: readonly PackageCardLine[];
+  /** Реплики, сказанные после карточки. */
+  readonly added?: string;
 }): PackageRequest {
   // Чувствительное (здоровье, семья) в профиль не идёт и модели не показывается.
   const memory = input.memory.filter((item) => item.sensitive !== true);
   const { draft, story } = input;
   const byId = new Map(memory.map((item) => [item.id, item]));
-  const statements = new Map(memory.map((item) => [item.id, item.statement]));
+  const statements = new Map(memory.map(({ id, statement }) => [id, statement]));
   const languages = placeLanguages(draft, statements);
   const about = draft.candidate.about ?? '';
   // Пустой профиль своего языка не имеет: его задаёт рассказ.
@@ -149,12 +178,11 @@ export function buildPackageRequest(input: {
   const languageOf = (text: string) => textLanguage(text) ?? fallback;
   const projects = draft.projects ?? [];
   const skills = (draft.skills ?? []).map((skill) => skill.name);
+  const sentences = storySentences(story).map((text, index) => ({ key: `s${index + 1}`, text }));
   return {
-    sentences: storySentences(story).map((text, index) => ({ key: `s${index + 1}`, text })),
-    facts: rawFacts(draft, memory).map((item, index) => ({
-      key: `r${index + 1}`,
-      memoryId: item.id,
-      text: item.statement,
+    sentences,
+    facts: rawFacts(draft, memory).map(({ id, statement }, index) => ({
+      ...{ key: `r${index + 1}`, memoryId: id, text: statement },
     })),
     places: placesOf(draft, byId, (id) => (profile ? (languages.get(id) ?? fallback) : fallback)),
     projects: projects.map((project, index) => ({
@@ -175,5 +203,6 @@ export function buildPackageRequest(input: {
     question: input.question ?? '',
     clarified: input.clarified ?? false,
     today: input.today,
+    ...cardOf(input, sentences),
   };
 }
