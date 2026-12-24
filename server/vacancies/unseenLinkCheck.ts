@@ -76,7 +76,7 @@ function nextDue(
   };
   sourceIds
     .filter((id) => PLATFORM_SOURCES.has(id))
-    .forEach((id) => take(id, UNSEEN_PLATFORM_ROWS, UNSEEN_PER_PLATFORM));
+    .forEach((id) => take(id, UNSEEN_PLATFORM_ROWS, PLATFORM_QUOTA[id] ?? UNSEEN_PER_PLATFORM));
   const platformLinks = due.length;
   const turns = Math.min(sourceIds.length, UNSEEN_SOURCES_PER_TICK);
   for (let turn = 0; turn < turns && due.length - platformLinks < UNSEEN_PROBE_LIMIT; turn += 1) {
@@ -103,19 +103,29 @@ export interface UnseenLinkResult extends UnseenLinkReport {
  * свой поток проверок вне общей очереди, и один ответ «нет» ещё не снимает.
  */
 const PLATFORM_SOURCES: ReadonlySet<string> = new Set(WALK_HELD_SOURCE_IDS);
-/** Карточек площадки за такт (такт 15 мин): 2 400 в сутки. EURES — каждая раз в сутки, JobTech — раз в 20 суток. */
+/**
+ * Карточек площадки за такт 15 мин: 2 400 в сутки. JobTech снимает около 2 760 вакансий в
+ * сутки и каждую надо спросить дважды — ему 9 600.
+ */
 export const UNSEEN_PER_PLATFORM = 25;
+const PLATFORM_QUOTA: Readonly<Record<string, number>> = { 'src-fh-jobtech': 100 };
 /** Окно выборки: спрошенные и отвечающие «неизвестно» не должны его занимать целиком. */
 const UNSEEN_PLATFORM_ROWS = 2_000;
 
-function confirmedGone(walk: UnseenLinkWalk, sourceId: string, id: string): boolean {
+/** Второй «нет» считается не раньше чем через час после первого. */
+export const GONE_AGAIN_AFTER_MS = 60 * 60 * 1000;
+
+/**
+ * Отказ, 429, 5xx и обрыв сюда не доходят: они не «нет» и первый ответ не отменяют
+ * (404, 500, 404 с часом между 404 — снята). Открывшаяся карточка сбрасывает счёт.
+ */
+function confirmedGone(walk: UnseenLinkWalk, sourceId: string, id: string, nowMs: number): boolean {
   if (!PLATFORM_SOURCES.has(sourceId)) return true;
-  if (walk.goneOnce.has(id)) {
-    walk.goneOnce.delete(id);
-    return true;
-  }
-  walk.goneOnce.add(id);
-  return false;
+  const first = walk.goneOnce.get(id);
+  if (first === undefined) walk.goneOnce.set(id, nowMs);
+  if (first === undefined || nowMs - first < GONE_AGAIN_AFTER_MS) return false;
+  walk.goneOnce.delete(id);
+  return true;
 }
 
 /**
@@ -152,7 +162,7 @@ export async function checkUnseenLinks(
     nowMs,
     opened: (ids) => ids.forEach((id) => evidence.opened(sourceOf.get(id)!, id, nowMs)),
     mayRetire: (id) =>
-      evidence.mayRetire(sourceOf.get(id)!, id, nowMs) && confirmedGone(walk, sourceOf.get(id)!, id),
+      evidence.mayRetire(sourceOf.get(id)!, id, nowMs) && confirmedGone(walk, sourceOf.get(id)!, id, nowMs),
   });
   openVacancyIds.forEach((id) => walk.goneOnce.delete(id));
   if (goneVacancyIds.length > 0) pool.markExpired(goneVacancyIds, census.checkedAt);

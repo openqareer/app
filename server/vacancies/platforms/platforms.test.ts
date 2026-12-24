@@ -60,7 +60,7 @@ describe('флаги площадок', () => {
     expect(platformEnabled('jobtech', {})).toBe(true);
     expect(platformEnabled('jobtech', { OPENQAREER_PLATFORM_JOBTECH: 'off' })).toBe(false);
     expect(platformEnabled('trudvsem', {})).toBe(false);
-    expect(platformCap('jobtech', {})).toBe(48_000);
+    expect(platformCap('jobtech', {})).toBe(52_000);
     expect(platformCap('eures', {})).toBe(2_000);
     expect(platformEnabled('jobtech', { OPENQAREER_PLATFORM_JOBTECH: 'on' })).toBe(true);
     for (const id of PLATFORM_IDS.filter((p) => p === 'jobbankca')) {

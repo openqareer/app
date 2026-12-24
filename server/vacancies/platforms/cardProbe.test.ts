@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { createHttpLinkProbe, judgeLinkOutcome } from '../linkLivenessProbe';
 import {
   checkUnseenLinks,
+  GONE_AGAIN_AFTER_MS,
   linkCheckSourceIds,
   UNSEEN_PER_PLATFORM,
   UNSEEN_REPROBE_MS,
@@ -13,6 +14,7 @@ import {
 import type { VacancyPoolStore } from '../vacancyPoolStore';
 import { platformCardUrl } from './cardProbe';
 import { fileGoneStore } from './goneStore';
+import { jobtechPlan } from './jobtech';
 
 describe('карточка площадки вместо страницы, которая всегда отвечает 200', () => {
   it('подставляет адрес API для EURES и JobTech и не трогает чужие', () => {
@@ -47,12 +49,15 @@ describe('EURES снимает только второй «нет» подряд
       markSeen: () => {},
       markExpired: () => {},
     }) as unknown as VacancyPoolStore;
-  const answers = (...statuses: number[]) => {
+  const answers = (...statuses: (number | undefined)[]) => {
     const queue = [...statuses];
-    return async () => ({ status: queue.shift() });
+    return async () => {
+      const status = queue.shift();
+      return status === undefined ? { error: 'fetch failed' } : { status };
+    };
   };
 
-  async function goneOnEachCheck(sourceId: string, ...statuses: number[]) {
+  async function goneOnEachCheck(sourceId: string, ...statuses: (number | undefined)[]) {
     const walk = new UnseenLinkWalk(0);
     const probe = answers(...statuses);
     const gone: number[] = [];
@@ -89,24 +94,31 @@ describe('EURES снимает только второй «нет» подряд
     expect(asked).toHaveLength(UNSEEN_PER_PLATFORM + 100);
   });
 
-  it('первый «нет» переживает перезапуск: второй после него снимает', async () => {
+  it('после перезапуска второй «нет» через минуту не снимает, через час снимает', async () => {
     const directory = mkdtempSync(join(tmpdir(), 'platform-gone-'));
     const path = join(directory, 'gone.json');
+    const start = Date.parse('2026-12-24T00:00:00Z');
     const gone: number[] = [];
-    for (let run = 0; run < 2; run += 1) {
+    for (const at of [start, start + 60_000, start + GONE_AGAIN_AFTER_MS]) {
       const walk = new UnseenLinkWalk(0, Math.random, fileGoneStore(path));
-      const report = await checkUnseenLinks(
-        pool(),
-        answers(404),
-        ['src-fh-eures'],
-        walk,
-        Date.parse('2026-12-24T00:00:00Z'),
-      );
+      const report = await checkUnseenLinks(pool(), answers(404), ['src-fh-eures'], walk, at);
       gone.push(report.goneLinks.length);
     }
-    expect(gone).toEqual([0, 1]);
+    expect(gone).toEqual([0, 0, 1]);
     rmSync(directory, { recursive: true, force: true });
   });
+
+  it.each(['src-fh-jobtech', 'src-fh-eures'])(
+    '%s: отказ, 429, 5xx и обрыв сети — не «нет», ни первым ответом, ни вторым',
+    async (sourceId) => {
+      for (const silent of [403, 429, 500, 503, undefined]) {
+        expect(await goneOnEachCheck(sourceId, silent, 404)).toEqual([0, 0]);
+        expect(await goneOnEachCheck(sourceId, 404, silent)).toEqual([0, 0]);
+        expect(await goneOnEachCheck(sourceId, 404, silent, 404)).toEqual([0, 0, 1]);
+      }
+      expect(await goneOnEachCheck(sourceId, 404, 200, 404)).toEqual([0, 0, 0]);
+    },
+  );
 
   it('карточки выключенной площадки проверяются, выключенной доски — нет', () => {
     expect(
@@ -116,5 +128,20 @@ describe('EURES снимает только второй «нет» подряд
         { id: 'src-fh-greenhouse-open', enabled: true },
       ]),
     ).toEqual(['src-fh-jobtech', 'src-fh-greenhouse-open']);
+  });
+
+  it('JobTech: пропал из двух полных обходов, а карточка открывается — остаётся', async () => {
+    let marked = 0;
+    let expired = 0;
+    const store = {
+      loadUnseenLinks: () => [
+        { id: 'v1', url: 'https://arbetsformedlingen.se/platsbanken/annonser/1' },
+      ],
+      markSeen: (ids: string[]) => void (marked += ids.length),
+      markExpired: (ids: string[]) => void (expired += ids.length),
+    } as unknown as VacancyPoolStore;
+    expect(jobtechPlan.dropsByWalk).toBe(false);
+    await checkUnseenLinks(store, answers(200), ['src-fh-jobtech'], new UnseenLinkWalk(0), 1e12);
+    expect([marked, expired]).toEqual([1, 0]);
   });
 });

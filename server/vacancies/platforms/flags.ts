@@ -13,10 +13,10 @@ export type PlatformId = (typeof PLATFORM_IDS)[number];
 export const CONFIRMING_PLATFORM_IDS: readonly PlatformId[] = ['jobtech', 'eures'];
 
 /**
- * Включённые площадки и их потолки до конца копии базы 27.12 (место на диске): вместе не
- * больше 78 тыс. карточек по всем площадкам этапа.
+ * Включённые площадки и их потолки до конца копии базы 27.12 (место на диске). У JobTech
+ * запас на снятые, ещё не подтверждённые карточкой.
  */
-const DEFAULT_CAPS: Partial<Record<PlatformId, number>> = { jobtech: 48_000, eures: 2_000 };
+const DEFAULT_CAPS: Partial<Record<PlatformId, number>> = { jobtech: 52_000, eures: 2_000 };
 /** Потолок площадки, включаемой вручную. */
 const MANUAL_CAP = 100_000;
 

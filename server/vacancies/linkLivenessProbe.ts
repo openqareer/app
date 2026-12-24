@@ -411,7 +411,9 @@ export function createHttpLinkProbe(options: HttpLinkProbeOptions = {}): LinkPro
   return async (url: string): Promise<LinkProbeOutcome> => {
     try {
       let refused: Response | undefined;
-      if (!options.getOnly && !ATS_PAGE_HOST.test(new URL(url).hostname)) {
+      // Карточка площадки на HEAD отвечает 405: сразу GET.
+      const headWorks = !options.getOnly && !platformCardUrl(url);
+      if (headWorks && !ATS_PAGE_HOST.test(new URL(url).hostname)) {
         const head = await ask(url, 'HEAD');
         if (!HEAD_NEEDS_PAGE.has(head.status)) return outcomeOf(head);
         if (!HEAD_NOT_SUPPORTED.has(head.status)) refused = head;

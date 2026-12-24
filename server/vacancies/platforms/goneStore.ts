@@ -1,36 +1,43 @@
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 
-/** Вакансии, чья карточка один раз ответила «нет»: второй такой ответ снимает (B886). */
+/** Когда карточка вакансии первый раз ответила «нет» (B886). */
 export interface GoneStore {
-  has(id: string): boolean;
-  add(id: string): void;
+  get(id: string): number | undefined;
+  set(id: string, atMs: number): void;
   delete(id: string): void;
 }
 
-export const memoryGoneStore = (): GoneStore => new Set<string>();
+export const memoryGoneStore = (): GoneStore => {
+  const map = new Map<string, number>();
+  return {
+    get: (id) => map.get(id),
+    set: (id, atMs) => void map.set(id, atMs),
+    delete: (id) => void map.delete(id),
+  };
+};
 
 /** Файл рядом с базой: выкатки перезапускают процесс чаще, чем наступает второй вопрос. */
 export function fileGoneStore(path: string): GoneStore {
-  const read = (): Set<string> => {
+  const read = (): Map<string, number> => {
     try {
-      return new Set(JSON.parse(readFileSync(path, 'utf8')) as string[]);
+      return new Map(Object.entries(JSON.parse(readFileSync(path, 'utf8')) as object));
     } catch {
-      return new Set();
+      return new Map();
     }
   };
-  const ids = read();
+  const map = read();
   const save = (): void => {
     try {
-      writeFileSync(`${path}.tmp`, JSON.stringify([...ids]));
+      writeFileSync(`${path}.tmp`, JSON.stringify(Object.fromEntries(map)));
       renameSync(`${path}.tmp`, path);
     } catch (error) {
       console.warn(JSON.stringify({ event: 'platform_gone_unsaved', error: String(error) }));
     }
   };
   return {
-    has: (id) => ids.has(id),
-    add: (id) => void (ids.add(id), save()),
-    delete: (id) => void (ids.delete(id) && save()),
+    get: (id) => map.get(id),
+    set: (id, atMs) => void (map.set(id, atMs), save()),
+    delete: (id) => void (map.delete(id) && save()),
   };
 }
 
@@ -42,7 +49,7 @@ export function useGoneFile(databasePath: string): void {
 
 /** Общее хранилище процесса: файл подключается позже, чем создаётся обход. */
 export const sharedGoneStore: GoneStore = {
-  has: (id) => current.has(id),
-  add: (id) => current.add(id),
+  get: (id) => current.get(id),
+  set: (id, atMs) => current.set(id, atMs),
   delete: (id) => current.delete(id),
 };
