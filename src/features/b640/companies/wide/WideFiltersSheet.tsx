@@ -17,13 +17,15 @@ function useDraftTotal(draft: Draft, search: string): number | null {
   const { filter, relocation, city } = draft;
   useEffect(() => {
     let alive = true;
+    const controller = new AbortController();
     setTotal(null);
-    getB640CompanyPage({ filter, relocation, city, search })
+    getB640CompanyPage({ filter, relocation, city, search }, controller.signal)
       .then((page) => alive && setTotal(page.total))
       // Число на кнопке необязательно: без него кнопка называется «Показать компании».
       .catch(() => undefined);
     return () => {
       alive = false;
+      controller.abort();
     };
   }, [filter, relocation, city, search]);
   return total;

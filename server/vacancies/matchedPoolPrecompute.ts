@@ -98,6 +98,7 @@ export class MatchedPoolPrecompute {
 
   prioritizeCampaign(candidateId: string): void {
     invalidateMatchedVacancies(this.options.engine, candidateId);
+    this.log?.info({ candidateId, reason: 'campaign' }, 'matched-snapshots-dropped');
     this.queueFirst(candidateId);
   }
 

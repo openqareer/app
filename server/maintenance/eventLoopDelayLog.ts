@@ -1,4 +1,5 @@
 import { monitorEventLoopDelay } from 'node:perf_hooks';
+import { takeStepTimes, watchSteps, type StepTime } from './stallSteps';
 
 /**
  * Задержка очереди событий процесса обслуживания (05.11). У Vertex таймаут 60 с, а журнал показал отказы
@@ -24,6 +25,14 @@ export interface EventLoopDelayOptions {
   readonly onStall?: (ms: number, cpuMs: number) => void;
 }
 
+const MAX_NAMED = 8;
+
+/** B901: какие шаги держали поток и сколько времени стоянки ни одним из них не объяснено. */
+function named(sync: readonly StepTime[], stallMs: number) {
+  const covered = sync.reduce((sum, step) => sum + step.ms, 0);
+  return { sync: sync.slice(0, MAX_NAMED), uncoveredMs: Math.max(0, stallMs - covered) };
+}
+
 export function startEventLoopDelayLog(
   log: DelayLog,
   options: EventLoopDelayOptions = {},
@@ -44,6 +53,7 @@ export function startEventLoopDelayLog(
     histogram.reset();
   }, options.summaryMs ?? SUMMARY_INTERVAL_MS);
   summary.unref();
+  const unwatch = watchSteps();
   let expectedAt = Date.now() + probeMs;
   let cpuAt = process.threadCpuUsage();
   const probe = setInterval(() => {
@@ -51,10 +61,11 @@ export function startEventLoopDelayLog(
     expectedAt = Date.now() + probeMs;
     const cpu = process.threadCpuUsage(cpuAt);
     cpuAt = process.threadCpuUsage();
+    const sync = takeStepTimes();
     if (lateMs >= stallMs) {
       // B761: процессор потока за стоянку. Мало при долгой стоянке — ждали диск или чужую запись.
       const cpuMs = Math.round((cpu.user + cpu.system) / 1_000);
-      log.info({ stallMs: lateMs, cpuMs }, 'event-loop-stall');
+      log.info({ stallMs: lateMs, cpuMs, ...named(sync, lateMs) }, 'event-loop-stall');
       options.onStall?.(lateMs, cpuMs);
     }
   }, probeMs);
@@ -62,6 +73,7 @@ export function startEventLoopDelayLog(
   return () => {
     clearInterval(summary);
     clearInterval(probe);
+    unwatch();
     histogram.disable();
   };
 }

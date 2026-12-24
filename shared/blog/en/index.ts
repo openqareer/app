@@ -1,4 +1,6 @@
 import type { LocalizedGuide } from '../../guides/localized';
+import { EN_AI_JOB_SEARCH_TOOLS } from './aiJobSearchTools';
+import { EN_JOB_BOARDS } from './jobBoards';
 import { EN_AI_RESUME } from './aiResume';
 import { EN_ATS_RESUME_CHECK } from './atsResumeCheck';
 import { EN_CAREER_CHANGE_AT_40 } from './careerChangeAt40';
@@ -37,6 +39,8 @@ import { EN_W2_VS_1099 } from './w2vs1099';
 
 /** B885: English articles. Served with noindex until the language is open. */
 export const EN_POSTS: readonly LocalizedGuide[] = [
+  EN_AI_JOB_SEARCH_TOOLS,
+  EN_JOB_BOARDS,
   EN_NO_RESPONSE_TO_APPLICATIONS,
   EN_GAP_IN_RESUME,
   EN_ATS_RESUME_CHECK,

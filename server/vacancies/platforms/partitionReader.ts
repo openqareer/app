@@ -18,6 +18,8 @@ export interface PlatformPage<I> {
   /** Строк пришло от площадки, если разбор отдал в `items` не все. */
   readonly received?: number;
   readonly more: boolean;
+  /** Страница назвала вложенные части (индекс sitemap): они читаются вместо этой. */
+  readonly children?: readonly unknown[];
 }
 
 export interface BuildEnv {
@@ -333,6 +335,12 @@ async function advance<P, I>(
     return { cursor: next, stop: true };
   }
   if (plan.newestPerRoot) return advanceShare(session, cursor, result);
+  // Индекс sitemap: сам записей не несёт, его вложенные файлы встают на его место.
+  if (result.children?.length) {
+    const left = leavePartition(cursor);
+    const stack = [...left.stack, ...(result.children as readonly P[])];
+    return { cursor: { ...left, stack, failures: 0 }, stop: false };
+  }
   const oversized =
     cursor.page === 0 &&
     plan.maxPerPartition !== undefined &&

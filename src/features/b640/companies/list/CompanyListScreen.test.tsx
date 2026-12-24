@@ -39,6 +39,53 @@ const flush = () => act(async () => { await Promise.resolve(); await new Promise
 
 afterEach(() => vi.clearAllMocks());
 
+describe('B939: подборка считается заново', () => {
+  it('прежний список на экране сам меняется на новый', async () => {
+    vi.useFakeTimers();
+    try {
+      vi.mocked(api.getCandidateCompanyPage)
+        .mockResolvedValueOnce({ ...page([company('a'.repeat(24), 'Ладога Банк')]), refreshing: true })
+        .mockResolvedValueOnce(page([company('b'.repeat(24), 'Гринкод')]));
+      const view = mount(<CompanyListScreen />);
+      await act(async () => void (await vi.advanceTimersByTimeAsync(10)));
+      expect(view.container.querySelector('.co-nm')!.textContent).toContain('Ладога Банк');
+      await act(async () => void (await vi.advanceTimersByTimeAsync(5_000)));
+      expect(view.container.querySelector('.co-nm')!.textContent).toContain('Гринкод');
+      view.unmount();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe('B939: человек долистал список, пока подборка считалась', () => {
+  it('новый список приходит на ту же длину', async () => {
+    vi.useFakeTimers();
+    try {
+      const rows = (name: string, from: number) =>
+        Array.from({ length: 20 }, (_, index) => company(`${name}-${from + index}`, `${name} ${from + index}`));
+      let name = 'Старая';
+      vi.mocked(api.getCandidateCompanyPage).mockImplementation(async (query) => ({
+        ...page(rows(name, query?.offset ?? 0), 60),
+        refreshing: name === 'Старая',
+      }));
+      const view = mount(<CompanyListScreen />);
+      const names = () => [...view.container.querySelectorAll('.co-nm')].map((node) => node.textContent ?? '');
+      await act(async () => void (await vi.advanceTimersByTimeAsync(10)));
+      click(view.container.querySelector('.vl-foot button') ?? view.container.querySelector('.vl-foot'));
+      await act(async () => void (await vi.advanceTimersByTimeAsync(10)));
+      expect(names()).toHaveLength(40);
+      name = 'Новая';
+      await act(async () => void (await vi.advanceTimersByTimeAsync(5_000)));
+      expect(names()).toHaveLength(40);
+      expect(names().every((text) => text.includes('Новая'))).toBe(true);
+      view.unmount();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe('v10: компании подборки', () => {
   it('заголовок с числом, строки, фильтр без числа контактов скрыт', async () => {
     vi.mocked(api.getCandidateCompanyPage).mockResolvedValue(
@@ -117,13 +164,13 @@ describe('v10: компании подборки', () => {
     expect(chip.textContent).toBe('Релокация · 9');
     click(chip);
     await flush();
-    expect(api.getCandidateCompanyPage).toHaveBeenLastCalledWith(expect.objectContaining({ relocation: true, city: null }));
+    expect(api.getCandidateCompanyPage).toHaveBeenLastCalledWith(expect.objectContaining({ relocation: true, city: null }), expect.any(AbortSignal));
     expect(view.container.querySelector('.co-h')!.textContent).toBe('Компании с релокацией');
     expect(view.container.querySelector('.vt-chip')!.textContent).toBe('Релокация');
     expect(view.container.querySelector('.vl-empty a')!.textContent).toBe('Посмотреть удалённую работу');
     click(view.container.querySelector('.vt-reset'));
     await flush();
-    expect(api.getCandidateCompanyPage).toHaveBeenLastCalledWith(expect.objectContaining({ relocation: false }));
+    expect(api.getCandidateCompanyPage).toHaveBeenLastCalledWith(expect.objectContaining({ relocation: false }), expect.any(AbortSignal));
     view.unmount();
   });
 
