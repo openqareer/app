@@ -1426,21 +1426,24 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     return { open: row.open, buried: row.buried, returned: row.returned };
   }
 
-  markSeen(vacancyIds: readonly string[], nowMs: number): void {
-    if (vacancyIds.length === 0) return;
+  markSeen(vacancyIds: readonly string[], nowMs: number, seenBeforeMs?: number): number {
+    if (vacancyIds.length === 0) return 0;
     const index = this.database.prepare(
       `UPDATE vacancy_pool_index SET observed_ms = ?2, published_ms = max(coalesce(published_ms, 0), ?2)
-        WHERE id = ?1 AND expired = 0`,
+        WHERE id = ?1 AND expired = 0 AND coalesce(observed_ms, 0) < ?3`,
     );
     const semantic = this.database.prepare(
       'UPDATE vacancy_semantic SET published_ms = max(coalesce(published_ms, 0), ?2) WHERE id = ?1',
     );
+    let marked = 0;
     this.inTransaction(() => {
       for (const id of vacancyIds) {
-        index.run(id, nowMs);
-        semantic.run(id, nowMs);
+        const { changes } = index.run(id, nowMs, seenBeforeMs ?? Number.MAX_SAFE_INTEGER);
+        marked += Number(changes);
+        if (seenBeforeMs === undefined || changes) semantic.run(id, nowMs);
       }
     });
+    return marked;
   }
 
   reinstateExpired(vacancyIds: readonly string[]): number {

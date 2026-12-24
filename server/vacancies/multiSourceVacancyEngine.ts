@@ -368,6 +368,9 @@ function logStaleIntake(
   );
 }
 
+/** B911: отмеченную виденной за сутки не пишем снова: срок «не видели» — дни. */
+const SEEN_REMARK_MS = 24 * 60 * 60 * 1000;
+
 /** B886: строк старого списка за одну транзакцию: каждая — три точечных обновления. */
 const CONFIRM_WRITE_CHUNK = 100;
 
@@ -2758,8 +2761,39 @@ export class MultiSourceVacancyEngine {
     readingPartial: boolean,
   ): Promise<UnifiedVacancy[]> {
     const kept = keptReading(source, fetched, readingPartial);
+    if (readingPartial) await this.markUnkeptSeen(source.id, fetched, kept);
     await this.relistOpened(source.id, kept);
     return kept;
+  }
+
+  /**
+   * B911: неполное чтение не принимает старше 30 дней, но площадка их называет — открытые у нас
+   * отмечаются виденными. Карточка не переписывается, снятая не возвращается.
+   */
+  private async markUnkeptSeen(
+    sourceId: string,
+    fetched: readonly UnifiedVacancy[],
+    kept: readonly UnifiedVacancy[],
+  ): Promise<void> {
+    if (!confirmsLiveness(sourceId) || !this.pool.markSeen) return;
+    const keptIds = new Set(kept.map(({ id }) => id));
+    const unkept = fetched.filter(({ id }) => !keptIds.has(id));
+    if (unkept.length === 0) return;
+    const startedAt = Date.now();
+    let marked = 0;
+    await this.inWriteChunks(unkept, (chunk) => {
+      const ids = chunk.map(({ id }) => id);
+      marked += this.pool.markSeen!(ids, startedAt, startedAt - SEEN_REMARK_MS);
+    });
+    console.info(
+      JSON.stringify({
+        event: 'pool_seen_unkept',
+        sourceId,
+        listed: unkept.length,
+        marked,
+        totalMs: Date.now() - startedAt,
+      }),
+    );
   }
 
   /** B891: снятую, которую лента показывает, возвращаем, когда открывается её страница. */
