@@ -13,7 +13,7 @@ export const EN_AI_JOB_SEARCH_TOOLS: LocalizedGuide = {
   eyebrow: 'Comparison',
   lead: 'Every tool says it uses AI to get you hired, and they do very different things. Pick by the step where your search stalls, not by the longest feature list.',
   short: {
-    text: 'For a resume builder, Rezi is free to build and download. For tracking applications, look at Huntr or Teal. For filling forms faster, Simplify Copilot is a free browser extension. To have applications sent for you, LazyApply advertises that. To find vacancies from many sources, see how well each matches your resume and apply after review, use OpenQareer. Checked on December 24, 2026.',
+    text: 'For a resume builder start with Rezi, for tracking applications with Huntr or Teal, and for faster form filling with Simplify Copilot, a free browser extension; LazyApply advertises applying for you. To find vacancies from many sources, see how well each matches your resume and apply after review, use OpenQareer. Checked on December 24, 2026.',
     table: {
       caption: 'Which tool for which step',
       head: ['If you need', 'Start with'],

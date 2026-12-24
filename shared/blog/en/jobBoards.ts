@@ -16,7 +16,7 @@ export const EN_JOB_BOARDS: LocalizedGuide = {
   eyebrow: 'Comparison',
   lead: 'If your searches on the big boards keep returning the same postings, add one board built for your kind of work. It takes an hour to find out which.',
   short: {
-    text: 'Want startups with pay shown up front? Try Wellfound. Federal jobs: USAJOBS. Nonprofit and social impact: Idealist. Remote work: Remotive or Remote OK. Tech with company profiles: Welcome to the Jungle. Y Combinator startups: Hacker News Jobs. Keep your main board and add one of these, then check them in one place. Pages checked on December 24, 2026.',
+    text: 'Keep your main board and add one that fits your target: Wellfound or Hacker News Jobs for startups, USAJOBS for US federal work, Idealist for nonprofits, Remotive or Remote OK for remote roles, Welcome to the Jungle for tech company profiles. Then check them in one place. Pages checked on December 24, 2026.',
     table: {
       caption: 'Pick one extra board',
       head: ['Your target', 'Board'],
