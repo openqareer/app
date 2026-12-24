@@ -1,9 +1,10 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ApplicationChatSync } from '../shared/applicationChat';
 import { buildApp } from './app';
+import { SqliteNotificationRepository } from './data/sqliteNotificationRepository';
 import { SqliteCandidateStore } from './data/sqliteCandidateStore';
 import { apps, config, noSessions, stores, successProvider } from './appTestHarness';
 
@@ -290,5 +291,79 @@ describe('B947: вопросы работодателя из непрочита�
     expect(sent.statusCode).toBe(200);
     // Пока ответ в пути, второй не принимается.
     expect((await call('POST', `${base}/replies`, { text: answer })).statusCode).toBe(409);
+  });
+});
+
+describe('B947: оповещение о вопросе работодателя', () => {
+  const list = '/api/v1/candidate/notifications';
+  const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+  const asked = (text: string, sentAt: string) => ({
+    ...sync,
+    history: { closed: false, messages: [mine, { from: 'employer' as const, text, sentAt }] },
+  });
+
+  it('приходит один раз на сообщение, повторное чтение не дублирует', async () => {
+    const { call, base, application } = await setup();
+    const read = asked('Опыт найма есть?', ago(10));
+    await call('PUT', base, read);
+    await call('PUT', base, read);
+    const items = (await call('GET', list)).json().data.items;
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({ action: { href: expect.stringContaining(application.id) } });
+    await call('PUT', base, asked('Какой уровень английского?', ago(1)));
+    expect((await call('GET', list)).json().data.items).toHaveLength(2);
+  });
+
+  it('при первом чтении зовёт только вопрос не старше недели', async () => {
+    const fresh = await setup();
+    await fresh.call('PUT', fresh.base, asked('Опыт найма есть?', ago(6 * 24 * 60)));
+    expect((await fresh.call('GET', list)).json().data.items).toHaveLength(1);
+    const stale = await setup();
+    await stale.call('PUT', stale.base, asked('Опыт найма есть?', ago(8 * 24 * 60)));
+    expect((await stale.call('GET', list)).json().data.items).toEqual([]);
+  });
+
+  it('в уже читанной переписке новый вопрос зовёт при любой давности', async () => {
+    const { call, base } = await setup();
+    await call('PUT', base, {
+      ...sync,
+      listCount: 1,
+      history: { closed: false, messages: [mine] },
+    });
+    // Приложение не открывали больше недели: вопрос старше срока первого чтения.
+    const sentAt = new Date(Date.parse(mine.sentAt) + 60_000).toISOString();
+    await call('PUT', base, asked('Опыт найма есть?', sentAt));
+    const items = (await call('GET', list)).json().data.items;
+    expect(items).toMatchObject([{ title: 'Работодатель задал вопрос' }]);
+  });
+
+  it('называет вопрос вопросом и ведёт к полю ответа', async () => {
+    const { call, base, application } = await setup();
+    await call('PUT', base, asked('Опыт найма есть?', ago(5)));
+    const [item] = (await call('GET', list)).json().data.items;
+    expect(item).toMatchObject({
+      title: 'Работодатель задал вопрос',
+      source: 'application_question',
+    });
+    expect(item.action.label).toBe('Ответить');
+    expect(item.action.href).toContain(`/app/responses/${application.id}/letter?step=chat`);
+  });
+
+  it('не приходит на сообщение без вопроса', async () => {
+    const { call, base } = await setup();
+    await call('PUT', base, asked('Спасибо, мы изучим резюме.', ago(5)));
+    expect((await call('GET', list)).json().data.items).toEqual([]);
+  });
+
+  it('сбой записи оповещения не ломает сохранение переписки', async () => {
+    const failing = vi
+      .spyOn(SqliteNotificationRepository.prototype, 'recordEvent')
+      .mockImplementation(() => {
+        throw new Error('disk');
+      });
+    const { call, base } = await setup();
+    expect((await call('PUT', base, asked('Опыт найма есть?', ago(5)))).statusCode).toBe(200);
+    expect(failing).toHaveBeenCalled();
+    failing.mockRestore();
   });
 });

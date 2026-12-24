@@ -56,7 +56,10 @@ export interface NotificationItem {
   readonly readAt: string | null;
   readonly action: { readonly label: string; readonly href: string };
   /** B690: только у уведомлений о входе в площадку; у остальных поля нет. */
-  readonly source?: typeof HH_SESSION_SOURCE | typeof LINKEDIN_COMMENT_SOURCE;
+  readonly source?: 
+    | typeof HH_SESSION_SOURCE
+    | typeof LINKEDIN_COMMENT_SOURCE
+    | typeof EMPLOYER_QUESTION_SOURCE;
 }
 
 export interface NotificationPage {
@@ -111,6 +114,12 @@ export function notificationPreferenceKey(kind: NotificationEventKind): Notifica
 /** B690: источник уведомления «вход в hh.ru истёк»; вид — `delivery_error`, подача — своя. */
 export const HH_SESSION_SOURCE = 'hh_session';
 
+/**
+ * B947: вопрос работодателя в чате отклика. Вид — `employer_reply` (тот же канал и настройки),
+ * заголовок и действие свои; `sourceId` — id отклика.
+ */
+export const EMPLOYER_QUESTION_SOURCE = 'application_question';
+
 /** B695: напоминание о посте ведёт в очередь постов нового кабинета (a03b). */
 export const LINKEDIN_POSTS_PATH = '/app/profile/linkedin/posts';
 
@@ -135,6 +144,16 @@ export function presentNotification(
       title: t('Вход в hh.ru истёк'),
       action: { label: t('Войти снова'), href: '/app/account/connections' },
       source: HH_SESSION_SOURCE,
+    };
+  }
+  if (input.sourceType === EMPLOYER_QUESTION_SOURCE) {
+    const id = encodeURIComponent(input.sourceId);
+    const query = new URLSearchParams({ step: 'chat', notificationSource: input.sourceId });
+    return {
+      ...base,
+      title: t('Работодатель задал вопрос'),
+      action: { label: t('Ответить'), href: `/app/responses/${id}/letter?${query.toString()}` },
+      source: EMPLOYER_QUESTION_SOURCE,
     };
   }
   if (input.sourceType === LINKEDIN_COMMENT_SOURCE) {

@@ -1,5 +1,9 @@
 import { t } from '../../shared/i18n/t';
-import { presentNotification, type NotificationEventKind } from '../data/notificationPolicy';
+import {
+  EMPLOYER_QUESTION_SOURCE,
+  presentNotification,
+  type NotificationEventKind,
+} from '../data/notificationPolicy';
 import { digestCount, roleDigestTitle, roleInDigestTitle } from './roleVacancyDigest';
 import { collapseDailyRepeats } from './b640NotificationRepeats';
 import { digestSalaryNote } from './roleDigestMarks';
@@ -146,6 +150,9 @@ function titleFor(
   company: string | null,
   row: B640NotificationSource,
 ): string {
+  if (row.sourceType === EMPLOYER_QUESTION_SOURCE) {
+    return company ? t('{company} задаёт вопрос', { company }) : presentNotification(row).title;
+  }
   const withCompany = company ? TITLE_WITH_COMPANY[kind] : undefined;
   return withCompany && company ? withCompany(company) : legacyTitle(kind, row);
 }
@@ -159,7 +166,9 @@ function cleaned(value: string | null | undefined): string | null {
 export function searchRoleLabel(roles: readonly string[]): string | null {
   const named = roles.map((role) => role.trim()).filter(Boolean);
   if (named.length === 0) return null;
-  return named.length === 1 ? named[0] : t('{role} и ещё {count}', { role: named[0], count: named.length - 1 });
+  return named.length === 1
+    ? named[0]
+    : t('{role} и ещё {count}', { role: named[0], count: named.length - 1 });
 }
 
 /** Время события есть у приглашения и напоминания об интервью; у остальных подпись несёт время записи. */
@@ -297,7 +306,9 @@ export function buildB640NotificationFeed(input: BuildB640FeedInput): B640Notifi
   const all = collapsed.map(({ row, mergedUnreadIds }) => ({
     ...classifyB640Notification(
       row,
-      row.sourceType === 'application' || row.sourceType === 'interview'
+      row.sourceType === 'application' ||
+        row.sourceType === 'interview' ||
+        row.sourceType === EMPLOYER_QUESTION_SOURCE
         ? input.applications.get(row.sourceId)
         : undefined,
       newestReplies,

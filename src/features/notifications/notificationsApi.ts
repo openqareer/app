@@ -22,7 +22,7 @@ export interface CandidateNotification {
   readonly readAt: string | null;
   readonly action: { readonly label: string; readonly href: string };
   /** B690: есть только у уведомления «Вход в hh.ru истёк». */
-  readonly source?: 'hh_session' | 'linkedin_queue_comment';
+  readonly source?: 'hh_session' | 'linkedin_queue_comment' | 'application_question';
 }
 
 export interface CandidateNotificationPage {
