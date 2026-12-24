@@ -220,7 +220,9 @@ describe('B807: анкета из чата hh.ru — маршруты', () => {
         receivedAt: new Date(Date.now() + 60_000).toISOString(),
       })
     ).json().data;
-    expect(next).toMatchObject({ submittedAt: null, answered: 0, total: 4 });
+    // B947: вопрос тот же (робот повторил) — прежний ответ остаётся, а не выглядит новым вопросом.
+    expect(next).toMatchObject({ submittedAt: null, total: 4 });
+    expect(next.answers).toContainEqual({ questionId: form.questions[0].id, text: '9 человек' });
     // Дата из будущего (чужие часы) анкету не открывает.
     await call(app, 'POST', url(id, '/submitted'), flagged);
     const forged = (

@@ -256,3 +256,29 @@ describe('chat requests (B795)', () => {
     expect((await view()).reply).toBeNull();
   });
 });
+
+describe('B947: вопросы работодателя из непрочитанного чата', () => {
+  const asked = {
+    from: 'employer' as const,
+    text: 'Опыт найма?',
+    sentAt: '2026-12-08T13:12:00.000Z',
+  };
+  const read = {
+    ...sync,
+    unread: true,
+    unreadAt: asked.sentAt,
+    history: { closed: false, messages: [mine, asked] },
+  };
+  const answer = 'Опыт найма?\nДа';
+
+  it('прочитанный приложением непрочитанный чат открыт для ответа и остаётся новым', async () => {
+    const { call, base, marks } = await setup();
+    await call('PUT', base, read);
+    expect((await call('GET')).json().data.chat).toMatchObject({ unread: false });
+    expect(await marks()).toMatchObject([{ fresh: true, newAt: asked.sentAt }]);
+    const sent = await call('POST', `${base}/replies`, { text: answer });
+    expect(sent.statusCode).toBe(200);
+    // Пока ответ в пути, второй не принимается.
+    expect((await call('POST', `${base}/replies`, { text: answer })).statusCode).toBe(409);
+  });
+});

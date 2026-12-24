@@ -12,6 +12,7 @@ import {
 import { logConnectorDiagnostic } from '../../../connections/connectorSession';
 import { noteHhFailure } from '../../../connections/hhVpn';
 import { withHhWindow } from './hhWindowTurn';
+import { requestHhChatScan } from './hhChatScanPoller';
 
 /** B795: как часто настольное приложение спрашивает, не нажал ли кандидат «Отправить» с телефона. */
 export const HH_CHAT_POLL_MS = 60 * 1000;
@@ -71,6 +72,7 @@ async function perform(
     return (await driver.open(task)) ? 'done' : refused(task, 'chat_not_read');
   }
   const outcome = await driver.send(task);
+  if (outcome === 'sent') requestHhChatScan();
   // Окно занято откликом: просьба вернётся в очередь, ничего не отправлено.
   if (outcome === 'busy') return 'busy';
   if (outcome === 'unknown') {

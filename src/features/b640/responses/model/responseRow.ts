@@ -445,6 +445,12 @@ function chatFormFace(mark: HhChatQuestionnaireMark): Face | null {
   };
 }
 
+/** Строка сейчас зовёт ответить на вопросы из чата. */
+function asksForAnswers(application: ApplicationView, marks: RowMarks): boolean {
+  if (!marks.chatForm || !CHAT_FORM_STAGES.has(application.stage)) return false;
+  return chatFormFace(marks.chatForm) !== null;
+}
+
 /** Что о строке известно сверх самого отклика (сводка B680). */
 export interface RowMarks {
   /** Письмо черновика одобрено: строка зовёт отправить, как экран письма. */
@@ -479,7 +485,11 @@ export function buildResponseRow(
     date: shortDate(unsent ? unsentAt(application, marks) : sentIso),
     sentAt: parse(sentIso)?.getTime() ?? 0,
     failure,
-    newMessage: marks.chat?.fresh ? (shortDate(marks.chat.newAt ?? '') ?? '') : null,
+    // B947: вопросы работодателя говорят, что делать, точнее пометки «Новое сообщение».
+    newMessage:
+      marks.chat?.fresh && !asksForAnswers(application, marks)
+        ? (shortDate(marks.chat.newAt ?? '') ?? '')
+        : null,
     ...face(application, now, failure, marks),
   };
 }
