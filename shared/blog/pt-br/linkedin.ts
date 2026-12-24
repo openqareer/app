@@ -91,7 +91,7 @@ export const PT_BR_LINKEDIN: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Ignore o número de candidatos. Ele conta gente que clicou e não terminou, e não diz quantas pessoas cumprem os requisitos.',
+          text: 'Ignore o número de candidatos. Ele pode incluir gente que clicou e não terminou, e não diz quantas pessoas cumprem os requisitos.',
         },
       ],
       action: {

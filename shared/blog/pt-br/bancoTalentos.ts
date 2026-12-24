@@ -40,7 +40,7 @@ export const PT_BR_BANCO_TALENTOS: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Ele entra numa base que o recrutador consulta por filtro: cargo, cidade, formação, idioma. Se ninguém busca, ninguém vê. Em empresa grande, com milhares de cadastros, os mais recentes e completos aparecem primeiro na prática, porque são os que ainda têm telefone certo.',
+          text: 'Ele entra numa base que o recrutador consulta por filtro: cargo, cidade, formação, idioma. Se ninguém busca, ninguém vê. Mantenha o cadastro completo e atualizado, para que o recrutador encontre o telefone e o e-mail certos.',
         },
         {
           kind: 'paragraph',

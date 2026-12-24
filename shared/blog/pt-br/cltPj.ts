@@ -104,7 +104,7 @@ export const PT_BR_CLT_OU_PJ: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Só se a sua atividade está na lista permitida e o faturamento cabe no limite, de R$ 81 mil em 2026. A Lei Complementar 238 sobe o teto para R$ 110 mil em 2027 e R$ 140 mil a partir de 2028.',
+          text: 'Só se a sua atividade está na lista permitida e o faturamento cabe no limite, de R$ 81 mil em 2026. A Lei Complementar 238 sobe o teto para R$ 110 mil em 2027 e R$ 140 mil a partir de 2028. Pela própria lei, o aumento fica condicionado à consideração da renúncia de receita na lei orçamentária anual de 2027 a 2029.',
           sourceIds: ['mei', 'lc238'],
         },
         {
