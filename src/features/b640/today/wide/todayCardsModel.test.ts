@@ -4,7 +4,7 @@ import { isCompanyReminder, queueCardKey, silentSummary } from './todayCardsMode
 
 const follow = (urgency: 'due' | 'passed' | 'stale', daysSinceContact: number) => ({
   dueAt: '2026-11-09T10:00:00.000Z',
-  reason: 'standard_schedule' as const,
+  source: 'standard_schedule' as const,
   urgency,
   daysSinceContact,
 });
