@@ -30,16 +30,11 @@ export const ORACLE_FULL_READ_BOARDS: ReadonlySet<string> = new Set([
   'fa-euwp-saasfaprod1.fa.ocs.oraclecloud.com/cx_1',
 ]);
 
-interface OracleCursor {
-  offset: number;
-  readonly rows: Map<string, Row>;
-}
-
-/** Прочитанное по доскам, читаемым порциями, между опросами одного процесса. */
-const oracleCursors = new Map<string, OracleCursor>();
+/** Смещение, с которого следующий опрос продолжает доску, читаемую порциями. */
+const oracleOffsets = new Map<string, number>();
 
 export function resetOracleCursors(): void {
-  oracleCursors.clear();
+  oracleOffsets.clear();
 }
 
 interface OracleBoardRead {
@@ -61,9 +56,11 @@ async function readPage(client: FeedClient, read: OracleBoardRead, offset: numbe
 }
 
 /**
- * Полным чтение считается, только если уникальных номеров не меньше последнего ненулевого
- * счётчика. Пустая страница (в том числе первая: одного такого ответа для снятия мало), нет
- * счётчика, ошибка или предел площадки — частичное, и тогда ничего не снимается.
+ * Полным чтение считается, только если доска пройдена с начала до конца за один опрос и уникальных
+ * номеров не меньше последнего ненулевого счётчика. Круг из нескольких опросов всегда частичный:
+ * между опросами вакансии закрываются, список сдвигается, и закрытые заменяют в счёте пропущенные
+ * живые. Пустая страница (в том числе первая: одного такого ответа для снятия мало), нет счётчика,
+ * ошибка или предел площадки — тоже частичное, и тогда ничего не снимается.
  */
 export async function readOracleBoard(
   client: FeedClient,
@@ -71,37 +68,39 @@ export async function readOracleBoard(
   read: OracleBoardRead,
 ): Promise<{ rows: Row[]; partial: boolean }> {
   const whole = ORACLE_FULL_READ_BOARDS.has(read.board.toLowerCase());
-  const cursor = (!whole && oracleCursors.get(read.board)) || { offset: 0, rows: new Map() };
-  if (!whole) oracleCursors.set(read.board, cursor);
-  const fresh: Row[] = [];
-  // Целая доска отдаёт всё прочитанное без повторов перекрытия, порция — только новые строки.
-  const unfinished = () => ({ rows: whole ? [...cursor.rows.values()] : fresh, partial: true });
+  const start = whole ? 0 : (oracleOffsets.get(read.board) ?? 0);
+  const rows = new Map<string, Row>();
+  const unfinished = () => ({ rows: [...rows.values()], partial: true });
+  let offset = start;
   let total: number | undefined;
   let ended = false;
   let unreadable = false;
-  // Целую доску останавливает смещение (предел площадки), а не число строк с повторами.
-  while (!ended && (whole || fresh.length < ORACLE_ROWS_PER_POLL)) {
-    if (cursor.offset > 0) await client.pause(delayMs);
+  // Целую доску останавливает смещение (предел площадки), а не число строк.
+  while (!ended && (whole || rows.size < ORACLE_ROWS_PER_POLL)) {
+    if (offset > 0) await client.pause(delayMs);
     let page: OraclePage;
     try {
-      page = await readPage(client, read, cursor.offset);
+      page = await readPage(client, read, offset);
     } catch (error) {
       // Первая страница опроса падает громко; дальше — отдаём уже прочитанное.
-      if (fresh.length === 0) throw error;
+      if (rows.size === 0) throw error;
+      if (!whole) oracleOffsets.set(read.board, offset);
       return unfinished();
     }
     // За пределом и при сбое площадка отвечает `TotalJobsCount: 0`: прежний счётчик сохраняется.
     total = page.total || total;
-    const reached = cursor.offset + page.rows.length;
-    const step = whole ? Math.max(page.rows.length - OVERLAP, 1) : page.rows.length;
-    for (const row of page.rows) cursor.rows.set(row.externalId, row);
-    fresh.push(...page.rows);
+    const reached = offset + page.rows.length;
+    for (const row of page.rows) rows.set(row.externalId, row);
     unreadable = page.rows.length === 0 || page.total === undefined;
     ended = unreadable || total === undefined || reached >= total || reached >= ORACLE_API_CAP;
-    cursor.offset += step;
+    // Страницу короче перекрытия не с чем перекрывать: идём за неё целиком.
+    offset += page.rows.length > OVERLAP ? page.rows.length - OVERLAP : page.rows.length;
   }
-  if (!ended) return unfinished();
-  oracleCursors.delete(read.board);
-  if (unreadable || total === undefined || cursor.rows.size < total) return unfinished();
-  return { rows: [...cursor.rows.values()], partial: false };
+  if (!ended) {
+    if (!whole) oracleOffsets.set(read.board, offset);
+    return unfinished();
+  }
+  oracleOffsets.delete(read.board);
+  if (start > 0 || unreadable || total === undefined || rows.size < total) return unfinished();
+  return { rows: [...rows.values()], partial: false };
 }

@@ -179,7 +179,7 @@ describe('B641 rollout and paid-model gate', () => {
 });
 
 describe('B641 Oracle per-poll cap and fuse', () => {
-  it('reads at most ORACLE_ROWS_PER_POLL rows per poll, then a full slice', async () => {
+  it('stops a poll after ORACLE_ROWS_PER_POLL rows and never calls a two-poll round full', async () => {
     const { resetOracleCursors, ORACLE_ROWS_PER_POLL } = await import('./atsFamilies');
     resetOracleCursors();
     const total = ORACLE_ROWS_PER_POLL + 100;
@@ -201,9 +201,12 @@ describe('B641 Oracle per-poll cap and fuse', () => {
       jobs: total,
     };
     const first = await atsBoardFeed(entry).list(client, ctx, 'src-fh-oracle-big');
-    expect([first.vacancies.length, first.partial]).toEqual([ORACLE_ROWS_PER_POLL, true]);
+    // Последняя страница опроса добирается целиком, поэтому строк чуть больше предела.
+    expect(first.vacancies.length).toBeGreaterThanOrEqual(ORACLE_ROWS_PER_POLL);
+    expect(first.vacancies.length).toBeLessThan(total);
     const second = await atsBoardFeed(entry).list(client, ctx, 'src-fh-oracle-big');
-    expect([second.vacancies.length, second.partial]).toEqual([total, false]);
+    const read = new Set([...first.vacancies, ...second.vacancies].map(({ id }) => id));
+    expect([read.size, first.partial, second.partial]).toEqual([total, true, true]);
   });
 
   it('trips on ATS vacancies over 1.5x the pool and on stalls after an hour', async () => {

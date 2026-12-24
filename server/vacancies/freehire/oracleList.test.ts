@@ -125,12 +125,32 @@ describe('B911: доска Oracle из списка читается целик�
 });
 
 describe('B911: остальные доски Oracle читаются порциями, как прежде', () => {
-  it('1500 строк за опрос без перекрытия, затем полный срез', async () => {
+  it('доска, помещающаяся в один опрос, читается полностью', async () => {
+    const result = await read(OTHER, board(1_200));
+    expect([result.count, result.partial]).toEqual([1_200, false]);
+  });
+
+  it('круг из двух опросов остаётся частичным, следующий начинается с начала', async () => {
     const first = await read(OTHER, board(1_600));
-    expect([first.count, first.partial]).toEqual([1_500, true]);
-    expect(first.offsets.slice(0, 2)).toEqual([0, 100]);
+    expect(first.partial).toBe(true);
     const second = await read(OTHER, board(1_600));
-    expect([second.count, second.partial]).toEqual([1_600, false]);
+    expect(second.partial).toBe(true);
+    expect((await read(OTHER, board(1_600))).offsets[0]).toBe(0);
+  });
+
+  it('закрытые между опросами не заменяют в счёте пропущенные живые', async () => {
+    await read(OTHER, board(1_600));
+    const alive = range(50, 1_600);
+    const result = await read(OTHER, (o) => ({ total: 1_550, ids: alive.slice(o, o + 100) }));
+    expect(result.partial).toBe(true);
+  });
+
+  it('вакансия, закрытая во время листания, не уносит соседнюю между страницами', async () => {
+    const result = await read(OTHER, (offset) => {
+      const ids = offset === 0 ? range(0, 100) : range(1, 300).slice(offset, offset + 100);
+      return { total: offset === 0 ? 300 : 299, ids };
+    });
+    expect([result.count, result.partial]).toEqual([300, false]);
   });
 
   it('5 000 из 9 000, затем пусто и 0: порции остаются частичными, круг начинается заново', async () => {
@@ -139,7 +159,7 @@ describe('B911: остальные доски Oracle читаются порци
       last = await read(OTHER, board(9_000, 5_000));
       expect(last.partial).toBe(true);
     }
-    expect(last.offsets.at(-1)).toBe(5_000);
+    expect(last.offsets.at(-1)).toBeGreaterThanOrEqual(5_000);
     expect((await read(OTHER, board(9_000, 5_000))).offsets[0]).toBe(0);
   });
 
