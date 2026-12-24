@@ -77,6 +77,8 @@ import { IN_DEMAND_PROFESSIONS } from './posts/inDemandProfessions';
 import { HH_APPLICATION_STATUSES } from './posts/hhApplicationStatuses';
 import { RESPOND_TO_VACANCY } from './posts/respondToVacancy';
 
+import { AI_JOB_SEARCH_SERVICES } from './posts/aiJobSearchServices';
+import { JOB_SITES_COMPARED } from './posts/jobSitesCompared';
 /**
  * B617: статьи блога. Каждая попадает сюда только смёрженным PR после вычитки
  * по чеклисту (хук, ответ в первых 100 словах, цифры с источником) — массовая
@@ -85,6 +87,8 @@ import { RESPOND_TO_VACANCY } from './posts/respondToVacancy';
 export const BLOG_ROOT = BLOG_COLLECTION.root;
 
 export const BLOG_POSTS: readonly Guide[] = [
+  AI_JOB_SEARCH_SERVICES,
+  JOB_SITES_COMPARED,
   ABOUT_ME_IN_A_RESUME,
   INTERVIEW_QUESTIONS_AND_ANSWERS,
   QUESTIONS_TO_ASK_AN_EMPLOYER,
