@@ -27,7 +27,7 @@ import {
   type RequestedSourceSync,
   type SourceSyncOutcome,
 } from '../vacancies/multiSourceVacancyEngine';
-import { nextPlacementPart } from './placementParts';
+import { runPlacementPart, type CompanySourceTicker } from './placementParts';
 import { timedStep } from './stepTiming';
 import { nextStorePassDelayMs, runStorePass, STORE_PASS_DELAY_MS } from './storePass';
 import { guardStep } from './guardStep';
@@ -204,6 +204,7 @@ export class MaintenanceWorker {
   private readonly aggregatorCompanies?: AggregatorCompanyTicker;
   private placementTurn = 0;
   private readonly careersPrune?: CareersPruneTicker;
+  private readonly companySources?: CompanySourceTicker;
   private readonly linkedinPoolExecutor?: MaintenanceLinkedinPoolExecutor;
   /** B626: последний статус пропуска — пишем в журнал только смену причины. */
   private linkedinPoolSkipStatus: string | undefined;
@@ -243,6 +244,7 @@ export class MaintenanceWorker {
     placements?: PlacementBackfillTicker;
     aggregatorCompanies?: AggregatorCompanyTicker;
     careersPrune?: CareersPruneTicker;
+    companySources?: CompanySourceTicker;
     linkedinPoolExecutor?: MaintenanceLinkedinPoolExecutor;
     purgeRecruiters?: () => number;
     storePassMark?: StorePassMark;
@@ -257,6 +259,7 @@ export class MaintenanceWorker {
     this.placements = options.placements;
     this.aggregatorCompanies = options.aggregatorCompanies;
     this.careersPrune = options.careersPrune;
+    this.companySources = options.companySources;
     this.linkedinPoolExecutor = options.linkedinPoolExecutor;
     this.purgeRecruiters = options.purgeRecruiters;
     this.log = options.log;
@@ -682,18 +685,9 @@ export class MaintenanceWorker {
 
   /** B643-3: порции размещений в бюджете такта; итог прохода — в журнал. */
   runPlacementStep(): void {
-    if (this.stopped || (!this.placements && !this.careersPrune)) return;
-    try {
-      const tickers = [this.placements, this.aggregatorCompanies, this.careersPrune] as const;
-      const part = nextPlacementPart(tickers, this.placementTurn++);
-      const report = part?.ticker.tick();
-      if (report && part) this.log.info({ ...(report as object) }, part.message);
-    } catch (error: unknown) {
-      this.log.error(
-        { errorName: errorName(error), errorMessage: errorMessage(error) },
-        'company-placement-step-failed',
-      );
-    }
+    if (this.stopped || (!this.placements && !this.careersPrune && !this.companySources)) return;
+    const tickers = [this.placements, this.aggregatorCompanies, this.careersPrune] as const;
+    runPlacementPart([...tickers, this.companySources], this.placementTurn++, this.log);
   }
 
   /** До трёх батчей Vertex; один запуск не пересекается со следующим тиком. */
@@ -811,7 +805,7 @@ export class MaintenanceWorker {
     heavy(ROLE_LINK_INTERVAL_MS, () =>
       this.track(this.runRoleLinkStep(), 'role-link-step-failed', undefined),
     );
-    if (this.placements || this.careersPrune)
+    if (this.placements || this.careersPrune || this.companySources)
       heavy(PLACEMENT_INTERVAL_MS, () => this.runPlacementStep());
     if (this.linkedinPoolExecutor) {
       every(this.intervals.linkedinPoolExecutorMs, () => this.runLinkedinPoolExecutorStep());

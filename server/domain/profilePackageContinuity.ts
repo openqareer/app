@@ -88,11 +88,20 @@ function saysNewNumber(next: PackageLine, old: PackageLine, past: Past): boolean
   return toldMore && now.some((value) => !before.includes(value));
 }
 
+/** Слова кандидата остались целиком, а после них встало новое из дополнения. */
+const extendsOwn = (next: PackageLine, old: Pick<PackageLine, 'kept' | 'original' | 'text'>) => {
+  const own = old.kept?.text ?? (old.original === undefined ? undefined : old.text);
+  if (own === undefined || (next.kind !== 'about' && next.kind !== 'project')) return false;
+  return next.text.startsWith(own) && /\p{L}/u.test(next.text.slice(own.length));
+};
+
 /** Насколько строка повторяет прежнюю; 0 — это другая строка. */
 function likeness(next: PackageLine, old: PackageLine, past: Past): number {
   if (next.kind !== old.kind || next.group !== old.group) return 0;
   const [now, before] = [consultantText(next), consultantText(old)];
-  if (now === before) return 1;
+  const own = [old.kept?.text, old.text];
+  if (now === before || (next.kind !== 'remove' && own.includes(now))) return 1;
+  if (extendsOwn(next, old)) return 1;
   const [a, b] = [stems(now), stems(before)];
   const same = common(a, b);
   const overlap = same / (a.length + b.length - same || 1);
@@ -194,6 +203,16 @@ function afterApplied(next: PackageLine, applied: PackageLine): PackageLine {
   return instead ? { ...next, aboutMode: 'paragraph', previous: applied.text } : next;
 }
 
+/** Новый результат из новой реплики с новыми словами: выключенный прежний его не прячет. */
+function saysMoreThan(next: PackageLine, old: PackageLine, told: ReadonlySet<string>): boolean {
+  if (next.kind !== 'result' && next.kind !== 'wish') return false;
+  const known = stems(old.text);
+  return (
+    marksOf(next).some((mark) => !told.has(mark)) &&
+    stems(next.text).some((stem) => !known.includes(stem))
+  );
+}
+
 /**
  * Раздел и место узнаются по одной общей фразе. Если к ним добавилось новое, внесённое минуту назад
  * его не прячет: строка остаётся включённой.
@@ -202,6 +221,7 @@ function continuedLine(
   next: PackageLine,
   matches: ReadonlyMap<string, Earlier>,
   all: readonly PackageLine[],
+  told: ReadonlySet<string>,
 ): PackageLine {
   const old = matches.get(next.id);
   if (!old) return next;
@@ -214,7 +234,23 @@ function continuedLine(
     // Место уже в профиле: под прежним именем оно не заведётся второй раз, а новые строки встанут в него.
     if (toldMore || all.some(fresh)) return { ...next, text: line.text, fields: line.fields };
   }
+  // Дополнение уже учло ручной текст и дописало или исправило его словами кандидата.
+  if (link.kept?.off && saysMoreThan(next, line, told)) return next;
+  if (next.kept?.text !== undefined)
+    return { ...next, ...link, kept: { ...link.kept, ...next.kept } };
   return { ...next, ...link };
+}
+
+/** Какую прежнюю строку продолжает каждая новая; ключ — id новой. */
+export function matchLines(
+  lines: readonly PackageLine[],
+  earlier: readonly PackageLine[],
+): ReadonlyMap<string, PackageLine> {
+  const { matches } = matched(
+    lines,
+    earlier.map((line) => ({ line, link: {} })),
+  );
+  return new Map([...matches].map(([id, { line }]) => [id, line]));
 }
 
 export function continueDecisions(
@@ -222,6 +258,18 @@ export function continueDecisions(
   packages: readonly EarlierPackage[],
 ): ContinuedLines {
   const earlier = packages.flatMap(earlierLines);
+  const { matches, taken } = matched(lines, earlier);
+  const told = new Set(earlier.flatMap(({ line }) => marksOf(line)));
+  return {
+    lines: lines.map((line) => continuedLine(line, matches, lines, told)),
+    pastLines: earlier
+      .filter((old) => !taken.has(old) && (old.link.continues ?? old.link.kept))
+      .map(({ line, link }) => ({ ...line, ...link }))
+      .slice(0, PROFILE_PACKAGE_MAX_LINES),
+  };
+}
+
+function matched(lines: readonly PackageLine[], earlier: readonly Earlier[]) {
   const names = samePlaceNames(lines, earlier);
   const named = lines.map((line) => ({ ...line, group: names.get(line.group) ?? line.group }));
   const before = new Set(onlyLines(earlier.map(({ line }) => line)));
@@ -240,11 +288,5 @@ export function continueDecisions(
     matches.set(next.id, old);
     taken.add(old);
   }
-  return {
-    lines: lines.map((line) => continuedLine(line, matches, lines)),
-    pastLines: earlier
-      .filter((old) => !taken.has(old) && (old.link.continues ?? old.link.kept))
-      .map(({ line, link }) => ({ ...line, ...link }))
-      .slice(0, PROFILE_PACKAGE_MAX_LINES),
-  };
+  return { matches, taken };
 }

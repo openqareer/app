@@ -348,6 +348,11 @@ export interface TelegramJobPostMeta {
   observedAt: string;
 }
 
+const REMOTE = /удал[её]н|remote|anywhere/iu;
+/** «Не удаленка», «удалённая работа не предусмотрена», «not remote»: слово есть, удалённой работы нет. */
+const NOT_REMOTE =
+  /(?<!\p{L})(?:не|без|not|non|no)[\s-]+(?:удал[её]н\p{L}*|remote)|удал[её]н\p{L}*(?:\s+(?:работ|формат)\p{L}*)?\s+(?:нет(?!\p{L})|невозмож\p{L}*|не\s+(?:предусм|рассматр|предлаг|возмож)\p{L}*)/giu;
+
 /**
  * The channel's HTML escapes its own characters; leaving them encoded put
  * `&nbsp;` and `&amp;` straight into the card the candidate reads (B164).
@@ -392,7 +397,7 @@ export function parseTelegramJobPost(
     fingerprint,
     title,
     company,
-    isRemote: /удален|remote|удалён|anywhere/i.test(cleanText),
+    isRemote: REMOTE.test(cleanText.replace(NOT_REMOTE, ' ')),
     salary,
     description: telegramPostToReadableText(text),
     requiredSkills: extractSkillsFromText(cleanText),

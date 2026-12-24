@@ -75,6 +75,31 @@ describe('Telegram Channel Job Parser', () => {
     expect(parsed?.experienceLevel).toBe('Lead');
   });
 
+  it.each([
+    ['работа в офисе (не удаленка, не гибрид)', false],
+    ['Удалённая работа не предусмотрена, офис в Люберцах', false],
+    ['Удалёнки нет, график 5/2 в офисе', false],
+    ['Office in Berlin, not remote', false],
+    ['Non-remote position, office in Berlin', false],
+    ['Не только офис: удалённо из любой точки', true],
+    ['Можно не только удалённо, но и в офисе', true],
+    ['Офис не обязателен, работаем удалённо', true],
+    ['Не удалёнка в чистом виде: первый месяц офис, дальше полностью удалённо', true],
+  ])('reads the work format of «%s»', (conditions, isRemote) => {
+    const parsed = parseTelegramJobPost(
+      `Вакансия: Операционный директор\nКомпания: Ромашка\nЗарплата: от 300 000 руб на руки\nОбязанности: закупки, логистика, команда\nТребования: опыт от 3 лет\nУсловия: ${conditions}`,
+      {
+        channelName: 'workfortop',
+        postId: '1',
+        sourceId: 'src-tg-workfortop',
+        postUrl: 'https://t.me/workfortop/1',
+        publishedAt: '2026-12-24T00:00:00Z',
+        observedAt: '2026-12-24T00:00:00Z',
+      },
+    );
+    expect(parsed?.isRemote).toBe(isRemote);
+  });
+
   it('filters out candidate CVs / resume ads and returns null', () => {
     const resumeText = `
 #резюме #middle #fullstack

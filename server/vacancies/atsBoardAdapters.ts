@@ -49,6 +49,7 @@ function leverText(job: JsonRecord): string {
   const parts = [
     text(job.descriptionPlain) || htmlToFeedText(text(job.description)),
     ...lists,
+    text(job.salaryDescriptionPlain) || htmlToFeedText(text(job.salaryDescription)),
     text(job.additionalPlain) || htmlToFeedText(text(job.additional)),
   ]
     .map((part) => part.trim())
@@ -3821,7 +3822,9 @@ const READERS: Readonly<Record<AtsProvider, BoardReader>> = {
         company: employer(text(offer.company_name), context, board),
         location: text(offer.location) || placeOf(text(offer.city), text(offer.country)),
         isRemote: offer.remote === true,
-        description: text(offer.description) || text(offer.title),
+        description:
+          [text(offer.description), text(offer.requirements)].filter(Boolean).join('\n\n') ||
+          text(offer.title),
         skills: [],
         salary: recruiteeSalary(offer.salary),
         url: text(offer.careers_url) || text(offer.careers_apply_url),
