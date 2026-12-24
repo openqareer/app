@@ -39,7 +39,7 @@ export const DE_EINTRITTSTERMIN: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Anschreiben mit allen Angaben vorbereiten',
     href: '/signup',
@@ -115,7 +115,8 @@ export const DE_EINTRITTSTERMIN: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Fragen Sie nach dem Grund, bevor Sie etwas zusagen. Geht es um eine Messe oder eine Übergabe, reichen vielleicht zwei Tage Einarbeitung im Urlaub, sofern Ihr jetziger Arbeitgeber die Nebentätigkeit erlaubt. Früher aus dem Vertrag kommen Sie nur einvernehmlich, mit einem Aufhebungsvertrag.',
+          text: 'Fragen Sie nach dem Grund, bevor Sie etwas zusagen. Geht es um eine Messe oder eine Übergabe, reichen vielleicht zwei Tage Einarbeitung im Urlaub, sofern Ihr jetziger Arbeitgeber zustimmt und die Tätigkeit dem Urlaubszweck nicht widerspricht (§ 8 BUrlG). Früher aus dem Vertrag kommen Sie nur einvernehmlich, mit einem Aufhebungsvertrag.',
+          sourceIds: ['burlg'],
         },
         {
           kind: 'paragraph',
@@ -179,6 +180,13 @@ export const DE_EINTRITTSTERMIN: LocalizedGuide = {
       publisher: 'Gesetze im Internet',
       url: 'https://www.gesetze-im-internet.de/bgb/__622.html',
       date: '2026-12-21',
+    },
+    {
+      id: 'burlg',
+      title: '§ 8 BUrlG: Erwerbstätigkeit während des Urlaubs',
+      publisher: 'Gesetze im Internet',
+      url: 'https://www.gesetze-im-internet.de/burlg/__8.html',
+      date: '2026-12-24',
     },
     {
       id: 'ba',

@@ -30,7 +30,7 @@ export const DE_ABSAGE: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Nächste passende Stelle ansehen',
     href: '/signup',
@@ -83,7 +83,7 @@ export const DE_ABSAGE: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Steht in der Absage „Wir suchen ein junges Team“ oder fiel im Gespräch eine Frage nach der Familienplanung, sichern Sie Anzeige, E-Mails und Notizen. Ansprüche nach dem Gleichbehandlungsgesetz müssen Sie innerhalb von zwei Monaten nach Zugang der Ablehnung schriftlich geltend machen. Die Entschädigung ist auf drei Monatsgehälter begrenzt, wenn Sie die Stelle auch ohne Benachteiligung nicht bekommen hätten.',
+          text: 'Steht in der Absage „Wir suchen ein junges Team“ oder fiel im Gespräch eine Frage nach der Familienplanung, sichern Sie Anzeige, E-Mails und Notizen. Ansprüche nach dem Gleichbehandlungsgesetz müssen Sie innerhalb von zwei Monaten nach Zugang der Ablehnung schriftlich geltend machen, sofern kein Tarifvertrag etwas anderes regelt. Die Entschädigung ist auf drei Monatsgehälter begrenzt, wenn Sie die Stelle auch ohne Benachteiligung nicht bekommen hätten.',
           sourceIds: ['p15'],
         },
         {
@@ -115,7 +115,7 @@ export const DE_ABSAGE: LocalizedGuide = {
             [
               'Ohne Gespräch',
               'Unterlagen oder Auswahl der Stellen',
-              'Drei Pflichtpunkte je Anzeige abgleichen',
+              'Die drei wichtigsten Anforderungen jeder Anzeige abgleichen',
             ],
             [
               'Nach dem ersten Gespräch',

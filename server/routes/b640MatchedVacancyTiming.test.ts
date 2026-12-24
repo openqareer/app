@@ -27,6 +27,8 @@ describe('b640-matched-timing: шаги списка b640 в журнале (B77
       setupMs: expect.any(Number),
       snapshotMs: expect.any(Number),
       listReadMs: expect.any(Number),
+      yieldWaitMs: expect.any(Number),
+      builds: { running: 0, waiting: 0 },
       orderMs: expect.any(Number),
       pageMs: expect.any(Number),
       liveMs: expect.any(Number),

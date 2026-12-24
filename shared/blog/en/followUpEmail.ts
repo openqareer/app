@@ -11,7 +11,7 @@ export const EN_FOLLOW_UP_EMAIL: LocalizedGuide = {
   h1: 'Follow-up email after an interview: when and what to write',
   crumb: 'Follow-up email',
   eyebrow: 'Interview',
-  lead: 'There are three emails you might send after an interview, and they do different jobs. Most people send the first one too long and the second one too early.',
+  lead: 'There are three emails you might send after an interview, and they do different jobs. Most people make the first one too long and send the second one too early.',
   short: {
     text: 'Send a short thank-you within 24 hours. If the date they gave you passes in silence, wait one or two working days and ask for an update. If they gave no date, a week is a fair wait. Send one last note a week or so after that, then stop. Keep each email under 120 words and reply in the same thread so nobody has to look you up.',
     table: {
@@ -25,7 +25,7 @@ export const EN_FOLLOW_UP_EMAIL: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Keep track of who owes you a reply',
     href: '/signup',
@@ -71,7 +71,7 @@ export const EN_FOLLOW_UP_EMAIL: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Then give them a day or two of slack. Someone is on vacation, a budget is waiting for a signature, another finalist rescheduled. Silence at day six says very little.',
+          text: 'Then give them a day or two of slack. Someone is on vacation, a budget is waiting for a signature, another finalist rescheduled. Silence on day six says very little.',
         },
         {
           kind: 'example',
@@ -116,7 +116,7 @@ export const EN_FOLLOW_UP_EMAIL: LocalizedGuide = {
       action: {
         label: 'Practice before the next interview',
         href: '/signup',
-        note: 'Mock interviews with AI are on paid plans. They use your experience and the STAR method and do not predict the result.',
+        note: 'Mock interviews with AI are on paid plans. They use your experience and the STAR method.',
         signedIn: true,
       },
     },

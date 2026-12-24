@@ -40,11 +40,11 @@ export const DE_ASSESSMENT_CENTER: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-22',
-  updatedAt: '2026-12-22',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Interviewtraining in den Tarifen vergleichen',
     href: '/de/tariffs',
-    note: 'Zum Assessment-Center gehört meist auch ein Einzelgespräch. Dieses Gespräch können Sie bei OpenQareer in einem kostenpflichtigen Tarif üben, Gruppenübungen nicht.',
+    note: 'Zum Assessment-Center gehört meist auch ein Einzelgespräch. Dieses Gespräch können Sie bei OpenQareer in einem kostenpflichtigen Tarif üben.',
     signedIn: true,
   },
   sections: [

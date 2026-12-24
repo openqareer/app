@@ -11,9 +11,9 @@ export const PT_BR_SEGURO_DESEMPREGO: LocalizedGuide = {
   h1: 'Seguro-desemprego: quem tem direito e como usar o prazo',
   crumb: 'Seguro-desemprego',
   eyebrow: 'Direitos',
-  lead: 'São de três a cinco parcelas. Quem monta a busca na primeira semana chega à última com entrevistas marcadas.',
+  lead: 'O seguro-desemprego paga de três a cinco parcelas. Quem monta a busca na primeira semana tem mais chance de chegar à última com entrevistas marcadas.',
   short: {
-    text: 'Tem direito quem foi dispensado sem justa causa e cumpriu o tempo mínimo: 12 meses de salário nos últimos 18, no primeiro pedido. O pedido é feito pela internet entre o 7º e o 120º dia depois da dispensa. Em 2026, a parcela vai de R$ 1.621,00 a R$ 2.518,65. Emprego novo com carteira suspende o benefício.',
+    text: 'Tem direito quem foi dispensado sem justa causa e cumpriu o tempo mínimo: 12 meses de salário nos últimos 18, no primeiro pedido. O pedido pode ser feito pela internet, entre o 7º e o 120º dia depois da dispensa. Em 2026, a parcela vai de R$ 1.621,00 a R$ 2.518,65. Emprego novo com carteira suspende o benefício.',
     table: {
       caption: 'Tempo exigido em cada pedido',
       head: ['Pedido', 'Meses com salário'],
@@ -25,11 +25,11 @@ export const PT_BR_SEGURO_DESEMPREGO: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Montar a busca na primeira semana',
     href: '/signup',
-    note: 'Envie o currículo, escolha a função e receba vagas para trabalhar enquanto as parcelas entram.',
+    note: 'Envie o currículo, escolha a função e receba vagas para acompanhar enquanto as parcelas entram.',
     signedIn: true,
   },
   sections: [
@@ -99,7 +99,7 @@ export const PT_BR_SEGURO_DESEMPREGO: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'O pedido sai no portal gov.br ou no aplicativo Carteira de Trabalho Digital. Você precisa do CPF e do número do requerimento que a empresa entrega na dispensa. O telefone 158 tira dúvidas.',
+          text: 'Dá para pedir pelo portal gov.br, pelo aplicativo Carteira de Trabalho Digital ou presencialmente, com agendamento. Você precisa do CPF e do número do requerimento que a empresa entrega na dispensa. O telefone 158 tira dúvidas.',
           sourceIds: ['govbr'],
         },
         {

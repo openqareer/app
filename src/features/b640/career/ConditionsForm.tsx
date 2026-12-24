@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { SearchConditionsDraft } from '../../career-map/careerScreenTypes';
 import { Icon, Link } from '../kit';
 import { useNarrowScreen } from './useNarrowScreen';
+import { currencyUnit, useInputCurrency } from '../account/moneyDisplay';
 import { buildNodePath } from '../routes';
 import { useConditionFacets } from './conditionFacets';
 import { formatSalaryInput, parseSalary, salaryHint } from './conditionsModel';
@@ -19,6 +20,7 @@ const FORMATS = [
 
 function SalaryField(props: {
   readonly salary: string;
+  readonly unit: string;
   readonly error: string | null;
   readonly withoutSalary: boolean;
   readonly onSalary: (value: string) => void;
@@ -27,7 +29,9 @@ function SalaryField(props: {
   const id = useId();
   return (
     <div className="cc-money">
-      <label htmlFor={id}>{t('Деньги от, ₽ в месяц на руки')}</label>
+      <label htmlFor={id}>
+        {t('Деньги от, {currency} в месяц на руки', { currency: currencyUnit(props.unit) })}
+      </label>
       <input
         id={id}
         className="cc-input"
@@ -97,6 +101,31 @@ interface FormProps {
   readonly onUndo: () => void;
 }
 
+/** Поля формы → условия для записи; снятое из стоп-листа не сохраняется. */
+function draftToSave(
+  value: SearchConditionsDraft,
+  edit: {
+    readonly where: ReturnType<typeof createWhere>;
+    readonly format: Format;
+    readonly stop: readonly string[];
+    readonly salaryFrom: SearchConditionsDraft['salaryFrom'];
+  },
+): SearchConditionsDraft {
+  const kept = new Map(value.stopList.map((company) => [company.name, company]));
+  return {
+    geography: {
+      ...value.geography,
+      selected: edit.where.locations,
+      relocationHelpOnly: edit.where.relocationHelpOnly,
+    },
+    salaryFrom: edit.salaryFrom,
+    format: { ...edit.format, remote: isRemoteOn(edit.where) },
+    stopList: edit.stop.map(
+      (name) => kept.get(name) ?? { id: name, name, origin: 'manual' as const },
+    ),
+  };
+}
+
 /** Черновик формы: места, деньги, формат, стоп-лист; `submit` проверяет сумму и отдаёт итог. */
 function useConditionsDraft({ value, onSave }: FormProps) {
   const [where, setWhere] = useState(() =>
@@ -107,6 +136,9 @@ function useConditionsDraft({ value, onSave }: FormProps) {
   const [withoutSalary, setWithoutSalary] = useState(value.salaryFrom.showWithoutSalary);
   const [format, setFormat] = useState(value.format);
   const [error, setError] = useState<string | null>(null);
+  // B935: у записанной суммы своя валюта; новая — в валюте, выбранной в подборке.
+  const { amountRubles, currency } = value.salaryFrom;
+  const unit = useInputCurrency(amountRubles === null ? undefined : (currency ?? 'RUB'));
   const submit = () => {
     const parsed = parseSalary(salary);
     if (!parsed.ok) {
@@ -114,19 +146,23 @@ function useConditionsDraft({ value, onSave }: FormProps) {
       return;
     }
     setError(null);
-    const kept = new Map(value.stopList.map((company) => [company.name, company]));
-    onSave({
-      geography: {
-        ...value.geography,
-        selected: where.locations,
-        relocationHelpOnly: where.relocationHelpOnly,
-      },
-      salaryFrom: { amountRubles: parsed.value, showWithoutSalary: withoutSalary },
-      format: { ...format, remote: isRemoteOn(where) },
-      stopList: stop.checked.map(
-        (name) => kept.get(name) ?? { id: name, name, origin: 'manual' as const },
-      ),
-    });
+    const save = (amountCurrency: string | undefined) =>
+      onSave(
+        draftToSave(value, {
+          where,
+          format,
+          stop: stop.checked,
+          salaryFrom: {
+            amountRubles: parsed.value,
+            currency: amountCurrency,
+            showWithoutSalary: withoutSalary,
+          },
+        }),
+      );
+    // Сумма в новой валюте записывается после того, как выбор прочитан.
+    if (parsed.value === null) save(currency);
+    else if (amountRubles !== null) save(currency ?? 'RUB');
+    else void unit.resolve().then(save);
   };
   return {
     where,
@@ -134,6 +170,7 @@ function useConditionsDraft({ value, onSave }: FormProps) {
     stop,
     salary,
     setSalary,
+    unit: unit.shown,
     withoutSalary,
     setWithoutSalary,
     format,
@@ -199,6 +236,7 @@ function Fields(props: { readonly draft: Draft; readonly narrow: boolean }) {
       <ConditionsWhere where={draft.where} facets={facets} onChange={draft.setWhere} />
       <SalaryField
         salary={draft.salary}
+        unit={draft.unit}
         error={draft.error}
         withoutSalary={draft.withoutSalary}
         onSalary={draft.setSalary}

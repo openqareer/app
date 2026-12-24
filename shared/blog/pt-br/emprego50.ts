@@ -11,9 +11,9 @@ export const PT_BR_EMPREGO_50: LocalizedGuide = {
   h1: 'Emprego depois dos 50: onde buscar e como se apresentar',
   crumb: 'Emprego aos 50',
   eyebrow: 'Experiência',
-  lead: 'O preconceito existe, e fingir que não existe não ajuda. O que ajuda é escolher onde ele pesa menos e chegar por gente que já viu você trabalhar.',
+  lead: 'Na busca de emprego depois dos 50, o preconceito existe, e fingir que não existe não ajuda. O que ajuda é escolher onde ele pesa menos e chegar por gente que já viu você trabalhar.',
   short: {
-    text: 'Comece pelos antigos colegas, clientes e fornecedores, um por um. Mire empresas menores e funções em que errar custa caro. No currículo, detalhe os últimos quinze anos e resuma o resto em duas linhas. A lei proíbe negar emprego pela idade. Na entrevista, responda à dúvida com fatos recentes.',
+    text: 'Comece pelos antigos colegas, clientes e fornecedores, um por um. Mire em empresas menores e funções em que errar custa caro. No currículo, detalhe os últimos quinze anos e resuma o resto em duas linhas. A lei proíbe negar emprego pela idade. Na entrevista, responda à dúvida com fatos recentes.',
     table: {
       caption: 'Onde a experiência pesa mais',
       head: ['Lugar', 'Por quê'],
@@ -26,7 +26,7 @@ export const PT_BR_EMPREGO_50: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Encontrar vagas em que sua experiência conta',
     href: '/signup',
@@ -40,7 +40,7 @@ export const PT_BR_EMPREGO_50: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Pegue os contatos do celular e escreva trinta pessoas que trabalharam com você e gostaram. Mande mensagem para cinco por semana, cada uma diferente.',
+          text: 'Pegue os contatos do celular e escreva o nome de trinta pessoas que trabalharam com você e gostaram. Mande mensagem para cinco por semana, um texto diferente para cada uma.',
         },
         {
           kind: 'example',
@@ -113,7 +113,7 @@ export const PT_BR_EMPREGO_50: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'A Lei 9.029 proíbe usar a idade para barrar a contratação. A CLT proíbe anúncio de vaga com referência à idade, salvo quando a natureza da função exige. Para quem tem 60 anos ou mais, o Estatuto da Pessoa Idosa também veda fixar limite máximo de idade.',
+          text: 'A Lei 9.029 proíbe usar a idade para barrar a contratação. A CLT proíbe anúncio de vaga com referência à idade, salvo quando a natureza da função exige. Para quem tem 60 anos ou mais, o Estatuto da Pessoa Idosa também veda fixar limite máximo de idade, salvo quando a natureza do cargo exigir.',
           sourceIds: ['lei9029', 'clt', 'idosa'],
         },
         {

@@ -11,7 +11,7 @@ export const ES_CURRICULUM_ATS: LocalizedGuide = {
   h1: 'Currículum ATS: cómo hacerlo y comprobarlo antes de enviarlo',
   crumb: 'Currículum ATS',
   eyebrow: 'Currículum',
-  lead: 'El sistema de selección guarda y ordena las candidaturas. Tu parte es que pueda leer tu currículum y que quien busca en él encuentre lo que necesita. Las dos cosas se pueden comprobar en casa.',
+  lead: 'Un currículum para ATS necesita dos cosas: que el sistema de selección pueda leerlo y que quien busca en él encuentre lo que necesita. Las dos se pueden comprobar en casa.',
   short: {
     text: 'Copia todo el texto del archivo en un editor sencillo. Si el nombre, las fechas, los títulos y las viñetas salen en orden, lo más probable es que un sistema también lo lea. Luego compara tus palabras con las de la oferta y usa sus términos cuando sean ciertos en tu caso. Una columna, títulos habituales y texto real en lugar de imágenes.',
     table: {
@@ -27,12 +27,12 @@ export const ES_CURRICULUM_ATS: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-17',
-  updatedAt: '2026-12-17',
+  updatedAt: '2026-12-24',
   primaryAction: {
-    label: 'Preparar una versión del currículum para una oferta',
-    href: '/signup',
-    note: 'El servicio parte de los datos de tu currículum. No promete que un sistema o una persona te elijan.',
-    signedIn: true,
+    label: 'Comprobar mi currículum para ATS',
+    href: '/es/tools/resume',
+    note: 'Sin registro, el editor comprueba la estructura, las fechas y el formato para ATS y compara tu currículum con la vacante.',
+    signedIn: false,
   },
   sections: [
     {

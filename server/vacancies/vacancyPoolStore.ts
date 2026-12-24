@@ -177,7 +177,7 @@ export interface VacancyPoolStore {
   backfillWindowStep?(windowRows?: number, from?: number): { done: boolean; cursor?: number };
   /** Чистка, отпускающая цикл событий между транзакциями (B649-2). */
   pruneAsync?(knownSourceIds: readonly string[], control?: PruneControl): Promise<void>;
-  pruneClustersBeforeAsync?(oldestPublishedAt: string, control?: PruneControl): Promise<number>;
+  pruneClusterKeysAsync?(control?: PruneControl): Promise<void>;
   /**
    * Дополняет срез площадки частичным чтением: прочитанное обновляется,
    * непрочитанное остаётся (B214). С `dropObservedBefore` снимает записи,
@@ -246,8 +246,8 @@ export interface VacancyPoolStore {
   loadClusters(): VacancyCluster[];
   /** Bounded cluster page for public catalog reads; must not hydrate the pool. */
   loadClustersPage?(limit: number, offset?: number): VacancyCluster[];
-  /** Removes stale persisted clusters without loading their JSON into the heap. */
-  pruneClustersBefore?(oldestPublishedAt: string): number;
+  /** Ключи карточек, которых уже нет; сами карточки по возрасту не удаляются (B878). */
+  pruneClusterKeys?(): void;
   upsertCluster(cluster: VacancyCluster): void;
   deleteCluster(clusterId: string): void;
   countClusters(): number;

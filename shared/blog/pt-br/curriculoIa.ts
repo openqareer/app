@@ -11,7 +11,7 @@ export const PT_BR_CURRICULO_IA: LocalizedGuide = {
   h1: 'Currículo com IA: como usar sem inventar experiência',
   crumb: 'Currículo com IA',
   eyebrow: 'Currículo',
-  lead: 'A IA escreve bem sobre qualquer coisa, inclusive sobre o que você nunca fez. O seu trabalho é dar os fatos e cortar o resto.',
+  lead: 'A IA escreve bem sobre qualquer coisa, inclusive sobre o que você nunca fez. No currículo com IA, o seu trabalho é dar os fatos e cortar o resto.',
   short: {
     text: 'Escreva primeiro os fatos: cargo, período, tarefas, números e ferramentas. Dê isso à IA junto com o anúncio e proíba qualquer informação nova. Confira linha por linha e apague o que você não saberia explicar numa entrevista. Não cole CPF, endereço nem dados de clientes.',
     table: {
@@ -26,7 +26,7 @@ export const PT_BR_CURRICULO_IA: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Adaptar o currículo com os seus fatos',
     href: '/signup',
@@ -40,7 +40,7 @@ export const PT_BR_CURRICULO_IA: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Dez minutos com papel resolvem mais que dez prompts. Para cada emprego, anote o que você fazia toda semana, com o quê, em que volume e o que mudou enquanto você estava lá.',
+          text: 'Dez minutos com papel e caneta resolvem mais que dez prompts. Para cada emprego, anote o que você fazia toda semana, com o quê, em que volume e o que mudou enquanto você estava lá.',
         },
         {
           kind: 'example',
@@ -56,7 +56,7 @@ export const PT_BR_CURRICULO_IA: LocalizedGuide = {
     },
     {
       id: 'prompt',
-      title: 'Um pedido que segura a invenção',
+      title: 'Um prompt que impede a invenção',
       symptom: 'O texto voltou com “liderança estratégica” e você era assistente.',
       blocks: [
         {
@@ -97,7 +97,7 @@ export const PT_BR_CURRICULO_IA: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'O serviço público de carreiras do Reino Unido avisa que alguns sistemas de triagem tentam detectar currículo feito por IA e podem recusar. Ninguém de fora sabe quais empresas fazem isso. Um texto com fatos seus e frases suas resolve os dois lados.',
+          text: 'O serviço público de carreiras do Reino Unido avisa que alguns sistemas de triagem tentam detectar currículo feito por IA e podem recusar. Ninguém de fora sabe quais empresas fazem isso. Um texto com fatos seus e frases suas funciona nos dois casos.',
           sourceIds: ['ncs'],
         },
       ],
@@ -113,7 +113,7 @@ export const PT_BR_CURRICULO_IA: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Pela LGPD, você pode perguntar a uma empresa que dados seus ela guarda e pedir a eliminação do que foi tratado com o seu consentimento. É mais fácil não enviar.',
+          text: 'Pela LGPD, você pode perguntar a uma empresa que dados seus ela guarda e pedir a eliminação do que foi tratado com o seu consentimento, com as exceções previstas na lei. É mais fácil não enviar.',
           sourceIds: ['lgpd'],
         },
       ],

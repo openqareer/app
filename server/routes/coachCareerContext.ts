@@ -26,7 +26,9 @@ export function buildCoachCareerContext(
   return {
     roles: roles.slice(0, 20),
     locations: [...(profile?.searchLocations ?? [])].slice(0, 20),
-    salaryFloorRubles: profile?.salaryFloor ?? null,
+    // B935: консультант читает это поле как рубли; сумму в другой валюте так не называем.
+    salaryFloorRubles:
+      (profile?.salaryCurrency ?? 'RUB') === 'RUB' ? (profile?.salaryFloor ?? null) : null,
     formats,
     relocation: workFormats.has('relocation'),
   };

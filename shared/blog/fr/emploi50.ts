@@ -26,7 +26,7 @@ export const FR_EMPLOI_50: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Repérer les offres où votre expérience compte',
     href: '/signup',
@@ -45,7 +45,7 @@ export const FR_EMPLOI_50: LocalizedGuide = {
         {
           kind: 'example',
           title: 'Un message à un ancien fournisseur',
-          text: 'Bonjour Karim, Philippe Aubert, ex-responsable maintenance chez Tolbiac Emballages. L’usine ferme en mars. Je cherche dans la maintenance de lignes, entre Troyes et Reims. Quels clients à vous peinent à trouver quelqu’un en ce moment ?',
+          text: 'Bonjour Karim, Philippe Aubert, ex-responsable maintenance chez Tolbiac Emballages. L’usine ferme en mars. Je cherche dans la maintenance de lignes, entre Troyes et Reims. Lesquels de vos clients peinent à trouver quelqu’un en ce moment ?',
           why: 'Karim peut répondre par un nom. C’est plus facile que « as-tu quelque chose pour moi ? ».',
         },
       ],
@@ -99,7 +99,7 @@ export const FR_EMPLOI_50: LocalizedGuide = {
             ],
             [
               'L’équipe est jeune',
-              'La mienne avait 28 ans de moyenne. J’apprenais l’outil, ils apprenaient la machine',
+              'La mienne avait 28 ans de moyenne d’âge. J’apprenais l’outil, ils apprenaient la machine',
             ],
             ['Et la retraite ?', 'Je cherche un poste pour les années qui viennent'],
           ],

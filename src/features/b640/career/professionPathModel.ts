@@ -1,3 +1,4 @@
+import { formatRubleRange, type MoneyDisplay } from '../../../../shared/moneyDisplayFormat';
 import { t } from '../../../../shared/i18n/t';
 import { isRussianInterface } from '../../../../shared/i18n/dates';
 import type { RoleRow } from './rolesModel';
@@ -101,7 +102,9 @@ export function bridgeRole(
 
 const thousands = (value: number): number => Math.round(value / 1000);
 
-export function formatFork(min: number, max: number): string {
+export function formatFork(min: number, max: number, money?: MoneyDisplay): string {
+  const converted = money ? formatRubleRange(min, max, money) : undefined;
+  if (converted) return converted;
   return t('{min}–{max} тыс. ₽', { min: thousands(min), max: thousands(max) });
 }
 

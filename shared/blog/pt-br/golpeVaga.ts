@@ -11,7 +11,7 @@ export const PT_BR_GOLPE_VAGA: LocalizedGuide = {
   h1: 'Golpe da vaga de emprego: sinais e o que fazer',
   crumb: 'Golpe da vaga',
   eyebrow: 'Segurança',
-  lead: 'O golpe chega quando você mais quer que seja verdade. Um roteiro de checagem ajuda a decidir com a cabeça fria.',
+  lead: 'O golpe da vaga de emprego chega quando você mais quer que seja verdade. Um roteiro de checagem ajuda a decidir com a cabeça fria.',
   short: {
     text: 'Empresa que contrata não cobra taxa, curso, exame nem uniforme. Antes de responder, procure a vaga no site oficial e ligue para o telefone que está lá, sem usar o contato da mensagem. Se você já fez um Pix, conteste no aplicativo do banco no mesmo dia. O pedido de devolução precisa sair em até 80 dias.',
     table: {
@@ -27,7 +27,7 @@ export const PT_BR_GOLPE_VAGA: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Procurar vagas com a origem visível',
     href: '/signup',
@@ -68,7 +68,7 @@ export const PT_BR_GOLPE_VAGA: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Há também o das tarefas: você ganha R$ 15 por curtir vídeos, recebe de verdade no primeiro dia e, no terceiro, precisa depositar para liberar o saldo. O primeiro pagamento é a isca.',
+          text: 'Há também o golpe das tarefas: você ganha R$ 15 por curtir vídeos, recebe de verdade no primeiro dia e, no terceiro, precisa depositar para liberar o saldo. O primeiro pagamento é a isca.',
         },
         {
           kind: 'paragraph',

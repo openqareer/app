@@ -79,3 +79,11 @@ describe('B845: роль поиска вне русского интерфейс
     );
   });
 });
+
+describe('B935: порог в валюте человека', () => {
+  it('долларовый порог не подписывается рублями', () => {
+    const base = conditions(3_000, [], { office: false, hybrid: false, remote: false });
+    const [row] = termsRows([], { ...base, salaryFrom: { ...base.salaryFrom, currency: 'USD' } });
+    expect(row?.value.replace(/\s/gu, ' ')).toBe('от $3 000 на руки');
+  });
+});

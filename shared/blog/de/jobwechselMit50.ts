@@ -25,7 +25,7 @@ export const DE_JOBWECHSEL_MIT_50: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Rollen finden, die zu Ihrer Erfahrung passen',
     href: '/signup',
@@ -149,7 +149,7 @@ export const DE_JOBWECHSEL_MIT_50: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Das Allgemeine Gleichbehandlungsgesetz schützt auch vor Benachteiligung wegen des Alters. Gesucht wird „ein junges, dynamisches Team“? Eine solche Formulierung kann ein Hinweis auf Diskriminierung sein. Können Sie Indizien beweisen, muss der Arbeitgeber zeigen, dass das Alter keine Rolle spielte. In manchen Fällen erlaubt das Gesetz Altersgrenzen.',
+          text: 'Das Allgemeine Gleichbehandlungsgesetz schützt auch vor Benachteiligung wegen des Alters. Sucht eine Anzeige Verstärkung für „ein junges, dynamisches Team“, kann das ein Hinweis auf Diskriminierung sein. Können Sie Indizien beweisen, muss der Arbeitgeber zeigen, dass das Alter keine Rolle spielte. In manchen Fällen erlaubt das Gesetz Altersgrenzen.',
           sourceIds: ['agg22', 'ads'],
         },
         {

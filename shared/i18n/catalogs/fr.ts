@@ -1744,6 +1744,8 @@
 "Проверка на сайте":["Vérification sur le site"],\
 "Оценка OpenQareer":["Estimation OpenQareer"],\
 "Оценка OpenQareer, {date}":["Estimation OpenQareer, ",["date"]],\
+"до {money}":["jusqu’à ",["money"]],\
+"от {money}":["à partir de ",["money"]],\
 "Free навсегда":["Free pour toujours"],\
 "OpenQareer — на главную":["OpenQareer, accueil"],\
 "site.faq":["Questions"],\
@@ -2927,7 +2929,7 @@
 "Как посчитано":["Comment c’est calculé"],\
 "Роль по опыту":["Poste issu de votre expérience"],\
 "В офисе":["Sur site"],\
-"Деньги от, ₽ в месяц на руки":["Salaire minimum, ₽ par mois après impôts"],\
+"Деньги от, {currency} в месяц на руки":["Salaire minimum, ",["currency"]," par mois après impôts"],\
 "Карьера":["Carrière"],\
 "Не сохранилось.":["Impossible d’enregistrer."],\
 "Не указано":["Non ajouté"],\
@@ -2981,7 +2983,7 @@
 "Прибавка":["Augmentation"],\
 "Проверить навык":["Vérifier la compétence"],\
 "Роль не сохранилась. Попробуйте ещё раз.":["Impossible d’enregistrer le poste. Réessayez."],\
-"Сейчас {amount} ₽":["Actuellement ",["amount"]," ₽"],\
+"Сейчас {amount}":["Actuellement ",["amount"]],\
 "Собираем шаги к цели":["Rassemblement des étapes vers votre objectif"],\
 "Цель":["Objectif"],\
 "цель выбрана {day}":["objectif défini le ",["day"]],\
@@ -4595,7 +4597,7 @@
 "Только компании из подборки":["Seulement les entreprises de vos offres recommandées"],\
 "Масштаб":["Zoom"],\
 "Фото профиля, обрезка кругом":["Photo de profil, recadrée en cercle"],\
-"Доход сейчас, ₽ в месяц на руки":["Revenu actuel, ₽ par mois après impôts"],\
+"Доход сейчас, {currency} в месяц на руки":["Revenu actuel, ",["currency"]," par mois après impôts"],\
 "Только число":["Chiffres uniquement"],\
 "Готовые резюме":["Vos CV"],\
 "Ещё {more}":[["more"]," de plus"],\
@@ -4639,7 +4641,7 @@
 "{current} ₽ в месяц":[["current"]," ₽ par mois"],\
 "Видите только вы.":["Vous seul pouvez le voir."],\
 "видно только вам":["vous seul pouvez le voir"],\
-"Доход сейчас, ₽ в месяц":["Revenu actuel, ₽ par mois"],\
+"Доход сейчас, {currency} в месяц":["Revenu actuel, ",["currency"]," par mois"],\
 "Место работы не сохранилось.":["Le poste n’a pas été enregistré."],\
 "Место работы сохранено":["Poste enregistré"],\
 "Новое место работы":["Nouveau poste"],\
@@ -5323,6 +5325,8 @@
 "Все отклики":["Toutes les candidatures"],\
 "Показано {shown} из {total} дел":[["shown"]," tâches sur ",["total"]," affichées"],\
 "Что ещё сделать сегодня":["Que faire d’autre aujourd’hui"],\
+"Скрыто":["Masquée"],\
+"Строка скрыта":["Ligne masquée"],\
 "«{company}» прислала оффер":[["company"]," a envoyé une proposition d’embauche"],\
 "Ближайшее интервью {day}, «{who}»":["Prochain entretien ",["day"],", ",["who"]],\
 "Как прошло интервью с «{employer}»?":["Comment s’est passé l’entretien avec ",["employer"]," ?"],\
@@ -5348,6 +5352,12 @@
 "Посмотрите, кем вы можете работать":["Voir quels postes vous pourriez occuper"],\
 "Поставить цель":["Définir un objectif"],\
 "Сравним с вашей ролью и соберём план на 90 дней в «Дневнике».":["Nous le comparerons à votre poste et construirons un plan à 90 jours dans votre Journal."],\
+"{count, plural, one {# отклик} few {# отклика} many {# откликов} other {# отклика}}":[["count","plural",{"one":["#"," candidature"],"other":["#"," candidatures"]}]],\
+"{count} без ответа дольше двух недель":[["count"]," sans réponse depuis plus de deux semaines"],\
+"Без ответа {silent} · можно напомнить {remind}":["Sans réponse ",["silent"]," · relances possibles ",["remind"]],\
+"В архив {count}":["Archiver ",["count"]],\
+"В архиве {count}":["Dans les archives : ",["count"]],\
+"Можно напомнить о себе: {company}":["Vous pouvez relancer ",["company"]],\
 "Сменим статус на «{status}» и покажем подборку.":["Nous passerons votre statut à « ",["status"]," » et afficherons vos offres recommandées."],\
 "Статус возвращён: «{title}»":["Statut rétabli : ",["title"]],\
 "Статус: «{title}»":["Statut : ",["title"]],\
@@ -5507,11 +5517,9 @@
 "{money} по курсу ЦБ на {day}":[["money"]," au taux de change du ",["day"]],\
 "Ваши ожидания выше: здесь платят до {sum}.":["Votre cible est plus élevée : cette offre paie jusqu’à ",["sum"],"."],\
 "Ваши ожидания: от {amount}":["Votre cible : à partir de ",["amount"]],\
-"до {money}":["jusqu’à ",["money"]],\
 "до вычета налога":["avant impôts"],\
 "Можно просить от {sum}.":["Vous pouvez demander ",["sum"]," ou plus."],\
 "на руки":["après impôts"],\
-"от {money}":["à partir de ",["money"]],\
 "Рынок роли в {city}: {range}":["Marché pour ce poste à ",["city"]," : ",["range"]],\
 "Рынок роли: {range}":["Marché pour ce poste : ",["range"]],\
 "Работодатель снял её {day}.":["L’employeur l’a retirée le ",["day"],"."],\
@@ -5756,7 +5764,6 @@
 "Роли: выбрано {count}":["Postes : ",["count"]," sélectionnés"],\
 "формат":["format de travail"],\
 "Формат «{formats}»":["Format de travail « ",["formats"]," »"],\
-"Скрыто":["Masquée"],\
 "Скрыто {day}":["Masquée le ",["day"]],\
 "Вакансия требует права на работу, которого нет в профиле":["L’offre exige une autorisation de travail qui ne figure pas dans votre profil"],\
 "Регион вакансии не входит в ваши условия поиска":["La région de l’offre est hors de vos critères de recherche"],\
@@ -5789,6 +5796,7 @@
 "По этой вакансии уже есть отклик":["Vous avez déjà une candidature pour cette offre"],\
 "Запись не началась":["L’enregistrement n’a pas démarré"],\
 "Не удалось распознать запись":["L’enregistrement n’a pas pu être reconnu"],\
+"Зарплата от, {currency} в месяц":["Salaire à partir de, ",["currency"]," par mois"],\
 "Сервер не подтвердил решение. Попробуйте ещё раз.":["Impossible de confirmer que la modification a été enregistrée. Réessayez."],\
 "вилка не считается":["pas encore de fourchette"],\
 "до {max} тыс. ₽":["jusqu’à ",["max"]," k ₽"],\
