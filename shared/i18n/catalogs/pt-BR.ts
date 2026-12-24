@@ -738,13 +738,14 @@
 "Начните вход в приложении заново.":["Comece o login no aplicativo de novo."],\
 "Не удалось войти. Попробуйте ещё раз.":["Não foi possível entrar. Tente de novo."],\
 "Переписка не прочиталась.":["Não foi possível ler as mensagens."],\
+"Отклик не найден.":["Candidatura não encontrada."],\
+"Отправленный отклик не удаляется. Его можно убрать в архив.":["Uma candidatura enviada não é excluída. Você pode arquivá-la."],\
 "Интервью не найдено.":["Entrevista não encontrada."],\
 "Заметка не найдена.":["Nota não encontrada."],\
 "Для следующего шага нужен текст":["Digite o texto do próximo passo"],\
 "Для смены статуса нужен статус":["Escolha um status"],\
 "Количество записей изменилось после предпросмотра":["O número de itens mudou depois da prévia"],\
 "Метка не найдена.":["Etiqueta não encontrada."],\
-"Отклик не найден.":["Candidatura não encontrada."],\
 "Период задан в обратном порядке":["A data final é anterior à data inicial"],\
 "Список компаний временно недоступен.":["A lista de empresas está temporariamente indisponível."],\
 "Очередь изменилась. Обновите экран и попробуйте ещё раз.":["Sua lista mudou. Atualize a página e tente de novo."],\
@@ -1300,6 +1301,7 @@
 "Не удалось подготовить резюме. Подготовьте его, чтобы одобрить письмо.":["Não foi possível preparar seu currículo. Prepare-o para aprovar a carta."],\
 "Проверьте текст письма и повторите одобрение.":["Confira a carta e aprove-a de novo."],\
 "Резюме в профиле изменилось. Письмо подготовлено заново: проверьте его и одобрите.":["O currículo do seu perfil mudou. Reescrevemos a carta. Confira e aprove."],\
+"Убрали из письма, где вы живёте и как работаете. Проверьте текст и одобрите его.":["Tiramos da carta onde você mora e como trabalha. Confira o texto e aprove."],\
 "Факты письма изменились. Подготовьте письмо ещё раз.":["Os fatos da carta mudaram. Escreva a carta de novo."],\
 "Факты профиля изменились. Письмо подготовлено заново: проверьте его и одобрите.":["Os fatos do seu perfil mudaram. Reescrevemos a carta. Confira e aprove."],\
 "hh.ru закрыл поиск вакансий без авторизации. Пока официальный доступ не получен, выборку с hh.ru продукт не показывает.":["O hh.ru fechou a busca de vagas sem login. Até recebermos acesso oficial, não mostramos resultados do hh.ru."],\
@@ -2061,6 +2063,7 @@
 "На что вы дали согласие":["O que você autorizou"],\
 "Настроить":["Configurar"],\
 "Настроить автоотклики":["Configurar a candidatura automática"],\
+"Обновить согласие":["Atualizar consentimento"],\
 "Остановить всё":["Parar tudo"],\
 "Остановить всё?":["Parar tudo?"],\
 "Остановить не получилось":["Não foi possível parar"],\
@@ -4906,6 +4909,9 @@
 "С таким статусом компаний нет":["Nenhuma empresa com este status"],\
 "хочу":["alvo"],\
 "Число вакансий появится, когда подборка догрузится.":["O número de vagas aparece quando suas vagas recomendadas carregarem."],\
+"«{name}» и вся его история исчезнут навсегда.":["“",["name"],"” e todo o histórico serão excluídos para sempre."],\
+"Не получилось удалить. Повторите.":["Não foi possível excluir. Tente novamente."],\
+"Удалить отклик?":["Excluir candidatura?"],\
 "{count, plural, one {# отказ} few {# отказа} many {# отказов} other {# отказа}}: что поправить":[["count","plural",{"one":["#"," recusa"],"other":["#"," recusas"]}],": o que corrigir"],\
 "{offer, plural, one {Оффер} few {Оффера} many {Офферов} other {Оффера}}":[["offer","plural",{"one":["Proposta"],"other":["Propostas"]}]],\
 "Автоотклики считаются отдельно: в эти числа не входят {sent, plural, one {# автоотклик} few {# автоотклика} many {# автооткликов} other {# автоотклика}} и {answers, plural, one {# ответ} few {# ответа} many {# ответов} other {# ответа}} на них.":["A candidatura automática é contada à parte. Estes números não incluem ",["sent","plural",{"one":["#"," candidatura automática"],"other":["#"," candidaturas automáticas"]}]," nem ",["answers","plural",{"one":["#"," resposta"],"other":["#"," respostas"]}]," a elas."],\
@@ -4935,7 +4941,7 @@
 "Что написали":["O que escreveram"],\
 "SHA-256 политики: {hash}":["SHA-256 da política: ",["hash"]],\
 "Ещё {count, plural, one {# событие} few {# события} many {# событий} other {# события}}":[["count","plural",{"one":["Mais ","#"," evento"],"other":["Mais ","#"," eventos"]}]],\
-"Ждём ответа «{company}». Если компания промолчит 5 дней, подготовим письмо-напоминание.":["Aguardando resposta da ",["company"],". Se não houver em 5 dias, vamos preparar um rascunho de lembrete."],\
+"Ждём ответа «{company}».":["Aguardando resposta de “",["company"],"”."],\
 "Команда: {command}":["Comando: ",["command"]],\
 "Напоминание":["Lembrete"],\
 "Не доставлен · {failure}":["Não entregue · ",["failure"]],\
@@ -5053,6 +5059,7 @@
 "Сайт компании":["Site da empresa"],\
 "{count, plural, one {# вопрос} few {# вопроса} many {# вопросов} other {# вопроса}} без ответа":[["count","plural",{"one":["#"," pergunta"],"other":["#"," perguntas"]}]," sem resposta"],\
 "анкета в чате hh.ru":["formulário no chat do hh.ru"],\
+"без ответа":["sem resposta"],\
 "Без ответа":["Sem resposta"],\
 "Был оффер":["Teve uma proposta"],\
 "Было интервью":["Teve uma entrevista"],\
@@ -5967,6 +5974,7 @@
 "Платформа помогает направлять согласованные отклики на выбранные вами вакансии и обновлять дату актуальности резюме на карьерных площадках.":["A plataforma ajuda você a enviar candidaturas aprovadas às vagas que você escolher e a atualizar a data do seu currículo nas plataformas de vagas."],\
 "Поручаю OpenQareer направлять от моего имени отклики на hh, LinkedIn и сайтах работодателей: по моей команде, а когда включены автоотклики — по заданным мной правилам, без моего нажатия на каждую вакансию.":["Autorizo o OpenQareer a enviar candidaturas em meu nome no hh, no LinkedIn e nos sites dos empregadores: por meu comando e, quando a candidatura automática estiver ativada, segundo as regras que eu definir, sem que eu clique em cada vaga."],\
 "Поручаю OpenQareer по моей команде направлять отклик выбранному работодателю и от моего имени подтверждать согласие на обработку моих данных для рассмотрения этого отклика на hh, LinkedIn и сайте работодателя; текст сохраняется и доступен мне.":["Autorizo o OpenQareer, por meu comando, a enviar uma candidatura ao empregador que eu escolher e a confirmar em meu nome o consentimento para o tratamento dos meus dados na análise dessa candidatura no hh, no LinkedIn e no site do empregador; o texto fica salvo e disponível para mim."],\
+"Поручаю от моего имени подтверждать согласие на обработку моих данных для рассмотрения отклика и согласие с политикой конфиденциальности работодателя и ставить такие обязательные галочки в форме работодателя. Согласия на рассылки, рекламу и передачу данных третьим лицам за меня не даются. Текст согласия сохраняется и доступен мне.":["Autorizo o OpenQareer a confirmar em meu nome o consentimento para o tratamento dos meus dados na análise de uma candidatura e a concordância com a política de privacidade do empregador, e a marcar essas caixas obrigatórias no formulário do empregador. Não é dado em meu nome consentimento para envios de e-mails, publicidade ou transferência de dados a terceiros. O texto do consentimento fica salvo e disponível para mim."],\
 "Поручаю от моего имени подтверждать согласие на обработку моих данных для рассмотрения отклика и ставить такую обязательную галочку в форме работодателя. Согласия на рассылки, рекламу и передачу данных третьим лицам за меня не даются. Текст согласия сохраняется и доступен мне.":["Autorizo o OpenQareer a confirmar em meu nome o consentimento para o tratamento dos meus dados na análise de uma candidatura e a marcar essa caixa obrigatória no formulário do empregador. Não é dado em meu nome consentimento para envios de e-mails, publicidade ou transferência de dados a terceiros. O texto do consentimento fica salvo e disponível para mim."],\
 "Проверяем, попадала ли ваша почта в известные утечки данных, чтобы вы успели сменить пароли. Полный адрес и пароль при этом никуда не передаются.":["Verificamos se o seu e-mail já apareceu em vazamentos de dados conhecidos, para você trocar suas senhas a tempo. Seu endereço completo e sua senha nunca são enviados a lugar nenhum."],\
 "Смотрим старые сохранённые версии выбранных вами страниц: в них остаётся то, что вы уже удалили или исправили.":["Olhamos versões antigas salvas das páginas que você escolher: elas ainda guardam o que você já apagou ou corrigiu."],\

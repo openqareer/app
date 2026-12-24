@@ -347,13 +347,15 @@ function useAllCompaniesCount(): number | undefined {
   const [all, setAll] = useState<number>();
   useEffect(() => {
     let live = true;
-    getB640CompanyPage()
+    const controller = new AbortController();
+    getB640CompanyPage({}, controller.signal)
       .then((page) => {
         if (live) setAll(page.filterCounts.all);
       })
       .catch(() => undefined);
     return () => {
       live = false;
+      controller.abort();
     };
   }, []);
   return all;

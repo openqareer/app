@@ -81,7 +81,7 @@
       "kind": "professional",
       "question": "How do you manage cash flow and the payment calendar?",
       "checks": "Whether you see a liquidity gap early and understand working capital.",
-      "strong": "“I maintain a 13-week cash forecast updated weekly: receipts by customer terms, fixed obligations, supplier payment runs. I agree payment priorities with the CFO. If I see a gap, I negotiate a deferral or speed up collections: that's how we cut overdue receivables from 18% to 9% of turnover.”",
+      "strong": "“I maintain a 13-week cash forecast updated weekly: receipts by customer terms, fixed obligations, supplier payment runs. I agree payment priorities with the CFO. If I see a gap, I negotiate a deferral or speed up collections: that's how we cut overdue receivables from 18% to 9% of revenue.”",
       "topic": "cash flow and liquidity"
     },
     {
@@ -97,7 +97,7 @@
       "kind": "professional",
       "question": "How do you work with business leaders when their decision clashes with financial logic?",
       "checks": "Whether you can be a partner, not just a controller.",
-      "strong": "“I bring numbers and options: what the decision costs, what happens to margin and cash, and an alternative. If the risk is material, I put it in writing and escalate to the CFO. My principle isn't to say no but to show the price of a decision and the conditions under which it pays off.”",
+      "strong": "“I bring numbers and options: what the decision costs, what happens to margin and cash, and an alternative. If the risk is material, I put it in writing and escalate to the CFO. My approach isn't simply to say no; it's to show the price of a decision and the conditions under which it pays off.”",
       "topic": "business partnering with leadership"
     },
     {
@@ -113,7 +113,7 @@
       "kind": "experience",
       "question": "Tell me about a time you refused to approve a transaction or payment. How did it end?",
       "checks": "Integrity and the ability to reach agreement without wrecking the relationship.",
-      "strong": "“A business line head asked me to pay a contractor without proof of delivery to get it into the quarter. I explained the control and tax risk and offered two options: speed up sign-off of the work or book an advance payment under the contract. We chose the advance, the paperwork was signed in two days and reviewers raised no comments.”"
+      "strong": "“A business line head asked me to pay a contractor without proof of delivery to get it into the quarter. I explained the control and tax risk and offered two options: speed up sign-off of the work or book an advance payment under the contract. We chose the advance, the paperwork was signed in two days and no one raised any issues on review.”"
     },
     {
       "id": "process-improvement",

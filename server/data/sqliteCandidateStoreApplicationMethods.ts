@@ -90,6 +90,7 @@ export interface ApplicationTrackerMethods
   recordVacancyApplication(candidateId: string, input: VacancyApplicationInput): VacancyApplication;
   listApplications(candidateId: string, options?: ReadApplicationOptions): ApplicationView[];
   getApplication(candidateId: string, applicationId: string): ApplicationView | null;
+  deleteApplication(candidateId: string, applicationId: string): void;
   findSentApplication(candidateId: string, lookup: SentLookup): string | null;
   createApplication(
     candidateId: string,
@@ -109,6 +110,7 @@ export interface ApplicationTrackerMethods
   ): ApplicationView;
 
   archiveClosedVacancy(candidateId: string, applicationId: string): void;
+  archiveSilentApplication(candidateId: string, applicationId: string, staleDays: number): void;
   recordApplicationEvent(
     candidateId: string,
     applicationId: string,
@@ -257,12 +259,16 @@ function createApplicationMutationMethods(
   requireCandidate: RequireCandidate,
 ): Pick<
   ApplicationTrackerMethods,
-  'patchApplication' | 'restoreApplication' | 'archiveClosedVacancy' | 'linkedMaterialId'
+  'patchApplication' | 'restoreApplication' | 'archiveClosedVacancy' | 'archiveSilentApplication' | 'linkedMaterialId'
 > {
   return {
     archiveClosedVacancy(candidateId, applicationId) {
       requireCandidate(candidateId);
       tracker.archiveClosedVacancy(candidateId, applicationId);
+    },
+    archiveSilentApplication(candidateId, applicationId, staleDays) {
+      requireCandidate(candidateId);
+      tracker.archiveSilent(candidateId, applicationId, staleDays);
     },
     linkedMaterialId(candidateId, applicationId, role) {
       requireCandidate(candidateId);

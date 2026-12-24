@@ -107,14 +107,14 @@
       "kind": "experience",
       "question": "Cuéntame cómo escalaste una campaña manteniendo la eficiencia",
       "checks": "Si sabes crecer sin perder rentabilidad.",
-      "strong": "«En una tienda online con 5000 USD al mes y un gasto del 14 % sobre ventas llegamos en cuatro meses a 15.000 USD con un 17 %. Subía el presupuesto un 20 % por semana, añadía audiencias y formatos y calculaba aparte el coste marginal. Cuando superó el 18 %, paramos y volvimos al nivel en el que seguía siendo rentable»."
+      "strong": "«En una tienda online con 5.000 € al mes y un gasto del 14 % sobre ventas llegamos en cuatro meses a 15.000 € con un 17 %. Subía el presupuesto un 20 % por semana, añadía audiencias y formatos y calculaba aparte el coste marginal. Cuando superó el 18 %, paramos y volvimos al nivel en el que seguía siendo rentable»."
     },
     {
       "id": "wasted-budget",
       "kind": "experience",
       "question": "Háblame de una vez que se malgastó presupuesto. ¿Qué aprendiste?",
       "checks": "Madurez al tratar los errores.",
-      "strong": "«Lancé una campaña a una audiencia amplia y sin exclusiones: en una semana gastamos 2000 USD y llegaron solicitudes de baja calidad. La paré al tercer día, tras contrastar con ventas. Ahora lanzo con límite diario, reviso las primeras 50 solicitudes con comercial y solo entonces sigo».",
+      "strong": "«Lancé una campaña a una audiencia amplia y sin exclusiones: en una semana gastamos 2.000 € y llegaron solicitudes de baja calidad. La paré al tercer día, tras contrastar con ventas. Ahora lanzo con límite diario, reviso las primeras 50 solicitudes con comercial y solo entonces sigo».",
       "weak": "«Nunca me ha pasado» o «la culpa fue de la web del cliente»."
     },
     {
@@ -122,7 +122,7 @@
       "kind": "experience",
       "question": "¿Cuál consideras tu mejor resultado y qué hiciste tú en él?",
       "checks": "Impacto en el dinero y aportación personal.",
-      "strong": "«En un servicio B2B bajé el coste por solicitud de 40 a 24 USD en seis meses con un 35 % más de volumen. Reorganicé las campañas por búsquedas y segmentos, excluí ubicaciones con solicitudes vacías e implanté el envío de conversiones offline. Los datos de pagos del CRM lo confirman»."
+      "strong": "«En un servicio B2B bajé el coste por solicitud de 40 a 24 € en seis meses con un 35 % más de volumen. Reorganicé las campañas por búsquedas y segmentos, excluí ubicaciones con solicitudes vacías e implanté el envío de conversiones offline. Los datos de pagos del CRM lo confirman»."
     },
     {
       "id": "why-company",

@@ -47,7 +47,7 @@
       "kind": "professional",
       "question": "Wie prüfen Sie Eingangsbelege von Geschäftspartnern?",
       "checks": "Ob Sie steuerliche Risiken in den Belegen erkennen und nicht nur die Formalien.",
-      "strong": "„Ich prüfe die Pflichtangaben, ob Beträge und Umsatzsteuer zu Vertrag und Bestellung passen, und das Leistungsdatum. Bei neuen Lieferanten prüfe ich die USt-IdNr. und den Handelsregistereintrag. Fehlerhafte oder abweichende Rechnungen gehen vor der Buchung an den Fachbereich zurück und nicht erst nach dem Monatsabschluss.“",
+      "strong": "„Ich prüfe die Pflichtangaben einschließlich Leistungsdatum und ob Beträge und Umsatzsteuer zu Vertrag und Bestellung passen. Bei neuen Lieferanten prüfe ich die USt-IdNr. und den Handelsregistereintrag. Fehlerhafte oder abweichende Rechnungen gehen vor der Buchung an den Fachbereich zurück und nicht erst nach dem Monatsabschluss.“",
       "topic": "Belegprüfung"
     },
     {
@@ -77,7 +77,7 @@
       "kind": "money",
       "question": "Welche Gehaltsvorstellung haben Sie?",
       "checks": "Ob Sie den Markt kennen und ins Budget passen.",
-      "strong": "Eine Zahl oder eine enge Spanne, gestützt auf den Markt und Ihre Ergebnisse: „Ab X. Das liegt im Rahmen der veröffentlichten Spannen für mein Erfahrungsniveau, und den Abschluss in 6 Tagen habe ich selbst erreicht.“"
+      "strong": "Eine Zahl oder eine enge Spanne, gestützt auf den Markt und Ihre Ergebnisse: „Ab X. Das liegt im Rahmen der veröffentlichten Spannen für mein Erfahrungsniveau, und die Verkürzung des Abschlusses auf 6 Tage habe ich selbst erreicht.“"
     },
     {
       "id": "banks",
@@ -116,14 +116,14 @@
       "kind": "professional",
       "question": "Wie führen Sie die Anlagenbuchhaltung?",
       "checks": "Ob Sie den gesamten Zyklus von der Aktivierung bis zum Abgang kennen.",
-      "strong": "„Ich aktiviere anhand von Rechnung und Freigabe, lege die Nutzungsdauer nach den AfA-Tabellen und der Bilanzierungsrichtlinie fest und stimme die Abschreibungen jeden Monat mit dem Anlagenspiegel ab. Einmal im Jahr gibt es eine Anlageninventur mit Protokoll, Abgänge buche ich mit dem Ergebnis aus.“"
+      "strong": "„Ich aktiviere anhand von Rechnung und Freigabe, lege die Nutzungsdauer nach den AfA-Tabellen und der Bilanzierungsrichtlinie fest und stimme die Abschreibungen jeden Monat mit dem Anlagenspiegel ab. Einmal im Jahr gibt es eine Anlageninventur mit Protokoll, bei Abgängen buche ich den Restbuchwert aus und erfasse Veräußerungsgewinn oder -verlust.“"
     },
     {
       "id": "inventory",
       "kind": "experience",
       "question": "Erzählen Sie, wie Sie eine Inventur durchgeführt haben",
       "checks": "Ob Sie eine Abstimmung bis zur Buchung abschließen und nicht beim Protokoll stehen bleiben.",
-      "strong": "„Vor dem Jahresabschluss habe ich die Inventur von Lager und Forderungen durchgeführt. Wir fanden eine Fehlmenge von 1.800 € und zwei vergessene Forderungen. Die Fehlmenge haben wir nach Klärung der Ursache und mit Freigabe der Leitung ausgebucht, die Forderungen eingezogen, und alle Differenzen waren vor Aufstellung des Abschlusses gebucht.“"
+      "strong": "„Vor dem Jahresabschluss habe ich die Inventur von Lager und Forderungen durchgeführt. Wir fanden einen Fehlbestand im Wert von 1.800 € und zwei vergessene Forderungen. Den Fehlbestand haben wir nach Klärung der Ursache und mit Freigabe der Leitung ausgebucht, die Forderungen eingezogen, und alle Differenzen waren vor Aufstellung des Abschlusses gebucht.“"
     },
     {
       "id": "reporting",
@@ -154,7 +154,7 @@
     {
       "question": "„Welche Gehaltsvorstellung haben Sie?“",
       "options": [
-        "Eine marktgerechte Spanne für mein Niveau, gestützt auf ein Ergebnis: Den Monatsabschluss in 6 Tagen habe ich erreicht",
+        "Eine marktgerechte Spanne für mein Niveau, gestützt auf ein Ergebnis: Ich habe den Monatsabschluss auf 6 Tage verkürzt",
         "So viel, wie Sie anbieten",
         "Je mehr, desto besser"
       ],

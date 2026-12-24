@@ -2964,6 +2964,14 @@ msgid "Переписка не прочиталась."
 msgstr "Couldn’t read the messages."
 
 #. js-lingui-explicit-id
+msgid "Отклик не найден."
+msgstr "Application not found."
+
+#. js-lingui-explicit-id
+msgid "Отправленный отклик не удаляется. Его можно убрать в архив."
+msgstr "A sent application can't be deleted. You can move it to the archive."
+
+#. js-lingui-explicit-id
 msgid "Интервью не найдено."
 msgstr "Interview not found."
 
@@ -2986,10 +2994,6 @@ msgstr "The number of items changed after the preview"
 #. js-lingui-explicit-id
 msgid "Метка не найдена."
 msgstr "Label not found."
-
-#. js-lingui-explicit-id
-msgid "Отклик не найден."
-msgstr "Application not found."
 
 #. js-lingui-explicit-id
 msgid "Период задан в обратном порядке"
@@ -5210,6 +5214,10 @@ msgstr "Check the letter and approve it again."
 #. js-lingui-explicit-id
 msgid "Резюме в профиле изменилось. Письмо подготовлено заново: проверьте его и одобрите."
 msgstr "The resume in your profile has changed. We rewrote the letter. Check it and approve it."
+
+#. js-lingui-explicit-id
+msgid "Убрали из письма, где вы живёте и как работаете. Проверьте текст и одобрите его."
+msgstr "We removed where you live and how you work from the letter. Check the text and approve it."
 
 #. js-lingui-explicit-id
 msgid "Факты письма изменились. Подготовьте письмо ещё раз."
@@ -8254,6 +8262,10 @@ msgstr "Set up"
 #. js-lingui-explicit-id
 msgid "Настроить автоотклики"
 msgstr "Set up auto-apply"
+
+#. js-lingui-explicit-id
+msgid "Обновить согласие"
+msgstr "Update consent"
 
 #. js-lingui-explicit-id
 msgid "Остановить всё"
@@ -19636,6 +19648,18 @@ msgid "Число вакансий появится, когда подборка
 msgstr "The number of jobs will appear once your job matches load."
 
 #. js-lingui-explicit-id
+msgid "«{name}» и вся его история исчезнут навсегда."
+msgstr "“{name}” and its entire history will be deleted permanently."
+
+#. js-lingui-explicit-id
+msgid "Не получилось удалить. Повторите."
+msgstr "Couldn't delete. Try again."
+
+#. js-lingui-explicit-id
+msgid "Удалить отклик?"
+msgstr "Delete application?"
+
+#. js-lingui-explicit-id
 msgid "{count, plural, one {# отказ} few {# отказа} many {# отказов} other {# отказа}}: что поправить"
 msgstr "{count, plural, one {# rejection} other {# rejections}}: what to fix"
 
@@ -19752,8 +19776,8 @@ msgid "Ещё {count, plural, one {# событие} few {# события} many
 msgstr "{count, plural, one {# more event} other {# more events}}"
 
 #. js-lingui-explicit-id
-msgid "Ждём ответа «{company}». Если компания промолчит 5 дней, подготовим письмо-напоминание."
-msgstr "Waiting for a reply from {company}. If there’s none in 5 days, we’ll draft a reminder."
+msgid "Ждём ответа «{company}»."
+msgstr "Waiting for a reply from “{company}”."
 
 #. js-lingui-explicit-id
 msgid "Команда: {command}"
@@ -20222,6 +20246,10 @@ msgstr "{count, plural, one {# question} other {# questions}} unanswered"
 #. js-lingui-explicit-id
 msgid "анкета в чате hh.ru"
 msgstr "form in the hh.ru chat"
+
+#. js-lingui-explicit-id
+msgid "без ответа"
+msgstr "no reply"
 
 #. js-lingui-explicit-id
 msgid "Без ответа"
@@ -23878,6 +23906,10 @@ msgstr "I authorize OpenQareer to send applications on my behalf on hh, LinkedIn
 #. js-lingui-explicit-id
 msgid "Поручаю OpenQareer по моей команде направлять отклик выбранному работодателю и от моего имени подтверждать согласие на обработку моих данных для рассмотрения этого отклика на hh, LinkedIn и сайте работодателя; текст сохраняется и доступен мне."
 msgstr "I authorize OpenQareer, at my command, to send an application to the employer I choose and to confirm on my behalf consent to the processing of my data for the review of that application on hh, LinkedIn and the employer’s site; the text is saved and available to me."
+
+#. js-lingui-explicit-id
+msgid "Поручаю от моего имени подтверждать согласие на обработку моих данных для рассмотрения отклика и согласие с политикой конфиденциальности работодателя и ставить такие обязательные галочки в форме работодателя. Согласия на рассылки, рекламу и передачу данных третьим лицам за меня не даются. Текст согласия сохраняется и доступен мне."
+msgstr "I authorize OpenQareer to confirm on my behalf consent to the processing of my data for the review of an application and agreement to the employer’s privacy policy, and to tick those required boxes in the employer’s form. Consent to mailings, advertising and the transfer of data to third parties is not given for me. The text of the consent is saved and available to me."
 
 #. js-lingui-explicit-id
 msgid "Поручаю от моего имени подтверждать согласие на обработку моих данных для рассмотрения отклика и ставить такую обязательную галочку в форме работодателя. Согласия на рассылки, рекламу и передачу данных третьим лицам за меня не даются. Текст согласия сохраняется и доступен мне."
