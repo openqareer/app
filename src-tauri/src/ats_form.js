@@ -101,6 +101,7 @@
       waitsFor: '#public-site-address-country',
       full: paylocityLabel,
       statement: '#applyAcknowledgement',
+      words: accepted,
       list: '.pcty-input-select__input input',
       listBox: '.pcty-input-select-full-container',
       listValue: '.input-select-input-single-value',
@@ -256,10 +257,12 @@
   function appScope(node) {
     return node.closest('#app');
   }
-  // The words the candidate accepts stand above the checkbox, not in its label.
+  // The words the candidate accepts stand above the checkbox, not in its label:
+  // in the block before the column that holds the checkbox.
   function accepted(node) {
-    var words = node.closest('.form-group').previousElementSibling;
-    return text(words);
+    var group = node.closest('.form-group');
+    var words = (group.previousElementSibling ? group : group.parentElement).previousElementSibling;
+    return words && !words.querySelector('.section-heading') ? text(words) : '';
   }
   // A question whose own label does not say whose or what it is.
   function paylocityLabel(node, kind, label) {
@@ -279,6 +282,8 @@
     return Boolean(document.querySelector('#pcty-wr-esignature')) || Boolean(box && tooLong(box));
   }
   function tooLong(statement) {
+    // Words the app did not find are read on the page as well.
+    if (profile().words && !profile().words(statement)) return true;
     return profile().full(statement, 'checkbox', ownLabel(statement)).length > LABEL_MAX;
   }
   function dayforceScope(page) {
