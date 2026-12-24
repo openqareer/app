@@ -41,10 +41,13 @@ export function NoTasksCard() {
   );
 }
 
-function MoreLine({ today, shown }: { readonly today: TodayDay; readonly shown: number }) {
-  const total = Math.max(today.snapshot?.queueTotal ?? 0, shown);
-  const left = total - shown;
+/** `extra` — строки списка не из очереди дня (отклики на отправку): они тоже дела. */
+function MoreLine({ today, extra }: { readonly today: TodayDay; readonly extra: number }) {
+  const queued = today.snapshot?.queue.length ?? 0;
+  const left = (today.snapshot?.queueTotal ?? 0) - queued;
   if (left <= 0) return null;
+  const shown = queued + extra;
+  const total = shown + left;
   return (
     <div className="td-more">
       <p className="td-sub">{t('Показано {shown} из {total} дел', { shown, total })}</p>
@@ -67,8 +70,10 @@ export function TodoCard({
   readonly rows: readonly WideRow[];
   readonly today: TodayDay;
 }) {
-  const shown = today.snapshot?.queue.length ?? 0;
-  if (rows.length === 0 && (today.snapshot?.queueTotal ?? 0) <= shown) return null;
+  const queued = today.snapshot?.queue.length ?? 0;
+  if (rows.length === 0 && (today.snapshot?.queueTotal ?? 0) <= queued) return null;
+  // Первое дело очереди стоит главной карточкой, остальные строки списка — не из очереди.
+  const extra = Math.max(rows.length - Math.max(queued - 1, 0), 0);
   return (
     <section className="td-card td-todo" aria-labelledby="td-todo-t">
       <div className="td-sec-h">
@@ -86,7 +91,7 @@ export function TodoCard({
           </li>
         ))}
       </ul>
-      <MoreLine today={today} shown={shown} />
+      <MoreLine today={today} extra={extra} />
       {today.queueRemainderFailed ? (
         <ErrorCard
           text={t('Не удалось загрузить остальные дела.')}
