@@ -1300,6 +1300,7 @@
 "Не удалось подготовить резюме. Подготовьте его, чтобы одобрить письмо.":["No pudimos preparar tu currículum. Prepáralo para aprobar la carta."],\
 "Проверьте текст письма и повторите одобрение.":["Revisa la carta y apruébala de nuevo."],\
 "Резюме в профиле изменилось. Письмо подготовлено заново: проверьте его и одобрите.":["El currículum de tu perfil ha cambiado. Hemos reescrito la carta. Revísala y apruébala."],\
+"Убрали из письма, где вы живёте и как работаете. Проверьте текст и одобрите его.":["Hemos quitado de la carta dónde vives y cómo trabajas. Revisa el texto y apruébalo."],\
 "Факты письма изменились. Подготовьте письмо ещё раз.":["Los datos de la carta han cambiado. Redacta la carta otra vez."],\
 "Факты профиля изменились. Письмо подготовлено заново: проверьте его и одобрите.":["Los datos de tu perfil han cambiado. Hemos reescrito la carta. Revísala y apruébala."],\
 "hh.ru закрыл поиск вакансий без авторизации. Пока официальный доступ не получен, выборку с hh.ru продукт не показывает.":["hh.ru ha cerrado la búsqueda de ofertas sin iniciar sesión. Hasta que tengamos acceso oficial, no mostramos resultados de hh.ru."],\

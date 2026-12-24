@@ -369,6 +369,7 @@ export function useVacancyLetterController(
     // B618: выбора нет, письмо опирается на все места работы профиля.
     includedWorkplaceIds: draft.workplaces.map((workplace) => workplace.id),
     onResumeChanged: draft.retry,
+    onTextCleaned: draft.setText,
   });
   return { circles, circle, tone, language, setTone, setLanguage, draft, approval };
 }

@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import type { ManualApplyReason } from '../../shared/manualApply';
 import { SealedText } from '../data/sealedText';
 import { applySqliteBusyTimeout } from '../data/sqliteBusyTimeout';
+import { pitchWithoutResidence, withoutResidence } from '../domain/letterResidence';
 
 /** B787: очередь откликов, которые кандидат отправляет сам. Содержимое запечатано. */
 export const MANUAL_APPLY_SCHEMA = `
@@ -88,6 +89,8 @@ export class SqliteManualApplyRepository {
       return [
         {
           ...payload,
+          letter: payload.letter === null ? null : withoutResidence(payload.letter),
+          pitch: pitchWithoutResidence(payload.pitch),
           vacancyId: row.vacancy_id,
           applicationId: row.application_id,
           status: row.status,

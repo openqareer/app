@@ -72,6 +72,7 @@ import { registerManualApplyRoutes, type ManualApplyService, type QueuedLetterWr
 import type { VacancyCluster } from '../domain/unifiedVacancy';
 import { vacancyDescriptionHash } from '../domain/vacancyRequirements';
 import { labelVacancyRequirement } from '../domain/vacancyRequirementLabel';
+import { pitchWithoutResidence, withoutResidence } from '../domain/letterResidence';
 
 type LetterDeps = ResumeEditDeps & LetterDraftDeps & { readonly autoApplyLetters?: AutoApplyLetters | null };
 
@@ -380,7 +381,7 @@ export async function writeVacancyPitch(
   if (translations.size < toTranslate.length) {
     request.log.warn({ wanted: toTranslate.length, translated: translations.size }, 'letter-result-translation-incomplete');
   }
-  const pitch = letterPitch(context, vacancy, body, written, translations);
+  const pitch = pitchWithoutResidence(letterPitch(context, vacancy, body, written, translations));
   const atsCoverLetter = written.body ?? pitch.atsCoverLetter;
   const templateChecks = checkPitchOutputFacts(pitch, atsCoverLetter, translatedFacts);
   // The letter screen shows emailPitch.body: the model letter has to be there, not only in the ATS field.
@@ -680,6 +681,10 @@ function changedLetterFacts(reply: FastifyReply, request: FastifyRequest) {
   return sendError(reply, request, 409, 'letter_facts_changed', t('Факты профиля изменились. Письмо подготовлено заново: проверьте его и одобрите.'), false);
 }
 
+function cleanedLetter(reply: FastifyReply, request: FastifyRequest, body: string) {
+  return sendError(reply, request, 409, 'letter_text_cleaned', t('Убрали из письма, где вы живёте и как работаете. Проверьте текст и одобрите его.'), false, undefined, { body });
+}
+
 /** Отклик с одобренным письмом, у которого версию резюме ещё можно заменить. */
 function replaceableApplication(deps: RouteDeps, candidateId: string, vacancyId: string): string | null {
   const source = letterFactSource(deps.candidateStore.getSnapshot(candidateId));
@@ -756,6 +761,9 @@ const handleApproveVacancyLetter = async (deps: LetterDeps, request: FastifyRequ
   }
   const source = letterFactSource(profile);
   const { body, profileHash } = parsed.data;
+  // B946: кандидат одобряет ровно тот текст, что уйдёт, — убранное показываем до одобрения.
+  const cleaned = withoutResidence(body);
+  if (cleaned !== body) return cleaned ? cleanedLetter(reply, request, cleaned) : invalidLetterSnapshot(reply, request);
   const factMark = letterFactMark(source, body, letterVacancyTexts(deps, vacancyId));
   if (profileHash && profileHash !== source.profileHash && factMark.ownNumbers.length > 0) {
     return changedLetterFacts(reply, request);
