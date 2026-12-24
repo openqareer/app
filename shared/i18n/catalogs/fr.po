@@ -1608,6 +1608,10 @@ msgid "Эксплуатация учтена."
 msgstr "L’exploitation est traitée."
 
 #. js-lingui-explicit-id
+msgid "Из раздела «Языки» вашего профиля"
+msgstr "D’après la section « Langues » de votre profil"
+
+#. js-lingui-explicit-id
 msgid "дата проверки"
 msgstr "date du test"
 
