@@ -160,9 +160,9 @@ describe('B886: медленная площадка', () => {
     for (const { answer } of lanes.asked) answer({ status: 500 });
     await lanes.settle();
     expect(lanes.reports.map((report) => report.lanes)).toEqual([
-      { max: 8, busy: {}, given: { 'ats-oracle': 5 } },
-      { max: 8, busy: { 'ats-oracle': 5 }, given: { 'ats-oracle': 1 } },
-      { max: 8, busy: { 'ats-oracle': 6 }, given: { 'ats-bamboohr': 2 } },
+      { max: 8, busy: {}, given: { 'ats-oracle': 5 }, priority: 0 },
+      { max: 8, busy: { 'ats-oracle': 5 }, given: { 'ats-oracle': 1 }, priority: 0 },
+      { max: 8, busy: { 'ats-oracle': 6 }, given: { 'ats-bamboohr': 2 }, priority: 0 },
     ]);
   });
 });
@@ -226,7 +226,7 @@ describe('B886: доски Workday делят узел', () => {
     await lanes.step();
     lanes.asked[0]!.answer({ status: 429 });
     await lanes.step(60_000);
-    expect(lanes.reports.at(-1)?.lanes).toEqual({ max: 8, busy: {}, given: {} });
+    expect(lanes.reports.at(-1)?.lanes).toEqual({ max: 8, busy: {}, given: {}, priority: 0 });
   });
 
   it('пауза узла удваивается при повторных 429 и спадает после удачи', async () => {
