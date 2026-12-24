@@ -92,6 +92,16 @@ describe('чтение с места остановки (B911)', () => {
     expect(shrunk.asked).toEqual([3, 0, 1]);
   });
 
+  it('записей пришло меньше, чем насчитала площадка: чтение неполное', async () => {
+    useReadingPositions(':memory:');
+    const holey = async (page: number) => ({
+      rows: page === 0 ? [0, 1] : page === 1 ? [2] : [],
+      total: 10,
+    });
+    const result = await readResumablePages({ sourceId: 's', pageSize: PAGE, readPage: holey });
+    expect(result).toEqual({ rows: [0, 1, 2], partial: true });
+  });
+
   it('три чтения подряд без конца списка пишут событие с числом страниц и местом', async () => {
     useReadingPositions(':memory:');
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);

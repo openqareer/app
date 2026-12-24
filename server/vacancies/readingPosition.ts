@@ -84,6 +84,8 @@ interface Walk {
   readonly pages: number;
   /** Страница, на которой остановились; без неё список дочитан. */
   readonly stoppedAt?: number;
+  /** Последний счётчик площадки. */
+  readonly total?: number;
 }
 
 async function walk(input: ResumableRead, from: number): Promise<Walk> {
@@ -105,7 +107,7 @@ async function walk(input: ResumableRead, from: number): Promise<Walk> {
     rows.push(...result.rows);
     const covered = page * input.pageSize + result.rows.length;
     if (result.rows.length === 0 || (result.total !== undefined && covered >= result.total)) {
-      return { rows, pages: pages + 1 };
+      return { rows, pages: pages + 1, total: result.total };
     }
   }
 }
@@ -149,5 +151,7 @@ export async function readResumablePages(
     read = await walk(input, from);
   }
   remember(input.sourceId, saved?.unfinished ?? 0, read);
-  return { rows: read.rows, partial: from > 0 || read.stoppedAt !== undefined };
+  // Пустая страница до конца счётчика — не конец списка: по такому чтению не снимают.
+  const short = read.total !== undefined && read.rows.length < read.total;
+  return { rows: read.rows, partial: from > 0 || read.stoppedAt !== undefined || short };
 }
