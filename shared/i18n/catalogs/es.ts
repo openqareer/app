@@ -101,6 +101,7 @@
 "Напомнить за день":["Recordármelo un día antes"],\
 "Напомнить рекрутеру":["Escribir al reclutador"],\
 "Новые вакансии по вашей роли":["Ofertas nuevas para tu puesto"],\
+"Ответить":["Responder"],\
 "Отклик не доставлен":["Candidatura no entregada"],\
 "Открыть комментарий":["Abrir el comentario"],\
 "Открыть отклик":["Abrir candidatura"],\
@@ -113,6 +114,7 @@
 "Пора оставить комментарий":["Es hora de dejar un comentario"],\
 "Посмотреть правки":["Ver cambios"],\
 "Пост ждёт одобрения":["Una publicación espera tu aprobación"],\
+"Работодатель задал вопрос":["La empresa te ha hecho una pregunta"],\
 "Работодатель открыл письмо":["Una empresa abrió tu carta"],\
 "Разобрать":["Analizar"],\
 "Скоро интервью":["Entrevista próxima"],\
@@ -191,6 +193,7 @@
 "работали вместе в «{company}»":["trabajaron juntos en «",["company"],"»"],\
 "работали вместе в «{company}», {when}":["trabajaron juntos en «",["company"],"», ",["when"]],\
 "с {year}":["desde ",["year"]],\
+"{company} задаёт вопрос":[["company"]," te hace una pregunta"],\
 "{company} ответил на отклик":[["company"]," respondió a tu candidatura"],\
 "{company} приглашает на интервью":[["company"]," te invita a una entrevista"],\
 "{company} прислал оффер":[["company"]," te envió una oferta de trabajo"],\
@@ -5085,7 +5088,6 @@
 "нужна анкета":["falta el formulario"],\
 "ответ":["respuesta"],\
 "ответили":["respondieron"],\
-"Ответить":["Responder"],\
 "Ответить до {until}":["Responder antes del ",["until"]],\
 "Ответить на оффер":["Responder a la oferta de trabajo"],\
 "Ответьте компании":["Responde a la empresa"],\

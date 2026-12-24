@@ -416,6 +416,10 @@ msgid "Новые вакансии по вашей роли"
 msgstr "Novas vagas para o seu cargo"
 
 #. js-lingui-explicit-id
+msgid "Ответить"
+msgstr "Responder"
+
+#. js-lingui-explicit-id
 msgid "Отклик не доставлен"
 msgstr "Candidatura não entregue"
 
@@ -462,6 +466,10 @@ msgstr "Ver alterações"
 #. js-lingui-explicit-id
 msgid "Пост ждёт одобрения"
 msgstr "Um post aguarda sua aprovação"
+
+#. js-lingui-explicit-id
+msgid "Работодатель задал вопрос"
+msgstr "A empresa fez uma pergunta"
 
 #. js-lingui-explicit-id
 msgid "Работодатель открыл письмо"
@@ -774,6 +782,10 @@ msgstr "trabalharam juntos na “{company}”, {when}"
 #. js-lingui-explicit-id
 msgid "с {year}"
 msgstr "desde {year}"
+
+#. js-lingui-explicit-id
+msgid "{company} задаёт вопрос"
+msgstr "{company} fez uma pergunta"
 
 #. js-lingui-explicit-id
 msgid "{company} ответил на отклик"
@@ -20350,10 +20362,6 @@ msgstr "resposta"
 #. js-lingui-explicit-id
 msgid "ответили"
 msgstr "responderam"
-
-#. js-lingui-explicit-id
-msgid "Ответить"
-msgstr "Responder"
 
 #. js-lingui-explicit-id
 msgid "Ответить до {until}"

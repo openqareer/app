@@ -7,7 +7,12 @@ import type {
   B640NotificationKind,
   NotificationFilter,
 } from './b640NotificationsApi';
-import { COMMENT_ACTION, notificationWhen, type NotificationAction } from './notificationsModel';
+import {
+  answerAction,
+  COMMENT_ACTION,
+  notificationWhen,
+  type NotificationAction,
+} from './notificationsModel';
 
 /** Фильтры ленты N01b по категории события. */
 export const FEED_FILTERS: readonly {
@@ -69,6 +74,8 @@ export function feedAction(item: B640Notification): NotificationAction {
   if (item.sourceType === 'linkedin_queue_comment') return COMMENT_ACTION;
   // B704: вход в hh.ru истёк — вход заново в «Подключениях», отклика у события нет.
   if (isHhLogin(item)) return HH_LOGIN_ACTION;
+  // B947: вопрос работодателя — сразу к полю ответа отклика.
+  if (item.sourceType === 'application_question') return answerAction(item.sourceId);
   const action = KIND_ACTION[item.kind];
   const ofInterview = INTERVIEW_PATHS[item.kind];
   if (ofInterview) return { label: action.label, path: ofInterview(item.applicationId) };
@@ -81,9 +88,11 @@ export function feedAction(item: B640Notification): NotificationAction {
 function eventLabel(eventAt: string, timeZone?: string): string | null {
   const date = new Date(eventAt);
   if (Number.isNaN(date.getTime())) return null;
-  const day = new Intl.DateTimeFormat(interfaceLocale(), { day: 'numeric', month: 'long', timeZone }).format(
-    date,
-  );
+  const day = new Intl.DateTimeFormat(interfaceLocale(), {
+    day: 'numeric',
+    month: 'long',
+    timeZone,
+  }).format(date);
   const time = clockTime(date, timeZone);
   return `${day}, ${time}`;
 }

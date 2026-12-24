@@ -101,6 +101,7 @@
 "Напомнить за день":["Me le rappeler la veille"],\
 "Напомнить рекрутеру":["Relancer le recruteur"],\
 "Новые вакансии по вашей роли":["Nouvelles offres pour votre poste"],\
+"Ответить":["Répondre"],\
 "Отклик не доставлен":["Candidature non remise"],\
 "Открыть комментарий":["Ouvrir le commentaire"],\
 "Открыть отклик":["Ouvrir la candidature"],\
@@ -113,6 +114,7 @@
 "Пора оставить комментарий":["Il est temps de laisser un commentaire"],\
 "Посмотреть правки":["Voir les modifications"],\
 "Пост ждёт одобрения":["Un post attend votre accord"],\
+"Работодатель задал вопрос":["L’employeur vous a posé une question"],\
 "Работодатель открыл письмо":["Un employeur a ouvert votre lettre"],\
 "Разобрать":["Analyser"],\
 "Скоро интервью":["Entretien à venir"],\
@@ -191,6 +193,7 @@
 "работали вместе в «{company}»":["ont travaillé ensemble chez « ",["company"]," »"],\
 "работали вместе в «{company}», {when}":["ont travaillé ensemble chez « ",["company"]," », ",["when"]],\
 "с {year}":["depuis ",["year"]],\
+"{company} задаёт вопрос":[["company"]," vous pose une question"],\
 "{company} ответил на отклик":[["company"]," a répondu à votre candidature"],\
 "{company} приглашает на интервью":[["company"]," vous invite à un entretien"],\
 "{company} прислал оффер":[["company"]," a envoyé une proposition d’embauche"],\
@@ -5085,7 +5088,6 @@
 "нужна анкета":["questionnaire requis"],\
 "ответ":["réponse"],\
 "ответили":["a répondu"],\
-"Ответить":["Répondre"],\
 "Ответить до {until}":["Répondre avant le ",["until"]],\
 "Ответить на оффер":["Répondre à la proposition"],\
 "Ответьте компании":["Répondre à l’entreprise"],\

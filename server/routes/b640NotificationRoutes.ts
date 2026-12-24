@@ -1,4 +1,5 @@
 import { t } from '../../shared/i18n/t';
+import { EMPLOYER_QUESTION_SOURCE } from '../data/notificationPolicy';
 import { isRussianInterface } from '../../shared/i18n/dates';
 import { roleTitleRu } from '../vacancies/roleTitleRu';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -125,7 +126,11 @@ function readFeed(deps: RouteDeps, candidateId: string, query: FeedQuery) {
   return buildB640NotificationFeed({
     rows: stored.rows,
     applications: new Map([
-      ...applicationContexts(deps, candidateId, sourceIds('application')),
+      ...applicationContexts(
+        deps,
+        candidateId,
+        new Set([...sourceIds('application'), ...sourceIds(EMPLOYER_QUESTION_SOURCE)]),
+      ),
       ...interviewContexts(deps, candidateId, sourceIds('interview')),
     ]),
     now,

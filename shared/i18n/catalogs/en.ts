@@ -101,6 +101,7 @@
 "Напомнить за день":["Remind me a day before"],\
 "Напомнить рекрутеру":["Follow up with the recruiter"],\
 "Новые вакансии по вашей роли":["New jobs for your role"],\
+"Ответить":["Reply"],\
 "Отклик не доставлен":["Application not delivered"],\
 "Открыть комментарий":["Open the comment"],\
 "Открыть отклик":["Open application"],\
@@ -113,6 +114,7 @@
 "Пора оставить комментарий":["Time to leave a comment"],\
 "Посмотреть правки":["View edits"],\
 "Пост ждёт одобрения":["A post needs your approval"],\
+"Работодатель задал вопрос":["The employer asked a question"],\
 "Работодатель открыл письмо":["An employer opened your letter"],\
 "Разобрать":["Review"],\
 "Скоро интервью":["Interview coming up"],\
@@ -191,6 +193,7 @@
 "работали вместе в «{company}»":["worked together at “",["company"],"”"],\
 "работали вместе в «{company}», {when}":["worked together at “",["company"],"”, ",["when"]],\
 "с {year}":["since ",["year"]],\
+"{company} задаёт вопрос":[["company"]," has a question"],\
 "{company} ответил на отклик":[["company"]," replied to your application"],\
 "{company} приглашает на интервью":[["company"]," invites you to an interview"],\
 "{company} прислал оффер":[["company"]," sent an offer"],\
@@ -5085,7 +5088,6 @@
 "нужна анкета":["form needed"],\
 "ответ":["answer"],\
 "ответили":["replied"],\
-"Ответить":["Reply"],\
 "Ответить до {until}":["Reply by ",["until"]],\
 "Ответить на оффер":["Reply to the offer"],\
 "Ответьте компании":["Reply to the company"],\
