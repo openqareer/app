@@ -654,7 +654,7 @@ function registerBillingRenewalScheduler(
         repository,
         gateway,
         emailVerificationRequired: config.emailVerificationRequired,
-        receiptEmail: (userId) => receiptEmail(deps.authService, userId),
+        receiptEmail: (id) => receiptEmail(deps.authService, id, { verificationRequired: config.emailVerificationRequired === true, log: app.log }),
         onSecondPayment: (invoiceId) => deps.paymentJournal?.record({ kind: 'second_payment', invoiceId }),
         ...(deps.regionalPricing
           ? { quote: (...args) => deps.regionalPricing!.quote(...args) }

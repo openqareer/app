@@ -26,8 +26,8 @@ export async function listDueSubscriptions(
            AND i.status IN ('pending', 'processing')
        )
        AND (s.current_period_ends_at >= $3 OR NOT EXISTS (
-         SELECT 1 FROM billing_invoices AS last
-         WHERE last.invoice_id = s.last_invoice_id AND last.price_currency <> 'RUB'
+         SELECT 1 FROM billing_invoices AS agreed
+         WHERE agreed.invoice_id = s.parent_invoice_id AND agreed.price_currency <> 'RUB'
        ))
      ORDER BY s.next_charge_at, s.user_id LIMIT $2`,
     [now, limit, dollarsFrom ?? '9999'],

@@ -247,11 +247,14 @@ async function saveProviderCheckout(
   return saved;
 }
 
+/** Точка раньше любого срока: подписка читается без отбора по дате. */
+const BEFORE_ANY_PERIOD = new Date(0).toISOString();
+
 /** Месяц кончился, а списание ещё впереди: подписку показываем, иначе её негде отключить. */
 async function shownSubscription(store: BillingStore, userId: string, now: string) {
   const current = await store.getSubscription(userId, now);
   if (current) return current;
-  const lapsed = await store.getSubscription(userId, '');
+  const lapsed = await store.getSubscription(userId, BEFORE_ANY_PERIOD);
   return lapsed?.autoRenew && lapsed.status === 'active' ? lapsed : null;
 }
 
