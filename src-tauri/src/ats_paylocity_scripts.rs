@@ -349,11 +349,16 @@ fn a_signature_or_a_long_acknowledgement_is_left_to_the_candidate() {
         "By submitting",
         &format!("{} By submitting", "Terms. ".repeat(80)),
     );
-    let unread = REVIEW
-        .replace("By submitting your application", "<!--")
-        .replace("best of your knowledge.<br><br><br></div>", "--></div>");
-    assert!(!unread.contains("By submitting"));
-    for html in [signed, long, unread] {
+    // The words are gone, or an empty block stands in their place.
+    let (before, rest) = REVIEW.split_once("By submitting").unwrap();
+    let (_, after) = rest.split_once("</div>").unwrap();
+    let empty = format!("{before}<p></p></div>{after}");
+    let gone = empty.replace(
+        "<div class=\"col-xs-12\" style=\"font-size: 14px; line-height: 1.4;\"><p></p></div>",
+        "",
+    );
+    assert_ne!(gone, empty);
+    for html in [signed, long, empty, gone] {
         let Some(out) = run_on(&html, PAGE, "", &[press("submit"), read()]) else {
             return;
         };
