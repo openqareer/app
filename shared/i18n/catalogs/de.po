@@ -2964,6 +2964,14 @@ msgid "Переписка не прочиталась."
 msgstr "Die Nachrichten konnten nicht gelesen werden."
 
 #. js-lingui-explicit-id
+msgid "Отклик не найден."
+msgstr "Bewerbung nicht gefunden."
+
+#. js-lingui-explicit-id
+msgid "Отправленный отклик не удаляется. Его можно убрать в архив."
+msgstr "Eine gesendete Bewerbung wird nicht gelöscht. Sie können sie ins Archiv verschieben."
+
+#. js-lingui-explicit-id
 msgid "Интервью не найдено."
 msgstr "Interview nicht gefunden."
 
@@ -2986,10 +2994,6 @@ msgstr "Die Anzahl der Einträge hat sich nach der Vorschau geändert"
 #. js-lingui-explicit-id
 msgid "Метка не найдена."
 msgstr "Label nicht gefunden."
-
-#. js-lingui-explicit-id
-msgid "Отклик не найден."
-msgstr "Bewerbung nicht gefunden."
 
 #. js-lingui-explicit-id
 msgid "Период задан в обратном порядке"
@@ -19646,6 +19650,18 @@ msgstr "Wunsch"
 #. js-lingui-explicit-id
 msgid "Число вакансий появится, когда подборка догрузится."
 msgstr "Die Zahl der Stellen erscheint, sobald Ihre Treffer geladen sind."
+
+#. js-lingui-explicit-id
+msgid "«{name}» и вся его история исчезнут навсегда."
+msgstr "„{name}“ und der gesamte Verlauf werden endgültig gelöscht."
+
+#. js-lingui-explicit-id
+msgid "Не получилось удалить. Повторите."
+msgstr "Löschen fehlgeschlagen. Versuchen Sie es erneut."
+
+#. js-lingui-explicit-id
+msgid "Удалить отклик?"
+msgstr "Bewerbung löschen?"
 
 #. js-lingui-explicit-id
 msgid "{count, plural, one {# отказ} few {# отказа} many {# отказов} other {# отказа}}: что поправить"

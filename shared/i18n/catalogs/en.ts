@@ -738,13 +738,14 @@
 "Начните вход в приложении заново.":["Start signing in from the app again."],\
 "Не удалось войти. Попробуйте ещё раз.":["Couldn\'t sign in. Try again."],\
 "Переписка не прочиталась.":["Couldn’t read the messages."],\
+"Отклик не найден.":["Application not found."],\
+"Отправленный отклик не удаляется. Его можно убрать в архив.":["A sent application can\'t be deleted. You can move it to the archive."],\
 "Интервью не найдено.":["Interview not found."],\
 "Заметка не найдена.":["Note not found."],\
 "Для следующего шага нужен текст":["Enter text for the next step"],\
 "Для смены статуса нужен статус":["Choose a status"],\
 "Количество записей изменилось после предпросмотра":["The number of items changed after the preview"],\
 "Метка не найдена.":["Label not found."],\
-"Отклик не найден.":["Application not found."],\
 "Период задан в обратном порядке":["The end date is before the start date"],\
 "Список компаний временно недоступен.":["The company list is temporarily unavailable."],\
 "Очередь изменилась. Обновите экран и попробуйте ещё раз.":["Your list has changed. Refresh the page and try again."],\
@@ -4909,6 +4910,9 @@
 "С таким статусом компаний нет":["No companies with this status"],\
 "хочу":["target"],\
 "Число вакансий появится, когда подборка догрузится.":["The number of jobs will appear once your job matches load."],\
+"«{name}» и вся его история исчезнут навсегда.":["“",["name"],"” and its entire history will be deleted permanently."],\
+"Не получилось удалить. Повторите.":["Couldn\'t delete. Try again."],\
+"Удалить отклик?":["Delete application?"],\
 "{count, plural, one {# отказ} few {# отказа} many {# отказов} other {# отказа}}: что поправить":[["count","plural",{"one":["#"," rejection"],"other":["#"," rejections"]}],": what to fix"],\
 "{offer, plural, one {Оффер} few {Оффера} many {Офферов} other {Оффера}}":[["offer","plural",{"one":["Offer"],"other":["Offers"]}]],\
 "Автоотклики считаются отдельно: в эти числа не входят {sent, plural, one {# автоотклик} few {# автоотклика} many {# автооткликов} other {# автоотклика}} и {answers, plural, one {# ответ} few {# ответа} many {# ответов} other {# ответа}} на них.":["Auto-apply is counted separately. These numbers leave out ",["sent","plural",{"one":["#"," automatic application"],"other":["#"," automatic applications"]}]," and ",["answers","plural",{"one":["#"," reply"],"other":["#"," replies"]}]," to them."],\
