@@ -25,7 +25,7 @@ export const EN_CAREER_CHANGE_AT_40: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'See roles your experience already supports',
     href: '/signup',
@@ -81,7 +81,7 @@ export const EN_CAREER_CHANGE_AT_40: LocalizedGuide = {
       action: {
         label: 'Compare a vacancy with what you can do',
         href: '/signup',
-        note: 'Each vacancy shows a match score and the gaps against your resume. It is our estimate and the employer does not see it.',
+        note: 'Each vacancy shows a match score and the gaps against your resume.',
         signedIn: true,
       },
     },

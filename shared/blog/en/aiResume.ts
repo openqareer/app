@@ -13,9 +13,9 @@ export const EN_AI_RESUME: LocalizedGuide = {
   eyebrow: 'Resume',
   lead: 'Use it as an editor and you will save an evening. Use it as an author and you will get a well-formatted description of somebody who does not exist.',
   short: {
-    text: 'Yes, for editing: tightening bullets, comparing your resume with a posting, finding gaps. No, for inventing content, because the model will add skills and numbers you never gave it, and you are the one who signs. Write the facts yourself first, then ask for edits, then check every line against what happened. Look for the employer’s AI policy before you apply. Several publish one, and they mostly allow help with wording and forbid made-up experience.',
+    text: 'Yes, for editing: tightening bullets, comparing your resume with a posting, finding gaps. No, for inventing content, because the model will add skills and numbers you never gave it, and your name is on it. Write the facts yourself first, then ask for edits, then check every line against what happened. Look for the employer’s AI policy before you apply. Several publish one, and they mostly allow help with wording and forbid made-up experience.',
     table: {
-      caption: 'Give it this, keep that',
+      caption: 'What to hand to AI and what to keep',
       head: ['Task', 'AI or you'],
       rows: [
         ['Listing what you did, with numbers', 'You'],
@@ -27,7 +27,7 @@ export const EN_AI_RESUME: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Tailor a resume from confirmed facts only',
     href: '/signup',

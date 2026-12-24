@@ -12,10 +12,10 @@ export const EN_ATS_RESUME_CHECK: LocalizedGuide = {
   title: 'ATS Resume Check: Format Rules and a Manual Test',
   description:
     'How to check that an applicant tracking system can read your resume: a plain-text test, layout rules, keywords from the posting and common myths.',
-  h1: 'How to check your resume for ATS before you apply',
+  h1: 'ATS resume check: can the system read your resume?',
   crumb: 'ATS resume check',
   eyebrow: 'Resume',
-  lead: 'An applicant tracking system stores and sorts applications. Your job is to make sure it can read your resume and that a recruiter searching it finds the words they need. You can test both yourself.',
+  lead: 'An ATS resume check answers two questions: can the applicant tracking system read your file, and will a recruiter searching it find the words they need? You can test both yourself.',
   short: {
     text: 'Copy all the text from your resume file into a plain text editor. If names, dates, headings and bullets appear in the right order, software can likely read it. Then compare your wording with the posting and use the employer’s terms where they are true for you. Keep one column, standard headings and real text instead of images.',
     table: {
@@ -31,11 +31,11 @@ export const EN_ATS_RESUME_CHECK: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-17',
-  updatedAt: '2026-12-17',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Get a resume version tailored to a posting',
     href: '/signup',
-    note: 'The service builds it from facts in your own resume. It does not promise that any system or recruiter will pick it.',
+    note: 'The service builds it from the facts in your own resume, matched to the posting you choose.',
     signedIn: true,
   },
   sections: [
