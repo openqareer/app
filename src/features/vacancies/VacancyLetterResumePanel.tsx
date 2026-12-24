@@ -105,15 +105,23 @@ export function VacancyLetterResumePanel({
   approved,
   onClose,
   onOpenProfile,
+  onShown,
 }: {
   readonly vacancyId: string;
   readonly approved: ApprovedVacancyLetterResult['resume'] | null;
+  /** Какую версию увидел кандидат: с письмом одобряется она (B952). */
+  readonly onShown?: (versionId: string | null) => void;
   readonly onClose: () => void;
   readonly onOpenProfile?: () => void;
 }) {
   const ref = useModalDialog();
   const titleId = useId();
   const { state, retry } = usePreview(vacancyId, approved);
+  const choice = state.status === 'ready' ? state.preview.choice : undefined;
+  const versionId = choice && 'versionId' in choice ? choice.versionId : null;
+  useEffect(() => {
+    if (versionId) onShown?.(versionId);
+  }, [versionId, onShown]);
   const title = state.status === 'ready' ? state.preview.title : 'Резюме под вакансию';
   return (
     <dialog

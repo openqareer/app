@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { StoredCandidateDocument } from '../data/candidateStore';
 import type { ResumeDocument, TargetedResumeSlice } from '../domain/resumeStudioTypes';
-import type { ResumeVersionContent, StoredResumeVersion } from '../domain/resumeVersions';
+import { isBuiltVersion, type ResumeVersionContent, type StoredResumeVersion } from '../domain/resumeVersions';
 import { buildTargetedResumeSlice } from '../domain/resumeStudio';
 import { translatedDocument } from '../domain/resumeTranslation';
 import { relevanceOf, type ResumeRelevance } from '../domain/resumeRelevance';
@@ -296,6 +296,20 @@ function masterPlan(applicationId: string, master: CandidateResumeMaster, approv
   };
 }
 
+/** Версия кандидата собрана под эту вакансию. Правка до B952 стирала вакансию у собранной версии. */
+export function isVersionOf(deps: RouteDeps, candidateId: string, versionId: string, cluster: Pick<VacancyCluster, 'id'>): boolean {
+  const version = candidateVersion(deps, candidateId, versionId);
+  return Boolean(version && isBuiltVersion(version) && (version.vacancyId ?? cluster.id) === cluster.id);
+}
+
+/** Показанная кандидату версия; на Free к отклику идёт общее резюме. */
+function shownPlan(deps: RouteDeps, candidateId: string, { applicationId, cluster, resumeKind, shownVersionId }: AttachResumeInput): SnapshotPlan | null {
+  if (!shownVersionId || resumeKind !== 'targeted') return null;
+  const version = candidateVersion(deps, candidateId, shownVersionId);
+  if (!version || !isVersionOf(deps, candidateId, shownVersionId, cluster)) throw new Error('shown resume version is not of this vacancy');
+  return versionPlan(applicationId, version);
+}
+
 function planSnapshot(deps: RouteDeps, candidateId: string, applicationId: string, cluster: VacancyCluster, approvedAt: string, master: CandidateResumeMaster, choices: ResumeEditChoices, kind: LetterResumeState['kind']): SnapshotPlan {
   return kind === 'master'
     ? masterPlan(applicationId, master, approvedAt, cluster)
@@ -373,7 +387,7 @@ export function attachShownVersion(deps: RouteDeps, candidateId: string, applica
   if (!canReplaceResume(deps, candidateId, applicationId)) return null;
   const current = attachedVersion(deps, candidateId, applicationId);
   const version = candidateVersion(deps, candidateId, versionId);
-  if (current?.versionId !== versionId && version?.vacancyId !== cluster.id) return null;
+  if (current?.versionId !== versionId && !isVersionOf(deps, candidateId, versionId, cluster)) return null;
   approveVersion(deps, candidateId, versionId);
   if (current?.versionId === versionId) return current;
   if (!version) return null;
@@ -403,6 +417,8 @@ export interface AttachResumeInput {
   readonly resumeKind: LetterResumeState['kind'];
   /** Отклик одобрил сам кандидат; у отклика по правилу версия остаётся черновиком (B952). */
   readonly approvedByCandidate?: boolean;
+  /** Версия, которую кандидат видел, когда одобрял: профиль мог измениться после показа (B952). */
+  readonly shownVersionId?: string;
 }
 
 function saveSnapshot(deps: RouteDeps, candidateId: string, plan: SnapshotPlan, { applicationId, cluster, approvedAt }: Pick<AttachResumeInput, 'applicationId' | 'cluster' | 'approvedAt'>): AttachedResume {
@@ -439,7 +455,7 @@ export function attachApprovedResume(deps: RouteDeps, candidateId: string, input
   }
   try {
     const linked = linkedSnapshot(deps, candidateId, applicationId);
-    const plan = planSnapshot(deps, candidateId, applicationId, cluster, approvedAt, master, input.choices ?? NO_EDIT_CHOICES, input.resumeKind);
+    const plan = shownPlan(deps, candidateId, input) ?? planSnapshot(deps, candidateId, applicationId, cluster, approvedAt, master, input.choices ?? NO_EDIT_CHOICES, input.resumeKind);
     if (input.approvedByCandidate && plan.versionId) approveVersion(deps, candidateId, plan.versionId);
     if (plan.kind === 'master') {
       // Одобрено письмо, а не новое резюме: прежний снимок меняет только «Одобрить резюме».

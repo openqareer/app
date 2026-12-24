@@ -330,6 +330,8 @@ function useLetterDraft({
 export interface LetterControllerOptions {
   /** Черновик не просить: письмо уже одобрено, его текст придёт из одобрения. */
   readonly holdDraft?: boolean;
+  /** Версия резюме, которую кандидат открывал у письма. */
+  readonly shownVersionId?: () => string | null;
 }
 
 export function useVacancyLetterController(
@@ -370,6 +372,7 @@ export function useVacancyLetterController(
     includedWorkplaceIds: draft.workplaces.map((workplace) => workplace.id),
     onResumeChanged: draft.retry,
     onTextCleaned: draft.setText,
+    shownVersionId: options.shownVersionId,
   });
   return { circles, circle, tone, language, setTone, setLanguage, draft, approval };
 }

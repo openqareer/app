@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { LetterScreenState } from './vacancyLetterController';
 import { useVacancyLetterController } from './vacancyLetterController';
 import {
@@ -123,7 +123,13 @@ export function VacancyLetterScreen({
   onOpenResume,
   onOpenExpert,
 }: VacancyLetterScreenProps) {
-  const state = useVacancyLetterController(vacancy.id, initialCircle);
+  const shownVersion = useRef<string | null>(null);
+  const onResumeShown = useCallback((versionId: string | null) => {
+    shownVersion.current = versionId;
+  }, []);
+  const state = useVacancyLetterController(vacancy.id, initialCircle, {
+    shownVersionId: () => shownVersion.current,
+  });
   useLetterConsultantSuggestion(state.draft, Boolean(state.approval.saved));
   return (
     <VacancyLetterPage
@@ -134,6 +140,7 @@ export function VacancyLetterScreen({
       onOpenResponses={onOpenResponses}
       onOpenResume={onOpenResume}
       onOpenExpert={onOpenExpert}
+      onResumeShown={onResumeShown}
     />
   );
 }
@@ -179,10 +186,23 @@ interface VacancyLetterPageProps {
   readonly onOpenResponses?: () => void;
   readonly onOpenResume?: () => void;
   readonly onOpenExpert?: OpenExpert;
+  readonly onResumeShown: (versionId: string | null) => void;
+}
+
+function OpenedResume(props: VacancyLetterPageProps & { readonly onClose: () => void }) {
+  return (
+    <VacancyLetterResumePanel
+      vacancyId={props.vacancy.id}
+      approved={props.state.approval.saved?.resume ?? null}
+      onClose={props.onClose}
+      onOpenProfile={props.onOpenResume}
+      onShown={props.onResumeShown}
+    />
+  );
 }
 
 function VacancyLetterPage(props: VacancyLetterPageProps) {
-  const { vacancy, state, onBack, onOpenResponses, onOpenResume, onOpenExpert } = props;
+  const { vacancy, state, onBack, onOpenResponses, onOpenExpert } = props;
   usePageTitleOverride('Письмо');
   const actions = useLetterPageActions(vacancy, onOpenExpert);
   const [resumeOpen, setResumeOpen] = useState(false);
@@ -215,12 +235,7 @@ function VacancyLetterPage(props: VacancyLetterPageProps) {
         onOpenResume={() => setResumeOpen(true)}
       />
       {resumeOpen ? (
-        <VacancyLetterResumePanel
-          vacancyId={vacancy.id}
-          approved={state.approval.saved?.resume ?? null}
-          onClose={() => setResumeOpen(false)}
-          onOpenProfile={onOpenResume}
-        />
+        <OpenedResume {...props} onClose={() => setResumeOpen(false)} />
       ) : null}
       {actions.contactsOpen ? (
         <ConnectionContactsDialog

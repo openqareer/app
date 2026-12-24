@@ -298,6 +298,8 @@ export function useVariantApproval(
   letter: LetterScreenState,
   variants: LetterVariantsState,
   approvalHold: ApprovalHold,
+  /** Версия резюме, которую кандидат видит рядом с письмом. */
+  seenVersion?: { readonly current: string | null },
 ): LetterScreenState {
   const { stored, draft, hold } = approvalHold;
   const save = useLetterDraftSave(vacancyId, draft !== null);
@@ -309,6 +311,7 @@ export function useVariantApproval(
   const approval = useLetterApproval({
     ...approvalInput(vacancyId, letter, variants, restored),
     onTextCleaned: edited.setText,
+    shownVersionId: () => seenVersion?.current ?? null,
   });
   const { saved } = approval;
   const shown = useShownFreshness(vacancyId, saved?.documentId, restored);
@@ -317,10 +320,8 @@ export function useVariantApproval(
   const { reopen, revert } = useReopen(approvalHold, letter, variants, approval, discard);
   const canRevert =
     useRevertable(stored, saved?.documentId) && !saved && !stale && !hold && applied !== null;
-  const { previous, snapshot } = useShownSnapshot(
-    { vacancyId, savedId: stale ? undefined : saved?.documentId, letter, variants, keep: approval.keep },
-    restored,
-  );
+  const shownLetter = { vacancyId, savedId: stale ? undefined : saved?.documentId, letter, variants };
+  const { previous, snapshot } = useShownSnapshot({ ...shownLetter, keep: approval.keep }, restored);
 
   return {
     ...letter,

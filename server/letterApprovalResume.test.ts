@@ -106,6 +106,48 @@ describe('B952: версию одобряет кандидат, а не сбор
     expect(status()).toEqual({ [first.resume.versionId]: 'approved', [shown.versionId]: 'approved' });
   });
 
+  it('резюме показали, профиль изменился, письмо одобрили: одобрена и приложена показанная версия', async () => {
+    const { approve, prepareResume, candidates, candidateId, versions, readApproval } = await setup('Head of Platform');
+    const shown = (await prepareResume()).json().data.versionId;
+    seedResume(candidates, candidateId, 'VP Platform Engineering');
+    const { resume } = (await approve({ shownResumeVersionId: shown })).json().data;
+    expect(resume.versionId).toBe(shown);
+    expect(versions().map(({ id, status }) => [id, status])).toEqual([[shown, 'approved']]);
+    const content = JSON.parse(Buffer.from(candidates.getDocument(candidateId, resume.documentId)!.contentBase64, 'base64').toString('utf8'));
+    expect(content.snapshot.document.experience[0].title.value).toBe('Head of Platform');
+    // Экран сверяет её с нынешней: новая сборка другая, её одобряют отдельно.
+    const next = (await prepareResume()).json().data;
+    expect(next).toMatchObject({ replaceable: true });
+    expect(next.versionId).not.toBe(shown);
+    expect((await readApproval()).json().data.approval.resume.versionId).toBe(shown);
+  });
+
+  it.each(['письмо', 'резюме'])('правка до B952 стёрла вакансию у версии: «Одобрить %s» её принимает', async (what) => {
+    const { approve, call, prepareResume, candidates, candidateId } = await setup('Head of Platform');
+    if (what === 'резюме') {
+      await approve();
+      seedResume(candidates, candidateId, 'VP Platform Engineering');
+    }
+    const shown = (await prepareResume()).json().data.versionId;
+    const { id, revision, sourceMasterRevision, createdAt: _c, updatedAt: _u, vacancyId: _v, ...content } = candidates.getResumeVersion(candidateId, shown)!;
+    expect(candidates.updateResumeVersion(candidateId, id, revision, sourceMasterRevision, content).status).toBe('updated');
+    const response = what === 'письмо'
+      ? await approve({ shownResumeVersionId: shown })
+      : await call('PUT', '/api/v1/candidate/vacancies/cluster-99/letter-resume', { versionId: shown });
+    expect(response.statusCode).toBe(200);
+    expect(response.json().data.resume.versionId).toBe(shown);
+  });
+
+  it('чужая версия с письмом не одобряется: ошибка, а не тихая сборка новой', async () => {
+    const { approve, resumeDocuments, candidates, candidateId } = await setup('Head of Platform');
+    const unknown = '00000000-0000-5000-8000-000000000000';
+    const response = await approve({ shownResumeVersionId: unknown });
+    expect(response.statusCode).toBe(409);
+    expect(response.json().error.code).toBe('letter_resume_changed');
+    expect(resumeDocuments()).toHaveLength(0);
+    expect(candidates.listApplications(candidateId)).toHaveLength(0);
+  });
+
   it('правка черновика не теряет вакансию, под которую он собран', async () => {
     const { call, candidates, candidateId, prepareResume } = await setup('Head of Platform');
     const { versionId } = (await prepareResume()).json().data;
