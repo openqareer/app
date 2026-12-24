@@ -5,6 +5,7 @@ const facts = (over: Partial<BoardLinkFacts>): BoardLinkFacts => ({
   companyKey: 'red-gold',
   companyName: 'Red Gold',
   holderName: 'Red Gold',
+  provider: 'ukg',
   slug: 'recruiting2.ultipro.com/red1012redgo/d4cc',
   otherCompanies: 0,
   ...over,
@@ -41,6 +42,27 @@ describe('judgeBoardLink', () => {
         otherCompanies: 1,
       }),
     ).toBe('same_company');
+  });
+
+  it('takes a shared board for a network only when the brand shows, not for an agency', () => {
+    const point = {
+      companyName: 'Acme Foods',
+      holderName: 'StaffCo',
+      slug: 'staffco',
+      provider: 'jazzhr',
+      otherCompanies: 40,
+      fromCard: true,
+    };
+    expect(verdict(point)).toBe('network_unproven');
+    expect(verdict({ ...point, holderName: null })).toBe('network_unproven');
+    expect(verdict({ ...point, oneBrand: true })).toBe('network');
+    expect(verdict({ ...point, companyName: 'StaffCo Reno' })).toBe('network');
+  });
+
+  it('leaves a board whose address reads as another name', () => {
+    const cena = { companyName: 'Cena5', holderName: 'Cena5', provider: 'gupy' };
+    expect(verdict({ ...cena, slug: 'feelalive' })).toBe('address_differs');
+    expect(verdict({ ...cena, slug: 'cena5' })).toBe('same_company');
   });
 
   it('refuses names that name nobody', () => {

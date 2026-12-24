@@ -82,6 +82,75 @@ describe('BoardLinkBackfill', () => {
     ).toEqual([{ id: 'ats-ukgready-6000123', companies: 2 }]);
   });
 
+  it('gives one verdict to a board known by its full and by its short address', () => {
+    const t = openBoardLinkDb();
+    const source = addSecondCard(t, 'boardwalk', 'Boardwalk', 'dayforce', 'bwp/candidateportal');
+    t.db.exec(`UPDATE company_placement SET slug = 'bwp/candidateportal/en-us',
+      placement_id = placement_id || '/en-us' WHERE company_key = 'boardwalk'`);
+    expect(run(t.db)).toMatchObject({ written: 1 });
+    expect(t.links()).toEqual([{ company: 'boardwalk', source, kind: 'same_company' }]);
+    expect(run(t.db)).toMatchObject({ written: 0, removed: 0 });
+  });
+
+  it('leaves a namesake in another country for a check', () => {
+    const t = openBoardLinkDb();
+    const source = addSecondCard(t, 'aurex', 'Aurex', 'hrmdirect', 'aurex');
+    t.vacancy(source, 'Aurex', 'Austin, TX, United States');
+    run(t.db);
+    expect(t.links()).toHaveLength(1);
+    t.db.exec("UPDATE company_directory SET geo = 'Germany' WHERE company_key = 'aurex'");
+    expect(run(t.db)).toMatchObject({ linked: 0, removed: 1, refused: { country_differs: 1 } });
+    expect(t.links()).toEqual([]);
+  });
+
+  it('drops a link that came with a placement once the placement is gone', () => {
+    const t = openBoardLinkDb();
+    addSecondCard(t, 'aurex', 'Aurex', 'hrmdirect', 'aurex');
+    addSecondCard(t, 'other', 'Other', 'jazzhr', 'other');
+    t.db.exec("DELETE FROM company_source WHERE company_key = 'aurex'");
+    expect(run(t.db)).toMatchObject({ written: 2 });
+    t.db.exec("DELETE FROM company_placement WHERE company_key = 'aurex'");
+    expect(run(t.db)).toMatchObject({ removed: 1 });
+  });
+
+  it.each(['cards', 'placements', 'recheck'])(
+    'repeats the page of %s a busy database did not take',
+    (phase) => {
+      const t = openBoardLinkDb();
+      for (const key of ['alpha', 'bravo', 'charlie', 'delta'])
+        addSecondCard(t, key, `${key} works`, 'jazzhr', `${key}works`);
+      if (phase === 'cards') t.db.exec("DELETE FROM company_placement WHERE provider = 'jazzhr'");
+      if (phase === 'recheck') {
+        run(t.db);
+        t.db.exec('DELETE FROM vacancy_source_state');
+      }
+      const exec = t.db.exec.bind(t.db);
+      const backfill = new BoardLinkBackfill(t.db, { mode: 'on', chunk: 2 });
+      let failures = 0;
+      t.db.exec = (sql: string): void => {
+        if (sql.startsWith('BEGIN') && failures % 2 === 0) {
+          failures += 1;
+          throw new Error('database is locked');
+        }
+        if (sql.startsWith('BEGIN')) failures += 1;
+        exec(sql);
+      };
+      let report: BoardLinkReport | undefined;
+      for (let step = 0; step < 500 && !report?.done; step += 1) {
+        try {
+          report = backfill.step();
+        } catch (error) {
+          expect(String(error)).toContain('locked');
+        }
+      }
+      expect(failures).toBeGreaterThan(2);
+      expect(report).toMatchObject(
+        phase === 'recheck' ? { done: true, removed: 4 } : { done: true, linked: 4, written: 4 },
+      );
+      expect(t.links()).toHaveLength(phase === 'recheck' ? 0 : 4);
+    },
+  );
+
   it('only counts in the count mode', () => {
     const t = openBoardLinkDb();
     addSecondCard(t, 'aurex', 'Aurex', 'hrmdirect', 'aurex');

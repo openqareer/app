@@ -2,17 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { PlacementBackfill } from '../placement/placementBackfill';
 import { openBoardLinkDb, type BoardLinkTestDb } from './boardLinkTestDb';
 
-const VACANCIES = `CREATE TABLE vacancy_pool_index (id TEXT PRIMARY KEY, source_id TEXT NOT NULL, expired INTEGER NOT NULL DEFAULT 0);
-  CREATE TABLE vacancy_cluster_input (id TEXT PRIMARY KEY, cluster_json TEXT NOT NULL);
-  CREATE TABLE vacancy_match_row (id TEXT PRIMARY KEY, pack TEXT NOT NULL);`;
-
 function openWithVacancy(source: string, company: string): BoardLinkTestDb {
   const t = openBoardLinkDb();
-  t.db.exec(VACANCIES);
-  t.db.prepare("INSERT INTO vacancy_pool_index (id, source_id) VALUES ('v1', ?)").run(source);
-  t.db
-    .prepare("INSERT INTO vacancy_cluster_input (id, cluster_json) VALUES ('v1', ?)")
-    .run(JSON.stringify({ company }));
+  t.vacancy(source, company);
   t.source(source);
   t.db.exec("INSERT INTO company_board_shared VALUES ('ats-lever-some-network', 2, 1)");
   return t;
@@ -97,5 +89,101 @@ describe('a new board of a company the directory already has', () => {
     t.card('leap', 'jazzhr', 'leap');
     expect(pass(t).owner).not.toBe('leap');
     expect(t.links()).toEqual([]);
+  });
+});
+
+describe('an adopted board is taken back', () => {
+  const SOURCE = 'ats-jazzhr-mcateepsychology';
+  const OWN_CARD = 'ats-jazzhr-mcateepsychology';
+
+  function adopted(): BoardLinkTestDb {
+    const t = openWithVacancy(SOURCE, 'McAtee Psychology');
+    t.company('mcatee-psychology', 'McAtee Psychology');
+    t.card('mcatee-psychology', 'jazzhr', 'mcateepsychology');
+    expect(pass(t).owner).toBe('mcatee-psychology');
+    return t;
+  }
+  const marks = (t: BoardLinkTestDb): number =>
+    t.db.prepare('SELECT * FROM company_board_adoption').all().length;
+  const refuse = `INSERT INTO company_link_rejection (company_key, url_key, provider, slug, placement_id, actor, created_at)
+    VALUES ('mcatee-psychology','','jazzhr','mcateepsychology','','admin',1)`;
+
+  it('stays while the ground is there', () => {
+    const t = adopted();
+    expect(pass(t).owner).toBe('mcatee-psychology');
+    expect(marks(t)).toBe(1);
+  });
+
+  it('once the flag is off, and is adopted again when it is on', () => {
+    const t = adopted();
+    expect(pass(t, false).owner).toBe(OWN_CARD);
+    expect(t.links()).toEqual([]);
+    expect(marks(t)).toBe(0);
+  });
+
+  it.each([
+    ['the admin rejected it', refuse],
+    ['the card names the board no more', 'DELETE FROM company_source'],
+    ['the company is hidden', "UPDATE company_directory SET status = 'hidden'"],
+    ['the company bears another name', "UPDATE company_directory SET company_name = 'Other'"],
+    ['the board turned out shared', `INSERT INTO company_board_shared VALUES ('${SOURCE}', 9, 1)`],
+  ])('when %s', (_, sql) => {
+    const t = adopted();
+    t.db.exec(sql);
+    // A shared board named after the company stays its own, so the address must say nothing here.
+    if (sql.includes('shared'))
+      t.db.exec("UPDATE company_board_adoption SET board_name = 'Network of clinics'");
+    expect(pass(t).owner).toBe(OWN_CARD);
+    expect(marks(t)).toBe(0);
+    expect(t.links()).toEqual([]);
+  });
+
+  it('but not when the admin or a merge took the placement over', () => {
+    const t = adopted();
+    t.db
+      .exec(`INSERT INTO company_link_admin (placement_id, company_key, polled, actor, created_at, updated_at)
+        SELECT placement_id, company_key, 0, 'admin', 1, 1 FROM company_placement`);
+    expect(pass(t, false).owner).toBe('mcatee-psychology');
+    const merged = adopted();
+    merged.company('target', 'Target');
+    merged.db.exec("UPDATE company_placement SET company_key = 'target'");
+    expect(pass(merged, false).owner).toBe('target');
+    expect(marks(merged)).toBe(0);
+  });
+
+  it('never touches a company the placement had before the link', () => {
+    const t = openWithVacancy('ats-lever-aurex', 'Aurex');
+    t.company('aurex', 'Aurex');
+    t.placement('aurex', 'lever', 'aurex');
+    expect(pass(t).owner).toBe('aurex');
+    expect(marks(t)).toBe(0);
+    expect(pass(t, false).owner).toBe('aurex');
+  });
+});
+
+describe('a namesake in another country', () => {
+  const open = (geo: string | null, place: string, site?: string): BoardLinkTestDb => {
+    const t = openBoardLinkDb();
+    t.vacancy('ats-jazzhr-aurex', 'Aurex', place);
+    t.source('ats-jazzhr-aurex');
+    t.db.exec("INSERT INTO company_board_shared VALUES ('ats-lever-some-network', 2, 1)");
+    t.company('aurex-group', 'Aurex', {
+      ...(geo ? { geo } : {}),
+      ...(site ? { website_url: site } : {}),
+    });
+    t.card('aurex-group', 'jazzhr', 'aurex');
+    return t;
+  };
+
+  it('is left for a check when both countries are known and differ', () => {
+    expect(pass(open('Germany', 'Austin, TX, United States')).owner).not.toBe('aurex-group');
+    expect(pass(open(null, 'Madrid, Spain', 'https://aurex.de/')).owner).not.toBe('aurex-group');
+  });
+
+  it('is no obstacle when they meet or one of them is unknown', () => {
+    expect(pass(open('Germany', 'Berlin, Germany')).owner).toBe('aurex-group');
+    expect(pass(open('Global', 'Berlin, Germany')).owner).toBe('aurex-group');
+    expect(pass(open('Germany', 'Remote')).owner).toBe('aurex-group');
+    expect(pass(open(null, 'Madrid, Spain', 'https://aurex.io/')).owner).toBe('aurex-group');
   });
 });

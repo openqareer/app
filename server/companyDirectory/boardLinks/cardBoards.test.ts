@@ -44,7 +44,25 @@ describe('boards known only from the collected cards', () => {
     expect(t.db.prepare('SELECT * FROM company_placement ORDER BY 1').all()).toEqual(before);
   });
 
-  it('ties every point of a network to its board as a network, whatever the names', () => {
+  it('does not take the board of a staffing agency for a network', () => {
+    const t = openBoardLinkDb();
+    board(t, 'jazzhr', 'staffco', 'StaffCo');
+    for (const name of ['Acme', 'Bravo', 'Charlie'])
+      named(t, name.toLowerCase(), name, 'jazzhr', 'staffco');
+    expect(run(t.db)).toMatchObject({ linked: 0, refused: { network_unproven: 3 } });
+    expect(t.links()).toEqual([]);
+  });
+
+  it('knows a network by the brand most of its points share, when the board names nobody', () => {
+    const t = openBoardLinkDb();
+    t.source('ats-helixjobs-47');
+    for (const city of ['Bonn', 'Ulm', 'Kiel'])
+      named(t, `remondis-${city.toLowerCase()}`, `REMONDIS ${city}`, 'helixjobs', '47');
+    named(t, 'other', 'Other', 'helixjobs', '47');
+    expect(run(t.db)).toMatchObject({ network: 3, refused: { network_unproven: 1 } });
+  });
+
+  it('ties every point of a network to its board as a network', () => {
     const t = openBoardLinkDb();
     const source = board(t, 'careerplug', 'pjs-careers', "PJ's Coffee");
     named(t, 'pjs-algiers', "PJ's Algiers", 'careerplug', 'pjs-careers');

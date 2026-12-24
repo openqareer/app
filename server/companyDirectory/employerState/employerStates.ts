@@ -32,6 +32,8 @@ export type EmployerState =
   | 'reading_platform'
   | 'connected_unread'
   | 'connected_error'
+  | 'connected_stale'
+  | 'connected_off'
   | 'platform_partial'
   | 'board_not_started'
   | 'board_shared'
@@ -69,6 +71,16 @@ export const EMPLOYER_STATES: Readonly<Record<EmployerState, EmployerStateInfo>>
     title: 'Источник заведён, чтение с ошибкой',
     reason: 'Последнее чтение не прошло или прошло частично.',
     next: 'Разобрать ошибку источника.',
+  },
+  connected_stale: {
+    title: 'Источник заведён, чтение стоит',
+    reason: 'Последнее чтение прошло, но с него больше семи суток.',
+    next: 'Проверить очередь чтения источника.',
+  },
+  connected_off: {
+    title: 'Источник выключен',
+    reason: 'Чтение источника выключено в админке.',
+    next: 'Ничего: включить, когда понадобится.',
   },
   platform_partial: {
     title: 'Площадка читается не вся',

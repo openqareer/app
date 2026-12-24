@@ -2,6 +2,7 @@ import type { DatabaseSync, StatementSync } from 'node:sqlite';
 import { atsBoardSourceId, type AtsProvider } from '../../vacancies/atsBoardAdapters';
 import { PLACEMENT_TABLES } from '../placement/placementSchema';
 import { judgeBoardLink, type BoardLinkRefusal, type BoardLinkVerdict } from './boardLinkRules';
+import { CountryCheck } from './countryCheck';
 import { BoardLinkStore, boardOfSource, type BoardRef } from './boardLinkStore';
 import { knownRefusal } from './knownRefusals';
 import { isCardBoard, SharedBoards, SourceRows } from './sharedBoards';
@@ -74,6 +75,7 @@ export class BoardLinkBackfill {
   private readonly chunk: number;
   private readonly now: () => number;
   private readonly store: BoardLinkStore;
+  private readonly countries: CountryCheck;
   private readonly placementPage: StatementSync;
   private readonly ownSource: StatementSync;
   private readonly boardPlace: StatementSync;
@@ -92,6 +94,7 @@ export class BoardLinkBackfill {
     this.now = options.now ?? Date.now;
     database.exec(PLACEMENT_TABLES);
     this.store = new BoardLinkStore(database);
+    this.countries = new CountryCheck(database);
     this.placementPage =
       database.prepare(`SELECT p.placement_id AS placementId, p.company_key AS companyKey,
         p.provider, p.slug, (p.type = 'ats' AND p.source_id IS NULL AND p.company_key IS NOT NULL
@@ -137,8 +140,9 @@ export class BoardLinkBackfill {
       const verdict = this.judge(ref);
       return verdict ? [{ ref, verdict }] : [];
     });
-    this.count(changes);
+    // Counted and passed after the write: a busy database repeats the same page on the next tick.
     this.apply(changes);
+    this.count(changes);
     const last = rows[rows.length - 1];
     if (last) this.placementCursor = last.placementId;
     if (rows.length < this.chunk) this.phase = 'cards';
@@ -147,7 +151,8 @@ export class BoardLinkBackfill {
 
   /** Companies whose board only the card names: no board place was ever added. */
   private cardStep(): BoardLinkReport {
-    const { rows, last } = this.nextSources();
+    const sources = this.sourceRows();
+    const { rows, last } = sources.read();
     const changes = rows.filter(isCardBoard).flatMap(({ companyKey, source }): Change[] => {
       const board = boardOfSource(source);
       if (!board || !this.isRead.get(source)) return [];
@@ -156,15 +161,17 @@ export class BoardLinkBackfill {
       const verdict = this.judge(ref, true);
       return verdict ? [{ ref, verdict }] : [];
     });
-    this.count(changes, true);
     this.apply(changes);
+    this.count(changes, true);
+    sources.passed(rows);
     if (last) this.nextPhase('recheck');
     return this.report(false);
   }
 
-  /** A confirmed link loses its ground when the board leaves the poll, the admin rejects it or the company is hidden. */
+  /** A confirmed link loses its ground when nothing points at the board any more, the board leaves the poll, the admin rejects it or the company is hidden. */
   private recheckStep(): BoardLinkReport {
-    const { rows, last } = this.nextSources();
+    const sources = this.sourceRows();
+    const { rows, last } = sources.read();
     const lost = rows
       .filter(({ kind }) => kind === 'same_company' || kind === 'network')
       .map(({ companyKey, source }) => {
@@ -178,15 +185,19 @@ export class BoardLinkBackfill {
       })
       .filter(
         (ref) =>
-          !this.isRead.get(ref.sourceId) || !this.store.namesOf(ref) || this.refusal(ref) !== null,
+          !this.isRead.get(ref.sourceId) ||
+          !this.store.namesOf(ref) ||
+          !this.store.hasEvidence(ref.companyKey, ref.sourceId) ||
+          this.refusal(ref) !== null,
       );
     this.remove(lost);
+    sources.passed(rows);
     return last ? this.finish() : this.report(false);
   }
 
-  private nextSources(): ReturnType<SourceRows['next']> {
+  private sourceRows(): SourceRows {
     this.sources ??= new SourceRows(this.database, this.options.chunk ?? SOURCE_CHUNK);
-    return this.sources.next();
+    return this.sources;
   }
 
   private nextPhase(phase: Phase): void {
@@ -204,14 +215,19 @@ export class BoardLinkBackfill {
     if (!names) return undefined;
     const refusal = this.refusal(ref);
     if (refusal) return { refusal };
-    const otherCompanies = this.shared?.othersThan(ref.companyKey, ref.sourceId) ?? 0;
-    return judgeBoardLink({
+    const verdict = judgeBoardLink({
       companyKey: ref.companyKey,
       ...names,
-      slug: ref.slug,
-      otherCompanies,
+      provider: ref.provider,
+      // A placement may keep a longer address of the same board; both must get one verdict.
+      slug: boardOfSource(ref.sourceId)?.slug ?? ref.slug,
+      otherCompanies: this.shared?.othersThan(ref.companyKey, ref.sourceId) ?? 0,
+      oneBrand: this.shared?.oneBrand(ref.companyKey, ref.sourceId) ?? false,
       fromCard,
     });
+    return verdict.kind && this.countries.differ(ref.companyKey, ref.sourceId)
+      ? { refusal: 'country_differs' }
+      : verdict;
   }
 
   private count(changes: readonly Change[], fromCards = false): void {

@@ -33,6 +33,7 @@ export class BoardLinkStore {
   private readonly upsert: StatementSync;
   private readonly demote: StatementSync;
   private readonly drop: StatementSync;
+  private readonly places: StatementSync;
 
   constructor(database: DatabaseSync) {
     this.parties = database.prepare(`SELECT d.company_name AS companyName, (
@@ -60,6 +61,10 @@ export class BoardLinkStore {
       WHERE company_key = ? AND source = ? AND evidence LIKE 'card%'`);
     this.drop = database.prepare(`DELETE FROM company_source
       WHERE company_key = ? AND source = ? AND evidence NOT LIKE 'card%'`);
+    this.places =
+      database.prepare(`SELECT p.provider, p.slug, p.source_id AS sourceId FROM company_placement p
+      WHERE p.company_key = ? AND p.type = 'ats'
+        AND NOT EXISTS (SELECT 1 FROM company_board_adoption a WHERE a.placement_id = p.placement_id)`);
   }
 
   /** Both names, or undefined for a hidden or missing company. */
@@ -81,6 +86,20 @@ export class BoardLinkStore {
       this.off.get(sourceId, `ats:${provider}:${slug}`) !== undefined ||
       (this.offPlaces.all(companyKey) as unknown as AdminRow[]).some(sameBoard);
     return off ? 'switched_off' : null;
+  }
+
+  /** Whether the card or a placement still points at the board; what the link itself brought does not count. */
+  hasEvidence(companyKey: string, sourceId: string): boolean {
+    if (this.rowOf(companyKey, sourceId)?.evidence.startsWith('card')) return true;
+    const places = this.places.all(companyKey) as unknown as (AdminRow & {
+      sourceId: string | null;
+    })[];
+    return places.some(
+      (place) =>
+        place.sourceId === sourceId ||
+        (Boolean(place.provider && place.slug) &&
+          atsBoardSourceId(place.provider as AtsProvider, String(place.slug)) === sourceId),
+    );
   }
 
   /** The confirmed kind of the link; undefined for a board nobody confirmed. */

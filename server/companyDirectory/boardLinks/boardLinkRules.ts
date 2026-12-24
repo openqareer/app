@@ -1,6 +1,7 @@
 import { PRIVATE_EMPLOYER, publicEmployerName } from '../../../shared/privateEmployer';
 import { looksLikeSlug } from '../curation/nameCleanup';
 import { isGenericCompanyName, nameKey } from '../freehire/freehireImport';
+import { addressNamesAnother, sharesBrand } from './brandNames';
 
 /**
  * B910: may a board that is already read be tied to a directory company. The second card took its
@@ -10,16 +11,27 @@ import { isGenericCompanyName, nameKey } from '../freehire/freehireImport';
  */
 export type BoardLinkKind = 'same_company' | 'network';
 export type BoardLinkRefusal =
-  'name_unusable' | 'test_board' | 'board_anonymous' | 'name_differs' | 'rejected' | 'switched_off';
+  | 'name_unusable'
+  | 'test_board'
+  | 'board_anonymous'
+  | 'name_differs'
+  | 'address_differs'
+  | 'network_unproven'
+  | 'country_differs'
+  | 'rejected'
+  | 'switched_off';
 
 export interface BoardLinkFacts {
   readonly companyKey: string;
   readonly companyName: string;
   /** Name of the card the board is read under; null when it has none. */
   readonly holderName: string | null;
+  readonly provider: string;
   readonly slug: string;
   /** Other companies whose collected cards point at the same board. */
   readonly otherCompanies: number;
+  /** At least half of the companies on the board bear one brand, and this company is one of them. */
+  readonly oneBrand?: boolean;
   /** The company names this board itself on its collected card; no placement was ever checked. */
   readonly fromCard?: boolean;
 }
@@ -57,19 +69,23 @@ export function isTestBoard(slug: string): boolean {
 }
 
 export function judgeBoardLink(facts: BoardLinkFacts): BoardLinkVerdict {
-  const { companyKey, companyName, holderName, slug, otherCompanies } = facts;
+  const { companyKey, companyName, holderName, provider, slug, otherCompanies } = facts;
   if (namesNobody(companyName)) return { refusal: 'name_unusable' };
   if (isTestBoard(slug)) return { refusal: 'test_board' };
   if (ANONYMOUS_BOARD.test(slug)) return { refusal: 'board_anonymous' };
   const name = compact(companyName);
-  // A point of a network bears its own name, the board bears the network's.
+  // A point of a network bears its own name, the board bears the network's. A staffing agency looks the
+  // same from its clients' cards, so the brand must show in the board's name or in the other companies.
   if (facts.fromCard && otherCompanies > 0 && (holderName === null || name !== compact(holderName)))
-    return { kind: 'network' };
+    return facts.oneBrand || (holderName && sharesBrand(companyName, holderName, slug))
+      ? { kind: 'network' }
+      : { refusal: 'network_unproven' };
   if (holderName === null || name !== compact(holderName)) return { refusal: 'name_differs' };
   if (name.length >= SLUG_NAME_MIN && compact(slug).includes(name)) return { kind: 'same_company' };
   if (otherCompanies > 0) return { kind: 'network' };
   // A name copied from an address («anytimefitness-ocilla») is no witness for another address.
-  return looksLikeSlug(companyName, companyKey)
-    ? { refusal: 'name_differs' }
+  if (looksLikeSlug(companyName, companyKey)) return { refusal: 'name_differs' };
+  return addressNamesAnother(provider, slug, companyName)
+    ? { refusal: 'address_differs' }
     : { kind: 'same_company' };
 }

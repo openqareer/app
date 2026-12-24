@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { judgeBoardLink } from './boardLinkRules';
 import { BoardLinkStore, boardOfSource } from './boardLinkStore';
+import { CountryCheck } from './countryCheck';
 import { knownRefusal } from './knownRefusals';
 
 /**
@@ -34,6 +35,39 @@ function candidates(
   return rows.map(({ k }) => k);
 }
 
+/** Everything a link needs besides the evidence; asked again for every adopted board. */
+export function mayOwn(
+  database: DatabaseSync,
+  store: BoardLinkStore,
+  companyKey: string,
+  sourceId: string,
+  boardName: string,
+): boolean {
+  const board = boardOfSource(sourceId);
+  if (!board) return false;
+  const ref = { companyKey, ...board, sourceId };
+  const names = store.namesOf(ref);
+  if (!names || knownRefusal(companyKey, sourceId)) return false;
+  const shared = database
+    .prepare(
+      `SELECT EXISTS (SELECT 1 FROM company_board_shared) AS counted,
+        (SELECT companies FROM company_board_shared WHERE source_id = ?) AS n`,
+    )
+    .get(sourceId) as unknown as { counted: number; n: number | null };
+  if (!shared.counted) return false;
+  const verdict = judgeBoardLink({
+    companyKey,
+    companyName: names.companyName,
+    holderName: boardName,
+    provider: board.provider,
+    slug: board.slug,
+    otherCompanies: shared.n === null ? 0 : shared.n - 1,
+  });
+  return (
+    verdict.kind === 'same_company' && !new CountryCheck(database).differ(companyKey, sourceId)
+  );
+}
+
 /** Links the board to its known company and returns the key, or null when a new card is due. */
 export function linkKnownBoardOwner(
   database: DatabaseSync,
@@ -46,24 +80,8 @@ export function linkKnownBoardOwner(
   const only = found.length === 1 ? found[0] : undefined;
   if (!only) return null;
   const store = new BoardLinkStore(database);
-  const ref = { companyKey: only, ...board, sourceId };
-  const names = store.namesOf(ref);
-  if (!names || store.adminRefusal(ref) || knownRefusal(only, sourceId)) return null;
-  const shared = database
-    .prepare(
-      `SELECT EXISTS (SELECT 1 FROM company_board_shared) AS counted,
-        (SELECT companies FROM company_board_shared WHERE source_id = ?) AS n`,
-    )
-    .get(sourceId) as unknown as { counted: number; n: number | null };
-  if (!shared.counted) return null;
-  const verdict = judgeBoardLink({
-    companyKey: only,
-    companyName: names.companyName,
-    holderName: boardName,
-    slug: board.slug,
-    otherCompanies: shared.n === null ? 0 : shared.n - 1,
-  });
-  if (verdict.kind !== 'same_company') return null;
-  store.write(only, sourceId, verdict.kind);
+  if (store.adminRefusal({ companyKey: only, ...board, sourceId })) return null;
+  if (!mayOwn(database, store, only, sourceId, boardName)) return null;
+  store.write(only, sourceId, 'same_company');
   return only;
 }

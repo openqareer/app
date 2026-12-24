@@ -1,4 +1,5 @@
 import type { DatabaseSync, StatementSync } from 'node:sqlite';
+import { markAdoption, releaseLostAdoptions } from '../boardLinks/boardAdoption';
 import { linkKnownBoardOwner } from '../boardLinks/boardOwner';
 import { adoptBoardCompany, topCompanyName } from './directoryFromBoards';
 import { PLACEMENT_TABLES } from './placementSchema';
@@ -19,6 +20,8 @@ export interface PlacementBackfillReport {
   readonly changedTotal: number;
   readonly duplicateSources: number;
   readonly adoptedCompanies: number;
+  /** B910: placements taken back from a company that lost the board, or all of them once the flag is off. */
+  readonly releasedBoards: number;
   readonly ms: number;
 }
 
@@ -29,9 +32,16 @@ interface Options {
   readonly linkKnownBoards?: boolean;
 }
 
-type Work = Placement & { readonly discoveredBy: 'source' | 'directory'; readonly url: string | null };
+type Work = Placement & {
+  readonly discoveredBy: 'source' | 'directory';
+  readonly url: string | null;
+  /** B910: name of the board whose placement gets its company from a link alone. */
+  readonly linkedAs?: string;
+};
 
 const DEFAULT_CHUNK = 200;
+/** Every adopted board costs a dozen point reads and sometimes its vacancies. */
+const ADOPTION_CHUNK = 20;
 const SOURCE_INDEX_TTL_MS = 60 * 60_000;
 /** Имена компаний читаются до транзакции и не дольше 150 мс на порцию. */
 const ADOPT_LOOKUP_BUDGET_MS = 150;
@@ -81,6 +91,9 @@ export class PlacementBackfill {
   private changedTotal = 0;
   private duplicateSources = 0;
   private adopted = 0;
+  private released = 0;
+  /** Adopted boards are asked first; undefined once all of them were. */
+  private adoptionCursor: string | undefined = '';
   private names = new Map<string, string | null>();
   private readonly sourceOf: StatementSync;
   private readonly companyOfSource: StatementSync;
@@ -171,23 +184,45 @@ export class PlacementBackfill {
   /** Одна порция; `done` — проход закончен, следующий вызов начнёт новый. */
   step(): PlacementBackfillReport {
     const startedAt = this.now();
+    if (this.adoptionCursor !== undefined) return this.releaseStep(this.adoptionCursor, startedAt);
     const slice = this.nextSlice() ?? [];
     let changed = 0;
     this.names = this.lookupNames(slice);
+    this.transaction(() => {
+      for (const item of slice) changed += this.write(item);
+    });
+    this.changedTotal += changed;
+    const done = this.directoryDone;
+    const report = this.report(startedAt, { done, processed: slice.length, changed });
+    if (done) this.reset();
+    return report;
+  }
+
+  /** B910: an adopted board that lost its ground is freed first, so this very pass gives it a card of its own. */
+  private releaseStep(after: string, startedAt: number): PlacementBackfillReport {
+    const page = this.transaction(() =>
+      releaseLostAdoptions(this.database, { enabled: this.linksKnownBoards, after, limit: ADOPTION_CHUNK, now: startedAt }));
+    this.adoptionCursor = page.last;
+    this.released += page.released;
+    this.changedTotal += page.released;
+    return this.report(startedAt, { done: false, processed: 0, changed: page.released });
+  }
+
+  private report(startedAt: number, step: Pick<PlacementBackfillReport, 'done' | 'processed' | 'changed'>): PlacementBackfillReport {
+    return { ...step, changedTotal: this.changedTotal, duplicateSources: this.duplicateSources,
+      adoptedCompanies: this.adopted, releasedBoards: this.released, ms: this.now() - startedAt };
+  }
+
+  private transaction<T>(work: () => T): T {
     this.database.exec('BEGIN IMMEDIATE');
     try {
-      for (const item of slice) changed += this.write(item);
+      const result = work();
       this.database.exec('COMMIT');
+      return result;
     } catch (error) {
       this.database.exec('ROLLBACK');
       throw error;
     }
-    this.changedTotal += changed;
-    const done = this.directoryDone;
-    const report = { done, processed: slice.length, changed, changedTotal: this.changedTotal,
-      duplicateSources: this.duplicateSources, adoptedCompanies: this.adopted, ms: this.now() - startedAt };
-    if (done) this.reset();
-    return report;
   }
 
   private write(work: Work): number {
@@ -226,6 +261,7 @@ export class PlacementBackfill {
     }
     changed += Number(this.upsert.run(item.placementId, item.companyKey, item.type, item.provider, item.slug,
       item.url, item.priority, sourceId, item.discoveredBy, this.now()).changes);
+    if (item.linkedAs) markAdoption(this.database, item.placementId, item.linkedAs, this.now());
     return changed;
   }
 
@@ -237,6 +273,12 @@ export class PlacementBackfill {
   private knownCompany(sourceId: string): string | null {
     const row = this.companyOfSource.get(sourceId) as { companyKey: string | null } | undefined;
     return row?.companyKey ?? null;
+  }
+
+  /** The placement already names a company, so the link adds nothing to take back. */
+  private hasOwner(placementId: string): boolean {
+    return this.database.prepare('SELECT 1 AS hit FROM company_placement WHERE placement_id = ? AND company_key IS NOT NULL')
+      .get(placementId) !== undefined;
   }
 
   /** Чтение вне транзакции: запись не держит блокировку, пока ищутся имена. */
@@ -261,7 +303,7 @@ export class PlacementBackfill {
     const owner = this.linksKnownBoards
       ? linkKnownBoardOwner(this.database, item.sourceId, name)
       : null;
-    if (owner) return { ...item, companyKey: owner };
+    if (owner) return { ...item, companyKey: owner, ...(name && !this.hasOwner(item.placementId) ? { linkedAs: name } : {}) };
     const companyKey = adoptBoardCompany(this.database, item, new Date(this.now()).toISOString(), name);
     if (companyKey) this.adopted += 1;
     return companyKey ? { ...item, companyKey } : item;
@@ -274,6 +316,8 @@ export class PlacementBackfill {
     this.changedTotal = 0;
     this.duplicateSources = 0;
     this.adopted = 0;
+    this.released = 0;
+    this.adoptionCursor = '';
   }
 }
 

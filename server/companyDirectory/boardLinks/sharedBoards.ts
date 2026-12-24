@@ -1,4 +1,5 @@
 import type { DatabaseSync, StatementSync } from 'node:sqlite';
+import { brandOf } from './brandNames';
 
 /**
  * B910: how many companies point at each board, from the sources their cards name. The table has no
@@ -25,13 +26,15 @@ export class SourceRows {
       FROM company_source WHERE (company_key, source) > (?, ?) ORDER BY company_key, source LIMIT ?`);
   }
 
-  /** The next page and whether it was the last one. */
-  next(): { readonly rows: readonly SourceRow[]; readonly last: boolean } {
+  /** The page after the cursor, the same one until `passed` is called: a failed write must not lose it. */
+  read(): { readonly rows: readonly SourceRow[]; readonly last: boolean } {
     const { companyKey, source } = this.cursor;
     const rows = this.page.all(companyKey, source, this.chunk) as unknown as SourceRow[];
-    const end = rows[rows.length - 1];
-    if (end) this.cursor = end;
     return { rows, last: rows.length < this.chunk };
+  }
+
+  passed(rows: readonly SourceRow[]): void {
+    this.cursor = rows[rows.length - 1] ?? this.cursor;
   }
 }
 
@@ -40,6 +43,7 @@ export const isCardBoard = ({ kind, evidence }: SourceRow): boolean =>
 
 export class SharedBoards {
   private readonly companies = new Map<string, string | Set<string>>();
+  private readonly brands = new Map<string, ReadonlyMap<string, number>>();
   private readonly sources: SourceRows;
 
   constructor(
@@ -51,8 +55,9 @@ export class SharedBoards {
 
   /** Reads the next page; false once the cards are over. */
   readPage(): boolean {
-    const { rows, last } = this.sources.next();
+    const { rows, last } = this.sources.read();
     for (const row of rows) if (isCardBoard(row)) this.add(row.source, row.companyKey);
+    this.sources.passed(rows);
     return !last;
   }
 
@@ -72,6 +77,23 @@ export class SharedBoards {
     if (seen === undefined) return 0;
     if (typeof seen === 'string') return seen === companyKey ? 0 : 1;
     return seen.size - (seen.has(companyKey) ? 1 : 0);
+  }
+
+  /** Whether the company's brand is borne by at least half of the companies on the board, itself aside one more. */
+  oneBrand(companyKey: string, sourceId: string): boolean {
+    const seen = this.companies.get(sourceId);
+    if (seen === undefined || typeof seen === 'string' || !seen.has(companyKey)) return false;
+    const kin = this.brandsOf(sourceId, seen).get(brandOf(companyKey)) ?? 0;
+    return kin > 1 && kin * 2 >= seen.size;
+  }
+
+  private brandsOf(sourceId: string, keys: ReadonlySet<string>): ReadonlyMap<string, number> {
+    const known = this.brands.get(sourceId);
+    if (known) return known;
+    const counts = new Map<string, number>();
+    for (const key of keys) counts.set(brandOf(key), (counts.get(brandOf(key)) ?? 0) + 1);
+    this.brands.set(sourceId, counts);
+    return counts;
   }
 
   /** Brings `company_board_shared` to the counted state; writes only what differs. */
