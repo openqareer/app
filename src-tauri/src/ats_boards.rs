@@ -162,6 +162,21 @@ fn smartrecruiters(host: &str, parts: &[&str]) -> Option<AtsTarget> {
     Some(target("smartrecruiters", host, &path, confirmation))
 }
 
+/// Every employer's jobs live on one host; the last page of the form names the
+/// same vacancy under `Success`.
+fn paylocity(host: &str, parts: &[&str]) -> Option<AtsTarget> {
+    let [app, jobs, page, job, ..] = parts else {
+        return None;
+    };
+    let known = app.eq_ignore_ascii_case("recruiting")
+        && jobs.eq_ignore_ascii_case("jobs")
+        && ["details", "apply"].contains(&page.to_ascii_lowercase().as_str())
+        && job.len() <= 12
+        && job.bytes().all(|byte| byte.is_ascii_digit());
+    let path = |page: &str| format!("/Recruiting/Jobs/{page}/{job}");
+    known.then(|| target("paylocity", host, &path("Apply"), path("Success")))
+}
+
 /// `<company>.<two letters>.teamtailor.com`: the same vendor's regional host.
 fn regional_teamtailor(host: &str) -> bool {
     host.strip_suffix(".teamtailor.com")
@@ -221,6 +236,7 @@ pub fn resolve(url: &Url, board: Option<&str>) -> Option<Result<AtsTarget, Strin
         "jobs.ashbyhq.com" => ashby(host, &parts),
         "jobs.lever.co" | "jobs.eu.lever.co" => lever(host, &parts),
         "jobs.smartrecruiters.com" => smartrecruiters(host, &parts),
+        "recruiting.paylocity.com" => paylocity(host, &parts),
         "apply.workable.com" => workable(host, &parts, board),
         _ if company(".breezy.hr") => breezy(host, &parts),
         _ if company(".bamboohr.com") => bamboohr(host, &parts),
@@ -283,6 +299,33 @@ mod tests {
         }
         let target = resolve(&lever, None).unwrap();
         assert_eq!(target.confirmation_path, format!("/acme/{JOB}/thanks"));
+    }
+
+    #[test]
+    fn paylocity_opens_the_form_of_the_named_vacancy_only() {
+        let base = "https://recruiting.paylocity.com";
+        for path in [
+            "Recruiting/Jobs/Details/4664734",
+            "recruiting/jobs/apply/4664734",
+            "Recruiting/Jobs/Details/4664734/Acme-Inc/Engineer?source=x",
+        ] {
+            let target = resolve(&format!("{base}/{path}"), None).unwrap();
+            assert_eq!(target.adapter, "paylocity");
+            assert_eq!(
+                target.entry_url,
+                format!("{base}/Recruiting/Jobs/Apply/4664734")
+            );
+            let sent = |job: &str| format!("{base}/Recruiting/Jobs/Success/{job}?source=x");
+            assert!(is_confirmation(&target, &sent("4664734")));
+            assert!(!is_confirmation(&target, &sent("4664735")));
+            assert!(!on_target(
+                &target,
+                &format!("{base}/Recruiting/Jobs/Apply/1")
+            ));
+        }
+        for path in ["Recruiting/Jobs/All/12", "Recruiting/Jobs/Apply/x1"] {
+            assert!(resolve(&format!("{base}/{path}"), None).is_err());
+        }
     }
 
     #[test]

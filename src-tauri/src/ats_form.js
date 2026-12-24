@@ -1,6 +1,8 @@
 (function () {
   var OP = __OQ_ATS_OP__;
   var ARG = __OQ_ATS_ARG__;
+  // Past jobs, schools and people who vouch: the resume carries them.
+  var PAST_GROUPS = '.work-history-group, .education-history-group, .reference-group';
   // One board family per entry, known by its own markup. `block` is one question,
   // `title` its label, `mark` a required sign that is not an attribute.
   var PROFILES = [
@@ -79,6 +81,35 @@
       title: '.external-form__label--required, .external-form__label',
       mark: '.external-form__label--required',
     },
+    {
+      // Paylocity: a page of steps without a form element around them.
+      root: '#app #appDetailDiv',
+      scope: appScope,
+      block: '.form-group, label',
+      title: '.type-semibold, label, [data-automation-id$="-label-span"]',
+      mark: '.form-required',
+      markText: 'p',
+      drop: 'em',
+      above: 'label',
+      names: { 'btn-resume': 'Resume', 'btn-coverLetter': 'Cover Letter' },
+      skip: '#btn-forceResume, #useAttachedResumeToFillOutApplication',
+      onlyRequired: PAST_GROUPS,
+      waits: '[data-automation-id="public-site-address"]',
+      waitsFor: '#public-site-address-country',
+      full: paylocityLabel,
+      list: '.pcty-input-select__input input',
+      listBox: '.pcty-input-select-full-container',
+      listValue: '.input-select-input-single-value',
+      listRows: '[role="listitem"]',
+      listRoll: '.pcty-input-select__menu-list',
+      hint: /^(--+|select an? \w+)$/i,
+      plainText: '[aria-controls$="-autocomplete-list"]',
+      invalid: '.form-error',
+      // Left on, the page rewrites the answers with its own reading of the resume.
+      parser: '#useAttachedResumeToFillOutApplication',
+      submit: '#btn-submit[data-automation-id="btnSubmit"]',
+      handsOver: paylocityHandsOver,
+    },
     { root: 'form[data-ui="application-form"]', submit: '[data-ui="apply-button"]' },
     { root: 'form#application-form' },
     { root: 'form#application_form' },
@@ -87,6 +118,8 @@
   var SEND_TEXT =
     /^(submit|send|apply)( (now|form|application|my application))?$|^(отправить|откликнуться)( (отклик|заявку|резюме))?$/i;
   var LABEL_LEVELS = 3;
+  // The app shows a question up to this length.
+  var LABEL_MAX = 500;
   // An open application or a talent pool is not the vacancy the candidate chose.
   var GENERAL_TEXT =
     /general application|open application|speculative application|spontaneous application|unsolicited application|talent (pool|community|network)|send us your (cv|resume)|initiativbewerbung|candidature spontan|candidatura espont|кадровый резерв/i;
@@ -116,6 +149,9 @@
   var HELD_LEVELS = 8;
   var MENU_WAIT_MS = 120;
   var MENU_TRIES = 15;
+  var ROLL_WAIT_MS = 40;
+  // Paylocity saves an address whole and late: a field written sooner is lost.
+  var ADDRESS_WAIT_MS = 600;
   var UPLOAD_WAIT_MS = 300;
   var UPLOAD_TRIES = 90;
 
@@ -184,6 +220,34 @@
   function formScope(node) {
     return node.closest('form');
   }
+  function appScope(node) {
+    return node.closest('#app');
+  }
+  // The words the candidate accepts stand above the checkbox, not in its label.
+  function accepted(node) {
+    var words = node.closest('.form-group').previousElementSibling;
+    return text(words);
+  }
+  // A question whose own label does not say whose or what it is.
+  function paylocityLabel(node, kind, label) {
+    if (node.id === 'applyAcknowledgement') return (accepted(node) + ' ' + label).trim();
+    if (kind === 'checkbox' && node.closest('.multi-question')) {
+      return (blockTitle(node) + ' ' + label).trim();
+    }
+    if (node.id === 'info.minimumDesiredSalary') return 'Minimum Desired Salary';
+    if (node.id === 'info.maximumDesiredSalary') return 'Maximum Desired Salary';
+    var group = node.closest(PAST_GROUPS);
+    return group ? text(group.querySelector('.section-heading')) + ': ' + label : label;
+  }
+  // A signature is drawn by the candidate; a statement too long for the app's
+  // question is read on the page itself.
+  function paylocityHandsOver() {
+    var box = document.getElementById('applyAcknowledgement');
+    return (
+      Boolean(document.querySelector('#pcty-wr-esignature')) ||
+      Boolean(box && paylocityLabel(box, 'checkbox', ownLabel(box)).length > LABEL_MAX)
+    );
+  }
   function profile() {
     return (
       PROFILES.filter(function (entry) {
@@ -231,8 +295,9 @@
   }
   function blockTitle(node) {
     var block = blockOf(node);
-    if (block) return text(block.querySelector(profile().title));
-    return aboveTitle(node) || (profile().names || {})[node.name] || '';
+    if (block) return plain(block.querySelector(profile().title));
+    var names = profile().names || {};
+    return names[node.id] || aboveTitle(node) || names[node.name] || '';
   }
   function groupLabel(node) {
     var title = blockTitle(node) || fileTitle(node);
@@ -292,11 +357,16 @@
       })[0] || null
     );
   }
+  // A field that only filters the list beside it; the choice stands next to it.
+  function isListInput(node) {
+    return Boolean(profile().list && node.matches(profile().list));
+  }
   function kindOf(node) {
     if (isUploaded(node)) return 'file';
     if (node.tagName === 'SELECT') return 'select';
     if (node.tagName === 'TEXTAREA') return 'textarea';
-    if (node.matches(SUGGESTED)) return 'combobox';
+    if (node.matches(SUGGESTED) || isListInput(node)) return 'combobox';
+    if (profile().plainText && node.matches(profile().plainText)) return 'text';
     if (node.getAttribute('role') === 'combobox' || node.tagName === 'BUTTON') return 'combobox';
     var type = (node.getAttribute('type') || 'text').toLowerCase();
     return [
@@ -333,11 +403,25 @@
     var place = blockOf(node) || labelFor(node);
     return (
       Boolean(mark && place && (place.matches(mark) || place.querySelector(mark))) ||
+      saysRequired(place) ||
       node.required ||
       node.getAttribute('aria-required') === 'true' ||
       Boolean(group && group.getAttribute('aria-required') === 'true') ||
       /^\s*[*✱]|[*✱]\s*$/.test(label)
     );
+  }
+  function saysRequired(place) {
+    var words = profile().markText && place && place.querySelector(profile().markText);
+    return /\(required\)\s*$/i.test(text(words));
+  }
+  // A field the page can do without, or one that depends on an answer not given yet.
+  function leftOut(node) {
+    var known = profile();
+    if (known.onlyRequired && node.closest(known.onlyRequired)) {
+      return !(blockOf(node) && blockOf(node).matches(known.mark));
+    }
+    if (!known.waits || !node.closest(known.waits) || node.matches(known.waitsFor)) return false;
+    return !(window.__oqAtsChosen || {})[known.waitsFor];
   }
   function controls(form) {
     return findAll(form, CONTROLS).filter(function (node) {
@@ -353,6 +437,7 @@
         !(node.tagName === 'DIV' && node.querySelector('input')) &&
         !(kindOf(node) === 'combobox' && CALLING_CODE.test(ownLabel(node))) &&
         !LEAVE_BLANK.test(ownLabel(node)) &&
+        !leftOut(node) &&
         reachable(node, type)
       );
     });
@@ -619,6 +704,7 @@
         (kind !== 'checkbox' && blockTitle(node)) ||
         ownLabel(node) ||
         groupLabel(node);
+      if (profile().full) label = profile().full(node, kind, label);
       fields.push({
         key: key,
         label: label.replace(/^\s*[*✱]\s*|\s*[*✱]\s*$/g, ''),
@@ -771,6 +857,13 @@
       var file = node.files && node.files[0];
       return file ? file.name + ':' + file.size : '';
     }
+    if (kind === 'combobox' && profile().hint) {
+      var chosen = isListInput(node)
+        ? node.closest(profile().listBox).querySelector(profile().listValue)
+        : node.querySelector('.rw-input') || node;
+      var words = text(chosen) || node.value || '';
+      return profile().hint.test(words) ? '' : words;
+    }
     if (kind === 'combobox') {
       var shell = node.closest('[class*="select__control"]');
       if (shell) {
@@ -919,6 +1012,10 @@
     if (node.matches(SUGGESTED)) {
       return Array.prototype.slice.call(node.parentNode.querySelectorAll(SUGGESTION)).filter(shown);
     }
+    if (isListInput(node)) {
+      var rows = byId(node, node.closest(profile().listBox).getAttribute('aria-owns'));
+      return rows ? findAll(rows, profile().listRows).filter(shown) : [];
+    }
     var menuId = node.getAttribute('aria-controls') || node.getAttribute('aria-owns');
     var scope =
       (menuId && byId(node, menuId)) ||
@@ -948,6 +1045,8 @@
     node.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
   }
   function openMenu(node) {
+    // Paylocity's list stays shut when the focus and the press come together.
+    if (isListInput(node)) return press(node);
     focusOn(node);
     var control = node.closest('[class*="select__control"]');
     if (!control) return press(node);
@@ -972,13 +1071,16 @@
     }
   }
   async function menuFor(node, query) {
+    // This list narrows a moment after the typing: rows still as they were say nothing.
+    var stale = query && isListInput(node) ? menuOptions(node).map(text).join('\n') : null;
     if (query && node.tagName === 'INPUT') typeInto(node, query);
     var before = -1;
     var tries = query && node.matches(SUGGESTED) ? SUGGESTED_TRIES : MENU_TRIES;
     for (var attempt = 0; attempt < tries; attempt += 1) {
       await wait(MENU_WAIT_MS);
       var found = menuOptions(node);
-      if (found.length > 0 && found.length === before) return found;
+      var narrowed = stale === null || found.map(text).join('\n') !== stale;
+      if (narrowed && found.length > 0 && found.length === before) return found;
       before = found.length;
     }
     return menuOptions(node);
@@ -1004,12 +1106,39 @@
       return options.length === 0 ? 'menu_missing' : 'option_missing';
     }
     press(match);
-    await wait(0);
+    await wait(isListInput(node) ? MENU_WAIT_MS : 0);
+    if (profile().waitsFor && node.matches(profile().waitsFor)) {
+      window.__oqAtsChosen = Object.assign({}, window.__oqAtsChosen, {
+        [profile().waitsFor]: true,
+      });
+    }
     return 'set';
+  }
+  // A long list draws only the rows in view: it is rolled to its end.
+  async function rolled(node, seen) {
+    var first = menuOptions(node)[0];
+    var box = first && first.closest(profile().listRoll);
+    var labels = seen;
+    for (var before = -1; box && box.scrollTop !== before && labels.length < MAX_OPTIONS;) {
+      before = box.scrollTop;
+      box.scrollTop = before + box.clientHeight;
+      fire(box, 'scroll');
+      await wait(ROLL_WAIT_MS);
+      labels = menuOptions(node)
+        .map(text)
+        .reduce(function (list, label) {
+          return list.indexOf(label) < 0 ? list.concat(label) : list;
+        }, labels);
+    }
+    return labels;
   }
   async function readMenu(node, query) {
     openMenu(node);
-    var labels = (await menuFor(node, query)).slice(0, MAX_OPTIONS).map(text);
+    var found = (await menuFor(node, query)).map(text);
+    if (isListInput(node)) found = await rolled(node, found);
+    var labels = found.slice(0, MAX_OPTIONS).filter(function (label) {
+      return !(profile().hint && profile().hint.test(label));
+    });
     if (query && node.tagName === 'INPUT') typeInto(node, '');
     closeMenu(node);
     await wait(0);
@@ -1148,8 +1277,13 @@
       var same = held.value === entry.file.name + ':' + atob(entry.file.base64).length;
       return same ? 'set' : 'file_not_attached';
     }
+    var parser = node && profile().parser && document.querySelector(profile().parser);
+    if (parser && parser.checked) parser.click();
     var places = node ? placesOf(node) : [];
+    var target = entry.file ? null : nodeFor(form, entry.key);
+    var slow = Boolean(target && profile().waits && target.closest(profile().waits));
     var result = await setOne(form, entry);
+    if (slow) await wait(ADDRESS_WAIT_MS);
     return node && kindOf(node) === 'file' ? settledFile(form, entry, places, result) : result;
   }
   function fill() {
@@ -1178,7 +1312,12 @@
   }
 
   function invalidNodes(form) {
-    return Array.prototype.slice.call(findAll(form, '[aria-invalid="true"]'));
+    var marked = Array.prototype.slice.call(findAll(form, '[aria-invalid="true"]'));
+    var block = profile().invalid;
+    if (!block) return marked;
+    return controls(form).filter(function (node) {
+      return marked.indexOf(node) >= 0 || Boolean(node.closest(block));
+    });
   }
   function keysOf(form, nodes) {
     return nodes
@@ -1255,6 +1394,7 @@
     if (captcha()) return { state: 'captcha' };
     // The board checks that a person sends the form: the last press is the candidate's.
     if (profile().byHand) return { state: 'captcha' };
+    if (profile().handsOver && profile().handsOver()) return { state: 'captcha' };
     var buttons = submitButtons(form);
     // A page that still offers «Next» is not the last one.
     if (nextButtons(form).length > 0) return { state: 'submit_ambiguous', count: buttons.length };
