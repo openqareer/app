@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { UnifiedVacancy, VacancySourceConfig } from '../domain/unifiedVacancy';
+import { openCollectorIntake } from './collectorIntake';
 import { MultiSourceVacancyEngine } from './multiSourceVacancyEngine';
 import { closesByPageOnly } from './pageConfirmedRemoval';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
@@ -70,7 +71,7 @@ function setup(sourceId: string, readings: ReadonlyArray<() => UnifiedVacancy[]>
       .loadSourceLinks(sourceId)
       .map(({ id }) => id)
       .sort();
-  return { engine, pool, ids };
+  return { engine, pool, ids, directory };
 }
 
 describe('карточку снимает только её страница (B911)', () => {
@@ -133,27 +134,40 @@ describe('карточку снимает только её страница (B9
     expect(ids()).toEqual(['added', 'closed', 'listed']);
   });
 
-  it('номер, на который ссылаются люди, не пропадает при смене номера', async () => {
+  it('пропали все записи сайта, чтение непустое: ни одна не удалена и не снята', async () => {
     const id = 'src-company-site-acme';
     const { engine, pool, ids } = setup(id, [
+      () => [vacancy(id, 'a'), vacancy(id, 'b')],
+      () => [vacancy(id, 'other')],
+    ]);
+    const buried = vi.spyOn(pool, 'markExpired');
+    await engine.syncSource(id);
+    await engine.syncSource(id);
+    expect(ids()).toEqual(['a', 'b', 'other']);
+    expect(buried).not.toHaveBeenCalled();
+  });
+
+  it('сменились все номера при тех же адресах: старые строки живы и через буфер', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const id = 'src-company-site-acme';
+    const { engine, pool, ids, directory } = setup(id, [
       () => [vacancy(id, 'old', 'one')],
       () => [vacancy(id, 'new', 'one')],
     ]);
-    vi.spyOn(pool, 'peopleReferenced').mockReturnValue(new Set(['old']));
-    await engine.syncSource(id);
-    await engine.syncSource(id);
+    const intake = openCollectorIntake({
+      database: pool.transactionDatabase(),
+      path: join(directory, 'collector.db'),
+      enabled: true,
+      log: { warn: vi.fn(), info: vi.fn() },
+    })!;
+    cleanup.unshift(() => intake.close());
+    engine.attachCollector({ queue: intake });
+    for (let reading = 0; reading < 2; reading += 1) {
+      await engine.syncDue(Date.now());
+      await intake.drain(engine);
+      vi.setSystemTime(Date.now() + 2 * DAY);
+    }
     expect(ids()).toEqual(['new', 'old']);
-  });
-
-  it('тот же адрес под новым номером: старая запись не остаётся двойником', async () => {
-    const id = 'src-company-site-acme';
-    const { engine, ids } = setup(id, [
-      () => [vacancy(id, 'old', 'one'), vacancy(id, 'gone')],
-      () => [vacancy(id, 'new', 'one')],
-    ]);
-    await engine.syncSource(id);
-    await engine.syncSource(id);
-    expect(ids()).toEqual(['gone', 'new']);
   });
 
   it('обычная доска ATS по-прежнему снимает пропавшую сразу', async () => {

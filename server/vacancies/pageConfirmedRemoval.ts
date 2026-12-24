@@ -4,7 +4,6 @@
  * так снято 16 тыс. карточек.
  */
 import type { LinkProbe } from './linkLivenessProbe';
-import type { VacancyLink } from './vacancyPoolStore';
 
 export function closesByPageOnly(sourceId: string): boolean {
   return sourceId.startsWith('src-company-site-');
@@ -23,22 +22,4 @@ export function strictClosureProbe(probe: LinkProbe): LinkProbe {
     const redirected = status !== undefined && status >= 300 && status < 400;
     return redirected ? { error: 'redirect_is_not_closure' } : outcome;
   };
-}
-
-export interface Unlisted {
-  /** Записи, чьего адреса в списке нет: остаются до ответа их страницы. */
-  readonly absent: number;
-  /** Записи, чей адрес в этом же чтении пришёл под другим номером. */
-  readonly renamed: readonly VacancyLink[];
-}
-
-export function unlistedRows(
-  existing: readonly VacancyLink[],
-  listed: readonly { readonly id: string; readonly url?: string }[],
-): Unlisted {
-  const ids = new Set(listed.map(({ id }) => id));
-  const urls = new Set(listed.map(({ url }) => url));
-  const gone = existing.filter(({ id }) => !ids.has(id));
-  const renamed = gone.filter((link) => link.url && urls.has(link.url));
-  return { absent: gone.length - renamed.length, renamed };
 }

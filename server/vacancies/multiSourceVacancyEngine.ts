@@ -8,13 +8,7 @@ import type { CollectorWiring, PreparedReading } from './collectorIntake';
 import type { StoredResult } from './collectorResult';
 import { logGoneEvidence } from './goneEvidence';
 import { isCompanySite } from './companySitePage';
-import {
-  closesByPageOnly,
-  pageRemovalEnabled,
-  strictClosureProbe,
-  unlistedRows,
-  type Unlisted,
-} from './pageConfirmedRemoval';
+import { closesByPageOnly, pageRemovalEnabled, strictClosureProbe } from './pageConfirmedRemoval';
 import { confirmsAlive, OPEN_PAGE_SAVE_EVERY_MS, type PageEvidence } from './pageGoneTrust';
 import { mixRereads, needsReread, pickRereads } from './onceReread';
 import { runStorePassSteps, type StorePassOptions } from './storePassSteps';
@@ -2602,8 +2596,8 @@ export class MultiSourceVacancyEngine {
     const known = this.pool.countListed?.(listed.map(({ id }) => id));
     logStaleIntake(source, fetched.length, listed.length, readingPartial);
     const replaceRefused = await this.replaceRefusal(source.id, listed, readingPartial);
-    const unlisted = this.keptUntilPageSaysNo(source.id, listed, readingPartial);
-    const partial = readingPartial || replaceRefused !== undefined || unlisted !== undefined;
+    // B911: замены среза, а с ней DELETE без следа, у этих источников нет: снимает только страница.
+    const partial = readingPartial || replaceRefused !== undefined || closesByPageOnly(source.id);
     const changedExistingMembership =
       partial && hasChangedExistingMembership(this.pool, freshFetched);
 
@@ -2642,7 +2636,6 @@ export class MultiSourceVacancyEngine {
       if (dropObservedBefore) this.requiresFullRecluster = true;
       if (changedExistingMembership) this.requiresFullRecluster = true;
     }
-    if (unlisted) this.buryRenamed(unlisted.renamed);
     const slice = await this.sourceSlice(source.id);
     return { slice, known, freshFetched, refusedClosed, partial, closed, replaceRefused };
   }
@@ -2813,36 +2806,6 @@ export class MultiSourceVacancyEngine {
     return this.pool.countSourceSliceAsync
       ? this.pool.countSourceSliceAsync(sourceId)
       : this.pool.countSourceSlice(sourceId);
-  }
-
-  /**
-   * B911: в списке нет записей, которые снимает только их страница. Такое чтение дополняет срез,
-   * а пропавших спрашивает проверка ссылок. Если все пропавшие — старые номера тех же адресов и
-   * на них никто из людей не ссылается, срез заменяется как обычно.
-   */
-  private keptUntilPageSaysNo(
-    sourceId: string,
-    listed: readonly UnifiedVacancy[],
-    readingPartial: boolean,
-  ): Unlisted | undefined {
-    if (readingPartial || !closesByPageOnly(sourceId)) return undefined;
-    const unlisted = unlistedRows(this.pool.loadSourceLinks(sourceId), listed);
-    const { renamed, absent } = unlisted;
-    if (renamed.length === 0) return absent > 0 ? unlisted : undefined;
-    // Отклик, сохранённая вакансия и письмо помнят старый номер: такая строка пока остаётся.
-    const referenced = this.pool.peopleReferenced?.() ?? new Set<string>();
-    const replaced = renamed.filter(({ id }) => !referenced.has(id));
-    const kept = absent + renamed.length - replaced.length;
-    return kept > 0 ? { absent, renamed: replaced } : undefined;
-  }
-
-  private buryRenamed(renamed: readonly VacancyLink[]): void {
-    if (renamed.length === 0) return;
-    this.pool.markExpired(
-      renamed.map(({ id }) => id),
-      new Date().toISOString(),
-    );
-    this.detachExpired(renamed);
   }
 
   private detachExpired(links: readonly VacancyLink[]): void {

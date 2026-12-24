@@ -231,8 +231,6 @@ export interface VacancyPoolStore {
   loadUnseenLinks?(sourceIds: readonly string[], beforeMs: number, limit: number): VacancyLink[];
   /** B642: ссылка открылась — запись считается виденной в `nowMs`. */
   markSeen?(vacancyIds: readonly string[], nowMs: number): void;
-  /** B911: номера вакансий, на которые ссылаются данные людей. */
-  peopleReferenced?(): ReadonlySet<string>;
   /** B886: сколько показанных площадкой вакансий у нас открыто, закрыто и вычищено. */
   countListed?(vacancyIds: readonly string[]): ListedCounts;
   /** Drops rows of sources the registry no longer knows and rows not seen on a read board. */
