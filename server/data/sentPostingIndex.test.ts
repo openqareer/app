@@ -27,6 +27,18 @@ function setup() {
 const lookup = { clusterId: 'cluster-x', title: 'CTO', urls: [`${URL}/#apply`] };
 
 describe('отправленный отклик на ту же вакансию (B801)', () => {
+  it.each(['2801715', '8fbb803d-fd4d-4472-b8e4-a4af6e0cd037'])(
+    'вакансии одной страницы списка различает по номеру после решётки: %s',
+    (number) => {
+      const { index, add } = setup();
+      add('sent', 'other', 'applied', 'CTO', `${URL}#${number}`);
+      const at = (anchor: string) => ({ clusterId: 'cluster-x', title: 'CTO', urls: [`${URL}#${anchor}`] });
+
+      expect(index.find('alice', at(number))).toBe('sent');
+      expect(index.find('alice', at('17'))).toBeNull();
+    },
+  );
+
   it('находит по записи строки рядом с черновиком-дублем', () => {
     const { index, add } = setup();
     add('draft', 'cluster-x', 'saved');
