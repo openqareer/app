@@ -399,6 +399,7 @@
 "Уточните цель и критерий успеха.":["Précisez l’objectif et le critère de réussite."],\
 "Цели и ограничения названы.":["Les objectifs et les contraintes sont nommés."],\
 "Эксплуатация учтена.":["L’exploitation est traitée."],\
+"Из раздела «Языки» вашего профиля":["D’après la section « Langues » de votre profil"],\
 "дата проверки":["date du test"],\
 "источник":["source"],\
 "Навык {name}":["Compétence : ",["name"]],\
@@ -738,13 +739,14 @@
 "Начните вход в приложении заново.":["Relancez la connexion depuis l’application."],\
 "Не удалось войти. Попробуйте ещё раз.":["Connexion impossible. Réessayez."],\
 "Переписка не прочиталась.":["Impossible de lire les messages."],\
+"Отклик не найден.":["Candidature introuvable."],\
+"Отправленный отклик не удаляется. Его можно убрать в архив.":["Une candidature envoyée ne se supprime pas. Vous pouvez l’archiver."],\
 "Интервью не найдено.":["Entretien introuvable."],\
 "Заметка не найдена.":["Note introuvable."],\
 "Для следующего шага нужен текст":["Saisissez le texte de l’étape suivante"],\
 "Для смены статуса нужен статус":["Choisissez un statut"],\
 "Количество записей изменилось после предпросмотра":["Le nombre d’éléments a changé après l’aperçu"],\
 "Метка не найдена.":["Étiquette introuvable."],\
-"Отклик не найден.":["Candidature introuvable."],\
 "Период задан в обратном порядке":["La date de fin est antérieure à la date de début"],\
 "Список компаний временно недоступен.":["La liste des entreprises est temporairement indisponible."],\
 "Очередь изменилась. Обновите экран и попробуйте ещё раз.":["Votre liste a changé. Actualisez la page et réessayez."],\
@@ -1300,6 +1302,7 @@
 "Не удалось подготовить резюме. Подготовьте его, чтобы одобрить письмо.":["Impossible de préparer votre CV. Préparez-le pour valider la lettre."],\
 "Проверьте текст письма и повторите одобрение.":["Vérifiez la lettre et validez-la de nouveau."],\
 "Резюме в профиле изменилось. Письмо подготовлено заново: проверьте его и одобрите.":["Le CV de votre profil a changé. Nous avons réécrit la lettre. Vérifiez-la et validez-la."],\
+"Убрали из письма, где вы живёте и как работаете. Проверьте текст и одобрите его.":["Nous avons retiré de la lettre votre lieu de résidence et votre mode de travail. Vérifiez le texte et validez-le."],\
 "Факты письма изменились. Подготовьте письмо ещё раз.":["Les faits de la lettre ont changé. Rédigez de nouveau la lettre."],\
 "Факты профиля изменились. Письмо подготовлено заново: проверьте его и одобрите.":["Les faits de votre profil ont changé. Nous avons réécrit la lettre. Vérifiez-la et validez-la."],\
 "hh.ru закрыл поиск вакансий без авторизации. Пока официальный доступ не получен, выборку с hh.ru продукт не показывает.":["hh.ru a fermé la recherche d’offres sans connexion. Tant que nous n’avons pas d’accès officiel, nous n’affichons pas les résultats de hh.ru."],\
@@ -2061,6 +2064,7 @@
 "На что вы дали согласие":["Ce que vous avez accepté"],\
 "Настроить":["Configurer"],\
 "Настроить автоотклики":["Configurer les candidatures automatiques"],\
+"Обновить согласие":["Mettre à jour le consentement"],\
 "Остановить всё":["Tout arrêter"],\
 "Остановить всё?":["Tout arrêter ?"],\
 "Остановить не получилось":["Impossible d’arrêter"],\
@@ -4906,6 +4910,9 @@
 "С таким статусом компаний нет":["Aucune entreprise avec ce statut"],\
 "хочу":["cible"],\
 "Число вакансий появится, когда подборка догрузится.":["Le nombre d’offres s’affichera une fois vos offres recommandées chargées."],\
+"«{name}» и вся его история исчезнут навсегда.":["« ",["name"]," » et tout son historique seront supprimés définitivement."],\
+"Не получилось удалить. Повторите.":["Impossible de supprimer. Réessayez."],\
+"Удалить отклик?":["Supprimer la candidature ?"],\
 "{count, plural, one {# отказ} few {# отказа} many {# отказов} other {# отказа}}: что поправить":[["count","plural",{"one":["#"," refus"],"other":["#"," refus"]}]," : quoi corriger"],\
 "{offer, plural, one {Оффер} few {Оффера} many {Офферов} other {Оффера}}":[["offer","plural",{"one":["Proposition"],"other":["Propositions"]}]],\
 "Автоотклики считаются отдельно: в эти числа не входят {sent, plural, one {# автоотклик} few {# автоотклика} many {# автооткликов} other {# автоотклика}} и {answers, plural, one {# ответ} few {# ответа} many {# ответов} other {# ответа}} на них.":["Les candidatures automatiques sont comptées à part. Ces chiffres excluent ",["sent","plural",{"one":["#"," candidature automatique"],"other":["#"," candidatures automatiques"]}]," et ",["answers","plural",{"one":["#"," réponse"],"other":["#"," réponses"]}]," à celles-ci."],\
@@ -4935,7 +4942,7 @@
 "Что написали":["Ce qu’ils ont écrit"],\
 "SHA-256 политики: {hash}":["SHA-256 de la politique : ",["hash"]],\
 "Ещё {count, plural, one {# событие} few {# события} many {# событий} other {# события}}":[["count","plural",{"one":["#"," événement de plus"],"other":["#"," événements de plus"]}]],\
-"Ждём ответа «{company}». Если компания промолчит 5 дней, подготовим письмо-напоминание.":["En attente d’une réponse de ",["company"],". S’il n’y en a pas sous 5 jours, nous rédigerons une relance."],\
+"Ждём ответа «{company}».":["En attente d’une réponse de « ",["company"]," »."],\
 "Команда: {command}":["Commande : ",["command"]],\
 "Напоминание":["Rappel"],\
 "Не доставлен · {failure}":["Non remis · ",["failure"]],\
@@ -5053,6 +5060,7 @@
 "Сайт компании":["Site de l’entreprise"],\
 "{count, plural, one {# вопрос} few {# вопроса} many {# вопросов} other {# вопроса}} без ответа":[["count","plural",{"one":["#"," question sans réponse"],"other":["#"," questions sans réponse"]}]],\
 "анкета в чате hh.ru":["questionnaire dans le chat hh.ru"],\
+"без ответа":["sans réponse"],\
 "Без ответа":["Sans réponse"],\
 "Был оффер":["Proposition d’embauche reçue"],\
 "Было интервью":["Entretien passé"],\
@@ -5315,6 +5323,8 @@
 "Все отклики":["Toutes les candidatures"],\
 "Показано {shown} из {total} дел":[["shown"]," tâches sur ",["total"]," affichées"],\
 "Что ещё сделать сегодня":["Que faire d’autre aujourd’hui"],\
+"Скрыто":["Masquée"],\
+"Строка скрыта":["Ligne masquée"],\
 "«{company}» прислала оффер":[["company"]," a envoyé une proposition d’embauche"],\
 "Ближайшее интервью {day}, «{who}»":["Prochain entretien ",["day"],", ",["who"]],\
 "Как прошло интервью с «{employer}»?":["Comment s’est passé l’entretien avec ",["employer"]," ?"],\
@@ -5340,6 +5350,12 @@
 "Посмотрите, кем вы можете работать":["Voir quels postes vous pourriez occuper"],\
 "Поставить цель":["Définir un objectif"],\
 "Сравним с вашей ролью и соберём план на 90 дней в «Дневнике».":["Nous le comparerons à votre poste et construirons un plan à 90 jours dans votre Journal."],\
+"{count, plural, one {# отклик} few {# отклика} many {# откликов} other {# отклика}}":[["count","plural",{"one":["#"," candidature"],"other":["#"," candidatures"]}]],\
+"{count} без ответа дольше двух недель":[["count"]," sans réponse depuis plus de deux semaines"],\
+"Без ответа {silent} · можно напомнить {remind}":["Sans réponse ",["silent"]," · relances possibles ",["remind"]],\
+"В архив {count}":["Archiver ",["count"]],\
+"В архиве {count}":["Dans les archives : ",["count"]],\
+"Можно напомнить о себе: {company}":["Vous pouvez relancer ",["company"]],\
 "Сменим статус на «{status}» и покажем подборку.":["Nous passerons votre statut à « ",["status"]," » et afficherons vos offres recommandées."],\
 "Статус возвращён: «{title}»":["Statut rétabli : ",["title"]],\
 "Статус: «{title}»":["Statut : ",["title"]],\
@@ -5748,7 +5764,6 @@
 "Роли: выбрано {count}":["Postes : ",["count"]," sélectionnés"],\
 "формат":["format de travail"],\
 "Формат «{formats}»":["Format de travail « ",["formats"]," »"],\
-"Скрыто":["Masquée"],\
 "Скрыто {day}":["Masquée le ",["day"]],\
 "Вакансия требует права на работу, которого нет в профиле":["L’offre exige une autorisation de travail qui ne figure pas dans votre profil"],\
 "Регион вакансии не входит в ваши условия поиска":["La région de l’offre est hors de vos critères de recherche"],\
@@ -5967,6 +5982,7 @@
 "Платформа помогает направлять согласованные отклики на выбранные вами вакансии и обновлять дату актуальности резюме на карьерных площадках.":["La plateforme vous aide à envoyer les candidatures validées aux offres que vous choisissez et à actualiser la date de votre CV sur les sites d’emploi."],\
 "Поручаю OpenQareer направлять от моего имени отклики на hh, LinkedIn и сайтах работодателей: по моей команде, а когда включены автоотклики — по заданным мной правилам, без моего нажатия на каждую вакансию.":["J’autorise OpenQareer à envoyer des candidatures en mon nom sur hh, LinkedIn et les sites des employeurs : sur ma demande et, lorsque les candidatures automatiques sont activées, selon les règles que j’ai fixées, sans clic de ma part pour chaque offre."],\
 "Поручаю OpenQareer по моей команде направлять отклик выбранному работодателю и от моего имени подтверждать согласие на обработку моих данных для рассмотрения этого отклика на hh, LinkedIn и сайте работодателя; текст сохраняется и доступен мне.":["J’autorise OpenQareer, sur ma demande, à envoyer une candidature à l’employeur que je choisis et à confirmer en mon nom le consentement au traitement de mes données pour l’examen de cette candidature sur hh, LinkedIn et le site de l’employeur ; le texte est conservé et me reste accessible."],\
+"Поручаю от моего имени подтверждать согласие на обработку моих данных для рассмотрения отклика и согласие с политикой конфиденциальности работодателя и ставить такие обязательные галочки в форме работодателя. Согласия на рассылки, рекламу и передачу данных третьим лицам за меня не даются. Текст согласия сохраняется и доступен мне.":["J’autorise OpenQareer à confirmer en mon nom le consentement au traitement de mes données pour l’examen d’une candidature et l’acceptation de la politique de confidentialité de l’employeur, et à cocher ces cases obligatoires dans le formulaire de l’employeur. Aucun consentement aux envois d’e-mails, à la publicité ou à la transmission de données à des tiers n’est donné en mon nom. Le texte du consentement est conservé et me reste accessible."],\
 "Поручаю от моего имени подтверждать согласие на обработку моих данных для рассмотрения отклика и ставить такую обязательную галочку в форме работодателя. Согласия на рассылки, рекламу и передачу данных третьим лицам за меня не даются. Текст согласия сохраняется и доступен мне.":["J’autorise OpenQareer à confirmer en mon nom le consentement au traitement de mes données pour l’examen d’une candidature et à cocher cette case obligatoire dans le formulaire de l’employeur. Aucun consentement aux envois d’e-mails, à la publicité ou à la transmission de données à des tiers n’est donné en mon nom. Le texte du consentement est conservé et me reste accessible."],\
 "Проверяем, попадала ли ваша почта в известные утечки данных, чтобы вы успели сменить пароли. Полный адрес и пароль при этом никуда не передаются.":["Nous vérifions si votre e-mail est apparu dans des fuites de données connues, afin que vous puissiez changer vos mots de passe à temps. Votre adresse complète et votre mot de passe ne sont jamais envoyés nulle part."],\
 "Смотрим старые сохранённые версии выбранных вами страниц: в них остаётся то, что вы уже удалили или исправили.":["Nous consultons d’anciennes versions enregistrées des pages que vous choisissez : elles conservent encore ce que vous avez depuis supprimé ou corrigé."],\

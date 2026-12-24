@@ -12,12 +12,13 @@ export interface LetterPlaceSources {
   readonly vacancyLocation?: string;
   /** Название вакансии, компания, получатель: город в них — часть названия, а не слова кандидата. */
   readonly vacancyNames: readonly string[];
-  /** Город из контактов профиля: только им письмо может сказать, где кандидат живёт (B641). */
+  /** Город из контактов профиля: назвать его можно, но не как место жительства (B946). */
   readonly residence?: string;
 }
 
 interface Place {
   readonly name: string;
+  readonly names: readonly string[];
   readonly pattern: RegExp;
 }
 
@@ -52,6 +53,7 @@ function placeOf(names: readonly string[]): Place {
   const pattern = names.map((name) => namePattern(name.toLocaleLowerCase('ru-RU'))).join('|');
   return {
     name: names[0] ?? '',
+    names,
     pattern: new RegExp(`(?<![\\p{L}\\p{N}])(?:${pattern})(?![\\p{L}\\p{N}])`, 'giu'),
   };
 }
@@ -78,6 +80,24 @@ function knownPlaces(): Place[] {
 }
 
 const PLACES = knownPlaces();
+const FIRST_LETTERS = /(?<![\p{L}\p{N}])[\p{L}\p{N}]/gu;
+
+/** Города по первой букве: сверять слово со всеми городами на длинном письме долго. */
+const PLACES_BY_LETTER: ReadonlyMap<string, RegExp> = (() => {
+  const sources = new Map<string, string[]>();
+  for (const { names, pattern } of PLACES) {
+    for (const letter of new Set(names.map((name) => plain(name).charAt(0).toLowerCase()))) {
+      sources.set(letter, [...(sources.get(letter) ?? []), pattern.source]);
+    }
+  }
+  return new Map([...sources].map(([letter, all]) => [letter, new RegExp(all.join('|'), 'iu')]));
+})();
+
+function namesKnownCity(name: string): boolean {
+  const text = plain(name);
+  const letters = new Set(text.toLowerCase().match(FIRST_LETTERS));
+  return [...letters].some((letter) => PLACES_BY_LETTER.get(letter)?.test(text));
+}
 
 const REMOTE_WORK = /удал[её]н|дистанц|гибрид|remote|hybrid|anywhere/iu;
 
@@ -114,6 +134,14 @@ function isMentioned(place: Place, text: string): boolean {
   return [...plain(text).matchAll(place.pattern)].length > 0;
 }
 
+/** Текст называет известный город или страну. */
+export function namesPlace(text: string): boolean {
+  const name = text.trim();
+  return isCountryName(name) || COUNTRY_CODE.test(name) || namesKnownCity(name);
+}
+
+const COUNTRY_CODE = /^(?:US|USA|UK|UAE|EU|США|ОАЭ|РФ)$/u;
+
 function afterCompany(before: string, names: readonly string[]): boolean {
   const lead = before
     .replace(/(?:\s+(?:в|во|из|in)\s+|\s*[,(]\s*)(?:г\.\s*)?$/iu, '')
@@ -130,36 +158,12 @@ function claimsPlace(sentence: string, place: Place, names: readonly string[]): 
   });
 }
 
-/** «Dubai-based», «based in», «живу в»: утверждение о том, где кандидат живёт. */
-const RESIDENCE_CLAIM =
-  /\p{L}-based(?!\p{L})|\bbased (?:in|out of)\b|\b(?:located|living|residing|reside|live) in\b|\bresident of\b|(?:живу|проживаю|нахожусь|базируюсь)\s+(?:в|во)(?!\p{L})/iu;
-/** Право на работу и виза в подтверждённых фактах не хранятся: письмо их не утверждает. */
-const WORK_RIGHT_CLAIM =
-  /authori[sz]ed to work|right to work|eligible to work|work (?:permit|authori[sz]ation|visa)|visa sponsorship|residence (?:permit|visa)|golden visa|прав\p{L}* на работу|разрешени\p{L}* на работу|рабоч\p{L}* виз|вид\p{L}* на жительство/iu;
-
-/** Место жительства в письме — только город из контактов, право на работу — никогда. */
-/**
- * B641: где кандидат живёт и право на работу письмо не утверждает вовсе.
- * Город профиля может быть городом поездки, а не статусом резидента.
- */
-function residenceCheck(): (sentence: string) => boolean {
-  return (sentence) => WORK_RIGHT_CLAIM.test(sentence) || RESIDENCE_CLAIM.test(sentence);
-}
-
-/** B641: где кандидат живёт и право на работу письмо не утверждает — фразы, где это сказано. */
-export function residenceClaims(sentences: readonly string[]): readonly string[] {
-  const claims = residenceCheck();
-  return sentences.filter((sentence) => claims(sentence));
-}
-
 /** Фраза называет место или обещает переезд, которых нет у кандидата. */
 export function letterPlaceCheck(sources: LetterPlaceSources): (sentence: string) => boolean {
-  const claimsResidence = residenceCheck();
-  const placeCheck = ownPlaceCheck({
+  return ownPlaceCheck({
     ...sources,
     candidate: [...sources.candidate, ...(sources.residence ? [sources.residence] : [])],
   });
-  return (sentence) => claimsResidence(sentence) || placeCheck(sentence);
 }
 
 function ownPlaceCheck(sources: LetterPlaceSources): (sentence: string) => boolean {

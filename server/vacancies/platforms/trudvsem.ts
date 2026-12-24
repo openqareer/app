@@ -52,6 +52,9 @@ export interface TrudvsemItem {
 }
 
 export const trudvsemPlan: PlatformPlan<TimeWindow, TrudvsemItem> = {
+  // Свежее окно ограничено: часто меняемая вакансия может выпасть из двух обходов подряд
+  // живой, поэтому по списку не снимается, остаётся срок 30 дней.
+  dropsByWalk: false,
   roots: (nowMs) => [{ from: HISTORY_FROM, to: isoSeconds(nowMs) }],
   preamble: (nowMs) => [
     {

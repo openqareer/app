@@ -66,9 +66,15 @@ function TodayModule({ module, status, today, lead, onSkipRole }: ModuleProps) {
     case 'profile_question':
       return <ProfileQuestionModule title={module.title} />;
     case 'weekly_vacancies':
-      return <VacanciesModule title={weeklyTitle(today, module.title)} lead={lead} />;
+      return (
+        <VacanciesModule
+          key={today.vacanciesRevision}
+          title={weeklyTitle(today, module.title)}
+          lead={lead}
+        />
+      );
     case 'role_vacancies':
-      return <VacanciesModule title={module.title} lead={lead} />;
+      return <VacanciesModule key={today.vacanciesRevision} title={module.title} lead={lead} />;
     case 'role_options':
       return <RoleOptionsModule title={module.title} onSkip={onSkipRole} />;
     case 'profession_fit':

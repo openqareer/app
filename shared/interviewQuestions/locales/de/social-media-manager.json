@@ -16,7 +16,7 @@
       "kind": "professional",
       "question": "An welchen Kennzahlen bewerten Sie Ihre Social-Media-Arbeit und was tun Sie, wenn sie sinken?",
       "checks": "Ob Sie Vanity Metrics von geschäftsrelevanten Kennzahlen unterscheiden.",
-      "strong": "„Für Reichweite die Reichweite der Beiträge und den Anteil der Follower darin, für Engagement die Engagement-Rate nach Reichweite und Speicherungen, für den Vertrieb Klicks, Anfragen und Kosten je Lead über UTM. Fällt die Engagement-Rate von 6 auf 3,5 %, prüfe ich, was sich geändert hat: Format, Zeitpunkt, Plattform, Algorithmus. Dann teste ich in einer Woche zwei Formate und passe den Plan an. Follower allein sind für mich zweitrangig: Bei einem Kunden waren es nach dem Entfernen von Bots 20 % weniger, dafür mehr Anfragen.“",
+      "strong": "„Für die Sichtbarkeit zähle ich die Reichweite der Beiträge und den Anteil der Follower darin, für Engagement die Engagement-Rate nach Reichweite und Speicherungen, für den Vertrieb Klicks, Anfragen und Kosten je Lead über UTM. Fällt die Engagement-Rate von 6 auf 3,5 %, prüfe ich, was sich geändert hat: Format, Zeitpunkt, Plattform, Algorithmus. Dann teste ich in einer Woche zwei Formate und passe den Plan an. Follower allein sind für mich zweitrangig: Bei einem Kunden waren es nach dem Entfernen von Bots 20 % weniger, dafür mehr Anfragen.“",
       "topic": "Kennzahlen und Analytics"
     },
     {
@@ -41,7 +41,7 @@
       "question": "Erzählen Sie von negativen Reaktionen oder einer Krise in Social Media. Was haben Sie getan?",
       "checks": "Ob Sie schnell und ruhig handeln, wenn der Ruf der Marke auf dem Spiel steht.",
       "strong": "„Unter einem Beitrag häufte sich Kritik an der Lieferung, 80 Kommentare an einem Abend. Innerhalb von 20 Minuten habe ich die Fakten mit dem Support geprüft und öffentlich geantwortet: Problem eingeräumt, Frist für die Lösung genannt, persönlichen Kontakt angeboten. Gelöscht habe ich nur Beleidigungen und Spam. Nach einem Tag haben wir das Ergebnis veröffentlicht. Mehr als die Hälfte der Unzufriedenen kam zurück, und die Tonalität der Erwähnungen hatte sich nach einer Woche normalisiert.“",
-      "weak": "„Wir löschen negative Kommentare und sperren, wer schreibt.“",
+      "weak": "„Wir löschen negative Kommentare und sperren die Verfasser.“",
       "topic": "Reputation und Krisenkommunikation"
     },
     {
@@ -73,7 +73,7 @@
       "kind": "professional",
       "question": "Wie nutzen Sie KI im Content und wo liegt die Grenze?",
       "checks": "Ob Sie Zeit sparen, ohne Qualität und Vertrauen der Zielgruppe zu verlieren.",
-      "strong": "„KI nutze ich für Ideenentwürfe, Überschriftenvarianten, Transkripte und Kürzungen: Das spart mir etwa sechs Stunden pro Woche. Den finalen Text überarbeite ich immer: Ich ergänze Fakten des Kunden, prüfe Zahlen und streiche Floskeln und typische Wendungen. Generierte Personen und Bewertungen gebe ich nie als echt aus, und KI-Bilder kennzeichne ich, wo es für das Vertrauen wichtig oder vorgeschrieben ist.“",
+      "strong": "„KI nutze ich für Ideenentwürfe, Überschriftenvarianten, Transkripte und Kürzungen: Das spart mir etwa sechs Stunden pro Woche. Den finalen Text überarbeite ich immer: Ich ergänze Fakten des Kunden, prüfe Zahlen und streiche Floskeln und typische Wendungen. Generierte Personen und Bewertungen gebe ich nie als echt aus. Täuschend echte KI-Bilder, -Videos und -Stimmen (Deepfakes) kennzeichne ich immer, wie es die KI-Verordnung der EU seit August 2026 verlangt, und auch dort, wo Plattformregeln es vorschreiben.“",
       "weak": "„Die KI schreibt die Posts, ich veröffentliche sie.“"
     },
     {

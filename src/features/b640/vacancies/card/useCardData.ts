@@ -55,15 +55,17 @@ export interface CardData {
 }
 
 /** Необязательные данные карточки: сбой чтения прячет блок, остальной экран не страдает. */
-function useOptional<T>(load: () => Promise<T>, key: string): T | undefined {
+function useOptional<T>(load: (signal: AbortSignal) => Promise<T>, key: string): T | undefined {
   const [value, setValue] = useState<{ readonly key: string; readonly data: T }>();
   useEffect(() => {
     let alive = true;
-    load()
+    const controller = new AbortController();
+    load(controller.signal)
       .then((data) => alive && setValue({ key, data }))
       .catch(() => alive && setValue(undefined));
     return () => {
       alive = false;
+      controller.abort();
     };
     // load закрыт над key: меняется только вместе с ним.
   }, [key]);
@@ -210,7 +212,7 @@ export function useCardData(vacancyId: string): CardData {
   const company = item?.cluster.canonicalCompany ?? '';
   const companyId = company ? companyLookupKey(company) || company : '';
   const companyCard = useOptional(
-    () => (companyId ? getB640Company(companyId) : Promise.resolve(undefined)),
+    (signal) => (companyId ? getB640Company(companyId, 0, signal) : Promise.resolve(undefined)),
     companyId,
   );
   const people = useOptional(

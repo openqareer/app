@@ -1,4 +1,6 @@
 import type { LocalizedGuide } from '../../guides/localized';
+import { PT_BR_AI_JOB_SEARCH_TOOLS } from './ferramentasIa';
+import { PT_BR_JOB_BOARDS } from './sitesDeVagas';
 import { PT_BR_AVISO_PREVIO } from './avisoPrevio';
 import { PT_BR_BANCO_TALENTOS } from './bancoTalentos';
 import { PT_BR_CARTA_APRESENTACAO } from './cartaApresentacao';
@@ -35,6 +37,8 @@ import { PT_BR_VAGAS_EM_DOLAR } from './vagasEmDolar';
 
 /** B885: served with noindex until the language is open. */
 export const PT_BR_POSTS: readonly LocalizedGuide[] = [
+  PT_BR_AI_JOB_SEARCH_TOOLS,
+  PT_BR_JOB_BOARDS,
   PT_BR_CURRICULO_ATS,
   PT_BR_PRETENSAO_SALARIAL,
   PT_BR_VAGAS_EM_DOLAR,

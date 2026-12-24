@@ -1,0 +1,301 @@
+import type { CandidateEdits, ItemEdits, ProfileItem } from './candidateProfileEdits';
+import { lineIds, sameItem } from './candidateProfileEdits';
+import { isInternalField, LIST_SECTIONS } from './profileChangeDiff';
+import type { ImportPlanPart, PlannedEntry } from './resumeDecidedFacts';
+import { textDigest } from './resumeDecidedFacts';
+import { MAX_BULLETS_PER_PLACE, type ResumeDraft, type ResumeExperienceInput } from './resumeDraft';
+import { matchKey } from './resumeGroundingText';
+import { isImportedMemoryId, placePeriodStatement } from './resumeImport';
+import { placeAnswers } from './resumeReimportMerge';
+
+/**
+ * B949: последняя правка кандидата важнее любого импорта. Поля, которые он поставил, остаются,
+ * убранное не возвращается; нетронутое и новое берётся из источника.
+ */
+export interface CandidateEditContext {
+  readonly previous: ResumeDraft;
+  readonly edits: CandidateEdits;
+  /** Живые факты профиля. */
+  readonly facts: ReadonlyMap<string, { readonly statement: string; readonly status: string }>;
+  /** Тексты фактов вместе со снятыми: по ним узнаётся убранная строка. */
+  readonly statements: ReadonlyMap<string, string>;
+  /** Отпечатки прежних текстов исправленных фактов. */
+  readonly earlierDigests: ReadonlyMap<string, ReadonlySet<string>>;
+  /** Записи кандидата, которых в источнике нет: любые правленые или только вписанные им. */
+  readonly keepAbsent: 'edited' | 'created';
+}
+
+const PLACE_RECORD_FIELDS = ['title', 'employer', 'startDate', 'endDate', 'current'] as const;
+const PERIOD_END_FIELDS = ['endDate', 'current'];
+
+type Section = (typeof LIST_SECTIONS)[number];
+
+const listOf = (draft: ResumeDraft, section: Section) =>
+  (draft[section] ?? []) as unknown as readonly ProfileItem[];
+
+function itemFactIds(item: ProfileItem): string[] {
+  const records = [item.chronologyMemoryId, item.evidenceMemoryId] as (string | undefined)[];
+  return [...records.filter((id) => id !== undefined), ...lineIds(item)];
+}
+
+export function keepCandidateEdits(plan: ImportPlanPart, context: CandidateEditContext): ImportPlanPart {
+  return new EditKeeper(plan, context).run();
+}
+
+class EditKeeper {
+  private readonly entries: Map<string, PlannedEntry>;
+
+  constructor(
+    private readonly plan: ImportPlanPart,
+    private readonly context: CandidateEditContext,
+  ) {
+    this.entries = new Map(plan.entries.map((entry) => [entry.memoryId, entry]));
+  }
+
+  run(): ImportPlanPart {
+    const { draft } = this.plan;
+    const lists = LIST_SECTIONS.flatMap((section) => {
+      const merged = this.mergeSection(section);
+      return draft[section] === undefined && merged.length === 0 ? [] : [[section, merged] as const];
+    });
+    const kept = {
+      ...draft,
+      candidate: this.mergeTexts(draft.candidate),
+      ...Object.fromEntries(lists),
+    } as ResumeDraft;
+    return { entries: [...this.entries.values()], draft: kept };
+  }
+
+  private mergeTexts(fresh: ResumeDraft['candidate']): ResumeDraft['candidate'] {
+    const { texts } = this.context.edits;
+    const own = this.context.previous.candidate;
+    const withHeadline = texts.has('headline') ? { ...fresh, headline: own.headline } : fresh;
+    if (texts.has('headline')) this.dropSourceText('-headline', own.headline);
+    if (!texts.has('about')) return withHeadline;
+    this.dropSourceText('-about', own.about);
+    const { about: _about, aboutMemoryId: _id, aboutOrigin: _origin, ...rest } = withHeadline;
+    return {
+      ...rest,
+      ...(own.about ? { about: own.about } : {}),
+      ...(own.aboutMemoryId ? { aboutMemoryId: own.aboutMemoryId } : {}),
+      ...(own.aboutOrigin ? { aboutOrigin: own.aboutOrigin } : {}),
+    };
+  }
+
+  /** Текст источника, который кандидат переписал, фактом профиля не становится. */
+  private dropSourceText(suffix: string, own: string | undefined): void {
+    for (const entry of this.plan.entries) {
+      if (entry.memoryId.endsWith(suffix) && matchKey(entry.statement) !== matchKey(own ?? '')) {
+        this.entries.delete(entry.memoryId);
+      }
+    }
+  }
+
+  private editsOf(section: Section, id: string): ItemEdits | undefined {
+    return this.context.edits.items.get(section)?.get(id);
+  }
+
+  private mergeSection(section: Section): readonly ProfileItem[] {
+    const fresh = listOf(this.plan.draft, section);
+    const previous = listOf(this.context.previous, section);
+    const pairs = this.pairUp(section, fresh, previous);
+    const merged = fresh.flatMap((item) => {
+      const old = pairs.get(item.id);
+      if (old) return [this.mergeItem(section, item, old)];
+      if (!this.wasRemoved(section, item)) {
+        const lost = this.lostToImport(section, item);
+        return [lost ? this.mergeItem(section, item, lost) : item];
+      }
+      itemFactIds(item).forEach((id) => this.entries.delete(id));
+      return [];
+    });
+    const present = new Set([...pairs.values()].map((item) => item.id));
+    const absent = previous.filter((item) => !present.has(item.id) && this.keepsAbsent(section, item.id));
+    return absent.reduce<readonly ProfileItem[]>(
+      (list, item) => (section === 'experience' ? insertedByDate(list, item) : [...list, item]),
+      merged,
+    );
+  }
+
+  /** Запись источника → запись профиля: по id, по нынешнему виду, затем по прежним редакциям. */
+  private pairUp(
+    section: Section,
+    fresh: readonly ProfileItem[],
+    previous: readonly ProfileItem[],
+  ): ReadonlyMap<string, ProfileItem> {
+    const pairs = new Map<string, ProfileItem>();
+    const taken = new Set<string>();
+    const rules: readonly ((item: ProfileItem, old: ProfileItem) => boolean)[] = [
+      (item, old) => item.id === old.id,
+      (item, old) => sameItem(section, item, old),
+      (item, old) =>
+        (this.editsOf(section, old.id)?.versions ?? []).some((version) => sameItem(section, item, version)),
+    ];
+    for (const matches of rules) {
+      for (const item of fresh) {
+        if (pairs.has(item.id)) continue;
+        const old = previous.find((candidate) => !taken.has(candidate.id) && matches(item, candidate));
+        if (!old) continue;
+        pairs.set(item.id, old);
+        taken.add(old.id);
+      }
+    }
+    return pairs;
+  }
+
+  private wasRemoved(section: Section, item: ProfileItem): boolean {
+    return [...(this.context.edits.items.get(section)?.values() ?? [])].some(
+      (edits) =>
+        edits.removedByCandidate && edits.versions.some((version) => sameItem(section, item, version)),
+    );
+  }
+
+  /** Прежний вид записи, которую увёл новый файл: её правки держатся и после возвращения. */
+  private lostToImport(section: Section, item: ProfileItem): ProfileItem | undefined {
+    return [...(this.context.edits.items.get(section)?.values() ?? [])]
+      .filter((edits) => edits.lostToImport)
+      .find((edits) => edits.versions.some((version) => sameItem(section, item, version)))
+      ?.versions.at(-1);
+  }
+
+  private keepsAbsent(section: Section, id: string): boolean {
+    const edits = this.editsOf(section, id);
+    if (!edits) return false;
+    if (edits.createdByCandidate) return true;
+    return this.context.keepAbsent === 'edited' && (edits.fields.size > 0 || edits.addedLines.size > 0);
+  }
+
+  private corrected(id: unknown): boolean {
+    return this.context.facts.get(id as string)?.status === 'corrected';
+  }
+
+  private mergeItem(section: Section, fresh: ProfileItem, old: ProfileItem): ProfileItem {
+    const edits = this.editsOf(section, old.id);
+    const recordId = old.chronologyMemoryId ?? old.evidenceMemoryId;
+    const touched = Boolean(edits && (edits.fields.size || edits.addedLines.size || edits.removedLines.size));
+    if (!touched && ![recordId, ...lineIds(old)].some((id) => this.corrected(id))) return fresh;
+    const own = ownFields(edits?.fields ?? new Set(), old);
+    if (section === 'experience') return this.mergePlace(fresh, old, own, edits);
+    const merged = withFields({ ...fresh, id: old.id }, old, own);
+    if ((own.length === 0 && !this.corrected(recordId)) || !this.context.facts.has(recordId as string)) {
+      return merged;
+    }
+    if (fresh.evidenceMemoryId !== recordId) this.entries.delete(fresh.evidenceMemoryId as string);
+    return { ...merged, evidenceMemoryId: recordId };
+  }
+
+  private mergePlace(
+    fresh: ProfileItem,
+    old: ProfileItem,
+    own: readonly string[],
+    edits: ItemEdits | undefined,
+  ): ProfileItem {
+    const answers = placeAnswers(old as unknown as ResumeExperienceInput);
+    const merged = withFields({ ...fresh, ...answers, id: old.id }, old, own);
+    const chronologyMemoryId = this.placeRecord(merged, old, own);
+    return { ...merged, chronologyMemoryId, ...this.mergeLines(fresh, old, edits) } as ProfileItem;
+  }
+
+  /** Запись «Должность — Компания (период)» говорит то же, что поля места. */
+  private placeRecord(merged: ProfileItem, old: ProfileItem, own: readonly string[]): string {
+    const freshId = merged.chronologyMemoryId as string;
+    const oldId = old.chronologyMemoryId as string;
+    const edited = PLACE_RECORD_FIELDS.some((field) => own.includes(field)) || this.corrected(oldId);
+    if (freshId === oldId || !edited) return freshId;
+    const same = PLACE_RECORD_FIELDS.every((field) => (merged[field] || undefined) === (old[field] || undefined));
+    if (same && this.context.facts.has(oldId)) {
+      this.entries.delete(freshId);
+      return oldId;
+    }
+    const entry = this.entries.get(freshId);
+    if (entry) {
+      const statement = placePeriodStatement(merged as unknown as ResumeExperienceInput, entry.statement);
+      this.entries.set(freshId, { ...entry, statement });
+    }
+    return freshId;
+  }
+
+  private statementOf(id: string): string {
+    return this.entries.get(id)?.statement ?? this.context.statements.get(id) ?? '';
+  }
+
+  /** Строка источника — это строка профиля, как есть или до исправления кандидатом. */
+  private sameLine(freshId: string, oldId: string): boolean {
+    if (freshId === oldId) return true;
+    const statement = this.statementOf(freshId);
+    return (
+      sameWords(statement, this.statementOf(oldId)) ||
+      Boolean(this.context.earlierDigests.get(oldId)?.has(textDigest(statement)))
+    );
+  }
+
+  private isOwnLine(id: string, edits: ItemEdits | undefined): boolean {
+    // Факт, которого в памяти уже нет, строкой места не станет.
+    if (!this.context.facts.has(id)) return false;
+    return !isImportedMemoryId(id) || this.corrected(id) || Boolean(edits?.addedLines.has(id));
+  }
+
+  /** Строка источника продолжает жить под прежним id: по нему её узнает и следующий импорт. */
+  private reuse(freshId: string, oldId: string): void {
+    if (freshId === oldId) return;
+    const entry = this.entries.get(freshId);
+    this.entries.delete(freshId);
+    const live = this.context.facts.get(oldId);
+    if (entry && live && sameWords(entry.statement, live.statement)) {
+      this.entries.set(oldId, { ...entry, memoryId: oldId });
+    }
+  }
+
+  private mergeLines(
+    fresh: ProfileItem,
+    old: ProfileItem,
+    edits: ItemEdits | undefined,
+  ): Partial<Record<'bulletMemoryIds' | 'descriptionMemoryId', unknown>> {
+    const rest = [...(fresh.bulletMemoryIds as readonly string[])];
+    const kept = (old.bulletMemoryIds as readonly string[]).filter((oldId) => {
+      const at = rest.findIndex((freshId) => this.sameLine(freshId, oldId));
+      if (at < 0) return this.isOwnLine(oldId, edits);
+      if (!this.context.facts.has(oldId)) return false;
+      this.reuse(rest[at]!, oldId);
+      rest.splice(at, 1);
+      return true;
+    });
+    const gone = [...(edits?.removedLines ?? [])];
+    const added = rest.filter((freshId) => {
+      const removed = gone.find((oldId) => this.sameLine(freshId, oldId));
+      if (removed) this.reuse(freshId, removed);
+      return !removed;
+    });
+    const description = old.descriptionMemoryId as string | undefined;
+    const ownDescription = description !== undefined && this.isOwnLine(description, edits);
+    return {
+      bulletMemoryIds: [...kept, ...added].slice(0, MAX_BULLETS_PER_PLACE),
+      ...(ownDescription ? { descriptionMemoryId: description } : {}),
+    };
+  }
+}
+
+const sameWords = (left: string, right: string) =>
+  matchKey(left).trim() !== '' && matchKey(left) === matchKey(right);
+
+/** Поля, которые держит кандидат; конец периода и «по настоящее время» — одно решение. */
+function ownFields(fields: ReadonlySet<string>, old: ProfileItem): readonly string[] {
+  const own = [...fields].filter((field) => !isInternalField(field));
+  if (!('current' in old) && !('endDate' in old)) return own;
+  return own.some((field) => PERIOD_END_FIELDS.includes(field)) ? [...own, ...PERIOD_END_FIELDS] : own;
+}
+
+function withFields(item: ProfileItem, old: ProfileItem, fields: readonly string[]): ProfileItem {
+  const source = Object.entries(item).filter(([key]) => !fields.includes(key));
+  const own = Object.entries(old).filter(([key]) => fields.includes(key));
+  return Object.fromEntries([...source, ...own]) as ProfileItem;
+}
+
+/** Место встаёт перед первым, которое началось раньше него. */
+function insertedByDate(list: readonly ProfileItem[], item: ProfileItem): readonly ProfileItem[] {
+  const start = item.startDate as string | undefined;
+  const at = start
+    ? list.findIndex((other) => typeof other.startDate === 'string' && other.startDate < start)
+    : -1;
+  return at < 0 ? [...list, item] : [...list.slice(0, at), item, ...list.slice(at)];
+}

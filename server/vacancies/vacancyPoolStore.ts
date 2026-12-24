@@ -176,11 +176,7 @@ export interface VacancyPoolStore {
   /** B759: `from` — `rowid`, с которого продолжить; `cursor` — откуда следующее окно. */
   backfillWindowStep?(windowRows?: number, from?: number): { done: boolean; cursor?: number };
   /** Чистка, отпускающая цикл событий между транзакциями (B649-2). */
-  pruneAsync?(
-    knownSourceIds: readonly string[],
-    oldestPublishedAt: string,
-    control?: PruneControl,
-  ): Promise<void>;
+  pruneAsync?(knownSourceIds: readonly string[], control?: PruneControl): Promise<void>;
   pruneClustersBeforeAsync?(oldestPublishedAt: string, control?: PruneControl): Promise<number>;
   /**
    * Дополняет срез площадки частичным чтением: прочитанное обновляется,
@@ -237,8 +233,8 @@ export interface VacancyPoolStore {
   markSeen?(vacancyIds: readonly string[], nowMs: number): void;
   /** B886: сколько показанных площадкой вакансий у нас открыто, закрыто и вычищено. */
   countListed?(vacancyIds: readonly string[]): ListedCounts;
-  /** Drops rows of sources the registry no longer knows and stale readings. */
-  prune(knownSourceIds: readonly string[], oldestPublishedAt: string): void;
+  /** Drops rows of sources the registry no longer knows and rows not seen on a read board. */
+  prune(knownSourceIds: readonly string[]): void;
   /**
    * Устойчивое хранение и инкрементальное обновление кластеров (B221 срез 3).
    */

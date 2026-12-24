@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { ResumeDocument } from './resumeStudioTypes';
 import type { TargetedResumeVolume } from './resumeTargetedVolume';
 
 export type ResumeVersionStatus = 'draft' | 'approved' | 'sent';
@@ -62,38 +63,39 @@ export const resumeVersionContentSchema = z.object({
   vacancyCompany: z.string().min(1).max(300).optional(),
 });
 
+export function isResumeDocument(value: unknown): value is ResumeDocument {
+  const document = record(value);
+  const length = record(document?.length);
+  return (
+    document !== null &&
+    record(document.contact) !== null &&
+    (document.kind === 'master' || document.kind === 'country-role') &&
+    Array.isArray(document.experience) &&
+    Array.isArray(document.education) &&
+    Array.isArray(document.languages) &&
+    Array.isArray(document.unknowns) &&
+    typeof length?.lines === 'number' &&
+    typeof length.pages === 'number' &&
+    typeof length.linesPerPage === 'number'
+  );
+}
+
 export function isTargetedResumeVolume(value: unknown): value is TargetedResumeVolume {
   const volume = record(value);
-  const document = record(volume?.document);
-  const contact = record(document?.contact);
-  const length = record(document?.length);
-  if (
-    !volume ||
-    !document ||
-    !contact ||
-    !length ||
-    (document.kind !== 'master' && document.kind !== 'country-role') ||
-    !Array.isArray(document.experience) ||
-    !Array.isArray(document.education) ||
-    !Array.isArray(document.languages) ||
-    !Array.isArray(document.unknowns) ||
-    !Array.isArray(volume.requirements) ||
-    !Array.isArray(volume.matchedRequirements) ||
-    !Array.isArray(volume.missingRequirements) ||
-    !Array.isArray(volume.detailedExperienceIds) ||
-    !Array.isArray(volume.compressedExperienceIds) ||
-    !Array.isArray(volume.highlightedProjectIds) ||
-    !Array.isArray(volume.trimmed) ||
-    typeof volume.pages !== 'number' ||
-    typeof volume.estimatedPages !== 'number' ||
-    typeof length.lines !== 'number' ||
-    typeof length.pages !== 'number' ||
-    typeof length.linesPerPage !== 'number' ||
-    (volume.warning !== null && typeof volume.warning !== 'string')
-  ) {
-    return false;
-  }
-  return true;
+  return (
+    volume !== null &&
+    isResumeDocument(volume.document) &&
+    Array.isArray(volume.requirements) &&
+    Array.isArray(volume.matchedRequirements) &&
+    Array.isArray(volume.missingRequirements) &&
+    Array.isArray(volume.detailedExperienceIds) &&
+    Array.isArray(volume.compressedExperienceIds) &&
+    Array.isArray(volume.highlightedProjectIds) &&
+    Array.isArray(volume.trimmed) &&
+    typeof volume.pages === 'number' &&
+    typeof volume.estimatedPages === 'number' &&
+    (volume.warning === null || typeof volume.warning === 'string')
+  );
 }
 
 function record(value: unknown): Record<string, unknown> | null {

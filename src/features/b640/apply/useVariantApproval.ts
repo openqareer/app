@@ -305,7 +305,11 @@ export function useVariantApproval(
   const applied = useRestoredText(approvalHold, letter, variants);
   const restored = stored && applied === stored ? stored : null;
   const keepsText = useKeepsText(applied, approvalHold, letter, variants.restore, discard);
-  const approval = useLetterApproval(approvalInput(vacancyId, letter, variants, restored));
+  const edited = useEditedDraft(letter, variants, save);
+  const approval = useLetterApproval({
+    ...approvalInput(vacancyId, letter, variants, restored),
+    onTextCleaned: edited.setText,
+  });
   const { saved } = approval;
   const shown = useShownFreshness(vacancyId, saved?.documentId, restored);
   // Правка с опровергнутым числом ждёт пересборки так же, как одобренное письмо.
@@ -323,7 +327,7 @@ export function useVariantApproval(
     // B645: после перезагрузки черновика нет — язык и тон одобренного письма берутся из снимка.
     language: snapshot?.language ?? letter.language,
     tone: snapshot?.tone ?? letter.tone,
-    draft: useEditedDraft(letter, variants, save),
+    draft: edited,
     approval: {
       ...approval,
       saved: stale ? null : saved,

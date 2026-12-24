@@ -1,4 +1,3 @@
-import { residenceForVacancy } from '../../shared/residenceForVacancy';
 import { createHash } from 'node:crypto';
 import type { StoredCandidateDocument } from '../data/candidateStore';
 import type { ResumeDocument, TargetedResumeSlice } from '../domain/resumeStudioTypes';
@@ -14,6 +13,7 @@ import { NO_EDIT_CHOICES, type ResumeEditChoices } from '../../shared/resumeVaca
 import type { VacancyCluster } from '../domain/unifiedVacancy';
 import type { RouteDeps } from './deps';
 import { candidatePlan } from './helpers';
+import { documentForVacancy, readGeneralSnapshot, residenceVacancy, withDigest } from './generalResume';
 import { buildVersionContent, canonicalJson, currentMaster, type CandidateResumeMaster } from './resumeMaster';
 import { readVacancyFitTarget, vacancyFitContext } from './vacancyFitContext';
 
@@ -149,9 +149,8 @@ const candidateVersion = (deps: RouteDeps, candidateId: string, versionId: strin
 /** Существующая механика версий: черновик из мастер-резюме, затем одобрение тем же содержимым. */
 /** B641: город проживания остаётся в резюме, только если вакансия в этом же городе. */
 export function withVacancyResidence<T extends { readonly document: ResumeDocument }>(fitted: T, cluster: Pick<VacancyCluster, 'canonicalLocation' | 'isRemote'>): T {
-  const { contact } = fitted.document;
-  const location = residenceForVacancy(contact.location, { location: cluster.canonicalLocation, isRemote: cluster.isRemote }) ?? null;
-  return location === contact.location ? fitted : { ...fitted, document: { ...fitted.document, contact: { ...contact, location } } };
+  const document = documentForVacancy(fitted.document, residenceVacancy(cluster));
+  return document === fitted.document ? fitted : { ...fitted, document };
 }
 
 function approvedVersion(
@@ -203,6 +202,8 @@ function approvedVersion(
 function snapshotFilePrefix(applicationId: string): string {
   return SNAPSHOT_PREFIX + applicationId + '-';
 }
+
+const masterFilePrefix = (applicationId: string): string => snapshotFilePrefix(applicationId) + 'master-';
 
 function newest(documents: readonly StoredCandidateDocument[]): StoredCandidateDocument | undefined {
   return documents.reduce<StoredCandidateDocument | undefined>(
@@ -265,7 +266,7 @@ function masterPlan(applicationId: string, master: CandidateResumeMaster, approv
   return {
     kind: 'master',
     versionId: null,
-    fileName: snapshotFilePrefix(applicationId) + 'master-' + revisionKey + '.json',
+    fileName: masterFilePrefix(applicationId) + revisionKey + '.json',
     snapshotAt: approvedAt,
     content: { resumeVersionId: null, sourceMasterRevision: master.revision, title: 'Общее резюме', snapshot: { document } },
   };
@@ -304,10 +305,43 @@ export function attachedVersion(deps: RouteDeps, candidateId: string, applicatio
   return { kind: 'targeted', versionId, documentId: linked.id, snapshotAt: linked.createdAt };
 }
 
-/** Одобренный отклик ещё не ушёл, и к нему приложена версия под вакансию: её можно заменить (B785). */
+/** Снимок общего резюме, приложенный к отклику сейчас; приложено другое — `null`. */
+export function attachedGeneral(deps: RouteDeps, candidateId: string, applicationId: string): AttachedResume | null {
+  const documentId = deps.candidateStore.linkedMaterialId(candidateId, applicationId, 'resume');
+  const document = documentId ? deps.candidateStore.getDocument(candidateId, documentId) : null;
+  if (!document?.fileName.startsWith(masterFilePrefix(applicationId))) return null;
+  return { kind: 'master', versionId: null, documentId: document.id, snapshotAt: document.createdAt };
+}
+
+/**
+ * B953: приложения до этой правки читают резюме по `versionId`, а без него берут текущее из профиля.
+ * У общего резюме это id снимка: маршрут версий отдаёт по нему одобренный текст.
+ */
+export function resumeForApp<T extends AttachedResume | null>(resume: T): T {
+  return resume?.kind === 'master' ? { ...resume, versionId: resume.documentId } : resume;
+}
+
+/** Файл, который кандидат приложил сам: снимок его не заменяет. */
+function hasOwnFile(deps: RouteDeps, candidateId: string, applicationId: string): boolean {
+  const documentId = deps.candidateStore.linkedMaterialId(candidateId, applicationId, 'resume');
+  const document = documentId ? deps.candidateStore.getDocument(candidateId, documentId) : null;
+  return Boolean(document && !document.fileName.startsWith(snapshotFilePrefix(applicationId)));
+}
+
+/** Одобренный отклик ещё не ушёл: снимок резюме можно заменить, а потерянный — приложить (B785). */
 export function canReplaceResume(deps: RouteDeps, candidateId: string, applicationId: string): boolean {
   const application = deps.candidateStore.getApplication(candidateId, applicationId);
-  return Boolean(application && !wasSent(application) && attachedVersion(deps, candidateId, applicationId));
+  return Boolean(application && !wasSent(application) && !hasOwnFile(deps, candidateId, applicationId));
+}
+
+/** «Одобрить резюме» для общего: прикладывает ровно показанный текст; профиль уже другой — `null`. */
+export function attachShownGeneral(deps: RouteDeps, candidateId: string, applicationId: string, cluster: VacancyCluster, digest: string): AttachedResume | null {
+  if (!canReplaceResume(deps, candidateId, applicationId)) return null;
+  const master = currentMaster(deps, candidateId);
+  const shown = documentForVacancy(master.document, residenceVacancy(cluster));
+  if (!hasAttachableResume(shown) || withDigest(shown).digest !== digest) return null;
+  const approvedAt = new Date().toISOString();
+  return saveSnapshot(deps, candidateId, masterPlan(applicationId, master, approvedAt, cluster), { applicationId, cluster, approvedAt });
 }
 
 /** «Одобрить резюме»: прикладывает ровно показанную версию этой вакансии; нельзя — `null`. */
@@ -378,8 +412,12 @@ export function attachApprovedResume(deps: RouteDeps, candidateId: string, input
   try {
     const linked = linkedSnapshot(deps, candidateId, applicationId);
     const plan = planSnapshot(deps, candidateId, applicationId, cluster, approvedAt, master, input.choices ?? NO_EDIT_CHOICES, input.resumeKind);
-    if (linked?.fileName === plan.fileName) {
-      return { kind: plan.kind, versionId: plan.versionId, documentId: linked.id, snapshotAt: plan.kind === 'master' ? linked.createdAt : plan.snapshotAt };
+    if (plan.kind === 'master') {
+      // Одобрено письмо, а не новое резюме: прежний снимок меняет только «Одобрить резюме».
+      const kept = attachedGeneral(deps, candidateId, applicationId);
+      if (kept && readGeneralSnapshot(deps, candidateId, kept.documentId)) return kept;
+    } else if (linked?.fileName === plan.fileName) {
+      return { kind: plan.kind, versionId: plan.versionId, documentId: linked.id, snapshotAt: plan.snapshotAt };
     }
     return saveSnapshot(deps, candidateId, plan, { applicationId, cluster, approvedAt });
   } catch (error) {

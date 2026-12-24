@@ -1,10 +1,11 @@
 import {
+  AUTO_APPLY_MANDATES,
   CAPABILITY_CONSENT_CURRENT_VERSION,
   MANUAL_APPLY_MANDATES,
 } from '../../src/features/legal/capabilityConsents';
 import type { SqliteCapabilityConsentStore } from '../auth/capabilityConsentStore';
 
-/** Действующая версия поручения (B922): только она разрешает отправку без нажатия на каждую вакансию. */
+/** Действующая версия поручения: её принимают сейчас. */
 export const APPLY_MANDATE_VERSION = CAPABILITY_CONSENT_CURRENT_VERSION.actions_on_behalf;
 
 /** Первая версия, разрешившая отклик: на неё ссылается журнал, когда поручение отозвали до исхода. */
@@ -28,9 +29,11 @@ export function hasApplyMandate(store: ConsentVersions, candidateId: string): bo
   return acceptedMandate(store, candidateId) !== null;
 }
 
-/** B922: отправка без нажатия — только по действующей версии: прежние говорят «по моей команде». */
+/** B922: отправка без нажатия — с v1.2: прежние говорят «по моей команде». */
 export function hasAutoApplyMandate(store: ConsentVersions, candidateId: string): boolean {
-  return store?.hasConsentVersion(candidateId, 'actions_on_behalf', APPLY_MANDATE_VERSION) ?? false;
+  return AUTO_APPLY_MANDATES.some(
+    (version) => store?.hasConsentVersion(candidateId, 'actions_on_behalf', version) ?? false,
+  );
 }
 
 /**

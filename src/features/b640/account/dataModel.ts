@@ -3,6 +3,8 @@ import {
   CAPABILITY_CONSENT_CURRENT_VERSION,
   type CandidateCapability,
   DEFAULT_ON_CAPABILITIES,
+  isOlderConsent,
+  strongestConsent,
 } from '../../legal/capabilityConsents';
 
 export interface ConsentRow {
@@ -76,8 +78,21 @@ export function grantedVersions(
     ),
     ...consents
       .filter((item) => item.revokedAt === null)
-      .map((item) => [item.capability, item.versionId]),
+      .map(({ capability }) => [
+        capability,
+        strongestConsent(
+          consents.filter((item) => item.capability === capability && item.revokedAt === null),
+        )!.versionId,
+      ]),
   ]);
+}
+
+/** Действует прежняя редакция: новую можно принять не отзывая. */
+export function canRenewConsent(
+  capability: CandidateCapability,
+  versionId: string | undefined,
+): boolean {
+  return versionId !== undefined && isOlderConsent(capability, versionId);
 }
 
 /** Сколько согласий включено на n05; то же число показывает n00. */

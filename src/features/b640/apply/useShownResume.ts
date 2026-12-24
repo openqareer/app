@@ -1,28 +1,101 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { isTauriEnvironment } from '../../../services/desktop/desktopBridge';
+import { CoachApiError } from '../../coach/apiClient';
 import {
+  APPROVED_RESUME_MISSING,
   attachLetterResume,
   prepareVacancyLetterResume,
+  readGeneralResume,
   type ApprovedVacancyLetterResult,
+  type ShownResumeChoice,
 } from '../../vacancies/vacancyLetterApi';
+import { PROFILE_CHANGED } from '../profile/profileChanged';
 import { useAsync } from '../responses/data/useAsync';
 import { readAtsAttempt } from './ats/atsDesktop';
 
 type Approved = ApprovedVacancyLetterResult;
 type Resume = Approved['resume'];
 
-/** Свежая версия уже одобренного отклика; нажатие на сайте уже было или собрать не вышло — `null`. */
-export async function freshVersion(vacancyId: string, resume: Resume): Promise<string | null> {
-  if (resume?.kind !== 'targeted' || !resume.versionId) return null;
+interface CheckedResume {
+  /** Чем приложенное резюме отличается от другого: версия или текст общего; не прочиталось — `null`. */
+  readonly attachedId: string | null;
+  /** Резюме на шаге «Резюме»; `null` — собирается заново из профиля. */
+  readonly shown: Resume;
+  readonly shownId: string | null;
+  /** Без нового одобрения отклик не уходит. */
+  readonly changed: boolean;
+}
+
+const idOf = (choice: ShownResumeChoice | null): string | null =>
+  choice === null ? null : 'versionId' in choice ? choice.versionId : choice.digest;
+
+const same = (resume: Resume, id: string | null): CheckedResume => ({
+  attachedId: id,
+  shown: resume,
+  shownId: id,
+  changed: false,
+});
+
+const REAPPROVE: CheckedResume = { attachedId: null, shown: null, shownId: null, changed: true };
+
+/** Нажатие на сайте уже было: резюме отклика больше не меняется. */
+async function wasPressed(vacancyId: string): Promise<boolean> {
+  const attempt = isTauriEnvironment() ? await readAtsAttempt(vacancyId) : null;
+  return Boolean(attempt && attempt.result !== 'failed');
+}
+
+async function checkVersion(vacancyId: string, resume: Resume): Promise<CheckedResume> {
+  const attachedId = resume?.versionId ?? null;
+  if (!resume || !attachedId || (await wasPressed(vacancyId))) return same(resume, attachedId);
+  const { replaceable, versionId } = await prepareVacancyLetterResume(vacancyId);
+  if (!replaceable || !versionId || versionId === attachedId) return same(resume, attachedId);
+  return { attachedId, shown: { ...resume, versionId }, shownId: versionId, changed: true };
+}
+
+/** Одобренного снимка нет: он не заменяется текущим резюме, кандидат одобряет его заново. */
+async function checkMissing(vacancyId: string, resume: Resume): Promise<CheckedResume> {
+  if (await wasPressed(vacancyId)) return same(resume, null);
+  const { ready, replaceable } = await prepareVacancyLetterResume(vacancyId);
+  return ready && replaceable ? REAPPROVE : same(resume, null);
+}
+
+async function checkGeneral(vacancyId: string, resume: Resume): Promise<CheckedResume> {
   try {
-    const attempt = isTauriEnvironment() ? await readAtsAttempt(vacancyId) : null;
-    if (attempt && attempt.result !== 'failed') return null;
-    const prepared = await prepareVacancyLetterResume(vacancyId);
-    return prepared.replaceable ? (prepared.versionId ?? null) : null;
-  } catch {
-    // Уйдёт ровно то резюме, которое одобрено.
-    return null;
+    const { digest, changed } = await readGeneralResume(vacancyId, 'approved');
+    if (!changed || (await wasPressed(vacancyId))) return same(resume, digest);
+    return { ...REAPPROVE, attachedId: digest };
+  } catch (reason) {
+    if (reason instanceof CoachApiError && reason.code === APPROVED_RESUME_MISSING)
+      return checkMissing(vacancyId, resume);
+    throw reason;
   }
+}
+
+async function check(vacancyId: string, resume: Resume): Promise<CheckedResume> {
+  try {
+    if (!resume) return await checkMissing(vacancyId, null);
+    return await (resume.kind === 'master' ? checkGeneral : checkVersion)(vacancyId, resume);
+  } catch {
+    // Уйдёт ровно то резюме, которое одобрено; не прочитается и тогда — отклик не уйдёт.
+    return same(resume, resume?.versionId ?? null);
+  }
+}
+
+/** Пусто — проверять нечего: письмо не одобрено или приложен файл самого кандидата. */
+function checkKey(vacancyId: string, approved: Approved | null, attached: Resume): string {
+  if (!approved || attached?.kind === 'general') return '';
+  return [vacancyId, approved.documentId, attached?.documentId, attached?.versionId].join(':');
+}
+
+/** Профиль изменился при открытом экране: приложенное резюме сверяется заново. */
+function useRecheck(): readonly [number, () => void] {
+  const [round, setRound] = useState(0);
+  const recheck = useCallback(() => setRound((value) => value + 1), []);
+  useEffect(() => {
+    window.addEventListener(PROFILE_CHANGED, recheck);
+    return () => window.removeEventListener(PROFILE_CHANGED, recheck);
+  }, [recheck]);
+  return [round, recheck];
 }
 
 export interface ShownResume {
@@ -31,11 +104,11 @@ export interface ShownResume {
   /** Резюме на шаге «Резюме»: приложенное или собранное заново и ещё не одобренное. */
   readonly shown: Resume;
   readonly gate: 'open' | 'checking' | 'changed';
-  /** Одобрить показанную версию. */
-  readonly approve: (versionId: string | null) => Promise<void>;
+  /** Одобрить показанное резюме. */
+  readonly approve: (choice: ShownResumeChoice | null) => Promise<void>;
 }
 
-/** Кандидат одобряет ту версию, которую видит; уходит только она (B785). */
+/** Кандидат одобряет то резюме, которое видит; уходит только оно (B785, B922). */
 export function useShownResume(vacancyId: string, approved: Approved | null): ShownResume {
   const [replaced, setReplaced] = useState<{ readonly of: string; readonly resume: Resume } | null>(
     null,
@@ -43,29 +116,30 @@ export function useShownResume(vacancyId: string, approved: Approved | null): Sh
   const [seen, setSeen] = useState<string | null>(null);
   const attached =
     approved && replaced?.of === approved.documentId ? replaced.resume : (approved?.resume ?? null);
-  const key = attached?.kind === 'targeted' ? `${vacancyId}:${attached.versionId ?? ''}` : '';
+  const [round, recheck] = useRecheck();
+  const base = checkKey(vacancyId, approved, attached);
+  const key = base && `${base}:${round}`;
   const load = useCallback(
-    async () => ({ key, fresh: key ? await freshVersion(vacancyId, attached) : null }),
-    // `key` меняется вместе с приложенной версией.
+    async () => ({ key, checked: key ? await check(vacancyId, attached) : null }),
+    // `key` меняется вместе с приложенным резюме.
     [vacancyId, key],
   );
   const { state } = useAsync(load, '');
   const checking = key !== '' && state.data?.key !== key;
-  const fresh = checking ? null : (state.data?.fresh ?? null);
-  const shown = useMemo(
-    () => (attached && fresh ? { ...attached, versionId: fresh } : attached),
-    [attached, fresh],
-  );
-  const changed =
-    key !== '' &&
-    Boolean(shown?.versionId) &&
-    (shown?.versionId !== attached?.versionId || (seen !== null && seen !== shown?.versionId));
-  const approve = async (versionId: string | null) => {
-    if (approved && versionId && versionId !== attached?.versionId) {
-      const resume = await attachLetterResume(vacancyId, versionId);
+  const checked = checking ? null : (state.data?.checked ?? null);
+  const shown = useMemo(() => (checked ? checked.shown : attached), [checked, attached]);
+  const isUnseen = seen !== null && Boolean(checked?.shownId) && seen !== checked?.shownId;
+  const changed = Boolean(checked?.changed) || isUnseen;
+  const approve = async (choice: ShownResumeChoice | null) => {
+    const id = idOf(choice);
+    if (approved && checked && choice && id !== checked.attachedId) {
+      const resume = await attachLetterResume(vacancyId, choice);
       setReplaced({ of: approved.documentId, resume });
+    } else if (checked?.changed) {
+      // Профиль вернулся к одобренному тексту: прикладывать нечего.
+      recheck();
     }
-    setSeen(versionId);
+    setSeen(id);
   };
   return { attached, shown, gate: checking ? 'checking' : changed ? 'changed' : 'open', approve };
 }

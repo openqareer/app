@@ -44,7 +44,13 @@ import type {
   VacancySourceConfig,
 } from '../domain/unifiedVacancy';
 import { confirmsLiveness, isConfirmingPlatform, sourceKind } from './poolLiveness';
-import { checkUnseenLinks, UnseenLinkWalk, type UnseenLinkReport } from './unseenLinkCheck';
+import { sharedGoneStore } from './platforms/goneStore';
+import {
+  checkUnseenLinks,
+  linkCheckSourceIds,
+  UnseenLinkWalk,
+  type UnseenLinkReport,
+} from './unseenLinkCheck';
 import {
   calculateSourceAuthenticity,
   clusterVacancies,
@@ -144,6 +150,8 @@ import {
   pickWave,
   type ChannelTier,
 } from './syncWave';
+import { countsMayBeStale, emptyReading, noteEmptyReading } from './emptyReading';
+import { tallyStaleReasons, type StaleTally } from './staleReasons';
 import {
   WorkdayDescriptionBackfill,
   type WorkdayDescriptionPool,
@@ -176,6 +184,8 @@ export interface SourceReading {
    * не показывает — они снимаются. Только вместе с `partial: true`.
    */
   readonly dropObservedBefore?: string;
+  /** Чтение пропустили мы сами (предохранитель): о площадке оно не говорит ничего. */
+  readonly skipped?: boolean;
 }
 
 export type SourceFetcher = (
@@ -252,6 +262,12 @@ export interface SourceSyncOutcome {
   /** A full reading that would have wiped most of the slice and was merged instead. */
   readonly replaceRefused?: ReplaceRefusal;
 }
+
+/** Что показала площадка и отказано ли в замене среза — для признака «чтение пустое». */
+const emptyOf = (fetched: readonly unknown[], written: { readonly replaceRefused?: unknown }) => ({
+  read: fetched.length,
+  refused: written.replaceRefused !== undefined,
+});
 
 export interface ReplaceRefusal {
   readonly existing: number;
@@ -448,6 +464,8 @@ export interface SyncTickStats {
   readonly time: TickChannelTime;
   /** B886: сколько источников ещё ждут разового перечитывания; без него поля нет. */
   readonly rereadsLeft?: number;
+  /** B911: почему давно не читанные источники не взяты в этот такт. */
+  readonly stale?: StaleTally;
 }
 
 /**
@@ -632,6 +650,7 @@ export class MultiSourceVacancyEngine {
     time: emptyTickTime(),
   };
   private tickTime = emptyTickTime();
+  private readonly skippedReadings = new Set<string>();
   private readonly laneAbortMs: number;
   private readonly signal?: AbortSignal;
   private readonly stopReadingGraceMs: number;
@@ -676,7 +695,7 @@ export class MultiSourceVacancyEngine {
    */
   private readonly linkProbe?: LinkProbe;
   private readonly linkedinProbe?: LinkedinLivenessProbe;
-  private readonly unseenWalk = new UnseenLinkWalk();
+  private readonly unseenWalk = new UnseenLinkWalk(undefined, undefined, sharedGoneStore);
   private readonly descriptionLoader?: VacancyDescriptionLoader;
   private readonly descriptionLoads = new Map<string, Promise<VacancyDescriptionLoadResult>>();
   private readonly workdayDetailFetch?: WorkdayDetailFetch;
@@ -821,7 +840,8 @@ export class MultiSourceVacancyEngine {
       // expire, so the admin kept showing 41 271 for an empty slice
       // (2026-11-03). One indexed point count per such source, not per start.
       delete source.countsPending;
-      if (state.lastStatus !== 'healthy' && state.itemsFoundTotal > 0) this.recountSlice(source);
+      // B886: пустых чтений бывают сотни, а запусков 2–3 в час: их числа уже посчитаны.
+      if (countsMayBeStale(state) && state.itemsFoundTotal > 0) this.recountSlice(source);
       source.syncRequestedAt = state.syncRequestedAt;
       source.syncStartedAt = state.syncStartedAt;
       if (state.observations) {
@@ -907,7 +927,7 @@ export class MultiSourceVacancyEngine {
     const oldestPublishedAt = new Date(
       nowMs - MAX_VACANCY_AGE_DAYS * 24 * 60 * 60 * 1000,
     ).toISOString();
-    this.pool.prune(Array.from(this.sources.keys()), oldestPublishedAt);
+    this.pool.prune(Array.from(this.sources.keys()));
     this.pruneClusters(oldestPublishedAt);
   }
 
@@ -1694,6 +1714,7 @@ export class MultiSourceVacancyEngine {
       ...textFillPerTick(process.env.OPENQAREER_TEXT_FILL_PER_TICK),
       // B891: списочные запросы Oracle включаются отдельно: сначала малая пачка, потом до 50.
       ...textBulkSize(process.env.OPENQAREER_TEXT_BULK),
+      ...textConfirmPerTurn(process.env.OPENQAREER_TEXT_CONFIRM_PER_TURN),
       ...(this.workdayDetailFetch ? { fetchDetail: this.workdayDetailFetch } : {}),
     });
   }
@@ -2315,6 +2336,8 @@ export class MultiSourceVacancyEngine {
     const fetched: UnifiedVacancy[] = Array.isArray(reading) ? reading : reading.vacancies;
     const partial = Array.isArray(reading) ? false : reading.partial;
     const dropObservedBefore = Array.isArray(reading) ? undefined : reading.dropObservedBefore;
+    if (!Array.isArray(reading) && reading.skipped) this.skippedReadings.add(source.id);
+    else this.skippedReadings.delete(source.id);
     // B934: запись в буфер короткая, поэтому идёт и при остановке — прочитанное не теряется.
     if (viaBuffer && !dropObservedBefore && this.queueReading(source, fetched, partial, nowMs)) {
       return {
@@ -2427,7 +2450,8 @@ export class MultiSourceVacancyEngine {
     return {
       commit: () => {
         this.noteReading(source, fetched, readAtMs, result.newItems ?? 0);
-        this.settleReading(source, written.slice, readAtMs, !written.partial);
+        const unread = emptyOf(fetched, written);
+        this.settleReading(source, written.slice, readAtMs, !written.partial, unread);
       },
       finish: async () => {
         this.countReading(source, readAtMs, written);
@@ -2562,7 +2586,8 @@ export class MultiSourceVacancyEngine {
     const written = await this.writeReading(source, fetched, readingPartial, dropObservedBefore);
     // The clock of the run, so the next due check measures the same instant
     // the scheduler used rather than drifting against wall time.
-    this.settleReading(source, written.slice, nowMs, !written.partial);
+    const unread = this.skippedReadings.has(source.id) ? undefined : emptyOf(fetched, written);
+    this.settleReading(source, written.slice, nowMs, !written.partial, unread);
     this.countReading(source, nowMs, written);
     await this.finishReading(source, fetched, written, nowMs);
     const { freshFetched, replaceRefused } = written;
@@ -2659,15 +2684,19 @@ export class MultiSourceVacancyEngine {
     slice: { readonly total: number; readonly active: number },
     nowMs: number,
     complete: boolean,
+    unread?: { readonly read: number; readonly refused: boolean },
   ): void {
+    const empty = unread ? emptyReading({ ...unread, open: slice.active }) : false;
     source.lastSyncAt = new Date(nowMs).toISOString();
-    source.lastStatus = 'healthy';
-    source.lastErrorMessage = undefined;
+    source.lastStatus = empty ? 'degraded' : 'healthy';
+    source.lastErrorMessage = empty
+      ? noteEmptyReading(source.id, source.lastErrorMessage, slice.active)
+      : undefined;
     // Счётчик называет размер среза, а не размер одного чтения: после
     // частичного прохода «найдено 1 464» при 36 376 в пуле было бы неправдой.
     source.itemsFoundTotal = slice.total;
     source.itemsActiveTotal = slice.active;
-    this.persistSourceState(source, complete);
+    this.persistSourceState(source, complete && !empty);
   }
 
   private recordReading(source: VacancySourceConfig, nowMs: number, counts: ReadingCounts): void {
@@ -3044,9 +3073,7 @@ export class MultiSourceVacancyEngine {
   public async probeUnseenEmployerLinks(nowMs: number = Date.now()): Promise<UnseenLinkReport> {
     const empty = { checked: 0, gone: 0, open: 0, unknown: 0 };
     if (!this.linkProbe || this.signal?.aborted) return empty;
-    const sourceIds = [...this.sources.values()]
-      .filter((source) => source.enabled && confirmsLiveness(source.id))
-      .map((source) => source.id);
+    const sourceIds = linkCheckSourceIds(this.sources.values());
     const checked = await this.unlessStopped(
       checkUnseenLinks(
         this.pool,
@@ -3098,7 +3125,8 @@ export class MultiSourceVacancyEngine {
     // 3,6 с. Сначала порядок по давности проверки, потом счёт до первой
     // площадки с записями, с уступкой потоку каждые LIVENESS_COUNT_CHUNK.
     const ordered = [...this.sources.values()]
-      .filter((source) => source.enabled)
+      // B886: площадки снимают только двумя ответами своей проверки (unseenLinkCheck).
+      .filter((source) => source.enabled && !isConfirmingPlatform(source.id))
       .sort(
         (left, right) =>
           (this.linkCheckedAt.get(left.id) ?? 0) - (this.linkCheckedAt.get(right.id) ?? 0),
@@ -3164,6 +3192,7 @@ export class MultiSourceVacancyEngine {
    */
   public async syncDue(nowMs: number = Date.now()): Promise<SourceSyncOutcome[]> {
     const { companyLane, live, rechecks, rereadsLeft } = this.pickDueSources(nowMs);
+    const stale = this.staleReasons(nowMs, [...companyLane, ...live, ...rechecks]);
     const tickStartedAt = Date.now();
     const pastDeadline = (): boolean => Date.now() - tickStartedAt >= this.laneStartBudgetMs;
     const [lane, rest] = await Promise.all([
@@ -3189,6 +3218,7 @@ export class MultiSourceVacancyEngine {
       durationMs: Date.now() - tickStartedAt,
       time: this.tickTime,
       ...(rereadsLeft === undefined ? {} : { rereadsLeft }),
+      stale,
     };
     this.tickTime = emptyTickTime();
     this.readingDay?.flush(Date.now());
@@ -3255,6 +3285,29 @@ export class MultiSourceVacancyEngine {
       rechecks,
       ...(rereadsLeft === undefined ? {} : { rereadsLeft }),
     };
+  }
+
+  /** B911: причины в том же порядке, в каком их проверяет выбор такта. */
+  private staleReasons(nowMs: number, taken: readonly VacancySourceConfig[]): StaleTally {
+    const picked = new Set(taken.map(({ id }) => id));
+    return tallyStaleReasons(this.sources.values(), nowMs, [
+      ['picked', ({ id }) => picked.has(id)],
+      ['needsQuery', (source) => Boolean(source.requiresQuery)],
+      ['notDue', (source) => !this.isDue(source, nowMs)],
+      ['readByBoard', ({ id }) => this.isReadByBoard(id)],
+      ['dead', ({ id }) => isPausedSource(this.healthOf(id, nowMs))],
+      ['held', (source) => this.holdSource(source)],
+      ['buffer', (source) => this.bufferHolds(source)],
+      ['unresolved', (source) => this.restsUnresolved(source, nowMs)],
+      ['running', ({ id }) => this.running.has(id)],
+      ['hostPaused', (source) => (this.hostPausedUntil.get(sourceHost(source)) ?? 0) > nowMs],
+      [
+        'hostResting',
+        (source) => this.sourceQueue && this.laneSeats.isResting(sourceHost(source), nowMs),
+      ],
+      ['waitsCompanyLane', (source) => tierOf(source) === 1],
+      ['waitsLiveWave', () => true],
+    ]);
   }
 
   /** B934: источник с непринятым срезом занят; при полном буфере новые опросы ждут. */
@@ -3734,6 +3787,12 @@ function textFetchOptions(
         maxInFlight: TEXT_FETCH_MAX_IN_FLIGHT,
       }
     : { loopStallMs: () => recentEventLoopStallMs(30_000) };
+}
+
+/** B911: проверок пропавших из пачки за ход доски; пусто или не 0–50 — 25, ноль выключает. */
+export function textConfirmPerTurn(raw: string | undefined): { confirmPerTurn: number } {
+  const value = /^\d{1,2}$/u.test(raw ?? '') ? Number(raw) : NaN;
+  return { confirmPerTurn: value <= 50 ? value : 25 };
 }
 
 /** B891: размер пачки списочного запроса (2–50); иное значение — по одной карточке. */

@@ -124,7 +124,8 @@ export function responseNextStep(input: FaceInput): ResponseNextStep {
   if (needsResend(input)) return { text: 'Повторить отклик', yours: true };
   const urgency = input.followUp?.urgency;
   if (urgency === 'due') return { text: `${companyReminderStep()} сегодня`, yours: true };
-  if (urgency === 'overdue' || urgency === 'stale') {
+  if (urgency === 'stale' && input.stage === 'applied') return { text: 'Без ответа', yours: false };
+  if (urgency === 'overdue') {
     return { text: withDate(`${companyReminderStep()}, срок был`, due), yours: true };
   }
   if (input.stage === 'interview') return interviewStep(input, due);

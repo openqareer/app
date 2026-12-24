@@ -132,6 +132,12 @@ describe('автоотклики приложению', () => {
     });
   });
 
+  it('принявшему v1.2 автоотклики выдаются и после выхода v1.3', async () => {
+    const h = await setup({ mandate: 'actions_on_behalf-v1.2', usernames: ['*'] });
+    h.approve();
+    expect((await h.claim()).task).not.toBeNull();
+  });
+
   it.each([
     ['поручения нет', true, { mandate: false }, 'apply_mandate_required'],
     ['поручение прежнее', true, { mandate: 'actions_on_behalf-v1.1' }, 'apply_mandate_required'],

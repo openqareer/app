@@ -48,6 +48,8 @@ export const candidateWorkspaceSchema = z
     placeholder: z.literal(true).optional(),
     todayDecisionSelection: todayDecisionSelectionSchema.optional(),
     todayActionDeferral: todayActionDeferralSchema.optional(),
+    /** B942: карточки «Сегодня», скрытые крестиком; ключ называет событие. */
+    todayDismissed: z.array(z.string().max(300)).max(200).optional(),
     careerGoal: z.enum(['find-job', 'choose-role', 'positioning', 'market']).optional(),
     resumeText: careerText(200_000),
     resumeSource: z.enum(['pdf', 'linkedin-pdf', 'hh-pdf', 'text']),

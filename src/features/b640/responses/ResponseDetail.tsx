@@ -21,6 +21,7 @@ import { useApplyConsents } from './useApplyConsents';
 import { useSentMessages } from './useSentMessages';
 import { actionPath } from './ResponsesTable';
 import { ChatBlock, hasChatBlock } from './ChatBlock';
+import { DeleteResponse } from './DeleteResponse';
 import { InterviewActions } from './InterviewActions';
 import { useRecordingLine } from './useRecordingLine';
 import {
@@ -280,10 +281,11 @@ function pastInterview(item: ListedResponse): boolean {
 function NextLine({ item }: { readonly item: ListedResponse }) {
   const past = pastInterview(item);
   const recording = useRecordingLine(item.application.id, past);
-  if (!past && item.application.stage === 'applied' && !item.row.yours && !item.row.remind) {
+  const silent = item.application.followUp?.urgency === 'stale';
+  if (!past && item.application.stage === 'applied' && !silent && !item.row.yours && !item.row.remind) {
     return (
       <p>
-        {t('Ждём ответа «{company}». Если компания промолчит 5 дней, подготовим письмо-напоминание.', { company: item.row.company })}
+        {t('Ждём ответа «{company}».', { company: item.row.company })}
       </p>
     );
   }
@@ -321,6 +323,8 @@ export interface ResponseDetailProps {
   readonly titleId: string;
   /** Отклик изменился на сервере: обновить строку списка. */
   readonly onChanged: (next: ApplicationView) => void;
+  /** B943: кандидат удалил ручную запись — убрать строку из списка. */
+  readonly onDeleted: (applicationId: string) => void;
   /** Меняется, когда приложение прочитало чат отклика заново. */
   readonly chatStamp?: string;
   readonly onChatSeen?: (applicationId: string) => void;
@@ -438,6 +442,7 @@ export function ResponseDetail(props: ResponseDetailProps) {
       {application.vacancy?.company ? (
         <ResponseHiring company={application.vacancy.company} />
       ) : null}
+      <DeleteResponse application={application} onDeleted={props.onDeleted} />
     </>
   );
 }

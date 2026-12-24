@@ -2248,28 +2248,18 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     return Number(result.changes) === 1;
   }
 
-  prune(knownSourceIds: readonly string[], oldestPublishedAt: string): void {
+  prune(knownSourceIds: readonly string[]): void {
     // Пустой или неполный список значит «источники не загрузились», а не
     // «всё чужое»: чистка неизвестных тогда пропускается (инцидент 12.11).
-    const report = prunePoolInBatches(
-      this.database,
-      knownSourceIds,
-      oldestPublishedAt,
-      this.pruneLimits(),
-    );
+    const report = prunePoolInBatches(this.database, knownSourceIds, this.pruneLimits());
     this.onWrite?.({ kind: 'prune', ...report });
   }
 
   /** То же, что `prune`, но отпускает цикл событий между транзакциями (B649-2). */
-  async pruneAsync(
-    knownSourceIds: readonly string[],
-    oldestPublishedAt: string,
-    control?: PruneControl,
-  ): Promise<void> {
+  async pruneAsync(knownSourceIds: readonly string[], control?: PruneControl): Promise<void> {
     const report = await prunePoolInBatchesAsync(
       this.database,
       knownSourceIds,
-      oldestPublishedAt,
       this.pruneLimits(),
       control,
     );

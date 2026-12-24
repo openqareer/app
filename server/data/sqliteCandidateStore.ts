@@ -643,11 +643,13 @@ export class SqliteCandidateStore implements CandidateStore {
   declare recordVacancyApplication: ApplicationTrackerMethods['recordVacancyApplication'];
   declare listApplications: ApplicationTrackerMethods['listApplications'];
   declare getApplication: ApplicationTrackerMethods['getApplication'];
+  declare deleteApplication: ApplicationTrackerMethods['deleteApplication'];
   declare findSentApplication: ApplicationTrackerMethods['findSentApplication'];
   declare createApplication: ApplicationTrackerMethods['createApplication'];
   declare patchApplication: ApplicationTrackerMethods['patchApplication'];
   declare restoreApplication: ApplicationTrackerMethods['restoreApplication'];
   declare archiveClosedVacancy: ApplicationTrackerMethods['archiveClosedVacancy'];
+  declare archiveSilentApplication: ApplicationTrackerMethods['archiveSilentApplication'];
   declare recordApplicationEvent: ApplicationTrackerMethods['recordApplicationEvent'];
   declare applicationFunnel: ApplicationTrackerMethods['applicationFunnel'];
   declare linkApplicationMaterial: ApplicationTrackerMethods['linkApplicationMaterial'];

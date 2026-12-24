@@ -5,6 +5,7 @@ import { Button, ResultLine, StatusLine } from '../../kit';
 import type { ApprovedVacancyLetterResult } from '../../../vacancies/vacancyLetterApi';
 import { AutoUnconfirmed, useRepeatAnswer } from '../ats/AtsAgain';
 import { loadAtsFacts, loadAtsResume } from '../ats/atsFacts';
+import type { ShownResume } from '../useShownResume';
 import { settleByHand, takeLinkedinByHand } from '../data/autoApplyApi';
 import { runEasyApplyInSession, type EasyApplyReport } from './easyApplyDesktop';
 import { stopSentWatch, useSentWatch } from './sentWatch';
@@ -100,16 +101,18 @@ export function EasyApplyLine({ state, onOpen }: EasyApplyLineProps) {
 export interface EasyApplyResumeSource {
   readonly vacancyId: string;
   readonly approved: ApprovedVacancyLetterResult['resume'] | null;
+  /** Резюме ещё проверяется или ждёт одобрения: форма LinkedIn без него не заполняется. */
+  readonly gate?: ShownResume['gate'];
 }
 
-/** Одобренное резюме файлом; не собралось — отклик идёт без него, и кабинет скажет, что уйдёт. */
+/** Одобренное резюме файлом; `lost` — не прочиталось, и отклик без него не идёт. */
 async function approvedFile({ vacancyId, approved }: EasyApplyResumeSource) {
   if (!approved) return null;
   try {
     const { fullName } = await loadAtsFacts();
     return await loadAtsResume(vacancyId, approved, fullName ?? '');
   } catch {
-    return null;
+    return 'lost';
   }
 }
 
@@ -138,10 +141,11 @@ async function startByHand(
   source: EasyApplyResumeSource | null,
   { vacancyId, isRepeat }: { readonly vacancyId: string; readonly isRepeat: boolean },
 ): Promise<EasyApplyReport | 'unconfirmed'> {
+  const file = source && (await approvedFile(source));
+  if (file === 'lost') return { outcome: 'failed', failureCode: 'resume_unavailable', missing: 0 };
   const taken = await takeLinkedinByHand(vacancyId, isRepeat);
   if (taken === 'unknown') return 'unconfirmed';
   if (taken === 'running') return { outcome: 'failed', failureCode: 'apply_running', missing: 0 };
-  const file = source && (await approvedFile(source));
   return runEasyApplyInSession(jobId, { ...request, ...(file ? { resume: file } : {}) });
 }
 
@@ -163,16 +167,17 @@ interface FillButtonProps {
   readonly action: 'fill' | 'send';
   readonly primary: boolean;
   readonly busy: boolean;
+  readonly held: boolean;
   readonly onRun: () => void;
 }
 
-function FillButton({ action, primary, busy, onRun }: FillButtonProps) {
+function FillButton({ action, primary, busy, held, onRun }: FillButtonProps) {
   return (
     <Button
       {...(primary || action === 'send' ? { variant: 'primary' as const } : {})}
       icon="out"
       busy={busy}
-      disabled={busy}
+      disabled={busy || held}
       onClick={onRun}
     >
       {action === 'send' ? t('Отправить в LinkedIn') : t('Ответить в LinkedIn')}
@@ -208,7 +213,10 @@ export function useEasyApplyFill(props: EasyApplyFillProps) {
       if (value.failureCode === 'job_closed') onClosed?.();
     };
     // При отправке прикладываем файл, только если кандидат видел его принятым.
-    startByHand(id, { ...payload(), submit }, submit && !attached ? null : resume, { vacancyId: resume.vacancyId, isRepeat: repeat.isRepeat() })
+    startByHand(id, { ...payload(), submit }, submit && !attached ? null : resume, {
+      vacancyId: resume.vacancyId,
+      isRepeat: repeat.isRepeat(),
+    })
       .then(report)
       .catch((reason: unknown) => report(notStarted(reason)));
   }
@@ -217,7 +225,6 @@ export function useEasyApplyFill(props: EasyApplyFillProps) {
     setState({ kind: 'done', outcome: 'sent', text: t('Отклик отправлен в LinkedIn') });
     sent(appliedAt);
   });
-  const busy = state.kind === 'filling' || state.kind === 'sending';
   if (state.kind === 'unconfirmed' && jobId) {
     const again = () => {
       repeat.allow();
@@ -225,14 +232,33 @@ export function useEasyApplyFill(props: EasyApplyFillProps) {
     };
     return { button: null, line: <AutoUnconfirmed host="LinkedIn" onAgain={again} /> };
   }
-  const button = jobId ? (
-    <FillButton action={action} primary={primary} busy={busy} onRun={() => run(jobId, action === 'send')} />
-  ) : null;
-  const line = (
-    <EasyApplyLine
-      state={state}
-      onOpen={(way) => void (jobId && openEasyApplyWindow(way, jobId))}
+  if (!jobId) return { button: null, line: <EasyApplyLine state={state} onOpen={() => undefined} /> };
+  return fillParts({ jobId, state, action, primary, gate: resume.gate, onRun: run });
+}
+
+interface FillParts extends Pick<FillButtonProps, 'action' | 'primary'> {
+  readonly jobId: string;
+  readonly state: EasyApplyState;
+  readonly gate: ShownResume['gate'] | undefined;
+  readonly onRun: (id: string, submit: boolean) => void;
+}
+
+/** Кнопка и строка под ней: пока резюме не одобрено, форму не заполнить. */
+function fillParts({ jobId, state, action, primary, gate, onRun }: FillParts) {
+  const button = (
+    <FillButton
+      action={action}
+      primary={primary}
+      busy={state.kind === 'filling' || state.kind === 'sending'}
+      held={gate === 'changed' || gate === 'checking'}
+      onRun={() => onRun(jobId, action === 'send')}
     />
+  );
+  if (gate === 'changed') {
+    return { button, line: <StatusLine state="err" text={t('Сначала одобрите резюме')} /> };
+  }
+  const line = (
+    <EasyApplyLine state={state} onOpen={(way) => void openEasyApplyWindow(way, jobId)} />
   );
   return { button, line };
 }

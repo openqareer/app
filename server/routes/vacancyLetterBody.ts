@@ -2,6 +2,7 @@ import type { FastifyRequest } from 'fastify';
 import { checkGeneratedTextFacts, type GeneratedTextFactCheck } from '../domain/generatedTextFactGate';
 import { blocksLetter } from '../domain/letterCorrection';
 import { reviewLetterBody, type LetterGateSources } from '../domain/letterModelGate';
+import { withoutResidence } from '../domain/letterResidence';
 import {
   filterUsablePitchFacts,
   type PitchLanguage,
@@ -145,7 +146,9 @@ export async function writeCoverLetterBody(
 ): Promise<WrittenLetterBody> {
   if (!writer) return {};
   const sources = letterGateSources(letter);
-  const review = (body: string): string[] => reviewLetterBody(body, sources).map((violation) => violation.rule);
+  // B946: слова о месте жительства и формате работы убираются, а не отклоняют письмо.
+  const review = (body: string): string[] =>
+    reviewLetterBody(withoutResidence(body), sources).map((violation) => violation.rule);
   const input = writerInput(letter, review);
   if (!hasLetterInput(input)) return {};
   const providerStart = Date.now();
@@ -162,11 +165,12 @@ export async function writeCoverLetterBody(
     totalMs: letter.contextMs + providerMs,
     ...(stage ? { stage } : {}),
   });
-  if (!outcome.body) return { refused: true };
+  const body = withoutResidence(outcome.body ?? '');
+  if (!body) return { refused: true };
   // A writer outside the queue answers here: nothing unchecked reaches the candidate.
-  if (blocksLetter(review(outcome.body))) return { refused: true };
-  const factCheck = { ...checkGeneratedTextFacts(outcome.body, letter.facts), status: 'checked' as const };
-  const language = letterTextLanguage(outcome.body);
+  if (blocksLetter(review(body))) return { refused: true };
+  const factCheck = { ...checkGeneratedTextFacts(body, letter.facts), status: 'checked' as const };
+  const language = letterTextLanguage(body);
   const senderName = letterSignatureName(outcome.senderName, language);
-  return { body: outcome.body, stage: outcome.stage, factCheck, language, ...(senderName ? { senderName } : {}) };
+  return { body, stage: outcome.stage, factCheck, language, ...(senderName ? { senderName } : {}) };
 }

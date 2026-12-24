@@ -68,7 +68,7 @@
       "kind": "professional",
       "question": "Un servicio no responde por la red. ¿Cómo buscas la causa a nivel de Linux y red?",
       "checks": "Base técnica: sin ella las herramientas de alto nivel parecen magia.",
-      "strong": "«Voy por capas. DNS: dig. Puerto accesible: curl y nc. Ruta y pérdidas: traceroute y mtr. En el host: si el proceso escucha el puerto con ss, las reglas del firewall, la carga y si se han agotado los descriptores. Si sospecho de la red, tcpdump en ambos extremos para ver dónde se pierde el paquete. En un clúster reviso además las políticas y la configuración del ingress».",
+      "strong": "«Voy por capas. DNS: dig. Puerto accesible: curl y nc. Ruta y pérdidas: traceroute y mtr. En el host: con ss, si el proceso está escuchando en el puerto, las reglas del firewall, la carga y si se han agotado los descriptores. Si sospecho de la red, tcpdump en ambos extremos para ver dónde se pierde el paquete. En un clúster reviso además las políticas y la configuración del ingress».",
       "weak": "«Reinicio el servidor».",
       "topic": "Linux y redes"
     },

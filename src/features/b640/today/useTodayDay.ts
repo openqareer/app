@@ -11,6 +11,7 @@ import {
   TODAY_DECISION_CHANGED,
   getTodayQueueRemainder,
   getTodaySnapshot,
+  keepOpenedQueue,
   recordCandidateVisit,
   type TodaySnapshot,
 } from '../../today/todayApi';
@@ -25,6 +26,8 @@ export interface TodayDay {
   readonly snapshot: TodaySnapshot | null;
   /** Прочитать день не удалось: блок показывает ошибку и «Повторить». */
   readonly failed: boolean;
+  /** Растёт, когда подборка досчиталась: блок вакансий перечитывает строки (B940). */
+  readonly vacanciesRevision: number;
   readonly queueRemainderLoading: boolean;
   readonly queueRemainderFailed: boolean;
   refresh(): Promise<void>;
@@ -33,6 +36,9 @@ export interface TodayDay {
 
 const READ_ATTEMPTS = 3;
 const RETRY_PAUSE_MS = 1_000;
+/** B940: пока подборка считается, день перечитывается сам, но не дольше трёх минут. */
+const RECOUNT_MS = 5_000;
+const MAX_RECOUNT_READS = 36;
 
 function timeZone(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
@@ -129,6 +135,41 @@ function useQueueRemainder(
   return { loading, failed, load };
 }
 
+const isRecounting = (snapshot: TodaySnapshot | null): boolean =>
+  Boolean(snapshot?.vacanciesPending || snapshot?.vacanciesRefreshing);
+
+/** Подборка досчиталась — новое число; до этого день перечитывается без ошибок на экране. */
+function useRecount(snapshot: TodaySnapshot | null, setSnapshot: SetSnapshot): number {
+  const [revision, setRevision] = useState(0);
+  const wasRecounting = useRef(false);
+  // Готовый день мог принести и не этот опрос, а перечитывание после действия человека.
+  useEffect(() => {
+    const recounting = isRecounting(snapshot);
+    if (wasRecounting.current && !recounting) setRevision((value) => value + 1);
+    wasRecounting.current = recounting;
+  }, [snapshot]);
+  useEffect(() => {
+    // Новый день на экране (действие человека) отменяет чтение, начатое до него.
+    if (!isRecounting(snapshot)) return undefined;
+    const controller = new AbortController();
+    const { signal } = controller;
+    const follow = async () => {
+      for (let read = 0; read < MAX_RECOUNT_READS; read += 1) {
+        await pause(RECOUNT_MS, signal);
+        if (signal.aborted) return;
+        const next = await readDay(signal).catch(() => null);
+        if (signal.aborted) return;
+        if (!next || isRecounting(next)) continue;
+        setSnapshot((shown) => keepOpenedQueue(shown, next));
+        return;
+      }
+    };
+    void follow();
+    return () => controller.abort();
+  }, [snapshot, setSnapshot]);
+  return revision;
+}
+
 export function useTodayDay(): TodayDay {
   const [snapshot, setSnapshot] = useState<TodaySnapshot | null>(null);
   const [failed, setFailed] = useState(false);
@@ -170,11 +211,13 @@ export function useTodayDay(): TodayDay {
   const refresh = useCallback(async () => {
     if (unmounted.current) await load(unmounted.current.signal, false);
   }, [load]);
+  const vacanciesRevision = useRecount(snapshot, setSnapshot);
   const more = useQueueRemainder(snapshot, setSnapshot, refresh);
 
   return {
     snapshot,
     failed,
+    vacanciesRevision,
     queueRemainderLoading: more.loading,
     queueRemainderFailed: more.failed,
     refresh,

@@ -22,6 +22,7 @@ import { resolveRowVacancyCluster } from '../vacancies/poolVacancyCluster';
 import { releaseTariffQuota, requireTariffQuota } from './tariffQuotaGuard';
 import {
   attachApprovedResume,
+  attachShownGeneral,
   attachShownVersion,
   canReplaceResume,
   generalResumeOf,
@@ -29,11 +30,13 @@ import {
   letterResumeState,
   type LetterResumeState,
   prepareLetterResume,
+  resumeForApp,
   ResumeSnapshotError,
 } from './letterApprovalResume';
 import type { ResumeEditChoices } from '../../shared/resumeVacancyEdits';
 import { appliesOnHh } from '../vacancies/applyOnHh';
 import { prepareVacancyLang } from './resumeDefaultLang';
+import { registerGeneralResumeRoutes } from './generalResumeRoutes';
 import { currentMaster } from './resumeMaster';
 import { latestLetterApproval, APPROVED_LETTER_PREFIX, handleReadLetterApproval, handleReadPreviousLetterApproval } from './letterApprovalRead';
 import { letterVacancyTexts, registerLetterDraftRoutes, type LetterDraftDeps } from './letterDraftRoutes';
@@ -72,6 +75,7 @@ import { registerManualApplyRoutes, type ManualApplyService, type QueuedLetterWr
 import type { VacancyCluster } from '../domain/unifiedVacancy';
 import { vacancyDescriptionHash } from '../domain/vacancyRequirements';
 import { labelVacancyRequirement } from '../domain/vacancyRequirementLabel';
+import { pitchWithoutResidence, withoutResidence } from '../domain/letterResidence';
 
 type LetterDeps = ResumeEditDeps & LetterDraftDeps & { readonly autoApplyLetters?: AutoApplyLetters | null };
 
@@ -380,7 +384,7 @@ export async function writeVacancyPitch(
   if (translations.size < toTranslate.length) {
     request.log.warn({ wanted: toTranslate.length, translated: translations.size }, 'letter-result-translation-incomplete');
   }
-  const pitch = letterPitch(context, vacancy, body, written, translations);
+  const pitch = pitchWithoutResidence(letterPitch(context, vacancy, body, written, translations));
   const atsCoverLetter = written.body ?? pitch.atsCoverLetter;
   const templateChecks = checkPitchOutputFacts(pitch, atsCoverLetter, translatedFacts);
   // The letter screen shows emailPitch.body: the model letter has to be there, not only in the ATS field.
@@ -680,16 +684,23 @@ function changedLetterFacts(reply: FastifyReply, request: FastifyRequest) {
   return sendError(reply, request, 409, 'letter_facts_changed', t('Факты профиля изменились. Письмо подготовлено заново: проверьте его и одобрите.'), false);
 }
 
+function cleanedLetter(reply: FastifyReply, request: FastifyRequest, body: string) {
+  return sendError(reply, request, 409, 'letter_text_cleaned', t('Убрали из письма, где вы живёте и как работаете. Проверьте текст и одобрите его.'), false, undefined, { body });
+}
+
 /** Отклик с одобренным письмом, у которого версию резюме ещё можно заменить. */
 function replaceableApplication(deps: RouteDeps, candidateId: string, vacancyId: string): string | null {
   const source = letterFactSource(deps.candidateStore.getSnapshot(candidateId));
   const approval = latestLetterApproval(deps, candidateId, vacancyId, source);
-  return approval?.resume?.kind === 'targeted' && canReplaceResume(deps, candidateId, approval.applicationId)
+  return approval && approval.resume?.kind !== 'general' && canReplaceResume(deps, candidateId, approval.applicationId)
     ? approval.applicationId
     : null;
 }
 
-const shownResumeSchema = z.object({ versionId: z.uuid() });
+const shownResumeSchema = z.union([
+  z.object({ versionId: z.uuid() }),
+  z.object({ digest: z.string().regex(/^[0-9a-f]{64}$/u) }),
+]);
 
 /** «Одобрить резюме» после одобрения письма: к отклику прикладывается показанная версия (B785). */
 const handleAttachLetterResume = async (deps: LetterDeps, request: FastifyRequest, reply: FastifyReply) => {
@@ -705,9 +716,12 @@ const handleAttachLetterResume = async (deps: LetterDeps, request: FastifyReques
   if (refuseWhenSent(deps, request, reply, candidate.id, vacancyId)) return undefined;
   const resume = candidateStore.transaction(() => {
     const applicationId = replaceableApplication(deps, candidate.id, vacancyId);
-    return applicationId ? attachShownVersion(deps, candidate.id, applicationId, cluster, parsed.data.versionId) : null;
+    if (!applicationId) return null;
+    return 'versionId' in parsed.data
+      ? attachShownVersion(deps, candidate.id, applicationId, cluster, parsed.data.versionId)
+      : attachShownGeneral(deps, candidate.id, applicationId, cluster, parsed.data.digest);
   });
-  return resume ? { data: { resume }, meta: { requestId: request.id } } : changedShownResume(reply, request);
+  return resume ? { data: { resume: resumeForApp(resume) }, meta: { requestId: request.id } } : changedShownResume(reply, request);
 };
 
 /** «Подготовить резюме»: повторяет снимок резюме под вакансию до одобрения, письмо не трогает. */
@@ -756,6 +770,9 @@ const handleApproveVacancyLetter = async (deps: LetterDeps, request: FastifyRequ
   }
   const source = letterFactSource(profile);
   const { body, profileHash } = parsed.data;
+  // B946: кандидат одобряет ровно тот текст, что уйдёт, — убранное показываем до одобрения.
+  const cleaned = withoutResidence(body);
+  if (cleaned !== body) return cleaned ? cleanedLetter(reply, request, cleaned) : invalidLetterSnapshot(reply, request);
   const factMark = letterFactMark(source, body, letterVacancyTexts(deps, vacancyId));
   if (profileHash && profileHash !== source.profileHash && factMark.ownNumbers.length > 0) {
     return changedLetterFacts(reply, request);
@@ -777,7 +794,7 @@ const handleApproveVacancyLetter = async (deps: LetterDeps, request: FastifyRequ
   if (!parsed.data.recipient) deps.autoApplyLetters?.approved(candidate.id, vacancyId, body);
   const { application, document, resume } = stored;
   return {
-    data: { applicationId: application.id, documentId: document.id, approvedAt, status: 'approved', sent: false, resume },
+    data: { applicationId: application.id, documentId: document.id, approvedAt, status: 'approved', sent: false, resume: resumeForApp(resume) },
     meta: { requestId: request.id },
   };
 };
@@ -871,6 +888,7 @@ export function registerVacancyPitchRoutes(app: FastifyInstance, deps: RouteDeps
   );
   app.get('/api/v1/candidate/vacancies/:id/letter-approvals/latest', withDeps(editDeps, handleReadLetterApproval));
   app.get('/api/v1/candidate/vacancies/:id/letter-approvals/previous', withDeps(editDeps, handleReadPreviousLetterApproval));
+  registerGeneralResumeRoutes(app, deps);
   app.post(
     '/api/v1/candidate/vacancies/:id/letter-resume',
     { config: { rateLimit: { max: 240, timeWindow: '1 hour' } } },

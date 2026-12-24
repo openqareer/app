@@ -13,7 +13,8 @@ import { t } from '../../../shared/i18n/t';
  *
  * Тексты согласий утверждены владельцем 19.10.2026;
  * actions_on_behalf-v1.1 — 25.11.2026 (B787), v1.2 — отправка без нажатия и галочка в форме
- * работодателя по решению владельца 23.12.2026 (B922). У connection_referrals и intro_broker
+ * работодателя по решению владельца 23.12.2026 (B922), v1.3 — ещё и галочка о политике
+ * конфиденциальности (24.12.2026). У connection_referrals и intro_broker
  * текст — строка утверждённого макета account.html.
  */
 
@@ -45,19 +46,47 @@ export function isCandidateCapability(value: string): value is CandidateCapabili
 export const CAPABILITY_CONSENT_CURRENT_VERSION: Record<CandidateCapability, string> = {
   profile_activity: 'profile_activity-v1.0',
   digital_footprint: 'digital_footprint-v1.2',
-  actions_on_behalf: 'actions_on_behalf-v1.2',
+  actions_on_behalf: 'actions_on_behalf-v1.3',
   connection_referrals: 'connection_referrals-v1.0',
   intro_broker: 'intro_broker-v1.0',
 };
 
+/** Поручения, которые называют согласие с политикой конфиденциальности работодателя. */
+export const POLICY_MANDATES: readonly string[] = [
+  CAPABILITY_CONSENT_CURRENT_VERSION.actions_on_behalf,
+];
+
+/** Поручения, разрешившие отправку без нажатия на каждую вакансию: v1.2 действует и дальше. */
+export const AUTO_APPLY_MANDATES: readonly string[] = [
+  ...POLICY_MANDATES,
+  'actions_on_behalf-v1.2',
+];
+
 /**
- * Поручения, по которым уходит отклик после нажатия кандидата. Установленное приложение знает
- * только v1.1; отправку без нажатия она не разрешает — для неё нужна действующая версия.
+ * Поручения, по которым уходит отклик после нажатия кандидата, от нового к старому. Установленное
+ * раньше приложение знает только прежние; отправку без нажатия v1.1 не разрешает.
  */
 export const MANUAL_APPLY_MANDATES: readonly string[] = [
-  CAPABILITY_CONSENT_CURRENT_VERSION.actions_on_behalf,
+  ...AUTO_APPLY_MANDATES,
   'actions_on_behalf-v1.1',
 ];
+
+/**
+ * Поручение, которое разрешает больше остальных. Раньше установленное приложение знает только
+ * прежние версии: принятая в нём не отменяет более новую, и действуют обе.
+ */
+export function strongestConsent<T extends { readonly versionId: string }>(
+  accepted: readonly T[],
+): T | undefined {
+  const rank = ({ versionId }: T) => {
+    const index = MANUAL_APPLY_MANDATES.indexOf(versionId);
+    return index < 0 ? MANUAL_APPLY_MANDATES.length : index;
+  };
+  return accepted.reduce<T | undefined>(
+    (best, item) => (best && rank(best) < rank(item) ? best : item),
+    undefined,
+  );
+}
 
 export interface CapabilityConsentDocument {
   readonly capability: CandidateCapability;
@@ -93,11 +122,11 @@ export const CAPABILITY_CONSENT_DOCUMENTS: Record<CandidateCapability, Capabilit
     },
     actions_on_behalf: {
       capability: 'actions_on_behalf',
-      versionId: 'actions_on_behalf-v1.2',
+      versionId: 'actions_on_behalf-v1.3',
       title: t('Действия от имени кандидата'),
       items: [
         t('Поручаю OpenQareer направлять от моего имени отклики на hh, LinkedIn и сайтах работодателей: по моей команде, а когда включены автоотклики — по заданным мной правилам, без моего нажатия на каждую вакансию.'),
-        t('Поручаю от моего имени подтверждать согласие на обработку моих данных для рассмотрения отклика и ставить такую обязательную галочку в форме работодателя. Согласия на рассылки, рекламу и передачу данных третьим лицам за меня не даются. Текст согласия сохраняется и доступен мне.'),
+        t('Поручаю от моего имени подтверждать согласие на обработку моих данных для рассмотрения отклика и согласие с политикой конфиденциальности работодателя и ставить такие обязательные галочки в форме работодателя. Согласия на рассылки, рекламу и передачу данных третьим лицам за меня не даются. Текст согласия сохраняется и доступен мне.'),
       ],
     },
     connection_referrals: {
@@ -118,6 +147,15 @@ export const CAPABILITY_CONSENT_DOCUMENTS: Record<CandidateCapability, Capabilit
 const CAPABILITY_CONSENT_HISTORY: readonly CapabilityConsentDocument[] = [
   {
     capability: 'actions_on_behalf',
+    versionId: 'actions_on_behalf-v1.2',
+    title: t('Действия от имени кандидата'),
+    items: [
+      t('Поручаю OpenQareer направлять от моего имени отклики на hh, LinkedIn и сайтах работодателей: по моей команде, а когда включены автоотклики — по заданным мной правилам, без моего нажатия на каждую вакансию.'),
+      t('Поручаю от моего имени подтверждать согласие на обработку моих данных для рассмотрения отклика и ставить такую обязательную галочку в форме работодателя. Согласия на рассылки, рекламу и передачу данных третьим лицам за меня не даются. Текст согласия сохраняется и доступен мне.'),
+    ],
+  },
+  {
+    capability: 'actions_on_behalf',
     versionId: 'actions_on_behalf-v1.1',
     title: t('Действия от имени кандидата'),
     items: [
@@ -136,6 +174,13 @@ const CAPABILITY_CONSENT_HISTORY: readonly CapabilityConsentDocument[] = [
     ],
   },
 ];
+
+/** Действует прежняя редакция; неизвестная (новее этой страницы) прежней не считается. */
+export function isOlderConsent(capability: CandidateCapability, versionId: string): boolean {
+  return CAPABILITY_CONSENT_HISTORY.some(
+    (item) => item.capability === capability && item.versionId === versionId,
+  );
+}
 
 /** Текст принятой версии; неизвестная версия показывается действующим текстом. */
 export function capabilityConsentDocument(

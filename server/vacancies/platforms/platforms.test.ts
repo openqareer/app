@@ -16,6 +16,7 @@ import { euresApplyUrl, euresPlan } from './eures';
 import { PLATFORM_IDS, platformCap, platformEnabled } from './flags';
 import { jobBankPlan, readJobBankCards, readJobBankDetail } from './jobbankCanada';
 import { jobtechPlan } from './jobtech';
+import { shinePlan } from './sitemapPlatforms';
 import { DEFAULT_LIMITS, readPortion, type PlatformPlan } from './partitionReader';
 import { splitWindow } from './timeWindows';
 import { trudvsemPlan } from './trudvsem';
@@ -56,17 +57,21 @@ function read<P, I>(plan: PlatformPlan<P, I>, routes: Record<string, unknown>) {
 const PARAGRAPH = 'Start of the text. Middle of the text. End of the text.';
 
 describe('флаги площадок', () => {
-  it('без переменной выключены и в реестре, включается `on`', () => {
-    expect(platformEnabled('jobtech', {})).toBe(false);
+  it('по умолчанию включены только названные с потолком, `off` выключает', () => {
+    expect(platformEnabled('jobtech', {})).toBe(true);
+    expect(platformEnabled('jobtech', { OPENQAREER_PLATFORM_JOBTECH: 'off' })).toBe(false);
+    expect(platformEnabled('trudvsem', {})).toBe(false);
+    expect(platformCap('jobtech', {})).toBe(52_000);
+    expect(platformCap('eures', {})).toBe(2_000);
     expect(platformEnabled('jobtech', { OPENQAREER_PLATFORM_JOBTECH: 'on' })).toBe(true);
-    for (const id of PLATFORM_IDS.filter((p) => p !== 'trudvsem')) {
+    for (const id of PLATFORM_IDS.filter((p) => p === 'jobbankca')) {
       expect(FREEHIRE_FEED_SOURCES.find((s) => s.id === `src-fh-${id}`)?.enabled).toBe(false);
       expect(sourceKind(`src-fh-${id}`).kind).toBe('aggregator');
     }
   });
 
-  it('потолок по умолчанию 100 тысяч, меняется переменной', () => {
-    expect(platformCap('eures', {})).toBe(100_000);
+  it('потолок из кода, меняется переменной', () => {
+    expect(platformCap('jobbankca', {})).toBe(100_000);
     expect(platformCap('eures', { OPENQAREER_PLATFORM_EURES_MAX: '500' })).toBe(500);
   });
 });
@@ -277,7 +282,7 @@ describe('Работа России целиком', () => {
 describe('живость и отклик', () => {
   it('JobTech подтверждает открытую вакансию, остальные площадки — нет', () => {
     expect(confirmsLiveness('src-fh-jobtech')).toBe(true);
-    expect(confirmsLiveness('src-fh-eures')).toBe(false);
+    expect(confirmsLiveness('src-fh-eures')).toBe(true);
     expect(confirmsLiveness('src-fh-jobbankca')).toBe(false);
   });
 
@@ -316,5 +321,91 @@ describe('прежняя запись — только включённым пл
     list.mockRestore();
     expect(seen).toEqual([undefined]);
     expect(await asked('src-fh-jobtech')).toBe(0);
+  });
+});
+
+const posting = (extra: Record<string, unknown> = {}) =>
+  `<script type="application/ld+json">${JSON.stringify({
+    '@type': 'JobPosting',
+    title: 'Engineer',
+    hiringOrganization: { name: 'Acme' },
+    description: `<p>${PARAGRAPH}</p> null null`,
+    datePosted: '2026-12-20',
+    jobLocation: [{ address: { addressLocality: 'Pune', addressCountry: 'IN' } }],
+    ...extra,
+  })}</script>`;
+
+const SHINE_INDEX =
+  '<sitemapindex><sitemap><loc>https://www.shine.com/sitemaps/all_jd_1_sitemap.xml</loc></sitemap>' +
+  '<sitemap><loc>https://www.shine.com/sitemaps/blog_sitemap.xml</loc></sitemap></sitemapindex>';
+const SHINE_FILE =
+  '<urlset><url><loc>https://www.shine.com/jobs/dev/acme/11</loc><lastmod>2026-12-20</lastmod></url>' +
+  '<url><loc>https://www.shine.com/jobs/old/acme/12</loc><lastmod>2026-01-01</lastmod></url></urlset>';
+
+describe('площадки по sitemap', () => {
+  it('идёт из индекса только по файлам вакансий и берёт полный текст свежих', async () => {
+    const result = await read(shinePlan, {
+      'index-all-sitemap': SHINE_INDEX,
+      all_jd_1_sitemap: SHINE_FILE,
+      '/jobs/dev/acme/11': posting(),
+    });
+    expect(result.vacancies).toHaveLength(1);
+    const [vacancy] = result.vacancies;
+    expect(vacancy?.company).toBe('Acme');
+    expect(vacancy?.location).toBe('Pune, IN');
+    expect(vacancy?.fullDescription).toBe(PARAGRAPH);
+  });
+
+  it('вакансию с вышедшим сроком не берёт', async () => {
+    const result = await read(shinePlan, {
+      'index-all-sitemap': SHINE_INDEX,
+      all_jd_1_sitemap: SHINE_FILE,
+      '/jobs/dev/acme/11': posting({ validThrough: '2026-12-01' }),
+    });
+    expect(result.vacancies).toEqual([]);
+  });
+
+  it('отказ площадки на странице вакансии не выдаётся за пустую выдачу', async () => {
+    const { client } = site({ 'index-all-sitemap': SHINE_INDEX, all_jd_1_sitemap: SHINE_FILE });
+    const blocked = {
+      ...client,
+      getText: async () => Promise.reject(new Error('403 www.shine.com')),
+    };
+    await expect(
+      readPortion({
+        plan: shinePlan,
+        store: memoryCursorStore(),
+        client: blocked,
+        context: { observedAt: new Date(NOW).toISOString(), sourceName: 'Test' },
+        sourceId: 'src-fh-test',
+        limits: DEFAULT_LIMITS,
+        now: () => NOW,
+      }),
+    ).rejects.toThrow('403');
+  });
+});
+
+describe('sitemap: чужие файлы', () => {
+  it('файл с другого адреса из индекса не открывается', async () => {
+    const foreign = 'https://evil.example/sitemaps/all_jd_9_sitemap.xml';
+    const { client, asked } = site({
+      'index-all-sitemap': SHINE_INDEX.replace(
+        '</sitemapindex>',
+        `<sitemap><loc>${foreign}</loc></sitemap></sitemapindex>`,
+      ),
+      all_jd_1_sitemap: SHINE_FILE,
+      '/jobs/dev/acme/11': posting(),
+    });
+    await readPortion({
+      plan: shinePlan,
+      store: memoryCursorStore(),
+      client: { ...client, pause: async () => {} },
+      context: { observedAt: new Date(NOW).toISOString(), sourceName: 'Test' },
+      sourceId: 'src-fh-test',
+      limits: DEFAULT_LIMITS,
+      now: () => NOW,
+    });
+    expect(asked).not.toContain(foreign);
+    expect(asked.some((url) => url.includes('all_jd_1_sitemap'))).toBe(true);
   });
 });

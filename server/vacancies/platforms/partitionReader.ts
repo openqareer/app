@@ -18,6 +18,8 @@ export interface PlatformPage<I> {
   /** Строк пришло от площадки, если разбор отдал в `items` не все. */
   readonly received?: number;
   readonly more: boolean;
+  /** Страница назвала вложенные части (индекс sitemap): они читаются вместо этой. */
+  readonly children?: readonly unknown[];
 }
 
 export interface BuildEnv {
@@ -45,6 +47,13 @@ export interface PlatformPlan<P, I> {
   split?(partition: P): readonly P[] | undefined;
   /** Половины вместе дают ту же выдачу (отрезки времени), а не выборку из неё (профессии). */
   readonly losslessSplit?: boolean;
+  /** `false` — обход не снимает ничего: закрытие подтверждает только страница вакансии. */
+  readonly dropsByWalk?: boolean;
+  /**
+   * Потолок делится поровну между корневыми частями, из каждой берутся самые свежие; дальше
+   * её доли часть не листается. Только вместе с `dropsByWalk: false`.
+   */
+  readonly newestPerRoot?: boolean;
   readonly maxPages: number;
   readonly pageDelayMs: number;
 }
@@ -68,8 +77,6 @@ export const DEFAULT_LIMITS: ReaderLimits = {
 const MAX_FAILURES = 5;
 /** Обход, не двигавшийся дольше, не считается продолженным: снимать по нему нельзя. */
 const STALE_CURSOR_MS = 3 * 24 * 60 * 60_000;
-/** Выдача живая: за время чтения части столько записей может исчезнуть само. */
-const COUNT_TOLERANCE = 0.01;
 /** Обход, увидевший меньше этой доли прошлого, не считается подтверждением. */
 const COLLAPSE_SHARE = 0.8;
 
@@ -120,11 +127,17 @@ function freshCursor<P>(
 interface Session<P, I> {
   readonly plan: PlatformPlan<P, I>;
   readonly limits: ReaderLimits;
+  /** Доля потолка на корневую часть (план с `newestPerRoot`). */
+  readonly share: number;
   readonly out: Map<string, UnifiedVacancy>;
   readPage(partition: P, page: number): Promise<PlatformPage<I>>;
   /** `false` — часть страницы отложена: эта же страница читается в следующий опрос. */
   takePage(items: readonly I[]): Promise<boolean>;
   detailFailures(): number;
+  /** Новую карточку не взяли из-за потолка: обход неполный. */
+  capped(): boolean;
+  /** Сколько карточек площадки уже взято, вместе с этой порцией. */
+  taken(): number;
 }
 
 function openSession<P, I>(input: PortionInput<P, I>): Session<P, I> {
@@ -134,6 +147,7 @@ function openSession<P, I>(input: PortionInput<P, I>): Session<P, I> {
   let requests = 0;
   let added = 0;
   let failed = 0;
+  let capped = false;
   const env: BuildEnv = {
     client,
     context,
@@ -145,8 +159,11 @@ function openSession<P, I>(input: PortionInput<P, I>): Session<P, I> {
   return {
     plan,
     limits,
+    share: Math.max(1, Math.floor(limits.cap / Math.max(1, plan.roots(Date.now()).length))),
     out,
     detailFailures: () => failed,
+    capped: () => capped,
+    taken: () => (input.held ?? 0) + added,
     async readPage(partition, page) {
       if (requests > 0) await client.pause(plan.pageDelayMs);
       requests += 1;
@@ -155,7 +172,10 @@ function openSession<P, I>(input: PortionInput<P, I>): Session<P, I> {
     async takePage(items) {
       for (const item of items) {
         const isNew = !env.known(plan.idOf(item));
-        if (isNew && (input.held ?? 0) + added >= limits.cap) continue;
+        if (isNew && (input.held ?? 0) + added >= limits.cap) {
+          capped = true;
+          continue;
+        }
         const vacancy = await plan.build(item, env);
         if (vacancy === 'defer') return false;
         if (!vacancy) continue;
@@ -178,20 +198,30 @@ async function readPreamble<P, I>(session: Session<P, I>, nowMs: number, stillTi
   }
 }
 
+/** Обход неполный: по нему ничего не снимается. Помнится первая причина. */
+function spoil<P>(cursor: PlatformCursor<P>, reason: string): PlatformCursor<P> {
+  return cursor.dirty ? cursor : { ...cursor, dirty: true, reason };
+}
+
 /** Часть кончилась или пропущена: следующая читается с начала. */
-function leavePartition<P>(cursor: PlatformCursor<P>, dirty: boolean): PlatformCursor<P> {
+function leavePartition<P>(cursor: PlatformCursor<P>): PlatformCursor<P> {
   const { read: _read, total: _total, ...kept } = cursor;
-  return { ...kept, stack: cursor.stack.slice(0, -1), page: 0, dirty: cursor.dirty || dirty };
+  return { ...kept, stack: cursor.stack.slice(0, -1), page: 0 };
 }
 
 function afterFailure<P>(cursor: PlatformCursor<P>): PlatformCursor<P> {
+  const spoiled = spoil(cursor, 'page_failed');
   const failures = cursor.failures + 1;
   return failures >= MAX_FAILURES
-    ? { ...leavePartition(cursor, true), failures: 0 }
-    : { ...cursor, failures };
+    ? { ...leavePartition(spoiled), failures: 0 }
+    : { ...spoiled, failures };
 }
 
-/** Прочитанная страница: следующая той же части или сверка части с числом площадки. */
+/**
+ * Прочитанная страница. Число площадки — последнее ненулевое; снимать можно, только если
+ * список с ним сошёлся без допуска. Без числа (0 или нет) часть не подтверждена. Пустой
+ * без числа может быть только половина разрезанной части: её проверит сумма.
+ */
 function afterPage<P, I>(
   plan: PlatformPlan<P, I>,
   cursor: PlatformCursor<P>,
@@ -199,13 +229,88 @@ function afterPage<P, I>(
 ): PlatformCursor<P> {
   const received = result.received ?? result.items.length;
   const read = (cursor.read ?? 0) + received;
-  // Меньшее из названных чисел: записи исчезают и во время чтения.
-  const total = result.total ? Math.min(cursor.total ?? result.total, result.total) : cursor.total;
+  const total = result.total || cursor.total;
+  const emptyHalf =
+    !result.total && received === 0 && cursor.page === 0 && (cursor.splits?.length ?? 0) > 0;
   const counted = { ...cursor, read, total, seen: (cursor.seen ?? 0) + received, failures: 0 };
-  if (result.more && counted.page + 1 < plan.maxPages)
-    return { ...counted, page: counted.page + 1 };
-  const short = total !== undefined && total - read > Math.floor(total * COUNT_TOLERANCE);
-  return leavePartition(counted, result.more || short);
+  const checked = result.total || emptyHalf ? counted : spoil(counted, 'no_count');
+  if (result.more && checked.page + 1 < plan.maxPages)
+    return { ...checked, page: checked.page + 1 };
+  if (result.more) return leavePartition(spoil(checked, 'page_limit'));
+  const short = total !== undefined && read < total;
+  return leavePartition(short ? spoil(checked, 'short') : checked);
+}
+
+/** Слишком большая часть заменяется половинами; её число запоминается для сверки. */
+function splitPartition<P, I>(
+  plan: PlatformPlan<P, I>,
+  cursor: PlatformCursor<P>,
+  total: number,
+  children: readonly P[],
+): PlatformCursor<P> {
+  const { read: _read, total: _total, ...kept } = cursor;
+  const stack = cursor.stack.slice(0, -1);
+  const split = {
+    ...kept,
+    stack: [...stack, ...children],
+    splits: [
+      ...(cursor.splits ?? []),
+      { part: cursor.stack.at(-1), depth: stack.length, total, seen: cursor.seen ?? 0 },
+    ],
+    page: 0,
+    failures: 0,
+  };
+  return plan.losslessSplit ? split : spoil(split, 'lossy_split');
+}
+
+/** Сколько записей в части сейчас; `undefined` — площадка не сказала. */
+async function countNow<P, I>(session: Session<P, I>, part: P): Promise<number | undefined> {
+  try {
+    const { total } = await session.readPage(part, 0);
+    return total || undefined;
+  } catch (error) {
+    if (isCancelled(error)) throw error;
+    return undefined;
+  }
+}
+
+/**
+ * Половины прочитаны — вместе они обязаны дать число целой части. Записи снимаются с площадки
+ * и во время обхода, поэтому при нехватке число целого переспрашивается и берётся меньшее.
+ */
+async function checkSplits<P, I>(
+  session: Session<P, I>,
+  cursor: PlatformCursor<P>,
+): Promise<PlatformCursor<P>> {
+  const splits = cursor.splits ?? [];
+  const done = splits.filter((split) => cursor.stack.length <= split.depth);
+  if (done.length === 0) return cursor;
+  let next: PlatformCursor<P> = { ...cursor, splits: splits.slice(0, splits.length - done.length) };
+  for (const split of done) {
+    const read = (cursor.seen ?? 0) - split.seen;
+    if (read >= split.total) continue;
+    const now = await countNow(session, split.part as P);
+    if (now === undefined || read < Math.min(split.total, now))
+      next = spoil(next, `halves_short ${read}/${Math.min(split.total, now ?? split.total)}`);
+  }
+  return next;
+}
+
+/** Самые свежие записи корневой части в пределах её доли потолка. */
+async function advanceShare<P, I>(
+  session: Session<P, I>,
+  cursor: PlatformCursor<P>,
+  result: PlatformPage<I>,
+): Promise<{ readonly cursor: PlatformCursor<P>; readonly stop: boolean }> {
+  const read = cursor.read ?? 0;
+  const items = result.items.slice(0, Math.max(0, session.share - read));
+  if (!(await session.takePage(items))) return { cursor, stop: true };
+  const done = read + items.length;
+  const counted = { ...cursor, read: done, seen: (cursor.seen ?? 0) + items.length, failures: 0 };
+  if (result.more && done < session.share && cursor.page + 1 < session.plan.maxPages)
+    return { cursor: { ...counted, page: cursor.page + 1 }, stop: false };
+  const empty = done === 0 && !result.total;
+  return { cursor: leavePartition(empty ? spoil(counted, 'no_count') : counted), stop: false };
 }
 
 /** Одна страница вершины стека: новое место обхода и можно ли продолжать в этот опрос. */
@@ -227,17 +332,25 @@ async function advance<P, I>(
     if (out.size === 0) throw error;
     return { cursor: next, stop: true };
   }
+  if (plan.newestPerRoot) return advanceShare(session, cursor, result);
+  // Индекс sitemap: сам записей не несёт, его вложенные файлы встают на его место.
+  if (result.children?.length) {
+    const left = leavePartition(cursor);
+    const stack = [...left.stack, ...(result.children as readonly P[])];
+    return { cursor: { ...left, stack, failures: 0 }, stop: false };
+  }
   const oversized =
     cursor.page === 0 &&
     plan.maxPerPartition !== undefined &&
     (result.total ?? 0) > plan.maxPerPartition;
   const children = oversized ? plan.split?.(partition) : undefined;
   if (children?.length) {
-    const rest = leavePartition(cursor, !plan.losslessSplit);
-    return { cursor: { ...rest, stack: [...rest.stack, ...children], failures: 0 }, stop: false };
+    return { cursor: splitPartition(plan, cursor, result.total ?? 0, children), stop: false };
   }
-  const marked = { ...cursor, dirty: cursor.dirty || oversized };
-  if (!(await session.takePage(result.items))) return { cursor: marked, stop: true };
+  const marked = oversized ? spoil(cursor, 'oversized') : cursor;
+  const taken = await session.takePage(result.items);
+  // Потолок обход неполным не делает: список прочитан, отсутствие взятой карточки — подтверждение.
+  if (!taken) return { cursor: marked, stop: true };
   return { cursor: afterPage(plan, marked, result), stop: false };
 }
 
@@ -246,7 +359,12 @@ async function advance<P, I>(
  * обвалившийся обход не подтверждение: отсчёт двух полных обходов начинается заново.
  */
 function closeCycle<P>(cursor: PlatformCursor<P>, sourceId: string) {
-  if (cursor.dirty) return { cursor, drop: undefined };
+  if (cursor.dirty) {
+    console.warn(
+      JSON.stringify({ event: 'platform_cycle_incomplete', sourceId, reason: cursor.reason }),
+    );
+    return { cursor, drop: undefined };
+  }
   const { previousCycleStartedAt, ...done } = cursor;
   const seen = cursor.seen ?? 0;
   if (seen === 0 || seen < (cursor.baseline ?? 0) * COLLAPSE_SHARE) {
@@ -269,6 +387,36 @@ function resumable<P>(value: unknown, nowMs: number): PlatformCursor<P> | undefi
     typeof cursor.page === 'number' &&
     typeof cursor.cycleStartedAt === 'string';
   return whole && nowMs - (cursor.savedAt ?? nowMs) <= STALE_CURSOR_MS ? cursor : undefined;
+}
+
+/** Строки журнала о том, что порция не взяла: потолок площадки и неоткрытые карточки. */
+function logLimits<P, I>(
+  session: Session<P, I>,
+  cursor: PlatformCursor<P>,
+  sourceId: string,
+): void {
+  if (session.capped()) {
+    const { seen, baseline } = cursor;
+    console.warn(
+      JSON.stringify({
+        event: 'platform_cap_reached',
+        sourceId,
+        taken: session.taken(),
+        cap: session.limits.cap,
+        seenThisWalk: seen,
+        seenLastWalk: baseline,
+      }),
+    );
+  }
+  if (session.detailFailures() > 0) {
+    console.warn(
+      JSON.stringify({
+        event: 'platform_detail_failed',
+        sourceId,
+        failed: session.detailFailures(),
+      }),
+    );
+  }
 }
 
 /** Записывает место прошлого опроса и отдаёт, куда класть место этого. */
@@ -302,24 +450,18 @@ export async function readPortion<P, I>(input: PortionInput<P, I>): Promise<Port
       freshCursor(plan.roots(now()), input.context.observedAt, stored);
   while (cursor.stack.length > 0 && session.out.size < limits.maxItems && now() < deadline) {
     const step = await advance(session, cursor, save);
-    cursor = step.cursor;
+    cursor = await checkSplits(session, step.cursor);
     if (step.stop) break;
   }
+  if (session.detailFailures() > 0) cursor = spoil(cursor, 'detail_failed');
+  logLimits(session, cursor, sourceId);
   const closed =
     cursor.stack.length === 0 ? closeCycle(cursor, sourceId) : { cursor, drop: undefined };
+  const drop = plan.dropsByWalk === false ? undefined : closed.drop;
   save(closed.cursor);
-  if (session.detailFailures() > 0) {
-    console.warn(
-      JSON.stringify({
-        event: 'platform_detail_failed',
-        sourceId,
-        failed: session.detailFailures(),
-      }),
-    );
-  }
   return {
     vacancies: [...session.out.values()],
     partial: true,
-    ...(closed.drop ? { dropObservedBefore: closed.drop } : {}),
+    ...(drop ? { dropObservedBefore: drop } : {}),
   };
 }

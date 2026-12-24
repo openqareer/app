@@ -1,5 +1,6 @@
 import type { LetterDeliveryChannel } from '../../../shared/recruiterChannel';
 import { apiFetch, readData } from '../coach/apiClient';
+import type { ResumeDocument } from '../resume/resumeTypes';
 import { withLetterDeadline } from './letterDeadline';
 export type LetterLanguage = 'ru' | 'en';
 export type LetterTone = 'executive' | 'confident' | 'technical';
@@ -241,21 +242,47 @@ export interface PreparedLetterResume {
   readonly awaitsReview?: boolean;
 }
 
-/** «Одобрить резюме» после одобрения письма: прикладывает ровно эту версию. */
+/** Показанное резюме: версия под вакансию или текст общего. */
+export type ShownResumeChoice = { readonly versionId: string } | { readonly digest: string };
+
+/** «Одобрить резюме» после одобрения письма: прикладывает ровно показанное. */
 export async function attachLetterResume(
   vacancyId: string,
-  versionId: string,
+  choice: ShownResumeChoice,
 ): Promise<ApprovedVacancyLetterResult['resume']> {
   const response = await apiFetch(
     '/api/v1/candidate/vacancies/' + encodeURIComponent(vacancyId) + '/letter-resume',
     {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ versionId }),
+      body: JSON.stringify(choice),
     },
   );
   return (await readData<{ readonly resume: ApprovedVacancyLetterResult['resume'] }>(response))
     .resume;
+}
+
+export interface GeneralResume {
+  readonly document: ResumeDocument;
+  readonly digest: string;
+  /** Профиль после одобрения стал другим. */
+  readonly changed: boolean;
+}
+
+/** Код ответа, когда одобренного снимка нет или он не читается. */
+export const APPROVED_RESUME_MISSING = 'approved_resume_missing';
+
+/** Общее резюме отклика: одобренный снимок или то, что приложится при одобрении. */
+export async function readGeneralResume(
+  vacancyId: string,
+  of: 'approved' | 'current',
+  signal?: AbortSignal,
+): Promise<GeneralResume> {
+  const response = await apiFetch(
+    '/api/v1/candidate/vacancies/' + encodeURIComponent(vacancyId) + '/general-resume?of=' + of,
+    { method: 'GET', signal },
+  );
+  return readData<GeneralResume>(response);
 }
 
 export async function prepareVacancyLetterResume(vacancyId: string): Promise<PreparedLetterResume> {
