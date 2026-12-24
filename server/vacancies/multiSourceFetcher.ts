@@ -274,7 +274,7 @@ async function fetchTelegramChannel(
  */
 function objectRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
+    ? value as Record<string, unknown>
     : {};
 }
 
@@ -290,7 +290,7 @@ async function fetchGupyBoard(
   const listUrl = `https://private-api.gupy.io/job-publication/public/jobs?subdomain=${encodeURIComponent(board)}`;
   const listing = await fetchJsonPayload({ url: listUrl });
   const rows = Array.isArray(objectRecord(listing.payload).data)
-    ? (objectRecord(listing.payload).data as unknown[])
+    ? objectRecord(listing.payload).data as unknown[]
     : [];
   const enriched: unknown[] = new Array(rows.length);
   let cursor = 0;
@@ -333,9 +333,7 @@ async function fetchGupyBoard(
           gupyText(detail.responsibilities),
           gupyText(detail.prerequisites),
           gupyText(detail.relevantExperiences),
-        ]
-          .filter(Boolean)
-          .join('\n\n');
+        ].filter(Boolean).join('\n\n');
         enriched[index] = {
           ...posting,
           jobUrl,
@@ -357,7 +355,9 @@ async function fetchGupyBoard(
     }
   };
 
-  await Promise.all(Array.from({ length: Math.min(2, rows.length) }, () => detailWorker()));
+  await Promise.all(
+    Array.from({ length: Math.min(2, rows.length) }, () => detailWorker()),
+  );
   const vacancies = normalizeJsonSource(source.id, enriched, {
     observedAt: listing.observedAt,
     sourceName: source.name,
@@ -384,7 +384,9 @@ async function fetchSolidesBoard(
       observedAt = result.observedAt;
       const envelope = objectRecord(result.payload);
       const data = objectRecord(envelope.data);
-      const rows = Array.isArray(data.data) ? (data.data as unknown[]) : [];
+      const rows = Array.isArray(data.data)
+        ? data.data as unknown[]
+        : [];
       totalPages = Number(data.totalPages) || 1;
       postings.push(...rows);
       if (page >= totalPages) break;
@@ -422,7 +424,7 @@ async function fetchManatalBoard(
       const result = await fetchJsonPayload({ url: current.toString() });
       observedAt = result.observedAt;
       const response = objectRecord(result.payload);
-      const rows = Array.isArray(response.results) ? (response.results as unknown[]) : [];
+      const rows = Array.isArray(response.results) ? response.results as unknown[] : [];
       postings.push(...rows);
       nextUrl = typeof response.next === 'string' ? response.next : '';
       if (rows.length === 0) break;
@@ -453,10 +455,8 @@ function htmlBoardPostingId(provider: string, pathname: string): string | undefi
     return id && !/^(?:top|apply)$/i.test(id) ? id : undefined;
   }
   if (provider === 'talentsoft') return /_(\d+)\.aspx$/i.exec(pathname)?.[1];
-  if (provider === 'bizneo')
-    return /^\/jobs\/([A-Za-z0-9][A-Za-z0-9_.~%-]*)\/?$/i.exec(pathname)?.[1];
-  if (provider === 'pageup')
-    return /^\/(?:[0-9]+\/cw\/en|nmh\/en-us)\/job\/([0-9]+)(?:\/|$)/i.exec(pathname)?.[1];
+  if (provider === 'bizneo') return /^\/jobs\/([A-Za-z0-9][A-Za-z0-9_.~%-]*)\/?$/i.exec(pathname)?.[1];
+  if (provider === 'pageup') return /^\/(?:[0-9]+\/cw\/en|nmh\/en-us)\/job\/([0-9]+)(?:\/|$)/i.exec(pathname)?.[1];
   if (provider === 'freshteam') return /^\/jobs\/([A-Za-z0-9_-]{12})(?:\/|$)/i.exec(pathname)?.[1];
   if (provider === 'gohire') return /^\/[^/]+\/[^/]*-(\d+)\/?$/i.exec(pathname)?.[1];
   if (provider === 'hrmos') return /^\/pages\/[^/]+\/jobs\/([^/]+)\/?$/i.exec(pathname)?.[1];
@@ -470,8 +470,7 @@ function htmlBoardPostingId(provider: string, pathname: string): string | undefi
   if (provider === 'careerspage') return /^\/jobs\/([0-9a-fA-F-]{36})(?:\/?$)/i.exec(pathname)?.[1];
   if (provider === 'viterbit') return /^\/[a-z0-9-]+-([a-z0-9]{12})\/?$/i.exec(pathname)?.[1];
   if (provider === 'enlizt') return /^\/vagas\/([^/]+)\/?$/i.exec(pathname)?.[1];
-  if (provider === 'odoo')
-    return /^\/(?:[a-z]{2}\/)?jobs\/(?:detail\/)?[^/]*-(\d+)\/?$/i.exec(pathname)?.[1];
+  if (provider === 'odoo') return /^\/(?:[a-z]{2}\/)?jobs\/(?:detail\/)?[^/]*-(\d+)\/?$/i.exec(pathname)?.[1];
   if (provider === 'luxoft') return /^\/jobs\/[^/?#]*-(\d+)(?:[/?#]|$)/i.exec(pathname)?.[1];
   return undefined;
 }
@@ -489,13 +488,11 @@ function htmlBoardLinks(html: string, base: URL, provider: string): AtsHtmlBoard
     const href = (match[1] ?? '').replace(/&amp;/g, '&');
     try {
       const url = new URL(href, base);
-      if (url.protocol !== 'https:' || url.hostname.toLowerCase() !== base.hostname.toLowerCase())
-        continue;
+      if (url.protocol !== 'https:' || url.hostname.toLowerCase() !== base.hostname.toLowerCase()) continue;
       if (provider === 'herp') url.searchParams.delete('viaCareers');
-      const id =
-        provider === 'helixjobs'
-          ? helixjobsPostingId(url, base.searchParams.get('iid') ?? '')
-          : htmlBoardPostingId(provider, url.pathname);
+      const id = provider === 'helixjobs'
+        ? helixjobsPostingId(url, base.searchParams.get('iid') ?? '')
+        : htmlBoardPostingId(provider, url.pathname);
       if (id && !links.has(id)) links.set(id, { id, url: url.toString() });
     } catch {
       continue;
@@ -524,7 +521,10 @@ function herpGroupLinks(html: string, base: URL, board: string): string[] {
   return [...links.values()];
 }
 
-async function fetchHerpHtmlPage(rawUrl: string, board: string): Promise<string> {
+async function fetchHerpHtmlPage(
+  rawUrl: string,
+  board: string,
+): Promise<string> {
   const url = new URL(rawUrl);
   const allowedPrefix = '/v1/' + board;
   if (
@@ -784,14 +784,12 @@ function rexxPostingId(url: URL): string | undefined {
 
 function rexxPublicHost(host: string): boolean {
   const value = host.toLowerCase();
-  return (
-    /^[a-z0-9.-]+$/.test(value) &&
+  return /^[a-z0-9.-]+$/.test(value) &&
     value.includes('.') &&
     value !== 'localhost' &&
     !value.endsWith('.local') &&
     !value.endsWith('.internal') &&
-    !/^([0-9]{1,3}\.){3}[0-9]{1,3}$/.test(value)
-  );
+    !/^([0-9]{1,3}\.){3}[0-9]{1,3}$/.test(value);
 }
 
 function rexxJobLinks(html: string, base: URL): AtsHtmlBoardLink[] {
@@ -813,7 +811,10 @@ function rexxJobLinks(html: string, base: URL): AtsHtmlBoardLink[] {
   return [...links.values()];
 }
 
-async function fetchRexxHtmlPage(rawUrl: string, _deps: MultiSourceFetcherDeps): Promise<string> {
+async function fetchRexxHtmlPage(
+  rawUrl: string,
+  _deps: MultiSourceFetcherDeps,
+): Promise<string> {
   const url = new URL(rawUrl);
   if (url.protocol !== 'https:' || !rexxPublicHost(url.hostname)) {
     throw new Error('rexx: refusing a non-public posting URL');
@@ -837,11 +838,7 @@ async function fetchRexxBoard(
   board: string,
   deps: MultiSourceFetcherDeps,
 ): Promise<UnifiedVacancy[] | SourceReading> {
-  if (
-    !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+(?:\/[A-Za-z0-9._-]+)*$/i.test(
-      board,
-    )
-  ) {
+  if (!/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+(?:\/[A-Za-z0-9._-]+)*$/i.test(board)) {
     throw new Error('rexx: board must be a host with an optional portal path');
   }
   const boardBase = new URL('https://' + board + '/');
@@ -973,10 +970,7 @@ function createApplicantStackPacer(deps: MultiSourceFetcherDeps): () => Promise<
       if (delay > 0) await sleep(delay);
       nextAt = now() + 5_000;
     });
-    queue = queued.then(
-      () => undefined,
-      () => undefined,
-    );
+    queue = queued.then(() => undefined, () => undefined);
     await queued;
   };
 }
@@ -1021,29 +1015,19 @@ async function fetchApplicantStackPage(
 function applicantStackListingPage(
   html: string,
   base: URL,
-):
-  | { rows: Array<{ id: string; title: string; url: string }>; total: number | undefined }
-  | undefined {
+): { rows: Array<{ id: string; title: string; url: string }>; total: number | undefined } | undefined {
   const table = /<table\b[^>]*\bid=["']data-table["'][^>]*>/i.exec(html);
   if (!table) return undefined;
-  const tableHtml =
-    /<table\b[^>]*\bid=["']data-table["'][^>]*>([\s\S]*?)<\/table\s*>/i.exec(html)?.[1] ?? '';
+  const tableHtml = /<table\b[^>]*\bid=["']data-table["'][^>]*>([\s\S]*?)<\/table\s*>/i.exec(html)?.[1] ?? '';
   const rows: Array<{ id: string; title: string; url: string }> = [];
-  for (const match of tableHtml.matchAll(
-    /<a\b[^>]*href\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a\s*>/gi,
-  )) {
+  for (const match of tableHtml.matchAll(/<a\b[^>]*href\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a\s*>/gi)) {
     const href = (match[1] ?? '').replace(/&amp;/g, '&');
     try {
       const url = new URL(href, base);
-      if (url.protocol !== 'https:' || url.hostname.toLowerCase() !== base.hostname.toLowerCase())
-        continue;
+      if (url.protocol !== 'https:' || url.hostname.toLowerCase() !== base.hostname.toLowerCase()) continue;
       const id = /^\/x\/detail\/([^/?#]+)\/?$/i.exec(url.pathname)?.[1];
       if (!id || rows.some((row) => row.id === id)) continue;
-      const title = (match[2] ?? '')
-        .replace(/<[^>]*>/g, ' ')
-        .replace(/&nbsp;/gi, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
+      const title = (match[2] ?? '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/gi, ' ').replace(/\s+/g, ' ').trim();
       url.search = '';
       url.hash = '';
       rows.push({ id, title, url: url.toString() });
@@ -1053,11 +1037,7 @@ function applicantStackListingPage(
   }
 
   const countMatch = /Showing\s+[0-9,]+\s*-\s*[0-9,]+\s+of\s+([0-9,]+)/i.exec(html);
-  const total = countMatch?.[1]
-    ? Number(countMatch[1].replace(/,/g, ''))
-    : rows.length === 0
-      ? 0
-      : undefined;
+  const total = countMatch?.[1] ? Number(countMatch[1].replace(/,/g, '')) : rows.length === 0 ? 0 : undefined;
   return { rows, total: Number.isFinite(total) ? total : undefined };
 }
 
@@ -1106,8 +1086,7 @@ async function fetchApplicantStackBoard(
       partial = true;
       break;
     }
-    if (result.total === undefined)
-      throw new Error('applicantstack: listing rows have no stated total');
+    if (result.total === undefined) throw new Error('applicantstack: listing rows have no stated total');
     if (page === 1) {
       total = result.total;
       if (total === 0) return [];
@@ -1215,9 +1194,7 @@ function gethiredXmlText(value: string): string {
   let text = value.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1');
   for (let pass = 0; pass < 2; pass += 1) {
     text = text
-      .replace(/&#x([0-9a-f]+);/gi, (_match, hex: string) =>
-        String.fromCodePoint(Number.parseInt(hex, 16)),
-      )
+      .replace(/&#x([0-9a-f]+);/gi, (_match, hex: string) => String.fromCodePoint(Number.parseInt(hex, 16)))
       .replace(/&#([0-9]+);/g, (_match, decimal: string) => String.fromCodePoint(Number(decimal)))
       .replace(/&apos;/g, "'")
       .replace(/&quot;/g, '"')
@@ -1315,10 +1292,7 @@ async function paceBizneoRequest(deps: MultiSourceFetcherDeps): Promise<void> {
     if (delay > 0) await sleep(delay);
     bizneoNextAt = now() + 500;
   });
-  bizneoRequestQueue = queued.then(
-    () => undefined,
-    () => undefined,
-  );
+  bizneoRequestQueue = queued.then(() => undefined, () => undefined);
   await queued;
 }
 
@@ -1370,12 +1344,7 @@ function bizneoPostingRecord(
   const title = titleHtml || avatureMetaValue(html, 'og:title');
   const sections = avatureClassElements(html, 'general-content');
   const location = bizneoFieldValue(html, ['Ubicación', 'Localização', 'Località', 'Location']);
-  const mode = bizneoFieldValue(html, [
-    'Modalidad de trabajo',
-    'Modalidade de trabalho',
-    'Modalità di lavoro',
-    'Work modality',
-  ]);
+  const mode = bizneoFieldValue(html, ['Modalidad de trabajo', 'Modalidade de trabalho', 'Modalità di lavoro', 'Work modality']);
   if (!title || sections.length === 0) return undefined;
   return {
     externalId: link.id,
@@ -1393,12 +1362,7 @@ async function fetchBizneoBoard(
   board: string,
   deps: MultiSourceFetcherDeps,
 ): Promise<UnifiedVacancy[] | SourceReading> {
-  if (
-    !/^[a-z0-9.-]+$/i.test(board) ||
-    !board.includes('.') ||
-    board === 'bizneo.com' ||
-    board.endsWith('.bizneo.com')
-  ) {
+  if (!/^[a-z0-9.-]+$/i.test(board) || !board.includes('.') || board === 'bizneo.com' || board.endsWith('.bizneo.com')) {
     throw new Error('bizneo: board must be an employer careers-site host');
   }
   const base = new URL('https://' + board + '/jobs?page=1');
@@ -1426,9 +1390,7 @@ async function fetchBizneoBoard(
   const pageSize = firstLinks.length;
   const maxPages = 100;
   const expected = total ?? Number.POSITIVE_INFINITY;
-  const pageCount = Number.isFinite(expected)
-    ? Math.min(maxPages, Math.ceil(expected / pageSize))
-    : maxPages;
+  const pageCount = Number.isFinite(expected) ? Math.min(maxPages, Math.ceil(expected / pageSize)) : maxPages;
   let partial = Number.isFinite(expected) && expected > maxPages * pageSize;
   let pagesRead = 1;
 
@@ -1537,11 +1499,7 @@ async function fetchInhireBoard(
   if (!/^[a-z0-9-]+$/i.test(board)) throw new Error('inhire: invalid tenant slug');
   const listUrl = 'https://api.inhire.app/job-posts/public/pages';
   const target = new URL(source.targetUrl);
-  if (
-    target.protocol !== 'https:' ||
-    target.hostname !== 'api.inhire.app' ||
-    target.pathname !== '/job-posts/public/pages'
-  ) {
+  if (target.protocol !== 'https:' || target.hostname !== 'api.inhire.app' || target.pathname !== '/job-posts/public/pages') {
     throw new Error('inhire: unexpected public API URL');
   }
   const headers = { 'X-Tenant': board };
@@ -1573,14 +1531,7 @@ async function fetchInhireBoard(
         remote: known.isRemote ?? /remote|remoto/i.test(gupyText(item.workplaceType)),
         description,
         employmentType: known.employmentType,
-        url:
-          known.url ||
-          'https://' +
-            board +
-            '.inhire.app/vagas/' +
-            encodeURIComponent(id) +
-            '/' +
-            inhireTitleSlug(title),
+        url: known.url || 'https://' + board + '.inhire.app/vagas/' + encodeURIComponent(id) + '/' + inhireTitleSlug(title),
         datePosted: known.publishedAt,
       });
     } else {
@@ -1608,9 +1559,7 @@ async function fetchInhireBoard(
       const item = selected[index]!;
       const url = 'https://api.inhire.app/job-posts/public/pages/' + encodeURIComponent(item.id);
       try {
-        const detail = objectRecord(
-          (await fetchJsonPayload({ url, headers }, deps.fetchWithStealth)).payload,
-        );
+        const detail = objectRecord((await fetchJsonPayload({ url, headers }, deps.fetchWithStealth)).payload);
         const description = gupyText(detail.description);
         if (!description) detailFailed = true;
         records.set(item.id, {
@@ -1620,13 +1569,7 @@ async function fetchInhireBoard(
           location: item.location,
           remote: /remote|remoto/i.test(item.workplaceType),
           description: description || item.title,
-          url:
-            'https://' +
-            board +
-            '.inhire.app/vagas/' +
-            encodeURIComponent(item.id) +
-            '/' +
-            inhireTitleSlug(item.title),
+          url: 'https://' + board + '.inhire.app/vagas/' + encodeURIComponent(item.id) + '/' + inhireTitleSlug(item.title),
           datePosted: gupyText(detail.publishedAt) || gupyText(detail.createdAt),
         });
       } catch {
@@ -1638,13 +1581,7 @@ async function fetchInhireBoard(
           location: item.location,
           remote: /remote|remoto/i.test(item.workplaceType),
           description: item.title,
-          url:
-            'https://' +
-            board +
-            '.inhire.app/vagas/' +
-            encodeURIComponent(item.id) +
-            '/' +
-            inhireTitleSlug(item.title),
+          url: 'https://' + board + '.inhire.app/vagas/' + encodeURIComponent(item.id) + '/' + inhireTitleSlug(item.title),
         });
       }
     }
@@ -1676,15 +1613,10 @@ async function fetchFeishujobsBoard(
   deps: MultiSourceFetcherDeps,
 ): Promise<UnifiedVacancy[] | SourceReading> {
   const validHost = board === 'jobs.bytedance.com' || /^[a-z0-9-]+\.jobs\.feishu\.cn$/i.test(board);
-  if (!validHost)
-    throw new Error('feishujobs: board must be jobs.bytedance.com or a tenant.jobs.feishu.cn host');
+  if (!validHost) throw new Error('feishujobs: board must be jobs.bytedance.com or a tenant.jobs.feishu.cn host');
   const filterUrl = 'https://' + board + '/api/v1/config/job/filters/2';
   const target = new URL(source.targetUrl);
-  if (
-    target.protocol !== 'https:' ||
-    target.hostname.toLowerCase() !== board.toLowerCase() ||
-    target.pathname !== '/api/v1/config/job/filters/2'
-  ) {
+  if (target.protocol !== 'https:' || target.hostname.toLowerCase() !== board.toLowerCase() || target.pathname !== '/api/v1/config/job/filters/2') {
     throw new Error('feishujobs: unexpected public filter URL');
   }
   const headers = { 'User-Agent': FEISHU_JOBS_USER_AGENT };
@@ -1712,20 +1644,17 @@ async function fetchFeishujobsBoard(
     let count = -1;
     let read = 0;
     for (let offset = 0; count < 0 || offset < count; offset += 500) {
-      const result = await fetchJsonPayload(
-        {
-          url: 'https://' + board + '/api/v1/search/job/posts',
-          method: 'POST',
-          headers,
-          body: {
-            limit: 500,
-            offset,
-            job_category_id_list: categoryList,
-            recruitment_id_list: [hire],
-          },
+      const result = await fetchJsonPayload({
+        url: 'https://' + board + '/api/v1/search/job/posts',
+        method: 'POST',
+        headers,
+        body: {
+          limit: 500,
+          offset,
+          job_category_id_list: categoryList,
+          recruitment_id_list: [hire],
         },
-        deps.fetchWithStealth,
-      );
+      }, deps.fetchWithStealth);
       observedAt = result.observedAt;
       const root = objectRecord(result.payload);
       const data = objectRecord(root.data);
@@ -1748,10 +1677,7 @@ async function fetchFeishujobsBoard(
       }
       for (const raw of rows) {
         const post = objectRecord(raw);
-        if (
-          !feishuNodeUnder(post.job_category, categoryIds) ||
-          !feishuNodeUnder(post.recruit_type, new Set([hire]))
-        ) {
+        if (!feishuNodeUnder(post.job_category, categoryIds) || !feishuNodeUnder(post.recruit_type, new Set([hire]))) {
           throw new Error('feishujobs: search ignored its category or hire-type filter');
         }
         const id = gupyText(post.id);
@@ -1761,49 +1687,35 @@ async function fetchFeishujobsBoard(
           continue;
         }
         const cities = Array.isArray(post.city_list)
-          ? post.city_list
-              .map((city) => {
-                const value = objectRecord(city);
-                return gupyText(value.en_name) || gupyText(value.name);
-              })
-              .filter(Boolean)
-              .map((city) => city.replace(/ \(China\)$/, ''))
+          ? post.city_list.map((city) => {
+              const value = objectRecord(city);
+              return gupyText(value.en_name) || gupyText(value.name);
+            }).filter(Boolean).map((city) => city.replace(/ \(China\)$/, ''))
           : [];
         const info = objectRecord(post.job_post_info);
         const addresses = Array.isArray(info.address_list) ? info.address_list : [];
-        const countries = [
-          ...new Set(
-            addresses
-              .map((address) => {
-                const country = objectRecord(objectRecord(address).country);
-                const name = gupyText(country.en_name);
-                const known: Record<string, string> = {
-                  'Chinese Mainland': 'cn',
-                  'Hong Kong, China': 'hk',
-                  'Macao, China': 'mo',
-                  'Taiwan, China': 'tw',
-                };
-                return known[name] || name.toLowerCase();
-              })
-              .filter(Boolean),
-          ),
-        ];
-        const description = [gupyText(post.description), gupyText(post.requirement)]
-          .filter(Boolean)
-          .join('\n\n');
+        const countries = [...new Set(addresses.map((address) => {
+          const country = objectRecord(objectRecord(address).country);
+          const name = gupyText(country.en_name);
+          const known: Record<string, string> = {
+            'Chinese Mainland': 'cn',
+            'Hong Kong, China': 'hk',
+            'Macao, China': 'mo',
+            'Taiwan, China': 'tw',
+          };
+          return known[name] || name.toLowerCase();
+        }).filter(Boolean))];
+        const description = [
+          gupyText(post.description),
+          gupyText(post.requirement),
+        ].filter(Boolean).join('\n\n');
         const publishTime = Number(post.publish_time);
-        const datePosted =
-          Number.isFinite(publishTime) && publishTime > 0
-            ? new Date(publishTime).toISOString()
-            : '';
-        const url =
-          board === 'jobs.bytedance.com'
-            ? 'https://' +
-              board +
-              (hire === '2' ? '/campus/position/' : '/experienced/position/') +
-              encodeURIComponent(id) +
-              '/detail'
-            : 'https://' + board + '/index/position/' + encodeURIComponent(id) + '/detail';
+        const datePosted = Number.isFinite(publishTime) && publishTime > 0
+          ? new Date(publishTime).toISOString()
+          : '';
+        const url = board === 'jobs.bytedance.com'
+          ? 'https://' + board + (hire === '2' ? '/campus/position/' : '/experienced/position/') + encodeURIComponent(id) + '/detail'
+          : 'https://' + board + '/index/position/' + encodeURIComponent(id) + '/detail';
         posts.set(id, {
           externalId: id,
           identifier: id,
@@ -1846,16 +1758,11 @@ async function fetchDvinciBoard(
   }
   const url = 'https://' + board.toLowerCase() + '/jobPublication/list.json';
   const target = new URL(source.targetUrl);
-  if (
-    target.protocol !== 'https:' ||
-    target.hostname.toLowerCase() !== board.toLowerCase() ||
-    target.pathname !== '/jobPublication/list.json'
-  ) {
+  if (target.protocol !== 'https:' || target.hostname.toLowerCase() !== board.toLowerCase() || target.pathname !== '/jobPublication/list.json') {
     throw new Error('dvinci: unexpected public listing URL');
   }
   const result = await fetchJsonPayload({ url }, deps.fetchWithStealth);
-  if (!Array.isArray(result.payload))
-    throw new Error('dvinci: listing was not a publication array');
+  if (!Array.isArray(result.payload)) throw new Error('dvinci: listing was not a publication array');
   const publications = result.payload.map(objectRecord);
   const groups = new Map<string, Array<{ index: number; publication: Record<string, unknown> }>>();
   publications.forEach((publication, index) => {
@@ -1869,9 +1776,7 @@ async function fetchDvinciBoard(
   const drop = new Set<number>();
   for (const group of groups.values()) {
     if (group.length < 2) continue;
-    const languages = new Set(
-      group.map(({ publication }) => gupyText(publication.language).toLowerCase()),
-    );
+    const languages = new Set(group.map(({ publication }) => gupyText(publication.language).toLowerCase()));
     if (languages.size !== group.length) continue;
     const keep = [...group].sort((a, b) => Number(a.publication.id) - Number(b.publication.id))[0]!;
     for (const item of group) if (item.index !== keep.index) drop.add(item.index);
@@ -1907,9 +1812,7 @@ async function fetchDvinciBoard(
           gupyText(publication.profile),
           gupyText(publication.weOffer),
           gupyText(publication.closingText),
-        ]
-          .filter(Boolean)
-          .join('\n');
+        ].filter(Boolean).join('\n');
 
     const locations = Array.isArray(opening.locations) ? opening.locations : [];
     const locationParts: string[] = [];
@@ -1960,11 +1863,7 @@ async function fetchTraffitBoard(
   const host = board.toLowerCase() + '.traffit.com';
   const base = 'https://' + host + '/public/an/list/';
   const target = new URL(source.targetUrl);
-  if (
-    target.protocol !== 'https:' ||
-    target.hostname.toLowerCase() !== host ||
-    target.pathname !== '/public/an/list/'
-  ) {
+  if (target.protocol !== 'https:' || target.hostname.toLowerCase() !== host || target.pathname !== '/public/an/list/') {
     throw new Error('traffit: unexpected public listing URL');
   }
 
@@ -2022,23 +1921,18 @@ async function fetchTraffitBoard(
     if (rawGeo) {
       try {
         const geo = objectRecord(JSON.parse(rawGeo));
-        location = [gupyText(geo.locality), gupyText(geo.region1), gupyText(geo.country)]
-          .filter(Boolean)
-          .join(', ');
+        location = [gupyText(geo.locality), gupyText(geo.region1), gupyText(geo.country)].filter(Boolean).join(', ');
       } catch {
         partial = true;
       }
     }
     const job = objectRecord(item.job);
-    const remoteStatuses = Array.isArray(job.remoteStatus)
-      ? job.remoteStatus.map(gupyText).filter(Boolean)
-      : [];
+    const remoteStatuses = Array.isArray(job.remoteStatus) ? job.remoteStatus.map(gupyText).filter(Boolean) : [];
     const remote = remoteStatuses.length === 1 && /remote/i.test(remoteStatuses[0]!);
     const validStart = Number(item.validStart);
-    const datePosted =
-      Number.isFinite(validStart) && validStart > 0
-        ? new Date(validStart * 1_000).toISOString()
-        : '';
+    const datePosted = Number.isFinite(validStart) && validStart > 0
+      ? new Date(validStart * 1_000).toISOString()
+      : '';
     const canonical = gupyText(item.url);
     const url = /^https?:\/\//i.test(canonical)
       ? canonical
@@ -2075,10 +1969,7 @@ async function paceTalentsoftVendor(deps: MultiSourceFetcherDeps): Promise<void>
     if (delay > 0) await sleep(delay);
     talentsoftVendorNextAt = now() + 334;
   });
-  talentsoftVendorQueue = queued.then(
-    () => undefined,
-    () => undefined,
-  );
+  talentsoftVendorQueue = queued.then(() => undefined, () => undefined);
   await queued;
 }
 
@@ -2094,18 +1985,13 @@ function createTalentsoftPacer(deps: MultiSourceFetcherDeps): () => Promise<void
       if (delay > 0) await sleep(delay);
       siteNextAt = now() + 1_000;
     });
-    siteQueue = queued.then(
-      () => undefined,
-      () => undefined,
-    );
+    siteQueue = queued.then(() => undefined, () => undefined);
     await queued;
   };
 }
 
 function talentsoftTotal(html: string): number | undefined {
-  const block =
-    /<[^>]*id=["'][^"']*_Pagination_TotalOffers["'][^>]*>([\s\S]*?)<\/[^>]+>/i.exec(html)?.[1] ??
-    '';
+  const block = /<[^>]*id=["'][^"']*_Pagination_TotalOffers["'][^>]*>([\s\S]*?)<\/[^>]+>/i.exec(html)?.[1] ?? '';
   const digits = block.replace(/<[^>]*>/g, ' ').replace(/[^\d]/g, '');
   if (digits) return Number(digits);
   return /_NoResult_NoResult/.test(html) ? 0 : undefined;
@@ -2223,7 +2109,7 @@ async function fetchTalentsoftBoard(
       break;
     }
   }
-  if (links.size < targetCount || (pagesRead < pageCount && !partial)) partial = true;
+  if (links.size < targetCount || pagesRead < pageCount && !partial) partial = true;
 
   const records = new Map<string, Record<string, unknown>>();
   const unknown: AtsHtmlBoardLink[] = [];
@@ -2297,6 +2183,7 @@ async function fetchTalentsoftBoard(
   return partial || detailFailed ? { vacancies, partial: true } : vacancies;
 }
 
+
 let tenstreetNextAt = 0;
 let tenstreetRequestQueue = Promise.resolve();
 
@@ -2308,10 +2195,7 @@ async function paceTenstreetRequest(deps: MultiSourceFetcherDeps): Promise<void>
     if (delay > 0) await sleep(delay);
     tenstreetNextAt = now() + 500;
   });
-  tenstreetRequestQueue = queued.then(
-    () => undefined,
-    () => undefined,
-  );
+  tenstreetRequestQueue = queued.then(() => undefined, () => undefined);
   await queued;
 }
 
@@ -2322,8 +2206,7 @@ async function fetchTenstreetHtml(
 ): Promise<string | null> {
   const url = new URL(rawUrl);
   const isListing = url.pathname === '/share_app_index.php';
-  const isDetail =
-    url.pathname === '/share_app_show_active_jobs.php' &&
+  const isDetail = url.pathname === '/share_app_show_active_jobs.php' &&
     /^[0-9]+$/.test(url.searchParams.get('active_job_id') ?? '');
   if (
     url.protocol !== 'https:' ||
@@ -2413,8 +2296,7 @@ function tenstreetPostingRecord(
   const rows = tenstreetArray(html);
   if (!rows || rows.length === 0) return undefined;
   const first = rows[0]!;
-  if (gupyText(first.active_job_id) && gupyText(first.active_job_id) !== postingId)
-    return undefined;
+  if (gupyText(first.active_job_id) && gupyText(first.active_job_id) !== postingId) return undefined;
 
   const title = gupyText(first.job_title) || talentsoftElementHtml(html, 'job_title');
   if (!title) return undefined;
@@ -2424,8 +2306,7 @@ function tenstreetPostingRecord(
   const requirements =
     rows.map((row) => gupyText(row.job_requirements)).find(Boolean) ||
     talentsoftElementHtml(html, 'job_requirements');
-  const pay =
-    rows.map((row) => gupyText(row.job_pay)).find(Boolean) ||
+  const pay = rows.map((row) => gupyText(row.job_pay)).find(Boolean) ||
     talentsoftElementHtml(html, 'job_pay');
   const pieces = [
     description,
@@ -2434,9 +2315,7 @@ function tenstreetPostingRecord(
   ].filter(Boolean);
   const states: string[] = [];
   for (const row of rows) {
-    const code = (
-      gupyText(row.location_type) === 'select_states' ? gupyText(row.value) : gupyText(row.state)
-    ).toUpperCase();
+    const code = (gupyText(row.location_type) === 'select_states' ? gupyText(row.value) : gupyText(row.state)).toUpperCase();
     if (/^[A-Z]{2}$/.test(code) && !states.includes(code)) states.push(code);
   }
   const location = states.length ? states.join(', ') + ', US' : '';
@@ -2448,12 +2327,8 @@ function tenstreetPostingRecord(
     location,
     remote: false,
     description: pieces.join('\n'),
-    url:
-      'https://pulse.tenstreet.com/share_app_show_active_jobs.php?active_job_id=' +
-      postingId +
-      '&company_id=' +
-      board +
-      '&portal_user_id=1',
+    url: 'https://pulse.tenstreet.com/share_app_show_active_jobs.php?active_job_id=' +
+      postingId + '&company_id=' + board + '&portal_user_id=1',
     datePosted: openedAt,
   };
 }
@@ -2476,9 +2351,7 @@ async function fetchTenstreetBoard(
   }
   const listing = await fetchTenstreetHtml(listingUrl, board, deps);
   if (listing === null) throw new Error('tenstreet: carrier page redirected');
-  const companyLabel = talentsoftElementHtml(listing, 'carrier_detail_company_name')
-    .replace(/<[^>]*>/g, ' ')
-    .trim();
+  const companyLabel = talentsoftElementHtml(listing, 'carrier_detail_company_name').replace(/<[^>]*>/g, ' ').trim();
   if (!companyLabel) throw new Error('tenstreet: carrier profile missing');
   const ids = tenstreetListingIds(listing, board);
   const records = new Map<string, Record<string, unknown>>();
@@ -2516,12 +2389,8 @@ async function fetchTenstreetBoard(
     while (cursor < selected.length) {
       const index = cursor++;
       const id = selected[index]!;
-      const url =
-        'https://pulse.tenstreet.com/share_app_show_active_jobs.php?active_job_id=' +
-        id +
-        '&company_id=' +
-        board +
-        '&portal_user_id=1';
+      const url = 'https://pulse.tenstreet.com/share_app_show_active_jobs.php?active_job_id=' +
+        id + '&company_id=' + board + '&portal_user_id=1';
       try {
         const html = await fetchTenstreetHtml(url, board, deps);
         if (html === null) {
@@ -2555,9 +2424,7 @@ function avaturePlainText(fragment: string): string {
     .replace(/<style[\s\S]*?<\/style>/gi, ' ')
     .replace(/<[^>]*>/g, ' ')
     .replace(/&nbsp;/gi, ' ')
-    .replace(/&#x([0-9a-f]+);/gi, (_match, hex: string) =>
-      String.fromCodePoint(Number.parseInt(hex, 16)),
-    )
+    .replace(/&#x([0-9a-f]+);/gi, (_match, hex: string) => String.fromCodePoint(Number.parseInt(hex, 16)))
     .replace(/&#([0-9]+);/g, (_match, decimal: string) => String.fromCodePoint(Number(decimal)))
     .replace(/&amp;/gi, '&')
     .replace(/&lt;/gi, '<')
@@ -2593,6 +2460,7 @@ function avatureClassElements(html: string, className: string): string[] {
   return out;
 }
 
+
 function pageupListingLinks(html: string, base: URL): AtsHtmlBoardLink[] {
   const links = new Map<string, AtsHtmlBoardLink>();
   for (const match of html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a\s*>/gi)) {
@@ -2602,14 +2470,10 @@ function pageupListingLinks(html: string, base: URL): AtsHtmlBoardLink[] {
     if (!href) continue;
     try {
       const url = new URL(href.replace(/&amp;/g, '&'), base);
-      if (url.protocol !== 'https:' || url.hostname.toLowerCase() !== base.hostname.toLowerCase())
-        continue;
+      if (url.protocol !== 'https:' || url.hostname.toLowerCase() !== base.hostname.toLowerCase()) continue;
       const id = htmlBoardPostingId('pageup', url.pathname);
       if (!id || links.has(id)) continue;
-      const title = (match[2] ?? '')
-        .replace(/<[^>]*>/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
+      const title = (match[2] ?? '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
       links.set(id, { id, url: url.toString(), title });
     } catch {
       continue;
@@ -2633,16 +2497,13 @@ function peopleforceJobId(pathname: string): string | undefined {
 
 function peopleforceListingLinks(html: string, base: URL): PeopleForceListingLink[] {
   const links = new Map<string, PeopleForceListingLink>();
-  for (const match of html.matchAll(
-    /<a\b[^>]*href\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a\s*>/gi,
-  )) {
+  for (const match of html.matchAll(/<a\b[^>]*href\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a\s*>/gi)) {
     const href = (match[1] ?? '').replace(/&amp;/gi, '&');
     const title = gustoHtmlText(match[2] ?? '');
     if (!href || !title) continue;
     try {
       const url = new URL(href, base);
-      if (url.protocol !== 'https:' || url.hostname.toLowerCase() !== base.hostname.toLowerCase())
-        continue;
+      if (url.protocol !== 'https:' || url.hostname.toLowerCase() !== base.hostname.toLowerCase()) continue;
       const id = peopleforceJobId(url.pathname);
       if (id && !links.has(id)) links.set(id, { id, title, url: url.toString() });
     } catch {
@@ -2653,25 +2514,21 @@ function peopleforceListingLinks(html: string, base: URL): PeopleForceListingLin
 }
 
 function peopleforceHasPageAfter(html: string, page: number): boolean {
-  return [...html.matchAll(/href\s*=\s*["'][^"']*[?&]page=(\d+)[^"']*["']/gi)].some(
-    (match) => Number(match[1]) > page,
-  );
+  return [...html.matchAll(/href\s*=\s*["'][^"']*[?&]page=(\d+)[^"']*["']/gi)]
+    .some((match) => Number(match[1]) > page);
 }
 
 function peopleforceDetailField(html: string, label: 'Location' | 'Work type'): string {
   const opening = /<div\b(?=[^>]*\bdata-cy\s*=\s*["']vacancy_meta["'])[^>]*>/i.exec(html);
   if (opening) {
     const row = elementInnerHtml(html, 'div', opening)?.content ?? '';
-    const icon =
-      label === 'Location'
-        ? /<i\b(?=[^>]*\bclass=["'][^"']*\bfa-map-marker-alt\b[^"']*["'])[^>]*>[\s\S]*?<\/i>((?:(?!<i\b)[\s\S])*)/i
-        : /<i\b(?=[^>]*\bclass=["'][^"']*\bfa-clock\b[^"']*["'])[^>]*>[\s\S]*?<\/i>((?:(?!<i\b)[\s\S])*)/i;
+    const icon = label === 'Location'
+      ? /<i\b(?=[^>]*\bclass=["'][^"']*\bfa-map-marker-alt\b[^"']*["'])[^>]*>[\s\S]*?<\/i>((?:(?!<i\b)[\s\S])*)/i
+      : /<i\b(?=[^>]*\bclass=["'][^"']*\bfa-clock\b[^"']*["'])[^>]*>[\s\S]*?<\/i>((?:(?!<i\b)[\s\S])*)/i;
     const value = gustoHtmlText(icon.exec(row)?.[1] ?? '');
     if (value) return value;
   }
-  for (const match of html.matchAll(
-    /<dt\b[^>]*>([\s\S]*?)<\/dt>\s*<dd\b[^>]*>([\s\S]*?)<\/dd>/gi,
-  )) {
+  for (const match of html.matchAll(/<dt\b[^>]*>([\s\S]*?)<\/dt>\s*<dd\b[^>]*>([\s\S]*?)<\/dd>/gi)) {
     if (gustoHtmlText(match[1] ?? '').toLowerCase() === label.toLowerCase()) {
       return gustoHtmlText(match[2] ?? '');
     }
@@ -2704,19 +2561,16 @@ interface TalentBrewLink {
   readonly url: string;
 }
 
-function talentBrewPage(fragment: string, base: URL): { links: TalentBrewLink[]; pages: number } {
-  const sectionMatches = [
-    ...fragment.matchAll(
-      /<section\b(?=[^>]*\bid=["']search-results["'])[^>]*>[\s\S]*?<\/section\s*>/gi,
-    ),
-  ];
-  if (sectionMatches.length !== 1)
-    throw new Error('talentbrew: search-results section missing or duplicated');
+function talentBrewPage(
+  fragment: string,
+  base: URL,
+): { links: TalentBrewLink[]; pages: number } {
+  const sectionMatches = [...fragment.matchAll(/<section\b(?=[^>]*\bid=["']search-results["'])[^>]*>[\s\S]*?<\/section\s*>/gi)];
+  if (sectionMatches.length !== 1) throw new Error('talentbrew: search-results section missing or duplicated');
   const section = sectionMatches[0]![0];
   const opening = /<section\b(?=[^>]*\bid=["']search-results["'])[^>]*>/i.exec(section)?.[0] ?? '';
   const pages = Number(/data-total-pages=["'](\d+)["']/i.exec(opening)?.[1]);
-  if (!Number.isInteger(pages) || pages < 1 || pages > 100)
-    throw new Error('talentbrew: invalid page count');
+  if (!Number.isInteger(pages) || pages < 1 || pages > 100) throw new Error('talentbrew: invalid page count');
 
   const links = new Map<string, TalentBrewLink>();
   for (const match of section.matchAll(/<a\b[^>]*>/gi)) {
@@ -2726,8 +2580,7 @@ function talentBrewPage(fragment: string, base: URL): { links: TalentBrewLink[];
     if (!/^[a-z0-9_-]+$/i.test(id) || !href || links.has(id)) continue;
     try {
       const url = new URL(href, base);
-      if (url.protocol !== 'https:' || url.hostname.toLowerCase() !== base.hostname.toLowerCase())
-        continue;
+      if (url.protocol !== 'https:' || url.hostname.toLowerCase() !== base.hostname.toLowerCase()) continue;
       const start = (match.index ?? 0) + tag.length;
       const end = section.indexOf('</a', start);
       const title = end >= 0 ? gustoHtmlText(section.slice(start, end)) : '';
@@ -2745,25 +2598,18 @@ function talentBrewFallback(
 ): { title: string; description: string; location: string } {
   const pattern = new RegExp(
     '<([a-z][a-z0-9]*)\\b(?=[^>]*\\bdata-selector-name=["\\\']jobdetails["\\\'])(?=[^>]*\\bdata-job-id=["\\\']' +
-      link.id +
-      '["\\\'])[^>]*>',
+      link.id + '["\\\'])[^>]*>',
     'i',
   );
   const opening = pattern.exec(html);
   if (!opening) return { title: link.title, description: '', location: '' };
   const section = elementInnerHtml(html, opening[1]!, opening)?.content ?? '';
   const titleHtml = /<h1\b[^>]*>([\s\S]*?)<\/h1\s*>/i.exec(section)?.[1] ?? '';
-  const descriptionOpening =
-    /<([a-z][a-z0-9]*)\b(?=[^>]*\bclass=["'][^"']*\bats-description\b[^"']*["'])[^>]*>/i.exec(
-      section,
-    );
+  const descriptionOpening = /<([a-z][a-z0-9]*)\b(?=[^>]*\bclass=["'][^"']*\bats-description\b[^"']*["'])[^>]*>/i.exec(section);
   const descriptionHtml = descriptionOpening
-    ? (elementInnerHtml(section, descriptionOpening[1]!, descriptionOpening)?.content ?? '')
+    ? elementInnerHtml(section, descriptionOpening[1]!, descriptionOpening)?.content ?? ''
     : '';
-  const locationHtml =
-    /<[^>]*class=["'][^"']*\bajd_header__location\b[^"']*["'][^>]*>([\s\S]*?)<\/[^>]+>/i.exec(
-      section,
-    )?.[1] ?? '';
+  const locationHtml = /<[^>]*class=["'][^"']*\bajd_header__location\b[^"']*["'][^>]*>([\s\S]*?)<\/[^>]+>/i.exec(section)?.[1] ?? '';
   return {
     title: gustoHtmlText(titleHtml) || link.title,
     description: gustoHtmlText(descriptionHtml),
@@ -2783,16 +2629,11 @@ async function fetchTalentBrewBoard(
     parts.length > 2 ||
     !/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(host) ||
     (locale && !/^[a-z]{2}(?:-[a-z]{2})?$/i.test(locale))
-  )
-    throw new Error('talentbrew: board must be a careers host with optional locale');
+  ) throw new Error('talentbrew: board must be a careers host with optional locale');
   const base = new URL('https://' + host + (locale ? '/' + locale + '/' : '/'));
   const target = new URL(source.targetUrl);
   const expectedPath = '/' + (locale ? locale + '/' : '') + 'search-jobs/results';
-  if (
-    target.protocol !== 'https:' ||
-    target.hostname.toLowerCase() !== host ||
-    target.pathname !== expectedPath
-  ) {
+  if (target.protocol !== 'https:' || target.hostname.toLowerCase() !== host || target.pathname !== expectedPath) {
     throw new Error('talentbrew: unexpected search endpoint');
   }
 
@@ -2801,14 +2642,8 @@ async function fetchTalentBrewBoard(
   let partial = false;
   let listingComplete = false;
   for (let page = 1; page <= 100; page += 1) {
-    const url =
-      'https://' +
-      host +
-      (locale ? '/' + locale : '') +
-      '/search-jobs/results?CurrentPage=' +
-      String(page) +
-      '&RecordsPerPage=100&' +
-      TALENTBREW_RESULTS_QUERY;
+    const url = 'https://' + host + (locale ? '/' + locale : '') +
+      '/search-jobs/results?CurrentPage=' + String(page) + '&RecordsPerPage=100&' + TALENTBREW_RESULTS_QUERY;
     let fragment: string;
     try {
       fragment = await withRequestTimeout(LARGE_BOARD_TIMEOUT_MS, async (signal) => {
@@ -2881,9 +2716,7 @@ async function fetchTalentBrewBoard(
           title,
           company: source.name,
           location: posting?.location || fallback?.location || undefined,
-          remote:
-            posting?.remote === true ||
-            /remote/i.test(posting?.location || fallback?.location || ''),
+          remote: posting?.remote === true || /remote/i.test(posting?.location || fallback?.location || ''),
           description: description || title,
           url: link.url,
           datePosted: posting?.datePosted,
@@ -2913,13 +2746,8 @@ async function fetchLikeitBoard(
     target.protocol !== 'https:' ||
     target.hostname.toLowerCase() !== host ||
     target.pathname !== '/jsp/duuni/AdvertRss.jsp'
-  )
-    throw new Error('likeit: unexpected RSS URL');
-  return fetchTextAtsBoard(
-    source,
-    target.toString(),
-    'application/rss+xml, application/xml, text/xml',
-  );
+  ) throw new Error('likeit: unexpected RSS URL');
+  return fetchTextAtsBoard(source, target.toString(), 'application/rss+xml, application/xml, text/xml');
 }
 
 async function fetchTalentLyftBoard(
@@ -2971,8 +2799,7 @@ async function fetchSitemapJsonLdBoard(
     sitemapUrl = 'https://' + board + '/sitemap.xml.gz';
     vacancyPattern = /\/en\/vacancy\/[^/?#]*-(blt[a-z0-9]+)_en(?:[/?#]|$)/i;
   } else if (ref.provider === 'wpyoast') {
-    if (!/^(?:[a-z0-9-]+\.)+[a-z]{2,}$/i.test(board))
-      throw new Error('wpyoast: invalid careers host');
+    if (!/^(?:[a-z0-9-]+\.)+[a-z]{2,}$/i.test(board)) throw new Error('wpyoast: invalid careers host');
     sitemapUrl = 'https://' + board + '/sitemap.xml';
     vacancyPattern = /\/job\/(\d+)-/i;
   } else {
@@ -3003,15 +2830,13 @@ async function fetchSitemapJsonLdBoard(
 }
 
 function hrofficeDescription(html: string): string {
-  const opening = /<div\b(?=[^>]*class=["'][^"']*\bvacancy-main-container\b[^"']*["'])[^>]*>/i.exec(
-    html,
-  );
+  const opening = /<div\b(?=[^>]*class=["'][^"']*\bvacancy-main-container\b[^"']*["'])[^>]*>/i.exec(html);
   if (!opening) return '';
   const main = elementInnerHtml(html, 'div', opening);
   if (!main) return '';
   const sectionOpening = /<section\b[^>]*>/i.exec(main.content);
   const section = sectionOpening
-    ? (elementInnerHtml(main.content, 'section', sectionOpening)?.content ?? main.content)
+    ? elementInnerHtml(main.content, 'section', sectionOpening)?.content ?? main.content
     : main.content;
   const withoutApply = section.replace(/<a\b[^>]*>[\s\S]*?<\/a>/gi, (anchor) =>
     /solliciteren|apply/i.test(anchor) ? '' : anchor,
@@ -3031,8 +2856,7 @@ async function fetchHrofficeBoard(
     target.protocol !== 'https:' ||
     target.hostname.toLowerCase() !== host ||
     target.pathname !== '/api/nl/vacancies'
-  )
-    throw new Error('hroffice: unexpected listing endpoint');
+  ) throw new Error('hroffice: unexpected listing endpoint');
 
   const listing = await withRequestTimeout(LARGE_BOARD_TIMEOUT_MS, async (signal) => {
     const response = await fetch(target.toString(), {
@@ -3118,9 +2942,7 @@ let friendworkRequestTail: Promise<void> = Promise.resolve();
 async function withFriendworkRequest<T>(request: () => Promise<T>): Promise<T> {
   const previous = friendworkRequestTail;
   let release: () => void = () => {};
-  friendworkRequestTail = new Promise<void>((resolve) => {
-    release = resolve;
-  });
+  friendworkRequestTail = new Promise<void>((resolve) => { release = resolve; });
   await inStage('queue_site', () => previous);
   try {
     return await request();
@@ -3133,16 +2955,14 @@ async function fetchFriendworkBoard(
   source: VacancySourceConfig,
   board: string,
 ): Promise<UnifiedVacancy[]> {
-  if (!/^[a-z0-9][a-z0-9_-]{0,63}$/i.test(board))
-    throw new Error('friendwork: invalid tenant token');
+  if (!/^[a-z0-9][a-z0-9_-]{0,63}$/i.test(board)) throw new Error('friendwork: invalid tenant token');
   const target = new URL(source.targetUrl);
   if (
     target.protocol !== 'https:' ||
     target.hostname.toLowerCase() !== 'api.friend.work' ||
     target.pathname !== '/Publication/CareerPortal' ||
     target.searchParams.get('token') !== board
-  )
-    throw new Error('friendwork: unexpected career portal endpoint');
+  ) throw new Error('friendwork: unexpected career portal endpoint');
 
   const payload = await withFriendworkRequest(() =>
     withRequestTimeout(LARGE_BOARD_TIMEOUT_MS, async (signal) => {
@@ -3174,8 +2994,7 @@ async function fetchHurmaBoard(
     target.hostname.toLowerCase() !== host ||
     target.pathname !== '/api/v1/public-vacancies' ||
     target.searchParams.get('per_page') !== '100'
-  )
-    throw new Error('hurma: unexpected listing endpoint');
+  ) throw new Error('hurma: unexpected listing endpoint');
 
   const listingItems: Array<{ id: string; url: string; item: Record<string, unknown> }> = [];
   let lastPage: number | undefined;
@@ -3188,11 +3007,7 @@ async function fetchHurmaBoard(
     try {
       payload = await withRequestTimeout(LARGE_BOARD_TIMEOUT_MS, async (signal) => {
         const response = await fetch(pageUrl.toString(), {
-          headers: {
-            ...FETCH_HEADERS,
-            Accept: 'application/json',
-            'X-Requested-With': 'XMLHttpRequest',
-          },
+          headers: { ...FETCH_HEADERS, Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
           signal,
         });
         if (!response.ok) throw unreachableError(response);
@@ -3207,12 +3022,7 @@ async function fetchHurmaBoard(
     const data = payload.data;
     const currentPage = Number(meta.current_page);
     const reportedLastPage = Number(meta.last_page);
-    if (
-      !Array.isArray(data) ||
-      currentPage !== page ||
-      !Number.isInteger(reportedLastPage) ||
-      reportedLastPage < 1
-    ) {
+    if (!Array.isArray(data) || currentPage !== page || !Number.isInteger(reportedLastPage) || reportedLastPage < 1) {
       if (page === 1) throw new Error('hurma: listing pagination missing');
       partial = true;
       break;
@@ -3273,16 +3083,11 @@ async function fetchHurmaBoard(
         };
         continue;
       }
-      const detailUrl =
-        'https://' + host + '/api/v1/public-vacancies/' + encodeURIComponent(listed.id);
+      const detailUrl = 'https://' + host + '/api/v1/public-vacancies/' + encodeURIComponent(listed.id);
       try {
         const response = await withRequestTimeout(LARGE_BOARD_TIMEOUT_MS, async (signal) => {
           const result = await fetch(detailUrl, {
-            headers: {
-              ...FETCH_HEADERS,
-              Accept: 'application/json',
-              'X-Requested-With': 'XMLHttpRequest',
-            },
+            headers: { ...FETCH_HEADERS, Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
             signal,
           });
           if (!result.ok) throw unreachableError(result);
@@ -3296,16 +3101,10 @@ async function fetchHurmaBoard(
         const description = [
           gemText(detail.description),
           gemText(detail.demand) ? 'Requirements: ' + gemText(detail.demand) : '',
-          gemText(detail.responsibility)
-            ? 'Responsibilities: ' + gemText(detail.responsibility)
-            : '',
-          gemText(detail.working_conditions)
-            ? 'Working conditions: ' + gemText(detail.working_conditions)
-            : '',
+          gemText(detail.responsibility) ? 'Responsibilities: ' + gemText(detail.responsibility) : '',
+          gemText(detail.working_conditions) ? 'Working conditions: ' + gemText(detail.working_conditions) : '',
           gemText(detail.addition),
-        ]
-          .filter(Boolean)
-          .join('\\n\\n');
+        ].filter(Boolean).join('\\n\\n');
         records[index] = {
           externalId: listed.id,
           title: gemText(detail.name || listed.item.name).replace(/^#[0-9]+\\s+/, ''),
@@ -3348,11 +3147,7 @@ async function fetchKenjoBoard(
   const host = board.toLowerCase() + '.kenjo.io';
   const target = new URL(source.targetUrl);
   const expectedPath = '/api/controller/career-site/public/' + board.toLowerCase() + '/positions';
-  if (
-    target.protocol !== 'https:' ||
-    target.hostname.toLowerCase() !== host ||
-    target.pathname !== expectedPath
-  ) {
+  if (target.protocol !== 'https:' || target.hostname.toLowerCase() !== host || target.pathname !== expectedPath) {
     throw new Error('kenjo: unexpected positions endpoint');
   }
   const listing = await withRequestTimeout(LARGE_BOARD_TIMEOUT_MS, async (signal) => {
@@ -3414,8 +3209,7 @@ async function fetchKenjoBoard(
           externalId: id,
           title: gemText(detail.jobTitle || position.jobTitle),
           company: gemText(detail.companyName || position.companyName) || source.name,
-          location:
-            gemText(address.city) || gemText(detail.officeName) || gemText(position.officeName),
+          location: gemText(address.city) || gemText(detail.officeName) || gemText(position.officeName),
           employmentType: gemText(detail.positionType || position.positionType),
           description: description || gemText(detail.jobTitle || position.jobTitle),
           url: pageUrl,
@@ -3457,8 +3251,7 @@ async function fetchPolymerBoard(
     target.protocol !== 'https:' ||
     target.hostname.toLowerCase() !== 'api.polymer.co' ||
     target.pathname !== expectedPath
-  )
-    throw new Error('polymer: unexpected listing endpoint');
+  ) throw new Error('polymer: unexpected listing endpoint');
 
   const postings: Record<string, unknown>[] = [];
   const seen = new Set<string>();
@@ -3488,13 +3281,8 @@ async function fetchPolymerBoard(
     const meta = objectRecord(payload.meta);
     const count = Number(meta.count);
     const pages = Number(meta.total);
-    if (
-      !Array.isArray(items) ||
-      !Number.isInteger(count) ||
-      count < 0 ||
-      !Number.isInteger(pages) ||
-      pages < 1
-    ) {
+    if (!Array.isArray(items) || !Number.isInteger(count) || count < 0 ||
+        !Number.isInteger(pages) || pages < 1) {
       if (page === 1) throw new Error('polymer: listing metadata missing');
       partial = true;
       break;
@@ -3534,19 +3322,14 @@ async function fetchPolymerBoard(
         partial = true;
         continue;
       }
-      const url =
-        'https://jobs.polymer.co/' + encodeURIComponent(board) + '/' + encodeURIComponent(id);
+      const url = 'https://jobs.polymer.co/' + encodeURIComponent(board) + '/' + encodeURIComponent(id);
       const known = deps.getKnownVacancy?.(id);
       if (known?.description) {
         records[index] = {
           externalId: id,
           title: known.title || title,
           company: known.company || gemText(posting.organization_name) || source.name,
-          location:
-            known.location ||
-            [gemText(posting.city), gemText(posting.state_region), gemText(posting.country)]
-              .filter(Boolean)
-              .join(', '),
+          location: known.location || [gemText(posting.city), gemText(posting.state_region), gemText(posting.country)].filter(Boolean).join(', '),
           remote: known.isRemote === true,
           description: known.description,
           url,
@@ -3558,10 +3341,8 @@ async function fetchPolymerBoard(
       try {
         const detail = await withRequestTimeout(LARGE_BOARD_TIMEOUT_MS, async (signal) => {
           const response = await fetch(
-            'https://api.polymer.co/v1/hire/organizations/' +
-              encodeURIComponent(board) +
-              '/jobs/' +
-              encodeURIComponent(id),
+            'https://api.polymer.co/v1/hire/organizations/' + encodeURIComponent(board) +
+              '/jobs/' + encodeURIComponent(id),
             { headers: { ...FETCH_HEADERS, Accept: 'application/json' }, signal },
           );
           if (!response.ok) throw unreachableError(response);
@@ -3572,22 +3353,17 @@ async function fetchPolymerBoard(
         const remoteness = gemText(posting.remoteness_pretty);
         const remote = /remote/i.test(remoteness) && !/remote friendly/i.test(remoteness);
         const kind = gemText(detail.kind).toLowerCase();
-        const employmentType = /full[ -]?time/.test(kind)
-          ? 'full_time'
-          : /part[ -]?time/.test(kind)
-            ? 'part_time'
-            : /intern/.test(kind)
-              ? 'internship'
-              : /contract|temporary|freelance/.test(kind)
-                ? 'contract'
-                : undefined;
+        const employmentType =
+          /full[ -]?time/.test(kind) ? 'full_time'
+            : /part[ -]?time/.test(kind) ? 'part_time'
+              : /intern/.test(kind) ? 'internship'
+                : /contract|temporary|freelance/.test(kind) ? 'contract'
+                  : undefined;
         records[index] = {
           externalId: id,
           title,
           company: gemText(posting.organization_name) || source.name,
-          location: [gemText(posting.city), gemText(posting.state_region), gemText(posting.country)]
-            .filter(Boolean)
-            .join(', '),
+          location: [gemText(posting.city), gemText(posting.state_region), gemText(posting.country)].filter(Boolean).join(', '),
           remote,
           description: description || title,
           url,
@@ -3600,9 +3376,7 @@ async function fetchPolymerBoard(
           externalId: id,
           title,
           company: gemText(posting.organization_name) || source.name,
-          location: [gemText(posting.city), gemText(posting.state_region), gemText(posting.country)]
-            .filter(Boolean)
-            .join(', '),
+          location: [gemText(posting.city), gemText(posting.state_region), gemText(posting.country)].filter(Boolean).join(', '),
           description: title,
           url,
           datePosted: gemText(posting.published_at),
@@ -3642,15 +3416,9 @@ async function fetchRecruitifyBoard(
     target.protocol !== 'https:' ||
     target.hostname.toLowerCase() !== 'api.recruitify.ai' ||
     target.pathname !== '/apply/project'
-  )
-    throw new Error('recruitify: unexpected project endpoint');
+  ) throw new Error('recruitify: unexpected project endpoint');
   const origin = 'https://' + board.toLowerCase() + '.recruitify.ai';
-  const headers = {
-    ...FETCH_HEADERS,
-    Accept: 'application/json',
-    Origin: origin,
-    Referer: origin + '/',
-  };
+  const headers = { ...FETCH_HEADERS, Accept: 'application/json', Origin: origin, Referer: origin + '/' };
   const getJson = async (url: string): Promise<unknown> => {
     await paceRecruitifyRequest(deps);
     return withRequestTimeout(LARGE_BOARD_TIMEOUT_MS, async (signal) => {
@@ -3723,9 +3491,9 @@ async function fetchRecruitifyBoard(
         continue;
       }
       try {
-        const detail = objectRecord(
-          await getJson('https://api.recruitify.ai/apply/project/' + encodeURIComponent(id)),
-        );
+        const detail = objectRecord(await getJson(
+          'https://api.recruitify.ai/apply/project/' + encodeURIComponent(id),
+        ));
         if (gemText(detail.guid).toLowerCase() !== id.toLowerCase()) {
           detailFailed = true;
           continue;
@@ -3776,8 +3544,7 @@ async function fetchWerecruitBoard(
   if (!/^[a-z]{2}$/i.test(locale) || !/^[a-z0-9][a-z0-9-]*$/i.test(tenant)) {
     throw new Error('werecruit: board must be locale/tenant');
   }
-  const listingUrl =
-    'https://careers.werecruit.io/' + encodeURIComponent(locale) + '/' + encodeURIComponent(tenant);
+  const listingUrl = 'https://careers.werecruit.io/' + encodeURIComponent(locale) + '/' + encodeURIComponent(tenant);
   const target = new URL(source.targetUrl);
   if (target.protocol !== 'https:' || target.toString() !== listingUrl) {
     throw new Error('werecruit: unexpected listing URL');
@@ -3830,11 +3597,8 @@ async function fetchWerecruitBoard(
         if (
           candidate.protocol === 'https:' &&
           candidate.hostname.toLowerCase() === 'careers.werecruit.io' &&
-          candidate.pathname.startsWith(
-            '/' + locale.toLowerCase() + '/' + tenant.toLowerCase() + '/',
-          )
-        )
-          url = candidate.toString();
+          candidate.pathname.startsWith('/' + locale.toLowerCase() + '/' + tenant.toLowerCase() + '/')
+        ) url = candidate.toString();
       } catch {
         // Invalid links are excluded instead of creating jobs outside the tenant board.
       }
@@ -3862,12 +3626,8 @@ async function fetchWerecruitBoard(
       }
       try {
         const detailHtml = await fetchAtsHtmlPage(url, deps);
-        const openingTag = /<div\b(?=[^>]*class=["'][^"']*\bdescription\b[^"']*["'])[^>]*>/i.exec(
-          detailHtml,
-        );
-        const inner = openingTag
-          ? (elementInnerHtml(detailHtml, 'div', openingTag)?.content ?? '')
-          : '';
+        const openingTag = /<div\b(?=[^>]*class=["'][^"']*\bdescription\b[^"']*["'])[^>]*>/i.exec(detailHtml);
+        const inner = openingTag ? elementInnerHtml(detailHtml, 'div', openingTag)?.content ?? '' : '';
         const description = gustoHtmlText(inner);
         if (!description) detailFailed = true;
         records[index] = {
@@ -3910,25 +3670,18 @@ async function fetchSeniorBoard(
   deps: MultiSourceFetcherDeps,
 ): Promise<UnifiedVacancy[] | SourceReading> {
   if (!/^[a-z0-9][a-z0-9-]*$/i.test(board)) throw new Error('senior: invalid tenant subdomain');
-  const base =
-    'https://platform.senior.com.br/t/senior.com.br/bridge/1.0/anonymous/rest/hcm/careersmanagercandidate';
+  const base = 'https://platform.senior.com.br/t/senior.com.br/bridge/1.0/anonymous/rest/hcm/careersmanagercandidate';
   const target = new URL(source.targetUrl);
   if (
     target.protocol !== 'https:' ||
     target.hostname.toLowerCase() !== 'platform.senior.com.br' ||
-    target.pathname !==
-      '/t/senior.com.br/bridge/1.0/anonymous/rest/hcm/careersmanagercandidate/queries/searchVacancies'
-  )
-    throw new Error('senior: unexpected vacancies endpoint');
+    target.pathname !== '/t/senior.com.br/bridge/1.0/anonymous/rest/hcm/careersmanagercandidate/queries/searchVacancies'
+  ) throw new Error('senior: unexpected vacancies endpoint');
   const postJson = async (url: string, body: unknown): Promise<Record<string, unknown>> =>
     withRequestTimeout(LARGE_BOARD_TIMEOUT_MS, async (signal) => {
       const response = await fetch(url, {
         method: 'POST',
-        headers: {
-          ...FETCH_HEADERS,
-          Accept: 'application/json',
-          'content-type': 'application/json',
-        },
+        headers: { ...FETCH_HEADERS, Accept: 'application/json', 'content-type': 'application/json' },
         body: JSON.stringify(body),
         signal,
       });
@@ -3995,19 +3748,13 @@ async function fetchSeniorBoard(
         gemText(localization.city),
         gemText(localization.province),
         gemText(localization.country),
-      ]
-        .filter(Boolean)
-        .join(', ');
+      ].filter(Boolean).join(', ');
       const jobModels = Array.isArray(vacancy.jobModel) ? vacancy.jobModel.map(gemText) : [];
-      const workMode = jobModels.some((item) => item.toUpperCase() === 'REMOTE')
-        ? 'remote'
-        : jobModels.some((item) => item.toUpperCase() === 'HYBRID')
-          ? 'hybrid'
-          : jobModels.some((item) => item.toUpperCase() === 'IN_PERSON')
-            ? 'onsite'
+      const workMode = jobModels.some((item) => item.toUpperCase() === 'REMOTE') ? 'remote'
+        : jobModels.some((item) => item.toUpperCase() === 'HYBRID') ? 'hybrid'
+          : jobModels.some((item) => item.toUpperCase() === 'IN_PERSON') ? 'onsite'
             : '';
-      const publicUrl =
-        'https://' + board + '.portaldetalentos.senior.com.br/vacancy/' + encodeURIComponent(id);
+      const publicUrl = 'https://' + board + '.portaldetalentos.senior.com.br/vacancy/' + encodeURIComponent(id);
       const known = deps.getKnownVacancy?.(id);
       if (known?.description) {
         records[index] = {
@@ -4076,23 +3823,13 @@ async function paceLoxoRequest(deps: MultiSourceFetcherDeps): Promise<void> {
 }
 
 function loxoMetaValue(html: string, property: 'og:title' | 'og:description'): string {
-  const first =
-    property === 'og:title'
-      ? /<meta\b(?=[^>]*\bproperty=["']og:title["'])(?=[^>]*\bcontent=["']([^"']*)["'])[^>]*>/i.exec(
-          html,
-        )?.[1]
-      : /<meta\b(?=[^>]*\bproperty=["']og:description["'])(?=[^>]*\bcontent=["']([^"']*)["'])[^>]*>/i.exec(
-          html,
-        )?.[1];
+  const first = property === 'og:title'
+    ? /<meta\b(?=[^>]*\bproperty=["']og:title["'])(?=[^>]*\bcontent=["']([^"']*)["'])[^>]*>/i.exec(html)?.[1]
+    : /<meta\b(?=[^>]*\bproperty=["']og:description["'])(?=[^>]*\bcontent=["']([^"']*)["'])[^>]*>/i.exec(html)?.[1];
   if (first) return gustoHtmlText(first);
-  const second =
-    property === 'og:title'
-      ? /<meta\b(?=[^>]*\bcontent=["']([^"']*)["'])(?=[^>]*\bproperty=["']og:title["'])[^>]*>/i.exec(
-          html,
-        )?.[1]
-      : /<meta\b(?=[^>]*\bcontent=["']([^"']*)["'])(?=[^>]*\bproperty=["']og:description["'])[^>]*>/i.exec(
-          html,
-        )?.[1];
+  const second = property === 'og:title'
+    ? /<meta\b(?=[^>]*\bcontent=["']([^"']*)["'])(?=[^>]*\bproperty=["']og:title["'])[^>]*>/i.exec(html)?.[1]
+    : /<meta\b(?=[^>]*\bcontent=["']([^"']*)["'])(?=[^>]*\bproperty=["']og:description["'])[^>]*>/i.exec(html)?.[1];
   return second ? gustoHtmlText(second) : '';
 }
 
@@ -4123,9 +3860,7 @@ async function fetchLoxoBoard(
   };
   const html = await getHtml(listingUrl);
   const links = new Map<string, string>();
-  for (const match of html.matchAll(
-    /<a\b[^>]*\bhref=["']([^"']*\/job\/[A-Za-z0-9=_%-]+(?:[?#][^"']*)?)["'][^>]*>/gi,
-  )) {
+  for (const match of html.matchAll(/<a\b[^>]*\bhref=["']([^"']*\/job\/[A-Za-z0-9=_%-]+(?:[?#][^"']*)?)["'][^>]*>/gi)) {
     try {
       const url = new URL(match[1]!.replace(/&amp;/gi, '&'), listingUrl);
       if (url.protocol !== 'https:' || url.hostname.toLowerCase() !== host.toLowerCase()) continue;
@@ -4148,13 +3883,10 @@ async function fetchLoxoBoard(
       const [id, url] = allLinks[index]!;
       try {
         const detail = await getHtml(url);
-        const title =
-          loxoMetaValue(detail, 'og:title') ||
+        const title = loxoMetaValue(detail, 'og:title') ||
           gustoHtmlText(/<title\b[^>]*>([\s\S]*?)<\/title\s*>/i.exec(detail)?.[1] ?? '');
         let description = '';
-        for (const match of detail.matchAll(
-          /<script\b[^>]*\btype=["']application\/json["'][^>]*>([\s\S]*?)<\/script\s*>/gi,
-        )) {
+        for (const match of detail.matchAll(/<script\b[^>]*\btype=["']application\/json["'][^>]*>([\s\S]*?)<\/script\s*>/gi)) {
           try {
             const payload = objectRecord(JSON.parse(match[1] ?? '') as unknown);
             description = gemText(payload.description);
@@ -4204,8 +3936,7 @@ async function fetchHcshiringBoard(
     target.protocol !== 'https:' ||
     target.hostname.toLowerCase() !== host ||
     target.pathname !== '/api/jobs'
-  )
-    throw new Error('hcshiring: unexpected listing endpoint');
+  ) throw new Error('hcshiring: unexpected listing endpoint');
 
   const listingRows: Record<string, unknown>[] = [];
   const seen = new Set<string>();
@@ -4235,13 +3966,8 @@ async function fetchHcshiringBoard(
     const jobs = payload.jobs;
     const declaredJobs = Number(meta.totalJobs);
     const pages = Number(meta.totalPages);
-    if (
-      !Array.isArray(jobs) ||
-      !Number.isInteger(declaredJobs) ||
-      declaredJobs < 0 ||
-      !Number.isInteger(pages) ||
-      pages < 1
-    ) {
+    if (!Array.isArray(jobs) || !Number.isInteger(declaredJobs) || declaredJobs < 0 ||
+        !Number.isInteger(pages) || pages < 1) {
       if (page === 1) throw new Error('hcshiring: listing metadata missing');
       partial = true;
       break;
@@ -4361,18 +4087,13 @@ async function fetchMeincheckinBoard(
   for (const host of hosts) {
     const url = 'https://' + host + '/' + encodeURIComponent(board);
     const response = await withRequestTimeout(LARGE_BOARD_TIMEOUT_MS, async (signal) =>
-      fetch(url, {
-        headers: { ...FETCH_HEADERS, Accept: 'text/html,application/xhtml+xml' },
-        signal,
-      }),
+      fetch(url, { headers: { ...FETCH_HEADERS, Accept: 'text/html,application/xhtml+xml' }, signal }),
     );
     if (response.status === 404) continue;
     if (!response.ok) throw unreachableError(response);
     const finalUrl = new URL(response.url || url);
-    if (
-      !['www.mein-check-in.de', 'vr.mein-check-in.de'].includes(finalUrl.hostname.toLowerCase()) ||
-      finalUrl.pathname.replace(/\/+$/, '').toLowerCase() !== '/' + board.toLowerCase()
-    ) {
+    if (!['www.mein-check-in.de', 'vr.mein-check-in.de'].includes(finalUrl.hostname.toLowerCase()) ||
+        finalUrl.pathname.replace(/\/+$/, '').toLowerCase() !== '/' + board.toLowerCase()) {
       throw new Error('meincheckin: start page resolved outside the tenant');
     }
     listingHtml = await readAtsBody(response);
@@ -4499,8 +4220,7 @@ async function fetchUmantisBoard(
     for (const match of html.matchAll(/<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
       try {
         const url = new URL(match[1]!.replace(/&amp;/gi, '&'), next);
-        if (url.protocol !== 'https:' || url.hostname.toLowerCase() !== board.toLowerCase())
-          continue;
+        if (url.protocol !== 'https:' || url.hostname.toLowerCase() !== board.toLowerCase()) continue;
         const id = /^\/Vacancies\/([0-9]+)\/Description\/[0-9]+/i.exec(url.pathname)?.[1];
         const title = gustoHtmlText(match[2] ?? '');
         if (!id || !title || links.has(id)) continue;
@@ -4605,15 +4325,11 @@ async function fetchCvwarehouseBoard(
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(board)) {
     throw new Error('cvwarehouse: invalid companyGuid');
   }
-  const baseUrl =
-    'https://jobpage.cvwarehouse.com/?' + new URLSearchParams({ companyGuid: board }).toString();
+  const baseUrl = 'https://jobpage.cvwarehouse.com/?' +
+    new URLSearchParams({ companyGuid: board }).toString();
   const target = new URL(source.targetUrl);
-  if (
-    target.protocol !== 'https:' ||
-    target.hostname.toLowerCase() !== 'jobpage.cvwarehouse.com' ||
-    target.pathname !== '/' ||
-    target.searchParams.get('companyGuid')?.toLowerCase() !== board.toLowerCase()
-  ) {
+  if (target.protocol !== 'https:' || target.hostname.toLowerCase() !== 'jobpage.cvwarehouse.com' ||
+      target.pathname !== '/' || target.searchParams.get('companyGuid')?.toLowerCase() !== board.toLowerCase()) {
     throw new Error('cvwarehouse: unexpected career page URL');
   }
   const getPage = async (url: string): Promise<string> => {
@@ -4628,47 +4344,29 @@ async function fetchCvwarehouseBoard(
     });
   };
   const getAttr = (attrs: string, name: string): string => {
-    const pattern = new RegExp(name + '=["\']([^"\']*)["\']', 'i');
+    const pattern = new RegExp(name + "=[\"']([^\"']*)[\"']", 'i');
     return pattern.exec(attrs)?.[1] ?? '';
   };
-  const listItems = new Map<
-    string,
-    {
-      id: string;
-      title: string;
-      city: string;
-      region: string;
-      workType: string;
-      schedule: string;
-      countryId: string;
-    }
-  >();
+  const listItems = new Map<string, { id: string; title: string; city: string; region: string; workType: string; schedule: string; countryId: string }>();
   const detailBodies = new Map<string, { description: string; canonical: string }>();
   const sectionIds = new Set<string>();
   let partial = false;
   const parsePage = (html: string): boolean => {
     if (!/<body\b[^>]*class=["'][^"']*\bhome\b/i.test(html)) return false;
-    for (const opening of html.matchAll(
-      /<([a-z0-9]+)\b[^>]*\bdata-jobdetail-job-id=["']([^"']+)["'][^>]*>/gi,
-    )) {
+    for (const opening of html.matchAll(/<([a-z0-9]+)\b[^>]*\bdata-jobdetail-job-id=["']([^"']+)["'][^>]*>/gi)) {
       const id = (opening[2] ?? '').trim();
       const inner = elementInnerHtml(html, opening[1] ?? '', opening);
       if (!id || !inner) continue;
-      const descOpening =
-        /<([a-z0-9]+)\b(?=[^>]*class=["'][^"']*\bjobDescriptionText\b[^"']*["'])[^>]*>/i.exec(
-          inner.content,
-        );
+      const descOpening = /<([a-z0-9]+)\b(?=[^>]*class=["'][^"']*\bjobDescriptionText\b[^"']*["'])[^>]*>/i.exec(inner.content);
       const desc = descOpening
-        ? (elementInnerHtml(inner.content, descOpening[1] ?? '', descOpening)?.content ?? '')
+        ? elementInnerHtml(inner.content, descOpening[1] ?? '', descOpening)?.content ?? ''
         : '';
       detailBodies.set(id, {
         description: gustoHtmlText(desc),
         canonical: getAttr(opening[0] ?? '', 'data-canonical-url'),
       });
     }
-    for (const opening of html.matchAll(
-      /<([a-z0-9]+)\b[^>]*\bdata-item-collection(?:=["'][^"']*["'])?[^>]*>/gi,
-    )) {
+    for (const opening of html.matchAll(/<([a-z0-9]+)\b[^>]*\bdata-item-collection(?:=["'][^"']*["'])?[^>]*>/gi)) {
       const inner = elementInnerHtml(html, opening[1] ?? '', opening);
       if (!inner) continue;
       for (const anchor of inner.content.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)) {
@@ -4676,33 +4374,20 @@ async function fetchCvwarehouseBoard(
         if (!/\bjobLink\b/i.test(getAttr(attrs, 'class'))) continue;
         const id = getAttr(attrs, 'data-jobid').trim();
         const title = gustoHtmlText(anchor[2] ?? '');
-        if (
-          !id ||
-          !title ||
-          /candidatura[s]? espont|spontane? sollicitatie|spontaneous application|open application|open sollicitatie|candidature spontan|initiativbewerbung/i.test(
-            title,
-          )
-        )
-          continue;
-        const regionRaw =
-          getAttr(opening[0] ?? '', 'data-filter-region') ||
-          getAttr(inner.content, 'data-filter-region');
+        if (!id || !title || /candidatura[s]? espont|spontane? sollicitatie|spontaneous application|open application|open sollicitatie|candidature spontan|initiativbewerbung/i.test(title)) continue;
+        const regionRaw = getAttr(opening[0] ?? '', 'data-filter-region') || getAttr(inner.content, 'data-filter-region');
         let regions = '';
         try {
           const decoded = regionRaw.replace(/&quot;/gi, '"').replace(/&amp;/gi, '&');
           const parsed = JSON.parse(decoded) as unknown;
-          regions = Array.isArray(parsed)
-            ? parsed.filter((value): value is string => typeof value === 'string').join(', ')
-            : '';
+          regions = Array.isArray(parsed) ? parsed.filter((value): value is string => typeof value === 'string').join(', ') : '';
         } catch {
           regions = regionRaw;
         }
         listItems.set(id, {
           id,
           title,
-          city:
-            getAttr(opening[0] ?? '', 'data-filter-city') ||
-            getAttr(inner.content, 'data-filter-city'),
+          city: getAttr(opening[0] ?? '', 'data-filter-city') || getAttr(inner.content, 'data-filter-city'),
           region: regions,
           workType: getAttr(opening[0] ?? '', 'data-filter-worktype'),
           schedule: getAttr(opening[0] ?? '', 'data-filter-workschedule'),
@@ -4715,12 +4400,8 @@ async function fetchCvwarehouseBoard(
       if (!href) continue;
       try {
         const url = new URL(href.replace(/&amp;/gi, '&'), baseUrl);
-        if (
-          url.protocol !== 'https:' ||
-          url.hostname.toLowerCase() !== 'jobpage.cvwarehouse.com' ||
-          (url.pathname !== '/' && url.pathname !== '')
-        )
-          continue;
+        if (url.protocol !== 'https:' || url.hostname.toLowerCase() !== 'jobpage.cvwarehouse.com' ||
+            (url.pathname !== '/' && url.pathname !== '')) continue;
         if (url.searchParams.get('companyGuid')?.toLowerCase() !== board.toLowerCase()) continue;
         const section = url.searchParams.get('section') ?? '';
         if (/^[0-9a-f-]{36}$/i.test(section)) sectionIds.add(section);
@@ -4751,12 +4432,9 @@ async function fetchCvwarehouseBoard(
     if (detail?.canonical) {
       try {
         const canonical = new URL(detail.canonical.replace(/&amp;/gi, '&'));
-        if (
-          canonical.protocol === 'https:' &&
-          canonical.hostname.toLowerCase() === 'jobpage.cvwarehouse.com' &&
-          canonical.searchParams.get('companyGuid')?.toLowerCase() === board.toLowerCase() &&
-          canonical.searchParams.get('job') === item.id
-        ) {
+        if (canonical.protocol === 'https:' && canonical.hostname.toLowerCase() === 'jobpage.cvwarehouse.com' &&
+            canonical.searchParams.get('companyGuid')?.toLowerCase() === board.toLowerCase() &&
+            canonical.searchParams.get('job') === item.id) {
           canonical.searchParams.delete('channel');
           url = canonical.toString();
         }
@@ -4765,17 +4443,12 @@ async function fetchCvwarehouseBoard(
       }
     }
     const employment = (item.workType + ' ' + item.schedule).toLowerCase();
-    const employmentType = /intern|stagiaire|estágio/.test(employment)
-      ? 'internship'
-      : /freelance|indépendant|zelfstandige|independente/.test(employment)
-        ? 'contract'
-        : /full[ -]?time|voltijds|tempo inteiro|temps plein|vollzeit/.test(employment)
-          ? 'full_time'
-          : /part[ -]?time|deeltijds|halftijds|tempo parcial|temps partiel|teilzeit/.test(
-                employment,
-              )
-            ? 'part_time'
-            : undefined;
+    const employmentType =
+      /intern|stagiaire|estágio/.test(employment) ? 'internship'
+        : /freelance|indépendant|zelfstandige|independente/.test(employment) ? 'contract'
+          : /full[ -]?time|voltijds|tempo inteiro|temps plein|vollzeit/.test(employment) ? 'full_time'
+            : /part[ -]?time|deeltijds|halftijds|tempo parcial|temps partiel|teilzeit/.test(employment) ? 'part_time'
+              : undefined;
     const location = [item.city, item.region].filter(Boolean).join(', ');
     return {
       externalId: item.id,
@@ -4811,28 +4484,16 @@ async function fetchPotokBoard(
   if (!/<[^>]*class=["'][^"']*\bpostings-wrapper\b[^"']*["']/i.test(html)) {
     throw new Error('potok: postings wrapper missing');
   }
-  const postings = new Map<
-    string,
-    { id: string; title: string; location: string; team: string; url: string }
-  >();
-  const groupOpenings = [
-    ...html.matchAll(/<([a-z0-9]+)\b[^>]*class=["'][^"']*\bpostings-group\b[^"']*["'][^>]*>/gi),
-  ];
+  const postings = new Map<string, { id: string; title: string; location: string; team: string; url: string }>();
+  const groupOpenings = [...html.matchAll(/<([a-z0-9]+)\b[^>]*class=["'][^"']*\bpostings-group\b[^"']*["'][^>]*>/gi)];
   for (const groupOpening of groupOpenings) {
     const group = elementInnerHtml(html, groupOpening[1] ?? '', groupOpening);
     if (!group) continue;
-    const teamOpening =
-      /<([a-z0-9]+)\b[^>]*class=["'][^"']*\bposting-category-title\b[^"']*["'][^>]*>/i.exec(
-        group.content,
-      );
+    const teamOpening = /<([a-z0-9]+)\b[^>]*class=["'][^"']*\bposting-category-title\b[^"']*["'][^>]*>/i.exec(group.content);
     const team = teamOpening
-      ? gustoHtmlText(
-          elementInnerHtml(group.content, teamOpening[1] ?? '', teamOpening)?.content ?? '',
-        )
+      ? gustoHtmlText(elementInnerHtml(group.content, teamOpening[1] ?? '', teamOpening)?.content ?? '')
       : '';
-    for (const cardOpening of group.content.matchAll(
-      /<([a-z0-9]+)\b[^>]*class=["'][^"']*\bposting\b[^"']*["'][^>]*>/gi,
-    )) {
+    for (const cardOpening of group.content.matchAll(/<([a-z0-9]+)\b[^>]*class=["'][^"']*\bposting\b[^"']*["'][^>]*>/gi)) {
       const card = elementInnerHtml(group.content, cardOpening[1] ?? '', cardOpening);
       if (!card) continue;
       const linkMatches = [...card.content.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)];
@@ -4845,14 +4506,9 @@ async function fetchPotokBoard(
         const id = /\/open\/jobs\/([0-9]+)(?:[?#]|$)/i.exec(href)?.[1] ?? '';
         const titleHtml = /<h5\b[^>]*>([\s\S]*?)<\/h5>/i.exec(inner)?.[1] ?? inner;
         const title = gustoHtmlText(titleHtml);
-        const locationOpening =
-          /<([a-z0-9]+)\b(?=[^>]*class=["'][^"']*\bsort-by-location\b[^"']*["'])[^>]*>/i.exec(
-            inner,
-          );
+        const locationOpening = /<([a-z0-9]+)\b(?=[^>]*class=["'][^"']*\bsort-by-location\b[^"']*["'])[^>]*>/i.exec(inner);
         const location = locationOpening
-          ? gustoHtmlText(
-              elementInnerHtml(inner, locationOpening[1] ?? '', locationOpening)?.content ?? '',
-            )
+          ? gustoHtmlText(elementInnerHtml(inner, locationOpening[1] ?? '', locationOpening)?.content ?? '')
           : '';
         if (!id || !title) continue;
         postings.set(id, {
@@ -4891,22 +4547,13 @@ async function fetchPotokBoard(
       }
       try {
         const detail = await fetchAtsHtmlPage(item.url, deps);
-        const bodyOpening =
-          /<([a-z0-9]+)\b[^>]*class=["'][^"']*\bplain-list\b[^"']*["'][^>]*>/i.exec(detail);
+        const bodyOpening = /<([a-z0-9]+)\b[^>]*class=["'][^"']*\bplain-list\b[^"']*["'][^>]*>/i.exec(detail);
         const body = bodyOpening
-          ? gustoHtmlText(
-              elementInnerHtml(detail, bodyOpening[1] ?? '', bodyOpening)?.content ?? '',
-            )
+          ? gustoHtmlText(elementInnerHtml(detail, bodyOpening[1] ?? '', bodyOpening)?.content ?? '')
           : '';
-        const headline =
-          /<([a-z0-9]+)\b[^>]*class=["'][^"']*\bposting-headline\b[^"']*["'][^>]*>([\s\S]*?)<\/\1>/i.exec(
-            detail,
-          )?.[2] ?? '';
-        const schedules = [
-          ...headline.matchAll(
-            /<([a-z0-9]+)\b[^>]*class=["'][^"']*\bposting-category\b[^"']*sort-by-time[^"']*["'][^>]*>([\s\S]*?)<\/\1>/gi,
-          ),
-        ].map((match) => gustoHtmlText(match[2] ?? ''));
+        const headline = /<([a-z0-9]+)\b[^>]*class=["'][^"']*\bposting-headline\b[^"']*["'][^>]*>([\s\S]*?)<\/\1>/i.exec(detail)?.[2] ?? '';
+        const schedules = [...headline.matchAll(/<([a-z0-9]+)\b[^>]*class=["'][^"']*\bposting-category\b[^"']*sort-by-time[^"']*["'][^>]*>([\s\S]*?)<\/\1>/gi)]
+          .map((match) => gustoHtmlText(match[2] ?? ''));
         const workMode = /remote/i.test(schedules[1] ?? '') ? 'remote' : '';
         if (!body) detailFailed = true;
         records[index] = {
@@ -4964,8 +4611,7 @@ async function fetchIdealtraitsBoard(
     target.protocol !== 'https:' ||
     target.hostname.toLowerCase() !== 'app.idealtraits.com' ||
     target.pathname !== '/company/' + encoded + '/careers'
-  )
-    throw new Error('idealtraits: unexpected career listing URL');
+  ) throw new Error('idealtraits: unexpected career listing URL');
 
   const cardsById = new Map<string, { id: string; url: string; title: string }>();
   let declaredCount: number | undefined;
@@ -4979,11 +4625,7 @@ async function fetchIdealtraitsBoard(
       await paceIdealtraitsRequest(deps);
       payload = await withRequestTimeout(LARGE_BOARD_TIMEOUT_MS, async (signal) => {
         const response = await fetch(pageUrl.toString(), {
-          headers: {
-            ...FETCH_HEADERS,
-            Accept: 'application/json',
-            'X-Requested-With': 'XMLHttpRequest',
-          },
+          headers: { ...FETCH_HEADERS, Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
           signal,
         });
         if (!response.ok) throw unreachableError(response);
@@ -5011,9 +4653,7 @@ async function fetchIdealtraitsBoard(
     }
     declaredCount = count;
     const fragment = joblist.replace(/<!--[\s\S]*?-->/g, '');
-    for (const opening of fragment.matchAll(
-      /<([a-z0-9]+)\b[^>]*\bclass=["'][^"']*\bopportunity-card\b[^"']*["'][^>]*>/gi,
-    )) {
+    for (const opening of fragment.matchAll(/<([a-z0-9]+)\b[^>]*\bclass=["'][^"']*\bopportunity-card\b[^"']*["'][^>]*>/gi)) {
       const attrs = opening[0] ?? '';
       const card = elementInnerHtml(fragment, opening[1] ?? '', opening);
       if (!card) continue;
@@ -5129,12 +4769,8 @@ async function fetchRecruteiBoard(
   if (!/^[a-z0-9][a-z0-9-]*$/i.test(board)) throw new Error('recrutei: invalid tenant slug');
   const target = new URL(source.targetUrl);
   const expectedPath = '/api/v2/vacancies/per-departments/' + encodeURIComponent(board);
-  if (
-    target.protocol !== 'https:' ||
-    target.hostname.toLowerCase() !== 'api.recrutei.com.br' ||
-    target.pathname !== expectedPath
-  )
-    throw new Error('recrutei: unexpected listing endpoint');
+  if (target.protocol !== 'https:' || target.hostname.toLowerCase() !== 'api.recrutei.com.br' ||
+      target.pathname !== expectedPath) throw new Error('recrutei: unexpected listing endpoint');
   const listing = await withRequestTimeout(LARGE_BOARD_TIMEOUT_MS, async (signal) => {
     const response = await fetch(target.toString(), {
       method: 'POST',
@@ -5155,8 +4791,7 @@ async function fetchRecruteiBoard(
     const department = objectRecord(raw);
     return Array.isArray(department.items) ? department.items.map(objectRecord) : [];
   });
-  if (items.length !== total)
-    throw new Error('recrutei: declared total disagrees with department items');
+  if (items.length !== total) throw new Error('recrutei: declared total disagrees with department items');
 
   let detailFailed = false;
   const records: unknown[] = new Array(items.length);
@@ -5176,10 +4811,7 @@ async function fetchRecruteiBoard(
       let url = '';
       try {
         const candidate = new URL(rawPublicUrl, 'https://jobs.recrutei.com.br');
-        if (
-          candidate.protocol === 'https:' &&
-          candidate.hostname.toLowerCase() === 'jobs.recrutei.com.br'
-        ) {
+        if (candidate.protocol === 'https:' && candidate.hostname.toLowerCase() === 'jobs.recrutei.com.br') {
           url = candidate.toString();
         }
       } catch {
@@ -5273,22 +4905,15 @@ async function fetchEpreselecBoard(
     return { status: 0, body: '' };
   };
   const page = await getHtml(listUrl);
-  if (page.status !== 200)
-    throw new Error('epreselec: listing request failed with status ' + page.status);
-  const totalFragment =
-    /<[^>]*class=["'][^"']*\btotal-vacancies\b[^"']*["'][^>]*>([\s\S]*?)<\/[^>]+>/i.exec(
-      page.body,
-    )?.[1] ?? '';
+  if (page.status !== 200) throw new Error('epreselec: listing request failed with status ' + page.status);
+  const totalFragment = /<[^>]*class=["'][^"']*\btotal-vacancies\b[^"']*["'][^>]*>([\s\S]*?)<\/[^>]+>/i.exec(page.body)?.[1] ?? '';
   const totalText = gustoHtmlText(totalFragment);
   const totalMatch = /Total ofertas:\s*([0-9]+)/i.exec(totalText);
   let total = totalMatch ? Number(totalMatch[1]) : -1;
   if (total < 0 && /id=["']ctl00_CPH_Body_pnlVacanciesList["']/i.test(page.body)) total = 0;
   if (total < 0) throw new Error('epreselec: offer list/count missing');
 
-  const offers = new Map<
-    string,
-    { id: string; title: string; company: string; place: string; date: string }
-  >();
+  const offers = new Map<string, { id: string; title: string; company: string; place: string; date: string }>();
   for (const match of page.body.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)) {
     const attrs = match[1] ?? '';
     const id = /data_idoferta=["']([^"']+)["']/i.exec(attrs)?.[1]?.trim() ?? '';
@@ -5308,8 +4933,7 @@ async function fetchEpreselecBoard(
     if (!title) title = gustoHtmlText(match[2] ?? '');
     if (title) offers.set(id, { id, title, company, place, date });
   }
-  if (offers.size !== total)
-    throw new Error('epreselec: listed ' + offers.size + ' offers, page declares ' + total);
+  if (offers.size !== total) throw new Error('epreselec: listed ' + offers.size + ' offers, page declares ' + total);
 
   let partial = false;
   let detailFailed = false;
@@ -5364,27 +4988,15 @@ async function fetchEpreselecBoard(
           };
           continue;
         }
-        const panelOpening =
-          /<([a-z0-9]+)\b[^>]*class=["'][^"']*\bonepage-oferta\b[^"']*["'][^>]*>/i.exec(
-            response.body,
-          );
-        const panel = panelOpening
-          ? (elementInnerHtml(response.body, panelOpening[1] ?? '', panelOpening)?.content ?? '')
-          : '';
+        const panelOpening = /<([a-z0-9]+)\b[^>]*class=["'][^"']*\bonepage-oferta\b[^"']*["'][^>]*>/i.exec(response.body);
+        const panel = panelOpening ? elementInnerHtml(response.body, panelOpening[1] ?? '', panelOpening)?.content ?? '' : '';
         const field = (name: string): string => {
-          const fieldPattern = new RegExp(
-            '<[^>]*\\\\bid=[\\"\']ctl00_CPH_Body_' +
-              name +
-              '[\\"\'][^>]*>([\\\\s\\\\S]*?)<\\\\/[^>]+>',
-            'i',
-          );
+          const fieldPattern = new RegExp("<[^>]*\\\\bid=[\\\"']ctl00_CPH_Body_" + name + "[\\\"'][^>]*>([\\\\s\\\\S]*?)<\\\\/[^>]+>", 'i');
           const html = fieldPattern.exec(panel)?.[1] ?? '';
           return gustoHtmlText(html);
         };
         const paragraphs: string[] = [];
-        for (const pair of panel.matchAll(
-          /<h3\b[^>]*>([\s\S]*?)<\/h3>\s*<p\b[^>]*>([\s\S]*?)<\/p>/gi,
-        )) {
+        for (const pair of panel.matchAll(/<h3\b[^>]*>([\s\S]*?)<\/h3>\s*<p\b[^>]*>([\s\S]*?)<\/p>/gi)) {
           const heading = gustoHtmlText(pair[1] ?? '');
           const text = gustoHtmlText(pair[2] ?? '');
           if (text) paragraphs.push((heading ? heading + ': ' : '') + text);
@@ -5393,9 +5005,7 @@ async function fetchEpreselecBoard(
         if (!description) detailFailed = true;
         const city = field('lLocalidadText');
         const province = field('lProvinciaText') || offer.place.split(',')[0] || '';
-        const country =
-          field('lPaisText') ||
-          (offer.place.includes(',') ? offer.place.split(',').slice(1).join(',').trim() : 'España');
+        const country = field('lPaisText') || (offer.place.includes(',') ? offer.place.split(',').slice(1).join(',').trim() : 'España');
         records[index] = {
           externalId: offer.id,
           title: field('lDescripcion') || offer.title,
@@ -5437,13 +5047,8 @@ async function withNjoynRequest<T>(
 ): Promise<T> {
   const previous = njoynRequestTails.get(board) ?? Promise.resolve();
   let release: () => void = () => {};
-  const gate = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  njoynRequestTails.set(
-    board,
-    previous.then(() => gate),
-  );
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  njoynRequestTails.set(board, previous.then(() => gate));
   await inStage('queue_site', () => previous);
   try {
     const wait = Math.max(0, (njoynNextRequestAt.get(board) ?? 0) - Date.now());
@@ -5461,89 +5066,61 @@ async function fetchNjoynBoard(
   deps: MultiSourceFetcherDeps,
 ): Promise<UnifiedVacancy[] | SourceReading> {
   const [tenant = '', site = '', clid = ''] = board.toLowerCase().split('/');
-  if (
-    !/^[a-z0-9-]+$/.test(tenant) ||
-    tenant === 'clients' ||
-    !/^[a-z0-9_-]+$/.test(site) ||
-    !/^[0-9]+$/.test(clid)
-  ) {
+  if (!/^[a-z0-9-]+$/.test(tenant) || tenant === 'clients' ||
+      !/^[a-z0-9_-]+$/.test(site) || !/^[0-9]+$/.test(clid)) {
     throw new Error('njoyn: board must be tenant/site/client id');
   }
   const host = tenant + '.njoyn.com';
   const base = 'https://' + host + '/' + site + '/xweb/xweb.asp';
-  const listingUrl = (page: number): string =>
-    base +
-    '?' +
-    new URLSearchParams({
-      NTKN: 'c',
-      clid,
-      Page: 'joblisting',
-      lang: '1',
-      pn: String(page),
-    }).toString();
+  const listingUrl = (page: number): string => base + '?' + new URLSearchParams({
+    NTKN: 'c',
+    clid,
+    Page: 'joblisting',
+    lang: '1',
+    pn: String(page),
+  }).toString();
   const target = new URL(source.targetUrl);
-  if (
-    target.protocol !== 'https:' ||
-    target.hostname.toLowerCase() !== host ||
-    target.pathname.toLowerCase() !== ('/' + site + '/xweb/xweb.asp').toLowerCase() ||
-    target.searchParams.get('clid') !== clid ||
-    target.searchParams.get('Page')?.toLowerCase() !== 'joblisting'
-  ) {
+  if (target.protocol !== 'https:' || target.hostname.toLowerCase() !== host ||
+      target.pathname.toLowerCase() !== ('/' + site + '/xweb/xweb.asp').toLowerCase() ||
+      target.searchParams.get('clid') !== clid || target.searchParams.get('Page')?.toLowerCase() !== 'joblisting') {
     throw new Error('njoyn: unexpected listing URL');
   }
-  const getHtml = async (url: string): Promise<string> =>
-    withNjoynRequest(board, deps, async () => {
-      return withRequestTimeout(LARGE_BOARD_TIMEOUT_MS, async (signal) => {
-        const response = await fetch(url, {
-          headers: { ...FETCH_HEADERS, Accept: 'text/html,application/xhtml+xml' },
-          signal,
-        });
-        const html = await readAtsBody(response);
-        const resolvedHost = (() => {
-          try {
-            return new URL(response.url || url).hostname.toLowerCase();
-          } catch {
-            return '';
-          }
-        })();
-        if (
-          resolvedHost !== host ||
-          /XWP10022|Radware Block Page|validate\.perfdrive\.com/i.test(html)
-        ) {
-          throw new Error('njoyn: site refused this egress');
-        }
-        if (!response.ok) throw unreachableError(response);
-        return html;
+  const getHtml = async (url: string): Promise<string> => withNjoynRequest(board, deps, async () => {
+    return withRequestTimeout(LARGE_BOARD_TIMEOUT_MS, async (signal) => {
+      const response = await fetch(url, {
+        headers: { ...FETCH_HEADERS, Accept: 'text/html,application/xhtml+xml' },
+        signal,
       });
+      const html = await readAtsBody(response);
+      const resolvedHost = (() => {
+        try {
+          return new URL(response.url || url).hostname.toLowerCase();
+        } catch {
+          return '';
+        }
+      })();
+      if (resolvedHost !== host || /XWP10022|Radware Block Page|validate\.perfdrive\.com/i.test(html)) {
+        throw new Error('njoyn: site refused this egress');
+      }
+      if (!response.ok) throw unreachableError(response);
+      return html;
     });
-  type NjoynRow = {
-    id: string;
-    brid: string;
-    title: string;
-    city: string;
-    country: string;
-    remote: boolean;
-  };
-  const parseListingPage = (
-    html: string,
-    page: number,
-  ): { current: number; pages: number; rows: NjoynRow[] } => {
+  });
+  type NjoynRow = { id: string; brid: string; title: string; city: string; country: string; remote: boolean };
+  const parseListingPage = (html: string, page: number): { current: number; pages: number; rows: NjoynRow[] } => {
     const tableOpening =
-      /<([a-z0-9]+)\b(?=[^>]*class=["'][^"']*\btable-result-search\b[^"']*["'])[^>]*>/i.exec(
-        html,
-      ) ?? /<([a-z0-9]+)\b(?=[^>]*id=["']searchtable["'])[^>]*>/i.exec(html);
+      /<([a-z0-9]+)\b(?=[^>]*class=["'][^"']*\btable-result-search\b[^"']*["'])[^>]*>/i.exec(html) ??
+      /<([a-z0-9]+)\b(?=[^>]*id=["']searchtable["'])[^>]*>/i.exec(html);
     const pager = /Page\s+(\d+)\s+of\s+(\d+)/i.exec(gustoHtmlText(html));
     if (!tableOpening) {
-      if (!pager && /no (?:current )?(?:openings|vacancies|jobs)/i.test(html))
-        return { current: page, pages: 0, rows: [] };
+      if (!pager && /no (?:current )?(?:openings|vacancies|jobs)/i.test(html)) return { current: page, pages: 0, rows: [] };
       throw new Error('njoyn: listing table missing');
     }
     const table = elementInnerHtml(html, tableOpening[1] ?? '', tableOpening);
     if (!table) throw new Error('njoyn: listing table is incomplete');
     const headerRow = /<tr\b[^>]*>([\s\S]*?)<\/tr>/i.exec(table.content)?.[1] ?? '';
-    const headers = [...headerRow.matchAll(/<th\b[^>]*>([\s\S]*?)<\/th>/gi)].map((match) =>
-      gustoHtmlText(match[1] ?? '').toLowerCase(),
-    );
+    const headers = [...headerRow.matchAll(/<th\b[^>]*>([\s\S]*?)<\/th>/gi)]
+      .map((match) => gustoHtmlText(match[1] ?? '').toLowerCase());
     const titleIndex = headers.indexOf('title');
     const cityIndex = headers.indexOf('city');
     const countryIndex = headers.indexOf('country');
@@ -5551,9 +5128,7 @@ async function fetchNjoynBoard(
     for (const tr of table.content.matchAll(/<tr\b([^>]*)>([\s\S]*?)<\/tr>/gi)) {
       const attrs = tr[1] ?? '';
       const content = tr[2] ?? '';
-      const cells = [...content.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map((match) =>
-        gustoHtmlText(match[1] ?? ''),
-      );
+      const cells = [...content.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map((match) => gustoHtmlText(match[1] ?? ''));
       const href = /<a\b[^>]*href=["']([^"']+)["']/i.exec(content)?.[1] ?? '';
       if (!href) continue;
       let id = '';
@@ -5594,12 +5169,8 @@ async function fetchNjoynBoard(
     const html = await getHtml(listingUrl(page));
     const parsed = parseListingPage(html, page);
     if (parsed.pages === 0) break;
-    if (
-      parsed.current !== page ||
-      !Number.isInteger(parsed.pages) ||
-      parsed.pages < 1 ||
-      (lastPages !== undefined && lastPages !== parsed.pages)
-    ) {
+    if (parsed.current !== page || !Number.isInteger(parsed.pages) || parsed.pages < 1 ||
+        (lastPages !== undefined && lastPages !== parsed.pages)) {
       throw new Error('njoyn: listing pagination changed or does not match request');
     }
     lastPages = parsed.pages;
@@ -5622,17 +5193,14 @@ async function fetchNjoynBoard(
   for (let index = 0; index < items.length; index++) {
     const row = items[index]!;
     const externalId = row.id;
-    const detailUrl =
-      base +
-      '?' +
-      new URLSearchParams({
-        NTKN: 'c',
-        clid,
-        Page: 'JobDetails',
-        Jobid: row.id,
-        ...(row.brid ? { BRID: row.brid } : {}),
-        lang: '1',
-      }).toString();
+    const detailUrl = base + '?' + new URLSearchParams({
+      NTKN: 'c',
+      clid,
+      Page: 'JobDetails',
+      Jobid: row.id,
+      ...(row.brid ? { BRID: row.brid } : {}),
+      lang: '1',
+    }).toString();
     const known = deps.getKnownVacancy?.(externalId);
     if (known?.description) {
       records[index] = {
@@ -5666,13 +5234,10 @@ async function fetchNjoynBoard(
       const html = await getHtml(detailUrl);
       const posting = readJsonLdPostings(html)[0];
       const contentOpening =
-        /<([a-z0-9]+)\b(?=[^>]*class=["'][^"']*\bjob-posting-content\b[^"']*["'])[^>]*>/i.exec(
-          html,
-        ) ?? /<([a-z0-9]+)\b(?=[^>]*id=["']njnContentContainer["'])[^>]*>/i.exec(html);
+        /<([a-z0-9]+)\b(?=[^>]*class=["'][^"']*\bjob-posting-content\b[^"']*["'])[^>]*>/i.exec(html) ??
+        /<([a-z0-9]+)\b(?=[^>]*id=["']njnContentContainer["'])[^>]*>/i.exec(html);
       const content = contentOpening
-        ? gustoHtmlText(
-            elementInnerHtml(html, contentOpening[1] ?? '', contentOpening)?.content ?? '',
-          )
+        ? gustoHtmlText(elementInnerHtml(html, contentOpening[1] ?? '', contentOpening)?.content ?? '')
         : '';
       const description = content || posting?.description || '';
       if (!posting || !description) detailFailed = true;
@@ -5734,11 +5299,7 @@ async function fetchTrinethireBoard(
       try {
         const candidate = new URL(href, listingUrl);
         const match = /^\/companies\/[^/]+\/jobs\/([0-9]+)(?:-[^/]*)?$/i.exec(candidate.pathname);
-        if (
-          candidate.protocol === 'https:' &&
-          candidate.hostname.toLowerCase() === 'app.trinethire.com' &&
-          match?.[1]
-        ) {
+        if (candidate.protocol === 'https:' && candidate.hostname.toLowerCase() === 'app.trinethire.com' && match?.[1]) {
           id = match[1];
           url = candidate.toString();
         }
@@ -5748,12 +5309,8 @@ async function fetchTrinethireBoard(
       title = gustoHtmlText(anchor[2] ?? '');
     }
     const cells = [...row.matchAll(/<td\b([^>]*)>([\s\S]*?)<\/td>/gi)];
-    const typeCell = cells.find((cell) =>
-      /\btype\b/i.test(/class=["']([^"']*)["']/i.exec(cell[1] ?? '')?.[1] ?? ''),
-    );
-    const locationCell = cells.find((cell) =>
-      /\blocation\b/i.test(/class=["']([^"']*)["']/i.exec(cell[1] ?? '')?.[1] ?? ''),
-    );
+    const typeCell = cells.find((cell) => /\btype\b/i.test(/class=["']([^"']*)["']/i.exec(cell[1] ?? '')?.[1] ?? ''));
+    const locationCell = cells.find((cell) => /\blocation\b/i.test(/class=["']([^"']*)["']/i.exec(cell[1] ?? '')?.[1] ?? ''));
     const type = gustoHtmlText(typeCell?.[2] ?? '');
     const label = gustoHtmlText(locationCell?.[2] ?? '');
     if (id && title && !seen.has(id)) {
@@ -5804,31 +5361,17 @@ async function fetchTrinethireBoard(
       fresh += 1;
       try {
         const detail = await fetchAtsHtmlPage(item.url, deps);
-        const bodyOpening =
-          /<([a-z0-9]+)\b[^>]*class=["'][^"']*\bjob-descr\b[^"']*["'][^>]*>/i.exec(detail);
+        const bodyOpening = /<([a-z0-9]+)\b[^>]*class=["'][^"']*\bjob-descr\b[^"']*["'][^>]*>/i.exec(detail);
         const description = bodyOpening
-          ? gustoHtmlText(
-              elementInnerHtml(detail, bodyOpening[1] ?? '', bodyOpening)?.content ?? '',
-            )
+          ? gustoHtmlText(elementInnerHtml(detail, bodyOpening[1] ?? '', bodyOpening)?.content ?? '')
           : '';
-        const nameOpening = /<([a-z0-9]+)\b[^>]*class=["'][^"']*\bjob-name\b[^"']*["'][^>]*>/i.exec(
-          detail,
-        );
+        const nameOpening = /<([a-z0-9]+)\b[^>]*class=["'][^"']*\bjob-name\b[^"']*["'][^>]*>/i.exec(detail);
         const title = nameOpening
-          ? gustoHtmlText(
-              elementInnerHtml(detail, nameOpening[1] ?? '', nameOpening)?.content ?? '',
-            )
+          ? gustoHtmlText(elementInnerHtml(detail, nameOpening[1] ?? '', nameOpening)?.content ?? '')
           : item.title;
-        const metaOpening = /<([a-z0-9]+)\b[^>]*class=["'][^"']*\bjob-meta\b[^"']*["'][^>]*>/i.exec(
-          detail,
-        );
-        const meta = metaOpening
-          ? (elementInnerHtml(detail, metaOpening[1] ?? '', metaOpening)?.content ?? '')
-          : '';
-        const address =
-          /<li\b[^>]*class=["'][^"']*\bmap-pin-icon\b[^"']*["'][^>]*>([\s\S]*?)<\/li>/i.exec(
-            meta,
-          )?.[1] ?? '';
+        const metaOpening = /<([a-z0-9]+)\b[^>]*class=["'][^"']*\bjob-meta\b[^"']*["'][^>]*>/i.exec(detail);
+        const meta = metaOpening ? elementInnerHtml(detail, metaOpening[1] ?? '', metaOpening)?.content ?? '' : '';
+        const address = /<li\b[^>]*class=["'][^"']*\bmap-pin-icon\b[^"']*["'][^>]*>([\s\S]*?)<\/li>/i.exec(meta)?.[1] ?? '';
         const location = gustoHtmlText(address) || item.label;
         if (!description) detailFailed = true;
         records[index] = {
@@ -5870,21 +5413,14 @@ async function fetchBrassringBoard(
   deps: MultiSourceFetcherDeps,
 ): Promise<UnifiedVacancy[] | SourceReading> {
   const match = /^([^?]+)\?partnerid=([0-9]+)&siteid=([0-9]+)$/i.exec(board);
-  if (
-    !match?.[1] ||
-    !match?.[2] ||
-    !match?.[3] ||
-    !/^[a-z0-9.-]+\.brassring\.com$/i.test(match[1])
-  ) {
+  if (!match?.[1] || !match?.[2] || !match?.[3] ||
+      !/^[a-z0-9.-]+\.brassring\.com$/i.test(match[1])) {
     throw new Error('brassring: board must be host?partnerid=...&siteid=...');
   }
   const host = match[1].toLowerCase();
   const partner = match[2];
   const site = match[3];
-  const homeUrl =
-    'https://' +
-    host +
-    '/TGnewUI/Search/Home/Home?' +
+  const homeUrl = 'https://' + host + '/TGnewUI/Search/Home/Home?' +
     new URLSearchParams({ partnerid: partner, siteid: site }).toString();
   const target = new URL(source.targetUrl);
   if (target.protocol !== 'https:' || target.toString() !== homeUrl) {
@@ -5898,27 +5434,12 @@ async function fetchBrassringBoard(
   );
   if (!homeResponse.ok) throw unreachableError(homeResponse);
   const homeHtml = await readAtsBody(homeResponse);
-  const token =
-    /<input\b(?=[^>]*\bname=["']__RequestVerificationToken["'])(?=[^>]*\bvalue=["']([^"']+)["'])[^>]*>/i.exec(
-      homeHtml,
-    )?.[1] ?? '';
-  const sessionValue =
-    /<input\b(?=[^>]*\bid=["']CookieValue["'])(?=[^>]*\bvalue=["']([^"']+)["'])[^>]*>/i.exec(
-      homeHtml,
-    )?.[1] ?? '';
-  if (!token || !sessionValue)
-    throw new Error('brassring: home page did not open a posting session');
-  const responseHeaders = homeResponse.headers as unknown as {
-    getSetCookie?: () => string[];
-    get: (name: string) => string | null;
-  };
-  const cookieValues = responseHeaders.getSetCookie?.() ?? [
-    responseHeaders.get('set-cookie') ?? '',
-  ];
-  const cookieHeader = cookieValues
-    .map((value) => value.split(';', 1)[0]!.trim())
-    .filter(Boolean)
-    .join('; ');
+  const token = /<input\b(?=[^>]*\bname=["']__RequestVerificationToken["'])(?=[^>]*\bvalue=["']([^"']+)["'])[^>]*>/i.exec(homeHtml)?.[1] ?? '';
+  const sessionValue = /<input\b(?=[^>]*\bid=["']CookieValue["'])(?=[^>]*\bvalue=["']([^"']+)["'])[^>]*>/i.exec(homeHtml)?.[1] ?? '';
+  if (!token || !sessionValue) throw new Error('brassring: home page did not open a posting session');
+  const responseHeaders = homeResponse.headers as unknown as { getSetCookie?: () => string[]; get: (name: string) => string | null };
+  const cookieValues = responseHeaders.getSetCookie?.() ?? [responseHeaders.get('set-cookie') ?? ''];
+  const cookieHeader = cookieValues.map((value) => value.split(';', 1)[0]!.trim()).filter(Boolean).join('; ');
   const apiHeaders = {
     ...FETCH_HEADERS,
     Accept: 'application/json',
@@ -5964,7 +5485,8 @@ async function fetchBrassringBoard(
     const jobsCount = Number(payload.JobsCount);
     const jobs = objectRecord(payload.Jobs);
     const list = jobs.Job;
-    if (!Number.isInteger(jobsCount) || jobsCount < 0 || (jobsCount > 0 && !Array.isArray(list))) {
+    if (!Number.isInteger(jobsCount) || jobsCount < 0 ||
+        (jobsCount > 0 && !Array.isArray(list))) {
       throw new Error('brassring: listing payload missing JobsCount or Jobs.Job');
     }
     if (totalCount !== undefined && totalCount !== jobsCount) {
@@ -5983,8 +5505,7 @@ async function fetchBrassringBoard(
     }
     if (rows.length >= jobsCount) break;
     if (items.length === 0) throw new Error('brassring: empty page before listing total');
-    if (pageNumber === maxPages)
-      throw new Error('brassring: reached listing page ceiling before total');
+    if (pageNumber === maxPages) throw new Error('brassring: reached listing page ceiling before total');
   }
   if (totalCount === undefined || rows.length < totalCount) {
     throw new Error('brassring: listing was incomplete');
@@ -6000,9 +5521,7 @@ async function fetchBrassringBoard(
       const row = rows[index]!;
       const questions = Array.isArray(row.Questions) ? row.Questions.map(objectRecord) : [];
       const field = (name: string) => {
-        const match = questions.find(
-          (question) => gemText(question.QuestionName).toLowerCase() === name.toLowerCase(),
-        );
+        const match = questions.find((question) => gemText(question.QuestionName).toLowerCase() === name.toLowerCase());
         return gemText(match?.Value);
       };
       const id = field('reqid');
@@ -6011,16 +5530,8 @@ async function fetchBrassringBoard(
         partial = true;
         continue;
       }
-      const publicUrl =
-        'https://' +
-        host +
-        '/TGnewUI/Search/home/HomeWithPreLoad?' +
-        new URLSearchParams({
-          partnerid: partner,
-          siteid: site,
-          PageType: 'JobDetails',
-          jobid: id,
-        }).toString();
+      const publicUrl = 'https://' + host + '/TGnewUI/Search/home/HomeWithPreLoad?' +
+        new URLSearchParams({ partnerid: partner, siteid: site, PageType: 'JobDetails', jobid: id }).toString();
       const known = deps.getKnownVacancy?.(id);
       if (known?.description) {
         records[index] = {
@@ -6059,12 +5570,8 @@ async function fetchBrassringBoard(
         if (!Object.keys(posting).length) {
           detailFailed = true;
           records[index] = {
-            externalId: id,
-            title,
-            company: source.name,
-            location: field('city'),
-            description: title,
-            url: publicUrl,
+            externalId: id, title, company: source.name, location: field('city'),
+            description: title, url: publicUrl,
           };
           continue;
         }
@@ -6076,31 +5583,22 @@ async function fetchBrassringBoard(
           if (gemText(question.QuestionType).toLowerCase() !== 'textarea') continue;
           const value = gemText(question.AnswerValue);
           if (!value) continue;
-          const label = gemText(question.QuestionName)
-            .replace(/^<!--|-->$/g, '')
-            .trim();
+          const label = gemText(question.QuestionName).replace(/^<!--|-->$/g, '').trim();
           descriptionParts.push((label ? label + ': ' : '') + gustoHtmlText(value));
         }
         const locationValues: Record<string, string> = {};
         for (const question of detailQuestions) {
-          const label = gemText(question.QuestionName)
-            .replace(/^<!--|-->$/g, '')
-            .trim()
-            .toLowerCase()
-            .replace(/[: ]+$/g, '');
+          const label = gemText(question.QuestionName).replace(/^<!--|-->$/g, '').trim().toLowerCase().replace(/[: ]+$/g, '');
           const value = gustoHtmlText(gemText(question.AnswerValue));
           if (!value || gemText(question.QuestionType).toLowerCase() === 'textarea') continue;
-          if (['city', 'state', 'province', 'state/province', 'country'].includes(label))
-            locationValues[label] ||= value;
+          if (['city', 'state', 'province', 'state/province', 'country'].includes(label)) locationValues[label] ||= value;
           else if (label.includes('location')) locationValues.location ||= value;
         }
         const structuredLocation = [
           locationValues.city,
           locationValues.state || locationValues.province || locationValues['state/province'],
           locationValues.country,
-        ]
-          .filter(Boolean)
-          .join(', ');
+        ].filter(Boolean).join(', ');
         records[index] = {
           externalId: id,
           title: gustoHtmlText(gemText(posting.Title)) || title,
@@ -6145,17 +5643,9 @@ async function fetchERecruiterBoard(
     target.pathname !== '/GetHtml.ashx' ||
     target.searchParams.get('cfg') !== board ||
     target.searchParams.get('grid') !== 'rows'
-  )
-    throw new Error('erecruiter: unexpected listing endpoint');
+  ) throw new Error('erecruiter: unexpected listing endpoint');
 
-  const listingRows: Array<{
-    id: string;
-    extId: string;
-    regionId: string;
-    comId: string;
-    title: string;
-    city: string;
-  }> = [];
+  const listingRows: Array<{ id: string; extId: string; regionId: string; comId: string; title: string; city: string }> = [];
   const seen = new Set<string>();
   let total = -1;
   let partial = false;
@@ -6184,9 +5674,8 @@ async function fetchERecruiterBoard(
     let added = 0;
     for (const match of rows) {
       const attrs = Object.fromEntries(
-        [...(match[1] ?? '').matchAll(/([a-z][a-z0-9_-]*)\s*=\s*["']([^"']*)["']/gi)].map(
-          (item) => [(item[1] ?? '').toLowerCase(), item[2] ?? ''],
-        ),
+        [...(match[1] ?? '').matchAll(/([a-z][a-z0-9_-]*)\s*=\s*["']([^"']*)["']/gi)]
+          .map((item) => [(item[1] ?? '').toLowerCase(), item[2] ?? '']),
       );
       if (String(attrs.skkresult ?? '').toLowerCase() !== 'offer') {
         const declared = Number(attrs.tr);
@@ -6196,11 +5685,7 @@ async function fetchERecruiterBoard(
       const id = String(attrs.offerid ?? '').trim();
       if (!id || seen.has(id)) continue;
       const cells = [...(match[2] ?? '').matchAll(/<td\b([^>]*)>([\s\S]*?)<\/td>/gi)];
-      const titleCell = cells.find((cell) =>
-        /\bskk_positionName\b/i.test(
-          String((/class\s*=\s*["']([^"']*)["']/i.exec(cell[1] ?? '') ?? [])[1] ?? ''),
-        ),
-      );
+      const titleCell = cells.find((cell) => /\bskk_positionName\b/i.test(String((/class\s*=\s*["']([^"']*)["']/i.exec(cell[1] ?? '') ?? [])[1] ?? '')));
       const title = gustoHtmlText(titleCell?.[2] ?? cells[0]?.[2] ?? '');
       const city = gustoHtmlText(cells[cells.length - 1]?.[2] ?? '');
       if (!title) {
@@ -6237,15 +5722,13 @@ async function fetchERecruiterBoard(
       const index = cursor++;
       const row = listingRows[index]!;
       const externalId = row.id;
-      const detailUrl =
-        'https://skk.erecruiter.pl/Offer.aspx?' +
-        new URLSearchParams({
-          oid: row.id,
-          cfg: board,
-          ejoId: row.extId,
-          ejorId: row.regionId,
-          comId: row.comId,
-        }).toString();
+      const detailUrl = 'https://skk.erecruiter.pl/Offer.aspx?' + new URLSearchParams({
+        oid: row.id,
+        cfg: board,
+        ejoId: row.extId,
+        ejorId: row.regionId,
+        comId: row.comId,
+      }).toString();
       const known = deps.getKnownVacancy?.(externalId);
       if (known?.description) {
         records[index] = {
@@ -6274,25 +5757,15 @@ async function fetchERecruiterBoard(
       newDetailCount += 1;
       try {
         const html = await fetchAtsHtmlPage(detailUrl, deps);
-        const title =
-          /<[^>]*\bid=["']JobTitle["'][^>]*>([\s\S]*?)<\/[^>]+>/i.exec(html)?.[1] ?? row.title;
-        const workplace =
-          /<[^>]*\bid=["']WorkPlace["'][^>]*>([\s\S]*?)<\/[^>]+>/i.exec(html)?.[1] ?? '';
+        const title = /<[^>]*\bid=["']JobTitle["'][^>]*>([\s\S]*?)<\/[^>]+>/i.exec(html)?.[1] ?? row.title;
+        const workplace = /<[^>]*\bid=["']WorkPlace["'][^>]*>([\s\S]*?)<\/[^>]+>/i.exec(html)?.[1] ?? '';
         const location = gustoHtmlText(workplace.replace(/^[^:]+:\s*/, '')) || row.city;
         const containerOpening = /<([a-z0-9]+)\b(?=[^>]*\bid=["']offCont["'])[^>]*>/i.exec(html);
         const container = containerOpening
-          ? (elementInnerHtml(html, containerOpening[1]!, containerOpening)?.content ?? '')
+          ? elementInnerHtml(html, containerOpening[1]!, containerOpening)?.content ?? ''
           : '';
-        const description = gustoHtmlText(
-          container.replace(
-            /<[^>]*\bid=["'](?:JobTitle|WorkPlace|Clause)["'][^>]*>[\s\S]*?<\/[^>]+>/gi,
-            '',
-          ),
-        );
-        const employer =
-          /<meta\b[^>]*\bname=["']description["'][^>]*\bcontent=["']Praca w ([^":<]+):/i.exec(
-            html,
-          )?.[1] ?? '';
+        const description = gustoHtmlText(container.replace(/<[^>]*\bid=["'](?:JobTitle|WorkPlace|Clause)["'][^>]*>[\s\S]*?<\/[^>]+>/gi, ''));
+        const employer = /<meta\b[^>]*\bname=["']description["'][^>]*\bcontent=["']Praca w ([^":<]+):/i.exec(html)?.[1] ?? '';
         if (!description) detailFailed = true;
         records[index] = {
           externalId,
@@ -6330,12 +5803,8 @@ async function fetchSparkBoard(
 ): Promise<UnifiedVacancy[] | SourceReading> {
   if (!/^[a-z0-9][a-z0-9-]*$/i.test(board)) throw new Error('spark: invalid workspace slug');
   const target = new URL(source.targetUrl);
-  if (
-    target.protocol !== 'https:' ||
-    target.hostname.toLowerCase() !== 'hub.spark.work' ||
-    target.pathname !== '/api/jobOpenings'
-  )
-    throw new Error('spark: unexpected listing endpoint');
+  if (target.protocol !== 'https:' || target.hostname.toLowerCase() !== 'hub.spark.work' ||
+      target.pathname !== '/api/jobOpenings') throw new Error('spark: unexpected listing endpoint');
   const postings: unknown[] = [];
   let pageCount: number | undefined;
   let partial = false;
@@ -6377,38 +5846,27 @@ async function fetchSparkBoard(
     }
   }
 
-  const records = postings
-    .map((raw) => {
-      const posting = objectRecord(raw);
-      const idValue = posting.id;
-      const id = typeof idValue === 'number' ? String(idValue) : gemText(idValue);
-      const title = gemText(posting.name);
-      const fields = objectRecord(posting.fields);
-      const fieldValues = Object.values(fields).map(gemText).filter(Boolean);
-      const description =
-        fieldValues.filter((value) => value.includes('<')).sort((a, b) => b.length - a.length)[0] ??
-        '';
-      const workplace =
-        fieldValues.find((value) => /remote|hybrid|onsite|on-site/i.test(value)) ?? '';
-      const slug = title.trim().replace(/\s+/g, '-');
-      return {
-        externalId: id,
-        title,
-        company: source.name,
-        location: '',
-        isRemote: /remote/i.test(workplace),
-        description: description || title,
-        url:
-          'https://' +
-          board +
-          '.spark.work/career/job/' +
-          encodeURIComponent(id) +
-          '/' +
-          encodeURIComponent(slug),
-        datePosted: gemText(posting.openDate),
-      };
-    })
-    .filter((record) => record.externalId && record.title);
+  const records = postings.map((raw) => {
+    const posting = objectRecord(raw);
+    const idValue = posting.id;
+    const id = typeof idValue === 'number' ? String(idValue) : gemText(idValue);
+    const title = gemText(posting.name);
+    const fields = objectRecord(posting.fields);
+    const fieldValues = Object.values(fields).map(gemText).filter(Boolean);
+    const description = fieldValues.filter((value) => value.includes('<')).sort((a, b) => b.length - a.length)[0] ?? '';
+    const workplace = fieldValues.find((value) => /remote|hybrid|onsite|on-site/i.test(value)) ?? '';
+    const slug = title.trim().replace(/\s+/g, '-');
+    return {
+      externalId: id,
+      title,
+      company: source.name,
+      location: '',
+      isRemote: /remote/i.test(workplace),
+      description: description || title,
+      url: 'https://' + board + '.spark.work/career/job/' + encodeURIComponent(id) + '/' + encodeURIComponent(slug),
+      datePosted: gemText(posting.openDate),
+    };
+  }).filter((record) => record.externalId && record.title);
   const vacancies = normalizeJsonSource(source.id, records, {
     observedAt: new Date().toISOString(),
     sourceName: source.name,
@@ -6455,8 +5913,7 @@ async function fetchHighermeBoard(
     target.searchParams.get('filters[brand.id]') !== board ||
     target.searchParams.get('limit') !== '100' ||
     target.searchParams.get('includes') !== 'location,location.brand'
-  )
-    throw new Error('higherme: unexpected brand listing endpoint');
+  ) throw new Error('higherme: unexpected brand listing endpoint');
 
   const getJson = async (url: string): Promise<Record<string, unknown>> => {
     await paceHighermeRequest(deps);
@@ -6489,13 +5946,8 @@ async function fetchHighermeBoard(
     const meta = objectRecord(payload.meta);
     const total = Number(meta.total);
     const lastPage = Number(meta.last_page);
-    if (
-      !Array.isArray(payload.data) ||
-      !Number.isInteger(total) ||
-      total < 0 ||
-      !Number.isInteger(lastPage) ||
-      lastPage < 1
-    ) {
+    if (!Array.isArray(payload.data) || !Number.isInteger(total) || total < 0 ||
+        !Number.isInteger(lastPage) || lastPage < 1) {
       if (page === 1) throw new Error('higherme: listing metadata missing');
       partial = true;
       break;
@@ -6512,8 +5964,7 @@ async function fetchHighermeBoard(
       const relations = objectRecord(posting.relations);
       const location = objectRecord(relations.location);
       const brand = objectRecord(objectRecord(location.relations).brand);
-      if (String(brand.id ?? '') !== board)
-        throw new Error('higherme: brand filter returned another brand');
+      if (String(brand.id ?? '') !== board) throw new Error('higherme: brand filter returned another brand');
     }
     postings.push(...payload.data);
     if (page >= lastPage) break;
@@ -6568,8 +6019,7 @@ async function fetchVelorahrBoard(
   if (publicUrl) {
     try {
       const host = new URL(publicUrl).hostname.toLowerCase();
-      if (host.startsWith('demo-') || host.includes('-demo-'))
-        throw new Error('velorahr: demo site is not an employer board');
+      if (host.startsWith('demo-') || host.includes('-demo-')) throw new Error('velorahr: demo site is not an employer board');
     } catch (error) {
       if (error instanceof Error && error.message.includes('demo site')) throw error;
     }
@@ -6591,15 +6041,13 @@ async function fetchEmplyBoard(
 ): Promise<UnifiedVacancy[] | SourceReading> {
   const tenant = board.toLowerCase().trim();
   const host = tenant.includes('.') ? tenant : tenant + '.career.emply.com';
-  if (!/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(host))
-    throw new Error('emply: invalid tenant or careers host');
+  if (!/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(host)) throw new Error('emply: invalid tenant or careers host');
   const target = new URL(source.targetUrl);
   if (
     target.protocol !== 'https:' ||
     target.hostname.toLowerCase() !== host ||
     target.pathname !== '/api/integration/vacancy/get-page'
-  )
-    throw new Error('emply: unexpected listing endpoint');
+  ) throw new Error('emply: unexpected listing endpoint');
 
   const pageSize = 100;
   const maxPages = 100;
@@ -6615,11 +6063,7 @@ async function fetchEmplyBoard(
       response = await withRequestTimeout(JSON_SOURCE_TIMEOUT_MS, async (signal) => {
         const res = await fetch(target.toString(), {
           method: 'POST',
-          headers: {
-            ...FETCH_HEADERS,
-            Accept: 'application/json',
-            'Content-Type': 'application/json',
-          },
+          headers: { ...FETCH_HEADERS, Accept: 'application/json', 'Content-Type': 'application/json' },
           body: JSON.stringify({ count: pageSize, offset, filters: [] }),
           signal,
         });
@@ -6675,8 +6119,7 @@ async function fetchEmplyBoard(
       }
       const language = gemText(translation.languageKey).split('-')[0].toLowerCase();
       const slug = gemText(vacancy.titleAsUrl) || 'ad';
-      let url =
-        'https://' + host + '/ad/' + encodeURIComponent(slug) + '/' + encodeURIComponent(shortId);
+      let url = 'https://' + host + '/ad/' + encodeURIComponent(slug) + '/' + encodeURIComponent(shortId);
       if (language) url += '/' + encodeURIComponent(language);
       const externalUrl = gemText(vacancy.externalCseAdLink);
       try {
@@ -6717,17 +6160,14 @@ async function fetchEmploymentHeroBoard(
   source: VacancySourceConfig,
   board: string,
 ): Promise<UnifiedVacancy[] | SourceReading> {
-  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(board))
-    throw new Error('employmenthero: invalid organisation slug');
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(board)) throw new Error('employmenthero: invalid organisation slug');
   const target = new URL(source.targetUrl);
-  const expectedPath =
-    '/ats/api/v1/career_page/organisations/' + encodeURIComponent(board) + '/jobs';
+  const expectedPath = '/ats/api/v1/career_page/organisations/' + encodeURIComponent(board) + '/jobs';
   if (
     target.protocol !== 'https:' ||
     target.hostname.toLowerCase() !== 'services.employmenthero.com' ||
     target.pathname !== expectedPath
-  )
-    throw new Error('employmenthero: unexpected jobs endpoint');
+  ) throw new Error('employmenthero: unexpected jobs endpoint');
 
   const pageSize = 50;
   const maxPages = 1_000;
@@ -6758,12 +6198,7 @@ async function fetchEmploymentHeroBoard(
     const data = objectRecord(response.data);
     const pageIndex = Number(data.page_index);
     const declaredTotal = Number(data.total_items);
-    if (
-      !Array.isArray(data.items) ||
-      pageIndex !== page ||
-      !Number.isFinite(declaredTotal) ||
-      declaredTotal < 0
-    ) {
+    if (!Array.isArray(data.items) || pageIndex !== page || !Number.isFinite(declaredTotal) || declaredTotal < 0) {
       if (page === 1) throw new Error('employmenthero: invalid page envelope');
       partial = true;
       break;
@@ -6827,13 +6262,8 @@ async function fetchFirefishBoard(
     target.protocol !== 'https:' ||
     target.hostname.toLowerCase() !== board.toLowerCase() ||
     target.pathname !== '/rss/adverts/latest.aspx'
-  )
-    throw new Error('firefish: unexpected RSS URL');
-  return fetchTextAtsBoard(
-    source,
-    target.toString(),
-    'application/rss+xml, application/xml, text/xml',
-  );
+  ) throw new Error('firefish: unexpected RSS URL');
+  return fetchTextAtsBoard(source, target.toString(), 'application/rss+xml, application/xml, text/xml');
 }
 
 async function fetchApponeBoard(
@@ -6843,11 +6273,7 @@ async function fetchApponeBoard(
   if (!/^[a-z0-9][a-z0-9_-]*$/i.test(board)) throw new Error('appone: invalid portal slug');
   const target = new URL(source.targetUrl);
   const expectedPath = '/api/portal/v1/companyjobposts/' + encodeURIComponent(board);
-  if (
-    target.protocol !== 'https:' ||
-    target.hostname.toLowerCase() !== 'jobs.appone.com' ||
-    target.pathname !== expectedPath
-  ) {
+  if (target.protocol !== 'https:' || target.hostname.toLowerCase() !== 'jobs.appone.com' || target.pathname !== expectedPath) {
     throw new Error('appone: unexpected portal endpoint');
   }
 
@@ -6887,8 +6313,7 @@ async function fetchApponeBoard(
           candidate.protocol === 'https:' &&
           candidate.hostname.toLowerCase() === 'apply.appone.com' &&
           candidate.pathname.startsWith('/job/')
-        )
-          url = candidate.toString();
+        ) url = candidate.toString();
       } catch {
         // Keep the canonical AppOne posting URL.
       }
@@ -6906,14 +6331,10 @@ async function fetchApponeBoard(
       const workplaceType = gemText(posting.workplaceType).toLowerCase();
       const jobType = gemText(posting.jobType).toLowerCase();
       const employmentType =
-        jobType === 'full time'
-          ? 'full_time'
-          : jobType === 'part time'
-            ? 'part_time'
-            : jobType === 'internship'
-              ? 'internship'
-              : jobType === 'contract' || jobType === 'contractor'
-                ? 'contract'
+        jobType === 'full time' ? 'full_time'
+          : jobType === 'part time' ? 'part_time'
+            : jobType === 'internship' ? 'internship'
+              : jobType === 'contract' || jobType === 'contractor' ? 'contract'
                 : undefined;
       records[index] = {
         externalId: id,
@@ -6944,11 +6365,7 @@ async function fetchQuickinBoard(
   if (!/^[a-z0-9][a-z0-9_-]*$/i.test(board)) throw new Error('quickin: invalid account slug');
   const target = new URL(source.targetUrl);
   const expectedPath = '/public/accounts/' + board;
-  if (
-    target.protocol !== 'https:' ||
-    target.hostname.toLowerCase() !== 'api.quickin.io' ||
-    target.pathname !== expectedPath
-  ) {
+  if (target.protocol !== 'https:' || target.hostname.toLowerCase() !== 'api.quickin.io' || target.pathname !== expectedPath) {
     throw new Error('quickin: unexpected account endpoint');
   }
 
@@ -6972,13 +6389,8 @@ async function fetchQuickinBoard(
   const maxPages = 200;
   const pageSize = 100;
   for (let page = 1; page <= maxPages; page += 1) {
-    const url =
-      'https://api.quickin.io/public/' +
-      encodeURIComponent(accountId) +
-      '/jobs?page=' +
-      String(page) +
-      '&limit=' +
-      String(pageSize);
+    const url = 'https://api.quickin.io/public/' + encodeURIComponent(accountId) +
+      '/jobs?page=' + String(page) + '&limit=' + String(pageSize);
     let response: Record<string, unknown>;
     try {
       response = await getJson(url);
@@ -7026,25 +6438,22 @@ async function fetchQuickinBoard(
     .map((posting) => {
       const id = gemText(posting._id);
       const title = gemText(posting.title);
-      const location = [gemText(posting.city), gemText(posting.region), gemText(posting.country)]
-        .filter(Boolean)
-        .join(', ');
+      const location = [
+        gemText(posting.city),
+        gemText(posting.region),
+        gemText(posting.country),
+      ].filter(Boolean).join(', ');
       const mode = gemText(posting.workplace_type).toLowerCase();
       const description = [
         gustoHtmlText(gemText(posting.description)),
         gustoHtmlText(gemText(posting.requirements)),
-      ]
-        .filter(Boolean)
-        .join('\n\n');
-      let url =
-        'https://jobs.quickin.io/' + encodeURIComponent(board) + '/jobs/' + encodeURIComponent(id);
+      ].filter(Boolean).join('\n\n');
+      let url = 'https://jobs.quickin.io/' + encodeURIComponent(board) +
+        '/jobs/' + encodeURIComponent(id);
       const providedUrl = gemText(posting.career_url);
       try {
         const candidate = new URL(providedUrl);
-        if (
-          candidate.protocol === 'https:' &&
-          candidate.hostname.toLowerCase() === 'jobs.quickin.io'
-        ) {
+        if (candidate.protocol === 'https:' && candidate.hostname.toLowerCase() === 'jobs.quickin.io') {
           url = candidate.toString();
         }
       } catch {
@@ -7071,6 +6480,7 @@ async function fetchQuickinBoard(
   return partial ? { vacancies, partial: true } : vacancies;
 }
 
+
 async function fetchHomerunBoard(
   source: VacancySourceConfig,
   board: string,
@@ -7078,11 +6488,7 @@ async function fetchHomerunBoard(
   if (!/^[a-z0-9][a-z0-9-]*$/i.test(board)) throw new Error('homerun: invalid tenant slug');
   const target = new URL(source.targetUrl);
   const expectedPath = '/' + board;
-  if (
-    target.protocol !== 'https:' ||
-    target.hostname.toLowerCase() !== 'feed.homerun.co' ||
-    target.pathname !== expectedPath
-  ) {
+  if (target.protocol !== 'https:' || target.hostname.toLowerCase() !== 'feed.homerun.co' || target.pathname !== expectedPath) {
     throw new Error('homerun: unexpected Atom feed URL');
   }
   const body = await withRequestTimeout(JSON_SOURCE_TIMEOUT_MS, async (signal) => {
@@ -7109,11 +6515,7 @@ async function fetchPeopleforceBoard(
   const host = board.toLowerCase() + '.peopleforce.io';
   const base = new URL('https://' + host + '/careers');
   const target = new URL(source.targetUrl);
-  if (
-    target.protocol !== 'https:' ||
-    target.hostname.toLowerCase() !== host ||
-    target.pathname !== '/careers'
-  ) {
+  if (target.protocol !== 'https:' || target.hostname.toLowerCase() !== host || target.pathname !== '/careers') {
     throw new Error('peopleforce: unexpected careers URL');
   }
 
@@ -7201,18 +6603,11 @@ async function fetchPageupBoard(
     ? new URL('https://jobs.northmemorial.com/nmh/en-us/search/?page-items=1000')
     : new URL('https://careers.pageuppeople.com/' + board + '/cw/en/search/?page-items=1000');
   const target = new URL(source.targetUrl);
-  if (
-    target.protocol !== 'https:' ||
-    target.origin !== base.origin ||
-    target.pathname !== base.pathname
-  ) {
+  if (target.protocol !== 'https:' || target.origin !== base.origin || target.pathname !== base.pathname) {
     throw new Error('pageup: unexpected public search URL');
   }
   const header = { 'X-Requested-With': 'XMLHttpRequest' };
-  const response = await fetchJsonPayload(
-    { url: source.targetUrl, headers: header },
-    deps.fetchWithStealth,
-  );
+  const response = await fetchJsonPayload({ url: source.targetUrl, headers: header }, deps.fetchWithStealth);
   const envelope = objectRecord(response.payload);
   const fragment = gupyText(envelope.results);
   const links = pageupListingLinks(fragment, base);
@@ -7259,25 +6654,17 @@ async function fetchPageupBoard(
       const link = selected[index]!;
       const snippet = link.title ?? '';
       try {
-        const result = await fetchJsonPayload(
-          {
-            url: link.url,
-            headers: header,
-          },
-          deps.fetchWithStealth,
-        );
+        const result = await fetchJsonPayload({
+          url: link.url,
+          headers: header,
+        }, deps.fetchWithStealth);
         const detail = gupyText(objectRecord(result.payload).results);
         const description = talentsoftElementHtml(detail, 'job-details');
         if (!description) {
           detailFailed = true;
-          if (snippet)
-            records.set(link.id, {
-              externalId: link.id,
-              title: snippet,
-              company: source.name,
-              description: snippet,
-              url: link.url,
-            });
+          if (snippet) records.set(link.id, {
+            externalId: link.id, title: snippet, company: source.name, description: snippet, url: link.url,
+          });
           continue;
         }
         records.set(link.id, {
@@ -7310,20 +6697,13 @@ async function fetchHibobBoard(
   const host = board.toLowerCase() + '.careers.hibob.com';
   const apiUrl = 'https://' + host + '/api/job-ad';
   const target = new URL(source.targetUrl);
-  if (
-    target.protocol !== 'https:' ||
-    target.hostname.toLowerCase() !== host ||
-    target.pathname !== '/api/job-ad'
-  ) {
+  if (target.protocol !== 'https:' || target.hostname.toLowerCase() !== host || target.pathname !== '/api/job-ad') {
     throw new Error('hibob: unexpected public API URL');
   }
-  const result = await fetchJsonPayload(
-    {
-      url: apiUrl,
-      headers: { Referer: 'https://' + host + '/jobs' },
-    },
-    deps.fetchWithStealth,
-  );
+  const result = await fetchJsonPayload({
+    url: apiUrl,
+    headers: { Referer: 'https://' + host + '/jobs' },
+  }, deps.fetchWithStealth);
   const payload = objectRecord(result.payload);
   const rows = Array.isArray(payload.jobAdDetails) ? payload.jobAdDetails : [];
   const records: unknown[] = [];
@@ -7334,9 +6714,7 @@ async function fetchHibobBoard(
     if (!id || !title) continue;
     const sections = [
       gupyText(job.description),
-      gupyText(job.responsibilities)
-        ? '<h3>Responsibilities</h3>' + gupyText(job.responsibilities)
-        : '',
+      gupyText(job.responsibilities) ? '<h3>Responsibilities</h3>' + gupyText(job.responsibilities) : '',
       gupyText(job.requirements) ? '<h3>Requirements</h3>' + gupyText(job.requirements) : '',
       gupyText(job.benefits) ? '<h3>Benefits</h3>' + gupyText(job.benefits) : '',
     ].filter(Boolean);
@@ -7366,10 +6744,7 @@ async function fetchAtsHtmlPage(url: string, deps: MultiSourceFetcherDeps): Prom
   return withRequestTimeout(LARGE_BOARD_TIMEOUT_MS, async (signal) => {
     const response = await fetch(url, { headers, signal });
     if (response.ok) return response.text();
-    const errorBody = await response
-      .clone()
-      .text()
-      .catch(() => '');
+    const errorBody = await response.clone().text().catch(() => '');
     if (isCloudflareChallenge(response.status, errorBody)) {
       const fallback = await (deps.fetchWithStealth ?? fetchWithStealthFallback)(url, { headers });
       if (fallback.status >= 200 && fallback.status < 300) return fallback.body;
@@ -7393,10 +6768,7 @@ function recruiterflowText(value: unknown): string {
   return '';
 }
 
-function recruiterflowListing(html: string): {
-  items: RecruiterFlowListingItem[];
-  partial: boolean;
-} {
+function recruiterflowListing(html: string): { items: RecruiterFlowListingItem[]; partial: boolean } {
   const assignment = /window\.jobsList\s*=\s*/.exec(html);
   if (!assignment) throw new Error('recruiterflow: window.jobsList missing');
   const start = assignment.index + assignment[0].length;
@@ -7522,9 +6894,7 @@ async function fetchRecruiterflowBoard(
       };
     }
   };
-  await Promise.all(
-    Array.from({ length: Math.min(2, listing.items.length) }, () => detailWorker()),
-  );
+  await Promise.all(Array.from({ length: Math.min(2, listing.items.length) }, () => detailWorker()));
 
   const vacancies = normalizeJsonSource(source.id, records.filter(Boolean), {
     observedAt: new Date().toISOString(),
@@ -7555,14 +6925,9 @@ async function fetchCovetoBoard(
   const body = await withRequestTimeout(JSON_SOURCE_TIMEOUT_MS, async (signal) => {
     const response = await fetch(feedUrl, { headers, signal });
     if (response.ok) return response.text();
-    const errorBody = await response
-      .clone()
-      .text()
-      .catch(() => '');
+    const errorBody = await response.clone().text().catch(() => '');
     if (isCloudflareChallenge(response.status, errorBody)) {
-      const fallback = await (deps.fetchWithStealth ?? fetchWithStealthFallback)(feedUrl, {
-        headers,
-      });
+      const fallback = await (deps.fetchWithStealth ?? fetchWithStealthFallback)(feedUrl, { headers });
       if (fallback.status >= 200 && fallback.status < 300) return fallback.body;
     }
     throw unreachableError(response);
@@ -7594,10 +6959,7 @@ async function paceEightfoldRequest(deps: MultiSourceFetcherDeps): Promise<void>
     if (delay > 0) await sleep(delay);
     eightfoldNextRequestAt = now() + 1_000;
   });
-  eightfoldRequestQueue = queued.then(
-    () => undefined,
-    () => undefined,
-  );
+  eightfoldRequestQueue = queued.then(() => undefined, () => undefined);
   await queued;
 }
 
@@ -7615,7 +6977,7 @@ async function fetchEightfoldJson(
       lastError = error;
       const message = error instanceof Error ? error.message : String(error);
       if (!/\b(?:403|429)\b/.test(message) || attempt === 5) throw error;
-      await sleep(Math.min(60_000, 1_000 * 2 ** attempt));
+      await sleep(Math.min(60_000, 1_000 * (2 ** attempt)));
     }
   }
   throw lastError instanceof Error ? lastError : new Error('eightfold: request failed');
@@ -7647,9 +7009,7 @@ async function fetchEightfoldBoard(
   }
 
   type Generation = 'pcsx' | 'v2';
-  const collect = async (
-    generation: Generation,
-  ): Promise<{ positions: unknown[]; total: number; partial: boolean }> => {
+  const collect = async (generation: Generation): Promise<{ positions: unknown[]; total: number; partial: boolean }> => {
     const endpoint = generation === 'pcsx' ? '/api/pcsx/search' : '/api/apply/v2/jobs';
     const positions: unknown[] = [];
     let total = -1;
@@ -7666,14 +7026,9 @@ async function fetchEightfoldBoard(
       const result = await fetchEightfoldJson(url.toString(), deps);
       const root = objectRecord(result.payload);
       const data = objectRecord(root.data);
-      const rows =
-        generation === 'pcsx'
-          ? Array.isArray(data.positions)
-            ? data.positions
-            : []
-          : Array.isArray(root.positions)
-            ? root.positions
-            : [];
+      const rows = generation === 'pcsx'
+        ? (Array.isArray(data.positions) ? data.positions : [])
+        : (Array.isArray(root.positions) ? root.positions : []);
       const countValue = generation === 'pcsx' ? data.count : root.count;
       const count = Number(countValue);
       if (!Number.isFinite(count) || count < 0) {
@@ -7714,15 +7069,7 @@ async function fetchEightfoldBoard(
   if (unique.size < listing.total) partial = true;
 
   const knownRecords = new Map<string, Record<string, unknown>>();
-  const unknown: Array<{
-    id: string;
-    item: Record<string, unknown>;
-    title: string;
-    location: string;
-    remote: boolean;
-    datePosted: string;
-    url: string;
-  }> = [];
+  const unknown: Array<{ id: string; item: Record<string, unknown>; title: string; location: string; remote: boolean; datePosted: string; url: string }> = [];
   for (const [id, item] of unique) {
     const locationList = Array.isArray(item.locations)
       ? item.locations.map((value) => gupyText(value)).filter(Boolean)
@@ -7730,8 +7077,9 @@ async function fetchEightfoldBoard(
     const location = locationList.join('; ') || gupyText(item.location);
     const workLocation = gupyText(item.workLocationOption) || gupyText(item.work_location_option);
     const timestamp = Number(item.postedTs) || Number(item.t_create);
-    const datePosted =
-      Number.isFinite(timestamp) && timestamp > 0 ? new Date(timestamp * 1_000).toISOString() : '';
+    const datePosted = Number.isFinite(timestamp) && timestamp > 0
+      ? new Date(timestamp * 1_000).toISOString()
+      : '';
     const canonical = gupyText(item.canonicalPositionUrl);
     const url = /^https?:\/\//i.test(canonical)
       ? canonical
@@ -7773,10 +7121,7 @@ async function fetchEightfoldBoard(
     while (cursor < selected.length) {
       const index = cursor++;
       const item = selected[index]!;
-      const detailUrl = new URL(
-        '/api/apply/v2/jobs/' + encodeURIComponent(item.id),
-        'https://' + host,
-      );
+      const detailUrl = new URL('/api/apply/v2/jobs/' + encodeURIComponent(item.id), 'https://' + host);
       detailUrl.searchParams.set('domain', domain);
       let description = '';
       let canonical = '';
@@ -7813,29 +7158,10 @@ async function fetchEightfoldBoard(
 }
 
 const DIGITALRECRUITERS_LOCALES: Readonly<Record<string, string>> = {
-  cs: 'cs_CZ',
-  da: 'da_DK',
-  de_CH: 'de_CH',
-  de: 'de_DE',
-  en: 'en_GB',
-  es: 'es_ES',
-  it_CH: 'it_CH',
-  it: 'it_IT',
-  ja: 'ja_JP',
-  ko: 'ko_KR',
-  fr_CA: 'fr_CA',
-  fr_CH: 'fr_CH',
-  fr: 'fr_FR',
-  nl: 'nl_BE',
-  nl_NL: 'nl_NL',
-  pl: 'pl_PL',
-  pt: 'pt_PT',
-  pt_BR: 'pt_BR',
-  ro: 'ro_RO',
-  sv: 'sv_SE',
-  tr: 'tr_TR',
-  zh_CN: 'zh_CN',
-  zh_HK: 'zh_HK',
+  cs: 'cs_CZ', da: 'da_DK', de_CH: 'de_CH', de: 'de_DE', en: 'en_GB', es: 'es_ES',
+  it_CH: 'it_CH', it: 'it_IT', ja: 'ja_JP', ko: 'ko_KR', fr_CA: 'fr_CA', fr_CH: 'fr_CH',
+  fr: 'fr_FR', nl: 'nl_BE', nl_NL: 'nl_NL', pl: 'pl_PL', pt: 'pt_PT', pt_BR: 'pt_BR',
+  ro: 'ro_RO', sv: 'sv_SE', tr: 'tr_TR', zh_CN: 'zh_CN', zh_HK: 'zh_HK',
 };
 
 let digitalRecruitersNextRequestAt = 0;
@@ -7849,10 +7175,7 @@ async function paceDigitalRecruitersRequest(deps: MultiSourceFetcherDeps): Promi
     if (delay > 0) await sleep(delay);
     digitalRecruitersNextRequestAt = now() + 1_000;
   });
-  digitalRecruitersRequestQueue = queued.then(
-    () => undefined,
-    () => undefined,
-  );
+  digitalRecruitersRequestQueue = queued.then(() => undefined, () => undefined);
   await queued;
 }
 
@@ -7866,11 +7189,9 @@ async function fetchDigitalRecruitersJson(
 
 function digitalRecruitersLocale(code: string): string {
   const normalized = code.trim().replace(/-/g, '_');
-  return (
-    DIGITALRECRUITERS_LOCALES[normalized] ??
+  return DIGITALRECRUITERS_LOCALES[normalized] ??
     DIGITALRECRUITERS_LOCALES[normalized.slice(0, 2)] ??
-    normalized
-  );
+    normalized;
 }
 
 async function fetchDigitalRecruitersBoard(
@@ -7881,8 +7202,7 @@ async function fetchDigitalRecruitersBoard(
   if (!/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/i.test(board)) {
     throw new Error('digitalrecruiters: board must be the employer careers-site host');
   }
-  const siteUrl =
-    'https://api.digitalrecruiters.com/careers/v1/careers-sites/' + encodeURIComponent(board);
+  const siteUrl = 'https://api.digitalrecruiters.com/careers/v1/careers-sites/' + encodeURIComponent(board);
   const target = new URL(source.targetUrl);
   if (
     target.protocol !== 'https:' ||
@@ -7897,10 +7217,8 @@ async function fetchDigitalRecruitersBoard(
   const site = objectRecord(siteRoot.data ?? siteRoot);
   const localeData = objectRecord(site.default_locale ?? site.defaultLocale);
   const pathLocale = gupyText(localeData.iso_code ?? localeData.isoCode);
-  if (site.is_online !== true && site.isOnline !== true)
-    throw new Error('digitalrecruiters: site is offline');
-  if (site.is_internal === true || site.isInternal === true)
-    throw new Error('digitalrecruiters: internal mobility site');
+  if (site.is_online !== true && site.isOnline !== true) throw new Error('digitalrecruiters: site is offline');
+  if (site.is_internal === true || site.isInternal === true) throw new Error('digitalrecruiters: internal mobility site');
   if (!pathLocale) throw new Error('digitalrecruiters: site omitted its locale');
   const locale = digitalRecruitersLocale(pathLocale);
 
@@ -7917,14 +7235,11 @@ async function fetchDigitalRecruitersBoard(
     url.searchParams.set('page', String(page));
     let result: { payload: unknown; observedAt: string };
     try {
-      result = await fetchDigitalRecruitersJson(
-        {
-          url: url.toString(),
-          method: 'POST',
-          body: { filters: {} },
-        },
-        deps,
-      );
+      result = await fetchDigitalRecruitersJson({
+        url: url.toString(),
+        method: 'POST',
+        body: { filters: {} },
+      }, deps);
     } catch (error: unknown) {
       if (page === 1) throw error;
       listingPartial = true;
@@ -7935,8 +7250,7 @@ async function fetchDigitalRecruitersBoard(
     const response = objectRecord(root.data ?? root);
     const pageItems = Array.isArray(response.items) ? response.items : [];
     const count = Number(response.count);
-    if (!Number.isFinite(count) || count < 0)
-      throw new Error('digitalrecruiters: listing omitted count');
+    if (!Number.isFinite(count) || count < 0) throw new Error('digitalrecruiters: listing omitted count');
     total = count;
     items.push(...pageItems);
     if (items.length >= total || pageItems.length === 0) {
@@ -7948,17 +7262,7 @@ async function fetchDigitalRecruitersBoard(
   if (total < 0) throw new Error('digitalrecruiters: no listing page was read');
   if (items.length !== total) listingPartial = true;
 
-  const unique = new Map<
-    string,
-    {
-      id: string;
-      item: Record<string, unknown>;
-      title: string;
-      location: string;
-      url: string;
-      shell: boolean;
-    }
-  >();
+  const unique = new Map<string, { id: string; item: Record<string, unknown>; title: string; location: string; url: string; shell: boolean }>();
   for (const raw of items) {
     const item = objectRecord(raw);
     const careerDomain = gupyText(item.career_domain ?? item.careerDomain);
@@ -7987,13 +7291,7 @@ async function fetchDigitalRecruitersBoard(
   }
 
   const records = new Map<string, Record<string, unknown>>();
-  const unknown: Array<{
-    id: string;
-    item: Record<string, unknown>;
-    title: string;
-    location: string;
-    url: string;
-  }> = [];
+  const unknown: Array<{ id: string; item: Record<string, unknown>; title: string; location: string; url: string }> = [];
   for (const posting of unique.values()) {
     const known = deps.getKnownVacancy?.(source.id + ':' + posting.id);
     const knownDescription =
@@ -8047,8 +7345,7 @@ async function fetchDigitalRecruitersBoard(
       const index = cursor++;
       const posting = selected[index]!;
       const url = new URL(
-        'https://api.digitalrecruiters.com/public/v1/careers-site/job-ads/' +
-          encodeURIComponent(posting.id),
+        'https://api.digitalrecruiters.com/public/v1/careers-site/job-ads/' + encodeURIComponent(posting.id),
       );
       url.searchParams.set('domainName', board);
       url.searchParams.set('locale', locale);
@@ -8065,18 +7362,14 @@ async function fetchDigitalRecruitersBoard(
         gupyText(detail.description),
         gupyText(detail.profile),
         gupyText(additional.text),
-      ]
-        .filter(Boolean)
-        .join('\n\n');
+      ].filter(Boolean).join('\n\n');
       if (!description) detailFailed = true;
       const address = objectRecord(detail.address);
       const addressLocation = [
         gupyText(address.city),
         gupyText(address.state),
         gupyText(address.country),
-      ]
-        .filter(Boolean)
-        .join(', ');
+      ].filter(Boolean).join(', ');
       const jsonld = objectRecord(detail.jsonld ?? detail.jsonLd);
       records.set(posting.id, {
         externalId: posting.id,
@@ -8101,18 +7394,10 @@ async function fetchDigitalRecruitersBoard(
 }
 
 function hiringThingListingComplete(html: string, linkIds: ReadonlySet<string>): boolean {
-  const empty =
-    /data-testid=["']careers-no-open-positions["'][^>]*>\s*No open positions at this time/i.test(
-      html,
-    );
+  const empty = /data-testid=["']careers-no-open-positions["'][^>]*>\s*No open positions at this time/i.test(html);
   if (empty) return linkIds.size === 0;
-  const component =
-    /<[^>]*data-react-class=["']HiringThing\.Components\.JobFiltersContainer["'][^>]*>/i.exec(
-      html,
-    )?.[0];
-  const propsRaw = component
-    ? /data-react-props=["']([^"']*)["']/i.exec(component)?.[1]
-    : undefined;
+  const component = /<[^>]*data-react-class=["']HiringThing\.Components\.JobFiltersContainer["'][^>]*>/i.exec(html)?.[0];
+  const propsRaw = component ? /data-react-props=["']([^"']*)["']/i.exec(component)?.[1] : undefined;
   if (!propsRaw) return false;
   let props: Record<string, unknown>;
   try {
@@ -8125,8 +7410,7 @@ function hiringThingListingComplete(html: string, linkIds: ReadonlySet<string>):
     !Array.isArray(props.titles) ||
     !Array.isArray(props.remotePositions) ||
     !Array.isArray(props.nonRemotePositions)
-  )
-    return false;
+  ) return false;
   const ids = props.titles.map((value) => gupyText(objectRecord(value).id));
   const expected = new Set(ids);
   if (!ids.length || expected.size !== ids.length || expected.size !== linkIds.size) return false;
@@ -8152,8 +7436,7 @@ function odooItempropValue(html: string, property: string): string {
 
 function readOdooMicrodata(html: string) {
   if (!/itemtype=["']https?:\/\/schema\.org\/JobPosting/i.test(html)) return undefined;
-  const title =
-    odooItempropValue(html, 'title') ||
+  const title = odooItempropValue(html, 'title') ||
     gustoHtmlText(/<h1\b[^>]*>([\s\S]*?)<\/h1\s*>/i.exec(html)?.[1] ?? '');
   const description = odooItempropValue(html, 'description');
   if (!title) return undefined;
@@ -8173,10 +7456,9 @@ function readOdooMicrodata(html: string) {
 
 function readCatsoneDetail(html: string) {
   const title = gustoHtmlText(/<h1\b[^>]*>([\s\S]*?)<\/h1\s*>/i.exec(html)?.[1] ?? '');
-  const opening =
-    /<([a-z][a-z0-9]*)\b(?=[^>]*\bclass=["'][^"']*\bjob-description\b[^"']*["'])[^>]*>/i.exec(html);
+  const opening = /<([a-z][a-z0-9]*)\b(?=[^>]*\bclass=["'][^"']*\bjob-description\b[^"']*["'])[^>]*>/i.exec(html);
   const descriptionHtml = opening
-    ? (elementInnerHtml(html, opening[1]!, opening)?.content ?? '')
+    ? elementInnerHtml(html, opening[1]!, opening)?.content ?? ''
     : '';
   const description = gustoHtmlText(descriptionHtml);
   const location = gustoHtmlText(
@@ -8194,28 +7476,15 @@ function readCatsoneDetail(html: string) {
 }
 
 function eployFallbackPosting(html: string) {
-  const titleHtml =
-    /<h1\b(?=[^>]*\bid=["'][^"']*h1JobTitle[^"']*["'])[^>]*>([\s\S]*?)<\/h1\s*>/i.exec(html)?.[1] ??
-    '';
-  const opening =
-    /<([a-z][a-z0-9]*)\b(?=[^>]*\bclass=["'][^"']*\bvac-details__description\b[^"']*["'])[^>]*>/i.exec(
-      html,
-    );
+  const titleHtml = /<h1\b(?=[^>]*\bid=["'][^"']*h1JobTitle[^"']*["'])[^>]*>([\s\S]*?)<\/h1\s*>/i.exec(html)?.[1] ?? '';
+  const opening = /<([a-z][a-z0-9]*)\b(?=[^>]*\bclass=["'][^"']*\bvac-details__description\b[^"']*["'])[^>]*>/i.exec(html);
   const descriptionHtml = opening
-    ? (elementInnerHtml(html, opening[1]!, opening)?.content ?? '')
+    ? elementInnerHtml(html, opening[1]!, opening)?.content ?? ''
     : '';
   const title = gustoHtmlText(titleHtml);
   const description = gustoHtmlText(descriptionHtml);
   if (!title || !description) return undefined;
-  return {
-    title,
-    company: '',
-    description,
-    location: '',
-    remote: false,
-    employmentType: '',
-    datePosted: '',
-  };
+  return { title, company: '', description, location: '', remote: false, employmentType: '', datePosted: '' };
 }
 
 const ASHBY_GRAPHQL_LIST_QUERY =
@@ -8246,8 +7515,7 @@ async function fetchCleverstaffBoard(
     target.hostname.toLowerCase() !== 'cleverstaff.net' ||
     target.pathname !== expectedPath ||
     target.searchParams.get('alias') !== board
-  )
-    throw new Error('cleverstaff: unexpected listing endpoint');
+  ) throw new Error('cleverstaff: unexpected listing endpoint');
 
   const response = await withRequestTimeout(LARGE_BOARD_TIMEOUT_MS, async (signal) => {
     const res = await fetch(target.toString(), {
@@ -8261,8 +7529,7 @@ async function fetchCleverstaffBoard(
     throw new Error('cleverstaff: open vacancy list missing');
   }
   const closed = new Set(['closed', 'canceled', 'cancelled']);
-  const records = response.objects
-    .map(objectRecord)
+  const records = response.objects.map(objectRecord)
     .filter((job) => !closed.has(gemText(job.status).toLowerCase()))
     .flatMap((job) => {
       const id = gemText(job.vacancyId);
@@ -8271,29 +7538,24 @@ async function fetchCleverstaffBoard(
       if (!id || !localId || !title) return [];
       const rawType = gemText(job.employmentType);
       const employmentType =
-        rawType === 'fullEmployment'
-          ? 'full_time'
-          : rawType === 'underemployment'
-            ? 'part_time'
-            : rawType === 'projectWork'
-              ? 'contract'
+        rawType === 'fullEmployment' ? 'full_time'
+          : rawType === 'underemployment' ? 'part_time'
+            : rawType === 'projectWork' ? 'contract'
               : undefined;
       const workplace = gemText(job.workCondition);
       const dc = Number(job.dc);
       const datePosted = Number.isFinite(dc) && dc > 0 ? new Date(dc).toISOString() : undefined;
-      return [
-        {
-          externalId: id,
-          title,
-          company: source.name,
-          location: undefined,
-          remote: /remote/i.test(workplace),
-          description: gustoHtmlText(gemText(job.descr)) || title,
-          employmentType,
-          url: 'https://cleverstaff.net/i/vacancy-' + encodeURIComponent(localId),
-          datePosted,
-        },
-      ];
+      return [{
+        externalId: id,
+        title,
+        company: source.name,
+        location: undefined,
+        remote: /remote/i.test(workplace),
+        description: gustoHtmlText(gemText(job.descr)) || title,
+        employmentType,
+        url: 'https://cleverstaff.net/i/vacancy-' + encodeURIComponent(localId),
+        datePosted,
+      }];
     });
   return normalizeJsonSource(source.id, records, {
     observedAt: new Date().toISOString(),
@@ -8312,11 +7574,7 @@ async function fetchGr8PeopleBoard(
     throw new Error('gr8people: board must be a hosted careers site');
   }
   const target = new URL(source.targetUrl);
-  if (
-    target.protocol !== 'https:' ||
-    target.hostname.toLowerCase() !== host ||
-    target.pathname.replace(/\/+$/, '') !== '/jobs'
-  ) {
+  if (target.protocol !== 'https:' || target.hostname.toLowerCase() !== host || target.pathname.replace(/\/+$/, '') !== '/jobs') {
     throw new Error('gr8people: unexpected /jobs endpoint');
   }
   const html = await fetchAtsHtmlPage(target.toString(), deps);
@@ -8345,11 +7603,7 @@ async function fetchGr8PeopleBoard(
           'Content-Type': 'application/json',
           Authorization: 'Bearer ' + token,
         },
-        body: JSON.stringify({
-          operationName: 'searchJobs',
-          query: GR8PEOPLE_SEARCH_QUERY,
-          variables,
-        }),
+        body: JSON.stringify({ operationName: 'searchJobs', query: GR8PEOPLE_SEARCH_QUERY, variables }),
         signal,
       });
       if (!res.ok) throw unreachableError(res);
@@ -8395,40 +7649,37 @@ async function fetchGr8PeopleBoard(
   }
   if (!complete) partial = true;
 
-  const records = [...items.entries()]
-    .map(([id, posting]) => {
-      const locationNames: string[] = [];
-      const places = objectRecord(posting.places);
-      if (Array.isArray(places.nodes)) {
-        for (const place of places.nodes) {
-          const name = gemText(objectRecord(place).name);
-          if (name && !locationNames.includes(name)) locationNames.push(name);
-        }
+  const records = [...items.entries()].map(([id, posting]) => {
+    const locationNames: string[] = [];
+    const places = objectRecord(posting.places);
+    if (Array.isArray(places.nodes)) {
+      for (const place of places.nodes) {
+        const name = gemText(objectRecord(place).name);
+        if (name && !locationNames.includes(name)) locationNames.push(name);
       }
-      const primary = gemText(objectRecord(posting.primaryPlace).name);
-      if (!locationNames.length && primary) locationNames.push(primary);
-      const location = locationNames.join('; ');
-      const workplace = gemText(posting.workplaceType).toLowerCase();
-      const positionType = gemText(objectRecord(posting.positionType).name).toLowerCase();
-      const employmentType = /full[ -]?time/.test(positionType)
-        ? 'full_time'
-        : /part[ -]?time/.test(positionType)
-          ? 'part_time'
+    }
+    const primary = gemText(objectRecord(posting.primaryPlace).name);
+    if (!locationNames.length && primary) locationNames.push(primary);
+    const location = locationNames.join('; ');
+    const workplace = gemText(posting.workplaceType).toLowerCase();
+    const positionType = gemText(objectRecord(posting.positionType).name).toLowerCase();
+    const employmentType =
+      /full[ -]?time/.test(positionType) ? 'full_time'
+        : /part[ -]?time/.test(positionType) ? 'part_time'
           : undefined;
-      const title = gemText(posting.title);
-      return {
-        externalId: id,
-        title,
-        company: source.name,
-        location: location || undefined,
-        remote: /remote/.test(workplace) || /remote/i.test(location),
-        description: gustoHtmlText(gemText(posting.descriptionHTML)) || title,
-        employmentType,
-        url: 'https://' + host + '/jobs/' + encodeURIComponent(id),
-        datePosted: gemText(posting.postedOn) || undefined,
-      };
-    })
-    .filter((posting) => posting.title);
+    const title = gemText(posting.title);
+    return {
+      externalId: id,
+      title,
+      company: source.name,
+      location: location || undefined,
+      remote: /remote/.test(workplace) || /remote/i.test(location),
+      description: gustoHtmlText(gemText(posting.descriptionHTML)) || title,
+      employmentType,
+      url: 'https://' + host + '/jobs/' + encodeURIComponent(id),
+      datePosted: gemText(posting.postedOn) || undefined,
+    };
+  }).filter((posting) => posting.title);
   const vacancies = normalizeJsonSource(source.id, records, {
     observedAt: new Date().toISOString(),
     sourceName: source.name,
@@ -8442,22 +7693,13 @@ async function fetchDarwinboxBoard(
   board: string,
   deps: MultiSourceFetcherDeps,
 ): Promise<UnifiedVacancy[] | SourceReading> {
-  if (!/^[a-z0-9][a-z0-9-]*\.darwinbox\.(?:in|com)$/i.test(board))
-    throw new Error('darwinbox: invalid tenant host');
+  if (!/^[a-z0-9][a-z0-9-]*\.darwinbox\.(?:in|com)$/i.test(board)) throw new Error('darwinbox: invalid tenant host');
   const target = new URL(source.targetUrl);
   const endpoint = '/ms/candidateapi/job/alljobs';
-  if (
-    target.protocol !== 'https:' ||
-    target.hostname.toLowerCase() !== board.toLowerCase() ||
-    target.pathname !== endpoint
-  ) {
+  if (target.protocol !== 'https:' || target.hostname.toLowerCase() !== board.toLowerCase() || target.pathname !== endpoint) {
     throw new Error('darwinbox: unexpected public listing endpoint');
   }
-  const headers = {
-    ...FETCH_HEADERS,
-    Accept: 'application/json',
-    'Content-Type': 'application/json',
-  };
+  const headers = { ...FETCH_HEADERS, Accept: 'application/json', 'Content-Type': 'application/json' };
   const request = async (page: number): Promise<Record<string, unknown>> => {
     const body = JSON.stringify({ page, limit: 100 });
     const direct = await withRequestTimeout(LARGE_BOARD_TIMEOUT_MS, async (signal) => {
@@ -8466,14 +7708,11 @@ async function fetchDarwinboxBoard(
     let textBody = '';
     if (direct.status === 200) textBody = await readAtsBody(direct);
     else if (direct.status === 403) {
-      const fallback = await (deps.fetchWithStealth ?? fetchWithStealthFallback)(
-        target.toString(),
-        {
-          method: 'POST',
-          headers,
-          body,
-        },
-      );
+      const fallback = await (deps.fetchWithStealth ?? fetchWithStealthFallback)(target.toString(), {
+        method: 'POST',
+        headers,
+        body,
+      });
       if (fallback.status < 200 || fallback.status >= 300) throw unreachableError(direct);
       textBody = fallback.body;
     } else {
@@ -8498,12 +7737,7 @@ async function fetchDarwinboxBoard(
       break;
     }
     const declared = Number(response.job_counts);
-    if (
-      response.status !== 'success' ||
-      !Array.isArray(response.data) ||
-      !Number.isFinite(declared) ||
-      declared < 0
-    ) {
+    if (response.status !== 'success' || !Array.isArray(response.data) || !Number.isFinite(declared) || declared < 0) {
       if (page === 1) throw new Error('darwinbox: listing response missing count or data');
       partial = true;
       break;
@@ -8526,28 +7760,20 @@ async function fetchDarwinboxBoard(
       const rawLocations = Array.isArray(row.officelocations_without_area)
         ? row.officelocations_without_area
         : [];
-      const location = [
-        ...new Set(
-          rawLocations
-            .map((value) => gemText(value).replace(/\r/g, '').replace(/\s+/g, ' ').trim())
-            .filter(Boolean),
-        ),
-      ].join('; ');
+      const location = [...new Set(rawLocations.map((value) =>
+        gemText(value).replace(/\r/g, '').replace(/\s+/g, ' ').trim()
+      ).filter(Boolean))].join('; ');
       const rawPosted = Number(row.posted_on);
-      const datePosted =
-        Number.isFinite(rawPosted) && rawPosted > 0
-          ? new Date(rawPosted * 1000).toISOString()
-          : undefined;
+      const datePosted = Number.isFinite(rawPosted) && rawPosted > 0
+        ? new Date(rawPosted * 1000).toISOString()
+        : undefined;
       const type = gemText(row.emp_type_name).toLowerCase();
-      const employmentType = /intern/.test(type)
-        ? 'internship'
-        : /part[ -]?time/.test(type)
-          ? 'part_time'
-          : /contract|temporary|freelance/.test(type)
-            ? 'contract'
-            : /full[ -]?time|permanent/.test(type)
-              ? 'full_time'
-              : undefined;
+      const employmentType =
+        /intern/.test(type) ? 'internship'
+          : /part[ -]?time/.test(type) ? 'part_time'
+            : /contract|temporary|freelance/.test(type) ? 'contract'
+              : /full[ -]?time|permanent/.test(type) ? 'full_time'
+                : undefined;
       records.push({
         externalId: id,
         title,
@@ -8556,11 +7782,7 @@ async function fetchDarwinboxBoard(
         remote: row.is_remote === 1 || /remote/i.test(location) || /remote/i.test(title),
         description: gustoHtmlText(gemText(row.jd)) || title,
         employmentType,
-        url:
-          'https://' +
-          board.toLowerCase() +
-          '/ms/candidatev2/main/careers/jobDetails/' +
-          encodeURIComponent(id),
+        url: 'https://' + board.toLowerCase() + '/ms/candidatev2/main/careers/jobDetails/' + encodeURIComponent(id),
         datePosted,
       });
     }
@@ -8589,16 +7811,14 @@ async function fetchGreytHrBoard(
   source: VacancySourceConfig,
   board: string,
 ): Promise<UnifiedVacancy[]> {
-  if (!/^[a-z0-9][a-z0-9-]*\.greythr\.com$/i.test(board))
-    throw new Error('greythr: invalid tenant host');
+  if (!/^[a-z0-9][a-z0-9-]*\.greythr\.com$/i.test(board)) throw new Error('greythr: invalid tenant host');
   const target = new URL(source.targetUrl);
   const base = 'https://' + board.toLowerCase() + '/hire';
   if (
     target.protocol !== 'https:' ||
     target.hostname.toLowerCase() !== board.toLowerCase() ||
     target.pathname !== '/hire/api/career/published_jobs/'
-  )
-    throw new Error('greythr: unexpected published jobs endpoint');
+  ) throw new Error('greythr: unexpected published jobs endpoint');
 
   const listing = await withRequestTimeout(JSON_SOURCE_TIMEOUT_MS, async (signal) => {
     const response = await fetch(target.toString(), {
@@ -8632,21 +7852,14 @@ async function fetchGreytHrBoard(
     const title = gemText(job.title);
     if (!id || !title) return [];
     const locationIds = Array.isArray(job.locations) ? job.locations.map(gemText) : [];
-    const location = [
-      ...new Set(
-        locationIds
-          .map((value) => gemText(objectRecord(categories[value]).name) || value)
-          .filter(Boolean),
-      ),
-    ].join('; ');
+    const location = [...new Set(locationIds.map((value) =>
+      gemText(objectRecord(categories[value]).name) || value
+    ).filter(Boolean))].join('; ');
     const rawUrl = gemText(job.apply_url);
     let url = base + '/jobs/' + encodeURIComponent(gemText(job.slug));
     try {
       const candidate = new URL(rawUrl);
-      if (
-        candidate.protocol === 'https:' &&
-        candidate.hostname.toLowerCase() === board.toLowerCase()
-      ) {
+      if (candidate.protocol === 'https:' && candidate.hostname.toLowerCase() === board.toLowerCase()) {
         url = candidate.toString();
       }
     } catch {
@@ -8654,29 +7867,23 @@ async function fetchGreytHrBoard(
     }
     const jobType = gemText(job.job_type).toLowerCase();
     const employmentType =
-      jobType === 'full-time'
-        ? 'full_time'
-        : jobType === 'part-time'
-          ? 'part_time'
-          : jobType === 'internship'
-            ? 'internship'
-            : /contract/.test(jobType)
-              ? 'contract'
+      jobType === 'full-time' ? 'full_time'
+        : jobType === 'part-time' ? 'part_time'
+          : jobType === 'internship' ? 'internship'
+            : /contract/.test(jobType) ? 'contract'
               : undefined;
     const posted = gemText(job.published_on) || gemText(job.created_at);
-    return [
-      {
-        externalId: id,
-        title,
-        company: source.name,
-        location: location || undefined,
-        remote: job.is_remote === true || /remote/i.test(location),
-        description: gustoHtmlText(gemText(job.description)) || title,
-        employmentType,
-        url,
-        datePosted: posted || undefined,
-      },
-    ];
+    return [{
+      externalId: id,
+      title,
+      company: source.name,
+      location: location || undefined,
+      remote: job.is_remote === true || /remote/i.test(location),
+      description: gustoHtmlText(gemText(job.description)) || title,
+      employmentType,
+      url,
+      datePosted: posted || undefined,
+    }];
   });
   return normalizeJsonSource(source.id, records, {
     observedAt: new Date().toISOString(),
@@ -8691,11 +7898,8 @@ async function fetchAshbyGraphqlBoard(
 ): Promise<UnifiedVacancy[] | SourceReading> {
   if (!/^[a-z0-9][a-z0-9._-]*$/i.test(board)) throw new Error('ashbygraphql: invalid board slug');
   const target = new URL(source.targetUrl);
-  if (
-    target.protocol !== 'https:' ||
-    target.hostname.toLowerCase() !== 'jobs.ashbyhq.com' ||
-    target.pathname !== '/api/non-user-graphql'
-  ) {
+  if (target.protocol !== 'https:' || target.hostname.toLowerCase() !== 'jobs.ashbyhq.com' ||
+      target.pathname !== '/api/non-user-graphql') {
     throw new Error('ashbygraphql: unexpected GraphQL endpoint');
   }
 
@@ -8709,18 +7913,13 @@ async function fetchAshbyGraphqlBoard(
       url.searchParams.set('op', operationName);
       const response = await fetch(url.toString(), {
         method: 'POST',
-        headers: {
-          ...FETCH_HEADERS,
-          Accept: 'application/json',
-          'Content-Type': 'application/json',
-        },
+        headers: { ...FETCH_HEADERS, Accept: 'application/json', 'Content-Type': 'application/json' },
         body: JSON.stringify({ operationName, variables, query }),
         signal,
       });
       if (!response.ok) throw unreachableError(response);
       const payload = objectRecord(JSON.parse(await readAtsBody(response)) as unknown);
-      if (Array.isArray(payload.errors) && payload.errors.length > 0)
-        throw new Error('ashbygraphql: GraphQL returned errors');
+      if (Array.isArray(payload.errors) && payload.errors.length > 0) throw new Error('ashbygraphql: GraphQL returned errors');
       return objectRecord(payload.data);
     });
   };
@@ -8729,8 +7928,7 @@ async function fetchAshbyGraphqlBoard(
     organizationHostedJobsPageName: board,
   });
   const boardData = objectRecord(listing.jobBoard);
-  if (!Array.isArray(boardData.jobPostings))
-    throw new Error('ashbygraphql: jobPostings list missing');
+  if (!Array.isArray(boardData.jobPostings)) throw new Error('ashbygraphql: jobPostings list missing');
   const items = boardData.jobPostings.map(objectRecord);
   const records: unknown[] = new Array(items.length);
   let detailFailed = false;
@@ -8762,15 +7960,12 @@ async function fetchAshbyGraphqlBoard(
         detailFailed = true;
       }
       const employment = gemText(item.employmentType).toLowerCase();
-      const employmentType = /full/.test(employment)
-        ? 'full_time'
-        : /part/.test(employment)
-          ? 'part_time'
-          : /intern/.test(employment)
-            ? 'internship'
-            : /contract|temporary/.test(employment)
-              ? 'contract'
-              : undefined;
+      const employmentType =
+        /full/.test(employment) ? 'full_time'
+          : /part/.test(employment) ? 'part_time'
+            : /intern/.test(employment) ? 'internship'
+              : /contract|temporary/.test(employment) ? 'contract'
+                : undefined;
       records[index] = {
         externalId: id,
         title: detailTitle || title,
@@ -8801,15 +7996,9 @@ async function fetchBullhornBoard(
   const cluster = match[1];
   const corpToken = match[2];
   const host = 'public-rest' + cluster + '.bullhornstaffing.com';
-  const base = new URL(
-    'https://' + host + '/rest-services/' + encodeURIComponent(corpToken) + '/search/JobOrder',
-  );
+  const base = new URL('https://' + host + '/rest-services/' + encodeURIComponent(corpToken) + '/search/JobOrder');
   const target = new URL(source.targetUrl);
-  if (
-    target.protocol !== 'https:' ||
-    target.hostname.toLowerCase() !== host ||
-    target.pathname !== base.pathname
-  ) {
+  if (target.protocol !== 'https:' || target.hostname.toLowerCase() !== host || target.pathname !== base.pathname) {
     throw new Error('bullhorn: unexpected public REST endpoint');
   }
 
@@ -8869,22 +8058,19 @@ async function fetchBullhornBoard(
       seen.add(id);
       added += 1;
       const address = objectRecord(item.address);
-      const location =
-        [gemText(address.city), gemText(address.state)].filter(Boolean).join(', ') ||
+      const location = [gemText(address.city), gemText(address.state)].filter(Boolean).join(', ') ||
         gemText(address.countryName);
       const dateAdded = Number(item.dateAdded);
-      const datePosted =
-        Number.isFinite(dateAdded) && dateAdded > 0 ? new Date(dateAdded).toISOString() : undefined;
+      const datePosted = Number.isFinite(dateAdded) && dateAdded > 0
+        ? new Date(dateAdded).toISOString()
+        : undefined;
       const type = gemText(item.employmentType).toLowerCase();
-      const employmentType = /intern/.test(type)
-        ? 'internship'
-        : /part[ -]?time/.test(type)
-          ? 'part_time'
-          : /contract|temp|seasonal/.test(type)
-            ? 'contract'
-            : /full[ -]?time|permanent|direct hire/.test(type)
-              ? 'full_time'
-              : undefined;
+      const employmentType =
+        /intern/.test(type) ? 'internship'
+          : /part[ -]?time/.test(type) ? 'part_time'
+            : /contract|temp|seasonal/.test(type) ? 'contract'
+              : /full[ -]?time|permanent|direct hire/.test(type) ? 'full_time'
+                : undefined;
       records.push({
         externalId: id,
         title,
@@ -8893,13 +8079,7 @@ async function fetchBullhornBoard(
         remote: /remote/i.test(location),
         description: gemText(item.publicDescription) || title,
         employmentType,
-        url:
-          'https://' +
-          host +
-          '/rest-services/' +
-          encodeURIComponent(corpToken) +
-          '/entity/JobOrder/' +
-          encodeURIComponent(id),
+        url: 'https://' + host + '/rest-services/' + encodeURIComponent(corpToken) + '/entity/JobOrder/' + encodeURIComponent(id),
         datePosted,
       });
     }
@@ -8930,11 +8110,7 @@ async function fetchDoverBoard(
   if (!/^[a-z0-9][a-z0-9-]*$/i.test(board)) throw new Error('dover: invalid board slug');
   const target = new URL(source.targetUrl);
   const expectedPath = '/api/v1/careers-page-slug/' + encodeURIComponent(board);
-  if (
-    target.protocol !== 'https:' ||
-    target.hostname.toLowerCase() !== 'app.dover.com' ||
-    target.pathname !== expectedPath
-  ) {
+  if (target.protocol !== 'https:' || target.hostname.toLowerCase() !== 'app.dover.com' || target.pathname !== expectedPath) {
     throw new Error('dover: unexpected slug resolution URL');
   }
   const getJson = async (url: string): Promise<Record<string, unknown>> => {
@@ -8951,21 +8127,15 @@ async function fetchDoverBoard(
   const resolved = await getJson(target.toString());
   const clientId = gemText(resolved.id);
   if (!clientId) throw new Error('dover: board slug has no client id');
-  let next =
-    'https://app.dover.com/api/v1/careers-page/' +
-    encodeURIComponent(clientId) +
-    '/jobs?limit=300&offset=0';
+  let next = 'https://app.dover.com/api/v1/careers-page/' + encodeURIComponent(clientId) + '/jobs?limit=300&offset=0';
   const postings = new Map<string, Record<string, unknown>>();
   let partial = false;
   let complete = false;
   const maxPages = 200;
   for (let page = 0; page < maxPages && next; page += 1) {
     const current = new URL(next);
-    if (
-      current.protocol !== 'https:' ||
-      current.hostname.toLowerCase() !== 'app.dover.com' ||
-      !current.pathname.startsWith('/api/v1/careers-page/')
-    ) {
+    if (current.protocol !== 'https:' || current.hostname.toLowerCase() !== 'app.dover.com' ||
+        !current.pathname.startsWith('/api/v1/careers-page/')) {
       partial = true;
       break;
     }
@@ -9011,51 +8181,30 @@ async function fetchDoverBoard(
       const listing = items[index]!;
       const id = gemText(listing.id);
       const title = gemText(listing.title);
-      const listedLocations = Array.isArray(listing.locations)
-        ? listing.locations.map(objectRecord)
-        : [];
+      const listedLocations = Array.isArray(listing.locations) ? listing.locations.map(objectRecord) : [];
       let details: Record<string, unknown> = {};
       try {
-        details = await getJson(
-          'https://app.dover.com/api/v1/inbound/application-portal-job/' + encodeURIComponent(id),
-        );
+        details = await getJson('https://app.dover.com/api/v1/inbound/application-portal-job/' + encodeURIComponent(id));
         if (details.active === false || details.is_private === true) continue;
       } catch {
         detailFailed = true;
       }
-      const detailLocations = Array.isArray(details.locations)
-        ? details.locations.map(objectRecord)
-        : [];
+      const detailLocations = Array.isArray(details.locations) ? details.locations.map(objectRecord) : [];
       const locations = detailLocations.length > 0 ? detailLocations : listedLocations;
-      const location = [
-        ...new Set(
-          locations
-            .map((item) => {
-              const option = objectRecord(item.location_option);
-              return (
-                gemText(option.display_name) ||
-                [gemText(option.city), gemText(option.state), gemText(option.country)]
-                  .filter(Boolean)
-                  .join(', ')
-              );
-            })
-            .filter(Boolean),
-        ),
-      ].join('; ');
-      const workplace = (
-        gemText(details.workplace_type) || gemText(listing.workplace_type)
-      ).toLowerCase();
+      const location = [...new Set(locations.map((item) => {
+        const option = objectRecord(item.location_option);
+        return gemText(option.display_name) ||
+          [gemText(option.city), gemText(option.state), gemText(option.country)].filter(Boolean).join(', ');
+      }).filter(Boolean))].join('; ');
+      const workplace = (gemText(details.workplace_type) || gemText(listing.workplace_type)).toLowerCase();
       const compensation = objectRecord(details.compensation);
       const employmentRaw = gemText(compensation.employment_type).toLowerCase();
-      const employmentType = /full/.test(employmentRaw)
-        ? 'full_time'
-        : /part/.test(employmentRaw)
-          ? 'part_time'
-          : /intern/.test(employmentRaw)
-            ? 'internship'
-            : /contract|freelance|temporary/.test(employmentRaw)
-              ? 'contract'
-              : undefined;
+      const employmentType =
+        /full/.test(employmentRaw) ? 'full_time'
+          : /part/.test(employmentRaw) ? 'part_time'
+            : /intern/.test(employmentRaw) ? 'internship'
+              : /contract|freelance|temporary/.test(employmentRaw) ? 'contract'
+                : undefined;
       const description = gemText(details.user_provided_description);
       records[index] = {
         externalId: id,
@@ -9065,8 +8214,7 @@ async function fetchDoverBoard(
         remote: /remote/.test(workplace) || /remote/i.test(location),
         description: gustoHtmlText(description) || title,
         employmentType,
-        url:
-          'https://app.dover.com/apply/' + encodeURIComponent(board) + '/' + encodeURIComponent(id),
+        url: 'https://app.dover.com/apply/' + encodeURIComponent(board) + '/' + encodeURIComponent(id),
       };
       if (!description) detailFailed = true;
     }
@@ -9105,8 +8253,7 @@ function easycruitEmploymentType(xml: string): string | undefined {
   const duration = values.filter((value) => value.type === 'duration').map((value) => value.id);
   const extent = values.filter((value) => value.type === 'extent').map((value) => value.id);
   if (duration.some((value) => /intern|trainee/.test(value))) return 'internship';
-  if (duration.some((value) => /contract|temporary|fixed-term|seasonal|extra-help/.test(value)))
-    return 'contract';
+  if (duration.some((value) => /contract|temporary|fixed-term|seasonal|extra-help/.test(value))) return 'contract';
   if (extent.length === 1 && /fulltime/.test(extent[0]!)) return 'full_time';
   if (extent.length === 1 && /parttime/.test(extent[0]!)) return 'part_time';
   return undefined;
@@ -9123,10 +8270,7 @@ async function paceHarriRequest(deps: MultiSourceFetcherDeps): Promise<void> {
     if (delay > 0) await sleep(delay);
     harriNextRequestAt = now() + 200;
   });
-  harriRequestQueue = queued.then(
-    () => undefined,
-    () => undefined,
-  );
+  harriRequestQueue = queued.then(() => undefined, () => undefined);
   await queued;
 }
 
@@ -9137,11 +8281,7 @@ async function fetchHrmanagerBoard(
   if (!/^[A-Za-z0-9_-]+$/.test(board)) throw new Error('hrmanager: invalid customer alias');
   const target = new URL(source.targetUrl);
   const expectedPath = '/jobportal.svc/' + encodeURIComponent(board) + '/positionlist/json/';
-  if (
-    target.protocol !== 'https:' ||
-    target.hostname.toLowerCase() !== 'api.hr-manager.net' ||
-    target.pathname !== expectedPath
-  ) {
+  if (target.protocol !== 'https:' || target.hostname.toLowerCase() !== 'api.hr-manager.net' || target.pathname !== expectedPath) {
     throw new Error('hrmanager: unexpected positionlist endpoint');
   }
   const response = await withRequestTimeout(LARGE_BOARD_TIMEOUT_MS, async (signal) => {
@@ -9161,8 +8301,7 @@ async function fetchHrmanagerBoard(
     !Number.isFinite(countSearch) ||
     !Number.isFinite(countList) ||
     String(response.CustomerAlias).toLowerCase() !== board.toLowerCase()
-  )
-    throw new Error('hrmanager: listing envelope failed validation');
+  ) throw new Error('hrmanager: listing envelope failed validation');
 
   const items = response.Items.map(objectRecord);
   const seen = new Set<string>();
@@ -9191,14 +8330,10 @@ async function fetchHrmanagerBoard(
     }
     const workplace = gemText(item.WorkPlace);
     const locationNames = Array.isArray(item.PositionLocationMultiSelection)
-      ? item.PositionLocationMultiSelection.map((entry) =>
-          gemText(objectRecord(entry).Name),
-        ).filter(Boolean)
+      ? item.PositionLocationMultiSelection.map((entry) => gemText(objectRecord(entry).Name)).filter(Boolean)
       : [];
     const department = objectRecord(item.Department);
-    const location =
-      workplace ||
-      locationNames.join('; ') ||
+    const location = workplace || locationNames.join('; ') ||
       [gemText(department.City), gemText(department.Country)].filter(Boolean).join(', ');
     const advertisements = Array.isArray(item.Advertisements)
       ? item.Advertisements.map(objectRecord)
@@ -9209,20 +8344,17 @@ async function fetchHrmanagerBoard(
       : '';
     const rawDate = gemText(item.Published) || gemText(item.Created);
     const millis = /^\/Date\((-?\d+)(?:[+-]\d{4})?\)\/$/.exec(rawDate)?.[1];
-    const datePosted =
-      millis && Number(millis) > 0 ? new Date(Number(millis)).toISOString() : undefined;
-    return [
-      {
-        externalId: id,
-        title,
-        company: source.name,
-        location: location || undefined,
-        remote: /remote/i.test(location),
-        description: gustoHtmlText(description) || title,
-        url,
-        datePosted,
-      },
-    ];
+    const datePosted = millis && Number(millis) > 0 ? new Date(Number(millis)).toISOString() : undefined;
+    return [{
+      externalId: id,
+      title,
+      company: source.name,
+      location: location || undefined,
+      remote: /remote/i.test(location),
+      description: gustoHtmlText(description) || title,
+      url,
+      datePosted,
+    }];
   });
   if (seen.size !== countList || countSearch > 2_000) partial = true;
   const vacancies = normalizeJsonSource(source.id, records, {
@@ -9251,18 +8383,12 @@ function hiringRoomCards(fragment: string): HiringRoomCard[] {
     const start = (match.index ?? 0) + opening.length;
     const end = fragment.indexOf('</a', start);
     const card = end >= start ? fragment.slice(start, end) : '';
-    const title =
-      gustoHtmlText(
-        /<h4\b[^>]*class=["'][^"']*\bname__vacancy\b[^"']*["'][^>]*>([\s\S]*?)<\/h4\s*>/i.exec(
-          card,
-        )?.[1] ?? '',
-      ) || gustoHtmlText(card);
+    const title = gustoHtmlText(/<h4\b[^>]*class=["'][^"']*\bname__vacancy\b[^"']*["'][^>]*>([\s\S]*?)<\/h4\s*>/i.exec(card)?.[1] ?? '') ||
+      gustoHtmlText(card);
     if (!title) continue;
     const iconValue = (icon: string) => {
       const match = new RegExp(
-        '<i\\b(?=[^>]*\\bclass=["\\\'][^"\\\']*\\b' +
-          icon +
-          '\\b[^"\\\']*["\\\'])[^>]*>[\\s\\S]*?<\\/i>((?:(?!<i\\b)[\\s\\S])*)',
+        '<i\\b(?=[^>]*\\bclass=["\\\'][^"\\\']*\\b' + icon + '\\b[^"\\\']*["\\\'])[^>]*>[\\s\\S]*?<\\/i>((?:(?!<i\\b)[\\s\\S])*)',
         'i',
       ).exec(card);
       return gustoHtmlText(match?.[1] ?? '');
@@ -9279,11 +8405,7 @@ function hiringRoomCards(fragment: string): HiringRoomCard[] {
 }
 
 function hiringRoomDescription(html: string): string {
-  const sections = [
-    ...html.matchAll(
-      /<div\b(?=[^>]*\bclass=["'][^"']*\bjob-description-content\b[^"']*["'])[^>]*>/gi,
-    ),
-  ];
+  const sections = [...html.matchAll(/<div\b(?=[^>]*\bclass=["'][^"']*\bjob-description-content\b[^"']*["'])[^>]*>/gi)];
   const bodies: string[] = [];
   for (const opening of sections) {
     const content = elementInnerHtml(html, 'div', opening)?.content ?? '';
@@ -9311,9 +8433,7 @@ function briefhqJobPostings(html: string): Record<string, unknown>[] {
       if (item[key]) visit(item[key]);
     }
   };
-  for (const match of html.matchAll(
-    /<script\b(?=[^>]*\btype=["']application\/ld\+json["'])[^>]*>([\s\S]*?)<\/script\s*>/gi,
-  )) {
+  for (const match of html.matchAll(/<script\b(?=[^>]*\btype=["']application\/ld\+json["'])[^>]*>([\s\S]*?)<\/script\s*>/gi)) {
     const raw = match[1] ?? '';
     try {
       visit(JSON.parse(raw));
@@ -9327,23 +8447,15 @@ function briefhqJobPostings(html: string): Record<string, unknown>[] {
 function briefhqLocation(posting: Record<string, unknown>): string {
   const node = posting.jobLocation;
   const locations = Array.isArray(node) ? node : node ? [node] : [];
-  return [
-    ...new Set(
-      locations
-        .map((value) => {
-          const place = objectRecord(value);
-          const address = objectRecord(place.address);
-          return [
-            gemText(address.addressLocality),
-            gemText(address.addressRegion),
-            gemText(address.addressCountry),
-          ]
-            .filter(Boolean)
-            .join(', ');
-        })
-        .filter(Boolean),
-    ),
-  ].join('; ');
+  return [...new Set(locations.map((value) => {
+    const place = objectRecord(value);
+    const address = objectRecord(place.address);
+    return [
+      gemText(address.addressLocality),
+      gemText(address.addressRegion),
+      gemText(address.addressCountry),
+    ].filter(Boolean).join(', ');
+  }).filter(Boolean))].join('; ');
 }
 
 async function fetchBriefhqBoard(
@@ -9354,38 +8466,31 @@ async function fetchBriefhqBoard(
   const normalized = board.replace(/\/+$/, '');
   if (normalized !== 'briefhq.ai/careers') throw new Error('briefhq: unsupported career page path');
   const target = new URL(source.targetUrl);
-  if (
-    target.protocol !== 'https:' ||
-    target.hostname.toLowerCase() !== 'briefhq.ai' ||
-    target.pathname !== '/careers'
-  ) {
+  if (target.protocol !== 'https:' || target.hostname.toLowerCase() !== 'briefhq.ai' || target.pathname !== '/careers') {
     throw new Error('briefhq: unexpected careers URL');
   }
   const html = await fetchAtsHtmlPage(target.toString(), deps);
   const items = briefhqJobPostings(html);
   const records = items.flatMap((posting) => {
     const identifier = posting.identifier;
-    const externalId =
-      typeof identifier === 'string'
-        ? identifier
-        : gemText(objectRecord(identifier).value) || gemText(posting.url);
+    const externalId = typeof identifier === 'string'
+      ? identifier
+      : gemText(objectRecord(identifier).value) || gemText(posting.url);
     const title = gemText(posting.title);
     const url = gemText(posting.url);
     if (!title || !url) return [];
     const company = gemText(objectRecord(posting.hiringOrganization).name) || source.name;
-    return [
-      {
-        externalId: externalId || url,
-        title,
-        company,
-        location: briefhqLocation(posting) || undefined,
-        remote: /telecommute/i.test(gemText(posting.jobLocationType)),
-        description: gustoHtmlText(gemText(posting.description)) || title,
-        employmentType: gemText(posting.employmentType) || undefined,
-        url,
-        datePosted: gemText(posting.datePosted) || undefined,
-      },
-    ];
+    return [{
+      externalId: externalId || url,
+      title,
+      company,
+      location: briefhqLocation(posting) || undefined,
+      remote: /telecommute/i.test(gemText(posting.jobLocationType)),
+      description: gustoHtmlText(gemText(posting.description)) || title,
+      employmentType: gemText(posting.employmentType) || undefined,
+      url,
+      datePosted: gemText(posting.datePosted) || undefined,
+    }];
   });
   return normalizeJsonSource(source.id, records, {
     observedAt: new Date().toISOString(),
@@ -9403,11 +8508,7 @@ async function fetchHiringroomBoard(
   const host = board.toLowerCase() + '.hiringroom.com';
   const target = new URL(source.targetUrl);
   const expectedPath = '/jobs/getVacanciesForPortal/1';
-  if (
-    target.protocol !== 'https:' ||
-    target.hostname.toLowerCase() !== host ||
-    target.pathname !== expectedPath
-  ) {
+  if (target.protocol !== 'https:' || target.hostname.toLowerCase() !== host || target.pathname !== expectedPath) {
     throw new Error('hiringroom: unexpected listing endpoint');
   }
 
@@ -9423,15 +8524,8 @@ async function fetchHiringroomBoard(
       response = await withRequestTimeout(LARGE_BOARD_TIMEOUT_MS, async (signal) => {
         const res = await fetch(url, {
           method: 'POST',
-          headers: {
-            ...FETCH_HEADERS,
-            Accept: 'application/json',
-            'Content-Type': 'application/x-www-form-urlencoded',
-          },
-          body: new URLSearchParams({
-            selectedPage: String(page),
-            typePortal: 'external',
-          }).toString(),
+          headers: { ...FETCH_HEADERS, Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({ selectedPage: String(page), typePortal: 'external' }).toString(),
           signal,
         });
         if (!res.ok) throw unreachableError(res);
@@ -9490,14 +8584,10 @@ async function fetchHiringroomBoard(
         }
         const schedule = card.schedule.toLowerCase();
         const employmentType =
-          schedule === 'full-time'
-            ? 'full_time'
-            : schedule === 'part time'
-              ? 'part_time'
-              : /freelance|eventual/.test(schedule)
-                ? 'contract'
-                : /pasant/.test(schedule)
-                  ? 'internship'
+          schedule === 'full-time' ? 'full_time'
+            : schedule === 'part time' ? 'part_time'
+              : /freelance|eventual/.test(schedule) ? 'contract'
+                : /pasant/.test(schedule) ? 'internship'
                   : undefined;
         const modality = card.modality.toLowerCase();
         records[index] = {
@@ -9532,11 +8622,7 @@ async function fetchHarriBoard(
   if (!/^[a-z0-9][a-z0-9-]*$/i.test(board)) throw new Error('harri: invalid brand slug');
   const target = new URL(source.targetUrl);
   const expectedPath = '/core/api/v1/profile/slug/' + encodeURIComponent(board);
-  if (
-    target.protocol !== 'https:' ||
-    target.hostname.toLowerCase() !== 'gateway.harri.com' ||
-    target.pathname !== expectedPath
-  ) {
+  if (target.protocol !== 'https:' || target.hostname.toLowerCase() !== 'gateway.harri.com' || target.pathname !== expectedPath) {
     throw new Error('harri: unexpected brand lookup endpoint');
   }
 
@@ -9556,11 +8642,7 @@ async function fetchHarriBoard(
     return withRequestTimeout(LARGE_BOARD_TIMEOUT_MS, async (signal) => {
       const response = await fetch(url, {
         method: 'POST',
-        headers: {
-          ...FETCH_HEADERS,
-          Accept: 'application/json',
-          'Content-Type': 'application/json',
-        },
+        headers: { ...FETCH_HEADERS, Accept: 'application/json', 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
         signal,
       });
@@ -9572,12 +8654,7 @@ async function fetchHarriBoard(
   const profileEnvelope = await getJson(target.toString());
   const profile = objectRecord(profileEnvelope.data);
   const brandId = Number(profile.id);
-  if (
-    !Number.isFinite(brandId) ||
-    brandId <= 0 ||
-    gemText(profile.type) !== 'brand' ||
-    profile.is_archived === true
-  ) {
+  if (!Number.isFinite(brandId) || brandId <= 0 || gemText(profile.type) !== 'brand' || profile.is_archived === true) {
     throw new Error('harri: slug did not resolve to an active brand');
   }
 
@@ -9654,41 +8731,18 @@ async function fetchHarriBoard(
       }
       const brand = objectRecord(listing.brand);
       const brandSlug = gemText(brand.slug) || board;
-      const titleSlug =
-        title
-          .normalize('NFD')
-          .replace(/[\u0300-\u036f]/g, '')
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, '-')
-          .replace(/^-|-$/g, '') || 'job';
-      const url =
-        'https://harri.com/' +
-        encodeURIComponent(brandSlug) +
-        '/job/' +
-        encodeURIComponent(id) +
-        '-' +
-        titleSlug;
-      const locationItems = Array.isArray(listing.locations)
-        ? listing.locations.map(objectRecord)
-        : [];
-      const location = [
-        ...new Set(
-          locationItems
-            .map((item) =>
-              [gemText(item.city), gemText(item.state), gemText(item.country)]
-                .filter(Boolean)
-                .join(', '),
-            )
-            .filter(Boolean),
-        ),
-      ].join('; ');
+      const titleSlug = title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'job';
+      const url = 'https://harri.com/' + encodeURIComponent(brandSlug) + '/job/' + encodeURIComponent(id) + '-' + titleSlug;
+      const locationItems = Array.isArray(listing.locations) ? listing.locations.map(objectRecord) : [];
+      const location = [...new Set(locationItems.map((item) =>
+        [gemText(item.city), gemText(item.state), gemText(item.country)].filter(Boolean).join(', ')
+      ).filter(Boolean))].join('; ');
       let description = '';
       let employmentType: string | undefined;
       let workMode = '';
       try {
-        const response = await getJson(
-          'https://gateway.harri.com/core-reader/api/v1/profile/job/' + encodeURIComponent(id),
-        );
+        const response = await getJson('https://gateway.harri.com/core-reader/api/v1/profile/job/' + encodeURIComponent(id));
         const data = objectRecord(response.data);
         const detail = objectRecord(data.job);
         if (!Object.keys(detail).length) {
@@ -9703,8 +8757,7 @@ async function fetchHarriBoard(
           const schedules = codes.filter((code) => code === 'FULL_TIME' || code === 'PART_TIME');
           if (codes.includes('FULLY_REMOTE')) workMode = 'remote';
           else if (codes.includes('HYBRID_REMOTE')) workMode = 'hybrid';
-          if (schedules.length === 1)
-            employmentType = schedules[0] === 'FULL_TIME' ? 'full_time' : 'part_time';
+          if (schedules.length === 1) employmentType = schedules[0] === 'FULL_TIME' ? 'full_time' : 'part_time';
           if (!description) detailFailed = true;
         }
       } catch {
@@ -9740,21 +8793,16 @@ interface NeogovListingLink {
 
 function neogovListingLinks(html: string, base: URL): NeogovListingLink[] {
   const links = new Map<string, NeogovListingLink>();
-  for (const match of html.matchAll(
-    /<li\b[^>]*class=["'][^"']*\blist-item\b[^"']*["'][^>]*>[\s\S]*?<\/li\s*>/gi,
-  )) {
+  for (const match of html.matchAll(/<li\b[^>]*class=["'][^"']*\blist-item\b[^"']*["'][^>]*>[\s\S]*?<\/li\s*>/gi)) {
     const card = match[0];
     const opening = /<li\b[^>]*>/i.exec(card)?.[0] ?? '';
     const id = /\bdata-job-id=["']([0-9]+)["']/i.exec(opening)?.[1] ?? '';
-    const anchorOpening =
-      /<a\b[^>]*\bclass=["'][^"']*\bitem-details-link\b[^"']*["'][^>]*>/i.exec(card)?.[0] ?? '';
-    const href =
-      /\bhref\s*=\s*["']([^"']+)["']/i.exec(anchorOpening)?.[1]?.replace(/&amp;/gi, '&') ?? '';
+    const anchorOpening = /<a\b[^>]*\bclass=["'][^"']*\bitem-details-link\b[^"']*["'][^>]*>/i.exec(card)?.[0] ?? '';
+    const href = /\bhref\s*=\s*["']([^"']+)["']/i.exec(anchorOpening)?.[1]?.replace(/&amp;/gi, '&') ?? '';
     if (!id || !href || links.has(id)) continue;
     try {
       const url = new URL(href, base);
-      if (url.protocol !== 'https:' || url.hostname.toLowerCase() !== base.hostname.toLowerCase())
-        continue;
+      if (url.protocol !== 'https:' || url.hostname.toLowerCase() !== base.hostname.toLowerCase()) continue;
       const start = card.indexOf(anchorOpening) + anchorOpening.length;
       const end = card.indexOf('</a', start);
       const title = end >= start ? gustoHtmlText(card.slice(start, end)) : '';
@@ -9768,19 +8816,11 @@ function neogovListingLinks(html: string, base: URL): NeogovListingLink[] {
 
 function neogovFallbackPosting(html: string, fallbackTitle: string) {
   const opening = /<div\b(?=[^>]*\bid=["']details-info["'])[^>]*>/i.exec(html);
-  const section = opening ? (elementInnerHtml(html, 'div', opening)?.content ?? '') : '';
-  const title =
-    gustoHtmlText(/<h1\b[^>]*>([\s\S]*?)<\/h1\s*>/i.exec(html)?.[1] ?? '') || fallbackTitle;
+  const section = opening ? elementInnerHtml(html, 'div', opening)?.content ?? '' : '';
+  const title = gustoHtmlText(/<h1\b[^>]*>([\s\S]*?)<\/h1\s*>/i.exec(html)?.[1] ?? '') || fallbackTitle;
   const description = gustoHtmlText(section);
   if (!title) return undefined;
-  return {
-    title,
-    company: '',
-    description: description || title,
-    location: '',
-    remote: /remote/i.test(title),
-    datePosted: '',
-  };
+  return { title, company: '', description: description || title, location: '', remote: /remote/i.test(title), datePosted: '' };
 }
 
 let paradoxRequestQueue: Promise<void> = Promise.resolve();
@@ -9794,10 +8834,7 @@ async function paceParadoxRequest(deps: MultiSourceFetcherDeps): Promise<void> {
     if (delay > 0) await sleep(delay);
     paradoxNextRequestAt = now() + 700;
   });
-  paradoxRequestQueue = queued.then(
-    () => undefined,
-    () => undefined,
-  );
+  paradoxRequestQueue = queued.then(() => undefined, () => undefined);
   await queued;
 }
 
@@ -9811,19 +8848,13 @@ async function fetchParadoxBoard(
     throw new Error('paradox: board must be <host>.paradox.ai/<site>');
   }
   const target = new URL(source.targetUrl);
-  if (
-    target.protocol !== 'https:' ||
-    target.hostname.toLowerCase() !== host ||
-    target.pathname !== '/api/job-list-site-ui/search-job'
-  ) {
+  if (target.protocol !== 'https:' || target.hostname.toLowerCase() !== host ||
+      target.pathname !== '/api/job-list-site-ui/search-job') {
     throw new Error('paradox: unexpected listing endpoint');
   }
   const pageSize = 100;
   const maxPages = 300;
-  const postings = new Map<
-    string,
-    { id: string; url: string; title: string; location: string; employmentTypes: unknown }
-  >();
+  const postings = new Map<string, { id: string; url: string; title: string; location: string; employmentTypes: unknown }>();
   let total: number | undefined;
   let partial = false;
   let complete = false;
@@ -9831,11 +8862,7 @@ async function fetchParadoxBoard(
     await paceParadoxRequest(deps);
     return withRequestTimeout(LARGE_BOARD_TIMEOUT_MS, async (signal) => {
       const response = await fetch(url, {
-        headers: {
-          ...FETCH_HEADERS,
-          Accept: 'application/json',
-          'X-Requested-With': 'XMLHttpRequest',
-        },
+        headers: { ...FETCH_HEADERS, Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
         signal,
       });
       if (!response.ok) throw unreachableError(response);
@@ -9874,19 +8901,13 @@ async function fetchParadoxBoard(
       const title = gemText(row.job_title);
       const locations = Array.isArray(row.location_name)
         ? row.location_name.map(gemText).filter(Boolean)
-        : typeof row.location_name === 'string'
-          ? [row.location_name]
-          : [];
+        : typeof row.location_name === 'string' ? [row.location_name] : [];
       let id = '';
       let urlValue = '';
       try {
         const candidate = new URL(rawApplyUrl);
         const expectedPath = '/co/' + site + '/Job';
-        if (
-          candidate.protocol === 'https:' &&
-          candidate.hostname.toLowerCase() === host &&
-          candidate.pathname.toLowerCase() === expectedPath.toLowerCase()
-        ) {
+        if (candidate.protocol === 'https:' && candidate.hostname.toLowerCase() === host && candidate.pathname.toLowerCase() === expectedPath.toLowerCase()) {
           id = candidate.searchParams.get('job_id') || '';
           urlValue = candidate.toString();
         }
@@ -9897,14 +8918,13 @@ async function fetchParadoxBoard(
         partial = true;
         continue;
       }
-      if (!postings.has(id))
-        postings.set(id, {
-          id,
-          url: urlValue,
-          title,
-          location: [...new Set(locations)].join('; '),
-          employmentTypes: row.employment_types,
-        });
+      if (!postings.has(id)) postings.set(id, {
+        id,
+        url: urlValue,
+        title,
+        location: [...new Set(locations)].join('; '),
+        employmentTypes: row.employment_types,
+      });
     }
     if (rows.length < pageSize || postings.size >= declared) {
       complete = postings.size === declared;
@@ -9930,8 +8950,7 @@ async function fetchParadoxBoard(
         const detail = await getJson(url.toString());
         const job = objectRecord(detail.job);
         const description = gustoHtmlText(gemText(job.description));
-        if (job.deleted === true || (gemText(job.status) && gemText(job.status) !== 'PUBLISHED'))
-          continue;
+        if (job.deleted === true || (gemText(job.status) && gemText(job.status) !== 'PUBLISHED')) continue;
         if (!description) {
           detailFailed = true;
           continue;
@@ -9939,15 +8958,11 @@ async function fetchParadoxBoard(
         let employmentType: string | undefined;
         const rawTypes = Array.isArray(item.employmentTypes)
           ? item.employmentTypes.map(gemText)
-          : typeof item.employmentTypes === 'string'
-            ? [item.employmentTypes]
-            : [];
+          : typeof item.employmentTypes === 'string' ? [item.employmentTypes] : [];
         const normalized = rawTypes.map((value) => value.toLowerCase());
         if (normalized.length === 1 && /full/.test(normalized[0]!)) employmentType = 'full_time';
-        else if (normalized.length === 1 && /part/.test(normalized[0]!))
-          employmentType = 'part_time';
-        else if (normalized.some((value) => /contract|temporary|intern/.test(value)))
-          employmentType = 'contract';
+        else if (normalized.length === 1 && /part/.test(normalized[0]!)) employmentType = 'part_time';
+        else if (normalized.some((value) => /contract|temporary|intern/.test(value))) employmentType = 'contract';
         records[index] = {
           externalId: item.id,
           title: gemText(job.name) || item.title,
@@ -9978,26 +8993,18 @@ async function fetchNeogovBoard(
   deps: MultiSourceFetcherDeps,
 ): Promise<UnifiedVacancy[] | SourceReading> {
   const [domain = '', agency = ''] = board.toLowerCase().split('/');
-  if (
-    !/^(?:governmentjobs\.com|schooljobs\.com)$/.test(domain) ||
-    !/^[a-z0-9][a-z0-9-]*$/i.test(agency)
-  ) {
+  if (!/^(?:governmentjobs\.com|schooljobs\.com)$/.test(domain) || !/^[a-z0-9][a-z0-9-]*$/i.test(agency)) {
     throw new Error('neogov: board must be <governmentjobs.com|schooljobs.com>/<agency>');
   }
   const host = 'www.' + domain;
   const base = new URL('https://' + host + '/');
   const target = new URL(source.targetUrl);
   const expectedPath = '/careers/home/index';
-  if (
-    target.protocol !== 'https:' ||
-    target.hostname.toLowerCase() !== host ||
-    target.pathname !== expectedPath
-  ) {
+  if (target.protocol !== 'https:' || target.hostname.toLowerCase() !== host || target.pathname !== expectedPath) {
     throw new Error('neogov: unexpected listing endpoint');
   }
   const expectedAgency = target.searchParams.get('agency');
-  if (expectedAgency?.toLowerCase() !== agency)
-    throw new Error('neogov: source agency does not match board');
+  if (expectedAgency?.toLowerCase() !== agency) throw new Error('neogov: source agency does not match board');
 
   const links = new Map<string, NeogovListingLink>();
   const maxPages = 100;
@@ -10027,8 +9034,7 @@ async function fetchNeogovBoard(
       partial = true;
       break;
     }
-    const rawCount =
-      /<[^>]*\bid=["']job-postings-number["'][^>]*>([\s\S]*?)<\/[^>]+>/i.exec(html)?.[1] ?? '';
+    const rawCount = /<[^>]*\bid=["']job-postings-number["'][^>]*>([\s\S]*?)<\/[^>]+>/i.exec(html)?.[1] ?? '';
     const countDigits = rawCount.replace(/<[^>]*>/g, '').match(/[0-9][0-9,]*/)?.[0];
     const count = countDigits ? Number(countDigits.replace(/,/g, '')) : undefined;
     if (count !== undefined && Number.isFinite(count)) {
@@ -10048,11 +9054,7 @@ async function fetchNeogovBoard(
       break;
     }
     if (links.size === before) {
-      if (
-        expectedCount === undefined &&
-        page === 1 &&
-        /no current openings|no jobs found/i.test(html)
-      ) {
+      if (expectedCount === undefined && page === 1 && /no current openings|no jobs found/i.test(html)) {
         listingComplete = true;
       } else {
         partial = true;
@@ -10119,12 +9121,8 @@ async function fetchPyjamahrBoard(
 ): Promise<UnifiedVacancy[] | SourceReading> {
   if (!/^[a-z0-9][a-z0-9-]*$/i.test(board)) throw new Error('pyjamahr: invalid tenant slug');
   const target = new URL(source.targetUrl);
-  if (
-    target.protocol !== 'https:' ||
-    target.hostname.toLowerCase() !== 'api.pyjamahr.com' ||
-    target.pathname !== '/api/career/jobs/' ||
-    target.searchParams.get('company_slug') !== board
-  ) {
+  if (target.protocol !== 'https:' || target.hostname.toLowerCase() !== 'api.pyjamahr.com' ||
+      target.pathname !== '/api/career/jobs/' || target.searchParams.get('company_slug') !== board) {
     throw new Error('pyjamahr: unexpected listing endpoint');
   }
 
@@ -10135,11 +9133,8 @@ async function fetchPyjamahrBoard(
   const maxPages = 500;
   for (let page = 0; page < maxPages && next; page += 1) {
     const current = new URL(next);
-    if (
-      current.protocol !== 'https:' ||
-      current.hostname.toLowerCase() !== 'api.pyjamahr.com' ||
-      current.pathname !== '/api/career/jobs/'
-    ) {
+    if (current.protocol !== 'https:' || current.hostname.toLowerCase() !== 'api.pyjamahr.com' ||
+        current.pathname !== '/api/career/jobs/') {
       partial = true;
       break;
     }
@@ -10203,18 +9198,11 @@ async function fetchPyjamahrBoard(
         partial = true;
         continue;
       }
-      const detailUrl =
-        'https://api.pyjamahr.com/api/career/jobs/' +
-        encodeURIComponent(id) +
-        '/?company_slug=' +
-        encodeURIComponent(board);
+      const detailUrl = 'https://api.pyjamahr.com/api/career/jobs/' + encodeURIComponent(id) + '/?company_slug=' + encodeURIComponent(board);
       let detail: Record<string, unknown> = {};
       try {
         detail = await withRequestTimeout(JSON_SOURCE_TIMEOUT_MS, async (signal) => {
-          const res = await fetch(detailUrl, {
-            headers: { ...FETCH_HEADERS, Accept: 'application/json' },
-            signal,
-          });
+          const res = await fetch(detailUrl, { headers: { ...FETCH_HEADERS, Accept: 'application/json' }, signal });
           if (!res.ok) throw unreachableError(res);
           return objectRecord(JSON.parse(await readAtsBody(res)) as unknown);
         });
@@ -10224,15 +9212,12 @@ async function fetchPyjamahrBoard(
       const location = gemText(listing.location);
       const workplace = gemText(detail.workplace_type).toLowerCase();
       const rawJobType = gemText(detail.job_type).toLowerCase();
-      const employmentType = /full[_ -]?time/.test(rawJobType)
-        ? 'full_time'
-        : /part[_ -]?time/.test(rawJobType)
-          ? 'part_time'
-          : /contract|temporary|freelance/.test(rawJobType)
-            ? 'contract'
-            : /intern/.test(rawJobType)
-              ? 'internship'
-              : undefined;
+      const employmentType =
+        /full[_ -]?time/.test(rawJobType) ? 'full_time'
+          : /part[_ -]?time/.test(rawJobType) ? 'part_time'
+            : /contract|temporary|freelance/.test(rawJobType) ? 'contract'
+              : /intern/.test(rawJobType) ? 'internship'
+                : undefined;
       const description = gustoHtmlText(gemText(detail.description));
       if (!description) detailFailed = true;
       records[index] = {
@@ -10243,8 +9228,7 @@ async function fetchPyjamahrBoard(
         remote: detail.remote === true || /remote/i.test(workplace) || /remote/i.test(location),
         description: description || title,
         employmentType,
-        url:
-          'https://jobs.pyjamahr.com/' + encodeURIComponent(board) + '/' + encodeURIComponent(slug),
+        url: 'https://jobs.pyjamahr.com/' + encodeURIComponent(board) + '/' + encodeURIComponent(slug),
         datePosted: gemText(detail.created_at) || undefined,
       };
     }
@@ -10265,11 +9249,8 @@ async function fetchLivehireBoard(
 ): Promise<UnifiedVacancy[] | SourceReading> {
   if (!/^[a-z0-9][a-z0-9_-]*$/i.test(board)) throw new Error('livehire: invalid segment code');
   const target = new URL(source.targetUrl);
-  if (
-    target.protocol !== 'https:' ||
-    target.hostname.toLowerCase() !== 'www.livehire.com' ||
-    target.pathname !== '/careers-api/talent-job-search'
-  ) {
+  if (target.protocol !== 'https:' || target.hostname.toLowerCase() !== 'www.livehire.com' ||
+      target.pathname !== '/careers-api/talent-job-search') {
     throw new Error('livehire: unexpected search endpoint');
   }
 
@@ -10285,11 +9266,7 @@ async function fetchLivehireBoard(
       response = await withRequestTimeout(LARGE_BOARD_TIMEOUT_MS, async (signal) => {
         const res = await fetch(target.toString(), {
           method: 'POST',
-          headers: {
-            ...FETCH_HEADERS,
-            Accept: 'application/json',
-            'Content-Type': 'application/json',
-          },
+          headers: { ...FETCH_HEADERS, Accept: 'application/json', 'Content-Type': 'application/json' },
           body: JSON.stringify({
             keywords: null,
             categories: [],
@@ -10310,12 +9287,8 @@ async function fetchLivehireBoard(
       break;
     }
     const declared = Number(response.totalCount);
-    if (
-      !Array.isArray(response.jobs) ||
-      !Number.isFinite(declared) ||
-      declared < 0 ||
-      typeof response.hasMoreResults !== 'boolean'
-    ) {
+    if (!Array.isArray(response.jobs) || !Number.isFinite(declared) || declared < 0 ||
+        typeof response.hasMoreResults !== 'boolean') {
       if (page === 1) throw new Error('livehire: incomplete search response');
       partial = true;
       break;
@@ -10363,38 +9336,19 @@ async function fetchLivehireBoard(
       const segment = gemText(listing.segmentCode);
       const urlCode = gemText(listing.urlCode);
       const advert = gemText(listing.advertUrlCode);
-      const slug =
-        gemText(listing.seoSlug) ||
-        gemText(listing.roleName)
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, '-')
-          .replace(/^-|-$/g, '');
-      const url =
-        'https://www.livehire.com/careers/' +
-        encodeURIComponent(segment) +
-        '/job/' +
-        encodeURIComponent(urlCode) +
-        '/' +
-        encodeURIComponent(advert) +
-        '/' +
-        encodeURIComponent(slug);
+      const slug = gemText(listing.seoSlug) || gemText(listing.roleName).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      const url = 'https://www.livehire.com/careers/' + encodeURIComponent(segment) +
+        '/job/' + encodeURIComponent(urlCode) + '/' + encodeURIComponent(advert) + '/' + encodeURIComponent(slug);
       const known = deps.getKnownVacancy?.(id);
       let detail: Record<string, unknown> = {};
       if (!known) {
         try {
           detail = await withRequestTimeout(JSON_SOURCE_TIMEOUT_MS, async (signal) => {
-            const response = await fetch(
-              'https://www.livehire.com/careers-api/job/' +
-                encodeURIComponent(segment) +
-                '/' +
-                encodeURIComponent(urlCode) +
-                '/' +
-                encodeURIComponent(advert),
-              {
-                headers: { ...FETCH_HEADERS, Accept: 'application/json' },
-                signal,
-              },
-            );
+            const response = await fetch('https://www.livehire.com/careers-api/job/' +
+              encodeURIComponent(segment) + '/' + encodeURIComponent(urlCode) + '/' + encodeURIComponent(advert), {
+              headers: { ...FETCH_HEADERS, Accept: 'application/json' },
+              signal,
+            });
             if (!response.ok) throw unreachableError(response);
             return objectRecord(JSON.parse(await readAtsBody(response)) as unknown);
           });
@@ -10408,31 +9362,18 @@ async function fetchLivehireBoard(
       const salaryType = gemText(detail.salaryType);
       const minimum = Number(detail.minSalary);
       const maximum = Number(detail.maxSalary);
-      const salaryRange =
-        Number.isFinite(minimum) && Number.isFinite(maximum) && minimum > 0 && maximum >= minimum
-          ? {
-              min: minimum,
-              max: maximum,
-              currency: gemText(detail.currencyIsoCode),
-              period: salaryType,
-            }
-          : undefined;
+      const salaryRange = Number.isFinite(minimum) && Number.isFinite(maximum) && minimum > 0 && maximum >= minimum
+        ? { min: minimum, max: maximum, currency: gemText(detail.currencyIsoCode), period: salaryType }
+        : undefined;
       const employment = workType.toLowerCase();
-      const employmentType = /full/.test(employment)
-        ? 'full_time'
-        : /part/.test(employment)
-          ? 'part_time'
-          : /contract|temporary|freelance/.test(employment)
-            ? 'contract'
-            : /intern/.test(employment)
-              ? 'internship'
-              : undefined;
+      const employmentType =
+        /full/.test(employment) ? 'full_time'
+          : /part/.test(employment) ? 'part_time'
+            : /contract|temporary|freelance/.test(employment) ? 'contract'
+              : /intern/.test(employment) ? 'internship'
+                : undefined;
       const detailDescription = gemText(detail.descriptionHtml);
-      const description =
-        known?.description ||
-        gustoHtmlText(detailDescription) ||
-        gemText(listing.summary) ||
-        gemText(listing.roleName);
+      const description = known?.description || gustoHtmlText(detailDescription) || gemText(listing.summary) || gemText(listing.roleName);
       if (!detailDescription && !known?.description) detailFailed = true;
       records[index] = {
         externalId: id,
@@ -10461,15 +9402,10 @@ async function fetchHirehiveBoard(
   source: VacancySourceConfig,
   board: string,
 ): Promise<UnifiedVacancy[] | SourceReading> {
-  if (!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(board))
-    throw new Error('hirehive: invalid tenant slug');
+  if (!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(board)) throw new Error('hirehive: invalid tenant slug');
   const host = board.toLowerCase() + '.hirehive.com';
   const target = new URL(source.targetUrl);
-  if (
-    target.protocol !== 'https:' ||
-    target.hostname.toLowerCase() !== host ||
-    target.pathname !== '/api/v2/jobs'
-  ) {
+  if (target.protocol !== 'https:' || target.hostname.toLowerCase() !== host || target.pathname !== '/api/v2/jobs') {
     throw new Error('hirehive: unexpected listing URL');
   }
   const pageSize = 100;
@@ -10500,12 +9436,8 @@ async function fetchHirehiveBoard(
     }
     const meta = objectRecord(response.meta);
     const declared = Number(meta.total_items);
-    if (
-      !Array.isArray(response.items) ||
-      !Number.isFinite(declared) ||
-      declared < 0 ||
-      typeof meta.has_next_page !== 'boolean'
-    ) {
+    if (!Array.isArray(response.items) || !Number.isFinite(declared) || declared < 0 ||
+        typeof meta.has_next_page !== 'boolean') {
       if (page === 1) throw new Error('hirehive: incomplete page envelope');
       partial = true;
       break;
@@ -10527,8 +9459,7 @@ async function fetchHirehiveBoard(
       let urlValue = '';
       try {
         const candidate = new URL(hostedUrl);
-        if (candidate.protocol === 'https:' && candidate.hostname.toLowerCase() === host)
-          urlValue = candidate.toString();
+        if (candidate.protocol === 'https:' && candidate.hostname.toLowerCase() === host) urlValue = candidate.toString();
       } catch {
         urlValue = '';
       }
@@ -10543,24 +9474,17 @@ async function fetchHirehiveBoard(
       const experience = objectRecord(item.experience);
       const jobType = gemText(type.type);
       const normalizedType =
-        jobType === 'FullTime'
-          ? 'full_time'
-          : jobType === 'PartTime'
-            ? 'part_time'
-            : ['Contract', 'Temporary', 'Freelance'].includes(jobType)
-              ? 'contract'
-              : jobType === 'Internship'
-                ? 'internship'
-                : jobType === 'Fellowship'
-                  ? 'fellowship'
+        jobType === 'FullTime' ? 'full_time'
+          : jobType === 'PartTime' ? 'part_time'
+            : ['Contract', 'Temporary', 'Freelance'].includes(jobType) ? 'contract'
+              : jobType === 'Internship' ? 'internship'
+                : jobType === 'Fellowship' ? 'fellowship'
                   : undefined;
       records.push({
         externalId: id,
         title,
         company: source.name,
-        location: [gemText(item.location), gemText(item.state_code), gemText(country.name)]
-          .filter(Boolean)
-          .join(', '),
+        location: [gemText(item.location), gemText(item.state_code), gemText(country.name)].filter(Boolean).join(', '),
         remote: /remote/i.test(gemText(item.location)),
         description: gemText(description.html) || gemText(description.text) || title,
         employmentType: normalizedType,
@@ -10600,11 +9524,7 @@ async function fetchWorkableMarketplaceBoard(
   if (!/^[A-Za-z0-9]+$/.test(board)) throw new Error('workablemarketplace: invalid company hash');
   const target = new URL(source.targetUrl);
   const expectedPath = '/api/v1/companies/' + encodeURIComponent(board);
-  if (
-    target.protocol !== 'https:' ||
-    target.hostname.toLowerCase() !== 'jobs.workable.com' ||
-    target.pathname !== expectedPath
-  ) {
+  if (target.protocol !== 'https:' || target.hostname.toLowerCase() !== 'jobs.workable.com' || target.pathname !== expectedPath) {
     throw new Error('workablemarketplace: unexpected company endpoint');
   }
 
@@ -10664,22 +9584,17 @@ async function fetchWorkableMarketplaceBoard(
       const location = objectRecord(job.location);
       const workplace = gemText(job.workplace).toLowerCase();
       const rawType = gemText(job.employmentType).toLowerCase();
-      const employmentType = /full[ -]?time/.test(rawType)
-        ? 'full_time'
-        : /part[ -]?time/.test(rawType)
-          ? 'part_time'
-          : /intern/.test(rawType)
-            ? 'internship'
-            : /contract|temporary|freelance/.test(rawType)
-              ? 'contract'
-              : undefined;
+      const employmentType =
+        /full[ -]?time/.test(rawType) ? 'full_time'
+          : /part[ -]?time/.test(rawType) ? 'part_time'
+            : /intern/.test(rawType) ? 'internship'
+              : /contract|temporary|freelance/.test(rawType) ? 'contract'
+                : undefined;
       return {
         externalId: gemText(job.id),
         title: gemText(job.title),
         company: source.name,
-        location:
-          [gemText(location.city), gemText(location.countryName)].filter(Boolean).join(', ') ||
-          undefined,
+        location: [gemText(location.city), gemText(location.countryName)].filter(Boolean).join(', ') || undefined,
         remote: workplace === 'remote',
         description: gemText(job.description) || gemText(job.title),
         employmentType,
@@ -10701,18 +9616,11 @@ async function fetchTalentclueBoard(
   board: string,
   deps: MultiSourceFetcherDeps,
 ): Promise<UnifiedVacancy[] | SourceReading> {
-  if (!/^[a-f0-9]{32}$/i.test(board))
-    throw new Error('talentclue: board must be a 32-hex client id');
-  const filter =
-    'eyJjZGVmIjpmYWxzZSwiY2xvc2VkSm9ic09mVGhlTGFzdE1vbnRocyI6IjEyIiwiY29udHJhY3QiOmZhbHNlLCJjb3VudHJpZXMiOm51bGwsImRlcGFydG1lbnQiOltdLCJpbmNsdWRlT25seUNsb3NlZEpvYnMiOmZhbHNlLCJpbmR1c3RyeSI6W10sImxhbmciOiJlcyIsIm9wIjoxLCJwb3NpdGlvbiI6W10sInByb3ZpbmNlcyI6W10sInNob3dBcmNoaXZlZEpvYnMiOmZhbHNlLCJzdWJzIjoiMSJ9';
-  const endpoint =
-    'https://api.talentclue.com/jswidget-ajax/jswidget/jobs/' + board.toLowerCase() + '/' + filter;
+  if (!/^[a-f0-9]{32}$/i.test(board)) throw new Error('talentclue: board must be a 32-hex client id');
+  const filter = 'eyJjZGVmIjpmYWxzZSwiY2xvc2VkSm9ic09mVGhlTGFzdE1vbnRocyI6IjEyIiwiY29udHJhY3QiOmZhbHNlLCJjb3VudHJpZXMiOm51bGwsImRlcGFydG1lbnQiOltdLCJpbmNsdWRlT25seUNsb3NlZEpvYnMiOmZhbHNlLCJpbmR1c3RyeSI6W10sImxhbmciOiJlcyIsIm9wIjoxLCJwb3NpdGlvbiI6W10sInByb3ZpbmNlcyI6W10sInNob3dBcmNoaXZlZEpvYnMiOmZhbHNlLCJzdWJzIjoiMSJ9';
+  const endpoint = 'https://api.talentclue.com/jswidget-ajax/jswidget/jobs/' + board.toLowerCase() + '/' + filter;
   const target = new URL(source.targetUrl);
-  if (
-    target.protocol !== 'https:' ||
-    target.hostname.toLowerCase() !== 'api.talentclue.com' ||
-    target.pathname !== new URL(endpoint).pathname
-  ) {
+  if (target.protocol !== 'https:' || target.hostname.toLowerCase() !== 'api.talentclue.com' || target.pathname !== new URL(endpoint).pathname) {
     throw new Error('talentclue: unexpected public jobs endpoint');
   }
 
@@ -10720,12 +9628,7 @@ async function fetchTalentclueBoard(
   const response = await withRequestTimeout(LARGE_BOARD_TIMEOUT_MS, async (signal) => {
     const res = await fetch(endpoint, {
       method: 'POST',
-      headers: {
-        ...FETCH_HEADERS,
-        Accept: 'application/json',
-        'Content-Type': 'application/json',
-        'X-Requested-With': 'XMLHttpRequest',
-      },
+      headers: { ...FETCH_HEADERS, Accept: 'application/json', 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
       body: '{}',
       signal,
     });
@@ -10737,10 +9640,7 @@ async function fetchTalentclueBoard(
   if (Array.isArray(rawJobs)) {
     if (rawJobs.length > 0) throw new Error('talentclue: unexpected array jobs payload');
   } else if (rawJobs && typeof rawJobs === 'object') {
-    listed = Object.entries(rawJobs as Record<string, unknown>).map(([id, value]) => [
-      id,
-      objectRecord(value),
-    ]);
+    listed = Object.entries(rawJobs as Record<string, unknown>).map(([id, value]) => [id, objectRecord(value)]);
   } else {
     throw new Error('talentclue: jobs payload missing');
   }
@@ -10759,10 +9659,8 @@ async function fetchTalentclueBoard(
     let url = '';
     try {
       const candidate = new URL(rawUrl);
-      if (
-        (candidate.protocol === 'https:' || candidate.protocol === 'http:') &&
-        candidate.hostname.toLowerCase().endsWith('.talentclue.com')
-      ) {
+      if ((candidate.protocol === 'https:' || candidate.protocol === 'http:') &&
+          candidate.hostname.toLowerCase().endsWith('.talentclue.com')) {
         candidate.protocol = 'https:';
         candidate.hash = '';
         url = candidate.toString();
@@ -10777,27 +9675,17 @@ async function fetchTalentclueBoard(
     const city = gemText(job.city);
     const province = gemText(job.province_label);
     const country = gemText(job.country_label);
-    const location = [
-      city,
-      province && province.toLowerCase() !== city.toLowerCase() ? province : '',
-      country,
-    ]
-      .filter(Boolean)
-      .join(', ');
+    const location = [city, province && province.toLowerCase() !== city.toLowerCase() ? province : '', country]
+      .filter(Boolean).join(', ');
     const modality = gemText(job.work_modality).toLowerCase();
     const contract = gemText(job.contract_label).toLowerCase();
     const shift = gemText(job.shift_label).toLowerCase();
-    const employmentType = ['beca', 'formativo de prácticas', 'prácticas', 'practicas'].includes(
-      contract,
-    )
-      ? 'internship'
-      : ['contratista/freelance', 'freelance'].includes(contract)
-        ? 'contract'
-        : ['jornada completa'].includes(shift)
-          ? 'full_time'
-          : ['jornada parcial'].includes(shift)
-            ? 'part_time'
-            : undefined;
+    const employmentType =
+      ['beca', 'formativo de prácticas', 'prácticas', 'practicas'].includes(contract) ? 'internship'
+        : ['contratista/freelance', 'freelance'].includes(contract) ? 'contract'
+          : ['jornada completa'].includes(shift) ? 'full_time'
+            : ['jornada parcial'].includes(shift) ? 'part_time'
+              : undefined;
     const company = gemText(job.subgroup) || source.name;
     const known = deps.getKnownVacancy?.(id);
     let description = known?.description || '';
@@ -10810,13 +9698,8 @@ async function fetchTalentclueBoard(
       await paceTalentclueRequest({ sleep: deps.sleep, now: deps.now });
       try {
         const html = await fetchAtsHtmlPage(url, deps);
-        const opening =
-          /<([a-z][a-z0-9]*)\b(?=[^>]*\bclass=["'][^"']*\bjob-description\b[^"']*["'])[^>]*>/i.exec(
-            html,
-          );
-        const content = opening
-          ? (elementInnerHtml(html, opening[1]!, opening)?.content ?? '')
-          : '';
+        const opening = /<([a-z][a-z0-9]*)\b(?=[^>]*\bclass=["'][^"']*\bjob-description\b[^"']*["'])[^>]*>/i.exec(html);
+        const content = opening ? elementInnerHtml(html, opening[1]!, opening)?.content ?? '' : '';
         description = gustoHtmlText(content);
       } catch {
         description = '';
@@ -10836,10 +9719,9 @@ async function fetchTalentclueBoard(
       description,
       employmentType: employmentType || known?.employmentType,
       url,
-      datePosted:
-        Number.isFinite(seconds) && seconds > 0
-          ? new Date(seconds * 1000).toISOString()
-          : known?.publishedAt,
+      datePosted: Number.isFinite(seconds) && seconds > 0
+        ? new Date(seconds * 1000).toISOString()
+        : known?.publishedAt,
     });
   }
   const vacancies = normalizeJsonSource(source.id, records, {
@@ -10857,20 +9739,12 @@ async function fetchTalentstormBoard(
   if (!/^[a-z0-9][a-z0-9-]*$/i.test(board)) throw new Error('talentstorm: invalid tenant slug');
   const target = new URL(source.targetUrl);
   const expectedPath = '/api/v1/joboffers/basic/' + encodeURIComponent(board);
-  if (
-    target.protocol !== 'https:' ||
-    target.hostname.toLowerCase() !== 'api.talentstorm.de' ||
-    target.pathname !== expectedPath
-  )
-    throw new Error('talentstorm: unexpected offers endpoint');
+  if (target.protocol !== 'https:' || target.hostname.toLowerCase() !== 'api.talentstorm.de' ||
+      target.pathname !== expectedPath) throw new Error('talentstorm: unexpected offers endpoint');
 
   const response = await withRequestTimeout(LARGE_BOARD_TIMEOUT_MS, async (signal) => {
     const res = await fetch(target.toString(), {
-      headers: {
-        ...FETCH_HEADERS,
-        Accept: 'application/json',
-        Origin: 'https://' + board + '.talentstorm.de',
-      },
+      headers: { ...FETCH_HEADERS, Accept: 'application/json', Origin: 'https://' + board + '.talentstorm.de' },
       signal,
     });
     if (!res.ok) throw unreachableError(res);
@@ -10887,41 +9761,32 @@ async function fetchTalentstormBoard(
     const workplace = Array.isArray(offer.jobofferLocations)
       ? offer.jobofferLocations.map(objectRecord)
       : [];
-    const locations = workplace
-      .map((entry) => {
-        const location = objectRecord(entry.location);
-        const country = objectRecord(location.country);
-        return [gemText(location.city), gemText(location.region), gemText(country.abbreviation2)]
-          .filter(Boolean)
-          .join(', ');
-      })
-      .filter(Boolean);
+    const locations = workplace.map((entry) => {
+      const location = objectRecord(entry.location);
+      const country = objectRecord(location.country);
+      return [gemText(location.city), gemText(location.region), gemText(country.abbreviation2)]
+        .filter(Boolean).join(', ');
+    }).filter(Boolean);
     const employment = objectRecord(offer.Employment);
     const code = gemText(employment.code).toLowerCase();
     const typeId = Number(offer.IDJobtype);
     const employmentType =
-      typeId === 4
-        ? 'internship'
-        : typeId === 7
-          ? 'contract'
-          : typeId === 1 && code === 'ft'
-            ? 'full_time'
-            : typeId === 1 && code === 'pt'
-              ? 'part_time'
+      typeId === 4 ? 'internship'
+        : typeId === 7 ? 'contract'
+          : typeId === 1 && code === 'ft' ? 'full_time'
+            : typeId === 1 && code === 'pt' ? 'part_time'
               : undefined;
-    return [
-      {
-        externalId: id,
-        title,
-        company: source.name,
-        location: [...new Set(locations)].join('; ') || undefined,
-        remote: /remote/i.test(locations.join('; ')),
-        description: gustoHtmlText(gemText(offer.Description)) || title,
-        employmentType,
-        url: 'https://' + board + '.talentstorm.de/stellenangebote/' + encodeURIComponent(slug),
-        datePosted: gemText(offer.CreationDate) || undefined,
-      },
-    ];
+    return [{
+      externalId: id,
+      title,
+      company: source.name,
+      location: [...new Set(locations)].join('; ') || undefined,
+      remote: /remote/i.test(locations.join('; ')),
+      description: gustoHtmlText(gemText(offer.Description)) || title,
+      employmentType,
+      url: 'https://' + board + '.talentstorm.de/stellenangebote/' + encodeURIComponent(slug),
+      datePosted: gemText(offer.CreationDate) || undefined,
+    }];
   });
   return normalizeJsonSource(source.id, records, {
     observedAt: new Date().toISOString(),
@@ -11015,8 +9880,7 @@ async function fetchVentionBoard(
       if (
         candidate.protocol === 'https:' &&
         candidate.hostname.toLowerCase() === 'join.ventionteams.com'
-      )
-        url = candidate.toString();
+      ) url = candidate.toString();
     } catch {
       // A listing without a same-host posting URL is incomplete.
     }
@@ -11027,9 +9891,10 @@ async function fetchVentionBoard(
 
     const city = objectRecord(posting.city);
     const country = objectRecord(city.country);
-    const location = [gemText(city.name) || gemText(posting.city), gemText(country.name)]
-      .filter(Boolean)
-      .join(', ');
+    const location = [
+      gemText(city.name) || gemText(posting.city),
+      gemText(country.name),
+    ].filter(Boolean).join(', ');
     const descriptionParts: string[] = [];
     for (const [label, raw] of [
       ['About', posting.about],
@@ -11044,28 +9909,23 @@ async function fetchVentionBoard(
     if (!description) incompletePosting = true;
     const workFormat = gemText(posting.work_format);
     const employment = gemText(posting.employment_type).toLowerCase();
-    const employmentType = /full[ -]?time/.test(employment)
-      ? 'full_time'
-      : /part[ -]?time/.test(employment)
-        ? 'part_time'
-        : /intern/.test(employment)
-          ? 'internship'
-          : /contract|temporary/.test(employment)
-            ? 'contract'
-            : undefined;
-    return [
-      {
-        externalId,
-        title,
-        company: source.name,
-        location: location || undefined,
-        remote: posting.is_remote === true || /remote|hybrid/i.test(workFormat),
-        description: description || title,
-        employmentType,
-        url,
-        datePosted: gemText(meta.first_published_at) || undefined,
-      },
-    ];
+    const employmentType =
+      /full[ -]?time/.test(employment) ? 'full_time'
+        : /part[ -]?time/.test(employment) ? 'part_time'
+          : /intern/.test(employment) ? 'internship'
+            : /contract|temporary/.test(employment) ? 'contract'
+              : undefined;
+    return [{
+      externalId,
+      title,
+      company: source.name,
+      location: location || undefined,
+      remote: posting.is_remote === true || /remote|hybrid/i.test(workFormat),
+      description: description || title,
+      employmentType,
+      url,
+      datePosted: gemText(meta.first_published_at) || undefined,
+    }];
   });
 
   const vacancies = normalizeJsonSource(source.id, records, {
@@ -11085,17 +9945,11 @@ async function fetchTalentHrBoard(
   const target = new URL(source.targetUrl);
   const host = 'jobs.talenthr.io';
   const expectedPath = '/' + encodeURIComponent(board);
-  if (
-    target.protocol !== 'https:' ||
-    target.hostname.toLowerCase() !== host ||
-    target.pathname !== expectedPath
-  ) {
+  if (target.protocol !== 'https:' || target.hostname.toLowerCase() !== host || target.pathname !== expectedPath) {
     throw new Error('talenthr: unexpected listing URL');
   }
   const html = await fetchAtsHtmlPage(target.toString(), deps);
-  const nextData = /<script\b[^>]*\bid=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script\s*>/i.exec(
-    html,
-  )?.[1];
+  const nextData = /<script\b[^>]*\bid=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script\s*>/i.exec(html)?.[1];
   if (!nextData) throw new Error('talenthr: Next.js data missing');
   const root = objectRecord(JSON.parse(nextData) as unknown);
   const pageProps = objectRecord(objectRecord(root.props).pageProps);
@@ -11116,21 +9970,11 @@ async function fetchTalentHrBoard(
         partial = true;
         continue;
       }
-      const url =
-        'https://' +
-        host +
-        '/' +
-        encodeURIComponent(board) +
-        '/' +
-        encodeURIComponent(slug) +
-        '/' +
-        encodeURIComponent(id);
+      const url = 'https://' + host + '/' + encodeURIComponent(board) +
+        '/' + encodeURIComponent(slug) + '/' + encodeURIComponent(id);
       try {
         const detailHtml = await fetchAtsHtmlPage(url, deps);
-        const detailData =
-          /<script\b[^>]*\bid=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script\s*>/i.exec(
-            detailHtml,
-          )?.[1];
+        const detailData = /<script\b[^>]*\bid=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script\s*>/i.exec(detailHtml)?.[1];
         if (!detailData) {
           detailFailed = true;
           continue;
@@ -11139,21 +9983,18 @@ async function fetchTalentHrBoard(
         const props = objectRecord(objectRecord(detailRoot.props).pageProps);
         const job = objectRecord(props.data);
         const title = gemText(job.job_position_title) || slug.replace(/-/g, ' ');
-        const location =
-          gemText(job.location_name) ||
-          [gemText(job.city), gemText(job.region), gemText(job.country)].filter(Boolean).join(', ');
-        const employment = (
-          gemText(job.employment_status_name) || gemText(job.employment_type)
-        ).toLowerCase();
-        const employmentType = /full/.test(employment)
-          ? 'full_time'
-          : /part/.test(employment)
-            ? 'part_time'
-            : /contract|temporary/.test(employment)
-              ? 'contract'
-              : /intern/.test(employment)
-                ? 'internship'
-                : undefined;
+        const location = gemText(job.location_name) || [
+          gemText(job.city),
+          gemText(job.region),
+          gemText(job.country),
+        ].filter(Boolean).join(', ');
+        const employment = (gemText(job.employment_status_name) || gemText(job.employment_type)).toLowerCase();
+        const employmentType =
+          /full/.test(employment) ? 'full_time'
+            : /part/.test(employment) ? 'part_time'
+              : /contract|temporary/.test(employment) ? 'contract'
+                : /intern/.test(employment) ? 'internship'
+                  : undefined;
         records[index] = {
           externalId: id,
           title,
@@ -11195,25 +10036,17 @@ async function fetchJobspageBoard(
   if (!/^[a-z0-9][a-z0-9-]*$/i.test(board)) throw new Error('jobspage: invalid tenant slug');
   const target = new URL(source.targetUrl);
   const host = board.toLowerCase() + '.jobspage.co';
-  if (
-    target.protocol !== 'https:' ||
-    target.hostname.toLowerCase() !== host ||
-    target.pathname !== '/'
-  ) {
+  if (target.protocol !== 'https:' || target.hostname.toLowerCase() !== host || target.pathname !== '/') {
     throw new Error('jobspage: unexpected listing URL');
   }
   const html = await fetchAtsHtmlPage(target.toString(), deps);
-  const nextData = /<script\b[^>]*\bid=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script\s*>/i.exec(
-    html,
-  )?.[1];
+  const nextData = /<script\b[^>]*\bid=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script\s*>/i.exec(html)?.[1];
   if (!nextData) throw new Error('jobspage: Next.js data missing');
   const root = objectRecord(JSON.parse(nextData) as unknown);
   const props = objectRecord(root.props);
   const pageProps = objectRecord(props.pageProps);
   if (!Array.isArray(pageProps.jobsData)) throw new Error('jobspage: jobsData missing');
-  const postings = pageProps.jobsData
-    .map(objectRecord)
-    .filter((posting) => posting.isExpired !== true);
+  const postings = pageProps.jobsData.map(objectRecord).filter((posting) => posting.isExpired !== true);
   const records: unknown[] = new Array(postings.length);
   let detailFailed = false;
   let cursor = 0;
@@ -11236,15 +10069,12 @@ async function fetchJobspageBoard(
         const location = [city, country].filter(Boolean).join(', ');
         const remoteLabel = gemText(posting.remoteJob).toLowerCase();
         const employment = gemText(posting.employmentType).toLowerCase();
-        const employmentType = /full/.test(employment)
-          ? 'full_time'
-          : /part/.test(employment)
-            ? 'part_time'
-            : /contract|temporary/.test(employment)
-              ? 'contract'
-              : /intern/.test(employment)
-                ? 'internship'
-                : undefined;
+        const employmentType =
+          /full/.test(employment) ? 'full_time'
+            : /part/.test(employment) ? 'part_time'
+              : /contract|temporary/.test(employment) ? 'contract'
+                : /intern/.test(employment) ? 'internship'
+                  : undefined;
         const description = structured?.description || '';
         if (!description) detailFailed = true;
         records[index] = {
@@ -11252,8 +10082,7 @@ async function fetchJobspageBoard(
           title: structured?.title || title,
           company: source.name,
           location: structured?.location || location || undefined,
-          remote:
-            structured?.remote === true || /remote/.test(remoteLabel) || /remote/i.test(location),
+          remote: structured?.remote === true || /remote/.test(remoteLabel) || /remote/i.test(location),
           description: description || title,
           employmentType,
           url,
@@ -11265,9 +10094,7 @@ async function fetchJobspageBoard(
           externalId: id,
           title,
           company: source.name,
-          location:
-            [gemText(posting.city), gemText(posting.country)].filter(Boolean).join(', ') ||
-            undefined,
+          location: [gemText(posting.city), gemText(posting.country)].filter(Boolean).join(', ') || undefined,
           remote: /remote/i.test(gemText(posting.remoteJob)),
           description: title,
           employmentType: undefined,
@@ -11296,8 +10123,8 @@ async function fetchTaleobeBoard(
     throw new Error('taleobe: board must be <ORG>:<cws>');
   }
   const target = new URL(source.targetUrl);
-  const redirectUrl =
-    'https://tbe.taleo.net/ats/servlet/Rss?' + new URLSearchParams({ org, cws }).toString();
+  const redirectUrl = 'https://tbe.taleo.net/ats/servlet/Rss?' +
+    new URLSearchParams({ org, cws }).toString();
   if (
     target.protocol !== 'https:' ||
     target.hostname.toLowerCase() !== 'tbe.taleo.net' ||
@@ -11305,13 +10132,8 @@ async function fetchTaleobeBoard(
     target.searchParams.get('org') !== org ||
     target.searchParams.get('act') !== 'redirectOrg' ||
     target.searchParams.get('redirectUrl') !== redirectUrl
-  )
-    throw new Error('taleobe: unexpected dispatcher URL');
-  return fetchTextAtsBoard(
-    source,
-    target.toString(),
-    'application/rss+xml, application/xml, text/xml',
-  );
+  ) throw new Error('taleobe: unexpected dispatcher URL');
+  return fetchTextAtsBoard(source, target.toString(), 'application/rss+xml, application/xml, text/xml');
 }
 
 async function fetchEasycruitBoard(
@@ -11322,11 +10144,7 @@ async function fetchEasycruitBoard(
   const host = board.toLowerCase() + '.easycruit.com';
   const target = new URL(source.targetUrl);
   const expectedPath = '/export/xml/vacancy/list.xml';
-  if (
-    target.protocol !== 'https:' ||
-    target.hostname.toLowerCase() !== host ||
-    target.pathname !== expectedPath
-  ) {
+  if (target.protocol !== 'https:' || target.hostname.toLowerCase() !== host || target.pathname !== expectedPath) {
     throw new Error('easycruit: unexpected list export URL');
   }
   const listXml = await withRequestTimeout(JSON_SOURCE_TIMEOUT_MS, async (signal) => {
@@ -11337,13 +10155,9 @@ async function fetchEasycruitBoard(
     if (!response.ok) throw unreachableError(response);
     return response.text();
   });
-  if (!/<VacancyList(?:\s[^>]*)?>/i.test(listXml))
-    throw new Error('easycruit: VacancyList missing');
+  if (!/<VacancyList(?:\s[^>]*)?>/i.test(listXml)) throw new Error('easycruit: VacancyList missing');
 
-  const items = new Map<
-    string,
-    { id: string; title: string; url: string; dateStart: string; teaser: string }
-  >();
+  const items = new Map<string, { id: string; title: string; url: string; dateStart: string; teaser: string }>();
   for (const match of listXml.matchAll(/<Vacancy\b([^>]*)>([\s\S]*?)<\/Vacancy>/gi)) {
     const id = /\bid=["']([^"']+)["']/i.exec(match[1] ?? '')?.[1]?.trim() ?? '';
     if (!id || items.has(id)) continue;
@@ -11379,13 +10193,10 @@ async function fetchEasycruitBoard(
       const item = postings[index]!;
       try {
         const xml = await withRequestTimeout(JSON_SOURCE_TIMEOUT_MS, async (signal) => {
-          const response = await fetch(
-            'https://' + host + '/export/xml/vacancy/' + encodeURIComponent(item.id) + '.xml',
-            {
-              headers: { ...FETCH_HEADERS, Accept: 'application/xml, text/xml' },
-              signal,
-            },
-          );
+          const response = await fetch('https://' + host + '/export/xml/vacancy/' + encodeURIComponent(item.id) + '.xml', {
+            headers: { ...FETCH_HEADERS, Accept: 'application/xml, text/xml' },
+            signal,
+          });
           if (!response.ok) throw unreachableError(response);
           return response.text();
         });
@@ -11401,14 +10212,11 @@ async function fetchEasycruitBoard(
           continue;
         }
         const title = gethiredXmlTag(version, 'Title') || item.title;
-        const description =
-          [
-            gethiredXmlTag(version, 'Description'),
-            gethiredXmlTag(version, 'CandidateProfile'),
-            gethiredXmlTag(version, 'JobOffer'),
-          ]
-            .filter(Boolean)
-            .join('\n') || (item.teaser ? '<p>' + item.teaser + '</p>' : '');
+        const description = [
+          gethiredXmlTag(version, 'Description'),
+          gethiredXmlTag(version, 'CandidateProfile'),
+          gethiredXmlTag(version, 'JobOffer'),
+        ].filter(Boolean).join('\n') || (item.teaser ? '<p>' + item.teaser + '</p>' : '');
         const location = gethiredXmlTag(version, 'Location');
         records[index] = {
           externalId: item.id,
@@ -11447,10 +10255,7 @@ async function paceClinchRequest(deps: MultiSourceFetcherDeps): Promise<void> {
     if (delay > 0) await sleep(delay);
     clinchNextRequestAt = now() + 1_000;
   });
-  clinchRequestQueue = queued.then(
-    () => undefined,
-    () => undefined,
-  );
+  clinchRequestQueue = queued.then(() => undefined, () => undefined);
   await queued;
 }
 
@@ -11461,9 +10266,7 @@ interface ConcludisLink {
 }
 
 function concludisCount(html: string): number | undefined {
-  const summary =
-    /<[^>]*class=["'][^"']*\bstellensum\b[^"']*["'][^>]*>([\s\S]*?)<\/[^>]+>/i.exec(html)?.[1] ??
-    '';
+  const summary = /<[^>]*class=["'][^"']*\bstellensum\b[^"']*["'][^>]*>([\s\S]*?)<\/[^>]+>/i.exec(html)?.[1] ?? '';
   const text = gustoHtmlText(summary);
   const count = /([0-9]+)\s+Stellen?\s+gefunden/i.exec(text)?.[1];
   if (count) return Number(count);
@@ -11473,24 +10276,18 @@ function concludisCount(html: string): number | undefined {
 
 function concludisLinks(html: string, base: URL): ConcludisLink[] {
   const links = new Map<string, ConcludisLink>();
-  for (const opening of html.matchAll(
-    /<([a-z][a-z0-9]*)\b(?=[^>]*\bid=["']line_[^"']+["'])[^>]*>/gi,
-  )) {
+  for (const opening of html.matchAll(/<([a-z][a-z0-9]*)\b(?=[^>]*\bid=["']line_[^"']+["'])[^>]*>/gi)) {
     const tag = opening[0];
     const onclick = /\bonclick=["']([^"']+)["']/i.exec(tag)?.[1] ?? '';
     const rawUrl = /openJob\(['"]([^'"]+)['"]\)/i.exec(onclick)?.[1]?.replace(/&amp;/gi, '&') ?? '';
     if (!rawUrl) continue;
     try {
       const url = new URL(rawUrl, base);
-      if (url.protocol !== 'https:' || url.hostname.toLowerCase() !== base.hostname.toLowerCase())
-        continue;
+      if (url.protocol !== 'https:' || url.hostname.toLowerCase() !== base.hostname.toLowerCase()) continue;
       const id = /^\/prj\/shw\/[0-9a-f]+_[0-9]+\/([0-9]+)\//i.exec(url.pathname)?.[1];
       if (!id || links.has(id)) continue;
       const row = elementInnerHtml(html, opening[1]!, opening)?.content ?? '';
-      const titleHtml =
-        /<[^>]*class=["'][^"']*\bstellenlink\b[^"']*["'][^>]*>([\s\S]*?)<\/[^>]+>/i.exec(
-          row,
-        )?.[1] ?? '';
+      const titleHtml = /<[^>]*class=["'][^"']*\bstellenlink\b[^"']*["'][^>]*>([\s\S]*?)<\/[^>]+>/i.exec(row)?.[1] ?? '';
       const title = gustoHtmlText(titleHtml);
       if (title) links.set(id, { id, title, url: url.toString() });
     } catch {
@@ -11509,11 +10306,7 @@ async function fetchConcludisBoard(
   const host = board.toLowerCase() + '.concludis.de';
   const target = new URL(source.targetUrl);
   const expectedPath = '/prj/lst/a181a603769c1f98ad927e7367c7aa51/GesamtlisteOffenePositionen.htm';
-  if (
-    target.protocol !== 'https:' ||
-    target.hostname.toLowerCase() !== host ||
-    target.pathname !== expectedPath
-  ) {
+  if (target.protocol !== 'https:' || target.hostname.toLowerCase() !== host || target.pathname !== expectedPath) {
     throw new Error('concludis: unexpected listing URL');
   }
   const links = new Map<string, ConcludisLink>();
@@ -11609,11 +10402,7 @@ async function fetchClinchBoard(
 ): Promise<UnifiedVacancy[] | SourceReading> {
   if (!/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(board)) throw new Error('clinch: invalid careers host');
   const target = new URL(source.targetUrl);
-  if (
-    target.protocol !== 'https:' ||
-    target.hostname.toLowerCase() !== board.toLowerCase() ||
-    target.pathname !== '/sitemap.xml'
-  ) {
+  if (target.protocol !== 'https:' || target.hostname.toLowerCase() !== board.toLowerCase() || target.pathname !== '/sitemap.xml') {
     throw new Error('clinch: unexpected sitemap URL');
   }
   const sitemap = await withRequestTimeout(LARGE_BOARD_TIMEOUT_MS, async (signal) => {
@@ -11634,15 +10423,10 @@ async function fetchClinchBoard(
       if (url.protocol !== 'https:' || url.hostname.toLowerCase() !== board.toLowerCase()) continue;
       const slug = /^\/jobs\/([^/]+)\/?$/i.exec(url.pathname)?.[1];
       if (!slug) continue;
-      const uuid = /-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(
-        slug,
-      )?.[1];
+      const uuid = /-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(slug)?.[1];
       const id = uuid || slug;
       if (links.has(id)) continue;
-      const titleSlug = slug.replace(
-        /-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
-        '',
-      );
+      const titleSlug = slug.replace(/-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, '');
       links.set(id, { id, slug, url: url.toString(), title: titleSlug.replace(/-/g, ' ') });
     } catch {
       continue;
@@ -11688,10 +10472,7 @@ async function fetchClinchBoard(
       await paceClinchRequest(deps);
       try {
         const response = await withRequestTimeout(LARGE_BOARD_TIMEOUT_MS, async (signal) => {
-          return fetch(item.url, {
-            headers: { ...FETCH_HEADERS, Accept: 'text/html,application/xhtml+xml' },
-            signal,
-          });
+          return fetch(item.url, { headers: { ...FETCH_HEADERS, Accept: 'text/html,application/xhtml+xml' }, signal });
         });
         const html = await readAtsBody(response);
         if (isCloudflareChallenge(response.status, html)) {
@@ -11711,13 +10492,9 @@ async function fetchClinchBoard(
           continue;
         }
         const posting = readJsonLdPostings(html)[0];
-        const description =
-          posting?.description ||
-          gustoHtmlText(
-            /<div\b[^>]*class=["'][^"']*\bjob-description\b[^"']*["'][^>]*>([\s\S]*?)<\/div\s*>/i.exec(
-              html,
-            )?.[1] ?? '',
-          );
+        const description = posting?.description || gustoHtmlText(
+          /<div\b[^>]*class=["'][^"']*\bjob-description\b[^"']*["'][^>]*>([\s\S]*?)<\/div\s*>/i.exec(html)?.[1] ?? '',
+        );
         const title = posting?.title || item.title;
         if (!description) partial = true;
         records[index] = {
@@ -11758,12 +10535,8 @@ function openCatsLinks(html: string, base: URL): OpenCatsLink[] {
     if (!href) continue;
     try {
       const url = new URL(href, base);
-      if (
-        url.protocol !== 'https:' ||
-        url.hostname.toLowerCase() !== base.hostname.toLowerCase() ||
-        url.searchParams.get('p') !== 'showJob'
-      )
-        continue;
+      if (url.protocol !== 'https:' || url.hostname.toLowerCase() !== base.hostname.toLowerCase() ||
+          url.searchParams.get('p') !== 'showJob') continue;
       const id = url.searchParams.get('ID') || '';
       if (!/^\d+$/.test(id) || links.has(id)) continue;
       const start = (match.index ?? 0) + tag.length;
@@ -11787,9 +10560,7 @@ function openCatsDescription(html: string): string {
       'i',
     ).exec(html);
     const byClass = new RegExp(
-      '<([a-z][a-z0-9]*)\\b(?=[^>]*\\bclass=["\\\'][^"\\\']*\\b' +
-        name +
-        '\\b[^"\\\']*["\\\'])[^>]*>',
+      '<([a-z][a-z0-9]*)\\b(?=[^>]*\\bclass=["\\\'][^"\\\']*\\b' + name + '\\b[^"\\\']*["\\\'])[^>]*>',
       'i',
     ).exec(html);
     const opening = byId ?? byClass;
@@ -11803,12 +10574,10 @@ function openCatsDescription(html: string): string {
 }
 
 function openCatsLocation(html: string): string {
-  const table =
-    /<table\b(?=[^>]*\bid=["']detailsTable["'])[^>]*>([\s\S]*?)<\/table\s*>/i.exec(html)?.[1] ?? '';
+  const table = /<table\b(?=[^>]*\bid=["']detailsTable["'])[^>]*>([\s\S]*?)<\/table\s*>/i.exec(html)?.[1] ?? '';
   for (const row of table.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr\s*>/gi)) {
-    const cells = [
-      ...(row[1] ?? '').matchAll(/<(?:td|th)\b[^>]*>([\s\S]*?)<\/(?:td|th)\s*>/gi),
-    ].map((cell) => gustoHtmlText(cell[1] ?? ''));
+    const cells = [...(row[1] ?? '').matchAll(/<(?:td|th)\b[^>]*>([\s\S]*?)<\/(?:td|th)\s*>/gi)]
+      .map((cell) => gustoHtmlText(cell[1] ?? ''));
     if (cells.length >= 2 && /location|workplace/i.test(cells[0] ?? '')) return cells[1] ?? '';
   }
   return '';
@@ -11821,11 +10590,7 @@ async function fetchCatchTalentsBoard(
   if (!/^[1-9][0-9]{0,17}$/.test(board)) throw new Error('catchtalents: invalid company id');
   const target = new URL(source.targetUrl);
   const expectedPath = '/jobboard/companies/' + board + '/jobs';
-  if (
-    target.protocol !== 'https:' ||
-    target.hostname.toLowerCase() !== 'api.catch-talents.de' ||
-    target.pathname !== expectedPath
-  ) {
+  if (target.protocol !== 'https:' || target.hostname.toLowerCase() !== 'api.catch-talents.de' || target.pathname !== expectedPath) {
     throw new Error('catchtalents: unexpected listing endpoint');
   }
 
@@ -11903,13 +10668,10 @@ async function fetchCatchTalentsBoard(
       let detail: Record<string, unknown> = {};
       try {
         detail = await withRequestTimeout(JSON_SOURCE_TIMEOUT_MS, async (signal) => {
-          const res = await fetch(
-            'https://api.catch-talents.de/jobboard/jobs/' + encodeURIComponent(id),
-            {
-              headers: { ...FETCH_HEADERS, Accept: 'application/json' },
-              signal,
-            },
-          );
+          const res = await fetch('https://api.catch-talents.de/jobboard/jobs/' + encodeURIComponent(id), {
+            headers: { ...FETCH_HEADERS, Accept: 'application/json' },
+            signal,
+          });
           if (!res.ok) throw unreachableError(res);
           return objectRecord(JSON.parse(await readAtsBody(res)) as unknown);
         });
@@ -11930,14 +10692,10 @@ async function fetchCatchTalentsBoard(
         title,
         company: gemText(detail.companyTitle) || source.name,
         location: location || undefined,
-        remote:
-          workingModel === 'remote' || workingModel === 'fully_remote' || /remote/i.test(location),
+        remote: workingModel === 'remote' || workingModel === 'fully_remote' || /remote/i.test(location),
         description: gustoHtmlText(gemText(detail.description)) || title,
-        url:
-          'https://jobboard.catch-talents.de/companies/' +
-          encodeURIComponent(companyId) +
-          '/jobs/' +
-          encodeURIComponent(id),
+        url: 'https://jobboard.catch-talents.de/companies/' + encodeURIComponent(companyId) +
+          '/jobs/' + encodeURIComponent(id),
         datePosted: gemText(detail.postingTime) || undefined,
       };
     }
@@ -11961,22 +10719,12 @@ async function fetchOpenCatsBoard(
     throw new Error('opencats: board must be a portal host with optional mount path');
   }
   const target = new URL(source.targetUrl);
-  const expectedPath =
-    '/' +
-    (normalized.split('/').slice(1).join('/')
-      ? normalized.split('/').slice(1).join('/') + '/'
-      : '') +
+  const expectedPath = '/' + (normalized.split('/').slice(1).join('/') ? normalized.split('/').slice(1).join('/') + '/' : '') +
     'index.php';
-  if (
-    target.protocol !== 'https:' ||
-    target.hostname.toLowerCase() !== normalized.split('/')[0] ||
-    target.pathname !== expectedPath
-  ) {
+  if (target.protocol !== 'https:' || target.hostname.toLowerCase() !== normalized.split('/')[0] || target.pathname !== expectedPath) {
     throw new Error('opencats: unexpected listing URL');
   }
-  const base = new URL(
-    'https://' + normalized.split('/')[0] + '/' + normalized.split('/').slice(1).join('/') + '/',
-  );
+  const base = new URL('https://' + normalized.split('/')[0] + '/' + normalized.split('/').slice(1).join('/') + '/');
   const html = await fetchAtsHtmlPage(target.toString(), deps);
   const links = openCatsLinks(html, base);
   const records: unknown[] = new Array(links.length);
@@ -12021,11 +10769,7 @@ async function fetchEployBoard(
 ): Promise<UnifiedVacancy[] | SourceReading> {
   if (!/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(board)) throw new Error('eploy: invalid careers host');
   const target = new URL(source.targetUrl);
-  if (
-    target.protocol !== 'https:' ||
-    target.hostname.toLowerCase() !== board.toLowerCase() ||
-    target.pathname !== '/live-jobs.xml'
-  ) {
+  if (target.protocol !== 'https:' || target.hostname.toLowerCase() !== board.toLowerCase() || target.pathname !== '/live-jobs.xml') {
     throw new Error('eploy: unexpected live-jobs sitemap URL');
   }
   const sitemap = await withRequestTimeout(LARGE_BOARD_TIMEOUT_MS, async (signal) => {
@@ -12049,8 +10793,7 @@ async function fetchEployBoard(
       if (
         url.protocol !== 'https:' ||
         (host !== board.toLowerCase() && !host.endsWith('.eploy.net'))
-      )
-        continue;
+      ) continue;
       const id = /^\/vacancies\/(\d+)\/[^/]+\.html$/i.exec(url.pathname)?.[1];
       if (id && !links.has(id)) links.set(id, { id, url: url.toString() });
     } catch {
@@ -12106,11 +10849,7 @@ async function fetchBeesiteBoard(
 ): Promise<UnifiedVacancy[] | SourceReading> {
   if (!/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(board)) throw new Error('beesite: invalid careers host');
   const target = new URL(source.targetUrl);
-  if (
-    target.protocol !== 'https:' ||
-    target.hostname.toLowerCase() !== board.toLowerCase() ||
-    target.pathname !== '/search'
-  ) {
+  if (target.protocol !== 'https:' || target.hostname.toLowerCase() !== board.toLowerCase() || target.pathname !== '/search') {
     throw new Error('beesite: unexpected search endpoint');
   }
 
@@ -12171,8 +10910,7 @@ async function fetchBeesiteBoard(
       let urlValue = '';
       try {
         const candidate = new URL(rawUrl);
-        if (candidate.protocol === 'https:' || candidate.protocol === 'http:')
-          urlValue = candidate.toString();
+        if (candidate.protocol === 'https:' || candidate.protocol === 'http:') urlValue = candidate.toString();
       } catch {
         urlValue = '';
       }
@@ -12183,26 +10921,17 @@ async function fetchBeesiteBoard(
       const descriptions = Array.isArray(descriptor.PositionFormattedDescription)
         ? descriptor.PositionFormattedDescription.map(objectRecord)
         : [];
-      let description = descriptions
-        .map((part) =>
-          [gemText(part.Content), gemText(part.Tasks), gemText(part.Qualifications)]
-            .filter(Boolean)
-            .join('\n'),
-        )
-        .filter(Boolean)
-        .join('\n');
+      let description = descriptions.map((part) => [
+        gemText(part.Content),
+        gemText(part.Tasks),
+        gemText(part.Qualifications),
+      ].filter(Boolean).join('\n')).filter(Boolean).join('\n');
       const locations = Array.isArray(descriptor.PositionLocation)
         ? descriptor.PositionLocation.map(objectRecord)
         : [];
-      const location = [
-        ...new Set(
-          locations
-            .map((place) =>
-              [gemText(place.CityName), gemText(place.CountryName)].filter(Boolean).join(', '),
-            )
-            .filter(Boolean),
-        ),
-      ].join('; ');
+      const location = [...new Set(locations.map((place) =>
+        [gemText(place.CityName), gemText(place.CountryName)].filter(Boolean).join(', ')
+      ).filter(Boolean))].join('; ');
       const schedules = Array.isArray(descriptor.PositionSchedule)
         ? descriptor.PositionSchedule.map((value) => gemText(objectRecord(value).Name))
         : [];
@@ -12216,13 +10945,8 @@ async function fetchBeesiteBoard(
       if (!description && urlValue.startsWith('https://')) {
         try {
           const html = await fetchAtsHtmlPage(urlValue, deps);
-          description =
-            readJsonLdPostings(html)[0]?.description ||
-            gustoHtmlText(
-              /<div\b[^>]*class=["'][^"']*\bjobad-dynamic-html-container\b[^"']*["'][^>]*>([\s\S]*?)<\/div\s*>/i.exec(
-                html,
-              )?.[1] ?? '',
-            );
+          description = readJsonLdPostings(html)[0]?.description ||
+            gustoHtmlText(/<div\b[^>]*class=["'][^"']*\bjobad-dynamic-html-container\b[^"']*["'][^>]*>([\s\S]*?)<\/div\s*>/i.exec(html)?.[1] ?? '');
         } catch {
           partial = true;
         }
@@ -12274,10 +10998,7 @@ async function paceOnlyfyRequest(deps: MultiSourceFetcherDeps): Promise<void> {
     if (delay > 0) await sleep(delay);
     onlyfyNextRequestAt = now() + 333;
   });
-  onlyfyRequestQueue = queued.then(
-    () => undefined,
-    () => undefined,
-  );
+  onlyfyRequestQueue = queued.then(() => undefined, () => undefined);
   await queued;
 }
 
@@ -12287,53 +11008,26 @@ async function fetchAtsHtmlBoard(
   board: string,
   deps: MultiSourceFetcherDeps,
 ): Promise<UnifiedVacancy[] | SourceReading> {
-  const validBoard =
-    provider === 'hiringthing'
-      ? /^[a-z0-9][a-z0-9.-]*$/i.test(board)
-      : provider === 'luxoft'
-        ? /^[a-z0-9.-]+\.luxoft\.com$/i.test(board)
-        : /^[a-z0-9][a-z0-9-]*$/i.test(board);
+  const validBoard = provider === 'hiringthing'
+    ? /^[a-z0-9][a-z0-9.-]*$/i.test(board)
+    : provider === 'luxoft'
+      ? /^[a-z0-9.-]+\.luxoft\.com$/i.test(board)
+      : /^[a-z0-9][a-z0-9-]*$/i.test(board);
   if (!validBoard) {
     throw new Error(`${provider}: invalid board slug`);
   }
   const base = new URL(source.targetUrl);
-  if (
-    provider === 'luxoft' &&
-    (base.protocol !== 'https:' ||
-      base.hostname.toLowerCase() !== board.toLowerCase() ||
-      base.pathname !== '/jobs' ||
-      base.searchParams.get('perPage') !== '60')
-  ) {
+  if (provider === 'luxoft' && (base.protocol !== 'https:' || base.hostname.toLowerCase() !== board.toLowerCase() || base.pathname !== '/jobs' || base.searchParams.get('perPage') !== '60')) {
     throw new Error('luxoft: unexpected listing URL');
   }
   const links = new Map<string, AtsHtmlBoardLink>();
   let partial = false;
   let listingHtml = '';
-  const maxPages =
-    provider === 'careerplug' ||
-    provider === 'gohire' ||
-    provider === 'freshteam' ||
-    provider === 'careerspage' ||
-    provider === 'onlyfy' ||
-    provider === 'luxoft'
-      ? 100
-      : provider === 'hrmos'
-        ? 50
-        : 1;
+  const maxPages = provider === 'careerplug' || provider === 'gohire' || provider === 'freshteam' || provider === 'careerspage' || provider === 'onlyfy' || provider === 'luxoft' ? 100 : provider === 'hrmos' ? 50 : 1;
 
   for (let page = 1; page <= maxPages; page += 1) {
     const pageUrl = new URL(source.targetUrl);
-    if (
-      (provider === 'careerplug' ||
-        provider === 'hrmos' ||
-        provider === 'gohire' ||
-        provider === 'freshteam' ||
-        provider === 'careerspage' ||
-        provider === 'onlyfy' ||
-        provider === 'luxoft') &&
-      page > 1
-    )
-      pageUrl.searchParams.set('page', String(page));
+    if ((provider === 'careerplug' || provider === 'hrmos' || provider === 'gohire' || provider === 'freshteam' || provider === 'careerspage' || provider === 'onlyfy' || provider === 'luxoft') && page > 1) pageUrl.searchParams.set('page', String(page));
     let html: string;
     try {
       if (provider === 'gohire') await paceWorkstreamRequest(pageUrl.toString(), deps);
@@ -12360,12 +11054,7 @@ async function fetchAtsHtmlBoard(
       if (page === maxPages) partial = true;
       continue;
     }
-    if (
-      provider === 'freshteam' ||
-      provider === 'careerspage' ||
-      provider === 'onlyfy' ||
-      provider === 'luxoft'
-    ) {
+    if (provider === 'freshteam' || provider === 'careerspage' || provider === 'onlyfy' || provider === 'luxoft') {
       if (pageLinks.length === 0 || links.size === before) break;
       if (page === maxPages) partial = true;
       continue;
@@ -12374,13 +11063,10 @@ async function fetchAtsHtmlBoard(
     if (page === maxPages) partial = true;
   }
 
-  if (provider === 'hiringthing' && !hiringThingListingComplete(listingHtml, new Set(links.keys())))
-    partial = true;
+  if (provider === 'hiringthing' && !hiringThingListingComplete(listingHtml, new Set(links.keys()))) partial = true;
 
   if (provider === 'betterteam' && links.size >= 300) {
-    throw new Error(
-      'betterteam: listing reached the 300-job ceiling without proof of completeness',
-    );
+    throw new Error('betterteam: listing reached the 300-job ceiling without proof of completeness');
   }
 
   const items = [...links.values()];
@@ -12418,13 +11104,8 @@ async function fetchAtsHtmlBoard(
         if (provider === 'gohire') await paceWorkstreamRequest(link.url, deps);
         if (provider === 'onlyfy') await paceOnlyfyRequest(deps);
         const html = await fetchAtsHtmlPage(link.url, deps);
-        const posting =
-          readJsonLdPostings(html)[0] ??
-          (provider === 'odoo'
-            ? readOdooMicrodata(html)
-            : provider === 'catsone'
-              ? readCatsoneDetail(html)
-              : undefined);
+        const posting = readJsonLdPostings(html)[0] ??
+          (provider === 'odoo' ? readOdooMicrodata(html) : provider === 'catsone' ? readCatsoneDetail(html) : undefined);
         if (!posting || !posting.title) {
           detailFailed = true;
           continue;
@@ -12441,8 +11122,7 @@ async function fetchAtsHtmlBoard(
         };
       } catch (error: unknown) {
         detailFailed = true;
-        if (provider === 'gohire' && error instanceof Error && /\b429\b/.test(error.message))
-          stopGohireDetails = true;
+        if (provider === 'gohire' && error instanceof Error && /\b429\b/.test(error.message)) stopGohireDetails = true;
       }
     }
   };
@@ -12505,8 +11185,7 @@ async function fetchAdpMyJobs(
   deps: MultiSourceFetcherDeps,
 ): Promise<UnifiedVacancy[] | SourceReading> {
   if (!/^[a-z0-9._-]+$/i.test(board)) throw new Error('adpmyjobs: invalid career-site slug');
-  const siteUrl =
-    'https://myjobs.adp.com/public/staffing/v1/career-site/' + encodeURIComponent(board);
+  const siteUrl = 'https://myjobs.adp.com/public/staffing/v1/career-site/' + encodeURIComponent(board);
   const siteResult = await fetchJsonPayload({ url: siteUrl }, deps.fetchWithStealth);
   const orgoid = gupyText(objectRecord(siteResult.payload).orgoid);
   if (!orgoid) throw new Error('adpmyjobs: career site returned no orgoid');
@@ -12521,13 +11200,10 @@ async function fetchAdpMyJobs(
   for (let page = 0; page < 100; page += 1) {
     const skip = page * pageSize;
     try {
-      const result = await fetchJsonPayload(
-        {
-          url: listingUrl + '?%24top=' + pageSize + '&%24skip=' + skip,
-          headers: { orgoid },
-        },
-        deps.fetchWithStealth,
-      );
+      const result = await fetchJsonPayload({
+        url: listingUrl + '?%24top=' + pageSize + '&%24skip=' + skip,
+        headers: { orgoid },
+      }, deps.fetchWithStealth);
       observedAt = result.observedAt;
       const response = objectRecord(result.payload);
       const rows = Array.isArray(response.jobRequisitions) ? response.jobRequisitions : [];
@@ -12559,8 +11235,7 @@ async function fetchAdpMyJobs(
       const posting = objectRecord(postings[index]);
       const id = gupyText(posting.reqId);
       const title = gupyText(posting.jobTitle);
-      const url =
-        'https://myjobs.adp.com/' + encodeURIComponent(board) + '/cx/job/' + encodeURIComponent(id);
+      const url = 'https://myjobs.adp.com/' + encodeURIComponent(board) + '/cx/job/' + encodeURIComponent(id);
       const known = id ? deps.getKnownVacancy?.(source.id + ':' + id) : undefined;
       const knownDescription =
         known?.fullDescription ||
@@ -12580,13 +11255,10 @@ async function fetchAdpMyJobs(
         continue;
       }
       try {
-        const detailResult = await fetchJsonPayload(
-          {
-            url: listingUrl + '/' + encodeURIComponent(id),
-            headers: { orgoid },
-          },
-          deps.fetchWithStealth,
-        );
+        const detailResult = await fetchJsonPayload({
+          url: listingUrl + '/' + encodeURIComponent(id),
+          headers: { orgoid },
+        }, deps.fetchWithStealth);
         const detailRows = objectRecord(detailResult.payload).jobRequisitions;
         const detail = Array.isArray(detailRows) ? objectRecord(detailRows[0]) : {};
         const description = gupyText(detail.jobDescription) || gupyText(posting.jobDescription);
@@ -12601,12 +11273,7 @@ async function fetchAdpMyJobs(
         };
       } catch {
         detailFailed = true;
-        records[index] = {
-          ...posting,
-          reqId: id,
-          url,
-          jobDescription: gupyText(posting.jobDescription) || title,
-        };
+        records[index] = { ...posting, reqId: id, url, jobDescription: gupyText(posting.jobDescription) || title };
       }
     }
   };
@@ -12626,8 +11293,7 @@ async function fetchAdpBoard(
 ): Promise<UnifiedVacancy[] | SourceReading> {
   const [cid, ccId, ...extra] = board.split(':');
   if (!cid || !ccId || extra.length > 0) throw new Error('adp: board must be cid:ccId');
-  const baseUrl =
-    'https://workforcenow.adp.com/mascsr/default/careercenter/public/events/staffing/v1/job-requisitions';
+  const baseUrl = 'https://workforcenow.adp.com/mascsr/default/careercenter/public/events/staffing/v1/job-requisitions';
   const pageSize = 50;
   const maxPages = 100;
   const postings: unknown[] = [];
@@ -12642,16 +11308,14 @@ async function fetchAdpBoard(
       ccId,
       lang: 'en_US',
       locale: 'en_US',
-      $top: String(pageSize),
-      $skip: String(skip),
+      '$top': String(pageSize),
+      '$skip': String(skip),
     });
     try {
       const result = await fetchJsonPayload({ url: `${baseUrl}?${params.toString()}` });
       observedAt = result.observedAt;
       const response = objectRecord(result.payload);
-      const rows = Array.isArray(response.jobRequisitions)
-        ? (response.jobRequisitions as unknown[])
-        : [];
+      const rows = Array.isArray(response.jobRequisitions) ? response.jobRequisitions as unknown[] : [];
       const meta = objectRecord(response.meta);
       total = Number(meta.totalNumber) || rows.length;
       postings.push(...rows);
@@ -12678,7 +11342,8 @@ async function fetchAdpBoard(
         known?.fullDescription ||
         (known?.description && known.description !== known.title ? known.description : '');
       const [boardCid, boardCcId] = board.split(':');
-      const jobUrl = `https://workforcenow.adp.com/mascsr/default/mdf/recruitment/recruitment.html?cid=${encodeURIComponent(boardCid ?? '')}&ccId=${encodeURIComponent(boardCcId ?? '')}&jobId=${encodeURIComponent(id)}&lang=en_US`;
+      const jobUrl =
+        `https://workforcenow.adp.com/mascsr/default/mdf/recruitment/recruitment.html?cid=${encodeURIComponent(boardCid ?? '')}&ccId=${encodeURIComponent(boardCcId ?? '')}&jobId=${encodeURIComponent(id)}&lang=en_US`;
       if (known && knownDescription) {
         enriched[index] = {
           ...posting,
@@ -12761,9 +11426,7 @@ async function fetchUkgBoard(
       });
       observedAt = result.observedAt;
       const response = objectRecord(result.payload);
-      const rows = Array.isArray(response.opportunities)
-        ? (response.opportunities as unknown[])
-        : [];
+      const rows = Array.isArray(response.opportunities) ? response.opportunities as unknown[] : [];
       total = Number(response.totalCount) || rows.length;
       postings.push(...rows);
       if (rows.length === 0) break;
@@ -12883,9 +11546,7 @@ async function fetchUkgReadyBoard(
       const result = await fetchJsonPayload({ url });
       observedAt = result.observedAt;
       const response = objectRecord(result.payload);
-      const rows = Array.isArray(response.job_requisitions)
-        ? (response.job_requisitions as unknown[])
-        : [];
+      const rows = Array.isArray(response.job_requisitions) ? response.job_requisitions as unknown[] : [];
       const paging = objectRecord(response._paging);
       total = Number(paging.total) || rows.length;
       postings.push(...rows);
@@ -12932,9 +11593,10 @@ async function fetchUkgReadyBoard(
         const detailUrl = `${baseUrl}/${encodeURIComponent(id)}`;
         const result = await fetchJsonPayload({ url: detailUrl });
         const detail = objectRecord(result.payload);
-        const description = [gupyText(detail.job_description), gupyText(detail.job_requirement)]
-          .filter(Boolean)
-          .join('\n\n');
+        const description = [
+          gupyText(detail.job_description),
+          gupyText(detail.job_requirement),
+        ].filter(Boolean).join('\n\n');
         enriched[index] = {
           ...posting,
           url: jobUrl,
@@ -13002,6 +11664,7 @@ function factorialDescription(html: string): string {
   return '';
 }
 
+
 function gustoHtmlText(value: string): string {
   return decodeZohoHtml(value.replace(/<[^>]*>/g, ' '))
     .replace(/&nbsp;/gi, ' ')
@@ -13028,19 +11691,14 @@ function gustoDescription(html: string): string {
     if (gustoHtmlText(match[2] ?? '').toLowerCase() !== 'description') continue;
     const index = match.index ?? 0;
     const tail = html.slice(index + match[0].length);
-    const rich = /<div\b(?=[^>]*\bclass=["'][^"']*\brich-text-container\b[^"']*["'])[^>]*>/i.exec(
-      tail,
-    );
+    const rich = /<div\b(?=[^>]*\bclass=["'][^"']*\brich-text-container\b[^"']*["'])[^>]*>/i.exec(tail);
     if (rich) description = elementInnerHtml(tail, 'div', rich)?.content ?? '';
     break;
   }
   return [summary, description].filter(Boolean).join('\n');
 }
 
-function gustoListingCards(
-  html: string,
-  pageUrl: URL,
-): {
+function gustoListingCards(html: string, pageUrl: URL): {
   id: string;
   url: string;
   title: string;
@@ -13064,22 +11722,14 @@ function gustoListingCards(
       continue;
     }
     if (url.hostname.toLowerCase() !== 'jobs.gusto.com') continue;
-    const id =
-      /\/postings\/[^/]+-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\/|$)/i.exec(
-        url.pathname,
-      )?.[1];
+    const id = /\/postings\/[^/]+-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\/|$)/i.exec(url.pathname)?.[1];
     if (!id || seen.has(id)) continue;
     seen.add(id);
     const card = match[2] ?? '';
     const title = gustoHtmlText(/<h3\b[^>]*>([\s\S]*?)<\/h3>/i.exec(card)?.[1] ?? '');
-    const paragraphs = [...card.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)].map((item) =>
-      gustoHtmlText(item[1] ?? ''),
-    );
+    const paragraphs = [...card.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)].map((item) => gustoHtmlText(item[1] ?? ''));
     const meta = paragraphs[1] ?? '';
-    const parts = meta
-      .split('·')
-      .map((part) => part.trim())
-      .filter(Boolean);
+    const parts = meta.split('·').map((part) => part.trim()).filter(Boolean);
     cards.push({
       id,
       url: url.toString(),
@@ -13090,6 +11740,7 @@ function gustoListingCards(
   }
   return cards;
 }
+
 
 function paycorPostingLinks(html: string, board: string): { id: string; url: string }[] {
   const links = new Map<string, { id: string; url: string }>();
@@ -13105,8 +11756,7 @@ function paycorPostingLinks(html: string, board: string): { id: string; url: str
     if (
       url.hostname.toLowerCase() !== base.hostname ||
       !url.pathname.toLowerCase().endsWith('/jobintroduction.action')
-    )
-      continue;
+    ) continue;
     const clientId = url.searchParams.get('clientId') ?? '';
     const id = url.searchParams.get('id') ?? '';
     if (!id || clientId.toLowerCase() !== board.toLowerCase() || links.has(id)) continue;
@@ -13130,6 +11780,7 @@ function paycorFieldValue(html: string, id: string): string {
   const withoutLabel = inner.replace(/^\s*<b\b[^>]*>[\s\S]*?:<\/b>\s*(?:&nbsp;|&#160;)?/i, '');
   return gustoHtmlText(withoutLabel);
 }
+
 
 function taleoSearchBody(page: number): Record<string, unknown> {
   return {
@@ -13157,6 +11808,7 @@ function taleoDescriptionFromHtml(html: string): string {
   }
 }
 
+
 const paceWorkstreamRequest = createPlatformPacer();
 
 let recruiterflowNextRequestAt = 0;
@@ -13170,10 +11822,7 @@ async function paceRecruiterflowRequest(deps: MultiSourceFetcherDeps): Promise<v
     if (delay > 0) await sleep(delay);
     recruiterflowNextRequestAt = now() + 1_000;
   });
-  recruiterflowRequestQueue = queued.then(
-    () => undefined,
-    () => undefined,
-  );
+  recruiterflowRequestQueue = queued.then(() => undefined, () => undefined);
   await queued;
 }
 
@@ -13188,10 +11837,7 @@ async function paceCovetoRequest(deps: MultiSourceFetcherDeps): Promise<void> {
     if (delay > 0) await sleep(delay);
     covetoNextRequestAt = now() + 1_000;
   });
-  covetoRequestQueue = queued.then(
-    () => undefined,
-    () => undefined,
-  );
+  covetoRequestQueue = queued.then(() => undefined, () => undefined);
   await queued;
 }
 
@@ -13205,13 +11851,7 @@ function workstreamListingCards(
   base: URL,
   board: string,
 ): { id: string; url: string; title: string; location: string; employmentType: string }[] {
-  const cards: {
-    id: string;
-    url: string;
-    title: string;
-    location: string;
-    employmentType: string;
-  }[] = [];
+  const cards: { id: string; url: string; title: string; location: string; employmentType: string }[] = [];
   const seen = new Set<string>();
   const anchors = /<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
   for (const match of html.matchAll(anchors)) {
@@ -13227,25 +11867,16 @@ function workstreamListingCards(
       parts.length !== 5 ||
       parts[0]?.toLowerCase() !== 'j' ||
       parts[1]?.toLowerCase() !== board.toLowerCase()
-    )
-      continue;
+    ) continue;
     const id = /-([0-9a-f]{8})$/i.exec(parts[4] ?? '')?.[1];
     if (!id || seen.has(id)) continue;
     seen.add(id);
     const card = match[2] ?? '';
     const title = gustoHtmlText(/<h3\b[^>]*>([\s\S]*?)<\/h3>/i.exec(card)?.[1] ?? card);
-    const addressOpen =
-      /<([a-z][a-z0-9:-]*)\b(?=[^>]*\bclass=["'][^"']*\bposition-address\b[^"']*["'])[^>]*>/i.exec(
-        card,
-      );
-    const location = addressOpen?.[1]
-      ? gustoHtmlText(elementInnerHtml(card, addressOpen[1], addressOpen)?.content ?? '')
-      : '';
-    const tags = [
-      ...card.matchAll(
-        /<span\b(?=[^>]*\bclass=["'][^"']*\btag\b[^"']*["'])[^>]*>([\s\S]*?)<\/span>/gi,
-      ),
-    ].map((item) => gustoHtmlText(item[1] ?? ''));
+    const addressOpen = /<([a-z][a-z0-9:-]*)\b(?=[^>]*\bclass=["'][^"']*\bposition-address\b[^"']*["'])[^>]*>/i.exec(card);
+    const location = addressOpen?.[1] ? gustoHtmlText(elementInnerHtml(card, addressOpen[1], addressOpen)?.content ?? '') : '';
+    const tags = [...card.matchAll(/<span\b(?=[^>]*\bclass=["'][^"']*\btag\b[^"']*["'])[^>]*>([\s\S]*?)<\/span>/gi)]
+      .map((item) => gustoHtmlText(item[1] ?? ''));
     url.search = '';
     url.hash = '';
     cards.push({
@@ -13260,12 +11891,10 @@ function workstreamListingCards(
 }
 
 function workstreamDescription(html: string): string {
-  const opening =
-    /<([a-z][a-z0-9:-]*)\b(?=[^>]*\bclass=["'][^"']*\bposition-rich-text-content\b[^"']*["'])[^>]*>/i.exec(
-      html,
-    );
-  return opening?.[1] ? (elementInnerHtml(html, opening[1], opening)?.content ?? '') : '';
+  const opening = /<([a-z][a-z0-9:-]*)\b(?=[^>]*\bclass=["'][^"']*\bposition-rich-text-content\b[^"']*["'])[^>]*>/i.exec(html);
+  return opening?.[1] ? elementInnerHtml(html, opening[1], opening)?.content ?? '' : '';
 }
+
 
 function applitrackWritten(body: string): { markup: string; complete: boolean } {
   const call = "document.write('";
@@ -13304,8 +11933,7 @@ async function fetchApplitrackPage(url: string): Promise<string> {
     return new TextDecoder('windows-1252').decode(await response.arrayBuffer());
   });
   const result = applitrackWritten(body);
-  if (!result.complete)
-    throw new Error('applitrack: Output.asp document.write payload was truncated');
+  if (!result.complete) throw new Error('applitrack: Output.asp document.write payload was truncated');
   return result.markup;
 }
 
@@ -13339,25 +11967,13 @@ function applitrackBlock(markup: string, id: string): string {
 function applitrackField(block: string, label: string): string {
   const labels = /<span\b(?=[^>]*\bclass=["'][^"']*\blabel\b[^"']*["'])[^>]*>([\s\S]*?)<\/span>/gi;
   for (const match of block.matchAll(labels)) {
-    if (
-      gustoHtmlText(match[1] ?? '')
-        .replace(/:\s*$/, '')
-        .trim()
-        .toLowerCase() !== label.toLowerCase()
-    )
-      continue;
+    if (gustoHtmlText(match[1] ?? '').replace(/:\s*$/, '').trim().toLowerCase() !== label.toLowerCase()) continue;
     const start = match.index ?? 0;
     const before = block.slice(0, start);
     const listStart = before.lastIndexOf('<li');
     const listEnd = block.indexOf('</li>', start);
-    const row =
-      listStart >= 0 && listEnd >= 0
-        ? block.slice(listStart, listEnd + 5)
-        : block.slice(start + match[0].length);
-    const value =
-      /<span\b(?=[^>]*\bclass=["'][^"']*\bnormal\b[^"']*["'])[^>]*>([\s\S]*?)<\/span>/i.exec(
-        row,
-      )?.[1];
+    const row = listStart >= 0 && listEnd >= 0 ? block.slice(listStart, listEnd + 5) : block.slice(start + match[0].length);
+    const value = /<span\b(?=[^>]*\bclass=["'][^"']*\bnormal\b[^"']*["'])[^>]*>([\s\S]*?)<\/span>/i.exec(row)?.[1];
     return gustoHtmlText(value ?? '');
   }
   return '';
@@ -13422,9 +12038,7 @@ async function fetchKekaBoard(
   board: string,
 ): Promise<UnifiedVacancy[]> {
   if (!/^[a-z0-9][a-z0-9-]*$/i.test(board)) throw new Error('keka: invalid tenant slug');
-  const result = await fetchJsonPayload({
-    url: source.targetUrl || `https://${board}.keka.com/careers/api/jobs/default/active`,
-  });
+  const result = await fetchJsonPayload({ url: source.targetUrl || `https://${board}.keka.com/careers/api/jobs/default/active` });
   return normalizeJsonSource(source.id, result.payload, {
     observedAt: result.observedAt,
     sourceName: source.name,
@@ -13437,10 +12051,8 @@ async function fetchCornerstoneBoard(
   board: string,
   deps: MultiSourceFetcherDeps,
 ): Promise<UnifiedVacancy[] | SourceReading> {
-  if (!/^[a-z0-9][a-z0-9-]*$/i.test(board))
-    throw new Error('cornerstone: board must be a tenant slug');
-  const homeUrl =
-    'https://' + board + '.csod.com/ux/ats/careersite/1/home?c=' + encodeURIComponent(board);
+  if (!/^[a-z0-9][a-z0-9-]*$/i.test(board)) throw new Error('cornerstone: board must be a tenant slug');
+  const homeUrl = 'https://' + board + '.csod.com/ux/ats/careersite/1/home?c=' + encodeURIComponent(board);
   const home = await fetchAtsHtmlPage(homeUrl, deps);
   const cloud = /"endpoints"\s*:\s*\{[^}]*"cloud"\s*:\s*"(https?:\/\/[^"]+)"/i.exec(home)?.[1];
   const token = /"token"\s*:\s*"(eyJ[^"]+)"/i.exec(home)?.[1];
@@ -13458,29 +12070,26 @@ async function fetchCornerstoneBoard(
       if (pageNumber > 1 || site > 1) await (deps.sleep ?? defaultSleep)(100);
       let result: { payload: unknown; observedAt: string };
       try {
-        result = await fetchJsonPayload(
-          {
-            url: apiUrl,
-            method: 'POST',
-            headers: { Authorization: 'Bearer ' + token },
-            body: {
-              careerSiteId: site,
-              careerSitePageId: site,
-              pageNumber,
-              pageSize: 100,
-              cultureId,
-              cultureName,
-              searchText: '',
-              states: [],
-              countryCodes: [],
-              cities: [],
-              customFieldCheckboxKeys: [],
-              customFieldDropdowns: [],
-              customFieldRadios: [],
-            },
+        result = await fetchJsonPayload({
+          url: apiUrl,
+          method: 'POST',
+          headers: { Authorization: 'Bearer ' + token },
+          body: {
+            careerSiteId: site,
+            careerSitePageId: site,
+            pageNumber,
+            pageSize: 100,
+            cultureId,
+            cultureName,
+            searchText: '',
+            states: [],
+            countryCodes: [],
+            cities: [],
+            customFieldCheckboxKeys: [],
+            customFieldDropdowns: [],
+            customFieldRadios: [],
           },
-          deps.fetchWithStealth,
-        );
+        }, deps.fetchWithStealth);
       } catch (error: unknown) {
         if (site === 1 && pageNumber === 1) throw error;
         partial = true;
@@ -13506,30 +12115,16 @@ async function fetchCornerstoneBoard(
     const id = gupyText(job.requisitionId);
     const site = gupyText(job.careerSiteId) || '1';
     const locations = Array.isArray(job.locations) ? job.locations : [];
-    const location = [
-      ...new Set(
-        locations
-          .map((value) => {
-            const place = objectRecord(value);
-            return [gupyText(place.city), gupyText(place.country)].filter(Boolean).join(', ');
-          })
-          .filter(Boolean),
-      ),
-    ].join('; ');
+    const location = [...new Set(locations.map((value) => {
+      const place = objectRecord(value);
+      return [gupyText(place.city), gupyText(place.country)].filter(Boolean).join(', ');
+    }).filter(Boolean))].join('; ');
     return {
       externalId: id,
       title: gupyText(job.displayJobTitle),
       location,
       description: gupyText(job.externalDescription) || gupyText(job.displayJobTitle),
-      url:
-        'https://' +
-        board +
-        '.csod.com/ux/ats/careersite/' +
-        site +
-        '/home/requisition/' +
-        encodeURIComponent(id) +
-        '?c=' +
-        encodeURIComponent(board),
+      url: 'https://' + board + '.csod.com/ux/ats/careersite/' + site + '/home/requisition/' + encodeURIComponent(id) + '?c=' + encodeURIComponent(board),
       postingEffectiveDate: gupyText(job.postingEffectiveDate),
     };
   });
@@ -13547,16 +12142,13 @@ async function fetchApplitrackBoard(
   deps: MultiSourceFetcherDeps,
 ): Promise<UnifiedVacancy[] | SourceReading> {
   if (!/^[a-z0-9_-]+$/i.test(board)) throw new Error('applitrack: invalid tenant slug');
-  const directory =
-    'https://www.applitrack.com/' + encodeURIComponent(board) + '/onlineapp/jobpostings/';
+  const directory = 'https://www.applitrack.com/' + encodeURIComponent(board) + '/onlineapp/jobpostings/';
   const listingUrl = directory + 'Output.asp?AppliTrackLayoutMode=condensed&all=1';
   const markup = await fetchApplitrackPage(listingUrl);
   const postings = applitrackListing(markup);
   const records: unknown[] = new Array(postings.length);
   let cursor = 0;
-  let partial =
-    postings.length === 0 &&
-    !/no (?:current )?(?:job postings|vacancies|positions)/i.test(gustoHtmlText(markup));
+  let partial = postings.length === 0 && !/no (?:current )?(?:job postings|vacancies|positions)/i.test(gustoHtmlText(markup));
   const detailWorker = async () => {
     while (cursor < postings.length) {
       const index = cursor++;
@@ -13578,9 +12170,7 @@ async function fetchApplitrackBoard(
         continue;
       }
       try {
-        const detailMarkup = await fetchApplitrackPage(
-          directory + 'Output.asp?AppliTrackJobId=' + encodeURIComponent(posting.id),
-        );
+        const detailMarkup = await fetchApplitrackPage(directory + 'Output.asp?AppliTrackJobId=' + encodeURIComponent(posting.id));
         const block = applitrackBlock(detailMarkup, posting.id);
         const description = applitrackDescription(block);
         const location = applitrackField(block, 'Location');
@@ -13596,12 +12186,7 @@ async function fetchApplitrackBoard(
         };
       } catch {
         partial = true;
-        records[index] = {
-          externalId: posting.id,
-          title: posting.title,
-          description: posting.title,
-          url,
-        };
+        records[index] = { externalId: posting.id, title: posting.title, description: posting.title, url };
       }
     }
   };
@@ -13626,15 +12211,12 @@ function pandapeCards(html: string, base: URL): { id: string; url: string; title
     if (!href || opening.index === undefined) continue;
     const end = html.indexOf('</a>', opening.index + tag.length);
     if (end < 0) continue;
-    const id = /^\/Detail\/(\d+)\/?$/i.exec(
-      new URL(href.replace(/&amp;/g, '&'), base).pathname,
-    )?.[1];
+    const id = /^\/Detail\/(\d+)\/?$/i.exec(new URL(href.replace(/&amp;/g, '&'), base).pathname)?.[1];
     if (!id || seen.has(id)) continue;
     seen.add(id);
     const card = html.slice(opening.index + tag.length, end);
     const title = gustoHtmlText(/<h3\b[^>]*>([\s\S]*?)<\/h3>/i.exec(card)?.[1] ?? '');
-    if (title)
-      cards.push({ id, url: new URL('/Detail/' + encodeURIComponent(id), base).toString(), title });
+    if (title) cards.push({ id, url: new URL('/Detail/' + encodeURIComponent(id), base).toString(), title });
   }
   return cards;
 }
@@ -13671,24 +12253,18 @@ async function fetchPandapeBoard(
       return objectRecord(JSON.parse(await readAtsBody(response)));
     });
     const subtotal = Number(result.subtotal);
-    if (
-      !Number.isFinite(subtotal) ||
-      typeof result.isLast !== 'boolean' ||
-      typeof result.view !== 'string'
-    ) {
+    if (!Number.isFinite(subtotal) || typeof result.isLast !== 'boolean' || typeof result.view !== 'string') {
       throw new Error('pandape: listing page omitted completeness fields');
     }
     if (total < 0) {
       total = subtotal;
-      if (total > 10_000)
-        throw new Error('pandape: listing exceeds the public 10,000-vacancy window');
+      if (total > 10_000) throw new Error('pandape: listing exceeds the public 10,000-vacancy window');
     }
     const pageCards = pandapeCards(result.view, base);
     for (const card of pageCards) if (!cards.has(card.id)) cards.set(card.id, card);
     last = result.isLast;
     if (last) {
-      if (cards.size < total)
-        throw new Error('pandape: final listing is shorter than its stated subtotal');
+      if (cards.size < total) throw new Error('pandape: final listing is shorter than its stated subtotal');
       break;
     }
     if (pageCards.length === 0) throw new Error('pandape: listing page was empty before isLast');
@@ -13730,15 +12306,11 @@ async function fetchPandapeBoard(
         let description = posting?.description || '';
         if (!description) {
           const container = paycorElementInner(html, 'description');
-          const rich = /<div\b(?=[^>]*\bclass=["'][^"']*\border-1\b[^"']*["'])[^>]*>/i.exec(
-            container,
-          );
-          description = rich ? (elementInnerHtml(container, 'div', rich)?.content ?? '') : '';
+          const rich = /<div\b(?=[^>]*\bclass=["'][^"']*\border-1\b[^"']*["'])[^>]*>/i.exec(container);
+          description = rich ? elementInnerHtml(container, 'div', rich)?.content ?? '' : '';
         }
         if (!description) partial = true;
-        const idInput = /<input\b[^>]*id=["']HdnIdVacancy["'][^>]*value=["']([^"']+)["']/i.exec(
-          html,
-        )?.[1];
+        const idInput = /<input\b[^>]*id=["']HdnIdVacancy["'][^>]*value=["']([^"']+)["']/i.exec(html)?.[1];
         if (provider === 'pandape' && idInput && idInput !== card.id) {
           partial = true;
           continue;
@@ -13777,10 +12349,8 @@ async function fetchJobAppNetworkBoard(
   deps: MultiSourceFetcherDeps,
 ): Promise<UnifiedVacancy[] | SourceReading> {
   const clientId = Number(board);
-  if (!Number.isInteger(clientId) || clientId <= 0)
-    throw new Error('jobappnetwork: board must be a positive numeric client id');
-  const url =
-    'https://prod-kong.internal.talentreef.com/apply/proxy-es/search-en-us/posting/_search';
+  if (!Number.isInteger(clientId) || clientId <= 0) throw new Error('jobappnetwork: board must be a positive numeric client id');
+  const url = 'https://prod-kong.internal.talentreef.com/apply/proxy-es/search-en-us/posting/_search';
   const pageSize = 100;
   const postings = new Map<string, unknown>();
   let total = Number.POSITIVE_INFINITY;
@@ -13789,28 +12359,27 @@ async function fetchJobAppNetworkBoard(
 
   for (let from = 0, page = 0; page < 500 && from < total; from += pageSize, page += 1) {
     try {
-      const result = await fetchJsonPayload(
-        {
-          url,
-          method: 'POST',
-          body: {
-            query: {
-              bool: {
-                filter: [{ term: { clientId } }, { term: { internalOrExternal: 'externalOnly' } }],
-              },
+      const result = await fetchJsonPayload({
+        url,
+        method: 'POST',
+        body: {
+          query: {
+            bool: {
+              filter: [
+                { term: { clientId } },
+                { term: { internalOrExternal: 'externalOnly' } },
+              ],
             },
-            from,
-            size: pageSize,
           },
+          from,
+          size: pageSize,
         },
-        deps.fetchWithStealth,
-      );
+      }, deps.fetchWithStealth);
       observedAt = result.observedAt;
       const hits = objectRecord(objectRecord(result.payload).hits);
       const rows = Array.isArray(hits.hits) ? hits.hits : [];
       const totalValue = hits.total;
-      const reportedTotal =
-        typeof totalValue === 'number' ? totalValue : Number(objectRecord(totalValue).value);
+      const reportedTotal = typeof totalValue === 'number' ? totalValue : Number(objectRecord(totalValue).value);
       if (Number.isFinite(reportedTotal)) total = reportedTotal;
       if (rows.length === 0) break;
       for (const row of rows) {
@@ -13860,10 +12429,7 @@ async function fetchSoftgardenBoard(
   } catch {
     // Some tenants publish the legacy HTML board instead of the JSON DataFeed.
   }
-  const fallbackSource = {
-    ...source,
-    targetUrl: `https://${encodeURIComponent(board)}.softgarden.io/`,
-  };
+  const fallbackSource = { ...source, targetUrl: `https://${encodeURIComponent(board)}.softgarden.io/` };
   const fallback = await fetchAtsHtmlBoard(fallbackSource, 'softgarden', board, deps);
   return Array.isArray(fallback)
     ? { vacancies: fallback, partial: true }
@@ -13875,8 +12441,7 @@ async function fetchWorkstreamBoard(
   board: string,
   deps: MultiSourceFetcherDeps,
 ): Promise<UnifiedVacancy[] | SourceReading> {
-  if (!/^[0-9a-f]{8}$/i.test(board))
-    throw new Error('workstream: board must be an 8-character employer id');
+  if (!/^[0-9a-f]{8}$/i.test(board)) throw new Error('workstream: board must be an 8-character employer id');
   const askedUrl = source.targetUrl;
   const firstHtml = await fetchWorkstreamHtml(askedUrl, deps);
   const searchBaseValue = /var\s+searchBaseUrl\s*=\s*['"]([^'"]+)['"]/i.exec(firstHtml)?.[1];
@@ -13891,13 +12456,9 @@ async function fetchWorkstreamBoard(
   }
 
   const totalPagesValue = Number(/var\s+totalPages\s*=\s*(\d+)/i.exec(listingBaseHtml)?.[1]);
-  const statedPages =
-    Number.isInteger(totalPagesValue) && totalPagesValue > 0 && totalPagesValue <= 200;
+  const statedPages = Number.isInteger(totalPagesValue) && totalPagesValue > 0 && totalPagesValue <= 200;
   const maxPages = statedPages ? totalPagesValue : 200;
-  const postings = new Map<
-    string,
-    { id: string; url: string; title: string; location: string; employmentType: string }
-  >();
+  const postings = new Map<string, { id: string; url: string; title: string; location: string; employmentType: string }>();
   let complete = false;
   for (let page = 1; page <= maxPages; page += 1) {
     let html: string;
@@ -13915,8 +12476,7 @@ async function fetchWorkstreamBoard(
     }
     if (statedPages && page === maxPages) complete = true;
   }
-  if (!complete)
-    throw new Error('workstream: listing reached the 200-page ceiling before proving completion');
+  if (!complete) throw new Error('workstream: listing reached the 200-page ceiling before proving completion');
 
   const cards = [...postings.values()];
   const records: unknown[] = new Array(cards.length);
@@ -13960,10 +12520,7 @@ async function fetchWorkstreamBoard(
           title: card.title,
           location: card.location,
           employmentType: card.employmentType,
-          description: description
-            ? description +
-              (card.employmentType ? '<p>Schedule: ' + card.employmentType + '</p>' : '')
-            : card.title,
+          description: description ? description + (card.employmentType ? '<p>Schedule: ' + card.employmentType + '</p>' : '') : card.title,
           url: card.url,
         };
       } catch {
@@ -13999,14 +12556,10 @@ async function fetchHrmdirectBoard(
   const siteId = /data-site-id=["']([^"']+)["']/i.exec(careersHtml)?.[1];
   if (!siteId) throw new Error('hrmdirect: career page did not expose a site id');
 
-  const endpoint =
-    'https://careers-api.clearcompany.com/v1/' +
-    encodeURIComponent(siteId) +
-    '?pageIndex=0&pageSize=20000';
+  const endpoint = 'https://careers-api.clearcompany.com/v1/' + encodeURIComponent(siteId) + '?pageIndex=0&pageSize=20000';
   const result = await fetchJsonPayload({ url: endpoint }, deps.fetchWithStealth);
   const payload = objectRecord(result.payload);
-  if (!Array.isArray(payload.results))
-    throw new Error('hrmdirect: API response did not contain results');
+  if (!Array.isArray(payload.results)) throw new Error('hrmdirect: API response did not contain results');
   const rows = payload.results;
   const total = Number(payload.totalCount);
   if (!Number.isFinite(total) || rows.length < total) {
@@ -14018,17 +12571,10 @@ async function fetchHrmdirectBoard(
     return {
       ...job,
       externalId: id,
-      url:
-        'https://apply.clearcompany.com/' +
-        encodeURIComponent(board) +
-        '?jobId=' +
-        encodeURIComponent(id),
+      url: 'https://apply.clearcompany.com/' + encodeURIComponent(board) + '?jobId=' + encodeURIComponent(id),
     };
   });
-  const invalid = records.some(
-    (item) =>
-      !gupyText(objectRecord(item).externalId) || !gupyText(objectRecord(item).positionTitle),
-  );
+  const invalid = records.some((item) => !gupyText(objectRecord(item).externalId) || !gupyText(objectRecord(item).positionTitle));
   const vacancies = normalizeJsonSource(source.id, records, {
     observedAt: result.observedAt,
     sourceName: source.name,
@@ -14177,20 +12723,19 @@ async function fetchPhenomBoard(
       const jobUrl = 'https://' + board + '/widgets';
       try {
         await pause(150);
-        const result = await fetchJsonPayload(
-          {
-            url: jobUrl,
-            method: 'POST',
-            body: {
-              deviceType: 'desktop',
-              ddoKey: 'jobDetail',
-              pageName: 'job-details',
-              jobSeqNo: id,
-            },
+        const result = await fetchJsonPayload({
+          url: jobUrl,
+          method: 'POST',
+          body: {
+            deviceType: 'desktop',
+            ddoKey: 'jobDetail',
+            pageName: 'job-details',
+            jobSeqNo: id,
           },
-          deps.fetchWithStealth,
+        }, deps.fetchWithStealth);
+        const job = objectRecord(
+          objectRecord(objectRecord(result.payload).jobDetail).data,
         );
-        const job = objectRecord(objectRecord(objectRecord(result.payload).jobDetail).data);
         const detail = objectRecord(job.job);
         const description = gupyText(detail.description);
         if (!description) detailFailed = true;
@@ -14227,16 +12772,7 @@ async function fetchPhenomBoard(
 function phenomJobUrl(board: string, locale: string, id: string): string {
   const [language, country] = locale.split('_');
   if (language && country) {
-    return (
-      'https://' +
-      board +
-      '/' +
-      country.toLowerCase() +
-      '/' +
-      language.toLowerCase() +
-      '/job/' +
-      encodeURIComponent(id)
-    );
+    return 'https://' + board + '/' + country.toLowerCase() + '/' + language.toLowerCase() + '/job/' + encodeURIComponent(id);
   }
   return 'https://' + board + '/job/' + encodeURIComponent(id);
 }
@@ -14256,8 +12792,7 @@ async function fetchTaleoBoard(
   ) {
     throw new Error('taleo: board must be host/section on a public taleo.net host');
   }
-  const sectionUrl =
-    'https://' + host + '/careersection/' + encodeURIComponent(section) + '/jobsearch.ftl?lang=en';
+  const sectionUrl = 'https://' + host + '/careersection/' + encodeURIComponent(section) + '/jobsearch.ftl?lang=en';
   const bootstrap = await withRequestTimeout(LARGE_BOARD_TIMEOUT_MS, async (signal) => {
     const response = await fetch(sectionUrl, {
       headers: { ...FETCH_HEADERS, Accept: 'text/html,application/xhtml+xml' },
@@ -14274,11 +12809,7 @@ async function fetchTaleoBoard(
     if (!portal) throw new Error('taleo: public careersection did not expose portalNo');
     return { cookie, portal, headers: taleoColumnHeaders(html) };
   });
-  const searchUrl =
-    'https://' +
-    host +
-    '/careersection/rest/jobboard/searchjobs?lang=en&portal=' +
-    encodeURIComponent(bootstrap.portal);
+  const searchUrl = 'https://' + host + '/careersection/rest/jobboard/searchjobs?lang=en&portal=' + encodeURIComponent(bootstrap.portal);
   const postings: unknown[] = [];
   let reachedEnd = false;
   for (let page = 1; page <= 200; page += 1) {
@@ -14321,16 +12852,13 @@ async function fetchTaleoBoard(
       const index = cursor++;
       const posting = objectRecord(postings[index]);
       const id = gupyText(posting.contestNo);
-      const columns = Array.isArray(posting.column)
-        ? posting.column.map((value) => gupyText(value))
-        : [];
+      const columns = Array.isArray(posting.column) ? posting.column.map((value) => gupyText(value)) : [];
       const title = columns[0] ?? '';
       const locationParts: string[] = [];
       if (Array.isArray(posting.locationsColumns)) {
         for (const rawIndex of posting.locationsColumns) {
           const columnIndex = Number(rawIndex);
-          if (!Number.isInteger(columnIndex) || columnIndex < 0 || columnIndex >= columns.length)
-            continue;
+          if (!Number.isInteger(columnIndex) || columnIndex < 0 || columnIndex >= columns.length) continue;
           const cell = columns[columnIndex] ?? '';
           try {
             const values: unknown = JSON.parse(cell);
@@ -14343,14 +12871,7 @@ async function fetchTaleoBoard(
       }
       const location = [...new Set(locationParts)].join(', ');
       const postedAt = taleoPostedAt(columns, bootstrap.headers);
-      const detailUrl =
-        'https://' +
-        host +
-        '/careersection/' +
-        encodeURIComponent(section) +
-        '/jobdetail.ftl?job=' +
-        encodeURIComponent(id) +
-        '&lang=en';
+      const detailUrl = 'https://' + host + '/careersection/' + encodeURIComponent(section) + '/jobdetail.ftl?job=' + encodeURIComponent(id) + '&lang=en';
       const known = id ? deps.getKnownVacancy?.(source.id + ':' + id) : undefined;
       const knownDescription =
         known?.fullDescription ||
@@ -14420,10 +12941,8 @@ async function fetchPaycorBoard(
   board: string,
   deps: MultiSourceFetcherDeps,
 ): Promise<UnifiedVacancy[] | SourceReading> {
-  if (!/^[0-9a-f]{32}$/i.test(board))
-    throw new Error('paycor: board must be a 32-character clientId');
-  const listingUrl =
-    'https://recruitingbypaycor.com/career/CareerHome.action?clientId=' + encodeURIComponent(board);
+  if (!/^[0-9a-f]{32}$/i.test(board)) throw new Error('paycor: board must be a 32-character clientId');
+  const listingUrl = 'https://recruitingbypaycor.com/career/CareerHome.action?clientId=' + encodeURIComponent(board);
   const listing = await fetchAtsHtmlPage(source.targetUrl || listingUrl, deps);
   const links = paycorPostingLinks(listing, board);
   let partial = links.length === 0 && /JobIntroduction\.action/i.test(listing);
@@ -14489,10 +13008,7 @@ async function fetchPaycorBoard(
 
 async function fetchGustoHtml(url: string): Promise<string> {
   return withRequestTimeout(LARGE_BOARD_TIMEOUT_MS, async (signal) => {
-    const response = await fetch(url, {
-      signal,
-      headers: { ...FETCH_HEADERS, Accept: 'text/html' },
-    });
+    const response = await fetch(url, { signal, headers: { ...FETCH_HEADERS, Accept: 'text/html' } });
     if (!response.ok) throw unreachableError(response);
     return readBoundedText(response, MAX_ATS_RESPONSE_BYTES);
   });
@@ -14511,21 +13027,13 @@ async function fetchGustoBoard(
   } catch {
     // Use the source ID's stable board identity below.
   }
-  const uuid = /([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(
-    boardSlug,
-  )?.[1];
-  if (
-    !uuid ||
-    !/^[a-z0-9-]+-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(boardSlug)
-  ) {
+  const uuid = /([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(boardSlug)?.[1];
+  if (!uuid || !/^[a-z0-9-]+-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(boardSlug)) {
     throw new Error('gusto: board must include its company slug and UUID');
   }
 
   const baseUrl = 'https://jobs.gusto.com/boards/' + encodeURIComponent(boardSlug);
-  const listings = new Map<
-    string,
-    { id: string; url: string; title: string; location: string; employmentType: string }
-  >();
+  const listings = new Map<string, { id: string; url: string; title: string; location: string; employmentType: string }>();
   let complete = false;
   for (let page = 1; page <= 40; page += 1) {
     const pageUrl = new URL(baseUrl);
@@ -14541,8 +13049,7 @@ async function fetchGustoBoard(
     }
     for (const card of cards) if (!listings.has(card.id)) listings.set(card.id, card);
   }
-  if (!complete)
-    throw new Error('gusto: listing reached the 40-page safety ceiling without an empty page');
+  if (!complete) throw new Error('gusto: listing reached the 40-page safety ceiling without an empty page');
 
   const cards = [...listings.values()];
   const records: unknown[] = new Array(cards.length);
@@ -14606,8 +13113,7 @@ async function fetchFactorialBoard(
   for (const match of html.matchAll(/href\s*=\s*["']([^"']+)["']/gi)) {
     try {
       const url = new URL(decodeZohoHtml(match[1] ?? ''), base);
-      if (url.protocol !== 'https:' || url.hostname.toLowerCase() !== base.hostname.toLowerCase())
-        continue;
+      if (url.protocol !== 'https:' || url.hostname.toLowerCase() !== base.hostname.toLowerCase()) continue;
       if (!url.pathname.includes('/job_posting/')) continue;
       const id = /-([0-9]+)\/?$/.exec(url.pathname)?.[1];
       if (id && !links.has(id)) links.set(id, url.toString());
@@ -14641,9 +13147,7 @@ async function fetchFactorialBoard(
       try {
         const detail = await fetchAtsHtmlPage(url, deps);
         const titleHtml = /<h1\b[^>]*>([\s\S]*?)<\/h1>/i.exec(detail)?.[1] ?? '';
-        const title = decodeZohoHtml(titleHtml.replace(/<[^>]*>/g, ' '))
-          .replace(/\s+/g, ' ')
-          .trim();
+        const title = decodeZohoHtml(titleHtml.replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim();
         const description = factorialDescription(detail);
         if (!title || !description) partial = true;
         records[index] = {
@@ -14737,9 +13241,7 @@ async function fetchZohoBoard(
       }
       try {
         const detail = await fetchAtsHtmlPage(url, deps);
-        const description = /\\x22Job_Description\\x22:\\x22([\s\S]*?)\\x22,\\x22[A-Za-z_]/.exec(
-          detail,
-        )?.[1];
+        const description = /\\x22Job_Description\\x22:\\x22([\s\S]*?)\\x22,\\x22[A-Za-z_]/.exec(detail)?.[1];
         const postedAt = /\\x22Date_Opened\\x22:\\x22([0-9-]+)\\x22/.exec(detail)?.[1];
         if (!description) {
           detailFailed = true;
@@ -14872,13 +13374,7 @@ async function fetchFreehireAtsFamily(
   board: string,
   getKnownVacancy?: MultiSourceFetcherDeps['getKnownVacancy'],
 ): Promise<SourceReading> {
-  const adapter = atsBoardFeed({
-    provider,
-    board,
-    company: source.name,
-    jobs: 0,
-    publicUrl: source.publicUrl,
-  });
+  const adapter = atsBoardFeed({ provider, board, company: source.name, jobs: 0, publicUrl: source.publicUrl });
   const listing = await adapter.list(
     createFeedClient(),
     { observedAt: new Date().toISOString(), sourceName: source.name },
@@ -14898,10 +13394,8 @@ async function fetchJsonApi(
   if (board && (await directoryHostIsPrivate(board.board, source.targetUrl)))
     throw new Error('vacancy_source_host_not_public');
   if (board?.provider === 'gem') return fetchGemBoard(source, board.board, deps.getKnownVacancy);
-  if (board?.provider === 'rippling')
-    return fetchRipplingBoard(source, board.board, deps.getKnownVacancy);
-  if (isIsolvedProvider(board?.provider))
-    return fetchIsolvedBoard(source, board.provider, board.board, deps);
+  if (board?.provider === 'rippling') return fetchRipplingBoard(source, board.board, deps.getKnownVacancy);
+  if (isIsolvedProvider(board?.provider)) return fetchIsolvedBoard(source, board.provider, board.board, deps);
   if (board?.provider === 'mokahr') return fetchMokaHRBoard(source, board.board);
   if (board?.provider === 'avature') return fetchAvatureBoard(source, board.board);
   if (board?.provider === 'cornerstone') return fetchCornerstoneBoard(source, board.board, deps);
@@ -14910,20 +13404,14 @@ async function fetchJsonApi(
   if (board?.provider === 'speedrun') return fetchSpeedrunBoard(source, board.board);
   if (board?.provider === 'seamlesshiring') return fetchSeamlessHiringBoard(source, board.board);
   if (board?.provider === 'recruiter_co_kr') return fetchRecruiterCoKrBoard(source, board.board);
-  if (board?.provider === 'workablemarketplace')
-    return fetchWorkableMarketplaceBoard(source, board.board);
+  if (board?.provider === 'workablemarketplace') return fetchWorkableMarketplaceBoard(source, board.board);
   if (board?.provider === 'paradox') return fetchParadoxBoard(source, board.board, deps);
   if (board?.provider === 'neogov') return fetchNeogovBoard(source, board.board, deps);
   if (board?.provider === 'onlyfy') return fetchAtsHtmlBoard(source, 'onlyfy', board.board, deps);
   if (board?.provider === 'talentclue') return fetchTalentclueBoard(source, board.board, deps);
   if (board?.provider === 'talentstorm') return fetchTalentstormBoard(source, board.board);
   if (board?.provider === 'vention') return fetchVentionBoard(source, board.board);
-  if (board?.provider === 'earcu')
-    return fetchTextAtsBoard(
-      source,
-      source.targetUrl,
-      'application/rss+xml, application/xml, text/xml',
-    );
+  if (board?.provider === 'earcu') return fetchTextAtsBoard(source, source.targetUrl, 'application/rss+xml, application/xml, text/xml');
   if (board?.provider === 'hroffice') return fetchHrofficeBoard(source, board.board, deps);
   if (board?.provider === 'friendwork') return fetchFriendworkBoard(source, board.board);
   if (board?.provider === 'hurma') return fetchHurmaBoard(source, board.board, deps);
@@ -14948,17 +13436,12 @@ async function fetchJsonApi(
   if (board?.provider === 'spark') return fetchSparkBoard(source, board.board);
   if (board?.provider === 'higherme') return fetchHighermeBoard(source, board.board, deps);
   if (board?.provider === 'velorahr') return fetchVelorahrBoard(source, board.board, deps);
-  if (
-    board?.provider === 'compleo' ||
-    board?.provider === 'epam' ||
-    board?.provider === 'wpyoast'
-  ) {
+  if (board?.provider === 'compleo' || board?.provider === 'epam' || board?.provider === 'wpyoast') {
     return fetchSitemapJsonLdBoard(source, board.board);
   }
   if (board?.provider === 'talenthr') return fetchTalentHrBoard(source, board.board, deps);
   if (board?.provider === 'luxoft') return fetchAtsHtmlBoard(source, 'luxoft', board.board, deps);
-  if (board?.provider === 'careerspage')
-    return fetchAtsHtmlBoard(source, 'careerspage', board.board, deps);
+  if (board?.provider === 'careerspage') return fetchAtsHtmlBoard(source, 'careerspage', board.board, deps);
   if (board?.provider === 'hrmanager') return fetchHrmanagerBoard(source, board.board);
   if (board?.provider === 'briefhq') return fetchBriefhqBoard(source, board.board, deps);
   if (board?.provider === 'hiringroom') return fetchHiringroomBoard(source, board.board, deps);
@@ -14972,8 +13455,7 @@ async function fetchJsonApi(
   if (board?.provider === 'darwinbox') return fetchDarwinboxBoard(source, board.board, deps);
   if (board?.provider === 'greythr') return fetchGreytHrBoard(source, board.board);
   if (board?.provider === 'ashbygraphql') return fetchAshbyGraphqlBoard(source, board.board);
-  if (board?.provider === 'viterbit')
-    return fetchAtsHtmlBoard(source, 'viterbit', board.board, deps);
+  if (board?.provider === 'viterbit') return fetchAtsHtmlBoard(source, 'viterbit', board.board, deps);
   if (board?.provider === 'taleobe') return fetchTaleobeBoard(source, board.board);
   if (board?.provider === 'easycruit') return fetchEasycruitBoard(source, board.board);
   if (board?.provider === 'bullhorn') return fetchBullhornBoard(source, board.board);
@@ -15000,8 +13482,7 @@ async function fetchJsonApi(
   if (board?.provider === 'pandape' || board?.provider === 'pandapelatam') {
     return fetchPandapeBoard(source, board.provider, board.board, deps);
   }
-  if (board?.provider === 'jobappnetwork')
-    return fetchJobAppNetworkBoard(source, board.board, deps);
+  if (board?.provider === 'jobappnetwork') return fetchJobAppNetworkBoard(source, board.board, deps);
   if (board?.provider === 'jibe') return fetchJibeBoard(source, board.board, deps);
   if (board?.provider === 'keka') return fetchKekaBoard(source, board.board);
   if (board?.provider === 'applitrack') return fetchApplitrackBoard(source, board.board, deps);
@@ -15010,21 +13491,18 @@ async function fetchJsonApi(
   if (board?.provider === 'hrmdirect') return fetchHrmdirectBoard(source, board.board, deps);
   if (board?.provider === 'phenom') return fetchPhenomBoard(source, board.board, deps);
   if (board?.provider === 'taleo') return fetchTaleoBoard(source, board.board, deps);
-  if (board?.provider === 'recruiterflow')
-    return fetchRecruiterflowBoard(source, board.board, deps);
+  if (board?.provider === 'recruiterflow') return fetchRecruiterflowBoard(source, board.board, deps);
   if (board?.provider === 'gethired') return fetchGetHiredBoard(source, board.board);
   if (board?.provider === 'bizneo') return fetchBizneoBoard(source, board.board, deps);
   if (board?.provider === 'traffit') return fetchTraffitBoard(source, board.board, deps);
   if (board?.provider === 'coveto') return fetchCovetoBoard(source, board.board, deps);
   if (board?.provider === 'eightfold') return fetchEightfoldBoard(source, board.board, deps);
   if (board?.provider === 'feishujobs') return fetchFeishujobsBoard(source, board.board, deps);
-  if (board?.provider === 'digitalrecruiters')
-    return fetchDigitalRecruitersBoard(source, board.board, deps);
+  if (board?.provider === 'digitalrecruiters') return fetchDigitalRecruitersBoard(source, board.board, deps);
   if (board?.provider === 'herp') return fetchHerpBoard(source, board.board);
   if (board?.provider === 'helixjobs') return fetchHelixjobsBoard(source, board.board, deps);
   if (board?.provider === 'rexx') return fetchRexxBoard(source, board.board, deps);
-  if (board?.provider === 'applicantstack')
-    return fetchApplicantStackBoard(source, board.board, deps);
+  if (board?.provider === 'applicantstack') return fetchApplicantStackBoard(source, board.board, deps);
   if (board?.provider === 'talentsoft') return fetchTalentsoftBoard(source, board.board, deps);
   if (board?.provider === 'tenstreet') return fetchTenstreetBoard(source, board.board, deps);
   if (board?.provider === 'hibob') return fetchHibobBoard(source, board.board, deps);
@@ -15080,12 +13558,9 @@ async function fetchJsonApi(
   if (board?.provider === 'comeet') return fetchComeetBoard(source, board.board, deps);
   if (board?.provider === 'zohorecruit') return fetchZohoBoard(source, board.board, deps);
   if (board?.provider === 'adpmyjobs') return fetchAdpMyJobs(source, board.board, deps);
-  if (board?.provider === 'adp')
-    return fetchAdpBoard(source, board.board, deps.getKnownVacancy ?? (() => undefined));
-  if (board?.provider === 'ukg')
-    return fetchUkgBoard(source, board.board, deps.getKnownVacancy ?? (() => undefined), deps);
-  if (board?.provider === 'ukgready')
-    return fetchUkgReadyBoard(source, board.board, deps.getKnownVacancy);
+  if (board?.provider === 'adp') return fetchAdpBoard(source, board.board, deps.getKnownVacancy ?? (() => undefined));
+  if (board?.provider === 'ukg') return fetchUkgBoard(source, board.board, deps.getKnownVacancy ?? (() => undefined), deps);
+  if (board?.provider === 'ukgready') return fetchUkgReadyBoard(source, board.board, deps.getKnownVacancy);
   if (board?.provider === 'pageup') return fetchPageupBoard(source, board.board, deps);
   if (board?.provider === 'manatal') return fetchManatalBoard(source, board.board);
   if (board?.provider === 'gupy') return fetchGupyBoard(source, board.board, deps.getKnownVacancy);
@@ -15097,8 +13572,7 @@ async function fetchJsonApi(
       sourceName: source.name,
     });
   }
-  if (board?.provider === 'trakstar')
-    return fetchTextAtsBoard(source, url, 'application/rss+xml, application/xml, text/xml');
+  if (board?.provider === 'trakstar') return fetchTextAtsBoard(source, url, 'application/rss+xml, application/xml, text/xml');
   const textProvider = board?.provider;
   if (textProvider === 'teamtailor') {
     return readTeamtailorBoard(url, source, {
@@ -15122,9 +13596,7 @@ async function fetchGeekhunterBoard(
   const listUrl = `https://www.geekhunter.com/pt/${encodeURIComponent(board)}/jobs`;
   if (source.targetUrl !== listUrl) throw new Error('geekhunter: unexpected listing URL');
   const listingHtml = await fetchAtsHtmlPage(listUrl, deps);
-  const itemList = /<script\b(?=[^>]*\bid=["']itemList["'])[^>]*>([\s\S]*?)<\/script>/i.exec(
-    listingHtml,
-  )?.[1];
+  const itemList = /<script\b(?=[^>]*\bid=["']itemList["'])[^>]*>([\s\S]*?)<\/script>/i.exec(listingHtml)?.[1];
   if (!itemList) throw new Error('geekhunter: ItemList missing from listing');
   let listing: Record<string, unknown>;
   try {
@@ -15140,12 +13612,7 @@ async function fetchGeekhunterBoard(
     try {
       const url = new URL(rawUrl, listUrl);
       const prefix = `/pt/${encodeURIComponent(board)}/jobs/`;
-      if (
-        url.protocol !== 'https:' ||
-        url.hostname !== 'www.geekhunter.com' ||
-        !url.pathname.startsWith(prefix)
-      )
-        continue;
+      if (url.protocol !== 'https:' || url.hostname !== 'www.geekhunter.com' || !url.pathname.startsWith(prefix)) continue;
       const id = url.pathname.slice(prefix.length).split('/')[0] ?? '';
       if (id) links.set(id, url.toString());
     } catch {
@@ -15193,9 +13660,7 @@ async function fetchGeekhunterBoard(
 }
 
 function mindsightNextData(html: string): Record<string, unknown> | null {
-  const match = /<script\b(?=[^>]*\bid=["']__NEXT_DATA__["'])[^>]*>([\s\S]*?)<\/script>/i.exec(
-    html,
-  );
+  const match = /<script\b(?=[^>]*\bid=["']__NEXT_DATA__["'])[^>]*>([\s\S]*?)<\/script>/i.exec(html);
   if (!match?.[1]) return null;
   try {
     return objectRecord(JSON.parse(match[1]));
@@ -15216,8 +13681,7 @@ async function fetchMindsightBoard(
   const listingData = mindsightNextData(listingHtml);
   if (!listingData) throw new Error('mindsight: __NEXT_DATA__ missing or invalid');
   const listingProps = objectRecord(objectRecord(objectRecord(listingData.props).pageProps));
-  if (!Array.isArray(listingProps.publicJobPostings))
-    throw new Error('mindsight: posting list missing');
+  if (!Array.isArray(listingProps.publicJobPostings)) throw new Error('mindsight: posting list missing');
   const postings = listingProps.publicJobPostings as unknown[];
   const records: unknown[] = new Array(postings.length);
   let cursor = 0;
@@ -15236,39 +13700,24 @@ async function fetchMindsightBoard(
       try {
         const detailHtml = await fetchAtsHtmlPage(url, deps);
         const detailData = mindsightNextData(detailHtml);
-        const detailProps = objectRecord(
-          objectRecord(objectRecord(objectRecord(detailData?.props).pageProps).jobPosting),
-        );
+        const detailProps = objectRecord(objectRecord(objectRecord(objectRecord(detailData?.props).pageProps).jobPosting));
         description = gupyText(detailProps.description);
         if (!description) detailFailed = true;
       } catch {
         detailFailed = true;
       }
       const workModel = gupyText(posting.work_model).toUpperCase();
-      const workMode =
-        workModel === 'REMOTE'
-          ? 'remote'
-          : workModel === 'HYBRID'
-            ? 'hybrid'
-            : workModel === 'IN_PERSON'
-              ? 'onsite'
-              : undefined;
+      const workMode = workModel === 'REMOTE' ? 'remote' : workModel === 'HYBRID' ? 'hybrid' : workModel === 'IN_PERSON' ? 'onsite' : undefined;
       records[index] = {
         externalId: id,
         url,
         title,
         company: source.name,
-        location:
-          [gupyText(posting.city), gupyText(posting.state), gupyText(posting.country)]
-            .filter(Boolean)
-            .join(', ') || undefined,
+        location: [gupyText(posting.city), gupyText(posting.state), gupyText(posting.country)].filter(Boolean).join(', ') || undefined,
         remote: workMode === 'remote',
         workMode,
         description: description || title,
-        publishedAt:
-          gupyText(posting.external_publication_start_at) ||
-          gupyText(posting.created_at) ||
-          undefined,
+        publishedAt: gupyText(posting.external_publication_start_at) || gupyText(posting.created_at) || undefined,
       };
     }
   };
@@ -15311,25 +13760,9 @@ async function fetchSpeedrunBoard(
         if (!title || gupyText(job.status).toLowerCase() === 'closed') continue;
         const apply = objectRecord(job.apply);
         const workplace = gupyText(job.workplace_type).toUpperCase();
-        const workMode =
-          workplace === 'REMOTE'
-            ? 'remote'
-            : workplace === 'HYBRID'
-              ? 'hybrid'
-              : workplace === 'ONSITE' || workplace === 'ON_SITE'
-                ? 'onsite'
-                : undefined;
+        const workMode = workplace === 'REMOTE' ? 'remote' : workplace === 'HYBRID' ? 'hybrid' : workplace === 'ONSITE' || workplace === 'ON_SITE' ? 'onsite' : undefined;
         const employment = gupyText(job.employment_type);
-        const employmentType =
-          employment === 'FullTime'
-            ? 'full_time'
-            : employment === 'PartTime'
-              ? 'part_time'
-              : employment === 'Contract' || employment === 'Temporary'
-                ? 'contract'
-                : employment === 'Intern' || employment === 'Internship'
-                  ? 'internship'
-                  : undefined;
+        const employmentType = employment === 'FullTime' ? 'full_time' : employment === 'PartTime' ? 'part_time' : employment === 'Contract' || employment === 'Temporary' ? 'contract' : employment === 'Intern' || employment === 'Internship' ? 'internship' : undefined;
         records[index] = {
           externalId: id,
           url: gupyText(apply.url) || gupyText(job.url),
@@ -15339,10 +13772,7 @@ async function fetchSpeedrunBoard(
           remote: job.remote === true || workMode === 'remote',
           workMode,
           employmentType,
-          description:
-            [gupyText(job.comp_summary), gupyText(job.description_text)]
-              .filter(Boolean)
-              .join('\\n\\n') || title,
+          description: [gupyText(job.comp_summary), gupyText(job.description_text)].filter(Boolean).join('\\n\\n') || title,
           publishedAt: gupyText(job.published_at) || undefined,
         };
       } catch {
@@ -15405,8 +13835,7 @@ async function fetchSeamlessHiringBoard(
       throw new Error('seamlesshiring: unexpected page metadata');
     }
     const expectedRows = Math.max(0, Math.min(pageSize, total - (page - 1) * pageSize));
-    if (jobs.data.length !== expectedRows)
-      throw new Error('seamlesshiring: incomplete listing page');
+    if (jobs.data.length !== expectedRows) throw new Error('seamlesshiring: incomplete listing page');
 
     for (const value of jobs.data) {
       const job = objectRecord(value);
@@ -15420,19 +13849,9 @@ async function fetchSeamlessHiringBoard(
       const country = objectRecord(locationDetails.country);
       const city = gupyText(job.city);
       const place = gupyText(job.location);
-      const location =
-        city.toLowerCase() === place.toLowerCase()
-          ? city
-          : [city, place].filter(Boolean).join(', ');
+      const location = city.toLowerCase() === place.toLowerCase() ? city : [city, place].filter(Boolean).join(', ');
       const workStyle = gupyText(job.work_style).toLowerCase();
-      const workMode =
-        workStyle === 'remote'
-          ? 'remote'
-          : workStyle === 'hybrid'
-            ? 'hybrid'
-            : ['onsite', 'on-site', 'on_site'].includes(workStyle)
-              ? 'onsite'
-              : undefined;
+      const workMode = workStyle === 'remote' ? 'remote' : workStyle === 'hybrid' ? 'hybrid' : ['onsite', 'on-site', 'on_site'].includes(workStyle) ? 'onsite' : undefined;
       records.push({
         externalId: id,
         url: `${origin}/job/view/${id}`,
@@ -15443,16 +13862,14 @@ async function fetchSeamlessHiringBoard(
         remote: workMode === 'remote',
         workMode,
         employmentType: gupyText(job.job_type) || undefined,
-        description:
-          [gupyText(job.summary), gupyText(job.details)].filter(Boolean).join('\n\n') || title,
+        description: [gupyText(job.summary), gupyText(job.details)].filter(Boolean).join('\n\n') || title,
         publishedAt: gupyText(job.created_at) || gupyText(job.post_date) || undefined,
       });
     }
     if (page === lastPage) break;
     if (page === 500) throw new Error('seamlesshiring: listing exceeded page limit');
   }
-  if (records.length !== total)
-    throw new Error('seamlesshiring: listed count does not match total');
+  if (records.length !== total) throw new Error('seamlesshiring: listed count does not match total');
   return normalizeJsonSource(source.id, records, {
     observedAt,
     sourceName: source.name,
@@ -15465,10 +13882,7 @@ async function fetchRecruiterCoKrBoard(
   board: string,
 ): Promise<UnifiedVacancy[] | SourceReading> {
   const host = board.trim().toLowerCase();
-  if (
-    host.length > 253 ||
-    !/^(?=.{3,253}$)(?!.*\.\.)(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/i.test(host)
-  ) {
+  if (host.length > 253 || !/^(?=.{3,253}$)(?!.*\.\.)(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/i.test(host)) {
     throw new Error('recruiter_co_kr: invalid career host');
   }
   const api = 'https://api-recruiter.recruiter.co.kr';
@@ -15477,16 +13891,15 @@ async function fetchRecruiterCoKrBoard(
   const headers = { prefix: host };
   const pageSize = 100;
   const maxPages = 100;
-  const listPage = async (page: number) =>
-    fetchJsonPayload({
-      url: listUrl,
-      method: 'POST',
-      headers,
-      body: {
-        pageableRq: { page, size: pageSize },
-        filter: { resumeLanguageTypeList: ['KOR'] },
-      },
-    });
+  const listPage = async (page: number) => fetchJsonPayload({
+    url: listUrl,
+    method: 'POST',
+    headers,
+    body: {
+      pageableRq: { page, size: pageSize },
+      filter: { resumeLanguageTypeList: ['KOR'] },
+    },
+  });
 
   const first = await listPage(1);
   const firstPayload = objectRecord(first.payload);

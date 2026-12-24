@@ -48,12 +48,12 @@ import {
   salaryProfessionView,
   type SalaryFaq,
 } from '../../shared/salaryPublicPages';
-import { SALARY_COUNTRY_CITIES, type CountryCatalog } from '../../shared/salaryCountryCities';
+import type { CountryCatalog } from '../../shared/salaryCountryCities';
 import {
   cachedPublicSalaryIndex,
   cachedPublicSalarySnapshot,
 } from '../salaryMarket/publicSalaryCache';
-import { countryCatalogFrom } from '../salaryMarket/countryCatalog';
+import { loadCountryCatalog } from '../salaryMarket/countryCatalogCache';
 import { withOgImage } from '../../shared/seoHead';
 import { normalizeSalarySearchQuery } from '../../shared/salaryDirectorySearch';
 import {
@@ -126,28 +126,6 @@ function sendPublicSalaryPage(
     .type('text/html; charset=utf-8')
     .header('Cache-Control', 'no-cache')
     .send(renderPublicSalaryPage(template, `/salaries/${role}`, page));
-}
-
-const COUNTRY_CATALOG_TTL_MS = 15 * 60_000;
-const countryCatalogCache = new Map<string, { at: number; value: CountryCatalog }>();
-
-/**
- * «Где искать» on 06b: active catalog entries of the country's known cities,
- * counted over the (status, place_slug) index and cached for 15 minutes.
- */
-export function loadCountryCatalog(databasePath: string, code: string): CountryCatalog | null {
-  const slugs = Object.keys(SALARY_COUNTRY_CITIES[code] ?? {});
-  if (!slugs.length || !existsSync(databasePath)) return null;
-  const cached = countryCatalogCache.get(code);
-  if (cached && Date.now() - cached.at < COUNTRY_CATALOG_TTL_MS) return cached.value;
-  const database = new DatabaseSync(databasePath, { readOnly: true });
-  try {
-    const value = countryCatalogFrom(database, code);
-    if (value) countryCatalogCache.set(code, { at: Date.now(), value });
-    return value;
-  } finally {
-    database.close();
-  }
 }
 
 function readCatalog(code: string, options: SalaryRouteOptions): CountryCatalog | null {
