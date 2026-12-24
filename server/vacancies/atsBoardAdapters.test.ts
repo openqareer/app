@@ -362,6 +362,31 @@ describe('ats board adapters', () => {
     expect(read('week')).toBeUndefined();
   });
 
+  it('B911: текст Recruitee — описание и требования; без них — название', () => {
+    const read = (offer: Record<string, unknown>) =>
+      normalizeAtsBoard(
+        'ats-recruitee-zigchain',
+        {
+          offers: [
+            {
+              id: 2,
+              title: 'Infrastructure Engineer',
+              careers_url: 'https://zigchain.recruitee.com/o/infrastructure-engineer',
+              ...offer,
+            },
+          ],
+        },
+        { observedAt: OBSERVED_AT },
+      )[0]?.description;
+    const text = read({
+      description: '<p>We build blockchain infrastructure.</p>',
+      requirements: '<ul><li>Terraform at a working level</li></ul>',
+    });
+    expect(text).toContain('blockchain infrastructure');
+    expect(text).toContain('Terraform at a working level');
+    expect(read({})).toBe('Infrastructure Engineer');
+  });
+
   it('читает запись Recruitee с зарплатой и публичной ссылкой', () => {
     const [vacancy] = normalizeAtsBoard(
       'ats-recruitee-hygraph',
