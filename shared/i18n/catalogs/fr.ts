@@ -30,7 +30,7 @@
 "Мы получили запрос на сброс пароля. Ссылка действует один час и сработает только один раз.":["Nous avons reçu une demande de réinitialisation de votre mot de passe. Le lien est valable une heure et ne fonctionne qu’une fois."],\
 "Сброс пароля":["Réinitialiser le mot de passe"],\
 "Сброс пароля — OpenQareer":["Réinitialisez votre mot de passe OpenQareer"],\
-"Автопродление можно отключить в OpenQareer в разделе «Тарифы». При отмене доступ останется до конца оплаченного периода.":["Vous pouvez désactiver le renouvellement automatique dans OpenQareer, rubrique « Tarifs ». En cas d’annulation, vous gardez l’accès jusqu’à la fin de la période payée."],\
+"Автопродление можно отключить в OpenQareer в разделе «Подписка и оплата». При отмене доступ останется до конца оплаченного периода.":["Vous pouvez désactiver le renouvellement automatique dans OpenQareer, rubrique « Abonnement et paiement ». En cas d’annulation, vous gardez l’accès jusqu’à la fin de la période payée."],\
 "Здравствуйте.":["Bonjour,"],\
 "Списание за тариф {plan} {chargeAt}":["Paiement du tarif ",["plan"]," : ",["chargeAt"]],\
 "Списание за тариф {plan} запланировано на {chargeAt}. Сумма — {amount}.":["Le paiement du tarif ",["plan"]," est prévu le ",["chargeAt"],". Montant : ",["amount"],"."],\
