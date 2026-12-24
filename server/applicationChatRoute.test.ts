@@ -292,3 +292,31 @@ describe('B947: вопросы работодателя из непрочита�
     expect((await call('POST', `${base}/replies`, { text: answer })).statusCode).toBe(409);
   });
 });
+
+describe('B947: оповещение о вопросе работодателя', () => {
+  const list = '/api/v1/candidate/notifications';
+  const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+  const asked = (text: string, sentAt: string) => ({
+    ...sync,
+    history: { closed: false, messages: [mine, { from: 'employer' as const, text, sentAt }] },
+  });
+
+  it('приходит один раз на сообщение, повторное чтение не дублирует', async () => {
+    const { call, base, application } = await setup();
+    const read = asked('Опыт найма есть?', ago(10));
+    await call('PUT', base, read);
+    await call('PUT', base, read);
+    const items = (await call('GET', list)).json().data.items;
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({ action: { href: expect.stringContaining(application.id) } });
+    await call('PUT', base, asked('Какой уровень английского?', ago(1)));
+    expect((await call('GET', list)).json().data.items).toHaveLength(2);
+  });
+
+  it('не приходит на старый вопрос при первом чтении и на сообщение без вопроса', async () => {
+    const { call, base } = await setup();
+    await call('PUT', base, asked('Опыт найма есть?', ago(3 * 24 * 60)));
+    await call('PUT', base, asked('Спасибо, мы изучим резюме.', ago(5)));
+    expect((await call('GET', list)).json().data.items).toEqual([]);
+  });
+});

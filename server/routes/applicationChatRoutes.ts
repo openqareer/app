@@ -1,4 +1,6 @@
 import { t } from '../../shared/i18n/t';
+import { pendingChatQuestions } from '../../shared/chatQuestions';
+import { recordNotificationFromSource } from './notificationRepositoryAccess';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import {
@@ -108,7 +110,28 @@ function store(deps: ChatDeps, who: Signed, sync: ApplicationChatSync): void {
   }
 }
 
-function register(app: FastifyInstance, deps: ChatDeps): void {
+/** Старше — это история, прочитанная впервые: о ней не зовут. */
+const QUESTION_FRESH_MS = 24 * 60 * 60 * 1000;
+
+/** B947: новый вопрос работодателя зовёт кандидата: колокольчик, почта, Telegram по его настройкам. */
+function announceQuestion(
+  routes: RouteDeps,
+  request: FastifyRequest,
+  who: Signed,
+  history: ApplicationChatSync['history'],
+): void {
+  const pending = history && !history.closed ? pendingChatQuestions(history.messages) : null;
+  if (!pending || Date.now() - Date.parse(pending.receivedAt) > QUESTION_FRESH_MS) return;
+  recordNotificationFromSource(routes, request, who.candidateId, {
+    kind: 'employer_reply',
+    sourceType: 'application',
+    sourceId: who.applicationId,
+    // Чат читается каждые несколько минут: ключ по времени сообщения не даёт повтора.
+    idempotencyKey: `employer-question:${who.applicationId}:${pending.receivedAt}`,
+  });
+}
+
+function register(app: FastifyInstance, deps: ChatDeps, routes: RouteDeps): void {
   const base = '/api/v1/candidate/applications/:id/chat';
   const write = { config: { rateLimit: { max: 600, timeWindow: '1 hour' } } };
   app.get('/api/v1/candidate/application-chats', async (request, reply) => {
@@ -136,6 +159,7 @@ function register(app: FastifyInstance, deps: ChatDeps): void {
       return sendError(reply, request, 400, 'invalid_chat', t('Переписка не прочиталась.'), false);
     }
     store(deps, who, parsed.data);
+    announceQuestion(routes, request, who, parsed.data.history);
     return ok(request, chatView(deps, who));
   });
   app.post(`${base}/seen`, write, async (request, reply) => {
@@ -161,6 +185,6 @@ export function registerApplicationChatRoutes(app: FastifyInstance, deps: RouteD
     hh.close();
   });
   const bound: ChatDeps = { ...deps, chats, requests, hh };
-  register(app, bound);
+  register(app, bound, deps);
   registerChatRequestRoutes(app, bound);
 }
