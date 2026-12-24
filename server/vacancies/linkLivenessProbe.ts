@@ -1,4 +1,4 @@
-import { isPostingPage, platformCardUrl, postingExpired } from './platforms/cardProbe';
+import { isPostingPage, platformCardUrl } from './platforms/cardProbe';
 import { guardWebFetch } from '../connectors/publicFetch';
 import { logGoneEvidence } from './goneEvidence';
 import { officialFeedAsker } from './listedInFeed';
@@ -375,13 +375,6 @@ function htmlPageSignal(html: string, url: string): LinkProbeOutcome['pageSignal
   return undefined;
 }
 
-/** Страница площадки читается целиком: разметка с validThrough стоит не в начале. */
-async function pageSignalOf(page: Response, url: string): Promise<LinkProbeOutcome['pageSignal']> {
-  if (!isPostingPage(url)) return htmlPageSignal(await pagePrefix(page), url);
-  const html = await page.text();
-  return htmlPageSignal(html, url) ?? (postingExpired(html) ? 'closed' : undefined);
-}
-
 function outcomeOf(response: Response): LinkProbeOutcome {
   const location = response.headers.get('location');
   return location ? { status: response.status, location } : { status: response.status };
@@ -431,7 +424,7 @@ export function createHttpLinkProbe(options: HttpLinkProbeOptions = {}): LinkPro
       const outcome = await againstFeed(url, outcomeOf(page));
       try {
         const pageSignal = page.ok && page.headers.get('content-type')?.includes('text/html')
-          ? await pageSignalOf(page, url) : undefined;
+          ? htmlPageSignal(await pagePrefix(page), url) : undefined;
         return pageSignal ? { ...outcome, pageSignal } : outcome;
       } finally {
         if (page.body && !page.body.locked) await page.body.cancel().catch(() => {});

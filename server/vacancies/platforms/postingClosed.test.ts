@@ -35,8 +35,8 @@ describe.each(PAGES)('закрытие по странице вакансии: %
     for (const status of [403, 429, 500]) expect(await verdict(url, status)).toBe('unknown');
   });
 
-  it('прошедший validThrough в конце длинной страницы — снята, будущий — открыта', async () => {
-    expect(await verdict(url, 200, page('2020-01-01'))).toBe('gone');
+  it('прошедший срок на живой странице не снимает: отклик по нему открыт', async () => {
+    expect(await verdict(url, 200, page('2020-01-01'))).toBe('open');
     expect(await verdict(url, 200, page('2099-01-01'))).toBe('open');
   });
 });
