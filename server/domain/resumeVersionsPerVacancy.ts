@@ -5,18 +5,24 @@ const targetOf = (version: StoredResumeVersion): string =>
 
 /**
  * B801: правка, язык или новое резюме дают новую версию для той же вакансии, и в «Профиле» вакансия
- * стояла несколько раз. Остаётся последняя одобренная; отправленные и черновики не сводятся.
+ * стояла несколько раз. Остаётся последняя одобренная, а пока её нет — последний собранный черновик
+ * (B952); отправленные и черновики, созданные кандидатом, не сводятся.
  * Прежние версии не хранят вакансию: их цель — название и требования, снятые с неё дословно.
  * Список — от новых к старым.
  */
 export function latestPerVacancy(
   versions: readonly StoredResumeVersion[],
 ): readonly StoredResumeVersion[] {
+  const approved = versions.filter(({ status }) => status === 'approved');
+  const approvedVacancies = new Set(approved.map(({ vacancyId }) => vacancyId));
+  const legacyTargets = new Set(approved.filter(({ vacancyId }) => !vacancyId).map(targetOf));
   const seenVacancies = new Set<string>();
   const seenTargets = new Set<string>();
   return versions.filter((version) => {
-    if (version.status !== 'approved') return true;
+    const builtDraft = version.status === 'draft' && Boolean(version.vacancyId);
+    if (version.status !== 'approved' && !builtDraft) return true;
     const target = targetOf(version);
+    if (builtDraft && (approvedVacancies.has(version.vacancyId) || legacyTargets.has(target))) return false;
     const repeated = version.vacancyId
       ? seenVacancies.has(version.vacancyId)
       : seenTargets.has(target);

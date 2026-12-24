@@ -749,7 +749,7 @@ function persistApprovedLetterSnapshot(
     });
     // Сначала резюме: снимок письма помнит его, и одобрение читается целиком после перезапуска (B711).
     const resume = choices === null ? null : attachApprovedResume(deps, candidateId, {
-      applicationId: application.id, cluster, approvedAt, choices, resumeKind,
+      applicationId: application.id, cluster, approvedAt, choices, resumeKind, approvedByCandidate: true,
       ...(input.generalResumeId ? { generalResumeId: input.generalResumeId } : {}),
     });
     const approvalId = randomUUID();

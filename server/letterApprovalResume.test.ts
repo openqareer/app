@@ -72,6 +72,66 @@ describe('B601: одобрение письма прикладывает рез�
   });
 });
 
+describe('B952: версию одобряет кандидат, а не сборка', () => {
+  const PATH = '/api/v1/candidate/vacancies/cluster-99/letter-resume';
+
+  it('открыл экран: версия черновик, повторное открытие берёт её же', async () => {
+    const { prepareResume, versions, resumeDocuments } = await setup('Head of Platform');
+    const first = (await prepareResume()).json().data;
+    const second = (await prepareResume()).json().data;
+    expect(second.versionId).toBe(first.versionId);
+    expect(versions()).toMatchObject([{ id: first.versionId, status: 'draft', revision: 1 }]);
+    expect(resumeDocuments()).toHaveLength(0);
+  });
+
+  it('одобрил отклик: одобрена та же версия, и открытие экрана её не вытесняет', async () => {
+    const { prepareResume, approve, versions } = await setup('Head of Platform');
+    const shown = (await prepareResume()).json().data;
+    const approved = (await approve()).json().data;
+    expect(approved.resume.versionId).toBe(shown.versionId);
+    expect((await prepareResume()).json().data.versionId).toBe(shown.versionId);
+    expect(versions()).toMatchObject([{ id: shown.versionId, status: 'approved' }]);
+  });
+
+  it('«Одобрить резюме» одобряет показанный черновик, прежняя версия остаётся одобренной', async () => {
+    const { call, candidates, candidateId, approve, prepareResume, versions } = await setup('Head of Platform');
+    const first = (await approve()).json().data;
+    seedResume(candidates, candidateId, 'VP Platform Engineering');
+    const shown = (await prepareResume()).json().data;
+    const status = () => Object.fromEntries(versions().map((version) => [version.id, version.status]));
+    expect(status()).toEqual({ [first.resume.versionId]: 'approved', [shown.versionId]: 'draft' });
+    const listed = (await call('GET', '/api/v1/candidate/resume/versions?perVacancy=1')).json().data;
+    expect(listed.items).toMatchObject([{ id: first.resume.versionId, status: 'approved', vacancyId: 'cluster-99' }]);
+    expect((await call('PUT', PATH, { versionId: shown.versionId })).statusCode).toBe(200);
+    expect(status()).toEqual({ [first.resume.versionId]: 'approved', [shown.versionId]: 'approved' });
+  });
+
+  it('правка черновика не теряет вакансию, под которую он собран', async () => {
+    const { call, candidates, candidateId, prepareResume } = await setup('Head of Platform');
+    const { versionId } = (await prepareResume()).json().data;
+    const version = candidates.getResumeVersion(candidateId, versionId)!;
+    const edited = await call('PUT', '/api/v1/candidate/resume/versions/' + versionId, {
+      title: 'Моё название', requirements: version.requirements,
+      expectedRevision: version.revision, expectedMasterRevision: version.sourceMasterRevision,
+    });
+    expect(edited.statusCode).toBe(200);
+    expect(candidates.getResumeVersion(candidateId, versionId)).toMatchObject({ status: 'draft', vacancyId: 'cluster-99' });
+  });
+
+  it('в выгрузке собранная версия без одобрения отклика не названа одобренной', async () => {
+    const { candidates, candidateId, prepareResume, approve } = await setup('Head of Platform');
+    const { versionId } = (await prepareResume()).json().data;
+    // Так версии записывались раньше: одобренными сразу при сборке.
+    const { id, revision, sourceMasterRevision, createdAt, updatedAt, ...content } = candidates.getResumeVersion(candidateId, versionId)!;
+    candidates.updateResumeVersion(candidateId, id, revision, sourceMasterRevision, { ...content, status: 'approved' });
+    expect(createdAt <= updatedAt).toBe(true);
+    const exported = () => candidates.exportCandidate(candidateId).profileHistory.resumeVersions;
+    expect(exported()).toMatchObject([{ id: versionId, status: 'draft' }]);
+    await approve();
+    expect(exported()).toMatchObject([{ id: versionId, status: 'approved' }]);
+  });
+});
+
 describe('B785: одобренный, но не отправленный отклик', () => {
   const PATH = '/api/v1/candidate/vacancies/cluster-99/letter-resume';
 

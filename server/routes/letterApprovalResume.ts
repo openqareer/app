@@ -146,14 +146,17 @@ function sentVersion(deps: RouteDeps, candidateId: string, cluster: VacancyClust
 const candidateVersion = (deps: RouteDeps, candidateId: string, versionId: string) =>
   deps.candidateStore.getResumeVersion(candidateId, versionId) ?? undefined;
 
-/** Существующая механика версий: черновик из мастер-резюме, затем одобрение тем же содержимым. */
 /** B641: город проживания остаётся в резюме, только если вакансия в этом же городе. */
 export function withVacancyResidence<T extends { readonly document: ResumeDocument }>(fitted: T, cluster: Pick<VacancyCluster, 'canonicalLocation' | 'isRemote'>): T {
   const document = documentForVacancy(fitted.document, residenceVacancy(cluster));
   return document === fitted.document ? fitted : { ...fitted, document };
 }
 
-function approvedVersion(
+/**
+ * Сборка пишет черновик (B952): одобряет его только кандидат, вместе с откликом или кнопкой «Одобрить
+ * резюме». То же содержимое находит ту же версию, и уже одобренная остаётся одобренной.
+ */
+function builtVersion(
   deps: RouteDeps,
   candidateId: string,
   master: CandidateResumeMaster,
@@ -188,15 +191,16 @@ function approvedVersion(
     ? candidateStore.getResumeVersion(candidateId, versionId)
     : created.version;
   if (!version) throw new Error('letter approval resume version could not be read');
-  if (version.status !== 'draft') return version;
-  const approved = candidateStore.updateResumeVersion(
-    candidateId,
-    versionId,
-    version.revision,
-    master.revision,
-    { ...buildVersionContent(master, title, requirements, 'approved', tailor, translate, fit), ...target },
-  );
-  return approved.status === 'updated' ? approved.version : version;
+  return version;
+}
+
+/** Кандидат одобрил показанную версию: содержимое то же, меняется только статус. */
+function approveVersion(deps: RouteDeps, candidateId: string, versionId: string): void {
+  const version = candidateVersion(deps, candidateId, versionId);
+  if (version?.status !== 'draft') return;
+  const { id, revision, sourceMasterRevision, createdAt: _created, updatedAt: _updated, ...content } = version;
+  const { status } = deps.candidateStore.updateResumeVersion(candidateId, id, revision, sourceMasterRevision, { ...content, status: 'approved' });
+  if (status !== 'updated') throw new Error('resume version could not be approved: ' + status);
 }
 
 function snapshotFilePrefix(applicationId: string): string {
@@ -246,7 +250,7 @@ interface SnapshotPlan {
 }
 
 function targetedPlan(deps: RouteDeps, candidateId: string, applicationId: string, master: CandidateResumeMaster, cluster: VacancyCluster, choices: ResumeEditChoices): SnapshotPlan {
-  return versionPlan(applicationId, approvedVersion(deps, candidateId, master, cluster, choices));
+  return versionPlan(applicationId, builtVersion(deps, candidateId, master, cluster, choices));
 }
 
 function versionPlan(applicationId: string, version: StoredResumeVersion): SnapshotPlan {
@@ -290,7 +294,7 @@ export async function prepareLetterResume(
   const state = await letterResumeState(deps, candidateId, master.document);
   if (!state.available || state.kind === 'master') return { ...state, versionId: null };
   try {
-    return { ...state, versionId: approvedVersion(deps, candidateId, master, cluster, choices).id };
+    return { ...state, versionId: builtVersion(deps, candidateId, master, cluster, choices).id };
   } catch (error) {
     throw new ResumeSnapshotError(error);
   }
@@ -348,9 +352,11 @@ export function attachShownGeneral(deps: RouteDeps, candidateId: string, applica
 export function attachShownVersion(deps: RouteDeps, candidateId: string, applicationId: string, cluster: VacancyCluster, versionId: string): AttachedResume | null {
   if (!canReplaceResume(deps, candidateId, applicationId)) return null;
   const current = attachedVersion(deps, candidateId, applicationId);
-  if (current?.versionId === versionId) return current;
   const version = candidateVersion(deps, candidateId, versionId);
-  if (!version || version.vacancyId !== cluster.id || version.status === 'draft') return null;
+  if (current?.versionId !== versionId && version?.vacancyId !== cluster.id) return null;
+  approveVersion(deps, candidateId, versionId);
+  if (current?.versionId === versionId) return current;
+  if (!version) return null;
   return saveSnapshot(deps, candidateId, versionPlan(applicationId, version), {
     applicationId, cluster, approvedAt: new Date().toISOString(),
   });
@@ -375,6 +381,8 @@ export interface AttachResumeInput {
   readonly choices?: ResumeEditChoices;
   /** Вид резюме по тарифу; читается до транзакции одобрения, внутри неё базу пользователей не ждём. */
   readonly resumeKind: LetterResumeState['kind'];
+  /** Отклик одобрил сам кандидат; у отклика по правилу версия остаётся черновиком (B952). */
+  readonly approvedByCandidate?: boolean;
 }
 
 function saveSnapshot(deps: RouteDeps, candidateId: string, plan: SnapshotPlan, { applicationId, cluster, approvedAt }: Pick<AttachResumeInput, 'applicationId' | 'cluster' | 'approvedAt'>): AttachedResume {
@@ -412,6 +420,7 @@ export function attachApprovedResume(deps: RouteDeps, candidateId: string, input
   try {
     const linked = linkedSnapshot(deps, candidateId, applicationId);
     const plan = planSnapshot(deps, candidateId, applicationId, cluster, approvedAt, master, input.choices ?? NO_EDIT_CHOICES, input.resumeKind);
+    if (input.approvedByCandidate && plan.versionId) approveVersion(deps, candidateId, plan.versionId);
     if (plan.kind === 'master') {
       // Одобрено письмо, а не новое резюме: прежний снимок меняет только «Одобрить резюме».
       const kept = attachedGeneral(deps, candidateId, applicationId);

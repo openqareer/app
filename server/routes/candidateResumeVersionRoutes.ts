@@ -104,6 +104,7 @@ function resumeVersionListItem(version: StoredResumeVersion) {
     sourceMasterRevision: version.sourceMasterRevision,
     createdAt: version.createdAt,
     updatedAt: version.updatedAt,
+    ...(version.vacancyId ? { vacancyId: version.vacancyId } : {}),
   };
 }
 
@@ -456,7 +457,7 @@ function updateCandidateResumeVersion(
     existing.id,
     input.expectedRevision,
     master.revision,
-    content,
+    { ...content, vacancyId: existing.vacancyId, vacancyCompany: existing.vacancyCompany },
   );
   const outcome = resumeVersionUpdateOutcome(result, request, reply);
   if (!outcome.ok) return outcome.response;
