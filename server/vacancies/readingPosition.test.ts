@@ -1,6 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { searchHhVacancies } from '../connectors/hhVacancySearch';
 import { searchRemotiveVacancies } from '../connectors/remotiveVacancySearch';
@@ -30,7 +31,13 @@ function board(pageMs: number, total = 10, failAt?: number) {
 }
 
 const read = (id: string, b: ReturnType<typeof board>) =>
-  readResumablePages({ sourceId: id, pageSize: PAGE, readPage: b.readPage, now: b.now });
+  readResumablePages({
+    sourceId: id,
+    pageSize: PAGE,
+    readPage: b.readPage,
+    idOf: (row) => row,
+    now: b.now,
+  });
 
 let dir: string | undefined;
 afterEach(() => {
@@ -98,7 +105,12 @@ describe('чтение с места остановки (B911)', () => {
       rows: page === 0 ? [0, 1] : page === 1 ? [2] : [],
       total: 10,
     });
-    const result = await readResumablePages({ sourceId: 's', pageSize: PAGE, readPage: holey });
+    const result = await readResumablePages({
+      sourceId: 's',
+      pageSize: PAGE,
+      readPage: holey,
+      idOf: (row) => row,
+    });
     expect(result).toEqual({ rows: [0, 1, 2], partial: true });
   });
 
@@ -148,5 +160,59 @@ describe('чтение с места остановки (B911)', () => {
     await expect(fetcher(source)).resolves.toMatchObject({ partial: true });
     await fetcher(source);
     expect(starts).toEqual([0, 25, 50, 75]);
+  });
+});
+
+describe('занятая база и сдвиг списка (B911)', () => {
+  const locked = () => {
+    dir = mkdtempSync(join(tmpdir(), 'position-'));
+    const path = join(dir, 'pool.db');
+    const other = new DatabaseSync(path);
+    other.exec('PRAGMA journal_mode = WAL');
+    return { path, other };
+  };
+
+  it.each([
+    ['таблица уже есть', true],
+    ['таблицы ещё нет', false],
+  ])('пишущий держит базу (%s): улов отдаётся неполным без долгой стоянки', async (_, warm) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { path, other } = locked();
+    useReadingPositions(path);
+    if (warm) await read('warm', board(1));
+    other.exec('BEGIN IMMEDIATE');
+    const started = Date.now();
+    const result = await read('s', board(2 * MINUTE));
+    expect(Date.now() - started).toBeLessThan(1_000);
+    expect(result).toEqual({ rows: [0, 1, 2, 3, 4, 5], partial: true });
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0]![0])).toContain('source-read-position-failed');
+    other.exec('ROLLBACK');
+    other.close();
+  });
+
+  it('полное чтение без сохранённого места в базу не пишет и остаётся полным', async () => {
+    const { path, other } = locked();
+    useReadingPositions(path);
+    await read('warm', board(1));
+    other.exec('BEGIN IMMEDIATE');
+    expect((await read('s', board(1))).partial).toBe(false);
+    other.exec('ROLLBACK');
+    other.close();
+  });
+
+  it('дубль на стыке страниц: сумма сходится, а разных записей меньше — неполно', async () => {
+    useReadingPositions(':memory:');
+    const pages = [
+      [0, 1],
+      [1, 3],
+    ];
+    const result = await readResumablePages({
+      sourceId: 'shifted',
+      pageSize: PAGE,
+      readPage: async (page) => ({ rows: pages[page] ?? [], total: 4 }),
+      idOf: (row) => row,
+    });
+    expect(result).toEqual({ rows: [0, 1, 1, 3], partial: true });
   });
 });

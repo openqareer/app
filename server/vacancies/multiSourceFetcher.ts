@@ -12266,6 +12266,7 @@ async function fetchPandapeBoard(
     sourceId: source.id,
     pageSize: 20,
     readPage,
+    idOf: (row) => (row as { id: string }).id,
     maxMs: MAX_READ_MS / 2,
   });
   const cards = new Map<string, { id: string; url: string; title: string }>();
@@ -12339,7 +12340,7 @@ async function fetchPandapeBoard(
   await Promise.all(Array.from({ length: Math.min(2, selected.length) }, () => detailWorker()));
   const unread = selected.length - Math.min(cursor, selected.length);
   if (unread > 0) partial = true;
-  noteUnreadCards(source.id, unread);
+  if (!noteUnreadCards(source.id, unread)) partial = true;
   const vacancies = normalizeJsonSource(source.id, records.filter(Boolean), {
     observedAt: new Date().toISOString(),
     sourceName: source.name,
@@ -13335,6 +13336,7 @@ async function fetchDayforceBoard(
     sourceId: source.id,
     pageSize: 25,
     readPage,
+    idOf: (row) => objectRecord(row).jobPostingId ?? JSON.stringify(row),
   });
   const vacancies = normalizeJsonSource(
     source.id,
