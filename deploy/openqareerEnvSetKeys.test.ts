@@ -11,6 +11,7 @@ const B64 = 'A'.repeat(120);
 const KEYS: Readonly<Record<string, string>> = {
   CLUSTER_SPLIT_ENABLED: 'true',
   CLUSTER_SPLIT_RSS_LIMIT_BYTES: '1000000',
+  OPENQAREER_AGED_BOARDS_PER_TICK: '10',
   OPENQAREER_ANTHROPIC_API_KEY: 'sk-ant-abc',
   OPENQAREER_AUTO_APPLY_USERNAMES: 'first.test,second.test',
   OPENQAREER_BOARD_FETCH_THREAD: 'on',

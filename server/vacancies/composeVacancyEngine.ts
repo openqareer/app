@@ -1,3 +1,5 @@
+import { AGED_BOARDS_PER_TICK, AGED_BOARD_MIN_FREE_MB, type AgedBoardOptions } from './agedBoards';
+import { readDiskCapacity } from './diskCapacity';
 import { useCursorFile, useHeldCount } from './platforms/platformSources';
 import type { VacancyPoolStore } from './vacancyPoolStore';
 import { DatabaseRuleRuntime } from '../companyDirectory/readingRules/ruleRuntime';
@@ -420,8 +422,20 @@ function applyPersistedSwitches(engine: MultiSourceVacancyEngine, databasePath: 
   }
 }
 
-function sourceQueueOptions({ readingDay, laneSeats }: ComposeVacancyEngineOptions) {
+/** B911: `OPENQAREER_AGED_BOARDS_PER_TICK`, 0 выключает порцию. */
+function agedBoardOptions(raw: string | undefined, databasePath: string): AgedBoardOptions {
+  const perTick = raw && /^\d+$/.test(raw) ? Number(raw) : AGED_BOARDS_PER_TICK;
+  const roomForNew = () => {
+    const disk = readDiskCapacity(databasePath);
+    return !disk || disk.diskFreeMb >= AGED_BOARD_MIN_FREE_MB;
+  };
+  return { perTick, roomForNew };
+}
+
+function sourceQueueOptions(options: ComposeVacancyEngineOptions) {
+  const { readingDay, laneSeats, databasePath } = options;
   return {
+    agedBoards: agedBoardOptions(process.env.OPENQAREER_AGED_BOARDS_PER_TICK, databasePath),
     ...rereadOption(process.env.OPENQAREER_REREAD_SINCE),
     sourceQueue: sourceQueueOn(),
     ...(readingDay ? { readingDay } : {}),
