@@ -1,6 +1,7 @@
 import { t } from '../../shared/i18n/t';
 import { pendingChatQuestions } from '../../shared/chatQuestions';
 import { recordNotificationFromSource } from './notificationRepositoryAccess';
+import { EMPLOYER_QUESTION_SOURCE } from '../data/notificationPolicy';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import {
@@ -8,6 +9,7 @@ import {
   CHAT_MESSAGE_MAX_LENGTH,
   CHAT_MESSAGES_MAX,
   type ApplicationChatSync,
+  type ChatMessage,
   type ApplicationChatView,
 } from '../../shared/applicationChat';
 import { hhVacancyIdFromUrl } from '../../shared/hhCandidateSession';
@@ -110,8 +112,8 @@ function store(deps: ChatDeps, who: Signed, sync: ApplicationChatSync): void {
   }
 }
 
-/** Старше — это история, прочитанная впервые: о ней не зовут. */
-const QUESTION_FRESH_MS = 24 * 60 * 60 * 1000;
+/** Переписка читается впервые: вопрос старше недели — уже история, о нём не зовут. */
+const FIRST_READ_MS = 7 * 24 * 60 * 60 * 1000;
 
 /** B947: новый вопрос работодателя зовёт кандидата: колокольчик, почта, Telegram по его настройкам. */
 function announceQuestion(
@@ -119,12 +121,18 @@ function announceQuestion(
   request: FastifyRequest,
   who: Signed,
   history: ApplicationChatSync['history'],
+  known: readonly ChatMessage[],
 ): void {
   const pending = history && !history.closed ? pendingChatQuestions(history.messages) : null;
-  if (!pending || Date.now() - Date.parse(pending.receivedAt) > QUESTION_FRESH_MS) return;
+  if (!pending) return;
+  const unseen =
+    known.length > 0
+      ? !known.some((item) => item.from === 'employer' && item.sentAt >= pending.receivedAt)
+      : Date.now() - Date.parse(pending.receivedAt) <= FIRST_READ_MS;
+  if (!unseen) return;
   recordNotificationFromSource(routes, request, who.candidateId, {
     kind: 'employer_reply',
-    sourceType: 'application',
+    sourceType: EMPLOYER_QUESTION_SOURCE,
     sourceId: who.applicationId,
     // Чат читается каждые несколько минут: ключ по времени сообщения не даёт повтора.
     idempotencyKey: `employer-question:${who.applicationId}:${pending.receivedAt}`,
@@ -158,8 +166,9 @@ function register(app: FastifyInstance, deps: ChatDeps, routes: RouteDeps): void
     if (!parsed.success || !who.onHh) {
       return sendError(reply, request, 400, 'invalid_chat', t('Переписка не прочиталась.'), false);
     }
+    const known = deps.chats.get(who.candidateId, who.applicationId)?.messages ?? [];
     store(deps, who, parsed.data);
-    announceQuestion(routes, request, who, parsed.data.history);
+    announceQuestion(routes, request, who, parsed.data.history, known);
     return ok(request, chatView(deps, who));
   });
   app.post(`${base}/seen`, write, async (request, reply) => {
