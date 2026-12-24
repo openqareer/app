@@ -82,8 +82,8 @@ export const EN_MESSAGE_RECRUITER: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'LinkedIn Help says free accounts can add a personal note to only five invitations a month, up to 200 characters each. Save those for the people you most want to reach.',
-          sourceIds: ['notes'],
+          text: 'LinkedIn limits free accounts to a few personalized invitations a month, up to 200 characters each. Save them for people you want to reach most.',
+          sourceIds: ['notes', 'limit'],
         },
         {
           kind: 'example',
@@ -206,6 +206,13 @@ export const EN_MESSAGE_RECRUITER: LocalizedGuide = {
       title: 'Personalize invitations to connect',
       publisher: 'LinkedIn Help',
       url: 'https://www.linkedin.com/help/linkedin/answer/a563153',
+      date: '2026-12-21',
+    },
+    {
+      id: 'limit',
+      title: 'Invitation limit reached',
+      publisher: 'LinkedIn Help',
+      url: 'https://www.linkedin.com/help/billing/answer/a550555',
       date: '2026-12-21',
     },
     {

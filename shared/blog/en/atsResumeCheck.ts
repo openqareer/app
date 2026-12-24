@@ -1,8 +1,8 @@
 import type { LocalizedGuide } from '../../guides/localized';
 
 /**
- * EN, US market. Translation of the Russian `resume-for-ats`. The Russian resume
- * checker at /tools/resume is not named: it has no English version.
+ * EN, US market. Translation of the Russian `resume-for-ats`. The primary button
+ * leads to the no-signup checker at /en/tools/resume.
  */
 export const EN_ATS_RESUME_CHECK: LocalizedGuide = {
   language: 'en',
@@ -33,10 +33,10 @@ export const EN_ATS_RESUME_CHECK: LocalizedGuide = {
   publishedAt: '2026-12-17',
   updatedAt: '2026-12-24',
   primaryAction: {
-    label: 'Get a resume version tailored to a posting',
-    href: '/signup',
-    note: 'The service builds it from the facts in your own resume, matched to the posting you choose.',
-    signedIn: true,
+    label: 'Check your resume for ATS',
+    href: '/en/tools/resume',
+    note: 'No account needed. The online builder checks structure, dates and format for ATS and compares your resume with a posting.',
+    signedIn: false,
   },
   sections: [
     {
