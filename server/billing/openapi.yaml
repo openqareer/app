@@ -318,6 +318,13 @@ components:
                     currentPeriodEndsAt: { type: string, format: date-time }
                     nextChargeAt: { type: [string, 'null'], format: date-time }
                     autoRenew: { type: boolean }
+                    planId: { type: string, enum: [basic, pro, max] }
+                    renewalPrice:
+                      type: [object, 'null']
+                      required: [priceCurrency, priceMinor]
+                      properties:
+                        priceCurrency: { type: string, enum: [RUB, USD] }
+                        priceMinor: { type: integer }
             plans:
               type: array
               items: { $ref: '#/components/schemas/BillingPlan' }

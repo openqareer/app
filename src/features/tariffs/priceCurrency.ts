@@ -35,7 +35,7 @@ export interface ServerPrice {
 }
 
 /** `null` — цена рублёвая, и экран пишет её как прежде. */
-export function foreignPrice(price: ServerPrice): string | null {
+export function foreignPrice(price: Partial<ServerPrice>): string | null {
   if (price.priceCurrency !== 'USD' || price.priceMinor === undefined) return null;
   return formatTariffPrice(price.priceMinor, price.priceCurrency);
 }

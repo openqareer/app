@@ -28,6 +28,40 @@ const LOCKF = /^(\S*\/)?lockf\s/u;
 const WRAPPER_NOISE = /^\s*(nice -n \d+\s+)?(perl -e alarm \d+; exec @ARGV or die "[^"]*"\s+)?/u;
 // Помощник держит замок, пока жив процесс, который его позвал.
 const HOLD = 'echo > "$1"; while kill -0 "$2" 2>/dev/null; do sleep 1; done; rm -f "$1"';
+// 24.12 прогон без родителя, с удалённым тест-файлом, держал быстрое место полчаса, за ним стояла
+// вся машина. Предел считается с получения места; OQ_QUEUE_LIMIT_S меняет его для долгого прогона.
+const LIMIT_MS = Object.freeze({ fast: 15 * 60_000, heavy: 30 * 60_000 });
+// Отдельный процесс: зависший прогон сам себя не снимет. Снимает держателя со всеми потомками
+// (vitest запускает их своими группами) и выходит, как только место отдано или держатель вышел.
+const WATCHDOG = `
+  const { execFileSync } = require('node:child_process');
+  const { readFileSync } = require('node:fs');
+  const [pid, limit, file, since] = [1, 2, 3, 4].map((i) => process.argv[i]);
+  const mine = () => {
+    try {
+      const owner = JSON.parse(readFileSync(file, 'utf8'));
+      return owner.pid === Number(pid) && owner.since === Number(since);
+    } catch { return false; }
+  };
+  const tree = () => {
+    const rows = execFileSync('ps', ['-axo', 'pid=,ppid='], { encoding: 'utf8' })
+      .trim().split('\\n').map((line) => line.trim().split(/ +/).map(Number));
+    const found = [Number(pid)];
+    for (const parent of found) for (const [child, ppid] of rows) if (ppid === parent) found.push(child);
+    return found;
+  };
+  const kill = (pids, signal) => pids.forEach((one) => { try { process.kill(one, signal); } catch {} });
+  const deadline = Date.now() + Number(limit);
+  const timer = setInterval(() => {
+    try { process.kill(Number(pid), 0); } catch { process.exit(0); }
+    if (!mine()) process.exit(0);
+    if (Date.now() < deadline) return;
+    clearInterval(timer);
+    const pids = tree();
+    kill(pids, 'SIGTERM');
+    setTimeout(() => { kill(pids, 'SIGKILL'); process.exit(0); }, 3000);
+  }, Math.min(5000, Number(limit)));
+`;
 const sleepCell = new Int32Array(new SharedArrayBuffer(4));
 const NOOP = Object.freeze({ release() {} });
 
@@ -59,9 +93,10 @@ export function vitestSlot(args) {
 
 export function lockPaths(slot, { dir, legacy, ancestors }) {
   const own = path.join(dir, `${slot}.lock`);
-  if (slot !== 'heavy') return [own];
   // Старый замок уже держит родитель: ждать под ним остальные старые значит ждать друг друга вечно.
   const wrapped = ancestors.some((c) => LOCKF.test(c) && legacy.some((file) => c.includes(file)));
+  // Быстрый прогон под обёрткой уже занял машину: ожидая ещё и быстрое место, он держит всех.
+  if (slot !== 'heavy') return wrapped ? [] : [own];
   // Старые замки первыми: в очереди к ним стоят и старые обёртки.
   return wrapped ? [own] : [...legacy.filter((file) => fs.existsSync(path.dirname(file))), own];
 }
@@ -113,6 +148,17 @@ function readHolder(file) {
   } catch {
     return null; // файла нет или он пишется прямо сейчас
   }
+}
+
+function limitFor(slot, env, limitMs) {
+  return limitMs ?? (env.OQ_QUEUE_LIMIT_S ? Number(env.OQ_QUEUE_LIMIT_S) * 1000 : LIMIT_MS[slot]);
+}
+
+function watchHolder(owner, holderFile, limit) {
+  const args = ['-e', WATCHDOG, String(owner.pid), String(limit), holderFile, String(owner.since)];
+  const watchdog = spawn(process.execPath, args, { detached: true, stdio: 'ignore', env: {} });
+  watchdog.on('error', () => {}); // без сторожа прогон идёт как раньше
+  watchdog.unref();
 }
 
 /** Кто держит занятый замок: прогон этой очереди или старая обёртка lockf. */
@@ -203,6 +249,7 @@ export function acquireSlot(slot, options = {}) {
   fs.mkdirSync(dir, { recursive: true });
   const legacy = options.legacy ?? LEGACY_LOCKS;
   const files = lockPaths(slot, { dir, legacy, ancestors: ancestorCommands() });
+  if (files.length === 0) return NOOP;
   const unlock = waitForLock(slot, files, { ...options, dir, env, log });
   if (!unlock) return null;
   const holderFile = path.join(dir, `${slot}.holder.json`);
@@ -214,6 +261,7 @@ export function acquireSlot(slot, options = {}) {
       .join(' ');
   const owner = { pid: process.pid, copy: path.basename(process.cwd()), since: Date.now() };
   fs.writeFileSync(holderFile, JSON.stringify({ ...owner, label: label.slice(0, 120) }));
+  watchHolder(owner, holderFile, limitFor(slot, env, options.limitMs));
   env.OQ_QUEUE_HELD = slot;
   if (os.getPriority() < NICENESS) os.setPriority(NICENESS);
   let released = false;

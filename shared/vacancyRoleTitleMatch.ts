@@ -15,6 +15,8 @@ function normalize(text: string): string {
       .replace(/\b(?:chief technical|technical officer)\b/gu, (phrase) =>
         phrase.replace('technical', 'technology'),
       )
+      // B941: Chief Transformation Officer — тот же директор по трансформации.
+      .replace(/\bchief transformation officer\b/gu, 'transformation director')
       .trim()
   );
 }

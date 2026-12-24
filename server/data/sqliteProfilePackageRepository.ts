@@ -42,6 +42,8 @@ export interface StoredProfilePackage {
   readonly applied: AppliedPackageRecord | null;
   readonly createdAt: string;
   readonly updatedAt: string;
+  /** Сервер, который собирает пакет, обещает быть жив до этого времени; пусто — не собирает никто. */
+  readonly claimedUntil?: string;
 }
 
 interface PackageRow {

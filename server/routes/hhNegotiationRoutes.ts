@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { hhVacancyIdFromUrl } from '../../shared/hhCandidateSession';
-import { HH_STATE_MAX_LENGTH, hhNextStage } from '../../shared/hhNegotiationStage';
+import { HH_STATE_MAX_LENGTH, hhNextStage, hhStageBefore } from '../../shared/hhNegotiationStage';
 import type { RouteDeps } from './deps';
 import { manualReadIdempotencyKey } from './employerReadRoutes';
 import { authenticateCandidate, csrfError, hasSafeMutationOrigin } from './helpers';
@@ -66,7 +66,8 @@ export function registerHhNegotiationRoutes(app: FastifyInstance, deps: RouteDep
     if (onHh && viewedByEmployer && current.stage !== 'saved') {
       recordHhRead(deps, request, candidate.id, id);
     }
-    const next = onHh ? hhNextStage(current.stage, lastState) : null;
+    // B942: ответ компании возвращает отклик, ушедший в архив без ответа.
+    const next = onHh ? hhNextStage(hhStageBefore(current), lastState) : null;
     // Этап, откуда кандидат отклик уже увёл, hh.ru не возвращает.
     if (!next || candidateStore.hasReachedStage?.(candidate.id, id, next) !== false) {
       return { data: current, meta: { requestId: request.id, changed: false } };

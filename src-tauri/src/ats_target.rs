@@ -178,7 +178,8 @@ pub fn greenhouse_embed(target: &AtsTarget) -> Option<AtsTarget> {
 
 /// The vacancy a form address names, whichever of its spellings it is: the
 /// board page or the framed form of Greenhouse, a Teamtailor job on the board's
-/// host or on the company's own domain, any of them in other letter cases.
+/// host or on the company's own domain, a Dayforce job in any language, any of
+/// them in other letter cases.
 pub fn vacancy_identity(entry_url: &str) -> String {
     let lower = entry_url.to_ascii_lowercase();
     let Ok(url) = Url::parse(&lower) else {
@@ -203,6 +204,12 @@ pub fn vacancy_identity(entry_url: &str) -> String {
         };
         if let Some((token, job)) = named {
             return format!("greenhouse:{region}:{token}:{job}");
+        }
+    }
+    if host == "jobs.dayforcehcm.com" {
+        // The same form with a language in front of it and without one.
+        if let [.., company, site, "jobs", job, "apply", "manualapplication"] = parts.as_slice() {
+            return format!("dayforce:{company}:{site}:{job}");
         }
     }
     if let ["jobs", job, "applications", "new"] = parts.as_slice() {
@@ -514,6 +521,21 @@ mod tests {
             ),
         ] {
             assert_eq!(vacancy_identity(first), vacancy_identity(second));
+        }
+        let dayforce = |path: &str| {
+            let url = format!("https://jobs.dayforcehcm.com/{path}");
+            vacancy_identity(&resolve(&url, None).unwrap().entry_url)
+        };
+        let known = dayforce("acme/s/jobs/1");
+        for path in [
+            "fr-CA/acme/s/jobs/1",
+            "en-US/Acme/S/jobs/1/apply",
+            "es-MX/acme/s/jobs/1",
+        ] {
+            assert_eq!(dayforce(path), known, "{path}");
+        }
+        for path in ["fr-CA/acme/s/jobs/2", "acme/t/jobs/1", "other/s/jobs/1"] {
+            assert_ne!(dayforce(path), known, "{path}");
         }
         for (first, second) in [
             (

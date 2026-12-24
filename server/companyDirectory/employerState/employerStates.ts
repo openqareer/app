@@ -32,8 +32,11 @@ export type EmployerState =
   | 'reading_platform'
   | 'connected_unread'
   | 'connected_error'
+  | 'connected_stale'
+  | 'connected_off'
   | 'platform_partial'
   | 'board_not_started'
+  | 'board_shared'
   | 'owner_unconfirmed'
   | 'platform_stopped'
   | 'board_unknown'
@@ -69,6 +72,16 @@ export const EMPLOYER_STATES: Readonly<Record<EmployerState, EmployerStateInfo>>
     reason: 'Последнее чтение не прошло или прошло частично.',
     next: 'Разобрать ошибку источника.',
   },
+  connected_stale: {
+    title: 'Источник заведён, чтение стоит',
+    reason: 'Последнее чтение прошло, но с него больше семи суток.',
+    next: 'Проверить очередь чтения источника.',
+  },
+  connected_off: {
+    title: 'Источник выключен',
+    reason: 'Чтение источника выключено в админке.',
+    next: 'Ничего: включить, когда понадобится.',
+  },
   platform_partial: {
     title: 'Площадка читается не вся',
     reason: 'Источник на площадке, с которой берём только часть вакансий.',
@@ -78,6 +91,11 @@ export const EMPLOYER_STATES: Readonly<Record<EmployerState, EmployerStateInfo>>
     title: 'Доска известна, источник не заведён',
     reason: 'Адрес доски записан, в опросе её нет.',
     next: 'Завести источник в суточной норме новых досок.',
+  },
+  board_shared: {
+    title: 'Доска общая для сети',
+    reason: 'На одну доску ведут карточки нескольких компаний.',
+    next: 'Искать точку в вакансиях доски; доску сети ей не приписывать.',
   },
   owner_unconfirmed: {
     title: 'Связь с доской не подтверждена',

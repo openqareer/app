@@ -734,6 +734,8 @@ export interface CandidateStore extends ConsultantHistoryMethods, NativeSourceCo
     archiveStaleDays?: number,
   ): ApplicationView;
   archiveClosedVacancy(candidateId: string, applicationId: string): void;
+  /** B942: archive an application the company never answered. */
+  archiveSilentApplication(candidateId: string, applicationId: string, staleDays: number): void;
 
   /** `POST /applications/:id/events` (B251, S2). */
   recordApplicationEvent(

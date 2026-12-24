@@ -12,6 +12,8 @@ import { atsBoardFeed, atsFeedId, ATS_ORACLE_DETAIL, ORACLE_DETAIL } from './ats
 import { MEASURED_ATS_BOARDS } from './atsBoards';
 import { atsFuseTripped, recordAtsReading } from './atsFuse';
 import { readJsonLdJobPosting } from '../detailTextSources';
+import { PLATFORM_FEEDS } from '../platforms/platformSources';
+import { PLATFORM_DISABLED_REASON, PLATFORM_IDS, platformEnabled } from '../platforms/flags';
 
 /**
  * Ленты, перенесённые из github.com/strelov1/freehire (MIT, © 2026 freehire
@@ -26,6 +28,7 @@ const FEEDS: readonly FreehireFeed[] = [
   ...RUSSIAN_PLATFORM_FEEDS,
   ...INTERNATIONAL_PLATFORM_FEEDS,
   ...SITEMAP_FEEDS,
+  ...PLATFORM_FEEDS,
   ...MEASURED_ATS_BOARDS.map(atsBoardFeed),
 ];
 const BY_SOURCE_ID = new Map(FEEDS.map((f) => [`${FREEHIRE_SOURCE_PREFIX}${f.id}`, f]));
@@ -65,7 +68,12 @@ export function atsRolloutAdmits(sourceId: string, nowMs: number): boolean | und
   return index === undefined ? undefined : index < admittedAtsBoards(nowMs);
 }
 
+const PLATFORM_BY_ID = new Map(PLATFORM_FEEDS.map((f) => [f.id, f]));
+
 function rollout(feedId: string): Pick<RegisteredVacancySource, 'enabled' | 'disabledReason'> {
+  const platform = PLATFORM_BY_ID.get(feedId);
+  if (platform && !platformEnabled(platform.platformId))
+    return { enabled: false, disabledReason: PLATFORM_DISABLED_REASON };
   if (!ATS_IDS.has(feedId) || ADMITTED_ATS.has(feedId)) return { enabled: true };
   return {
     enabled: false,
@@ -82,7 +90,7 @@ export const FREEHIRE_FEED_SOURCES: readonly RegisteredVacancySource[] = FEEDS.m
   addressStatus: 'live',
   ...rollout(f.id),
   targetUrl: f.homeUrl,
-  refreshIntervalMinutes: REFRESH_MINUTES,
+  refreshIntervalMinutes: PLATFORM_BY_ID.get(f.id)?.refreshMinutes ?? REFRESH_MINUTES,
   itemsFoundTotal: 0,
   itemsActiveTotal: 0,
 }));
@@ -113,6 +121,9 @@ const MEASURED_ITEMS: Readonly<Record<string, number>> = {
   avito: 125,
   uzum: 49,
   kaspi: 42,
+  jobtech: 46_395,
+  eures: 1_873_689,
+  jobbankca: 59_418,
 };
 
 export const FREEHIRE_FEED_MEASUREMENTS: Readonly<
@@ -121,12 +132,19 @@ export const FREEHIRE_FEED_MEASUREMENTS: Readonly<
   FEEDS.filter((f) => MEASURED_ITEMS[f.id] !== undefined).map((f) => [
     `${FREEHIRE_SOURCE_PREFIX}${f.id}`,
     [
-      {
-        items: MEASURED_ITEMS[f.id]!,
-        observedAt: '2026-11-10',
-        route: 'eu-prod' as const,
-        note: 'B641: адаптер перенесён из freehire, список прочитан целиком',
-      },
+      PLATFORM_BY_ID.has(f.id)
+        ? {
+            items: MEASURED_ITEMS[f.id]!,
+            observedAt: '2026-12-24',
+            route: f.id === 'jobbankca' ? ('ru-owner' as const) : ('eu-prod' as const),
+            note: 'B886: счёт площадки на первой странице выдачи',
+          }
+        : {
+            items: MEASURED_ITEMS[f.id]!,
+            observedAt: '2026-11-10',
+            route: 'eu-prod' as const,
+            note: 'B641: адаптер перенесён из freehire, список прочитан целиком',
+          },
     ],
   ]),
 );
@@ -135,6 +153,7 @@ export async function fetchFreehireFeed(
   sourceId: string,
   sourceName: string,
   client: FeedClient = createFeedClient(),
+  getKnownVacancy?: Parameters<FreehireFeed['list']>[3],
 ): Promise<SourceReading> {
   const feed = freehireFeedFor(sourceId);
   if (!feed) throw new Error(`vacancy_source_adapter_missing: ${sourceId}`);
@@ -143,9 +162,16 @@ export async function fetchFreehireFeed(
   // Предохранитель: срез сохраняется, новых вакансий нет (частичное чтение без строк).
   if (tripped) return { vacancies: [], partial: true };
   const observedAt = new Date().toISOString();
-  const listing = await feed.list(client, { observedAt, sourceName }, sourceId);
+  // Прочим лентам прежняя запись не передаётся: из неё бралась бы старая дата публикации.
+  const isPlatform = PLATFORM_IDS.some((id) => id === feed.id && platformEnabled(id));
+  const known = isPlatform ? getKnownVacancy : undefined;
+  const listing = await feed.list(client, { observedAt, sourceName }, sourceId, known);
   if (isAts) recordAtsReading(sourceId, listing.vacancies.length, listing.partial);
-  return { vacancies: [...listing.vacancies], partial: listing.partial };
+  return {
+    vacancies: [...listing.vacancies],
+    partial: listing.partial,
+    ...(listing.dropObservedBefore ? { dropObservedBefore: listing.dropObservedBefore } : {}),
+  };
 }
 
 /* ----------------------------------------------- Полный текст карточки */

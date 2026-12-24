@@ -37,10 +37,12 @@ function stop(child) {
   return closed;
 }
 
-function queueHolder(slot) {
+function queueHolder(slot, extra = {}, before = '') {
   const module = JSON.stringify(path.resolve('scripts/lib/machine-queue.mjs'));
-  const options = JSON.stringify({ dir, legacy: legacy(), env: {} });
-  const code = `import { acquireSlot } from ${module};
+  const options = JSON.stringify({ dir, legacy: legacy(), env: {}, ...extra });
+  const code = `import { spawn } from 'node:child_process';
+    import { acquireSlot } from ${module};
+    ${before}
     acquireSlot(${JSON.stringify(slot)}, ${options});
     console.log('held');
     setInterval(() => {}, 1000);`;
@@ -51,6 +53,14 @@ const take = (slot, extra = {}) => {
   const lines = [];
   const options = { dir, legacy: legacy(), env: {}, pollMs: 20, waitMs: 300, ...extra };
   return { lock: acquireSlot(slot, { ...options, log: (line) => lines.push(line) }), lines };
+};
+
+// Зомби для kill(pid, 0) жив, поэтому состояние берётся из ps.
+const alive = (pid) => {
+  const state = spawnSync('ps', ['-o', 'stat=', '-p', String(pid)])
+    .stdout.toString()
+    .trim();
+  return state !== '' && !state.startsWith('Z');
 };
 
 const freeForLockf = (file) =>
@@ -87,6 +97,11 @@ describe('какие замки берутся', () => {
 
   it('быстрое место старые замки не трогает', () => {
     expect(paths('fast')).toEqual([own('fast')]);
+  });
+
+  it('под старой обёрткой быстрый прогон замков не берёт: машину уже держит обёртка', () => {
+    const wrapper = `lockf -k ${legacy()[0]} nice -n 10 perl -e x npx vitest run a.test.ts`;
+    expect(paths('fast', [wrapper])).toEqual([]);
   });
 
   it('в CI и вне macOS очереди нет', () => {
@@ -137,6 +152,25 @@ describe.runIf(process.platform === 'darwin')('замок ядра', () => {
     expect(legacy().map(freeForLockf)).toEqual([false, false]);
     lock.release();
     expect(legacy().map(freeForLockf)).toEqual([true, true]);
+  });
+
+  it('зависший прогон снимается по пределу времени вместе с потомками, замок свободен', async () => {
+    const pidFile = path.join(dir, 'child.pid');
+    const before = `const child = spawn('sleep', ['60'], { detached: true, stdio: 'ignore' });
+      (await import('node:fs')).writeFileSync(${JSON.stringify(pidFile)}, String(child.pid));`;
+    const stuck = await queueHolder('fast', { limitMs: 1000 }, before);
+    const { lock } = take('fast', { waitMs: 15_000 });
+    expect(lock).not.toBeNull();
+    lock.release();
+    expect(alive(stuck.pid)).toBe(false);
+    expect(alive(Number(fs.readFileSync(pidFile, 'utf8')))).toBe(false);
+  });
+
+  it('сторож не трогает прогон, который уже отдал место', async () => {
+    const { lock } = take('fast', { limitMs: 1000 });
+    lock.release();
+    await new Promise((resolve) => setTimeout(resolve, 2500));
+    expect(alive(process.pid)).toBe(true);
   });
 
   it('вложенный прогон не ждёт сам себя', () => {

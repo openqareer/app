@@ -27,6 +27,8 @@ export interface ApplicationInterviewSummary {
 export interface ApplicationView extends StoredApplication, ApplicationDerivedFields {
   /** B798: «Сохранена» звездой кандидата; черновик отклика в той же стадии — нет. */
   readonly starred?: boolean;
+  /** B942: the candidate themself once saved this vacancy, whatever stage it is in now. */
+  readonly favorite?: boolean;
   readonly archiveStaleDays?: number;
   readonly offer?: StoredApplicationOffer | null;
 }
@@ -74,6 +76,7 @@ export function deriveApplicationFields(
         processProfile: input.application.processProfile,
         appliedAt: applicationAppliedAt(input.application, input.events),
         lastContactAt: lastContactAt(input.application, input.events),
+        silentSince: silentSince(input.events),
         remindersSent: followUpSentCount(input.events),
         companyDueAt: input.application.followUpDueAt,
         now,
@@ -154,6 +157,19 @@ function lastContactAt(
   return candidates.length > 0
     ? candidates.reduce((latest, current) => (current > latest ? current : latest))
     : application.stageChangedAt;
+}
+
+/** The last moment the ball went to the company: the send or the company's reply. */
+function silentSince(events: readonly StoredApplicationEvent[]): string | null {
+  return events
+    .filter(
+      (event) =>
+        event.kind === 'stage' && (event.toStage === 'applied' || event.toStage === 'responded'),
+    )
+    .reduce<string | null>(
+      (latest, event) => (latest === null || event.occurredAt > latest ? event.occurredAt : latest),
+      null,
+    );
 }
 
 function pickNearestInterview(

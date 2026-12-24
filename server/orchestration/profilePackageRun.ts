@@ -8,8 +8,10 @@ import { buildPackageRequest } from '../domain/profilePackageRequest';
 import { EMPTY_RESUME_DRAFT } from '../domain/resumeDraft';
 import type { ProfilePackageComposer } from '../providers/profilePackageComposer';
 
-/** Выкатка или сбой обрывает сборку: дольше этого «готовлю» не держим, кандидат может повторить. */
+/** Сборку, которую никто не ведёт, «готовлю» дольше этого не держим: кандидат может повторить. */
 const PREPARING_TTL_MS = 5 * 60_000;
+/** Все ступени со всеми переспросами укладываются в это время: дальше сборка зависла. */
+const RUNNING_TTL_MS = 30 * 60_000;
 /** Рассказ в нескольких репликах собирается в один пакет, пока он помещается во вход модели. */
 const MAX_STORY_CHARS = 14_000;
 const QUESTION_CHARS = 600;
@@ -36,8 +38,13 @@ export interface PackageRunDeps {
 /** Ещё не решённые: первый рассказ может собираться, когда приходит второй. */
 const OPEN: ReadonlySet<string> = new Set(['preparing', 'proposed', 'failed']);
 
+/** Сервер продлевает владение, пока модель отвечает: такая сборка идёт, сколько бы ни шла. */
+const isRunning = ({ claimedUntil }: StoredProfilePackage): boolean =>
+  claimedUntil !== undefined && Date.parse(claimedUntil) > Date.now();
+
 const isStale = (item: StoredProfilePackage): boolean =>
-  item.status === 'preparing' && Date.now() - Date.parse(item.updatedAt) > PREPARING_TTL_MS;
+  item.status === 'preparing' &&
+  Date.now() - Date.parse(item.updatedAt) > (isRunning(item) ? RUNNING_TTL_MS : PREPARING_TTL_MS);
 
 export function profilePackageView(item: StoredProfilePackage): ProfilePackageView {
   return {
@@ -47,6 +54,7 @@ export function profilePackageView(item: StoredProfilePackage): ProfilePackageVi
     status: isStale(item) ? 'failed' : item.status,
     lines: item.content.lines.map(packageLineView),
     ...(item.content.clarify ? { clarify: item.content.clarify } : {}),
+    ...(item.content.noRoom ? { noRoom: item.content.noRoom } : {}),
     ...(item.applied ? { appliedCount: item.applied.count } : {}),
   };
 }

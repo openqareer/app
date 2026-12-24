@@ -132,8 +132,8 @@ msgid "Сброс пароля — OpenQareer"
 msgstr "Redefina sua senha do OpenQareer"
 
 #. js-lingui-explicit-id
-msgid "Автопродление можно отключить в OpenQareer в разделе «Тарифы». При отмене доступ останется до конца оплаченного периода."
-msgstr "Você pode desativar a renovação automática no OpenQareer, na seção “Planos”. Se cancelar, o acesso continua até o fim do período pago."
+msgid "Автопродление можно отключить в OpenQareer в разделе «Подписка и оплата». При отмене доступ останется до конца оплаченного периода."
+msgstr "Você pode desativar a renovação automática no OpenQareer, na seção “Assinatura e pagamento”. Se cancelar, o acesso continua até o fim do período pago."
 
 #. js-lingui-explicit-id
 msgid "Здравствуйте."
@@ -234,6 +234,10 @@ msgstr "As configurações do plano estão temporariamente indisponíveis."
 #. js-lingui-explicit-id
 msgid "Этот ключ уже использован для другого тарифа."
 msgstr "Esta chave já foi usada em outro plano."
+
+#. js-lingui-explicit-id
+msgid "Оплата тарифа {plan}"
+msgstr "Pagamento do plano {plan}"
 
 #. js-lingui-explicit-id
 msgid "{feature}: доступно на тарифе {plan} и выше."
@@ -13924,6 +13928,22 @@ msgid "{group} · убрать"
 msgstr "{group} · remover"
 
 #. js-lingui-explicit-id
+msgid "{named} и ещё {count}"
+msgstr "{named} e mais {count}"
+
+#. js-lingui-explicit-id
+msgid "В «О себе» больше нет места, туда не вошло: {left}. Сократите раздел и напишите мне об этом ещё раз."
+msgstr "A seção “Sobre” está cheia e isto não coube: {left}. Encurte a seção e me conte de novo."
+
+#. js-lingui-explicit-id
+msgid "В карточке больше нет места, в неё не вошло: {left}. Внесите эти правки и напишите мне об остальном ещё раз."
+msgstr "O cartão está cheio e isto não coube: {left}. Adicione estas alterações ao perfil e me conte o restante de novo."
+
+#. js-lingui-explicit-id
+msgid "В описании проекта «{group}» больше нет места, туда не вошло: {left}. Сократите описание и напишите мне об этом ещё раз."
+msgstr "A descrição de “{group}” está cheia e isto não coube: {left}. Encurte-a e me conte de novo."
+
+#. js-lingui-explicit-id
 msgid "Пожелания"
 msgstr "Preferências"
 
@@ -19736,8 +19756,8 @@ msgid "Ещё {count, plural, one {# событие} few {# события} many
 msgstr "{count, plural, one {Mais # evento} other {Mais # eventos}}"
 
 #. js-lingui-explicit-id
-msgid "Ждём ответа «{company}». Если компания промолчит 5 дней, подготовим письмо-напоминание."
-msgstr "Aguardando resposta da {company}. Se não houver em 5 dias, vamos preparar um rascunho de lembrete."
+msgid "Ждём ответа «{company}»."
+msgstr "Aguardando resposta de “{company}”."
 
 #. js-lingui-explicit-id
 msgid "Команда: {command}"
@@ -20206,6 +20226,10 @@ msgstr "{count, plural, one {# pergunta} other {# perguntas}} sem resposta"
 #. js-lingui-explicit-id
 msgid "анкета в чате hh.ru"
 msgstr "formulário no chat do hh.ru"
+
+#. js-lingui-explicit-id
+msgid "без ответа"
+msgstr "sem resposta"
 
 #. js-lingui-explicit-id
 msgid "Без ответа"

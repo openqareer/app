@@ -17,7 +17,8 @@ import type { IdentityFacts } from './atsIdentity';
 import { acceptedNumber } from '../../../../../shared/questionnaireNumber';
 import { askedFields, fieldAnswers, isBeyondForm, isNumeric, missingAnswers } from './atsQuestions';
 import { namesEmployer } from './atsOwnConsent';
-import { sendAtsForm } from './atsSend';
+import { contactDraft } from './atsContactDraft';
+import { recordConsents, sendAtsForm, settle, type AtsConsentContext } from './atsSend';
 
 /** B787: форма работодателя целиком — от чтения до одного нажатия. Экрана здесь нет. */
 export type AtsDesktop = typeof desktop;
@@ -32,8 +33,10 @@ export interface AtsForm {
   /** Поля уже пройденных страниц: их ответы остаются в «Анкете». */
   readonly passed: readonly AtsField[];
   readonly step: 'next' | 'submit';
-  /** Согласия, поставленные на пройденных страницах. */
+  /** Согласия, поставленные на текущей странице и ещё не записанные. */
   readonly consents: readonly AtsConsentRecord[];
+  /** Номера согласий пройденных страниц: они записаны до «Далее». */
+  readonly recorded: readonly string[];
 }
 
 export const allFields = (form: AtsForm): readonly AtsField[] => [...form.passed, ...form.page];
@@ -103,6 +106,7 @@ export function formOf(
     passed: before?.passed ?? [],
     step: report.form.step ?? 'submit',
     consents: before?.consents ?? [],
+    recorded: before?.recorded ?? [],
   };
   if (!isBeyondForm(allFields(form))) return form;
   const asksConsent = page.some((field) => field.required && categoryOf(field) === 'marketing');
@@ -293,10 +297,11 @@ type Page =
 /** Столько раз страница заполняется заново, когда дорисовала поля, о которых не спрашивают. */
 const MAX_REFILLS = 2;
 
-/** На перечитанной странице есть вопрос, которого кандидат не видел. */
-function hasNewQuestion(before: AtsForm, now: AtsForm): boolean {
+/** На перечитанной странице есть вопрос, которого кандидат не видел и на который не отвечал. */
+function hasNewQuestion(before: AtsForm, now: AtsForm, draft: AnswerDraft): boolean {
   const known = new Set(before.page.map((field) => field.key));
-  return askedFields(now.page).some((field) => !known.has(field.key));
+  const answers = fieldAnswers(now.page, draft);
+  return askedFields(now.page).some(({ key }) => !known.has(key) && !(key in answers));
 }
 
 async function fillPage(
@@ -323,7 +328,8 @@ async function fillPage(
       ? { ...manual('other', form.host), consent: true }
       : manual('other', form.host);
   }
-  if (plan.entries.length === 0) return manual('other', form.host);
+  // Пустой может быть только следующая страница: добровольные вопросы или проверка перед отправкой.
+  if (plan.entries.length === 0 && form.passed.length === 0) return manual('other', form.host);
   const filled = await fill(input, deps, form.page, plan.entries);
   if (!filled) return { kind: 'failed' };
   if (filled === 'page_ticked') return { ...manual('other', form.host), consent: true };
@@ -335,7 +341,7 @@ async function fillPage(
   const shown = await reread(input, deps, form, filled.values);
   if ('kind' in shown) return shown;
   if (shown !== form) {
-    if (hasNewQuestion(form, shown) || missingAnswers(shown.page, input.draft) > 0) {
+    if (hasNewQuestion(form, shown, input.draft) || missingAnswers(shown.page, input.draft) > 0) {
       return { kind: 'ask', form: shown };
     }
     return refills > 0 ? fillPage(input, deps, shown, refills - 1) : { kind: 'failed' };
@@ -343,6 +349,12 @@ async function fillPage(
   const consents = [...form.consents, ...plan.consents];
   return { kind: 'filled', form: { ...form, consents }, values: filled.values };
 }
+
+const consentContext = (input: AtsRunInput): AtsConsentContext => ({
+  applicationId: input.applicationId,
+  employer: input.employer,
+  command: input.automatic ? AUTO_SEND_COMMAND : SEND_COMMAND,
+});
 
 async function turnPage(
   input: AtsRunInput,
@@ -390,16 +402,10 @@ async function press(
   form: AtsForm,
   values: Filled['values'],
 ): Promise<AtsRunResult> {
-  const { vacancyId, applicationId, employer } = input;
+  const { vacancyId } = input;
+  const { consents, recorded } = form;
   const result = await sendAtsForm(
-    {
-      vacancyId,
-      applicationId,
-      employer,
-      command: input.automatic ? AUTO_SEND_COMMAND : SEND_COMMAND,
-      values,
-      consents: form.consents,
-    },
+    { ...consentContext(input), vacancyId, values, consents, recorded },
     { journal: deps.journal, submit: deps.desktop.submitAtsForm, newId: deps.newId },
   );
   if (result.kind === 'unknown') return { kind: 'unconfirmed', host: form.host };
@@ -407,9 +413,30 @@ async function press(
   return resultOfReceipt(result.receipt, form.host);
 }
 
+/** Контакты кандидата на странице, которую при открытии формы ещё не было видно. */
+const withContacts = (input: AtsRunInput, form: AtsForm): AtsRunInput =>
+  input.automatic && form.passed.length > 0
+    ? { ...input, draft: { ...contactDraft(form.page, input.facts), ...input.draft } }
+    : input;
+
+/** Форма прошла все страницы и нигде не попросила резюме: без нажатия такой отклик не уходит. */
+const lacksResume = (input: AtsRunInput, form: AtsForm): boolean =>
+  Boolean(input.automatic) && form.passed.length > 0 && !allFields(form).some(isResumeFile);
+
+/** До кнопки отправки не дошло: записанные согласия остаются, отклик по ним не ушёл. */
+async function stopped(
+  { journal }: AtsRunDeps,
+  { recorded }: AtsForm,
+  result: AtsRunResult,
+): Promise<AtsRunResult> {
+  await settle(journal, recorded, 'failed');
+  return result;
+}
+
 /**
  * Заполнить форму и отправить её одним нажатием. Вызывать только по команде кандидата и при
- * принятом поручении; всё, чего приложение не знает, возвращается вопросом.
+ * принятом поручении; всё, чего приложение не знает, возвращается вопросом. Согласие страницы
+ * записывается до её «Далее»: нет записи — страница не уходит.
  */
 export async function runAtsForm(
   start: AtsForm,
@@ -417,13 +444,26 @@ export async function runAtsForm(
   deps: AtsRunDeps,
 ): Promise<AtsRunResult> {
   let form = start;
-  for (let pages = 0; pages < MAX_PAGES; pages += 1) {
-    const page = await fillPage(input, deps, form);
-    if (page.kind !== 'filled') return page;
-    if (page.form.step === 'submit') return press(input, deps, page.form, page.values);
-    const next = await turnPage(input, deps, page.form, page.values);
-    if ('kind' in next) return next;
-    form = next;
+  try {
+    for (let pages = 0; pages < MAX_PAGES; pages += 1) {
+      const page = await fillPage(withContacts(input, form), deps, form);
+      if (page.kind !== 'filled') return stopped(deps, form, page);
+      form = page.form;
+      if (form.step === 'submit') {
+        return lacksResume(input, form)
+          ? stopped(deps, form, manual('other', form.host))
+          : press(input, deps, form, page.values);
+      }
+      const ids = await recordConsents(consentContext(input), form.consents, deps);
+      if (!ids) return stopped(deps, form, { kind: 'failed' });
+      form = { ...form, consents: [], recorded: [...form.recorded, ...ids] };
+      const next = await turnPage(input, deps, form, page.values);
+      if ('kind' in next) return stopped(deps, form, next);
+      form = next;
+    }
+  } catch (reason) {
+    await settle(deps.journal, form.recorded, 'failed');
+    throw reason;
   }
-  return manual('other', form.host);
+  return stopped(deps, form, manual('other', form.host));
 }

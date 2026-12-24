@@ -13,7 +13,7 @@ import { catalogRoleOf } from '../vacancies/vacancyCatalogFacets';
 import { requireCabinetB640 } from './cabinetB640Flag';
 import type { RouteDeps } from './deps';
 import { sendError, withDeps } from './helpers';
-import { loadCountryCatalog } from './salaryMarketRoutes';
+import { loadCountryCatalog } from '../salaryMarket/countryCatalogCache';
 
 /**
  * B653 C06 «Релокация»: вилка страны или города России для строки места.

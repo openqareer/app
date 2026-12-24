@@ -1,3 +1,4 @@
+import { readTrackedApplications, withReminderRule } from './applicationReminders';
 import { t } from '../../shared/i18n/t';
 import { currentTodayDecision, isTodayActionDeferred } from '../../shared/todayDecision';
 import { matchGeographyOf } from '../vacancies/matchGeography';
@@ -192,7 +193,8 @@ const handlePatchApplication: Handler = async (deps, request, reply) => {
     patched,
     body,
   );
-  return { data: patched, meta: { requestId: request.id } };
+  const [gated] = withReminderRule(deps, candidate.id, [patched]);
+  return { data: gated, meta: { requestId: request.id } };
 };
 
 function recordApplicationNotifications(
@@ -491,7 +493,7 @@ async function readTodaySnapshot(
 ) {
   const { candidateStore, titleParseStore } = deps;
   const since = candidateStore.getSinceLastVisit(candidateId);
-  const applications = candidateStore.listApplications(candidateId);
+  const applications = readTrackedApplications(deps, candidateId);
   const selection = await readTodaySelection(deps, candidateId);
   const { matched, targetRoles, targetLevel } = selection;
   const newVacancies = todayNewVacancies(matched, targetLevel, titleParseStore);

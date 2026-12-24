@@ -7,7 +7,8 @@ import { COMPANY_SOURCE_TABLES } from './companySourceSchema';
  * B910: writes every source of a collected FreeHire card into `company_source`, company by company.
  * The cards are only read. The body of a card is opened for its example link only when a source is
  * new, so a second pass over the same cards reads little and writes nothing. A row another pass
- * confirmed (`same_company`, `network`) keeps its kind.
+ * confirmed (`same_company`, `network`) keeps its kind while the card names the source. The last walk
+ * goes over the written rows and drops those of companies that no card stands for any more.
  * The collector left some cards without a company because several share the name. Such a card is taken
  * when its slug is the key of a directory company of the same name, the legal form aside.
  */
@@ -101,6 +102,10 @@ function nameOnCard(evidence: string): string {
   }
 }
 
+/** The cards of companies, the cards without one, then the rows already written. */
+const WALKS = ['owned', 'ownerless', 'written'] as const;
+type Walk = (typeof WALKS)[number];
+
 class CardReader {
   private readonly owned: StatementSync;
   private readonly ownerless: StatementSync;
@@ -109,6 +114,7 @@ class CardReader {
   private readonly namesake: StatementSync;
   private readonly observations: StatementSync;
   private readonly evidence: StatementSync;
+  private readonly written: StatementSync;
 
   constructor(database: DatabaseSync) {
     this.owned = database.prepare(`SELECT DISTINCT company_key AS k FROM freehire_source_cards
@@ -129,11 +135,14 @@ class CardReader {
     this.evidence = database.prepare(
       'SELECT evidence FROM freehire_company_source_candidates WHERE slug = ?',
     );
+    this.written = database.prepare(
+      'SELECT DISTINCT company_key AS k FROM company_source WHERE company_key > ? ORDER BY company_key LIMIT ?',
+    );
   }
 
   /** Company keys of the next cards; an ownerless card stands for the company its slug names. */
-  keys(ownerless: boolean, after: string, limit: number): readonly string[] {
-    const page = ownerless ? this.ownerless : this.owned;
+  keys(walk: Walk, after: string, limit: number): readonly string[] {
+    const page = this[walk];
     return (page.all(after, limit) as unknown as { k: string }[]).map(({ k }) => k);
   }
 
@@ -165,6 +174,10 @@ class CardReader {
   }
 }
 
+/** Sources known from the card; a confirmed link among them stands on the card too. */
+const fromCard = (rows: readonly StoredRow[]): readonly string[] =>
+  rows.filter(({ evidence }) => evidence.startsWith('card')).map(({ source }) => source);
+
 export class CompanySourceBackfill {
   private readonly chunk: number;
   private readonly stored: StatementSync;
@@ -173,7 +186,7 @@ export class CompanySourceBackfill {
   private readonly drop: StatementSync;
   private cards: CardReader | undefined;
   private cursor = '';
-  private ownerless = false;
+  private walk = 0;
   private totals = EMPTY;
 
   constructor(
@@ -201,16 +214,20 @@ export class CompanySourceBackfill {
     if (!this.cards && !hasFreehireCards(this.database)) return this.finish({ ready: false });
     this.cards ??= new CardReader(this.database);
     const cards = this.cards;
-    const keys = cards.keys(this.ownerless, this.cursor, this.chunk);
-    const changes = keys.flatMap((key) => this.changeOf(cards, key));
+    const keys = cards.keys(WALKS[this.walk] ?? 'written', this.cursor, this.chunk);
+    const changes = keys.flatMap((key) =>
+      WALKS[this.walk] === 'written' ? this.lostOf(cards, key) : this.changeOf(cards, key),
+    );
     // Counted after the write: a busy database repeats the same portion on the next tick.
     if (this.options.mode === 'on') this.apply(cards, changes);
     this.count(changes);
     this.cursor = keys[keys.length - 1] ?? this.cursor;
     if (keys.length === this.chunk) return { done: false, ...this.totals };
-    if (this.ownerless) return this.finish();
-    this.ownerless = true;
+    this.walk += 1;
     this.cursor = '';
+    // Not a single card means the collector is refilling them, not that every company lost its own.
+    const refilling = WALKS[this.walk] === 'written' && this.totals.companies === 0;
+    if (this.walk === WALKS.length || refilling) return this.finish();
     return { done: false, ...this.totals };
   }
 
@@ -218,9 +235,7 @@ export class CompanySourceBackfill {
     const cards = reader.cardsOf(companyKey);
     if (cards.length === 0) return [];
     const sources = reader.sources(cards);
-    const stored = new Map(
-      (this.stored.all(companyKey) as unknown as StoredRow[]).map((row) => [row.source, row]),
-    );
+    const stored = new Map(this.storedOf(companyKey).map((row) => [row.source, row]));
     const named = new Set(sources.map(({ source }) => source));
     return [
       {
@@ -233,17 +248,23 @@ export class CompanySourceBackfill {
           const row = stored.get(source);
           return row !== undefined && row.evidence.startsWith('card') && row.jobs !== jobs;
         }),
-        // A confirmed link and a row that came with a placement are not the card's to take away.
-        gone: [...stored.values()]
-          .filter(
-            ({ source, kind, evidence }) =>
-              (kind === 'platform' || kind === 'board') &&
-              evidence.startsWith('card') &&
-              !named.has(source),
-          )
-          .map(({ source }) => source),
+        // A row that came with a placement is not the card's to take away.
+        gone: fromCard([...stored.values()]).filter((source) => !named.has(source)),
       },
     ];
+  }
+
+  /** The rows of a company that lost its card. */
+  private lostOf(reader: CardReader, companyKey: string): CompanyChange[] {
+    if (reader.cardsOf(companyKey).length > 0) return [];
+    const gone = fromCard(this.storedOf(companyKey));
+    return gone.length > 0
+      ? [{ companyKey, cards: [], sources: [], added: [], recounted: [], gone }]
+      : [];
+  }
+
+  private storedOf(companyKey: string): readonly StoredRow[] {
+    return this.stored.all(companyKey) as unknown as StoredRow[];
   }
 
   private count(changes: readonly CompanyChange[]): void {
@@ -301,7 +322,7 @@ export class CompanySourceBackfill {
     const report = { done: true, ...this.totals, ...over };
     this.cards = undefined;
     this.cursor = '';
-    this.ownerless = false;
+    this.walk = 0;
     this.totals = EMPTY;
     return report;
   }

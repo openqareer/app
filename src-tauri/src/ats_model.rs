@@ -205,7 +205,6 @@ pub(crate) fn validate_fill(request: &FillRequest, file_fields: &FileFields) -> 
         .filter(|entry| entry.file.is_some())
         .count();
     if !is_id(&request.vacancy_id)
-        || request.entries.is_empty()
         || request.entries.len() > MAX_ENTRIES
         || files > MAX_FILES
         || !request.entries.iter().all(sound)
@@ -701,7 +700,8 @@ mod tests {
             entries,
         };
         assert!(check(request(vec![entry("id:a", "x")])).is_ok());
-        assert!(check(request(Vec::new())).is_err());
+        // A page of voluntary questions is passed with nothing written on it.
+        assert!(check(request(Vec::new())).is_ok());
         assert!(check(request(vec![entry("", "x")])).is_err());
         assert!(check(request(vec![entry(
             "id:a",

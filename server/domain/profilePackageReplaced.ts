@@ -138,7 +138,7 @@ const sameStem = (left: string, right: string): boolean =>
     Math.abs(left.length - right.length) <= 2 &&
     (left.startsWith(right) || right.startsWith(left)));
 
-const says = (known: readonly string[], stem: string): boolean =>
+export const says = (known: readonly string[], stem: string): boolean =>
   LINK.test(stem) || known.some((word) => sameStem(word, stem));
 
 /** Что из прежнего текста не сказано в новых: числа и слова. */

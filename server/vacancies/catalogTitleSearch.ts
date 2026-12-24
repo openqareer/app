@@ -446,6 +446,42 @@ const cursorFrom = (row: TitleRow, lastWord: LastWord | undefined): CatalogCurso
   ...(lastWord ? { lastWord } : {}),
 });
 
+/**
+ * B928: компания без должности в нескольких городах: ключи названия и срок поиска по названию.
+ * `query.scanCap` — потолок просмотра свежих, когда по ключам не нашлось.
+ */
+export function readCompanyRows(
+  database: DatabaseSync,
+  query: CatalogEntriesQuery,
+  limit: number,
+  accepts: (row: TitleRow) => boolean,
+): TitleRows {
+  const deadline = performance.now() + TITLE_REQUEST_MS;
+  const expired = () => performance.now() >= deadline - TITLE_SCAN_MIN_MS;
+  const indexed = companyRows(database, query, expired);
+  // Пусто по ключам — ещё смотрим свежие: у части карточек ключи прежнего названия.
+  const keyed = indexed?.length ? indexed : undefined;
+  const ceiling = query.scanCap ?? TITLE_SCAN_ROWS;
+  const scanUntil = Math.max(deadline, performance.now() + TITLE_SCAN_MIN_MS);
+  const matched: TitleRow[] = [];
+  let last: TitleRow | undefined;
+  let examined = 0;
+  let cut = false;
+  for (const row of keyed ?? newestFirst(database, query)) {
+    cut = !keyed && examined > 0 && (examined >= ceiling || performance.now() >= scanUntil);
+    if (cut) break;
+    examined += 1;
+    last = row;
+    if (accepts(row)) matched.push(row);
+    if (matched.length > limit) break;
+  }
+  const rows = matched.slice(0, limit);
+  // Компанию искали по ключам и не нашли: пустой список без «Показать ещё».
+  const notFound = indexed !== null && rows.length === 0;
+  const from = matched.length > limit ? rows.at(-1) : cut && !notFound ? last : undefined;
+  return { rows, ...(from ? { next: cursorFrom(from, undefined) } : {}) };
+}
+
 /** До `limit` карточек с этим названием, новые первыми; `accepts` — остальные фильтры. */
 export function readTitleRows(
   database: DatabaseSync,

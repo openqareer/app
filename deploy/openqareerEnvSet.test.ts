@@ -357,6 +357,7 @@ describe('openqareer-env-set: пережатие и перепроверка (B8
       'OPENQAREER_HEAD_RECHECK',
       'OPENQAREER_CATALOG_ADDRESS_FILL',
       'OPENQAREER_COMPANY_SOURCES',
+      'OPENQAREER_BOARD_LINKS',
     ]) {
       for (const value of ['off', 'count', 'on']) {
         expect(run(`${key}=${value}\n`, file)).toContain('set');
