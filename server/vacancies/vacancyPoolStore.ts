@@ -229,8 +229,11 @@ export interface VacancyPoolStore {
   reinstateExpired?(vacancyIds: readonly string[]): number;
   /** B642: ссылки записей этих источников, невиденных с `beforeMs`, давние первыми. */
   loadUnseenLinks?(sourceIds: readonly string[], beforeMs: number, limit: number): VacancyLink[];
-  /** B642: ссылка открылась — запись считается виденной в `nowMs`. */
-  markSeen?(vacancyIds: readonly string[], nowMs: number): void;
+  /**
+   * B642: ссылка открылась — запись считается виденной в `nowMs`. С `seenBeforeMs` пишутся только
+   * виденные раньше него (B911). Возвращает, сколько открытых записей отмечено.
+   */
+  markSeen?(vacancyIds: readonly string[], nowMs: number, seenBeforeMs?: number): number;
   /** B886: сколько показанных площадкой вакансий у нас открыто, закрыто и вычищено. */
   countListed?(vacancyIds: readonly string[]): ListedCounts;
   /** Drops rows of sources the registry no longer knows and rows not seen on a read board. */
