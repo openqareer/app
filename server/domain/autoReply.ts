@@ -2,10 +2,12 @@ import type { ChatMessage } from '../../shared/applicationChat';
 import { pendingChatQuestions } from '../../shared/chatQuestions';
 import { pluralRu } from '../../shared/pluralRu';
 import { canonicalizeSkill } from '../connectors/managementSkillsDictionary';
+import { contradictsYears } from './experienceClaims';
 import { languageAnswers, type LanguageFact } from './languageAnswers';
 import {
   careerYears,
   monthIndex,
+  showsSkill,
   skillYearAnswers,
   type WorkplaceSkills,
 } from './manualApplyQuestions';
@@ -19,6 +21,8 @@ export interface AutoReplyFacts {
   readonly phone?: string;
   readonly languages: readonly LanguageFact[];
   readonly experience: readonly WorkplaceSkills[];
+  /** Заголовок и «О себе»: названное там число лет не должно расходиться с датами. */
+  readonly statements: readonly string[];
   readonly now: Date;
 }
 
@@ -94,7 +98,10 @@ function years(count: number, question: string): string | null {
   return pluralRu(count, ['год', 'года', 'лет']);
 }
 
-/** Только навык, прямо названный у места работы: по описаниям годы не додумываются. */
+/**
+ * Только навык, прямо названный у мест работы. Если другое место навыков не заполняет или говорит
+ * о навыке в тексте, число вышло бы заниженным — отвечает человек.
+ */
 function skillYears(skill: string, facts: AutoReplyFacts): number {
   const wanted = canonicalizeSkill(skill);
   const listed = facts.experience.filter((place) =>
@@ -102,7 +109,10 @@ function skillYears(skill: string, facts: AutoReplyFacts): number {
       (item) => item.toLocaleLowerCase() === skill || canonicalizeSkill(item) === wanted,
     ),
   );
-  if (!dated(listed)) return 0;
+  const unsure = facts.experience.some(
+    (place) => !listed.includes(place) && (!place.skills?.length || showsSkill(skill, place)),
+  );
+  if (unsure || !dated(listed)) return 0;
   return Number(skillYearAnswers([skill], listed, facts.now)[0]?.text ?? 0);
 }
 
@@ -120,7 +130,7 @@ function answerTo(sentence: string, facts: AutoReplyFacts): string | null {
   if (matches(EMAIL, text)) return facts.email?.trim() || null;
   if (matches(TOTAL_YEARS, text)) {
     const total = dated(facts.experience) ? careerYears(facts.experience, facts.now) : 0;
-    return years(total, sentence);
+    return contradictsYears(facts.statements, total) ? null : years(total, sentence);
   }
   for (const pattern of SKILL_YEARS) {
     const skill = pattern.exec(text)?.[1];

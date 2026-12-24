@@ -11,6 +11,7 @@ const facts: AutoReplyFacts = {
     { startDate: '2018-01', current: true, skills: ['Kubernetes'] },
     { startDate: '2015-01', endDate: '2017-12', current: false, skills: ['Java'] },
   ],
+  statements: [],
   now: NOW,
 };
 const asks = (...texts: string[]): ChatMessage[] =>
@@ -75,5 +76,56 @@ describe('B947: само отвечает только по закрытому �
       { from: 'candidate', text: 'Прислал', sentAt: '2026-12-24T11:00:00.000Z' },
     ];
     expect(planAutoReply(answered, facts)).toBeNull();
+  });
+});
+
+describe('B947: опыт не занижается и не завышается', () => {
+  const KUBERNETES = 'Сколько лет опыта с Kubernetes?';
+  const TOTAL = 'Сколько у вас лет опыта работы?';
+  const place = (from: string, to: string, skills: string[], texts: string[] = []) => ({
+    startDate: from,
+    endDate: to,
+    current: false,
+    skills,
+    texts,
+  });
+  const listed = place('2018-01', '2020-12', ['Kubernetes']);
+  const answer = (question: string, change: Partial<AutoReplyFacts>) =>
+    planAutoReply(asks(question), { ...facts, ...change })?.text ?? null;
+
+  it('у другого места навыки не заполнены — ждёт человека', () => {
+    expect(
+      answer(KUBERNETES, { experience: [listed, place('2015-01', '2017-12', [])] }),
+    ).toBeNull();
+  });
+
+  it('навык только в описании другого места — ждёт человека', () => {
+    const described = place('2015-01', '2017-12', ['Java'], ['Перевёл сервисы на Kubernetes']);
+    expect(answer(KUBERNETES, { experience: [listed, described] })).toBeNull();
+  });
+
+  it('все места заполнены, навык указан у двух — ответ есть', () => {
+    const experience = [
+      listed,
+      place('2015-01', '2017-12', ['Kubernetes']),
+      place('2012-01', '2014-12', ['Java']),
+    ];
+    expect(answer(KUBERNETES, { experience })).toBe('6 лет');
+  });
+
+  it.each(['Более 20 лет в разработке.', '10 years of experience in IT.', 'CTO, 8 лет опыта'])(
+    'профиль называет другое число лет — ждёт человека: %s',
+    (statement) => {
+      expect(answer(TOTAL, { statements: [statement] })).toBeNull();
+    },
+  );
+
+  it.each([
+    '11+ лет в разработке',
+    'Более 10 лет опыта',
+    '12 лет опыта',
+    'За последние 2 года вырастил команду в 3 раза',
+  ])('не противоречие: %s', (statement) => {
+    expect(answer(TOTAL, { statements: [statement] })).toBe('12 лет');
   });
 });

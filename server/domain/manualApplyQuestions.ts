@@ -127,7 +127,7 @@ export function monthIndex(date: string | undefined): number | null {
 }
 
 /** Место работы показывает навык: тот же навык или его синоним, область в должности и текстах, команда. */
-function showsSkill(skill: string, place: WorkplaceSkills): boolean {
+export function showsSkill(skill: string, place: WorkplaceSkills): boolean {
   const wanted = skill.trim().toLocaleLowerCase();
   const canonical = canonicalizeSkill(skill);
   const listed = (place.skills ?? []).some(
