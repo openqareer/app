@@ -1,6 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { SIDE_LANE_SOURCE_IDS } from '../vacancies/sideLane';
 import { DatabaseSync } from 'node:sqlite';
 import { Worker } from 'node:worker_threads';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -361,6 +362,7 @@ describe('MaintenanceWorker (B230)', () => {
     const directory = mkdtempSync(join(tmpdir(), 'maintenance-worker-'));
     directories.push(directory);
     let calls = 0;
+    let stuck = '';
     let releaseStuckSource: (() => void) | undefined;
     const stuckSource = new Promise<UnifiedVacancy[]>((resolve) => {
       releaseStuckSource = () => resolve([]);
@@ -370,8 +372,9 @@ describe('MaintenanceWorker (B230)', () => {
       fetchRobots: offline,
       fetcher: (s) => {
         calls += 1;
-        // Первая площадка волны висит как обход hh.ru; остальные отвечают.
-        if (calls === 1) return stuckSource;
+        // Первая площадка волны висит как обход hh.ru. Полосу B886 такт не ждёт — виснет не она.
+        stuck ||= SIDE_LANE_SOURCE_IDS.has(s.id) ? '' : s.id;
+        if (s.id === stuck) return stuckSource;
         return Promise.resolve([vacancy(s, calls)]);
       },
       recluster: { mode: 'keyed', batchSize: 100 },
@@ -421,10 +424,8 @@ describe('MaintenanceWorker (B230)', () => {
 
     expect(result).toEqual({ waveFinished: false });
     expect(Date.now() - started).toBeLessThan(timeBudget(2_000));
-    // B886: незавершённые чтения полосы площадок остановка тоже ждёт и называет.
-    const details = expect.objectContaining({
-      pending: expect.arrayContaining(['side-lane', 'multi-source-sync']),
-    });
+    // B886: остановка ждёт и называет и чтения полосы площадок.
+    const details = expect.objectContaining({ pending: ['side-lane', 'multi-source-sync'] });
     expect(warn).toHaveBeenCalledWith(details, 'maintenance-stop-wave-abandoned');
     composed.close();
   });
