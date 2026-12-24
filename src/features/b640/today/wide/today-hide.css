@@ -59,7 +59,7 @@
 
   @media (max-width: 767px) {
     .b640 .td-sum-acts {
-      inline-size: calc(100% + var(--career-target-min));
+      flex: 0 0 calc(100% + var(--career-target-min));
     }
     .b640 .td-sum-acts > .btn {
       flex: 1;

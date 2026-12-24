@@ -94,7 +94,13 @@ export function SilentLine({
       />
     );
   }
-  if (!summary || dismissals.hidden(summary.key)) return null;
+  if (!summary) return null;
+  if (dismissals.hidden(summary.key)) {
+    // «Вернуть» стоит на месте строки, пока экран не перечитан.
+    return dismissals.justHidden.includes(summary.key) ? (
+      <UndoLine text={t('Строка скрыта')} onUndo={() => dismissals.set(summary.key, false)} />
+    ) : null;
+  }
   return (
     <div className="td-sum">
       <p>{sentence(summary)}</p>

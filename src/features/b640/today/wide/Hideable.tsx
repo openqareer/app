@@ -85,13 +85,11 @@ export function DismissalLines({ dismissals }: { readonly dismissals: Dismissals
       {dismissals.failed ? (
         <StatusLine state="err" text={t('Не получилось сохранить. Повторите.')} />
       ) : null}
-      {dismissals.justHidden.map((key) => (
-        <UndoLine
-          key={key}
-          text={key.startsWith('silent:') ? t('Строка скрыта') : t('Скрыто')}
-          onUndo={() => dismissals.set(key, false)}
-        />
-      ))}
+      {dismissals.justHidden
+        .filter((key) => !key.startsWith('silent:'))
+        .map((key) => (
+          <UndoLine key={key} text={t('Скрыто')} onUndo={() => dismissals.set(key, false)} />
+        ))}
     </>
   );
 }
