@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { isTauriEnvironment } from '../../../../services/desktop/desktopBridge';
 import { Button, ResultLine, StatusLine } from '../../kit';
 import type { ApprovedVacancyLetterResult } from '../../../vacancies/vacancyLetterApi';
+import { LoadFailed } from '../ApplyLoading';
 import { AutoUnconfirmed, useRepeatAnswer } from '../ats/AtsAgain';
 import { loadAtsFacts, loadAtsResume } from '../ats/atsFacts';
 import type { ShownResume } from '../useShownResume';
@@ -103,6 +104,7 @@ export interface EasyApplyResumeSource {
   readonly approved: ApprovedVacancyLetterResult['resume'] | null;
   /** Резюме ещё проверяется или ждёт одобрения: форма LinkedIn без него не заполняется. */
   readonly gate?: ShownResume['gate'];
+  readonly onRetry?: ShownResume['retry'];
 }
 
 /** Одобренное резюме файлом; `lost` — не прочиталось, и отклик без него не идёт. */
@@ -233,27 +235,31 @@ export function useEasyApplyFill(props: EasyApplyFillProps) {
     return { button: null, line: <AutoUnconfirmed host="LinkedIn" onAgain={again} /> };
   }
   if (!jobId) return { button: null, line: <EasyApplyLine state={state} onOpen={() => undefined} /> };
-  return fillParts({ jobId, state, action, primary, gate: resume.gate, onRun: run });
+  return fillParts({ jobId, state, action, primary, resume, onRun: run });
 }
 
 interface FillParts extends Pick<FillButtonProps, 'action' | 'primary'> {
   readonly jobId: string;
   readonly state: EasyApplyState;
-  readonly gate: ShownResume['gate'] | undefined;
+  readonly resume: Pick<EasyApplyResumeSource, 'gate' | 'onRetry'>;
   readonly onRun: (id: string, submit: boolean) => void;
 }
 
 /** Кнопка и строка под ней: пока резюме не одобрено, форму не заполнить. */
-function fillParts({ jobId, state, action, primary, gate, onRun }: FillParts) {
+function fillParts({ jobId, state, action, primary, resume, onRun }: FillParts) {
+  const { gate, onRetry } = resume;
   const button = (
     <FillButton
       action={action}
       primary={primary}
       busy={state.kind === 'filling' || state.kind === 'sending'}
-      held={gate === 'changed' || gate === 'checking'}
+      held={gate !== undefined && gate !== 'open'}
       onRun={() => onRun(jobId, action === 'send')}
     />
   );
+  if (gate === 'failed' && onRetry) {
+    return { button, line: <LoadFailed text={t('Резюме не собралось.')} onRetry={onRetry} /> };
+  }
   if (gate === 'changed') {
     return { button, line: <StatusLine state="err" text={t('Сначала одобрите резюме')} /> };
   }

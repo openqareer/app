@@ -115,7 +115,7 @@ const errorName = (error: unknown): string => (error instanceof Error ? error.na
  */
 function letterOf(written: Awaited<ReturnType<QueuedLetterWriter>>): string | null {
   const source = (written?.pitch as { bodySource?: string } | undefined)?.bodySource;
-  return written && source === 'model' && !hasLetterContacts(written.text) ? written.text : null;
+  return written && source === 'model' ? written.text : null;
 }
 
 /** Все строки черновика резюме, в каком бы поле они ни стояли. */
@@ -131,6 +131,11 @@ function hasForeignSite(deps: RouteDeps, candidateId: string, clusterId: string,
   const company = deps.multiSourceEngine.getActiveCluster(clusterId)?.canonicalCompany ?? '';
   const known = [...memory.map(({ statement }) => statement), ...stringsOf(resume), company];
   return foreignSites(text, known.join('\n')).length > 0;
+}
+
+/** Уйдёт без кандидата: ни контактов, ни чужого адреса, которые мог подставить текст вакансии. */
+function goesAlone(deps: RouteDeps, candidateId: string, clusterId: string, text: string): boolean {
+  return !hasLetterContacts(text) && !hasForeignSite(deps, candidateId, clusterId, text);
 }
 
 /**
@@ -196,7 +201,7 @@ async function safeLetter(
       return null;
     }),
   );
-  return letter && !hasForeignSite(deps, candidateId, clusterId, letter) ? letter : null;
+  return letter && goesAlone(deps, candidateId, clusterId, letter) ? letter : null;
 }
 
 export function createAutoApplyFillPorts(
@@ -280,6 +285,8 @@ export async function runAutoApplyFill(
 export interface AutoApplyLetters {
   /** Кандидат одобрил письмо отклика: отклик из очереди уходит с этим текстом. */
   approved(candidateId: string, clusterId: string, text: string): void;
+  /** Письмо собрали заново: в очереди тот же текст. С контактом или чужим адресом он ждёт одобрения. */
+  replaced(candidateId: string, clusterId: string, text: string): void;
 }
 
 /**
@@ -321,5 +328,7 @@ export function startAutoApplyFill(
   });
   return {
     approved: (candidateId, clusterId, text) => void stores.repository.approveLetter(candidateId, clusterId, text),
+    replaced: (candidateId, clusterId, text) =>
+      void stores.repository.replaceLetter(candidateId, clusterId, text, goesAlone(deps, candidateId, clusterId, text)),
   };
 }
