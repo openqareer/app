@@ -22,7 +22,8 @@ const PLACE_ONE = [
   'ООО «Северная Верфь», Мурманск — Руководитель проектов',
   'Март 2019 — настоящее время',
   'Вёл портфель из четырёх проектов модернизации.',
-  'Сократил простой оборудования на треть.',
+  // Правила не берут пункт без маркера не длиннее 20 знаков: его добавляет только модель.
+  'Сократил простои.',
 ];
 const PLACE_TWO = [
   'ЗАО «Полярный Дизайн», Архангельск — Инженер',
@@ -41,7 +42,7 @@ const documentOf = (...places: string[][]) =>
   ['Тимофеев Денис', 'Опыт работы', ...places.flat(), ...TAIL].join('\n');
 const DOCUMENT = documentOf(PLACE_ONE, PLACE_TWO);
 
-const MISSED_BULLET = 'Сократил простой оборудования на треть.';
+const MISSED_BULLET = 'Сократил простои.';
 const ORIGINAL_BULLET = 'Вёл портфель из четырёх проектов модернизации.';
 const HUMAN_BULLET = 'Вёл портфель из четырёх проектов модернизации верфи и сдал их в срок.';
 
@@ -175,6 +176,10 @@ async function uploadedAndConfirmed(text: string, queue = queuedStructurer()) {
 }
 
 describe('B811: ответ модели после подтверждения фактов', () => {
+  it('предпосылка: правила сами не читают пропущенный пункт', () => {
+    expect(JSON.stringify(parseResumeContent(DOCUMENT).experience)).not.toContain(MISSED_BULLET);
+  });
+
   it('повторная загрузка того же файла после подтверждения всех мест: модель дополняет, подтверждённое остаётся', async () => {
     const { session, queue, confirmedIds } = await uploadedAndConfirmed(DOCUMENT);
     const before = await profile(session);

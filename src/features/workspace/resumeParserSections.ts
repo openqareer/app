@@ -33,8 +33,13 @@ function headedSkillsBlock(text: string): string | undefined {
   return text.match(regex)?.[1]?.trim() || undefined;
 }
 
+/** «Навыки: …» — подпись строки, а не часть первого навыка (B936). */
+const SKILLS_LINE_LABEL =
+  /^[^\S\n]*(?:(?:ключевые|технические|профессиональные)[^\S\n]+)?(?:навыки|стек технологий|(?:(?:top|key|technical|hard|soft)[^\S\n]+)?skills)[^\S\n]*(?::|[—–-](?=\s))/gimu;
+
 function skillItems(raw: string): string[] {
   const items = raw
+    .replace(SKILLS_LINE_LABEL, '')
     .split(/[\n,;•·]+/u)
     .map((s) => s.trim())
     .filter((s) => s.length >= 2 && s.length <= 80 && !isNotASkill(s));
