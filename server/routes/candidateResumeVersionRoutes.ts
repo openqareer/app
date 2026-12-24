@@ -22,6 +22,7 @@ import { currentMasterVersion, observedCareerRoles, roleKeywordBasis } from '../
 import { readCareerRoleContext } from './careerRolesRead';
 import { readRoleKeywords, readVacancyKeywords } from './atsRequirementSources';
 import { readVacancyFitTarget } from './vacancyFitContext';
+import { approvedDocument } from './generalResume';
 import {
   authenticateCandidate,
   csrfError,
@@ -305,16 +306,16 @@ async function handleGetResumeVersion(
   if (!params.success) {
     return validationError(reply, request, 'invalid_resume_version_id', params.error);
   }
-  const version = deps.candidateStore.getResumeVersion(candidate.id, params.data.versionId);
+  const { versionId } = params.data;
+  const version = deps.candidateStore.getResumeVersion(candidate.id, versionId);
   if (!version) {
-    return sendError(
-      reply,
-      request,
-      404,
-      'resume_version_not_found',
-      t('Версия резюме не найдена.'),
-      false,
-    );
+    // B953: прежние приложения читают так одобренное общее резюме (`resumeForApp`).
+    const general = approvedDocument(deps, candidate.id, versionId);
+    if (general) {
+      reply.header('Cache-Control', 'private, no-store');
+      return { data: { version: { id: versionId, snapshot: { document: general.document } } }, meta: { requestId: request.id } };
+    }
+    return sendError(reply, request, 404, 'resume_version_not_found', t('Версия резюме не найдена.'), false);
   }
   const master = currentMaster(deps, candidate.id);
   reply.header('Cache-Control', 'private, no-store');

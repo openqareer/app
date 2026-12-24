@@ -107,6 +107,8 @@ export function easyApplyFailure(code: string | null, sending = false): EasyAppl
           'На эту вакансию откликаются на сайте компании. Откройте вакансию и отправьте отклик там',
         ),
       };
+    case 'resume_unavailable':
+      return { text: t('Не удалось собрать резюме. Попробуйте ещё раз.') };
     case 'job_closed':
       return { text: t('Вакансия в LinkedIn закрыта и больше не принимает отклики') };
     default:
