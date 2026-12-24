@@ -26,7 +26,7 @@ export const STRENGTHS_AND_WEAKNESSES: Guide = {
     },
   },
   publishedAt: '2026-12-06',
-  updatedAt: '2026-12-06',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Увидеть, какие роли подтверждает ваш опыт',
     href: '/signup',
@@ -152,7 +152,7 @@ export const STRENGTHS_AND_WEAKNESSES: Guide = {
       action: {
         label: 'Отрепетировать ответ в тренировке собеседования',
         href: '/signup',
-        note: 'Тренировки собеседований проходят по методике STAR на платных тарифах, лимит зависит от тарифа. Результата интервью сервис не обещает, решение принимает компания.',
+        note: 'Тренировки собеседований проходят по методике STAR на платных тарифах, лимит зависит от тарифа.',
         signedIn: true,
       },
     },
