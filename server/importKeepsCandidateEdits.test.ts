@@ -319,7 +319,7 @@ describe('B949: правка кандидата важнее импорта Link
     expect(t.draft().candidate.about).toBe(line.text);
     await t.linkedin(CHANGED);
 
-    expect(t.draft().candidate).toMatchObject({ about: line.text, headline: CHANGED.headline });
+    expect(t.draft().candidate).toMatchObject({ about: line.text, headline: profile.headline });
   });
 
   it('место, добавленное кандидатом, переживает импорт и стоит по дате', async () => {
@@ -337,25 +337,28 @@ describe('B949: правка кандидата важнее импорта Link
     expect(t.draft().experience.map((entry) => entry.employer)).toEqual(['Own Venture', 'Northwind Labs', 'Contoso']);
   });
 
-  it('нетронутые поля обновляются из источника', async () => {
+  it('нетронутая должность обновляется, заполненные заголовок и «О себе» остаются', async () => {
     const t = await setup();
     await t.linkedin();
     await t.linkedin({ ...CHANGED, experience: [{ ...place, title: 'SVP Technology' }, older] });
 
-    expect(t.draft().candidate).toMatchObject(CHANGED);
+    expect(t.draft().candidate).toMatchObject({ headline: profile.headline, about: profile.about });
+    expect(t.facts()).not.toContain(CHANGED.about);
+    expect(t.facts()).not.toContain(CHANGED.headline);
     expect(t.draft().experience[0]!.title).toBe('SVP Technology');
   });
 
   it('«Вернуть» на правке импорта держит прежнее значение', async () => {
     const t = await setup();
     await t.linkedin();
-    await t.linkedin(CHANGED);
+    const renamed = [{ ...place, title: 'SVP Technology' }, older];
+    await t.linkedin({ experience: renamed });
     const { entries } = t.store.profileChangeLog.list(t.id, 0, 20, 'import');
-    const about = entries.find((entry) => entry.section === 'about' && entry.previous)!;
-    await revertProfileChange(t.store, t.id, about.id, async () => undefined);
-    await t.linkedin({ ...CHANGED, headline: 'Third headline' });
+    const change = entries.find((entry) => entry.section === 'experience' && entry.previous)!;
+    await revertProfileChange(t.store, t.id, change.id, async () => undefined);
+    await t.linkedin({ experience: renamed, headline: 'Third headline' });
 
-    expect(t.draft().candidate).toMatchObject({ about: profile.about, headline: 'Third headline' });
+    expect(t.draft().experience[0]!.title).toBe(place.title);
   });
 
   it('убранная строка не возвращается, даже если источник её на время терял', async () => {
@@ -378,12 +381,12 @@ describe('B949: правка кандидата важнее импорта Link
   it('отменённая правка поле больше не держит', async () => {
     const t = await setup();
     await t.linkedin();
-    await t.edit((current) => ({ ...current, candidate: { ...current.candidate, about: 'My own words.' } }));
+    await t.edit(editPlace('Northwind Labs', { title: 'CTO' }));
     const [entry] = t.store.profileChangeLog.list(t.id, 0, 1, 'candidate').entries;
     t.store.profileChangeLog.markReverted(t.id, entry!.id, new Date().toISOString());
-    await t.linkedin(CHANGED);
+    await t.linkedin({ experience: [{ ...place, title: 'SVP Technology' }, older] });
 
-    expect(t.draft().candidate.about).toBe(CHANGED.about);
+    expect(t.draft().experience[0]!.title).toBe('SVP Technology');
   });
 
   it('замена профиля источником тоже не трогает правленое', async () => {
@@ -625,7 +628,7 @@ describe('B949: запись, которая стоит в профиле, им�
 
     expect(t.draft().candidate.contact).toMatchObject({
       phone: '+351 000 000 000',
-      links: ['https://jordan.example.com/', 'https://github.com/jordan-synthetic'],
+      links: ['https://github.com/jordan-synthetic', 'https://jordan.example.com/'],
       telegram: 'https://t.me/jordan_synthetic',
     });
   });
@@ -674,7 +677,7 @@ describe('B949: профиль главный — описанное место 
     });
   });
 
-  it('пустой город и новые навыки и места дополняются', async () => {
+  it('пустой город описанного места не заполняется, новые навыки и места добавляются', async () => {
     const t = await setup();
     await t.linkedin();
     const added = { ...older, employer: 'Fabrikam', startDate: '2012-01', endDate: '2015-12' };
@@ -683,9 +686,95 @@ describe('B949: профиль главный — описанное место 
       skills: ['Docker', 'Kafka', 'Terraform'],
     });
 
-    expect(t.draft().experience[0]!.location).toBe('Lisbon');
+    expect(t.draft().experience[0]!.location).toBeUndefined();
     expect(t.lines('Fabrikam')).toEqual(['Managed two delivery teams.']);
     expect(t.draft().skills?.map((skill) => skill.name)).toContain('Terraform');
+  });
+
+  const CONTACT = {
+    email: 'jordan@example.com',
+    phone: '+351 000 000 000',
+    telegram: 'https://t.me/jordan_synthetic',
+    location: 'Lisbon',
+    links: [],
+  };
+  const OTHER = {
+    email: 'other@example.com',
+    phone: '+351 111 111 111',
+    telegram: 'https://t.me/other_synthetic',
+    location: 'Porto',
+    links: [],
+  };
+
+  it('заполненные почта, телефон, Telegram и город площадка не меняет', async () => {
+    const t = await setup();
+    await t.linkedin({ contact: CONTACT });
+    const origin = t.draft().candidate.locationOrigin;
+    await t.linkedin({ contact: OTHER });
+
+    expect(t.draft().candidate.contact).toMatchObject(CONTACT);
+    expect(t.draft().candidate.locationOrigin).toEqual(origin);
+    expect(t.facts()).not.toContain('Porto');
+  });
+
+  it('снятый кандидатом факт «О себе» текст больше не держит', async () => {
+    const t = await setup();
+    await t.linkedin();
+    t.change(profile.about, { action: 'delete' });
+    await t.linkedin(CHANGED);
+
+    expect(t.draft().candidate.about).toBe(CHANGED.about);
+  });
+
+  it('пустые контакты, заголовок и «О себе» площадка заполняет', async () => {
+    const t = await setup();
+    await t.linkedin({ headline: undefined, about: undefined });
+    await t.linkedin({ contact: CONTACT });
+
+    expect(t.draft().candidate.contact).toMatchObject(CONTACT);
+    expect(t.draft().candidate).toMatchObject({ headline: profile.headline, about: profile.about });
+  });
+
+  it('записи, которых на площадке больше нет, остаются вместе со своими фактами', async () => {
+    const t = await setup();
+    const full = {
+      education: [
+        { institution: 'Lisbon Technical University', qualification: 'MSc Physics' },
+        { institution: 'Porto Business School', qualification: 'MBA' },
+      ],
+      languages: [{ name: 'Portuguese', cefr: 'B2' }, { name: 'English', cefr: 'C1' }],
+      projects: [project, { name: 'Borealis' }],
+      certifications: [{ name: 'Cloud Architect' }, { name: 'Scrum Master' }],
+      courses: [{ name: 'Systems Thinking' }, { name: 'Public Speaking' }],
+    };
+    await t.linkedin(full);
+    const known = t.facts();
+    const less = Object.fromEntries(Object.entries(full).map(([key, items]) => [key, items.slice(0, 1)]));
+    for (const headline of ['Second headline', 'Third headline']) {
+      await t.linkedin({ ...less, headline, skills: ['Docker'], experience: [place] });
+
+      const draft = t.draft();
+      expect(draft.experience.map((entry) => entry.employer)).toEqual(['Northwind Labs', 'Contoso']);
+      expect(draft.skills?.map((skill) => skill.name)).toEqual(['Docker', 'Kafka']);
+      for (const section of ['education', 'languages', 'projects', 'certifications', 'courses'] as const) {
+        expect(draft[section], section).toHaveLength(2);
+      }
+      expect(t.facts()).toEqual(expect.arrayContaining(known));
+    }
+  });
+
+  it('hh.ru: навык и место, которых в резюме больше нет, остаются', async () => {
+    const t = await setup();
+    const resume = (...parts: string[]) => ['Смирнова Ольга', 'Опыт работы', ...parts].join('\n');
+    const yard = ['ООО «Северная Верфь», Мурманск — Руководитель проектов', 'Март 2019 — настоящее время', 'Вёл портфель проектов.'];
+    const plant = ['АО «Полюс», Мурманск — Бухгалтер', 'Март 2012 — Февраль 2019', 'Вёл учёт на заводе.'];
+    await t.hh(resume(...yard, ...plant, 'Навыки', 'Сварка, Пайка'));
+    const before = t.draft();
+    expect(before.experience).toHaveLength(2);
+    await t.hh(resume(...yard, 'Навыки', 'Сварка'));
+
+    expect(t.draft().experience.map((entry) => entry.employer)).toEqual(before.experience.map((entry) => entry.employer));
+    expect(t.draft().skills?.map((skill) => skill.name)).toEqual(['Сварка', 'Пайка']);
   });
 
   it('место без описания площадка заполняет', async () => {

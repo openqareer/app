@@ -7,6 +7,7 @@ import { MAX_BULLETS_PER_PLACE, type ResumeDraft, type ResumeExperienceInput } f
 import { matchKey } from './resumeGroundingText';
 import { isImportedMemoryId, placePeriodStatement } from './resumeImport';
 import { placeAnswers } from './resumeReimportMerge';
+import { recordId } from './standingRecords';
 
 /**
  * B949: последняя правка кандидата важнее любого импорта. Поля, которые он поставил, остаются,
@@ -21,17 +22,34 @@ export interface CandidateEditContext {
   readonly statements: ReadonlyMap<string, string>;
   /** Отпечатки прежних текстов исправленных фактов. */
   readonly earlierDigests: ReadonlyMap<string, ReadonlySet<string>>;
-  /** Записи кандидата, которых в источнике нет: любые правленые или только вписанные им. */
-  readonly keepAbsent: 'edited' | 'created';
-  /** Обновление с площадки: профиль главный, место с описанием она не дописывает. */
+  /** Факты, которые снял сам кандидат: их записи профиль не держит. */
+  readonly deletedFactIds: ReadonlySet<string>;
+  /**
+   * Обновление с площадки (B951): профиль главный. Она дополняет пустое и добавляет новое,
+   * заполненное не меняет, записей не убирает. Файл и замена источника держат только правки
+   * кандидата и вписанные им записи (B811).
+   */
   readonly profileLeads: boolean;
 }
 
 const PLACE_RECORD_FIELDS = ['title', 'employer', 'startDate', 'endDate', 'current'] as const;
 const PERIOD_END_FIELDS = ['endDate', 'current'];
 const PLACE_LINE = /-(?:resp|ach)-\d+-\d+$/u;
-const WORK_FORMAT_FIELDS = ['workplaceType', 'employmentType'];
-const REMOTE_LOCATION = /^\s*(?:remote|удал[её]нн?о)\s*$/iu;
+const DESCRIBED_PLACE_FIELDS = ['workplaceType', 'employmentType', 'location'];
+/** Разделы без «Истории»: их записи узнаются по названию или автору с текстом. */
+const PLAIN_SECTIONS = ['tests', 'recommendations'] as const;
+/** Пределы разделов в схеме профиля. */
+const PLAIN_SECTION_LIMIT = 50;
+const SECTION_LIMITS: Readonly<Record<string, number>> = {
+  experience: 50,
+  education: 30,
+  languages: 30,
+  skills: 100,
+  projects: 50,
+  certifications: 50,
+  courses: 50,
+  achievements: 100,
+};
 
 type Section = (typeof LIST_SECTIONS)[number];
 
@@ -66,7 +84,7 @@ class EditKeeper {
     const kept = {
       ...draft,
       candidate: this.mergeTexts(draft.candidate),
-      ...Object.fromEntries(lists),
+      ...Object.fromEntries([...lists, ...this.plainSections()]),
     } as ResumeDraft;
     return { entries: this.linkedEntries(kept), draft: kept };
   }
@@ -80,11 +98,14 @@ class EditKeeper {
   }
 
   private mergeTexts(fresh: ResumeDraft['candidate']): ResumeDraft['candidate'] {
-    const { texts } = this.context.edits;
+    const { edits, profileLeads, deletedFactIds } = this.context;
     const own = this.context.previous.candidate;
-    const withHeadline = texts.has('headline') ? { ...fresh, headline: own.headline } : fresh;
-    if (texts.has('headline')) this.dropSourceText('-headline', own.headline);
-    if (!texts.has('about')) return withHeadline;
+    const holdsHeadline = edits.texts.has('headline') || (profileLeads && Boolean(own.headline?.trim()));
+    const aboutStands = Boolean(own.about?.trim()) && !deletedFactIds.has(own.aboutMemoryId ?? '');
+    const withHeadline = holdsHeadline ? { ...fresh, headline: own.headline } : fresh;
+    if (holdsHeadline) this.dropSourceText('-headline', own.headline);
+    if (profileLeads && own.contact?.location) this.dropSourceText('-location', own.contact.location);
+    if (!edits.texts.has('about') && !(profileLeads && aboutStands)) return withHeadline;
     this.dropSourceText('-about', own.about);
     const { about: _about, aboutMemoryId: _id, aboutOrigin: _origin, ...rest } = withHeadline;
     return {
@@ -95,7 +116,20 @@ class EditKeeper {
     };
   }
 
-  /** Текст источника, который кандидат переписал, фактом профиля не становится. */
+  private plainSections(): [string, unknown][] {
+    if (!this.context.profileLeads) return [];
+    return PLAIN_SECTIONS.flatMap((section): [string, unknown][] => {
+      const fresh = (this.plan.draft[section] ?? []) as readonly PlainRecord[];
+      const known = new Set(fresh.map(plainKey));
+      const absent = ((this.context.previous[section] ?? []) as readonly PlainRecord[]).filter(
+        (item) => !known.has(plainKey(item)) && !this.context.deletedFactIds.has(item.evidenceMemoryId ?? ''),
+      );
+      const added = fresh.slice(0, Math.max(0, PLAIN_SECTION_LIMIT - absent.length));
+      return absent.length > 0 ? [[section, [...added, ...absent]]] : [];
+    });
+  }
+
+  /** Текст источника, вместо которого стоит свой, фактом профиля не становится. */
   private dropSourceText(suffix: string, own: string | undefined): void {
     for (const entry of this.plan.entries) {
       if (entry.memoryId.endsWith(suffix) && matchKey(entry.statement) !== matchKey(own ?? '')) {
@@ -112,18 +146,20 @@ class EditKeeper {
     const fresh = listOf(this.plan.draft, section);
     const previous = listOf(this.context.previous, section);
     const pairs = this.pairUp(section, fresh, previous);
+    const present = new Set([...pairs.values()].map((item) => item.id));
+    const absent = previous.filter((item) => !present.has(item.id) && this.keepsAbsent(section, item));
+    let room = SECTION_LIMITS[section]! - pairs.size - absent.length;
     const merged = fresh.flatMap((item) => {
       const old = pairs.get(item.id);
       if (old) return [this.mergeItem(section, item, old)];
-      if (!this.wasRemoved(section, item)) {
+      if (!this.wasRemoved(section, item) && room > 0) {
+        room -= 1;
         const lost = this.lostToImport(section, item);
         return [lost ? this.mergeItem(section, item, lost) : item];
       }
       itemFactIds(item).forEach((id) => this.entries.delete(id));
       return [];
     });
-    const present = new Set([...pairs.values()].map((item) => item.id));
-    const absent = previous.filter((item) => !present.has(item.id) && this.keepsAbsent(section, item.id));
     return absent.reduce<readonly ProfileItem[]>(
       (list, item) => (section === 'experience' ? insertedByDate(list, item) : [...list, item]),
       merged,
@@ -171,11 +207,11 @@ class EditKeeper {
       ?.versions.at(-1);
   }
 
-  private keepsAbsent(section: Section, id: string): boolean {
-    const edits = this.editsOf(section, id);
-    if (!edits) return false;
-    if (edits.createdByCandidate) return true;
-    return this.context.keepAbsent === 'edited' && (edits.fields.size > 0 || edits.addedLines.size > 0);
+  /** Записи в источнике нет. Место не уходит вместе с одной записью о должности. */
+  private keepsAbsent(section: Section, item: ProfileItem): boolean {
+    if (this.editsOf(section, item.id)?.createdByCandidate) return true;
+    if (!this.context.profileLeads) return false;
+    return section === 'experience' || !this.context.deletedFactIds.has(recordId(item) ?? '');
   }
 
   private corrected(id: unknown): boolean {
@@ -184,18 +220,18 @@ class EditKeeper {
 
   private mergeItem(section: Section, fresh: ProfileItem, old: ProfileItem): ProfileItem {
     const edits = this.editsOf(section, old.id);
-    const recordId = old.chronologyMemoryId ?? old.evidenceMemoryId;
+    const factId = recordId(old);
     const touched = Boolean(edits && (edits.fields.size || edits.addedLines.size || edits.removedLines.size));
     const described = section === 'experience' && this.isDescribed(old);
-    if (!described && !touched && ![recordId, ...lineIds(old)].some((id) => this.corrected(id))) return fresh;
+    if (!described && !touched && ![factId, ...lineIds(old)].some((id) => this.corrected(id))) return fresh;
     const own = ownFields(edits?.fields ?? new Set(), old);
     if (section === 'experience') return this.mergePlace(fresh, old, own, edits);
     const merged = withFields({ ...fresh, id: old.id }, old, own);
-    if ((own.length === 0 && !this.corrected(recordId)) || !this.context.facts.has(recordId as string)) {
+    if ((own.length === 0 && !this.corrected(factId)) || !this.context.facts.has(factId as string)) {
       return merged;
     }
-    if (fresh.evidenceMemoryId !== recordId) this.entries.delete(fresh.evidenceMemoryId as string);
-    return { ...merged, evidenceMemoryId: recordId };
+    if (fresh.evidenceMemoryId !== factId) this.entries.delete(fresh.evidenceMemoryId as string);
+    return { ...merged, evidenceMemoryId: factId };
   }
 
   private mergePlace(
@@ -205,7 +241,7 @@ class EditKeeper {
     edits: ItemEdits | undefined,
   ): ProfileItem {
     const answers = placeAnswers(old as unknown as ResumeExperienceInput);
-    const kept = this.isDescribed(old) ? [...own, ...formatFields(fresh)] : own;
+    const kept = this.isDescribed(old) ? [...own, ...DESCRIBED_PLACE_FIELDS] : own;
     const merged = withFields({ ...fresh, ...answers, id: old.id }, old, kept);
     const chronologyMemoryId = this.placeRecord(merged, old, own);
     return { ...merged, chronologyMemoryId, ...this.mergeLines(fresh, old, edits) } as ProfileItem;
@@ -244,7 +280,7 @@ class EditKeeper {
     );
   }
 
-  /** Место, у которого в профиле уже есть описание: строки и формат источника в него не идут. */
+  /** Место, у которого в профиле уже есть описание: строки, формат и город источника в него не идут. */
   private isDescribed(old: ProfileItem): boolean {
     return this.context.profileLeads && lineIds(old).some((id) => this.context.facts.has(id));
   }
@@ -324,11 +360,16 @@ function ownFields(fields: ReadonlySet<string>, old: ProfileItem): readonly stri
   return own.some((field) => PERIOD_END_FIELDS.includes(field)) ? [...own, ...PERIOD_END_FIELDS] : own;
 }
 
-/** Поля о формате работы; «Remote» вместо города — тоже формат. */
-function formatFields(fresh: ProfileItem): readonly string[] {
-  const remote = REMOTE_LOCATION.test(String(fresh.location ?? ''));
-  return remote ? [...WORK_FORMAT_FIELDS, 'location'] : WORK_FORMAT_FIELDS;
+interface PlainRecord {
+  readonly evidenceMemoryId?: string;
+  readonly name?: string;
+  readonly recommender?: string;
+  readonly author?: string;
+  readonly text?: string;
 }
+
+const plainKey = (item: PlainRecord) =>
+  matchKey([item.name, item.recommender, item.author, item.text].filter(Boolean).join(' '));
 
 function withFields(item: ProfileItem, old: ProfileItem, fields: readonly string[]): ProfileItem {
   const source = Object.entries(item).filter(([key]) => !fields.includes(key));

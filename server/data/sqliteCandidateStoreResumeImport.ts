@@ -90,7 +90,7 @@ export function commitNewResumeImport(
   keepingRemovedLines(dependencies, candidateId, () =>
     removeReplacedResumeFacts(dependencies, candidateId, input, replaced, prepared, evidence),
   );
-  const resume = saveResumeImportDraft(dependencies, candidateId, input, prepared);
+  const resume = saveResumeImportDraft(dependencies, candidateId, input, prepared, replacing);
   const sourceConnection = input.sourceReceipt
     ? dependencies.sourceConnections.upsert(candidateId, input.sourceReceipt, evidence)
     : undefined;
@@ -266,6 +266,7 @@ function saveResumeImportDraft(
   candidateId: string,
   input: ResumeImportCommit,
   prepared: PreparedResumeImport,
+  replacing: boolean,
 ) {
   const previous = dependencies.resumeRepository.get(candidateId)?.draft;
   const remapped = remapResumeImportDraftEvidence(input.draft, prepared.memoryIdMap);
@@ -273,7 +274,9 @@ function saveResumeImportDraft(
   const residence = importedResidence(previous?.candidate, remapped.candidate, platform, new Date().toISOString());
   const draft = {
     ...remapped,
-    candidate: input.sourceReceipt ? keptContact(previous?.candidate, residence) : keptProfilePhoto(previous?.candidate, residence),
+    candidate: input.sourceReceipt
+      ? keptContact(previous?.candidate, residence, !replacing)
+      : keptProfilePhoto(previous?.candidate, residence),
   };
   const projection = buildResumeStudioProjection({
     ...draft,
