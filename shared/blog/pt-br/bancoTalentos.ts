@@ -26,7 +26,7 @@ export const PT_BR_BANCO_TALENTOS: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Priorizar vagas que estão abertas agora',
     href: '/signup',
@@ -40,7 +40,7 @@ export const PT_BR_BANCO_TALENTOS: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Ele entra numa base que o recrutador consulta por filtro: cargo, cidade, formação, idioma. Se ninguém busca, ninguém vê. Em empresa grande, com milhares de cadastros, os mais recentes e completos aparecem primeiro na prática, porque são os que ainda têm telefone certo.',
+          text: 'Ele entra numa base que o recrutador consulta por filtro: cargo, cidade, formação, idioma. Se ninguém busca, ninguém vê. Mantenha o cadastro completo e atualizado, para que o recrutador encontre o telefone e o e-mail certos.',
         },
         {
           kind: 'paragraph',
@@ -129,7 +129,7 @@ export const PT_BR_BANCO_TALENTOS: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'De cada cinco horas de busca, meia para cadastros é mais que suficiente. O resto vai para vagas abertas, contatos e preparo. Uma pessoa que passa o domingo preenchendo quarenta formulários sente que trabalhou muito e não falou com ninguém.',
+          text: 'De cada cinco horas de busca, meia hora para cadastros é mais que suficiente. O resto vai para vagas abertas, contatos e preparo. Uma pessoa que passa o domingo preenchendo quarenta formulários sente que trabalhou muito e não falou com ninguém.',
         },
       ],
     },

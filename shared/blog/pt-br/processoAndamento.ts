@@ -11,7 +11,7 @@ export const PT_BR_PROCESSO_ANDAMENTO: LocalizedGuide = {
   h1: 'Processo seletivo em andamento: o que o status quer dizer',
   crumb: 'Status da candidatura',
   eyebrow: 'Acompanhamento',
-  lead: 'O status muda quando alguém da empresa move você de etapa. Se ninguém mexeu, ele fica parado, mesmo com a vaga quase preenchida.',
+  lead: 'Num processo seletivo em andamento, o status muda quando alguém da empresa move você de etapa. Se ninguém mexeu, ele fica parado, mesmo com a vaga quase preenchida.',
   short: {
     text: '“Em andamento” quer dizer que a sua candidatura não foi encerrada no sistema. Não quer dizer que alguém está lendo agora. Se já houve entrevista, espere o prazo combinado e mais um ou dois dias úteis e então escreva. Se nunca houve contato, continue se candidatando e reveja a vaga em duas semanas.',
     table: {
@@ -27,7 +27,7 @@ export const PT_BR_PROCESSO_ANDAMENTO: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Acompanhar candidaturas num só lugar',
     href: '/signup',

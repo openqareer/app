@@ -11,7 +11,7 @@ export const PT_BR_DINAMICA: LocalizedGuide = {
   h1: 'Dinâmica de grupo no processo seletivo: como participar',
   crumb: 'Dinâmica de grupo',
   eyebrow: 'Processo seletivo',
-  lead: 'Doze pessoas, uma cartolina e vinte minutos. Quem observa olha menos para a cartolina e mais para o que você faz quando alguém discorda.',
+  lead: 'Doze pessoas, uma cartolina e vinte minutos. Na dinâmica de grupo, quem observa olha menos para a cartolina e mais para o que você faz quando alguém discorda.',
   short: {
     text: 'A dinâmica serve para ver você em grupo: se escuta, se ajuda o time a terminar no prazo e se defende uma ideia sem atropelar. Fale cedo, uma vez, mesmo que seja para organizar o tempo. Chame quem está quieto. Aceite uma ideia melhor que a sua. Falar mais que todos não dá ponto.',
     table: {
@@ -26,7 +26,7 @@ export const PT_BR_DINAMICA: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Conhecer a empresa antes da dinâmica',
     href: '/signup',
@@ -62,7 +62,7 @@ export const PT_BR_DINAMICA: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Muito grupo fracassa porque ninguém leu a tarefa até o fim. Ler em voz alta e sugerir uma divisão já é uma contribuição.',
+          text: 'Muitos grupos fracassam porque ninguém leu a tarefa até o fim. Ler em voz alta e sugerir uma divisão já é uma contribuição.',
         },
         {
           kind: 'example',
@@ -100,7 +100,7 @@ export const PT_BR_DINAMICA: LocalizedGuide = {
     },
     {
       id: 'evitar',
-      title: 'O que derruba',
+      title: 'O que elimina',
       symptom: 'Um candidato interrompeu todo mundo e saiu achando que foi bem.',
       blocks: [
         {

@@ -11,7 +11,7 @@ export const PT_BR_CONTRAPROPOSTA: LocalizedGuide = {
   h1: 'Contraproposta salarial: como pedir e o que escrever',
   crumb: 'Contraproposta',
   eyebrow: 'Propostas',
-  lead: 'A empresa já escolheu você. É o momento em que um pedido bem explicado custa menos, desde que seja um pedido só.',
+  lead: 'A empresa já escolheu você. É quando uma contraproposta salarial bem explicada custa menos, desde que seja uma só.',
   short: {
     text: 'Agradeça, peça a proposta por escrito e um ou dois dias para ler. Compare o pacote inteiro, incluindo benefícios. Volte com um valor, uma razão ligada ao trabalho e a disposição de fechar. Se o salário não sobe, negocie revisão em seis meses, dias remotos ou data de início.',
     table: {
@@ -27,7 +27,7 @@ export const PT_BR_CONTRAPROPOSTA: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Chegar à negociação com alternativas',
     href: '/signup',
@@ -101,7 +101,7 @@ export const PT_BR_CONTRAPROPOSTA: LocalizedGuide = {
           kind: 'example',
           title: 'Ganhar tempo com outra oferta na mesa',
           text: 'Recebi outra proposta com resposta até sexta. A de vocês é a minha preferida. Conseguem me mandar os números até quinta?',
-          why: 'Só use se for verdade. Pode pedirem para ver.',
+          why: 'Só use se for verdade. Podem pedir para ver.',
         },
       ],
     },
@@ -117,7 +117,7 @@ export const PT_BR_CONTRAPROPOSTA: LocalizedGuide = {
       action: {
         label: 'Treinar a conversa com o recrutador',
         href: '/signup',
-        note: 'A simulação com IA está nos planos pagos. Ela serve para praticar a fala, sem prever a resposta da empresa.',
+        note: 'Pratique a fala na entrevista simulada com IA, disponível nos planos pagos.',
         signedIn: true,
       },
     },
@@ -155,7 +155,7 @@ export const PT_BR_CONTRAPROPOSTA: LocalizedGuide = {
     {
       question: 'Meu chefe atual fez contraproposta. Aceito?',
       answer:
-        'Pense no motivo de você ter procurado. Se era dinheiro, pode resolver. Se era o gestor ou a falta de futuro, volta em poucos meses.',
+        'Pense no motivo de você ter procurado. Se era dinheiro, pode resolver. Se era o gestor ou a falta de futuro, a vontade de sair volta em poucos meses.',
     },
     {
       question: 'Preciso dizer quanto ganho hoje?',
