@@ -11,7 +11,7 @@ export const ES_RECHAZAR_OFERTA: LocalizedGuide = {
   h1: 'Rechazar una oferta de trabajo sin cerrar la puerta',
   crumb: 'Rechazar una oferta',
   eyebrow: 'Oferta',
-  lead: 'Decir que no a tiempo es un favor para la empresa. Lo que molesta es el silencio, o un no el día que tenías que empezar.',
+  lead: 'Rechazar una oferta de trabajo a tiempo es un favor para la empresa. Lo que molesta es el silencio, o un no el día que tenías que empezar.',
   short: {
     text: 'Avisa en cuanto lo tengas decidido, por teléfono si hablaste mucho con esa persona y después por correo. Da las gracias, di que no sigues y ofrece un motivo breve si quieres. No hace falta justificarse. Si cobras el paro en España y la oferta te la envió el servicio público, comprueba primero si es adecuada: rechazarla puede costarte tres meses.',
     table: {
@@ -26,7 +26,7 @@ export const ES_RECHAZAR_OFERTA: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Comparar antes de decir que no',
     href: '/signup',
@@ -136,7 +136,7 @@ export const ES_RECHAZAR_OFERTA: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'La ley española considera adecuada la colocación en la profesión que pediste, en la habitual o en otra que se ajuste a tus aptitudes. Tiene que ser indefinida y no bajar del salario mínimo. En los dos últimos casos, con un sueldo equivalente al del sector. Fuera de tu localidad, o con contrato temporal o parcial, solo si entra en el acuerdo de actividad que firmaste.',
+          text: 'La ley española considera adecuada la colocación en la profesión que pediste, en la habitual o en otra que se ajuste a tus aptitudes. Tiene que ser indefinida y no bajar del salario mínimo. En los dos últimos casos, además, el sueldo debe equivaler al del sector. Fuera de tu localidad, o con contrato temporal o parcial, solo si entra en el acuerdo de actividad que firmaste.',
           sourceIds: ['empleo'],
         },
         {
@@ -150,7 +150,7 @@ export const ES_RECHAZAR_OFERTA: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Se cuentan las infracciones graves con menos de 365 días entre una y la anterior. Si tienes una causa justificada, como un problema de salud o de cuidados, explícala por escrito y adjunta el documento.',
+          text: 'La sanción sube si entre una infracción y la anterior, sea del tipo que sea, no han pasado más de 365 días. Si tienes una causa justificada, como un problema de salud o de cuidados, explícala por escrito y adjunta el documento.',
           sourceIds: ['lisos'],
         },
         {
@@ -161,7 +161,7 @@ export const ES_RECHAZAR_OFERTA: LocalizedGuide = {
       action: {
         label: 'Seguir buscando con criterios más claros',
         href: '/signup',
-        note: 'Lo que te hizo decir que no sirve para filtrar. El asesor con IA te ayuda a ponerlo por escrito.',
+        note: 'Lo que te hizo decir que no sirve para filtrar. El coach de IA te ayuda a ponerlo por escrito.',
         signedIn: true,
       },
     },

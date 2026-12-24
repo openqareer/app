@@ -27,7 +27,7 @@ export const ES_COMPUTRABAJO: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Sumar vacantes de otras fuentes',
     href: '/signup',
@@ -42,7 +42,7 @@ export const ES_COMPUTRABAJO: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Computrabajo tiene un sitio por país, desde México hasta Argentina, y cada uno muestra sus propias vacantes. Elige el tuyo en la portada. Si buscas remoto para otro país, mira también en ese.',
+          text: 'Computrabajo tiene un sitio por país, desde México hasta Argentina, y cada uno muestra sus propias vacantes. Elige el tuyo en la portada. Si buscas remoto para otro país, mira también el sitio de ese país.',
           sourceIds: ['portada'],
         },
         {

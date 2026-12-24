@@ -11,7 +11,7 @@ export const ES_CARTA_PRESENTACION: LocalizedGuide = {
   h1: 'Carta de presentación: ejemplo corto y cuándo enviarla',
   crumb: 'Carta de presentación',
   eyebrow: 'Candidatura',
-  lead: 'Muchas cartas repiten el currículum en prosa. La que sirve responde en doscientas palabras a la duda que tu currículum deja abierta.',
+  lead: 'Muchas cartas de presentación repiten el currículum en prosa. La que sirve responde en doscientas palabras a la duda que tu currículum deja abierta.',
   short: {
     text: 'Envía carta si la oferta la pide, si cambias de sector o ciudad o si te diriges a una persona concreta. Cuatro párrafos: por qué escribes, un caso que demuestre que sabes hacer el trabajo, por qué esa empresa y cómo contactarte. Entre 150 y 250 palabras, en el cuerpo del correo o en PDF, según pidan.',
     table: {
@@ -26,7 +26,7 @@ export const ES_CARTA_PRESENTACION: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Preparar una carta para tu oferta',
     href: '/signup',
@@ -87,7 +87,7 @@ export const ES_CARTA_PRESENTACION: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'En España el tuteo es habitual en empresas jóvenes y se escribe «currículum» o «CV». En México empieza de usted, usa «Estimada licenciada Ortega» si conoces el título y habla de «vacante» y «sueldo mensual».',
+          text: 'En España el tuteo es habitual en empresas jóvenes y se escribe «currículum» o «CV». En México, empieza tratando de usted, usa «Estimada licenciada Ortega» si conoces el título y habla de «vacante» y «sueldo mensual».',
         },
         {
           kind: 'example',
@@ -108,7 +108,7 @@ export const ES_CARTA_PRESENTACION: LocalizedGuide = {
             'El nombre de la empresa es el correcto en todas partes.',
             'No repites frases enteras del currículum.',
             'No pides disculpas por lo que te falta.',
-            'Cabe en una pantalla sin bajar.',
+            'Cabe en una pantalla sin desplazarte.',
             'La has leído en voz alta.',
           ],
         },

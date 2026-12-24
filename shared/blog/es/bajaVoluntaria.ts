@@ -27,7 +27,7 @@ export const ES_BAJA_VOLUNTARIA: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Buscar el siguiente puesto antes de irte',
     href: '/signup',
@@ -152,7 +152,7 @@ export const ES_BAJA_VOLUNTARIA: LocalizedGuide = {
     {
       question: '¿Puedo arrepentirme después de entregar la carta?',
       answer:
-        'Mientras dura el preaviso puedes pedirlo cuanto antes y por escrito. No des por hecho que la empresa aceptará si ya ha buscado sustituto.',
+        'Mientras dura el preaviso puedes pedir que la empresa la deje sin efecto. Hazlo cuanto antes y por escrito. No des por hecho que la empresa aceptará si ya ha buscado sustituto.',
     },
     {
       question: '¿Puedo gastar las vacaciones durante el preaviso?',
