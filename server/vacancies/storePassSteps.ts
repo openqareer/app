@@ -62,9 +62,8 @@ function readWindow(input: StepInput, cursor: number) {
 
 async function prunePool(input: StepInput, control: PruneControl): Promise<void> {
   const { pool } = input;
-  if (pool.pruneAsync)
-    await pool.pruneAsync(input.knownSourceIds, input.oldestPublishedAt, control);
-  else pool.prune(input.knownSourceIds, input.oldestPublishedAt);
+  if (pool.pruneAsync) await pool.pruneAsync(input.knownSourceIds, control);
+  else pool.prune(input.knownSourceIds);
 }
 
 async function pruneClusters(input: StepInput, control: PruneControl): Promise<void> {

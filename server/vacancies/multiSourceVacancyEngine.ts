@@ -916,7 +916,7 @@ export class MultiSourceVacancyEngine {
     const oldestPublishedAt = new Date(
       nowMs - MAX_VACANCY_AGE_DAYS * 24 * 60 * 60 * 1000,
     ).toISOString();
-    this.pool.prune(Array.from(this.sources.keys()), oldestPublishedAt);
+    this.pool.prune(Array.from(this.sources.keys()));
     this.pruneClusters(oldestPublishedAt);
   }
 
@@ -1703,6 +1703,7 @@ export class MultiSourceVacancyEngine {
       ...textFillPerTick(process.env.OPENQAREER_TEXT_FILL_PER_TICK),
       // B891: списочные запросы Oracle включаются отдельно: сначала малая пачка, потом до 50.
       ...textBulkSize(process.env.OPENQAREER_TEXT_BULK),
+      ...textConfirmPerTurn(process.env.OPENQAREER_TEXT_CONFIRM_PER_TURN),
       ...(this.workdayDetailFetch ? { fetchDetail: this.workdayDetailFetch } : {}),
     });
   }
@@ -3767,6 +3768,12 @@ function textFetchOptions(
         maxInFlight: TEXT_FETCH_MAX_IN_FLIGHT,
       }
     : { loopStallMs: () => recentEventLoopStallMs(30_000) };
+}
+
+/** B911: проверок пропавших из пачки за ход доски; пусто или не 0–50 — 25, ноль выключает. */
+export function textConfirmPerTurn(raw: string | undefined): { confirmPerTurn: number } {
+  const value = /^\d{1,2}$/u.test(raw ?? '') ? Number(raw) : NaN;
+  return { confirmPerTurn: value <= 50 ? value : 25 };
 }
 
 /** B891: размер пачки списочного запроса (2–50); иное значение — по одной карточке. */

@@ -162,7 +162,7 @@ async function withRetry(client: FeedClient, request: () => Promise<unknown>): P
     try {
       return await request();
     } catch (error) {
-      if (attempt >= SEARCH_ATTEMPTS) throw error;
+      if (isCancelled(error) || attempt >= SEARCH_ATTEMPTS) throw error;
       await client.pause(RETRY_PAUSE_MS * attempt);
     }
   }

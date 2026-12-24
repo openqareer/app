@@ -1,3 +1,4 @@
+import { deleteApplicationRows } from './applicationDeletion';
 import { recordCandidateGoal } from './seoGoalRepository';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
@@ -451,6 +452,11 @@ export class SqliteApplicationRepository {
       );
       return this.get(candidateId, current.id) as StoredApplication;
     });
+  }
+
+  /** B943: ручная запись уходит вместе с историей; проверка права удаления — в маршруте. */
+  delete(candidateId: string, applicationId: string): void {
+    this.transaction(() => deleteApplicationRows(this.database, candidateId, applicationId));
   }
 
   /** Переносит отклик в архив по системному сроку бездействия, если политика включена. */

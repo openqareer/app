@@ -14,7 +14,7 @@ export const EMPLOYMENT_OR_CIVIL_CONTRACT: Guide = {
     text: 'Трудовой договор даёт отпуск, больничный, расчёт при увольнении и защиту от увольнения без причины. По договору ГПХ вы продаёте результат: заказчик платит за сделанное и ничего больше не обязан. Если вы ходите в офис по графику и подчиняетесь начальнику, оформлять это через ГПХ закон запрещает.',
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Проверить условия оффера по списку',
     href: '/blog/job-offer-checklist',
@@ -107,7 +107,7 @@ export const EMPLOYMENT_OR_CIVIL_CONTRACT: Guide = {
       action: {
         label: 'Посчитать штатную зарплату на руки',
         href: '/tools/salary-calculator',
-        note: 'НДФЛ 2026 года по месяцам. Самозанятость калькулятор не считает.',
+        note: 'НДФЛ 2026 года по месяцам.',
         signedIn: false,
       },
     },
@@ -133,7 +133,7 @@ export const EMPLOYMENT_OR_CIVIL_CONTRACT: Guide = {
         {
           kind: 'links',
           items: [
-            { label: 'Как торговаться об оффере', href: '/blog/negotiate-job-offer' },
+            { label: 'Как торговаться по офферу', href: '/blog/negotiate-job-offer' },
             {
               label: 'Вопросы работодателю на собеседовании',
               href: '/blog/questions-to-ask-an-employer',

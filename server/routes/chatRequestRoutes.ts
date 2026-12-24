@@ -87,7 +87,11 @@ function claim(deps: ChatDeps, owner: string, id: string): ChatRequestTask | nul
   if (!taken) return null;
   const chatId = deps.chats.chatId(owner, taken.applicationId);
   const chat = deps.chats.get(owner, taken.applicationId);
-  const blind = taken.kind === 'reply' && (chat?.closed || chat?.unread);
+  // B947: прочитанный вместе с историей чат не «непрочитанный», поэтому смотрим и на сами сообщения.
+  const wroteAgain = chat?.messages.some(
+    (message) => message.from === 'employer' && message.sentAt > taken.createdAt,
+  );
+  const blind = taken.kind === 'reply' && (chat?.closed || chat?.unread || wroteAgain);
   if (!chatId || blind) {
     deps.requests.fail(owner, id, new Date());
     return null;
