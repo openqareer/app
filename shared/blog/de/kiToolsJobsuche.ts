@@ -31,7 +31,7 @@ export const DE_AI_JOB_SEARCH_TOOLS: LocalizedGuide = {
   primaryAction: {
     label: 'Stellen mit dem Lebenslauf abgleichen',
     href: '/signup',
-    note: 'OpenQareer zeigt für Stellen auf Ihrer Merkliste, was zum Lebenslauf passt und was fehlt.',
+    note: 'OpenQareer wählt Stellen zu Ihrer Zielposition aus und zeigt, was zum Lebenslauf passt und was fehlt.',
     signedIn: true,
   },
   sections: [
@@ -136,7 +136,7 @@ export const DE_AI_JOB_SEARCH_TOOLS: LocalizedGuide = {
           items: [
             'Ein Katalog mit über 2 Millionen Stellen aus Bewerbungssystemen von Unternehmen, offenen Feeds und weiteren Quellen.',
             'Mehrfach veröffentlichte Anzeigen erscheinen als eine Karte, mit Quelle und Datum.',
-            'Für Stellen auf Ihrer Merkliste: Abgleich mit dem Lebenslauf und was fehlt.',
+            'Für die Stellen, die OpenQareer zu Ihrer Zielposition auswählt: Abgleich mit dem Lebenslauf und was fehlt.',
             'Lebenslauf, Anschreiben und Formularantworten als Entwurf, nur aus den Fakten Ihrer Erfahrung.',
             'Sie prüfen, klicken einmal, und die Mac- oder Windows-App sendet die Bewerbung. Ohne diesen Klick wird nichts gesendet.',
             'Dazu ein Lebenslauf-Editor mit ATS-Prüfung, ein Weg zu Ansprechpersonen im Unternehmen und Übungen im STAR-Format für Gespräche.',

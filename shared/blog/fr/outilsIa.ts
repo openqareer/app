@@ -157,7 +157,7 @@ export const FR_AI_JOB_SEARCH_TOOLS: LocalizedGuide = {
           kind: 'list',
           ordered: false,
           items: [
-            'Pour les offres retenues : ce que votre CV couvre et ce qui manque.',
+            'Pour les offres qu’OpenQareer sélectionne pour votre poste : ce que votre CV couvre et ce qui manque.',
             'CV, lettre et réponses au formulaire rédigés uniquement à partir des faits de votre parcours.',
             'Vous relisez, cliquez une fois, et l’application Mac ou Windows envoie. Rien ne part sans ce clic.',
             'Éditeur de CV avec contrôle ATS, chemin vers des contacts dans l’entreprise, entraînement STAR.',

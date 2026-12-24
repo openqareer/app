@@ -7,7 +7,7 @@ export const PT_BR_JOB_BOARDS: LocalizedGuide = {
   slug: 'sites-de-vagas-no-brasil',
   title: 'Sites de vagas no Brasil: qual usar em cada perfil',
   description:
-    'Sites de vagas no Brasil e de trabalho remoto: Portal Gupy, Sine, Empregos.com.br, Nube, 99jobs, APInfo, Remotar e Revelo, e para quem cada um serve.',
+    'Catho, Infojobs, Indeed, Vagas.com, LinkedIn, Gupy, Sine e sites de estágio, tecnologia e trabalho remoto: para quem cada um serve.',
   h1: 'Sites de vagas: qual usar em cada perfil',
   crumb: 'Sites de vagas',
   eyebrow: 'Comparação',
@@ -18,8 +18,10 @@ export const PT_BR_JOB_BOARDS: LocalizedGuide = {
       caption: 'Por onde começar',
       head: ['Seu caso', 'Veja'],
       rows: [
-        ['Vagas de várias áreas', 'Portal Gupy, Empregos.com.br'],
-        ['Vaga no seu município', 'Sine'],
+        ['Várias áreas', 'Catho, Infojobs, Indeed, Vagas.com'],
+        ['Contatos', 'LinkedIn'],
+        ['Empresas que usam Gupy', 'Portal Gupy'],
+        ['Vaga no município', 'Sine'],
         ['Estágio, aprendiz, trainee', 'Nube, 99jobs'],
         ['Tecnologia', 'APInfo, Revelo'],
         ['Só trabalho remoto', 'Remotar'],
@@ -51,7 +53,28 @@ export const PT_BR_JOB_BOARDS: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'O LinkedIn entra nessa lista pela combinação de vagas e contatos. O perfil e a busca têm um guia próprio aqui no blog.',
+          text: 'A Catho permite criar o currículo online, inclusive com ajuda de IA, e enviá-lo sem pagar. A busca filtra por local, salário e tipo de contrato, e dá para conversar com recrutadores pelo app.',
+          sourceIds: ['catho'],
+        },
+        {
+          kind: 'paragraph',
+          text: 'O Infojobs mostra salários, benefícios e avaliações de funcionários sobre as empresas, sugere vagas com inteligência artificial e permite acompanhar as novidades das candidaturas. O app é gratuito.',
+          sourceIds: ['infojobs'],
+        },
+        {
+          kind: 'paragraph',
+          text: 'O Indeed é um app gratuito cuja busca inclui vagas anunciadas em outros sites. Você carrega ou cria o currículo, acompanha as candidaturas e é avisado quando a empresa lê a sua.',
+          sourceIds: ['indeed'],
+        },
+        {
+          kind: 'paragraph',
+          text: 'A Vagas.com informa divulgar mais de 10.000 vagas por mês, reunir mais de 2.000 empresas e não ter conta Premium. Há filtros para home office, estágio, trainee e vagas para pessoas com deficiência.',
+          sourceIds: ['vagascom'],
+        },
+        {
+          kind: 'paragraph',
+          text: 'No LinkedIn, o perfil funciona como um currículo online: você filtra vagas, cria alertas e se candidata com o perfil ou com o currículo.',
+          sourceIds: ['linkedin'],
         },
         {
           kind: 'links',
@@ -169,7 +192,7 @@ export const PT_BR_JOB_BOARDS: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Nas vagas da sua lista, ele compara com o currículo e mostra o que falta. A IA prepara currículo, carta e respostas só com fatos da sua experiência; você revisa, clica uma vez e o app para Mac ou Windows envia. Sem esse clique, nada é enviado.',
+          text: 'Nas vagas que recomenda para o seu cargo, ele compara com o currículo e mostra o que falta. A IA prepara currículo, carta e respostas só com fatos da sua experiência; você revisa, clica uma vez e o app para Mac ou Windows envia. Sem esse clique, nada é enviado.',
         },
         {
           kind: 'paragraph',
@@ -203,6 +226,41 @@ export const PT_BR_JOB_BOARDS: LocalizedGuide = {
     },
   ],
   sources: [
+    {
+      id: 'catho',
+      title: 'Vagas de Emprego e Jobs: Catho',
+      publisher: 'App Store, Catho',
+      url: 'https://apps.apple.com/br/app/vagas-de-emprego-e-jobs-catho/id549669768',
+      date: '2026-12-24',
+    },
+    {
+      id: 'infojobs',
+      title: 'Infojobs - Vagas de emprego',
+      publisher: 'App Store, Infobras',
+      url: 'https://apps.apple.com/br/app/infojobs-vagas-de-emprego/id981457216',
+      date: '2026-12-24',
+    },
+    {
+      id: 'indeed',
+      title: 'Indeed Pesquisa de Empregos',
+      publisher: 'App Store, Indeed',
+      url: 'https://apps.apple.com/br/app/indeed-pesquisa-de-empregos/id309735670',
+      date: '2026-12-24',
+    },
+    {
+      id: 'vagascom',
+      title: 'Vagas de Emprego - Vagas.com',
+      publisher: 'App Store, Vagas',
+      url: 'https://apps.apple.com/br/app/vagas-de-emprego-vagas-com/id1230639345',
+      date: '2026-12-24',
+    },
+    {
+      id: 'linkedin',
+      title: 'LinkedIn: Empregos e Carreira',
+      publisher: 'App Store, LinkedIn',
+      url: 'https://apps.apple.com/br/app/linkedin-empregos-e-carreira/id288429040',
+      date: '2026-12-24',
+    },
     {
       id: 'gupy',
       title: 'Portal Gupy: vagas de emprego',

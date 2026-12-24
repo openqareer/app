@@ -7,7 +7,7 @@ export const FR_JOB_BOARDS: LocalizedGuide = {
   slug: 'sites-d-emploi-en-france',
   title: 'Sites d’emploi en France : lequel choisir selon votre profil',
   description:
-    'Sites d’emploi en France : généralistes, agrégateurs, alternance, premier emploi, culture, fonction publique. À qui chacun s’adresse et comment les combiner.',
+    'Indeed, LinkedIn, France Travail, Apec, Hellowork et des sites spécialisés : à qui chacun s’adresse et comment les combiner dans votre recherche.',
   h1: 'Sites d’emploi en France : lequel convient à votre profil',
   crumb: 'Sites d’emploi',
   eyebrow: 'Recherche d’emploi',
@@ -16,16 +16,16 @@ export const FR_JOB_BOARDS: LocalizedGuide = {
     text: 'Gardez un généraliste, ajoutez un site de votre secteur ou de votre statut, puis surveillez les pages des employeurs visés ; études, alternance, fonction publique territoriale et culture ont leurs sites dédiés. Une alerte par intitulé de poste vaut mieux qu’une seule recherche large.',
     table: {
       caption: 'Quel site pour qui',
-      head: ['Site', 'Pour qui'],
+      head: ['Votre profil', 'Sites'],
       rows: [
-        ['HelloWork', 'Salariés, étudiants'],
-        ['Meteojob', 'Tous profils'],
-        ['Jobijoba', 'Tous profils'],
-        ['Welcome to the Jungle', 'Culture d’entreprise'],
-        ['JobTeaser', 'Étudiants'],
-        ['La bonne alternance', 'Alternants'],
-        ['ProfilCulture', 'Culture, médias'],
-        ['Emploi Territorial', 'Collectivités'],
+        ['Tous profils', 'Indeed, Hellowork, France Travail'],
+        ['Recherche large', 'Meteojob, Jobijoba'],
+        ['Par le réseau', 'LinkedIn'],
+        ['Cadres', 'Apec'],
+        ['Étudiants, alternants', 'JobTeaser, La bonne alternance'],
+        ['Culture, médias', 'ProfilCulture'],
+        ['Collectivités', 'Emploi Territorial'],
+        ['Culture d’entreprise', 'Welcome to the Jungle'],
       ],
     },
   },
@@ -34,7 +34,7 @@ export const FR_JOB_BOARDS: LocalizedGuide = {
   primaryAction: {
     label: 'Comparer votre CV aux offres',
     href: '/signup',
-    note: 'Vous voyez, pour les offres retenues, ce que votre expérience couvre et ce qui manque.',
+    note: 'Pour les offres qu’OpenQareer sélectionne pour votre poste : ce que votre expérience couvre et ce qui manque.',
     signedIn: true,
   },
   sections: [
@@ -45,8 +45,23 @@ export const FR_JOB_BOARDS: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Le groupe Hellowork présente ainsi son rôle : aider salariés, chercheurs d’emploi, étudiants, entreprises et écoles à tisser des liens.',
+          text: 'L’application Hellowork propose des offres partout en France, pour tous les types de contrat : CDI, CDD, intérim, alternance et stage. Elle affiche un salaire réel ou estimé pour la majorité des offres, permet de rendre son CV visible aux recruteurs, de suivre ses candidatures et de postuler en un clic.',
           sourceIds: ['hw'],
+        },
+        {
+          kind: 'paragraph',
+          text: 'Indeed est une application gratuite dont la recherche inclut des offres publiées sur d’autres sites d’emploi. On peut y importer ou créer son CV, suivre ses candidatures et être prévenu quand un employeur les a lues sur Indeed. Elle donne aussi accès à des avis sur les entreprises et à des salaires.',
+          sourceIds: ['indeed'],
+        },
+        {
+          kind: 'paragraph',
+          text: 'LinkedIn sert de CV en ligne : recherche avec filtres, alertes sur les nouvelles offres, recommandations de votre réseau et candidature avec votre profil ou votre CV.',
+          sourceIds: ['linkedin'],
+        },
+        {
+          kind: 'paragraph',
+          text: 'Côté service public, l’application Parcours Emploi de France Travail permet de chercher des offres, de créer des alertes, de recevoir des suggestions adaptées au profil, de postuler avec son CV et de suivre ses candidatures. Nous consacrons un article à France Travail : réglage de la recherche, lecture d’une annonce et profil.',
+          sourceIds: ['ft'],
         },
         {
           kind: 'paragraph',
@@ -57,10 +72,6 @@ export const FR_JOB_BOARDS: LocalizedGuide = {
           kind: 'paragraph',
           text: 'Jobijoba regroupe les offres de centaines de sites d’emploi et propose des alertes et une estimation de salaire. Utile pour balayer large, en vérifiant le site d’origine de chaque annonce.',
           sourceIds: ['jobijoba'],
-        },
-        {
-          kind: 'paragraph',
-          text: 'Le service public de l’emploi a aussi son site. Nous lui consacrons un article : réglage de la recherche, lecture d’une annonce et profil.',
         },
         {
           kind: 'links',
@@ -77,6 +88,11 @@ export const FR_JOB_BOARDS: LocalizedGuide = {
       id: 'profils',
       title: 'Selon votre situation',
       blocks: [
+        {
+          kind: 'paragraph',
+          text: 'L’Apec s’adresse aux cadres, en poste ou en recherche, et aux jeunes diplômés à partir de bac+3. Son application filtre les offres par métier, salaire et type de contrat, permet de postuler en un clic et de suivre ses candidatures. L’Apec annonce aussi l’accompagnement gratuit de ses 500 consultants, dans 50 centres.',
+          sourceIds: ['apec'],
+        },
         {
           kind: 'paragraph',
           text: 'JobTeaser s’adresse aux étudiants et jeunes diplômés, pour un stage, une alternance ou un premier emploi, avec des informations sur les entreprises.',
@@ -189,9 +205,37 @@ export const FR_JOB_BOARDS: LocalizedGuide = {
   sources: [
     {
       id: 'hw',
-      title: 'Hellowork group',
-      publisher: 'Hellowork',
-      url: 'https://www.hellowork-group.com/',
+      title: "Hellowork : Recherche d'Emploi",
+      publisher: 'App Store, HelloWork',
+      url: 'https://apps.apple.com/fr/app/hellowork-recherche-demploi/id408615037',
+      date: '2026-12-24',
+    },
+    {
+      id: 'indeed',
+      title: 'Indeed: Recherche d’Emploi',
+      publisher: 'App Store, Indeed',
+      url: 'https://apps.apple.com/fr/app/indeed-recherche-demploi/id309735670',
+      date: '2026-12-24',
+    },
+    {
+      id: 'linkedin',
+      title: "LinkedIn : Recherche d'emploi",
+      publisher: 'App Store, LinkedIn',
+      url: 'https://apps.apple.com/fr/app/linkedin-recherche-demploi/id288429040',
+      date: '2026-12-24',
+    },
+    {
+      id: 'ft',
+      title: 'Parcours Emploi France Travail',
+      publisher: 'App Store, France Travail',
+      url: 'https://apps.apple.com/fr/app/parcours-emploi-france-travail/id563863597',
+      date: '2026-12-24',
+    },
+    {
+      id: 'apec',
+      title: 'Apec : offres d’emploi cadres',
+      publisher: 'App Store, APEC',
+      url: 'https://apps.apple.com/fr/app/apec-offres-demploi-cadres/id387689033',
       date: '2026-12-24',
     },
     {

@@ -132,14 +132,14 @@ export const DE_JOB_BOARDS: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'OpenQareer hilft beim Sortieren und Bewerben. Der Katalog umfasst über 2 Millionen Stellen aus Unternehmenssystemen, offenen Feeds und weiteren Quellen; mehrfach veröffentlichte Anzeigen werden zu einer Karte mit Quelle und Datum. Für Stellen auf Ihrer Merkliste sehen Sie, was zum Lebenslauf passt, und bekommen Entwürfe für Lebenslauf, Anschreiben und Formularantworten aus Ihren eigenen Fakten. Sie prüfen und lösen das Senden per Klick in der Mac- oder Windows-App aus. Die kostenlose Stufe umfasst den Abgleich für eine Position und zwei angepasste Lebensläufe mit Anschreiben im Monat.',
+          text: 'OpenQareer hilft beim Sortieren und Bewerben. Der Katalog umfasst über 2 Millionen Stellen aus Unternehmenssystemen, offenen Feeds und weiteren Quellen; mehrfach veröffentlichte Anzeigen werden zu einer Karte mit Quelle und Datum. Für die Stellen, die OpenQareer zu Ihrer Zielposition auswählt, sehen Sie, was zum Lebenslauf passt, und bekommen Entwürfe für Lebenslauf, Anschreiben und Formularantworten aus Ihren eigenen Fakten. Sie prüfen und lösen das Senden per Klick in der Mac- oder Windows-App aus. Die kostenlose Stufe umfasst den Abgleich für eine Position und zwei angepasste Lebensläufe mit Anschreiben im Monat.',
           sourceIds: ['oq'],
         },
       ],
       action: {
-        label: 'Eigene Stellen auf die Merkliste setzen',
+        label: 'Passende Stellen ansehen',
         href: '/signup',
-        note: 'Sie sehen für jede gemerkte Stelle, was Ihr Lebenslauf schon belegt.',
+        note: 'Sie sehen bei jeder für Sie ausgewählten Stelle, was Ihr Lebenslauf schon belegt.',
         signedIn: true,
       },
     },

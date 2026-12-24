@@ -13,7 +13,7 @@ export const ES_AI_JOB_SEARCH_TOOLS: LocalizedGuide = {
   eyebrow: 'Buscar trabajo',
   lead: 'Cada herramienta resuelve una parte distinta: redactar, maquetar el currículum, ordenar candidaturas o comparar tu perfil con una oferta. Conviene elegir según el paso que más te cuesta.',
   short: {
-    text: 'Para redactar y preparar entrevistas sirve un asistente general como ChatGPT, Claude o Gemini. Para maquetar el currículum, Kickresume, Rezi o Europass; para llevar el control de las candidaturas, Huntr. Para ver si encajas en una oferta, InfoJobs lo calcula dentro de su portal y OpenQareer compara tu currículum con las ofertas que guardas.',
+    text: 'Para redactar y preparar entrevistas sirve un asistente general como ChatGPT, Claude o Gemini. Para maquetar el currículum, Kickresume, Rezi o Europass; para llevar el control de las candidaturas, Huntr. Para ver si encajas en una oferta, InfoJobs lo calcula dentro de su portal y OpenQareer selecciona ofertas para tu puesto y las compara con tu currículum.',
     table: {
       caption: 'Qué usar según la tarea',
       head: ['Necesitas', 'Opciones'],
@@ -30,7 +30,7 @@ export const ES_AI_JOB_SEARCH_TOOLS: LocalizedGuide = {
   primaryAction: {
     label: 'Ver tu encaje con ofertas',
     href: '/signup',
-    note: 'Compara tu currículum con las ofertas que guardas y señala lo que falta.',
+    note: 'Compara tu currículum con las ofertas seleccionadas para tu puesto y señala lo que falta.',
     signedIn: true,
   },
   sections: [
@@ -126,7 +126,7 @@ export const ES_AI_JOB_SEARCH_TOOLS: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Reúne más de 2 millones de ofertas de páginas de empleo de empresas, fuentes abiertas y otros orígenes, y junta las repetidas en una ficha con la fuente y la fecha en que se detectó. En las ofertas que guardas compara tu currículum y muestra lo que falta. La IA redacta currículum, carta y respuestas solo con datos de tu experiencia. Tú revisas, haces un clic y la app para Mac o Windows envía la candidatura; sin ese clic no sale nada.',
+          text: 'Reúne más de 2 millones de ofertas de páginas de empleo de empresas, fuentes abiertas y otros orígenes, y junta las repetidas en una ficha con la fuente y la fecha en que se detectó. En las ofertas que selecciona para tu puesto objetivo compara tu currículum y muestra lo que falta. La IA redacta currículum, carta y respuestas solo con datos de tu experiencia. Tú revisas, haces un clic y la app para Mac o Windows envía la candidatura; sin ese clic no sale nada.',
           sourceIds: ['openqareer'],
         },
         {

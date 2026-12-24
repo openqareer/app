@@ -28,7 +28,7 @@ export const PT_BR_AI_JOB_SEARCH_TOOLS: LocalizedGuide = {
   publishedAt: '2026-12-24',
   updatedAt: '2026-12-24',
   primaryAction: {
-    label: 'Comparar uma vaga com o seu currículo',
+    label: 'Ver vagas recomendadas para o seu cargo',
     href: '/signup',
     note: 'Você vê o que a vaga pede e o que ainda não aparece no currículo.',
     signedIn: true,
@@ -175,7 +175,7 @@ export const PT_BR_AI_JOB_SEARCH_TOOLS: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'O OpenQareer reúne mais de 2 milhões de vagas de sistemas de carreira de empresas, fontes abertas e outras origens. As vagas repetidas viram um só cartão, com a fonte e a data em que a vaga foi vista. Nas vagas da sua lista, ele compara com o currículo e mostra o que falta.',
+          text: 'O OpenQareer reúne mais de 2 milhões de vagas de sistemas de carreira de empresas, fontes abertas e outras origens. As vagas repetidas viram um só cartão, com a fonte e a data em que a vaga foi vista. Nas vagas que recomenda para o seu cargo, ele compara com o currículo e mostra o que falta.',
         },
         {
           kind: 'paragraph',

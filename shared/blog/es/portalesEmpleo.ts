@@ -7,7 +7,7 @@ export const ES_JOB_BOARDS: LocalizedGuide = {
   slug: 'portales-de-empleo-en-espana',
   title: 'Portales de empleo en España: cuál te conviene según tu perfil',
   description:
-    'Portales de empleo en España para perfiles generales, tecnología, hostelería y búsqueda en Europa: qué ofrece cada uno y cómo combinarlos sin duplicar trabajo.',
+    'InfoJobs, Indeed, LinkedIn, Infoempleo y portales de tecnología, hostelería y Europa: qué ofrece cada uno y cómo combinarlos sin duplicar trabajo.',
   h1: 'Portales de empleo en España y para quién es cada uno',
   crumb: 'Portales de empleo',
   eyebrow: 'Buscar trabajo',
@@ -18,7 +18,8 @@ export const ES_JOB_BOARDS: LocalizedGuide = {
       caption: 'Por dónde empezar',
       head: ['Tu perfil', 'Portal'],
       rows: [
-        ['Generalista', 'InfoJobs'],
+        ['Generalista', 'InfoJobs, Indeed, Infoempleo'],
+        ['Por contactos', 'LinkedIn'],
         ['Informática y teleco', 'Tecnoempleo'],
         ['Desarrollo', 'Manfred, Joppy'],
         ['Hostelería y tienda', 'Job Today'],
@@ -29,9 +30,9 @@ export const ES_JOB_BOARDS: LocalizedGuide = {
   publishedAt: '2026-12-24',
   updatedAt: '2026-12-24',
   primaryAction: {
-    label: 'Reunir ofertas en un solo sitio',
+    label: 'Ver ofertas para tu puesto',
     href: '/signup',
-    note: 'Junta ofertas de varias fuentes, une las repetidas y compara tu currículum con las que guardes.',
+    note: 'OpenQareer selecciona ofertas para tu puesto objetivo, une las repetidas y compara tu currículum con ellas.',
     signedIn: true,
   },
   sections: [
@@ -55,6 +56,27 @@ export const ES_JOB_BOARDS: LocalizedGuide = {
             { label: 'Buscar trabajo en LinkedIn', href: '/es/blog/buscar-trabajo-en-linkedin' },
             { label: 'Ofertas del SEPE', href: '/es/blog/sepe-ofertas-de-empleo' },
           ],
+        },
+      ],
+    },
+    {
+      id: 'mas-generalistas',
+      title: 'Indeed, LinkedIn e Infoempleo',
+      blocks: [
+        {
+          kind: 'paragraph',
+          text: 'Indeed es una aplicación gratuita cuya búsqueda incluye ofertas publicadas en otros sitios. Permite subir o crear el CV, hacer seguimiento de las solicitudes y recibir un aviso cuando una empresa lee la tuya.',
+          sourceIds: ['indeed'],
+        },
+        {
+          kind: 'paragraph',
+          text: 'En LinkedIn buscas ofertas con filtros, recibes recomendaciones de tus contactos y envías tu CV o tu perfil profesional.',
+          sourceIds: ['linkedin'],
+        },
+        {
+          kind: 'paragraph',
+          text: 'Infoempleo reúne ofertas de trabajo, prácticas, primer empleo y empleo en el extranjero. En su app entras con tu registro de infoempleo.com y en «Mis candidaturas» puedes ver si la empresa ha visto tu CV o si has sido seleccionado o descartado.',
+          sourceIds: ['infoempleo'],
         },
       ],
     },
@@ -118,7 +140,7 @@ export const ES_JOB_BOARDS: LocalizedGuide = {
           kind: 'list',
           ordered: false,
           items: [
-            'En las ofertas que guardas, compara tu currículum y muestra lo que falta.',
+            'En las ofertas que selecciona para tu puesto objetivo, compara tu currículum y muestra lo que falta.',
             'La IA prepara currículum, carta y respuestas solo con datos de tu experiencia.',
             'Tú revisas, haces un clic y la app para Mac o Windows envía la candidatura.',
           ],
@@ -180,6 +202,27 @@ export const ES_JOB_BOARDS: LocalizedGuide = {
     },
   ],
   sources: [
+    {
+      id: 'indeed',
+      title: 'Indeed: Búsqueda de empleo',
+      publisher: 'App Store, Indeed',
+      url: 'https://apps.apple.com/es/app/indeed-b%C3%BAsqueda-de-empleo/id309735670',
+      date: '2026-12-24',
+    },
+    {
+      id: 'linkedin',
+      title: 'LinkedIn: Red Profesional',
+      publisher: 'App Store, LinkedIn',
+      url: 'https://apps.apple.com/es/app/linkedin-red-profesional/id288429040',
+      date: '2026-12-24',
+    },
+    {
+      id: 'infoempleo',
+      title: 'Infoempleo -Trabajo y empleo',
+      publisher: 'App Store, Infoempleo',
+      url: 'https://apps.apple.com/es/app/infoempleo-trabajo-y-empleo/id1164103200',
+      date: '2026-12-24',
+    },
     {
       id: 'infojobs',
       title: 'InfoJobs: bolsa de trabajo y ofertas de empleo',
