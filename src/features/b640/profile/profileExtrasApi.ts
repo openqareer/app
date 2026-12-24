@@ -141,9 +141,18 @@ export async function reapplyChange(changeId: string): Promise<void> {
   await readData<{ readonly reapplied: boolean }>(response);
 }
 
-/** Сумма из поля ввода: число, `null` для пустого поля или `'invalid'`. */
-export function incomeAmount(text: string): number | null | 'invalid' {
-  const digits = withoutThousands(text.replace(/[₽$€£]|\b(?:RUB|USD|EUR|AED)\b/gu, ''));
+/** Обозначения валюты поля: чужое в нём — ошибка, а не сумма в другой валюте. */
+const CURRENCY_MARKS: Readonly<Record<string, RegExp>> = {
+  RUB: /₽|\bRUB\b/gu,
+  USD: /\$|\bUSD\b/gu,
+  EUR: /€|\bEUR\b/gu,
+  AED: /\bAED\b/gu,
+};
+
+/** Сумма из поля ввода в валюте `currency`: число, `null` для пустого поля или `'invalid'`. */
+export function incomeAmount(text: string, currency: string): number | null | 'invalid' {
+  const mark = CURRENCY_MARKS[currency];
+  const digits = withoutThousands(mark ? text.replace(mark, '') : text);
   if (digits === '') return null;
   if (!/^\d+$/u.test(digits)) return 'invalid';
   const value = Number(digits);

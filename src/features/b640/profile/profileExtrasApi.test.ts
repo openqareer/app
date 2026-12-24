@@ -84,12 +84,12 @@ describe('b640 profile: клиент фото, дохода и повтора п
   });
 
   it('сумму читает из ввода с пробелами; пусто — «не указано»; мусор — ошибка', () => {
-    expect(incomeAmount('440 000')).toBe(440_000);
-    expect(incomeAmount(' 440 000 ₽ ')).toBe(440_000);
-    expect(incomeAmount('')).toBeNull();
-    expect(incomeAmount('много')).toBe('invalid');
-    expect(incomeAmount('0')).toBe('invalid');
-    expect(incomeAmount('1000000000')).toBe('invalid');
+    expect(incomeAmount('440 000', 'RUB')).toBe(440_000);
+    expect(incomeAmount(' 440 000 ₽ ', 'RUB')).toBe(440_000);
+    expect(incomeAmount('', 'RUB')).toBeNull();
+    expect(incomeAmount('много', 'RUB')).toBe('invalid');
+    expect(incomeAmount('0', 'RUB')).toBe('invalid');
+    expect(incomeAmount('1000000000', 'RUB')).toBe('invalid');
   });
 
   it('сумму показывает с разрядами', () => {
@@ -99,11 +99,18 @@ describe('b640 profile: клиент фото, дохода и повтора п
 });
 
 describe('B935: сумма в поле ввода в любой валюте', () => {
-  it('знаки и коды валют не мешают прочитать число', () => {
-    expect(incomeAmount('$3,000')).toBe(3_000);
-    expect(incomeAmount('3 000 €')).toBe(3_000);
-    expect(incomeAmount('440 000 RUB')).toBe(440_000);
-    expect(incomeAmount('AED 12,000')).toBe(12_000);
+  it('обозначение валюты этого поля не мешает прочитать число', () => {
+    expect(incomeAmount('$3,000', 'USD')).toBe(3_000);
+    expect(incomeAmount('3 000 €', 'EUR')).toBe(3_000);
+    expect(incomeAmount('440 000 RUB', 'RUB')).toBe(440_000);
+    expect(incomeAmount('AED 12,000', 'AED')).toBe(12_000);
+  });
+
+  it('чужая валюта не записывается под валютой поля', () => {
+    expect(incomeAmount('$3,000', 'RUB')).toBe('invalid');
+    expect(incomeAmount('3 000 ₽', 'USD')).toBe('invalid');
+    expect(incomeAmount('EUR 3 000', 'AED')).toBe('invalid');
+    expect(incomeAmount('£3,000', 'USD')).toBe('invalid');
   });
 
   it('подписывает доход его валютой', () => {

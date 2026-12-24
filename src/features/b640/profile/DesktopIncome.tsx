@@ -55,7 +55,7 @@ function IncomeEditor({ income, onClose, onSaved }: EditorProps) {
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    const amount = incomeAmount(value);
+    const amount = incomeAmount(value, currency.shown);
     if (amount === 'invalid') {
       setError(t('Только число'));
       return;

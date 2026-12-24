@@ -41,7 +41,7 @@ export function useCurrentIncome(enabled: boolean) {
   /** `false` — место пока не сохраняем: в поле не число или доход не записался. */
   async function commit(): Promise<boolean> {
     if (!stored || typed === null) return true;
-    const amount = incomeAmount(typed);
+    const amount = incomeAmount(typed, currency.shown);
     if (amount === 'invalid') {
       setInvalid(true);
       return false;

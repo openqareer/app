@@ -49,3 +49,22 @@ describe('оценка рынка с равными после округлен�
     expect(formatMarketSalaryRange({ low: 2960, high: 3040, currency: 'USD' })).toBe('≈ $3 тыс.');
   });
 });
+
+describe('широкая карточка: у вакансии своя зарплата', () => {
+  const stated = {
+    ...item,
+    cluster: { id: 'v', salary: { from: 150_000, to: 200_000, currency: 'RUB', period: 'month' } },
+  } as unknown as MatchedVacancyItem;
+
+  it('рынок на шкале в рублях не пересчитывается туда и обратно', () => {
+    const inRubles = moneyModel({ item: stated, market, rates, currency: 'RUB' });
+    const inDollars = moneyModel({ item: stated, market, rates, currency: 'USD' });
+    expect(inDollars?.scale).toEqual(inRubles?.scale);
+  });
+
+  it('без своей зарплаты шкала и совет остаются в выбранной валюте', () => {
+    const model = moneyModel({ item, market, rates, currency: 'USD' });
+    expect(model?.scale?.marketKey).toContain('$');
+    expect(model?.advice).toContain('$');
+  });
+});

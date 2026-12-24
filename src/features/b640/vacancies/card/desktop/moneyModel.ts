@@ -250,6 +250,7 @@ export function moneyModel({
     big,
     sub: stated ? subLine(big, period, stated.gross) : t('Оценка OpenQareer'),
     ...(converted ? { converted } : {}),
-    ...compare({ item, market, rates, expectation }, period),
+    // Рядом со своей вилкой рынок переводится в её валюту из исходной, не из показанной.
+    ...compare({ item, market: stated ? estimate : market, rates, expectation }, period),
   };
 }

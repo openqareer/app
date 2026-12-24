@@ -63,8 +63,8 @@ function useIncomeForm(income: ProfileIncome, onSaved: (income: ProfileIncome) =
   const [checked, setChecked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const amount = incomeAmount(current);
   const currency = useInputCurrency(incomeCurrency(income));
+  const amount = incomeAmount(current, currency.shown);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
