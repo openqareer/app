@@ -139,11 +139,11 @@ describe('recluster mode keyed (B230)', () => {
     const node = 'ats-oracle-eify.fa.us6.oraclecloud.com';
     const [main, lower] = [`${node}/CX_1`, `${node}/cx_1`];
     const old = new Date(Date.now() - 5 * 86_400_000).toISOString();
-    const held = (key: string) => {
+    const held = (key: string): UnifiedVacancy => {
       const item = vacancy(main, key, { publishedAt: old });
-      return { ...item, provenance: { ...item.provenance, externalId: key, observedAt: old } };
+      return { ...item, provenance: { ...item.provenance!, externalId: key, observedAt: old } };
     };
-    const readings = new Map([[main, [held('1'), held('2')]]]);
+    const readings = new Map<string, UnifiedVacancy[]>([[main, [held('1'), held('2')]]]);
     const { pool, engine } = build(readings, undefined, [main, lower]);
     await engine.syncSource(main);
     const database = pool.transactionDatabase();
