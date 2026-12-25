@@ -158,7 +158,12 @@ import { fetchWorkdayDetail } from './detailFetch';
 import { walLimitMb } from '../maintenance/walPressure';
 import { readDiskCapacity } from './diskCapacity';
 import { buildJsonVacancy } from './jsonVacancyRecord';
-import { oracleRestoreItems, oracleRestoreProbe, restoreAskLimit } from './restoreOracle';
+import {
+  oracleBoardsByHost,
+  oracleRestoreItems,
+  oracleRestoreProbe,
+  restoreAskLimit,
+} from './restoreOracle';
 import { ORACLE_REMOVED } from './restoreOracleList';
 import { RestoreRemoved, type RestoreItem, type RestoredFields } from './restoreRemoved';
 import type { TextFetchThread } from './textFetchInWorker';
@@ -179,14 +184,6 @@ import { WithoutTextQueue, type WithoutTextReader } from './withoutTextQueue';
  * однажды заменил 36 376 собранных вакансий на 1 464 прочитанных (B214).
  */
 const RESTORED_AGE_MS = 8 * 24 * 60 * 60_000;
-
-function hostOf(url: string): string {
-  try {
-    return new URL(url).hostname;
-  } catch {
-    return '';
-  }
-}
 
 export interface SourceReading {
   readonly vacancies: UnifiedVacancy[];
@@ -719,6 +716,8 @@ export class MultiSourceVacancyEngine {
   private workdayDescriptions?: WorkdayDescriptionBackfill;
   private absentConfirm?: AbsentConfirm;
   private unparsedLogged = 0;
+  /** B911: сбрасывается при любой смене набора источников. */
+  private oracleBoards?: ReadonlyMap<string, readonly string[]>;
   private restoredCards?: RestoreRemoved;
   /** Список возврата (B911), приехавший с кодом; тест подставляет свой. */
   restoreList: string = ORACLE_REMOVED;
@@ -1131,6 +1130,7 @@ export class MultiSourceVacancyEngine {
 
   public addOrUpdateSource(source: VacancySourceConfig): void {
     this.sources.set(source.id, { ...source });
+    this.oracleBoards = undefined;
     silenceCaseTwin(this.sources, source.id);
     this.oldListTwins.add(source.id);
     this.rememberRight(source);
@@ -1140,6 +1140,7 @@ export class MultiSourceVacancyEngine {
   private registerInitial(initial: readonly VacancySourceConfig[]): void {
     for (const src of initial) {
       this.sources.set(src.id, { ...src });
+      this.oracleBoards = undefined;
       this.rememberRight(src);
       this.configureSourcePoliteness(src);
     }
@@ -1222,6 +1223,7 @@ export class MultiSourceVacancyEngine {
   }
 
   public removeSource(id: string): boolean {
+    this.oracleBoards = undefined;
     return this.sources.delete(id);
   }
 
@@ -1727,10 +1729,10 @@ export class MultiSourceVacancyEngine {
   /** Есть в пуле под этим id или тот же номер у другой доски той же площадки. */
   private restoreTaken(pool: VacancyPoolStore, item: RestoreItem): boolean {
     const number = item.id.slice(item.sourceId.length + 1);
-    const host = hostOf(item.url);
-    const twins = [...this.sources.values()]
-      .filter((source) => hostOf(source.targetUrl) === host)
-      .map((source) => `${source.id}:${number}`);
+    // Адрес из списка возврата собран нами: `https://площадка/…`, разбирать его заново незачем.
+    const host = item.url.split('/')[2]!;
+    this.oracleBoards ??= oracleBoardsByHost(this.sources.values());
+    const twins = (this.oracleBoards.get(host) ?? []).map((id) => `${id}:${number}`);
     const known = pool.countListed?.([item.id, ...twins]);
     // Открытая, закрытая и уже вычищенная закрытая — все означают, что заводить нечего.
     return known !== undefined && known.open + known.buried + known.returned > 0;

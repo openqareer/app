@@ -14,7 +14,8 @@ CREATE TABLE IF NOT EXISTS vacancy_restore (
   asked INTEGER NOT NULL DEFAULT 0,
   next_ms INTEGER NOT NULL DEFAULT 0
 ) WITHOUT ROWID;
-CREATE INDEX IF NOT EXISTS vacancy_restore_due ON vacancy_restore(status, next_ms);
+CREATE INDEX IF NOT EXISTS vacancy_restore_due ON vacancy_restore(status, next_ms, source_id, asked);
+CREATE INDEX IF NOT EXISTS vacancy_restore_asked ON vacancy_restore(asked) WHERE asked = 1;
 `;
 
 export interface RestoreItem {
@@ -59,7 +60,7 @@ export type RestoreCounts = Readonly<Record<string, number>>;
 export interface RestoreOptions {
   readonly database: DatabaseSync;
   /** Что возвращать; читается один раз за жизнь службы. */
-  readonly items: () => readonly RestoreItem[];
+  readonly items: () => Iterable<RestoreItem>;
   /** Сколько номеров всего разрешено спросить с начала. */
   readonly askLimit: number;
   readonly probe: RestoreProbe;
@@ -72,8 +73,8 @@ export interface RestoreOptions {
 const MAX_TRIES = 3;
 const RETRY_MS = 60 * 60_000;
 const THROTTLE_MS = 15 * 60_000;
-/** Строк списка на транзакцию: 33 тыс. разом держали бы запись и поток. */
-const LOAD_CHUNK = 2_000;
+/** Строк списка на транзакцию: 61 тыс. разом держали бы запись и поток. */
+const LOAD_CHUNK = 500;
 
 interface Row extends RestoreItem {
   readonly tries: number;
@@ -86,6 +87,8 @@ export class RestoreRemoved {
   private running = false;
   private restUntil = 0;
   private badLines = 0;
+  /** Итоги по статусам: пересчёт по всему списку в каждый ход стоил бы десятки миллисекунд. */
+  private readonly counts = new Map<string, number>();
 
   constructor(private readonly options: RestoreOptions) {
     options.database.exec(RESTORE_TABLE);
@@ -109,13 +112,8 @@ export class RestoreRemoved {
 
   /** Итог по всему списку. */
   totals(): RestoreCounts {
-    const rows = this.options.database
-      .prepare('SELECT status, count(*) AS n FROM vacancy_restore GROUP BY status')
-      .all() as { status: string; n: number }[];
-    return {
-      ...Object.fromEntries(rows.map((row) => [row.status, row.n])),
-      bad_lines: this.badLines,
-    };
+    const filled = [...this.counts].filter(([, n]) => n > 0);
+    return { ...Object.fromEntries(filled), bad_lines: this.badLines };
   }
 
   /**
@@ -124,24 +122,42 @@ export class RestoreRemoved {
    */
   private async load(): Promise<void> {
     if (this.loaded) return;
-    const listed = this.options.items();
-    const items = listed.filter((item) => this.options.probe.accepts(item));
-    for (let start = 0; start < items.length; start += LOAD_CHUNK) {
-      this.insert(items.slice(start, start + LOAD_CHUNK));
+    let chunk: RestoreItem[] = [];
+    let bad = 0;
+    // По кускам и разбор, и проверка, и запись: весь список разом держал бы поток.
+    const flush = async () => {
+      this.insert(chunk);
+      chunk = [];
       await new Promise((resolve) => setImmediate(resolve));
+    };
+    for (const item of this.options.items()) {
+      if (this.options.probe.accepts(item)) chunk.push(item);
+      else bad += 1;
+      if (chunk.length >= LOAD_CHUNK) await flush();
     }
-    this.badLines = listed.length - items.length;
+    await flush();
+    const rows = this.options.database
+      .prepare('SELECT status, count(*) AS n FROM vacancy_restore GROUP BY status')
+      .all() as { status: string; n: number }[];
+    for (const row of rows) this.counts.set(row.status, row.n);
+    this.badLines = bad;
     this.loaded = true;
   }
 
   private insert(items: readonly RestoreItem[]): void {
-    const { database } = this.options;
-    const add = database.prepare(
+    const add = this.options.database.prepare(
       'INSERT OR IGNORE INTO vacancy_restore (source_id, vacancy_id, url) VALUES (?, ?, ?)',
     );
+    this.inTransaction(() => {
+      for (const item of items) add.run(item.sourceId, item.id, item.url);
+    });
+  }
+
+  private inTransaction(write: () => void): void {
+    const { database } = this.options;
     database.exec('BEGIN IMMEDIATE');
     try {
-      for (const item of items) add.run(item.sourceId, item.id, item.url);
+      write();
       database.exec('COMMIT');
     } catch (error) {
       database.exec('ROLLBACK');
@@ -161,7 +177,9 @@ export class RestoreRemoved {
     const statement = this.options.database.prepare(
       'UPDATE vacancy_restore SET asked = 1 WHERE vacancy_id = ?',
     );
-    for (const row of rows) statement.run(row.id);
+    this.inTransaction(() => {
+      for (const row of rows) statement.run(row.id);
+    });
   }
 
   private nextBatch(): Row[] {
@@ -186,14 +204,21 @@ export class RestoreRemoved {
     const statement = this.options.database.prepare(
       'UPDATE vacancy_restore SET status = ? WHERE vacancy_id = ?',
     );
-    for (const row of rows) statement.run(status, row.id);
+    if (rows.length === 0) return;
+    this.inTransaction(() => {
+      for (const row of rows) statement.run(status, row.id);
+    });
+    this.counts.set('pending', (this.counts.get('pending') ?? 0) - rows.length);
+    this.counts.set(status, (this.counts.get(status) ?? 0) + rows.length);
   }
 
   private retry(rows: readonly Row[]): void {
     const statement = this.options.database.prepare(
       'UPDATE vacancy_restore SET tries = tries + 1, next_ms = ? WHERE vacancy_id = ?',
     );
-    for (const row of rows) statement.run(this.now() + RETRY_MS, row.id);
+    this.inTransaction(() => {
+      for (const row of rows) statement.run(this.now() + RETRY_MS, row.id);
+    });
     this.mark(
       rows.filter((row) => row.tries + 1 >= MAX_TRIES),
       'no_answer',

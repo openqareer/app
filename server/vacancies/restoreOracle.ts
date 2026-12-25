@@ -39,7 +39,7 @@ export function oracleRestoreProbe(
   return {
     batchSize: BATCH,
     accepts: (item: RestoreItem) =>
-      /^(ats-oracle-|src-fh-oracle-)/u.test(item.sourceId) &&
+      ORACLE_SOURCE.test(item.sourceId) &&
       oracleCard(item.url)?.id === item.id.slice(item.sourceId.length + 1),
     batchKey: (item: RestoreItem) => oracleCard(item.url)?.base,
     async ask(items) {
@@ -72,16 +72,38 @@ export function oracleRestoreProbe(
 }
 
 /** Строка списка: `источник \t площадка \t раздел \t номера через запятую`. */
-export function oracleRestoreItems(list: string): RestoreItem[] {
-  return list.split('\n').flatMap((line) => {
+export function* oracleRestoreItems(list: string): Generator<RestoreItem> {
+  for (const line of list.split('\n')) {
     const [sourceId, host, site, numbers] = line.trim().split('\t');
-    if (!sourceId || !host || !site || !numbers) return [];
-    return numbers.split(',').map((number) => ({
-      sourceId,
-      id: `${sourceId}:${number}`,
-      url: `https://${host}/hcmUI/CandidateExperience/en/sites/${site}/job/${number}`,
-    }));
-  });
+    if (!sourceId || !host || !site || !numbers) continue;
+    for (const number of numbers.split(',')) {
+      yield {
+        sourceId,
+        id: `${sourceId}:${number}`,
+        url: `https://${host}/hcmUI/CandidateExperience/en/sites/${site}/job/${number}`,
+      };
+    }
+  }
+}
+
+const ORACLE_SOURCE = /^(ats-oracle-|src-fh-oracle-)/u;
+
+/**
+ * Площадка → доски Oracle на ней. Двойников ищут на каждый номер, а источников в проде 255 тысяч
+ * (замер 25.12: проход по всем — до 1,3 с на номер), поэтому карта строится раз.
+ */
+export function oracleBoardsByHost(
+  sources: Iterable<{ readonly id: string; readonly targetUrl: string }>,
+): ReadonlyMap<string, readonly string[]> {
+  const byHost = new Map<string, string[]>();
+  for (const source of sources) {
+    if (!ORACLE_SOURCE.test(source.id) || !URL.canParse(source.targetUrl)) continue;
+    const host = new URL(source.targetUrl).hostname.toLowerCase();
+    const boards = byHost.get(host);
+    if (boards) boards.push(source.id);
+    else byHost.set(host, [source.id]);
+  }
+  return byHost;
 }
 
 /** Ключ env-set: пусто, 0 или не число — возврат выключен. */

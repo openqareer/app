@@ -243,6 +243,28 @@ describe('пропавшие из списка Oracle снимаются по п
     expect(w.unparsed()).toEqual({ count: 1, sources: [SOURCE] });
   });
 
+  it('припаркованная: после починки адреса спрашивается, закрытая выходит из счёта', async () => {
+    const w = await world();
+    const database = w.pool.transactionDatabase();
+    const address = database.prepare('UPDATE vacancy_pool_index SET url = ? WHERE id = ?');
+    const id = `${SOURCE}:101`;
+    const { url: good } = database
+      .prepare('SELECT url FROM vacancy_pool_index WHERE id = ?')
+      .get(id) as { url: string };
+    address.run('https://jobs.example.com/job/101', id);
+    await w.read(['100', '102']);
+    expect(w.unparsed().count).toBe(1);
+    address.run(good, id);
+    expect(await w.confirm()).toMatchObject({ asked: 1 });
+    expect(w.unparsed().count).toBe(0);
+
+    address.run('https://jobs.example.com/job/102', `${SOURCE}:102`);
+    await w.read(['100']);
+    expect(w.unparsed().count).toBe(1);
+    w.pool.markExpired([`${SOURCE}:102`], new Date().toISOString());
+    expect(w.unparsed()).toEqual({ count: 0, sources: [] });
+  });
+
   it('пустой список без единой свежей карточки: не спрашивается и не снимается', async () => {
     const w = await world();
     await w.read([]);

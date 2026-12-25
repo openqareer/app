@@ -98,7 +98,7 @@ async function world(
   };
   const off = () =>
     (engine as unknown as { restoreRemovedCards(p: unknown): void }).restoreRemovedCards(pool);
-  return { pool, run, statuses, stored, asked, totals, restart, off };
+  return { engine, pool, run, statuses, stored, asked, totals, restart, off };
 }
 
 const database = (pool: SqliteVacancyPoolStore) => pool.transactionDatabase();
@@ -124,6 +124,38 @@ describe('возврат удалённых по списку (B911)', () => {
     expect(Date.parse(dated!.provenance.observedAt)).toBeLessThan(Date.now() - 7 * DAY);
     const clusters = database(w.pool).prepare('SELECT count(*) AS n FROM vacancy_clusters').get();
     expect(clusters).toMatchObject({ n: 2 });
+  });
+
+  it('разбор адресов не растёт с числом номеров, новая доска в двойники попадает', async () => {
+    const w = await world([[SOURCE, '1']], ['1']);
+    const taken = (number: number) =>
+      (w.engine as unknown as { restoreTaken(p: unknown, i: unknown): boolean }).restoreTaken(
+        w.pool,
+        { id: `${SOURCE}:${number}`, sourceId: SOURCE, url: url(String(number)) },
+      );
+    let parsed = 0;
+    const Original = URL;
+    vi.stubGlobal(
+      'URL',
+      class extends Original {
+        constructor(input: string | URL, base?: string | URL) {
+          super(input, base);
+          parsed += 1;
+        }
+      },
+    );
+    taken(1);
+    const first = parsed;
+    for (let number = 2; number <= 50; number += 1) taken(number);
+    expect(parsed).toBe(first);
+    vi.unstubAllGlobals();
+
+    const late = `ats-oracle-${HOST}/late`;
+    expect(taken(7)).toBe(false);
+    w.engine.addOrUpdateSource(source(late));
+    const countListed = vi.spyOn(w.pool, 'countListed');
+    taken(7);
+    expect(countListed.mock.calls[0]![0]).toContain(`${late}:7`);
   });
 
   it('номер, открытый у другой доски той же площадки, второй раз не заводится', async () => {
