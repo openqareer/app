@@ -78,6 +78,7 @@ readonly ALLOWED_KEYS=(
   OPENQAREER_ROBOKASSA_RECURRING_APPROVED
   OPENQAREER_ROBOKASSA_TAX_SYSTEM
   OPENQAREER_ROBOKASSA_VAT
+  OPENQAREER_SILENT_ARCHIVE
   OPENQAREER_SITE_PAGE_REMOVAL
   OPENQAREER_SMM_AUTOPOST
   OPENQAREER_SMM_CHAT_ID
@@ -173,6 +174,9 @@ readonly REREAD_PATTERN='^(off|20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01
 # Снятие вакансий сайтов компаний по ответу их страницы (B911).
 readonly SITE_REMOVAL_KEY='^OPENQAREER_SITE_PAGE_REMOVAL$'
 readonly SITE_REMOVAL_PATTERN='^(on|off)$'
+# Отклики без ответа дольше 30 дней — в архив у всех кандидатов (B942): on/off.
+readonly SILENT_ARCHIVE_KEY='^OPENQAREER_SILENT_ARCHIVE$'
+readonly SILENT_ARCHIVE_PATTERN='^(on|off)$'
 # Площадки-источники (B886): выключатель и потолок карточек.
 readonly PLATFORM_KEY='^OPENQAREER_PLATFORM_[A-Z]+$'
 readonly PLATFORM_CAP_KEY='^OPENQAREER_PLATFORM_[A-Z]+_MAX$'
@@ -248,6 +252,8 @@ while IFS= read -r line || [[ -n "$line" ]]; do
     [[ "$value" =~ $ABSENT_CONFIRM_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $SITE_REMOVAL_KEY ]]; then
     [[ "$value" =~ $SITE_REMOVAL_PATTERN ]] || fail "value for $key has an unexpected shape"
+  elif [[ "$key" =~ $SILENT_ARCHIVE_KEY ]]; then
+    [[ "$value" =~ $SILENT_ARCHIVE_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $REREAD_KEY ]]; then
     [[ "$value" =~ $REREAD_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $WAL_LIMIT_KEY ]]; then

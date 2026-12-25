@@ -5197,6 +5197,7 @@
 "приглашение":["invitation"],\
 "причина не указана":["reason not given"],\
 "Проверьте и отправьте":["Check and send"],\
+"Проверьте новое резюме":["Review your new resume"],\
 "Уточните дату интервью":["Confirm the interview date"],\
 "черновик сохранён":["draft saved"],\
 "{count} из {total} откликов не завершены.":[["count"]," of ",["total"]," applications are still open."],\

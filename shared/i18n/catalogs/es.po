@@ -20800,6 +20800,10 @@ msgid "Проверьте и отправьте"
 msgstr "Revisa y envía"
 
 #. js-lingui-explicit-id
+msgid "Проверьте новое резюме"
+msgstr "Revisa tu nuevo currículum"
+
+#. js-lingui-explicit-id
 msgid "Уточните дату интервью"
 msgstr "Confirma la fecha de la entrevista"
 

@@ -5197,6 +5197,7 @@
 "приглашение":["convite"],\
 "причина не указана":["motivo não informado"],\
 "Проверьте и отправьте":["Confira e envie"],\
+"Проверьте новое резюме":["Revise seu novo currículo"],\
 "Уточните дату интервью":["Confirme a data da entrevista"],\
 "черновик сохранён":["rascunho salvo"],\
 "{count} из {total} откликов не завершены.":[["count"]," de ",["total"]," candidaturas ainda estão abertas."],\

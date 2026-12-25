@@ -56,6 +56,8 @@ export interface TodayQueueItem {
   readonly afterInterview?: boolean;
   readonly eyebrow: string | null;
   readonly dueAt: string | null;
+  /** B961: время ближайшего интервью; старый сервер поле не присылает. */
+  readonly interviewAt?: string;
   readonly salary?: TodaySalary;
   readonly location?: string;
   readonly fit: TodayFit | null;

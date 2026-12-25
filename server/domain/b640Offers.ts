@@ -76,7 +76,7 @@ const emptyCounts = (): Record<ApplicationStage, number> =>
 export function summarizeResponses(
   applications: readonly { readonly id: string; readonly stage: ApplicationStage }[],
   autoIds: ReadonlySet<string>,
-): Omit<B640ResponseSummary, 'approvedLetterIds'> {
+): Omit<B640ResponseSummary, 'approvedLetterIds' | 'outdatedResumeIds'> {
   const all = emptyCounts();
   const auto = emptyCounts();
   const manual = emptyCounts();

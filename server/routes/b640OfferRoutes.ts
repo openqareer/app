@@ -1,4 +1,5 @@
 import { t } from '../../shared/i18n/t';
+import { DatabaseSync } from 'node:sqlite';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import {
@@ -8,12 +9,13 @@ import {
   type B640OfferView,
 } from '../../shared/b640Offers';
 import { SqliteCandidateStatusRepository } from '../candidate/sqliteCandidateStatusRepository';
+import { SqliteResumeEditChoicesRepository } from '../candidate/sqliteResumeEditChoicesRepository';
 import { SqliteB640OfferChoiceRepository } from '../data/sqliteB640OfferChoiceRepository';
 import type { StoredApplicationOffer } from '../data/sqliteApplicationOfferRepository';
 import { ApplicationNotFoundError } from '../data/store/errors';
 import { buildOfferView, summarizeResponses } from '../domain/b640Offers';
 import { sessionCandidate } from './b640VacancyContext';
-import { approvedLetterApplicationIds } from './letterApprovalRead';
+import { approvedLetterApplicationIds, outdatedResumeApplicationIds } from './letterApprovalRead';
 import { requireCabinetB640 } from './cabinetB640Flag';
 import type { RouteDeps } from './deps';
 import { sendError, withDeps } from './helpers';
@@ -30,6 +32,7 @@ interface Ctx {
   readonly deps: RouteDeps;
   readonly choices: SqliteB640OfferChoiceRepository;
   readonly statuses: SqliteCandidateStatusRepository;
+  readonly resumeEdits: SqliteResumeEditChoicesRepository;
 }
 type Handler = (ctx: Ctx, request: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
 
@@ -105,6 +108,10 @@ const getSummary: Handler = async (ctx, request, reply) => {
   const data = {
     ...summarizeResponses(applications, ctx.choices.autoApplicationIds(candidateId)),
     approvedLetterIds: approvedLetterApplicationIds(ctx.deps, candidateId),
+    outdatedResumeIds: outdatedResumeApplicationIds(
+      { ...ctx.deps, resumeEdits: ctx.resumeEdits },
+      candidateId,
+    ),
   };
   reply.header('Cache-Control', 'no-store');
   return { data, meta: { requestId: request.id } };
@@ -183,11 +190,17 @@ export function registerB640OfferRoutes(app: FastifyInstance, deps: RouteDeps): 
     databasePath: deps.config.databasePath,
     encryptionKey: deps.config.dataEncryptionKey,
   });
+  const database = new DatabaseSync(deps.config.databasePath);
+  const resumeEdits = new SqliteResumeEditChoicesRepository(
+    database,
+    deps.config.dataEncryptionKey,
+  );
   app.addHook('onClose', async () => {
+    database.close();
     choices.close();
     statuses.close();
   });
-  const ctx: Ctx = { deps, choices, statuses };
+  const ctx: Ctx = { deps, choices, statuses, resumeEdits };
   const bind = (handler: Handler) =>
     withDeps(deps, (_deps, request, reply) => handler(ctx, request, reply));
   const write = { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } };

@@ -20,7 +20,11 @@ import {
   siteHost,
   withRelocation,
 } from './b640CompanyModel';
-import { companyMissing, registerB640CompanyPeopleRoute } from './b640CompanyPeople';
+import {
+  buildingResponse,
+  companyMissing,
+  registerB640CompanyPeopleRoute,
+} from './b640CompanyPeople';
 import { directoryCompany, withDirectoryIndustry } from './companyDirectoryFacts';
 import { readB640ListContext, sessionCandidate } from './b640VacancyContext';
 import { requireCabinetB640 } from './cabinetB640Flag';
@@ -54,20 +58,6 @@ function badQuery(request: FastifyRequest, reply: FastifyReply): FastifyReply {
     t('Проверьте параметры списка компаний.'),
     false,
   );
-}
-
-/** Через сколько экран спрашивает снова, пока подборка считается. */
-const BUILDING_RETRY_MS = 3_000;
-
-/**
- * B939 (прод 23.12): без готовой подборки маршрут ждал 12 с и отдавал 503. Ответ тот же, что у
- * списка вакансий: экран остаётся на загрузке и спрашивает снова (`untilListBuilt`).
- */
-function buildingResponse(request: FastifyRequest) {
-  return {
-    data: null,
-    meta: { requestId: request.id, building: true, retryAfterMs: BUILDING_RETRY_MS },
-  };
 }
 
 async function getCompanies(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {

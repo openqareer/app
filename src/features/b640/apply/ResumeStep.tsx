@@ -181,22 +181,26 @@ function StepActions(props: StepActionsProps) {
         {confirmed ? (wide ? t('Резюме одобрено') : t('К письму')) : t('Одобрить резюме')}
       </Button>
     );
-  if (dock) {
-    return createPortal(
+  if (!dock)
+    return (
       <>
         {note}
-        {action}
-      </>,
-      dock,
+        <div className="actions">
+          {action}
+          {extra}
+        </div>
+      </>
     );
-  }
   return (
     <>
-      {note}
-      <div className="actions">
-        {action}
-        {extra}
-      </div>
+      {createPortal(
+        <>
+          {note}
+          {action}
+        </>,
+        dock,
+      )}
+      {extra ? <div className="actions">{extra}</div> : null}
     </>
   );
 }
