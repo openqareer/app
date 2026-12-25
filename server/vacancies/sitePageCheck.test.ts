@@ -313,4 +313,44 @@ describe('темп на хост (B911)', () => {
     expect(asked).toHaveLength(5);
     expect(new Set(asked).size).toBe(5);
   });
+
+  it('долгая сборка не съедает срок вопросов и продолжается в следующем такте', async () => {
+    const database = pool(many(350));
+    let clock = NOW;
+    const deps = {
+      database,
+      probe: vi.fn(async () => ({ status: 200 })),
+      markSeen: vi.fn(),
+      retire: vi.fn(),
+      // Каждый взгляд на часы — три минуты: сборка одной порции дольше своей доли.
+      now: () => (clock += 3 * 60_000),
+    };
+    const first = await runSitePageCheck(deps, 300);
+    expect(first).toMatchObject({ buildComplete: false });
+    expect(first!.asked).toBeGreaterThan(0);
+    const second = await runSitePageCheck(deps, 300);
+    expect(second!.buildWritten).toBeGreaterThan(0);
+  });
+
+  it('ответы записываются по ходу такта', async () => {
+    const database = pool(many(120));
+    const written: number[] = [];
+    const answered = () =>
+      (
+        database.prepare('SELECT count(*) AS n FROM site_page_check WHERE asked_ms > 0').get() as {
+          n: number;
+        }
+      ).n;
+    const probe = vi.fn(async () => {
+      await new Promise((done) => setImmediate(done));
+      written.push(answered());
+      return { status: 200 };
+    });
+    await runSitePageCheck(
+      { database, probe, markSeen: vi.fn(), retire: vi.fn(), now: () => NOW },
+      120,
+    );
+    expect(written.at(-1)).toBeGreaterThanOrEqual(50);
+    expect(answered()).toBe(120);
+  });
 });
