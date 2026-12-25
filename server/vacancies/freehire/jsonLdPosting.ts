@@ -106,15 +106,34 @@ export function readJsonLdPostings(html: string): JsonLdPosting[] {
   return out;
 }
 
+/** Дата, которую нельзя прочитать или которая позже завтрашнего дня, датой не считается. */
+function pastDate(value: string): string {
+  return Date.parse(value) <= Date.now() + 24 * 60 * 60_000 ? value : '';
+}
+
+export interface MicrodataOptions {
+  /** `false` — дату из атрибута не брать: по ней вакансия снялась бы по возрасту. */
+  readonly attributeDate?: boolean;
+}
 
 /** Read one schema.org JobPosting microdata record from a server-rendered detail page. */
-export function readJobPostingMicrodata(html: string): JsonLdPosting[] {
+export function readJobPostingMicrodata(
+  html: string,
+  { attributeDate = true }: MicrodataOptions = {},
+): JsonLdPosting[] {
   if (!/itemtype=["'][^"']*(?:https?:\/\/)?schema\.org\/JobPosting\b/i.test(html)) return [];
   const field = (property: string): string => {
-    const opening = new RegExp(`<([a-z][a-z0-9:-]{0,63})(?=[\\s/>])(?=[^<>]{0,4000}?\\bitemprop\\s{0,8}=\\s{0,8}["']${property}["'])[^<>]{0,8000}>`, 'i').exec(html);
+    const opening = new RegExp(
+      `<([a-z][a-z0-9:-]{0,63})(?=[\\s/>])(?=[^<>]{0,4000}?\\bitemprop\\s{0,8}=\\s{0,8}["']${property}["'])[^<>]{0,8000}>`,
+      'i',
+    ).exec(html);
     if (!opening) return '';
     const tag = opening[1]?.toLowerCase() ?? '';
-    const attribute = /\\b(?:content|datetime|href)\\s*=\\s*(["'])(.*?)\\1/i.exec(opening[0]);
+    // `href` не значение поля: в ссылке адрес, а не название.
+    const attribute =
+      property === 'datePosted' && !attributeDate
+        ? null
+        : /(?<![\w-])(?:content|datetime)\s*=\s*(["'])([\s\S]*?)\1/i.exec(opening[0]);
     if (attribute?.[2]) return htmlToFeedText(attribute[2]).trim();
     if (tag === 'meta' || tag === 'link') return '';
     // SuccessFactors вкладывает `span` в `span`: первый закрывающий тег обрывал текст на первой фразе.
@@ -127,15 +146,21 @@ export function readJobPostingMicrodata(html: string): JsonLdPosting[] {
   };
   const title = field('title');
   if (!title) return [];
-  const location = [field('addressLocality'), field('addressRegion'), field('addressCountry')].filter(Boolean).join(', ');
-  return [{
-    title,
-    company: field('hiringOrganization'),
-    description:
-      (isSuccessFactorsPage(html) ? successFactorsText(html) : '') || field('description') || title,
-    location,
-    datePosted: field('datePosted'),
-    remote: /remote|telecommute/i.test(`${title} ${location} ${field('jobLocationType')}`),
-    identifier: field('identifier'),
-  }];
+  const location = [field('addressLocality'), field('addressRegion'), field('addressCountry')]
+    .filter(Boolean)
+    .join(', ');
+  return [
+    {
+      title,
+      company: field('hiringOrganization'),
+      description:
+        (isSuccessFactorsPage(html) ? successFactorsText(html) : '') ||
+        field('description') ||
+        title,
+      location,
+      datePosted: pastDate(field('datePosted')),
+      remote: /remote|telecommute/i.test(`${title} ${location} ${field('jobLocationType')}`),
+      identifier: field('identifier'),
+    },
+  ];
 }

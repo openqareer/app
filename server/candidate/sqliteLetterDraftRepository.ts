@@ -4,6 +4,7 @@ import { applySqliteBusyTimeout } from '../data/sqliteBusyTimeout';
 import { SealedText } from '../data/sealedText';
 import type { LetterFactMark } from '../domain/letterFreshness';
 import { TEXT_VARIANT_SCHEMA } from './sqliteTextVariantRepository';
+import { withoutResidence } from '../domain/letterResidence';
 
 /** Правка письма до одобрения: одна на вакансию. */
 export interface StoredLetterDraft {
@@ -65,7 +66,7 @@ export class SqliteLetterDraftRepository {
         'variantId' | 'mark'
       >;
       return {
-        body: this.sealedText.open(row.text_cipher, scope),
+        body: withoutResidence(this.sealedText.open(row.text_cipher, scope)),
         variantId: payload.variantId,
         savedAt: row.created_at,
         mark: payload.mark,

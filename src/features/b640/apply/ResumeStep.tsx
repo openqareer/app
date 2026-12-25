@@ -9,7 +9,10 @@ import type {
 import type { ResumeTemplate } from '../../../../shared/resumeBuilder/model';
 import type { ResumeDocument } from '../../resume/resumeTypes';
 import { apiErrorMessage } from '../../coach/apiClient';
-import type { ApprovedVacancyLetterResult } from '../../vacancies/vacancyLetterApi';
+import type {
+  ApprovedVacancyLetterResult,
+  ShownResumeChoice,
+} from '../../vacancies/vacancyLetterApi';
 import {
   loadLetterResumePreview,
   type LetterResumePreview,
@@ -116,8 +119,8 @@ export interface ResumeStepProps {
   readonly approved: ApprovedVacancyLetterResult['resume'] | null;
   /** Резюме уже одобрено на этом шаге. */
   readonly confirmed: boolean;
-  /** Одобрена показанная версия. */
-  readonly onConfirm: (versionId: string | null) => Promise<void>;
+  /** Одобрено показанное резюме. */
+  readonly onConfirm: (choice: ShownResumeChoice | null) => Promise<void>;
   /** Полоса действия страницы (макет o03, от 768); без неё кнопка стоит под листом. */
   readonly dock: HTMLElement | null;
   readonly onDocument: (document: ResumeDocument | null) => void;
@@ -257,15 +260,21 @@ function useReloadOnProfileChange(reload: () => void) {
 }
 
 /** «Одобрить резюме»: отказ сервера оставляет кандидата на шаге. */
-function useConfirm(onConfirm: ResumeStepProps['onConfirm'], versionId: string | null) {
+function useConfirm(
+  onConfirm: ResumeStepProps['onConfirm'],
+  choice: ShownResumeChoice | null,
+  reload: () => void,
+) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const confirm = () => {
     setBusy(true);
-    onConfirm(versionId)
-      .catch((reason: unknown) =>
-        toast.show({ text: apiErrorMessage(reason, t('Резюме не одобрилось. Повторите.')) }),
-      )
+    onConfirm(choice)
+      .catch((reason: unknown) => {
+        toast.show({ text: apiErrorMessage(reason, t('Резюме не одобрилось. Повторите.')) });
+        // Пока его читали, профиль изменился: показываем нынешнее.
+        reload();
+      })
       .finally(() => setBusy(false));
   };
   return { busy, confirm };
@@ -286,7 +295,7 @@ export function ResumeStep(props: ResumeStepProps) {
   const { vacancyId, approved, confirmed, onConfirm, dock, onDocument } = props;
   const { state, reload, decide, lang } = useResumeStep(vacancyId, approved);
   useReloadOnProfileChange(reload);
-  const { busy, confirm } = useConfirm(onConfirm, state.data?.preview.versionId ?? null);
+  const { busy, confirm } = useConfirm(onConfirm, state.data?.preview.choice ?? null, reload);
   const preview = state.data?.preview;
   const edits = state.data?.choices.edits ?? [];
   useEffect(() => onDocument(preview?.document ?? null), [onDocument, preview?.document]);

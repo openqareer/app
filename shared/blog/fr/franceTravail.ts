@@ -27,7 +27,7 @@ export const FR_FRANCE_TRAVAIL: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Voir les offres proches de votre CV',
     href: '/signup',
@@ -52,7 +52,7 @@ export const FR_FRANCE_TRAVAIL: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Une secrétaire médicale peut apparaître sous « assistante médicale », « agent d’accueil en cabinet » ou « télésecrétaire ». Avec un seul mot, on rate la moitié du marché sans s’en rendre compte.',
+          text: 'Un poste de secrétaire médicale peut apparaître sous « assistante médicale », « agent d’accueil en cabinet » ou « télésecrétaire ». Avec un seul mot, on rate la moitié du marché sans s’en rendre compte.',
         },
       ],
     },
@@ -107,14 +107,14 @@ export const FR_FRANCE_TRAVAIL: LocalizedGuide = {
           kind: 'list',
           ordered: false,
           items: [
-            'La page « recrutement » des employeurs de votre bassin, à voir une fois par semaine.',
+            'La page « recrutement » des employeurs de votre bassin, à consulter une fois par semaine.',
             'La Bonne Boîte, un service de France Travail qui signale des entreprises susceptibles d’embaucher, même sans annonce.',
             'Les gens du métier : anciens collègues, formateurs, fournisseurs.',
           ],
         },
         {
           kind: 'paragraph',
-          text: 'Une demi-heure sur chaque, deux fois par semaine, suffit à voir ce qui sort. Le reste du temps va aux candidatures.',
+          text: 'Une demi-heure sur chacune, deux fois par semaine, suffit à voir ce qui sort. Le reste du temps va aux candidatures.',
         },
         {
           kind: 'links',

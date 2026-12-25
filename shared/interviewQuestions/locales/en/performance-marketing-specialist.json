@@ -25,7 +25,7 @@
       "kind": "professional",
       "question": "How do you set up analytics to see the real return on advertising?",
       "checks": "Whether you can follow data through to sales and verify tracking.",
-      "strong": "“I tag every ad with UTMs, set up conversions in GA4 through Google Tag Manager and pass leads with an ID into the CRM, plus call tracking for phone leads. I use a full-funnel attribution tool and reconcile with the CRM weekly: if the gap is over 10%, I look for tagging errors or duplicates.”",
+      "strong": "“I tag every ad with UTMs, set up conversions in GA4 through Google Tag Manager and pass leads with an ID into the CRM, plus call tracking for phone leads. I use an end-to-end analytics tool and reconcile with the CRM weekly: if the gap is over 10%, I look for tagging errors or duplicates.”",
       "weak": "“I check the stats in the ad accounts.”",
       "topic": "analytics, tagging and attribution"
     },
@@ -42,7 +42,7 @@
       "kind": "professional",
       "question": "How do you test creatives, audiences and landing pages?",
       "checks": "Whether you can design tests and avoid conclusions from chance.",
-      "strong": "“I set the hypothesis and metric in advance and test one factor at a time. Creatives run in one ad set with equal budget until each has 30–50 conversions or has spent 2–3 times the target cost. Pages get an A/B test with a sufficient sample. Results go in a hypothesis log so we don't repeat failures.”",
+      "strong": "“I set the hypothesis and metric in advance and test one factor at a time. Creatives run in one ad set with equal budget until each has 30–50 conversions or has spent 2–3 times the target cost per action. Pages get an A/B test with a sufficient sample. Results go in a hypothesis log so we don't repeat failures.”",
       "topic": "A/B testing and conversion"
     },
     {
@@ -58,7 +58,7 @@
       "kind": "professional",
       "question": "How do you work with creative, and what makes an ad effective?",
       "checks": "Whether you understand how message, audience and funnel stage connect.",
-      "strong": "“I start with customers' questions and objections from sales and reviews. I write 3–5 message variants: benefit, proof, time limit. For video and banners I brief the designer with a hypothesis and metric. I scale the winners and refresh them after 3–4 weeks, before fatigue sets in, roughly when frequency passes 3–4.”",
+      "strong": "“I start with customers' questions and objections from sales and reviews. I write 3–5 message variants: benefit, proof, limited-time offer. For video and banners I brief the designer with a hypothesis and metric. I scale the winners and refresh them before fatigue sets in, usually after 3–4 weeks or once frequency passes 3–4.”",
       "topic": "ad creative"
     },
     {
@@ -83,7 +83,7 @@
       "kind": "professional",
       "question": "What reports do you prepare for a manager or client?",
       "checks": "Whether you show conclusions and decisions rather than tables.",
-      "strong": "“A one-page weekly report: spend, leads, cost, sales, variance from plan and three actions for the week. Monthly, a channel breakdown with hypotheses and test results. A Looker Studio dashboard refreshes automatically, so my manager only gets conclusions from me.”",
+      "strong": "“A one-page weekly report: spend, leads, cost, sales, variance from plan and three actions for the week. Monthly, a channel breakdown with hypotheses and test results. A Data Studio dashboard refreshes automatically, so my manager only gets conclusions from me.”",
       "topic": "reporting and dashboards"
     },
     {
@@ -107,7 +107,7 @@
       "kind": "experience",
       "question": "Tell me how you scaled a campaign while keeping it efficient",
       "checks": "Whether you can grow without losing payback.",
-      "strong": "“For an online store spending $10,000 a month with ad costs at 14% of revenue, we got to $30,000 at 17% in four months. I raised budget 20% a week, added audiences and formats and tracked marginal cost separately. When the ratio passed 18% we stopped and pulled budget back to where it still paid off.”"
+      "strong": "“For an online store spending $10,000 a month with ad spend at 14% of revenue, we got to $30,000 at 17% in four months. I raised budget 20% a week, added audiences and formats and tracked marginal cost separately. When the ratio passed 18% we stopped and pulled budget back to where it still paid off.”"
     },
     {
       "id": "wasted-budget",

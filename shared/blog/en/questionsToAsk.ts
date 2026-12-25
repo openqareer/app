@@ -5,10 +5,10 @@ export const EN_QUESTIONS_TO_ASK: LocalizedGuide = {
   language: 'en',
   kind: 'blog',
   slug: 'questions-to-ask-in-an-interview',
-  title: 'Questions to Ask an Employer That Change Your Decision',
+  title: 'Questions to Ask an Employer in an Interview',
   description:
     'Questions to ask an employer in an interview, sorted by who is across the table, with what a good and a worrying answer sound like, and which to save for later.',
-  h1: 'Questions to ask an employer that can change your decision',
+  h1: 'Questions to ask an employer in an interview before you decide',
   crumb: 'Questions to ask in an interview',
   eyebrow: 'Interviews',
   lead: '“Do you have any questions for us?” comes in the last five minutes, when everyone is tired. Two good ones will tell you more than ten from a list.',
@@ -27,11 +27,11 @@ export const EN_QUESTIONS_TO_ASK: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Rehearse the interview first',
     href: '/signup',
-    note: 'Mock interviews with AI are on paid plans and are based on your own experience. They do not predict the employer’s decision.',
+    note: 'Mock interviews with AI are on paid plans and are based on your own experience.',
     signedIn: true,
   },
   sections: [
@@ -100,7 +100,7 @@ export const EN_QUESTIONS_TO_ASK: LocalizedGuide = {
       action: {
         label: 'Prepare answers and questions together',
         href: '/signup',
-        note: 'The coach works from your resume and goals. The free plan includes three conversations.',
+        note: 'The coach works from your resume and goals. The free plan includes three conversations a month.',
         signedIn: true,
       },
     },

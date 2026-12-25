@@ -120,13 +120,13 @@ describe('B643-6: невиденная запись снимается толь�
     expect(ids(read)).toEqual(['unknown']);
   });
 
-  it('drops a row unseen 30 days even without a full read: the board stopped reading', () => {
+  it('keeps a row unseen 31 days while the board has not been read in full (B941)', () => {
     const { store, read } = open();
     store.replaceSourceSlice('ats-greenhouse-acme', [
-      vacancy('dead', 'ats-greenhouse-acme', 20, 31),
+      vacancy('unconfirmed', 'ats-greenhouse-acme', 20, 31),
     ]);
     prune(store);
-    expect(ids(read)).toEqual([]);
+    expect(ids(read)).toEqual(['unconfirmed']);
   });
 });
 

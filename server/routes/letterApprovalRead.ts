@@ -8,9 +8,11 @@ import {
   type LetterFactSource,
   type LetterFreshness,
 } from '../domain/letterFreshness';
+import { wasSent } from '../../shared/applicationSent';
+import { withoutResidence } from '../domain/letterResidence';
 import type { RouteDeps } from './deps';
 import { authenticateCandidate } from './helpers';
-import { attachedVersion } from './letterApprovalResume';
+import { attachedGeneral, attachedVersion, resumeForApp } from './letterApprovalResume';
 import { letterVacancyTexts, type LetterDraftDeps } from './letterDraftRoutes';
 
 /** Имя файла снимка одобренного письма: `approved-letter-<approvalId>.json`. */
@@ -71,17 +73,20 @@ function readSnapshot(deps: RouteDeps, candidateId: string, document: StoredCand
   }
 }
 
-/** Одобрения вакансии от свежего к старому. Заявка удалена — одобрения нет. */
-function* vacancyApprovals(deps: RouteDeps, candidateId: string, vacancyId: string) {
+/** Одобрения от свежего к старому. Заявка удалена — одобрения нет. */
+function* recentApprovals(deps: RouteDeps, candidateId: string, vacancyId?: string) {
   for (const document of recentApprovalDocuments(deps, candidateId)) {
     const snapshot = readSnapshot(deps, candidateId, document);
-    if (!snapshot || snapshot.vacancyId !== vacancyId) continue;
-    if (!deps.candidateStore.getApplication(candidateId, snapshot.applicationId)) continue;
-    yield { document, snapshot };
+    if (!snapshot || (vacancyId && snapshot.vacancyId !== vacancyId)) continue;
+    const application = deps.candidateStore.getApplication(candidateId, snapshot.applicationId);
+    if (!application) continue;
+    // B946: ушедшее письмо остаётся тем, что получил работодатель.
+    const body = wasSent(application) ? snapshot.body : withoutResidence(snapshot.body);
+    yield { document, snapshot: { ...snapshot, body } };
   }
 }
 
-type VacancyApproval = ReturnType<typeof vacancyApprovals> extends Generator<infer T> ? T : never;
+type VacancyApproval = ReturnType<typeof recentApprovals> extends Generator<infer T> ? T : never;
 
 function toApproval(
   deps: RouteDeps,
@@ -95,7 +100,7 @@ function toApproval(
     approvedAt: snapshot.approvedAt,
     status: 'approved',
     sent: false,
-    resume: shownResume(deps, candidateId, snapshot.applicationId, snapshot.resume ?? null),
+    resume: resumeForApp(shownResume(deps, candidateId, snapshot.applicationId, snapshot.resume)),
     subject: snapshot.subject ?? null,
     body: snapshot.body,
     variantId: snapshot.variantId ?? null,
@@ -115,8 +120,19 @@ export function latestLetterApproval(
   vacancyId: string,
   source: LetterFactSource,
 ): StoredLetterApproval | null {
-  const [found] = vacancyApprovals(deps, candidateId, vacancyId);
+  const [found] = recentApprovals(deps, candidateId, vacancyId);
   return found ? toApproval(deps, candidateId, found, source) : null;
+}
+
+/** Последнее одобренное письмо каждой вакансии: для списка снимки читаются один раз. */
+export function latestLetterApprovals(
+  deps: RouteDeps,
+  candidateId: string,
+  source: LetterFactSource,
+): ReadonlyMap<string, StoredLetterApproval> {
+  const found = [...recentApprovals(deps, candidateId)].reverse();
+  const newest = new Map(found.map((approval) => [approval.snapshot.vacancyId, approval]));
+  return new Map([...newest].map(([id, approval]) => [id, toApproval(deps, candidateId, approval, source)]));
 }
 
 /** B843: самое свежее одобрение вакансии, текст которого отличается от последнего. */
@@ -127,7 +143,7 @@ function previousLetterApproval(
   source: LetterFactSource,
 ): (StoredLetterApproval & { readonly recipient: unknown }) | null {
   let latestBody: string | null = null;
-  for (const found of vacancyApprovals(deps, candidateId, vacancyId)) {
+  for (const found of recentApprovals(deps, candidateId, vacancyId)) {
     latestBody ??= found.snapshot.body;
     if (found.snapshot.body === latestBody) continue;
     // Возврат одобряет этот текст заново: адресат берётся из того же снимка.
@@ -141,11 +157,13 @@ function shownResume(
   deps: RouteDeps,
   candidateId: string,
   applicationId: string,
-  approved: StoredLetterApproval['resume'],
+  approved: StoredLetterApproval['resume'] | undefined,
 ): StoredLetterApproval['resume'] {
-  if (approved?.kind !== 'targeted') return approved;
-  const attached = attachedVersion(deps, candidateId, applicationId);
-  return attached && attached.versionId !== approved.versionId ? attached : approved;
+  // Своё резюме кандидата вместо снимка остаётся.
+  if (approved?.kind === 'general') return approved;
+  const version = attachedVersion(deps, candidateId, applicationId);
+  if (version) return version.versionId === approved?.versionId ? approved : version;
+  return attachedGeneral(deps, candidateId, applicationId) ?? approved ?? null;
 }
 
 function freshnessOf(
@@ -159,7 +177,7 @@ function freshnessOf(
 }
 
 /** Правка письма до одобрения; одобренное письмо она не заменяет. */
-function storedDraft(
+export function storedDraft(
   deps: LetterDraftDeps,
   candidateId: string,
   vacancyId: string,

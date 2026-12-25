@@ -14,6 +14,7 @@ import {
   ResumeSnapshotError,
   targetedSliceFor,
 } from './letterApprovalResume';
+import { readGeneralSnapshot } from './generalResume';
 import { prepareVacancyLang, withVacancyLang } from './resumeDefaultLang';
 import type { ResumeEditDeps } from './resumeEditRoutes';
 import { currentMaster } from './resumeMaster';
@@ -50,6 +51,8 @@ export function autoApplyResume(
 ): AutoApplyResume | null {
   const facts = letterFactSource(deps.candidateStore.getSnapshot(candidateId));
   const approved = latestLetterApproval(deps, candidateId, payload.clusterId, facts)?.resume;
+  // Снимок пропал — отклик ждёт одобрения, а не уходит с другим резюме.
+  if (approved?.kind === 'master' && !readGeneralSnapshot(deps, candidateId, approved.documentId)) return null;
   if (approved) return approved;
   const cluster = resolveRowVacancyCluster(deps.multiSourceEngine, payload.clusterId);
   if (!applicationId || !cluster) return null;

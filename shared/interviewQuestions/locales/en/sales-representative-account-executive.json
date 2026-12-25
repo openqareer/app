@@ -7,7 +7,7 @@
       "kind": "professional",
       "question": "Describe your sale from first contact to payment: stages and timing",
       "checks": "Whether you run deals on a process rather than the customer's mood.",
-      "strong": "“First contact, discovery, pricing and proposal, sign-off with the decision-maker, contract, payment and handoff to delivery. My cycle is three to six weeks for a $15,000 deal. At each stage I know what has to happen to move on: I don't price until I know budget and timing. If a deal sits in one stage for more than two weeks, I find out why or move it to nurture.”",
+      "strong": "“First contact, discovery, pricing and proposal, sign-off with the decision-maker, contract, payment and handoff to delivery. My cycle is three to six weeks for a $15,000 deal. At each stage I know what has to happen to move on: I don't quote a price until I know the budget and timing. If a deal sits in one stage for more than two weeks, I find out why or move it to nurture.”",
       "weak": "“I find a customer, tell them about the product and wait for a decision.”",
       "topic": "full sales cycle and pipeline"
     },
@@ -43,7 +43,7 @@
       "kind": "professional",
       "question": "How do you get a deal signed when the customer keeps delaying?",
       "checks": "Whether you can manage deal timing and close.",
-      "strong": "“I find out what's in the way: budget, approvals, doubts about the product. I ask directly what they'd need to decide by month end. I always agree a dated next step, such as a call with the CFO on Tuesday. If they're silent for two weeks, I suggest closing the deal with the door open, and a good number of those come back.”",
+      "strong": "“I find out what's in the way: budget, approvals, doubts about the product. I ask directly what they'd need to decide by month end. I always agree a dated next step, such as a call with the CFO on Tuesday. If they're silent for two weeks, I close the opportunity for now but leave the door open, and a good number of those come back.”",
       "weak": "“I call and ask whether they've decided.”",
       "topic": "negotiation and closing"
     },
@@ -60,7 +60,7 @@
       "kind": "experience",
       "question": "Tell me about a large deal you lost. What did you learn?",
       "checks": "Honesty and the ability to draw conclusions.",
-      "strong": "“A $60,000 deal where we reached the final and lost on price. I called the customer afterwards and learned the deciding factor wasn't price but that the competitor could implement in two weeks. We added a one-month pilot to our offer. Since then the pilot has helped win similar deals.”"
+      "strong": "“We reached the final stage of a $60,000 deal and lost, officially on price. When I called the customer afterwards, I learned that what really decided it was that the competitor could implement in two weeks. We added a one-month pilot to our offer. Since then the pilot has helped win similar deals.”"
     },
     {
       "id": "crm",
@@ -82,7 +82,7 @@
     {
       "id": "salary",
       "kind": "money",
-      "question": "What earnings are you expecting, and how do you feel about commission?",
+      "question": "What compensation are you expecting, and how do you feel about commission?",
       "checks": "Whether your expectations are realistic and you're willing to work for results.",
       "strong": "“I'm happy with base plus commission because I'm confident of my results. I base my range on published figures for my level and on my own numbers: revenue over recent years and attainment. I'd ask how commission is calculated, how quota is set and what a typical rep on the team earns after six months.”",
       "weak": "“As much as possible” or “You tell me what you pay.”"
@@ -145,7 +145,7 @@
       "kind": "professional",
       "question": "How do you handle a deal after the customer says yes: contract, payment, paperwork?",
       "checks": "Whether you take a deal all the way to money.",
-      "strong": "“I send the contract the day they agree, chase the signature myself and turn around redlines with legal within two days. If there's an upfront payment, I track it and find out where it is. I only count paid deals as closed. If contract terms get stuck, I take it to my manager so the deal doesn't stall.”",
+      "strong": "“I send the contract the day they agree, chase the signature myself and turn around redlines with legal within two days. If there's an upfront payment, I track it and chase it until it arrives. I only count paid deals as closed. If contract terms get stuck, I take it to my manager so the deal doesn't stall.”",
       "topic": "contracts and payment"
     }
   ],

@@ -617,7 +617,10 @@ function periodWords(parsed: ParsedResume): { ongoing: string; noTitle: string }
 }
 
 function rolePeriodStatement(
-  role: ParsedResume['experience'][number],
+  role: Pick<
+    ParsedResume['experience'][number],
+    'title' | 'employer' | 'startDate' | 'endDate' | 'current'
+  >,
   words: ReturnType<typeof periodWords>,
 ): string {
   const period = role.startDate
@@ -625,6 +628,17 @@ function rolePeriodStatement(
     : '';
   const employer = role.employer.trim() ? ` — ${role.employer.trim()}` : '';
   return `${role.title.trim() || words.noTitle}${employer}${period}`;
+}
+
+/** Запись о месте с полями кандидата, словами («наст. время» или «present») прежней записи `like`. */
+export function placePeriodStatement(place: ResumeDraft['experience'][number], like: string): string {
+  const russian = /\p{Script=Cyrillic}/u.test(like);
+  const words = russian
+    ? { ongoing: 'наст. время', noTitle: 'Роль не названа' }
+    : { ongoing: 'present', noTitle: 'Role not specified' };
+  const { startDate, endDate, current } = place;
+  const role = { title: place.title ?? '', employer: place.employer ?? '', startDate, endDate, current };
+  return statement(rolePeriodStatement(role, words));
 }
 
 /**

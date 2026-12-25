@@ -17,11 +17,13 @@ import {
   isConfirmingPlatform,
   NOT_SEEN_PRUNE_DAYS,
 } from './poolLiveness';
+import { closesByPageOnly } from './pageConfirmedRemoval';
 import { sourceMemberKey, sourceMemberKeys } from './vacancyDeduplicator';
 
 /** B642: запись доски работодателя, невиденная неделю, уборка снимает. */
 function notSeenTooLong(vacancy: UnifiedVacancy): boolean {
-  if (!confirmsLiveness(vacancy.provenance.sourceId)) return false;
+  const { sourceId } = vacancy.provenance;
+  if (!confirmsLiveness(sourceId) || closesByPageOnly(sourceId)) return false;
   const seen = Date.parse(vacancy.provenance.observedAt);
   return Number.isFinite(seen) && seen < Date.now() - NOT_SEEN_PRUNE_DAYS * 24 * 60 * 60 * 1000;
 }
@@ -409,13 +411,13 @@ export class MemoryVacancyPoolStore implements VacancyPoolStore {
 
   prune(knownSourceIds: readonly string[]): void {
     // Как в SQLite: пустой или неполный реестр значит «источники не
-    // загрузились», а не «всё чужое». По возрасту не чистим (B941).
+    // загрузились», а не «всё чужое». По возрасту публикации не чистим (B941).
     const dropUnknown =
       knownSourceIds.length > 0 && knownSourceIds.length >= this.states.size * 0.98;
     const known = new Set(knownSourceIds);
     for (const [id, row] of this.rows) {
-      const aged = !isConfirmingPlatform(row.sourceId) && notSeenTooLong(row.vacancy);
-      if (aged || (dropUnknown && !known.has(row.sourceId))) {
+      const gone = !isConfirmingPlatform(row.sourceId) && notSeenTooLong(row.vacancy);
+      if (gone || (dropUnknown && !known.has(row.sourceId))) {
         this.rows.delete(id);
       }
     }
@@ -475,15 +477,8 @@ export class MemoryVacancyPoolStore implements VacancyPoolStore {
     return { inspected: page.length, removed: orphans.length, passFinished: false };
   }
 
-  pruneClustersBefore(oldestPublishedAt: string): number {
-    let removed = 0;
-    for (const [id, cluster] of this.clusters) {
-      if (cluster.lastSeenAt >= oldestPublishedAt) continue;
-      this.clusters.delete(id);
-      removed += 1;
-    }
-    return removed;
-  }
+  /** Ключей карточек в памяти нет. */
+  pruneClusterKeys(): void {}
 
   upsertCluster(cluster: VacancyCluster): void {
     this.clusters.set(cluster.id, cluster);

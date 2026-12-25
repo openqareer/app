@@ -25,7 +25,7 @@ export const FR_LETTRE_DEMISSION: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Avoir le poste suivant avant d’écrire',
     href: '/signup',
@@ -58,7 +58,7 @@ export const FR_LETTRE_DEMISSION: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'La durée vient en général de la convention collective, parfois de l’usage dans la profession. Son nom figure sur votre bulletin de paie.',
+          text: 'La durée vient en général de la convention collective, sinon du contrat ou de l’usage. La loi la fixe pour quelques cas, comme les journalistes, les VRP ou l’Alsace-Moselle. Le nom de votre convention figure sur votre bulletin de paie.',
         },
         {
           kind: 'paragraph',

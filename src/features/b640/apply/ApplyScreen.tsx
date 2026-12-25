@@ -128,7 +128,7 @@ interface BodyProps {
   readonly resumeOk: boolean;
   /** Шаг «Резюме» уже открывали: его содержимое держим смонтированным. */
   readonly resumeSeen: boolean;
-  readonly onResumeOk: (versionId: string | null) => Promise<void>;
+  readonly onResumeOk: ShownResume['approve'];
   readonly resume: ShownResume;
   readonly manual: ManualApplyFlow | null;
   readonly destination: ApplyDestination | null;
@@ -205,8 +205,19 @@ function ManualSendBody({
 
 /** Уходит только одобренная версия резюме (B785). */
 function SendBody(props: BodyProps) {
-  const { gate } = props.resume;
+  const { gate, retry } = props.resume;
   if (gate === 'checking') return <LoadingApply />;
+  // На hh.ru уходит резюме hh.ru: наше там не нужно.
+  if (gate === 'failed' && !hhVacancyIdFromUrl(props.head.url ?? '')) {
+    return (
+      <>
+        <div className="col">
+          <LoadFailed text={t('Резюме не собралось.')} onRetry={retry} />
+        </div>
+        <div className="col" />
+      </>
+    );
+  }
   if (gate === 'changed') {
     return (
       <>
@@ -330,7 +341,10 @@ function FlowHead({ head, applicationId }: FlowHeadProps) {
       meta={head.source ? [head.source] : undefined}
       open={
         applicationId
-          ? { path: buildNodePath('o01c', { responseId: applicationId }), label: t('Открыть: отклик') }
+          ? {
+              path: buildNodePath('o01c', { responseId: applicationId }),
+              label: t('Открыть: отклик'),
+            }
           : undefined
       }
     />
@@ -453,8 +467,8 @@ function useResumeStep(
   const [confirmed, setConfirmed] = useState(false);
   const [resumeSeen, setResumeSeen] = useState(step === 'resume');
   if (step === 'resume' && !resumeSeen) setResumeSeen(true);
-  const onResumeOk = async (versionId: string | null) => {
-    await resume.approve(versionId);
+  const onResumeOk: ShownResume['approve'] = async (choice) => {
+    await resume.approve(choice);
     setConfirmed(true);
     setStep('letter');
   };
@@ -593,7 +607,7 @@ function PhonePage({
   readonly props: MobileApplyProps;
   readonly sent: SiteSent | null;
 }) {
-  const props = { ...base, ...useSiteParts(sent, body.questionnaire) };
+  const props = { ...base, ...useSiteParts(sent, body.questionnaire, body.resume) };
   return (
     <>
       <VacancyColumn head={head} fallbacks={body.texts} />
@@ -621,6 +635,7 @@ function OnePage({ flow, mobile }: { readonly flow: FlowState; readonly mobile: 
     variants: body.variants,
     questionnaire: flow.questionnaire,
     resumeOk: body.resumeOk,
+    resume: body.resume,
     resumeSeen: body.resumeSeen,
     onSite: Boolean(body.manual ?? body.ats.apply),
     inline,

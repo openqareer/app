@@ -66,8 +66,8 @@ import {
   prunePoolInBatches,
   prunePoolInBatchesAsync,
   type PruneControl,
-  pruneClustersInBatches,
-  pruneClustersInBatchesAsync,
+  pruneClusterKeysInBatches,
+  pruneClusterKeysInBatchesAsync,
   type PruneLimits,
   type PruneReport,
 } from './poolPruneBatches';
@@ -258,6 +258,7 @@ import type { SalaryStats } from './catalogSalaryStats';
 import { readCatalogSalaryStats } from './catalogSalaryStatsStore';
 import { readCatalogSectionFacts, type SectionFacts } from './catalogSectionFacts';
 import { readCatalogChipCounts, readCatalogChipKeys } from './catalogChipStore';
+import { createClosedClusterCheck } from './clusterOpenRecord';
 import type { ChipCounts } from './catalogChips';
 import { extractSkillsFromText } from '../connectors/telegramChannelParser';
 import { mapYielding } from './mapYielding';
@@ -621,6 +622,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   private unclusteredCursor: UnclusteredCatchUpCursor | undefined;
   private readonly bucketSizeCap: number;
   private orphanState: PassCursor<OrphanCursor> | undefined;
+  private closedCluster?: (clusterId: string) => boolean;
   private orphanCursor: OrphanCursor = {
     phase: 'clusters',
     rowid: 0,
@@ -1426,21 +1428,24 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     return { open: row.open, buried: row.buried, returned: row.returned };
   }
 
-  markSeen(vacancyIds: readonly string[], nowMs: number): void {
-    if (vacancyIds.length === 0) return;
+  markSeen(vacancyIds: readonly string[], nowMs: number, seenBeforeMs?: number): number {
+    if (vacancyIds.length === 0) return 0;
     const index = this.database.prepare(
       `UPDATE vacancy_pool_index SET observed_ms = ?2, published_ms = max(coalesce(published_ms, 0), ?2)
-        WHERE id = ?1 AND expired = 0`,
+        WHERE id = ?1 AND expired = 0 AND coalesce(observed_ms, 0) < ?3`,
     );
     const semantic = this.database.prepare(
       'UPDATE vacancy_semantic SET published_ms = max(coalesce(published_ms, 0), ?2) WHERE id = ?1',
     );
+    let marked = 0;
     this.inTransaction(() => {
       for (const id of vacancyIds) {
-        index.run(id, nowMs);
-        semantic.run(id, nowMs);
+        const { changes } = index.run(id, nowMs, seenBeforeMs ?? Number.MAX_SAFE_INTEGER);
+        marked += Number(changes);
+        if (seenBeforeMs === undefined || changes) semantic.run(id, nowMs);
       }
     });
+    return marked;
   }
 
   reinstateExpired(vacancyIds: readonly string[]): number {
@@ -2266,20 +2271,9 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     this.onWrite?.({ kind: 'prune', ...report });
   }
 
-  async pruneClustersBeforeAsync(
-    oldestPublishedAt: string,
-    control?: PruneControl,
-  ): Promise<number> {
-    const cutoffMs = Date.parse(oldestPublishedAt);
-    if (!Number.isFinite(cutoffMs)) return 0;
-    const { clusters, report } = await pruneClustersInBatchesAsync(
-      this.database,
-      cutoffMs,
-      this.pruneLimits(),
-      control,
-    );
+  async pruneClusterKeysAsync(control?: PruneControl): Promise<void> {
+    const report = await pruneClusterKeysInBatchesAsync(this.database, this.pruneLimits(), control);
     this.onWrite?.({ kind: 'prune', ...report });
-    return clusters;
   }
 
   private pruneLimits(): PruneLimits {
@@ -3577,7 +3571,8 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     const found: VacancyCluster[] = [];
     for (let offset = 0; offset < ids.length && found.length < limit; offset += limit) {
       for (const item of this.loadClustersByIds(ids.slice(offset, offset + limit))) {
-        if (item.status === 'active' && found.length < limit) found.push(item);
+        if (item.status !== 'active' || this.isClosedCluster(item.id)) continue;
+        if (found.length < limit) found.push(item);
       }
     }
     return found;
@@ -3739,7 +3734,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   }
 
   /**
-   * Один шаг очистки сирот (B535). Пул чистится по возрасту и заменой среза,
+   * Один шаг очистки сирот (B535). Пул чистится по подтверждению и заменой среза,
    * а кластер и его карточка каталога оставались: карточка показывала вакансию,
    * которой у нас уже нет, и попадала в sitemap. Кластер удаляется, когда ни
    * одного его члена (`sourceId:externalId`, `sourceId:sourceUrl` или id
@@ -3867,21 +3862,9 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     this.database.prepare('DELETE FROM catalog_entries_seen WHERE cluster_id = ?').run(clusterId);
   }
 
-  pruneClustersBefore(oldestPublishedAt: string): number {
-    const cutoffMs = Date.parse(oldestPublishedAt);
-    if (!Number.isFinite(cutoffMs)) return 0;
-    // `cluster_json` can be hundreds of thousands of rows. Parsing JSON in a
-    // synchronous startup statement blocks Fastify's event loop for minutes.
-    // `updated_at` is a cheap numeric snapshot freshness guard; exact
-    // lastSeenAt reconciliation belongs to the bounded maintenance pass, never
-    // to the readiness path.
-    const { clusters, report } = pruneClustersInBatches(
-      this.database,
-      cutoffMs,
-      this.pruneLimits(),
-    );
+  pruneClusterKeys(): void {
+    const report = pruneClusterKeysInBatches(this.database, this.pruneLimits());
     this.onWrite?.({ kind: 'prune', ...report });
-    return clusters;
   }
 
   upsertCluster(cluster: VacancyCluster): void {
@@ -4262,7 +4245,9 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     const selected = hasNext ? rows.slice(0, limit) : rows;
     const last = selected.at(-1);
     return {
-      items: selected.map((row) => this.catalogEntryFromRow(row)),
+      items: selected
+        .filter((row) => !this.isClosedCluster(row.cluster_id))
+        .map((row) => this.catalogEntryFromRow(row)),
       total,
       ...(hasNext && last
         ? { nextCursor: { publishedMs: last.published_ms, key: last.entry_key } }
@@ -4335,7 +4320,15 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
           WHERE entry_key = ? AND status = 'active' AND path <> ''`,
       )
       .get(key) as CatalogEntrySqlRow | undefined;
-    return row ? this.catalogEntryFromRow(row) : undefined;
+    return row && !this.isClosedCluster(row.cluster_id)
+      ? this.catalogEntryFromRow(row)
+      : undefined;
+  }
+
+  /** B941: у карточки не осталось открытой записи — её не показывают, что бы ни говорил статус. */
+  isClosedCluster(clusterId: string): boolean {
+    this.closedCluster ??= createClosedClusterCheck(this.database);
+    return this.closedCluster(clusterId);
   }
 
   /**

@@ -8,6 +8,7 @@ import type { CollectorWiring, PreparedReading } from './collectorIntake';
 import type { StoredResult } from './collectorResult';
 import { logGoneEvidence } from './goneEvidence';
 import { isCompanySite } from './companySitePage';
+import { closesByPageOnly, pageRemovalEnabled, strictClosureProbe } from './pageConfirmedRemoval';
 import { confirmsAlive, OPEN_PAGE_SAVE_EVERY_MS, type PageEvidence } from './pageGoneTrust';
 import { mixRereads, needsReread, pickRereads } from './onceReread';
 import { runStorePassSteps, type StorePassOptions } from './storePassSteps';
@@ -93,13 +94,7 @@ import {
 } from './sourceHealthVerdict';
 import { matchCandidateWithVacancy, type CandidateMatchProfile } from './vacancyMatcher';
 import { MemoryVacancyPoolStore } from './memoryVacancyPoolStore';
-import {
-  freshnessWindow,
-  isWithin,
-  parseMs,
-  MAX_VACANCY_AGE_DAYS,
-  clusterProjectionOf,
-} from './vacancyPoolQuery';
+import { freshnessWindow, isWithin, parseMs, clusterProjectionOf } from './vacancyPoolQuery';
 import type { LinkedinLivenessProbe } from './linkedinGuestLiveness';
 import {
   LIVENESS_REFUSED_RETRY_MS,
@@ -151,6 +146,7 @@ import {
   pickWave,
   type ChannelTier,
 } from './syncWave';
+import { countsMayBeStale, emptyReading, noteEmptyReading } from './emptyReading';
 import { tallyStaleReasons, type StaleTally } from './staleReasons';
 import {
   WorkdayDescriptionBackfill,
@@ -184,6 +180,8 @@ export interface SourceReading {
    * не показывает — они снимаются. Только вместе с `partial: true`.
    */
   readonly dropObservedBefore?: string;
+  /** Чтение пропустили мы сами (предохранитель): о площадке оно не говорит ничего. */
+  readonly skipped?: boolean;
 }
 
 export type SourceFetcher = (
@@ -260,6 +258,12 @@ export interface SourceSyncOutcome {
   /** A full reading that would have wiped most of the slice and was merged instead. */
   readonly replaceRefused?: ReplaceRefusal;
 }
+
+/** Что показала площадка и отказано ли в замене среза — для признака «чтение пустое». */
+const emptyOf = (fetched: readonly unknown[], written: { readonly replaceRefused?: unknown }) => ({
+  read: fetched.length,
+  refused: written.replaceRefused !== undefined,
+});
 
 export interface ReplaceRefusal {
   readonly existing: number;
@@ -368,6 +372,9 @@ function logStaleIntake(
     }),
   );
 }
+
+/** B911: отмеченную виденной за сутки не пишем снова: срок «не видели» — дни. */
+const SEEN_REMARK_MS = 24 * 60 * 60 * 1000;
 
 /** B886: строк старого списка за одну транзакцию: каждая — три точечных обновления. */
 const CONFIRM_WRITE_CHUNK = 100;
@@ -642,6 +649,7 @@ export class MultiSourceVacancyEngine {
     time: emptyTickTime(),
   };
   private tickTime = emptyTickTime();
+  private readonly skippedReadings = new Set<string>();
   private readonly laneAbortMs: number;
   private readonly signal?: AbortSignal;
   private readonly stopReadingGraceMs: number;
@@ -831,7 +839,8 @@ export class MultiSourceVacancyEngine {
       // expire, so the admin kept showing 41 271 for an empty slice
       // (2026-11-03). One indexed point count per such source, not per start.
       delete source.countsPending;
-      if (state.lastStatus !== 'healthy' && state.itemsFoundTotal > 0) this.recountSlice(source);
+      // B886: пустых чтений бывают сотни, а запусков 2–3 в час: их числа уже посчитаны.
+      if (countsMayBeStale(state) && state.itemsFoundTotal > 0) this.recountSlice(source);
       source.syncRequestedAt = state.syncRequestedAt;
       source.syncStartedAt = state.syncStartedAt;
       if (state.observations) {
@@ -853,7 +862,7 @@ export class MultiSourceVacancyEngine {
    * states are read back, and the pool is served from the store as it is.
    */
   public restore(nowMs: number = Date.now()): { restored: number } {
-    this.pruneStore(nowMs);
+    this.pruneStore();
     // Синхронный вариант дочитывает базу до конца: он для тестов и для
     // процесса, которому некому уступать цикл событий.
     while ((this.pool.backfillStep?.() ?? 0) > 0) {
@@ -877,7 +886,7 @@ export class MultiSourceVacancyEngine {
     // A large SQLite pool may need a write-side maintenance pass. Production
     // readiness must not wait for that pass; callers can keep the historical
     // pruning behavior for small/test stores with the default.
-    if (options.prune !== false) this.pruneStore(nowMs);
+    if (options.prune !== false) this.pruneStore();
     if (options.backfill !== false) {
       while ((this.pool.backfillStep?.(chunkSize) ?? 0) > 0) {
         await new Promise((resolve) => setImmediate(resolve));
@@ -895,35 +904,28 @@ export class MultiSourceVacancyEngine {
    * Чистка неизвестных источников — та же, с защитой неполного реестра.
    */
   public async maintainStoreAsync(
-    nowMs: number = Date.now(),
+    _nowMs: number = Date.now(),
     shouldStop: () => boolean = () => false,
     options: StorePassOptions = {},
   ): Promise<{ backfillWindows: number }> {
-    const oldestPublishedAt = new Date(
-      nowMs - MAX_VACANCY_AGE_DAYS * 24 * 60 * 60 * 1000,
-    ).toISOString();
     // B759: в фоне между транзакциями пауза, остановка прерывает проход, шаги продолжаются.
     return runStorePassSteps({
       pool: this.pool,
       knownSourceIds: Array.from(this.sources.keys()),
-      oldestPublishedAt,
       shouldStop,
-      pruneClustersSync: () => this.pruneClusters(oldestPublishedAt),
+      pruneClustersSync: () => this.pruneClusters(),
       options,
     });
   }
 
-  private pruneStore(nowMs: number): void {
-    const oldestPublishedAt = new Date(
-      nowMs - MAX_VACANCY_AGE_DAYS * 24 * 60 * 60 * 1000,
-    ).toISOString();
+  private pruneStore(): void {
     this.pool.prune(Array.from(this.sources.keys()));
-    this.pruneClusters(oldestPublishedAt);
+    this.pruneClusters();
   }
 
-  private pruneClusters(oldestPublishedAt: string): void {
-    if (typeof this.pool.pruneClustersBefore === 'function') {
-      this.pool.pruneClustersBefore(oldestPublishedAt);
+  private pruneClusters(): void {
+    if (typeof this.pool.pruneClusterKeys === 'function') {
+      this.pool.pruneClusterKeys();
       // SQLite-backed production reads remain page-sized after a restart. The
       // in-memory snapshot is intentionally empty until an explicit rebuild or
       // point lookup asks for more data.
@@ -933,20 +935,9 @@ export class MultiSourceVacancyEngine {
     }
     if (this.clusters.length === 0 && this.poolHasClusters()) {
       this.clusters = typeof this.pool.loadClusters === 'function' ? this.pool.loadClusters() : [];
-    }
-    const initialLen = this.clusters.length;
-    this.clusters = this.clusters.filter((cluster) => {
-      if (cluster.lastSeenAt < oldestPublishedAt) {
-        if (typeof this.pool.deleteCluster === 'function') {
-          this.pool.deleteCluster(cluster.id);
-        }
-        return false;
-      }
-      return true;
-    });
-    if (this.clusters.length !== initialLen || !this.clusterBuilder) {
       this.clusterBuilder = new IncrementalClusterBuilder(this.clusters);
     }
+    this.clusterBuilder ??= new IncrementalClusterBuilder(this.clusters);
   }
 
   private poolHasClusters(): boolean {
@@ -1238,7 +1229,9 @@ export class MultiSourceVacancyEngine {
 
   public getPublicCatalogClusters(limit = 24): VacancyCluster[] {
     if (typeof this.pool.loadClustersPage === 'function') {
-      return this.pool.loadClustersPage(limit).filter((cluster) => cluster.status === 'active');
+      return this.pool
+        .loadClustersPage(limit)
+        .filter((cluster) => cluster.status === 'active' && !this.pool.isClosedCluster?.(cluster.id));
     }
     return this.getActiveClusters().slice(0, limit);
   }
@@ -1397,7 +1390,7 @@ export class MultiSourceVacancyEngine {
    */
   public getActiveCluster(clusterId: string): VacancyCluster | undefined {
     const cluster = this.resolveClusterForId(clusterId);
-    if (cluster?.status !== 'active') return undefined;
+    if (cluster?.status !== 'active' || this.pool.isClosedCluster?.(cluster.id)) return undefined;
     const prefix = 'cluster-';
     return clusterId.startsWith(prefix)
       ? this.clusterOfRecordId(cluster, clusterId.slice(prefix.length))
@@ -1423,7 +1416,7 @@ export class MultiSourceVacancyEngine {
     if (!key || typeof this.pool.clusterIdForMemberKey !== 'function') return undefined;
     const clusterId = this.pool.clusterIdForMemberKey(key);
     const cluster = clusterId ? this.getPublicCatalogCluster(clusterId) : undefined;
-    if (cluster?.status !== 'active') return undefined;
+    if (cluster?.status !== 'active' || this.pool.isClosedCluster?.(cluster.id)) return undefined;
     const source = cluster.sources.find(
       (item) => item.sourceUrl === key || sourceMemberKey(item) === key,
     );
@@ -1704,6 +1697,7 @@ export class MultiSourceVacancyEngine {
       ...textFillPerTick(process.env.OPENQAREER_TEXT_FILL_PER_TICK),
       // B891: списочные запросы Oracle включаются отдельно: сначала малая пачка, потом до 50.
       ...textBulkSize(process.env.OPENQAREER_TEXT_BULK),
+      ...textConfirmPerTurn(process.env.OPENQAREER_TEXT_CONFIRM_PER_TURN),
       ...(this.workdayDetailFetch ? { fetchDetail: this.workdayDetailFetch } : {}),
     });
   }
@@ -2336,6 +2330,8 @@ export class MultiSourceVacancyEngine {
     const fetched: UnifiedVacancy[] = Array.isArray(reading) ? reading : reading.vacancies;
     const partial = Array.isArray(reading) ? false : reading.partial;
     const dropObservedBefore = Array.isArray(reading) ? undefined : reading.dropObservedBefore;
+    if (!Array.isArray(reading) && reading.skipped) this.skippedReadings.add(source.id);
+    else this.skippedReadings.delete(source.id);
     // B934: запись в буфер короткая, поэтому идёт и при остановке — прочитанное не теряется.
     if (viaBuffer && !dropObservedBefore && this.queueReading(source, fetched, partial, nowMs)) {
       return {
@@ -2448,7 +2444,8 @@ export class MultiSourceVacancyEngine {
     return {
       commit: () => {
         this.noteReading(source, fetched, readAtMs, result.newItems ?? 0);
-        this.settleReading(source, written.slice, readAtMs, !written.partial);
+        const unread = emptyOf(fetched, written);
+        this.settleReading(source, written.slice, readAtMs, !written.partial, unread);
       },
       finish: async () => {
         this.countReading(source, readAtMs, written);
@@ -2583,7 +2580,8 @@ export class MultiSourceVacancyEngine {
     const written = await this.writeReading(source, fetched, readingPartial, dropObservedBefore);
     // The clock of the run, so the next due check measures the same instant
     // the scheduler used rather than drifting against wall time.
-    this.settleReading(source, written.slice, nowMs, !written.partial);
+    const unread = this.skippedReadings.has(source.id) ? undefined : emptyOf(fetched, written);
+    this.settleReading(source, written.slice, nowMs, !written.partial, unread);
     this.countReading(source, nowMs, written);
     await this.finishReading(source, fetched, written, nowMs);
     const { freshFetched, replaceRefused } = written;
@@ -2606,7 +2604,8 @@ export class MultiSourceVacancyEngine {
     const known = this.pool.countListed?.(listed.map(({ id }) => id));
     logStaleIntake(source, fetched.length, listed.length, readingPartial);
     const replaceRefused = await this.replaceRefusal(source.id, listed, readingPartial);
-    const partial = readingPartial || replaceRefused !== undefined;
+    // B911: замены среза, а с ней DELETE без следа, у этих источников нет: снимает только страница.
+    const partial = readingPartial || replaceRefused !== undefined || closesByPageOnly(source.id);
     const changedExistingMembership =
       partial && hasChangedExistingMembership(this.pool, freshFetched);
 
@@ -2680,15 +2679,19 @@ export class MultiSourceVacancyEngine {
     slice: { readonly total: number; readonly active: number },
     nowMs: number,
     complete: boolean,
+    unread?: { readonly read: number; readonly refused: boolean },
   ): void {
+    const empty = unread ? emptyReading({ ...unread, open: slice.active }) : false;
     source.lastSyncAt = new Date(nowMs).toISOString();
-    source.lastStatus = 'healthy';
-    source.lastErrorMessage = undefined;
+    source.lastStatus = empty ? 'degraded' : 'healthy';
+    source.lastErrorMessage = empty
+      ? noteEmptyReading(source.id, source.lastErrorMessage, slice.active)
+      : undefined;
     // Счётчик называет размер среза, а не размер одного чтения: после
     // частичного прохода «найдено 1 464» при 36 376 в пуле было бы неправдой.
     source.itemsFoundTotal = slice.total;
     source.itemsActiveTotal = slice.active;
-    this.persistSourceState(source, complete);
+    this.persistSourceState(source, complete && !empty);
   }
 
   private recordReading(source: VacancySourceConfig, nowMs: number, counts: ReadingCounts): void {
@@ -2769,8 +2772,39 @@ export class MultiSourceVacancyEngine {
     readingPartial: boolean,
   ): Promise<UnifiedVacancy[]> {
     const kept = keptReading(source, fetched, readingPartial);
+    if (readingPartial) await this.markUnkeptSeen(source.id, fetched, kept);
     await this.relistOpened(source.id, kept);
     return kept;
+  }
+
+  /**
+   * B911: неполное чтение не принимает старше 30 дней, но площадка их называет — открытые у нас
+   * отмечаются виденными. Карточка не переписывается, снятая не возвращается.
+   */
+  private async markUnkeptSeen(
+    sourceId: string,
+    fetched: readonly UnifiedVacancy[],
+    kept: readonly UnifiedVacancy[],
+  ): Promise<void> {
+    if (!confirmsLiveness(sourceId) || !this.pool.markSeen) return;
+    const keptIds = new Set(kept.map(({ id }) => id));
+    const unkept = fetched.filter(({ id }) => !keptIds.has(id));
+    if (unkept.length === 0) return;
+    const startedAt = Date.now();
+    let marked = 0;
+    await this.inWriteChunks(unkept, (chunk) => {
+      const ids = chunk.map(({ id }) => id);
+      marked += this.pool.markSeen!(ids, startedAt, startedAt - SEEN_REMARK_MS);
+    });
+    console.info(
+      JSON.stringify({
+        event: 'pool_seen_unkept',
+        sourceId,
+        listed: unkept.length,
+        marked,
+        totalMs: Date.now() - startedAt,
+      }),
+    );
   }
 
   /** B891: снятую, которую лента показывает, возвращаем, когда открывается её страница. */
@@ -2815,6 +2849,14 @@ export class MultiSourceVacancyEngine {
     return this.pool.countSourceSliceAsync
       ? this.pool.countSourceSliceAsync(sourceId)
       : this.pool.countSourceSlice(sourceId);
+  }
+
+  private detachExpired(links: readonly VacancyLink[]): void {
+    if (this.reclusterMode.mode === 'keyed') detachVacanciesByKeys(this.keyedStore(), links);
+    else {
+      this.handleExpiredVacancies(links.map((link) => link.id));
+      this.poolChangedSinceRecluster = true;
+    }
   }
 
   private async replaceRefusal(
@@ -3025,11 +3067,14 @@ export class MultiSourceVacancyEngine {
     const links = this.pool.loadSourceLinks(sourceId);
     if (links.length === 0) return undefined;
 
+    // B911: у сайта компании переход на список не закрывает вакансию.
+    const byPage = closesByPageOnly(sourceId);
     const probed = await this.unlessStopped(
-      probeVacancyLinks(links, this.linkProbe, {
+      probeVacancyLinks(links, byPage ? strictClosureProbe(this.linkProbe) : this.linkProbe, {
         sample,
         nowMs,
         ...this.sourceEvidence(sourceId, nowMs),
+        ...(byPage && !pageRemovalEnabled() ? { mayRetire: () => false } : {}),
       }),
     );
     if (!probed) return undefined;
@@ -3078,13 +3123,7 @@ export class MultiSourceVacancyEngine {
     );
     if (!checked) return empty;
     const { goneLinks, ...report } = checked;
-    if (goneLinks.length > 0) {
-      if (this.reclusterMode.mode === 'keyed') detachVacanciesByKeys(this.keyedStore(), goneLinks);
-      else {
-        this.handleExpiredVacancies(goneLinks.map((link) => link.id));
-        this.poolChangedSinceRecluster = true;
-      }
-    }
+    if (goneLinks.length > 0) this.detachExpired(goneLinks);
     return report;
   }
 
@@ -3779,6 +3818,12 @@ function textFetchOptions(
         maxInFlight: TEXT_FETCH_MAX_IN_FLIGHT,
       }
     : { loopStallMs: () => recentEventLoopStallMs(30_000) };
+}
+
+/** B911: проверок пропавших из пачки за ход доски; пусто или не 0–50 — 25, ноль выключает. */
+export function textConfirmPerTurn(raw: string | undefined): { confirmPerTurn: number } {
+  const value = /^\d{1,2}$/u.test(raw ?? '') ? Number(raw) : NaN;
+  return { confirmPerTurn: value <= 50 ? value : 25 };
 }
 
 /** B891: размер пачки списочного запроса (2–50); иное значение — по одной карточке. */

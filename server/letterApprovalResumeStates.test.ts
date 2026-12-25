@@ -53,7 +53,8 @@ describe('B601 (08.11): Free прикладывает общее резюме б
     const { candidates, candidateId, approve, pitch, versions, resumeDocuments } = await setup('Head of Platform', { billingEnforcement: true });
     expect((await pitch()).json().data).toMatchObject({ resumeAvailable: true, resumeKind: 'master' });
     const first = (await approve()).json().data;
-    expect(first.resume).toMatchObject({ kind: 'master', versionId: null });
+    // B953: по этому id прежние приложения читают снимок.
+    expect(first.resume).toMatchObject({ kind: 'master', versionId: first.resume.documentId });
     const content = JSON.parse(Buffer.from(candidates.getDocument(candidateId, first.resume.documentId)!.contentBase64, 'base64').toString('utf8'));
     expect(content).toMatchObject({ kind: 'master', title: 'Общее резюме', sent: false });
     expect(content.snapshot.document.experience).toHaveLength(1);

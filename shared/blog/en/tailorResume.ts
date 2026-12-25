@@ -11,7 +11,7 @@ export const EN_TAILOR_RESUME: LocalizedGuide = {
   h1: 'How to tailor your resume to a job description',
   crumb: 'Tailor your resume',
   eyebrow: 'Resume',
-  lead: 'Tailoring means choosing and reordering facts you already have. You are not writing a new resume each time, and you are not copying the posting back to the employer.',
+  lead: 'To tailor your resume to a job description, you choose and reorder facts you already have. You are not writing a new resume each time, and you are not copying the posting back to the employer.',
   short: {
     text: 'Find the three or four things the posting cannot do without. Put your proof of each one in the top third of page one, in the employer’s own terms. That usually means editing the headline, the summary, the skills line and the bullets under your last job or two. Leave titles, dates and older jobs alone. If you have no proof for the main requirement, skip the edit and pick another posting.',
     table: {
@@ -27,7 +27,7 @@ export const EN_TAILOR_RESUME: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Get a resume version for a specific job',
     href: '/signup',
@@ -112,7 +112,7 @@ export const EN_TAILOR_RESUME: LocalizedGuide = {
       action: {
         label: 'Compare a vacancy with your experience',
         href: '/signup',
-        note: 'Each vacancy gets a match score against your resume. The score is our estimate, not the employer’s.',
+        note: 'Each vacancy gets a match score against your resume.',
         signedIn: true,
       },
     },
@@ -167,7 +167,7 @@ export const EN_TAILOR_RESUME: LocalizedGuide = {
     {
       question: 'Can I change my job title to match the posting?',
       answer:
-        'Not in the work history, because an employer can check it. You can put the target title in the headline, or add a plain explanation in brackets after an unusual internal title.',
+        'Not in the work history, because an employer can check it. You can put the target title in the headline, or add a plain explanation in parentheses after an unusual internal title.',
     },
     {
       question: 'Is it cheating to use AI for tailoring?',

@@ -7,7 +7,8 @@ const api = vi.hoisted(() => ({ takeLinkedinByHand: vi.fn(), settleByHand: vi.fn
 const desktop = vi.hoisted(() => ({ runEasyApplyInSession: vi.fn() }));
 vi.mock('../data/autoApplyApi', () => api);
 vi.mock('./easyApplyDesktop', () => desktop);
-vi.mock('../ats/atsFacts', () => ({ loadAtsFacts: vi.fn(), loadAtsResume: vi.fn() }));
+const facts = vi.hoisted(() => ({ loadAtsFacts: vi.fn(), loadAtsResume: vi.fn() }));
+vi.mock('../ats/atsFacts', () => facts);
 vi.mock('./sentWatch', () => ({ stopSentWatch: vi.fn(), useSentWatch: vi.fn() }));
 vi.mock('../../../../services/desktop/desktopBridge', async (original) => ({
   ...(await original<object>()),
@@ -16,13 +17,20 @@ vi.mock('../../../../services/desktop/desktopBridge', async (original) => ({
 
 const { useEasyApplyFill } = await import('./EasyApplyFill');
 
-function Screen() {
+const GENERAL = { kind: 'master', versionId: null, documentId: 'd', snapshotAt: '' } as const;
+
+interface ScreenProps {
+  readonly approved?: typeof GENERAL | null;
+  readonly gate?: 'open' | 'checking' | 'changed' | 'failed';
+}
+
+function Screen({ approved = null, gate = 'open' }: ScreenProps) {
   const { button, line } = useEasyApplyFill({
     url: 'https://www.linkedin.com/jobs/view/777',
     payload: () => ({ fields: [], answers: [] }),
     primary: true,
     onSent: () => undefined,
-    resume: { vacancyId: 'v1', approved: null },
+    resume: { vacancyId: 'v1', approved, gate, onRetry: () => undefined },
   });
   return (
     <div>
@@ -35,7 +43,9 @@ function Screen() {
 let view: Mounted | null = null;
 const text = () => view!.container.textContent ?? '';
 const press = async (label: string) => {
-  click([...view!.container.querySelectorAll('button')].find((item) => item.textContent === label)!);
+  click(
+    [...view!.container.querySelectorAll('button')].find((item) => item.textContent === label)!,
+  );
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
@@ -44,7 +54,11 @@ const press = async (label: string) => {
 beforeEach(() => {
   vi.resetAllMocks();
   api.takeLinkedinByHand.mockResolvedValue('taken');
-  desktop.runEasyApplyInSession.mockResolvedValue({ outcome: 'ready', failureCode: null, missing: 0 });
+  desktop.runEasyApplyInSession.mockResolvedValue({
+    outcome: 'ready',
+    failureCode: null,
+    missing: 0,
+  });
   view = mount(<Screen />);
 });
 afterEach(() => view?.unmount());
@@ -52,9 +66,16 @@ afterEach(() => view?.unmount());
 describe('B922: LinkedIn рукой после автоотклика', () => {
   it('обычная первая отправка: ни вопроса, ни отметки о повторе', async () => {
     await press('Ответить в LinkedIn');
-    desktop.runEasyApplyInSession.mockResolvedValue({ outcome: 'sent', failureCode: null, missing: 0 });
+    desktop.runEasyApplyInSession.mockResolvedValue({
+      outcome: 'sent',
+      failureCode: null,
+      missing: 0,
+    });
     await press('Отправить в LinkedIn');
-    expect(api.takeLinkedinByHand.mock.calls).toEqual([['v1', false], ['v1', false]]);
+    expect(api.takeLinkedinByHand.mock.calls).toEqual([
+      ['v1', false],
+      ['v1', false],
+    ]);
     expect(text()).not.toContain('Отправить снова');
   });
 
@@ -82,3 +103,27 @@ describe('B922: LinkedIn рукой после автоотклика', () => {
     expect(text()).not.toContain('Отправить снова');
   });
 });
+
+it('одобренное резюме не прочиталось: форма LinkedIn без него не заполняется', async () => {
+  facts.loadAtsFacts.mockResolvedValue({ fullName: 'Мила Пример' });
+  facts.loadAtsResume.mockRejectedValue(new Error('404'));
+  view!.unmount();
+  view = mount(<Screen approved={GENERAL} />);
+  await press('Ответить в LinkedIn');
+  expect(facts.loadAtsResume).toHaveBeenCalledWith('v1', GENERAL, 'Мила Пример');
+  expect(api.takeLinkedinByHand).not.toHaveBeenCalled();
+  expect(desktop.runEasyApplyInSession).not.toHaveBeenCalled();
+  expect(text()).toContain('Не удалось собрать резюме');
+});
+
+it.each(['changed', 'checking', 'failed'] as const)(
+  'резюме %s: «Ответить в LinkedIn» не нажать',
+  async (gate) => {
+    view!.unmount();
+    view = mount(<Screen approved={GENERAL} gate={gate} />);
+    await press('Ответить в LinkedIn');
+    expect(desktop.runEasyApplyInSession).not.toHaveBeenCalled();
+    expect(text().includes('Сначала одобрите резюме')).toBe(gate === 'changed');
+  expect(text().includes('Резюме не собралось.')).toBe(gate === 'failed');
+  },
+);

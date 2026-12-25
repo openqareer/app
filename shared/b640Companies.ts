@@ -24,6 +24,8 @@ export interface B640CompanyPage extends Omit<CandidateCompanyPage, 'items' | 'f
   readonly city: string | null;
   /** Города компаний под текущим фильтром релокации, по убыванию числа. */
   readonly cities: readonly B640CompanyCity[];
+  /** B939: строки прежней подборки, новая считается: экран перечитает список сам. */
+  readonly refreshing?: boolean;
 }
 
 /** Вакансии компании: строки подборки (`MatchedVacancyItem`) — тип даёт клиент. */

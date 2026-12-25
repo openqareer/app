@@ -16,7 +16,7 @@
       "kind": "professional",
       "question": "¿Cómo aumentas los ingresos con los clientes actuales?",
       "checks": "Si sabes detectar una necesidad y no solo ofrecer «algo más».",
-      "strong": "«Cada trimestre reviso qué módulos y servicios no usa cada cliente y lo comparo con clientes similares. No propongo un producto, sino la solución a un problema; por ejemplo: “el 40 % de sus pedidos se registra a mano, son 2 horas al día, y la integración lo elimina”. El año pasado las ventas adicionales supusieron el 28 % de mis ingresos y el importe medio pasó de 1200 a 1650 USD».",
+      "strong": "«Cada trimestre reviso qué módulos y servicios no usa cada cliente y lo comparo con clientes similares. No propongo un producto, sino la solución a un problema; por ejemplo: “el 40 % de sus pedidos se registra a mano, son 2 horas al día, y la integración lo elimina”. El año pasado las ventas adicionales supusieron el 28 % de mis ingresos y el importe medio pasó de 1.200 a 1.650 €».",
       "topic": "venta cruzada y ampliaciones"
     },
     {
@@ -82,7 +82,7 @@
       "kind": "experience",
       "question": "Cuéntame cómo resolviste una situación en la que el error fue nuestro",
       "checks": "Si estás dispuesto a reconocer los errores de la empresa y responder por el resultado ante el cliente.",
-      "strong": "«Enviamos una configuración equivocada y al cliente se le paró la línea un día. Llamé en la misma hora, reconocí el error, ofrecí el reemplazo en 24 horas a nuestro cargo y le llamé cada 4 horas. Internamente hice el análisis de la causa y añadí una comprobación antes del envío. El cliente se quedó y un mes después hizo un pedido un 50 % mayor».",
+      "strong": "«Enviamos una configuración equivocada y al cliente se le paró la línea un día. Llamé en menos de una hora, reconocí el error, ofrecí el reemplazo en 24 horas a nuestro cargo y le llamé cada 4 horas. Internamente hice el análisis de la causa y añadí una comprobación antes del envío. El cliente se quedó y un mes después hizo un pedido un 50 % mayor».",
       "weak": "«Le dije al cliente que la culpa era del almacén»."
     },
     {
@@ -120,7 +120,7 @@
       "kind": "professional",
       "question": "¿Con qué tipo de clientes y con qué ciclo de venta has trabajado?",
       "checks": "Si tu experiencia encaja con nuestro tipo de cliente y la duración de la venta.",
-      "strong": "«B2B, desde pymes hasta grandes corporaciones, con contratos medios de 15.000 a 60.000 USD y ciclos de aprobación de 1 a 3 meses en los que intervienen de 3 a 5 personas: usuario, responsable, compras y legal. Sé trabajar con licitaciones y comités de compras, y llevo en paralelo a dos o tres personas con poder de decisión».",
+      "strong": "«B2B, desde pymes hasta grandes corporaciones, con contratos medios de 15.000 a 60.000 € y ciclos de aprobación de 1 a 3 meses en los que intervienen de 3 a 5 personas: usuario, responsable, compras y legal. Sé trabajar con licitaciones y comités de compras, y llevo en paralelo a dos o tres personas con poder de decisión».",
       "topic": "B2B y clientes corporativos"
     },
     {
@@ -181,7 +181,7 @@
       "question": "«Cuéntame una situación en la que el error fue nuestro»",
       "options": [
         "Le digo al cliente que la culpa es del subcontratista",
-        "Llamo al cliente en la misma hora, reconozco el error, ofrezco el reemplazo en plazo, lo mantengo al tanto y añado un control interno para que no se repita",
+        "Llamo al cliente en menos de una hora, reconozco el error, ofrezco el reemplazo en plazo, lo mantengo al tanto y añado un control interno para que no se repita",
         "Espero a que mi jefe decida cómo reaccionar"
       ],
       "correct": 1,

@@ -343,6 +343,15 @@ export async function patchApplication(
   return readDataObject<ApplicationView>(response);
 }
 
+/** B943: только отклик, внесённый вручную; сервер отвечает 204. */
+export async function deleteApplication(applicationId: string): Promise<void> {
+  const response = await apiFetch(
+    `/api/v1/candidate/applications/${encodeURIComponent(applicationId)}`,
+    { method: 'DELETE' },
+  );
+  if (!response.ok) await throwApiError(response);
+}
+
 export async function restoreApplicationFromArchive(
   id: string,
   expectedVersion: number,

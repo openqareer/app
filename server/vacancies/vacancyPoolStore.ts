@@ -177,7 +177,7 @@ export interface VacancyPoolStore {
   backfillWindowStep?(windowRows?: number, from?: number): { done: boolean; cursor?: number };
   /** Чистка, отпускающая цикл событий между транзакциями (B649-2). */
   pruneAsync?(knownSourceIds: readonly string[], control?: PruneControl): Promise<void>;
-  pruneClustersBeforeAsync?(oldestPublishedAt: string, control?: PruneControl): Promise<number>;
+  pruneClusterKeysAsync?(control?: PruneControl): Promise<void>;
   /**
    * Дополняет срез площадки частичным чтением: прочитанное обновляется,
    * непрочитанное остаётся (B214). С `dropObservedBefore` снимает записи,
@@ -229,8 +229,11 @@ export interface VacancyPoolStore {
   reinstateExpired?(vacancyIds: readonly string[]): number;
   /** B642: ссылки записей этих источников, невиденных с `beforeMs`, давние первыми. */
   loadUnseenLinks?(sourceIds: readonly string[], beforeMs: number, limit: number): VacancyLink[];
-  /** B642: ссылка открылась — запись считается виденной в `nowMs`. */
-  markSeen?(vacancyIds: readonly string[], nowMs: number): void;
+  /**
+   * B642: ссылка открылась — запись считается виденной в `nowMs`. С `seenBeforeMs` пишутся только
+   * виденные раньше него (B911). Возвращает, сколько открытых записей отмечено.
+   */
+  markSeen?(vacancyIds: readonly string[], nowMs: number, seenBeforeMs?: number): number;
   /** B886: сколько показанных площадкой вакансий у нас открыто, закрыто и вычищено. */
   countListed?(vacancyIds: readonly string[]): ListedCounts;
   /** Drops rows of sources the registry no longer knows and rows not seen on a read board. */
@@ -246,8 +249,8 @@ export interface VacancyPoolStore {
   loadClusters(): VacancyCluster[];
   /** Bounded cluster page for public catalog reads; must not hydrate the pool. */
   loadClustersPage?(limit: number, offset?: number): VacancyCluster[];
-  /** Removes stale persisted clusters without loading their JSON into the heap. */
-  pruneClustersBefore?(oldestPublishedAt: string): number;
+  /** Ключи карточек, которых уже нет; сами карточки по возрасту не удаляются (B878). */
+  pruneClusterKeys?(): void;
   upsertCluster(cluster: VacancyCluster): void;
   deleteCluster(clusterId: string): void;
   countClusters(): number;
@@ -303,6 +306,8 @@ export interface VacancyPoolStore {
   getVacancyIncludingExpired?(id: string): UnifiedVacancy | undefined;
   /** Когда запись сняли — дата для «Вакансия закрыта» (C5). */
   expiredAtOf?(id: string): string | undefined;
+  /** B941: у карточки не осталось открытой записи. */
+  isClosedCluster?(clusterId: string): boolean;
   /** B891: какие из названных записей сняты. */
   expiredAmong?(vacancyIds: readonly string[]): ReadonlySet<string>;
   /** B891: снятые из улова официальной ленты, чью страницу пора спросить. */

@@ -11,9 +11,9 @@ export const PT_BR_FALE_SOBRE_VOCE: LocalizedGuide = {
   h1: '“Fale sobre você”: como responder em dois minutos',
   crumb: 'Fale sobre você',
   eyebrow: 'Entrevista',
-  lead: 'É a primeira pergunta de quase toda entrevista e a que mais gente responde contando a infância. Quem pergunta quer saber por que você está ali.',
+  lead: '“Fale sobre você” é a primeira pergunta de quase toda entrevista e a que mais gente responde contando a infância. Quem pergunta quer saber por que você está ali.',
   short: {
-    text: 'Diga o que você faz hoje, o que já resolveu de parecido com a vaga, por que quer mudar e pare com uma frase que devolva a palavra. Fique entre um minuto e meio e dois. Prepare os pontos sem decorar o texto. Família, signo e a lista completa de empregos ficam de fora.',
+    text: 'Diga o que você faz hoje, o que já resolveu de parecido com a vaga, por que quer mudar e termine com uma frase que devolva a palavra. Fique entre um minuto e meio e dois. Prepare os pontos sem decorar o texto. Família, signo e a lista completa de empregos ficam de fora.',
     table: {
       caption: 'As quatro partes',
       head: ['Parte', 'Tempo'],
@@ -26,11 +26,11 @@ export const PT_BR_FALE_SOBRE_VOCE: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Ensaiar a resposta em voz alta',
     href: '/signup',
-    note: 'A entrevista de treino com IA faz parte dos planos pagos e usa a vaga que você escolher.',
+    note: 'A simulação de entrevista com IA faz parte dos planos pagos e usa a vaga que você escolher.',
     signedIn: true,
   },
   sections: [

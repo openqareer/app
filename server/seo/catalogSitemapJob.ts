@@ -22,6 +22,7 @@ import {
 import { recordListingHistory, type ListingCount } from './catalogListingHistory';
 import { CATALOG_CARD_ROLLOUT_TABLE_SQL } from './catalogCardRollout';
 import { publicCatalogEntrySql } from '../vacancies/catalogTextHidden';
+import { createClosedClusterCheck } from '../vacancies/clusterOpenRecord';
 import { CATALOG_RU_SUMMARY_VERSION } from './catalogRuSummary';
 import { CATALOG_RU_SUMMARIES_TABLE_SQL } from './catalogRuSummaryStore';
 import { buildSitemapFiles, type SitemapFile, type SitemapUrl } from './sitemapXml';
@@ -78,7 +79,7 @@ function indexableJobs(database: DatabaseSync, now: Date, portion: number): Site
   const rows = database
     .prepare(
       // No cluster row means the sources are unknown, so the card counts as restricted.
-      `SELECT path, published_at, published_ms,
+      `SELECT cluster_id, path, published_at, published_ms,
               coalesce((SELECT ${restricted} FROM vacancy_clusters c
                          WHERE c.id = catalog_entries.cluster_id), 1) AS restricted
          FROM catalog_entries
@@ -105,12 +106,14 @@ function indexableJobs(database: DatabaseSync, now: Date, portion: number): Site
       CATALOG_RU_SUMMARY_VERSION,
       portion,
     ) as Array<{
+    cluster_id: string;
     path: string;
     published_at: string;
     published_ms: number;
     restricted: number;
   }>;
-  return rows.map((row) => ({
+  const closed = createClosedClusterCheck(database);
+  return rows.filter((row) => !closed(row.cluster_id)).map((row) => ({
     path: row.path,
     ...(row.published_ms <= now.getTime() ? { lastmod: row.published_at.slice(0, 10) } : {}),
     ...(row.restricted ? { noIndexingApi: true as const } : {}),

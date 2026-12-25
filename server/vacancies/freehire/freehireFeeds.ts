@@ -124,6 +124,9 @@ const MEASURED_ITEMS: Readonly<Record<string, number>> = {
   jobtech: 46_395,
   eures: 1_873_689,
   jobbankca: 59_418,
+  shine: 184_090,
+  xing: 463_057,
+  jobsch: 35_144,
 };
 
 export const FREEHIRE_FEED_MEASUREMENTS: Readonly<
@@ -137,7 +140,7 @@ export const FREEHIRE_FEED_MEASUREMENTS: Readonly<
             items: MEASURED_ITEMS[f.id]!,
             observedAt: '2026-12-24',
             route: f.id === 'jobbankca' ? ('ru-owner' as const) : ('eu-prod' as const),
-            note: 'B886: счёт площадки на первой странице выдачи',
+            note: 'B886: объём по выдаче или sitemap площадки',
           }
         : {
             items: MEASURED_ITEMS[f.id]!,
@@ -160,7 +163,7 @@ export async function fetchFreehireFeed(
   const isAts = ATS_IDS.has(feed.id);
   const tripped = isAts ? atsFuseTripped() : undefined;
   // Предохранитель: срез сохраняется, новых вакансий нет (частичное чтение без строк).
-  if (tripped) return { vacancies: [], partial: true };
+  if (tripped) return { vacancies: [], partial: true, skipped: true };
   const observedAt = new Date().toISOString();
   // Прочим лентам прежняя запись не передаётся: из неё бралась бы старая дата публикации.
   const isPlatform = PLATFORM_IDS.some((id) => id === feed.id && platformEnabled(id));

@@ -279,6 +279,21 @@ describe('B807: анкета из чата hh.ru в строке отклика'
     expect(view.yours).toBe(true);
   });
 
+  it('B947: вопросы работодателя важнее пометки «Новое сообщение»', () => {
+    const chat = {
+      applicationId: 'a1',
+      fresh: true,
+      newAt: mark.receivedAt,
+      listCount: 2,
+      listArchived: false,
+      unread: false,
+      syncedAt: mark.receivedAt,
+    };
+    const view = buildResponseRow(application({ stage: 'applied' }), NOW, { chatForm: mark, chat });
+    expect(view.newMessage).toBeNull();
+    expect(view.next).toBe('2 вопроса без ответа');
+  });
+
   it('отправленная анкета и закрытый отклик строку не меняют', () => {
     const sent = buildResponseRow(application({ stage: 'applied' }), NOW, {
       chatForm: { ...mark, submittedAt: '2026-11-13T10:00:00.000Z' },

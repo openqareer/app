@@ -26,7 +26,7 @@ export const DE_ZWEITES_GESPRAECH: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Interviewtraining in den Tarifen ansehen',
     href: '/de/tariffs',
@@ -72,7 +72,7 @@ export const DE_ZWEITES_GESPRAECH: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Häufig sind eine kurze Präsentation, eine Fallstudie oder eine typische Arbeitsprobe. Klären Sie Umfang und Zeit. Setzen Sie sich eine Grenze für die Vorbereitung, etwa einen Abend. Wird ein komplettes Konzept für ein laufendes Projekt verlangt, dürfen Sie fragen, wofür es verwendet wird.',
+          text: 'Häufig gibt es eine kurze Präsentation, eine Fallstudie oder eine typische Arbeitsprobe. Klären Sie Umfang und Zeit. Setzen Sie sich eine Grenze für die Vorbereitung, etwa einen Abend. Wird ein komplettes Konzept für ein laufendes Projekt verlangt, dürfen Sie fragen, wofür es verwendet wird.',
           sourceIds: ['kb'],
         },
         {
@@ -132,7 +132,7 @@ export const DE_ZWEITES_GESPRAECH: LocalizedGuide = {
     {
       question: 'Wie hoch sind die Chancen nach dem zweiten Gespräch?',
       answer:
-        'Eine belastbare Zahl dafür haben wir nicht gefunden. Üblich sind in dieser Runde nur noch wenige Kandidaten. Fragen Sie ruhig, wie viele es sind.',
+        'Eine belastbare Zahl dafür haben wir nicht gefunden. Meist sind in dieser Runde nur noch wenige Kandidaten dabei. Fragen Sie ruhig, wie viele es sind.',
     },
     {
       question: 'Was ziehe ich an?',

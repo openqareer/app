@@ -43,6 +43,15 @@ export class BulkQueue {
     return (this.confirm.get(sourceId) ?? []).map((card) => card.id);
   }
 
+  /** Первые `count` пропавших — на проверку одиночными запросами. */
+  takeConfirm(sourceId: string, count: number): readonly UnifiedVacancy[] {
+    if (count <= 0) return [];
+    const now = this.confirm.get(sourceId) ?? [];
+    if (now.length > count) this.confirm.set(sourceId, now.slice(count));
+    else this.confirm.delete(sourceId);
+    return now.slice(0, count);
+  }
+
   nextConfirm(sourceId: string): UnifiedVacancy | undefined {
     const [head, ...rest] = this.confirm.get(sourceId) ?? [];
     if (rest.length > 0) this.confirm.set(sourceId, rest);

@@ -197,6 +197,37 @@ describe('очередь «отправить вручную»', () => {
     expect(inputs).toHaveLength(2);
   });
 
+  it('B952: в профиле изменилось другое — на экране и в очереди прежнее письмо, модель не зовётся', async () => {
+    const { call, inputs, candidates, candidateId } = await setup({ resume: true });
+    seedResume(candidates, candidateId, 'Head of Platform', ['CSAT вырос с 23% до 68%']);
+    await call('POST', QUEUE, put);
+    const { letter } = await prepared(call);
+    candidates.importResumeEvidence(candidateId, {
+      sourceLabel: 'hh.ru',
+      entries: [{ memoryId: 'mem-new', domain: 'skill', statement: 'Окончил курс по финансам' }],
+    });
+    candidates.reviewMemories(candidateId, ['mem-new'], 'confirm');
+    const pitch = await call('POST', PITCH, { tone: 'executive' });
+    expect(pitch.json().data.emailPitch.body).toBe(letter);
+    expect((await call('GET', `${QUEUE}/cluster-99`)).json().data.letter).toBe(letter);
+    expect(inputs).toHaveLength(1);
+  });
+
+  it('B952: письмо собрали заново по кнопке — в очереди оно же, затем правка кандидата', async () => {
+    const { call, inputs } = await setup();
+    await call('POST', QUEUE, put);
+    const { letter } = await prepared(call);
+    const inQueue = async () => (await call('GET', `${QUEUE}/cluster-99`)).json().data.letter;
+    const pitch = await call('POST', PITCH, { tone: 'executive', regenerate: true });
+    const rebuilt = pitch.json().data.emailPitch.body;
+    expect(rebuilt).not.toBe(letter);
+    expect(await inQueue()).toBe(rebuilt);
+    expect((await call('GET', QUEUE)).json().data[0].letter).toBe(rebuilt);
+    await call('PUT', '/api/v1/candidate/vacancies/cluster-99/letter-draft', { body: 'Моя правка.' });
+    expect(await inQueue()).toBe('Моя правка.');
+    expect(inputs).toHaveLength(2);
+  });
+
   it('имя сменилось — экран письма получает новое письмо, а не прежнее из очереди', async () => {
     const { call, inputs, candidates, candidateId } = await setup({ resume: true });
     seedResume(candidates, candidateId, 'Head of Platform', ['CSAT вырос с 23% до 68%']);

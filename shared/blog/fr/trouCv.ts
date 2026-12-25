@@ -27,7 +27,7 @@ export const FR_TROU_CV: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Remettre son CV à jour après une pause',
     href: '/signup',
@@ -80,7 +80,7 @@ export const FR_TROU_CV: LocalizedGuide = {
       action: {
         label: 'S’entraîner aux questions délicates',
         href: '/signup',
-        note: 'La simulation d’entretien avec l’IA est comprise dans les formules payantes. Répétez cette réponse jusqu’à l’aisance.',
+        note: 'L’entraînement avec le coach IA est inclus dans les formules payantes. Répétez cette réponse jusqu’à être à l’aise.',
         signedIn: true,
       },
     },

@@ -5,6 +5,7 @@ import { ActionDock, Button, Icon, PrimaryDemoted, type IconName } from '../kit'
 import { MobileSheet } from './MobileSheet';
 import { InlineApply } from './inlineApply';
 import { useOpened } from './useOpened';
+import type { ShownResume } from './useShownResume';
 import type { QuestionnaireState } from './FormStep';
 import type { LetterScreenState } from '../../vacancies/vacancyLetterController';
 import type { LetterVariantsState } from './useLetterVariants';
@@ -27,6 +28,8 @@ export interface MobileApplyProps {
   readonly variants: LetterVariantsState;
   readonly questionnaire: QuestionnaireState;
   readonly resumeOk: boolean;
+  /** Приложенное резюме и можно ли с ним отправлять. */
+  readonly resume: Pick<ShownResume, 'attached' | 'gate' | 'retry'>;
   readonly resumeSeen: boolean;
   /** Отклик отправляют на сайте работодателя. */
   readonly onSite: boolean;
@@ -121,7 +124,9 @@ function Materials({
   const { letter, variants, resumeOk } = props;
   const text = letter.draft.text.trim();
   const approved = Boolean(letter.approval.saved);
-  const base = props.baseResume ? t('На основе резюме: {baseResume}', { baseResume: props.baseResume }) : undefined;
+  const base = props.baseResume
+    ? t('На основе резюме: {baseResume}', { baseResume: props.baseResume })
+    : undefined;
   return (
     <section className="ap-grp" aria-label={t('Письмо и резюме')}>
       <ul className="ap-list">
@@ -197,7 +202,10 @@ export function pending(props: MobileApplyProps): { text: string; warn?: boolean
       (question) => question.required && !answerOf(draft, question.id).trim(),
     );
     if (!missing.length) return null;
-    return { text: missingRequiredLine(missing.map((question) => shownQuestionText(question))), warn: true };
+    return {
+      text: missingRequiredLine(missing.map((question) => shownQuestionText(question))),
+      warn: true,
+    };
   }
   return {
     text: props.resumeOk ? t('Осталось одобрить письмо') : t('Осталось одобрить письмо и резюме'),

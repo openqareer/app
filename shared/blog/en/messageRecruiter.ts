@@ -26,7 +26,7 @@ export const EN_MESSAGE_RECRUITER: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Get your target role clear first',
     href: '/signup',
@@ -82,7 +82,7 @@ export const EN_MESSAGE_RECRUITER: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'LinkedIn limits free accounts to a few personalized invitations a month, up to 200 characters each. Its help pages gave three on one page and five on another when we checked. Save them for people you want to reach most.',
+          text: 'LinkedIn limits free accounts to a few personalized invitations a month, up to 200 characters each. Save them for people you want to reach most.',
           sourceIds: ['notes', 'limit'],
         },
         {

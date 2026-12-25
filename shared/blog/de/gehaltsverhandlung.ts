@@ -32,11 +32,11 @@ export const DE_GEHALTSVERHANDLUNG: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Tarife mit Gehaltscoaching ansehen',
     href: '/de/tariffs',
-    note: 'Hilfe bei der Gehaltsverhandlung gehört zum Tarif Max. Verhandeln müssen Sie selbst.',
+    note: 'Hilfe bei der Gehaltsverhandlung gehört zu den Tarifen Pro und Max.',
     signedIn: true,
   },
   sections: [
@@ -99,7 +99,7 @@ export const DE_GEHALTSVERHANDLUNG: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Drohen Sie nur mit einem zweiten Angebot, das es gibt und das Sie annehmen würden. Und wenn der Arbeitgeber alles erfüllt hat, was Sie verlangt haben, legen Sie nicht noch einmal nach.',
+          text: 'Führen Sie ein zweites Angebot nur an, wenn es wirklich vorliegt und Sie es annehmen würden. Und wenn der Arbeitgeber alles erfüllt hat, was Sie verlangt haben, legen Sie nicht noch einmal nach.',
         },
       ],
       action: {
@@ -135,7 +135,7 @@ export const DE_GEHALTSVERHANDLUNG: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Höhe und Zusammensetzung des Entgelts gehören zu den Bedingungen, die der Arbeitgeber schriftlich nachweisen muss. Mündliche Zusagen sind schwer zu beweisen, vor allem wenn die Person, die sie gemacht hat, inzwischen woanders arbeitet.',
+          text: 'Höhe und Zusammensetzung des Entgelts gehören zu den Bedingungen, die der Arbeitgeber schriftlich oder in Textform nachweisen muss. Mündliche Zusagen sind schwer zu beweisen, vor allem wenn die Person, die sie gemacht hat, inzwischen woanders arbeitet.',
           sourceIds: ['nachweis'],
         },
         {

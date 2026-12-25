@@ -13,7 +13,7 @@ export const FR_LETTRE_MOTIVATION: LocalizedGuide = {
   eyebrow: 'Candidature',
   lead: 'Aucune loi ne l’impose. Certaines entreprises la réclament, d’autres ne l’ouvrent pas, et l’annonce ne dit pas toujours laquelle vous avez en face.',
   short: {
-    text: 'Envoyez une lettre si l’annonce la demande, si votre parcours a besoin d’une explication ou si vous écrivez sans annonce. Sinon, un mail de cinq lignes suffit. Selon l’Apec, environ une entreprise sur deux en a demandé une pour ses recrutements de cadres en 2025. Une lettre passe-partout fait moins bien que pas de lettre.',
+    text: 'Envoyez une lettre si l’annonce la demande, si votre parcours a besoin d’une explication ou si vous écrivez sans annonce. Sinon, un mail de cinq lignes suffit. Selon l’Apec, environ une entreprise sur deux en a demandé une pour ses recrutements de cadres en 2025. Une lettre passe-partout fait moins bien que l’absence de lettre.',
     table: {
       caption: 'Lettre, mail ou rien',
       head: ['Situation', 'Que faire'],
@@ -27,7 +27,7 @@ export const FR_LETTRE_MOTIVATION: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Rédiger une lettre à partir de votre CV',
     href: '/signup',
@@ -76,7 +76,7 @@ export const FR_LETTRE_MOTIVATION: LocalizedGuide = {
       blocks: [
         {
           kind: 'example',
-          title: 'Lettre de cinq phrases',
+          title: 'Lettre courte',
           text: 'Madame Roussel,\n\nVotre annonce pour l’accueil de la clinique vétérinaire précise deux samedis par mois : c’est mon rythme depuis trois ans chez un dentiste.\nJ’y gère quarante appels par jour, les devis et les impayés, passés de 6 % à 2 % depuis que je relance à dix jours.\nJ’ai aussi deux ans de bénévolat en refuge, donc un chien inquiet dans la salle d’attente ne me surprend pas.\nJe peux venir vous rencontrer un mercredi ou après 17 h.\n\nCordialement,\nNadia Ferrand',
           why: 'Chaque phrase répond à une ligne de l’annonce ou à une crainte de l’employeur.',
         },

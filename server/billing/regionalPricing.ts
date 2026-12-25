@@ -4,7 +4,7 @@
  */
 import { DatabaseSync } from 'node:sqlite';
 import { TARIFF_PRICES, type PriceCurrency } from '../../shared/tariffPrices';
-import { decideRegionChange, scoreUserRegion } from '../../shared/userRegionScale';
+import { scoreUserRegion } from '../../shared/userRegionScale';
 import { signalsFromRequest } from '../auth/userRegion/userRegionSignals';
 import { applySqliteBusyTimeout } from '../data/sqliteBusyTimeout';
 import type { PaidPlanId } from './robokassaGateway';
@@ -46,6 +46,23 @@ const MAX_MOVE_DAYS = 5;
 /** Рублей за доллар вне этих границ — ошибка источника, в том числе в самом первом курсе. */
 const MIN_PLAUSIBLE_RATE = 40;
 const MAX_PLAUSIBLE_RATE = 250;
+
+const RU_EVIDENCE = new Set([
+  'language:ru',
+  'locale:ru',
+  'ip:ru',
+  'email:ru-domain',
+  'profile:ru',
+  'currency:ru',
+]);
+
+/**
+ * Регион (B861) при сомнении — Россия, потому что решает, где хранить данные. Цене такая
+ * осторожность не нужна: язык не русский и о России не говорит ничего — это покупатель из-за рубежа.
+ */
+function looksForeign(fired: readonly string[]): boolean {
+  return fired.includes('language:non-ru') && !fired.some((key) => RU_EVIDENCE.has(key));
+}
 
 interface RateRow {
   rate: number;
@@ -119,10 +136,10 @@ export class RegionalPricing {
     if (!this.enabled) return 'RUB';
     return (
       this.paidTermCurrency(account.userId, now) ??
-      this.regionCurrency(account.candidateId) ??
+      this.regionCurrency(account, remembered, now) ??
       this.lockedCurrency(account.userId) ??
       // Увиденное гостем на сайте не меняется от регистрации в другой стране.
-      this.lock(account, remembered ?? this.guestCurrency(ip, acceptLanguage, now), now)
+      this.lock(account, remembered ?? this.guestCurrency(ip, acceptLanguage), now)
     );
   }
 
@@ -249,7 +266,28 @@ export class RegionalPricing {
     return row?.currency ?? null;
   }
 
-  private regionCurrency(candidateId: string | null): PriceCurrency | null {
+  private regionCurrency(
+    account: PricedAccount,
+    remembered: PriceCurrency | null,
+    now: string,
+  ): PriceCurrency | null {
+    const assessed = this.assessedRegion(account.candidateId);
+    if (!assessed) return null;
+    if (assessed.region === 'eu') return 'USD';
+    const locked = this.lockedCurrency(account.userId);
+    // Признак России закрепляет рубли: следующая оценка может его уже не увидеть. Адрес не в счёт,
+    // поездка цену не меняет.
+    const russian = !looksForeign(assessed.fired.filter((key) => key !== 'ip:ru'));
+    if (locked && !(russian && locked === 'USD')) return locked;
+    // Доллары, увиденные гостем, остаются и в кабинете. Под чужим входом cookie не этого человека.
+    const sawDollars = remembered === 'USD' && !account.readOnly;
+    const foreign = sawDollars && looksForeign(assessed.fired);
+    return this.lock(account, foreign ? 'USD' : 'RUB', now);
+  }
+
+  private assessedRegion(
+    candidateId: string | null,
+  ): { readonly region: 'ru' | 'eu'; readonly fired: readonly string[] } | null {
     if (!candidateId) return null;
     const exists = this.database
       .prepare(
@@ -258,10 +296,9 @@ export class RegionalPricing {
       .get();
     if (!exists) return null;
     const row = this.database
-      .prepare('SELECT region FROM user_region_assessments WHERE candidate_id = ?')
-      .get(candidateId) as { region: 'ru' | 'eu' } | undefined;
-    if (!row) return null;
-    return row.region === 'ru' ? 'RUB' : 'USD';
+      .prepare('SELECT region, fired FROM user_region_assessments WHERE candidate_id = ?')
+      .get(candidateId) as { region: 'ru' | 'eu'; fired: string } | undefined;
+    return row ? { region: row.region, fired: JSON.parse(row.fired) as string[] } : null;
   }
 
   private lockedCurrency(userId: string): PriceCurrency | null {
@@ -272,15 +309,14 @@ export class RegionalPricing {
   }
 
   /**
-   * То же правило, что у аккаунта (B861): язык браузера и страна. Нет языка — только страна.
+   * Язык браузера и страна по адресу. Нет языка — только страна.
    * `null` — страну определить нечем: показываем рубли и ничего не запоминаем.
    */
-  guestCurrency(ip: string | null, acceptLanguage: string | null, now: string): PriceCurrency | null {
+  guestCurrency(ip: string | null, acceptLanguage: string | null): PriceCurrency | null {
     const signals = signalsFromRequest({ ip, acceptLanguage, ipCountryOf: this.ipCountryOf });
     if (!signals.ipCountry) return null;
     if (!signals.language) return signals.ipCountry === 'RU' ? 'RUB' : 'USD';
-    const { region } = decideRegionChange(null, scoreUserRegion(signals), now);
-    return region === 'ru' ? 'RUB' : 'USD';
+    return looksForeign(scoreUserRegion(signals).fired) ? 'USD' : 'RUB';
   }
 
   private lock(account: PricedAccount, currency: PriceCurrency | null, now: string): PriceCurrency {
@@ -288,7 +324,8 @@ export class RegionalPricing {
     if (account.readOnly) return currency;
     this.database
       .prepare(
-        `INSERT OR IGNORE INTO billing_price_currency (user_id, currency, locked_at) VALUES (?, ?, ?)`,
+        `INSERT INTO billing_price_currency (user_id, currency, locked_at) VALUES (?, ?, ?)
+         ON CONFLICT (user_id) DO UPDATE SET currency = excluded.currency, locked_at = excluded.locked_at`,
       )
       .run(account.userId, currency, now);
     return currency;

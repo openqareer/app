@@ -9,7 +9,7 @@ import { manualApplyReasonText, type ManualApplyReason } from '../../../../../sh
 import type { QuestionnaireState } from '../FormStep';
 import { ContactList, SentResult, useClosing, useAnswers } from '../ManualSendStep';
 import type { ApplyTarget } from '../../../../../shared/applyTarget';
-import type { EasyApplyResumeSource } from '../linkedin/EasyApplyFill';
+import type { ShownResume } from '../useShownResume';
 import { pending, type MobileApplyProps } from '../MobileApply';
 import { useOpened } from '../useOpened';
 import type { ApplyHead, ApplyStep } from '../model/applyModel';
@@ -133,11 +133,11 @@ export function MarkSent({
   sent,
   questionnaire,
   shared,
-  resume = null,
+  resume,
 }: {
   readonly sent: SiteSent;
   /** Одобренное резюме: его прикладывает форма LinkedIn. */
-  readonly resume?: EasyApplyResumeSource['approved'];
+  readonly resume: Pick<ShownResume, 'attached' | 'gate' | 'retry'>;
   readonly questionnaire: QuestionnaireState;
   /** «Не откликаюсь» стоит под блоками страницы: отметка у них общая. */
   readonly shared?: Closing;
@@ -145,7 +145,11 @@ export function MarkSent({
   const own = useClosing(sent.vacancyId);
   const { closing, close } = shared ?? own;
   // B641: «Ответить в LinkedIn» в .app остаётся действием очереди.
-  const { easy } = useAnswers(sent, questionnaire, close, resume);
+  const { easy } = useAnswers(sent, questionnaire, close, {
+    approved: resume.attached,
+    gate: resume.gate,
+    onRetry: resume.retry,
+  });
   if (closing.kind === 'sent') return <SentResult applicationId={sent.applicationId} />;
   const busy = closing.kind === 'sending' || closing.kind === 'skipping';
   return (
@@ -213,7 +217,7 @@ function SendCard({
             sent={sent}
             questionnaire={props.questionnaire}
             shared={shared}
-            resume={props.letter.approval.saved?.resume ?? null}
+            resume={props.resume}
           />
         </>
       ) : null}

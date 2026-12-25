@@ -1608,6 +1608,10 @@ msgid "Эксплуатация учтена."
 msgstr "L’exploitation est traitée."
 
 #. js-lingui-explicit-id
+msgid "Из раздела «Языки» вашего профиля"
+msgstr "D’après la section « Langues » de votre profil"
+
+#. js-lingui-explicit-id
 msgid "дата проверки"
 msgstr "date du test"
 
@@ -2964,6 +2968,14 @@ msgid "Переписка не прочиталась."
 msgstr "Impossible de lire les messages."
 
 #. js-lingui-explicit-id
+msgid "Отклик не найден."
+msgstr "Candidature introuvable."
+
+#. js-lingui-explicit-id
+msgid "Отправленный отклик не удаляется. Его можно убрать в архив."
+msgstr "Une candidature envoyée ne se supprime pas. Vous pouvez l’archiver."
+
+#. js-lingui-explicit-id
 msgid "Интервью не найдено."
 msgstr "Entretien introuvable."
 
@@ -2986,10 +2998,6 @@ msgstr "Le nombre d’éléments a changé après l’aperçu"
 #. js-lingui-explicit-id
 msgid "Метка не найдена."
 msgstr "Étiquette introuvable."
-
-#. js-lingui-explicit-id
-msgid "Отклик не найден."
-msgstr "Candidature introuvable."
 
 #. js-lingui-explicit-id
 msgid "Период задан в обратном порядке"
@@ -5212,6 +5220,10 @@ msgid "Резюме в профиле изменилось. Письмо под�
 msgstr "Le CV de votre profil a changé. Nous avons réécrit la lettre. Vérifiez-la et validez-la."
 
 #. js-lingui-explicit-id
+msgid "Убрали из письма, где вы живёте и как работаете. Проверьте текст и одобрите его."
+msgstr "Nous avons retiré de la lettre votre lieu de résidence et votre mode de travail. Vérifiez le texte et validez-le."
+
+#. js-lingui-explicit-id
 msgid "Факты письма изменились. Подготовьте письмо ещё раз."
 msgstr "Les faits de la lettre ont changé. Rédigez de nouveau la lettre."
 
@@ -6974,6 +6986,14 @@ msgstr "Estimation OpenQareer"
 #. js-lingui-explicit-id
 msgid "Оценка OpenQareer, {date}"
 msgstr "Estimation OpenQareer, {date}"
+
+#. js-lingui-explicit-id
+msgid "до {money}"
+msgstr "jusqu’à {money}"
+
+#. js-lingui-explicit-id
+msgid "от {money}"
+msgstr "à partir de {money}"
 
 #. js-lingui-explicit-id
 msgid "Free навсегда"
@@ -9980,16 +10000,16 @@ msgid "Загружаем анкету"
 msgstr "Chargement du questionnaire"
 
 #. js-lingui-explicit-id
-msgid "Ответы скопированы: вставьте их в открытом чате hh.ru"
-msgstr "Réponses copiées. Collez-les dans le chat hh.ru ouvert"
-
-#. js-lingui-explicit-id
 msgid "Отправить анкету"
 msgstr "Envoyer les réponses"
 
 #. js-lingui-explicit-id
 msgid "Отправка"
 msgstr "Envoyer"
+
+#. js-lingui-explicit-id
+msgid "отправляется"
+msgstr "envoi en cours"
 
 #. js-lingui-explicit-id
 msgid "Письмо"
@@ -11132,6 +11152,10 @@ msgid "Анкета не загрузилась."
 msgstr "Le formulaire ne s’est pas chargé."
 
 #. js-lingui-explicit-id
+msgid "Ответ не отправлен. Текст сохранён."
+msgstr "Votre réponse n’a pas été envoyée. Le texte est enregistré."
+
+#. js-lingui-explicit-id
 msgid "Ответы не отправились. Повторите."
 msgstr "Vos réponses n’ont pas été envoyées. Réessayez."
 
@@ -11704,8 +11728,8 @@ msgid "В офисе"
 msgstr "Sur site"
 
 #. js-lingui-explicit-id
-msgid "Деньги от, ₽ в месяц на руки"
-msgstr "Salaire minimum, ₽ par mois après impôts"
+msgid "Деньги от, {currency} в месяц на руки"
+msgstr "Salaire minimum, {currency} par mois après impôts"
 
 #. js-lingui-explicit-id
 msgid "Карьера"
@@ -11920,8 +11944,8 @@ msgid "Роль не сохранилась. Попробуйте ещё раз.
 msgstr "Impossible d’enregistrer le poste. Réessayez."
 
 #. js-lingui-explicit-id
-msgid "Сейчас {amount} ₽"
-msgstr "Actuellement {amount} ₽"
+msgid "Сейчас {amount}"
+msgstr "Actuellement {amount}"
 
 #. js-lingui-explicit-id
 msgid "Собираем шаги к цели"
@@ -18376,8 +18400,8 @@ msgid "Фото профиля, обрезка кругом"
 msgstr "Photo de profil, recadrée en cercle"
 
 #. js-lingui-explicit-id
-msgid "Доход сейчас, ₽ в месяц на руки"
-msgstr "Revenu actuel, ₽ par mois après impôts"
+msgid "Доход сейчас, {currency} в месяц на руки"
+msgstr "Revenu actuel, {currency} par mois après impôts"
 
 #. js-lingui-explicit-id
 msgid "Только число"
@@ -18552,8 +18576,8 @@ msgid "видно только вам"
 msgstr "vous seul pouvez le voir"
 
 #. js-lingui-explicit-id
-msgid "Доход сейчас, ₽ в месяц"
-msgstr "Revenu actuel, ₽ par mois"
+msgid "Доход сейчас, {currency} в месяц"
+msgstr "Revenu actuel, {currency} par mois"
 
 #. js-lingui-explicit-id
 msgid "Место работы не сохранилось."
@@ -19492,20 +19516,12 @@ msgid "Вы:"
 msgstr "Vous :"
 
 #. js-lingui-explicit-id
-msgid "Ответ не отправлен. Текст сохранён."
-msgstr "Votre réponse n’a pas été envoyée. Le texte est enregistré."
-
-#. js-lingui-explicit-id
 msgid "Открыть сообщение"
 msgstr "Ouvrir le message"
 
 #. js-lingui-explicit-id
 msgid "Отправить ещё раз"
 msgstr "Renvoyer"
-
-#. js-lingui-explicit-id
-msgid "отправляется"
-msgstr "envoi en cours"
 
 #. js-lingui-explicit-id
 msgid "Переписка"
@@ -19642,6 +19658,18 @@ msgstr "cible"
 #. js-lingui-explicit-id
 msgid "Число вакансий появится, когда подборка догрузится."
 msgstr "Le nombre d’offres s’affichera une fois vos offres recommandées chargées."
+
+#. js-lingui-explicit-id
+msgid "«{name}» и вся его история исчезнут навсегда."
+msgstr "« {name} » et tout son historique seront supprimés définitivement."
+
+#. js-lingui-explicit-id
+msgid "Не получилось удалить. Повторите."
+msgstr "Impossible de supprimer. Réessayez."
+
+#. js-lingui-explicit-id
+msgid "Удалить отклик?"
+msgstr "Supprimer la candidature ?"
 
 #. js-lingui-explicit-id
 msgid "{count, plural, one {# отказ} few {# отказа} many {# отказов} other {# отказа}}: что поправить"
@@ -21280,6 +21308,14 @@ msgid "Что ещё сделать сегодня"
 msgstr "Que faire d’autre aujourd’hui"
 
 #. js-lingui-explicit-id
+msgid "Скрыто"
+msgstr "Masquée"
+
+#. js-lingui-explicit-id
+msgid "Строка скрыта"
+msgstr "Ligne masquée"
+
+#. js-lingui-explicit-id
 msgid "«{company}» прислала оффер"
 msgstr "{company} a envoyé une proposition d’embauche"
 
@@ -21378,6 +21414,30 @@ msgstr "Définir un objectif"
 #. js-lingui-explicit-id
 msgid "Сравним с вашей ролью и соберём план на 90 дней в «Дневнике»."
 msgstr "Nous le comparerons à votre poste et construirons un plan à 90 jours dans votre Journal."
+
+#. js-lingui-explicit-id
+msgid "{count, plural, one {# отклик} few {# отклика} many {# откликов} other {# отклика}}"
+msgstr "{count, plural, one {# candidature} other {# candidatures}}"
+
+#. js-lingui-explicit-id
+msgid "{count} без ответа дольше двух недель"
+msgstr "{count} sans réponse depuis plus de deux semaines"
+
+#. js-lingui-explicit-id
+msgid "Без ответа {silent} · можно напомнить {remind}"
+msgstr "Sans réponse {silent} · relances possibles {remind}"
+
+#. js-lingui-explicit-id
+msgid "В архив {count}"
+msgstr "Archiver {count}"
+
+#. js-lingui-explicit-id
+msgid "В архиве {count}"
+msgstr "Dans les archives : {count}"
+
+#. js-lingui-explicit-id
+msgid "Можно напомнить о себе: {company}"
+msgstr "Vous pouvez relancer {company}"
 
 #. js-lingui-explicit-id
 msgid "Сменим статус на «{status}» и покажем подборку."
@@ -22016,10 +22076,6 @@ msgid "Ваши ожидания: от {amount}"
 msgstr "Votre cible : à partir de {amount}"
 
 #. js-lingui-explicit-id
-msgid "до {money}"
-msgstr "jusqu’à {money}"
-
-#. js-lingui-explicit-id
 msgid "до вычета налога"
 msgstr "avant impôts"
 
@@ -22030,10 +22086,6 @@ msgstr "Vous pouvez demander {sum} ou plus."
 #. js-lingui-explicit-id
 msgid "на руки"
 msgstr "après impôts"
-
-#. js-lingui-explicit-id
-msgid "от {money}"
-msgstr "à partir de {money}"
 
 #. js-lingui-explicit-id
 msgid "Рынок роли в {city}: {range}"
@@ -23012,10 +23064,6 @@ msgid "Формат «{formats}»"
 msgstr "Format de travail « {formats} »"
 
 #. js-lingui-explicit-id
-msgid "Скрыто"
-msgstr "Masquée"
-
-#. js-lingui-explicit-id
 msgid "Скрыто {day}"
 msgstr "Masquée le {day}"
 
@@ -23142,6 +23190,10 @@ msgstr "L’enregistrement n’a pas démarré"
 #. js-lingui-explicit-id
 msgid "Не удалось распознать запись"
 msgstr "L’enregistrement n’a pas pu être reconnu"
+
+#. js-lingui-explicit-id
+msgid "Зарплата от, {currency} в месяц"
+msgstr "Salaire à partir de, {currency} par mois"
 
 #. js-lingui-explicit-id
 msgid "Сервер не подтвердил решение. Попробуйте ещё раз."
