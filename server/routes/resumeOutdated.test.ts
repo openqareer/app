@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { NO_EDIT_CHOICES } from '../../shared/resumeVacancyEdits';
-import { outdatedResumeApplicationIds } from './letterApprovalRead';
+import { letterMarks } from './letterApprovalRead';
 import { removeVacancy, seedResume, setup } from '../testHelpers/letterApprovalHarness';
 
 const LINE = 'Перевела платформу на Kubernetes за 2024 год';
@@ -30,10 +30,11 @@ async function approved(vacancy: object = {}) {
   const isOutdated = async () => (await h.readApproval()).json().data.approval.resumeOutdated === true;
   // Список «Откликов» отмечает те же отклики, что и экран.
   const listed = () =>
-    outdatedResumeApplicationIds(
+    letterMarks(
       { candidateStore: h.candidates, multiSourceEngine: h.engine, config: { dataEncryptionKey: Buffer.alloc(32) }, resumeEdits: { read: () => NO_EDIT_CHOICES } } as never,
       h.candidateId,
-    );
+      h.candidates.listApplications(h.candidateId),
+    ).outdatedResumeIds;
   const { applicationId } = (await h.readApproval()).json().data.approval;
   const correct = () =>
     h.candidates.changeMemory(h.candidateId, 'import:test:bullet-0', {
