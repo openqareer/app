@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { withoutResidence } from './letterResidence';
+import { headlineWithoutResidence, withoutResidence } from './letterResidence';
 
 const cases = (rows: readonly (readonly [string, string])[]) =>
   it.each(rows)('%s', (before, after) => expect(withoutResidence(before)).toBe(after));
@@ -168,6 +168,124 @@ describe('B946: письмо не говорит, где кандидат жив
     'Здравствуйте!\n\nОткликаюсь на вакансию «Руководитель, удалённо».\n\n\nАлексей',
   ])('опыт не трогаем: %s', (body) => expect(withoutResidence(body)).toBe(body));
 
+  describe('B946, 25.12: переезд и удалёнка уходят на всех языках кабинета', () =>
+    cases([
+      ['📍 Dubai-based | Available for Global Remote & Executive Relocation.', ''],
+      [
+        'Dubai-based | available for global remote & executive relocation. Contact me.',
+        'Contact me.',
+      ],
+      [
+        'Open to CTO roles. Dubai-based, available for global remote work and executive relocation.',
+        'Open to CTO roles.',
+      ],
+      [
+        'Базируюсь в Дубае | Готов к удалённой работе по всему миру и релокации на руководящую позицию.',
+        '',
+      ],
+      ['Нахожусь в Дубае, доступен для удалённой работы по всему миру и переезда.', ''],
+      ['I led IT. I am Dubai-based and open to relocation and remote work worldwide.', 'I led IT.'],
+      ['I led IT. I would be happy to relocate to Riyadh for this role.', 'I led IT.'],
+      ['I am a Dubai-based executive available for global remote work.', 'I am an executive.'],
+      ['I am a COO open to relocation with 15 years of P&L.', 'I am a COO with 15 years of P&L.'],
+      ['I am open to new challenges and relocation.', 'I am open to new challenges.'],
+      ['I am looking for a fully remote COO role in SaaS.', 'I am looking for a COO role in SaaS.'],
+      ['Опыт 15 лет. Готов к переезду.', 'Опыт 15 лет.'],
+      ['Опыт 15 лет. Готов к переезду и командировкам.', 'Опыт 15 лет. Готов к командировкам.'],
+      ['Готов переехать в Казань с семьёй. Опыт 15 лет.', 'Опыт 15 лет.'],
+      [
+        'Буду признателен. Сейчас я в Дубае, открыт к удалённой работе или релокации.',
+        'Буду признателен.',
+      ],
+      [
+        'Ищу роль в SaaS или AI-компаниях, готов к глобальному удалённому формату.',
+        'Ищу роль в SaaS или AI-компаниях.',
+      ],
+      ['Открыт к удалённой работе и новым проектам.', 'Открыт к новым проектам.'],
+      ['Ищу роль COO в удалённом формате.', 'Ищу роль COO.'],
+      ['Формат работы: удалённо или гибридно.', ''],
+      [
+        'Ich wohne in Dubai und leite ein Team von 40 Personen.',
+        'Ich leite ein Team von 40 Personen.',
+      ],
+      [
+        '15 Jahre Erfahrung. Ich bin offen für Remote-Arbeit und einen Umzug.',
+        '15 Jahre Erfahrung.',
+      ],
+      ['Je suis basé à Dubaï et disponible immédiatement.', 'Je suis disponible immédiatement.'],
+      [
+        'J’ai dirigé 250 personnes. Je suis ouvert au télétravail et à une relocalisation.',
+        'J’ai dirigé 250 personnes.',
+      ],
+      [
+        'Dirigí 250 personas. Vivo en Dubái y estoy dispuesto a reubicarme.',
+        'Dirigí 250 personas.',
+      ],
+      [
+        'Liderei 250 pessoas. Moro em Dubai e estou aberto a trabalho remoto.',
+        'Liderei 250 pessoas.',
+      ],
+      [
+        'Открыт к переезду и готов возглавить удалённую команду.',
+        'Готов возглавить удалённую команду.',
+      ],
+      [
+        'Готов к переезду, запустил удалённую поддержку клиентов.',
+        'Запустил удалённую поддержку клиентов.',
+      ],
+      [
+        'Ich bin umzugsbereit und habe das Remote-Team aufgebaut.',
+        'Ich habe das Remote-Team aufgebaut.',
+      ],
+      ['I am open to relocation and to leading a new team.', 'I am open to leading a new team.'],
+      ['I am ready to relocate and start immediately.', 'I am ready to start immediately.'],
+      ['I am open to relocation and lead a team of 40.', 'I lead a team of 40.'],
+      ['Je suis ouvert au télétravail et aux déplacements.', 'Je suis ouvert aux déplacements.'],
+      ['Ich bin offen für Remote-Arbeit und Dienstreisen.', 'Ich bin offen für Dienstreisen.'],
+      ['Estoy abierto al trabajo remoto y a nuevos retos.', 'Estoy abierto a nuevos retos.'],
+      ['Estou aberto a trabalho remoto e a novos desafios.', 'Estou aberto a novos desafios.'],
+      ['Готов к переезду и работе вахтой.', 'Готов к работе вахтой.'],
+      ['Опыт 15 лет. Работаю удалённо из Тбилиси уже три года.', 'Опыт 15 лет.'],
+      ['Опыт 15 лет. Открыт к предложениям с релокацией.', 'Опыт 15 лет.'],
+      ['I led IT. Willing to relocate to Germany or the Netherlands.', 'I led IT.'],
+      ['Ich bin bereit, umzuziehen.', ''],
+      ['Tenho disponibilidade para mudança.', ''],
+      ['Resido en México desde 2019.', ''],
+      ['J’habite aux Émirats arabes unis.', ''],
+    ]));
+
+  it.each([
+    'Руководил переездом офиса и релокацией 120 сотрудников.',
+    'Готов обсудить релокацию вашей команды.',
+    'Готов к переговорам и запуску офиса.',
+    'Работал в Дубае и Куала-Лумпуре директором.',
+    'I managed the relocation of 120 employees and remote onboarding.',
+    'I am open to new challenges and building remote teams.',
+    'Organisierte den Umzug von 40 Mitarbeitern und das Homeoffice.',
+    'Ich leite ein Werk in Penang.',
+    'Organicé el traslado de la fábrica y el trabajo remoto de 40 personas.',
+    'Vivo en una cultura de resultados.',
+    'Владимир | COO',
+    'SaaS | FinTech | iGaming',
+    'I am interested in remote patient monitoring systems.',
+    'Ищу роль инженера в гибридном режиме работы двигателя.',
+    'Vivo en primera persona cada proyecto.',
+    'Ich lebe in diesem Beruf.',
+    'Je vis au rythme de mes patients.',
+    'HR | Relocation',
+  ])('чужой переезд и удалённые команды остаются: %s', (body) =>
+    expect(withoutResidence(body)).toBe(body),
+  );
+
+  it.each([
+    ['COO | 250+ Team & P&L | Dubai · Remote', 'COO | 250+ Team & P&L'],
+    ['COO · SaaS · Dubai', 'COO · SaaS'],
+    ['CTO | Open to relocation', 'CTO'],
+    ['COO, Fishance Berhad', 'COO, Fishance Berhad'],
+  ])('заголовок для запроса письма: %s', (headline, cleaned) =>
+    expect(headlineWithoutResidence(headline)).toBe(cleaned),
+  );
+
   it('пустой абзац не остаётся', () => {
     expect(
       withoutResidence(
@@ -187,6 +305,11 @@ describe('B946: письмо не говорит, где кандидат жив
     ['заглавные и город в конце', `Работаю в ${'Аб '.repeat(3_900)}Москве.`],
     ['повторы «Ab-based»', 'Ab-based '.repeat(1_300)],
     ['повторы «open»', 'open '.repeat(2_400)],
+    ['повторы «open to remote»', 'open to remote and '.repeat(600)],
+    ['повторы «готов к переезду»', 'готов к переезду и '.repeat(600)],
+    ['повторы «ich bin»', 'ich bin offen für den '.repeat(550)],
+    ['повторы «I am a»', `I am a ${'open to the '.repeat(900)}`],
+    ['черта подряд', '| '.repeat(6_000)],
   ])('длинный текст не подвешивает сервер: %s', (_name, body) => {
     const started = performance.now();
     withoutResidence(body);
