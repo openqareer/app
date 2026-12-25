@@ -12,7 +12,8 @@ export type NotificationEventKind =
   | 'employer_reply'
   | 'delivery_error'
   | 'post_reminder'
-  | 'interview_debrief';
+  | 'interview_debrief'
+  | 'subscription_activated';
 
 export interface CandidateNotification {
   readonly id: string;
