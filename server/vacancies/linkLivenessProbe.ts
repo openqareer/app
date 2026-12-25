@@ -25,7 +25,7 @@ import { mapWithConcurrency } from './boundedConcurrency';
 export interface LinkProbeOutcome {
   readonly status?: number;
   readonly error?: string;
-  readonly pageSignal?: 'closed' | 'challenge' | 'different_posting' | 'feed_keeps';
+  readonly pageSignal?: 'closed' | 'challenge' | 'different_posting' | 'feed_keeps' | 'no_posting';
   /** Страница отдала 200, а признаков вакансии на ней нет (сайт на скриптах). */
   readonly bare?: boolean;
   /** Куда отправляет ответ `3xx` (заголовок `Location`), если он есть. */
@@ -119,6 +119,9 @@ export function judgeLinkOutcome(outcome: LinkProbeOutcome, url?: string): LinkJ
       redirectsToAnotherPosting(url, outcome.location))
   ) {
     return { verdict: 'unknown', reason: 'Площадка открыла другое объявление' };
+  }
+  if (outcome.pageSignal === 'no_posting') {
+    return { verdict: 'unknown', reason: 'Площадка не показала объявление' };
   }
   if (outcome.pageSignal === 'feed_keeps') {
     return { verdict: 'unknown', reason: 'Страница не открывается, а лента вакансию не сняла' };
@@ -412,6 +415,10 @@ const VACANCY_MARK = /JobPosting|<h1\b[^>]*>(?:\s|<[^>]+>)*[^<\s]/iu;
 function withPage(outcome: LinkProbeOutcome, html: string, url: string): LinkProbeOutcome {
   const pageSignal = htmlPageSignal(html, url);
   if (pageSignal) return { ...outcome, pageSignal };
+  // Paycom отдаёт 200 и по снятой вакансии; у открытых разметка стоит в первых 2 КБ (замер 25.12).
+  // Без неё не «открыта»; и не «снята»: такая страница бывает и у вакансии из списка доски.
+  if (new URL(url).hostname === 'www.paycomonline.net' && !html.includes('JobPosting'))
+    return { ...outcome, pageSignal: 'no_posting' };
   return VACANCY_MARK.test(html) ? outcome : { ...outcome, bare: true };
 }
 

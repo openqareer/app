@@ -41,6 +41,7 @@ describe('отказ Paycom по месту запроса (B911)', () => {
     ['отказ', REFUSAL, 200, 'unknown'],
     ['открытая', OPEN, 200, 'open'],
     ['закрытая', '', 404, 'gone'],
+    ['без разметки вакансии', '<title>Accounting Associate</title>', 200, 'unknown'],
   ])('проверка ссылки: %s', async (_name, body, status, verdict) => {
     const fetchImpl = answer(body, status);
     const probe = createHttpLinkProbe({ fetchImpl: fetchImpl as unknown as typeof fetch });
