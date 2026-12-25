@@ -44,6 +44,7 @@ import {
   type FormReadiness,
 } from './model/formModel';
 import { missingRequiredLine } from './model/phoneTexts';
+import { focusField } from './openQuestions';
 import { shownQuestionText } from './model/standardQuestion';
 
 type Mark =
@@ -297,13 +298,6 @@ function VisibilityRow({ visibility }: { readonly visibility: VisibilityState })
       </div>
     </li>
   );
-}
-
-/** Переводит к полю вопроса: прокрутка и фокус, без смены адреса. */
-function focusField(fieldId: string): void {
-  const field = document.getElementById(fieldId);
-  field?.scrollIntoView({ block: 'center' });
-  field?.focus();
 }
 
 /** Главное действие: ответы для сайта копируются всегда (o04b), отправка ведёт к обязательным. */
