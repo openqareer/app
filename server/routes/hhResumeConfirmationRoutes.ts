@@ -71,5 +71,5 @@ export function registerHhResumeConfirmationRoutes(app: FastifyInstance, deps: R
   const bound: HhConfirmationDeps = { ...deps, hh };
   const path = '/api/v1/candidate/hh/resumes/auto-apply';
   app.get(path, withDeps(bound, getConfirmations));
-  app.put(path, { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, withDeps(bound, putConfirmation));
+  app.put(path, withDeps(bound, putConfirmation));
 }
