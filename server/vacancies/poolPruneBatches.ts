@@ -294,11 +294,22 @@ const UNKNOWN_PRUNE_TOLERANCE = 0.02;
  * справочника регистрируются после старта, и неполный список стёр бы живые
  * доски необратимо. Мерило полноты — источники, которые пул уже знает.
  */
-function registryLooksComplete(database: DatabaseSync, known: number): number | null {
+function registryLooksComplete(
+  database: DatabaseSync,
+  knownSourceIds: readonly string[],
+): number | null {
   const row = database
     .prepare('SELECT count(DISTINCT source_id) AS n FROM vacancy_source_state')
     .get() as { n: number };
-  const stateSources = Number(row.n);
+  // B911: состояния, которые уборка держит и вне реестра, полноту реестра не занижают.
+  const retained = database
+    .prepare(
+      `SELECT source_id AS id FROM vacancy_source_state WHERE source_id NOT IN ${SOURCE_SET}`,
+    )
+    .all(JSON.stringify(knownSourceIds))
+    .filter(({ id }) => closesByPageOnly(String(id))).length;
+  const known = knownSourceIds.length;
+  const stateSources = Number(row.n) - retained;
   if (known === 0) return stateSources;
   return known >= stateSources * (1 - UNKNOWN_PRUNE_TOLERANCE) ? null : stateSources;
 }
@@ -323,7 +334,8 @@ function* findUnknownSources(pass: PrunePass, known: ReadonlySet<string>): Prune
   let after = '';
   for (;;) {
     const ids = pass.find(SOURCES_AFTER_SQL, after).map(String);
-    unknown = [...unknown, ...ids.filter((id) => !known.has(id))];
+    // B911: сайт компании и LinkedIn вне реестра — не повод удалять: снимает только страница.
+    unknown = [...unknown, ...ids.filter((id) => !known.has(id) && !closesByPageOnly(id))];
     if (ids.length < SOURCE_WINDOW_ROWS || unknown.length >= PRUNE_PORTION_ROWS) return unknown;
     after = ids.at(-1)!;
     yield;
@@ -353,7 +365,10 @@ function* pruneUnknownSources(pass: PrunePass, knownSourceIds: readonly string[]
     JSON.stringify(knownSourceIds),
   );
   yield;
-  yield* pass.remove('DELETE FROM vacancy_source_state WHERE source_id = ?', lostStates);
+  yield* pass.remove(
+    'DELETE FROM vacancy_source_state WHERE source_id = ?',
+    lostStates.filter((id) => !closesByPageOnly(String(id))),
+  );
 }
 
 function* poolPruneSteps(
@@ -363,7 +378,7 @@ function* poolPruneSteps(
 ): PruneSteps<PruneReport> {
   const pass = startPass(database, limits, 'pool');
   yield* pruneNotSeenVacancies(pass, knownSourceIds);
-  const incomplete = registryLooksComplete(database, knownSourceIds.length);
+  const incomplete = registryLooksComplete(database, knownSourceIds);
   if (incomplete === null) yield* pruneUnknownSources(pass, knownSourceIds);
   else pass.skipUnknown(knownSourceIds.length, incomplete);
   yield* pruneOrphanIndexes(database, pass, limits.orphanWindowRows);

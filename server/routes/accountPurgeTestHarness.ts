@@ -1,5 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import { AuthService } from '../auth/authService';
+import { SqliteAutoReplyRepository } from '../candidate/sqliteAutoReplyRepository';
 import { AppCodeStore } from '../auth/appCodeStore';
 import { SqlitePasskeyPersistence } from '../auth/sqlitePasskeyPersistence';
 import { SqliteTwoFactorPersistence } from '../auth/sqliteTwoFactorPersistence';
@@ -38,6 +39,8 @@ export function openSideTablesForPurgeTest(
   new SqliteDiaryPeopleRepository(options).close();
   new SqliteKpiImportRepository(options).close();
   new SqliteGoalTaskSuggestionRepository(options).close();
+  // B947: журнал ответов по поручению; стирается каскадом от кандидата и отклика.
+  new SqliteAutoReplyRepository(options).close();
   // B642: таблицы записей интервью создаются при первом обращении к записи.
   new SqliteInterviewRecordingRepository({ databasePath }).close();
   const telegram = new DatabaseSync(databasePath);

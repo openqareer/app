@@ -155,6 +155,7 @@ const ROW_IS_HELD = [
  */
 const NO_VACANCY_IDS = [
   'b640_own_vacancies.payload_cipher',
+  'application_auto_replies.answers_cipher',
   'application_chat_requests.text_cipher',
   'application_chats.messages_cipher',
   'application_contacts.name_cipher',
