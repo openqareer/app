@@ -1591,7 +1591,15 @@
     ["ats:lever:eu-quantinuum", "quantinuum", "lever", "eu-quantinuum"],
     ["ats:recruitee:futurewhiz", "futurewhiz", "recruitee", "futurewhiz"],
     ["ats:personio:jemix-gmbh", "jemix-gmbh", "personio", "jemix-gmbh"],
-    ["ats:greenhouse:rubyhotels", "ruby-group", "greenhouse", "rubyhotels"]
+    ["ats:greenhouse:rubyhotels", "ruby-group", "greenhouse", "rubyhotels"],
+    ["ats:ashby:felix", "felix", "ashby", "felix"],
+    ["ats:ashby:gigs", "builders-at-gigs", "ashby", "gigs"],
+    ["ats:personio:swarco", "swarco", "personio", "swarco"]
+  ],
+  "placementsToMove": [
+    ["ats:ashby:felix", "feliks"],
+    ["ats:ashby:gigs", "gigs-careers"],
+    ["ats:personio:swarco", "swarco-its"]
   ],
   "placementsToAdd": [
     "ats:greenhouse:aequitasecokgaa",
@@ -1702,7 +1710,6 @@
     ["ats:ashby:cube", "cube-dev", "name_partial"],
     ["ats:ashby:dealroom", "dealroom", "http_404"],
     ["ats:ashby:far.ai", "far-labs", "namesake: FAR.AI"],
-    ["ats:ashby:felix", "feliks", "name_differs: Felix"],
     ["ats:ashby:forward", "forward-financing", "http_404"],
     ["ats:ashby:harmonic", "harmonic", "namesake: harmonic.fun"],
     ["ats:ashby:icon", "icon", "company_website_differs"],
@@ -2339,8 +2346,6 @@
     ["candidate-ats-f9ba4fd8a2066e15cc81817d", "ext-d16151379cdab8eaabc8", "no_live_vacancies"],
     ["candidate-ats-ffb7a4b6ee83363fe8e28650", null, "company_missing"],
     ["ats:personio:journey-travel", "journey", "company_website_differs: journey.travel"],
-    ["ats:personio:swarco", "swarco-its", "group_board: SWARCO"],
-    ["ats:ashby:gigs", "gigs-careers", "company_hidden"],
     ["ats:ashby:molecule", "molecule-xyz", "http_404"],
     ["ats:personio:cito-transport-technologies", "cito-transport-technologies-gmbh", "no_live_vacancies"],
     ["ats:personio:kolb-distribution-ltd", "dr-w-kolb-deutschland-gmbh", "no_live_vacancies"],

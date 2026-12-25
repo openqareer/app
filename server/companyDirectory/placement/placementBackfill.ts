@@ -5,7 +5,7 @@ import { adoptBoardCompany, topCompanyName } from './directoryFromBoards';
 import { PLACEMENT_TABLES } from './placementSchema';
 import type { DirectoryRow, LinkageIndex } from './placementLinkage';
 import { PLACEMENT_PRIORITY, placementOf, type Placement } from './placementModel';
-import { missingVerifiedBoards } from './verifiedPlacements';
+import { missingVerifiedBoards, moveVerifiedBoards } from './verifiedPlacements';
 
 /**
  * B643-3 — размещения из реестра площадок и справочника. Проход строит список
@@ -191,6 +191,7 @@ export class PlacementBackfill {
     let changed = 0;
     this.names = this.lookupNames(slice);
     this.transaction(() => {
+      if (this.directoryDone) changed += moveVerifiedBoards(this.database, startedAt);
       for (const item of slice) changed += this.write(item);
     });
     this.changedTotal += changed;

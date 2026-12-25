@@ -38,3 +38,33 @@ export function missingVerifiedBoards(database: DatabaseSync): readonly Verified
   );
   return BOARDS.filter((board) => wanted.get(board.placementId, board.companyKey) !== undefined);
 }
+
+const wrongOwner: ReadonlyMap<string, string> = new Map(
+  verdicts.placementsToMove.map(([placementId = '', from = '']) => [placementId, from]),
+);
+const MOVES = verdicts.confirmed.flatMap(([placementId = '', to = '']) => {
+  const from = wrongOwner.get(placementId);
+  return from ? [{ placementId, from, to }] : [];
+});
+
+/**
+ * B910: boards the directory gave to a namesake, a hidden or a sister card, moved to the checked owner.
+ * Only from the card named in `placementsToMove`, only while nothing reads the board, never a link an
+ * administrator set. Runs inside the caller's transaction and returns the number of moved placements.
+ */
+export function moveVerifiedBoards(database: DatabaseSync, now: number): number {
+  const move = database.prepare(
+    `UPDATE company_placement SET company_key = ?3, updated_at = ?4
+      WHERE placement_id = ?1 AND company_key = ?2 AND source_id IS NULL
+        AND EXISTS (SELECT 1 FROM company_directory d
+          WHERE d.company_key = ?3 AND d.status IN ('active', 'dormant'))
+        AND NOT EXISTS (SELECT 1 FROM company_link_admin a WHERE a.placement_id = ?1)
+        AND NOT EXISTS (SELECT 1 FROM company_link_rejection r
+          WHERE r.company_key = ?3 AND r.placement_id = ?1)`,
+  );
+  return MOVES.reduce(
+    (moved, { placementId, from, to }) =>
+      moved + Number(move.run(placementId, from, to, now).changes),
+    0,
+  );
+}
