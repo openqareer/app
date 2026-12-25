@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { COMPANY_DIRECTORY_MIGRATION } from '../../data/companyDirectorySchema';
 import { applyCurationLayer } from '../curation/curationSchema';
 import type { FreehireCompanyCard } from '../freehire/freehireClient';
+import { answerTotals } from './boardNameAnswers';
 import { BoardNameJob } from './boardNameJob';
 import { PLACEMENT_TABLES } from '../placement/placementSchema';
 
@@ -61,8 +62,9 @@ function setup(mode: 'count' | 'on', clientNames: readonly string[] = ['Winona P
   );
   const rename = vi.fn();
   const log = vi.fn();
+  const db = seed();
   const job = new BoardNameJob(
-    seed(),
+    db,
     { mode, limit },
     {
       fetchImpl: fetchImpl as unknown as typeof fetch,
@@ -72,7 +74,7 @@ function setup(mode: 'count' | 'on', clientNames: readonly string[] = ['Winona P
       log,
     },
   );
-  return { job, rename, fetchImpl, log };
+  return { job, rename, fetchImpl, log, db };
 }
 
 describe('BoardNameJob (B969)', () => {
@@ -103,6 +105,28 @@ describe('BoardNameJob (B969)', () => {
     fetchImpl.mockResolvedValueOnce(new Response('', { status: 503 }));
     expect(await job.tick()).toMatchObject({ failed: 1 });
     expect(rename).not.toHaveBeenCalledWith('reef', expect.anything());
+  });
+
+  it('leaves a platform alone after it refused', async () => {
+    const { job, fetchImpl, rename } = setup('on');
+    fetchImpl.mockResolvedValueOnce(new Response('', { status: 429 }));
+    await job.tick();
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(rename).toHaveBeenCalledWith('torani', 'Torani');
+  });
+
+  it('keeps the totals and does not ask again after a restart', async () => {
+    const { job, db } = setup('count');
+    await job.tick();
+    const fetchImpl = vi.fn();
+    const again = new BoardNameJob(
+      db,
+      { mode: 'count', limit: 50 },
+      { fetchImpl, companyCard: async () => null, rename: vi.fn(), log: vi.fn() },
+    );
+    expect(await again.tick()).toBeUndefined();
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(answerTotals(db)).toMatchObject({ named: 2, unnamed: 1, namesakes: 1, rows: 1 });
   });
 
   it('renames nothing past the limit', async () => {

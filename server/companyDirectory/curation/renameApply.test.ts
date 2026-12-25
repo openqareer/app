@@ -1,4 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
+import { packPayload, VACANCY_POOL_TEXT_TABLE } from '../../vacancies/poolText';
 import { describe, expect, it } from 'vitest';
 import { applyCurationLayer } from './curationSchema';
 import { enqueueRename, renameProgress, renameStep } from './renameApply';
@@ -21,6 +22,8 @@ function setup(): DatabaseSync {
     CREATE TABLE vacancy_clusters (id TEXT PRIMARY KEY, company TEXT NOT NULL, cluster_json TEXT NOT NULL);
     CREATE TABLE catalog_entries (cluster_id TEXT PRIMARY KEY, company TEXT NOT NULL);`);
   applyCurationLayer(db);
+  // A rename from a board code reads whole pool records, packed descriptions included.
+  db.exec(VACANCY_POOL_TEXT_TABLE);
   return db;
 }
 
@@ -172,6 +175,23 @@ describe('a board number renamed to a name (B969)', () => {
     ]);
   });
 
+  it('rolling back one of two same-named companies leaves the other as it is', () => {
+    const db = setup();
+    db.prepare(
+      'INSERT INTO company_placement (placement_id, company_key, type, source_id, discovered_by, priority, updated_at) VALUES (?, ?, ?, ?, ?, 1, 1)',
+    ).run('p1', 'winona', 'ats', 'ats-jobappnetwork-21843', 'test');
+    addCluster(db, 'own', 'Winona PR', cluster('Winona PR', 'ats-jobappnetwork-21843'));
+    addCluster(db, 'namesake', 'Winona PR', cluster('Winona PR', 'ats-greenhouse-winonapr'));
+    enqueueRename(db, 'winona', 'Winona PR', '21843', 1);
+
+    drain(db);
+
+    expect(companies(db)).toEqual([
+      expect.objectContaining({ id: 'namesake', company: 'Winona PR' }),
+      expect.objectContaining({ id: 'own', company: '21843' }),
+    ]);
+  });
+
   it('rewrites the search text from the vacancy, not by replacing the number inside it', () => {
     const db = setup();
     const payload = {
@@ -192,6 +212,11 @@ describe('a board number renamed to a name (B969)', () => {
       JSON.stringify(payload),
     );
     db.prepare('INSERT INTO vacancy_pool_index VALUES (?, ?)').run('v1', 'cook 21843 zip 218430');
+    const packed = packPayload(
+      JSON.stringify({ ...payload, description: `Zip 218430 ${'kitchen '.repeat(90)}` }),
+    );
+    db.prepare('UPDATE vacancy_pool SET payload = ? WHERE id = ?').run(packed.payload, 'v1');
+    db.prepare('INSERT INTO vacancy_pool_text VALUES (?, ?)').run('v1', packed.textPack);
     enqueueRename(db, 'winona', '21843', 'Winona PR', 1);
 
     drain(db);

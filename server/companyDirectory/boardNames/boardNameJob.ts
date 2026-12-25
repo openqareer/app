@@ -1,6 +1,13 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { BoardNameMode } from '../boardNameCode';
 import {
+  answeredKeys,
+  answerTotals,
+  prepareBoardNameAnswers,
+  saveAnswer,
+  type AnswerTotals,
+} from './boardNameAnswers';
+import {
   lookupBoardName,
   type NameAnswer,
   type NameCandidate,
@@ -31,40 +38,35 @@ export interface BoardNameOptions {
   readonly now?: () => number;
 }
 
-/** Since the process started. */
-export interface BoardNameTotals {
-  readonly named: number;
-  readonly mixed: number;
-  readonly unnamed: number;
+/** Summed from the stored answers; `failed` counts requests since the process started. */
+export interface BoardNameTotals extends AnswerTotals {
   readonly failed: number;
-  readonly namesakes: number;
-  readonly rows: number;
-  readonly bytes: number;
 }
 
 const PER_TURN = 5;
 const TURN_MS = 45_000;
 const MAX_PENDING_RENAMES = 20;
 const RELOAD_AFTER_MS = 6 * 3_600_000;
-const PAYCOR_PAUSE_MS = 3_600_000;
-const EMPTY: BoardNameTotals = {
-  named: 0,
-  mixed: 0,
-  unnamed: 0,
-  failed: 0,
-  namesakes: 0,
-  rows: 0,
-  bytes: 0,
-};
+const PLATFORM_PAUSE_MS = 3_600_000;
+
+/** Platforms take turns, so the first portion tries each of them. */
+function alternate(items: readonly NameCandidate[]): NameCandidate[] {
+  const seen = new Map<string, number>();
+  const turns = items.map((item) => {
+    const turn = seen.get(item.provider) ?? 0;
+    seen.set(item.provider, turn + 1);
+    return { item, turn };
+  });
+  return turns.sort((a, b) => a.turn - b.turn).map(({ item }) => item);
+}
 
 export class BoardNameJob {
   private queue: readonly NameCandidate[] = [];
   private loadedAt = Number.NEGATIVE_INFINITY;
-  /** Answered already: not asked again until the process restarts. */
-  private readonly settled = new Set<string>();
-  private paycorUntil = 0;
+  /** A platform that refused is left alone until this time. */
+  private readonly pausedUntil = new Map<NameCandidate['provider'], number>();
   private running = false;
-  private totals: BoardNameTotals = EMPTY;
+  private failed = 0;
   private readonly now: () => number;
 
   constructor(
@@ -73,11 +75,13 @@ export class BoardNameJob {
     private readonly deps: BoardNameDeps,
   ) {
     this.now = options.now ?? Date.now;
+    prepareBoardNameAnswers(db);
   }
 
   private refill(): void {
     if (this.now() - this.loadedAt < RELOAD_AFTER_MS) return;
-    this.queue = codeNamedBoards(this.db).filter((item) => !this.settled.has(item.companyKey));
+    const answered = answeredKeys(this.db, this.options.mode);
+    this.queue = alternate(codeNamedBoards(this.db).filter((c) => !answered.has(c.companyKey)));
     this.loadedAt = this.now();
   }
 
@@ -89,43 +93,42 @@ export class BoardNameJob {
   }
 
   private next(): NameCandidate | undefined {
-    const paused = this.now() < this.paycorUntil;
-    const item = this.queue.find((candidate) => !paused || candidate.provider !== 'paycor');
+    const item = this.queue.find(
+      (candidate) => this.now() >= (this.pausedUntil.get(candidate.provider) ?? 0),
+    );
     if (item) this.queue = this.queue.filter((candidate) => candidate !== item);
     return item;
-  }
-
-  private add(change: Partial<BoardNameTotals>): void {
-    const entries = Object.keys(EMPTY) as (keyof BoardNameTotals)[];
-    this.totals = Object.fromEntries(
-      entries.map((key) => [key, this.totals[key] + (change[key] ?? 0)]),
-    ) as unknown as BoardNameTotals;
   }
 
   private record(item: NameCandidate, answer: NameAnswer): void {
     const base = { companyKey: item.companyKey, provider: item.provider, from: item.board };
     const mode = this.options.mode;
+    const stored = { companyKey: item.companyKey, provider: item.provider, board: item.board };
     if (answer.kind !== 'name') {
-      this.add(answer.kind === 'mixed' ? { mixed: 1 } : { unnamed: 1 });
       const names = answer.kind === 'mixed' ? answer.names.slice(0, 5) : [];
+      const none = { name: null, namesake: null, rows: 0, bytes: 0 };
+      saveAnswer(this.db, { ...stored, ...none, kind: answer.kind }, this.now());
       this.deps.log({ ...base, mode, names }, `board-name-${answer.kind}`);
       return;
     }
     const namesake = namesakeOf(this.db, item.companyKey, answer.name);
     const weight = renameWeight(this.db, item);
     if (mode === 'on') this.deps.rename(item.companyKey, answer.name);
-    this.add({ named: 1, namesakes: namesake ? 1 : 0, ...weight });
+    saveAnswer(
+      this.db,
+      { ...stored, kind: 'name', name: answer.name, namesake, ...weight },
+      this.now(),
+    );
     this.deps.log({ ...base, mode, to: answer.name, namesake, ...weight }, 'board-name');
   }
 
   private async one(item: NameCandidate): Promise<void> {
     try {
       this.record(item, await lookupBoardName(item, this.deps));
-      this.settled.add(item.companyKey);
     } catch (error: unknown) {
-      // A FreeHire refusal (429, quota) stops Paycor for an hour.
-      if (item.provider === 'paycor') this.paycorUntil = this.now() + PAYCOR_PAUSE_MS;
-      this.add({ failed: 1 });
+      // A refusal (429, 403, quota) or a broken answer stops that platform for an hour.
+      this.pausedUntil.set(item.provider, this.now() + PLATFORM_PAUSE_MS);
+      this.failed += 1;
       const reason = error instanceof Error ? error.message : 'unknown';
       this.deps.log({ companyKey: item.companyKey, reason }, 'board-name-failed');
     }
@@ -150,7 +153,9 @@ export class BoardNameJob {
     try {
       this.refill();
       const done = await this.turn();
-      return done > 0 ? { ...this.totals, left: this.queue.length } : undefined;
+      return done > 0
+        ? { ...answerTotals(this.db), failed: this.failed, left: this.queue.length }
+        : undefined;
     } finally {
       this.running = false;
     }

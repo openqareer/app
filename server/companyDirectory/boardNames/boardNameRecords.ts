@@ -71,7 +71,7 @@ export interface RenameWeight {
 export function renameWeight(db: DatabaseSync, candidate: NameCandidate): RenameWeight {
   const row = db
     .prepare(
-      `SELECT count(*) AS n, coalesce(sum(length(CAST(p.payload AS BLOB))), 0) AS bytes
+      `SELECT count(*) AS n, coalesce(sum(octet_length(payload)), 0) AS bytes
          FROM vacancy_pool_index i INDEXED BY vacancy_pool_index_source
          JOIN vacancy_pool p ON p.id = i.id
         WHERE i.expired = 0 AND i.source_id = ?`,

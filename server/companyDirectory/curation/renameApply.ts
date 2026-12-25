@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { UnifiedVacancy } from '../../domain/unifiedVacancy';
+import { poolPayload, registerPoolText } from '../../vacancies/poolText';
 import { searchTextOf } from '../../vacancies/vacancyPoolQuery';
 import { isCodeOfOneSource } from '../boardNameCode';
 
@@ -74,14 +75,24 @@ export function ownSources(db: DatabaseSync, companyKey: string): string[] {
   ];
 }
 
+/**
+ * B969: a rename from a board code to a name, or back (the rollback). Either way the job may only
+ * touch what was collected from the company's own sources.
+ */
+function isCodeRename(job: JobRow, sources: readonly string[]): boolean {
+  return isCodeOfOneSource(job.old_name, sources) || isCodeOfOneSource(job.new_name, sources);
+}
+
 /** B969: a number is also a zip or a salary, so its search text is built anew, not replaced. */
 function searchTextWriter(
   db: DatabaseSync,
   job: JobRow,
   sources: readonly string[],
 ): (id: string) => void {
-  if (isCodeOfOneSource(job.old_name, sources)) {
-    const read = db.prepare('SELECT payload FROM vacancy_pool WHERE id = ?');
+  if (isCodeRename(job, sources)) {
+    // The description may be packed apart (B878): read the whole record.
+    registerPoolText(db);
+    const read = db.prepare(`SELECT ${poolPayload()} AS payload FROM vacancy_pool WHERE id = ?`);
     const write = db.prepare('UPDATE vacancy_pool_index SET search_text = ? WHERE id = ?');
     return (id) => {
       const row = read.get(id) as { payload: string };
@@ -195,8 +206,9 @@ interface ClusterHit {
 }
 
 /**
- * B969: a board number is no name — «21843» may be a board of another platform too. Such a job
- * touches only the clusters collected from its company's own sources.
+ * B969: a board number is no name — «21843» may be a board of another platform too, and on the
+ * rollback another company may carry the very name given. Such a job touches only the clusters
+ * collected from its company's own sources.
  */
 function ownClusterRule(db: DatabaseSync): (json: string) => (job: JobRow) => boolean {
   const known = new Map<string, readonly string[]>();
@@ -209,7 +221,7 @@ function ownClusterRule(db: DatabaseSync): (json: string) => (job: JobRow) => bo
     const ids = clusterSourceIds(json);
     return (job) => {
       const own = sourcesOf(job.company_key);
-      return !isCodeOfOneSource(job.old_name, own) || own.some((id) => ids.has(id));
+      return !isCodeRename(job, own) || own.some((id) => ids.has(id));
     };
   };
 }
