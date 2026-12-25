@@ -302,6 +302,7 @@ function saveResumeImportDraft(
     previous,
     draft,
     input.writtenByCandidate ? 'candidate' : 'import',
+    'import',
   );
   dependencies.candidateMediaRepository.pruneUnreferenced(
     candidateId,
