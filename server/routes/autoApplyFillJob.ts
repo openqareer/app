@@ -14,14 +14,17 @@ import { platformStopOf } from '../candidate/autoApplyStops';
 import { SqliteCandidateAutomationRepository } from '../candidate/sqliteCandidateAutomationRepository';
 import { SqliteHhSessionRepository } from '../candidate/sqliteHhSessionRepository';
 import { SqliteQuestionnaireRepository } from '../candidate/sqliteQuestionnaireRepository';
-import { mayHaveSent } from '../domain/autoApply';
+import { autoApplyMinimumFit, mayHaveSent } from '../domain/autoApply';
+import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import { foreignSites, hasLetterContacts, letterSites } from '../domain/letterProfile';
 import type { MatchedVacancyItem } from '../vacancies/multiSourceVacancyEngine';
-import { candidateRoleFunctionCodes } from '../vacancies/titleParse/candidateRoleFunctions';
-import { evaluateTitleRole } from '../vacancies/vacancyMatcher';
+import { resolveRowVacancyCluster } from '../vacancies/poolVacancyCluster';
+import type { CandidateAutomationRules } from '../domain/candidateAutomation';
 import { ensureSavedApplication } from './automationSavedApplication';
 import { hasMaxPlan, siteFormOf } from './autoApplyPorts';
+import { closedRecords, createPlaceCheck, isRecordAt, isTargetRole, recordIdsOf, rowIdOf, suitableRecords } from './autoApplyRecord';
 import { hasAutoApplyResume, prepareAutoApplyResume } from './autoApplyResume';
+import { readCampaign } from './campaignContext';
 import { readB640PoolRows } from './b640MatchedVacancyRoutes';
 import { readB640ListContext } from './b640VacancyContext';
 import type { RouteDeps } from './deps';
@@ -44,9 +47,6 @@ const SOURCES: Readonly<Record<AutoApplyPlatform, string>> = {
   site: 'сайт компании',
 };
 
-const isTargetRole = (title: string, roles: readonly string[]): boolean =>
-  evaluateTitleRole(title, roles, candidateRoleFunctionCodes(roles)) === 'target';
-
 interface Route {
   readonly platform: AutoApplyPlatform;
   readonly url: string;
@@ -56,7 +56,7 @@ interface Route {
  * Куда откликаться на вакансию: hh.ru, если она там есть, форма работодателя на узнанной площадке,
  * иначе LinkedIn, если вакансия только там.
  */
-function routeOf(cluster: MatchedVacancyItem['cluster'], platforms: readonly AutoApplyPlatform[]): Route | null {
+function routeOf(cluster: Pick<MatchedVacancyItem['cluster'], 'sources' | 'primaryUrl'>, platforms: readonly AutoApplyPlatform[]): Route | null {
   const { hh, url } = preferredApplySource(cluster);
   if (hh && platforms.includes('hh') && hhVacancyIdFromUrl(url) !== null) return { platform: 'hh', url };
   if (!hh && platforms.includes('site') && knownAtsAddress(url)) return { platform: 'site', url };
@@ -69,22 +69,53 @@ function routeOf(cluster: MatchedVacancyItem['cluster'], platforms: readonly Aut
   return linkedin && !elsewhere ? { platform: 'linkedin', url: linkedin } : null;
 }
 
-/** Строка подборки, на которую приложение откликается само по этому правилу; иначе `null`. */
+/** Записи карточки, на которые можно откликнуться, по местам; `null` — запись одна. */
+type RecordGroups = readonly (readonly UnifiedVacancy[])[] | null;
+
+/** Первое подходящее место, где откликнуться можно, и запись, на которую ведёт ссылка. */
+function recordRoute(
+  cluster: MatchedVacancyItem['cluster'],
+  groups: NonNullable<RecordGroups>,
+  platforms: readonly AutoApplyPlatform[],
+): (Route & { readonly record: UnifiedVacancy }) | null {
+  for (const records of groups) {
+    const primary = records.find(({ url }) => url === cluster.primaryUrl) ?? records[0]!;
+    const route = routeOf({ primaryUrl: primary.url, sources: records.map(({ provenance }) => provenance) }, platforms);
+    const record = route && records.find((one) => isRecordAt(one, route.url));
+    if (route && record) return { ...route, record };
+  }
+  return null;
+}
+
+/** Условия, которые не сошлись; город и формат карточки не в счёт, когда записи сверены по одной. */
+function hasBlocks({ fitView }: MatchedVacancyItem['explanation'], groups: RecordGroups): boolean {
+  const blocks = fitView?.result?.conditionBlocks ?? [];
+  return blocks.some(({ requirementId }) => groups === null || !requirementId.startsWith('geo:'));
+}
+
+/**
+ * Строка подборки, на которую приложение откликается само по этому правилу; иначе `null`. У карточки
+ * с несколькими записями отклик, письмо и резюме берутся по той записи, на которую ведёт ссылка.
+ */
 export function autoApplyVacancyOf(
   item: MatchedVacancyItem,
   roles: readonly string[],
   platforms: readonly AutoApplyPlatform[] = ['hh'],
+  readGroups: () => RecordGroups = () => null,
 ): AutoApplyVacancy | null {
   const { cluster, explanation } = item;
-  const route = routeOf(cluster, platforms);
-  if (!route) return null;
   if (explanation.roleMatch !== 'target' || !isTargetRole(cluster.canonicalTitle, roles)) return null;
+  const groups = readGroups();
   // Город, формат или занятость не подходят: такой отклик кандидат сам бы не отправил.
-  if (explanation.fitView?.result?.conditionBlocks?.length) return null;
+  if (hasBlocks(explanation, groups)) return null;
+  const found = groups && recordRoute(cluster, groups, platforms);
+  const route = groups ? found : routeOf(cluster, platforms);
+  if (!route) return null;
   return {
     platform: route.platform,
-    clusterId: cluster.id,
-    title: cluster.canonicalTitle,
+    clusterId: found ? rowIdOf(found.record) : cluster.id,
+    ...(found ? { cardIds: [cluster.id, ...recordIdsOf(cluster).map((id) => rowIdOf({ id }))] } : {}),
+    title: found?.record.title ?? cluster.canonicalTitle,
     company: cluster.canonicalCompany,
     targetUrl: route.url,
     fit: vacancyFitPercent(explanation.fitView),
@@ -174,7 +205,8 @@ function saveCard(
   candidateId: string,
   { clusterId, platform, targetUrl }: AutoApplyVacancy,
 ): string | null {
-  const cluster = deps.multiSourceEngine.getActiveCluster(clusterId);
+  // Карточка отклика — та запись, на которую он уходит, а не главный город склейки.
+  const cluster = resolveRowVacancyCluster(deps.multiSourceEngine, clusterId);
   return cluster ? ensureSavedApplication(deps, app.log, candidateId, { cluster, source: SOURCES[platform], url: targetUrl }) : null;
 }
 
@@ -204,6 +236,28 @@ async function safeLetter(
   return letter && goesAlone(deps, candidateId, clusterId, letter) ? letter : null;
 }
 
+async function readVacancies(
+  app: Pick<FastifyInstance, 'log'>,
+  deps: RouteDeps,
+  candidateId: string,
+  { roles, minimumMatchPercent }: CandidateAutomationRules,
+  platforms: readonly AutoApplyPlatform[],
+): Promise<readonly AutoApplyVacancy[]> {
+  const rows = (await readB640PoolRows(deps, app, candidateId, readB640ListContext(deps, candidateId), {})) ?? [];
+  const minimum = autoApplyMinimumFit(minimumMatchPercent);
+  const choice = {
+    roles,
+    suits: createPlaceCheck(deps, candidateId),
+    closed: closedRecords(deps),
+    wished: readCampaign(deps.candidateStore, candidateId).careerGeography?.labels,
+  };
+  return rows.flatMap((item) => {
+    // Записи читаются только у карточек, которые проходят по проценту.
+    if ((vacancyFitPercent(item.explanation.fitView) ?? -1) < minimum) return [];
+    return autoApplyVacancyOf(item, roles, platforms, () => suitableRecords(deps, item.cluster, choice)) ?? [];
+  });
+}
+
 export function createAutoApplyFillPorts(
   app: Pick<FastifyInstance, 'log'>,
   deps: ResumeEditDeps,
@@ -211,23 +265,19 @@ export function createAutoApplyFillPorts(
   writeLetter: AutoApplyLetterWriter,
 ): AutoApplyFillPorts {
   const retries = new LetterRetries();
-  const vacancies: AutoApplyFillPorts['vacancies'] = async (candidateId, { roles }, platforms) => {
-    const rows = await readB640PoolRows(deps, app, candidateId, readB640ListContext(deps, candidateId), {});
-    return (rows ?? []).flatMap((item) => autoApplyVacancyOf(item, roles, platforms) ?? []);
-  };
   return {
     repository,
     isAllowed: async (candidateId) =>
       hasAutoApplyMandate(deps.capabilityConsentStore, candidateId) && (await hasMaxPlan(deps, candidateId)),
     isReady: (candidateId, platform) => isPlatformReady({ deps, hh }, candidateId, platform),
-    vacancies,
+    vacancies: (candidateId, rules, platforms) => readVacancies(app, deps, candidateId, rules, platforms),
     fitsRoles: ({ payload }, roles) => isTargetRole(payload.title, roles),
     applications: (candidateId) => deps.candidateStore.listApplications(candidateId),
-    isTaken: (candidateId, { clusterId, title, targetUrl }) => {
+    isTaken: (candidateId, { clusterId, cardIds = [clusterId], title, targetUrl }) => {
       const vacancyId = hhVacancyIdFromUrl(targetUrl);
       return (
         retries.waits(candidateId, clusterId) ||
-        deps.candidateStore.listApplications(candidateId).some((card) => card.clusterId === clusterId) ||
+        deps.candidateStore.listApplications(candidateId).some((card) => card.clusterId !== null && cardIds.includes(card.clusterId)) ||
         deps.candidateStore.findSentApplication(candidateId, { clusterId, title, urls: [targetUrl] }) !== null ||
         (vacancyId !== null && hh.attemptsFor(candidateId, vacancyId).some(mayHaveSent))
       );

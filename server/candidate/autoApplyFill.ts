@@ -24,6 +24,8 @@ const JOURNAL_LIMIT = 5_000;
 export interface AutoApplyVacancy {
   readonly platform: AutoApplyPlatform;
   readonly clusterId: string;
+  /** Все записи этой карточки: отклик или черновик на любую из них занимает вакансию. */
+  readonly cardIds?: readonly string[];
   readonly title: string;
   readonly company: string;
   readonly targetUrl: string;

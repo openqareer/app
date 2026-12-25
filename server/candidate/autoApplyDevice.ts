@@ -83,6 +83,8 @@ export interface AutoApplyPorts extends AutoApplyLanePorts {
   readonly vacancyUrls?: (item: CandidateAutomationQueueItem) => readonly string[];
   /** Вакансия открыта и по этому адресу по-прежнему она. */
   readonly isOpenVacancy: (item: CandidateAutomationQueueItem) => boolean;
+  /** Код причины, когда запись по ссылке отклика закрыта, другая или в неподходящем месте. */
+  readonly recordProblem?: (item: CandidateAutomationQueueItem) => string | null;
   /** То, на чём стоит письмо, в профиле и вакансии по-прежнему есть. */
   readonly isLetterTrue?: (item: CandidateAutomationQueueItem) => boolean;
   /** Строк, которые кандидат убрал из профиля или исправил, в резюме отклика нет. */
@@ -181,6 +183,11 @@ class QueueDevice implements AutoApplyDevice {
     const lane = this.lanes[platform];
     const stop = this.laneStop(candidateId, platform, moment.now);
     if (stop) return { kind: 'hold', ...stop };
+    const problem = this.ports.recordProblem?.(item);
+    if (problem) {
+      this.ports.repository.transitionQueueItem(candidateId, item.id, 'remove', moment.now.toISOString(), undefined, problem);
+      return null;
+    }
     const check = this.isGone(candidateId, item, moment.sentKeys) ? 'drop' : lane.check(candidateId, item, moment.now);
     if (check === 'drop') {
       this.ports.repository.transitionQueueItem(candidateId, item.id, 'remove', moment.now.toISOString());
@@ -242,7 +249,8 @@ class QueueDevice implements AutoApplyDevice {
       this.isResumeTrue(item, this.ports.actions.getReceipt(candidateId, item.id)?.executedAt) &&
       !this.isTwinSent(candidateId, item, this.sentKeys(candidateId)) &&
       this.isCurrent(candidateId, this.ports.repository.getSettings(candidateId), item) &&
-      this.ports.isOpenVacancy(item)
+      this.ports.isOpenVacancy(item) &&
+      !this.ports.recordProblem?.(item)
     );
   }
 
