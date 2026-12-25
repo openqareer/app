@@ -880,7 +880,6 @@
 "Для автоматической отправки нужно отдельное согласие.":["L’envoi automatique nécessite un consentement distinct."],\
 "Для включения нужны три согласия из окна.":["Pour activer cette option, donnez les trois consentements."],\
 "Для отправки нужно действующее согласие.":["L’envoi nécessite votre consentement actuel."],\
-"Для этой записи действие недоступно.":["Cette action n’est pas disponible pour cet élément."],\
 "Запись очереди уже изменилась.":["Cet élément de la file a déjà changé."],\
 "Не удалось обновить очередь. Попробуйте позже.":["Impossible de mettre à jour la file. Réessayez plus tard."],\
 "Неизвестное согласие.":["Consentement inconnu."],\
@@ -897,7 +896,6 @@
 "Проверьте фильтр очереди.":["Vérifiez le filtre de la file."],\
 "Публикацию в LinkedIn подтверждает и запускает кандидат (PRB-003).":["Vous confirmez et lancez vous-même la publication sur LinkedIn."],\
 "Сначала включите режим и сохраните согласия.":["Activez d’abord le mode et enregistrez vos consentements."],\
-"Сначала подготовьте письмо.":["Préparez d’abord la lettre."],\
 "Сузьте фильтр очереди до 500 записей.":["Réduisez le filtre de la file à 500 éléments."],\
 "Укажите название компании.":["Saisissez le nom de l’entreprise."],\
 "Это письмо уже нельзя изменить из очереди.":["Cette lettre ne peut plus être modifiée dans la file."],\
@@ -1193,6 +1191,9 @@
 "Правки не найдены.":["Modifications introuvables."],\
 "Проверьте текст правок.":["Vérifiez le texte des modifications."],\
 "Эти правки уже изменились. Обновите беседу.":["Ces modifications ont déjà changé. Actualisez la conversation."],\
+"Для этой записи действие недоступно.":["Cette action n’est pas disponible pour cet élément."],\
+"Сначала одобрите резюме":["Validez d’abord le CV"],\
+"Сначала подготовьте письмо.":["Préparez d’abord la lettre."],\
 "Слишком много запросов. Повторите действие позже.":["Trop de requêtes. Réessayez plus tard."],\
 "Слишком много запросов. Повторите действие через {minutes, plural, one {# минуту} few {# минуты} many {# минут} other {# минут}}.":["Trop de requêtes. Réessayez dans ",["minutes","plural",{"one":["#"," minute"],"other":["#"," minutes"]}],"."],\
 "Вакансия не найдена в серверном пуле.":["Offre introuvable dans le pool du serveur."],\
@@ -2657,7 +2658,6 @@
 "Письмо для отклика":["Lettre de candidature"],\
 "Письмо скопировано. {next} и отметьте здесь":["Lettre copiée. ",["next"],", puis marquez-la ici"],\
 "Сначала одобрите письмо":["Validez d’abord la lettre"],\
-"Сначала одобрите резюме":["Validez d’abord le CV"],\
 "Текст скопирован":["Texte copié"],\
 "Я откликнулся":["J’ai postulé"],\
 "Вакансия скрыта":["Offre masquée"],\
@@ -4999,6 +4999,9 @@
 "Ответ не сохранился. Повторите.":["Votre réponse n’a pas été enregistrée. Réessayez."],\
 "Спасибо, ответ записан":["Merci, votre réponse est enregistrée"],\
 "Считаем отклики: {sent} отправлено, {rejected} с отказом":["Candidatures comptées : ",["sent"]," envoyées, ",["rejected"]," refusées"],\
+"Не получилось открыть резюме.":["Impossible d’ouvrir le CV."],\
+"Отправлено:":["Envoyé :"],\
+"резюме":["CV"],\
 "По дате отклика":["Par date de candidature"],\
 "По компании":["Par entreprise"],\
 "По сроку действия":["Par échéance"],\

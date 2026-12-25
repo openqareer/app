@@ -3532,10 +3532,6 @@ msgid "Для отправки нужно действующее согласи�
 msgstr "L’envoi nécessite votre consentement actuel."
 
 #. js-lingui-explicit-id
-msgid "Для этой записи действие недоступно."
-msgstr "Cette action n’est pas disponible pour cet élément."
-
-#. js-lingui-explicit-id
 msgid "Запись очереди уже изменилась."
 msgstr "Cet élément de la file a déjà changé."
 
@@ -3598,10 +3594,6 @@ msgstr "Vous confirmez et lancez vous-même la publication sur LinkedIn."
 #. js-lingui-explicit-id
 msgid "Сначала включите режим и сохраните согласия."
 msgstr "Activez d’abord le mode et enregistrez vos consentements."
-
-#. js-lingui-explicit-id
-msgid "Сначала подготовьте письмо."
-msgstr "Préparez d’abord la lettre."
 
 #. js-lingui-explicit-id
 msgid "Сузьте фильтр очереди до 500 записей."
@@ -4782,6 +4774,18 @@ msgstr "Vérifiez le texte des modifications."
 #. js-lingui-explicit-id
 msgid "Эти правки уже изменились. Обновите беседу."
 msgstr "Ces modifications ont déjà changé. Actualisez la conversation."
+
+#. js-lingui-explicit-id
+msgid "Для этой записи действие недоступно."
+msgstr "Cette action n’est pas disponible pour cet élément."
+
+#. js-lingui-explicit-id
+msgid "Сначала одобрите резюме"
+msgstr "Validez d’abord le CV"
+
+#. js-lingui-explicit-id
+msgid "Сначала подготовьте письмо."
+msgstr "Préparez d’abord la lettre."
 
 #. js-lingui-explicit-id
 msgid "Слишком много запросов. Повторите действие позже."
@@ -10638,10 +10642,6 @@ msgstr "Lettre copiée. {next}, puis marquez-la ici"
 #. js-lingui-explicit-id
 msgid "Сначала одобрите письмо"
 msgstr "Validez d’abord la lettre"
-
-#. js-lingui-explicit-id
-msgid "Сначала одобрите резюме"
-msgstr "Validez d’abord le CV"
 
 #. js-lingui-explicit-id
 msgid "Текст скопирован"
@@ -20006,6 +20006,18 @@ msgstr "Merci, votre réponse est enregistrée"
 #. js-lingui-explicit-id
 msgid "Считаем отклики: {sent} отправлено, {rejected} с отказом"
 msgstr "Candidatures comptées : {sent} envoyées, {rejected} refusées"
+
+#. js-lingui-explicit-id
+msgid "Не получилось открыть резюме."
+msgstr "Impossible d’ouvrir le CV."
+
+#. js-lingui-explicit-id
+msgid "Отправлено:"
+msgstr "Envoyé :"
+
+#. js-lingui-explicit-id
+msgid "резюме"
+msgstr "CV"
 
 #. js-lingui-explicit-id
 msgid "По дате отклика"

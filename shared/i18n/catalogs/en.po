@@ -3532,10 +3532,6 @@ msgid "Для отправки нужно действующее согласи�
 msgstr "Sending needs your current consent."
 
 #. js-lingui-explicit-id
-msgid "Для этой записи действие недоступно."
-msgstr "This action isn’t available for this item."
-
-#. js-lingui-explicit-id
 msgid "Запись очереди уже изменилась."
 msgstr "This queue item has already changed."
 
@@ -3598,10 +3594,6 @@ msgstr "You confirm and start LinkedIn publishing yourself."
 #. js-lingui-explicit-id
 msgid "Сначала включите режим и сохраните согласия."
 msgstr "Turn on the mode and save your consents first."
-
-#. js-lingui-explicit-id
-msgid "Сначала подготовьте письмо."
-msgstr "Prepare the letter first."
 
 #. js-lingui-explicit-id
 msgid "Сузьте фильтр очереди до 500 записей."
@@ -4782,6 +4774,18 @@ msgstr "Check the text of the edits."
 #. js-lingui-explicit-id
 msgid "Эти правки уже изменились. Обновите беседу."
 msgstr "These edits have already changed. Refresh the conversation."
+
+#. js-lingui-explicit-id
+msgid "Для этой записи действие недоступно."
+msgstr "This action isn’t available for this item."
+
+#. js-lingui-explicit-id
+msgid "Сначала одобрите резюме"
+msgstr "Approve the resume first"
+
+#. js-lingui-explicit-id
+msgid "Сначала подготовьте письмо."
+msgstr "Prepare the letter first."
 
 #. js-lingui-explicit-id
 msgid "Слишком много запросов. Повторите действие позже."
@@ -10638,10 +10642,6 @@ msgstr "Letter copied. {next}, then mark it here"
 #. js-lingui-explicit-id
 msgid "Сначала одобрите письмо"
 msgstr "Approve the letter first"
-
-#. js-lingui-explicit-id
-msgid "Сначала одобрите резюме"
-msgstr "Approve the resume first"
 
 #. js-lingui-explicit-id
 msgid "Текст скопирован"
@@ -20006,6 +20006,18 @@ msgstr "Thanks, your answer is saved"
 #. js-lingui-explicit-id
 msgid "Считаем отклики: {sent} отправлено, {rejected} с отказом"
 msgstr "Applications counted: {sent} sent, {rejected} rejected"
+
+#. js-lingui-explicit-id
+msgid "Не получилось открыть резюме."
+msgstr "Couldn't open the résumé."
+
+#. js-lingui-explicit-id
+msgid "Отправлено:"
+msgstr "Sent:"
+
+#. js-lingui-explicit-id
+msgid "резюме"
+msgstr "résumé"
 
 #. js-lingui-explicit-id
 msgid "По дате отклика"

@@ -3532,10 +3532,6 @@ msgid "Для отправки нужно действующее согласи�
 msgstr "Zum Senden brauchen wir Ihre aktuelle Einwilligung."
 
 #. js-lingui-explicit-id
-msgid "Для этой записи действие недоступно."
-msgstr "Diese Aktion ist für diesen Eintrag nicht verfügbar."
-
-#. js-lingui-explicit-id
 msgid "Запись очереди уже изменилась."
 msgstr "Dieser Eintrag in der Warteschlange hat sich bereits geändert."
 
@@ -3598,10 +3594,6 @@ msgstr "Sie bestätigen und starten die Veröffentlichung auf LinkedIn selbst."
 #. js-lingui-explicit-id
 msgid "Сначала включите режим и сохраните согласия."
 msgstr "Schalten Sie zuerst den Modus ein und speichern Sie Ihre Einwilligungen."
-
-#. js-lingui-explicit-id
-msgid "Сначала подготовьте письмо."
-msgstr "Bereiten Sie zuerst das Anschreiben vor."
 
 #. js-lingui-explicit-id
 msgid "Сузьте фильтр очереди до 500 записей."
@@ -4782,6 +4774,18 @@ msgstr "Prüfen Sie den Text der Änderungen."
 #. js-lingui-explicit-id
 msgid "Эти правки уже изменились. Обновите беседу."
 msgstr "Diese Änderungen sind nicht mehr aktuell. Aktualisieren Sie das Gespräch."
+
+#. js-lingui-explicit-id
+msgid "Для этой записи действие недоступно."
+msgstr "Diese Aktion ist für diesen Eintrag nicht verfügbar."
+
+#. js-lingui-explicit-id
+msgid "Сначала одобрите резюме"
+msgstr "Geben Sie zuerst den Lebenslauf frei"
+
+#. js-lingui-explicit-id
+msgid "Сначала подготовьте письмо."
+msgstr "Bereiten Sie zuerst das Anschreiben vor."
 
 #. js-lingui-explicit-id
 msgid "Слишком много запросов. Повторите действие позже."
@@ -10638,10 +10642,6 @@ msgstr "Anschreiben kopiert. {next}, dann hier markieren"
 #. js-lingui-explicit-id
 msgid "Сначала одобрите письмо"
 msgstr "Geben Sie zuerst das Anschreiben frei"
-
-#. js-lingui-explicit-id
-msgid "Сначала одобрите резюме"
-msgstr "Geben Sie zuerst den Lebenslauf frei"
 
 #. js-lingui-explicit-id
 msgid "Текст скопирован"
@@ -20006,6 +20006,18 @@ msgstr "Danke, Ihre Antwort ist gespeichert"
 #. js-lingui-explicit-id
 msgid "Считаем отклики: {sent} отправлено, {rejected} с отказом"
 msgstr "Gezählte Bewerbungen: {sent} gesendet, {rejected} mit Absage"
+
+#. js-lingui-explicit-id
+msgid "Не получилось открыть резюме."
+msgstr "Der Lebenslauf konnte nicht geöffnet werden."
+
+#. js-lingui-explicit-id
+msgid "Отправлено:"
+msgstr "Gesendet:"
+
+#. js-lingui-explicit-id
+msgid "резюме"
+msgstr "Lebenslauf"
 
 #. js-lingui-explicit-id
 msgid "По дате отклика"

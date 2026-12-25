@@ -880,7 +880,6 @@
 "Для автоматической отправки нужно отдельное согласие.":["Automatic sending needs a separate consent."],\
 "Для включения нужны три согласия из окна.":["To turn this on, give all three consents."],\
 "Для отправки нужно действующее согласие.":["Sending needs your current consent."],\
-"Для этой записи действие недоступно.":["This action isn’t available for this item."],\
 "Запись очереди уже изменилась.":["This queue item has already changed."],\
 "Не удалось обновить очередь. Попробуйте позже.":["Couldn’t update the queue. Try again later."],\
 "Неизвестное согласие.":["Unknown consent."],\
@@ -897,7 +896,6 @@
 "Проверьте фильтр очереди.":["Check the queue filter."],\
 "Публикацию в LinkedIn подтверждает и запускает кандидат (PRB-003).":["You confirm and start LinkedIn publishing yourself."],\
 "Сначала включите режим и сохраните согласия.":["Turn on the mode and save your consents first."],\
-"Сначала подготовьте письмо.":["Prepare the letter first."],\
 "Сузьте фильтр очереди до 500 записей.":["Narrow the queue filter to 500 items."],\
 "Укажите название компании.":["Enter the company name."],\
 "Это письмо уже нельзя изменить из очереди.":["This letter can no longer be edited in the queue."],\
@@ -1193,6 +1191,9 @@
 "Правки не найдены.":["Edits not found."],\
 "Проверьте текст правок.":["Check the text of the edits."],\
 "Эти правки уже изменились. Обновите беседу.":["These edits have already changed. Refresh the conversation."],\
+"Для этой записи действие недоступно.":["This action isn’t available for this item."],\
+"Сначала одобрите резюме":["Approve the resume first"],\
+"Сначала подготовьте письмо.":["Prepare the letter first."],\
 "Слишком много запросов. Повторите действие позже.":["Too many requests. Try again later."],\
 "Слишком много запросов. Повторите действие через {minutes, plural, one {# минуту} few {# минуты} many {# минут} other {# минут}}.":["Too many requests. Try again in ",["minutes","plural",{"one":["#"," minute"],"other":["#"," minutes"]}],"."],\
 "Вакансия не найдена в серверном пуле.":["Job not found in the server pool."],\
@@ -2657,7 +2658,6 @@
 "Письмо для отклика":["Application letter"],\
 "Письмо скопировано. {next} и отметьте здесь":["Letter copied. ",["next"],", then mark it here"],\
 "Сначала одобрите письмо":["Approve the letter first"],\
-"Сначала одобрите резюме":["Approve the resume first"],\
 "Текст скопирован":["Text copied"],\
 "Я откликнулся":["I’ve applied"],\
 "Вакансия скрыта":["Job hidden"],\
@@ -4999,6 +4999,9 @@
 "Ответ не сохранился. Повторите.":["Your answer wasn’t saved. Try again."],\
 "Спасибо, ответ записан":["Thanks, your answer is saved"],\
 "Считаем отклики: {sent} отправлено, {rejected} с отказом":["Applications counted: ",["sent"]," sent, ",["rejected"]," rejected"],\
+"Не получилось открыть резюме.":["Couldn\'t open the résumé."],\
+"Отправлено:":["Sent:"],\
+"резюме":["résumé"],\
 "По дате отклика":["By application date"],\
 "По компании":["By company"],\
 "По сроку действия":["By due date"],\
