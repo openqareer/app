@@ -8,7 +8,9 @@ import {
   missingAchievementKinds,
   type AchievementGroup,
 } from './achievementsModel';
-import { aboutLines, languageRow, recordRows, type LanguageRow, type RecordRow } from './profileModel';
+import { languageRow, recordRows, type LanguageRow, type RecordRow } from './profileModel';
+import { AboutEdit } from './AboutEdit';
+import { ProjectsBlock } from './ProjectsBlock';
 import { LanguageList, ProfileSection, RecordList, SkillChips } from './ProfileSections';
 
 /** Пустой раздел: «Не указано» и «Добавить» вместо пропуска раздела (B645 s01). */
@@ -94,15 +96,9 @@ export function ProfileLists({ draft, compact = false }: ListsProps) {
     .filter((row): row is LanguageRow => row !== null);
   return (
     <>
-      {about ? (
-        <ProfileSection id="sec-about" title={t('О себе')} open={!compact}>
-          {aboutLines(about).map((line, index) => (
-            <p className="prec-about" key={`${index}:${line}`}>
-              {line}
-            </p>
-          ))}
-        </ProfileSection>
-      ) : null}
+      <ProfileSection id="sec-about" title={t('О себе')} open={!compact}>
+        <AboutEdit about={about} list />
+      </ProfileSection>
       <RecordSection id="sec-education" title={t('Образование')} rows={rows.education} />
       <RecordSection id="sec-courses" title={t('Курсы и сертификаты')} rows={rows.courses} />
       {compact ? null : (
@@ -125,7 +121,13 @@ export function ProfileLists({ draft, compact = false }: ListsProps) {
           <LanguageList rows={languages} />
         </ProfileSection>
       ) : null}
-      <RecordSection id="sec-projects" title={t('Проекты')} rows={rows.projects} />
+      <ProfileSection
+        id="sec-projects"
+        title={t('Проекты')}
+        count={rows.projects.length > 0 ? String(rows.projects.length) : undefined}
+      >
+        <ProjectsBlock draft={draft} list />
+      </ProfileSection>
       <RecordSection id="sec-recs" title={t('Рекомендации')} rows={rows.recommendations} always />
       <GroupSection id="sec-awards" title={t('Награды и публикации')} groups={extras.awards} />
       <GroupSection id="sec-orgs" title={t('Организации и волонтёрство')} groups={extras.orgs} />

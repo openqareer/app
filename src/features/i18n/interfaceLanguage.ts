@@ -42,10 +42,7 @@ function rememberLanguage(language: CabinetLanguage): void {
 /** B874: меню в трее и индикатор записи пишет оболочка приложения, язык ей нужен тот же. */
 function tellShell(language: CabinetLanguage): void {
   if (!isTauriEnvironment()) return;
-  const shellLanguage = language === SOURCE_LANGUAGE ? 'ru' : 'en';
-  void invokeDesktopCommand('set_shell_language', { language: shellLanguage }).catch(
-    () => undefined,
-  );
+  void invokeDesktopCommand('set_shell_language', { language }).catch(() => undefined);
 }
 
 /**

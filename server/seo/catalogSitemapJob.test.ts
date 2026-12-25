@@ -5,12 +5,15 @@ import { CatalogRuSummaryStore } from './catalogRuSummaryStore';
 import { VACANCY_CATALOG_ENTRIES_TABLE, VACANCY_CLUSTERS_TABLE } from '../data/sqliteSchema';
 import { INDEXED_PLACE_MIN, INDEXED_PLACE_ROLE_MIN } from './catalogIndexing';
 import { readListingHistory } from './catalogListingHistory';
+import { MIN_LISTING_SIZE } from '../vacancies/vacancyCatalogFacets';
 import {
   SITEMAP_CARD_PORTION_DEFAULT,
   computeCatalogSitemaps,
+  computeSitemapListings,
   readCatalogSitemaps,
   sitemapCardPortion,
   writeCatalogSitemaps,
+  type ListingRow,
 } from './catalogSitemapJob';
 import {
   SITEMAP_FILE_URL_LIMIT,
@@ -262,6 +265,24 @@ describe('computeCatalogSitemaps', () => {
     expect(history.get('paris/')).toEqual({});
     // Never published (below MIN_LISTING_SIZE): its path never existed for crawlers.
     expect(history.has('oslo/')).toBe(false);
+  });
+
+  it('reads only published listings: 1.6 of 1.65 million were smaller and took 1.2 GB (B957)', () => {
+    const rows = [1, 2, MIN_LISTING_SIZE].flatMap((size) =>
+      Array.from({ length: size }, (_, index) => ({
+        id: `t${size}x${index}`,
+        place: `town-${size}`,
+      })),
+    );
+    let counts: readonly ListingRow[] = [];
+    const db = database(rows);
+
+    computeSitemapListings(db, NOW, db, undefined, (read) => (counts = read));
+
+    expect(counts.map(({ place, role, count }) => ({ place, role, count }))).toEqual([
+      { place: 'town-3', role: undefined, count: MIN_LISTING_SIZE },
+      { place: 'town-3', role: 'frontend-developer', count: MIN_LISTING_SIZE },
+    ]);
   });
 
   it('gives each listing the date of its freshest vacancy', () => {

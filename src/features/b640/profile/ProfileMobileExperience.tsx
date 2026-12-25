@@ -109,10 +109,18 @@ export function MobileSkills({ draft }: { readonly draft: ResumeDraft }) {
                 {name}
               </span>
             ))}
-            <button type="button" className="pf-m-chip is-more" onClick={() => setOpen(true)}>
-              {rest > 0 ? t('ещё {rest}', { rest }) : t('Изменить')}
-            </button>
+            {rest > 0 ? (
+              <button type="button" className="pf-m-chip is-more" onClick={() => setOpen(true)}>
+                {t('ещё {rest}', { rest })}
+              </button>
+            ) : null}
           </div>
+        )}
+        {open || names.length === 0 ? null : (
+          <button type="button" className="pf-m-link" onClick={() => setOpen(true)}>
+            <Icon name="edit" />
+            {t('Изменить навыки')}
+          </button>
         )}
       </div>
     </MobileGroup>

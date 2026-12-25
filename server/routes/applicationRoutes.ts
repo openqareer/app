@@ -1,3 +1,5 @@
+import type { SqliteApplicationChatRepository } from '../candidate/sqliteApplicationChatRepository';
+import type { EmployerChat } from '../domain/todayReplies';
 import { readTrackedApplications, withReminderRule } from './applicationReminders';
 import { t } from '../../shared/i18n/t';
 import { currentTodayDecision, isTodayActionDeferred } from '../../shared/todayDecision';
@@ -155,7 +157,13 @@ const restoreApplicationSchema = z.object({ expectedVersion: z.number().int().no
 const handleCreateApplication: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = await authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   const body = createApplicationSchema.parse(request.body);
   const clusterId = body.clusterId ?? null;
@@ -175,7 +183,13 @@ const handleCreateApplication: Handler = async (deps, request, reply) => {
 const handlePatchApplication: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = await authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   const applicationId = (request.params as { id: string }).id;
   const body = patchApplicationSchema.parse(request.body);
@@ -236,7 +250,13 @@ function recordApplicationNotifications(
 const handleRestoreApplication: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = await authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   const applicationId = (request.params as { id: string }).id;
   const body = restoreApplicationSchema.parse(request.body);
@@ -258,7 +278,13 @@ const recordEventSchema = z.object({
 const handleRecordApplicationEvent: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = await authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   const applicationId = (request.params as { id: string }).id;
   const body = recordEventSchema.parse(request.body);
@@ -268,7 +294,13 @@ const handleRecordApplicationEvent: Handler = async (deps, request, reply) => {
 
 const handleApplicationFunnel: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
-  const candidate = await authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   return { data: candidateStore.applicationFunnel(candidate.id), meta: { requestId: request.id } };
 };
@@ -277,7 +309,13 @@ const handleApplicationFunnel: Handler = async (deps, request, reply) => {
 const handleRecordVisit: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = await authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   const result = candidateStore.recordCandidateVisit(candidate.id, new Date().toISOString());
   return { data: { since: result.since }, meta: { requestId: request.id } };
@@ -329,7 +367,11 @@ interface TodaySelection {
 function todaySearch(candidateStore: RouteDeps['candidateStore'], candidateId: string) {
   const campaign = readCampaign(candidateStore, candidateId);
   const targetRoles = [...campaign.roles.value];
-  return { campaign, targetRoles, targetLevel: readTargetLevel(candidateStore, candidateId, targetRoles) };
+  return {
+    campaign,
+    targetRoles,
+    targetLevel: readTargetLevel(candidateStore, candidateId, targetRoles),
+  };
 }
 
 /**
@@ -492,6 +534,7 @@ async function readTodaySnapshot(
   request: FastifyRequest,
   candidateId: string,
   now: Date,
+  employerChats: readonly EmployerChat[],
 ) {
   const { candidateStore, titleParseStore } = deps;
   const since = candidateStore.getSinceLastVisit(candidateId);
@@ -513,6 +556,7 @@ async function readTodaySnapshot(
     closedApplicationIds: closedSavedApplicationIds(deps.multiSourceEngine, applications),
     pendingLinkedinPosts: pendingLinkedinPosts(deps, candidateId),
     contacts: contactNames(deps, candidateId, applications),
+    employerChats,
     changeEvents:
       since === null
         ? []
@@ -529,7 +573,8 @@ async function readTodaySnapshot(
     snapshot: {
       ...snapshot,
       vacanciesRefreshing: selection.refreshing,
-      teamSizeDecision: matched && todayTeamSizeDecision(deps, candidateId, applications, matched, now),
+      teamSizeDecision:
+        matched && todayTeamSizeDecision(deps, candidateId, applications, matched, now),
     },
     workspace: answeredWorkspace(candidateStore.getCandidateWorkspace(candidateId)),
   };
@@ -544,7 +589,8 @@ function todayTeamSizeDecision(
   now: Date,
 ) {
   const experience = deps.candidateStore.getSnapshot(candidateId).resume?.draft.experience ?? [];
-  if (!experience.some((entry) => entry.current && !entry.teamSize && !entry.teamSizeDeclined)) return undefined;
+  if (!experience.some((entry) => entry.current && !entry.teamSize && !entry.teamSizeDeclined))
+    return undefined;
   const summaries = new Map(
     matched.map((item) => [item.cluster.id, item.cluster.descriptionSummary]),
   );
@@ -573,25 +619,16 @@ function todayQueuePage(
   };
 }
 
-/**
- * `GET /today` (architecture.md §4, §57, §97; C55): дайджест дня. Подбор
- * читается тем же асинхронным путём, что и «Вакансии» (`readMatchedSnapshot`)
- * — очередь дня не зависит от того, заходил ли кандидат в «Вакансии» за
- * последние 90 с. Снимок общий на процесс (`matchedPoolContext.ts`), так что
- * повторное чтение в пределах TTL ничего не пересчитывает (B230 остаётся в
- * силе — считаем один раз на снимок, а не на каждый запрос).
- */
-const handleToday: Handler = async (deps, request, reply) => {
-  const { authService, candidateStore, config } = deps;
-  const candidate = await authenticateCandidate(request, reply, candidateStore, authService, config);
-  if (!candidate) return undefined;
-  const {
-    tz,
-    queueOffset,
-    queueRevision: requestedRevision,
-  } = todayQuerySchema.parse(request.query ?? {});
-  const now = new Date();
-  const { snapshot, workspace } = await readTodaySnapshot(deps, request, candidate.id, now);
+/** То, что «Сегодня» помнит о самом кандидате: выбор, отсрочка, скрытое, площадки. */
+function todayCandidateState(
+  deps: RouteDeps,
+  candidateId: string,
+  snapshot: ReturnType<typeof buildTodaySnapshot>,
+  workspace: Awaited<ReturnType<typeof readTodaySnapshot>>['workspace'],
+  tz: string,
+  now: Date,
+) {
+  const { candidateStore } = deps;
   const selection = currentTodayDecision(workspace?.todayDecisionSelection, now, tz);
   const todayDecisionSelection = snapshot.queue.some(
     (item) => item.applicationId === selection?.applicationId && item.kind === 'follow_up',
@@ -601,34 +638,72 @@ const handleToday: Handler = async (deps, request, reply) => {
   const todayActionDeferral = isTodayActionDeferred(workspace?.todayActionDeferral, now, tz)
     ? workspace?.todayActionDeferral
     : undefined;
-  const queuePage = todayQueuePage(snapshot.queue, queueOffset, requestedRevision);
-  if (!queuePage) {
-    return reply.code(409).send({
-      error: {
-        code: 'today_queue_changed',
-        message: t('Очередь изменилась. Обновите экран и попробуйте ещё раз.'),
-      },
-    });
-  }
   // B534: «Сегодня» знает, какие площадки подключены, без отдельного запроса каталога.
   const connectedSources = [
     ...new Set(
-      candidateStore.listNativeSourceConnections(candidate.id).map((item) => item.platform),
+      candidateStore.listNativeSourceConnections(candidateId).map((item) => item.platform),
     ),
   ];
   return {
-    data: {
-      ...snapshot,
-      ...queuePage,
-      todayDecisionSelection,
-      todayActionDeferral,
-      // Заготовка записи (мастер не пройден) тоже хранит скрытые карточки.
-      todayDismissed: candidateStore.getCandidateWorkspace(candidate.id)?.todayDismissed,
-      connectedSources,
-    },
-    meta: { requestId: request.id },
+    todayDecisionSelection,
+    todayActionDeferral,
+    // Заготовка записи (мастер не пройден) тоже хранит скрытые карточки.
+    todayDismissed: candidateStore.getCandidateWorkspace(candidateId)?.todayDismissed,
+    connectedSources,
   };
-};
+}
+
+/**
+ * `GET /today` (architecture.md §4, §57, §97; C55): дайджест дня. Подбор
+ * читается тем же асинхронным путём, что и «Вакансии» (`readMatchedSnapshot`)
+ * — очередь дня не зависит от того, заходил ли кандидат в «Вакансии» за
+ * последние 90 с. Снимок общий на процесс (`matchedPoolContext.ts`), так что
+ * повторное чтение в пределах TTL ничего не пересчитывает (B230 остаётся в
+ * силе — считаем один раз на снимок, а не на каждый запрос).
+ */
+const handleToday =
+  (chats: SqliteApplicationChatRepository): Handler =>
+  async (deps, request, reply) => {
+    const { authService, candidateStore, config } = deps;
+    const candidate = await authenticateCandidate(
+      request,
+      reply,
+      candidateStore,
+      authService,
+      config,
+    );
+    if (!candidate) return undefined;
+    const {
+      tz,
+      queueOffset,
+      queueRevision: requestedRevision,
+    } = todayQuerySchema.parse(request.query ?? {});
+    const now = new Date();
+    const { snapshot, workspace } = await readTodaySnapshot(
+      deps,
+      request,
+      candidate.id,
+      now,
+      chats.forToday(candidate.id),
+    );
+    const queuePage = todayQueuePage(snapshot.queue, queueOffset, requestedRevision);
+    if (!queuePage) {
+      return reply.code(409).send({
+        error: {
+          code: 'today_queue_changed',
+          message: t('Очередь изменилась. Обновите экран и попробуйте ещё раз.'),
+        },
+      });
+    }
+    return {
+      data: {
+        ...snapshot,
+        ...queuePage,
+        ...todayCandidateState(deps, candidate.id, snapshot, workspace, tz, now),
+      },
+      meta: { requestId: request.id },
+    };
+  };
 
 /** Подготовка и карьерные разделы вокруг отклика. */
 function registerPreparationRoutes(app: FastifyInstance, deps: RouteDeps): void {
@@ -681,8 +756,8 @@ export function registerApplicationRoutes(app: FastifyInstance, deps: RouteDeps)
   registerTodayChangesRoutes(app, deps);
   registerEmployerReadRoutes(app, deps);
   registerHhNegotiationRoutes(app, deps);
-  registerApplicationChatRoutes(app, deps);
-  app.get('/api/v1/candidate/today', withDeps(deps, handleToday));
+  const chats = registerApplicationChatRoutes(app, deps);
+  app.get('/api/v1/candidate/today', withDeps(deps, handleToday(chats)));
   registerApplicationMaterialsRoutes(app, deps);
   registerApplicationInterviewRoutes(app, deps);
   registerApplicationOfferRoutes(app, deps);

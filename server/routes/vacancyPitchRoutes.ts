@@ -46,6 +46,7 @@ import { SqliteLetterTextRepository } from '../candidate/sqliteLetterTextReposit
 import {
   keepReadyLetter,
   currentLetterResume,
+  finishedLetterText,
   readReadyLetter,
   readyLetterKey,
   type ReadyLetterDeps,
@@ -475,7 +476,7 @@ const queuedLetterWriter = (letters: ReadyLetterDeps): QueuedLetterWriter => asy
   // Показанное кандидату письмо очередь берёт как есть.
   const check = (await letterChecks(letters, candidateId))(vacancyId);
   const ready = readReadyLetter(letters, candidateId, readyLetterKey(vacancyId, {}), check) as ReturnType<typeof pitchData> | null;
-  if (ready) return { text: ready.emailPitch.body, pitch: ready };
+  if (ready) return { text: finishedLetterText(ready) ?? '', pitch: ready };
   const loaded = await deps.multiSourceEngine.loadVacancyDescription(pitchSourceId(vacancyId));
   const cluster = deps.multiSourceEngine.getActiveCluster(vacancyId);
   const poolVacancy = loaded.vacancy ?? deps.multiSourceEngine.getVacancy?.(pitchSourceId(vacancyId));
@@ -486,7 +487,8 @@ const queuedLetterWriter = (letters: ReadyLetterDeps): QueuedLetterWriter => asy
       poolVacancy?.fullDescription ?? poolVacancy?.description);
   const result = await writeVacancyPitch(deps, request, candidateId, {}, { ...vacancy, requiredSkills, title: vacancy.title });
   if (result.written.refused) return null;
-  return { text: result.pitch.emailPitch.body, pitch: pitchData(result, letterVacancyTexts(deps, vacancyId)) };
+  const pitch = pitchData(result, letterVacancyTexts(deps, vacancyId));
+  return { text: finishedLetterText(pitch) ?? '', pitch };
 };
 
 /** B922: письмо автоотклика остаётся на экране письма — кандидат одобряет ровно тот текст, что уйдёт. */
@@ -570,7 +572,7 @@ const handleGenerateVacancyPitch = async (deps: PitchDeps, request: FastifyReque
   const data = pitchData(result, letterVacancyTexts(deps, vacancyId));
   await retryOnSqliteBusy(() =>
     keepReadyLetter(deps, candidateId, readyLetterKey(vacancyId, body), data));
-  if (result.written.body && isQueueLetter(body)) deps.autoApplyLetters?.replaced(candidateId, vacancyId, result.written.body);
+  if (result.written.body && isQueueLetter(body)) deps.autoApplyLetters?.replaced(candidateId, vacancyId, finishedLetterText(data) ?? '');
   return { data, meta: { requestId: request.id } };
 };
 
@@ -641,7 +643,12 @@ const handleAttachLetterResume = async (deps: LetterDeps, request: FastifyReques
       ? attachShownVersion(deps, candidate.id, applicationId, cluster, parsed.data.versionId)
       : attachShownGeneral(deps, candidate.id, applicationId, cluster, parsed.data.digest);
   });
-  return resume ? { data: { resume: resumeForApp(resume) }, meta: { requestId: request.id } } : changedShownResume(reply, request);
+  if (!resume) return changedShownResume(reply, request);
+  // B955: отклик ждал только нового резюме, письмо к нему кандидат уже одобрил.
+  const source = letterFactSource(candidateStore.getSnapshot(candidate.id));
+  const letter = latestLetterApproval(deps, candidate.id, vacancyId, source);
+  if (letter) deps.autoApplyLetters?.resumeApproved(candidate.id, vacancyId, letter.body);
+  return { data: { resume: resumeForApp(resume) }, meta: { requestId: request.id } };
 };
 
 /** «Подготовить резюме»: повторяет снимок резюме под вакансию до одобрения, письмо не трогает. */
@@ -823,6 +830,6 @@ export function registerVacancyPitchRoutes(app: FastifyInstance, deps: RouteDeps
   app.put(
     '/api/v1/candidate/vacancies/:id/letter-resume',
     { config: { rateLimit: { max: 240, timeWindow: '1 hour' } } },
-    withDeps(editDeps, handleAttachLetterResume),
+    withDeps({ ...editDeps, autoApplyLetters }, handleAttachLetterResume),
   );
 }

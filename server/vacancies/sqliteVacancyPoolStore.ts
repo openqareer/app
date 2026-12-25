@@ -119,6 +119,7 @@ import {
   SELECTION_LIVENESS_TABLE,
 } from './selectionLiveness';
 import { markTextAbsent } from './textAbsent';
+import { ABSENT_QUEUE_TABLE, confirmsAbsence, queueAbsent, rememberControls } from './absentCards';
 import {
   HH_TEXT_PRIORITY_MAX_IDS,
   HH_TEXT_PRIORITY_TABLE,
@@ -182,7 +183,7 @@ import {
 import { MATCH_ORDER_SCHEMA } from './vacancyMatchIndex';
 import { OverCapTokens } from './overCapTokens';
 import { VacancyMatchReader, type MatchRowReader } from './vacancyMatchReader';
-import { matchPayload, matchRowMissing } from './matchRowTable';
+import { matchPayload, matchRowMissing, hasPoolRecord } from './matchRowTable';
 import { parseVacancy } from './parseVacancy';
 import { matchRowWriter } from './matchRowWriter';
 import { buildSemanticMatchQuery } from './semanticMatchQuery';
@@ -671,6 +672,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     this.database.exec(MATCH_ORDER_SCHEMA);
     this.database.exec(VACANCY_CLUSTER_INPUT_TABLE);
     this.database.exec(VACANCY_POOL_GONE_TABLE);
+    this.database.exec(ABSENT_QUEUE_TABLE);
     this.database.exec(FEED_RELISTED_TABLE);
     this.database.exec(VACANCY_CLUSTERS_TABLE);
     this.database.exec(VACANCY_CATALOG_ENTRIES_TABLE);
@@ -1100,6 +1102,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
           ${termFilter} ${exclusion}
         ORDER BY ${order} LIMIT ?
       ) SELECT ${matchPayload('s.id')} AS payload FROM selected s
+        WHERE ${hasPoolRecord('s.id')}
         ORDER BY ${preferRemote ? 's.remote_order DESC, ' : ''}s.published_ms DESC, s.id ASC`,
       params: [
         window.fromMs,
@@ -1152,6 +1155,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     this.noteHhTextRoleTarget(candidate.candidateId, functionCodes, levelFloorRank ?? null);
     const levelWindow = campaignLevelWindow(candidate.targetRoles, candidate.targetLevel);
     return buildSemanticMatchQuery({
+      requireRecord: true,
       functionCodes,
       levelRank: candidate.targetLevel ? LEVEL_RANK[candidate.targetLevel] : null,
       levelFloorRank,
@@ -1977,6 +1981,20 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     return rows;
   }
 
+  /** B911: кого из пропавших снимать сразу; спрашиваемые площадки ждут проверки в очереди. */
+  private absentToRemove(
+    sourceId: string,
+    rows: readonly { id: string; url: string | null }[],
+    readAt: string,
+  ): readonly { id: string; url: string | null }[] {
+    if (!confirmsAbsence(sourceId)) return rows;
+    let unasked = rows;
+    this.inTransaction(() => {
+      unasked = queueAbsent(this.database, sourceId, rows, readAt);
+    });
+    return unasked;
+  }
+
   /**
    * Замена среза порциями (PRB-043 срез 2). Сначала пишется новое чтение,
    * потом порциями снимается всё живое из этого источника, чего это чтение
@@ -1998,6 +2016,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
         WHERE p.source_id = ? AND p.rowid > ? AND p.expired_at IS NULL AND p.stored_at < ?
         ORDER BY p.rowid LIMIT ?`,
     );
+    this.inTransaction(() => rememberControls(this.database, sourceId, storedAt));
     let removed = 0;
     let cursor = 0;
     for (;;) {
@@ -2008,10 +2027,11 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       }>;
       if (rows.length === 0) break;
       cursor = rows[rows.length - 1].row;
-      logAbsentRemoved(sourceId, rows);
+      const gone = this.absentToRemove(sourceId, rows, storedAt);
+      logAbsentRemoved(sourceId, gone);
       removed += this.removeByIds(
         sourceId,
-        rows.map((row) => row.id),
+        gone.map((row) => row.id),
         tally,
       );
     }
@@ -2042,6 +2062,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
         WHERE p.source_id = ? AND p.rowid > ? AND p.expired_at IS NULL AND p.stored_at < ?
         ORDER BY p.rowid LIMIT ?`,
     );
+    this.inTransaction(() => rememberControls(this.database, sourceId, storedAt));
     let removed = 0;
     let cursor = 0;
     for (;;) {
@@ -2052,10 +2073,12 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       }>;
       if (rows.length === 0) break;
       cursor = rows[rows.length - 1].row;
-      logAbsentRemoved(sourceId, rows);
+      const gone =
+        options.absent === 'remove' ? rows : this.absentToRemove(sourceId, rows, storedAt);
+      logAbsentRemoved(sourceId, gone);
       removed += await this.removeByIdsAsync(
         sourceId,
-        rows.map((row) => row.id),
+        gone.map((row) => row.id),
         tally,
       );
       await yieldToEventLoop();

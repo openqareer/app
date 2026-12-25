@@ -36,7 +36,7 @@ describe('resumeRowView (B601, решения владельца 08.11)', () => 
     });
     expect(
       resumeRowView({ resumeAvailable: true, resumeKind: 'targeted', approved: targeted }).note,
-    ).toBe('Снимок от 02.10, мастер-резюме не менялось');
+    ).toBe('Снимок от 02.10');
     const master = approved({
       kind: 'master',
       versionId: null,

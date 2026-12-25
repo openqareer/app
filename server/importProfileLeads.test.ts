@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CHANGED, EXTRA, LINE, NEW_LINE, older, place, profile, project, setup } from './testHelpers/importEdits';
+import { CHANGED, editPlace, EXTRA, LINE, NEW_LINE, older, place, profile, project, setup } from './testHelpers/importEdits';
 
 describe('B951: профиль главный — площадка дополняет, но заполненного не меняет', () => {
   const REWORDED = 'Heads the platform organisation and its roadmap.';
@@ -42,6 +42,26 @@ describe('B951: профиль главный — площадка дополн�
       workplaceType: 'on_site',
       location: 'Lisbon',
     });
+  });
+
+  it.each([
+    ['с описанием', [LINE, EXTRA]],
+    ['без описания', []],
+  ])('снятые кандидатом формат, занятость и город не возвращаются и на третьем импорте: место %s', async (_name, responsibilities) => {
+    const t = await setup();
+    const source = {
+      experience: [{ ...rewritten, responsibilities, location: 'Lisbon' }, older],
+    };
+    await t.linkedin(source);
+    expect(t.draft().experience[0]).toMatchObject({ workplaceType: 'remote', employmentType: 'Self-employed', location: 'Lisbon' });
+    await t.edit(editPlace('Northwind Labs', { workplaceType: undefined, employmentType: undefined, location: undefined }));
+
+    for (const headline of ['Second headline', 'Third headline']) {
+      await t.linkedin({ ...source, headline });
+
+      const entry = t.draft().experience[0]!;
+      expect([entry.workplaceType, entry.employmentType, entry.location]).toEqual([undefined, undefined, undefined]);
+    }
   });
 
   it('пустой город заполняется, «Remote» вместо города нет, новые навыки и места добавляются', async () => {
@@ -111,6 +131,32 @@ describe('B951: профиль главный — площадка дополн�
 
   const DIPLOMA = { qualification: 'MSc Physics', startDate: '2004', endDate: '2009' };
   const CERTIFICATE = { issuer: 'Contoso Academy', issuedAt: '2020-05', credentialId: 'CA-1' };
+
+  it('стёртые кандидатом поля образования, языка и проекта площадка не заполняет и на третьем импорте', async () => {
+    const t = await setup();
+    const source = {
+      ...RECORDS,
+      education: [{ ...RECORDS.education[0], startDate: '2004' }],
+      projects: [{ ...project, startDate: '2020-01' }],
+    };
+    await t.linkedin(source);
+    await t.edit((current) => ({
+      ...current,
+      education: current.education.map((item) => ({ ...item, startDate: undefined, endDate: undefined })),
+      languages: current.languages.map((item) => ({ ...item, cefr: undefined })),
+      projects: current.projects?.map((item) => ({ ...item, description: undefined, startDate: undefined })),
+    }));
+
+    for (const headline of ['Second headline', 'Third headline']) {
+      await t.linkedin({ ...source, headline });
+
+      const { education, languages, projects } = t.draft();
+      expect(education).toHaveLength(1);
+      expect([education[0]!.startDate, education[0]!.endDate]).toEqual([undefined, undefined]);
+      expect(languages.map((item) => item.cefr)).toEqual([undefined]);
+      expect(projects?.map((item) => [item.description, item.startDate])).toEqual([[undefined, undefined]]);
+    }
+  });
 
   it('переименованный на площадке вуз или сертификат второй записью не встаёт', async () => {
     const t = await setup();

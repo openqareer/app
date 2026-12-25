@@ -880,7 +880,6 @@
 "Для автоматической отправки нужно отдельное согласие.":["O envio automático precisa de um consentimento separado."],\
 "Для включения нужны три согласия из окна.":["Para ativar, dê os três consentimentos."],\
 "Для отправки нужно действующее согласие.":["O envio precisa do seu consentimento atual."],\
-"Для этой записи действие недоступно.":["Esta ação não está disponível para este item."],\
 "Запись очереди уже изменилась.":["Este item da fila já mudou."],\
 "Не удалось обновить очередь. Попробуйте позже.":["Não foi possível atualizar a fila. Tente de novo mais tarde."],\
 "Неизвестное согласие.":["Consentimento desconhecido."],\
@@ -897,7 +896,6 @@
 "Проверьте фильтр очереди.":["Confira o filtro da fila."],\
 "Публикацию в LinkedIn подтверждает и запускает кандидат (PRB-003).":["Você mesmo confirma e inicia a publicação no LinkedIn."],\
 "Сначала включите режим и сохраните согласия.":["Ative o modo e salve seus consentimentos primeiro."],\
-"Сначала подготовьте письмо.":["Prepare a carta primeiro."],\
 "Сузьте фильтр очереди до 500 записей.":["Reduza o filtro da fila para 500 itens."],\
 "Укажите название компании.":["Informe o nome da empresa."],\
 "Это письмо уже нельзя изменить из очереди.":["Esta carta não pode mais ser editada na fila."],\
@@ -1193,6 +1191,9 @@
 "Правки не найдены.":["Alterações não encontradas."],\
 "Проверьте текст правок.":["Verifique o texto das alterações."],\
 "Эти правки уже изменились. Обновите беседу.":["Estas alterações já mudaram. Atualize a conversa."],\
+"Для этой записи действие недоступно.":["Esta ação não está disponível para este item."],\
+"Сначала одобрите резюме":["Aprove primeiro o currículo"],\
+"Сначала подготовьте письмо.":["Prepare a carta primeiro."],\
 "Слишком много запросов. Повторите действие позже.":["Muitas solicitações. Tente de novo mais tarde."],\
 "Слишком много запросов. Повторите действие через {minutes, plural, one {# минуту} few {# минуты} many {# минут} other {# минут}}.":["Muitas solicitações. Tente de novo em ",["minutes","plural",{"one":["#"," minuto"],"other":["#"," minutos"]}],"."],\
 "Вакансия не найдена в серверном пуле.":["Vaga não encontrada no pool do servidor."],\
@@ -1819,7 +1820,7 @@
 "Есть {present} из {total}. Нет: {list}.":["Há ",["present"]," de ",["total"],". Faltam: ",["list"],"."],\
 "заголовок":["título"],\
 "Ключевые слова":["Palavras-chave"],\
-"место работы":["cargo"],\
+"место работы":["emprego"],\
 "навыки":["habilidades"],\
 "Не хватает разделов: {list}.":["Faltam seções: ",["list"],"."],\
 "Нет месяца и года (ММ.ГГГГ): {list}.":["Falta mês e ano (MM/AAAA): ",["list"],"."],\
@@ -2099,6 +2100,10 @@
 "Обновления":["Atualizações"],\
 "Обновлять автоматически":["Atualizar automaticamente"],\
 "Работа приложения":["Comportamento do app"],\
+"Не сейчас":["Agora não"],\
+"Поручаю":["Autorizo"],\
+"Поручение":["Autorização"],\
+"Само ответит о контактах, опыте и языках. О деньгах, переезде и остальном спросит вас":["Responde sozinho sobre contatos, experiência e idiomas. Sobre dinheiro, mudança e o restante, pergunta a você"],\
 "Подключить hh.ru":["Conectar o hh.ru"],\
 "hh.ru не открывается из вашей сети. Смените сеть или загрузите PDF-резюме.":["O hh.ru não abre a partir da sua rede. Troque de rede ou envie seu currículo em PDF."],\
 "Войдите в hh.ru в отдельном окне. Веб-версия не может прочитать страницу и не обновит резюме.":["Entre no hh.ru em uma janela separada. A versão web não consegue ler essa página, então seu currículo não será atualizado."],\
@@ -2219,7 +2224,7 @@
 "Обновить согласие":["Atualizar consentimento"],\
 "Текст согласия":["Texto do consentimento"],\
 "«Вы в поиске»":["Em busca de emprego"],\
-"выключены":["desativados"],\
+"выключены":["desativadas"],\
 "идут":["em andamento"],\
 "Каждую просьбу о знакомстве вы подтверждаете сами":["Você mesmo aprova cada pedido de apresentação"],\
 "остановлены":["interrompidas"],\
@@ -2494,13 +2499,18 @@
 "Открыть: отклик":["Abrir candidatura"],\
 "Резюме не собралось.":["Não foi possível montar o currículo."],\
 "У этого отклика нет вакансии из подбора: письмо собрать не из чего":["Esta candidatura não está ligada a uma vaga, então não há base para escrever uma carta"],\
-"<b>{answered} из {total}</b> готовы":["<b>",["answered"]," de ",["total"],"</b> prontas"],\
+"<b>{answered} из {total}</b> {answered, plural, one {готов} few {готовы} many {готово} other {готовы}}":["<b>",["answered"]," de ",["total"],"</b> ",["answered","plural",{"one":["pronta"],"other":["prontas"]}]],\
 "Анкета":["Perguntas"],\
 "Анкета отправлена в чат hh.ru":["Respostas enviadas no chat do hh.ru"],\
 "В чате hh.ru нет анкеты":["Não há perguntas no chat do hh.ru"],\
 "Ваш ответ":["Sua resposta"],\
 "Готовность анкеты":["Progresso do formulário"],\
 "Загружаем анкету":["Carregando o formulário"],\
+"Ответ не отправлен":["Resposta não enviada"],\
+"Ответ отправлен":["Resposta enviada"],\
+"Ответ работодателю":["Resposta à empresa"],\
+"Ответьте работодателю":["Responda à empresa"],\
+"Отправить":["Enviar"],\
 "Отправить анкету":["Enviar respostas"],\
 "Отправка":["Envio"],\
 "отправляется":["enviando"],\
@@ -2511,12 +2521,13 @@
 "Найти вариант: {text}":["Encontrar uma opção: ",["text"]],\
 "Ничего не нашлось":["Nada encontrado"],\
 "{host} не принял ответ":[["host"]," não aceitou esta resposta"],\
+"<b>{answered} из {total}</b> готовы":["<b>",["answered"]," de ",["total"],"</b> prontas"],\
 "Анкета на сайте ↗":["Formulário no site ↗"],\
 "Анкета отмечена как отправленная":["Formulário marcado como enviado"],\
 "Анкета отправлена":["Formulário enviado"],\
 "Вернулись с hh.ru?":["Voltou do hh.ru?"],\
 "Вернулись с сайта компании?":["Voltou do site da empresa?"],\
-"на обязательные":["perguntas obrigatórias"],\
+"на обязательные":["às obrigatórias"],\
 "Не получилось скопировать":["Não foi possível copiar"],\
 "необязательный":["opcional"],\
 "нужно ответить":["resposta necessária"],\
@@ -2645,11 +2656,11 @@
 "Резюме собирается":["Montando o currículo"],\
 "Файл резюме, который вы загрузили.":["O arquivo de currículo que você enviou."],\
 "К резюме":["Ir para o currículo"],\
-"одобрено":["aprovado"],\
-"одобрено {day}":["aprovado ",["day"]],\
+"одобрено":["aprovada"],\
+"одобрено {day}":["aprovada ",["day"]],\
 "Ответы анкеты":["Respostas do formulário"],\
 "Открыть вакансию на сайте":["Abrir a vaga no site"],\
-"Отправлен {via}":["Enviado ",["via"]],\
+"Отправлен {via}":["Enviada ",["via"]],\
 "Отправлять из приложения":["Enviar pelo app"],\
 "Отправьте отклик":["Envie sua candidatura"],\
 "Отправьте отклик {from}":["Envie sua candidatura ",["from"]],\
@@ -2657,9 +2668,9 @@
 "Письмо для отклика":["Carta da candidatura"],\
 "Письмо скопировано. {next} и отметьте здесь":["Carta copiada. ",["next"]," e marque aqui"],\
 "Сначала одобрите письмо":["Aprove primeiro a carta"],\
-"Сначала одобрите резюме":["Aprove primeiro o currículo"],\
 "Текст скопирован":["Texto copiado"],\
 "Я откликнулся":["Eu me candidatei"],\
+"Отправлено {date}, {time}":["Enviado em ",["date"],", ",["time"]],\
 "Вакансия скрыта":["Vaga oculta"],\
 "Не удалось вернуть вакансию":["Não foi possível restaurar a vaga"],\
 "Не удалось скрыть вакансию":["Não foi possível ocultar a vaga"],\
@@ -2675,7 +2686,6 @@
 "Переписать с ИИ":["Reescrever com IA"],\
 "Своё пожелание":["Seu próprio pedido"],\
 "Сделать вариант":["Criar uma versão"],\
-"Отправить":["Enviar"],\
 "{host} не подтвердил отклик. Проверьте его на {host}.":[["host"]," não confirmou sua candidatura. Confira em ",["host"],"."],\
 "Не получилось. Повторите.":["Não funcionou. Tente de novo."],\
 "Не ушёл":["Não foi enviada"],\
@@ -3074,7 +3084,7 @@
 "В другие страны":["Para outros países"],\
 "Внутри страны":["Dentro do país"],\
 "Доход до налогов — середина вилок вакансий страны или города, число вакансий — у строки «Доход до налогов». Налог и взносы — по шкалам страны на текущий год. Траты по разделам вводите вы; раздел «Не про меня» в остаток не входит. Это не юридическая консультация.":["A renda antes dos impostos é o ponto médio das faixas salariais das vagas do país ou da cidade; o número de vagas aparece na linha «Renda antes dos impostos». Impostos e contribuições seguem as tabelas do país para o ano atual. Você informa os gastos por categoria; a categoria «Não se aplica» não entra no que sobra. Isto não é aconselhamento jurídico."],\
-"Загрузка":["Envio"],\
+"Загрузка":["Carregando"],\
 "Изменить места":["Alterar lugares"],\
 "Компании, которые оплачивают релокацию":["Empresas que pagam a mudança"],\
 "Не удалось посчитать страны.":["Não foi possível calcular os países."],\
@@ -3418,7 +3428,7 @@
 "Написать {name}":["Escrever para ",["name"]],\
 "Я написал":["Escrevi"],\
 "Я написал {name}":["Escrevi para ",["name"]],\
-"Все разговоры":["Todas as conversas"],\
+"Все разговоры":["Conversas"],\
 "Записи на проверку":["Registros para revisar"],\
 "ИИ-консультант · Резюме":["Coach de IA · Currículo"],\
 "К разговору":["Voltar à conversa"],\
@@ -3462,7 +3472,6 @@
 "Правки отменены":["Alterações canceladas"],\
 "Правки профиля · {count}":["Alterações do perfil · ",["count"]],\
 "Исправить: {text}":["Editar: ",["text"]],\
-"Не сейчас":["Agora não"],\
 "«{statement}» — из беседы {day}, запись вы подтвердили: «Верно».":["“",["statement"],"” — da conversa de ",["day"],"; você confirmou o registro: “Correto”."],\
 "«{statement}» — из беседы {day}.":["“",["statement"],"” — da conversa de ",["day"],"."],\
 "«{statement}» — из беседы, запись вы подтвердили: «Верно».":["“",["statement"],"” — da conversa; você confirmou o registro: “Correto”."],\
@@ -4115,6 +4124,7 @@
 "Пробные интервью":["Entrevistas simuladas"],\
 "Пробные интервью — с {plan} · <b>{count}</b> в месяц":["As entrevistas simuladas começam no ",["plan"]," · <b>",["count"],"</b> por mês"],\
 "Пробные интервью с {plan} · <b>{count}</b> в месяц":["Entrevistas simuladas a partir do ",["plan"]," · <b>",["count"],"</b> por mês"],\
+"interview.upload.sending":["Enviando"],\
 "Загружаем":["Enviando"],\
 "Выбрать файл":["Escolher um arquivo"],\
 "Голоса не разделились.":["Não foi possível distinguir as vozes."],\
@@ -4696,7 +4706,7 @@
 "стало":["depois"],\
 "Например: 440 000":["Por exemplo: 440.000"],\
 "Месяц":["Mês"],\
-"По настоящее время":["Atualmente"],\
+"сейчас":["atualmente"],\
 "Фото в резюме":["Foto no currículo"],\
 "JPEG или PNG, до 5 МБ":["JPEG ou PNG, até 5 MB"],\
 "Взять из LinkedIn":["Usar a foto do LinkedIn"],\
@@ -4715,6 +4725,7 @@
 "Новая профессия":["Nova profissão"],\
 "Ещё можно добавить:":["Você também pode adicionar:"],\
 "Добавьте опыт":["Adicione sua experiência"],\
+"Изменить навыки":["Editar habilidades"],\
 "Стек: {stack}":["Stack: ",["stack"]],\
 "Файл резюме прочитан: как мы прочитали":["Seu arquivo de currículo foi lido: veja como o lemos"],\
 "Сменить статус: {title}":["Mudar status: ",["title"]],\
@@ -4724,6 +4735,15 @@
 "Ещё {count, plural, one {# запись} few {# записи} many {# записей} other {# записи}}":[["count","plural",{"one":["Mais ","#"," registro"],"other":["Mais ","#"," registros"]}]],\
 "Править: {title}":["Editar: ",["title"]],\
 "Уровень: {level}":["Nível: ",["level"]],\
+"Добавить проект":["Adicionar projeto"],\
+"Новый проект":["Novo projeto"],\
+"Правка проекта":["Editar projeto"],\
+"Сохранить проект":["Salvar projeto"],\
+"Удалить проект":["Excluir projeto"],\
+"Компания или заказчик":["Empresa ou cliente"],\
+"Период проекта":["Período do projeto"],\
+"Проект идёт сейчас":["O projeto está em andamento"],\
+"Что сделали":["O que você fez"],\
 " в «{employer}»":[" na ",["employer"]],\
 "question.answer":["Responder"],\
 "Вопросов о профиле сейчас нет":["Nenhuma pergunta sobre seu perfil agora"],\
@@ -4733,11 +4753,13 @@
 "Не хочу указывать":["Prefiro não informar"],\
 "примерно, например 9":["aproximadamente, por exemplo 9"],\
 "Уточнение профиля: один вопрос":["Detalhes do perfil: uma pergunta"],\
+"В профиле уже {places, plural, one {# место работы, оно останется} few {# места работы, они останутся} many {# мест работы, они останутся} other {# места работы, они останутся}}. Из конструктора добавим новое и обновим совпавшее.":["Seu perfil já tem ",["places","plural",{"one":["#"," emprego, que será mantido"],"other":["#"," empregos, que serão mantidos"]}],". Vamos adicionar o que há de novo no criador e atualizar o que coincide."],\
 "В профиле уже {places, plural, one {# место работы} few {# места работы} many {# мест работы} other {# места работы}}.":["Seu perfil já tem ",["places","plural",{"one":["#"," emprego"],"other":["#"," empregos"]}],"."],\
+"Данные профиля останутся. Из конструктора добавим новое и обновим совпавшее.":["Os dados do seu perfil serão mantidos. Vamos adicionar o que há de novo no criador e atualizar o que coincide."],\
+"Дополнить профиль":["Completar perfil"],\
+"Дополнить профиль?":["Completar seu perfil?"],\
 "Заменить профиль":["Substituir perfil"],\
-"Заменить профиль данными из конструктора?":["Substituir seu perfil pelos dados do criador?"],\
 "Заменить профиль данными из файла?":["Substituir seu perfil pelos dados do arquivo?"],\
-"Из конструктора возьмём места работы и навыки, а правки, сделанные вручную, заменятся.":["Vamos pegar os empregos e as habilidades do criador. Suas edições manuais serão substituídas."],\
 "Из файла возьмём места работы и навыки, а правки, сделанные вручную, заменятся.":["Vamos pegar os empregos e as habilidades do arquivo. Suas edições manuais serão substituídas."],\
 "Дальше":["Avançar"],\
 "Исправить: {name}":["Corrigir: ",["name"]],\
@@ -4806,7 +4828,6 @@
 "продвинутый":["avançado"],\
 "свободный":["fluente"],\
 "сегодня":["hoje"],\
-"сейчас":["atualmente"],\
 "средний":["intermediário"],\
 "Окончание раньше начала":["A data de término é anterior à data de início"],\
 "Укажите учебное заведение":["Informe a escola ou universidade"],\
@@ -4831,6 +4852,8 @@
 "{names} и {last}":[["names"]," e ",["last"]],\
 "{teamSize, plural, one {# человек} few {# человека} many {# человек} other {# человека}}":[["teamSize","plural",{"one":["#"," pessoa"],"other":["#"," pessoas"]}]],\
 "Команда {team}":["Equipe de ",["team"]],\
+"Назовите проект":["Dê um nome ao projeto"],\
+"Укажите ссылку, которая начинается с https://":["Informe um link que comece com https://"],\
 "Не удалось прочитать резюме.":["Não foi possível ler o currículo."],\
 "с {from}":["desde ",["from"]],\
 "Не удалось взять фото из LinkedIn.":["Não foi possível obter a foto do LinkedIn."],\
@@ -4840,6 +4863,9 @@
 "Не удалось убрать фото.":["Não foi possível remover a foto."],\
 "Фото обновлено":["Foto atualizada"],\
 "Фото убрано":["Foto removida"],\
+"Проект добавлен":["Projeto adicionado"],\
+"Проект не сохранился.":["O projeto não foi salvo."],\
+"Проект удалён":["Projeto excluído"],\
 "Не удалось вернуть правку.":["Não foi possível restaurar a edição."],\
 "Не удалось отменить правку.":["Não foi possível desfazer a edição."],\
 "{total, plural, one {# вакансия} few {# вакансии} many {# вакансий} other {# вакансии}} за месяц по этим ролям":[["total","plural",{"one":["#"," vaga"],"other":["#"," vagas"]}]," para estes cargos no último mês"],\
@@ -4883,6 +4909,7 @@
 "Вы:":["Você:"],\
 "Открыть сообщение":["Abrir mensagem"],\
 "Отправить ещё раз":["Enviar de novo"],\
+"Отправленные ответы":["Respostas enviadas"],\
 "Переписка":["Mensagens"],\
 "Переписка не загрузилась.":["As mensagens não carregaram."],\
 "Подключите площадку этой вакансии, чтобы читать и отвечать здесь.":["Conecte a plataforma desta vaga para ler e responder aqui."],\
@@ -4999,6 +5026,9 @@
 "Ответ не сохранился. Повторите.":["Sua resposta não foi salva. Tente de novo."],\
 "Спасибо, ответ записан":["Obrigado, sua resposta foi salva"],\
 "Считаем отклики: {sent} отправлено, {rejected} с отказом":["Candidaturas contadas: ",["sent"]," enviadas, ",["rejected"]," recusadas"],\
+"Не получилось открыть резюме.":["Não foi possível abrir o currículo."],\
+"Отправлено:":["Enviado:"],\
+"резюме":["currículo"],\
 "По дате отклика":["Por data da candidatura"],\
 "По компании":["Por empresa"],\
 "По сроку действия":["Por prazo"],\
@@ -5081,7 +5111,7 @@
 "интервью прошло":["entrevista feita"],\
 "Компания ответила":["A empresa respondeu"],\
 "Компания скрыта":["Empresa oculta"],\
-"молчат {days} дн.":["sem resposta há ",["days","plural",{"one":["#"," dia"],"other":["#"," dias"]}]],\
+"молчат {days} дн.":["sem resp. ",["days"]," d"],\
 "не доставлен":["não entregue"],\
 "не отправлен":["não enviada"],\
 "Не отправлен":["Não enviada"],\
@@ -5162,7 +5192,7 @@
 "Подготовка к интервью":["Preparação para entrevistas"],\
 "Разбор интервью":["Análise da entrevista"],\
 "Разбор отказов":["Análise de recusas"],\
-"Разбор откликов":["Análise de envios"],\
+"Разбор откликов":["Análise de candidaturas"],\
 "Разделы откликов":["Seções de candidaturas"],\
 "Компании и люди":["Empresas e pessoas"],\
 "Подборка":["Recomendadas"],\
@@ -5392,7 +5422,7 @@
 "Все связи":["Todas as conexões"],\
 "Знакомые в компании":["Pessoas que você conhece na empresa"],\
 "Знакомые в компании · {count}":["Pessoas que você conhece na empresa · ",["count"]],\
-"Откликнулся":["Candidatou-se"],\
+"Откликнулся":["Candidatura enviada"],\
 "Вакансия не найдена":["Vaga não encontrada"],\
 "Загружаем вакансию…":["Carregando a vaga…"],\
 "Не удалось загрузить вакансию":["Não foi possível carregar a vaga"],\
@@ -5479,8 +5509,8 @@
 "Считаем совпадение":["Calculando sua compatibilidade"],\
 "Да, расскажу":["Sim, vou explicar"],\
 "Есть у вас такой опыт: «{text}»?":["Você tem esta experiência: “",["text"],"”?"],\
-"Откликнулись":["Candidatou-se"],\
-"Откликнулись {date}":["Candidatou-se ",["date"]],\
+"Откликнулись":["Candidatura enviada"],\
+"Откликнулись {date}":["Candidatura enviada ",["date"]],\
 "Сохранить вакансию":["Salvar vaga"],\
 "Удалённо · только из ЕС":["Remoto · somente UE"],\
 "эта вакансия":["esta vaga"],\
@@ -5686,7 +5716,7 @@
 "Сохраните вакансию закладкой в подборке, и она появится здесь":["Marque uma vaga nas suas recomendadas e ela aparecerá aqui"],\
 "Проверить {count, plural, one {# навык} few {# навыка} many {# навыков} other {# навыка}}":["Verificar ",["count","plural",{"one":["#"," habilidade"],"other":["#"," habilidades"]}]],\
 "Не скрыто вакансий: {failed}":["Vagas não ocultadas: ",["failed"]],\
-"Не удалось разобрать подборку":["Não foi possível analisar suas vagas recomendadas"],\
+"Не удалось разобрать подборку":["Não foi possível analisar as vagas"],\
 "Подборка слабо совпадает · подходит <n>{keep}</n> из <n>{total}</n>":["Estas vagas combinam pouco · <n>",["keep"],"</n> de <n>",["total"],"</n> combinam"],\
 "Разбираем <n>{total}</n> {total, plural, one {вакансию} few {вакансии} many {вакансий} other {вакансии}}…":["Analisando <n>",["total"],"</n> ",["total","plural",{"one":["vaga"],"other":["vagas"]}],"…"],\
 "Разобраны первые <n>{total}</n> из <n>{pool}</n> {pool, plural, one {вакансии} other {вакансий}}":["Analisadas as primeiras <n>",["total"],"</n> de <n>",["pool"],"</n> ",["pool","plural",{"one":["vaga"],"other":["vagas"]}]],\
@@ -5975,6 +6005,8 @@
 "Мы только читаем открытые страницы: не входим в ваши аккаунты, ничего не публикуем и не просим пароли, телефон или паспортные данные. По фото из профиля в интернете не ищем.":["Só lemos páginas públicas. Não entramos nas suas contas, não publicamos nada e não pedimos senhas, telefone nem dados de documentos. Não buscamos na internet pela foto do seu perfil."],\
 "Находки видите только вы, работодателям они не передаются без отдельного согласия. Согласие можно отозвать: проверка остановится, сохранённые находки удалятся.":["Só você vê os achados. Não os compartilhamos com empregadores sem o seu consentimento separado. Você pode revogar este consentimento: a verificação será interrompida e os achados salvos serão excluídos."],\
 "Ни один отклик не направляется работодателю автоматически без вашего предварительного выбора вакансии и одобрения текста.":["Nenhuma candidatura é enviada a um empregador automaticamente sem que você tenha antes escolhido a vaga e aprovado o texto."],\
+"О деньгах, городе, переезде, гражданстве и праве на работу приложение всегда сначала спрашивает меня. Так же оно поступает со всем, чего в профиле нет, и ничего не придумывает.":["Sobre dinheiro, cidade, mudança, cidadania e permissão de trabalho, o aplicativo sempre pergunta a mim primeiro. Faz o mesmo com tudo o que não estiver no meu perfil e não inventa nada."],\
+"Отвечать работодателям":["Responder às empresas"],\
 "Платформа действует строго в рамках предоставленных полномочий и фиксирует каждое совершённое действие в журнале событий.":["A plataforma age estritamente dentro da autoridade que você concedeu e registra cada ação que realiza no log de eventos."],\
 "Платформа не публикует записи, не отправляет сообщения и не направляет заявки в контакты от вашего имени без вашего прямого подтверждения.":["A plataforma não publica posts, não envia mensagens nem envia pedidos de conexão em seu nome sem a sua confirmação explícita."],\
 "Платформа периодически проверяет актуальность данных вашего профиля в подключённой профессиональной сети по согласованному рабочему графику.":["A plataforma verifica periodicamente se os dados do seu perfil na rede profissional conectada estão atualizados, em um horário de trabalho combinado."],\
@@ -5983,8 +6015,10 @@
 "Поручаю OpenQareer по моей команде направлять отклик выбранному работодателю и от моего имени подтверждать согласие на обработку моих данных для рассмотрения этого отклика на hh, LinkedIn и сайте работодателя; текст сохраняется и доступен мне.":["Autorizo o OpenQareer, por meu comando, a enviar uma candidatura ao empregador que eu escolher e a confirmar em meu nome o consentimento para o tratamento dos meus dados na análise dessa candidatura no hh, no LinkedIn e no site do empregador; o texto fica salvo e disponível para mim."],\
 "Поручаю от моего имени подтверждать согласие на обработку моих данных для рассмотрения отклика и согласие с политикой конфиденциальности работодателя и ставить такие обязательные галочки в форме работодателя. Согласия на рассылки, рекламу и передачу данных третьим лицам за меня не даются. Текст согласия сохраняется и доступен мне.":["Autorizo o OpenQareer a confirmar em meu nome o consentimento para o tratamento dos meus dados na análise de uma candidatura e a concordância com a política de privacidade do empregador, e a marcar essas caixas obrigatórias no formulário do empregador. Não é dado em meu nome consentimento para envios de e-mails, publicidade ou transferência de dados a terceiros. O texto do consentimento fica salvo e disponível para mim."],\
 "Поручаю от моего имени подтверждать согласие на обработку моих данных для рассмотрения отклика и ставить такую обязательную галочку в форме работодателя. Согласия на рассылки, рекламу и передачу данных третьим лицам за меня не даются. Текст согласия сохраняется и доступен мне.":["Autorizo o OpenQareer a confirmar em meu nome o consentimento para o tratamento dos meus dados na análise de uma candidatura e a marcar essa caixa obrigatória no formulário do empregador. Não é dado em meu nome consentimento para envios de e-mails, publicidade ou transferência de dados a terceiros. O texto do consentimento fica salvo e disponível para mim."],\
+"Поручаю приложению самому отвечать на вопросы работодателя в чате по моему отклику, если точный ответ есть в моём профиле: контакты, годы опыта, уровень языка.":["Autorizo o aplicativo a responder sozinho às perguntas da empresa no chat da minha candidatura quando a resposta exata estiver no meu perfil: contatos, anos de experiência, nível de idioma."],\
 "Проверяем, попадала ли ваша почта в известные утечки данных, чтобы вы успели сменить пароли. Полный адрес и пароль при этом никуда не передаются.":["Verificamos se o seu e-mail já apareceu em vazamentos de dados conhecidos, para você trocar suas senhas a tempo. Seu endereço completo e sua senha nunca são enviados a lugar nenhum."],\
 "Смотрим старые сохранённые версии выбранных вами страниц: в них остаётся то, что вы уже удалили или исправили.":["Olhamos versões antigas salvas das páginas que você escolher: elas ainda guardam o que você já apagou ou corrigiu."],\
+"Соглашаться на встречи, предложения и условия за меня оно не может. Все отправленные ответы я вижу в отклике.":["Ele não pode aceitar reuniões, ofertas ou condições por mim. Vejo todas as respostas enviadas na candidatura."],\
 "Учётные данные и сессионные параметры хранятся в зашифрованном виде и никогда не передаются третьим лицам.":["As credenciais e os dados de sessão são armazenados criptografados e nunca são compartilhados com terceiros."],\
 "Фоновая активность в подключённом профиле":["Atividade em segundo plano no seu perfil conectado"],\
 "Вход устарел. Войдите снова, один раз для всего приложения.":["Sua sessão expirou. Entre novamente, uma vez para o app inteiro."],\
@@ -6249,7 +6283,7 @@
 "Чтобы ответ пришёл быстрее":["Para receber a resposta mais rápido"],\
 "{countries}. Если для страны нет проверенного правила, карточка так и говорит и даёт официальный источник.":[["countries"],". Se não há regra verificada para um país, o cartão informa isso e indica a fonte oficial."],\
 "Вакансии в стране":["Vagas no país"],\
-"Вопросы о релокации":["Perguntas sobre relocação"],\
+"Вопросы о релокации":["Perguntas sobre mudança"],\
 "Документы и вакансии в стране":["Documentos e vagas no país"],\
 "Зарплата на руки и сравнение двух-трёх стран рядом.":["Salário líquido e comparação de dois ou três países lado a lado."],\
 "Как найти работу за границей?":["Como conseguir emprego no exterior?"],\
@@ -6585,7 +6619,7 @@
 "Образец даёт форму: обращение, почему эта вакансия, один-два результата под требования, готовность созвониться. Текст пишите под конкретную вакансию, письмо из образца без правок читается как рассылка.":["O modelo dá a forma: saudação, por que esta vaga, um ou dois resultados ligados aos requisitos e disponibilidade para conversar. Escreva o texto para a vaga específica; uma carta de modelo sem ajustes parece envio em massa."],\
 "Одна страница до 5 лет опыта, две — для опытных специалистов и руководителей. Всё, что старше 10–15 лет, можно сократить до строки.":["Uma página até 5 anos de experiência, duas para especialistas experientes e gestores. Tudo com mais de 10 a 15 anos pode virar uma linha."],\
 "Отключите автопродление в кабинете, в разделе «Подписка и оплата». Тариф работает до конца оплаченного месяца. Без автопродления следующий месяц не спишется.":["Desative a renovação automática na sua conta, em “Assinatura e pagamento”. O plano vale até o fim do mês pago. Sem a renovação automática, o mês seguinte não é cobrado."],\
-"Оффер и зарплата":["Oferta e salário"],\
+"Оффер и зарплата":["Proposta e salário"],\
 "Первая работа":["Primeiro emprego"],\
 "Переезд и удалёнка":["Mudança de país e trabalho remoto"],\
 "Письменное предложение о работе: должность, зарплата, премии, дата выхода и условия. Это ещё не трудовой договор — его можно обсуждать до подписания.":["Uma proposta de trabalho por escrito: cargo, salário, bônus, data de início e condições. Ainda não é o contrato de trabalho: dá para negociar antes de assinar."],\
@@ -6640,7 +6674,7 @@
 "Что такое ATS и как пройти её фильтр?":["O que é o ATS e como passar pelo filtro?"],\
 "Что такое Blue Card?":["O que é o Blue Card?"],\
 "Что такое метод STAR?":["O que é o método STAR?"],\
-"Что такое оффер?":["O que é uma oferta de emprego?"],\
+"Что такое оффер?":["O que é uma proposta de emprego?"],\
 "Что я получу бесплатно?":["O que recebo de graça?"],\
 "Free бесплатно и без срока, карта не нужна. Платные тарифы от {price} в месяц.":["Free é grátis e sem prazo, sem precisar de cartão. Planos pagos a partir de ",["price"]," por mês."],\
 "Больше ролей и откликов":["Mais cargos e candidaturas"],\
@@ -6727,7 +6761,7 @@
 "Нет. Гражданин ЕС может искать работу и работать в любой стране союза без визы и разрешения на работу. Источник: europa.eu, проверено {date}.":["Não. Cidadãos da UE podem procurar emprego e trabalhar em qualquer país do bloco sem visto nem autorização de trabalho. Fonte: europa.eu, verificado em ",["date"],"."],\
 "Нужна ли виза для работы в другой стране ЕС?":["Preciso de visto para trabalhar em outro país da UE?"],\
 "Откуда пороги зарплаты?":["De onde vêm os pisos salariais?"],\
-"Оффер в стране вне ЕС":["Oferta em um país fora da UE"],\
+"Оффер в стране вне ЕС":["Proposta em um país fora da UE"],\
 "Переезд внутри ЕС":["Mudança dentro da UE"],\
 "Приезжаете и ищете на месте. Например, Chancenkarte в Германии — от {amount} в месяц на счёте.":["Você vai e procura no local. Ex.: Chancenkarte na Alemanha, a partir de ",["amount"]," por mês em conta."],\
 "Работаете на прежнего работодателя. Например, ОАЭ — от {amount} дохода в месяц.":["Você segue no empregador atual. Ex.: EAU, a partir de ",["amount"]," de renda por mês."],\
@@ -6759,7 +6793,6 @@
 "Сократила закрытие месяца с 10 до 6 рабочих дней":["Reduzi o fechamento mensal de 10 para 6 dias úteis"],\
 "Степень и специальность":["Diploma e área"],\
 "Учёба {number}":["Formação ",["number"]],\
-"Что сделали":["O que você fez"],\
 "PDF и DOCX":["PDF e DOCX"],\
 "PDF и DOCX.":["PDF e DOCX."],\
 "В кабинете помощник задаст вопросы о ваших результатах, соберёт резюме и покажет вакансии, где оно подходит.":["Na sua conta, o assistente pergunta sobre seus resultados, monta o currículo e mostra vagas em que ele se encaixa."],\
@@ -6982,7 +7015,11 @@
 "Роль подбора можно сменить раз в месяц.":["Você pode mudar seu cargo-alvo uma vez por mês."],\
 "Роль подбора можно сменить с {when}.":["Você pode mudar seu cargo-alvo a partir de ",["when"],"."],\
 "без срока":["sem prazo"],\
+"«{company}» ответила на отклик":[["company"]," respondeu à sua candidatura"],\
+"«{company}» приглашает на интервью":[["company"]," convida você para uma entrevista"],\
 "Ваш ход: {title}":["Sua vez: ",["title"]],\
+"Вопрос от «{company}»":["Uma pergunta de ",["company"]],\
+"Вопрос по отклику «{role}»":["Uma pergunta sobre a candidatura a ",["role"]],\
 "Из подборки: {title}":["Das suas recomendadas: ",["title"]],\
 "Напоминание компании":["Lembrete para a empresa"],\
 "Напомнить {name}":["Fazer follow-up com ",["name"]],\
@@ -6993,8 +7030,12 @@
 "Новая вакансия: {title}":["Nova vaga: ",["title"]],\
 "Одобрить пост «{title}»":["Aprovar o post ",["title"]],\
 "Одобрить пост {title}":["Aprovar o post ",["title"]],\
+"Ответ на отклик «{role}»":["Resposta à candidatura a ",["role"]],\
 "Отправить отклик в «{company}»":["Enviar sua candidatura para a ",["company"]],\
 "Отправить отклик на «{role}»":["Enviar sua candidatura para ",["role"]],\
+"Приглашение на интервью: {role}":["Convite para entrevista: ",["role"]],\
+"Сообщение от «{company}»":["Uma mensagem de ",["company"]],\
+"Сообщение по отклику «{role}»":["Uma mensagem sobre a candidatura a ",["role"]],\
 "{places} и ещё {rest, plural, one {# страна} few {# страны} many {# стран} other {# страны}}":[["places"]," e mais ",["rest","plural",{"one":["#"," país"],"other":["#"," países"]}]],\
 "{amounts} тыс.":[["amounts"]," mil"],\
 "Работодатель открыл текст вакансии не всем соискателям — прочитайте его на площадке.":["O empregador não abriu o texto desta vaga para todos os candidatos. Leia-o na plataforma."],\

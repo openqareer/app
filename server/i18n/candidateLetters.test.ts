@@ -149,9 +149,21 @@ describe('B845: язык письма вне запроса', () => {
     );
 
   it('берёт выбор аккаунта, только если язык ему открыт', async () => {
-    // B874: выбран немецкий, но кабинет на нём не выпущен — письмо идёт по-английски.
-    expect(await language('anna')).toBe('en');
+    expect(await language('anna')).toBe('de');
     expect(await language('boris')).toBe('ru');
+  });
+
+  it('под «*» невыпущенный язык письма заменяется английским', async () => {
+    const everyone = { cabinetB640Usernames: ['*'], englishUsernames: ['*'] };
+    const authService = {
+      getCandidateLanguage: async () => ({
+        username: 'anna',
+        interfaceLanguage: 'de' as const,
+      }),
+    };
+    expect(await candidateLetterLanguage({ config: everyone, authService }, 'candidate-1')).toBe(
+      'en',
+    );
   });
 
   it('сбой чтения оставляет русский', async () => {

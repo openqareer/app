@@ -1,3 +1,4 @@
+import type { DatabaseSync } from 'node:sqlite';
 import type { ClusterSibling } from './clusterSiblingsQuery';
 import type { UnclusteredPoolPage } from './unclusteredPoolPage';
 import type { PlaceCountRow } from './conditionPlaceCounts';
@@ -71,6 +72,8 @@ export interface StoredSourceState {
 export interface SliceWriteOptions {
   /** B934: срез из буфера — дата чтения вместо даты записи. */
   readonly readAtMs?: number;
+  /** B911: закрытую доску снимают целиком, не спрашивая карточки. */
+  readonly absent?: 'remove';
   /** `unchanged` — записи без перезаписи (B901): сводить их заново незачем. */
   readonly onChunkWritten?: (
     changed: readonly UnifiedVacancy[],
@@ -213,6 +216,8 @@ export interface VacancyPoolStore {
   clearSourceSyncRequest?(sourceId: string, requestedAt: string): boolean;
   /** Swaps everything this source contributed for what it just returned. */
   replaceSourceSlice(sourceId: string, vacancies: readonly UnifiedVacancy[]): void;
+  /** Соединение базы пула — для очередей, живущих рядом с ним. */
+  transactionDatabase?(): DatabaseSync;
   /** Async bounded-write variant that yields between SQLite transactions. */
   replaceSourceSliceAsync?(
     sourceId: string,
