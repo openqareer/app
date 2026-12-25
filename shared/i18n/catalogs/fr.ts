@@ -106,9 +106,12 @@
 "Открыть комментарий":["Ouvrir le commentaire"],\
 "Открыть отклик":["Ouvrir la candidature"],\
 "Открыть письмо":["Ouvrir la lettre"],\
+"Открыть подписку":["Ouvrir l’abonnement"],\
 "Открыть пост":["Ouvrir le post"],\
 "Открыть профиль":["Ouvrir le profil"],\
 "Письмо ждёт одобрения":["Une lettre de motivation attend votre accord"],\
+"Подписка {plan} подключена":["Abonnement ",["plan"]," activé"],\
+"Подписка подключена":["Abonnement activé"],\
 "Подтвердить находки":["Confirmer les résultats"],\
 "Пора опубликовать пост":["Il est temps de publier votre post"],\
 "Пора оставить комментарий":["Il est temps de laisser un commentaire"],\

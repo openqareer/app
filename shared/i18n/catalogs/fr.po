@@ -436,6 +436,10 @@ msgid "Открыть письмо"
 msgstr "Ouvrir la lettre"
 
 #. js-lingui-explicit-id
+msgid "Открыть подписку"
+msgstr "Ouvrir l’abonnement"
+
+#. js-lingui-explicit-id
 msgid "Открыть пост"
 msgstr "Ouvrir le post"
 
@@ -446,6 +450,14 @@ msgstr "Ouvrir le profil"
 #. js-lingui-explicit-id
 msgid "Письмо ждёт одобрения"
 msgstr "Une lettre de motivation attend votre accord"
+
+#. js-lingui-explicit-id
+msgid "Подписка {plan} подключена"
+msgstr "Abonnement {plan} activé"
+
+#. js-lingui-explicit-id
+msgid "Подписка подключена"
+msgstr "Abonnement activé"
 
 #. js-lingui-explicit-id
 msgid "Подтвердить находки"
