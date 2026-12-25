@@ -23,6 +23,75 @@ readonly DRAIN_SECONDS="${OPENQAREER_DRAIN_SECONDS:-20}"
 # схемы базы кладёт в архив файл-маркер, и резерв не держится.
 readonly NO_RESERVE_MARKER=no-warm-reserve
 
+# B901: 25.12 второй слот поднялся, когда обслуживание росло, и на сервере кончилась память. Слот
+# занимает до 1 750 МБ; остальное — запас. На узле меньше 8 ГБ нужна треть его памяти. Ждать дольше
+# трёх минут нельзя: CI даёт выкатке девять, а остановка обслуживания занимала до 213 с.
+readonly MEMINFO_FILE="${OPENQAREER_MEMINFO_FILE:-/proc/meminfo}"
+readonly MEMORY_CRITICAL_MB="${OPENQAREER_MEMORY_CRITICAL_MB:-600}"
+readonly MEMORY_WAIT_SECONDS="${OPENQAREER_MEMORY_WAIT_SECONDS:-180}"
+
+# Свободная память сервера с учётом кеша, который ядро отдаст. Не прочиталась — 0, а не «хватает».
+available_mb() {
+  local mb
+  mb="$(awk '/^MemAvailable:/ { print int($2 / 1024) }' "$MEMINFO_FILE" 2>/dev/null || true)"
+  printf '%s' "${mb:-0}"
+}
+
+slot_needs_mb() {
+  local third
+  third="$(awk '/^MemTotal:/ { print int($2 / 1024 / 3) }' "$MEMINFO_FILE" 2>/dev/null || true)"
+  if ((${third:-0} > 0 && third < 2600)); then printf '%s' "$third"; else printf '2600'; fi
+}
+
+# Причина отказа start_slot: выкатка и откат кладут её в последнюю строку, её и показывает CI.
+slot_failure=""
+
+# Два чтения подряд: одно случайное слот не гасит.
+critical_reads=0
+memory_is_critical() {
+  if (($(available_mb) < MEMORY_CRITICAL_MB)); then
+    critical_reads=$((critical_reads + 1))
+  else
+    critical_reads=0
+  fi
+  ((critical_reads >= 2))
+}
+
+# Проверка памяти бережёт работающий сайт. Соседний слот не отвечает — беречь нечего, и новый
+# поднимается сразу. Три пробы: одну сайт мог пропустить под нагрузкой. OPENQAREER_SKIP_MEMORY_CHECK=1
+# обходит проверку вручную; выкатка из CI окружение не передаёт.
+memory_guard_applies() {
+  local -r live_port="$1"
+  local _
+  if [[ "${OPENQAREER_SKIP_MEMORY_CHECK:-}" == 1 ]]; then
+    printf 'memory check skipped by OPENQAREER_SKIP_MEMORY_CHECK: %s MB available\n' "$(available_mb)"
+    return 1
+  fi
+  for _ in 1 2 3; do
+    [[ -n "$(slot_health "$live_port")" ]] && return 0
+    sleep 1
+  done
+  printf 'memory check skipped: nothing answers on %s\n' "$live_port"
+  return 1
+}
+
+wait_memory_for_slot() {
+  local -r deadline=$((SECONDS + MEMORY_WAIT_SECONDS))
+  local -r needs="$(slot_needs_mb)"
+  local mb announced=0
+  while mb="$(available_mb)" && ((mb < needs)); do
+    if ((SECONDS >= deadline)); then
+      slot_failure="not enough memory: $mb MB available, $needs MB needed, waited $MEMORY_WAIT_SECONDS s"
+      return 1
+    fi
+    if ((announced == 0)); then
+      printf 'waiting for memory before the second slot: %s MB available, %s MB needed\n' "$mb" "$needs"
+      announced=1
+    fi
+    sleep 5
+  done
+}
+
 slot_service() {
   printf 'openqareer-static@%s.service' "$1"
 }
@@ -51,12 +120,17 @@ slot_health() {
 }
 
 wait_slot_health() {
-  local -r port="$1" expected="$2"
+  local -r port="$1" expected="$2" guarded="$3"
   local -r deadline=$((SECONDS + HEALTH_WINDOW_SECONDS))
   while ((SECONDS < deadline)); do
     [[ "$(slot_health "$port")" == "$expected" ]] && return 0
+    if [[ "$guarded" == 1 ]] && memory_is_critical; then
+      slot_failure="memory ran out: $(available_mb) MB available while $port was starting"
+      return 1
+    fi
     sleep 1
   done
+  slot_failure="no /health with the new release within $HEALTH_WINDOW_SECONDS s"
   return 1
 }
 
@@ -76,16 +150,24 @@ stop_slot() {
 # Трафик при этом остаётся на прежнем экземпляре; при неудаче новый гасится.
 start_slot() {
   local -r port="$1" target="$2" expected="$3"
+  local guarded=0
+  # Прежний резерв на этом порту всё равно перезапустится: его память освобождается до счёта.
+  if slot_is_active "$port"; then stop_slot "$port"; fi
+  if memory_guard_applies "$(other_port "$port")"; then
+    guarded=1
+    wait_memory_for_slot || return 1
+  fi
   mkdir -p "$RELEASE_ROOT/slots"
   local -r slot_next="$RELEASE_ROOT/slots/.$port.next.$$"
   rm -f -- "$slot_next"
   ln -s "../$target" "$slot_next"
   mv -Tf "$slot_next" "$RELEASE_ROOT/slots/$port"
   if ! sudo -n /usr/bin/systemctl restart "$(slot_service "$port")"; then
+    slot_failure="systemd could not start it"
     stop_slot "$port"
     return 1
   fi
-  if ! wait_slot_health "$port" "$expected"; then
+  if ! wait_slot_health "$port" "$expected" "$guarded"; then
     stop_slot "$port"
     return 1
   fi

@@ -85,7 +85,7 @@ if slot_is_active "$back_port" && [[ "$(slot_health "$back_port")" == "$expected
 else
   mode=warm
   start_slot "$back_port" "$previous_target" "$expected" ||
-    fail "rollback health failed on port $back_port; current release still serving"
+    fail "rollback did not come up on port $back_port ($slot_failure); current release still serving"
 fi
 
 atomic_link "$previous_target" current
