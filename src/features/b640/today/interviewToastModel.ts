@@ -1,5 +1,6 @@
 import { clockTime } from '../../../../shared/i18n/dates';
 import { interfaceLocale, t } from '../../../../shared/i18n/t';
+import type { TodayQueueItem } from '../../today/todayApi';
 import type { B640Notification, B640NotificationPage } from './b640NotificationsApi';
 
 export interface InterviewToastView {
@@ -22,7 +23,10 @@ function whenText(item: B640Notification, after: boolean, now: Date): string {
   const iso = item.eventAt;
   if (!iso || Number.isNaN(Date.parse(iso))) return '';
   const at = new Date(iso);
-  const date = new Intl.DateTimeFormat(interfaceLocale(), { day: 'numeric', month: 'short' }).format(at);
+  const date = new Intl.DateTimeFormat(interfaceLocale(), {
+    day: 'numeric',
+    month: 'short',
+  }).format(at);
   if (after) return date.replace('.', '');
   const time = clockTime(at);
   const diff = dayDiff(at, now);
@@ -30,10 +34,38 @@ function whenText(item: B640Notification, after: boolean, now: Date): string {
   return `${day}, ${time}`;
 }
 
-/** Первое непрочитанное напоминание об интервью: «Скоро интервью» или «Как прошло интервью?». */
-export function interviewToast(page: B640NotificationPage, now: Date): InterviewToastView | null {
+interface ShownInterviews {
+  readonly queue: readonly Pick<TodayQueueItem, 'kind' | 'applicationId'>[];
+  readonly debriefId: string | null;
+}
+
+/**
+ * Интервью, о которых на «Сегодня» уже есть карточка. Скрытая крестиком тоже считается:
+ * напоминание не должно всплывать в ответ на «убрать».
+ */
+export function shownInterviews({ queue, debriefId }: ShownInterviews): ReadonlySet<string> {
+  const upcoming = queue
+    .filter((item) => item.kind === 'interview')
+    .map((item) => item.applicationId);
+  return new Set([...upcoming, debriefId].filter((id): id is string => Boolean(id)));
+}
+
+const NONE: ReadonlySet<string> = new Set();
+
+/**
+ * Первое непрочитанное напоминание об интервью: «Скоро интервью» или «Как прошло интервью?».
+ * `shown` — отклики, чьё интервью уже стоит карточкой на экране: о них не напоминаем.
+ */
+export function interviewToast(
+  page: B640NotificationPage,
+  now: Date,
+  shown: ReadonlySet<string> = NONE,
+): InterviewToastView | null {
   const item = [...page.pinned, ...page.items].find(
-    (candidate) => KINDS.has(candidate.kind) && candidate.readAt === null,
+    (candidate) =>
+      KINDS.has(candidate.kind) &&
+      candidate.readAt === null &&
+      !(candidate.applicationId && shown.has(candidate.applicationId)),
   );
   if (!item) return null;
   const after = item.kind === 'interview_debrief';

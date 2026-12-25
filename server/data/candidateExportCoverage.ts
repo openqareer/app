@@ -82,6 +82,7 @@ export const CANDIDATE_TABLE_COVERAGE: Readonly<Record<string, CandidateTableCov
   application_questionnaires: { export: 'tracker' },
   application_chats: { export: 'tracker' },
   application_chat_requests: { export: 'tracker' },
+  application_auto_replies: { export: 'tracker' },
   manual_apply_queue: { export: 'tracker' },
   application_rejection_reasons: { export: 'tracker' },
   rejection_review_feedback: { export: 'tracker' },

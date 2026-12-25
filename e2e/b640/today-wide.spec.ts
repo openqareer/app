@@ -38,6 +38,55 @@ test.describe('B813: «Сегодня» на 1440 по макету v2', () => {
     await expect(page).toHaveURL(/\/app\/vacancies$/u);
   });
 
+  test('интервью уже стоит карточкой: напоминание не всплывает и не закрывает её крестик', async ({
+    page,
+  }) => {
+    const reminder = (id: string) => ({
+      id: `n-${id}`,
+      kind: 'interview_reminder',
+      category: 'invitations',
+      important: true,
+      title: 'Скоро интервью',
+      company: 'Северный Терминал',
+      role: 'Операционный директор',
+      eventAt: new Date(Date.now() + 86_400_000).toISOString(),
+      createdAt: new Date().toISOString(),
+      readAt: null,
+      sourceType: 'interview',
+      sourceId: `iv-${id}`,
+      applicationId: id,
+    });
+    let pinned = [reminder('app-north')];
+    const dismissed: unknown[] = [];
+    await openWideToday(page, {
+      day: wideDay([{ ...WIDE_QUEUE[0], kind: 'interview', material: undefined }]),
+      routes: async (target) => {
+        await target.route('**/api/v1/candidate/b640/notifications**', (route) =>
+          route.fulfill({
+            json: { data: { items: [], pinned, unreadCount: 1, nextCursor: null } },
+          }),
+        );
+        await target.route('**/api/v1/candidate/today/dismissals**', (route) => {
+          dismissed.push(route.request().method());
+          return route.fulfill({ json: { data: { ok: true } } });
+        });
+      },
+    });
+    const card = page.locator('.td-next');
+    await expect(card).toContainText('Подготовиться к интервью');
+    const toast = page.getByRole('status').filter({ hasText: 'Скоро интервью' });
+    await expect(toast).toHaveCount(0);
+    await today(page).locator('.td-hide').first().click();
+    await expect(card).toHaveCount(0);
+    await expect(toast).toHaveCount(0);
+    expect(dismissed).toHaveLength(1);
+
+    // Карточки об этом интервью на экране нет — напоминание показываем как раньше.
+    pinned = [reminder('app-other')];
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(toast).toBeVisible();
+  });
+
   test('дел на сегодня нет: спокойная карточка', async ({ page }) => {
     await openWideToday(page, { day: wideDay([]) });
     const screen = today(page);

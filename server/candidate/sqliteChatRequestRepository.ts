@@ -136,12 +136,14 @@ export class SqliteChatRequestRepository {
     kind: ChatRequestKind,
     text: string,
     now: Date,
+    /** B947: номер, под которым ответ по поручению уже записан в журнале. */
+    preset?: string,
   ): StoredChatRequest | null {
     const known = this.forApplication(candidateId, applicationId, now).find(
       (request) => request.kind === kind,
     );
     if (known?.state === 'pending') return null;
-    const id = known && known.text === text ? known.id : randomUUID();
+    const id = preset ?? (known && known.text === text ? known.id : randomUUID());
     const cipher = text ? this.sealedText.seal(text, this.scope(candidateId, id)) : null;
     const at = now.toISOString();
     this.database
@@ -196,18 +198,28 @@ export class SqliteChatRequestRepository {
     return this.view(row, new Date());
   }
 
+  /** Ответ, который отправлять больше нельзя, убирается вместе с текстом. */
+  remove(candidateId: string, id: string): void {
+    this.database
+      .prepare('DELETE FROM application_chat_requests WHERE id = ? AND candidate_id = ?')
+      .run(id, candidateId);
+  }
+
   /** Площадка уже показывает этот ответ: «не отправлено» было бы неправдой. */
   settleDelivered(
     candidateId: string,
     applicationId: string,
     messages: readonly ChatMessage[],
-  ): void {
+  ): readonly string[] {
+    const delivered: string[] = [];
     for (const request of this.forApplication(candidateId, applicationId, new Date())) {
       if (request.kind !== 'reply' || !isDelivered(messages, request.text, request.createdAt)) {
         continue;
       }
       this.database.prepare('DELETE FROM application_chat_requests WHERE id = ?').run(request.id);
+      delivered.push(request.id);
     }
+    return delivered;
   }
 
   /** Чат отклика сменился: написанное в прежний туда не уходит. */

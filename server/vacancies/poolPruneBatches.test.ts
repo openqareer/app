@@ -275,6 +275,26 @@ describe('prune with more known sources than SQLite variables (prod 12.11: too m
     expect(seed.prepare('SELECT id FROM vacancy_pool').all()).toEqual([{ id: 'g0' }]);
   });
 
+  it('B911: сайт компании и LinkedIn вне реестра остаются, прочий неизвестный уходит', () => {
+    const { store, seed, events } = openStore();
+    const state = seed.prepare('INSERT INTO vacancy_source_state (source_id) VALUES (?)');
+    const kept = ['src-company-li-acme', 'src-company-site-acme'];
+    [...kept, 'gone', 'board'].forEach((id) => {
+      state.run(id);
+      seedPool(seed, id, 1, `${id}-`);
+    });
+    // Два из трёх оставшихся состояний известны: удержанные не должны занижать полноту реестра.
+    store.prune(['board', 'gone-too']);
+    const sources = (table: string) =>
+      seed
+        .prepare(`SELECT source_id AS s FROM ${table} ORDER BY s`)
+        .all()
+        .map(({ s }) => s);
+    expect(pruneReports(events).at(-1)?.unknownSkipped).toBeUndefined();
+    expect(sources('vacancy_pool')).toEqual(['board', ...kept]);
+    expect(sources('vacancy_source_state')).toEqual(['board', ...kept]);
+  });
+
   it('removes nothing when the known list is empty', () => {
     const { store, seed } = openStore();
     seedPool(seed, 'board', 2, 'b');
