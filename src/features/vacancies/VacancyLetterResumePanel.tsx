@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { FileText, X } from '@phosphor-icons/react';
+import { useEscapeLayer } from '../shell/escapeLayers';
 import type { ApprovedVacancyLetterResult } from './vacancyLetterApi';
 import { loadLetterResumePreview, type LetterResumePreview } from './vacancyLetterResumePreview';
 
@@ -30,8 +31,12 @@ function usePreview(vacancyId: string, approved: ApprovedVacancyLetterResult['re
   return { state, retry };
 }
 
-/** Native modal dialog: focus trap and Escape come from the platform. */
-function useModalDialog() {
+/**
+ * Native modal dialog: the focus trap comes from the platform. Escape goes through the shared layers,
+ * or the open consultant takes it first and collapses instead of the panel (B952).
+ */
+function useModalDialog(onClose: () => void) {
+  useEscapeLayer(onClose);
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     // Focus goes back to «Открыть» when the panel closes, as with a closed native dialog.
@@ -114,7 +119,7 @@ export function VacancyLetterResumePanel({
   readonly onClose: () => void;
   readonly onOpenProfile?: () => void;
 }) {
-  const ref = useModalDialog();
+  const ref = useModalDialog(onClose);
   const titleId = useId();
   const { state, retry } = usePreview(vacancyId, approved);
   const choice = state.status === 'ready' ? state.preview.choice : undefined;
