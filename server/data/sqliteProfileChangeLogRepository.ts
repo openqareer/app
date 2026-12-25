@@ -122,7 +122,7 @@ export class SqliteProfileChangeLogRepository {
     plainActor = actor,
   ): void {
     const createdAt = new Date().toISOString();
-    for (const change of diffProfileDrafts(previous, next)) {
+    for (const change of [...diffProfileDrafts(previous, next), ...plainMarks(previous, next)]) {
       this.record({ ...change, id: randomUUID(), candidateId, actor, commandId: null, createdAt });
     }
     for (const change of plainMarks(previous, next)) {

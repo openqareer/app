@@ -4743,11 +4743,13 @@
 "Не хочу указывать":["I’d rather not say"],\
 "примерно, например 9":["roughly, for example 9"],\
 "Уточнение профиля: один вопрос":["Profile details: one question"],\
+"В профиле уже {places, plural, one {# место работы, оно останется} few {# места работы, они останутся} many {# мест работы, они останутся} other {# места работы, они останутся}}. Из конструктора добавим новое и обновим совпавшее.":["Your profile already has ",["places","plural",{"one":["#"," job, and it will stay"],"other":["#"," jobs, and they will stay"]}],". We’ll add what’s new from the builder and update what matches."],\
 "В профиле уже {places, plural, one {# место работы} few {# места работы} many {# мест работы} other {# места работы}}.":["Your profile already has ",["places","plural",{"one":["#"," job"],"other":["#"," jobs"]}],"."],\
+"Данные профиля останутся. Из конструктора добавим новое и обновим совпавшее.":["Your profile data will stay. We’ll add what’s new from the builder and update what matches."],\
+"Дополнить профиль":["Add to profile"],\
+"Дополнить профиль?":["Add to your profile?"],\
 "Заменить профиль":["Replace profile"],\
-"Заменить профиль данными из конструктора?":["Replace your profile with the data from the builder?"],\
 "Заменить профиль данными из файла?":["Replace your profile with the data from the file?"],\
-"Из конструктора возьмём места работы и навыки, а правки, сделанные вручную, заменятся.":["We’ll take the jobs and skills from the builder. Your manual edits will be replaced."],\
 "Из файла возьмём места работы и навыки, а правки, сделанные вручную, заменятся.":["We’ll take the jobs and skills from the file. Your manual edits will be replaced."],\
 "Дальше":["Next"],\
 "Исправить: {name}":["Fix: ",["name"]],\

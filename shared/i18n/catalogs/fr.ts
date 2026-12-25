@@ -4743,11 +4743,13 @@
 "Не хочу указывать":["Je préfère ne pas le dire"],\
 "примерно, например 9":["environ, par exemple 9"],\
 "Уточнение профиля: один вопрос":["Détails du profil : une question"],\
+"В профиле уже {places, plural, one {# место работы, оно останется} few {# места работы, они останутся} many {# мест работы, они останутся} other {# места работы, они останутся}}. Из конструктора добавим новое и обновим совпавшее.":["Votre profil contient déjà ",["places","plural",{"one":["#"," poste, qui sera conservé"],"other":["#"," postes, qui seront conservés"]}],". Nous ajouterons les nouveautés du créateur et mettrons à jour ce qui correspond."],\
 "В профиле уже {places, plural, one {# место работы} few {# места работы} many {# мест работы} other {# места работы}}.":["Votre profil contient déjà ",["places","plural",{"one":["#"," poste"],"other":["#"," postes"]}],"."],\
+"Данные профиля останутся. Из конструктора добавим новое и обновим совпавшее.":["Les données de votre profil seront conservées. Nous ajouterons les nouveautés du créateur et mettrons à jour ce qui correspond."],\
+"Дополнить профиль":["Compléter le profil"],\
+"Дополнить профиль?":["Compléter votre profil ?"],\
 "Заменить профиль":["Remplacer le profil"],\
-"Заменить профиль данными из конструктора?":["Remplacer votre profil par les données du créateur ?"],\
 "Заменить профиль данными из файла?":["Remplacer votre profil par les données du fichier ?"],\
-"Из конструктора возьмём места работы и навыки, а правки, сделанные вручную, заменятся.":["Nous prendrons les postes et les compétences du créateur. Vos modifications manuelles seront remplacées."],\
 "Из файла возьмём места работы и навыки, а правки, сделанные вручную, заменятся.":["Nous prendrons les postes et les compétences du fichier. Vos modifications manuelles seront remplacées."],\
 "Дальше":["Suivant"],\
 "Исправить: {name}":["Corriger : ",["name"]],\
