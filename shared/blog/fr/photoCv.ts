@@ -5,10 +5,10 @@ export const FR_PHOTO_CV: LocalizedGuide = {
   language: 'fr',
   kind: 'blog',
   slug: 'photo-sur-le-cv',
-  title: 'Photo sur le CV : faut-il en mettre une en France ?',
+  title: 'Photo sur le CV : faut-il en mettre une en France ?',
   description:
-    'Photo sur le CV en France : ce que dit le Défenseur des droits, quand elle gêne, quand elle aide, et comment en faire une correcte avec un téléphone.',
-  h1: 'Photo sur le CV : faut-il en mettre une en France ?',
+    'Photo sur le CV en France : ce que dit le Défenseur des droits, quand elle gêne, quand elle aide, et comment en faire une correcte avec un téléphone.',
+  h1: 'Photo sur le CV : faut-il en mettre une en France ?',
   crumb: 'Photo sur le CV',
   eyebrow: 'CV',
   lead: 'Vous pouvez en mettre une, personne ne peut vous l’imposer pour un poste ordinaire. Reste à savoir ce qu’elle vous apporte.',
@@ -38,7 +38,7 @@ export const FR_PHOTO_CV: LocalizedGuide = {
     {
       id: 'droit',
       title: 'Ce que disent les règles',
-      symptom: 'L’annonce demande « CV avec photo ».',
+      symptom: 'L’annonce demande « CV avec photo ».',
       blocks: [
         {
           kind: 'paragraph',
@@ -99,7 +99,7 @@ export const FR_PHOTO_CV: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'L’image elle-même est ignorée. C’est la colonne ou le tableau qui l’entoure qui pose problème : le texte voisin peut être lu dans le mauvais ordre. Placez le portrait en haut, à côté du nom, et laissez l’expérience sur une seule colonne.',
+          text: 'L’image elle-même est ignorée. C’est la colonne ou le tableau qui l’entoure qui pose problème : le texte voisin peut être lu dans le mauvais ordre. Placez le portrait en haut, à côté du nom, et laissez l’expérience sur une seule colonne.',
         },
       ],
       action: {
@@ -126,21 +126,21 @@ export const FR_PHOTO_CV: LocalizedGuide = {
   ],
   faq: [
     {
-      question: 'Un CV sans photo paraît-il suspect ?',
+      question: 'Un CV sans photo paraît-il suspect ?',
       answer: 'Non. C’est courant, et de nombreux modèles n’en prévoient pas.',
     },
     {
-      question: 'Et sur LinkedIn ?',
+      question: 'Et sur LinkedIn ?',
       answer:
         'Un portrait y est attendu, car c’est un réseau. Prenez-en un qui vous ressemble aujourd’hui.',
     },
     {
-      question: 'Un recruteur peut-il chercher ma photo en ligne ?',
+      question: 'Un recruteur peut-il chercher ma photo en ligne ?',
       answer:
         'Il peut consulter ce qui est public. Vérifiez ce qui apparaît quand on tape votre nom.',
     },
     {
-      question: 'Noir et blanc ou couleur ?',
+      question: 'Noir et blanc ou couleur ?',
       answer: 'Les deux conviennent. La netteté compte plus que l’effet.',
     },
   ],
@@ -154,7 +154,7 @@ export const FR_PHOTO_CV: LocalizedGuide = {
     },
     {
       id: 'discr',
-      title: 'Discrimination au travail : les critères',
+      title: 'Discrimination au travail : les critères',
       publisher: 'Service Public',
       url: 'https://www.service-public.gouv.fr/particuliers/vosdroits/F1642',
       date: '2026-12-21',

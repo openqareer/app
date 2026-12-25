@@ -64,6 +64,7 @@ describe('o03: смена языка резюме (B785)', () => {
         onConfirm={async () => undefined}
         dock={null}
         onDocument={() => undefined}
+        onShown={() => undefined}
       />,
     );
     await flush();
@@ -96,6 +97,7 @@ describe('o03: факты о местах работы ещё не провер�
       onConfirm={async () => undefined}
       dock={null}
       onDocument={() => undefined}
+      onShown={() => undefined}
     />
   );
 

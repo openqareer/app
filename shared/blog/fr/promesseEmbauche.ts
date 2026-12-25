@@ -5,30 +5,30 @@ export const FR_PROMESSE_EMBAUCHE: LocalizedGuide = {
   language: 'fr',
   kind: 'blog',
   slug: 'promesse-d-embauche',
-  title: 'Promesse d’embauche : ce qu’elle vaut avant le contrat',
+  title: 'Promesse d’embauche : ce qu’elle vaut avant le contrat',
   description:
-    'Promesse d’embauche ou offre de contrat : la différence depuis 2017, les mentions à vérifier, le mail qui compte et quand on peut démissionner.',
-  h1: 'Promesse d’embauche : ce qu’elle vaut avant le contrat',
+    'Promesse d’embauche ou offre de contrat : la différence depuis 2017, les mentions à vérifier, le mail qui compte et quand on peut démissionner.',
+  h1: 'Promesse d’embauche : ce qu’elle vaut avant le contrat',
   crumb: 'Promesse d’embauche',
   eyebrow: 'Contrat',
-  lead: '« C’est bon pour nous, on vous envoie les papiers. » Entre cette phrase et un écrit complet, il y a toute la distance qui sépare un espoir d’un engagement.',
+  lead: '« C’est bon pour nous, on vous envoie les papiers. » Entre cette phrase et un écrit complet, il y a toute la distance qui sépare un espoir d’un engagement.',
   short: {
-    text: 'On appelle « promesse d’embauche » deux documents différents. L’offre de contrat propose un poste et n’engage pleinement l’employeur qu’une fois acceptée. La promesse unilatérale vaut déjà contrat : il ne manque que votre accord. Dans les deux cas, il faut un écrit avec le poste, le salaire et la date de début. Ne démissionnez pas avant.',
+    text: 'On appelle « promesse d’embauche » deux documents différents. L’offre de contrat propose un poste et n’engage pleinement l’employeur qu’une fois acceptée. La promesse unilatérale vaut déjà contrat : il ne manque que votre accord. Dans les deux cas, il faut un écrit avec le poste, le salaire et la date de début. Ne démissionnez pas avant.',
     table: {
       caption: 'Offre ou promesse unilatérale',
       head: ['Question', 'Offre de contrat', 'Promesse unilatérale'],
       rows: [
         [
-          'L’employeur peut-il se retirer ?',
-          'Oui, tant que vous n’avez pas accepté ; si vous l’aviez reçue, des dommages et intérêts sont possibles',
+          'L’employeur peut-il se retirer ?',
+          'Oui, tant que vous n’avez pas accepté ; si vous l’aviez reçue, des dommages et intérêts sont possibles',
           'Non',
         ],
         [
-          'S’il se retire après votre accord ?',
+          'S’il se retire après votre accord ?',
           'Licenciement injustifié',
           'Licenciement injustifié',
         ],
-        ['Et vous ?', 'Libre avant d’accepter', 'Libre avant d’accepter'],
+        ['Et vous ?', 'Libre avant d’accepter', 'Libre avant d’accepter'],
       ],
     },
   },
@@ -44,15 +44,15 @@ export const FR_PROMESSE_EMBAUCHE: LocalizedGuide = {
     {
       id: 'difference',
       title: 'La différence, avec un exemple',
-      symptom: 'Le mail dit « nous sommes heureux de vous proposer le poste ».',
+      symptom: 'Le mail dit « nous sommes heureux de vous proposer le poste ».',
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Une boulangerie écrit : « Nous vous proposons le poste de vendeuse, 1 950 € brut, à partir du 3 mars. Dites-nous d’ici vendredi si cela vous convient. » C’est une offre. Si vous répondez oui, le contrat est formé.',
+          text: 'Une boulangerie écrit : « Nous vous proposons le poste de vendeuse, 1 950 € brut, à partir du 3 mars. Dites-nous d’ici vendredi si cela vous convient. » C’est une offre. Si vous répondez oui, le contrat est formé.',
         },
         {
           kind: 'paragraph',
-          text: 'Une autre écrit : « Nous nous engageons à vous embaucher comme vendeuse au 3 mars, à 1 950 € brut. Vous avez jusqu’à vendredi pour vous décider. » C’est plutôt une promesse unilatérale. L’employeur ne peut plus se retirer pendant ce délai.',
+          text: 'Une autre écrit : « Nous nous engageons à vous embaucher comme vendeuse au 3 mars, à 1 950 € brut. Vous avez jusqu’à vendredi pour vous décider. » C’est plutôt une promesse unilatérale. L’employeur ne peut plus se retirer pendant ce délai.',
         },
         {
           kind: 'paragraph',
@@ -83,7 +83,7 @@ export const FR_PROMESSE_EMBAUCHE: LocalizedGuide = {
         {
           kind: 'example',
           title: 'Demander l’écrit complet',
-          text: 'Bonjour Madame Lopez, merci pour votre appel, c’est une très bonne nouvelle. Pour prévenir mon employeur, pouvez-vous m’envoyer un mail avec l’intitulé, le salaire brut annuel, la date de début et la durée de l’essai ? Je vous réponds dans la journée.',
+          text: 'Bonjour Madame Lopez, merci pour votre appel, c’est une très bonne nouvelle. Pour prévenir mon employeur, pouvez-vous m’envoyer un mail avec l’intitulé, le salaire brut annuel, la date de début et la durée de l’essai ? Je vous réponds dans la journée.',
           why: 'Une demande que tout service RH reçoit plusieurs fois par mois.',
         },
       ],
@@ -142,21 +142,21 @@ export const FR_PROMESSE_EMBAUCHE: LocalizedGuide = {
   ],
   faq: [
     {
-      question: 'Un accord oral vaut-il quelque chose ?',
+      question: 'Un accord oral vaut-il quelque chose ?',
       answer:
         'Il peut compter, mais il faut le prouver. Demandez une confirmation par mail le jour même.',
     },
     {
-      question: 'La promesse remplace-t-elle le contrat ?',
+      question: 'La promesse remplace-t-elle le contrat ?',
       answer: 'Non. Elle comporte l’essentiel, et le contrat vient ensuite préciser le reste.',
     },
     {
-      question: 'L’employeur est-il obligé d’en donner une ?',
+      question: 'L’employeur est-il obligé d’en donner une ?',
       answer:
         'Non. Beaucoup envoient directement le contrat. Vous pouvez la demander si la prise de poste est lointaine.',
     },
     {
-      question: 'Peut-on négocier après l’avoir reçue ?',
+      question: 'Peut-on négocier après l’avoir reçue ?',
       answer:
         'Oui, avant de l’accepter. Si vous proposez d’autres conditions, attendez un nouvel écrit.',
     },

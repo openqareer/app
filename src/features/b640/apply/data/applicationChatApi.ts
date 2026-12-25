@@ -79,9 +79,16 @@ export async function listChatRequests(): Promise<
 
 export async function claimChatRequest(id: string): Promise<ChatRequestTask | null> {
   const url = `${REQUESTS}/${encodeURIComponent(id)}/claim`;
-  return (await post<{ task: ChatRequestTask | null }>(url, {})).task;
+  // `auto` — приложение перечитает чат и переспросит сервер, прежде чем отправить ответ по поручению.
+  return (await post<{ task: ChatRequestTask | null }>(url, { auto: true })).task;
 }
 
 export async function reportChatRequest(id: string, outcome: ChatRequestOutcome): Promise<void> {
   await post<object>(`${REQUESTS}/${encodeURIComponent(id)}/result`, { outcome });
+}
+
+/** B947: можно ли всё ещё отправить ответ по поручению. */
+export async function verifyChatRequest(id: string): Promise<boolean> {
+  const url = `${REQUESTS}/${encodeURIComponent(id)}/verify`;
+  return (await post<{ send: boolean }>(url, {})).send;
 }

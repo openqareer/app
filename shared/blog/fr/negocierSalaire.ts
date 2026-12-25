@@ -5,10 +5,10 @@ export const FR_NEGOCIER_SALAIRE: LocalizedGuide = {
   language: 'fr',
   kind: 'blog',
   slug: 'negocier-son-salaire',
-  title: 'Négocier son salaire à l’embauche : avant et après l’offre',
+  title: 'Négocier son salaire à l’embauche : avant et après l’offre',
   description:
-    'Négocier son salaire à l’embauche : le bon moment, l’argument qui porte, un mail prêt à adapter et ce qui se négocie quand le fixe est bloqué.',
-  h1: 'Négocier son salaire à l’embauche : avant et après l’offre',
+    'Négocier son salaire à l’embauche : le bon moment, l’argument qui porte, un mail prêt à adapter et ce qui se négocie quand le fixe est bloqué.',
+  h1: 'Négocier son salaire à l’embauche : avant et après l’offre',
   crumb: 'Négocier son salaire',
   eyebrow: 'Salaire',
   lead: 'La marge est la plus grande entre le moment où l’on vous choisit et celui où vous signez. Elle dure souvent moins d’une semaine.',
@@ -37,21 +37,21 @@ export const FR_NEGOCIER_SALAIRE: LocalizedGuide = {
   sections: [
     {
       id: 'avant',
-      title: 'Avant l’offre : ne pas se fermer la porte',
+      title: 'Avant l’offre : ne pas se fermer la porte',
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Au premier échange, une fourchette suffit. Si le recruteur annonce un budget plus bas, ne dites pas non tout de suite : « C’est sous ma fourchette. Parlons du poste, et on verra si on peut se rapprocher. »',
+          text: 'Au premier échange, une fourchette suffit. Si le recruteur annonce un budget plus bas, ne dites pas non tout de suite : « C’est sous ma fourchette. Parlons du poste, et on verra si on peut se rapprocher. »',
         },
         {
           kind: 'paragraph',
-          text: 'Notez tout ce qui dépasse l’annonce : astreintes, équipe à gérer, déplacements. Ce sont vos arguments pour la suite.',
+          text: 'Notez tout ce qui dépasse l’annonce : astreintes, équipe à gérer, déplacements. Ce sont vos arguments pour la suite.',
         },
       ],
     },
     {
       id: 'apres',
-      title: 'Après l’offre : un chiffre et une raison',
+      title: 'Après l’offre : un chiffre et une raison',
       symptom: 'Ils proposent 36 000 €. Vous espériez 40.',
       blocks: [
         {
@@ -97,7 +97,7 @@ export const FR_NEGOCIER_SALAIRE: LocalizedGuide = {
     {
       id: 'bloque',
       title: 'Quand le fixe est bloqué',
-      symptom: '« La grille ne nous permet pas d’aller plus haut. »',
+      symptom: '« La grille ne nous permet pas d’aller plus haut. »',
       blocks: [
         {
           kind: 'paragraph',
@@ -106,7 +106,7 @@ export const FR_NEGOCIER_SALAIRE: LocalizedGuide = {
         {
           kind: 'example',
           title: 'Proposer une étape',
-          text: 'Je comprends pour la grille. Pouvons-nous écrire dans le contrat un point de salaire au 1er septembre, avec deux objectifs que nous fixons ensemble en février ?',
+          text: 'Je comprends pour la grille. Pouvons-nous écrire dans le contrat un point de salaire au 1er septembre, avec deux objectifs que nous fixons ensemble en février ?',
           why: 'Le manager peut dire oui sans déroger aujourd’hui.',
         },
         {
@@ -135,21 +135,21 @@ export const FR_NEGOCIER_SALAIRE: LocalizedGuide = {
   ],
   faq: [
     {
-      question: 'Risque-t-on de perdre l’offre ?',
+      question: 'Risque-t-on de perdre l’offre ?',
       answer:
         'Une demande polie et motivée est banale. L’ultimatum et les allers-retours répétés sont plus risqués.',
     },
     {
-      question: 'Peut-on négocier après avoir accepté ?',
+      question: 'Peut-on négocier après avoir accepté ?',
       answer: 'C’est mal pris. Il faut un élément nouveau, comme un horaire changé.',
     },
     {
-      question: 'Mon employeur actuel surenchérit. Que faire ?',
+      question: 'Mon employeur actuel surenchérit. Que faire ?',
       answer:
         'Demandez-vous pourquoi vous cherchiez. L’argent règle rarement un problème d’organisation.',
     },
     {
-      question: 'Et dans une petite entreprise ?',
+      question: 'Et dans une petite entreprise ?',
       answer:
         'Le gérant décide seul, donc plus vite. Parlez du coût total et proposez une solution simple.',
     },

@@ -5,15 +5,15 @@ export const FR_CV_ANGLAIS: LocalizedGuide = {
   language: 'fr',
   kind: 'blog',
   slug: 'cv-en-anglais',
-  title: 'CV en anglais : le refaire plutôt que le traduire',
+  title: 'CV en anglais : le refaire plutôt que le traduire',
   description:
-    'CV en anglais pour francophones : rubriques à renommer, diplômes français à expliquer, faux amis, verbes d’action et exemple avant et après.',
-  h1: 'CV en anglais : le refaire plutôt que le traduire',
+    'CV en anglais pour francophones : rubriques à renommer, diplômes français à expliquer, faux amis, verbes d’action et exemple avant et après.',
+  h1: 'CV en anglais : le refaire plutôt que le traduire',
   crumb: 'CV en anglais',
   eyebrow: 'CV',
-  lead: 'Un CV français traduit mot à mot se reconnaît en deux secondes : date de naissance, « BAC+5 » et « responsible for » à chaque ligne.',
+  lead: 'Un CV français traduit mot à mot se reconnaît en deux secondes : date de naissance, « BAC+5 » et « responsible for » à chaque ligne.',
   short: {
-    text: 'Changez les rubriques avant les mots. Retirez photo, âge et situation de famille. Commencez chaque ligne par un verbe au passé et ajoutez un résultat. Expliquez les diplômes français au lieu de les traduire. Indiquez votre droit de travailler dans le pays si vous l’avez. « Resume » aux États-Unis, « CV » au Royaume-Uni.',
+    text: 'Changez les rubriques avant les mots. Retirez photo, âge et situation de famille. Commencez chaque ligne par un verbe au passé et ajoutez un résultat. Expliquez les diplômes français au lieu de les traduire. Indiquez votre droit de travailler dans le pays si vous l’avez. « Resume » aux États-Unis, « CV » au Royaume-Uni.',
     table: {
       caption: 'Rubriques à renommer',
       head: ['En français', 'En anglais'],
@@ -46,14 +46,14 @@ export const FR_CV_ANGLAIS: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Retirez aussi la mention « Permis B », sauf pour un poste qui demande de conduire, et l’adresse complète. La ville suffit.',
+          text: 'Retirez aussi la mention « Permis B », sauf pour un poste qui demande de conduire, et l’adresse complète. La ville suffit.',
         },
       ],
     },
     {
       id: 'diplomes',
       title: 'Expliquer les diplômes',
-      symptom: 'Pour un recruteur anglophone, « BTS » évoque surtout un groupe de K-pop.',
+      symptom: 'Pour un recruteur anglophone, « BTS » évoque surtout un groupe de K-pop.',
       blocks: [
         {
           kind: 'table',
@@ -91,10 +91,10 @@ export const FR_CV_ANGLAIS: LocalizedGuide = {
           kind: 'list',
           ordered: false,
           items: [
-            'Pour gérer : managed, ran, led.',
-            'Pour créer : built, set up, launched.',
-            'Pour améliorer : cut, reduced, increased.',
-            'Pour aider : supported, trained, advised.',
+            'Pour gérer : managed, ran, led.',
+            'Pour créer : built, set up, launched.',
+            'Pour améliorer : cut, reduced, increased.',
+            'Pour aider : supported, trained, advised.',
           ],
         },
       ],
@@ -108,7 +108,7 @@ export const FR_CV_ANGLAIS: LocalizedGuide = {
     {
       id: 'faux-amis',
       title: 'Les faux amis',
-      symptom: 'Vous avez « formé » des collègues et écrit « formed ».',
+      symptom: 'Vous avez « formé » des collègues et écrit « formed ».',
       blocks: [
         {
           kind: 'table',
@@ -131,38 +131,38 @@ export const FR_CV_ANGLAIS: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Pour Londres, « organised » et « 14 June ». Pour New York, « organized » et « June 14 ». Pour une entreprise internationale à Paris, prenez l’orthographe de l’annonce. Le mélange se voit.',
+          text: 'Pour Londres, « organised » et « 14 June ». Pour New York, « organized » et « June 14 ». Pour une entreprise internationale à Paris, prenez l’orthographe de l’annonce. Le mélange se voit.',
         },
         {
           kind: 'paragraph',
-          text: 'Précisez votre niveau sans détour : « French native, English C1 ». Si vous écrivez « fluent », attendez-vous à ce que l’entretien commence en anglais.',
+          text: 'Précisez votre niveau sans détour : « French native, English C1 ». Si vous écrivez « fluent », attendez-vous à ce que l’entretien commence en anglais.',
         },
         {
           kind: 'links',
-          items: [{ label: 'Faut-il laisser la photo ?', href: '/fr/blog/photo-sur-le-cv' }],
+          items: [{ label: 'Faut-il laisser la photo ?', href: '/fr/blog/photo-sur-le-cv' }],
         },
       ],
     },
   ],
   faq: [
     {
-      question: 'Peut-on utiliser un traducteur automatique ?',
+      question: 'Peut-on utiliser un traducteur automatique ?',
       answer:
         'Pour un premier jet. Vérifiez ensuite les titres de postes en lisant dix annonces du pays visé.',
     },
     {
-      question: 'Une ou deux pages ?',
+      question: 'Une ou deux pages ?',
       answer:
         'Deux conviennent au Royaume-Uni. Aux États-Unis, une page est fréquente en début de carrière.',
     },
     {
-      question: 'Faut-il convertir son salaire ?',
+      question: 'Faut-il convertir son salaire ?',
       answer:
         'Un CV ne mentionne pas de salaire. Convertissez les chiffres d’affaires si le lecteur ne connaît pas l’euro.',
     },
     {
-      question: 'Comment écrire « CDI » ?',
-      answer: '« Permanent contract ». Pour un CDD, « fixed-term contract ».',
+      question: 'Comment écrire « CDI » ?',
+      answer: '« Permanent contract ». Pour un CDD, « fixed-term contract ».',
     },
   ],
   sources: [

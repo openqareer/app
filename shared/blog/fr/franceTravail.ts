@@ -5,15 +5,15 @@ export const FR_FRANCE_TRAVAIL: LocalizedGuide = {
   language: 'fr',
   kind: 'blog',
   slug: 'france-travail-offres-d-emploi',
-  title: 'Offres d’emploi France Travail : chercher et compléter',
+  title: 'Offres d’emploi France Travail : chercher et compléter',
   description:
-    'Offres d’emploi France Travail : régler la recherche, lire une annonce, compléter son profil et savoir ce que demande le contrat d’engagement.',
-  h1: 'Offres d’emploi France Travail : bien chercher et compléter',
+    'Offres d’emploi France Travail : régler la recherche, lire une annonce, compléter son profil et savoir ce que demande le contrat d’engagement.',
+  h1: 'Offres d’emploi France Travail : bien chercher et compléter',
   crumb: 'France Travail',
   eyebrow: 'Recherche d’emploi',
   lead: 'Le site reprend aussi des annonces publiées ailleurs. C’est pratique, à condition de savoir laquelle vient d’un conseiller et laquelle a déjà trois semaines.',
   short: {
-    text: 'Cherchez par métier et par rayon, puis ajoutez un second intitulé, car le même travail porte plusieurs noms. Regardez la date et l’origine de l’annonce avant d’écrire. Gardez un profil visible et à jour. Complétez avec les sites des entreprises et une liste de candidatures spontanées : une seule source ne montre jamais tout.',
+    text: 'Cherchez par métier et par rayon, puis ajoutez un second intitulé, car le même travail porte plusieurs noms. Regardez la date et l’origine de l’annonce avant d’écrire. Gardez un profil visible et à jour. Complétez avec les sites des entreprises et une liste de candidatures spontanées : une seule source ne montre jamais tout.',
     table: {
       caption: 'Lire une annonce en une minute',
       head: ['À regarder', 'Pourquoi'],
@@ -38,7 +38,7 @@ export const FR_FRANCE_TRAVAIL: LocalizedGuide = {
     {
       id: 'recherche',
       title: 'Régler la recherche',
-      symptom: 'Vous tapez « assistante » et 4 000 annonces sortent.',
+      symptom: 'Vous tapez « assistante » et 4 000 annonces sortent.',
       blocks: [
         {
           kind: 'list',
@@ -52,7 +52,7 @@ export const FR_FRANCE_TRAVAIL: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Un poste de secrétaire médicale peut apparaître sous « assistante médicale », « agent d’accueil en cabinet » ou « télésecrétaire ». Avec un seul mot, on rate la moitié du marché sans s’en rendre compte.',
+          text: 'Un poste de secrétaire médicale peut apparaître sous « assistante médicale », « agent d’accueil en cabinet » ou « télésecrétaire ». Avec un seul mot, on rate la moitié du marché sans s’en rendre compte.',
         },
       ],
     },
@@ -85,7 +85,7 @@ export const FR_FRANCE_TRAVAIL: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Le contrat d’engagement est rédigé avec votre conseiller. Il fixe entre autres le métier, la zone et le salaire recherchés. Ces critères servent ensuite à dire si une offre est « raisonnable ». Le refus de deux offres raisonnables sans motif légitime peut mener à la radiation et à la suppression de l’allocation.',
+          text: 'Le contrat d’engagement est rédigé avec votre conseiller. Il fixe entre autres le métier, la zone et le salaire recherchés. Ces critères servent ensuite à dire si une offre est « raisonnable ». Le refus de deux offres raisonnables sans motif légitime peut mener à la radiation et à la suppression de l’allocation.',
           sourceIds: ['ce'],
         },
         {
@@ -107,9 +107,9 @@ export const FR_FRANCE_TRAVAIL: LocalizedGuide = {
           kind: 'list',
           ordered: false,
           items: [
-            'La page « recrutement » des employeurs de votre bassin, à consulter une fois par semaine.',
+            'La page « recrutement » des employeurs de votre bassin, à consulter une fois par semaine.',
             'La Bonne Boîte, un service de France Travail qui signale des entreprises susceptibles d’embaucher, même sans annonce.',
-            'Les gens du métier : anciens collègues, formateurs, fournisseurs.',
+            'Les gens du métier : anciens collègues, formateurs, fournisseurs.',
           ],
         },
         {
@@ -135,22 +135,22 @@ export const FR_FRANCE_TRAVAIL: LocalizedGuide = {
   ],
   faq: [
     {
-      question: 'L’annonce a disparu. Est-ce pourvu ?',
+      question: 'L’annonce a disparu. Est-ce pourvu ?',
       answer:
         'Pas forcément. L’employeur a pu la suspendre pour trier. Un appel règle la question.',
     },
     {
-      question: 'Faut-il être inscrit pour consulter les offres ?',
+      question: 'Faut-il être inscrit pour consulter les offres ?',
       answer:
         'Non, la recherche est ouverte. L’inscription sert à l’accompagnement, à l’allocation et à certains services.',
     },
     {
-      question: 'Puis-je refuser une offre transmise par mon conseiller ?',
+      question: 'Puis-je refuser une offre transmise par mon conseiller ?',
       answer:
         'Oui, avec un motif lié aux critères de votre contrat. Répondez par écrit et gardez une copie.',
     },
     {
-      question: 'Les offres sont-elles toutes sûres ?',
+      question: 'Les offres sont-elles toutes sûres ?',
       answer:
         'Non. Des fraudeurs publient aussi sur des sites sérieux. Ne payez rien et n’envoyez pas de pièce d’identité avant d’avoir rencontré l’employeur.',
     },
@@ -165,7 +165,7 @@ export const FR_FRANCE_TRAVAIL: LocalizedGuide = {
     },
     {
       id: 'ore',
-      title: 'Offre raisonnable d’emploi : qu’est-ce que c’est ?',
+      title: 'Offre raisonnable d’emploi : qu’est-ce que c’est ?',
       publisher: 'Service Public',
       url: 'https://www.service-public.gouv.fr/particuliers/actualites/A18203',
       date: '2026-12-21',
