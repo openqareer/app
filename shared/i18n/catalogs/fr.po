@@ -18872,6 +18872,10 @@ msgid "Добавьте опыт"
 msgstr "Ajoutez votre expérience"
 
 #. js-lingui-explicit-id
+msgid "Изменить навыки"
+msgstr "Modifier les compétences"
+
+#. js-lingui-explicit-id
 msgid "Стек: {stack}"
 msgstr "Stack : {stack}"
 
@@ -18906,6 +18910,42 @@ msgstr "Modifier : {title}"
 #. js-lingui-explicit-id
 msgid "Уровень: {level}"
 msgstr "Niveau : {level}"
+
+#. js-lingui-explicit-id
+msgid "Добавить проект"
+msgstr "Ajouter un projet"
+
+#. js-lingui-explicit-id
+msgid "Новый проект"
+msgstr "Nouveau projet"
+
+#. js-lingui-explicit-id
+msgid "Правка проекта"
+msgstr "Modifier le projet"
+
+#. js-lingui-explicit-id
+msgid "Сохранить проект"
+msgstr "Enregistrer le projet"
+
+#. js-lingui-explicit-id
+msgid "Удалить проект"
+msgstr "Supprimer le projet"
+
+#. js-lingui-explicit-id
+msgid "Компания или заказчик"
+msgstr "Entreprise ou client"
+
+#. js-lingui-explicit-id
+msgid "Период проекта"
+msgstr "Période du projet"
+
+#. js-lingui-explicit-id
+msgid "Проект идёт сейчас"
+msgstr "Le projet est en cours"
+
+#. js-lingui-explicit-id
+msgid "Что сделали"
+msgstr "Ce que vous avez fait"
 
 #. js-lingui-explicit-id
 msgid " в «{employer}»"
@@ -19336,6 +19376,14 @@ msgid "Команда {team}"
 msgstr "Équipe de {team}"
 
 #. js-lingui-explicit-id
+msgid "Назовите проект"
+msgstr "Donnez un nom au projet"
+
+#. js-lingui-explicit-id
+msgid "Укажите ссылку, которая начинается с https://"
+msgstr "Indiquez un lien qui commence par https://"
+
+#. js-lingui-explicit-id
 msgid "Не удалось прочитать резюме."
 msgstr "Impossible de lire le CV."
 
@@ -19370,6 +19418,18 @@ msgstr "Photo mise à jour"
 #. js-lingui-explicit-id
 msgid "Фото убрано"
 msgstr "Photo supprimée"
+
+#. js-lingui-explicit-id
+msgid "Проект добавлен"
+msgstr "Projet ajouté"
+
+#. js-lingui-explicit-id
+msgid "Проект не сохранился."
+msgstr "Le projet n’a pas été enregistré."
+
+#. js-lingui-explicit-id
+msgid "Проект удалён"
+msgstr "Projet supprimé"
 
 #. js-lingui-explicit-id
 msgid "Не удалось вернуть правку."
@@ -27050,10 +27110,6 @@ msgstr "Diplôme et spécialité"
 #. js-lingui-explicit-id
 msgid "Учёба {number}"
 msgstr "Formation {number}"
-
-#. js-lingui-explicit-id
-msgid "Что сделали"
-msgstr "Ce que vous avez fait"
 
 #. js-lingui-explicit-id
 msgid "PDF и DOCX"

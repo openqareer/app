@@ -4715,6 +4715,7 @@
 "Новая профессия":["Nouveau métier"],\
 "Ещё можно добавить:":["Vous pouvez aussi ajouter :"],\
 "Добавьте опыт":["Ajoutez votre expérience"],\
+"Изменить навыки":["Modifier les compétences"],\
 "Стек: {stack}":["Stack : ",["stack"]],\
 "Файл резюме прочитан: как мы прочитали":["Le fichier de votre CV a été lu : voir comment nous l’avons lu"],\
 "Сменить статус: {title}":["Changer de statut : ",["title"]],\
@@ -4724,6 +4725,15 @@
 "Ещё {count, plural, one {# запись} few {# записи} many {# записей} other {# записи}}":[["count","plural",{"one":["#"," autre entrée"],"other":["#"," autres entrées"]}]],\
 "Править: {title}":["Modifier : ",["title"]],\
 "Уровень: {level}":["Niveau : ",["level"]],\
+"Добавить проект":["Ajouter un projet"],\
+"Новый проект":["Nouveau projet"],\
+"Правка проекта":["Modifier le projet"],\
+"Сохранить проект":["Enregistrer le projet"],\
+"Удалить проект":["Supprimer le projet"],\
+"Компания или заказчик":["Entreprise ou client"],\
+"Период проекта":["Période du projet"],\
+"Проект идёт сейчас":["Le projet est en cours"],\
+"Что сделали":["Ce que vous avez fait"],\
 " в «{employer}»":[" chez ",["employer"]],\
 "question.answer":["Répondre"],\
 "Вопросов о профиле сейчас нет":["Aucune question sur votre profil pour le moment"],\
@@ -4831,6 +4841,8 @@
 "{names} и {last}":[["names"]," et ",["last"]],\
 "{teamSize, plural, one {# человек} few {# человека} many {# человек} other {# человека}}":[["teamSize","plural",{"one":["#"," personne"],"other":["#"," personnes"]}]],\
 "Команда {team}":["Équipe de ",["team"]],\
+"Назовите проект":["Donnez un nom au projet"],\
+"Укажите ссылку, которая начинается с https://":["Indiquez un lien qui commence par https://"],\
 "Не удалось прочитать резюме.":["Impossible de lire le CV."],\
 "с {from}":["depuis ",["from"]],\
 "Не удалось взять фото из LinkedIn.":["Impossible de récupérer la photo depuis LinkedIn."],\
@@ -4840,6 +4852,9 @@
 "Не удалось убрать фото.":["Impossible de supprimer la photo."],\
 "Фото обновлено":["Photo mise à jour"],\
 "Фото убрано":["Photo supprimée"],\
+"Проект добавлен":["Projet ajouté"],\
+"Проект не сохранился.":["Le projet n’a pas été enregistré."],\
+"Проект удалён":["Projet supprimé"],\
 "Не удалось вернуть правку.":["Impossible de rétablir la modification."],\
 "Не удалось отменить правку.":["Impossible d’annuler la modification."],\
 "{total, plural, one {# вакансия} few {# вакансии} many {# вакансий} other {# вакансии}} за месяц по этим ролям":[["total","plural",{"one":["#"," offre"],"other":["#"," offres"]}]," pour ces postes le mois dernier"],\
@@ -6760,7 +6775,6 @@
 "Сократила закрытие месяца с 10 до 6 рабочих дней":["Clôture mensuelle ramenée de 10 à 6 jours ouvrés"],\
 "Степень и специальность":["Diplôme et spécialité"],\
 "Учёба {number}":["Formation ",["number"]],\
-"Что сделали":["Ce que vous avez fait"],\
 "PDF и DOCX":["PDF et DOCX"],\
 "PDF и DOCX.":["PDF et DOCX."],\
 "В кабинете помощник задаст вопросы о ваших результатах, соберёт резюме и покажет вакансии, где оно подходит.":["Dans votre compte, l’assistant vous interroge sur vos résultats, rédige le CV et affiche les offres qui lui correspondent."],\
