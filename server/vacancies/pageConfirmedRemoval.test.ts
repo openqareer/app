@@ -8,7 +8,8 @@ import { MultiSourceVacancyEngine } from './multiSourceVacancyEngine';
 import { closesByPageOnly } from './pageConfirmedRemoval';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
 
-const DAY = 24 * 60 * 60 * 1000;
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
 const cleanup: Array<() => void> = [];
 afterEach(() => {
   cleanup.splice(0).forEach((done) => done());
@@ -95,7 +96,11 @@ describe('карточку снимает только её страница (B9
       await engine.syncSource(id);
       expect(ids()).toEqual(['closed', 'listed', 'open']);
 
-      await engine.probeUnseenEmployerLinks();
+      await engine.runSitePageChecks();
+      // Один «нет» не снимает: нужен второй не раньше чем через час.
+      expect(ids()).toEqual(['closed', 'listed', 'open']);
+      vi.setSystemTime(Date.now() + 2 * HOUR);
+      await engine.runSitePageChecks();
       expect(ids()).toEqual(['listed', 'open']);
 
       vi.setSystemTime(Date.now() + 8 * DAY);
@@ -115,7 +120,9 @@ describe('карточку снимает только её страница (B9
     await engine.syncSource(id);
     vi.setSystemTime(Date.now() + 2 * DAY);
     await engine.syncSource(id);
-    await engine.probeUnseenEmployerLinks();
+    await engine.runSitePageChecks();
+    vi.setSystemTime(Date.now() + 2 * DAY);
+    await engine.runSitePageChecks();
     expect(ids()).toEqual(['denied', 'listed', 'moved']);
   });
 
@@ -131,7 +138,9 @@ describe('карточку снимает только её страница (B9
     await engine.syncSource(id);
     vi.setSystemTime(Date.now() + 2 * DAY);
     await engine.syncSource(id);
-    await engine.probeUnseenEmployerLinks();
+    await engine.runSitePageChecks();
+    vi.setSystemTime(Date.now() + 2 * HOUR);
+    await engine.runSitePageChecks();
     expect(ids()).toEqual(['added', 'closed', 'listed']);
   });
 

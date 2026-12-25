@@ -1,3 +1,4 @@
+import type { DatabaseSync } from 'node:sqlite';
 import { withEditorText } from './editorJsonText';
 import { silenceCaseTwin } from './caseTwinBoards';
 import { LaneSeats } from './laneSeats';
@@ -96,6 +97,8 @@ import { matchCandidateWithVacancy, type CandidateMatchProfile } from './vacancy
 import { MemoryVacancyPoolStore } from './memoryVacancyPoolStore';
 import { freshnessWindow, isWithin, parseMs, clusterProjectionOf } from './vacancyPoolQuery';
 import type { LinkedinLivenessProbe } from './linkedinGuestLiveness';
+import type { HostPace } from './hostPace';
+import { runSitePageCheck, type SitePageCheckReport } from './sitePageCheck';
 import {
   LIVENESS_REFUSED_RETRY_MS,
   runSelectionLiveness,
@@ -612,6 +615,13 @@ interface WrittenReading {
   readonly replaceRefused: ReplaceRefusal | undefined;
 }
 
+function sitePagesOf(options?: {
+  readonly linkProbe?: LinkProbe;
+  readonly sitePages?: { readonly probe: LinkProbe; readonly pace?: HostPace };
+}) {
+  return options?.sitePages ?? (options?.linkProbe ? { probe: options.linkProbe } : undefined);
+}
+
 export class MultiSourceVacancyEngine {
   private listingsCache: { at: number; value: CatalogListingSummary[] | undefined } | null = null;
   /** Whole-catalog total: the one count no listing summary covers. */
@@ -692,6 +702,7 @@ export class MultiSourceVacancyEngine {
    * ссылок — измерение, а не догадка, и выдумывать её нельзя (B200 срез 2).
    */
   private readonly linkProbe?: LinkProbe;
+  private readonly sitePages?: { readonly probe: LinkProbe; readonly pace?: HostPace };
   private readonly linkedinProbe?: LinkedinLivenessProbe;
   private readonly unseenWalk = new UnseenLinkWalk(undefined, undefined, sharedGoneStore);
   private readonly descriptionLoader?: VacancyDescriptionLoader;
@@ -710,6 +721,8 @@ export class MultiSourceVacancyEngine {
     pool?: VacancyPoolStore;
     robots?: RobotsPolicyLoader;
     linkProbe?: LinkProbe;
+    /** B911: проба обхода страниц сайтов с темпом на хост; без неё — `linkProbe`. */
+    sitePages?: { readonly probe: LinkProbe; readonly pace?: HostPace };
     descriptionLoader?: VacancyDescriptionLoader;
     /** Состояния площадок прочитает `restore`/`restoreAsync`, не конструктор. */
     deferSourceStates?: boolean;
@@ -757,7 +770,7 @@ export class MultiSourceVacancyEngine {
     this.fetcher = options?.fetcher;
     this.pool = options?.pool ?? new MemoryVacancyPoolStore();
     this.robots = options?.robots;
-    this.linkProbe = options?.linkProbe;
+    [this.linkProbe, this.sitePages] = [options?.linkProbe, sitePagesOf(options)];
     this.linkedinProbe = options?.linkedinProbe;
     this.descriptionLoader = options?.descriptionLoader;
     this.workdayDetailFetch = options?.workdayDetailFetch;
@@ -3111,6 +3124,29 @@ export class MultiSourceVacancyEngine {
     const { goneLinks, ...report } = checked;
     if (goneLinks.length > 0) this.detachExpired(goneLinks);
     return report;
+  }
+
+  /** B911: такт обхода страниц сайтов компаний, включая источники вне реестра. */
+  public async runSitePageChecks(
+    stopped: () => boolean = () => false,
+  ): Promise<SitePageCheckReport | undefined> {
+    const database = (this.pool as { transactionDatabase?: () => DatabaseSync })
+      .transactionDatabase;
+    if (!this.sitePages || !database) return undefined;
+    return runSitePageCheck({
+      database: database.call(this.pool),
+      ...this.sitePages,
+      ...(this.robots ? { robots: this.robots } : {}),
+      markSeen: (ids, nowMs) => this.pool.markSeen?.(ids, nowMs),
+      retire: (links, nowMs) => {
+        this.pool.markExpired(
+          links.map((link) => link.id),
+          new Date(nowMs).toISOString(),
+        );
+        this.detachExpired(links);
+      },
+      stopped: () => stopped() || Boolean(this.signal?.aborted),
+    });
   }
 
   private handleExpiredVacancies(goneVacancyIds: readonly string[]): void {

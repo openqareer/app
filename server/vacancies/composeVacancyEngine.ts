@@ -35,6 +35,7 @@ import type { LaneSeats } from './laneSeats';
 import type { ReadingDayLog } from './readingDay';
 import { sourceQueueOn } from './sourceQueueFlag';
 import { createLinkedinLivenessProbe } from './linkedinGuestLiveness';
+import { HostPace } from './hostPace';
 import { HhVacancyDescriptionLoader } from './hhVacancyDescription';
 import { createHttpLinkProbe } from './linkLivenessProbe';
 import {
@@ -347,6 +348,12 @@ function registryFor(options: ComposeVacancyEngineOptions): RegisteredVacancySou
   return sources;
 }
 
+/** B911: обход страниц сайтов идёт своей пробой — с общим темпом на хост. */
+function pacedSitePages() {
+  const pace = new HostPace();
+  return { probe: createHttpLinkProbe({ fetchImpl: pace.fetch }), pace };
+}
+
 export function composeVacancyEngine(options: ComposeVacancyEngineOptions): ComposedVacancyEngine {
   const { pool, collector } = openStores(options);
   // Настройки веера обхода hh.ru: набор ролей выбирает владелец, отметка
@@ -383,6 +390,7 @@ export function composeVacancyEngine(options: ComposeVacancyEngineOptions): Comp
     // может отдавать свежие даты у вакансий, которых на сайте уже нет (B200
     // срез 2).
     linkProbe: options.linkProbe ?? createHttpLinkProbe(),
+    ...(options.linkProbe ? {} : { sitePages: pacedSitePages() }),
     ...linkedinLiveness(options),
     descriptionLoader: createDescriptionLoader(hhPageFetcher, options.databasePath),
     ...(options.recluster ? { recluster: options.recluster } : {}),
