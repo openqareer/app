@@ -107,11 +107,17 @@ fi
 printf '%s %s\n' "$previous_target" "$current_target" > "$ROLLBACK_MARK"
 atomic_link "$previous_target" current
 atomic_link "$current_target" previous
-if ! switch_upstream "$back_port"; then
+if [[ "$mode" == "resumed" ]]; then
+  # Помощник мог оборваться между записью адреса и перезагрузкой Caddy: файл уже показывает новый
+  # порт, а трафик идёт на старый. Запись другого содержимого (с резервом) заставляет перезагрузить.
+  # Слот отвечает, поэтому при отказе ничего не гасится, а метка остаётся для повтора.
+  { switch_upstream "$back_port" "$live_port" && switch_upstream "$back_port"; } ||
+    fail "Caddy did not reload for port $back_port; both slots and the links are left as they are, check caddy and run the rollback again"
+elif ! switch_upstream "$back_port"; then
   atomic_link "$current_target" current
   atomic_link "$previous_target" previous
   rm -f -- "$ROLLBACK_MARK"
-  [[ "$mode" == "instant" ]] || stop_slot "$back_port"
+  [[ "$mode" != "warm" ]] || stop_slot "$back_port"
   fail "proxy switch to port $back_port failed; current release still serving"
 fi
 retire_slot "$back_port" "$live_port"

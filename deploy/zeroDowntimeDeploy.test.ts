@@ -81,7 +81,11 @@ case "$1" in
     touch "$STATE/active/$2"; echo "restart $2" >> "$STATE/units.log"
     [[ -n "$port" && -f "$STATE/meminfo-after-start" ]] && cp "$STATE/meminfo-after-start" "$STATE/meminfo"
     if [[ -n "$port" ]]; then basename "$(readlink "$RELEASE_ROOT/slots/$port")" > "$STATE/health-$port"; fi ;;
-  reload) [[ -f "$STATE/fail-reload" ]] && exit 1; echo "reload $2" >> "$STATE/units.log" ;;
+  reload)
+    [[ -f "$STATE/fail-reload" ]] && exit 1
+    echo "reload $2" >> "$STATE/units.log"
+    # Куда Caddy шлёт трафик на самом деле: файл мог измениться и без перезагрузки.
+    sed -nE 's/^[[:space:]]*to 127\\.0\\.0\\.1:([0-9]+).*/\\1/p' "$OPENQAREER_UPSTREAM_FILE" > "$STATE/caddy-port" ;;
   *) exit 0 ;;
 esac`,
   curl: `#!/usr/bin/env bash
@@ -472,6 +476,58 @@ describe('openqareer-rollback: обслуживание и воркер возв
     expect(again.stdout).toContain('health=ok');
     expectAllOn(host, SHA_A);
     expect(read(host.snippet)).toBe('to 127.0.0.1:3210\n');
+  });
+
+  /** Помощник убит после записи адреса: файл уже на 3210, Caddy ещё шлёт на 3211. */
+  function killedBeforeReload(): Host {
+    const host = released();
+    symlinkSync(`../releases/${SHA_A}`, join(host.root, 'slots', '3210'));
+    writeFileSync(join(host.state, 'active', 'openqareer-static@3210.service'), '');
+    writeFileSync(join(host.state, 'health-3210'), `${SHA_A}\n`);
+    for (const [name, sha] of [
+      ['current', SHA_A],
+      ['previous', SHA_B],
+    ] as const) {
+      rmSync(join(host.root, name));
+      symlinkSync(`releases/${sha}`, join(host.root, name));
+    }
+    writeFileSync(join(host.root, '.rollback-unfinished'), `releases/${SHA_A} releases/${SHA_B}\n`);
+    writeFileSync(host.snippet, 'to 127.0.0.1:3210\n');
+    writeFileSync(join(host.state, 'caddy-port'), '3211\n');
+    return host;
+  }
+
+  it('адрес записан, а Caddy не перезагружен — повтор перезагружает его и лишь потом гасит старый слот', () => {
+    const host = killedBeforeReload();
+    const result = run(host, 'openqareer-rollback');
+    expect(result.stdout).toContain('mode=resumed');
+    expect(read(join(host.state, 'caddy-port'))).toBe('3210\n');
+    expect(read(host.snippet)).toBe('to 127.0.0.1:3210\n');
+    expect(units(host).indexOf('reload caddy')).toBeGreaterThanOrEqual(0);
+    expect(units(host).indexOf('reload caddy')).toBeLessThan(
+      units(host).indexOf('stop openqareer-static@3211.service'),
+    );
+    expectAllOn(host, SHA_A);
+  });
+
+  it('при продолжении Caddy не перезагрузился — оба слота, ссылки и запись целы, повтор завершает', () => {
+    const host = killedBeforeReload();
+    writeFileSync(join(host.state, 'fail-reload'), '');
+
+    const failed = run(host, 'openqareer-rollback');
+
+    expect(failed.status).not.toBe(0);
+    expect(failed.stderr).toContain('Caddy did not reload');
+    for (const port of ['3210', '3211']) {
+      expect(isActive(host, `openqareer-static@${port}.service`)).toBe(true);
+    }
+    expect(link(host, 'current')).toBe(`releases/${SHA_A}`);
+    expect(existsSync(join(host.root, '.rollback-unfinished'))).toBe(true);
+
+    rmSync(join(host.state, 'fail-reload'));
+    expect(run(host, 'openqareer-rollback').stdout).toContain('health=ok');
+    expect(read(join(host.state, 'caddy-port'))).toBe('3210\n');
+    expectAllOn(host, SHA_A);
   });
 
   it.each(['reload caddy', 'stop openqareer-static@3211.service', `restart ${MAINTENANCE}`])(
