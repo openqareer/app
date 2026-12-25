@@ -6,11 +6,11 @@ export const PT_BR_VAGAS_EM_DOLAR: LocalizedGuide = {
   slug: 'vagas-em-dolar-para-brasileiros',
   title: 'Vagas em dólar para brasileiros: onde e como buscar',
   description:
-    'Como procurar vagas remotas pagas em dólar morando no Brasil: onde olhar, o que conferir no anúncio, currículo em inglês e sinais de golpe.',
+    'Vagas em dólar para brasileiros que moram no Brasil: onde procurar, o que conferir no anúncio, currículo em inglês e sinais de golpe.',
   h1: 'Vagas em dólar para brasileiros: como buscar com cuidado',
   crumb: 'Vagas em dólar',
   eyebrow: 'Trabalho remoto',
-  lead: '“Remoto” não significa que a empresa contrata de qualquer país. A primeira tarefa é separar as vagas abertas para quem mora no Brasil das que só parecem abertas.',
+  lead: 'Nas vagas em dólar para brasileiros, “remoto” não significa que a empresa contrata de qualquer país. A primeira tarefa é separar as vagas abertas para quem mora no Brasil das que só parecem abertas.',
   short: {
     text: 'Procure nas páginas de carreira das empresas, além dos agregadores, e leia no anúncio de quais países aceitam candidatos. Prepare currículo em inglês com resultados concretos. Antes de aceitar, entenda o tipo de contrato e como vai declarar a renda, e desconfie de qualquer pedido de pagamento.',
     table: {
@@ -25,11 +25,11 @@ export const PT_BR_VAGAS_EM_DOLAR: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-17',
-  updatedAt: '2026-12-17',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Ver vagas remotas com fonte e data',
     href: '/signup',
-    note: 'O serviço reúne vagas de páginas de carreira e fontes abertas. Ele não garante que a empresa contrate no seu país.',
+    note: 'O serviço reúne vagas de páginas de carreira e fontes abertas. Cada uma mostra a fonte e a data.',
     signedIn: true,
   },
   sections: [
@@ -93,10 +93,10 @@ export const PT_BR_VAGAS_EM_DOLAR: LocalizedGuide = {
           kind: 'checklist',
           title: 'Antes de aceitar',
           items: [
-            'leia o contrato inteiro e confirme quem é o contratante;',
-            'pergunte a um contador como declarar a renda recebida do exterior e se há imposto mensal a recolher (como o carnê-leão);',
-            'não pague por vaga, treinamento ou equipamento;',
-            'não envie documentos antes de confirmar que a empresa existe.',
+            'Leia o contrato inteiro e confirme quem é o contratante.',
+            'Pergunte a um contador como declarar a renda recebida do exterior e se há imposto mensal a recolher (como o carnê-leão).',
+            'Não pague por vaga, treinamento ou equipamento.',
+            'Não envie documentos antes de confirmar que a empresa existe.',
           ],
         },
       ],

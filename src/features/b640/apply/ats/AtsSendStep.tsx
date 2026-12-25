@@ -140,6 +140,8 @@ function Outcome({
           text={t('{host} не подтвердил отклик. Проверьте его на {host}.', { host: state.host })}
         />
       );
+    case 'closed':
+      return <StatusLine state="err" text={t('Вакансию сняли, отправлять некуда')} />;
     case 'refused':
       return <StatusLine state="err" text={t('{host} не принял отклик.', { host: state.host })} />;
     case 'failed':
@@ -245,7 +247,7 @@ function SendActions({
           {t('Открыть форму')}
         </Button>
       ) : null}
-      {'live' in state || answerFirst ? null : (
+      {'live' in state || answerFirst || state.kind === 'closed' ? null : (
         <Button
           variant="primary"
           icon="send"
@@ -287,6 +289,7 @@ function Answers({ items }: Pick<AtsApplyControls, 'items'>) {
 const UNREAD: ReadonlySet<AtsApplyState['kind']> = new Set(['reading', 'read_failed']);
 
 function titleOf({ state, missing }: AtsApplyControls): string {
+  if (state.kind === 'closed') return t('Вакансия закрыта');
   if (state.kind === 'code') return t('На почту пришёл код');
   if (state.kind === 'captcha') return t('Пройдите проверку');
   if (state.kind === 'unconfirmed') return t('Отклик не подтверждён');

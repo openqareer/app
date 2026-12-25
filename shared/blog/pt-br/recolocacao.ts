@@ -11,7 +11,7 @@ export const PT_BR_RECOLOCACAO: LocalizedGuide = {
   h1: 'Recolocação profissional: quando pagar e o que conferir',
   crumb: 'Recolocação',
   eyebrow: 'Serviços',
-  lead: 'Pagar por ajuda pode fazer sentido. Pagar por uma promessa de emprego, nunca. A diferença costuma estar escrita no contrato, ou faltando nele.',
+  lead: 'Na recolocação profissional, pagar por ajuda pode fazer sentido. Pagar por uma promessa de emprego, nunca. A diferença costuma estar escrita no contrato, ou faltando nele.',
   short: {
     text: 'Consultoria de recolocação trabalha para você: currículo, posicionamento, treino e plano de busca. Headhunter trabalha para a empresa e não cobra do candidato. Antes de pagar, peça a lista do que será entregue, o prazo, quem vai atender e como cancelar. Se garantem vaga, saia.',
     table: {
@@ -26,7 +26,7 @@ export const PT_BR_RECOLOCACAO: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Começar pela parte gratuita',
     href: '/signup',
@@ -57,7 +57,7 @@ export const PT_BR_RECOLOCACAO: LocalizedGuide = {
     },
     {
       id: 'promessa',
-      title: 'Frases que pedem distância',
+      title: 'Frases que são sinal de alerta',
       symptom: '“Temos vagas ocultas esperando o seu perfil.”',
       blocks: [
         {
@@ -105,7 +105,7 @@ export const PT_BR_RECOLOCACAO: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Leve para casa. Se o desconto só vale até o fim da reunião, o preço cheio era teatro.',
+          text: 'Leve para casa. Se o desconto só vale até o fim da reunião, o preço cheio era só encenação.',
         },
       ],
     },
@@ -125,7 +125,7 @@ export const PT_BR_RECOLOCACAO: LocalizedGuide = {
       action: {
         label: 'Organizar a busca por conta própria',
         href: '/signup',
-        note: 'Vagas, currículo e retornos ficam no mesmo lugar. A decisão de enviar continua sua.',
+        note: 'Vagas, currículo e retornos ficam no mesmo lugar, e cada candidatura só sai quando você clica.',
         signedIn: true,
       },
     },

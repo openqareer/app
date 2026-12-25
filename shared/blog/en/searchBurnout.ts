@@ -13,7 +13,7 @@ export const EN_SEARCH_BURNOUT: LocalizedGuide = {
   eyebrow: 'Job search',
   lead: 'By month three you can recite your resume, you flinch at email, and rejection has started to feel like information about you. Most of it is information about volume.',
   short: {
-    text: 'Stop for two or three days, with a date to start again. Then cut the search by half: fewer applications, chosen better, inside fixed hours. Drop scrolling job boards first, because it takes the most time and returns the least. Set goals you control, such as five good applications a week, and do one thing a week with another person. If you feel hopeless or cannot sleep or eat properly, talk to a doctor. In the US you can call or text 988 at any hour.',
+    text: 'Stop for two or three days, with a date to start again. Then cut the search by half: fewer applications, chosen better, inside fixed hours. Drop job-board scrolling first, because it takes the most time and returns the least. Set goals you control, such as five good applications a week, and do one thing a week with another person. If you feel hopeless or cannot sleep or eat properly, talk to a doctor. In the US you can call or text 988 at any hour.',
     table: {
       caption: 'What to cut and what to keep',
       head: ['Cut', 'Keep'],
@@ -27,7 +27,7 @@ export const EN_SEARCH_BURNOUT: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Let one list replace the scrolling',
     href: '/signup',

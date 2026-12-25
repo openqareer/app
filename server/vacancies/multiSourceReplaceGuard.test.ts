@@ -95,11 +95,11 @@ describe('пустое чтение сайта компании', () => {
     expect(left).toBe(0);
   });
 
-  it('сайт, у которого осталась одна вакансия, снимает остальные', async () => {
+  it('сайт, у которого в чтении одна вакансия, остальные не снимает: их спросит проверка страницы', async () => {
     const id = 'src-company-site-acme';
     const engine = engineReading([vacancies(5), vacancies(1)], id);
     await engine.syncSource(id);
     await engine.syncSource(id);
-    expect(engine.getSources().find((s) => s.id === id)?.itemsFoundTotal).toBe(1);
+    expect(engine.getSources().find((s) => s.id === id)?.itemsFoundTotal).toBe(5);
   });
 });

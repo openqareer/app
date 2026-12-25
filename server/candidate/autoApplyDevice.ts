@@ -83,6 +83,8 @@ export interface AutoApplyPorts extends AutoApplyLanePorts {
   readonly vacancyUrls?: (item: CandidateAutomationQueueItem) => readonly string[];
   /** Вакансия открыта и по этому адресу по-прежнему она. */
   readonly isOpenVacancy: (item: CandidateAutomationQueueItem) => boolean;
+  /** То, на чём стоит письмо, в профиле и вакансии по-прежнему есть. */
+  readonly isLetterTrue?: (item: CandidateAutomationQueueItem) => boolean;
   /** Площадка держит отклик: карточка переходит в «Отправлен». */
   readonly markApplied: (candidateId: string, item: CandidateAutomationQueueItem, now: Date) => void;
   readonly random?: () => number;
@@ -147,12 +149,21 @@ class QueueDevice implements AutoApplyDevice {
     let later: AutoApplyNext | null = null;
     for (const item of this.ports.repository.listApprovedQueue(candidateId)) {
       const found = this.consider(candidateId, item, moment);
-      if (found?.kind === 'item' && isOpen(item.payload.platform)) return found;
+      if (found?.kind === 'item' && isOpen(item.payload.platform)) {
+        if (this.isLetterTrue(item)) return found;
+        this.ports.repository.replaceLetter(candidateId, item.payload.clusterId, item.payload.letterText, false, now.toISOString());
+        continue;
+      }
       if (found?.kind === 'hold') stopped ??= found;
       if (found?.kind === 'item') later ??= found;
     }
     // Одна площадка стоит, другая ждёт своего часа: кандидату важнее причина остановки.
     return stopped ?? later ?? { kind: 'empty' };
+  }
+
+  /** Факт исправили после письма: по правилу отклик не уходит, его одобряет кандидат. */
+  private isLetterTrue(item: CandidateAutomationQueueItem): boolean {
+    return item.payload.approvalType === 'candidate' || this.ports.isLetterTrue?.(item) !== false;
   }
 
   /** `null` — этот отклик сейчас не уходит: ждёт, чужой площадки или вышел из очереди. */
@@ -219,6 +230,7 @@ class QueueDevice implements AutoApplyDevice {
     return (
       this.refusal(candidateId) === null &&
       this.laneStop(candidateId, item.payload.platform, now) === null &&
+      this.isLetterTrue(item) &&
       !this.isTwinSent(candidateId, item, this.sentKeys(candidateId)) &&
       this.isCurrent(candidateId, this.ports.repository.getSettings(candidateId), item) &&
       this.ports.isOpenVacancy(item)

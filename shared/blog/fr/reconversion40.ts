@@ -26,7 +26,7 @@ export const FR_RECONVERSION_40: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Voir quels métiers votre expérience ouvre',
     href: '/signup',
@@ -84,7 +84,7 @@ export const FR_RECONVERSION_40: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Le projet de transition professionnelle permet de s’absenter pour se former en restant payé. Il faut en général deux ans d’activité salariée, dont un an dans l’entreprise. Pour une formation d’un seul tenant à temps plein, la demande d’absence se fait au moins 120 jours avant.',
+          text: 'Le projet de transition professionnelle permet de s’absenter pour se former en restant payé. En CDI, il faut en général deux ans d’activité salariée, dont un an dans l’entreprise ; en CDD, les conditions sont différentes. La demande d’absence se fait au moins 120 jours avant une formation d’au moins six mois d’un seul tenant à temps plein, et 60 jours avant dans les autres cas.',
           sourceIds: ['ptp'],
         },
         {

@@ -11,7 +11,7 @@ export const PT_BR_PERIODO_EXPERIENCIA: LocalizedGuide = {
   h1: 'Período de experiência: prazo, direitos e fim do contrato',
   crumb: 'Experiência',
   eyebrow: 'Direitos',
-  lead: 'Experiência não é um teste informal. É um contrato com data para acabar, e quase todos os direitos já valem no primeiro dia.',
+  lead: 'O período de experiência não é um teste informal. É um contrato com data para acabar, e quase todos os direitos já valem no primeiro dia.',
   short: {
     text: 'O contrato de experiência dura no máximo 90 dias e pode ser prorrogado uma vez, como em 45 mais 45. A carteira é anotada em até cinco dias úteis. No fim do prazo, qualquer lado pode encerrar sem multa. Se a empresa encerra antes, paga metade do que faltava. Se ninguém diz nada, o contrato continua por prazo indeterminado.',
     table: {
@@ -26,7 +26,7 @@ export const PT_BR_PERIODO_EXPERIENCIA: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Manter outras conversas abertas',
     href: '/signup',
@@ -49,7 +49,7 @@ export const PT_BR_PERIODO_EXPERIENCIA: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Se você saiu da empresa e ela quer recontratar em menos de seis meses, um novo contrato com prazo costuma ser tratado como indeterminado.',
+          text: 'Se o seu contrato anterior com a empresa era por prazo determinado e ela contrata você de novo, com prazo, em menos de seis meses, o novo contrato em regra vale como indeterminado. A lei abre exceção quando o fim do anterior dependia de serviços especializados ou de certos acontecimentos.',
           sourceIds: ['clt'],
         },
       ],

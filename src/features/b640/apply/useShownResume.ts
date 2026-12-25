@@ -24,6 +24,8 @@ interface CheckedResume {
   readonly shownId: string | null;
   /** Без нового одобрения отклик не уходит. */
   readonly changed: boolean;
+  /** Одобренного резюме нет, а собрать его не удалось: без него отклик не уходит. */
+  readonly failed?: true;
 }
 
 const idOf = (choice: ShownResumeChoice | null): string | null =>
@@ -37,6 +39,7 @@ const same = (resume: Resume, id: string | null): CheckedResume => ({
 });
 
 const REAPPROVE: CheckedResume = { attachedId: null, shown: null, shownId: null, changed: true };
+const NOT_BUILT: CheckedResume = { ...REAPPROVE, changed: false, failed: true };
 
 /** Нажатие на сайте уже было: резюме отклика больше не меняется. */
 async function wasPressed(vacancyId: string): Promise<boolean> {
@@ -54,9 +57,13 @@ async function checkVersion(vacancyId: string, resume: Resume): Promise<CheckedR
 
 /** Одобренного снимка нет: он не заменяется текущим резюме, кандидат одобряет его заново. */
 async function checkMissing(vacancyId: string, resume: Resume): Promise<CheckedResume> {
-  if (await wasPressed(vacancyId)) return same(resume, null);
-  const { ready, replaceable } = await prepareVacancyLetterResume(vacancyId);
-  return ready && replaceable ? REAPPROVE : same(resume, null);
+  try {
+    if (await wasPressed(vacancyId)) return same(resume, null);
+    const { ready, replaceable } = await prepareVacancyLetterResume(vacancyId);
+    return ready && replaceable ? REAPPROVE : same(resume, null);
+  } catch {
+    return NOT_BUILT;
+  }
 }
 
 async function checkGeneral(vacancyId: string, resume: Resume): Promise<CheckedResume> {
@@ -72,12 +79,12 @@ async function checkGeneral(vacancyId: string, resume: Resume): Promise<CheckedR
 }
 
 async function check(vacancyId: string, resume: Resume): Promise<CheckedResume> {
+  if (!resume) return checkMissing(vacancyId, null);
   try {
-    if (!resume) return await checkMissing(vacancyId, null);
     return await (resume.kind === 'master' ? checkGeneral : checkVersion)(vacancyId, resume);
   } catch {
     // Уйдёт ровно то резюме, которое одобрено; не прочитается и тогда — отклик не уйдёт.
-    return same(resume, resume?.versionId ?? null);
+    return same(resume, resume.versionId);
   }
 }
 
@@ -103,7 +110,9 @@ export interface ShownResume {
   readonly attached: Resume;
   /** Резюме на шаге «Резюме»: приложенное или собранное заново и ещё не одобренное. */
   readonly shown: Resume;
-  readonly gate: 'open' | 'checking' | 'changed';
+  readonly gate: 'open' | 'checking' | 'changed' | 'failed';
+  /** Собрать резюме ещё раз после сбоя. */
+  readonly retry: () => void;
   /** Одобрить показанное резюме. */
   readonly approve: (choice: ShownResumeChoice | null) => Promise<void>;
 }
@@ -141,5 +150,6 @@ export function useShownResume(vacancyId: string, approved: Approved | null): Sh
     }
     setSeen(id);
   };
-  return { attached, shown, gate: checking ? 'checking' : changed ? 'changed' : 'open', approve };
+  const settled = checked?.failed ? 'failed' : changed ? 'changed' : 'open';
+  return { attached, shown, gate: checking ? 'checking' : settled, retry: recheck, approve };
 }

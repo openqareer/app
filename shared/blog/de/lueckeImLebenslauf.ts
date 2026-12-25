@@ -27,7 +27,7 @@ export const DE_LUECKE_IM_LEBENSLAUF: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-17',
-  updatedAt: '2026-12-17',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Lebenslauf aus belegten Angaben erstellen',
     href: '/signup',
@@ -89,7 +89,7 @@ export const DE_LUECKE_IM_LEBENSLAUF: LocalizedGuide = {
       action: {
         label: 'Antwort in einem KI-Probegespräch üben',
         href: '/signup',
-        note: 'In den kostenpflichtigen Tarifen. Die Übung sagt nichts über den Ausgang voraus.',
+        note: 'Das KI-Probegespräch ist Teil der kostenpflichtigen Tarife.',
         signedIn: true,
       },
     },

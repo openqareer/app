@@ -705,6 +705,17 @@ describe('bootstrap.sh и юниты обслуживания (B759)', () => {
     );
   });
 
+  it('при нехватке памяти ядро снимает обслуживание раньше сайта (B901)', () => {
+    const adjust = (file: string): number =>
+      Number(/^OOMScoreAdjust=(-?\d+)$/m.exec(read(join(DEPLOY, file)))?.[1] ?? 0);
+    const maintenance = read(join(DEPLOY, 'openqareer-maintenance.service'));
+
+    expect(adjust('openqareer-maintenance.service')).toBe(300);
+    expect(adjust('openqareer-static@.service')).toBe(0);
+    // Снятое ядром обслуживание поднимается само.
+    expect(maintenance).toMatch(/^Restart=on-failure$/m);
+  });
+
   it('bootstrap создаёт недостающие ссылки до перезапуска юнитов в обоих режимах', () => {
     const bootstrap = read(join(DEPLOY, 'bootstrap.sh'));
     const unitsOnly = /^install_units_only\(\) \{[\s\S]*?^\}/m.exec(bootstrap)?.[0] ?? '';

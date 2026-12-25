@@ -11,9 +11,9 @@ export const PT_BR_PRIMEIRO_EMPREGO: LocalizedGuide = {
   h1: 'Currículo do primeiro emprego: modelo e o que incluir',
   crumb: 'Primeiro emprego',
   eyebrow: 'Currículo',
-  lead: '“Sem experiência” raramente é verdade. Você já cuidou de dinheiro, de criança, de horário ou de um grupo. Falta escrever isso direito.',
+  lead: 'No currículo do primeiro emprego, “sem experiência” raramente é verdade. Você já cuidou de dinheiro, de criança, de horário ou de um grupo. Falta escrever isso direito.',
   short: {
-    text: 'Uma página. Nome, bairro, telefone e e-mail no topo. Depois, o que você procura e em que horário pode. Em seguida, estudo, cursos e duas ou três atividades em que alguém contou com você. Não invente emprego. Se tem entre 14 e 23 anos e estuda, olhe também as vagas de aprendiz.',
+    text: 'Uma página. Nome, bairro, telefone e e-mail no topo. Depois, o que você procura e em que horário pode. Em seguida, estudo, cursos e duas ou três atividades em que alguém contou com você. Não invente emprego. Se tem entre 14 e 23 anos, olhe também as vagas de aprendiz.',
     table: {
       caption: 'O que vale como experiência',
       head: ['Atividade', 'Como escrever'],
@@ -26,7 +26,7 @@ export const PT_BR_PRIMEIRO_EMPREGO: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Montar o primeiro currículo',
     href: '/signup',
@@ -84,7 +84,7 @@ export const PT_BR_PRIMEIRO_EMPREGO: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'O estágio não cria vínculo de emprego. Quando não é obrigatório para o curso, a empresa deve pagar bolsa e auxílio-transporte. Com um ano de duração, há 30 dias de recesso.',
+          text: 'O estágio não cria vínculo de emprego. Quando não é obrigatório para o curso, a empresa deve pagar bolsa e auxílio-transporte. Com duração de um ano ou mais, há 30 dias de recesso; em estágios mais curtos, o recesso é proporcional.',
           sourceIds: ['estagio'],
         },
         {
@@ -136,7 +136,7 @@ export const PT_BR_PRIMEIRO_EMPREGO: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Quem pede dinheiro para inscrever em vaga de aprendiz está aplicando golpe.',
+          text: 'Quem pede dinheiro para inscrever você em vaga de aprendiz está aplicando golpe.',
         },
         {
           kind: 'links',

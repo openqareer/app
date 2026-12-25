@@ -88,6 +88,8 @@ function PathBody({ data, retry }: { readonly data: ProfessionData; readonly ret
         <ProfessionMoney
           wage={path.wage}
           current={data.currentIncome}
+          currentText={data.currentIncomeText}
+          money={data.money}
           answer={path.lowerIncome}
           bridge={data.roles ? bridgeRole(data.roles.rows, path.target, path.requirements) : null}
           target={path.target}

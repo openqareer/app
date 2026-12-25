@@ -23,7 +23,8 @@ export function termsRows(
   roles: readonly string[],
   conditions: SearchConditionsDraft,
 ): readonly TermsRow[] {
-  const salary = formatSalaryFloor(conditions.salaryFrom.amountRubles);
+  const { amountRubles, currency } = conditions.salaryFrom;
+  const salary = formatSalaryFloor(amountRubles, currency);
   const rows: readonly (readonly [string, string | null])[] = [
     [
       t('Роль'),

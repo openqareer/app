@@ -11,7 +11,7 @@ export const EN_LAID_OFF: LocalizedGuide = {
   h1: 'Laid off: what to do in the first two weeks',
   crumb: 'Laid off: what to do',
   eyebrow: 'Job loss',
-  lead: 'A few things have deadlines, and most of them have nothing to do with your resume. Take care of those first and the search can wait a few days.',
+  lead: 'Laid off? A few things have deadlines, and most of them have nothing to do with your resume. Take care of those first and the search can wait a few days.',
   short: {
     text: 'File for unemployment in the first days, in the state where you worked. Do not sign the severance agreement on the spot. Find out the date your health coverage ends, because you have a limited window to replace it. Save your own files and contacts while you still can. Then, in week two, start the search with the people you already know.',
     table: {
@@ -29,11 +29,11 @@ export const EN_LAID_OFF: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'See which roles your experience supports',
     href: '/signup',
-    note: 'The service reads your resume and shows roles your experience already supports and the skills that are missing. It does not promise interviews or offers.',
+    note: 'The service reads your resume and shows roles your experience already supports and the skills that are missing.',
     signedIn: true,
   },
   sections: [
@@ -106,8 +106,8 @@ export const EN_LAID_OFF: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Large employers may also owe notice. The federal WARN Act covers companies with 100 or more employees and calls for 60 calendar days of written notice before a plant closing or mass layoff that affects 50 or more people at one site. There are exceptions, and some states have their own version. If you think it applied to you, ask an employment lawyer or your state labor department.',
-          sourceIds: ['warn'],
+          text: 'Large employers may also owe notice. The federal WARN Act generally covers companies with 100 or more employees and calls for 60 calendar days of written notice before a plant closing that costs 50 or more people their jobs at one site. It also covers a mass layoff at one site of 500 or more people, or of 50 to 499 if they are at least a third of the workforce there. Part-time workers are left out of these counts. There are exceptions, and some states have their own version. If you think it applied to you, ask an employment lawyer or your state labor department.',
+          sourceIds: ['warn', 'warnguide'],
         },
       ],
     },
@@ -223,6 +223,13 @@ export const EN_LAID_OFF: LocalizedGuide = {
       publisher: 'US Department of Labor',
       url: 'https://www.dol.gov/general/topic/termination/plantclosings',
       date: '2026-12-21',
+    },
+    {
+      id: 'warnguide',
+      title: 'Employment law guide: notices for plant closings and mass layoffs',
+      publisher: 'US Department of Labor',
+      url: 'https://webapps.dol.gov/elaws/elg/layoffs.htm',
+      date: '2026-12-24',
     },
     {
       id: 'cobra',

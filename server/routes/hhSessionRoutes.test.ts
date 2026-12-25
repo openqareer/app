@@ -83,7 +83,7 @@ async function setup() {
   for (const token of [flagged, other]) grant(sessions.get(token)!.candidate!.id);
   const revokeMandate = () => consents.revokeConsent(flaggedId, 'actions_on_behalf');
   cleanups.push(() => consents.close());
-  return { app, databasePath: config.databasePath, revokeMandate };
+  return { app, databasePath: config.databasePath, revokeMandate, candidateStore, flaggedId };
 }
 
 function call(app: App, method: 'GET' | 'PUT' | 'POST', path: string, token?: string, payload?: unknown) {
@@ -289,6 +289,22 @@ describe('B704: an hh.ru application on the candidate behalf', () => {
     expect(attempts()).toBe(2);
     // Другой вакансии вопрос не касается.
     expect((await send({ vacancyId: '888' })).statusCode).toBe(201);
+  });
+
+  it('B922: hh.ru показал закрытую вакансию — в архив уходит только её неотправленный отклик', async () => {
+    const { app, candidateStore, flaggedId } = await setup();
+    await call(app, 'PUT', RESUMES, flagged, SNAPSHOT);
+    const card = (id: string, stage: 'saved' | 'applied') =>
+      candidateStore.createApplication(flaggedId, {
+        stage,
+        vacancy: { title: `CTO ${id} ${stage}`, company: 'Acme', url: `https://hh.ru/vacancy/${id}`, source: 'hh' },
+      }).id;
+    const [closed, neighbour] = [card('123456', 'saved'), card('777', 'saved')];
+    const { attemptId } = (await call(app, 'POST', APPLY, flagged, attempt())).json().data;
+    const report = { outcome: 'failed', failureCode: 'vacancy_closed' };
+    expect((await call(app, 'POST', `${APPLY}/${attemptId}/result`, flagged, report)).statusCode).toBe(200);
+    expect(candidateStore.getApplication(flaggedId, closed)?.archiveReason).toBe('vacancy_closed');
+    expect(candidateStore.getApplication(flaggedId, neighbour)?.stage).toBe('saved');
   });
 
   it('after a captcha hh.ru gets an hour of pause before the next application', async () => {

@@ -11,7 +11,7 @@ export const ES_NEGOCIAR_SALARIO: LocalizedGuide = {
   h1: 'Cómo negociar el salario cuando ya tienes la oferta',
   crumb: 'Negociar la oferta',
   eyebrow: 'Salario',
-  lead: 'Cuando llega la oferta, la empresa ya te ha elegido y volver a empezar le cuesta tiempo. Es el mejor momento para pedir, y suele durar pocos días.',
+  lead: 'Para negociar el salario no hay mejor momento que cuando llega la oferta: la empresa ya te ha elegido y volver a empezar le cuesta tiempo. Ese momento suele durar pocos días.',
   short: {
     text: 'Da las gracias, pide la oferta por escrito y un par de días para revisarla. Compárala en bruto anual, con las mismas pagas y el mismo variable. Después haz una sola petición, con una cifra y una razón ligada al puesto. Si no pueden mover el fijo, negocia fecha de revisión, teletrabajo o vacaciones, y que quede escrito.',
     table: {
@@ -26,7 +26,7 @@ export const ES_NEGOCIAR_SALARIO: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Comparar la oferta con otras de tu perfil',
     href: '/signup',
@@ -150,7 +150,7 @@ export const ES_NEGOCIAR_SALARIO: LocalizedGuide = {
       action: {
         label: 'Preparar la negociación',
         href: '/signup',
-        note: 'La ayuda para negociar el salario forma parte del plan Max. La conversación con la empresa la llevas tú.',
+        note: 'La ayuda para negociar la oferta está incluida en los planes Pro y Max.',
         signedIn: true,
       },
     },

@@ -26,7 +26,7 @@ export const FR_BILAN_COMPETENCES: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Commencer par ce que montre votre parcours',
     href: '/signup',
@@ -102,7 +102,7 @@ export const FR_BILAN_COMPETENCES: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Le premier entretien est généralement gratuit. Écartez celui qui vous fait signer sur votre compte CPF le jour même, ou qui vous démarche par téléphone.',
+          text: 'Le premier entretien est généralement gratuit. Écartez l’organisme qui vous fait signer sur votre compte CPF le jour même, ou qui vous démarche par téléphone.',
         },
       ],
       action: {

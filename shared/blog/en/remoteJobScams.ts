@@ -11,7 +11,7 @@ export const EN_REMOTE_JOB_SCAMS: LocalizedGuide = {
   h1: 'Remote job scams: how to check an offer before you reply',
   crumb: 'Remote job scams',
   eyebrow: 'Safety',
-  lead: 'Fake remote jobs are written for people who are tired of looking. They sound kind, they move fast, and sooner or later they ask for money or your Social Security number.',
+  lead: 'Remote job scams are written for people who are tired of looking. They sound kind, they move fast, and sooner or later they ask for money or your Social Security number.',
   short: {
     text: 'Stop if anyone asks you to pay, to deposit a check and send part of it on, or to buy equipment first. Stop if the offer comes without a video or in-person interview. Otherwise look up the company yourself, find the job on its own careers page, and reply only through a contact you found there. Do not give your Social Security number or bank details until you have verified the employer and accepted an offer.',
     table: {
@@ -27,11 +27,11 @@ export const EN_REMOTE_JOB_SCAMS: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Look at vacancies that name their source',
     href: '/signup',
-    note: 'Each vacancy shows the employer, the source and the date it was seen. That helps you check it, but it is no guarantee by itself.',
+    note: 'Each vacancy shows the employer, the source and the date it was seen. That gives you a place to start checking.',
     signedIn: true,
   },
   sections: [
@@ -78,7 +78,7 @@ export const EN_REMOTE_JOB_SCAMS: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Indeed’s own safety guide makes the same points about email domains and about never accepting a job without an interview. LinkedIn adds pressure to move to WhatsApp or Telegram, and early requests for ID photos.',
+          text: 'Indeed’s own safety guide makes the same points about email domains and about never accepting a job without an interview. LinkedIn also warns about pressure to move to WhatsApp or Telegram and early requests for ID photos.',
           sourceIds: ['indeed', 'linkedin'],
         },
         {

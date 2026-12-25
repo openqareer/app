@@ -65,8 +65,10 @@ describe('Условия поиска: числа мест', () => {
       }),
     );
 
-    expect(apiFetch).toHaveBeenCalledTimes(1);
-    expect(apiFetch.mock.calls[0]![0]).toBe('/api/v1/candidate/condition-place-counts');
+    // Кроме чисел мест форма читает настройку валюты суммы (B935).
+    const counts = apiFetch.mock.calls.filter(([url]) => String(url).includes('place-counts'));
+    expect(counts).toHaveLength(1);
+    expect(counts[0]![0]).toBe('/api/v1/candidate/condition-place-counts');
     expect(chips(root, 'Города')).toEqual(['Москва8', 'Казань2']);
     expect(chips(root, 'Страны')).toEqual(['Сербия5']);
   });
@@ -97,7 +99,9 @@ describe('Условия поиска: чип про переезд', () => {
     );
     const chip = relocationChip(root);
 
-    expect(apiFetch).toHaveBeenCalledTimes(1);
+    expect(
+      apiFetch.mock.calls.filter(([url]) => String(url).includes('place-counts')),
+    ).toHaveLength(1);
     expect(chip.textContent).toBe('Только где помогают с переездом16');
     expect(chip.getAttribute('aria-pressed')).toBe('false');
     const row = chip.parentElement!;

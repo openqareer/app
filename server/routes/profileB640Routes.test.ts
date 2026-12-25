@@ -277,6 +277,7 @@ describe('доход и ожидания', () => {
     expect((await call(app, 'GET', `${PROFILE}/income`, flagged)).json().data).toEqual({
       current: 440_000,
       expected: null,
+      currentCurrency: 'RUB',
     });
     expect((await call(app, 'GET', `${PROFILE}/income`, other)).json().data).toEqual({
       current: null,

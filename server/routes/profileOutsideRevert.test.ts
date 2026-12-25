@@ -131,6 +131,64 @@ describe('«Отменить» в «Истории» вне профиля', () 
     expect((await revert(app, latest!.id)).statusCode).toBe(409);
   });
 
+  it('доход в валюте: хранит сумму с валютой, откат возвращает прежнюю пару', async () => {
+    const { app } = await setup();
+    const income = '/api/v1/candidate/profile/income';
+    const read = async () => (await call(app, 'GET', income, OWNER)).json().data;
+    await call(app, 'PUT', income, OWNER, { current: 200_000, expected: 300_000 });
+    expect(await read()).toMatchObject({ currentCurrency: 'RUB', expectedCurrency: 'RUB' });
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    await call(app, 'PUT', income, OWNER, {
+      current: 3_000,
+      currentCurrency: 'USD',
+      expected: 300_000,
+    });
+    expect(await read()).toEqual({
+      current: 3_000,
+      currentCurrency: 'USD',
+      expected: 300_000,
+      expectedCurrency: 'RUB',
+    });
+    const [latest] = await entries(app, 'income');
+    expect((await revert(app, latest!.id)).statusCode).toBe(200);
+    expect(await read()).toMatchObject({ current: 200_000, currentCurrency: 'RUB' });
+  });
+
+  it('доход: смена только валюты — тоже правка, и откат возвращает прежнюю валюту', async () => {
+    const { app } = await setup();
+    const income = '/api/v1/candidate/profile/income';
+    const read = async () => (await call(app, 'GET', income, OWNER)).json().data;
+    await call(app, 'PUT', income, OWNER, {
+      current: 5_000,
+      currentCurrency: 'EUR',
+      expected: null,
+    });
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    await call(app, 'PUT', income, OWNER, {
+      current: 5_000,
+      currentCurrency: 'USD',
+      expected: null,
+    });
+    const [latest] = await entries(app, 'income');
+    expect(latest!.revertable).toBe(true);
+    await revert(app, latest!.id);
+    expect(await read()).toMatchObject({ current: 5_000, currentCurrency: 'EUR' });
+  });
+
+  it('доход: клиент без поля валюты не меняет валюту неизменной суммы', async () => {
+    const { app } = await setup();
+    const income = '/api/v1/candidate/profile/income';
+    await call(app, 'PUT', income, OWNER, {
+      current: 5_000,
+      currentCurrency: 'EUR',
+      expected: null,
+    });
+    await call(app, 'PUT', income, OWNER, { current: 5_000, expected: null });
+    expect((await call(app, 'GET', income, OWNER)).json().data.currentCurrency).toBe('EUR');
+    await call(app, 'PUT', income, OWNER, { current: 6_000, expected: null });
+    expect((await call(app, 'GET', income, OWNER)).json().data.currentCurrency).toBe('RUB');
+  });
+
   it('статус: прежний статус и пауза автооткликов возвращаются в тот же день', async () => {
     const { app } = await setup();
     const automation = async () =>

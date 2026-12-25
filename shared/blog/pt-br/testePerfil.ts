@@ -11,7 +11,7 @@ export const PT_BR_TESTE_PERFIL: LocalizedGuide = {
   h1: 'Teste de perfil comportamental: o que é e como encarar',
   crumb: 'Teste de perfil',
   eyebrow: 'Processo seletivo',
-  lead: 'Chegou um link com quarenta adjetivos para marcar. Não existe gabarito, mas existe um jeito ruim de responder: tentar adivinhar.',
+  lead: 'O teste de perfil comportamental chega num link com quarenta adjetivos para marcar. Não existe gabarito, mas existe um jeito ruim de responder: tentar adivinhar.',
   short: {
     text: 'O teste descreve como você diz que age, em tendências como ritmo, contato com pessoas e apego a regras. Responda pensando em situações reais do trabalho, sem buscar o perfil ideal. Faça em um lugar calmo, dentro do prazo. Depois, pergunte como o resultado é usado. Teste psicológico é outra coisa e só um psicólogo pode aplicar.',
     table: {
@@ -25,7 +25,7 @@ export const PT_BR_TESTE_PERFIL: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Ver o que a vaga pede além do teste',
     href: '/signup',
