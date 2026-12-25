@@ -1578,7 +1578,31 @@
     ["candidate-ats-ff53324e8c348b921e195c1f", "ext-081dec4964965f164869", "smartrecruiters", "SmallEnterpriseFoundation"],
     ["candidate-ats-ff8183b1c121d0ca2885aa5f", "ext-122d5533fec797968b1f", "smartrecruiters", "BallenaMedia"],
     ["candidate-ats-ff919a0bc9aa4845cb828ba1", "ext-211627c511649c3ffeeb", "smartrecruiters", "2GoProductsLLC"],
-    ["candidate-ats-ffda3b396a52e475d4cf9e06", "ext-3af4745cfa1cdfc80f5b", "smartrecruiters", "PerformanceProgression1"]
+    ["candidate-ats-ffda3b396a52e475d4cf9e06", "ext-3af4745cfa1cdfc80f5b", "smartrecruiters", "PerformanceProgression1"],
+    ["ats:greenhouse:aequitasecokgaa", "aequita", "greenhouse", "aequitasecokgaa"],
+    ["ats:ashby:appcues", "appcues", "ashby", "appcues"],
+    ["ats:greenhouse:asphaltgreen", "asphalt-green", "greenhouse", "asphaltgreen"],
+    ["ats:ashby:ccs-fundraising", "ccs-fundraising", "ashby", "ccs-fundraising"],
+    ["ats:ashby:growetalents", "growe-talents", "ashby", "growetalents"],
+    ["ats:greenhouse:lincolnavenue", "lincoln-avenue-communities", "greenhouse", "lincolnavenue"],
+    ["ats:ashby:ogury", "ogury", "ashby", "ogury"],
+    ["ats:greenhouse:padsplitinc", "padsplit", "greenhouse", "padsplitinc"],
+    ["ats:ashby:rockbot", "rockbot", "ashby", "rockbot"],
+    ["ats:lever:eu-quantinuum", "quantinuum", "lever", "eu-quantinuum"],
+    ["ats:recruitee:futurewhiz", "futurewhiz", "recruitee", "futurewhiz"],
+    ["ats:personio:jemix-gmbh", "jemix-gmbh", "personio", "jemix-gmbh"],
+    ["ats:greenhouse:rubyhotels", "ruby-group", "greenhouse", "rubyhotels"]
+  ],
+  "placementsToAdd": [
+    "ats:greenhouse:aequitasecokgaa",
+    "ats:ashby:appcues",
+    "ats:greenhouse:asphaltgreen",
+    "ats:ashby:ccs-fundraising",
+    "ats:ashby:growetalents",
+    "ats:greenhouse:lincolnavenue",
+    "ats:ashby:ogury",
+    "ats:greenhouse:padsplitinc",
+    "ats:ashby:rockbot"
   ],
   "refused": [
     ["ats:adp:02096a60-0fcf-4601-9a86-520d5b15ba96:19000101_000001", "interface", "name_differs: (доска себя не называет)"],
@@ -2313,6 +2337,13 @@
     ["candidate-ats-f254b77842ab53894e4d9921", "ext-2e390d54aaac4fbfecbf", "test_board"],
     ["candidate-ats-f5773fb31618155a2fed9eca", "ext-bdab491ee75d716e9198", "no_live_vacancies"],
     ["candidate-ats-f9ba4fd8a2066e15cc81817d", "ext-d16151379cdab8eaabc8", "no_live_vacancies"],
-    ["candidate-ats-ffb7a4b6ee83363fe8e28650", null, "company_missing"]
+    ["candidate-ats-ffb7a4b6ee83363fe8e28650", null, "company_missing"],
+    ["ats:personio:journey-travel", "journey", "company_website_differs: journey.travel"],
+    ["ats:personio:swarco", "swarco-its", "group_board: SWARCO"],
+    ["ats:ashby:gigs", "gigs-careers", "company_hidden"],
+    ["ats:ashby:molecule", "molecule-xyz", "http_404"],
+    ["ats:personio:cito-transport-technologies", "cito-transport-technologies-gmbh", "no_live_vacancies"],
+    ["ats:personio:kolb-distribution-ltd", "dr-w-kolb-deutschland-gmbh", "no_live_vacancies"],
+    ["ats:greenhouse:pokaeu", "poka-eu", "no_live_vacancies"]
   ]
 }

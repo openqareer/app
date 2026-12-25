@@ -5,6 +5,7 @@ import { adoptBoardCompany, topCompanyName } from './directoryFromBoards';
 import { PLACEMENT_TABLES } from './placementSchema';
 import type { DirectoryRow, LinkageIndex } from './placementLinkage';
 import { PLACEMENT_PRIORITY, placementOf, type Placement } from './placementModel';
+import { missingVerifiedBoards } from './verifiedPlacements';
 
 /**
  * B643-3 — размещения из реестра площадок и справочника. Проход строит список
@@ -159,10 +160,11 @@ export class PlacementBackfill {
   }
 
   private nextDirectoryWork(): readonly Work[] {
+    const verified = this.directoryCursor === '' ? missingVerifiedBoards(this.database) : [];
     const rows = this.directoryPage.all(this.directoryCursor, this.chunk) as unknown as DirectoryRecord[];
     if (rows.length === 0) return [];
     this.directoryCursor = rows[rows.length - 1]!.companyKey;
-    return rows.flatMap(directoryWork);
+    return [...verified.map((board) => ({ ...board, discoveredBy: 'directory' as const })), ...rows.flatMap(directoryWork)];
   }
 
   /** Следующая порция работы: сначала площадки, затем страницы справочника. */
