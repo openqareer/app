@@ -150,3 +150,56 @@ describe('shared cluster walk of queued renames (B761)', () => {
     expect(renameProgress(db, 'a')).toMatchObject({ status: 'done' });
   });
 });
+
+describe('a board number renamed to a name (B969)', () => {
+  const cluster = (company: string, sourceId: string) =>
+    JSON.stringify({ canonicalCompany: company, sources: [{ company, sourceId }] });
+
+  it('changes only the clusters of the company’s own sources', () => {
+    const db = setup();
+    db.prepare(
+      'INSERT INTO company_placement (placement_id, company_key, type, source_id, discovered_by, priority, updated_at) VALUES (?, ?, ?, ?, ?, 1, 1)',
+    ).run('p1', 'winona', 'ats', 'ats-jobappnetwork-21843', 'test');
+    addCluster(db, 'own', '21843', cluster('21843', 'ats-jobappnetwork-21843'));
+    addCluster(db, 'foreign', '21843', cluster('21843', 'ats-paycom-21843'));
+    enqueueRename(db, 'winona', '21843', 'Winona PR', 1);
+
+    drain(db);
+
+    expect(companies(db)).toEqual([
+      expect.objectContaining({ id: 'foreign', company: '21843' }),
+      expect.objectContaining({ id: 'own', company: 'Winona PR' }),
+    ]);
+  });
+
+  it('rewrites the search text from the vacancy, not by replacing the number inside it', () => {
+    const db = setup();
+    const payload = {
+      id: 'v1',
+      company: '21843',
+      title: 'Cook',
+      description: 'Zip 218430',
+      skills: [],
+    };
+    // No placement row: the directory's own board is the only link to the vacancies.
+    db.prepare(
+      `INSERT INTO company_directory (company_key, company_name, source_type, ats_provider, ats_slug,
+         status, created_at, updated_at) VALUES ('winona', 'Winona PR', 'ats_direct', 'jobappnetwork', '21843', 'active', 'x', 'x')`,
+    ).run();
+    db.prepare('INSERT INTO vacancy_pool VALUES (?, ?, ?)').run(
+      'v1',
+      'ats-jobappnetwork-21843',
+      JSON.stringify(payload),
+    );
+    db.prepare('INSERT INTO vacancy_pool_index VALUES (?, ?)').run('v1', 'cook 21843 zip 218430');
+    enqueueRename(db, 'winona', '21843', 'Winona PR', 1);
+
+    drain(db);
+
+    const row = db.prepare('SELECT search_text FROM vacancy_pool_index').get() as {
+      search_text: string;
+    };
+    expect(row.search_text).toContain('winona pr');
+    expect(row.search_text).toContain('218430');
+  });
+});
