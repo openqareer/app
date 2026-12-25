@@ -130,7 +130,7 @@ function DayBlocks(props: WideTodayProps) {
   }
   const day = visibleDay(today, events, items, dismissals);
   const [first, ...rest] = day.snapshot.queue;
-  const summary = silentSummary(items);
+  const summary = silentSummary(items, today.snapshot.queue);
   const rows = [...rest.map(wideRow), ...events.filter((event) => !event.failed).map(manualRow)];
   const noticed = Boolean(
     debrief || offerNotice(items) || summary || events.some((event) => event.failed),

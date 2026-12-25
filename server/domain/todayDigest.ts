@@ -1,6 +1,8 @@
 import { t } from '../../shared/i18n/t';
 import { namedEmployer } from '../../shared/employerName';
 import type { ApplicationView } from './applicationDerivedFields';
+import { employerReplies, type EmployerChat, type EmployerReply } from './todayReplies';
+import type { TodayReplyKind } from '../../shared/todayReply';
 import { deliveryState, isClosedApplicationStage } from '../../shared/applicationStage';
 import type { VacancyLevelMatch, VacancyRoleMatch } from '../../shared/vacancyMatchOrder';
 
@@ -45,6 +47,9 @@ export interface TodayQueueItem {
   readonly company: string | null;
   /** Рекрутер или собеседник из карточки отклика: напоминание называет человека (B542). */
   readonly contactName?: string;
+  /** Компания ответила: дело стоит первым и ведёт к ответу (B942). */
+  readonly reply?: TodayReplyKind;
+  readonly repliedAt?: string;
   /** Отклик уже прошёл интервью: напоминание просит итог, а не ответ. */
   readonly afterInterview?: boolean;
   /** Короткая причина строкой — «6 дней без ответа», «сегодня», «через 2 дня». `null` — нечего честно сказать. */
@@ -240,6 +245,8 @@ export interface BuildTodaySnapshotInput {
   readonly pendingLinkedinPosts?: readonly TodayPendingPost[];
   /** Контакты откликов: id отклика → «Имя Фамилия» (B542). */
   readonly contacts?: ReadonlyMap<string, string>;
+  /** Переписка по откликам: вопрос и сообщение компании становятся делом (B942). */
+  readonly employerChats?: readonly EmployerChat[];
   /** События компаний с прошлого визита, из уведомлений кандидата. */
   readonly changeEvents?: readonly TodayChangeEvent[];
   /** Кандидат скрыл полосу изменений: она вернётся только с более новым событием. */
@@ -541,6 +548,7 @@ export function buildTodaySnapshot(input: BuildTodaySnapshotInput): TodaySnapsho
         .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt)),
       input.contacts ?? new Map(),
       input.pendingLinkedinPosts ?? [],
+      employerReplies(actionable, input.employerChats ?? [], now),
     ),
     followUps: buildFollowUps(input.applications),
     sinceLastVisit: sinceLastVisitOf(input, applicationsWaitingOver7Days, nearestInterview),
@@ -571,8 +579,14 @@ function buildQueue(
   letterDrafts: readonly ApplicationView[],
   contacts: ReadonlyMap<string, string>,
   pendingPosts: readonly TodayPendingPost[],
+  replies: readonly EmployerReply[],
 ): TodayQueueItem[] {
-  const rows = [...waitingApplications].sort(byQueueUrgency).map((application) => ({
+  // Ответ компании заменяет напоминание и «ваш ход» того же отклика; интервью остаётся.
+  const replied = new Set(replies.map((reply) => reply.application.id));
+  const others = waitingApplications.filter(
+    (application) => !replied.has(application.id) || queueKindFor(application) === 'interview',
+  );
+  const rows = [...others].sort(byQueueUrgency).map((application) => ({
     kind: queueKindFor(application),
     ...(queueKindFor(application) === 'candidate_turn' && application.materials.coverLetter
       ? { material: 'cover_letter' as const }
@@ -588,6 +602,7 @@ function buildQueue(
   }));
   // Макет s05b: главное дело, затем письма на проверку, затем остальные дела и посты.
   return [
+    ...replies.map(replyQueueItem),
     ...rows.slice(0, 1),
     ...letterDrafts.map(draftQueueItem),
     ...rows.slice(1),
@@ -598,6 +613,20 @@ function buildQueue(
 function interviewTime(application: ApplicationView): Pick<TodayQueueItem, 'interviewAt'> {
   const at = application.nearestInterview?.scheduledAt;
   return at && queueKindFor(application) === 'interview' ? { interviewAt: at } : {};
+}
+
+function replyQueueItem({ application, kind, at }: EmployerReply): TodayQueueItem {
+  return {
+    kind: 'candidate_turn',
+    reply: kind,
+    repliedAt: at,
+    applicationId: application.id,
+    title: application.vacancy?.title ?? '',
+    company: companyOf(application),
+    eyebrow: null,
+    dueAt: null,
+    fit: null,
+  };
 }
 
 /** Черновик письма: то же правило, что у строки «Черновик» в «Откликах» (B723). */

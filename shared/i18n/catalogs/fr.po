@@ -18836,8 +18836,8 @@ msgid "Месяц"
 msgstr "Mois"
 
 #. js-lingui-explicit-id
-msgid "По настоящее время"
-msgstr "Aujourd’hui"
+msgid "сейчас"
+msgstr "présent"
 
 #. js-lingui-explicit-id
 msgid "Фото в резюме"
@@ -18912,6 +18912,10 @@ msgid "Добавьте опыт"
 msgstr "Ajoutez votre expérience"
 
 #. js-lingui-explicit-id
+msgid "Изменить навыки"
+msgstr "Modifier les compétences"
+
+#. js-lingui-explicit-id
 msgid "Стек: {stack}"
 msgstr "Stack : {stack}"
 
@@ -18946,6 +18950,42 @@ msgstr "Modifier : {title}"
 #. js-lingui-explicit-id
 msgid "Уровень: {level}"
 msgstr "Niveau : {level}"
+
+#. js-lingui-explicit-id
+msgid "Добавить проект"
+msgstr "Ajouter un projet"
+
+#. js-lingui-explicit-id
+msgid "Новый проект"
+msgstr "Nouveau projet"
+
+#. js-lingui-explicit-id
+msgid "Правка проекта"
+msgstr "Modifier le projet"
+
+#. js-lingui-explicit-id
+msgid "Сохранить проект"
+msgstr "Enregistrer le projet"
+
+#. js-lingui-explicit-id
+msgid "Удалить проект"
+msgstr "Supprimer le projet"
+
+#. js-lingui-explicit-id
+msgid "Компания или заказчик"
+msgstr "Entreprise ou client"
+
+#. js-lingui-explicit-id
+msgid "Период проекта"
+msgstr "Période du projet"
+
+#. js-lingui-explicit-id
+msgid "Проект идёт сейчас"
+msgstr "Le projet est en cours"
+
+#. js-lingui-explicit-id
+msgid "Что сделали"
+msgstr "Ce que vous avez fait"
 
 #. js-lingui-explicit-id
 msgid " в «{employer}»"
@@ -19284,10 +19324,6 @@ msgid "сегодня"
 msgstr "aujourd’hui"
 
 #. js-lingui-explicit-id
-msgid "сейчас"
-msgstr "présent"
-
-#. js-lingui-explicit-id
 msgid "средний"
 msgstr "intermédiaire"
 
@@ -19384,6 +19420,14 @@ msgid "Команда {team}"
 msgstr "Équipe de {team}"
 
 #. js-lingui-explicit-id
+msgid "Назовите проект"
+msgstr "Donnez un nom au projet"
+
+#. js-lingui-explicit-id
+msgid "Укажите ссылку, которая начинается с https://"
+msgstr "Indiquez un lien qui commence par https://"
+
+#. js-lingui-explicit-id
 msgid "Не удалось прочитать резюме."
 msgstr "Impossible de lire le CV."
 
@@ -19418,6 +19462,18 @@ msgstr "Photo mise à jour"
 #. js-lingui-explicit-id
 msgid "Фото убрано"
 msgstr "Photo supprimée"
+
+#. js-lingui-explicit-id
+msgid "Проект добавлен"
+msgstr "Projet ajouté"
+
+#. js-lingui-explicit-id
+msgid "Проект не сохранился."
+msgstr "Le projet n’a pas été enregistré."
+
+#. js-lingui-explicit-id
+msgid "Проект удалён"
+msgstr "Projet supprimé"
 
 #. js-lingui-explicit-id
 msgid "Не удалось вернуть правку."
@@ -27132,10 +27188,6 @@ msgid "Учёба {number}"
 msgstr "Formation {number}"
 
 #. js-lingui-explicit-id
-msgid "Что сделали"
-msgstr "Ce que vous avez fait"
-
-#. js-lingui-explicit-id
 msgid "PDF и DOCX"
 msgstr "PDF et DOCX"
 
@@ -28024,8 +28076,24 @@ msgid "без срока"
 msgstr "sans durée limitée"
 
 #. js-lingui-explicit-id
+msgid "«{company}» ответила на отклик"
+msgstr "{company} a répondu à votre candidature"
+
+#. js-lingui-explicit-id
+msgid "«{company}» приглашает на интервью"
+msgstr "{company} vous invite à un entretien"
+
+#. js-lingui-explicit-id
 msgid "Ваш ход: {title}"
 msgstr "À vous de jouer : {title}"
+
+#. js-lingui-explicit-id
+msgid "Вопрос от «{company}»"
+msgstr "Une question de {company}"
+
+#. js-lingui-explicit-id
+msgid "Вопрос по отклику «{role}»"
+msgstr "Une question sur la candidature au poste {role}"
 
 #. js-lingui-explicit-id
 msgid "Из подборки: {title}"
@@ -28068,12 +28136,28 @@ msgid "Одобрить пост {title}"
 msgstr "Validez le post {title}"
 
 #. js-lingui-explicit-id
+msgid "Ответ на отклик «{role}»"
+msgstr "Réponse à la candidature au poste {role}"
+
+#. js-lingui-explicit-id
 msgid "Отправить отклик в «{company}»"
 msgstr "Envoyez votre candidature chez {company}"
 
 #. js-lingui-explicit-id
 msgid "Отправить отклик на «{role}»"
 msgstr "Envoyez votre candidature pour {role}"
+
+#. js-lingui-explicit-id
+msgid "Приглашение на интервью: {role}"
+msgstr "Invitation à un entretien : {role}"
+
+#. js-lingui-explicit-id
+msgid "Сообщение от «{company}»"
+msgstr "Un message de {company}"
+
+#. js-lingui-explicit-id
+msgid "Сообщение по отклику «{role}»"
+msgstr "Un message sur la candidature au poste {role}"
 
 #. js-lingui-explicit-id
 msgid "{places} и ещё {rest, plural, one {# страна} few {# страны} many {# стран} other {# страны}}"

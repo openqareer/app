@@ -222,6 +222,19 @@ export class SqliteApplicationChatRepository {
     });
   }
 
+  /** B942: что «Сегодня» читает о переписке. */
+  forToday(candidateId: string): {
+    readonly applicationId: string;
+    readonly messages: readonly ChatMessage[];
+    readonly unreadAt: string | null;
+  }[] {
+    return this.rows(candidateId).map((row) => ({
+      applicationId: row.application_id,
+      messages: this.messages(candidateId, row),
+      unreadAt: row.unread === 1 ? row.unread_at : null,
+    }));
+  }
+
   exportAll(candidateId: string): ExportedApplicationChat[] {
     return this.rows(candidateId).map((row) => ({
       applicationId: row.application_id,
