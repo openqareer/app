@@ -3,6 +3,11 @@ import { askPage, isPinpointPosting } from './closedRedirect';
 import { guardWebFetch } from '../connectors/publicFetch';
 import { logGoneEvidence } from './goneEvidence';
 import { officialFeedAsker } from './listedInFeed';
+import {
+  isSuccessFactorsPosting,
+  saysPositionFilled,
+  SUCCESSFACTORS_PAGE_LIMIT,
+} from './successFactorsPage';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import { mapWithConcurrency } from './boundedConcurrency';
 
@@ -366,12 +371,12 @@ function redirectsToAnotherPosting(url: string, location: string): boolean {
   }
 }
 
-/** Первые 64 КБ ответа: дальше признаков снятия не бывает. */
-export async function pagePrefix(response: Response): Promise<string> {
+/** Начало ответа, обычно 64 КБ: дальше признаков снятия не бывает. */
+export async function pagePrefix(response: Response, limit = PAGE_PREFIX_LIMIT): Promise<string> {
   const reader = response.body?.getReader();
   if (!reader) return '';
   const decoder = new TextDecoder();
-  let remaining = PAGE_PREFIX_LIMIT;
+  let remaining = limit;
   let html = '';
   try {
     while (remaining > 0) {
@@ -402,6 +407,7 @@ function htmlPageSignal(html: string, url: string): LinkProbeOutcome['pageSignal
   if (canonical && redirectsToAnotherPosting(url, canonical)) return 'different_posting';
   const heading = /<h1\b[^>]*>([^<]*)<\/h1>/iu.exec(html)?.[1]?.trim() ?? '';
   if (CLOSED_HEADING.test(title) || CLOSED_HEADING.test(heading)) return 'closed';
+  if (saysPositionFilled(html)) return 'closed';
   return undefined;
 }
 
@@ -422,7 +428,7 @@ function outcomeOf(response: Response): LinkProbeOutcome {
 function needsGet(url: string): boolean {
   const workable = new URL(url).hostname === 'apply.workable.com';
   const card = Boolean(platformCardUrl(url)) || isPostingPage(url);
-  return workable || card || isPinpointPosting(url);
+  return workable || card || isPinpointPosting(url) || isSuccessFactorsPosting(url);
 }
 
 export function createHttpLinkProbe(options: HttpLinkProbeOptions = {}): LinkProbe {
@@ -472,7 +478,10 @@ export function createHttpLinkProbe(options: HttpLinkProbeOptions = {}): LinkPro
       try {
         const html =
           page.ok && page.headers.get('content-type')?.includes('text/html')
-            ? await pagePrefix(page)
+            ? await pagePrefix(
+                page,
+                isSuccessFactorsPosting(url) ? SUCCESSFACTORS_PAGE_LIMIT : PAGE_PREFIX_LIMIT,
+              )
             : undefined;
         return html === undefined ? outcome : withPage(outcome, html, url);
       } finally {
