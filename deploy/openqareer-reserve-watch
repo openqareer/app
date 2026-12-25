@@ -107,15 +107,13 @@ reserve_target="${reserve_target#../}"
 failed_target="$(readlink current 2>/dev/null || true)"
 atomic_link "$reserve_target" current
 [[ -z "$failed_target" ]] || atomic_link "$failed_target" previous
-return_workers_to "$reserve_target"
 stop_slot "$new_port"
 sudo -n /usr/bin/systemctl disable "$new_unit" >/dev/null 2>&1 || true
 sudo -n /usr/bin/systemctl enable "$(slot_service "$old_port")" ||
   log "warning: could not enable $(slot_service "$old_port")"
-sudo -n /usr/bin/systemctl restart "$MAINTENANCE_SERVICE" ||
-  log "warning: $MAINTENANCE_SERVICE did not restart"
+return_worker "$MAINTENANCE_SERVICE" maintenance maintenance.fingerprint "$reserve_target"
 if systemctl cat "$MECHANICS_SERVICE" >/dev/null 2>&1; then
-  sudo -n /usr/bin/systemctl restart "$MECHANICS_SERVICE" ||
-    log "warning: $MECHANICS_SERVICE did not restart"
+  return_worker "$MECHANICS_SERVICE" mechanics vacancy-mechanics.fingerprint "$reserve_target"
 fi
+[[ -z "$workers_left" ]] || log "warning: not back on $reserve_target:$workers_left"
 log "FAILOVER done: serving $reserve_target on $old_port; failed release $failed_target stopped"

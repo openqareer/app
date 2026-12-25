@@ -68,6 +68,18 @@ atomic_link() {
 cd "$RELEASE_ROOT"
 current_target="$(readlink current 2>/dev/null || true)"
 previous_target="$(readlink previous 2>/dev/null || true)"
+resumed=0
+# Прошлый откат оборвался или вернул не всё — продолжается он, а не обмен релизов обратно.
+if [[ -f "$ROLLBACK_MARK" ]]; then
+  read -r mark_to mark_from < "$ROLLBACK_MARK" || true
+  if [[ "${mark_to:-}" == releases/* && "${mark_from:-}" == releases/* ]] &&
+    [[ "$current_target" == "$mark_to" || "$current_target" == "$mark_from" ]]; then
+    previous_target="$mark_to"
+    current_target="$mark_from"
+    resumed=1
+    printf 'resuming unfinished rollback to %s\n' "$previous_target"
+  fi
+fi
 [[ -n "$current_target" && -n "$previous_target" ]] ||
   fail "current/previous release is unavailable"
 [[ -d "$previous_target" ]] || fail "previous release directory is missing"
@@ -80,7 +92,11 @@ back_port="$(other_port "$live_port")"
 # B705: если прежний релиз ещё работает на свободном порту, возврат мгновенный —
 # одно переключение Caddy. Иначе он поднимается рядом с текущим, и трафик
 # уходит на него только после ответа /health; сайт всё это время отвечает.
-if slot_is_active "$back_port" && [[ "$(slot_health "$back_port")" == "$expected" ]]; then
+if [[ "$(slot_health "$live_port")" == "$expected" ]]; then
+  mode=resumed
+  back_port="$live_port"
+  live_port="$(other_port "$back_port")"
+elif slot_is_active "$back_port" && [[ "$(slot_health "$back_port")" == "$expected" ]]; then
   mode=instant
 else
   mode=warm
@@ -88,29 +104,37 @@ else
     fail "rollback did not come up on port $back_port ($slot_failure); current release still serving"
 fi
 
+printf '%s %s\n' "$previous_target" "$current_target" > "$ROLLBACK_MARK"
 atomic_link "$previous_target" current
 atomic_link "$current_target" previous
 if ! switch_upstream "$back_port"; then
   atomic_link "$current_target" current
   atomic_link "$previous_target" previous
+  rm -f -- "$ROLLBACK_MARK"
   [[ "$mode" == "instant" ]] || stop_slot "$back_port"
   fail "proxy switch to port $back_port failed; current release still serving"
 fi
 retire_slot "$back_port" "$live_port"
-return_workers_to "$previous_target"
 
-if maintenance_installed &&
-  { ! sudo -n /usr/bin/systemctl restart "$MAINTENANCE_SERVICE" ||
-    ! systemctl is-active --quiet "$MAINTENANCE_SERVICE"; }; then
-  fail "maintenance service is not active after rollback restart; check journalctl -u $MAINTENANCE_SERVICE"
-fi
-
-if systemctl cat "$MECHANICS_SERVICE" >/dev/null 2>&1; then
-  if ! sudo -n /usr/bin/systemctl restart "$MECHANICS_SERVICE" ||
-    ! systemctl is-active --quiet "$MECHANICS_SERVICE"; then
-    fail "vacancy mechanics service is not active after rollback restart; check journalctl -u $MECHANICS_SERVICE"
+# Оборванный откат мог передвинуть ссылку и не успеть перезапустить службу: по ссылке этого не
+# видно, поэтому при продолжении служба с другой сборкой перезапускается ещё раз.
+force_if_changed() {
+  if ((resumed == 1)) && [[ "$(fingerprint_in "$previous_target" "$1")" != "$(fingerprint_in "$current_target" "$1")" ]]; then
+    printf 'force'
   fi
-fi
+}
 
-printf 'rollback=%s previous=%s port=%s mode=%s health=ok\n' \
-  "$previous_target" "$current_target" "$back_port" "$mode"
+if maintenance_installed; then
+  return_worker "$MAINTENANCE_SERVICE" maintenance maintenance.fingerprint "$previous_target" \
+    "$(force_if_changed maintenance.fingerprint)"
+fi
+if systemctl cat "$MECHANICS_SERVICE" >/dev/null 2>&1; then
+  return_worker "$MECHANICS_SERVICE" mechanics vacancy-mechanics.fingerprint "$previous_target" \
+    "$(force_if_changed vacancy-mechanics.fingerprint)"
+fi
+[[ -z "$workers_left" ]] ||
+  fail "site is back on $previous_target, but these are not:$workers_left; check journalctl and run the rollback again"
+
+rm -f -- "$ROLLBACK_MARK"
+printf 'rollback=%s previous=%s port=%s mode=%s%s health=ok\n' \
+  "$previous_target" "$current_target" "$back_port" "$mode" "$workers_done"

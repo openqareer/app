@@ -51,6 +51,9 @@ case "$1" in
 esac
 exit 99`,
   systemctl: `#!/usr/bin/env bash
+if [[ -f "$STATE/kill-at" && "$*" == "$(cat "$STATE/kill-at")" ]]; then
+  rm "$STATE/kill-at"; kill -9 "$(cat "$STATE/pid")"; exit 1
+fi
 port_of() { [[ "$1" =~ ^openqareer-static@([0-9]+)\\.service$ ]] && printf '%s' "\${BASH_REMATCH[1]}"; }
 case "$1" in
   show)
@@ -74,7 +77,7 @@ case "$1" in
     exit 0 ;;
   restart)
     port="$(port_of "$2")"
-    [[ -n "$port" && -f "$STATE/fail-start-$port" ]] && exit 1
+    [[ -f "$STATE/fail-start-\${port:-$2}" ]] && exit 1
     touch "$STATE/active/$2"; echo "restart $2" >> "$STATE/units.log"
     [[ -n "$port" && -f "$STATE/meminfo-after-start" ]] && cp "$STATE/meminfo-after-start" "$STATE/meminfo"
     if [[ -n "$port" ]]; then basename "$(readlink "$RELEASE_ROOT/slots/$port")" > "$STATE/health-$port"; fi ;;
@@ -280,23 +283,6 @@ describe('openqareer-rollback: возврат без простоя (B705)', () 
     expect(isActive(host, 'openqareer-static@3210.service')).toBe(true);
   });
 
-  it('обслуживание и воркер соответствия возвращаются на прежний релиз вместе с сайтом', () => {
-    const host = makeHost();
-    serving(host, SHA_B, '3211');
-    addRelease(host, SHA_A);
-    symlinkSync(`releases/${SHA_A}`, join(host.root, 'previous'));
-    workersOnLinks(host, SHA_B);
-
-    const result = run(host, 'openqareer-rollback');
-
-    expect(result.stderr).toBe('');
-    expect(link(host, 'maintenance')).toBe(`releases/${SHA_A}`);
-    expect(link(host, 'mechanics')).toBe(`releases/${SHA_A}`);
-    const units = read(join(host.state, 'units.log'));
-    expect(units).toContain(`restart ${MAINTENANCE}`);
-    expect(units).toContain(`restart ${MECHANICS}`);
-  });
-
   it('прежний релиз не отвечает /health — трафик остаётся на текущем', () => {
     const host = makeHost();
     serving(host, SHA_B, '3211');
@@ -428,6 +414,89 @@ describe('второй слот и память сервера (B901)', () => {
     expect(isActive(host, NEW)).toBe(true);
     expect(link(host, 'current')).toBe(`releases/${SHA_C}`);
   });
+});
+
+describe('openqareer-rollback: обслуживание и воркер возвращаются вместе с сайтом (B901)', () => {
+  const OLD = { maintenance: '1'.repeat(64), mechanics: '2'.repeat(64) };
+  const NEXT = { maintenance: '3'.repeat(64), mechanics: '4'.repeat(64) };
+  /** Работает B на 3211, прежний A на диске, службы на B. */
+  function released(next: Fingerprints = NEXT): Host {
+    const host = makeHost();
+    serving(host, SHA_B, '3211', { fingerprints: next });
+    addRelease(host, SHA_A, OLD);
+    symlinkSync(`releases/${SHA_A}`, join(host.root, 'previous'));
+    workersOnLinks(host, SHA_B);
+    return host;
+  }
+  const units = (host: Host) => read(join(host.state, 'units.log')).split('\n');
+  function expectAllOn(host: Host, sha: string): void {
+    for (const name of ['current', 'maintenance', 'mechanics']) {
+      expect(link(host, name)).toBe(`releases/${sha}`);
+    }
+  }
+
+  it('все три на прежнем релизе, каждая служба названа со своим sha', () => {
+    const host = released();
+    const result = run(host, 'openqareer-rollback');
+    expect(result.stderr).toBe('');
+    expectAllOn(host, SHA_A);
+    expect(result.stdout).toContain(
+      `maintenance=restarted:${SHA_A} mechanics=restarted:${SHA_A} health=ok`,
+    );
+  });
+
+  it('сборка обслуживания та же — оно не перезапускается, воркер перезапускается', () => {
+    const host = released({ ...NEXT, maintenance: OLD.maintenance });
+    const result = run(host, 'openqareer-rollback');
+    expect(result.stdout).toContain(`maintenance=kept:${SHA_B} mechanics=restarted:${SHA_A}`);
+    expect(units(host)).not.toContain(`restart ${MAINTENANCE}`);
+  });
+
+  it.each([
+    ['не запустилась', `fail-start-${MAINTENANCE}`],
+    ['падает после запуска', `restarting-${MAINTENANCE}`],
+  ])('служба %s — ненулевой код и её имя; повтор доводит откат до конца', (_, flag) => {
+    const host = released();
+    writeFileSync(join(host.state, flag), '');
+
+    const failed = run(host, 'openqareer-rollback');
+
+    expect(failed.status).not.toBe(0);
+    expect(failed.stdout).not.toContain('health=ok');
+    expect(failed.stderr).toContain('these are not: maintenance:releases/');
+    expect(failed.stderr).not.toContain('mechanics:');
+    expect(read(host.snippet)).toBe('to 127.0.0.1:3210\n');
+
+    rmSync(join(host.state, flag));
+    const again = run(host, 'openqareer-rollback');
+    expect(again.stdout).toContain('health=ok');
+    expectAllOn(host, SHA_A);
+    expect(read(host.snippet)).toBe('to 127.0.0.1:3210\n');
+  });
+
+  it.each(['reload caddy', 'stop openqareer-static@3211.service', `restart ${MAINTENANCE}`])(
+    'откат убит на «%s» — повтор возвращает всё на прежний релиз, а не обратно на новый',
+    (step) => {
+      const host = released();
+      writeFileSync(join(host.state, 'kill-at'), step);
+      const killed = spawnSync(
+        'bash',
+        ['-c', 'echo $$ > "$STATE/pid"; exec bash "$0"', join(DEPLOY, 'openqareer-rollback')],
+        { env: host.env, encoding: 'utf8' },
+      );
+      expect(killed.signal).toBe('SIGKILL');
+
+      const again = run(host, 'openqareer-rollback');
+
+      expect(again.stdout).toContain('health=ok');
+      expectAllOn(host, SHA_A);
+      expect(link(host, 'previous')).toBe(`releases/${SHA_B}`);
+      expect(read(host.snippet)).toBe('to 127.0.0.1:3210\n');
+      expect(isActive(host, 'openqareer-static@3211.service')).toBe(false);
+      expect(units(host)).toContain(`restart ${MAINTENANCE}`);
+      expect(existsSync(join(host.root, '.rollback-unfinished'))).toBe(false);
+    },
+  );
 });
 
 /** Window after a deploy: new release primary on 3210, old one reserve on 3211. */

@@ -22,6 +22,9 @@ readonly DRAIN_SECONDS="${OPENQAREER_DRAIN_SECONDS:-20}"
 # Caddy, а openqareer-reserve@<новый порт> следит за новым. Релиз со сменой
 # схемы базы кладёт в архив файл-маркер, и резерв не держится.
 readonly NO_RESERVE_MARKER=no-warm-reserve
+# Незаконченный откат: «куда откуда». Без него повтор вернул бы сайт на сломанный релиз.
+readonly ROLLBACK_MARK=.rollback-unfinished
+readonly WORKER_SETTLE_SECONDS="${OPENQAREER_WORKER_SETTLE_SECONDS:-15}"
 
 # B901: 25.12 второй слот поднялся, когда обслуживание росло, и на сервере кончилась память. Слот
 # занимает до 1 750 МБ; остальное — запас. На узле меньше 8 ГБ нужна треть его памяти. Ждать дольше
@@ -178,13 +181,99 @@ switch_upstream() {
   sudo -n "$UPSTREAM_HELPER" "$@"
 }
 
-# B759: воркеры стартуют по своим ссылкам, а не по current. Без этого откат перезапустил бы их на
-# новом коде. Ссылок нет до первого выката после B759. atomic_link определяет вызывающий скрипт.
-return_workers_to() {
-  local link_name
-  for link_name in maintenance mechanics; do
-    if [[ -L "$link_name" ]]; then atomic_link "$1" "$link_name"; fi
-  done
+# Нет файла — пустой отпечаток. Проверка до чтения: ошибка перенаправления `<`
+# печатается раньше, чем действует `2>/dev/null` той же команды.
+fingerprint_in() {
+  [[ -f "$1/$2" ]] || return 0
+  tr -d '\r\n' < "$1/$2"
+}
+
+unit_runs_from_link() {
+  local exec_start
+  exec_start="$(systemctl show -p ExecStart --value "$1" 2>/dev/null || true)"
+  [[ "$exec_start" == *"$RELEASE_ROOT/$2/"* ]]
+}
+
+# B901: хеш содержимого файла окружения целиком (значение сменилось — перезапуск нужен). Значения и сам
+# хеш никуда не печатаются. Печатает хеш; пустой вывод — файла нет (хост без него), код 1 — не прочитан.
+env_hash() {
+  local -r env_file="${OPENQAREER_ENV_FILE:-/etc/openqareer/openqareer.env}"
+  [[ -e "$env_file" ]] || return 0
+  sha256sum < "$env_file" 2>/dev/null | cut -d' ' -f1
+  [[ "${PIPESTATUS[0]}" == 0 ]]
+}
+
+# 0 — окружение то же, что при последнем перезапуске службы; 1 — другое, не прочитано или нет записи.
+env_unchanged() {
+  local -r stamp="$RELEASE_ROOT/.$1.env-sha256"
+  local current
+  current="$(env_hash)" || return 1
+  [[ -n "$current" ]] || return 0
+  [[ -f "$stamp" && "$(tr -d '\r\n' < "$stamp")" == "$current" ]]
+}
+
+record_env_hash() {
+  local current
+  current="$(env_hash)" || return 0
+  [[ -z "$current" ]] || printf '%s\n' "$current" > "$RELEASE_ROOT/.$1.env-sha256"
+}
+
+# refresh_worker <юнит> <ссылка> <файл отпечатка> <релиз> [watch-env|force]: печатает kept или restarted.
+# watch-env: служба читает файл окружения (обслуживание); воркер соответствия его не отслеживает.
+refresh_worker() {
+  local -r service="$1" link_name="$2" fingerprint_file="$3" target="$4" watch_env="${5:-}"
+  local next_fingerprint running_target running_fingerprint
+  next_fingerprint="$(fingerprint_in "$RELEASE_ROOT/$target" "$fingerprint_file")"
+  running_target="$(readlink "$link_name" 2>/dev/null || true)"
+  running_fingerprint=""
+  [[ -z "$running_target" ]] ||
+    running_fingerprint="$(fingerprint_in "$RELEASE_ROOT/$running_target" "$fingerprint_file")"
+  if [[ "$watch_env" != force && -n "$next_fingerprint" && "$next_fingerprint" == "$running_fingerprint" ]] &&
+    unit_runs_from_link "$service" "$link_name" &&
+    systemctl is-active --quiet "$service"; then
+    if [[ "$watch_env" != watch-env ]] || env_unchanged "$link_name"; then
+      printf 'kept'
+      return 0
+    fi
+    printf 'environment of %s changed or unreadable, restarting\n' "$service" >&2
+  fi
+  local -r previous_target="$running_target"
+  atomic_link "$target" "$link_name"
+  # Вывод перезапуска — в stderr: stdout функции — только её итог.
+  if ! sudo -n /usr/bin/systemctl restart "$service" >&2 ||
+    ! systemctl is-active --quiet "$service"; then
+    [[ -z "$previous_target" ]] || atomic_link "$previous_target" "$link_name"
+    return 1
+  fi
+  [[ "$watch_env" != watch-env ]] || record_env_hash "$link_name"
+  printf 'restarted'
+}
+
+# Перезапущенная служба держится: процесс тот же, systemd её не поднимал заново. Сразу после
+# restart is-active говорит «да» и о процессе, который упадёт через секунду.
+worker_holds() {
+  local -r service="$1"
+  local before after
+  before="$(systemctl show -p MainPID --value "$service") $(systemctl show -p NRestarts --value "$service")"
+  sleep "$WORKER_SETTLE_SECONDS"
+  after="$(systemctl show -p MainPID --value "$service") $(systemctl show -p NRestarts --value "$service")"
+  systemctl is-active --quiet "$service" && [[ "$before" == "$after" ]]
+}
+
+# return_worker <юнит> <ссылка> <файл отпечатка> <релиз> [force]: возвращает службу вслед за сайтом.
+# Итог — в workers_done и workers_left: релиз, на который смотрит ссылка службы.
+workers_done=""
+workers_left=""
+return_worker() {
+  local -r service="$1" link_name="$2" target="$4"
+  local state
+  if state="$(refresh_worker "$service" "$link_name" "$3" "$target" "${5:-}")" &&
+    { [[ "$state" == kept ]] ||
+      { [[ "$(readlink "$link_name")" == "$target" ]] && worker_holds "$service"; }; }; then
+    workers_done+=" $link_name=$state:$(fingerprint_in "$RELEASE_ROOT/$link_name" health)"
+  else
+    workers_left+=" $link_name:$(readlink "$link_name" 2>/dev/null || true)"
+  fi
 }
 
 reserve_service() {
