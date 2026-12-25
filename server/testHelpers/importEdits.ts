@@ -1,3 +1,5 @@
+import type { BuilderResume } from '../../shared/resumeBuilder/model';
+import { builderResumeText } from '../../shared/resumeBuilder/text';
 import { afterEach, expect } from 'vitest';
 import { buildApp } from '../app';
 import type { SessionAuth } from '../auth/authService';
@@ -139,6 +141,12 @@ const importsBy = (send: Send) => ({
       text,
       source: 'hh',
       sourceReceipt: receipt('hh', 'https://hh.ru/resume/synthetic949'),
+    }),
+  builder: (builder: BuilderResume) =>
+    send('POST', '/api/v1/candidate/resume/import', {
+      text: builderResumeText(builder),
+      source: 'builder',
+      builder,
     }),
   file: (text: string) =>
     send('POST', '/api/v1/candidate/resume/import', { text, source: 'pdf', fileName: 'resume.pdf' }),

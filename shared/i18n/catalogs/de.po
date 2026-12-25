@@ -18984,24 +18984,32 @@ msgid "Уточнение профиля: один вопрос"
 msgstr "Profildetails: eine Frage"
 
 #. js-lingui-explicit-id
+msgid "В профиле уже {places, plural, one {# место работы, оно останется} few {# места работы, они останутся} many {# мест работы, они останутся} other {# места работы, они останутся}}. Из конструктора добавим новое и обновим совпавшее."
+msgstr "Ihr Profil enthält bereits {places, plural, one {# Arbeitsstelle, sie bleibt erhalten} other {# Arbeitsstellen, sie bleiben erhalten}}. Aus dem Editor fügen wir Neues hinzu und aktualisieren Übereinstimmendes."
+
+#. js-lingui-explicit-id
 msgid "В профиле уже {places, plural, one {# место работы} few {# места работы} many {# мест работы} other {# места работы}}."
 msgstr "Ihr Profil enthält bereits {places, plural, one {# Arbeitsstelle} other {# Arbeitsstellen}}."
+
+#. js-lingui-explicit-id
+msgid "Данные профиля останутся. Из конструктора добавим новое и обновим совпавшее."
+msgstr "Ihre Profildaten bleiben erhalten. Aus dem Editor fügen wir Neues hinzu und aktualisieren Übereinstimmendes."
+
+#. js-lingui-explicit-id
+msgid "Дополнить профиль"
+msgstr "Profil ergänzen"
+
+#. js-lingui-explicit-id
+msgid "Дополнить профиль?"
+msgstr "Ihr Profil ergänzen?"
 
 #. js-lingui-explicit-id
 msgid "Заменить профиль"
 msgstr "Profil ersetzen"
 
 #. js-lingui-explicit-id
-msgid "Заменить профиль данными из конструктора?"
-msgstr "Ihr Profil durch die Daten aus dem Editor ersetzen?"
-
-#. js-lingui-explicit-id
 msgid "Заменить профиль данными из файла?"
 msgstr "Ihr Profil durch die Daten aus der Datei ersetzen?"
-
-#. js-lingui-explicit-id
-msgid "Из конструктора возьмём места работы и навыки, а правки, сделанные вручную, заменятся."
-msgstr "Wir übernehmen die Arbeitsstellen und Fähigkeiten aus dem Editor. Ihre manuellen Änderungen werden ersetzt."
 
 #. js-lingui-explicit-id
 msgid "Из файла возьмём места работы и навыки, а правки, сделанные вручную, заменятся."

@@ -309,7 +309,7 @@ export class ConversationController {
       : randomUUID();
     const now = new Date().toISOString();
     const memoryIds: string[] = [];
-    if (input.sourceDigest) this.clearUnreviewedFactsOf(candidateId, messageId);
+    if (input.sourceDigest && !input.keepsEarlierFacts) this.clearUnreviewedFactsOf(candidateId, messageId);
     this.insertMessage(
       candidateId,
       conversationId,
