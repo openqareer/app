@@ -22,6 +22,22 @@ describe('resume builder files (B567)', () => {
     expect(pdf.toString('latin1')).toMatch(/\/FontFile2/u);
   });
 
+  it.each(RESUME_TEMPLATES)(
+    '%s: a job on the page break does not leave an empty page',
+    async (template) => {
+      const [job] = SAMPLE_BUILDER_RESUME.jobs;
+      // Строка за строкой место работы проходит через низ первой страницы.
+      for (let shift = 0; shift < 12; shift += 1) {
+        const jobs = Array.from({ length: 11 }, (_, index) => ({
+          ...job!,
+          bullets: Array.from({ length: index === 0 ? 2 + shift : 2 }, () => 'Запустила сервис'),
+        }));
+        const pdf = await renderResumePdf({ ...SAMPLE_BUILDER_RESUME, jobs }, template);
+        expect(pageCount(pdf), `сдвиг ${shift}`).toBeLessThanOrEqual(2);
+      }
+    },
+  );
+
   it('keeps a long career within two pages', async () => {
     const job = SAMPLE_BUILDER_RESUME.jobs[0];
     const resume = {
