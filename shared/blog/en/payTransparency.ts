@@ -7,11 +7,11 @@ export const EN_PAY_TRANSPARENCY: LocalizedGuide = {
   slug: 'pay-transparency-laws',
   title: 'Pay Transparency Laws by State: Where Ranges Are Required',
   description:
-    'Pay transparency laws by state for job seekers: 14 states we confirmed plus DC where ads must show pay, who is covered and what to do if it is missing.',
+    'Pay transparency laws by state: 14 states plus DC where job ads must show pay, which employers are covered and what to do if the range is missing.',
   h1: 'Pay transparency laws by state: where salary ranges are required',
   crumb: 'Pay transparency laws',
   eyebrow: 'Pay',
-  lead: 'If you live in Ohio and the job is remote, a Colorado law may still put the salary in the ad. Knowing which states require it saves you a few pointless interviews.',
+  lead: 'Pay transparency laws differ by state, yet if you live in Ohio and the job is remote, a Colorado law may still put the salary in the ad. Knowing which states require a range saves you a few pointless interviews.',
   short: {
     text: 'We confirmed 14 states, plus Washington, DC, that require a pay range in job postings, some only from employers above a certain size: California, Colorado, Connecticut, Hawaii, Illinois, Maine, Maryland, Massachusetts, Minnesota, New Jersey, New York, Vermont, Virginia and Washington. Delaware follows in September 2027. Other lists may count more. There is no federal rule for private employers. If a covered posting has no range, ask the recruiter for it, and you can report it to the state.',
     table: {
@@ -37,7 +37,7 @@ export const EN_PAY_TRANSPARENCY: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'See published pay next to the match',
     href: '/signup',
@@ -51,7 +51,7 @@ export const EN_PAY_TRANSPARENCY: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'The core is the same everywhere: a minimum and a maximum that the employer expects, in good faith, to pay. Illinois explains that the range should run from the lowest to the highest pay the employer believes it might offer for that job. Minnesota says a range may not be open-ended, so “$60,000 and up” does not do it there.',
+          text: 'The core is the same everywhere: a minimum and a maximum that the employer expects, in good faith, to pay. Illinois explains that the range should run from the lowest to the highest pay the employer believes it might offer for that job. Minnesota says a range may not be open-ended, so “$60,000 and up” does not qualify there.',
           sourceIds: ['il', 'mn'],
         },
         {
@@ -81,7 +81,7 @@ export const EN_PAY_TRANSPARENCY: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'This gives you a trick. When a remote posting has no pay, look for the same job at the same company listed in Denver or New York. The range is often there, sometimes marked “for Colorado applicants”. Pay may vary by location, so treat it as a clue.',
+          text: 'That gives you a shortcut. When a remote posting has no pay, look for the same job at the same company listed in Denver or New York. The range is often there, sometimes marked “for Colorado applicants”. Pay may vary by location, so treat it as a clue.',
         },
       ],
     },
@@ -122,7 +122,7 @@ export const EN_PAY_TRANSPARENCY: LocalizedGuide = {
       action: {
         label: 'Rank openings by fit before you ask about pay',
         href: '/signup',
-        note: 'The match score is our estimate based on your resume and the vacancy. The employer does not see it.',
+        note: 'The match score compares your resume with each vacancy.',
         signedIn: true,
       },
     },

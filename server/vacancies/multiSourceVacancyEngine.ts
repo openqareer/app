@@ -8,6 +8,7 @@ import type { CollectorWiring, PreparedReading } from './collectorIntake';
 import type { StoredResult } from './collectorResult';
 import { logGoneEvidence } from './goneEvidence';
 import { isCompanySite } from './companySitePage';
+import { closesByPageOnly, pageRemovalEnabled, strictClosureProbe } from './pageConfirmedRemoval';
 import { confirmsAlive, OPEN_PAGE_SAVE_EVERY_MS, type PageEvidence } from './pageGoneTrust';
 import { mixRereads, needsReread, pickRereads } from './onceReread';
 import { runStorePassSteps, type StorePassOptions } from './storePassSteps';
@@ -93,13 +94,7 @@ import {
 } from './sourceHealthVerdict';
 import { matchCandidateWithVacancy, type CandidateMatchProfile } from './vacancyMatcher';
 import { MemoryVacancyPoolStore } from './memoryVacancyPoolStore';
-import {
-  freshnessWindow,
-  isWithin,
-  parseMs,
-  MAX_VACANCY_AGE_DAYS,
-  clusterProjectionOf,
-} from './vacancyPoolQuery';
+import { freshnessWindow, isWithin, parseMs, clusterProjectionOf } from './vacancyPoolQuery';
 import type { LinkedinLivenessProbe } from './linkedinGuestLiveness';
 import {
   LIVENESS_REFUSED_RETRY_MS,
@@ -376,6 +371,9 @@ function logStaleIntake(
     }),
   );
 }
+
+/** B911: отмеченную виденной за сутки не пишем снова: срок «не видели» — дни. */
+const SEEN_REMARK_MS = 24 * 60 * 60 * 1000;
 
 /** B886: строк старого списка за одну транзакцию: каждая — три точечных обновления. */
 const CONFIRM_WRITE_CHUNK = 100;
@@ -863,7 +861,7 @@ export class MultiSourceVacancyEngine {
    * states are read back, and the pool is served from the store as it is.
    */
   public restore(nowMs: number = Date.now()): { restored: number } {
-    this.pruneStore(nowMs);
+    this.pruneStore();
     // Синхронный вариант дочитывает базу до конца: он для тестов и для
     // процесса, которому некому уступать цикл событий.
     while ((this.pool.backfillStep?.() ?? 0) > 0) {
@@ -887,7 +885,7 @@ export class MultiSourceVacancyEngine {
     // A large SQLite pool may need a write-side maintenance pass. Production
     // readiness must not wait for that pass; callers can keep the historical
     // pruning behavior for small/test stores with the default.
-    if (options.prune !== false) this.pruneStore(nowMs);
+    if (options.prune !== false) this.pruneStore();
     if (options.backfill !== false) {
       while ((this.pool.backfillStep?.(chunkSize) ?? 0) > 0) {
         await new Promise((resolve) => setImmediate(resolve));
@@ -905,35 +903,28 @@ export class MultiSourceVacancyEngine {
    * Чистка неизвестных источников — та же, с защитой неполного реестра.
    */
   public async maintainStoreAsync(
-    nowMs: number = Date.now(),
+    _nowMs: number = Date.now(),
     shouldStop: () => boolean = () => false,
     options: StorePassOptions = {},
   ): Promise<{ backfillWindows: number }> {
-    const oldestPublishedAt = new Date(
-      nowMs - MAX_VACANCY_AGE_DAYS * 24 * 60 * 60 * 1000,
-    ).toISOString();
     // B759: в фоне между транзакциями пауза, остановка прерывает проход, шаги продолжаются.
     return runStorePassSteps({
       pool: this.pool,
       knownSourceIds: Array.from(this.sources.keys()),
-      oldestPublishedAt,
       shouldStop,
-      pruneClustersSync: () => this.pruneClusters(oldestPublishedAt),
+      pruneClustersSync: () => this.pruneClusters(),
       options,
     });
   }
 
-  private pruneStore(nowMs: number): void {
-    const oldestPublishedAt = new Date(
-      nowMs - MAX_VACANCY_AGE_DAYS * 24 * 60 * 60 * 1000,
-    ).toISOString();
+  private pruneStore(): void {
     this.pool.prune(Array.from(this.sources.keys()));
-    this.pruneClusters(oldestPublishedAt);
+    this.pruneClusters();
   }
 
-  private pruneClusters(oldestPublishedAt: string): void {
-    if (typeof this.pool.pruneClustersBefore === 'function') {
-      this.pool.pruneClustersBefore(oldestPublishedAt);
+  private pruneClusters(): void {
+    if (typeof this.pool.pruneClusterKeys === 'function') {
+      this.pool.pruneClusterKeys();
       // SQLite-backed production reads remain page-sized after a restart. The
       // in-memory snapshot is intentionally empty until an explicit rebuild or
       // point lookup asks for more data.
@@ -943,20 +934,9 @@ export class MultiSourceVacancyEngine {
     }
     if (this.clusters.length === 0 && this.poolHasClusters()) {
       this.clusters = typeof this.pool.loadClusters === 'function' ? this.pool.loadClusters() : [];
-    }
-    const initialLen = this.clusters.length;
-    this.clusters = this.clusters.filter((cluster) => {
-      if (cluster.lastSeenAt < oldestPublishedAt) {
-        if (typeof this.pool.deleteCluster === 'function') {
-          this.pool.deleteCluster(cluster.id);
-        }
-        return false;
-      }
-      return true;
-    });
-    if (this.clusters.length !== initialLen || !this.clusterBuilder) {
       this.clusterBuilder = new IncrementalClusterBuilder(this.clusters);
     }
+    this.clusterBuilder ??= new IncrementalClusterBuilder(this.clusters);
   }
 
   private poolHasClusters(): boolean {
@@ -2610,7 +2590,8 @@ export class MultiSourceVacancyEngine {
     const known = this.pool.countListed?.(listed.map(({ id }) => id));
     logStaleIntake(source, fetched.length, listed.length, readingPartial);
     const replaceRefused = await this.replaceRefusal(source.id, listed, readingPartial);
-    const partial = readingPartial || replaceRefused !== undefined;
+    // B911: замены среза, а с ней DELETE без следа, у этих источников нет: снимает только страница.
+    const partial = readingPartial || replaceRefused !== undefined || closesByPageOnly(source.id);
     const changedExistingMembership =
       partial && hasChangedExistingMembership(this.pool, freshFetched);
 
@@ -2777,8 +2758,39 @@ export class MultiSourceVacancyEngine {
     readingPartial: boolean,
   ): Promise<UnifiedVacancy[]> {
     const kept = keptReading(source, fetched, readingPartial);
+    if (readingPartial) await this.markUnkeptSeen(source.id, fetched, kept);
     await this.relistOpened(source.id, kept);
     return kept;
+  }
+
+  /**
+   * B911: неполное чтение не принимает старше 30 дней, но площадка их называет — открытые у нас
+   * отмечаются виденными. Карточка не переписывается, снятая не возвращается.
+   */
+  private async markUnkeptSeen(
+    sourceId: string,
+    fetched: readonly UnifiedVacancy[],
+    kept: readonly UnifiedVacancy[],
+  ): Promise<void> {
+    if (!confirmsLiveness(sourceId) || !this.pool.markSeen) return;
+    const keptIds = new Set(kept.map(({ id }) => id));
+    const unkept = fetched.filter(({ id }) => !keptIds.has(id));
+    if (unkept.length === 0) return;
+    const startedAt = Date.now();
+    let marked = 0;
+    await this.inWriteChunks(unkept, (chunk) => {
+      const ids = chunk.map(({ id }) => id);
+      marked += this.pool.markSeen!(ids, startedAt, startedAt - SEEN_REMARK_MS);
+    });
+    console.info(
+      JSON.stringify({
+        event: 'pool_seen_unkept',
+        sourceId,
+        listed: unkept.length,
+        marked,
+        totalMs: Date.now() - startedAt,
+      }),
+    );
   }
 
   /** B891: снятую, которую лента показывает, возвращаем, когда открывается её страница. */
@@ -2823,6 +2835,14 @@ export class MultiSourceVacancyEngine {
     return this.pool.countSourceSliceAsync
       ? this.pool.countSourceSliceAsync(sourceId)
       : this.pool.countSourceSlice(sourceId);
+  }
+
+  private detachExpired(links: readonly VacancyLink[]): void {
+    if (this.reclusterMode.mode === 'keyed') detachVacanciesByKeys(this.keyedStore(), links);
+    else {
+      this.handleExpiredVacancies(links.map((link) => link.id));
+      this.poolChangedSinceRecluster = true;
+    }
   }
 
   private async replaceRefusal(
@@ -3033,11 +3053,14 @@ export class MultiSourceVacancyEngine {
     const links = this.pool.loadSourceLinks(sourceId);
     if (links.length === 0) return undefined;
 
+    // B911: у сайта компании переход на список не закрывает вакансию.
+    const byPage = closesByPageOnly(sourceId);
     const probed = await this.unlessStopped(
-      probeVacancyLinks(links, this.linkProbe, {
+      probeVacancyLinks(links, byPage ? strictClosureProbe(this.linkProbe) : this.linkProbe, {
         sample,
         nowMs,
         ...this.sourceEvidence(sourceId, nowMs),
+        ...(byPage && !pageRemovalEnabled() ? { mayRetire: () => false } : {}),
       }),
     );
     if (!probed) return undefined;
@@ -3086,13 +3109,7 @@ export class MultiSourceVacancyEngine {
     );
     if (!checked) return empty;
     const { goneLinks, ...report } = checked;
-    if (goneLinks.length > 0) {
-      if (this.reclusterMode.mode === 'keyed') detachVacanciesByKeys(this.keyedStore(), goneLinks);
-      else {
-        this.handleExpiredVacancies(goneLinks.map((link) => link.id));
-        this.poolChangedSinceRecluster = true;
-      }
-    }
+    if (goneLinks.length > 0) this.detachExpired(goneLinks);
     return report;
   }
 

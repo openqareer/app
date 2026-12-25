@@ -416,6 +416,10 @@ msgid "Новые вакансии по вашей роли"
 msgstr "Neue Stellen für Ihre Rolle"
 
 #. js-lingui-explicit-id
+msgid "Ответить"
+msgstr "Antworten"
+
+#. js-lingui-explicit-id
 msgid "Отклик не доставлен"
 msgstr "Bewerbung nicht zugestellt"
 
@@ -462,6 +466,10 @@ msgstr "Änderungen ansehen"
 #. js-lingui-explicit-id
 msgid "Пост ждёт одобрения"
 msgstr "Ein Beitrag wartet auf Ihre Freigabe"
+
+#. js-lingui-explicit-id
+msgid "Работодатель задал вопрос"
+msgstr "Der Arbeitgeber hat eine Frage gestellt"
 
 #. js-lingui-explicit-id
 msgid "Работодатель открыл письмо"
@@ -774,6 +782,10 @@ msgstr "haben bei „{company}“ zusammengearbeitet, {when}"
 #. js-lingui-explicit-id
 msgid "с {year}"
 msgstr "seit {year}"
+
+#. js-lingui-explicit-id
+msgid "{company} задаёт вопрос"
+msgstr "{company} hat eine Frage"
 
 #. js-lingui-explicit-id
 msgid "{company} ответил на отклик"
@@ -3684,10 +3696,6 @@ msgid "В текущей подборке нет вакансии компани
 msgstr "In Ihren aktuellen Treffern gibt es keine Stelle dieses Unternehmens, für die sich ein Recruiter suchen ließe."
 
 #. js-lingui-explicit-id
-msgid "Источник неизвестен"
-msgstr "Quelle unbekannt"
-
-#. js-lingui-explicit-id
 msgid "Название компании не указано."
 msgstr "Der Name des Unternehmens fehlt."
 
@@ -3710,10 +3718,6 @@ msgstr "Die Recruiter-Suche ist vorübergehend nicht verfügbar."
 #. js-lingui-explicit-id
 msgid "Проверьте параметры вакансий компании."
 msgstr "Prüfen Sie die Einstellungen der Stellen des Unternehmens."
-
-#. js-lingui-explicit-id
-msgid "Публичный источник"
-msgstr "Öffentliche Quelle"
 
 #. js-lingui-explicit-id
 msgid "Публичный профиль"
@@ -4036,6 +4040,10 @@ msgid "Поле versionId обязательно."
 msgstr "Das Feld versionId ist erforderlich."
 
 #. js-lingui-explicit-id
+msgid "Согласие не сохранилось"
+msgstr "Einwilligung nicht gespeichert"
+
+#. js-lingui-explicit-id
 msgid "Сохранение согласия временно недоступно."
 msgstr "Die Einwilligung lässt sich gerade nicht speichern."
 
@@ -4244,6 +4252,14 @@ msgid "Компания не найдена в реестре"
 msgstr "Das Unternehmen wurde im Register nicht gefunden"
 
 #. js-lingui-explicit-id
+msgid "Источник неизвестен"
+msgstr "Quelle unbekannt"
+
+#. js-lingui-explicit-id
+msgid "Публичный источник"
+msgstr "Öffentliche Quelle"
+
+#. js-lingui-explicit-id
 msgid "Защищённый маршрут LinkedIn сейчас не настроен."
 msgstr "Die gesicherte LinkedIn-Verbindung ist derzeit nicht eingerichtet."
 
@@ -4362,6 +4378,14 @@ msgstr "Geben Sie die Antwort der Website ein."
 #. js-lingui-explicit-id
 msgid "У этой находки нет адреса для проверки."
 msgstr "Dieser Fund hat keine Adresse zum Prüfen."
+
+#. js-lingui-explicit-id
+msgid "К отклику приложено другое резюме. Откройте шаг «Резюме» ещё раз."
+msgstr "An dieser Bewerbung hängt ein anderer Lebenslauf. Öffnen Sie den Schritt „Lebenslauf“ erneut."
+
+#. js-lingui-explicit-id
+msgid "Не удалось подготовить резюме. Подготовьте его, чтобы одобрить письмо."
+msgstr "Ihr Lebenslauf konnte nicht vorbereitet werden. Bereiten Sie ihn vor, um das Anschreiben freizugeben."
 
 #. js-lingui-explicit-id
 msgid "Выберите одну из целей."
@@ -5200,16 +5224,8 @@ msgid "Расчёт пока недоступен."
 msgstr "Die Übereinstimmung ist noch nicht verfügbar."
 
 #. js-lingui-explicit-id
-msgid "К отклику приложено другое резюме. Откройте шаг «Резюме» ещё раз."
-msgstr "An dieser Bewerbung hängt ein anderer Lebenslauf. Öffnen Sie den Schritt „Lebenslauf“ erneut."
-
-#. js-lingui-explicit-id
 msgid "Не удалось подготовить письмо. Попробуйте ещё раз."
 msgstr "Das Anschreiben konnte nicht verfasst werden. Versuchen Sie es erneut."
-
-#. js-lingui-explicit-id
-msgid "Не удалось подготовить резюме. Подготовьте его, чтобы одобрить письмо."
-msgstr "Ihr Lebenslauf konnte nicht vorbereitet werden. Bereiten Sie ihn vor, um das Anschreiben freizugeben."
 
 #. js-lingui-explicit-id
 msgid "Проверьте текст письма и повторите одобрение."
@@ -6988,6 +7004,14 @@ msgid "Оценка OpenQareer, {date}"
 msgstr "Schätzung von OpenQareer, {date}"
 
 #. js-lingui-explicit-id
+msgid "до {money}"
+msgstr "bis {money}"
+
+#. js-lingui-explicit-id
+msgid "от {money}"
+msgstr "ab {money}"
+
+#. js-lingui-explicit-id
 msgid "Free навсегда"
 msgstr "Free für immer"
 
@@ -8268,10 +8292,6 @@ msgid "Настроить автоотклики"
 msgstr "Auto-Bewerbungen einrichten"
 
 #. js-lingui-explicit-id
-msgid "Обновить согласие"
-msgstr "Einwilligung aktualisieren"
-
-#. js-lingui-explicit-id
 msgid "Остановить всё"
 msgstr "Alles stoppen"
 
@@ -8576,10 +8596,6 @@ msgid "Дать согласие"
 msgstr "Einwilligen"
 
 #. js-lingui-explicit-id
-msgid "Согласие не сохранилось"
-msgstr "Einwilligung nicht gespeichert"
-
-#. js-lingui-explicit-id
 msgid "Согласия, выгрузка, удаление"
 msgstr "Einwilligungen, Export, Löschung"
 
@@ -8858,6 +8874,10 @@ msgstr "Tarif"
 #. js-lingui-explicit-id
 msgid "{title}: текст согласия"
 msgstr "{title}: Text der Einwilligung"
+
+#. js-lingui-explicit-id
+msgid "Обновить согласие"
+msgstr "Einwilligung aktualisieren"
 
 #. js-lingui-explicit-id
 msgid "Текст согласия"
@@ -9960,6 +9980,10 @@ msgid "Открыть: отклик"
 msgstr "Bewerbung öffnen"
 
 #. js-lingui-explicit-id
+msgid "Резюме не собралось."
+msgstr "Der Lebenslauf konnte nicht erstellt werden."
+
+#. js-lingui-explicit-id
 msgid "У этого отклика нет вакансии из подбора: письмо собрать не из чего"
 msgstr "Diese Bewerbung ist mit keiner Stelle verknüpft, daher gibt es nichts, woraus sich ein Anschreiben verfassen ließe"
 
@@ -10364,10 +10388,6 @@ msgid "Отправлено"
 msgstr "Gesendet"
 
 #. js-lingui-explicit-id
-msgid "Резюме не собралось."
-msgstr "Der Lebenslauf konnte nicht erstellt werden."
-
-#. js-lingui-explicit-id
 msgid "Резюме, письмо и ответы"
 msgstr "Lebenslauf, Anschreiben und Antworten"
 
@@ -10742,6 +10762,14 @@ msgstr "{host} hat das Anschreiben nicht akzeptiert. Versuchen Sie es erneut."
 #. js-lingui-explicit-id
 msgid "{host} не принял резюме. Повторите."
 msgstr "{host} hat den Lebenslauf nicht akzeptiert. Versuchen Sie es erneut."
+
+#. js-lingui-explicit-id
+msgid "Вакансию сняли, отправлять некуда"
+msgstr "Die Stelle wurde entfernt, es gibt nichts zum Bewerben"
+
+#. js-lingui-explicit-id
+msgid "Вакансия закрыта"
+msgstr "Diese Stelle ist geschlossen"
 
 #. js-lingui-explicit-id
 msgid "Вакансия на сайте"
@@ -11364,6 +11392,10 @@ msgid "На эту вакансию откликаются на сайте ко�
 msgstr "Für diese Stelle bewirbt man sich auf der Website des Unternehmens. Öffnen Sie die Stelle und bewerben Sie sich dort"
 
 #. js-lingui-explicit-id
+msgid "Не удалось собрать резюме. Попробуйте ещё раз."
+msgstr "Der Lebenslauf konnte nicht erstellt werden. Versuchen Sie es erneut."
+
+#. js-lingui-explicit-id
 msgid "Не удалось убедиться, что отклик отправлен. Проверьте в окне LinkedIn"
 msgstr "Wir konnten nicht bestätigen, dass die Bewerbung gesendet wurde. Prüfen Sie das LinkedIn-Fenster"
 
@@ -11720,8 +11752,8 @@ msgid "В офисе"
 msgstr "Vor Ort"
 
 #. js-lingui-explicit-id
-msgid "Деньги от, ₽ в месяц на руки"
-msgstr "Mindestgehalt, ₽ pro Monat netto"
+msgid "Деньги от, {currency} в месяц на руки"
+msgstr "Mindestgehalt, {currency} pro Monat netto"
 
 #. js-lingui-explicit-id
 msgid "Карьера"
@@ -11936,8 +11968,8 @@ msgid "Роль не сохранилась. Попробуйте ещё раз.
 msgstr "Die Rolle konnte nicht gespeichert werden. Versuchen Sie es erneut."
 
 #. js-lingui-explicit-id
-msgid "Сейчас {amount} ₽"
-msgstr "Jetzt {amount} ₽"
+msgid "Сейчас {amount}"
+msgstr "Aktuell {amount}"
 
 #. js-lingui-explicit-id
 msgid "Собираем шаги к цели"
@@ -16896,10 +16928,6 @@ msgid "Черновик"
 msgstr "Entwurf"
 
 #. js-lingui-explicit-id
-msgid "Не удалось собрать резюме. Попробуйте ещё раз."
-msgstr "Der Lebenslauf konnte nicht erstellt werden. Versuchen Sie es erneut."
-
-#. js-lingui-explicit-id
 msgid "Резюме под вакансию, PDF"
 msgstr "Angepasster Lebenslauf, PDF"
 
@@ -18392,8 +18420,8 @@ msgid "Фото профиля, обрезка кругом"
 msgstr "Profilfoto, rund zugeschnitten"
 
 #. js-lingui-explicit-id
-msgid "Доход сейчас, ₽ в месяц на руки"
-msgstr "Aktuelles Einkommen, ₽ pro Monat netto"
+msgid "Доход сейчас, {currency} в месяц на руки"
+msgstr "Aktuelles Einkommen, {currency} pro Monat netto"
 
 #. js-lingui-explicit-id
 msgid "Только число"
@@ -18568,8 +18596,8 @@ msgid "видно только вам"
 msgstr "nur für Sie sichtbar"
 
 #. js-lingui-explicit-id
-msgid "Доход сейчас, ₽ в месяц"
-msgstr "Aktuelles Einkommen, ₽ pro Monat"
+msgid "Доход сейчас, {currency} в месяц"
+msgstr "Aktuelles Einkommen, {currency} pro Monat"
 
 #. js-lingui-explicit-id
 msgid "Место работы не сохранилось."
@@ -19652,6 +19680,18 @@ msgid "Число вакансий появится, когда подборка
 msgstr "Die Zahl der Stellen erscheint, sobald Ihre Treffer geladen sind."
 
 #. js-lingui-explicit-id
+msgid "Подпись у галочки: {label}"
+msgstr "Text am Häkchen: {label}"
+
+#. js-lingui-explicit-id
+msgid "Политика работодателя"
+msgstr "Richtlinie des Arbeitgebers"
+
+#. js-lingui-explicit-id
+msgid "Согласие на обработку данных"
+msgstr "Einwilligung in die Datenverarbeitung"
+
+#. js-lingui-explicit-id
 msgid "«{name}» и вся его история исчезнут навсегда."
 msgstr "„{name}“ und der gesamte Verlauf werden endgültig gelöscht."
 
@@ -19772,20 +19812,12 @@ msgid "Что написали"
 msgstr "Was man Ihnen schrieb"
 
 #. js-lingui-explicit-id
-msgid "SHA-256 политики: {hash}"
-msgstr "SHA-256 der Richtlinie: {hash}"
-
-#. js-lingui-explicit-id
 msgid "Ещё {count, plural, one {# событие} few {# события} many {# событий} other {# события}}"
 msgstr "{count, plural, one {# weiteres Ereignis} other {# weitere Ereignisse}}"
 
 #. js-lingui-explicit-id
 msgid "Ждём ответа «{company}»."
 msgstr "Wir warten auf eine Antwort von „{company}“."
-
-#. js-lingui-explicit-id
-msgid "Команда: {command}"
-msgstr "Befehl: {command}"
 
 #. js-lingui-explicit-id
 msgid "Напоминание"
@@ -19798,22 +19830,6 @@ msgstr "Nicht zugestellt · {failure}"
 #. js-lingui-explicit-id
 msgid "Отметить ответ"
 msgstr "Antwort vermerken"
-
-#. js-lingui-explicit-id
-msgid "Подпись у галочки: {label}"
-msgstr "Text am Häkchen: {label}"
-
-#. js-lingui-explicit-id
-msgid "Политика работодателя"
-msgstr "Richtlinie des Arbeitgebers"
-
-#. js-lingui-explicit-id
-msgid "Поручение: {version}"
-msgstr "Auftrag: {version}"
-
-#. js-lingui-explicit-id
-msgid "Согласие на обработку данных"
-msgstr "Einwilligung in die Datenverarbeitung"
 
 #. js-lingui-explicit-id
 msgid "Что было"
@@ -20276,10 +20292,6 @@ msgid "в очереди с"
 msgstr "in der Warteschlange seit"
 
 #. js-lingui-explicit-id
-msgid "Вакансию сняли, отправлять некуда"
-msgstr "Die Stelle wurde entfernt, es gibt nichts zum Bewerben"
-
-#. js-lingui-explicit-id
 msgid "вакансия закрыта"
 msgstr "Stelle geschlossen"
 
@@ -20350,10 +20362,6 @@ msgstr "Antwort"
 #. js-lingui-explicit-id
 msgid "ответили"
 msgstr "geantwortet"
-
-#. js-lingui-explicit-id
-msgid "Ответить"
-msgstr "Antworten"
 
 #. js-lingui-explicit-id
 msgid "Ответить до {until}"
@@ -21308,10 +21316,6 @@ msgid "Скрыто"
 msgstr "Verborgen"
 
 #. js-lingui-explicit-id
-msgid "Строка скрыта"
-msgstr "Zeile ausgeblendet"
-
-#. js-lingui-explicit-id
 msgid "«{company}» прислала оффер"
 msgstr "{company} hat ein Angebot geschickt"
 
@@ -21434,6 +21438,10 @@ msgstr "Archiviert: {count}"
 #. js-lingui-explicit-id
 msgid "Можно напомнить о себе: {company}"
 msgstr "Sie können bei {company} nachfassen"
+
+#. js-lingui-explicit-id
+msgid "Строка скрыта"
+msgstr "Zeile ausgeblendet"
 
 #. js-lingui-explicit-id
 msgid "Сменим статус на «{status}» и покажем подборку."
@@ -21578,10 +21586,6 @@ msgstr "Bekannte im Unternehmen · {count}"
 #. js-lingui-explicit-id
 msgid "Откликнулся"
 msgstr "Beworben"
-
-#. js-lingui-explicit-id
-msgid "Вакансия закрыта"
-msgstr "Diese Stelle ist geschlossen"
 
 #. js-lingui-explicit-id
 msgid "Вакансия не найдена"
@@ -22072,10 +22076,6 @@ msgid "Ваши ожидания: от {amount}"
 msgstr "Ihre Erwartung: ab {amount}"
 
 #. js-lingui-explicit-id
-msgid "до {money}"
-msgstr "bis {money}"
-
-#. js-lingui-explicit-id
 msgid "до вычета налога"
 msgstr "vor Steuern"
 
@@ -22086,10 +22086,6 @@ msgstr "Sie können ab {sum} verlangen."
 #. js-lingui-explicit-id
 msgid "на руки"
 msgstr "netto"
-
-#. js-lingui-explicit-id
-msgid "от {money}"
-msgstr "ab {money}"
 
 #. js-lingui-explicit-id
 msgid "Рынок роли в {city}: {range}"
@@ -23194,6 +23190,10 @@ msgstr "Die Aufnahme wurde nicht gestartet"
 #. js-lingui-explicit-id
 msgid "Не удалось распознать запись"
 msgstr "Die Aufnahme konnte nicht erkannt werden"
+
+#. js-lingui-explicit-id
+msgid "Зарплата от, {currency} в месяц"
+msgstr "Gehalt ab, {currency} pro Monat"
 
 #. js-lingui-explicit-id
 msgid "Сервер не подтвердил решение. Попробуйте ещё раз."

@@ -1,4 +1,5 @@
-import { interfaceLocale, t } from '../../../../shared/i18n/t';
+import { t } from '../../../../shared/i18n/t';
+import { incomeIn } from '../../../../shared/moneyDisplayFormat';
 import type { ProfessionData, ProfessionPath } from './professionPathApi';
 import { formatFork, shiftPhrase } from './professionPathModel';
 import { LowerIncomeAsk } from './ProfessionMoney';
@@ -25,15 +26,13 @@ function lines(path: Ready, bridge: RoleRow | null): readonly Line[] {
   return [...step, ...goal];
 }
 
-function NowRow({ income }: { readonly income: number }) {
+function NowRow({ text }: { readonly text: string }) {
   return (
     <li className="cr-row-line">
       <div className="cr-grow">
         <b>{t('Сейчас')}</b>
       </div>
-      <span className="num">
-        {t('{amounts} ₽', { amounts: income.toLocaleString(interfaceLocale()) })}
-      </span>
+      <span className="num">{text}</span>
     </li>
   );
 }
@@ -45,6 +44,7 @@ export function ProfessionIncomeMobile(props: {
   readonly bridge: RoleRow | null;
 }) {
   const current = props.data.currentIncome;
+  const money = props.data.money ?? { currency: 'RUB' };
   const rows = lines(props.path, props.bridge);
   const thin = props.path.wage?.state === 'thin' ? props.path.wage.sampleSize : null;
   if (rows.length === 0 && thin === null) return null;
@@ -60,7 +60,9 @@ export function ProfessionIncomeMobile(props: {
         <h2 id="pm-inc">{t('Доход при переходе')}</h2>
       </div>
       <ul className="cr-lines">
-        {current ? <NowRow income={current} /> : null}
+        {current ? (
+          <NowRow text={props.data.currentIncomeText ?? incomeIn(current, 'RUB', money)} />
+        ) : null}
         {rows.map((row) => (
           <li className="cr-row-line" key={row.name}>
             <div className="cr-grow">
@@ -69,7 +71,7 @@ export function ProfessionIncomeMobile(props: {
                 <span className="cr-s">{shiftPhrase(row.min, row.max, current)}</span>
               ) : null}
             </div>
-            <span className="num">{formatFork(row.min, row.max)}</span>
+            <span className="num">{formatFork(row.min, row.max, money)}</span>
           </li>
         ))}
       </ul>

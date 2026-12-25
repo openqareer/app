@@ -47,7 +47,7 @@ export const DE_STAERKEN_SCHWAECHEN: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Eigene Stärken aus dem Lebenslauf ableiten',
     href: '/signup',
@@ -147,7 +147,7 @@ export const DE_STAERKEN_SCHWAECHEN: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Ihre vorbereiteten Beispiele passen auf alle vier. Bei der Chefin gilt: Sagen Sie nur, was sie auch wirklich sagen würde, sie könnte angerufen werden.',
+          text: 'Ihre vorbereiteten Beispiele passen auf alle vier. Bei der Chefin gilt: Sagen Sie nur, was sie auch wirklich sagen würde, denn sie könnte angerufen werden.',
           sourceIds: ['kb'],
         },
       ],

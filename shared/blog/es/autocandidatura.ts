@@ -11,7 +11,7 @@ export const ES_AUTOCANDIDATURA: LocalizedGuide = {
   h1: 'Autocandidatura: escribir a una empresa que no ha publicado nada',
   crumb: 'Autocandidatura',
   eyebrow: 'Buscar trabajo',
-  lead: 'Una empresa puede necesitar a alguien y no haberlo anunciado todavía. Tu correo funciona si se nota que la conoces y si pide algo fácil de contestar.',
+  lead: 'Una empresa puede necesitar a alguien y no haberlo anunciado todavía. Tu autocandidatura funciona si se nota que la conoces y si pide algo fácil de contestar.',
   short: {
     text: 'Elige pocas empresas, diez mejor que cien. Busca a la persona que dirige el equipo donde trabajarías. Escribe un correo de seis líneas: por qué ellos, qué haces, una prueba y una pregunta. Adjunta el currículum en PDF. Si no contestan, insiste una sola vez a los siete u ocho días.',
     table: {
@@ -26,7 +26,7 @@ export const ES_AUTOCANDIDATURA: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Encontrar empresas donde encajas',
     href: '/signup',
@@ -79,7 +79,7 @@ export const ES_AUTOCANDIDATURA: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Usa direcciones de trabajo, las que la empresa publica o te da. No escribas a correos personales ni a teléfonos que hayas encontrado por otro camino. Y si solo hay un info@, pon el nombre de la persona en el asunto.',
+          text: 'Usa direcciones de trabajo, las que la empresa publica o te da. No uses correos personales ni teléfonos que hayas encontrado por otra vía. Y si solo hay un info@, pon el nombre de la persona en el asunto.',
         },
       ],
     },

@@ -31,6 +31,7 @@ const READ_CODES: Partial<Record<AtsFormReport['state'], AtsManualCode>> = {
   account_required: 'account',
   captcha: 'captcha',
   form_missing: 'form_missing',
+  vacancy_closed: 'form_missing',
   off_target: 'unreadable_form',
   unreadable: 'unreadable_form',
 };

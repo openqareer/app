@@ -8,7 +8,7 @@ export const DE_ETWAS_UEBER_SICH: LocalizedGuide = {
   title: '„Erzählen Sie etwas über sich“: Aufbau und Beispiele',
   description:
     'So antworten Sie im Vorstellungsgespräch auf „Erzählen Sie etwas über sich“: Aufbau in drei Teilen, drei Beispielantworten, richtige Länge und Rückfragen.',
-  h1: '„Erzählen Sie etwas über sich“: Aufbau und Beispiel',
+  h1: '„Erzählen Sie etwas über sich“: Aufbau und Beispiele',
   crumb: 'Etwas über sich erzählen',
   eyebrow: 'Vorstellungsgespräch',
   lead: 'Die Frage klingt nach Plauderei und ist meistens die erste ernste. Was Sie jetzt erwähnen, danach wird gleich gefragt. Sie bestimmen also mit, worüber die nächste halbe Stunde gesprochen wird.',
@@ -25,7 +25,7 @@ export const DE_ETWAS_UEBER_SICH: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Tarife mit Interviewtraining ansehen',
     href: '/de/tariffs',

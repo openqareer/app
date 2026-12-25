@@ -27,7 +27,7 @@ export const EN_OFFER_RESCINDED: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Restart the search from your resume',
     href: '/signup',
@@ -71,7 +71,7 @@ export const EN_OFFER_RESCINDED: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'If they say no, apply for unemployment. People who quit are often turned down, but the rules can differ for someone who left for a definite job that then fell through. Massachusetts, for one, can pay benefits if you left in good faith for new full-time work and the employer withdrew it for its own reasons. Give the agency the offer letter and the withdrawal, and let your state decide.',
+          text: 'If they say no, apply for unemployment. People who quit are often turned down, but the rules can differ for someone who left for a definite job that then fell through. Massachusetts, for one, can pay benefits if you left in good faith for a firm offer of new permanent, full-time work and the employer then withdrew it. Give the agency the offer letter and the withdrawal, and let your state decide.',
           sourceIds: ['ma'],
         },
       ],
@@ -103,7 +103,7 @@ export const EN_OFFER_RESCINDED: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Mix-ups happen to people with common names. If the record is yours, a short explanation of what happened and what has changed since may still help, as some employers and cities require an individual review.',
+          text: 'Mix-ups happen to people with common names. If the record is yours, a short explanation of what happened and what has changed since may still help, since some places require employers to review each case individually.',
         },
       ],
     },
@@ -113,7 +113,7 @@ export const EN_OFFER_RESCINDED: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Usually, because most US jobs are at will and that covers the time before you start. There are limits. An employer may not withdraw an offer because of race, sex, pregnancy, religion, national origin, disability or age, if you are 40 or older.',
+          text: 'Usually, because most US jobs are at will and that covers the time before you start. There are limits. An employer may not withdraw an offer because of race, sex, pregnancy, religion, national origin or disability, or because of your age if you are 40 or older.',
           sourceIds: ['eeoc'],
         },
         {

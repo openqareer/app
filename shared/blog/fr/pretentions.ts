@@ -26,7 +26,7 @@ export const FR_PRETENTIONS_SALARIALES: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Chercher des offres dans votre fourchette',
     href: '/signup',
@@ -91,7 +91,7 @@ export const FR_PRETENTIONS_SALARIALES: LocalizedGuide = {
       action: {
         label: 'Préparer cette réponse avant l’entretien',
         href: '/signup',
-        note: 'L’entraînement avec l’IA fait partie des formules payantes et reprend l’offre de votre choix.',
+        note: 'L’entraînement avec le coach IA, inclus dans les formules payantes, reprend l’offre de votre choix.',
         signedIn: true,
       },
     },
@@ -102,7 +102,7 @@ export const FR_PRETENTIONS_SALARIALES: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Une directive européenne interdit à l’employeur de demander l’historique de rémunération. Le projet de loi français qui la reprend, déposé au Sénat en septembre 2026, n’était pas adopté à la mi-décembre. En attendant, vous pouvez dire : « Je préfère parler de ce poste. Je vise 33 à 36 K€. »',
+          text: 'La directive européenne sur la transparence des rémunérations prévoit d’interdire à l’employeur de demander l’historique de rémunération. Le projet de loi français qui la transpose, déposé au Sénat en septembre 2026, n’était pas adopté à la mi-décembre. En attendant, vous pouvez dire : « Je préfère parler de ce poste. Je vise 33 à 36 K€. »',
           sourceIds: ['senat'],
         },
         {
@@ -126,7 +126,7 @@ export const FR_PRETENTIONS_SALARIALES: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Demandez la mutuelle, les titres-restaurant, le nombre de jours de RTT, le télétravail et la prise en charge des transports. Dix jours de RTT valent deux semaines de vacances en plus. Mettez-les dans la comparaison avant de dire non à 1 000 €.',
+          text: 'Renseignez-vous sur la mutuelle, les titres-restaurant, le nombre de jours de RTT, le télétravail et la prise en charge des transports. Dix jours de RTT valent deux semaines de vacances en plus. Mettez-les dans la comparaison avant de dire non à 1 000 €.',
         },
       ],
     },

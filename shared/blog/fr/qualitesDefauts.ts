@@ -20,17 +20,17 @@ export const FR_QUALITES_DEFAUTS: LocalizedGuide = {
       rows: [
         ['Comptable', 'Peu à l’aise en public', 'Inattentif'],
         ['Vendeur', 'Prise de notes désordonnée', 'Impatient avec les clients'],
-        ['Infirmière', 'Mal à dire non aux échanges de garde', 'Oublis'],
+        ['Infirmière', 'Du mal à dire non aux échanges de garde', 'Oublis'],
         ['Développeur', 'Documentation écrite trop tard', 'Refus de la critique'],
       ],
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'S’exercer sur l’offre que vous visez',
     href: '/signup',
-    note: 'L’entraînement à l’entretien, dans les formules payantes, pose cette question parmi d’autres.',
+    note: 'L’entraînement avec le coach IA, inclus dans les formules payantes, pose cette question parmi d’autres.',
     signedIn: true,
   },
   sections: [

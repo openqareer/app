@@ -30,11 +30,11 @@ export const FR_RELANCE_CANDIDATURE: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-17',
-  updatedAt: '2026-12-17',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Voir les postes que votre expérience justifie',
     href: '/signup',
-    note: 'Le service lit votre CV et le compare aux offres. Il ne promet aucun entretien.',
+    note: 'Le service lit votre CV et le compare aux offres.',
     signedIn: true,
   },
   sections: [
@@ -68,7 +68,7 @@ export const FR_RELANCE_CANDIDATURE: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Après une dizaine de lignes, on voit si le silence concerne un seul type d’offre ou toutes.',
+          text: 'Après une dizaine de lignes, on voit si le silence concerne un seul type d’offre ou toutes les candidatures.',
         },
       ],
       action: {

@@ -26,7 +26,11 @@ describe('SqliteCandidateIncomeRepository', () => {
     const { repository } = setup();
     repository.put('alice', { current: 440_000, expected: 500_000 }, '2026-11-18T09:00:00.000Z');
     repository.put('alice', { current: 450_000, expected: null }, '2026-11-18T10:00:00.000Z');
-    expect(repository.get('alice')).toEqual({ current: 450_000, expected: null });
+    expect(repository.get('alice')).toEqual({
+      current: 450_000,
+      expected: null,
+      currentCurrency: 'RUB',
+    });
     expect(repository.get('bob')).toEqual({ current: null, expected: null });
   });
 

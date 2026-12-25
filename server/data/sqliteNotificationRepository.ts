@@ -276,7 +276,7 @@ export class SqliteNotificationRepository {
     const rows = this.database
       .prepare(
         `SELECT event_kind, source_id, created_at FROM candidate_notifications
-         WHERE candidate_id = ? AND source_type = 'application' AND created_at > ? AND expires_at > ?
+         WHERE candidate_id = ? AND source_type IN ('application', 'application_question') AND created_at > ? AND expires_at > ?
            AND event_kind IN ('employer_opened_letter', 'employer_reply')
          ORDER BY created_at, id LIMIT 50`,
       )

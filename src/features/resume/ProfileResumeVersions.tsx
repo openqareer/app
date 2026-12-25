@@ -50,7 +50,7 @@ function versionRowTitle(version: TargetedVersion): string {
 
 function versionRowNote(version: TargetedVersion): string {
   if (version.status === 'draft') return 'Ждёт вашего одобрения';
-  const verb = version.status === 'sent' ? 'отправлено' : 'одобрено';
+  const verb = version.status === 'sent' ? 'отправлено' : 'собрано';
   return `Снимок версии, ${verb} ${formatVersionDate(version.updatedAt)}`;
 }
 

@@ -6,7 +6,13 @@ import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
 import type { CampaignMetaView } from '../../../coach/matchedVacancyApi';
 import { BarPart } from '../Bar';
 import { usePreferredMoneyCurrency } from '../../account/usePreferredMoneyCurrency';
-import { moneyLines, scaleLabel, targetMoneyCurrency } from './moneyLines';
+import {
+  moneyLines,
+  scaleLabel,
+  shownExpectation,
+  targetMoneyCurrency,
+  withDisplayMarket,
+} from './moneyLines';
 import { moneyScale, type Expectation, type MoneyScale } from './moneyScale';
 import { SrcTip } from './SrcTip';
 
@@ -79,9 +85,11 @@ function Scale({ scale, label }: { readonly scale: MoneyScale; readonly label: s
 /** «Деньги»: сумма, при пересчёте — исходная и курс; шкала рынка и вилки, если есть оценка рынка. */
 export function MoneyBlock({ item, rates, campaign, expectation }: MoneyBlockProps) {
   const titleId = useId();
-  const lines = moneyLines(item, rates, useTargetCurrency(campaign), expectation);
+  const currency = useTargetCurrency(campaign);
+  const lines = moneyLines(item, rates, currency, expectation);
   if (!lines) return null;
-  const market = item.explanation.marketSalary;
+  const shown = withDisplayMarket(item, currency, rates);
+  const market = shown.explanation.marketSalary;
   const scale = moneyScale(market, monthlySalary(item.cluster.salary, rates), rates, expectation);
   return (
     <section className="mod v4-money" aria-labelledby={titleId}>
@@ -104,9 +112,9 @@ export function MoneyBlock({ item, rates, campaign, expectation }: MoneyBlockPro
           <Scale
             scale={scale}
             label={scaleLabel(
-              item,
+              shown,
               { fork: Boolean(scale.fork), me: scale.me !== undefined },
-              expectation,
+              shownExpectation(expectation, currency, rates),
             )}
           />
         ) : null}

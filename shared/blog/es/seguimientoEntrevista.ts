@@ -27,7 +27,7 @@ export const ES_SEGUIMIENTO_ENTREVISTA: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Tener más procesos en marcha',
     href: '/signup',
@@ -156,7 +156,7 @@ export const ES_SEGUIMIENTO_ENTREVISTA: LocalizedGuide = {
       action: {
         label: 'Preparar mejor la siguiente entrevista',
         href: '/signup',
-        note: 'El asesor con IA te ayuda a rehacer las respuestas flojas con hechos tuyos. El plan gratuito incluye tres conversaciones.',
+        note: 'El coach de IA te ayuda a rehacer las respuestas flojas con hechos tuyos. El plan gratuito incluye tres conversaciones al mes.',
         signedIn: true,
       },
     },

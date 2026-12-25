@@ -12,7 +12,7 @@ export const EN_HOW_MANY_APPLICATIONS: LocalizedGuide = {
   h1: 'How many job applications does it take to get a job?',
   crumb: 'How many applications',
   eyebrow: 'Job search',
-  lead: 'No single number fits everyone, and the averages you see online mix very different jobs and people. Your own log answers the question better than any of them.',
+  lead: 'No single number of job applications fits everyone, and the averages you see online mix very different jobs and people. Your own log answers the question better than any of them.',
   short: {
     text: 'There is no universal figure. Pick a weekly number you can do well, log every application and count how many turn into replies and interviews. After a few weeks and a few dozen applications, your log may suggest whether to change the resume, the target jobs or the volume.',
     table: {
@@ -20,17 +20,17 @@ export const EN_HOW_MANY_APPLICATIONS: LocalizedGuide = {
       head: ['What you see', 'Likely place to look'],
       rows: [
         ['Few replies or quick rejections', 'Resume and job fit'],
-        ['Views, few interviews', 'Choice of roles, message'],
+        ['Resume views, but few interviews', 'Choice of roles, message'],
         ['Interviews, no offers', 'Interview preparation'],
       ],
     },
   },
   publishedAt: '2026-12-17',
-  updatedAt: '2026-12-17',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Keep your applications in one list',
     href: '/signup',
-    note: 'You prepare and send each application yourself. The service does not promise interviews or offers.',
+    note: 'You prepare each application, and nothing is sent until you press the button.',
     signedIn: true,
   },
   sections: [

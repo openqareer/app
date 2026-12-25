@@ -39,11 +39,11 @@ export const DE_ARBEITEN_IN_DER_SCHWEIZ: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-22',
-  updatedAt: '2026-12-22',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'OpenQareer kennenlernen',
     href: '/de',
-    note: 'Eine Bewilligung oder Steuerberatung bekommen Sie hier nicht. Der Dienst hilft bei Lebenslauf und Vorbereitung auf das Gespräch.',
+    note: 'Der Dienst hilft Ihnen bei Lebenslauf und Gesprächsvorbereitung für Ihre Bewerbung.',
     signedIn: true,
   },
   sections: [
@@ -78,7 +78,7 @@ export const DE_ARBEITEN_IN_DER_SCHWEIZ: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Früher gab es feste Grenzzonen, für Staatsangehörige der EU sind sie entfallen. Sie können in Kassel wohnen und in Bern arbeiten, solange Sie mindestens einmal pro Woche an Ihren Hauptwohnsitz zurückkehren. Ein Zimmer für die Arbeitswoche ist möglich, dann melden Sie sich in der Gemeinde als Wochenaufenthalter an.',
+          text: 'Die früheren Grenzzonen sind für EU-Staatsangehörige entfallen. Sie können in Kassel wohnen und in Bern arbeiten, solange Sie mindestens einmal pro Woche an Ihren Hauptwohnsitz zurückkehren. Ein Zimmer für die Arbeitswoche ist möglich, dann melden Sie sich in der Gemeinde als Wochenaufenthalter an.',
           sourceIds: ['ausweisG', 'faq'],
         },
         {

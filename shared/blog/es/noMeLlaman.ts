@@ -8,7 +8,7 @@ export const ES_NO_ME_LLAMAN: LocalizedGuide = {
   title: 'No me llaman para entrevistas: cómo saber por qué',
   description:
     'Envías candidaturas y nadie llama: cómo localizar la fase en la que se pierden, qué corregir primero y cuándo apuntar a otro puesto.',
-  h1: 'No me llaman para entrevistas: encuentra dónde se pierde',
+  h1: 'No me llaman para entrevistas: dónde se pierde tu candidatura',
   crumb: 'No me llaman',
   eyebrow: 'Búsqueda de empleo',
   lead: 'El silencio desanima, pero tiene causas, y cada una está en una fase distinta. Mientras no sepas cuál falla, cada cambio es a ciegas.',
@@ -34,11 +34,11 @@ export const ES_NO_ME_LLAMAN: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-17',
-  updatedAt: '2026-12-17',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Ver para qué puestos te avala tu experiencia',
     href: '/signup',
-    note: 'El servicio lee tu currículum y compara con ofertas. No promete entrevistas.',
+    note: 'El servicio lee tu currículum y lo compara con las ofertas.',
     signedIn: true,
   },
   sections: [
@@ -80,7 +80,7 @@ export const ES_NO_ME_LLAMAN: LocalizedGuide = {
         },
       ],
       action: {
-        label: 'Convertir tu currículum en una base de hechos sobre tu experiencia',
+        label: 'Reunir los hechos de tu experiencia',
         href: '/signup',
         note: 'El servicio prepara versiones solo con hechos confirmados, sin experiencia inventada.',
         signedIn: true,

@@ -137,7 +137,7 @@ export function MarkSent({
 }: {
   readonly sent: SiteSent;
   /** Одобренное резюме: его прикладывает форма LinkedIn. */
-  readonly resume: Pick<ShownResume, 'attached' | 'gate'>;
+  readonly resume: Pick<ShownResume, 'attached' | 'gate' | 'retry'>;
   readonly questionnaire: QuestionnaireState;
   /** «Не откликаюсь» стоит под блоками страницы: отметка у них общая. */
   readonly shared?: Closing;
@@ -148,6 +148,7 @@ export function MarkSent({
   const { easy } = useAnswers(sent, questionnaire, close, {
     approved: resume.attached,
     gate: resume.gate,
+    onRetry: resume.retry,
   });
   if (closing.kind === 'sent') return <SentResult applicationId={sent.applicationId} />;
   const busy = closing.kind === 'sending' || closing.kind === 'skipping';

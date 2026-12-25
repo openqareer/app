@@ -441,7 +441,7 @@ test.describe('B673: доход и ожидания на «Профиле» (s01
     await editor.getByRole('button', { name: 'Сохранить' }).click();
     await expect(editor).toHaveCount(0);
     await expect(job.getByText(/^440\s000\s₽\s(на руки|в месяц)$/u)).toBeVisible();
-    expect(calls.incomePuts).toEqual([{ current: 440000, expected: null }]);
+    expect(calls.incomePuts).toEqual([{ current: 440000, expected: null, currentCurrency: 'RUB' }]);
   });
 
   test('390: доход — поле формы нынешнего места, без пояснений; гейты', async ({ page }) => {
@@ -463,7 +463,9 @@ test.describe('B673: доход и ожидания на «Профиле» (s01
 
     await field.fill('440 000');
     await save.click();
-    await expect.poll(() => calls.incomePuts).toEqual([{ current: 440000, expected: null }]);
+    await expect
+      .poll(() => calls.incomePuts)
+      .toEqual([{ current: 440000, expected: null, currentCurrency: 'RUB' }]);
   });
 
   test('сохранённый доход показан при открытии', async ({ page }) => {

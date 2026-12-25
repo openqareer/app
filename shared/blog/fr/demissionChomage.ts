@@ -20,13 +20,13 @@ export const FR_DEMISSION_CHOMAGE: LocalizedGuide = {
       rows: [
         ['Démission légitime', 'Preuves réunies avant le départ'],
         ['Reconversion validée', 'Dossier accepté avant la démission'],
-        ['Nouvel emploi puis perte', 'Après 65 jours ou 455 heures'],
+        ['Nouvel emploi, puis perte d’emploi', 'Après 65 jours ou 455 heures'],
         ['Réexamen', 'Après 121 jours de chômage'],
       ],
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Chercher un poste avant de partir',
     href: '/signup',
@@ -44,7 +44,7 @@ export const FR_DEMISSION_CHOMAGE: LocalizedGuide = {
           ordered: false,
           items: [
             'Suivre son conjoint qui change de lieu de résidence pour son travail.',
-            'Déménager à cause d’un mariage ou d’un Pacs, dans un délai de moins de deux mois.',
+            'Déménager à cause d’un mariage ou d’un Pacs, conclu moins de deux mois avant ou après la démission.',
             'Quitter le logement à la suite de violences conjugales.',
             'Ne pas être payé, malgré une décision de justice.',
             'Avoir été victime d’un délit au travail et avoir porté plainte.',

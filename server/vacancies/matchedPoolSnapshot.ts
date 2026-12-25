@@ -1,5 +1,6 @@
 import type { MatchedVacancyItem } from './multiSourceVacancyEngine';
 import { VacancyMatchUnavailable } from './vacancyMatchReader';
+import { CandidateBuildGate, type BuildCounts, type BuildLane } from './candidateBuildGate';
 import { syncSection } from '../observability/syncSections';
 
 /**
@@ -135,6 +136,23 @@ export interface MatchedPoolReadOptions {
   readonly keyParts?: MatchedKeyParts;
   /** B940: the answer is the last list of this scope; the list of the current profile is being built. */
   readonly onStandIn?: () => void;
+  /** B940: `role` for the list of one role; such builds never hold the candidate's own list back. */
+  readonly lane?: BuildLane;
+}
+
+interface ScopeAnswer {
+  readonly key: string;
+  /** The order of the asks: a later one is of newer facts. */
+  readonly asked: number;
+}
+
+/** What to build when no current snapshot is held. */
+interface SnapshotBuild {
+  readonly candidateId: string;
+  readonly key: string;
+  readonly compute: () => Promise<MatchedVacancyItem[]>;
+  readonly lane: BuildLane;
+  readonly scopeKey?: string;
 }
 
 export class MatchedPoolSnapshots {
@@ -142,10 +160,12 @@ export class MatchedPoolSnapshots {
   private readonly pending = new Map<string, Promise<MatchedVacancyItem[]>>();
   /** Stored snapshots being read, one per key. */
   private readonly loading = new Map<string, Promise<Snapshot | undefined>>();
-  /** The key last answered for a candidate and scope (B702). */
-  private readonly lastOfScope = new Map<string, string>();
+  /** The key last asked for and answered for a candidate and scope (B702). */
+  private readonly lastOfScope = new Map<string, ScopeAnswer>();
+  private asked = 0;
   /** Keys of the rebuilds running behind a read (B702). */
   private readonly behind = new Set<string>();
+  private readonly gate = new CandidateBuildGate();
   private poolWrites = 0;
   /** One write at a time: several built together would each take a slice of the same loop turn. */
   private lastPersist: Promise<void> = Promise.resolve();
@@ -185,6 +205,11 @@ export class MatchedPoolSnapshots {
 
   get size(): number {
     return this.entries.size;
+  }
+
+  /** B940: builds of this candidate right now, for the timing log. */
+  buildCounts(candidateId: string): BuildCounts {
+    return this.gate.counts(candidateId);
   }
 
   /**
@@ -274,11 +299,12 @@ export class MatchedPoolSnapshots {
       (this.store ? await this.loadStored(candidateId, profileKey, key) : undefined);
     const age = stored ? this.clock() - stored.storedAt : Number.POSITIVE_INFINITY;
     const scopeKey = options.scope === undefined ? undefined : this.key(candidateId, options.scope);
-    if (stored && scopeKey !== undefined) this.lastOfScope.set(scopeKey, key);
+    if (stored && scopeKey !== undefined) this.rememberScope(scopeKey, key, this.nextAsk());
     if (stored && this.isCurrent(stored, age)) return stored.items;
     const servable = age < this.maxAgeMs;
+    const lane = options.lane ?? 'main';
     if (stored && servable && !options.awaitRebuild) {
-      this.rebuildBehind(key, compute);
+      this.rebuildBehind({ candidateId, key, compute, lane });
       return stored.items;
     }
     const held = stored ?? (options.awaitRebuild ? undefined : this.standIn(scopeKey));
@@ -290,7 +316,8 @@ export class MatchedPoolSnapshots {
       : held
         ? this.staleWaitMs
         : (options.waitMs ?? this.waitMs);
-    const items = await this.awaitCompute(key, compute, held, waitMs, scopeKey);
+    const build = { candidateId, key, compute, lane, ...(scopeKey === undefined ? {} : { scopeKey }) };
+    const items = await this.awaitCompute(build, held, waitMs);
     if (!stored && held && items === held.items) options.onStandIn?.();
     return items;
   }
@@ -300,9 +327,20 @@ export class MatchedPoolSnapshots {
    * minute every list read waited 12 s and got 503. The rows of the same roles are the same.
    */
   private standIn(scopeKey: string | undefined): Snapshot | undefined {
-    const key = scopeKey === undefined ? undefined : this.lastOfScope.get(scopeKey);
+    const key = scopeKey === undefined ? undefined : this.lastOfScope.get(scopeKey)?.key;
     const held = key === undefined ? undefined : this.entries.get(key);
     return held && this.clock() - held.storedAt < this.maxAgeMs ? held : undefined;
+  }
+
+  private nextAsk(): number {
+    this.asked += 1;
+    return this.asked;
+  }
+
+  /** B940: a build that waited may finish after a newer one; its older facts do not come back. */
+  private rememberScope(scopeKey: string, key: string, asked: number): void {
+    const known = this.lastOfScope.get(scopeKey);
+    if (!known || known.asked <= asked) this.lastOfScope.set(scopeKey, { key, asked });
   }
 
   private reportMiss(
@@ -405,18 +443,20 @@ export class MatchedPoolSnapshots {
 
   /** PRB-041: a failed pool read falls back to any snapshot still held, however old. */
   private async awaitCompute(
-    key: string,
-    compute: () => Promise<MatchedVacancyItem[]>,
+    build: SnapshotBuild,
     stored: Snapshot | undefined,
     waitMs: number | undefined,
-    scopeKey?: string,
   ): Promise<MatchedVacancyItem[]> {
     try {
-      const running = this.pending.get(key);
+      const running = this.pending.get(build.key);
+      // A background pass has no screen waiting for it.
+      if (running && waitMs !== undefined) {
+        this.gate.promote(build.candidateId, build.key, build.lane);
+      }
       if (!running && this.pending.size >= this.maxEntries) {
         throw new VacancyMatchUnavailable('vacancy_match_queue_full', 0, this.pending.size);
       }
-      const computation = running ?? this.computeInto(key, compute, scopeKey);
+      const computation = running ?? this.computeInto(build);
       const items = await this.within(computation, waitMs);
       if (items !== WAIT_EXPIRED) return items;
       // The build goes on behind the answer; it is not a failure to log.
@@ -431,10 +471,13 @@ export class MatchedPoolSnapshots {
   }
 
   /** At most one per key; a full queue or a failure leaves the old snapshot in place. */
-  private rebuildBehind(key: string, compute: () => Promise<MatchedVacancyItem[]>): void {
+  private rebuildBehind(wanted: SnapshotBuild): void {
+    const { key } = wanted;
     if (this.pending.has(key) || this.pending.size >= this.maxEntries) return;
     if (this.behind.size >= MAX_BACKGROUND_REBUILDS) return;
-    const build = this.computeInto(key, compute);
+    // A rebuild waiting for its candidate's place would hold one of the three places of everybody.
+    if (!this.gate.hasPlace(wanted.candidateId, wanted.lane)) return;
+    const build = this.computeInto(wanted);
     this.behind.add(key);
     build
       .catch((error: unknown) => this.onRebuildFailed?.(error))
@@ -458,19 +501,17 @@ export class MatchedPoolSnapshots {
    * B702 (prod 30.11 10:21Z): a list built from nothing never became the stand-in of its roles, so
    * the next edited fact waited 12 s and got 503. A finished build is the last list of its scope.
    */
-  private computeInto(
-    key: string,
-    compute: () => Promise<MatchedVacancyItem[]>,
-    scopeKey?: string,
-  ): Promise<MatchedVacancyItem[]> {
+  private computeInto(build: SnapshotBuild): Promise<MatchedVacancyItem[]> {
+    const { candidateId, key, compute, lane, scopeKey } = build;
     const poolWrites = this.poolWrites;
-    const computation: Promise<MatchedVacancyItem[]> = Promise.resolve()
-      .then(compute)
+    const asked = this.nextAsk();
+    const computation: Promise<MatchedVacancyItem[]> = this.gate
+      .run(candidateId, key, lane, compute)
       .then((items) => {
         if (this.pending.get(key) === computation) {
           const now = this.clock();
           this.entries.set(key, { items, storedAt: now, poolWrites });
-          if (scopeKey !== undefined) this.lastOfScope.set(scopeKey, key);
+          if (scopeKey !== undefined) this.rememberScope(scopeKey, key, asked);
           this.evict(now);
           this.persist(key, { items, storedAt: now });
         }

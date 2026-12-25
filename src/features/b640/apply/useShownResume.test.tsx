@@ -113,6 +113,36 @@ describe('показанная версия резюме (B785)', () => {
   });
 });
 
+describe('письмо одобрено без резюме', () => {
+  afterEach(() => {
+    roots.splice(0).forEach((root) => act(() => root.unmount()));
+    vi.restoreAllMocks();
+  });
+
+  const bare = () => ({ documentId: 'letter', applicationId: 'a', resume: null }) as Approved;
+
+  it('сбой при сборке держит отправку закрытой; повтор просит одобрить резюме', async () => {
+    const failing = vi
+      .spyOn(letterApi, 'prepareVacancyLetterResume')
+      .mockRejectedValue(new Error('503'));
+    const { result, gates } = await mount(bare());
+    expect(result.current.gate).toBe('failed');
+    failing.mockResolvedValue({ ready: true, versionId: null, replaceable: true });
+    await act(async () => result.current.retry());
+    expect(result.current.gate).toBe('changed');
+    expect(gates).not.toContain('open');
+  });
+
+  it('прикладывать нечего: отправка открыта', async () => {
+    vi.spyOn(letterApi, 'prepareVacancyLetterResume').mockResolvedValue({
+      ready: false,
+      versionId: null,
+      replaceable: true,
+    });
+    expect((await mount(bare())).result.current.gate).toBe('open');
+  });
+});
+
 describe('общее резюме (B922)', () => {
   afterEach(() => {
     roots.splice(0).forEach((root) => act(() => root.unmount()));

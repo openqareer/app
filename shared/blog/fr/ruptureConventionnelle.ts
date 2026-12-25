@@ -27,7 +27,7 @@ export const FR_RUPTURE_CONVENTIONNELLE: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Préparer la suite avant de signer',
     href: '/signup',
@@ -94,7 +94,7 @@ export const FR_RUPTURE_CONVENTIONNELLE: LocalizedGuide = {
         },
       ],
       action: {
-        label: 'Estimer le temps de recherche',
+        label: 'Voir les offres qui vous correspondent',
         href: '/signup',
         note: 'Voyez combien d’offres correspondent à votre profil avant de choisir votre date de départ.',
         signedIn: true,

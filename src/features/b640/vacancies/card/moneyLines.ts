@@ -2,9 +2,14 @@ import { t } from '../../../../../shared/i18n/t';
 import { dayMonth, isRussianInterface } from '../../../../../shared/i18n/dates';
 import {
   formatMarketSalaryRange,
+  convertMarketSalary,
   formatSalaryAmount,
 } from '../../../../../shared/marketSalaryEstimate';
-import type { CurrencyRates } from '../../../../../shared/currencyRates';
+import {
+  convertAmount,
+  sameCurrency,
+  type CurrencyRates,
+} from '../../../../../shared/currencyRates';
 import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
 import { formatStatedCompensation } from '../../../vacancies/vacancyCompensation';
 import { moneyView, type MoneyCurrency } from '../format';
@@ -62,6 +67,32 @@ const vacanciesOnly = (count: number): string =>
     count,
   });
 
+/** B935: оценка рынка — в выбранной валюте, как строка списка. */
+export function withDisplayMarket(
+  item: MatchedVacancyItem,
+  currency: string | undefined,
+  rates: CurrencyRates | undefined,
+): MatchedVacancyItem {
+  const market = item.explanation.marketSalary;
+  if (!market) return item;
+  const marketSalary = convertMarketSalary(market, currency, rates);
+  return marketSalary === market
+    ? item
+    : { ...item, explanation: { ...item.explanation, marketSalary } };
+}
+
+/** B935: ожидания в подписи — в той же валюте, что и рынок. */
+export function shownExpectation(
+  expectation: Expectation | undefined,
+  currency: string | undefined,
+  rates: CurrencyRates | undefined,
+): Expectation | undefined {
+  if (!expectation || !currency || currency === 'ORIG') return expectation;
+  if (sameCurrency(expectation.currency, currency)) return expectation;
+  const amount = convertAmount(expectation.amount, expectation.currency, currency, rates);
+  return amount === undefined ? expectation : { amount: Math.round(amount / 100) * 100, currency };
+}
+
 /** «Рынок по роли 380–520 тыс. ₽, 96 вакансий с зарплатой. Ваши ожидания — 500 тыс. ₽.» */
 export function moneyTip(item: MatchedVacancyItem, expectation?: Expectation): string {
   const market = item.explanation.marketSalary;
@@ -92,9 +123,11 @@ export function moneyLines(
   currency: MoneyCurrency,
   expectation?: Expectation,
 ): MoneyLines | null {
-  const salary = item.cluster.salary;
+  const shown = withDisplayMarket(item, currency, rates);
+  const mine = shownExpectation(expectation, currency, rates);
+  const salary = shown.cluster.salary;
   if (!salary || (salary.from === undefined && salary.to === undefined)) {
-    return marketLines(item, expectation);
+    return marketLines(shown, mine);
   }
   const view = moneyView(item, { currency, rates });
   const converted =
@@ -108,7 +141,7 @@ export function moneyLines(
     big: view.text,
     small: t('в вакансии'),
     ...(converted ? { converted } : {}),
-    tip: moneyTip(item, expectation),
+    tip: moneyTip(shown, mine),
   };
 }
 

@@ -73,6 +73,8 @@ export interface SearchConditionsDraft {
   };
   readonly salaryFrom: {
     readonly amountRubles: number | null;
+    /** B935: валюта этой суммы (имя поля суммы историческое); нет — ещё не названа. */
+    readonly currency?: string;
     readonly showWithoutSalary: boolean;
   };
   readonly format: {

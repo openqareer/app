@@ -72,7 +72,7 @@ function MobileVersionList({
             detail={
               version.status === 'draft'
                 ? 'Черновик ждёт вашего одобрения'
-                : `Снимок, ${version.status === 'sent' ? 'отправлено' : 'одобрено'} ${new Date(
+                : `Снимок, ${version.status === 'sent' ? 'отправлено' : 'собрано'} ${new Date(
                     version.updatedAt,
                   ).toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' })}`
             }

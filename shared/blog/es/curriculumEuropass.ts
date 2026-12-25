@@ -11,7 +11,7 @@ export const ES_CURRICULUM_EUROPASS: LocalizedGuide = {
   h1: 'Currículum Europass: cuándo usarlo y cuándo no',
   crumb: 'Europass',
   eyebrow: 'Currículum',
-  lead: 'Europass es gratuito, oficial y conocido en toda Europa. También es el motivo de muchos currículums de cinco páginas.',
+  lead: 'El currículum Europass es gratuito, oficial y conocido en toda Europa. También es el motivo de muchos currículums de cinco páginas.',
   short: {
     text: 'Úsalo cuando la convocatoria lo pida: becas, prácticas europeas, instituciones, algunas bolsas públicas. Para una empresa privada suele ir mejor un documento propio, más corto y centrado en la oferta. Si lo usas, elige qué secciones mostrar y no rellenes todas. Si trabajas en ciencia, mira antes si te piden el CVN.',
     table: {
@@ -27,7 +27,7 @@ export const ES_CURRICULUM_EUROPASS: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Preparar la versión para una empresa',
     href: '/signup',
@@ -83,7 +83,7 @@ export const ES_CURRICULUM_EUROPASS: LocalizedGuide = {
             ['Extensión', '4 páginas', '1 o 2'],
             ['Primera información', 'Datos personales', 'Puesto y tres logros'],
             ['Cursos', 'Los once', 'Los dos que pide el anuncio'],
-            ['Idiomas', 'Tabla con cinco notas por idioma', '«Francés B2, uso diario»'],
+            ['Idiomas', 'Tabla con cinco niveles por idioma', '«Francés B2, uso diario»'],
           ],
         },
       ],
@@ -97,7 +97,7 @@ export const ES_CURRICULUM_EUROPASS: LocalizedGuide = {
           ordered: true,
           items: [
             'Rellena el perfil completo una vez. Es tu archivo, no lo que envías.',
-            'Al crear el currículum, desmarca todo lo anterior a diez años que no venga a cuento.',
+            'Al crear el currículum, desmarca lo que tenga más de diez años y no venga a cuento.',
             'Limita cada trabajo a tres líneas con resultado.',
             'Quita la foto si no te la piden: el campo es opcional.',
             'Usa el apartado de presentación para el puesto concreto.',
