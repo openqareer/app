@@ -9,19 +9,21 @@ const api = vi.hoisted(() => ({
   own: vi.fn(),
   save: vi.fn(),
   load: vi.fn(),
-  download: vi.fn(),
-  sheet: vi.fn(() => ({ fullName: 'Олег' })),
+  approved: vi.fn(),
+  unapproved: vi.fn(),
 }));
 vi.mock('../../vacancies/vacancyLetterApi', () => ({ readStoredLetter: api.stored }));
 vi.mock('../../vacancies/vacancyLetterResumePreview', () => ({
   loadLetterResumePreview: api.load,
 }));
 vi.mock('../../site/resumeBuilder/resumeBuilderApi', () => ({
-  downloadResumeFile: api.download,
   saveFile: api.save,
 }));
 vi.mock('../apply/ats/atsFacts', () => ({ loadAtsResume: api.own }));
-vi.mock('../apply/model/resumeSheet', () => ({ sheetFromDocument: api.sheet }));
+vi.mock('../apply/model/approvedResumeFileApi', () => ({
+  downloadApprovedResume: api.approved,
+  downloadUnapprovedResume: api.unapproved,
+}));
 
 let view: Mounted | null = null;
 
@@ -45,14 +47,15 @@ it('собирает резюме под вакансию только по на
   api.stored.mockResolvedValue({ approval: null });
   await press();
   expect(api.load).toHaveBeenCalledWith('v-1', null);
-  expect(api.download).toHaveBeenCalledWith({ fullName: 'Олег' }, 'strict', 'pdf');
+  expect(api.unapproved).toHaveBeenCalledWith('v-1', { id: 'd' }, 'pdf');
 });
 
 it('после одобрения PDF — из того же снимка, что уйдёт с откликом', async () => {
   const resume = { kind: 'master', versionId: null, documentId: 'd1', snapshotAt: '' };
   api.stored.mockResolvedValue({ approval: { resume } });
   await press();
-  expect(api.load).toHaveBeenCalledWith('v-1', resume);
+  expect(api.approved).toHaveBeenCalledWith('d1', 'pdf');
+  expect(api.load).not.toHaveBeenCalled();
 });
 
 it('к отклику приложен свой файл: отдаём его, а не собираем из профиля', async () => {
@@ -62,5 +65,5 @@ it('к отклику приложен свой файл: отдаём его, �
   await press();
   expect(api.save).toHaveBeenCalledWith(expect.any(Blob), 'resume.pdf');
   expect(api.load).not.toHaveBeenCalled();
-  expect(api.download).not.toHaveBeenCalled();
+  expect(api.approved).not.toHaveBeenCalled();
 });
