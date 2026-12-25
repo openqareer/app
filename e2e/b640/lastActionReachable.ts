@@ -18,7 +18,8 @@ export async function expectLastActionReachable(page: Page): Promise<void> {
     };
     const actions = [...main.querySelectorAll('a[href], button')].filter((el) => {
       const box = el.getBoundingClientRect();
-      return box.width > 0 && box.height > 0 && !isPinned(el);
+      // Содержимое свёрнутого <details> имеет размеры, но не нарисовано: кандидат его не видит.
+      return el.checkVisibility() && box.width > 0 && box.height > 0 && !isPinned(el);
     });
     const last = actions
       .sort((a, b) => a.getBoundingClientRect().bottom - b.getBoundingClientRect().bottom)

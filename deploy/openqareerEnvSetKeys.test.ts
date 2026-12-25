@@ -35,9 +35,11 @@ const KEYS: Readonly<Record<string, string>> = {
   OPENQAREER_ENGLISH_USERNAMES: '*',
   OPENQAREER_EXA_API_KEY: 'exa-abc',
   OPENQAREER_EXPIRED_PURGE: 'dry',
+  OPENQAREER_FOREIGN_SOURCES: 'count',
   OPENQAREER_GSC_SERVICE_ACCOUNT_B64: B64,
   OPENQAREER_HEAD_RECHECK: 'count',
   OPENQAREER_HIDE_NO_TEXT: 'count',
+  OPENQAREER_PAGE_CHECK_PER_TICK: '300',
   OPENQAREER_LINKEDIN_POOL_EXECUTOR_ACCOUNT_ID: 'account-1',
   OPENQAREER_LINKEDIN_POOL_EXECUTOR_ENABLED: 'true',
   OPENQAREER_LINKEDIN_POOL_EXECUTOR_MODE: 'manual',
@@ -47,6 +49,7 @@ const KEYS: Readonly<Record<string, string>> = {
   OPENQAREER_LINK_REVIEW_DAILY_USD: '0.5',
   OPENQAREER_MATCH_MODE: 'shadow',
   OPENQAREER_MATCH_ROW_MOVE: 'off',
+  OPENQAREER_SILENT_ARCHIVE: 'off',
   OPENQAREER_SITE_PAGE_REMOVAL: 'off',
   OPENQAREER_PLATFORM_EURES: 'on',
   OPENQAREER_PLATFORM_EURES_MAX: '4000',
@@ -170,5 +173,21 @@ describe('openqareer-env-set: список разрешённых ключей',
   it('OPENQAREER_STALL_PROFILE выключается нулём', () => {
     const file = envFile();
     expect(run('OPENQAREER_STALL_PROFILE=0\n', file)).toContain('OPENQAREER_STALL_PROFILE set');
+  });
+});
+
+describe('openqareer-env-set: молчащие отклики в архив (B942)', () => {
+  it('принимает on и off', () => {
+    for (const value of ['on', 'off']) {
+      expect(run(`OPENQAREER_SILENT_ARCHIVE=${value}\n`, envFile())).toContain(
+        'OPENQAREER_SILENT_ARCHIVE set',
+      );
+    }
+  });
+
+  it.each(['ON', 'true', '1', 'count', 'yes', ''])('не принимает %j и файл не меняет', (value) => {
+    const file = envFile();
+    expect(() => run(`OPENQAREER_SILENT_ARCHIVE=${value}\n`, file)).toThrow(/unexpected shape/u);
+    expect(readFileSync(file, 'utf8')).toBe('OPENQAREER_AI_MODEL=gpt-5.6-luna\n');
   });
 });

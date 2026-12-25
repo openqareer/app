@@ -17,6 +17,7 @@ import type { PaymentRejection } from './paymentEventStore';
 import { receiptPeriods } from './receiptPeriods';
 import { renewalPriceMinor } from './renewalPrice';
 import { rememberedCurrency } from './pageCurrency';
+import { notifyPurchase } from './purchaseNotice';
 import type { PaidPlanId } from './robokassaGateway';
 import type { BillingStore, CheckoutReservation } from './billingStore';
 import type { PriceQuote } from './regionalPricing';
@@ -656,8 +657,8 @@ async function handleRobokassaResult(
   return answerApplied(deps, request, reply, invoice, result);
 }
 
-/** Ответ Робокассе и события владельцу по итогу зачёта оплаты. */
-function answerApplied(
+/** Ответ Робокассе, события владельцу и уведомление клиенту по итогу зачёта оплаты. */
+async function answerApplied(
   deps: RouteDeps,
   request: FastifyRequest,
   reply: FastifyReply,
@@ -675,6 +676,7 @@ function answerApplied(
   // Повтор уведомления второго события не создаёт, но досоздаёт потерянное.
   deps.paymentJournal?.record({ kind: 'paid', invoiceId });
   if (result === 'applied_overlap') deps.paymentJournal?.record({ kind: 'second_payment', invoiceId });
+  await notifyPurchase(deps, request, invoice);
   request.log.info({ invoiceId, result }, 'billing_result_applied');
   return callbackText(reply, 200, `OK${invoiceId}`);
 }

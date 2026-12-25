@@ -108,6 +108,8 @@ export interface AutomationState {
   readonly emergencyPaused: boolean;
   /** B695: ждущие посты очереди LinkedIn; их напоминания останавливает та же пауза. */
   readonly scheduledPosts: number;
+  /** Согласие на отклики прежнее: автоотклики по нему не уходят (B965). */
+  readonly mandateOutdated?: boolean;
 }
 
 export interface AutomationLine {
@@ -116,6 +118,14 @@ export interface AutomationLine {
   readonly off?: boolean;
   /** Что предложить в строке; `null` — останавливать нечего. */
   readonly action: 'stop' | 'resume' | null;
+}
+
+/** При прежнем согласии идут только публикации. */
+function runningText({ enabled, scheduledPosts, mandateOutdated }: AutomationState): string {
+  if (!enabled || !mandateOutdated) return t('идут');
+  return scheduledPosts > 0
+    ? t('публикации идут, автоотклики ждут обновления согласия')
+    : t('автоотклики ждут обновления согласия');
 }
 
 /**
@@ -127,5 +137,5 @@ export function automationLine(state: AutomationState, now: Date = new Date()): 
   const until = state.pausedUntil ? new Date(state.pausedUntil) : null;
   const paused = until !== null && until.getTime() > now.getTime();
   if (state.emergencyPaused) return { text: t('остановлены'), action: null };
-  return paused ? { text: t('остановлены'), action: 'resume' } : { text: t('идут'), action: 'stop' };
+  return paused ? { text: t('остановлены'), action: 'resume' } : { text: runningText(state), action: 'stop' };
 }

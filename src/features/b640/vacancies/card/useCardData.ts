@@ -216,7 +216,7 @@ export function useCardData(vacancyId: string): CardData {
     companyId,
   );
   const people = useOptional(
-    () => (companyId ? getB640CompanyPeople(companyId) : Promise.resolve(undefined)),
+    (signal) => (companyId ? getB640CompanyPeople(companyId, 0, signal) : Promise.resolve(undefined)),
     companyId,
   );
   const questionnaire = useOptional(() => getQuestionnaire(vacancyId), vacancyId);
