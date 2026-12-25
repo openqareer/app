@@ -7,6 +7,7 @@ import {
 } from '../../../../shared/resumeBuilder/model';
 import type { ResumeLang } from '../../../../shared/resumeVacancyEdits';
 import { downloadResumeFile } from '../../site/resumeBuilder/resumeBuilderApi';
+import { downloadApprovedResume } from './model/approvedResumeFileApi';
 import type { ExportFormat } from '../../site/resumeBuilder/resumeBuilderStorage';
 import { InlineApply, useOnePage } from './inlineApply';
 import { Icon, useToast } from '../kit';
@@ -96,9 +97,15 @@ interface Props {
   readonly onTemplate: (template: ResumeTemplate) => void;
   /** Язык меняется у резюме под вакансию до одобрения. */
   readonly lang: ResumeLangControl | null;
+  /** Одобренное резюме: скачивается тот же файл, что уйдёт с откликом. */
+  readonly approvedId?: string | null;
 }
 
-export function DownloadMenu({ resume, template }: Omit<Props, 'onTemplate' | 'lang'>) {
+interface DownloadMenuProps {
+  readonly onDownload: (format: ExportFormat) => Promise<void>;
+}
+
+export function DownloadMenu({ onDownload }: DownloadMenuProps) {
   const id = useId();
   const toast = useToast();
   // g06s: на сайте компании кнопка подписана, а не одним значком.
@@ -111,7 +118,7 @@ export function DownloadMenu({ resume, template }: Omit<Props, 'onTemplate' | 'l
     button.current?.focus();
     setBusy(true);
     try {
-      await downloadResumeFile(resume, template, format);
+      await onDownload(format);
     } catch (reason) {
       toast.show({ text: reason instanceof Error ? reason.message : FAILED });
     } finally {
@@ -150,7 +157,7 @@ export function DownloadMenu({ resume, template }: Omit<Props, 'onTemplate' | 'l
 }
 
 /** Параметры файла (макет o03): шаблон и скачивание. */
-export function ResumeBar({ resume, template, onTemplate, lang }: Props) {
+export function ResumeBar({ resume, template, onTemplate, lang, approvedId }: Props) {
   const id = useId();
   // v2: «Шаблон» подписан рядом с выбором.
   const wide = useOnePage();
@@ -174,7 +181,13 @@ export function ResumeBar({ resume, template, onTemplate, lang }: Props) {
         </select>
       </div>
       {lang ? <LangSwitch {...lang} /> : null}
-      <DownloadMenu resume={resume} template={template} />
+      <DownloadMenu
+        onDownload={(format) =>
+          approvedId
+            ? downloadApprovedResume(approvedId, format)
+            : downloadResumeFile(resume, template, format)
+        }
+      />
     </div>
   );
 }

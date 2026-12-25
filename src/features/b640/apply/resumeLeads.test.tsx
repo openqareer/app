@@ -8,7 +8,9 @@ vi.mock('../shell/ShellContext', () => ({
   useShell: () => ({ navigate: () => undefined, search: '', panel: null }),
 }));
 
-const props = (approves: boolean, siteUrl: string | null) =>
+type Gate = 'open' | 'checking' | 'changed' | 'failed';
+
+const props = (gate: Gate, siteUrl: string | null, approveWaits = gate === 'checking') =>
   ({
     kind: 'site',
     step: 'letter',
@@ -16,8 +18,9 @@ const props = (approves: boolean, siteUrl: string | null) =>
     inline: true,
     onSite: true,
     siteUrl,
-    resume: { attached: null, gate: approves ? 'changed' : 'open', retry: () => undefined },
-    ...(approves ? { approveSlot: () => undefined } : {}),
+    resume: { attached: null, gate, retry: () => undefined },
+    ...(gate === 'changed' ? { approveSlot: () => undefined } : {}),
+    approveWaits,
     letter: { approval: { saved: {} }, draft: { text: '' } },
     variants: {},
     questionnaire: { form: null, draft: {} },
@@ -52,11 +55,30 @@ describe.each([
     ['ссылка на сайт', 'https://acme.example/job'],
     ['кнопка', null],
   ])('%s: новое резюме сначала одобряют, «Откликнуться» остаётся', (_name, siteUrl) => {
-    const changed = buttons(renderToStaticMarkup(view(props(true, siteUrl))));
+    const changed = buttons(renderToStaticMarkup(view(props('changed', siteUrl))));
     expect(changed.primary).toEqual(['Одобрить резюме']);
     expect(changed.all).toContain('Откликнуться');
-    const open = buttons(renderToStaticMarkup(view(props(false, siteUrl))));
+    const open = buttons(renderToStaticMarkup(view(props('open', siteUrl))));
     expect(open.primary).toEqual(['Откликнуться']);
     expect(open.all).toContain('Одобрить резюме');
+  });
+
+  const place = (html: string) => /class="ap-(?:w-)?lead"/u.test(html);
+
+  it('ответа ещё нет: главной кнопки нет, место под неё держится, откликнуться можно', () => {
+    const html = renderToStaticMarkup(view(props('checking', 'https://acme.example/job')));
+    expect(buttons(html).primary).toEqual([]);
+    expect(buttons(html).all).toContain('Откликнуться');
+    expect(place(html)).toBe(true);
+  });
+
+  it.each([
+    ['проверка упала', 'failed' as const],
+    ['ответа не дождались', 'checking' as const],
+    ['резюме актуально', 'open' as const],
+  ])('%s: главная «Откликнуться», пустого места нет', (_name, gate) => {
+    const html = renderToStaticMarkup(view(props(gate, 'https://acme.example/job', false)));
+    expect(buttons(html).primary).toEqual(['Откликнуться']);
+    expect(place(html)).toBe(false);
   });
 });

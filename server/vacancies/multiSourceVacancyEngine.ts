@@ -1,3 +1,4 @@
+import type { DatabaseSync } from 'node:sqlite';
 import { withEditorText } from './editorJsonText';
 import { silenceCaseTwin } from './caseTwinBoards';
 import { LaneSeats } from './laneSeats';
@@ -85,7 +86,7 @@ import {
   describeSourceHealth,
   emptySourceObservations,
   BOARD_CLOSED_AFTER_NOT_FOUND,
-  isPausedSource,
+  isPausedByReadings,
   recordLinkCheck,
   recordReading,
   type SourceAddressRight,
@@ -96,6 +97,8 @@ import { matchCandidateWithVacancy, type CandidateMatchProfile } from './vacancy
 import { MemoryVacancyPoolStore } from './memoryVacancyPoolStore';
 import { freshnessWindow, isWithin, parseMs, clusterProjectionOf } from './vacancyPoolQuery';
 import type { LinkedinLivenessProbe } from './linkedinGuestLiveness';
+import type { HostPace } from './hostPace';
+import { runSitePageCheck, type SitePageCheckReport } from './sitePageCheck';
 import {
   LIVENESS_REFUSED_RETRY_MS,
   runSelectionLiveness,
@@ -139,6 +142,8 @@ import {
   COMPANY_LANE_START_BUDGET_MS,
   HOST_RATE_LIMIT_PAUSE_MS,
   laneOrderMs,
+  sortByLaneOrder,
+  UNRESOLVABLE_AFTER_FAILURES,
   mapUntilDeadline,
   restsUnresolvable,
   pickCompanyLaneWithRetries,
@@ -155,6 +160,17 @@ import {
 } from './workdayDescriptions';
 import { AbsentConfirm, absentConfirmPerTurn, confirmsAbsence } from './absentCards';
 import { fetchWorkdayDetail } from './detailFetch';
+import { walLimitMb } from '../maintenance/walPressure';
+import { readDiskCapacity } from './diskCapacity';
+import { buildJsonVacancy } from './jsonVacancyRecord';
+import {
+  oracleBoardsByHost,
+  oracleRestoreItems,
+  oracleRestoreProbe,
+  restoreAskLimit,
+} from './restoreOracle';
+import { ORACLE_REMOVED } from './restoreOracleList';
+import { RestoreRemoved, type RestoreItem, type RestoredFields } from './restoreRemoved';
 import type { TextFetchThread } from './textFetchInWorker';
 import { hhTextNeedsRead } from './hhStubText';
 import { withLoadedText } from './hhLoadedText';
@@ -172,6 +188,8 @@ import { WithoutTextQueue, type WithoutTextReader } from './withoutTextQueue';
  * дополнять срез, а не заменять его: быстрый проход по свежим суткам hh.ru
  * однажды заменил 36 376 собранных вакансий на 1 464 прочитанных (B214).
  */
+const RESTORED_AGE_MS = 8 * 24 * 60 * 60_000;
+
 export interface SourceReading {
   readonly vacancies: UnifiedVacancy[];
   readonly partial: boolean;
@@ -614,6 +632,13 @@ interface WrittenReading {
   readonly replaceRefused: ReplaceRefusal | undefined;
 }
 
+function sitePagesOf(options?: {
+  readonly linkProbe?: LinkProbe;
+  readonly sitePages?: { readonly probe: LinkProbe; readonly pace?: HostPace };
+}) {
+  return options?.sitePages ?? (options?.linkProbe ? { probe: options.linkProbe } : undefined);
+}
+
 export class MultiSourceVacancyEngine {
   private listingsCache: { at: number; value: CatalogListingSummary[] | undefined } | null = null;
   /** Whole-catalog total: the one count no listing summary covers. */
@@ -694,6 +719,8 @@ export class MultiSourceVacancyEngine {
    * ссылок — измерение, а не догадка, и выдумывать её нельзя (B200 срез 2).
    */
   private readonly linkProbe?: LinkProbe;
+  private readonly sitePages?: { readonly probe: LinkProbe; readonly pace?: HostPace };
+  private readonly sitePageQueue = { builtMs: 0 };
   private readonly linkedinProbe?: LinkedinLivenessProbe;
   private readonly unseenWalk = new UnseenLinkWalk(undefined, undefined, sharedGoneStore);
   private readonly descriptionLoader?: VacancyDescriptionLoader;
@@ -702,6 +729,12 @@ export class MultiSourceVacancyEngine {
   private readonly textFetchThread?: TextFetchThread;
   private workdayDescriptions?: WorkdayDescriptionBackfill;
   private absentConfirm?: AbsentConfirm;
+  private unparsedLogged = 0;
+  /** B911: сбрасывается при любой смене набора источников. */
+  private oracleBoards?: ReadonlyMap<string, readonly string[]>;
+  private restoredCards?: RestoreRemoved;
+  /** Список возврата (B911), приехавший с кодом; тест подставляет свой. */
+  restoreList: string = ORACLE_REMOVED;
   private hhCatalogText?: HhCatalogTextBackfill;
   private lastHhSideStepAt = 0;
   /** Successful fetches become cached only after the pool write also succeeds. */
@@ -713,6 +746,8 @@ export class MultiSourceVacancyEngine {
     pool?: VacancyPoolStore;
     robots?: RobotsPolicyLoader;
     linkProbe?: LinkProbe;
+    /** B911: проба обхода страниц сайтов с темпом на хост; без неё — `linkProbe`. */
+    sitePages?: { readonly probe: LinkProbe; readonly pace?: HostPace };
     descriptionLoader?: VacancyDescriptionLoader;
     /** Состояния площадок прочитает `restore`/`restoreAsync`, не конструктор. */
     deferSourceStates?: boolean;
@@ -760,7 +795,7 @@ export class MultiSourceVacancyEngine {
     this.fetcher = options?.fetcher;
     this.pool = options?.pool ?? new MemoryVacancyPoolStore();
     this.robots = options?.robots;
-    this.linkProbe = options?.linkProbe;
+    [this.linkProbe, this.sitePages] = [options?.linkProbe, sitePagesOf(options)];
     this.linkedinProbe = options?.linkedinProbe;
     this.descriptionLoader = options?.descriptionLoader;
     this.workdayDetailFetch = options?.workdayDetailFetch;
@@ -1111,6 +1146,7 @@ export class MultiSourceVacancyEngine {
 
   public addOrUpdateSource(source: VacancySourceConfig): void {
     this.sources.set(source.id, { ...source });
+    this.oracleBoards = undefined;
     silenceCaseTwin(this.sources, source.id);
     this.oldListTwins.add(source.id);
     this.rememberRight(source);
@@ -1120,6 +1156,7 @@ export class MultiSourceVacancyEngine {
   private registerInitial(initial: readonly VacancySourceConfig[]): void {
     for (const src of initial) {
       this.sources.set(src.id, { ...src });
+      this.oracleBoards = undefined;
       this.rememberRight(src);
       this.configureSourcePoliteness(src);
     }
@@ -1155,6 +1192,15 @@ export class MultiSourceVacancyEngine {
       const measured = this.getSourceHealth(sourceId, nowMs);
       return measured ? [measured] : [];
     });
+  }
+
+  private isPaused(sourceId: string, nowMs: number): boolean {
+    this.ensureClusters({ hydrateDisk: false });
+    return isPausedByReadings(
+      this.observations.get(sourceId) ?? emptySourceObservations(),
+      nowMs,
+      this.sourceQueue ? 'known_dates' : 'any_date',
+    );
   }
 
   private healthOf(sourceId: string, nowMs: number): SourceHealth {
@@ -1202,6 +1248,7 @@ export class MultiSourceVacancyEngine {
   }
 
   public removeSource(id: string): boolean {
+    this.oracleBoards = undefined;
     return this.sources.delete(id);
   }
 
@@ -1635,6 +1682,7 @@ export class MultiSourceVacancyEngine {
     }
     this.workdayDescriptions ??= this.createTextBackfill(pool);
     this.confirmAbsentCards(pool);
+    this.restoreRemovedCards(pool);
     return this.workdayDescriptions.step();
   }
 
@@ -1656,14 +1704,92 @@ export class MultiSourceVacancyEngine {
       fetchDetail: this.workdayDetailFetch ?? fetchWorkdayDetail,
       perTurn: absentConfirmPerTurn(process.env.OPENQAREER_ABSENT_CONFIRM_PER_TURN),
     });
-    void this.absentConfirm
+    const confirm = this.absentConfirm;
+    void confirm
       .step()
       .then((report) => {
-        if (report.asked > 0) console.info(JSON.stringify({ msg: 'absent-confirm', ...report }));
+        const unparsed = confirm.unparsed();
+        // Неразобранные называются, как только их число меняется, и с каждым ходом проверки.
+        if (report.asked === 0 && unparsed.count === this.unparsedLogged) return;
+        this.unparsedLogged = unparsed.count;
+        console.info(JSON.stringify({ msg: 'absent-confirm', ...report, unparsed }));
       })
       .catch((error: unknown) => {
         console.warn(JSON.stringify({ msg: 'absent-confirm-failed', error: String(error) }));
       });
+  }
+
+  /** B911: возврат удалённых по списку; выключен, пока `OPENQAREER_RESTORE_LIMIT` пуст или 0. */
+  private restoreRemovedCards(pool: VacancyPoolStore): void {
+    const database = pool.transactionDatabase?.();
+    const askLimit = restoreAskLimit(process.env.OPENQAREER_RESTORE_LIMIT);
+    const databaseFile = database?.location();
+    if (!database || !databaseFile || askLimit === 0 || this.reclusterMode.mode !== 'keyed') return;
+    this.restoredCards ??= new RestoreRemoved({
+      database,
+      items: () => oracleRestoreItems(this.restoreList),
+      askLimit,
+      paused: () => {
+        const limit = walLimitMb(process.env.OPENQAREER_WAL_LIMIT_MB);
+        return limit > 0 && (readDiskCapacity(databaseFile)?.walSizeMb ?? 0) > limit;
+      },
+      probe: oracleRestoreProbe(database, this.workdayDetailFetch ?? fetchWorkdayDetail),
+      target: {
+        taken: (item) => this.restoreTaken(pool, item),
+        write: (sourceId, restored) => this.writeRestored(sourceId, restored),
+      },
+    });
+    void this.restoredCards
+      .step()
+      .then((report) => {
+        if (!report) return;
+        const totals = this.restoredCards!.totals();
+        console.info(JSON.stringify({ msg: 'restore-removed', ...report, totals }));
+      })
+      .catch((error: unknown) => {
+        console.warn(JSON.stringify({ msg: 'restore-removed-failed', error: String(error) }));
+      });
+  }
+
+  /** Есть в пуле под этим id или тот же номер у другой доски той же площадки. */
+  private restoreTaken(pool: VacancyPoolStore, item: RestoreItem): boolean {
+    const number = item.id.slice(item.sourceId.length + 1);
+    // Адрес из списка возврата собран нами: `https://площадка/…`, разбирать его заново незачем.
+    const host = item.url.split('/')[2]!;
+    this.oracleBoards ??= oracleBoardsByHost(this.sources.values());
+    const twins = (this.oracleBoards.get(host) ?? []).map((id) => `${id}:${number}`);
+    const known = pool.countListed?.([item.id, ...twins]);
+    // Открытая, закрытая и уже вычищенная закрытая — все означают, что заводить нечего.
+    return known !== undefined && known.open + known.buried + known.returned > 0;
+  }
+
+  /** Обычный приём частичного улова: объединение с остальными площадками, ничего не снимая. */
+  private async writeRestored(
+    sourceId: string,
+    restored: readonly (RestoreItem & RestoredFields)[],
+  ): Promise<boolean> {
+    const source = this.sources.get(sourceId);
+    if (!source?.enabled) return false;
+    // Восемь суток назад: возвращённая не попадает ни в «новое», ни в недельную подборку.
+    const observedAt = new Date(Date.now() - RESTORED_AGE_MS).toISOString();
+    const vacancies = restored.map((item) =>
+      buildJsonVacancy({
+        sourceId,
+        context: { observedAt, sourceName: source.name },
+        externalId: item.id.slice(sourceId.length + 1),
+        title: item.title,
+        company: source.name,
+        location: item.location,
+        isRemote: item.remote,
+        description: item.description,
+        fullDescription: item.description,
+        skills: [],
+        url: item.url,
+        publishedAt: item.publishedAt,
+      }),
+    );
+    await this.acceptReadingKeyed(source, vacancies, true);
+    return true;
   }
 
   private liveSourceIds(): string[] {
@@ -3150,6 +3276,30 @@ export class MultiSourceVacancyEngine {
     return report;
   }
 
+  /** B911: такт обхода страниц сайтов компаний, включая источники вне реестра. */
+  public async runSitePageChecks(
+    stopped: () => boolean = () => false,
+  ): Promise<SitePageCheckReport | undefined> {
+    const database = (this.pool as { transactionDatabase?: () => DatabaseSync })
+      .transactionDatabase;
+    if (!this.sitePages || !database) return undefined;
+    return runSitePageCheck({
+      database: database.call(this.pool),
+      ...this.sitePages,
+      queue: this.sitePageQueue,
+      ...(this.robots ? { robots: this.robots } : {}),
+      markSeen: (ids, nowMs) => this.pool.markSeen?.(ids, nowMs),
+      retire: (links, nowMs) => {
+        this.pool.markExpired(
+          links.map((link) => link.id),
+          new Date(nowMs).toISOString(),
+        );
+        this.detachExpired(links);
+      },
+      stopped: () => stopped() || Boolean(this.signal?.aborted),
+    });
+  }
+
   private handleExpiredVacancies(goneVacancyIds: readonly string[]): void {
     if (this.clusters.length === 0 && this.poolHasClusters()) {
       this.clusters = this.pool.loadClusters();
@@ -3245,8 +3395,9 @@ export class MultiSourceVacancyEngine {
    * pressed it by hand (B161 review §2).
    */
   public async syncDue(nowMs: number = Date.now()): Promise<SourceSyncOutcome[]> {
-    const { companyLane, live, rechecks, rereadsLeft } = this.pickDueSources(nowMs);
-    const stale = this.staleReasons(nowMs, [...companyLane, ...live, ...rechecks]);
+    const picked = this.pickDueSources(nowMs);
+    const { companyLane, live, rechecks, rereadsLeft } = picked;
+    const stale = this.staleReasons(nowMs, [...companyLane, ...live, ...rechecks], picked);
     const tickStartedAt = Date.now();
     const pastDeadline = (): boolean => Date.now() - tickStartedAt >= this.laneStartBudgetMs;
     const [lane, rest] = await Promise.all([
@@ -3285,26 +3436,22 @@ export class MultiSourceVacancyEngine {
     companyLane: VacancySourceConfig[];
     live: VacancySourceConfig[];
     rechecks: VacancySourceConfig[];
+    dueIds: ReadonlySet<string>;
+    deadIds: ReadonlySet<string>;
     rereadsLeft?: number;
   } {
     this.prepareWave(nowMs);
     const { rereads, rereadsLeft } = this.pickOnceRereads(nowMs);
     const rereadIds = new Set(rereads.map(({ id }) => id));
-    const order = (source: VacancySourceConfig): number =>
-      laneOrderMs(lastSyncMs(source), source.itemsActiveTotal, nowMs);
     // B886: второй канал компании (45 тыс. досок, 1,45 млн вакансий) ждал трёх мест волны и за
     // сутки получал 270 повторных чтений. Теперь он стоит в общей полосе по давности.
     const laneTier = (source: VacancySourceConfig): ChannelTier =>
       this.sourceQueue && tierOf(source) === 2 ? 1 : tierOf(source);
     if (this.sourceQueue) this.laneSeats.learn(this.sources.values(), sourceHost);
-    const due = Array.from(this.sources.values())
-      .filter((source) => source.enabled && !source.requiresQuery && this.isDue(source, nowMs))
-      .filter(({ id }) => !rereadIds.has(id) && !this.isReadByBoard(id))
-      .sort((left, right) => laneTier(left) - laneTier(right) || order(left) - order(right));
-    // Мёртвую площадку плановый опрос не выбирает: вежливость к чужому серверу
-    // этим и измеряется (B200). Вердикт снимается только новым замером, поэтому
-    // раз в неделю одна такая площадка за такт получает повторный опрос.
-    const dead = due.filter((source) => isPausedSource(this.healthOf(source.id, nowMs)));
+    const { due, dueIds } = this.dueInOrder(nowMs, rereadIds, laneTier);
+    // Мёртвую площадку плановый опрос не выбирает: вежливость к чужому серверу этим и измеряется
+    // (B200). Вердикт снимается замером, поэтому раз в неделю такая получает повторный опрос.
+    const dead = due.filter((source) => this.isPaused(source.id, nowMs));
     const deadIds = new Set(dead.map((source) => source.id));
     const rechecks = dead
       .filter((source) => nowMs - lastSyncMs(source) >= DEAD_SOURCE_RECHECK_MS)
@@ -3336,20 +3483,41 @@ export class MultiSourceVacancyEngine {
     return {
       companyLane: mixRereads(rereads, companyLane),
       live: [...hhSearch, ...wave],
-      rechecks,
+      ...{ rechecks, dueIds, deadIds },
       ...(rereadsLeft === undefined ? {} : { rereadsLeft }),
     };
   }
 
-  /** B911: причины в том же порядке, в каком их проверяет выбор такта. */
-  private staleReasons(nowMs: number, taken: readonly VacancySourceConfig[]): StaleTally {
+  /** Кому пора, по очереди. `dueIds` — все, у кого вышел срок, и те, кого очередь не берёт. */
+  private dueInOrder(
+    nowMs: number,
+    rereadIds: ReadonlySet<string>,
+    laneTier: (source: VacancySourceConfig) => ChannelTier,
+  ): { due: VacancySourceConfig[]; dueIds: ReadonlySet<string> } {
+    const timely = Array.from(this.sources.values()).filter(
+      (source) => source.enabled && !source.requiresQuery && this.isDue(source, nowMs),
+    );
+    const due = sortByLaneOrder(
+      timely.filter(({ id }) => !rereadIds.has(id) && !this.isReadByBoard(id)),
+      laneTier,
+      (source) => laneOrderMs(lastSyncMs(source), source.itemsActiveTotal, nowMs),
+    );
+    return { due, dueIds: new Set(timely.map(({ id }) => id)) };
+  }
+
+  /** B911: причины в том же порядке, в каком их проверяет выбор такта; срок и здоровье — из него. */
+  private staleReasons(
+    nowMs: number,
+    taken: readonly VacancySourceConfig[],
+    { dueIds, deadIds }: { dueIds: ReadonlySet<string>; deadIds: ReadonlySet<string> },
+  ): StaleTally {
     const picked = new Set(taken.map(({ id }) => id));
     return tallyStaleReasons(this.sources.values(), nowMs, [
       ['picked', ({ id }) => picked.has(id)],
       ['needsQuery', (source) => Boolean(source.requiresQuery)],
-      ['notDue', (source) => !this.isDue(source, nowMs)],
+      ['notDue', ({ id }) => !dueIds.has(id)],
       ['readByBoard', ({ id }) => this.isReadByBoard(id)],
-      ['dead', ({ id }) => isPausedSource(this.healthOf(id, nowMs))],
+      ['dead', ({ id }) => deadIds.has(id)],
       ['held', (source) => this.holdSource(source)],
       ['buffer', (source) => this.bufferHolds(source)],
       ['unresolved', (source) => this.restsUnresolved(source, nowMs)],
@@ -3379,13 +3547,12 @@ export class MultiSourceVacancyEngine {
   }
 
   private canStart(source: VacancySourceConfig, nowMs: number): boolean {
+    if (this.holdSource(source) || this.bufferHolds(source)) return false;
+    if (this.restsUnresolved(source, nowMs) || this.running.has(source.id)) return false;
+    const host = sourceHost(source);
     return (
-      !this.holdSource(source) &&
-      !this.bufferHolds(source) &&
-      !this.restsUnresolved(source, nowMs) &&
-      !this.running.has(source.id) &&
-      (this.hostPausedUntil.get(sourceHost(source)) ?? 0) <= nowMs &&
-      !(this.sourceQueue && this.laneSeats.isResting(sourceHost(source), nowMs))
+      (this.hostPausedUntil.get(host) ?? 0) <= nowMs &&
+      !(this.sourceQueue && this.laneSeats.isResting(host, nowMs))
     );
   }
 
@@ -3425,9 +3592,11 @@ export class MultiSourceVacancyEngine {
   }
 
   private restsUnresolved(source: VacancySourceConfig, nowMs: number): boolean {
+    const failures = this.scheduler.failureStreak(source.id);
+    if (failures < UNRESOLVABLE_AFTER_FAILURES) return false;
     const record = {
       lastError: source.lastErrorMessage,
-      failures: this.scheduler.failureStreak(source.id),
+      failures,
       lastSuccessMs: this.scheduler.lastSuccessMs(source.id),
       lastSyncedMs: lastSyncMs(source),
     };

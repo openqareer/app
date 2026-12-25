@@ -1,10 +1,11 @@
 import { t } from '../../../../shared/i18n/t';
 import { createPortal } from 'react-dom';
 import { useCallback, useEffect, useMemo, useState, useContext, type ReactNode } from 'react';
-import type {
-  ResumeEditDecision,
-  ResumeEditsState,
-  ResumeLang,
+import {
+  DEFAULT_RESUME_TEMPLATE,
+  type ResumeEditDecision,
+  type ResumeEditsState,
+  type ResumeLang,
 } from '../../../../shared/resumeVacancyEdits';
 import type { ResumeTemplate } from '../../../../shared/resumeBuilder/model';
 import type { ResumeDocument } from '../../resume/resumeTypes';
@@ -22,9 +23,9 @@ import { useAsync } from '../responses/data/useAsync';
 import { PROFILE_CHANGED } from '../profile/profileChanged';
 import { buildNodePath } from '../routes';
 import { editsForJob } from './hh/HhResumeEdits';
-import { decideResumeEdit, getResumeEdits } from './model/resumeEditsApi';
+import { decideResumeEdit, getResumeEdits, saveResumeTemplate } from './model/resumeEditsApi';
 import { ResumeEdits } from './ResumeEdits';
-import { sheetFromDocument } from './model/resumeSheet';
+import { sheetFromDocument } from '../../../../shared/resumeBuilder/documentSheet';
 import { ResumeBar, type ResumeLangControl } from './ResumeBar';
 import { ResumePage } from './ResumePage';
 import { useResumePeek } from './wide/useResumePeek';
@@ -47,16 +48,24 @@ function ResumeFile({
   lang,
   template,
   onTemplate,
+  approvedId,
 }: {
   readonly document: ResumeDocument;
   readonly lang: ResumeLangControl | null;
   readonly template: ResumeTemplate;
   readonly onTemplate: (template: ResumeTemplate) => void;
+  readonly approvedId: string | null;
 }) {
   const resume = useMemo(() => sheetFromDocument(document), [document]);
   return (
     <>
-      <ResumeBar resume={resume} template={template} onTemplate={onTemplate} lang={lang} />
+      <ResumeBar
+        resume={resume}
+        template={template}
+        onTemplate={onTemplate}
+        lang={lang}
+        approvedId={approvedId}
+      />
       {lang?.switching ? (
         <SheetSkeleton label={t('Резюме переводится')} />
       ) : (
@@ -98,7 +107,7 @@ function BuildFailed({ error, onRetry }: { readonly error: string; readonly onRe
   );
 }
 
-function ResumePending({ error, onRetry }: PendingProps) {
+export function ResumePending({ error, onRetry }: PendingProps) {
   return (
     <section className="lead cv-lead" aria-labelledby="rs-title">
       <h2 className="lead-title is-long" id="rs-title">
@@ -240,18 +249,23 @@ function useLang(
   };
 }
 
-const NO_EDITS: ResumeEditsState = { edits: [], lang: null };
+const NO_EDITS: ResumeEditsState = {
+  edits: [],
+  lang: null,
+  template: DEFAULT_RESUME_TEMPLATE,
+};
 
 /** Лист и правки читаются вместе: после решения кандидата лист собирается заново. */
 function useResumeStep(vacancyId: string, approved: ResumeStepProps['approved']) {
   const load = useCallback(
     async (signal: AbortSignal) => {
       const preview = await loadLetterResumePreview(vacancyId, approved ?? null, signal);
-      // Правок без листа под вакансию не бывает; сбой их чтения лист не закрывает.
+      // Нет листа — нет правок и шаблона; сбой их чтения лист не закрывает.
+      const stored = preview.document
+        ? await getResumeEdits(vacancyId, signal).catch(() => NO_EDITS)
+        : NO_EDITS;
       const choices =
-        preview.kind === 'targeted'
-          ? await getResumeEdits(vacancyId, signal).catch(() => NO_EDITS)
-          : NO_EDITS;
+        preview.kind === 'targeted' ? stored : { ...NO_EDITS, template: stored.template };
       return { preview, choices };
     },
     [vacancyId, approved],
@@ -306,12 +320,45 @@ function useConfirm(
   return { busy, confirm };
 }
 
+/** Шаблон отклика хранит сервер; не сохранился — на листе снова прежний (B975). */
+function useTemplate(vacancyId: string, stored: ResumeTemplate = DEFAULT_RESUME_TEMPLATE) {
+  const toast = useToast();
+  const [saved, setSaved] = useState<ResumeTemplate | null>(null);
+  const [chosen, setChosen] = useState<ResumeTemplate | null>(null);
+  const choose = (template: ResumeTemplate) => {
+    setChosen(template);
+    saveResumeTemplate(vacancyId, template).then(
+      () => setSaved(template),
+      (reason: unknown) => {
+        setChosen((current) => (current === template ? null : current));
+        toast.show({ text: apiErrorMessage(reason, t('Не удалось сохранить. Повторите.')) });
+      },
+    );
+  };
+  return { template: chosen ?? saved ?? stored, choose };
+}
+
+interface SheetPeek {
+  readonly vacancyId: string;
+  readonly preview: LetterResumePreview | undefined;
+  readonly stored: ResumeTemplate | undefined;
+  readonly lang: ResumeLangControl | null;
+  readonly approvedId: string | null;
+}
+
 /** Лист резюме с одним шаблоном и в колонке, и в открытом окне. */
-function useSheetPeek(document: ResumeDocument | null | undefined, lang: ResumeLangControl | null) {
-  const [template, setTemplate] = useState<ResumeTemplate>('strict');
+function useSheetPeek({ vacancyId, preview, stored, lang, approvedId }: SheetPeek) {
+  const { template, choose } = useTemplate(vacancyId, stored);
+  const document = preview?.document;
   return useResumePeek(
     document ? (
-      <ResumeFile document={document} lang={lang} template={template} onTemplate={setTemplate} />
+      <ResumeFile
+        document={document}
+        lang={lang}
+        template={template}
+        onTemplate={choose}
+        approvedId={approvedId}
+      />
     ) : null,
   );
 }
@@ -332,7 +379,13 @@ export function ResumeStep(props: ResumeStepProps) {
   const choice = preview?.choice ?? null;
   const { busy, confirm } = useConfirm(onConfirm, choice, reload);
   useEffect(() => onShown(choice), [onShown, choice]);
-  const peek = useSheetPeek(preview?.document, approved ? null : lang);
+  const peek = useSheetPeek({
+    vacancyId,
+    preview,
+    stored: state.data?.choices.template,
+    lang: approved ? null : lang,
+    approvedId: confirmed ? (approved?.documentId ?? null) : null,
+  });
   if (!preview) {
     return <ResumePending error={state.status === 'error' ? state.error : null} onRetry={reload} />;
   }

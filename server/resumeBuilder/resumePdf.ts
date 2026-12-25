@@ -21,18 +21,26 @@ const INK = '#111111';
 const WHOLE_TEXT_LINES = 3;
 /** Space a section title takes under its text line. */
 const SECTION_RULE_GAP = 4;
+/** One glyph per letter: with ligatures some resume readers lose letters («frst», «Oficer»). */
+const ONE_GLYPH_PER_LETTER = { liga: false, clig: false, rlig: false };
+
+/** The part of an embedded pdfkit font that turns text into glyphs; its typings do not have it. */
+interface ShapedFont {
+  layoutRun(text: string, features?: object): unknown;
+}
+
 /**
- * One glyph per letter: with ligatures «fi» and «ffi» are a single glyph, and some resume
- * readers lose letters («frst», «Oficer»). pdfkit passes this map to fontkit as is; its
- * typings know only the list of features to add.
+ * Ligatures are switched off in the font itself: with `features` in the text options pdfkit skips
+ * its word cache and shapes every line again each time its height is asked.
  */
-const ONE_GLYPH_PER_LETTER = {
-  features: {
-    liga: false,
-    clig: false,
-    rlig: false,
-  } as unknown as PDFKit.Mixins.OpenTypeFeatures[],
-};
+function useFont(doc: Doc, name: string, bytes: Buffer): void {
+  doc.registerFont(name, bytes);
+  doc.font(name);
+  const font = (doc as unknown as { readonly _font: ShapedFont })._font;
+  const shape = font.layoutRun.bind(font);
+  font.layoutRun = (text) => shape(text, ONE_GLYPH_PER_LETTER);
+}
+
 const hex = (value: string) => `#${value}`;
 
 function contentWidth(doc: Doc, style: TemplateStyle): number {
@@ -68,14 +76,13 @@ function head(
     align,
     width,
     characterSpacing: style.nameUpper ? 1 : 0,
-    ...ONE_GLYPH_PER_LETTER,
   });
   if (style.showTitle && resume.title) {
     doc
       .font('bold')
       .fontSize(style.bodySize + 2)
       .fillColor(hex(style.accent));
-    doc.text(resume.title, { align, width, ...ONE_GLYPH_PER_LETTER });
+    doc.text(resume.title, { align, width });
   }
   const contacts = contactLine(resume);
   if (contacts) {
@@ -83,7 +90,7 @@ function head(
       .font('regular')
       .fontSize(style.bodySize - 0.5)
       .fillColor(hex(style.muted));
-    doc.moveDown(0.2).text(contacts, { align, width, ...ONE_GLYPH_PER_LETTER });
+    doc.moveDown(0.2).text(contacts, { align, width });
   }
   doc.y = Math.max(doc.y, photoBottom);
 }
@@ -101,7 +108,6 @@ function section(doc: Doc, title: string, next: number, style: TemplateStyle): v
   doc.fillColor(hex(style.accent));
   doc.text(style.sectionUpper ? title.toUpperCase() : title, {
     characterSpacing: style.sectionUpper ? 0.6 : 0,
-    ...ONE_GLYPH_PER_LETTER,
   });
   if (style.sectionRule) {
     const y = doc.y + 1;
@@ -120,7 +126,7 @@ function section(doc: Doc, title: string, next: number, style: TemplateStyle): v
 /** Width the text on the right of a split line takes. */
 function rightWidthOf(doc: Doc, right: string, style: TemplateStyle): number {
   doc.font('regular').fontSize(style.bodySize);
-  return right ? doc.widthOfString(right, ONE_GLYPH_PER_LETTER) + 4 : 0;
+  return right ? doc.widthOfString(right) + 4 : 0;
 }
 
 function splitHeight(
@@ -132,10 +138,7 @@ function splitHeight(
 ): number {
   const width = contentWidth(doc, style) - rightWidthOf(doc, right, style);
   doc.font(font);
-  return Math.max(
-    doc.heightOfString(left, { width, ...ONE_GLYPH_PER_LETTER }),
-    doc.currentLineHeight(true),
-  );
+  return Math.max(doc.heightOfString(left, { width }), doc.currentLineHeight(true));
 }
 
 /** A line with text on the left and, on the same baseline, text on the right. */
@@ -148,12 +151,11 @@ function split(doc: Doc, left: string, right: string, font: string, style: Templ
   const top = doc.y;
   doc.fillColor(INK).text(left, style.margin, top, {
     width: width - rightWidth,
-    ...ONE_GLYPH_PER_LETTER,
   });
   const after = doc.y;
   if (right) {
     doc.font('regular').fillColor(hex(style.muted));
-    doc.text(right, style.margin, top, { width, align: 'right', ...ONE_GLYPH_PER_LETTER });
+    doc.text(right, style.margin, top, { width, align: 'right' });
   }
   doc.x = style.margin;
   doc.y = Math.max(after, doc.y);
@@ -163,7 +165,6 @@ interface TextLayout {
   readonly width: number;
   readonly lineGap: number;
   readonly indent?: number;
-  readonly features: (typeof ONE_GLYPH_PER_LETTER)['features'];
 }
 
 /** Height that must stay on one page: a text of up to three lines whole, a longer one its first two lines. */
@@ -181,7 +182,6 @@ const bulletLayout = (doc: Doc, style: TemplateStyle): TextLayout => ({
   width: contentWidth(doc, style) - 8,
   lineGap: style.lineGap,
   indent: -8,
-  ...ONE_GLYPH_PER_LETTER,
 });
 const bulletHold = (doc: Doc, item: string, style: TemplateStyle) =>
   textHold(doc, bulletText(item), bulletLayout(doc, style), style);
@@ -199,7 +199,6 @@ function paragraph(doc: Doc, title: string, lines: readonly string[], style: Tem
   const layout = {
     width: contentWidth(doc, style),
     lineGap: style.lineGap,
-    ...ONE_GLYPH_PER_LETTER,
   };
   const [first] = lines;
   section(doc, title, first ? textHold(doc, first, layout, style) : 0, style);
@@ -282,9 +281,9 @@ export function renderResumePdf(
   const doc = new PDFDocument({
     size: [resumePageSize(resume).width, resumePageSize(resume).height],
     margin: style.margin,
-    // pdfkit takes a font buffer here (its typings say only a path); the default
-    // Helvetica would read an AFM file that the bundled server does not carry.
-    font: fonts.regular as unknown as string,
+    // No default font: Helvetica would read an AFM file that the bundled server does not carry,
+    // and any other one replaces the current font on every new page.
+    font: null as unknown as string,
     lang: resumeFileLocale(resume),
     info: {
       Title: resume.fullName
@@ -293,9 +292,9 @@ export function renderResumePdf(
       Creator: 'OpenQareer',
     },
   });
-  doc.registerFont('regular', fonts.regular);
-  doc.registerFont('bold', fonts.bold);
-  doc.registerFont('italic', fonts.italic);
+  useFont(doc, 'regular', fonts.regular);
+  useFont(doc, 'bold', fonts.bold);
+  useFont(doc, 'italic', fonts.italic);
   const chunks: Buffer[] = [];
   return new Promise((resolve, reject) => {
     doc.on('data', (chunk: Buffer) => chunks.push(chunk));

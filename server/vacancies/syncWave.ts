@@ -21,9 +21,12 @@ export function pickWave<T>(
     used[tier] += 1;
     return true;
   });
-  const chosen = new Set(first.slice(0, limit));
-  const rest = sorted.filter((item) => !chosen.has(item)).slice(0, limit - chosen.size);
-  return sorted.filter((item) => chosen.has(item) || rest.includes(item));
+  // Отрицательный предел `slice` понял бы как «всё, кроме последних».
+  const seats = Math.max(0, limit);
+  const chosen = new Set(first.slice(0, seats));
+  const rest = sorted.filter((item) => !chosen.has(item)).slice(0, seats - chosen.size);
+  const taken = new Set([...chosen, ...rest]);
+  return sorted.filter((item) => taken.has(item));
 }
 
 /**
@@ -57,7 +60,8 @@ const ATS_API_HOST =
  */
 export const ATS_SINGLE_HOST_PER_HOST = 8;
 export const HOST_RATE_LIMIT_PAUSE_MS = 15 * 60_000;
-const ATS_SINGLE_HOST = /(?:^|\.)(?:paylocity\.com|join\.com|recruitingbypaycor\.com|adp\.com|hireology\.com|ultipro\.com|ukg\.com|ukg\.net|zohorecruit\.[a-z.]+|recruit\.zoho\.[a-z.]+)$/;
+const ATS_SINGLE_HOST =
+  /(?:^|\.)(?:paylocity\.com|join\.com|recruitingbypaycor\.com|adp\.com|hireology\.com|ultipro\.com|ukg\.com|ukg\.net|zohorecruit\.[a-z.]+|recruit\.zoho\.[a-z.]+)$/;
 
 export function companyLanePerHost(host: string): number {
   if (ATS_API_HOST.test(host)) return ATS_SERVICE_PER_HOST;
@@ -151,7 +155,22 @@ export function laneOrderMs(lastSyncedMs: number, itemsActive: number, nowMs: nu
   return nowMs - (nowMs - lastSyncedMs) / EMPTY_BOARD_AGE_DIVISOR;
 }
 
-const UNRESOLVABLE_AFTER_FAILURES = 2;
+/**
+ * B761: порядок очереди с ключами, посчитанными по разу. Сравнение разбирало дату чтения заново,
+ * и на 258 тыс. источников сортировка держала поток больше двух секунд на каждую волну.
+ */
+export function sortByLaneOrder<T>(
+  items: readonly T[],
+  tierOf: (item: T) => ChannelTier,
+  orderOf: (item: T) => number,
+): T[] {
+  return items
+    .map((item) => ({ item, tier: tierOf(item), order: orderOf(item) }))
+    .sort((left, right) => left.tier - right.tier || left.order - right.order)
+    .map(({ item }) => item);
+}
+
+export const UNRESOLVABLE_AFTER_FAILURES = 2;
 const UNRESOLVABLE_SILENT_MS = 3 * 24 * 60 * 60_000;
 const UNRESOLVABLE_RECHECK_MS = 7 * 24 * 60 * 60_000;
 

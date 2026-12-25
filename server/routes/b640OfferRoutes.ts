@@ -15,7 +15,7 @@ import type { StoredApplicationOffer } from '../data/sqliteApplicationOfferRepos
 import { ApplicationNotFoundError } from '../data/store/errors';
 import { buildOfferView, summarizeResponses } from '../domain/b640Offers';
 import { sessionCandidate } from './b640VacancyContext';
-import { approvedLetterApplicationIds, outdatedResumeApplicationIds } from './letterApprovalRead';
+import { letterMarks } from './letterApprovalRead';
 import { requireCabinetB640 } from './cabinetB640Flag';
 import type { RouteDeps } from './deps';
 import { sendError, withDeps } from './helpers';
@@ -107,11 +107,7 @@ const getSummary: Handler = async (ctx, request, reply) => {
   const applications = ctx.deps.candidateStore.listApplications(candidateId);
   const data = {
     ...summarizeResponses(applications, ctx.choices.autoApplicationIds(candidateId)),
-    approvedLetterIds: approvedLetterApplicationIds(ctx.deps, candidateId),
-    outdatedResumeIds: outdatedResumeApplicationIds(
-      { ...ctx.deps, resumeEdits: ctx.resumeEdits },
-      candidateId,
-    ),
+    ...letterMarks({ ...ctx.deps, resumeEdits: ctx.resumeEdits }, candidateId, applications),
   };
   reply.header('Cache-Control', 'no-store');
   return { data, meta: { requestId: request.id } };

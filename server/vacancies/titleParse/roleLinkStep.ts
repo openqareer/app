@@ -118,6 +118,9 @@ export class RoleLinkStep {
   private prepared = false;
   private queue: readonly Candidate[] = [];
   private spent: { usd: number; readAt: number } | undefined;
+  private spendRetryAt = 0;
+  /** B901: сумма расхода сама не убывает, поэтому потолок помнится до перезапуска. */
+  private capReached = false;
 
   constructor(
     private readonly database: DatabaseSync,
@@ -139,32 +142,49 @@ export class RoleLinkStep {
   }
 
   /**
-   * B901: сумма по всему журналу расходов занимала до 3,3 с на проде (8 раз за час). Задача `role-link`
-   * пишется только этим шагом, поэтому сумма читается из базы раз в `SPEND_REREAD_MS`, а свои новые
-   * траты (`usage.cost` ответа) прибавляются к ней сразу: потолок не обходится.
+   * B901: сумма по всему журналу расходов занимала до 7 с на проде, поэтому читается в своём потоке
+   * и не чаще раза в `SPEND_REREAD_MS`. Задача `role-link` пишется только этим шагом: свои новые
+   * траты (`usage.cost` ответа) прибавляются сразу, и потолок не обходится.
+   * `undefined` — сумму прочитать не удалось; это не «потрачено ноль».
    */
-  private spentUsd(): number {
+  private async spentUsd(): Promise<number | undefined> {
     const at = this.now();
     if (this.spent && at - this.spent.readAt < SPEND_REREAD_MS) return this.spent.usd;
-    const usd = this.readSpentUsd();
-    this.spent = { usd, readAt: at };
-    return usd;
+    if (at < this.spendRetryAt) return undefined;
+    try {
+      const usd = await this.readSpentUsd();
+      this.spent = { usd, readAt: at };
+      return usd;
+    } catch (error) {
+      this.spent = undefined;
+      this.spendRetryAt = at + SPEND_REREAD_MS;
+      this.log?.warn({ reason: describeFailure(error) }, 'role-link-spend-unreadable');
+      return undefined;
+    }
   }
 
-  private readSpentUsd(): number {
+  private async readSpentUsd(): Promise<number> {
     const ledger = this.database
       .prepare(`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'bulk_llm_spend'`)
       .get();
     if (!ledger) return 0;
-    const row = this.database
-      .prepare(`SELECT coalesce(sum(cost), 0) AS usd FROM bulk_llm_spend WHERE task = ?`)
-      .get(ROLE_LINK_TASK) as { usd: number };
-    return row.usd;
+    const [row] = await readInWorker<{ usd: number }>(
+      this.database,
+      `SELECT coalesce(sum(cost), 0) AS usd FROM bulk_llm_spend WHERE task = ?`,
+      [ROLE_LINK_TASK],
+    );
+    return row!.usd;
   }
 
   /** Сколько названий ещё можно отдать модели на этой стадии. */
-  private modelRoom(): number {
-    if (this.stage === 'pass') return this.spentUsd() < ROLE_LINK_SPEND_CAP_USD ? BATCH : 0;
+  private async modelRoom(): Promise<number> {
+    if (this.stage === 'pass') {
+      if (this.capReached) return 0;
+      const spent = await this.spentUsd();
+      if (spent === undefined) return 0;
+      this.capReached = spent >= ROLE_LINK_SPEND_CAP_USD;
+      return this.capReached ? 0 : BATCH;
+    }
     if (this.calls >= SAMPLE_CALLS_PER_PROCESS) return 0;
     return Math.min(BATCH, ROLE_LINK_MODEL_TITLES - this.modelTitlesDone());
   }
@@ -306,13 +326,13 @@ export class RoleLinkStep {
   async run(): Promise<RoleLinkReport> {
     // B878: на полном диске связи не пишутся.
     if (freeSpaceCritical(this.database)) return EMPTY_REPORT;
-    if (this.now() < this.nextCallAt || this.modelRoom() <= 0) return EMPTY_REPORT;
+    if (this.now() < this.nextCallAt || (await this.modelRoom()) <= 0) return EMPTY_REPORT;
     if (!this.prepared) {
       this.cleanUp();
       this.prepared = true;
     }
     const settled = await this.refillQueue();
-    const room = this.modelRoom();
+    const room = await this.modelRoom();
     const batch = this.queue.slice(0, room);
     if (batch.length === 0) return { ...EMPTY_REPORT, ...settled };
     try {
