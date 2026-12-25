@@ -43,7 +43,7 @@ const NOTHING: ItemEdits = {
   versions: [],
 };
 
-function parsedItem(value: string): ProfileItem | undefined {
+export function parsedItem(value: string): ProfileItem | undefined {
   if (!value.startsWith('{')) return undefined;
   try {
     return JSON.parse(value) as ProfileItem;
@@ -119,6 +119,15 @@ function afterChange(
   };
 }
 
+/** Кандидат вписал убранное заново: прежнее удаление больше ничего не держит. */
+function addedAgain(edit: ProfileEdit, section: ReadonlyMap<string, ItemEdits>): [string, ItemEdits][] {
+  const now = edit.byCandidate && !edit.previous.trim() ? parsedItem(edit.applied) : undefined;
+  if (!now) return [];
+  return [...section].filter(
+    ([, state]) => state.removedByCandidate && state.versions.some((version) => sameItem(edit.section, now, version)),
+  );
+}
+
 export function candidateEditsOf(edits: readonly ProfileEdit[]): CandidateEdits {
   const texts = new Set<string>();
   const items = new Map<string, Map<string, ItemEdits>>();
@@ -130,6 +139,7 @@ export function candidateEditsOf(edits: readonly ProfileEdit[]): CandidateEdits 
     }
     const section = items.get(edit.section) ?? new Map<string, ItemEdits>();
     section.set(edit.itemId, afterEdit(section.get(edit.itemId) ?? NOTHING, edit, order));
+    for (const [id, state] of addedAgain(edit, section)) section.set(id, { ...state, removedByCandidate: false });
     items.set(edit.section, section);
   }
   return { texts, items };
@@ -150,6 +160,10 @@ function samePlace(a: ResumeExperienceInput, b: ResumeExperienceInput): boolean 
 
 /** Одна и та же запись раздела в двух редакциях. */
 export function sameItem(section: string, left: ProfileItem, right: ProfileItem): boolean {
+  // Тест и рекомендация в журнале — след: отпечаток и год.
+  if (typeof left.key === 'string') {
+    return left.key === right.key && String(left.year ?? '') === String(right.year ?? '');
+  }
   if (section === 'experience') {
     return samePlace(...([left, right] as unknown as Parameters<typeof samePlace>));
   }

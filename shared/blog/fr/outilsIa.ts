@@ -5,9 +5,9 @@ export const FR_AI_JOB_SEARCH_TOOLS: LocalizedGuide = {
   language: 'fr',
   kind: 'blog',
   slug: 'outils-ia-recherche-emploi',
-  title: 'Outils IA pour chercher un emploi et postuler : comparatif',
+  title: 'Outils IA pour chercher un emploi et postuler : comparatif',
   description:
-    'ChatGPT, Claude, Gemini, Jobbyn, MotivAI, JobXpress, Huntr, LoopCV : ce que fait chaque outil pour votre candidature, à quel prix et pour quel besoin.',
+    'ChatGPT, Claude, Gemini, Jobbyn, MotivAI, JobXpress, Huntr, LoopCV : ce que fait chaque outil pour votre candidature, à quel prix et pour quel besoin.',
   h1: 'Outils IA pour chercher un emploi et envoyer ses candidatures',
   crumb: 'Outils IA',
   eyebrow: 'Recherche d’emploi',
@@ -67,17 +67,17 @@ export const FR_AI_JOB_SEARCH_TOOLS: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Leur force est la liberté : vous demandez ce que vous voulez, dans la langue de votre choix, y compris un entraînement à l’entretien. La qualité dépend des faits que vous donnez. Pour les consignes et les données à ne pas coller, voyez notre article sur le CV et l’IA.',
+          text: 'Leur force est la liberté : vous demandez ce que vous voulez, dans la langue de votre choix, y compris un entraînement à l’entretien. La qualité dépend des faits que vous donnez. Pour les consignes et les données à ne pas coller, voyez notre article sur le CV et l’IA.',
         },
         {
           kind: 'links',
-          items: [{ label: 'CV et IA : consignes et vérifications', href: '/fr/blog/cv-avec-ia' }],
+          items: [{ label: 'CV et IA : consignes et vérifications', href: '/fr/blog/cv-avec-ia' }],
         },
       ],
     },
     {
       id: 'redaction',
-      title: 'Lettre et CV : les outils spécialisés',
+      title: 'Lettre et CV : les outils spécialisés',
       blocks: [
         {
           kind: 'paragraph',
@@ -91,7 +91,7 @@ export const FR_AI_JOB_SEARCH_TOOLS: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Leur atout : une interface pensée pour la candidature, sans consigne à rédiger. Un assistant général reste plus souple si vous voulez discuter du fond.',
+          text: 'Leur atout : une interface pensée pour la candidature, sans consigne à rédiger. Un assistant général reste plus souple si vous voulez discuter du fond.',
         },
       ],
       action: {
@@ -136,10 +136,10 @@ export const FR_AI_JOB_SEARCH_TOOLS: LocalizedGuide = {
           kind: 'checklist',
           title: 'Avant de confier l’envoi à un outil',
           items: [
-            'Voyez-vous chaque texte avant qu’il parte ?',
-            'Pouvez-vous exclure votre employeur actuel ?',
-            'Gardez-vous la liste des entreprises contactées ?',
-            'Savez-vous comment arrêter l’abonnement ?',
+            'Voyez-vous chaque texte avant qu’il parte ?',
+            'Pouvez-vous exclure votre employeur actuel ?',
+            'Gardez-vous la liste des entreprises contactées ?',
+            'Savez-vous comment arrêter l’abonnement ?',
           ],
         },
       ],
@@ -157,7 +157,7 @@ export const FR_AI_JOB_SEARCH_TOOLS: LocalizedGuide = {
           kind: 'list',
           ordered: false,
           items: [
-            'Pour les offres qu’OpenQareer sélectionne pour votre poste : ce que votre CV couvre et ce qui manque.',
+            'Pour les offres qu’OpenQareer sélectionne pour votre poste : ce que votre CV couvre et ce qui manque.',
             'CV, lettre et réponses au formulaire rédigés uniquement à partir des faits de votre parcours.',
             'Vous relisez, cliquez une fois, et l’application Mac ou Windows envoie. Rien ne part sans ce clic.',
             'Éditeur de CV avec contrôle ATS, chemin vers des contacts dans l’entreprise, entraînement STAR.',
@@ -191,19 +191,19 @@ export const FR_AI_JOB_SEARCH_TOOLS: LocalizedGuide = {
   ],
   faq: [
     {
-      question: 'Quel outil IA choisir pour commencer ?',
+      question: 'Quel outil IA choisir pour commencer ?',
       answer:
         'Celui qui répond à votre blocage. Pour écrire, un assistant général suffit souvent. Pour ne rien oublier, un tableau de suivi.',
     },
     {
-      question: 'Peut-on chercher un emploi avec l’IA sans payer ?',
+      question: 'Peut-on chercher un emploi avec l’IA sans payer ?',
       answer:
-        'Oui : ChatGPT, Claude, Gemini, Jobbyn et les formules gratuites d’autres outils permettent de démarrer. Chacune a ses limites.',
+        'Oui : ChatGPT, Claude, Gemini, Jobbyn et les formules gratuites d’autres outils permettent de démarrer. Chacune a ses limites.',
     },
     {
-      question: 'Faut-il relire les textes générés ?',
+      question: 'Faut-il relire les textes générés ?',
       answer:
-        'Oui. Vérifiez les dates, les chiffres et les intitulés : on vous interrogera sur chaque ligne.',
+        'Oui. Vérifiez les dates, les chiffres et les intitulés : on vous interrogera sur chaque ligne.',
     },
   ],
   sources: [

@@ -1,5 +1,5 @@
 import { t } from '../../../../shared/i18n/t';
-import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from 'react';
+import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { hhVacancyIdFromUrl } from '../../../../shared/hhCandidateSession';
 import { listApplications, type ApplicationView } from '../../applications/applicationsApi';
 import { fetchTariffQuotas, type TariffQuotaStatus } from '../../tariffs/tariffQuotaApi';
@@ -294,6 +294,7 @@ function EditorBody(props: EditorProps) {
               onConfirm={props.onResumeOk}
               dock={null}
               onDocument={setDocument}
+              onShown={props.resume.see}
             />
           </div>
         ) : null}
@@ -381,8 +382,9 @@ function useApplyLetter(vacancyId: string) {
     holdDraft: approvalHold.hold,
   });
   const variants = useLetterVariants(vacancyId, draft);
-  const own = useVariantApproval(vacancyId, draft, variants, approvalHold);
-  const shownResume = useShownResume(vacancyId, own.approval.saved);
+  const seenVersion = useRef<string | null>(null);
+  const own = useVariantApproval(vacancyId, draft, variants, approvalHold, seenVersion);
+  const shownResume = useShownResume(vacancyId, own.approval.saved, seenVersion);
   const letter = withResume(own, shownResume);
   // B678: до чтения одобрения шаг не показывает ни «Сначала одобрите», ни «Собираем письмо».
   // Письмо с опровергнутыми фактами уже прочитано, хотя одобрения у него больше нет.

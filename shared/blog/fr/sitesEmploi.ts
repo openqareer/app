@@ -5,15 +5,15 @@ export const FR_JOB_BOARDS: LocalizedGuide = {
   language: 'fr',
   kind: 'blog',
   slug: 'sites-d-emploi-en-france',
-  title: 'Sites d’emploi en France : lequel choisir selon votre profil',
+  title: 'Sites d’emploi en France : lequel choisir selon votre profil',
   description:
-    'Indeed, LinkedIn, France Travail, Apec, Hellowork et des sites spécialisés : à qui chacun s’adresse et comment les combiner dans votre recherche.',
-  h1: 'Sites d’emploi en France : lequel convient à votre profil',
+    'Indeed, LinkedIn, France Travail, Apec, Hellowork et des sites spécialisés : à qui chacun s’adresse et comment les combiner dans votre recherche.',
+  h1: 'Sites d’emploi en France : lequel convient à votre profil',
   crumb: 'Sites d’emploi',
   eyebrow: 'Recherche d’emploi',
   lead: 'Un site généraliste, un site spécialisé et les pages carrière des employeurs ne montrent pas les mêmes offres. Choisissez-les selon votre profil.',
   short: {
-    text: 'Gardez un généraliste, ajoutez un site de votre secteur ou de votre statut, puis surveillez les pages des employeurs visés ; études, alternance, fonction publique territoriale et culture ont leurs sites dédiés. Une alerte par intitulé de poste vaut mieux qu’une seule recherche large.',
+    text: 'Gardez un généraliste, ajoutez un site de votre secteur ou de votre statut, puis surveillez les pages des employeurs visés ; études, alternance, fonction publique territoriale et culture ont leurs sites dédiés. Une alerte par intitulé de poste vaut mieux qu’une seule recherche large.',
     table: {
       caption: 'Quel site pour qui',
       head: ['Votre profil', 'Sites'],
@@ -34,7 +34,7 @@ export const FR_JOB_BOARDS: LocalizedGuide = {
   primaryAction: {
     label: 'Comparer votre CV aux offres',
     href: '/signup',
-    note: 'Pour les offres qu’OpenQareer sélectionne pour votre poste : ce que votre expérience couvre et ce qui manque.',
+    note: 'Pour les offres qu’OpenQareer sélectionne pour votre poste : ce que votre expérience couvre et ce qui manque.',
     signedIn: true,
   },
   sections: [
@@ -45,7 +45,7 @@ export const FR_JOB_BOARDS: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'L’application Hellowork propose des offres partout en France, pour tous les types de contrat : CDI, CDD, intérim, alternance et stage. Elle affiche un salaire réel ou estimé pour la majorité des offres, permet de rendre son CV visible aux recruteurs, de suivre ses candidatures et de postuler en un clic.',
+          text: 'L’application Hellowork propose des offres partout en France, pour tous les types de contrat : CDI, CDD, intérim, alternance et stage. Elle affiche un salaire réel ou estimé pour la majorité des offres, permet de rendre son CV visible aux recruteurs, de suivre ses candidatures et de postuler en un clic.',
           sourceIds: ['hw'],
         },
         {
@@ -55,12 +55,12 @@ export const FR_JOB_BOARDS: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'LinkedIn sert de CV en ligne : recherche avec filtres, alertes sur les nouvelles offres, recommandations de votre réseau et candidature avec votre profil ou votre CV.',
+          text: 'LinkedIn sert de CV en ligne : recherche avec filtres, alertes sur les nouvelles offres, recommandations de votre réseau et candidature avec votre profil ou votre CV.',
           sourceIds: ['linkedin'],
         },
         {
           kind: 'paragraph',
-          text: 'Côté service public, l’application Parcours Emploi de France Travail permet de chercher des offres, de créer des alertes, de recevoir des suggestions adaptées au profil, de postuler avec son CV et de suivre ses candidatures. Nous consacrons un article à France Travail : réglage de la recherche, lecture d’une annonce et profil.',
+          text: 'Côté service public, l’application Parcours Emploi de France Travail permet de chercher des offres, de créer des alertes, de recevoir des suggestions adaptées au profil, de postuler avec son CV et de suivre ses candidatures. Nous consacrons un article à France Travail : réglage de la recherche, lecture d’une annonce et profil.',
           sourceIds: ['ft'],
         },
         {
@@ -77,7 +77,7 @@ export const FR_JOB_BOARDS: LocalizedGuide = {
           kind: 'links',
           items: [
             {
-              label: 'Offres France Travail : bien chercher',
+              label: 'Offres France Travail : bien chercher',
               href: '/fr/blog/france-travail-offres-d-emploi',
             },
           ],
@@ -100,12 +100,12 @@ export const FR_JOB_BOARDS: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'La bonne alternance est un service public gratuit : offres d’alternance et formations, recherche par métier et ville, candidature en ligne ou spontanée.',
+          text: 'La bonne alternance est un service public gratuit : offres d’alternance et formations, recherche par métier et ville, candidature en ligne ou spontanée.',
           sourceIds: ['lba'],
         },
         {
           kind: 'paragraph',
-          text: 'ProfilCulture se consacre aux métiers de la culture et des médias : audiovisuel, spectacle vivant, édition, design, patrimoine et autres. Offres, stages, alternance et alerte par e-mail.',
+          text: 'ProfilCulture se consacre aux métiers de la culture et des médias : audiovisuel, spectacle vivant, édition, design, patrimoine et autres. Offres, stages, alternance et alerte par e-mail.',
           sourceIds: ['profil'],
         },
         {
@@ -174,7 +174,7 @@ export const FR_JOB_BOARDS: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Les sites ci-dessus restent plus forts sur leur terrain : secteur culturel, fonction publique territoriale, alternance ou fiches d’entreprises.',
+          text: 'Les sites ci-dessus restent plus forts sur leur terrain : secteur culturel, fonction publique territoriale, alternance ou fiches d’entreprises.',
         },
         {
           kind: 'paragraph',
@@ -187,17 +187,17 @@ export const FR_JOB_BOARDS: LocalizedGuide = {
   ],
   faq: [
     {
-      question: 'Quel est le premier site à consulter ?',
+      question: 'Quel est le premier site à consulter ?',
       answer:
-        'Cela dépend de votre profil : un généraliste pour une recherche large, un site dédié pour l’alternance, la culture ou les collectivités.',
+        'Cela dépend de votre profil : un généraliste pour une recherche large, un site dédié pour l’alternance, la culture ou les collectivités.',
     },
     {
-      question: 'Un agrégateur suffit-il ?',
+      question: 'Un agrégateur suffit-il ?',
       answer:
         'Il fait gagner du temps pour repérer. Ouvrez ensuite l’annonce à sa source pour vérifier la date et la manière de postuler.',
     },
     {
-      question: 'Faut-il déposer son CV sur tous les sites ?',
+      question: 'Faut-il déposer son CV sur tous les sites ?',
       answer:
         'Non. Choisissez-en peu et tenez-les à jour. Retirez votre CV une fois le poste trouvé.',
     },
@@ -205,7 +205,7 @@ export const FR_JOB_BOARDS: LocalizedGuide = {
   sources: [
     {
       id: 'hw',
-      title: "Hellowork : Recherche d'Emploi",
+      title: "Hellowork : Recherche d'Emploi",
       publisher: 'App Store, HelloWork',
       url: 'https://apps.apple.com/fr/app/hellowork-recherche-demploi/id408615037',
       date: '2026-12-24',
@@ -219,7 +219,7 @@ export const FR_JOB_BOARDS: LocalizedGuide = {
     },
     {
       id: 'linkedin',
-      title: "LinkedIn : Recherche d'emploi",
+      title: "LinkedIn : Recherche d'emploi",
       publisher: 'App Store, LinkedIn',
       url: 'https://apps.apple.com/fr/app/linkedin-recherche-demploi/id288429040',
       date: '2026-12-24',
@@ -233,7 +233,7 @@ export const FR_JOB_BOARDS: LocalizedGuide = {
     },
     {
       id: 'apec',
-      title: 'Apec : offres d’emploi cadres',
+      title: 'Apec : offres d’emploi cadres',
       publisher: 'App Store, APEC',
       url: 'https://apps.apple.com/fr/app/apec-offres-demploi-cadres/id387689033',
       date: '2026-12-24',

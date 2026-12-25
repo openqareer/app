@@ -34,6 +34,8 @@ interface ApprovalInput {
   readonly variantId?: string | null;
   /** Одобрение, прочитанное с сервера: показывается, пока кандидат не нажал «Изменить». */
   readonly restored?: ApprovedVacancyLetterResult | null;
+  /** Версия резюме, показанная сейчас рядом с письмом (B952). */
+  readonly shownVersionId?: () => string | null;
 }
 
 export interface LetterApprovalState extends ApprovalState {
@@ -46,6 +48,7 @@ function approvedSnapshot(
   language: PitchLanguage,
   generalResumeId?: string,
 ): ApprovedVacancyLetterInput {
+  const shownResumeVersionId = input.shownVersionId?.();
   const recipient = input.path ? personAddressedByConnectionPath(input.path) : undefined;
   return {
     circle: input.circle,
@@ -71,6 +74,7 @@ function approvedSnapshot(
     ...(generalResumeId ? { generalResumeId } : {}),
     ...(input.variantId ? { variantId: input.variantId } : {}),
     ...(input.pitch.profileHash ? { profileHash: input.pitch.profileHash } : {}),
+    ...(shownResumeVersionId ? { shownResumeVersionId } : {}),
   };
 }
 

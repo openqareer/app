@@ -244,6 +244,17 @@ export function translatedDocument(
     return withProjectEmployers(latin, basis, 'en');
   }
   if (!lang || lang === own || !isTranslated(basis, lang, translations)) return document;
+  return knownTranslation(document, lang, translations, basis, facts);
+}
+
+/** Документ на языке `lang`, сколько бы строк ни было переведено: остальные — как в профиле. */
+export function knownTranslation(
+  document: ResumeDocument,
+  lang: ResumeLang,
+  translations: ResumeTranslations,
+  basis: ResumeDocument,
+  facts: readonly string[],
+): ResumeDocument {
   const read = reader(basis, lang, translations);
   const translate: Map1 = (text, kind) => {
     const line = { text, kind };

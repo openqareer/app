@@ -124,6 +124,8 @@ export interface ResumeStepProps {
   /** Полоса действия страницы (макет o03, от 768); без неё кнопка стоит под листом. */
   readonly dock: HTMLElement | null;
   readonly onDocument: (document: ResumeDocument | null) => void;
+  /** Какой лист видит кандидат: с письмом одобряется он (B952). */
+  readonly onShown: (choice: ShownResumeChoice | null) => void;
 }
 
 interface StepActionsProps {
@@ -292,13 +294,15 @@ function useSheetPeek(document: ResumeDocument | null | undefined, lang: ResumeL
 
 /** Шаг «Резюме» (O3): то резюме, которое уйдёт с откликом. */
 export function ResumeStep(props: ResumeStepProps) {
-  const { vacancyId, approved, confirmed, onConfirm, dock, onDocument } = props;
+  const { vacancyId, approved, confirmed, onConfirm, dock, onDocument, onShown } = props;
   const { state, reload, decide, lang } = useResumeStep(vacancyId, approved);
   useReloadOnProfileChange(reload);
-  const { busy, confirm } = useConfirm(onConfirm, state.data?.preview.choice ?? null, reload);
   const preview = state.data?.preview;
   const edits = state.data?.choices.edits ?? [];
   useEffect(() => onDocument(preview?.document ?? null), [onDocument, preview?.document]);
+  const choice = preview?.choice ?? null;
+  const { busy, confirm } = useConfirm(onConfirm, choice, reload);
+  useEffect(() => onShown(choice), [onShown, choice]);
   const peek = useSheetPeek(preview?.document, approved ? null : lang);
   if (!preview) {
     return <ResumePending error={state.status === 'error' ? state.error : null} onRetry={reload} />;

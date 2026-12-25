@@ -24,6 +24,7 @@ import {
   attachApprovedResume,
   attachShownGeneral,
   attachShownVersion,
+  isVersionOf,
   canReplaceResume,
   generalResumeOf,
   letterResumeKind,
@@ -108,6 +109,8 @@ const approvedLetterSnapshotSchema = z.object({
   variantId: z.string().trim().min(1).max(200).optional(),
   /** Профиль, по которому готовили черновик: он изменился и опроверг число письма — одобрения нет. */
   profileHash: z.string().max(64).optional(),
+  /** Версия резюме, которую кандидат видел, когда одобрял письмо. */
+  shownResumeVersionId: z.uuid().optional(),
 });
 
 /** Перевод результатов идёт до письма: модель цитирует и проверка сверяет один и тот же текст. */
@@ -638,7 +641,12 @@ const handleAttachLetterResume = async (deps: LetterDeps, request: FastifyReques
       ? attachShownVersion(deps, candidate.id, applicationId, cluster, parsed.data.versionId)
       : attachShownGeneral(deps, candidate.id, applicationId, cluster, parsed.data.digest);
   });
-  return resume ? { data: { resume: resumeForApp(resume) }, meta: { requestId: request.id } } : changedShownResume(reply, request);
+  if (!resume) return changedShownResume(reply, request);
+  // B955: отклик ждал только нового резюме, письмо к нему кандидат уже одобрил.
+  const source = letterFactSource(candidateStore.getSnapshot(candidate.id));
+  const letter = latestLetterApproval(deps, candidate.id, vacancyId, source);
+  if (letter) deps.autoApplyLetters?.resumeApproved(candidate.id, vacancyId, letter.body);
+  return { data: { resume: resumeForApp(resume) }, meta: { requestId: request.id } };
 };
 
 /** «Подготовить резюме»: повторяет снимок резюме под вакансию до одобрения, письмо не трогает. */
@@ -685,8 +693,9 @@ const handleApproveVacancyLetter = async (deps: LetterDeps, request: FastifyRequ
   if (parsed.data.resumeAvailable !== undefined && parsed.data.resumeAvailable !== resumeNow.available) {
     return changedLetterResume(reply, request);
   }
+  const { body, profileHash, shownResumeVersionId: shownId } = parsed.data;
+  if (shownId && !isVersionOf(deps, candidate.id, shownId, cluster)) return changedShownResume(reply, request);
   const source = letterFactSource(profile);
-  const { body, profileHash } = parsed.data;
   // B946: кандидат одобряет ровно тот текст, что уйдёт, — убранное показываем до одобрения.
   const cleaned = withoutResidence(body);
   if (cleaned !== body) return cleaned ? cleanedLetter(reply, request, cleaned) : invalidLetterSnapshot(reply, request);
@@ -749,8 +758,9 @@ function persistApprovedLetterSnapshot(
     });
     // Сначала резюме: снимок письма помнит его, и одобрение читается целиком после перезапуска (B711).
     const resume = choices === null ? null : attachApprovedResume(deps, candidateId, {
-      applicationId: application.id, cluster, approvedAt, choices, resumeKind,
+      applicationId: application.id, cluster, approvedAt, choices, resumeKind, approvedByCandidate: true,
       ...(input.generalResumeId ? { generalResumeId: input.generalResumeId } : {}),
+      ...(input.shownResumeVersionId ? { shownVersionId: input.shownResumeVersionId } : {}),
     });
     const approvalId = randomUUID();
     const snapshot = {
@@ -818,6 +828,6 @@ export function registerVacancyPitchRoutes(app: FastifyInstance, deps: RouteDeps
   app.put(
     '/api/v1/candidate/vacancies/:id/letter-resume',
     { config: { rateLimit: { max: 240, timeWindow: '1 hour' } } },
-    withDeps(editDeps, handleAttachLetterResume),
+    withDeps({ ...editDeps, autoApplyLetters }, handleAttachLetterResume),
   );
 }

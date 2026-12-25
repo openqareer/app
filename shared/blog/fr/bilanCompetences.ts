@@ -5,13 +5,13 @@ export const FR_BILAN_COMPETENCES: LocalizedGuide = {
   language: 'fr',
   kind: 'blog',
   slug: 'bilan-de-competences',
-  title: 'Bilan de compétences : prix, CPF et ce qu’il en reste',
+  title: 'Bilan de compétences : prix, CPF et ce qu’il en reste',
   description:
-    'Bilan de compétences : déroulé en trois phases, prix et plafond CPF en 2026, choix de l’organisme et questions à poser avant de signer.',
-  h1: 'Bilan de compétences : prix, CPF et résultat attendu',
+    'Bilan de compétences : déroulé en trois phases, prix et plafond CPF en 2026, choix de l’organisme et questions à poser avant de signer.',
+  h1: 'Bilan de compétences : prix, CPF et résultat attendu',
   crumb: 'Bilan de compétences',
   eyebrow: 'Reconversion',
-  lead: 'Il aide à choisir, il ne choisit pas pour vous. Bien préparé, il se termine par deux pistes vérifiées ; mal préparé, par un classeur.',
+  lead: 'Il aide à choisir, il ne choisit pas pour vous. Bien préparé, il se termine par deux pistes vérifiées ; mal préparé, par un classeur.',
   short: {
     text: 'Le bilan dure 24 heures au maximum, réparties sur plusieurs semaines. Il se finance souvent avec le CPF, dans la limite de 1 600 €, avec une participation de 150 € sauf exceptions. Commencez par le conseil en évolution professionnelle, gratuit. Rencontrez au moins deux organismes avant de choisir. Les résultats n’appartiennent qu’à vous.',
     table: {
@@ -37,20 +37,20 @@ export const FR_BILAN_COMPETENCES: LocalizedGuide = {
     {
       id: 'deroule',
       title: 'Les trois phases',
-      symptom: 'On vous promet de « révéler votre potentiel ».',
+      symptom: 'On vous promet de « révéler votre potentiel ».',
       blocks: [
         {
           kind: 'list',
           ordered: true,
           items: [
-            'La phase préliminaire : préciser votre demande et la méthode.',
-            'L’investigation : compétences, envies, métiers possibles.',
-            'La conclusion : un projet, des étapes et un document de synthèse.',
+            'La phase préliminaire : préciser votre demande et la méthode.',
+            'L’investigation : compétences, envies, métiers possibles.',
+            'La conclusion : un projet, des étapes et un document de synthèse.',
           ],
         },
         {
           kind: 'paragraph',
-          text: 'Demandez combien d’heures se font en face à face. Si la moitié des 24 heures est du « travail personnel en ligne », le prix doit le refléter.',
+          text: 'Demandez combien d’heures se font en face à face. Si la moitié des 24 heures est du « travail personnel en ligne », le prix doit le refléter.',
         },
       ],
     },
@@ -81,7 +81,7 @@ export const FR_BILAN_COMPETENCES: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Hors temps de travail, avec le CPF, vous n’avez pas à prévenir l’employeur. Pendant le temps de travail, il faut lui demander l’autorisation ; il a 30 jours pour répondre. L’employeur ne peut pas réaliser le bilan lui-même, et il ne reçoit pas les résultats sans votre accord.',
+          text: 'Hors temps de travail, avec le CPF, vous n’avez pas à prévenir l’employeur. Pendant le temps de travail, il faut lui demander l’autorisation ; il a 30 jours pour répondre. L’employeur ne peut pas réaliser le bilan lui-même, et il ne reçoit pas les résultats sans votre accord.',
         },
       ],
     },
@@ -93,11 +93,11 @@ export const FR_BILAN_COMPETENCES: LocalizedGuide = {
           kind: 'checklist',
           title: 'Cinq questions au premier rendez-vous',
           items: [
-            'Qui m’accompagnera du début à la fin ?',
-            'Combien d’heures en tête à tête ?',
-            'Quels métiers de mon secteur connaissez-vous ?',
-            'Vais-je rencontrer des professionnels du métier visé ?',
-            'Puis-je voir une synthèse anonymisée ?',
+            'Qui m’accompagnera du début à la fin ?',
+            'Combien d’heures en tête à tête ?',
+            'Quels métiers de mon secteur connaissez-vous ?',
+            'Vais-je rencontrer des professionnels du métier visé ?',
+            'Puis-je voir une synthèse anonymisée ?',
           ],
         },
         {
@@ -134,21 +134,21 @@ export const FR_BILAN_COMPETENCES: LocalizedGuide = {
   ],
   faq: [
     {
-      question: 'Le bilan donne-t-il un diplôme ?',
+      question: 'Le bilan donne-t-il un diplôme ?',
       answer:
         'Non. Il produit une synthèse. Pour faire reconnaître votre expérience par un diplôme, renseignez-vous sur la VAE.',
     },
     {
-      question: 'Peut-on le faire à distance ?',
+      question: 'Peut-on le faire à distance ?',
       answer:
         'Oui, beaucoup d’organismes le proposent. Testez d’abord un échange pour voir si cela vous convient.',
     },
     {
-      question: 'Les tests de personnalité sont-ils fiables ?',
+      question: 'Les tests de personnalité sont-ils fiables ?',
       answer: 'Ils ouvrent la discussion. Aucun test ne décide d’un métier.',
     },
     {
-      question: 'Un demandeur d’emploi peut-il en faire un ?',
+      question: 'Un demandeur d’emploi peut-il en faire un ?',
       answer:
         'Oui. Parlez-en à votre conseiller, qui connaît les prestations et les aides disponibles.',
     },
