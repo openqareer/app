@@ -142,6 +142,8 @@ interface StepActionsProps {
   readonly disabled: boolean;
   readonly onConfirm: () => void;
   readonly dock: HTMLElement | null;
+  /** Почему просим одобрить: строка прямо над кнопкой, где бы кнопка ни стояла (B965). */
+  readonly note?: ReactNode;
   /** «Открыть» рядом с одобрением (v2). */
   readonly extra?: ReactNode;
   readonly awaitsReview?: boolean;
@@ -161,7 +163,7 @@ function NoResumeLink({ awaitsReview, demoted }: { awaitsReview?: boolean; demot
 }
 
 function StepActions(props: StepActionsProps) {
-  const { kind, confirmed, disabled, onConfirm, dock, extra, awaitsReview } = props;
+  const { kind, confirmed, disabled, onConfirm, dock, note, extra, awaitsReview } = props;
   // g06s: главная кнопка на странице уже есть.
   const demoted = useContext(PrimaryDemoted);
   // v2: всё на одной странице, «К письму» вести некуда.
@@ -179,13 +181,23 @@ function StepActions(props: StepActionsProps) {
         {confirmed ? (wide ? t('Резюме одобрено') : t('К письму')) : t('Одобрить резюме')}
       </Button>
     );
-  return dock ? (
-    createPortal(action, dock)
-  ) : (
-    <div className="actions">
-      {action}
-      {extra}
-    </div>
+  if (dock) {
+    return createPortal(
+      <>
+        {note}
+        {action}
+      </>,
+      dock,
+    );
+  }
+  return (
+    <>
+      {note}
+      <div className="actions">
+        {action}
+        {extra}
+      </div>
+    </>
   );
 }
 
@@ -336,8 +348,8 @@ export function ResumeStep(props: ResumeStepProps) {
       ) : null}
       {peek.sheet}
       {peek.dialog}
-      <OutdatedLine shown={Boolean(props.outdated) && !confirmed} />
       <StepActions
+        note={<OutdatedLine shown={Boolean(props.outdated) && !confirmed} />}
         extra={peek.button}
         kind={preview.kind}
         awaitsReview={preview.awaitsReview}
