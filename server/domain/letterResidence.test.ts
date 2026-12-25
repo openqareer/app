@@ -307,6 +307,7 @@ describe('B946: письмо не говорит, где кандидат жив
     ['повторы «open»', 'open '.repeat(2_400)],
     ['повторы «open to remote»', 'open to remote and '.repeat(600)],
     ['повторы «готов к переезду»', 'готов к переезду и '.repeat(600)],
+    ['повторы «полностью»', `готов к ${'полностью '.repeat(200)}x`],
     ['повторы «ich bin»', 'ich bin offen für den '.repeat(550)],
     ['повторы «I am a»', `I am a ${'open to the '.repeat(900)}`],
     ['черта подряд', '| '.repeat(6_000)],
