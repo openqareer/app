@@ -6,7 +6,12 @@ import { tableExists } from '../clusterSplit';
 import { restoreRows, type Row } from '../clusterSplitJournal';
 import { prepareSplitWriters, writeRow, type SplitWriters } from '../clusterSplitWrite';
 import { sourceMemberKey } from '../vacancyDeduplicator';
-import { restoreCard, type CardRows, type MergeJournalRow } from './cardMergeJournal';
+import {
+  ensureCardMergeJournal,
+  restoreCard,
+  type CardRows,
+  type MergeJournalRow,
+} from './cardMergeJournal';
 import { CARD_MERGE_BUDGET_MS, CARD_MERGE_PER_STEP } from './cardMergeStep';
 
 const storedCluster = (rows: CardRows): VacancyCluster =>
@@ -69,8 +74,35 @@ function refreshGone(
   );
 }
 
-function revertEntry(writers: SplitWriters, entry: MergeJournalRow): void {
+/**
+ * B959: главной нет, а её вакансии держит другая карточка: главную поглотило обычное сведение.
+ * Вернуть ушедшую значило бы завести второй экземпляр тех же вакансий.
+ */
+function absorberOf(db: DatabaseSync, entry: MergeJournalRow): string | undefined {
+  if (currentJson(db, entry.main_card) || currentJson(db, entry.gone_card)) return undefined;
+  const holder = db.prepare(
+    `SELECT k.cluster_id AS id FROM vacancy_cluster_keys k
+       JOIN vacancy_clusters c ON c.id = k.cluster_id
+      WHERE k.kind = 'member' AND k.key = ? ORDER BY 1 LIMIT 1`,
+  );
+  for (const key of keysOf(JSON.parse(entry.main_after_json) as VacancyCluster)) {
+    const row = holder.get(key) as { id: string } | undefined;
+    if (row) return row.id;
+  }
+  return undefined;
+}
+
+/** `false`: главная поглощена, запись только помечена. */
+function revertEntry(writers: SplitWriters, entry: MergeJournalRow): boolean {
   const { db } = writers;
+  const absorber = absorberOf(db, entry);
+  if (absorber) {
+    db.prepare('UPDATE card_merge_journal SET absorbed_by = ? WHERE id = ?').run(
+      absorber,
+      entry.id,
+    );
+    return false;
+  }
   const goneRows = JSON.parse(entry.gone_rows_json) as CardRows;
   // Переход снимается до страницы: пока он есть, адрес считается отданным другой карточке.
   for (const page of goneRows.catalog_entries ?? []) {
@@ -101,10 +133,13 @@ function revertEntry(writers: SplitWriters, entry: MergeJournalRow): void {
     if (!goneJson) refreshGone(writers, storedCluster(goneRows), main);
   }
   db.prepare('DELETE FROM card_merge_journal WHERE id = ?').run(entry.id);
+  return true;
 }
 
 export interface CardMergeRevertResult {
   readonly restored: number;
+  /** Главную поглотило обычное сведение: карточки оставлены склеенными. */
+  readonly absorbed: number;
   readonly left: number;
 }
 
@@ -113,29 +148,35 @@ export function revertCardMergeStep(
   db: DatabaseSync,
   options: { readonly now?: number; readonly maxCards?: number; readonly budgetMs?: number } = {},
 ): CardMergeRevertResult {
-  if (!tableExists(db, 'card_merge_journal')) return { restored: 0, left: 0 };
+  if (!tableExists(db, 'card_merge_journal')) return { restored: 0, absorbed: 0, left: 0 };
+  ensureCardMergeJournal(db);
   const writers = prepareSplitWriters(db, options.now ?? Date.now());
-  const last = db.prepare('SELECT * FROM card_merge_journal ORDER BY id DESC LIMIT 1');
+  const last = db.prepare(
+    'SELECT * FROM card_merge_journal WHERE absorbed_by IS NULL ORDER BY id DESC LIMIT 1',
+  );
   const startedAt = performance.now();
   let restored = 0;
+  let absorbed = 0;
   db.exec('BEGIN IMMEDIATE');
   try {
     while (
-      restored < (options.maxCards ?? CARD_MERGE_PER_STEP) &&
+      restored + absorbed < (options.maxCards ?? CARD_MERGE_PER_STEP) &&
       performance.now() - startedAt <= (options.budgetMs ?? CARD_MERGE_BUDGET_MS)
     ) {
       const entry = last.get() as unknown as MergeJournalRow | undefined;
       if (!entry) break;
-      revertEntry(writers, entry);
-      restored += 1;
+      if (revertEntry(writers, entry)) restored += 1;
+      else absorbed += 1;
     }
     db.exec('COMMIT');
   } catch (error) {
     db.exec('ROLLBACK');
     throw error;
   }
-  const { left } = db.prepare('SELECT count(*) AS left FROM card_merge_journal').get() as {
+  const { left } = db
+    .prepare('SELECT count(*) AS left FROM card_merge_journal WHERE absorbed_by IS NULL')
+    .get() as {
     left: number;
   };
-  return { restored, left };
+  return { restored, absorbed, left };
 }

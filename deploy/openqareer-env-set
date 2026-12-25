@@ -14,6 +14,7 @@ readonly ENV_OWNER="${OPENQAREER_ENV_OWNER:-root:openqareer-deploy}"
 readonly ALLOWED_KEYS=(
   CLUSTER_SPLIT_ENABLED
   CLUSTER_SPLIT_RSS_LIMIT_BYTES
+  OPENQAREER_ABSORB_REDIRECTS
   OPENQAREER_ANTHROPIC_API_KEY
   OPENQAREER_AUTO_APPLY_USERNAMES
   OPENQAREER_BOARD_FETCH_THREAD
@@ -143,8 +144,9 @@ readonly CLOSE_DEAD_CARDS_PATTERN='^(on|off)$'
 readonly MATCH_ROW_MOVE_KEY='^OPENQAREER_MATCH_ROW_MOVE$'
 readonly MATCH_ROW_MOVE_PATTERN='^(off|on|back)$'
 # Уплотнение таблицы пула, пережатие описаний старых записей и перепроверка снятых по ложному HEAD (B878):
-# выключено, только счёт или запись. Тот же набор у noindex для Яндекса (B912).
-readonly COUNT_MODE_KEY='^OPENQAREER_(BOARD_LINKS|CATALOG_ADDRESS_FILL|COMPANY_SOURCES|POOL_COMPACT|POOL_REPACK|HEAD_RECHECK|HIDE_NO_TEXT|YANDEX_CARDS|YANDEX_LISTS)$'
+# выключено, только счёт или запись. Тот же набор у noindex для Яндекса (B912)
+# и у переходов с поглощённых карточек (B959).
+readonly COUNT_MODE_KEY='^OPENQAREER_(ABSORB_REDIRECTS|BOARD_LINKS|CATALOG_ADDRESS_FILL|COMPANY_SOURCES|POOL_COMPACT|POOL_REPACK|HEAD_RECHECK|HIDE_NO_TEXT|YANDEX_CARDS|YANDEX_LISTS)$'
 readonly COUNT_MODE_PATTERN='^(off|count|on)$'
 # Проба склейки карточек Oracle (B910): выключена, только счёт, запись или возврат по журналу.
 readonly CARD_MERGE_KEY='^OPENQAREER_CARD_MERGE$'

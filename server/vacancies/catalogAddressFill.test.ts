@@ -55,7 +55,7 @@ function setup(cards: readonly Card[]) {
   db.exec(VACANCY_CLUSTERS_TABLE);
   db.exec(VACANCY_POOL_INDEX_TABLE);
   db.exec(
-    'CREATE TABLE vacancy_pool (id TEXT PRIMARY KEY, payload TEXT NOT NULL); CREATE TABLE vacancy_pool_text (id TEXT PRIMARY KEY, pack BLOB); CREATE TABLE vacancy_catalog_redirects (old_key TEXT, old_path TEXT, new_cluster_id TEXT)',
+    'CREATE TABLE vacancy_pool (id TEXT PRIMARY KEY, payload TEXT NOT NULL); CREATE TABLE vacancy_pool_text (id TEXT PRIMARY KEY, pack BLOB); CREATE TABLE vacancy_catalog_redirects (old_key TEXT, old_path TEXT, new_cluster_id TEXT, step_id TEXT)',
   );
   db.exec(TEXT_NEED_TABLE);
   ensureCatalogFirstSeen(db);

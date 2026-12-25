@@ -1,3 +1,4 @@
+import type { AbsorbRedirectOptions } from './absorbRedirects/absorbRedirects';
 import { useCursorFile, useHeldCount } from './platforms/platformSources';
 import type { VacancyPoolStore } from './vacancyPoolStore';
 import { DatabaseRuleRuntime } from '../companyDirectory/readingRules/ruleRuntime';
@@ -105,6 +106,7 @@ export interface ComposeVacancyEngineOptions {
   readonly signal?: AbortSignal;
   /** Ожидание между транзакциями записи кластеров: только у фонового процесса. */
   readonly clusterWritePause?: () => void;
+  readonly absorbRedirects?: AbsorbRedirectOptions;
   /** B934: буфер прочитанного; только у процесса обслуживания. */
   readonly collectorBuffer?: { readonly enabled: boolean; readonly log: CollectorLog };
   /** Подбор по смыслу вместо LIKE (B267 S3); по умолчанию старое поведение. */
@@ -439,6 +441,7 @@ function openStores(options: ComposeVacancyEngineOptions) {
     databasePath: options.databasePath,
     ...(options.onPoolWrite ? { onWrite: options.onPoolWrite } : {}),
     ...(options.clusterWritePause ? { clusterWritePause: options.clusterWritePause } : {}),
+    ...(options.absorbRedirects ? { absorbRedirects: options.absorbRedirects } : {}),
     ...(options.matchMode ? { matchMode: options.matchMode } : {}),
   });
   const collector = options.collectorBuffer

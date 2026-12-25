@@ -8,6 +8,7 @@ import {
   upsertCatalogEntryFacets,
 } from '../data/catalogEntryFacets';
 import { CATALOG_FIRST_SEEN_TABLE } from '../data/catalogFirstSeen';
+import { absorbStepOf } from './absorbRedirects/absorbRedirects';
 import { catalogEntryRowOfCluster } from './vacancyCatalogProjection';
 
 /**
@@ -19,14 +20,24 @@ export interface CatalogProjectionStatements {
   readonly markSeen: { run(...values: SQLInputValue[]): unknown };
   readonly remove: { run(...values: SQLInputValue[]): unknown };
   /** B752: адрес остался за вакансией, уехавшей к другому кластеру. */
-  readonly addressGivenAway: { get(...values: SQLInputValue[]): unknown };
+  readonly addressGivenAway: (key: string, path: string, clusterId: string) => boolean;
 }
 
 function prepareAddressGivenAway(db: DatabaseSync) {
-  return db.prepare(
-    `SELECT 1 FROM vacancy_catalog_redirects
-      WHERE old_key = ? AND old_path = ? AND new_cluster_id <> ?`,
+  const redirect = db.prepare(
+    `SELECT old_path AS path, new_cluster_id AS target, step_id AS step
+       FROM vacancy_catalog_redirects WHERE old_key = ?`,
   );
+  const drop = db.prepare('DELETE FROM vacancy_catalog_redirects WHERE old_key = ?');
+  return (key: string, path: string, clusterId: string): boolean => {
+    const row = redirect.get(key) as { path: string; target: string; step: string } | undefined;
+    if (row?.step === absorbStepOf(clusterId)) {
+      // B959: поглощённая карточка вернулась, адрес снова её.
+      drop.run(key);
+      return false;
+    }
+    return row !== undefined && row.path === path && row.target !== clusterId;
+  };
 }
 
 const FIRST_SEEN_READY = new WeakSet<DatabaseSync>();
@@ -167,7 +178,7 @@ export function writeCatalogEntry(
   // Пул считает строку до блокировки записи (B702) и передаёт готовой.
   entry = catalogEntryRowOfCluster(cluster),
 ): void {
-  if (!entry || statements.addressGivenAway.get(entry.key, entry.path, cluster.id)) {
+  if (!entry || statements.addressGivenAway(entry.key, entry.path, cluster.id)) {
     // An unaddressable role is intentionally absent from the public catalog,
     // but still marked as inspected so it cannot hold the backfill open.
     statements.remove.run(cluster.id);

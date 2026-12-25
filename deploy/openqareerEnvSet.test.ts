@@ -377,6 +377,15 @@ describe('openqareer-env-set: пережатие и перепроверка (B8
     }
   });
 
+  it('переходы с поглощённых карточек принимают off, count и on (B959)', () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'oq-env-')), 'openqareer.env');
+    writeFileSync(file, '');
+    for (const value of ['off', 'count', 'on']) {
+      expect(run(`OPENQAREER_ABSORB_REDIRECTS=${value}\n`, file)).toContain('set');
+    }
+    expect(() => run('OPENQAREER_ABSORB_REDIRECTS=back\n', file)).toThrow(/unexpected shape/u);
+  });
+
   it('проба склейки карточек принимает off, count, on и back (B910)', () => {
     const file = join(mkdtempSync(join(tmpdir(), 'oq-env-')), 'openqareer.env');
     writeFileSync(file, '');

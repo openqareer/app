@@ -136,8 +136,8 @@ describe('склейка карточек одного узла Oracle (B910)', 
     mergeCardsStep(db, NODE, { now: NOW, maxCards: 1 });
     mergeCardsStep(db, NODE, { now: NOW + 1, maxCards: 1 });
     expect(cards(db)).toHaveLength(1);
-    expect(revertCardMergeStep(db, { maxCards: 1 })).toEqual({ restored: 1, left: 1 });
-    expect(revertCardMergeStep(db)).toEqual({ restored: 1, left: 0 });
+    expect(revertCardMergeStep(db, { maxCards: 1 })).toEqual({ restored: 1, absorbed: 0, left: 1 });
+    expect(revertCardMergeStep(db)).toEqual({ restored: 1, absorbed: 0, left: 0 });
     expect(snapshot(db)).toEqual(before);
   });
 
@@ -200,6 +200,37 @@ describe('склейка карточек одного узла Oracle (B910)', 
     expect(store!.getCluster(card(TWIN, '1'))?.skills).toEqual(['Rust']);
     expect(redirects(db)).toEqual([]);
     expect(countCardMerge(db, NODE, NOW).openPages).toBe(3);
+  });
+
+  it('откат оставляет склеенными карточки, чью главную поглотило обычное сведение (B959)', () => {
+    const groups = [...twins(), [vacancy(MAIN, '9', 'Absorber')]];
+    const db = seed(groups);
+    mergeCardsStep(db, NODE, { now: NOW });
+    const kept = createClusterFromVacancy(vacancy(MAIN, '9', 'Absorber'));
+    for (const item of twins().flat()) mergeVacancyIntoCluster(kept, item);
+    store!.mergeClusters([{ kept, goneIds: [card(MAIN, '1')] }]);
+    const before = snapshot(db);
+    expect(revertCardMergeStep(db)).toEqual({ restored: 0, absorbed: 2, left: 0 });
+    expect(snapshot(db)).toEqual(before);
+    expect(cards(db)).toEqual([card(MAIN, '9')]);
+    expect(revertCardMergeStep(db)).toEqual({ restored: 0, absorbed: 0, left: 0 });
+    expect(db.prepare('SELECT DISTINCT absorbed_by FROM card_merge_journal').all()).toEqual([
+      { absorbed_by: card(MAIN, '9') },
+    ]);
+  });
+
+  it('откат читает журнал, заведённый до колонки absorbed_by, и снимает переход с поглощения', () => {
+    const db = seed(twins());
+    const before = snapshot(db);
+    mergeCardsStep(db, NODE, { now: NOW });
+    db.exec('ALTER TABLE card_merge_journal DROP COLUMN absorbed_by');
+    const gone = card(TWIN, '1');
+    db.prepare('UPDATE vacancy_catalog_redirects SET step_id = ? WHERE old_key = ?').run(
+      `absorb-${gone}`,
+      vacancyKey(gone),
+    );
+    expect(revertCardMergeStep(db)).toEqual({ restored: 2, absorbed: 0, left: 0 });
+    expect(snapshot(db)).toEqual(before);
   });
 
   it('частично пересекающиеся номера, другое название и чужой источник не трогает', () => {
