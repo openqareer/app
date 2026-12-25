@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { t } from '../../../../shared/i18n/t';
 import { rich } from '../../i18n/rich';
 import type { HhChatQuestionnaire } from '../../../../shared/hhChatQuestionnaire';
@@ -151,25 +152,28 @@ function ChatHead({ form }: { readonly form: HhChatQuestionnaire }) {
   );
 }
 
+/** Один вопрос (макет «b»): кнопка в карточке, после отправки карточки нет. */
+function SingleSide({ children }: { readonly children?: ReactNode }) {
+  return (
+    <div className="col">
+      <aside className="qa-side" aria-label={t('Ответ работодателю')}>
+        <p className="qa-count">{t('Ответ не отправлен')}</p>
+        {children ? <div className="actions">{children}</div> : null}
+      </aside>
+    </div>
+  );
+}
+
 function ReadySide({ ready }: { readonly ready: FormReadiness }) {
-  if (ready.total === 1) {
-    return (
-      <div className="col">
-        <aside className="qa-side" aria-label={t('Ответ работодателю')}>
-          <p className="qa-count">{t('Ответ не отправлен')}</p>
-        </aside>
-      </div>
-    );
-  }
   return (
     <div className="col">
       <aside className="qa-side" aria-label={t('Готовность анкеты')}>
         <p className="qa-count">
           {rich(
-            t('<b>{answered} из {total}</b> готовы', {
-              answered: ready.answered,
-              total: ready.total,
-            }),
+            t(
+              '<b>{answered} из {total}</b> {answered, plural, one {готов} few {готовы} many {готово} other {готовы}}',
+              { answered: ready.answered, total: ready.total },
+            ),
             {
               b: (text) => <b className="num">{text}</b>,
             },
@@ -177,6 +181,32 @@ function ReadySide({ ready }: { readonly ready: FormReadiness }) {
         </p>
       </aside>
     </div>
+  );
+}
+
+/** Справа от анкеты (на компьютере): готовность и кнопки, у одного вопроса — карточка с кнопкой. */
+function ChatSide({
+  ready,
+  chat,
+  mobile,
+}: {
+  readonly ready: FormReadiness;
+  readonly chat: ChatQuestionnaireState;
+  readonly mobile: boolean;
+}) {
+  if (ready.total === 1) {
+    if (chat.sent.kind === 'done') return null;
+    return <SingleSide>{mobile ? null : <ChatActions ready={ready} chat={chat} />}</SingleSide>;
+  }
+  return (
+    <>
+      <ReadySide ready={ready} />
+      {mobile ? null : (
+        <div className="act-dock is-auto qa-dock">
+          <ChatActions ready={ready} chat={chat} />
+        </div>
+      )}
+    </>
   );
 }
 
@@ -229,12 +259,7 @@ function ChatForm({
         </section>
         {sent?.length ? <SentReplies replies={sent} below /> : null}
       </div>
-      <ReadySide ready={ready} />
-      {mobile ? null : (
-        <div className="act-dock is-auto qa-dock">
-          <ChatActions ready={ready} chat={chat} />
-        </div>
-      )}
+      <ChatSide ready={ready} chat={chat} mobile={mobile} />
     </>
   );
 }

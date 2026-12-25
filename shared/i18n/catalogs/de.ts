@@ -2498,7 +2498,7 @@
 "Открыть: отклик":["Bewerbung öffnen"],\
 "Резюме не собралось.":["Der Lebenslauf konnte nicht erstellt werden."],\
 "У этого отклика нет вакансии из подбора: письмо собрать не из чего":["Diese Bewerbung ist mit keiner Stelle verknüpft, daher gibt es nichts, woraus sich ein Anschreiben verfassen ließe"],\
-"<b>{answered} из {total}</b> готовы":["<b>",["answered"]," von ",["total"],"</b> fertig"],\
+"<b>{answered} из {total}</b> {answered, plural, one {готов} few {готовы} many {готово} other {готовы}}":["<b>",["answered"]," von ",["total"],"</b> fertig"],\
 "Анкета":["Fragen"],\
 "Анкета отправлена в чат hh.ru":["Antworten an den hh.ru-Chat gesendet"],\
 "В чате hh.ru нет анкеты":["Im hh.ru-Chat gibt es keine Fragen"],\
@@ -2520,6 +2520,7 @@
 "Найти вариант: {text}":["Option finden: ",["text"]],\
 "Ничего не нашлось":["Nichts gefunden"],\
 "{host} не принял ответ":[["host"]," hat diese Antwort nicht akzeptiert"],\
+"<b>{answered} из {total}</b> готовы":["<b>",["answered"]," von ",["total"],"</b> fertig"],\
 "Анкета на сайте ↗":["Formular auf der Website ↗"],\
 "Анкета отмечена как отправленная":["Formular als gesendet markiert"],\
 "Анкета отправлена":["Formular gesendet"],\

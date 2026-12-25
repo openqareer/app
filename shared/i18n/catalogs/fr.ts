@@ -2498,7 +2498,7 @@
 "Открыть: отклик":["Ouvrir la candidature"],\
 "Резюме не собралось.":["Impossible de créer le CV."],\
 "У этого отклика нет вакансии из подбора: письмо собрать не из чего":["Cette candidature n’est liée à aucune offre, il n’y a donc rien à partir de quoi rédiger une lettre"],\
-"<b>{answered} из {total}</b> готовы":["<b>",["answered"]," sur ",["total"],"</b> prêtes"],\
+"<b>{answered} из {total}</b> {answered, plural, one {готов} few {готовы} many {готово} other {готовы}}":["<b>",["answered"]," sur ",["total"],"</b> ",["answered","plural",{"one":["prête"],"other":["prêtes"]}]],\
 "Анкета":["Questions"],\
 "Анкета отправлена в чат hh.ru":["Réponses envoyées dans le chat hh.ru"],\
 "В чате hh.ru нет анкеты":["Il n’y a pas de questions dans le chat hh.ru"],\
@@ -2520,6 +2520,7 @@
 "Найти вариант: {text}":["Trouver une option : ",["text"]],\
 "Ничего не нашлось":["Aucun résultat"],\
 "{host} не принял ответ":[["host"]," n’a pas accepté cette réponse"],\
+"<b>{answered} из {total}</b> готовы":["<b>",["answered"]," sur ",["total"],"</b> prêtes"],\
 "Анкета на сайте ↗":["Questionnaire sur le site ↗"],\
 "Анкета отмечена как отправленная":["Questionnaire marqué comme envoyé"],\
 "Анкета отправлена":["Questionnaire envoyé"],\

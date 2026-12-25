@@ -10004,7 +10004,7 @@ msgid "У этого отклика нет вакансии из подбора:
 msgstr "Diese Bewerbung ist mit keiner Stelle verknüpft, daher gibt es nichts, woraus sich ein Anschreiben verfassen ließe"
 
 #. js-lingui-explicit-id
-msgid "<b>{answered} из {total}</b> готовы"
+msgid "<b>{answered} из {total}</b> {answered, plural, one {готов} few {готовы} many {готово} other {готовы}}"
 msgstr "<b>{answered} von {total}</b> fertig"
 
 #. js-lingui-explicit-id
@@ -10090,6 +10090,10 @@ msgstr "Nichts gefunden"
 #. js-lingui-explicit-id
 msgid "{host} не принял ответ"
 msgstr "{host} hat diese Antwort nicht akzeptiert"
+
+#. js-lingui-explicit-id
+msgid "<b>{answered} из {total}</b> готовы"
+msgstr "<b>{answered} von {total}</b> fertig"
 
 #. js-lingui-explicit-id
 msgid "Анкета на сайте ↗"

@@ -2498,7 +2498,7 @@
 "Открыть: отклик":["Open application"],\
 "Резюме не собралось.":["We couldn’t build the resume."],\
 "У этого отклика нет вакансии из подбора: письмо собрать не из чего":["This application isn’t linked to a job, so there’s nothing to write a letter from"],\
-"<b>{answered} из {total}</b> готовы":["<b>",["answered"]," of ",["total"],"</b> ready"],\
+"<b>{answered} из {total}</b> {answered, plural, one {готов} few {готовы} many {готово} other {готовы}}":["<b>",["answered"]," of ",["total"],"</b> ready"],\
 "Анкета":["Questions"],\
 "Анкета отправлена в чат hh.ru":["Answers sent to the hh.ru chat"],\
 "В чате hh.ru нет анкеты":["There are no questions in the hh.ru chat"],\
@@ -2520,6 +2520,7 @@
 "Найти вариант: {text}":["Find an option: ",["text"]],\
 "Ничего не нашлось":["Nothing found"],\
 "{host} не принял ответ":[["host"]," didn’t accept this answer"],\
+"<b>{answered} из {total}</b> готовы":["<b>",["answered"]," of ",["total"],"</b> ready"],\
 "Анкета на сайте ↗":["Form on the site ↗"],\
 "Анкета отмечена как отправленная":["Form marked as sent"],\
 "Анкета отправлена":["Form sent"],\

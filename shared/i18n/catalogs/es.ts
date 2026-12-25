@@ -2498,7 +2498,7 @@
 "Открыть: отклик":["Abrir candidatura"],\
 "Резюме не собралось.":["No pudimos crear el currículum."],\
 "У этого отклика нет вакансии из подбора: письмо собрать не из чего":["Esta candidatura no está vinculada a una oferta, así que no hay base para escribir una carta"],\
-"<b>{answered} из {total}</b> готовы":["<b>",["answered"]," de ",["total"],"</b> listas"],\
+"<b>{answered} из {total}</b> {answered, plural, one {готов} few {готовы} many {готово} other {готовы}}":["<b>",["answered"]," de ",["total"],"</b> ",["answered","plural",{"one":["lista"],"other":["listas"]}]],\
 "Анкета":["Preguntas"],\
 "Анкета отправлена в чат hh.ru":["Respuestas enviadas al chat de hh.ru"],\
 "В чате hh.ru нет анкеты":["No hay preguntas en el chat de hh.ru"],\
@@ -2520,6 +2520,7 @@
 "Найти вариант: {text}":["Buscar una opción: ",["text"]],\
 "Ничего не нашлось":["No se encontró nada"],\
 "{host} не принял ответ":[["host"]," no aceptó esta respuesta"],\
+"<b>{answered} из {total}</b> готовы":["<b>",["answered"]," de ",["total"],"</b> listas"],\
 "Анкета на сайте ↗":["Formulario en el sitio ↗"],\
 "Анкета отмечена как отправленная":["Formulario marcado como enviado"],\
 "Анкета отправлена":["Formulario enviado"],\

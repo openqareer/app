@@ -217,4 +217,54 @@ describe('B947: что отправлено по поручению', () => {
     expect(buttons('Отправить').every((button) => button.disabled)).toBe(true);
     expect(buttons('Ответьте на 1 вопрос')).toHaveLength(0);
   });
+
+  const single = {
+    ...FORM,
+    questions: [FORM.questions[2]!],
+    answers: [{ questionId: 'q2', text: 'Через месяц' }],
+    total: 1,
+    answered: 1,
+  };
+
+  it('макет «b» на компьютере: «Отправить» стоит в карточке под «Ответ не отправлен»', async () => {
+    api.getChatQuestionnaire.mockResolvedValue(single);
+    view = mount(<ChatFormScreen applicationId="a1" />);
+    await flush();
+    const card = view.container.querySelector('.qa-side')!;
+    expect(card.querySelector('button')?.textContent).toBe('Отправить');
+    expect(view.container.querySelector('.act-dock')).toBeNull();
+  });
+
+  it('один вопрос, ответ ушёл: «Ответ не отправлен» не остаётся рядом', async () => {
+    api.getChatQuestionnaire.mockResolvedValue({
+      ...single,
+      submittedAt: '2026-11-12T10:00:00.000Z',
+    });
+    view = mount(<ChatFormScreen applicationId="a1" />);
+    await flush();
+    expect(view.container.textContent).toContain('Ответ отправлен');
+    expect(view.container.textContent).not.toContain('Ответ не отправлен');
+    expect(view.container.querySelector('.qa-side')).toBeNull();
+  });
+
+  it.each([
+    [1, 2, '1 из 2 готов'],
+    [2, 5, '2 из 5 готовы'],
+    [5, 7, '5 из 7 готово'],
+  ])('счётчик готовых: %i из %i', async (answered, total, line) => {
+    const questions = Array.from({ length: total }, (_, index) => ({
+      id: `n${index}`,
+      text: `Вопрос ${index + 1}?`,
+      required: true,
+      kind: 'text' as const,
+    }));
+    api.getChatQuestionnaire.mockResolvedValue({
+      ...FORM,
+      questions,
+      answers: questions.slice(0, answered).map(({ id }) => ({ questionId: id, text: 'Да' })),
+    });
+    view = mount(<ChatFormScreen applicationId="a1" />);
+    await flush();
+    expect(view.container.querySelector('.qa-count')?.textContent).toBe(line);
+  });
 });

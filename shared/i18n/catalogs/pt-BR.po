@@ -10004,8 +10004,8 @@ msgid "У этого отклика нет вакансии из подбора:
 msgstr "Esta candidatura não está ligada a uma vaga, então não há base para escrever uma carta"
 
 #. js-lingui-explicit-id
-msgid "<b>{answered} из {total}</b> готовы"
-msgstr "<b>{answered} de {total}</b> prontas"
+msgid "<b>{answered} из {total}</b> {answered, plural, one {готов} few {готовы} many {готово} other {готовы}}"
+msgstr "<b>{answered} de {total}</b> {answered, plural, one {pronta} other {prontas}}"
 
 #. js-lingui-explicit-id
 msgid "Анкета"
@@ -10090,6 +10090,10 @@ msgstr "Nada encontrado"
 #. js-lingui-explicit-id
 msgid "{host} не принял ответ"
 msgstr "{host} não aceitou esta resposta"
+
+#. js-lingui-explicit-id
+msgid "<b>{answered} из {total}</b> готовы"
+msgstr "<b>{answered} de {total}</b> prontas"
 
 #. js-lingui-explicit-id
 msgid "Анкета на сайте ↗"
