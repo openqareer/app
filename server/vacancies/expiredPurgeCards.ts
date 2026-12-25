@@ -5,6 +5,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import { UNKNOWN_PUBLISHED_AT } from './jsonVacancyRecord';
+import { openOnOtherOracleBoard } from './oracleTwins';
 
 const DAY_MS = 24 * 60 * 60_000;
 /** Дата ближе этого к времени чтения — подставленная. */
@@ -63,6 +64,8 @@ export interface IntakeRefusal {
   readonly closed: ReadonlySet<string>;
   /** Новые на полном диске: их не пишут, но в улове они считаются. */
   readonly noRoom: ReadonlySet<string>;
+  /** B910: новые, что уже открыты под другой доской того же узла Oracle; в улове они считаются. */
+  readonly elsewhere: ReadonlySet<string>;
 }
 
 /** Что из улова не писать и почему. */
@@ -107,6 +110,11 @@ export function refusedIntake(
       .run(now, JSON.stringify(stillClosed.map((row) => row.id)), now - LISTED_REFRESH_MS);
   }
   const closed = new Set(stillClosed.map((row) => row.id));
-  const noRoom = diskCritical ? unknown.filter((row) => !closed.has(row.id)) : [];
-  return { closed, noRoom: new Set(noRoom.map((row) => row.id)) };
+  const fresh = unknown.filter((row) => !closed.has(row.id)).map((row) => row.id);
+  const sourceId = vacancies[0]?.provenance.sourceId ?? '';
+  return {
+    closed,
+    noRoom: new Set(diskCritical ? fresh : []),
+    elsewhere: openOnOtherOracleBoard(database, sourceId, fresh),
+  };
 }
