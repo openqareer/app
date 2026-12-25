@@ -39,6 +39,8 @@ export interface SettleDeps {
 }
 
 export interface Settled {
+  /** Открытые, у которых нет записи в `vacancy_pool`: список возврата, не «видели». */
+  readonly openMissing: readonly string[];
   readonly retired: number;
   readonly held: number;
   readonly heldSources: readonly string[];
@@ -58,13 +60,20 @@ interface Candidate {
   readonly held: boolean;
 }
 
+interface Recorded {
+  readonly candidates: readonly Candidate[];
+  readonly openMissing: readonly string[];
+}
+
 /** Пишет ответы и возвращает тех, кому уже хватает «нет» для снятия. */
-function record(database: DatabaseSync, answers: readonly Answer[], nowMs: number): Candidate[] {
+function record(database: DatabaseSync, answers: readonly Answer[], nowMs: number): Recorded {
+  const stored = database.prepare('SELECT 1 FROM vacancy_pool WHERE id = ?');
+  let openMissing: string[] = [];
   const before = database.prepare(
     'SELECT gone_ms AS goneMs, noes, held FROM site_page_check WHERE id = ?',
   );
   const open = database.prepare(
-    `UPDATE site_page_check SET asked_ms = ?, verdict = 'open', reason = NULL, gone_ms = NULL,
+    `UPDATE site_page_check SET asked_ms = ?, verdict = ?, reason = NULL, gone_ms = NULL,
        noes = 0, held = 0, bare = ?, lane = ${REPEAT_LANE}, due_ms = ? WHERE id = ?`,
   );
   const unknown = database.prepare(
@@ -75,10 +84,13 @@ function record(database: DatabaseSync, answers: readonly Answer[], nowMs: numbe
     `UPDATE site_page_check SET asked_ms = ?, verdict = 'gone_once', reason = NULL, gone_ms = ?,
        noes = noes + 1, lane = ${AWAITING_LANE}, due_ms = ? WHERE id = ?`,
   );
-  return inTransaction(database, () =>
+  const candidates = inTransaction(database, () =>
     answers.flatMap(({ link, verdict, reason, bare }) => {
       if (verdict === 'open') {
-        open.run(nowMs, bare ? 1 : 0, nowMs + OPEN_AGAIN_MS, link.id);
+        const missing = !stored.get(link.id);
+        if (missing) openMissing = [...openMissing, link.id];
+        const answer = missing ? 'open_missing' : 'open';
+        open.run(nowMs, answer, bare ? 1 : 0, nowMs + OPEN_AGAIN_MS, link.id);
         return [];
       }
       if (verdict === 'unknown') {
@@ -92,13 +104,14 @@ function record(database: DatabaseSync, answers: readonly Answer[], nowMs: numbe
       return [{ link, goneMs, noes: state.noes + 1, held: state.held === 1 }];
     }),
   );
+  return { candidates, openMissing };
 }
 
 /** Источники, у которых за сутки «закрыты» почти все ответы: это похоже на сбой сайта. */
 function massGone(database: DatabaseSync, sourceId: string, nowMs: number): boolean {
   const { n, gone } = database
     .prepare(
-      `SELECT count(*) AS n, coalesce(sum(verdict <> 'open'), 0) AS gone FROM site_page_check
+      `SELECT count(*) AS n, coalesce(sum(verdict NOT IN ('open', 'open_missing')), 0) AS gone FROM site_page_check
         WHERE source_id = ? AND asked_ms > ? AND verdict <> 'unknown'`,
     )
     .get(sourceId, nowMs - DAY_MS) as { n: number; gone: number };
@@ -122,7 +135,8 @@ function homeAnswers(home: string, outcome: LinkProbeOutcome): boolean {
 async function askHost(deps: SettleDeps, url: string, nowMs: number): Promise<Host> {
   const open = deps.database
     .prepare(
-      `SELECT 1 FROM site_page_check WHERE host = ? AND verdict = 'open' AND asked_ms > ? LIMIT 1`,
+      `SELECT 1 FROM site_page_check
+        WHERE host = ? AND verdict IN ('open', 'open_missing') AND asked_ms > ? LIMIT 1`,
     )
     .get(hostOf(url), nowMs - DAY_MS);
   if (open) return 'alive';
@@ -189,7 +203,7 @@ export async function settleAnswers(
   answers: readonly Answer[],
   nowMs: number,
 ): Promise<Settled> {
-  const candidates = record(deps.database, answers, nowMs);
+  const { candidates, openMissing } = record(deps.database, answers, nowMs);
   const decisions = await decide(deps, candidates, nowMs);
   const retired = decisions.filter(({ verdict }) => verdict === 'gone').map(({ link }) => link);
   if (retired.length > 0) deps.retire(retired, nowMs);
@@ -207,6 +221,7 @@ export async function settleAnswers(
   }
   const held = decisions.filter(({ verdict }) => verdict === 'held');
   return {
+    openMissing,
     retired: retired.length,
     held: held.length,
     heldSources: sourcesOf(held),

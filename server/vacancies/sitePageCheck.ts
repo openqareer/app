@@ -50,6 +50,7 @@ export interface SitePageCheckReport {
   readonly asked: number;
   readonly open: number;
   readonly openBare: number;
+  readonly openMissing: number;
   readonly gone: number;
   readonly goneOnce: number;
   readonly held: number;
@@ -133,7 +134,8 @@ function count(answers: readonly Answer[], settled: Settled) {
   const gone = answers.filter(({ verdict }) => verdict === 'gone').length;
   return {
     asked: answers.length,
-    open: open.length,
+    open: open.length - settled.openMissing.length,
+    openMissing: settled.openMissing.length,
     openBare: open.filter(({ bare }) => bare).length,
     gone: settled.retired,
     goneOnce: gone - settled.retired - settled.held,
@@ -154,13 +156,17 @@ export async function runSitePageCheck(
   prepareSitePageQueue(deps.database);
   const buildMaxStepMs = await refreshQueue(deps, nowMs);
   const readFrom = performance.now();
-  const due = takeDueLinks(deps.database, nowMs, limit, deps.pace?.pausedHosts() ?? []);
+  const due = await takeDueLinks(deps.database, nowMs, limit, deps.pace?.pausedHosts() ?? []);
   const readMs = performance.now() - readFrom;
   const refusedBefore = deps.pace?.refusals ?? 0;
   const answers = await askAll(deps, byHost(due), nowMs + TICK_BUDGET_MS);
   const settled = await settleAnswers(deps, answers, now());
   const writeFrom = performance.now();
-  const opened = answers.filter(({ verdict }) => verdict === 'open').map(({ link }) => link.id);
+  const missing = new Set(settled.openMissing);
+  // Без записи «видели» не ставится: индекс не освежается, вакансия ждёт возврата.
+  const opened = answers
+    .filter(({ verdict, link }) => verdict === 'open' && !missing.has(link.id))
+    .map(({ link }) => link.id);
   if (opened.length > 0) deps.markSeen(opened, now());
   return {
     ...count(answers, settled),

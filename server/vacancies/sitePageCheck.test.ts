@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HostPace } from './hostPace';
 import { SELECTION_LIVENESS_TABLE } from './selectionLiveness';
 import { runSitePageCheck, siteChecksPerTick } from './sitePageCheck';
+import { buildSitePageQueue, prepareSitePageQueue } from './sitePageQueue';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
 
 const HOUR = 3_600_000;
@@ -21,6 +22,8 @@ interface Row {
   /** Дней с публикации и с последнего «видели». */
   readonly age?: number;
   readonly unseen?: number;
+  /** Строка индекса без записи в `vacancy_pool`. */
+  readonly bare?: boolean;
 }
 
 function pool(rows: readonly Row[]) {
@@ -36,7 +39,12 @@ function pool(rows: readonly Row[]) {
        (id, source_id, published_ms, observed_ms, is_active, url, search_text, expired)
      VALUES (?, ?, ?, ?, 1, ?, '', 0)`,
   );
+  const record = database.prepare(
+    `INSERT INTO vacancy_pool (id, source_id, published_at, stored_at, payload)
+     VALUES (?, ?, '', '', '{}')`,
+  );
   for (const row of rows) {
+    if (!row.bare) record.run(row.id, row.source ?? 'src-company-site-acme');
     insert.run(
       row.id,
       row.source ?? 'src-company-site-acme',
@@ -67,12 +75,13 @@ function run(database: DatabaseSync, status: Status, at = NOW, limit = 300) {
 }
 
 describe('обход страниц сайтов компаний (B911)', () => {
-  it('сначала старые давно невиденные, потом осиротевшие в подборках, осиротевшие, остальные', async () => {
+  it('порядок: старые давно невиденные, без записи, осиротевшие в подборках, прочие', async () => {
     const database = pool([
       { id: 'rest' },
       { id: 'seen-by-people', source: 'src-company-site-gone' },
       { id: 'orphan', source: 'src-company-site-gone', unseen: 9 },
       { id: 'stale', age: 40, unseen: 40 },
+      { id: 'no-record', bare: true },
       { id: 'board', source: 'ats-greenhouse-acme', age: 40, unseen: 40 },
     ]);
     database
@@ -83,12 +92,12 @@ describe('обход страниц сайтов компаний (B911)', () =>
       `INSERT INTO selection_liveness (vacancy_id, rank, requested_ms) VALUES ('seen-by-people', 1, 1)`,
     );
     const asked: string[] = [];
-    for (let tick = 0; tick < 4; tick += 1) {
+    for (let tick = 0; tick < 5; tick += 1) {
       const one = run(database, () => 200, NOW, 1);
       await one.report;
       asked.push(...one.probe.mock.calls.map(([url]) => url.split('/').at(-1)!));
     }
-    expect(asked).toEqual(['stale', 'seen-by-people', 'orphan', 'rest']);
+    expect(asked).toEqual(['stale', 'no-record', 'seen-by-people', 'orphan', 'rest']);
   });
 
   it('снимает второй «нет» не раньше часа; 429 и переход не снимают', async () => {
@@ -175,6 +184,25 @@ describe('обход страниц сайтов компаний (B911)', () =>
     for (const at of [NOW, NOW + 2 * HOUR]) await run(database, () => 404, at).report;
     const rebuilt = run(database, () => 200, NOW + 3 * HOUR);
     expect(await rebuilt.report).toMatchObject({ asked: 1, open: 1 });
+  });
+
+  it('виденные после сборки не занимают места такта: берутся следующие', async () => {
+    const database = pool(
+      Array.from({ length: 700 }, (_, index) => ({ id: `v${index}`, unseen: 800 - index })),
+    );
+    prepareSitePageQueue(database);
+    await buildSitePageQueue(database, NOW);
+    database.exec(
+      `UPDATE vacancy_pool_index SET observed_ms = ${NOW}
+        WHERE CAST(substr(id, 2) AS INTEGER) < 300`,
+    );
+    database.exec(`UPDATE vacancy_pool_index SET expired = 1 WHERE id = 'v300'`);
+    const probe = vi.fn(async () => ({ status: 200 }));
+    const deps = { database, probe, markSeen: vi.fn(), retire: vi.fn(), now: () => NOW };
+    const report = await runSitePageCheck({ ...deps, queue: { builtMs: NOW } }, 300);
+    expect(report).toMatchObject({ asked: 300 });
+    const removed = database.prepare(`SELECT verdict FROM site_page_check WHERE id = 'v300'`).get();
+    expect(removed).toMatchObject({ verdict: 'removed' });
   });
 
   it('хост на паузе пропускается при наборе, непубличный адрес записан как «не ответила»', async () => {

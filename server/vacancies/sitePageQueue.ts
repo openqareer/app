@@ -6,11 +6,11 @@ import { SELECTION_LIVENESS_TABLE } from './selectionLiveness';
  * поэтому очередь раз в сутки собирается порциями по индексу источников с уступкой цикла, а такт
  * берёт из неё готовое. В ней же ответы по каждой вакансии.
  *
- * Классы: 0 — старше 30 дней и не виденные 30 дней; 1 — осиротевшие в подборках людей;
- * 2 — прочие осиротевшие; 3 — остальные невиденные.
+ * Классы: 0 — старше 30 дней и не виденные 30 дней; 1 — без записи в `vacancy_pool`;
+ * 2 — осиротевшие в подборках людей; 3 — прочие осиротевшие; 4 — остальные невиденные.
  *
- * Дорожки набора: 0 — ждут второго или третьего «нет»; 1–4 — неспрошенные классов 0–3;
- * 5 — повторы по давности срока. Иначе повторы старших классов не пускали бы младшие.
+ * Дорожки набора: 0 — ждут второго или третьего «нет»; 1–5 — неспрошенные классов 0–4;
+ * 6 — повторы по давности срока. Иначе повторы старших классов не пускали бы младшие.
  */
 export const HOUR_MS = 3_600_000;
 export const DAY_MS = 24 * HOUR_MS;
@@ -21,8 +21,8 @@ const AGE_MS = 30 * DAY_MS;
 const UNASKED_SHIFT_MS = 1e13;
 const BUILD_CHUNK = 100;
 export const AWAITING_LANE = 0;
-export const REPEAT_LANE = 5;
-const LANES = [AWAITING_LANE, 1, 2, 3, 4, REPEAT_LANE] as const;
+export const REPEAT_LANE = 6;
+const LANES = [AWAITING_LANE, 1, 2, 3, 4, 5, REPEAT_LANE] as const;
 
 const TABLE = `
 CREATE TABLE IF NOT EXISTS site_page_check (
@@ -48,8 +48,9 @@ CREATE INDEX IF NOT EXISTS site_page_check_host ON site_page_check (host, verdic
 
 const SLICE = `
 SELECT rowid AS rowId, id, source_id AS sourceId, url,
-       published_ms AS publishedMs, observed_ms AS observedMs
-  FROM vacancy_pool_index INDEXED BY vacancy_pool_index_source
+       published_ms AS publishedMs, observed_ms AS observedMs,
+       EXISTS (SELECT 1 FROM vacancy_pool p WHERE p.id = i.id) AS stored
+  FROM vacancy_pool_index i INDEXED BY vacancy_pool_index_source
  WHERE expired = 0 AND (source_id, observed_ms, rowid) > (?, ?, ?)
    AND source_id < 'src-company-site.'
  ORDER BY source_id, observed_ms, rowid
@@ -62,11 +63,17 @@ ON CONFLICT (id) DO UPDATE SET class = excluded.class, lane = excluded.lane, due
  WHERE site_page_check.verdict = ''
    AND (site_page_check.class <> excluded.class OR site_page_check.due_ms <> excluded.due_ms)`;
 
-/** Снятую, а в базе снова открытую вакансию спрашиваем заново. */
+/** Повтор открытой и той, что источник снова видит. */
+export const SEEN_AGAIN_MS = 3 * DAY_MS;
+/** Столько строк очереди такт просматривает в поиске живых ссылок. */
+const SCAN_LIMIT = 5_000;
+const TAKE_BATCH = 500;
+
+/** Снятую или пропавшую, а в базе снова открытую вакансию спрашиваем заново. */
 const REOPEN = `
 UPDATE site_page_check SET verdict = '', reason = NULL, asked_ms = 0, gone_ms = NULL, noes = 0,
        held = 0, bare = 0, lane = class + 1, due_ms = ?
- WHERE id = ? AND verdict = 'gone'`;
+ WHERE id = ? AND due_ms >= ${NEVER_MS}`;
 
 interface PoolRow {
   readonly rowId: number;
@@ -75,6 +82,7 @@ interface PoolRow {
   readonly url: string;
   readonly publishedMs: number;
   readonly observedMs: number;
+  readonly stored: number;
 }
 
 export interface QueuedLink {
@@ -104,8 +112,9 @@ export function inTransaction<T>(database: DatabaseSync, write: () => T): T {
 
 function classOf(row: PoolRow, nowMs: number, orphan: boolean, selected: boolean): number {
   if (row.publishedMs < nowMs - AGE_MS && row.observedMs < nowMs - AGE_MS) return 0;
-  if (!orphan) return 3;
-  return selected ? 1 : 2;
+  if (row.stored === 0) return 1;
+  if (!orphan) return 4;
+  return selected ? 2 : 3;
 }
 
 interface BuildContext {
@@ -166,41 +175,64 @@ export async function buildSitePageQueue(
   return { complete: false, maxStepMs: Math.round(maxStepMs) };
 }
 
-/** Строка очереди перечитывается перед запросом: чтение или уборка могли её опередить. */
+/**
+ * Строка очереди перечитывается перед запросом: чтение или уборка могли её опередить. Снятая или
+ * пропавшая остаётся в очереди без срока, виденная снова уходит на срок повтора.
+ */
 function stillDue(database: DatabaseSync, ids: readonly string[], nowMs: number): QueuedLink[] {
   const pool = database.prepare(
-    `SELECT source_id AS sourceId, url FROM vacancy_pool_index
-      WHERE id = ? AND expired = 0 AND observed_ms < ?`,
+    `SELECT source_id AS sourceId, url, expired, observed_ms AS observedMs
+       FROM vacancy_pool_index WHERE id = ?`,
   );
-  const forget = database.prepare(`DELETE FROM site_page_check WHERE id = ? AND verdict = ''`);
+  const removed = database.prepare(
+    `UPDATE site_page_check SET due_ms = ${NEVER_MS},
+       verdict = CASE verdict WHEN '' THEN 'removed' ELSE verdict END WHERE id = ?`,
+  );
   const later = database.prepare('UPDATE site_page_check SET due_ms = ? WHERE id = ?');
-  return ids.flatMap((id) => {
-    const row = pool.get(id, nowMs - DAY_MS) as { sourceId: string; url: string } | undefined;
-    if (row) return [{ id, sourceId: row.sourceId, url: row.url }];
-    if (forget.run(id).changes === 0) later.run(nowMs + DAY_MS, id);
-    return [];
-  });
+  return inTransaction(database, () =>
+    ids.flatMap((id) => {
+      const row = pool.get(id) as
+        { sourceId: string; url: string; expired: number; observedMs: number } | undefined;
+      if (!row || row.expired === 1) removed.run(id);
+      else if (row.observedMs >= nowMs - DAY_MS) later.run(nowMs + SEEN_AGAIN_MS, id);
+      else return [{ id, sourceId: row.sourceId, url: row.url }];
+      return [];
+    }),
+  );
 }
 
-/** Следующие ссылки по порядку дорожек; хосты на паузе пропускаются при наборе. */
-export function takeDueLinks(
+/**
+ * Следующие ссылки по порядку дорожек; хосты на паузе пропускаются при наборе. Отсеянные строки
+ * уходят из начала дорожки, поэтому она читается дальше, пока не наберутся живые.
+ */
+export async function takeDueLinks(
   database: DatabaseSync,
   nowMs: number,
   limit: number,
   pausedHosts: readonly string[],
-): QueuedLink[] {
+): Promise<QueuedLink[]> {
   const due = database.prepare(
     `SELECT id FROM site_page_check INDEXED BY site_page_check_due
       WHERE lane = ? AND due_ms <= ? AND host NOT IN (SELECT value FROM json_each(?))
-      ORDER BY due_ms LIMIT ?`,
+      ORDER BY due_ms LIMIT ? OFFSET ?`,
   );
+  const paused = JSON.stringify(pausedHosts);
   let links: QueuedLink[] = [];
+  let scanned = 0;
   for (const lane of LANES) {
-    if (links.length >= limit) break;
-    const ids = due
-      .all(lane, nowMs, JSON.stringify(pausedHosts), limit - links.length)
-      .map((row) => (row as { id: string }).id);
-    links = [...links, ...stillDue(database, ids, nowMs)];
+    let taken = 0;
+    while (links.length < limit && scanned < SCAN_LIMIT) {
+      const want = Math.min(TAKE_BATCH, limit - links.length);
+      // Взятые из этой дорожки стоят в её начале: их пропускает OFFSET.
+      const rows = due.all(lane, nowMs, paused, want, taken) as { id: string }[];
+      if (rows.length === 0) break;
+      const ids = rows.map((row) => row.id);
+      const live = stillDue(database, ids, nowMs);
+      links = [...links, ...live];
+      taken += live.length;
+      scanned += rows.length;
+      await new Promise((done) => setImmediate(done));
+    }
   }
   return links;
 }
