@@ -1,3 +1,4 @@
+import type { ResumeTemplate } from '../../../../../shared/resumeBuilder/model';
 import type {
   ResumeEditDecision,
   ResumeEditsState,
@@ -25,4 +26,20 @@ export async function decideResumeEdit(
     body: JSON.stringify(decision),
   });
   return readDataObject<ResumeEditsState>(response);
+}
+
+let saving: Promise<unknown> = Promise.resolve();
+
+/** Шаблоны сохраняются по очереди: останется последний выбранный (B975). */
+export function saveResumeTemplate(vacancyId: string, template: ResumeTemplate): Promise<void> {
+  const saved = saving.then(async () => {
+    await decideResumeEdit(vacancyId, { action: 'template', template });
+  });
+  saving = saved.catch(() => undefined);
+  return saved;
+}
+
+/** Файл отклика просят после того, как выбор шаблона дошёл до сервера. */
+export async function templateSaved(): Promise<void> {
+  await saving;
 }

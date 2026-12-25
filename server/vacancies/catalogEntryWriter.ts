@@ -9,6 +9,7 @@ import {
 } from '../data/catalogEntryFacets';
 import { CATALOG_FIRST_SEEN_TABLE } from '../data/catalogFirstSeen';
 import { catalogEntryRowOfCluster } from './vacancyCatalogProjection';
+import { isCodeOfOneSource } from '../companyDirectory/boardNameCode';
 
 /**
  * Запись строки каталога по кластеру: одна для пула и для шага разбиения
@@ -20,6 +21,7 @@ export interface CatalogProjectionStatements {
   readonly remove: { run(...values: SQLInputValue[]): unknown };
   /** B752: адрес остался за вакансией, уехавшей к другому кластеру. */
   readonly addressGivenAway: { get(...values: SQLInputValue[]): unknown };
+  readonly publishedPath: { get(...values: SQLInputValue[]): unknown };
 }
 
 function prepareAddressGivenAway(db: DatabaseSync) {
@@ -158,7 +160,23 @@ export function prepareCatalogProjectionStatements(db: DatabaseSync): CatalogPro
     ),
     remove: tracked.remove,
     addressGivenAway: prepareAddressGivenAway(db),
+    publishedPath: db.prepare('SELECT path FROM catalog_entries WHERE cluster_id = ?'),
   };
+}
+
+/**
+ * B969: a card published while the board number stood for the employer's name keeps that address
+ * when the real name arrives.
+ */
+function keptAddress(
+  published: string | undefined,
+  next: string,
+  sources: VacancyCluster['sources'],
+): string {
+  if (!published) return next;
+  const company = /-at-(.+)-[0-9a-z]+$/.exec(published)?.[1];
+  const ids = (sources ?? []).map((source) => source.sourceId ?? '');
+  return company && isCodeOfOneSource(company, ids) ? published : next;
 }
 
 export function writeCatalogEntry(
@@ -167,7 +185,9 @@ export function writeCatalogEntry(
   // Пул считает строку до блокировки записи (B702) и передаёт готовой.
   entry = catalogEntryRowOfCluster(cluster),
 ): void {
-  if (!entry || statements.addressGivenAway.get(entry.key, entry.path, cluster.id)) {
+  const published = statements.publishedPath.get(cluster.id) as { path: string } | undefined;
+  const path = entry ? keptAddress(published?.path, entry.path, cluster.sources) : '';
+  if (!entry || statements.addressGivenAway.get(entry.key, path, cluster.id)) {
     // An unaddressable role is intentionally absent from the public catalog,
     // but still marked as inspected so it cannot hold the backfill open.
     statements.remove.run(cluster.id);
@@ -179,7 +199,7 @@ export function writeCatalogEntry(
   statements.upsert.run(
     entry.clusterId,
     entry.key,
-    entry.path,
+    path,
     entry.title,
     entry.company,
     entry.location ?? null,

@@ -1,10 +1,8 @@
 import type { ApprovedVacancyLetterResult } from '../../../vacancies/vacancyLetterApi';
-import { loadLetterResumePreview } from '../../../vacancies/vacancyLetterResumePreview';
 import { getResumeStudio } from '../../../resume/resumeApi';
 import type { ResumeDocument } from '../../../resume/resumeTypes';
 import { apiFetch, throwApiError } from '../../../coach/apiClient';
-import { exportResumeFile } from '../../../site/resumeBuilder/resumeBuilderApi';
-import { sheetFromDocument } from '../model/resumeSheet';
+import { approvedResumeFile } from '../model/approvedResumeFileApi';
 import { splitName } from '../../../../../shared/candidateName';
 import type { IdentityFacts } from './atsIdentity';
 import type { AtsFile } from './atsFormTypes';
@@ -78,11 +76,9 @@ async function uploadedFile(documentId: string, name: string): Promise<AtsFile |
   return { name: resumeFileName(name, extension), type, base64: base64Of(bytes) };
 }
 
-async function builtFile(document: ResumeDocument): Promise<AtsFile> {
-  const sheet = sheetFromDocument(document);
-  const blob = await exportResumeFile(sheet, 'strict', 'pdf');
-  const bytes = new Uint8Array(await blob.arrayBuffer());
-  return { name: resumeFileName(sheet.fullName, 'pdf'), type: PDF, base64: base64Of(bytes) };
+async function builtFile(documentId: string): Promise<AtsFile> {
+  const { fullName, type, base64 } = await approvedResumeFile(documentId, 'pdf');
+  return { name: resumeFileName(fullName, 'pdf'), type, base64 };
 }
 
 /** Контакты кандидата из его профиля. */
@@ -92,12 +88,10 @@ export async function loadAtsFacts(): Promise<IdentityFacts> {
 
 /** Файл того резюме, которое одобрено с письмом; `null` — файла нет. */
 export async function loadAtsResume(
-  vacancyId: string,
   approved: ApprovedResume | undefined,
   fullName: string,
 ): Promise<AtsFile | null> {
   if (!approved) return null;
   if (approved.kind === 'general') return uploadedFile(approved.documentId, fullName);
-  const { document } = await loadLetterResumePreview(vacancyId, approved);
-  return document ? builtFile(document) : null;
+  return builtFile(approved.documentId);
 }

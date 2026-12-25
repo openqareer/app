@@ -44,6 +44,8 @@ export interface CollectorTarget {
 export interface CollectorIntake extends CollectorQueue {
   drain(target: CollectorTarget, budgetMs?: number): Promise<void>;
   report(): void;
+  /** Возраст старейшего результата в буфере, секунды; пустой — 0, не прочитался — `undefined`. */
+  oldestAgeSec(): number | undefined;
   start(target: CollectorTarget): void;
   stop(): Promise<void>;
   close(): void;
@@ -118,7 +120,7 @@ class Intake implements CollectorIntake {
     const stats = this.guarded(() => this.buffer.stats(), undefined);
     if (!stats || (stats.depth === 0 && this.applied === 0)) return;
     const now = this.now();
-    const oldestAgeSec = Math.round((now - (stats.oldestReadAtMs ?? now)) / 1000);
+    const oldestAgeSec = this.ageSec(stats.oldestReadAtMs);
     const minutes = Math.max(now - this.reportedAt, REPORT_EVERY_MS) / 60_000;
     const line = {
       depth: stats.depth,
@@ -129,6 +131,11 @@ class Intake implements CollectorIntake {
     this.options.log[oldestAgeSec > OLD_RESULT_SEC ? 'warn' : 'info'](line, 'collector-intake');
     this.applied = 0;
     this.reportedAt = now;
+  }
+
+  oldestAgeSec(): number | undefined {
+    const stats = this.guarded(() => this.buffer.stats(), undefined);
+    return stats && this.ageSec(stats.oldestReadAtMs);
   }
 
   start(target: CollectorTarget): void {
@@ -185,6 +192,10 @@ class Intake implements CollectorIntake {
       if (last !== 'failed') return last === 'spent';
     }
     return false;
+  }
+
+  private ageSec(readAtMs: number | undefined): number {
+    return readAtMs === undefined ? 0 : Math.round((this.now() - readAtMs) / 1000);
   }
 
   private reportIfDue(): void {

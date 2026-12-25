@@ -15,7 +15,8 @@ import { closeManualApply } from './data/manualApplyApi';
 import type { QuestionnaireState } from './FormStep';
 import type { ApplyStep } from './model/applyModel';
 import { answerOf, readiness } from './model/formModel';
-import { sheetFromDocument } from './model/resumeSheet';
+import { downloadApprovedResume, downloadUnapprovedResume } from './model/approvedResumeFileApi';
+import type { ExportFormat } from '../../site/resumeBuilder/resumeBuilderStorage';
 import { DownloadMenu } from './ResumeBar';
 import { CopyItem } from './SendStep';
 import type { ManualApplyFlow } from './useManualApply';
@@ -42,7 +43,7 @@ export interface ManualSendStepProps {
 }
 
 /** Резюме под вакансию файлом: PDF и DOCX. */
-function ResumeItem({
+export function ResumeItem({
   vacancyId,
   resume,
 }: { readonly vacancyId: string } & Pick<ManualSendStepProps, 'resume'>) {
@@ -52,6 +53,10 @@ function ResumeItem({
   );
   const { state, reload } = useAsync(load, t('Резюме не собралось.'));
   const document = state.data?.document;
+  const download = async (format: ExportFormat) => {
+    if (resume) return downloadApprovedResume(resume.documentId, format);
+    if (document) await downloadUnapprovedResume(vacancyId, document, format);
+  };
   if (state.status === 'error') {
     return (
       <li className="cb-item">
@@ -74,7 +79,7 @@ function ResumeItem({
         <p className="cb-l">{t('Резюме')}</p>
         <p className="cb-t">{document ? t('PDF или DOCX') : t('Готовим резюме…')}</p>
       </div>
-      {document ? <DownloadMenu resume={sheetFromDocument(document)} template="strict" /> : null}
+      {document ? <DownloadMenu onDownload={download} /> : null}
     </li>
   );
 }
