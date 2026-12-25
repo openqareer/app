@@ -7108,6 +7108,10 @@ msgid "Франция"
 msgstr "França"
 
 #. js-lingui-explicit-id
+msgid "Цифры по вакансиям этой страны сейчас считаются."
+msgstr "Os números das vagas deste país estão sendo calculados."
+
+#. js-lingui-explicit-id
 msgid "Частые вопросы о зарплате в Великобритании"
 msgstr "Perguntas frequentes sobre salários no Reino Unido"
 

@@ -1774,6 +1774,7 @@
 "Типичная вилка в вакансиях США по профессии {role}: от {lower} до {upper} в год, {basis}. Выборка: {sample} с вилкой, {date}.":["Fourchette habituelle dans les offres aux États-Unis pour ",["role"]," : de ",["lower"]," à ",["upper"]," par an, ",["basis"],". Échantillon : ",["sample"]," avec fourchette, ",["date"],"."],\
 "Уровень не указан":["Niveau non communiqué"],\
 "Франция":["France"],\
+"Цифры по вакансиям этой страны сейчас считаются.":["Les chiffres des offres de ce pays sont en cours de calcul."],\
 "Частые вопросы о зарплате в Великобритании":["Questions fréquentes sur les salaires au Royaume-Uni"],\
 "Частые вопросы о зарплате в Германии":["Questions fréquentes sur les salaires en Allemagne"],\
 "Частые вопросы о зарплате в Испании":["Questions fréquentes sur les salaires en Espagne"],\

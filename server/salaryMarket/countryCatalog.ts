@@ -4,9 +4,14 @@ import { FOREIGN_SALARY_CITIES, FOREIGN_SALARY_MARKETS } from '../../shared/fore
 import { parseSalaryLabel } from '../vacancies/catalogSalaryStats';
 import { countryPoolPay } from './countryPoolPay';
 
-/** Коды всех стран, для которых считается выборка. */
+/** Страны русских страниц и Германии с США: счёт раз в полчаса. */
 export function countryCatalogCodes(): readonly string[] {
-  return [...Object.keys(SALARY_COUNTRY_CITIES), ...Object.keys(FOREIGN_SALARY_CITIES)];
+  return Object.keys(SALARY_COUNTRY_CITIES);
+}
+
+/** B921: GB, ES, FR — только для страниц на других языках, отдельный редкий расчёт. */
+export function foreignCatalogCodes(): readonly string[] {
+  return Object.keys(FOREIGN_SALARY_CITIES);
 }
 
 function citySlugs(code: string): readonly string[] {

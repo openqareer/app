@@ -33,6 +33,7 @@ import { localizedInterviewProfessions } from '../interviewBank/localized';
 import { languageTranslator } from '../i18n/requestLanguage';
 import { cachedCountryCatalog } from '../salaryMarket/countryCatalogCache';
 import { cachedUsRoles } from '../salaryMarket/countryRoles';
+import { foreignCatalogCodes } from '../salaryMarket/countryCatalog';
 import { escapeHtml } from '../vacancies/catalogHtml';
 import { fitDescription } from './salaryMarketRoutes';
 
@@ -41,6 +42,8 @@ export const salaryTemplateFile = (code: SalaryLanguage): string => `salary-temp
 
 export interface LocalizedSalaryOptions {
   readonly staticRoot: string;
+  /** `false` убирает страницы GB, ES, FR: временный переход на соседний раздел. */
+  readonly foreignSalary?: boolean;
 }
 
 interface SalaryDocument {
@@ -114,8 +117,8 @@ function notReady(reply: FastifyReply): FastifyReply {
 }
 
 function countryDocument(template: string, market: ForeignSalaryMarket): string | undefined {
+  // До первого расчёта страница открывается без цифр.
   const catalog = cachedCountryCatalog(market.code);
-  if (!catalog) return undefined;
   const view = foreignCountryView(market, catalog);
   return renderLocalizedSalaryDocument(template, {
     title: view.texts.heading,
@@ -132,10 +135,13 @@ function countryDocument(template: string, market: ForeignSalaryMarket): string 
 const marketPath = (market: ForeignSalaryMarket): string =>
   market.language === 'en' ? `/salaries/${market.slug}` : '/salaries';
 
-function hubDocument(template: string): string | undefined {
+function hubDocument(
+  template: string,
+  shown: (market: ForeignSalaryMarket) => boolean,
+): string | undefined {
   const roles = cachedUsRoles();
   if (!roles) return undefined;
-  const view = foreignHubView('en', cachedCountryCatalog, roles);
+  const view = foreignHubView('en', cachedCountryCatalog, roles, shown);
   return renderLocalizedSalaryDocument(template, {
     title: view.heading,
     description: view.intro,
@@ -170,6 +176,8 @@ export function registerLocalizedSalaryRoutes(
   app: FastifyInstance,
   options: LocalizedSalaryOptions,
 ): void {
+  const shown = (market: ForeignSalaryMarket): boolean =>
+    options.foreignSalary !== false || !foreignCatalogCodes().includes(market.code);
   const read = (file: string): string | undefined => {
     const path = join(options.staticRoot, file);
     return existsSync(path) ? readFileSync(path, 'utf8') : undefined;
@@ -191,15 +199,20 @@ export function registerLocalizedSalaryRoutes(
     };
     if (code !== 'en') {
       const market = marketsOfLanguage(code)[0]!;
-      app.get(root, (_request, reply) => send(reply, (file) => countryDocument(file, market)));
+      app.get(root, (_request, reply) =>
+        shown(market)
+          ? send(reply, (file) => countryDocument(file, market))
+          : reply.redirect(localizedPath('/', code), 302),
+      );
       continue;
     }
-    app.get(root, (_request, reply) => send(reply, hubDocument));
+    app.get(root, (_request, reply) => send(reply, (file) => hubDocument(file, shown)));
     app.get<{ Params: { page: string } }>(`${root}/:page`, (request, reply) => {
       const slug = request.params.page;
       const market = FOREIGN_SALARY_MARKETS.find(
         (item) => item.language === 'en' && item.slug === slug,
       );
+      if (market && !shown(market)) return reply.redirect(root, 302);
       return send(reply, (file) =>
         market ? countryDocument(file, market) : roleDocument(file, slug),
       );

@@ -15,6 +15,7 @@ import { setCatalogSources, type CatalogSourceCount } from '../vacancies/catalog
 import { setPublicSalaryCache, type PublicSnapshot } from '../salaryMarket/publicSalaryCache';
 import { setCountryCatalog } from '../salaryMarket/countryCatalogCache';
 import { runWebRefresh, type RunWebRefreshOptions } from '../webRefresh/runWebRefresh';
+import type { WebRefreshJob } from '../webRefresh/refreshParts';
 
 interface StatsLog {
   info(details: Record<string, unknown>, message: string): void;
@@ -215,20 +216,30 @@ export function scheduleSalaryMarketRefresh(
   return () => clearInterval(every);
 }
 
-/** Web server: каталог стран для `/salaries/:country` — в память раз в полчаса, чтение в потоке. */
+/** B921: вилки GB, ES, FR меняются медленно, отдельный расчёт раз в 6 часов. */
+const FOREIGN_COUNTRY_REFRESH_INTERVAL_MS = 6 * 60 * 60_000;
+
+export interface CountryRefreshOptions extends RunWebRefreshOptions {
+  /** `false` выключает расчёт GB, ES, FR. */
+  readonly foreign?: boolean;
+}
+
+/**
+ * Web server: каталог стран для `/salaries/:country` — в память, чтение в потоке. Расчёты идут
+ * по одному: оба читают те же таблицы. Ошибка оставляет в памяти прежние цифры.
+ */
 export function scheduleCountryCatalogRefresh(
   databasePath: string,
   log: StatsLog,
-  options: RunWebRefreshOptions = {},
+  options: CountryRefreshOptions = {},
 ): () => void {
-  let running = false;
+  const pending = new Set<WebRefreshJob>();
+  let queue = Promise.resolve();
   const failed = (error: unknown) => log.error(failure(error), 'country-catalog-refresh-failed');
-  const read = async () => {
-    if (running) return;
-    running = true;
+  const read = async (job: WebRefreshJob) => {
     try {
       await runWebRefresh(
-        { path: databasePath, job: 'countries', sitemapSeen: null },
+        { path: databasePath, job, sitemapSeen: null },
         (part) => {
           if (part.kind === 'country-catalog') setCountryCatalog(part.code, part.catalog);
         },
@@ -237,12 +248,30 @@ export function scheduleCountryCatalogRefresh(
     } catch (error: unknown) {
       failed(error);
     } finally {
-      running = false;
+      pending.delete(job);
     }
   };
-  const refresh = labelledTimer('web:country-refresh', read, failed);
-  refresh();
-  const every = setInterval(refresh, COUNTRY_REFRESH_INTERVAL_MS);
-  every.unref();
-  return () => clearInterval(every);
+  const every = (job: WebRefreshJob, label: string, intervalMs: number) => {
+    const enqueue = async () => {
+      if (pending.has(job)) return;
+      pending.add(job);
+      queue = queue.then(() => read(job));
+      await queue;
+    };
+    const refresh = labelledTimer(label, enqueue, failed);
+    refresh();
+    const timer = setInterval(refresh, intervalMs);
+    timer.unref();
+    return timer;
+  };
+  const timers = [every('countries', 'web:country-refresh', COUNTRY_REFRESH_INTERVAL_MS)];
+  if (options.foreign !== false)
+    timers.push(
+      every(
+        'foreign-countries',
+        'web:foreign-country-refresh',
+        FOREIGN_COUNTRY_REFRESH_INTERVAL_MS,
+      ),
+    );
+  return () => timers.forEach(clearInterval);
 }

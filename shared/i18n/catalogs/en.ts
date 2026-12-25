@@ -1774,6 +1774,7 @@
 "Типичная вилка в вакансиях США по профессии {role}: от {lower} до {upper} в год, {basis}. Выборка: {sample} с вилкой, {date}.":["Typical pay range in US job postings for ",["role"],": ",["lower"]," to ",["upper"]," a year, ",["basis"],". Sample: ",["sample"]," with a pay range, ",["date"],"."],\
 "Уровень не указан":["Level not listed"],\
 "Франция":["France"],\
+"Цифры по вакансиям этой страны сейчас считаются.":["Figures for job postings in this country are being calculated."],\
 "Частые вопросы о зарплате в Великобритании":["Common questions about salaries in the UK"],\
 "Частые вопросы о зарплате в Германии":["Common questions about salaries in Germany"],\
 "Частые вопросы о зарплате в Испании":["Common questions about salaries in Spain"],\

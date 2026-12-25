@@ -5,6 +5,7 @@
  * готовые части — маленькими сообщениями.
  */
 import { DatabaseSync } from 'node:sqlite';
+import { setTimeout } from 'node:timers/promises';
 import { applySqliteBusyTimeout } from '../data/sqliteBusyTimeout';
 import { readLandingFeeds } from '../landing/landingFeedRead';
 import { readLandingStats } from '../landing/landingStatsJob';
@@ -17,7 +18,11 @@ import type { ListingIndexHistory } from '../seo/catalogIndexing';
 import type { SitemapFile } from '../seo/sitemapXml';
 import { readSalaryMarketIndex } from '../salaryMarket/salaryMarketSnapshot';
 import type { CountryCatalog } from '../../shared/salaryCountryCities';
-import { countryCatalogCodes, countryCatalogFrom } from '../salaryMarket/countryCatalog';
+import {
+  countryCatalogCodes,
+  countryCatalogFrom,
+  foreignCatalogCodes,
+} from '../salaryMarket/countryCatalog';
 import { readUsRoles, type CountryRole } from '../salaryMarket/countryRoles';
 import { readPublicSalarySnapshots } from '../salaryMarket/publicSalaryCache';
 import type {
@@ -28,14 +33,17 @@ import { readCatalogSources, type CatalogSourceCount } from '../vacancies/catalo
 
 /** Строк в одном сообщении: разбор такого куска в главном потоке — единицы миллисекунд. */
 export const PART_ROWS = 2_000;
+const FOREIGN_COUNTRY_PAUSE_MS = 5_000;
 
-export type WebRefreshJob = 'landing' | 'sitemap' | 'salary' | 'countries';
+export type WebRefreshJob = 'landing' | 'sitemap' | 'salary' | 'countries' | 'foreign-countries';
 
 export interface WebRefreshInput {
   readonly path: string;
   readonly job: WebRefreshJob;
   /** Подпись сборки карт сайта, уже лежащей в памяти веба. */
   readonly sitemapSeen: string | null;
+  /** B921: пауза между странами редкого расчёта. */
+  readonly pauseMs?: number;
 }
 
 export type WebRefreshPart =
@@ -102,6 +110,18 @@ function* countryParts(database: DatabaseSync): Generator<WebRefreshPart> {
   }
 }
 
+/** B921: GB, ES, FR по очереди с паузой, чтобы не держать диск одним куском. */
+async function* foreignCountryParts(
+  database: DatabaseSync,
+  pauseMs: number,
+): AsyncGenerator<WebRefreshPart> {
+  for (const [index, code] of foreignCatalogCodes().entries()) {
+    if (index > 0) await setTimeout(pauseMs);
+    const catalog = countryCatalogFrom(database, code);
+    if (catalog) yield { kind: 'country-catalog', code, catalog };
+  }
+}
+
 /** Читает на своём соединении readOnly и отдаёт части по одной; соединение закрывается в конце. */
 export async function* readWebRefresh(input: WebRefreshInput): AsyncGenerator<WebRefreshPart> {
   const database = new DatabaseSync(input.path, { readOnly: true });
@@ -110,6 +130,8 @@ export async function* readWebRefresh(input: WebRefreshInput): AsyncGenerator<We
     if (input.job === 'landing') yield* landingParts(database);
     else if (input.job === 'salary') yield* salaryParts(database);
     else if (input.job === 'countries') yield* countryParts(database);
+    else if (input.job === 'foreign-countries')
+      yield* foreignCountryParts(database, input.pauseMs ?? FOREIGN_COUNTRY_PAUSE_MS);
     else yield* sitemapParts(database, input.sitemapSeen);
   } finally {
     database.close();

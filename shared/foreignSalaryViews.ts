@@ -186,9 +186,11 @@ export function foreignCountryView(
   const pay = payOf(market, catalog, cityNames);
   const answer =
     pay?.answer ??
-    t('Вакансий с вилкой «от — до» пока меньше {minimum}, поэтому медиану не публикуем.', {
-      minimum: MIN_COUNTRY_POOL_SAMPLE,
-    });
+    (catalog
+      ? t('Вакансий с вилкой «от — до» пока меньше {minimum}, поэтому медиану не публикуем.', {
+          minimum: MIN_COUNTRY_POOL_SAMPLE,
+        })
+      : t('Цифры по вакансиям этой страны сейчас считаются.'));
   const top = cities
     .slice(0, 3)
     .map((city) => `${city.label}: ${city.countText}`)
@@ -370,16 +372,19 @@ export function foreignHubView(
   language: SalaryLanguage,
   catalogOf: (code: string) => CountryCatalog | undefined,
   roles: readonly CountryRole[],
+  shown: (market: ForeignSalaryMarket) => boolean = () => true,
 ): ForeignHubView {
-  const countries = marketsOfLanguage(language).map((market) => {
-    const view = foreignCountryView(market, catalogOf(market.code));
-    return {
-      href: localizedPath(`/salaries/${market.slug}`, language),
-      label: view.name,
-      pay: view.pay ? `${view.pay.median} ${view.pay.per}` : '',
-      sample: view.pay ? vacancyCount(view.pay.sampleSize) : '',
-    };
-  });
+  const countries = marketsOfLanguage(language)
+    .filter(shown)
+    .map((market) => {
+      const view = foreignCountryView(market, catalogOf(market.code));
+      return {
+        href: localizedPath(`/salaries/${market.slug}`, language),
+        label: view.name,
+        pay: view.pay ? `${view.pay.median} ${view.pay.per}` : '',
+        sample: view.pay ? vacancyCount(view.pay.sampleSize) : '',
+      };
+    });
   return {
     heading: t('Зарплаты по профессиям и странам'),
     intro: t('Вилки из открытых вакансий: у каждой цифры есть выборка, валюта и дата.'),

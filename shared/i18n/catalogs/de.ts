@@ -1774,6 +1774,7 @@
 "Типичная вилка в вакансиях США по профессии {role}: от {lower} до {upper} в год, {basis}. Выборка: {sample} с вилкой, {date}.":["Typische Gehaltsspanne in US-Stellenanzeigen für ",["role"],": ",["lower"]," bis ",["upper"]," pro Jahr, ",["basis"],". Stichprobe: ",["sample"]," mit Gehaltsspanne, ",["date"],"."],\
 "Уровень не указан":["Level nicht angegeben"],\
 "Франция":["Frankreich"],\
+"Цифры по вакансиям этой страны сейчас считаются.":["Die Zahlen zu den Stellenanzeigen in diesem Land werden gerade berechnet."],\
 "Частые вопросы о зарплате в Великобритании":["Häufige Fragen zum Gehalt in Großbritannien"],\
 "Частые вопросы о зарплате в Германии":["Häufige Fragen zum Gehalt in Deutschland"],\
 "Частые вопросы о зарплате в Испании":["Häufige Fragen zum Gehalt in Spanien"],\
