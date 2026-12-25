@@ -880,7 +880,6 @@
 "Для автоматической отправки нужно отдельное согласие.":["L’envoi automatique nécessite un consentement distinct."],\
 "Для включения нужны три согласия из окна.":["Pour activer cette option, donnez les trois consentements."],\
 "Для отправки нужно действующее согласие.":["L’envoi nécessite votre consentement actuel."],\
-"Для этой записи действие недоступно.":["Cette action n’est pas disponible pour cet élément."],\
 "Запись очереди уже изменилась.":["Cet élément de la file a déjà changé."],\
 "Не удалось обновить очередь. Попробуйте позже.":["Impossible de mettre à jour la file. Réessayez plus tard."],\
 "Неизвестное согласие.":["Consentement inconnu."],\
@@ -897,7 +896,6 @@
 "Проверьте фильтр очереди.":["Vérifiez le filtre de la file."],\
 "Публикацию в LinkedIn подтверждает и запускает кандидат (PRB-003).":["Vous confirmez et lancez vous-même la publication sur LinkedIn."],\
 "Сначала включите режим и сохраните согласия.":["Activez d’abord le mode et enregistrez vos consentements."],\
-"Сначала подготовьте письмо.":["Préparez d’abord la lettre."],\
 "Сузьте фильтр очереди до 500 записей.":["Réduisez le filtre de la file à 500 éléments."],\
 "Укажите название компании.":["Saisissez le nom de l’entreprise."],\
 "Это письмо уже нельзя изменить из очереди.":["Cette lettre ne peut plus être modifiée dans la file."],\
@@ -1193,6 +1191,9 @@
 "Правки не найдены.":["Modifications introuvables."],\
 "Проверьте текст правок.":["Vérifiez le texte des modifications."],\
 "Эти правки уже изменились. Обновите беседу.":["Ces modifications ont déjà changé. Actualisez la conversation."],\
+"Для этой записи действие недоступно.":["Cette action n’est pas disponible pour cet élément."],\
+"Сначала одобрите резюме":["Validez d’abord le CV"],\
+"Сначала подготовьте письмо.":["Préparez d’abord la lettre."],\
 "Слишком много запросов. Повторите действие позже.":["Trop de requêtes. Réessayez plus tard."],\
 "Слишком много запросов. Повторите действие через {minutes, plural, one {# минуту} few {# минуты} many {# минут} other {# минут}}.":["Trop de requêtes. Réessayez dans ",["minutes","plural",{"one":["#"," minute"],"other":["#"," minutes"]}],"."],\
 "Вакансия не найдена в серверном пуле.":["Offre introuvable dans le pool du serveur."],\
@@ -2099,6 +2100,10 @@
 "Обновления":["Mises à jour"],\
 "Обновлять автоматически":["Mettre à jour automatiquement"],\
 "Работа приложения":["Comportement de l’application"],\
+"Не сейчас":["Pas maintenant"],\
+"Поручаю":["Je le lui confie"],\
+"Поручение":["Mandat"],\
+"Само ответит о контактах, опыте и языках. О деньгах, переезде и остальном спросит вас":["Elle répond seule sur les coordonnées, l’expérience et les langues. Pour l’argent, le déménagement et le reste, elle vous demande"],\
 "Подключить hh.ru":["Connecter hh.ru"],\
 "hh.ru не открывается из вашей сети. Смените сеть или загрузите PDF-резюме.":["hh.ru ne s’ouvre pas depuis votre réseau. Changez de réseau ou importez votre CV en PDF."],\
 "Войдите в hh.ru в отдельном окне. Веб-версия не может прочитать страницу и не обновит резюме.":["Connectez-vous à hh.ru dans une fenêtre séparée. La version web ne peut pas lire cette page, donc votre CV ne sera pas mis à jour."],\
@@ -2494,13 +2499,18 @@
 "Открыть: отклик":["Ouvrir la candidature"],\
 "Резюме не собралось.":["Impossible de créer le CV."],\
 "У этого отклика нет вакансии из подбора: письмо собрать не из чего":["Cette candidature n’est liée à aucune offre, il n’y a donc rien à partir de quoi rédiger une lettre"],\
-"<b>{answered} из {total}</b> готовы":["<b>",["answered"]," sur ",["total"],"</b> prêtes"],\
+"<b>{answered} из {total}</b> {answered, plural, one {готов} few {готовы} many {готово} other {готовы}}":["<b>",["answered"]," sur ",["total"],"</b> ",["answered","plural",{"one":["prête"],"other":["prêtes"]}]],\
 "Анкета":["Questions"],\
 "Анкета отправлена в чат hh.ru":["Réponses envoyées dans le chat hh.ru"],\
 "В чате hh.ru нет анкеты":["Il n’y a pas de questions dans le chat hh.ru"],\
 "Ваш ответ":["Votre réponse"],\
 "Готовность анкеты":["Avancement du questionnaire"],\
 "Загружаем анкету":["Chargement du questionnaire"],\
+"Ответ не отправлен":["Réponse non envoyée"],\
+"Ответ отправлен":["Réponse envoyée"],\
+"Ответ работодателю":["Réponse à l’employeur"],\
+"Ответьте работодателю":["Répondez à l’employeur"],\
+"Отправить":["Envoyer"],\
 "Отправить анкету":["Envoyer les réponses"],\
 "Отправка":["Envoi"],\
 "отправляется":["envoi en cours"],\
@@ -2511,6 +2521,7 @@
 "Найти вариант: {text}":["Trouver une option : ",["text"]],\
 "Ничего не нашлось":["Aucun résultat"],\
 "{host} не принял ответ":[["host"]," n’a pas accepté cette réponse"],\
+"<b>{answered} из {total}</b> готовы":["<b>",["answered"]," sur ",["total"],"</b> prêtes"],\
 "Анкета на сайте ↗":["Questionnaire sur le site ↗"],\
 "Анкета отмечена как отправленная":["Questionnaire marqué comme envoyé"],\
 "Анкета отправлена":["Questionnaire envoyé"],\
@@ -2657,9 +2668,9 @@
 "Письмо для отклика":["Lettre de candidature"],\
 "Письмо скопировано. {next} и отметьте здесь":["Lettre copiée. ",["next"],", puis marquez-la ici"],\
 "Сначала одобрите письмо":["Validez d’abord la lettre"],\
-"Сначала одобрите резюме":["Validez d’abord le CV"],\
 "Текст скопирован":["Texte copié"],\
 "Я откликнулся":["J’ai postulé"],\
+"Отправлено {date}, {time}":["Envoyée le ",["date"],", ",["time"]],\
 "Вакансия скрыта":["Offre masquée"],\
 "Не удалось вернуть вакансию":["Impossible de rétablir l’offre"],\
 "Не удалось скрыть вакансию":["Impossible de masquer l’offre"],\
@@ -2675,7 +2686,6 @@
 "Переписать с ИИ":["Réécrire avec l’IA"],\
 "Своё пожелание":["Votre propre demande"],\
 "Сделать вариант":["Créer une version"],\
-"Отправить":["Envoyer"],\
 "{host} не подтвердил отклик. Проверьте его на {host}.":[["host"]," n’a pas confirmé votre candidature. Vérifiez-la sur ",["host"],"."],\
 "Не получилось. Повторите.":["Ça n’a pas marché. Réessayez."],\
 "Не ушёл":["Cela n’a pas été envoyé"],\
@@ -3462,7 +3472,6 @@
 "Правки отменены":["Modifications annulées"],\
 "Правки профиля · {count}":["Modifications du profil · ",["count"]],\
 "Исправить: {text}":["Modifier : ",["text"]],\
-"Не сейчас":["Pas maintenant"],\
 "«{statement}» — из беседы {day}, запись вы подтвердили: «Верно».":["« ",["statement"]," » — issue de la conversation du ",["day"]," ; vous avez confirmé l’entrée : « Oui »."],\
 "«{statement}» — из беседы {day}.":["« ",["statement"]," » — issue de la conversation du ",["day"],"."],\
 "«{statement}» — из беседы, запись вы подтвердили: «Верно».":["« ",["statement"]," » — issue de la conversation ; vous avez confirmé l’entrée : « Oui »."],\
@@ -4884,6 +4893,7 @@
 "Вы:":["Vous :"],\
 "Открыть сообщение":["Ouvrir le message"],\
 "Отправить ещё раз":["Renvoyer"],\
+"Отправленные ответы":["Réponses envoyées"],\
 "Переписка":["Messages"],\
 "Переписка не загрузилась.":["Les messages ne se sont pas chargés."],\
 "Подключите площадку этой вакансии, чтобы читать и отвечать здесь.":["Connectez le site de cette offre pour lire et répondre ici."],\

@@ -98,7 +98,12 @@ export function chatView(deps: ChatDeps, who: Signed): ApplicationChatView {
   const chat = deps.chats.get(who.candidateId, who.applicationId);
   withdrawRevoked(deps, who);
   const asked = deps.requests.forApplication(who.candidateId, who.applicationId, new Date());
-  const reply = asked.find((request) => request.kind === 'reply');
+  // B947: не ушедший ответ по поручению не «не отправлено»: вопрос остаётся за кандидатом.
+  const reply = asked.find(
+    (request) =>
+      request.kind === 'reply' &&
+      !(request.state === 'failed' && deps.auto.byRequest(who.candidateId, request.id)),
+  );
   const autoReplies = deps.auto.sent(who.candidateId, who.applicationId);
   return {
     ...(autoReplies.length > 0 ? { autoReplies } : {}),

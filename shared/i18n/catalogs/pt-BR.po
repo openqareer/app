@@ -3532,10 +3532,6 @@ msgid "Для отправки нужно действующее согласи�
 msgstr "O envio precisa do seu consentimento atual."
 
 #. js-lingui-explicit-id
-msgid "Для этой записи действие недоступно."
-msgstr "Esta ação não está disponível para este item."
-
-#. js-lingui-explicit-id
 msgid "Запись очереди уже изменилась."
 msgstr "Este item da fila já mudou."
 
@@ -3598,10 +3594,6 @@ msgstr "Você mesmo confirma e inicia a publicação no LinkedIn."
 #. js-lingui-explicit-id
 msgid "Сначала включите режим и сохраните согласия."
 msgstr "Ative o modo e salve seus consentimentos primeiro."
-
-#. js-lingui-explicit-id
-msgid "Сначала подготовьте письмо."
-msgstr "Prepare a carta primeiro."
 
 #. js-lingui-explicit-id
 msgid "Сузьте фильтр очереди до 500 записей."
@@ -4782,6 +4774,18 @@ msgstr "Verifique o texto das alterações."
 #. js-lingui-explicit-id
 msgid "Эти правки уже изменились. Обновите беседу."
 msgstr "Estas alterações já mudaram. Atualize a conversa."
+
+#. js-lingui-explicit-id
+msgid "Для этой записи действие недоступно."
+msgstr "Esta ação não está disponível para este item."
+
+#. js-lingui-explicit-id
+msgid "Сначала одобрите резюме"
+msgstr "Aprove primeiro o currículo"
+
+#. js-lingui-explicit-id
+msgid "Сначала подготовьте письмо."
+msgstr "Prepare a carta primeiro."
 
 #. js-lingui-explicit-id
 msgid "Слишком много запросов. Повторите действие позже."
@@ -8408,6 +8412,22 @@ msgid "Работа приложения"
 msgstr "Comportamento do app"
 
 #. js-lingui-explicit-id
+msgid "Не сейчас"
+msgstr "Agora não"
+
+#. js-lingui-explicit-id
+msgid "Поручаю"
+msgstr "Autorizo"
+
+#. js-lingui-explicit-id
+msgid "Поручение"
+msgstr "Autorização"
+
+#. js-lingui-explicit-id
+msgid "Само ответит о контактах, опыте и языках. О деньгах, переезде и остальном спросит вас"
+msgstr "Responde sozinho sobre contatos, experiência e idiomas. Sobre dinheiro, mudança e o restante, pergunta a você"
+
+#. js-lingui-explicit-id
 msgid "Подключить hh.ru"
 msgstr "Conectar o hh.ru"
 
@@ -9988,8 +10008,8 @@ msgid "У этого отклика нет вакансии из подбора:
 msgstr "Esta candidatura não está ligada a uma vaga, então não há base para escrever uma carta"
 
 #. js-lingui-explicit-id
-msgid "<b>{answered} из {total}</b> готовы"
-msgstr "<b>{answered} de {total}</b> prontas"
+msgid "<b>{answered} из {total}</b> {answered, plural, one {готов} few {готовы} many {готово} other {готовы}}"
+msgstr "<b>{answered} de {total}</b> {answered, plural, one {pronta} other {prontas}}"
 
 #. js-lingui-explicit-id
 msgid "Анкета"
@@ -10014,6 +10034,26 @@ msgstr "Progresso do formulário"
 #. js-lingui-explicit-id
 msgid "Загружаем анкету"
 msgstr "Carregando o formulário"
+
+#. js-lingui-explicit-id
+msgid "Ответ не отправлен"
+msgstr "Resposta não enviada"
+
+#. js-lingui-explicit-id
+msgid "Ответ отправлен"
+msgstr "Resposta enviada"
+
+#. js-lingui-explicit-id
+msgid "Ответ работодателю"
+msgstr "Resposta à empresa"
+
+#. js-lingui-explicit-id
+msgid "Ответьте работодателю"
+msgstr "Responda à empresa"
+
+#. js-lingui-explicit-id
+msgid "Отправить"
+msgstr "Enviar"
 
 #. js-lingui-explicit-id
 msgid "Отправить анкету"
@@ -10054,6 +10094,10 @@ msgstr "Nada encontrado"
 #. js-lingui-explicit-id
 msgid "{host} не принял ответ"
 msgstr "{host} não aceitou esta resposta"
+
+#. js-lingui-explicit-id
+msgid "<b>{answered} из {total}</b> готовы"
+msgstr "<b>{answered} de {total}</b> prontas"
 
 #. js-lingui-explicit-id
 msgid "Анкета на сайте ↗"
@@ -10640,16 +10684,16 @@ msgid "Сначала одобрите письмо"
 msgstr "Aprove primeiro a carta"
 
 #. js-lingui-explicit-id
-msgid "Сначала одобрите резюме"
-msgstr "Aprove primeiro o currículo"
-
-#. js-lingui-explicit-id
 msgid "Текст скопирован"
 msgstr "Texto copiado"
 
 #. js-lingui-explicit-id
 msgid "Я откликнулся"
 msgstr "Eu me candidatei"
+
+#. js-lingui-explicit-id
+msgid "Отправлено {date}, {time}"
+msgstr "Enviado em {date}, {time}"
 
 #. js-lingui-explicit-id
 msgid "Вакансия скрыта"
@@ -10710,10 +10754,6 @@ msgstr "Seu próprio pedido"
 #. js-lingui-explicit-id
 msgid "Сделать вариант"
 msgstr "Criar uma versão"
-
-#. js-lingui-explicit-id
-msgid "Отправить"
-msgstr "Enviar"
 
 #. js-lingui-explicit-id
 msgid "{host} не подтвердил отклик. Проверьте его на {host}."
@@ -13858,10 +13898,6 @@ msgstr "Alterações do perfil · {count}"
 #. js-lingui-explicit-id
 msgid "Исправить: {text}"
 msgstr "Editar: {text}"
-
-#. js-lingui-explicit-id
-msgid "Не сейчас"
-msgstr "Agora não"
 
 #. js-lingui-explicit-id
 msgid "«{statement}» — из беседы {day}, запись вы подтвердили: «Верно»."
@@ -19546,6 +19582,10 @@ msgstr "Abrir mensagem"
 #. js-lingui-explicit-id
 msgid "Отправить ещё раз"
 msgstr "Enviar de novo"
+
+#. js-lingui-explicit-id
+msgid "Отправленные ответы"
+msgstr "Respostas enviadas"
 
 #. js-lingui-explicit-id
 msgid "Переписка"

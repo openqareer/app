@@ -123,6 +123,23 @@ describe('B947: само отвечает по поручению', () => {
     ]);
   });
 
+  it('не ушедший после перепроверки не висит как «не отправлено», а дошедший записан', async () => {
+    const { call, base, queued, claim } = await setup();
+    await call('PUT', base, sync());
+    const [item] = await queued();
+    const task = await claim(item!.id);
+    await call('POST', `${REQUESTS}/${item!.id}/result`, { outcome: 'failed' });
+    expect((await call('GET', base)).reply).toBeNull();
+    const delivered = sync();
+    const mine = { from: 'candidate', text: task.text, sentAt: new Date().toISOString() };
+    await call('PUT', base, {
+      ...delivered,
+      listCount: delivered.listCount + 1,
+      history: { closed: false, messages: [...delivered.history!.messages, mine] },
+    });
+    expect((await call('GET', base)).autoReplies).toHaveLength(1);
+  });
+
   it('приложение без перечитывания чата автоответ не получает', async () => {
     const { call, base, queued, claim } = await setup();
     await call('PUT', base, sync());
