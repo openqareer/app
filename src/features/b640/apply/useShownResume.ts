@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type MutableRefObject } from 'react';
 import { isTauriEnvironment } from '../../../services/desktop/desktopBridge';
 import { CoachApiError } from '../../coach/apiClient';
 import {
@@ -115,10 +115,17 @@ export interface ShownResume {
   readonly retry: () => void;
   /** Одобрить показанное резюме. */
   readonly approve: (choice: ShownResumeChoice | null) => Promise<void>;
+  /** Лист показан кандидату до одобрения письма. */
+  readonly see: (choice: ShownResumeChoice | null) => void;
 }
 
 /** Кандидат одобряет то резюме, которое видит; уходит только оно (B785, B922). */
-export function useShownResume(vacancyId: string, approved: Approved | null): ShownResume {
+export function useShownResume(
+  vacancyId: string,
+  approved: Approved | null,
+  /** Сюда ложится версия, которую кандидат видит: с письмом одобряется она (B952). */
+  seenVersion?: MutableRefObject<string | null>,
+): ShownResume {
   const [replaced, setReplaced] = useState<{ readonly of: string; readonly resume: Resume } | null>(
     null,
   );
@@ -151,5 +158,16 @@ export function useShownResume(vacancyId: string, approved: Approved | null): Sh
     setSeen(id);
   };
   const settled = checked?.failed ? 'failed' : changed ? 'changed' : 'open';
-  return { attached, shown, gate: checking ? 'checking' : settled, retry: recheck, approve };
+  const isApproved = approved !== null;
+  // Одобренное с письмом резюме показывается само: видел ли его кандидат, говорит показ до одобрения.
+  const see = useCallback(
+    (choice: ShownResumeChoice | null) => {
+      if (isApproved) return;
+      setSeen(idOf(choice));
+      if (seenVersion)
+        seenVersion.current = choice && 'versionId' in choice ? choice.versionId : null;
+    },
+    [isApproved, seenVersion],
+  );
+  return { attached, shown, see, gate: checking ? 'checking' : settled, retry: recheck, approve };
 }
