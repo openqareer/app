@@ -85,7 +85,7 @@ function manualEvents(
       title: manualTitle(row),
       employer: row.employer,
       role: row.role,
-      why: row.action?.step === 'resume' ? row.role : `${row.role} · ${row.next}`,
+      why: `${row.role} · ${row.next}`,
       openPath: actionPath(row),
       action: {
         label: row.action?.label ?? t('Открыть отклик'),

@@ -1,13 +1,10 @@
 import { t } from '../../../../shared/i18n/t';
-import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import { hhVacancyIdFromUrl } from '../../../../shared/hhCandidateSession';
 import { listApplications, type ApplicationView } from '../../applications/applicationsApi';
 import { fetchTariffQuotas, type TariffQuotaStatus } from '../../tariffs/tariffQuotaApi';
 import { useVacancyDetail } from '../../vacancies/vacancyDetailApi';
-import {
-  useVacancyLetterController,
-  type LetterScreenState,
-} from '../../vacancies/vacancyLetterController';
+import type { LetterScreenState } from '../../vacancies/vacancyLetterController';
 import type { ResumeDocument } from '../../resume/resumeTypes';
 import { isTauriEnvironment } from '../../../services/desktop/desktopBridge';
 import { Link, StatusLine, useIsMobile } from '../kit';
@@ -38,15 +35,17 @@ import {
 import { QuotaBlock } from './QuotaBlock';
 import { readApplicationPeriod, type ApplicationPeriod } from './model/quotaPeriod';
 import { ResumeDates } from './ResumeDates';
-import { ResumeStep } from './ResumeStep';
+import { ResumePending, ResumeStep } from './ResumeStep';
+import { useApplyLetter } from './useApplyLetter';
+import { useResumeWait } from './useResumeWait';
 import { HhResumeStep } from './hh/HhResumeStep';
 import { useSavedHhResumeTitle } from './hh/useHhResumes';
 import { SharedHhResumes } from './hh/sharedHhResumes';
 import { HhVpnLine } from './hh/HhVpnLine';
 import { useHhVpnBlocked } from '../../connections/hhVpn';
 import { approvedLabel, NeedsLetter, NeedsResume, SendStep } from './SendStep';
-import { useShownResume, type ShownResume } from './useShownResume';
-import { useLetterVariants, type LetterVariantsState } from './useLetterVariants';
+import type { ShownResume } from './useShownResume';
+import type { LetterVariantsState } from './useLetterVariants';
 import { openExistingFirst, useSentElsewhere } from './existingResponse';
 import { useApplyCluster } from './useApplyCluster';
 import { useClosedTarget, VacancyClosed } from './VacancyClosed';
@@ -74,9 +73,6 @@ import {
   type QueueManual,
   type TakeEarlyRead,
 } from './useManualApply';
-import { useApprovalHold, useVariantApproval } from './useVariantApproval';
-
-const COLD_CIRCLE = 3;
 
 interface FlowProps {
   readonly target: ApplyTarget;
@@ -271,10 +267,32 @@ type EditorProps = BodyProps & {
   readonly dock?: HTMLElement | null;
 };
 
+/** Своё резюме отклика; пока не известно, какое показать, — каркас листа. */
+function OwnResume({
+  onDocument,
+  ...props
+}: EditorProps & { readonly onDocument: (document: ResumeDocument | null) => void }) {
+  const { resume } = props;
+  if (resume.gate === 'checking') return <ResumePending error={null} onRetry={resume.retry} />;
+  return (
+    <ResumeStep
+      vacancyId={props.vacancyId}
+      approved={resume.shown}
+      confirmed={props.resumeOk}
+      outdated={resume.outdated}
+      onConfirm={props.onResumeOk}
+      dock={props.dock ?? null}
+      onDocument={onDocument}
+      onShown={resume.see}
+    />
+  );
+}
+
 function EditorBody(props: EditorProps) {
   const { vacancyId, head, step, letter, variants, resumeOk, resumeSeen } = props;
   const [document, setDocument] = useState<ResumeDocument | null>(null);
   const onHh = Boolean(head.url && hhVacancyIdFromUrl(head.url));
+  const isResumeShown = !onHh && resumeSeen && props.only !== 'letter';
   return (
     <>
       {props.only === 'resume' ? <ResumeDates document={document} /> : null}
@@ -289,18 +307,9 @@ function EditorBody(props: EditorProps) {
             dock={null}
           />
         ) : null}
-        {!onHh && resumeSeen && props.only !== 'letter' && props.resume.gate !== 'checking' ? (
+        {isResumeShown ? (
           <div hidden={step !== 'resume'}>
-            <ResumeStep
-              vacancyId={vacancyId}
-              approved={props.resume.shown}
-              confirmed={resumeOk}
-              outdated={props.resume.outdated}
-              onConfirm={props.onResumeOk}
-              dock={props.dock ?? null}
-              onDocument={setDocument}
-              onShown={props.resume.see}
-            />
+            <OwnResume {...props} onDocument={setDocument} />
           </div>
         ) : null}
         {props.only === 'resume' ? null : (
@@ -370,31 +379,6 @@ interface FlowState {
   readonly textFirst: boolean;
   /** Вакансия и письмо вместе: на 390 текст вакансии открывается из шапки. */
   readonly wide: boolean;
-}
-
-/** Одобрение с тем резюме, которое приложено сейчас. */
-function withResume(letter: LetterScreenState, { attached }: ShownResume): LetterScreenState {
-  const { saved } = letter.approval;
-  if (!saved || saved.resume === attached) return letter;
-  return { ...letter, approval: { ...letter.approval, saved: { ...saved, resume: attached } } };
-}
-
-/** Письмо отклика: черновик, варианты и одобрение. */
-function useApplyLetter(vacancyId: string) {
-  // Одобренное письмо открывается своим текстом: черновик не просим, пока одобрение не снято.
-  const approvalHold = useApprovalHold(vacancyId);
-  const draft = useVacancyLetterController(vacancyId, COLD_CIRCLE, {
-    holdDraft: approvalHold.hold,
-  });
-  const variants = useLetterVariants(vacancyId, draft);
-  const seenVersion = useRef<string | null>(null);
-  const own = useVariantApproval(vacancyId, draft, variants, approvalHold, seenVersion);
-  const shownResume = useShownResume(vacancyId, own.approval.saved, seenVersion);
-  const letter = withResume(own, shownResume);
-  // B678: до чтения одобрения шаг не показывает ни «Сначала одобрите», ни «Собираем письмо».
-  // Письмо с опровергнутыми фактами уже прочитано, хотя одобрения у него больше нет.
-  const known = Boolean(letter.approval.saved) || letter.approval.stale === true;
-  return { letter, variants, shownResume, approvalPending: approvalHold.hold && !known };
 }
 
 /** Анкета для шага «Отправка»: ответы одним текстом и вопросы, прочитанные в окне hh.ru (B641). */
@@ -636,6 +620,7 @@ function OnePage({ flow, mobile }: { readonly flow: FlowState; readonly mobile: 
   // B955: новое резюме одобряют раньше отправки, кнопка стоит на месте главной.
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const approveFirst = inline && !onHh && body.resume.gate === 'changed';
+  const approveWaits = useResumeWait(body.resume.gate) && inline && !onHh;
   // На странице все блоки видны сразу, шаг их не прячет.
   const at = (step: ApplyStep) =>
     inline ? { ...body, step, resumeSeen: true } : { ...body, step };
@@ -663,6 +648,7 @@ function OnePage({ flow, mobile }: { readonly flow: FlowState; readonly mobile: 
     letterBody: <EditorBody {...at('letter')} only="letter" />,
     resumeBody: <EditorBody {...at('resume')} only="resume" dock={slot} />,
     ...(approveFirst ? { approveSlot: setSlot } : {}),
+    approveWaits,
     formBody: <FormBody body={body} />,
     sendBody: <SendBody {...body} />,
   };

@@ -6,7 +6,7 @@ import { documentLang, knownTranslation, translatedDocument } from '../domain/re
 import type { RouteDeps } from './deps';
 import { readGeneralSnapshot } from './generalResume';
 import { nameSources, type AttachedResume } from './letterApprovalResume';
-import { currentMaster } from './resumeMaster';
+import { masterProjectionOf } from './resumeMaster';
 
 export type ResumeTexts = RouteDeps & {
   readonly resumeEdits: { read(candidateId: string, vacancyId: string): ResumeEditChoices };
@@ -30,23 +30,33 @@ function inLanguageOf(
   deps: ResumeTexts,
   candidateId: string,
   { document, vacancyId }: AttachedText,
-  current: ResumeDocument,
+  { document: current, lang: own, inOwnLang }: CurrentResume,
   names: readonly string[],
 ): ResumeDocument {
   const lang = documentLang(document);
-  if (lang === documentLang(current)) return translatedDocument(current, lang, {}, current, names);
+  if (lang === own) return inOwnLang;
   const { translations } = vacancyId ? deps.resumeEdits.read(candidateId, vacancyId) : NO_EDIT_CHOICES;
   return knownTranslation(current, lang, translations ?? {}, current, names);
 }
 
+/** Одно из нынешних резюме: язык и написание имён у него общие для всех откликов. */
+function currentResume(document: ResumeDocument, names: readonly string[]) {
+  const lang = documentLang(document);
+  return { document, lang, inOwnLang: translatedDocument(document, lang, {}, document, names) };
+}
+
+type CurrentResume = ReturnType<typeof currentResume>;
+
 /** Профиль, с которым сверяются резюме: для списка откликов он собирается один раз. */
 function currentProfile(deps: RouteDeps, candidateId: string) {
-  const master = currentMaster(deps, candidateId);
-  const { memory } = deps.candidateStore.getSnapshot(candidateId);
-  const names = nameSources(master, memory);
+  const snapshot = deps.candidateStore.getSnapshot(candidateId);
+  const { memory } = snapshot;
+  // Без номера редакции: он считается по всему профилю, а сверке нужен только текст.
+  const document = masterProjectionOf(snapshot).master;
+  const names = nameSources({ document }, memory);
   // Под вакансию «О себе» и описания мест правятся при сборке: строка та же, вид другой.
-  const targeted = buildTargetedResumeSlice(master.document, { requirements: [] }).document;
-  return { memory, names, current: [master.document, targeted] };
+  const targeted = buildTargetedResumeSlice(document, { requirements: [] }).document;
+  return { memory, names, current: [document, targeted].map((item) => currentResume(item, names)) };
 }
 
 type CurrentProfile = ReturnType<typeof currentProfile>;
@@ -54,7 +64,10 @@ type CurrentProfile = ReturnType<typeof currentProfile>;
 function differs(deps: ResumeTexts, candidateId: string, attached: AttachedText, profile: CurrentProfile): boolean {
   const { memory, names, current } = profile;
   return !resumeHolds(attached.document, {
-    documents: [...current, ...current.map((document) => inLanguageOf(deps, candidateId, attached, document, names))],
+    documents: [
+      ...current.map(({ document }) => document),
+      ...current.map((resume) => inLanguageOf(deps, candidateId, attached, resume, names)),
+    ],
     // Повторный импорт тоже двигает дату факта, но текст меняет только исправление.
     unchangedFacts: new Set(
       memory.filter(({ status, updatedAt }) => status !== 'corrected' || updatedAt <= attached.builtAt).map(({ id }) => id),

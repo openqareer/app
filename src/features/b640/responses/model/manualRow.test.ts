@@ -106,7 +106,7 @@ describe('строка «отправить вручную»', () => {
     it('«Сегодня» зовёт к новому резюме, а не к вопросам', () => {
       const queue = new Map([['a1', item({ state: 'needs_answer', missingAnswers: 4 })]]);
       const [event] = responseEvents([application], new Date(), queue, new Set(), new Set(['a1']));
-      expect(event).toMatchObject({ title: 'Проверьте новое резюме', why: 'Руководитель' });
+      expect(event).toMatchObject({ title: 'Проверьте новое резюме', why: 'Руководитель · Проверьте новое резюме' });
       expect(event?.action.path).toMatch(/\?step=resume$/u);
     });
   });
