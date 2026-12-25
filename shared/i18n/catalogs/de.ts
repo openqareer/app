@@ -762,6 +762,9 @@
 "Согласие по отклику не записалось.":["Ihre Einwilligung für diese Bewerbung konnte nicht gespeichert werden."],\
 "Такая запись уже есть.":["Diesen Eintrag gibt es bereits."],\
 "Такой записи нет.":["Diesen Eintrag gibt es nicht."],\
+"К отклику приложено другое резюме. Откройте шаг «Резюме» ещё раз.":["An dieser Bewerbung hängt ein anderer Lebenslauf. Öffnen Sie den Schritt „Lebenslauf“ erneut."],\
+"Не удалось собрать файл. Попробуйте ещё раз.":["Die Datei konnte nicht erstellt werden. Versuchen Sie es erneut."],\
+"Сначала одобрите резюме":["Geben Sie zuerst den Lebenslauf frei"],\
 "Данные аккаунта изменились. Запросите новый код.":["Ihre Kontodaten haben sich geändert. Fordern Sie einen neuen Code an."],\
 "Код не подошёл.":["Dieser Code hat nicht funktioniert."],\
 "Неверный логин или пароль.":["Falsche E-Mail-Adresse, falscher Nutzername oder falsches Passwort."],\
@@ -1093,7 +1096,6 @@
 "Это не адрес страницы.":["Das ist keine Webadresse."],\
 "Впишите ответ сайта.":["Geben Sie die Antwort der Website ein."],\
 "У этой находки нет адреса для проверки.":["Dieser Fund hat keine Adresse zum Prüfen."],\
-"К отклику приложено другое резюме. Откройте шаг «Резюме» ещё раз.":["An dieser Bewerbung hängt ein anderer Lebenslauf. Öffnen Sie den Schritt „Lebenslauf“ erneut."],\
 "Не удалось подготовить резюме. Подготовьте его, чтобы одобрить письмо.":["Ihr Lebenslauf konnte nicht vorbereitet werden. Bereiten Sie ihn vor, um das Anschreiben freizugeben."],\
 "Выберите одну из целей.":["Wählen Sie eines der Ziele."],\
 "Сначала добавьте место работы.":["Fügen Sie zuerst Ihre Arbeitsstelle hinzu."],\
@@ -1195,7 +1197,6 @@
 "Проверьте текст правок.":["Prüfen Sie den Text der Änderungen."],\
 "Эти правки уже изменились. Обновите беседу.":["Diese Änderungen sind nicht mehr aktuell. Aktualisieren Sie das Gespräch."],\
 "Для этой записи действие недоступно.":["Diese Aktion ist für diesen Eintrag nicht verfügbar."],\
-"Сначала одобрите резюме":["Geben Sie zuerst den Lebenslauf frei"],\
 "Сначала подготовьте письмо.":["Bereiten Sie zuerst das Anschreiben vor."],\
 "Слишком много запросов. Повторите действие позже.":["Zu viele Anfragen. Versuchen Sie es später erneut."],\
 "Слишком много запросов. Повторите действие через {minutes, plural, one {# минуту} few {# минуты} many {# минут} other {# минут}}.":["Zu viele Anfragen. Versuchen Sie es in ",["minutes","plural",{"one":["#"," Minute"],"other":["#"," Minuten"]}]," erneut."],\
@@ -1243,7 +1244,6 @@
 "Перед запуском проверьте план запросов цифрового следа.":["Prüfen Sie vor dem Start den Abfrageplan für Ihre Online-Präsenz."],\
 "Вставьте ссылку на вакансию или её текст.":["Fügen Sie einen Link zur Stelle oder ihren Text ein."],\
 "Не удалось посчитать страницы.":["Die Seiten konnten nicht gezählt werden."],\
-"Не удалось собрать файл. Попробуйте ещё раз.":["Die Datei konnte nicht erstellt werden. Versuchen Sie es erneut."],\
 "Резюме не прошло проверку полей.":["Einige Felder im Lebenslauf sind ungültig."],\
 "Перевод не собрался. Повторите.":["Die Übersetzung hat nicht geklappt. Versuchen Sie es erneut."],\
 "Резюме изменилось. Откройте его снова.":["Ihr Lebenslauf hat sich geändert. Öffnen Sie ihn erneut."],\
@@ -2298,7 +2298,7 @@
 "Без лимитов на отклики и тренировки":["Bewerbungen und Interviewtrainings ohne Limit"],\
 "без ограничений":["unbegrenzt"],\
 "Действует до {until}.":["Aktiv bis ",["until"],"."],\
-"Диалог — один разговор с консультантом. Он идёт, пока вы не начнёте новый, не смените раздел или не замолчите на полчаса.":["Ein Chat ist ein Gespräch mit dem KI-Coach. Er dauert, bis Sie einen neuen beginnen, den Bereich wechseln oder eine halbe Stunde nichts schreiben."],\
+"Диалогом считается один разговор с консультантом. Он идёт, пока вы не начнёте новый, не смените раздел или не замолчите на полчаса.":["Ein Chat ist ein Gespräch mit dem KI-Coach. Er dauert, bis Sie einen neuen beginnen, den Bereich wechseln oder eine halbe Stunde nichts schreiben."],\
 "Консультант":["KI-Coach"],\
 "Находит вакансии по одной роли":["Findet Stellen für eine Rolle"],\
 "Отклик в одно нажатие в приложении для Mac и Windows":["Bewerbung mit einem Klick in der App für Mac und Windows"],\
@@ -2651,6 +2651,7 @@
 "Страница резюме":["Seite des Lebenslaufs"],\
 "В профиле нет мест работы.":["Ihr Profil enthält keine Berufserfahrung."],\
 "Ваше общее резюме":["Ihr allgemeiner Lebenslauf"],\
+"Не удалось сохранить. Повторите.":["Speichern nicht möglich. Versuchen Sie es erneut."],\
 "Одобрить резюме":["Lebenslauf freigeben"],\
 "Пояснение":["Details"],\
 "Проверить факты":["Angaben prüfen"],\
@@ -3805,7 +3806,6 @@
 "Находка убрана из сводки":["Fund aus der Übersicht entfernt"],\
 "не совпадает с резюме":["weicht vom Lebenslauf ab"],\
 "Не удалось добавить. Повторите.":["Hinzufügen nicht möglich. Versuchen Sie es erneut."],\
-"Не удалось сохранить. Повторите.":["Speichern nicht möglich. Versuchen Sie es erneut."],\
 "Отмечено: не проблема":["Markiert: kein Problem"],\
 "Отмечено: это не ваша страница":["Markiert: nicht Ihre Seite"],\
 "разобрано":["geprüft"],\
@@ -4286,7 +4286,6 @@
 "Если отличается от оклада":["Falls abweichend vom Gehalt"],\
 "из письма, проверьте":["aus der E-Mail, bitte prüfen"],\
 "Испытательный срок (мес.)":["Probezeit (Monate)"],\
-"Источник данных":["Quelle"],\
 "Налог, %":["Steuer, %"],\
 "Например, 13":["Zum Beispiel: 13"],\
 "Например, 300000":["Zum Beispiel: 300000"],\
@@ -4295,7 +4294,6 @@
 "Например, руководитель разработки":["Zum Beispiel: Engineering Manager"],\
 "Оклад на испытательном":["Gehalt in der Probezeit"],\
 "Период оклада":["Gehaltszeitraum"],\
-"Письмо, звонок рекрутера, сайт компании":["E-Mail, Anruf des Recruiters, Firmenwebsite"],\
 "Риски и нюансы (через запятую)":["Risiken und Besonderheiten (durch Kommas getrennt)"],\
 "Серая премия, частые переработки, обязательный офис":["Inoffizieller Bonus, häufige Überstunden, Büropflicht"],\
 "Срок ответа":["Antwortfrist"],\
@@ -4331,7 +4329,7 @@
 "Оффер из отклика появится сам, когда вы отметите ответ работодателя. Пришёл вне откликов — добавьте вручную или вставьте текст письма: поля заполним, вы проверите.":["Ein Angebot erscheint hier, wenn Sie in Ihrer Bewerbung die Antwort des Arbeitgebers markieren. Kam es auf anderem Weg, fügen Sie es selbst hinzu oder fügen die E-Mail ein. Wir füllen die Felder aus, und Sie prüfen sie."],\
 "Оффер из отклика появится, когда вы отметите ответ работодателя.":["Ein Angebot erscheint hier, wenn Sie in Ihrer Bewerbung die Antwort des Arbeitgebers markieren."],\
 "Оффер из отклика появится, когда вы отметите ответ работодателя. Другой оффер добавьте вручную или вставьте текст письма.":["Ein Angebot erscheint hier, wenn Sie in Ihrer Bewerbung die Antwort des Arbeitgebers markieren. Ein anderes Angebot fügen Sie selbst hinzu oder fügen die E-Mail ein."],\
-"Офферов пока нет":["Noch keine Angebote"],\
+"Офферов нет":["Keine Angebote"],\
 "Офферы не загрузились.":["Ihre Angebote wurden nicht geladen."],\
 "Указать налог, пересчитаем на руки":["Geben Sie Ihre Steuer ein, um das Nettogehalt zu sehen"],\
 "Условие":["Kondition"],\
@@ -5332,7 +5330,7 @@
 "Не удалось загрузить требования.":["Die Anforderungen konnten nicht geladen werden."],\
 "Не хватает":["Fehlt"],\
 "Подтвердить ещё {factsLeft, plural, one {# факт} few {# факта} many {# фактов} other {# факта}}":["Noch ",["factsLeft","plural",{"one":["#"," Fakt"],"other":["#"," Fakten"]}]," bestätigen"],\
-"Подходящих вакансий пока нет":["Noch keine passenden Stellen"],\
+"Подходящих вакансий нет":["Keine passenden Stellen"],\
 "совпадение":["Übereinstimmung"],\
 "Считаем требования":["Anforderungen werden berechnet"],\
 "Загружаем дела на сегодня":["Aufgaben für heute werden geladen"],\
@@ -5676,7 +5674,6 @@
 "Ещё действия: {ownName}":["Weitere Aktionen: ",["ownName"]],\
 "мало требований":["wenige Anforderungen"],\
 "по {total} треб.":["aus ",["total"]," Anf."],\
-"появится через минуту":["fertig in einer Minute"],\
 "Раскрыть":["Aufklappen"],\
 "совпадение, {tier}":["Übereinstimmung, ",["tier"]],\
 "считаем":["wird berechnet"],\
@@ -6053,12 +6050,11 @@
 "Скрыть пароль":["Passwort verbergen"],\
 ", в том числе на передачу данных за границу.":[", einschließlich der Übermittlung der Daten ins Ausland."],\
 ". Мне исполнилось {age} лет.":[". Ich bin ",["age"]," Jahre alt oder älter."],\
-"← Вернуться на главную":["← Zur Startseite"],\
 "← Войти с другим аккаунтом":["← Mit einem anderen Konto anmelden"],\
 "Email или логин":["E-Mail oder Benutzername"],\
 "Без принятия оферты регистрация невозможна.":["Ohne Annahme der Nutzungsbedingungen ist keine Registrierung möglich."],\
 "Без согласия на обработку персональных данных регистрация невозможна.":["Ohne Einwilligung in die Verarbeitung personenbezogener Daten ist keine Registrierung möglich."],\
-"Введите ваш email или логин для доступа к профилю":["Geben Sie Ihre E-Mail oder Ihren Benutzernamen ein, um Ihr Profil zu öffnen"],\
+"Вернуться на главную":["Zur Startseite"],\
 "Войти в кабинет":["Anmelden"],\
 "Вход в кабинет":["Anmeldung"],\
 "Входим...":["Anmeldung läuft..."],\

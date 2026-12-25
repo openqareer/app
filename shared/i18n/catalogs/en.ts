@@ -762,6 +762,9 @@
 "Согласие по отклику не записалось.":["We couldn’t save your consent for this application."],\
 "Такая запись уже есть.":["This record already exists."],\
 "Такой записи нет.":["We couldn’t find this record."],\
+"К отклику приложено другое резюме. Откройте шаг «Резюме» ещё раз.":["This application has a different resume attached. Open the “Resume” step again."],\
+"Не удалось собрать файл. Попробуйте ещё раз.":["Couldn’t create the file. Try again."],\
+"Сначала одобрите резюме":["Approve the resume first"],\
 "Данные аккаунта изменились. Запросите новый код.":["Your account details changed. Request a new code."],\
 "Код не подошёл.":["That code didn’t work."],\
 "Неверный логин или пароль.":["Wrong email, username or password."],\
@@ -1093,7 +1096,6 @@
 "Это не адрес страницы.":["This isn’t a web page address."],\
 "Впишите ответ сайта.":["Enter the site’s reply."],\
 "У этой находки нет адреса для проверки.":["This result has no address to check."],\
-"К отклику приложено другое резюме. Откройте шаг «Резюме» ещё раз.":["This application has a different resume attached. Open the “Resume” step again."],\
 "Не удалось подготовить резюме. Подготовьте его, чтобы одобрить письмо.":["We couldn’t prepare your resume. Prepare it to approve the letter."],\
 "Выберите одну из целей.":["Choose one of the goals."],\
 "Сначала добавьте место работы.":["Add your workplace first."],\
@@ -1195,7 +1197,6 @@
 "Проверьте текст правок.":["Check the text of the edits."],\
 "Эти правки уже изменились. Обновите беседу.":["These edits have already changed. Refresh the conversation."],\
 "Для этой записи действие недоступно.":["This action isn’t available for this item."],\
-"Сначала одобрите резюме":["Approve the resume first"],\
 "Сначала подготовьте письмо.":["Prepare the letter first."],\
 "Слишком много запросов. Повторите действие позже.":["Too many requests. Try again later."],\
 "Слишком много запросов. Повторите действие через {minutes, plural, one {# минуту} few {# минуты} many {# минут} other {# минут}}.":["Too many requests. Try again in ",["minutes","plural",{"one":["#"," minute"],"other":["#"," minutes"]}],"."],\
@@ -1243,7 +1244,6 @@
 "Перед запуском проверьте план запросов цифрового следа.":["Before you start, review the plan of queries for your online presence."],\
 "Вставьте ссылку на вакансию или её текст.":["Paste a link to the job or its text."],\
 "Не удалось посчитать страницы.":["Couldn’t count the pages."],\
-"Не удалось собрать файл. Попробуйте ещё раз.":["Couldn’t create the file. Try again."],\
 "Резюме не прошло проверку полей.":["Some resume fields are invalid."],\
 "Перевод не собрался. Повторите.":["The translation didn’t work. Try again."],\
 "Резюме изменилось. Откройте его снова.":["Your resume has changed. Open it again."],\
@@ -2298,7 +2298,7 @@
 "Без лимитов на отклики и тренировки":["No limits on applications or practice interviews"],\
 "без ограничений":["unlimited"],\
 "Действует до {until}.":["Active until ",["until"],"."],\
-"Диалог — один разговор с консультантом. Он идёт, пока вы не начнёте новый, не смените раздел или не замолчите на полчаса.":["A chat is one conversation with the AI coach. It lasts until you start a new one, switch sections or stay silent for half an hour."],\
+"Диалогом считается один разговор с консультантом. Он идёт, пока вы не начнёте новый, не смените раздел или не замолчите на полчаса.":["A chat is one conversation with the AI coach. It lasts until you start a new one, switch sections or stay silent for half an hour."],\
 "Консультант":["AI coach"],\
 "Находит вакансии по одной роли":["Finds jobs for one role"],\
 "Отклик в одно нажатие в приложении для Mac и Windows":["One-click apply in the Mac and Windows app"],\
@@ -2651,6 +2651,7 @@
 "Страница резюме":["Resume page"],\
 "В профиле нет мест работы.":["Your profile has no work experience."],\
 "Ваше общее резюме":["Your general resume"],\
+"Не удалось сохранить. Повторите.":["Couldn’t save. Try again."],\
 "Одобрить резюме":["Approve resume"],\
 "Пояснение":["Details"],\
 "Проверить факты":["Review details"],\
@@ -3805,7 +3806,6 @@
 "Находка убрана из сводки":["Result removed from the summary"],\
 "не совпадает с резюме":["doesn’t match your resume"],\
 "Не удалось добавить. Повторите.":["Couldn’t add it. Try again."],\
-"Не удалось сохранить. Повторите.":["Couldn’t save. Try again."],\
 "Отмечено: не проблема":["Marked as not a problem"],\
 "Отмечено: это не ваша страница":["Marked as not your page"],\
 "разобрано":["reviewed"],\
@@ -4286,7 +4286,6 @@
 "Если отличается от оклада":["If different from your salary"],\
 "из письма, проверьте":["from the email, please check"],\
 "Испытательный срок (мес.)":["Probation (months)"],\
-"Источник данных":["Source"],\
 "Налог, %":["Tax, %"],\
 "Например, 13":["For example, 13"],\
 "Например, 300000":["For example, 300000"],\
@@ -4295,7 +4294,6 @@
 "Например, руководитель разработки":["For example, engineering manager"],\
 "Оклад на испытательном":["Salary during probation"],\
 "Период оклада":["Salary period"],\
-"Письмо, звонок рекрутера, сайт компании":["Email, recruiter call, company site"],\
 "Риски и нюансы (через запятую)":["Risks and caveats (separate with commas)"],\
 "Серая премия, частые переработки, обязательный офис":["Unofficial bonus, frequent overtime, mandatory office days"],\
 "Срок ответа":["Reply deadline"],\
@@ -4331,7 +4329,7 @@
 "Оффер из отклика появится сам, когда вы отметите ответ работодателя. Пришёл вне откликов — добавьте вручную или вставьте текст письма: поля заполним, вы проверите.":["An offer appears here when you mark the employer’s reply in your application. If it came another way, add it yourself or paste the email. We’ll fill in the fields for you to check."],\
 "Оффер из отклика появится, когда вы отметите ответ работодателя.":["An offer appears here when you mark the employer’s reply in your application."],\
 "Оффер из отклика появится, когда вы отметите ответ работодателя. Другой оффер добавьте вручную или вставьте текст письма.":["An offer appears here when you mark the employer’s reply in your application. Add any other offer yourself or paste the email."],\
-"Офферов пока нет":["No offers yet"],\
+"Офферов нет":["No offers"],\
 "Офферы не загрузились.":["Your offers didn’t load."],\
 "Указать налог, пересчитаем на руки":["Enter your tax to see take-home pay"],\
 "Условие":["Term"],\
@@ -5332,7 +5330,7 @@
 "Не удалось загрузить требования.":["Couldn’t load requirements."],\
 "Не хватает":["Missing"],\
 "Подтвердить ещё {factsLeft, plural, one {# факт} few {# факта} many {# фактов} other {# факта}}":["Confirm ",["factsLeft","plural",{"one":["#"," more fact"],"other":["#"," more facts"]}]],\
-"Подходящих вакансий пока нет":["No matching jobs yet"],\
+"Подходящих вакансий нет":["No matching jobs"],\
 "совпадение":["match"],\
 "Считаем требования":["Calculating requirements"],\
 "Загружаем дела на сегодня":["Loading today’s tasks"],\
@@ -5676,7 +5674,6 @@
 "Ещё действия: {ownName}":["More actions: ",["ownName"]],\
 "мало требований":["too few requirements"],\
 "по {total} треб.":["from ",["total"]," reqs."],\
-"появится через минуту":["ready in a minute"],\
 "Раскрыть":["Expand"],\
 "совпадение, {tier}":["match, ",["tier"]],\
 "считаем":["calculating"],\
@@ -6053,12 +6050,11 @@
 "Скрыть пароль":["Hide password"],\
 ", в том числе на передачу данных за границу.":[", including transfer of my data abroad."],\
 ". Мне исполнилось {age} лет.":[". I am ",["age"]," or older."],\
-"← Вернуться на главную":["← Back to home"],\
 "← Войти с другим аккаунтом":["← Sign in with a different account"],\
 "Email или логин":["Email or username"],\
 "Без принятия оферты регистрация невозможна.":["You need to accept the terms of service to sign up."],\
 "Без согласия на обработку персональных данных регистрация невозможна.":["You need to consent to personal data processing to sign up."],\
-"Введите ваш email или логин для доступа к профилю":["Enter your email or username to open your profile"],\
+"Вернуться на главную":["Back to home"],\
 "Войти в кабинет":["Sign in"],\
 "Вход в кабинет":["Sign in"],\
 "Входим...":["Signing in..."],\
