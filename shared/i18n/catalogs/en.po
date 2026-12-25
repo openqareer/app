@@ -12309,7 +12309,7 @@ msgstr "Pay before tax is the midpoint of the pay ranges in jobs in the country 
 
 #. js-lingui-explicit-id
 msgid "Загрузка"
-msgstr "Upload"
+msgstr "Loading"
 
 #. js-lingui-explicit-id
 msgid "Изменить места"
@@ -16470,6 +16470,10 @@ msgstr "Mock interviews start with {plan} · <b>{count}</b> per month"
 #. js-lingui-explicit-id
 msgid "Пробные интервью с {plan} · <b>{count}</b> в месяц"
 msgstr "Mock interviews from {plan} · <b>{count}</b> per month"
+
+#. js-lingui-explicit-id
+msgid "interview.upload.sending"
+msgstr "Uploading"
 
 #. js-lingui-explicit-id
 msgid "Загружаем"
@@ -21585,7 +21589,7 @@ msgstr "People you know at the company · {count}"
 
 #. js-lingui-explicit-id
 msgid "Откликнулся"
-msgstr "Applied"
+msgstr "Application sent"
 
 #. js-lingui-explicit-id
 msgid "Вакансия не найдена"
@@ -21933,11 +21937,11 @@ msgstr "Do you have this experience: “{text}”?"
 
 #. js-lingui-explicit-id
 msgid "Откликнулись"
-msgstr "Applied"
+msgstr "Application sent"
 
 #. js-lingui-explicit-id
 msgid "Откликнулись {date}"
-msgstr "Applied {date}"
+msgstr "Application sent {date}"
 
 #. js-lingui-explicit-id
 msgid "Сохранить вакансию"

@@ -2893,7 +2893,7 @@ msgstr "No se encontró el cambio."
 
 #. js-lingui-explicit-id
 msgid "Рассказ об опыте"
-msgstr "Relato de su experiencia"
+msgstr "Relato de tu experiencia"
 
 #. js-lingui-explicit-id
 msgid "С тех пор это место изменилось. Вернуть прежнее значение нельзя."
@@ -4193,7 +4193,7 @@ msgstr "Este puesto ha cambiado en tu perfil. Actualiza la página."
 
 #. js-lingui-explicit-id
 msgid "Место работы не найдено."
-msgstr "No se encontró el puesto."
+msgstr "No se encontró el empleo."
 
 #. js-lingui-explicit-id
 msgid "Напишите результат."
@@ -4353,7 +4353,7 @@ msgstr "No pudimos preparar el cambio. Inténtalo de nuevo."
 
 #. js-lingui-explicit-id
 msgid "Проверьте место работы."
-msgstr "Revisa el puesto."
+msgstr "Revisa el empleo."
 
 #. js-lingui-explicit-id
 msgid "Проценты этого месяца посчитаны. Обновление — в начале следующего месяца."
@@ -4777,7 +4777,7 @@ msgstr "No se encontraron los cambios."
 
 #. js-lingui-explicit-id
 msgid "Проверьте текст правок."
-msgstr "Revise el texto de los cambios."
+msgstr "Revisa el texto de los cambios."
 
 #. js-lingui-explicit-id
 msgid "Эти правки уже изменились. Обновите беседу."
@@ -5389,7 +5389,7 @@ msgstr "Vacantes de {place} en cifras"
 
 #. js-lingui-explicit-id
 msgid "Вакансии в цифрах"
-msgstr "Vacantes en cifras"
+msgstr "Ofertas en cifras"
 
 #. js-lingui-explicit-id
 msgid "Зарплаты по городам"
@@ -5409,7 +5409,7 @@ msgstr "Mediana salarial"
 
 #. js-lingui-explicit-id
 msgid "У половины вакансий"
-msgstr "La mitad de las vacantes paga"
+msgstr "La mitad de las ofertas paga"
 
 #. js-lingui-explicit-id
 msgid "{count, plural, one {вакансия в городах из списка} few {вакансии в городах из списка} many {вакансий в городах из списка} other {вакансии в городах из списка}}"
@@ -5465,7 +5465,7 @@ msgstr "Salarios por profesión"
 
 #. js-lingui-explicit-id
 msgid "Здесь пока мало вакансий"
-msgstr "Todavía hay pocas vacantes aquí"
+msgstr "Todavía hay pocas ofertas aquí"
 
 #. js-lingui-explicit-id
 msgid "из них {count} с вилкой «от — до»"
@@ -5485,7 +5485,7 @@ msgstr "Prepara tu candidatura"
 
 #. js-lingui-explicit-id
 msgid "Подписка на вакансии"
-msgstr "Suscripción a vacantes"
+msgstr "Suscripción a ofertas"
 
 #. js-lingui-explicit-id
 msgid "Подпишитесь, и мы пришлём новые. А пока посмотрите свежие вакансии из других разделов."
@@ -5493,7 +5493,7 @@ msgstr "Suscríbete y te enviaremos las nuevas. Mientras tanto, mira vacantes re
 
 #. js-lingui-explicit-id
 msgid "Получать новые вакансии"
-msgstr "Recibir vacantes nuevas"
+msgstr "Recibir ofertas nuevas"
 
 #. js-lingui-explicit-id
 msgid "Резюме {role} по шаблону"
@@ -5509,7 +5509,7 @@ msgstr "con salario"
 
 #. js-lingui-explicit-id
 msgid "Свежие вакансии"
-msgstr "Vacantes recientes"
+msgstr "Ofertas recientes"
 
 #. js-lingui-explicit-id
 msgid "Сейчас в этом списке {count}. Он пополняется, когда площадки публикуют новые; ниже — списки рядом, где выбор больше."
@@ -5697,7 +5697,7 @@ msgstr "Vacante retirada · OpenQareer"
 
 #. js-lingui-explicit-id
 msgid "весь каталог"
-msgstr "todas las vacantes"
+msgstr "todas las ofertas"
 
 #. js-lingui-explicit-id
 msgid "вопросы интервью"
@@ -5753,11 +5753,11 @@ msgstr "Abajo hay vacantes abiertas del mismo puesto en la misma ciudad."
 
 #. js-lingui-explicit-id
 msgid "О вакансии"
-msgstr "Sobre la vacante"
+msgstr "Sobre la oferta"
 
 #. js-lingui-explicit-id
 msgid "Описание вакансии"
-msgstr "Descripción de la vacante"
+msgstr "Descripción de la oferta"
 
 #. js-lingui-explicit-id
 msgid "Опубликована"
@@ -5817,7 +5817,7 @@ msgstr "Sección vacía · OpenQareer"
 
 #. js-lingui-explicit-id
 msgid "Этой вакансии больше нет"
-msgstr "Esta vacante ya no está disponible"
+msgstr "Esta oferta ya no está disponible"
 
 #. js-lingui-explicit-id
 msgid "Эту вакансию сняли с площадки, и в каталоге её больше нет. Откройте актуальные вакансии и откликайтесь на сайте работодателя."
@@ -5873,11 +5873,11 @@ msgstr "Empleos — página {page} · OpenQareer"
 
 #. js-lingui-explicit-id
 msgid "Вакансии в OpenQareer"
-msgstr "Vacantes en OpenQareer"
+msgstr "Ofertas en OpenQareer"
 
 #. js-lingui-explicit-id
 msgid "Вакансии с релокацией"
-msgstr "Vacantes con reubicación"
+msgstr "Ofertas con reubicación"
 
 #. js-lingui-explicit-id
 msgid "Каталог вакансий OpenQareer: сейчас в нём нет ни одной записи с публичным адресом."
@@ -5977,7 +5977,7 @@ msgstr "Abierto a ofertas"
 
 #. js-lingui-explicit-id
 msgid "Работаю"
-msgstr "Trabajando"
+msgstr "Empleado"
 
 #. js-lingui-explicit-id
 msgid "Работаю, смотрю предложения без спешки"
@@ -7289,7 +7289,7 @@ msgstr "Palabras clave"
 
 #. js-lingui-explicit-id
 msgid "место работы"
-msgstr "puesto"
+msgstr "empleo"
 
 #. js-lingui-explicit-id
 msgid "навыки"
@@ -9113,7 +9113,7 @@ msgstr "Guardar contraseña"
 
 #. js-lingui-explicit-id
 msgid "10 диалогов"
-msgstr "10 conversaciones"
+msgstr "10 chats"
 
 #. js-lingui-explicit-id
 msgid "15 в месяц"
@@ -9133,7 +9133,7 @@ msgstr "3 al mes"
 
 #. js-lingui-explicit-id
 msgid "3 диалога в месяц"
-msgstr "3 conversaciones al mes"
+msgstr "3 chats al mes"
 
 #. js-lingui-explicit-id
 msgid "30 в месяц"
@@ -9141,7 +9141,7 @@ msgstr "30 al mes"
 
 #. js-lingui-explicit-id
 msgid "40 диалогов"
-msgstr "40 conversaciones"
+msgstr "40 chats"
 
 #. js-lingui-explicit-id
 msgid "plan.included"
@@ -10021,7 +10021,7 @@ msgstr "Enviar respuestas"
 
 #. js-lingui-explicit-id
 msgid "Отправка"
-msgstr "Enviar"
+msgstr "Envío"
 
 #. js-lingui-explicit-id
 msgid "отправляется"
@@ -10077,7 +10077,7 @@ msgstr "¿Vuelves del sitio de la empresa?"
 
 #. js-lingui-explicit-id
 msgid "на обязательные"
-msgstr "obligatorias"
+msgstr "a las obligatorias"
 
 #. js-lingui-explicit-id
 msgid "Не получилось скопировать"
@@ -11637,7 +11637,7 @@ msgstr "No volveremos a sugerir la comprobación de competencias"
 
 #. js-lingui-explicit-id
 msgid "Релокация"
-msgstr "Reubicación"
+msgstr "Mudanza"
 
 #. js-lingui-explicit-id
 msgid "Скрыть предложение"
@@ -12309,7 +12309,7 @@ msgstr "El ingreso antes de impuestos es el punto medio de los rangos salariales
 
 #. js-lingui-explicit-id
 msgid "Загрузка"
-msgstr "Subida"
+msgstr "Carga"
 
 #. js-lingui-explicit-id
 msgid "Изменить места"
@@ -13685,7 +13685,7 @@ msgstr "Escribí a {name}"
 
 #. js-lingui-explicit-id
 msgid "Все разговоры"
-msgstr "Todas las conversaciones"
+msgstr "Todos los chats"
 
 #. js-lingui-explicit-id
 msgid "Записи на проверку"
@@ -15825,7 +15825,7 @@ msgstr "No se guardó. Inténtalo de nuevo."
 
 #. js-lingui-explicit-id
 msgid "О чём договорились"
-msgstr "Lo que acordasteis"
+msgstr "Lo que acordaron"
 
 #. js-lingui-explicit-id
 msgid "Повторить разбор"
@@ -15845,7 +15845,7 @@ msgstr "No pudimos analizar las preguntas."
 
 #. js-lingui-explicit-id
 msgid "Что договорились"
-msgstr "Lo que acordasteis"
+msgstr "Lo que acordaron"
 
 #. js-lingui-explicit-id
 msgid "Ваши заметки"
@@ -16470,6 +16470,10 @@ msgstr "Las entrevistas de prueba empiezan con {plan} · <b>{count}</b> al mes"
 #. js-lingui-explicit-id
 msgid "Пробные интервью с {plan} · <b>{count}</b> в месяц"
 msgstr "Entrevistas de prueba desde {plan} · <b>{count}</b> al mes"
+
+#. js-lingui-explicit-id
+msgid "interview.upload.sending"
+msgstr "Subiendo"
 
 #. js-lingui-explicit-id
 msgid "Загружаем"
@@ -19825,7 +19829,7 @@ msgstr "Recordatorio"
 
 #. js-lingui-explicit-id
 msgid "Не доставлен · {failure}"
-msgstr "No entregado · {failure}"
+msgstr "No entregada · {failure}"
 
 #. js-lingui-explicit-id
 msgid "Отметить ответ"
@@ -20201,7 +20205,7 @@ msgstr "En curso"
 
 #. js-lingui-explicit-id
 msgid "Доставлен"
-msgstr "Entregado"
+msgstr "Entregada"
 
 #. js-lingui-explicit-id
 msgid "Интервью назначено"
@@ -20221,7 +20225,7 @@ msgstr "Escribiste al reclutador"
 
 #. js-lingui-explicit-id
 msgid "Не доставлен"
-msgstr "No entregado"
+msgstr "No entregada"
 
 #. js-lingui-explicit-id
 msgid "Ответ работодателя"
@@ -20301,7 +20305,7 @@ msgstr "preparando"
 
 #. js-lingui-explicit-id
 msgid "доставлен"
-msgstr "entregado"
+msgstr "entregada"
 
 #. js-lingui-explicit-id
 msgid "Ждём компанию"
@@ -20337,11 +20341,11 @@ msgstr "Empresa oculta"
 
 #. js-lingui-explicit-id
 msgid "молчат {days} дн."
-msgstr "sin respuesta hace {days, plural, one {# día} other {# días}}"
+msgstr "sin resp.: {days} d"
 
 #. js-lingui-explicit-id
 msgid "не доставлен"
-msgstr "no entregado"
+msgstr "no entregada"
 
 #. js-lingui-explicit-id
 msgid "не отправлен"
@@ -20389,7 +20393,7 @@ msgstr "Recibiste un rechazo"
 
 #. js-lingui-explicit-id
 msgid "отправлен"
-msgstr "enviado"
+msgstr "enviada"
 
 #. js-lingui-explicit-id
 msgid "Отправьте анкету"
@@ -20661,7 +20665,7 @@ msgstr "Análisis de rechazos"
 
 #. js-lingui-explicit-id
 msgid "Разбор откликов"
-msgstr "Análisis de envíos"
+msgstr "Análisis de candidaturas"
 
 #. js-lingui-explicit-id
 msgid "Разделы откликов"
@@ -21505,11 +21509,11 @@ msgstr "Preparar"
 
 #. js-lingui-explicit-id
 msgid "{title} готов"
-msgstr "{title} está listo"
+msgstr "{title} está lista"
 
 #. js-lingui-explicit-id
 msgid "{title} почти готов"
-msgstr "{title} casi está listo"
+msgstr "{title} casi está lista"
 
 #. js-lingui-explicit-id
 msgid "Отклик в «{company}»"
@@ -21585,7 +21589,7 @@ msgstr "Personas que conoces en la empresa · {count}"
 
 #. js-lingui-explicit-id
 msgid "Откликнулся"
-msgstr "Enviada"
+msgstr "Candidatura enviada"
 
 #. js-lingui-explicit-id
 msgid "Вакансия не найдена"
@@ -21933,11 +21937,11 @@ msgstr "¿Tienes esta experiencia: «{text}»?"
 
 #. js-lingui-explicit-id
 msgid "Откликнулись"
-msgstr "Enviada"
+msgstr "Candidatura enviada"
 
 #. js-lingui-explicit-id
 msgid "Откликнулись {date}"
-msgstr "Enviada el {date}"
+msgstr "Candidatura enviada el {date}"
 
 #. js-lingui-explicit-id
 msgid "Сохранить вакансию"
@@ -24737,7 +24741,7 @@ msgstr "Tú eliges las ofertas; la IA prepara currículums, cartas y respuestas 
 
 #. js-lingui-explicit-id
 msgid "Выберите вакансию."
-msgstr "Elige el puesto."
+msgstr "Elige la oferta."
 
 #. js-lingui-explicit-id
 msgid "Загрузите резюме и посмотрите, на какие должности вы проходите прямо сейчас."
@@ -26373,7 +26377,7 @@ msgstr "Desactiva la renovación automática en el espacio de trabajo, en «Susc
 
 #. js-lingui-explicit-id
 msgid "Оффер и зарплата"
-msgstr "Oferta y salario"
+msgstr "Propuesta y salario"
 
 #. js-lingui-explicit-id
 msgid "Первая работа"
@@ -26941,7 +26945,7 @@ msgstr "¿De dónde salen los umbrales salariales?"
 
 #. js-lingui-explicit-id
 msgid "Оффер в стране вне ЕС"
-msgstr "Oferta en un país fuera de la UE"
+msgstr "Propuesta en un país fuera de la UE"
 
 #. js-lingui-explicit-id
 msgid "Переезд внутри ЕС"
@@ -27021,7 +27025,7 @@ msgstr "Nombre y apellidos"
 
 #. js-lingui-explicit-id
 msgid "Место работы {number}"
-msgstr "Puesto {number}"
+msgstr "Empleo {number}"
 
 #. js-lingui-explicit-id
 msgid "Навыки через запятую"
@@ -27749,7 +27753,7 @@ msgstr "En un clic. La IA prepara el currículum, la carta y las respuestas al c
 
 #. js-lingui-explicit-id
 msgid "Вакансия из подборки"
-msgstr "Oferta de la selección"
+msgstr "Oferta de recomendadas"
 
 #. js-lingui-explicit-id
 msgid "Ведение аккаунта LinkedIn"

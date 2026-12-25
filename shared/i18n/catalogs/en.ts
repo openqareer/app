@@ -3074,7 +3074,7 @@
 "В другие страны":["To other countries"],\
 "Внутри страны":["Within the country"],\
 "Доход до налогов — середина вилок вакансий страны или города, число вакансий — у строки «Доход до налогов». Налог и взносы — по шкалам страны на текущий год. Траты по разделам вводите вы; раздел «Не про меня» в остаток не входит. Это не юридическая консультация.":["Pay before tax is the midpoint of the pay ranges in jobs in the country or city; the number of jobs is shown on the “Pay before tax” line. Tax and contributions follow the country’s scales for the current year. You enter spending by category; a category marked “Not for me” is left out of what remains. This is not legal advice."],\
-"Загрузка":["Upload"],\
+"Загрузка":["Loading"],\
 "Изменить места":["Change places"],\
 "Компании, которые оплачивают релокацию":["Companies that pay for relocation"],\
 "Не удалось посчитать страны.":["Could not calculate the countries."],\
@@ -4115,6 +4115,7 @@
 "Пробные интервью":["Mock interviews"],\
 "Пробные интервью — с {plan} · <b>{count}</b> в месяц":["Mock interviews start with ",["plan"]," · <b>",["count"],"</b> per month"],\
 "Пробные интервью с {plan} · <b>{count}</b> в месяц":["Mock interviews from ",["plan"]," · <b>",["count"],"</b> per month"],\
+"interview.upload.sending":["Uploading"],\
 "Загружаем":["Uploading"],\
 "Выбрать файл":["Choose a file"],\
 "Голоса не разделились.":["We couldn’t tell the voices apart."],\
@@ -5393,7 +5394,7 @@
 "Все связи":["All connections"],\
 "Знакомые в компании":["People you know at the company"],\
 "Знакомые в компании · {count}":["People you know at the company · ",["count"]],\
-"Откликнулся":["Applied"],\
+"Откликнулся":["Application sent"],\
 "Вакансия не найдена":["Job not found"],\
 "Загружаем вакансию…":["Loading the job…"],\
 "Не удалось загрузить вакансию":["Couldn’t load the job"],\
@@ -5480,8 +5481,8 @@
 "Считаем совпадение":["Calculating your match"],\
 "Да, расскажу":["Yes, I’ll explain"],\
 "Есть у вас такой опыт: «{text}»?":["Do you have this experience: “",["text"],"”?"],\
-"Откликнулись":["Applied"],\
-"Откликнулись {date}":["Applied ",["date"]],\
+"Откликнулись":["Application sent"],\
+"Откликнулись {date}":["Application sent ",["date"]],\
 "Сохранить вакансию":["Save job"],\
 "Удалённо · только из ЕС":["Remote · EU only"],\
 "эта вакансия":["this job"],\
