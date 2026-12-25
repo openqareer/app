@@ -5,15 +5,15 @@ export const FR_PARLEZ_MOI_DE_VOUS: LocalizedGuide = {
   kind: 'blog',
   translationOf: 'tell-about-yourself',
   slug: 'parlez-moi-de-vous-entretien',
-  title: 'Parlez-moi de vous : répondre en entretien',
+  title: 'Parlez-moi de vous : répondre en entretien',
   description:
-    'Structure en trois temps pour répondre à « Parlez-moi de vous » en entretien, deux exemples à adapter et les erreurs qui font perdre le fil.',
-  h1: '« Parlez-moi de vous » : structure et exemples pour l’entretien',
+    'Structure en trois temps pour répondre à « Parlez-moi de vous » en entretien, deux exemples à adapter et les erreurs qui font perdre le fil.',
+  h1: '« Parlez-moi de vous » : structure et exemples pour l’entretien',
   crumb: 'Parlez-moi de vous',
   eyebrow: 'Entretien',
   lead: 'La question ouvre souvent l’entretien. Elle n’appelle pas votre biographie, mais les raisons pour lesquelles votre parcours concerne ce poste.',
   short: {
-    text: 'Répondez en une à deux minutes, en trois temps : ce que vous faites aujourd’hui, un ou deux résultats utiles pour le poste, puis pourquoi ce poste maintenant. Préparez la réponse à l’avance, sans la réciter mot pour mot.',
+    text: 'Répondez en une à deux minutes, en trois temps : ce que vous faites aujourd’hui, un ou deux résultats utiles pour le poste, puis pourquoi ce poste maintenant. Préparez la réponse à l’avance, sans la réciter mot pour mot.',
     table: {
       caption: 'Les trois temps de la réponse',
       head: ['Temps', 'Contenu', 'Durée indicative'],
@@ -100,16 +100,16 @@ export const FR_PARLEZ_MOI_DE_VOUS: LocalizedGuide = {
   ],
   faq: [
     {
-      question: 'Combien de temps doit durer la réponse ?',
+      question: 'Combien de temps doit durer la réponse ?',
       answer:
         'Une à deux minutes suffisent en général. Observez l’interlocuteur et laissez place aux questions.',
     },
     {
-      question: 'Faut-il parler de ses loisirs ?',
+      question: 'Faut-il parler de ses loisirs ?',
       answer: 'Seulement s’ils éclairent le poste, et brièvement.',
     },
     {
-      question: 'Que faire si je manque d’expérience ?',
+      question: 'Que faire si je manque d’expérience ?',
       answer:
         'Appuyez-vous sur des projets, des stages ou des formations, avec un résultat concret.',
     },

@@ -148,9 +148,15 @@
     .b640 .page[data-b640-node='v06s'] .vt-wrap .vt {
       margin-block-start: 2px;
     }
-    /* Отметка «Откликнулись» не делает строку компании выше. */
+    /* B942: отметка «Откликнулись» стоит в потоке строки и ровно с неё высотой:
+       отрицательные поля выносили кружок на название и соседнюю строку. */
     .b640 .vt-co-u .tag {
-      margin-block: calc(-1 * var(--career-space-1) - 1px);
+      block-size: 1.5em;
+      min-block-size: 0;
+      /* Поля заданы все: общее правило `.vt-role .va-tag` добавляет 8 px снизу. */
+      margin-block: 0;
+      margin-inline: var(--career-space-1);
+      vertical-align: top;
     }
     .b640 .vt-row .vt-cur {
       display: inline;

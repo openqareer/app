@@ -5,15 +5,15 @@ export const FR_EMPLOI_50: LocalizedGuide = {
   language: 'fr',
   kind: 'blog',
   slug: 'trouver-un-emploi-apres-50-ans',
-  title: 'Trouver un emploi après 50 ans : adapter sa recherche',
+  title: 'Trouver un emploi après 50 ans : adapter sa recherche',
   description:
-    'Trouver un emploi après 50 ans : où concentrer ses efforts, comment alléger le CV, répondre au « trop qualifié » et ce que prévoit le CDI pour seniors.',
-  h1: 'Trouver un emploi après 50 ans : adapter sa recherche',
+    'Trouver un emploi après 50 ans : où concentrer ses efforts, comment alléger le CV, répondre au « trop qualifié » et ce que prévoit le CDI pour seniors.',
+  h1: 'Trouver un emploi après 50 ans : adapter sa recherche',
   crumb: 'Emploi après 50 ans',
   eyebrow: 'Expérience',
   lead: 'Envoyer plus de CV ne compense pas un tri par l’âge. Mieux vaut passer par des gens qui vous ont vu travailler.',
   short: {
-    text: 'Contactez d’abord vos anciens collègues, clients et fournisseurs. Visez les PME et les postes où l’on doit être opérationnel vite. Ramenez le CV à deux pages, centrées sur les quinze dernières années. Préparez une réponse calme au « trop qualifié ». À partir de 60 ans, un CDI spécifique peut intéresser l’employeur.',
+    text: 'Contactez d’abord vos anciens collègues, clients et fournisseurs. Visez les PME et les postes où l’on doit être opérationnel vite. Ramenez le CV à deux pages, centrées sur les quinze dernières années. Préparez une réponse calme au « trop qualifié ». À partir de 60 ans, un CDI spécifique peut intéresser l’employeur.',
     table: {
       caption: 'Où l’expérience se vend mieux',
       head: ['Employeur', 'Ce qu’il cherche'],
@@ -45,8 +45,8 @@ export const FR_EMPLOI_50: LocalizedGuide = {
         {
           kind: 'example',
           title: 'Un message à un ancien fournisseur',
-          text: 'Bonjour Karim, Philippe Aubert, ex-responsable maintenance chez Tolbiac Emballages. L’usine ferme en mars. Je cherche dans la maintenance de lignes, entre Troyes et Reims. Lesquels de vos clients peinent à trouver quelqu’un en ce moment ?',
-          why: 'Karim peut répondre par un nom. C’est plus facile que « as-tu quelque chose pour moi ? ».',
+          text: 'Bonjour Karim, Philippe Aubert, ex-responsable maintenance chez Tolbiac Emballages. L’usine ferme en mars. Je cherche dans la maintenance de lignes, entre Troyes et Reims. Lesquels de vos clients peinent à trouver quelqu’un en ce moment ?',
+          why: 'Karim peut répondre par un nom. C’est plus facile que « as-tu quelque chose pour moi ? ».',
         },
       ],
     },
@@ -75,14 +75,14 @@ export const FR_EMPLOI_50: LocalizedGuide = {
       action: {
         label: 'Condenser une longue carrière',
         href: '/signup',
-        note: 'Choisissez les postes à détailler ; les autres passent en une ligne.',
+        note: 'Choisissez les postes à détailler ; les autres passent en une ligne.',
         signedIn: true,
       },
     },
     {
       id: 'objections',
       title: 'Répondre aux objections',
-      symptom: '« Vous n’allez pas vous ennuyer ? »',
+      symptom: '« Vous n’allez pas vous ennuyer ? »',
       blocks: [
         {
           kind: 'table',
@@ -101,7 +101,7 @@ export const FR_EMPLOI_50: LocalizedGuide = {
               'L’équipe est jeune',
               'La mienne avait 28 ans de moyenne d’âge. J’apprenais l’outil, ils apprenaient la machine',
             ],
-            ['Et la retraite ?', 'Je cherche un poste pour les années qui viennent'],
+            ['Et la retraite ?', 'Je cherche un poste pour les années qui viennent'],
           ],
         },
         { kind: 'paragraph', text: 'Répondez une fois, avec un exemple, puis revenez au poste.' },
@@ -118,7 +118,7 @@ export const FR_EMPLOI_50: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Depuis le 26 octobre 2025, un CDI dit « de valorisation de l’expérience » vise les demandeurs d’emploi d’au moins 60 ans, ou 57 ans si un accord de branche le prévoit, qui ne peuvent pas encore toucher une retraite à taux plein. En échange, l’employeur pourra mettre le salarié à la retraite dès le taux plein, sans son accord. C’est une expérimentation de cinq ans.',
+          text: 'Depuis le 26 octobre 2025, un CDI dit « de valorisation de l’expérience » vise les demandeurs d’emploi d’au moins 60 ans, ou 57 ans si un accord de branche le prévoit, qui ne peuvent pas encore toucher une retraite à taux plein. En échange, l’employeur pourra mettre le salarié à la retraite dès le taux plein, sans son accord. C’est une expérimentation de cinq ans.',
           sourceIds: ['cve'],
         },
         {
@@ -130,22 +130,22 @@ export const FR_EMPLOI_50: LocalizedGuide = {
   ],
   faq: [
     {
-      question: 'Les sites réservés aux seniors sont-ils utiles ?',
+      question: 'Les sites réservés aux seniors sont-ils utiles ?',
       answer:
         'Comme source en plus. Les annonces y sont moins nombreuses que sur les sites généraux.',
     },
     {
-      question: 'Faut-il accepter un CDD ?',
+      question: 'Faut-il accepter un CDD ?',
       answer:
         'Souvent oui, s’il vous remet dans le métier. Demandez ce qui déciderait d’une suite.',
     },
     {
-      question: 'Se lancer à son compte ?',
+      question: 'Se lancer à son compte ?',
       answer:
         'Possible si vous avez déjà deux clients. Le portage salarial permet d’essayer sans créer de société.',
     },
     {
-      question: 'Dois-je baisser mes prétentions ?',
+      question: 'Dois-je baisser mes prétentions ?',
       answer:
         'Ajustez au poste, sans vous brader. Une baisse trop forte inquiète autant qu’une demande trop haute.',
     },

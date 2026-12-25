@@ -412,17 +412,21 @@ export class MemoryVacancyPoolStore implements VacancyPoolStore {
   prune(knownSourceIds: readonly string[]): void {
     // Как в SQLite: пустой или неполный реестр значит «источники не
     // загрузились», а не «всё чужое». По возрасту публикации не чистим (B941).
-    const dropUnknown =
-      knownSourceIds.length > 0 && knownSourceIds.length >= this.states.size * 0.98;
     const known = new Set(knownSourceIds);
+    const retained = [...this.states.keys()].filter(
+      (id) => !known.has(id) && closesByPageOnly(id),
+    ).length;
+    const dropUnknown =
+      knownSourceIds.length > 0 && knownSourceIds.length >= (this.states.size - retained) * 0.98;
+    const unknown = (id: string): boolean => dropUnknown && !known.has(id) && !closesByPageOnly(id);
     for (const [id, row] of this.rows) {
       const gone = !isConfirmingPlatform(row.sourceId) && notSeenTooLong(row.vacancy);
-      if (gone || (dropUnknown && !known.has(row.sourceId))) {
+      if (gone || unknown(row.sourceId)) {
         this.rows.delete(id);
       }
     }
     for (const sourceId of this.states.keys()) {
-      if (dropUnknown && !known.has(sourceId)) this.states.delete(sourceId);
+      if (unknown(sourceId)) this.states.delete(sourceId);
     }
   }
 

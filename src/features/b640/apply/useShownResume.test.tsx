@@ -86,6 +86,27 @@ describe('показанная версия резюме (B785)', () => {
     expect(result.current.gate).toBe('open');
   });
 
+  it('резюме показали, профиль изменился, письмо одобрили: уходит показанное, новое одобряют отдельно', async () => {
+    prepare('v3');
+    const { result, render } = await mount(null);
+    act(() => result.current.see({ versionId: 'v2' }));
+    await render(approved('v2'));
+    expect(result.current.attached?.versionId).toBe('v2');
+    expect(result.current.gate).toBe('changed');
+    expect(result.current.shown?.versionId).toBe('v3');
+  });
+
+  it('к письму приложилось резюме, которого кандидат не видел: отправка ждёт, показ после одобрения её не открывает', async () => {
+    prepare('v3');
+    const { result, render } = await mount(null);
+    act(() => result.current.see({ versionId: 'v2' }));
+    await render(approved('v3'));
+    act(() => result.current.see({ versionId: 'v3' }));
+    expect(result.current.gate).toBe('changed');
+    await act(() => result.current.approve({ versionId: 'v3' }));
+    expect(result.current.gate).toBe('open');
+  });
+
   it.each([
     ['та же версия', () => prepare('v1')],
     ['менять нельзя', () => prepare('v2', false)],
