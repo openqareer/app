@@ -33,12 +33,14 @@ async function harness(role?: string, choices: ResumeEditChoices = NO_EDIT_CHOIC
 
 describe('B922: резюме автоотклика', () => {
   it('отклик одобрило правило: прикладывается резюме под вакансию, повтор новых снимков не создаёт', async () => {
-    const { deps, item, card, linkedResume, resumeDocuments } = await harness(ROLE);
+    const { deps, item, card, linkedResume, resumeDocuments, versions } = await harness(ROLE);
     const resume = autoApplyResume(deps, item, AT);
     expect(resume).toMatchObject({ kind: 'targeted', versionId: expect.any(String) });
     expect(linkedResume(card.id)).toBe(resume!.documentId);
     expect(autoApplyResume(deps, item, AT)).toEqual(resume);
     expect(resumeDocuments()).toHaveLength(1);
+    // B952: одобрило правило, а не кандидат.
+    expect(versions()).toMatchObject([{ id: resume!.versionId, status: 'draft' }]);
   });
 
   it('перевода на язык вакансии ещё нет: резюме на другом языке само не уходит', async () => {

@@ -5,15 +5,15 @@ export const FR_REFUSER_OFFRE: LocalizedGuide = {
   language: 'fr',
   kind: 'blog',
   slug: 'refuser-une-offre-d-emploi',
-  title: 'Refuser une offre d’emploi : par mail, avec ou sans motif',
+  title: 'Refuser une offre d’emploi : par mail, avec ou sans motif',
   description:
-    'Refuser une offre d’emploi après un entretien ou une promesse : modèles de mail, ce qui change si vous avez déjà accepté et les règles de France Travail.',
-  h1: 'Refuser une offre d’emploi : par mail, avec ou sans motif',
+    'Refuser une offre d’emploi après un entretien ou une promesse : modèles de mail, ce qui change si vous avez déjà accepté et les règles de France Travail.',
+  h1: 'Refuser une offre d’emploi : par mail, avec ou sans motif',
   crumb: 'Refuser une offre',
   eyebrow: 'Décision',
   lead: 'Dire non rapidement rend service à tout le monde, y compris à la personne qui était deuxième sur la liste.',
   short: {
-    text: 'Refusez par écrit, dès que votre décision est prise. Trois phrases suffisent : merci, non, une raison courte si vous le souhaitez. Vous n’avez pas à nommer l’autre entreprise. Si vous avez déjà accepté par écrit, le refus peut avoir des conséquences. Si vous êtes inscrit à France Travail, vérifiez d’abord si l’offre est « raisonnable ».',
+    text: 'Refusez par écrit, dès que votre décision est prise. Trois phrases suffisent : merci, non, une raison courte si vous le souhaitez. Vous n’avez pas à nommer l’autre entreprise. Si vous avez déjà accepté par écrit, le refus peut avoir des conséquences. Si vous êtes inscrit à France Travail, vérifiez d’abord si l’offre est « raisonnable ».',
     table: {
       caption: 'Selon le moment',
       head: ['Où vous en êtes', 'Ce que vous risquez'],
@@ -45,7 +45,7 @@ export const FR_REFUSER_OFFRE: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Si une seule condition vous retient, dites-la : « Je signerais avec deux jours à distance. Est-ce envisageable ? » Vous saurez en une journée.',
+          text: 'Si une seule condition vous retient, dites-la : « Je signerais avec deux jours à distance. Est-ce envisageable ? » Vous saurez en une journée.',
         },
       ],
     },
@@ -56,7 +56,7 @@ export const FR_REFUSER_OFFRE: LocalizedGuide = {
         {
           kind: 'example',
           title: 'Refus simple',
-          text: 'Bonjour Madame Tessier,\nMerci pour votre proposition et pour le temps que vous m’avez accordé. Après réflexion, je ne donnerai pas suite : j’ai accepté un autre poste.\nJe vous souhaite de trouver vite la bonne personne.\nCordialement, Hugo Lambert',
+          text: 'Bonjour Madame Tessier,\nMerci pour votre proposition et pour le temps que vous m’avez accordé. Après réflexion, je ne donnerai pas suite : j’ai accepté un autre poste.\nJe vous souhaite de trouver vite la bonne personne.\nCordialement, Hugo Lambert',
           why: 'La raison est vraie et ne demande aucun détail.',
         },
         {
@@ -68,7 +68,7 @@ export const FR_REFUSER_OFFRE: LocalizedGuide = {
         {
           kind: 'example',
           title: 'Se retirer avant la fin',
-          text: 'Bonjour Lucas, je préfère vous prévenir avant l’entretien de vendredi : je retire ma candidature, le poste demande plus de déplacements que je ne peux en faire. Merci pour nos échanges.',
+          text: 'Bonjour Lucas, je préfère vous prévenir avant l’entretien de vendredi : je retire ma candidature, le poste demande plus de déplacements que je ne peux en faire. Merci pour nos échanges.',
           why: 'Le recruteur récupère son créneau.',
         },
       ],
@@ -85,12 +85,12 @@ export const FR_REFUSER_OFFRE: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Appelez, puis confirmez par écrit le jour même. Plus vous attendez, plus le tort est réel : matériel commandé, autres candidats prévenus, client informé.',
+          text: 'Appelez, puis confirmez par écrit le jour même. Plus vous attendez, plus le tort est réel : matériel commandé, autres candidats prévenus, client informé.',
         },
         {
           kind: 'links',
           items: [
-            { label: 'Offre ou promesse : la différence', href: '/fr/blog/promesse-d-embauche' },
+            { label: 'Offre ou promesse : la différence', href: '/fr/blog/promesse-d-embauche' },
           ],
         },
       ],
@@ -129,20 +129,20 @@ export const FR_REFUSER_OFFRE: LocalizedGuide = {
   ],
   faq: [
     {
-      question: 'Faut-il téléphoner ?',
+      question: 'Faut-il téléphoner ?',
       answer:
         'Après plusieurs entretiens, c’est plus élégant. Envoyez tout de même un mail ensuite.',
     },
     {
-      question: 'Peut-on revenir sur un refus ?',
+      question: 'Peut-on revenir sur un refus ?',
       answer: 'On peut demander. Si le poste est encore libre, dites ce qui a changé.',
     },
     {
-      question: 'Combien de temps ai-je pour répondre ?',
+      question: 'Combien de temps ai-je pour répondre ?',
       answer: 'Le délai écrit dans l’offre. S’il n’y en a pas, demandez-le et proposez une date.',
     },
     {
-      question: 'Puis-je refuser une promotion interne ?',
+      question: 'Puis-je refuser une promotion interne ?',
       answer:
         'Oui. Expliquez ce que vous voulez garder, et demandez quand le sujet pourra revenir.',
     },
@@ -157,7 +157,7 @@ export const FR_REFUSER_OFFRE: LocalizedGuide = {
     },
     {
       id: 'ore',
-      title: 'Offre raisonnable d’emploi : qu’est-ce que c’est ?',
+      title: 'Offre raisonnable d’emploi : qu’est-ce que c’est ?',
       publisher: 'Service Public',
       url: 'https://www.service-public.gouv.fr/particuliers/actualites/A18203',
       date: '2026-12-21',

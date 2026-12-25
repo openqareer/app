@@ -6,6 +6,7 @@
 export const USERS_TABLES: readonly string[] = [
   'account_email_change_requests',
   'app_sign_in_codes',
+  'application_auto_replies',
   'application_chat_requests',
   'application_chats',
   'application_contacts',

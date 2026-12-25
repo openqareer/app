@@ -75,8 +75,9 @@ function setup(sourceId: string, readings: ReadonlyArray<() => UnifiedVacancy[]>
 }
 
 describe('карточку снимает только её страница (B911)', () => {
-  it('только сайты компаний', () => {
+  it('только сайты компаний и страницы компаний LinkedIn', () => {
     expect(closesByPageOnly('src-company-site-acme')).toBe(true);
+    expect(closesByPageOnly('src-company-li-acme')).toBe(true);
     expect(['ats-greenhouse-a', 'ats-teamtailor-a', 'src-indeed'].some(closesByPageOnly)).toBe(
       false,
     );
@@ -168,6 +169,20 @@ describe('карточку снимает только её страница (B9
       vi.setSystemTime(Date.now() + 2 * DAY);
     }
     expect(ids()).toEqual(['new', 'old']);
+  });
+
+  it('LinkedIn: пропажа из списка на 50 никого не снимает, в том числе через буфер', async () => {
+    const id = 'src-company-li-acme';
+    const all = Array.from({ length: 50 }, (_, index) => `n${index}`);
+    const { engine, pool, ids } = setup(id, [
+      () => all.map((key) => vacancy(id, key)),
+      () => [vacancy(id, 'other')],
+    ]);
+    const buried = vi.spyOn(pool, 'markExpired');
+    await engine.syncSource(id);
+    await engine.syncSource(id);
+    expect(ids()).toHaveLength(51);
+    expect(buried).not.toHaveBeenCalled();
   });
 
   it('обычная доска ATS по-прежнему снимает пропавшую сразу', async () => {

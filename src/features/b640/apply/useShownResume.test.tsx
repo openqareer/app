@@ -86,6 +86,27 @@ describe('показанная версия резюме (B785)', () => {
     expect(result.current.gate).toBe('open');
   });
 
+  it('резюме показали, профиль изменился, письмо одобрили: уходит показанное, новое одобряют отдельно', async () => {
+    prepare('v3');
+    const { result, render } = await mount(null);
+    act(() => result.current.see({ versionId: 'v2' }));
+    await render(approved('v2'));
+    expect(result.current.attached?.versionId).toBe('v2');
+    expect(result.current.gate).toBe('changed');
+    expect(result.current.shown?.versionId).toBe('v3');
+  });
+
+  it('к письму приложилось резюме, которого кандидат не видел: отправка ждёт, показ после одобрения её не открывает', async () => {
+    prepare('v3');
+    const { result, render } = await mount(null);
+    act(() => result.current.see({ versionId: 'v2' }));
+    await render(approved('v3'));
+    act(() => result.current.see({ versionId: 'v3' }));
+    expect(result.current.gate).toBe('changed');
+    await act(() => result.current.approve({ versionId: 'v3' }));
+    expect(result.current.gate).toBe('open');
+  });
+
   it.each([
     ['та же версия', () => prepare('v1')],
     ['менять нельзя', () => prepare('v2', false)],
@@ -99,6 +120,49 @@ describe('показанная версия резюме (B785)', () => {
     const { result } = await mount(value);
     expect(result.current.gate).toBe('open');
     expect(result.current.shown?.versionId).toBe('v1');
+  });
+
+  const unbuilt = () =>
+    vi.spyOn(letterApi, 'prepareVacancyLetterResume').mockRejectedValue(new Error('503'));
+  const stored = (resumeOutdated?: true) =>
+    vi.spyOn(letterApi, 'readStoredLetter').mockResolvedValue({
+      approval: { ...approved('v1')!, ...(resumeOutdated ? { resumeOutdated } : {}) } as never,
+    });
+
+  it('факт исправили, а новое резюме не собралось: отправка закрыта до повтора', async () => {
+    const failing = unbuilt();
+    stored(true);
+    const { result, gates } = await mount(approved('v1'));
+    expect(result.current.gate).toBe('failed');
+    failing.mockResolvedValue({ ready: true, versionId: 'v2', replaceable: true });
+    await act(async () => result.current.retry());
+    expect(result.current.gate).toBe('changed');
+    expect(gates).not.toContain('open');
+  });
+
+  it('весь опыт убран, собирать не из чего: прежнее резюме не уходит', async () => {
+    vi.spyOn(letterApi, 'prepareVacancyLetterResume').mockResolvedValue({
+      ready: false,
+      versionId: null,
+      replaceable: true,
+    });
+    stored(true);
+    expect((await mount(approved('v1'))).result.current.gate).toBe('failed');
+  });
+
+  it('сервис не ответил, строки резюме в профиле на месте: отправка открыта', async () => {
+    unbuilt();
+    stored();
+    expect((await mount(approved('v1'))).result.current.gate).toBe('open');
+  });
+
+  it('сети нет: отправку держит только правка профиля на этом экране', async () => {
+    unbuilt();
+    vi.spyOn(letterApi, 'readStoredLetter').mockRejectedValue(new Error('offline'));
+    const { result } = await mount(approved('v1'));
+    expect(result.current.gate).toBe('open');
+    await act(async () => void window.dispatchEvent(new Event(PROFILE_CHANGED)));
+    expect(result.current.gate).toBe('failed');
   });
 
   it('нажатие без подтверждения: версия не пересобирается', async () => {

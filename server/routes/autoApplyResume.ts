@@ -10,6 +10,8 @@ import type { RouteDeps } from './deps';
 import { latestLetterApproval } from './letterApprovalRead';
 import {
   attachApprovedResume,
+  attachedGeneral,
+  attachedVersion,
   hasAttachableResume,
   ResumeSnapshotError,
   targetedSliceFor,
@@ -18,6 +20,7 @@ import { readGeneralSnapshot } from './generalResume';
 import { prepareVacancyLang, withVacancyLang } from './resumeDefaultLang';
 import type { ResumeEditDeps } from './resumeEditRoutes';
 import { currentMaster } from './resumeMaster';
+import { isResumeOutdated } from './resumeOutdated';
 
 /** Есть что приложить: без опыта работы в профиле автоотклик в LinkedIn не готовится. */
 export function hasAutoApplyResume(deps: RouteDeps, candidateId: string): boolean {
@@ -39,6 +42,41 @@ function readyChoices(deps: ResumeEditDeps, candidateId: string, cluster: Vacanc
   return isTranslated(tailorResumeSlice(slice, choices).document, lang, translations) ? choices : null;
 }
 
+function latestApproval(deps: RouteDeps, candidateId: string, vacancyId: string) {
+  const facts = letterFactSource(deps.candidateStore.getSnapshot(candidateId));
+  return latestLetterApproval(deps, candidateId, vacancyId, facts);
+}
+
+/** Письмо или резюме одобрили, когда отклик уже был у приложения: в форме стоит прежний файл. */
+function isApprovedAfter(
+  deps: RouteDeps,
+  candidateId: string,
+  approval: ReturnType<typeof latestApproval>,
+  claimedAt: string,
+): boolean {
+  if (!approval) return false;
+  const { documents } = deps.candidateStore.getSnapshot(candidateId);
+  const resume = documents.find(({ id }) => id === approval.resume?.documentId);
+  return approval.approvedAt > claimedAt || (resume?.createdAt ?? '') > claimedAt;
+}
+
+/**
+ * B955: резюме, с которым уйдёт отклик, не расходится с профилем. На hh.ru уходит резюме hh.ru.
+ * `claimedAt` — когда приложение получило файл: одобренное позже в форму уже не попадёт.
+ */
+export function isQueuedResumeTrue(
+  deps: ResumeEditDeps,
+  { candidateId, applicationId, payload }: CandidateAutomationQueueItem,
+  claimedAt?: string,
+): boolean {
+  if (payload.platform === 'hh') return true;
+  const approval = latestApproval(deps, candidateId, payload.clusterId);
+  if (claimedAt && isApprovedAfter(deps, candidateId, approval, claimedAt)) return false;
+  const attached = () =>
+    applicationId ? (attachedVersion(deps, candidateId, applicationId) ?? attachedGeneral(deps, candidateId, applicationId)) : null;
+  return !isResumeOutdated(deps, candidateId, approval?.resume ?? attached());
+}
+
 /**
  * B922: резюме автоотклика — одобренное кандидатом вместе с письмом, а у отклика, одобренного правилом,
  * собранное под вакансию так же, как при одобрении. Повтор возвращает тот же снимок. `null` — своего
@@ -49,8 +87,7 @@ export function autoApplyResume(
   { candidateId, applicationId, payload }: CandidateAutomationQueueItem,
   approvedAt: string,
 ): AutoApplyResume | null {
-  const facts = letterFactSource(deps.candidateStore.getSnapshot(candidateId));
-  const approved = latestLetterApproval(deps, candidateId, payload.clusterId, facts)?.resume;
+  const approved = latestApproval(deps, candidateId, payload.clusterId)?.resume;
   // Снимок пропал — отклик ждёт одобрения, а не уходит с другим резюме.
   if (approved?.kind === 'master' && !readGeneralSnapshot(deps, candidateId, approved.documentId)) return null;
   if (approved) return approved;

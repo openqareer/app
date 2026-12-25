@@ -25,6 +25,8 @@ const OWN_PACER_PROVIDERS: ReadonlySet<string> = new Set([
   'compleo',
   'coveto',
   'cvwarehouse',
+  // Место чтения Dayforce хранится в модуле главного потока: в отдельном потоке хранилища нет.
+  'dayforce',
   'deel',
   'digitalrecruiters',
   'eightfold',

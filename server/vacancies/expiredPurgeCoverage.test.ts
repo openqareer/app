@@ -101,6 +101,7 @@ const ID_EXCEPTIONS: Readonly<Record<string, string>> = {
   'vacancy_text_need.source_id': POOL,
   'vacancy_requirements_cache.cluster_id': POOL,
   'vacancy_requirements_cache.vacancy_id': POOL,
+  'source_reading_position.source_id': POOL,
   'vacancy_source_state.source_id': POOL,
 };
 
@@ -148,6 +149,7 @@ const ROW_IS_HELD = [
  */
 const NO_VACANCY_IDS = [
   'b640_own_vacancies.payload_cipher',
+  'application_auto_replies.answers_cipher',
   'application_chat_requests.text_cipher',
   'application_chats.messages_cipher',
   'application_contacts.name_cipher',

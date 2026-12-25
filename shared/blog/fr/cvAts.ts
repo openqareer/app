@@ -5,10 +5,10 @@ export const FR_CV_ATS: LocalizedGuide = {
   kind: 'blog',
   translationOf: 'resume-for-ats',
   slug: 'cv-ats',
-  title: 'CV ATS : comment le préparer et le tester soi-même',
+  title: 'CV ATS : comment le préparer et le tester soi-même',
   description:
-    'Rendre un CV lisible par un logiciel de recrutement : test en texte brut, mise en page simple, mots de l’offre et idées reçues à écarter.',
-  h1: 'CV ATS : préparer et tester son CV avant de postuler',
+    'Rendre un CV lisible par un logiciel de recrutement : test en texte brut, mise en page simple, mots de l’offre et idées reçues à écarter.',
+  h1: 'CV ATS : préparer et tester son CV avant de postuler',
   crumb: 'CV ATS',
   eyebrow: 'CV',
   lead: 'Un logiciel de recrutement enregistre et classe les candidatures. Il doit pouvoir lire votre CV, et la personne qui cherche dedans doit y trouver ce qu’elle attend. Les deux se vérifient chez soi.',
@@ -52,7 +52,7 @@ export const FR_CV_ATS: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Les logiciels diffèrent, le test ne garantit donc rien. Il révèle toutefois les défauts courants : texte en image, colonnes mélangées, coordonnées disparues avec l’en-tête.',
+          text: 'Les logiciels diffèrent, le test ne garantit donc rien. Il révèle toutefois les défauts courants : texte en image, colonnes mélangées, coordonnées disparues avec l’en-tête.',
         },
       ],
     },
@@ -110,17 +110,17 @@ export const FR_CV_ATS: LocalizedGuide = {
   ],
   faq: [
     {
-      question: 'PDF ou Word ?',
+      question: 'PDF ou Word ?',
       answer:
         'Le format demandé par l’offre. À défaut, un PDF au texte sélectionnable convient souvent.',
     },
     {
-      question: 'Faut-il un CV par offre ?',
+      question: 'Faut-il un CV par offre ?',
       answer:
         'Gardez une version complète et ajustez le titre, l’accroche et l’ordre des résultats pour les offres qui comptent.',
     },
     {
-      question: 'Que vaut un score ATS donné par un site ?',
+      question: 'Que vaut un score ATS donné par un site ?',
       answer: 'C’est l’estimation de ce site. L’employeur ne la voit pas.',
     },
   ],

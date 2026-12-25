@@ -110,16 +110,23 @@ export class SqliteProfileChangeLogRepository {
     return { ...input, kind, factStates, revertedAt: null };
   }
 
-  /** Logs each changed section item between two drafts as one entry by `actor`. */
+  /**
+   * Logs each changed section item between two drafts as one entry by `actor`.
+   * `plainActor`: в конструкторе резюме тестов и рекомендаций нет, и их пропажа — не решение человека.
+   */
   recordDraftChanges(
     candidateId: string,
     previous: ResumeDraft | undefined,
     next: ResumeDraft,
     actor: Exclude<ProfileChangeActor, 'consultant'>,
+    plainActor = actor,
   ): void {
     const createdAt = new Date().toISOString();
     for (const change of [...diffProfileDrafts(previous, next), ...plainMarks(previous, next)]) {
       this.record({ ...change, id: randomUUID(), candidateId, actor, commandId: null, createdAt });
+    }
+    for (const change of plainMarks(previous, next)) {
+      this.record({ ...change, id: randomUUID(), candidateId, actor: plainActor, commandId: null, createdAt });
     }
     const mark = { itemId: null, label: '', previous: '', applied: '', commandId: null };
     for (const section of contactMarks(previous, next)) {
