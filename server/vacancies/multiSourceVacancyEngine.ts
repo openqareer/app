@@ -2867,7 +2867,8 @@ export class MultiSourceVacancyEngine {
   /**
    * `listed` — что площадка показывает: по нему решается, заменять ли срез.
    * `freshFetched` — что пишется. B878: вычищенная снятая не возвращается; на
-   * полном диске новые не пишутся, но закрытия у источника идут как обычно.
+   * полном диске новые не пишутся, но закрытия у источника идут как обычно. B910: так же
+   * не пишется вакансия Oracle, уже открытая под другой доской того же узла.
    */
   private intakeOf(kept: UnifiedVacancy[]): {
     listed: UnifiedVacancy[];
@@ -2876,9 +2877,10 @@ export class MultiSourceVacancyEngine {
   } {
     const refused = this.pool.refusedIntake?.(kept);
     const listed = refused?.closed.size ? kept.filter((v) => !refused.closed.has(v.id)) : kept;
-    const freshFetched = refused?.noRoom.size
-      ? listed.filter((v) => !refused.noRoom.has(v.id))
-      : listed;
+    const freshFetched =
+      refused?.noRoom.size || refused?.elsewhere.size
+        ? listed.filter((v) => !refused.noRoom.has(v.id) && !refused.elsewhere.has(v.id))
+        : listed;
     return { listed, freshFetched, refusedClosed: refused?.closed.size ?? 0 };
   }
 

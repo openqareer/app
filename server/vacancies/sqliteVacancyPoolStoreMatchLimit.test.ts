@@ -59,6 +59,7 @@ describe('SqliteVacancyPoolStore · semantic match limit (B338)', () => {
        VALUES (?, 's', ?, ?, ?, 'https://x', ?, ?)`,
     );
     const input = db.prepare('INSERT INTO vacancy_cluster_input (id, cluster_json) VALUES (?, ?)');
+    const record = db.prepare("INSERT INTO vacancy_pool (id, source_id, published_at, stored_at, payload) VALUES (?, 's', '', '', '{}')");
     const now = Date.parse('2026-09-02T10:00:00.000Z');
     // Одна дата у трёх записей: внутри неё порядок по id, как при прежнем индексе.
     const rows: [string, number, number, string, number][] = [
@@ -71,6 +72,7 @@ describe('SqliteVacancyPoolStore · semantic match limit (B338)', () => {
     ];
     for (const [id, ms, active, text, expired] of rows) {
       add.run(id, ms, ms, active, text, expired);
+      record.run(id);
       input.run(id, JSON.stringify({ id, title: text, publishedAt: '2026-09-02', provenance: { sourceId: 's' } }));
     }
     const names = db

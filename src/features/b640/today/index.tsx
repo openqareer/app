@@ -10,6 +10,7 @@ import { useShell } from '../shell/ShellContext';
 import type { SectionProps } from '../sections';
 import { NotificationsScreen } from './NotificationsScreen';
 import { TodayScreen } from './TodayScreen';
+import { usePhone } from './usePhone';
 import { useB640Title } from '../kit/useB640Title';
 
 /**
@@ -29,11 +30,12 @@ export function preload(code: string): void {
 /** Вход раздела «Сегодня и уведомления»: экран по коду узла (см. ../README.md). */
 export default function Section({ node }: SectionProps) {
   const { consultantRoute } = useShell();
+  const phone = usePhone();
   useB640Title(todayTitle(node.code, consultantRoute !== null));
   if (node.code === 's03') {
     return (
       <>
-        <InterviewToast />
+        {phone ? <InterviewToast /> : null}
         <TodayScreen node={node} />
       </>
     );

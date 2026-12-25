@@ -20,7 +20,14 @@ import { VacanciesBlock } from './VacanciesBlock';
 import { loadWorkingDay, WorkingCards, type WorkingDay } from './WorkingCards';
 import { DismissalLines, Hideable, useDismissals, type Dismissals } from './Hideable';
 import { SilentLine } from './SilentLine';
-import { applicationCardKey, isCompanyReminder, queueCardKey, silentSummary } from './todayCardsModel';
+import { FloatingInterviewToast } from '../InterviewToast';
+import { shownInterviews } from '../interviewToastModel';
+import {
+  applicationCardKey,
+  isCompanyReminder,
+  queueCardKey,
+  silentSummary,
+} from './todayCardsModel';
 import { manualRow, offerNotice, promptFor, wideLead, wideRow } from './wideModel';
 import './today-wide.css';
 import './today-wide-390.css';
@@ -30,6 +37,8 @@ export interface WideTodayProps {
   readonly status: CandidateStatusToday;
   readonly today: TodayDay;
   readonly items: readonly ApplicationView[] | null;
+  /** Отклики ещё читаются: карточка прошедшего интервью может появиться. */
+  readonly itemsLoading: boolean;
   readonly events: readonly ResponseEvent[];
   readonly debrief: AfterInterview | null;
   /** Статус или ответ на вопрос изменились: экран перечитывается. */
@@ -60,7 +69,10 @@ function visibleDay(
   );
   const removed = base.queue.length - queue.length;
   const queueTotal = base.queueTotal === undefined ? undefined : base.queueTotal - removed;
-  return { ...today, snapshot: { ...base, queue, ...(queueTotal === undefined ? {} : { queueTotal }) } };
+  return {
+    ...today,
+    snapshot: { ...base, queue, ...(queueTotal === undefined ? {} : { queueTotal }) },
+  };
 }
 
 function Notices({
@@ -108,7 +120,10 @@ function DayBlocks(props: WideTodayProps) {
   const dismissals = useDismissals(today.snapshot?.todayDismissed);
   if (!today.snapshot) {
     return today.failed ? (
-      <ErrorCard text={t('«Сегодня» не загрузилось.')} onRetry={() => void today.refresh()} />
+      <>
+        <FloatingInterviewToast />
+        <ErrorCard text={t('«Сегодня» не загрузилось.')} onRetry={() => void today.refresh()} />
+      </>
     ) : (
       <LoadingCard label={t('Загружаем «Сегодня»')} />
     );
@@ -122,6 +137,14 @@ function DayBlocks(props: WideTodayProps) {
   );
   return (
     <>
+      {props.itemsLoading ? null : (
+        <FloatingInterviewToast
+          shown={shownInterviews({
+            queue: today.snapshot.queue,
+            debriefId: debrief?.responseId ?? null,
+          })}
+        />
+      )}
       <DismissalLines dismissals={dismissals} />
       <Notices props={props} dismissals={dismissals} />
       {first ? (
@@ -171,11 +194,19 @@ export function WideToday(props: WideTodayProps) {
   const { kind, waiting, skip, plan, retry } = usePrompt(status.status);
   if (waiting) return <LoadingCard label={t('Загружаем «Сегодня»')} />;
   if (retry) return <ErrorCard text={t('«Сегодня» не загрузилось.')} onRetry={retry} />;
-  if (kind) return <PromptCard kind={kind} onSkip={skip} onDone={props.onChanged} />;
+  if (kind) {
+    return (
+      <>
+        <FloatingInterviewToast />
+        <PromptCard kind={kind} onSkip={skip} onDone={props.onChanged} />
+      </>
+    );
+  }
   return (
     <>
       <StatusToast status={status} onChanged={props.onChanged} />
       <SignalCard statusTitle={status.title} />
+      {plan ? <FloatingInterviewToast /> : null}
       {plan ? <WorkingCards day={plan} /> : <DayBlocks {...props} />}
       {plan ? null : <VacanciesBlock key={props.today.vacanciesRevision} />}
     </>

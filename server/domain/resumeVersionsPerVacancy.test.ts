@@ -40,7 +40,25 @@ describe('latestPerVacancy (B801)', () => {
     ).toEqual(['new', 'other']);
   });
 
-  it('отправленные и черновики не прячет', () => {
+  it('черновик вакансии не вытесняет одобренную и сам показан один раз (B952)', () => {
+    const draft = (id: string, vacancyId: string) => version(id, { vacancyId, status: 'draft' });
+    expect(
+      ids([
+        draft('new', 'v1'),
+        version('approved', { vacancyId: 'v1' }),
+        draft('d2', 'v2'),
+        draft('d1', 'v2'),
+      ]),
+    ).toEqual(['approved', 'd2']);
+  });
+
+  it('черновик вакансии не прячет прежнюю одобренную без вакансии', () => {
+    expect(ids([version('new', { vacancyId: 'v1', status: 'draft' }), version('legacy')])).toEqual([
+      'legacy',
+    ]);
+  });
+
+  it('отправленные и свои черновики не прячет', () => {
     expect(
       ids([version('a'), version('s', { status: 'sent' }), version('d', { status: 'draft' })]),
     ).toEqual(['a', 's', 'd']);

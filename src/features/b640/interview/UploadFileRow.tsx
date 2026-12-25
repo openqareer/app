@@ -25,7 +25,9 @@ function Progress(props: { readonly percent: number | null; readonly sending: bo
         <span
           className="meter"
           role="progressbar"
-          aria-label={sending ? t('Загрузка') : t('Расшифровка')}
+          aria-label={
+            sending ? t({ id: 'interview.upload.sending', message: 'Загрузка' }) : t('Расшифровка')
+          }
           aria-valuenow={percent}
           aria-valuemin={0}
           aria-valuemax={100}
@@ -59,7 +61,8 @@ export function UploadFileRow(props: {
     <div className="ir-file">
       <div className="row-title">{props.file.name}</div>
       <div className="row-sub">
-        {size} · {sending ? null : <FilePick label={t('Другой файл')} quiet onPick={props.onPick} />}
+        {size} ·{' '}
+        {sending ? null : <FilePick label={t('Другой файл')} quiet onPick={props.onPick} />}
       </div>
       {phase.kind === 'sending' ? <Progress percent={phase.percent} sending /> : null}
       {phase.kind === 'sent' && props.transcribing ? (

@@ -13,6 +13,7 @@ import { responsePlatform, vacancyOn } from './model/platform';
 import { reminderDraft } from './model/reminderDraft';
 import { RejectionReasonForm } from './RejectionReasonForm';
 import { ResponseHiring } from './ResponseHiring';
+import { SentMaterialsLine } from './SentMaterialsLine';
 import { ConsentRecord } from './ConsentRecord';
 import { ResponseNotes } from './ResponseNotes';
 import type { ApplicationNotes } from './data/notesApi';
@@ -38,7 +39,12 @@ function rowClass(item: TimelineEvent): string {
   return item.consent?.results.at(-1)?.result === 'sent' ? 'on od-consent' : 'on';
 }
 
-function Events({ events }: { readonly events: readonly TimelineEvent[] }) {
+interface EventsProps {
+  readonly events: readonly TimelineEvent[];
+  readonly applicationId: string;
+}
+
+function Events({ events, applicationId }: EventsProps) {
   return (
     <ul className="tl">
       {events.map((item) => (
@@ -48,6 +54,7 @@ function Events({ events }: { readonly events: readonly TimelineEvent[] }) {
             <b>{item.title}</b>
             {item.note ? <small>{item.note}</small> : null}
             {item.consent ? <ConsentRecord entry={item.consent} /> : null}
+            {item.sent ? <SentMaterialsLine applicationId={applicationId} /> : null}
           </span>
           <span className="when num">{item.when}</span>
         </li>
@@ -75,7 +82,7 @@ function History({ application, inRow }: HistoryProps) {
   return (
     <div className="od-was">
       <h4>{t('Что было')}</h4>
-      <Events events={events.slice(0, shown)} />
+      <Events events={events.slice(0, shown)} applicationId={application.id} />
       {rest.length > 0 ? (
         <details className="more-n">
           <summary className="btn is-quiet">
@@ -85,7 +92,7 @@ function History({ application, inRow }: HistoryProps) {
               { count: rest.length },
             )}
           </summary>
-          <Events events={rest} />
+          <Events events={rest} applicationId={application.id} />
         </details>
       ) : null}
     </div>

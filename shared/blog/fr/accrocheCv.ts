@@ -5,22 +5,22 @@ export const FR_ACCROCHE_CV: LocalizedGuide = {
   language: 'fr',
   kind: 'blog',
   slug: 'accroche-de-cv',
-  title: 'Accroche de CV : trois lignes qui disent votre métier',
+  title: 'Accroche de CV : trois lignes qui disent votre métier',
   description:
-    'Accroche de CV avec exemples : la structure en trois lignes, neuf modèles par métier, les mots à retirer et comment la changer selon l’annonce.',
-  h1: 'Accroche de CV : trois lignes qui disent votre métier',
+    'Accroche de CV avec exemples : la structure en trois lignes, neuf modèles par métier, les mots à retirer et comment la changer selon l’annonce.',
+  h1: 'Accroche de CV : trois lignes qui disent votre métier',
   crumb: 'Accroche de CV',
   eyebrow: 'CV',
   lead: 'Placée sous votre nom, l’accroche est la première chose lue. Dans la plupart des CV, elle parle de motivation. Parlez plutôt de travail.',
   short: {
-    text: 'Écrivez trois lignes : votre métier et votre contexte, une preuve chiffrée ou vérifiable, ce que vous cherchez. Pas d’adjectifs sur votre caractère. Reprenez l’intitulé de l’annonce s’il est vrai pour vous. Si vous n’avez rien de précis à dire, supprimez la rubrique et laissez l’expérience commencer plus haut.',
+    text: 'Écrivez trois lignes : votre métier et votre contexte, une preuve chiffrée ou vérifiable, ce que vous cherchez. Pas d’adjectifs sur votre caractère. Reprenez l’intitulé de l’annonce s’il est vrai pour vous. Si vous n’avez rien de précis à dire, supprimez la rubrique et laissez l’expérience commencer plus haut.',
     table: {
       caption: 'Une ligne, une fonction',
       head: ['Ligne', 'Elle répond à'],
       rows: [
-        ['Métier et contexte', 'Qui êtes-vous ?'],
-        ['Preuve', 'Pourquoi vous croire ?'],
-        ['Recherche', 'Que voulez-vous, et quand ?'],
+        ['Métier et contexte', 'Qui êtes-vous ?'],
+        ['Preuve', 'Pourquoi vous croire ?'],
+        ['Recherche', 'Que voulez-vous, et quand ?'],
       ],
     },
   },
@@ -82,14 +82,14 @@ export const FR_ACCROCHE_CV: LocalizedGuide = {
     {
       id: 'ecrire',
       title: 'L’écrire en dix minutes',
-      symptom: 'Vous êtes « dynamique, rigoureux et polyvalent ».',
+      symptom: 'Vous êtes « dynamique, rigoureux et polyvalent ».',
       blocks: [
         {
           kind: 'list',
           ordered: true,
           items: [
             'Écrivez votre métier comme vous le diriez à un voisin.',
-            'Ajoutez le lieu ou le volume : lits, couverts, clients, élèves.',
+            'Ajoutez le lieu ou le volume : lits, couverts, clients, élèves.',
             'Cherchez un fait qu’un collègue confirmerait.',
             'Finissez par ce que vous cherchez et votre date.',
           ],
@@ -124,7 +124,7 @@ export const FR_ACCROCHE_CV: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Mettez l’intitulé exact du poste visé, en gras, au-dessus de l’accroche : « Conseillère clientèle bancaire ». Un recruteur qui cherche dans sa base tape ce mot-là. N’écrivez pas un titre que vous n’avez jamais exercé : « Vers le métier de comptable, titre professionnel en cours » est clair et vrai.',
+          text: 'Mettez l’intitulé exact du poste visé, en gras, au-dessus de l’accroche : « Conseillère clientèle bancaire ». Un recruteur qui cherche dans sa base tape ce mot-là. N’écrivez pas un titre que vous n’avez jamais exercé : « Vers le métier de comptable, titre professionnel en cours » est clair et vrai.',
         },
       ],
     },
@@ -146,15 +146,15 @@ export const FR_ACCROCHE_CV: LocalizedGuide = {
   ],
   faq: [
     {
-      question: 'À la première personne ?',
-      answer: 'Sans pronom, en général. « Je » passe dans un mail, moins dans un CV.',
+      question: 'À la première personne ?',
+      answer: 'Sans pronom, en général. « Je » passe dans un mail, moins dans un CV.',
     },
-    { question: 'Quelle longueur ?', answer: 'Deux à quatre lignes, soit 40 mots environ.' },
-    { question: 'Peut-on y mettre une citation ?', answer: 'Non. Elle prend la place d’un fait.' },
+    { question: 'Quelle longueur ?', answer: 'Deux à quatre lignes, soit 40 mots environ.' },
+    { question: 'Peut-on y mettre une citation ?', answer: 'Non. Elle prend la place d’un fait.' },
     {
-      question: 'Faut-il parler de ses qualités ?',
+      question: 'Faut-il parler de ses qualités ?',
       answer:
-        'Montrez-les par un résultat. « Zéro écart de caisse en deux ans » dit rigoureux mieux que le mot.',
+        'Montrez-les par un résultat. « Zéro écart de caisse en deux ans » dit rigoureux mieux que le mot.',
     },
   ],
   sources: [],

@@ -183,7 +183,7 @@ import {
 import { MATCH_ORDER_SCHEMA } from './vacancyMatchIndex';
 import { OverCapTokens } from './overCapTokens';
 import { VacancyMatchReader, type MatchRowReader } from './vacancyMatchReader';
-import { matchPayload, matchRowMissing } from './matchRowTable';
+import { matchPayload, matchRowMissing, hasPoolRecord } from './matchRowTable';
 import { parseVacancy } from './parseVacancy';
 import { matchRowWriter } from './matchRowWriter';
 import { buildSemanticMatchQuery } from './semanticMatchQuery';
@@ -1100,6 +1100,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
           ${termFilter} ${exclusion}
         ORDER BY ${order} LIMIT ?
       ) SELECT ${matchPayload('s.id')} AS payload FROM selected s
+        WHERE ${hasPoolRecord('s.id')}
         ORDER BY ${preferRemote ? 's.remote_order DESC, ' : ''}s.published_ms DESC, s.id ASC`,
       params: [
         window.fromMs,
@@ -1152,6 +1153,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     this.noteHhTextRoleTarget(candidate.candidateId, functionCodes, levelFloorRank ?? null);
     const levelWindow = campaignLevelWindow(candidate.targetRoles, candidate.targetLevel);
     return buildSemanticMatchQuery({
+      requireRecord: true,
       functionCodes,
       levelRank: candidate.targetLevel ? LEVEL_RANK[candidate.targetLevel] : null,
       levelFloorRank,

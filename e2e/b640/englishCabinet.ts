@@ -1,17 +1,23 @@
 import { expect, test, type Page } from '../fixtures/test';
 import { messages as de } from '../../shared/i18n/catalogs/de';
 import { messages as en } from '../../shared/i18n/catalogs/en';
+import { messages as es } from '../../shared/i18n/catalogs/es';
+import { messages as fr } from '../../shared/i18n/catalogs/fr';
+import { messages as ptBR } from '../../shared/i18n/catalogs/pt-BR';
 
-const CATALOGS = { en, de } as const;
+const CATALOGS = { en, de, es, fr, 'pt-BR': ptBR } as const;
 type CheckedLanguage = keyof typeof CATALOGS;
 
 /**
  * Язык прохода. Обычно английский; проекты `*-de` гоняют те же экраны по-немецки:
- * немецкие подписи длиннее и первыми упираются в ширину.
+ * немецкие подписи длиннее и первыми упираются в ширину. Остальные языки кабинета
+ * включает `E2E_CABINET_LANGUAGES=all`.
  */
 export function cabinetLanguage(): CheckedLanguage {
   const language = test.info().project.metadata?.language;
-  return language === 'de' ? 'de' : 'en';
+  return typeof language === 'string' && language in CATALOGS
+    ? (language as CheckedLanguage)
+    : 'en';
 }
 
 /**

@@ -68,7 +68,13 @@ function ThemeRow() {
 }
 
 /** B845: другой язык — это другие тексты модулей, поэтому после сохранения страница загружается заново. */
-function LanguageSwitchRow({ saved }: { readonly saved: CabinetLanguage }) {
+function LanguageSwitchRow({
+  saved,
+  open,
+}: {
+  readonly saved: CabinetLanguage;
+  readonly open: readonly CabinetLanguage[];
+}) {
   const labelId = useId();
   const [current, setCurrent] = useState(saved);
   const [failed, setFailed] = useState(false);
@@ -90,7 +96,7 @@ function LanguageSwitchRow({ saved }: { readonly saved: CabinetLanguage }) {
         {failed ? <ErrorLine text={t('Не сохранилось')} /> : null}
       </div>
       <div className="set-r">
-        <LanguageList labelId={labelId} languages={RELEASED_CABINET_LANGUAGES} value={current} onChoose={(value) => void choose(value)} />
+        <LanguageList labelId={labelId} languages={open} value={current} onChoose={(value) => void choose(value)} />
       </div>
     </li>
   );
@@ -98,8 +104,10 @@ function LanguageSwitchRow({ saved }: { readonly saved: CabinetLanguage }) {
 
 /** Пока выбор языка аккаунту не открыт, язык один — русский: текстом, а не списком (B774). */
 function LanguageRow() {
-  const { interfaceLanguage } = useShell().session;
-  if (interfaceLanguage) return <LanguageSwitchRow saved={interfaceLanguage} />;
+  const { interfaceLanguage, interfaceLanguages = RELEASED_CABINET_LANGUAGES } =
+    useShell().session;
+  if (interfaceLanguage)
+    return <LanguageSwitchRow saved={interfaceLanguage} open={interfaceLanguages} />;
   return (
     <li className="set-row apx-lang">
       <div className="set-l">

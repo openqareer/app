@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { ProfileEdit } from '../domain/candidateProfileEdits';
+import { realSection, removalByRevert } from '../domain/revertedEdits';
 import type { ProfileValueChange } from '../domain/profileChangeDiff';
 import { PROFILE_PACKAGE_COMMAND_PREFIX, PROFILE_PACKAGE_SECTION } from './profilePackageKeys';
 import type { SealedText } from './sealedText';
@@ -29,6 +30,7 @@ const CANDIDATE_ACTORS = new Set(['candidate', 'consultant']);
 /**
  * Все действующие правки профиля от старых к новым, пакет консультанта — его отдельными правками.
  * «Вернуть» на записи импорта — тоже решение кандидата: прежнее значение дальше держит он.
+ * «Вернуть» на добавленном своей правкой убирает его: из источника оно не возвращается.
  */
 export function profileEdits(
   database: DatabaseSync,
@@ -41,7 +43,6 @@ export function profileEdits(
               created_at, reverted_at
        FROM profile_change_log
        WHERE candidate_id = ? AND kind = 'value'
-         AND (reverted_at IS NULL OR actor = 'import')
        ORDER BY created_at, rowid`,
     )
     .all(candidateId) as unknown as EditRow[];
@@ -50,16 +51,20 @@ export function profileEdits(
   const dated = rows.flatMap((row): DatedEdit[] => {
     const at = row.created_at;
     if (row.section === PROFILE_PACKAGE_SECTION) {
+      if (row.reverted_at !== null) return [];
       return packageEdits(database, sealedText, candidateId, row).map((edit) => ({ at, edit }));
     }
     const edit = {
       byCandidate: CANDIDATE_ACTORS.has(row.actor),
-      section: row.section,
+      section: realSection(row.section),
       itemId: row.item_id,
       previous: open(row, 'previous', row.previous_cipher),
       applied: open(row, 'applied', row.applied_cipher),
     };
     if (row.reverted_at === null) return [{ at, edit }];
+    if (row.actor !== 'import') {
+      return removalByRevert(edit).map((removal) => ({ at: row.reverted_at!, edit: removal }));
+    }
     const undone = { ...edit, byCandidate: true, previous: edit.applied, applied: edit.previous };
     return [{ at, edit }, { at: row.reverted_at, edit: undone }];
   });

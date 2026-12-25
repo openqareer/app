@@ -1,5 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it, vi } from 'vitest';
+import { signedLetter } from '../../shared/letterSignature';
 import type { VacancyCluster } from '../domain/unifiedVacancy';
 import type { CoverLetterWriteInput, CoverLetterWriter } from '../providers/coverLetterWriter';
 import { SqliteManualApplyRepository } from '../candidate/sqliteManualApplyRepository';
@@ -208,7 +209,8 @@ describe('очередь «отправить вручную»', () => {
     });
     candidates.reviewMemories(candidateId, ['mem-new'], 'confirm');
     const pitch = await call('POST', PITCH, { tone: 'executive' });
-    expect(pitch.json().data.emailPitch.body).toBe(letter);
+    const { emailPitch, senderName } = pitch.json().data;
+    expect(signedLetter(emailPitch.body, senderName)).toBe(letter);
     expect((await call('GET', `${QUEUE}/cluster-99`)).json().data.letter).toBe(letter);
     expect(inputs).toHaveLength(1);
   });

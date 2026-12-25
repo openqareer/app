@@ -5,9 +5,9 @@ export const FR_TRAVAILLER_SUISSE: LocalizedGuide = {
   language: 'fr',
   kind: 'blog',
   slug: 'travailler-en-suisse',
-  title: 'Travailler en Suisse en habitant en France : le guide',
+  title: 'Travailler en Suisse en habitant en France : le guide',
   description:
-    'Travailler en Suisse et habiter en France : permis G, choix de l’assurance maladie en trois mois, télétravail, chômage et comparaison des salaires.',
+    'Travailler en Suisse et habiter en France : permis G, choix de l’assurance maladie en trois mois, télétravail, chômage et comparaison des salaires.',
   h1: 'Travailler en Suisse en habitant en France',
   crumb: 'Travailler en Suisse',
   eyebrow: 'Frontaliers',
@@ -37,7 +37,7 @@ export const FR_TRAVAILLER_SUISSE: LocalizedGuide = {
     {
       id: 'permis',
       title: 'Le permis G',
-      symptom: 'L’employeur vous demande si vous « avez déjà le permis ».',
+      symptom: 'L’employeur vous demande si vous « avez déjà le permis ».',
       blocks: [
         {
           kind: 'paragraph',
@@ -56,7 +56,7 @@ export const FR_TRAVAILLER_SUISSE: LocalizedGuide = {
     },
     {
       id: 'sante',
-      title: 'L’assurance maladie : trois mois pour choisir',
+      title: 'L’assurance maladie : trois mois pour choisir',
       blocks: [
         {
           kind: 'paragraph',
@@ -100,7 +100,7 @@ export const FR_TRAVAILLER_SUISSE: LocalizedGuide = {
         {
           kind: 'example',
           title: 'Comparer à l’heure',
-          text: 'Offre A, Annecy : 2 600 € brut, 35 heures, soit environ 17,10 € de l’heure.\nOffre B, Genève : 4 900 CHF brut, 41 heures, soit environ 27,60 CHF de l’heure.\nPour B, comptez aussi l’assurance maladie, 90 minutes de trajet par jour et le stationnement.',
+          text: 'Offre A, Annecy : 2 600 € brut, 35 heures, soit environ 17,10 € de l’heure.\nOffre B, Genève : 4 900 CHF brut, 41 heures, soit environ 27,60 CHF de l’heure.\nPour B, comptez aussi l’assurance maladie, 90 minutes de trajet par jour et le stationnement.',
           why: 'L’écart horaire est le bon point de départ, pas le montant mensuel.',
         },
       ],
@@ -113,7 +113,7 @@ export const FR_TRAVAILLER_SUISSE: LocalizedGuide = {
           kind: 'list',
           ordered: false,
           items: [
-            'Joignez le CV, la lettre, les diplômes et les certificats de travail : les employeurs suisses demandent souvent un dossier complet.',
+            'Joignez le CV, la lettre, les diplômes et les certificats de travail : les employeurs suisses demandent souvent un dossier complet.',
             'Indiquez votre commune et votre temps de trajet.',
             'Précisez votre niveau d’allemand ou d’anglais, même pour un poste à Lausanne.',
             'Mentionnez votre droit au permis G en une ligne.',
@@ -151,21 +151,21 @@ export const FR_TRAVAILLER_SUISSE: LocalizedGuide = {
   ],
   faq: [
     {
-      question: 'Dois-je habiter près de la frontière ?',
+      question: 'Dois-je habiter près de la frontière ?',
       answer:
         'Non, plus pour un citoyen de l’Union européenne. La règle est le retour au domicile au moins une fois par semaine.',
     },
     {
-      question: 'Où paie-t-on ses impôts ?',
+      question: 'Où paie-t-on ses impôts ?',
       answer:
-        'Cela dépend du canton. À Genève, l’impôt est retenu en Suisse ; d’autres cantons appliquent un accord différent avec la France. Vérifiez avant de comparer les salaires.',
+        'Cela dépend du canton. À Genève, l’impôt est retenu en Suisse ; d’autres cantons appliquent un accord différent avec la France. Vérifiez avant de comparer les salaires.',
     },
     {
-      question: 'Un CDI suisse protège-t-il comme un CDI français ?',
+      question: 'Un CDI suisse protège-t-il comme un CDI français ?',
       answer: 'Non. Le contrat peut être rompu plus facilement. Regardez le délai de congé.',
     },
     {
-      question: 'Puis-je changer d’employeur avec le même permis ?',
+      question: 'Puis-je changer d’employeur avec le même permis ?',
       answer:
         'Oui en général, mais le changement doit être annoncé. Demandez la procédure du canton.',
     },
