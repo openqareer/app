@@ -1,7 +1,7 @@
 import type { ProfileValueChange } from './profileChangeDiff';
 import { isInternalField } from './profileChangeDiff';
 import type { ResumeExperienceInput } from './resumeDraft';
-import { matchKey, sameName, yearOf } from './resumeGroundingText';
+import { matchKey, nameKey, sameName, yearOf } from './resumeGroundingText';
 
 /** Одна запись «Истории изменений»; порядок — от старых к новым, отменённых нет. */
 export interface ProfileEdit extends Omit<ProfileValueChange, 'label'> {
@@ -173,5 +173,7 @@ export function sameItem(section: string, left: ProfileItem, right: ProfileItem)
       (!left.qualification || !right.qualification || sameText(left.qualification, right.qualification))
     );
   }
-  return sameText(left.name ?? left.title, right.name ?? right.title);
+  const [a, b] = [left.name ?? left.title, right.name ?? right.title];
+  if (section === 'skills' && nameKey(textOf(a)) !== nameKey(textOf(b))) return false;
+  return sameText(a, b);
 }

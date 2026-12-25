@@ -3,6 +3,8 @@
  * the document says it; the helpers here answer «does the text say this».
  */
 
+import { isShortSkill } from '../../shared/shortSkills';
+
 const TWINS_FROM = 'аеорсухвкмнт';
 const TWINS_TO = 'aeopcyxbkmht';
 
@@ -39,6 +41,11 @@ export function matchKey(value: string): string {
   return ` ${words} `;
 }
 
+/** Ключ названия: «C», «C++» и «C#» — разные, хотя слова в них одни. */
+export function nameKey(value: string): string {
+  return `${matchKey(value)}${(value.match(/[+#]/gu) ?? []).join('')}`;
+}
+
 export interface SourceText {
   readonly raw: string;
   readonly key: string;
@@ -55,6 +62,12 @@ export function saysPhrase(source: SourceText, value: string | undefined | null)
   if (!value || STUB.test(value)) return false;
   const key = matchKey(value);
   return key.trim() !== '' && source.key.includes(key);
+}
+
+/** Короткий навык стоит в тексте сам: «C++» не говорит о «C» и «C#». */
+export function saysSkill(source: SourceText, skill: string): boolean {
+  if (!isShortSkill(skill)) return saysPhrase(source, skill);
+  return source.raw.split(/[^\p{L}\p{N}+#]+/u).some((word) => nameKey(word) === nameKey(skill));
 }
 
 /** Every word of the value starts like a word of the text: a title may stand in another case. */

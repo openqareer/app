@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { ResumeDraft, ResumeExperienceInput } from './resumeDraft';
 import type { ResumeImportEvidence } from './resumeImport';
-import { insideText, matchKey, sameName, yearOf } from './resumeGroundingText';
+import { insideText, matchKey, nameKey, sameName, yearOf } from './resumeGroundingText';
 import { savedBackToFront } from './resumeSwappedPlace';
 
 /**
@@ -138,7 +138,7 @@ class Pinning {
     const before = this.statementOf(oldId);
     const after = this.planned.get(newId)?.statement;
     if (before === undefined || after === undefined) return false;
-    if (matchKey(before) === matchKey(after)) return true;
+    if (nameKey(before) === nameKey(after)) return true;
     if (this.context.earlierDigests.get(oldId)?.has(textDigest(after))) return true;
     const [short, long] = matchKey(before).length <= matchKey(after).length ? [before, after] : [after, before];
     if (matchKey(short).trim().split(' ').length < MIN_WORDS_INSIDE) return false;
@@ -158,7 +158,7 @@ class Pinning {
   private sameKey(oldId: string, newId: string): boolean {
     const before = this.statementOf(oldId);
     const after = this.planned.get(newId)?.statement;
-    return before !== undefined && after !== undefined && matchKey(before) === matchKey(after);
+    return before !== undefined && after !== undefined && nameKey(before) === nameKey(after);
   }
 
   private mergeBullets(oldBullets: readonly string[], newBullets: readonly string[]): string[] {
