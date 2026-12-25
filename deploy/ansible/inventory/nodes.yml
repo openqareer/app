@@ -55,7 +55,8 @@ all:
         ru-2:
           # Яндекс.Облако, 8 ядер / 32 ГБ / 400 ГБ SSD, выдан 25.12.
           ansible_host: openqareer-ya-ru-2
-          node_ip: 153.51.186.124
+          # Репозиторий публичный: адрес берётся из ~/.ssh/config при запуске. Без записи там (CI) это само имя.
+          node_ip: "{{ lookup('ansible.builtin.pipe', 'ssh -G openqareer-ya-ru-2') | regex_search('(?m)^hostname (.+)$', '\\1') | first }}"
           ansible_become: true
           node_region: ru
           # proxy, web, jobs и fit добавляются вместе с первым выпуском кабинета: без выпуска служба fit
