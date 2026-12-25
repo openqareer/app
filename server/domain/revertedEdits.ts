@@ -58,21 +58,21 @@ function identityOf(item: ProfileItem): ProfileItem | undefined {
 }
 
 /**
- * Что пакет добавил, а отмена убрала. Состав пакета стирается, поэтому журнал помнит сами записи:
- * раздел и названия, без текстов.
+ * Состав отменённого пакета стирается, поэтому журнал помнит сами записи: раздел и названия, без текстов.
+ * Убранное отменой не возвращается; запись, которую кандидат после пакета исправил, дальше его собственная.
  */
-export function removedWithPackage(
+export function tracesOfUndonePackage(
   changes: readonly ProfileValueChange[],
   undone: ResumeDraft,
 ): readonly Pick<ProfileEdit, 'section' | 'itemId' | 'previous' | 'applied'>[] {
   return changes.flatMap(({ section, itemId, previous, applied }) => {
-    const gone = !previous.trim() && applied.trim() && !currentProfileValue(undone, section, itemId)?.trim();
-    if (!gone) return [];
-    const mark = { section: `${REMOVED_SECTION_PREFIX}${section}`, itemId, applied: '' };
-    if (itemId === null) return [{ ...mark, previous: '' }];
+    if (previous.trim() || !applied.trim()) return [];
+    const stays = Boolean(currentProfileValue(undone, section, itemId)?.trim());
+    const mark = { section: `${REMOVED_SECTION_PREFIX}${section}`, itemId, previous: '', applied: '' };
+    if (itemId === null) return stays ? [] : [mark];
     const item = parsedItem(applied);
     const identity = item && identityOf(item);
-    return identity ? [{ ...mark, previous: JSON.stringify(identity) }] : [];
+    return identity ? [{ ...mark, [stays ? 'applied' : 'previous']: JSON.stringify(identity) }] : [];
   });
 }
 

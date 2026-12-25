@@ -139,14 +139,13 @@ class EditKeeper {
       source
         .filter((item) => !fresh.includes(item))
         .forEach((item) => itemFactIds(item).forEach((id) => this.entries.delete(id)));
-      if (!this.context.profileLeads || previous.length === 0) {
-        return fresh.length < source.length ? [[section, fresh]] : [];
-      }
       const present = new Set(pairs.values());
-      const absent = previous.filter(
-        (item) => !present.has(item) && !this.context.deletedFactIds.has(item.evidenceMemoryId ?? ''),
-      );
-      const added = fresh.slice(0, Math.max(0, PLAIN_SECTION_LIMIT - absent.length)).map((item) => {
+      const absent = previous.filter((item) => !present.has(item) && this.keepsAbsentPlain(section, item));
+      const taken = fresh.slice(0, Math.max(0, PLAIN_SECTION_LIMIT - absent.length));
+      if (!this.context.profileLeads || previous.length === 0) {
+        return absent.length > 0 || fresh.length < source.length ? [[section, [...taken, ...absent]]] : [];
+      }
+      const added = taken.map((item) => {
         const old = pairs.get(item);
         if (!old) return item;
         const own = this.plainEdits(section).get(old.id)?.fields ?? new Set<string>();
@@ -154,6 +153,12 @@ class EditKeeper {
       });
       return [[section, [...added, ...absent]]];
     });
+  }
+
+  /** Файл без записи уводит её, если кандидат не вписал её сам; площадка только дополняет. */
+  private keepsAbsentPlain(section: PlainSection, item: PlainRecord): boolean {
+    if (this.plainEdits(section).get(item.id)?.createdByCandidate) return true;
+    return this.context.profileLeads && !this.context.deletedFactIds.has(item.evidenceMemoryId ?? '');
   }
 
   private plainEdits(section: PlainSection): ReadonlyMap<string, ItemEdits> {
@@ -187,7 +192,7 @@ class EditKeeper {
 
   private wasPlainRemoved(section: PlainSection, item: PlainRecord): boolean {
     return [...this.plainEdits(section).values()].some(
-      (edits) => edits.removedByCandidate && isRemovedPlain(item, edits.versions.at(-1)!),
+      (edits) => edits.removedByCandidate && edits.versions.some((version) => isRemovedPlain(item, version)),
     );
   }
 
@@ -210,11 +215,13 @@ class EditKeeper {
     const pairs = this.pairUp(section, fresh, previous);
     const present = new Set([...pairs.values()].map((item) => item.id));
     const absent = previous.filter((item) => !present.has(item.id) && this.keepsAbsent(section, item));
+    // Запись без факта источника план переносит из профиля сам: в источнике она может стоять под прежним названием.
+    const carried = fresh.filter((item) => pairs.has(item.id) && recordId(pairs.get(item.id)!) === recordId(item));
     let room = SECTION_LIMITS[section]! - pairs.size - absent.length;
     const merged = fresh.flatMap((item) => {
       const old = pairs.get(item.id);
       if (old) return [this.mergeItem(section, item, old, this.context.profileLeads)];
-      if (!this.wasRemoved(section, item) && room > 0) {
+      if (!this.wasRemoved(section, item) && !this.isEarlierName(section, item, carried) && room > 0) {
         room -= 1;
         const lost = this.lostToImport(section, item);
         return [lost ? this.mergeItem(section, item, lost, false) : item];
@@ -267,6 +274,12 @@ class EditKeeper {
     return [...(this.context.edits.items.get(section)?.values() ?? [])].some(
       (edits) =>
         edits.removedByCandidate && edits.versions.some((version) => sameItem(section, item, version)),
+    );
+  }
+
+  private isEarlierName(section: Section, item: ProfileItem, carried: readonly ProfileItem[]): boolean {
+    return carried.some(({ id }) =>
+      (this.editsOf(section, id)?.versions ?? []).some((version) => sameItem(section, item, version)),
     );
   }
 

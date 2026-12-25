@@ -94,6 +94,27 @@ describe('B951: добавленное отменённым пакетом ко�
   const line = (over: Partial<PackageContent['lines'][number]>) =>
     ({ id: 'l1', kind: 'skill', group: '', text: '', sourceFactIds: [], ...over }) as PackageContent['lines'][number];
 
+  it('навык пакета, который кандидат исправил, после отмены его собственный', async () => {
+    const t = await setup();
+    await t.linkedin();
+    const packages = t.store.profilePackages;
+    const id = packages.start(t.id, 'm1', { messageIds: ['m1'] })!;
+    const lines = [line({ id: 'l1', text: 'Terraform' })];
+    packages.settle(t.id, id, { status: 'proposed', content: { lines, droppedFactIds: [], messageIds: ['m1'] } });
+    packages.apply(t.id, id, { excluded: [], edits: [] });
+    await t.edit((current) => ({
+      ...current,
+      skills: current.skills?.map((item) => (item.name === 'Terraform' ? { ...item, name: 'Terraform Cloud' } : item)),
+    }));
+    expect(packages.revert(t.id, id)).toBe(true);
+    expect(names(t).sort()).toEqual([...OWN, 'Terraform Cloud']);
+    await t.linkedin({ headline: 'Second headline' }, 'replace_profile');
+    expect(names(t).sort()).toEqual([...OWN, 'Terraform Cloud']);
+
+    await t.linkedin({ skills: [...OWN, 'Terraform'], headline: 'Third headline' });
+    expect(names(t).sort()).toEqual([...OWN, 'Terraform Cloud']);
+  });
+
   it('навыки и «О себе» отменённого пакета остаются убранными, свой навык после отмены остаётся', async () => {
     const t = await setup();
     await t.linkedin({ about: undefined });
@@ -119,6 +140,40 @@ describe('B951: добавленное отменённым пакетом ко�
     await addSkills(t, ['Terraform']);
     await t.linkedin({ ...source, headline: 'Third headline' });
     expect(names(t).sort()).toEqual(['Ansible', ...OWN, 'Terraform']);
+  });
+});
+
+describe('B951: запись добавили, сняли, вернули', () => {
+  it('навык, добавленный снова после «Вернуть», замена профиля не убирает, а LinkedIn не удваивает', async () => {
+    const t = await setup();
+    await t.linkedin();
+    await addSkills(t, ['Terraform']);
+    await revertSkills(t, 'candidate', ['Terraform']);
+    const evidenceMemoryId = t.factId(LINE);
+    await t.edit((current) => ({
+      ...current,
+      skills: [...(current.skills ?? []), { id: 'again', evidenceMemoryId, name: 'Terraform' }],
+    }));
+    await t.linkedin({ headline: 'Second headline' }, 'replace_profile');
+    expect(names(t).sort()).toEqual([...OWN, 'Terraform']);
+    for (const headline of ['Third headline', 'Fourth headline']) {
+      await t.linkedin({ skills: [...OWN, 'Terraform'], headline });
+      expect(names(t).sort()).toEqual([...OWN, 'Terraform']);
+    }
+  });
+
+  it('место, возвращённое «Вернуть» после удаления, импорт обновляет', async () => {
+    const t = await setup();
+    await t.linkedin();
+    await t.edit((current) => ({
+      ...current,
+      experience: current.experience.filter((item) => item.employer !== 'Contoso'),
+    }));
+    await revert(t, history(t, 'candidate')[0]!.id);
+    await t.linkedin({ experience: [place, { ...older, location: 'Porto' }] });
+
+    expect(t.draft().experience.map((item) => item.employer)).toEqual([place.employer, 'Contoso']);
+    expect(t.draft().experience[1]!.location).toBe('Porto');
   });
 });
 
@@ -185,5 +240,31 @@ describe('B951: убранное в тестах и рекомендациях �
       expect(t.draft().recommendations).toHaveLength(1);
       expect(t.draft().recommendations![0]!.position).toBeUndefined();
     }
+  });
+
+  it('переименованный, а потом убранный тест под прежним названием не возвращается', async () => {
+    const t = await setup();
+    await t.linkedin(source);
+    await t.edit((current) => ({
+      ...current,
+      tests: current.tests?.map((item) => (item.name === test.name ? { ...item, name: 'Renamed Test' } : item)),
+    }));
+    await t.edit((current) => ({ ...current, tests: current.tests?.filter((item) => item.name !== 'Renamed Test') }));
+    await t.linkedin({ ...source, headline: 'Second headline' });
+
+    expect(t.draft().tests?.map((item) => item.name)).toEqual([other.name]);
+  });
+
+  it('тест, убранный и вписанный заново, файл без него не уводит, площадка не удваивает', async () => {
+    const t = await setup();
+    await t.linkedin(source);
+    const removed = t.draft().tests!.find((item) => item.name === test.name)!;
+    await t.edit((current) => ({ ...current, tests: current.tests?.filter((item) => item.id !== removed.id) }));
+    await t.edit((current) => ({ ...current, tests: [...(current.tests ?? []), { ...removed, id: 'own-test' }] }));
+    await t.linkedin({ tests: [other] }, 'replace_profile');
+    expect(t.draft().tests?.map((item) => item.name).sort()).toEqual([test.name, other.name].sort());
+
+    await t.linkedin({ ...source, headline: 'Third headline' });
+    expect(t.draft().tests?.map((item) => item.name).sort()).toEqual([test.name, other.name].sort());
   });
 });

@@ -10,7 +10,7 @@ import {
   type PackageMemory,
 } from '../domain/profilePackageApply';
 import type { PackageContent } from '../domain/profilePackage';
-import { removedWithPackage } from '../domain/revertedEdits';
+import { tracesOfUndonePackage } from '../domain/revertedEdits';
 import { EMPTY_RESUME_DRAFT, resumeDraftSchema, type ResumeDraft } from '../domain/resumeDraft';
 import { buildResumeStudioProjection } from '../domain/resumeStudio';
 import type { MemoryMethodDeps } from './sqliteCandidateStoreMemoryMethods';
@@ -211,9 +211,9 @@ function revertStored(
     );
     saveDraft(deps, candidateId, undone);
     const revertedAt = new Date().toISOString();
-    for (const removed of removedWithPackage(applied.undo.changes, undone)) {
+    for (const trace of tracesOfUndonePackage(applied.undo.changes, undone)) {
       const mark = { id: randomUUID(), candidateId, actor: 'candidate', label: '', commandId: null } as const;
-      deps.profileChangeLog.record({ ...removed, ...mark, createdAt: revertedAt });
+      deps.profileChangeLog.record({ ...trace, ...mark, createdAt: revertedAt });
     }
     deps.profileChangeLog.markReverted(candidateId, applied.changeId, revertedAt);
     return packages.update(candidateId, id, 'applied', { status: 'reverted', applied: null });
