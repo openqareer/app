@@ -55,6 +55,7 @@
 "Состояние оплаты временно недоступно.":["El estado del pago no está disponible por ahora."],\
 "Управление подпиской временно недоступно.":["La gestión de la suscripción no está disponible por ahora."],\
 "Управление тарифом временно недоступно.":["La gestión del plan no está disponible por ahora."],\
+"Цена изменилась. Проверьте новую и нажмите ещё раз.":["El precio ha cambiado. Revisa el nuevo y pulsa otra vez."],\
 "Этот ключ уже использован для другого тарифа.":["Esta clave ya se usó para otro plan."],\
 "Оплата тарифа {plan}":["Pago del plan ",["plan"]],\
 "{feature}: доступно на тарифе {plan} и выше.":[["feature"],": disponible en el plan ",["plan"]," y superiores."],\
@@ -6978,6 +6979,7 @@
 "Выбрать Pro":["Elegir Pro"],\
 "Выбрать Standard":["Elegir Standard"],\
 "Да, по письму на {email}.":["Sí, escribiendo a ",["email"],"."],\
+"Если выбран русский язык, цены показаны в рублях, на других языках — в долларах США. Точную сумму вы видите до оплаты.":["Si eliges ruso, los precios se muestran en rublos; en otros idiomas, en dólares estadounidenses. Ves el importe exacto antes de pagar."],\
 "ИИ готовит резюме под вакансию, письмо и ответы на вопросы работодателя из ваших фактов.":["La IA prepara con tus datos el currículum para la oferta, la carta y las respuestas a las preguntas de la empresa."],\
 "ИИ карьерный консультант":["Coach de carrera con IA"],\
 "Как оплатить?":["¿Cómo pagar?"],\
@@ -6999,7 +7001,6 @@
 "Тарифы OpenQareer: резюме и отклик на вакансию, от {price}":["Planes de OpenQareer: currículum y candidatura para la oferta, desde ",["price"]],\
 "Тренировки собеседований":["Práctica de entrevistas"],\
 "Увидеть свой рынок":["Ver tu mercado"],\
-"Цены показаны в валюте вашего региона. Точную сумму вы видите до оплаты.":["Los precios se muestran en la moneda de tu región. Ves el importe exacto antes de pagar."],\
 "Что будет после отмены?":["¿Qué pasa tras la cancelación?"],\
 "Что можно бесплатно?":["¿Qué se puede hacer gratis?"],\
 "Шаг {step}":["Paso ",["step"]],\

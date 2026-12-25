@@ -55,6 +55,7 @@
 "Состояние оплаты временно недоступно.":["O status do pagamento está temporariamente indisponível."],\
 "Управление подпиской временно недоступно.":["As configurações da assinatura estão temporariamente indisponíveis."],\
 "Управление тарифом временно недоступно.":["As configurações do plano estão temporariamente indisponíveis."],\
+"Цена изменилась. Проверьте новую и нажмите ещё раз.":["O preço mudou. Confira o novo e clique novamente."],\
 "Этот ключ уже использован для другого тарифа.":["Esta chave já foi usada em outro plano."],\
 "Оплата тарифа {plan}":["Pagamento do plano ",["plan"]],\
 "{feature}: доступно на тарифе {plan} и выше.":[["feature"],": disponível no plano ",["plan"]," e superiores."],\
@@ -6978,6 +6979,7 @@
 "Выбрать Pro":["Escolher Pro"],\
 "Выбрать Standard":["Escolher Standard"],\
 "Да, по письму на {email}.":["Sim, por e-mail para ",["email"],"."],\
+"Если выбран русский язык, цены показаны в рублях, на других языках — в долларах США. Точную сумму вы видите до оплаты.":["Com o russo selecionado, os preços aparecem em rublos; nos outros idiomas, em dólares americanos. Você vê o valor exato antes de pagar."],\
 "ИИ готовит резюме под вакансию, письмо и ответы на вопросы работодателя из ваших фактов.":["A IA prepara o currículo para a vaga, a carta e as respostas às perguntas do empregador a partir dos seus fatos."],\
 "ИИ карьерный консультант":["Coach de carreira com IA"],\
 "Как оплатить?":["Como pagar?"],\
@@ -6999,7 +7001,6 @@
 "Тарифы OpenQareer: резюме и отклик на вакансию, от {price}":["Planos do OpenQareer: currículo e candidatura para a vaga, a partir de ",["price"]],\
 "Тренировки собеседований":["Treinos de entrevista"],\
 "Увидеть свой рынок":["Ver o meu mercado"],\
-"Цены показаны в валюте вашего региона. Точную сумму вы видите до оплаты.":["Os preços aparecem na moeda da sua região. Você vê o valor exato antes de pagar."],\
 "Что будет после отмены?":["O que acontece após o cancelamento?"],\
 "Что можно бесплатно?":["O que dá para fazer de graça?"],\
 "Шаг {step}":["Passo ",["step"]],\

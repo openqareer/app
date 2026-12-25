@@ -55,6 +55,7 @@
 "Состояние оплаты временно недоступно.":["Payment status is temporarily unavailable."],\
 "Управление подпиской временно недоступно.":["Subscription settings are temporarily unavailable."],\
 "Управление тарифом временно недоступно.":["Plan settings are temporarily unavailable."],\
+"Цена изменилась. Проверьте новую и нажмите ещё раз.":["The price has changed. Check the new price and press again."],\
 "Этот ключ уже использован для другого тарифа.":["This key has already been used for another plan."],\
 "Оплата тарифа {plan}":["Payment for the ",["plan"]," plan"],\
 "{feature}: доступно на тарифе {plan} и выше.":[["feature"],": available on ",["plan"]," and higher."],\
@@ -6978,6 +6979,7 @@
 "Выбрать Pro":["Choose Pro"],\
 "Выбрать Standard":["Choose Standard"],\
 "Да, по письму на {email}.":["Yes, by writing to ",["email"],"."],\
+"Если выбран русский язык, цены показаны в рублях, на других языках — в долларах США. Точную сумму вы видите до оплаты.":["If Russian is selected, prices are shown in rubles; in other languages, in US dollars. You see the exact amount before you pay."],\
 "ИИ готовит резюме под вакансию, письмо и ответы на вопросы работодателя из ваших фактов.":["AI prepares a tailored resume, letter and answers to the employer’s questions from your facts."],\
 "ИИ карьерный консультант":["AI career coach"],\
 "Как оплатить?":["How do I pay?"],\
@@ -6999,7 +7001,6 @@
 "Тарифы OpenQareer: резюме и отклик на вакансию, от {price}":["OpenQareer plans: resume and job application, from ",["price"]],\
 "Тренировки собеседований":["Interview practice"],\
 "Увидеть свой рынок":["See your market"],\
-"Цены показаны в валюте вашего региона. Точную сумму вы видите до оплаты.":["Prices are shown in your region’s currency. You see the exact amount before you pay."],\
 "Что будет после отмены?":["What happens after I cancel?"],\
 "Что можно бесплатно?":["What can I do for free?"],\
 "Шаг {step}":["Step ",["step"]],\
