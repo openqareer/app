@@ -66,11 +66,7 @@ function run(database: DatabaseSync, status: Status, at = NOW, limit = 300) {
     const answer = status(url);
     return typeof answer === 'number' ? { status: answer } : { status: 301, location: answer };
   });
-  const queue = { builtMs: 0 };
-  const report = runSitePageCheck(
-    { database, probe, markSeen, retire, queue, now: () => at },
-    limit,
-  );
+  const report = runSitePageCheck({ database, probe, markSeen, retire, now: () => at }, limit);
   return { report, probe, retire, markSeen };
 }
 
@@ -182,7 +178,8 @@ describe('обход страниц сайтов компаний (B911)', () =>
   it('снятая и снова открытая в базе спрашивается заново', async () => {
     const database = pool([{ id: 'back' }]);
     for (const at of [NOW, NOW + 2 * HOUR]) await run(database, () => 404, at).report;
-    const rebuilt = run(database, () => 200, NOW + 3 * HOUR);
+    // Открытую снова замечает сборка, а она раз в сутки.
+    const rebuilt = run(database, () => 200, NOW + DAY + 3 * HOUR);
     expect(await rebuilt.report).toMatchObject({ asked: 1, open: 1 });
   });
 
@@ -199,10 +196,42 @@ describe('обход страниц сайтов компаний (B911)', () =>
     database.exec(`UPDATE vacancy_pool_index SET expired = 1 WHERE id = 'v300'`);
     const probe = vi.fn(async () => ({ status: 200 }));
     const deps = { database, probe, markSeen: vi.fn(), retire: vi.fn(), now: () => NOW };
-    const report = await runSitePageCheck({ ...deps, queue: { builtMs: NOW } }, 300);
+    const report = await runSitePageCheck(deps, 300);
     expect(report).toMatchObject({ asked: 300 });
     const removed = database.prepare(`SELECT verdict FROM site_page_check WHERE id = 'v300'`).get();
     expect(removed).toMatchObject({ verdict: 'removed' });
+  });
+
+  it('перезапуск посреди обхода: очередь не собирается заново, спрошенные не повторяются', async () => {
+    const database = pool(Array.from({ length: 5 }, (_, index) => ({ id: `r${index}` })));
+    const first = run(database, () => 200, NOW, 2);
+    expect(await first.report).toMatchObject({ asked: 2 });
+
+    const afterRestart = run(database, () => 200, NOW + HOUR, 300);
+    const report = await afterRestart.report;
+
+    expect(report).toMatchObject({ asked: 3 });
+    expect(report).not.toHaveProperty('buildMaxStepMs');
+    const urls = [...first.probe.mock.calls, ...afterRestart.probe.mock.calls].map(([url]) => url);
+    expect(new Set(urls).size).toBe(5);
+  });
+
+  it('прерванная сборка продолжается с места из базы, а не с начала', async () => {
+    const database = pool(
+      Array.from({ length: 250 }, (_, index) => ({ id: `b${index}`, unseen: 500 - index })),
+    );
+    prepareSitePageQueue(database);
+    const size = () =>
+      (database.prepare('SELECT count(*) AS n FROM site_page_check').get() as { n: number }).n;
+    const step = () => buildSitePageQueue(database, NOW, () => true);
+
+    expect(await step()).toMatchObject({ complete: false });
+    expect(size()).toBe(100);
+    expect(await step()).toMatchObject({ complete: false });
+    expect(size()).toBe(200);
+    await step();
+    expect(size()).toBe(250);
+    expect(await step()).toMatchObject({ complete: true });
   });
 
   it('хост на паузе пропускается при наборе, непубличный адрес записан как «не ответила»', async () => {
@@ -220,7 +249,6 @@ describe('обход страниц сайтов компаний (B911)', () =>
         pace: pace as unknown as HostPace,
         markSeen: vi.fn(),
         retire: vi.fn(),
-        queue: { builtMs: 0 },
         now: () => NOW,
       },
       2,

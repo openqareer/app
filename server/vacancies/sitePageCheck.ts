@@ -6,9 +6,9 @@ import { strictClosureProbe } from './pageConfirmedRemoval';
 import type { RobotsPolicyLoader } from './robotsPolicyLoader';
 import {
   buildSitePageQueue,
-  DAY_MS,
   hostOf,
   prepareSitePageQueue,
+  sitePageBuildDue,
   sitePageCircle,
   takeDueLinks,
   type QueuedLink,
@@ -26,6 +26,8 @@ const PER_HOST_PER_TICK = 450;
 const HOSTS_AT_ONCE = 16;
 const TICK_BUDGET_MS = 14 * 60_000;
 const NAMED_SOURCES = 50;
+/** Сборка очереди за такт не дольше: спрашивать начинаем, не дожидаясь всей сборки. */
+const BUILD_BUDGET_MS = 60_000;
 
 /** 0 выключает обход; число — сколько ссылок берётся за такт. */
 export function siteChecksPerTick(env: NodeJS.ProcessEnv = process.env): number {
@@ -42,8 +44,7 @@ export interface SitePageCheckDeps {
   readonly retire: (links: readonly QueuedLink[], nowMs: number) => void;
   readonly stopped?: () => boolean;
   readonly now?: () => number;
-  /** Когда очередь собрана в последний раз: пишется обходом, живёт у вызывающего. */
-  readonly queue: { builtMs: number };
+  readonly buildBudgetMs?: number;
 }
 
 export interface SitePageCheckReport {
@@ -121,11 +122,15 @@ async function askAll(
   return perHost.flat();
 }
 
-/** Очередь собирается раз в сутки и после перезапуска. */
+/** Очередь собирается раз в сутки, частями; место сборки и очередь лежат в базе. */
 async function refreshQueue(deps: SitePageCheckDeps, nowMs: number): Promise<number | undefined> {
-  if (nowMs - deps.queue.builtMs < DAY_MS) return undefined;
-  const built = await buildSitePageQueue(deps.database, nowMs, deps.stopped);
-  if (built.complete) deps.queue.builtMs = nowMs;
+  if (!sitePageBuildDue(deps.database, nowMs)) return undefined;
+  const until = performance.now() + (deps.buildBudgetMs ?? BUILD_BUDGET_MS);
+  const built = await buildSitePageQueue(
+    deps.database,
+    nowMs,
+    () => deps.stopped?.() === true || performance.now() >= until,
+  );
   return built.maxStepMs;
 }
 

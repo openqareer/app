@@ -1,4 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
+import { runAsStep } from '../maintenance/stallSteps';
 import { SELECTION_LIVENESS_TABLE } from './selectionLiveness';
 
 /**
@@ -44,6 +45,13 @@ CREATE INDEX IF NOT EXISTS site_page_check_due ON site_page_check (lane, due_ms)
 CREATE INDEX IF NOT EXISTS site_page_check_circle ON site_page_check (class, verdict);
 CREATE INDEX IF NOT EXISTS site_page_check_source ON site_page_check (source_id, asked_ms);
 CREATE INDEX IF NOT EXISTS site_page_check_host ON site_page_check (host, verdict, asked_ms);
+CREATE TABLE IF NOT EXISTS site_page_queue_state (
+  one INTEGER PRIMARY KEY CHECK (one = 1),
+  built_ms INTEGER NOT NULL,
+  after_source TEXT NOT NULL,
+  after_observed INTEGER NOT NULL,
+  after_row INTEGER NOT NULL
+) STRICT;
 `;
 
 const SLICE = `
@@ -152,7 +160,46 @@ function buildContext(database: DatabaseSync, nowMs: number): BuildContext {
   return { database, nowMs, orphan, selected };
 }
 
-/** Собирает очередь порциями; возвращает самый долгий шаг, на который занят цикл. */
+type Cursor = [string, number, number];
+const START: Cursor = ['src-company-site-', 0, 0];
+
+interface QueueState {
+  readonly builtMs: number;
+  /** Место недостроенной сборки; пусто — сборка закончена. */
+  readonly cursor?: Cursor;
+}
+
+function readState(database: DatabaseSync): QueueState {
+  const row = database
+    .prepare('SELECT built_ms, after_source, after_observed, after_row FROM site_page_queue_state')
+    .get() as
+    | { built_ms: number; after_source: string; after_observed: number; after_row: number }
+    | undefined;
+  if (!row) return { builtMs: 0 };
+  return {
+    builtMs: row.built_ms,
+    ...(row.after_source
+      ? { cursor: [row.after_source, row.after_observed, row.after_row] as Cursor }
+      : {}),
+  };
+}
+
+function writeState(database: DatabaseSync, builtMs: number, cursor?: Cursor): void {
+  database
+    .prepare('INSERT OR REPLACE INTO site_page_queue_state VALUES (1, ?, ?, ?, ?)')
+    .run(builtMs, ...(cursor ?? (['', 0, 0] as Cursor)));
+}
+
+/** Пора собирать: сборка не закончена или прошли сутки. Перезапуск службы поводом не служит. */
+export function sitePageBuildDue(database: DatabaseSync, nowMs: number): boolean {
+  const state = readState(database);
+  return state.cursor !== undefined || nowMs - state.builtMs >= DAY_MS;
+}
+
+/**
+ * Собирает очередь порциями с места, записанного в базе; возвращает самый долгий шаг, на который
+ * занят цикл. Хотя бы одна порция проходит за каждый вызов.
+ */
 export async function buildSitePageQueue(
   database: DatabaseSync,
   nowMs: number,
@@ -160,18 +207,23 @@ export async function buildSitePageQueue(
 ): Promise<{ readonly complete: boolean; readonly maxStepMs: number }> {
   const slice = database.prepare(SLICE);
   const context = buildContext(database, nowMs);
-  let cursor: [string, number, number] = ['src-company-site-', 0, 0];
+  const state = readState(database);
+  let cursor = state.cursor ?? START;
   let maxStepMs = 0;
-  while (!stopped()) {
+  do {
     const from = performance.now();
-    const rows = slice.all(...cursor) as unknown as PoolRow[];
-    addSlice(context, rows);
+    const done = runAsStep('sitePageQueueBuild', () => {
+      const rows = slice.all(...cursor) as unknown as PoolRow[];
+      addSlice(context, rows);
+      const last = rows.at(-1);
+      if (last) cursor = [last.sourceId, last.observedMs, last.rowId];
+      writeState(database, last ? state.builtMs : nowMs, last ? cursor : undefined);
+      return !last;
+    });
     maxStepMs = Math.max(maxStepMs, performance.now() - from);
-    const last = rows.at(-1);
-    if (!last) return { complete: true, maxStepMs: Math.round(maxStepMs) };
-    cursor = [last.sourceId, last.observedMs, last.rowId];
-    await new Promise((done) => setImmediate(done));
-  }
+    if (done) return { complete: true, maxStepMs: Math.round(maxStepMs) };
+    await new Promise((resume) => setImmediate(resume));
+  } while (!stopped());
   return { complete: false, maxStepMs: Math.round(maxStepMs) };
 }
 
