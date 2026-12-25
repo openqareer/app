@@ -623,6 +623,29 @@ describe('B955: резюме автоотклика сверяется с про
     expect((await h.claim()).task).toMatchObject({ resume: { versionId } });
   });
 
+  it('новое резюме одобрили, когда прежнее уже у приложения: прежний файл не уходит', async () => {
+    const h = await stand();
+    const { task, claimId } = await h.claim();
+    correct(h);
+    const url = '/api/v1/candidate/vacancies/c2/letter-resume';
+    const { versionId } = (await h.post(url, {}, user)).json().data;
+    const attached = await h.app.inject({ method: 'PUT', url, headers: { authorization: `Bearer ${h.tokens[user]}` }, payload: { versionId } });
+    expect(attached.statusCode, attached.body).toBe(200);
+    expect((await h.post(checkUrl(task.taskId), { claimId }, user)).json().data).toEqual({ send: false });
+  });
+
+  it('отклик ждёт нового резюме: очередь его не одобряет и говорит почему', async () => {
+    const h = await stand();
+    correct(h);
+    await h.claim();
+    const single = await h.post(`/api/v1/candidate/automation/queue/${h.queuedId}/actions`, { action: 'approve_and_send' }, user);
+    expect(single.statusCode, single.body).toBe(409);
+    expect(single.json().error).toMatchObject({ code: 'automation_resume_not_approved', message: 'Сначала одобрите резюме' });
+    const bulk = await h.post('/api/v1/candidate/automation/queue/bulk', { action: 'approve_and_send', filter: { status: 'pending_approval' } }, user);
+    expect(bulk.statusCode, bulk.body).toBe(409);
+    expect(h.status()).toBe('pending_approval');
+  });
+
   it('письмо в очереди другое: одобрение резюме его не отправляет', async () => {
     const h = await stand();
     correct(h);

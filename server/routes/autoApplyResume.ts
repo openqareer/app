@@ -42,21 +42,39 @@ function readyChoices(deps: ResumeEditDeps, candidateId: string, cluster: Vacanc
   return isTranslated(tailorResumeSlice(slice, choices).document, lang, translations) ? choices : null;
 }
 
-/** Резюме, одобренное с письмом последним. */
-function approvedResume(deps: RouteDeps, candidateId: string, vacancyId: string) {
+function latestApproval(deps: RouteDeps, candidateId: string, vacancyId: string) {
   const facts = letterFactSource(deps.candidateStore.getSnapshot(candidateId));
-  return latestLetterApproval(deps, candidateId, vacancyId, facts)?.resume;
+  return latestLetterApproval(deps, candidateId, vacancyId, facts);
 }
 
-/** B955: резюме, с которым уйдёт отклик, не расходится с профилем. На hh.ru уходит резюме hh.ru. */
+/** Письмо или резюме одобрили, когда отклик уже был у приложения: в форме стоит прежний файл. */
+function isApprovedAfter(
+  deps: RouteDeps,
+  candidateId: string,
+  approval: ReturnType<typeof latestApproval>,
+  claimedAt: string,
+): boolean {
+  if (!approval) return false;
+  const { documents } = deps.candidateStore.getSnapshot(candidateId);
+  const resume = documents.find(({ id }) => id === approval.resume?.documentId);
+  return approval.approvedAt > claimedAt || (resume?.createdAt ?? '') > claimedAt;
+}
+
+/**
+ * B955: резюме, с которым уйдёт отклик, не расходится с профилем. На hh.ru уходит резюме hh.ru.
+ * `claimedAt` — когда приложение получило файл: одобренное позже в форму уже не попадёт.
+ */
 export function isQueuedResumeTrue(
   deps: ResumeEditDeps,
   { candidateId, applicationId, payload }: CandidateAutomationQueueItem,
+  claimedAt?: string,
 ): boolean {
   if (payload.platform === 'hh') return true;
+  const approval = latestApproval(deps, candidateId, payload.clusterId);
+  if (claimedAt && isApprovedAfter(deps, candidateId, approval, claimedAt)) return false;
   const attached = () =>
     applicationId ? (attachedVersion(deps, candidateId, applicationId) ?? attachedGeneral(deps, candidateId, applicationId)) : null;
-  return !isResumeOutdated(deps, candidateId, approvedResume(deps, candidateId, payload.clusterId) ?? attached());
+  return !isResumeOutdated(deps, candidateId, approval?.resume ?? attached());
 }
 
 /**
@@ -69,7 +87,7 @@ export function autoApplyResume(
   { candidateId, applicationId, payload }: CandidateAutomationQueueItem,
   approvedAt: string,
 ): AutoApplyResume | null {
-  const approved = approvedResume(deps, candidateId, payload.clusterId);
+  const approved = latestApproval(deps, candidateId, payload.clusterId)?.resume;
   // Снимок пропал — отклик ждёт одобрения, а не уходит с другим резюме.
   if (approved?.kind === 'master' && !readGeneralSnapshot(deps, candidateId, approved.documentId)) return null;
   if (approved) return approved;

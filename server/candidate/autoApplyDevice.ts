@@ -86,7 +86,7 @@ export interface AutoApplyPorts extends AutoApplyLanePorts {
   /** То, на чём стоит письмо, в профиле и вакансии по-прежнему есть. */
   readonly isLetterTrue?: (item: CandidateAutomationQueueItem) => boolean;
   /** Строк, которые кандидат убрал из профиля или исправил, в резюме отклика нет. */
-  readonly isResumeTrue?: (item: CandidateAutomationQueueItem) => boolean;
+  readonly isResumeTrue?: (item: CandidateAutomationQueueItem, claimedAt?: string) => boolean;
   /** Площадка держит отклик: карточка переходит в «Отправлен». */
   readonly markApplied: (candidateId: string, item: CandidateAutomationQueueItem, now: Date) => void;
   readonly random?: () => number;
@@ -170,8 +170,8 @@ class QueueDevice implements AutoApplyDevice {
   }
 
   /** B955: строку резюме убрали или исправили — отклик ждёт кандидата, даже если он одобрил его сам. */
-  private isResumeTrue(item: CandidateAutomationQueueItem): boolean {
-    return this.ports.isResumeTrue?.(item) !== false;
+  private isResumeTrue(item: CandidateAutomationQueueItem, claimedAt?: string): boolean {
+    return this.ports.isResumeTrue?.(item, claimedAt) !== false;
   }
 
   /** `null` — этот отклик сейчас не уходит: ждёт, чужой площадки или вышел из очереди. */
@@ -239,7 +239,7 @@ class QueueDevice implements AutoApplyDevice {
       this.refusal(candidateId) === null &&
       this.laneStop(candidateId, item.payload.platform, now) === null &&
       this.isLetterTrue(item) &&
-      this.isResumeTrue(item) &&
+      this.isResumeTrue(item, this.ports.actions.getReceipt(candidateId, item.id)?.executedAt) &&
       !this.isTwinSent(candidateId, item, this.sentKeys(candidateId)) &&
       this.isCurrent(candidateId, this.ports.repository.getSettings(candidateId), item) &&
       this.ports.isOpenVacancy(item)

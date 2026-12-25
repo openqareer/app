@@ -33,6 +33,13 @@ describe('B955: резюме держится на строках профиля
     expect(holds(filled('https://a.test', 'Казань'), [filled('https://a.test', 'Пермь')])).toBe(false);
   });
 
+  it('та же дата в другой записи резюме не портит, другой месяц портит', () => {
+    const dated = (startDate: string) => resume({ experience: [{ ...place([]), startDate: says(startDate) }] });
+    expect(holds(dated('Mar 2020'), [dated('2020-03')])).toBe(true);
+    expect(holds(dated('Mar 2020'), [dated('2020-04')])).toBe(false);
+    expect(holds(dated('2020'), [dated('2020-01')])).toBe(false);
+  });
+
   it('перевод узнаётся по резюме на том же языке', () => {
     const english = resume({ about: 'Warehouses', experience: [place([says('Built intake', 'f1')], 'Engineer')] });
     const now = resume({ about: 'Склады', experience: [place([LINE])] });

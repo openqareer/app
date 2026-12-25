@@ -1,3 +1,4 @@
+import { monthIndex } from './resumeMonth';
 import type { ResumeAssertion, ResumeDocument, ResumeExperience, ResumeProject } from './resumeStudioTypes';
 
 /** Профиль, с которым сверяется одобренное резюме (B955). */
@@ -18,6 +19,12 @@ const linesOf = (text: Text): string[] =>
 
 const valueOf = (item: ResumeAssertion<string> | null | undefined): string => item?.value.trim() ?? '';
 
+/** Один месяц в разной записи — та же дата; год без месяца остаётся годом. */
+const dateOf = (item: ResumeAssertion<string> | null | undefined): string => {
+  const value = valueOf(item);
+  return /^\d{4}$/u.test(value) ? value : String(monthIndex(value) ?? value);
+};
+
 /** Пункты и описание места: текст из фактов профиля. */
 const claimsOf = ({ description, bullets }: ResumeExperience): ResumeAssertion[] =>
   description ? [description, ...bullets] : [...bullets];
@@ -30,15 +37,15 @@ const placeParts = (place: ResumeExperience): string[] => [
   valueOf(place.location),
   valueOf(place.title),
   valueOf(place.employer),
-  valueOf(place.startDate),
-  place.current.value ? 'current' : valueOf(place.endDate),
+  dateOf(place.startDate),
+  place.current.value ? 'current' : dateOf(place.endDate),
 ];
 
 const projectParts = (project: ResumeProject): string[] => [
   valueOf(project.name),
   valueOf(project.employer),
-  valueOf(project.startDate),
-  project.current?.value ? 'current' : valueOf(project.endDate),
+  dateOf(project.startDate),
+  project.current?.value ? 'current' : dateOf(project.endDate),
   valueOf(project.url),
 ];
 
