@@ -4115,6 +4115,7 @@
 "Пробные интервью":["Entrevistas de prueba"],\
 "Пробные интервью — с {plan} · <b>{count}</b> в месяц":["Las entrevistas de prueba empiezan con ",["plan"]," · <b>",["count"],"</b> al mes"],\
 "Пробные интервью с {plan} · <b>{count}</b> в месяц":["Entrevistas de prueba desde ",["plan"]," · <b>",["count"],"</b> al mes"],\
+"interview.upload.sending":["Subiendo"],\
 "Загружаем":["Subiendo"],\
 "Выбрать файл":["Elegir un archivo"],\
 "Голоса не разделились.":["No pudimos distinguir las voces."],\

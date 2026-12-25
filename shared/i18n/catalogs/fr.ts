@@ -4115,6 +4115,7 @@
 "Пробные интервью":["Entretiens d’entraînement"],\
 "Пробные интервью — с {plan} · <b>{count}</b> в месяц":["Les entretiens d’entraînement commencent avec ",["plan"]," · <b>",["count"],"</b> par mois"],\
 "Пробные интервью с {plan} · <b>{count}</b> в месяц":["Entretiens d’entraînement à partir de ",["plan"]," · <b>",["count"],"</b> par mois"],\
+"interview.upload.sending":["Envoi"],\
 "Загружаем":["Importation"],\
 "Выбрать файл":["Choisir un fichier"],\
 "Голоса не разделились.":["Impossible de distinguer les voix."],\

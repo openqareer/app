@@ -3074,7 +3074,7 @@
 "В другие страны":["Para outros países"],\
 "Внутри страны":["Dentro do país"],\
 "Доход до налогов — середина вилок вакансий страны или города, число вакансий — у строки «Доход до налогов». Налог и взносы — по шкалам страны на текущий год. Траты по разделам вводите вы; раздел «Не про меня» в остаток не входит. Это не юридическая консультация.":["A renda antes dos impostos é o ponto médio das faixas salariais das vagas do país ou da cidade; o número de vagas aparece na linha «Renda antes dos impostos». Impostos e contribuições seguem as tabelas do país para o ano atual. Você informa os gastos por categoria; a categoria «Não se aplica» não entra no que sobra. Isto não é aconselhamento jurídico."],\
-"Загрузка":["Envio"],\
+"Загрузка":["Carregando"],\
 "Изменить места":["Alterar lugares"],\
 "Компании, которые оплачивают релокацию":["Empresas que pagam a mudança"],\
 "Не удалось посчитать страны.":["Não foi possível calcular os países."],\
@@ -4115,6 +4115,7 @@
 "Пробные интервью":["Entrevistas simuladas"],\
 "Пробные интервью — с {plan} · <b>{count}</b> в месяц":["As entrevistas simuladas começam no ",["plan"]," · <b>",["count"],"</b> por mês"],\
 "Пробные интервью с {plan} · <b>{count}</b> в месяц":["Entrevistas simuladas a partir do ",["plan"]," · <b>",["count"],"</b> por mês"],\
+"interview.upload.sending":["Enviando"],\
 "Загружаем":["Enviando"],\
 "Выбрать файл":["Escolher um arquivo"],\
 "Голоса не разделились.":["Não foi possível distinguir as vozes."],\

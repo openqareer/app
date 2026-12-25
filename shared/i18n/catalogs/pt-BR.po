@@ -12309,7 +12309,7 @@ msgstr "A renda antes dos impostos é o ponto médio das faixas salariais das va
 
 #. js-lingui-explicit-id
 msgid "Загрузка"
-msgstr "Envio"
+msgstr "Carregando"
 
 #. js-lingui-explicit-id
 msgid "Изменить места"
@@ -16470,6 +16470,10 @@ msgstr "As entrevistas simuladas começam no {plan} · <b>{count}</b> por mês"
 #. js-lingui-explicit-id
 msgid "Пробные интервью с {plan} · <b>{count}</b> в месяц"
 msgstr "Entrevistas simuladas a partir do {plan} · <b>{count}</b> por mês"
+
+#. js-lingui-explicit-id
+msgid "interview.upload.sending"
+msgstr "Enviando"
 
 #. js-lingui-explicit-id
 msgid "Загружаем"

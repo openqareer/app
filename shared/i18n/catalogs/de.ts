@@ -4115,6 +4115,7 @@
 "Пробные интервью":["Probeinterviews"],\
 "Пробные интервью — с {plan} · <b>{count}</b> в месяц":["Probeinterviews beginnen mit ",["plan"]," · <b>",["count"],"</b> pro Monat"],\
 "Пробные интервью с {plan} · <b>{count}</b> в месяц":["Probeinterviews ab ",["plan"]," · <b>",["count"],"</b> pro Monat"],\
+"interview.upload.sending":["Wird hochgeladen"],\
 "Загружаем":["Wird hochgeladen"],\
 "Выбрать файл":["Datei wählen"],\
 "Голоса не разделились.":["Die Stimmen ließen sich nicht trennen."],\

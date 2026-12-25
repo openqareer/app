@@ -16472,6 +16472,10 @@ msgid "Пробные интервью с {plan} · <b>{count}</b> в месяц
 msgstr "Entrevistas de prueba desde {plan} · <b>{count}</b> al mes"
 
 #. js-lingui-explicit-id
+msgid "interview.upload.sending"
+msgstr "Subiendo"
+
+#. js-lingui-explicit-id
 msgid "Загружаем"
 msgstr "Subiendo"
 
