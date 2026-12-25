@@ -117,7 +117,7 @@ const TEAM_SKILL = 'Управление командой';
 const SOURCE_EXPERIENCE = 'Из опыта в вашем профиле';
 
 /** Месяцы от нулевого года: «2023-04» или «Apr 2023»; дата без месяца не годится — год пришлось бы додумать. */
-function monthIndex(date: string | undefined): number | null {
+export function monthIndex(date: string | undefined): number | null {
   const value = (date ?? '').trim();
   const iso = /^(\d{4})-(\d{2})/u.exec(value);
   if (iso) return Number(iso[1]) * MONTHS_IN_YEAR + Number(iso[2]) - 1;
@@ -127,7 +127,7 @@ function monthIndex(date: string | undefined): number | null {
 }
 
 /** Место работы показывает навык: тот же навык или его синоним, область в должности и текстах, команда. */
-function showsSkill(skill: string, place: WorkplaceSkills): boolean {
+export function showsSkill(skill: string, place: WorkplaceSkills): boolean {
   const wanted = skill.trim().toLocaleLowerCase();
   const canonical = canonicalizeSkill(skill);
   const listed = (place.skills ?? []).some(
