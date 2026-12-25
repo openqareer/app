@@ -33,6 +33,12 @@ export async function getManualApply(
   return readDataObject<ManualApplyItem>(await apiFetch(itemPath(vacancyId), { signal }));
 }
 
+/** Закрытая вакансия называется одним кодом у hh.ru, LinkedIn и сайтов компаний. */
+function bodyOf(how: 'sent' | 'skip' | 'closed', appliedAt?: string) {
+  if (how === 'closed') return { failureCode: 'vacancy_closed' };
+  return appliedAt ? { appliedAt } : {};
+}
+
 /** «Отправлено», «Не откликаюсь» и закрытая вакансия: отклик уходит из очереди. */
 export async function closeManualApply(
   vacancyId: string,
@@ -43,7 +49,7 @@ export async function closeManualApply(
     const response = await apiFetch(`${itemPath(vacancyId)}/${how}`, {
       method: 'POST',
       headers: JSON_HEADERS,
-      body: JSON.stringify(appliedAt ? { appliedAt } : {}),
+      body: JSON.stringify(bodyOf(how, appliedAt)),
     });
     await readDataObject<{ readonly applicationId: string }>(response);
   };

@@ -2492,6 +2492,7 @@
 "К откликам":["Zurück zu den Bewerbungen"],\
 "Отклик не загрузился.":["Ihre Bewerbung wurde nicht geladen."],\
 "Открыть: отклик":["Bewerbung öffnen"],\
+"Резюме не собралось.":["Der Lebenslauf konnte nicht erstellt werden."],\
 "У этого отклика нет вакансии из подбора: письмо собрать не из чего":["Diese Bewerbung ist mit keiner Stelle verknüpft, daher gibt es nichts, woraus sich ein Anschreiben verfassen ließe"],\
 "<b>{answered} из {total}</b> готовы":["<b>",["answered"]," von ",["total"],"</b> fertig"],\
 "Анкета":["Fragen"],\
@@ -2593,7 +2594,6 @@
 "Отметка не сохранилась. Повторите.":["Die Markierung wurde nicht gespeichert. Versuchen Sie es erneut."],\
 "Отправил":["Ich habe es gesendet"],\
 "Отправлено":["Gesendet"],\
-"Резюме не собралось.":["Der Lebenslauf konnte nicht erstellt werden."],\
 "Резюме, письмо и ответы":["Lebenslauf, Anschreiben und Antworten"],\
 "Сопроводительное письмо":["Anschreiben"],\
 "На основе резюме: {baseResume}":["Basierend auf Lebenslauf: ",["baseResume"]],\
@@ -2688,6 +2688,8 @@
 "{host} не принял отклик.":[["host"]," hat Ihre Bewerbung nicht akzeptiert."],\
 "{host} не принял письмо. Повторите.":[["host"]," hat das Anschreiben nicht akzeptiert. Versuchen Sie es erneut."],\
 "{host} не принял резюме. Повторите.":[["host"]," hat den Lebenslauf nicht akzeptiert. Versuchen Sie es erneut."],\
+"Вакансию сняли, отправлять некуда":["Die Stelle wurde entfernt, es gibt nichts zum Bewerben"],\
+"Вакансия закрыта":["Diese Stelle ist geschlossen"],\
 "Вакансия на сайте":["Stelle auf der Website"],\
 "Всё одобрено — можно отправлять":["Alles freigegeben und bereit zum Senden"],\
 "Ждём ответа {host}":["Warten auf ",["host"]],\
@@ -4915,6 +4917,9 @@
 "С таким статусом компаний нет":["Keine Unternehmen mit diesem Status"],\
 "хочу":["Wunsch"],\
 "Число вакансий появится, когда подборка догрузится.":["Die Zahl der Stellen erscheint, sobald Ihre Treffer geladen sind."],\
+"Подпись у галочки: {label}":["Text am Häkchen: ",["label"]],\
+"Политика работодателя":["Richtlinie des Arbeitgebers"],\
+"Согласие на обработку данных":["Einwilligung in die Datenverarbeitung"],\
 "«{name}» и вся его история исчезнут навсегда.":["„",["name"],"“ und der gesamte Verlauf werden endgültig gelöscht."],\
 "Не получилось удалить. Повторите.":["Löschen fehlgeschlagen. Versuchen Sie es erneut."],\
 "Удалить отклик?":["Bewerbung löschen?"],\
@@ -4945,17 +4950,11 @@
 "Отмечено":["Gespeichert"],\
 "Что исправить":["Was zu verbessern ist"],\
 "Что написали":["Was man Ihnen schrieb"],\
-"SHA-256 политики: {hash}":["SHA-256 der Richtlinie: ",["hash"]],\
 "Ещё {count, plural, one {# событие} few {# события} many {# событий} other {# события}}":[["count","plural",{"one":["#"," weiteres Ereignis"],"other":["#"," weitere Ereignisse"]}]],\
 "Ждём ответа «{company}».":["Wir warten auf eine Antwort von „",["company"],"“."],\
-"Команда: {command}":["Befehl: ",["command"]],\
 "Напоминание":["Erinnerung"],\
 "Не доставлен · {failure}":["Nicht zugestellt · ",["failure"]],\
 "Отметить ответ":["Antwort vermerken"],\
-"Подпись у галочки: {label}":["Text am Häkchen: ",["label"]],\
-"Политика работодателя":["Richtlinie des Arbeitgebers"],\
-"Поручение: {version}":["Auftrag: ",["version"]],\
-"Согласие на обработку данных":["Einwilligung in die Datenverarbeitung"],\
 "Что было":["Verlauf"],\
 "Я напомнил":["Habe erinnert"],\
 "Кто нанимает · {count}":["Wer einstellt · ",["count"]],\
@@ -5071,7 +5070,6 @@
 "Было интервью":["Interview hatten Sie"],\
 "в архиве":["archiviert"],\
 "в очереди с":["in der Warteschlange seit"],\
-"Вакансию сняли, отправлять некуда":["Die Stelle wurde entfernt, es gibt nichts zum Bewerben"],\
 "вакансия закрыта":["Stelle geschlossen"],\
 "готовим":["in Vorbereitung"],\
 "доставлен":["zugestellt"],\
@@ -5396,7 +5394,6 @@
 "Знакомые в компании":["Bekannte im Unternehmen"],\
 "Знакомые в компании · {count}":["Bekannte im Unternehmen · ",["count"]],\
 "Откликнулся":["Bewerbung gesendet"],\
-"Вакансия закрыта":["Diese Stelle ist geschlossen"],\
 "Вакансия не найдена":["Stelle nicht gefunden"],\
 "Загружаем вакансию…":["Stelle wird geladen…"],\
 "Не удалось загрузить вакансию":["Die Stelle konnte nicht geladen werden"],\
