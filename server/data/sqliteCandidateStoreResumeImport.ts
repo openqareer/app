@@ -251,7 +251,8 @@ function removeReplacedResumeFacts(
     );
     return;
   }
-  if (input.sourceReceipt) return;
+  // Конструктор дополняет профиль (B958): прежние загрузки остаются.
+  if (input.sourceReceipt || input.evidence.keepsEarlierFacts) return;
   const connections = dependencies.sourceConnections.list(candidateId);
   dependencies.conversations.purgeSupersededFileImportFacts(
     candidateId,
@@ -297,11 +298,16 @@ function saveResumeImportDraft(
     // Уточнение моделью того же файла не открывает закрытую плашку; новая загрузка открывает.
     input.refinement ? undefined : null,
   );
+  // Факт обновлённой записи заменён новым: прежний уходит, «Вернуть» возвращает его.
+  if (input.evidence.keepsEarlierFacts) {
+    dependencies.profileChangeLog.detachedFacts.sync(candidateId, previous, draft);
+  }
   dependencies.profileChangeLog.recordDraftChanges(
     candidateId,
     previous,
     draft,
     input.writtenByCandidate ? 'candidate' : 'import',
+    'import',
   );
   dependencies.candidateMediaRepository.pruneUnreferenced(
     candidateId,
@@ -321,7 +327,8 @@ function prepareResumeImport(
     dependencies,
     candidateId,
   );
-  const sourceMessageId = evidence.sourceDigest
+  // Факты прежнего сохранения того же резюме остаются (B958), поэтому и находятся как свои.
+  const sourceMessageId = evidence.sourceDigest && !evidence.keepsEarlierFacts
     ? `resume-import:${evidence.sourceDigest}`
     : undefined;
   const mapped = mapResumeImportEntries(

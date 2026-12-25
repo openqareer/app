@@ -8,8 +8,12 @@
     font-weight: 400;
     white-space: nowrap;
     text-overflow: ellipsis;
-    /* Строка с заметкой не выше остальных: текст заходит в поле цели «Должность». */
-    margin-block-start: -8px;
+  }
+  /* Под одной строкой должности заметка помещается в обычную высоту, под двумя строка растёт. */
+  .b640 .ot .ot-c-role:has(> .rw-note) .vt-toggle {
+    min-block-size: 0;
+    padding-block: var(--career-space-1);
+    margin-block: calc(-1 * var(--career-space-1));
   }
   .b640 .ot .rw-note .ico {
     display: inline-block;

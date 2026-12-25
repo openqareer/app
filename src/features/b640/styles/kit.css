@@ -10,6 +10,11 @@
   .b640 .pf-dialog > * { flex: none; }
   .b640 .pf-dialog > .pf-db { flex: 1 1 auto; min-block-size: 0; }
   .b640 .pf-dialog > .pf-df { align-items: center; }
+  /* B961: заголовок в две строки не прилипает к краю окна и тексту; в одну строку шапка остаётся 56 px.
+     Листы со своими отступами шапки снимают этот отступ у себя. */
+  .b640 .pf-dialog > .pf-dh > :is(h2, .pf-dt) { padding-block: var(--career-space-3); }
+  /* B961: текст не касается линии подвала. С прилипшими кнопками отступ поднял бы их над краем. */
+  .b640 .pf-dialog > .pf-db:has(+ .pf-df):not(:has(> .actions:last-child)) { padding-block-end: var(--career-space-4); }
 
   /* ⓘ закреплён нажатием: на телефоне наведения нет */
   .b640 .tip.kit-pinned .tip-bubble { display: block; }

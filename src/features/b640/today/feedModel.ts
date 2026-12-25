@@ -56,6 +56,7 @@ const KIND_ACTION: Record<
   delivery_error: { label: t('Открыть отклик'), response: true },
   post_reminder: { label: t('Открыть пост'), path: buildNodePath('a03b') },
   interview_debrief: { label: t('Разобрать'), path: buildNodePath('o01') },
+  subscription_activated: { label: t('Открыть подписку'), path: buildNodePath('t03') },
 };
 
 /** События одного интервью: адрес строится по его отклику. */

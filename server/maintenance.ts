@@ -50,6 +50,7 @@ import {
 } from './auth/sessionPurgeSchedule';
 import { usersPostgresPoolFor } from './data/postgres/usersPostgresPool';
 import { applySqliteBusyTimeout } from './data/sqliteBusyTimeout';
+import { watchSlowReads } from './data/readInWorker';
 import { createJsonLineLog } from './maintenance/jsonLineLog';
 import { startDiskTelemetry } from './vacancies/diskCapacity';
 import { hideNoTextMode } from './vacancies/catalogTextHidden';
@@ -66,6 +67,10 @@ import {
 import { absorbRedirectMode } from './vacancies/absorbRedirects/absorbRedirects';
 import { scheduleAbsorbRedirectRepair } from './vacancies/absorbRedirects/absorbRedirectRepair';
 import { cardMergeMode, scheduleCardMerge } from './vacancies/cardMerge/cardMergeSchedule';
+import {
+  foreignSourcesMode,
+  scheduleForeignSources,
+} from './vacancies/foreignSources/foreignSourceSchedule';
 import { createDiskSpaceAlert } from './maintenance/diskSpaceAlert';
 import { expiredPurgeMode } from './vacancies/expiredPurge';
 import { scheduleExpiredPurge } from './vacancies/expiredPurgeSchedule';
@@ -188,6 +193,7 @@ watchSlowStatements(
   undefined,
   statementTally,
 );
+watchSlowReads((read) => log.warn({ ...read }, 'read-worker-slow'));
 setInterval(
   () => log.info({ top: statementTally.take(STATEMENT_TOP_LIMIT) }, 'sqlite-statement-top'),
   STATEMENT_TOP_EVERY_MS,
@@ -669,6 +675,13 @@ try {
   scheduleCardMerge({
     database: semanticDatabase,
     mode: cardMergeMode(process.env.OPENQAREER_CARD_MERGE),
+    log,
+    dropClusterSnapshot: () => composed.engine.dropClusterSnapshot(),
+  });
+  // B907: источники, читавшие сайт чужой компании; без OPENQAREER_FOREIGN_SOURCES ничего.
+  scheduleForeignSources({
+    database: semanticDatabase,
+    mode: foreignSourcesMode(process.env.OPENQAREER_FOREIGN_SOURCES),
     log,
     dropClusterSnapshot: () => composed.engine.dropClusterSnapshot(),
   });

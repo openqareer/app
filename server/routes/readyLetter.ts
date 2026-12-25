@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { signedLetter } from '../../shared/letterSignature';
 import type { SqliteLetterTextRepository } from '../candidate/sqliteLetterTextRepository';
 import {
   basisHolds,
@@ -30,12 +31,19 @@ interface LetterSettings {
 /** Ответ экрану письма, в нужной здесь части. */
 interface LetterData {
   readonly emailPitch?: { readonly body?: string };
+  readonly senderName?: string;
   readonly resumeAvailable?: boolean;
   readonly bodySource?: string;
   /** Из чего письмо собрано; у писем очереди, написанных до этого признака, его нет. */
   readonly sourceMark?: string;
   readonly basis?: LetterBasis;
   readonly usedEvidenceIds?: readonly string[];
+}
+
+/** Текст, который видит кандидат и который уходит работодателю: тело письма с именем (B965). */
+export function finishedLetterText(letter: object | null): string | null {
+  const { emailPitch, senderName } = (letter ?? {}) as LetterData;
+  return emailPitch?.body ? signedLetter(emailPitch.body, senderName) : null;
 }
 
 /**

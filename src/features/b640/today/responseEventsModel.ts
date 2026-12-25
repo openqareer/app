@@ -56,24 +56,33 @@ function recordedAt(application: ApplicationView): number {
 /** «Сегодня» называет первые отклики очереди, весь список — в «Откликах». */
 const MANUAL_SHOWN = 3;
 
+function manualTitle({ action, next }: ResponseRow): string {
+  if (action?.step === 'resume') return next;
+  return action?.step === 'form' ? t('Ответьте на вопросы') : t('Отправьте отклик');
+}
+
 /** Отклики, которые кандидат отправляет сам: готовые и те, где нужен его ответ. */
 function manualEvents(
   applications: readonly ApplicationView[],
   now: Date,
   manual: ReadonlyMap<string, ManualApplyItem>,
+  outdatedResumes: ReadonlySet<string>,
 ): readonly ResponseEvent[] {
   return applications
     .flatMap((application) => {
       const item = manual.get(application.id);
-      const waiting = item && application.stage === 'saved' && item.state !== 'preparing';
-      return waiting ? [buildResponseRow(application, now, { manual: item })] : [];
+      const resumeOutdated = outdatedResumes.has(application.id);
+      const collected = item?.state === 'needs_answer' || (item?.state === 'ready' && item.letter !== null);
+      const calls = collected || (resumeOutdated && item?.state !== 'preparing');
+      const waiting = item && application.stage === 'saved' && calls;
+      return waiting ? [buildResponseRow(application, now, { manual: item, resumeOutdated })] : [];
     })
     .slice(0, MANUAL_SHOWN)
     .map((row) => ({
       id: row.id,
       tag: capitalize(row.tag.label),
       failed: false,
-      title: row.action?.step === 'form' ? t('Ответьте на вопросы') : t('Отправьте отклик'),
+      title: manualTitle(row),
       employer: row.employer,
       role: row.role,
       why: `${row.role} · ${row.next}`,
@@ -97,9 +106,11 @@ export function responseEvents(
   manual: ReadonlyMap<string, ManualApplyItem> = new Map(),
   /** Неотправленные отклики по снятой вакансии: ни отвечать, ни отправлять по ним нечего. */
   closed: ReadonlySet<string> = new Set(),
+  /** Отклики с устаревшим резюме (B955). */
+  outdatedResumes: ReadonlySet<string> = new Set(),
 ): readonly ResponseEvent[] {
   const open = applications.filter((application) => !closed.has(application.id));
-  return [...failedEvents(open, now), ...manualEvents(open, now, manual)];
+  return [...failedEvents(open, now), ...manualEvents(open, now, manual, outdatedResumes)];
 }
 
 function failedEvents(

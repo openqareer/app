@@ -12,20 +12,23 @@ import { fetchTariffQuotas, type TariffQuotaSummary } from '../../tariffs/tariff
 import { Icon, StatusLine, useIsMobile, useToast } from '../kit';
 import { AutoApplyNotice } from './AutoApplyNotice';
 import { AutomationSheet } from './AutomationSheet';
+import { mandateOutdated, RenewMandate } from './RenewMandate';
 import { useAsync } from './data/useAsync';
 import { buildAutomationView, type AutomationView } from './model/automationView';
 
 interface AutomationData {
   readonly snapshot: CandidateAutomationSnapshot;
   readonly quotas: TariffQuotaSummary | null;
+  readonly outdated: boolean;
 }
 
 async function loadAutomation(): Promise<AutomationData> {
-  const [snapshot, quotas] = await Promise.all([
+  const [snapshot, quotas, outdated] = await Promise.all([
     getCandidateAutomation(),
     fetchTariffQuotas().catch(() => null),
+    mandateOutdated().catch(() => false),
   ]);
-  return { snapshot, quotas };
+  return { snapshot, quotas, outdated };
 }
 
 interface SwitchState {
@@ -120,6 +123,7 @@ export function AutomationBar({ state, reload }: ReturnType<typeof useAutomation
   const snapshot = state.data?.snapshot ?? null;
   const view = snapshot ? buildAutomationView(snapshot, state.data?.quotas ?? null) : null;
   const toggle = useAutomationSwitch(snapshot, view?.consentKeys ?? [], reload);
+  const outdated = Boolean(snapshot?.autoApply && state.data?.outdated);
   const saved = () => {
     setSheet(false);
     toast.show({ text: t('Настройки автооткликов сохранены') });
@@ -131,17 +135,22 @@ export function AutomationBar({ state, reload }: ReturnType<typeof useAutomation
     <>
       <BarRow id={id} view={view} toggle={toggle} onSetup={() => setSheet(true)} />
       {toggle.error ? <StatusLine state="err" text={toggle.error} /> : null}
-      <AutoApplyNotice
-        state={snapshot.autoApply}
-        on={view.on}
-        onSetup={() => setSheet(true)}
-        reload={reload}
-      />
+      {outdated && view.on ? (
+        <RenewMandate className="ot-auto-note" />
+      ) : (
+        <AutoApplyNotice
+          state={snapshot.autoApply}
+          on={view.on}
+          onSetup={() => setSheet(true)}
+          reload={reload}
+        />
+      )}
       {sheet ? (
         <AutomationSheet
           open
           snapshot={snapshot}
           view={view}
+          outdated={outdated}
           onClose={() => setSheet(false)}
           onFailed={reload}
           onSaved={saved}

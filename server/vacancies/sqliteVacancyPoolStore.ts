@@ -123,6 +123,7 @@ import {
   SELECTION_LIVENESS_TABLE,
 } from './selectionLiveness';
 import { markTextAbsent } from './textAbsent';
+import { ABSENT_QUEUE_TABLE, confirmsAbsence, queueAbsent, rememberControls } from './absentCards';
 import {
   HH_TEXT_PRIORITY_MAX_IDS,
   HH_TEXT_PRIORITY_TABLE,
@@ -186,7 +187,7 @@ import {
 import { MATCH_ORDER_SCHEMA } from './vacancyMatchIndex';
 import { OverCapTokens } from './overCapTokens';
 import { VacancyMatchReader, type MatchRowReader } from './vacancyMatchReader';
-import { matchPayload, matchRowMissing } from './matchRowTable';
+import { matchPayload, matchRowMissing, hasPoolRecord } from './matchRowTable';
 import { parseVacancy } from './parseVacancy';
 import { matchRowWriter } from './matchRowWriter';
 import { buildSemanticMatchQuery } from './semanticMatchQuery';
@@ -267,6 +268,8 @@ import { extractSkillsFromText } from '../connectors/telegramChannelParser';
 import { mapYielding } from './mapYielding';
 import { placeDisplayName } from './catalogPlaceName';
 import { CLOSED_SELECTION_TTL_MS, memoizeClosedSelection } from './closedSelectionMemo';
+import { CATALOG_LISTINGS_SQL, type CatalogListingRow } from './catalogListingsSql';
+import { countCatalogListingsInWindows } from './catalogListingWindows';
 
 const CATALOG_TOTALS_SLICE_ROWS = 20_000;
 const CATALOG_ACTIVE_SLICE_SQL = `SELECT count(*) AS seen, max(rowid) AS last,
@@ -283,27 +286,6 @@ const TEXT_NEED_SOURCES_TTL_MS = 60_000;
 const TEXT_SCANS_TURN_MS = 25;
 /** Открытый каталог; при `OPENQAREER_HIDE_NO_TEXT=on` без скрытых «без текста» (B891). Читается при каждом запросе. */
 const publicCatalogEntry = (): string => publicCatalogEntrySql();
-const CATALOG_ENTRIES_TOTAL_SQL = () => catalogEntriesTotalSql();
-const CATALOG_LISTINGS_SQL = (): string => `SELECT place_slug, max(place_label) AS place_label,
-                NULL AS role_slug, NULL AS role_label, NULL AS role_title,
-                count(*) AS count
-           FROM catalog_entries
-          WHERE ${publicCatalogEntry()} AND place_slug IS NOT NULL
-          GROUP BY place_slug
-         HAVING count(*) >= 3
-          UNION ALL
-         SELECT place_slug, max(place_label) AS place_label,
-                role_slug, max(role_label) AS role_label,
-                -- preferredRoleTitle: a Russian title first, then the shortest.
-                substr(min(CASE WHEN title GLOB '[А-ЯЁа-яё]*' THEN '0' ELSE '1' END
-                           || printf('%05d', length(title)) || title), 7) AS role_title,
-                count(*) AS count
-           FROM catalog_entries
-          WHERE ${publicCatalogEntry()}
-            AND place_slug IS NOT NULL AND role_slug IS NOT NULL
-          GROUP BY place_slug, role_slug
-         HAVING count(*) >= 3
-          ORDER BY count DESC, place_slug ASC, role_slug ASC`;
 const CATALOG_TOTALS_SLICE_PAUSE_MS = 50;
 /** Prod 19.11: the coldest selection seen took 45 s; the snapshot waits, no request does. */
 const SNAPSHOT_READ_TIMEOUT_MS = 120_000;
@@ -536,15 +518,6 @@ export interface SqliteVacancyPoolStoreOptions {
   readonly now?: () => number;
 }
 
-interface CatalogListingRow {
-  place_slug: string;
-  place_label: string;
-  role_slug: string | null;
-  role_label: string | null;
-  role_title: string | null;
-  count: number;
-}
-
 // Importing the path helper here would make the table's SQL shape leak into
 // the route. The values are already validated slugs from the same helper that
 // created the projection, so constructing the route is safe.
@@ -677,6 +650,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     this.database.exec(MATCH_ORDER_SCHEMA);
     this.database.exec(VACANCY_CLUSTER_INPUT_TABLE);
     this.database.exec(VACANCY_POOL_GONE_TABLE);
+    this.database.exec(ABSENT_QUEUE_TABLE);
     this.database.exec(FEED_RELISTED_TABLE);
     this.database.exec(VACANCY_CLUSTERS_TABLE);
     this.database.exec(VACANCY_CATALOG_ENTRIES_TABLE);
@@ -1106,6 +1080,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
           ${termFilter} ${exclusion}
         ORDER BY ${order} LIMIT ?
       ) SELECT ${matchPayload('s.id')} AS payload FROM selected s
+        WHERE ${hasPoolRecord('s.id')}
         ORDER BY ${preferRemote ? 's.remote_order DESC, ' : ''}s.published_ms DESC, s.id ASC`,
       params: [
         window.fromMs,
@@ -1158,6 +1133,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     this.noteHhTextRoleTarget(candidate.candidateId, functionCodes, levelFloorRank ?? null);
     const levelWindow = campaignLevelWindow(candidate.targetRoles, candidate.targetLevel);
     return buildSemanticMatchQuery({
+      requireRecord: true,
       functionCodes,
       levelRank: candidate.targetLevel ? LEVEL_RANK[candidate.targetLevel] : null,
       levelFloorRank,
@@ -1983,6 +1959,20 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     return rows;
   }
 
+  /** B911: кого из пропавших снимать сразу; спрашиваемые площадки ждут проверки в очереди. */
+  private absentToRemove(
+    sourceId: string,
+    rows: readonly { id: string; url: string | null }[],
+    readAt: string,
+  ): readonly { id: string; url: string | null }[] {
+    if (!confirmsAbsence(sourceId)) return rows;
+    let unasked = rows;
+    this.inTransaction(() => {
+      unasked = queueAbsent(this.database, sourceId, rows, readAt);
+    });
+    return unasked;
+  }
+
   /**
    * Замена среза порциями (PRB-043 срез 2). Сначала пишется новое чтение,
    * потом порциями снимается всё живое из этого источника, чего это чтение
@@ -2004,6 +1994,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
         WHERE p.source_id = ? AND p.rowid > ? AND p.expired_at IS NULL AND p.stored_at < ?
         ORDER BY p.rowid LIMIT ?`,
     );
+    this.inTransaction(() => rememberControls(this.database, sourceId, storedAt));
     let removed = 0;
     let cursor = 0;
     for (;;) {
@@ -2014,10 +2005,11 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       }>;
       if (rows.length === 0) break;
       cursor = rows[rows.length - 1].row;
-      logAbsentRemoved(sourceId, rows);
+      const gone = this.absentToRemove(sourceId, rows, storedAt);
+      logAbsentRemoved(sourceId, gone);
       removed += this.removeByIds(
         sourceId,
-        rows.map((row) => row.id),
+        gone.map((row) => row.id),
         tally,
       );
     }
@@ -2048,6 +2040,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
         WHERE p.source_id = ? AND p.rowid > ? AND p.expired_at IS NULL AND p.stored_at < ?
         ORDER BY p.rowid LIMIT ?`,
     );
+    this.inTransaction(() => rememberControls(this.database, sourceId, storedAt));
     let removed = 0;
     let cursor = 0;
     for (;;) {
@@ -2058,10 +2051,12 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       }>;
       if (rows.length === 0) break;
       cursor = rows[rows.length - 1].row;
-      logAbsentRemoved(sourceId, rows);
+      const gone =
+        options.absent === 'remove' ? rows : this.absentToRemove(sourceId, rows, storedAt);
+      logAbsentRemoved(sourceId, gone);
       removed += await this.removeByIdsAsync(
         sourceId,
-        rows.map((row) => row.id),
+        gone.map((row) => row.id),
         tally,
       );
       await yieldToEventLoop();
@@ -3972,19 +3967,22 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       (() => new Promise<void>((done) => setTimeout(done, CATALOG_TOTALS_SLICE_PAUSE_MS)));
     const computedAt = options.computedAt ?? new Date().toISOString();
     // B641 10.11: на проде первая порция держала цикл до 4,9 с, а свод мест в
-    // конце — ещё ~2 с. На файловой базе оба чтения идут в своём потоке.
+    // конце — ещё ~2 с. На файловой базе чтения идут в своём потоке, окнами (B878).
     if (this.database.location() && options.sliceRows === undefined) {
-      const [active, listingRows, entryRows] = await Promise.all([
-        this.countActiveClustersInWorker(options.workerSliceRows ?? CATALOG_TOTALS_SLICE_ROWS),
-        readInWorker<CatalogListingRow>(this.database, CATALOG_LISTINGS_SQL()),
-        readInWorker<{ n: number }>(this.database, CATALOG_ENTRIES_TOTAL_SQL()),
+      const windowRows = options.workerSliceRows ?? CATALOG_TOTALS_SLICE_ROWS;
+      const [active, { listings, total }] = await Promise.all([
+        this.countActiveClustersInWorker(windowRows),
+        countCatalogListingsInWindows(
+          (sql, params) => readInWorker(this.database, sql, params),
+          windowRows,
+        ),
       ]);
       return this.writeCatalogTotals(
         active,
         observedAt,
         computedAt,
-        listingRows.map(listingSummaryOf),
-        entryRows[0]?.n ?? 0,
+        listings.map(listingSummaryOf),
+        total,
       );
     }
     const slice = this.database.prepare(CATALOG_ACTIVE_SLICE_SQL);
