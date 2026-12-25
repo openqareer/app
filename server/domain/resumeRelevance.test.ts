@@ -5,6 +5,7 @@ it('B955: одна строка по одной вакансии оценива�
   let reads = 0;
   const vacancy = (requirement: string) => ({
     evidence: [],
+    mustHaves: [],
     get requirements() {
       reads += 1;
       return [requirement];
