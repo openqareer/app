@@ -52,6 +52,7 @@ readonly ALLOWED_KEYS=(
   OPENQAREER_LINK_REVIEW_DAILY_USD
   OPENQAREER_MATCH_MODE
   OPENQAREER_MATCH_ROW_MOVE
+  OPENQAREER_PAGE_CHECK_PER_TICK
   OPENQAREER_PLATFORM_EURES
   OPENQAREER_PLATFORM_EURES_MAX
   OPENQAREER_PLATFORM_JOBBANKCA
@@ -178,6 +179,9 @@ readonly REREAD_PATTERN='^(off|20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01
 # Снятие вакансий сайтов компаний по ответу их страницы (B911).
 readonly SITE_REMOVAL_KEY='^OPENQAREER_SITE_PAGE_REMOVAL$'
 readonly SITE_REMOVAL_PATTERN='^(on|off)$'
+# B911: сколько ссылок сайтов компаний спрашивать за такт 15 мин; 0 выключает обход.
+readonly PAGE_CHECK_KEY='^OPENQAREER_PAGE_CHECK_PER_TICK$'
+readonly PAGE_CHECK_PATTERN='^(0|[1-9][0-9]{0,2}|1000)$'
 # Отклики без ответа дольше 30 дней — в архив у всех кандидатов (B942): on/off.
 readonly SILENT_ARCHIVE_KEY='^OPENQAREER_SILENT_ARCHIVE$'
 readonly SILENT_ARCHIVE_PATTERN='^(on|off)$'
@@ -252,6 +256,8 @@ while IFS= read -r line || [[ -n "$line" ]]; do
     [[ "$value" =~ $TEXT_BULK_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $TEXT_CONFIRM_KEY ]]; then
     [[ "$value" =~ $TEXT_CONFIRM_PATTERN ]] || fail "value for $key has an unexpected shape"
+  elif [[ "$key" =~ $PAGE_CHECK_KEY ]]; then
+    [[ "$value" =~ $PAGE_CHECK_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $ABSENT_CONFIRM_KEY ]]; then
     [[ "$value" =~ $ABSENT_CONFIRM_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $SITE_REMOVAL_KEY ]]; then
