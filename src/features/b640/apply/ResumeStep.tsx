@@ -84,6 +84,20 @@ interface PendingProps {
   readonly onRetry: () => void;
 }
 
+function BuildFailed({ error, onRetry }: { readonly error: string; readonly onRetry: () => void }) {
+  return (
+    <StatusLine
+      state="err"
+      text={error}
+      action={
+        <Button size="sm" onClick={onRetry}>
+          {t('Повторить')}
+        </Button>
+      }
+    />
+  );
+}
+
 function ResumePending({ error, onRetry }: PendingProps) {
   return (
     <section className="lead cv-lead" aria-labelledby="rs-title">
@@ -91,15 +105,7 @@ function ResumePending({ error, onRetry }: PendingProps) {
         {t('Резюме')}
       </h2>
       {error ? (
-        <StatusLine
-          state="err"
-          text={error}
-          action={
-            <Button size="sm" onClick={onRetry}>
-              {t('Повторить')}
-            </Button>
-          }
-        />
+        <BuildFailed error={error} onRetry={onRetry} />
       ) : (
         <>
           <SheetSkeleton label={t('Резюме собирается')} />
@@ -294,6 +300,11 @@ function useSheetPeek(document: ResumeDocument | null | undefined, lang: ResumeL
   );
 }
 
+/** Одобренное раньше резюме больше не совпадает с профилем: почему просим одобрить ещё раз (B965). */
+function OutdatedLine({ shown }: { readonly shown: boolean }) {
+  return shown ? <StatusLine state="err" text={t('Профиль изменился, проверьте новое резюме')} /> : null;
+}
+
 /** Шаг «Резюме» (O3): то резюме, которое уйдёт с откликом. */
 export function ResumeStep(props: ResumeStepProps) {
   const { vacancyId, approved, confirmed, onConfirm, dock, onDocument, onShown } = props;
@@ -321,21 +332,11 @@ export function ResumeStep(props: ResumeStepProps) {
         <ResumeEdits edits={edits} readOnly={Boolean(approved)} onDecide={decide} />
       ) : null}
       {state.status === 'error' ? (
-        <StatusLine
-          state="err"
-          text={state.error}
-          action={
-            <Button size="sm" onClick={reload}>
-              {t('Повторить')}
-            </Button>
-          }
-        />
+        <BuildFailed error={state.error} onRetry={reload} />
       ) : null}
       {peek.sheet}
       {peek.dialog}
-      {props.outdated && !confirmed ? (
-        <StatusLine state="err" text={t('Профиль изменился, проверьте новое резюме')} />
-      ) : null}
+      <OutdatedLine shown={Boolean(props.outdated) && !confirmed} />
       <StepActions
         extra={peek.button}
         kind={preview.kind}
