@@ -218,6 +218,20 @@ describe('наполнение очереди автооткликов', () => {
     expect(harness.statuses()).toEqual(['good:pending_approval']);
   });
 
+  it('B922: одна карточка в двух городах — один автоотклик, и через месяц тоже', async () => {
+    const cardIds = ['kazan', 'ekb'];
+    let offered = vacancy('kazan', { cardIds });
+    const harness = setup([], 'automatic', { vacancies: async () => [offered] });
+    await harness.fill();
+    harness.repository.transitionQueueItem('alice', harness.queued()[0]!.id, 'remove', later(1).toISOString());
+    offered = vacancy('ekb', { cardIds, company: 'Другое имя' });
+
+    await harness.fill(30 * 24 * 60);
+
+    expect(harness.statuses()).toEqual(['kazan:removed']);
+    expect(harness.written).toEqual(['kazan']);
+  });
+
   it('снятую кандидатом вакансию второй раз не ставит', async () => {
     const harness = setup([vacancy('1')]);
     await harness.fill();

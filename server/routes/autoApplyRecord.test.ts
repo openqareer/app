@@ -5,7 +5,7 @@ import type { UnifiedVacancy, VacancyCluster } from '../domain/unifiedVacancy';
 import { withRuntimePlaces } from '../vacancies/clusterPlaces';
 import type { MatchedVacancyItem } from '../vacancies/multiSourceVacancyEngine';
 import { clusterVacancies, createClusterFromVacancy } from '../vacancies/vacancyDeduplicator';
-import { autoApplyVacancyOf } from './autoApplyFillJob';
+import { autoApplyVacancyOf, createAutoApplyFillPorts } from './autoApplyFillJob';
 import { siteFormOf } from './autoApplyPorts';
 import { createPlaceCheck, queuedRecordProblem, suitableRecords } from './autoApplyRecord';
 import type { RouteDeps } from './deps';
@@ -136,6 +136,40 @@ describe('B922: запись, на которую уходит автооткл�
     const [card, ...rest] = withRuntimePlaces(clusterVacancies(records), records);
     expect(rest).toEqual([]);
     expect(choose(records, ['Казань'], { card: card! })?.targetUrl).toBe('https://hh.ru/vacancy/102');
+  });
+});
+
+describe('B922: один автоотклик на карточку', () => {
+  const records = [hh('101', MOSCOW), hh('102', KAZAN)];
+  const applied = (clusterId: string | null, vacancy: object = {}) => ({ id: 'a1', stage: 'applied', appliedAt: '2026-05-01T00:00:00.000Z', clusterId, vacancy });
+  const isTaken = (applications: readonly unknown[], attempted: readonly string[] = []) =>
+    createAutoApplyFillPorts(
+      { log: {} } as never,
+      { candidateStore: { listApplications: () => applications, findSentApplication: () => null } } as never,
+      {
+        repository: {}, forms: {},
+        hh: { attemptsFor: (_id: string, vacancyId: string) => (attempted.includes(vacancyId) ? [{ outcome: 'sent', failureCode: null }] : []) },
+      } as never,
+      async () => null,
+    ).isTaken('alice', choose(records, ['Казань'])!);
+
+  it('откликов не было — вакансия свободна', () => {
+    expect(isTaken([])).toBe(false);
+    expect(isTaken([applied('cluster-src-hh-search:900', { title: TITLE, company: 'Другая' })])).toBe(false);
+  });
+
+  it.each([
+    ['ручной отклик в другой город', applied('cluster-src-hh-search:101')],
+    ['старый отклик на общую карточку, сохранённый без приставки', applied('src-hh-search:101')],
+    ['черновик в другой город', { id: 'a1', stage: 'saved', clusterId: 'cluster-src-hh-search:101', vacancy: null }],
+    ['старый отклик, у которого остался только адрес другого города', applied(null, { url: 'https://kazan.hh.ru/vacancy/101' })],
+    ['старый отклик той же компании на ту же должность', applied('cluster-gone', { title: TITLE, company: 'Ромашка' })],
+  ])('%s занимает всю карточку', (_name, application) => {
+    expect(isTaken([application])).toBe(true);
+  });
+
+  it('отправка через hh.ru в другой город тоже считается', () => {
+    expect(isTaken([], ['101'])).toBe(true);
   });
 });
 

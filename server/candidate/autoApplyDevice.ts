@@ -23,7 +23,7 @@ import {
   type SettledOutcome,
 } from '../domain/autoApply';
 import { companyStopKey } from '../domain/candidateAutomation';
-import { vacancyKeys } from '../domain/vacancyKeys';
+import { sentVacancyKeys, vacancyKeys } from '../domain/vacancyKeys';
 import {
   LaneRest,
   createAutoApplyLanes,
@@ -81,6 +81,8 @@ export interface AutoApplyPorts extends AutoApplyLanePorts {
   readonly alreadySent: (candidateId: string, item: CandidateAutomationQueueItem) => boolean;
   /** Все адреса этой вакансии на площадках: по ним узнаётся её двойник под другой карточкой. */
   readonly vacancyUrls?: (item: CandidateAutomationQueueItem) => readonly string[];
+  /** Все записи карточки: отклик в один её город закрывает и остальные. */
+  readonly cardIds?: (item: CandidateAutomationQueueItem) => readonly string[];
   /** Вакансия открыта и по этому адресу по-прежнему она. */
   readonly isOpenVacancy: (item: CandidateAutomationQueueItem) => boolean;
   /** Код причины, когда запись по ссылке отклика закрыта, другая или в неподходящем месте. */
@@ -110,6 +112,7 @@ function keysOf(ports: AutoApplyPorts, item: CandidateAutomationQueueItem): read
   const { clusterId, title, company, targetUrl } = item.payload;
   return vacancyKeys({
     clusterId,
+    cardIds: ports.cardIds?.(item),
     title,
     company,
     urls: [targetUrl, ports.siteForm?.(item), ...(ports.vacancyUrls?.(item) ?? [])],
@@ -212,10 +215,16 @@ class QueueDevice implements AutoApplyDevice {
     return (
       this.ports.alreadySent(candidateId, item) ||
       this.isTwinSent(candidateId, item, sentKeys) ||
-      new ByHandRecords(this.ports.actions).earlier(candidateId, item.payload.clusterId) !== null ||
+      this.isSentByHand(candidateId, item) ||
       !this.ports.isOpenVacancy(item) ||
       this.ports.actions.getReceipt(candidateId, item.id) !== null
     );
+  }
+
+  private isSentByHand(candidateId: string, item: CandidateAutomationQueueItem): boolean {
+    const byHand = new ByHandRecords(this.ports.actions);
+    const ids = new Set([item.payload.clusterId, ...(this.ports.cardIds?.(item) ?? [])]);
+    return [...ids].some((id) => byHand.earlier(candidateId, id) !== null);
   }
 
   /** Эту же вакансию под другой карточкой, адресом или площадкой уже отправляли или могли отправить. */
@@ -232,12 +241,7 @@ class QueueDevice implements AutoApplyDevice {
   }
 
   private sentKeys(candidateId: string): ReadonlySet<string> {
-    const sent = this.ports.applications(candidateId).filter(wasSent);
-    return new Set(
-      sent.flatMap(({ clusterId, vacancy }) =>
-        vacancyKeys({ clusterId, ...vacancy, urls: [vacancy?.url] }),
-      ),
-    );
+    return sentVacancyKeys(this.ports.applications(candidateId));
   }
 
   /** Отклик уже у приложения: за это время кандидат мог остановить автоотклики или сменить правило. */

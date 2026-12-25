@@ -47,6 +47,11 @@ export function recordIdsOf(cluster: VacancyCluster): readonly string[] {
   return [...new Set([recordIdOf(cluster.id), ...sources, ...places.map(recordIdOf)])];
 }
 
+/** Строки всех записей карточки: под любой из них мог быть сохранён отклик. */
+export const cardRowIds = (cluster: VacancyCluster): readonly string[] => [
+  ...new Set([cluster.id, ...recordIdsOf(cluster).map((id) => ROW_PREFIX + id)]),
+];
+
 /** Открытые записи: в пуле не сняты и на площадке не закрыты. */
 function openRecords(deps: EngineDeps, ids: readonly string[], closed: ReadonlySet<string>): readonly UnifiedVacancy[] {
   return ids.slice(0, MAX_RECORDS).flatMap((id) => {
@@ -75,7 +80,7 @@ export type PlaceCheck = (record: UnifiedVacancy) => boolean | null;
 /** Та же проверка географии и формата, что отбирает подборку, но для одной записи, а не для карточки. */
 export function createPlaceCheck(deps: RouteDeps, candidateId: string): PlaceCheck {
   const campaign = readCampaign(deps.candidateStore, candidateId);
-  const formats = deps.candidateStore.decisionProfileRepo?.get(candidateId)?.workFormats;
+  const formats = deps.candidateStore.decisionProfileRepo?.get(candidateId)?.workFormats ?? [];
   const geography = campaign.careerGeography;
   const conditions = geoContext(deps, candidateId);
   return (record) => {

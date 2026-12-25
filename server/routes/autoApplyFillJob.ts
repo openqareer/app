@@ -18,11 +18,13 @@ import { autoApplyMinimumFit, mayHaveSent } from '../domain/autoApply';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import { foreignSites, hasLetterContacts, letterSites } from '../domain/letterProfile';
 import type { MatchedVacancyItem } from '../vacancies/multiSourceVacancyEngine';
+import { rowIds } from '../domain/sentApplication';
+import { sentVacancyKeys, vacancyKeys } from '../domain/vacancyKeys';
 import { resolveRowVacancyCluster } from '../vacancies/poolVacancyCluster';
 import type { CandidateAutomationRules } from '../domain/candidateAutomation';
 import { ensureSavedApplication } from './automationSavedApplication';
 import { hasMaxPlan, siteFormOf } from './autoApplyPorts';
-import { closedRecords, createPlaceCheck, isRecordAt, isTargetRole, recordIdsOf, rowIdOf, suitableRecords } from './autoApplyRecord';
+import { cardRowIds, closedRecords, createPlaceCheck, isRecordAt, isTargetRole, rowIdOf, suitableRecords } from './autoApplyRecord';
 import { hasAutoApplyResume, prepareAutoApplyResume } from './autoApplyResume';
 import { readCampaign } from './campaignContext';
 import { readB640PoolRows } from './b640MatchedVacancyRoutes';
@@ -87,6 +89,9 @@ function recordRoute(
   return null;
 }
 
+const urlsOf = ({ primaryUrl, sources }: MatchedVacancyItem['cluster']): readonly string[] =>
+  [...new Set([primaryUrl, ...sources.flatMap(({ sourceUrl }) => sourceUrl ?? [])])];
+
 /** Условия, которые не сошлись; город и формат карточки не в счёт, когда записи сверены по одной. */
 function hasBlocks({ fitView }: MatchedVacancyItem['explanation'], groups: RecordGroups): boolean {
   const blocks = fitView?.result?.conditionBlocks ?? [];
@@ -114,7 +119,7 @@ export function autoApplyVacancyOf(
   return {
     platform: route.platform,
     clusterId: found ? rowIdOf(found.record) : cluster.id,
-    ...(found ? { cardIds: [cluster.id, ...recordIdsOf(cluster).map((id) => rowIdOf({ id }))] } : {}),
+    ...(found ? { cardIds: cardRowIds(cluster), cardUrls: urlsOf(cluster) } : {}),
     title: found?.record.title ?? cluster.canonicalTitle,
     company: cluster.canonicalCompany,
     targetUrl: route.url,
@@ -199,6 +204,31 @@ function isPlatformReady({ deps, hh }: { deps: RouteDeps; hh: SqliteHhSessionRep
   return !actions.isKillSwitchActive(platform, candidateId) && hasAutoApplyResume(deps, candidateId);
 }
 
+/**
+ * Один отклик на карточку: черновик, ручной, старый или автоотклик на любую её запись, в каком бы
+ * городе она ни была, занимает всю карточку.
+ */
+function isAnswered(
+  { deps, hh }: { readonly deps: RouteDeps; readonly hh: SqliteHhSessionRepository },
+  candidateId: string,
+  { clusterId, cardIds = [], cardUrls = [], title, company, targetUrl }: AutoApplyVacancy,
+): boolean {
+  const ids = [...new Set([clusterId, ...cardIds])];
+  const urls = [...new Set([targetUrl, ...cardUrls])];
+  const rows = new Set(ids.flatMap(rowIds));
+  const applications = deps.candidateStore.listApplications(candidateId);
+  if (applications.some((card) => card.clusterId !== null && rows.has(card.clusterId))) return true;
+  if (deps.candidateStore.findSentApplication(candidateId, { clusterId, title, urls }) !== null) return true;
+  const keys = vacancyKeys({ clusterId, cardIds: ids, title, company, urls });
+  const sent = sentVacancyKeys(applications);
+  // Пустой владелец: закрепить вакансию мог и кандидат, и прежний автоотклик.
+  if (keys.some((key) => sent.has(key)) || deps.candidateActionRepository?.isVacancyTaken(candidateId, '', keys)) return true;
+  return urls.some((url) => {
+    const vacancyId = hhVacancyIdFromUrl(url);
+    return vacancyId !== null && hh.attemptsFor(candidateId, vacancyId).some(mayHaveSent);
+  });
+}
+
 function saveCard(
   app: Pick<FastifyInstance, 'log'>,
   deps: RouteDeps,
@@ -273,15 +303,7 @@ export function createAutoApplyFillPorts(
     vacancies: (candidateId, rules, platforms) => readVacancies(app, deps, candidateId, rules, platforms),
     fitsRoles: ({ payload }, roles) => isTargetRole(payload.title, roles),
     applications: (candidateId) => deps.candidateStore.listApplications(candidateId),
-    isTaken: (candidateId, { clusterId, cardIds = [clusterId], title, targetUrl }) => {
-      const vacancyId = hhVacancyIdFromUrl(targetUrl);
-      return (
-        retries.waits(candidateId, clusterId) ||
-        deps.candidateStore.listApplications(candidateId).some((card) => card.clusterId !== null && cardIds.includes(card.clusterId)) ||
-        deps.candidateStore.findSentApplication(candidateId, { clusterId, title, urls: [targetUrl] }) !== null ||
-        (vacancyId !== null && hh.attemptsFor(candidateId, vacancyId).some(mayHaveSent))
-      );
-    },
+    isTaken: (candidateId, vacancy) => retries.waits(candidateId, vacancy.clusterId) || isAnswered({ deps, hh }, candidateId, vacancy),
     saveCard: (candidateId, vacancy) => saveCard(app, deps, candidateId, vacancy),
     writeLetter: async (candidateId, clusterId) => {
       const letter = await safeLetter(app, deps, writeLetter, candidateId, clusterId);
