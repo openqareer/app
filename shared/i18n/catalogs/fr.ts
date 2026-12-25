@@ -3418,7 +3418,7 @@
 "Написать {name}":["Écrire à ",["name"]],\
 "Я написал":["J’ai écrit"],\
 "Я написал {name}":["J’ai écrit à ",["name"]],\
-"Все разговоры":["Tous les échanges"],\
+"Все разговоры":["Échanges"],\
 "Записи на проверку":["Entrées à vérifier"],\
 "ИИ-консультант · Резюме":["Coach IA · CV"],\
 "К разговору":["Retour à la conversation"],\

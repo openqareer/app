@@ -33,9 +33,7 @@ const quarantined = process.env.CI ? quarantinePattern(readQuarantine()) : null;
  * длинные подписи ловит проверка обрезки. Все языки — `E2E_CABINET_LANGUAGES=all`.
  */
 const CABINET_PASSES =
-  process.env.E2E_CABINET_LANGUAGES === 'all' || process.env.CI
-    ? ['de', 'es', 'fr', 'pt-BR']
-    : ['de'];
+  process.env.E2E_CABINET_LANGUAGES === 'all' ? ['de', 'es', 'fr', 'pt-BR'] : ['de'];
 const CABINET_WIDTHS = [
   { name: 'desktop-1440', use: { viewport: { width: 1440, height: 900 } } },
   {

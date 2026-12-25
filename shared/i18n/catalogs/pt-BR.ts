@@ -3418,7 +3418,7 @@
 "Написать {name}":["Escrever para ",["name"]],\
 "Я написал":["Escrevi"],\
 "Я написал {name}":["Escrevi para ",["name"]],\
-"Все разговоры":["Todas as conversas"],\
+"Все разговоры":["Conversas"],\
 "Записи на проверку":["Registros para revisar"],\
 "ИИ-консультант · Резюме":["Coach de IA · Currículo"],\
 "К разговору":["Voltar à conversa"],\
