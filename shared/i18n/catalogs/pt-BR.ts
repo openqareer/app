@@ -2697,6 +2697,8 @@
 "{host} не принял отклик.":[["host"]," não aceitou sua candidatura."],\
 "{host} не принял письмо. Повторите.":[["host"]," não aceitou a carta. Tente de novo."],\
 "{host} не принял резюме. Повторите.":[["host"]," não aceitou o currículo. Tente de novo."],\
+"Вакансию сняли, отправлять некуда":["A vaga foi retirada, então não há onde se candidatar"],\
+"Вакансия закрыта":["Esta vaga está encerrada"],\
 "Вакансия на сайте":["Vaga no site"],\
 "Всё одобрено — можно отправлять":["Tudo aprovado e pronto para enviar"],\
 "Ждём ответа {host}":["Aguardando ",["host"]],\
@@ -4924,6 +4926,9 @@
 "С таким статусом компаний нет":["Nenhuma empresa com este status"],\
 "хочу":["alvo"],\
 "Число вакансий появится, когда подборка догрузится.":["O número de vagas aparece quando suas vagas recomendadas carregarem."],\
+"Подпись у галочки: {label}":["Rótulo da caixa de seleção: ",["label"]],\
+"Политика работодателя":["Política do empregador"],\
+"Согласие на обработку данных":["Consentimento para o tratamento de dados"],\
 "«{name}» и вся его история исчезнут навсегда.":["“",["name"],"” e todo o histórico serão excluídos para sempre."],\
 "Не получилось удалить. Повторите.":["Não foi possível excluir. Tente novamente."],\
 "Удалить отклик?":["Excluir candidatura?"],\
@@ -4954,17 +4959,11 @@
 "Отмечено":["Salvo"],\
 "Что исправить":["O que corrigir"],\
 "Что написали":["O que escreveram"],\
-"SHA-256 политики: {hash}":["SHA-256 da política: ",["hash"]],\
 "Ещё {count, plural, one {# событие} few {# события} many {# событий} other {# события}}":[["count","plural",{"one":["Mais ","#"," evento"],"other":["Mais ","#"," eventos"]}]],\
 "Ждём ответа «{company}».":["Aguardando resposta de “",["company"],"”."],\
-"Команда: {command}":["Comando: ",["command"]],\
 "Напоминание":["Lembrete"],\
 "Не доставлен · {failure}":["Não entregue · ",["failure"]],\
 "Отметить ответ":["Registrar uma resposta"],\
-"Подпись у галочки: {label}":["Rótulo da caixa de seleção: ",["label"]],\
-"Политика работодателя":["Política do empregador"],\
-"Поручение: {version}":["Autorização: ",["version"]],\
-"Согласие на обработку данных":["Consentimento para o tratamento de dados"],\
 "Что было":["Histórico"],\
 "Я напомнил":["Enviei"],\
 "Кто нанимает · {count}":["Quem está contratando · ",["count"]],\
@@ -5080,7 +5079,6 @@
 "Было интервью":["Teve uma entrevista"],\
 "в архиве":["arquivada"],\
 "в очереди с":["na fila desde"],\
-"Вакансию сняли, отправлять некуда":["A vaga foi retirada, então não há onde se candidatar"],\
 "вакансия закрыта":["vaga encerrada"],\
 "готовим":["preparando"],\
 "доставлен":["entregue"],\
@@ -5405,7 +5403,6 @@
 "Знакомые в компании":["Pessoas que você conhece na empresa"],\
 "Знакомые в компании · {count}":["Pessoas que você conhece na empresa · ",["count"]],\
 "Откликнулся":["Candidatou-se"],\
-"Вакансия закрыта":["Esta vaga está encerrada"],\
 "Вакансия не найдена":["Vaga não encontrada"],\
 "Загружаем вакансию…":["Carregando a vaga…"],\
 "Не удалось загрузить вакансию":["Não foi possível carregar a vaga"],\

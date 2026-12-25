@@ -427,7 +427,7 @@ pub(crate) fn form_report(target: &AtsTarget, form: Value, on_board: bool) -> Fo
         _ if !on_board => "off_target",
         Some("ready") if form["captcha"] == true => "captcha",
         Some("ready") if form["unkeyed"].as_u64().unwrap_or(0) > 0 => "unreadable",
-        Some(state @ ("ready" | "account_required" | "form_missing")) => state,
+        Some(state @ ("ready" | "account_required" | "form_missing" | "vacancy_closed")) => state,
         _ => "unreadable",
     };
     FormReport {
@@ -680,6 +680,12 @@ mod tests {
         loose["unkeyed"] = json!(1);
         assert_eq!(form_report(&target, loose, true).state, "unreadable");
         assert_eq!(form_report(&target, Value::Null, true).state, "unreadable");
+        let closed = json!({ "state": "vacancy_closed", "host": "boards.greenhouse.io" });
+        assert_eq!(
+            form_report(&target, closed.clone(), true).state,
+            "vacancy_closed"
+        );
+        assert_eq!(form_report(&target, closed, false).state, "off_target");
         let sign_in = json!({ "state": "account_required", "host": "boards.greenhouse.io" });
         assert_eq!(
             form_report(&target, sign_in, true).state,
