@@ -604,7 +604,8 @@ try {
   // B761: что выполнялось в стоянке от 10 с — верх профиля за её окно (13:52 15.12: 20 с процессора без SQL).
   const stallProfile = startStallProfile(log);
   const compactLoad = createPoolCompactLoad({
-    intakeAgeSec: () => composed.collector?.oldestAgeSec() ?? 0,
+    // Без буфера приём пишет напрямую и отстать не может.
+    intakeAgeSec: () => (composed.collector ? composed.collector.oldestAgeSec() : 0),
   });
   startEventLoopDelayLog(log, {
     onStall: (ms, cpuMs) => {
