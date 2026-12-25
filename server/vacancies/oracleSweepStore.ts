@@ -43,7 +43,15 @@ CREATE TABLE IF NOT EXISTS vacancy_sweep_removed (
   detached INTEGER NOT NULL DEFAULT 0
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS vacancy_sweep_removed_due
-  ON vacancy_sweep_removed(removed_ms, detached);
+  ON vacancy_sweep_removed(removed_ms);
+CREATE INDEX IF NOT EXISTS vacancy_sweep_removed_attached
+  ON vacancy_sweep_removed(vacancy_id) WHERE removed_ms > 0 AND detached = 0;
+CREATE INDEX IF NOT EXISTS vacancy_sweep_removed_portion
+  ON vacancy_sweep_removed(portion, removed_ms);
+CREATE TABLE IF NOT EXISTS vacancy_sweep_state (
+  name TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+) WITHOUT ROWID;
 `;
 
 export type AskingMode = 'count' | 'on';
@@ -258,11 +266,12 @@ export interface QueuedRow {
   readonly number: string;
   readonly sections: string;
   readonly portion: number;
+  readonly judgedMs: number;
   readonly removedMs: number;
 }
 
 const COLUMNS = `vacancy_id AS id, source_id AS sourceId, url, node, number, sections, portion,
-  abs(removed_ms) AS removedMs`;
+  judged_ms AS judgedMs, abs(removed_ms) AS removedMs`;
 
 export interface Counts {
   /** Разные номера и записи, снятые за всё время (вместе с возвращёнными). */
@@ -274,16 +283,33 @@ export interface Counts {
   readonly queued: number;
 }
 
+/**
+ * Снятое и возвращённое — счётчики в базе, пишутся вместе с отметками: подсчёт по таблице на полном
+ * проходе (120 тыс. строк) занимал 170 мс за вызов. Очередь маленькая и считается по индексу.
+ */
 export function removalCounts(database: DatabaseSync): Counts {
-  return database
+  const { queued } = database
     .prepare(
-      `SELECT count(DISTINCT CASE WHEN removed_ms <> 0 THEN node || ':' || number END) AS numbers,
-              count(*) FILTER (WHERE removed_ms <> 0) AS rows,
-              count(DISTINCT CASE WHEN removed_ms < 0 THEN node || ':' || number END) AS returned,
-              count(DISTINCT CASE WHEN removed_ms = 0 THEN node || ':' || number END) AS queued
-         FROM vacancy_sweep_removed`,
+      `SELECT count(*) AS queued FROM
+         (SELECT DISTINCT node, number FROM vacancy_sweep_removed WHERE removed_ms = 0)`,
     )
-    .get() as unknown as Counts;
+    .get() as { queued: number };
+  const counter = (name: string) => Number(readState(database, name) ?? 0);
+  return {
+    numbers: counter('numbers'),
+    rows: counter('rows'),
+    returned: counter('returned'),
+    queued,
+  };
+}
+
+const distinctNumbers = (rows: readonly QueuedRow[]): number =>
+  new Set(rows.map((row) => `${row.node}:${row.number}`)).size;
+
+function add(database: DatabaseSync, name: string, delta: number): void {
+  if (delta !== 0) {
+    writeState(database, name, String(Number(readState(database, name) ?? 0) + delta));
+  }
 }
 
 /**
@@ -312,25 +338,177 @@ export function wholeNumbers(
 
 const CANDIDATES = 600;
 
-/** Ответ старше срока не годится: такие выбрасываются, их списки обходятся заново. */
-export function dropStaleQueue(database: DatabaseSync, beforeMs: number): void {
-  const lists = database
-    .prepare(
-      `SELECT DISTINCT source_id AS id FROM vacancy_sweep_removed
-        WHERE removed_ms = 0 AND judged_ms < ?`,
-    )
-    .all(beforeMs) as { id: string }[];
-  if (lists.length === 0) return;
+/**
+ * Номера уходят из очереди и спрашиваются заново: их списки обходятся с начала. Возвращает их ключи
+ * `узел:номер`, чтобы обход забыл, что уже спрашивал.
+ */
+export function requeue(database: DatabaseSync, rows: readonly QueuedRow[]): string[] {
+  const drop = database.prepare(
+    'DELETE FROM vacancy_sweep_removed WHERE node = ? AND number = ? AND removed_ms = 0',
+  );
   inTransaction(database, () => {
-    for (const { id } of lists) {
+    for (const list of new Set(rows.map((row) => row.sourceId))) {
       for (const group of ['stale', 'rest'] as const) {
-        saveCursor(database, { mode: 'on', group, list: id }, '', false);
+        saveCursor(database, { mode: 'on', group, list }, '', false);
       }
     }
-    database
-      .prepare('DELETE FROM vacancy_sweep_removed WHERE removed_ms = 0 AND judged_ms < ?')
-      .run(beforeMs);
+    for (const row of rows) drop.run(row.node, row.number);
   });
+  return rows.map((row) => `${row.node}:${row.number}`);
+}
+
+/** Ответы старше срока: по ним не снимают. */
+export function staleQueue(database: DatabaseSync, beforeMs: number): QueuedRow[] {
+  return database
+    .prepare(
+      `SELECT ${COLUMNS} FROM vacancy_sweep_removed
+        WHERE removed_ms = 0 AND judged_ms < ? LIMIT ${CANDIDATES}`,
+    )
+    .all(beforeMs) as unknown as QueuedRow[];
+}
+
+/** Номер из очереди, который сейчас снимать нельзя. */
+export type Blocked = 'seen' | 'bare';
+
+/**
+ * Свежая проверка перед снятием. `seen` — после ответа карточки запись видели или появилась новая
+ * живая; `bare` — записи нет в `vacancy_pool`, вернуть её будет нечем. `closed` — строки, которые
+ * успел закрыть кто-то другой: они не наши.
+ */
+export function freshCheck(
+  database: DatabaseSync,
+  rows: readonly QueuedRow[],
+): { rows: QueuedRow[]; blocked: Map<Blocked, QueuedRow[]>; closed: QueuedRow[] } {
+  const groups = new Map<string, QueuedRow[]>();
+  for (const row of rows) {
+    const key = `${row.node}:${row.number}`;
+    groups.set(key, [...(groups.get(key) ?? []), row]);
+  }
+  const boards = new Map<string, readonly string[]>();
+  const live = database.prepare(
+    `SELECT i.id, i.observed_ms AS observedMs,
+            EXISTS (SELECT 1 FROM vacancy_pool p WHERE p.id = i.id) AS recorded
+       FROM json_each(?) w CROSS JOIN vacancy_pool_index i ON i.id = w.value
+      WHERE i.expired = 0`,
+  );
+  const result = {
+    rows: [] as QueuedRow[],
+    blocked: new Map<Blocked, QueuedRow[]>(),
+    closed: [] as QueuedRow[],
+  };
+  for (const group of groups.values()) {
+    const first = group[0]!;
+    const others =
+      boards.get(first.sourceId) ?? otherBoardsOf(database, first.sourceId, first.node);
+    boards.set(first.sourceId, others);
+    const ids = [first.sourceId, ...others].map((board) => `${board}:${first.number}`);
+    const alive = live.all(JSON.stringify(ids)) as {
+      id: string;
+      observedMs: number;
+      recorded: number;
+    }[];
+    const known = new Set(group.map((row) => row.id));
+    const aliveIds = new Set(alive.map((row) => row.id));
+    const reason: Blocked | undefined = alive.some(
+      (row) => row.observedMs > first.judgedMs || !known.has(row.id),
+    )
+      ? 'seen'
+      : alive.some((row) => !row.recorded)
+        ? 'bare'
+        : undefined;
+    if (reason) result.blocked.set(reason, [...(result.blocked.get(reason) ?? []), ...group]);
+    else {
+      result.rows.push(...group.filter((row) => aliveIds.has(row.id)));
+      result.closed.push(...group.filter((row) => !aliveIds.has(row.id)));
+    }
+  }
+  return result;
+}
+
+export function dropQueued(database: DatabaseSync, rows: readonly QueuedRow[]): void {
+  const drop = database.prepare(
+    'DELETE FROM vacancy_sweep_removed WHERE vacancy_id = ? AND removed_ms = 0',
+  );
+  inTransaction(database, () => {
+    for (const row of rows) drop.run(row.id);
+  });
+}
+
+export function hasRecord(database: DatabaseSync, id: string): boolean {
+  return database.prepare('SELECT 1 FROM vacancy_pool WHERE id = ?').get(id) !== undefined;
+}
+
+export interface Portion {
+  readonly portion: number;
+  readonly numbers: number;
+  readonly rows: number;
+  readonly atMs: number;
+}
+
+export function lastPortion(database: DatabaseSync): number {
+  const row = database
+    .prepare('SELECT max(portion) AS portion FROM vacancy_sweep_removed')
+    .get() as { portion: number | null };
+  return row.portion ?? 0;
+}
+
+/** Считается по строкам порции: вызывать только для порций по 50. */
+export function portionOf(database: DatabaseSync, portion: number): Portion | undefined {
+  return database
+    .prepare(
+      `SELECT portion, count(DISTINCT node || ':' || number) AS numbers, count(*) AS rows,
+              max(abs(removed_ms)) AS atMs
+         FROM vacancy_sweep_removed
+        WHERE portion = ? AND removed_ms <> 0 GROUP BY portion`,
+    )
+    .get(portion) as Portion | undefined;
+}
+
+export function portionRows(database: DatabaseSync, portion: number): QueuedRow[] {
+  return database
+    .prepare(
+      `SELECT ${COLUMNS} FROM vacancy_sweep_removed
+        WHERE portion = ? AND removed_ms > 0 ORDER BY node, number LIMIT ${CANDIDATES}`,
+    )
+    .all(portion) as unknown as QueuedRow[];
+}
+
+export function readState(database: DatabaseSync, name: string): string | undefined {
+  const row = database.prepare('SELECT value FROM vacancy_sweep_state WHERE name = ?').get(name) as
+    { value: string } | undefined;
+  return row?.value;
+}
+
+export function writeState(database: DatabaseSync, name: string, value?: string): void {
+  if (value === undefined) {
+    database.prepare('DELETE FROM vacancy_sweep_state WHERE name = ?').run(name);
+  } else {
+    database.prepare('INSERT OR REPLACE INTO vacancy_sweep_state VALUES (?, ?)').run(name, value);
+  }
+}
+
+export interface Sample {
+  readonly judged: number;
+  readonly closed: number;
+  readonly nodes: number;
+}
+
+/** Итог счёта перед снятием. */
+export function countSample(database: DatabaseSync): Sample {
+  return database
+    .prepare(
+      `SELECT coalesce(sum(judged), 0) AS judged, coalesce(sum(closed), 0) AS closed,
+              count(*) AS nodes FROM vacancy_sweep_node WHERE mode = 'count'`,
+    )
+    .get() as unknown as Sample;
+}
+
+export function countedNodes(database: DatabaseSync): string[] {
+  return (
+    database.prepare("SELECT node FROM vacancy_sweep_node WHERE mode = 'count'").all() as {
+      node: string;
+    }[]
+  ).map((row) => row.node);
 }
 
 export function queuedRows(database: DatabaseSync, halted: readonly string[]): QueuedRow[] {
@@ -382,8 +560,14 @@ export function markRemoved(
     `UPDATE vacancy_sweep_removed SET removed_ms = ?, portion = ?, detached = 0
       WHERE vacancy_id = ?`,
   );
+  // Из очереди — новое снятие; с отметкой о времени — снова снятое после возврата.
+  const fresh = rows.filter((row) => row.removedMs === 0);
+  const again = rows.filter((row) => row.removedMs !== 0);
   inTransaction(database, () => {
     for (const row of rows) mark.run(atMs, portion ?? row.portion, row.id);
+    add(database, 'numbers', distinctNumbers(fresh));
+    add(database, 'rows', fresh.length);
+    add(database, 'returned', -distinctNumbers(again));
   });
 }
 
@@ -394,6 +578,7 @@ export function markReturned(database: DatabaseSync, rows: readonly QueuedRow[])
   );
   inTransaction(database, () => {
     for (const row of rows) mark.run(row.id);
+    add(database, 'returned', distinctNumbers(rows));
   });
 }
 

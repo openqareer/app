@@ -16,6 +16,7 @@ const HOST = 'acme.fa.us2.oraclecloud.com';
 const LIST_A = 'src-fh-oracle-acme-fa-us2-oraclecloud-com-cx';
 const LIST_B = 'src-fh-oracle-acme-fa-us2-oraclecloud-com-cx_2';
 
+const HOUR = 3_600_000;
 const site = (sourceId: string) => (sourceId === LIST_B ? 'CX_2' : 'CX');
 
 function vacancy(sourceId: string, key: string): UnifiedVacancy {
@@ -107,7 +108,18 @@ async function world(lists: Record<string, string[]>, answers: Answers) {
   }
   const database = pool.transactionDatabase();
   const asked: string[] = [];
-  const state = { now: T0, mode: 'on' as SweepMode, limit: 100, undo: 'undo', walMb: 0, slowMs: 0 };
+  const state = {
+    now: T0,
+    mode: 'on' as SweepMode,
+    limit: 100,
+    undo: 'undo',
+    walMb: 0,
+    slowMs: 0,
+    share: 60,
+    crash: false,
+    clockStep: 0,
+    clock: 0,
+  };
   const detachExpired = engine as unknown as {
     detachExpired: (links: readonly { id: string; url: string }[]) => void;
   };
@@ -118,10 +130,16 @@ async function world(lists: Record<string, string[]>, answers: Answers) {
       mode: () => state.mode,
       limit: () => state.limit,
       undoScope: () => sweepUndoScope(state.undo),
+      share: () => state.share,
+      clock: () => (state.clock += state.clockStep),
       sections: () => Object.keys(answers.open).map((name) => `https://${HOST}|${name}`),
       expiredAt: (id) => pool.expiredAtOf(id),
       expire: (expired, atIso) => {
         state.now += state.slowMs;
+        if (state.crash) {
+          state.crash = false;
+          throw new Error('stopped');
+        }
         pool.markExpired(expired, atIso);
       },
       detach: (links) => detachExpired.detachExpired(links),
@@ -132,7 +150,7 @@ async function world(lists: Record<string, string[]>, answers: Answers) {
     });
   let current = sweep();
   /** Такты с паузой в минуту: узел успевает отдохнуть. */
-  const run = async (turns = 8) => {
+  const run = async (turns = 12) => {
     const reports = [];
     for (let turn = 0; turn < turns; turn += 1) {
       reports.push(await current.step());
@@ -223,9 +241,10 @@ describe('B911: обход старых списков Oracle', () => {
     w.state.now += 2 * 3_600_000;
     await w.run();
     expect(w.alive()).toEqual([]);
-    expect(w.database.prepare('SELECT count(*) AS n FROM vacancy_sweep_verdict').get()).toEqual({
-      n: 0,
-    });
+    const left = w.database.prepare(
+      "SELECT count(*) AS n FROM vacancy_sweep_verdict WHERE mode = 'on'",
+    );
+    expect(left.get()).toEqual({ n: 0 });
   });
 
   it('count только считает', async () => {
@@ -250,6 +269,7 @@ describe('B911: обход старых списков Oracle', () => {
     expect(after.every((report) => report?.removed === 0 && report.stopped === 'limit')).toBe(true);
 
     w.state.limit = 10;
+    w.state.now += HOUR;
     await w.run();
     expect(w.alive()).toEqual([]);
   });
@@ -317,6 +337,7 @@ describe('B911: обход старых списков Oracle', () => {
     w.state.limit = 2;
     await w.run();
     w.state.limit = 3;
+    w.state.now += HOUR;
     await w.run();
     expect(w.alive()).toEqual([]);
 
@@ -373,9 +394,137 @@ describe('B911: обход старых списков Oracle', () => {
     const w = await world({ [LIST_A]: ['100'] }, { open: {} });
     w.state.slowMs = 1_500;
 
-    const reports = await w.run(3);
+    const reports = await w.run(6);
 
-    expect(reports[1]).toMatchObject({ removed: 1, txMs: 1_500, batch: 25 });
-    expect(reports[2]?.stopped).toBe('slow');
+    const at = reports.findIndex((report) => report?.removed === 1);
+    expect(reports[at]).toMatchObject({ txMs: 1_500, batch: 25 });
+    expect(reports[at + 1]?.stopped).toBe('slow');
+  });
+
+  const many = (count: number) => Array.from({ length: count }, (_, i) => String(100 + i));
+
+  it('после ответа карточки запись снова видели — не снимается и спрашивается заново', async () => {
+    const w = await world({ [LIST_A]: ['100'] }, { open: {} });
+    // 08:00 МСК: спрашивать можно, снимать ещё нельзя.
+    w.state.now = Date.parse('2026-12-27T05:00:00Z');
+    await w.run();
+    w.database.prepare('UPDATE vacancy_pool_index SET observed_ms = ?').run(w.state.now);
+    const asked = w.asked.length;
+
+    w.state.now = Date.parse('2026-12-27T06:00:00Z');
+    await w.run(1);
+
+    expect(w.alive()).toEqual(keys(LIST_A, ['100']));
+    expect(w.asked.length).toBeGreaterThan(asked);
+  });
+
+  it('служба встала между отметкой и снятием: доснимает тем же временем, undo возвращает', async () => {
+    const w = await world({ [LIST_A]: ['100'] }, { open: {} });
+    w.state.crash = true;
+    await expect(w.run()).rejects.toThrow('stopped');
+    w.restart();
+    await w.run();
+    expect(w.alive()).toEqual([]);
+
+    w.state.mode = 'undo';
+    await w.run();
+    expect(w.alive()).toEqual(keys(LIST_A, ['100']));
+  });
+
+  it('запись только в индексе не снимается', async () => {
+    const w = await world({ [LIST_A]: ['100', '101'] }, { open: {} });
+    w.database.prepare('DELETE FROM vacancy_pool WHERE id = ?').run(`${LIST_A}:100`);
+
+    await w.run();
+
+    expect(w.alive()).toEqual(keys(LIST_A, ['100']));
+  });
+
+  it('порции по 50: следующая не раньше чем через час, перезапуск паузу не сокращает', async () => {
+    const w = await world({ [LIST_A]: many(120) }, { open: {} });
+    w.state.share = 100;
+    w.state.limit = 200;
+
+    await w.run();
+    expect(w.alive()).toHaveLength(70);
+    w.restart();
+    await w.run();
+    expect(w.alive()).toHaveLength(70);
+
+    w.state.now += HOUR;
+    await w.run();
+    expect(w.alive()).toHaveLength(20);
+  });
+
+  it('переспрос порции: открытая — стоп до смены ключа, и после перезапуска', async () => {
+    const answers: Answers = { open: {} };
+    const w = await world({ [LIST_A]: many(60) }, answers);
+    w.state.share = 100;
+    await w.run();
+    expect(w.alive()).toHaveLength(10);
+
+    answers.open = { CX: ['100'] };
+    w.state.now += HOUR;
+    await w.run();
+    w.restart();
+    const reports = await w.run();
+
+    expect(w.alive()).toHaveLength(10);
+    expect(reports.at(-1)?.stopped).toBe('portion_failed');
+  });
+
+  it('переспрос порции: больше 10 неясных — стоп', async () => {
+    const answers: Answers = { open: {} };
+    const w = await world({ [LIST_A]: many(60) }, answers);
+    w.state.share = 100;
+    await w.run();
+
+    answers.failing = true;
+    w.state.now += HOUR;
+    const reports = await w.run(2);
+
+    expect(reports.map((report) => report?.stopped)).toContain('portion_failed');
+    expect(w.alive()).toHaveLength(10);
+  });
+
+  it('ночью по Москве спрашивает, но не снимает; undo работает и ночью', async () => {
+    const w = await world({ [LIST_A]: ['100'] }, { open: {} });
+    w.state.now = Date.parse('2026-12-26T19:00:00Z');
+    const night = await w.run();
+    expect(w.asked.length).toBeGreaterThan(0);
+    expect(w.alive()).toHaveLength(1);
+    expect(night.at(-1)?.stopped).toBe('night');
+
+    w.state.now = Date.parse('2026-12-27T06:00:00Z');
+    await w.run();
+    expect(w.alive()).toEqual([]);
+
+    w.state.now = Date.parse('2026-12-27T21:00:00Z');
+    w.state.mode = 'undo';
+    await w.run();
+    expect(w.alive()).toHaveLength(1);
+  });
+
+  it('перед первым снятием идёт счёт и пишет одну строку с долей', async () => {
+    const w = await world({ [LIST_A]: ['100', '101'] }, { open: { CX: ['100'] } });
+
+    const first = await w.run(1);
+
+    expect(first[0]).toMatchObject({ closed: 1, open: 1, removed: 0 });
+    await w.run();
+    const lines = vi
+      .mocked(console.info)
+      .mock.calls.filter(([line]) => String(line).includes('oracle-sweep-count'));
+    expect(lines).toHaveLength(1);
+    expect(String(lines[0]![0])).toContain('"closedPercent":50');
+  });
+
+  it('набор списков за такт ограничен по времени', async () => {
+    const w = await world({ [LIST_A]: ['100'] }, { open: {} });
+    w.state.clockStep = 200;
+
+    await w.run(3);
+
+    expect(w.asked).toEqual([]);
   });
 });

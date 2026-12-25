@@ -1,10 +1,17 @@
 import type { DatabaseSync } from 'node:sqlite';
 
-import { asksToWait, type WorkdayDetailFetch } from './detailFetch';
-import { oracleCard, oracleDetailUrl } from './freehire/oracleBulkDetail';
-import { asArray, record, text } from './jsonVacancyRecord';
+import type { WorkdayDetailFetch } from './detailFetch';
+import { ASK_IDS, OracleCards } from './oracleSweepCards';
+import {
+  inRemovalWindow,
+  PORTION,
+  PORTION_REST_MS,
+  PortionCheck,
+  PORTIONED_UNTIL,
+  STAGE_PORTION,
+} from './oracleSweepPortion';
 import * as store from './oracleSweepStore';
-import type { AskingMode, Group, QueuedRow, SweepRow, Verdict } from './oracleSweepStore';
+import type { AskingMode, Group, QueuedRow, SweepRow } from './oracleSweepStore';
 import { oracleNodeOf } from './oracleTwins';
 import type { VacancyLink } from './vacancyPoolStore';
 
@@ -35,9 +42,9 @@ export function sweepUndoScope(raw: string | undefined): UndoScope {
   };
 }
 
-/** Сколько разных вакансий всего разрешено снять; пусто — первая порция 50. */
+/** Сколько разных вакансий всего разрешено снять; пусто — 200 (четыре порции по 50). */
 export function sweepLimit(raw: string | undefined): number {
-  return /^\d{1,7}$/u.test(raw ?? '') ? Number(raw) : 50;
+  return /^\d{1,7}$/u.test(raw ?? '') ? Number(raw) : PORTIONED_UNTIL;
 }
 
 /** Доля закрытых у узла, %, выше которой узел стоит. */
@@ -56,24 +63,19 @@ const STALL_MS = 1_000;
 const STALL_PAUSE_MS = 5 * 60_000;
 const WAL_STOP_MB = 700;
 const WAL_RESUME_MB = 500;
-const ASK_IDS = 48;
 const QUEUE_LIMIT = 500;
-/** Не больше трёх запросов в минуту на узел. */
-const REQUEST_REST_MS = 20_000;
 const ANSWER_TTL_MS = 6 * 60 * 60_000;
-const CONTROL_TTL_MS = 60 * 60_000;
 const UNCLEAR_REST_MS = 60 * 60_000;
-const ERROR_WINDOW = 100;
-const ERROR_LIMIT = 10;
-const ERROR_PAUSE_MS = 60 * 60_000;
-const ERROR_STRIKES = 3;
 /** Дольше не виденная запись идёт в первую группу. */
 const STALE_MS = 7 * 24 * 60 * 60_000;
-/** До этого числа снятых берутся обе группы, чтобы проверка руками видела не только лёгкие. */
-const MIXED_UNTIL = 200;
+/** Пока идут порции, берутся обе группы: проверка руками видит не только лёгкие. */
 const MIXED_STALE_LANES = 2;
 /** Память об уже спрошенных номерах: открытые вердикты в базу не пишутся. */
 const SEEN_LIMIT = 400_000;
+/** Перед первым снятием: столько ответов счёта, по одной пачке на узел. */
+const SAMPLE_ANSWERS = 1_000;
+/** Набор списков за такт: пустые обходятся подряд и не должны занимать цикл. */
+const PICK_BUDGET_MS = 100;
 
 export interface SweepReport {
   readonly mode: SweepMode;
@@ -96,7 +98,8 @@ export interface SweepReport {
   readonly batch: number;
   readonly haltedNodes: number;
   /** Почему обход стоит или не спрашивает. */
-  readonly stopped?: 'limit' | 'errors' | 'wal' | 'slow';
+  readonly stopped?:
+    'limit' | 'errors' | 'wal' | 'slow' | 'night' | 'pause' | 'check' | 'portion_failed';
 }
 
 export interface OracleSweepOptions {
@@ -123,6 +126,8 @@ export interface OracleSweepOptions {
   /** Общая пауза обслуживания по WAL. */
   readonly busy?: () => boolean;
   readonly now?: () => number;
+  /** Часы бюджета набора списков. */
+  readonly clock?: () => number;
 }
 
 interface Tally {
@@ -142,8 +147,6 @@ interface Take {
   readonly own: readonly SweepRow[];
 }
 
-const siteOf = (base: string): string => base.split('|')[1] ?? base;
-
 export class OracleSweep {
   private running = false;
   private walStopped = false;
@@ -151,25 +154,39 @@ export class OracleSweep {
   private nextWriteMs = 0;
   private stalledUntil = 0;
   private readonly seen = new Set<string>();
-  private readonly restingNodes = new Map<string, number>();
   private readonly halted = new Set<string>();
-  private readonly controls = new Map<string, { id: string; at: number }>();
-  private recent: boolean[] = [];
-  private strikes = 0;
-  private pausedUntil = 0;
+  private readonly cards: OracleCards;
+  private readonly check: PortionCheck;
+  private counts?: store.Counts;
+  /** Спрашивать больше нечего: порцию можно начинать и неполной. */
+  private exhausted = false;
 
   constructor(private readonly options: OracleSweepOptions) {
     options.database.exec(store.SWEEP_TABLES);
+    this.cards = new OracleCards({
+      fetchDetail: options.fetchDetail,
+      ...(options.sections ? { sections: options.sections } : {}),
+      now: () => this.now(),
+    });
+    this.check = new PortionCheck(options.database, this.cards);
   }
 
   private now(): number {
     return (this.options.now ?? Date.now)();
   }
 
+  private totals(): store.Counts {
+    this.counts ??= store.removalCounts(this.options.database);
+    return this.counts;
+  }
+
   async step(): Promise<SweepReport | undefined> {
     const mode = this.options.mode();
-    if (mode === 'off' || this.running) return undefined;
+    if (this.running) return undefined;
+    this.releaseHalt(mode);
+    if (mode === 'off') return undefined;
     this.running = true;
+    this.counts = undefined;
     try {
       const tally: Tally = {
         closed: 0,
@@ -181,7 +198,7 @@ export class OracleSweep {
         txMs: 0,
       };
       const stopped = await this.turn(mode, tally);
-      const counts = store.removalCounts(this.options.database);
+      const counts = this.totals();
       return {
         mode,
         ...tally,
@@ -198,6 +215,18 @@ export class OracleSweep {
     }
   }
 
+  private signature(mode: SweepMode): string {
+    return `${mode}:${this.options.limit()}`;
+  }
+
+  /** Остановка после переспроса держится до смены ключа; перезапуск её не снимает. */
+  private releaseHalt(mode: SweepMode): void {
+    const halt = store.readState(this.options.database, 'halt');
+    if (halt !== undefined && halt !== this.signature(mode)) {
+      store.writeState(this.options.database, 'halt');
+    }
+  }
+
   private async turn(
     mode: Exclude<SweepMode, 'off'>,
     tally: Tally,
@@ -208,12 +237,42 @@ export class OracleSweep {
       this.undo(tally);
       return undefined;
     }
+    const { database } = this.options;
+    if (store.readState(database, 'halt') !== undefined) return 'portion_failed';
+    if (mode === 'count') return this.askNext('count', false, tally);
     // Отцепление идёт своим тактом, снятие в нём не пишет.
-    const waiting = store.undetachedRows(this.options.database, this.batch);
+    const waiting = store.undetachedRows(database, this.batch);
+    let stopped: SweepReport['stopped'];
     if (waiting.length > 0) this.detach(waiting, tally);
     else if (mode === 'redo') this.redo(tally);
-    else if (mode === 'on') this.remove(tally);
-    return mode === 'redo' ? undefined : this.askNext(mode, tally);
+    if (mode === 'redo') return inRemovalWindow(this.now()) ? undefined : 'night';
+    // Сначала счёт, как в count, и только потом снятие.
+    if (store.readState(database, 'counted') === undefined) {
+      return this.askNext('count', true, tally);
+    }
+    const failed = await this.checkPortion(mode);
+    if (failed) return failed;
+    if (waiting.length === 0) stopped = this.remove(tally);
+    return (await this.askNext('on', false, tally)) ?? stopped;
+  }
+
+  /** Через час после порции переспрашивает её; открытая или много неясных — стоп. */
+  private async checkPortion(mode: SweepMode): Promise<'portion_failed' | undefined> {
+    const { database } = this.options;
+    if (store.readState(database, 'open_portion') !== undefined) return undefined;
+    const last = this.smallPortion();
+    if (!last) return undefined;
+    if (Number(store.readState(database, 'checked_portion') ?? 0) >= last.portion) return undefined;
+    if (this.now() - last.atMs < PORTION_REST_MS || this.cards.paused()) return undefined;
+    const result = await this.check.step(last.portion);
+    if (!result) return undefined;
+    console.info(JSON.stringify({ msg: 'oracle-sweep-check', portion: last.portion, ...result }));
+    if (result.passed) {
+      store.writeState(database, 'checked_portion', String(last.portion));
+      return undefined;
+    }
+    store.writeState(database, 'halt', this.signature(mode));
+    return 'portion_failed';
   }
 
   private walPaused(): boolean {
@@ -239,34 +298,114 @@ export class OracleSweep {
     else if (ms < FAST_MS) this.batch = Math.min(SWEEP_BATCH, this.batch * 2);
   }
 
-  private remove(tally: Tally): void {
+  /** Последняя порция по 50; после перехода к ступеням — пусто. */
+  private smallPortion(): store.Portion | undefined {
+    const number = store.lastPortion(this.options.database);
+    return number > 0 && number < STAGE_PORTION
+      ? store.portionOf(this.options.database, number)
+      : undefined;
+  }
+
+  private remove(tally: Tally): SweepReport['stopped'] {
     const { database } = this.options;
-    if (this.now() < this.nextWriteMs) return;
-    store.dropStaleQueue(database, this.now() - ANSWER_TTL_MS);
+    this.forget(store.requeue(database, store.staleQueue(database, this.now() - ANSWER_TTL_MS)));
+    if (!inRemovalWindow(this.now())) return 'night';
+    if (this.now() < this.nextWriteMs) return undefined;
     const limit = this.options.limit();
-    const room = Math.max(0, limit - store.removalCounts(database).numbers);
+    const room = limit - this.totals().numbers;
+    const stored = store.readState(database, 'open_portion');
+    let portion = stored === undefined ? undefined : Number(stored);
+    if (portion === undefined) {
+      if (room <= 0) return 'limit';
+      const last = this.smallPortion();
+      if (last) {
+        if (this.now() - last.atMs < PORTION_REST_MS) return 'pause';
+        const checked = Number(store.readState(database, 'checked_portion') ?? 0);
+        if (checked < last.portion) return 'check';
+      }
+      if (this.totals().numbers >= PORTIONED_UNTIL) portion = STAGE_PORTION + limit;
+      else {
+        const size = Math.min(PORTION, room);
+        if (this.totals().queued === 0) return undefined;
+        if (this.totals().queued < size && !this.exhausted) return undefined;
+        portion = (last?.portion ?? 0) + 1;
+        store.writeState(database, 'open_portion', String(portion));
+      }
+    }
+    const portioned = portion < STAGE_PORTION;
+    const taken = portioned ? (store.portionOf(database, portion)?.numbers ?? 0) : 0;
+    const most = Math.max(0, Math.min(room, portioned ? PORTION - taken : room));
     const queued = store.queuedRows(database, this.haltedList('on'));
-    this.expireRows(store.wholeNumbers(queued, room, this.batch), tally, limit);
+    this.expireRows(store.wholeNumbers(queued, most, this.batch), tally, portion);
+    if (portioned) this.closePortion(portion);
+    return undefined;
+  }
+
+  /** Порция набрана, предел исчерпан или очередь кончилась — пишется одна строка. */
+  private closePortion(portion: number): void {
+    const { database } = this.options;
+    const done = store.portionOf(database, portion);
+    const waiting = store.queuedRows(database, this.haltedList('on')).length;
+    const open = done && done.numbers < PORTION && this.totals().numbers < this.options.limit();
+    if (open && waiting > 0) return;
+    store.writeState(database, 'open_portion');
+    if (!done) return;
+    console.info(
+      JSON.stringify({
+        msg: 'oracle-sweep-portion',
+        portion,
+        numbers: done.numbers,
+        rows: done.rows,
+        at: new Date(done.atMs).toISOString(),
+      }),
+    );
   }
 
   /** Снять заново то, что возвращали на проверку. */
   private redo(tally: Tally): void {
-    if (this.now() < this.nextWriteMs) return;
+    if (!inRemovalWindow(this.now()) || this.now() < this.nextWriteMs) return;
     const returned = store.returnedRows(this.options.database);
     this.expireRows(store.wholeNumbers(returned, this.batch, this.batch), tally);
   }
 
-  private expireRows(rows: readonly QueuedRow[], tally: Tally, portion?: number): void {
+  private forget(keys: readonly string[]): void {
+    for (const key of keys) this.seen.delete(`on:${key}`);
+    if (keys.length > 0) this.counts = undefined;
+  }
+
+  /** Перед записью каждый номер проверяется заново по пулу. */
+  private stillClosed(rows: readonly QueuedRow[], queued: boolean): QueuedRow[] {
+    const { database } = this.options;
+    const fresh = store.freshCheck(database, rows);
+    if (!queued) return fresh.rows;
+    const seen = fresh.blocked.get('seen') ?? [];
+    if (seen.length > 0) this.forget(store.requeue(database, seen));
+    const gone = [...(fresh.blocked.get('bare') ?? []), ...fresh.closed];
+    if (gone.length > 0) {
+      store.dropQueued(database, gone);
+      this.counts = undefined;
+    }
+    return fresh.rows;
+  }
+
+  /**
+   * Отметка пишется до снятия и тем же временем: если служба встанет между ними, `detach` доснимет,
+   * а undo узнает запись по времени.
+   */
+  private expireRows(candidates: readonly QueuedRow[], tally: Tally, portion?: number): void {
+    if (candidates.length === 0) return;
+    const rows = this.stillClosed(candidates, portion !== undefined);
     if (rows.length === 0) return;
     const at = this.now();
     const atIso = new Date(at).toISOString();
-    this.timed(tally, () =>
+    this.timed(tally, () => {
+      store.markRemoved(this.options.database, rows, at, portion);
       this.options.expire(
         rows.map((row) => row.id),
         atIso,
-      ),
-    );
-    store.markRemoved(this.options.database, rows, at, portion);
+      );
+    });
+    this.counts = undefined;
     tally.removed += rows.length;
     for (const row of rows) {
       console.info(
@@ -288,6 +427,11 @@ export class OracleSweep {
 
   private detach(rows: readonly QueuedRow[], tally: Tally): void {
     if (this.now() < this.nextWriteMs) return;
+    // Отмеченные, но не снятые (служба встала между записями) доснимаются тем же временем.
+    for (const row of rows) {
+      if (this.options.expiredAt(row.id) !== undefined) continue;
+      this.options.expire([row.id], new Date(row.removedMs).toISOString());
+    }
     this.timed(tally, () => this.options.detach(rows.map((row) => ({ id: row.id, url: row.url }))));
     store.markDetached(this.options.database, rows);
     tally.detached += rows.length;
@@ -298,7 +442,7 @@ export class OracleSweep {
     const { database } = this.options;
     if (this.now() < this.nextWriteMs) return;
     const scope = this.options.undoScope?.() ?? sweepUndoScope('undo');
-    const left = Math.max(0, scope.numbers - store.removalCounts(database).returned);
+    const left = Math.max(0, scope.numbers - this.totals().returned);
     const rows = store.wholeNumbers(
       store.removedRows(database, scope.lastPortion),
       left,
@@ -306,12 +450,20 @@ export class OracleSweep {
     );
     if (rows.length === 0) return;
     // Закрытое после нас другой проверкой открывать нельзя: у неё другое время снятия.
-    const ours = rows.filter(
-      (row) => this.options.expiredAt(row.id) === new Date(row.removedMs).toISOString(),
-    );
+    const ours: QueuedRow[] = [];
+    const notReturned = { closedByOther: 0, alreadyOpen: 0, purged: 0 };
+    for (const row of rows) {
+      const at = this.options.expiredAt(row.id);
+      if (at === new Date(row.removedMs).toISOString()) ours.push(row);
+      else if (!store.hasRecord(database, row.id)) notReturned.purged += 1;
+      else if (at === undefined) notReturned.alreadyOpen += 1;
+      else notReturned.closedByOther += 1;
+    }
     this.timed(tally, () => void this.options.reinstate(ours.map((row) => row.id)));
     store.markReturned(database, rows);
+    this.counts = undefined;
     tally.restored += ours.length;
+    console.info(JSON.stringify({ msg: 'oracle-sweep-undo', restored: ours.length, notReturned }));
   }
 
   private haltedList(mode: AskingMode): string[] {
@@ -331,28 +483,60 @@ export class OracleSweep {
     return over.map((node) => node.node);
   }
 
-  private async askNext(mode: AskingMode, tally: Tally): Promise<SweepReport['stopped']> {
-    if (this.strikes >= ERROR_STRIKES || this.now() < this.pausedUntil) return 'errors';
+  /** `sample` — счёт перед снятием: по пачке на узел, пока не наберётся выборка. */
+  private async askNext(
+    mode: AskingMode,
+    sample: boolean,
+    tally: Tally,
+  ): Promise<SweepReport['stopped']> {
+    if (this.cards.paused()) return 'errors';
+    const { database } = this.options;
     if (mode === 'on') {
-      const { queued, numbers } = store.removalCounts(this.options.database);
+      const { queued, numbers } = this.totals();
       const room = this.options.limit() - numbers;
       if (room <= 0) return 'limit';
       if (queued >= Math.min(room, QUEUE_LIMIT)) return undefined;
     }
-    await Promise.all(this.pick(mode).map((take) => this.sweep(mode, take, tally)));
+    if (sample && store.countSample(database).judged >= SAMPLE_ANSWERS) return this.counted();
+    const { takes, waiting } = this.pick(mode, sample);
+    if (mode === 'on') this.exhausted = takes.length === 0 && !waiting;
+    if (sample && takes.length === 0 && !waiting) return this.counted();
+    await Promise.all(takes.map((take) => this.sweep(mode, take, tally)));
     return undefined;
   }
 
+  private counted(): undefined {
+    const { database } = this.options;
+    const sample = store.countSample(database);
+    store.writeState(database, 'counted', String(sample.judged));
+    console.info(
+      JSON.stringify({
+        msg: 'oracle-sweep-count',
+        ...sample,
+        closedPercent: sample.judged ? Math.round((sample.closed * 100) / sample.judged) : 0,
+        overThreshold: this.haltedList('count'),
+      }),
+    );
+  }
+
   /** Списки разных отдохнувших узлов: сначала непройденные, потом те, где остались неясные. */
-  private pick(mode: AskingMode): Take[] {
+  private pick(mode: AskingMode, sample: boolean): { takes: Take[]; waiting: boolean } {
     const { database } = this.options;
     const skip = new Set(this.haltedList(mode));
+    if (sample) for (const node of store.countedNodes(database)) skip.add(node);
+    const clock = this.options.clock ?? (() => performance.now());
+    const until = clock() + PICK_BUDGET_MS;
     const picked: Take[] = [];
+    let waiting = false;
     const add = (lists: readonly string[], group: Group | 'retry', upTo: number) => {
       for (const list of lists) {
         if (picked.length >= upTo) return;
         const node = oracleNodeOf(list);
-        if (!node || skip.has(node) || (this.restingNodes.get(node) ?? 0) > this.now()) continue;
+        if (!node || skip.has(node)) continue;
+        if (this.cards.resting(node) || clock() > until) {
+          waiting = true;
+          continue;
+        }
         const own = this.rowsOf(mode, list, group);
         // Пустой список дорожку не занимает.
         if (own.length === 0) {
@@ -369,14 +553,14 @@ export class OracleSweep {
     };
     const stale = fresh('stale');
     const rest = fresh('rest');
-    const mixed = mode === 'on' && store.removalCounts(database).numbers < MIXED_UNTIL;
+    const mixed = mode === 'on' && this.totals().numbers < PORTIONED_UNTIL;
     add(stale, 'stale', mixed ? MIXED_STALE_LANES : SWEEP_LANES);
     add(rest, 'rest', SWEEP_LANES);
     add(stale, 'stale', SWEEP_LANES);
-    if (stale.length === 0 && rest.length === 0) {
+    if (!sample && stale.length === 0 && rest.length === 0) {
       add(store.unclearLists(database, mode, this.now() - UNCLEAR_REST_MS), 'retry', SWEEP_LANES);
     }
-    return picked;
+    return { takes: picked, waiting };
   }
 
   private rowsOf(mode: AskingMode, list: string, group: Group | 'retry'): SweepRow[] {
@@ -394,7 +578,7 @@ export class OracleSweep {
     const numbers = asked.map((row) => row.number);
     if (numbers.length > 0) {
       const rows = [...asked, ...store.siblingRows(database, list, numbers)];
-      const { verdicts, sections } = await this.judge(node, numbers, rows);
+      const { verdicts, sections } = await this.cards.judge(node, numbers, rows);
       store.saveJudgement(database, {
         mode,
         node,
@@ -404,6 +588,8 @@ export class OracleSweep {
         sections,
         atMs: this.now(),
       });
+      // Очередь выросла: остаток такта считает её заново.
+      if (mode === 'on') this.counts = undefined;
       if (this.seen.size > SEEN_LIMIT) this.seen.clear();
       for (const [number, verdict] of verdicts) {
         tally[verdict] += 1;
@@ -413,111 +599,5 @@ export class OracleSweep {
     if (group !== 'retry') {
       store.saveCursor(database, { mode, group, list }, own.at(-1)!.id, false);
     }
-  }
-
-  /**
-   * «Закрыта» — только если «нет» ответили все разделы, где номер у нас лежит, и все остальные
-   * известные разделы узла: вакансию старше 30 дней приём обратно уже не возьмёт.
-   */
-  private async judge(
-    node: string,
-    numbers: readonly string[],
-    rows: readonly SweepRow[],
-  ): Promise<{ verdicts: Map<string, Verdict>; sections: Map<string, string[]> }> {
-    const verdicts = new Map<string, Verdict>();
-    const sections = new Map<string, string[]>();
-    const bases = new Map<string, Map<string, string>>();
-    const ids = new Map<string, string>();
-    for (const row of rows) {
-      const card = row.url ? oracleCard(row.url) : undefined;
-      // Адрес не разобран: этот раздел спросить нечем, значит про вакансию ничего не известно.
-      if (!card) verdicts.set(row.number, 'unclear');
-      else {
-        ids.set(row.number, card.id);
-        bases.set(card.base, (bases.get(card.base) ?? new Map()).set(row.number, card.id));
-      }
-    }
-    let requests = 0;
-    const askAll = async (base: string, wanted: [string, string][], extra: boolean) => {
-      for (let start = 0; start < wanted.length; start += ASK_IDS) {
-        const chunk = wanted.slice(start, start + ASK_IDS);
-        const answer = await this.ask(
-          base,
-          chunk.map(([, id]) => id),
-        );
-        requests += answer.requests;
-        // В лишнем разделе без единой вакансии открытой нашей быть не может.
-        if (extra && answer.empty) continue;
-        for (const [number, id] of chunk) {
-          if (!answer.present) verdicts.set(number, 'unclear');
-          else if (answer.present.has(id)) verdicts.set(number, 'open');
-          else sections.set(number, [...(sections.get(number) ?? []), siteOf(base)]);
-        }
-      }
-    };
-    const undecided = (from: Map<string, string>) =>
-      [...from].filter(([number]) => !verdicts.has(number));
-    for (const [base, own] of bases) await askAll(base, undecided(own), false);
-    const known = new Set([...bases.keys()].map((base) => base.toLowerCase()));
-    for (const base of this.options.sections?.(node) ?? []) {
-      if (known.has(base.toLowerCase())) continue;
-      known.add(base.toLowerCase());
-      await askAll(base, undecided(ids), true);
-    }
-    for (const number of numbers) if (!verdicts.has(number)) verdicts.set(number, 'closed');
-    this.restingNodes.set(node, this.now() + requests * REQUEST_REST_MS);
-    return { verdicts, sections };
-  }
-
-  /** Живая карточка раздела из его списка. `empty` — список ответил и пуст. */
-  private async control(base: string): Promise<{ id?: string; empty?: boolean; requests: number }> {
-    const known = this.controls.get(base);
-    if (known && this.now() - known.at < CONTROL_TTL_MS) return { id: known.id, requests: 0 };
-    const [origin, site] = base.split('|');
-    const body = await this.request(
-      `${origin}/hcmRestApi/resources/latest/recruitingCEJobRequisitions` +
-        `?onlyData=true&expand=requisitionList&finder=findReqs;siteNumber=${site},limit=1`,
-    );
-    const list = asArray(record(asArray(body?.items)?.[0]).requisitionList);
-    const id = text(record(list?.[0]).Id);
-    this.note(list !== undefined);
-    if (!id) return { requests: 1, empty: list?.length === 0 };
-    this.controls.set(base, { id, at: this.now() });
-    return { id, requests: 1 };
-  }
-
-  private async ask(
-    base: string,
-    ids: readonly string[],
-  ): Promise<{ present?: ReadonlySet<string>; empty?: boolean; requests: number }> {
-    const control = await this.control(base);
-    if (!control.id) return { requests: control.requests, empty: control.empty };
-    const body = await this.request(oracleDetailUrl(base, [...new Set([control.id, ...ids])]));
-    const cards = body && body.hasMore !== true ? asArray(body.items) : undefined;
-    const present = new Set((cards ?? []).map((card) => text(record(card).Id)));
-    const trusted = present.has(control.id);
-    if (!trusted) this.controls.delete(base);
-    this.note(trusted);
-    return { ...(trusted ? { present } : {}), requests: control.requests + 1 };
-  }
-
-  /** `undefined` — ответа нет: 302 на чужую страницу, отказ, таймаут. */
-  private async request(url: string): Promise<Record<string, unknown> | undefined> {
-    try {
-      const response = await this.options.fetchDetail(url, 'json');
-      if (asksToWait(response, false) || response.status !== 200) return undefined;
-      return record(response.payload);
-    } catch {
-      return undefined;
-    }
-  }
-
-  private note(clear: boolean): void {
-    this.recent = [...this.recent, clear].slice(-ERROR_WINDOW);
-    if (this.recent.filter((ok) => !ok).length >= ERROR_LIMIT) {
-      this.recent = [];
-      this.strikes += 1;
-      this.pausedUntil = this.now() + ERROR_PAUSE_MS;
-    } else if (this.recent.length === ERROR_WINDOW) this.strikes = 0;
   }
 }
