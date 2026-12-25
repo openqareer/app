@@ -85,6 +85,8 @@ const ID_EXCEPTIONS: Readonly<Record<string, string>> = {
   'vacancy_absent_control.card_id': POOL,
   'vacancy_absent_control.source_id': POOL,
   'vacancy_absent_queue.card_id': POOL,
+  'vacancy_restore.source_id': POOL,
+  'vacancy_restore.vacancy_id': POOL,
   'vacancy_absent_queue.source_id': POOL,
   'vacancy_absent_queue.vacancy_id': POOL,
   'hh_text_priority.vacancy_id': POOL,
