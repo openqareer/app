@@ -5012,6 +5012,9 @@
 "Ответ не сохранился. Повторите.":["Tu respuesta no se guardó. Inténtalo de nuevo."],\
 "Спасибо, ответ записан":["Gracias, tu respuesta está guardada"],\
 "Считаем отклики: {sent} отправлено, {rejected} с отказом":["Candidaturas contadas: ",["sent"]," enviadas, ",["rejected"]," rechazadas"],\
+"Не получилось открыть резюме.":["No se pudo abrir el currículum."],\
+"Отправлено:":["Enviado:"],\
+"резюме":["currículum"],\
 "По дате отклика":["Por fecha de candidatura"],\
 "По компании":["Por empresa"],\
 "По сроку действия":["Por fecha límite"],\
