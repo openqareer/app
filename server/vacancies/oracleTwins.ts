@@ -28,7 +28,10 @@ const otherBoardsOf = (database: DatabaseSync, sourceId: string, node: string): 
     .map((row) => row.id)
     .filter((id) => id !== sourceId && oracleNodeOf(id) === node);
 
-/** Какие из новых записей доски уже открыты под другой доской того же узла. */
+/**
+ * Какие из новых записей доски уже открыты под другой доской того же узла. Строка индекса без самой
+ * записи не считается (25.12: 493 такие в 6 узлах): за ней нет вакансии, и новую ждали бы вечно.
+ */
 export function openOnOtherOracleBoard(
   database: DatabaseSync,
   sourceId: string,
@@ -45,7 +48,8 @@ export function openOnOtherOracleBoard(
         WHERE EXISTS (
           SELECT 1 FROM json_each(?) b
             CROSS JOIN vacancy_pool_index i ON i.id = b.value || ':' || n.value
-           WHERE i.expired = 0 AND i.is_active = 1)`,
+           WHERE i.expired = 0 AND i.is_active = 1
+             AND EXISTS (SELECT 1 FROM vacancy_pool p WHERE p.id = i.id))`,
     )
     .all(JSON.stringify(newIds.map((id) => id.slice(numberAt))), JSON.stringify(boards)) as {
     number: string;

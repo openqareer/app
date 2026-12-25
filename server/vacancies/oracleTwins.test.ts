@@ -1,6 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
@@ -72,6 +73,16 @@ describe('B910: одна вакансия Oracle под несколькими �
     const store = storeWith([MAIN, ['1']]);
     store.markExpired([`${MAIN}:1`], '2026-12-23T00:00:00.000Z');
     expect(skipped(store, LOWER, ['1'])).toEqual([]);
+  });
+
+  it('берёт вакансию, от которой на другой доске осталась только строка индекса', () => {
+    const store = storeWith([MAIN, ['1', '2']]);
+    const database = new DatabaseSync(join(dirs.at(-1)!, 'pool.db'));
+    database.prepare('DELETE FROM vacancy_pool WHERE id = ?').run(`${MAIN}:1`);
+    const left = database.prepare('SELECT expired FROM vacancy_pool_index WHERE id = ?');
+    expect(left.get(`${MAIN}:1`)).toEqual({ expired: 0 });
+    database.close();
+    expect(skipped(store, LOWER, ['1', '2'])).toEqual([`${LOWER}:2`]);
   });
 
   it('тот же номер другого узла и другой системы — другая вакансия', () => {
