@@ -1,3 +1,4 @@
+import { isCompanyAddressee } from '../../../shared/companyAddressee';
 import type {
   ConnectionCircleNumber,
   ConnectionCirclePath,
@@ -37,7 +38,7 @@ export function recipientForConnectionPath(
 ): { readonly name: string; readonly role?: string } | undefined {
   const person = personAddressedByConnectionPath(path);
   // Холодный отклик без рекрутёра: в пути стоят компания и название вакансии, а не человек (B601).
-  if (person.id.startsWith('vacancy:')) return undefined;
+  if (isCompanyAddressee(person.id)) return undefined;
   const name = person.fullName.trim();
   if (!name) return undefined;
   const role = person.roleTitle?.trim();
