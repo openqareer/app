@@ -5,7 +5,11 @@
  *
  * Числа по журналу 24.12 07:00 – 25.12 15:54: возраст буфера p90 681 с, p95 966 с; вместе со
  * стоянками эти пороги держали бы уплотнение 7,6 % времени.
+ *
+ * Память: 25.12 02:55 ядро убило обслуживание при 3,3 ГБ, хотя предел службы 5 ГБ: кончилась память
+ * сервера. Больше 2,5 ГБ оно занимало 1,3 % минут за двое суток.
  */
+import { freemem } from 'node:os';
 import { Worker } from 'node:worker_threads';
 
 const SITE_PORTS = [3210, 3211];
@@ -21,6 +25,12 @@ const INTAKE_RESUME_SEC = 10 * 60;
 const STALL_WINDOW_MS = 5 * 60_000;
 const STALL_STOP_SHARE = 0.6;
 const STALL_RESUME_SHARE = 0.4;
+const MB = 1024 * 1024;
+const RSS_STOP_MB = 2_500;
+const RSS_RESUME_MB = 2_200;
+/** Свободно на сервере, с учётом кеша, который ядро отдаст (`MemAvailable`). */
+const FREE_STOP_MB = 1_024;
+const FREE_RESUME_MB = 1_536;
 
 /** Свой поток: стоянка обслуживания не должна читаться как медленный сайт. */
 const PROBE_SOURCE = `
@@ -51,7 +61,17 @@ run();
 `;
 const PROBE_TIMEOUT_MS = 3_000;
 
-export type PoolCompactLoadReason = 'site' | 'intake' | 'stalls';
+export type PoolCompactLoadReason = 'memory' | 'site' | 'intake' | 'stalls';
+
+export interface MemoryState {
+  readonly rssMb: number;
+  readonly freeMb: number;
+}
+
+const readMemory = (): MemoryState => ({
+  rssMb: process.memoryUsage.rss() / MB,
+  freeMb: freemem() / MB,
+});
 
 export interface PoolCompactLoad {
   waiting(): PoolCompactLoadReason | undefined;
@@ -71,14 +91,17 @@ function createLatch(stop: number, resume: number): (value: number) => boolean {
 export function createPoolCompactLoad(options: {
   /** Возраст старейшего результата в буфере сбора, секунды; `undefined` — неизвестен, ждём. */
   readonly intakeAgeSec: () => number | undefined;
+  readonly memory?: () => MemoryState;
   readonly now?: () => number;
 }): PoolCompactLoad {
-  const { intakeAgeSec, now = Date.now } = options;
+  const { intakeAgeSec, memory = readMemory, now = Date.now } = options;
   let probes: readonly number[] = [];
   let probedAt = -Infinity;
   let stalls: readonly { at: number; ms: number }[] = [];
   const intakeLate = createLatch(INTAKE_STOP_SEC, INTAKE_RESUME_SEC);
   const stallsHigh = createLatch(STALL_STOP_SHARE, STALL_RESUME_SHARE);
+  const rssHigh = createLatch(RSS_STOP_MB, RSS_RESUME_MB);
+  const freeLow = createLatch(-FREE_STOP_MB, -FREE_RESUME_MB);
   const siteSlow = (): boolean =>
     now() - probedAt > PROBE_STALE_MS ||
     probes.filter((ms) => ms > SLOW_SITE_MS).length >= SLOW_PROBES;
@@ -94,9 +117,13 @@ export function createPoolCompactLoad(options: {
       stalls = [...recentStalls(), { at: now(), ms }];
     },
     waiting() {
-      // Обе защёлки обновляются на каждом вопросе, даже когда ждать велит сайт.
+      // Все защёлки обновляются на каждом вопросе, даже когда ждать велит другая причина.
+      const { rssMb, freeMb } = memory();
+      const heavy = rssHigh(rssMb);
+      const scarce = freeLow(-freeMb);
       const late = intakeLate(intakeAgeSec() ?? Infinity);
       const stalled = stallsHigh(stallShare());
+      if (heavy || scarce) return 'memory';
       if (siteSlow()) return 'site';
       if (late) return 'intake';
       return stalled ? 'stalls' : undefined;

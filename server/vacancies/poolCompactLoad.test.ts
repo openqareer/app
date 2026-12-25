@@ -7,7 +7,12 @@ const MINUTE = 60_000;
 
 function world() {
   const state: { now: number; age: number | undefined } = { now: 1_000_000, age: 0 };
-  const load = createPoolCompactLoad({ intakeAgeSec: () => state.age, now: () => state.now });
+  const memory = { rssMb: 1_700, freeMb: 3_500 };
+  const load = createPoolCompactLoad({
+    intakeAgeSec: () => state.age,
+    memory: () => ({ ...memory }),
+    now: () => state.now,
+  });
   /** Минута проб по пять секунд. */
   const probe = (...ms: number[]) => {
     for (const value of ms) {
@@ -15,7 +20,7 @@ function world() {
       load.noteSite(value);
     }
   };
-  return { state, load, probe, fast: () => probe(...Array<number>(12).fill(5)) };
+  return { state, memory, load, probe, fast: () => probe(...Array<number>(12).fill(5)) };
 }
 
 describe('когда уплотнение уступает нагрузке (B878)', () => {
@@ -54,6 +59,32 @@ describe('когда уплотнение уступает нагрузке (B87
     // Буфер не прочитался: отстал ли приём, неизвестно.
     expect(at(undefined)).toBe('intake');
     expect(at(0)).toBeUndefined();
+  });
+
+  it('обслуживание заняло больше 2,5 ГБ — ждёт, пока не станет меньше 2,2', () => {
+    const { memory, load, fast } = world();
+    fast();
+    const at = (rssMb: number) => {
+      memory.rssMb = rssMb;
+      return load.waiting();
+    };
+    expect(at(2_500)).toBeUndefined();
+    expect(at(2_501)).toBe('memory');
+    expect(at(2_300)).toBe('memory');
+    expect(at(2_199)).toBeUndefined();
+  });
+
+  it('на сервере свободно меньше 1 ГБ — ждёт, пока не станет больше 1,5', () => {
+    const { memory, load, fast } = world();
+    fast();
+    const at = (freeMb: number) => {
+      memory.freeMb = freeMb;
+      return load.waiting();
+    };
+    expect(at(1_024)).toBeUndefined();
+    expect(at(1_023)).toBe('memory');
+    expect(at(1_400)).toBe('memory');
+    expect(at(1_537)).toBeUndefined();
   });
 
   it('стоянки заняли больше 60 % пяти минут — ждёт, пока доля не станет ниже 40 %', () => {
