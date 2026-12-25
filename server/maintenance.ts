@@ -4,6 +4,7 @@ import { createLaneSeatsCursor, LaneSeats } from './vacancies/laneSeats';
 import { createReadingDayCursor, ReadingDayLog } from './vacancies/readingDay';
 import { schedulePoolRepack } from './vacancies/poolRepackSchedule';
 import { poolCompactMode } from './vacancies/poolCompact';
+import { createPoolCompactLoad, startSiteProbe } from './vacancies/poolCompactLoad';
 import { schedulePoolCompact } from './vacancies/poolCompactSchedule';
 import { headRecheckMode } from './vacancies/headRecheck';
 import { scheduleHeadRecheck } from './vacancies/headRecheckSchedule';
@@ -51,6 +52,7 @@ import {
 } from './auth/sessionPurgeSchedule';
 import { usersPostgresPoolFor } from './data/postgres/usersPostgresPool';
 import { applySqliteBusyTimeout } from './data/sqliteBusyTimeout';
+import { watchSlowReads } from './data/readInWorker';
 import { createJsonLineLog } from './maintenance/jsonLineLog';
 import { startDiskTelemetry } from './vacancies/diskCapacity';
 import { hideNoTextMode } from './vacancies/catalogTextHidden';
@@ -64,6 +66,10 @@ import {
   addressFillMode,
   scheduleCatalogAddressFill,
 } from './vacancies/catalogAddressFillSchedule';
+import {
+  foreignSourcesMode,
+  scheduleForeignSources,
+} from './vacancies/foreignSources/foreignSourceSchedule';
 import { createDiskSpaceAlert } from './maintenance/diskSpaceAlert';
 import { expiredPurgeMode } from './vacancies/expiredPurge';
 import { scheduleExpiredPurge } from './vacancies/expiredPurgeSchedule';
@@ -182,6 +188,7 @@ watchSlowStatements(
   undefined,
   statementTally,
 );
+watchSlowReads((read) => log.warn({ ...read }, 'read-worker-slow'));
 setInterval(
   () => log.info({ top: statementTally.take(STATEMENT_TOP_LIMIT) }, 'sqlite-statement-top'),
   STATEMENT_TOP_EVERY_MS,
@@ -596,11 +603,15 @@ try {
   worker.reportMemory();
   // B761: что выполнялось в стоянке от 10 с — верх профиля за её окно (13:52 15.12: 20 с процессора без SQL).
   const stallProfile = startStallProfile(log);
+  const compactLoad = createPoolCompactLoad({
+    intakeAgeSec: () => composed.collector?.oldestAgeSec() ?? 0,
+  });
   startEventLoopDelayLog(log, {
     onStall: (ms, cpuMs) => {
       recordStepStall(ms);
       noteStall(ms);
       recordEventLoopStall(ms);
+      compactLoad.noteStall(ms);
       void stallProfile.onStall(ms, cpuMs);
     },
   });
@@ -620,7 +631,15 @@ try {
   // B878: пережатие старых записей; включает OPENQAREER_POOL_REPACK=count|on.
   schedulePoolRepack(semanticDatabase, poolRepackMode(process.env.OPENQAREER_POOL_REPACK), log);
   // B878: строки пула вплотную, без изменения содержимого; включает OPENQAREER_POOL_COMPACT=count|on.
-  stopJobs.push(schedulePoolCompact(semanticDatabase, poolCompactMode(process.env.OPENQAREER_POOL_COMPACT), log));
+  const compactMode = poolCompactMode(process.env.OPENQAREER_POOL_COMPACT);
+  if (compactMode !== 'off') {
+    const onError = (error: Error) =>
+      log.error({ reason: error.message }, 'pool-compact-probe-failed');
+    stopJobs.push(startSiteProbe(compactLoad.noteSite, onError));
+  }
+  stopJobs.push(
+    schedulePoolCompact(semanticDatabase, compactMode, log, { load: compactLoad.waiting }),
+  );
   // B891: признак «без текста» карточек каталога; включает OPENQAREER_HIDE_NO_TEXT=count|on.
   scheduleCatalogTextScan(
     semanticDatabase,
@@ -646,6 +665,13 @@ try {
     addressFillMode(process.env.OPENQAREER_CATALOG_ADDRESS_FILL),
     log,
   );
+  // B907: источники, читавшие сайт чужой компании; без OPENQAREER_FOREIGN_SOURCES ничего.
+  scheduleForeignSources({
+    database: semanticDatabase,
+    mode: foreignSourcesMode(process.env.OPENQAREER_FOREIGN_SOURCES),
+    log,
+    dropClusterSnapshot: () => composed.engine.dropClusterSnapshot(),
+  });
   // B878: вакансии, снятые по ложному HEAD; без OPENQAREER_HEAD_RECHECK=on только счёт.
   scheduleHeadRecheck(
     semanticDatabase,

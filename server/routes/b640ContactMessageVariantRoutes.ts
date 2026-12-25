@@ -24,7 +24,7 @@ import { writeContactMessageVariant, type MessageRecipient } from './b640Contact
 import type { RouteDeps } from './deps';
 import { sendError } from './helpers';
 import { requireTariffQuota } from './tariffQuotaGuard';
-import { generationFailed, limitReached, wishSchema } from './textVariantRoutes';
+import { generationFailed, limitReached, wishSchema, withoutResidenceVariants } from './textVariantRoutes';
 
 const VARIANT_LIMIT = { config: { rateLimit: { max: 30, timeWindow: '1 hour' } } };
 const bodySchema = z
@@ -110,7 +110,7 @@ async function writeVariant(
   if (!variant) return limitReached(reply, request);
   return reply
     .code(201)
-    .send({ data: { variant, ...variants.list(subject) }, meta: { requestId: request.id } });
+    .send({ data: { variant, ...withoutResidenceVariants(variants.list(subject)) }, meta: { requestId: request.id } });
 }
 
 /** B753: «Не отправлять» убирает черновик вместе с вариантами; отправленный остаётся. */

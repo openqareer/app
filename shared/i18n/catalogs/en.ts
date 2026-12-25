@@ -106,9 +106,12 @@
 "Открыть комментарий":["Open the comment"],\
 "Открыть отклик":["Open application"],\
 "Открыть письмо":["Open the letter"],\
+"Открыть подписку":["Open subscription"],\
 "Открыть пост":["Open the post"],\
 "Открыть профиль":["Open profile"],\
 "Письмо ждёт одобрения":["A cover letter needs your approval"],\
+"Подписка {plan} подключена":[["plan"]," subscription is active"],\
+"Подписка подключена":["Subscription is active"],\
 "Подтвердить находки":["Confirm findings"],\
 "Пора опубликовать пост":["Time to publish your post"],\
 "Пора оставить комментарий":["Time to leave a comment"],\
@@ -5928,6 +5931,7 @@
 "Страница выбранного резюме не прочиталась. Выберите другое резюме, повторите попытку или загрузите PDF-резюме.":["The selected resume page couldn’t be read. Choose another resume, try again, or upload a PDF resume."],\
 "hh.ru не открывается через VPN. Выключите VPN для hh.ru и повторите.":["hh.ru won’t open over a VPN. Turn off the VPN for hh.ru and try again."],\
 "Открыть окно входа в hh.ru":["Open the hh.ru sign-in window"],\
+"LinkedIn не ответил. Профиль не изменился.":["LinkedIn didn’t respond. Your profile hasn’t changed."],\
 "LinkedIn сейчас занят другим чтением. Повторите импорт через несколько минут.":["LinkedIn is busy with another read right now. Try the import again in a few minutes."],\
 "Вход в LinkedIn выполнен, но получить данные профиля не удалось. Повторите импорт или загрузите PDF-экспорт.":["You’re signed in to LinkedIn, but your profile data couldn’t be retrieved. Try the import again or upload a PDF export."],\
 "Вход в LinkedIn не завершён. Профиль не изменился — повторите импорт.":["LinkedIn sign-in wasn’t completed. Your profile hasn’t changed; try the import again."],\

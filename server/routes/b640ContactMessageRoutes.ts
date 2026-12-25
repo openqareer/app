@@ -189,7 +189,8 @@ async function editMessage(
   if (!stores.messages.updateText(candidate.id, current.id, body.data.text)) {
     return sendError(reply, request, 409, 'message_already_sent', t('Сообщение уже отмечено отправленным.'), false);
   }
-  return { data: shown({ ...current, text: body.data.text }), meta: { requestId: request.id } };
+  const saved = stores.messages.get(candidate.id, current.id) ?? { ...current, text: body.data.text };
+  return { data: shown(saved), meta: { requestId: request.id } };
 }
 
 async function approveMessage(

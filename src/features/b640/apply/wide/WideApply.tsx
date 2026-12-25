@@ -11,7 +11,7 @@ import type { QuestionnaireState } from '../FormStep';
 import { ContactList, SentResult, useClosing, useAnswers } from '../ManualSendStep';
 import type { ApplyTarget } from '../../../../../shared/applyTarget';
 import type { ShownResume } from '../useShownResume';
-import { pending, type MobileApplyProps } from '../MobileApply';
+import { hasLeadPlace, pending, type MobileApplyProps } from '../MobileApply';
 import { useOpened } from '../useOpened';
 import { useShowApproval } from '../useShowApproval';
 import type { ApplyHead, ApplyStep } from '../model/applyModel';
@@ -205,7 +205,7 @@ function SendCard({
       aria-label={t('Отправка')}
       data-block="send"
     >
-      {props.approveSlot ? <div className="ap-w-lead" ref={props.approveSlot} /> : null}
+      {hasLeadPlace(props) ? <div className="ap-w-lead" ref={props.approveSlot} /> : null}
       <SendButton props={props} />
       {props.hold}
       {note ? (
@@ -279,7 +279,7 @@ export function WideApply({
   ) : (
     <SendCard props={props} sent={sent} shared={closing} />
   );
-  const sendCard = <PrimaryDemoted.Provider value={resumeLeads}>{send}</PrimaryDemoted.Provider>;
+  const sendCard = <PrimaryDemoted.Provider value={hasLeadPlace(props)}>{send}</PrimaryDemoted.Provider>;
   return (
     <InlineApply.Provider value>
       <WideApplyView.Provider value={props.kind}>

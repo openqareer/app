@@ -18,9 +18,13 @@ const MIN_LETTERS = 12;
 const CLEAR_SHARE = 0.75;
 const DEFAULT_LANGUAGE: ProfileLanguage = 'ru';
 
+/** Буквы считаются словами: по одной букве на совпадение большое резюме разбиралось в разы дольше. */
+const lettersIn = (text: string, words: RegExp): number =>
+  text.match(words)?.reduce((sum, word) => sum + word.length, 0) ?? 0;
+
 export function textLanguage(text: string): ProfileLanguage | undefined {
-  const cyrillic = text.match(/\p{Script=Cyrillic}/gu)?.length ?? 0;
-  const latin = text.match(/\p{Script=Latin}/gu)?.length ?? 0;
+  const cyrillic = lettersIn(text, /\p{Script=Cyrillic}+/gu);
+  const latin = lettersIn(text, /\p{Script=Latin}+/gu);
   const letters = cyrillic + latin;
   if (letters < MIN_LETTERS) return undefined;
   if (latin / letters >= CLEAR_SHARE) return 'en';
