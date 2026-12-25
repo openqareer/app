@@ -15,6 +15,7 @@ import { getSearchConsent } from '../../vacancies/recruiterContactsApi';
 import {
   CAPABILITY_CONSENT_CURRENT_VERSION,
   capabilityConsentDocument,
+  isAutoMandateOutdated,
   type CandidateCapability,
 } from '../../legal/capabilityConsents';
 import { triggerFileDownload } from '../../resume/resumeExport';
@@ -78,8 +79,9 @@ async function loadData(): Promise<AccountData> {
     getAccountDeletion().catch(() => undefined),
     countScheduledPosts().catch(() => 0),
   ]);
+  const granted = grantedVersions(consents);
   return {
-    granted: grantedVersions(consents),
+    granted,
     searchConsent,
     automation: automation
       ? {
@@ -87,6 +89,7 @@ async function loadData(): Promise<AccountData> {
           pausedUntil: automation.settings.pausedUntil,
           emergencyPaused: automation.schedulerRuntime?.emergencyPaused === true,
           scheduledPosts,
+          mandateOutdated: Boolean(automation.autoApply) && isAutoMandateOutdated(granted.actions_on_behalf),
         }
       : null,
     deletion,

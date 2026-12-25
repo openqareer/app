@@ -2224,6 +2224,7 @@
 "Обновить согласие":["Mettre à jour le consentement"],\
 "Текст согласия":["Texte du consentement"],\
 "«Вы в поиске»":["En recherche d’emploi"],\
+"автоотклики ждут обновления согласия":["les candidatures automatiques attendent la mise à jour du consentement"],\
 "выключены":["désactivées"],\
 "идут":["en cours"],\
 "Каждую просьбу о знакомстве вы подтверждаете сами":["Vous validez vous-même chaque demande de mise en relation"],\
@@ -2236,6 +2237,7 @@
 "Посредник для других кандидатов":["Mises en relation pour d’autres candidats"],\
 "Проверять, что данные профиля на площадке не устарели":["Vérifier que les données de votre profil sur le site sont à jour"],\
 "Проверять, что о вас видно в открытом доступе":["Vérifier ce qui est visible publiquement sur vous"],\
+"публикации идут, автоотклики ждут обновления согласия":["les publications continuent, les candidatures automatiques attendent la mise à jour du consentement"],\
 "Разрешает искать рекрутеров и тёплые пути":["Nous permet de chercher des recruteurs et des mises en relation par vos connaissances"],\
 "Связи для рекомендаций":["Contacts pour les recommandations"],\
 "Сохранённые проверки и находки удалятся.":["Les vérifications et résultats enregistrés seront supprimés."],\
@@ -2649,6 +2651,7 @@
 "Одобрить резюме":["Valider le CV"],\
 "Пояснение":["Détails"],\
 "Проверить факты":["Voir les détails"],\
+"Профиль изменился, проверьте новое резюме":["Votre profil a changé, vérifiez le nouveau CV"],\
 "Резюме не из чего собрать":["Il n’y a rien à partir de quoi créer un CV"],\
 "Резюме не одобрилось. Повторите.":["Impossible de valider le CV. Réessayez."],\
 "Резюме одобрено":["CV validé"],\
@@ -4963,6 +4966,7 @@
 "Отмечено":["Enregistré"],\
 "Что исправить":["Quoi corriger"],\
 "Что написали":["Ce qu’ils ont écrit"],\
+"Обновите согласие, без него автоотклики не отправляются":["Mettez à jour le consentement : sans lui, les candidatures automatiques ne partent pas"],\
 "Ещё {count, plural, one {# событие} few {# события} many {# событий} other {# события}}":[["count","plural",{"one":["#"," événement de plus"],"other":["#"," événements de plus"]}]],\
 "Ждём ответа «{company}».":["En attente d’une réponse de « ",["company"]," »."],\
 "Напоминание":["Rappel"],\

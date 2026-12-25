@@ -2,11 +2,17 @@ import { expect, test, type Page } from '../fixtures/test';
 import { mockResponses, siteDraft } from './responsesFixture';
 import { FULL } from './resumeDocumentFixture';
 
-const shot = (page: Page, name: string) =>
-  page.screenshot({ path: `${process.env.B640_SHOTS}/${name}-${test.info().project.name}.png` });
+/** Снимок экрана для приёмки: `B640_SHOTS=<папка>`. */
+async function shot(page: Page, name: string) {
+  if (!process.env.B640_SHOTS) return;
+  await page.waitForTimeout(600);
+  await page.screenshot({
+    path: `${process.env.B640_SHOTS}/${name}-${test.info().project.name}.png`,
+  });
+}
 
 for (const on of [true, false]) {
-  test(`согласие, автоотклики ${on ? 'включены' : 'выключены'}`, async ({ page }) => {
+  test(`B965: прежнее согласие, автоотклики ${on ? 'включены' : 'выключены'}`, async ({ page }) => {
     await mockResponses(page, { automation: on, plan: 'max' });
     await page.unroute('**/api/v1/candidate/automation**');
     const consents = ['drafts', 'send_after_approval', 'notifications', 'automatic_submission'].map(
@@ -82,26 +88,27 @@ for (const on of [true, false]) {
     await expect(page.getByRole('switch', { name: 'Автоотклики' })).toBeVisible({
       timeout: 15_000,
     });
-    if (on) await expect(page.getByText('Обновите согласие, без него')).toBeVisible();
-    await page.waitForTimeout(600);
+    await expect(page.getByText('Обновите согласие, без него')).toHaveCount(on ? 1 : 0);
     if (on) await shot(page, '5a-otkliki');
     await page.getByRole('button', { name: 'Настроить' }).first().click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByText('Обновите согласие, без него')).toBeVisible();
-    await page.waitForTimeout(600);
     await shot(page, on ? '5b-nastroit' : '5b-off-nastroit');
     if (!on) return;
     await dialog.getByRole('link', { name: 'Обновить согласие' }).click();
     await expect(page).toHaveURL(/account\/data\?consent=/u);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     const renew = page.getByRole('button', { name: 'Обновить согласие' });
     await expect(renew).toBeFocused({ timeout: 15_000 });
     await expect(renew).toBeInViewport();
-    await page.waitForTimeout(600);
+    await expect(page.getByText('автоотклики ждут обновления согласия')).toBeVisible();
     await shot(page, '5c-dannye');
   });
 }
 
-test('резюме устарело', async ({ page }) => {
+test('B965: профиль изменили после одобрения — у кнопки сказано, почему резюме новое', async ({
+  page,
+}) => {
   await mockResponses(page, { applications: siteDraft() });
   await page.route('**/api/v1/candidate/b640/vacancies/*', (route) =>
     route.fulfill({
@@ -159,17 +166,14 @@ test('резюме устарело', async ({ page }) => {
   const line = page.getByText('Профиль изменился, проверьте новое резюме');
   await expect(line).toBeVisible({ timeout: 15_000 });
   await line.scrollIntoViewIfNeeded();
-  await page.waitForTimeout(600);
   await shot(page, '3-rezume');
 });
 
-test('готовая кнопка «Перейти на Max»', async ({ page }) => {
+test('B965: «Перейти на Max» закрывает окно настроек', async ({ page }) => {
   await mockResponses(page, { plan: 'pro' });
   await page.goto('/app/responses', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: 'Настроить' }).first().click();
   await page.getByRole('dialog').getByRole('link', { name: 'Перейти на Max' }).click();
   await expect(page).not.toHaveURL(/responses/u);
-  await page.waitForTimeout(1500);
-  console.log('PLAN DIALOGS', test.info().project.name, await page.getByRole('dialog').count());
-  await shot(page, 'x-plan');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 });

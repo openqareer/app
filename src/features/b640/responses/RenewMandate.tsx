@@ -1,15 +1,14 @@
 import { t } from '../../../../shared/i18n/t';
 import { getAccountCapabilityConsents } from '../../account/accountCapabilityConsentApi';
-import { AUTO_APPLY_MANDATES } from '../../legal/capabilityConsents';
+import { isAutoMandateOutdated } from '../../legal/capabilityConsents';
+import { grantedVersions } from '../account/dataModel';
 import { Link, StatusLine } from '../kit';
 import { buildNodePath } from '../routes';
 
-/** Поручение дано, но старое: отправку без нажатия оно не разрешает (B965). */
+/** Автоотклики стоят, пока кандидат не обновит согласие. */
 export async function mandateOutdated(): Promise<boolean> {
-  const accepted = (await getAccountCapabilityConsents()).filter(
-    ({ capability, revokedAt }) => capability === 'actions_on_behalf' && revokedAt === null,
-  );
-  return accepted.length > 0 && !accepted.some(({ versionId }) => AUTO_APPLY_MANDATES.includes(versionId));
+  const { actions_on_behalf: version } = grantedVersions(await getAccountCapabilityConsents());
+  return isAutoMandateOutdated(version);
 }
 
 /** Ведёт к строке «Отклики» на странице данных: согласие обновляют там. */

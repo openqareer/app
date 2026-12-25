@@ -235,7 +235,7 @@ function PlanSheet({ open, onClose }: Pick<AutomationSheetProps, 'open' | 'onClo
       title={sheetTitle()}
       footer={
         <>
-          <Link className="btn is-primary" to={buildNodePath('t03')}>
+          <Link className="btn is-primary" to={buildNodePath('t03')} onClick={onClose}>
             <Icon name="wallet" />
             {t('Перейти на Max')}
           </Link>

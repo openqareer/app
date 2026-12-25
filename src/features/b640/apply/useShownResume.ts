@@ -25,6 +25,8 @@ interface CheckedResume {
   readonly shownId: string | null;
   /** Без нового одобрения отклик не уходит. */
   readonly changed: boolean;
+  /** Кандидат после одобрения изменил в профиле строки этого резюме (B965). */
+  readonly outdated?: boolean;
   /** Одобренного резюме нет, а собрать его не удалось: без него отклик не уходит. */
   readonly failed?: true;
 }
@@ -62,6 +64,13 @@ async function checkUnbuilt(vacancyId: string, resume: Resume, edited: boolean):
   }
 }
 
+/** Новое резюме собирается и без правок профиля: причину называем, только когда она известна. */
+async function profileChanged(vacancyId: string, edited: boolean): Promise<boolean> {
+  if (edited) return true;
+  const stored = await readStoredLetter(vacancyId).catch(() => null);
+  return stored?.approval?.resumeOutdated === true;
+}
+
 async function checkVersion(
   vacancyId: string,
   resume: Resume,
@@ -72,7 +81,8 @@ async function checkVersion(
   const { replaceable, versionId } = await prepareVacancyLetterResume(vacancyId);
   if (versionId === attachedId) return same(resume, attachedId);
   if (!replaceable || !versionId) return checkUnbuilt(vacancyId, resume, edited);
-  return { attachedId, shown: { ...resume, versionId }, shownId: versionId, changed: true };
+  const outdated = await profileChanged(vacancyId, edited);
+  return { attachedId, shown: { ...resume, versionId }, shownId: versionId, changed: true, outdated };
 }
 
 /** Одобренного снимка нет: он не заменяется текущим резюме, кандидат одобряет его заново. */
@@ -86,11 +96,15 @@ async function checkMissing(vacancyId: string, resume: Resume): Promise<CheckedR
   }
 }
 
-async function checkGeneral(vacancyId: string, resume: Resume): Promise<CheckedResume> {
+async function checkGeneral(
+  vacancyId: string,
+  resume: Resume,
+  edited: boolean,
+): Promise<CheckedResume> {
   try {
     const { digest, changed } = await readGeneralResume(vacancyId, 'approved');
     if (!changed || (await wasPressed(vacancyId))) return same(resume, digest);
-    return { ...REAPPROVE, attachedId: digest };
+    return { ...REAPPROVE, attachedId: digest, outdated: await profileChanged(vacancyId, edited) };
   } catch (reason) {
     if (reason instanceof CoachApiError && reason.code === APPROVED_RESUME_MISSING)
       return checkMissing(vacancyId, resume);
@@ -135,7 +149,7 @@ export interface ShownResume {
   /** Резюме на шаге «Резюме»: приложенное или собранное заново и ещё не одобренное. */
   readonly shown: Resume;
   readonly gate: 'open' | 'checking' | 'changed' | 'failed';
-  /** Одобренное резюме больше не совпадает с профилем (B965). */
+  /** Кандидат изменил профиль после одобрения: на шаге стоит новое резюме (B965). */
   readonly outdated: boolean;
   /** Собрать резюме ещё раз после сбоя. */
   readonly retry: () => void;
@@ -195,6 +209,5 @@ export function useShownResume(
     },
     [isApproved, seenVersion],
   );
-  const outdated = Boolean(checked?.changed && checked.attachedId);
-  return { attached, shown, see, gate: checking ? 'checking' : settled, outdated, retry: recheck, approve };
+  return { attached, shown, see, gate: checking ? 'checking' : settled, outdated: checked?.outdated === true, retry: recheck, approve };
 }
