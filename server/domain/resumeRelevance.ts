@@ -10,6 +10,8 @@ export interface ResumeRelevance {
     readonly quote: string;
     readonly weight: number;
   }[];
+  /** Обязательные требования, которые профиль подтверждает целиком (B964). */
+  readonly mustHaves: readonly string[];
 }
 
 const MATCHED = 3;
@@ -47,7 +49,15 @@ export function relevanceOf(
         }))
       : [],
   );
-  return { requirements: [...new Set([...texts, ...skills])], evidence };
+  const required = new Set(
+    (view?.requirements ?? [])
+      .filter((item) => item.hard || item.importance === 'critical')
+      .map((item) => item.id),
+  );
+  const mustHaves = (view?.result?.assessments ?? [])
+    .filter((item) => item.status === 'matched' && required.has(item.requirementId))
+    .map((item) => item.requirementId);
+  return { requirements: [...new Set([...texts, ...skills])], evidence, mustHaves };
 }
 
 /** Цитата разбора — из этого пункта: строка профиля хранит все пункты места вместе. */
@@ -55,6 +65,20 @@ function quoted(text: string, quote: string): boolean {
   return (
     quote.length >= MIN_QUOTE &&
     (text.includes(quote) || (quote.includes(text) && text.length >= MIN_QUOTE))
+  );
+}
+
+/** Требования, которые подтверждает эта строка: по её факту или дословной цитате. */
+export function provenBy(
+  relevance: ResumeRelevance,
+  text: string,
+  memoryId?: string,
+): ReadonlySet<string> {
+  const own = normal(text);
+  return new Set(
+    relevance.evidence
+      .filter(({ factId, quote }) => factId === memoryId || quoted(own, quote))
+      .map(({ requirement }) => requirement),
   );
 }
 

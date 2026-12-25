@@ -5,23 +5,55 @@ import type {
   ResumeDocument,
   TargetedResumeSlice,
 } from './resumeStudioTypes';
-import { resultStrength } from './resumeResult';
-import { relevanceScore, type ResumeRelevance } from './resumeRelevance';
+import { isResult, resultStrength } from './resumeResult';
+import { provenBy, relevanceScore, type ResumeRelevance } from './resumeRelevance';
 import type { TargetedResumeTrim, TargetedResumeVolume } from './resumeTargetedVolume';
 
 /** Лист файла «Строгий»: DejaVu Serif 10,5 pt на A4 с полями 54 pt (`templateStyle`). */
 const COLUMNS = 78;
 const PAGE_LINES = 50;
 const MAX_PAGES = 2;
+/** Оценка считает строки с запасом: на двух листах A4 и Letter их помещается на столько больше. */
+const SPARE_LINES = 2;
 const HEAD_LINES = 4;
 const SECTION_LINES = 2.4;
 const PLACE_LINES = 2.4;
 const ENTRY_LINES = 2;
-/** Три последних места держат три-четыре пункта, остальные — один: ни одно место не становится голой строкой. */
 const RECENT_PLACES = 3;
-const RECENT_BULLETS = 3;
 const MAX_RECENT_BULLETS = 4;
+const KEPT_RESULTS = 3;
+const RECENT_BULLETS = 2;
 const OLDER_BULLETS = 1;
+
+/** Сколько пунктов места отбор не трогает. */
+type BulletFloor = (place: ResumeExperience, order: number) => number;
+
+const placeFloor: BulletFloor = (_place, order) => (order < RECENT_PLACES ? RECENT_BULLETS : OLDER_BULLETS);
+
+/**
+ * B964: сначала до трёх пунктов держит любое место с измеримыми результатами, затем уступают и они.
+ * У трёх последних мест остаётся не меньше двух пунктов, у прежних — один.
+ */
+const KEPT_FLOORS: readonly BulletFloor[] = [
+  (place, order) =>
+    Math.max(placeFloor(place, order), Math.min(KEPT_RESULTS, place.bullets.filter(({ value }) => isResult(value)).length)),
+  placeFloor,
+];
+
+interface SelectionRule {
+  readonly floors: readonly BulletFloor[];
+  /** Вернуть строку, которая подтверждает обязательное требование, если под неё есть место. */
+  readonly showsMustHaves: boolean;
+}
+
+const KEEP_RESULTS: SelectionRule = { floors: KEPT_FLOORS, showsMustHaves: true };
+
+/** Отбор до B964: по нему узнаётся резюме, которое кандидат уже одобрил. */
+export const RECENT_FIRST: SelectionRule = {
+  floors: [(_place, order) => (order < RECENT_PLACES ? 3 : 1)],
+  showsMustHaves: false,
+};
+
 /** Столько остаётся в разделе, когда он уступает место пунктам опыта. */
 const MIN_SKILLS = 8;
 const MIN_CERTIFICATES = 2;
@@ -125,10 +157,9 @@ interface Weak {
 }
 
 /** Наименее подходящий пункт всех мест; при равенстве — у более старого места, ближе к концу. */
-function weakestBullet(document: ResumeDocument, relevance: ResumeRelevance): Weak | null {
+function weakestBullet(document: ResumeDocument, relevance: ResumeRelevance, floor: BulletFloor): Weak | null {
   const all = document.experience.flatMap((place, order): Weak[] => {
-    const min = order < RECENT_PLACES ? RECENT_BULLETS : OLDER_BULLETS;
-    if (place.bullets.length <= min) return [];
+    if (place.bullets.length <= floor(place, order)) return [];
     return place.bullets.map((bullet, index) => ({
       place,
       index,
@@ -139,6 +170,14 @@ function weakestBullet(document: ResumeDocument, relevance: ResumeRelevance): We
     (found, item) => (!found || item.score <= found.score ? item : found),
     null,
   );
+}
+
+function firstWeak(document: ResumeDocument, relevance: ResumeRelevance, floors: readonly BulletFloor[]): Weak | null {
+  for (const floor of floors) {
+    const weak = weakestBullet(document, relevance, floor);
+    if (weak) return weak;
+  }
+  return null;
 }
 
 function withShownCertificates(
@@ -160,11 +199,43 @@ const trimOf = (place: ResumeExperience, bullet: ResumeAssertion): TargetedResum
   reason: REASON,
 });
 
+/** Строка, которую отбор убрал, снова на своём месте среди пунктов. */
+function restored(source: ResumeDocument, document: ResumeDocument, bullet: ResumeAssertion): ResumeDocument {
+  const experience = document.experience.map((place) => {
+    const own = source.experience.find(({ id }) => id === place.id)?.bullets ?? [];
+    if (!own.includes(bullet)) return place;
+    const kept = new Set([...place.bullets, bullet]);
+    return { ...place, bullets: own.filter((item) => kept.has(item)) };
+  });
+  return { ...document, experience };
+}
+
+/**
+ * B964: обязательное требование, которого не видно ни в одном пункте, возвращает подтверждающую его
+ * строку профиля, пока лист помещается на двух страницах. Другие пункты ради неё не уходят.
+ */
+function withMustHaves(source: ResumeDocument, fitted: ResumeDocument, relevance: ResumeRelevance): ResumeDocument {
+  const proofs = (bullet: ResumeAssertion) => provenBy(relevance, bullet.value, bullet.memoryId);
+  const bulletsOf = (document: ResumeDocument) => document.experience.flatMap((place) => place.bullets);
+  return relevance.mustHaves.reduce((document, requirement) => {
+    const shown = bulletsOf(document);
+    if (shown.some((bullet) => proofs(bullet).has(requirement))) return document;
+    const candidates = bulletsOf(source)
+      .filter((bullet) => proofs(bullet).has(requirement))
+      .sort((left, right) => rankOf(right, relevance) - rankOf(left, relevance));
+    const fits = candidates
+      .map((bullet) => restored(source, document, bullet))
+      .find((next) => measure(next).lines <= MAX_PAGES * PAGE_LINES + SPARE_LINES);
+    return fits ?? document;
+  }, fitted);
+}
+
 /** Версия под вакансию на двух страницах: остаются пункты, отвечающие её требованиям, дословно. */
 export function fitVacancyResume(
   slice: TargetedResumeSlice,
   relevance: ResumeRelevance,
   now: Date = new Date(),
+  rule: SelectionRule = KEEP_RESULTS,
 ): TargetedResumeVolume {
   const trimmed: TargetedResumeTrim[] = [];
   let document = withShownCertificates(slice.document, relevance, now);
@@ -182,7 +253,7 @@ export function fitVacancyResume(
   }
   while (size.pages > MAX_PAGES) {
     const less = yieldSection(document, relevance);
-    const weak = less ? null : weakestBullet(document, relevance);
+    const weak = less ? null : firstWeak(document, relevance, rule.floors);
     if (!less && !weak) break;
     if (weak) {
       const { place, index } = weak;
@@ -197,7 +268,11 @@ export function fitVacancyResume(
     } else if (less) document = less;
     size = measure(document);
   }
-  return volumeOf(slice, document, size, trimmed);
+  if (!rule.showsMustHaves || trimmed.length === 0) return volumeOf(slice, document, size, trimmed);
+  const shown = withMustHaves(slice.document, document, relevance);
+  const back = new Set(shown.experience.flatMap((place) => place.bullets.map((item) => trimOf(place, item).id)));
+  const { lines } = measure(shown);
+  return volumeOf(slice, shown, { lines, pages: size.pages }, trimmed.filter(({ id }) => !back.has(id)));
 }
 
 function volumeOf(
