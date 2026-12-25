@@ -34,7 +34,11 @@ function storeWith(...held: readonly (readonly [string, readonly string[]])[]) {
   vi.spyOn(console, 'info').mockImplementation(() => undefined);
   const dir = mkdtempSync(join(tmpdir(), 'oq-oracle-'));
   dirs.push(dir);
-  const store = new SqliteVacancyPoolStore({ databasePath: join(dir, 'pool.db') });
+  const store = new SqliteVacancyPoolStore({
+    databasePath: join(dir, 'pool.db'),
+    // Часы берутся при каждом вызове: тест двигает их подменой Date.now.
+    now: () => Date.now(),
+  });
   for (const [sourceId, numbers] of held) {
     store.replaceSourceSlice(
       sourceId,
