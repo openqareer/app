@@ -1,5 +1,6 @@
 import { isCaseTwin } from './caseTwinBoards';
 import { confirmsLiveness, isConfirmingPlatform, NOT_SEEN_PRUNE_DAYS } from './poolLiveness';
+import { confirmsAbsence } from './absentCards';
 import { closesByPageOnly } from './pageConfirmedRemoval';
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import { createPassCursor } from '../maintenance/passCursor';
@@ -177,8 +178,9 @@ function* pruneNotSeenVacancies(pass: PrunePass, knownSourceIds: readonly string
       confirmsLiveness(id) &&
       !isCaseTwin(id) &&
       !isConfirmingPlatform(id) &&
-      // B911: эти записи снимает только ответ их страницы.
-      !closesByPageOnly(id),
+      // B911: эти записи снимает только ответ их страницы или карточки.
+      !closesByPageOnly(id) &&
+      !confirmsAbsence(id),
   );
   if (confirming.length === 0) return;
   const cutoffMs = Date.now() - NOT_SEEN_PRUNE_DAYS * 24 * 60 * 60 * 1000;

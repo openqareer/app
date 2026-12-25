@@ -1644,7 +1644,15 @@ export class MultiSourceVacancyEngine {
     if (!database) return;
     this.absentConfirm ??= new AbsentConfirm({
       database,
-      markExpired: (ids, atIso) => pool.markExpired(ids, atIso),
+      expire: async (links, atIso) => {
+        pool.markExpired(
+          links.map((link) => link.id),
+          atIso,
+        );
+        // Запись и отцепление — разными ходами: вместе они держат поток дольше 50 мс.
+        await new Promise((resolve) => setImmediate(resolve));
+        this.detachExpired(links);
+      },
       fetchDetail: this.workdayDetailFetch ?? fetchWorkdayDetail,
       perTurn: absentConfirmPerTurn(process.env.OPENQAREER_ABSENT_CONFIRM_PER_TURN),
     });

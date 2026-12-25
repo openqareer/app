@@ -5,7 +5,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { UnifiedVacancy, VacancySourceConfig } from '../domain/unifiedVacancy';
 import { AbsentConfirm, absentConfirmPerTurn } from './absentCards';
 import { openCollectorIntake } from './collectorIntake';
+import { detachVacanciesByKeys, type KeyedClusterStore } from './keyedClusterer';
 import { MultiSourceVacancyEngine } from './multiSourceVacancyEngine';
+import { prunePoolInBatches } from './poolPruneBatches';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
 
 const T0 = Date.parse('2026-12-25T10:00:00.000Z');
@@ -13,6 +15,7 @@ const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 const HOST = 'acme.fa.us2.oraclecloud.com';
 const SOURCE = 'src-fh-oracle-acme-fa-us2-oraclecloud-com-cx';
+const TWIN = 'ats-greenhouse-acme';
 
 const source = (id: string): VacancySourceConfig =>
   ({
@@ -49,6 +52,12 @@ function vacancy(sourceId: string, key: string): UnifiedVacancy {
   };
 }
 
+function anotherBoardCopy(key: string): UnifiedVacancy {
+  const copy = vacancy(TWIN, key);
+  const url = `https://boards.example.com/jobs/${key}`;
+  return { ...copy, url, provenance: { ...copy.provenance!, sourceUrl: url } };
+}
+
 const closers: Array<() => void> = [];
 afterEach(() => {
   for (const close of closers.splice(0).reverse()) close();
@@ -56,15 +65,19 @@ afterEach(() => {
 });
 
 /** Список площадки меняется по ходу теста; карточки отвечают из `alive`. */
-async function world(buffered = false) {
+async function world(buffered = false, twin?: string) {
   const dir = mkdtempSync(join(tmpdir(), 'oq-absent-'));
   const pool = new SqliteVacancyPoolStore({ databasePath: join(dir, 'main.db') });
   closers.push(() => pool.close());
   const listed = { keys: ['100', '101', '102'] };
   const engine = new MultiSourceVacancyEngine({
-    sources: [source(SOURCE)],
+    sources: [SOURCE, ...(twin ? [TWIN] : [])].map(source),
     pool,
-    fetcher: async (item: VacancySourceConfig) => listed.keys.map((key) => vacancy(item.id, key)),
+    // Копия — та же вакансия под другим источником: она сходится в один кластер с оригиналом.
+    fetcher: async (item: VacancySourceConfig) =>
+      item.id === TWIN
+        ? [anotherBoardCopy(twin!)]
+        : listed.keys.map((key) => vacancy(item.id, key)),
     recluster: { mode: 'keyed', batchSize: 10 },
   });
   const intake = buffered
@@ -79,6 +92,7 @@ async function world(buffered = false) {
     engine.attachCollector({ queue: intake });
     closers.push(() => intake.close());
   }
+  const store = (engine as unknown as { keyedStore(): KeyedClusterStore }).keyedStore();
   let at = T0;
   const read = async (keys: string[]) => {
     listed.keys = keys;
@@ -95,7 +109,13 @@ async function world(buffered = false) {
   const build = (perTurn: number) =>
     new AbsentConfirm({
       database: pool.transactionDatabase(),
-      markExpired: (ids, atIso) => pool.markExpired(ids, atIso),
+      expire: (links, atIso) => {
+        pool.markExpired(
+          links.map((link) => link.id),
+          atIso,
+        );
+        detachVacanciesByKeys(store, links);
+      },
       now: () => clock,
       perTurn,
       fetchDetail: async (url) => {
@@ -140,9 +160,49 @@ describe('пропавшие из списка Oracle снимаются по п
 
       expect(await w.confirm()).toEqual({ asked: 2, removed: 2, kept: 0, undecided: 0 });
       expect(w.expired()).toEqual([`${SOURCE}:101`, `${SOURCE}:102`]);
+      expect(w.clusters()).toBe(1);
       const trace = info.mock.calls.map((call) => String(call[0])).join('\n');
       expect(trace).toContain('"reason":"detail_empty"');
       expect(trace).toContain('/job/101');
+    },
+  );
+
+  it('после снятия карточка с живой копией из другого источника остаётся', async () => {
+    vi.spyOn(console, 'info').mockImplementation(() => undefined);
+    const w = await world(false, '101');
+    expect(w.clusters()).toBe(3);
+    await w.read(['100']);
+    expect(await w.confirm()).toMatchObject({ removed: 2 });
+    expect(w.clusters()).toBe(2);
+  });
+
+  it('оставленная открытой переживает уборку невиденного при полном чтении доски', async () => {
+    const w = await world();
+    await w.read(['100']);
+    const database = w.pool.transactionDatabase();
+    database.exec('UPDATE vacancy_pool_index SET observed_ms = 0');
+    database
+      .prepare(
+        `INSERT INTO company_placement
+           (placement_id, type, priority, source_id, last_full_read_at, discovered_by, updated_at)
+         VALUES ('p1', 'ats', 1, ?, ?, 'test', 0)`,
+      )
+      .run(SOURCE, Date.now());
+    prunePoolInBatches(database, [SOURCE], { chunkRows: 100, budgetMs: 50 });
+    expect(w.alive()).toEqual(['100', '101', '102']);
+  });
+
+  it.each(['100', '101'])(
+    'жива только карточка %s: закрывшаяся контрольная заменяется другой',
+    async (live) => {
+      vi.spyOn(console, 'info').mockImplementation(() => undefined);
+      const w = await world();
+      await w.read(['100', '101']);
+      w.platform.alive = new Set([live]);
+      await w.confirm();
+      w.later(2 * HOUR);
+      await w.confirm();
+      expect(w.expired()).toEqual([`${SOURCE}:102`]);
     },
   );
 

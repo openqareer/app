@@ -119,7 +119,7 @@ import {
   SELECTION_LIVENESS_TABLE,
 } from './selectionLiveness';
 import { markTextAbsent } from './textAbsent';
-import { ABSENT_QUEUE_TABLE, confirmsAbsence, queueAbsent } from './absentCards';
+import { ABSENT_QUEUE_TABLE, confirmsAbsence, queueAbsent, rememberControls } from './absentCards';
 import {
   HH_TEXT_PRIORITY_MAX_IDS,
   HH_TEXT_PRIORITY_TABLE,
@@ -2012,6 +2012,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
         WHERE p.source_id = ? AND p.rowid > ? AND p.expired_at IS NULL AND p.stored_at < ?
         ORDER BY p.rowid LIMIT ?`,
     );
+    this.inTransaction(() => rememberControls(this.database, sourceId, storedAt));
     let removed = 0;
     let cursor = 0;
     for (;;) {
@@ -2057,6 +2058,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
         WHERE p.source_id = ? AND p.rowid > ? AND p.expired_at IS NULL AND p.stored_at < ?
         ORDER BY p.rowid LIMIT ?`,
     );
+    this.inTransaction(() => rememberControls(this.database, sourceId, storedAt));
     let removed = 0;
     let cursor = 0;
     for (;;) {

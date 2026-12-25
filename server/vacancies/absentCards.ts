@@ -3,6 +3,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { asksToWait, type WorkdayDetailFetch } from './detailFetch';
 import { detailTextSourceFor, type DetailTextSource } from './detailTextSources';
 import { DEFAULT_THROTTLE_PAUSE_MS } from './textFillPacing';
+import type { VacancyLink } from './vacancyPoolStore';
 
 /**
  * B911: карточка Oracle, пропавшая из полного списка, не удаляется, а спрашивается. Замер 25.12:
@@ -20,7 +21,16 @@ CREATE TABLE IF NOT EXISTS vacancy_absent_queue (
   next_ms INTEGER NOT NULL
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS vacancy_absent_queue_due ON vacancy_absent_queue(next_ms);
+CREATE INDEX IF NOT EXISTS vacancy_absent_queue_base ON vacancy_absent_queue(base, next_ms);
 CREATE INDEX IF NOT EXISTS vacancy_absent_queue_card ON vacancy_absent_queue(host, card_id);
+CREATE TABLE IF NOT EXISTS vacancy_absent_control (
+  source_id TEXT NOT NULL,
+  card_id TEXT NOT NULL,
+  base TEXT NOT NULL,
+  read_at TEXT NOT NULL,
+  PRIMARY KEY (source_id, card_id)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS vacancy_absent_control_base ON vacancy_absent_control(base, read_at);
 `;
 
 const KEPT_RECHECK_MS = 3 * 24 * 60 * 60_000;
@@ -46,6 +56,29 @@ interface AbsentRow {
 
 function cardOf(sourceId: string, url: string | null) {
   return url ? confirmable(sourceId)?.bulk?.key({ url } as never) : undefined;
+}
+
+/** Сколько карточек свежего списка помнить про запас: контрольная сама может закрыться. */
+const CONTROLS_PER_SOURCE = 5;
+
+/**
+ * Запоминает несколько карточек только что прочитанного списка. Искать их во время хода нельзя:
+ * замер прода 25.12 — 0,8 с на одну доску из 10 тыс. строк.
+ */
+export function rememberControls(database: DatabaseSync, sourceId: string, readAt: string): void {
+  if (!confirmsAbsence(sourceId)) return;
+  const rows = database
+    .prepare(
+      `SELECT i.url FROM vacancy_pool p JOIN vacancy_pool_index i ON i.id = p.id
+        WHERE p.source_id = ? AND p.stored_at >= ? AND p.expired_at IS NULL LIMIT ?`,
+    )
+    .all(sourceId, readAt, CONTROLS_PER_SOURCE) as { url: string | null }[];
+  const cards = rows.flatMap((row) => cardOf(sourceId, row.url) ?? []);
+  // Пустой список контрольных не даёт; прежние остаются и новым пропажам не подойдут по дате.
+  if (cards.length === 0) return;
+  database.prepare('DELETE FROM vacancy_absent_control WHERE source_id = ?').run(sourceId);
+  const add = database.prepare('INSERT OR REPLACE INTO vacancy_absent_control VALUES (?, ?, ?, ?)');
+  for (const card of cards) add.run(sourceId, card.id, card.base, readAt);
 }
 
 /** Ставит пропавших в очередь; возвращает тех, кого спросить нельзя: ссылка не разбирается. */
@@ -92,7 +125,8 @@ const NOTHING: AbsentReport = { asked: 0, removed: 0, kept: 0, undecided: 0 };
 
 export interface AbsentConfirmOptions {
   readonly database: DatabaseSync;
-  readonly markExpired: (ids: readonly string[], atIso: string) => unknown;
+  /** Закрывает записи и отцепляет их от кластеров. */
+  readonly expire: (links: readonly VacancyLink[], atIso: string) => unknown;
   readonly fetchDetail: WorkdayDetailFetch;
   /** Пачек за такт; ноль — проверка выключена, карточки остаются. */
   readonly perTurn: number;
@@ -171,21 +205,22 @@ export class AbsentConfirm {
   private controlFor(batch: readonly Entry[]): string | undefined {
     const since = batch.map((entry) => entry.queued_at).sort()[0]!;
     const { host, base } = batch[0]!;
-    const rows = this.options.database
+    const row = this.options.database
       .prepare(
-        `SELECT p.source_id, i.url FROM vacancy_pool p JOIN vacancy_pool_index i ON i.id = p.id
-          WHERE p.source_id IN (SELECT DISTINCT source_id FROM vacancy_absent_queue WHERE host = ?)
-            AND p.expired_at IS NULL AND p.stored_at >= ?
-            AND p.id NOT IN (SELECT vacancy_id FROM vacancy_absent_queue WHERE host = ?)
-          ORDER BY p.stored_at DESC LIMIT 20`,
+        `SELECT card_id FROM vacancy_absent_control c
+          WHERE base = ? AND read_at >= ? AND NOT EXISTS (
+            SELECT 1 FROM vacancy_absent_queue q WHERE q.host = ? AND q.card_id = c.card_id)
+          ORDER BY read_at DESC LIMIT 1`,
       )
-      .all(host, since, host) as { source_id: string; url: string | null }[];
-    const asked = new Set(batch.map((entry) => entry.card_id));
-    for (const row of rows) {
-      const card = cardOf(row.source_id, row.url);
-      if (card?.base === base && !asked.has(card.id)) return card.id;
-    }
-    return undefined;
+      .get(base, since, host) as { card_id: string } | undefined;
+    return row?.card_id;
+  }
+
+  /** Контрольная не пришла в полном ответе: в следующий раз берётся другая. */
+  private forgetControl(base: string, cardId: string): void {
+    this.options.database
+      .prepare('DELETE FROM vacancy_absent_control WHERE base = ? AND card_id = ?')
+      .run(base, cardId);
   }
 
   private postpone(entries: readonly Entry[], delayMs: number): void {
@@ -214,13 +249,14 @@ export class AbsentConfirm {
       return undecided;
     }
     if (!present?.has(control)) {
+      if (present) this.forgetControl(batch[0]!.base, control);
       this.postpone(batch, NO_ANSWER_RETRY_MS);
       return undecided;
     }
     const kept = batch.filter((entry) => present.has(entry.card_id));
     if (kept.length > 0) this.postpone(kept, KEPT_RECHECK_MS);
     const gone = cards.filter((card) => !present.has(card));
-    this.remove(batch[0]!.host, gone);
+    await this.remove(batch[0]!.host, gone);
     return {
       asked: cards.length,
       removed: gone.length,
@@ -247,8 +283,8 @@ export class AbsentConfirm {
   }
 
   /** Все доски площадки с этим номером снимаются одним ответом; снятие остаётся в журнале. */
-  private remove(host: string, cardIds: readonly string[]): void {
-    const { database, markExpired } = this.options;
+  private async remove(host: string, cardIds: readonly string[]): Promise<void> {
+    const { database, expire } = this.options;
     const find = database.prepare(
       `SELECT q.vacancy_id, q.source_id, i.url FROM vacancy_absent_queue q
          JOIN vacancy_pool p ON p.id = q.vacancy_id
@@ -256,8 +292,8 @@ export class AbsentConfirm {
         WHERE q.host = ? AND q.card_id = ? AND p.expired_at IS NULL AND p.stored_at < q.queued_at`,
     );
     const rows = cardIds.flatMap((card) => find.all(host, card) as unknown as Entry[]);
-    markExpired(
-      rows.map((row) => row.vacancy_id),
+    await expire(
+      rows.map((row) => ({ id: row.vacancy_id, url: row.url ?? '' })),
       new Date(this.now()).toISOString(),
     );
     const drop = database.prepare(
