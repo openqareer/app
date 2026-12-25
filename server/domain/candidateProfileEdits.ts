@@ -43,7 +43,7 @@ const NOTHING: ItemEdits = {
   versions: [],
 };
 
-function parsedItem(value: string): ProfileItem | undefined {
+export function parsedItem(value: string): ProfileItem | undefined {
   if (!value.startsWith('{')) return undefined;
   try {
     return JSON.parse(value) as ProfileItem;

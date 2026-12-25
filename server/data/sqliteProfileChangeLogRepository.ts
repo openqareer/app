@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type { ProfileEdit } from '../domain/candidateProfileEdits';
 import { CONTACT_SECTION_PREFIX, contactMarks } from '../domain/contactClearing';
+import { PLAIN_SECTION_PREFIX, plainMarks } from '../domain/plainRecords';
+import { REMOVED_SECTION_PREFIX } from '../domain/revertedEdits';
 import { diffProfileDrafts } from '../domain/profileChangeDiff';
 import type { ResumeDraft } from '../domain/resumeDraft';
 import { DetachedProfileFactStore } from './detachedProfileFactStore';
@@ -66,7 +68,9 @@ type SealedField = 'label' | 'previous' | 'applied';
 const SELECT_COLUMNS = `id, candidate_id, actor, section, kind, item_id, label_cipher, previous_cipher,
   applied_cipher, command_id, fact_states_json, created_at, reverted_at`;
 
-const SHOWN_IN_HISTORY = `section NOT LIKE '${CONTACT_SECTION_PREFIX}%'`;
+const SHOWN_IN_HISTORY = [CONTACT_SECTION_PREFIX, PLAIN_SECTION_PREFIX, REMOVED_SECTION_PREFIX]
+  .map((prefix) => `section NOT LIKE '${prefix}%'`)
+  .join(' AND ');
 
 /** Journal of every profile change, plus the fact-trust writes that accepts and reverts need. */
 export class SqliteProfileChangeLogRepository {
@@ -106,16 +110,23 @@ export class SqliteProfileChangeLogRepository {
     return { ...input, kind, factStates, revertedAt: null };
   }
 
-  /** Logs each changed section item between two drafts as one entry by `actor`. */
+  /**
+   * Logs each changed section item between two drafts as one entry by `actor`.
+   * `plainActor`: в конструкторе резюме тестов и рекомендаций нет, и их пропажа — не решение человека.
+   */
   recordDraftChanges(
     candidateId: string,
     previous: ResumeDraft | undefined,
     next: ResumeDraft,
     actor: Exclude<ProfileChangeActor, 'consultant'>,
+    plainActor = actor,
   ): void {
     const createdAt = new Date().toISOString();
     for (const change of diffProfileDrafts(previous, next)) {
       this.record({ ...change, id: randomUUID(), candidateId, actor, commandId: null, createdAt });
+    }
+    for (const change of plainMarks(previous, next)) {
+      this.record({ ...change, id: randomUUID(), candidateId, actor: plainActor, commandId: null, createdAt });
     }
     const mark = { itemId: null, label: '', previous: '', applied: '', commandId: null };
     for (const section of contactMarks(previous, next)) {
