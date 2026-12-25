@@ -26,6 +26,10 @@ import { SqliteHhSessionRepository } from '../candidate/sqliteHhSessionRepositor
 import { resolveRowVacancyCluster } from '../vacancies/poolVacancyCluster';
 import { snapshotWithDescription } from './applicationVacancyText';
 import { requireCabinetB640 } from './cabinetB640Flag';
+import type { ApplicationView } from '../domain/applicationDerivedFields';
+import { knownAtsAddress } from '../../shared/atsForm';
+import { siteFormOf } from './autoApplyPorts';
+import { archiveClosedCards } from './closedVacancyCard';
 import type { RouteDeps } from './deps';
 import { sendError, withDeps } from './helpers';
 import { latestLetterApproval } from './letterApprovalRead';
@@ -482,18 +486,37 @@ const skip: Handler = async (deps, request, reply) => {
   return { data: { applicationId: item.applicationId }, meta: { requestId: request.id } };
 };
 
+/** Старое приложение причину не присылает: у этого адреса она одна. */
+const closedSchema = z.object({ failureCode: z.literal('vacancy_closed').optional() });
+
 /**
- * B868: окно LinkedIn в приложении показало, что вакансия не принимает отклики. Сервер сам
- * эту страницу не читает, поэтому верит приложению только про отклик самого кандидата.
+ * B868, B922: окно LinkedIn или формы компании в приложении показало, что вакансия закрыта. Верим ему
+ * только про неотправленный отклик самого кандидата; отклик может и не стоять в очереди. С кодом
+ * причины — на любом сайте, без кода — только на LinkedIn и известных площадках.
  */
 const markClosed: Handler = async (deps, request, reply) => {
   const who = await signed(deps, request, reply);
   if (!who) return reply;
+  const report = closedSchema.safeParse(request.body ?? {});
+  if (!report.success)
+    return sendError(reply, request, 400, 'invalid_manual_application', t('Проверьте вакансию.'), false);
+  const vacancyId = (request.params as { id: string }).id;
   const item = openItem(deps, request, who.candidateId);
-  if (!item || !isLinkedinPosting(item.url)) return notFound(request, reply);
-  deps.candidateStore.archiveClosedVacancy(who.candidateId, item.applicationId);
-  deps.queue.close(who.candidateId, item.vacancyId, 'skipped', new Date().toISOString());
-  return { data: { applicationId: item.applicationId }, meta: { requestId: request.id } };
+  const isThis = (card: ApplicationView) =>
+    item ? card.id === item.applicationId : card.clusterId === vacancyId;
+  const isOurs = (url: string | null | undefined) => isLinkedinPosting(url ?? '') || knownAtsAddress(url) !== null;
+  // Закрытая вакансия из каталога уходит первой: тогда площадку называет адрес самого отклика.
+  const known =
+    report.data.failureCode === 'vacancy_closed' || isOurs(item?.url) || siteFormOf(deps, vacancyId) !== null;
+  const archived = archiveClosedCards(
+    deps,
+    who.candidateId,
+    (card) => isThis(card) && (known || isOurs(card.vacancy?.url)),
+  );
+  if (item && known) deps.queue.close(who.candidateId, item.vacancyId, 'skipped', new Date().toISOString());
+  const applicationId = archived ?? (known ? item?.applicationId : null);
+  if (!applicationId) return notFound(request, reply);
+  return { data: { applicationId }, meta: { requestId: request.id } };
 };
 
 function isLinkedinPosting(url: string): boolean {

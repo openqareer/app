@@ -15,8 +15,8 @@ use crate::ats_model::{
     MAX_CONSENTS,
 };
 use crate::ats_target::{
-    confirmation_sign, is_confirmation, may_follow, navigation_allowed, on_target, sent_base,
-    thanks_in_place, thanks_paths, top_level_allowed, AtsTarget, EMPLOYER,
+    confirmation_sign, is_closed_redirect, is_confirmation, may_follow, navigation_allowed,
+    on_target, sent_base, thanks_in_place, thanks_paths, top_level_allowed, AtsTarget, EMPLOYER,
 };
 use crate::connector_session::{
     append_connector_diagnostic, candidate_store, candidate_store_of, eval_json,
@@ -26,6 +26,7 @@ use serde_json::{json, Value};
 use std::cell::Cell;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::utils::config::BackgroundThrottlingPolicy;
@@ -70,6 +71,8 @@ pub(crate) struct Run {
 #[derive(Default)]
 pub struct AtsFormState {
     pub(crate) run: Mutex<Option<Run>>,
+    /// The board answered this window's vacancy with its list of open ones.
+    closed: AtomicBool,
     /// Held while the attempts file is read and written.
     attempts: Mutex<()>,
     /// Opening a form window and erasing its store never overlap.
@@ -289,6 +292,10 @@ fn build_window(app: &AppHandle, target: &AtsTarget) -> Result<(), String> {
         // A hidden WKWebView keeps its timers only with this policy (B157).
         .background_throttling(BackgroundThrottlingPolicy::Disabled)
         .on_navigation(move |next| {
+            if is_closed_redirect(&allowed, next.as_str()) {
+                let state = asking.state::<AtsFormState>();
+                state.closed.store(true, Ordering::SeqCst);
+            }
             navigation_allowed(&allowed, next.as_str())
                 || may_follow(&allowed, next.as_str(), pressed(&asking))
         })
@@ -318,6 +325,7 @@ pub async fn open_form(app: &AppHandle, request: OpenRequest) -> Result<FormRepo
     {
         let _guard = state.store.lock().await;
         close_form_window(app);
+        state.closed.store(false, Ordering::SeqCst);
         build_window(app, &target)?;
         let mut run = state.run.lock().map_err(|_| "form_state_unavailable")?;
         *run = Some(Run {
@@ -358,6 +366,10 @@ struct Steady {
 
 impl Steady {
     fn settled(&self, form: &Value, waited: Duration) -> bool {
+        if form["state"] == "vacancy_closed" {
+            self.reads.set(self.reads.get() + 1);
+            return self.reads.get() >= STEADY_READS;
+        }
         let fields = form["fields"].as_array().map_or(0, Vec::len);
         let loaded = form["loaded"] == true || waited >= LOAD_WAIT;
         let same = fields > 0 && fields == self.fields.get() && loaded;
@@ -382,10 +394,20 @@ fn not_loaded(form: &Value) -> bool {
 async fn read_page(app: &AppHandle, target: &AtsTarget) -> Result<FormReport, String> {
     let steady = Steady::default();
     let opened = tokio::time::Instant::now();
+    let closed = &app.state::<AtsFormState>().inner().closed;
     let form = poll(app, "read", &place_of(&target), READ_WAIT, move |value| {
-        steady.settled(value, opened.elapsed())
+        closed.load(Ordering::SeqCst) || steady.settled(value, opened.elapsed())
     })
-    .await?;
+    .await;
+    if closed.load(Ordering::SeqCst) {
+        note(app, "read", &format!("{}_vacancy_closed", target.adapter));
+        let host = Url::parse(&target.entry_url)
+            .ok()
+            .and_then(|url| url.host_str().map(str::to_string));
+        let report = json!({ "state": "vacancy_closed", "host": host });
+        return Ok(form_report(target, report, true));
+    }
+    let form = form?;
     if not_loaded(&form) {
         note(app, "read", &format!("{}_page_not_loaded", target.adapter));
         return Err("page_not_loaded".to_string());
@@ -848,6 +870,15 @@ pub async fn show_form_window(app: &AppHandle, vacancy_id: &str) -> Result<bool,
 #[cfg(test)]
 mod steady_tests {
     use super::*;
+
+    #[test]
+    fn a_closed_vacancy_is_taken_once_the_board_keeps_saying_so() {
+        let closed = json!({ "state": "vacancy_closed", "loaded": true });
+        let steady = Steady::default();
+        assert!(!steady.settled(&closed, Duration::ZERO));
+        assert!(!steady.settled(&closed, Duration::ZERO));
+        assert!(steady.settled(&closed, Duration::ZERO));
+    }
 
     #[test]
     fn the_form_is_taken_only_once_a_loaded_page_stops_adding_fields() {

@@ -269,6 +269,11 @@ describe('B922: автоотклик через форму работодате�
       'form_account_required',
     ],
     [
+      'вакансия закрыта',
+      async () => ({ kind: 'manual', reason: 'other', host: 'x', closed: true }),
+      'vacancy_closed',
+    ],
+    [
       'незнакомая страница',
       async () => ({ kind: 'manual', reason: 'other', host: 'x' }),
       'form_unknown',

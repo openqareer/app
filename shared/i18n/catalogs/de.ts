@@ -101,6 +101,7 @@
 "Напомнить за день":["Einen Tag vorher erinnern"],\
 "Напомнить рекрутеру":["Beim Recruiter nachfassen"],\
 "Новые вакансии по вашей роли":["Neue Stellen für Ihre Rolle"],\
+"Ответить":["Antworten"],\
 "Отклик не доставлен":["Bewerbung nicht zugestellt"],\
 "Открыть комментарий":["Kommentar öffnen"],\
 "Открыть отклик":["Bewerbung öffnen"],\
@@ -113,6 +114,7 @@
 "Пора оставить комментарий":["Zeit, einen Kommentar zu schreiben"],\
 "Посмотреть правки":["Änderungen ansehen"],\
 "Пост ждёт одобрения":["Ein Beitrag wartet auf Ihre Freigabe"],\
+"Работодатель задал вопрос":["Der Arbeitgeber hat eine Frage gestellt"],\
 "Работодатель открыл письмо":["Ein Arbeitgeber hat Ihr Anschreiben geöffnet"],\
 "Разобрать":["Auswerten"],\
 "Скоро интервью":["Bald ein Interview"],\
@@ -191,6 +193,7 @@
 "работали вместе в «{company}»":["haben bei „",["company"],"“ zusammengearbeitet"],\
 "работали вместе в «{company}», {when}":["haben bei „",["company"],"“ zusammengearbeitet, ",["when"]],\
 "с {year}":["seit ",["year"]],\
+"{company} задаёт вопрос":[["company"]," hat eine Frage"],\
 "{company} ответил на отклик":[["company"]," hat auf Ihre Bewerbung geantwortet"],\
 "{company} приглашает на интервью":[["company"]," lädt Sie zu einem Interview ein"],\
 "{company} прислал оффер":[["company"]," hat ein Angebot geschickt"],\
@@ -918,14 +921,12 @@
 "Требуется согласие на действия от вашего имени":["Einwilligung zum Handeln in Ihrem Namen erforderlich"],\
 "В списке есть компания не из текущей подборки.":["Die Liste enthält ein Unternehmen, das nicht in Ihren aktuellen Treffern ist."],\
 "В текущей подборке нет вакансии компании, по которой можно искать рекрутёра.":["In Ihren aktuellen Treffern gibt es keine Stelle dieses Unternehmens, für die sich ein Recruiter suchen ließe."],\
-"Источник неизвестен":["Quelle unbekannt"],\
 "Название компании не указано.":["Der Name des Unternehmens fehlt."],\
 "Нужен список от 1 до {limit} компаний.":["Es wird eine Liste mit 1 bis ",["limit"]," Unternehmen benötigt."],\
 "Нужно включить режим «Вы в поиске», чтобы искать контакты рекрутёров.":["Aktivieren Sie „Offen für Angebote“, um Kontakte von Recruitern zu suchen."],\
 "Объявление вакансии":["Stellenanzeige"],\
 "Поиск рекрутёра временно недоступен.":["Die Recruiter-Suche ist vorübergehend nicht verfügbar."],\
 "Проверьте параметры вакансий компании.":["Prüfen Sie die Einstellungen der Stellen des Unternehmens."],\
-"Публичный источник":["Öffentliche Quelle"],\
 "Публичный профиль":["Öffentliches Profil"],\
 "Публичный профиль LinkedIn":["Öffentliches LinkedIn-Profil"],\
 "Сначала добавьте компанию в «Хочу».":["Fügen Sie das Unternehmen zuerst zu den Wunschfirmen hinzu."],\
@@ -1006,6 +1007,7 @@
 "Неизвестная возможность профиля.":["Unbekannte Profilfunktion."],\
 "Отзыв согласия временно недоступен.":["Sie können die Einwilligung gerade nicht widerrufen."],\
 "Поле versionId обязательно.":["Das Feld versionId ist erforderlich."],\
+"Согласие не сохранилось":["Einwilligung nicht gespeichert"],\
 "Сохранение согласия временно недоступно.":["Die Einwilligung lässt sich gerade nicht speichern."],\
 "Текст согласия находится на согласовании и пока не может быть принят.":["Dieser Einwilligungstext wird noch geprüft und kann noch nicht akzeptiert werden."],\
 "В предложении нет проверяемого раздела профиля и новой формулировки.":["Der Vorschlag enthält weder einen prüfbaren Profilabschnitt noch eine neue Formulierung."],\
@@ -1058,6 +1060,8 @@
 "Откройте обсуждение из карьерного дневника.":["Öffnen Sie die Diskussion aus Ihrem Karrieretagebuch."],\
 "Сократите вопрос до 7000 символов.":["Kürzen Sie die Frage auf 7000 Zeichen."],\
 "Компания не найдена в реестре":["Das Unternehmen wurde im Register nicht gefunden"],\
+"Источник неизвестен":["Quelle unbekannt"],\
+"Публичный источник":["Öffentliche Quelle"],\
 "Защищённый маршрут LinkedIn сейчас не настроен.":["Die gesicherte LinkedIn-Verbindung ist derzeit nicht eingerichtet."],\
 "Неверная настройка.":["Ungültige Einstellung."],\
 "Неверное состояние обхода.":["Ungültiger Zustand des Durchlaufs."],\
@@ -1088,6 +1092,8 @@
 "Это не адрес страницы.":["Das ist keine Webadresse."],\
 "Впишите ответ сайта.":["Geben Sie die Antwort der Website ein."],\
 "У этой находки нет адреса для проверки.":["Dieser Fund hat keine Adresse zum Prüfen."],\
+"К отклику приложено другое резюме. Откройте шаг «Резюме» ещё раз.":["An dieser Bewerbung hängt ein anderer Lebenslauf. Öffnen Sie den Schritt „Lebenslauf“ erneut."],\
+"Не удалось подготовить резюме. Подготовьте его, чтобы одобрить письмо.":["Ihr Lebenslauf konnte nicht vorbereitet werden. Bereiten Sie ihn vor, um das Anschreiben freizugeben."],\
 "Выберите одну из целей.":["Wählen Sie eines der Ziele."],\
 "Сначала добавьте место работы.":["Fügen Sie zuerst Ihre Arbeitsstelle hinzu."],\
 "Запрос отклонён: источник страницы не подтверждён.":["Anfrage abgelehnt: Der Ursprung der Seite ist nicht bestätigt."],\
@@ -1297,9 +1303,7 @@
 "С релокацией":["Mit Umzugshilfe"],\
 "У каждой вакансии работодатель, источник и дата публикации. Отклик подаётся на сайте работодателя.":["Jede Stelle nennt Arbeitgeber, Quelle und Veröffentlichungsdatum. Die Bewerbung erfolgt auf der Website des Arbeitgebers."],\
 "Расчёт пока недоступен.":["Die Übereinstimmung ist noch nicht verfügbar."],\
-"К отклику приложено другое резюме. Откройте шаг «Резюме» ещё раз.":["An dieser Bewerbung hängt ein anderer Lebenslauf. Öffnen Sie den Schritt „Lebenslauf“ erneut."],\
 "Не удалось подготовить письмо. Попробуйте ещё раз.":["Das Anschreiben konnte nicht verfasst werden. Versuchen Sie es erneut."],\
-"Не удалось подготовить резюме. Подготовьте его, чтобы одобрить письмо.":["Ihr Lebenslauf konnte nicht vorbereitet werden. Bereiten Sie ihn vor, um das Anschreiben freizugeben."],\
 "Проверьте текст письма и повторите одобрение.":["Prüfen Sie das Anschreiben und geben Sie es erneut frei."],\
 "Резюме в профиле изменилось. Письмо подготовлено заново: проверьте его и одобрите.":["Der Lebenslauf in Ihrem Profil hat sich geändert. Wir haben das Anschreiben neu verfasst. Prüfen Sie es und geben Sie es frei."],\
 "Убрали из письма, где вы живёте и как работаете. Проверьте текст и одобрите его.":["Wir haben aus dem Anschreiben entfernt, wo Sie leben und wie Sie arbeiten. Prüfen Sie den Text und geben Sie ihn frei."],\
@@ -2066,7 +2070,6 @@
 "На что вы дали согласие":["Wozu Sie eingewilligt haben"],\
 "Настроить":["Einrichten"],\
 "Настроить автоотклики":["Auto-Bewerbungen einrichten"],\
-"Обновить согласие":["Einwilligung aktualisieren"],\
 "Остановить всё":["Alles stoppen"],\
 "Остановить всё?":["Alles stoppen?"],\
 "Остановить не получилось":["Stoppen nicht möglich"],\
@@ -2143,7 +2146,6 @@
 "Текущий пароль":["Aktuelles Passwort"],\
 "Платёж не прошёл":["Zahlung fehlgeschlagen"],\
 "Дать согласие":["Einwilligen"],\
-"Согласие не сохранилось":["Einwilligung nicht gespeichert"],\
 "Согласия, выгрузка, удаление":["Einwilligungen, Export, Löschung"],\
 "Тема, язык, часовой пояс, валюта":["Design, Sprache, Zeitzone, Währung"],\
 "Вход":["Anmeldung"],\
@@ -2214,6 +2216,7 @@
 "Следующее списание {next}":["Nächste Abbuchung ",["next"]],\
 "Тариф":["Tarif"],\
 "{title}: текст согласия":[["title"],": Text der Einwilligung"],\
+"Обновить согласие":["Einwilligung aktualisieren"],\
 "Текст согласия":["Text der Einwilligung"],\
 "«Вы в поиске»":["Offen für Angebote"],\
 "выключены":["aus"],\
@@ -2489,6 +2492,7 @@
 "К откликам":["Zurück zu den Bewerbungen"],\
 "Отклик не загрузился.":["Ihre Bewerbung wurde nicht geladen."],\
 "Открыть: отклик":["Bewerbung öffnen"],\
+"Резюме не собралось.":["Der Lebenslauf konnte nicht erstellt werden."],\
 "У этого отклика нет вакансии из подбора: письмо собрать не из чего":["Diese Bewerbung ist mit keiner Stelle verknüpft, daher gibt es nichts, woraus sich ein Anschreiben verfassen ließe"],\
 "<b>{answered} из {total}</b> готовы":["<b>",["answered"]," von ",["total"],"</b> fertig"],\
 "Анкета":["Fragen"],\
@@ -2590,7 +2594,6 @@
 "Отметка не сохранилась. Повторите.":["Die Markierung wurde nicht gespeichert. Versuchen Sie es erneut."],\
 "Отправил":["Ich habe es gesendet"],\
 "Отправлено":["Gesendet"],\
-"Резюме не собралось.":["Der Lebenslauf konnte nicht erstellt werden."],\
 "Резюме, письмо и ответы":["Lebenslauf, Anschreiben und Antworten"],\
 "Сопроводительное письмо":["Anschreiben"],\
 "На основе резюме: {baseResume}":["Basierend auf Lebenslauf: ",["baseResume"]],\
@@ -2685,6 +2688,8 @@
 "{host} не принял отклик.":[["host"]," hat Ihre Bewerbung nicht akzeptiert."],\
 "{host} не принял письмо. Повторите.":[["host"]," hat das Anschreiben nicht akzeptiert. Versuchen Sie es erneut."],\
 "{host} не принял резюме. Повторите.":[["host"]," hat den Lebenslauf nicht akzeptiert. Versuchen Sie es erneut."],\
+"Вакансию сняли, отправлять некуда":["Die Stelle wurde entfernt, es gibt nichts zum Bewerben"],\
+"Вакансия закрыта":["Diese Stelle ist geschlossen"],\
 "Вакансия на сайте":["Stelle auf der Website"],\
 "Всё одобрено — можно отправлять":["Alles freigegeben und bereit zum Senden"],\
 "Ждём ответа {host}":["Warten auf ",["host"]],\
@@ -2840,6 +2845,7 @@
 "Войдите в OpenQareer заново и повторите":["Melden Sie sich erneut bei OpenQareer an und versuchen Sie es noch einmal"],\
 "Выберите в LinkedIn английский язык и нажмите «Ответить в LinkedIn» ещё раз":["Stellen Sie LinkedIn auf Englisch um und klicken Sie erneut auf „Auf LinkedIn antworten“"],\
 "На эту вакансию откликаются на сайте компании. Откройте вакансию и отправьте отклик там":["Für diese Stelle bewirbt man sich auf der Website des Unternehmens. Öffnen Sie die Stelle und bewerben Sie sich dort"],\
+"Не удалось собрать резюме. Попробуйте ещё раз.":["Der Lebenslauf konnte nicht erstellt werden. Versuchen Sie es erneut."],\
 "Не удалось убедиться, что отклик отправлен. Проверьте в окне LinkedIn":["Wir konnten nicht bestätigen, dass die Bewerbung gesendet wurde. Prüfen Sie das LinkedIn-Fenster"],\
 "Отклик не отправился. Откройте вакансию и отправьте в ней":["Ihre Bewerbung wurde nicht gesendet. Öffnen Sie die Stelle und bewerben Sie sich dort"],\
 "Отклик не отправлен: в форме другое резюме. Выберите своё и отправьте в окне LinkedIn":["Nicht gesendet: Im Formular steht ein anderer Lebenslauf. Wählen Sie Ihren aus und senden Sie im LinkedIn-Fenster"],\
@@ -4223,7 +4229,6 @@
 "Одобрить и отправить":["Freigeben und senden"],\
 "Письмо: {recipientName}":["Nachricht: ",["recipientName"]],\
 "Черновик":["Entwurf"],\
-"Не удалось собрать резюме. Попробуйте ещё раз.":["Der Lebenslauf konnte nicht erstellt werden. Versuchen Sie es erneut."],\
 "Резюме под вакансию, PDF":["Angepasster Lebenslauf, PDF"],\
 "Адреса профиля нет.":["Es gibt keinen Profillink."],\
 "Не получилось подготовить сообщение: {recipientName}.":["Die Nachricht konnte nicht vorbereitet werden: ",["recipientName"],"."],\
@@ -4912,6 +4917,9 @@
 "С таким статусом компаний нет":["Keine Unternehmen mit diesem Status"],\
 "хочу":["Wunsch"],\
 "Число вакансий появится, когда подборка догрузится.":["Die Zahl der Stellen erscheint, sobald Ihre Treffer geladen sind."],\
+"Подпись у галочки: {label}":["Text am Häkchen: ",["label"]],\
+"Политика работодателя":["Richtlinie des Arbeitgebers"],\
+"Согласие на обработку данных":["Einwilligung in die Datenverarbeitung"],\
 "«{name}» и вся его история исчезнут навсегда.":["„",["name"],"“ und der gesamte Verlauf werden endgültig gelöscht."],\
 "Не получилось удалить. Повторите.":["Löschen fehlgeschlagen. Versuchen Sie es erneut."],\
 "Удалить отклик?":["Bewerbung löschen?"],\
@@ -4942,17 +4950,11 @@
 "Отмечено":["Gespeichert"],\
 "Что исправить":["Was zu verbessern ist"],\
 "Что написали":["Was man Ihnen schrieb"],\
-"SHA-256 политики: {hash}":["SHA-256 der Richtlinie: ",["hash"]],\
 "Ещё {count, plural, one {# событие} few {# события} many {# событий} other {# события}}":[["count","plural",{"one":["#"," weiteres Ereignis"],"other":["#"," weitere Ereignisse"]}]],\
 "Ждём ответа «{company}».":["Wir warten auf eine Antwort von „",["company"],"“."],\
-"Команда: {command}":["Befehl: ",["command"]],\
 "Напоминание":["Erinnerung"],\
 "Не доставлен · {failure}":["Nicht zugestellt · ",["failure"]],\
 "Отметить ответ":["Antwort vermerken"],\
-"Подпись у галочки: {label}":["Text am Häkchen: ",["label"]],\
-"Политика работодателя":["Richtlinie des Arbeitgebers"],\
-"Поручение: {version}":["Auftrag: ",["version"]],\
-"Согласие на обработку данных":["Einwilligung in die Datenverarbeitung"],\
 "Что было":["Verlauf"],\
 "Я напомнил":["Habe erinnert"],\
 "Кто нанимает · {count}":["Wer einstellt · ",["count"]],\
@@ -5068,7 +5070,6 @@
 "Было интервью":["Interview hatten Sie"],\
 "в архиве":["archiviert"],\
 "в очереди с":["in der Warteschlange seit"],\
-"Вакансию сняли, отправлять некуда":["Die Stelle wurde entfernt, es gibt nichts zum Bewerben"],\
 "вакансия закрыта":["Stelle geschlossen"],\
 "готовим":["in Vorbereitung"],\
 "доставлен":["zugestellt"],\
@@ -5087,7 +5088,6 @@
 "нужна анкета":["Fragebogen nötig"],\
 "ответ":["Antwort"],\
 "ответили":["geantwortet"],\
-"Ответить":["Antworten"],\
 "Ответить до {until}":["Antworten bis ",["until"]],\
 "Ответить на оффер":["Auf Angebot antworten"],\
 "Ответьте компании":["Antworten Sie dem Unternehmen"],\
@@ -5325,7 +5325,6 @@
 "Показано {shown} из {total} дел":[["shown"]," von ",["total"]," Aufgaben angezeigt"],\
 "Что ещё сделать сегодня":["Was heute sonst noch ansteht"],\
 "Скрыто":["Verborgen"],\
-"Строка скрыта":["Zeile ausgeblendet"],\
 "«{company}» прислала оффер":[["company"]," hat ein Angebot geschickt"],\
 "Ближайшее интервью {day}, «{who}»":["Nächstes Interview ",["day"],", ",["who"]],\
 "Как прошло интервью с «{employer}»?":["Wie lief das Interview bei ",["employer"],"?"],\
@@ -5357,6 +5356,7 @@
 "В архив {count}":["Archivieren: ",["count"]],\
 "В архиве {count}":["Archiviert: ",["count"]],\
 "Можно напомнить о себе: {company}":["Sie können bei ",["company"]," nachfassen"],\
+"Строка скрыта":["Zeile ausgeblendet"],\
 "Сменим статус на «{status}» и покажем подборку.":["Wir ändern Ihren Status auf „",["status"],"“ und zeigen Ihre Treffer."],\
 "Статус возвращён: «{title}»":["Status wiederhergestellt: ",["title"]],\
 "Статус: «{title}»":["Status: ",["title"]],\
@@ -5393,7 +5393,6 @@
 "Знакомые в компании":["Bekannte im Unternehmen"],\
 "Знакомые в компании · {count}":["Bekannte im Unternehmen · ",["count"]],\
 "Откликнулся":["Beworben"],\
-"Вакансия закрыта":["Diese Stelle ist geschlossen"],\
 "Вакансия не найдена":["Stelle nicht gefunden"],\
 "Загружаем вакансию…":["Stelle wird geladen…"],\
 "Не удалось загрузить вакансию":["Die Stelle konnte nicht geladen werden"],\

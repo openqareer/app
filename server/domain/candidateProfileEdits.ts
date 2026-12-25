@@ -140,8 +140,10 @@ const sameText = (left: unknown, right: unknown) =>
   matchKey(textOf(left)).trim() !== '' && matchKey(textOf(left)) === matchKey(textOf(right));
 
 function samePlace(a: ResumeExperienceInput, b: ResumeExperienceInput): boolean {
-  if (!sameName(a.employer, b.employer)) return false;
-  if (a.startDate && a.startDate === b.startDate) return true;
+  // Компании нет ни там, ни там: место узнаётся по должности.
+  const unnamed = !a.employer?.trim() && !b.employer?.trim();
+  if (!unnamed && !sameName(a.employer, b.employer)) return false;
+  if (!unnamed && a.startDate && a.startDate === b.startDate) return true;
   const [from, to] = [yearOf(a.startDate), yearOf(b.startDate)];
   return sameText(a.title, b.title) && (!from || !to || from === to);
 }

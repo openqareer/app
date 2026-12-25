@@ -17,6 +17,7 @@ import {
   HH_REVIEW_TEXT_MAX_LENGTH,
   HH_VACANCY_ID,
   hhSectionsRead,
+  hhVacancyIdFromUrl,
   type HhResumeContent,
   type HhResumeEdit,
   type HhResumeSnapshot,
@@ -50,6 +51,7 @@ import { AUTO_APPLY_STALE_MS } from '../domain/autoApply';
 import { vacancyKeys } from '../domain/vacancyKeys';
 import { resolveHhLoginNotice } from './b640HhSessionState';
 import { requireCabinetB640 } from './cabinetB640Flag';
+import { archiveClosedCards } from './closedVacancyCard';
 import type { RouteDeps } from './deps';
 import { sendError, withDeps } from './helpers';
 
@@ -623,6 +625,10 @@ const postResult: Handler = async (deps, request, reply) => {
   }
   if (outcome === 'sent' && stored.outcome !== null) {
     for (const id of consentIds(attemptId)) deps.journal.appendResult(candidateId, id, 'sent', now);
+  }
+  // Окно видело это на странице hh.ru: отправлять некуда, карточка уходит в архив с этой причиной.
+  if (outcome === 'failed' && failureCode === 'vacancy_closed') {
+    archiveClosedCards(deps, candidateId, ({ vacancy }) => hhVacancyIdFromUrl(vacancy?.url ?? '') === stored.vacancyId);
   }
   return { data: { attemptId, outcome: parsed.data.outcome }, meta: { requestId: request.id } };
 };
