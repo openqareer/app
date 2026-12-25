@@ -12,6 +12,7 @@ import { Button, Dialog, Icon, Link, SegControl, StatusLine } from '../kit';
 import { loadCampaign } from '../career/careerApi';
 import { DateInput } from '../kit/DateInput';
 import { buildNodePath } from '../routes';
+import { RenewMandate } from './RenewMandate';
 import { useAsync } from './data/useAsync';
 import { automationRoleOptions, type AutomationRoleOption } from './model/automationRoles';
 import {
@@ -39,6 +40,8 @@ export interface AutomationSheetProps {
   readonly open: boolean;
   readonly snapshot: CandidateAutomationSnapshot;
   readonly view: AutomationView;
+  /** Согласие на отклики старое: автоотклики по нему не уходят. */
+  readonly outdated?: boolean;
   readonly onClose: () => void;
   readonly onSaved: () => void;
   /** Сохранение оборвалось на середине: часть настроек уже на сервере. */
@@ -232,7 +235,7 @@ function PlanSheet({ open, onClose }: Pick<AutomationSheetProps, 'open' | 'onClo
       title={sheetTitle()}
       footer={
         <>
-          <Link className="btn is-primary" to={buildNodePath('t03')}>
+          <Link className="btn is-primary" to={buildNodePath('t03')} onClick={onClose}>
             <Icon name="wallet" />
             {t('Перейти на Max')}
           </Link>
@@ -313,7 +316,7 @@ const draftOf = ({ rules, mode }: AutomationSheetProps['snapshot']['settings'], 
   consent: false,
 });
 
-function RulesSheet({ open, snapshot, view, onClose, onSaved, onFailed }: AutomationSheetProps) {
+function RulesSheet({ open, snapshot, view, outdated, onClose, onSaved, onFailed }: AutomationSheetProps) {
   const id = useId();
   const { settings } = snapshot;
   const [draft, setDraft] = useState(() => draftOf(settings, view.dayLimit));
@@ -345,6 +348,7 @@ function RulesSheet({ open, snapshot, view, onClose, onSaved, onFailed }: Automa
       title={sheetTitle()}
       footer={<SaveFooter busy={busy} onSave={() => void save()} onClose={onClose} />}
     >
+      {outdated ? <RenewMandate onLeave={onClose} /> : null}
       <SheetFields
         id={id}
         draft={draft}

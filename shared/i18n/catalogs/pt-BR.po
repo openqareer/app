@@ -8908,6 +8908,10 @@ msgid "«Вы в поиске»"
 msgstr "Em busca de emprego"
 
 #. js-lingui-explicit-id
+msgid "автоотклики ждут обновления согласия"
+msgstr "a candidatura automática aguarda a atualização do consentimento"
+
+#. js-lingui-explicit-id
 msgid "выключены"
 msgstr "desativadas"
 
@@ -8954,6 +8958,10 @@ msgstr "Verificar se os dados do seu perfil na plataforma estão atualizados"
 #. js-lingui-explicit-id
 msgid "Проверять, что о вас видно в открытом доступе"
 msgstr "Verificar o que está visível publicamente sobre você"
+
+#. js-lingui-explicit-id
+msgid "публикации идут, автоотклики ждут обновления согласия"
+msgstr "as publicações continuam, a candidatura automática aguarda a atualização do consentimento"
 
 #. js-lingui-explicit-id
 msgid "Разрешает искать рекрутеров и тёплые пути"
@@ -10606,6 +10614,10 @@ msgstr "Detalhes"
 #. js-lingui-explicit-id
 msgid "Проверить факты"
 msgstr "Revisar detalhes"
+
+#. js-lingui-explicit-id
+msgid "Профиль изменился, проверьте новое резюме"
+msgstr "Seu perfil mudou, confira o novo currículo"
 
 #. js-lingui-explicit-id
 msgid "Резюме не из чего собрать"
@@ -19918,6 +19930,10 @@ msgstr "O que corrigir"
 #. js-lingui-explicit-id
 msgid "Что написали"
 msgstr "O que escreveram"
+
+#. js-lingui-explicit-id
+msgid "Обновите согласие, без него автоотклики не отправляются"
+msgstr "Atualize o consentimento: sem ele, a candidatura automática não envia nada"
 
 #. js-lingui-explicit-id
 msgid "Ещё {count, plural, one {# событие} few {# события} many {# событий} other {# события}}"

@@ -2224,6 +2224,7 @@
 "Обновить согласие":["Actualizar consentimiento"],\
 "Текст согласия":["Texto del consentimiento"],\
 "«Вы в поиске»":["Abierto a ofertas"],\
+"автоотклики ждут обновления согласия":["las candidaturas automáticas esperan que actualices el consentimiento"],\
 "выключены":["desactivadas"],\
 "идут":["en marcha"],\
 "Каждую просьбу о знакомстве вы подтверждаете сами":["Tú apruebas cada solicitud de presentación"],\
@@ -2236,6 +2237,7 @@
 "Посредник для других кандидатов":["Presentaciones para otros candidatos"],\
 "Проверять, что данные профиля на площадке не устарели":["Comprobar que los datos de tu perfil en el portal están al día"],\
 "Проверять, что о вас видно в открытом доступе":["Comprobar qué es visible públicamente sobre ti"],\
+"публикации идут, автоотклики ждут обновления согласия":["las publicaciones siguen, las candidaturas automáticas esperan que actualices el consentimiento"],\
 "Разрешает искать рекрутеров и тёплые пути":["Nos permite buscar reclutadores y vías de contacto cercanas"],\
 "Связи для рекомендаций":["Contactos para recomendaciones"],\
 "Сохранённые проверки и находки удалятся.":["Se eliminarán las comprobaciones y los hallazgos guardados."],\
@@ -2649,6 +2651,7 @@
 "Одобрить резюме":["Aprobar currículum"],\
 "Пояснение":["Detalles"],\
 "Проверить факты":["Revisar los datos"],\
+"Профиль изменился, проверьте новое резюме":["Tu perfil ha cambiado, revisa el nuevo currículum"],\
 "Резюме не из чего собрать":["No hay de dónde crear un currículum"],\
 "Резюме не одобрилось. Повторите.":["No pudimos aprobar el currículum. Inténtalo de nuevo."],\
 "Резюме одобрено":["Currículum aprobado"],\
@@ -4977,6 +4980,7 @@
 "Отмечено":["Marcado"],\
 "Что исправить":["Qué corregir"],\
 "Что написали":["Qué escribieron"],\
+"Обновите согласие, без него автоотклики не отправляются":["Actualiza el consentimiento: sin él no se envían las candidaturas automáticas"],\
 "Ещё {count, plural, one {# событие} few {# события} many {# событий} other {# события}}":[["count","plural",{"one":["#"," evento más"],"other":["#"," eventos más"]}]],\
 "Ждём ответа «{company}».":["Esperamos respuesta de «",["company"],"»."],\
 "Напоминание":["Recordatorio"],\
