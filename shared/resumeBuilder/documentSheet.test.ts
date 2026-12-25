@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { builderResumeSchema } from '../../../../../shared/resumeBuilder/model';
-import type { ResumeDocument } from '../../../resume/resumeTypes';
-import { translatedDocument } from '../../../../../server/domain/resumeTranslation';
-import { sheetFromDocument } from './resumeSheet';
+import { builderResumeSchema } from './model';
+import type { ResumeDocument } from '../../server/domain/resumeStudioTypes';
+import { translatedDocument } from '../../server/domain/resumeTranslation';
+import { sheetFromDocument } from './documentSheet';
 
 const a = <T extends string | boolean>(value: T) => ({
   value,

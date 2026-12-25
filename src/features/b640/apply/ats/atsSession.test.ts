@@ -161,5 +161,5 @@ it('B922: одобренное резюме не прочиталось — фо
       deps,
     ),
   ).rejects.toThrow('404');
-  expect(loadAtsResume).toHaveBeenCalledWith('v1', resume, 'Мила Пример');
+  expect(loadAtsResume).toHaveBeenCalledWith(resume, 'Мила Пример');
 });
