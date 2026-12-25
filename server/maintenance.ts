@@ -63,6 +63,7 @@ import {
   addressFillMode,
   scheduleCatalogAddressFill,
 } from './vacancies/catalogAddressFillSchedule';
+import { cardMergeMode, scheduleCardMerge } from './vacancies/cardMerge/cardMergeSchedule';
 import { createDiskSpaceAlert } from './maintenance/diskSpaceAlert';
 import { expiredPurgeMode } from './vacancies/expiredPurge';
 import { scheduleExpiredPurge } from './vacancies/expiredPurgeSchedule';
@@ -156,7 +157,11 @@ import { shutdownMaintenance } from './maintenance/maintenanceShutdown';
 import { leaveProcess } from './maintenance/leaveProcess';
 import { busyHeavyReads } from './maintenance/heavyReads/runHeavyRead';
 import { readDiskCapacity } from './vacancies/diskCapacity';
-import { checkpointInWorker, checkpointOnThisThread, createWalCheckpointer } from './maintenance/walCheckpointer';
+import {
+  checkpointInWorker,
+  checkpointOnThisThread,
+  createWalCheckpointer,
+} from './maintenance/walCheckpointer';
 import { createWalPressure, untilWalReset, walLimitMb } from './maintenance/walPressure';
 import { createStorePassMark } from './maintenance/storePassMark';
 
@@ -190,7 +195,8 @@ const walCheckpointer = createWalCheckpointer({
   run: checkpointInWorker(config.databasePath),
   runHere: checkpointOnThisThread(config.databasePath),
   // B878: выше предела обслуживание ждёт сброса WAL.
-  onWalMb: createWalPressure({ limitMb: walLimitMb(process.env.OPENQAREER_WAL_LIMIT_MB), log }).note,
+  onWalMb: createWalPressure({ limitMb: walLimitMb(process.env.OPENQAREER_WAL_LIMIT_MB), log })
+    .note,
   readWalMb: () => readDiskCapacity(config.databasePath)?.walSizeMb ?? Number.NaN,
   log,
 });
@@ -617,7 +623,13 @@ try {
   // B878: пережатие старых записей; включает OPENQAREER_POOL_REPACK=count|on.
   schedulePoolRepack(semanticDatabase, poolRepackMode(process.env.OPENQAREER_POOL_REPACK), log);
   // B878: строки пула вплотную, без изменения содержимого; включает OPENQAREER_POOL_COMPACT=count|on.
-  stopJobs.push(schedulePoolCompact(semanticDatabase, poolCompactMode(process.env.OPENQAREER_POOL_COMPACT), log));
+  stopJobs.push(
+    schedulePoolCompact(
+      semanticDatabase,
+      poolCompactMode(process.env.OPENQAREER_POOL_COMPACT),
+      log,
+    ),
+  );
   // B891: признак «без текста» карточек каталога; включает OPENQAREER_HIDE_NO_TEXT=count|on.
   scheduleCatalogTextScan(
     semanticDatabase,
@@ -643,6 +655,13 @@ try {
     addressFillMode(process.env.OPENQAREER_CATALOG_ADDRESS_FILL),
     log,
   );
+  // B910: проба склейки карточек одного узла Oracle; без OPENQAREER_CARD_MERGE ничего.
+  scheduleCardMerge({
+    database: semanticDatabase,
+    mode: cardMergeMode(process.env.OPENQAREER_CARD_MERGE),
+    log,
+    dropClusterSnapshot: () => composed.engine.dropClusterSnapshot(),
+  });
   // B878: вакансии, снятые по ложному HEAD; без OPENQAREER_HEAD_RECHECK=on только счёт.
   scheduleHeadRecheck(
     semanticDatabase,

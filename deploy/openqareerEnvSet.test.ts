@@ -376,4 +376,13 @@ describe('openqareer-env-set: пережатие и перепроверка (B8
       expect(() => run(`${key}=yes\n`, file)).toThrow(/unexpected shape/u);
     }
   });
+
+  it('проба склейки карточек принимает off, count, on и back (B910)', () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'oq-env-')), 'openqareer.env');
+    writeFileSync(file, '');
+    for (const value of ['off', 'count', 'on', 'back']) {
+      expect(run(`OPENQAREER_CARD_MERGE=${value}\n`, file)).toContain('set');
+    }
+    expect(() => run('OPENQAREER_CARD_MERGE=yes\n', file)).toThrow(/unexpected shape/u);
+  });
 });
