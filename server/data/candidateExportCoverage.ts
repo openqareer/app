@@ -221,6 +221,7 @@ export const CANDIDATE_TABLE_COVERAGE: Readonly<Record<string, CandidateTableCov
   hh_raise_schedules: { export: 'automation' },
   hh_raise_choices: { export: 'automation' },
   hh_raise_tasks: { internal: 'очередь задач подъёма резюме: статус и время, без содержимого кандидата' },
+  hh_resume_confirmations: { export: 'automation' },
   hh_resume_snapshots: { export: 'automation' },
   recruiter_contacts: { export: 'contacts' },
   recruiter_contact_channels: { export: 'contacts' },

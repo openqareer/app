@@ -61,7 +61,7 @@ function isApprovedAfter(
 }
 
 /**
- * B955: резюме, с которым уйдёт отклик, не расходится с профилем. На hh.ru уходит резюме hh.ru.
+ * B955: резюме, с которым уйдёт отклик, не расходится с профилем. Резюме hh.ru сверяет `isHhResumeTrue`.
  * `claimedAt` — когда приложение получило файл: одобренное позже в форму уже не попадёт.
  */
 export function isQueuedResumeTrue(
@@ -69,7 +69,6 @@ export function isQueuedResumeTrue(
   { candidateId, applicationId, payload }: CandidateAutomationQueueItem,
   claimedAt?: string,
 ): boolean {
-  if (payload.platform === 'hh') return true;
   const approval = latestApproval(deps, candidateId, payload.clusterId);
   if (claimedAt && isApprovedAfter(deps, candidateId, approval, claimedAt)) return false;
   const attached = () =>
