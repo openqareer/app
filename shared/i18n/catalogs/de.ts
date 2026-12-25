@@ -107,9 +107,12 @@
 "Открыть комментарий":["Kommentar öffnen"],\
 "Открыть отклик":["Bewerbung öffnen"],\
 "Открыть письмо":["Anschreiben öffnen"],\
+"Открыть подписку":["Abo öffnen"],\
 "Открыть пост":["Beitrag öffnen"],\
 "Открыть профиль":["Profil öffnen"],\
 "Письмо ждёт одобрения":["Ein Anschreiben wartet auf Ihre Freigabe"],\
+"Подписка {plan} подключена":["Abo ",["plan"]," ist aktiv"],\
+"Подписка подключена":["Abo ist aktiv"],\
 "Подтвердить находки":["Funde bestätigen"],\
 "Пора опубликовать пост":["Zeit, Ihren Beitrag zu veröffentlichen"],\
 "Пора оставить комментарий":["Zeit, einen Kommentar zu schreiben"],\

@@ -47,6 +47,33 @@ function releaseReadSlot(): void {
   else readWorkers.active -= 1;
 }
 
+/** Дольше минуты поток держит снимок базы, и сброс WAL не проходит (B878). */
+const SLOW_READ_MS = 60_000;
+type SlowRead = { readonly ms: number; readonly sql: string };
+let slowRead: { readonly report: (read: SlowRead) => void; readonly limitMs: number } | undefined;
+
+/**
+ * B878: прод 25.12, 02:24–02:29 — снимок держали не меньше 313 с, а запрос потока в журнал не попал.
+ * Уходит только текст оператора, без параметров. Возвращает отписку.
+ */
+export function watchSlowReads(
+  report: (read: SlowRead) => void,
+  limitMs = SLOW_READ_MS,
+): () => void {
+  const watcher = { report, limitMs };
+  slowRead = watcher;
+  return () => {
+    if (slowRead === watcher) slowRead = undefined;
+  };
+}
+
+function reportSlowRead(sql: string, startedAt: number): void {
+  const ms = Math.round(performance.now() - startedAt);
+  if (slowRead && ms >= slowRead.limitMs) {
+    slowRead.report({ ms, sql: sql.replace(/\s+/gu, ' ').trim().slice(0, 200) });
+  }
+}
+
 export async function readInWorker<T>(
   database: DatabaseSync,
   sql: string,
@@ -56,10 +83,12 @@ export async function readInWorker<T>(
   if (!path) return database.prepare(sql).all(...params) as unknown as T[];
   await acquireReadSlot();
   readWorkers.started += 1;
+  const startedAt = performance.now();
   try {
     return await runReadWorker<T>(path, sql, params);
   } finally {
     releaseReadSlot();
+    reportSlowRead(sql, startedAt);
   }
 }
 

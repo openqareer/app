@@ -107,9 +107,12 @@
 "Открыть комментарий":["Open the comment"],\
 "Открыть отклик":["Open application"],\
 "Открыть письмо":["Open the letter"],\
+"Открыть подписку":["Open subscription"],\
 "Открыть пост":["Open the post"],\
 "Открыть профиль":["Open profile"],\
 "Письмо ждёт одобрения":["A cover letter needs your approval"],\
+"Подписка {plan} подключена":[["plan"]," subscription is active"],\
+"Подписка подключена":["Subscription is active"],\
 "Подтвердить находки":["Confirm findings"],\
 "Пора опубликовать пост":["Time to publish your post"],\
 "Пора оставить комментарий":["Time to leave a comment"],\

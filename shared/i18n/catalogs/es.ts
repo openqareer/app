@@ -107,9 +107,12 @@
 "Открыть комментарий":["Abrir el comentario"],\
 "Открыть отклик":["Abrir candidatura"],\
 "Открыть письмо":["Abrir la carta"],\
+"Открыть подписку":["Abrir suscripción"],\
 "Открыть пост":["Abrir la publicación"],\
 "Открыть профиль":["Abrir perfil"],\
 "Письмо ждёт одобрения":["Una carta espera tu aprobación"],\
+"Подписка {plan} подключена":["Suscripción ",["plan"]," activada"],\
+"Подписка подключена":["Suscripción activada"],\
 "Подтвердить находки":["Confirmar hallazgos"],\
 "Пора опубликовать пост":["Es hora de publicar tu post"],\
 "Пора оставить комментарий":["Es hora de dejar un comentario"],\

@@ -1,7 +1,7 @@
 import { parseResumeContent } from '../../workspace/resumeParser';
 import type { ParsedResume } from '../../workspace/resumeParserTypes';
 import { isRussianResume, isSectionHeading, readForeignResume } from './foreignResumeText';
-import { monthYear } from './monthYear';
+import { monthYear } from '../../../../shared/resumeBuilder/monthYear';
 import {
   EMPTY_BUILDER_RESUME,
   EMPTY_EDUCATION,

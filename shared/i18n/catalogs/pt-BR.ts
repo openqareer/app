@@ -107,9 +107,12 @@
 "Открыть комментарий":["Abrir o comentário"],\
 "Открыть отклик":["Abrir candidatura"],\
 "Открыть письмо":["Abrir a carta"],\
+"Открыть подписку":["Abrir assinatura"],\
 "Открыть пост":["Abrir o post"],\
 "Открыть профиль":["Abrir perfil"],\
 "Письмо ждёт одобрения":["Uma carta de apresentação aguarda sua aprovação"],\
+"Подписка {plan} подключена":["Assinatura ",["plan"]," ativada"],\
+"Подписка подключена":["Assinatura ativada"],\
 "Подтвердить находки":["Confirmar achados"],\
 "Пора опубликовать пост":["Hora de publicar seu post"],\
 "Пора оставить комментарий":["Hora de deixar um comentário"],\

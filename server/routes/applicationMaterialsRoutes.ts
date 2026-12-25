@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
+import { registerApprovedResumeFileRoute } from './approvedResumeFileRoutes';
 import type { RouteDeps } from './deps';
 import { authenticateCandidate, csrfError, hasSafeMutationOrigin, withDeps } from './helpers';
 import { recordNotificationFromSource } from './notificationRepositoryAccess';
@@ -45,6 +46,7 @@ const handleLinkMaterial: Handler = async (deps, request, reply) => {
 /** `PUT /applications/:id/materials/:role` (B251, S2, architecture.md §3–4). */
 export function registerApplicationMaterialsRoutes(app: FastifyInstance, deps: RouteDeps): void {
   registerSentMaterialsRoute(app, deps);
+  registerApprovedResumeFileRoute(app, deps);
   app.put(
     '/api/v1/candidate/applications/:id/materials/:role',
     { config: { rateLimit: { max: 240, timeWindow: '1 hour' } } },

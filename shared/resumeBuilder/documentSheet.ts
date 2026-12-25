@@ -5,9 +5,9 @@ import {
   RESUME_JOBS_MAX,
   type BuilderJob,
   type BuilderResume,
-} from '../../../../../shared/resumeBuilder/model';
-import type { ResumeDocument, ResumeExperience } from '../../../resume/resumeTypes';
-import { monthYear } from '../../../site/resumeBuilder/resumeFromFile';
+} from './model';
+import type { ResumeDocument, ResumeExperience } from '../../server/domain/resumeStudioTypes';
+import { monthYear } from './monthYear';
 
 type Claim = { readonly value: string } | null | undefined;
 

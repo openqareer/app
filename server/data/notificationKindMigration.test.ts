@@ -11,7 +11,9 @@ import { MIGRATION_45 } from './notificationSchema';
 import { SqliteNotificationRepository } from './sqliteNotificationRepository';
 
 /** Схема уведомлений до B695: та же таблица, но CHECK ещё без `post_reminder`. */
-const BEFORE_B695 = MIGRATION_45.replace(", 'post_reminder', 'interview_debrief'", '');
+const BEFORE_B695 = MIGRATION_45.replace(", 'post_reminder', 'interview_debrief', 'subscription_activated'", '');
+/** Схема прода до B967: всё, кроме вида о покупке подписки. */
+const BEFORE_B967 = MIGRATION_45.replace(", 'subscription_activated'", '');
 const NOW = '2026-11-22T12:00:00.000Z';
 const ROWS = 40;
 
@@ -31,10 +33,10 @@ function tempPath(name: string): string {
 }
 
 /** Копия базы как на проде до выката: старая схема, строки уведомлений, доставок и приглашений. */
-function legacyDatabase(): DatabaseSync {
+function legacyDatabase(schema = BEFORE_B695): DatabaseSync {
   const database = openFile(tempPath('legacy.db'));
   database.exec('CREATE TABLE candidates (id TEXT PRIMARY KEY) STRICT;');
-  database.exec(BEFORE_B695);
+  database.exec(schema);
   database.exec(MIGRATION_46);
   database.exec(MIGRATION_INVITATION_PREFERENCE);
   database.exec(MIGRATION_DELIVERY_SETTINGS);
@@ -152,5 +154,23 @@ describe('B695: пересборка candidate_notifications под новый �
     }, NOW);
     expect(item?.kind).toBe('post_reminder');
     expect(rowsOf(database, 'candidate_notifications')).toHaveLength(ROWS + 1);
+  });
+});
+
+describe('B967: вид subscription_activated в базе прода', () => {
+  it('пересборка сохраняет все строки и пускает новый вид', () => {
+    const database = legacyDatabase(BEFORE_B967);
+    const before = rowsOf(database, 'candidate_notifications');
+    const deliveries = rowsOf(database, 'candidate_notification_deliveries');
+    const repository = new SqliteNotificationRepository(database);
+    cleanups.push(() => repository.close());
+    expect(rowsOf(database, 'candidate_notifications')).toEqual(before);
+    expect(rowsOf(database, 'candidate_notification_deliveries')).toEqual(deliveries);
+    expect(schemaOf(database)).toEqual(schemaOf(freshDatabase()));
+    const item = repository.recordEvent('candidate-a', {
+      kind: 'subscription_activated', sourceType: 'billing_plan', sourceId: 'pro',
+      idempotencyKey: 'billing-purchase:1', createdAt: NOW,
+    }, NOW);
+    expect(item?.title).toBe('Подписка Pro подключена');
   });
 });
