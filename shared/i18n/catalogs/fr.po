@@ -937,7 +937,7 @@ msgstr "Votre chemin vers ce métier, dans Carrière"
 
 #. js-lingui-explicit-id
 msgid "Роли по вашему опыту"
-msgstr "Postes qui correspondent à votre expérience"
+msgstr "Postes issus de votre expérience"
 
 #. js-lingui-explicit-id
 msgid "Роль поиска и соседние роли — в «Карьере»"

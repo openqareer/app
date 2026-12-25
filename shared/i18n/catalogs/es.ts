@@ -231,7 +231,7 @@
 "Присылать подборку в своей роли раз в неделю":["Enviarme una vez por semana las ofertas recomendadas para mi puesto"],\
 "Профиль, проверки навыков и история изменений":["Tu perfil, comprobaciones de competencias e historial de cambios"],\
 "Путь в профессию в «Карьере»":["Tu camino hacia la profesión, en «Carrera»"],\
-"Роли по вашему опыту":["Puestos acordes con tu experiencia"],\
+"Роли по вашему опыту":["Puestos según tu experiencia"],\
 "Роль поиска и соседние роли — в «Карьере»":["Tu puesto objetivo y puestos similares, en «Carrera»"],\
 "Рост в роли в «Карьере»":["Crecimiento en tu puesto, en «Carrera»"],\
 "С первого места на «Сегодня» уйдёт: {lead}":["Dejará de ser lo primero en Hoy: ",["lead"]],\
