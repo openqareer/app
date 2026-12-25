@@ -4709,7 +4709,7 @@
 "стало":["after"],\
 "Например: 440 000":["For example: 440,000"],\
 "Месяц":["Month"],\
-"По настоящее время":["Present"],\
+"сейчас":["present"],\
 "Фото в резюме":["Photo on resume"],\
 "JPEG или PNG, до 5 МБ":["JPEG or PNG, up to 5 MB"],\
 "Взять из LinkedIn":["Use LinkedIn photo"],\
@@ -4728,6 +4728,7 @@
 "Новая профессия":["New profession"],\
 "Ещё можно добавить:":["You can also add:"],\
 "Добавьте опыт":["Add your experience"],\
+"Изменить навыки":["Edit skills"],\
 "Стек: {stack}":["Stack: ",["stack"]],\
 "Файл резюме прочитан: как мы прочитали":["Your resume file has been read: see how we read it"],\
 "Сменить статус: {title}":["Change status: ",["title"]],\
@@ -4737,6 +4738,15 @@
 "Ещё {count, plural, one {# запись} few {# записи} many {# записей} other {# записи}}":[["count","plural",{"one":["#"," more entry"],"other":["#"," more entries"]}]],\
 "Править: {title}":["Edit: ",["title"]],\
 "Уровень: {level}":["Level: ",["level"]],\
+"Добавить проект":["Add project"],\
+"Новый проект":["New project"],\
+"Правка проекта":["Edit project"],\
+"Сохранить проект":["Save project"],\
+"Удалить проект":["Delete project"],\
+"Компания или заказчик":["Company or client"],\
+"Период проекта":["Project period"],\
+"Проект идёт сейчас":["Project is ongoing"],\
+"Что сделали":["What you did"],\
 " в «{employer}»":[" at ",["employer"]],\
 "question.answer":["Answer"],\
 "Вопросов о профиле сейчас нет":["No questions about your profile right now"],\
@@ -4821,7 +4831,6 @@
 "продвинутый":["advanced"],\
 "свободный":["fluent"],\
 "сегодня":["today"],\
-"сейчас":["present"],\
 "средний":["intermediate"],\
 "Окончание раньше начала":["The end date is before the start date"],\
 "Укажите учебное заведение":["Enter the school or university"],\
@@ -4846,6 +4855,8 @@
 "{names} и {last}":[["names"]," and ",["last"]],\
 "{teamSize, plural, one {# человек} few {# человека} many {# человек} other {# человека}}":[["teamSize","plural",{"one":["#"," person"],"other":["#"," people"]}]],\
 "Команда {team}":["Team of ",["team"]],\
+"Назовите проект":["Name the project"],\
+"Укажите ссылку, которая начинается с https://":["Enter a link that starts with https://"],\
 "Не удалось прочитать резюме.":["Couldn’t read the resume."],\
 "с {from}":["since ",["from"]],\
 "Не удалось взять фото из LinkedIn.":["Couldn’t get the photo from LinkedIn."],\
@@ -4855,6 +4866,9 @@
 "Не удалось убрать фото.":["Couldn’t remove the photo."],\
 "Фото обновлено":["Photo updated"],\
 "Фото убрано":["Photo removed"],\
+"Проект добавлен":["Project added"],\
+"Проект не сохранился.":["The project wasn’t saved."],\
+"Проект удалён":["Project deleted"],\
 "Не удалось вернуть правку.":["Couldn’t restore the edit."],\
 "Не удалось отменить правку.":["Couldn’t undo the edit."],\
 "{total, plural, one {# вакансия} few {# вакансии} many {# вакансий} other {# вакансии}} за месяц по этим ролям":[["total","plural",{"one":["#"," job"],"other":["#"," jobs"]}]," for these roles in the last month"],\
@@ -6784,7 +6798,6 @@
 "Сократила закрытие месяца с 10 до 6 рабочих дней":["Cut month-end close from 10 to 6 business days"],\
 "Степень и специальность":["Degree and field"],\
 "Учёба {number}":["Education ",["number"]],\
-"Что сделали":["What you did"],\
 "PDF и DOCX":["PDF and DOCX"],\
 "PDF и DOCX.":["PDF and DOCX."],\
 "В кабинете помощник задаст вопросы о ваших результатах, соберёт резюме и покажет вакансии, где оно подходит.":["In your account the assistant asks about your results, builds the resume and shows jobs that fit it."],\
@@ -7007,7 +7020,11 @@
 "Роль подбора можно сменить раз в месяц.":["You can change your target role once a month."],\
 "Роль подбора можно сменить с {when}.":["You can change your target role from ",["when"],"."],\
 "без срока":["no end date"],\
+"«{company}» ответила на отклик":[["company"]," replied to your application"],\
+"«{company}» приглашает на интервью":[["company"]," invites you to an interview"],\
 "Ваш ход: {title}":["Your turn: ",["title"]],\
+"Вопрос от «{company}»":["A question from ",["company"]],\
+"Вопрос по отклику «{role}»":["A question about your ",["role"]," application"],\
 "Из подборки: {title}":["From your matches: ",["title"]],\
 "Напоминание компании":["Reminder to the company"],\
 "Напомнить {name}":["Follow up with ",["name"]],\
@@ -7018,8 +7035,12 @@
 "Новая вакансия: {title}":["New job: ",["title"]],\
 "Одобрить пост «{title}»":["Approve the post ",["title"]],\
 "Одобрить пост {title}":["Approve the post ",["title"]],\
+"Ответ на отклик «{role}»":["Reply to your ",["role"]," application"],\
 "Отправить отклик в «{company}»":["Send your application to ",["company"]],\
 "Отправить отклик на «{role}»":["Send your application for ",["role"]],\
+"Приглашение на интервью: {role}":["Interview invitation: ",["role"]],\
+"Сообщение от «{company}»":["A message from ",["company"]],\
+"Сообщение по отклику «{role}»":["A message about your ",["role"]," application"],\
 "{places} и ещё {rest, plural, one {# страна} few {# страны} many {# стран} other {# страны}}":[["places"]," and ",["rest","plural",{"one":["#"," more country"],"other":["#"," more countries"]}]],\
 "{amounts} тыс.":[["amounts"],"K"],\
 "Работодатель открыл текст вакансии не всем соискателям — прочитайте его на площадке.":["The employer hasn’t made this job’s text visible to all candidates. Read it on the job site."],\

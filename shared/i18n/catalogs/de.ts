@@ -4709,7 +4709,7 @@
 "стало":["danach"],\
 "Например: 440 000":["Zum Beispiel: 440.000"],\
 "Месяц":["Monat"],\
-"По настоящее время":["Bis heute"],\
+"сейчас":["heute"],\
 "Фото в резюме":["Foto im Lebenslauf"],\
 "JPEG или PNG, до 5 МБ":["JPEG oder PNG, bis 5 MB"],\
 "Взять из LinkedIn":["LinkedIn-Foto verwenden"],\
@@ -4728,6 +4728,7 @@
 "Новая профессия":["Neuer Beruf"],\
 "Ещё можно добавить:":["Sie können auch hinzufügen:"],\
 "Добавьте опыт":["Fügen Sie Ihre Erfahrung hinzu"],\
+"Изменить навыки":["Kenntnisse bearbeiten"],\
 "Стек: {stack}":["Stack: ",["stack"]],\
 "Файл резюме прочитан: как мы прочитали":["Ihre Lebenslaufdatei wurde gelesen: so haben wir sie gelesen"],\
 "Сменить статус: {title}":["Status ändern: ",["title"]],\
@@ -4737,6 +4738,15 @@
 "Ещё {count, plural, one {# запись} few {# записи} many {# записей} other {# записи}}":[["count","plural",{"one":["#"," weiterer Eintrag"],"other":["#"," weitere Einträge"]}]],\
 "Править: {title}":["Bearbeiten: ",["title"]],\
 "Уровень: {level}":["Stufe: ",["level"]],\
+"Добавить проект":["Projekt hinzufügen"],\
+"Новый проект":["Neues Projekt"],\
+"Правка проекта":["Projekt bearbeiten"],\
+"Сохранить проект":["Projekt speichern"],\
+"Удалить проект":["Projekt löschen"],\
+"Компания или заказчик":["Unternehmen oder Auftraggeber"],\
+"Период проекта":["Projektzeitraum"],\
+"Проект идёт сейчас":["Projekt läuft noch"],\
+"Что сделали":["Was Sie getan haben"],\
 " в «{employer}»":[" bei ",["employer"]],\
 "question.answer":["Antworten"],\
 "Вопросов о профиле сейчас нет":["Im Moment keine Fragen zu Ihrem Profil"],\
@@ -4821,7 +4831,6 @@
 "продвинутый":["fortgeschritten"],\
 "свободный":["fließend"],\
 "сегодня":["heute"],\
-"сейчас":["heute"],\
 "средний":["mittel"],\
 "Окончание раньше начала":["Das Ende liegt vor dem Beginn"],\
 "Укажите учебное заведение":["Geben Sie die Schule oder Hochschule ein"],\
@@ -4846,6 +4855,8 @@
 "{names} и {last}":[["names"]," und ",["last"]],\
 "{teamSize, plural, one {# человек} few {# человека} many {# человек} other {# человека}}":[["teamSize","plural",{"one":["#"," Person"],"other":["#"," Personen"]}]],\
 "Команда {team}":["Team von ",["team"]],\
+"Назовите проект":["Geben Sie dem Projekt einen Namen"],\
+"Укажите ссылку, которая начинается с https://":["Geben Sie einen Link ein, der mit https:// beginnt"],\
 "Не удалось прочитать резюме.":["Der Lebenslauf konnte nicht gelesen werden."],\
 "с {from}":["seit ",["from"]],\
 "Не удалось взять фото из LinkedIn.":["Das Foto konnte nicht von LinkedIn übernommen werden."],\
@@ -4855,6 +4866,9 @@
 "Не удалось убрать фото.":["Das Foto konnte nicht entfernt werden."],\
 "Фото обновлено":["Foto aktualisiert"],\
 "Фото убрано":["Foto entfernt"],\
+"Проект добавлен":["Projekt hinzugefügt"],\
+"Проект не сохранился.":["Das Projekt wurde nicht gespeichert."],\
+"Проект удалён":["Projekt gelöscht"],\
 "Не удалось вернуть правку.":["Die Änderung konnte nicht wiederhergestellt werden."],\
 "Не удалось отменить правку.":["Die Änderung konnte nicht rückgängig gemacht werden."],\
 "{total, plural, one {# вакансия} few {# вакансии} many {# вакансий} other {# вакансии}} за месяц по этим ролям":[["total","plural",{"one":["#"," Stelle"],"other":["#"," Stellen"]}]," für diese Rollen im letzten Monat"],\
@@ -6784,7 +6798,6 @@
 "Сократила закрытие месяца с 10 до 6 рабочих дней":["Monatsabschluss von 10 auf 6 Arbeitstage verkürzt"],\
 "Степень и специальность":["Abschluss und Fachrichtung"],\
 "Учёба {number}":["Ausbildung ",["number"]],\
-"Что сделали":["Was Sie getan haben"],\
 "PDF и DOCX":["PDF und DOCX"],\
 "PDF и DOCX.":["PDF und DOCX."],\
 "В кабинете помощник задаст вопросы о ваших результатах, соберёт резюме и покажет вакансии, где оно подходит.":["Im Konto fragt der Assistent nach Ihren Erfolgen, erstellt den Lebenslauf und zeigt passende Stellen."],\
@@ -7007,7 +7020,11 @@
 "Роль подбора можно сменить раз в месяц.":["Die Zielrolle können Sie einmal im Monat ändern."],\
 "Роль подбора можно сменить с {when}.":["Die Zielrolle können Sie ab ",["when"]," ändern."],\
 "без срока":["unbefristet"],\
+"«{company}» ответила на отклик":[["company"]," hat auf Ihre Bewerbung geantwortet"],\
+"«{company}» приглашает на интервью":[["company"]," lädt zum Interview ein"],\
 "Ваш ход: {title}":["Sie sind dran: ",["title"]],\
+"Вопрос от «{company}»":["Eine Frage von ",["company"]],\
+"Вопрос по отклику «{role}»":["Eine Frage zur Bewerbung als ",["role"]],\
 "Из подборки: {title}":["Aus Ihren Treffern: ",["title"]],\
 "Напоминание компании":["Erinnerung an das Unternehmen"],\
 "Напомнить {name}":["Bei ",["name"]," nachfassen"],\
@@ -7018,8 +7035,12 @@
 "Новая вакансия: {title}":["Neue Stelle: ",["title"]],\
 "Одобрить пост «{title}»":["Beitrag ",["title"]," freigeben"],\
 "Одобрить пост {title}":["Beitrag ",["title"]," freigeben"],\
+"Ответ на отклик «{role}»":["Antwort auf die Bewerbung als ",["role"]],\
 "Отправить отклик в «{company}»":["Bewerbung bei ",["company"]," senden"],\
 "Отправить отклик на «{role}»":["Bewerbung auf ",["role"]," senden"],\
+"Приглашение на интервью: {role}":["Einladung zum Interview: ",["role"]],\
+"Сообщение от «{company}»":["Eine Nachricht von ",["company"]],\
+"Сообщение по отклику «{role}»":["Eine Nachricht zur Bewerbung als ",["role"]],\
 "{places} и ещё {rest, plural, one {# страна} few {# страны} many {# стран} other {# страны}}":[["places"]," und ",["rest","plural",{"one":["#"," weiteres Land"],"other":["#"," weitere Länder"]}]],\
 "{amounts} тыс.":[["amounts"]," Tsd."],\
 "Работодатель открыл текст вакансии не всем соискателям — прочитайте его на площадке.":["Der Arbeitgeber hat den Stellentext nicht für alle Bewerber freigegeben. Lesen Sie ihn auf dem Jobportal."],\
