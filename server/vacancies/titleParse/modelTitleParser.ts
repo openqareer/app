@@ -6,6 +6,7 @@ import { ontology } from '../../../shared/roleOntology';
 import { MIGRATION_35 } from '../../data/sqliteSchema';
 import type { BulkLlmClient } from '../../providers/bulkLlmClient';
 import { rulesParse } from './rulesParse';
+import { createPassCursor, type PassCursor } from '../../maintenance/passCursor';
 import { describeFailure, ensureLastFailureColumn } from './titleFreeze';
 import { notExcludedVacancyIdSql } from '../freehire/paidProcessingGate';
 
@@ -142,6 +143,10 @@ interface TitleModelStepOptions {
   readonly maxCallsPerRun?: number;
   /** Сколько неполная пачка (меньше 40) ждёт добора, мс. По умолчанию 30 минут. */
   readonly maxWaitMs?: number;
+  /** Сколько строк title_parse (по rowid) просматривает пополнение очереди за проход. */
+  readonly seedWindow?: number;
+  /** Сколько годных названий в очереди ещё выгодно сортировать, не идя по title_parse. */
+  readonly queueFirstLimit?: number;
   readonly log?: { warn(fields: Record<string, unknown>, message: string): void };
   readonly now?: () => number;
 }
@@ -158,7 +163,34 @@ interface PassTally {
   failedCall: boolean;
 }
 
-const SEED_EVERY_MS = 5 * 60_000;
+/**
+ * B901: на проде в title_parse 2,27 млн строк; окно в 10 тыс. читается за 80–100 мс, полный круг
+ * при проходе раз в 30 с — около двух часов.
+ */
+const SEED_WINDOW = 10_000;
+const SEED_LIMIT = 500;
+const SEED_CURSOR = 'title-model-seed';
+
+interface SeedRow {
+  readonly rowid: number;
+  readonly title_key: string;
+  readonly sample_title: string;
+}
+
+/** Прод 25.12: при 20 тыс. годных обход по приоритету берёт пачку за 3 мс, сортировка — 0,2–3,6 с. */
+const QUEUE_FIRST_LIMIT = 1_000;
+
+const FROM_QUEUE = `title_parse_model_queue q INDEXED BY title_parse_model_ready
+       CROSS JOIN title_parse p ON p.title_key = q.title_key`;
+const BY_PRIORITY = `title_parse p INDEXED BY title_parse_queue
+       CROSS JOIN title_parse_model_queue q ON q.title_key = p.title_key`;
+
+function isRowid(value: unknown): value is number {
+  return Number.isSafeInteger(value) && (value as number) >= 0;
+}
+
+const READY_INDEX = `CREATE INDEX IF NOT EXISTS title_parse_model_ready
+  ON title_parse_model_queue(title_key) WHERE eligible = 1 AND frozen = 0`;
 
 export class TitleModelStep {
   private readonly dailyCalls: number;
@@ -175,11 +207,10 @@ export class TitleModelStep {
    * неполная пачка ждёт ещё `maxWaitMs`; название при этом не теряется — оно в очереди в SQLite.
    */
   private partialSince: number | null = null;
-  /** B901: когда очередь пополнялась в последний раз и хватило ли для этого всей порции. */
-  private seededAt = Number.NEGATIVE_INFINITY;
-  private seedFilled = false;
-  /** Прочитанная порция: очередь меняют только пополнение и отправка, между ними её не перечитывают. */
-  private batchRead: TitleModelInput[] | null = null;
+  private readonly seedWindow: number;
+  private readonly queueFirstLimit: number;
+  /** B901: докуда пополнение прошло title_parse; переживает перезапуск, в конце начинает заново. */
+  private readonly seedCursor: PassCursor<number>;
 
   constructor(
     private readonly database: DatabaseSync,
@@ -192,8 +223,16 @@ export class TitleModelStep {
     this.maxCallsPerRun = options.maxCallsPerRun ?? Number.POSITIVE_INFINITY;
     this.maxWaitMs = options.maxWaitMs ?? DEFAULT_PARTIAL_BATCH_WAIT_MS;
     this.log = options.log;
+    this.seedWindow = options.seedWindow ?? SEED_WINDOW;
+    this.queueFirstLimit = options.queueFirstLimit ?? QUEUE_FIRST_LIMIT;
     this.database.exec(MIGRATION_35);
     ensureLastFailureColumn(this.database);
+    this.database.exec(READY_INDEX);
+    this.seedCursor = createPassCursor(database, {
+      name: SEED_CURSOR,
+      version: '1',
+      accepts: isRowid,
+    });
   }
 
   async run(): Promise<TitleModelStepReport> {
@@ -208,17 +247,14 @@ export class TitleModelStep {
       failedCall: false,
     };
     if (startedAt < this.pausedUntil) return this.report(tally, startedAt, 0);
-    if (this.seedDue(startedAt)) {
-      this.seedQueue(500, startedAt);
-      this.batchRead = null;
-    }
+    this.seedQueue();
     const daily = this.dailyState();
     while (
       tally.batches < this.maxBatches &&
       daily.calls + tally.batches < this.dailyCalls &&
       this.callsRun < this.maxCallsPerRun
     ) {
-      const items = (this.batchRead ??= this.nextBatch());
+      const items = this.nextBatch();
       if (!this.shouldSend(items, tally)) break;
       await this.sendBatch(items, tally);
       if (tally.failedCall) break;
@@ -243,7 +279,6 @@ export class TitleModelStep {
 
   private async sendBatch(items: readonly TitleModelInput[], tally: PassTally): Promise<void> {
     const partial = items.length < MAX_BATCH;
-    this.batchRead = null;
     const outcome = await this.tryParse(items);
     tally.batches += 1;
     tally.titles += items.length;
@@ -275,44 +310,76 @@ export class TitleModelStep {
   }
 
   /**
-   * B901: на проде за час 109 запусков по ~1 с чтения, и в 100 % из них 0 пачек: один и тот же отбор
-   * по очереди шёл каждые 30 с. Пополнение — раз в пять минут, если прошлое не набрало полную порцию.
+   * Новые названия разбор правил ставит в очередь сам; здесь подбираются пропущенные. Отбор по
+   * всей таблице держал цикл по 2–3 с (прод 25.12), поэтому каждый проход берёт окно по rowid.
    */
-  private seedDue(now: number): boolean {
-    return this.seedFilled || now - this.seededAt >= SEED_EVERY_MS;
+  private seedQueue(): void {
+    const { last } = this.database.prepare('SELECT max(rowid) AS last FROM title_parse').get() as {
+      last: number | null;
+    };
+    if (last === null) return;
+    const saved = this.seedCursor.load() ?? 0;
+    // rowid не вечный номер (VACUUM, удаление хвоста): отметка дальше конца — круг заново.
+    const from = saved >= last ? 0 : saved;
+    const rows = this.unqueuedRulesTitles(from, from + this.seedWindow);
+    const full = rows.length >= SEED_LIMIT;
+    this.enqueue(rows, full ? rows[rows.length - 1]!.rowid : from + this.seedWindow);
   }
 
-  private seedQueue(limit: number, now: number): void {
-    const rows = this.database
+  private unqueuedRulesTitles(from: number, upTo: number): readonly SeedRow[] {
+    return this.database
       .prepare(
-        `SELECT p.title_key, p.sample_title FROM title_parse p INDEXED BY title_parse_queue
-       WHERE p.parsed_by = 'rules' AND NOT EXISTS (
+        `SELECT p.rowid, p.title_key, p.sample_title FROM title_parse p
+       WHERE p.rowid > ? AND p.rowid <= ? AND p.parsed_by = 'rules' AND NOT EXISTS (
          SELECT 1 FROM title_parse_model_queue q WHERE q.title_key = p.title_key
        ) AND EXISTS (
          SELECT 1 FROM vacancy_semantic s WHERE s.title_key = p.title_key
            AND ${notExcludedVacancyIdSql('s.id')}
-       ) ORDER BY p.priority DESC, p.title_key LIMIT ?`,
+       ) ORDER BY p.rowid LIMIT ${SEED_LIMIT}`,
       )
-      .all(limit) as { title_key: string; sample_title: string }[];
+      .all(from, upTo) as unknown as SeedRow[];
+  }
+
+  private enqueue(rows: readonly SeedRow[], passedTo: number): void {
     const insert = this.database.prepare(
       'INSERT OR IGNORE INTO title_parse_model_queue (title_key, eligible, failures, frozen) VALUES (?, ?, 0, 0)',
     );
-    for (const row of rows)
-      insert.run(row.title_key, uncertain(rulesParse(row.sample_title)) ? 1 : 0);
-    this.seededAt = now;
-    this.seedFilled = rows.length >= limit;
+    this.database.exec('BEGIN');
+    try {
+      for (const row of rows)
+        insert.run(row.title_key, uncertain(rulesParse(row.sample_title)) ? 1 : 0);
+      this.seedCursor.save(passedTo);
+      this.database.exec('COMMIT');
+    } catch (error) {
+      this.database.exec('ROLLBACK');
+      throw error;
+    }
   }
 
+  /**
+   * Обычно годных единицы, а названий с разбором правил 302 тыс.: пачка берётся от очереди. После
+   * разморозки годных тысячи, и тогда первые 40 ближе по индексу приоритета. Список один и тот же.
+   */
   private nextBatch(): TitleModelInput[] {
+    const source = this.readyCount() > this.queueFirstLimit ? BY_PRIORITY : FROM_QUEUE;
     return this.database
       .prepare(
         `SELECT p.title_key AS titleKey, p.sample_title AS sampleTitle
-       FROM title_parse p INDEXED BY title_parse_queue
-       JOIN title_parse_model_queue q ON q.title_key = p.title_key
-       WHERE p.parsed_by = 'rules' AND q.eligible = 1 AND q.frozen = 0
+       FROM ${source}
+       WHERE q.eligible = 1 AND q.frozen = 0 AND p.parsed_by = 'rules'
        ORDER BY p.priority DESC, p.title_key LIMIT 40`,
       )
       .all() as unknown as TitleModelInput[];
+  }
+
+  private readyCount(): number {
+    const { ready } = this.database
+      .prepare(
+        `SELECT count(*) AS ready FROM (SELECT 1 FROM title_parse_model_queue
+       INDEXED BY title_parse_model_ready WHERE eligible = 1 AND frozen = 0 LIMIT ?)`,
+      )
+      .get(this.queueFirstLimit + 1) as { ready: number };
+    return ready;
   }
 
   /** Сбой вызова или пустой ответ на весь батч — не отказ модели: счётчики названий не трогаем. */

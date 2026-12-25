@@ -117,3 +117,18 @@ export function deleteInvitationRows(database: DatabaseSync, candidateId: string
     .prepare('DELETE FROM candidate_notification_invitation_preferences WHERE candidate_id = ?')
     .run(candidateId);
 }
+
+/** B967: каналы, включённые хотя бы для одного события, «Приглашения» тоже. */
+export function anyEnabledChannels(
+  database: DatabaseSync,
+  candidateId: string,
+  preferences: readonly InvitationChannels[],
+): InvitationChannels {
+  const invitation = readInvitationPreference(database, candidateId);
+  const all = invitation ? [...preferences, invitation] : preferences;
+  return {
+    app: true,
+    email: all.some((item) => item.email),
+    telegram: all.some((item) => item.telegram),
+  };
+}

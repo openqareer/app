@@ -19,6 +19,12 @@ describe('pickWave (B622)', () => {
     expect(wave.filter((x) => x.tier === 1)).toHaveLength(2);
     expect(wave.filter((x) => x.tier === 3)).toHaveLength(10);
   });
+
+  it('takes nobody when the seats are already gone', () => {
+    for (const limit of [0, -5]) {
+      expect(pickWave([...items(1, 300), ...items(3, 20)], limit, (x) => x.tier)).toEqual([]);
+    }
+  });
 });
 
 describe('B628 — company lane', () => {

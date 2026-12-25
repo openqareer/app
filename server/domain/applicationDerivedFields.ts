@@ -25,6 +25,8 @@ export interface ApplicationInterviewSummary {
 }
 
 export interface ApplicationView extends StoredApplication, ApplicationDerivedFields {
+  /** B942: в переписке есть слово компании, отклик не «без ответа». */
+  readonly companyWrote?: boolean;
   /** B798: «Сохранена» звездой кандидата; черновик отклика в той же стадии — нет. */
   readonly starred?: boolean;
   /** B942: the candidate themself once saved this vacancy, whatever stage it is in now. */
@@ -148,10 +150,7 @@ function lastContactAt(
   events: readonly StoredApplicationEvent[],
 ): string {
   const candidates = events
-    .filter(
-      (event) =>
-        event.kind === 'follow_up_sent' || isContactStage(event),
-    )
+    .filter((event) => event.kind === 'follow_up_sent' || isContactStage(event))
     .map((event) => event.occurredAt);
   return candidates.length > 0
     ? candidates.reduce((latest, current) => (current > latest ? current : latest))

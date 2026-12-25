@@ -13,19 +13,22 @@ type Approved = Parameters<typeof useShownResume>[1];
 
 const roots: Array<ReturnType<typeof createRoot>> = [];
 
-async function mount(first: Approved) {
+type Read = Parameters<typeof useShownResume>[3];
+
+async function mount(first: Approved, firstRead?: Read) {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const result: { current: ShownResume } = { current: null as never };
   const gates: string[] = [];
-  function Harness({ value }: { readonly value: Approved }) {
-    result.current = useShownResume('c', value);
+  function Harness({ value, read }: { readonly value: Approved; readonly read?: Read }) {
+    result.current = useShownResume('c', value, undefined, read);
     gates.push(result.current.gate);
     return null;
   }
   const root = createRoot(document.createElement('div'));
   roots.push(root);
-  const render = (value: Approved) => act(async () => root.render(<Harness value={value} />));
-  await render(first);
+  const render = (value: Approved, read?: Read) =>
+    act(async () => root.render(<Harness value={value} {...(read ? { read } : {})} />));
+  await render(first, firstRead);
   return { result, gates, render };
 }
 
@@ -120,6 +123,29 @@ describe('показанная версия резюме (B785)', () => {
     const { result } = await mount(value);
     expect(result.current.gate).toBe('open');
     expect(result.current.shown?.versionId).toBe('v1');
+  });
+
+  it.each([
+    ['разошлось с профилем до открытия: второй раз не спрашиваем', true, true, 0],
+    ['профиль поправили в другой вкладке после чтения одобрения', false, true, 1],
+    ['резюме пересобралось само', false, false, 1],
+  ])('%s: сборка одна, новая версия ждёт одобрения', async (_name, before, now, asked) => {
+    const built = prepare('v2');
+    const letter = (outdated: boolean) =>
+      ({ ...approved('v1')!, ...(outdated ? { resumeOutdated: true } : {}) }) as never;
+    const read = vi
+      .spyOn(letterApi, 'readStoredLetter')
+      .mockResolvedValue({ approval: letter(now) });
+    const { result, render } = await mount(null, { pending: true, stored: null });
+    expect(result.current.gate).toBe('checking');
+    expect(built).not.toHaveBeenCalled();
+    await render(approved('v1'), { pending: false, stored: letter(before) });
+    expect(result.current.gate).toBe('changed');
+    expect(result.current.attached?.versionId).toBe('v1');
+    expect(result.current.shown?.versionId).toBe('v2');
+    expect(result.current.outdated).toBe(now);
+    expect(built).toHaveBeenCalledTimes(1);
+    expect(read).toHaveBeenCalledTimes(asked);
   });
 
   const unbuilt = () =>
