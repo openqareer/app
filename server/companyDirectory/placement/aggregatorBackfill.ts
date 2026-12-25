@@ -221,7 +221,7 @@ export class AggregatorCompanyBackfill {
       nowMs,
     );
     if (!auto) return null;
-    this.linkage.remember(row.company!, auto.companyKey);
+    if (!auto.keptLink) this.linkage.remember(row.company!, auto.companyKey);
     return auto;
   }
 
