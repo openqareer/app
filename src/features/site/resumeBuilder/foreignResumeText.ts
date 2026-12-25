@@ -12,7 +12,7 @@ import {
   readsSurely,
   readsWithCompanies,
 } from './foreignSections';
-import { monthYear } from './monthYear';
+import { monthYear } from '../../../../shared/resumeBuilder/monthYear';
 import { markOwnLayout } from './ownFileLayout';
 
 const HEADINGS: ReadonlyArray<readonly [string, readonly string[]]> = [
