@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { VacancyFitView } from '../../shared/vacancyFit';
-import { sheetFromDocument } from '../../src/features/b640/apply/model/resumeSheet';
+import { sheetFromDocument } from '../../shared/resumeBuilder/documentSheet';
 import { renderResumePdf } from '../resumeBuilder/resumePdf';
 import { relevanceOf, relevanceScore } from './resumeRelevance';
 import { fitVacancyResume } from './resumeSheetVolume';

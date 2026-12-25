@@ -477,7 +477,7 @@ describe('отклик на hh.ru: уходит резюме hh.ru', () => {
   it('своё резюме не собирается, правок нет, к письму ничего не приложено', async () => {
     const { approve, call, prepareResume, resumeDocuments, versions } = await setup('Head of Platform', { vacancy });
     expect((await prepareResume()).json().data).toMatchObject({ ready: false, versionId: null });
-    expect((await call('GET', '/api/v1/candidate/vacancies/cluster-99/resume-edits')).json().data).toEqual({ edits: [], lang: null });
+    expect((await call('GET', '/api/v1/candidate/vacancies/cluster-99/resume-edits')).json().data).toEqual({ edits: [], lang: null, template: 'strict' });
     const response = await approve();
     expect(response.statusCode).toBe(200);
     expect(response.json().data.resume).toBeNull();

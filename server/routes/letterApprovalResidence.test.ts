@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import * as wasm from '@firecrawl/pdf-inspector-wasm/pdf_inspector_wasm.js';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { sheetFromDocument } from '../../src/features/b640/apply/model/resumeSheet';
+import { sheetFromDocument } from '../../shared/resumeBuilder/documentSheet';
 import { sampleBuilderResume } from '../../shared/resumeBuilder/samples';
 import { renderResumePdf } from '../resumeBuilder/resumePdf';
 import { documentForVacancy } from './generalResume';

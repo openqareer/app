@@ -37,7 +37,7 @@ describe('B922: задание LinkedIn', () => {
   it('отправляет контакты и резюме; опыт, зарплата, виза и прежние ответы не уходят', async () => {
     const from = sources();
     expect(await sendLinkedinTask(TASK, maySend, from)).toEqual({ outcome: 'sent' });
-    expect(from.resume).toHaveBeenCalledWith('cluster-1', RESUME);
+    expect(from.resume).toHaveBeenCalledWith(RESUME);
     expect(from.send).toHaveBeenCalledWith({
       jobId: '42',
       payload: {

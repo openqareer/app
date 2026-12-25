@@ -108,11 +108,11 @@ export interface EasyApplyResumeSource {
 }
 
 /** Одобренное резюме файлом; `lost` — не прочиталось, и отклик без него не идёт. */
-async function approvedFile({ vacancyId, approved }: EasyApplyResumeSource) {
+async function approvedFile({ approved }: EasyApplyResumeSource) {
   if (!approved) return null;
   try {
     const { fullName } = await loadAtsFacts();
-    return await loadAtsResume(vacancyId, approved, fullName ?? '');
+    return await loadAtsResume(approved, fullName ?? '');
   } catch {
     return 'lost';
   }
