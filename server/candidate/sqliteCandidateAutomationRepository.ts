@@ -565,6 +565,18 @@ export class SqliteCandidateAutomationRepository {
     return rows.map((row) => this.queueFromRow(row));
   }
 
+  /** B963: письмо автоотклика, ушедшее с этим откликом; `null` — очередь его не отправляла. */
+  sentLetterText(candidateId: string, applicationId: string): string | null {
+    const rows = this.database.prepare(`SELECT * FROM candidate_auto_apply_queue
+      WHERE candidate_id = ? AND application_id = ? AND status IN ('sent', 'attempted') ORDER BY updated_at DESC`)
+      .all(candidateId, applicationId) as unknown as QueueRow[];
+    for (const row of rows) {
+      const text = this.queueFromRow(row).payload.letterText;
+      if (text.trim()) return text;
+    }
+    return null;
+  }
+
   /** B738 · 8: вся очередь кандидата для выгрузки, без предела страницы `listQueue`. */
   exportQueue(candidateId: string): CandidateAutomationQueueItem[] {
     const rows = this.database.prepare('SELECT * FROM candidate_auto_apply_queue WHERE candidate_id = ? ORDER BY created_at, id')
@@ -597,7 +609,7 @@ export class SqliteCandidateAutomationRepository {
       const payload = status === 'approved'
         ? { ...current.payload, approvalType, approvedAt: now, approvalExpired: undefined, awaitsResume: undefined }
         : status === 'removed' || status === 'sent' || status === 'attempted' || status === 'failed'
-          ? scrubQueuePayload(current.payload)
+          ? scrubQueuePayload(current.payload, status)
           : current.payload;
       const result = this.database.prepare(`UPDATE candidate_auto_apply_queue
         SET status = ?, application_id = ?, payload_cipher = ?, updated_at = ?
@@ -643,7 +655,7 @@ export class SqliteCandidateAutomationRepository {
         (current.status === 'attempted' && input.action !== 'attempted') ||
         (current.status === 'failed' && input.action === 'sent');
       if (current.status === 'approved' || current.status === 'pending_approval' || confirmed) {
-        const payload = scrubQueuePayload(current.payload);
+        const payload = scrubQueuePayload(current.payload, input.action);
         this.database.prepare(`UPDATE candidate_auto_apply_queue SET status = ?,
           payload_cipher = ?, updated_at = ? WHERE candidate_id = ? AND id = ? AND status = ?`)
           .run(input.action, this.encryptQueuePayload(input.candidateId, current.id, payload), input.occurredAt,
@@ -788,8 +800,10 @@ function consentFromRow(row: ConsentRow): CandidateAutomationConsent {
   return { id: row.id, key: row.consent_key, version: row.text_version, text: row.consent_text, acceptedAt: row.accepted_at, revokedAt: row.revoked_at };
 }
 
-function scrubQueuePayload(payload: CandidateAutomationQueuePayload): CandidateAutomationQueuePayload {
-  return { ...payload, targetUrl: '', letterText: '', materials: [] };
+/** Убранный из очереди отклик письмо не хранит; отправленный хранит: кандидат видит, что ушло (B963). */
+function scrubQueuePayload(payload: CandidateAutomationQueuePayload, status: string): CandidateAutomationQueuePayload {
+  const letterText = status === 'removed' ? '' : payload.letterText;
+  return { ...payload, targetUrl: '', letterText, materials: [] };
 }
 
 function rulesAad(candidateId: string): string { return `candidate-auto-apply:${candidateId}:rules`; }

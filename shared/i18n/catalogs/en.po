@@ -20076,6 +20076,18 @@ msgid "Считаем отклики: {sent} отправлено, {rejected} с
 msgstr "Applications counted: {sent} sent, {rejected} rejected"
 
 #. js-lingui-explicit-id
+msgid "Не получилось открыть резюме."
+msgstr "Couldn't open the résumé."
+
+#. js-lingui-explicit-id
+msgid "Отправлено:"
+msgstr "Sent:"
+
+#. js-lingui-explicit-id
+msgid "резюме"
+msgstr "résumé"
+
+#. js-lingui-explicit-id
 msgid "По дате отклика"
 msgstr "By application date"
 

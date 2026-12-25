@@ -5016,6 +5016,9 @@
 "Ответ не сохранился. Повторите.":["Your answer wasn’t saved. Try again."],\
 "Спасибо, ответ записан":["Thanks, your answer is saved"],\
 "Считаем отклики: {sent} отправлено, {rejected} с отказом":["Applications counted: ",["sent"]," sent, ",["rejected"]," rejected"],\
+"Не получилось открыть резюме.":["Couldn\'t open the résumé."],\
+"Отправлено:":["Sent:"],\
+"резюме":["résumé"],\
 "По дате отклика":["By application date"],\
 "По компании":["By company"],\
 "По сроку действия":["By due date"],\

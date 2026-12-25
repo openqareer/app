@@ -5016,6 +5016,9 @@
 "Ответ не сохранился. Повторите.":["Votre réponse n’a pas été enregistrée. Réessayez."],\
 "Спасибо, ответ записан":["Merci, votre réponse est enregistrée"],\
 "Считаем отклики: {sent} отправлено, {rejected} с отказом":["Candidatures comptées : ",["sent"]," envoyées, ",["rejected"]," refusées"],\
+"Не получилось открыть резюме.":["Impossible d’ouvrir le CV."],\
+"Отправлено:":["Envoyé :"],\
+"резюме":["CV"],\
 "По дате отклика":["Par date de candidature"],\
 "По компании":["Par entreprise"],\
 "По сроку действия":["Par échéance"],\

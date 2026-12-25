@@ -69,6 +69,17 @@ describe('B811: решения человека в новом чтении фа�
     expect(result.entries).toHaveLength(1);
   });
 
+  it.each([
+    ['30+ проектов', '30 проектов'],
+    ['CompTIA A+', 'CompTIA A'],
+  ])('B960: «%s» и «%s» из нового чтения — одна запись', (before, after) => {
+    const result = applyHumanDecisions(
+      { entries: [entry('new-edu', after)], draft: draftOf('new-edu') },
+      context({ facts: { 'old-edu': known(before, 'confirmed') } }),
+    );
+    expect(result.draft.education).toHaveLength(1);
+  });
+
   it('подтверждённое, которого уточнение не назвало, остаётся; у обычной загрузки файла его нет', () => {
     const plan = {
       entries: [entry('new-other', 'Другой университет, 1999')],

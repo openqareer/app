@@ -13,6 +13,7 @@ import {
   saysLevelCode,
   saysPhrase,
   saysRange,
+  saysSkill,
   saysWords,
   sharedStems,
   sourceText,
@@ -336,7 +337,7 @@ function mergeLanguages(
 
 function mergeSkills(source: SourceText, model: readonly string[], rules: readonly string[]): string[] {
   const seen = new Set<string>();
-  return [...model.filter((skill) => saysPhrase(source, skill)), ...rules].filter((skill) => {
+  return [...model.filter((skill) => saysSkill(source, skill)), ...rules].filter((skill) => {
     const key = skill.trim().toLowerCase();
     if (key === '' || seen.has(key)) return false;
     seen.add(key);

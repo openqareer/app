@@ -5016,6 +5016,9 @@
 "Ответ не сохранился. Повторите.":["Ihre Antwort wurde nicht gespeichert. Versuchen Sie es erneut."],\
 "Спасибо, ответ записан":["Danke, Ihre Antwort ist gespeichert"],\
 "Считаем отклики: {sent} отправлено, {rejected} с отказом":["Gezählte Bewerbungen: ",["sent"]," gesendet, ",["rejected"]," mit Absage"],\
+"Не получилось открыть резюме.":["Der Lebenslauf konnte nicht geöffnet werden."],\
+"Отправлено:":["Gesendet:"],\
+"резюме":["Lebenslauf"],\
 "По дате отклика":["Nach Bewerbungsdatum"],\
 "По компании":["Nach Unternehmen"],\
 "По сроку действия":["Nach Frist"],\
