@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { asksToWait, createDetailFetch } from '../detailFetch';
 import { createHttpLinkProbe, judgeLinkOutcome } from '../linkLivenessProbe';
+import { fetchPaycomBoard } from '../paycomBoardFetch';
 import { isPaycomRefusal } from './paycomRefusal';
 
 const REFUSAL = `<html><head><title>An Error has Occurred</title></head><body>
@@ -35,6 +36,13 @@ describe('отказ Paycom по месту запроса (B911)', () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it('чтение списка доски падает отказом, а не выглядит пустой доской', async () => {
+    const fetchImpl = answer(REFUSAL) as unknown as typeof fetch;
+    await expect(fetchPaycomBoard('abc', fetchImpl)).rejects.toThrow(
+      'vacancy_source_unreachable: 403',
+    );
   });
 
   it.each([
