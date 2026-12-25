@@ -6,7 +6,7 @@ import { applySqliteBusyTimeout } from '../data/sqliteBusyTimeout';
  * Полоса прерывает чтение через десять минут, и прочитанное пропадает: постраничный список
  * останавливается раньше, отдаёт прочитанное и в следующий раз идёт с того же места.
  */
-const MAX_READ_MS = 6 * 60_000;
+export const MAX_READ_MS = 6 * 60_000;
 const MAX_PAGES_PER_READ = 200;
 const UNFINISHED_READS_TO_REPORT = 3;
 /** Пишется из главного потока: ждать занятую базу дольше — значит остановить весь цикл. */
@@ -84,6 +84,8 @@ export interface ReadingPage {
   readonly rows: readonly unknown[];
   /** Сколько записей в списке по счёту площадки. */
   readonly total?: number;
+  /** Площадка сама сказала, что страница последняя. */
+  readonly last?: boolean;
 }
 
 export interface ResumableRead {
@@ -93,6 +95,8 @@ export interface ResumableRead {
   /** Чем записи различаются: о полноте судят по разным записям, а не по числу строк. */
   readonly idOf: (row: unknown) => unknown;
   readonly now?: () => number;
+  /** Доля срока на список, когда дальше читаются карточки. */
+  readonly maxMs?: number;
 }
 
 interface Walk {
@@ -106,7 +110,7 @@ interface Walk {
 
 async function walk(input: ResumableRead, from: number): Promise<Walk> {
   const now = input.now ?? Date.now;
-  const deadline = now() + MAX_READ_MS;
+  const deadline = now() + (input.maxMs ?? MAX_READ_MS);
   const rows: unknown[] = [];
   for (let page = from; ; page += 1) {
     const pages = page - from;
@@ -122,10 +126,26 @@ async function walk(input: ResumableRead, from: number): Promise<Walk> {
     }
     rows.push(...result.rows);
     const covered = page * input.pageSize + result.rows.length;
-    if (result.rows.length === 0 || (result.total !== undefined && covered >= result.total)) {
+    if (
+      result.last ||
+      result.rows.length === 0 ||
+      (result.total !== undefined && covered >= result.total)
+    ) {
       return { rows, pages: pages + 1, total: result.total };
     }
   }
+}
+
+function report(sourceId: string, unfinished: number, fields: Record<string, number>): void {
+  if (unfinished < UNFINISHED_READS_TO_REPORT) return;
+  console.warn(
+    JSON.stringify({
+      msg: 'source-read-unfinished',
+      sourceId,
+      reads: unfinished,
+      ...fields,
+    }),
+  );
 }
 
 /** Сбой хранилища места не роняет чтение: улов отдаётся как неполный. */
@@ -151,17 +171,7 @@ function remember(sourceId: string, saved: Position | undefined, read: Walk): bo
   }
   const position = { page: read.stoppedAt, unfinished: (saved?.unfinished ?? 0) + 1 };
   if (!guarded(sourceId, () => store.save(sourceId, position)).ok) return false;
-  if (position.unfinished >= UNFINISHED_READS_TO_REPORT) {
-    console.warn(
-      JSON.stringify({
-        msg: 'source-read-unfinished',
-        sourceId,
-        reads: position.unfinished,
-        pages: read.pages,
-        position: position.page,
-      }),
-    );
-  }
+  report(sourceId, position.unfinished, { pages: read.pages, position: position.page });
   return true;
 }
 
@@ -196,4 +206,19 @@ export async function readResumablePages(
     rows: read.rows,
     partial: !kept || from > 0 || read.stoppedAt !== undefined || short,
   };
+}
+
+/**
+ * Карточки, не открытые в срок: следующее чтение их возьмёт (уже прочитанные с текстом не
+ * открываются). Считает, сколько чтений подряд что-то оставалось; `false` — счёт не записан.
+ */
+export function noteUnreadCards(sourceId: string, unread: number): boolean {
+  const key = `${sourceId}#cards`;
+  const loaded = guarded(sourceId, () => store.load(key));
+  if (!loaded.ok) return false;
+  if (unread === 0) return !loaded.value || guarded(sourceId, () => store.clear(key)).ok;
+  const unfinished = (loaded.value?.unfinished ?? 0) + 1;
+  if (!guarded(sourceId, () => store.save(key, { page: 0, unfinished })).ok) return false;
+  report(sourceId, unfinished, { unread });
+  return true;
 }
