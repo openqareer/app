@@ -97,6 +97,7 @@ if ! switch_upstream "$back_port"; then
   fail "proxy switch to port $back_port failed; current release still serving"
 fi
 retire_slot "$back_port" "$live_port"
+return_workers_to "$previous_target"
 
 if maintenance_installed &&
   { ! sudo -n /usr/bin/systemctl restart "$MAINTENANCE_SERVICE" ||

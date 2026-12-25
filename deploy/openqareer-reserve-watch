@@ -107,6 +107,7 @@ reserve_target="${reserve_target#../}"
 failed_target="$(readlink current 2>/dev/null || true)"
 atomic_link "$reserve_target" current
 [[ -z "$failed_target" ]] || atomic_link "$failed_target" previous
+return_workers_to "$reserve_target"
 stop_slot "$new_port"
 sudo -n /usr/bin/systemctl disable "$new_unit" >/dev/null 2>&1 || true
 sudo -n /usr/bin/systemctl enable "$(slot_service "$old_port")" ||

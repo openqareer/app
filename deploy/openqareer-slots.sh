@@ -178,6 +178,15 @@ switch_upstream() {
   sudo -n "$UPSTREAM_HELPER" "$@"
 }
 
+# B759: воркеры стартуют по своим ссылкам, а не по current. Без этого откат перезапустил бы их на
+# новом коде. Ссылок нет до первого выката после B759. atomic_link определяет вызывающий скрипт.
+return_workers_to() {
+  local link_name
+  for link_name in maintenance mechanics; do
+    if [[ -L "$link_name" ]]; then atomic_link "$1" "$link_name"; fi
+  done
+}
+
 reserve_service() {
   printf 'openqareer-reserve@%s.service' "$1"
 }

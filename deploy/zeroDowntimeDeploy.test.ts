@@ -280,6 +280,23 @@ describe('openqareer-rollback: возврат без простоя (B705)', () 
     expect(isActive(host, 'openqareer-static@3210.service')).toBe(true);
   });
 
+  it('обслуживание и воркер соответствия возвращаются на прежний релиз вместе с сайтом', () => {
+    const host = makeHost();
+    serving(host, SHA_B, '3211');
+    addRelease(host, SHA_A);
+    symlinkSync(`releases/${SHA_A}`, join(host.root, 'previous'));
+    workersOnLinks(host, SHA_B);
+
+    const result = run(host, 'openqareer-rollback');
+
+    expect(result.stderr).toBe('');
+    expect(link(host, 'maintenance')).toBe(`releases/${SHA_A}`);
+    expect(link(host, 'mechanics')).toBe(`releases/${SHA_A}`);
+    const units = read(join(host.state, 'units.log'));
+    expect(units).toContain(`restart ${MAINTENANCE}`);
+    expect(units).toContain(`restart ${MECHANICS}`);
+  });
+
   it('прежний релиз не отвечает /health — трафик остаётся на текущем', () => {
     const host = makeHost();
     serving(host, SHA_B, '3211');
@@ -443,6 +460,7 @@ describe('openqareer-reserve-watch: тёплый резерв 10 минут (B70
   it('новый экземпляр упал — Caddy на резерв, current откатан, причина в журнале', () => {
     const host = makeHost();
     inReserveWindow(host);
+    workersOnLinks(host, SHA_C);
     rmSync(join(host.state, 'active', 'openqareer-static@3210.service'));
     host.env.OPENQAREER_RESERVE_SECONDS = '5';
     // Exit code of the stopped unit is irrelevant: the watcher only needs it gone.
@@ -452,6 +470,8 @@ describe('openqareer-reserve-watch: тёплый резерв 10 минут (B70
     expect(read(host.snippet)).toBe('to 127.0.0.1:3211\n');
     expect(link(host, 'current')).toBe(`releases/${SHA_B}`);
     expect(link(host, 'previous')).toBe(`releases/${SHA_C}`);
+    expect(link(host, 'maintenance')).toBe(`releases/${SHA_B}`);
+    expect(link(host, 'mechanics')).toBe(`releases/${SHA_B}`);
     expect(isActive(host, 'openqareer-static@3211.service')).toBe(true);
     expect(read(join(host.state, 'units.log'))).toContain('restart openqareer-maintenance.service');
   });
