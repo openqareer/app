@@ -308,17 +308,22 @@ const measuringFonts = new Map<
   { readonly fonts: WithFonts['_fontFamilies']; readonly left: number }
 >();
 
+/** Fonts belong to an empty document, so no resume stays in memory with them. */
+function readMeasuringFonts(family: ResumeFontFamily): WithFonts['_fontFamilies'] {
+  const empty = new PDFDocument({ font: null as unknown as string });
+  useFonts(empty, family);
+  return (empty as unknown as WithFonts)._fontFamilies;
+}
+
 /** Reading a font costs more than the whole layout, so measurements share it. */
 function useMeasuringFonts(doc: Doc, { family }: TemplateStyle): void {
   const known = measuringFonts.get(family);
-  if (!known || known.left === 0) {
-    useFonts(doc, family);
-    const { _fontFamilies: fonts } = doc as unknown as WithFonts;
-    measuringFonts.set(family, { fonts, left: MEASUREMENTS_PER_FONTS });
-    return;
-  }
-  (doc as unknown as WithFonts)._fontFamilies = known.fonts;
-  measuringFonts.set(family, { ...known, left: known.left - 1 });
+  const { fonts, left } =
+    known && known.left > 0
+      ? known
+      : { fonts: readMeasuringFonts(family), left: MEASUREMENTS_PER_FONTS };
+  (doc as unknown as WithFonts)._fontFamilies = fonts;
+  measuringFonts.set(family, { fonts, left: left - 1 });
 }
 
 /** Pages the PDF of this resume takes: the same layout, without writing the file. */

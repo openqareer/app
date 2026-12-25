@@ -283,7 +283,7 @@ function answering(source: ResumeDocument, document: ResumeDocument, relevance: 
 
 /**
  * Предел двух листов по настоящей раскладке файла. Оценка строк осторожнее её: на оставшееся место
- * возвращаются пункты, которые отвечают вакансии, а не любые. Не поместилось — уступает слабейший пункт.
+ * возвращаются пункты, которые отвечают вакансии, а не любые. Не поместилось — уступают разделы, затем слабейший пункт.
  */
 function onRealSheet(
   source: ResumeDocument,
@@ -293,8 +293,10 @@ function onRealSheet(
   fits: SheetFit,
 ): ResumeDocument {
   if (!fits.all(document)) {
-    const weak = firstWeak(document, relevance, floors);
-    return weak ? onRealSheet(source, withoutBullet(document, weak), relevance, floors, fits) : document;
+    const less = yieldSection(document, relevance);
+    const weak = less ? null : firstWeak(document, relevance, floors);
+    const next = less ?? (weak ? withoutBullet(document, weak) : null);
+    return next ? onRealSheet(source, next, relevance, floors, fits) : document;
   }
   const queue = answering(source, document, relevance);
   const build = (bullets: readonly ResumeAssertion[]) =>
@@ -366,10 +368,15 @@ export function fitVacancyResume(
     ? document
     : withTold(source, withMustHaves(source, document, relevance), repeats.map(({ kept }) => kept), relevance);
   const shown = fits ? onRealSheet(source, told, relevance, rule.floors, fits) : told;
-  if (shown === document) return volumeOf(slice, document, size, trimmed);
+  const pages = fits ? realPages(size.pages, fits.all(shown)) : size.pages;
+  if (shown === document) return volumeOf(slice, document, { ...size, pages }, trimmed);
   const { lines } = measure(shown);
-  return volumeOf(slice, shown, { lines, pages: size.pages }, trimsOf(slice.document, source, shown, trimmed));
+  return volumeOf(slice, shown, { lines, pages }, trimsOf(slice.document, source, shown, trimmed));
 }
+
+/** Страниц в файле: оценка уточняется настоящей раскладкой в обе стороны. */
+const realPages = (estimated: number, fits: boolean): number =>
+  fits ? Math.min(estimated, MAX_PAGES) : Math.max(estimated, MAX_PAGES + 1);
 
 /** Что ушло из профиля в итоге: прежние строки в прежнем порядке, затем уступившие настоящему листу. */
 function trimsOf(

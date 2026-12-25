@@ -15,6 +15,7 @@ import {
 import { scheduleCurrencyRatesRefresh } from './currency/cbrRatesSchedule';
 import { scheduleIpCountryRefresh } from './auth/userRegion/ipCountrySchedule';
 import { scheduleCatalogSitemapRefresh } from './seo/catalogSitemapSchedule';
+import { warmSheetFit } from './resumeBuilder/resumeSheetFit';
 import { buildCoachProvider } from './providers/coachProviderFactory';
 import { buildResumeStructurer } from './providers/resumeStructurer';
 import { buildRoleNamer } from './providers/roleNamer';
@@ -628,6 +629,7 @@ try {
   const warmSearch = webStep('web:title-search-warmup', () => vacancyEngine.pool.warmTitleSearch());
   setImmediate(warmSearch).unref();
   setInterval(warmSearch, TITLE_WARM_EVERY_MS).unref();
+  setImmediate(webStep('web:resume-sheet-warmup', warmSheetFit)).unref();
   // Снимки считаются через тот же изолированный reader, но до первого
   // кандидатского запроса и далее без параллельного дискового шквала.
   setImmediate(() => {

@@ -63,10 +63,11 @@ describe('B964: предел двух листов по настоящей ра�
   });
 
   it('свободное место занимают измеримые результаты', () => {
-    const { before, after } = fitted(PROFILES[1][1], 'en');
-    expect(bulletsOf(after.document).length).toBeGreaterThan(bulletsOf(before.document).length);
-    const left = new Set(after.trimmed.map(({ label }) => label));
-    expect([...left].some((label) => label.includes('%'))).toBe(false);
+    const { before, after } = fitted(PROFILES[2][1], 'en');
+    const shown = new Set(bulletsOf(before.document));
+    const added = bulletsOf(after.document).filter((bullet) => !shown.has(bullet));
+    expect(added.length).toBeGreaterThan(0);
+    expect(added.filter(({ value }) => !value.includes('%'))).toEqual([]);
   });
 
   it('список убранного сходится с резюме', () => {
@@ -81,5 +82,37 @@ describe('B964: предел двух листов по настоящей ра�
     const first = measureResumePages(sheet, 'strict');
     expect(first).toBeGreaterThan(2);
     expect(measureResumePages(sheet, 'strict')).toBe(first);
+  });
+
+  it('лист не помещается из-за разделов: уступают курсы не по вакансии, а не пункты', () => {
+    const slice = sampleResume(['RNP', 'NPP'], 'ru');
+    const courses = Array.from({ length: 60 }, (_, index) => ({
+      id: `k${index}`,
+      name: `Вечерние занятия живописью и керамикой для начинающих, ступень ${index}`,
+      provider: 'Городская студия искусств при библиотеке имени Примера',
+    }));
+    const { document, pages } = fitVacancyResume(
+      { ...slice, document: { ...slice.document, courses } },
+      sampleVacancy('ru'),
+      NOW,
+      KEEP_RESULTS,
+      sheetFit('candidate', sheetFromDocument),
+    );
+    expect(pages).toBeLessThanOrEqual(2);
+    expect(measureResumePages(sheetFromDocument(document), 'strict')).toBeLessThanOrEqual(2);
+    expect(bulletsOf(document)).toHaveLength(6);
+  });
+
+  it('уступать больше нечего: честно говорит о третьем листе', () => {
+    const never = { densest: () => false, all: () => false };
+    const { pages, warning } = fitVacancyResume(
+      sampleResume(['RNP', 'NPP'], 'ru'),
+      sampleVacancy('ru'),
+      NOW,
+      KEEP_RESULTS,
+      never,
+    );
+    expect(pages).toBe(3);
+    expect(warning).not.toBeNull();
   });
 });

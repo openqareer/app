@@ -1,4 +1,5 @@
 import type { BuilderResume, ResumeTemplate } from '../../shared/resumeBuilder/model';
+import { sampleBuilderResume } from '../../shared/resumeBuilder/samples';
 import type { SheetFit } from '../domain/resumeSheetVolume';
 import type { ResumeDocument } from '../domain/resumeStudioTypes';
 import { PageCountCache, pageCountKey } from './pageCountCache';
@@ -34,3 +35,10 @@ export const sheetFit = (
     return TEMPLATES.every((template) => fitsIn(candidateId, resume, template));
   },
 });
+
+/** После запуска: первый кандидат не ждёт чтения шрифтов и первой раскладки. */
+export function warmSheetFit(): void {
+  for (const template of TEMPLATES)
+    for (const lang of ['ru', 'en'] as const)
+      measureResumePages(sampleBuilderResume(lang), template);
+}
