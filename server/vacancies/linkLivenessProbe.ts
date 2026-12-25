@@ -391,7 +391,9 @@ export async function pagePrefix(response: Response, limit = PAGE_PREFIX_LIMIT):
   }
 }
 
-function htmlPageSignal(html: string, url: string): LinkProbeOutcome['pageSignal'] {
+function htmlPageSignal(page: string, url: string): LinkProbeOutcome['pageSignal'] {
+  // Страница чужая: разбор тегов идёт по её началу, длиннее читает только поиск надписи.
+  const html = page.slice(0, PAGE_PREFIX_LIMIT);
   const title = PAGE_TITLE.exec(html)?.[1]?.trim() ?? '';
   if (
     /^(?:just a moment|attention required|access denied|verify (?:you are human|your browser))/iu.test(
@@ -407,7 +409,7 @@ function htmlPageSignal(html: string, url: string): LinkProbeOutcome['pageSignal
   if (canonical && redirectsToAnotherPosting(url, canonical)) return 'different_posting';
   const heading = /<h1\b[^>]*>([^<]*)<\/h1>/iu.exec(html)?.[1]?.trim() ?? '';
   if (CLOSED_HEADING.test(title) || CLOSED_HEADING.test(heading)) return 'closed';
-  if (saysPositionFilled(html)) return 'closed';
+  if (saysPositionFilled(page)) return 'closed';
   return undefined;
 }
 
@@ -416,7 +418,7 @@ const VACANCY_MARK = /JobPosting|<h1\b[^>]*>(?:\s|<[^>]+>)*[^<\s]/iu;
 function withPage(outcome: LinkProbeOutcome, html: string, url: string): LinkProbeOutcome {
   const pageSignal = htmlPageSignal(html, url);
   if (pageSignal) return { ...outcome, pageSignal };
-  return VACANCY_MARK.test(html) ? outcome : { ...outcome, bare: true };
+  return VACANCY_MARK.test(html.slice(0, PAGE_PREFIX_LIMIT)) ? outcome : { ...outcome, bare: true };
 }
 
 function outcomeOf(response: Response): LinkProbeOutcome {
