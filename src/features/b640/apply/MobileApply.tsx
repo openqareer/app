@@ -49,6 +49,8 @@ export interface MobileApplyProps {
   readonly resumeBody: ReactNode;
   /** B955: место «Одобрить резюме», пока новое резюме не одобрено: главная кнопка страницы. */
   readonly approveSlot?: (slot: HTMLElement | null) => void;
+  /** Годится ли одобренное резюме, ещё неизвестно: место главной кнопки держится пустым. */
+  readonly approveWaits?: boolean;
   readonly formBody: ReactNode;
   readonly sendBody: ReactNode;
   /** hh.ru: название резюме hh.ru, на основе которого уходит отклик (g06). */
@@ -219,6 +221,10 @@ export function pending(props: MobileApplyProps): { text: string; warn?: boolean
 /** B955: сначала одобряют новое резюме, отправка остаётся второй. */
 const resumeLeads = (props: MobileApplyProps): boolean => Boolean(props.approveSlot);
 
+/** Кнопка одобрения стоит или под неё держится место: «Откликнуться» обычная. */
+export const hasLeadPlace = (props: MobileApplyProps): boolean =>
+  resumeLeads(props) || props.approveWaits === true;
+
 /** g06s: блоки идут подряд, как в макете сайта компании. */
 function InlineBlocks({ props }: { readonly props: MobileApplyProps }) {
   const root = useRef<HTMLDivElement>(null);
@@ -308,9 +314,9 @@ function SendDock({
           <span>{note.text}</span>
         </p>
       ) : null}
-      {props.approveSlot ? <div className="ap-lead" ref={props.approveSlot} /> : null}
+      {hasLeadPlace(props) ? <div className="ap-lead" ref={props.approveSlot} /> : null}
       {props.hold}
-      <PrimaryDemoted.Provider value={resumeLeads(props)}>
+      <PrimaryDemoted.Provider value={hasLeadPlace(props)}>
         <SendButton props={props} onSend={onSend} />
       </PrimaryDemoted.Provider>
       {props.markSent}

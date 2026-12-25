@@ -22,7 +22,20 @@ function tokensOf(requirement: string): string[] {
     .filter((token) => /[\p{L}\p{N}]/u.test(token));
 }
 
+/** Одни и те же требования сверяются с каждой строкой резюме: выражение собирается один раз. */
+const MAX_PATTERNS = 500;
+const patterns = new Map<string, RegExp | null>();
+
 function patternOf(requirement: string): RegExp | null {
+  const known = patterns.get(requirement);
+  if (known !== undefined) return known;
+  if (patterns.size >= MAX_PATTERNS) patterns.clear();
+  const pattern = buildPattern(requirement);
+  patterns.set(requirement, pattern);
+  return pattern;
+}
+
+function buildPattern(requirement: string): RegExp | null {
   const tokens = tokensOf(requirement);
   const term = tokens.join(' ');
   if (!term) return null;

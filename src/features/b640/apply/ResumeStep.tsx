@@ -98,7 +98,7 @@ function BuildFailed({ error, onRetry }: { readonly error: string; readonly onRe
   );
 }
 
-function ResumePending({ error, onRetry }: PendingProps) {
+export function ResumePending({ error, onRetry }: PendingProps) {
   return (
     <section className="lead cv-lead" aria-labelledby="rs-title">
       <h2 className="lead-title is-long" id="rs-title">
