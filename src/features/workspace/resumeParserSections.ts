@@ -1,3 +1,4 @@
+import { joinWrappedList } from './resumeLineWraps';
 import { splitPeriod, type EducationPeriod } from './resumeEducationPeriod';
 import { isNotASkill } from '../../../shared/notASkill';
 import { isShortSkill, withoutStrayLetters } from '../../../shared/shortSkills';
@@ -39,8 +40,7 @@ const SKILLS_LINE_LABEL =
   /^[^\S\n]*(?:(?:ключевые|технические|профессиональные)[^\S\n]+)?(?:навыки|стек технологий|(?:(?:top|key|technical|hard|soft)[^\S\n]+)?skills)[^\S\n]*(?::|[—–-](?=\s))/gimu;
 
 function skillItems(raw: string): string[] {
-  const items = raw
-    .replace(SKILLS_LINE_LABEL, '')
+  const items = joinWrappedList(raw.replace(SKILLS_LINE_LABEL, ''))
     .split(/[\n,;•·]+/u)
     .map((s) => s.trim());
   const skills = withoutStrayLetters(items).filter(

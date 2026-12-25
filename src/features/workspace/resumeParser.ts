@@ -4,6 +4,7 @@ import {
   sectionLookahead,
 } from './resumeParserConstants';
 import { readsAsHeadline } from './resumeHeadline';
+import { joinWrappedSentences } from './resumeLineWraps';
 import { residenceFromResume } from './resumeResidence';
 import {
   joinWrappedLines,
@@ -171,7 +172,8 @@ export function parseResumeContent(rawText: string): ParsedResume {
     sections.get('обо мне') ||
     sections.get('about me') ||
     sections.get('about');
-  const about = aboutRaw ? aboutRaw.trim() : extractAbout(cleanText);
+  const aboutText = aboutRaw ? aboutRaw.trim() : extractAbout(cleanText);
+  const about = aboutText && joinWrappedSentences(aboutText);
 
   const expRaw =
     sections.get('experience') ||
