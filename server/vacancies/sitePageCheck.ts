@@ -6,10 +6,10 @@ import { strictClosureProbe } from './pageConfirmedRemoval';
 import type { RobotsPolicyLoader } from './robotsPolicyLoader';
 import {
   buildSitePageQueue,
-  DAY_MS,
   hostOf,
   prepareSitePageQueue,
   sitePageCircle,
+  sitePageQueueIsFresh,
   takeDueLinks,
   type QueuedLink,
 } from './sitePageQueue';
@@ -42,8 +42,6 @@ export interface SitePageCheckDeps {
   readonly retire: (links: readonly QueuedLink[], nowMs: number) => void;
   readonly stopped?: () => boolean;
   readonly now?: () => number;
-  /** Когда очередь собрана в последний раз: пишется обходом, живёт у вызывающего. */
-  readonly queue: { builtMs: number };
 }
 
 export interface SitePageCheckReport {
@@ -61,6 +59,8 @@ export interface SitePageCheckReport {
   readonly pausedHosts: number;
   readonly circle: ReturnType<typeof sitePageCircle>;
   readonly buildMaxStepMs?: number;
+  readonly buildMaxCommitMs?: number;
+  readonly buildWritten?: number;
   readonly readMs: number;
   readonly writeMs: number;
   readonly rssMb: number;
@@ -121,12 +121,15 @@ async function askAll(
   return perHost.flat();
 }
 
-/** Очередь собирается раз в сутки и после перезапуска. */
-async function refreshQueue(deps: SitePageCheckDeps, nowMs: number): Promise<number | undefined> {
-  if (nowMs - deps.queue.builtMs < DAY_MS) return undefined;
+/** Очередь собирается раз в сутки; после перезапуска берётся записанная в базе. */
+async function refreshQueue(deps: SitePageCheckDeps, nowMs: number) {
+  if (sitePageQueueIsFresh(deps.database, nowMs)) return {};
   const built = await buildSitePageQueue(deps.database, nowMs, deps.stopped);
-  if (built.complete) deps.queue.builtMs = nowMs;
-  return built.maxStepMs;
+  return {
+    buildMaxStepMs: built.maxStepMs,
+    buildMaxCommitMs: built.maxCommitMs,
+    buildWritten: built.written,
+  };
 }
 
 function count(answers: readonly Answer[], settled: Settled) {
@@ -154,12 +157,12 @@ export async function runSitePageCheck(
   const now = deps.now ?? Date.now;
   const nowMs = now();
   prepareSitePageQueue(deps.database);
-  const buildMaxStepMs = await refreshQueue(deps, nowMs);
+  const build = await refreshQueue(deps, nowMs);
   const readFrom = performance.now();
   const due = await takeDueLinks(deps.database, nowMs, limit, deps.pace?.pausedHosts() ?? []);
   const readMs = performance.now() - readFrom;
   const refusedBefore = deps.pace?.refusals ?? 0;
-  const answers = await askAll(deps, byHost(due), nowMs + TICK_BUDGET_MS);
+  const answers = await askAll(deps, byHost(due), now() + TICK_BUDGET_MS);
   const settled = await settleAnswers(deps, answers, now());
   const writeFrom = performance.now();
   const missing = new Set(settled.openMissing);
@@ -173,7 +176,7 @@ export async function runSitePageCheck(
     refusals: (deps.pace?.refusals ?? 0) - refusedBefore,
     pausedHosts: deps.pace?.pausedHosts().length ?? 0,
     circle: sitePageCircle(deps.database),
-    ...(buildMaxStepMs === undefined ? {} : { buildMaxStepMs }),
+    ...build,
     readMs: Math.round(readMs),
     writeMs: Math.round(performance.now() - writeFrom),
     rssMb: Math.round(process.memoryUsage().rss / 1_048_576),

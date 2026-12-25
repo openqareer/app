@@ -66,11 +66,7 @@ function run(database: DatabaseSync, status: Status, at = NOW, limit = 300) {
     const answer = status(url);
     return typeof answer === 'number' ? { status: answer } : { status: 301, location: answer };
   });
-  const queue = { builtMs: 0 };
-  const report = runSitePageCheck(
-    { database, probe, markSeen, retire, queue, now: () => at },
-    limit,
-  );
+  const report = runSitePageCheck({ database, probe, markSeen, retire, now: () => at }, limit);
   return { report, probe, retire, markSeen };
 }
 
@@ -266,5 +262,55 @@ describe('темп на хост (B911)', () => {
     expect(pace.paused('other.example.com')).toBe(true);
     now += 1_201_000;
     expect(pace.paused('other.example.com')).toBe(false);
+  });
+
+  const many = (count: number) =>
+    Array.from({ length: count }, (_, index) => ({ id: `q${index}`, unseen: 900 - index }));
+  const changesIn = (database: DatabaseSync) =>
+    Number((database.prepare('SELECT total_changes() AS n').get() as { n: number }).n);
+
+  it('после перезапуска очередь моложе суток не собирается, такт сразу спрашивает', async () => {
+    const database = pool(many(3));
+    await run(database, () => 200, NOW, 1).report;
+    const restarted = run(database, () => 200, NOW + HOUR, 1);
+    const report = await restarted.report;
+    expect(report).toMatchObject({ asked: 1 });
+    expect(report).not.toHaveProperty('buildWritten');
+  });
+
+  it('прерванная сборка продолжается с места', async () => {
+    const database = pool(many(350));
+    prepareSitePageQueue(database);
+    let steps = 0;
+    const first = await buildSitePageQueue(database, NOW, () => (steps += 1) > 2);
+    expect(first).toMatchObject({ complete: false, written: 200 });
+    const second = await buildSitePageQueue(database, NOW + HOUR);
+    expect(second).toMatchObject({ complete: true, written: 150 });
+  });
+
+  it('через сутки очередь собирается заново и неизменные строки не пишет', async () => {
+    const database = pool(many(350));
+    prepareSitePageQueue(database);
+    await buildSitePageQueue(database, NOW);
+    const before = changesIn(database);
+    const again = await buildSitePageQueue(database, NOW + 25 * HOUR);
+    expect(again).toMatchObject({ complete: true, written: 0 });
+    // Одна запись — время сборки.
+    expect(changesIn(database) - before).toBe(1);
+  });
+
+  it('остановка посреди обхода: продолжение без повторных запросов', async () => {
+    const database = pool(many(5));
+    const asked: string[] = [];
+    const probe = vi.fn(async (url: string) => {
+      asked.push(url);
+      return { status: 200 };
+    });
+    const deps = { database, probe, markSeen: vi.fn(), retire: vi.fn(), now: () => NOW };
+    await runSitePageCheck({ ...deps, stopped: () => asked.length >= 2 }, 5);
+    expect(asked).toHaveLength(2);
+    await runSitePageCheck(deps, 5);
+    expect(asked).toHaveLength(5);
+    expect(new Set(asked).size).toBe(5);
   });
 });
