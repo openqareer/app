@@ -63,6 +63,10 @@ import {
   addressFillMode,
   scheduleCatalogAddressFill,
 } from './vacancies/catalogAddressFillSchedule';
+import {
+  foreignSourcesMode,
+  scheduleForeignSources,
+} from './vacancies/foreignSources/foreignSourceSchedule';
 import { createDiskSpaceAlert } from './maintenance/diskSpaceAlert';
 import { expiredPurgeMode } from './vacancies/expiredPurge';
 import { scheduleExpiredPurge } from './vacancies/expiredPurgeSchedule';
@@ -643,6 +647,13 @@ try {
     addressFillMode(process.env.OPENQAREER_CATALOG_ADDRESS_FILL),
     log,
   );
+  // B907: источники, читавшие сайт чужой компании; без OPENQAREER_FOREIGN_SOURCES ничего.
+  scheduleForeignSources({
+    database: semanticDatabase,
+    mode: foreignSourcesMode(process.env.OPENQAREER_FOREIGN_SOURCES),
+    log,
+    dropClusterSnapshot: () => composed.engine.dropClusterSnapshot(),
+  });
   // B878: вакансии, снятые по ложному HEAD; без OPENQAREER_HEAD_RECHECK=on только счёт.
   scheduleHeadRecheck(
     semanticDatabase,
