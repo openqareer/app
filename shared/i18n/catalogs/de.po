@@ -3532,10 +3532,6 @@ msgid "Для отправки нужно действующее согласи�
 msgstr "Zum Senden brauchen wir Ihre aktuelle Einwilligung."
 
 #. js-lingui-explicit-id
-msgid "Для этой записи действие недоступно."
-msgstr "Diese Aktion ist für diesen Eintrag nicht verfügbar."
-
-#. js-lingui-explicit-id
 msgid "Запись очереди уже изменилась."
 msgstr "Dieser Eintrag in der Warteschlange hat sich bereits geändert."
 
@@ -3598,10 +3594,6 @@ msgstr "Sie bestätigen und starten die Veröffentlichung auf LinkedIn selbst."
 #. js-lingui-explicit-id
 msgid "Сначала включите режим и сохраните согласия."
 msgstr "Schalten Sie zuerst den Modus ein und speichern Sie Ihre Einwilligungen."
-
-#. js-lingui-explicit-id
-msgid "Сначала подготовьте письмо."
-msgstr "Bereiten Sie zuerst das Anschreiben vor."
 
 #. js-lingui-explicit-id
 msgid "Сузьте фильтр очереди до 500 записей."
@@ -4193,7 +4185,7 @@ msgstr "Diese Stelle hat sich in Ihrem Profil geändert. Laden Sie die Seite neu
 
 #. js-lingui-explicit-id
 msgid "Место работы не найдено."
-msgstr "Stelle nicht gefunden."
+msgstr "Arbeitsstelle nicht gefunden."
 
 #. js-lingui-explicit-id
 msgid "Напишите результат."
@@ -4353,7 +4345,7 @@ msgstr "Die Änderung konnte nicht vorbereitet werden. Versuchen Sie es erneut."
 
 #. js-lingui-explicit-id
 msgid "Проверьте место работы."
-msgstr "Prüfen Sie die Stelle."
+msgstr "Prüfen Sie die Arbeitsstelle."
 
 #. js-lingui-explicit-id
 msgid "Проценты этого месяца посчитаны. Обновление — в начале следующего месяца."
@@ -4782,6 +4774,18 @@ msgstr "Prüfen Sie den Text der Änderungen."
 #. js-lingui-explicit-id
 msgid "Эти правки уже изменились. Обновите беседу."
 msgstr "Diese Änderungen sind nicht mehr aktuell. Aktualisieren Sie das Gespräch."
+
+#. js-lingui-explicit-id
+msgid "Для этой записи действие недоступно."
+msgstr "Diese Aktion ist für diesen Eintrag nicht verfügbar."
+
+#. js-lingui-explicit-id
+msgid "Сначала одобрите резюме"
+msgstr "Geben Sie zuerst den Lebenslauf frei"
+
+#. js-lingui-explicit-id
+msgid "Сначала подготовьте письмо."
+msgstr "Bereiten Sie zuerst das Anschreiben vor."
 
 #. js-lingui-explicit-id
 msgid "Слишком много запросов. Повторите действие позже."
@@ -7289,7 +7293,7 @@ msgstr "Schlüsselwörter"
 
 #. js-lingui-explicit-id
 msgid "место работы"
-msgstr "Stelle"
+msgstr "Arbeitsstelle"
 
 #. js-lingui-explicit-id
 msgid "навыки"
@@ -8406,6 +8410,22 @@ msgstr "Automatisch aktualisieren"
 #. js-lingui-explicit-id
 msgid "Работа приложения"
 msgstr "Verhalten der App"
+
+#. js-lingui-explicit-id
+msgid "Не сейчас"
+msgstr "Jetzt nicht"
+
+#. js-lingui-explicit-id
+msgid "Поручаю"
+msgstr "Ich beauftrage"
+
+#. js-lingui-explicit-id
+msgid "Поручение"
+msgstr "Auftrag"
+
+#. js-lingui-explicit-id
+msgid "Само ответит о контактах, опыте и языках. О деньгах, переезде и остальном спросит вас"
+msgstr "Zu Kontakten, Erfahrung und Sprachen antwortet die App selbst. Nach Geld, Umzug und allem anderen fragt sie Sie"
 
 #. js-lingui-explicit-id
 msgid "Подключить hh.ru"
@@ -9988,7 +10008,7 @@ msgid "У этого отклика нет вакансии из подбора:
 msgstr "Diese Bewerbung ist mit keiner Stelle verknüpft, daher gibt es nichts, woraus sich ein Anschreiben verfassen ließe"
 
 #. js-lingui-explicit-id
-msgid "<b>{answered} из {total}</b> готовы"
+msgid "<b>{answered} из {total}</b> {answered, plural, one {готов} few {готовы} many {готово} other {готовы}}"
 msgstr "<b>{answered} von {total}</b> fertig"
 
 #. js-lingui-explicit-id
@@ -10016,12 +10036,32 @@ msgid "Загружаем анкету"
 msgstr "Das Formular wird geladen"
 
 #. js-lingui-explicit-id
+msgid "Ответ не отправлен"
+msgstr "Antwort nicht gesendet"
+
+#. js-lingui-explicit-id
+msgid "Ответ отправлен"
+msgstr "Antwort gesendet"
+
+#. js-lingui-explicit-id
+msgid "Ответ работодателю"
+msgstr "Antwort an den Arbeitgeber"
+
+#. js-lingui-explicit-id
+msgid "Ответьте работодателю"
+msgstr "Antworten Sie dem Arbeitgeber"
+
+#. js-lingui-explicit-id
+msgid "Отправить"
+msgstr "Senden"
+
+#. js-lingui-explicit-id
 msgid "Отправить анкету"
 msgstr "Antworten senden"
 
 #. js-lingui-explicit-id
 msgid "Отправка"
-msgstr "Senden"
+msgstr "Versand"
 
 #. js-lingui-explicit-id
 msgid "отправляется"
@@ -10054,6 +10094,10 @@ msgstr "Nichts gefunden"
 #. js-lingui-explicit-id
 msgid "{host} не принял ответ"
 msgstr "{host} hat diese Antwort nicht akzeptiert"
+
+#. js-lingui-explicit-id
+msgid "<b>{answered} из {total}</b> готовы"
+msgstr "<b>{answered} von {total}</b> fertig"
 
 #. js-lingui-explicit-id
 msgid "Анкета на сайте ↗"
@@ -10640,16 +10684,16 @@ msgid "Сначала одобрите письмо"
 msgstr "Geben Sie zuerst das Anschreiben frei"
 
 #. js-lingui-explicit-id
-msgid "Сначала одобрите резюме"
-msgstr "Geben Sie zuerst den Lebenslauf frei"
-
-#. js-lingui-explicit-id
 msgid "Текст скопирован"
 msgstr "Text kopiert"
 
 #. js-lingui-explicit-id
 msgid "Я откликнулся"
 msgstr "Ich habe mich beworben"
+
+#. js-lingui-explicit-id
+msgid "Отправлено {date}, {time}"
+msgstr "Gesendet {date}, {time}"
 
 #. js-lingui-explicit-id
 msgid "Вакансия скрыта"
@@ -10710,10 +10754,6 @@ msgstr "Eigener Wunsch"
 #. js-lingui-explicit-id
 msgid "Сделать вариант"
 msgstr "Version erstellen"
-
-#. js-lingui-explicit-id
-msgid "Отправить"
-msgstr "Senden"
 
 #. js-lingui-explicit-id
 msgid "{host} не подтвердил отклик. Проверьте его на {host}."
@@ -12309,7 +12349,7 @@ msgstr "Das Einkommen vor Steuern ist die Mitte der Gehaltsspannen der Stellen i
 
 #. js-lingui-explicit-id
 msgid "Загрузка"
-msgstr "Upload"
+msgstr "Laden"
 
 #. js-lingui-explicit-id
 msgid "Изменить места"
@@ -13609,7 +13649,7 @@ msgstr "mit Stellen zu Ihren Rollen"
 
 #. js-lingui-explicit-id
 msgid "Сначала"
-msgstr "Sortiert nach"
+msgstr "Sortierung:"
 
 #. js-lingui-explicit-id
 msgid "Снять все фильтры"
@@ -13858,10 +13898,6 @@ msgstr "Profiländerungen · {count}"
 #. js-lingui-explicit-id
 msgid "Исправить: {text}"
 msgstr "Bearbeiten: {text}"
-
-#. js-lingui-explicit-id
-msgid "Не сейчас"
-msgstr "Jetzt nicht"
 
 #. js-lingui-explicit-id
 msgid "«{statement}» — из беседы {day}, запись вы подтвердили: «Верно»."
@@ -14305,7 +14341,7 @@ msgstr "Ihre Änderung wurde nicht gespeichert. Versuchen Sie es erneut"
 
 #. js-lingui-explicit-id
 msgid "Выберите место работы"
-msgstr "Wählen Sie eine Stelle"
+msgstr "Wählen Sie eine Arbeitsstelle"
 
 #. js-lingui-explicit-id
 msgid "Напишите строку для профиля"
@@ -14709,7 +14745,7 @@ msgstr "Ihr Profil enthält noch keine Stellen"
 
 #. js-lingui-explicit-id
 msgid "Загружаем места работы"
-msgstr "Ihre Stellen werden geladen"
+msgstr "Arbeitsstellen werden geladen"
 
 #. js-lingui-explicit-id
 msgid "Места работы не загрузились"
@@ -15645,7 +15681,7 @@ msgstr "Wählen Sie eine Zielrolle"
 
 #. js-lingui-explicit-id
 msgid "Добавьте место работы"
-msgstr "Fügen Sie Ihrem Profil eine Stelle hinzu"
+msgstr "Arbeitsstelle zum Profil hinzufügen"
 
 #. js-lingui-explicit-id
 msgid "Добавьте опыт в профиль"
@@ -16470,6 +16506,10 @@ msgstr "Probeinterviews beginnen mit {plan} · <b>{count}</b> pro Monat"
 #. js-lingui-explicit-id
 msgid "Пробные интервью с {plan} · <b>{count}</b> в месяц"
 msgstr "Probeinterviews ab {plan} · <b>{count}</b> pro Monat"
+
+#. js-lingui-explicit-id
+msgid "interview.upload.sending"
+msgstr "Wird hochgeladen"
 
 #. js-lingui-explicit-id
 msgid "Загружаем"
@@ -19429,7 +19469,7 @@ msgstr "Was angezeigt wird"
 
 #. js-lingui-explicit-id
 msgid "Что сделал OpenQareer"
-msgstr "Von openqareer erledigt"
+msgstr "Von OpenQareer erledigt"
 
 #. js-lingui-explicit-id
 msgid "{actions, plural, one {# действие} few {# действия} many {# действий} other {# действия}}"
@@ -19550,6 +19590,10 @@ msgstr "Nachricht öffnen"
 #. js-lingui-explicit-id
 msgid "Отправить ещё раз"
 msgstr "Erneut senden"
+
+#. js-lingui-explicit-id
+msgid "Отправленные ответы"
+msgstr "Gesendete Antworten"
 
 #. js-lingui-explicit-id
 msgid "Переписка"
@@ -20273,7 +20317,7 @@ msgstr "{count, plural, one {# Frage} other {# Fragen}} unbeantwortet"
 
 #. js-lingui-explicit-id
 msgid "анкета в чате hh.ru"
-msgstr "Fragebogen im hh.ru-Chat"
+msgstr "Formular im hh.ru-Chat"
 
 #. js-lingui-explicit-id
 msgid "без ответа"
@@ -20325,7 +20369,7 @@ msgstr "geschlossen"
 
 #. js-lingui-explicit-id
 msgid "Заполнить анкету"
-msgstr "Fragebogen ausfüllen"
+msgstr "Formular ausfüllen"
 
 #. js-lingui-explicit-id
 msgid "интервью"
@@ -20361,7 +20405,7 @@ msgstr "Nicht gesendet"
 
 #. js-lingui-explicit-id
 msgid "нужна анкета"
-msgstr "Fragebogen nötig"
+msgstr "Formular nötig"
 
 #. js-lingui-explicit-id
 msgid "ответ"
@@ -20401,7 +20445,7 @@ msgstr "gesendet"
 
 #. js-lingui-explicit-id
 msgid "Отправьте анкету"
-msgstr "Senden Sie den Fragebogen"
+msgstr "Senden Sie das Formular"
 
 #. js-lingui-explicit-id
 msgid "Отправьте ещё раз"
@@ -20689,7 +20733,7 @@ msgstr "Stellen-Bereiche"
 
 #. js-lingui-explicit-id
 msgid "Сохранённые"
-msgstr "Gespeichert"
+msgstr "Gemerkt"
 
 #. js-lingui-explicit-id
 msgid "Ещё разделы"
@@ -21593,7 +21637,7 @@ msgstr "Bekannte im Unternehmen · {count}"
 
 #. js-lingui-explicit-id
 msgid "Откликнулся"
-msgstr "Beworben"
+msgstr "Bewerbung gesendet"
 
 #. js-lingui-explicit-id
 msgid "Вакансия не найдена"
@@ -21941,15 +21985,15 @@ msgstr "Haben Sie diese Erfahrung: „{text}“?"
 
 #. js-lingui-explicit-id
 msgid "Откликнулись"
-msgstr "Beworben"
+msgstr "Bewerbung gesendet"
 
 #. js-lingui-explicit-id
 msgid "Откликнулись {date}"
-msgstr "Beworben {date}"
+msgstr "Bewerbung gesendet {date}"
 
 #. js-lingui-explicit-id
 msgid "Сохранить вакансию"
-msgstr "Stelle speichern"
+msgstr "Stelle merken"
 
 #. js-lingui-explicit-id
 msgid "Удалённо · только из ЕС"
@@ -21977,7 +22021,7 @@ msgstr "Teilen"
 
 #. js-lingui-explicit-id
 msgid "Скрыта из подборки"
-msgstr "Aus Ihren Treffern verborgen"
+msgstr "Aus Ihren Treffern ausgeblendet"
 
 #. js-lingui-explicit-id
 msgid "Ссылка скопирована"
@@ -22413,7 +22457,7 @@ msgstr "Filter: {kind}"
 
 #. js-lingui-explicit-id
 msgid "Показать скрытые"
-msgstr "Verborgene anzeigen"
+msgstr "Ausgeblendete anzeigen"
 
 #. js-lingui-explicit-id
 msgid "Вернуть в подборку"
@@ -22441,19 +22485,19 @@ msgstr "Weitere Aktionen"
 
 #. js-lingui-explicit-id
 msgid "Загружаем скрытые…"
-msgstr "Verborgene Stellen werden geladen…"
+msgstr "Ausgeblendete Stellen werden geladen…"
 
 #. js-lingui-explicit-id
 msgid "Почему скрыто: {name}"
-msgstr "Warum verborgen: {name}"
+msgstr "Warum ausgeblendet: {name}"
 
 #. js-lingui-explicit-id
 msgid "скрыто"
-msgstr "verborgen"
+msgstr "ausgeblendet"
 
 #. js-lingui-explicit-id
 msgid "Скрытые вакансии"
-msgstr "Verborgene Stellen"
+msgstr "Ausgeblendete Stellen"
 
 #. js-lingui-explicit-id
 msgid "Скрытые вакансии не загрузились"
@@ -22461,7 +22505,7 @@ msgstr "Verborgene Stellen wurden nicht geladen"
 
 #. js-lingui-explicit-id
 msgid "Скрытых вакансий нет"
-msgstr "Keine verborgenen Stellen"
+msgstr "Keine ausgeblendeten Stellen"
 
 #. js-lingui-explicit-id
 msgid "Вакансии по опыту показаны без процента"
@@ -22593,7 +22637,7 @@ msgstr "wird berechnet…"
 
 #. js-lingui-explicit-id
 msgid "Убрать из сохранённых"
-msgstr "Aus Gespeichert entfernen"
+msgstr "Aus Gemerkt entfernen"
 
 #. js-lingui-explicit-id
 msgid "Удалить: {title}"
@@ -22709,11 +22753,11 @@ msgstr "Markieren"
 
 #. js-lingui-explicit-id
 msgid "Скрываем…"
-msgstr "Wird verborgen…"
+msgstr "Wird ausgeblendet…"
 
 #. js-lingui-explicit-id
 msgid "Скрыть вакансию"
-msgstr "Stelle verbergen"
+msgstr "Stelle ausblenden"
 
 #. js-lingui-explicit-id
 msgid "Уже неактуально"
@@ -22745,7 +22789,7 @@ msgstr "Zu den Treffern"
 
 #. js-lingui-explicit-id
 msgid "Сохранённые вакансии"
-msgstr "Gespeicherte Stellen"
+msgstr "Gemerkte Stellen"
 
 #. js-lingui-explicit-id
 msgid "Сохранённые вакансии не загрузились"
@@ -22753,7 +22797,7 @@ msgstr "Gespeicherte Stellen wurden nicht geladen"
 
 #. js-lingui-explicit-id
 msgid "Сохранённых вакансий нет"
-msgstr "Keine gespeicherten Stellen"
+msgstr "Keine gemerkten Stellen"
 
 #. js-lingui-explicit-id
 msgid "Сохраните вакансию закладкой в подборке, и она появится здесь"
@@ -22813,7 +22857,7 @@ msgstr "Mehr: passt nicht, verbergen, teilen. {name}"
 
 #. js-lingui-explicit-id
 msgid "Скрыть: {name}"
-msgstr "Verbergen: {name}"
+msgstr "Ausblenden: {name}"
 
 #. js-lingui-explicit-id
 msgid "Вакансии: таблица с сортировкой по столбцам"
@@ -22929,7 +22973,7 @@ msgstr "Fügen Sie Ihre Erfahrung hinzu, um zu sehen, welche Stellen zu Ihnen pa
 
 #. js-lingui-explicit-id
 msgid "Загружаем скрытые"
-msgstr "Verborgene werden geladen"
+msgstr "Ausgeblendete werden geladen"
 
 #. js-lingui-explicit-id
 msgid "Искать по фильтрам можно уже сейчас."
@@ -22949,11 +22993,11 @@ msgstr "Verborgene Stellen wurden nicht geladen."
 
 #. js-lingui-explicit-id
 msgid "Скрытые вами"
-msgstr "Von Ihnen verborgen"
+msgstr "Von Ihnen ausgeblendet"
 
 #. js-lingui-explicit-id
 msgid "Скрытые вами · {total}"
-msgstr "Von Ihnen verborgen · {total}"
+msgstr "Von Ihnen ausgeblendet · {total}"
 
 #. js-lingui-explicit-id
 msgid "помогают с переездом"
@@ -23001,7 +23045,7 @@ msgstr "Mit Umzug"
 
 #. js-lingui-explicit-id
 msgid "Скрытые мной"
-msgstr "Von mir verborgen"
+msgstr "Von mir ausgeblendet"
 
 #. js-lingui-explicit-id
 msgid "{verdict, select, below {ожидания ниже вилки} inside {ожидания внутри вилки} other {ожидания выше вилки}}"
@@ -23073,7 +23117,7 @@ msgstr "Arbeitsform „{formats}“"
 
 #. js-lingui-explicit-id
 msgid "Скрыто {day}"
-msgstr "Verborgen am {day}"
+msgstr "Ausgeblendet am {day}"
 
 #. js-lingui-explicit-id
 msgid "Вакансия требует права на работу, которого нет в профиле"
@@ -23121,7 +23165,7 @@ msgstr "Ihre gespeicherten Stellen konnten nicht geändert werden. Versuchen Sie
 
 #. js-lingui-explicit-id
 msgid "Убрано из сохранённых"
-msgstr "Aus Gespeichert entfernt"
+msgstr "Aus Gemerkt entfernt"
 
 #. js-lingui-explicit-id
 msgid "{head} и {last}"
@@ -27033,7 +27077,7 @@ msgstr "Station {number}"
 
 #. js-lingui-explicit-id
 msgid "Навыки через запятую"
-msgstr "Kenntnisse, durch Kommas getrennt"
+msgstr "Fähigkeiten, durch Kommas getrennt"
 
 #. js-lingui-explicit-id
 msgid "Начало, ММ.ГГГГ"
@@ -27757,7 +27801,7 @@ msgstr "Mit einem Klick. Die KI bereitet Lebenslauf, Anschreiben und Formularant
 
 #. js-lingui-explicit-id
 msgid "Вакансия из подборки"
-msgstr "Stelle aus der Auswahl"
+msgstr "Stelle aus den Treffern"
 
 #. js-lingui-explicit-id
 msgid "Ведение аккаунта LinkedIn"

@@ -44,12 +44,12 @@ describe('B874: приложение до входа говорит на язы�
     ['pt-PT', 'pt-BR'],
     ['en-GB', 'en'],
     ['ja-JP', 'en'],
-  ])('система %s — окно на %s, трей по-английски', async (system, language) => {
+  ])('система %s — окно и трей на %s', async (system, language) => {
     shell.languages = [system];
     await module.prepareDesktopSignInLanguage(false);
     expect(dictionary.activateDictionary).toHaveBeenCalledWith(language, expect.anything());
     expect(document.documentElement.lang).toBe(language);
-    expect(shellLanguages()).toEqual(['en']);
+    expect(shellLanguages()).toEqual([language]);
   });
 
   it('русский в любом месте списка — по-русски, как `/` на сайте', async () => {

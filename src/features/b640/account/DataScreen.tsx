@@ -47,6 +47,7 @@ import {
 } from './dataModel';
 import { SearchConsentRow } from './SearchConsentRow';
 import { ErrorCard } from './states';
+import { EmployerRepliesRow, useEmployerRepliesShown } from './EmployerRepliesRow';
 import { ErrorLine, SettingsPage, useLoad, type Load, SectionError } from './parts';
 
 /** Действующие согласия и принятая версия каждого. */
@@ -264,36 +265,48 @@ function SetUpAutomation() {
 }
 
 /** «Действия от вашего имени»: остановить всё с подтверждением (N5c) и возобновить. */
-function Automation({ state, onChanged }: { readonly state: AutomationState; readonly onChanged: () => void }) {
+function Automation({
+  state,
+  replies,
+  onChanged,
+}: {
+  readonly state: AutomationState | null;
+  /** B947: поручение отвечать работодателям — первая строка группы. */
+  readonly replies: React.ReactNode;
+  readonly onChanged: () => void;
+}) {
   const [asking, setAsking] = useState(false);
   const { busy, failed, run } = useAction(() => {
     setAsking(false);
     onChanged();
   });
-  const line = automationLine(state);
+  const line = state ? automationLine(state) : null;
   return (
     <Group title={t('Действия от вашего имени')}>
-      {/* Выключенные действия на 1440 в макете блока не имеют: включают их в «Откликах». */}
-      <li className="set-row" data-auto={line.off ? 'off' : undefined}>
-        <div className="set-l">
-          <span className="set-t">{t('Автоотклики и публикации в LinkedIn')}</span>
-          <span className="set-v">{line.text}</span>
-          {failed && !asking ? <ErrorLine text={t('Не получилось')} /> : null}
-        </div>
-        {line.action ? (
-          <div className="set-r">
-            <button
-              className="btn is-line"
-              type="button"
-              disabled={busy}
-              onClick={() => (line.action === 'stop' ? setAsking(true) : run(resumeCandidateAutomation))}
-            >
-              {line.action === 'stop' ? t('Остановить всё') : t('Возобновить')}
-            </button>
+      {replies}
+      {line ? (
+        // Выключенные действия на 1440 в макете блока не имеют: включают их в «Откликах».
+        <li className="set-row" data-auto={line.off ? 'off' : undefined}>
+          <div className="set-l">
+            <span className="set-t">{t('Автоотклики и публикации в LinkedIn')}</span>
+            <span className="set-v">{line.text}</span>
+            {failed && !asking ? <ErrorLine text={t('Не получилось')} /> : null}
           </div>
-        ) : null}
-        {line.off ? <SetUpAutomation /> : null}
-      </li>
+          {line.action ? (
+            <div className="set-r">
+              <button
+                className="btn is-line"
+                type="button"
+                disabled={busy}
+                onClick={() => (line.action === 'stop' ? setAsking(true) : run(resumeCandidateAutomation))}
+              >
+                {line.action === 'stop' ? t('Остановить всё') : t('Возобновить')}
+              </button>
+            </div>
+          ) : null}
+          {line.off ? <SetUpAutomation /> : null}
+        </li>
+      ) : null}
       <StopDialog
         open={asking}
         busy={busy}
@@ -375,6 +388,8 @@ function Export({ children }: { readonly children: React.ReactNode }) {
 
 function Sections({ data, load }: { readonly data: AccountData; readonly load: Load<AccountData> }) {
   const idle = data.automation !== null && automationLine(data.automation).off === true;
+  const repliesGranted = data.granted.employer_replies !== undefined;
+  const replies = useEmployerRepliesShown(repliesGranted);
   return (
     <>
       <Group title={t('На что вы дали согласие')}>
@@ -388,7 +403,18 @@ function Sections({ data, load }: { readonly data: AccountData; readonly load: L
           />
         ))}
       </Group>
-      {data.automation ? <Automation state={data.automation} onChanged={load.retry} /> : null}
+      {data.automation || replies ? (
+        <Automation
+          state={data.automation}
+          onChanged={load.retry}
+          replies={
+            <EmployerRepliesRow
+              granted={repliesGranted}
+              onChanged={load.retry}
+            />
+          }
+        />
+      ) : null}
       <Export>
         {data.deletion !== undefined ? <AccountDeletionRow initial={data.deletion} idle={idle} /> : null}
       </Export>

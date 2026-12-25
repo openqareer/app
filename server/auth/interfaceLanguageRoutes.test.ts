@@ -59,6 +59,14 @@ describe('B845: язык интерфейса аккаунта', () => {
     expect((await me(app, again.cookie)).interfaceLanguage).toBe('en');
   });
 
+  it('названному по имени открыты все языки кабинета, и ответ входа их перечисляет', async () => {
+    const app = await appWith({ english: ['candidate.test'] });
+    const { cookie } = await login(app, 'candidate.test', PASSWORD);
+    expect((await me(app, cookie)).interfaceLanguages).toContain('de');
+    expect((await save(app, cookie, { language: 'de' })).statusCode).toBe(200);
+    expect((await me(app, cookie)).interfaceLanguage).toBe('de');
+  });
+
   it('отклоняет незнакомый язык, чужой источник и гостя', async () => {
     const app = await appWith({ english: ['*'] });
     const { cookie } = await login(app, 'candidate.test', PASSWORD);

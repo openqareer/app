@@ -116,7 +116,7 @@ fn quit_label() -> &'static str {
     crate::shell_language::pick("Выйти", "Quit")
 }
 
-/// B874: окно называет свой язык (`ru` или `en`), меню в трее переходит на него.
+/// B874: окно называет свой язык, меню в трее переходит на него.
 #[tauri::command]
 pub fn set_shell_language(
     app: AppHandle,
@@ -124,7 +124,7 @@ pub fn set_shell_language(
     items: State<'_, TrayStaticItems>,
     toggle: State<'_, TrayNotificationToggle>,
 ) -> Result<(), String> {
-    crate::shell_language::set(language == "ru");
+    crate::shell_language::set(&language);
     items
         .open
         .set_text(open_label())
@@ -476,7 +476,13 @@ fn format_notification_menu_label(
     permission_status: PermissionStatus,
     reason: Option<&str>,
 ) -> String {
-    let pick = |ru: &'static str, en: &'static str| if russian { ru } else { en };
+    let pick = |ru: &'static str, en: &'static str| {
+        if russian {
+            ru
+        } else {
+            crate::shell_language::translated(en)
+        }
+    };
     match permission_status {
         PermissionStatus::Denied => pick(
             "Уведомления: запрещены в настройках macOS",

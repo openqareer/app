@@ -135,6 +135,17 @@ describe('g37: согласия и данные на телефоне', () => {
 
 const settle = () => act(async () => void (await new Promise((done) => setTimeout(done, 0))));
 
+describe('B947: группа «Действия от вашего имени»', () => {
+  it('в приложении без hh.ru и без автооткликов группы нет — пустого заголовка тоже', async () => {
+    vi.stubGlobal('__TAURI_INTERNALS__', {});
+    hh.offered = false;
+    api.getAutomation.mockRejectedValue(new Error('none'));
+    const root = await open();
+    expect(root.textContent).not.toContain('Действия от вашего имени');
+    vi.unstubAllGlobals();
+  });
+});
+
 describe('g39z: состояния выгрузки и раздела на телефоне', () => {
   it('готовится и сохранён — в подписи строки, повтор кнопкой «Скачать ещё раз»', async () => {
     let finish: (value: object) => void = () => undefined;
