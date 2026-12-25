@@ -34,9 +34,20 @@ interface HumanDecisions {
 /** Живые факты и то, что человек отклонил или переписал. */
 function decisionsOf(dependencies: DecisionDependencies, candidateId: string): HumanDecisions {
   const facts = new Map<string, KnownFact>();
+  const importedFrom = new Map(
+    dependencies.conversations.importSources
+      .list(candidateId)
+      .map((source) => [source.messageId, source.platform] as const),
+  );
   for (const memory of dependencies.conversations.snapshotParts(candidateId).memory) {
     if (memory.kind === 'fact') {
-      facts.set(memory.id, { domain: memory.domain, statement: memory.statement, status: memory.status });
+      const platform = memory.sourceMessageIds.map((id) => importedFrom.get(id)).find(Boolean);
+      facts.set(memory.id, {
+        domain: memory.domain,
+        statement: memory.statement,
+        status: memory.status,
+        ...(platform ? { platform } : {}),
+      });
     }
   }
   const rejectedDigests = new Set<string>();
@@ -104,10 +115,11 @@ export function withHumanDecisions(
       previous,
       edits,
       facts,
+      platform: input.sourceReceipt?.platform,
       statements: history.statements,
       earlierDigests: earlier,
-      // Новый файл и замена источника убирают прежние места (B811), но не вписанные кандидатом.
-      keepAbsent: fromPlatform && !replacing ? 'edited' : 'created',
+      deletedFactIds,
+      profileLeads: fromPlatform && !replacing,
     });
   }
 }

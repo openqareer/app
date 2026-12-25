@@ -24,6 +24,15 @@ describe('B955: резюме держится на строках профиля
     expect(holds(resume({ about: 'Склады', experience: [place([LINE])] }), [now])).toBe(true);
   });
 
+  it('пустое поле заполнили в профиле или там нет города: резюме верно, исправленное его портит', () => {
+    const filled = (url: string, city: string) =>
+      resume({ experience: [{ ...place([]), location: says(city) }], projects: [{ ...project('Тест'), url: says(url) }] });
+    expect(holds(resume({ experience: [place([])], projects: [project('Тест')] }), [filled('https://a.test', 'Казань')])).toBe(true);
+    expect(holds(filled('https://a.test', 'Казань'), [filled('https://b.test', 'Казань')])).toBe(false);
+    expect(holds(filled('https://a.test', 'Казань'), [filled('https://a.test', '')])).toBe(true);
+    expect(holds(filled('https://a.test', 'Казань'), [filled('https://a.test', 'Пермь')])).toBe(false);
+  });
+
   it('перевод узнаётся по резюме на том же языке', () => {
     const english = resume({ about: 'Warehouses', experience: [place([says('Built intake', 'f1')], 'Engineer')] });
     const now = resume({ about: 'Склады', experience: [place([LINE])] });

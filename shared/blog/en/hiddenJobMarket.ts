@@ -11,7 +11,7 @@ export const EN_HIDDEN_JOB_MARKET: LocalizedGuide = {
   h1: 'The hidden job market: what the numbers show',
   crumb: 'Hidden job market',
   eyebrow: 'Job search',
-  lead: 'You have probably been told that most jobs are never posted, often by someone selling a course on how to find them. We went looking for the study.',
+  lead: 'You have probably heard that most jobs sit in a hidden job market and are never posted, often by someone selling a course on how to find them. We went looking for the study.',
   short: {
     text: 'We found no study showing that 70 or 80 percent of jobs are never advertised. One person who was quoted with that figure in the press later wrote that it rested on opinion, and now guesses the opposite: 60 to 80 percent of US jobs are advertised. Unposted jobs do exist: internal moves, confidential replacements and roles filled by a referral before anyone writes an ad. Spend most of your time on posted jobs and a fixed part of the week on people at companies you want.',
     table: {
@@ -27,11 +27,11 @@ export const EN_HIDDEN_JOB_MARKET: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Start with the posted jobs that fit',
     href: '/signup',
-    note: 'The service collects vacancies from company job boards, open feeds and job sites into one list and scores each against your resume. It does not have unposted jobs.',
+    note: 'The service collects vacancies from company job boards, open feeds and job sites into one list and scores each against your resume.',
     signedIn: true,
   },
   sections: [

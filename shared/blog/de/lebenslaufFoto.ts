@@ -11,7 +11,7 @@ export const DE_LEBENSLAUF_FOTO: LocalizedGuide = {
   h1: 'Lebenslauf mit Foto: Pflicht, Nutzen, Alternativen',
   crumb: 'Lebenslauf mit Foto',
   eyebrow: 'Lebenslauf',
-  lead: 'Kaum ein Teil der Bewerbung kostet so viel und sagt so wenig über die Arbeit aus. Trotzdem fragen sich viele, ob ein Lebenslauf ohne Bild unvollständig wirkt.',
+  lead: 'Kaum ein Teil der Bewerbung macht so viel Aufwand und sagt so wenig über die Arbeit aus. Trotzdem fragen sich viele, ob ein Lebenslauf ohne Bild unvollständig wirkt.',
   short: {
     text: 'Ein Foto im Lebenslauf ist in Deutschland freiwillig. Üblich ist es trotzdem noch. Nehmen Sie eins, wenn es aktuell und gut gemacht ist und Sie sich in einem Umfeld bewerben, das darauf Wert legt. Lassen Sie es weg bei internationalen Unternehmen, bei anonymisierten Verfahren und immer dann, wenn Sie nur ein Urlaubsbild oder ein Selfie haben. Kein Foto ist besser als ein schlechtes.',
     table: {
@@ -27,7 +27,7 @@ export const DE_LEBENSLAUF_FOTO: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Lebenslauf mit Inhalt füllen',
     href: '/signup',
@@ -101,11 +101,11 @@ export const DE_LEBENSLAUF_FOTO: LocalizedGuide = {
         {
           kind: 'compare',
           weak: 'Ein leerer Rahmen mit dem Hinweis „Foto auf Anfrage“.',
-          strong: 'Ein Kopf über die volle Breite. Niemand vermisst etwas.',
+          strong: 'Ein Kopfbereich über die volle Breite. Niemand vermisst etwas.',
         },
       ],
       action: {
-        label: 'Profil für den Kopf formulieren',
+        label: 'Kurzprofil für den Lebenslauf formulieren',
         href: '/signup',
         note: 'Aus Ihrem bisherigen Lebenslauf entsteht ein kurzer Einstieg, den Sie vor dem Versand ändern können.',
         signedIn: true,

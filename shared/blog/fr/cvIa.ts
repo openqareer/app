@@ -27,7 +27,7 @@ export const FR_CV_IA: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Adapter son CV en gardant ses faits',
     href: '/signup',
@@ -116,7 +116,7 @@ export const FR_CV_IA: LocalizedGuide = {
           title: 'Avant l’envoi',
           items: [
             'Chaque date correspond à un document que vous possédez.',
-            'Chaque nombre a une source dans votre tête ou dans un dossier.',
+            'Vous pouvez justifier chaque chiffre, de mémoire ou avec un document.',
             'Aucun mot que vous ne diriez pas à voix haute.',
             'Le texte se copie bien depuis le PDF.',
             'Le CV et LinkedIn racontent la même chose.',

@@ -15,7 +15,7 @@ import {
   type MatchedVacancyFilters,
 } from '../vacancies/matchedVacancyFilters';
 import { trim } from '../vacancies/matchedVacancyPage';
-import { readMatchedSnapshot } from '../vacancies/matchedPoolContext';
+import { matchedBuildCounts, readMatchedSnapshot } from '../vacancies/matchedPoolContext';
 import type { MatchedVacancyItem } from '../vacancies/multiSourceVacancyEngine';
 import { VacancyMatchUnavailable } from '../vacancies/vacancyMatchReader';
 import { addStoredVacancyLevels } from '../vacancies/storedVacancyLevels';
@@ -33,10 +33,11 @@ import { requireCabinetB640 } from './cabinetB640Flag';
 import type { RouteDeps } from './deps';
 import { withFilteredDates, type FacetsSource } from './matchedVacancyPart';
 import { withOrderedPercents, withShownPageFitViews, withWantedCompanyOrder } from './matchedVacancyFit';
-import { engineListReads, readMatchedList, withoutClosedFromOldList } from './matchedVacancyList';
+import { engineListReads, withoutClosedFromOldList, type MatchedList } from './matchedVacancyList';
 import { withCardPlaceItems } from '../vacancies/clusterPlaces';
 import { fitWorkIds, prepareMatchedRead, startFitWork, startShownPageFit, withMarketSalary } from './matchedVacancyRoutes';
 import { createListPages } from './b640ListPages';
+import { listYieldWaitMs, readListWithin } from './b640ListBuild';
 import { readB640Sealed } from './b640SealedAnswer';
 import { careerTimeZone, withinLastDays } from './careerRoleCounts';
 import { selectionFitLimit } from './fitSelectionSweep';
@@ -118,13 +119,26 @@ function emptyResponse(request: FastifyRequest, query: Query, context: B640ListC
   };
 }
 
+const builtTiming = (list: MatchedList) => ({
+  prepareMs: list.prepareMs,
+  listMs: list.listMs,
+  yieldWaitMs: listYieldWaitMs(list),
+  phasesMs: list.phasesMs,
+});
+
+/** How long the screen's request waits for each step before it answers «собираем». */
+interface ListWaits {
+  readonly snapshotMs: number;
+  readonly listMs: number;
+}
+
 async function readList(
   deps: RouteDeps,
   request: Pick<FastifyRequest, 'log'>,
   candidateId: string,
   context: B640ListContext,
   query: Query,
-  snapshotWaitMs?: number,
+  waits?: ListWaits,
 ) {
   const startedAt = performance.now();
   const order = savedOrder(deps, candidateId);
@@ -138,7 +152,7 @@ async function readList(
     context.targetRoles,
     context.targetLevel,
     context.geography,
-    snapshotWaitMs === undefined ? {} : { waitMs: snapshotWaitMs },
+    waits ? { waitMs: waits.snapshotMs } : {},
   );
   const listAt = performance.now();
   const listReads = engineListReads(deps.multiSourceEngine);
@@ -154,16 +168,17 @@ async function readList(
     seal: sealsMainView(filters),
     ...listReads,
   };
-  const { list: held, served } = await readMatchedList(input, request.log);
+  const listWait = waits && { pool: deps.multiSourceEngine, waitMs: waits.listMs };
+  const built = await readListWithin(input, request.log, listWait);
+  if (!built) return undefined;
+  const { list: held, served } = built;
   const list = served === 'built' ? held : withoutClosedFromOldList(held, listReads.closedNow, request.log);
   const timing: ListReadTiming = {
     served,
     setupMs: roundMs(snapshotAt - startedAt),
     snapshotMs: roundMs(listAt - snapshotAt),
     listReadMs: roundMs(performance.now() - listAt),
-    ...(served === 'built'
-      ? { prepareMs: list.prepareMs, listMs: list.listMs, phasesMs: list.phasesMs }
-      : {}),
+    ...(served === 'built' ? builtTiming(list) : {}),
   };
   return { list, saved: order, fitLimit: read.fitLimit, targetLevel: read.targetLevel, timing };
 }
@@ -176,6 +191,8 @@ interface ListReadTiming {
   readonly listReadMs: number;
   readonly prepareMs?: number;
   readonly listMs?: number;
+  /** Part of `listMs` spent between the slices of work, waiting for the event loop (B940). */
+  readonly yieldWaitMs?: number;
   readonly phasesMs?: Readonly<Record<string, number>>;
 }
 
@@ -219,7 +236,9 @@ const pageSpent = (orderStartedAt: number, pageStartedAt: number, liveMs: number
 });
 
 function logListTiming(
+  deps: RouteDeps,
   request: FastifyRequest,
+  candidateId: string,
   query: Query,
   timing: ListReadTiming,
   spent: PageSpent,
@@ -227,6 +246,7 @@ function logListTiming(
   request.log.info(
     {
       ...timing,
+      builds: matchedBuildCounts(deps.multiSourceEngine, candidateId),
       orderMs: roundMs(spent.orderMs),
       pageMs: roundMs(spent.pageMs),
       liveMs: roundMs(spent.liveMs),
@@ -358,6 +378,12 @@ function withinDays(rows: Rows, query: Query): Rows {
  */
 const LIST_SNAPSHOT_WAIT_MS = 2_500;
 const LIST_BUILDING_RETRY_MS = 3_000;
+/**
+ * Prod 23.12 15:13 MSK: the snapshot was ready in 2.7 s and the list on top of it took up to 14 s
+ * more. An ordinary build is 3-4 s and still answers with rows at once.
+ */
+const LIST_BUILD_WAIT_MS = 5_000;
+const SCREEN_WAITS: ListWaits = { snapshotMs: LIST_SNAPSHOT_WAIT_MS, listMs: LIST_BUILD_WAIT_MS };
 
 const isMatchTimeout = (error: unknown): boolean =>
   error instanceof VacancyMatchUnavailable && error.message === 'vacancy_match_timeout';
@@ -369,12 +395,17 @@ async function readListOrBuilding(
   context: B640ListContext,
   query: Query,
 ): Promise<Awaited<ReturnType<typeof readList>> | undefined> {
+  const building = (step: 'snapshot' | 'list', waitedMs: number): undefined => {
+    const builds = matchedBuildCounts(deps.multiSourceEngine, candidateId);
+    request.log.info({ step, waitedMs, builds }, 'b640-matched-building');
+    return undefined;
+  };
   try {
-    return await readList(deps, request, candidateId, context, query, LIST_SNAPSHOT_WAIT_MS);
+    const read = await readList(deps, request, candidateId, context, query, SCREEN_WAITS);
+    return read ?? building('list', LIST_BUILD_WAIT_MS);
   } catch (error) {
     if (!isMatchTimeout(error)) throw error;
-    request.log.info({ waitedMs: LIST_SNAPSHOT_WAIT_MS }, 'b640-matched-building');
-    return undefined;
+    return building('snapshot', LIST_SNAPSHOT_WAIT_MS);
   }
 }
 
@@ -454,7 +485,7 @@ const getMatchedVacancies = async (
   const rows = inPageOrder(pagesKey, withinMoney(withinDays(ordered.rows, query), query), query.offset);
   const { shown, live, data, liveMs } = await shownPage(deps, candidate.id, rows, query, targetLevel);
   // B770: ответ 0,9–1,5 с при ~40 мс до порядка строк (прод 30.11) — сборка страницы тоже в журнале.
-  logListTiming(request, query, read.timing, pageSpent(orderStartedAt, pageStartedAt, liveMs));
+  logListTiming(deps, request, candidate.id, query, read.timing, pageSpent(orderStartedAt, pageStartedAt, liveMs));
   // Подсчёт процентов идёт по порядку совпадения, а не по выбранному столбцу.
   const work = fitWorkIds(ordered.byFit, query.offset, fitLimit);
   startFitWork(backgroundDeps, candidate.id, { ...work, data: live }, { offset: query.offset, fitLimit }, request);
@@ -489,7 +520,8 @@ export async function readB640PoolRows(
   const parsed = querySchema.safeParse(filters);
   if (!parsed.success) return null;
   const read = await readList(deps, request, candidateId, context, parsed.data);
-  return read.list.filtered;
+  // Without a wait the read always ends with a list.
+  return read ? read.list.filtered : null;
 }
 
 /** B674: подборка с сортировкой по любому столбцу; запомненную сортировку читает как прежний маршрут, но не пишет; запечатанный список пишет только для основного вида (B776). */

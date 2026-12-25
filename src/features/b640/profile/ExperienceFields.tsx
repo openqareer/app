@@ -173,6 +173,10 @@ export function FormatField({ form, onChange }: Pick<FieldsProps, 'form' | 'onCh
               name="fm"
               checked={form.workplaceType === value}
               onChange={() => onChange({ workplaceType: value })}
+              // Повторное нажатие на выбранный формат снимает его.
+              onClick={() => {
+                if (form.workplaceType === value) onChange({ workplaceType: null });
+              }}
             />
             <span>{label}</span>
           </label>

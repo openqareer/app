@@ -68,9 +68,8 @@ describe('MultiSourceVacancyEngine · продолжение прохода с �
       pruneAsync: async () => {
         calls.push('pool');
       },
-      pruneClustersBeforeAsync: async () => {
+      pruneClusterKeysAsync: async () => {
         calls.push('clusters');
-        return 0;
       },
       backfillWindowStep: (_rows?: number, from?: number) => {
         calls.push(`backfill:${from ?? 0}`);

@@ -26,7 +26,7 @@ export const FR_DEUXIEME_ENTRETIEN: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Se préparer avec les exigences de l’offre',
     href: '/signup',
@@ -75,7 +75,7 @@ export const FR_DEUXIEME_ENTRETIEN: LocalizedGuide = {
       action: {
         label: 'Répéter une mise en situation',
         href: '/signup',
-        note: 'L’exercice avec l’IA est réservé aux formules payantes et s’appuie sur l’offre choisie.',
+        note: 'L’entraînement avec le coach IA, inclus dans les formules payantes, s’appuie sur l’offre choisie.',
         signedIn: true,
       },
     },
@@ -131,7 +131,7 @@ export const FR_DEUXIEME_ENTRETIEN: LocalizedGuide = {
     },
     {
       question: 'Faut-il s’habiller autrement ?',
-      answer: 'Non, sauf si vous avez vu que la tenue de la maison est différente.',
+      answer: 'Non, sauf si vous avez vu qu’on s’habille autrement sur place.',
     },
     {
       question: 'Que faire si l’on me repose la même question ?',

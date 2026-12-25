@@ -22,11 +22,14 @@ const valueOf = (item: ResumeAssertion<string> | null | undefined): string => it
 const claimsOf = ({ description, bullets }: ResumeExperience): ResumeAssertion[] =>
   description ? [description, ...bullets] : [...bullets];
 
+/** Город места в `placeParts`. */
+const CITY = 0;
+
 /** Где, кем и когда: в профиле это поля одной строки. */
 const placeParts = (place: ResumeExperience): string[] => [
+  valueOf(place.location),
   valueOf(place.title),
   valueOf(place.employer),
-  valueOf(place.location),
   valueOf(place.startDate),
   place.current.value ? 'current' : valueOf(place.endDate),
 ];
@@ -39,9 +42,17 @@ const projectParts = (project: ResumeProject): string[] => [
   valueOf(project.url),
 ];
 
-/** Одна и та же запись на разных языках: каждое поле совпадает хотя бы с одним её видом. */
-function isKept(parts: readonly string[], records: readonly (readonly string[][])[]): boolean {
-  return records.some((forms) => parts.every((part, index) => forms.some((form) => form[index] === part)));
+/**
+ * Одна и та же запись на разных языках: каждое поле совпадает хотя бы с одним её видом.
+ * Поля, которого в резюме нет, резюме не утверждает: заполнить его в профиле можно.
+ * Поле `optional`, пустое в профиле, само по себе резюме не останавливает.
+ */
+function isKept(parts: readonly string[], records: readonly (readonly string[][])[], optional?: number): boolean {
+  return records.some((forms) =>
+    parts.every(
+      (part, index) => !part || forms.some((form) => form[index] === part || (index === optional && !form[index])),
+    ),
+  );
 }
 
 function recordsOf<T extends { readonly id: string }>(
@@ -76,7 +87,7 @@ export function resumeHolds(resume: ResumeDocument, { documents, unchangedFacts 
     linesOf(value).every((line) => texts.has(line)) || (facts.has(memoryId) && unchangedFacts.has(memoryId));
   return (
     linesOf(resume.about).every((line) => about.has(line)) &&
-    resume.experience.every((place) => isKept(placeParts(place), places) && claimsOf(place).every(holds)) &&
+    resume.experience.every((place) => isKept(placeParts(place), places, CITY) && claimsOf(place).every(holds)) &&
     projectsOf(resume).every(
       (project) =>
         isKept(projectParts(project), projects) &&

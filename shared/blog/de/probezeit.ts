@@ -28,9 +28,9 @@ export const DE_PROBEZEIT: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
-    label: 'Suche dort fortsetzen, wo sie aufgehört hat',
+    label: 'Die Stellensuche wieder aufnehmen',
     href: '/signup',
     note: 'Laden Sie den Lebenslauf von vor drei Monaten hoch, ergänzen Sie die letzte Station und sehen Sie neue Stellen durch.',
     signedIn: true,
@@ -165,7 +165,7 @@ export const DE_PROBEZEIT: LocalizedGuide = {
         'Über sechs Monate hinaus gilt die Zwei-Wochen-Frist nicht. Auch der allgemeine Kündigungsschutz beginnt nach sechs Monaten, wenn der Betrieb groß genug ist.',
     },
     {
-      question: 'Darf mir im Krankenstand gekündigt werden?',
+      question: 'Darf mir während einer Krankschreibung gekündigt werden?',
       answer:
         'Ja, eine Krankschreibung schützt nicht vor einer Kündigung. Liegt der Grund in einer Behinderung, kann das anders aussehen, dann hilft eine Beratung.',
     },

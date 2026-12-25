@@ -13,7 +13,7 @@ export const ES_SIN_EXPERIENCIA: LocalizedGuide = {
   eyebrow: 'Currículum',
   lead: 'Todo el mundo empieza con esa hoja en blanco. No hay que inventar nada: hay que contar bien lo que ya has hecho, aunque nadie te pagara.',
   short: {
-    text: 'Una página. Arriba, el puesto que buscas y cuándo puedes empezar. Después, estudios con uno o dos trabajos concretos, prácticas, y cualquier cosa en la que alguien dependiera de ti: un equipo, un negocio familiar, un voluntariado. Cierra con idiomas, carnés y disponibilidad. Quita las aficiones que no digan nada del puesto.',
+    text: 'Una página. Arriba, el puesto que buscas y cuándo puedes empezar. Después, estudios con uno o dos proyectos concretos, prácticas, y cualquier cosa en la que alguien dependiera de ti: un equipo, un negocio familiar, un voluntariado. Cierra con idiomas, carnés y disponibilidad. Quita las aficiones que no digan nada del puesto.',
     table: {
       caption: 'Qué puede ocupar el lugar de la experiencia',
       head: ['Has hecho', 'Lo que demuestra'],
@@ -27,7 +27,7 @@ export const ES_SIN_EXPERIENCIA: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Encontrar vacantes para empezar',
     href: '/signup',
@@ -148,7 +148,7 @@ export const ES_SIN_EXPERIENCIA: LocalizedGuide = {
       action: {
         label: 'Encontrar tu experiencia escondida',
         href: '/signup',
-        note: 'El asesor con IA te pregunta por prácticas, estudios y actividades. Lo que confirmes pasa a tu currículum.',
+        note: 'El coach de IA te pregunta por prácticas, estudios y actividades. Lo que confirmes pasa a tu currículum.',
         signedIn: true,
       },
     },

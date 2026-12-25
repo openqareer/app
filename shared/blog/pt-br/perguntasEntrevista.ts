@@ -11,7 +11,7 @@ export const PT_BR_PERGUNTAS_ENTREVISTA: LocalizedGuide = {
   h1: 'Perguntas de entrevista de emprego e o que elas avaliam',
   crumb: 'Perguntas de entrevista',
   eyebrow: 'Entrevista',
-  lead: 'As listas têm cem perguntas. Por trás delas há umas cinco dúvidas, e para cada dúvida serve um caso real seu.',
+  lead: 'As listas de perguntas de entrevista de emprego chegam a cem. Por trás delas há umas cinco dúvidas, e para cada dúvida serve um caso real seu.',
   short: {
     text: 'Prepare cinco casos: um problema que você resolveu, um erro, um conflito, uma meta e algo que aprendeu rápido. Quase toda pergunta cabe em um deles. O RH costuma checar motivo, salário e disponibilidade. O gestor quer saber se você faz o trabalho. Perguntas sobre gravidez e planos de família não têm lugar ali.',
     table: {
@@ -26,7 +26,7 @@ export const PT_BR_PERGUNTAS_ENTREVISTA: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Praticar com perguntas da sua vaga',
     href: '/signup',
@@ -85,7 +85,7 @@ export const PT_BR_PERGUNTAS_ENTREVISTA: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Leia três coisas antes: o site, uma notícia recente e o que os clientes reclamam. Escolha uma e ligue ao seu trabalho: “Vi que abriram o centro de distribuição de Feira de Santana. Eu participei da abertura de um parecido e sei onde costuma dar problema”.',
+          text: 'Leia três coisas antes: o site, uma notícia recente e do que os clientes reclamam. Escolha uma e ligue ao seu trabalho: “Vi que abriram o centro de distribuição de Feira de Santana. Eu participei da abertura de um parecido e sei onde costuma dar problema”.',
         },
       ],
       action: {
@@ -102,7 +102,7 @@ export const PT_BR_PERGUNTAS_ENTREVISTA: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'A Lei 9.029 trata como crime exigir teste, atestado ou declaração sobre gravidez ou esterilização. A CLT proíbe recusar emprego por sexo, idade, cor, situação familiar ou gravidez.',
+          text: 'A Lei 9.029 trata como crime exigir teste, atestado ou declaração sobre gravidez ou esterilização. A CLT proíbe recusar emprego por sexo, idade, cor, situação familiar ou gravidez, salvo quando a natureza da atividade for notória e publicamente incompatível.',
           sourceIds: ['lei9029', 'clt'],
         },
         {
@@ -120,7 +120,7 @@ export const PT_BR_PERGUNTAS_ENTREVISTA: LocalizedGuide = {
           ordered: true,
           items: [
             'Releia o anúncio e os cinco casos, sem estudar coisa nova.',
-            'Chegue dez minutos antes ou abra a chamada cinco minutos antes.',
+            'Chegue dez minutos antes ou entre na chamada cinco minutos antes.',
             'Leve o currículo impresso e o nome de quem vai receber você.',
             'Se não souber algo, diga que não sabe e como descobriria.',
           ],

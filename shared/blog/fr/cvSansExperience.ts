@@ -26,7 +26,7 @@ export const FR_CV_SANS_EXPERIENCE: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Construire le premier CV à partir de vos réponses',
     href: '/signup',
@@ -64,7 +64,7 @@ export const FR_CV_SANS_EXPERIENCE: LocalizedGuide = {
         {
           kind: 'example',
           title: 'Lycéenne, job d’été',
-          text: 'Maëlle Garnier, 17 ans, La Rochelle\nVendeuse en glacier, du 4 juillet au 28 août\n\nFormation : première générale, spécialités anglais et SES.\nExpérience : buvette du festival du lycée, 300 boissons en une soirée, caisse juste à 2 € près.\nGarde d’enfants le mercredi depuis septembre 2025.\nLangues : anglais, niveau B1, je peux prendre une commande.\nDisponible le week-end dès juin. À 10 minutes à vélo.',
+          text: 'Maëlle Garnier, 17 ans, La Rochelle\nVendeuse chez un glacier, du 4 juillet au 28 août\n\nFormation : première générale, spécialités anglais et SES.\nExpérience : buvette du festival du lycée, 300 boissons en une soirée, caisse juste à 2 € près.\nGarde d’enfants le mercredi depuis septembre 2025.\nLangues : anglais, niveau B1, je peux prendre une commande.\nDisponible le week-end dès juin. À 10 minutes à vélo.',
           why: 'L’âge est utile ici, car certaines tâches et certains horaires sont réservés aux majeurs.',
         },
       ],

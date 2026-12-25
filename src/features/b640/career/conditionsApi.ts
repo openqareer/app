@@ -47,12 +47,14 @@ const sameProfilePart = (a: SearchConditionsDraft, b: SearchConditionsDraft): bo
   JSON.stringify([
     a.geography,
     a.salaryFrom.amountRubles,
+    a.salaryFrom.currency,
     a.salaryFrom.showWithoutSalary,
     a.format,
   ]) ===
   JSON.stringify([
     b.geography,
     b.salaryFrom.amountRubles,
+    b.salaryFrom.currency,
     b.salaryFrom.showWithoutSalary,
     b.format,
   ]);

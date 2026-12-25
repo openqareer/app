@@ -11,7 +11,7 @@ export const PT_BR_PEDIDO_DEMISSAO: LocalizedGuide = {
   h1: 'Pedido de demissão: carta, aviso e o que você recebe',
   crumb: 'Pedido de demissão',
   eyebrow: 'Saída do emprego',
-  lead: 'Uma carta de três linhas resolve a forma. O que pesa no bolso é o aviso e aquilo a que você deixa de ter direito.',
+  lead: 'No pedido de demissão, uma carta de três linhas resolve a forma. O que pesa no bolso é o aviso e os direitos que você perde.',
   short: {
     text: 'Só peça demissão com a proposta nova por escrito. Avise o gestor, entregue a carta datada e fique com uma via assinada. O aviso é de 30 dias, e a empresa pode descontar os dias que você não cumprir. Você recebe salário, 13º proporcional e férias com um terço. Não saca o FGTS nem tem seguro-desemprego.',
     table: {
@@ -28,7 +28,7 @@ export const PT_BR_PEDIDO_DEMISSAO: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Confirmar a próxima vaga antes de sair',
     href: '/signup',
@@ -137,7 +137,7 @@ export const PT_BR_PEDIDO_DEMISSAO: LocalizedGuide = {
       action: {
         label: 'Atualizar o currículo com este emprego',
         href: '/signup',
-        note: 'Registre resultados e números agora, enquanto você ainda tem acesso a eles na memória.',
+        note: 'Registre resultados e números agora, enquanto eles ainda estão frescos na memória.',
         signedIn: true,
       },
     },
