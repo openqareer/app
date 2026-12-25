@@ -8,9 +8,12 @@
  *
  * Память: 25.12 02:55 ядро убило обслуживание при 3,3 ГБ, хотя предел службы 5 ГБ: кончилась память
  * сервера. Больше 2,5 ГБ оно занимало 1,3 % минут за двое суток.
+ *
+ * Выкатка: тогда же работали оба слота сайта (1 751 и 1 617 МБ), а до скачка свободно было больше
+ * 1 ГБ, и порог памяти молчал бы. Поэтому два отвечающих слота — своя причина ждать.
  */
-import { freemem } from 'node:os';
 import { Worker } from 'node:worker_threads';
+import { readCompactMemory, type CompactMemory } from './poolCompactMemory';
 
 const SITE_PORTS = [3210, 3211];
 const PROBE_EVERY_MS = 5_000;
@@ -18,6 +21,8 @@ const PROBE_EVERY_MS = 5_000;
 const PROBES_KEPT = 12;
 const SLOW_SITE_MS = 500;
 const SLOW_PROBES = 2;
+/** Второй слот считается погасшим после стольких проб подряд без него. */
+const DEPLOY_OVER_PROBES = 3;
 /** Проб нет дольше — ответ сайта неизвестен, уплотнение ждёт. */
 const PROBE_STALE_MS = 60_000;
 const INTAKE_STOP_SEC = 20 * 60;
@@ -25,7 +30,6 @@ const INTAKE_RESUME_SEC = 10 * 60;
 const STALL_WINDOW_MS = 5 * 60_000;
 const STALL_STOP_SHARE = 0.6;
 const STALL_RESUME_SHARE = 0.4;
-const MB = 1024 * 1024;
 const RSS_STOP_MB = 2_500;
 const RSS_RESUME_MB = 2_200;
 /** Свободно на сервере, с учётом кеша, который ядро отдаст (`MemAvailable`). */
@@ -54,28 +58,20 @@ const probe = (port) => new Promise((resolve) => {
 });
 const run = async () => {
   const answers = (await Promise.all(ports.map(probe))).filter((ms) => ms !== undefined);
-  parentPort.postMessage(answers.length ? Math.max(...answers) : timeoutMs);
+  const ms = answers.length ? Math.max(...answers) : timeoutMs;
+  parentPort.postMessage({ ms, slots: answers.length });
   setTimeout(run, everyMs);
 };
 run();
 `;
 const PROBE_TIMEOUT_MS = 3_000;
 
-export type PoolCompactLoadReason = 'memory' | 'site' | 'intake' | 'stalls';
-
-export interface MemoryState {
-  readonly rssMb: number;
-  readonly freeMb: number;
-}
-
-const readMemory = (): MemoryState => ({
-  rssMb: process.memoryUsage.rss() / MB,
-  freeMb: freemem() / MB,
-});
+export type PoolCompactLoadReason = 'memory' | 'deploy' | 'site' | 'intake' | 'stalls';
 
 export interface PoolCompactLoad {
   waiting(): PoolCompactLoadReason | undefined;
-  noteSite(ms: number): void;
+  /** Ответ сайта и сколько слотов ответило. */
+  noteSite(ms: number, slots: number): void;
   noteStall(ms: number): void;
 }
 
@@ -91,12 +87,13 @@ function createLatch(stop: number, resume: number): (value: number) => boolean {
 export function createPoolCompactLoad(options: {
   /** Возраст старейшего результата в буфере сбора, секунды; `undefined` — неизвестен, ждём. */
   readonly intakeAgeSec: () => number | undefined;
-  readonly memory?: () => MemoryState;
+  readonly memory?: () => CompactMemory | undefined;
   readonly now?: () => number;
 }): PoolCompactLoad {
-  const { intakeAgeSec, memory = readMemory, now = Date.now } = options;
+  const { intakeAgeSec, memory = readCompactMemory, now = Date.now } = options;
   let probes: readonly number[] = [];
   let probedAt = -Infinity;
+  let deployProbes = 0;
   let stalls: readonly { at: number; ms: number }[] = [];
   const intakeLate = createLatch(INTAKE_STOP_SEC, INTAKE_RESUME_SEC);
   const stallsHigh = createLatch(STALL_STOP_SHARE, STALL_RESUME_SHARE);
@@ -109,7 +106,8 @@ export function createPoolCompactLoad(options: {
   const stallShare = (): number =>
     recentStalls().reduce((sum, { ms }) => sum + ms, 0) / STALL_WINDOW_MS;
   return {
-    noteSite(ms) {
+    noteSite(ms, slots) {
+      deployProbes = slots > 1 ? DEPLOY_OVER_PROBES : Math.max(0, deployProbes - 1);
       probes = [...probes, ms].slice(-PROBES_KEPT);
       probedAt = now();
     },
@@ -118,12 +116,13 @@ export function createPoolCompactLoad(options: {
     },
     waiting() {
       // Все защёлки обновляются на каждом вопросе, даже когда ждать велит другая причина.
-      const { rssMb, freeMb } = memory();
-      const heavy = rssHigh(rssMb);
-      const scarce = freeLow(-freeMb);
+      const state = memory();
+      const heavy = rssHigh(state?.rssMb ?? Infinity);
+      const scarce = freeLow(-(state?.availableMb ?? 0));
       const late = intakeLate(intakeAgeSec() ?? Infinity);
       const stalled = stallsHigh(stallShare());
       if (heavy || scarce) return 'memory';
+      if (deployProbes > 0) return 'deploy';
       if (siteSlow()) return 'site';
       if (late) return 'intake';
       return stalled ? 'stalls' : undefined;
@@ -133,7 +132,7 @@ export function createPoolCompactLoad(options: {
 
 /** Проба сайта раз в пять секунд; без потока пробы устаревают, и уплотнение ждёт само. */
 export function startSiteProbe(
-  note: (ms: number) => void,
+  note: (ms: number, slots: number) => void,
   onError: (error: Error) => void,
   options: { readonly ports?: readonly number[]; readonly everyMs?: number } = {},
 ): () => void {
@@ -143,7 +142,7 @@ export function startSiteProbe(
     execArgv: [],
     workerData: { ports, everyMs, timeoutMs: PROBE_TIMEOUT_MS },
   });
-  worker.on('message', note);
+  worker.on('message', ({ ms, slots }: { ms: number; slots: number }) => note(ms, slots));
   worker.on('error', onError);
   worker.unref();
   return () => void worker.terminate();

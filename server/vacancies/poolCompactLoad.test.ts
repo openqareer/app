@@ -7,20 +7,21 @@ const MINUTE = 60_000;
 
 function world() {
   const state: { now: number; age: number | undefined } = { now: 1_000_000, age: 0 };
-  const memory = { rssMb: 1_700, freeMb: 3_500 };
+  const memory = { rssMb: 1_700, heapUsedMb: 700, outsideHeapMb: 900, availableMb: 3_500 };
+  const read: { fails: boolean } = { fails: false };
   const load = createPoolCompactLoad({
     intakeAgeSec: () => state.age,
-    memory: () => ({ ...memory }),
+    memory: () => (read.fails ? undefined : { ...memory }),
     now: () => state.now,
   });
   /** Минута проб по пять секунд. */
   const probe = (...ms: number[]) => {
     for (const value of ms) {
       state.now += 5_000;
-      load.noteSite(value);
+      load.noteSite(value, 1);
     }
   };
-  return { state, memory, load, probe, fast: () => probe(...Array<number>(12).fill(5)) };
+  return { state, memory, read, load, probe, fast: () => probe(...Array<number>(12).fill(5)) };
 }
 
 describe('когда уплотнение уступает нагрузке (B878)', () => {
@@ -77,14 +78,44 @@ describe('когда уплотнение уступает нагрузке (B87
   it('на сервере свободно меньше 1 ГБ — ждёт, пока не станет больше 1,5', () => {
     const { memory, load, fast } = world();
     fast();
-    const at = (freeMb: number) => {
-      memory.freeMb = freeMb;
+    const at = (availableMb: number) => {
+      memory.availableMb = availableMb;
       return load.waiting();
     };
     expect(at(1_024)).toBeUndefined();
     expect(at(1_023)).toBe('memory');
     expect(at(1_400)).toBe('memory');
     expect(at(1_537)).toBeUndefined();
+  });
+
+  it('память не прочиталась — ждёт, а прочиталась и её хватает — продолжает', () => {
+    const { read, load, fast } = world();
+    fast();
+    read.fails = true;
+    expect(load.waiting()).toBe('memory');
+    read.fails = false;
+    expect(load.waiting()).toBeUndefined();
+  });
+
+  it('выкатка 25.12: стоит, пока отвечают два слота, хотя свободно больше 1 ГБ', () => {
+    const { memory, load, fast } = world();
+    fast();
+    // Всего 7 918 МБ, слоты 1 751 и 1 617; прочее и ядро — около 1,1 ГБ по снимку OOM.
+    const availableMb = (rssMb: number) => 7_918 - 1_751 - 1_617 - 1_100 - rssMb;
+    const at = (rssMb: number, slots: number) => {
+      Object.assign(memory, { rssMb, availableMb: availableMb(rssMb) });
+      load.noteSite(5, slots);
+      return load.waiting();
+    };
+    expect(availableMb(2_267)).toBeGreaterThan(1_024);
+    expect(at(2_267, 1)).toBeUndefined();
+    expect(at(2_267, 2)).toBe('deploy');
+    expect(at(2_965, 2)).toBe('memory');
+    expect(at(1_700, 2)).toBe('deploy');
+    // Одна-две пробы без второго слота паузу не снимают.
+    expect(at(1_700, 1)).toBe('deploy');
+    expect(at(1_700, 1)).toBe('deploy');
+    expect(at(1_700, 1)).toBeUndefined();
   });
 
   it('стоянки заняли больше 60 % пяти минут — ждёт, пока доля не станет ниже 40 %', () => {
@@ -120,24 +151,31 @@ describe('проба сайта (B878)', () => {
     await new Promise((resolve) => servers.pop()!.close(resolve));
     return port;
   };
-  const first = async (ports: readonly number[]): Promise<number> => {
+  const first = async (ports: readonly number[]): Promise<[ms: number, slots: number]> => {
     const note = vi.fn();
     stops.push(startSiteProbe(note, vi.fn(), { ports, everyMs: 50 }));
     await vi.waitFor(() => expect(note).toHaveBeenCalled(), 10_000);
-    return note.mock.calls[0]![0] as number;
+    return note.mock.calls[0] as [number, number];
   };
 
   it('спящий слот не считается, берётся ответ живого', async () => {
-    const ms = await first([await slot(0), await closedPort()]);
+    const [ms, slots] = await first([await slot(0), await closedPort()]);
     expect(ms).toBeLessThan(3_000);
+    expect(slots).toBe(1);
   });
 
   it('из двух живых слотов берётся медленный', async () => {
-    expect(await first([await slot(0), await slot(300)])).toBeGreaterThanOrEqual(290);
+    const [ms, slots] = await first([await slot(0), await slot(300)]);
+    expect(ms).toBeGreaterThanOrEqual(290);
+    expect(slots).toBe(2);
+  });
+
+  it('зависший слот считается работающим', async () => {
+    expect(await first([await slot(0), await slot(10_000)])).toEqual([3_000, 2]);
   });
 
   it('не отвечает ни один или отвечает ошибкой — это медленный сайт', async () => {
-    expect(await first([await closedPort()])).toBe(3_000);
-    expect(await first([await slot(0, 500)])).toBe(3_000);
+    expect(await first([await closedPort()])).toEqual([3_000, 0]);
+    expect(await first([await slot(0, 500)])).toEqual([3_000, 1]);
   });
 });
