@@ -5,10 +5,10 @@ export const FR_LETTRE_MOTIVATION: LocalizedGuide = {
   language: 'fr',
   kind: 'blog',
   slug: 'lettre-de-motivation-obligatoire',
-  title: 'Lettre de motivation : obligatoire ou pas en 2026 ?',
+  title: 'Lettre de motivation : obligatoire ou pas en 2026 ?',
   description:
-    'Lettre de motivation obligatoire ou pas : ce que disent les recruteurs, les cas où elle aide, ceux où l’on s’en passe et un modèle court à adapter.',
-  h1: 'La lettre de motivation est-elle encore obligatoire ?',
+    'Lettre de motivation obligatoire ou pas : ce que disent les recruteurs, les cas où elle aide, ceux où l’on s’en passe et un modèle court à adapter.',
+  h1: 'La lettre de motivation est-elle encore obligatoire ?',
   crumb: 'Lettre de motivation',
   eyebrow: 'Candidature',
   lead: 'Aucune loi ne l’impose. Certaines entreprises la réclament, d’autres ne l’ouvrent pas, et l’annonce ne dit pas toujours laquelle vous avez en face.',
@@ -59,8 +59,8 @@ export const FR_LETTRE_MOTIVATION: LocalizedGuide = {
           kind: 'list',
           ordered: false,
           items: [
-            'Votre CV pose une question : autre métier, autre région, interruption.',
-            'Vous connaissez l’entreprise par le travail : client, fournisseur, ancien stagiaire.',
+            'Votre CV pose une question : autre métier, autre région, interruption.',
+            'Vous connaissez l’entreprise par le travail : client, fournisseur, ancien stagiaire.',
             'Le poste demande d’écrire. La lettre est alors votre premier échantillon.',
           ],
         },
@@ -77,7 +77,7 @@ export const FR_LETTRE_MOTIVATION: LocalizedGuide = {
         {
           kind: 'example',
           title: 'Lettre courte',
-          text: 'Madame Roussel,\n\nVotre annonce pour l’accueil de la clinique vétérinaire précise deux samedis par mois : c’est mon rythme depuis trois ans chez un dentiste.\nJ’y gère quarante appels par jour, les devis et les impayés, passés de 6 % à 2 % depuis que je relance à dix jours.\nJ’ai aussi deux ans de bénévolat en refuge, donc un chien inquiet dans la salle d’attente ne me surprend pas.\nJe peux venir vous rencontrer un mercredi ou après 17 h.\n\nCordialement,\nNadia Ferrand',
+          text: 'Madame Roussel,\n\nVotre annonce pour l’accueil de la clinique vétérinaire précise deux samedis par mois : c’est mon rythme depuis trois ans chez un dentiste.\nJ’y gère quarante appels par jour, les devis et les impayés, passés de 6 % à 2 % depuis que je relance à dix jours.\nJ’ai aussi deux ans de bénévolat en refuge, donc un chien inquiet dans la salle d’attente ne me surprend pas.\nJe peux venir vous rencontrer un mercredi ou après 17 h.\n\nCordialement,\nNadia Ferrand',
           why: 'Chaque phrase répond à une ligne de l’annonce ou à une crainte de l’employeur.',
         },
       ],
@@ -91,7 +91,7 @@ export const FR_LETTRE_MOTIVATION: LocalizedGuide = {
     {
       id: 'couper',
       title: 'Ce qu’il faut couper',
-      symptom: '« Actuellement à la recherche d’un nouveau défi... »',
+      symptom: '« Actuellement à la recherche d’un nouveau défi... »',
       blocks: [
         {
           kind: 'compare',
@@ -101,7 +101,7 @@ export const FR_LETTRE_MOTIVATION: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Coupez aussi le résumé du CV, les compliments et la formule de politesse de trois lignes. « Cordialement » convient dans un mail.',
+          text: 'Coupez aussi le résumé du CV, les compliments et la formule de politesse de trois lignes. « Cordialement » convient dans un mail.',
         },
       ],
     },
@@ -122,19 +122,19 @@ export const FR_LETTRE_MOTIVATION: LocalizedGuide = {
   ],
   faq: [
     {
-      question: 'Peut-on être écarté faute de lettre ?',
+      question: 'Peut-on être écarté faute de lettre ?',
       answer: 'Oui, quand l’annonce la demande. Sinon, c’est rare.',
     },
     {
-      question: 'Manuscrite ou dactylographiée ?',
+      question: 'Manuscrite ou dactylographiée ?',
       answer: 'Dactylographiée, sauf demande écrite de l’employeur.',
     },
     {
-      question: 'À qui l’adresser sans nom ?',
-      answer: '« Madame, Monsieur » reste correct. Un appel au standard donne parfois le nom.',
+      question: 'À qui l’adresser sans nom ?',
+      answer: '« Madame, Monsieur » reste correct. Un appel au standard donne parfois le nom.',
     },
     {
-      question: 'L’IA peut-elle l’écrire ?',
+      question: 'L’IA peut-elle l’écrire ?',
       answer:
         'Elle peut proposer un plan. Le lien avec l’entreprise et le chiffre viennent de vous.',
     },
