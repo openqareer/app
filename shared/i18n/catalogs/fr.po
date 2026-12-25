@@ -8412,6 +8412,22 @@ msgid "Работа приложения"
 msgstr "Comportement de l’application"
 
 #. js-lingui-explicit-id
+msgid "Не сейчас"
+msgstr "Pas maintenant"
+
+#. js-lingui-explicit-id
+msgid "Поручаю"
+msgstr "Je le lui confie"
+
+#. js-lingui-explicit-id
+msgid "Поручение"
+msgstr "Mandat"
+
+#. js-lingui-explicit-id
+msgid "Само ответит о контактах, опыте и языках. О деньгах, переезде и остальном спросит вас"
+msgstr "Elle répond seule sur les coordonnées, l’expérience et les langues. Pour l’argent, le déménagement et le reste, elle vous demande"
+
+#. js-lingui-explicit-id
 msgid "Подключить hh.ru"
 msgstr "Connecter hh.ru"
 
@@ -9992,8 +10008,8 @@ msgid "У этого отклика нет вакансии из подбора:
 msgstr "Cette candidature n’est liée à aucune offre, il n’y a donc rien à partir de quoi rédiger une lettre"
 
 #. js-lingui-explicit-id
-msgid "<b>{answered} из {total}</b> готовы"
-msgstr "<b>{answered} sur {total}</b> prêtes"
+msgid "<b>{answered} из {total}</b> {answered, plural, one {готов} few {готовы} many {готово} other {готовы}}"
+msgstr "<b>{answered} sur {total}</b> {answered, plural, one {prête} other {prêtes}}"
 
 #. js-lingui-explicit-id
 msgid "Анкета"
@@ -10018,6 +10034,26 @@ msgstr "Avancement du questionnaire"
 #. js-lingui-explicit-id
 msgid "Загружаем анкету"
 msgstr "Chargement du questionnaire"
+
+#. js-lingui-explicit-id
+msgid "Ответ не отправлен"
+msgstr "Réponse non envoyée"
+
+#. js-lingui-explicit-id
+msgid "Ответ отправлен"
+msgstr "Réponse envoyée"
+
+#. js-lingui-explicit-id
+msgid "Ответ работодателю"
+msgstr "Réponse à l’employeur"
+
+#. js-lingui-explicit-id
+msgid "Ответьте работодателю"
+msgstr "Répondez à l’employeur"
+
+#. js-lingui-explicit-id
+msgid "Отправить"
+msgstr "Envoyer"
 
 #. js-lingui-explicit-id
 msgid "Отправить анкету"
@@ -10058,6 +10094,10 @@ msgstr "Aucun résultat"
 #. js-lingui-explicit-id
 msgid "{host} не принял ответ"
 msgstr "{host} n’a pas accepté cette réponse"
+
+#. js-lingui-explicit-id
+msgid "<b>{answered} из {total}</b> готовы"
+msgstr "<b>{answered} sur {total}</b> prêtes"
 
 #. js-lingui-explicit-id
 msgid "Анкета на сайте ↗"
@@ -10652,6 +10692,10 @@ msgid "Я откликнулся"
 msgstr "J’ai postulé"
 
 #. js-lingui-explicit-id
+msgid "Отправлено {date}, {time}"
+msgstr "Envoyée le {date}, {time}"
+
+#. js-lingui-explicit-id
 msgid "Вакансия скрыта"
 msgstr "Offre masquée"
 
@@ -10710,10 +10754,6 @@ msgstr "Votre propre demande"
 #. js-lingui-explicit-id
 msgid "Сделать вариант"
 msgstr "Créer une version"
-
-#. js-lingui-explicit-id
-msgid "Отправить"
-msgstr "Envoyer"
 
 #. js-lingui-explicit-id
 msgid "{host} не подтвердил отклик. Проверьте его на {host}."
@@ -13858,10 +13898,6 @@ msgstr "Modifications du profil · {count}"
 #. js-lingui-explicit-id
 msgid "Исправить: {text}"
 msgstr "Modifier : {text}"
-
-#. js-lingui-explicit-id
-msgid "Не сейчас"
-msgstr "Pas maintenant"
 
 #. js-lingui-explicit-id
 msgid "«{statement}» — из беседы {day}, запись вы подтвердили: «Верно»."
@@ -19546,6 +19582,10 @@ msgstr "Ouvrir le message"
 #. js-lingui-explicit-id
 msgid "Отправить ещё раз"
 msgstr "Renvoyer"
+
+#. js-lingui-explicit-id
+msgid "Отправленные ответы"
+msgstr "Réponses envoyées"
 
 #. js-lingui-explicit-id
 msgid "Переписка"

@@ -2100,6 +2100,10 @@
 "Обновления":["Actualizaciones"],\
 "Обновлять автоматически":["Actualizar automáticamente"],\
 "Работа приложения":["Comportamiento de la app"],\
+"Не сейчас":["Ahora no"],\
+"Поручаю":["Lo encargo"],\
+"Поручение":["Encargo"],\
+"Само ответит о контактах, опыте и языках. О деньгах, переезде и остальном спросит вас":["Responde sola sobre contactos, experiencia e idiomas. Sobre dinero, traslado y lo demás le preguntará"],\
 "Подключить hh.ru":["Conectar hh.ru"],\
 "hh.ru не открывается из вашей сети. Смените сеть или загрузите PDF-резюме.":["hh.ru no se abre desde tu red. Cambia de red o sube tu currículum en PDF."],\
 "Войдите в hh.ru в отдельном окне. Веб-версия не может прочитать страницу и не обновит резюме.":["Inicia sesión en hh.ru en una ventana aparte. La versión web no puede leer esa página, así que tu currículum no se actualizará."],\
@@ -2495,13 +2499,18 @@
 "Открыть: отклик":["Abrir candidatura"],\
 "Резюме не собралось.":["No pudimos crear el currículum."],\
 "У этого отклика нет вакансии из подбора: письмо собрать не из чего":["Esta candidatura no está vinculada a una oferta, así que no hay base para escribir una carta"],\
-"<b>{answered} из {total}</b> готовы":["<b>",["answered"]," de ",["total"],"</b> listas"],\
+"<b>{answered} из {total}</b> {answered, plural, one {готов} few {готовы} many {готово} other {готовы}}":["<b>",["answered"]," de ",["total"],"</b> ",["answered","plural",{"one":["lista"],"other":["listas"]}]],\
 "Анкета":["Preguntas"],\
 "Анкета отправлена в чат hh.ru":["Respuestas enviadas al chat de hh.ru"],\
 "В чате hh.ru нет анкеты":["No hay preguntas en el chat de hh.ru"],\
 "Ваш ответ":["Tu respuesta"],\
 "Готовность анкеты":["Avance del formulario"],\
 "Загружаем анкету":["Cargando el formulario"],\
+"Ответ не отправлен":["Respuesta sin enviar"],\
+"Ответ отправлен":["Respuesta enviada"],\
+"Ответ работодателю":["Respuesta a la empresa"],\
+"Ответьте работодателю":["Responda a la empresa"],\
+"Отправить":["Enviar"],\
 "Отправить анкету":["Enviar respuestas"],\
 "Отправка":["Envío"],\
 "отправляется":["enviando"],\
@@ -2512,6 +2521,7 @@
 "Найти вариант: {text}":["Buscar una opción: ",["text"]],\
 "Ничего не нашлось":["No se encontró nada"],\
 "{host} не принял ответ":[["host"]," no aceptó esta respuesta"],\
+"<b>{answered} из {total}</b> готовы":["<b>",["answered"]," de ",["total"],"</b> listas"],\
 "Анкета на сайте ↗":["Formulario en el sitio ↗"],\
 "Анкета отмечена как отправленная":["Formulario marcado como enviado"],\
 "Анкета отправлена":["Formulario enviado"],\
@@ -2660,6 +2670,7 @@
 "Сначала одобрите письмо":["Aprueba primero la carta"],\
 "Текст скопирован":["Texto copiado"],\
 "Я откликнулся":["Ya me postulé"],\
+"Отправлено {date}, {time}":["Enviado el ",["date"],", ",["time"]],\
 "Вакансия скрыта":["Oferta oculta"],\
 "Не удалось вернуть вакансию":["No se pudo restaurar la oferta"],\
 "Не удалось скрыть вакансию":["No se pudo ocultar la oferta"],\
@@ -2675,7 +2686,6 @@
 "Переписать с ИИ":["Reescribir con IA"],\
 "Своё пожелание":["Tu propia petición"],\
 "Сделать вариант":["Crear una versión"],\
-"Отправить":["Enviar"],\
 "{host} не подтвердил отклик. Проверьте его на {host}.":[["host"]," no confirmó tu candidatura. Compruébala en ",["host"],"."],\
 "Не получилось. Повторите.":["No funcionó. Inténtalo de nuevo."],\
 "Не ушёл":["No se envió"],\
@@ -3462,7 +3472,6 @@
 "Правки отменены":["Cambios cancelados"],\
 "Правки профиля · {count}":["Cambios del perfil · ",["count"]],\
 "Исправить: {text}":["Editar: ",["text"]],\
-"Не сейчас":["Ahora no"],\
 "«{statement}» — из беседы {day}, запись вы подтвердили: «Верно».":["«",["statement"],"» — de la conversación del ",["day"],"; confirmaste la entrada: «Sí»."],\
 "«{statement}» — из беседы {day}.":["«",["statement"],"» — de la conversación del ",["day"],"."],\
 "«{statement}» — из беседы, запись вы подтвердили: «Верно».":["«",["statement"],"» — de la conversación; confirmaste la entrada: «Sí»."],\
@@ -4884,6 +4893,7 @@
 "Вы:":["Tú:"],\
 "Открыть сообщение":["Abrir mensaje"],\
 "Отправить ещё раз":["Enviar de nuevo"],\
+"Отправленные ответы":["Respuestas enviadas"],\
 "Переписка":["Mensajes"],\
 "Переписка не загрузилась.":["Los mensajes no se cargaron."],\
 "Подключите площадку этой вакансии, чтобы читать и отвечать здесь.":["Conecta el portal de esta oferta para leer y responder aquí."],\

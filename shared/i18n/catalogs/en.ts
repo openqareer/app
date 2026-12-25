@@ -2100,6 +2100,10 @@
 "Обновления":["Updates"],\
 "Обновлять автоматически":["Update automatically"],\
 "Работа приложения":["App behavior"],\
+"Не сейчас":["Not now"],\
+"Поручаю":["I authorise it"],\
+"Поручение":["Authorisation"],\
+"Само ответит о контактах, опыте и языках. О деньгах, переезде и остальном спросит вас":["It answers about contacts, experience and languages on its own. It asks you about money, relocation and everything else"],\
 "Подключить hh.ru":["Connect hh.ru"],\
 "hh.ru не открывается из вашей сети. Смените сеть или загрузите PDF-резюме.":["hh.ru won’t open from your network. Switch networks or upload your resume as a PDF."],\
 "Войдите в hh.ru в отдельном окне. Веб-версия не может прочитать страницу и не обновит резюме.":["Sign in to hh.ru in a separate window. The web version can’t read that page, so your resume won’t be updated."],\
@@ -2495,13 +2499,18 @@
 "Открыть: отклик":["Open application"],\
 "Резюме не собралось.":["We couldn’t build the resume."],\
 "У этого отклика нет вакансии из подбора: письмо собрать не из чего":["This application isn’t linked to a job, so there’s nothing to write a letter from"],\
-"<b>{answered} из {total}</b> готовы":["<b>",["answered"]," of ",["total"],"</b> ready"],\
+"<b>{answered} из {total}</b> {answered, plural, one {готов} few {готовы} many {готово} other {готовы}}":["<b>",["answered"]," of ",["total"],"</b> ready"],\
 "Анкета":["Questions"],\
 "Анкета отправлена в чат hh.ru":["Answers sent to the hh.ru chat"],\
 "В чате hh.ru нет анкеты":["There are no questions in the hh.ru chat"],\
 "Ваш ответ":["Your answer"],\
 "Готовность анкеты":["Form progress"],\
 "Загружаем анкету":["Loading the form"],\
+"Ответ не отправлен":["Reply not sent"],\
+"Ответ отправлен":["Reply sent"],\
+"Ответ работодателю":["Reply to the employer"],\
+"Ответьте работодателю":["Reply to the employer"],\
+"Отправить":["Send"],\
 "Отправить анкету":["Send answers"],\
 "Отправка":["Send"],\
 "отправляется":["sending"],\
@@ -2512,6 +2521,7 @@
 "Найти вариант: {text}":["Find an option: ",["text"]],\
 "Ничего не нашлось":["Nothing found"],\
 "{host} не принял ответ":[["host"]," didn’t accept this answer"],\
+"<b>{answered} из {total}</b> готовы":["<b>",["answered"]," of ",["total"],"</b> ready"],\
 "Анкета на сайте ↗":["Form on the site ↗"],\
 "Анкета отмечена как отправленная":["Form marked as sent"],\
 "Анкета отправлена":["Form sent"],\
@@ -2660,6 +2670,7 @@
 "Сначала одобрите письмо":["Approve the letter first"],\
 "Текст скопирован":["Text copied"],\
 "Я откликнулся":["I’ve applied"],\
+"Отправлено {date}, {time}":["Sent ",["date"],", ",["time"]],\
 "Вакансия скрыта":["Job hidden"],\
 "Не удалось вернуть вакансию":["Couldn’t restore the job"],\
 "Не удалось скрыть вакансию":["Couldn’t hide the job"],\
@@ -2675,7 +2686,6 @@
 "Переписать с ИИ":["Rewrite with AI"],\
 "Своё пожелание":["Your own request"],\
 "Сделать вариант":["Create a version"],\
-"Отправить":["Send"],\
 "{host} не подтвердил отклик. Проверьте его на {host}.":[["host"]," didn’t confirm your application. Check it on ",["host"],"."],\
 "Не получилось. Повторите.":["That didn’t work. Try again."],\
 "Не ушёл":["It wasn’t sent"],\
@@ -3462,7 +3472,6 @@
 "Правки отменены":["Edits cancelled"],\
 "Правки профиля · {count}":["Profile edits · ",["count"]],\
 "Исправить: {text}":["Edit: ",["text"]],\
-"Не сейчас":["Not now"],\
 "«{statement}» — из беседы {day}, запись вы подтвердили: «Верно».":["“",["statement"],"” — from the chat on ",["day"],"; you confirmed the entry: “Yes”."],\
 "«{statement}» — из беседы {day}.":["“",["statement"],"” — from the chat on ",["day"],"."],\
 "«{statement}» — из беседы, запись вы подтвердили: «Верно».":["“",["statement"],"” — from the chat; you confirmed the entry: “Yes”."],\
@@ -4884,6 +4893,7 @@
 "Вы:":["You:"],\
 "Открыть сообщение":["Open message"],\
 "Отправить ещё раз":["Send again"],\
+"Отправленные ответы":["Sent replies"],\
 "Переписка":["Messages"],\
 "Переписка не загрузилась.":["Messages didn’t load."],\
 "Подключите площадку этой вакансии, чтобы читать и отвечать здесь.":["Connect this job’s site to read and reply here."],\

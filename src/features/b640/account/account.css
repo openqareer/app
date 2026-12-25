@@ -448,7 +448,8 @@
     .b640 .page[data-b640-node='n05'] .set-v:not(.is-err, .is-warn) {
       color: var(--career-text-dim);
     }
-    .b640 .page[data-b640-node='n05'] .set-group:has([data-auto='off']) {
+    .b640 .page[data-b640-node='n05'] .set-group:has([data-auto='off']):not(:has(.set-list > li:not([data-auto='off']))),
+    .b640 .page[data-b640-node='n05'] li[data-auto='off'] {
       display: none;
     }
     .b640 .page[data-b640-node='n05'] .sw {

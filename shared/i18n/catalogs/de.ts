@@ -2100,6 +2100,10 @@
 "Обновления":["Updates"],\
 "Обновлять автоматически":["Automatisch aktualisieren"],\
 "Работа приложения":["Verhalten der App"],\
+"Не сейчас":["Jetzt nicht"],\
+"Поручаю":["Ich beauftrage"],\
+"Поручение":["Auftrag"],\
+"Само ответит о контактах, опыте и языках. О деньгах, переезде и остальном спросит вас":["Zu Kontakten, Erfahrung und Sprachen antwortet die App selbst. Nach Geld, Umzug und allem anderen fragt sie Sie"],\
 "Подключить hh.ru":["hh.ru verbinden"],\
 "hh.ru не открывается из вашей сети. Смените сеть или загрузите PDF-резюме.":["hh.ru lässt sich aus Ihrem Netzwerk nicht öffnen. Wechseln Sie das Netzwerk oder laden Sie Ihren Lebenslauf als PDF hoch."],\
 "Войдите в hh.ru в отдельном окне. Веб-версия не может прочитать страницу и не обновит резюме.":["Melden Sie sich bei hh.ru in einem separaten Fenster an. Die Webversion kann diese Seite nicht lesen, daher wird Ihr Lebenslauf nicht aktualisiert."],\
@@ -2495,13 +2499,18 @@
 "Открыть: отклик":["Bewerbung öffnen"],\
 "Резюме не собралось.":["Der Lebenslauf konnte nicht erstellt werden."],\
 "У этого отклика нет вакансии из подбора: письмо собрать не из чего":["Diese Bewerbung ist mit keiner Stelle verknüpft, daher gibt es nichts, woraus sich ein Anschreiben verfassen ließe"],\
-"<b>{answered} из {total}</b> готовы":["<b>",["answered"]," von ",["total"],"</b> fertig"],\
+"<b>{answered} из {total}</b> {answered, plural, one {готов} few {готовы} many {готово} other {готовы}}":["<b>",["answered"]," von ",["total"],"</b> fertig"],\
 "Анкета":["Fragen"],\
 "Анкета отправлена в чат hh.ru":["Antworten an den hh.ru-Chat gesendet"],\
 "В чате hh.ru нет анкеты":["Im hh.ru-Chat gibt es keine Fragen"],\
 "Ваш ответ":["Ihre Antwort"],\
 "Готовность анкеты":["Fortschritt des Formulars"],\
 "Загружаем анкету":["Das Formular wird geladen"],\
+"Ответ не отправлен":["Antwort nicht gesendet"],\
+"Ответ отправлен":["Antwort gesendet"],\
+"Ответ работодателю":["Antwort an den Arbeitgeber"],\
+"Ответьте работодателю":["Antworten Sie dem Arbeitgeber"],\
+"Отправить":["Senden"],\
 "Отправить анкету":["Antworten senden"],\
 "Отправка":["Versand"],\
 "отправляется":["wird gesendet"],\
@@ -2512,6 +2521,7 @@
 "Найти вариант: {text}":["Option finden: ",["text"]],\
 "Ничего не нашлось":["Nichts gefunden"],\
 "{host} не принял ответ":[["host"]," hat diese Antwort nicht akzeptiert"],\
+"<b>{answered} из {total}</b> готовы":["<b>",["answered"]," von ",["total"],"</b> fertig"],\
 "Анкета на сайте ↗":["Formular auf der Website ↗"],\
 "Анкета отмечена как отправленная":["Formular als gesendet markiert"],\
 "Анкета отправлена":["Formular gesendet"],\
@@ -2660,6 +2670,7 @@
 "Сначала одобрите письмо":["Geben Sie zuerst das Anschreiben frei"],\
 "Текст скопирован":["Text kopiert"],\
 "Я откликнулся":["Ich habe mich beworben"],\
+"Отправлено {date}, {time}":["Gesendet ",["date"],", ",["time"]],\
 "Вакансия скрыта":["Stelle ausgeblendet"],\
 "Не удалось вернуть вакансию":["Die Stelle konnte nicht wiederhergestellt werden"],\
 "Не удалось скрыть вакансию":["Die Stelle konnte nicht ausgeblendet werden"],\
@@ -2675,7 +2686,6 @@
 "Переписать с ИИ":["Mit KI neu schreiben"],\
 "Своё пожелание":["Eigener Wunsch"],\
 "Сделать вариант":["Version erstellen"],\
-"Отправить":["Senden"],\
 "{host} не подтвердил отклик. Проверьте его на {host}.":[["host"]," hat Ihre Bewerbung nicht bestätigt. Prüfen Sie sie auf ",["host"],"."],\
 "Не получилось. Повторите.":["Das hat nicht geklappt. Versuchen Sie es erneut."],\
 "Не ушёл":["Nicht gesendet"],\
@@ -3462,7 +3472,6 @@
 "Правки отменены":["Änderungen verworfen"],\
 "Правки профиля · {count}":["Profiländerungen · ",["count"]],\
 "Исправить: {text}":["Bearbeiten: ",["text"]],\
-"Не сейчас":["Jetzt nicht"],\
 "«{statement}» — из беседы {day}, запись вы подтвердили: «Верно».":["„",["statement"],"“ – aus dem Chat vom ",["day"],"; Sie haben den Eintrag bestätigt: „Stimmt“."],\
 "«{statement}» — из беседы {day}.":["„",["statement"],"“ – aus dem Chat vom ",["day"],"."],\
 "«{statement}» — из беседы, запись вы подтвердили: «Верно».":["„",["statement"],"“ – aus dem Chat; Sie haben den Eintrag bestätigt: „Stimmt“."],\
@@ -4884,6 +4893,7 @@
 "Вы:":["Sie:"],\
 "Открыть сообщение":["Nachricht öffnen"],\
 "Отправить ещё раз":["Erneut senden"],\
+"Отправленные ответы":["Gesendete Antworten"],\
 "Переписка":["Nachrichten"],\
 "Переписка не загрузилась.":["Die Nachrichten wurden nicht geladen."],\
 "Подключите площадку этой вакансии, чтобы читать и отвечать здесь.":["Verbinden Sie das Jobportal dieser Stelle, um hier zu lesen und zu antworten."],\
