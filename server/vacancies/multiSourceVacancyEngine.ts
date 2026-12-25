@@ -248,7 +248,11 @@ export interface SourceSyncOutcome {
     | 'skipped_needs_query'
     /** B628: канал компании не ответил за отведённое полосе время; опрос идёт дальше в фоне. */
     | 'lane_timeout'
-    | 'stopped';
+    | 'stopped'
+    /** B911: общая пауза LinkedIn: запроса не было, источник не теряет место в очереди. */
+    | 'paused';
+  /** Прочитана только часть списка. */
+  readonly partial?: boolean;
   /** How many records the source returned before the freshness filter. */
   readonly fetched: number;
   /** How many of them the pool now holds for this source. */
@@ -464,6 +468,33 @@ export interface SyncTickStats {
   readonly rereadsLeft?: number;
   /** B911: почему давно не читанные источники не взяты в этот такт. */
   readonly stale?: StaleTally;
+  /** B911: чтения компаний LinkedIn за такт. */
+  readonly linkedin?: LinkedinTickTally;
+}
+
+export interface LinkedinTickTally {
+  readonly paused: number;
+  readonly full: number;
+  readonly partial: number;
+}
+
+function linkedinTally(
+  outcomes: readonly SourceSyncOutcome[],
+  isLinkedin: (sourceId: string) => boolean,
+): LinkedinTickTally {
+  const mine = outcomes.filter((outcome) => isLinkedin(outcome.sourceId));
+  const read = mine.filter((outcome) => outcome.status === 'healthy');
+  const partial = read.filter((outcome) => outcome.partial).length;
+  return {
+    paused: mine.filter((outcome) => outcome.status === 'paused').length,
+    full: read.length - partial,
+    partial,
+  };
+}
+
+/** Отказ площадки (общая пауза или 429) — не неисправность этого источника. */
+function isLinkedinRefusal(source: VacancySourceConfig): boolean {
+  return Boolean(source.linkedinOrgId) && /\b429\b/.test(source.lastErrorMessage ?? '');
 }
 
 /**
@@ -2325,6 +2356,7 @@ export class MultiSourceVacancyEngine {
         status: 'healthy',
         fetched: fetched.length,
         kept: fetched.length,
+        ...(partial ? { partial } : {}),
       };
     }
     // B759: полное чтение площадки повторит следующий старт, а его запись и сведение держали
@@ -2345,6 +2377,7 @@ export class MultiSourceVacancyEngine {
       status: 'healthy',
       fetched: fetched.length,
       kept,
+      ...(partial ? { partial } : {}),
       ...(replaceRefused ? { replaceRefused } : {}),
     };
   }
@@ -2461,6 +2494,26 @@ export class MultiSourceVacancyEngine {
     }
   }
 
+  /**
+   * B911: пауза LinkedIn — не попытка: источник остаётся самым давним и идёт первым после неё.
+   * Собственный 429 уводит источник в конец очереди, но в серию неудач не идёт.
+   */
+  private settleLinkedinRefusal(
+    source: VacancySourceConfig,
+    statusCode: number | undefined,
+    message: string,
+    nowMs: number,
+  ): SourceSyncOutcome | undefined {
+    if (!source.linkedinOrgId || statusCode !== 429) return undefined;
+    const empty = { sourceId: source.id, fetched: 0, kept: 0, message };
+    if (message.includes('linkedin_paused')) return { ...empty, status: 'paused' };
+    source.lastSyncAt = new Date(nowMs).toISOString();
+    source.lastStatus = 'error';
+    source.lastErrorMessage = message;
+    this.persistSourceState(source);
+    return { ...empty, status: 'error' };
+  }
+
   private async runSync(
     sourceId: string,
     query: string | undefined,
@@ -2502,6 +2555,8 @@ export class MultiSourceVacancyEngine {
       // Провал транспорта — не пустой улов: про содержимое площадки он не
       // говорит ничего, поэтому серию пустых уловов он не удлиняет (B200).
       const { statusCode, retryAfterHeader } = extractErrorHttpDetails(err);
+      const refused = this.settleLinkedinRefusal(source, statusCode, message, nowMs);
+      if (refused) return refused;
       this.observeFailure(source.id, nowMs, statusCode);
       source.lastSyncAt = new Date(nowMs).toISOString();
       source.lastStatus = 'error';
@@ -3236,6 +3291,7 @@ export class MultiSourceVacancyEngine {
       time: this.tickTime,
       ...(rereadsLeft === undefined ? {} : { rereadsLeft }),
       stale,
+      linkedin: linkedinTally(outcomes, (id) => Boolean(this.sources.get(id)?.linkedinOrgId)),
     };
     this.tickTime = emptyTickTime();
     this.readingDay?.flush(Date.now());
@@ -3288,7 +3344,7 @@ export class MultiSourceVacancyEngine {
       COMPANY_LANE_LIMIT - rereads.length,
       this.sourceQueue ? (host) => this.laneSeats.perHost(host, nowMs) : companyLanePerHost,
       sourceHost,
-      (source) => this.scheduler.failureStreak(source.id) > 0,
+      (source) => this.scheduler.failureStreak(source.id) > 0 && !isLinkedinRefusal(source),
       this.sourceQueue ? (host) => this.laneSeats.retriesPerHost(host, nowMs) : companyLanePerHost,
     );
     const wave = pickWave(
