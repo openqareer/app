@@ -22,7 +22,7 @@ import { readVacancyFitTarget, vacancyFitContext } from './vacancyFitContext';
 const MAX_TITLE_LENGTH = 160;
 const MAX_REQUIREMENTS = 50;
 const MAX_REQUIREMENT_LENGTH = 160;
-const SNAPSHOT_PREFIX = 'approved-resume-';
+export const SNAPSHOT_PREFIX = 'approved-resume-';
 
 /**
  * `targeted` — резюме под вакансию (Standard и выше), `master` — снимок общего резюме без подгонки (Free),

@@ -80,7 +80,7 @@ const REASONS = {
     'src/features/b640/apply/ats/atsRun.ts#SEND_COMMAND',
     'src/features/b640/apply/hh/hhDesktop.ts#sectionsOf',
     'src/features/b640/apply/hh/hhHiddenCopy.ts#UNTITLED',
-    'src/features/b640/apply/model/resumeSheet.ts#EXTRA_TITLES',
+    'shared/resumeBuilder/documentSheet.ts#EXTRA_TITLES',
     'src/features/b640/responses/model/reminderDraft.ts#reminderDraft',
   ],
   'название площадки': ['shared/vacancyBoards.ts#VACANCY_BOARDS'],
