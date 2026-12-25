@@ -5,7 +5,7 @@
  *   --apply-safe [--max N] [--skip-keys file]       safe renames in portions through the edit layer
  *   --refresh-proposals          fill the proposal list (writes company_cleanup_proposal only)
  *   --apply-proposals <file>     {"accept":[ids],"reject":[ids]}
- *   --rollback [--dry-run] [--since-edit N] [--limit N]
+ *   --rollback [--dry-run] [--since-edit N] [--limit N] [--actor b969]
  * Flags: --portion N --pause-ms N --max-load X. The database path and the data key come from the environment.
  */
 import { readFileSync } from 'node:fs';
@@ -91,6 +91,7 @@ async function main(): Promise<void> {
       rollbackCleanup(db, readOnly ? ({} as CompanyCuration) : curation(), {
         dryRun: has('--dry-run'),
         sinceEditId: num('--since-edit', 0),
+        ...(flag('--actor') ? { actor: { id: flag('--actor')!, name: flag('--actor')! } } : {}),
         limit: num('--limit', 1_000_000),
       }),
     );

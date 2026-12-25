@@ -17,6 +17,7 @@ import { DEFAULT_LIMITS } from './companyDirectory/readingRules/reviewBudget';
 import { RobotsPolicyLoader } from './vacancies/robotsPolicyLoader';
 import { fetchRobotsTxt } from './vacancies/multiSourceFetcher';
 import { CurationJobsTicker } from './companyDirectory/curation/curationJobs';
+import { startBoardNames } from './companyDirectory/boardNames/startBoardNames';
 import {
   CLUSTER_SPLIT_START_DELAY_MS,
   readClusterSplitConfig,
@@ -444,6 +445,8 @@ if (linkReview) {
       );
   }, 60_000).unref();
 }
+// B969: имя работодателя вместо номера доски; OPENQAREER_BOARD_NAMES=off|count|on, по умолчанию off.
+startBoardNames({ db: semanticDatabase, encryptionKey: config.dataEncryptionKey, log });
 const companySources = companySourceMode(process.env.OPENQAREER_COMPANY_SOURCES);
 // B910: which of those boards are the company's own; works together with OPENQAREER_COMPANY_SOURCES=on.
 const boardLinks = boardLinkMode(process.env.OPENQAREER_BOARD_LINKS);
@@ -610,7 +613,8 @@ try {
   // B761: что выполнялось в стоянке от 10 с — верх профиля за её окно (13:52 15.12: 20 с процессора без SQL).
   const stallProfile = startStallProfile(log);
   const compactLoad = createPoolCompactLoad({
-    intakeAgeSec: () => composed.collector?.oldestAgeSec() ?? 0,
+    // Без буфера приём пишет напрямую и отстать не может.
+    intakeAgeSec: () => (composed.collector ? composed.collector.oldestAgeSec() : 0),
   });
   startEventLoopDelayLog(log, {
     onStall: (ms, cpuMs) => {

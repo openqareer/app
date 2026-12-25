@@ -597,6 +597,7 @@ export class SqliteCandidateAutomationRepository {
     action: CandidateAutomationQueueAction,
     now = new Date().toISOString(),
     approvalType: NonNullable<CandidateAutomationQueuePayload['approvalType']> = 'candidate',
+    removalCode: string | null = null,
   ): CandidateAutomationQueueItem | null {
     this.database.exec('BEGIN IMMEDIATE');
     try {
@@ -621,7 +622,7 @@ export class SqliteCandidateAutomationRepository {
         this.schedulerRepository.appendJournalEntry({
           candidateId, queueItemId: id, platform: current.payload.platform, result: 'removed',
           attempted: false, localDate: now.slice(0, 10), company: current.payload.company,
-          occurredAt: now, eventKey: `${id}:removed`,
+          occurredAt: now, eventKey: `${id}:removed`, failureCode: removalCode,
         });
       }
       this.database.exec('COMMIT');

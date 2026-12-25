@@ -1966,11 +1966,8 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     readAt: string,
   ): readonly { id: string; url: string | null }[] {
     if (!confirmsAbsence(sourceId)) return rows;
-    let unasked = rows;
-    this.inTransaction(() => {
-      unasked = queueAbsent(this.database, sourceId, rows, readAt);
-    });
-    return unasked;
+    this.inTransaction(() => queueAbsent(this.database, sourceId, rows, readAt));
+    return [];
   }
 
   /**

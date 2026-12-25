@@ -216,7 +216,7 @@ describe('связь названия с ролью (малая партия)', 
         content: JSON.stringify({ items: [{ titleKey: 'странная служба ит', roleId: null }] }),
         model: 'gemini-test',
         provider: 'gemini',
-        usage: { cost: 2, promptTokens: 1, cachedTokens: 0, completionTokens: 1 },
+        usage: { cost: 0.25, promptTokens: 1, cachedTokens: 0, completionTokens: 1 },
       })),
     };
     const reads = vi.spyOn(database, 'prepare');
@@ -225,20 +225,62 @@ describe('связь названия с ролью (малая партия)', 
 
     await step.run();
     expect(client.complete).toHaveBeenCalledOnce();
-    const sums = () =>
-      reads.mock.calls.filter(([sql]) => String(sql).includes('sum(cost)')).length;
+    const sums = () => reads.mock.calls.filter(([sql]) => String(sql).includes('sum(cost)')).length;
     expect(sums()).toBe(1);
 
-    // Свои 2 $ уже в кэше: потолок достигнут без нового чтения суммы, хотя в базе их нет.
+    // До потолка: внутри пяти минут сумма берётся из кэша.
     clock += 150_000;
     await step.run();
-    expect(client.complete).toHaveBeenCalledOnce();
     expect(sums()).toBe(1);
 
     // Через пять минут кэш читается заново из базы.
     clock += 4 * 60_000;
     await step.run();
     expect(sums()).toBe(2);
+  });
+
+  const spendDatabase = (spentUsd: number) => {
+    const database = databaseWith([['странная служба ит', '["it-ops"]']]);
+    database.exec(`CREATE TABLE bulk_llm_spend (task TEXT, cost REAL)`);
+    database
+      .prepare(`INSERT INTO bulk_llm_spend (task, cost) VALUES ('role-link', ?)`)
+      .run(spentUsd);
+    return database;
+  };
+
+  it('после достижения потолка сумму больше не читает до перезапуска (B901)', async () => {
+    const database = spendDatabase(ROLE_LINK_SPEND_CAP_USD);
+    const client = answer([]);
+    const reads = vi.spyOn(database, 'prepare');
+    let clock = 1_000_000;
+    const step = new RoleLinkStep(database, client as never, undefined, () => clock, 'pass');
+
+    await step.run();
+    clock += 60 * 60_000;
+    await step.run();
+
+    expect(reads.mock.calls.filter(([sql]) => String(sql).includes('sum(cost)'))).toHaveLength(1);
+    expect(client.complete).not.toHaveBeenCalled();
+  });
+
+  it('непрочитанный расход не значит «ноль»: модель не зовётся, повтор через пять минут', async () => {
+    const database = spendDatabase(1);
+    database.exec(`ALTER TABLE bulk_llm_spend RENAME COLUMN cost TO amount`);
+    const client = answer([{ titleKey: 'странная служба ит', roleId: null }]);
+    const log = { warn: vi.fn() };
+    let clock = 1_000_000;
+    const step = new RoleLinkStep(database, client as never, log, () => clock, 'pass');
+
+    await step.run();
+    database.exec(`ALTER TABLE bulk_llm_spend RENAME COLUMN amount TO cost`);
+    clock += 60_000;
+    await step.run();
+    expect(client.complete).not.toHaveBeenCalled();
+    expect(log.warn).toHaveBeenCalledOnce();
+
+    clock += 5 * 60_000;
+    await step.run();
+    expect(client.complete).toHaveBeenCalledOnce();
   });
 
   it('отказы подряд удваивают паузу до потолка и не тратят предел вызовов', async () => {

@@ -179,8 +179,10 @@ describe('B952: версию одобряет кандидат, а не сбор
     expect(await list()).toMatchObject({ totalCount: 1, items: [{ id: fresh, status: 'approved' }] });
   });
 
-  it('после правки город проживания не возвращается ни в версию, ни в приложенный снимок (B641)', async () => {
-    const { call, candidates, candidateId, approve, prepareResume } = await setup('Head of Platform');
+  it('после правки город проживания не возвращается ни в версию, ни в приложенный снимок, и в вакансии того же города (B946)', async () => {
+    const { call, candidates, candidateId, approve, prepareResume } = await setup('Head of Platform', {
+      vacancy: { canonicalLocation: 'Казань', isRemote: false },
+    });
     const { draft } = candidates.getSnapshot(candidateId).resume!;
     candidates.saveResumeDraft(candidateId, { ...draft, candidate: { ...draft.candidate, contact: { links: [], location: 'Казань' } } }, []);
     const { versionId } = (await prepareResume()).json().data;
@@ -205,6 +207,31 @@ describe('B952: версию одобряет кандидат, а не сбор
     });
     const attached = candidates.getDocument(candidateId, resume.documentId)!;
     expect(Buffer.from(attached.contentBase64, 'base64').toString('utf8')).not.toContain('Казань');
+  });
+
+  it('одобренное раньше резюме с городом не меняется и не просит нового одобрения (B946)', async () => {
+    const { call, candidates, candidateId, approve, prepareResume, readApproval } = await setup('Head of Platform', {
+      vacancy: { canonicalLocation: 'Казань', isRemote: false },
+    });
+    const { draft } = candidates.getSnapshot(candidateId).resume!;
+    candidates.saveResumeDraft(candidateId, { ...draft, candidate: { ...draft.candidate, contact: { links: [], location: 'Казань' } } }, []);
+    const { versionId } = (await prepareResume()).json().data;
+    await approve();
+    // До правки сборка оставляла город: у той версии другой текст и другой id.
+    const old = '11111111-1111-5111-8111-111111111111';
+    const { id: _i, revision: _r, sourceMasterRevision, createdAt: _c, updatedAt: _u, ...content } = candidates.getResumeVersion(candidateId, versionId)!;
+    const { document } = content.snapshot;
+    candidates.createResumeVersion(candidateId, old, sourceMasterRevision, {
+      ...content, status: 'draft', snapshot: { ...content.snapshot, document: { ...document, contact: { ...document.contact, location: 'Казань' } } },
+    });
+    expect((await call('PUT', '/api/v1/candidate/vacancies/cluster-99/letter-resume', { versionId: old })).statusCode).toBe(200);
+    expect((await prepareResume()).json().data.ready).toBe(true);
+    expect(candidates.getResumeVersion(candidateId, old)).toMatchObject({
+      status: 'approved', snapshot: { document: { contact: { location: 'Казань' } } },
+    });
+    const { approval } = (await readApproval()).json().data;
+    expect(approval.resume.versionId).toBe(old);
+    expect(approval.resumeOutdated).toBeFalsy();
   });
 
   it('в выгрузке собранная версия без одобрения отклика не названа одобренной', async () => {
@@ -477,7 +504,7 @@ describe('отклик на hh.ru: уходит резюме hh.ru', () => {
   it('своё резюме не собирается, правок нет, к письму ничего не приложено', async () => {
     const { approve, call, prepareResume, resumeDocuments, versions } = await setup('Head of Platform', { vacancy });
     expect((await prepareResume()).json().data).toMatchObject({ ready: false, versionId: null });
-    expect((await call('GET', '/api/v1/candidate/vacancies/cluster-99/resume-edits')).json().data).toEqual({ edits: [], lang: null });
+    expect((await call('GET', '/api/v1/candidate/vacancies/cluster-99/resume-edits')).json().data).toEqual({ edits: [], lang: null, template: 'strict' });
     const response = await approve();
     expect(response.statusCode).toBe(200);
     expect(response.json().data.resume).toBeNull();
