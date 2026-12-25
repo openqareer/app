@@ -140,7 +140,8 @@ async function world(buffered = false, twin?: string) {
         }
       ).n,
     );
-  return { pool, read, confirm, platform, later, alive, expired, clusters };
+  const unparsed = () => build(1).unparsed();
+  return { pool, read, confirm, platform, later, alive, expired, clusters, unparsed };
 }
 
 describe('пропавшие из списка Oracle снимаются по подтверждению (B911)', () => {
@@ -239,6 +240,7 @@ describe('пропавшие из списка Oracle снимаются по п
     await w.read(['100', '102']);
     expect(await w.confirm()).toMatchObject({ asked: 0, removed: 0 });
     expect(w.alive()).toEqual(['100', '101', '102']);
+    expect(w.unparsed()).toEqual({ count: 1, sources: [SOURCE] });
   });
 
   it('пустой список без единой свежей карточки: не спрашивается и не снимается', async () => {

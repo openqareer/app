@@ -718,6 +718,7 @@ export class MultiSourceVacancyEngine {
   private readonly textFetchThread?: TextFetchThread;
   private workdayDescriptions?: WorkdayDescriptionBackfill;
   private absentConfirm?: AbsentConfirm;
+  private unparsedLogged = 0;
   private restoredCards?: RestoreRemoved;
   /** Список возврата (B911), приехавший с кодом; тест подставляет свой. */
   restoreList: string = ORACLE_REMOVED;
@@ -1676,10 +1677,15 @@ export class MultiSourceVacancyEngine {
       fetchDetail: this.workdayDetailFetch ?? fetchWorkdayDetail,
       perTurn: absentConfirmPerTurn(process.env.OPENQAREER_ABSENT_CONFIRM_PER_TURN),
     });
-    void this.absentConfirm
+    const confirm = this.absentConfirm;
+    void confirm
       .step()
       .then((report) => {
-        if (report.asked > 0) console.info(JSON.stringify({ msg: 'absent-confirm', ...report }));
+        const unparsed = confirm.unparsed();
+        // Неразобранные называются, как только их число меняется, и с каждым ходом проверки.
+        if (report.asked === 0 && unparsed.count === this.unparsedLogged) return;
+        this.unparsedLogged = unparsed.count;
+        console.info(JSON.stringify({ msg: 'absent-confirm', ...report, unparsed }));
       })
       .catch((error: unknown) => {
         console.warn(JSON.stringify({ msg: 'absent-confirm-failed', error: String(error) }));

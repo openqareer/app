@@ -143,6 +143,20 @@ export class AbsentConfirm {
 
   constructor(private readonly options: AbsentConfirmOptions) {}
 
+  /** Строки с неразобранным адресом: ждут без срока, и без журнала копились бы незаметно. */
+  unparsed(): { readonly count: number; readonly sources: readonly string[] } {
+    const rows = this.options.database
+      .prepare(
+        `SELECT source_id AS sourceId, count(*) AS n FROM vacancy_absent_queue
+          WHERE next_ms = ? GROUP BY source_id ORDER BY n DESC`,
+      )
+      .all(Number.MAX_SAFE_INTEGER) as { sourceId: string; n: number }[];
+    return {
+      count: rows.reduce((sum, row) => sum + row.n, 0),
+      sources: rows.slice(0, 10).map((row) => row.sourceId),
+    };
+  }
+
   async step(): Promise<AbsentReport> {
     if (this.running || this.options.perTurn === 0) return NOTHING;
     this.running = true;
