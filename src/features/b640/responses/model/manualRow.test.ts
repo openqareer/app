@@ -48,10 +48,19 @@ describe('строка «отправить вручную»', () => {
     expect(row({ state: 'preparing' })).toMatchObject({ action: null, yours: false });
   });
 
+  it('B965: письма нет — отклик не «готово», а черновик, и ведёт к письму', () => {
+    const draft = row({ letter: null });
+    expect(draft).toMatchObject({ tag: { label: 'черновик' }, next: 'Проверьте и отправьте', yours: true });
+    expect(actionPath(draft)).toMatch(/\?step=letter$/u);
+    expect(row({ letter: null, state: 'needs_answer', missingAnswers: 1 }).tag.label).toBe('нужен ответ');
+  });
+
   it('на «Сегодня» попадает готовое, а не то, что собирается', () => {
     const events = (over: Partial<ManualApplyItem>) =>
       responseEvents([application], new Date(), new Map([['a1', item(over)]]));
     expect(events({})).toMatchObject([{ failed: false, employer: 'Гринкод' }]);
     expect(events({ state: 'preparing' })).toEqual([]);
+    expect(events({ letter: null })).toEqual([]);
+    expect(events({ letter: null, state: 'needs_answer', missingAnswers: 1 })).toHaveLength(1);
   });
 });
