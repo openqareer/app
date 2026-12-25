@@ -1,0 +1,175 @@
+import { expect, test, type Page } from '../fixtures/test';
+import { mockResponses, siteDraft } from './responsesFixture';
+import { FULL } from './resumeDocumentFixture';
+
+const shot = (page: Page, name: string) =>
+  page.screenshot({ path: `${process.env.B640_SHOTS}/${name}-${test.info().project.name}.png` });
+
+for (const on of [true, false]) {
+  test(`согласие, автоотклики ${on ? 'включены' : 'выключены'}`, async ({ page }) => {
+    await mockResponses(page, { automation: on, plan: 'max' });
+    await page.unroute('**/api/v1/candidate/automation**');
+    const consents = ['drafts', 'send_after_approval', 'notifications', 'automatic_submission'].map(
+      (key) => ({
+        id: key,
+        key,
+        version: '1',
+        text: '',
+        acceptedAt: '2026-12-01T10:00:00.000Z',
+        revokedAt: null,
+      }),
+    );
+    const window = { start: '09:00', end: '19:00' };
+    const schedule = {
+      timezone: 'Europe/Moscow',
+      dailyLimits: { hh: 20, linkedin: 10, site: 10 },
+      minPauseMinutes: 5,
+      maxPauseMinutes: 15,
+      sendWindows: { hh: window, linkedin: window, site: window },
+      quietWindows: [],
+      excludedDates: [],
+      breakAfterSent: 5,
+      breakMinutes: 30,
+      stopAfterErrors: 1,
+    };
+    await page.route('**/api/v1/candidate/automation**', (route) =>
+      route.fulfill({
+        json: {
+          data: {
+            settings: {
+              candidateId: 'candidate-fixture',
+              enabled: on,
+              mode: 'automatic',
+              pausedUntil: null,
+              updatedAt: null,
+              rules: {
+                roles: ['Руководитель разработки', 'Engineering Manager'],
+                minimumMatchPercent: 80,
+                platforms: ['hh', 'linkedin', 'site'],
+                excludeStopCompanies: true,
+              },
+            },
+            consents,
+            stopCompanies: [],
+            queueCounts: {},
+            deliveryStats: { sentToday: 0, failedWeek: 0, attemptedWeek: 0 },
+            schedule,
+            schedulerRuntime: { emergencyPaused: false },
+            linkedinPublishing: { enabled: false, reason: '' },
+            ...schedule,
+            autoApply: {
+              stop: { code: 'apply_mandate_required', company: null, applicationId: null },
+              unconfirmed: null,
+              waiting: null,
+              unanswered: 0,
+              waitingForApp: 0,
+            },
+          },
+        },
+      }),
+    );
+    const consent = {
+      id: 'c1',
+      capability: 'actions_on_behalf',
+      versionId: 'actions_on_behalf-v1.1',
+      grantedAt: '2026-12-01T10:00:00.000Z',
+      revokedAt: null,
+    };
+    await page.route('**/api/v1/me/consents**', (route) =>
+      route.fulfill({ json: { data: { consents: [consent] } } }),
+    );
+    await page.goto('/app/responses', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByRole('switch', { name: 'Автоотклики' })).toBeVisible({
+      timeout: 15_000,
+    });
+    if (on) await expect(page.getByText('Обновите согласие, без него')).toBeVisible();
+    await page.waitForTimeout(600);
+    if (on) await shot(page, '5a-otkliki');
+    await page.getByRole('button', { name: 'Настроить' }).first().click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByText('Обновите согласие, без него')).toBeVisible();
+    await page.waitForTimeout(600);
+    await shot(page, on ? '5b-nastroit' : '5b-off-nastroit');
+    if (!on) return;
+    await dialog.getByRole('link', { name: 'Обновить согласие' }).click();
+    await expect(page).toHaveURL(/account\/data\?consent=/u);
+    const renew = page.getByRole('button', { name: 'Обновить согласие' });
+    await expect(renew).toBeFocused({ timeout: 15_000 });
+    await expect(renew).toBeInViewport();
+    await page.waitForTimeout(600);
+    await shot(page, '5c-dannye');
+  });
+}
+
+test('резюме устарело', async ({ page }) => {
+  await mockResponses(page, { applications: siteDraft() });
+  await page.route('**/api/v1/candidate/b640/vacancies/*', (route) =>
+    route.fulfill({
+      status: 404,
+      json: { error: { code: 'vacancy_not_found', message: 'Вакансия не найдена.' } },
+    }),
+  );
+  await page.route('**/api/v1/candidate/vacancies/*/resume-edits', (route) =>
+    route.fulfill({ json: { data: { edits: [], lang: 'ru' } } }),
+  );
+  await page.route('**/api/v1/candidate/vacancies/*/letter-approvals/latest', (route) =>
+    route.fulfill({
+      json: {
+        data: {
+          approval: {
+            applicationId: 'a-draft',
+            documentId: 'doc-1',
+            approvedAt: '2026-12-20T10:00:00.000Z',
+            status: 'approved',
+            sent: false,
+            resume: {
+              kind: 'targeted',
+              versionId: 'v-1',
+              documentId: 'doc-2',
+              snapshotAt: '2026-12-20T10:00:00.000Z',
+            },
+            subject: null,
+            body: 'Здравствуйте! Руковожу платформой 8 лет.',
+            variantId: null,
+            resumeOutdated: true,
+          },
+        },
+      },
+    }),
+  );
+  await page.route('**/api/v1/candidate/vacancies/*/letter-resume', (route) =>
+    route.fulfill({ json: { data: { ready: true, replaceable: true, versionId: 'v-2' } } }),
+  );
+  await page.route('**/api/v1/candidate/resume/versions/*', (route) =>
+    route.fulfill({
+      json: {
+        data: {
+          version: {
+            id: 'v-2',
+            title: 'Head of Engineering',
+            revision: 2,
+            snapshot: { document: FULL },
+          },
+          currentMasterRevision: 'r',
+        },
+      },
+    }),
+  );
+  await page.goto('/app/responses/a-draft/letter?step=resume', { waitUntil: 'domcontentloaded' });
+  const line = page.getByText('Профиль изменился, проверьте новое резюме');
+  await expect(line).toBeVisible({ timeout: 15_000 });
+  await line.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(600);
+  await shot(page, '3-rezume');
+});
+
+test('готовая кнопка «Перейти на Max»', async ({ page }) => {
+  await mockResponses(page, { plan: 'pro' });
+  await page.goto('/app/responses', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Настроить' }).first().click();
+  await page.getByRole('dialog').getByRole('link', { name: 'Перейти на Max' }).click();
+  await expect(page).not.toHaveURL(/responses/u);
+  await page.waitForTimeout(1500);
+  console.log('PLAN DIALOGS', test.info().project.name, await page.getByRole('dialog').count());
+  await shot(page, 'x-plan');
+});

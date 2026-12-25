@@ -135,6 +135,8 @@ export interface ShownResume {
   /** Резюме на шаге «Резюме»: приложенное или собранное заново и ещё не одобренное. */
   readonly shown: Resume;
   readonly gate: 'open' | 'checking' | 'changed' | 'failed';
+  /** Одобренное резюме больше не совпадает с профилем (B965). */
+  readonly outdated: boolean;
   /** Собрать резюме ещё раз после сбоя. */
   readonly retry: () => void;
   /** Одобрить показанное резюме. */
@@ -193,5 +195,6 @@ export function useShownResume(
     },
     [isApproved, seenVersion],
   );
-  return { attached, shown, see, gate: checking ? 'checking' : settled, retry: recheck, approve };
+  const outdated = Boolean(checked?.changed && checked.attachedId);
+  return { attached, shown, see, gate: checking ? 'checking' : settled, outdated, retry: recheck, approve };
 }

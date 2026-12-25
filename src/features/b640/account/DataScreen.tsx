@@ -1,5 +1,5 @@
 import { t } from '../../../../shared/i18n/t';
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   getAccountCapabilityConsents,
   grantAccountCapabilityConsent,
@@ -170,17 +170,31 @@ function useConsentRow(row: ConsentRow, granted: boolean, onChanged: () => void)
   return { asking, setAsking, revoking, setRevoking, busy, failed, grant, revoke, toggle };
 }
 
+/** `?consent=…` из «Откликов»: строка на экране, фокус на её первой кнопке (B965). */
+function useAskedConsent(capability: CandidateCapability) {
+  const place = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    const asked = new URLSearchParams(window.location.search).get('consent');
+    if (asked !== capability || !place.current) return;
+    const target = place.current.querySelector<HTMLElement>('.set-renew') ?? place.current.querySelector<HTMLElement>('input');
+    place.current.scrollIntoView({ block: 'center' });
+    target?.focus({ preventScroll: true });
+  }, [capability]);
+  return place;
+}
+
 /** Согласие: отзыв — переключателем, выдача — после текста согласия в окне. */
 function Consent({ row, grantedVersion, onChanged }: ConsentProps) {
   const granted = grantedVersion !== undefined;
   const { asking, setAsking, revoking, setRevoking, busy, failed, grant, revoke, toggle } =
     useConsentRow(row, granted, onChanged);
+  const place = useAskedConsent(row.capability);
   const mobile = useIsMobile();
   const renew = canRenewConsent(row.capability, grantedVersion) ? (
     <RenewConsent busy={busy} onOpen={() => setAsking(true)} />
   ) : null;
   return (
-    <li className="set-row">
+    <li className="set-row" ref={place}>
       <div className="set-l">
         <ConsentTitle title={row.title} doc={acceptedText(row.capability, grantedVersion)} />
         <span className="set-v">{row.line}</span>

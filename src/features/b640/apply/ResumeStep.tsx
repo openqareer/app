@@ -119,6 +119,8 @@ export interface ResumeStepProps {
   readonly approved: ApprovedVacancyLetterResult['resume'] | null;
   /** Резюме уже одобрено на этом шаге. */
   readonly confirmed: boolean;
+  /** Одобренное раньше резюме больше не совпадает с профилем (B965). */
+  readonly outdated?: boolean;
   /** Одобрено показанное резюме. */
   readonly onConfirm: (choice: ShownResumeChoice | null) => Promise<void>;
   /** Полоса действия страницы (макет o03, от 768); без неё кнопка стоит под листом. */
@@ -331,6 +333,9 @@ export function ResumeStep(props: ResumeStepProps) {
       ) : null}
       {peek.sheet}
       {peek.dialog}
+      {props.outdated && !confirmed ? (
+        <StatusLine state="err" text={t('Профиль изменился, проверьте новое резюме')} />
+      ) : null}
       <StepActions
         extra={peek.button}
         kind={preview.kind}
