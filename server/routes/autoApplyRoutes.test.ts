@@ -754,7 +754,7 @@ describe('B982: резюме hh.ru для автооткликов подтве�
     h.repository.saveSettings(h.candidateId, { enabled: true, mode, rules: { ...rules, platforms: ['hh', 'linkedin'] } });
     const database = new DatabaseSync(h.databasePath);
     closers.push(() => database.close());
-    stopPlatform(new SqliteCandidateActionRepository(database), h.candidateId, 'linkedin', { code: 'linkedin_captcha' });
+    stopPlatform(new SqliteCandidateActionRepository(database), h.candidateId, 'linkedin', { code: 'linkedin_captcha', itemId: null });
     expect((await h.get(STATE, user)).json().data.autoApply.stop).toMatchObject({ code: 'linkedin_captcha', platform: 'linkedin' });
   });
 
