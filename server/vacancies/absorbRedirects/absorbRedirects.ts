@@ -54,6 +54,7 @@ CREATE TABLE IF NOT EXISTS absorb_redirect_journal (
   new_cluster_id TEXT NOT NULL,
   created_at INTEGER NOT NULL
 ) STRICT;
+CREATE INDEX IF NOT EXISTS absorb_redirect_journal_old_key ON absorb_redirect_journal(old_key);
 `;
 
 export type RedirectRow = Readonly<Record<string, string | number>> & {

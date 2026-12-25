@@ -1,7 +1,8 @@
 /**
  * B959: переходы, чью карточку сведение поглотило до появления `absorbRedirects`. Цель ищется по
  * вакансии-основателю; переставляется переход, только если страница новой карточки открыта и
- * показывает то же объявление, что показывал старый адрес (его ссылка лежит в журнале разбиения). `back` возвращает всё записанное по журналу.
+ * показывает то же объявление, что показывал старый адрес (его ссылка лежит в журнале разбиения).
+ * `back` возвращает всё записанное по журналу.
  */
 import type { DatabaseSync } from 'node:sqlite';
 import { readDiskCapacity } from '../diskCapacity';
@@ -18,13 +19,14 @@ import {
 } from './absorbRedirects';
 import { isSameAd } from './sameAd';
 
-/** Чтение журнала разбиения занимает на проде 1–9 мс на адрес. */
-const ROWS_PER_STEP = 50;
+/** Весь проход на проде: 2 143 перехода, 0,5 с с холодным чтением, самая долгая строка 45 мс. */
+const STEP_BUDGET_MS = 100;
 const FIRST_STEP_MS = 5 * 60_000;
 const BETWEEN_STEPS_MS = 60_000;
 const CLUSTER_PREFIX = 'cluster-';
 
 export interface RepairStepResult {
+  /** Переходы, чьей карточки больше нет. */
   readonly checked: number;
   /** Сколько переставлено, а в `count` сколько было бы. */
   readonly fixable: number;
@@ -56,25 +58,34 @@ export function repairAbsorbedTargets(
   db: DatabaseSync,
   mode: 'count' | 'on',
   after: string,
-  options: { readonly limit?: number; readonly now?: number } = {},
+  options: { readonly budgetMs?: number; readonly now?: number } = {},
 ): RepairStepResult {
   const startedAt = performance.now();
-  const limit = options.limit ?? ROWS_PER_STEP;
+  const budgetMs = options.budgetMs ?? STEP_BUDGET_MS;
   db.exec(JOURNAL_TABLE);
   const targetOf = prepareTargetSearch(db);
+  const alive = db.prepare('SELECT 1 FROM vacancy_clusters WHERE id = ?');
+  const journaled = db.prepare('SELECT 1 FROM absorb_redirect_journal WHERE old_key = ?');
   const rows = db
     .prepare(
-      `SELECT * FROM vacancy_catalog_redirects r
-        WHERE old_key > ? AND new_cluster_id <> '' AND step_id LIKE 'split-%'
-          AND NOT EXISTS (SELECT 1 FROM absorb_redirect_journal j WHERE j.old_key = r.old_key)
-          AND NOT EXISTS (SELECT 1 FROM vacancy_clusters c WHERE c.id = r.new_cluster_id)
-        ORDER BY old_key LIMIT ?`,
+      `SELECT * FROM vacancy_catalog_redirects
+        WHERE old_key > ? AND new_cluster_id <> '' AND step_id LIKE 'split-%' ORDER BY old_key`,
     )
-    .all(after, limit) as unknown as RedirectRow[];
-  const found = rows.flatMap((row) => {
-    const target = targetOf(row);
-    return target ? [{ row, target }] : [];
-  });
+    .iterate(after) as unknown as IterableIterator<RedirectRow>;
+  const found: { readonly row: RedirectRow; readonly target: string }[] = [];
+  let checked = 0;
+  let last = '';
+  for (const row of rows) {
+    if (!alive.get(row.new_cluster_id) && !journaled.get(row.old_key)) {
+      checked += 1;
+      const target = targetOf(row);
+      if (target) found.push({ row, target });
+    }
+    if (performance.now() - startedAt >= budgetMs) {
+      last = row.old_key;
+      break;
+    }
+  }
   if (mode === 'on' && found.length > 0) {
     const moves = prepareRedirectMoves(db, options.now ?? Date.now());
     db.exec('BEGIN IMMEDIATE');
@@ -87,9 +98,9 @@ export function repairAbsorbedTargets(
     }
   }
   return {
-    checked: rows.length,
+    checked,
     fixable: found.length,
-    last: rows.length === limit ? rows.at(-1)!.old_key : '',
+    last,
     ms: Math.round(performance.now() - startedAt),
   };
 }

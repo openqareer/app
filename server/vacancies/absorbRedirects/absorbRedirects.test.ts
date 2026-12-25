@@ -258,13 +258,22 @@ describe('прежние переходы на поглощённые карто
 
   it('идёт порциями с места остановки', () => {
     const db = dangling();
-    const first = repairAbsorbedTargets(db, 'on', '', { limit: 1 });
+    const first = repairAbsorbedTargets(db, 'on', '', { budgetMs: 0 });
     expect(first).toMatchObject({ checked: 1, fixable: 1, last: 'a' });
-    expect(repairAbsorbedTargets(db, 'on', first.last, { limit: 5 })).toMatchObject({
+    expect(repairAbsorbedTargets(db, 'on', first.last)).toMatchObject({
       checked: 1,
       fixable: 0,
       last: '',
     });
+  });
+
+  it('журнал ищется по адресу через индекс', () => {
+    const db = dangling();
+    repairAbsorbedTargets(db, 'count', '');
+    const plan = db
+      .prepare('EXPLAIN QUERY PLAN SELECT 1 FROM absorb_redirect_journal WHERE old_key = ?')
+      .all('a');
+    expect(JSON.stringify(plan)).toContain('absorb_redirect_journal_old_key');
   });
 
   it('вакансия на карточке есть, но страница показывает другое объявление: не трогает', () => {
