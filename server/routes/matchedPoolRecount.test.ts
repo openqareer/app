@@ -58,6 +58,22 @@ describe('B939, B940: подборка считается заново', () => {
     timeBudget(20_000),
   );
 
+  // Прод 25.12 13:04 МСК: роли сменились, шесть 503 по 12 с дал этот маршрут.
+  it(
+    'люди компании отвечают «собираем», а не 503',
+    async () => {
+      const harness = await setup();
+      const url = `${COMPANIES}/${encodeURIComponent('ромашка')}/people`;
+      harness.hangPool(true);
+      const startedAt = performance.now();
+      const response = await harness.get(url, 'flagged.test');
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toMatchObject({ data: null, meta: { building: true } });
+      expect(performance.now() - startedAt).toBeLessThan(timeBudget(5_000));
+    },
+    timeBudget(20_000),
+  );
+
   it(
     'без прежнего списка «Сегодня» отдаёт дела дня и говорит, что вакансии считаются',
     async () => {

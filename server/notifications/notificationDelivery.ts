@@ -117,8 +117,9 @@ export class NotificationDeliveryProcessor {
     );
   }
 
-  /** Срок сводки по «Как часто»; приглашение и оффер не ждут (B671). */
+  /** Срок сводки по «Как часто»; приглашение, оффер (B671) и покупка подписки (B967) не ждут. */
   private async digestSlot(delivery: ClaimedNotificationDelivery): Promise<string | null> {
+    if (delivery.notification.kind === 'subscription_activated') return null;
     if (
       delivery.notification.kind === 'employer_reply' &&
       this.options.repository.isInvitation(delivery.notificationId)

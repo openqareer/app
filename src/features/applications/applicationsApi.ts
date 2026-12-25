@@ -30,6 +30,8 @@ export interface ApplicationLabelView {
 }
 
 export type ApplicationView = StoredApplicationView & {
+  /** B942: в переписке есть слово компании, отклик не «без ответа». */
+  readonly companyWrote?: boolean;
   readonly labels?: readonly ApplicationLabelView[];
 };
 

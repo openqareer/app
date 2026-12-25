@@ -106,9 +106,12 @@
 "Открыть комментарий":["Kommentar öffnen"],\
 "Открыть отклик":["Bewerbung öffnen"],\
 "Открыть письмо":["Anschreiben öffnen"],\
+"Открыть подписку":["Abo öffnen"],\
 "Открыть пост":["Beitrag öffnen"],\
 "Открыть профиль":["Profil öffnen"],\
 "Письмо ждёт одобрения":["Ein Anschreiben wartet auf Ihre Freigabe"],\
+"Подписка {plan} подключена":["Abo ",["plan"]," ist aktiv"],\
+"Подписка подключена":["Abo ist aktiv"],\
 "Подтвердить находки":["Funde bestätigen"],\
 "Пора опубликовать пост":["Zeit, Ihren Beitrag zu veröffentlichen"],\
 "Пора оставить комментарий":["Zeit, einen Kommentar zu schreiben"],\
@@ -5928,6 +5931,7 @@
 "Страница выбранного резюме не прочиталась. Выберите другое резюме, повторите попытку или загрузите PDF-резюме.":["Die Seite des ausgewählten Lebenslaufs konnte nicht gelesen werden. Wählen Sie einen anderen Lebenslauf, versuchen Sie es erneut oder laden Sie einen Lebenslauf als PDF hoch."],\
 "hh.ru не открывается через VPN. Выключите VPN для hh.ru и повторите.":["hh.ru lässt sich über ein VPN nicht öffnen. Schalten Sie das VPN für hh.ru aus und versuchen Sie es erneut."],\
 "Открыть окно входа в hh.ru":["Anmeldefenster von hh.ru öffnen"],\
+"LinkedIn не ответил. Профиль не изменился.":["LinkedIn hat nicht geantwortet. Ihr Profil hat sich nicht geändert."],\
 "LinkedIn сейчас занят другим чтением. Повторите импорт через несколько минут.":["LinkedIn wird gerade für einen anderen Lesevorgang verwendet. Wiederholen Sie den Import in einigen Minuten."],\
 "Вход в LinkedIn выполнен, но получить данные профиля не удалось. Повторите импорт или загрузите PDF-экспорт.":["Sie sind bei LinkedIn angemeldet, aber die Profildaten konnten nicht abgerufen werden. Wiederholen Sie den Import oder laden Sie einen PDF-Export hoch."],\
 "Вход в LinkedIn не завершён. Профиль не изменился — повторите импорт.":["Die Anmeldung bei LinkedIn wurde nicht abgeschlossen. Ihr Profil hat sich nicht geändert; wiederholen Sie den Import."],\

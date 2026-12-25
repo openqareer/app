@@ -390,7 +390,7 @@ function isOwnProfileUrl(rawUrl?: string): rawUrl is string {
   return /^\/in\/[^/]+\/?$/u.test(path);
 }
 
-function isAllowedLinkedInUrl(rawUrl: string): boolean {
+export function isAllowedLinkedInUrl(rawUrl: string): boolean {
   try {
     const url = new URL(rawUrl);
     const host = url.hostname.toLowerCase();

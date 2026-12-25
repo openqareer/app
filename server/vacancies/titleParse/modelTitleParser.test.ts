@@ -7,6 +7,7 @@ import { MIGRATION_23, VACANCY_POOL_INDEX_TABLE } from '../../data/sqliteSchema'
 import { BulkChannelUnavailable, type BulkLlmClient } from '../../providers/bulkLlmClient';
 import { createBulkLlmRuntime } from '../../providers/bulkLlmRuntime';
 import { SemanticBackfill } from './semanticBackfill';
+import { BULK_MODEL_EXCLUDED_SOURCE_PREFIXES } from '../freehire/paidProcessingGate';
 import { BulkTitleParser, TitleModelStep, type ModelTitleParser } from './modelTitleParser';
 
 function database(): DatabaseSync {
@@ -97,7 +98,9 @@ describe('TitleModelStep (B267 S4)', () => {
         .get(),
     ).toEqual({ parsed_by: 'rules' });
     expect(
-      db.prepare("SELECT parsed_by, model FROM title_parse WHERE title_key = 'wibble specialist'").get(),
+      db
+        .prepare("SELECT parsed_by, model FROM title_parse WHERE title_key = 'wibble specialist'")
+        .get(),
     ).toEqual({ parsed_by: 'model', model: 'test-model' });
     expect(
       db
@@ -148,34 +151,207 @@ describe('TitleModelStep (B267 S4)', () => {
   });
 });
 
-describe('TitleModelStep: чтение очереди (B901)', () => {
-  it('ищет новые названия для очереди не чаще раза в пять минут, пока не набралась полная порция', async () => {
+describe('TitleModelStep: отбор названий без прохода по всей таблице (B901)', () => {
+  const silent: ModelTitleParser = { parse: async () => ({ model: 'm', results: [] }) };
+
+  function addTitle(db: DatabaseSync, key: string, priority: number): void {
+    db.prepare(
+      `INSERT INTO title_parse (title_key, sample_title, functions, level_rank, parsed_by,
+         taxonomy_version, priority, parsed_at) VALUES (?, ?, '["other"]', NULL, 'rules', 1, ?, 1)`,
+    ).run(key, key, priority);
+    addSemantic(db, key, key);
+  }
+
+  function addSemantic(db: DatabaseSync, id: string, key: string): void {
+    db.prepare(
+      `INSERT INTO vacancy_semantic (id, function_code, level_rank, title_key, published_ms, is_remote)
+       VALUES (?, 'other', NULL, ?, 1, 1)`,
+    ).run(id, key);
+  }
+
+  const queued = (db: DatabaseSync) =>
+    db
+      .prepare('SELECT title_key FROM title_parse_model_queue ORDER BY title_key')
+      .all()
+      .map((row) => row.title_key);
+
+  it('шлёт только годные незамороженные названия в порядке приоритета', async () => {
     const db = database();
-    addVacancy(db, 'unknown', 'Wibble Specialist');
-    new SemanticBackfill(db).step(100);
-    let clock = NOW;
-    const parser: ModelTitleParser = { parse: async () => ({ model: 'm', results: [] }) };
-    const step = new TitleModelStep(db, parser, { dailyCalls: 10, maxWaitMs: 60 * MINUTE, now: () => clock });
+    const sent: string[] = [];
+    const step = new TitleModelStep(
+      db,
+      {
+        parse: async (items) => {
+          sent.push(...items.map((item) => item.titleKey));
+          return { model: 'm', results: items.map((item) => answer(item.titleKey)) };
+        },
+      },
+      { dailyCalls: 10, maxBatches: 1, maxWaitMs: 0 },
+    );
+    addTitle(db, 'low', 1);
+    addTitle(db, 'high', 9);
+    addTitle(db, 'frozen', 9);
+    addTitle(db, 'certain', 9);
+    const enqueue = db.prepare(
+      'INSERT INTO title_parse_model_queue (title_key, eligible, failures, frozen) VALUES (?, ?, 0, ?)',
+    );
+    enqueue.run('low', 1, 0);
+    enqueue.run('high', 1, 0);
+    enqueue.run('frozen', 1, 1);
+    enqueue.run('certain', 0, 0);
+
+    await step.run();
+
+    expect(sent).toEqual(['high', 'low']);
+  });
+
+  it('берёт пачку со стороны очереди, а не проходом по title_parse', async () => {
+    const db = database();
+    const step = new TitleModelStep(db, silent, { dailyCalls: 10 });
     const prepare = vi.spyOn(db, 'prepare');
-    const seeds = () =>
-      prepare.mock.calls.filter(([sql]) => String(sql).includes('NOT EXISTS')).length;
-
-    const batchReads = () =>
-      prepare.mock.calls.filter(([sql]) => String(sql).includes('LIMIT 40')).length;
 
     await step.run();
-    clock += 30_000;
-    await step.run();
-    clock += 30_000;
-    await step.run();
-    expect(seeds()).toBe(1);
-    // Неполная пачка ждёт добора: её не перечитывают, пока очередь не менялась.
-    expect(batchReads()).toBe(1);
 
-    clock += 5 * MINUTE;
+    const batchSql = prepare.mock.calls.map(([sql]) => sql).find((sql) => sql.includes('LIMIT 40'));
+    const plan = db.prepare(`EXPLAIN QUERY PLAN ${batchSql}`).all() as { detail: string }[];
+    expect(plan.map((row) => row.detail).join('; ')).toContain('title_parse_model_ready');
+    expect(plan.map((row) => row.detail).join('; ')).not.toContain('title_parse_queue');
+  });
+
+  it('пополняет очередь окнами по rowid и со временем обходит все названия по кругу', async () => {
+    const db = database();
+    const step = new TitleModelStep(db, silent, { dailyCalls: 10, seedWindow: 2 });
+    for (const key of ['a', 'b', 'c', 'd', 'e']) addTitle(db, key, 0);
+
     await step.run();
-    expect(seeds()).toBe(2);
-    expect(batchReads()).toBe(2);
+    expect(queued(db)).toEqual(['a', 'b']);
+    await step.run();
+    await step.run();
+    expect(queued(db)).toEqual(['a', 'b', 'c', 'd', 'e']);
+
+    db.prepare("DELETE FROM title_parse_model_queue WHERE title_key = 'a'").run();
+    await step.run();
+    expect(queued(db)).toEqual(['a', 'b', 'c', 'd', 'e']);
+  });
+
+  it('добавляет не больше 500 за проход и не теряет остаток окна', async () => {
+    const db = database();
+    // Без вызовов модели: пустой ответ поставил бы шаг на паузу.
+    const step = new TitleModelStep(db, silent, { dailyCalls: 0 });
+    for (let index = 0; index < 1_200; index += 1) addTitle(db, `t${index}`, 0);
+
+    await step.run();
+    expect(queued(db)).toHaveLength(500);
+    await step.run();
+    await step.run();
+    expect(queued(db)).toHaveLength(1_200);
+  });
+
+  it('продолжает обход после перезапуска и начинает заново, когда отметка дальше конца таблицы', async () => {
+    const db = database();
+    const restart = () => new TitleModelStep(db, silent, { dailyCalls: 10, seedWindow: 2 });
+    restart(); // конструктор создаёт таблицы разбора
+    for (const key of ['a', 'b', 'c', 'd']) addTitle(db, key, 0);
+
+    await restart().run();
+    await restart().run();
+    expect(queued(db)).toEqual(['a', 'b', 'c', 'd']);
+
+    db.exec('DELETE FROM title_parse_model_queue; DELETE FROM title_parse');
+    addTitle(db, 'z', 0);
+    await restart().run();
+    expect(queued(db)).toEqual(['z']);
+  });
+
+  describe('медленный обход ловит то, что мимо отметки', () => {
+    const sweep = async (db: DatabaseSync, step: TitleModelStep) => {
+      // Два прохода: дойти до конца таблицы и начать круг заново.
+      await step.run();
+      await step.run();
+      return queued(db);
+    };
+
+    it('название записано раньше своей строки в vacancy_semantic', async () => {
+      const db = database();
+      const step = new TitleModelStep(db, silent, { dailyCalls: 10 });
+      addTitle(db, 'early', 0);
+      db.exec('DELETE FROM vacancy_semantic');
+      await step.run();
+      expect(queued(db)).toEqual([]);
+
+      addSemantic(db, 'v1', 'early');
+      expect(await sweep(db, step)).toEqual(['early']);
+    });
+
+    it('parsed_by вернулся в rules обновлением, rowid прежний', async () => {
+      const db = database();
+      const step = new TitleModelStep(db, silent, { dailyCalls: 10 });
+      addTitle(db, 'back', 0);
+      db.exec("UPDATE title_parse SET parsed_by = 'model'");
+      await step.run();
+      expect(queued(db)).toEqual([]);
+
+      db.exec("UPDATE title_parse SET parsed_by = 'rules'");
+      expect(await sweep(db, step)).toEqual(['back']);
+    });
+
+    it('сначала только исключённые вакансии, потом обычная', async () => {
+      const db = database();
+      const step = new TitleModelStep(db, silent, { dailyCalls: 10 });
+      addTitle(db, 'mixed', 0);
+      db.exec('DELETE FROM vacancy_semantic');
+      addSemantic(db, `${BULK_MODEL_EXCLUDED_SOURCE_PREFIXES[0]}1`, 'mixed');
+      await step.run();
+      expect(queued(db)).toEqual([]);
+
+      addSemantic(db, 'plain', 'mixed');
+      expect(await sweep(db, step)).toEqual(['mixed']);
+    });
+  });
+
+  it.each([
+    ['мало годных: от очереди', 1_000, 'title_parse_model_ready'],
+    ['много годных: по приоритету', 10, 'title_parse_queue'],
+  ])('отдаёт тот же список, что прежний отбор; %s', async (_name, queueFirstLimit, index) => {
+    const db = database();
+    const sent: string[] = [];
+    const step = new TitleModelStep(
+      db,
+      {
+        parse: async (items) => {
+          sent.push(...items.map((item) => item.titleKey));
+          return { model: 'm', results: [] };
+        },
+      },
+      { dailyCalls: 10, maxBatches: 1, maxWaitMs: 0, queueFirstLimit },
+    );
+    const enqueue = db.prepare(
+      'INSERT INTO title_parse_model_queue (title_key, eligible, failures, frozen) VALUES (?, ?, 0, ?)',
+    );
+    for (let index = 0; index < 300; index += 1) {
+      const key = `k${(index * 37) % 300}`;
+      addTitle(db, key, index % 5);
+      enqueue.run(key, index % 4 === 0 ? 0 : 1, index % 7 === 0 ? 1 : 0);
+    }
+    db.exec("UPDATE title_parse SET parsed_by = 'model' WHERE title_key IN ('k1', 'k2', 'k3')");
+    const before = db
+      .prepare(
+        `SELECT p.title_key AS titleKey FROM title_parse p INDEXED BY title_parse_queue
+         JOIN title_parse_model_queue q ON q.title_key = p.title_key
+         WHERE p.parsed_by = 'rules' AND q.eligible = 1 AND q.frozen = 0
+         ORDER BY p.priority DESC, p.title_key LIMIT 40`,
+      )
+      .all()
+      .map((row) => row.titleKey);
+
+    const prepare = vi.spyOn(db, 'prepare');
+    await step.run();
+    const batchSql = prepare.mock.calls.map(([sql]) => sql).find((sql) => sql.includes('LIMIT 40'));
+    const plan = db.prepare(`EXPLAIN QUERY PLAN ${batchSql}`).all() as { detail: string }[];
+    expect(plan[0]!.detail).toContain(index);
+
+    expect(before).toHaveLength(40);
+    expect(sent).toEqual(before);
   });
 });
 

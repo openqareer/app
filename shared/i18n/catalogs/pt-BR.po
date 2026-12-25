@@ -436,6 +436,10 @@ msgid "Открыть письмо"
 msgstr "Abrir a carta"
 
 #. js-lingui-explicit-id
+msgid "Открыть подписку"
+msgstr "Abrir assinatura"
+
+#. js-lingui-explicit-id
 msgid "Открыть пост"
 msgstr "Abrir o post"
 
@@ -446,6 +450,14 @@ msgstr "Abrir perfil"
 #. js-lingui-explicit-id
 msgid "Письмо ждёт одобрения"
 msgstr "Uma carta de apresentação aguarda sua aprovação"
+
+#. js-lingui-explicit-id
+msgid "Подписка {plan} подключена"
+msgstr "Assinatura {plan} ativada"
+
+#. js-lingui-explicit-id
+msgid "Подписка подключена"
+msgstr "Assinatura ativada"
 
 #. js-lingui-explicit-id
 msgid "Подтвердить находки"
@@ -23722,6 +23734,10 @@ msgstr "O hh.ru não abre com VPN. Desative a VPN para o hh.ru e tente de novo."
 #. js-lingui-explicit-id
 msgid "Открыть окно входа в hh.ru"
 msgstr "Abrir a janela de login do hh.ru"
+
+#. js-lingui-explicit-id
+msgid "LinkedIn не ответил. Профиль не изменился."
+msgstr "O LinkedIn não respondeu. Seu perfil não mudou."
 
 #. js-lingui-explicit-id
 msgid "LinkedIn сейчас занят другим чтением. Повторите импорт через несколько минут."

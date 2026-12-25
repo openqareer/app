@@ -55,7 +55,7 @@ export function prepareSplitWriters(db: DatabaseSync, now: number): SplitWriters
   };
 }
 
-function writeRow(writers: SplitWriters, piece: VacancyCluster): void {
+export function writeRow(writers: SplitWriters, piece: VacancyCluster): void {
   writers.upsert.run(
     piece.id,
     piece.id,
