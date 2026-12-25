@@ -1,4 +1,9 @@
-import { budgetedFetch, LinkedinPaused, type LinkedinGuestBudget } from './linkedinGuestBudget';
+import {
+  budgetedFetch,
+  LinkedinPaused,
+  type LinkedinConsumer,
+  type LinkedinGuestBudget,
+} from './linkedinGuestBudget';
 import { LINKEDIN_HEADERS } from './linkedinGuestSource';
 import type { LivenessVerdict } from './selectionLiveness';
 
@@ -17,8 +22,9 @@ const TIMEOUT_MS = 20_000;
 export function createLinkedinLivenessProbe(
   budget: LinkedinGuestBudget,
   linkedinFetch: typeof fetch = fetch,
+  consumer: LinkedinConsumer = 'guest',
 ): LinkedinLivenessProbe {
-  const read = budgetedFetch(budget, 'guest', (input, init) =>
+  const read = budgetedFetch(budget, consumer, (input, init) =>
     // Срок отсчитывается от запроса: ожидание слота бюджета в него не входит.
     linkedinFetch(input, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) }),
   );
@@ -36,7 +42,9 @@ export function createLinkedinLivenessProbe(
       if (!response.ok) return 'unknown';
       const body = await response.text();
       if (body.includes(CLOSED_MARKER)) return 'gone';
-      return body.includes(CARD_MARKER) ? 'open' : 'unknown';
+      if (body.includes(CARD_MARKER)) return 'open';
+      // Страница входа вместо объявления — площадка не хочет отвечать (B911).
+      return body.includes('authwall') ? 'refused' : 'unknown';
     } catch (error: unknown) {
       // Пауза бюджета — не ответ об объявлении: очередь не тратится. Сбой сети — повтор через час.
       return error instanceof LinkedinPaused ? 'blocked' : 'unknown';

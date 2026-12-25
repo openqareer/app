@@ -12,7 +12,8 @@ import { inStage } from './syncStages';
  * - 429 ставит паузу всем и вдвое растягивает интервал (до потолка); час без
  *   429 возвращает интервал к базовому шагами по 25 %.
  */
-export type LinkedinConsumer = 'resolver' | 'companies' | 'guest';
+/** `closure` (B911, проверка закрытия) берёт слот только когда больше никто не ждёт. */
+export type LinkedinConsumer = 'resolver' | 'companies' | 'guest' | 'closure';
 
 export interface LinkedinGuestBudgetOptions {
   readonly now?: () => number;
@@ -57,6 +58,7 @@ export const DEFAULT_SHARES: Readonly<Record<LinkedinConsumer, number>> = {
   resolver: 0.5,
   companies: 0.3,
   guest: 0.2,
+  closure: 1,
 };
 
 export class LinkedinPaused extends Error {
@@ -148,6 +150,7 @@ class SharedGuestBudget implements LinkedinGuestBudget {
         resolver: count('resolver'),
         companies: count('companies'),
         guest: count('guest'),
+        closure: count('closure'),
       },
       rateLimitedLastHour: this.limits.length,
     };
@@ -183,7 +186,8 @@ class SharedGuestBudget implements LinkedinGuestBudget {
   private grantNext(t: number): void {
     this.prune(t);
     this.relax(t);
-    const pick = this.waiters.reduce((best, w) =>
+    const readers = this.waiters.filter((w) => w.consumer !== 'closure');
+    const pick = (readers.length > 0 ? readers : this.waiters).reduce((best, w) =>
       this.usage(w.consumer) < this.usage(best.consumer) ? w : best,
     );
     this.waiters = this.waiters.filter((w) => w !== pick);

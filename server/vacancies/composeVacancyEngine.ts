@@ -259,7 +259,10 @@ export function holdPlatformCaps(pool: VacancyPoolStore): void {
 /** B797: объявления LinkedIn сверяет только процесс с гостевым бюджетом. */
 function linkedinLiveness({ linkedinBudget, linkedinFetch }: ComposeVacancyEngineOptions) {
   return linkedinBudget
-    ? { linkedinProbe: createLinkedinLivenessProbe(linkedinBudget, linkedinFetch) }
+    ? {
+        linkedinProbe: createLinkedinLivenessProbe(linkedinBudget, linkedinFetch),
+        closureProbe: createLinkedinLivenessProbe(linkedinBudget, linkedinFetch, 'closure'),
+      }
     : {};
 }
 

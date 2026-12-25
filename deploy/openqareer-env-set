@@ -41,6 +41,7 @@ readonly ALLOWED_KEYS=(
   OPENQAREER_GSC_SERVICE_ACCOUNT_B64
   OPENQAREER_HEAD_RECHECK
   OPENQAREER_HIDE_NO_TEXT
+  OPENQAREER_LINKEDIN_CHECK_PER_DAY
   OPENQAREER_LINKEDIN_POOL_EXECUTOR_ACCOUNT_ID
   OPENQAREER_LINKEDIN_POOL_EXECUTOR_ENABLED
   OPENQAREER_LINKEDIN_POOL_EXECUTOR_MODE
@@ -169,6 +170,9 @@ readonly REREAD_PATTERN='^(off|20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01
 # Снятие вакансий сайтов компаний по ответу их страницы (B911).
 readonly SITE_REMOVAL_KEY='^OPENQAREER_SITE_PAGE_REMOVAL$'
 readonly SITE_REMOVAL_PATTERN='^(on|off)$'
+# B911: проверок закрытия LinkedIn в сутки; 0 выключает.
+readonly LINKEDIN_CHECK_KEY='^OPENQAREER_LINKEDIN_CHECK_PER_DAY$'
+readonly LINKEDIN_CHECK_PATTERN='^(0|[1-9][0-9]{0,2}|[1-4][0-9]{3}|5[0-3][0-9]{2}|5400)$'
 # Площадки-источники (B886): выключатель и потолок карточек.
 readonly PLATFORM_KEY='^OPENQAREER_PLATFORM_[A-Z]+$'
 readonly PLATFORM_CAP_KEY='^OPENQAREER_PLATFORM_[A-Z]+_MAX$'
@@ -240,6 +244,8 @@ while IFS= read -r line || [[ -n "$line" ]]; do
     [[ "$value" =~ $TEXT_BULK_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $TEXT_CONFIRM_KEY ]]; then
     [[ "$value" =~ $TEXT_CONFIRM_PATTERN ]] || fail "value for $key has an unexpected shape"
+  elif [[ "$key" =~ $LINKEDIN_CHECK_KEY ]]; then
+    [[ "$value" =~ $LINKEDIN_CHECK_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $SITE_REMOVAL_KEY ]]; then
     [[ "$value" =~ $SITE_REMOVAL_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $REREAD_KEY ]]; then

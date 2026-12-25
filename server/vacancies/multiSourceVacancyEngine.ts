@@ -1,3 +1,4 @@
+import type { DatabaseSync } from 'node:sqlite';
 import { withEditorText } from './editorJsonText';
 import { silenceCaseTwin } from './caseTwinBoards';
 import { LaneSeats } from './laneSeats';
@@ -96,6 +97,7 @@ import { matchCandidateWithVacancy, type CandidateMatchProfile } from './vacancy
 import { MemoryVacancyPoolStore } from './memoryVacancyPoolStore';
 import { freshnessWindow, isWithin, parseMs, clusterProjectionOf } from './vacancyPoolQuery';
 import type { LinkedinLivenessProbe } from './linkedinGuestLiveness';
+import { runLinkedinClosureCheck, type LinkedinClosureReport } from './linkedinClosureCheck';
 import {
   LIVENESS_REFUSED_RETRY_MS,
   runSelectionLiveness,
@@ -693,6 +695,8 @@ export class MultiSourceVacancyEngine {
    */
   private readonly linkProbe?: LinkProbe;
   private readonly linkedinProbe?: LinkedinLivenessProbe;
+  private readonly closureProbe?: LinkedinLivenessProbe;
+  private readonly closureState = { builtMs: 0, pausedUntil: 0 };
   private readonly unseenWalk = new UnseenLinkWalk(undefined, undefined, sharedGoneStore);
   private readonly descriptionLoader?: VacancyDescriptionLoader;
   private readonly descriptionLoads = new Map<string, Promise<VacancyDescriptionLoadResult>>();
@@ -715,6 +719,8 @@ export class MultiSourceVacancyEngine {
     deferSourceStates?: boolean;
     /** B797: гостевая проверка объявления LinkedIn; без неё его строки не сверяются. */
     linkedinProbe?: LinkedinLivenessProbe;
+    /** B911: та же проба на простое бюджета — для обхода закрытых. */
+    closureProbe?: LinkedinLivenessProbe;
     recluster?: ReclusterMode;
     /** Роли кандидатов для очереди текста hh (02.11); без них очередь — каталог и пул. */
     workdayDetailFetch?: WorkdayDetailFetch;
@@ -758,7 +764,7 @@ export class MultiSourceVacancyEngine {
     this.pool = options?.pool ?? new MemoryVacancyPoolStore();
     this.robots = options?.robots;
     this.linkProbe = options?.linkProbe;
-    this.linkedinProbe = options?.linkedinProbe;
+    [this.linkedinProbe, this.closureProbe] = [options?.linkedinProbe, options?.closureProbe];
     this.descriptionLoader = options?.descriptionLoader;
     this.workdayDetailFetch = options?.workdayDetailFetch;
     this.textFetchThread = options?.textFetchThread;
@@ -1903,6 +1909,25 @@ export class MultiSourceVacancyEngine {
   }
 
   /** B797: один такт сверки живости верха подборок. Зовёт только воркер обслуживания. */
+  /** B911: такт проверки закрытия LinkedIn на простое гостевого бюджета. */
+  public async runLinkedinClosureChecks(
+    stopped: () => boolean = () => false,
+  ): Promise<LinkedinClosureReport | undefined> {
+    const database = (this.pool as { transactionDatabase?: () => DatabaseSync })
+      .transactionDatabase;
+    if (!this.closureProbe || !database) return undefined;
+    return runLinkedinClosureCheck({
+      database: database.call(this.pool),
+      probe: this.closureProbe,
+      state: this.closureState,
+      retire: (link, nowMs) => {
+        this.pool.markExpired([link.id], new Date(nowMs).toISOString());
+        this.detachExpired([link]);
+      },
+      stopped: () => stopped() || Boolean(this.signal?.aborted),
+    });
+  }
+
   public runSelectionLivenessStep(stopped: () => boolean): Promise<SelectionLivenessReport> {
     const pool = this.pool;
     return runSelectionLiveness({
