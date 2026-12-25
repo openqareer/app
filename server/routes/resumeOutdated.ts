@@ -6,7 +6,7 @@ import { documentLang, knownTranslation, translatedDocument } from '../domain/re
 import type { RouteDeps } from './deps';
 import { readGeneralSnapshot } from './generalResume';
 import { nameSources, type AttachedResume } from './letterApprovalResume';
-import { currentMaster } from './resumeMaster';
+import { masterProjectionOf } from './resumeMaster';
 
 export type ResumeTexts = RouteDeps & {
   readonly resumeEdits: { read(candidateId: string, vacancyId: string): ResumeEditChoices };
@@ -49,12 +49,14 @@ type CurrentResume = ReturnType<typeof currentResume>;
 
 /** Профиль, с которым сверяются резюме: для списка откликов он собирается один раз. */
 function currentProfile(deps: RouteDeps, candidateId: string) {
-  const master = currentMaster(deps, candidateId);
-  const { memory } = deps.candidateStore.getSnapshot(candidateId);
-  const names = nameSources(master, memory);
+  const snapshot = deps.candidateStore.getSnapshot(candidateId);
+  const { memory } = snapshot;
+  // Без номера редакции: он считается по всему профилю, а сверке нужен только текст.
+  const document = masterProjectionOf(snapshot).master;
+  const names = nameSources({ document }, memory);
   // Под вакансию «О себе» и описания мест правятся при сборке: строка та же, вид другой.
-  const targeted = buildTargetedResumeSlice(master.document, { requirements: [] }).document;
-  return { memory, names, current: [master.document, targeted].map((document) => currentResume(document, names)) };
+  const targeted = buildTargetedResumeSlice(document, { requirements: [] }).document;
+  return { memory, names, current: [document, targeted].map((item) => currentResume(item, names)) };
 }
 
 type CurrentProfile = ReturnType<typeof currentProfile>;

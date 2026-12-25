@@ -6,9 +6,9 @@ import { sourceMemberKey } from '../vacancyDeduplicator';
 import type { ForeignSource } from './foreignSourceList';
 
 /**
- * `renamed` имя берётся у хозяина, `kept` имя уже верное; `waiting` верной открытой записи в
- * карточке нет, `mixed` в карточке есть своя вакансия компании с чужим сайтом. Последние две
- * шаг не трогает.
+ * `renamed` имя берётся у хозяина, `kept` имя уже верное; `waiting` у хозяина нет того же
+ * открытого объявления, `mixed` в карточке есть вакансия другой компании. Последние две шаг не
+ * трогает.
  */
 export type CardVerdict = 'renamed' | 'kept' | 'waiting' | 'mixed';
 
@@ -72,6 +72,15 @@ export function planForeignSources(db: DatabaseSync, list: readonly ForeignSourc
   return { rows, cards: [...cards].sort(), looseCovered, looseWaiting };
 }
 
+/**
+ * Объявление открыто у хозяина: запись видна в последнем успешном чтении его источника. Открытая
+ * запись источника, который не читается, этого не доказывает (сверка с площадками 25.12: 72 из 72).
+ */
+const SEEN_SQL = `SELECT 1 FROM vacancy_pool_index i JOIN vacancy_source_state s
+    ON s.source_id = i.source_id
+  WHERE i.id = ? AND i.expired = 0 AND s.last_status = 'healthy'
+    AND i.observed_ms >= CAST(strftime('%s', s.last_sync_at) AS INTEGER) * 1000`;
+
 const COMPANY_SQL = `SELECT ${matchField(matchSource('v.id'), 'company')} AS company
   FROM (SELECT ? AS id) v`;
 
@@ -91,22 +100,31 @@ export function judgeCard(
   const owners = new Set(leaving.map((source) => foreign.get(source.sourceId)!.owner));
   const rowIds = [...new Set(leaving.map(keyOf))].filter((id) => isOpen.get(id));
   const alive = staying.filter((source) => isOpen.get(keyOf(source)));
-  const owner = [...owners].find(({ sources }) =>
-    alive.some((source) => sources.includes(source.sourceId)),
-  );
+  const seen = db.prepare(SEEN_SQL);
+  const ads = new Set(leaving.map((source) => adNumber(keyOf(source))));
+  const ownSources = new Set([...owners].flatMap(({ sources }) => sources));
+  const confirmed = alive.some((source) => {
+    const ad = adNumber(keyOf(source));
+    return ownSources.has(source.sourceId) && ad && ads.has(ad) && seen.get(keyOf(source));
+  });
   const wrong = wrongNames.has(cluster.canonicalCompany);
   const companyOf = db.prepare(COMPANY_SQL);
-  // Остаётся запись самой компании с чужим сайтом или запись без имени: чья карточка, не решить.
-  const ownOfWrong = alive.some((source) => {
-    if (owner?.sources.includes(source.sourceId)) return false;
+  // Карточка с чужим именем и посторонней записью может принадлежать тёзке (Ascend Corporation).
+  const foreignToOwner = staying.some((source) => {
+    if (ownSources.has(source.sourceId)) return false;
     const { company } = companyOf.get(keyOf(source)) as { company: string | null };
-    return company ? wrongNames.has(company) : wrong;
+    return wrong || wrongNames.has(company ?? '');
   });
   if (leaving.length === 0 || alive.length === 0) return { verdict: 'waiting', cluster, rowIds };
-  if (owners.size > 1 || ownOfWrong) return { verdict: 'mixed', cluster, rowIds };
-  if (wrong && !owner) return { verdict: 'waiting', cluster, rowIds };
+  if (owners.size > 1 || foreignToOwner) return { verdict: 'mixed', cluster, rowIds };
+  if (wrong && !confirmed) return { verdict: 'waiting', cluster, rowIds };
   const rest = withRemainingSources(cluster, staying);
   return wrong
-    ? { verdict: 'renamed', cluster, rowIds, after: { ...rest, canonicalCompany: owner!.name } }
+    ? {
+        verdict: 'renamed',
+        cluster,
+        rowIds,
+        after: { ...rest, canonicalCompany: [...owners][0]!.name },
+      }
     : { verdict: 'kept', cluster, rowIds, after: rest };
 }

@@ -111,7 +111,7 @@ function extractLocationCoordinates(
   return { city, country, coordinates };
 }
 
-function resolveCompanyFeatures(cluster: VacancyCluster): VacancyCompanyFeatures | undefined {
+export function resolveCompanyFeatures(cluster: VacancyCluster): VacancyCompanyFeatures | undefined {
   const company = findVacancyCompany(cluster);
 
   const loc = extractLocationCoordinates(cluster.canonicalLocation, company);

@@ -6,7 +6,7 @@ import { createPoolCompactLoad, startSiteProbe } from './poolCompactLoad';
 const MINUTE = 60_000;
 
 function world() {
-  const state = { now: 1_000_000, age: 0 };
+  const state: { now: number; age: number | undefined } = { now: 1_000_000, age: 0 };
   const load = createPoolCompactLoad({ intakeAgeSec: () => state.age, now: () => state.now });
   /** Минута проб по пять секунд. */
   const probe = (...ms: number[]) => {
@@ -42,7 +42,7 @@ describe('когда уплотнение уступает нагрузке (B87
   it('приём отстал больше чем на 20 минут — ждёт, пока не станет меньше 10', () => {
     const { state, load, fast } = world();
     fast();
-    const at = (age: number) => {
+    const at = (age: number | undefined) => {
       state.age = age;
       return load.waiting();
     };
@@ -51,6 +51,9 @@ describe('когда уплотнение уступает нагрузке (B87
     expect(at(700)).toBe('intake');
     expect(at(599)).toBeUndefined();
     expect(at(700)).toBeUndefined();
+    // Буфер не прочитался: отстал ли приём, неизвестно.
+    expect(at(undefined)).toBe('intake');
+    expect(at(0)).toBeUndefined();
   });
 
   it('стоянки заняли больше 60 % пяти минут — ждёт, пока доля не станет ниже 40 %', () => {

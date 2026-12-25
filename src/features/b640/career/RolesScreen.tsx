@@ -214,7 +214,7 @@ export function RolesView({ node }: { readonly node: B640Node }) {
           <SkillsCard role={meta?.roles.value[0]} waiting={data === null} />
         </div>
       )}
-      {picking && data ? <RolePickLoad rows={data.rows} onClose={() => setPicking(false)} /> : null}
+      {picking ? <RolePickLoad roles={roles} onClose={() => setPicking(false)} /> : null}
     </div>
   );
 }
