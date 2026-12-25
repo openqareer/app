@@ -8,6 +8,9 @@ import { SELECTION_LIVENESS_TABLE } from './selectionLiveness';
  *
  * Классы: 0 — старше 30 дней и не виденные 30 дней; 1 — осиротевшие в подборках людей;
  * 2 — прочие осиротевшие; 3 — остальные невиденные.
+ *
+ * Дорожки набора: 0 — ждут второго или третьего «нет»; 1–4 — неспрошенные классов 0–3;
+ * 5 — повторы по давности срока. Иначе повторы старших классов не пускали бы младшие.
  */
 export const HOUR_MS = 3_600_000;
 export const DAY_MS = 24 * HOUR_MS;
@@ -17,7 +20,9 @@ const AGE_MS = 30 * DAY_MS;
 /** Неспрошенные стоят раньше спрошенных, между собой — по давности. */
 const UNASKED_SHIFT_MS = 1e13;
 const BUILD_CHUNK = 100;
-const CLASSES = [0, 1, 2, 3] as const;
+export const AWAITING_LANE = 0;
+export const REPEAT_LANE = 5;
+const LANES = [AWAITING_LANE, 1, 2, 3, 4, REPEAT_LANE] as const;
 
 const TABLE = `
 CREATE TABLE IF NOT EXISTS site_page_check (
@@ -25,6 +30,7 @@ CREATE TABLE IF NOT EXISTS site_page_check (
   source_id TEXT NOT NULL,
   host TEXT NOT NULL,
   class INTEGER NOT NULL,
+  lane INTEGER NOT NULL,
   due_ms INTEGER NOT NULL,
   asked_ms INTEGER NOT NULL DEFAULT 0,
   verdict TEXT NOT NULL DEFAULT '',
@@ -34,7 +40,7 @@ CREATE TABLE IF NOT EXISTS site_page_check (
   held INTEGER NOT NULL DEFAULT 0,
   bare INTEGER NOT NULL DEFAULT 0
 ) STRICT;
-CREATE INDEX IF NOT EXISTS site_page_check_due ON site_page_check (class, due_ms);
+CREATE INDEX IF NOT EXISTS site_page_check_due ON site_page_check (lane, due_ms);
 CREATE INDEX IF NOT EXISTS site_page_check_circle ON site_page_check (class, verdict);
 CREATE INDEX IF NOT EXISTS site_page_check_source ON site_page_check (source_id, asked_ms);
 CREATE INDEX IF NOT EXISTS site_page_check_host ON site_page_check (host, verdict, asked_ms);
@@ -50,10 +56,17 @@ SELECT rowid AS rowId, id, source_id AS sourceId, url,
  LIMIT ${BUILD_CHUNK}`;
 
 const ADD = `
-INSERT INTO site_page_check (id, source_id, host, class, due_ms) VALUES (?, ?, ?, ?, ?)
-ON CONFLICT (id) DO UPDATE SET class = excluded.class, due_ms = excluded.due_ms
+INSERT INTO site_page_check (id, source_id, host, class, lane, due_ms)
+VALUES (?, ?, ?, ?, ?, ?)
+ON CONFLICT (id) DO UPDATE SET class = excluded.class, lane = excluded.lane, due_ms = excluded.due_ms
  WHERE site_page_check.verdict = ''
    AND (site_page_check.class <> excluded.class OR site_page_check.due_ms <> excluded.due_ms)`;
+
+/** Снятую, а в базе снова открытую вакансию спрашиваем заново. */
+const REOPEN = `
+UPDATE site_page_check SET verdict = '', reason = NULL, asked_ms = 0, gone_ms = NULL, noes = 0,
+       held = 0, bare = 0, lane = class + 1, due_ms = ?
+ WHERE id = ? AND verdict = 'gone'`;
 
 interface PoolRow {
   readonly rowId: number;
@@ -105,12 +118,14 @@ interface BuildContext {
 function addSlice(context: BuildContext, rows: readonly PoolRow[]): void {
   const { database, nowMs, orphan, selected } = context;
   const add = database.prepare(ADD);
+  const reopen = database.prepare(REOPEN);
   inTransaction(database, () => {
     for (const row of rows) {
+      const due = row.observedMs - UNASKED_SHIFT_MS;
+      reopen.run(due, row.id);
       if (row.observedMs >= nowMs - DAY_MS) continue;
       const rank = classOf(row, nowMs, orphan(row.sourceId), selected.has(row.id));
-      const due = row.observedMs - UNASKED_SHIFT_MS;
-      add.run(row.id, row.sourceId, hostOf(row.url), rank, due);
+      add.run(row.id, row.sourceId, hostOf(row.url), rank, rank + 1, due);
     }
   });
 }
@@ -167,7 +182,7 @@ function stillDue(database: DatabaseSync, ids: readonly string[], nowMs: number)
   });
 }
 
-/** Следующие ссылки по порядку классов; хосты на паузе пропускаются при наборе. */
+/** Следующие ссылки по порядку дорожек; хосты на паузе пропускаются при наборе. */
 export function takeDueLinks(
   database: DatabaseSync,
   nowMs: number,
@@ -176,14 +191,14 @@ export function takeDueLinks(
 ): QueuedLink[] {
   const due = database.prepare(
     `SELECT id FROM site_page_check INDEXED BY site_page_check_due
-      WHERE class = ? AND due_ms <= ? AND host NOT IN (SELECT value FROM json_each(?))
+      WHERE lane = ? AND due_ms <= ? AND host NOT IN (SELECT value FROM json_each(?))
       ORDER BY due_ms LIMIT ?`,
   );
   let links: QueuedLink[] = [];
-  for (const rank of CLASSES) {
+  for (const lane of LANES) {
     if (links.length >= limit) break;
     const ids = due
-      .all(rank, nowMs, JSON.stringify(pausedHosts), limit - links.length)
+      .all(lane, nowMs, JSON.stringify(pausedHosts), limit - links.length)
       .map((row) => (row as { id: string }).id);
     links = [...links, ...stillDue(database, ids, nowMs)];
   }

@@ -48,10 +48,16 @@ function pool(rows: readonly Row[]) {
   return database;
 }
 
-function run(database: DatabaseSync, status: (url: string) => number, at = NOW, limit = 300) {
+/** Ответ пробы: код или адрес перехода. */
+type Status = (url: string) => number | string;
+
+function run(database: DatabaseSync, status: Status, at = NOW, limit = 300) {
   const retire = vi.fn();
   const markSeen = vi.fn();
-  const probe = vi.fn(async (url: string) => ({ status: status(url) }));
+  const probe = vi.fn(async (url: string) => {
+    const answer = status(url);
+    return typeof answer === 'number' ? { status: answer } : { status: 301, location: answer };
+  });
   const queue = { builtMs: 0 };
   const report = runSitePageCheck(
     { database, probe, markSeen, retire, queue, now: () => at },
@@ -124,6 +130,51 @@ describe('обход страниц сайтов компаний (B911)', () =>
       deadSources: ['src-company-site-acme'],
     });
     expect(third.retire).not.toHaveBeenCalled();
+  });
+
+  it('мёртвый сайт после первых суток спрашивается раз в сутки', async () => {
+    const database = pool(dead());
+    for (const at of [NOW, NOW + 2 * HOUR, NOW + 25 * HOUR]) {
+      await run(database, () => 404, at).report;
+    }
+    const sameDay = run(database, () => 404, NOW + 30 * HOUR);
+    await sameDay.report;
+    expect(sameDay.probe).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['https://www.careers.example.com/de', 12],
+    ['https://de.careers.example.com/', 12],
+    ['/en', 12],
+    ['https://parking.example.net/', 0],
+  ])('главная переводит на %s — снято %i', async (location, gone) => {
+    const database = pool(dead());
+    const status: Status = (url) => (url.endsWith('.com/') ? location : 404);
+    for (const at of [NOW, NOW + 2 * HOUR]) await run(database, status, at).report;
+    const third = run(database, status, NOW + 25 * HOUR);
+    expect(await third.report).toMatchObject({ gone });
+  });
+
+  it('повторы старшего класса не загораживают неспрошенные младшего', async () => {
+    const database = pool([
+      { id: 'orphan1', source: 'src-company-site-gone' },
+      { id: 'orphan2', source: 'src-company-site-gone' },
+      { id: 'listed' },
+    ]);
+    database
+      .prepare('INSERT INTO vacancy_source_state (source_id) VALUES (?)')
+      .run('src-company-site-acme');
+    await run(database, () => 200, NOW, 2).report;
+    const later = run(database, () => 200, NOW + 4 * 24 * HOUR, 2);
+    await later.report;
+    expect(later.probe.mock.calls.map(([url]) => url.split('/').at(-1))).toContain('listed');
+  });
+
+  it('снятая и снова открытая в базе спрашивается заново', async () => {
+    const database = pool([{ id: 'back' }]);
+    for (const at of [NOW, NOW + 2 * HOUR]) await run(database, () => 404, at).report;
+    const rebuilt = run(database, () => 200, NOW + 3 * HOUR);
+    expect(await rebuilt.report).toMatchObject({ asked: 1, open: 1 });
   });
 
   it('хост на паузе пропускается при наборе, непубличный адрес записан как «не ответила»', async () => {

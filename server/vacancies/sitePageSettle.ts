@@ -1,8 +1,17 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { logGoneEvidence } from './goneEvidence';
-import type { LinkProbe } from './linkLivenessProbe';
+import type { LinkProbe, LinkProbeOutcome } from './linkLivenessProbe';
 import { pageRemovalEnabled } from './pageConfirmedRemoval';
-import { DAY_MS, HOUR_MS, hostOf, inTransaction, NEVER_MS, type QueuedLink } from './sitePageQueue';
+import {
+  AWAITING_LANE,
+  DAY_MS,
+  HOUR_MS,
+  hostOf,
+  inTransaction,
+  NEVER_MS,
+  REPEAT_LANE,
+  type QueuedLink,
+} from './sitePageQueue';
 
 /**
  * B911: что сделать с ответом страницы. Снимает второй «нет» не раньше часа после первого. Если у
@@ -56,15 +65,15 @@ function record(database: DatabaseSync, answers: readonly Answer[], nowMs: numbe
   );
   const open = database.prepare(
     `UPDATE site_page_check SET asked_ms = ?, verdict = 'open', reason = NULL, gone_ms = NULL,
-       noes = 0, held = 0, bare = ?, due_ms = ? WHERE id = ?`,
+       noes = 0, held = 0, bare = ?, lane = ${REPEAT_LANE}, due_ms = ? WHERE id = ?`,
   );
   const unknown = database.prepare(
-    `UPDATE site_page_check SET asked_ms = ?, verdict = 'unknown', reason = ?, due_ms = ?
-      WHERE id = ?`,
+    `UPDATE site_page_check SET asked_ms = ?, verdict = 'unknown', reason = ?, due_ms = ?,
+       lane = CASE WHEN noes > 0 THEN ${AWAITING_LANE} ELSE ${REPEAT_LANE} END WHERE id = ?`,
   );
   const gone = database.prepare(
     `UPDATE site_page_check SET asked_ms = ?, verdict = 'gone_once', reason = NULL, gone_ms = ?,
-       noes = noes + 1, due_ms = ? WHERE id = ?`,
+       noes = noes + 1, lane = ${AWAITING_LANE}, due_ms = ? WHERE id = ?`,
   );
   return inTransaction(database, () =>
     answers.flatMap(({ link, verdict, reason, bare }) => {
@@ -98,7 +107,18 @@ function massGone(database: DatabaseSync, sourceId: string, nowMs: number): bool
 
 type Host = 'alive' | 'dead' | 'silent';
 
-/** Жив ли хост: открытая вакансия на нём за сутки, иначе ответ 200 главной или доски. */
+const bareHost = (host: string): string => host.replace(/^www\./iu, '');
+
+/** Главная отвечает 200 или переводит на тот же домен: тот же, `www` или поддомен. */
+function homeAnswers(home: string, outcome: LinkProbeOutcome): boolean {
+  if (outcome.status === 200) return true;
+  if (!outcome.location || !URL.canParse(outcome.location, home)) return false;
+  const own = bareHost(new URL(home).host);
+  const target = bareHost(new URL(outcome.location, home).host);
+  return target === own || target.endsWith(`.${own}`);
+}
+
+/** Жив ли хост: открытая вакансия на нём за сутки, иначе ответ главной или доски. */
 async function askHost(deps: SettleDeps, url: string, nowMs: number): Promise<Host> {
   const open = deps.database
     .prepare(
@@ -106,8 +126,9 @@ async function askHost(deps: SettleDeps, url: string, nowMs: number): Promise<Ho
     )
     .get(hostOf(url), nowMs - DAY_MS);
   if (open) return 'alive';
-  const root = await deps.probe(new URL('/', url).href);
-  if (root.status === 200) return 'alive';
+  const home = new URL('/', url).href;
+  const root = await deps.probe(home);
+  if (homeAnswers(home, root)) return 'alive';
   const [board] = new URL(url).pathname.split('/').filter(Boolean);
   if (board && (await deps.probe(new URL(`/${board}`, url).href)).status === 200) return 'alive';
   const gone = root.status === 404 || root.status === 410;
@@ -124,7 +145,8 @@ interface Decision {
 function decision(candidate: Candidate, held: boolean, host: Host | undefined, nowMs: number) {
   const { link, goneMs } = candidate;
   if (held) {
-    const dueMs = Math.max(goneMs + DAY_MS, nowMs + HOUR_MS);
+    // Первые сутки — к их концу, дальше раз в сутки.
+    const dueMs = nowMs - goneMs < DAY_MS ? goneMs + DAY_MS : nowMs + DAY_MS;
     const reason = host === 'dead' ? ({ reason: 'site_dead' } as const) : {};
     return { link, verdict: 'held', dueMs, ...reason } as const;
   }
@@ -174,6 +196,7 @@ export async function settleAnswers(
   const mark = deps.database.prepare(
     'UPDATE site_page_check SET verdict = ?, held = ?, due_ms = ?, reason = ? WHERE id = ?',
   );
+  // Дорожку «ждут подтверждения» им уже поставил `record`.
   inTransaction(deps.database, () => {
     for (const { link, verdict, dueMs, reason } of decisions) {
       mark.run(verdict, verdict === 'held' ? 1 : 0, dueMs, reason ?? null, link.id);
