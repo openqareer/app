@@ -1,3 +1,4 @@
+import { mcfPartsEnabled, MYCAREERSFUTURE_SOURCE_ID } from './freehire/myCareersFutureFeed';
 import { PLATFORM_IDS } from './platforms/flags';
 import type { VacancySourceConfig } from '../domain/unifiedVacancy';
 
@@ -24,16 +25,26 @@ const lastMs = (source: VacancySourceConfig): number => Date.parse(source.lastSy
 const dueMs = (source: VacancySourceConfig): number =>
   lastMs(source) + source.refreshIntervalMinutes * 60_000;
 
+/**
+ * MyCareersFuture порциями читается часами: своё место, чтобы площадки не ждали. В памяти у неё
+ * одна порция, остальные ленты полосы и так читаются порциями.
+ */
+const ownSeat = (id: string): boolean => id === MYCAREERSFUTURE_SOURCE_ID && mcfPartsEnabled();
+
 /** `ready` — те, кому пора и можно; первой идёт самая просроченная. */
 export function pickSideLane(
   ready: readonly VacancySourceConfig[],
   running: Iterable<string>,
 ): VacancySourceConfig[] {
-  const busy = [...running].filter((id) => SIDE_LANE_SOURCE_IDS.has(id)).length;
-  return ready
-    .filter(({ id }) => SIDE_LANE_SOURCE_IDS.has(id))
+  const busyIds = new Set(running);
+  const busy = [...busyIds].filter((id) => SIDE_LANE_SOURCE_IDS.has(id) && !ownSeat(id)).length;
+  const side = ready.filter(({ id }) => SIDE_LANE_SOURCE_IDS.has(id));
+  const own = side.filter(({ id }) => ownSeat(id) && !busyIds.has(id));
+  const shared = side
+    .filter(({ id }) => !ownSeat(id))
     .sort((left, right) => dueMs(left) - dueMs(right))
     .slice(0, Math.max(0, SIDE_LANE_WIDTH - busy));
+  return [...own, ...shared];
 }
 
 /** Минуты с прошлого чтения — в журнал; `null` у ни разу не читанного. */

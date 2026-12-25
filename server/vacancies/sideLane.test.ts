@@ -27,10 +27,21 @@ describe('боковая полоса площадок', () => {
   });
 
   it('идущее чтение занимает место', () => {
-    expect(pickSideLane(ready, ['src-fh-mycareersfuture', 'ats-x']).map(({ id }) => id)).toEqual([
+    expect(pickSideLane(ready, ['src-fh-jobtech', 'ats-x']).map(({ id }) => id)).toEqual([
       'src-himalayas-api',
     ]);
     expect(pickSideLane(ready, ['src-trudvsem', 'src-fh-jobtech'])).toEqual([]);
+  });
+
+  it('многочасовое чтение MyCareersFuture занимает своё место, а не общее', () => {
+    expect(pickSideLane(ready, ['src-fh-mycareersfuture']).map(({ id }) => id)).toEqual([
+      'src-himalayas-api',
+      'src-fh-eures',
+    ]);
+    const mcf = source('src-fh-mycareersfuture', 500);
+    const busy = ['src-trudvsem', 'src-fh-jobtech'];
+    expect(pickSideLane([...ready, mcf], busy)).toEqual([mcf]);
+    expect(pickSideLane([mcf], ['src-fh-mycareersfuture'])).toEqual([]);
   });
 
   it('выключатель и минуты с прошлого чтения', () => {

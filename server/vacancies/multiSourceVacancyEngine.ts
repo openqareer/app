@@ -80,8 +80,10 @@ import {
   type LinkProbe,
 } from './linkLivenessProbe';
 import type { RobotsPolicyLoader } from './robotsPolicyLoader';
+import { readParts, type PartsRead, type ReadingParts } from './partsReading';
 import {
   censusOfReading,
+  type ReadingCensus,
   describeSourceHealth,
   emptySourceObservations,
   BOARD_CLOSED_AFTER_NOT_FOUND,
@@ -190,6 +192,8 @@ export interface SourceReading {
   readonly commit?: () => void;
   /** Чтение пропустили мы сами (предохранитель): о площадке оно не говорит ничего. */
   readonly skipped?: boolean;
+  /** B886: крупный список порциями вместо `vacancies`; пишется и снимает по своим правилам. */
+  readonly parts?: ReadingParts;
 }
 
 export type SourceFetcher = (
@@ -2343,6 +2347,9 @@ export class MultiSourceVacancyEngine {
     viaBuffer: boolean,
   ): Promise<SourceSyncOutcome> {
     const reading = await this.fetchUnlessAborted(source, query);
+    if (!Array.isArray(reading) && reading.parts) {
+      return this.readInParts(source, reading.parts, nowMs);
+    }
     const fetched: UnifiedVacancy[] = Array.isArray(reading) ? reading : reading.vacancies;
     const partial = Array.isArray(reading) ? false : reading.partial;
     const dropObservedBefore = Array.isArray(reading) ? undefined : reading.dropObservedBefore;
@@ -2386,6 +2393,72 @@ export class MultiSourceVacancyEngine {
     };
   }
 
+  /**
+   * B886: каждая порция пишется частичным путём и никого не снимает. Пометки «не увидели» ставит
+   * только чтение, дошедшее до конца; снимает вакансию потом её карточка.
+   */
+  private async readInParts(
+    source: VacancySourceConfig,
+    parts: ReadingParts,
+    nowMs: number,
+  ): Promise<SourceSyncOutcome> {
+    this.skippedReadings.delete(source.id);
+    const before = (await this.sourceSlice(source.id)).total;
+    const record = this.syncRecords.get(source.id);
+    const tally = { open: 0, buried: 0, returned: 0, added: 0, fresh: 0, refused: 0, new: 0 };
+    const write = async (part: UnifiedVacancy[]): Promise<void> => {
+      if (this.signal?.aborted) throw new ReadingStopped();
+      if (record) record.writing = true;
+      tally.new += this.countNew(part);
+      const written = await this.oneSideWriteAtATime(source.id, () =>
+        inStage('write', () => this.writeReading(source, part, true)),
+      );
+      await this.finishReading(source, part, written, nowMs);
+      const { open = 0, buried = 0, returned = 0 } = written.known ?? {};
+      tally.open += open;
+      tally.buried += buried;
+      tally.returned += returned;
+      tally.fresh += written.freshFetched.length;
+      tally.refused += written.refusedClosed;
+    };
+    const read = await readParts(parts, nowMs, write, (next) =>
+      untilStopped(next, this.signal, this.stopReadingGraceMs),
+    );
+    // Срок ленты идёт от конца обхода: он длится часами, и отсчёт от начала читал бы её без пауз.
+    const endMs = Math.max(nowMs, Date.now());
+    this.noteCensus(source, read.census, endMs, tally.new);
+    this.collector?.queue?.markRead(source.id, endMs, read.complete ? 'full' : 'partial');
+    this.recordReading(source, endMs, {
+      confirmed: tally.open,
+      added: Math.max(0, tally.fresh - tally.open - tally.buried - tally.returned),
+      returned: tally.returned,
+      closed: 0,
+      shownClosed: tally.buried + tally.refused,
+    });
+    const slice = await this.sourceSlice(source.id);
+    const unread = { read: read.seen.size, refused: false };
+    this.settleReading(source, slice, endMs, read.complete, unread);
+    this.markMissed(source.id, read, before);
+    if (tally.fresh > 0) this.workdayDescriptions?.wake(source.id);
+    return { sourceId: source.id, status: 'healthy', fetched: read.seen.size, kept: tally.fresh };
+  }
+
+  /** Обвал списка, обрыв и расхождение с числом площадки пометок не ставят и не снимают. */
+  private markMissed(sourceId: string, read: PartsRead, before: number): void {
+    const listed = read.seen.size;
+    const trusted = read.complete && !refusesSliceReplace(before, listed);
+    const marks = trusted
+      ? this.unseenWalk.missed.finishWalk(
+          read.startedMs,
+          this.pool.loadSourceLinks(sourceId),
+          read.seen,
+        )
+      : undefined;
+    console.info(
+      JSON.stringify({ event: 'feed_walk', sourceId, listed, before, trusted, ...marks }),
+    );
+  }
+
   private oneSideWriteAtATime<T>(sourceId: string, write: () => Promise<T>): Promise<T> {
     if (!SIDE_LANE_SOURCE_IDS.has(sourceId)) return write();
     const next = this.sideWrites.then(write, write);
@@ -2407,11 +2480,16 @@ export class MultiSourceVacancyEngine {
     // Перепись улова считается по тому, что площадка отдала, — до фильтра
     // свежести. Пул хранит только 30 дней, поэтому по нему доля «свежее 180
     // дней» всегда была бы 100 %: тавтология вместо меры (B200).
-    this.observe(source.id, {
-      succeeded: true,
-      census: censusOfReading([...fetched], nowMs),
-      atMs: nowMs,
-    });
+    this.noteCensus(source, censusOfReading([...fetched], nowMs), nowMs, newItemsCount);
+  }
+
+  private noteCensus(
+    source: VacancySourceConfig,
+    census: ReadingCensus,
+    nowMs: number,
+    newItemsCount: number,
+  ): void {
+    this.observe(source.id, { succeeded: true, census, atMs: nowMs });
     this.scheduler.recordAttempt(source.id, {
       success: true,
       statusCode: 200,

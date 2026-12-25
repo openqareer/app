@@ -1,6 +1,12 @@
+import { sharedMissedStore, type MissedStore } from './freehire/missedStore';
+import { mcfPartsEnabled, MYCAREERSFUTURE_SOURCE_ID } from './freehire/myCareersFutureFeed';
 import { probeVacancyLinks, type LinkProbe } from './linkLivenessProbe';
 import { closesByPageOnly, pageRemovalEnabled, strictClosureProbe } from './pageConfirmedRemoval';
 import { memoryGoneStore, type GoneStore } from './platforms/goneStore';
+import {
+  createMyCareersFutureCardProbe,
+  isMyCareersFuturePage,
+} from './platforms/myCareersFutureCard';
 import { confirmsLiveness, WALK_HELD_SOURCE_IDS } from './poolLiveness';
 import { TRUST_EVERY_PAGE, type PageEvidence } from './pageGoneTrust';
 import type { VacancyLink, VacancyPoolStore } from './vacancyPoolStore';
@@ -37,6 +43,8 @@ export class UnseenLinkWalk {
     readonly random: () => number = Math.random,
     /** Первые «нет» карточек площадок: снимает только второй такой ответ подряд. */
     readonly goneOnce: GoneStore = memoryGoneStore(),
+    /** Не найденные полными чтениями крупной ленты: только их карточки и спрашиваются. */
+    readonly missed: MissedStore = sharedMissedStore,
   ) {}
 }
 
@@ -80,12 +88,18 @@ function nextDue(
   sourceIds
     .filter((id) => PLATFORM_SOURCES.has(id))
     .forEach((id) => take(id, UNSEEN_PLATFORM_ROWS, PLATFORM_QUOTA[id] ?? UNSEEN_PER_PLATFORM));
+  if (mcfPartsEnabled() && sourceIds.includes(MYCAREERSFUTURE_SOURCE_ID)) {
+    const picked = pickFromSource(walk.missed.due(), walk, nowMs, MISSED_PER_TICK);
+    picked.forEach((link) => sourceOf.set(link.id, MYCAREERSFUTURE_SOURCE_ID));
+    due.push(...picked);
+  }
   const platformLinks = due.length;
   const turns = Math.min(sourceIds.length, UNSEEN_SOURCES_PER_TICK);
   for (let turn = 0; turn < turns && due.length - platformLinks < UNSEEN_PROBE_LIMIT; turn += 1) {
     const sourceId = sourceIds[walk.position % sourceIds.length]!;
     walk.position = (walk.position + 1) % sourceIds.length;
-    if (!PLATFORM_SOURCES.has(sourceId)) take(sourceId, UNSEEN_SOURCE_ROWS, UNSEEN_PER_SOURCE);
+    if (!PLATFORM_SOURCES.has(sourceId) && sourceId !== MYCAREERSFUTURE_SOURCE_ID)
+      take(sourceId, UNSEEN_SOURCE_ROWS, UNSEEN_PER_SOURCE);
   }
   return { links: due.slice(0, platformLinks + UNSEEN_PROBE_LIMIT), sourceOf };
 }
@@ -112,6 +126,11 @@ const PLATFORM_SOURCES: ReadonlySet<string> = new Set(WALK_HELD_SOURCE_IDS);
  */
 export const UNSEEN_PER_PLATFORM = 25;
 const PLATFORM_QUOTA: Readonly<Record<string, number>> = { 'src-fh-jobtech': 100 };
+/**
+ * MyCareersFuture теряет 4–6 тыс. вакансий в сутки, до 11 тыс. после перерыва; тактов проверки
+ * около 72 в сутки — это 10 800 карточек.
+ */
+export const MISSED_PER_TICK = 150;
 /** Окно выборки: спрошенные и отвечающие «неизвестно» не должны его занимать целиком. */
 const UNSEEN_PLATFORM_ROWS = 2_000;
 
@@ -139,11 +158,39 @@ export function linkCheckSourceIds(
   sources: Iterable<{ readonly id: string; readonly enabled: boolean }>,
 ): string[] {
   return [...sources]
-    .filter((s) => PLATFORM_SOURCES.has(s.id) || (s.enabled && confirmsLiveness(s.id)))
+    .filter(
+      (s) =>
+        PLATFORM_SOURCES.has(s.id) ||
+        (s.enabled && (confirmsLiveness(s.id) || s.id === MYCAREERSFUTURE_SOURCE_ID)),
+    )
     .map((s) => s.id);
 }
 
 const EMPTY: UnseenLinkResult = { checked: 0, gone: 0, open: 0, unknown: 0, goneLinks: [] };
+
+/** Кого как спрашивать: карточку API, страницу строго или обычной пробой. */
+function askByKind(
+  due: readonly VacancyLink[],
+  sourceOf: ReadonlyMap<string, string>,
+  probe: LinkProbe,
+  mcfCard: LinkProbe,
+): LinkProbe {
+  const strict = strictClosureProbe(probe);
+  const byPage = new Set(
+    due.filter((link) => closesByPageOnly(sourceOf.get(link.id)!)).map((link) => link.url),
+  );
+  return (url) => {
+    if (isMyCareersFuturePage(url)) return mcfCard(url);
+    return byPage.has(url) ? strict(url) : probe(url);
+  };
+}
+
+/** Ответившие карточки выходят из счётов «нет» и пометок «не увидели». */
+function settleMarks(walk: UnseenLinkWalk, open: readonly string[], gone: readonly string[]): void {
+  open.forEach((id) => walk.goneOnce.delete(id));
+  walk.goneOnce.flush();
+  walk.missed.settle([...open, ...gone]);
+}
 
 export async function checkUnseenLinks(
   pool: VacancyPoolStore,
@@ -152,6 +199,7 @@ export async function checkUnseenLinks(
   walk: UnseenLinkWalk,
   nowMs: number,
   evidence: PageEvidence = TRUST_EVERY_PAGE,
+  mcfCard: LinkProbe = createMyCareersFutureCardProbe(),
 ): Promise<UnseenLinkResult> {
   if (!pool.loadUnseenLinks || !pool.markSeen) return EMPTY;
   const { links: due, sourceOf } = nextDue(pool, sourceIds, walk, nowMs);
@@ -159,11 +207,7 @@ export async function checkUnseenLinks(
   // Забытые отметки не копятся: дольше срока повтора они ни на что не влияют.
   for (const [id, at] of walk.askedAt) if (nowMs - at >= UNSEEN_REPROBE_MS) walk.askedAt.delete(id);
   due.forEach((link) => walk.askedAt.set(link.id, nowMs));
-  const strict = strictClosureProbe(probe);
-  const byPage = new Set(
-    due.filter((link) => closesByPageOnly(sourceOf.get(link.id)!)).map((link) => link.url),
-  );
-  const ask: LinkProbe = (url) => (byPage.has(url) ? strict(url) : probe(url));
+  const ask = askByKind(due, sourceOf, probe, mcfCard);
   const removal = pageRemovalEnabled();
   const { census, goneVacancyIds, openVacancyIds } = await probeVacancyLinks(due, ask, {
     sample: due.length,
@@ -175,12 +219,11 @@ export async function checkUnseenLinks(
       evidence.mayRetire(sourceOf.get(id)!, id, nowMs) &&
       confirmedGone(walk, sourceOf.get(id)!, id, nowMs),
   });
-  openVacancyIds.forEach((id) => walk.goneOnce.delete(id));
+  settleMarks(walk, openVacancyIds, goneVacancyIds);
   // B911: открытую, но пропавшую из списка, не открываем каждые сутки.
   openVacancyIds
     .filter((id) => closesByPageOnly(sourceOf.get(id)!))
     .forEach((id) => walk.askedAt.set(id, nowMs + PAGE_OPEN_REPROBE_MS));
-  walk.goneOnce.flush();
   if (goneVacancyIds.length > 0) pool.markExpired(goneVacancyIds, census.checkedAt);
   pool.markSeen(openVacancyIds, nowMs);
   const goneSet = new Set(goneVacancyIds);

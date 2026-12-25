@@ -1,4 +1,9 @@
 import type { RegisteredVacancySource, VacancySourceMeasurement } from '../defaultVacancySources';
+import {
+  mcfPartsEnabled,
+  MYCAREERSFUTURE_SOURCE_ID,
+  myCareersFutureParts,
+} from './myCareersFutureFeed';
 import type { DetailTextSource } from '../detailTextSources';
 import type { SourceReading } from '../multiSourceVacancyEngine';
 import { htmlToFeedText } from '../../connectors/feedText';
@@ -168,6 +173,11 @@ export async function fetchFreehireFeed(
   // Предохранитель: срез сохраняется, новых вакансий нет (частичное чтение без строк).
   if (tripped) return { vacancies: [], partial: true, skipped: true };
   const observedAt = new Date().toISOString();
+  // B886: крупный список пишется порциями; пустой частичный улов сам по себе никого не снимает.
+  if (sourceId === MYCAREERSFUTURE_SOURCE_ID && mcfPartsEnabled()) {
+    const context = { observedAt, sourceName };
+    return { vacancies: [], partial: true, parts: () => myCareersFutureParts(context, { client }) };
+  }
   // Прочим лентам прежняя запись не передаётся: из неё бралась бы старая дата публикации.
   const isPlatform = PLATFORM_IDS.some((id) => id === feed.id && platformEnabled(id));
   const known = isPlatform ? getKnownVacancy : undefined;

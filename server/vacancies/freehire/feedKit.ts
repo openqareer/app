@@ -53,7 +53,7 @@ export interface Row {
 
 export const REMOTE_RE = /удал|remote|дистанц/i;
 
-function toVacancy(
+export function toVacancy(
   feed: Pick<FreehireFeed, 'company'>,
   row: Row,
   context: JsonAdapterContext,
