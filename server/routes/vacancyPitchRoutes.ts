@@ -641,7 +641,12 @@ const handleAttachLetterResume = async (deps: LetterDeps, request: FastifyReques
       ? attachShownVersion(deps, candidate.id, applicationId, cluster, parsed.data.versionId)
       : attachShownGeneral(deps, candidate.id, applicationId, cluster, parsed.data.digest);
   });
-  return resume ? { data: { resume: resumeForApp(resume) }, meta: { requestId: request.id } } : changedShownResume(reply, request);
+  if (!resume) return changedShownResume(reply, request);
+  // B955: отклик ждал только нового резюме, письмо к нему кандидат уже одобрил.
+  const source = letterFactSource(candidateStore.getSnapshot(candidate.id));
+  const letter = latestLetterApproval(deps, candidate.id, vacancyId, source);
+  if (letter) deps.autoApplyLetters?.resumeApproved(candidate.id, vacancyId, letter.body);
+  return { data: { resume: resumeForApp(resume) }, meta: { requestId: request.id } };
 };
 
 /** «Подготовить резюме»: повторяет снимок резюме под вакансию до одобрения, письмо не трогает. */
@@ -823,6 +828,6 @@ export function registerVacancyPitchRoutes(app: FastifyInstance, deps: RouteDeps
   app.put(
     '/api/v1/candidate/vacancies/:id/letter-resume',
     { config: { rateLimit: { max: 240, timeWindow: '1 hour' } } },
-    withDeps(editDeps, handleAttachLetterResume),
+    withDeps({ ...editDeps, autoApplyLetters }, handleAttachLetterResume),
   );
 }
