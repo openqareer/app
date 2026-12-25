@@ -231,7 +231,7 @@
 "Присылать подборку в своей роли раз в неделю":["Send me matches for my role once a week"],\
 "Профиль, проверки навыков и история изменений":["Your profile, skill checks and change history"],\
 "Путь в профессию в «Карьере»":["Your path into the field, in Career"],\
-"Роли по вашему опыту":["Roles that fit your experience"],\
+"Роли по вашему опыту":["Roles from your experience"],\
 "Роль поиска и соседние роли — в «Карьере»":["Your target role and similar roles, in Career"],\
 "Рост в роли в «Карьере»":["Growth in your role, in Career"],\
 "С первого места на «Сегодня» уйдёт: {lead}":["No longer first on Today: ",["lead"]],\

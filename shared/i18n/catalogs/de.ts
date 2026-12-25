@@ -231,7 +231,7 @@
 "Присылать подборку в своей роли раз в неделю":["Treffer für meine Rolle einmal pro Woche senden"],\
 "Профиль, проверки навыков и история изменений":["Ihr Profil, Fähigkeitsprüfungen und Änderungsverlauf"],\
 "Путь в профессию в «Карьере»":["Ihr Weg in den neuen Beruf, unter „Karriere“"],\
-"Роли по вашему опыту":["Rollen, die zu Ihrer Erfahrung passen"],\
+"Роли по вашему опыту":["Rollen aus Ihrer Erfahrung"],\
 "Роль поиска и соседние роли — в «Карьере»":["Ihre Zielrolle und ähnliche Rollen, unter „Karriere“"],\
 "Рост в роли в «Карьере»":["Wachstum in Ihrer Rolle, unter „Karriere“"],\
 "С первого места на «Сегодня» уйдёт: {lead}":["Nicht mehr an erster Stelle unter „Heute“: ",["lead"]],\
