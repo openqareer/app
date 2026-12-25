@@ -2,6 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import type { B640ContactMessageKind, B640ContactMessageState } from '../../shared/b640ContactMessage';
+import { withoutResidence } from '../domain/letterResidence';
 import { CANDIDATE_CONTACT_MESSAGES_TABLE } from './contactMessageSchema';
 import { applySqliteBusyTimeout } from './sqliteBusyTimeout';
 
@@ -44,6 +45,12 @@ interface Row {
   sent_at: string | null;
 }
 
+/**
+ * B946: неотправленный текст показывается, копируется и уходит без места жительства и формата работы.
+ * Отправленный остаётся таким, каким ушёл. Текст только из таких слов кандидат увидит как есть.
+ */
+const unsentText = (text: string): string => withoutResidence(text) || text;
+
 const toMessage = (row: Row): StoredContactMessage => ({
   id: row.id,
   candidateId: row.candidate_id,
@@ -51,7 +58,7 @@ const toMessage = (row: Row): StoredContactMessage => ({
   recruiterId: row.recruiter_id,
   vacancyId: row.vacancy_id,
   kind: row.kind,
-  text: row.text,
+  text: row.state === 'sent' ? row.text : unsentText(row.text),
   recipientName: row.recipient_name,
   recipientUrl: row.recipient_url,
   state: row.state,
@@ -166,6 +173,7 @@ export class SqliteContactMessageRepository {
   }
 
   approve(candidateId: string, id: string, now: string): boolean {
+    this.storeShownText(candidateId, id);
     return this.database
       .prepare(
         `UPDATE candidate_contact_messages SET state = 'approved', approved_at = ?
@@ -175,12 +183,25 @@ export class SqliteContactMessageRepository {
   }
 
   markSent(candidateId: string, id: string, now: string): boolean {
+    this.storeShownText(candidateId, id);
     return this.database
       .prepare(
         `UPDATE candidate_contact_messages SET state = 'sent', sent_at = ?
          WHERE candidate_id = ? AND id = ? AND state = 'approved'`,
       )
       .run(now, candidateId, id).changes === 1;
+  }
+
+  /** Одобренным и отправленным записывается тот текст, который кандидат видел. */
+  private storeShownText(candidateId: string, id: string): void {
+    const shown = this.get(candidateId, id);
+    if (!shown || shown.state === 'sent') return;
+    this.database
+      .prepare(
+        `UPDATE candidate_contact_messages SET text = ?
+         WHERE candidate_id = ? AND id = ? AND state != 'sent' AND text != ?`,
+      )
+      .run(shown.text, candidateId, id, shown.text);
   }
 
   /** «Отменить»: снова одобрено, а запись о письме в отклике (то же время) убрана. */
