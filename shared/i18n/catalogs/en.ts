@@ -7003,7 +7003,11 @@
 "Роль подбора можно сменить раз в месяц.":["You can change your target role once a month."],\
 "Роль подбора можно сменить с {when}.":["You can change your target role from ",["when"],"."],\
 "без срока":["no end date"],\
+"«{company}» ответила на отклик":[["company"]," replied to your application"],\
+"«{company}» приглашает на интервью":[["company"]," invites you to an interview"],\
 "Ваш ход: {title}":["Your turn: ",["title"]],\
+"Вопрос от «{company}»":["A question from ",["company"]],\
+"Вопрос по отклику «{role}»":["A question about your ",["role"]," application"],\
 "Из подборки: {title}":["From your matches: ",["title"]],\
 "Напоминание компании":["Reminder to the company"],\
 "Напомнить {name}":["Follow up with ",["name"]],\
@@ -7014,8 +7018,12 @@
 "Новая вакансия: {title}":["New job: ",["title"]],\
 "Одобрить пост «{title}»":["Approve the post ",["title"]],\
 "Одобрить пост {title}":["Approve the post ",["title"]],\
+"Ответ на отклик «{role}»":["Reply to your ",["role"]," application"],\
 "Отправить отклик в «{company}»":["Send your application to ",["company"]],\
 "Отправить отклик на «{role}»":["Send your application for ",["role"]],\
+"Приглашение на интервью: {role}":["Interview invitation: ",["role"]],\
+"Сообщение от «{company}»":["A message from ",["company"]],\
+"Сообщение по отклику «{role}»":["A message about your ",["role"]," application"],\
 "{places} и ещё {rest, plural, one {# страна} few {# страны} many {# стран} other {# страны}}":[["places"]," and ",["rest","plural",{"one":["#"," more country"],"other":["#"," more countries"]}]],\
 "{amounts} тыс.":[["amounts"],"K"],\
 "Работодатель открыл текст вакансии не всем соискателям — прочитайте его на площадке.":["The employer hasn’t made this job’s text visible to all candidates. Read it on the job site."],\

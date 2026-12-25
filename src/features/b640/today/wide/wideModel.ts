@@ -48,6 +48,14 @@ export function wideLead(item: TodayQueueItem): WideLead {
   const action = queueAction(item);
   const step = letterStep(item);
   const title = responseTitle(companyOf(item), item.title);
+  if (item.reply) {
+    return {
+      title: action.title,
+      text: action.sub || null,
+      label: action.label,
+      path: action.path,
+    };
+  }
   if (step === 'draft') {
     return {
       title: t('{title} почти готов', { title }),
