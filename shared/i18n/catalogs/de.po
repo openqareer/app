@@ -18796,8 +18796,8 @@ msgid "Месяц"
 msgstr "Monat"
 
 #. js-lingui-explicit-id
-msgid "По настоящее время"
-msgstr "Bis heute"
+msgid "сейчас"
+msgstr "heute"
 
 #. js-lingui-explicit-id
 msgid "Фото в резюме"
@@ -19273,10 +19273,6 @@ msgstr "fließend"
 
 #. js-lingui-explicit-id
 msgid "сегодня"
-msgstr "heute"
-
-#. js-lingui-explicit-id
-msgid "сейчас"
 msgstr "heute"
 
 #. js-lingui-explicit-id

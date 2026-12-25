@@ -4696,7 +4696,7 @@
 "стало":["danach"],\
 "Например: 440 000":["Zum Beispiel: 440.000"],\
 "Месяц":["Monat"],\
-"По настоящее время":["Bis heute"],\
+"сейчас":["heute"],\
 "Фото в резюме":["Foto im Lebenslauf"],\
 "JPEG или PNG, до 5 МБ":["JPEG oder PNG, bis 5 MB"],\
 "Взять из LinkedIn":["LinkedIn-Foto verwenden"],\
@@ -4816,7 +4816,6 @@
 "продвинутый":["fortgeschritten"],\
 "свободный":["fließend"],\
 "сегодня":["heute"],\
-"сейчас":["heute"],\
 "средний":["mittel"],\
 "Окончание раньше начала":["Das Ende liegt vor dem Beginn"],\
 "Укажите учебное заведение":["Geben Sie die Schule oder Hochschule ein"],\
