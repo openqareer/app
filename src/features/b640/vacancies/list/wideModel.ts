@@ -19,7 +19,7 @@ const NONE_HINT: Readonly<Record<string, string>> = {
 
 export function noFitLines(item: MatchedVacancyItem): { title: string; hint: string } {
   const mark = vacancyFitMark(item.explanation.fitView);
-  if (mark.kind === 'pending') return { title: t('считаем…'), hint: t('появится через минуту') };
+  if (mark.kind === 'pending') return { title: t('считаем…'), hint: '' };
   const title = mark.kind === 'none' ? mark.caption : '';
   const total = item.explanation.fitView?.result?.coverage?.total;
   const counted = total ? t('всего {total} треб.', { total }) : '';

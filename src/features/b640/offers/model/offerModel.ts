@@ -302,7 +302,7 @@ export function leadTitle(
   floor: SalaryFloor | null,
   rates: CurrencyRates | null,
 ): string {
-  if (cards.length === 0) return t('Офферов пока нет');
+  if (cards.length === 0) return t('Офферов нет');
   const byFloor = floor ? floorTitle(cards, floor, rates) : null;
   if (byFloor) return byFloor;
   if (cards.length === 1) return t('Оффер: {company}', { company: cards[0].company });

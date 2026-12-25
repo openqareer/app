@@ -3064,6 +3064,18 @@ msgid "Такой записи нет."
 msgstr "No pudimos encontrar este registro."
 
 #. js-lingui-explicit-id
+msgid "К отклику приложено другое резюме. Откройте шаг «Резюме» ещё раз."
+msgstr "Esta candidatura tiene adjunto otro currículum. Abre de nuevo el paso «Currículum»."
+
+#. js-lingui-explicit-id
+msgid "Не удалось собрать файл. Попробуйте ещё раз."
+msgstr "No se pudo crear el archivo. Inténtalo de nuevo."
+
+#. js-lingui-explicit-id
+msgid "Сначала одобрите резюме"
+msgstr "Aprueba primero el currículum"
+
+#. js-lingui-explicit-id
 msgid "Данные аккаунта изменились. Запросите новый код."
 msgstr "Los datos de tu cuenta han cambiado. Solicita un código nuevo."
 
@@ -4388,10 +4400,6 @@ msgid "У этой находки нет адреса для проверки."
 msgstr "Este resultado no tiene dirección que comprobar."
 
 #. js-lingui-explicit-id
-msgid "К отклику приложено другое резюме. Откройте шаг «Резюме» ещё раз."
-msgstr "Esta candidatura tiene adjunto otro currículum. Abre de nuevo el paso «Currículum»."
-
-#. js-lingui-explicit-id
 msgid "Не удалось подготовить резюме. Подготовьте его, чтобы одобрить письмо."
 msgstr "No pudimos preparar tu currículum. Prepáralo para aprobar la carta."
 
@@ -4796,10 +4804,6 @@ msgid "Для этой записи действие недоступно."
 msgstr "Esta acción no está disponible para este elemento."
 
 #. js-lingui-explicit-id
-msgid "Сначала одобрите резюме"
-msgstr "Aprueba primero el currículum"
-
-#. js-lingui-explicit-id
 msgid "Сначала подготовьте письмо."
 msgstr "Primero prepara la carta."
 
@@ -4986,10 +4990,6 @@ msgstr "Pega el enlace de la oferta o su texto."
 #. js-lingui-explicit-id
 msgid "Не удалось посчитать страницы."
 msgstr "No se pudieron contar las páginas."
-
-#. js-lingui-explicit-id
-msgid "Не удалось собрать файл. Попробуйте ещё раз."
-msgstr "No se pudo crear el archivo. Inténtalo de nuevo."
 
 #. js-lingui-explicit-id
 msgid "Резюме не прошло проверку полей."
@@ -9208,7 +9208,7 @@ msgid "Действует до {until}."
 msgstr "Activo hasta el {until}."
 
 #. js-lingui-explicit-id
-msgid "Диалог — один разговор с консультантом. Он идёт, пока вы не начнёте новый, не смените раздел или не замолчите на полчаса."
+msgid "Диалогом считается один разговор с консультантом. Он идёт, пока вы не начнёте новый, не смените раздел или не замолчите на полчаса."
 msgstr "Una conversación es un diálogo con el coach de IA. Dura hasta que empiezas otra, cambias de sección o pasas media hora sin escribir."
 
 #. js-lingui-explicit-id
@@ -10618,6 +10618,10 @@ msgstr "Tu perfil no tiene experiencia laboral."
 #. js-lingui-explicit-id
 msgid "Ваше общее резюме"
 msgstr "Tu currículum general"
+
+#. js-lingui-explicit-id
+msgid "Не удалось сохранить. Повторите."
+msgstr "No se pudo guardar. Inténtalo de nuevo."
 
 #. js-lingui-explicit-id
 msgid "Одобрить резюме"
@@ -15236,10 +15240,6 @@ msgid "Не удалось добавить. Повторите."
 msgstr "No se pudo añadir. Inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-msgid "Не удалось сохранить. Повторите."
-msgstr "No se pudo guardar. Inténtalo de nuevo."
-
-#. js-lingui-explicit-id
 msgid "Отмечено: не проблема"
 msgstr "Marcado como no problemática"
 
@@ -17160,10 +17160,6 @@ msgid "Испытательный срок (мес.)"
 msgstr "Periodo de prueba (meses)"
 
 #. js-lingui-explicit-id
-msgid "Источник данных"
-msgstr "Fuente"
-
-#. js-lingui-explicit-id
 msgid "Налог, %"
 msgstr "Impuesto, %"
 
@@ -17194,10 +17190,6 @@ msgstr "Salario durante el periodo de prueba"
 #. js-lingui-explicit-id
 msgid "Период оклада"
 msgstr "Periodo del salario"
-
-#. js-lingui-explicit-id
-msgid "Письмо, звонок рекрутера, сайт компании"
-msgstr "Correo, llamada del reclutador, web de la empresa"
 
 #. js-lingui-explicit-id
 msgid "Риски и нюансы (через запятую)"
@@ -17340,8 +17332,8 @@ msgid "Оффер из отклика появится, когда вы отме
 msgstr "Aquí aparece una oferta de trabajo cuando marcas la respuesta de la empresa en tu candidatura. Añade cualquier otra a mano o pega el correo."
 
 #. js-lingui-explicit-id
-msgid "Офферов пока нет"
-msgstr "Aún no hay ofertas de trabajo"
+msgid "Офферов нет"
+msgstr "No hay ofertas de trabajo"
 
 #. js-lingui-explicit-id
 msgid "Офферы не загрузились."
@@ -21344,8 +21336,8 @@ msgid "Подтвердить ещё {factsLeft, plural, one {# факт} few {#
 msgstr "Confirmar {factsLeft, plural, one {# dato más} other {# datos más}}"
 
 #. js-lingui-explicit-id
-msgid "Подходящих вакансий пока нет"
-msgstr "Aún no hay ofertas adecuadas"
+msgid "Подходящих вакансий нет"
+msgstr "No hay ofertas adecuadas"
 
 #. js-lingui-explicit-id
 msgid "совпадение"
@@ -22718,10 +22710,6 @@ msgstr "pocos requisitos"
 #. js-lingui-explicit-id
 msgid "по {total} треб."
 msgstr "de {total} req."
-
-#. js-lingui-explicit-id
-msgid "появится через минуту"
-msgstr "listo en un minuto"
 
 #. js-lingui-explicit-id
 msgid "Раскрыть"
@@ -24228,10 +24216,6 @@ msgid ". Мне исполнилось {age} лет."
 msgstr ". Tengo {age} años o más."
 
 #. js-lingui-explicit-id
-msgid "← Вернуться на главную"
-msgstr "← Volver al inicio"
-
-#. js-lingui-explicit-id
 msgid "← Войти с другим аккаунтом"
 msgstr "← Iniciar sesión con otra cuenta"
 
@@ -24248,8 +24232,8 @@ msgid "Без согласия на обработку персональных 
 msgstr "Necesitas dar tu consentimiento al tratamiento de datos personales para registrarte."
 
 #. js-lingui-explicit-id
-msgid "Введите ваш email или логин для доступа к профилю"
-msgstr "Escribe tu correo o usuario para abrir tu perfil"
+msgid "Вернуться на главную"
+msgstr "Volver al inicio"
 
 #. js-lingui-explicit-id
 msgid "Войти в кабинет"
