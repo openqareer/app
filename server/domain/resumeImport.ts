@@ -2,6 +2,7 @@ import { latestFirst } from './resumeExperienceOrder';
 import type { ParsedResume } from '../../src/features/workspace/resumeParser';
 import { mergeLinkedInLanguageLevels } from '../../shared/linkedinProfileV2';
 import { isNotASkill } from '../../shared/notASkill';
+import { isShortSkill, withoutStrayLetters } from '../../shared/shortSkills';
 import { scrubPdnDeep } from '../../shared/pdnRedaction';
 import type { DOSSIER_DOMAINS } from './coach';
 import type { ResumeDraft } from './resumeDraft';
@@ -156,7 +157,7 @@ export function carriesProfileSubstance(parsed: ParsedResume): boolean {
     hasWords(parsed.about) ||
     hasWords(parsed.targetRole) ||
     hasWords(parsed.fullName) ||
-    parsed.skills.filter(isPlausibleSkill).length >= 3
+    withoutStrayLetters(parsed.skills).filter(isPlausibleSkill).length >= 3
   );
 }
 
@@ -545,7 +546,7 @@ function hasWords(value: string | undefined): boolean {
 }
 
 function isPlausibleSkill(value: string): boolean {
-  return hasWords(value) && value.length <= 120 && !isNotASkill(value);
+  return (hasWords(value) || isShortSkill(value)) && value.length <= 120 && !isNotASkill(value);
 }
 
 /** The source a skill confirmed by LinkedIn's own quiz carries in the draft (C13). */
@@ -557,7 +558,7 @@ function planSkills(
   evidence: ResumeImportEvidence[],
 ): ResumeDraft['skills'] {
   const assessed = new Set((parsed.skillAssessments ?? []).map(normalizeResumeImportValue));
-  return parsed.skills
+  return withoutStrayLetters(parsed.skills)
     .map((skill) => skill.trim())
     .filter((skill) => skill.length > 0 && isPlausibleSkill(skill))
     .slice(0, MAX_SKILLS)

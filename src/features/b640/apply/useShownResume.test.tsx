@@ -129,6 +129,32 @@ describe('показанная версия резюме (B785)', () => {
       approval: { ...approved('v1')!, ...(resumeOutdated ? { resumeOutdated } : {}) } as never,
     });
 
+  it.each([
+    ['строку убрали или исправили в профиле', true as const, true],
+    ['резюме пересобралось само', undefined, false],
+  ])('новая версия, %s: причину называем только известную', async (_name, changed, outdated) => {
+    prepare('v2');
+    stored(changed);
+    const { result } = await mount(approved('v1'));
+    expect(result.current.gate).toBe('changed');
+    expect(result.current.outdated).toBe(outdated);
+  });
+
+  it('профиль правят при открытом экране: новое резюме объяснено, после одобрения строки нет', async () => {
+    const asked = prepare('v1');
+    stored();
+    const { result } = await mount(approved('v1'));
+    expect(result.current.outdated).toBe(false);
+    asked.mockResolvedValue({ ready: true, versionId: 'v2', replaceable: true });
+    await act(async () => void window.dispatchEvent(new Event(PROFILE_CHANGED)));
+    expect(result.current.outdated).toBe(true);
+    vi.spyOn(letterApi, 'attachLetterResume').mockResolvedValue(resume('v2'));
+    asked.mockResolvedValue({ ready: true, versionId: 'v2', replaceable: true });
+    await act(() => result.current.approve({ versionId: 'v2' }));
+    expect(result.current.gate).toBe('open');
+    expect(result.current.outdated).toBe(false);
+  });
+
   it('факт исправили, а новое резюме не собралось: отправка закрыта до повтора', async () => {
     const failing = unbuilt();
     stored(true);

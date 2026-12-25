@@ -48,6 +48,35 @@ test.describe('B656: «Отклики» нового кабинета', () => {
     await expectGates(page, { only: GATES_WITHOUT_FIRST_SCREEN });
   });
 
+  test('заметка стоит под должностью и не заходит на её вторую строку', async ({ page }) => {
+    await open(page, '/app/responses', 'o01');
+    if (phone(page)) {
+      // На 390 заметка видна только в раскрытом отклике.
+      await expect(page.locator('tr.ot-row .rw-note')).toHaveCount(0);
+      return;
+    }
+    const cell = page.locator('.ot-c-role', { has: page.locator('.rw-note') }).first();
+    for (const role of [
+      'CTO',
+      'Руководитель платформы и разработки внутренних сервисов компании',
+    ]) {
+      for (const width of [768, 1024, 1280, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        const gap = await cell.evaluate((element, text) => {
+          const title = element.querySelector<HTMLElement>('.vt-toggle > span')!;
+          title.textContent = text;
+          const top = (selector: string) =>
+            element.querySelector(selector)!.getBoundingClientRect();
+          const inside = element.getBoundingClientRect().bottom - top('.rw-note').bottom;
+          return { titles: top('.rw-note').top - title.getBoundingClientRect().bottom, inside };
+        }, role);
+        expect(gap.titles, `${role} на ${width}`).toBeGreaterThanOrEqual(0);
+        expect(gap.inside, `${role} на ${width}: заметка внутри строки`).toBeGreaterThanOrEqual(0);
+      }
+    }
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/note-row-1440.png` });
+  });
+
   test('«не отправлен» не рвётся по буквам при окне 1176 (B678)', async ({ page }, info) => {
     test.skip(info.project.name !== 'desktop-1440', 'ширина окна приложения');
     const applications = responseFixtures().map((item) =>

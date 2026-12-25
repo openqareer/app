@@ -9,13 +9,16 @@ import {
   type LetterFreshness,
 } from '../domain/letterFreshness';
 import { wasSent } from '../../shared/applicationSent';
+import { isCompanyAddressee } from '../../shared/companyAddressee';
 import { withoutResidence } from '../domain/letterResidence';
+import { appliesOnHh } from '../vacancies/applyOnHh';
+import { resolveRowVacancyCluster } from '../vacancies/poolVacancyCluster';
 import type { RouteDeps } from './deps';
 import { authenticateCandidate } from './helpers';
 import { attachedGeneral, attachedVersion, resumeForApp } from './letterApprovalResume';
 import { letterVacancyTexts, type LetterDraftDeps } from './letterDraftRoutes';
 import type { ResumeEditDeps } from './resumeEditRoutes';
-import { isResumeOutdated } from './resumeOutdated';
+import { isResumeOutdated, resumeOutdatedCheck, type ResumeTexts } from './resumeOutdated';
 
 /** Имя файла снимка одобренного письма: `approved-letter-<approvalId>.json`. */
 export const APPROVED_LETTER_PREFIX = 'approved-letter-';
@@ -191,15 +194,34 @@ export function storedDraft(
   return { body, variantId, savedAt, ...freshnessOf(deps, vacancyId, source, body, mark) };
 }
 
+/**
+ * B963: письмо, которое ушло с этим откликом: последнее одобрение самого отклика не позже отправки.
+ * Письма людям и одобрения после отправки не в счёт; ищем по всей истории.
+ */
+export function sentLetterApproval(deps: RouteDeps, candidateId: string, applicationId: string, sentAt: string) {
+  for (const document of approvalDocuments(deps, candidateId)) {
+    const snapshot = readSnapshot(deps, candidateId, document);
+    if (!snapshot || snapshot.applicationId !== applicationId) continue;
+    // Письмо знакомому или рекрутёру — не письмо отклика.
+    if (snapshot.recipient && !isCompanyAddressee(snapshot.recipient.id ?? '')) continue;
+    if (snapshot.approvedAt <= sentAt) return snapshot;
+  }
+  return null;
+}
+
 function recentApprovalDocuments(deps: RouteDeps, candidateId: string): StoredCandidateDocument[] {
+  return approvalDocuments(deps, candidateId).slice(0, MAX_APPROVALS_SCANNED);
+}
+
+/** Все одобрения от свежего к старому. */
+function approvalDocuments(deps: RouteDeps, candidateId: string): StoredCandidateDocument[] {
   return deps.candidateStore
     .getSnapshot(candidateId)
     .documents.filter(
       (document) =>
         document.kind === 'cover_letter' && document.fileName.startsWith(APPROVED_LETTER_PREFIX),
     )
-    .sort((left, right) => right.createdAt.localeCompare(left.createdAt))
-    .slice(0, MAX_APPROVALS_SCANNED);
+    .sort((left, right) => right.createdAt.localeCompare(left.createdAt));
 }
 
 /**
@@ -215,6 +237,26 @@ export function approvedLetterApplicationIds(deps: RouteDeps, candidateId: strin
       ids.add(snapshot.applicationId);
   }
   return [...ids];
+}
+
+/** B955: неотправленные отклики, чьё одобренное резюме разошлось с профилем. Ничего не пишет. */
+export function outdatedResumeApplicationIds(deps: ResumeTexts, candidateId: string): string[] {
+  const isOutdated = resumeOutdatedCheck(deps, candidateId);
+  const seen = new Set<string>();
+  const ids: string[] = [];
+  for (const { snapshot } of recentApprovals(deps, candidateId)) {
+    const { vacancyId, applicationId, resume } = snapshot;
+    // Экран отклика показывает последнее одобрение вакансии: список сверяет его же.
+    if (seen.has(vacancyId)) continue;
+    seen.add(vacancyId);
+    const application = deps.candidateStore.getApplication(candidateId, applicationId);
+    if (application?.stage !== 'saved' || wasSent(application)) continue;
+    // На hh.ru уходит резюме hh.ru, а без вакансии новое не собрать: одобрять нечего.
+    const cluster = resolveRowVacancyCluster(deps.multiSourceEngine, vacancyId);
+    if (!cluster || appliesOnHh(deps, candidateId, vacancyId, cluster)) continue;
+    if (isOutdated(shownResume(deps, candidateId, applicationId, resume))) ids.push(applicationId);
+  }
+  return ids;
 }
 
 /** B955: экран узнаёт, что резюме разошлось с профилем, даже когда новое собрать не удалось. */

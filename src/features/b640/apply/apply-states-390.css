@@ -126,6 +126,7 @@
       margin-block-end: calc(-1 * var(--career-space-3));
     }
     .b640 .pf-dialog.hh-ask .pf-dh h2 {
+      padding-block: 0;
       font-size: var(--career-text-sm);
       font-weight: 700;
       line-height: 1.5;

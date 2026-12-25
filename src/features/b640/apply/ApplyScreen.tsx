@@ -29,7 +29,6 @@ import {
   needsPoolRoute,
   parseStep,
   resolveTarget,
-  stepOpening,
   UNKNOWN_VACANCY_TITLE,
   type ApplyDestination,
   type ApplyHead,
@@ -63,6 +62,7 @@ import { LetterFacts } from './LetterFacts';
 import type { MatchedVacancyItem } from '../../coach/cabinetTypes';
 import { screenTitle } from './screenTitle';
 import { MobileApply, type MobileApplyProps } from './MobileApply';
+import { useStepOpening } from './openQuestions';
 import type { ManualApplyItem } from '../../../../shared/manualApply';
 import { WideApply, WideHead, type SiteSent } from './wide/WideApply';
 import { useSiteParts } from './siteParts';
@@ -265,7 +265,11 @@ function OpenSendBody(props: BodyProps) {
   );
 }
 
-type EditorProps = BodyProps & { readonly only: 'letter' | 'resume' };
+type EditorProps = BodyProps & {
+  readonly only: 'letter' | 'resume';
+  /** Где стоит «Одобрить резюме», если не под листом. */
+  readonly dock?: HTMLElement | null;
+};
 
 function EditorBody(props: EditorProps) {
   const { vacancyId, head, step, letter, variants, resumeOk, resumeSeen } = props;
@@ -291,8 +295,9 @@ function EditorBody(props: EditorProps) {
               vacancyId={vacancyId}
               approved={props.resume.shown}
               confirmed={resumeOk}
+              outdated={props.resume.outdated}
               onConfirm={props.onResumeOk}
-              dock={null}
+              dock={props.dock ?? null}
               onDocument={setDocument}
               onShown={props.resume.see}
             />
@@ -521,13 +526,14 @@ function useApplyFlow({ target, cluster, manual, press, ...rest }: FlowProps): F
   });
   const shown = shownStep(step, Boolean(questionnaire.form ?? ats.apply));
   const resume = useResumeStep(step, setStep, shownResume);
+  const opening = useStepOpening({ step, shown, approvalPending, questionnaire, ats, letter });
   return {
     shown,
     setStep,
     head,
     quota,
     questionnaire,
-    opening: stepOpening({ step, approvalPending, formLoading: questionnaire.loading }),
+    opening,
     textFirst: step === 'letter' || step === 'resume',
     wide: shown !== 'send' && shown !== 'form' && !quota,
     body: {
@@ -627,6 +633,9 @@ function OnePage({ flow, mobile }: { readonly flow: FlowState; readonly mobile: 
   // g06s — по адресу вакансии, а не по очереди: вид не меняется после «Откликнуться».
   const inline = !mobile || (Boolean(url) && !onHh);
   const vpn = useHhVpnBlocked();
+  // B955: новое резюме одобряют раньше отправки, кнопка стоит на месте главной.
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const approveFirst = inline && !onHh && body.resume.gate === 'changed';
   // На странице все блоки видны сразу, шаг их не прячет.
   const at = (step: ApplyStep) =>
     inline ? { ...body, step, resumeSeen: true } : { ...body, step };
@@ -652,7 +661,8 @@ function OnePage({ flow, mobile }: { readonly flow: FlowState; readonly mobile: 
       />
     ),
     letterBody: <EditorBody {...at('letter')} only="letter" />,
-    resumeBody: <EditorBody {...at('resume')} only="resume" />,
+    resumeBody: <EditorBody {...at('resume')} only="resume" dock={slot} />,
+    ...(approveFirst ? { approveSlot: setSlot } : {}),
     formBody: <FormBody body={body} />,
     sendBody: <SendBody {...body} />,
   };

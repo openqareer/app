@@ -3,7 +3,7 @@ import { insertedByDate, itemFactIds, SECTION_LIMITS } from './keepCandidateEdit
 import type { ImportPlanPart, KnownFact, PlannedEntry } from './resumeDecidedFacts';
 import { textDigest } from './resumeDecidedFacts';
 import { MAX_BULLETS_PER_PLACE, type ResumeDraft, type ResumeExperienceInput } from './resumeDraft';
-import { matchKey, yearOf } from './resumeGroundingText';
+import { matchKey, nameKey, yearOf } from './resumeGroundingText';
 import { placePeriodStatement } from './resumeImport';
 
 /**
@@ -27,10 +27,8 @@ const MAX_ABOUT = 10_000;
 const MAX_LINKS = 20;
 
 const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
-/** «C++» и «C#» — разные названия, хотя слова в них одни. */
-const keyOf = (value: string) => `${matchKey(value).trim()}|${(value.match(/[+#]/gu) ?? []).join('')}`;
 const same = (left: unknown, right: unknown) =>
-  matchKey(text(left)).trim() !== '' && keyOf(text(left)) === keyOf(text(right));
+  matchKey(text(left)).trim() !== '' && nameKey(text(left)) === nameKey(text(right));
 
 const LEGAL_FORM = /(?<![\p{L}\p{N}])(?:ооо|оао|зао|пао|ао|ип|inc|llc|ltd|gmbh|corp|plc)(?![\p{L}\p{N}])/giu;
 /** Название целиком: «Газпром» и «Газпром нефть» — разные компании, «ООО Газпром» и «Газпром» — одна. */

@@ -50,6 +50,7 @@ import {
 } from './auth/sessionPurgeSchedule';
 import { usersPostgresPoolFor } from './data/postgres/usersPostgresPool';
 import { applySqliteBusyTimeout } from './data/sqliteBusyTimeout';
+import { watchSlowReads } from './data/readInWorker';
 import { createJsonLineLog } from './maintenance/jsonLineLog';
 import { startDiskTelemetry } from './vacancies/diskCapacity';
 import { hideNoTextMode } from './vacancies/catalogTextHidden';
@@ -185,6 +186,7 @@ watchSlowStatements(
   undefined,
   statementTally,
 );
+watchSlowReads((read) => log.warn({ ...read }, 'read-worker-slow'));
 setInterval(
   () => log.info({ top: statementTally.take(STATEMENT_TOP_LIMIT) }, 'sqlite-statement-top'),
   STATEMENT_TOP_EVERY_MS,

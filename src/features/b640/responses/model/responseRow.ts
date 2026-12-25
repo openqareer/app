@@ -26,7 +26,7 @@ export interface ResponseRowAction {
   readonly short: string;
   readonly icon: IconName;
   /** Шаг отклика, к которому ведёт кнопка. */
-  readonly step?: 'form' | 'send' | 'chat';
+  readonly step?: 'resume' | 'letter' | 'form' | 'send' | 'chat';
 }
 
 export interface ResponseRow {
@@ -149,6 +149,14 @@ const LETTER_ACTION: ResponseRowAction = {
   label: t('Проверить письмо'),
   short: t('Проверить'),
   icon: 'file',
+};
+/** B955: резюме отклика разошлось с профилем, кандидат одобряет новое. */
+const RESUME_ACTION: ResponseRowAction = {
+  kind: 'letter',
+  label: t('Проверить'),
+  short: t('Проверить'),
+  icon: 'file',
+  step: 'resume',
 };
 /** Письмо одобрено, отклик не отправлен (B723): к шагу отправки на странице письма. */
 const SEND_ACTION: ResponseRowAction = {
@@ -336,7 +344,7 @@ function approvedFace(application: ApplicationView): Face {
   };
 }
 
-/** Отклик, который кандидат отправляет сам (B787): готовим, нужен ответ или можно отправлять. */
+/** Отклик, который кандидат отправляет сам (B787): готовим, нужен ответ, письма нет или можно отправлять. */
 function manualFace(item: ManualApplyItem): Face {
   const reason = manualApplyReasonText(item.reason, item.host);
   const base = {
@@ -368,6 +376,15 @@ function manualFace(item: ManualApplyItem): Face {
       },
     };
   }
+  // B965: письмо соберётся, когда кандидат откроет отклик; до этого он не готов.
+  if (item.letter === null) {
+    return {
+      ...base,
+      tag: { tone: 'part', label: t('черновик') },
+      next: t('Проверьте и отправьте'),
+      action: { ...LETTER_ACTION, step: 'letter' },
+    };
+  }
   return {
     ...base,
     tag: { tone: 'part', label: t('готово') },
@@ -389,7 +406,13 @@ function savedFace(application: ApplicationView, marks: RowMarks): Face {
       urgency: 9,
     };
   }
-  if (marks.manual) return manualFace(marks.manual);
+  const next = marks.manual ? manualFace(marks.manual) : unsentFace(application, marks);
+  if (!marks.resumeOutdated) return next;
+  // Вопросы и отправка ждут: сначала кандидат одобряет новое резюме.
+  return { ...next, next: t('Проверьте новое резюме'), action: RESUME_ACTION, yours: true };
+}
+
+function unsentFace(application: ApplicationView, marks: RowMarks): Face {
   if (application.materials.coverLetter || marks.letterApproved) return approvedFace(application);
   return {
     tag: { tone: 'part', label: t('черновик') },
@@ -482,6 +505,8 @@ export interface RowMarks {
   readonly letterApproved?: boolean;
   /** Вакансию неотправленного отклика площадка уже сняла (B787). */
   readonly vacancyClosed?: boolean;
+  /** Одобренное резюме разошлось с профилем (B955). */
+  readonly resumeOutdated?: boolean;
   /** Отклик из очереди «отправить вручную» (B787). */
   readonly manual?: ManualApplyItem;
   /** B807: анкета из чата hh.ru по отклику. */

@@ -106,9 +106,12 @@
 "Открыть комментарий":["Open the comment"],\
 "Открыть отклик":["Open application"],\
 "Открыть письмо":["Open the letter"],\
+"Открыть подписку":["Open subscription"],\
 "Открыть пост":["Open the post"],\
 "Открыть профиль":["Open profile"],\
 "Письмо ждёт одобрения":["A cover letter needs your approval"],\
+"Подписка {plan} подключена":[["plan"]," subscription is active"],\
+"Подписка подключена":["Subscription is active"],\
 "Подтвердить находки":["Confirm findings"],\
 "Пора опубликовать пост":["Time to publish your post"],\
 "Пора оставить комментарий":["Time to leave a comment"],\
@@ -2224,6 +2227,7 @@
 "Обновить согласие":["Update consent"],\
 "Текст согласия":["Consent text"],\
 "«Вы в поиске»":["Open to work"],\
+"автоотклики ждут обновления согласия":["auto-apply is waiting for your updated consent"],\
 "выключены":["off"],\
 "идут":["running"],\
 "Каждую просьбу о знакомстве вы подтверждаете сами":["You approve every intro request yourself"],\
@@ -2236,6 +2240,7 @@
 "Посредник для других кандидатов":["Intros for other candidates"],\
 "Проверять, что данные профиля на площадке не устарели":["Check that your profile data on the site is up to date"],\
 "Проверять, что о вас видно в открытом доступе":["Check what is publicly visible about you"],\
+"публикации идут, автоотклики ждут обновления согласия":["posts are running, auto-apply is waiting for your updated consent"],\
 "Разрешает искать рекрутеров и тёплые пути":["Lets us look for recruiters and warm intros"],\
 "Связи для рекомендаций":["Contacts for referrals"],\
 "Сохранённые проверки и находки удалятся.":["Saved checks and findings will be deleted."],\
@@ -2649,6 +2654,7 @@
 "Одобрить резюме":["Approve resume"],\
 "Пояснение":["Details"],\
 "Проверить факты":["Review details"],\
+"Профиль изменился, проверьте новое резюме":["Your profile changed, check the new resume"],\
 "Резюме не из чего собрать":["There’s nothing to build a resume from"],\
 "Резюме не одобрилось. Повторите.":["We couldn’t approve the resume. Try again."],\
 "Резюме одобрено":["Resume approved"],\
@@ -4706,7 +4712,7 @@
 "стало":["after"],\
 "Например: 440 000":["For example: 440,000"],\
 "Месяц":["Month"],\
-"По настоящее время":["Present"],\
+"сейчас":["present"],\
 "Фото в резюме":["Photo on resume"],\
 "JPEG или PNG, до 5 МБ":["JPEG or PNG, up to 5 MB"],\
 "Взять из LinkedIn":["Use LinkedIn photo"],\
@@ -4725,6 +4731,7 @@
 "Новая профессия":["New profession"],\
 "Ещё можно добавить:":["You can also add:"],\
 "Добавьте опыт":["Add your experience"],\
+"Изменить навыки":["Edit skills"],\
 "Стек: {stack}":["Stack: ",["stack"]],\
 "Файл резюме прочитан: как мы прочитали":["Your resume file has been read: see how we read it"],\
 "Сменить статус: {title}":["Change status: ",["title"]],\
@@ -4734,6 +4741,15 @@
 "Ещё {count, plural, one {# запись} few {# записи} many {# записей} other {# записи}}":[["count","plural",{"one":["#"," more entry"],"other":["#"," more entries"]}]],\
 "Править: {title}":["Edit: ",["title"]],\
 "Уровень: {level}":["Level: ",["level"]],\
+"Добавить проект":["Add project"],\
+"Новый проект":["New project"],\
+"Правка проекта":["Edit project"],\
+"Сохранить проект":["Save project"],\
+"Удалить проект":["Delete project"],\
+"Компания или заказчик":["Company or client"],\
+"Период проекта":["Project period"],\
+"Проект идёт сейчас":["Project is ongoing"],\
+"Что сделали":["What you did"],\
 " в «{employer}»":[" at ",["employer"]],\
 "question.answer":["Answer"],\
 "Вопросов о профиле сейчас нет":["No questions about your profile right now"],\
@@ -4818,7 +4834,6 @@
 "продвинутый":["advanced"],\
 "свободный":["fluent"],\
 "сегодня":["today"],\
-"сейчас":["present"],\
 "средний":["intermediate"],\
 "Окончание раньше начала":["The end date is before the start date"],\
 "Укажите учебное заведение":["Enter the school or university"],\
@@ -4843,6 +4858,8 @@
 "{names} и {last}":[["names"]," and ",["last"]],\
 "{teamSize, plural, one {# человек} few {# человека} many {# человек} other {# человека}}":[["teamSize","plural",{"one":["#"," person"],"other":["#"," people"]}]],\
 "Команда {team}":["Team of ",["team"]],\
+"Назовите проект":["Name the project"],\
+"Укажите ссылку, которая начинается с https://":["Enter a link that starts with https://"],\
 "Не удалось прочитать резюме.":["Couldn’t read the resume."],\
 "с {from}":["since ",["from"]],\
 "Не удалось взять фото из LinkedIn.":["Couldn’t get the photo from LinkedIn."],\
@@ -4852,6 +4869,9 @@
 "Не удалось убрать фото.":["Couldn’t remove the photo."],\
 "Фото обновлено":["Photo updated"],\
 "Фото убрано":["Photo removed"],\
+"Проект добавлен":["Project added"],\
+"Проект не сохранился.":["The project wasn’t saved."],\
+"Проект удалён":["Project deleted"],\
 "Не удалось вернуть правку.":["Couldn’t restore the edit."],\
 "Не удалось отменить правку.":["Couldn’t undo the edit."],\
 "{total, plural, one {# вакансия} few {# вакансии} many {# вакансий} other {# вакансии}} за месяц по этим ролям":[["total","plural",{"one":["#"," job"],"other":["#"," jobs"]}]," for these roles in the last month"],\
@@ -4963,6 +4983,7 @@
 "Отмечено":["Saved"],\
 "Что исправить":["What to fix"],\
 "Что написали":["What they wrote"],\
+"Обновите согласие, без него автоотклики не отправляются":["Update your consent. Auto-apply can’t send applications without it"],\
 "Ещё {count, plural, one {# событие} few {# события} many {# событий} other {# события}}":[["count","plural",{"one":["#"," more event"],"other":["#"," more events"]}]],\
 "Ждём ответа «{company}».":["Waiting for a reply from “",["company"],"”."],\
 "Напоминание":["Reminder"],\
@@ -5012,6 +5033,9 @@
 "Ответ не сохранился. Повторите.":["Your answer wasn’t saved. Try again."],\
 "Спасибо, ответ записан":["Thanks, your answer is saved"],\
 "Считаем отклики: {sent} отправлено, {rejected} с отказом":["Applications counted: ",["sent"]," sent, ",["rejected"]," rejected"],\
+"Не получилось открыть резюме.":["Couldn\'t open the résumé."],\
+"Отправлено:":["Sent:"],\
+"резюме":["résumé"],\
 "По дате отклика":["By application date"],\
 "По компании":["By company"],\
 "По сроку действия":["By due date"],\
@@ -5117,6 +5141,7 @@
 "приглашение":["invitation"],\
 "причина не указана":["reason not given"],\
 "Проверьте и отправьте":["Check and send"],\
+"Проверьте новое резюме":["Review your new resume"],\
 "Уточните дату интервью":["Confirm the interview date"],\
 "черновик сохранён":["draft saved"],\
 "{count} из {total} откликов не завершены.":[["count"]," of ",["total"]," applications are still open."],\
@@ -5906,6 +5931,7 @@
 "Страница выбранного резюме не прочиталась. Выберите другое резюме, повторите попытку или загрузите PDF-резюме.":["The selected resume page couldn’t be read. Choose another resume, try again, or upload a PDF resume."],\
 "hh.ru не открывается через VPN. Выключите VPN для hh.ru и повторите.":["hh.ru won’t open over a VPN. Turn off the VPN for hh.ru and try again."],\
 "Открыть окно входа в hh.ru":["Open the hh.ru sign-in window"],\
+"LinkedIn не ответил. Профиль не изменился.":["LinkedIn didn’t respond. Your profile hasn’t changed."],\
 "LinkedIn сейчас занят другим чтением. Повторите импорт через несколько минут.":["LinkedIn is busy with another read right now. Try the import again in a few minutes."],\
 "Вход в LinkedIn выполнен, но получить данные профиля не удалось. Повторите импорт или загрузите PDF-экспорт.":["You’re signed in to LinkedIn, but your profile data couldn’t be retrieved. Try the import again or upload a PDF export."],\
 "Вход в LinkedIn не завершён. Профиль не изменился — повторите импорт.":["LinkedIn sign-in wasn’t completed. Your profile hasn’t changed; try the import again."],\
@@ -6777,7 +6803,6 @@
 "Сократила закрытие месяца с 10 до 6 рабочих дней":["Cut month-end close from 10 to 6 business days"],\
 "Степень и специальность":["Degree and field"],\
 "Учёба {number}":["Education ",["number"]],\
-"Что сделали":["What you did"],\
 "PDF и DOCX":["PDF and DOCX"],\
 "PDF и DOCX.":["PDF and DOCX."],\
 "В кабинете помощник задаст вопросы о ваших результатах, соберёт резюме и покажет вакансии, где оно подходит.":["In your account the assistant asks about your results, builds the resume and shows jobs that fit it."],\
@@ -7000,7 +7025,11 @@
 "Роль подбора можно сменить раз в месяц.":["You can change your target role once a month."],\
 "Роль подбора можно сменить с {when}.":["You can change your target role from ",["when"],"."],\
 "без срока":["no end date"],\
+"«{company}» ответила на отклик":[["company"]," replied to your application"],\
+"«{company}» приглашает на интервью":[["company"]," invites you to an interview"],\
 "Ваш ход: {title}":["Your turn: ",["title"]],\
+"Вопрос от «{company}»":["A question from ",["company"]],\
+"Вопрос по отклику «{role}»":["A question about your ",["role"]," application"],\
 "Из подборки: {title}":["From your matches: ",["title"]],\
 "Напоминание компании":["Reminder to the company"],\
 "Напомнить {name}":["Follow up with ",["name"]],\
@@ -7011,8 +7040,12 @@
 "Новая вакансия: {title}":["New job: ",["title"]],\
 "Одобрить пост «{title}»":["Approve the post ",["title"]],\
 "Одобрить пост {title}":["Approve the post ",["title"]],\
+"Ответ на отклик «{role}»":["Reply to your ",["role"]," application"],\
 "Отправить отклик в «{company}»":["Send your application to ",["company"]],\
 "Отправить отклик на «{role}»":["Send your application for ",["role"]],\
+"Приглашение на интервью: {role}":["Interview invitation: ",["role"]],\
+"Сообщение от «{company}»":["A message from ",["company"]],\
+"Сообщение по отклику «{role}»":["A message about your ",["role"]," application"],\
 "{places} и ещё {rest, plural, one {# страна} few {# страны} many {# стран} other {# страны}}":[["places"]," and ",["rest","plural",{"one":["#"," more country"],"other":["#"," more countries"]}]],\
 "{amounts} тыс.":[["amounts"],"K"],\
 "Работодатель открыл текст вакансии не всем соискателям — прочитайте его на площадке.":["The employer hasn’t made this job’s text visible to all candidates. Read it on the job site."],\

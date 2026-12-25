@@ -8,6 +8,7 @@ import { letterVacancyTexts } from './letterDraftRoutes';
 import {
   candidateLetterSource,
   currentLetterResume,
+  finishedLetterText,
   letterHolds,
   letterSource,
   readyLetterKey,
@@ -137,7 +138,9 @@ export function isQueuedLetterTrue(
   const vacancyTexts = letterVacancyTexts(deps, vacancyId);
   const key = readyLetterKey(vacancyId, {});
   const written = key ? deps.letterTexts.read(candidateId, key) : null;
-  if (written?.body === withoutResidence(letterText)) return letterHolds(written.data, source, vacancyTexts);
+  const text = withoutResidence(letterText);
+  // Письма, собранные до B965, лежат в очереди без имени.
+  if (written && (text === written.body || text === finishedLetterText(written.data))) return letterHolds(written.data, source, vacancyTexts);
   return unbackedLetterNumbers(letterText, source.lines, vacancyTexts).length === 0;
 }
 
