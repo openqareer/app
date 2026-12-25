@@ -21,6 +21,7 @@ import { scheduleNextWave } from './syncWaveChain';
 import type { SyncTickStats } from '../vacancies/multiSourceVacancyEngine';
 import { logTextFillTick, TextFillSummary, type WorkdayDescriptionReport } from './textFillSummary';
 import { startSelectionLiveness, type SelectionLivenessEngine } from './selectionLivenessStep';
+import { startSitePageChecks, type SitePageCheckEngine } from './sitePageCheckStep';
 import type { HhCatalogTextReport } from '../vacancies/hhCatalogText';
 import {
   SYNC_BATCH_LIMIT,
@@ -38,7 +39,8 @@ export { STORE_PASS_MIN_GAP_MS } from './storePass';
 export type * from './maintenanceSteps';
 
 /** Ровно то, что обслуживатель просит у движка — остальное ему не нужно. */
-export interface MaintenanceEngine extends MeasuredEngine, SelectionLivenessEngine {
+export interface MaintenanceEngine
+  extends MeasuredEngine, SelectionLivenessEngine, SitePageCheckEngine {
   getSources(): VacancySourceConfig[];
   restoreAsync(
     nowMs?: number,
@@ -778,7 +780,8 @@ export class MaintenanceWorker {
       this.timers.push(timer);
     };
     // B878: пишущие и читающие помногу шаги пропускают такт, пока WAL выше предела.
-    const heavy: typeof every = (ms, tick, name) => every(ms, skipOnWal(tick), name ?? stepName(tick));
+    const heavy: typeof every = (ms, tick, name) =>
+      every(ms, skipOnWal(tick), name ?? stepName(tick));
     every(this.intervals.manualSyncMs, () => this.runManualSyncWave());
     every(this.intervals.syncMs, () => this.runSyncWave());
     heavy(this.intervals.livenessMs, () => this.runLivenessProbe());
@@ -790,6 +793,7 @@ export class MaintenanceWorker {
     heavy(this.intervals.unclusteredCatchUpMs, () => this.catchUp.run(), 'runUnclusteredCatchUp');
     heavy(this.intervals.hhCatalogTextMs, () => this.runHhCatalogTextStep());
     this.timers.push(...startSelectionLiveness(this.engine, this.log, () => this.stopped));
+    this.timers.push(...startSitePageChecks(this.engine, this.log, () => this.stopped));
     every(this.intervals.reportMs, () => this.reportMemory());
     if (this.purgeRecruiters) {
       every(this.intervals.recruiterPurgeMs, () =>

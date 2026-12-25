@@ -22,6 +22,7 @@ import { shareRead } from '../../shell/earlyRead';
 import { dropSectionCache, SECTION_CACHE_KEYS } from '../../shell/sectionCache';
 import { getStatus } from '../profile/statusChoice';
 import { readSelectionTotal } from '../vacancies/list/selectionCount';
+import { loadMoneyDisplay } from '../account/moneyDisplay';
 import { buildRoleRows, type RoleRow } from './rolesModel';
 
 /** Всё, что нужно вкладке «Роли»: строки ролей, роли поиска и пробелы в навыках. */
@@ -172,7 +173,8 @@ const forgetRoles = () =>
   );
 
 const ROLES_RETRY_MS = 5_000;
-const ROLES_RETRIES = 2;
+/** Как у остальных списков (`untilListBuilt`): подборку собирают до полутора минут. */
+const ROLES_MAX_WAIT_MS = 120_000;
 
 function pauseUnlessAborted(ms: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve) => {
@@ -192,12 +194,13 @@ async function readRolesWhenCounted(
   onReason: (reason: string) => void = () => undefined,
 ): ReturnType<typeof getRoleHypotheses> {
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-  for (let left = ROLES_RETRIES; ; left -= 1) {
+  const giveUpAt = Date.now() + ROLES_MAX_WAIT_MS;
+  for (;;) {
     try {
       return await getRoleHypotheses(signal, timeZone, onReason);
     } catch (error) {
       const counting = error instanceof CoachApiError && error.code === 'vacancy_match_busy';
-      if (!counting || left === 0 || signal.aborted) throw error;
+      if (!counting || Date.now() >= giveUpAt || signal.aborted) throw error;
       await pauseUnlessAborted(ROLES_RETRY_MS, signal);
       if (signal.aborted) throw error;
     }
@@ -213,7 +216,7 @@ async function emptyCauseOf(reason: string | null): Promise<RolesData['emptyCaus
 
 export async function loadRoles(signal: AbortSignal): Promise<RolesData> {
   let reason: string | null = null;
-  const [roles, campaign, checked, demand] = await Promise.all([
+  const [roles, campaign, checked, demand, money] = await Promise.all([
     readRolesWhenCounted(signal, (value) => {
       reason = value;
     }),
@@ -221,9 +224,11 @@ export async function loadRoles(signal: AbortSignal): Promise<RolesData> {
     // B811: на Free статусы проверок отвечают 402 — это не повод терять выбор ролей.
     getCheckedRoles(signal).catch(() => []),
     readDemand(),
+    loadMoneyDisplay(),
   ]);
   const searchTitles = campaign.roles.value;
-  const rows = withLacks(buildRoleRows(roles, searchTitles, checked, campaign.titlesRu), demand);
+  const built = buildRoleRows(roles, searchTitles, checked, campaign.titlesRu, money);
+  const rows = withLacks(built, demand);
   return {
     rows,
     searchTitles,

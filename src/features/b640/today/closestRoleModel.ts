@@ -2,6 +2,7 @@ import { t } from '../../../../shared/i18n/t';
 import { roleLabel } from '../career/roleLabel';
 import type { ProposedRole } from '../../../../shared/roleProposals';
 import { formatVacancyCount } from '../../career-map/careerWageFork';
+import type { MoneyDisplay } from '../../../../shared/moneyDisplayFormat';
 import { mapProposedRoleToCareerRole } from '../../career-map/roleHypothesisAdapter';
 
 /** s03c: ближайшая роль — вилка по выборке и сколько её требований осталось подтвердить. */
@@ -29,13 +30,17 @@ function vacanciesWithWage(count: number): string {
   );
 }
 
-export function closestRoleFork(role: ProposedRole): ClosestRoleFork {
-  const model = mapProposedRoleToCareerRole(role, {
-    acceptedTitle: null,
-    offersDismissed: [],
-    checkedTitles: [],
-    checkedSkills: {},
-  });
+export function closestRoleFork(role: ProposedRole, money?: MoneyDisplay): ClosestRoleFork {
+  const model = mapProposedRoleToCareerRole(
+    role,
+    {
+      acceptedTitle: null,
+      offersDismissed: [],
+      checkedTitles: [],
+      checkedSkills: {},
+    },
+    money,
+  );
   const label = roleLabel(role.title, role.titleRu ? { [role.title]: role.titleRu } : {});
   const sample = wageSample(role);
   return {

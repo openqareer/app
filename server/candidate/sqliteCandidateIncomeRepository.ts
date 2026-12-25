@@ -16,10 +16,28 @@ CREATE TABLE IF NOT EXISTS candidate_income (
 `;
 
 export interface CandidateIncome {
-  /** Доход сейчас, ₽ в месяц на руки; `null` — не указан. */
+  /** Доход сейчас, в месяц на руки; `null` — не указан. */
   readonly current: number | null;
-  /** Ожидания, ₽ в месяц на руки; `null` — не указаны. */
+  /** Ожидания, в месяц на руки; `null` — не указаны. */
   readonly expected: number | null;
+  /** B935: валюта суммы; нет поля — рубли (прежние записи не переписываются). */
+  readonly currentCurrency?: string;
+  readonly expectedCurrency?: string;
+}
+
+/** Сумма вместе с её валютой; без суммы нет и валюты. */
+function withCurrencies(
+  current: number | null,
+  expected: number | null,
+  source: { readonly currentCurrency?: unknown; readonly expectedCurrency?: unknown },
+): CandidateIncome {
+  const code = (value: unknown): string => (typeof value === 'string' && value ? value : 'RUB');
+  return {
+    current,
+    expected,
+    ...(current === null ? {} : { currentCurrency: code(source.currentCurrency) }),
+    ...(expected === null ? {} : { expectedCurrency: code(source.expectedCurrency) }),
+  };
 }
 
 export const EMPTY_INCOME: CandidateIncome = { current: null, expected: null };
@@ -61,12 +79,14 @@ export class SqliteCandidateIncomeRepository {
     const parsed = JSON.parse(this.sealedText.open(row.income_cipher, this.aad(candidateId))) as {
       current?: unknown;
       expected?: unknown;
+      currentCurrency?: unknown;
+      expectedCurrency?: unknown;
     };
-    return { current: amount(parsed.current), expected: amount(parsed.expected) };
+    return withCurrencies(amount(parsed.current), amount(parsed.expected), parsed);
   }
 
   put(candidateId: string, income: CandidateIncome, updatedAt: string): CandidateIncome {
-    const stored = { current: amount(income.current), expected: amount(income.expected) };
+    const stored = withCurrencies(amount(income.current), amount(income.expected), income);
     this.database
       .prepare(
         `INSERT INTO candidate_income (candidate_id, income_cipher, updated_at) VALUES (?, ?, ?)

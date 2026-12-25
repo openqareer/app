@@ -15,6 +15,7 @@ import {
 } from './notificationDeliverySettings';
 import {
   MIGRATION_INVITATION_PREFERENCE,
+  anyEnabledChannels,
   deleteInvitationRows,
   disableInvitationEmail,
   isInvitationEvent,
@@ -276,7 +277,7 @@ export class SqliteNotificationRepository {
     const rows = this.database
       .prepare(
         `SELECT event_kind, source_id, created_at FROM candidate_notifications
-         WHERE candidate_id = ? AND source_type = 'application' AND created_at > ? AND expires_at > ?
+         WHERE candidate_id = ? AND source_type IN ('application', 'application_question') AND created_at > ? AND expires_at > ?
            AND event_kind IN ('employer_opened_letter', 'employer_reply')
          ORDER BY created_at, id LIMIT 50`,
       )
@@ -438,6 +439,10 @@ export class SqliteNotificationRepository {
         ? readInvitationPreference(this.database, candidateId)
         : null;
     if (invitation) return this.channelOpen(candidateId, channel, invitation);
+    if (kind === 'subscription_activated') {
+      const any = anyEnabledChannels(this.database, candidateId, this.getPreferences(candidateId));
+      return this.channelOpen(candidateId, channel, any);
+    }
     const key = notificationPreferenceKey(kind);
     if (!key) return false;
     const preference = this.getPreferences(candidateId).find((item) => item.key === key);
@@ -811,6 +816,12 @@ export class SqliteNotificationRepository {
         }
         return;
       }
+    }
+    if (input.kind === 'subscription_activated') {
+      const channels = anyEnabledChannels(this.database, candidateId, this.getPreferences(candidateId));
+      if (channels.email) enqueue('email');
+      if (this.channelOpen(candidateId, 'telegram', channels)) enqueue('telegram');
+      return;
     }
     const key = notificationPreferenceKey(input.kind);
     if (!key) return;

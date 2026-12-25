@@ -75,7 +75,7 @@
       "kind": "professional",
       "question": "¿Qué tests escribes para cambiar el sistema rápido sin romperlo?",
       "checks": "Si sabes elegir dónde un test da más confianza.",
-      "strong": "«Las reglas de negocio, con tests unitarios. La API con una base real, con tests de integración en contenedor. La interfaz, con Testing Library para componentes y Playwright para 10 a 15 flujos principales de extremo a extremo, incluido el pago con el proveedor en modo de pruebas. Los tests que fallan al azar los arreglo en una semana; si no, dejas de fiarte».",
+      "strong": "«Las reglas de negocio, con tests unitarios. La API con una base real, con tests de integración en contenedor. La interfaz, con Testing Library para componentes y Playwright para 10 a 15 flujos principales de extremo a extremo, incluido el pago con el proveedor en modo de pruebas. Los tests que fallan al azar los arreglo en una semana; si no, se deja de confiar en ellos».",
       "topic": "testing"
     },
     {

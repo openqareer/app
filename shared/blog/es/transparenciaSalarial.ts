@@ -27,7 +27,7 @@ export const ES_TRANSPARENCIA_SALARIAL: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Ver ofertas de tu perfil y comparar',
     href: '/signup',
@@ -152,7 +152,7 @@ export const ES_TRANSPARENCIA_SALARIAL: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Las empresas de 50 o más personas tienen además que informar de su brecha: cada año si llegan a 250 y cada tres años si están por debajo.',
+          text: 'Las empresas de 50 o más personas tienen además que informar de su brecha: cada año si llegan a 250 y cada tres años si están por debajo. La primera vez es antes del 8 de junio de 2027 para las de 150 o más y antes del 8 de junio de 2031 para las de 50 a 149.',
           sourceIds: ['rdl'],
         },
         {
@@ -163,7 +163,7 @@ export const ES_TRANSPARENCIA_SALARIAL: LocalizedGuide = {
       action: {
         label: 'Preparar la cifra que vas a pedir',
         href: '/signup',
-        note: 'La ayuda para negociar el salario forma parte del plan Max. Tú decides qué dices y cuándo.',
+        note: 'La ayuda para negociar la oferta está incluida en los planes Pro y Max. Tú decides qué dices y cuándo.',
         signedIn: true,
       },
     },

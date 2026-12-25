@@ -4,6 +4,7 @@ import {
   letterNoteFacts,
   letterNotesToTranslate,
   letterProfileText,
+  letterPromptProfile,
   foreignSites,
   hasLetterContacts,
   letterSites,
@@ -384,5 +385,39 @@ describe('B922: адреса сайтов в письме', () => {
     expect(foreignSites('github.com:443/attacker', known)).toEqual(['github.com:443/attacker']);
     expect(foreignSites('github.com\\attacker', known)).toEqual(['github.com/attacker']);
     expect(foreignSites('Код на github.com: смотрите. Мой сайт —moy-produkt.com', known)).toEqual([]);
+  });
+});
+
+describe('B946: запрос письма и сообщения не знает, где живёт кандидат', () => {
+  const LINE = '📍 Dubai-based | Available for Global Remote & Executive Relocation.';
+  const input = {
+    draft: {
+      ...draft,
+      candidate: {
+        ...draft.candidate,
+        headline: 'COO | SaaS | Dubai · Remote',
+        about: `Строю ИТ-организации.\n${LINE}`,
+      },
+    },
+    facts: [
+      fact('b1', 'Перевёл 200 сотрудников на удалённую работу в Дубае'),
+      fact('n1', 'Живу в Дубае, готов к переезду и удалённой работе'),
+      fact('n2', 'Команда выросла до 250 человек'),
+    ],
+  };
+
+  it('города проживания, переезда и удалёнки нет, опыт остаётся', () => {
+    const profile = letterPromptProfile(input);
+    expect(profile).toContain('HEADLINE: COO | SaaS\n');
+    expect(profile).toContain('Строю ИТ-организации.');
+    expect(profile).toContain('Перевёл 200 сотрудников на удалённую работу в Дубае');
+    expect(profile).toContain('Россети Цифра | Москва');
+    expect(profile).toContain('Команда выросла до 250 человек');
+    expect(profile).not.toMatch(/LOCATION|Dubai|Remote|Relocation|Живу|переезд/u);
+  });
+
+  it('полный профиль для отпечатка письма прежний', () => {
+    expect(letterProfileText(input)).toContain(LINE);
+    expect(letterProfileText(input)).toContain('LOCATION: Дубай');
   });
 });

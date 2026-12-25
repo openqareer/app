@@ -7,7 +7,7 @@
       "kind": "professional",
       "question": "Describe tu venta desde el primer contacto hasta el cobro: fases y plazos",
       "checks": "Si llevas la oportunidad según un proceso y no según el humor del cliente.",
-      "strong": "«Primer contacto, detección de necesidades, cálculo y propuesta comercial, validación con quien decide, contrato, cobro y traspaso a implantación. Mi ciclo va de tres a seis semanas en una venta de 6000 USD. En cada fase sé qué debe pasar para avanzar: por ejemplo, solo preparo el cálculo cuando conozco presupuesto y plazo. Si una oportunidad lleva más de dos semanas en la misma fase, busco la causa o la aparco».",
+      "strong": "«Primer contacto, detección de necesidades, cálculo y propuesta comercial, validación con quien decide, contrato, cobro y traspaso a implantación. Mi ciclo va de tres a seis semanas en una venta de 6.000 €. En cada fase sé qué debe pasar para avanzar: por ejemplo, solo preparo el cálculo cuando conozco presupuesto y plazo. Si una oportunidad lleva más de dos semanas en la misma fase, busco la causa o la aparco».",
       "weak": "«Encuentro un cliente, le cuento el producto y espero su decisión».",
       "topic": "ciclo de venta completo y embudo"
     },
@@ -60,14 +60,14 @@
       "kind": "experience",
       "question": "Háblame de una venta grande que perdiste. ¿Qué aprendiste?",
       "checks": "Honestidad y capacidad de sacar conclusiones.",
-      "strong": "«Una venta de 25.000 USD: llegamos a la final y perdimos por precio. Después llamé al cliente y supe que lo decisivo no fue el precio, sino que la competencia tenía una implantación lista en dos semanas. Añadimos a la propuesta un piloto de un mes. Desde entonces el piloto ayuda a ganar en casos parecidos»."
+      "strong": "«Una venta de 25.000 €: llegamos a la final y, oficialmente, perdimos por precio. Después llamé al cliente y supe que lo decisivo fue que la competencia tenía una implantación lista en dos semanas. Añadimos a la propuesta un piloto de un mes. Desde entonces el piloto ayuda a ganar en casos parecidos»."
     },
     {
       "id": "crm",
       "kind": "professional",
       "question": "¿En qué CRM has trabajado y qué registras sin falta?",
       "checks": "Disciplina de registro: la dirección y tú veis las oportunidades.",
-      "strong": "«He trabajado con Salesforce, Pipedrive y HubSpot. Registro cada reunión y llamada el mismo día, y cada oportunidad tiene importe, fecha del siguiente paso y probabilidad. Los viernes limpio mi cartera: cuáles se han parado y a quién hay que llamar. Mi responsable ve la previsión en el embudo y puede fiarse de ella».",
+      "strong": "«He trabajado con Salesforce, Pipedrive y HubSpot. Registro cada reunión y llamada el mismo día, y cada oportunidad tiene importe, fecha del siguiente paso y probabilidad. Los viernes depuro mi cartera: qué oportunidades se han parado y a quién hay que llamar. Mi responsable ve la previsión en el embudo y puede fiarse de ella».",
       "topic": "CRM"
     },
     {
@@ -124,7 +124,7 @@
       "kind": "experience",
       "question": "Háblame de la venta más grande que has cerrado",
       "checks": "Tamaño, tu papel y capacidad de explicar cómo se logró.",
-      "strong": "«Un contrato de 60.000 USD con una empresa industrial. Ciclo de 11 semanas, con dirección técnica, compras y dirección financiera en la decisión. Hice tres reuniones con distintas personas, organicé un piloto en una planta y después acordé el contrato. Se firmó en plazo y el cliente lo renovó un segundo año»."
+      "strong": "«Un contrato de 60.000 € con una empresa industrial. Ciclo de 11 semanas, con dirección técnica, compras y dirección financiera en la decisión. Hice tres reuniones con distintas personas, organicé un piloto en una planta y después acordé el contrato. Se firmó en plazo y el cliente lo renovó un segundo año»."
     },
     {
       "id": "missed-plan",

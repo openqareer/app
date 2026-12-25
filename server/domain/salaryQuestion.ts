@@ -8,7 +8,7 @@ export interface SalaryAsk {
 }
 
 const SALARY_QUESTION =
-  /доход|зарплат|оклад|вознагражд|компенсац|salary|compensation|pay expectation|salarial|gehalt/iu;
+  /доход|финансов\S* ожидани|зарплат|оклад|вознагражд|компенсац|salary|compensation|pay expectation|salarial|gehalt/iu;
 /** Не ожидания: нынешняя зарплата, согласие с названной вилкой, премии. */
 const NOT_EXPECTED =
   /current|previous|\blast\b|history|present salary|текущ|нынешн|последн|прошл|прежн|сейчас|comfortable|does (this|that|it|the)|are you (ok|fine|aligned|open)|within|align|agree|устраива|устроит|подходит|bonus|equity|бонус|преми|benefit|total compensation|relocation|переезд/iu;

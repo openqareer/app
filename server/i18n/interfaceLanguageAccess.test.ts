@@ -19,3 +19,15 @@ describe('B874: язык аккаунта, пока кабинет выпуще�
     expect(accountInterfaceLanguage(config, account('pt-BR'))).toBe('en');
   });
 });
+
+describe('B845: аккаунту, названному по имени, открыты все языки кабинета', () => {
+  const named = { englishUsernames: ['anna', '*'], cabinetB640Usernames: ['*'] };
+
+  it('выбранный язык действует, остальные получают прежнее правило', () => {
+    expect(accountInterfaceLanguage(named, account('de'))).toBe('de');
+    expect(accountInterfaceLanguage(named, account('pt-BR'))).toBe('pt-BR');
+    expect(accountInterfaceLanguage(named, { username: 'boris', interfaceLanguage: 'de' })).toBe(
+      'en',
+    );
+  });
+});

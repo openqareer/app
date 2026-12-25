@@ -12,7 +12,8 @@ export type NotificationEventKind =
   | 'employer_reply'
   | 'delivery_error'
   | 'post_reminder'
-  | 'interview_debrief';
+  | 'interview_debrief'
+  | 'subscription_activated';
 
 export interface CandidateNotification {
   readonly id: string;
@@ -22,7 +23,7 @@ export interface CandidateNotification {
   readonly readAt: string | null;
   readonly action: { readonly label: string; readonly href: string };
   /** B690: есть только у уведомления «Вход в hh.ru истёк». */
-  readonly source?: 'hh_session' | 'linkedin_queue_comment';
+  readonly source?: 'hh_session' | 'linkedin_queue_comment' | 'application_question';
 }
 
 export interface CandidateNotificationPage {

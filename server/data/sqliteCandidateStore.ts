@@ -643,6 +643,7 @@ export class SqliteCandidateStore implements CandidateStore {
   declare recordVacancyApplication: ApplicationTrackerMethods['recordVacancyApplication'];
   declare listApplications: ApplicationTrackerMethods['listApplications'];
   declare getApplication: ApplicationTrackerMethods['getApplication'];
+  declare deleteApplication: ApplicationTrackerMethods['deleteApplication'];
   declare findSentApplication: ApplicationTrackerMethods['findSentApplication'];
   declare createApplication: ApplicationTrackerMethods['createApplication'];
   declare patchApplication: ApplicationTrackerMethods['patchApplication'];
@@ -813,6 +814,7 @@ export class SqliteCandidateStore implements CandidateStore {
       purgeCandidateRows(this.database, candidateId);
       return this.database.prepare('DELETE FROM candidates WHERE id = ?').run(candidateId);
     });
+    this.conversations.openedStatements.forget(candidateId);
     if (result.changes === 1) this.database.exec('PRAGMA wal_checkpoint(TRUNCATE)');
     return result.changes === 1;
   }

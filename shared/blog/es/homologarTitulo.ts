@@ -11,7 +11,7 @@ export const ES_HOMOLOGAR_TITULO: LocalizedGuide = {
   h1: 'Homologar un título en España y buscar trabajo mientras tanto',
   crumb: 'Homologar un título',
   eyebrow: 'Trabajar en España',
-  lead: 'Mucha gente espera un papel que su profesión no exige. Otra empieza a trabajar sin el que sí necesita. Lo primero es saber en qué grupo estás.',
+  lead: 'Mucha gente espera un papel que su profesión no exige. Otra empieza a trabajar sin el que sí necesita. Antes de homologar tu título en España, averigua en qué grupo estás.',
   short: {
     text: 'Si tu profesión está regulada en España, como medicina, enfermería o arquitectura, necesitas la homologación para ejercer. Si no lo está, puedes trabajar con tu título extranjero, y la equivalencia es una ayuda. El Real Decreto 1074/2026 cambia el procedimiento desde el 17 de enero de 2027 y mantiene un plazo máximo de seis meses. Sin respuesta en ese tiempo, la solicitud se puede entender desestimada.',
     table: {
@@ -26,7 +26,7 @@ export const ES_HOMOLOGAR_TITULO: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Ver qué puestos admiten tu título hoy',
     href: '/signup',
@@ -41,12 +41,12 @@ export const ES_HOMOLOGAR_TITULO: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'No todo. El decreto habla de 36 profesiones reguladas que exigen un título concreto. Las recoge en su anexo, junto con la norma de cada una. Si la tuya no aparece, ninguna ley te obliga a homologar para trabajar en ella.',
+          text: 'No todo. El decreto habla de 36 profesiones reguladas que exigen un título concreto. Las recoge en su anexo, junto con la norma de cada una. Si la tuya no aparece, no necesitas homologar un título universitario para ejercerla.',
           sourceIds: ['rd'],
         },
         {
           kind: 'paragraph',
-          text: 'Ojo con las que se dividen. Trabajar en recursos humanos con un título de Psicología es libre. Ejercer como psicóloga sanitaria no lo es. Fíjate en las funciones del puesto, no en el nombre de tu carrera.',
+          text: 'Ojo con las profesiones que tienen una parte regulada y otra no. Trabajar en recursos humanos con un título de Psicología es libre. Ejercer como psicóloga sanitaria no lo es. Fíjate en las funciones del puesto, no en el nombre de tu carrera.',
         },
       ],
     },
@@ -156,7 +156,7 @@ export const ES_HOMOLOGAR_TITULO: LocalizedGuide = {
       action: {
         label: 'Adaptar tu currículum al mercado español',
         href: '/signup',
-        note: 'Ordena tu experiencia según la oferta con los datos que confirmas. No resuelve permisos ni homologaciones.',
+        note: 'Ordena tu experiencia según la oferta con los datos que confirmas.',
         signedIn: true,
       },
     },

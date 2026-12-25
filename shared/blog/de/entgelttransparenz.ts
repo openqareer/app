@@ -34,7 +34,7 @@ export const DE_ENTGELTTRANSPARENZ: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Stellen vergleichen, bevor Sie eine Zahl nennen',
     href: '/signup',
@@ -122,12 +122,12 @@ export const DE_ENTGELTTRANSPARENZ: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Arbeiten in Ihrem Betrieb in der Regel mehr als 200 Menschen, können Sie alle zwei Jahre in Textform fragen, was Kollegen des anderen Geschlechts für gleiche oder gleichwertige Arbeit im Mittel bekommen. Sie nennen die Vergleichstätigkeit und bis zu zwei Bestandteile, etwa Bonus und Zulage. Der Wert wird nicht genannt, wenn weniger als sechs Personen des anderen Geschlechts diese Arbeit machen.',
+          text: 'Arbeiten in Ihrem Betrieb in der Regel mehr als 200 Menschen, können Sie alle zwei Jahre in Textform fragen, was Kollegen des anderen Geschlechts für gleiche oder gleichwertige Arbeit im Mittel bekommen. Früher erneut fragen dürfen Sie nur, wenn sich die Voraussetzungen wesentlich geändert haben. Sie nennen die Vergleichstätigkeit und bis zu zwei Bestandteile, etwa Bonus und Zulage. Der Wert wird nicht genannt, wenn weniger als sechs Personen des anderen Geschlechts diese Arbeit machen.',
           sourceIds: ['p10', 'p12'],
         },
         {
           kind: 'paragraph',
-          text: 'Eine Gruppe von Kollegen ist für einen Anspruch auf gleiches Geld nicht nötig. Nach einem Urteil des Bundesarbeitsgerichts vom 23. Oktober 2025 (8 AZR 300/24) genügt der Vergleich mit einem einzigen Kollegen des anderen Geschlechts. Dann muss der Arbeitgeber erklären, warum er unterschiedlich zahlt.',
+          text: 'Für einen Anspruch auf gleiches Entgelt brauchen Sie keine ganze Vergleichsgruppe. Nach einem Urteil des Bundesarbeitsgerichts vom 23. Oktober 2025 (8 AZR 300/24) genügt der Vergleich mit einem einzigen Kollegen des anderen Geschlechts. Dann muss der Arbeitgeber erklären, warum er unterschiedlich zahlt.',
           sourceIds: ['ga'],
         },
         {
@@ -140,7 +140,7 @@ export const DE_ENTGELTTRANSPARENZ: LocalizedGuide = {
       action: {
         label: 'Gehaltsgespräch mit Unterstützung vorbereiten',
         href: '/de/tariffs',
-        note: 'Hilfe bei der Gehaltsverhandlung ist im Tarif Max enthalten. Vergleichen Sie, was Sie wirklich brauchen.',
+        note: 'Hilfe bei der Verhandlung eines Angebots ist in den Tarifen Pro und Max enthalten. Vergleichen Sie, was Sie wirklich brauchen.',
         signedIn: true,
       },
     },

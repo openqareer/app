@@ -141,7 +141,7 @@
       "question": "Welche Gehaltsvorstellung haben Sie?",
       "checks": "Ob Sie den Markt und Ihren Wert kennen.",
       "strong": "Eine marktgerechte Spanne für Ihr Niveau plus ein Ergebnis: „Ich orientiere mich an den Marktspannen für mein Niveau. Mein Beitrag an der letzten Stelle: Deployments von 35 auf 12 Minuten verkürzt, nächtliche Alarmierungen auf ein Fünftel reduziert.“ Bei internationalen Angeboten klären Sie Währung und anwendbares Vertragsrecht sowie die Regelung und Vergütung der Rufbereitschaft.",
-      "weak": "„Wie viel verdient Ihr Engineer?“"
+      "weak": "„Was verdienen Ihre Engineers?“"
     },
     {
       "id": "on-call",

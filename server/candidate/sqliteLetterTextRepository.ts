@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { SealedText } from '../data/sealedText';
 import { TEXT_VARIANT_SCHEMA } from './sqliteTextVariantRepository';
+import { pitchWithoutResidence, withoutResidence } from '../domain/letterResidence';
 
 /** Ответ экрану письма, каким его показали кандидату. */
 export interface StoredLetterText {
@@ -56,7 +57,10 @@ export class SqliteLetterTextRepository {
         StoredLetterText,
         'data'
       >;
-      return { body: this.sealedText.open(row.text_cipher, scope), ...payload };
+      return {
+        body: withoutResidence(this.sealedText.open(row.text_cipher, scope)),
+        data: pitchWithoutResidence(payload.data),
+      };
     } catch {
       return null;
     }

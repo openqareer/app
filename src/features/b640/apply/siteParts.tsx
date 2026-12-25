@@ -1,6 +1,7 @@
 import type { QuestionnaireState } from './FormStep';
 import { useClosing } from './ManualSendStep';
 import { contactOf } from './model/applyContact';
+import type { ShownResume } from './useShownResume';
 import { MarkSent, SiteWhere, SkipRow, type SiteSent } from './wide/WideApply';
 
 /**
@@ -8,7 +9,11 @@ import { MarkSent, SiteWhere, SkipRow, type SiteSent } from './wide/WideApply';
  * Когда отправляют самому на почту или в Telegram (в макете такого нет), в закреплённом блоке
  * остаётся только отметка: адрес и отказ уходят в страницу.
  */
-export function useSiteParts(sent: SiteSent | null, questionnaire: QuestionnaireState) {
+export function useSiteParts(
+  sent: SiteSent | null,
+  questionnaire: QuestionnaireState,
+  resume: Pick<ShownResume, 'attached' | 'gate' | 'retry'>,
+) {
   const closing = useClosing(sent?.vacancyId ?? '');
   if (!sent) return {};
   if (!contactOf(sent.destination, sent.title)) {
@@ -16,13 +21,15 @@ export function useSiteParts(sent: SiteSent | null, questionnaire: Questionnaire
       markSent: (
         <>
           <SiteWhere sent={sent} />
-          <MarkSent sent={sent} questionnaire={questionnaire} />
+          <MarkSent sent={sent} questionnaire={questionnaire} resume={resume} />
         </>
       ),
     };
   }
   return {
-    markSent: <MarkSent sent={sent} questionnaire={questionnaire} shared={closing} />,
+    markSent: (
+      <MarkSent sent={sent} questionnaire={questionnaire} shared={closing} resume={resume} />
+    ),
     where: <SiteWhere sent={sent} />,
     skip: <SkipRow closing={closing} />,
   };

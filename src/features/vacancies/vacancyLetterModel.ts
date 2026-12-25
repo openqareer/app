@@ -1,3 +1,5 @@
+import { isCompanyAddressee } from '../../../shared/companyAddressee';
+import { signedLetter } from '../../../shared/letterSignature';
 import type {
   ConnectionCircleNumber,
   ConnectionCirclePath,
@@ -20,10 +22,9 @@ export function letterBodyForCircle(
   circle: ConnectionCircleNumber,
   pitch: PitchLetterText,
 ): string {
-  const signature = letterSignature(circle, pitch);
   const body =
     circle === 3 ? pitch.emailPitch.body : pitch.contactMessage?.trim() || pitch.emailPitch.body;
-  return signature ? `${body}\n\n${signature}` : body;
+  return signedLetter(body, letterSignature(circle, pitch));
 }
 
 /** Макет 9: холодное письмо подписано полным именем, письмо знакомому только именем. */
@@ -37,7 +38,7 @@ export function recipientForConnectionPath(
 ): { readonly name: string; readonly role?: string } | undefined {
   const person = personAddressedByConnectionPath(path);
   // Холодный отклик без рекрутёра: в пути стоят компания и название вакансии, а не человек (B601).
-  if (person.id.startsWith('vacancy:')) return undefined;
+  if (isCompanyAddressee(person.id)) return undefined;
   const name = person.fullName.trim();
   if (!name) return undefined;
   const role = person.roleTitle?.trim();

@@ -1,4 +1,5 @@
 import { t } from '../../../shared/i18n/t';
+import type { MoneyDisplay } from '../../../shared/moneyDisplayFormat';
 import { catalogSnapshotLabel } from '../vacancies/VacanciesScreenSummary';
 import type { ProposedRole } from '../../../shared/roleProposals';
 import type {
@@ -181,14 +182,13 @@ function withCheckedSkills(evidence: RoleEvidence, checked: readonly string[]): 
   };
 }
 
-function wageOf(proposed: ProposedRole, vacancyCount: number) {
+function wageOf(proposed: ProposedRole, vacancyCount: number, money?: MoneyDisplay) {
   const conf = proposed.confirmation;
   const wage = conf.state === 'observed' ? conf.wage : undefined;
-  const fork = calculateRoleWageFork({
-    sampleSize: wage?.sampleSize ?? 0,
-    minSalary: wage?.min,
-    maxSalary: wage?.max,
-  });
+  const fork = calculateRoleWageFork(
+    { sampleSize: wage?.sampleSize ?? 0, minSalary: wage?.min, maxSalary: wage?.max },
+    money,
+  );
   const note =
     fork.isCalculated && wage && wage.sampleSize < vacancyCount
       ? t(
@@ -224,13 +224,14 @@ function hypothesisNoteOf(proposed: ProposedRole, vacancyCount: number): string 
 export function mapProposedRoleToCareerRole(
   proposed: ProposedRole,
   decisions: RoleDecisions,
+  money?: MoneyDisplay,
 ): CareerRoleModel {
   const status = determineRoleStatus(proposed, decisions);
   const evidence = withCheckedSkills(
     readEvidence(proposed),
     skillsConfirmedByCheck(proposed, decisions),
   );
-  const { fork, note } = wageOf(proposed, evidence.vacancyCount);
+  const { fork, note } = wageOf(proposed, evidence.vacancyCount, money);
 
   return {
     id: proposed.id,

@@ -11,7 +11,7 @@ export const EN_RESUME_SUMMARY: LocalizedGuide = {
   h1: 'Resume summary examples built from actual work',
   crumb: 'Resume summary examples',
   eyebrow: 'Resume',
-  lead: 'Copying a summary from the internet gives you somebody else’s first impression. Use these to see the shape, then fill it with your own facts.',
+  lead: 'Copying resume summary examples from the internet gives you somebody else’s first impression. Use these to see the shape, then fill it with your own facts.',
   short: {
     text: 'A resume summary is two or three sentences at the top that say who you are professionally, what you have done that matters for this job, and one result or detail that proves it. Write it last, after you have picked the job. Leave out “results-driven” and “passionate”, and leave out the word “I”. If you are a student or your last title already matches the posting, you can skip it and use the space for experience.',
     table: {
@@ -25,7 +25,7 @@ export const EN_RESUME_SUMMARY: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Write a summary from your own resume',
     href: '/signup',
@@ -50,7 +50,7 @@ export const EN_RESUME_SUMMARY: LocalizedGuide = {
         {
           kind: 'example',
           title: 'Registered nurse',
-          text: 'Registered nurse, seven years, the last three in a 24-bed cardiac step-down unit. ACLS certified, charge nurse on nights. Licensed in Texas, compact license.',
+          text: 'Registered nurse, seven years, the last three in a 24-bed cardiac step-down unit. ACLS certified, charge nurse on nights. Texas multistate (compact) license.',
           why: 'License and certification come early because the recruiter checks them first.',
         },
         {
@@ -68,7 +68,7 @@ export const EN_RESUME_SUMMARY: LocalizedGuide = {
         {
           kind: 'example',
           title: 'Warehouse supervisor',
-          text: 'Warehouse supervisor on second shift, team of 22. Forklift trainer. Went 14 months without a recordable injury in a site that ships 6,000 orders a day.',
+          text: 'Warehouse supervisor on second shift, team of 22. Forklift trainer. Went 14 months without a recordable injury at a site that ships 6,000 orders a day.',
           why: 'Team size, shift, safety and volume are the four things this employer will ask about.',
         },
       ],

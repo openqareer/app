@@ -11,7 +11,7 @@ export const PT_BR_ENTREVISTA_INGLES: LocalizedGuide = {
   h1: 'Entrevista em inglês: prepare respostas sem decorar',
   crumb: 'Entrevista em inglês',
   eyebrow: 'Entrevista',
-  lead: 'Ninguém espera sotaque perfeito. O que derruba é perder o fio quando a pergunta vem diferente da que você ensaiou.',
+  lead: 'Na entrevista em inglês, ninguém espera sotaque perfeito. O que derruba é perder o fio quando a pergunta vem diferente da que você ensaiou.',
   short: {
     text: 'Descubra se a conversa toda será em inglês e com quem. Prepare cinco histórias de trabalho em frases curtas e anote só as palavras-chave. Aprenda quatro frases para pedir repetição e ganhar tempo. Treine falando, todos os dias, por uma semana. No dia, prefira uma frase simples e certa a uma longa e confusa.',
     table: {
@@ -27,7 +27,7 @@ export const PT_BR_ENTREVISTA_INGLES: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Treinar perguntas da vaga',
     href: '/signup',
@@ -71,7 +71,7 @@ export const PT_BR_ENTREVISTA_INGLES: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Uma boa base é a sequência que os ingleses chamam de STAR: situação, tarefa, ação e resultado. Anote uma palavra para cada parte e fale a partir delas.',
+          text: 'Uma boa base é a sequência conhecida em inglês como STAR: situação, tarefa, ação e resultado. Anote uma palavra para cada parte e fale a partir delas.',
           sourceIds: ['star'],
         },
         {

@@ -7,7 +7,7 @@
       "kind": "professional",
       "question": "How do you put together a marketing plan and budget for a quarter or year?",
       "checks": "Whether you build the plan from a business goal and data or just list channels.",
-      "strong": "“I start with the sales goal: say, 600 new customers a year at an average order of $1,000. From funnel conversion I work out how many leads we need and from which channels. I split the budget 70% to proven channels, 20% to growth and 10% to tests. Monthly I compare plan with actual and move money away from channels where customer cost is above plan. Last year that saved about 15% of budget without losing leads.”",
+      "strong": "“I start with the sales goal: say, 600 new customers a year at an average order of $1,000. From funnel conversion I work out how many leads we need and from which channels. I split the budget 70% to proven channels, 20% to growth and 10% to tests. Monthly I compare plan with actual and move money away from channels where customer acquisition cost is above plan. Last year that saved about 15% of budget without losing leads.”",
       "weak": "“I make a list of activities: ads, social, events.”",
       "topic": "marketing plan and budget"
     },
@@ -16,7 +16,7 @@
       "kind": "professional",
       "question": "Which acquisition channels have you run yourself, and which performed best?",
       "checks": "Hands-on experience, not knowing channel names.",
-      "strong": "“Paid search, SEO, email, creator placements and partner programs. I ran paid search myself with budgets up to $8,000 a month. SEO gave the best customer cost: after 8 months 30% of inquiries came from search at 40% less spend than paid. Paid search was still needed for quick launches.”",
+      "strong": "“Paid search, SEO, email, creator placements and partner programs. I ran paid search myself with budgets up to $8,000 a month. SEO gave the lowest acquisition cost: after 8 months, 30% of inquiries came from search, at 40% less spend than paid ads. Paid search was still needed for quick launches.”",
       "topic": "acquisition channels"
     },
     {
@@ -32,7 +32,7 @@
       "kind": "professional",
       "question": "Which analytics tools do you use, and how do you set up end-to-end tracking?",
       "checks": "Whether you can pull data yourself or depend entirely on an analyst.",
-      "strong": "“Google Analytics 4, Looker Studio dashboards, call tracking and the CRM. I've set up goals and events, UTM tagging and data passing into the CRM myself. I found that 18% of ad leads were being lost to a broken form on mobile; after the fix, site conversion rose from 2.1% to 2.9%.”",
+      "strong": "“Google Analytics 4, Data Studio dashboards, call tracking and the CRM. I've set up goals and events, UTM tagging and data passing into the CRM myself. I found that 18% of ad leads were being lost to a broken form on mobile; after the fix, site conversion rose from 2.1% to 2.9%.”",
       "topic": "web analytics"
     },
     {
@@ -48,7 +48,7 @@
       "kind": "professional",
       "question": "Tell me about a product or campaign launch from idea to result",
       "checks": "Whether you take a launch through to sales, not just publication.",
-      "strong": "“We launched a new service for small businesses. Research: 12 interviews and a review of 6 competitors, positioned around one pain point. We built a landing page, three creatives, an email to 8,000 contacts and a call script for sales. The target was 80 inquiries in 6 weeks and we got 97. Analysis showed we lost 30% on the form, so we simplified it.”",
+      "strong": "“We launched a new service for small businesses. We did 12 interviews, reviewed 6 competitors and positioned it around one pain point. We built a landing page, three creatives, an email to 8,000 contacts and a call script for sales. The target was 80 inquiries in 6 weeks and we got 97. Analysis showed we lost 30% on the form, so we simplified it.”",
       "weak": "“We ran an ad campaign and got lots of reach.”",
       "topic": "product and campaign launches"
     },
@@ -127,7 +127,7 @@
       "kind": "motivation",
       "question": "Why are you leaving your current job?",
       "checks": "Whether you're running from problems that will follow you here.",
-      "strong": "“The funnel is set up, inquiries grew from 40 to 105 a month and customer cost fell 25%. The company has no further budget or growth goals, and I want to work with a bigger budget and a team.” No criticism of your former manager.",
+      "strong": "“The funnel is set up, inquiries grew from 40 to 105 a month and customer acquisition cost fell 25%. The company has no further budget or growth goals, and I want to work with a bigger budget and a team.” No criticism of your former manager.",
       "weak": "“The pay is low and there's no growth.”"
     },
     {
@@ -135,7 +135,7 @@
       "kind": "motivation",
       "question": "Why do you want to work here in marketing?",
       "checks": "Whether you've studied the business and can see where it can grow.",
-      "strong": "“I looked at your site and ads. Your traffic comes from paid search, there's almost no organic and you don't show up for your competitors' key queries. I'd start with a channel and keyword audit and run 2–3 tests in the first three months. I solved a similar problem at my last company, where search went from 8% to 30% of inquiries.”"
+      "strong": "“I looked at your site and ads. Your traffic comes from paid search, there's almost no organic traffic, and you don't show up for your competitors' key queries. I'd start with a channel and keyword audit and run 2–3 tests in the first three months. I solved a similar problem at my last company, where search went from 8% to 30% of inquiries.”"
     },
     {
       "id": "growth",
@@ -191,7 +191,7 @@
       "options": [
         "I like your product",
         "I want to be at a large company",
-        "I looked at your site: traffic comes from paid search with almost no organic. I'd start with an audit and keyword research; that's how I grew search from 8% to 30% of inquiries at my last company"
+        "I looked at your site: traffic comes from paid search with almost no organic traffic. I'd start with an audit and keyword research; that's how I grew search from 8% to 30% of inquiries at my last company"
       ],
       "correct": 2,
       "explain": "You show you've studied the company, found an opportunity and can back it with experience. Generalities don't set you apart."

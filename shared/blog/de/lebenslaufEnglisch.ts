@@ -11,7 +11,7 @@ export const DE_LEBENSLAUF_ENGLISCH: LocalizedGuide = {
   h1: 'Lebenslauf auf Englisch: Aufbau, Begriffe, Fehler',
   crumb: 'Lebenslauf auf Englisch',
   eyebrow: 'Lebenslauf',
-  lead: 'Eine wörtliche Übersetzung ist schnell gemacht und führt oft in die Irre. Ein „Prokurist“ ist kein „procurator“, und ein „Gymnasium“ hat auf Englisch mit Sport zu tun.',
+  lead: 'Eine wörtliche Übersetzung ist schnell gemacht und führt oft in die Irre. Ein „Prokurist“ ist kein „procurator“, und ein „gymnasium“ ist im Englischen eine Sporthalle.',
   short: {
     text: 'Schreiben Sie den englischen Lebenslauf neu, statt den deutschen zu übersetzen. Für Großbritannien heißt er CV und hat höchstens zwei Seiten, für die USA Résumé und hat meist eine. Foto, Geburtsdatum, Familienstand und Unterschrift lassen Sie weg. Beginnen Sie jede Zeile mit einem Verb und nennen Sie ein Ergebnis. Deutsche Abschlüsse behalten ihren Namen und bekommen eine kurze Erklärung. Für ein deutsches Unternehmen mit englischer Anzeige passt der CV.',
     table: {
@@ -27,7 +27,7 @@ export const DE_LEBENSLAUF_ENGLISCH: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Stationen für eine englische Anzeige auswählen',
     href: '/signup',
@@ -74,7 +74,7 @@ export const DE_LEBENSLAUF_ENGLISCH: LocalizedGuide = {
       action: {
         label: 'Zahlen für die Stationen sammeln',
         href: '/signup',
-        note: 'Beim Durchgehen Ihres Werdegangs fragt der KI-Karrierecoach nach Ergebnissen, die im deutschen Lebenslauf oft fehlen.',
+        note: 'Beim Durchgehen Ihres Werdegangs fragt der KI-Coach nach Ergebnissen, die im deutschen Lebenslauf oft fehlen.',
         signedIn: true,
       },
     },

@@ -715,7 +715,7 @@ test.describe('B449 — письмо под вакансию', () => {
     await page.getByRole('button', { name: 'Одобрить письмо' }).click();
     await expect(page.getByRole('status')).toContainText('Ничего не отправлено.');
     await expect(page.locator('.career-letter-approved')).toContainText('10.10.2026');
-    await expect(resumeRow(page)).toContainText('Снимок от 02.10, мастер-резюме не менялось');
+    await expect(resumeRow(page)).toContainText('Снимок от 02.10');
     await expect(resumeRow(page)).not.toContainText('не прикреплено');
     await captureState(page, testInfo, 'approved');
     expect(state.approvedBody).toMatchObject({
@@ -1069,7 +1069,7 @@ test.describe('B449 — письмо под вакансию', () => {
     expect(state.prepareCalls).toBe(1);
     await approve.click();
     await expect(page.getByRole('status')).toContainText('Ничего не отправлено.');
-    await expect(row).toContainText('Снимок от 02.10, мастер-резюме не менялось');
+    await expect(row).toContainText('Снимок от 02.10');
   });
 
   test('B601: when the retry fails too, the general resume can be attached', async ({
@@ -1108,7 +1108,7 @@ test.describe('B449 — письмо под вакансию', () => {
     await captureState(page, testInfo, 'resume-attach-draft');
     await page.getByRole('button', { name: 'Одобрить письмо' }).click();
     await expect(page.getByRole('status')).toContainText('Ничего не отправлено.');
-    await expect(row).toContainText('Снимок от 02.10, мастер-резюме не менялось');
+    await expect(row).toContainText('Снимок от 02.10');
     await row.evaluate((element) => element.scrollIntoView({ block: 'center' }));
     await captureState(page, testInfo, 'resume-attached');
   });

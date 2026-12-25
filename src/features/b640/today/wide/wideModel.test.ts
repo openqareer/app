@@ -25,6 +25,37 @@ describe('wideLead', () => {
   });
 });
 
+describe('wideLead: интервью (B961)', () => {
+  const now = new Date(2026, 11, 25, 10, 0);
+  const interview: TodayQueueItem = {
+    ...letter,
+    kind: 'interview',
+    material: undefined,
+    interviewAt: new Date(2026, 11, 26, 14, 0).toISOString(),
+  };
+  const textOf = (patch: Partial<TodayQueueItem>) => wideLead({ ...interview, ...patch }, now).text;
+
+  it('перед компанией стоит «Завтра, 14:00»', () => {
+    expect(textOf({})).toBe('Завтра, 14:00 · Северный Терминал · Операционный директор');
+  });
+
+  it('интервью сегодня и позже: «Сегодня, 18:30» и дата', () => {
+    expect(textOf({ interviewAt: new Date(2026, 11, 25, 18, 30).toISOString() })).toMatch(
+      /^Сегодня, 18:30 · /,
+    );
+    expect(textOf({ interviewAt: new Date(2026, 11, 29, 9, 0).toISOString() })).toMatch(
+      /^29 дек, 09:00 · /,
+    );
+  });
+
+  it('без поля, без времени и после начала строка прежняя', () => {
+    const plain = 'Северный Терминал · Операционный директор';
+    expect(textOf({ interviewAt: undefined })).toBe(plain);
+    expect(textOf({ interviewAt: '2026-12-26T00:00:00.000Z' })).toBe(plain);
+    expect(textOf({ interviewAt: new Date(2026, 11, 25, 9, 0).toISOString() })).toBe(plain);
+  });
+});
+
 describe('wideRow', () => {
   it('одобренное письмо ждёт отклика', () => {
     expect(wideRow({ ...letter, material: 'cover_letter' }, 0)).toMatchObject({

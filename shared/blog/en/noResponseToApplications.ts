@@ -15,7 +15,7 @@ export const EN_NO_RESPONSE_TO_APPLICATIONS: LocalizedGuide = {
   h1: 'No response to your job applications? Find where they stall',
   crumb: 'No response to applications',
   eyebrow: 'Job search',
-  lead: 'A run of silent applications feels like a verdict, but silence has causes, and they sit at different stages. Until you know which stage is failing, every edit is a guess.',
+  lead: 'No response to job applications, week after week, feels like a verdict, but silence has causes, and they sit at different stages. Until you know which stage is failing, every edit is a guess.',
   short: {
     text: 'Applications usually go unanswered for one of five reasons: the resume does not survive the first screen, the job does not match your experience, the message is weak, you applied late, or the company simply did not reply to everyone. Check your resume and your choice of jobs first, because they are the easiest to verify and fix. If that changes nothing, question the target role.',
     table: {
@@ -39,11 +39,11 @@ export const EN_NO_RESPONSE_TO_APPLICATIONS: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-17',
-  updatedAt: '2026-12-17',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Build your profile and see which roles you fit',
     href: '/signup',
-    note: 'The service reads your resume, shows which roles your experience supports and scores how well vacancies match it. It does not promise interviews.',
+    note: 'The service reads your resume, shows which roles your experience supports and scores how well vacancies match it.',
     signedIn: true,
   },
   sections: [
@@ -164,7 +164,7 @@ export const EN_NO_RESPONSE_TO_APPLICATIONS: LocalizedGuide = {
       action: {
         label: 'Keep all your applications in one list',
         href: '/signup',
-        note: 'You prepare the resume and letter for a job, review them and send the application yourself. The service does not send it for you.',
+        note: 'You prepare the resume and letter for a job and review them. Nothing is sent until you press the button.',
         signedIn: true,
       },
     },

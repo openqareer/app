@@ -1,6 +1,7 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { StoredCandidateDocument } from '../data/candidateStore';
+import type { ApplicationView } from '../domain/applicationDerivedFields';
 import {
   letterFactSource,
   letterFreshness,
@@ -8,10 +9,17 @@ import {
   type LetterFactSource,
   type LetterFreshness,
 } from '../domain/letterFreshness';
+import { wasSent } from '../../shared/applicationSent';
+import { isCompanyAddressee } from '../../shared/companyAddressee';
+import { withoutResidence } from '../domain/letterResidence';
+import { appliesOnHh } from '../vacancies/applyOnHh';
+import { resolveRowVacancyCluster } from '../vacancies/poolVacancyCluster';
 import type { RouteDeps } from './deps';
 import { authenticateCandidate } from './helpers';
-import { attachedVersion } from './letterApprovalResume';
+import { attachedGeneral, attachedVersion, resumeForApp } from './letterApprovalResume';
 import { letterVacancyTexts, type LetterDraftDeps } from './letterDraftRoutes';
+import type { ResumeEditDeps } from './resumeEditRoutes';
+import { isResumeOutdated, resumeOutdatedCheck, type ResumeTexts } from './resumeOutdated';
 
 /** Имя файла снимка одобренного письма: `approved-letter-<approvalId>.json`. */
 export const APPROVED_LETTER_PREFIX = 'approved-letter-';
@@ -71,17 +79,20 @@ function readSnapshot(deps: RouteDeps, candidateId: string, document: StoredCand
   }
 }
 
-/** Одобрения вакансии от свежего к старому. Заявка удалена — одобрения нет. */
-function* vacancyApprovals(deps: RouteDeps, candidateId: string, vacancyId: string) {
+/** Одобрения от свежего к старому. Заявка удалена — одобрения нет. */
+function* recentApprovals(deps: RouteDeps, candidateId: string, vacancyId?: string) {
   for (const document of recentApprovalDocuments(deps, candidateId)) {
     const snapshot = readSnapshot(deps, candidateId, document);
-    if (!snapshot || snapshot.vacancyId !== vacancyId) continue;
-    if (!deps.candidateStore.getApplication(candidateId, snapshot.applicationId)) continue;
-    yield { document, snapshot };
+    if (!snapshot || (vacancyId && snapshot.vacancyId !== vacancyId)) continue;
+    const application = deps.candidateStore.getApplication(candidateId, snapshot.applicationId);
+    if (!application) continue;
+    // B946: ушедшее письмо остаётся тем, что получил работодатель.
+    const body = wasSent(application) ? snapshot.body : withoutResidence(snapshot.body);
+    yield { document, snapshot: { ...snapshot, body } };
   }
 }
 
-type VacancyApproval = ReturnType<typeof vacancyApprovals> extends Generator<infer T> ? T : never;
+type VacancyApproval = ReturnType<typeof recentApprovals> extends Generator<infer T> ? T : never;
 
 function toApproval(
   deps: RouteDeps,
@@ -95,7 +106,7 @@ function toApproval(
     approvedAt: snapshot.approvedAt,
     status: 'approved',
     sent: false,
-    resume: shownResume(deps, candidateId, snapshot.applicationId, snapshot.resume ?? null),
+    resume: resumeForApp(shownResume(deps, candidateId, snapshot.applicationId, snapshot.resume)),
     subject: snapshot.subject ?? null,
     body: snapshot.body,
     variantId: snapshot.variantId ?? null,
@@ -115,8 +126,19 @@ export function latestLetterApproval(
   vacancyId: string,
   source: LetterFactSource,
 ): StoredLetterApproval | null {
-  const [found] = vacancyApprovals(deps, candidateId, vacancyId);
+  const [found] = recentApprovals(deps, candidateId, vacancyId);
   return found ? toApproval(deps, candidateId, found, source) : null;
+}
+
+/** Последнее одобренное письмо каждой вакансии: для списка снимки читаются один раз. */
+export function latestLetterApprovals(
+  deps: RouteDeps,
+  candidateId: string,
+  source: LetterFactSource,
+): ReadonlyMap<string, StoredLetterApproval> {
+  const found = [...recentApprovals(deps, candidateId)].reverse();
+  const newest = new Map(found.map((approval) => [approval.snapshot.vacancyId, approval]));
+  return new Map([...newest].map(([id, approval]) => [id, toApproval(deps, candidateId, approval, source)]));
 }
 
 /** B843: самое свежее одобрение вакансии, текст которого отличается от последнего. */
@@ -127,7 +149,7 @@ function previousLetterApproval(
   source: LetterFactSource,
 ): (StoredLetterApproval & { readonly recipient: unknown }) | null {
   let latestBody: string | null = null;
-  for (const found of vacancyApprovals(deps, candidateId, vacancyId)) {
+  for (const found of recentApprovals(deps, candidateId, vacancyId)) {
     latestBody ??= found.snapshot.body;
     if (found.snapshot.body === latestBody) continue;
     // Возврат одобряет этот текст заново: адресат берётся из того же снимка.
@@ -141,11 +163,14 @@ function shownResume(
   deps: RouteDeps,
   candidateId: string,
   applicationId: string,
-  approved: StoredLetterApproval['resume'],
+  approved: StoredLetterApproval['resume'] | undefined,
+  application?: ApplicationView,
 ): StoredLetterApproval['resume'] {
-  if (approved?.kind !== 'targeted') return approved;
-  const attached = attachedVersion(deps, candidateId, applicationId);
-  return attached && attached.versionId !== approved.versionId ? attached : approved;
+  // Своё резюме кандидата вместо снимка остаётся.
+  if (approved?.kind === 'general') return approved;
+  const version = attachedVersion(deps, candidateId, applicationId, application);
+  if (version) return version.versionId === approved?.versionId ? approved : version;
+  return attachedGeneral(deps, candidateId, applicationId) ?? approved ?? null;
 }
 
 function freshnessOf(
@@ -159,7 +184,7 @@ function freshnessOf(
 }
 
 /** Правка письма до одобрения; одобренное письмо она не заменяет. */
-function storedDraft(
+export function storedDraft(
   deps: LetterDraftDeps,
   candidateId: string,
   vacancyId: string,
@@ -171,15 +196,34 @@ function storedDraft(
   return { body, variantId, savedAt, ...freshnessOf(deps, vacancyId, source, body, mark) };
 }
 
+/**
+ * B963: письмо, которое ушло с этим откликом: последнее одобрение самого отклика не позже отправки.
+ * Письма людям и одобрения после отправки не в счёт; ищем по всей истории.
+ */
+export function sentLetterApproval(deps: RouteDeps, candidateId: string, applicationId: string, sentAt: string) {
+  for (const document of approvalDocuments(deps, candidateId)) {
+    const snapshot = readSnapshot(deps, candidateId, document);
+    if (!snapshot || snapshot.applicationId !== applicationId) continue;
+    // Письмо знакомому или рекрутёру — не письмо отклика.
+    if (snapshot.recipient && !isCompanyAddressee(snapshot.recipient.id ?? '')) continue;
+    if (snapshot.approvedAt <= sentAt) return snapshot;
+  }
+  return null;
+}
+
 function recentApprovalDocuments(deps: RouteDeps, candidateId: string): StoredCandidateDocument[] {
+  return approvalDocuments(deps, candidateId).slice(0, MAX_APPROVALS_SCANNED);
+}
+
+/** Все одобрения от свежего к старому. */
+function approvalDocuments(deps: RouteDeps, candidateId: string): StoredCandidateDocument[] {
   return deps.candidateStore
     .getSnapshot(candidateId)
     .documents.filter(
       (document) =>
         document.kind === 'cover_letter' && document.fileName.startsWith(APPROVED_LETTER_PREFIX),
     )
-    .sort((left, right) => right.createdAt.localeCompare(left.createdAt))
-    .slice(0, MAX_APPROVALS_SCANNED);
+    .sort((left, right) => right.createdAt.localeCompare(left.createdAt));
 }
 
 /**
@@ -197,9 +241,47 @@ export function approvedLetterApplicationIds(deps: RouteDeps, candidateId: strin
   return [...ids];
 }
 
+/**
+ * Отметки списка «Откликов»: где письмо одобрено и где одобренное резюме разошлось с профилем (B955).
+ * Одобрения и отклики читаются один раз на весь список. Ничего не пишет.
+ */
+export function letterMarks(
+  deps: ResumeTexts,
+  candidateId: string,
+  applications: readonly ApplicationView[],
+): { readonly approvedLetterIds: string[]; readonly outdatedResumeIds: string[] } {
+  const byId = new Map(applications.map((application) => [application.id, application]));
+  const approvals = recentApprovalDocuments(deps, candidateId).flatMap((document) => {
+    const snapshot = readSnapshot(deps, candidateId, document);
+    const application = snapshot && byId.get(snapshot.applicationId);
+    return application ? [{ ...snapshot, application }] : [];
+  });
+  // Экран отклика показывает последнее одобрение вакансии: список сверяет его же.
+  const newest = new Map([...approvals].reverse().map((approval) => [approval.vacancyId, approval]));
+  const isOutdated = resumeOutdatedCheck(deps, candidateId);
+  const outdated = [...newest.values()].filter(({ vacancyId, application, resume }) => {
+    if (application.stage !== 'saved' || wasSent(application)) return false;
+    // На hh.ru уходит резюме hh.ru, а без вакансии новое не собрать: одобрять нечего.
+    const cluster = resolveRowVacancyCluster(deps.multiSourceEngine, vacancyId);
+    if (!cluster || appliesOnHh(deps, candidateId, vacancyId, cluster, applications)) return false;
+    return isOutdated(shownResume(deps, candidateId, application.id, resume, application));
+  });
+  return {
+    approvedLetterIds: [...new Set(approvals.map(({ applicationId }) => applicationId))],
+    outdatedResumeIds: outdated.map(({ applicationId }) => applicationId),
+  };
+}
+
+/** B955: экран узнаёт, что резюме разошлось с профилем, даже когда новое собрать не удалось. */
+function withResumeState(deps: ResumeEditDeps, candidateId: string, approval: StoredLetterApproval | null) {
+  const application = approval && deps.candidateStore.getApplication(candidateId, approval.applicationId);
+  if (!approval || !application || wasSent(application)) return approval;
+  return isResumeOutdated(deps, candidateId, approval.resume) ? { ...approval, resumeOutdated: true } : approval;
+}
+
 function readApprovalHandler(pick: typeof latestLetterApproval) {
   return async (
-    deps: LetterDraftDeps,
+    deps: LetterDraftDeps & ResumeEditDeps,
     request: FastifyRequest,
     reply: FastifyReply,
   ): Promise<unknown> => {
@@ -216,7 +298,7 @@ function readApprovalHandler(pick: typeof latestLetterApproval) {
     const source = letterFactSource(candidateStore.getSnapshot(candidate.id));
     return {
       data: {
-        approval: pick(deps, candidate.id, vacancyId, source),
+        approval: withResumeState(deps, candidate.id, pick(deps, candidate.id, vacancyId, source)),
         draft: storedDraft(deps, candidate.id, vacancyId, source),
       },
       meta: { requestId: request.id },

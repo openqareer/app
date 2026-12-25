@@ -16,7 +16,7 @@
       "kind": "professional",
       "question": "¿En qué se diferencia una previsión continua (rolling forecast) del presupuesto y cómo la llevas?",
       "checks": "Si entiendes para qué sirve la previsión y cómo ayuda a decidir.",
-      "strong": "«El presupuesto fija el objetivo del año; la previsión muestra qué vamos a lograr con los datos actuales. La actualizo cada mes para los 12 siguientes: real más supuestos revisados de ventas y costes. Mantengo la precisión a un trimestre vista dentro del 5 % de los ingresos y analizo las desviaciones con cada responsable para afinar los supuestos».",
+      "strong": "«El presupuesto fija el objetivo del año; la previsión muestra qué vamos a lograr con los datos actuales. La actualizo cada mes para los 12 meses siguientes: real más supuestos revisados de ventas y costes. A un trimestre vista, mantengo la desviación de los ingresos por debajo del 5 % y analizo las desviaciones con cada responsable para afinar los supuestos».",
       "topic": "previsiones financieras"
     },
     {
@@ -106,7 +106,7 @@
       "kind": "experience",
       "question": "Cuéntame una vez que tu análisis cambió una decisión de la dirección",
       "checks": "Impacto en el negocio, no solo calidad del cálculo.",
-      "strong": "«Un responsable quería abrir un segundo almacén. Calculé la ocupación y mostré que el actual estaba al 55 % y que el problema eran las rutas, no la superficie. Propuse cambiar rutas y horarios de expedición. No se abrió, ahorramos unos 150.000 USD al año y los plazos de entrega bajaron un día»."
+      "strong": "«Un responsable quería abrir un segundo almacén. Calculé la ocupación y mostré que el actual estaba al 55 % y que el problema eran las rutas, no la superficie. Propuse cambiar rutas y horarios de expedición. No se abrió, ahorramos unos 150.000 € al año y los plazos de entrega bajaron un día»."
     },
     {
       "id": "model-error",

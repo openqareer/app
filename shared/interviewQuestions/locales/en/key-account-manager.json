@@ -16,7 +16,7 @@
       "kind": "professional",
       "question": "How do you decide which customers in your portfolio are truly key?",
       "checks": "Whether you prioritize by profit contribution rather than noise level.",
-      "strong": "“I look at three things: purchase volume, margin and growth potential. The customers who make up 80% of turnover are key, but I also pick a few growing ones worth developing now. Every six months I review the list, moving some to standard service and promoting others. Time follows: visits and a plan for key accounts, standard support for the rest.”",
+      "strong": "“I look at three things: purchase volume, margin and growth potential. The customers who make up 80% of revenue are key, but I also pick a few growing ones worth developing now. Every six months I review the list, moving some to standard service and promoting others. Time follows: visits and a plan for key accounts, standard support for the rest.”",
       "topic": "segmentation and prioritization"
     },
     {
@@ -58,7 +58,7 @@
       "kind": "experience",
       "question": "Tell me about a key account you lost or nearly lost",
       "checks": "Honesty and the ability to analyze causes and learn.",
-      "strong": "“A retail chain worth 12% of my turnover started shifting purchases to a competitor. I realized we'd been late with shipments in peak weeks without warning them. I agreed a schedule and a named owner with logistics and sent the customer a weekly status. Volume recovered within a quarter, and I kept the lesson: spot the problem before the customer complains.”"
+      "strong": "“A retail chain worth 12% of my revenue started shifting purchases to a competitor. I realized we'd been late with shipments in peak weeks without warning them. I agreed a schedule and a named owner with logistics and sent the customer a weekly status. Volume recovered within a quarter, and I kept the lesson: spot the problem before the customer complains.”"
     },
     {
       "id": "cross-functional",
@@ -73,7 +73,7 @@
       "kind": "professional",
       "question": "How do you manage receivables on your accounts?",
       "checks": "Whether you understand a sale ends when the money arrives.",
-      "strong": "“Weekly I check the aging report and flag customers more than five days late. I call before it goes to finance and find the cause: paperwork, budget, a quality dispute. For problem accounts I agree a payment schedule and limit shipments. Overdue balances in my portfolio are under 3% of turnover.”",
+      "strong": "“Weekly I check the aging report and flag customers more than five days late. I call before it goes to finance and find the cause: paperwork, budget, a quality dispute. For problem accounts I agree a payment schedule and limit shipments. Overdue balances in my portfolio are under 3% of revenue.”",
       "topic": "accounts receivable"
     },
     {
@@ -95,7 +95,7 @@
     {
       "id": "salary",
       "kind": "money",
-      "question": "What earnings are you expecting, and how do you feel about a bonus tied to account revenue?",
+      "question": "What compensation are you expecting, and how do you feel about a bonus tied to account revenue?",
       "checks": "Whether your expectations are realistic and you understand the incentive plan.",
       "strong": "“For an account role I want a fixed salary and a bonus tied to profit, not just volume. I base my range on published figures for my level and on my results: portfolio revenue and growth over two years. I'd ask how my predecessor's portfolio moved so I can judge the real target.”",
       "weak": "“I want what I got before, plus whatever you add on top.”"

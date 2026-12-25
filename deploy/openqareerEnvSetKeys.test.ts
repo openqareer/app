@@ -35,9 +35,11 @@ const KEYS: Readonly<Record<string, string>> = {
   OPENQAREER_ENGLISH_USERNAMES: '*',
   OPENQAREER_EXA_API_KEY: 'exa-abc',
   OPENQAREER_EXPIRED_PURGE: 'dry',
+  OPENQAREER_FOREIGN_SOURCES: 'count',
   OPENQAREER_GSC_SERVICE_ACCOUNT_B64: B64,
   OPENQAREER_HEAD_RECHECK: 'count',
   OPENQAREER_HIDE_NO_TEXT: 'count',
+  OPENQAREER_PAGE_CHECK_PER_TICK: '300',
   OPENQAREER_LINKEDIN_POOL_EXECUTOR_ACCOUNT_ID: 'account-1',
   OPENQAREER_LINKEDIN_POOL_EXECUTOR_ENABLED: 'true',
   OPENQAREER_LINKEDIN_POOL_EXECUTOR_MODE: 'manual',
@@ -47,6 +49,24 @@ const KEYS: Readonly<Record<string, string>> = {
   OPENQAREER_LINK_REVIEW_DAILY_USD: '0.5',
   OPENQAREER_MATCH_MODE: 'shadow',
   OPENQAREER_MATCH_ROW_MOVE: 'off',
+  OPENQAREER_SILENT_ARCHIVE: 'off',
+  OPENQAREER_SITE_PAGE_REMOVAL: 'off',
+  OPENQAREER_BOARD_NAMES: 'count',
+  OPENQAREER_BOARD_NAMES_LIMIT: '50',
+  OPENQAREER_PLATFORM_EURES: 'on',
+  OPENQAREER_PLATFORM_EURES_MAX: '4000',
+  OPENQAREER_PLATFORM_JOBBANKCA: 'on',
+  OPENQAREER_PLATFORM_JOBBANKCA_MAX: '4000',
+  OPENQAREER_PLATFORM_JOBSCH: 'on',
+  OPENQAREER_PLATFORM_JOBSCH_MAX: '2000',
+  OPENQAREER_PLATFORM_JOBTECH: 'on',
+  OPENQAREER_PLATFORM_JOBTECH_MAX: '4000',
+  OPENQAREER_PLATFORM_SHINE: 'on',
+  OPENQAREER_PLATFORM_SHINE_MAX: '2000',
+  OPENQAREER_PLATFORM_TRUDVSEM: 'on',
+  OPENQAREER_PLATFORM_TRUDVSEM_MAX: '4000',
+  OPENQAREER_PLATFORM_XING: 'on',
+  OPENQAREER_PLATFORM_XING_MAX: '2000',
   OPENQAREER_POOL_COMPACT: 'count',
   OPENQAREER_POOL_REPACK: 'count',
   OPENQAREER_POOL_REWRITE_UNCHANGED: 'on',
@@ -68,6 +88,9 @@ const KEYS: Readonly<Record<string, string>> = {
   OPENQAREER_TELEGRAM_BOT_TOKEN: '1:abc',
   OPENQAREER_TELEGRAM_OWNER_CHAT_ID: '42',
   OPENQAREER_TEXT_BULK: '25',
+  OPENQAREER_ABSENT_CONFIRM_PER_TURN: '1',
+  OPENQAREER_RESTORE_LIMIT: '200',
+  OPENQAREER_TEXT_CONFIRM_PER_TURN: '25',
   OPENQAREER_TEXT_FETCH_THREAD: 'on',
   OPENQAREER_TEXT_FILL: 'on',
   OPENQAREER_TEXT_FILL_PER_TICK: '4',
@@ -152,5 +175,21 @@ describe('openqareer-env-set: список разрешённых ключей',
   it('OPENQAREER_STALL_PROFILE выключается нулём', () => {
     const file = envFile();
     expect(run('OPENQAREER_STALL_PROFILE=0\n', file)).toContain('OPENQAREER_STALL_PROFILE set');
+  });
+});
+
+describe('openqareer-env-set: молчащие отклики в архив (B942)', () => {
+  it('принимает on и off', () => {
+    for (const value of ['on', 'off']) {
+      expect(run(`OPENQAREER_SILENT_ARCHIVE=${value}\n`, envFile())).toContain(
+        'OPENQAREER_SILENT_ARCHIVE set',
+      );
+    }
+  });
+
+  it.each(['ON', 'true', '1', 'count', 'yes', ''])('не принимает %j и файл не меняет', (value) => {
+    const file = envFile();
+    expect(() => run(`OPENQAREER_SILENT_ARCHIVE=${value}\n`, file)).toThrow(/unexpected shape/u);
+    expect(readFileSync(file, 'utf8')).toBe('OPENQAREER_AI_MODEL=gpt-5.6-luna\n');
   });
 });

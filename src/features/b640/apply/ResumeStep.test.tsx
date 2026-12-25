@@ -12,7 +12,12 @@ vi.mock('../kit', async (original) => ({
     <a href={to}>{children}</a>
   ),
 }));
-const api = vi.hoisted(() => ({ getResumeEdits: vi.fn(), decideResumeEdit: vi.fn() }));
+const api = vi.hoisted(() => ({
+  getResumeEdits: vi.fn(),
+  decideResumeEdit: vi.fn(),
+  saveResumeTemplate: vi.fn(),
+  templateSaved: vi.fn(),
+}));
 vi.mock('./model/resumeEditsApi', () => api);
 const preview = vi.hoisted(() => ({ loadLetterResumePreview: vi.fn() }));
 vi.mock('../../vacancies/vacancyLetterResumePreview', () => preview);
@@ -51,7 +56,7 @@ describe('o03: смена языка резюме (B785)', () => {
       title: 'Резюме под вакансию',
       text: '',
       document: sheet('Руководитель группы'),
-      versionId: 'v-ru',
+      choice: { versionId: 'v-ru' },
     });
     api.getResumeEdits.mockResolvedValue({ edits: [], lang: 'ru' });
     let finish: (value: unknown) => void = () => undefined;
@@ -64,6 +69,7 @@ describe('o03: смена языка резюме (B785)', () => {
         onConfirm={async () => undefined}
         dock={null}
         onDocument={() => undefined}
+        onShown={() => undefined}
       />,
     );
     await flush();
@@ -77,7 +83,7 @@ describe('o03: смена языка резюме (B785)', () => {
       title: 'Резюме под вакансию',
       text: '',
       document: sheet('Team Lead'),
-      versionId: 'v-en',
+      choice: { versionId: 'v-en' },
     });
     api.getResumeEdits.mockResolvedValue({ edits: [], lang: 'en' });
     await act(async () => finish({ edits: [], lang: 'en' }));
@@ -96,6 +102,7 @@ describe('o03: факты о местах работы ещё не провер�
       onConfirm={async () => undefined}
       dock={null}
       onDocument={() => undefined}
+      onShown={() => undefined}
     />
   );
 
@@ -125,5 +132,55 @@ describe('o03: факты о местах работы ещё не провер�
     act(() => void window.dispatchEvent(new Event(PROFILE_CHANGED)));
     await flush();
     expect(preview.loadLetterResumePreview).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('B975: шаблон отклика', () => {
+  const RESUME = { kind: 'master', versionId: null, documentId: 'd1', snapshotAt: '' } as const;
+  const open = async (template: string) => {
+    preview.loadLetterResumePreview.mockResolvedValue({
+      kind: 'master',
+      title: 'Резюме',
+      text: '',
+      document: sheet('Руководитель группы'),
+      choice: { digest: 'x' },
+    });
+    api.getResumeEdits.mockResolvedValue({ edits: [], lang: null, template });
+    view = mount(
+      <ResumeStep
+        vacancyId="v"
+        approved={RESUME}
+        confirmed
+        onConfirm={async () => undefined}
+        dock={null}
+        onDocument={() => undefined}
+        onShown={() => undefined}
+      />,
+    );
+    await flush();
+  };
+  const select = () => view!.container.querySelector('select')!;
+  const choose = async (value: string) => {
+    act(() => {
+      select().value = value;
+      select().dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await flush();
+  };
+
+  it('открывается сохранённым и сохраняет новый выбор', async () => {
+    api.saveResumeTemplate.mockResolvedValue(undefined);
+    await open('compact');
+    expect(select().value).toBe('compact');
+    await choose('modern');
+    expect(api.saveResumeTemplate).toHaveBeenCalledWith('v', 'modern');
+    expect(select().value).toBe('modern');
+  });
+
+  it('не сохранился — на экране снова прежний', async () => {
+    api.saveResumeTemplate.mockRejectedValue(new Error('сеть'));
+    await open('compact');
+    await choose('modern');
+    expect(select().value).toBe('compact');
   });
 });

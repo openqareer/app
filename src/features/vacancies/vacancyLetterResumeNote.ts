@@ -72,7 +72,7 @@ function approvedRow(
     // Текст макета 5 (mock-inv-5-390.md:78).
     return {
       title: titleFor('targeted'),
-      note: day ? 'Снимок от ' + day + ', мастер-резюме не менялось' : undefined,
+      note: day ? 'Снимок от ' + day : undefined,
     };
   }
   return {

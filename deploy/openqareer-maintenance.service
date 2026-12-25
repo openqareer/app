@@ -31,6 +31,9 @@ UMask=0027
 # диск 20-46 с вместо 3 с. Кучу отдельно держит --max-old-space-size.
 MemoryMax=5G
 MemorySwapMax=0
+# B901: у сайта и обслуживания oom_score почти равны (804 и 838, прод 24.12). При нехватке памяти
+# на сервере ядро снимает обслуживание: оно поднимется само, а сайт не прервётся.
+OOMScoreAdjust=300
 Nice=10
 IOSchedulingClass=best-effort
 IOSchedulingPriority=7

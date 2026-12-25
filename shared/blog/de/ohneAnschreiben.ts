@@ -11,7 +11,7 @@ export const DE_OHNE_ANSCHREIBEN: LocalizedGuide = {
   h1: 'Bewerbung ohne Anschreiben: wann das reicht',
   crumb: 'Ohne Anschreiben',
   eyebrow: 'Bewerbung',
-  lead: 'Das Anschreiben kostet oft mehr Zeit als alles andere an der Bewerbung. Manchmal liest es niemand, und manchmal entscheidet es. Woran Sie den Unterschied erkennen, steht fast immer in der Anzeige.',
+  lead: 'Das Anschreiben kostet oft mehr Zeit als alles andere an der Bewerbung. Manchmal liest es niemand, und manchmal entscheidet es. Ob es bei Ihrer Bewerbung zählt, verrät meist die Anzeige.',
   short: {
     text: 'Lassen Sie das Anschreiben weg, wenn die Anzeige es ausdrücklich für unnötig erklärt oder das Formular kein Feld dafür hat. Verlangt die Anzeige ein Anschreiben oder „vollständige Unterlagen“, gehört es dazu. Ist es freiwillig, lohnt es sich vor allem, wenn Ihr Lebenslauf Fragen offenlässt, etwa beim Quereinstieg, nach einer Pause oder bei einem Umzug. Sonst genügt ein Kurzprofil oben im Lebenslauf.',
     table: {
@@ -27,7 +27,7 @@ export const DE_OHNE_ANSCHREIBEN: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Lebenslauf für eine Stelle anpassen',
     href: '/signup',
@@ -41,7 +41,7 @@ export const DE_OHNE_ANSCHREIBEN: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'In einer Umfrage der Jobbörse Stepstone unter 700 Recruitern gaben 55 Prozent an, dass ihr Unternehmen ein Anschreiben verlangt. 34 Prozent halten es für entscheidend. Es ist also weiterhin verbreitet, den Ausschlag gibt es bei etwa einem Drittel.',
+          text: 'In einer Umfrage der Jobbörse Stepstone unter 700 Recruitern gaben 55 Prozent an, dass ihr Unternehmen ein Anschreiben verlangt. 34 Prozent halten es für entscheidend. Es ist also weiterhin verbreitet, für entscheidend hält es aber nur etwa ein Drittel.',
           sourceIds: ['step'],
         },
         {
@@ -122,7 +122,7 @@ export const DE_OHNE_ANSCHREIBEN: LocalizedGuide = {
           kind: 'example',
           title: 'E-Mail ohne Anschreiben im Anhang',
           text: 'Betreff: Bewerbung als Lohnbuchhalterin, Kennziffer 2214\n\nGuten Tag Frau Seidel,\n\nim Anhang finden Sie meinen Lebenslauf und mein letztes Arbeitszeugnis. Ich rechne seit neun Jahren Löhne ab, seit 2021 mit DATEV für einen Betrieb mit 420 Beschäftigten.\n\nIch kann ab dem 1. März 2027 anfangen und bin nachmittags unter 0151 23456789 erreichbar.\n\nFreundliche Grüße\nMiriam Kühn',
-          why: 'Drei Angaben, die sonst jemand erfragen müsste: Erfahrung, Termin, Erreichbarkeit. Das Schreiben ersetzt kein verlangtes Anschreiben.',
+          why: 'Drei Angaben, die sonst jemand erfragen müsste: Erfahrung, Termin, Erreichbarkeit. Diese E-Mail ersetzt kein verlangtes Anschreiben.',
         },
         {
           kind: 'paragraph',

@@ -1,8 +1,15 @@
+import type { ResumeVersionSummary } from '../../../../server/domain/resumeVersions';
 import { dayMonth } from '../../../../shared/i18n/dates';
 import { t } from '../../../../shared/i18n/t';
 import { formatGeography, formatSalaryFloor } from '../../career-map/careerConditionsStorage';
 import type { SearchConditionsDraft } from '../../career-map/careerScreenTypes';
 import { roleLabel } from '../career/roleLabel';
+import { buildNodePath } from '../routes';
+
+/** Строка «Под вакансии» открывает свою вакансию; у прежних версий её нет, и открываются «Отклики». */
+export function versionPath({ vacancyId }: Pick<ResumeVersionSummary, 'vacancyId'>): string {
+  return vacancyId ? buildNodePath('v04', { vacancyId }) : buildNodePath('o01');
+}
 
 export interface TermsRow {
   readonly label: string;
@@ -23,7 +30,8 @@ export function termsRows(
   roles: readonly string[],
   conditions: SearchConditionsDraft,
 ): readonly TermsRow[] {
-  const salary = formatSalaryFloor(conditions.salaryFrom.amountRubles);
+  const { amountRubles, currency } = conditions.salaryFrom;
+  const salary = formatSalaryFloor(amountRubles, currency);
   const rows: readonly (readonly [string, string | null])[] = [
     [
       t('Роль'),

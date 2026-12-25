@@ -62,7 +62,7 @@
       "kind": "professional",
       "question": "How do you look after candidate experience?",
       "checks": "Whether you understand hiring is also employer reputation.",
-      "strong": "“I reply to everyone who reached interview within two days, explain the stages in advance and give reasons with rejections. Once a quarter I run a short candidate survey.”",
+      "strong": "“Everyone who was interviewed hears back within two days. I explain the stages in advance and give reasons when I reject someone. Once a quarter I run a short candidate survey.”",
       "topic": "employer branding"
     },
     {
@@ -70,7 +70,7 @@
       "kind": "motivation",
       "question": "Why do you want to work here?",
       "checks": "Whether you understand whom the company hires and why.",
-      "strong": "“You're opening a new line and will be hiring engineers in several countries. I've done high-volume technical hiring and international recruitment, which is your problem for the year.”"
+      "strong": "“You're opening a new line and will be hiring engineers in several countries. I've done high-volume technical hiring and international recruitment, which is your challenge for the year.”"
     },
     {
       "id": "salary",
@@ -100,7 +100,7 @@
       "kind": "professional",
       "question": "What rules do you follow when handling candidates' personal data?",
       "checks": "Whether you know your data protection obligations.",
-      "strong": "“I use an application for the role it was sent for, and get separate consent to keep someone in a talent pool where that's required. Data stays in the ATS, with access limited to people involved in hiring, and I delete it according to our retention policy or on request. I don't forward resumes in messaging apps.”",
+      "strong": "“I use an application only for the role it was sent for, and get separate consent to keep someone in a talent pool where that's required. Data stays in the ATS, with access limited to people involved in hiring, I delete it when our retention period ends, and I act on deletion requests as the law requires. I don't forward resumes in messaging apps.”",
       "topic": "personal data"
     },
     {
@@ -108,7 +108,7 @@
       "kind": "professional",
       "question": "What do you do after a new hire starts?",
       "checks": "Whether you own the hiring outcome, not just the filled role.",
-      "strong": "“I meet the new hire and manager after one month and three to spot attrition risk early. Probation attrition on my roles is under 5%.”",
+      "strong": "“I meet the new hire and manager after one and three months to spot attrition risk early. Probation attrition on my roles is under 5%.”",
       "topic": "onboarding"
     },
     {
@@ -116,7 +116,7 @@
       "kind": "professional",
       "question": "How do you tell candidates about the company?",
       "checks": "Whether you can sell a role honestly.",
-      "strong": "“With the manager I pick three strengths of the role, and I'm honest about the challenges. The job ad covers the work and outcomes, not a list of requirements. Since then, fewer candidates drop out at the final stage.”"
+      "strong": "“With the manager I pick three strengths of the role, and I'm honest about the challenges. The job ad covers the work and outcomes, not a list of requirements. Since we made that change, fewer candidates drop out at the final stage.”"
     },
     {
       "id": "analytics",
@@ -130,7 +130,7 @@
       "kind": "experience",
       "question": "Tell me about a high-volume hiring campaign you ran",
       "checks": "Whether you can scale a process without losing quality.",
-      "strong": "“We hired 60 agents in two months for a new center opening: group interviews, a screening script, a chatbot for scheduling. We hit target, and 85% of hires were still there after three months.”"
+      "strong": "“We hired 60 agents in two months for a new center opening: group interviews, a screening script, a chatbot for scheduling. We hit the target, and 85% of hires were still there after three months.”"
     },
     {
       "id": "why-leave",
@@ -164,7 +164,7 @@
     {
       "question": "“Tell me about your results”",
       "options": [
-        "48 roles filled in a year, average 31 days, 4% probation attrition",
+        "48 roles filled in a year, average time to fill 31 days, 4% probation attrition",
         "I work very hard",
         "Candidates love me"
       ],

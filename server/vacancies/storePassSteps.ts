@@ -41,7 +41,6 @@ export function isStorePassStep(value: unknown): value is StorePassStep {
 interface StepInput {
   readonly pool: VacancyPoolStore;
   readonly knownSourceIds: readonly string[];
-  readonly oldestPublishedAt: string;
   readonly shouldStop: () => boolean;
   readonly pruneClustersSync: () => void;
   readonly options: StorePassOptions;
@@ -62,14 +61,12 @@ function readWindow(input: StepInput, cursor: number) {
 
 async function prunePool(input: StepInput, control: PruneControl): Promise<void> {
   const { pool } = input;
-  if (pool.pruneAsync)
-    await pool.pruneAsync(input.knownSourceIds, input.oldestPublishedAt, control);
-  else pool.prune(input.knownSourceIds, input.oldestPublishedAt);
+  if (pool.pruneAsync) await pool.pruneAsync(input.knownSourceIds, control);
+  else pool.prune(input.knownSourceIds);
 }
 
 async function pruneClusters(input: StepInput, control: PruneControl): Promise<void> {
-  if (input.pool.pruneClustersBeforeAsync)
-    await input.pool.pruneClustersBeforeAsync(input.oldestPublishedAt, control);
+  if (input.pool.pruneClusterKeysAsync) await input.pool.pruneClusterKeysAsync(control);
   else input.pruneClustersSync();
 }
 

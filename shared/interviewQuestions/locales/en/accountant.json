@@ -16,7 +16,7 @@
       "kind": "professional",
       "question": "How do you prepare for a tax audit?",
       "checks": "Whether you know which records will be requested and keep the books audit-ready in advance.",
-      "strong": "“Once a quarter I reconcile tax liabilities with what's been filed and paid and review purchases for high-risk vendors. When a request comes in, I assemble the documents against the list, check approvals and details and submit on time. Our last audit ended with no additional assessments.”",
+      "strong": "“Once a quarter I reconcile tax liabilities with what's been filed and paid and review purchases from high-risk vendors. When a request comes in, I assemble the documents against the list, check approvals and details and submit on time. Our last audit ended with no additional assessments.”",
       "topic": "tax and tax audits"
     },
     {
@@ -40,7 +40,7 @@
       "kind": "experience",
       "question": "Tell me about the most serious accounting error you found or made",
       "checks": "Whether you admit mistakes and what you change afterwards.",
-      "strong": "“We found that one class of fixed assets had been depreciated over the wrong useful life for six months. We recalculated, booked the correction and amended the tax filing. After that we introduced a monthly reconciliation of the asset register to the depreciation account.”"
+      "strong": "“We found that one class of fixed assets had been depreciated over the wrong useful life for six months. We recalculated, booked the correction and amended the tax filing. After that we introduced a monthly reconciliation of the asset register to the accumulated depreciation account.”"
     },
     {
       "id": "primary-docs",
@@ -55,7 +55,7 @@
       "kind": "experience",
       "question": "How do you organize your work when reporting deadlines collide?",
       "checks": "Whether you can plan and flag risks early.",
-      "strong": "“I keep a quarterly reporting calendar and start with the filings that carry the heaviest penalties. I hand routine work to a colleague ahead of time and review it. If we won't make it, I tell the chief accountant a week in advance and suggest which internal deliverables could move.”"
+      "strong": "“I keep a quarterly reporting calendar and start with the filings that carry the heaviest penalties. I hand routine work to a colleague ahead of time and review it. If we won't make it, I tell the controller a week in advance and suggest which internal deliverables could move.”"
     },
     {
       "id": "ifrs",
@@ -84,7 +84,7 @@
       "kind": "professional",
       "question": "How do you work with banks and treasury?",
       "checks": "Whether you understand payment schedules and cash control, not just journal entries.",
-      "strong": "“I maintain a payment calendar two weeks ahead, reconcile bank statements daily, and payment limits are agreed with the CFO. I prepare bank compliance documents and foreign-currency paperwork before they're due.”",
+      "strong": "“I maintain a payment calendar two weeks ahead, reconcile bank statements daily, and agree payment limits with the CFO. I prepare bank compliance documents and foreign-currency paperwork before they're due.”",
       "topic": "banking and payments"
     },
     {
@@ -100,7 +100,7 @@
       "kind": "professional",
       "question": "How do you work with external auditors?",
       "checks": "Whether you can prepare supporting material and defend an accounting position.",
-      "strong": "“I prepare the request list in advance: account breakdowns, reconciliations, accounting policies. I discuss judgmental items with the chief accountant before the meeting, so we arrive with documents rather than opinions.”",
+      "strong": "“I prepare the request list in advance: account breakdowns, reconciliations, accounting policies. I discuss judgmental items with the controller before the meeting, so we arrive with documents rather than opinions.”",
       "topic": "audit"
     },
     {
@@ -137,7 +137,7 @@
       "kind": "motivation",
       "question": "Where do you see yourself in three years?",
       "checks": "Whether your plan matches what the company can offer.",
-      "strong": "“I want to own IFRS reporting and grow into a deputy chief accountant role. You report under IFRS and your group is expanding, which is exactly the experience I'm missing.”"
+      "strong": "“I want to own IFRS reporting and grow into an assistant controller role. You report under IFRS and your group is expanding, which is exactly the experience I'm missing.”"
     }
   ],
   "quiz": [
@@ -174,7 +174,7 @@
     {
       "question": "“How do you organize the month-end close?”",
       "options": [
-        "I do whatever the chief accountant says",
+        "I do whatever the controller says",
         "To a timetable: documents by the 3rd, reconciliations by the 4th, then closing entries and a trial balance review. The close went from 10 days to 6",
         "I close once all the documents have arrived"
       ],

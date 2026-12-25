@@ -49,6 +49,8 @@ export interface ChatRequestTask {
   readonly chatId: string;
   /** Пусто для «открыть». */
   readonly text: string;
+  /** B947: ответ по поручению: перед отправкой чат перечитывают и спрашивают сервер ещё раз. */
+  readonly auto?: boolean;
 }
 
 /** Расхождение часов площадки и сервера. */
@@ -78,6 +80,14 @@ export interface ApplicationChatView {
   readonly reply: { readonly text: string; readonly state: ChatRequestState } | null;
   /** Просьба открыть непрочитанное. */
   readonly opening: ChatRequestState | null;
+  /** B947: что отправлено по поручению: вопрос, ответ, время. */
+  readonly autoReplies?: readonly SentAutoReply[];
+}
+
+export interface SentAutoReply {
+  readonly question: string;
+  readonly answer: string;
+  readonly sentAt: string;
 }
 
 /** Строка «Откликов»: новое сообщение и то, что уже прочитано приложением. */

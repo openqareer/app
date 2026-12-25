@@ -1,4 +1,5 @@
 import { namedEmployer } from '../../../shared/employerName';
+import { applicationsCompanyWrote } from '../../candidate/sqliteApplicationChatRepository';
 import { isStarred, markOfEvents } from '../applicationStar';
 import { interviewDayIsOver, stageShowsInterview } from '../../../shared/interviewDate';
 import type { DatabaseSync } from 'node:sqlite';
@@ -77,8 +78,8 @@ export class ApplicationTrackerController {
   private readonly sentPostings: SentPostingIndex;
 
   constructor(
-    database: DatabaseSync,
-    sealedText: SealedText,
+    private readonly database: DatabaseSync,
+    private readonly sealedText: SealedText,
     private readonly legacyApplications: SqliteVacancyApplicationRepository,
     private readonly workspaces: SqliteWorkspaceRepository,
     private readonly documents: SqliteDocumentRepository,
@@ -131,9 +132,18 @@ export class ApplicationTrackerController {
     this.applications.migrateLegacyApplied(candidateId, legacyApplied);
     const applications = this.applications.list(candidateId);
     const sentByCluster = new Map(sent.map((item) => [item.clusterId, item]));
-    return applications.map((application) =>
+    const views = applications.map((application) =>
       this.toView(application, options, sentByCluster.get(application.clusterId ?? '') ?? null),
     );
+    return this.withCompanyWord(candidateId, views);
+  }
+
+  /** B942: переписку проверяют только у отклика, который иначе считался бы молчащим. */
+  private withCompanyWord(candidateId: string, views: ApplicationView[]): ApplicationView[] {
+    const quiet = views.filter((v) => v.stage === 'applied' && v.followUp?.urgency === 'stale');
+    const ids = new Set(quiet.map((view) => view.id));
+    const wrote = applicationsCompanyWrote(this.database, this.sealedText, candidateId, ids);
+    return views.map((view) => (wrote.has(view.id) ? { ...view, companyWrote: true } : view));
   }
 
   /** B801: id отправленного отклика на эту же вакансию; весь список не читается. */
@@ -167,6 +177,10 @@ export class ApplicationTrackerController {
   ): ApplicationView {
     const application = this.applications.patch(candidateId, applicationId, input);
     return this.toView(application, { archiveStaleDays });
+  }
+
+  delete(candidateId: string, applicationId: string): void {
+    this.applications.delete(candidateId, applicationId);
   }
 
   restoreFromArchive(

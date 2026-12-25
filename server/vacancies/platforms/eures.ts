@@ -162,13 +162,17 @@ async function withRetry(client: FeedClient, request: () => Promise<unknown>): P
     try {
       return await request();
     } catch (error) {
-      if (attempt >= SEARCH_ATTEMPTS) throw error;
+      if (isCancelled(error) || attempt >= SEARCH_ATTEMPTS) throw error;
       await client.pause(RETRY_PAUSE_MS * attempt);
     }
   }
 }
 
 export const euresPlan: PlatformPlan<EuresPartition, unknown> = {
+  // Выдача меняется на ходу и читается не вся: снимает только карточка с 404, дважды подряд.
+  dropsByWalk: false,
+  // Потолок делится между странами: иначе весь достаётся первой по списку.
+  newestPerRoot: true,
   roots: () => COUNTRIES.map((country) => ({ country })).reverse(),
   maxPerPartition: PAGE * MAX_PAGES,
   split: (partition) =>

@@ -13,7 +13,7 @@ export const DE_AUFHEBUNGSVERTRAG: LocalizedGuide = {
   eyebrow: 'Jobverlust',
   lead: 'Die Personalabteilung schiebt Ihnen ein Papier über den Tisch und hätte gern noch heute eine Unterschrift. Die wichtigste Antwort lautet: „Ich nehme es mit.“',
   short: {
-    text: 'Haben Sie schon einen neuen Job, ist ein Aufhebungsvertrag oft praktisch: Sie kommen früher heraus und regeln Zeugnis und Resturlaub gleich mit. Haben Sie noch keinen, ist er riskant. Sie verzichten auf den Kündigungsschutz, und beim Arbeitslosengeld droht eine Sperrzeit von zwölf Wochen. Unterschreiben Sie nichts am selben Tag und lassen Sie den Entwurf prüfen. Dieser Text ersetzt keine Rechtsberatung.',
+    text: 'Haben Sie schon einen neuen Job, ist ein Aufhebungsvertrag oft praktisch: Sie kommen früher heraus und regeln Zeugnis und Resturlaub gleich mit. Haben Sie noch keinen, ist er riskant. Sie verzichten auf den Kündigungsschutz, und beim Arbeitslosengeld droht eine Sperrzeit von in der Regel zwölf Wochen. Unterschreiben Sie nichts am selben Tag und lassen Sie den Entwurf prüfen. Dieser Text ersetzt keine Rechtsberatung.',
     table: {
       caption: 'Aufhebungsvertrag und Kündigung im Vergleich',
       head: ['Punkt', 'Aufhebungsvertrag', 'Kündigung durch den Arbeitgeber'],
@@ -32,7 +32,7 @@ export const DE_AUFHEBUNGSVERTRAG: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Vor der Unterschrift den Markt prüfen',
     href: '/signup',
@@ -46,7 +46,7 @@ export const DE_AUFHEBUNGSVERTRAG: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Wer sein Arbeitsverhältnis selbst löst und dadurch arbeitslos wird, bekommt ohne wichtigen Grund eine Sperrzeit. Eine Unterschrift unter dem Aufhebungsvertrag zählt dazu. Die Regel sind zwölf Wochen.',
+          text: 'Wer sein Arbeitsverhältnis selbst löst und dadurch arbeitslos wird, bekommt ohne wichtigen Grund eine Sperrzeit. Eine Unterschrift unter dem Aufhebungsvertrag zählt dazu. Die Regel sind zwölf Wochen. Auf sechs oder drei Wochen verkürzt sich die Sperrzeit, wenn das Arbeitsverhältnis ohnehin bald geendet hätte; sechs Wochen gelten auch in Fällen besonderer Härte.',
           sourceIds: ['p159'],
         },
         {
@@ -67,7 +67,7 @@ export const DE_AUFHEBUNGSVERTRAG: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Ist die Abfindung höher, prüft die Agentur zusätzlich, ob die drohende Kündigung rechtmäßig gewesen wäre. Lassen Sie sich vor der Unterschrift von Ihrer Agentur beraten und notieren Sie Datum und Namen.',
+          text: 'Ist die Abfindung höher oder gibt es keine, müssen Sie zusätzlich darlegen, dass der Vertrag Sie vor Nachteilen einer Kündigung bewahrt, und die drohende Kündigung muss rechtmäßig gewesen sein. Lassen Sie sich vor der Unterschrift von Ihrer Agentur beraten und notieren Sie Datum und Namen.',
           sourceIds: ['fw'],
         },
       ],

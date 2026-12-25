@@ -387,6 +387,8 @@ export interface MemoryChange {
 }
 
 export interface ResumeEvidenceImport {
+  /** B958: документ дополняет профиль: факты его прежнего сохранения стоят в записях и остаются. */
+  readonly keepsEarlierFacts?: boolean;
   /** Shown in the conversation so the candidate sees where the facts came from. */
   readonly sourceLabel: string;
   /**
@@ -461,6 +463,8 @@ export interface ResumeImportCommit {
    * (проверка и запись в одной транзакции). Подтверждённое человеком уточнение не меняет.
    */
   readonly refinement?: { readonly profileStamp: string };
+  /** Резюме кандидат заполнил сам в конструкторе: прежние его правки оно и меняет. */
+  readonly writtenByCandidate?: boolean;
 }
 
 export interface CommittedResumeImport {
@@ -712,6 +716,7 @@ export interface CandidateStore extends ConsultantHistoryMethods, NativeSourceCo
   listApplications(candidateId: string, options?: ReadApplicationOptions): ApplicationView[];
 
   getApplication(candidateId: string, applicationId: string): ApplicationView | null;
+  deleteApplication(candidateId: string, applicationId: string): void;
 
   findSentApplication(candidateId: string, lookup: import('../domain/sentApplication').SentLookup): string | null;
 

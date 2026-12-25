@@ -71,3 +71,27 @@ describe('B803: период суммы вакансии', () => {
     expect(formatStatedCompensation({ from: 800_000, currency: 'KZT' })).toBe('от 800 тыс. KZT');
   });
 });
+
+describe('небольшие суммы в валюте не схлопываются до «€2–2 тыс.» (приёмка B880)', () => {
+  it('до 20 000 — одна цифра после запятой', () => {
+    expect(formatCompensationCompact({ from: 1900, to: 2400, currency: 'EUR' })).toBe(
+      '€1,9–2,4 тыс.',
+    );
+    expect(formatCompensationCompact({ from: 970, to: 1290, currency: 'EUR' })).toBe(
+      '€1–1,3 тыс.',
+    );
+  });
+
+  it('концы, равные после округления, — одно число', () => {
+    expect(formatCompensationCompact({ from: 2960, to: 3040, currency: 'USD' })).toBe('$3 тыс.');
+  });
+
+  it('рубли и крупные суммы — как прежде', () => {
+    expect(formatCompensationCompact({ from: 9500, to: 12400, currency: 'RUR' })).toBe(
+      '10–12 тыс. ₽',
+    );
+    expect(formatCompensationCompact({ from: 20400, to: 25600, currency: 'EUR' })).toBe(
+      '€20–26 тыс.',
+    );
+  });
+});

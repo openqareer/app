@@ -1,8 +1,10 @@
 import { createHash } from 'node:crypto';
 import type { RouteDeps } from '../routes/deps';
+import type { BuildCounts } from './candidateBuildGate';
 import type { deriveCandidateTargetLevel } from './candidateLevel';
 import {
   MatchedPoolSnapshots,
+  type MatchedKeyParts,
   type MatchedPoolReadOptions,
   type MatchedSnapshotMiss,
   type MatchedSnapshotStore,
@@ -62,6 +64,31 @@ export function matchedSnapshotKey(
   const base = `${matchProfileKey(confirmedSkills, targetRoles)}:${targetLevel ?? ''}`;
   const placed = geography ? `${base}:${matchGeographyKey(geography)}` : base;
   return gradeRange ? `${placed}:g${gradeRange.min}-${gradeRange.max}` : placed;
+}
+
+const shortHash = (text: string): string =>
+  createHash('sha256').update(text).digest('hex').slice(0, 8);
+
+/**
+ * B940 (prod 23.12 12:10Z): every reader missed at once and the journal did not say which part of
+ * the key had changed. Facts, roles and places go hashed: their text is the candidate's own.
+ */
+function keyPartsOf(
+  confirmedSkills: readonly string[],
+  targetRoles: readonly string[],
+  targetLevel: ReturnType<typeof deriveCandidateTargetLevel>,
+  geography: MatchGeography | undefined,
+  gradeRange: GradeRange | null,
+): MatchedKeyParts {
+  return {
+    facts: shortHash([...confirmedSkills].sort().join('\u0000')),
+    factCount: confirmedSkills.length,
+    roles: shortHash([...targetRoles].sort().join('\u0000')),
+    roleCount: targetRoles.length,
+    level: targetLevel ?? null,
+    geography: geography ? shortHash(matchGeographyKey(geography)) : null,
+    grade: gradeRange ? `${gradeRange.min}-${gradeRange.max}` : null,
+  };
 }
 
 type RecentTitlesReader = (candidateId: string) => readonly string[];
@@ -226,6 +253,14 @@ export function preloadMatchedSnapshots(
   return snapshotsOf(engine).preload(candidateIds);
 }
 
+/** B940: how many snapshots of this candidate are being built and wait, for the timing log. */
+export function matchedBuildCounts(
+  engine: RouteDeps['multiSourceEngine'],
+  candidateId: string,
+): BuildCounts {
+  return snapshotsOf(engine).buildCounts(candidateId);
+}
+
 /** B770: a reader with no snapshot for its profile, for the journal. */
 export function setMatchedSnapshotMissLog(
   engine: RouteDeps['multiSourceEngine'],
@@ -252,6 +287,7 @@ export function readMatchedSnapshot(
   options: MatchedPoolReadOptions = {},
 ): Promise<MatchedVacancyItem[]> {
   const gradeRange = gradeRangeOf(engine, candidateId, targetRoles);
+  const keyParts = keyPartsOf(confirmedSkills, targetRoles, targetLevel, geography, gradeRange);
   return snapshotsOf(engine).readAsync(
     candidateId,
     matchedSnapshotKey(confirmedSkills, targetRoles, targetLevel, geography, gradeRange),
@@ -270,9 +306,10 @@ export function readMatchedSnapshot(
     targetRoles.length > 0
       ? {
           ...options,
+          keyParts,
           scope: matchedSnapshotKey([], targetRoles, targetLevel, geography, gradeRange),
         }
-      : options,
+      : { ...options, keyParts },
   );
 }
 

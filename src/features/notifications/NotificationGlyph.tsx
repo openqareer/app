@@ -4,6 +4,7 @@ import {
   Briefcase,
   CalendarDots,
   CheckCircle,
+  CreditCard,
   EnvelopeSimple,
   EnvelopeSimpleOpen,
   Fingerprint,
@@ -27,6 +28,7 @@ const ICONS: Record<NotificationEventKind, ElementType> = {
   delivery_error: WarningCircle,
   post_reminder: LinkedinLogo,
   interview_debrief: CalendarDots,
+  subscription_activated: CreditCard,
 };
 
 export function NotificationGlyph({ kind }: { readonly kind: NotificationEventKind }) {

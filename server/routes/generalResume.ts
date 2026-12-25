@@ -1,0 +1,79 @@
+import { createHash } from 'node:crypto';
+import { z } from 'zod';
+import { wasSent } from '../../shared/applicationSent';
+import { isResumeDocument, type ResumeVersionContent } from '../domain/resumeVersions';
+import type { ResumeDocument } from '../domain/resumeStudioTypes';
+import { withoutResidence } from '../domain/letterResidence';
+import type { RouteDeps } from './deps';
+import { canonicalJson } from './resumeMaster';
+
+/** Общее резюме, одобренное с письмом (Free): уходит его снимок, а не то, что в профиле сейчас. */
+export interface GeneralResumeSnapshot {
+  readonly document: ResumeDocument;
+  readonly digest: string;
+}
+
+const snapshotSchema = z.object({
+  kind: z.literal('master'),
+  vacancyId: z.string(),
+  applicationId: z.string(),
+  snapshot: z.object({ document: z.custom<ResumeDocument>(isResumeDocument) }),
+});
+
+type StoredGeneral = z.infer<typeof snapshotSchema>;
+
+/** Служебные отметки резюме: после повторного импорта они другие, а текст тот же. */
+const SERVICE_KEYS = new Set(['id', 'entryId', 'memoryId', 'sourceMessageIds', 'reviewFlags', 'unknowns']);
+
+const printed = (document: ResumeDocument): unknown =>
+  JSON.parse(JSON.stringify(document, (key, value: unknown) => (SERVICE_KEYS.has(key) ? undefined : value)));
+
+export function withDigest(document: ResumeDocument): GeneralResumeSnapshot {
+  return { document, digest: createHash('sha256').update(canonicalJson(printed(document))).digest('hex') };
+}
+
+/**
+ * B946, решение владельца 24.12: резюме под вакансию не говорит, где кандидат живёт, и при вакансии в том же
+ * городе. В «О себе» нет слов о месте жительства, переезде и формате работы, и в переводе тоже.
+ */
+export function documentForVacancy(document: ResumeDocument): ResumeDocument {
+  const { contact, about } = document;
+  const ownAbout = about ? withoutResidence(about) : about;
+  if (contact.location === null && ownAbout === about) return document;
+  return { ...document, contact: { ...contact, location: null }, ...(about ? { about: ownAbout || null } : {}) };
+}
+
+/** Правка версии под вакансию: вакансия остаётся, а город проживания из профиля в неё не возвращается (B952). */
+export function withoutProfileResidence(
+  content: ResumeVersionContent,
+  { vacancyId, vacancyCompany }: Pick<ResumeVersionContent, 'vacancyId' | 'vacancyCompany'>,
+): ResumeVersionContent {
+  if (!vacancyId) return content;
+  const document = documentForVacancy(content.snapshot.document);
+  return { ...content, vacancyId, vacancyCompany, snapshot: { ...content.snapshot, document } };
+}
+
+/** Снимок общего резюме; удалён или не читается — `null`: текущее резюме его не заменяет. */
+export function readGeneralSnapshot(deps: RouteDeps, candidateId: string, documentId: string): StoredGeneral | null {
+  const stored = deps.candidateStore.getDocument(candidateId, documentId);
+  if (!stored) return null;
+  try {
+    const parsed = snapshotSchema.safeParse(JSON.parse(Buffer.from(stored.contentBase64, 'base64').toString('utf8')));
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Снимок, как он уйдёт: до отправки город проживания убирается и из прежних снимков (B641);
+ * ушедший остаётся таким, каким его сохранили.
+ */
+export function approvedDocument(deps: RouteDeps, candidateId: string, documentId: string) {
+  const stored = readGeneralSnapshot(deps, candidateId, documentId);
+  if (!stored) return null;
+  const { document } = stored.snapshot;
+  const application = deps.candidateStore.getApplication(candidateId, stored.applicationId);
+  if (application && wasSent(application)) return { document, sent: true };
+  return { document: documentForVacancy(document), sent: false };
+}

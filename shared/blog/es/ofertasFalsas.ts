@@ -11,7 +11,7 @@ export const ES_OFERTAS_FALSAS: LocalizedGuide = {
   h1: 'Ofertas de empleo falsas: cómo comprobarlas antes de responder',
   crumb: 'Ofertas falsas',
   eyebrow: 'Seguridad',
-  lead: 'Las estafas de empleo copian logotipos reales y escriben sin faltas. Lo que las delata es lo que piden y en qué momento lo piden.',
+  lead: 'Las ofertas de empleo falsas copian logotipos reales y escriben sin faltas. Lo que las delata es lo que piden y en qué momento lo piden.',
   short: {
     text: 'No pagues nada por conseguir un trabajo y no mandes el DNI ni la cuenta bancaria antes de tener un contrato que puedas leer. Busca la vacante en la web oficial de la empresa y llama a un teléfono que hayas encontrado tú, no al que viene en el mensaje. Si dudas, el 017 de INCIBE atiende gratis en toda España.',
     table: {
@@ -42,11 +42,11 @@ export const ES_OFERTAS_FALSAS: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Buscar ofertas que encajen con tu experiencia',
     href: '/signup',
-    note: 'Cada vacante muestra la empresa y la fuente. Eso ayuda a comprobarla, pero no es una garantía.',
+    note: 'Cada vacante muestra la empresa y la fuente. Así te resulta más fácil comprobarla.',
     signedIn: true,
   },
   sections: [

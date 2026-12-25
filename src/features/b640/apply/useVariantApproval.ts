@@ -298,6 +298,8 @@ export function useVariantApproval(
   letter: LetterScreenState,
   variants: LetterVariantsState,
   approvalHold: ApprovalHold,
+  /** Версия резюме, которую кандидат видит рядом с письмом. */
+  seenVersion?: { readonly current: string | null },
 ): LetterScreenState {
   const { stored, draft, hold } = approvalHold;
   const save = useLetterDraftSave(vacancyId, draft !== null);
@@ -305,7 +307,12 @@ export function useVariantApproval(
   const applied = useRestoredText(approvalHold, letter, variants);
   const restored = stored && applied === stored ? stored : null;
   const keepsText = useKeepsText(applied, approvalHold, letter, variants.restore, discard);
-  const approval = useLetterApproval(approvalInput(vacancyId, letter, variants, restored));
+  const edited = useEditedDraft(letter, variants, save);
+  const approval = useLetterApproval({
+    ...approvalInput(vacancyId, letter, variants, restored),
+    onTextCleaned: edited.setText,
+    shownVersionId: () => seenVersion?.current ?? null,
+  });
   const { saved } = approval;
   const shown = useShownFreshness(vacancyId, saved?.documentId, restored);
   // Правка с опровергнутым числом ждёт пересборки так же, как одобренное письмо.
@@ -313,17 +320,15 @@ export function useVariantApproval(
   const { reopen, revert } = useReopen(approvalHold, letter, variants, approval, discard);
   const canRevert =
     useRevertable(stored, saved?.documentId) && !saved && !stale && !hold && applied !== null;
-  const { previous, snapshot } = useShownSnapshot(
-    { vacancyId, savedId: stale ? undefined : saved?.documentId, letter, variants, keep: approval.keep },
-    restored,
-  );
+  const shownLetter = { vacancyId, savedId: stale ? undefined : saved?.documentId, letter, variants };
+  const { previous, snapshot } = useShownSnapshot({ ...shownLetter, keep: approval.keep }, restored);
 
   return {
     ...letter,
     // B645: после перезагрузки черновика нет — язык и тон одобренного письма берутся из снимка.
     language: snapshot?.language ?? letter.language,
     tone: snapshot?.tone ?? letter.tone,
-    draft: useEditedDraft(letter, variants, save),
+    draft: edited,
     approval: {
       ...approval,
       saved: stale ? null : saved,

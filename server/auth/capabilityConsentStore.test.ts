@@ -16,13 +16,14 @@ describe('capabilityConsents draft text and flags', () => {
     expect(CAPABILITY_CONSENTS_APPROVED).toBe(true);
   });
 
-  it('defines 5 closed candidate capabilities', () => {
+  it('defines 6 closed candidate capabilities', () => {
     expect(CANDIDATE_CAPABILITIES).toEqual([
       'profile_activity',
       'digital_footprint',
       'actions_on_behalf',
       'connection_referrals',
       'intro_broker',
+      'employer_replies',
     ]);
     expect(isCandidateCapability('connection_referrals')).toBe(true);
     expect(isCandidateCapability('intro_broker')).toBe(true);
@@ -121,6 +122,21 @@ describe('SqliteCapabilityConsentStore', () => {
     const history = store.listConsents('usr-1', 'actions_on_behalf');
     expect(history).toHaveLength(2);
     expect(history[0].revokedAt).toBe('2026-09-15T10:00:00.000Z');
+  });
+
+  it('новая редакция записана до отзыва прежней: сбой между ними согласия не теряет', () => {
+    const { db, store } = createStore();
+    const older = { userId: 'usr-1', capability: 'actions_on_behalf', versionId: 'actions_on_behalf-v1.1' } as const;
+    store.recordConsent(older);
+    db.exec(`CREATE TRIGGER no_revoke BEFORE UPDATE ON candidate_capability_consents
+      BEGIN SELECT RAISE(ABORT, 'сбой'); END`);
+    expect(() => store.recordConsent({ ...older, versionId: 'actions_on_behalf-v1.3' })).toThrow('сбой');
+    expect(store.getActiveConsent('usr-1', 'actions_on_behalf')?.versionId).toBe('actions_on_behalf-v1.3');
+
+    db.exec('DROP TRIGGER no_revoke');
+    store.recordConsent({ ...older, versionId: 'actions_on_behalf-v1.3' });
+    const active = store.listConsents('usr-1', 'actions_on_behalf').filter((item) => !item.revokedAt);
+    expect(active.map((item) => item.versionId)).toEqual(['actions_on_behalf-v1.3']);
   });
 
   it('revokes active consent and supports re-granting later', () => {

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it } from 'vitest';
-import { readInWorker } from './readInWorker';
+import { readInWorker, watchSlowReads } from './readInWorker';
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -38,5 +38,31 @@ describe('readInWorker', () => {
     database.exec('CREATE TABLE t (id INTEGER)');
     database.exec('INSERT INTO t VALUES (7)');
     await expect(readInWorker(database, 'SELECT id FROM t')).resolves.toEqual([{ id: 7 }]);
+  });
+
+  it('names a read over the limit, without its parameters, also when it fails (B878)', async () => {
+    const database = fileDatabase();
+    const seen: Array<{ ms: number; sql: string }> = [];
+    const stop = watchSlowReads((read) => seen.push(read), 0);
+    await readInWorker(database, 'SELECT name\n   FROM t WHERE name = ?', ['secret']);
+    await expect(readInWorker(database, 'SELECT nope FROM t')).rejects.toThrow(/nope/);
+    stop();
+    await readInWorker(database, 'SELECT id FROM t');
+    expect(seen.map((read) => read.sql)).toEqual([
+      'SELECT name FROM t WHERE name = ?',
+      'SELECT nope FROM t',
+    ]);
+    expect(JSON.stringify(seen)).not.toContain('secret');
+    database.close();
+  });
+
+  it('stays silent about a read under the limit', async () => {
+    const database = fileDatabase();
+    const seen: unknown[] = [];
+    const stop = watchSlowReads((read) => seen.push(read));
+    await readInWorker(database, 'SELECT id FROM t');
+    stop();
+    expect(seen).toEqual([]);
+    database.close();
   });
 });

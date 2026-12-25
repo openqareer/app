@@ -88,10 +88,15 @@ async function vacancyPay(response: ApplicationView, signal: AbortSignal): Promi
   return card ? formatStatedCompensation(card.cluster.salary) : null;
 }
 
+/** Подготовка к интервью не ждёт, пока подборка досчитается: сведения о компании необязательны. */
+const COMPANY_WAIT_MS = 12_000;
+
 /** «Что известно о компании»: карточка компании платформы по названию из отклика. */
 async function loadCompanyFacts(response: ApplicationView): Promise<CompanyFacts> {
   const name = response.vacancy?.companyHidden ? '' : (response.vacancy?.company ?? '').trim();
-  const card = name ? await optional(() => getB640Company(name)) : null;
+  const card = name
+    ? await optional(() => getB640Company(name, 0, AbortSignal.timeout(COMPANY_WAIT_MS)))
+    : null;
   return companyFacts({
     company: card?.company ?? null,
     clusterId: response.clusterId,

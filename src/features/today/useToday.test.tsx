@@ -32,6 +32,33 @@ describe('useToday', () => {
     vi.restoreAllMocks();
   });
 
+  it('B940: asks again while the vacancies are counted, a failed read does not stop it', async () => {
+    vi.useFakeTimers();
+    try {
+      const day = (vacanciesPending: boolean) =>
+        new Response(JSON.stringify({ data: { queue: [], vacanciesPending } }), { status: 200 });
+      const reads = [() => day(true), () => new Response('{}', { status: 503 }), () => day(false)];
+      let asked = 0;
+      vi.spyOn(apiClient, 'apiFetch').mockImplementation(async (input) => {
+        if (String(input).includes('/visits')) {
+          return new Response(JSON.stringify({ data: { since: null } }), { status: 200 });
+        }
+        return reads[Math.min(asked++, 2)]!();
+      });
+      await act(async () => root.render(<Probe />));
+      await act(async () => void (await vi.advanceTimersByTimeAsync(100)));
+      expect(latest?.snapshot?.vacanciesPending).toBe(true);
+      await act(async () => void (await vi.advanceTimersByTimeAsync(5_100)));
+      expect(latest?.failed).toBe(false);
+      await act(async () => void (await vi.advanceTimersByTimeAsync(5_100)));
+      expect(latest?.snapshot?.vacanciesPending).toBe(false);
+      await act(async () => void (await vi.advanceTimersByTimeAsync(20_000)));
+      expect(asked).toBe(3);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('visits then reads the snapshot, in order', async () => {
     const snapshot = {
       digest: {

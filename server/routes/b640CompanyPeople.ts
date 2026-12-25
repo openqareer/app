@@ -196,6 +196,20 @@ function companyVacancies(
   return pool.filter((item) => candidateCompanyKey(item.cluster.canonicalCompany) === companyKey);
 }
 
+/** Через сколько экран спрашивает снова, пока подборка считается. */
+const BUILDING_RETRY_MS = 3_000;
+
+/**
+ * B939 (прод 23.12): без готовой подборки маршрут ждал 12 с и отдавал 503. Ответ тот же, что у
+ * списка вакансий: экран остаётся на загрузке и спрашивает снова (`untilListBuilt`).
+ */
+export function buildingResponse(request: FastifyRequest) {
+  return {
+    data: null,
+    meta: { requestId: request.id, building: true, retryAfterMs: BUILDING_RETRY_MS },
+  };
+}
+
 export function companyMissing(request: FastifyRequest, reply: FastifyReply): FastifyReply {
   const message = t('Компания не найдена в текущей подборке.');
   return sendError(reply, request, 404, 'company_not_in_selection', message, false);
@@ -239,7 +253,9 @@ async function getPeople(backgroundDeps: RouteDeps, request: FastifyRequest, rep
   if (!repository) return undefined;
   const deps = withRequestScopedCandidateReads(backgroundDeps);
   const companyId = (request.params as { companyId: string }).companyId;
-  const row = findCompanyRow((await companyContext(deps, candidate.id)).rows, companyId);
+  const context = await companyContext(deps, candidate.id, { allowPendingVacancies: true });
+  if (context.vacanciesPending) return buildingResponse(request);
+  const row = findCompanyRow(context.rows, companyId);
   if (!row) return companyMissing(request, reply);
   const people = await companyPeople(deps, repository, candidate.id, row.key, request);
   const { offset, limit } = parsed.data;

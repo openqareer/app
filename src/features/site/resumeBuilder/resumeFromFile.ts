@@ -2,7 +2,7 @@ import { extractTextDocument } from '../../workspace/documentText';
 import { builderPdfText } from './builderPdfText';
 import { resumeFromText, type FileResume } from './resumeFromText';
 
-export { monthYear } from './monthYear';
+export { monthYear } from '../../../../shared/resumeBuilder/monthYear';
 export { builderFromParsed, builderFromText, resumeFromText } from './resumeFromText';
 export type { FileResume } from './resumeFromText';
 

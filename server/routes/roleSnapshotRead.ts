@@ -52,7 +52,7 @@ export async function readRoleSnapshotOrCounting(
       targetRoles,
       targetLevel,
       undefined,
-      options,
+      { ...options, lane: 'role' },
     );
     return { state: 'matched', vacancies };
   } catch (error) {

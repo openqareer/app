@@ -46,6 +46,8 @@ export interface SitemapBoard {
   readonly boardOwnsCompany?: boolean;
   /** Разбор страницы, если на ней нет JobPosting (часть досок Jobvite). */
   readonly fallbackPosting?: (html: string) => JsonLdPosting | undefined;
+  /** Дату из атрибутов микроразметки не брать (удаление по возрасту). */
+  readonly ignoreAttributeDate?: boolean;
 }
 
 const MAX_DOCS = 200;
@@ -187,7 +189,7 @@ async function hydrate(
   const html = await client.getText(pageUrl, { headers: board.postingHeaders });
   const posting =
     readJsonLdPostings(html)[0] ??
-    readJobPostingMicrodata(html)[0] ??
+    readJobPostingMicrodata(html, { attributeDate: board.ignoreAttributeDate !== true })[0] ??
     board.fallbackPosting?.(html);
   if (!posting?.title) return undefined;
   return buildJsonVacancy({
@@ -270,6 +272,8 @@ export function sitemapFeed(board: SitemapBoard): FreehireFeed {
 export const SITEMAP_BOARDS: readonly SitemapBoard[] = [
   {
     id: 'energyjobline',
+    // Агрегатор: вакансии старше 30 дней удаляются, а снимать можно только по подтверждению.
+    ignoreAttributeDate: true,
     name: 'Energy Jobline',
     company: '',
     market: 'International energy',

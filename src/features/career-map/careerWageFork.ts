@@ -1,4 +1,5 @@
 import { interfaceLocale, t } from '../../../shared/i18n/t';
+import { formatRubleRange, type MoneyDisplay } from '../../../shared/moneyDisplayFormat';
 export const MIN_WAGE_SAMPLE = 8;
 const MS_PER_DAY = 86_400_000;
 const STALE_THRESHOLD_DAYS = 14;
@@ -22,7 +23,10 @@ function formatThousands(rubles: number): string {
   return thousands.toLocaleString(interfaceLocale());
 }
 
-export function calculateRoleWageFork(input: RoleWageInput): RoleWageForkResult {
+export function calculateRoleWageFork(
+  input: RoleWageInput,
+  money?: MoneyDisplay,
+): RoleWageForkResult {
   const { sampleSize, minSalary, maxSalary } = input;
 
   if (sampleSize < MIN_WAGE_SAMPLE || (!minSalary && !maxSalary)) {
@@ -32,6 +36,10 @@ export function calculateRoleWageFork(input: RoleWageInput): RoleWageForkResult 
       sampleSize,
     };
   }
+
+  // B935: вилка считается в рублях; в выбранной валюте она только показывается.
+  const converted = money ? formatRubleRange(minSalary, maxSalary, money) : undefined;
+  if (converted) return { isCalculated: true, display: converted, sampleSize };
 
   if (minSalary && maxSalary) {
     const minFormatted = formatThousands(minSalary);

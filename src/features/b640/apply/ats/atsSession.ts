@@ -49,6 +49,8 @@ export type AtsApplyState =
     }
   | { readonly kind: 'refused'; readonly host: string }
   | { readonly kind: 'failed'; readonly rejected?: AtsObstacle }
+  /** Вакансия закрыта: отправлять некуда. */
+  | { readonly kind: 'closed' }
   /** Отклик уходит в очередь кандидата. */
   | { readonly kind: 'manual' };
 
@@ -207,7 +209,7 @@ export async function sendSession(
     form.step === 'next' ||
     allFields(form).some((field) => isResumeFile(field));
   const resume = needsFile
-    ? await loadAtsResume(vacancyId, approved.resume, facts.fullName ?? '')
+    ? await loadAtsResume(approved.resume, facts.fullName ?? '')
     : null;
   if (automatic && !resume) throw new Error('resume_lost');
   const input = {

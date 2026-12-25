@@ -48,7 +48,14 @@ export interface AtsField {
 }
 
 export type AtsFormState =
-  'ready' | 'account_required' | 'form_missing' | 'captcha' | 'off_target' | 'unreadable';
+  | 'ready'
+  | 'account_required'
+  | 'form_missing'
+  /** Площадка сама ответила, что вакансии больше нет. */
+  | 'vacancy_closed'
+  | 'captcha'
+  | 'off_target'
+  | 'unreadable';
 
 export interface AtsFormReport {
   readonly state: AtsFormState;
