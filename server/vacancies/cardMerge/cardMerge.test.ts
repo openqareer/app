@@ -277,6 +277,30 @@ describe('склейка карточек одного узла Oracle (B910)', 
     expect(dropClusterSnapshot).toHaveBeenCalledTimes(2);
   });
 
+  it('пишет в журнал время построения плана, а при долгом плане ничего не меняет', () => {
+    const db = seed(twins());
+    const log = { info: vi.fn(), error: vi.fn() };
+    const tick = { database: db, node: NODE, log, dropClusterSnapshot: vi.fn() };
+    runCardMergeTick({ ...tick, mode: 'count' });
+    expect(log.info.mock.calls[0]![0]).toMatchObject({ planMs: expect.any(Number) });
+    const before = snapshot(db);
+    let clock = 0;
+    const slow = vi.spyOn(performance, 'now').mockImplementation(() => (clock += 501));
+    expect(runCardMergeTick({ ...tick, mode: 'on' })).toBe(false);
+    slow.mockRestore();
+    expect(snapshot(db)).toEqual(before);
+    expect(tick.dropClusterSnapshot).not.toHaveBeenCalled();
+    expect(log.error).toHaveBeenCalledWith(
+      expect.objectContaining({ planMs: 501, merged: 0 }),
+      'card-merge-plan-too-slow',
+    );
+    runCardMergeTick({ ...tick, mode: 'on' });
+    expect(log.info).toHaveBeenLastCalledWith(
+      expect.objectContaining({ merged: 2, planMs: expect.any(Number) }),
+      'card-merge-step',
+    );
+  });
+
   it('без явного значения выключена', () => {
     expect([undefined, '', '1', 'yes', 'off'].map(cardMergeMode)).toEqual(Array(5).fill('off'));
   });

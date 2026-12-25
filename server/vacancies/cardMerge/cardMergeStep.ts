@@ -17,6 +17,8 @@ import {
 /** Карточек за одну транзакцию записи и её время: как у разбиения (B752). */
 export const CARD_MERGE_PER_STEP = 20;
 export const CARD_MERGE_BUDGET_MS = 350;
+/** План читается в основном потоке: дольше этого такт ничего не пишет. */
+export const CARD_MERGE_PLAN_LIMIT_MS = 500;
 
 export interface CardMergeCount {
   readonly cards: number;
@@ -26,6 +28,13 @@ export interface CardMergeCount {
   readonly redirects: number;
   readonly mains: number;
   readonly skipped: MergePlan['skipped'];
+  readonly planMs: number;
+}
+
+function timedPlan(db: DatabaseSync, node: string, now: number): MergePlan & { planMs: number } {
+  const startedAt = performance.now();
+  const plan = planCardMerge(db, node, now);
+  return { ...plan, planMs: Math.round(performance.now() - startedAt) };
 }
 
 const pageOf = (db: DatabaseSync, clusterId: string) =>
@@ -34,7 +43,7 @@ const pageOf = (db: DatabaseSync, clusterId: string) =>
     .get(clusterId) as { entry_key: string; path: string } | undefined;
 
 export function countCardMerge(db: DatabaseSync, node: string, now = Date.now()): CardMergeCount {
-  const plan = planCardMerge(db, node, now);
+  const plan = timedPlan(db, node, now);
   return {
     cards: plan.cards,
     openPages: plan.openPages,
@@ -42,6 +51,7 @@ export function countCardMerge(db: DatabaseSync, node: string, now = Date.now())
     redirects: plan.pairs.filter(({ gone }) => pageOf(db, gone.id)).length,
     mains: new Set(plan.pairs.map(({ main }) => main.id)).size,
     skipped: plan.skipped,
+    planMs: plan.planMs,
   };
 }
 
@@ -52,6 +62,7 @@ export interface CardMergeStepResult {
   readonly redirects: number;
   /** Пары, которые с момента плана изменились или оказались нужны людям. */
   readonly refused: number;
+  readonly planMs: number;
   readonly writeMs: number;
 }
 
@@ -164,10 +175,12 @@ export function mergeCardsStep(
 ): CardMergeStepResult {
   const now = options.now ?? Date.now();
   const stepId = `card-merge-${now}`;
-  const { pairs } = planCardMerge(db, node, now);
+  const { pairs, planMs } = timedPlan(db, node, now);
+  const tally = { merged: 0, redirects: 0, refused: 0 };
+  if (planMs > CARD_MERGE_PLAN_LIMIT_MS)
+    return { stepId, planned: pairs.length, ...tally, planMs, writeMs: 0 };
   db.exec(CARD_MERGE_JOURNAL_TABLE);
   const writers = prepareSplitWriters(db, now);
-  const tally = { merged: 0, redirects: 0, refused: 0 };
   const startedAt = performance.now();
   db.exec('BEGIN IMMEDIATE');
   try {
@@ -191,6 +204,7 @@ export function mergeCardsStep(
     stepId,
     planned: pairs.length,
     ...tally,
+    planMs,
     writeMs: Math.round(performance.now() - startedAt),
   };
 }

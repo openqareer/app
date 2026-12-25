@@ -9,7 +9,7 @@ import { CRITICAL_FREE_MB, hasWriteRoomMb } from '../diskGuard';
 import { createLoopGate } from '../loopGate';
 import { createWalGate } from '../textFillGuard';
 import { revertCardMergeStep } from './cardMergeRevert';
-import { countCardMerge, mergeCardsStep } from './cardMergeStep';
+import { CARD_MERGE_PLAN_LIMIT_MS, countCardMerge, mergeCardsStep } from './cardMergeStep';
 
 export type CardMergeMode = 'off' | 'count' | 'on' | 'back';
 
@@ -52,6 +52,10 @@ export function runCardMergeTick(input: CardMergeTickInput): boolean {
     return result.left > 0;
   }
   const result = mergeCardsStep(database, node);
+  if (result.planMs > CARD_MERGE_PLAN_LIMIT_MS) {
+    log.error({ mode, node, ...result }, 'card-merge-plan-too-slow');
+    return false;
+  }
   if (result.merged > 0) input.dropClusterSnapshot();
   log.info({ mode, node, ...result }, 'card-merge-step');
   return result.merged > 0 && result.planned > result.merged;
