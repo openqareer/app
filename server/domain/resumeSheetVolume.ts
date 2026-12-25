@@ -6,6 +6,7 @@ import type {
   TargetedResumeSlice,
 } from './resumeStudioTypes';
 import { isResult, resultStrength } from './resumeResult';
+import { withoutRepeats } from './resumeRepeats';
 import { provenBy, relevanceScore, type ResumeRelevance } from './resumeRelevance';
 import type { TargetedResumeTrim, TargetedResumeVolume } from './resumeTargetedVolume';
 
@@ -44,14 +45,17 @@ interface SelectionRule {
   readonly floors: readonly BulletFloor[];
   /** Вернуть строку, которая подтверждает обязательное требование, если под неё есть место. */
   readonly showsMustHaves: boolean;
+  /** Факт, записанный у двух параллельных мест, показать один раз. */
+  readonly dropsRepeats: boolean;
 }
 
-const KEEP_RESULTS: SelectionRule = { floors: KEPT_FLOORS, showsMustHaves: true };
+const KEEP_RESULTS: SelectionRule = { floors: KEPT_FLOORS, showsMustHaves: true, dropsRepeats: true };
 
 /** Отбор до B964: по нему узнаётся резюме, которое кандидат уже одобрил. */
 export const RECENT_FIRST: SelectionRule = {
   floors: [(_place, order) => (order < RECENT_PLACES ? 3 : 1)],
   showsMustHaves: false,
+  dropsRepeats: false,
 };
 
 /** Столько остаётся в разделе, когда он уступает место пунктам опыта. */
@@ -62,6 +66,7 @@ const RESULT_WEIGHT = 1000;
 /** Количество без изменения решает только при равном совпадении. */
 const COUNT_WEIGHT = 0.25;
 const REASON = 'В пункте меньше всего совпадений с требованиями вакансии.';
+const REPEAT_REASON = 'Этот же факт записан у более свежего места.';
 
 const wrapped = (text: string): number =>
   text
@@ -192,11 +197,11 @@ function withShownCertificates(
   };
 }
 
-const trimOf = (place: ResumeExperience, bullet: ResumeAssertion): TargetedResumeTrim => ({
+const trimOf = (place: ResumeExperience, bullet: ResumeAssertion, reason = REASON): TargetedResumeTrim => ({
   id: `bullet:${place.id}:${bullet.memoryId}`,
   kind: 'bullet',
   label: bullet.value,
-  reason: REASON,
+  reason,
 });
 
 /** Строка, которую отбор убрал, снова на своём месте среди пунктов. */
@@ -230,6 +235,16 @@ function withMustHaves(source: ResumeDocument, fitted: ResumeDocument, relevance
   }, fitted);
 }
 
+/** Факт, чей повтор убран, не пропадает совсем: отвечает вакансии и помещается — возвращается. */
+function withTold(source: ResumeDocument, fitted: ResumeDocument, kept: readonly ResumeAssertion[], relevance: ResumeRelevance): ResumeDocument {
+  return kept
+    .filter((bullet) => relevanceScore(relevance, bullet.value, bullet.memoryId) > 0)
+    .reduce((document, bullet) => {
+      const next = restored(source, document, bullet);
+      return measure(next).lines <= MAX_PAGES * PAGE_LINES + SPARE_LINES ? next : document;
+    }, fitted);
+}
+
 /** Версия под вакансию на двух страницах: остаются пункты, отвечающие её требованиям, дословно. */
 export function fitVacancyResume(
   slice: TargetedResumeSlice,
@@ -237,8 +252,13 @@ export function fitVacancyResume(
   now: Date = new Date(),
   rule: SelectionRule = KEEP_RESULTS,
 ): TargetedResumeVolume {
-  const trimmed: TargetedResumeTrim[] = [];
-  let document = withShownCertificates(slice.document, relevance, now);
+  const { document: source, kept } = rule.dropsRepeats ? withoutRepeats(slice.document) : { document: slice.document, kept: [] };
+  const trimmed: TargetedResumeTrim[] = slice.document.experience.flatMap((place, order) =>
+    place.bullets
+      .filter((bullet) => !source.experience[order]!.bullets.includes(bullet))
+      .map((bullet) => trimOf(place, bullet, REPEAT_REASON)),
+  );
+  let document = withShownCertificates(source, relevance, now);
   let size = measure(document);
   if (size.pages > MAX_PAGES) {
     const experience = document.experience.map((place, order) =>
@@ -269,7 +289,7 @@ export function fitVacancyResume(
     size = measure(document);
   }
   if (!rule.showsMustHaves || trimmed.length === 0) return volumeOf(slice, document, size, trimmed);
-  const shown = withMustHaves(slice.document, document, relevance);
+  const shown = withTold(source, withMustHaves(source, document, relevance), kept, relevance);
   const back = new Set(shown.experience.flatMap((place) => place.bullets.map((item) => trimOf(place, item).id)));
   const { lines } = measure(shown);
   return volumeOf(slice, shown, { lines, pages: size.pages }, trimmed.filter(({ id }) => !back.has(id)));
