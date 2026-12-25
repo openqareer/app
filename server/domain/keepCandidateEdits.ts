@@ -51,7 +51,7 @@ const PERIOD_END_FIELDS = ['endDate', 'current'];
 const PLACE_LINE = /-(?:resp|ach)-\d+-\d+$/u;
 /** Пределы разделов в схеме профиля. */
 const PLAIN_SECTION_LIMIT = 50;
-const SECTION_LIMITS: Readonly<Record<string, number>> = {
+export const SECTION_LIMITS: Readonly<Record<string, number>> = {
   experience: 50,
   education: 30,
   languages: 30,
@@ -67,7 +67,7 @@ type Section = (typeof LIST_SECTIONS)[number];
 const listOf = (draft: ResumeDraft, section: Section) =>
   (draft[section] ?? []) as unknown as readonly ProfileItem[];
 
-function itemFactIds(item: ProfileItem): string[] {
+export function itemFactIds(item: ProfileItem): string[] {
   const records = [item.chronologyMemoryId, item.evidenceMemoryId] as (string | undefined)[];
   return [...records.filter((id) => id !== undefined), ...lineIds(item)];
 }
@@ -472,7 +472,7 @@ function withFields(item: ProfileItem, old: ProfileItem, fields: readonly string
 }
 
 /** Место встаёт перед первым, которое началось раньше него. */
-function insertedByDate(list: readonly ProfileItem[], item: ProfileItem): readonly ProfileItem[] {
+export function insertedByDate(list: readonly ProfileItem[], item: ProfileItem): readonly ProfileItem[] {
   const start = item.startDate as string | undefined;
   const at = start
     ? list.findIndex((other) => typeof other.startDate === 'string' && other.startDate < start)

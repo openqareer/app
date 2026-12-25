@@ -18944,24 +18944,32 @@ msgid "Уточнение профиля: один вопрос"
 msgstr "Profile details: one question"
 
 #. js-lingui-explicit-id
+msgid "В профиле уже {places, plural, one {# место работы, оно останется} few {# места работы, они останутся} many {# мест работы, они останутся} other {# места работы, они останутся}}. Из конструктора добавим новое и обновим совпавшее."
+msgstr "Your profile already has {places, plural, one {# job, and it will stay} other {# jobs, and they will stay}}. We’ll add what’s new from the builder and update what matches."
+
+#. js-lingui-explicit-id
 msgid "В профиле уже {places, plural, one {# место работы} few {# места работы} many {# мест работы} other {# места работы}}."
 msgstr "Your profile already has {places, plural, one {# job} other {# jobs}}."
+
+#. js-lingui-explicit-id
+msgid "Данные профиля останутся. Из конструктора добавим новое и обновим совпавшее."
+msgstr "Your profile data will stay. We’ll add what’s new from the builder and update what matches."
+
+#. js-lingui-explicit-id
+msgid "Дополнить профиль"
+msgstr "Add to profile"
+
+#. js-lingui-explicit-id
+msgid "Дополнить профиль данными из конструктора?"
+msgstr "Add data from the builder to your profile?"
 
 #. js-lingui-explicit-id
 msgid "Заменить профиль"
 msgstr "Replace profile"
 
 #. js-lingui-explicit-id
-msgid "Заменить профиль данными из конструктора?"
-msgstr "Replace your profile with the data from the builder?"
-
-#. js-lingui-explicit-id
 msgid "Заменить профиль данными из файла?"
 msgstr "Replace your profile with the data from the file?"
-
-#. js-lingui-explicit-id
-msgid "Из конструктора возьмём места работы и навыки, а правки, сделанные вручную, заменятся."
-msgstr "We’ll take the jobs and skills from the builder. Your manual edits will be replaced."
 
 #. js-lingui-explicit-id
 msgid "Из файла возьмём места работы и навыки, а правки, сделанные вручную, заменятся."

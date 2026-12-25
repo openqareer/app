@@ -42,22 +42,22 @@ async function returnFromSignIn(draft: object | null) {
 
 // React рисует изменения на выходе из act, поэтому ждём короткими шагами.
 async function dialogShown() {
-  for (let step = 0; step < 400 && !button('Заменить профиль'); step += 1) {
+  for (let step = 0; step < 400 && !button('Дополнить профиль'); step += 1) {
     await act(() => new Promise<void>((resolve) => setTimeout(resolve, 50)));
   }
-  expect(button('Заменить профиль')).not.toBeNull();
+  expect(button('Дополнить профиль')).not.toBeNull();
 }
 
 describe('B809: конструктор резюме и заполненный профиль', () => {
-  it('спрашивает до записи; «Заменить профиль» записывает и скачивает файл', async () => {
+  it('спрашивает до записи; «Дополнить профиль» записывает и скачивает файл', async () => {
     await returnFromSignIn(filled);
     await dialogShown();
     expect(api.save).not.toHaveBeenCalled();
-    expect(document.body.textContent).toContain('Заменить профиль данными из конструктора?');
+    expect(document.body.textContent).toContain('Дополнить профиль данными из конструктора?');
     expect(document.body.textContent).toContain(
-      'В профиле уже 1 место работы. Из конструктора возьмём места работы и навыки, а правки, сделанные вручную, заменятся.',
+      'В профиле уже 1 место работы, оно останется. Из конструктора добавим новое и обновим совпавшее.',
     );
-    await act(async () => click(button('Заменить профиль')));
+    await act(async () => click(button('Дополнить профиль')));
     expect(api.save).toHaveBeenCalledTimes(1);
     expect(api.download).toHaveBeenCalledTimes(1);
   }, 30_000);
@@ -76,6 +76,6 @@ describe('B809: конструктор резюме и заполненный п
       await vi.waitFor(() => expect(api.download).toHaveBeenCalledTimes(1));
     });
     expect(api.save).toHaveBeenCalledTimes(1);
-    expect(button('Заменить профиль')).toBeNull();
+    expect(button('Дополнить профиль')).toBeNull();
   });
 });

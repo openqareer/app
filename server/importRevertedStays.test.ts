@@ -202,19 +202,6 @@ describe('B951: убранное в тестах и рекомендациях �
     expect(history(t, 'candidate').filter((entry) => entry.section.startsWith('plain.'))).toEqual([]);
   });
 
-  it('записи, которых нет в новом файле, человек не убирал: площадка их возвращает', async () => {
-    const t = await setup();
-    await t.linkedin(source);
-    const before = t.draft();
-    const without = { ...before, tests: [], recommendations: [] };
-    t.store.profileChangeLog.recordDraftChanges(t.id, before, without, 'candidate', 'import');
-    t.settle(() => without);
-    await t.linkedin({ ...source, headline: 'Second headline' });
-
-    expect(t.draft().tests).toHaveLength(2);
-    expect(t.draft().recommendations).toHaveLength(1);
-  });
-
   it('убранный тест без года не мешает пересданному', async () => {
     const t = await setup();
     await t.linkedin(source);
