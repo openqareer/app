@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createLoopSlices } from './loopSlices';
 import { STALE_AFTER_MS, tallyStaleReasons } from './staleReasons';
 
 const NOW = Date.parse('2026-12-24T12:00:00Z');
@@ -11,13 +12,18 @@ const source = (id: string, ageMs: number | undefined, enabled = true) => ({
 describe('tallyStaleReasons', () => {
   const old = STALE_AFTER_MS + 1;
 
-  it('counts each stale source under its first matching reason with one example', () => {
+  it('counts each stale source under its first matching reason with one example', async () => {
     const sources = [source('a', old), source('b', old), source('c', old), source('d', old)];
 
-    const tally = tallyStaleReasons(sources, NOW, [
-      ['board', ({ id }) => id === 'a' || id === 'b'],
-      ['dead', ({ id }) => id === 'b' || id === 'c'],
-    ]);
+    const tally = await tallyStaleReasons(
+      sources,
+      NOW,
+      [
+        ['board', ({ id }) => id === 'a' || id === 'b'],
+        ['dead', ({ id }) => id === 'b' || id === 'c'],
+      ],
+      createLoopSlices(),
+    );
 
     expect(tally).toEqual({
       board: { count: 2, example: 'a' },
@@ -26,13 +32,13 @@ describe('tallyStaleReasons', () => {
     });
   });
 
-  it('skips fresh, never read and disabled sources', () => {
+  it('skips fresh, never read and disabled sources', async () => {
     const sources = [
       source('fresh', 60_000),
       source('never', undefined),
       source('off', old, false),
     ];
 
-    expect(tallyStaleReasons(sources, NOW, [])).toEqual({});
+    expect(await tallyStaleReasons(sources, NOW, [], createLoopSlices())).toEqual({});
   });
 });

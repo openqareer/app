@@ -28,6 +28,9 @@ const INTERVAL_MS = 1_000;
 export const PACED_IN_FLIGHT_LIMIT = 12;
 
 export function pacedPlatformOf(url: string): string | undefined {
+  // Разбор адреса дорогой, а площадок с темпом единицы: чужие отсеиваются по подстроке.
+  const lower = url.toLowerCase();
+  if (!PACED_PLATFORMS.some((platform) => lower.includes(platform))) return undefined;
   if (!URL.canParse(url)) return undefined;
   const host = new URL(url).hostname.toLowerCase();
   return PACED_PLATFORMS.find((platform) => host === platform || host.endsWith(`.${platform}`));
@@ -68,12 +71,14 @@ export function createPlatformPacer(): PlatformPacer {
   };
 }
 
-/** Отбирает из готовых по порядку столько, сколько помещается в очередь площадки. */
-export function admitPaced<T>(
-  ready: readonly T[],
+/**
+ * Пропускает готовых, спрошенных по порядку, пока им есть место в очереди площадки. Каждого
+ * спрашивать один раз: ответ «да» место занимает.
+ */
+export function pacedAdmission<T>(
   running: readonly T[],
   urlOf: (item: T) => string,
-): T[] {
+): (item: T) => boolean {
   const used = new Map<string, number>();
   const take = (item: T): boolean => {
     const platform = pacedPlatformOf(urlOf(item));
@@ -83,5 +88,5 @@ export function admitPaced<T>(
     return count < PACED_IN_FLIGHT_LIMIT;
   };
   running.forEach(take);
-  return ready.filter(take);
+  return take;
 }

@@ -1,3 +1,5 @@
+import type { LoopSlices } from './loopSlices';
+
 /**
  * B622: места в волне опроса по ярусам. До 09.11 волна брала 12 первых по
  * ярусу, и сотни каналов компаний (ярус 1) не пускали агрегаторы (ярус 3) —
@@ -159,13 +161,18 @@ export function laneOrderMs(lastSyncedMs: number, itemsActive: number, nowMs: nu
  * B761: порядок очереди с ключами, посчитанными по разу. Сравнение разбирало дату чтения заново,
  * и на 258 тыс. источников сортировка держала поток больше двух секунд на каждую волну.
  */
-export function sortByLaneOrder<T>(
+export async function sortByLaneOrder<T>(
   items: readonly T[],
   tierOf: (item: T) => ChannelTier,
   orderOf: (item: T) => number,
-): T[] {
-  return items
-    .map((item) => ({ item, tier: tierOf(item), order: orderOf(item) }))
+  slices: LoopSlices,
+): Promise<T[]> {
+  const keyed: { item: T; tier: ChannelTier; order: number }[] = [];
+  await slices.forEach(items, (item) => {
+    keyed.push({ item, tier: tierOf(item), order: orderOf(item) });
+  });
+  await slices.rest();
+  return keyed
     .sort((left, right) => left.tier - right.tier || left.order - right.order)
     .map(({ item }) => item);
 }

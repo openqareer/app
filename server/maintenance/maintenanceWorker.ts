@@ -382,7 +382,7 @@ export class MaintenanceWorker {
       this.refreshCatalogTotals();
       return report;
     });
-    // B886: `syncDue` начал боковые чтения до первого ожидания — такт их не ждёт.
+    // B886: обещание боковых чтений `syncDue` ставит до первого ожидания — такт их не ждёт.
     const side = followSideReads(this.engine.sideReads?.(), this.log, (o) => this.reportWave(o));
     void this.track(side, 'side-lane-failed', undefined);
     return this.track(

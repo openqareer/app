@@ -71,7 +71,7 @@ import type { ClusterSibling } from './clusterSiblingsQuery';
 import { clusterOfRecord } from './vacancyIdentity';
 import { DEFAULT_VACANCY_SOURCES } from './defaultVacancySources';
 import { mapWithConcurrency } from './boundedConcurrency';
-import { admitPaced } from './pacedPlatforms';
+import { pacedAdmission } from './pacedPlatforms';
 import { ReadingStopped, STOP_READING_GRACE_MS, untilStopped } from './stopReading';
 import {
   DEFAULT_LINK_SAMPLE,
@@ -155,6 +155,7 @@ import {
 } from './syncWave';
 import { minutesSinceRead, SIDE_LANE_SOURCE_IDS, splitLanes } from './sideLane';
 import { countsMayBeStale, emptyReading, noteEmptyReading } from './emptyReading';
+import { createLoopSlices, type LoopSlices } from './loopSlices';
 import { tallyStaleReasons, type StaleTally } from './staleReasons';
 import {
   WorkdayDescriptionBackfill,
@@ -651,6 +652,18 @@ function sitePagesOf(options?: {
   return options?.sitePages ?? (options?.linkProbe ? { probe: options.linkProbe } : undefined);
 }
 
+/** Выбор такта. `all` — список площадок на его начало: изменения посреди выбора ждут следующего. */
+interface WavePick {
+  readonly companyLane: VacancySourceConfig[];
+  readonly live: VacancySourceConfig[];
+  readonly rechecks: VacancySourceConfig[];
+  readonly side: VacancySourceConfig[];
+  readonly all: readonly VacancySourceConfig[];
+  readonly dueIds: ReadonlySet<string>;
+  readonly deadIds: ReadonlySet<string>;
+  readonly rereadsLeft?: number;
+}
+
 export class MultiSourceVacancyEngine {
   private listingsCache: { at: number; value: CatalogListingSummary[] | undefined } | null = null;
   /** Whole-catalog total: the one count no listing summary covers. */
@@ -826,6 +839,8 @@ export class MultiSourceVacancyEngine {
   private collector: CollectorWiring | undefined;
   /** Снимается на каждый отбор волны: запрос буфера на каждую площадку был бы дорог. */
   private bufferHolds: (source: VacancySourceConfig) => boolean = () => false;
+  /** Опросы прошлой волны на начало выбора: закончившийся посреди выбора второй раз не берётся. */
+  private runningAtPick: ReadonlySet<string> = new Set();
 
   /** B761: в потоке чтения, если хранилище это умеет; хранилище в памяти считает сразу. */
   private recountSlice(source: VacancySourceConfig): void {
@@ -3500,11 +3515,20 @@ export class MultiSourceVacancyEngine {
    * pressed it by hand (B161 review §2).
    */
   public async syncDue(nowMs: number = Date.now()): Promise<SourceSyncOutcome[]> {
-    const picked = this.pickDueSources(nowMs);
+    // B761: одним куском выбор держал поток обслуживания до четырёх секунд.
+    const slices = createLoopSlices();
+    const picking = this.pickDueSources(nowMs, slices);
+    // Обещание ставится до первого ожидания: обслуживание забирает его сразу после вызова.
+    // Такт полосу не ждёт: долгое чтение не задерживает следующий. Ошибку выбора отдаёт сам такт.
+    this.sideStarted = picking.then(
+      ({ side }) => Promise.all(side.map((source) => this.readAside(source, nowMs))),
+      () => [],
+    );
+    const picked = await picking;
     const { companyLane, live, rechecks, side, rereadsLeft } = picked;
-    const stale = this.staleReasons(nowMs, [...companyLane, ...live, ...rechecks, ...side], picked);
-    // Такт полосу не ждёт: долгое чтение не задерживает следующий.
-    this.sideStarted = Promise.all(side.map((source) => this.readAside(source, nowMs)));
+    const taken = [...companyLane, ...live, ...rechecks, ...side];
+    const stale = await this.staleReasons(nowMs, taken, picked, slices);
+    await slices.rest();
     const tickStartedAt = Date.now();
     const pastDeadline = (): boolean => Date.now() - tickStartedAt >= this.laneStartBudgetMs;
     const readings = collectTickReadings((id) => this.providerOf(id), tickStartedAt);
@@ -3555,37 +3579,32 @@ export class MultiSourceVacancyEngine {
   }
 
   /** Выбор площадок такта: полоса каналов компаний, живые уровни 2–3 и повторные проверки мёртвых. */
-  private pickDueSources(nowMs: number): {
-    companyLane: VacancySourceConfig[];
-    live: VacancySourceConfig[];
-    rechecks: VacancySourceConfig[];
-    side: VacancySourceConfig[];
-    dueIds: ReadonlySet<string>;
-    deadIds: ReadonlySet<string>;
-    rereadsLeft?: number;
-  } {
+  private async pickDueSources(nowMs: number, slices: LoopSlices): Promise<WavePick> {
     this.prepareWave(nowMs);
-    const { rereads, rereadsLeft } = this.pickOnceRereads(nowMs);
+    const running = [...this.running.keys()].flatMap((id) => this.sources.get(id) ?? []);
+    const all = Array.from(this.sources.values());
+    const { rereads, rereadsLeft } = await this.pickOnceRereads(nowMs, all, slices);
     const rereadIds = new Set(rereads.map(({ id }) => id));
     // B886: второй канал компании (45 тыс. досок, 1,45 млн вакансий) ждал трёх мест волны и за
     // сутки получал 270 повторных чтений. Теперь он стоит в общей полосе по давности.
     const laneTier = (source: VacancySourceConfig): ChannelTier =>
       this.sourceQueue && tierOf(source) === 2 ? 1 : tierOf(source);
     if (this.sourceQueue) this.laneSeats.learn(this.sources.values(), sourceHost);
-    const { due, dueIds } = this.dueInOrder(nowMs, rereadIds, laneTier);
+    const { due, dueIds } = await this.dueInOrder(nowMs, { all, rereadIds, laneTier }, slices);
     // Мёртвую площадку плановый опрос не выбирает: вежливость к чужому серверу этим и измеряется
     // (B200). Вердикт снимается замером, поэтому раз в неделю такая получает повторный опрос.
-    const dead = due.filter((source) => this.isPaused(source.id, nowMs));
+    const dead = await slices.filter(due, (source) => this.isPaused(source.id, nowMs));
     const deadIds = new Set(dead.map((source) => source.id));
     const rechecks = dead
       .filter((source) => nowMs - lastSyncMs(source) >= DEAD_SOURCE_RECHECK_MS)
       .slice(0, DEAD_SOURCE_RECHECKS_PER_TICK);
     // B628: ещё идущий опрос места не занимает. B761: у площадок с темпом — по их очереди.
-    const ready = admitPaced(
-      due.filter((source) => !deadIds.has(source.id) && this.canStart(source, nowMs)),
-      [...this.running.keys()].flatMap((id) => this.sources.get(id) ?? []),
-      (source) => source.targetUrl,
+    const admit = pacedAdmission(running, (source) => source.targetUrl);
+    const ready = await slices.filter(
+      due,
+      (source) => !deadIds.has(source.id) && this.canStart(source, nowMs) && admit(source),
     );
+    await slices.rest();
     const { hhSearch, side, queued } = splitLanes(ready, this.running.keys());
     const companyLane = pickCompanyLaneWithRetries(
       queued.filter((source) => laneTier(source) === 1),
@@ -3595,6 +3614,7 @@ export class MultiSourceVacancyEngine {
       (source) => this.scheduler.failureStreak(source.id) > 0,
       this.sourceQueue ? (host) => this.laneSeats.retriesPerHost(host, nowMs) : companyLanePerHost,
     );
+    await slices.rest();
     const wave = pickWave(
       queued.filter((source) => laneTier(source) !== 1),
       SYNC_BATCH_LIMIT - rechecks.length - hhSearch.length,
@@ -3603,25 +3623,41 @@ export class MultiSourceVacancyEngine {
     return {
       companyLane: mixRereads(rereads, companyLane),
       live: [...hhSearch, ...wave],
-      ...{ rechecks, side, dueIds, deadIds },
+      ...{ rechecks, side, all, dueIds, deadIds },
       ...(rereadsLeft === undefined ? {} : { rereadsLeft }),
     };
   }
 
   /** Кому пора, по очереди. `dueIds` — все, у кого вышел срок, и те, кого очередь не берёт. */
-  private dueInOrder(
+  private async dueInOrder(
     nowMs: number,
-    rereadIds: ReadonlySet<string>,
-    laneTier: (source: VacancySourceConfig) => ChannelTier,
-  ): { due: VacancySourceConfig[]; dueIds: ReadonlySet<string> } {
-    const timely = Array.from(this.sources.values()).filter(
+    {
+      all,
+      rereadIds,
+      laneTier,
+    }: {
+      readonly all: readonly VacancySourceConfig[];
+      readonly rereadIds: ReadonlySet<string>;
+      readonly laneTier: (source: VacancySourceConfig) => ChannelTier;
+    },
+    slices: LoopSlices,
+  ): Promise<{ due: VacancySourceConfig[]; dueIds: ReadonlySet<string> }> {
+    const timely = await slices.filter(
+      all,
       (source) => source.enabled && !source.requiresQuery && this.isDue(source, nowMs),
     );
-    const due = sortByLaneOrder(
-      timely.filter(({ id }) => !rereadIds.has(id) && !this.isReadByBoard(id)),
+    const free = await slices.filter(
+      timely,
+      ({ id }) => !rereadIds.has(id) && !this.isReadByBoard(id),
+    );
+    await slices.rest();
+    const due = await sortByLaneOrder(
+      free,
       laneTier,
       (source) => laneOrderMs(lastSyncMs(source), source.itemsActiveTotal, nowMs),
+      slices,
     );
+    await slices.rest();
     return { due, dueIds: new Set(timely.map(({ id }) => id)) };
   }
 
@@ -3629,10 +3665,11 @@ export class MultiSourceVacancyEngine {
   private staleReasons(
     nowMs: number,
     taken: readonly VacancySourceConfig[],
-    { dueIds, deadIds }: { dueIds: ReadonlySet<string>; deadIds: ReadonlySet<string> },
-  ): StaleTally {
+    { all, dueIds, deadIds }: Pick<WavePick, 'all' | 'dueIds' | 'deadIds'>,
+    slices: LoopSlices,
+  ): Promise<StaleTally> {
     const picked = new Set(taken.map(({ id }) => id));
-    return tallyStaleReasons(this.sources.values(), nowMs, [
+    const reasons: Parameters<typeof tallyStaleReasons<VacancySourceConfig>>[2] = [
       ['picked', ({ id }) => picked.has(id)],
       ['needsQuery', (source) => Boolean(source.requiresQuery)],
       ['notDue', ({ id }) => !dueIds.has(id)],
@@ -3641,7 +3678,7 @@ export class MultiSourceVacancyEngine {
       ['held', (source) => this.holdSource(source)],
       ['buffer', (source) => this.bufferHolds(source)],
       ['unresolved', (source) => this.restsUnresolved(source, nowMs)],
-      ['running', ({ id }) => this.running.has(id)],
+      ['running', ({ id }) => this.runningAtPick.has(id)],
       ['hostPaused', (source) => (this.hostPausedUntil.get(sourceHost(source)) ?? 0) > nowMs],
       [
         'hostResting',
@@ -3649,7 +3686,8 @@ export class MultiSourceVacancyEngine {
       ],
       ['waitsCompanyLane', (source) => tierOf(source) === 1],
       ['waitsLiveWave', () => true],
-    ]);
+    ];
+    return tallyStaleReasons(all, nowMs, reasons, slices);
   }
 
   /** B934: источник с непринятым срезом занят; при полном буфере новые опросы ждут. */
@@ -3664,11 +3702,12 @@ export class MultiSourceVacancyEngine {
   private prepareWave(nowMs: number): void {
     this.admitRolloutDay(nowMs);
     this.bufferHolds = this.bufferWaits();
+    this.runningAtPick = new Set(this.running.keys());
   }
 
   private canStart(source: VacancySourceConfig, nowMs: number): boolean {
     if (this.holdSource(source) || this.bufferHolds(source)) return false;
-    if (this.restsUnresolved(source, nowMs) || this.running.has(source.id)) return false;
+    if (this.restsUnresolved(source, nowMs) || this.runningAtPick.has(source.id)) return false;
     const host = sourceHost(source);
     return (
       (this.hostPausedUntil.get(host) ?? 0) <= nowMs &&
@@ -3685,13 +3724,15 @@ export class MultiSourceVacancyEngine {
    * B886: источники на разовое перечитывание. Срок опроса и отметку «мёртвая» оно не ждёт (сайт
    * обнулили мы сами), а паузы после ошибки и отказа площадки соблюдает: интервал 0, не обход.
    */
-  private pickOnceRereads(nowMs: number): {
-    rereads: VacancySourceConfig[];
-    rereadsLeft?: number;
-  } {
+  private async pickOnceRereads(
+    nowMs: number,
+    all: readonly VacancySourceConfig[],
+    slices: LoopSlices,
+  ): Promise<{ rereads: VacancySourceConfig[]; rereadsLeft?: number }> {
     const sinceMs = this.rereadSinceMs;
     if (sinceMs === undefined || nowMs < sinceMs) return { rereads: [] };
-    const waiting = Array.from(this.sources.values()).filter(
+    const waiting = await slices.filter(
+      all,
       (source) =>
         source.enabled &&
         !source.requiresQuery &&
@@ -3702,7 +3743,8 @@ export class MultiSourceVacancyEngine {
         ),
     );
     const rereads = pickRereads(
-      waiting.filter(
+      await slices.filter(
+        waiting,
         (source) =>
           this.canStart(source, nowMs) && this.scheduler.isSourceDue(source.id, 0, nowMs).due,
       ),
