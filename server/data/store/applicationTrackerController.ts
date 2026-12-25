@@ -1,4 +1,5 @@
 import { namedEmployer } from '../../../shared/employerName';
+import { companyMayHaveWritten } from '../../candidate/sqliteApplicationChatRepository';
 import { isStarred, markOfEvents } from '../applicationStar';
 import { interviewDayIsOver, stageShowsInterview } from '../../../shared/interviewDate';
 import type { DatabaseSync } from 'node:sqlite';
@@ -77,8 +78,8 @@ export class ApplicationTrackerController {
   private readonly sentPostings: SentPostingIndex;
 
   constructor(
-    database: DatabaseSync,
-    sealedText: SealedText,
+    private readonly database: DatabaseSync,
+    private readonly sealedText: SealedText,
     private readonly legacyApplications: SqliteVacancyApplicationRepository,
     private readonly workspaces: SqliteWorkspaceRepository,
     private readonly documents: SqliteDocumentRepository,
@@ -186,6 +187,7 @@ export class ApplicationTrackerController {
   /** B868: the candidate's own app read «вакансия закрыта» on the posting itself. */
   /** B942: the system archives an application left without reply; restore brings it back. */
   archiveSilent(candidateId: string, applicationId: string, staleDays: number): void {
+    if (companyMayHaveWritten(this.database, this.sealedText, candidateId, applicationId)) return;
     this.applications.archiveStale(candidateId, applicationId, new Date().toISOString(), staleDays);
   }
 

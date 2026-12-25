@@ -57,9 +57,12 @@ export async function getB640Company(
   return readData<CompanyCard>(await ask(url, signal));
 }
 
-export async function getB640CompanyPeople(companyId: string, offset = 0): Promise<B640CompanyPeoplePage> {
+export async function getB640CompanyPeople(
+  companyId: string,
+  offset = 0,
+  signal?: AbortSignal,
+): Promise<B640CompanyPeoplePage> {
   const params = new URLSearchParams({ offset: String(offset), limit: '20' });
-  return readData<B640CompanyPeoplePage>(
-    await apiFetch(`${BASE}/${encodeURIComponent(companyId)}/people?${params.toString()}`),
-  );
+  const url = `${BASE}/${encodeURIComponent(companyId)}/people?${params.toString()}`;
+  return readData<B640CompanyPeoplePage>(await ask(url, signal));
 }

@@ -105,6 +105,7 @@ function useResponsesList(): ListState {
       row: buildResponseRow(application, now, {
         letterApproved: marks.approvedLetters.has(application.id),
         vacancyClosed: closed.has(application.id),
+        resumeOutdated: marks.outdatedResumes.has(application.id),
         manual: manual.get(application.id),
         chatForm: chats.forms.get(application.id),
         chat: chats.marks.get(application.id),

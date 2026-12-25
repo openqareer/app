@@ -2224,6 +2224,7 @@
 "Обновить согласие":["Atualizar consentimento"],\
 "Текст согласия":["Texto do consentimento"],\
 "«Вы в поиске»":["Em busca de emprego"],\
+"автоотклики ждут обновления согласия":["a candidatura automática aguarda a atualização do consentimento"],\
 "выключены":["desativadas"],\
 "идут":["em andamento"],\
 "Каждую просьбу о знакомстве вы подтверждаете сами":["Você mesmo aprova cada pedido de apresentação"],\
@@ -2236,6 +2237,7 @@
 "Посредник для других кандидатов":["Apresentações para outros candidatos"],\
 "Проверять, что данные профиля на площадке не устарели":["Verificar se os dados do seu perfil na plataforma estão atualizados"],\
 "Проверять, что о вас видно в открытом доступе":["Verificar o que está visível publicamente sobre você"],\
+"публикации идут, автоотклики ждут обновления согласия":["as publicações continuam, a candidatura automática aguarda a atualização do consentimento"],\
 "Разрешает искать рекрутеров и тёплые пути":["Nos permite procurar recrutadores e apresentações por contatos"],\
 "Связи для рекомендаций":["Contatos para indicações"],\
 "Сохранённые проверки и находки удалятся.":["As verificações e os achados salvos serão excluídos."],\
@@ -2649,6 +2651,7 @@
 "Одобрить резюме":["Aprovar currículo"],\
 "Пояснение":["Detalhes"],\
 "Проверить факты":["Revisar detalhes"],\
+"Профиль изменился, проверьте новое резюме":["Seu perfil mudou, confira o novo currículo"],\
 "Резюме не из чего собрать":["Não há de onde montar um currículo"],\
 "Резюме не одобрилось. Повторите.":["Não foi possível aprovar o currículo. Tente de novo."],\
 "Резюме одобрено":["Currículo aprovado"],\
@@ -4706,7 +4709,7 @@
 "стало":["depois"],\
 "Например: 440 000":["Por exemplo: 440.000"],\
 "Месяц":["Mês"],\
-"По настоящее время":["Atualmente"],\
+"сейчас":["atualmente"],\
 "Фото в резюме":["Foto no currículo"],\
 "JPEG или PNG, до 5 МБ":["JPEG ou PNG, até 5 MB"],\
 "Взять из LinkedIn":["Usar a foto do LinkedIn"],\
@@ -4725,6 +4728,7 @@
 "Новая профессия":["Nova profissão"],\
 "Ещё можно добавить:":["Você também pode adicionar:"],\
 "Добавьте опыт":["Adicione sua experiência"],\
+"Изменить навыки":["Editar habilidades"],\
 "Стек: {stack}":["Stack: ",["stack"]],\
 "Файл резюме прочитан: как мы прочитали":["Seu arquivo de currículo foi lido: veja como o lemos"],\
 "Сменить статус: {title}":["Mudar status: ",["title"]],\
@@ -4734,6 +4738,15 @@
 "Ещё {count, plural, one {# запись} few {# записи} many {# записей} other {# записи}}":[["count","plural",{"one":["Mais ","#"," registro"],"other":["Mais ","#"," registros"]}]],\
 "Править: {title}":["Editar: ",["title"]],\
 "Уровень: {level}":["Nível: ",["level"]],\
+"Добавить проект":["Adicionar projeto"],\
+"Новый проект":["Novo projeto"],\
+"Правка проекта":["Editar projeto"],\
+"Сохранить проект":["Salvar projeto"],\
+"Удалить проект":["Excluir projeto"],\
+"Компания или заказчик":["Empresa ou cliente"],\
+"Период проекта":["Período do projeto"],\
+"Проект идёт сейчас":["O projeto está em andamento"],\
+"Что сделали":["O que você fez"],\
 " в «{employer}»":[" na ",["employer"]],\
 "question.answer":["Responder"],\
 "Вопросов о профиле сейчас нет":["Nenhuma pergunta sobre seu perfil agora"],\
@@ -4818,7 +4831,6 @@
 "продвинутый":["avançado"],\
 "свободный":["fluente"],\
 "сегодня":["hoje"],\
-"сейчас":["atualmente"],\
 "средний":["intermediário"],\
 "Окончание раньше начала":["A data de término é anterior à data de início"],\
 "Укажите учебное заведение":["Informe a escola ou universidade"],\
@@ -4843,6 +4855,8 @@
 "{names} и {last}":[["names"]," e ",["last"]],\
 "{teamSize, plural, one {# человек} few {# человека} many {# человек} other {# человека}}":[["teamSize","plural",{"one":["#"," pessoa"],"other":["#"," pessoas"]}]],\
 "Команда {team}":["Equipe de ",["team"]],\
+"Назовите проект":["Dê um nome ao projeto"],\
+"Укажите ссылку, которая начинается с https://":["Informe um link que comece com https://"],\
 "Не удалось прочитать резюме.":["Não foi possível ler o currículo."],\
 "с {from}":["desde ",["from"]],\
 "Не удалось взять фото из LinkedIn.":["Não foi possível obter a foto do LinkedIn."],\
@@ -4852,6 +4866,9 @@
 "Не удалось убрать фото.":["Não foi possível remover a foto."],\
 "Фото обновлено":["Foto atualizada"],\
 "Фото убрано":["Foto removida"],\
+"Проект добавлен":["Projeto adicionado"],\
+"Проект не сохранился.":["O projeto não foi salvo."],\
+"Проект удалён":["Projeto excluído"],\
 "Не удалось вернуть правку.":["Não foi possível restaurar a edição."],\
 "Не удалось отменить правку.":["Não foi possível desfazer a edição."],\
 "{total, plural, one {# вакансия} few {# вакансии} many {# вакансий} other {# вакансии}} за месяц по этим ролям":[["total","plural",{"one":["#"," vaga"],"other":["#"," vagas"]}]," para estes cargos no último mês"],\
@@ -4963,6 +4980,7 @@
 "Отмечено":["Salvo"],\
 "Что исправить":["O que corrigir"],\
 "Что написали":["O que escreveram"],\
+"Обновите согласие, без него автоотклики не отправляются":["Atualize o consentimento: sem ele, a candidatura automática não envia nada"],\
 "Ещё {count, plural, one {# событие} few {# события} many {# событий} other {# события}}":[["count","plural",{"one":["Mais ","#"," evento"],"other":["Mais ","#"," eventos"]}]],\
 "Ждём ответа «{company}».":["Aguardando resposta de “",["company"],"”."],\
 "Напоминание":["Lembrete"],\
@@ -5120,6 +5138,7 @@
 "приглашение":["convite"],\
 "причина не указана":["motivo não informado"],\
 "Проверьте и отправьте":["Confira e envie"],\
+"Проверьте новое резюме":["Revise seu novo currículo"],\
 "Уточните дату интервью":["Confirme a data da entrevista"],\
 "черновик сохранён":["rascunho salvo"],\
 "{count} из {total} откликов не завершены.":[["count"]," de ",["total"]," candidaturas ainda estão abertas."],\
@@ -5909,6 +5928,7 @@
 "Страница выбранного резюме не прочиталась. Выберите другое резюме, повторите попытку или загрузите PDF-резюме.":["Não foi possível ler a página do currículo selecionado. Escolha outro currículo, tente de novo ou envie um currículo em PDF."],\
 "hh.ru не открывается через VPN. Выключите VPN для hh.ru и повторите.":["O hh.ru não abre com VPN. Desative a VPN para o hh.ru e tente de novo."],\
 "Открыть окно входа в hh.ru":["Abrir a janela de login do hh.ru"],\
+"LinkedIn не ответил. Профиль не изменился.":["O LinkedIn não respondeu. Seu perfil não mudou."],\
 "LinkedIn сейчас занят другим чтением. Повторите импорт через несколько минут.":["O LinkedIn está ocupado com outra leitura no momento. Importe de novo em alguns minutos."],\
 "Вход в LinkedIn выполнен, но получить данные профиля не удалось. Повторите импорт или загрузите PDF-экспорт.":["Você entrou no LinkedIn, mas não foi possível obter os dados do seu perfil. Importe de novo ou envie uma exportação em PDF."],\
 "Вход в LinkedIn не завершён. Профиль не изменился — повторите импорт.":["O login no LinkedIn não foi concluído. Seu perfil não mudou; importe de novo."],\
@@ -6780,7 +6800,6 @@
 "Сократила закрытие месяца с 10 до 6 рабочих дней":["Reduzi o fechamento mensal de 10 para 6 dias úteis"],\
 "Степень и специальность":["Diploma e área"],\
 "Учёба {number}":["Formação ",["number"]],\
-"Что сделали":["O que você fez"],\
 "PDF и DOCX":["PDF e DOCX"],\
 "PDF и DOCX.":["PDF e DOCX."],\
 "В кабинете помощник задаст вопросы о ваших результатах, соберёт резюме и покажет вакансии, где оно подходит.":["Na sua conta, o assistente pergunta sobre seus resultados, monta o currículo e mostra vagas em que ele se encaixa."],\
@@ -7003,7 +7022,11 @@
 "Роль подбора можно сменить раз в месяц.":["Você pode mudar seu cargo-alvo uma vez por mês."],\
 "Роль подбора можно сменить с {when}.":["Você pode mudar seu cargo-alvo a partir de ",["when"],"."],\
 "без срока":["sem prazo"],\
+"«{company}» ответила на отклик":[["company"]," respondeu à sua candidatura"],\
+"«{company}» приглашает на интервью":[["company"]," convida você para uma entrevista"],\
 "Ваш ход: {title}":["Sua vez: ",["title"]],\
+"Вопрос от «{company}»":["Uma pergunta de ",["company"]],\
+"Вопрос по отклику «{role}»":["Uma pergunta sobre a candidatura a ",["role"]],\
 "Из подборки: {title}":["Das suas recomendadas: ",["title"]],\
 "Напоминание компании":["Lembrete para a empresa"],\
 "Напомнить {name}":["Fazer follow-up com ",["name"]],\
@@ -7014,8 +7037,12 @@
 "Новая вакансия: {title}":["Nova vaga: ",["title"]],\
 "Одобрить пост «{title}»":["Aprovar o post ",["title"]],\
 "Одобрить пост {title}":["Aprovar o post ",["title"]],\
+"Ответ на отклик «{role}»":["Resposta à candidatura a ",["role"]],\
 "Отправить отклик в «{company}»":["Enviar sua candidatura para a ",["company"]],\
 "Отправить отклик на «{role}»":["Enviar sua candidatura para ",["role"]],\
+"Приглашение на интервью: {role}":["Convite para entrevista: ",["role"]],\
+"Сообщение от «{company}»":["Uma mensagem de ",["company"]],\
+"Сообщение по отклику «{role}»":["Uma mensagem sobre a candidatura a ",["role"]],\
 "{places} и ещё {rest, plural, one {# страна} few {# страны} many {# стран} other {# страны}}":[["places"]," e mais ",["rest","plural",{"one":["#"," país"],"other":["#"," países"]}]],\
 "{amounts} тыс.":[["amounts"]," mil"],\
 "Работодатель открыл текст вакансии не всем соискателям — прочитайте его на площадке.":["O empregador não abriu o texto desta vaga para todos os candidatos. Leia-o na plataforma."],\

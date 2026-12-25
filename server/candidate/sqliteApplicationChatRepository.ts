@@ -34,6 +34,9 @@ CREATE INDEX IF NOT EXISTS application_chats_application ON application_chats (a
 /** Историю ещё не читали: любое число из списка с этим не совпадёт. */
 const NEVER_READ = -1;
 
+const chatScope = (candidateId: string, applicationId: string) =>
+  `application-chat:${candidateId}:${applicationId}`;
+
 interface Row {
   application_id: string;
   chat_id: string;
@@ -50,6 +53,34 @@ interface Row {
 export interface ExportedApplicationChat extends ApplicationChat {
   readonly applicationId: string;
   readonly syncedAt: string;
+}
+
+/**
+ * B942: писала ли компания по отклику — тогда сам он в архив не уходит. Автоуведомления площадки
+ * от слова компании в переписке не отличить, а непрочитанный или нечитаемый чат его не исключает.
+ */
+export function companyMayHaveWritten(
+  database: DatabaseSync,
+  sealedText: SealedText,
+  candidateId: string,
+  applicationId: string,
+): boolean {
+  database.exec(APPLICATION_CHAT_SCHEMA);
+  const row = database
+    .prepare(
+      `SELECT messages_cipher, unread FROM application_chats
+       WHERE candidate_id = ? AND application_id = ?`,
+    )
+    .get(candidateId, applicationId) as Pick<Row, 'messages_cipher' | 'unread'> | undefined;
+  if (!row) return false;
+  if (row.unread === 1 || !row.messages_cipher) return true;
+  try {
+    const scope = chatScope(candidateId, applicationId);
+    const messages = JSON.parse(sealedText.open(row.messages_cipher, scope)) as ChatMessage[];
+    return messages.some((message) => message.from === 'employer');
+  } catch {
+    return true;
+  }
 }
 
 export class SqliteApplicationChatRepository {
@@ -79,7 +110,7 @@ export class SqliteApplicationChatRepository {
   }
 
   private scope(candidateId: string, applicationId: string): string {
-    return `application-chat:${candidateId}:${applicationId}`;
+    return chatScope(candidateId, applicationId);
   }
 
   /** Повреждённая запись равна пустой: приложение прочитает чат заново. */
@@ -220,6 +251,19 @@ export class SqliteApplicationChatRepository {
         syncedAt: row.synced_at,
       };
     });
+  }
+
+  /** B942: что «Сегодня» читает о переписке. */
+  forToday(candidateId: string): {
+    readonly applicationId: string;
+    readonly messages: readonly ChatMessage[];
+    readonly unreadAt: string | null;
+  }[] {
+    return this.rows(candidateId).map((row) => ({
+      applicationId: row.application_id,
+      messages: this.messages(candidateId, row),
+      unreadAt: row.unread === 1 ? row.unread_at : null,
+    }));
   }
 
   exportAll(candidateId: string): ExportedApplicationChat[] {
