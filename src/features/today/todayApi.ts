@@ -1,3 +1,4 @@
+import type { TodayReplyKind } from '../../../shared/todayReply';
 import type { TodayActionDeferral, TodayDecisionSelection } from '../../../shared/todayDecision';
 import { apiFetch, readData } from '../coach/apiClient';
 import type { VacancyLevelMatch } from '../../../shared/vacancyMatchOrder';
@@ -41,6 +42,9 @@ export interface TodayQueueItem {
   readonly kind:
     'candidate_turn' | 'new_vacancy' | 'shortlist' | 'follow_up' | 'interview' | 'linkedin_post';
   readonly material?: 'cover_letter' | 'letter_draft';
+  /** B942: компания ответила; `repliedAt` — когда. */
+  readonly reply?: TodayReplyKind;
+  readonly repliedAt?: string;
   readonly draftId?: string;
   readonly applicationId?: string;
   readonly clusterId?: string;

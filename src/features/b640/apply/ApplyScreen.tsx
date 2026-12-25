@@ -29,7 +29,6 @@ import {
   needsPoolRoute,
   parseStep,
   resolveTarget,
-  stepOpening,
   UNKNOWN_VACANCY_TITLE,
   type ApplyDestination,
   type ApplyHead,
@@ -63,6 +62,7 @@ import { LetterFacts } from './LetterFacts';
 import type { MatchedVacancyItem } from '../../coach/cabinetTypes';
 import { screenTitle } from './screenTitle';
 import { MobileApply, type MobileApplyProps } from './MobileApply';
+import { useStepOpening } from './openQuestions';
 import type { ManualApplyItem } from '../../../../shared/manualApply';
 import { WideApply, WideHead, type SiteSent } from './wide/WideApply';
 import { useSiteParts } from './siteParts';
@@ -525,13 +525,14 @@ function useApplyFlow({ target, cluster, manual, press, ...rest }: FlowProps): F
   });
   const shown = shownStep(step, Boolean(questionnaire.form ?? ats.apply));
   const resume = useResumeStep(step, setStep, shownResume);
+  const opening = useStepOpening({ step, shown, approvalPending, questionnaire, ats, letter });
   return {
     shown,
     setStep,
     head,
     quota,
     questionnaire,
-    opening: stepOpening({ step, approvalPending, formLoading: questionnaire.loading }),
+    opening,
     textFirst: step === 'letter' || step === 'resume',
     wide: shown !== 'send' && shown !== 'form' && !quota,
     body: {

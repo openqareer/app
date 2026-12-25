@@ -26,7 +26,7 @@ export interface ResponseRowAction {
   readonly short: string;
   readonly icon: IconName;
   /** Шаг отклика, к которому ведёт кнопка. */
-  readonly step?: 'resume' | 'form' | 'send' | 'chat';
+  readonly step?: 'resume' | 'letter' | 'form' | 'send' | 'chat';
 }
 
 export interface ResponseRow {
@@ -344,7 +344,7 @@ function approvedFace(application: ApplicationView): Face {
   };
 }
 
-/** Отклик, который кандидат отправляет сам (B787): готовим, нужен ответ или можно отправлять. */
+/** Отклик, который кандидат отправляет сам (B787): готовим, нужен ответ, письма нет или можно отправлять. */
 function manualFace(item: ManualApplyItem): Face {
   const reason = manualApplyReasonText(item.reason, item.host);
   const base = {
@@ -374,6 +374,15 @@ function manualFace(item: ManualApplyItem): Face {
         icon: 'edit',
         step: 'form',
       },
+    };
+  }
+  // B965: письмо соберётся, когда кандидат откроет отклик; до этого он не готов.
+  if (item.letter === null) {
+    return {
+      ...base,
+      tag: { tone: 'part', label: t('черновик') },
+      next: t('Проверьте и отправьте'),
+      action: { ...LETTER_ACTION, step: 'letter' },
     };
   }
   return {

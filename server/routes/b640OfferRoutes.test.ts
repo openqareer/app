@@ -11,7 +11,10 @@ afterEach(async () => {
 });
 
 async function setup() {
-  const h = await createB640Harness({ pool: () => [] });
+  const h = await createB640Harness({
+    pool: () => [],
+    engine: { getActiveCluster: () => undefined },
+  });
   closers.push(h.close);
   const send = (
     method: 'GET' | 'PUT' | 'POST',

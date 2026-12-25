@@ -71,8 +71,10 @@ function manualEvents(
   return applications
     .flatMap((application) => {
       const item = manual.get(application.id);
-      const waiting = item && application.stage === 'saved' && item.state !== 'preparing';
       const resumeOutdated = outdatedResumes.has(application.id);
+      const collected = item?.state === 'needs_answer' || (item?.state === 'ready' && item.letter !== null);
+      const calls = collected || (resumeOutdated && item?.state !== 'preparing');
+      const waiting = item && application.stage === 'saved' && calls;
       return waiting ? [buildResponseRow(application, now, { manual: item, resumeOutdated })] : [];
     })
     .slice(0, MANUAL_SHOWN)

@@ -239,6 +239,8 @@ export interface TimelineEvent {
   readonly at: number;
   /** B787: согласие, подтверждённое за кандидата; его текст открывается из события. */
   readonly consent?: ApplyConsentEntry;
+  /** B963: событие самой отправки: под ним ссылки на ушедшие письмо и резюме. */
+  readonly sent?: true;
 }
 
 const stageEvents = (): Partial<Record<ApplicationView['stage'], { icon: IconName; title: string }>> => ({
@@ -315,7 +317,9 @@ export function timeline(
   const delivery = receipt ? deliveryState('applied', receipt) : null;
   const stage = stageEvents()[application.stage];
   const events = [
-    ...event('send', t('Отправлен {via}', { via }), application.appliedAt),
+    ...event('send', t('Отправлен {via}', { via }), application.appliedAt).map(
+      (item): TimelineEvent => ({ ...item, sent: true }),
+    ),
     ...(delivery === 'delivered'
       ? event('checkc', t('Доставлен'), application.deliveryReceiptRecordedAt)
       : []),

@@ -193,15 +193,32 @@ export function storedDraft(
   return { body, variantId, savedAt, ...freshnessOf(deps, vacancyId, source, body, mark) };
 }
 
+/**
+ * B963: письмо, которое ушло с этим откликом: последнее одобрение самого отклика не позже отправки.
+ * Письма адресатам и одобрения после отправки не в счёт; ищем по всей истории.
+ */
+export function sentLetterApproval(deps: RouteDeps, candidateId: string, applicationId: string, sentAt: string) {
+  for (const document of approvalDocuments(deps, candidateId)) {
+    const snapshot = readSnapshot(deps, candidateId, document);
+    if (!snapshot || snapshot.applicationId !== applicationId || snapshot.recipient) continue;
+    if (snapshot.approvedAt <= sentAt) return snapshot;
+  }
+  return null;
+}
+
 function recentApprovalDocuments(deps: RouteDeps, candidateId: string): StoredCandidateDocument[] {
+  return approvalDocuments(deps, candidateId).slice(0, MAX_APPROVALS_SCANNED);
+}
+
+/** Все одобрения от свежего к старому. */
+function approvalDocuments(deps: RouteDeps, candidateId: string): StoredCandidateDocument[] {
   return deps.candidateStore
     .getSnapshot(candidateId)
     .documents.filter(
       (document) =>
         document.kind === 'cover_letter' && document.fileName.startsWith(APPROVED_LETTER_PREFIX),
     )
-    .sort((left, right) => right.createdAt.localeCompare(left.createdAt))
-    .slice(0, MAX_APPROVALS_SCANNED);
+    .sort((left, right) => right.createdAt.localeCompare(left.createdAt));
 }
 
 /**

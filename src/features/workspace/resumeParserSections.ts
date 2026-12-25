@@ -1,5 +1,6 @@
 import { splitPeriod, type EducationPeriod } from './resumeEducationPeriod';
 import { isNotASkill } from '../../../shared/notASkill';
+import { isShortSkill, withoutStrayLetters } from '../../../shared/shortSkills';
 import type { CefrLevel } from '../resume/resumeTypes';
 import {
   CEFR_MAP,
@@ -41,9 +42,11 @@ function skillItems(raw: string): string[] {
   const items = raw
     .replace(SKILLS_LINE_LABEL, '')
     .split(/[\n,;•·]+/u)
-    .map((s) => s.trim())
-    .filter((s) => s.length >= 2 && s.length <= 80 && !isNotASkill(s));
-  return [...new Set(items)].slice(0, 50);
+    .map((s) => s.trim());
+  const skills = withoutStrayLetters(items).filter(
+    (s) => (s.length >= 2 || isShortSkill(s)) && s.length <= 80 && !isNotASkill(s),
+  );
+  return [...new Set(skills)].slice(0, 50);
 }
 
 const EDUCATION_LEVELS = new Set([

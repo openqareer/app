@@ -7,6 +7,7 @@ import { achievementGroups, offeredAchievements } from './achievementsModel';
 import { languageLevel } from './desktopModel';
 import { languageRow, recordRows, splitVisible, type RecordRow } from './profileModel';
 import { AboutEdit } from './AboutEdit';
+import { ProjectsBlock } from './ProjectsBlock';
 import { EducationInline } from './DesktopEducationForm';
 import { addSkill } from './SkillAdd';
 import { SKILL_NAME_MAX } from './skillAddModel';
@@ -41,7 +42,11 @@ function Entry({ row }: { readonly row: RecordRow }) {
         {row.sub}
       </div>
       {row.href ? (
-        <Link className="ib" to={row.href} aria-label={t('Изменить: {title}', { title: row.title })}>
+        <Link
+          className="ib"
+          to={row.href}
+          aria-label={t('Изменить: {title}', { title: row.title })}
+        >
           <Icon name="edit" />
         </Link>
       ) : null}
@@ -205,16 +210,16 @@ export function DesktopRest({ draft, educationId }: RestProps) {
       <div className="sec-h">
         <h2 id="mx-rest">{t('Остальное в резюме')}</h2>
       </div>
-      {about ? (
-        <Fold title={t('О себе')} open>
-          <AboutEdit about={about} />
-        </Fold>
-      ) : null}
+      <Fold title={t('О себе')} open>
+        <AboutEdit about={about} />
+      </Fold>
       <Education draft={draft} educationId={educationId} />
       <EntryFold title={t('Курсы и сертификаты')} rows={rows.courses} />
       <Skills draft={draft} />
       <Languages draft={draft} />
-      <LineFold title={t('Проекты')} rows={rows.projects} />
+      <Fold title={t('Проекты')} count={rows.projects.length || undefined}>
+        <ProjectsBlock draft={draft} list={false} />
+      </Fold>
       <LineFold title={t('Рекомендации')} rows={rows.recommendations} />
       <LineFold title={t('Награды и публикации')} rows={extras.awards.flatMap((g) => g.rows)} />
       <LineFold title={t('Организации и волонтёрство')} rows={extras.orgs.flatMap((g) => g.rows)} />

@@ -18836,8 +18836,8 @@ msgid "Месяц"
 msgstr "Mês"
 
 #. js-lingui-explicit-id
-msgid "По настоящее время"
-msgstr "Atualmente"
+msgid "сейчас"
+msgstr "atualmente"
 
 #. js-lingui-explicit-id
 msgid "Фото в резюме"
@@ -18912,6 +18912,10 @@ msgid "Добавьте опыт"
 msgstr "Adicione sua experiência"
 
 #. js-lingui-explicit-id
+msgid "Изменить навыки"
+msgstr "Editar habilidades"
+
+#. js-lingui-explicit-id
 msgid "Стек: {stack}"
 msgstr "Stack: {stack}"
 
@@ -18946,6 +18950,42 @@ msgstr "Editar: {title}"
 #. js-lingui-explicit-id
 msgid "Уровень: {level}"
 msgstr "Nível: {level}"
+
+#. js-lingui-explicit-id
+msgid "Добавить проект"
+msgstr "Adicionar projeto"
+
+#. js-lingui-explicit-id
+msgid "Новый проект"
+msgstr "Novo projeto"
+
+#. js-lingui-explicit-id
+msgid "Правка проекта"
+msgstr "Editar projeto"
+
+#. js-lingui-explicit-id
+msgid "Сохранить проект"
+msgstr "Salvar projeto"
+
+#. js-lingui-explicit-id
+msgid "Удалить проект"
+msgstr "Excluir projeto"
+
+#. js-lingui-explicit-id
+msgid "Компания или заказчик"
+msgstr "Empresa ou cliente"
+
+#. js-lingui-explicit-id
+msgid "Период проекта"
+msgstr "Período do projeto"
+
+#. js-lingui-explicit-id
+msgid "Проект идёт сейчас"
+msgstr "O projeto está em andamento"
+
+#. js-lingui-explicit-id
+msgid "Что сделали"
+msgstr "O que você fez"
 
 #. js-lingui-explicit-id
 msgid " в «{employer}»"
@@ -19284,10 +19324,6 @@ msgid "сегодня"
 msgstr "hoje"
 
 #. js-lingui-explicit-id
-msgid "сейчас"
-msgstr "atualmente"
-
-#. js-lingui-explicit-id
 msgid "средний"
 msgstr "intermediário"
 
@@ -19384,6 +19420,14 @@ msgid "Команда {team}"
 msgstr "Equipe de {team}"
 
 #. js-lingui-explicit-id
+msgid "Назовите проект"
+msgstr "Dê um nome ao projeto"
+
+#. js-lingui-explicit-id
+msgid "Укажите ссылку, которая начинается с https://"
+msgstr "Informe um link que comece com https://"
+
+#. js-lingui-explicit-id
 msgid "Не удалось прочитать резюме."
 msgstr "Não foi possível ler o currículo."
 
@@ -19418,6 +19462,18 @@ msgstr "Foto atualizada"
 #. js-lingui-explicit-id
 msgid "Фото убрано"
 msgstr "Foto removida"
+
+#. js-lingui-explicit-id
+msgid "Проект добавлен"
+msgstr "Projeto adicionado"
+
+#. js-lingui-explicit-id
+msgid "Проект не сохранился."
+msgstr "O projeto não foi salvo."
+
+#. js-lingui-explicit-id
+msgid "Проект удалён"
+msgstr "Projeto excluído"
 
 #. js-lingui-explicit-id
 msgid "Не удалось вернуть правку."
@@ -20058,6 +20114,18 @@ msgstr "Obrigado, sua resposta foi salva"
 #. js-lingui-explicit-id
 msgid "Считаем отклики: {sent} отправлено, {rejected} с отказом"
 msgstr "Candidaturas contadas: {sent} enviadas, {rejected} recusadas"
+
+#. js-lingui-explicit-id
+msgid "Не получилось открыть резюме."
+msgstr "Não foi possível abrir o currículo."
+
+#. js-lingui-explicit-id
+msgid "Отправлено:"
+msgstr "Enviado:"
+
+#. js-lingui-explicit-id
+msgid "резюме"
+msgstr "currículo"
 
 #. js-lingui-explicit-id
 msgid "По дате отклика"
@@ -27124,10 +27192,6 @@ msgid "Учёба {number}"
 msgstr "Formação {number}"
 
 #. js-lingui-explicit-id
-msgid "Что сделали"
-msgstr "O que você fez"
-
-#. js-lingui-explicit-id
 msgid "PDF и DOCX"
 msgstr "PDF e DOCX"
 
@@ -28016,8 +28080,24 @@ msgid "без срока"
 msgstr "sem prazo"
 
 #. js-lingui-explicit-id
+msgid "«{company}» ответила на отклик"
+msgstr "{company} respondeu à sua candidatura"
+
+#. js-lingui-explicit-id
+msgid "«{company}» приглашает на интервью"
+msgstr "{company} convida você para uma entrevista"
+
+#. js-lingui-explicit-id
 msgid "Ваш ход: {title}"
 msgstr "Sua vez: {title}"
+
+#. js-lingui-explicit-id
+msgid "Вопрос от «{company}»"
+msgstr "Uma pergunta de {company}"
+
+#. js-lingui-explicit-id
+msgid "Вопрос по отклику «{role}»"
+msgstr "Uma pergunta sobre a candidatura a {role}"
 
 #. js-lingui-explicit-id
 msgid "Из подборки: {title}"
@@ -28060,12 +28140,28 @@ msgid "Одобрить пост {title}"
 msgstr "Aprovar o post {title}"
 
 #. js-lingui-explicit-id
+msgid "Ответ на отклик «{role}»"
+msgstr "Resposta à candidatura a {role}"
+
+#. js-lingui-explicit-id
 msgid "Отправить отклик в «{company}»"
 msgstr "Enviar sua candidatura para a {company}"
 
 #. js-lingui-explicit-id
 msgid "Отправить отклик на «{role}»"
 msgstr "Enviar sua candidatura para {role}"
+
+#. js-lingui-explicit-id
+msgid "Приглашение на интервью: {role}"
+msgstr "Convite para entrevista: {role}"
+
+#. js-lingui-explicit-id
+msgid "Сообщение от «{company}»"
+msgstr "Uma mensagem de {company}"
+
+#. js-lingui-explicit-id
+msgid "Сообщение по отклику «{role}»"
+msgstr "Uma mensagem sobre a candidatura a {role}"
 
 #. js-lingui-explicit-id
 msgid "{places} и ещё {rest, plural, one {# страна} few {# страны} many {# стран} other {# страны}}"

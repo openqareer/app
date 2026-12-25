@@ -48,11 +48,20 @@ describe('строка «отправить вручную»', () => {
     expect(row({ state: 'preparing' })).toMatchObject({ action: null, yours: false });
   });
 
+  it('B965: письма нет — отклик не «готово», а черновик, и ведёт к письму', () => {
+    const draft = row({ letter: null });
+    expect(draft).toMatchObject({ tag: { label: 'черновик' }, next: 'Проверьте и отправьте', yours: true });
+    expect(actionPath(draft)).toMatch(/\?step=letter$/u);
+    expect(row({ letter: null, state: 'needs_answer', missingAnswers: 1 }).tag.label).toBe('нужен ответ');
+  });
+
   it('на «Сегодня» попадает готовое, а не то, что собирается', () => {
     const events = (over: Partial<ManualApplyItem>) =>
       responseEvents([application], new Date(), new Map([['a1', item(over)]]));
     expect(events({})).toMatchObject([{ failed: false, employer: 'Гринкод' }]);
     expect(events({ state: 'preparing' })).toEqual([]);
+    expect(events({ letter: null })).toEqual([]);
+    expect(events({ letter: null, state: 'needs_answer', missingAnswers: 1 })).toHaveLength(1);
   });
 
   describe('B955: резюме устарело', () => {
@@ -74,6 +83,17 @@ describe('строка «отправить вручную»', () => {
       expect(shown).toMatchObject({ next: 'Проверьте новое резюме', yours: true });
       expect(shown.action?.label).toBe('Проверить');
       expect(actionPath(shown)).toMatch(/\?step=resume$/u);
+    });
+
+    it('письма нет и резюме устарело: стадия «черновик», первым новое резюме', () => {
+      const shown = outdated({ letter: null });
+      expect(shown).toMatchObject({ tag: { label: 'черновик' }, next: 'Проверьте новое резюме', yours: true });
+      expect(actionPath(shown)).toMatch(/\?step=resume$/u);
+      const today = (outdatedIds: ReadonlySet<string>, over: Partial<ManualApplyItem> = {}) =>
+        responseEvents([application], new Date(), new Map([['a1', item({ letter: null, ...over })]]), new Set(), outdatedIds);
+      expect(today(new Set(['a1']))).toMatchObject([{ title: 'Проверьте новое резюме' }]);
+      expect(today(new Set())).toEqual([]);
+      expect(today(new Set(['a1']), { state: 'preparing' })).toEqual([]);
     });
 
     it('вакансию сняли: проверять нечего', () => {

@@ -1,3 +1,4 @@
+import { signedLetter } from '../../../shared/letterSignature';
 import type {
   ConnectionCircleNumber,
   ConnectionCirclePath,
@@ -20,10 +21,9 @@ export function letterBodyForCircle(
   circle: ConnectionCircleNumber,
   pitch: PitchLetterText,
 ): string {
-  const signature = letterSignature(circle, pitch);
   const body =
     circle === 3 ? pitch.emailPitch.body : pitch.contactMessage?.trim() || pitch.emailPitch.body;
-  return signature ? `${body}\n\n${signature}` : body;
+  return signedLetter(body, letterSignature(circle, pitch));
 }
 
 /** Макет 9: холодное письмо подписано полным именем, письмо знакомому только именем. */

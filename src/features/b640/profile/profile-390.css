@@ -313,6 +313,12 @@
       block-size: var(--career-icon-sm);
     }
 
+    /* Форма проекта под чужой строкой не прижата к её линии. */
+    .b640 .psec-list:not(:empty) + .pf-form,
+    .b640 .psec-list > li + li > .pf-form {
+      margin-block-start: var(--career-space-3);
+    }
+
     /* Лента опыта. */
     .b640 .pf-m-tls {
       display: grid;
