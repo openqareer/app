@@ -1,10 +1,8 @@
-import { existsSync, readFileSync, statSync } from 'node:fs';
 import type { DatabaseSync } from 'node:sqlite';
 
 /**
- * B911: возврат вакансий, удалённых по пропаже из списка. Список номеров — файл строк
- * `источник \t id \t адрес`; открытость проверяет площадка (`RestoreProbe`), пишет обычный приём
- * улова. Что сделано с каждым номером, лежит в `vacancy_restore`: по `restored` возврат откатывается.
+ * B911: возврат вакансий, удалённых по пропаже из списка. Список номеров приезжает с кодом;
+ * открытость проверяет площадка (`RestoreProbe`), пишет обычный приём улова. Что сделано с каждым номером, лежит в `vacancy_restore`: по `restored` возврат откатывается.
  */
 export const RESTORE_TABLE = `
 CREATE TABLE IF NOT EXISTS vacancy_restore (
@@ -13,6 +11,7 @@ CREATE TABLE IF NOT EXISTS vacancy_restore (
   url TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'pending',
   tries INTEGER NOT NULL DEFAULT 0,
+  asked INTEGER NOT NULL DEFAULT 0,
   next_ms INTEGER NOT NULL DEFAULT 0
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS vacancy_restore_due ON vacancy_restore(status, next_ms);
@@ -59,7 +58,10 @@ export type RestoreCounts = Readonly<Record<string, number>>;
 
 export interface RestoreOptions {
   readonly database: DatabaseSync;
-  readonly listPath: string;
+  /** Что возвращать; читается один раз за жизнь службы. */
+  readonly items: () => readonly RestoreItem[];
+  /** Сколько номеров всего разрешено спросить с начала. */
+  readonly askLimit: number;
   readonly probe: RestoreProbe;
   readonly target: RestoreTarget;
   /** WAL выше предела: ход пропускается. */
@@ -75,11 +77,12 @@ const LOAD_CHUNK = 2_000;
 
 interface Row extends RestoreItem {
   readonly tries: number;
+  readonly asked: number;
 }
 
 /** Один ход — одна пачка. */
 export class RestoreRemoved {
-  private loadedMtime = 0;
+  private loaded = false;
   private running = false;
   private restUntil = 0;
   private badLines = 0;
@@ -96,8 +99,6 @@ export class RestoreRemoved {
     if (this.running || this.now() < this.restUntil || this.options.paused?.()) return undefined;
     this.running = true;
     try {
-      // Нет файла — возврат выключен.
-      if (!existsSync(this.options.listPath)) return undefined;
       await this.load();
       const batch = this.nextBatch();
       return batch.length === 0 ? undefined : await this.restore(batch);
@@ -118,31 +119,19 @@ export class RestoreRemoved {
   }
 
   /**
-   * Файл читается заново, только когда изменился. Номер берётся один раз: строка, уже разобранная
-   * до перезапуска или возвращённая и снятая снова, второй раз не берётся.
+   * Номер берётся один раз: строка, разобранная до перезапуска или возвращённая и снятая снова,
+   * второй раз не берётся.
    */
   private async load(): Promise<void> {
-    const mtime = statSync(this.options.listPath).mtimeMs;
-    if (mtime === this.loadedMtime) return;
-    const lines = readFileSync(this.options.listPath, 'utf8')
-      .split('\n')
-      .filter((line) => line.trim() !== '');
-    const items = lines.flatMap((line) => this.parse(line) ?? []);
+    if (this.loaded) return;
+    const listed = this.options.items();
+    const items = listed.filter((item) => this.options.probe.accepts(item));
     for (let start = 0; start < items.length; start += LOAD_CHUNK) {
       this.insert(items.slice(start, start + LOAD_CHUNK));
       await new Promise((resolve) => setImmediate(resolve));
     }
-    this.badLines = lines.length - items.length;
-    this.loadedMtime = mtime;
-  }
-
-  private parse(line: string): RestoreItem | undefined {
-    const [sourceId, id, url, ...rest] = line.trim().split('\t');
-    if (!sourceId || !id || !url || rest.length > 0 || !id.startsWith(`${sourceId}:`)) {
-      return undefined;
-    }
-    const item = { sourceId, id, url };
-    return this.options.probe.accepts(item) ? item : undefined;
+    this.badLines = listed.length - items.length;
+    this.loaded = true;
   }
 
   private insert(items: readonly RestoreItem[]): void {
@@ -160,18 +149,36 @@ export class RestoreRemoved {
     }
   }
 
+  /** Сколько новых номеров ещё можно спросить. */
+  private askBudget(): number {
+    const row = this.options.database
+      .prepare('SELECT count(*) AS n FROM vacancy_restore WHERE asked = 1')
+      .get() as { n: number };
+    return Math.max(0, this.options.askLimit - row.n);
+  }
+
+  private markAsked(rows: readonly Row[]): void {
+    const statement = this.options.database.prepare(
+      'UPDATE vacancy_restore SET asked = 1 WHERE vacancy_id = ?',
+    );
+    for (const row of rows) statement.run(row.id);
+  }
+
   private nextBatch(): Row[] {
     const due = this.options.database
       .prepare(
-        `SELECT vacancy_id AS id, source_id AS sourceId, url, tries FROM vacancy_restore
-          WHERE status = 'pending' AND next_ms <= ? ORDER BY next_ms, source_id LIMIT 200`,
+        `SELECT vacancy_id AS id, source_id AS sourceId, url, tries, asked FROM vacancy_restore
+          WHERE status = 'pending' AND next_ms <= ? AND (asked = 1 OR ? > 0)
+          ORDER BY next_ms, source_id LIMIT 200`,
       )
-      .all(this.now()) as unknown as Row[];
+      .all(this.now(), this.askBudget()) as unknown as Row[];
     const first = due[0] && this.options.probe.batchKey(due[0]);
     if (due[0] && first === undefined) this.mark([due[0]], 'skipped');
     if (first === undefined) return [];
+    let budget = this.askBudget();
     return due
       .filter((row) => this.options.probe.batchKey(row) === first)
+      .filter((row) => row.asked === 1 || (budget -= 1) >= 0)
       .slice(0, this.options.probe.batchSize);
   }
 
@@ -198,6 +205,7 @@ export class RestoreRemoved {
     this.mark(taken, 'skipped');
     const asked = batch.filter((row) => !taken.includes(row));
     if (asked.length === 0) return { skipped: taken.length };
+    this.markAsked(asked);
     const answers = await this.options.probe.ask(asked);
     if (answers === 'throttled') {
       this.restUntil = this.now() + THROTTLE_MS;

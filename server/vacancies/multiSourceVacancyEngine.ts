@@ -1,5 +1,3 @@
-import { realpathSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
 import { withEditorText } from './editorJsonText';
 import { silenceCaseTwin } from './caseTwinBoards';
 import { LaneSeats } from './laneSeats';
@@ -160,7 +158,8 @@ import { fetchWorkdayDetail } from './detailFetch';
 import { walLimitMb } from '../maintenance/walPressure';
 import { readDiskCapacity } from './diskCapacity';
 import { buildJsonVacancy } from './jsonVacancyRecord';
-import { oracleRestoreProbe } from './restoreOracle';
+import { oracleRestoreItems, oracleRestoreProbe, restoreAskLimit } from './restoreOracle';
+import { ORACLE_REMOVED } from './restoreOracleList';
 import { RestoreRemoved, type RestoreItem, type RestoredFields } from './restoreRemoved';
 import type { TextFetchThread } from './textFetchInWorker';
 import { hhTextNeedsRead } from './hhStubText';
@@ -180,15 +179,6 @@ import { WithoutTextQueue, type WithoutTextReader } from './withoutTextQueue';
  * однажды заменил 36 376 собранных вакансий на 1 464 прочитанных (B214).
  */
 const RESTORED_AGE_MS = 8 * 24 * 60 * 60_000;
-
-function besideDatabase(listPath: string, databaseFile: string): boolean {
-  if (resolve(listPath) !== listPath) return false;
-  try {
-    return realpathSync(dirname(listPath)) === realpathSync(dirname(databaseFile));
-  } catch {
-    return false;
-  }
-}
 
 function hostOf(url: string): string {
   try {
@@ -729,6 +719,8 @@ export class MultiSourceVacancyEngine {
   private workdayDescriptions?: WorkdayDescriptionBackfill;
   private absentConfirm?: AbsentConfirm;
   private restoredCards?: RestoreRemoved;
+  /** Список возврата (B911), приехавший с кодом; тест подставляет свой. */
+  restoreList: string = ORACLE_REMOVED;
   private hhCatalogText?: HhCatalogTextBackfill;
   private lastHhSideStepAt = 0;
   /** Successful fetches become cached only after the pool write also succeeds. */
@@ -1694,17 +1686,16 @@ export class MultiSourceVacancyEngine {
       });
   }
 
-  /** B911: возврат удалённых по списку. Список — файл из `OPENQAREER_RESTORE_LIST`; без него выключен. */
+  /** B911: возврат удалённых по списку; выключен, пока `OPENQAREER_RESTORE_LIMIT` пуст или 0. */
   private restoreRemovedCards(pool: VacancyPoolStore): void {
     const database = pool.transactionDatabase?.();
-    const listPath = process.env.OPENQAREER_RESTORE_LIST;
+    const askLimit = restoreAskLimit(process.env.OPENQAREER_RESTORE_LIMIT);
     const databaseFile = database?.location();
-    if (!database || !databaseFile || !listPath || this.reclusterMode.mode !== 'keyed') return;
-    // Список принимается только из каталога самой базы, без подстановок и переходов вверх.
-    if (!besideDatabase(listPath, databaseFile)) return;
+    if (!database || !databaseFile || askLimit === 0 || this.reclusterMode.mode !== 'keyed') return;
     this.restoredCards ??= new RestoreRemoved({
       database,
-      listPath,
+      items: () => oracleRestoreItems(this.restoreList),
+      askLimit,
       paused: () => {
         const limit = walLimitMb(process.env.OPENQAREER_WAL_LIMIT_MB);
         return limit > 0 && (readDiskCapacity(databaseFile)?.walSizeMb ?? 0) > limit;

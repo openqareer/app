@@ -70,3 +70,21 @@ export function oracleRestoreProbe(
     },
   };
 }
+
+/** Строка списка: `источник \t площадка \t раздел \t номера через запятую`. */
+export function oracleRestoreItems(list: string): RestoreItem[] {
+  return list.split('\n').flatMap((line) => {
+    const [sourceId, host, site, numbers] = line.trim().split('\t');
+    if (!sourceId || !host || !site || !numbers) return [];
+    return numbers.split(',').map((number) => ({
+      sourceId,
+      id: `${sourceId}:${number}`,
+      url: `https://${host}/hcmUI/CandidateExperience/en/sites/${site}/job/${number}`,
+    }));
+  });
+}
+
+/** Ключ env-set: пусто, 0 или не число — возврат выключен. */
+export function restoreAskLimit(raw: string | undefined): number {
+  return /^\d{1,6}$/u.test(raw ?? '') ? Number(raw) : 0;
+}

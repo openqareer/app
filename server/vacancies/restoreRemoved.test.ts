@@ -1,4 +1,4 @@
-import { appendFileSync, mkdtempSync, utimesSync, writeFileSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -33,13 +33,18 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-/** Площадка отдаёт карточки из `alive`; в очереди возврата — `keys` досок `CX` и `jobsearch`. */
-async function world(keys: readonly [string, string][], alive: readonly string[]) {
+const line = (sourceId: string, numbers: string) => `${sourceId}\t${HOST}\tCX\t${numbers}`;
+
+/** Площадка отдаёт карточки из `alive`; в списке возврата — `keys` досок `CX` и `jobsearch`. */
+async function world(
+  keys: readonly [string, string][],
+  alive: readonly string[],
+  extra: readonly string[] = [],
+) {
   vi.spyOn(console, 'info').mockImplementation(() => undefined);
   const dir = mkdtempSync(join(tmpdir(), 'oq-restore-'));
-  const list = join(dir, 'list.tsv');
-  writeFileSync(list, keys.map(([id, key]) => `${id}\t${id}:${key}\t${url(key)}`).join('\n'));
-  vi.stubEnv('OPENQAREER_RESTORE_LIST', list);
+  const list = [...keys.map(([id, key]) => line(id, key)), ...extra].join('\n');
+  vi.stubEnv('OPENQAREER_RESTORE_LIMIT', '1000');
   const pool = new SqliteVacancyPoolStore({ databasePath: join(dir, 'main.db') });
   closers.push(() => pool.close());
   const asked: string[] = [];
@@ -62,6 +67,7 @@ async function world(keys: readonly [string, string][], alive: readonly string[]
       return { status: 200, payload: { items, hasMore: false } };
     },
   } as never);
+  engine.restoreList = list;
   database(pool)
     .prepare('INSERT INTO vacancy_absent_control VALUES (?, ?, ?, ?)')
     .run(SOURCE, '900', `https://${HOST}|CX`, new Date().toISOString());
@@ -85,7 +91,13 @@ async function world(keys: readonly [string, string][], alive: readonly string[]
   const stored = () => pool.loadSourceLinks(SOURCE).map((link) => link.id);
   const totals = () =>
     (engine as unknown as { restoredCards: { totals(): unknown } }).restoredCards.totals();
-  return { pool, run, statuses, stored, asked, list, totals };
+  const restart = async () => {
+    (engine as unknown as { restoredCards?: unknown }).restoredCards = undefined;
+    await run();
+  };
+  const off = () =>
+    (engine as unknown as { restoreRemovedCards(p: unknown): void }).restoreRemovedCards(pool);
+  return { pool, run, statuses, stored, asked, totals, restart, off };
 }
 
 const database = (pool: SqliteVacancyPoolStore) => pool.transactionDatabase();
@@ -133,29 +145,35 @@ describe('возврат удалённых по списку (B911)', () => {
     expect(w.stored()).toEqual([]);
   });
 
-  it('битые и чужие строки пропускаются и считаются', async () => {
-    const w = await world([[SOURCE, '1']], ['1', '900']);
-    appendFileSync(
-      w.list,
-      [
-        '',
-        'мусор',
-        `${SOURCE}\t${SOURCE}:5\thttps://evil.example/job/5`,
-        `${SOURCE}\t${SOURCE}:6\t${url('7')}`,
-      ].join('\n'),
+  it('номер, не подходящий площадке, пропускается и считается', async () => {
+    const w = await world(
+      [[SOURCE, '1']],
+      ['1', '900'],
+      [line('ats-greenhouse-acme', '5'), line(SOURCE, '../7'), 'мусор'],
     );
     await w.run();
-    expect(w.totals()).toEqual({ restored: 1, bad_lines: 3 });
+    expect(w.totals()).toEqual({ restored: 1, bad_lines: 2 });
   });
 
-  it('снятую после возврата тот же файл и перезапуск не возвращают', async () => {
+  it('снятую после возврата тот же список после перезапуска не возвращает', async () => {
     const w = await world([[SOURCE, '1']], ['1', '900']);
     await w.run();
     database(w.pool).exec('DELETE FROM vacancy_pool_index; DELETE FROM vacancy_pool');
-    utimesSync(w.list, new Date(), new Date(Date.now() + 1000));
-    await w.run();
+    await w.restart();
     expect(w.asked).toHaveLength(1);
     expect(w.stored()).toEqual([]);
+  });
+
+  it('предел — число номеров всего, перезапуск его не обнуляет', async () => {
+    const w = await world([[SOURCE, '1,3,4']], ['1', '3', '4', '900']);
+    vi.stubEnv('OPENQAREER_RESTORE_LIMIT', '2');
+    await w.run();
+    await w.restart();
+    expect(w.stored()).toHaveLength(2);
+    expect(w.asked).toHaveLength(1);
+    vi.stubEnv('OPENQAREER_RESTORE_LIMIT', '3');
+    await w.restart();
+    expect(w.stored()).toHaveLength(3);
   });
 
   it('WAL выше предела останавливает ход', async () => {
@@ -165,19 +183,10 @@ describe('возврат удалённых по списку (B911)', () => {
     expect(w.asked).toEqual([]);
   });
 
-  it('список не из каталога базы не читается', async () => {
+  it.each(['', '0'])('ключ «%s» выключает возврат', async (value) => {
     const w = await world([[SOURCE, '1']], ['1', '900']);
-    const other = join(mkdtempSync(join(tmpdir(), 'oq-other-')), 'list.tsv');
-    writeFileSync(other, `${SOURCE}\t${SOURCE}:1\t${url('1')}`);
-    vi.stubEnv('OPENQAREER_RESTORE_LIST', other);
-    await w.run().catch(() => undefined);
-    expect(w.asked).toEqual([]);
-  });
-
-  it('без списка возврат выключен', async () => {
-    const w = await world([[SOURCE, '1']], ['1', '900']);
-    vi.stubEnv('OPENQAREER_RESTORE_LIST', '');
-    await w.run().catch(() => undefined);
+    vi.stubEnv('OPENQAREER_RESTORE_LIMIT', value);
+    w.off();
     expect(w.asked).toEqual([]);
   });
 });
