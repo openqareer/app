@@ -176,6 +176,20 @@ describe('пропавшие из списка Oracle снимаются по п
     expect(w.clusters()).toBe(2);
   });
 
+  it('B973: пропавшую из своего списка, но показанную соседней доской, спрашивает как прежде', async () => {
+    vi.spyOn(console, 'info').mockImplementation(() => undefined);
+    const w = await world();
+    await w.read(['100']);
+    w.platform.alive = new Set(['100', '101']);
+    expect(w.pool.markHoldersSeen([`${SOURCE}:101`, `${SOURCE}:102`], Date.now() + 9 * DAY)).toBe(
+      2,
+    );
+    // Обе остались в очереди: открытую на узле держит ответ площадки, закрытую он же снимает.
+    expect(await w.confirm()).toMatchObject({ asked: 2, kept: 1, removed: 1 });
+    expect(w.alive()).toEqual(['100', '101']);
+    expect(w.expired()).toEqual([`${SOURCE}:102`]);
+  });
+
   it('оставленная открытой переживает уборку невиденного при полном чтении доски', async () => {
     const w = await world();
     await w.read(['100']);

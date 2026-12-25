@@ -99,6 +99,7 @@ describe('recluster mode keyed (B230)', () => {
       closed: new Set(['alpha:a1']),
       noRoom: new Set(),
       elsewhere: new Set(),
+      holders: [],
     });
     pool.replaceSourceSlice('alpha', [vacancy('alpha', 'a2')]);
 
@@ -131,6 +132,52 @@ describe('recluster mode keyed (B230)', () => {
     await engine.syncSource(lower);
 
     expect(ids()).toEqual([`${main}:1`, `${lower}:2`, `${lower}:3`]);
+    pool.close();
+  });
+
+  it('B973: чтение соседней доски освежает держателя вместе с карточкой, новой записи нет', async () => {
+    const node = 'ats-oracle-eify.fa.us6.oraclecloud.com';
+    const [main, lower] = [`${node}/CX_1`, `${node}/cx_1`];
+    const old = new Date(Date.now() - 5 * 86_400_000).toISOString();
+    const held = (key: string) => {
+      const item = vacancy(main, key, { publishedAt: old });
+      return { ...item, provenance: { ...item.provenance, externalId: key, observedAt: old } };
+    };
+    const readings = new Map([[main, [held('1'), held('2')]]]);
+    const { pool, engine } = build(readings, undefined, [main, lower]);
+    await engine.syncSource(main);
+    const database = pool.transactionDatabase();
+    const seen = () =>
+      database
+        .prepare(
+          `SELECT i.id, i.observed_ms AS row, e.last_seen_ms AS card,
+                  json_extract(c.cluster_json, '$.lastSeenAt') AS cluster
+             FROM vacancy_pool_index i
+             JOIN vacancy_cluster_keys k ON k.kind = 'member' AND k.key = i.id
+             JOIN vacancy_clusters c ON c.id = k.cluster_id
+             JOIN catalog_entries e ON e.cluster_id = c.id ORDER BY i.id`,
+        )
+        .all() as { id: string; row: number; card: number; cluster: string }[];
+    expect(seen().map(({ row, card }) => [row, card])).toEqual([
+      [Date.parse(old), Date.parse(old)],
+      [Date.parse(old), Date.parse(old)],
+    ]);
+
+    const before = Date.now();
+    readings.set(lower, [vacancy(lower, '1')]);
+    await engine.syncSource(lower);
+
+    const [shown, silent, ...rest] = seen();
+    expect(rest).toEqual([]);
+    expect(shown!.row).toBeGreaterThanOrEqual(before);
+    expect(shown!.card).toBe(shown!.row);
+    expect(Date.parse(shown!.cluster)).toBe(shown!.row);
+    expect(silent).toEqual({
+      id: `${main}:2`,
+      row: Date.parse(old),
+      card: Date.parse(old),
+      cluster: old,
+    });
     pool.close();
   });
 

@@ -72,6 +72,7 @@ import {
   type PruneReport,
 } from './poolPruneBatches';
 import { refusedIntake, type IntakeRefusal } from './expiredPurgeCards';
+import { markHoldersSeen } from './holderSeen';
 import { readDiskCapacity } from './diskCapacity';
 import {
   CATALOG_TEXT_HIDDEN_TABLE_SQL,
@@ -886,6 +887,15 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   /** B878: что из улова не писать (`refusedIntake`). */
   refusedIntake(vacancies: readonly UnifiedVacancy[]): IntakeRefusal {
     return refusedIntake(this.database, vacancies, this.diskCritical(), this.clock());
+  }
+
+  markHoldersSeen(holderIds: readonly string[], seenMs: number): number {
+    if (holderIds.length === 0) return 0;
+    let marked = 0;
+    this.inTransaction(() => {
+      marked = markHoldersSeen(this.database, holderIds, seenMs);
+    });
+    return marked;
   }
 
   expiredAmong(vacancyIds: readonly string[]): ReadonlySet<string> {
