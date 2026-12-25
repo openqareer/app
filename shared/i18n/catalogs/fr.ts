@@ -2481,7 +2481,7 @@
 "с кем и как часто встречаться":["qui rencontrer et à quelle fréquence"],\
 "Дневник":["Journal"],\
 "отклик {day}":["candidature du ",["day"]],\
-"оффер":["proposition d’embauche"],\
+"оффер":["proposition"],\
 "Отклик":["Candidature"],\
 "Отклик в {company}":["Candidature chez ",["company"]],\
 "Текст вакансии":["Description du poste"],\
@@ -5303,12 +5303,12 @@
 "Не удалось загрузить дела на сегодня.":["Impossible de charger les tâches du jour."],\
 "Не удалось загрузить остальные дела.":["Impossible de charger les autres tâches."],\
 "Уточнить профиль":["Complétez votre profil"],\
-"Работа, знаю кем":["En poste, je sais ce que je cherche"],\
-"Работа, пока не знаю кем":["En poste, je ne sais pas encore quoi"],\
+"Работа, знаю кем":["Emploi, métier choisi"],\
+"Работа, пока не знаю кем":["Emploi, métier à définir"],\
 "Работаю, присматриваюсь к предложениям":["En poste, à l’écoute des offres"],\
 "Работу, и знаю, кем хочу работать":["J’ai un emploi et je sais ce que je veux faire"],\
 "Работу, но пока не знаю, кем":["J’ai un emploi, mais je ne sais pas ce que je veux faire"],\
-"Расту на текущей работе":["Évoluer dans mon poste actuel"],\
+"Расту на текущей работе":["Évoluer à mon poste"],\
 "Смена профессии":["Reconversion"],\
 "Уже работаю, хочу расти":["J’ai un emploi et je veux évoluer"],\
 "Хочу сменить профессию":["Je veux me reconvertir"],\
@@ -5373,8 +5373,8 @@
 "Не записалось, попробуйте ещё раз":["Ça n’a pas été enregistré. Réessayez"],\
 "План к цели «{goal}»":["Plan pour votre objectif : ",["goal"]],\
 "Подготовить":["Préparer"],\
-"{title} готов":[["title"]," est prêt"],\
-"{title} почти готов":[["title"]," est presque prêt"],\
+"{title} готов":[["title"]," est prête"],\
+"{title} почти готов":[["title"]," est presque prête"],\
 "Отклик в «{company}»":["Candidature chez ",["company"]],\
 "Отклик на «{role}»":["Candidature pour ",["role"]],\
 "Письмо и резюме готовы к проверке":["La lettre de motivation et le CV sont prêts à relire"],\

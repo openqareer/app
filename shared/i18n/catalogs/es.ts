@@ -5373,8 +5373,8 @@
 "Не записалось, попробуйте ещё раз":["No se guardó. Inténtalo de nuevo"],\
 "План к цели «{goal}»":["Plan para tu objetivo: ",["goal"]],\
 "Подготовить":["Preparar"],\
-"{title} готов":[["title"]," está listo"],\
-"{title} почти готов":[["title"]," casi está listo"],\
+"{title} готов":[["title"]," está lista"],\
+"{title} почти готов":[["title"]," casi está lista"],\
 "Отклик в «{company}»":["Candidatura a ",["company"]],\
 "Отклик на «{role}»":["Candidatura a ",["role"]],\
 "Письмо и резюме готовы к проверке":["La carta de presentación y el currículum están listos para revisar"],\

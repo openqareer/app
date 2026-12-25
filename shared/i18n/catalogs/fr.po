@@ -9937,7 +9937,7 @@ msgstr "candidature du {day}"
 
 #. js-lingui-explicit-id
 msgid "оффер"
-msgstr "proposition d’embauche"
+msgstr "proposition"
 
 #. js-lingui-explicit-id
 msgid "Отклик"
@@ -21225,11 +21225,11 @@ msgstr "Complétez votre profil"
 
 #. js-lingui-explicit-id
 msgid "Работа, знаю кем"
-msgstr "En poste, je sais ce que je cherche"
+msgstr "Emploi, métier choisi"
 
 #. js-lingui-explicit-id
 msgid "Работа, пока не знаю кем"
-msgstr "En poste, je ne sais pas encore quoi"
+msgstr "Emploi, métier à définir"
 
 #. js-lingui-explicit-id
 msgid "Работаю, присматриваюсь к предложениям"
@@ -21245,7 +21245,7 @@ msgstr "J’ai un emploi, mais je ne sais pas ce que je veux faire"
 
 #. js-lingui-explicit-id
 msgid "Расту на текущей работе"
-msgstr "Évoluer dans mon poste actuel"
+msgstr "Évoluer à mon poste"
 
 #. js-lingui-explicit-id
 msgid "Смена профессии"
@@ -21505,11 +21505,11 @@ msgstr "Préparer"
 
 #. js-lingui-explicit-id
 msgid "{title} готов"
-msgstr "{title} est prêt"
+msgstr "{title} est prête"
 
 #. js-lingui-explicit-id
 msgid "{title} почти готов"
-msgstr "{title} est presque prêt"
+msgstr "{title} est presque prête"
 
 #. js-lingui-explicit-id
 msgid "Отклик в «{company}»"

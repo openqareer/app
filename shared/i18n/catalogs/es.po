@@ -21505,11 +21505,11 @@ msgstr "Preparar"
 
 #. js-lingui-explicit-id
 msgid "{title} готов"
-msgstr "{title} está listo"
+msgstr "{title} está lista"
 
 #. js-lingui-explicit-id
 msgid "{title} почти готов"
-msgstr "{title} casi está listo"
+msgstr "{title} casi está lista"
 
 #. js-lingui-explicit-id
 msgid "Отклик в «{company}»"

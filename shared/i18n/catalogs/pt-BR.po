@@ -22761,7 +22761,7 @@ msgstr "Vagas não ocultadas: {failed}"
 
 #. js-lingui-explicit-id
 msgid "Не удалось разобрать подборку"
-msgstr "Não foi possível analisar suas vagas recomendadas"
+msgstr "Não foi possível analisar as vagas"
 
 #. js-lingui-explicit-id
 msgid "Подборка слабо совпадает · подходит <n>{keep}</n> из <n>{total}</n>"

@@ -5687,7 +5687,7 @@
 "Сохраните вакансию закладкой в подборке, и она появится здесь":["Marque uma vaga nas suas recomendadas e ela aparecerá aqui"],\
 "Проверить {count, plural, one {# навык} few {# навыка} many {# навыков} other {# навыка}}":["Verificar ",["count","plural",{"one":["#"," habilidade"],"other":["#"," habilidades"]}]],\
 "Не скрыто вакансий: {failed}":["Vagas não ocultadas: ",["failed"]],\
-"Не удалось разобрать подборку":["Não foi possível analisar suas vagas recomendadas"],\
+"Не удалось разобрать подборку":["Não foi possível analisar as vagas"],\
 "Подборка слабо совпадает · подходит <n>{keep}</n> из <n>{total}</n>":["Estas vagas combinam pouco · <n>",["keep"],"</n> de <n>",["total"],"</n> combinam"],\
 "Разбираем <n>{total}</n> {total, plural, one {вакансию} few {вакансии} many {вакансий} other {вакансии}}…":["Analisando <n>",["total"],"</n> ",["total","plural",{"one":["vaga"],"other":["vagas"]}],"…"],\
 "Разобраны первые <n>{total}</n> из <n>{pool}</n> {pool, plural, one {вакансии} other {вакансий}}":["Analisadas as primeiras <n>",["total"],"</n> de <n>",["pool"],"</n> ",["pool","plural",{"one":["vaga"],"other":["vagas"]}]],\
