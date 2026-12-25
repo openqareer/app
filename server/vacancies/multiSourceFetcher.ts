@@ -1,3 +1,4 @@
+import { readResumablePages } from './readingPosition';
 import { taleoColumnHeaders, taleoPostedAt } from './taleoColumns';
 import type { ReadingRuleRuntime } from '../companyDirectory/readingRules/ruleRuntime';
 import { createPlatformPacer } from './pacedPlatforms';
@@ -13294,49 +13295,44 @@ async function fetchDayforceBoard(
   if (!token) throw new Error('dayforce: csrf bootstrap returned no token');
 
   const endpoint = `https://jobs.dayforcehcm.com/api/geo/${encodeURIComponent(tenant)}/jobposting/search`;
-  const postings: unknown[] = [];
-  let total = Number.POSITIVE_INFINITY;
   let observedAt = new Date().toISOString();
-  let partial = false;
-
-  for (let page = 0; page < 200 && postings.length < total; page += 1) {
-    const paginationStart = page * 25;
-    try {
-      const result = await withRequestTimeout(JSON_SOURCE_TIMEOUT_MS, async (signal) => {
-        const response = await fetch(endpoint, {
-          method: 'POST',
-          headers: {
-            ...FETCH_HEADERS,
-            Accept: 'application/json',
-            'Content-Type': 'application/json',
-            'X-CSRF-TOKEN': token,
-            ...(bootstrap.cookie ? { Cookie: bootstrap.cookie } : {}),
-          },
-          body: JSON.stringify({
-            clientNamespace: tenant,
-            jobBoardCode: site,
-            cultureCode: culture,
-            paginationStart,
-          }),
-          signal,
-        });
-        if (!response.ok) throw unreachableError(response);
-        return objectRecord(JSON.parse(await readAtsBody(response)));
+  const readPage = async (page: number) => {
+    const result = await withRequestTimeout(JSON_SOURCE_TIMEOUT_MS, async (signal) => {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          ...FETCH_HEADERS,
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+          'X-CSRF-TOKEN': token,
+          ...(bootstrap.cookie ? { Cookie: bootstrap.cookie } : {}),
+        },
+        body: JSON.stringify({
+          clientNamespace: tenant,
+          jobBoardCode: site,
+          cultureCode: culture,
+          paginationStart: page * 25,
+        }),
+        signal,
       });
-      observedAt = new Date().toISOString();
-      const rows = Array.isArray(result.jobPostings) ? result.jobPostings : [];
-      postings.push(...rows);
-      const reportedTotal = Number(result.maxCount);
-      total = Number.isFinite(reportedTotal) ? reportedTotal : postings.length;
-      if (rows.length === 0 || postings.length >= total) break;
-    } catch (error: unknown) {
-      if (page === 0) throw error;
-      partial = true;
-      break;
-    }
-  }
+      if (!response.ok) throw unreachableError(response);
+      return objectRecord(JSON.parse(await readAtsBody(response)));
+    });
+    observedAt = new Date().toISOString();
+    const total = Number(result.maxCount);
+    return {
+      rows: Array.isArray(result.jobPostings) ? result.jobPostings : [],
+      ...(Number.isFinite(total) ? { total } : {}),
+    };
+  };
 
-  if (postings.length < total) partial = true;
+  // Длинная доска за один срок не читается: прочитанное отдаётся, дальше — с того же места.
+  const { rows: postings, partial } = await readResumablePages({
+    sourceId: source.id,
+    pageSize: 25,
+    readPage,
+    idOf: (row) => objectRecord(row).jobPostingId ?? JSON.stringify(row),
+  });
   const vacancies = normalizeJsonSource(
     source.id,
     postings.map((item) => ({ ...objectRecord(item), cultureCode: culture })),
