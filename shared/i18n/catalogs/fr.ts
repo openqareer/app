@@ -5928,6 +5928,7 @@
 "Страница выбранного резюме не прочиталась. Выберите другое резюме, повторите попытку или загрузите PDF-резюме.":["La page du CV sélectionné n’a pas pu être lue. Choisissez un autre CV, réessayez ou importez un CV en PDF."],\
 "hh.ru не открывается через VPN. Выключите VPN для hh.ru и повторите.":["hh.ru ne s’ouvre pas avec un VPN. Désactivez le VPN pour hh.ru et réessayez."],\
 "Открыть окно входа в hh.ru":["Ouvrir la fenêtre de connexion hh.ru"],\
+"LinkedIn не ответил. Профиль не изменился.":["LinkedIn n’a pas répondu. Votre profil n’a pas changé."],\
 "LinkedIn сейчас занят другим чтением. Повторите импорт через несколько минут.":["LinkedIn est occupé par une autre lecture. Relancez l’importation dans quelques minutes."],\
 "Вход в LinkedIn выполнен, но получить данные профиля не удалось. Повторите импорт или загрузите PDF-экспорт.":["Vous êtes connecté à LinkedIn, mais les données de votre profil n’ont pas pu être récupérées. Relancez l’importation ou importez un export PDF."],\
 "Вход в LinkedIn не завершён. Профиль не изменился — повторите импорт.":["La connexion à LinkedIn n’a pas abouti. Votre profil n’a pas changé ; relancez l’importation."],\
