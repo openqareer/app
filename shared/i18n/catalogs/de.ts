@@ -880,7 +880,6 @@
 "Для автоматической отправки нужно отдельное согласие.":["Das automatische Senden braucht eine eigene Einwilligung."],\
 "Для включения нужны три согласия из окна.":["Zum Einschalten geben Sie alle drei Einwilligungen."],\
 "Для отправки нужно действующее согласие.":["Zum Senden brauchen wir Ihre aktuelle Einwilligung."],\
-"Для этой записи действие недоступно.":["Diese Aktion ist für diesen Eintrag nicht verfügbar."],\
 "Запись очереди уже изменилась.":["Dieser Eintrag in der Warteschlange hat sich bereits geändert."],\
 "Не удалось обновить очередь. Попробуйте позже.":["Die Warteschlange konnte nicht aktualisiert werden. Versuchen Sie es später erneut."],\
 "Неизвестное согласие.":["Unbekannte Einwilligung."],\
@@ -897,7 +896,6 @@
 "Проверьте фильтр очереди.":["Prüfen Sie den Filter der Warteschlange."],\
 "Публикацию в LinkedIn подтверждает и запускает кандидат (PRB-003).":["Sie bestätigen und starten die Veröffentlichung auf LinkedIn selbst."],\
 "Сначала включите режим и сохраните согласия.":["Schalten Sie zuerst den Modus ein und speichern Sie Ihre Einwilligungen."],\
-"Сначала подготовьте письмо.":["Bereiten Sie zuerst das Anschreiben vor."],\
 "Сузьте фильтр очереди до 500 записей.":["Grenzen Sie den Filter der Warteschlange auf 500 Einträge ein."],\
 "Укажите название компании.":["Geben Sie den Namen des Unternehmens ein."],\
 "Это письмо уже нельзя изменить из очереди.":["Dieses Anschreiben lässt sich in der Warteschlange nicht mehr bearbeiten."],\
@@ -1193,6 +1191,9 @@
 "Правки не найдены.":["Änderungen nicht gefunden."],\
 "Проверьте текст правок.":["Prüfen Sie den Text der Änderungen."],\
 "Эти правки уже изменились. Обновите беседу.":["Diese Änderungen sind nicht mehr aktuell. Aktualisieren Sie das Gespräch."],\
+"Для этой записи действие недоступно.":["Diese Aktion ist für diesen Eintrag nicht verfügbar."],\
+"Сначала одобрите резюме":["Geben Sie zuerst den Lebenslauf frei"],\
+"Сначала подготовьте письмо.":["Bereiten Sie zuerst das Anschreiben vor."],\
 "Слишком много запросов. Повторите действие позже.":["Zu viele Anfragen. Versuchen Sie es später erneut."],\
 "Слишком много запросов. Повторите действие через {minutes, plural, one {# минуту} few {# минуты} many {# минут} other {# минут}}.":["Zu viele Anfragen. Versuchen Sie es in ",["minutes","plural",{"one":["#"," Minute"],"other":["#"," Minuten"]}]," erneut."],\
 "Вакансия не найдена в серверном пуле.":["Die Stelle wurde im Server-Pool nicht gefunden."],\
@@ -2667,7 +2668,6 @@
 "Письмо для отклика":["Anschreiben zur Bewerbung"],\
 "Письмо скопировано. {next} и отметьте здесь":["Anschreiben kopiert. ",["next"],", dann hier markieren"],\
 "Сначала одобрите письмо":["Geben Sie zuerst das Anschreiben frei"],\
-"Сначала одобрите резюме":["Geben Sie zuerst den Lebenslauf frei"],\
 "Текст скопирован":["Text kopiert"],\
 "Я откликнулся":["Ich habe mich beworben"],\
 "Отправлено {date}, {time}":["Gesendet ",["date"],", ",["time"]],\

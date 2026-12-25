@@ -3532,10 +3532,6 @@ msgid "Для отправки нужно действующее согласи�
 msgstr "O envio precisa do seu consentimento atual."
 
 #. js-lingui-explicit-id
-msgid "Для этой записи действие недоступно."
-msgstr "Esta ação não está disponível para este item."
-
-#. js-lingui-explicit-id
 msgid "Запись очереди уже изменилась."
 msgstr "Este item da fila já mudou."
 
@@ -3598,10 +3594,6 @@ msgstr "Você mesmo confirma e inicia a publicação no LinkedIn."
 #. js-lingui-explicit-id
 msgid "Сначала включите режим и сохраните согласия."
 msgstr "Ative o modo e salve seus consentimentos primeiro."
-
-#. js-lingui-explicit-id
-msgid "Сначала подготовьте письмо."
-msgstr "Prepare a carta primeiro."
 
 #. js-lingui-explicit-id
 msgid "Сузьте фильтр очереди до 500 записей."
@@ -4782,6 +4774,18 @@ msgstr "Verifique o texto das alterações."
 #. js-lingui-explicit-id
 msgid "Эти правки уже изменились. Обновите беседу."
 msgstr "Estas alterações já mudaram. Atualize a conversa."
+
+#. js-lingui-explicit-id
+msgid "Для этой записи действие недоступно."
+msgstr "Esta ação não está disponível para este item."
+
+#. js-lingui-explicit-id
+msgid "Сначала одобрите резюме"
+msgstr "Aprove primeiro o currículo"
+
+#. js-lingui-explicit-id
+msgid "Сначала подготовьте письмо."
+msgstr "Prepare a carta primeiro."
 
 #. js-lingui-explicit-id
 msgid "Слишком много запросов. Повторите действие позже."
@@ -10678,10 +10682,6 @@ msgstr "Carta copiada. {next} e marque aqui"
 #. js-lingui-explicit-id
 msgid "Сначала одобрите письмо"
 msgstr "Aprove primeiro a carta"
-
-#. js-lingui-explicit-id
-msgid "Сначала одобрите резюме"
-msgstr "Aprove primeiro o currículo"
 
 #. js-lingui-explicit-id
 msgid "Текст скопирован"

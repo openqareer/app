@@ -880,7 +880,6 @@
 "Для автоматической отправки нужно отдельное согласие.":["El envío automático requiere un consentimiento aparte."],\
 "Для включения нужны три согласия из окна.":["Para activarlo, da los tres consentimientos."],\
 "Для отправки нужно действующее согласие.":["Para enviar hace falta tu consentimiento vigente."],\
-"Для этой записи действие недоступно.":["Esta acción no está disponible para este elemento."],\
 "Запись очереди уже изменилась.":["Este elemento de la cola ya ha cambiado."],\
 "Не удалось обновить очередь. Попробуйте позже.":["No se pudo actualizar la cola. Inténtalo más tarde."],\
 "Неизвестное согласие.":["Consentimiento desconocido."],\
@@ -897,7 +896,6 @@
 "Проверьте фильтр очереди.":["Revisa el filtro de la cola."],\
 "Публикацию в LinkedIn подтверждает и запускает кандидат (PRB-003).":["Tú confirmas y lanzas la publicación en LinkedIn."],\
 "Сначала включите режим и сохраните согласия.":["Primero activa el modo y guarda tus consentimientos."],\
-"Сначала подготовьте письмо.":["Primero prepara la carta."],\
 "Сузьте фильтр очереди до 500 записей.":["Reduce el filtro de la cola a 500 elementos."],\
 "Укажите название компании.":["Escribe el nombre de la empresa."],\
 "Это письмо уже нельзя изменить из очереди.":["Esta carta ya no se puede editar desde la cola."],\
@@ -1193,6 +1191,9 @@
 "Правки не найдены.":["No se encontraron los cambios."],\
 "Проверьте текст правок.":["Revise el texto de los cambios."],\
 "Эти правки уже изменились. Обновите беседу.":["Estos cambios ya no están vigentes. Actualice la conversación."],\
+"Для этой записи действие недоступно.":["Esta acción no está disponible para este elemento."],\
+"Сначала одобрите резюме":["Aprueba primero el currículum"],\
+"Сначала подготовьте письмо.":["Primero prepara la carta."],\
 "Слишком много запросов. Повторите действие позже.":["Demasiadas solicitudes. Inténtalo de nuevo más tarde."],\
 "Слишком много запросов. Повторите действие через {minutes, plural, one {# минуту} few {# минуты} many {# минут} other {# минут}}.":["Demasiadas solicitudes. Inténtalo de nuevo dentro de ",["minutes","plural",{"one":["#"," minuto"],"other":["#"," minutos"]}],"."],\
 "Вакансия не найдена в серверном пуле.":["No se encontró la oferta en el grupo del servidor."],\
@@ -2667,7 +2668,6 @@
 "Письмо для отклика":["Carta de la candidatura"],\
 "Письмо скопировано. {next} и отметьте здесь":["Carta copiada. ",["next"]," y márcalo aquí"],\
 "Сначала одобрите письмо":["Aprueba primero la carta"],\
-"Сначала одобрите резюме":["Aprueba primero el currículum"],\
 "Текст скопирован":["Texto copiado"],\
 "Я откликнулся":["Ya me postulé"],\
 "Отправлено {date}, {time}":["Enviado el ",["date"],", ",["time"]],\
