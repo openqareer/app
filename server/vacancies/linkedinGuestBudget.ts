@@ -42,6 +42,8 @@ export interface LinkedinGuestBudget {
   acquire(consumer: LinkedinConsumer): Promise<void>;
   markRateLimited(): void;
   isPaused(): boolean;
+  /** За час не было 429, паузы нет и интервал не выше базового вдвое (B911). */
+  isCalm(): boolean;
   stats(): LinkedinBudgetStats;
 }
 
@@ -138,6 +140,12 @@ class SharedGuestBudget implements LinkedinGuestBudget {
 
   isPaused(): boolean {
     return this.now() < this.pausedUntil;
+  }
+
+  isCalm(): boolean {
+    this.prune(this.now());
+    this.relax(this.now());
+    return !this.isPaused() && this.limits.length === 0 && this.gapMs <= this.baseGapMs * 2;
   }
 
   stats(): LinkedinBudgetStats {

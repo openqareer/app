@@ -261,7 +261,10 @@ function linkedinLiveness({ linkedinBudget, linkedinFetch }: ComposeVacancyEngin
   return linkedinBudget
     ? {
         linkedinProbe: createLinkedinLivenessProbe(linkedinBudget, linkedinFetch),
-        closureProbe: createLinkedinLivenessProbe(linkedinBudget, linkedinFetch, 'closure'),
+        closure: {
+          probe: createLinkedinLivenessProbe(linkedinBudget, linkedinFetch, 'closure'),
+          calm: () => linkedinBudget.isCalm(),
+        },
       }
     : {};
 }

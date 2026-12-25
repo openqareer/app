@@ -63,13 +63,25 @@ function checker(
     verdict === 'gone' && !alive ? 'unknown' : verdict;
   const enabled = () => true;
   const markSeen = vi.fn();
+  const source = { readAt: NOW, calm: true };
   const run = (at = NOW, perDay = 100) =>
     runLinkedinClosureCheck(
-      { database, probe, retire, weigh, enabled, markSeen, state, now: () => at },
+      {
+        database,
+        probe,
+        retire,
+        weigh,
+        enabled,
+        markSeen,
+        readAt: () => source.readAt,
+        calm: () => source.calm,
+        state,
+        now: () => at,
+      },
       perDay,
     );
   const asked = () => probe.mock.calls.map(([url]) => url.split('/').at(-1));
-  return { run, probe, retire, markSeen, state, asked };
+  return { run, probe, retire, markSeen, source, state, asked };
 }
 
 describe('проверка закрытия LinkedIn (B911)', () => {
@@ -164,6 +176,23 @@ describe('проверка закрытия LinkedIn (B911)', () => {
     expect(check.asked()[1]).toBe('231');
   });
 
+  it('спрашивает только выпавших из удачного чтения; неспокойный бюджет пропускает такт', async () => {
+    const check = checker(pool([{ id: '1', unseen: 3 }]), () => 'open');
+    check.source.readAt = NOW - 3 * DAY;
+    expect(await check.run()).toMatchObject({ asked: 0 });
+    check.source.readAt = NOW;
+    check.source.calm = false;
+    expect(await check.run(NOW + DAY)).toBeUndefined();
+    check.source.calm = true;
+    expect(await check.run(NOW + 2 * DAY)).toMatchObject({ asked: 1 });
+  });
+
+  it('список обрезан пределом чтения — отсутствие в нём не признак', async () => {
+    const listed = Array.from({ length: 95 }, (_, i) => ({ id: String(i + 10), unseen: 0 }));
+    const check = checker(pool([{ id: '1', unseen: 3 }, ...listed]), () => 'open');
+    expect(await check.run()).toMatchObject({ asked: 0 });
+  });
+
   it('отказ площадки останавливает проверку на паузу', async () => {
     const check = checker(
       pool([
@@ -188,7 +217,7 @@ describe('проверка закрытия LinkedIn (B911)', () => {
     expect(await check.run(NOW, 1)).toMatchObject({ asked: 1, askedDay: 1 });
     expect(await check.run(NOW + 60_000, 1)).toMatchObject({ asked: 0 });
     expect(await check.run(NOW, 0)).toBeUndefined();
-    expect(linkedinChecksPerDay({ OPENQAREER_LINKEDIN_CHECK_PER_DAY: '9000' })).toBe(5_400);
+    expect(linkedinChecksPerDay({ OPENQAREER_LINKEDIN_CHECK_PER_DAY: '9000' })).toBe(200);
   });
 });
 
@@ -205,6 +234,10 @@ describe('гостевой бюджет и страница входа (B911)', 
     const take = (who: 'closure' | 'guest') => budget.acquire(who).then(() => order.push(who));
     await Promise.all([take('closure'), take('closure'), take('guest'), take('guest')]);
     expect(order).toEqual(['closure', 'guest', 'guest', 'closure']);
+    expect(budget.isCalm()).toBe(true);
+    budget.markRateLimited();
+    now += 30 * 60_000;
+    expect(budget.isCalm()).toBe(false);
   });
 
   it('страница входа вместо объявления — отказ, а не ответ о вакансии', async () => {

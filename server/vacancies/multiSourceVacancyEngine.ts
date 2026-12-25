@@ -453,6 +453,12 @@ function addChannelTime(total: TickChannelTime, record: SyncRecord): TickChannel
  */
 export const SYNC_BATCH_LIMIT = 12;
 
+/** B911: проба на простое бюджета и признак, что площадка спокойна. */
+export interface LinkedinClosureAccess {
+  readonly probe: LinkedinLivenessProbe;
+  readonly calm: () => boolean;
+}
+
 export interface SyncTickStats {
   readonly selected: number;
   readonly synced: number;
@@ -695,7 +701,7 @@ export class MultiSourceVacancyEngine {
    */
   private readonly linkProbe?: LinkProbe;
   private readonly linkedinProbe?: LinkedinLivenessProbe;
-  private readonly closureProbe?: LinkedinLivenessProbe;
+  private readonly closure?: LinkedinClosureAccess;
   private readonly closureState = { builtMs: 0, pausedUntil: 0 };
   private readonly unseenWalk = new UnseenLinkWalk(undefined, undefined, sharedGoneStore);
   private readonly descriptionLoader?: VacancyDescriptionLoader;
@@ -720,7 +726,7 @@ export class MultiSourceVacancyEngine {
     /** B797: гостевая проверка объявления LinkedIn; без неё его строки не сверяются. */
     linkedinProbe?: LinkedinLivenessProbe;
     /** B911: та же проба на простое бюджета — для обхода закрытых. */
-    closureProbe?: LinkedinLivenessProbe;
+    closure?: LinkedinClosureAccess;
     recluster?: ReclusterMode;
     /** Роли кандидатов для очереди текста hh (02.11); без них очередь — каталог и пул. */
     workdayDetailFetch?: WorkdayDetailFetch;
@@ -764,7 +770,7 @@ export class MultiSourceVacancyEngine {
     this.pool = options?.pool ?? new MemoryVacancyPoolStore();
     this.robots = options?.robots;
     this.linkProbe = options?.linkProbe;
-    [this.linkedinProbe, this.closureProbe] = [options?.linkedinProbe, options?.closureProbe];
+    [this.linkedinProbe, this.closure] = [options?.linkedinProbe, options?.closure];
     this.descriptionLoader = options?.descriptionLoader;
     this.workdayDetailFetch = options?.workdayDetailFetch;
     this.textFetchThread = options?.textFetchThread;
@@ -1914,14 +1920,16 @@ export class MultiSourceVacancyEngine {
   ): Promise<LinkedinClosureReport | undefined> {
     const database = (this.pool as { transactionDatabase?: () => DatabaseSync })
       .transactionDatabase;
-    if (!this.closureProbe || !database) return undefined;
+    if (!this.closure || !database) return undefined;
     return runLinkedinClosureCheck({
       database: database.call(this.pool),
-      probe: this.closureProbe,
+      probe: this.closure.probe,
       state: this.closureState,
       weigh: (sourceId, id, verdict) => this.weighPageVerdict(sourceId, id, verdict),
       enabled: (sourceId) => this.sources.get(sourceId)?.enabled === true,
       markSeen: (ids, nowMs) => this.pool.markSeen?.(ids, nowMs),
+      readAt: (sourceId) => this.scheduler.lastSuccessMs(sourceId),
+      calm: this.closure.calm,
       retire: (link, nowMs) => {
         this.pool.markExpired([link.id], new Date(nowMs).toISOString());
         this.detachExpired([link]);

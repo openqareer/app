@@ -15,10 +15,11 @@ import { SELECTION_LIVENESS_TABLE, type LivenessVerdict } from './selectionLiven
 
 /**
  * B911: вакансии страниц компаний LinkedIn общая проверка ссылок не видит (закрытая отвечает 200).
- * Здесь они спрашиваются на простое гостевого бюджета. Снимает знак «закрыта» или два ответа 404
+ * Здесь спрашиваются выпавшие из списка компании, и только когда бюджет спокоен: за час не было 429
+ * и интервал не выше базового вдвое. Снимает знак «закрыта» или два ответа 404
  * с промежутком не меньше суток; отказ площадки останавливает проверку.
  */
-export const LINKEDIN_CHECKS_PER_DAY = 5_400; // 25 % суток при одном запросе в 4 с
+export const LINKEDIN_CHECKS_PER_DAY = 200;
 const PER_TICK = 10;
 const REFUSED_PAUSE_MS = 30 * 60_000;
 const OPEN_AGAIN_MS = 7 * DAY_MS;
@@ -29,6 +30,8 @@ export interface LinkedinClosureDeps {
   /** Общая защита страниц (B878): «открыта» запоминается, «снята» без живого источника не берётся. */
   readonly weigh: (sourceId: string, id: string, verdict: LivenessVerdict) => LivenessVerdict;
   readonly enabled: (sourceId: string) => boolean;
+  readonly readAt: (sourceId: string) => number;
+  readonly calm: () => boolean;
   readonly retire: (link: { id: string; url: string }, nowMs: number) => void;
   readonly markSeen: (ids: readonly string[], nowMs: number) => void;
   readonly stopped?: () => boolean;
@@ -51,7 +54,7 @@ export interface LinkedinClosureReport {
   readonly left: number;
 }
 
-/** 0 выключает проверку; больше четверти суток не берётся. */
+/** 0 выключает проверку; поднять выше предела по умолчанию нельзя. */
 export function linkedinChecksPerDay(env: NodeJS.ProcessEnv = process.env): number {
   const value = Number(env.OPENQAREER_LINKEDIN_CHECK_PER_DAY ?? LINKEDIN_CHECKS_PER_DAY);
   return Number.isInteger(value) && value >= 0 ? Math.min(value, LINKEDIN_CHECKS_PER_DAY) : 0;
@@ -131,7 +134,7 @@ export async function runLinkedinClosureCheck(
   perDay: number = linkedinChecksPerDay(),
 ): Promise<LinkedinClosureReport | undefined> {
   const now = deps.now ?? Date.now;
-  if (perDay <= 0 || now() < deps.state.pausedUntil) return undefined;
+  if (perDay <= 0 || now() < deps.state.pausedUntil || !deps.calm()) return undefined;
   const { database } = deps;
   database.exec(SELECTION_LIVENESS_TABLE);
   database.exec(LINKEDIN_QUEUE_TABLE);

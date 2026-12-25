@@ -1,12 +1,16 @@
 import type { DatabaseSync } from 'node:sqlite';
 
 /**
- * B911: очередь проверки закрытия LinkedIn. Дорожки: ждут второго 404, из подборок людей,
- * прочие неспрошенные (по давности), повторы. Виденные меньше суток в очередь не кладутся.
+ * B911: очередь проверки закрытия LinkedIn. В неё кладутся только вакансии, которых не было в
+ * списке при удачном чтении источника после их последнего появления (чтение списка одним запросом
+ * подтверждает сразу много). Дорожки: ждут второго 404, из подборок людей, прочие, повторы.
  * Всё порциями с уступкой цикла.
  */
 export const DAY_MS = 24 * 3_600_000;
 export const NEVER_MS = 1e15;
+const HOUR_MS = 3_600_000;
+/** Чтение компании берёт до 100 карточек: при таком списке отсутствие в нём не признак. */
+const CUT_LIST = 95;
 /** Неспрошенные стоят раньше спрошенных, между собой — по давности. */
 const UNASKED_SHIFT_MS = 1e13;
 export const AWAITING_LANE = 0;
@@ -63,6 +67,8 @@ export interface Due {
 export interface QueueContext {
   readonly database: DatabaseSync;
   readonly enabled: (sourceId: string) => boolean;
+  /** Когда источник последний раз прочитан удачно; 0 — ни разу. */
+  readonly readAt: (sourceId: string) => number;
   readonly stopped?: () => boolean;
 }
 
@@ -79,35 +85,56 @@ function inTransaction(database: DatabaseSync, work: () => void): void {
 
 const yieldTurn = () => new Promise((done) => setImmediate(done));
 
+/** Отсутствует ли вакансия в списке последнего удачного чтения своего источника. */
+function absence(context: QueueContext): (sourceId: string, observedMs: number) => boolean {
+  const listed = context.database.prepare(
+    `SELECT count(*) AS n FROM vacancy_pool_index INDEXED BY vacancy_pool_index_source
+      WHERE expired = 0 AND source_id = ? AND observed_ms BETWEEN ? AND ?`,
+  );
+  const cut = new Map<string, boolean>();
+  return (sourceId, observedMs) => {
+    const readMs = context.readAt(sourceId);
+    if (observedMs >= readMs - HOUR_MS) return false;
+    let full = cut.get(sourceId);
+    if (full === undefined) {
+      const row = listed.get(sourceId, readMs - HOUR_MS, readMs + HOUR_MS) as { n: number };
+      full = row.n >= CUT_LIST;
+      cut.set(sourceId, full);
+    }
+    return !full;
+  };
+}
+
 function addSlice(
   database: DatabaseSync,
   rows: readonly PoolRow[],
   selected: ReadonlySet<string>,
-  nowMs: number,
+  absent: ReturnType<typeof absence>,
 ): void {
   const add = database.prepare(ADD);
   const reopen = database.prepare(REOPEN);
   inTransaction(database, () => {
-    for (const { id, observedMs } of rows) {
+    for (const { id, sourceId, observedMs } of rows) {
       const lane = selected.has(id) ? 1 : 2;
       const due = observedMs - UNASKED_SHIFT_MS;
       reopen.run(lane, due, id);
-      if (observedMs < nowMs - DAY_MS) add.run(id, lane, due);
+      if (absent(sourceId, observedMs)) add.run(id, lane, due);
     }
   });
 }
 
-/** Очередь собирается раз в сутки. */
+/** Очередь собирается раз в час: отсутствующие появляются после каждого чтения. */
 export async function buildQueue(
   context: QueueContext,
   state: { builtMs: number },
   nowMs: number,
 ): Promise<void> {
-  if (nowMs - state.builtMs < DAY_MS) return;
+  if (nowMs - state.builtMs < HOUR_MS) return;
   const { database } = context;
   const rows = database.prepare('SELECT vacancy_id AS id FROM selection_liveness').all();
   const selected = new Set((rows as { id: string }[]).map((row) => row.id));
   const slice = database.prepare(SLICE);
+  const absent = absence(context);
   let cursor: [string, number, number] = ['src-company-li-', 0, 0];
   while (!context.stopped?.()) {
     const part = slice.all(...cursor) as unknown as PoolRow[];
@@ -116,7 +143,7 @@ export async function buildQueue(
       state.builtMs = nowMs;
       return;
     }
-    addSlice(database, part, selected, nowMs);
+    addSlice(database, part, selected, absent);
     cursor = [last.sourceId, last.observedMs, last.rowId];
     await yieldTurn();
   }
@@ -135,12 +162,13 @@ function sift(context: QueueContext, ids: readonly string[], nowMs: number): Due
         SET due_ms = ${NEVER_MS}, verdict = CASE verdict WHEN '' THEN 'removed' ELSE verdict END
       WHERE id = ?`,
   );
+  const absent = absence(context);
   const live: Due[] = [];
   inTransaction(database, () => {
     for (const id of ids) {
       const found = pool.get(id) as (Omit<Due, 'id'> & { observedMs: number }) | undefined;
       if (!found) removed.run(id);
-      else if (found.observedMs >= nowMs - DAY_MS || !context.enabled(found.sourceId)) {
+      else if (!context.enabled(found.sourceId) || !absent(found.sourceId, found.observedMs)) {
         later.run(nowMs + DAY_MS, id);
       } else live.push({ id, url: found.url, sourceId: found.sourceId });
     }
