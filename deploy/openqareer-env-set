@@ -53,6 +53,7 @@ readonly ALLOWED_KEYS=(
   OPENQAREER_LINK_REVIEW_DAILY_USD
   OPENQAREER_MATCH_MODE
   OPENQAREER_MATCH_ROW_MOVE
+  OPENQAREER_ORACLE_TWIN_ROWS
   OPENQAREER_PAGE_CHECK_PER_TICK
   OPENQAREER_PLATFORM_EURES
   OPENQAREER_PLATFORM_EURES_MAX
@@ -153,6 +154,9 @@ readonly COUNT_MODE_PATTERN='^(off|count|on)$'
 # Проба склейки карточек Oracle (B910): выключена, только счёт, запись или возврат по журналу.
 readonly CARD_MERGE_KEY='^OPENQAREER_CARD_MERGE$'
 readonly CARD_MERGE_PATTERN='^(off|count|on|back)$'
+# Уборка повторов Oracle (B973): выключена, только счёт, запись на всех узлах или на одном, возврат.
+readonly TWIN_ROWS_KEY='^OPENQAREER_ORACLE_TWIN_ROWS$'
+readonly TWIN_ROWS_PATTERN='^(off|count|on|on:[a-z0-9-]+-oraclecloud-com|back)$'
 # Источники, читавшие сайт чужой компании (B907): выключено, только счёт, запись или возврат по журналу.
 readonly FOREIGN_SOURCES_KEY='^OPENQAREER_FOREIGN_SOURCES$'
 readonly FOREIGN_SOURCES_PATTERN='^(off|count|on|back)$'
@@ -274,6 +278,8 @@ while IFS= read -r line || [[ -n "$line" ]]; do
     [[ "$value" =~ $WAL_LIMIT_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $CARD_MERGE_KEY ]]; then
     [[ "$value" =~ $CARD_MERGE_PATTERN ]] || fail "value for $key has an unexpected shape"
+  elif [[ "$key" =~ $TWIN_ROWS_KEY ]]; then
+    [[ "$value" =~ $TWIN_ROWS_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $FOREIGN_SOURCES_KEY ]]; then
     [[ "$value" =~ $FOREIGN_SOURCES_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $COUNT_MODE_KEY ]]; then
