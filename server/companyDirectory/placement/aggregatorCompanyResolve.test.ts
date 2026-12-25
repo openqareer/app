@@ -133,6 +133,17 @@ describe('resolveCompanyFromAggregator', () => {
     ['Nestlé S.A.', 'nestle-s-a'],
     ['Técnico Ação Ltd', 'tecnico-acao'],
     ['Йогурт и Ёлка', 'yogurt-i-yolka'],
+    ['Sá Cavalcante', 'sa-cavalcante'],
+    ['Estácio de Sá', 'estacio-de-sa'],
+    ['Vestas Ås', 'vestas-as'],
+    ['Có Mới', 'co-moi'],
+    ['Mærsk', 'maersk'],
+    ['Ørsted A/S', 'orsted'],
+    ['Łukasz', 'lukasz'],
+    ['Straßen AG', 'strassen'],
+    ['Işık', 'isik'],
+    ['Đà Nẵng', 'da-nang'],
+    ['Bær AS', 'baer'],
   ])('keeps the accented letters of «%s» in the key', (name, key) => {
     expect(companyKeyFromName(name)).toBe(key);
   });
@@ -163,6 +174,41 @@ describe('resolveCompanyFromAggregator', () => {
     );
     expect(resolved?.companyKey).toBe('cafe');
     expect(companiesOf(db)).toEqual(['caf', 'cafe']);
+  });
+
+  it.each([
+    ['Sá Cavalcante', 'cavalcante', 'Cavalcante', 'sa-cavalcante'],
+    ['Vestas Ås', 'vestas', 'Vestas', 'vestas-as'],
+  ])('«%s» does not go to the company %s', (company, key, name, own) => {
+    const db = setupDb();
+    addCompany(db, key, name);
+    addFreehireCard(db, key, name, `https://${key}.com/`);
+    expect(resolveCompanyFromAggregator(db, { ...agricola, company }, nowMs)).toBeNull();
+    const resolved = resolveCompanyFromAggregator(db, { ...agricola, company, site: 'https://own.example.com/' }, nowMs);
+    expect(resolved?.companyKey).toBe(own);
+  });
+
+  it('an accented name whose key belongs to a company with another name waits in the queue', () => {
+    const db = setupDb();
+    addCompany(db, 'cafe', 'Cafe Group');
+    const site = 'https://cafe.example.com/';
+    expect(resolveCompanyFromAggregator(db, { ...agricola, company: 'Café', site }, nowMs)).toBeNull();
+    expect(companiesOf(db)).toEqual(['cafe']);
+    expect(siteOf(db, 'cafe')).toEqual({ website_url: null });
+    expect(db.prepare('SELECT name_key, status FROM company_discovery_queue').all()).toEqual([
+      { name_key: 'cafe', status: 'pending' },
+    ]);
+  });
+
+  it.each([
+    ['Mærsk', 'mrsk'],
+    ['Sá Cavalcante', 's-cavalcante'],
+  ])('«%s» is found under its older key', (company, key) => {
+    const db = setupDb();
+    addCompany(db, key, company);
+    const resolved = resolveCompanyFromAggregator(db, { ...agricola, company, site: 'https://own.example.com/' }, nowMs);
+    expect(resolved?.companyKey).toBe(key);
+    expect(companiesOf(db)).toEqual([key]);
   });
 
   it('a vacancy linked to the older double keeps its link', () => {

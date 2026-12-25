@@ -33,25 +33,39 @@ interface FreehireCardEvidence {
 
 const LEGAL_FORM = /(?:^|[^a-z0-9а-яё])(inc|llc|ltd|limited|gmbh|ag|sa|sas|bv|corp|corporation|co|plc|oy|ab|as|srl|spa|pty|ооо|оао|зао|пао|ао)(?:\.|\b|$|[^a-z0-9а-яё])/gi;
 
-/** «Agrícola» → «Agricola»: transliteration would drop the whole letter. Cyrillic й and ё stay. */
-function foldLatinAccents(name: string): string {
-  return name.normalize('NFC').replace(/\p{Script=Latin}\p{M}*/gu, (letter) =>
-    letter.normalize('NFKD').replace(/\p{M}/gu, ''));
+/** Letters that Unicode does not split into a base letter and an accent. */
+const WHOLE_LETTERS: Readonly<Record<string, string>> = {
+  æ: 'ae', œ: 'oe', ø: 'o', ł: 'l', ß: 'ss', ı: 'i', đ: 'd', ð: 'd', þ: 'th',
+};
+
+function foldLatin(word: string): string {
+  return word.toLowerCase().replace(/\p{Script=Latin}\p{M}*/gu, (letter) =>
+    [...letter.normalize('NFKD').replace(/\p{M}/gu, '')].map((char) => WHOLE_LETTERS[char] ?? char).join(''));
+}
+
+/**
+ * Runs `clean` with every accented word hidden behind a plain token, then puts the folded words back.
+ * `clean` would drop the accented letters, and folding first would turn «Sá» and «Ås» into legal forms.
+ */
+function withAccentedWords(name: string, clean: (plain: string) => string): string {
+  const words: string[] = [];
+  const plain = name.normalize('NFC').replace(/[\p{L}\p{M}\p{N}]+/gu, (word) => {
+    const folded = foldLatin(word);
+    return folded === word.toLowerCase() ? word : `zq${words.push(transliterateToLatin(folded)) - 1}zq`;
+  });
+  return clean(plain).replace(/zq(\d+)zq/g, (token, index: string) => words[Number(index)] ?? token);
 }
 
 export function companyKeyFromName(name: string): string {
-  return keyWithoutLegalForm(foldLatinAccents(name)) || nameKey(name);
+  return withAccentedWords(name, keyWithLostLetters);
 }
 
-/** The key made before accents were folded («slc-agrcola»); companies created then still carry it. */
+/** The key as it was made before: «SLC Agrícola» → `slc-agrcola`. Companies created then still carry it. */
 function keyWithLostLetters(name: string): string {
-  return keyWithoutLegalForm(name) || nameKey(name);
-}
-
-function keyWithoutLegalForm(name: string): string {
   const withoutLegal = name.replace(LEGAL_FORM, ' ').trim();
   const latin = transliterateToLatin(withoutLegal);
-  return nameKey(latin);
+  const slug = nameKey(latin);
+  return slug || nameKey(name);
 }
 
 const LEGAL_TAIL = /(?: (?:inc|llc|ltd|limited|gmbh|ag|sa|sas|bv|corp|corporation|co|plc|oy|ab|as|srl|spa|pty|ooo|oao|zao|pao|ao))+$/;
@@ -59,7 +73,11 @@ const RUSSIAN_LEGAL_HEAD = /^(?:ooo|oao|zao|pao|ao) (?=.)/;
 
 /** The whole name without its legal form: «SA Recycling» and «Alchemy Group» keep every word. */
 function wholeName(name: string): string {
-  return transliterateToLatin(foldLatinAccents(name).toLowerCase())
+  return withAccentedWords(name, plainWholeName);
+}
+
+function plainWholeName(name: string): string {
+  return transliterateToLatin(name.toLowerCase())
     .toLowerCase()
     .normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -125,14 +143,20 @@ function linkedEarlier(database: DatabaseSync, vacancyId: string | null | undefi
   return row?.how;
 }
 
-/** An existing company with the same whole name keeps its key, however the key was once made. */
-function existingKey(database: DatabaseSync, name: string, companyKey: string): string | undefined {
+/**
+ * The key to write to; `null` when the key belongs to a company with another name. A key without
+ * accented letters works as before. An accented name takes only a company with the same whole name,
+ * also one still written under its older key.
+ */
+function settledKey(database: DatabaseSync, name: string, companyKey: string, oldKey: string): string | null {
+  if (companyKey === oldKey) return companyKey;
   const select = database.prepare('SELECT company_name AS name FROM company_directory WHERE company_key = ?');
-  if (select.get(companyKey)) return companyKey;
-  return [nameKey(name), keyWithLostLetters(name)].find((key) => {
-    const row = key.length < 2 ? undefined : (select.get(key) as { name: string } | undefined);
-    return row !== undefined && wholeName(row.name) === wholeName(name);
+  const nameAt = (key: string) => (select.get(key) as { name: string } | undefined)?.name;
+  const same = [companyKey, nameKey(name), oldKey].find((key) => {
+    const found = key.length < 2 ? undefined : nameAt(key);
+    return found !== undefined && wholeName(found) === wholeName(name);
   });
+  return same ?? (nameAt(companyKey) === undefined ? companyKey : null);
 }
 
 function upsertCompanyDirectory(
@@ -188,7 +212,8 @@ export function resolveCompanyFromAggregator(
   if (keptOld) return { companyKey: oldKey, how: keptOld, keptLink: true };
   const { cleanSite, extraBoards } = resolveSiteAndBoards(database, companyKey, name, candidate.site);
   const employerIdStr = candidate.employerId === null || candidate.employerId === undefined ? undefined : String(candidate.employerId).trim();
-  if (!cleanSite && (!employerIdStr || employerIdStr.length === 0)) {
+  const resolvedKey = settledKey(database, name, companyKey, oldKey);
+  if (resolvedKey === null || (!cleanSite && (!employerIdStr || employerIdStr.length === 0))) {
     const kept = linkedEarlier(database, candidate.sampleVacancyId, companyKey);
     if (kept) return { companyKey, how: kept, keptLink: true };
     recordUnlinkedInQueue(database, companyKey, name, candidate.sampleVacancyId ?? null, nowMs);
@@ -196,7 +221,6 @@ export function resolveCompanyFromAggregator(
   }
 
   const stamp = new Date(nowMs).toISOString();
-  const resolvedKey = existingKey(database, name, companyKey) ?? companyKey;
   const sourceType = cleanSite ? 'corporate_portal' : 'aggregator';
   const evidenceObj = {
     placement: { value: candidate.sourceId, how: 'B643 aggregator vacancy auto-resolve' },
