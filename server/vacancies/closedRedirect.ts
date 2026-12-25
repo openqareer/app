@@ -6,6 +6,20 @@ const CLOSED_MARKS = [
   { host: /^apply\.workable\.com$/iu, param: 'not_found' },
 ];
 
+/** Страница объявления Pinpoint, в том числе на домене работодателя. */
+const PINPOINT_PATH = /^\/[a-z]{2}\/postings\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/?$/iu;
+
+export function isPinpointPosting(url: string): boolean {
+  return URL.canParse(url) && PINPOINT_PATH.test(new URL(url).pathname);
+}
+
+/** Закрытое объявление Pinpoint переводит на главную своего же сайта. */
+function redirectsHome(url: string, location: string): boolean {
+  if (!isPinpointPosting(url) || !URL.canParse(location, url)) return false;
+  const to = new URL(location, url);
+  return to.host === new URL(url).host && to.pathname === '/' && to.search === '';
+}
+
 /** Метка принимается только на том же хосте и на корне доски, где была вакансия. */
 function redirectsToClosedMark(url: string, location: string): boolean {
   try {
@@ -46,6 +60,8 @@ export async function askPage(
     page = await get(boardUrl);
   }
   const location = page.headers.get('location');
-  if (!location || !redirectsToClosedMark(asked, location)) return { page };
+  const closed =
+    location && (redirectsToClosedMark(asked, location) || redirectsHome(asked, location));
+  if (!location || !closed) return { page };
   return { page, closed: { status: page.status, location, pageSignal: 'closed' } };
 }

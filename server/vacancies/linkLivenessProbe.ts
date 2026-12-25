@@ -1,5 +1,5 @@
 import { isPostingPage, platformCardUrl } from './platforms/cardProbe';
-import { askPage } from './closedRedirect';
+import { askPage, isPinpointPosting } from './closedRedirect';
 import { guardWebFetch } from '../connectors/publicFetch';
 import { logGoneEvidence } from './goneEvidence';
 import { officialFeedAsker } from './listedInFeed';
@@ -25,6 +25,8 @@ export interface LinkProbeOutcome {
   readonly status?: number;
   readonly error?: string;
   readonly pageSignal?: 'closed' | 'challenge' | 'different_posting' | 'feed_keeps';
+  /** Страница отдала 200, а признаков вакансии на ней нет (сайт на скриптах). */
+  readonly bare?: boolean;
   /** Куда отправляет ответ `3xx` (заголовок `Location`), если он есть. */
   readonly location?: string;
 }
@@ -403,6 +405,14 @@ function htmlPageSignal(html: string, url: string): LinkProbeOutcome['pageSignal
   return undefined;
 }
 
+const VACANCY_MARK = /JobPosting|<h1\b[^>]*>(?:\s|<[^>]+>)*[^<\s]/iu;
+
+function withPage(outcome: LinkProbeOutcome, html: string, url: string): LinkProbeOutcome {
+  const pageSignal = htmlPageSignal(html, url);
+  if (pageSignal) return { ...outcome, pageSignal };
+  return VACANCY_MARK.test(html) ? outcome : { ...outcome, bare: true };
+}
+
 function outcomeOf(response: Response): LinkProbeOutcome {
   const location = response.headers.get('location');
   return location ? { status: response.status, location } : { status: response.status };
@@ -411,7 +421,8 @@ function outcomeOf(response: Response): LinkProbeOutcome {
 /** Этим адресам HEAD не отвечает о вакансии: читается сразу страница. */
 function needsGet(url: string): boolean {
   const workable = new URL(url).hostname === 'apply.workable.com';
-  return workable || Boolean(platformCardUrl(url)) || isPostingPage(url);
+  const card = Boolean(platformCardUrl(url)) || isPostingPage(url);
+  return workable || card || isPinpointPosting(url);
 }
 
 export function createHttpLinkProbe(options: HttpLinkProbeOptions = {}): LinkProbe {
@@ -459,11 +470,11 @@ export function createHttpLinkProbe(options: HttpLinkProbeOptions = {}): LinkPro
         return againstFeed(url, outcomeOf(refused));
       const outcome = await againstFeed(url, outcomeOf(page));
       try {
-        const pageSignal =
+        const html =
           page.ok && page.headers.get('content-type')?.includes('text/html')
-            ? htmlPageSignal(await pagePrefix(page), url)
+            ? await pagePrefix(page)
             : undefined;
-        return pageSignal ? { ...outcome, pageSignal } : outcome;
+        return html === undefined ? outcome : withPage(outcome, html, url);
       } finally {
         if (page.body && !page.body.locked) await page.body.cancel().catch(() => {});
       }

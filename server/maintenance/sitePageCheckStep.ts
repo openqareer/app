@@ -1,4 +1,5 @@
 import type { SitePageCheckReport } from '../vacancies/sitePageCheck';
+import { skipOnWal } from './walPressure';
 
 const SITE_PAGE_CHECK_MS = 15 * 60_000;
 
@@ -33,5 +34,11 @@ export function startSitePageChecks(
       running = false;
     }
   };
-  return [setInterval(() => void step(), SITE_PAGE_CHECK_MS)];
+  // B878: выше предела WAL такт пропускается, как у остальных тяжёлых шагов.
+  return [
+    setInterval(
+      skipOnWal(() => void step()),
+      SITE_PAGE_CHECK_MS,
+    ),
+  ];
 }

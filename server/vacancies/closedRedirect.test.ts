@@ -33,6 +33,14 @@ describe('B911: явное закрытие переходом', () => {
     expect(await verdict(WK, { [WK]: '/joyce/j/197EDC9536', [WK_FULL]: 200 })).toBe('open');
   });
 
+  it('Pinpoint: переход объявления на главную своего сайта — снята', async () => {
+    const pp = 'https://careers.example.com/en/postings/4b9c0c9a-1111-2222-3333-444455556666';
+    expect(await verdict(pp, { [pp]: 'https://careers.example.com/' })).toBe('gone');
+    expect(await verdict(pp, { [pp]: 'https://other.example.com/' })).toBe('unknown');
+    expect(await verdict(pp, { [pp]: '/en' })).toBe('unknown');
+    expect(await verdict(pp, { [pp]: 200 })).toBe('open');
+  });
+
   it('переход без метки, чужая доска и чужой хост — неизвестно', async () => {
     expect(await verdict(GH, { [GH]: '/meriton' })).toBe('unknown');
     expect(await verdict(GH, { [GH]: '/other?error=true' })).toBe('unknown');

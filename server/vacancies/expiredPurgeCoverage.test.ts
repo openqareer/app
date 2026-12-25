@@ -86,6 +86,7 @@ const ID_EXCEPTIONS: Readonly<Record<string, string>> = {
   'link_reading_rule.source_id': POOL,
   'link_review_log.source_id': POOL,
   'link_review_queue.source_id': POOL,
+  'site_page_check.source_id': POOL,
   'salary_market_classified.cluster_id': SALARY_DRAFT,
   'salary_market_cursor.cluster_id': SALARY_DRAFT,
   'selection_liveness.vacancy_id': POOL,

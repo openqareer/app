@@ -703,6 +703,7 @@ export class MultiSourceVacancyEngine {
    */
   private readonly linkProbe?: LinkProbe;
   private readonly sitePages?: { readonly probe: LinkProbe; readonly pace?: HostPace };
+  private readonly sitePageQueue = { builtMs: 0 };
   private readonly linkedinProbe?: LinkedinLivenessProbe;
   private readonly unseenWalk = new UnseenLinkWalk(undefined, undefined, sharedGoneStore);
   private readonly descriptionLoader?: VacancyDescriptionLoader;
@@ -3136,6 +3137,7 @@ export class MultiSourceVacancyEngine {
     return runSitePageCheck({
       database: database.call(this.pool),
       ...this.sitePages,
+      queue: this.sitePageQueue,
       ...(this.robots ? { robots: this.robots } : {}),
       markSeen: (ids, nowMs) => this.pool.markSeen?.(ids, nowMs),
       retire: (links, nowMs) => {

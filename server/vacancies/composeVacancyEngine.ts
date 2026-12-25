@@ -351,7 +351,7 @@ function registryFor(options: ComposeVacancyEngineOptions): RegisteredVacancySou
 /** B911: обход страниц сайтов идёт своей пробой — с общим темпом на хост. */
 function pacedSitePages() {
   const pace = new HostPace();
-  return { probe: createHttpLinkProbe({ fetchImpl: pace.fetch }), pace };
+  return { probe: createHttpLinkProbe({ fetchImpl: pace.fetch, getOnly: true }), pace };
 }
 
 export function composeVacancyEngine(options: ComposeVacancyEngineOptions): ComposedVacancyEngine {

@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HostPace } from './hostPace';
+import { SELECTION_LIVENESS_TABLE } from './selectionLiveness';
 import { runSitePageCheck, siteChecksPerTick } from './sitePageCheck';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
 
@@ -51,35 +52,37 @@ function run(database: DatabaseSync, status: (url: string) => number, at = NOW, 
   const retire = vi.fn();
   const markSeen = vi.fn();
   const probe = vi.fn(async (url: string) => ({ status: status(url) }));
-  const report = runSitePageCheck({ database, probe, markSeen, retire, now: () => at }, limit);
+  const queue = { builtMs: 0 };
+  const report = runSitePageCheck(
+    { database, probe, markSeen, retire, queue, now: () => at },
+    limit,
+  );
   return { report, probe, retire, markSeen };
 }
 
 describe('обход страниц сайтов компаний (B911)', () => {
-  it('сначала старые давно невиденные, потом осиротевшие старые, потом видимые людям', async () => {
+  it('сначала старые давно невиденные, потом осиротевшие в подборках, осиротевшие, остальные', async () => {
     const database = pool([
       { id: 'rest' },
-      { id: 'seen-by-people' },
-      { id: 'orphan', source: 'src-company-site-gone', age: 40 },
+      { id: 'seen-by-people', source: 'src-company-site-gone' },
+      { id: 'orphan', source: 'src-company-site-gone', unseen: 9 },
       { id: 'stale', age: 40, unseen: 40 },
       { id: 'board', source: 'ats-greenhouse-acme', age: 40, unseen: 40 },
     ]);
     database
       .prepare('INSERT INTO vacancy_source_state (source_id) VALUES (?)')
       .run('src-company-site-acme');
-    const first = run(database, () => 200, NOW, 1);
-    await first.report;
-    const second = run(database, () => 200, NOW, 1);
-    await second.report;
+    database.exec(SELECTION_LIVENESS_TABLE);
     database.exec(
       `INSERT INTO selection_liveness (vacancy_id, rank, requested_ms) VALUES ('seen-by-people', 1, 1)`,
     );
-    const rest = run(database, () => 200);
-    await rest.report;
-    const asked = [first, second, rest].flatMap(({ probe }) =>
-      probe.mock.calls.map(([url]) => url.split('/').at(-1)),
-    );
-    expect(asked).toEqual(['stale', 'orphan', 'seen-by-people', 'rest']);
+    const asked: string[] = [];
+    for (let tick = 0; tick < 4; tick += 1) {
+      const one = run(database, () => 200, NOW, 1);
+      await one.report;
+      asked.push(...one.probe.mock.calls.map(([url]) => url.split('/').at(-1)!));
+    }
+    expect(asked).toEqual(['stale', 'seen-by-people', 'orphan', 'rest']);
   });
 
   it('снимает второй «нет» не раньше часа; 429 и переход не снимают', async () => {
@@ -95,12 +98,56 @@ describe('обход страниц сайтов компаний (B911)', () =>
     expect(later.retire.mock.calls[0]![0]).toMatchObject([{ id: 'closed' }]);
   });
 
-  it('у источника «закрыты» почти все — снятие по нему стоит и названо в отчёте', async () => {
-    const database = pool(Array.from({ length: 12 }, (_, index) => ({ id: `n${index}` })));
-    await run(database, () => 404).report;
-    const later = run(database, () => 404, NOW + 2 * HOUR);
-    expect(await later.report).toMatchObject({ gone: 0, heldSources: ['src-company-site-acme'] });
-    expect(later.retire).not.toHaveBeenCalled();
+  const dead = () => Array.from({ length: 12 }, (_, index) => ({ id: `n${index}` }));
+  const held = { gone: 0, heldSources: ['src-company-site-acme'] };
+
+  it('«закрыты» почти все — удержана; третий «нет» через сутки снимает, если хост отвечает', async () => {
+    const database = pool(dead());
+    const status = (url: string) => (url.endsWith('.com/') ? 200 : 404);
+    await run(database, status).report;
+    const second = run(database, status, NOW + 2 * HOUR);
+    expect(await second.report).toMatchObject({ ...held, held: 12 });
+    const soon = run(database, status, NOW + 4 * HOUR);
+    await soon.report;
+    expect(soon.probe).not.toHaveBeenCalled();
+    const third = run(database, status, NOW + 25 * HOUR);
+    expect(await third.report).toMatchObject({ gone: 12, held: 0 });
+    expect(third.retire.mock.calls[0]![0]).toHaveLength(12);
+  });
+
+  it('мёртвый целиком сайт остаётся удержанным и называется в отчёте', async () => {
+    const database = pool(dead());
+    for (const at of [NOW, NOW + 2 * HOUR]) await run(database, () => 404, at).report;
+    const third = run(database, () => 404, NOW + 25 * HOUR);
+    expect(await third.report).toMatchObject({
+      ...held,
+      deadSources: ['src-company-site-acme'],
+    });
+    expect(third.retire).not.toHaveBeenCalled();
+  });
+
+  it('хост на паузе пропускается при наборе, непубличный адрес записан как «не ответила»', async () => {
+    const database = pool([
+      { id: 'paused', url: 'https://busy.example.com/1', age: 40, unseen: 40 },
+      { id: 'local', url: 'http://localhost/1' },
+      { id: 'fine' },
+    ]);
+    const probe = vi.fn(async () => ({ status: 200 }));
+    const pace = { paused: () => false, pausedHosts: () => ['busy.example.com'], refusals: 0 };
+    const report = await runSitePageCheck(
+      {
+        database,
+        probe,
+        pace: pace as unknown as HostPace,
+        markSeen: vi.fn(),
+        retire: vi.fn(),
+        queue: { builtMs: 0 },
+        now: () => NOW,
+      },
+      2,
+    );
+    expect(report).toMatchObject({ asked: 2, open: 1, unknown: 1 });
+    expect(probe.mock.calls).toHaveLength(1);
   });
 
   it('число за такт задаётся переменной, 0 выключает', async () => {
