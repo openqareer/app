@@ -5,7 +5,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { linkedinChecksPerDay, runLinkedinClosureCheck } from './linkedinClosureCheck';
 import { createLinkedinGuestBudget } from './linkedinGuestBudget';
-import { createLinkedinLivenessProbe } from './linkedinGuestLiveness';
+import { createLinkedinLivenessProbe, type LinkedinGoneEvidence } from './linkedinGuestLiveness';
 import { SELECTION_LIVENESS_TABLE, type LivenessVerdict } from './selectionLiveness';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
 
@@ -14,7 +14,7 @@ const NOW = Date.parse('2026-12-25T10:00:00Z');
 const cleanup: Array<() => void> = [];
 afterEach(() => cleanup.splice(0).forEach((done) => done()));
 
-function pool(rows: ReadonlyArray<{ id: string; unseen: number }>): DatabaseSync {
+function pool(rows: ReadonlyArray<{ id: string; unseen: number; bare?: boolean }>): DatabaseSync {
   const directory = mkdtempSync(join(tmpdir(), 'li-check-'));
   const store = new SqliteVacancyPoolStore({ databasePath: join(directory, 'pool.db') });
   const database = store.transactionDatabase();
@@ -27,7 +27,12 @@ function pool(rows: ReadonlyArray<{ id: string; unseen: number }>): DatabaseSync
        (id, source_id, published_ms, observed_ms, is_active, url, search_text, expired)
      VALUES (?, 'src-company-li-acme', ?, ?, 1, ?, '', 0)`,
   );
-  for (const { id, unseen } of rows) {
+  const record = database.prepare(
+    `INSERT OR IGNORE INTO vacancy_pool (id, source_id, published_at, stored_at, payload)
+     VALUES (?, 'src-company-li-acme', '', '', '{}')`,
+  );
+  for (const { id, unseen, bare } of rows) {
+    if (!bare) record.run(id);
     insert.run(
       id,
       NOW - unseen * DAY,
@@ -39,14 +44,32 @@ function pool(rows: ReadonlyArray<{ id: string; unseen: number }>): DatabaseSync
   return database;
 }
 
-function checker(database: DatabaseSync, answer: (url: string) => LivenessVerdict) {
+function checker(
+  database: DatabaseSync,
+  answer: (url: string) => LivenessVerdict,
+  alive = true,
+  evidence: LinkedinGoneEvidence = 'closed_marker',
+) {
   const state = { builtMs: 0, pausedUntil: 0 };
-  const retire = vi.fn();
-  const probe = vi.fn(async (url: string) => answer(url));
+  const retire = vi.fn((link: { id: string }) => {
+    database.prepare('UPDATE vacancy_pool_index SET expired = 1 WHERE id = ?').run(link.id);
+  });
+  const probe = vi.fn(async (url: string, note?: (evidence: LinkedinGoneEvidence) => void) => {
+    const verdict = answer(url);
+    if (verdict === 'gone') note?.(evidence);
+    return verdict;
+  });
+  const weigh = (_source: string, _id: string, verdict: LivenessVerdict) =>
+    verdict === 'gone' && !alive ? 'unknown' : verdict;
+  const enabled = () => true;
+  const markSeen = vi.fn();
   const run = (at = NOW, perDay = 100) =>
-    runLinkedinClosureCheck({ database, probe, retire, state, now: () => at }, perDay);
+    runLinkedinClosureCheck(
+      { database, probe, retire, weigh, enabled, markSeen, state, now: () => at },
+      perDay,
+    );
   const asked = () => probe.mock.calls.map(([url]) => url.split('/').at(-1));
-  return { run, probe, retire, state, asked };
+  return { run, probe, retire, markSeen, state, asked };
 }
 
 describe('проверка закрытия LinkedIn (B911)', () => {
@@ -77,6 +100,68 @@ describe('проверка закрытия LinkedIn (B911)', () => {
     expect(check.probe.mock.calls).toHaveLength(2);
     await check.run(NOW + 8 * DAY);
     expect(check.asked().at(-1)).toBe('2');
+  });
+
+  it('«закрыта» у источника без свежего подтверждения, что он жив, не снимает', async () => {
+    const check = checker(pool([{ id: '1', unseen: 3 }]), () => 'gone', false);
+    expect(await check.run()).toMatchObject({ gone: 0, unknown: 1 });
+    expect(check.retire).not.toHaveBeenCalled();
+  });
+
+  it('открытая без записи отмечается отдельно, индекс не освежается', async () => {
+    const database = pool([{ id: '1', unseen: 3, bare: true }]);
+    const seen = () => database.prepare('SELECT observed_ms FROM vacancy_pool_index').get();
+    const before = seen();
+    const check = checker(database, () => 'open');
+    expect(await check.run()).toMatchObject({ open: 0, openMissing: 1 });
+    expect(seen()).toEqual(before);
+    expect(database.prepare('SELECT verdict FROM linkedin_closure_check').get()).toEqual({
+      verdict: 'open_missing',
+    });
+  });
+
+  it('404 снимает только вторым ответом не раньше чем через сутки', async () => {
+    const check = checker(pool([{ id: '1', unseen: 3 }]), () => 'gone', true, 'http_404');
+    expect(await check.run()).toMatchObject({ gone: 0, goneOnce: 1 });
+    expect(await check.run(NOW + DAY / 2)).toMatchObject({ asked: 0 });
+    expect(check.retire).not.toHaveBeenCalled();
+    expect(await check.run(NOW + DAY + 1)).toMatchObject({ gone: 1 });
+    expect(check.retire).toHaveBeenCalledTimes(1);
+  });
+
+  it('снятую не нами и снова открытую в базе спрашивает заново', async () => {
+    const database = pool([{ id: '1', unseen: 3 }]);
+    const expired = (value: number) =>
+      database.prepare('UPDATE vacancy_pool_index SET expired = ?').run(value);
+    const check = checker(database, () => 'open');
+    await check.run(NOW, 1);
+    expired(1);
+    await check.run(NOW + 8 * DAY);
+    expect(check.probe).toHaveBeenCalledTimes(1);
+    expired(0);
+    await check.run(NOW + 9 * DAY + 1);
+    expect(check.probe).toHaveBeenCalledTimes(2);
+  });
+
+  it('открытая ставит «видели»; виденные сегодня в очередь не попадают', async () => {
+    const database = pool([
+      { id: '1', unseen: 3 },
+      { id: '2', unseen: 0 },
+    ]);
+    const check = checker(database, () => 'open');
+    await check.run();
+    expect(check.markSeen).toHaveBeenCalledWith(['1'], NOW);
+    expect(database.prepare('SELECT id FROM linkedin_closure_check').all()).toEqual([{ id: '1' }]);
+  });
+
+  it('за такт добирает живых дальше первой порции неживых', async () => {
+    const rows = Array.from({ length: 250 }, (_, i) => ({ id: String(i + 1), unseen: 500 - i }));
+    const database = pool(rows);
+    const check = checker(database, () => 'open');
+    await check.run(NOW, 1);
+    database.exec(`UPDATE vacancy_pool_index SET expired = 1 WHERE CAST(id AS INTEGER) <= 230`);
+    await check.run(NOW + 60_000);
+    expect(check.asked()[1]).toBe('231');
   });
 
   it('отказ площадки останавливает проверку на паузу', async () => {

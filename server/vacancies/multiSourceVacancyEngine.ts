@@ -1908,7 +1908,6 @@ export class MultiSourceVacancyEngine {
     this.pool.markSelectionLivenessChecked?.(vacancy.id);
   }
 
-  /** B797: один такт сверки живости верха подборок. Зовёт только воркер обслуживания. */
   /** B911: такт проверки закрытия LinkedIn на простое гостевого бюджета. */
   public async runLinkedinClosureChecks(
     stopped: () => boolean = () => false,
@@ -1920,6 +1919,9 @@ export class MultiSourceVacancyEngine {
       database: database.call(this.pool),
       probe: this.closureProbe,
       state: this.closureState,
+      weigh: (sourceId, id, verdict) => this.weighPageVerdict(sourceId, id, verdict),
+      enabled: (sourceId) => this.sources.get(sourceId)?.enabled === true,
+      markSeen: (ids, nowMs) => this.pool.markSeen?.(ids, nowMs),
       retire: (link, nowMs) => {
         this.pool.markExpired([link.id], new Date(nowMs).toISOString());
         this.detachExpired([link]);
@@ -1928,6 +1930,7 @@ export class MultiSourceVacancyEngine {
     });
   }
 
+  /** B797: один такт сверки живости верха подборок. Зовёт только воркер обслуживания. */
   public runSelectionLivenessStep(stopped: () => boolean): Promise<SelectionLivenessReport> {
     const pool = this.pool;
     return runSelectionLiveness({

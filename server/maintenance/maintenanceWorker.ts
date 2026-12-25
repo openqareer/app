@@ -780,8 +780,7 @@ export class MaintenanceWorker {
       this.timers.push(timer);
     };
     // B878: пишущие и читающие помногу шаги пропускают такт, пока WAL выше предела.
-    const heavy: typeof every = (ms, tick, name) =>
-      every(ms, skipOnWal(tick), name ?? stepName(tick));
+    const heavy: typeof every = (ms, tick, name) => every(ms, skipOnWal(tick), name ?? stepName(tick));
     every(this.intervals.manualSyncMs, () => this.runManualSyncWave());
     every(this.intervals.syncMs, () => this.runSyncWave());
     heavy(this.intervals.livenessMs, () => this.runLivenessProbe());
