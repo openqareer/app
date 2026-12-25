@@ -1749,16 +1749,17 @@
 "Источник: {source}. Выборка: {sample} с вилкой «от — до». Данные на {date}.":["Source : ",["source"],". Échantillon : ",["sample"]," avec fourchette « de – à ». Données au ",["date"],"."],\
 "Источник: вакансии открытого каталога OpenQareer, в которых названы США":["Source : les offres du catalogue ouvert OpenQareer qui mentionnent les États-Unis"],\
 "Как считаются эти цифры?":["Comment ces chiffres sont-ils calculés ?"],\
-"Какая средняя зарплата в Великобритании?":["Quel est le salaire moyen au Royaume-Uni ?"],\
-"Какая средняя зарплата в Германии?":["Quel est le salaire moyen en Allemagne ?"],\
-"Какая средняя зарплата в Испании?":["Quel est le salaire moyen en Espagne ?"],\
-"Какая средняя зарплата в США?":["Quel est le salaire moyen aux États-Unis ?"],\
-"Какая средняя зарплата во Франции?":["Quel est le salaire moyen en France ?"],\
+"Какую зарплату предлагают вакансии в Великобритании?":["Quel salaire proposent les offres d’emploi au Royaume-Uni ?"],\
+"Какую зарплату предлагают вакансии в Германии?":["Quel salaire proposent les offres d’emploi en Allemagne ?"],\
+"Какую зарплату предлагают вакансии в Испании?":["Quel salaire proposent les offres d’emploi en Espagne ?"],\
+"Какую зарплату предлагают вакансии в США?":["Quel salaire proposent les offres d’emploi aux États-Unis ?"],\
+"Какую зарплату предлагают вакансии во Франции?":["Quel salaire proposent les offres d’emploi en France ?"],\
 "Коротко:":["En bref :"],\
 "Медиана вилок":["Médiane des fourchettes affichées"],\
 "Медиана вилок в вакансиях — {median} {per} до налогов, половина вакансий платит {range}. Выборка: {sample} с вилкой «от — до», {source}, {date}.":["La médiane des fourchettes affichées dans les offres est de ",["median"]," ",["per"]," brut ; la moitié des offres propose ",["range"],". Échantillon : ",["sample"]," avec fourchette « de – à », ",["source"],", ",["date"],"."],\
 "на руки":["après impôts"],\
 "налоги в вакансиях не указаны":["les offres ne précisent pas si c’est brut ou net"],\
+"Налоги в вакансиях не указаны.":["Les offres ne précisent pas si c’est avant ou après impôts."],\
 "Открытый каталог OpenQareer, {date}.":["Catalogue ouvert OpenQareer, ",["date"],"."],\
 "открытый каталог вакансий OpenQareer, крупные города: {cities}":["catalogue ouvert d’offres OpenQareer, grandes villes : ",["cities"]],\
 "открытый каталог вакансий OpenQareer, крупные города: {cities}; доски: {boards}":["catalogue ouvert d’offres OpenQareer, grandes villes : ",["cities"]," ; sites d’emploi : ",["boards"]],\
@@ -1771,15 +1772,17 @@
 "Сколько платят по профессии {role} в США?":["Combien gagne-t-on comme ",["role"]," aux États-Unis ?"],\
 "Составить резюме под вакансию":["Adapter votre CV à une offre"],\
 "Суммы в долларах США за год":["Montants annuels en dollars américains"],\
-"Типичная вилка в вакансиях США по профессии {role}: от {lower} до {upper} в год, {basis}. Выборка: {sample} с вилкой, {date}.":["Fourchette habituelle dans les offres aux États-Unis pour ",["role"]," : de ",["lower"]," à ",["upper"]," par an, ",["basis"],". Échantillon : ",["sample"]," avec fourchette, ",["date"],"."],\
+"Типичная вилка в вакансиях США по профессии {role}: от {lower} до {upper} в год. {taxes} Выборка: {sample} с вилкой, {date}.":["Fourchette habituelle dans les offres aux États-Unis pour ",["role"]," : de ",["lower"]," à ",["upper"]," par an. ",["taxes"]," Échantillon : ",["sample"]," avec fourchette, ",["date"],"."],\
 "Уровень не указан":["Niveau non communiqué"],\
 "Франция":["France"],\
-"Цифры по вакансиям этой страны сейчас считаются.":["Les chiffres des offres de ce pays sont en cours de calcul."],\
+"Цифры обновляются, загляните через пару минут.":["Les chiffres sont en cours de mise à jour. Revenez dans quelques minutes."],\
 "Частые вопросы о зарплате в Великобритании":["Questions fréquentes sur les salaires au Royaume-Uni"],\
 "Частые вопросы о зарплате в Германии":["Questions fréquentes sur les salaires en Allemagne"],\
 "Частые вопросы о зарплате в Испании":["Questions fréquentes sur les salaires en Espagne"],\
 "Частые вопросы о зарплате в США":["Questions fréquentes sur les salaires aux États-Unis"],\
 "Частые вопросы о зарплате во Франции":["Questions fréquentes sur les salaires en France"],\
+"Это суммы до налогов.":["Ce sont des montants bruts."],\
+"Это суммы на руки.":["Ce sont des montants nets."],\
 "В задачах роли — «{quote}». Какой результат здесь ждут в первые месяцы?":["Le poste inclut « ",["quote"]," ». Quel résultat attendez-vous ici dans les premiers mois ?"],\
 "В задачах роли — «{quote}». Расскажите о похожей задаче: что сделали вы и чем она закончилась?":["Le poste inclut « ",["quote"]," ». Parlez-moi d’une tâche similaire. Qu’avez-vous fait et comment cela s’est-il terminé ?"],\
 "В описании вакансии — «{quote}». Какой ваш опыт ближе всего к этому?":["La description du poste dit « ",["quote"]," ». Quelle partie de votre expérience s’en rapproche le plus ?"],\

@@ -32,6 +32,7 @@ import { registerAeoRoutes } from '../seo/aeoRoutes';
 import { registerPublicCurrencyRateRoutes } from './publicCurrencyRateRoutes';
 import { registerSalaryMarketRoutes } from './salaryMarketRoutes';
 import { registerLocalizedSalaryRoutes } from './localizedSalaryRoutes';
+import { hideForeignSalaryLinks } from './hiddenSalaryLinks';
 import { registerInterviewQuestionRoutes } from './interviewQuestionRoutes';
 import { registerGuideRoutes } from './guideRoutes';
 import { registerBlogRoutes } from './blogRoutes';
@@ -810,6 +811,7 @@ export async function registerStaticDelivery(
 ): Promise<void> {
   if (serveStatic) {
     ignoreModifiedSince(app);
+    if (config.foreignSalary === false) hideForeignSalaryLinks(app);
     registerPublicRoutes(app, config, signedIn, readAuthorPhoto);
     registerDirectPages(app, config, pageCurrency);
     await app.register(fastifyStatic, {

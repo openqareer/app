@@ -65,7 +65,8 @@ export type WebRefreshPart =
     }
   | { readonly kind: 'salary-us-role'; readonly role: CountryRole }
   | { readonly kind: 'salary-done' }
-  | { readonly kind: 'country-catalog'; readonly code: string; readonly catalog: CountryCatalog };
+  | { readonly kind: 'country-catalog'; readonly code: string; readonly catalog: CountryCatalog }
+  | { readonly kind: 'country-failed'; readonly code: string; readonly message: string };
 
 export function chunksOf<T>(items: readonly T[], size: number = PART_ROWS): T[][] {
   const chunks: T[][] = [];
@@ -117,8 +118,14 @@ async function* foreignCountryParts(
 ): AsyncGenerator<WebRefreshPart> {
   for (const [index, code] of foreignCatalogCodes().entries()) {
     if (index > 0) await setTimeout(pauseMs);
-    const catalog = countryCatalogFrom(database, code);
-    if (catalog) yield { kind: 'country-catalog', code, catalog };
+    try {
+      const catalog = countryCatalogFrom(database, code);
+      if (catalog) yield { kind: 'country-catalog', code, catalog };
+    } catch (error: unknown) {
+      // У этой страны остаются прежние цифры, остальные считаются.
+      const message = error instanceof Error ? error.message : String(error);
+      yield { kind: 'country-failed', code, message };
+    }
   }
 }
 

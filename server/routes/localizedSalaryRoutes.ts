@@ -19,6 +19,7 @@ import {
   foreignCountryView,
   foreignHubView,
   foreignRoleView,
+  foreignWaitingTexts,
 } from '../../shared/foreignSalaryViews';
 import type { PageLink, SalaryFaq } from '../../shared/salaryPublicPages';
 import { faqStructuredData } from '../../shared/salaryPublicPages';
@@ -28,7 +29,7 @@ import { interviewProfession } from '../../shared/interviewQuestions';
 import { localizedPath, siteLanguage } from '../../shared/siteLanguages';
 import { SITE_ORIGIN } from '../../shared/siteOrigin';
 import { SalaryForeignHub, SalaryForeignRole } from '../../src/features/site/SalaryForeignPages';
-import { SalaryPoolCountryPage } from '../../src/features/site/SalaryPublicPages';
+import { Crumbs, SalaryPoolCountryPage } from '../../src/features/site/SalaryPublicPages';
 import { localizedInterviewProfessions } from '../interviewBank/localized';
 import { languageTranslator } from '../i18n/requestLanguage';
 import { cachedCountryCatalog } from '../salaryMarket/countryCatalogCache';
@@ -42,7 +43,7 @@ export const salaryTemplateFile = (code: SalaryLanguage): string => `salary-temp
 
 export interface LocalizedSalaryOptions {
   readonly staticRoot: string;
-  /** `false` убирает страницы GB, ES, FR: временный переход на соседний раздел. */
+  /** `false` убирает страницы GB, ES, FR: они отвечают 404. */
   readonly foreignSalary?: boolean;
 }
 
@@ -112,13 +113,40 @@ function sendHtml(reply: FastifyReply, html: string): FastifyReply {
 }
 
 /** Выборка ещё не пришла из потока: временный ответ вместо обхода базы в запросе. */
-function notReady(reply: FastifyReply): FastifyReply {
-  return reply.code(503).header('Retry-After', '120').header('X-Robots-Tag', 'noindex').send();
+function notReady(reply: FastifyReply, page = ''): FastifyReply {
+  reply.code(503).header('Retry-After', '120').header('X-Robots-Tag', 'noindex');
+  return page ? reply.type(HTML).header('Cache-Control', 'no-store').send(page) : reply.send();
+}
+
+/** Страница языка с шапкой и подвалом вместо пустого экрана. */
+function waitingDocument(template: string, code: SalaryLanguage): string {
+  const { title, phrase, crumbs, crumbsLabel } = foreignWaitingTexts(code);
+  return renderLocalizedSalaryDocument(template, {
+    title,
+    description: phrase,
+    path: '/salaries',
+    code,
+    crumbs: [],
+    faqs: [],
+    content: renderToStaticMarkup(
+      React.createElement(
+        'main',
+        { className: 'sp', id: 'main' },
+        React.createElement(Crumbs, { items: crumbs, label: crumbsLabel }),
+        React.createElement(
+          'section',
+          { className: 'sp-hero' },
+          React.createElement('h1', null, title),
+          React.createElement('p', { className: 'sp-answer sp-callout' }, phrase),
+        ),
+      ),
+    ),
+  });
 }
 
 function countryDocument(template: string, market: ForeignSalaryMarket): string | undefined {
-  // До первого расчёта страница открывается без цифр.
   const catalog = cachedCountryCatalog(market.code);
+  if (!catalog) return undefined;
   const view = foreignCountryView(market, catalog);
   return renderLocalizedSalaryDocument(template, {
     title: view.texts.heading,
@@ -189,20 +217,23 @@ export function registerLocalizedSalaryRoutes(
     const template = read(salaryTemplateFile(code));
     const notFound = read(`${code}/not-found.html`) ?? '';
     const root = localizedPath('/salaries', code);
+    const gone = (reply: FastifyReply) =>
+      reply.code(404).header('X-Robots-Tag', 'noindex').type(HTML).send(notFound);
     const send = (reply: FastifyReply, render: (file: string) => string | null | undefined) => {
       if (!template) return notReady(reply);
       const html = withTranslator(translator, () => render(template));
-      if (html === undefined) return notReady(reply);
-      if (html === null)
-        return reply.code(404).header('X-Robots-Tag', 'noindex').type(HTML).send(notFound);
+      if (html === undefined)
+        return notReady(
+          reply,
+          withTranslator(translator, () => waitingDocument(template, code)),
+        );
+      if (html === null) return gone(reply);
       return sendHtml(reply, html);
     };
     if (code !== 'en') {
       const market = marketsOfLanguage(code)[0]!;
       app.get(root, (_request, reply) =>
-        shown(market)
-          ? send(reply, (file) => countryDocument(file, market))
-          : reply.redirect(localizedPath('/', code), 302),
+        shown(market) ? send(reply, (file) => countryDocument(file, market)) : gone(reply),
       );
       continue;
     }
@@ -212,7 +243,7 @@ export function registerLocalizedSalaryRoutes(
       const market = FOREIGN_SALARY_MARKETS.find(
         (item) => item.language === 'en' && item.slug === slug,
       );
-      if (market && !shown(market)) return reply.redirect(root, 302);
+      if (market && !shown(market)) return gone(reply);
       return send(reply, (file) =>
         market ? countryDocument(file, market) : roleDocument(file, slug),
       );

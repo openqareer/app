@@ -138,7 +138,7 @@ export function SalaryForeignRole({ view }: { readonly view: ForeignRoleView }) 
         <p className="sp-answer sp-callout">
           <b>{t('Коротко:')}</b> {view.answer}
         </p>
-        <div className="sp-kpi sp-kpi-joined">
+        <div className="sp-kpi sp-kpi-joined sp-kpi-stack">
           <div className="sp-kpi-lead">
             <span>{t('Медиана вилок')}</span>
             <b>

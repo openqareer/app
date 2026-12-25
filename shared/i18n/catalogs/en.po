@@ -7008,24 +7008,24 @@ msgid "Как считаются эти цифры?"
 msgstr "How are these figures calculated?"
 
 #. js-lingui-explicit-id
-msgid "Какая средняя зарплата в Великобритании?"
-msgstr "What is the average salary in the UK?"
+msgid "Какую зарплату предлагают вакансии в Великобритании?"
+msgstr "What pay do UK job postings offer?"
 
 #. js-lingui-explicit-id
-msgid "Какая средняя зарплата в Германии?"
-msgstr "What is the average salary in Germany?"
+msgid "Какую зарплату предлагают вакансии в Германии?"
+msgstr "What pay do German job postings offer?"
 
 #. js-lingui-explicit-id
-msgid "Какая средняя зарплата в Испании?"
-msgstr "What is the average salary in Spain?"
+msgid "Какую зарплату предлагают вакансии в Испании?"
+msgstr "What pay do Spanish job postings offer?"
 
 #. js-lingui-explicit-id
-msgid "Какая средняя зарплата в США?"
-msgstr "What is the average salary in the US?"
+msgid "Какую зарплату предлагают вакансии в США?"
+msgstr "What pay do US job postings offer?"
 
 #. js-lingui-explicit-id
-msgid "Какая средняя зарплата во Франции?"
-msgstr "What is the average salary in France?"
+msgid "Какую зарплату предлагают вакансии во Франции?"
+msgstr "What pay do French job postings offer?"
 
 #. js-lingui-explicit-id
 msgid "Коротко:"
@@ -7046,6 +7046,10 @@ msgstr "after tax"
 #. js-lingui-explicit-id
 msgid "налоги в вакансиях не указаны"
 msgstr "job postings don’t say whether pay is before or after taxes"
+
+#. js-lingui-explicit-id
+msgid "Налоги в вакансиях не указаны."
+msgstr "Job postings don’t say whether this is before or after taxes."
 
 #. js-lingui-explicit-id
 msgid "Открытый каталог OpenQareer, {date}."
@@ -7096,8 +7100,8 @@ msgid "Суммы в долларах США за год"
 msgstr "Annual amounts in US dollars"
 
 #. js-lingui-explicit-id
-msgid "Типичная вилка в вакансиях США по профессии {role}: от {lower} до {upper} в год, {basis}. Выборка: {sample} с вилкой, {date}."
-msgstr "Typical pay range in US job postings for {role}: {lower} to {upper} a year, {basis}. Sample: {sample} with a pay range, {date}."
+msgid "Типичная вилка в вакансиях США по профессии {role}: от {lower} до {upper} в год. {taxes} Выборка: {sample} с вилкой, {date}."
+msgstr "Typical pay range in US job postings for {role}: {lower} to {upper} a year. {taxes} Sample: {sample} with a pay range, {date}."
 
 #. js-lingui-explicit-id
 msgid "Уровень не указан"
@@ -7108,8 +7112,8 @@ msgid "Франция"
 msgstr "France"
 
 #. js-lingui-explicit-id
-msgid "Цифры по вакансиям этой страны сейчас считаются."
-msgstr "Figures for job postings in this country are being calculated."
+msgid "Цифры обновляются, загляните через пару минут."
+msgstr "The figures are updating. Check back in a couple of minutes."
 
 #. js-lingui-explicit-id
 msgid "Частые вопросы о зарплате в Великобритании"
@@ -7130,6 +7134,14 @@ msgstr "Common questions about salaries in the US"
 #. js-lingui-explicit-id
 msgid "Частые вопросы о зарплате во Франции"
 msgstr "Common questions about salaries in France"
+
+#. js-lingui-explicit-id
+msgid "Это суммы до налогов."
+msgstr "These are pre-tax amounts."
+
+#. js-lingui-explicit-id
+msgid "Это суммы на руки."
+msgstr "These are take-home amounts."
 
 #. js-lingui-explicit-id
 msgid "В задачах роли — «{quote}». Какой результат здесь ждут в первые месяцы?"

@@ -76,40 +76,39 @@ beforeEach(() => {
 const get = (url: string) => app.inject({ method: 'GET', url });
 
 describe('страницы зарплат на других языках', () => {
-  it('пока профессии не пришли, хаб и профессия отвечают 503', async () => {
-    for (const url of ['/en/salaries', '/en/salaries/product-manager'])
-      expect((await get(url)).statusCode).toBe(503);
-  });
-
-  it('до первого расчёта страница страны открывается без цифр и пустых блоков', async () => {
-    for (const url of ['/de/salaries', '/es/salaries', '/fr/salaries']) {
-      const { statusCode, body } = await get(url);
-      expect(statusCode).toBe(200);
-      expect(body).not.toContain('id="sp-pay"');
-      expect(body).not.toContain('id="sp-where"');
-      expect(body).not.toContain('sp-faq');
-      expect(body).not.toContain('30');
+  it('до первого расчёта — страница ожидания с шапкой, 503 и Retry-After', async () => {
+    for (const url of [
+      '/en/salaries',
+      '/en/salaries/usa',
+      '/en/salaries/product-manager',
+      '/de/salaries',
+      '/es/salaries',
+      '/fr/salaries',
+    ]) {
+      const response = await get(url);
+      expect(response.statusCode).toBe(503);
+      expect(response.headers['retry-after']).toBe('120');
+      expect(response.body).toContain('<title>');
+      expect(response.body).toContain('id="main"');
+      expect(response.body).not.toContain('%%SALARY_CONTENT%%');
+      expect(response.body).not.toContain('id="sp-pay"');
     }
+    expect((await get('/de/salaries')).body).toContain('in ein paar Minuten');
   });
 
-  it('выключатель: страницы GB, ES, FR не показываются, DE и US на месте', async () => {
+  it('выключатель: страницы GB, ES, FR отвечают 404, DE и US на месте', async () => {
     const off = Fastify();
     registerLocalizedSalaryRoutes(off, { staticRoot: root, foreignSalary: false });
     await off.ready();
     setUsRoles([role]);
     setCountryCatalog('US', catalog(500));
     setCountryCatalog('GB', catalog(348));
-    for (const [url, home] of [
-      ['/es/salaries', '/es'],
-      ['/fr/salaries', '/fr'],
-      ['/en/salaries/united-kingdom', '/en/salaries'],
-    ]) {
-      const response = await off.inject({ method: 'GET', url: url! });
-      expect(response.statusCode).toBe(302);
-      expect(response.headers.location).toBe(home);
-    }
+    for (const url of ['/es/salaries', '/fr/salaries', '/en/salaries/united-kingdom'])
+      expect((await off.inject({ method: 'GET', url })).statusCode).toBe(404);
     const hub = await off.inject({ method: 'GET', url: '/en/salaries' });
     expect(hub.body).not.toContain('united-kingdom');
+    expect((await off.inject({ method: 'GET', url: '/de/salaries' })).statusCode).toBe(503);
+    setCountryCatalog('DE', catalog(137));
     expect((await off.inject({ method: 'GET', url: '/de/salaries' })).statusCode).toBe(200);
     await off.close();
   });

@@ -1749,16 +1749,17 @@
 "Источник: {source}. Выборка: {sample} с вилкой «от — до». Данные на {date}.":["Source: ",["source"],". Sample: ",["sample"]," with a from–to pay range. Data as of ",["date"],"."],\
 "Источник: вакансии открытого каталога OpenQareer, в которых названы США":["Source: jobs in the open OpenQareer catalog that name the US"],\
 "Как считаются эти цифры?":["How are these figures calculated?"],\
-"Какая средняя зарплата в Великобритании?":["What is the average salary in the UK?"],\
-"Какая средняя зарплата в Германии?":["What is the average salary in Germany?"],\
-"Какая средняя зарплата в Испании?":["What is the average salary in Spain?"],\
-"Какая средняя зарплата в США?":["What is the average salary in the US?"],\
-"Какая средняя зарплата во Франции?":["What is the average salary in France?"],\
+"Какую зарплату предлагают вакансии в Великобритании?":["What pay do UK job postings offer?"],\
+"Какую зарплату предлагают вакансии в Германии?":["What pay do German job postings offer?"],\
+"Какую зарплату предлагают вакансии в Испании?":["What pay do Spanish job postings offer?"],\
+"Какую зарплату предлагают вакансии в США?":["What pay do US job postings offer?"],\
+"Какую зарплату предлагают вакансии во Франции?":["What pay do French job postings offer?"],\
 "Коротко:":["In short:"],\
 "Медиана вилок":["Median of posted pay ranges"],\
 "Медиана вилок в вакансиях — {median} {per} до налогов, половина вакансий платит {range}. Выборка: {sample} с вилкой «от — до», {source}, {date}.":["The median of posted pay ranges is ",["median"]," ",["per"]," before taxes; half of the jobs pay ",["range"],". Sample: ",["sample"]," with a from–to pay range, ",["source"],", ",["date"],"."],\
 "на руки":["after tax"],\
 "налоги в вакансиях не указаны":["job postings don’t say whether pay is before or after taxes"],\
+"Налоги в вакансиях не указаны.":["Job postings don’t say whether this is before or after taxes."],\
 "Открытый каталог OpenQareer, {date}.":["Open OpenQareer catalog, ",["date"],"."],\
 "открытый каталог вакансий OpenQareer, крупные города: {cities}":["open OpenQareer job catalog, major cities: ",["cities"]],\
 "открытый каталог вакансий OpenQareer, крупные города: {cities}; доски: {boards}":["open OpenQareer job catalog, major cities: ",["cities"],"; job boards: ",["boards"]],\
@@ -1771,15 +1772,17 @@
 "Сколько платят по профессии {role} в США?":["How much does a ",["role"]," earn in the US?"],\
 "Составить резюме под вакансию":["Tailor your resume to a job"],\
 "Суммы в долларах США за год":["Annual amounts in US dollars"],\
-"Типичная вилка в вакансиях США по профессии {role}: от {lower} до {upper} в год, {basis}. Выборка: {sample} с вилкой, {date}.":["Typical pay range in US job postings for ",["role"],": ",["lower"]," to ",["upper"]," a year, ",["basis"],". Sample: ",["sample"]," with a pay range, ",["date"],"."],\
+"Типичная вилка в вакансиях США по профессии {role}: от {lower} до {upper} в год. {taxes} Выборка: {sample} с вилкой, {date}.":["Typical pay range in US job postings for ",["role"],": ",["lower"]," to ",["upper"]," a year. ",["taxes"]," Sample: ",["sample"]," with a pay range, ",["date"],"."],\
 "Уровень не указан":["Level not listed"],\
 "Франция":["France"],\
-"Цифры по вакансиям этой страны сейчас считаются.":["Figures for job postings in this country are being calculated."],\
+"Цифры обновляются, загляните через пару минут.":["The figures are updating. Check back in a couple of minutes."],\
 "Частые вопросы о зарплате в Великобритании":["Common questions about salaries in the UK"],\
 "Частые вопросы о зарплате в Германии":["Common questions about salaries in Germany"],\
 "Частые вопросы о зарплате в Испании":["Common questions about salaries in Spain"],\
 "Частые вопросы о зарплате в США":["Common questions about salaries in the US"],\
 "Частые вопросы о зарплате во Франции":["Common questions about salaries in France"],\
+"Это суммы до налогов.":["These are pre-tax amounts."],\
+"Это суммы на руки.":["These are take-home amounts."],\
 "В задачах роли — «{quote}». Какой результат здесь ждут в первые месяцы?":["The role includes “",["quote"],"”. What result do you expect here in the first months?"],\
 "В задачах роли — «{quote}». Расскажите о похожей задаче: что сделали вы и чем она закончилась?":["The role includes “",["quote"],"”. Tell me about a similar task. What did you do, and how did it end?"],\
 "В описании вакансии — «{quote}». Какой ваш опыт ближе всего к этому?":["The job description says “",["quote"],"”. Which part of your experience is closest to this?"],\

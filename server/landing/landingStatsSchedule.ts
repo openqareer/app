@@ -224,6 +224,28 @@ export interface CountryRefreshOptions extends RunWebRefreshOptions {
   readonly foreign?: boolean;
 }
 
+/** Один расчёт стран: готовые части — в память, ошибки — в журнал, прежние цифры остаются. */
+function countryReader(databasePath: string, log: StatsLog, options: CountryRefreshOptions) {
+  return async (job: WebRefreshJob): Promise<void> => {
+    try {
+      await runWebRefresh(
+        { path: databasePath, job, sitemapSeen: null },
+        (part) => {
+          if (part.kind === 'country-catalog') setCountryCatalog(part.code, part.catalog);
+          else if (part.kind === 'country-failed')
+            log.error(
+              { code: part.code, errorMessage: part.message.slice(0, MESSAGE_CHARS) },
+              'country-catalog-refresh-failed',
+            );
+        },
+        options,
+      );
+    } catch (error: unknown) {
+      log.error(failure(error), 'country-catalog-refresh-failed');
+    }
+  };
+}
+
 /**
  * Web server: каталог стран для `/salaries/:country` — в память, чтение в потоке. Расчёты идут
  * по одному: оба читают те же таблицы. Ошибка оставляет в памяти прежние цифры.
@@ -236,26 +258,12 @@ export function scheduleCountryCatalogRefresh(
   const pending = new Set<WebRefreshJob>();
   let queue = Promise.resolve();
   const failed = (error: unknown) => log.error(failure(error), 'country-catalog-refresh-failed');
-  const read = async (job: WebRefreshJob) => {
-    try {
-      await runWebRefresh(
-        { path: databasePath, job, sitemapSeen: null },
-        (part) => {
-          if (part.kind === 'country-catalog') setCountryCatalog(part.code, part.catalog);
-        },
-        options,
-      );
-    } catch (error: unknown) {
-      failed(error);
-    } finally {
-      pending.delete(job);
-    }
-  };
+  const read = countryReader(databasePath, log, options);
   const every = (job: WebRefreshJob, label: string, intervalMs: number) => {
     const enqueue = async () => {
       if (pending.has(job)) return;
       pending.add(job);
-      queue = queue.then(() => read(job));
+      queue = queue.then(() => read(job).finally(() => pending.delete(job)));
       await queue;
     };
     const refresh = labelledTimer(label, enqueue, failed);

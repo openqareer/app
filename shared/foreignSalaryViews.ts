@@ -59,7 +59,7 @@ const COUNTRY_TEXTS: Readonly<Record<ForeignSalaryMarket['code'], CountryNames>>
     heading: (year) => t('Сколько зарабатывают в США по вакансиям в {year} году', { year }),
     payHeading: () => t('Зарплаты в США в вакансиях'),
     faqHeading: () => t('Частые вопросы о зарплате в США'),
-    average: () => t('Какая средняя зарплата в США?'),
+    average: () => t('Какую зарплату предлагают вакансии в США?'),
     mostVacancies: () => t('Где больше всего вакансий в США?'),
   },
   GB: {
@@ -68,7 +68,7 @@ const COUNTRY_TEXTS: Readonly<Record<ForeignSalaryMarket['code'], CountryNames>>
       t('Сколько зарабатывают в Великобритании по вакансиям в {year} году', { year }),
     payHeading: () => t('Зарплаты в Великобритании в вакансиях'),
     faqHeading: () => t('Частые вопросы о зарплате в Великобритании'),
-    average: () => t('Какая средняя зарплата в Великобритании?'),
+    average: () => t('Какую зарплату предлагают вакансии в Великобритании?'),
     mostVacancies: () => t('Где больше всего вакансий в Великобритании?'),
   },
   DE: {
@@ -76,7 +76,7 @@ const COUNTRY_TEXTS: Readonly<Record<ForeignSalaryMarket['code'], CountryNames>>
     heading: (year) => t('Сколько зарабатывают в Германии по вакансиям в {year} году', { year }),
     payHeading: () => t('Зарплаты в Германии в вакансиях'),
     faqHeading: () => t('Частые вопросы о зарплате в Германии'),
-    average: () => t('Какая средняя зарплата в Германии?'),
+    average: () => t('Какую зарплату предлагают вакансии в Германии?'),
     mostVacancies: () => t('Где больше всего вакансий в Германии?'),
   },
   ES: {
@@ -84,7 +84,7 @@ const COUNTRY_TEXTS: Readonly<Record<ForeignSalaryMarket['code'], CountryNames>>
     heading: (year) => t('Сколько зарабатывают в Испании по вакансиям в {year} году', { year }),
     payHeading: () => t('Зарплаты в Испании в вакансиях'),
     faqHeading: () => t('Частые вопросы о зарплате в Испании'),
-    average: () => t('Какая средняя зарплата в Испании?'),
+    average: () => t('Какую зарплату предлагают вакансии в Испании?'),
     mostVacancies: () => t('Где больше всего вакансий в Испании?'),
   },
   FR: {
@@ -92,7 +92,7 @@ const COUNTRY_TEXTS: Readonly<Record<ForeignSalaryMarket['code'], CountryNames>>
     heading: (year) => t('Сколько зарабатывают во Франции по вакансиям в {year} году', { year }),
     payHeading: () => t('Зарплаты во Франции в вакансиях'),
     faqHeading: () => t('Частые вопросы о зарплате во Франции'),
-    average: () => t('Какая средняя зарплата во Франции?'),
+    average: () => t('Какую зарплату предлагают вакансии во Франции?'),
     mostVacancies: () => t('Где больше всего вакансий во Франции?'),
   },
 };
@@ -186,11 +186,9 @@ export function foreignCountryView(
   const pay = payOf(market, catalog, cityNames);
   const answer =
     pay?.answer ??
-    (catalog
-      ? t('Вакансий с вилкой «от — до» пока меньше {minimum}, поэтому медиану не публикуем.', {
-          minimum: MIN_COUNTRY_POOL_SAMPLE,
-        })
-      : t('Цифры по вакансиям этой страны сейчас считаются.'));
+    t('Вакансий с вилкой «от — до» пока меньше {minimum}, поэтому медиану не публикуем.', {
+      minimum: MIN_COUNTRY_POOL_SAMPLE,
+    });
   const top = cities
     .slice(0, 3)
     .map((city) => `${city.label}: ${city.countText}`)
@@ -216,7 +214,7 @@ export function foreignCountryView(
       eyebrow: t('Зарплаты по странам · по вакансиям'),
       heading: names.heading(year),
       short: t('Коротко:'),
-      crumbs: crumbsOf(market, name),
+      crumbs: crumbsOf(market, market.language === 'en' ? name : t('Зарплаты')),
       crumbsLabel: t('Хлебные крошки'),
       pay: pay
         ? {
@@ -260,7 +258,7 @@ const gradeName = (grade: CountryRoleFigure['grade']): string =>
   ({
     all: t('Все уровни'),
     junior: 'Junior',
-    middle: 'Middle',
+    middle: 'Mid-level',
     senior: 'Senior',
     lead: 'Lead',
     unknown: t('Уровень не указан'),
@@ -272,6 +270,13 @@ const basisText = (basis: CountryRoleFigure['taxBasis']): string =>
     : basis === 'net'
       ? t('на руки')
       : t('налоги в вакансиях не указаны');
+
+const basisSentence = (basis: CountryRoleFigure['taxBasis']): string =>
+  basis === 'gross'
+    ? t('Это суммы до налогов.')
+    : basis === 'net'
+      ? t('Это суммы на руки.')
+      : t('Налоги в вакансиях не указаны.');
 
 function figureView(figure: CountryRoleFigure): RoleFigureView {
   return {
@@ -306,8 +311,15 @@ export function foreignRoleView(role: CountryRole, hasInterviewPage: boolean): F
   const sample = vacancyCount(all.sampleSize);
   const basis = basisText(all.taxBasis);
   const answer = t(
-    'Типичная вилка в вакансиях США по профессии {role}: от {lower} до {upper} в год, {basis}. Выборка: {sample} с вилкой, {date}.',
-    { role: role.label, lower: lead.lower, upper: lead.upper, basis, sample, date },
+    'Типичная вилка в вакансиях США по профессии {role}: от {lower} до {upper} в год. {taxes} Выборка: {sample} с вилкой, {date}.',
+    {
+      role: role.label,
+      lower: lead.lower,
+      upper: lead.upper,
+      taxes: basisSentence(all.taxBasis),
+      sample,
+      date,
+    },
   );
   return {
     role: role.role,
@@ -402,5 +414,23 @@ export function foreignHubView(
       { href: localizedPath('/', language), label: t('Главная') },
       { href: '', label: t('Зарплаты') },
     ],
+  };
+}
+
+/** Страница ожидания, пока цифры не посчитаны. */
+export function foreignWaitingTexts(language: SalaryLanguage): {
+  readonly title: string;
+  readonly phrase: string;
+  readonly crumbs: readonly PageLink[];
+  readonly crumbsLabel: string;
+} {
+  return {
+    title: t('Зарплаты'),
+    crumbs: [
+      { href: localizedPath('/', language), label: t('Главная') },
+      { href: '', label: t('Зарплаты') },
+    ],
+    crumbsLabel: t('Хлебные крошки'),
+    phrase: t('Цифры обновляются, загляните через пару минут.'),
   };
 }

@@ -1749,16 +1749,17 @@
 "Источник: {source}. Выборка: {sample} с вилкой «от — до». Данные на {date}.":["Quelle: ",["source"],". Stichprobe: ",["sample"]," mit Gehaltsspanne von–bis. Stand: ",["date"],"."],\
 "Источник: вакансии открытого каталога OpenQareer, в которых названы США":["Quelle: Stellen aus dem offenen OpenQareer-Katalog, in denen die USA genannt sind"],\
 "Как считаются эти цифры?":["Wie werden diese Zahlen berechnet?"],\
-"Какая средняя зарплата в Великобритании?":["Wie hoch ist das Durchschnittsgehalt in Großbritannien?"],\
-"Какая средняя зарплата в Германии?":["Wie hoch ist das Durchschnittsgehalt in Deutschland?"],\
-"Какая средняя зарплата в Испании?":["Wie hoch ist das Durchschnittsgehalt in Spanien?"],\
-"Какая средняя зарплата в США?":["Wie hoch ist das Durchschnittsgehalt in den USA?"],\
-"Какая средняя зарплата во Франции?":["Wie hoch ist das Durchschnittsgehalt in Frankreich?"],\
+"Какую зарплату предлагают вакансии в Великобритании?":["Welches Gehalt bieten Stellenanzeigen in Großbritannien?"],\
+"Какую зарплату предлагают вакансии в Германии?":["Welches Gehalt bieten Stellenanzeigen in Deutschland?"],\
+"Какую зарплату предлагают вакансии в Испании?":["Welches Gehalt bieten Stellenanzeigen in Spanien?"],\
+"Какую зарплату предлагают вакансии в США?":["Welches Gehalt bieten Stellenanzeigen in den USA?"],\
+"Какую зарплату предлагают вакансии во Франции?":["Welches Gehalt bieten Stellenanzeigen in Frankreich?"],\
 "Коротко:":["Kurz gesagt:"],\
 "Медиана вилок":["Median der ausgeschriebenen Gehaltsspannen"],\
 "Медиана вилок в вакансиях — {median} {per} до налогов, половина вакансий платит {range}. Выборка: {sample} с вилкой «от — до», {source}, {date}.":["Der Median der ausgeschriebenen Gehaltsspannen liegt bei ",["median"]," ",["per"]," brutto, die Hälfte der Stellen zahlt ",["range"],". Stichprobe: ",["sample"]," mit Gehaltsspanne von–bis, ",["source"],", ",["date"],"."],\
 "на руки":["netto"],\
 "налоги в вакансиях не указаны":["ohne Angabe in den Anzeigen, ob brutto oder netto"],\
+"Налоги в вакансиях не указаны.":["Die Stellenanzeigen nennen nicht, ob vor oder nach Steuern."],\
 "Открытый каталог OpenQareer, {date}.":["Offener OpenQareer-Katalog, ",["date"],"."],\
 "открытый каталог вакансий OpenQareer, крупные города: {cities}":["offener Stellenkatalog von OpenQareer, größere Städte: ",["cities"]],\
 "открытый каталог вакансий OpenQareer, крупные города: {cities}; доски: {boards}":["offener Stellenkatalog von OpenQareer, größere Städte: ",["cities"],"; Jobbörsen: ",["boards"]],\
@@ -1771,15 +1772,17 @@
 "Сколько платят по профессии {role} в США?":["Wie viel wird in den USA im Beruf ",["role"]," gezahlt?"],\
 "Составить резюме под вакансию":["Lebenslauf auf eine Stelle zuschneiden"],\
 "Суммы в долларах США за год":["Jahresbeträge in US-Dollar"],\
-"Типичная вилка в вакансиях США по профессии {role}: от {lower} до {upper} в год, {basis}. Выборка: {sample} с вилкой, {date}.":["Typische Gehaltsspanne in US-Stellenanzeigen für ",["role"],": ",["lower"]," bis ",["upper"]," pro Jahr, ",["basis"],". Stichprobe: ",["sample"]," mit Gehaltsspanne, ",["date"],"."],\
+"Типичная вилка в вакансиях США по профессии {role}: от {lower} до {upper} в год. {taxes} Выборка: {sample} с вилкой, {date}.":["Übliche Gehaltsspanne in US-Stellenanzeigen für ",["role"],": ",["lower"]," bis ",["upper"]," pro Jahr. ",["taxes"]," Stichprobe: ",["sample"]," mit Spanne, ",["date"],"."],\
 "Уровень не указан":["Level nicht angegeben"],\
 "Франция":["Frankreich"],\
-"Цифры по вакансиям этой страны сейчас считаются.":["Die Zahlen zu den Stellenanzeigen in diesem Land werden gerade berechnet."],\
+"Цифры обновляются, загляните через пару минут.":["Die Zahlen werden gerade aktualisiert. Schauen Sie in ein paar Minuten wieder vorbei."],\
 "Частые вопросы о зарплате в Великобритании":["Häufige Fragen zum Gehalt in Großbritannien"],\
 "Частые вопросы о зарплате в Германии":["Häufige Fragen zum Gehalt in Deutschland"],\
 "Частые вопросы о зарплате в Испании":["Häufige Fragen zum Gehalt in Spanien"],\
 "Частые вопросы о зарплате в США":["Häufige Fragen zum Gehalt in den USA"],\
 "Частые вопросы о зарплате во Франции":["Häufige Fragen zum Gehalt in Frankreich"],\
+"Это суммы до налогов.":["Es sind Bruttobeträge."],\
+"Это суммы на руки.":["Es sind Nettobeträge."],\
 "В задачах роли — «{quote}». Какой результат здесь ждут в первые месяцы?":["Zur Rolle gehört „",["quote"],"“. Welches Ergebnis erwarten Sie hier in den ersten Monaten?"],\
 "В задачах роли — «{quote}». Расскажите о похожей задаче: что сделали вы и чем она закончилась?":["Zur Rolle gehört „",["quote"],"“. Erzählen Sie von einer ähnlichen Aufgabe. Was haben Sie getan, und wie ist sie ausgegangen?"],\
 "В описании вакансии — «{quote}». Какой ваш опыт ближе всего к этому?":["In der Stellenbeschreibung steht „",["quote"],"“. Welche Ihrer Erfahrungen kommt dem am nächsten?"],\
