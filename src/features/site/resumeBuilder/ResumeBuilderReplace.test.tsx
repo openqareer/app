@@ -34,9 +34,9 @@ const filled = { experience: [{ id: 'a' }], skills: [], education: [] };
 const button = (name: string) =>
   [...document.querySelectorAll('button')].find((item) => item.textContent?.includes(name)) ?? null;
 
-async function returnFromSignIn(draft: object | null) {
+async function returnFromSignIn(draft: object | null, resume = SAMPLE_BUILDER_RESUME) {
   profile.draft = draft;
-  writeBuilderState({ resume: SAMPLE_BUILDER_RESUME, template: 'strict', pendingExport: 'pdf' });
+  writeBuilderState({ resume, template: 'strict', pendingExport: 'pdf' });
   view = mount(<ResumeBuilderPage onNavigate={vi.fn()} signedIn />);
 }
 
@@ -53,13 +53,25 @@ describe('B809: конструктор резюме и заполненный п
     await returnFromSignIn(filled);
     await dialogShown();
     expect(api.save).not.toHaveBeenCalled();
-    expect(document.body.textContent).toContain('Дополнить профиль данными из конструктора?');
+    expect(document.body.textContent).toContain('Дополнить профиль?');
     expect(document.body.textContent).toContain(
       'В профиле уже 1 место работы, оно останется. Из конструктора добавим новое и обновим совпавшее.',
     );
+    expect(button('Дополнить профиль')?.className).not.toContain('is-danger');
     await act(async () => click(button('Дополнить профиль')));
     expect(api.save).toHaveBeenCalledTimes(1);
     expect(api.download).toHaveBeenCalledTimes(1);
+  }, 30_000);
+
+  it('убранное в конструкторе место в файл не возвращается', async () => {
+    const [removed, ...jobs] = SAMPLE_BUILDER_RESUME.jobs;
+    const resume = { ...SAMPLE_BUILDER_RESUME, jobs };
+    await returnFromSignIn({ ...filled, experience: [{ id: 'a', employer: removed!.company }] }, resume);
+    await dialogShown();
+    await act(async () => click(button('Дополнить профиль')));
+    const sent = api.download.mock.calls as unknown as readonly (readonly unknown[])[];
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toContainEqual(resume);
   }, 30_000);
 
   it('«Отмена» не трогает профиль, файл всё равно скачивается', async () => {

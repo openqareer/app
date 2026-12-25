@@ -18960,8 +18960,8 @@ msgid "Дополнить профиль"
 msgstr "Completar perfil"
 
 #. js-lingui-explicit-id
-msgid "Дополнить профиль данными из конструктора?"
-msgstr "Completar seu perfil com os dados do criador?"
+msgid "Дополнить профиль?"
+msgstr "Completar seu perfil?"
 
 #. js-lingui-explicit-id
 msgid "Заменить профиль"

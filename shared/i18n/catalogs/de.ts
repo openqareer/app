@@ -4737,7 +4737,7 @@
 "В профиле уже {places, plural, one {# место работы} few {# места работы} many {# мест работы} other {# места работы}}.":["Ihr Profil enthält bereits ",["places","plural",{"one":["#"," Arbeitsstelle"],"other":["#"," Arbeitsstellen"]}],"."],\
 "Данные профиля останутся. Из конструктора добавим новое и обновим совпавшее.":["Ihre Profildaten bleiben erhalten. Aus dem Editor fügen wir Neues hinzu und aktualisieren Übereinstimmendes."],\
 "Дополнить профиль":["Profil ergänzen"],\
-"Дополнить профиль данными из конструктора?":["Ihr Profil mit den Daten aus dem Editor ergänzen?"],\
+"Дополнить профиль?":["Ihr Profil ergänzen?"],\
 "Заменить профиль":["Profil ersetzen"],\
 "Заменить профиль данными из файла?":["Ihr Profil durch die Daten aus der Datei ersetzen?"],\
 "Из файла возьмём места работы и навыки, а правки, сделанные вручную, заменятся.":["Wir übernehmen die Arbeitsstellen und Fähigkeiten aus der Datei. Ihre manuellen Änderungen werden ersetzt."],\
