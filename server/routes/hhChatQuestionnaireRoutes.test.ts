@@ -259,3 +259,39 @@ describe('B807: анкета из чата hh.ru — маршруты', () => {
     expect(list.json().data).toEqual([]);
   });
 });
+
+describe('B947: ответ, данный прямо на hh.ru', () => {
+  const question = {
+    from: 'employer',
+    text: 'Есть ли у вас бэкграунд в облаках?',
+    sentAt: '2026-12-24T08:16:04.063Z',
+  };
+  const read = (...messages: object[]) => ({
+    chatId: '5888900171',
+    listCount: messages.length,
+    listArchived: false,
+    unread: false,
+    unreadAt: null,
+    history: { closed: false, messages },
+  });
+
+  it('повторное чтение чата снимает и вопрос, и «нужна анкета»', async () => {
+    const { app, application } = await setup();
+    const id = application(flagged);
+    const chat = `/api/v1/candidate/applications/${id}/chat`;
+    const forms = async () =>
+      (await call(app, 'GET', '/api/v1/candidate/hh-chat-questionnaires', flagged)).json().data;
+    expect((await call(app, 'PUT', chat, flagged, read(question))).statusCode).toBe(200);
+    expect(await forms()).toMatchObject([{ applicationId: id, total: 1, submittedAt: null }]);
+
+    const answered = read(
+      question,
+      { from: 'candidate', text: 'Да.', sentAt: '2026-12-24T09:02:00.000Z' },
+      { from: 'employer', text: 'Спасибо за ответы!', sentAt: '2026-12-24T09:13:00.000Z' },
+    );
+    expect((await call(app, 'PUT', chat, flagged, answered)).statusCode).toBe(200);
+    expect(await forms()).toMatchObject([{ submittedAt: expect.any(String) }]);
+    const form = await call(app, 'GET', url(id), flagged);
+    expect(form.json().data.submittedAt).toEqual(expect.any(String));
+  });
+});

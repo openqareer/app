@@ -1,5 +1,5 @@
-import { dayMonth, isRussianInterface } from '../../../../../shared/i18n/dates';
-import { t } from '../../../../../shared/i18n/t';
+import { clockTime, dayMonth, isRussianInterface } from '../../../../../shared/i18n/dates';
+import { interfaceLocale, t } from '../../../../../shared/i18n/t';
 import { namedEmployer } from '../../../../../shared/employerName';
 import { applicationReachedStage } from '../../../applications/pipelineAnalytics';
 import { wasSent } from './sentState';
@@ -26,7 +26,7 @@ export interface ResponseRowAction {
   readonly short: string;
   readonly icon: IconName;
   /** Шаг отклика, к которому ведёт кнопка. */
-  readonly step?: 'form' | 'send' | 'chat';
+  readonly step?: 'letter' | 'form' | 'send' | 'chat';
 }
 
 export interface ResponseRow {
@@ -83,6 +83,20 @@ export function shortDate(value: string | null | undefined): string | null {
 export function longDate(value: string | null | undefined): string | null {
   const date = parse(value);
   return date ? dayMonth(date) : null;
+}
+
+/** «19 ноября 2026, 13:00» в часовом поясе кандидата. */
+export function dateTime(value: string | null | undefined): string | null {
+  const date = parse(value);
+  if (!date) return null;
+  const day = isRussianInterface()
+    ? `${dayMonth(date)} ${date.getFullYear()}`
+    : new Intl.DateTimeFormat(interfaceLocale(), {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      }).format(date);
+  return `${day}, ${clockTime(date)}`;
 }
 
 /** «3.11» */
@@ -322,7 +336,7 @@ function approvedFace(application: ApplicationView): Face {
   };
 }
 
-/** Отклик, который кандидат отправляет сам (B787): готовим, нужен ответ или можно отправлять. */
+/** Отклик, который кандидат отправляет сам (B787): готовим, нужен ответ, письма нет или можно отправлять. */
 function manualFace(item: ManualApplyItem): Face {
   const reason = manualApplyReasonText(item.reason, item.host);
   const base = {
@@ -352,6 +366,15 @@ function manualFace(item: ManualApplyItem): Face {
         icon: 'edit',
         step: 'form',
       },
+    };
+  }
+  // B965: письмо соберётся, когда кандидат откроет отклик; до этого он не готов.
+  if (item.letter === null) {
+    return {
+      ...base,
+      tag: { tone: 'part', label: t('черновик') },
+      next: t('Проверьте и отправьте'),
+      action: { ...LETTER_ACTION, step: 'letter' },
     };
   }
   return {

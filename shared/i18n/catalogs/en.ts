@@ -880,7 +880,6 @@
 "Для автоматической отправки нужно отдельное согласие.":["Automatic sending needs a separate consent."],\
 "Для включения нужны три согласия из окна.":["To turn this on, give all three consents."],\
 "Для отправки нужно действующее согласие.":["Sending needs your current consent."],\
-"Для этой записи действие недоступно.":["This action isn’t available for this item."],\
 "Запись очереди уже изменилась.":["This queue item has already changed."],\
 "Не удалось обновить очередь. Попробуйте позже.":["Couldn’t update the queue. Try again later."],\
 "Неизвестное согласие.":["Unknown consent."],\
@@ -897,7 +896,6 @@
 "Проверьте фильтр очереди.":["Check the queue filter."],\
 "Публикацию в LinkedIn подтверждает и запускает кандидат (PRB-003).":["You confirm and start LinkedIn publishing yourself."],\
 "Сначала включите режим и сохраните согласия.":["Turn on the mode and save your consents first."],\
-"Сначала подготовьте письмо.":["Prepare the letter first."],\
 "Сузьте фильтр очереди до 500 записей.":["Narrow the queue filter to 500 items."],\
 "Укажите название компании.":["Enter the company name."],\
 "Это письмо уже нельзя изменить из очереди.":["This letter can no longer be edited in the queue."],\
@@ -1193,6 +1191,9 @@
 "Правки не найдены.":["Edits not found."],\
 "Проверьте текст правок.":["Check the text of the edits."],\
 "Эти правки уже изменились. Обновите беседу.":["These edits have already changed. Refresh the conversation."],\
+"Для этой записи действие недоступно.":["This action isn’t available for this item."],\
+"Сначала одобрите резюме":["Approve the resume first"],\
+"Сначала подготовьте письмо.":["Prepare the letter first."],\
 "Слишком много запросов. Повторите действие позже.":["Too many requests. Try again later."],\
 "Слишком много запросов. Повторите действие через {minutes, plural, one {# минуту} few {# минуты} many {# минут} other {# минут}}.":["Too many requests. Try again in ",["minutes","plural",{"one":["#"," minute"],"other":["#"," minutes"]}],"."],\
 "Вакансия не найдена в серверном пуле.":["Job not found in the server pool."],\
@@ -2099,6 +2100,10 @@
 "Обновления":["Updates"],\
 "Обновлять автоматически":["Update automatically"],\
 "Работа приложения":["App behavior"],\
+"Не сейчас":["Not now"],\
+"Поручаю":["I authorise it"],\
+"Поручение":["Authorisation"],\
+"Само ответит о контактах, опыте и языках. О деньгах, переезде и остальном спросит вас":["It answers about contacts, experience and languages on its own. It asks you about money, relocation and everything else"],\
 "Подключить hh.ru":["Connect hh.ru"],\
 "hh.ru не открывается из вашей сети. Смените сеть или загрузите PDF-резюме.":["hh.ru won’t open from your network. Switch networks or upload your resume as a PDF."],\
 "Войдите в hh.ru в отдельном окне. Веб-версия не может прочитать страницу и не обновит резюме.":["Sign in to hh.ru in a separate window. The web version can’t read that page, so your resume won’t be updated."],\
@@ -2492,14 +2497,20 @@
 "К откликам":["Back to applications"],\
 "Отклик не загрузился.":["Your application didn’t load."],\
 "Открыть: отклик":["Open application"],\
+"Резюме не собралось.":["We couldn’t build the resume."],\
 "У этого отклика нет вакансии из подбора: письмо собрать не из чего":["This application isn’t linked to a job, so there’s nothing to write a letter from"],\
-"<b>{answered} из {total}</b> готовы":["<b>",["answered"]," of ",["total"],"</b> ready"],\
+"<b>{answered} из {total}</b> {answered, plural, one {готов} few {готовы} many {готово} other {готовы}}":["<b>",["answered"]," of ",["total"],"</b> ready"],\
 "Анкета":["Questions"],\
 "Анкета отправлена в чат hh.ru":["Answers sent to the hh.ru chat"],\
 "В чате hh.ru нет анкеты":["There are no questions in the hh.ru chat"],\
 "Ваш ответ":["Your answer"],\
 "Готовность анкеты":["Form progress"],\
 "Загружаем анкету":["Loading the form"],\
+"Ответ не отправлен":["Reply not sent"],\
+"Ответ отправлен":["Reply sent"],\
+"Ответ работодателю":["Reply to the employer"],\
+"Ответьте работодателю":["Reply to the employer"],\
+"Отправить":["Send"],\
 "Отправить анкету":["Send answers"],\
 "Отправка":["Send"],\
 "отправляется":["sending"],\
@@ -2510,6 +2521,7 @@
 "Найти вариант: {text}":["Find an option: ",["text"]],\
 "Ничего не нашлось":["Nothing found"],\
 "{host} не принял ответ":[["host"]," didn’t accept this answer"],\
+"<b>{answered} из {total}</b> готовы":["<b>",["answered"]," of ",["total"],"</b> ready"],\
 "Анкета на сайте ↗":["Form on the site ↗"],\
 "Анкета отмечена как отправленная":["Form marked as sent"],\
 "Анкета отправлена":["Form sent"],\
@@ -2593,7 +2605,6 @@
 "Отметка не сохранилась. Повторите.":["The mark wasn’t saved. Try again."],\
 "Отправил":["I sent it"],\
 "Отправлено":["Sent"],\
-"Резюме не собралось.":["We couldn’t build the resume."],\
 "Резюме, письмо и ответы":["Resume, letter, and answers"],\
 "Сопроводительное письмо":["Cover letter"],\
 "На основе резюме: {baseResume}":["Based on resume: ",["baseResume"]],\
@@ -2657,9 +2668,9 @@
 "Письмо для отклика":["Application letter"],\
 "Письмо скопировано. {next} и отметьте здесь":["Letter copied. ",["next"],", then mark it here"],\
 "Сначала одобрите письмо":["Approve the letter first"],\
-"Сначала одобрите резюме":["Approve the resume first"],\
 "Текст скопирован":["Text copied"],\
 "Я откликнулся":["I’ve applied"],\
+"Отправлено {date}, {time}":["Sent ",["date"],", ",["time"]],\
 "Вакансия скрыта":["Job hidden"],\
 "Не удалось вернуть вакансию":["Couldn’t restore the job"],\
 "Не удалось скрыть вакансию":["Couldn’t hide the job"],\
@@ -2675,7 +2686,6 @@
 "Переписать с ИИ":["Rewrite with AI"],\
 "Своё пожелание":["Your own request"],\
 "Сделать вариант":["Create a version"],\
-"Отправить":["Send"],\
 "{host} не подтвердил отклик. Проверьте его на {host}.":[["host"]," didn’t confirm your application. Check it on ",["host"],"."],\
 "Не получилось. Повторите.":["That didn’t work. Try again."],\
 "Не ушёл":["It wasn’t sent"],\
@@ -2688,6 +2698,8 @@
 "{host} не принял отклик.":[["host"]," didn’t accept your application."],\
 "{host} не принял письмо. Повторите.":[["host"]," didn’t accept the letter. Try again."],\
 "{host} не принял резюме. Повторите.":[["host"]," didn’t accept the resume. Try again."],\
+"Вакансию сняли, отправлять некуда":["The job was taken down, so there is nowhere to apply"],\
+"Вакансия закрыта":["This job is closed"],\
 "Вакансия на сайте":["Job on the site"],\
 "Всё одобрено — можно отправлять":["Everything is approved and ready to send"],\
 "Ждём ответа {host}":["Waiting for ",["host"]],\
@@ -3072,7 +3084,7 @@
 "В другие страны":["To other countries"],\
 "Внутри страны":["Within the country"],\
 "Доход до налогов — середина вилок вакансий страны или города, число вакансий — у строки «Доход до налогов». Налог и взносы — по шкалам страны на текущий год. Траты по разделам вводите вы; раздел «Не про меня» в остаток не входит. Это не юридическая консультация.":["Pay before tax is the midpoint of the pay ranges in jobs in the country or city; the number of jobs is shown on the “Pay before tax” line. Tax and contributions follow the country’s scales for the current year. You enter spending by category; a category marked “Not for me” is left out of what remains. This is not legal advice."],\
-"Загрузка":["Upload"],\
+"Загрузка":["Loading"],\
 "Изменить места":["Change places"],\
 "Компании, которые оплачивают релокацию":["Companies that pay for relocation"],\
 "Не удалось посчитать страны.":["Could not calculate the countries."],\
@@ -3460,7 +3472,6 @@
 "Правки отменены":["Edits cancelled"],\
 "Правки профиля · {count}":["Profile edits · ",["count"]],\
 "Исправить: {text}":["Edit: ",["text"]],\
-"Не сейчас":["Not now"],\
 "«{statement}» — из беседы {day}, запись вы подтвердили: «Верно».":["“",["statement"],"” — from the chat on ",["day"],"; you confirmed the entry: “Yes”."],\
 "«{statement}» — из беседы {day}.":["“",["statement"],"” — from the chat on ",["day"],"."],\
 "«{statement}» — из беседы, запись вы подтвердили: «Верно».":["“",["statement"],"” — from the chat; you confirmed the entry: “Yes”."],\
@@ -4113,6 +4124,7 @@
 "Пробные интервью":["Mock interviews"],\
 "Пробные интервью — с {plan} · <b>{count}</b> в месяц":["Mock interviews start with ",["plan"]," · <b>",["count"],"</b> per month"],\
 "Пробные интервью с {plan} · <b>{count}</b> в месяц":["Mock interviews from ",["plan"]," · <b>",["count"],"</b> per month"],\
+"interview.upload.sending":["Uploading"],\
 "Загружаем":["Uploading"],\
 "Выбрать файл":["Choose a file"],\
 "Голоса не разделились.":["We couldn’t tell the voices apart."],\
@@ -4731,11 +4743,13 @@
 "Не хочу указывать":["I’d rather not say"],\
 "примерно, например 9":["roughly, for example 9"],\
 "Уточнение профиля: один вопрос":["Profile details: one question"],\
+"В профиле уже {places, plural, one {# место работы, оно останется} few {# места работы, они останутся} many {# мест работы, они останутся} other {# места работы, они останутся}}. Из конструктора добавим новое и обновим совпавшее.":["Your profile already has ",["places","plural",{"one":["#"," job, and it will stay"],"other":["#"," jobs, and they will stay"]}],". We’ll add what’s new from the builder and update what matches."],\
 "В профиле уже {places, plural, one {# место работы} few {# места работы} many {# мест работы} other {# места работы}}.":["Your profile already has ",["places","plural",{"one":["#"," job"],"other":["#"," jobs"]}],"."],\
+"Данные профиля останутся. Из конструктора добавим новое и обновим совпавшее.":["Your profile data will stay. We’ll add what’s new from the builder and update what matches."],\
+"Дополнить профиль":["Add to profile"],\
+"Дополнить профиль?":["Add to your profile?"],\
 "Заменить профиль":["Replace profile"],\
-"Заменить профиль данными из конструктора?":["Replace your profile with the data from the builder?"],\
 "Заменить профиль данными из файла?":["Replace your profile with the data from the file?"],\
-"Из конструктора возьмём места работы и навыки, а правки, сделанные вручную, заменятся.":["We’ll take the jobs and skills from the builder. Your manual edits will be replaced."],\
 "Из файла возьмём места работы и навыки, а правки, сделанные вручную, заменятся.":["We’ll take the jobs and skills from the file. Your manual edits will be replaced."],\
 "Дальше":["Next"],\
 "Исправить: {name}":["Fix: ",["name"]],\
@@ -4881,6 +4895,7 @@
 "Вы:":["You:"],\
 "Открыть сообщение":["Open message"],\
 "Отправить ещё раз":["Send again"],\
+"Отправленные ответы":["Sent replies"],\
 "Переписка":["Messages"],\
 "Переписка не загрузилась.":["Messages didn’t load."],\
 "Подключите площадку этой вакансии, чтобы читать и отвечать здесь.":["Connect this job’s site to read and reply here."],\
@@ -4915,6 +4930,9 @@
 "С таким статусом компаний нет":["No companies with this status"],\
 "хочу":["target"],\
 "Число вакансий появится, когда подборка догрузится.":["The number of jobs will appear once your job matches load."],\
+"Подпись у галочки: {label}":["Checkbox label: ",["label"]],\
+"Политика работодателя":["Employer’s policy"],\
+"Согласие на обработку данных":["Consent to data processing"],\
 "«{name}» и вся его история исчезнут навсегда.":["“",["name"],"” and its entire history will be deleted permanently."],\
 "Не получилось удалить. Повторите.":["Couldn\'t delete. Try again."],\
 "Удалить отклик?":["Delete application?"],\
@@ -4945,17 +4963,11 @@
 "Отмечено":["Saved"],\
 "Что исправить":["What to fix"],\
 "Что написали":["What they wrote"],\
-"SHA-256 политики: {hash}":["Policy SHA-256: ",["hash"]],\
 "Ещё {count, plural, one {# событие} few {# события} many {# событий} other {# события}}":[["count","plural",{"one":["#"," more event"],"other":["#"," more events"]}]],\
 "Ждём ответа «{company}».":["Waiting for a reply from “",["company"],"”."],\
-"Команда: {command}":["Command: ",["command"]],\
 "Напоминание":["Reminder"],\
 "Не доставлен · {failure}":["Not delivered · ",["failure"]],\
 "Отметить ответ":["Log a reply"],\
-"Подпись у галочки: {label}":["Checkbox label: ",["label"]],\
-"Политика работодателя":["Employer’s policy"],\
-"Поручение: {version}":["Authorization: ",["version"]],\
-"Согласие на обработку данных":["Consent to data processing"],\
 "Что было":["History"],\
 "Я напомнил":["I sent it"],\
 "Кто нанимает · {count}":["Who’s hiring · ",["count"]],\
@@ -5000,6 +5012,9 @@
 "Ответ не сохранился. Повторите.":["Your answer wasn’t saved. Try again."],\
 "Спасибо, ответ записан":["Thanks, your answer is saved"],\
 "Считаем отклики: {sent} отправлено, {rejected} с отказом":["Applications counted: ",["sent"]," sent, ",["rejected"]," rejected"],\
+"Не получилось открыть резюме.":["Couldn\'t open the résumé."],\
+"Отправлено:":["Sent:"],\
+"резюме":["résumé"],\
 "По дате отклика":["By application date"],\
 "По компании":["By company"],\
 "По сроку действия":["By due date"],\
@@ -5071,7 +5086,6 @@
 "Было интервью":["Had an interview"],\
 "в архиве":["archived"],\
 "в очереди с":["queued since"],\
-"Вакансию сняли, отправлять некуда":["The job was taken down, so there is nowhere to apply"],\
 "вакансия закрыта":["job closed"],\
 "готовим":["preparing"],\
 "доставлен":["delivered"],\
@@ -5395,8 +5409,7 @@
 "Все связи":["All connections"],\
 "Знакомые в компании":["People you know at the company"],\
 "Знакомые в компании · {count}":["People you know at the company · ",["count"]],\
-"Откликнулся":["Applied"],\
-"Вакансия закрыта":["This job is closed"],\
+"Откликнулся":["Application sent"],\
 "Вакансия не найдена":["Job not found"],\
 "Загружаем вакансию…":["Loading the job…"],\
 "Не удалось загрузить вакансию":["Couldn’t load the job"],\
@@ -5483,8 +5496,8 @@
 "Считаем совпадение":["Calculating your match"],\
 "Да, расскажу":["Yes, I’ll explain"],\
 "Есть у вас такой опыт: «{text}»?":["Do you have this experience: “",["text"],"”?"],\
-"Откликнулись":["Applied"],\
-"Откликнулись {date}":["Applied ",["date"]],\
+"Откликнулись":["Application sent"],\
+"Откликнулись {date}":["Application sent ",["date"]],\
 "Сохранить вакансию":["Save job"],\
 "Удалённо · только из ЕС":["Remote · EU only"],\
 "эта вакансия":["this job"],\
@@ -5979,6 +5992,8 @@
 "Мы только читаем открытые страницы: не входим в ваши аккаунты, ничего не публикуем и не просим пароли, телефон или паспортные данные. По фото из профиля в интернете не ищем.":["We only read public pages. We don’t sign in to your accounts, don’t post anything and don’t ask for passwords, your phone number or ID details. We don’t search the internet using your profile photo."],\
 "Находки видите только вы, работодателям они не передаются без отдельного согласия. Согласие можно отозвать: проверка остановится, сохранённые находки удалятся.":["Only you can see the findings. We don’t share them with employers without your separate consent. You can withdraw this consent: the check will stop and saved findings will be deleted."],\
 "Ни один отклик не направляется работодателю автоматически без вашего предварительного выбора вакансии и одобрения текста.":["No application is sent to an employer automatically unless you have first chosen the job and approved the text."],\
+"О деньгах, городе, переезде, гражданстве и праве на работу приложение всегда сначала спрашивает меня. Так же оно поступает со всем, чего в профиле нет, и ничего не придумывает.":["The app always asks me first about money, city, relocation, citizenship and the right to work. It does the same with anything that isn’t in my profile, and makes nothing up."],\
+"Отвечать работодателям":["Reply to employers"],\
 "Платформа действует строго в рамках предоставленных полномочий и фиксирует каждое совершённое действие в журнале событий.":["The platform acts strictly within the authority you have granted and records every action it takes in the event log."],\
 "Платформа не публикует записи, не отправляет сообщения и не направляет заявки в контакты от вашего имени без вашего прямого подтверждения.":["The platform does not publish posts, send messages or send connection requests on your behalf without your explicit confirmation."],\
 "Платформа периодически проверяет актуальность данных вашего профиля в подключённой профессиональной сети по согласованному рабочему графику.":["The platform periodically checks that your profile data in the connected professional network is up to date, on an agreed working schedule."],\
@@ -5987,8 +6002,10 @@
 "Поручаю OpenQareer по моей команде направлять отклик выбранному работодателю и от моего имени подтверждать согласие на обработку моих данных для рассмотрения этого отклика на hh, LinkedIn и сайте работодателя; текст сохраняется и доступен мне.":["I authorize OpenQareer, at my command, to send an application to the employer I choose and to confirm on my behalf consent to the processing of my data for the review of that application on hh, LinkedIn and the employer’s site; the text is saved and available to me."],\
 "Поручаю от моего имени подтверждать согласие на обработку моих данных для рассмотрения отклика и согласие с политикой конфиденциальности работодателя и ставить такие обязательные галочки в форме работодателя. Согласия на рассылки, рекламу и передачу данных третьим лицам за меня не даются. Текст согласия сохраняется и доступен мне.":["I authorize OpenQareer to confirm on my behalf consent to the processing of my data for the review of an application and agreement to the employer’s privacy policy, and to tick those required boxes in the employer’s form. Consent to mailings, advertising and the transfer of data to third parties is not given for me. The text of the consent is saved and available to me."],\
 "Поручаю от моего имени подтверждать согласие на обработку моих данных для рассмотрения отклика и ставить такую обязательную галочку в форме работодателя. Согласия на рассылки, рекламу и передачу данных третьим лицам за меня не даются. Текст согласия сохраняется и доступен мне.":["I authorize OpenQareer to confirm on my behalf consent to the processing of my data for the review of an application and to tick that required box in the employer’s form. Consent to mailings, advertising and the transfer of data to third parties is not given for me. The text of the consent is saved and available to me."],\
+"Поручаю приложению самому отвечать на вопросы работодателя в чате по моему отклику, если точный ответ есть в моём профиле: контакты, годы опыта, уровень языка.":["I authorise the app to answer the employer’s questions in the chat for my application on its own when the exact answer is in my profile: contacts, years of experience, language level."],\
 "Проверяем, попадала ли ваша почта в известные утечки данных, чтобы вы успели сменить пароли. Полный адрес и пароль при этом никуда не передаются.":["We check whether your email has appeared in known data breaches, so you can change your passwords in time. Your full address and password are never sent anywhere."],\
 "Смотрим старые сохранённые версии выбранных вами страниц: в них остаётся то, что вы уже удалили или исправили.":["We look at old saved versions of the pages you choose: they still hold what you have since deleted or corrected."],\
+"Соглашаться на встречи, предложения и условия за меня оно не может. Все отправленные ответы я вижу в отклике.":["It cannot agree to meetings, offers or terms for me. I see every sent reply in the application."],\
 "Учётные данные и сессионные параметры хранятся в зашифрованном виде и никогда не передаются третьим лицам.":["Credentials and session data are stored encrypted and are never shared with third parties."],\
 "Фоновая активность в подключённом профиле":["Background activity in your connected profile"],\
 "Вход устарел. Войдите снова, один раз для всего приложения.":["Your sign-in has expired. Sign in again, once for the whole app."],\

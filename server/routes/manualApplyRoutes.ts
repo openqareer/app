@@ -491,12 +491,14 @@ const closedSchema = z.object({ failureCode: z.literal('vacancy_closed').optiona
 
 /**
  * B868, B922: окно LinkedIn или формы компании в приложении показало, что вакансия закрыта. Верим ему
- * только про неотправленный отклик самого кандидата; отклик может и не стоять в очереди.
+ * только про неотправленный отклик самого кандидата; отклик может и не стоять в очереди. С кодом
+ * причины — на любом сайте, без кода — только на LinkedIn и известных площадках.
  */
 const markClosed: Handler = async (deps, request, reply) => {
   const who = await signed(deps, request, reply);
   if (!who) return reply;
-  if (!closedSchema.safeParse(request.body ?? {}).success)
+  const report = closedSchema.safeParse(request.body ?? {});
+  if (!report.success)
     return sendError(reply, request, 400, 'invalid_manual_application', t('Проверьте вакансию.'), false);
   const vacancyId = (request.params as { id: string }).id;
   const item = openItem(deps, request, who.candidateId);
@@ -504,7 +506,8 @@ const markClosed: Handler = async (deps, request, reply) => {
     item ? card.id === item.applicationId : card.clusterId === vacancyId;
   const isOurs = (url: string | null | undefined) => isLinkedinPosting(url ?? '') || knownAtsAddress(url) !== null;
   // Закрытая вакансия из каталога уходит первой: тогда площадку называет адрес самого отклика.
-  const known = isOurs(item?.url) || siteFormOf(deps, vacancyId) !== null;
+  const known =
+    report.data.failureCode === 'vacancy_closed' || isOurs(item?.url) || siteFormOf(deps, vacancyId) !== null;
   const archived = archiveClosedCards(
     deps,
     who.candidateId,

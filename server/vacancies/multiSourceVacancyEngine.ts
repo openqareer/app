@@ -156,6 +156,8 @@ import {
   type WorkdayDescriptionReport,
   type WorkdayDetailFetch,
 } from './workdayDescriptions';
+import { AbsentConfirm, absentConfirmPerTurn, confirmsAbsence } from './absentCards';
+import { fetchWorkdayDetail } from './detailFetch';
 import type { TextFetchThread } from './textFetchInWorker';
 import { hhTextNeedsRead } from './hhStubText';
 import { withLoadedText } from './hhLoadedText';
@@ -711,6 +713,7 @@ export class MultiSourceVacancyEngine {
   private readonly workdayDetailFetch?: WorkdayDetailFetch;
   private readonly textFetchThread?: TextFetchThread;
   private workdayDescriptions?: WorkdayDescriptionBackfill;
+  private absentConfirm?: AbsentConfirm;
   private hhCatalogText?: HhCatalogTextBackfill;
   private lastHhSideStepAt = 0;
   /** Successful fetches become cached only after the pool write also succeeds. */
@@ -1645,7 +1648,36 @@ export class MultiSourceVacancyEngine {
       return Promise.resolve({ requested: 0, loaded: 0, gone: 0, failed: 0, throttled: 0 });
     }
     this.workdayDescriptions ??= this.createTextBackfill(pool);
+    this.confirmAbsentCards(pool);
     return this.workdayDescriptions.step();
+  }
+
+  /** B911: проверка пропавших из списка идёт своим ходом и такт текстов не держит. */
+  private confirmAbsentCards(pool: VacancyPoolStore): void {
+    const database = pool.transactionDatabase?.();
+    if (!database) return;
+    this.absentConfirm ??= new AbsentConfirm({
+      database,
+      expire: async (links, atIso) => {
+        pool.markExpired(
+          links.map((link) => link.id),
+          atIso,
+        );
+        // Запись и отцепление — разными ходами: вместе они держат поток дольше 50 мс.
+        await new Promise((resolve) => setImmediate(resolve));
+        this.detachExpired(links);
+      },
+      fetchDetail: this.workdayDetailFetch ?? fetchWorkdayDetail,
+      perTurn: absentConfirmPerTurn(process.env.OPENQAREER_ABSENT_CONFIRM_PER_TURN),
+    });
+    void this.absentConfirm
+      .step()
+      .then((report) => {
+        if (report.asked > 0) console.info(JSON.stringify({ msg: 'absent-confirm', ...report }));
+      })
+      .catch((error: unknown) => {
+        console.warn(JSON.stringify({ msg: 'absent-confirm-failed', error: String(error) }));
+      });
   }
 
   private liveSourceIds(): string[] {
@@ -2548,7 +2580,7 @@ export class MultiSourceVacancyEngine {
       return undefined;
     }
     if (this.pool.replaceSourceSliceAsync) {
-      await this.pool.replaceSourceSliceAsync(source.id, []);
+      await this.pool.replaceSourceSliceAsync(source.id, [], { absent: 'remove' });
     } else {
       this.pool.replaceSourceSlice(source.id, []);
     }
@@ -2750,7 +2782,8 @@ export class MultiSourceVacancyEngine {
   /**
    * `listed` — что площадка показывает: по нему решается, заменять ли срез.
    * `freshFetched` — что пишется. B878: вычищенная снятая не возвращается; на
-   * полном диске новые не пишутся, но закрытия у источника идут как обычно.
+   * полном диске новые не пишутся, но закрытия у источника идут как обычно. B910: так же
+   * не пишется вакансия Oracle, уже открытая под другой доской того же узла.
    */
   private intakeOf(kept: UnifiedVacancy[]): {
     listed: UnifiedVacancy[];
@@ -2759,9 +2792,10 @@ export class MultiSourceVacancyEngine {
   } {
     const refused = this.pool.refusedIntake?.(kept);
     const listed = refused?.closed.size ? kept.filter((v) => !refused.closed.has(v.id)) : kept;
-    const freshFetched = refused?.noRoom.size
-      ? listed.filter((v) => !refused.noRoom.has(v.id))
-      : listed;
+    const freshFetched =
+      refused?.noRoom.size || refused?.elsewhere.size
+        ? listed.filter((v) => !refused.noRoom.has(v.id) && !refused.elsewhere.has(v.id))
+        : listed;
     return { listed, freshFetched, refusedClosed: refused?.closed.size ?? 0 };
   }
 
@@ -2914,7 +2948,10 @@ export class MultiSourceVacancyEngine {
       gone = result.dropped;
     } else {
       const fetchedIds = new Set(freshFetched.map((vacancy) => vacancy.id));
-      gone = this.pool.loadSourceLinks(source.id).filter((link) => !fetchedIds.has(link.id));
+      // B911: пропавшие карточки спрашиваемых площадок остаются в пуле и в своих кластерах.
+      gone = confirmsAbsence(source.id)
+        ? []
+        : this.pool.loadSourceLinks(source.id).filter((link) => !fetchedIds.has(link.id));
       if (this.pool.replaceSourceSliceAsync) {
         await this.pool.replaceSourceSliceAsync(source.id, freshFetched, {
           onChunkWritten: clusterChunk,

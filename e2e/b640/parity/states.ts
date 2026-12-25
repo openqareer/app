@@ -557,7 +557,9 @@ async function photoCrop(page: Page): Promise<void> {
       buffer: Buffer.from(data, 'base64'),
     });
   await page
-    .getByRole('button', { name: /^(Сохранить фото|Save photo|Foto speichern)$/u })
+    .getByRole('button', {
+      name: /^(Сохранить фото|Save photo|Foto speichern|Guardar foto|Enregistrer la photo|Salvar foto)$/u,
+    })
     .waitFor();
 }
 
@@ -1604,7 +1606,7 @@ export const PARITY_STATES: readonly ParityState[] = [
     open: async (p) => {
       await profile(p, '/app/profile/connections', mockConnections);
       await p
-        .getByRole('button', { name: /^(Написать|Message|Nachricht):/u })
+        .getByRole('button', { name: /^(Написать|Message|Nachricht|Escribir|Escrever):/u })
         .first()
         .click();
       await p.waitForTimeout(500);

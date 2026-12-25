@@ -1,5 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it, vi } from 'vitest';
+import { signedLetter } from '../../shared/letterSignature';
 import type { VacancyCluster } from '../domain/unifiedVacancy';
 import type { CoverLetterWriteInput, CoverLetterWriter } from '../providers/coverLetterWriter';
 import { SqliteManualApplyRepository } from '../candidate/sqliteManualApplyRepository';
@@ -208,7 +209,8 @@ describe('очередь «отправить вручную»', () => {
     });
     candidates.reviewMemories(candidateId, ['mem-new'], 'confirm');
     const pitch = await call('POST', PITCH, { tone: 'executive' });
-    expect(pitch.json().data.emailPitch.body).toBe(letter);
+    const { emailPitch, senderName } = pitch.json().data;
+    expect(signedLetter(emailPitch.body, senderName)).toBe(letter);
     expect((await call('GET', `${QUEUE}/cluster-99`)).json().data.letter).toBe(letter);
     expect(inputs).toHaveLength(1);
   });
@@ -358,19 +360,19 @@ describe('очередь «отправить вручную»', () => {
     expect((await call('GET', QUEUE)).json().data).toEqual([]);
   });
 
-  it('B922: закрытой вакансии в каталоге уже нет — площадку называет адрес отклика', async () => {
+  it('B922: закрытой вакансии в каталоге уже нет — в архив уходит только её карточка', async () => {
     const { call, candidates, candidateId } = await setup();
     const card = (clusterId: string, url: string) =>
       candidates.createApplication(candidateId, {
         stage: 'saved', clusterId, vacancy: { title: `CTO ${clusterId}`, company: 'Acme', url, source: 'site' },
       }).id;
-    const known = card('cluster-gone', 'https://boards.greenhouse.io/acme/jobs/7');
-    const unknown = card('cluster-other', 'https://careers.example.com/7');
+    const gone = card('cluster-gone', 'https://careers.example.com/7');
+    const neighbour = card('cluster-other', 'https://careers.example.com/8');
     const report = (id: string) => call('POST', `${QUEUE}/${id}/closed`, { failureCode: 'vacancy_closed' });
     expect((await report('cluster-gone')).statusCode).toBe(200);
-    expect(candidates.getApplication(candidateId, known)?.archiveReason).toBe('vacancy_closed');
-    expect((await report('cluster-other')).statusCode).toBe(404);
-    expect(candidates.getApplication(candidateId, unknown)?.stage).toBe('saved');
+    expect(candidates.getApplication(candidateId, gone)?.archiveReason).toBe('vacancy_closed');
+    expect((await report('cluster-none')).statusCode).toBe(404);
+    expect(candidates.getApplication(candidateId, neighbour)?.stage).toBe('saved');
   });
 
   it('B922: отправленный отклик отчёт о закрытой вакансии не трогает', async () => {
@@ -382,12 +384,17 @@ describe('очередь «отправить вручную»', () => {
     expect(candidates.getApplication(candidateId, id)?.stage).toBe('applied');
   });
 
-  it('B868: вакансию не из LinkedIn отчётом приложения не закрыть', async () => {
-    const { call } = await setup({ primaryUrl: 'https://careers.example.com/jobs/99' });
-    await call('POST', QUEUE, put);
+  it('B868, B922: сайт самой компании — отчёт без кода не закрывает, с кодом отклик уходит в архив', async () => {
+    const { call, candidates, candidateId } = await setup({ primaryUrl: 'https://careers.example.com/jobs/99' });
+    const { applicationId } = (await call('POST', QUEUE, put)).json().data;
     await prepared(call);
-    expect((await call('POST', `${QUEUE}/cluster-99/closed`, {})).statusCode).toBe(404);
+    const report = (body: object) => call('POST', `${QUEUE}/cluster-99/closed`, body);
+    expect((await report({})).statusCode).toBe(404);
     expect((await call('GET', QUEUE)).json().data).toHaveLength(1);
+    expect(candidates.getApplication(candidateId, applicationId)?.stage).toBe('saved');
+    expect((await report({ failureCode: 'vacancy_closed' })).statusCode).toBe(200);
+    expect((await call('GET', QUEUE)).json().data).toEqual([]);
+    expect(candidates.getApplication(candidateId, applicationId)?.archiveReason).toBe('vacancy_closed');
   });
 
   it('с чужого origin не ставит, не отмечает и не убирает', async () => {

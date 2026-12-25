@@ -14,6 +14,9 @@ import {
 } from '../../shared/applicationChat';
 import { hhVacancyIdFromUrl } from '../../shared/hhCandidateSession';
 import { SqliteApplicationChatRepository } from '../candidate/sqliteApplicationChatRepository';
+import { SqliteAutoReplyRepository } from '../candidate/sqliteAutoReplyRepository';
+import { SqliteQuestionnaireRepository } from '../candidate/sqliteQuestionnaireRepository';
+import { queueAutoReply, withdrawRevoked } from './autoReply';
 import { SqliteChatRequestRepository } from '../candidate/sqliteChatRequestRepository';
 import { SqliteHhSessionRepository } from '../candidate/sqliteHhSessionRepository';
 import { ApplicationNotFoundError } from '../data/store/errors';
@@ -52,6 +55,8 @@ export interface ChatDeps extends RouteDeps {
   readonly chats: SqliteApplicationChatRepository;
   readonly requests: SqliteChatRequestRepository;
   readonly hh: SqliteHhSessionRepository;
+  readonly auto: SqliteAutoReplyRepository;
+  readonly forms: SqliteQuestionnaireRepository;
 }
 
 export interface Signed {
@@ -91,9 +96,17 @@ export const ok = (request: FastifyRequest, data: unknown) => ({
 
 export function chatView(deps: ChatDeps, who: Signed): ApplicationChatView {
   const chat = deps.chats.get(who.candidateId, who.applicationId);
+  withdrawRevoked(deps, who);
   const asked = deps.requests.forApplication(who.candidateId, who.applicationId, new Date());
-  const reply = asked.find((request) => request.kind === 'reply');
+  // B947: не ушедший ответ по поручению не «не отправлено»: вопрос остаётся за кандидатом.
+  const reply = asked.find(
+    (request) =>
+      request.kind === 'reply' &&
+      !(request.state === 'failed' && deps.auto.byRequest(who.candidateId, request.id)),
+  );
+  const autoReplies = deps.auto.sent(who.candidateId, who.applicationId);
   return {
+    ...(autoReplies.length > 0 ? { autoReplies } : {}),
     connected: Boolean(chat) || deps.hh.getSnapshot(who.candidateId) !== null,
     chat,
     reply: reply ? { text: reply.text, state: reply.state } : null,
@@ -108,7 +121,14 @@ function store(deps: ChatDeps, who: Signed, sync: ApplicationChatSync): void {
   if (before && before !== sync.chatId) {
     deps.requests.discard(who.candidateId, who.applicationId);
   } else if (sync.history) {
-    deps.requests.settleDelivered(who.candidateId, who.applicationId, sync.history.messages);
+    const now = new Date();
+    for (const id of deps.requests.settleDelivered(
+      who.candidateId,
+      who.applicationId,
+      sync.history.messages,
+    )) {
+      deps.auto.markSent(who.candidateId, id, now);
+    }
   }
 }
 
@@ -169,6 +189,7 @@ function register(app: FastifyInstance, deps: ChatDeps, routes: RouteDeps): void
     const known = deps.chats.get(who.candidateId, who.applicationId)?.messages ?? [];
     store(deps, who, parsed.data);
     announceQuestion(routes, request, who, parsed.data.history, known);
+    queueAutoReply(deps, who, parsed.data.history);
     return ok(request, chatView(deps, who));
   });
   app.post(`${base}/seen`, write, async (request, reply) => {
@@ -188,12 +209,16 @@ export function registerApplicationChatRoutes(app: FastifyInstance, deps: RouteD
   const chats = new SqliteApplicationChatRepository(options);
   const hh = new SqliteHhSessionRepository(options);
   const requests = new SqliteChatRequestRepository(options);
+  const auto = new SqliteAutoReplyRepository(options);
+  const forms = new SqliteQuestionnaireRepository(options);
   app.addHook('onClose', async () => {
     chats.close();
     requests.close();
     hh.close();
+    auto.close();
+    forms.close();
   });
-  const bound: ChatDeps = { ...deps, chats, requests, hh };
+  const bound: ChatDeps = { ...deps, chats, requests, hh, auto, forms };
   register(app, bound, deps);
   registerChatRequestRoutes(app, bound);
 }

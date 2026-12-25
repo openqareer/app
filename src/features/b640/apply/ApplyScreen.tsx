@@ -1,5 +1,5 @@
 import { t } from '../../../../shared/i18n/t';
-import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from 'react';
+import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { hhVacancyIdFromUrl } from '../../../../shared/hhCandidateSession';
 import { listApplications, type ApplicationView } from '../../applications/applicationsApi';
 import { fetchTariffQuotas, type TariffQuotaStatus } from '../../tariffs/tariffQuotaApi';
@@ -29,7 +29,6 @@ import {
   needsPoolRoute,
   parseStep,
   resolveTarget,
-  stepOpening,
   UNKNOWN_VACANCY_TITLE,
   type ApplyDestination,
   type ApplyHead,
@@ -63,6 +62,7 @@ import { LetterFacts } from './LetterFacts';
 import type { MatchedVacancyItem } from '../../coach/cabinetTypes';
 import { screenTitle } from './screenTitle';
 import { MobileApply, type MobileApplyProps } from './MobileApply';
+import { useStepOpening } from './openQuestions';
 import type { ManualApplyItem } from '../../../../shared/manualApply';
 import { WideApply, WideHead, type SiteSent } from './wide/WideApply';
 import { useSiteParts } from './siteParts';
@@ -294,6 +294,7 @@ function EditorBody(props: EditorProps) {
               onConfirm={props.onResumeOk}
               dock={null}
               onDocument={setDocument}
+              onShown={props.resume.see}
             />
           </div>
         ) : null}
@@ -381,8 +382,9 @@ function useApplyLetter(vacancyId: string) {
     holdDraft: approvalHold.hold,
   });
   const variants = useLetterVariants(vacancyId, draft);
-  const own = useVariantApproval(vacancyId, draft, variants, approvalHold);
-  const shownResume = useShownResume(vacancyId, own.approval.saved);
+  const seenVersion = useRef<string | null>(null);
+  const own = useVariantApproval(vacancyId, draft, variants, approvalHold, seenVersion);
+  const shownResume = useShownResume(vacancyId, own.approval.saved, seenVersion);
   const letter = withResume(own, shownResume);
   // B678: до чтения одобрения шаг не показывает ни «Сначала одобрите», ни «Собираем письмо».
   // Письмо с опровергнутыми фактами уже прочитано, хотя одобрения у него больше нет.
@@ -519,13 +521,14 @@ function useApplyFlow({ target, cluster, manual, press, ...rest }: FlowProps): F
   });
   const shown = shownStep(step, Boolean(questionnaire.form ?? ats.apply));
   const resume = useResumeStep(step, setStep, shownResume);
+  const opening = useStepOpening({ step, shown, approvalPending, questionnaire, ats, letter });
   return {
     shown,
     setStep,
     head,
     quota,
     questionnaire,
-    opening: stepOpening({ step, approvalPending, formLoading: questionnaire.loading }),
+    opening,
     textFirst: step === 'letter' || step === 'resume',
     wide: shown !== 'send' && shown !== 'form' && !quota,
     body: {

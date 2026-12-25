@@ -22,6 +22,7 @@ import {
 import { recordListingHistory, type ListingCount } from './catalogListingHistory';
 import { CATALOG_CARD_ROLLOUT_TABLE_SQL } from './catalogCardRollout';
 import { publicCatalogEntrySql } from '../vacancies/catalogTextHidden';
+import { MIN_LISTING_SIZE } from '../vacancies/vacancyCatalogFacets';
 import { CATALOG_RU_SUMMARY_VERSION } from './catalogRuSummary';
 import { CATALOG_RU_SUMMARIES_TABLE_SQL } from './catalogRuSummaryStore';
 import { buildSitemapFiles, type SitemapFile, type SitemapUrl } from './sitemapXml';
@@ -128,6 +129,10 @@ export interface ListingRow extends ListingCount {
  */
 const FRESHEST_SQL = 'max(CASE WHEN published_ms <= ? THEN published_at END) AS freshest';
 
+/**
+ * B957 (prod 25.12): of 1.65 million place and place+role groups about 1.6 million hold one or two
+ * vacancies. No reader uses them, and holding them all took 1.2 GB; the server ran out of memory.
+ */
 function listingCounts(database: DatabaseSync, now: Date): ListingRow[] {
   const rows = database
     .prepare(
@@ -135,15 +140,17 @@ function listingCounts(database: DatabaseSync, now: Date): ListingRow[] {
          FROM catalog_entries
         WHERE ${publicCatalogEntrySql()} AND place_slug IS NOT NULL
         GROUP BY place_slug
+       HAVING count(*) >= ?
         UNION ALL
        SELECT place_slug, role_slug, count(*) AS count, ${FRESHEST_SQL}
          FROM catalog_entries
         WHERE ${publicCatalogEntrySql()}
           AND place_slug IS NOT NULL AND role_slug IS NOT NULL
         GROUP BY place_slug, role_slug
+       HAVING count(*) >= ?
         ORDER BY count DESC, place_slug ASC, role_slug ASC`,
     )
-    .all(now.getTime(), now.getTime()) as Array<{
+    .all(now.getTime(), MIN_LISTING_SIZE, now.getTime(), MIN_LISTING_SIZE) as Array<{
     place_slug: string;
     role_slug: string | null;
     count: number;

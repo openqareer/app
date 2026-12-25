@@ -1,4 +1,5 @@
 import { useCursorFile, useHeldCount } from './platforms/platformSources';
+import { useReadingPositions } from './readingPosition';
 import type { VacancyPoolStore } from './vacancyPoolStore';
 import { DatabaseRuleRuntime } from '../companyDirectory/readingRules/ruleRuntime';
 import { NEW_BOARDS_PER_DAY_ENV, readRolloutPlacementBoards } from './placementBoardRollout';
@@ -234,6 +235,7 @@ function buildFetcher(
   getKnownVacancy: NonNullable<MultiSourceFetcherDeps['getKnownVacancy']>,
 ) {
   useCursorFile(options.databasePath);
+  useReadingPositions(options.databasePath);
   return buildMultiSourceFetcher(searchHhVacancies, searchRemotiveVacancies, hhCrawlCoordinator, {
     readLinkedinPoolJobs,
     getKnownVacancy,
