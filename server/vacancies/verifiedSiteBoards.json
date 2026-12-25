@@ -1594,7 +1594,17 @@
     ["ats:greenhouse:rubyhotels", "ruby-group", "greenhouse", "rubyhotels"],
     ["ats:ashby:felix", "felix", "ashby", "felix"],
     ["ats:ashby:gigs", "builders-at-gigs", "ashby", "gigs"],
-    ["ats:personio:swarco", "swarco", "personio", "swarco"]
+    ["ats:personio:swarco", "swarco", "personio", "swarco"],
+    ["ats:workable:booknook-inc", "booknook", "workable", "booknook-inc"],
+    ["ats:workable:brixio", "brixio", "workable", "brixio"],
+    ["ats:workable:cloud9", "cloud9-esports", "workable", "cloud9"],
+    ["ats:workable:curology", "curology", "workable", "curology"],
+    ["ats:workable:esendex", "esendex", "workable", "esendex"],
+    ["ats:workable:flooid", "flooid", "workable", "flooid"],
+    ["ats:workable:habitat-energy", "habitat-energy", "workable", "habitat-energy"],
+    ["ats:workable:pareto-publishing", "pareto-publishing", "workable", "pareto-publishing"],
+    ["ats:workable:sankofa-montessori", "sankofa-montessori", "workable", "sankofa-montessori"],
+    ["ats:workable:winbro-group-technologies", "winbro-group-technologies", "workable", "winbro-group-technologies"]
   ],
   "placementsToMove": [
     ["ats:ashby:felix", "feliks"],
@@ -1610,7 +1620,17 @@
     "ats:greenhouse:lincolnavenue",
     "ats:ashby:ogury",
     "ats:greenhouse:padsplitinc",
-    "ats:ashby:rockbot"
+    "ats:ashby:rockbot",
+    "ats:workable:booknook-inc",
+    "ats:workable:brixio",
+    "ats:workable:cloud9",
+    "ats:workable:curology",
+    "ats:workable:esendex",
+    "ats:workable:flooid",
+    "ats:workable:habitat-energy",
+    "ats:workable:pareto-publishing",
+    "ats:workable:sankofa-montessori",
+    "ats:workable:winbro-group-technologies"
   ],
   "refused": [
     ["ats:adp:02096a60-0fcf-4601-9a86-520d5b15ba96:19000101_000001", "interface", "name_differs: (доска себя не называет)"],
