@@ -198,7 +198,10 @@ export class OracleSweep {
     }
   }
 
-  private async turn(mode: SweepMode, tally: Tally): Promise<SweepReport['stopped']> {
+  private async turn(
+    mode: Exclude<SweepMode, 'off'>,
+    tally: Tally,
+  ): Promise<SweepReport['stopped']> {
     if (this.walPaused()) return 'wal';
     if (this.now() < this.stalledUntil) return 'slow';
     if (mode === 'undo') {
