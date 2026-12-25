@@ -23,7 +23,7 @@ import { currentMasterVersion, observedCareerRoles, roleKeywordBasis } from '../
 import { readCareerRoleContext } from './careerRolesRead';
 import { readRoleKeywords, readVacancyKeywords } from './atsRequirementSources';
 import { readVacancyFitTarget } from './vacancyFitContext';
-import { approvedDocument, withoutForeignResidence } from './generalResume';
+import { approvedDocument, withoutProfileResidence } from './generalResume';
 import {
   authenticateCandidate,
   csrfError,
@@ -442,8 +442,7 @@ function updateCandidateResumeVersion(
     return sourceChangedError(reply, request, master.revision);
   }
 
-  const content = withoutForeignResidence(
-    deps,
+  const content = withoutProfileResidence(
     buildVersionContent(master, input.title, input.requirements, input.status ?? 'draft'),
     existing,
   );
