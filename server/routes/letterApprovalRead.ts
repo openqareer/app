@@ -1,6 +1,7 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { StoredCandidateDocument } from '../data/candidateStore';
+import type { ApplicationView } from '../domain/applicationDerivedFields';
 import {
   letterFactSource,
   letterFreshness,
@@ -9,13 +10,16 @@ import {
   type LetterFreshness,
 } from '../domain/letterFreshness';
 import { wasSent } from '../../shared/applicationSent';
+import { isCompanyAddressee } from '../../shared/companyAddressee';
 import { withoutResidence } from '../domain/letterResidence';
+import { appliesOnHh } from '../vacancies/applyOnHh';
+import { resolveRowVacancyCluster } from '../vacancies/poolVacancyCluster';
 import type { RouteDeps } from './deps';
 import { authenticateCandidate } from './helpers';
 import { attachedGeneral, attachedVersion, resumeForApp } from './letterApprovalResume';
 import { letterVacancyTexts, type LetterDraftDeps } from './letterDraftRoutes';
 import type { ResumeEditDeps } from './resumeEditRoutes';
-import { isResumeOutdated } from './resumeOutdated';
+import { isResumeOutdated, resumeOutdatedCheck, type ResumeTexts } from './resumeOutdated';
 
 /** Имя файла снимка одобренного письма: `approved-letter-<approvalId>.json`. */
 export const APPROVED_LETTER_PREFIX = 'approved-letter-';
@@ -160,10 +164,11 @@ function shownResume(
   candidateId: string,
   applicationId: string,
   approved: StoredLetterApproval['resume'] | undefined,
+  application?: ApplicationView,
 ): StoredLetterApproval['resume'] {
   // Своё резюме кандидата вместо снимка остаётся.
   if (approved?.kind === 'general') return approved;
-  const version = attachedVersion(deps, candidateId, applicationId);
+  const version = attachedVersion(deps, candidateId, applicationId, application);
   if (version) return version.versionId === approved?.versionId ? approved : version;
   return attachedGeneral(deps, candidateId, applicationId) ?? approved ?? null;
 }
@@ -193,12 +198,14 @@ export function storedDraft(
 
 /**
  * B963: письмо, которое ушло с этим откликом: последнее одобрение самого отклика не позже отправки.
- * Письма адресатам и одобрения после отправки не в счёт; ищем по всей истории.
+ * Письма людям и одобрения после отправки не в счёт; ищем по всей истории.
  */
 export function sentLetterApproval(deps: RouteDeps, candidateId: string, applicationId: string, sentAt: string) {
   for (const document of approvalDocuments(deps, candidateId)) {
     const snapshot = readSnapshot(deps, candidateId, document);
-    if (!snapshot || snapshot.applicationId !== applicationId || snapshot.recipient) continue;
+    if (!snapshot || snapshot.applicationId !== applicationId) continue;
+    // Письмо знакомому или рекрутёру — не письмо отклика.
+    if (snapshot.recipient && !isCompanyAddressee(snapshot.recipient.id ?? '')) continue;
     if (snapshot.approvedAt <= sentAt) return snapshot;
   }
   return null;
@@ -232,6 +239,37 @@ export function approvedLetterApplicationIds(deps: RouteDeps, candidateId: strin
       ids.add(snapshot.applicationId);
   }
   return [...ids];
+}
+
+/**
+ * Отметки списка «Откликов»: где письмо одобрено и где одобренное резюме разошлось с профилем (B955).
+ * Одобрения и отклики читаются один раз на весь список. Ничего не пишет.
+ */
+export function letterMarks(
+  deps: ResumeTexts,
+  candidateId: string,
+  applications: readonly ApplicationView[],
+): { readonly approvedLetterIds: string[]; readonly outdatedResumeIds: string[] } {
+  const byId = new Map(applications.map((application) => [application.id, application]));
+  const approvals = recentApprovalDocuments(deps, candidateId).flatMap((document) => {
+    const snapshot = readSnapshot(deps, candidateId, document);
+    const application = snapshot && byId.get(snapshot.applicationId);
+    return application ? [{ ...snapshot, application }] : [];
+  });
+  // Экран отклика показывает последнее одобрение вакансии: список сверяет его же.
+  const newest = new Map([...approvals].reverse().map((approval) => [approval.vacancyId, approval]));
+  const isOutdated = resumeOutdatedCheck(deps, candidateId);
+  const outdated = [...newest.values()].filter(({ vacancyId, application, resume }) => {
+    if (application.stage !== 'saved' || wasSent(application)) return false;
+    // На hh.ru уходит резюме hh.ru, а без вакансии новое не собрать: одобрять нечего.
+    const cluster = resolveRowVacancyCluster(deps.multiSourceEngine, vacancyId);
+    if (!cluster || appliesOnHh(deps, candidateId, vacancyId, cluster, applications)) return false;
+    return isOutdated(shownResume(deps, candidateId, application.id, resume, application));
+  });
+  return {
+    approvedLetterIds: [...new Set(approvals.map(({ applicationId }) => applicationId))],
+    outdatedResumeIds: outdated.map(({ applicationId }) => applicationId),
+  };
 }
 
 /** B955: экран узнаёт, что резюме разошлось с профилем, даже когда новое собрать не удалось. */

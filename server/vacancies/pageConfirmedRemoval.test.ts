@@ -8,7 +8,8 @@ import { MultiSourceVacancyEngine } from './multiSourceVacancyEngine';
 import { closesByPageOnly } from './pageConfirmedRemoval';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
 
-const DAY = 24 * 60 * 60 * 1000;
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
 const cleanup: Array<() => void> = [];
 afterEach(() => {
   cleanup.splice(0).forEach((done) => done());
@@ -36,7 +37,11 @@ function vacancy(sourceId: string, id: string, path = id): UnifiedVacancy {
   };
 }
 
-function setup(sourceId: string, readings: ReadonlyArray<() => UnifiedVacancy[]>) {
+function setup(
+  sourceId: string,
+  readings: ReadonlyArray<() => UnifiedVacancy[]>,
+  mode: 'sync' | 'keyed' = 'sync',
+) {
   const directory = mkdtempSync(join(tmpdir(), 'by-page-'));
   const pool = new SqliteVacancyPoolStore({ databasePath: join(directory, 'pool.db') });
   cleanup.push(() => {
@@ -57,6 +62,7 @@ function setup(sourceId: string, readings: ReadonlyArray<() => UnifiedVacancy[]>
   const engine = new MultiSourceVacancyEngine({
     sources: [source],
     pool,
+    ...(mode === 'keyed' ? { recluster: { mode, batchSize: 100 } } : {}),
     fetcher: async () => queue.shift()!(),
     linkProbe: async (url) => {
       if (url.endsWith('closed')) return { status: 404 };
@@ -95,7 +101,11 @@ describe('карточку снимает только её страница (B9
       await engine.syncSource(id);
       expect(ids()).toEqual(['closed', 'listed', 'open']);
 
-      await engine.probeUnseenEmployerLinks();
+      await engine.runSitePageChecks();
+      // Один «нет» не снимает: нужен второй не раньше чем через час.
+      expect(ids()).toEqual(['closed', 'listed', 'open']);
+      vi.setSystemTime(Date.now() + 2 * HOUR);
+      await engine.runSitePageChecks();
       expect(ids()).toEqual(['listed', 'open']);
 
       vi.setSystemTime(Date.now() + 8 * DAY);
@@ -104,6 +114,38 @@ describe('карточку снимает только её страница (B9
       expect(ids()).toEqual(['listed', 'open']);
     },
   );
+
+  it('строка индекса без записи: закрытая снимается и отцепляется, открытая остаётся', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const id = 'src-company-site-acme';
+    // Прод сводит карточки по ключам членов: этот режим и проверяется.
+    const listed = () => ['open', 'closed'].map((key) => vacancy(id, key));
+    const { engine, pool } = setup(id, [listed], 'keyed');
+    await engine.syncSource(id);
+    // Уборка до B911 удалила записи, а строки индекса остались открытыми.
+    const database = pool.transactionDatabase();
+    database.exec(`DELETE FROM vacancy_pool WHERE source_id = '${id}'`);
+    const members = () =>
+      JSON.stringify(
+        database.prepare(`SELECT * FROM vacancy_cluster_keys WHERE kind = 'member'`).all(),
+      );
+    expect(members()).toContain('closed');
+    vi.setSystemTime(Date.now() + 2 * DAY);
+    const seen = () =>
+      database.prepare(`SELECT observed_ms FROM vacancy_pool_index WHERE id = 'open'`).get();
+    const before = seen();
+    await engine.runSitePageChecks();
+    vi.setSystemTime(Date.now() + 2 * HOUR);
+    await engine.runSitePageChecks();
+    expect(members()).not.toContain('closed');
+    // Открытая без записи не освежается: она в списке возврата.
+    expect(seen()).toEqual(before);
+    const verdicts = database.prepare('SELECT id, verdict FROM site_page_check ORDER BY id').all();
+    expect(verdicts).toMatchObject([
+      { id: 'closed', verdict: 'gone' },
+      { id: 'open', verdict: 'open_missing' },
+    ]);
+  });
 
   it('403 и переход на список не снимают', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
@@ -115,7 +157,9 @@ describe('карточку снимает только её страница (B9
     await engine.syncSource(id);
     vi.setSystemTime(Date.now() + 2 * DAY);
     await engine.syncSource(id);
-    await engine.probeUnseenEmployerLinks();
+    await engine.runSitePageChecks();
+    vi.setSystemTime(Date.now() + 2 * DAY);
+    await engine.runSitePageChecks();
     expect(ids()).toEqual(['denied', 'listed', 'moved']);
   });
 
@@ -131,7 +175,9 @@ describe('карточку снимает только её страница (B9
     await engine.syncSource(id);
     vi.setSystemTime(Date.now() + 2 * DAY);
     await engine.syncSource(id);
-    await engine.probeUnseenEmployerLinks();
+    await engine.runSitePageChecks();
+    vi.setSystemTime(Date.now() + 2 * HOUR);
+    await engine.runSitePageChecks();
     expect(ids()).toEqual(['added', 'closed', 'listed']);
   });
 

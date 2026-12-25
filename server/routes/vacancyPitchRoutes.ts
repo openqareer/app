@@ -72,7 +72,7 @@ import { refuseWhenSent } from './sentApplicationGuard';
 import { registerResumeEditRoutes, type ResumeEditDeps } from './resumeEditRoutes';
 import { DatabaseSync } from 'node:sqlite';
 import { pitchRankingContext } from './pitchRankingContext';
-import { letterEmployerNames, letterNotesToTranslate, letterProfileText } from '../domain/letterProfile';
+import { letterEmployerNames, letterNotesToTranslate, letterPromptProfile } from '../domain/letterProfile';
 import { latinEmployerNames, withLatinEmployerNames } from '../domain/letterLatinEmployers';
 import { letterCompanyLink } from '../domain/letterCompanyLink';
 import { EMPTY_RESUME_DRAFT } from '../domain/resumeDraft';
@@ -199,7 +199,7 @@ function readLetterContext(
     workplaces,
     draft,
     withheldEvidenceIds,
-    profile: letterProfileText({ draft, facts: allFacts, withheldEvidenceIds }),
+    profile: letterPromptProfile({ draft, facts: allFacts, withheldEvidenceIds }),
     targetCompany: isWantedCompany(deps, candidateId, vacancy.company),
     tone: body?.tone ?? 'executive',
     language: body?.language ?? detectVacancyLanguage(vacancy),
@@ -263,7 +263,7 @@ async function translatedLetterInput(
   const letterFacts = withTranslatedStatements(translatedFacts, noteTranslations);
   const profile =
     noteTranslations.size > 0
-      ? letterProfileText({ draft, facts: letterFacts, withheldEvidenceIds })
+      ? letterPromptProfile({ draft, facts: letterFacts, withheldEvidenceIds })
       : context.profile;
   return {
     toTranslate,

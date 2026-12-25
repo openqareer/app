@@ -6,6 +6,9 @@ import { AboutEdit } from './AboutEdit';
 
 const api = vi.hoisted(() => ({ correctFact: vi.fn(), revertFactCorrection: vi.fn() }));
 vi.mock('./factCorrectionApi', () => api);
+const drafts = vi.hoisted(() => ({ saveResumeStudioDraft: vi.fn(), freshDraft: vi.fn() }));
+vi.mock('../../resume/resumeApi', () => ({ saveResumeStudioDraft: drafts.saveResumeStudioDraft }));
+vi.mock('./ExperienceEditScreen', () => ({ freshDraft: drafts.freshDraft }));
 
 let view: Mounted | null = null;
 
@@ -49,4 +52,27 @@ it('«Отменить» закрывает правку без записи', a
   await flush();
   expect(api.correctFact).not.toHaveBeenCalled();
   expect(view.container.textContent).toContain('Текст');
+});
+
+it('пустое «О себе» добавляется руками и уходит в профиль', async () => {
+  drafts.freshDraft.mockResolvedValue({ candidate: { fullName: 'И' } });
+  drafts.saveResumeStudioDraft.mockResolvedValue(undefined);
+  view = mount(<AboutEdit />);
+  expect(view.container.textContent).toContain('Не указано');
+  click([...view.container.querySelectorAll('button')].find((b) => b.textContent === 'Добавить')!);
+  const area = view.container.querySelector('textarea')!;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(
+      area,
+      'Обо мне',
+    );
+    area.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  click([...view.container.querySelectorAll('button')].find((b) => b.textContent === 'Сохранить')!);
+  await flush();
+  expect(drafts.saveResumeStudioDraft).toHaveBeenCalledWith({
+    candidate: { fullName: 'И', about: 'Обо мне' },
+  });
+  expect(api.correctFact).not.toHaveBeenCalled();
+  expect(view.container.querySelector('textarea')).toBeNull();
 });
