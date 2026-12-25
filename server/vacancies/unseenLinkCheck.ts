@@ -1,6 +1,7 @@
 import { probeVacancyLinks, type LinkProbe } from './linkLivenessProbe';
 import { closesByPageOnly, pageRemovalEnabled, strictClosureProbe } from './pageConfirmedRemoval';
 import { memoryGoneStore, type GoneStore } from './platforms/goneStore';
+import { createTrudvsemCardProbe, isTrudvsemPage } from './platforms/trudvsemCard';
 import { confirmsLiveness, WALK_HELD_SOURCE_IDS } from './poolLiveness';
 import { TRUST_EVERY_PAGE, type PageEvidence } from './pageGoneTrust';
 import type { VacancyLink, VacancyPoolStore } from './vacancyPoolStore';
@@ -38,6 +39,9 @@ export class UnseenLinkWalk {
     /** Первые «нет» карточек площадок: снимает только второй такой ответ подряд. */
     readonly goneOnce: GoneStore = memoryGoneStore(),
   ) {}
+
+  /** Когда источник последний раз ответил открытой карточкой. */
+  readonly openedAt = new Map<string, number>();
 }
 
 /** Несколько ссылок источника, каждый раз другие: первые без ответа не закрывают остальные. */
@@ -105,13 +109,23 @@ export interface UnseenLinkResult extends UnseenLinkReport {
  * Площадки (B886): взятые из-за потолка карточки обход по списку не снимает, поэтому у площадки
  * свой поток проверок вне общей очереди, и один ответ «нет» ещё не снимает.
  */
-const PLATFORM_SOURCES: ReadonlySet<string> = new Set(WALK_HELD_SOURCE_IDS);
+const PLATFORM_SOURCES: ReadonlySet<string> = new Set([...WALK_HELD_SOURCE_IDS, 'src-trudvsem']);
+/**
+ * Карточка открытого API: при сбое пустой ответ не должен снимать, поэтому «нет» принимается,
+ * только пока та же площадка недавно ответила хотя бы одной открытой.
+ */
+const API_CARD_SOURCES: ReadonlySet<string> = new Set(['src-trudvsem']);
+const API_ALIVE_MS = 8 * 60 * 60 * 1000;
 /**
  * Карточек площадки за такт 15 мин: 2 400 в сутки. JobTech снимает около 2 760 вакансий в
  * сутки и каждую надо спросить дважды — ему 9 600.
  */
 export const UNSEEN_PER_PLATFORM = 25;
-const PLATFORM_QUOTA: Readonly<Record<string, number>> = { 'src-fh-jobtech': 100 };
+// «Работа России» отвечает по вакансии около минуты: 8 за такт — около 750 в сутки.
+const PLATFORM_QUOTA: Readonly<Record<string, number>> = {
+  'src-fh-jobtech': 100,
+  'src-trudvsem': 8,
+};
 /** Окно выборки: спрошенные и отвечающие «неизвестно» не должны его занимать целиком. */
 const UNSEEN_PLATFORM_ROWS = 2_000;
 
@@ -145,6 +159,23 @@ export function linkCheckSourceIds(
 
 const EMPTY: UnseenLinkResult = { checked: 0, gone: 0, open: 0, unknown: 0, goneLinks: [] };
 
+/** Кого как спрашивать: карточку API, страницу строго или обычной пробой. */
+function askByKind(
+  due: readonly VacancyLink[],
+  sourceOf: ReadonlyMap<string, string>,
+  probe: LinkProbe,
+  trudvsemCard: LinkProbe,
+): LinkProbe {
+  const strict = strictClosureProbe(probe);
+  const byPage = new Set(
+    due.filter((link) => closesByPageOnly(sourceOf.get(link.id)!)).map((link) => link.url),
+  );
+  return (url) => {
+    if (isTrudvsemPage(url)) return trudvsemCard(url);
+    return byPage.has(url) ? strict(url) : probe(url);
+  };
+}
+
 export async function checkUnseenLinks(
   pool: VacancyPoolStore,
   probe: LinkProbe,
@@ -152,6 +183,7 @@ export async function checkUnseenLinks(
   walk: UnseenLinkWalk,
   nowMs: number,
   evidence: PageEvidence = TRUST_EVERY_PAGE,
+  trudvsemCard: LinkProbe = createTrudvsemCardProbe(),
 ): Promise<UnseenLinkResult> {
   if (!pool.loadUnseenLinks || !pool.markSeen) return EMPTY;
   const { links: due, sourceOf } = nextDue(pool, sourceIds, walk, nowMs);
@@ -159,20 +191,24 @@ export async function checkUnseenLinks(
   // Забытые отметки не копятся: дольше срока повтора они ни на что не влияют.
   for (const [id, at] of walk.askedAt) if (nowMs - at >= UNSEEN_REPROBE_MS) walk.askedAt.delete(id);
   due.forEach((link) => walk.askedAt.set(link.id, nowMs));
-  const strict = strictClosureProbe(probe);
-  const byPage = new Set(
-    due.filter((link) => closesByPageOnly(sourceOf.get(link.id)!)).map((link) => link.url),
-  );
-  const ask: LinkProbe = (url) => (byPage.has(url) ? strict(url) : probe(url));
+  const ask = askByKind(due, sourceOf, probe, trudvsemCard);
+  const apiAlive = (sourceId: string): boolean =>
+    !API_CARD_SOURCES.has(sourceId) ||
+    nowMs - (walk.openedAt.get(sourceId) ?? -Infinity) <= API_ALIVE_MS;
   const removal = pageRemovalEnabled();
   const { census, goneVacancyIds, openVacancyIds } = await probeVacancyLinks(due, ask, {
     sample: due.length,
     concurrency: UNSEEN_CONCURRENCY,
     nowMs,
-    opened: (ids) => ids.forEach((id) => evidence.opened(sourceOf.get(id)!, id, nowMs)),
+    opened: (ids) =>
+      ids.forEach((id) => {
+        walk.openedAt.set(sourceOf.get(id)!, nowMs);
+        evidence.opened(sourceOf.get(id)!, id, nowMs);
+      }),
     mayRetire: (id) =>
       (removal || !closesByPageOnly(sourceOf.get(id)!)) &&
       evidence.mayRetire(sourceOf.get(id)!, id, nowMs) &&
+      apiAlive(sourceOf.get(id)!) &&
       confirmedGone(walk, sourceOf.get(id)!, id, nowMs),
   });
   openVacancyIds.forEach((id) => walk.goneOnce.delete(id));

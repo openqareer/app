@@ -31,6 +31,7 @@ export const CONFIRMING_PLATFORM_IDS: readonly PlatformId[] = [
  * запас на снятые, ещё не подтверждённые карточкой.
  */
 const DEFAULT_CAPS: Partial<Record<PlatformId, number>> = {
+  trudvsem: 50_000,
   jobtech: 52_000,
   eures: 2_000,
   shine: 2_000,

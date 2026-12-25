@@ -83,6 +83,8 @@ export function readJobBankDetail(page: string): {
 }
 
 export const jobBankPlan: PlatformPlan<'all', JobBankCard> = {
+  // Список не сверяется с закрытием: вакансию снимает только ответ её страницы.
+  dropsByWalk: false,
   roots: () => ['all'],
   maxPages: 3_000,
   idOf: (card) => card.id,
