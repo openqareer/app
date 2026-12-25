@@ -232,6 +232,10 @@ msgid "Управление тарифом временно недоступно
 msgstr "La gestión del plan no está disponible por ahora."
 
 #. js-lingui-explicit-id
+msgid "Цена изменилась. Проверьте новую и нажмите ещё раз."
+msgstr "El precio ha cambiado. Revisa el nuevo y pulsa otra vez."
+
+#. js-lingui-explicit-id
 msgid "Этот ключ уже использован для другого тарифа."
 msgstr "Esta clave ya se usó para otro plan."
 
@@ -27936,6 +27940,10 @@ msgid "Да, по письму на {email}."
 msgstr "Sí, escribiendo a {email}."
 
 #. js-lingui-explicit-id
+msgid "Если выбран русский язык, цены показаны в рублях, на других языках — в долларах США. Точную сумму вы видите до оплаты."
+msgstr "Si eliges ruso, los precios se muestran en rublos; en otros idiomas, en dólares estadounidenses. Ves el importe exacto antes de pagar."
+
+#. js-lingui-explicit-id
 msgid "ИИ готовит резюме под вакансию, письмо и ответы на вопросы работодателя из ваших фактов."
 msgstr "La IA prepara con tus datos el currículum para la oferta, la carta y las respuestas a las preguntas de la empresa."
 
@@ -28018,10 +28026,6 @@ msgstr "Práctica de entrevistas"
 #. js-lingui-explicit-id
 msgid "Увидеть свой рынок"
 msgstr "Ver tu mercado"
-
-#. js-lingui-explicit-id
-msgid "Цены показаны в валюте вашего региона. Точную сумму вы видите до оплаты."
-msgstr "Los precios se muestran en la moneda de tu región. Ves el importe exacto antes de pagar."
 
 #. js-lingui-explicit-id
 msgid "Что будет после отмены?"

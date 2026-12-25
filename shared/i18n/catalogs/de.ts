@@ -55,6 +55,7 @@
 "Состояние оплаты временно недоступно.":["Der Zahlungsstatus ist vorübergehend nicht verfügbar."],\
 "Управление подпиской временно недоступно.":["Die Abo-Verwaltung ist vorübergehend nicht verfügbar."],\
 "Управление тарифом временно недоступно.":["Die Tarifverwaltung ist vorübergehend nicht verfügbar."],\
+"Цена изменилась. Проверьте новую и нажмите ещё раз.":["Der Preis hat sich geändert. Prüfen Sie den neuen Preis und klicken Sie noch einmal."],\
 "Этот ключ уже использован для другого тарифа.":["Dieser Schlüssel wurde bereits für einen anderen Tarif verwendet."],\
 "Оплата тарифа {plan}":["Zahlung für den Tarif ",["plan"]],\
 "{feature}: доступно на тарифе {plan} и выше.":[["feature"],": ab dem Tarif ",["plan"]," verfügbar."],\
@@ -6981,6 +6982,7 @@
 "Выбрать Pro":["Pro wählen"],\
 "Выбрать Standard":["Standard wählen"],\
 "Да, по письму на {email}.":["Ja, per E-Mail an ",["email"],"."],\
+"Если выбран русский язык, цены показаны в рублях, на других языках — в долларах США. Точную сумму вы видите до оплаты.":["Ist Russisch gewählt, werden die Preise in Rubel angezeigt, in anderen Sprachen in US-Dollar. Den genauen Betrag sehen Sie vor der Zahlung."],\
 "ИИ готовит резюме под вакансию, письмо и ответы на вопросы работодателя из ваших фактов.":["Die KI erstellt aus Ihren Fakten einen Lebenslauf zur Stelle, ein Anschreiben und Antworten auf die Fragen des Arbeitgebers."],\
 "ИИ карьерный консультант":["KI-Karrierecoach"],\
 "Как оплатить?":["Wie bezahle ich?"],\
@@ -7002,7 +7004,6 @@
 "Тарифы OpenQareer: резюме и отклик на вакансию, от {price}":["Tarife von OpenQareer: Lebenslauf und Bewerbung, ab ",["price"]],\
 "Тренировки собеседований":["Interviewtrainings"],\
 "Увидеть свой рынок":["Ihren Markt sehen"],\
-"Цены показаны в валюте вашего региона. Точную сумму вы видите до оплаты.":["Die Preise werden in der Währung Ihrer Region angezeigt. Den genauen Betrag sehen Sie vor der Zahlung."],\
 "Что будет после отмены?":["Was passiert nach der Kündigung?"],\
 "Что можно бесплатно?":["Was ist kostenlos möglich?"],\
 "Шаг {step}":["Schritt ",["step"]],\

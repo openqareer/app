@@ -254,6 +254,14 @@ export function describeBillingStoreContract(name: string, setup: () => Promise<
     const dollars = (priceMinor: number) =>
       ({ currency: 'USD', priceMinor, fxRate: 90, fxRateDate: '2026-11-10' }) as const;
 
+    it('B971: оплаченный срок называет валюту своего счёта', async () => {
+      const { store } = await ready();
+      expect(await store.paidTermCurrency('u1', NOW)).toBeNull();
+      await paid(store, { planId: 'basic', amountKopecks: 171_000, price: dollars(1_900) });
+      expect(await store.paidTermCurrency('u1', NOW)).toBe('USD');
+      expect(await store.paidTermCurrency('u1', '2027-06-01T00:00:00.000Z')).toBeNull();
+    });
+
     it('долларовый срок при повышении пересчитывается по долларовым ценам', async () => {
       const { store } = await ready();
       await paid(store, { planId: 'basic', amountKopecks: 171_000, price: dollars(1_900) });

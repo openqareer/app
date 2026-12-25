@@ -55,6 +55,7 @@
 "Состояние оплаты временно недоступно.":["L’état du paiement est temporairement indisponible."],\
 "Управление подпиской временно недоступно.":["Les réglages de l’abonnement sont temporairement indisponibles."],\
 "Управление тарифом временно недоступно.":["Les réglages des tarifs sont temporairement indisponibles."],\
+"Цена изменилась. Проверьте новую и нажмите ещё раз.":["Le prix a changé. Vérifiez le nouveau et cliquez à nouveau."],\
 "Этот ключ уже использован для другого тарифа.":["Cette clé a déjà servi pour un autre tarif."],\
 "Оплата тарифа {plan}":["Paiement du tarif ",["plan"]],\
 "{feature}: доступно на тарифе {plan} и выше.":[["feature"]," : disponible à partir de ",["plan"],"."],\
@@ -6981,6 +6982,7 @@
 "Выбрать Pro":["Choisir Pro"],\
 "Выбрать Standard":["Choisir Standard"],\
 "Да, по письму на {email}.":["Oui, sur demande par e-mail à ",["email"],"."],\
+"Если выбран русский язык, цены показаны в рублях, на других языках — в долларах США. Точную сумму вы видите до оплаты.":["Si le russe est sélectionné, les prix sont affichés en roubles ; dans les autres langues, en dollars américains. Vous voyez le montant exact avant de payer."],\
 "ИИ готовит резюме под вакансию, письмо и ответы на вопросы работодателя из ваших фактов.":["L’IA prépare le CV adapté à l’offre, la lettre et les réponses aux questions de l’employeur à partir de vos faits."],\
 "ИИ карьерный консультант":["Coach carrière IA"],\
 "Как оплатить?":["Comment payer ?"],\
@@ -7002,7 +7004,6 @@
 "Тарифы OpenQareer: резюме и отклик на вакансию, от {price}":["Tarifs OpenQareer : CV et candidature, à partir de ",["price"]],\
 "Тренировки собеседований":["Entraînements aux entretiens"],\
 "Увидеть свой рынок":["Voir votre marché"],\
-"Цены показаны в валюте вашего региона. Точную сумму вы видите до оплаты.":["Les prix sont affichés dans la devise de votre région. Vous voyez le montant exact avant de payer."],\
 "Что будет после отмены?":["Que se passe-t-il après la résiliation ?"],\
 "Что можно бесплатно?":["Qu’est-ce qui est gratuit ?"],\
 "Шаг {step}":["Étape ",["step"]],\

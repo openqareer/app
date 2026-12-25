@@ -32,3 +32,8 @@ export function formatTariffPrice(minor: number, currency: PriceCurrency): strin
   const grouped = whole.replace(GROUPS, ' ');
   return `${fraction ? `${grouped},${fraction}` : grouped} ₽`;
 }
+
+/** B971: валюту задаёт язык сайта или кабинета — не адрес, не браузер и не cookie. */
+export function currencyForLanguage(language: string): PriceCurrency {
+  return language === 'ru' ? 'RUB' : 'USD';
+}
