@@ -151,6 +151,28 @@ describe('возврат удалённых по списку (B911)', () => {
     expect(card).toEqual({ base: `https://${HOST}|ONEGas-Careers`, id: '10589' });
   });
 
+  it.each([
+    [
+      'https://acme.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX/job/EXL_RB_7(2)',
+      'EXL_RB_7(2)',
+    ],
+    [
+      'https://acme.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX/job/2627 1',
+      '2627 1',
+    ],
+    [
+      'https://enterpriseplatform.dell.com/hcmUI/CandidateExperience/en/sites/cx_1001/job/302709',
+      '302709',
+    ],
+  ])('необычный адрес разбирается: %s', (address, id) => {
+    expect(oracleCard(address)?.id).toBe(id);
+  });
+
+  it('чужой домен и номер с кавычкой не принимаются', () => {
+    expect(oracleCard(url('1').replace(HOST, 'evil.example'))).toBeUndefined();
+    expect(oracleCard(url('1%22x'))).toBeUndefined();
+  });
+
   it('номер, не подходящий площадке, пропускается и считается', async () => {
     const w = await world(
       [[SOURCE, '1']],

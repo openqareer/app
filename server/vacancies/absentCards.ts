@@ -81,26 +81,28 @@ export function rememberControls(database: DatabaseSync, sourceId: string, readA
   for (const card of cards) add.run(sourceId, card.id, card.base, readAt);
 }
 
-/** Ставит пропавших в очередь; возвращает тех, кого спросить нельзя: ссылка не разбирается. */
+/** Ставит пропавших в очередь. */
 export function queueAbsent(
   database: DatabaseSync,
   sourceId: string,
   rows: readonly AbsentRow[],
   readAt: string,
-): AbsentRow[] {
+): void {
   // Уже стоящая в очереди держит свой срок; вернувшаяся в список и пропавшая снова — заново.
   const add = database.prepare(
     `INSERT INTO vacancy_absent_queue VALUES (?, ?, ?, ?, ?, ?, 0)
      ON CONFLICT(vacancy_id) DO UPDATE SET queued_at = excluded.queued_at, next_ms = 0
       WHERE (SELECT stored_at FROM vacancy_pool WHERE id = excluded.vacancy_id) >= queued_at`,
   );
-  const unasked: AbsentRow[] = [];
+  const park = database.prepare(
+    `INSERT OR IGNORE INTO vacancy_absent_queue VALUES (?, ?, '', '', ?, ?, ?)`,
+  );
   for (const row of rows) {
     const card = cardOf(sourceId, row.url);
-    if (!card) unasked.push(row);
-    else add.run(row.id, sourceId, card.base.split('|')[0]!, card.base, card.id, readAt);
+    if (card) add.run(row.id, sourceId, card.base.split('|')[0]!, card.base, card.id, readAt);
+    // Адрес не разобран — спросить нечем: запись остаётся открытой и стоит в очереди без срока.
+    else park.run(row.id, sourceId, row.id, readAt, Number.MAX_SAFE_INTEGER);
   }
-  return unasked;
 }
 
 interface Entry {

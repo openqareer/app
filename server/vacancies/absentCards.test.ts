@@ -230,6 +230,17 @@ describe('пропавшие из списка Oracle снимаются по п
     expect(w.expired()).toEqual([]);
   });
 
+  it('адрес не разобран: пропавшая не снимается и не спрашивается', async () => {
+    const w = await world();
+    const database = w.pool.transactionDatabase();
+    database
+      .prepare('UPDATE vacancy_pool_index SET url = ? WHERE id = ?')
+      .run('https://jobs.example.com/job/101', `${SOURCE}:101`);
+    await w.read(['100', '102']);
+    expect(await w.confirm()).toMatchObject({ asked: 0, removed: 0 });
+    expect(w.alive()).toEqual(['100', '101', '102']);
+  });
+
   it('пустой список без единой свежей карточки: не спрашивается и не снимается', async () => {
     const w = await world();
     await w.read([]);
