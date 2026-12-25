@@ -1653,14 +1653,14 @@ export class MultiSourceVacancyEngine {
    * Один такт дочитывания текста вакансий Workday (B535): только включённые
    * площадки с подтверждённым правом. Зовёт только воркер обслуживания.
    */
-  public runWorkdayDescriptionStep(): Promise<WorkdayDescriptionReport> {
+  public runWorkdayDescriptionStep(stopped?: () => boolean): Promise<WorkdayDescriptionReport> {
     const pool = this.pool;
     if (typeof pool.loadVacanciesWithoutFullText !== 'function') {
       return Promise.resolve({ requested: 0, loaded: 0, gone: 0, failed: 0, throttled: 0 });
     }
     this.workdayDescriptions ??= this.createTextBackfill(pool);
     this.confirmAbsentCards(pool);
-    return this.workdayDescriptions.step();
+    return this.workdayDescriptions.step(stopped);
   }
 
   /** B911: проверка пропавших из списка идёт своим ходом и такт текстов не держит. */
@@ -1733,7 +1733,10 @@ export class MultiSourceVacancyEngine {
         textArrived: (id) => pool.textArrived?.(id),
         textAbsent: pool.markTextAbsent?.bind(pool),
         ...(this.textFetchThread && pool.sourcesNeedingText
-          ? { sourcesNeedingText: () => pool.sourcesNeedingText!() }
+          ? {
+              sourcesNeedingText: () => pool.sourcesNeedingText!(),
+              hasTextNeed: (sourceId: string) => pool.hasTextNeed?.(sourceId) ?? false,
+            }
           : {}),
         textFillGateState: () =>
           pool.textFillGateState?.() ?? { open: true, wal: true, room: true, walMb: 0 },
