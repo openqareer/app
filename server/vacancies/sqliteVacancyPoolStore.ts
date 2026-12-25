@@ -3215,13 +3215,14 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     this.clusterWritePause?.();
     const writer = this.clusterWriter();
     const { mode = 'off', onAbsorb } = this.absorbRedirects ?? {};
-    const redirects = mode === 'off' ? undefined : prepareAbsorbRedirects(this.database, mode);
+    const redirects =
+      mode === 'count' || mode === 'on' ? prepareAbsorbRedirects(this.database, mode) : undefined;
     this.writeInPortions(
       merges,
       ({ kept, goneIds }) => ({ kept: writer.prepare(kept), goneIds }),
       ({ kept, goneIds }) => {
         const writeKept = () => writer.write(kept);
-        if (redirects) redirects.follow(goneIds, kept.cluster.id, writeKept);
+        if (redirects) redirects.follow(goneIds, kept.cluster, writeKept);
         else writeKept();
         for (const id of goneIds) {
           this.deleteClusterRows(id);

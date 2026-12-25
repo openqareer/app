@@ -663,7 +663,7 @@ try {
     addressFillMode(process.env.OPENQAREER_CATALOG_ADDRESS_FILL),
     log,
   );
-  // B959: прежние переходы на уже поглощённые карточки, один проход после запуска.
+  // B959: прежние переходы на уже поглощённые карточки, один проход после запуска; `back` — возврат.
   scheduleAbsorbRedirectRepair(semanticDatabase, absorbRedirects, log);
   // B910: проба склейки карточек одного узла Oracle; без OPENQAREER_CARD_MERGE ничего.
   scheduleCardMerge({

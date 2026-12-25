@@ -1,16 +1,19 @@
 /**
  * B959: обычное сведение убирает карточку с тем же текстом, и её адрес отвечал «вакансия снята».
  * Здесь адрес поглощённой и переходы на неё переводятся на оставшуюся, в транзакции самого слияния.
+ * Сведение сливает и по одному тексту, поэтому переход пишется, только если обе показывают одно
+ * объявление: переход на другую вакансию хуже ответа «снята».
  */
 import type { DatabaseSync } from 'node:sqlite';
 import { vacancyKey } from '../../../shared/vacancyCatalogRoutes';
 import { publicCatalogEntrySql } from '../catalogTextHidden';
+import { isSameAd } from './sameAd';
 
-export type AbsorbRedirectMode = 'off' | 'count' | 'on';
+export type AbsorbRedirectMode = 'off' | 'count' | 'on' | 'back';
 
-/** `OPENQAREER_ABSORB_REDIRECTS`: `count` только считает, `on` пишет переходы. */
+/** `OPENQAREER_ABSORB_REDIRECTS`: `count` только считает, `on` пишет переходы, `back` возвращает по журналу. */
 export function absorbRedirectMode(value: string | undefined): AbsorbRedirectMode {
-  return value === 'count' || value === 'on' ? value : 'off';
+  return value === 'count' || value === 'on' || value === 'back' ? value : 'off';
 }
 
 export interface AbsorbTally {
@@ -18,6 +21,8 @@ export interface AbsorbTally {
   /** Прежние переходы, что вели на поглощённую. */
   readonly moved: number;
   readonly written: number;
+  /** Общий только текст: и адрес, и прежние переходы оставлены как были. */
+  readonly otherAd: number;
   /** Страница оставшейся закрыта: вести некуда. */
   readonly keptClosed: number;
   /** Под ключом адреса уже стоит другой переход. */
@@ -40,7 +45,7 @@ export function dropAbsorbRedirect(db: DatabaseSync, clusterId: string): void {
   );
 }
 
-const JOURNAL_TABLE = `
+export const JOURNAL_TABLE = `
 CREATE TABLE IF NOT EXISTS absorb_redirect_journal (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   reason TEXT NOT NULL CHECK (reason IN ('moved', 'written', 'repaired')),
@@ -51,7 +56,11 @@ CREATE TABLE IF NOT EXISTS absorb_redirect_journal (
 ) STRICT;
 `;
 
-type RedirectRow = Readonly<Record<string, string | number>> & { readonly old_key: string };
+export type RedirectRow = Readonly<Record<string, string | number>> & {
+  readonly old_key: string;
+  readonly new_cluster_id: string;
+  readonly step_id: string;
+};
 type Page = { readonly entry_key: string; readonly path: string };
 
 export function prepareRedirectMoves(db: DatabaseSync, now: number) {
@@ -80,6 +89,13 @@ export function prepareRedirectMoves(db: DatabaseSync, now: number) {
   };
 }
 
+/** Ссылка вакансии-основателя: карточка зовётся `cluster-<id вакансии>`. */
+function founderUrlReader(db: DatabaseSync): (clusterId: string) => string | undefined {
+  const read = db.prepare('SELECT url FROM vacancy_pool_index WHERE id = ?');
+  return (clusterId) =>
+    (read.get(clusterId.replace(/^cluster-/u, '')) as { url: string } | undefined)?.url;
+}
+
 export const openPageStatement = (db: DatabaseSync) =>
   db.prepare(
     `SELECT entry_key, path FROM catalog_entries WHERE cluster_id = ? AND ${publicCatalogEntrySql()}`,
@@ -90,31 +106,44 @@ export interface AbsorbRedirectWriter {
    * Пишет оставшуюся через `writeKept` и переводит на неё адреса поглощённых, чьи строки ещё целы.
    * Переставленные переходы идут до записи: иначе свой прежний адрес оставшаяся сочла бы отданным.
    */
-  follow(goneIds: readonly string[], keptId: string, writeKept: () => void): void;
+  follow(
+    goneIds: readonly string[],
+    kept: { readonly id: string; readonly primaryUrl: string },
+    writeKept: () => void,
+  ): void;
   tally(): AbsorbTally;
 }
 
 export function prepareAbsorbRedirects(
   db: DatabaseSync,
-  mode: Exclude<AbsorbRedirectMode, 'off'>,
+  mode: 'count' | 'on',
   now = Date.now(),
 ): AbsorbRedirectWriter {
   const moves = mode === 'on' ? prepareRedirectMoves(db, now) : undefined;
   const pointing = db.prepare('SELECT * FROM vacancy_catalog_redirects WHERE new_cluster_id = ?');
   const taken = db.prepare('SELECT 1 FROM vacancy_catalog_redirects WHERE old_key = ?');
   const openPage = openPageStatement(db);
-  const tally = { absorbed: 0, moved: 0, written: 0, keptClosed: 0, addressTaken: 0 };
+  const shownUrl = db.prepare('SELECT source_url AS url FROM catalog_entries WHERE cluster_id = ?');
+  const founderUrl = founderUrlReader(db);
+  const tally = { absorbed: 0, moved: 0, written: 0, otherAd: 0, keptClosed: 0, addressTaken: 0 };
   return {
-    follow(goneIds, keptId, writeKept) {
-      for (const goneId of goneIds) {
+    follow(goneIds, { id: keptId, primaryUrl }, writeKept) {
+      const same = goneIds.filter((goneId) => {
+        const shown = (shownUrl.get(goneId) as { url: string } | undefined)?.url;
+        return isSameAd(shown, primaryUrl);
+      });
+      tally.absorbed += goneIds.length;
+      tally.otherAd += goneIds.length - same.length;
+      for (const goneId of same) {
+        // Прежний переход вёл на вакансию-основателя; показанное объявление могло быть другим.
+        if (!isSameAd(founderUrl(goneId), primaryUrl)) continue;
         const rows = pointing.all(goneId) as unknown as RedirectRow[];
         for (const row of rows) moves?.move('moved', row, keptId);
         tally.moved += rows.length;
       }
       writeKept();
       const keptOpen = openPage.get(keptId) !== undefined;
-      for (const goneId of goneIds) {
-        tally.absorbed += 1;
+      for (const goneId of same) {
         const page = openPage.get(goneId) as Page | undefined;
         if (!page) continue;
         if (!keptOpen) tally.keptClosed += 1;

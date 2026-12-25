@@ -6,9 +6,15 @@ import { SqliteVacancyPoolStore } from '../sqliteVacancyPoolStore';
 import { createClusterFromVacancy, mergeVacancyIntoCluster } from '../vacancyDeduplicator';
 import type { AbsorbRedirectMode, AbsorbTally } from './absorbRedirects';
 import { repairAbsorbedTargets } from './absorbRedirectRepair';
+import { revertAbsorbRedirects } from './absorbRedirectRevert';
+import { isSameAd } from './sameAd';
 
+const AD = 'https://jobs.example.com/job/4460281';
+/** У карточек одно объявление из разных источников; `alien*` похожа только текстом. */
 function vacancy(id: string): UnifiedVacancy {
-  const url = `https://jobs.example.com/${id}`;
+  const url = id.startsWith('alien')
+    ? 'https://jobs.example.com/job/4460999'
+    : `${AD}?utm_source=${id}`;
   return {
     id: `src-a:${id}`,
     fingerprint: `fp-${id}`,
@@ -51,7 +57,12 @@ function seed(mode: AbsorbRedirectMode, ...ids: readonly string[]): DatabaseSync
     absorbRedirects: { mode, onAbsorb },
   });
   store.saveClusters([cluster('kept'), ...ids.map(cluster)]);
-  return (store as unknown as { database: DatabaseSync }).database;
+  const db = (store as unknown as { database: DatabaseSync }).database;
+  const pool = db.prepare(
+    "INSERT INTO vacancy_pool_index (id, source_id, is_active, url, search_text) VALUES (?, 'src-a', 1, ?, '')",
+  );
+  for (const { id, url } of ['kept', ...ids].map(vacancy)) pool.run(id, url);
+  return db;
 }
 
 const redirects = (db: DatabaseSync) =>
@@ -66,6 +77,18 @@ const addRedirect = (db: DatabaseSync, oldKey: string, target: string) =>
   db
     .prepare("INSERT INTO vacancy_catalog_redirects VALUES (?, ?, ?, ?, 'split-1', 1)")
     .run(oldKey, `/old/${oldKey}`, target, vacancyKey(target));
+/** Старая страница в журнале разбиения: её объявление решает, куда вести адрес. */
+const splitPage = (db: DatabaseSync, key: string, id: string) =>
+  db
+    .prepare(
+      `INSERT INTO cluster_split_journal (step_id, old_cluster_id, old_rowid, old_fingerprint, old_title,
+         old_company, old_cluster_json, old_items_count, old_updated_at, old_keys_json, old_catalog_json,
+         new_piece_ids_json, created_at) VALUES ('split-1', ?, 1, '', '', '', '{}', 1, 1, '[]', ?, '[]', 1)`,
+    )
+    .run(
+      key,
+      JSON.stringify({ catalog_entries: [{ entry_key: key, source_url: vacancy(id).url }] }),
+    );
 const pathOf = (db: DatabaseSync, id: string) =>
   (
     db.prepare('SELECT path FROM catalog_entries WHERE cluster_id = ?').get(id) as
@@ -97,9 +120,54 @@ describe('переход со страницы поглощённой карто
       absorbed: 1,
       moved: 1,
       written: 1,
+      otherAd: 0,
       keptClosed: 0,
       addressTaken: 0,
     });
+  });
+
+  it('общий только текст: ни нового перехода, ни перестановки прежних', () => {
+    const db = seed('on', 'alien');
+    addRedirect(db, 'older', card('alien'));
+    store!.mergeClusters([{ kept: keptWith('alien'), goneIds: [card('alien')] }]);
+    expect(redirects(db)).toEqual({ older: card('alien') });
+    expect(onAbsorb.mock.calls[0]![0]).toMatchObject({
+      absorbed: 1,
+      moved: 0,
+      written: 0,
+      otherAd: 1,
+    });
+  });
+
+  it('прежний переход вёл на другую вакансию поглощённой: остаётся как был', () => {
+    const db = seed('on', 'gone');
+    db.prepare('UPDATE vacancy_pool_index SET url = ? WHERE id = ?').run(
+      vacancy('alien').url,
+      'src-a:gone',
+    );
+    addRedirect(db, 'older', card('gone'));
+    store!.mergeClusters([{ kept: keptWith('gone'), goneIds: [card('gone')] }]);
+    expect(redirects(db)).toEqual({
+      older: card('gone'),
+      [vacancyKey(card('gone'))]: card('kept'),
+    });
+  });
+
+  it('back убирает записанное и возвращает переставленное', () => {
+    const db = seed('on', 'gone');
+    addRedirect(db, 'older', card('gone'));
+    store!.mergeClusters([{ kept: keptWith('gone'), goneIds: [card('gone')] }]);
+    expect(revertAbsorbRedirects(db, 1)).toEqual({ restored: 1, changed: 0, left: 1 });
+    expect(revertAbsorbRedirects(db)).toEqual({ restored: 1, changed: 0, left: 0 });
+    expect(redirects(db)).toEqual({ older: card('gone') });
+  });
+
+  it('back не трогает переход, который с тех пор сняли', () => {
+    const db = seed('on', 'gone');
+    store!.mergeClusters([{ kept: keptWith('gone'), goneIds: [card('gone')] }]);
+    store!.saveClusters([cluster('gone')]);
+    expect(revertAbsorbRedirects(db)).toEqual({ restored: 0, changed: 1, left: 0 });
+    expect(pathOf(db, card('gone'))).toBeDefined();
   });
 
   it('страница оставшейся закрыта: новый переход не пишется, прежние переставлены', () => {
@@ -150,9 +218,12 @@ describe('переход со страницы поглощённой карто
     expect(onAbsorb.mock.calls[0]![0]).toMatchObject({ absorbed: 1, moved: 1, written: 1 });
     store!.close();
     onAbsorb.mockClear();
-    const off = seed('off', 'gone');
-    store!.mergeClusters([{ kept: keptWith('gone'), goneIds: [card('gone')] }]);
-    expect(redirects(off)).toEqual({});
+    for (const mode of ['off', 'back'] as const) {
+      const idle = seed(mode, 'gone');
+      store!.mergeClusters([{ kept: keptWith('gone'), goneIds: [card('gone')] }]);
+      expect(redirects(idle)).toEqual({});
+      store!.close();
+    }
     expect(onAbsorb).not.toHaveBeenCalled();
   });
 });
@@ -164,8 +235,10 @@ describe('прежние переходы на поглощённые карто
       ['a', 'gone'],
       ['b', 'dead'],
       ['c', 'kept'],
-    ] as const)
+    ] as const) {
       addRedirect(db, key, card(id));
+      splitPage(db, key, id);
+    }
     store!.mergeClusters([{ kept: keptWith('gone'), goneIds: [card('gone')] }]);
     store!.deleteCluster(card('dead'));
     return db;
@@ -194,11 +267,52 @@ describe('прежние переходы на поглощённые карто
     });
   });
 
+  it('вакансия на карточке есть, но страница показывает другое объявление: не трогает', () => {
+    const db = seed('off', 'alien');
+    addRedirect(db, 'a', card('alien'));
+    splitPage(db, 'a', 'alien');
+    store!.mergeClusters([{ kept: keptWith('alien'), goneIds: [card('alien')] }]);
+    expect(repairAbsorbedTargets(db, 'on', '')).toMatchObject({ checked: 1, fixable: 0 });
+    expect(redirects(db)).toEqual({ a: card('alien') });
+  });
+
+  it('старая страница показывала другую вакансию или её нет в журнале: не трогает', () => {
+    const db = dangling();
+    db.exec('DELETE FROM cluster_split_journal');
+    expect(repairAbsorbedTargets(db, 'on', '')).toMatchObject({ checked: 2, fixable: 0 });
+    splitPage(db, 'a', 'alien');
+    expect(repairAbsorbedTargets(db, 'on', '')).toMatchObject({ checked: 2, fixable: 0 });
+  });
+
+  it('back возвращает и правку старых адресов', () => {
+    const db = dangling();
+    repairAbsorbedTargets(db, 'on', '');
+    expect(revertAbsorbRedirects(db)).toEqual({ restored: 1, changed: 0, left: 0 });
+    expect(redirects(db)).toEqual({ a: card('gone'), b: card('dead'), c: card('kept') });
+  });
+
   it('закрытую страницу целью не берёт', () => {
     const db = dangling();
     db.prepare("UPDATE catalog_entries SET status = 'archived' WHERE cluster_id = ?").run(
       card('kept'),
     );
     expect(repairAbsorbedTargets(db, 'on', '')).toMatchObject({ fixable: 0 });
+  });
+});
+
+describe('одно ли это объявление (B959)', () => {
+  const oracle = (host: string, site: string, id: string) =>
+    `https://${host}.oraclecloud.com/hcmUI/CandidateExperience/en/sites/${site}/job/${id}`;
+  it.each([
+    [oracle('eijc.fa.em2', 'CX_1', '406'), oracle('eijc.fa.em2', 'jobsearch', '406'), true],
+    [oracle('eijc.fa.em2', 'CX_1', '406'), oracle('eijc.fa.em2', 'CX_1', '174'), false],
+    [oracle('eijc.fa.em2', 'CX_1', '406'), oracle('hcml.fa.us2', 'CX_1', '406'), false],
+    ['https://wave.com/job/627/', 'https://wave.com/job/627?gh_jid=627', true],
+    ['https://a.com/careers/51', 'https://a.com/careers/59', false],
+    ['https://a.com/job?id=1', 'https://a.com/job?id=2', false],
+    ['https://a.com/careers', 'https://a.com/careers', false],
+    ['', '', false],
+  ])('%s и %s: %s', (a, b, same) => {
+    expect(isSameAd(a, b)).toBe(same);
   });
 });
