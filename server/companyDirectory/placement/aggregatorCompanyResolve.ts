@@ -33,11 +33,25 @@ interface FreehireCardEvidence {
 
 const LEGAL_FORM = /(?:^|[^a-z0-9а-яё])(inc|llc|ltd|limited|gmbh|ag|sa|sas|bv|corp|corporation|co|plc|oy|ab|as|srl|spa|pty|ооо|оао|зао|пао|ао)(?:\.|\b|$|[^a-z0-9а-яё])/gi;
 
+/** «Agrícola» → «Agricola»: transliteration would drop the whole letter. Cyrillic й and ё stay. */
+function foldLatinAccents(name: string): string {
+  return name.normalize('NFC').replace(/\p{Script=Latin}\p{M}*/gu, (letter) =>
+    letter.normalize('NFKD').replace(/\p{M}/gu, ''));
+}
+
 export function companyKeyFromName(name: string): string {
+  return keyWithoutLegalForm(foldLatinAccents(name)) || nameKey(name);
+}
+
+/** The key made before accents were folded («slc-agrcola»); companies created then still carry it. */
+function keyWithLostLetters(name: string): string {
+  return keyWithoutLegalForm(name) || nameKey(name);
+}
+
+function keyWithoutLegalForm(name: string): string {
   const withoutLegal = name.replace(LEGAL_FORM, ' ').trim();
   const latin = transliterateToLatin(withoutLegal);
-  const slug = nameKey(latin);
-  return slug || nameKey(name);
+  return nameKey(latin);
 }
 
 const LEGAL_TAIL = /(?: (?:inc|llc|ltd|limited|gmbh|ag|sa|sas|bv|corp|corporation|co|plc|oy|ab|as|srl|spa|pty|ooo|oao|zao|pao|ao))+$/;
@@ -45,7 +59,7 @@ const RUSSIAN_LEGAL_HEAD = /^(?:ooo|oao|zao|pao|ao) (?=.)/;
 
 /** The whole name without its legal form: «SA Recycling» and «Alchemy Group» keep every word. */
 function wholeName(name: string): string {
-  return transliterateToLatin(name.toLowerCase())
+  return transliterateToLatin(foldLatinAccents(name).toLowerCase())
     .toLowerCase()
     .normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -111,6 +125,16 @@ function linkedEarlier(database: DatabaseSync, vacancyId: string | null | undefi
   return row?.how;
 }
 
+/** An existing company with the same whole name keeps its key, however the key was once made. */
+function existingKey(database: DatabaseSync, name: string, companyKey: string): string | undefined {
+  const select = database.prepare('SELECT company_name AS name FROM company_directory WHERE company_key = ?');
+  if (select.get(companyKey)) return companyKey;
+  return [nameKey(name), keyWithLostLetters(name)].find((key) => {
+    const row = key.length < 2 ? undefined : (select.get(key) as { name: string } | undefined);
+    return row !== undefined && wholeName(row.name) === wholeName(name);
+  });
+}
+
 function upsertCompanyDirectory(
   database: DatabaseSync,
   key: string,
@@ -158,6 +182,10 @@ export function resolveCompanyFromAggregator(
   if (companyKey.length < 2) return null;
 
   database.exec(PLACEMENT_TABLES);
+  // Vacancies of a company created with the lost letter stay with it until such pairs are merged.
+  const oldKey = keyWithLostLetters(name);
+  const keptOld = oldKey === companyKey ? undefined : linkedEarlier(database, candidate.sampleVacancyId, oldKey);
+  if (keptOld) return { companyKey: oldKey, how: keptOld, keptLink: true };
   const { cleanSite, extraBoards } = resolveSiteAndBoards(database, companyKey, name, candidate.site);
   const employerIdStr = candidate.employerId === null || candidate.employerId === undefined ? undefined : String(candidate.employerId).trim();
   if (!cleanSite && (!employerIdStr || employerIdStr.length === 0)) {
@@ -168,9 +196,7 @@ export function resolveCompanyFromAggregator(
   }
 
   const stamp = new Date(nowMs).toISOString();
-  const existing = database.prepare('SELECT company_key, website_url FROM company_directory WHERE company_key = ?').get(companyKey) as
-    { company_key: string; website_url: string | null } | undefined;
-  const resolvedKey = existing ? existing.company_key : companyKey;
+  const resolvedKey = existingKey(database, name, companyKey) ?? companyKey;
   const sourceType = cleanSite ? 'corporate_portal' : 'aggregator';
   const evidenceObj = {
     placement: { value: candidate.sourceId, how: 'B643 aggregator vacancy auto-resolve' },

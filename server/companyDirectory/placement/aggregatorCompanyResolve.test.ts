@@ -118,6 +118,67 @@ describe('resolveCompanyFromAggregator', () => {
       .all(key)
       .map((row) => row.placement_id);
 
+  const addCompany = (db: DatabaseSync, key: string, name: string) =>
+    db.prepare(
+      `INSERT INTO company_directory (company_key, company_name, source_type, created_at, updated_at)
+       VALUES (?, ?, 'ats_direct', '2026-11-11', '2026-11-11')`,
+    ).run(key, name);
+  const companiesOf = (db: DatabaseSync) =>
+    db.prepare('SELECT company_key FROM company_directory ORDER BY company_key').all().map((row) => row.company_key);
+  const agricola = { company: 'SLC Agrícola', sourceId: 'ats-gupy-slcagricola', sampleVacancyId: 'gupy-1' };
+
+  it.each([
+    ['SLC Agrícola', 'slc-agricola'],
+    ['SLC Agri\u0301cola', 'slc-agricola'],
+    ['Nestlé S.A.', 'nestle-s-a'],
+    ['Técnico Ação Ltd', 'tecnico-acao'],
+    ['Йогурт и Ёлка', 'yogurt-i-yolka'],
+  ])('keeps the accented letters of «%s» in the key', (name, key) => {
+    expect(companyKeyFromName(name)).toBe(key);
+  });
+
+  it('a name with an accent joins its company instead of making a second one', () => {
+    const db = setupDb();
+    addCompany(db, 'slc-agricola', 'SLC Agrícola');
+    addFreehireCard(db, 'slc-agricola', 'SLC Agricola', 'https://slcagricola.com.br/');
+    expect(resolveCompanyFromAggregator(db, agricola, nowMs)).toEqual({ companyKey: 'slc-agricola', how: 'exact_name' });
+    expect(companiesOf(db)).toEqual(['slc-agricola']);
+  });
+
+  it('a company known only under the key with the lost letter gets no second record', () => {
+    const db = setupDb();
+    addCompany(db, 'slc-agrcola', 'SLC Agrícola');
+    const resolved = resolveCompanyFromAggregator(db, { ...agricola, site: 'https://slcagricola.com.br/' }, nowMs);
+    expect(resolved?.companyKey).toBe('slc-agrcola');
+    expect(companiesOf(db)).toEqual(['slc-agrcola']);
+  });
+
+  it('another company under the key with the lost letter is not taken', () => {
+    const db = setupDb();
+    addCompany(db, 'caf', 'CAF');
+    const resolved = resolveCompanyFromAggregator(
+      db,
+      { ...agricola, company: 'Café', site: 'https://cafe.example.com/' },
+      nowMs,
+    );
+    expect(resolved?.companyKey).toBe('cafe');
+    expect(companiesOf(db)).toEqual(['caf', 'cafe']);
+  });
+
+  it('a vacancy linked to the older double keeps its link', () => {
+    const db = setupDb();
+    addCompany(db, 'slc-agricola', 'SLC Agrícola');
+    addCompany(db, 'slc-agrcola', 'SLC Agrícola');
+    db.prepare(
+      `INSERT INTO vacancy_company (vacancy_id, company_key, match_how, linked_at) VALUES ('gupy-1', 'slc-agrcola', 'exact_name', 1)`,
+    ).run();
+    expect(resolveCompanyFromAggregator(db, agricola, nowMs)).toEqual({
+      companyKey: 'slc-agrcola',
+      how: 'exact_name',
+      keptLink: true,
+    });
+  });
+
   it('takes the site and boards from the FreeHire card of the company itself', () => {
     const db = setupDb();
     addFreehireCard(db, 'uzum-technologies', 'Uzum Technologies', 'https://uzum.com');
