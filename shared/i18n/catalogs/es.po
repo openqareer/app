@@ -23720,6 +23720,10 @@ msgid "Открыть окно входа в hh.ru"
 msgstr "Abrir la ventana de inicio de sesión de hh.ru"
 
 #. js-lingui-explicit-id
+msgid "LinkedIn не ответил. Профиль не изменился."
+msgstr "LinkedIn no ha respondido. Tu perfil no ha cambiado."
+
+#. js-lingui-explicit-id
 msgid "LinkedIn сейчас занят другим чтением. Повторите импорт через несколько минут."
 msgstr "LinkedIn está ocupado con otra lectura ahora mismo. Repite la importación dentro de unos minutos."
 
