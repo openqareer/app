@@ -110,7 +110,7 @@ it('одобренное резюме не прочиталось: форма Li
   view!.unmount();
   view = mount(<Screen approved={GENERAL} />);
   await press('Ответить в LinkedIn');
-  expect(facts.loadAtsResume).toHaveBeenCalledWith('v1', GENERAL, 'Мила Пример');
+  expect(facts.loadAtsResume).toHaveBeenCalledWith(GENERAL, 'Мила Пример');
   expect(api.takeLinkedinByHand).not.toHaveBeenCalled();
   expect(desktop.runEasyApplyInSession).not.toHaveBeenCalled();
   expect(text()).toContain('Не удалось собрать резюме');

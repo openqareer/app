@@ -1,6 +1,7 @@
 import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import {
+  DEFAULT_RESUME_TEMPLATE,
   resumeEditDecisionSchema,
   type ResumeEditChoices,
   type ResumeEditDecision,
@@ -81,14 +82,15 @@ function stateOf(
   stored: ResumeEditChoices,
   cluster: VacancyCluster,
 ): ResumeEditsState {
-  if (!slice) return { edits: [], lang: null };
+  const template = stored.template ?? DEFAULT_RESUME_TEMPLATE;
+  if (!slice) return { edits: [], lang: null, template };
   const choices = withVacancyLang(deps, stored, slice, cluster);
   const { document } = tailorResumeSlice(slice, choices);
   const shown =
     choices.lang && isTranslated(document, choices.lang, choices.translations ?? {})
       ? choices.lang
       : documentLang(document);
-  return { edits: resumeVacancyEdits(slice, choices), lang: shown };
+  return { edits: resumeVacancyEdits(slice, choices), lang: shown, template };
 }
 
 async function handleRead(deps: ResumeEditDeps, request: FastifyRequest, reply: FastifyReply) {
@@ -100,12 +102,14 @@ async function handleRead(deps: ResumeEditDeps, request: FastifyRequest, reply: 
   return { data: stateOf(deps, slice, choices, found.cluster), meta: { requestId: request.id } };
 }
 
+type SliceDecision = Exclude<ResumeEditDecision, { action: 'template' }>;
+
 /** Что кандидат решил; отказ — код и слова ответа. */
 function decided(
   deps: RouteDeps,
   slice: Slice,
   current: ResumeEditChoices,
-  decision: ResumeEditDecision,
+  decision: SliceDecision,
   cluster: VacancyCluster,
 ): ResumeEditChoices | Refusal {
   if (decision.action === 'lang') {
@@ -151,17 +155,24 @@ async function handleDecide(deps: ResumeEditDeps, request: FastifyRequest, reply
   const parsed = resumeEditDecisionSchema.safeParse(request.body);
   if (!parsed.success) return refuse(INVALID());
   const { candidateId, cluster } = found;
+  const decision = parsed.data;
   const slice = await sliceOf(deps, found);
-  if (!slice) return refuse(STALE());
   const read = () => deps.resumeEdits.read(candidateId, cluster.id);
-  const wanted = decided(deps, slice, read(), parsed.data, cluster);
+  if (decision.action === 'template') {
+    // Шаблон есть и у общего резюме; одобрения он не снимает.
+    const choices = { ...read(), template: decision.template };
+    deps.resumeEdits.save(candidateId, cluster.id, choices, nowIso());
+    return { data: stateOf(deps, slice, choices, cluster), meta: { requestId: request.id } };
+  }
+  if (!slice) return refuse(STALE());
+  const wanted = decided(deps, slice, read(), decision, cluster);
   if (isRefusal(wanted)) return refuse(wanted);
   // Языка по умолчанию кандидат не просил: сбой его перевода правку не держит.
-  const asked = parsed.data.action === 'lang' || Boolean(wanted.lang);
+  const asked = decision.action === 'lang' || Boolean(wanted.lang);
   const ready = asked ? await translated(deps, found, slice, wanted) : wanted;
   if (isRefusal(ready)) return refuse(ready);
   // Пока шёл перевод, кандидат мог решить другую правку: решение ложится на свежие.
-  const latest = decided(deps, slice, read(), parsed.data, cluster);
+  const latest = decided(deps, slice, read(), decision, cluster);
   if (isRefusal(latest)) return refuse(latest);
   const translations = { ...latest.translations, ...ready.translations };
   const choices = Object.keys(translations).length > 0 ? { ...latest, translations } : latest;

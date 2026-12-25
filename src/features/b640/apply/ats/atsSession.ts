@@ -209,7 +209,7 @@ export async function sendSession(
     form.step === 'next' ||
     allFields(form).some((field) => isResumeFile(field));
   const resume = needsFile
-    ? await loadAtsResume(vacancyId, approved.resume, facts.fullName ?? '')
+    ? await loadAtsResume(approved.resume, facts.fullName ?? '')
     : null;
   if (automatic && !resume) throw new Error('resume_lost');
   const input = {
