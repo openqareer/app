@@ -196,7 +196,7 @@ describe('обход страниц сайтов компаний (B911)', () =>
     database.exec(`UPDATE vacancy_pool_index SET expired = 1 WHERE id = 'v300'`);
     const probe = vi.fn(async () => ({ status: 200 }));
     const deps = { database, probe, markSeen: vi.fn(), retire: vi.fn(), now: () => NOW };
-    const report = await runSitePageCheck({ ...deps, queue: { builtMs: NOW } }, 300);
+    const report = await runSitePageCheck(deps, 300);
     expect(report).toMatchObject({ asked: 300 });
     const removed = database.prepare(`SELECT verdict FROM site_page_check WHERE id = 'v300'`).get();
     expect(removed).toMatchObject({ verdict: 'removed' });
@@ -217,7 +217,6 @@ describe('обход страниц сайтов компаний (B911)', () =>
         pace: pace as unknown as HostPace,
         markSeen: vi.fn(),
         retire: vi.fn(),
-        queue: { builtMs: 0 },
         now: () => NOW,
       },
       2,
