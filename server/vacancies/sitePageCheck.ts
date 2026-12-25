@@ -13,7 +13,13 @@ import {
   takeDueLinks,
   type QueuedLink,
 } from './sitePageQueue';
-import { settleAnswers, type Answer, type Settled } from './sitePageSettle';
+import {
+  recordAnswers,
+  settleCandidates,
+  type Answer,
+  type Candidate,
+  type Settled,
+} from './sitePageSettle';
 
 /**
  * B911: вакансии сайтов компаний снимает только их страница. Здесь такт обхода доходит до всех
@@ -113,26 +119,18 @@ interface Asked {
   readonly writeMs: number;
 }
 
-/** Записывает пачку ответов: снятия, удержания и «видели». */
-async function settleBatch(deps: SitePageCheckDeps, batch: readonly Answer[]): Promise<Settled> {
+/** Записывает пачку ответов и «видели»; о снятии здесь не решают. */
+function recordBatch(deps: SitePageCheckDeps, batch: readonly Answer[]) {
   const now = deps.now ?? Date.now;
-  const settled = await settleAnswers(deps, batch, now());
-  const missing = new Set(settled.openMissing);
+  const recorded = recordAnswers(deps.database, batch, now());
+  const missing = new Set(recorded.openMissing);
   // Без записи «видели» не ставится: индекс не освежается, вакансия ждёт возврата.
   const opened = batch
     .filter(({ verdict, link }) => verdict === 'open' && !missing.has(link.id))
     .map(({ link }) => link.id);
   if (opened.length > 0) deps.markSeen(opened, now());
-  return settled;
+  return recorded;
 }
-
-const together = (parts: readonly Settled[]): Settled => ({
-  openMissing: parts.flatMap((part) => part.openMissing),
-  retired: parts.reduce((sum, part) => sum + part.retired, 0),
-  held: parts.reduce((sum, part) => sum + part.held, 0),
-  heldSources: [...new Set(parts.flatMap((part) => part.heldSources))],
-  deadSources: [...new Set(parts.flatMap((part) => part.deadSources))],
-});
 
 async function askAll(
   deps: SitePageCheckDeps,
@@ -142,19 +140,16 @@ async function askAll(
   const now = deps.now ?? Date.now;
   let answers: readonly Answer[] = [];
   let pending: readonly Answer[] = [];
-  let parts: readonly Settled[] = [];
+  let candidates: readonly Candidate[] = [];
+  let openMissing: readonly string[] = [];
   let writeMs = 0;
-  let writing = Promise.resolve();
   const flush = (): void => {
-    const batch = pending;
+    const from = performance.now();
+    const recorded = recordBatch(deps, pending);
     pending = [];
-    writing = writing.then(async () => {
-      const from = performance.now();
-      parts = [...parts, await settleBatch(deps, batch)];
-      writeMs += performance.now() - from;
-    });
-    // Ошибку отдаёт `await writing` в конце такта.
-    writing.catch(() => {});
+    candidates = [...candidates, ...recorded.candidates];
+    openMissing = [...openMissing, ...recorded.openMissing];
+    writeMs += performance.now() - from;
   };
   await mapWithConcurrency(queues, HOSTS_AT_ONCE, async (queue) => {
     for (const link of queue) {
@@ -167,8 +162,10 @@ async function askAll(
     }
   });
   flush();
-  await writing;
-  return { answers, settled: together(parts), writeMs };
+  const from = performance.now();
+  const settled = await settleCandidates(deps, candidates, now());
+  writeMs += performance.now() - from;
+  return { answers, settled: { ...settled, openMissing }, writeMs };
 }
 
 /** Очередь собирается раз в сутки, порциями по тактам; место и время сборки лежат в базе. */

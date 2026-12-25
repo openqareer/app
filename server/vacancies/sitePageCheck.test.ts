@@ -178,7 +178,8 @@ describe('обход страниц сайтов компаний (B911)', () =>
   it('снятая и снова открытая в базе спрашивается заново', async () => {
     const database = pool([{ id: 'back' }]);
     for (const at of [NOW, NOW + 2 * HOUR]) await run(database, () => 404, at).report;
-    const rebuilt = run(database, () => 200, NOW + 3 * HOUR);
+    // Заново открытую возвращает суточная сборка.
+    const rebuilt = run(database, () => 200, NOW + 25 * HOUR);
     expect(await rebuilt.report).toMatchObject({ asked: 1, open: 1 });
   });
 
@@ -352,5 +353,21 @@ describe('темп на хост (B911)', () => {
     );
     expect(written.at(-1)).toBeGreaterThanOrEqual(50);
     expect(answered()).toBe(120);
+  });
+
+  it('снятие решается по всем ответам такта, а не по первой пачке', async () => {
+    const rows = Array.from({ length: 10 }, (_, site) =>
+      Array.from({ length: 12 }, (_, index) => ({
+        id: `s${site}n${index}`,
+        source: `src-company-site-s${site}`,
+        url: `https://s${site}.example.com/jobs/s${site}n${index}`,
+      })),
+    ).flat();
+    const database = pool(rows);
+    await run(database, () => 404, NOW).report;
+    await run(database, () => 503, NOW + 2 * HOUR).report;
+    const later = run(database, () => 404, NOW + 27 * HOUR);
+    expect(await later.report).toMatchObject({ gone: 0, held: 120 });
+    expect(later.retire).not.toHaveBeenCalled();
   });
 });
