@@ -5,15 +5,15 @@ export const FR_TROU_CV: LocalizedGuide = {
   language: 'fr',
   kind: 'blog',
   slug: 'trou-dans-le-cv',
-  title: 'Trou dans le CV : que dire et ce que l’on peut taire',
+  title: 'Trou dans le CV : que dire et ce que l’on peut taire',
   description:
-    'Trou dans le CV après un chômage, une maladie ou un congé parental : comment l’écrire, une réponse courte à l’oral et ce que l’employeur peut demander.',
-  h1: 'Trou dans le CV : que dire, que taire',
+    'Trou dans le CV après un chômage, une maladie ou un congé parental : comment l’écrire, une réponse courte à l’oral et ce que l’employeur peut demander.',
+  h1: 'Trou dans le CV : que dire, que taire',
   crumb: 'Trou dans le CV',
   eyebrow: 'CV',
   lead: 'Une période vide se remarque moins par sa durée que par l’embarras qu’elle provoque. Une phrase préparée suffit souvent.',
   short: {
-    text: 'En dessous de trois mois, n’en parlez pas. Au-delà, donnez une ligne neutre sur le CV et une phrase à l’oral, puis revenez au poste. Vous n’avez pas à parler de votre santé ni de votre vie de famille. Ne modifiez pas les dates : elles se vérifient avec les certificats de travail.',
+    text: 'En dessous de trois mois, n’en parlez pas. Au-delà, donnez une ligne neutre sur le CV et une phrase à l’oral, puis revenez au poste. Vous n’avez pas à parler de votre santé ni de votre vie de famille. Ne modifiez pas les dates : elles se vérifient avec les certificats de travail.',
     table: {
       caption: 'Une ligne pour chaque cas',
       head: ['Raison', 'Sur le CV'],
@@ -37,28 +37,28 @@ export const FR_TROU_CV: LocalizedGuide = {
   sections: [
     {
       id: 'cv',
-      title: 'Sur le CV : montrer les années',
+      title: 'Sur le CV : montrer les années',
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Avec « 2021 à 2023 » puis « depuis 2024 », un trou de cinq mois ne se voit pas, et rien n’est faux. Si l’on demande les mois, donnez-les.',
+          text: 'Avec « 2021 à 2023 » puis « depuis 2024 », un trou de cinq mois ne se voit pas, et rien n’est faux. Si l’on demande les mois, donnez-les.',
         },
         {
           kind: 'compare',
-          weak: 'Juin 2023 à mars 2025 : consultant indépendant. (Aucune mission.)',
+          weak: 'Juin 2023 à mars 2025 : consultant indépendant. (Aucune mission.)',
           strong:
-            'Juin 2023 à mars 2025 : recherche d’emploi, puis titre professionnel de gestionnaire de paie.',
+            'Juin 2023 à mars 2025 : recherche d’emploi, puis titre professionnel de gestionnaire de paie.',
         },
         {
           kind: 'paragraph',
-          text: 'Le faux statut d’indépendant est un piège courant : la question suivante porte sur vos clients.',
+          text: 'Le faux statut d’indépendant est un piège courant : la question suivante porte sur vos clients.',
         },
       ],
     },
     {
       id: 'oral',
-      title: 'À l’oral : une phrase, puis le poste',
-      symptom: '« Je vois que vous n’avez rien fait en 2024. »',
+      title: 'À l’oral : une phrase, puis le poste',
+      symptom: '« Je vois que vous n’avez rien fait en 2024. »',
       blocks: [
         {
           kind: 'example',
@@ -69,7 +69,7 @@ export const FR_TROU_CV: LocalizedGuide = {
         {
           kind: 'example',
           title: 'Après une maladie',
-          text: 'J’ai dû m’arrêter pour une raison personnelle. C’est derrière moi et je suis disponible à temps plein. Voulez-vous que je vous parle du dernier chantier ?',
+          text: 'J’ai dû m’arrêter pour une raison personnelle. C’est derrière moi et je suis disponible à temps plein. Voulez-vous que je vous parle du dernier chantier ?',
           why: 'Aucune donnée médicale, et une question qui relance l’échange.',
         },
         {
@@ -95,7 +95,7 @@ export const FR_TROU_CV: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: '« Pouvez-vous porter des charges ? » a un lien avec un poste de déménageur. « De quoi avez-vous souffert ? » n’en a pas. L’état de santé et la situation de famille font aussi partie des critères de discrimination interdits.',
+          text: '« Pouvez-vous porter des charges ? » a un lien avec un poste de déménageur. « De quoi avez-vous souffert ? » n’en a pas. L’état de santé et la situation de famille font aussi partie des critères de discrimination interdits.',
           sourceIds: ['discr'],
         },
         {
@@ -115,7 +115,7 @@ export const FR_TROU_CV: LocalizedGuide = {
           items: [
             'Une formation courte, demandée dans vos annonces.',
             'Une mission d’intérim ou un remplacement, même de deux semaines.',
-            'Du bénévolat avec une responsabilité réelle : caisse, planning, stock.',
+            'Du bénévolat avec une responsabilité réelle : caisse, planning, stock.',
           ],
         },
         {
@@ -130,28 +130,28 @@ export const FR_TROU_CV: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Commencez votre CV par deux lignes au présent : métier, zone, date de disponibilité. Mettez ensuite la remise à niveau, puis l’expérience. Un employeur accepte mieux six ans d’arrêt quand il voit d’abord ce que vous savez faire aujourd’hui.',
+          text: 'Commencez votre CV par deux lignes au présent : métier, zone, date de disponibilité. Mettez ensuite la remise à niveau, puis l’expérience. Un employeur accepte mieux six ans d’arrêt quand il voit d’abord ce que vous savez faire aujourd’hui.',
         },
       ],
     },
   ],
   faq: [
     {
-      question: 'Dois-je dire que j’ai fait un burn-out ?',
+      question: 'Dois-je dire que j’ai fait un burn-out ?',
       answer:
-        'Non. « Raison personnelle, réglée » suffit. Si vous avez besoin d’un aménagement, voyez-le avec la médecine du travail.',
+        'Non. « Raison personnelle, réglée » suffit. Si vous avez besoin d’un aménagement, voyez-le avec la médecine du travail.',
     },
     {
-      question: 'Un congé parental est-il un trou ?',
+      question: 'Un congé parental est-il un trou ?',
       answer: 'Non, c’est un congé. Une ligne suffit, sans détail sur les enfants.',
     },
     {
-      question: 'Et une période en prison ?',
+      question: 'Et une période en prison ?',
       answer:
-        'L’employeur ne peut pas poser n’importe quelle question. Certains métiers exigent un casier vierge : renseignez-vous avant de postuler.',
+        'L’employeur ne peut pas poser n’importe quelle question. Certains métiers exigent un casier vierge : renseignez-vous avant de postuler.',
     },
     {
-      question: 'Le recruteur peut-il vérifier mes dates ?',
+      question: 'Le recruteur peut-il vérifier mes dates ?',
       answer: 'Il peut demander vos certificats de travail. Gardez-les tous dans un même dossier.',
     },
   ],
@@ -165,7 +165,7 @@ export const FR_TROU_CV: LocalizedGuide = {
     },
     {
       id: 'discr',
-      title: 'Discrimination au travail : critères interdits',
+      title: 'Discrimination au travail : critères interdits',
       publisher: 'Service Public',
       url: 'https://www.service-public.gouv.fr/particuliers/vosdroits/F1642',
       date: '2026-12-21',

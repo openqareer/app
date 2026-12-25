@@ -9,6 +9,7 @@ import {
   useProfileResumeVersionsState,
   type ResumeVersionsScreenState,
 } from './ProfileResumeVersions';
+import { awaitsConfirmation } from './ProfileResumeVersionDetail';
 import { ResumePrintAction } from './ResumePrintAction';
 import { ResumePrintDocument } from './ResumePrintDocument';
 import type { ProfileMobileDataProps } from './profileMobileTypes';
@@ -70,7 +71,7 @@ function MobileVersionList({
             icon={FileText}
             title={formatTargetedVersionTitle(version.title)}
             detail={
-              version.status === 'draft'
+              awaitsConfirmation(version)
                 ? 'Черновик ждёт вашего одобрения'
                 : `Снимок, ${version.status === 'sent' ? 'отправлено' : 'собрано'} ${new Date(
                     version.updatedAt,
