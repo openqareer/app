@@ -106,9 +106,12 @@
 "Открыть комментарий":["Kommentar öffnen"],\
 "Открыть отклик":["Bewerbung öffnen"],\
 "Открыть письмо":["Anschreiben öffnen"],\
+"Открыть подписку":["Abo öffnen"],\
 "Открыть пост":["Beitrag öffnen"],\
 "Открыть профиль":["Profil öffnen"],\
 "Письмо ждёт одобрения":["Ein Anschreiben wartet auf Ihre Freigabe"],\
+"Подписка {plan} подключена":["Abo ",["plan"]," ist aktiv"],\
+"Подписка подключена":["Abo ist aktiv"],\
 "Подтвердить находки":["Funde bestätigen"],\
 "Пора опубликовать пост":["Zeit, Ihren Beitrag zu veröffentlichen"],\
 "Пора оставить комментарий":["Zeit, einen Kommentar zu schreiben"],\
@@ -2224,6 +2227,7 @@
 "Обновить согласие":["Einwilligung aktualisieren"],\
 "Текст согласия":["Text der Einwilligung"],\
 "«Вы в поиске»":["Offen für Angebote"],\
+"автоотклики ждут обновления согласия":["Auto-Bewerbungen warten auf die aktualisierte Einwilligung"],\
 "выключены":["aus"],\
 "идут":["laufen"],\
 "Каждую просьбу о знакомстве вы подтверждаете сами":["Jede Bitte um Vorstellung bestätigen Sie selbst"],\
@@ -2236,6 +2240,7 @@
 "Посредник для других кандидатов":["Vorstellungen für andere Bewerber"],\
 "Проверять, что данные профиля на площадке не устарели":["Prüfen, ob Ihre Profildaten auf dem Portal aktuell sind"],\
 "Проверять, что о вас видно в открытом доступе":["Prüfen, was öffentlich über Sie sichtbar ist"],\
+"публикации идут, автоотклики ждут обновления согласия":["Beiträge laufen, Auto-Bewerbungen warten auf die aktualisierte Einwilligung"],\
 "Разрешает искать рекрутеров и тёплые пути":["Erlaubt uns, nach Recruitern und Kontakten zu suchen"],\
 "Связи для рекомендаций":["Kontakte für Empfehlungen"],\
 "Сохранённые проверки и находки удалятся.":["Gespeicherte Prüfungen und Funde werden gelöscht."],\
@@ -2649,6 +2654,7 @@
 "Одобрить резюме":["Lebenslauf freigeben"],\
 "Пояснение":["Details"],\
 "Проверить факты":["Angaben prüfen"],\
+"Профиль изменился, проверьте новое резюме":["Ihr Profil hat sich geändert, prüfen Sie den neuen Lebenslauf"],\
 "Резюме не из чего собрать":["Es gibt nichts, woraus sich ein Lebenslauf erstellen ließe"],\
 "Резюме не одобрилось. Повторите.":["Der Lebenslauf konnte nicht freigegeben werden. Versuchen Sie es erneut."],\
 "Резюме одобрено":["Lebenslauf freigegeben"],\
@@ -4977,6 +4983,7 @@
 "Отмечено":["Gespeichert"],\
 "Что исправить":["Was zu verbessern ist"],\
 "Что написали":["Was man Ihnen schrieb"],\
+"Обновите согласие, без него автоотклики не отправляются":["Aktualisieren Sie die Einwilligung, sonst werden keine Auto-Bewerbungen gesendet"],\
 "Ещё {count, plural, one {# событие} few {# события} many {# событий} other {# события}}":[["count","plural",{"one":["#"," weiteres Ereignis"],"other":["#"," weitere Ereignisse"]}]],\
 "Ждём ответа «{company}».":["Wir warten auf eine Antwort von „",["company"],"“."],\
 "Напоминание":["Erinnerung"],\
@@ -5134,6 +5141,7 @@
 "приглашение":["Einladung"],\
 "причина не указана":["Grund nicht angegeben"],\
 "Проверьте и отправьте":["Prüfen und senden"],\
+"Проверьте новое резюме":["Prüfen Sie den neuen Lebenslauf"],\
 "Уточните дату интервью":["Bestätigen Sie das Interviewdatum"],\
 "черновик сохранён":["Entwurf gespeichert"],\
 "{count} из {total} откликов не завершены.":[["count"]," von ",["total"]," Bewerbungen sind noch nicht abgeschlossen."],\
@@ -5923,6 +5931,7 @@
 "Страница выбранного резюме не прочиталась. Выберите другое резюме, повторите попытку или загрузите PDF-резюме.":["Die Seite des ausgewählten Lebenslaufs konnte nicht gelesen werden. Wählen Sie einen anderen Lebenslauf, versuchen Sie es erneut oder laden Sie einen Lebenslauf als PDF hoch."],\
 "hh.ru не открывается через VPN. Выключите VPN для hh.ru и повторите.":["hh.ru lässt sich über ein VPN nicht öffnen. Schalten Sie das VPN für hh.ru aus und versuchen Sie es erneut."],\
 "Открыть окно входа в hh.ru":["Anmeldefenster von hh.ru öffnen"],\
+"LinkedIn не ответил. Профиль не изменился.":["LinkedIn hat nicht geantwortet. Ihr Profil hat sich nicht geändert."],\
 "LinkedIn сейчас занят другим чтением. Повторите импорт через несколько минут.":["LinkedIn wird gerade für einen anderen Lesevorgang verwendet. Wiederholen Sie den Import in einigen Minuten."],\
 "Вход в LinkedIn выполнен, но получить данные профиля не удалось. Повторите импорт или загрузите PDF-экспорт.":["Sie sind bei LinkedIn angemeldet, aber die Profildaten konnten nicht abgerufen werden. Wiederholen Sie den Import oder laden Sie einen PDF-Export hoch."],\
 "Вход в LinkedIn не завершён. Профиль не изменился — повторите импорт.":["Die Anmeldung bei LinkedIn wurde nicht abgeschlossen. Ihr Profil hat sich nicht geändert; wiederholen Sie den Import."],\

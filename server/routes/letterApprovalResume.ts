@@ -4,6 +4,7 @@ import type { ResumeDocument, TargetedResumeSlice } from '../domain/resumeStudio
 import { isBuiltVersion, type ResumeVersionContent, type StoredResumeVersion } from '../domain/resumeVersions';
 import { buildTargetedResumeSlice } from '../domain/resumeStudio';
 import { translatedDocument } from '../domain/resumeTranslation';
+import type { ApplicationView } from '../domain/applicationDerivedFields';
 import { relevanceOf, type ResumeRelevance } from '../domain/resumeRelevance';
 import { fitVacancyResume, RECENT_FIRST } from '../domain/resumeSheetVolume';
 import { tailorResumeSlice } from '../domain/resumeVacancyEdits';
@@ -248,9 +249,14 @@ function newest(documents: readonly StoredCandidateDocument[]): StoredCandidateD
  * Привязанный снимок заявки — последний созданный: каждая привязка создаёт новый документ, а повтор
  * с тем же снимком ничего не создаёт. Так дубль виден без отдельного чтения материалов заявки.
  */
-function linkedSnapshot(deps: RouteDeps, candidateId: string, applicationId: string) {
+function linkedSnapshot(
+  deps: RouteDeps,
+  candidateId: string,
+  applicationId: string,
+  application: Pick<ApplicationView, 'materials'> | null = deps.candidateStore.getApplication(candidateId, applicationId),
+) {
   const { candidateStore } = deps;
-  if (!candidateStore.getApplication(candidateId, applicationId)?.materials.resume) return undefined;
+  if (!application?.materials.resume) return undefined;
   const prefix = snapshotFilePrefix(applicationId);
   return newest(
     candidateStore
@@ -343,8 +349,14 @@ export async function prepareLetterResume(
 }
 
 /** Версия под вакансию, приложенная к отклику сейчас; файл, который кандидат приложил сам, — `null`. */
-export function attachedVersion(deps: RouteDeps, candidateId: string, applicationId: string): AttachedResume | null {
-  const linked = linkedSnapshot(deps, candidateId, applicationId);
+export function attachedVersion(
+  deps: RouteDeps,
+  candidateId: string,
+  applicationId: string,
+  /** Уже прочитанный отклик: список не читает каждый ещё раз. */
+  application?: ApplicationView,
+): AttachedResume | null {
+  const linked = linkedSnapshot(deps, candidateId, applicationId, application);
   const versionId = linked ? VERSION_FILE.exec(linked.fileName)?.[1] : undefined;
   if (!linked || !versionId) return null;
   if (deps.candidateStore.linkedMaterialId(candidateId, applicationId, 'resume') !== linked.id) return null;

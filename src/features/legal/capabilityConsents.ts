@@ -195,6 +195,12 @@ export function isOlderConsent(capability: CandidateCapability, versionId: strin
   );
 }
 
+/** Поручение дано, но прежнее: отправку без нажатия оно не разрешает (B965). */
+export function isAutoMandateOutdated(versionId: string | undefined): boolean {
+  if (versionId === undefined || AUTO_APPLY_MANDATES.includes(versionId)) return false;
+  return isOlderConsent('actions_on_behalf', versionId);
+}
+
 /** Текст принятой версии; неизвестная версия показывается действующим текстом. */
 export function capabilityConsentDocument(
   capability: CandidateCapability,

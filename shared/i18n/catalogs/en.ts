@@ -106,9 +106,12 @@
 "Открыть комментарий":["Open the comment"],\
 "Открыть отклик":["Open application"],\
 "Открыть письмо":["Open the letter"],\
+"Открыть подписку":["Open subscription"],\
 "Открыть пост":["Open the post"],\
 "Открыть профиль":["Open profile"],\
 "Письмо ждёт одобрения":["A cover letter needs your approval"],\
+"Подписка {plan} подключена":[["plan"]," subscription is active"],\
+"Подписка подключена":["Subscription is active"],\
 "Подтвердить находки":["Confirm findings"],\
 "Пора опубликовать пост":["Time to publish your post"],\
 "Пора оставить комментарий":["Time to leave a comment"],\
@@ -2224,6 +2227,7 @@
 "Обновить согласие":["Update consent"],\
 "Текст согласия":["Consent text"],\
 "«Вы в поиске»":["Open to work"],\
+"автоотклики ждут обновления согласия":["auto-apply is waiting for your updated consent"],\
 "выключены":["off"],\
 "идут":["running"],\
 "Каждую просьбу о знакомстве вы подтверждаете сами":["You approve every intro request yourself"],\
@@ -2236,6 +2240,7 @@
 "Посредник для других кандидатов":["Intros for other candidates"],\
 "Проверять, что данные профиля на площадке не устарели":["Check that your profile data on the site is up to date"],\
 "Проверять, что о вас видно в открытом доступе":["Check what is publicly visible about you"],\
+"публикации идут, автоотклики ждут обновления согласия":["posts are running, auto-apply is waiting for your updated consent"],\
 "Разрешает искать рекрутеров и тёплые пути":["Lets us look for recruiters and warm intros"],\
 "Связи для рекомендаций":["Contacts for referrals"],\
 "Сохранённые проверки и находки удалятся.":["Saved checks and findings will be deleted."],\
@@ -2649,6 +2654,7 @@
 "Одобрить резюме":["Approve resume"],\
 "Пояснение":["Details"],\
 "Проверить факты":["Review details"],\
+"Профиль изменился, проверьте новое резюме":["Your profile changed, check the new resume"],\
 "Резюме не из чего собрать":["There’s nothing to build a resume from"],\
 "Резюме не одобрилось. Повторите.":["We couldn’t approve the resume. Try again."],\
 "Резюме одобрено":["Resume approved"],\
@@ -4977,6 +4983,7 @@
 "Отмечено":["Saved"],\
 "Что исправить":["What to fix"],\
 "Что написали":["What they wrote"],\
+"Обновите согласие, без него автоотклики не отправляются":["Update your consent. Auto-apply can’t send applications without it"],\
 "Ещё {count, plural, one {# событие} few {# события} many {# событий} other {# события}}":[["count","plural",{"one":["#"," more event"],"other":["#"," more events"]}]],\
 "Ждём ответа «{company}».":["Waiting for a reply from “",["company"],"”."],\
 "Напоминание":["Reminder"],\
@@ -5134,6 +5141,7 @@
 "приглашение":["invitation"],\
 "причина не указана":["reason not given"],\
 "Проверьте и отправьте":["Check and send"],\
+"Проверьте новое резюме":["Review your new resume"],\
 "Уточните дату интервью":["Confirm the interview date"],\
 "черновик сохранён":["draft saved"],\
 "{count} из {total} откликов не завершены.":[["count"]," of ",["total"]," applications are still open."],\
@@ -5923,6 +5931,7 @@
 "Страница выбранного резюме не прочиталась. Выберите другое резюме, повторите попытку или загрузите PDF-резюме.":["The selected resume page couldn’t be read. Choose another resume, try again, or upload a PDF resume."],\
 "hh.ru не открывается через VPN. Выключите VPN для hh.ru и повторите.":["hh.ru won’t open over a VPN. Turn off the VPN for hh.ru and try again."],\
 "Открыть окно входа в hh.ru":["Open the hh.ru sign-in window"],\
+"LinkedIn не ответил. Профиль не изменился.":["LinkedIn didn’t respond. Your profile hasn’t changed."],\
 "LinkedIn сейчас занят другим чтением. Повторите импорт через несколько минут.":["LinkedIn is busy with another read right now. Try the import again in a few minutes."],\
 "Вход в LinkedIn выполнен, но получить данные профиля не удалось. Повторите импорт или загрузите PDF-экспорт.":["You’re signed in to LinkedIn, but your profile data couldn’t be retrieved. Try the import again or upload a PDF export."],\
 "Вход в LinkedIn не завершён. Профиль не изменился — повторите импорт.":["LinkedIn sign-in wasn’t completed. Your profile hasn’t changed; try the import again."],\

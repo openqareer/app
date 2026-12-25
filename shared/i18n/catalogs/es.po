@@ -436,6 +436,10 @@ msgid "Открыть письмо"
 msgstr "Abrir la carta"
 
 #. js-lingui-explicit-id
+msgid "Открыть подписку"
+msgstr "Abrir suscripción"
+
+#. js-lingui-explicit-id
 msgid "Открыть пост"
 msgstr "Abrir la publicación"
 
@@ -446,6 +450,14 @@ msgstr "Abrir perfil"
 #. js-lingui-explicit-id
 msgid "Письмо ждёт одобрения"
 msgstr "Una carta espera tu aprobación"
+
+#. js-lingui-explicit-id
+msgid "Подписка {plan} подключена"
+msgstr "Suscripción {plan} activada"
+
+#. js-lingui-explicit-id
+msgid "Подписка подключена"
+msgstr "Suscripción activada"
 
 #. js-lingui-explicit-id
 msgid "Подтвердить находки"
@@ -8908,6 +8920,10 @@ msgid "«Вы в поиске»"
 msgstr "Abierto a ofertas"
 
 #. js-lingui-explicit-id
+msgid "автоотклики ждут обновления согласия"
+msgstr "las candidaturas automáticas esperan que actualices el consentimiento"
+
+#. js-lingui-explicit-id
 msgid "выключены"
 msgstr "desactivadas"
 
@@ -8954,6 +8970,10 @@ msgstr "Comprobar que los datos de tu perfil en el portal están al día"
 #. js-lingui-explicit-id
 msgid "Проверять, что о вас видно в открытом доступе"
 msgstr "Comprobar qué es visible públicamente sobre ti"
+
+#. js-lingui-explicit-id
+msgid "публикации идут, автоотклики ждут обновления согласия"
+msgstr "las publicaciones siguen, las candidaturas automáticas esperan que actualices el consentimiento"
 
 #. js-lingui-explicit-id
 msgid "Разрешает искать рекрутеров и тёплые пути"
@@ -10606,6 +10626,10 @@ msgstr "Detalles"
 #. js-lingui-explicit-id
 msgid "Проверить факты"
 msgstr "Revisar los datos"
+
+#. js-lingui-explicit-id
+msgid "Профиль изменился, проверьте новое резюме"
+msgstr "Tu perfil ha cambiado, revisa el nuevo currículum"
 
 #. js-lingui-explicit-id
 msgid "Резюме не из чего собрать"
@@ -19920,6 +19944,10 @@ msgid "Что написали"
 msgstr "Qué escribieron"
 
 #. js-lingui-explicit-id
+msgid "Обновите согласие, без него автоотклики не отправляются"
+msgstr "Actualiza el consentimiento: sin él no se envían las candidaturas automáticas"
+
+#. js-lingui-explicit-id
 msgid "Ещё {count, plural, one {# событие} few {# события} many {# событий} other {# события}}"
 msgstr "{count, plural, one {# evento más} other {# eventos más}}"
 
@@ -20546,6 +20574,10 @@ msgstr "motivo no indicado"
 #. js-lingui-explicit-id
 msgid "Проверьте и отправьте"
 msgstr "Revisa y envía"
+
+#. js-lingui-explicit-id
+msgid "Проверьте новое резюме"
+msgstr "Revisa tu nuevo currículum"
 
 #. js-lingui-explicit-id
 msgid "Уточните дату интервью"
@@ -23702,6 +23734,10 @@ msgstr "hh.ru no se abre con una VPN. Desactiva la VPN para hh.ru e inténtalo d
 #. js-lingui-explicit-id
 msgid "Открыть окно входа в hh.ru"
 msgstr "Abrir la ventana de inicio de sesión de hh.ru"
+
+#. js-lingui-explicit-id
+msgid "LinkedIn не ответил. Профиль не изменился."
+msgstr "LinkedIn no ha respondido. Tu perfil no ha cambiado."
 
 #. js-lingui-explicit-id
 msgid "LinkedIn сейчас занят другим чтением. Повторите импорт через несколько минут."

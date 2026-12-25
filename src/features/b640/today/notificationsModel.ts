@@ -27,6 +27,7 @@ const KIND_ACTION: Record<NotificationEventKind, NotificationAction> = {
   post_reminder: { label: t('Открыть пост'), path: buildNodePath('a03b') },
   // Прежняя лента не знает отклик интервью (и выше тоже): «Отклики», а не чужое интервью.
   interview_debrief: { label: t('Разобрать'), path: buildNodePath('o01') },
+  subscription_activated: { label: t('Открыть подписку'), path: buildNodePath('t03') },
 };
 
 const HH_LOGIN_ACTION: NotificationAction = { label: t('Войти снова'), path: buildNodePath('n03') };
