@@ -33,6 +33,7 @@ describe('B961: время интервью в строке очереди', () 
     const [row] = queueOf(
       application({
         nearestInterview: { id: 'iv', scheduledAt: at, round: 1 } as never,
+        interviewScheduledAt: [at],
         followUp: { urgency: 'upcoming', dueAt: '2027-01-05T00:00:00.000Z' } as never,
       }),
     );
@@ -40,7 +41,9 @@ describe('B961: время интервью в строке очереди', () 
   });
 
   it('у остальных строк поля нет', () => {
-    const [row] = queueOf(application({ stage: 'responded' }));
+    const [row] = queueOf(
+      application({ stage: 'applied', materials: { coverLetter: true, resume: false } }),
+    );
     expect(row).not.toHaveProperty('interviewAt');
   });
 });
