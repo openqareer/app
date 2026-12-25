@@ -55,7 +55,9 @@ export function resumeImportFactKey(
   // B845: факты, записанные до смены слов, совпадают с новыми и не двоятся.
   const worded = statement
     .replace(/— наст\. время\)$/u, '— present)')
-    .replace(/^Роль не названа/u, 'Role not specified');
+    .replace(/^Роль не названа/u, 'Role not specified')
+    // B964: раньше импорт LinkedIn терял пробел на переносе строки; это тот же факт.
+    .replace(/(?<=\S[.!?;:])\s+(?=\p{L})/gu, '');
   return `${domain}\u0000${normalizeResumeImportValue(worded)}`;
 }
 
