@@ -15,7 +15,7 @@ interface ReplaceConfirmProps {
 function wording(from: 'file' | 'builder', places: number | null) {
   if (from === 'builder') {
     return {
-      title: t('Дополнить профиль данными из конструктора?'),
+      title: t('Дополнить профиль?'),
       action: t('Дополнить профиль'),
       text: places
         ? t(
@@ -56,7 +56,12 @@ export function ReplaceConfirm({
           <Button variant="quiet" icon="close" onClick={onCancel}>
             {t('Отмена')}
           </Button>
-          <Button variant="danger" icon="upload" onClick={onReplace}>
+          {/* Красная — только там, где данные заменяются: дополнение ничего не удаляет. */}
+          <Button
+            variant={from === 'builder' ? 'primary' : 'danger'}
+            icon="upload"
+            onClick={onReplace}
+          >
             {action}
           </Button>
         </>
