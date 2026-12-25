@@ -77,3 +77,50 @@ describe('titleMatchesRole (B248)', () => {
     expect(titleMatchesRole('Engineering Director', 'Director of Engineering')).toBe(true);
   });
 });
+
+describe('B983: роль head и выше не берёт младшую должность по словам', () => {
+  it.each([
+    ['Менеджер по закупкам', 'Вице-президент по закупкам'],
+    ['Специалист по закупкам и складскому учёту (1С)', 'Директор по закупкам'],
+    ['Менеджер по продажам', 'Вице-президент по продажам'],
+    ['Менеджер по персоналу', 'Директор по персоналу'],
+    ['Менеджер по логистике', 'Руководитель отдела по логистике'],
+    ['Ассистент по интернет-маркетингу', 'Директор по маркетингу'],
+    ['Manager of Procurement', 'Vice President of Procurement'],
+    ['Manager of Marketing Analytics', 'VP of Marketing'],
+    ['Financial Analyst, Center of Finance', 'Head of Finance'],
+  ])('не совпадает: %s / %s', (title, role) => {
+    expect(titleMatchesRole(title, role)).toBe(false);
+  });
+
+  it.each([
+    // Нет слова младшей должности — уровень неизвестен, совпадение остаётся.
+    ['AVP of Procurement', 'Vice President of Procurement'],
+    ['Head of Marketing', 'VP of Marketing'],
+    ['Director of Procurement', 'Head of Procurement'],
+    ['Начальник отдела закупок', 'Руководитель отдела закупок'],
+    // Есть и младшее, и старшее слово.
+    ['Старший менеджер по закупкам', 'Директор по закупкам'],
+    ['Ведущий специалист по закупкам', 'Директор по закупкам'],
+    ['Senior Manager of Marketing', 'VP of Marketing'],
+    ['Head of Product, Business Analyst of Finance', 'Head of Finance'],
+    // Управляющие должности.
+    ['General Manager of Marketing', 'VP of Marketing'],
+    ['Country Manager, Head of Sales', 'VP of Sales'],
+    ['Country Manager of Sales', 'Director of Sales'],
+    ['Управляющий менеджер по продажам', 'Директор по продажам'],
+  ])('совпадает: %s / %s', (title, role) => {
+    expect(titleMatchesRole(title, role)).toBe(true);
+  });
+
+  it('роли младше head сводятся как раньше', () => {
+    expect(titleMatchesRole('Менеджер по закупкам', 'Специалист по закупкам')).toBe(true);
+    expect(titleMatchesRole('Manager of Procurement', 'Procurement Manager of Goods')).toBe(true);
+    expect(titleMatchesRole('Специалист по закупкам', 'Руководитель группы по закупкам')).toBe(
+      true,
+    );
+    expect(titleMatchesRole('Менеджер по закупкам', 'Руководитель проектов по закупкам')).toBe(
+      true,
+    );
+  });
+});

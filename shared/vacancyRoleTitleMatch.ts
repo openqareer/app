@@ -67,6 +67,46 @@ function withAbbreviations(words: readonly string[]): string[] {
   return [...words, ...added];
 }
 
+/** Слова, по которым роль читается как «head и выше». «Руководитель группы/проекта» — ниже. */
+const HEAD_ROLE =
+  /(?<![\p{L}\p{N}])(?:head|director|директор[а-я]*|president|президент[а-я]*|vp|svp|evp|avp|chief|c[cedfimtop]o|cpto|chro|начальник|руководитель(?!\s+(?:групп|проект)))(?![\p{L}\p{N}])/u;
+
+/** Явная младшая должность в названии вакансии. */
+const JUNIOR_WORDS =
+  /(?<![\p{L}\p{N}])(?:менеджер|специалист|маркетолог|аналитик|координатор|ассистент|помощник|стаж[её]р|инженер|разработчик|бухгалтер|экономист|консультант|администратор|байер|manager|specialist|coordinator|analyst|assistant|intern|trainee|engineer|developer|accountant|consultant|administrator|representative|clerk|technician|buyer)(?![\p{L}\p{N}])/u;
+
+/**
+ * Старшее слово рядом с младшим оставляет совпадение: «Старший менеджер», «Senior Manager»,
+ * «Директор … / менеджер». Управляющие должности — тоже: General и Country Manager.
+ */
+const SENIOR_WORDS =
+  /(?<![\p{L}\p{N}])(?:head|director|директор[а-я]*|president|президент[а-я]*|vp|svp|evp|avp|chief|c[cedfimtop]o|cpto|chro|начальник|руководител[а-я]*|lead|leader|principal|senior|sr|managing|owner|partner|founder|главный|старший|старшая|ведущий|ведущая|управляющ[а-я]*|general manager|country manager|regional manager)(?![\p{L}\p{N}])/u;
+
+/** Горячий путь: название и роль сверяются тысячи раз, регулярные выражения — один раз на строку. */
+const MAX_CACHED_WORDINGS = 50_000;
+
+function cachedByText(test: (text: string) => boolean): (text: string) => boolean {
+  const known = new Map<string, boolean>();
+  return (text) => {
+    const cached = known.get(text);
+    if (cached !== undefined) return cached;
+    const result = test(wordsOf(text).join(' '));
+    if (known.size >= MAX_CACHED_WORDINGS) known.clear();
+    known.set(text, result);
+    return result;
+  };
+}
+
+const isHeadRole = cachedByText((words) => HEAD_ROLE.test(words));
+const isJuniorTitle = cachedByText(
+  (words) => JUNIOR_WORDS.test(words) && !SENIOR_WORDS.test(words),
+);
+
+/**
+ * B983 (прод 25.12): «Менеджер по закупкам» и «Вице-президент по закупкам» сходились по
+ * «по» + «закупкам», и вице-президенту считали вакансии и вилку менеджеров. Отсекается
+ * только явная младшая должность: «Procurement» и «AVP, Procurement» уровня не называют.
+ */
 export function titleMatchesRole(title: string, role: string): boolean {
   const titleWords = wordsOf(title);
   const roleWords = wordsOf(role);
@@ -74,5 +114,6 @@ export function titleMatchesRole(title: string, role: string): boolean {
   if (containsPhrase(titleWords, roleWords) || containsPhrase(roleWords, titleWords)) return true;
   const known = withAbbreviations(titleWords);
   const shared = withAbbreviations(roleWords).filter((word) => known.includes(word));
-  return shared.length >= 2 && shared.some((word) => !RANK_WORDS.has(word));
+  if (shared.length < 2 || shared.every((word) => RANK_WORDS.has(word))) return false;
+  return !(isHeadRole(role) && isJuniorTitle(title));
 }
