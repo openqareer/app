@@ -5,15 +5,15 @@ export const FR_FIN_ESSAI: LocalizedGuide = {
   language: 'fr',
   kind: 'blog',
   slug: 'fin-de-periode-d-essai',
-  title: 'Fin de période d’essai : délais, chômage et suite',
+  title: 'Fin de période d’essai : délais, chômage et suite',
   description:
-    'Fin de période d’essai en CDI : délais de prévenance de l’employeur et du salarié, renouvellement, droits au chômage et façon d’en parler ensuite.',
-  h1: 'Fin de période d’essai : délais, chômage et suite',
+    'Fin de période d’essai en CDI : délais de prévenance de l’employeur et du salarié, renouvellement, droits au chômage et façon d’en parler ensuite.',
+  h1: 'Fin de période d’essai : délais, chômage et suite',
   crumb: 'Période d’essai',
   eyebrow: 'Contrat',
   lead: 'L’essai peut s’arrêter sans motif, d’un côté comme de l’autre. Les délais, eux, sont écrits.',
   short: {
-    text: 'L’employeur peut rompre l’essai sans se justifier, mais il doit vous prévenir de 24 heures à un mois avant, selon votre présence. Si vous partez, 48 heures suffisent, ou 24 si vous êtes là depuis moins de huit jours. Une rupture par l’employeur peut ouvrir des droits au chômage ; la vôtre, rarement.',
+    text: 'L’employeur peut rompre l’essai sans se justifier, mais il doit vous prévenir de 24 heures à un mois avant, selon votre présence. Si vous partez, 48 heures suffisent, ou 24 si vous êtes là depuis moins de huit jours. Une rupture par l’employeur peut ouvrir des droits au chômage ; la vôtre, rarement.',
     table: {
       caption: 'Délai de prévenance en CDI',
       head: ['Présence', 'Si l’employeur rompt', 'Si vous rompez'],
@@ -57,7 +57,7 @@ export const FR_FIN_ESSAI: LocalizedGuide = {
         {
           kind: 'example',
           title: 'Demander un point à mi-parcours',
-          text: 'Je suis là depuis six semaines. Qu’est-ce qui te satisfait, et qu’est-ce qui t’empêcherait de confirmer l’essai aujourd’hui ?',
+          text: 'Je suis là depuis six semaines. Qu’est-ce qui te satisfait, et qu’est-ce qui t’empêcherait de confirmer l’essai aujourd’hui ?',
           why: 'La réponse arrive à temps pour corriger.',
         },
         {
@@ -116,7 +116,7 @@ export const FR_FIN_ESSAI: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Si l’employeur rompt, vous pouvez être indemnisé à condition d’avoir travaillé assez : en règle générale au moins six mois sur les 24 derniers mois (36 pour les seniors), tous employeurs confondus. Pour une première ouverture de droits, cinq mois suffisent si le contrat prend fin depuis le 1er avril 2026. Si vous aviez démissionné de votre emploi précédent, demandez à France Travail comment cette démission compte.',
+          text: 'Si l’employeur rompt, vous pouvez être indemnisé à condition d’avoir travaillé assez : en règle générale au moins six mois sur les 24 derniers mois (36 pour les seniors), tous employeurs confondus. Pour une première ouverture de droits, cinq mois suffisent si le contrat prend fin depuis le 1er avril 2026. Si vous aviez démissionné de votre emploi précédent, demandez à France Travail comment cette démission compte.',
           sourceIds: ['are', 'primo'],
         },
       ],
@@ -127,7 +127,7 @@ export const FR_FIN_ESSAI: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Un essai de trois semaines peut rester hors du CV. Un essai de quatre mois se mentionne. À l’oral : « Le poste demandait surtout de la prospection, et je suis meilleur sur le suivi des clients. Nous nous sommes arrêtés à la fin de l’essai. »',
+          text: 'Un essai de trois semaines peut rester hors du CV. Un essai de quatre mois se mentionne. À l’oral : « Le poste demandait surtout de la prospection, et je suis meilleur sur le suivi des clients. Nous nous sommes arrêtés à la fin de l’essai. »',
         },
         {
           kind: 'links',
@@ -138,20 +138,20 @@ export const FR_FIN_ESSAI: LocalizedGuide = {
   ],
   faq: [
     {
-      question: 'L’employeur doit-il donner une raison ?',
+      question: 'L’employeur doit-il donner une raison ?',
       answer: 'Non, mais vous pouvez la demander. La réponse vous servira.',
     },
     {
-      question: 'Les absences prolongent-elles l’essai ?',
+      question: 'Les absences prolongent-elles l’essai ?',
       answer: 'Oui en général, pour la durée de l’absence. Demandez la nouvelle date par écrit.',
     },
     {
-      question: 'Peut-on renouveler sans mon accord ?',
+      question: 'Peut-on renouveler sans mon accord ?',
       answer:
         'Non. Sans accord clair de votre part, l’essai s’arrête à sa date et le contrat continue.',
     },
     {
-      question: 'Les règles sont-elles les mêmes en CDD ?',
+      question: 'Les règles sont-elles les mêmes en CDD ?',
       answer: 'Non. L’essai y est plus court et dépend de la durée du contrat.',
     },
   ],

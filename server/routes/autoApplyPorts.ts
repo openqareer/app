@@ -23,7 +23,7 @@ import { SqliteResumeEditChoicesRepository } from '../candidate/sqliteResumeEdit
 import { resolvePoolVacancyCluster } from '../vacancies/poolVacancyCluster';
 import { resolveVacancyApplyTarget } from '../vacancies/vacancyApplyTarget';
 import { sameVacancyTitle } from '../vacancies/vacancyIdentity';
-import { autoApplyResume } from './autoApplyResume';
+import { autoApplyResume, isQueuedResumeTrue } from './autoApplyResume';
 import { hhSessionExpiry } from './b640HhSessionState';
 import type { RouteDeps } from './deps';
 import { billingFor, storedPlan } from './helpers';
@@ -119,6 +119,7 @@ export function createAutoApplyPorts(
     refund: (candidateId, unitKey) => void deps.billingRepository?.releaseQuota(candidateId, QUOTA, unitKey),
     isLetterTrue: ({ candidateId, payload }) =>
       isQueuedLetterTrue({ ...deps, letterTexts }, candidateId, payload.clusterId, payload.letterText),
+    isResumeTrue: (item, claimedAt) => isQueuedResumeTrue({ ...deps, resumeEdits }, item, claimedAt),
     hasMandate: (candidateId) => hasAutoApplyMandate(deps.capabilityConsentStore, candidateId),
     isSignedOut: (candidateId) => hhSessionExpiry(raise, hh, candidateId).expired,
     applications: (candidateId) => deps.candidateStore.listApplications(candidateId),

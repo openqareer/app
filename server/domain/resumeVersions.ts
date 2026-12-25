@@ -23,6 +23,13 @@ export interface StoredResumeVersion extends ResumeVersionContent {
   readonly updatedAt: string;
 }
 
+const BUILT_VERSION_ID = /^[\da-f]{8}-[\da-f]{4}-5[\da-f]{3}-/iu;
+
+/** Версию под отклик собрал сервис: её id считается из содержимого, поэтому это UUID версии 5 (B952). */
+export function isBuiltVersion({ id, vacancyId }: Pick<StoredResumeVersion, 'id' | 'vacancyId'>): boolean {
+  return Boolean(vacancyId) || BUILT_VERSION_ID.test(id);
+}
+
 export type ResumeVersionSummary = Omit<StoredResumeVersion, 'snapshot'>;
 
 export interface ResumeVersionCursor {

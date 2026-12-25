@@ -72,6 +72,8 @@ export interface CandidateAutomationQueuePayload {
   readonly approvalExpired?: true;
   /** B952: текст правил или одобрил кандидат; собранное заново письмо его не заменяет. */
   readonly ownLetter?: true;
+  /** B955: с письмом всё в порядке, отклик ждёт одобрения нового резюме. */
+  readonly awaitsResume?: true;
   /** B922: правило (роли), по которому вакансия попала в очередь. */
   readonly ruleKey?: string;
   /** B922: процент, с которым вакансия попала в очередь: порог правила могли поднять. */
@@ -368,12 +370,25 @@ export class SqliteCandidateAutomationRepository {
     });
   }
 
+  /** B955: факты письма или резюме исправили после одобрения — отклик одобряет кандидат, правило за него нет. */
+  returnToReview(candidateId: string, itemId: string, awaitsResume: boolean, now = new Date().toISOString()): void {
+    this.returnApprovedItemsToReview(candidateId, now, { isExpired: ({ id }) => id === itemId, awaitsResume });
+  }
+
+  /** B955: новое резюме одобрено — отклик, который ждал только его, уходит с прежним одобренным письмом. */
+  approveResume(candidateId: string, clusterId: string, letterText: string, now = new Date().toISOString()): void {
+    const current = this.getQueueItemByCluster(candidateId, clusterId);
+    if (current?.status !== 'pending_approval' || !current.payload.awaitsResume) return;
+    if (current.payload.letterText === letterText) this.approveLetter(candidateId, clusterId, letterText, now);
+  }
+
   private returnApprovedItemsToReview(
     candidateId: string,
     now: string,
-    { only, isExpired }: {
+    { only, isExpired, awaitsResume }: {
       readonly only?: CandidateAutomationQueuePayload['approvalType'];
       readonly isExpired?: (item: CandidateAutomationQueueItem) => boolean;
+      readonly awaitsResume?: boolean;
     } = {},
   ): void {
     const rows = this.database.prepare(`SELECT * FROM candidate_auto_apply_queue
@@ -397,6 +412,7 @@ export class SqliteCandidateAutomationRepository {
         ...(current.payload.fit === undefined ? {} : { fit: current.payload.fit }),
         ...(isExpired ? { approvalExpired: true as const } : {}),
         ...(isOwnLetter(current.payload) ? { ownLetter: true as const } : {}),
+        ...(awaitsResume ? { awaitsResume: true as const } : {}),
       };
       this.database.prepare(`UPDATE candidate_auto_apply_queue SET status = 'pending_approval',
         payload_cipher = ?, updated_at = ? WHERE candidate_id = ? AND id = ? AND status = 'approved'`)
@@ -579,7 +595,7 @@ export class SqliteCandidateAutomationRepository {
       }
       const status = transitionCandidateAutomationQueue(current.status, action, current.payload.letterText.trim().length > 0);
       const payload = status === 'approved'
-        ? { ...current.payload, approvalType, approvedAt: now, approvalExpired: undefined }
+        ? { ...current.payload, approvalType, approvedAt: now, approvalExpired: undefined, awaitsResume: undefined }
         : status === 'removed' || status === 'sent' || status === 'attempted' || status === 'failed'
           ? scrubQueuePayload(current.payload)
           : current.payload;
@@ -666,7 +682,7 @@ export class SqliteCandidateAutomationRepository {
   approveLetter(candidateId: string, clusterId: string, letterText: string, now = new Date().toISOString()): CandidateAutomationQueueItem | null {
     const current = this.getQueueItemByCluster(candidateId, clusterId);
     if (!current || !LETTER_OPEN_STATUSES.has(current.status) || !letterText.trim()) return null;
-    const payload = { ...current.payload, letterText, approvalType: 'candidate' as const, approvedAt: now, approvalExpired: undefined };
+    const payload = { ...current.payload, letterText, approvalType: 'candidate' as const, approvedAt: now, approvalExpired: undefined, awaitsResume: undefined };
     const result = this.database.prepare(`UPDATE candidate_auto_apply_queue SET status = 'approved',
       payload_cipher = ?, updated_at = ? WHERE candidate_id = ? AND id = ? AND status = ?`)
       .run(this.encryptQueuePayload(candidateId, current.id, payload), now, candidateId, current.id, current.status);

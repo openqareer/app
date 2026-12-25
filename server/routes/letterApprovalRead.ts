@@ -14,6 +14,8 @@ import type { RouteDeps } from './deps';
 import { authenticateCandidate } from './helpers';
 import { attachedGeneral, attachedVersion, resumeForApp } from './letterApprovalResume';
 import { letterVacancyTexts, type LetterDraftDeps } from './letterDraftRoutes';
+import type { ResumeEditDeps } from './resumeEditRoutes';
+import { isResumeOutdated } from './resumeOutdated';
 
 /** Имя файла снимка одобренного письма: `approved-letter-<approvalId>.json`. */
 export const APPROVED_LETTER_PREFIX = 'approved-letter-';
@@ -215,9 +217,16 @@ export function approvedLetterApplicationIds(deps: RouteDeps, candidateId: strin
   return [...ids];
 }
 
+/** B955: экран узнаёт, что резюме разошлось с профилем, даже когда новое собрать не удалось. */
+function withResumeState(deps: ResumeEditDeps, candidateId: string, approval: StoredLetterApproval | null) {
+  const application = approval && deps.candidateStore.getApplication(candidateId, approval.applicationId);
+  if (!approval || !application || wasSent(application)) return approval;
+  return isResumeOutdated(deps, candidateId, approval.resume) ? { ...approval, resumeOutdated: true } : approval;
+}
+
 function readApprovalHandler(pick: typeof latestLetterApproval) {
   return async (
-    deps: LetterDraftDeps,
+    deps: LetterDraftDeps & ResumeEditDeps,
     request: FastifyRequest,
     reply: FastifyReply,
   ): Promise<unknown> => {
@@ -234,7 +243,7 @@ function readApprovalHandler(pick: typeof latestLetterApproval) {
     const source = letterFactSource(candidateStore.getSnapshot(candidate.id));
     return {
       data: {
-        approval: pick(deps, candidate.id, vacancyId, source),
+        approval: withResumeState(deps, candidate.id, pick(deps, candidate.id, vacancyId, source)),
         draft: storedDraft(deps, candidate.id, vacancyId, source),
       },
       meta: { requestId: request.id },

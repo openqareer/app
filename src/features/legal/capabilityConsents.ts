@@ -10,6 +10,7 @@ import { t } from '../../../shared/i18n/t';
  * - actions_on_behalf: действия от имени кандидата (отклики и поднятие резюме)
  * - connection_referrals: показывать знакомых кандидата у вакансии и компании
  * - intro_broker: кандидат готов быть посредником в чужом знакомстве
+ * - employer_replies: отвечать на вопросы работодателя о контактах, опыте и языках (B947)
  *
  * Тексты согласий утверждены владельцем 19.10.2026;
  * actions_on_behalf-v1.1 — 25.11.2026 (B787), v1.2 — отправка без нажатия и галочка в форме
@@ -26,6 +27,7 @@ export const CANDIDATE_CAPABILITIES = [
   'actions_on_behalf',
   'connection_referrals',
   'intro_broker',
+  'employer_replies',
 ] as const;
 
 export type CandidateCapability = (typeof CANDIDATE_CAPABILITIES)[number];
@@ -49,6 +51,7 @@ export const CAPABILITY_CONSENT_CURRENT_VERSION: Record<CandidateCapability, str
   actions_on_behalf: 'actions_on_behalf-v1.3',
   connection_referrals: 'connection_referrals-v1.0',
   intro_broker: 'intro_broker-v1.0',
+  employer_replies: 'employer_replies-v1.0',
 };
 
 /** Поручения, которые называют согласие с политикой конфиденциальности работодателя. */
@@ -140,6 +143,16 @@ export const CAPABILITY_CONSENT_DOCUMENTS: Record<CandidateCapability, Capabilit
       versionId: 'intro_broker-v1.0',
       title: t('Посредник для других кандидатов'),
       items: [t('Каждую просьбу о знакомстве вы подтверждаете сами')],
+    },
+    employer_replies: {
+      capability: 'employer_replies',
+      versionId: 'employer_replies-v1.0',
+      title: t('Отвечать работодателям'),
+      items: [
+        t('Поручаю приложению самому отвечать на вопросы работодателя в чате по моему отклику, если точный ответ есть в моём профиле: контакты, годы опыта, уровень языка.'),
+        t('О деньгах, городе, переезде, гражданстве и праве на работу приложение всегда сначала спрашивает меня. Так же оно поступает со всем, чего в профиле нет, и ничего не придумывает.'),
+        t('Соглашаться на встречи, предложения и условия за меня оно не может. Все отправленные ответы я вижу в отклике.'),
+      ],
     },
   };
 
