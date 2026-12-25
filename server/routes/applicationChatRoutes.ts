@@ -201,7 +201,10 @@ function register(app: FastifyInstance, deps: ChatDeps, routes: RouteDeps): void
   });
 }
 
-export function registerApplicationChatRoutes(app: FastifyInstance, deps: RouteDeps): void {
+export function registerApplicationChatRoutes(
+  app: FastifyInstance,
+  deps: RouteDeps,
+): SqliteApplicationChatRepository {
   const options = {
     databasePath: deps.config.databasePath,
     encryptionKey: deps.config.dataEncryptionKey,
@@ -221,4 +224,5 @@ export function registerApplicationChatRoutes(app: FastifyInstance, deps: RouteD
   const bound: ChatDeps = { ...deps, chats, requests, hh, auto, forms };
   register(app, bound, deps);
   registerChatRequestRoutes(app, bound);
+  return chats;
 }

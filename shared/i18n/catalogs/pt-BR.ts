@@ -7003,7 +7003,11 @@
 "Роль подбора можно сменить раз в месяц.":["Você pode mudar seu cargo-alvo uma vez por mês."],\
 "Роль подбора можно сменить с {when}.":["Você pode mudar seu cargo-alvo a partir de ",["when"],"."],\
 "без срока":["sem prazo"],\
+"«{company}» ответила на отклик":[["company"]," respondeu à sua candidatura"],\
+"«{company}» приглашает на интервью":[["company"]," convida você para uma entrevista"],\
 "Ваш ход: {title}":["Sua vez: ",["title"]],\
+"Вопрос от «{company}»":["Uma pergunta de ",["company"]],\
+"Вопрос по отклику «{role}»":["Uma pergunta sobre a candidatura a ",["role"]],\
 "Из подборки: {title}":["Das suas recomendadas: ",["title"]],\
 "Напоминание компании":["Lembrete para a empresa"],\
 "Напомнить {name}":["Fazer follow-up com ",["name"]],\
@@ -7014,8 +7018,12 @@
 "Новая вакансия: {title}":["Nova vaga: ",["title"]],\
 "Одобрить пост «{title}»":["Aprovar o post ",["title"]],\
 "Одобрить пост {title}":["Aprovar o post ",["title"]],\
+"Ответ на отклик «{role}»":["Resposta à candidatura a ",["role"]],\
 "Отправить отклик в «{company}»":["Enviar sua candidatura para a ",["company"]],\
 "Отправить отклик на «{role}»":["Enviar sua candidatura para ",["role"]],\
+"Приглашение на интервью: {role}":["Convite para entrevista: ",["role"]],\
+"Сообщение от «{company}»":["Uma mensagem de ",["company"]],\
+"Сообщение по отклику «{role}»":["Uma mensagem sobre a candidatura a ",["role"]],\
 "{places} и ещё {rest, plural, one {# страна} few {# страны} many {# стран} other {# страны}}":[["places"]," e mais ",["rest","plural",{"one":["#"," país"],"other":["#"," países"]}]],\
 "{amounts} тыс.":[["amounts"]," mil"],\
 "Работодатель открыл текст вакансии не всем соискателям — прочитайте его на площадке.":["O empregador não abriu o texto desta vaga para todos os candidatos. Leia-o na plataforma."],\

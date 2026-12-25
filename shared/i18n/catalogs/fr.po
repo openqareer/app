@@ -28024,8 +28024,24 @@ msgid "без срока"
 msgstr "sans durée limitée"
 
 #. js-lingui-explicit-id
+msgid "«{company}» ответила на отклик"
+msgstr "{company} a répondu à votre candidature"
+
+#. js-lingui-explicit-id
+msgid "«{company}» приглашает на интервью"
+msgstr "{company} vous invite à un entretien"
+
+#. js-lingui-explicit-id
 msgid "Ваш ход: {title}"
 msgstr "À vous de jouer : {title}"
+
+#. js-lingui-explicit-id
+msgid "Вопрос от «{company}»"
+msgstr "Une question de {company}"
+
+#. js-lingui-explicit-id
+msgid "Вопрос по отклику «{role}»"
+msgstr "Une question sur la candidature au poste {role}"
 
 #. js-lingui-explicit-id
 msgid "Из подборки: {title}"
@@ -28068,12 +28084,28 @@ msgid "Одобрить пост {title}"
 msgstr "Validez le post {title}"
 
 #. js-lingui-explicit-id
+msgid "Ответ на отклик «{role}»"
+msgstr "Réponse à la candidature au poste {role}"
+
+#. js-lingui-explicit-id
 msgid "Отправить отклик в «{company}»"
 msgstr "Envoyez votre candidature chez {company}"
 
 #. js-lingui-explicit-id
 msgid "Отправить отклик на «{role}»"
 msgstr "Envoyez votre candidature pour {role}"
+
+#. js-lingui-explicit-id
+msgid "Приглашение на интервью: {role}"
+msgstr "Invitation à un entretien : {role}"
+
+#. js-lingui-explicit-id
+msgid "Сообщение от «{company}»"
+msgstr "Un message de {company}"
+
+#. js-lingui-explicit-id
+msgid "Сообщение по отклику «{role}»"
+msgstr "Un message sur la candidature au poste {role}"
 
 #. js-lingui-explicit-id
 msgid "{places} и ещё {rest, plural, one {# страна} few {# страны} many {# стран} other {# страны}}"
