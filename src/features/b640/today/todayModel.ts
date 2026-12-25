@@ -60,6 +60,10 @@ function actionFace(item: TodayQueueItem): ActionFace {
       : buildNodePath('s07');
     return { label: t('Открыть вакансию'), shortLabel: t('Открыть'), icon: 'vacancies', path };
   }
+  if (item.reply) {
+    const path = responsePath(item.applicationId);
+    return { label: t('Ответить'), shortLabel: t('Ответить'), icon: 'chat', path };
+  }
   if (item.material === 'letter_draft' && item.applicationId) {
     const path = buildNodePath('o02', { responseId: item.applicationId });
     return { label: t('Проверить письмо'), shortLabel: t('Проверить'), icon: 'file', path };
@@ -82,6 +86,8 @@ function actionFace(item: TodayQueueItem): ActionFace {
  * служебную приписку очереди («сам не опубликуется») кандидату не показываем.
  */
 function actionSub(item: TodayQueueItem): string {
+  // Компания уже в названии дела: под ним должность.
+  if (item.reply) return item.company ? item.title.trim() : '';
   return item.kind === 'linkedin_post'
     ? t('LinkedIn · черновик готов')
     : queueDesktopSubtitle(item);
@@ -165,9 +171,11 @@ export interface ApplicationsSummary {
 function interviewMoment(at: string, timeZone: string): string | null {
   const date = new Date(at);
   if (Number.isNaN(date.getTime())) return null;
-  const day = new Intl.DateTimeFormat(interfaceLocale(), { day: 'numeric', month: 'long', timeZone }).format(
-    date,
-  );
+  const day = new Intl.DateTimeFormat(interfaceLocale(), {
+    day: 'numeric',
+    month: 'long',
+    timeZone,
+  }).format(date);
   const time = clockTime(date, timeZone);
   return `${day}, ${time}`;
 }
@@ -203,7 +211,9 @@ export function vacancyRow(item: MatchedVacancyItem): VacancyRow {
   return {
     id: cluster.id,
     title: cluster.canonicalTitle,
-    sub: [cluster.canonicalCompany, placeLabel(cluster.canonicalLocation ?? '')].filter(Boolean).join(' · '),
+    sub: [cluster.canonicalCompany, placeLabel(cluster.canonicalLocation ?? '')]
+      .filter(Boolean)
+      .join(' · '),
     salary: formatStatedCompensation(cluster.salary),
     fit: typeof percent === 'number' ? Math.round(percent) : null,
     path: buildNodePath('v04', { vacancyId: cluster.id }),

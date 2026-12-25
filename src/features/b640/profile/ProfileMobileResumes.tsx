@@ -12,7 +12,7 @@ import { hhOffered } from './hhOffer';
 import { importedDay } from './importedDay';
 import { Cell, MobileGroup, MoreCell } from './MobileCells';
 import { loadVersions, type ProfileTerms } from './profileAsideApi';
-import { versionDate } from './profileAsideModel';
+import { versionDate, versionPath } from './profileAsideModel';
 import { foldList, MOBILE_SHOWN } from './profileMobileModel';
 import { headLine } from './profileModel';
 import { ProfileLists } from './ProfileLists';
@@ -68,7 +68,7 @@ function VacancyResumes() {
         {shown.map((item) => (
           <Cell
             key={item.id}
-            to={buildNodePath('o01')}
+            to={versionPath(item)}
             title={item.title}
             sub={versionDate(item.updatedAt)}
           />

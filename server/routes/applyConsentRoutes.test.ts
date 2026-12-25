@@ -233,6 +233,10 @@ describe('B787: журнал согласий по отклику', () => {
       {
         checkboxText: entry().checkboxText,
         checkboxLabel: 'Даю согласие',
+        // На экране этих строк нет, в выгрузке кандидат получает их целиком.
+        policySha256: entry().policySha256,
+        command: entry().command,
+        mandateVersion: expect.stringMatching(/^actions_on_behalf-v/u),
         results: [{ result: 'sent' }],
       },
     ]);

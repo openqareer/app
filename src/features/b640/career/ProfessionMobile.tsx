@@ -87,10 +87,15 @@ function MissingCells(props: {
   );
 }
 
-function Hero(props: { readonly path: Ready; readonly bridge: ReturnType<typeof bridgeRole> }) {
-  const { path, bridge } = props;
+function Hero(props: {
+  readonly path: Ready;
+  readonly bridge: ReturnType<typeof bridgeRole>;
+  readonly money: ProfessionData['money'];
+}) {
+  const { path, bridge, money } = props;
   const owned = path.requirements.filter((item) => item.inProfile).length;
-  const wage = path.wage?.state === 'ready' ? formatFork(path.wage.min, path.wage.max) : null;
+  const wage =
+    path.wage?.state === 'ready' ? formatFork(path.wage.min, path.wage.max, money) : null;
   return (
     <section className="card cr-card cr-m-hero" aria-labelledby="pm-title">
       <p className="cr-kicker">{t('Новая роль')}</p>
@@ -134,7 +139,7 @@ export function ProfessionMobile({
   const bridge = data.roles ? bridgeRole(data.roles.rows, path.target, path.requirements) : null;
   return (
     <div className="cr-mob cr-m-view">
-      <Hero path={path} bridge={bridge} />
+      <Hero path={path} bridge={bridge} money={data.money} />
       <MissingCells
         missing={path.requirements.filter((item) => !item.inProfile)}
         target={path.target}

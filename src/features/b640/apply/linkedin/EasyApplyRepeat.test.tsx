@@ -21,7 +21,7 @@ const GENERAL = { kind: 'master', versionId: null, documentId: 'd', snapshotAt: 
 
 interface ScreenProps {
   readonly approved?: typeof GENERAL | null;
-  readonly gate?: 'open' | 'checking' | 'changed';
+  readonly gate?: 'open' | 'checking' | 'changed' | 'failed';
 }
 
 function Screen({ approved = null, gate = 'open' }: ScreenProps) {
@@ -30,7 +30,7 @@ function Screen({ approved = null, gate = 'open' }: ScreenProps) {
     payload: () => ({ fields: [], answers: [] }),
     primary: true,
     onSent: () => undefined,
-    resume: { vacancyId: 'v1', approved, gate },
+    resume: { vacancyId: 'v1', approved, gate, onRetry: () => undefined },
   });
   return (
     <div>
@@ -116,7 +116,7 @@ it('одобренное резюме не прочиталось: форма Li
   expect(text()).toContain('Не удалось собрать резюме');
 });
 
-it.each(['changed', 'checking'] as const)(
+it.each(['changed', 'checking', 'failed'] as const)(
   'резюме %s: «Ответить в LinkedIn» не нажать',
   async (gate) => {
     view!.unmount();
@@ -124,5 +124,6 @@ it.each(['changed', 'checking'] as const)(
     await press('Ответить в LinkedIn');
     expect(desktop.runEasyApplyInSession).not.toHaveBeenCalled();
     expect(text().includes('Сначала одобрите резюме')).toBe(gate === 'changed');
+  expect(text().includes('Резюме не собралось.')).toBe(gate === 'failed');
   },
 );

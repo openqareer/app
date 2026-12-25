@@ -157,13 +157,17 @@ function confirmedGone(walk: UnseenLinkWalk, sourceId: string, id: string, nowMs
 export function linkCheckSourceIds(
   sources: Iterable<{ readonly id: string; readonly enabled: boolean }>,
 ): string[] {
-  return [...sources]
-    .filter(
-      (s) =>
-        PLATFORM_SOURCES.has(s.id) ||
-        (s.enabled && (confirmsLiveness(s.id) || s.id === MYCAREERSFUTURE_SOURCE_ID)),
-    )
-    .map((s) => s.id);
+  return (
+    [...sources]
+      .filter(
+        (s) =>
+          PLATFORM_SOURCES.has(s.id) ||
+          (s.enabled && (confirmsLiveness(s.id) || s.id === MYCAREERSFUTURE_SOURCE_ID)),
+      )
+      // B911: сайты компаний обходит `sitePageCheck.ts`, включая источники вне реестра.
+      .filter((s) => !s.id.startsWith('src-company-site-'))
+      .map((s) => s.id)
+  );
 }
 
 const EMPTY: UnseenLinkResult = { checked: 0, gone: 0, open: 0, unknown: 0, goneLinks: [] };

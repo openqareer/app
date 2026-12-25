@@ -1,6 +1,7 @@
 import { isRussianInterface } from '../../../shared/i18n/dates';
 import { interfaceLocale, t } from '../../../shared/i18n/t';
 import { searchPlaceLabel } from '../i18n/searchPlaceLabel';
+import { withCurrencyUnit } from '../i18n/currencyUnit';
 import type { SearchConditionsDraft, StopCompany } from './careerScreenTypes';
 import type {
   CandidateDecisionProfile,
@@ -38,6 +39,8 @@ export function decisionProfileToSearchConditions(
     },
     salaryFrom: {
       amountRubles: profile?.salaryFloor ?? null,
+      // Сумма без валюты — рубли; без суммы валюта остаётся как в профиле (для отмены).
+      currency: profile?.salaryCurrency ?? (profile?.salaryFloor ? 'RUB' : undefined),
       showWithoutSalary: profile?.showWithoutSalary ?? true,
     },
     format: {
@@ -76,7 +79,7 @@ export function searchConditionsToDecisionProfile(
       ? { salaryFloor: conditions.salaryFrom.amountRubles }
       : {}),
     showWithoutSalary: conditions.salaryFrom.showWithoutSalary,
-    salaryCurrency: existing?.salaryCurrency ?? 'RUB',
+    salaryCurrency: conditions.salaryFrom.currency ?? existing?.salaryCurrency ?? 'RUB',
     cushionMonths: existing?.cushionMonths,
     hasFamily: existing?.hasFamily ?? false,
   };
@@ -119,12 +122,11 @@ export function formatGeographyShort(selected: readonly string[]): string | null
   return [...new Set(short)].join(', ');
 }
 
-export function formatSalaryFloor(amount: number | null): string | null {
-  return amount === null
-    ? null
-    : t('{amounts} ₽', {
-        amounts: amount.toLocaleString(interfaceLocale()).replace(/\u00A0/g, ' '),
-      });
+export function formatSalaryFloor(amount: number | null, currency = 'RUB'): string | null {
+  if (amount === null) return null;
+  const amounts = amount.toLocaleString(interfaceLocale()).replace(/\u00A0/g, ' ');
+  if (currency === 'RUB' || currency === 'RUR') return t('{amounts} ₽', { amounts });
+  return withCurrencyUnit(amounts, currency);
 }
 
 export function formatCompaniesCount(count: number): string {

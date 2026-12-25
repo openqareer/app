@@ -37,9 +37,14 @@ interface ResumeVersionMutationProps {
   readonly refreshAssessment: (versionId: string) => Promise<void>;
 }
 
-export function versionStatus(status: StoredResumeVersion['status']): string {
-  if (status === 'draft') return 'Черновик';
-  if (status === 'approved') return 'Одобрено';
+/** Свой черновик кандидат подтверждает здесь, а собранный под отклик — вместе с откликом (B952). */
+export function awaitsConfirmation(version: Pick<StoredResumeVersion, 'status' | 'vacancyId'>): boolean {
+  return version.status === 'draft' && !version.vacancyId;
+}
+
+function versionStatus(version: StoredResumeVersion): string {
+  if (awaitsConfirmation(version)) return 'Черновик';
+  if (version.status !== 'sent') return 'Собрано';
   return 'Статус отправки не подтверждён';
 }
 
@@ -59,6 +64,7 @@ export function versionSummary(version: StoredResumeVersion): ResumeVersionSumma
     sourceMasterRevision: version.sourceMasterRevision,
     createdAt: version.createdAt,
     updatedAt: version.updatedAt,
+    vacancyId: version.vacancyId,
   };
 }
 
@@ -162,7 +168,7 @@ function ActiveVersionHeader({
       <div>
         <h3>Версия под вакансию «{version.title}»</h3>
         <p className="career-profile-screen-quality-note">
-          {versionStatus(version.status)} · редакция {version.revision}
+          {versionStatus(version)} · редакция {version.revision}
         </p>
       </div>
       <button
@@ -239,7 +245,7 @@ export function ActiveVersionPanel(props: ActiveVersionPanelProps) {
         saveTargetError={props.error}
         readOnlyTarget={!canEdit}
       />
-      {version.status === 'draft' ? (
+      {awaitsConfirmation(version) ? (
         <ResumeVersionApprovalAction
           busy={props.approving}
           disabled={props.saving || props.approving}

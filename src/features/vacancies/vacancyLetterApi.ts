@@ -109,6 +109,8 @@ export interface ApprovedVacancyLetterInput {
   readonly variantId?: string;
   /** Профиль, по которому готовили черновик: сервер сверяет его с текущим. */
   readonly profileHash?: string;
+  /** Версия резюме, которую кандидат видел, когда одобрял: приложится ровно она. */
+  readonly shownResumeVersionId?: string;
 }
 
 export interface LetterGeneralResume {
@@ -184,6 +186,8 @@ export interface StoredLetterApproval extends ApprovedVacancyLetterResult, Lette
   /** Язык и тон одобренного письма (B645); `null` — в старом снимке их нет. */
   readonly language?: LetterLanguage | null;
   readonly tone?: LetterTone | null;
+  /** В приложенном резюме есть строка, которую кандидат убрал из профиля или исправил. */
+  readonly resumeOutdated?: true;
 }
 
 export interface StoredLetter {

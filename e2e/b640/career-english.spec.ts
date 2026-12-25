@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '../fixtures/test';
 import { openCareer, type CareerOptions } from './careerFixture';
 import { CHANGING, GROWTH_NO_GOAL, WORKING } from './careerStates';
-import { cabinetLanguage, expectEnglish, speakEnglish } from './englishCabinet';
+import { cabinetLanguage, expectEnglish, speakEnglish, uiLabel } from './englishCabinet';
 import { PARITY_STATES } from './parity/states';
 import { openSkillCheck } from './skillCheckFixture';
 
@@ -140,14 +140,14 @@ test.describe('B845: «Карьера» на английском', () => {
       await page.getByRole('textbox').first().fill('I would look into the causes with the team.');
       await page
         .getByRole('button', {
-          name: RUSSIAN
-            ? 'Проверить ответ'
-            : { en: 'Check my answer', de: 'Antwort prüfen' }[cabinetLanguage()],
+          name: RUSSIAN ? 'Проверить ответ' : uiLabel('Проверить ответ'),
         })
         .click();
       await expect(
         page.getByRole('heading', {
-          name: RUSSIAN ? /засчитан|раскрыт/u : /accepted|covered|gewertet|abgedeckt/u,
+          name: RUSSIAN
+            ? /засчитан|раскрыт/u
+            : /accepted|covered|gewertet|abgedeckt|acept|cubiert|accept|couvert|aceit|abordad/iu,
         }),
       ).toBeVisible();
       await shoot(page, name, testInfo.project.name);

@@ -1,3 +1,4 @@
+import { headlineWithoutResidence, withoutResidence } from './letterResidence';
 import type { ResumeDraft, ResumeExperienceInput } from './resumeDraft';
 import { isStructuredRecordStatement } from './letterResults';
 import { filterUsablePitchFacts, type VacancyPitchInputFact } from './vacancyPitchService';
@@ -390,4 +391,31 @@ export function letterProfileText({
   ]
     .map(withoutContacts)
     .map(realEmployerNames(draft, usableById)));
+}
+
+/**
+ * B946: профиль для запроса к модели — письмо и сообщение рекрутёру или знакомому. Города проживания,
+ * готовности к переезду и формата работы в нём нет: чего модель не видит, того не перескажет и не переведёт.
+ * Отпечаток профиля (`letterFactSource`) считается по полному тексту, иначе устарели бы все письма.
+ */
+export function letterPromptProfile({ draft, facts, ...input }: LetterProfileInput): string {
+  const { headline, about, contact } = draft.candidate;
+  const placed = new Set(draft.experience.flatMap((place) => place.bulletMemoryIds));
+  return letterProfileText({
+    ...input,
+    draft: {
+      ...draft,
+      candidate: {
+        ...draft.candidate,
+        ...(headline ? { headline: headlineWithoutResidence(headline) } : {}),
+        ...(about ? { about: withoutResidence(about) } : {}),
+        ...(contact ? { contact: { ...contact, location: undefined } } : {}),
+      },
+    },
+    // Пункты мест работы — опыт, они идут как есть.
+    facts: facts.flatMap((fact) => {
+      const statement = placed.has(fact.id) ? fact.statement : withoutResidence(fact.statement);
+      return statement.trim() ? [{ ...fact, statement }] : [];
+    }),
+  });
 }

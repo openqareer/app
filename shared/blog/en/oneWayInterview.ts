@@ -11,7 +11,7 @@ export const EN_ONE_WAY_INTERVIEW: LocalizedGuide = {
   h1: 'One-way video interview: how it works and how to prepare',
   crumb: 'One-way video interview',
   eyebrow: 'Interviews',
-  lead: 'You talk to a webcam, a timer counts down, and nobody nods. It feels strange to everyone the first time, and it gets easier after three practice runs.',
+  lead: 'In a one-way interview you talk to a webcam, a timer counts down, and nobody nods. It feels strange to everyone the first time, and it gets easier after three practice runs.',
   short: {
     text: 'In a one-way interview you record answers to set questions and a recruiter watches them later. HireVue and Spark Hire are two common platforms. The employer decides how long you have and whether you may record again, so read the instructions before you press start. Prepare four short stories from your work, practice each out loud in under two minutes, look at the camera, and finish a day before the deadline in case something breaks.',
     table: {
@@ -27,11 +27,11 @@ export const EN_ONE_WAY_INTERVIEW: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Practice answering out loud',
     href: '/signup',
-    note: 'AI mock interviews are on paid plans. They use your own experience and the STAR method. They do not predict whether you will be hired.',
+    note: 'AI mock interviews are on paid plans. They use your own experience and the STAR method.',
     signedIn: true,
   },
   sections: [
@@ -108,7 +108,7 @@ export const EN_ONE_WAY_INTERVIEW: LocalizedGuide = {
       action: {
         label: 'Turn your experience into interview stories',
         href: '/signup',
-        note: 'The coach asks about your past work and helps you find the examples worth telling. The free plan includes three conversations.',
+        note: 'The AI coach asks about your past work and helps you find the examples worth telling. The free plan includes three conversations a month.',
         signedIn: true,
       },
     },

@@ -1,5 +1,6 @@
 import { hhVacancyIdFromUrl } from '../../shared/hhCandidateSession';
 import { preferredApplySource } from '../../shared/hhVacancySource';
+import type { ApplicationView } from '../domain/applicationDerivedFields';
 import type { VacancyCluster } from '../domain/unifiedVacancy';
 import type { RouteDeps } from '../routes/deps';
 import { applyRedirects } from './applyRedirect';
@@ -25,10 +26,10 @@ export function appliesOnHh(
   candidateId: string,
   vacancyId: string,
   cluster: VacancyCluster,
+  /** Список откликов читается целиком: кто сверяет много вакансий, читает его один раз. */
+  applications: readonly ApplicationView[] = deps.candidateStore.listApplications(candidateId),
 ): boolean {
-  const application = deps.candidateStore
-    .listApplications(candidateId)
-    .find((item) => item.clusterId === vacancyId);
+  const application = applications.find((item) => item.clusterId === vacancyId);
   const vacancy = application?.vacancy;
   const open = !application || application.stage === 'saved';
   return hhVacancyIdFromUrl(open ? openRouteUrl(deps, cluster) : vacancy?.url) !== null;

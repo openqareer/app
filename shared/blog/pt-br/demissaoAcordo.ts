@@ -11,7 +11,7 @@ export const PT_BR_DEMISSAO_ACORDO: LocalizedGuide = {
   h1: 'Demissão por acordo: o que muda em relação ao pedido',
   crumb: 'Demissão por acordo',
   eyebrow: 'Saída do emprego',
-  lead: 'Existe um meio-termo legal entre pedir demissão e ser dispensado. Ele só funciona quando os dois lados querem encerrar.',
+  lead: 'A demissão por acordo é o meio-termo legal entre pedir demissão e ser dispensado. Ela só funciona quando os dois lados querem encerrar.',
   short: {
     text: 'No acordo, você recebe metade do aviso indenizado e multa de 20% sobre o FGTS, e pode sacar até 80% do saldo. As outras verbas vêm inteiras. Não há seguro-desemprego. Compensa para quem já ia sair e tem saldo no fundo. Para quem seria dispensado de qualquer forma, é perda.',
     table: {
@@ -26,7 +26,7 @@ export const PT_BR_DEMISSAO_ACORDO: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Planejar a saída com vagas em vista',
     href: '/signup',
@@ -82,7 +82,7 @@ export const PT_BR_DEMISSAO_ACORDO: LocalizedGuide = {
         {
           kind: 'example',
           title: 'Uma forma de abrir a conversa',
-          text: 'Fernanda, recebi a chance de voltar para Natal em março e quero sair sem deixar o fechamento na mão. A empresa aceitaria encerrar por acordo, pelo artigo 484-A? Eu fico até o dia 28 e treino quem assumir.',
+          text: 'Fernanda, surgiu a chance de voltar para Natal em março e quero sair sem deixar o fechamento na mão. A empresa aceitaria encerrar por acordo, pelo artigo 484-A? Eu fico até o dia 28 e treino quem assumir.',
           why: 'Mostra o que a empresa ganha e cita a regra que o RH vai procurar.',
         },
         { kind: 'paragraph', text: 'Ela pode dizer não. Ninguém é obrigado a aceitar, nem você.' },

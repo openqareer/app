@@ -19,12 +19,18 @@ function fingerprint(ids: readonly string[]): string {
   return hash.toString(36);
 }
 
-export function silentSummary(items: readonly ApplicationView[]): SilentSummary | null {
+export function silentSummary(
+  items: readonly ApplicationView[],
+  queue: readonly TodayQueueItem[] = [],
+): SilentSummary | null {
+  // Компании, которая уже ответила, напоминать незачем (B942).
+  const replied = new Set(queue.filter((item) => item.reply).map((item) => item.applicationId));
   const silent = items.filter((item) => isSilentResponse(item));
   const remind = items.filter(
     (item) =>
       (item.stage === 'applied' || item.stage === 'responded') &&
       !item.nearestInterview &&
+      !replied.has(item.id) &&
       (item.followUp?.urgency === 'due' || item.followUp?.urgency === 'overdue'),
   );
   if (silent.length === 0 && remind.length === 0) return null;
@@ -41,7 +47,10 @@ export function isCompanyReminder(item: TodayQueueItem): boolean {
 export function queueCardKey(item: TodayQueueItem, items: readonly ApplicationView[]): string {
   const id = item.applicationId ?? item.clusterId ?? item.draftId ?? item.title;
   const stageAt = items.find((entry) => entry.id === item.applicationId)?.stageChangedAt;
-  return [item.kind, id, item.material, item.dueAt, stageAt].map((part) => part ?? '').join(':');
+  const parts = [item.kind, id, item.material, item.dueAt, stageAt];
+  // Ключ прежних карточек не меняется: скрытые крестиком остаются скрытыми.
+  if (item.reply) parts.push(item.repliedAt);
+  return parts.map((part) => part ?? '').join(':');
 }
 
 export function applicationCardKey(

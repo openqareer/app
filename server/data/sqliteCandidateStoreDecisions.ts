@@ -1,5 +1,6 @@
 import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
 import { candidateEditsOf } from '../domain/candidateProfileEdits';
+import { supplementFromBuilder } from '../domain/builderSupplement';
 import { keepCandidateEdits } from '../domain/keepCandidateEdits';
 import { applyHumanDecisions, textDigest, type ImportPlanPart, type KnownFact } from '../domain/resumeDecidedFacts';
 import { isImportedMemoryId } from '../domain/resumeImport';
@@ -34,9 +35,20 @@ interface HumanDecisions {
 /** Живые факты и то, что человек отклонил или переписал. */
 function decisionsOf(dependencies: DecisionDependencies, candidateId: string): HumanDecisions {
   const facts = new Map<string, KnownFact>();
+  const importedFrom = new Map(
+    dependencies.conversations.importSources
+      .list(candidateId)
+      .map((source) => [source.messageId, source.platform] as const),
+  );
   for (const memory of dependencies.conversations.snapshotParts(candidateId).memory) {
     if (memory.kind === 'fact') {
-      facts.set(memory.id, { domain: memory.domain, statement: memory.statement, status: memory.status });
+      const platform = memory.sourceMessageIds.map((id) => importedFrom.get(id)).find(Boolean);
+      facts.set(memory.id, {
+        domain: memory.domain,
+        statement: memory.statement,
+        status: memory.status,
+        ...(platform ? { platform } : {}),
+      });
     }
   }
   const rejectedDigests = new Set<string>();
@@ -85,7 +97,7 @@ export function withHumanDecisions(
   const decided = applyHumanDecisions(
     { entries: input.evidence.entries, draft: input.draft },
     {
-      previous: fromPlatform ? undefined : previous,
+      previous: fromPlatform || input.writtenByCandidate ? undefined : previous,
       facts,
       rejectedDigests,
       ...(standing ? { standingIds: standingFactIds(input.draft, standing) } : {}),
@@ -96,18 +108,21 @@ export function withHumanDecisions(
   const kept = keptEdits(
     standing ? { ...decided, draft: withStandingAbout(input.draft, decided.draft, standing) } : decided,
   );
-  return { ...input, evidence: { ...input.evidence, entries: kept.entries }, draft: kept.draft };
+  const keepsEarlierFacts = Boolean(previous && input.writtenByCandidate);
+  return { ...input, evidence: { ...input.evidence, entries: kept.entries, keepsEarlierFacts }, draft: kept.draft };
 
   function keptEdits(plan: ImportPlanPart): ImportPlanPart {
-    if (!previous || input.writtenByCandidate) return plan;
+    if (!previous) return plan;
+    if (input.writtenByCandidate) return supplementFromBuilder(plan, { previous, facts, earlierDigests: earlier });
     return keepCandidateEdits(plan, {
       previous,
       edits,
       facts,
+      platform: input.sourceReceipt?.platform,
       statements: history.statements,
       earlierDigests: earlier,
-      // Новый файл и замена источника убирают прежние места (B811), но не вписанные кандидатом.
-      keepAbsent: fromPlatform && !replacing ? 'edited' : 'created',
+      deletedFactIds,
+      profileLeads: fromPlatform && !replacing,
     });
   }
 }

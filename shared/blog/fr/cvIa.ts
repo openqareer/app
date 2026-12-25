@@ -5,15 +5,15 @@ export const FR_CV_IA: LocalizedGuide = {
   language: 'fr',
   kind: 'blog',
   slug: 'cv-avec-ia',
-  title: 'CV et IA : ce qu’on peut confier, ce qu’il faut vérifier',
+  title: 'CV et IA : ce qu’on peut confier, ce qu’il faut vérifier',
   description:
-    'Faire son CV avec l’IA sans se tromper : consignes à copier, données à ne pas coller, erreurs fréquentes et contrôle en dix minutes avant d’envoyer.',
-  h1: 'CV et IA : ce qu’on peut lui confier, ce qu’il faut vérifier',
+    'Faire son CV avec l’IA sans se tromper : consignes à copier, données à ne pas coller, erreurs fréquentes et contrôle en dix minutes avant d’envoyer.',
+  h1: 'CV et IA : ce qu’on peut lui confier, ce qu’il faut vérifier',
   crumb: 'CV et IA',
   eyebrow: 'CV',
   lead: 'Un outil d’IA reformule vite et invente avec le même aplomb. Le CV reste signé de votre nom, et c’est vous qu’on interrogera sur chaque ligne.',
   short: {
-    text: 'Confiez à l’IA la reformulation, le tri et la relecture. Gardez pour vous les faits, les chiffres et le choix de ce qui compte. Retirez adresse, téléphone, date de naissance et noms de clients avant de coller un texte. Relisez ligne par ligne : si vous ne pouvez pas raconter une phrase, supprimez-la.',
+    text: 'Confiez à l’IA la reformulation, le tri et la relecture. Gardez pour vous les faits, les chiffres et le choix de ce qui compte. Retirez adresse, téléphone, date de naissance et noms de clients avant de coller un texte. Relisez ligne par ligne : si vous ne pouvez pas raconter une phrase, supprimez-la.',
     table: {
       caption: 'Qui fait quoi',
       head: ['Tâche', 'IA ou vous'],
@@ -27,7 +27,7 @@ export const FR_CV_IA: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Adapter son CV en gardant ses faits',
     href: '/signup',
@@ -38,7 +38,7 @@ export const FR_CV_IA: LocalizedGuide = {
     {
       id: 'consignes',
       title: 'Trois consignes à copier',
-      symptom: 'Vous avez écrit « fais-moi un beau CV ».',
+      symptom: 'Vous avez écrit « fais-moi un beau CV ».',
       blocks: [
         {
           kind: 'example',
@@ -55,7 +55,7 @@ export const FR_CV_IA: LocalizedGuide = {
         {
           kind: 'example',
           title: 'Pour comparer à une annonce',
-          text: 'Fais deux listes : ce que l’annonce demande et que mon CV montre, ce qu’elle demande et que mon CV ne montre pas. Ne propose pas de texte.',
+          text: 'Fais deux listes : ce que l’annonce demande et que mon CV montre, ce qu’elle demande et que mon CV ne montre pas. Ne propose pas de texte.',
           why: 'Vous décidez ensuite si le manque est un oubli ou une vraie lacune.',
         },
       ],
@@ -77,11 +77,11 @@ export const FR_CV_IA: LocalizedGuide = {
     {
       id: 'erreurs',
       title: 'Les erreurs typiques',
-      symptom: 'Le CV annonce « 15 ans d’expérience ». Vous en avez neuf.',
+      symptom: 'Le CV annonce « 15 ans d’expérience ». Vous en avez neuf.',
       blocks: [
         {
           kind: 'paragraph',
-          text: 'La CNIL le rappelle : ces outils produisent le résultat le plus probable, qui peut être faux tout en paraissant plausible.',
+          text: 'La CNIL le rappelle : ces outils produisent le résultat le plus probable, qui peut être faux tout en paraissant plausible.',
           sourceIds: ['cnil'],
         },
         {
@@ -91,7 +91,7 @@ export const FR_CV_IA: LocalizedGuide = {
             'Un diplôme traduit ou renommé.',
             'Un logiciel ajouté parce qu’il va souvent avec le métier.',
             'Un résultat en pourcentage sorti de nulle part.',
-            '« Piloté » à la place de « participé ».',
+            '« Piloté » à la place de « participé ».',
           ],
         },
         {
@@ -116,7 +116,7 @@ export const FR_CV_IA: LocalizedGuide = {
           title: 'Avant l’envoi',
           items: [
             'Chaque date correspond à un document que vous possédez.',
-            'Chaque nombre a une source dans votre tête ou dans un dossier.',
+            'Vous pouvez justifier chaque chiffre, de mémoire ou avec un document.',
             'Aucun mot que vous ne diriez pas à voix haute.',
             'Le texte se copie bien depuis le PDF.',
             'Le CV et LinkedIn racontent la même chose.',
@@ -131,21 +131,21 @@ export const FR_CV_IA: LocalizedGuide = {
   ],
   faq: [
     {
-      question: 'Le recruteur verra-t-il que j’ai utilisé l’IA ?',
+      question: 'Le recruteur verra-t-il que j’ai utilisé l’IA ?',
       answer: 'Il verra surtout un texte vague. Des faits précis règlent le problème.',
     },
     {
-      question: 'Faut-il le signaler ?',
+      question: 'Faut-il le signaler ?',
       answer:
         'Rien ne l’impose pour une aide à la rédaction. Si une annonce demande un travail sans IA, respectez-le.',
     },
     {
-      question: 'Un générateur gratuit suffit-il ?',
+      question: 'Un générateur gratuit suffit-il ?',
       answer:
         'Pour la mise en page, souvent. Vérifiez que l’export est gratuit et que le texte reste sélectionnable.',
     },
     {
-      question: 'Peut-on utiliser une photo créée par IA ?',
+      question: 'Peut-on utiliser une photo créée par IA ?',
       answer:
         'Mieux vaut l’éviter. Si le visage ne ressemble pas au vôtre le jour de l’entretien, la confiance baisse.',
     },

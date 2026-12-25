@@ -435,6 +435,16 @@ describe('какой отклик уходит следующим', () => {
     expect((await claimDue(harness)).task).toBeNull();
   });
 
+  it('B952: факт письма исправили — по правилу отклик не уходит и ждёт одобрения, следующий идёт', async () => {
+    const harness = setup({ isLetterTrue: (item) => item.payload.clusterId !== '1' }, 'automatic');
+    const rule = { ruleKey: autoApplyRuleKey(ROLES), fit: 75 };
+    const outdated = queue(harness, { clusterId: '1', ...rule }, { automatic: true });
+    queue(harness, { clusterId: '2', ...rule }, { automatic: true });
+
+    expect((await claimDue(harness)).task?.vacancyId).toBe('2');
+    expect(harness.repository.getQueueItem('alice', outdated.id)?.status).toBe('pending_approval');
+  });
+
   it('закрытая вакансия и уже отправленный отклик выходят из очереди без остановки', async () => {
     const harness = setup({
       isOpenVacancy: (item) => item.payload.clusterId !== '1',

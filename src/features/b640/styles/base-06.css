@@ -279,6 +279,7 @@
   }
   .b640 .od.od-one > * { max-inline-size: 44rem; }
   .b640 .od-was { display: grid; gap: var(--career-space-2); }
+  .b640 .od-sent-letter { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
   .b640 .od-was h4 { margin: 0; color: var(--career-text-dim); font-size: var(--career-text-xs); font-weight: 600; }
   .b640 .hire-ref { padding-block: 0; }
   .b640 .hire-ref-s { display: flex; align-items: center; justify-content: space-between; gap: var(--career-space-3); min-block-size: var(--career-target-min); cursor: pointer; list-style: none; color: var(--career-text); font-size: var(--career-text-sm); font-weight: 600; }

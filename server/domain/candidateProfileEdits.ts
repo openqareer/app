@@ -1,7 +1,7 @@
 import type { ProfileValueChange } from './profileChangeDiff';
 import { isInternalField } from './profileChangeDiff';
 import type { ResumeExperienceInput } from './resumeDraft';
-import { matchKey, sameName, yearOf } from './resumeGroundingText';
+import { matchKey, nameKey, sameName, yearOf } from './resumeGroundingText';
 
 /** Одна запись «Истории изменений»; порядок — от старых к новым, отменённых нет. */
 export interface ProfileEdit extends Omit<ProfileValueChange, 'label'> {
@@ -43,7 +43,7 @@ const NOTHING: ItemEdits = {
   versions: [],
 };
 
-function parsedItem(value: string): ProfileItem | undefined {
+export function parsedItem(value: string): ProfileItem | undefined {
   if (!value.startsWith('{')) return undefined;
   try {
     return JSON.parse(value) as ProfileItem;
@@ -119,6 +119,15 @@ function afterChange(
   };
 }
 
+/** Кандидат вписал убранное заново: прежнее удаление больше ничего не держит. */
+function addedAgain(edit: ProfileEdit, section: ReadonlyMap<string, ItemEdits>): [string, ItemEdits][] {
+  const now = edit.byCandidate && !edit.previous.trim() ? parsedItem(edit.applied) : undefined;
+  if (!now) return [];
+  return [...section].filter(
+    ([, state]) => state.removedByCandidate && state.versions.some((version) => sameItem(edit.section, now, version)),
+  );
+}
+
 export function candidateEditsOf(edits: readonly ProfileEdit[]): CandidateEdits {
   const texts = new Set<string>();
   const items = new Map<string, Map<string, ItemEdits>>();
@@ -130,6 +139,7 @@ export function candidateEditsOf(edits: readonly ProfileEdit[]): CandidateEdits 
     }
     const section = items.get(edit.section) ?? new Map<string, ItemEdits>();
     section.set(edit.itemId, afterEdit(section.get(edit.itemId) ?? NOTHING, edit, order));
+    for (const [id, state] of addedAgain(edit, section)) section.set(id, { ...state, removedByCandidate: false });
     items.set(edit.section, section);
   }
   return { texts, items };
@@ -140,14 +150,20 @@ const sameText = (left: unknown, right: unknown) =>
   matchKey(textOf(left)).trim() !== '' && matchKey(textOf(left)) === matchKey(textOf(right));
 
 function samePlace(a: ResumeExperienceInput, b: ResumeExperienceInput): boolean {
-  if (!sameName(a.employer, b.employer)) return false;
-  if (a.startDate && a.startDate === b.startDate) return true;
+  // Компании нет ни там, ни там: место узнаётся по должности.
+  const unnamed = !a.employer?.trim() && !b.employer?.trim();
+  if (!unnamed && !sameName(a.employer, b.employer)) return false;
+  if (!unnamed && a.startDate && a.startDate === b.startDate) return true;
   const [from, to] = [yearOf(a.startDate), yearOf(b.startDate)];
   return sameText(a.title, b.title) && (!from || !to || from === to);
 }
 
 /** Одна и та же запись раздела в двух редакциях. */
 export function sameItem(section: string, left: ProfileItem, right: ProfileItem): boolean {
+  // Тест и рекомендация в журнале — след: отпечаток и год.
+  if (typeof left.key === 'string') {
+    return left.key === right.key && String(left.year ?? '') === String(right.year ?? '');
+  }
   if (section === 'experience') {
     return samePlace(...([left, right] as unknown as Parameters<typeof samePlace>));
   }
@@ -157,5 +173,7 @@ export function sameItem(section: string, left: ProfileItem, right: ProfileItem)
       (!left.qualification || !right.qualification || sameText(left.qualification, right.qualification))
     );
   }
-  return sameText(left.name ?? left.title, right.name ?? right.title);
+  const [a, b] = [left.name ?? left.title, right.name ?? right.title];
+  if (section === 'skills' && nameKey(textOf(a)) !== nameKey(textOf(b))) return false;
+  return sameText(a, b);
 }

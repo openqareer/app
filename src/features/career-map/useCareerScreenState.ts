@@ -106,7 +106,11 @@ function fieldSaveHandlers(
     handleSaveSalary: (sal: number | null, noWage: boolean) =>
       savePatch(
         applyConditionsEdit(conditions, {
-          salaryFrom: { amountRubles: sal, showWithoutSalary: noWage },
+          salaryFrom: {
+            ...conditions.salaryFrom,
+            amountRubles: sal,
+            showWithoutSalary: noWage,
+          },
         }),
       ),
     handleSaveFormat: (fmt: SearchConditionsDraft['format']) =>

@@ -35,7 +35,7 @@ export const DE_WIEDEREINSTIEG: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Stellen mit passender Arbeitszeit suchen',
     href: '/signup',
@@ -155,7 +155,7 @@ export const DE_WIEDEREINSTIEG: LocalizedGuide = {
     {
       question: 'Kann ich früher zurückkommen?',
       answer:
-        'In der Regel nur mit Zustimmung des Arbeitgebers. Fragen Sie trotzdem, wenn gerade Personal fehlt, stehen die Chancen gut.',
+        'In der Regel nur mit Zustimmung des Arbeitgebers. Fragen Sie trotzdem: Fehlt gerade Personal, stehen die Chancen gut.',
     },
     {
       question: 'Darf ich schon während der Elternzeit arbeiten?',

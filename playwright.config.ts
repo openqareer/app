@@ -28,29 +28,28 @@ const workers =
 // B851: карантин флаков (e2e/quarantine.json) действует только в CI; локально тесты запускаются.
 const quarantined = process.env.CI ? quarantinePattern(readQuarantine()) : null;
 
-/** B845: английские проходы кабинета ещё раз по-немецки — самые длинные подписи ловит проверка обрезки. */
-const GERMAN = {
-  testMatch: '**/b640/*-english.spec.ts',
-  testIgnore: '**/shell-english.spec.ts',
-  metadata: { language: 'de' },
-};
-const GERMAN_PROJECTS = [
+/**
+ * B845: английские проходы кабинета ещё раз на других языках. В CI — только немецкий: самые
+ * длинные подписи ловит проверка обрезки. Все языки — `E2E_CABINET_LANGUAGES=all`.
+ */
+const CABINET_PASSES =
+  process.env.E2E_CABINET_LANGUAGES === 'all' ? ['de', 'es', 'fr', 'pt-BR'] : ['de'];
+const CABINET_WIDTHS = [
+  { name: 'desktop-1440', use: { viewport: { width: 1440, height: 900 } } },
   {
-    ...GERMAN,
-    name: 'desktop-1440-de',
-    use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
-  },
-  {
-    ...GERMAN,
-    name: 'mobile-390-de',
-    use: {
-      ...devices['Desktop Chrome'],
-      viewport: { width: 390, height: 844 },
-      isMobile: true,
-      hasTouch: true,
-    },
+    name: 'mobile-390',
+    use: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
   },
 ];
+const LANGUAGE_PROJECTS = CABINET_PASSES.flatMap((language) =>
+  CABINET_WIDTHS.map((width) => ({
+    name: `${width.name}-${language}`,
+    testMatch: '**/b640/*-english.spec.ts',
+    testIgnore: '**/shell-english.spec.ts',
+    metadata: { language },
+    use: { ...devices['Desktop Chrome'], ...width.use },
+  })),
+);
 
 export default defineConfig({
   testDir: './e2e',
@@ -86,7 +85,7 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
-    ...(webkitOnly ? [] : GERMAN_PROJECTS),
+    ...(webkitOnly ? [] : LANGUAGE_PROJECTS),
     {
       name: 'desktop-1440',
       use: {

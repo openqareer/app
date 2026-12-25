@@ -29,11 +29,11 @@ export const EN_INTERNAL_PROMOTION: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Practice the interview out loud',
     href: '/signup',
-    note: 'Mock interviews with AI are on paid plans and draw on your own experience. They cannot tell you how your company will decide.',
+    note: 'Mock interviews with AI are on paid plans and draw on your own experience.',
     signedIn: true,
   },
   sections: [
@@ -43,7 +43,7 @@ export const EN_INTERNAL_PROMOTION: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Tell your manager first. In many companies HR will ask them anyway, and hearing it from HR makes a supporter into a skeptic. If you do not trust your manager, talk to HR about when they will be told.',
+          text: 'Tell your manager first. In many companies HR will ask them anyway, and hearing it from HR can turn a supporter into a skeptic. If you do not trust your manager, talk to HR about when they will be told.',
         },
         {
           kind: 'example',
@@ -90,13 +90,13 @@ export const EN_INTERNAL_PROMOTION: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'The figures in these answers are invented. Use your own, and say them in full even if the panel “must know” already. Half of them don’t.',
+          text: 'The figures in these answers are invented. Use your own, and say them in full even if the panel “must know” already. Often they don’t.',
         },
       ],
       action: {
         label: 'Collect your results before the interview',
         href: '/signup',
-        note: 'The coach asks about your work and helps you find examples with outcomes. The free plan includes three conversations.',
+        note: 'The coach asks about your work and helps you find examples with outcomes. The free plan includes three conversations a month.',
         signedIn: true,
       },
     },
@@ -106,7 +106,7 @@ export const EN_INTERNAL_PROMOTION: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Yes, you need a current resume. List each title at the company with its own dates, and give the present one the most space. Bring lines from your last two performance reviews: a manager’s written praise is evidence that no outsider has.',
+          text: 'You still need a current resume. List each title at the company with its own dates, and give the present one the most space. Bring lines from your last two performance reviews: a manager’s written praise is evidence that no outsider has.',
         },
         {
           kind: 'compare',

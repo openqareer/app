@@ -1,12 +1,17 @@
 import { namesPlace } from './letterPlaces';
 import {
+  bareClause,
   CAPITALISED,
   continuesClaim,
   isBareBase,
   isBareLive,
+  isBasedTag,
   isOwnClaim,
   isPlaceLabel,
+  isHomePlace,
+  isPlaceTag,
 } from './letterResidenceClaims';
+import { isRelocationTail, withForeignSubject, withOpenness, withoutInnerFormat } from './letterRelocationClaims';
 
 /**
  * B946, решение владельца 24.12: письмо не говорит, где кандидат живёт, откуда и в каком формате работает,
@@ -64,7 +69,7 @@ function withoutInnerPlace(sentence: string): string {
     const [, lead = '', article, place = '', rest = ''] = based;
     const [head = ''] = rest.split(/\s(?:with|who|and)\s|[,.;]/u);
     const owner = head.split(/\s+/u).slice(0, 4).join(' ');
-    if (namesPlace(place) && !aboutOthers(owner)) {
+    if (namesPlace(place) && !aboutOthers(owner) && !/^and\s/u.test(rest)) {
       return upperFirst(lead + (article ? withArticle(article, rest) : rest));
     }
   }
@@ -95,7 +100,7 @@ const GERUNDS: Readonly<Record<string, string>> = {
   advising: 'advise',
   developing: 'develop',
 };
-const CLAUSE_BREAK = /(,\s+(?:и|and)\s+|[,;]\s+|\s+[—–]\s+|\s+(?:и|а также|and)\s+)/u;
+const CLAUSE_BREAK = /(,\s+(?:и|and)\s+|[,;]\s+|\s+[—–]\s+|\s+(?:и|а также|and|und|et|y|e)\s+)/u;
 
 interface Clause {
   readonly link: string;
@@ -112,11 +117,14 @@ function clausesOf(sentence: string): Clause[] {
 function isClaim(clauses: readonly Clause[], index: number): boolean {
   const text = clauses[index]?.text ?? '';
   const next = clauses[index + 1]?.text;
-  if (isOwnClaim(text)) return true;
+  if (isOwnClaim(text) || (index === 0 && isBasedTag(text))) return true;
+  if (index > 0 && isRelocationTail(bareClause(text), clauses[index - 1]?.text ?? '')) return true;
   if (isBareLive(text)) return next !== undefined && isOwnClaim(next);
   if (!isBareBase(text)) return false;
   // «Based in Moscow, open to relocation»: дальше речь о кандидате, а не о заводе.
-  if (index === 0) return next === undefined || continuesClaim(next) || /^\s*\d/u.test(next);
+  if (index === 0) {
+    return next === undefined || isOwnClaim(next) || continuesClaim(next) || /^\s*\d/u.test(next);
+  }
   const first = clauses[0]?.text ?? '';
   return index === 1 && /^I(?:\s+am|['’]m)\s+an?\s/u.test(first) && !aboutOthers(first);
 }
@@ -134,6 +142,9 @@ function withSubject(text: string, link: string, hadAm: boolean): string {
   return hadAm ? '' : `I ${text}`;
 }
 
+const tailOf = (text: string, link: string, removed = '') =>
+  /\p{L}/u.test(link) ? withOpenness(text, removed) : text;
+
 function withoutClaimClauses(sentence: string): string {
   const clauses = clausesOf(sentence);
   const kept: Clause[] = [];
@@ -144,7 +155,14 @@ function withoutClaimClauses(sentence: string): string {
       continue;
     }
     if (afterClaim && (EXPLAINS_CLAIM.test(clause.text) || continuesClaim(clause.text))) continue;
-    kept.push(afterClaim ? { ...clause, text: clause.text.replace(LINK_WORD, '') } : clause);
+    kept.push(
+      afterClaim
+        ? {
+            ...clause,
+            text: tailOf(clause.text.replace(LINK_WORD, ''), clause.link, clauses[index - 1]?.text),
+          }
+        : clause,
+    );
     afterClaim = false;
   }
   if (kept.length === clauses.length) return sentence;
@@ -155,20 +173,24 @@ function withoutClaimClauses(sentence: string): string {
   if (!/[\p{L}\d]/u.test(text)) return '';
   const lostSubject = /^\s*I(?!\p{L})/u.test(sentence) && kept[0] !== clauses[0];
   const hadAm = /^\s*I(?:\s+am|['’]m)(?!\p{L})/u.test(sentence);
-  const rest = lostSubject ? withSubject(text, kept[0]?.link ?? '', hadAm) : upperFirst(text);
+  const rest = lostSubject
+    ? withSubject(text, kept[0]?.link ?? '', hadAm)
+    : ((kept[0] !== clauses[0] ? withForeignSubject(text, sentence) : null) ?? upperFirst(text));
   if (!rest) return '';
   const end = /[.!?…]$/u.test(rest) ? '' : (/[.!?…]{1,3}$/u.exec(sentence.trimEnd())?.[0] ?? '');
   return rest + end;
 }
 
 function cleanSentence(sentence: string): string {
-  return isPlaceLabel(sentence) ? '' : withoutClaimClauses(withoutInnerPlace(sentence));
+  return isPlaceLabel(sentence)
+    ? ''
+    : withoutClaimClauses(withoutInnerFormat(withoutInnerPlace(sentence)));
 }
 
 /** Граница фразы; после «г.» и «ул.» фраза продолжается. */
 const SENTENCE_BREAK = /(?<=[.!?…])(?<!(?:^|[\s(])(?:г|ул|стр|д)\.)(\s+)(?=[\p{Lu}\d«"“])/u;
 
-function cleanLine(line: string): string {
+function cleanSentences(line: string): string {
   const parts = line.split(SENTENCE_BREAK);
   return parts.reduce((text, part, index) => {
     if (index % 2 === 1) return text;
@@ -176,6 +198,17 @@ function cleanLine(line: string): string {
     if (!cleaned) return text;
     return text ? text + (parts[index - 1] ?? ' ') + cleaned : cleaned;
   }, '');
+}
+
+const SEGMENT_BREAK = /\s+\|\s+/u;
+
+/** Строка профиля «📍 Dubai-based | Available for Global Remote»: каждая часть сверяется отдельно. */
+function cleanLine(line: string): string {
+  const segments = line.split(SEGMENT_BREAK);
+  if (segments.length === 1) return cleanSentences(line);
+  const cleaned = segments.map((segment) => (isPlaceTag(segment) ? '' : cleanSentences(segment)));
+  if (cleaned.every((segment, index) => segment === segments[index])) return line;
+  return cleaned.filter((segment) => segment.trim() !== '').join(' | ');
 }
 
 /** Письмо без слов о том, где кандидат живёт, откуда и в каком формате работает. Чистый текст возвращается как есть. */
@@ -195,6 +228,19 @@ export function withoutResidence(body: string): string {
 
 export function mentionsResidence(text: string): boolean {
   return withoutResidence(text) !== text;
+}
+
+const HEADLINE_BREAK = /(\s*[|•]\s*|\s+·\s+)/u;
+
+/** Заголовок профиля для запроса письма: «COO | SaaS | Dubai · Remote» → «COO | SaaS». */
+export function headlineWithoutResidence(headline: string): string {
+  const parts = headline.split(HEADLINE_BREAK);
+  return parts.reduce((text, part, index) => {
+    if (index % 2 === 1 || isPlaceTag(part) || (parts.length > 1 && isHomePlace(part))) return text;
+    const cleaned = withoutResidence(part);
+    if (!cleaned.trim()) return text;
+    return text ? text + (parts[index - 1] ?? ' ') + cleaned : cleaned;
+  }, '');
 }
 
 /** Ответ экрану письма, сохранённый раньше: чистится показанный текст и письмо для сайта работодателя. */

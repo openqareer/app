@@ -1,5 +1,6 @@
 import { isCaseTwin } from './caseTwinBoards';
 import { confirmsLiveness, isConfirmingPlatform, NOT_SEEN_PRUNE_DAYS } from './poolLiveness';
+import { confirmsAbsence } from './absentCards';
 import { closesByPageOnly } from './pageConfirmedRemoval';
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import { createPassCursor } from '../maintenance/passCursor';
@@ -17,17 +18,6 @@ export interface PruneLimits {
   /** Строк по rowid на одно чтение при поиске сирот (B901); по умолчанию ORPHAN_WINDOW_ROWS. */
   readonly orphanWindowRows?: number;
 }
-
-/**
- * B759: старые кластеры ищутся по индексу vacancy_clusters_freshness
- * (updated_at DESC, id) порциями, а не чтением всей таблицы: окна по rowid
- * (B649-3) читали на проде все 919 000 строк за проход, ~160 с.
- */
-export const STALE_CLUSTERS_SQL = `SELECT rowid AS key FROM vacancy_clusters
-  WHERE updated_at < ? ORDER BY updated_at LIMIT ?`;
-
-/** Порций за проход: дальше — следующий запуск. 50 000 кластеров за проход. */
-const MAX_CLUSTER_PORTIONS = 50;
 
 /**
  * B759: ключи без кластера искались одним LEFT JOIN по всем ключам (47 с на
@@ -188,8 +178,9 @@ function* pruneNotSeenVacancies(pass: PrunePass, knownSourceIds: readonly string
       confirmsLiveness(id) &&
       !isCaseTwin(id) &&
       !isConfirmingPlatform(id) &&
-      // B911: эти записи снимает только ответ их страницы.
-      !closesByPageOnly(id),
+      // B911: эти записи снимает только ответ их страницы или карточки.
+      !closesByPageOnly(id) &&
+      !confirmsAbsence(id),
   );
   if (confirming.length === 0) return;
   const cutoffMs = Date.now() - NOT_SEEN_PRUNE_DAYS * 24 * 60 * 60 * 1000;
@@ -303,11 +294,22 @@ const UNKNOWN_PRUNE_TOLERANCE = 0.02;
  * справочника регистрируются после старта, и неполный список стёр бы живые
  * доски необратимо. Мерило полноты — источники, которые пул уже знает.
  */
-function registryLooksComplete(database: DatabaseSync, known: number): number | null {
+function registryLooksComplete(
+  database: DatabaseSync,
+  knownSourceIds: readonly string[],
+): number | null {
   const row = database
     .prepare('SELECT count(DISTINCT source_id) AS n FROM vacancy_source_state')
     .get() as { n: number };
-  const stateSources = Number(row.n);
+  // B911: состояния, которые уборка держит и вне реестра, полноту реестра не занижают.
+  const retained = database
+    .prepare(
+      `SELECT source_id AS id FROM vacancy_source_state WHERE source_id NOT IN ${SOURCE_SET}`,
+    )
+    .all(JSON.stringify(knownSourceIds))
+    .filter(({ id }) => closesByPageOnly(String(id))).length;
+  const known = knownSourceIds.length;
+  const stateSources = Number(row.n) - retained;
   if (known === 0) return stateSources;
   return known >= stateSources * (1 - UNKNOWN_PRUNE_TOLERANCE) ? null : stateSources;
 }
@@ -332,7 +334,8 @@ function* findUnknownSources(pass: PrunePass, known: ReadonlySet<string>): Prune
   let after = '';
   for (;;) {
     const ids = pass.find(SOURCES_AFTER_SQL, after).map(String);
-    unknown = [...unknown, ...ids.filter((id) => !known.has(id))];
+    // B911: сайт компании и LinkedIn вне реестра — не повод удалять: снимает только страница.
+    unknown = [...unknown, ...ids.filter((id) => !known.has(id) && !closesByPageOnly(id))];
     if (ids.length < SOURCE_WINDOW_ROWS || unknown.length >= PRUNE_PORTION_ROWS) return unknown;
     after = ids.at(-1)!;
     yield;
@@ -362,7 +365,10 @@ function* pruneUnknownSources(pass: PrunePass, knownSourceIds: readonly string[]
     JSON.stringify(knownSourceIds),
   );
   yield;
-  yield* pass.remove('DELETE FROM vacancy_source_state WHERE source_id = ?', lostStates);
+  yield* pass.remove(
+    'DELETE FROM vacancy_source_state WHERE source_id = ?',
+    lostStates.filter((id) => !closesByPageOnly(String(id))),
+  );
 }
 
 function* poolPruneSteps(
@@ -372,7 +378,7 @@ function* poolPruneSteps(
 ): PruneSteps<PruneReport> {
   const pass = startPass(database, limits, 'pool');
   yield* pruneNotSeenVacancies(pass, knownSourceIds);
-  const incomplete = registryLooksComplete(database, knownSourceIds.length);
+  const incomplete = registryLooksComplete(database, knownSourceIds);
   if (incomplete === null) yield* pruneUnknownSources(pass, knownSourceIds);
   else pass.skipUnknown(knownSourceIds.length, incomplete);
   yield* pruneOrphanIndexes(database, pass, limits.orphanWindowRows);
@@ -434,47 +440,32 @@ export function prunePoolInBatchesAsync(
   return drainYielding(poolPruneSteps(database, knownSourceIds, limits), control);
 }
 
-interface ClusterPruneResult {
-  readonly clusters: number;
-  readonly report: PruneReport;
-}
-
-export function pruneClustersInBatches(
+/**
+ * Ключи карточек, которых уже нет. Сами карточки по возрасту не удаляются (B878): их снимает
+ * `removeOrphanClustersStep`, когда у карточки не осталось ни одной записи.
+ */
+export function pruneClusterKeysInBatches(
   database: DatabaseSync,
-  cutoffMs: number,
   limits: PruneLimits,
-): ClusterPruneResult {
-  return drain(clusterPruneSteps(database, cutoffMs, limits));
+): PruneReport {
+  return drain(clusterKeyPruneSteps(database, limits));
 }
 
-export function pruneClustersInBatchesAsync(
+export function pruneClusterKeysInBatchesAsync(
   database: DatabaseSync,
-  cutoffMs: number,
   limits: PruneLimits,
   control?: PruneControl,
-): Promise<ClusterPruneResult> {
-  return drainYielding(clusterPruneSteps(database, cutoffMs, limits), control);
+): Promise<PruneReport> {
+  return drainYielding(clusterKeyPruneSteps(database, limits), control);
 }
 
-function* clusterPruneSteps(
+function* clusterKeyPruneSteps(
   database: DatabaseSync,
-  cutoffMs: number,
   limits: PruneLimits,
-): PruneSteps<ClusterPruneResult> {
+): PruneSteps<PruneReport> {
   const pass = startPass(database, limits, 'clusters');
-  let clusters = 0;
-  for (let portion = 0; portion < MAX_CLUSTER_PORTIONS; portion += 1) {
-    const stale = pass.find(STALE_CLUSTERS_SQL, cutoffMs, PRUNE_PORTION_ROWS);
-    yield;
-    clusters += yield* pass.remove(
-      'DELETE FROM vacancy_clusters WHERE rowid = ? AND updated_at < ?',
-      stale,
-      cutoffMs,
-    );
-    if (stale.length < PRUNE_PORTION_ROWS) break;
-  }
   yield* removeOrphanKeys(pass, limits);
-  return { clusters, report: pass.report() };
+  return pass.report();
 }
 
 /** Ключи без кластера — не соседи (B230): окнами по cluster_id, без чтения всех ключей. */

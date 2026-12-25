@@ -42,6 +42,8 @@ export interface PoolCompactOptions {
   /** Почему порция откладывается; `undefined` — можно. */
   readonly waiting?: () => string | undefined;
   readonly backupCgroup?: string;
+  /** Почему уступить сайту или остальному обслуживанию. */
+  readonly load?: () => string | undefined;
 }
 
 function errcodeOf(error: unknown): number | undefined {
@@ -60,7 +62,10 @@ function stopOf(error: unknown): PoolCompactStop {
   return errcode === undefined ? { reason: 'other' } : { reason: 'sqlite', errcode };
 }
 
-function guards(database: DatabaseSync, backupCgroup: string): () => string | undefined {
+function guards(
+  database: DatabaseSync,
+  { backupCgroup = BACKUP_CGROUP, load }: PoolCompactOptions,
+): () => string | undefined {
   const walOpen = createWalGate(WAL_STOP_MB, WAL_RESUME_MB);
   return () => {
     if (database.isTransaction) return 'transaction';
@@ -68,7 +73,7 @@ function guards(database: DatabaseSync, backupCgroup: string): () => string | un
     const walMb = readDiskCapacity(database.location() ?? undefined)?.walSizeMb ?? 0;
     if (!walOpen(walMb) || walPressureHigh()) return 'wal';
     // Уплотнение само освобождает место, ему хватает запаса под WAL.
-    return hasRoomMb(database, 0) ? undefined : 'disk';
+    return hasRoomMb(database, 0) ? load?.() : 'disk';
   };
 }
 
@@ -84,16 +89,28 @@ function createStep(
   let steps = 0;
   let maxLockMs = 0;
   let waitedFor: string | undefined;
+  /** Сколько простояли и почему: по нему пересчитываются часы прохода. */
+  let waitedSec: Readonly<Record<string, number>> = {};
   return () => {
     const reason = waiting();
     if (reason && reason !== waitedFor) log.info({ mode, reason }, 'pool-compact-waiting');
     waitedFor = reason;
-    if (reason) return WAIT_MS;
+    if (reason) {
+      waitedSec = { ...waitedSec, [reason]: (waitedSec[reason] ?? 0) + WAIT_MS / 1_000 };
+      return WAIT_MS;
+    }
     const { state, lockMs } = compact.step(rows);
     steps += 1;
     maxLockMs = Math.max(maxLockMs, lockMs);
     if (state.done || steps % REPORT_EVERY_STEPS === 0) {
-      const details = { mode, ...state, portion: rows, maxLockMs: Math.round(maxLockMs), steps };
+      const details = {
+        mode,
+        ...state,
+        portion: rows,
+        maxLockMs: Math.round(maxLockMs),
+        steps,
+        waitedSec,
+      };
       const message = state.done ? 'pool-compact-done' : 'pool-compact-progress';
       log.info({ ...details, freelistMb: freelistMb(database) }, message);
       maxLockMs = 0;
@@ -138,7 +155,7 @@ function startCompact(
   log: PoolCompactLog,
   options: PoolCompactOptions,
 ): () => void {
-  const waiting = options.waiting ?? guards(database, options.backupCgroup ?? BACKUP_CGROUP);
+  const waiting = options.waiting ?? guards(database, options);
   let compact: PoolCompact | undefined;
   let step: (() => number | undefined) | undefined;
   let timer: NodeJS.Timeout;

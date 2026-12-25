@@ -79,6 +79,7 @@ const approved = {
 const onSent = vi.fn();
 const onManual = vi.fn();
 const onAsk = vi.fn();
+const onClosed = vi.fn();
 let draft: Record<string, string> = {};
 
 function Screen() {
@@ -93,6 +94,7 @@ function Screen() {
     onSent,
     onAsk,
     onManual,
+    onClosed,
   });
   return (
     <AtsSendStep
@@ -570,6 +572,16 @@ describe('«Отправка» формы работодателя', () => {
     desktop.openAtsForm.mockRejectedValue('ats_unsupported');
     await open();
     expect(onManual).toHaveBeenCalledWith('other', HOST);
+  });
+
+  it('площадка ответила, что вакансия закрыта: отправить нельзя, в очередь отклик не встаёт', async () => {
+    desktop.openAtsForm.mockResolvedValue({ state: 'vacancy_closed', adapter: 'lever', host: HOST, form: null });
+    await open();
+    expect(text()).toContain('Вакансия закрыта');
+    expect(text()).toContain('Вакансию сняли, отправлять некуда');
+    expect(button('Отправить отклик')).toBeUndefined();
+    expect(onClosed).toHaveBeenCalledTimes(1);
+    expect(onManual).not.toHaveBeenCalled();
   });
 
   it('форма не прочитана — «Повторить» читает её снова', async () => {

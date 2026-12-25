@@ -3,9 +3,10 @@ import { z } from 'zod';
 import { residenceForVacancy, type ResidenceVacancy } from '../../shared/residenceForVacancy';
 import { wasSent } from '../../shared/applicationSent';
 import { resolveRowVacancyCluster } from '../vacancies/poolVacancyCluster';
-import { isResumeDocument } from '../domain/resumeVersions';
+import { isResumeDocument, type ResumeVersionContent } from '../domain/resumeVersions';
 import type { ResumeDocument } from '../domain/resumeStudioTypes';
 import type { VacancyCluster } from '../domain/unifiedVacancy';
+import { withoutResidence } from '../domain/letterResidence';
 import type { RouteDeps } from './deps';
 import { canonicalJson } from './resumeMaster';
 
@@ -39,11 +40,28 @@ export const residenceVacancy = (
   cluster: Pick<VacancyCluster, 'canonicalLocation' | 'isRemote'> | null | undefined,
 ): ResidenceVacancy => (cluster ? { location: cluster.canonicalLocation, isRemote: cluster.isRemote } : { isRemote: true });
 
-/** B641: город проживания остаётся в резюме, только если вакансия в этом же городе. */
+/**
+ * B641: город проживания остаётся в резюме, только если вакансия в этом же городе. B946: в «О себе» нет слов
+ * о том, где кандидат живёт, о переезде и формате работы, и в переводе тоже.
+ */
 export function documentForVacancy(document: ResumeDocument, vacancy: ResidenceVacancy): ResumeDocument {
-  const { contact } = document;
+  const { contact, about } = document;
   const location = residenceForVacancy(contact.location, vacancy) ?? null;
-  return location === contact.location ? document : { ...document, contact: { ...contact, location } };
+  const ownAbout = about ? withoutResidence(about) : about;
+  if (location === contact.location && ownAbout === about) return document;
+  return { ...document, contact: { ...contact, location }, ...(about ? { about: ownAbout || null } : {}) };
+}
+
+/** Правка версии под вакансию: вакансия остаётся, а город проживания из профиля в неё не возвращается (B952). */
+export function withoutForeignResidence(
+  deps: RouteDeps,
+  content: ResumeVersionContent,
+  { vacancyId, vacancyCompany }: Pick<ResumeVersionContent, 'vacancyId' | 'vacancyCompany'>,
+): ResumeVersionContent {
+  if (!vacancyId) return content;
+  const vacancy = residenceVacancy(resolveRowVacancyCluster(deps.multiSourceEngine, vacancyId));
+  const document = documentForVacancy(content.snapshot.document, vacancy);
+  return { ...content, vacancyId, vacancyCompany, snapshot: { ...content.snapshot, document } };
 }
 
 /** Снимок общего резюме; удалён или не читается — `null`: текущее резюме его не заменяет. */

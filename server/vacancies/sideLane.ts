@@ -1,6 +1,7 @@
 import { mcfPartsEnabled, MYCAREERSFUTURE_SOURCE_ID } from './freehire/myCareersFutureFeed';
 import { PLATFORM_IDS } from './platforms/flags';
 import type { VacancySourceConfig } from '../domain/unifiedVacancy';
+import type { SourceSyncOutcome, SyncTickStats } from './multiSourceVacancyEngine';
 
 /**
  * B886: площадки и крупные ленты без полного чтения берутся сверх волны, когда вышел срок. В общей
@@ -81,15 +82,23 @@ interface SideRead {
  * Журнал (сколько минут прошло между чтениями каждой площадки) и общий отчёт о чтениях полосы.
  * Учёт свой: следующий такт их не ждёт, а остановка дожидается.
  */
+/** Такт чтения и то, что он оставляет после себя. */
+export interface SyncWaveEngine {
+  syncDue(nowMs?: number): Promise<SourceSyncOutcome[]>;
+  getLastTickStats?(): SyncTickStats | undefined;
+  /** B886: чтения сверх волны, начатые последним `syncDue`. */
+  sideReads?(): Promise<SourceSyncOutcome[]>;
+}
+
 export function followSideReads<T extends SideRead>(
   reads: Promise<T[]> | undefined,
   log: { info(fields: object, message: string): void },
   report: (outcomes: T[]) => Promise<unknown>,
-): Promise<unknown> | undefined {
-  return reads?.then((outcomes) => {
-    for (const { sourceId, status, kept, sinceMinutes } of outcomes) {
+): Promise<unknown> {
+  return Promise.resolve(reads).then((outcomes) => {
+    for (const { sourceId, status, kept, sinceMinutes } of outcomes ?? []) {
       log.info({ sourceId, status, kept, sinceMinutes }, 'side-lane-read');
     }
-    return outcomes.length > 0 ? report(outcomes) : undefined;
+    return outcomes?.length ? report(outcomes) : undefined;
   });
 }

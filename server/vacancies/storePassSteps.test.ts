@@ -33,7 +33,6 @@ function run(pool: VacancyPoolStore, progress: StorePassProgress[], busyDelaysMs
   return runStorePassSteps({
     pool,
     knownSourceIds: [],
-    oldestPublishedAt: '2026-01-01',
     shouldStop: () => false,
     pruneClustersSync: () => undefined,
     options: {
@@ -88,7 +87,6 @@ describe('runStorePassSteps: занятая база во время чистк�
     await runStorePassSteps({
       pool,
       knownSourceIds: [],
-      oldestPublishedAt: '2026-01-01',
       shouldStop: () => false,
       pruneClustersSync: () => undefined,
       options: { onProgress: (next) => progress.push(next), busyDelaysMs: [0] },

@@ -11,7 +11,7 @@ export const EN_SALARY_EXPECTATIONS: LocalizedGuide = {
   h1: 'Salary expectations: what to put on a job application',
   crumb: 'Salary expectations',
   eyebrow: 'Pay',
-  lead: 'The box is small and it will not take an essay. Decide on your range before you open the form, because a number made up at 11 p.m. tends to stick.',
+  lead: 'The salary expectations box is small and it will not take an essay. Decide on your range before you open the form, because a number made up at 11 p.m. tends to stick.',
   short: {
     text: 'If the posting shows a range, name a figure inside it, usually in the upper half if you meet the main requirements. If it shows none and the field is optional, leave it blank or write “negotiable”. If the field demands a number, enter the bottom of the range you would accept and explain in the notes. Never put your current pay there: the question is about this job, and in several states employers may not ask what you earned before.',
     table: {
@@ -27,7 +27,7 @@ export const EN_SALARY_EXPECTATIONS: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'See the pay on vacancies that match you',
     href: '/signup',

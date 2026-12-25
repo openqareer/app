@@ -37,11 +37,11 @@ export const DE_ARBEITSUCHEND_MELDEN: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Neue Stelle suchen, solange die Frist läuft',
     href: '/signup',
-    note: 'Sie laden Ihren Lebenslauf hoch und sehen Stellen, die dazu passen. Die Meldung bei der Agentur erledigen Sie dort selbst.',
+    note: 'Sie laden Ihren Lebenslauf hoch und sehen Stellen, die dazu passen.',
     signedIn: true,
   },
   sections: [
@@ -113,7 +113,7 @@ export const DE_ARBEITSUCHEND_MELDEN: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Online brauchen Sie dafür einen Personalausweis mit eingeschalteter Online-Funktion oder einen gleichwertigen Ausweis. Die Funktion oder eine vergessene PIN richtet Ihr Bürgeramt kostenlos ein. Prüfen Sie das früh: Am ersten Tag ohne Arbeit ist es dafür zu spät. Persönlich in der Agentur geht es auch ohne.',
+          text: 'Online brauchen Sie dafür einen Personalausweis mit eingeschalteter Online-Funktion oder einen gleichwertigen Ausweis. Die Funktion schalten Sie beim Bürgeramt kostenlos frei, dort bekommen Sie auch eine neue PIN. Prüfen Sie das früh: Am ersten Tag ohne Arbeit ist es dafür zu spät. Persönlich in der Agentur geht es auch ohne.',
           sourceIds: ['ba2'],
         },
         {
@@ -140,7 +140,7 @@ export const DE_ARBEITSUCHEND_MELDEN: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Mit einem Bescheid sind Sie nicht einverstanden? In dem Schreiben steht, wie und bis wann Sie widersprechen können.',
+          text: 'Sind Sie mit einem Bescheid nicht einverstanden, steht im Schreiben, wie und bis wann Sie widersprechen können.',
         },
       ],
     },

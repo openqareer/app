@@ -5,10 +5,10 @@ export const FR_DEMISSION_CHOMAGE: LocalizedGuide = {
   language: 'fr',
   kind: 'blog',
   slug: 'demission-et-chomage',
-  title: 'Démission et chômage : les cas qui ouvrent des droits',
+  title: 'Démission et chômage : les cas qui ouvrent des droits',
   description:
-    'Démission et chômage : démissions légitimes, projet de reconversion à faire valider avant de partir, réexamen après 121 jours et erreurs à éviter.',
-  h1: 'Démission et chômage : les cas qui ouvrent des droits',
+    'Démission et chômage : démissions légitimes, projet de reconversion à faire valider avant de partir, réexamen après 121 jours et erreurs à éviter.',
+  h1: 'Démission et chômage : les cas qui ouvrent des droits',
   crumb: 'Démission et chômage',
   eyebrow: 'Droits',
   lead: 'La règle tient en une phrase, et les exceptions en plusieurs pages. L’ordre des démarches compte autant que le motif.',
@@ -20,13 +20,13 @@ export const FR_DEMISSION_CHOMAGE: LocalizedGuide = {
       rows: [
         ['Démission légitime', 'Preuves réunies avant le départ'],
         ['Reconversion validée', 'Dossier accepté avant la démission'],
-        ['Nouvel emploi puis perte', 'Après 65 jours ou 455 heures'],
+        ['Nouvel emploi, puis perte d’emploi', 'Après 65 jours ou 455 heures'],
         ['Réexamen', 'Après 121 jours de chômage'],
       ],
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Chercher un poste avant de partir',
     href: '/signup',
@@ -44,7 +44,7 @@ export const FR_DEMISSION_CHOMAGE: LocalizedGuide = {
           ordered: false,
           items: [
             'Suivre son conjoint qui change de lieu de résidence pour son travail.',
-            'Déménager à cause d’un mariage ou d’un Pacs, dans un délai de moins de deux mois.',
+            'Déménager à cause d’un mariage ou d’un Pacs, conclu moins de deux mois avant ou après la démission.',
             'Quitter le logement à la suite de violences conjugales.',
             'Ne pas être payé, malgré une décision de justice.',
             'Avoir été victime d’un délit au travail et avoir porté plainte.',
@@ -71,7 +71,7 @@ export const FR_DEMISSION_CHOMAGE: LocalizedGuide = {
           ordered: true,
           items: [
             'Rencontrez un conseiller en évolution professionnelle, avant de démissionner.',
-            'Montez le dossier : métier, formation, budget, débouchés.',
+            'Montez le dossier : métier, formation, budget, débouchés.',
             'Déposez-le auprès de l’association Transitions Pro de votre région.',
             'Attendez la réponse, puis démissionnez.',
             'Inscrivez-vous à France Travail dans les six mois qui suivent la validation.',
@@ -96,7 +96,7 @@ export const FR_DEMISSION_CHOMAGE: LocalizedGuide = {
       action: {
         label: 'Vérifier une offre avant de quitter votre poste',
         href: '/signup',
-        note: 'Repérez ce que l’annonce ne précise pas : contrat, essai, salaire, lieu.',
+        note: 'Repérez ce que l’annonce ne précise pas : contrat, essai, salaire, lieu.',
         signedIn: true,
       },
     },
@@ -106,7 +106,7 @@ export const FR_DEMISSION_CHOMAGE: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Si l’allocation est refusée, vous pouvez demander un nouvel examen après environ quatre mois. Il porte sur vos efforts : candidatures, formations, petits contrats. Gardez une trace datée de tout dès la première semaine.',
+          text: 'Si l’allocation est refusée, vous pouvez demander un nouvel examen après environ quatre mois. Il porte sur vos efforts : candidatures, formations, petits contrats. Gardez une trace datée de tout dès la première semaine.',
         },
         {
           kind: 'example',
@@ -138,21 +138,21 @@ export const FR_DEMISSION_CHOMAGE: LocalizedGuide = {
   ],
   faq: [
     {
-      question: 'Un abandon de poste donne-t-il droit au chômage ?',
+      question: 'Un abandon de poste donne-t-il droit au chômage ?',
       answer:
         'Il peut être traité comme une démission après une mise en demeure. C’est un mauvais calcul.',
     },
     {
-      question: 'Le burn-out est-il un motif légitime ?',
+      question: 'Le burn-out est-il un motif légitime ?',
       answer:
         'Il ne figure pas dans la liste en tant que tel. Voyez le médecin du travail avant toute démission.',
     },
     {
-      question: 'Puis-je m’inscrire même sans allocation ?',
+      question: 'Puis-je m’inscrire même sans allocation ?',
       answer: 'Oui. L’inscription donne accès à l’accompagnement et prépare le réexamen.',
     },
     {
-      question: 'Et si l’on m’embauche puis qu’on me licencie ?',
+      question: 'Et si l’on m’embauche puis qu’on me licencie ?',
       answer:
         'Après au moins 65 jours ou 455 heures travaillés, la démission d’avant ne bloque plus vos droits. Faites confirmer le calcul.',
     },
@@ -160,7 +160,7 @@ export const FR_DEMISSION_CHOMAGE: LocalizedGuide = {
   sources: [
     {
       id: 'dem',
-      title: 'Un salarié qui démissionne a-t-il droit aux allocations chômage ?',
+      title: 'Un salarié qui démissionne a-t-il droit aux allocations chômage ?',
       publisher: 'Service Public',
       url: 'https://www.service-public.gouv.fr/particuliers/vosdroits/F89',
       date: '2026-12-21',

@@ -58,12 +58,24 @@ function quoted(text: string, quote: string): boolean {
   );
 }
 
+/** Подгонка под две страницы сравнивает все строки на каждом шаге: оценка строки считается один раз. */
+const scores = new WeakMap<ResumeRelevance, Map<string, number>>();
+
 /** Насколько строка резюме отвечает вакансии; 0 — ничем. */
 export function relevanceScore(
   relevance: ResumeRelevance,
   text: string,
   memoryId?: string,
 ): number {
+  const known = scores.get(relevance) ?? new Map<string, number>();
+  scores.set(relevance, known);
+  const key = `${memoryId ?? ''}\u0000${text}`;
+  const score = known.get(key) ?? countScore(relevance, text, memoryId);
+  known.set(key, score);
+  return score;
+}
+
+function countScore(relevance: ResumeRelevance, text: string, memoryId?: string): number {
   const own = normal(text);
   const byRequirement = new Map<string, number>();
   for (const { requirement, factId, quote, weight } of relevance.evidence) {

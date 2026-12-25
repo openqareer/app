@@ -13,7 +13,7 @@ export const EN_RESUME_LENGTH: LocalizedGuide = {
   eyebrow: 'Resume',
   lead: 'Nobody has ever been hired for fitting into one page. People do get passed over because the good part was in the middle of page two.',
   short: {
-    text: 'Use one page if you have less than about eight years of experience or are a recent graduate. Use two if you have more and the second page holds things this employer asked for. The test is the top half of page one: if it does not show that you can do this job, length will not help. For US federal jobs two pages is the maximum, and USAJOBS will not take a longer resume.',
+    text: 'Use one page if you have less than about eight years of experience or are a recent graduate. Use two if you have more and the second page holds things this employer asked for. The test is the top half of page one: if it does not show that you can do this job, length will not help. For US federal jobs, plan on two pages at most: USAJOBS will not take a longer resume.',
     table: {
       caption: 'A starting point by situation',
       head: ['You are', 'Length'],
@@ -27,7 +27,7 @@ export const EN_RESUME_LENGTH: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'See what a vacancy needs from your resume',
     href: '/signup',
@@ -146,7 +146,7 @@ export const EN_RESUME_LENGTH: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Older articles will tell you that a federal resume runs four or five pages. That changed in 2025. Under the federal hiring plan, agencies accept resumes of up to two pages, and the USAJOBS help center says the site will not let you upload or build a longer one. Some scientific and medical openings ask for a CV instead, so read the “Required documents” section.',
+          text: 'Older articles will tell you that a federal resume runs four or five pages. That changed in 2025. Under the federal hiring plan, agencies accept resumes of up to two pages, and the USAJOBS help center says the site will not let you upload or build a longer one. Some openings have their own rules, for example asking for a CV, so read the “Required documents” section of the announcement.',
           sourceIds: ['usajobs', 'opm'],
         },
       ],

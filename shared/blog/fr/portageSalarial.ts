@@ -5,10 +5,10 @@ export const FR_PORTAGE_SALARIAL: LocalizedGuide = {
   language: 'fr',
   kind: 'blog',
   slug: 'portage-salarial',
-  title: 'Portage salarial : conditions, calcul et cas où l’éviter',
+  title: 'Portage salarial : conditions, calcul et cas où l’éviter',
   description:
-    'Portage salarial : qui peut l’utiliser, salaire minimum en 2026, exemple de calcul, comparaison avec la micro-entreprise et questions à la société.',
-  h1: 'Portage salarial : conditions, calcul et limites',
+    'Portage salarial : qui peut l’utiliser, salaire minimum en 2026, exemple de calcul, comparaison avec la micro-entreprise et questions à la société.',
+  h1: 'Portage salarial : conditions, calcul et limites',
   crumb: 'Portage salarial',
   eyebrow: 'Indépendants',
   lead: 'Vous trouvez le client et fixez le prix, une société vous salarie. Entre les deux passent des frais et des cotisations qu’il faut chiffrer avant de dire oui.',
@@ -20,13 +20,13 @@ export const FR_PORTAGE_SALARIAL: LocalizedGuide = {
       rows: [
         ['Statut', 'Salarié', 'Indépendant'],
         ['Démarches', 'La société s’en charge', 'À votre charge'],
-        ['Reste à vivre', 'Plus faible à chiffre égal', 'Plus élevé'],
+        ['Revenu net', 'Plus faible à chiffre d’affaires égal', 'Plus élevé'],
         ['Chômage', 'Cotisations versées', 'Pas de cotisation'],
       ],
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Repérer des missions proches de votre métier',
     href: '/signup',
@@ -61,7 +61,7 @@ export const FR_PORTAGE_SALARIAL: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Le salaire brut mensuel ne peut pas être inférieur à 2 517,13 € pour un temps plein, hors accord de branche. La branche fixe ses propres montants : 2 288,30 € pour un salarié junior, 2 451,75 € pour un senior, et 2 778,65 € au forfait jours.',
+          text: 'Pour un temps plein, la rémunération brute mensuelle totale ne peut pas être inférieure à 2 517,13 €. Ce total réunit le salaire garanti pendant les missions et une réserve financière de 10 % pour les périodes sans mission. Le salaire garanti, qui comprend les congés payés et la prime d’apport d’affaires de 5 %, est de 2 288,30 € pour un junior, 2 451,75 € pour un senior et 2 778,65 € au forfait jours.',
           sourceIds: ['port'],
         },
         {
@@ -73,13 +73,13 @@ export const FR_PORTAGE_SALARIAL: LocalizedGuide = {
     {
       id: 'calcul',
       title: 'Un exemple de calcul',
-      symptom: 'On vous annonce « 50 % du chiffre d’affaires ».',
+      symptom: 'On vous annonce « 50 % du chiffre d’affaires ».',
       blocks: [
         {
           kind: 'example',
           title: '18 jours à 400 € dans le mois',
-          text: 'Facturé : 7 200 €.\nFrais de gestion à 7 % : 504 €. Il reste 6 696 €.\nCotisations patronales et salariales, puis une réserve éventuelle, sont retirées de cette somme.\nDemandez à la société le net avant impôt, ligne par ligne.',
-          why: 'Les frais de 7 % sont une hypothèse : chaque société a les siens.',
+          text: 'Facturé : 7 200 €.\nFrais de gestion à 7 % : 504 €. Il reste 6 696 €.\nCotisations patronales et salariales, puis une réserve éventuelle, sont retirées de cette somme.\nDemandez à la société le net avant impôt, ligne par ligne.',
+          why: 'Les frais de 7 % sont une hypothèse : chaque société a les siens.',
         },
         {
           kind: 'paragraph',
@@ -95,18 +95,18 @@ export const FR_PORTAGE_SALARIAL: LocalizedGuide = {
           kind: 'checklist',
           title: 'Avant de signer',
           items: [
-            'Les frais portent-ils sur le total facturé, frais de déplacement compris ?',
-            'Que se passe-t-il si le client paie en retard ?',
-            'Quelle garantie financière couvre les salaires ?',
-            'Comment la réserve est-elle restituée ?',
-            'Y a-t-il des frais d’entrée ou de sortie ?',
+            'Les frais portent-ils sur le total facturé, frais de déplacement compris ?',
+            'Que se passe-t-il si le client paie en retard ?',
+            'Quelle garantie financière couvre les salaires ?',
+            'Comment la réserve est-elle restituée ?',
+            'Y a-t-il des frais d’entrée ou de sortie ?',
           ],
         },
       ],
       action: {
         label: 'Mettre vos missions en valeur sur le CV',
         href: '/signup',
-        note: 'Un client, un problème, un résultat : la même forme que pour un emploi.',
+        note: 'Un client, un problème, un résultat : la même forme que pour un emploi.',
         signedIn: true,
       },
     },
@@ -116,7 +116,7 @@ export const FR_PORTAGE_SALARIAL: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Le portage convient mal aux petits tarifs, à la vente d’objets et aux services à la personne, qui en sont exclus. Il ne protège pas non plus du vide : entre deux missions, la société ne vous paie pas.',
+          text: 'Le portage convient mal aux petits tarifs, à la vente d’objets et aux services à la personne, qui en sont exclus. Il ne protège pas non plus du vide : entre deux missions, la société ne vous paie pas.',
         },
         {
           kind: 'paragraph',
@@ -136,27 +136,27 @@ export const FR_PORTAGE_SALARIAL: LocalizedGuide = {
   ],
   faq: [
     {
-      question: 'Faut-il avoir un client avant ?',
+      question: 'Faut-il avoir un client avant ?',
       answer: 'Oui, en pratique. La société de portage n’est pas chargée de vous en trouver.',
     },
     {
-      question: 'Ai-je droit au chômage ensuite ?',
+      question: 'Ai-je droit au chômage ensuite ?',
       answer:
         'Vous cotisez comme salarié. Les droits dépendent de la durée travaillée et de la fin du contrat.',
     },
     {
-      question: 'Peut-on cumuler avec un emploi ?',
+      question: 'Peut-on cumuler avec un emploi ?',
       answer: 'Souvent, si votre contrat de travail le permet. Relisez la clause d’exclusivité.',
     },
     {
-      question: 'Le portage convient-il aux débutants ?',
+      question: 'Le portage convient-il aux débutants ?',
       answer: 'Rarement. Il faut une qualification et un client qui vous choisit.',
     },
   ],
   sources: [
     {
       id: 'port',
-      title: 'Portage salarial : règles et rémunération',
+      title: 'Portage salarial : règles et rémunération',
       publisher: 'Entreprendre.Service-Public',
       url: 'https://entreprendre.service-public.gouv.fr/vosdroits/F31620',
       date: '2026-12-21',

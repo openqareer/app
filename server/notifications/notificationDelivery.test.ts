@@ -288,3 +288,43 @@ describe('n02: сводка по поясу из «Приложения»', () =
     expect(sendEmail).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('B947: вопрос работодателя в письме и Telegram', () => {
+  it('свой заголовок и ссылка на поле ответа, без текста вопроса', async () => {
+    const repository = createRepository();
+    repository.setPreference(
+      'candidate-a',
+      'ev-reply',
+      { app: false, email: true, telegram: true },
+      NOW,
+    );
+    repository.linkTelegramChat('candidate-a', '100', NOW);
+    repository.recordEvent(
+      'candidate-a',
+      {
+        idempotencyKey: 'employer-question:application-1:x',
+        kind: 'employer_reply',
+        sourceType: 'application_question',
+        sourceId: 'application-1',
+      },
+      NOW,
+    );
+    const sendEmail = vi.fn(async (_input: { text: string }) => ({}));
+    const sendTelegram = vi.fn(async (_input: { text: string }) => ({}));
+    const processor = new NotificationDeliveryProcessor({
+      repository,
+      publicBaseUrl: 'https://openqareer.test',
+      resolveEmail: () => 'candidate@example.test',
+      createUnsubscribeUrl: () => 'https://openqareer.test/unsubscribe',
+      resolveCompany: () => 'Вектор Банк',
+      sendEmail,
+      sendTelegram,
+    });
+    await processor.processDue(NOW);
+    for (const sent of [sendEmail.mock.calls[0]![0].text, sendTelegram.mock.calls[0]![0].text]) {
+      expect(sent).toContain('Работодатель задал вопрос');
+      expect(sent).toContain('Вектор Банк');
+      expect(sent).toContain('/app/responses/application-1/letter?step=chat');
+    }
+  });
+});

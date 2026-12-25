@@ -387,6 +387,8 @@ export interface MemoryChange {
 }
 
 export interface ResumeEvidenceImport {
+  /** B958: документ дополняет профиль: факты его прежнего сохранения стоят в записях и остаются. */
+  readonly keepsEarlierFacts?: boolean;
   /** Shown in the conversation so the candidate sees where the facts came from. */
   readonly sourceLabel: string;
   /**

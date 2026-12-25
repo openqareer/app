@@ -43,4 +43,6 @@ export interface B640ResponseSummary {
   readonly autoApplicationIds: readonly string[];
   /** Отклики с одобренным письмом: черновик показывает то же, что экран письма (B645). */
   readonly approvedLetterIds: readonly string[];
+  /** Неотправленные отклики, чьё одобренное резюме разошлось с профилем (B955). */
+  readonly outdatedResumeIds: readonly string[];
 }

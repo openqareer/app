@@ -29,11 +29,11 @@ export const EN_VISA_SPONSORSHIP: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Find vacancies that match your experience',
     href: '/signup',
-    note: 'The service scores vacancies against your resume. It does not confirm visa sponsorship and gives no immigration advice: check that with the employer and official sources.',
+    note: 'The service scores vacancies against your resume. Check sponsorship for each one in the official records above.',
     signedIn: true,
   },
   sections: [

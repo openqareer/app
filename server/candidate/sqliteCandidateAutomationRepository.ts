@@ -70,6 +70,10 @@ export interface CandidateAutomationQueuePayload {
   readonly approvedAt?: string | null;
   /** B922: срок одобрения вышел: правило за кандидата больше не одобряет, только он сам. */
   readonly approvalExpired?: true;
+  /** B952: текст правил или одобрил кандидат; собранное заново письмо его не заменяет. */
+  readonly ownLetter?: true;
+  /** B955: с письмом всё в порядке, отклик ждёт одобрения нового резюме. */
+  readonly awaitsResume?: true;
   /** B922: правило (роли), по которому вакансия попала в очередь. */
   readonly ruleKey?: string;
   /** B922: процент, с которым вакансия попала в очередь: порог правила могли поднять. */
@@ -162,6 +166,9 @@ interface QueueRow {
   created_at: string;
   updated_at: string;
 }
+
+const isOwnLetter = ({ ownLetter, approvalType }: CandidateAutomationQueuePayload): boolean =>
+  ownLetter === true || approvalType === 'candidate';
 
 export const DEFAULT_CANDIDATE_AUTOMATION_RULES: CandidateAutomationRules = {
   roles: [],
@@ -363,12 +370,25 @@ export class SqliteCandidateAutomationRepository {
     });
   }
 
+  /** B955: факты письма или резюме исправили после одобрения — отклик одобряет кандидат, правило за него нет. */
+  returnToReview(candidateId: string, itemId: string, awaitsResume: boolean, now = new Date().toISOString()): void {
+    this.returnApprovedItemsToReview(candidateId, now, { isExpired: ({ id }) => id === itemId, awaitsResume });
+  }
+
+  /** B955: новое резюме одобрено — отклик, который ждал только его, уходит с прежним одобренным письмом. */
+  approveResume(candidateId: string, clusterId: string, letterText: string, now = new Date().toISOString()): void {
+    const current = this.getQueueItemByCluster(candidateId, clusterId);
+    if (current?.status !== 'pending_approval' || !current.payload.awaitsResume) return;
+    if (current.payload.letterText === letterText) this.approveLetter(candidateId, clusterId, letterText, now);
+  }
+
   private returnApprovedItemsToReview(
     candidateId: string,
     now: string,
-    { only, isExpired }: {
+    { only, isExpired, awaitsResume }: {
       readonly only?: CandidateAutomationQueuePayload['approvalType'];
       readonly isExpired?: (item: CandidateAutomationQueueItem) => boolean;
+      readonly awaitsResume?: boolean;
     } = {},
   ): void {
     const rows = this.database.prepare(`SELECT * FROM candidate_auto_apply_queue
@@ -391,6 +411,8 @@ export class SqliteCandidateAutomationRepository {
         ...(current.payload.ruleKey ? { ruleKey: current.payload.ruleKey } : {}),
         ...(current.payload.fit === undefined ? {} : { fit: current.payload.fit }),
         ...(isExpired ? { approvalExpired: true as const } : {}),
+        ...(isOwnLetter(current.payload) ? { ownLetter: true as const } : {}),
+        ...(awaitsResume ? { awaitsResume: true as const } : {}),
       };
       this.database.prepare(`UPDATE candidate_auto_apply_queue SET status = 'pending_approval',
         payload_cipher = ?, updated_at = ? WHERE candidate_id = ? AND id = ? AND status = 'approved'`)
@@ -543,6 +565,18 @@ export class SqliteCandidateAutomationRepository {
     return rows.map((row) => this.queueFromRow(row));
   }
 
+  /** B963: письмо автоотклика, ушедшее с этим откликом; `null` — очередь его не отправляла. */
+  sentLetterText(candidateId: string, applicationId: string): string | null {
+    const rows = this.database.prepare(`SELECT * FROM candidate_auto_apply_queue
+      WHERE candidate_id = ? AND application_id = ? AND status IN ('sent', 'attempted') ORDER BY updated_at DESC`)
+      .all(candidateId, applicationId) as unknown as QueueRow[];
+    for (const row of rows) {
+      const text = this.queueFromRow(row).payload.letterText;
+      if (text.trim()) return text;
+    }
+    return null;
+  }
+
   /** B738 · 8: вся очередь кандидата для выгрузки, без предела страницы `listQueue`. */
   exportQueue(candidateId: string): CandidateAutomationQueueItem[] {
     const rows = this.database.prepare('SELECT * FROM candidate_auto_apply_queue WHERE candidate_id = ? ORDER BY created_at, id')
@@ -573,9 +607,9 @@ export class SqliteCandidateAutomationRepository {
       }
       const status = transitionCandidateAutomationQueue(current.status, action, current.payload.letterText.trim().length > 0);
       const payload = status === 'approved'
-        ? { ...current.payload, approvalType, approvedAt: now, approvalExpired: undefined }
+        ? { ...current.payload, approvalType, approvedAt: now, approvalExpired: undefined, awaitsResume: undefined }
         : status === 'removed' || status === 'sent' || status === 'attempted' || status === 'failed'
-          ? scrubQueuePayload(current.payload)
+          ? scrubQueuePayload(current.payload, status)
           : current.payload;
       const result = this.database.prepare(`UPDATE candidate_auto_apply_queue
         SET status = ?, application_id = ?, payload_cipher = ?, updated_at = ?
@@ -621,7 +655,7 @@ export class SqliteCandidateAutomationRepository {
         (current.status === 'attempted' && input.action !== 'attempted') ||
         (current.status === 'failed' && input.action === 'sent');
       if (current.status === 'approved' || current.status === 'pending_approval' || confirmed) {
-        const payload = scrubQueuePayload(current.payload);
+        const payload = scrubQueuePayload(current.payload, input.action);
         this.database.prepare(`UPDATE candidate_auto_apply_queue SET status = ?,
           payload_cipher = ?, updated_at = ? WHERE candidate_id = ? AND id = ? AND status = ?`)
           .run(input.action, this.encryptQueuePayload(input.candidateId, current.id, payload), input.occurredAt,
@@ -646,7 +680,7 @@ export class SqliteCandidateAutomationRepository {
     const current = this.getQueueItem(candidateId, id);
     if (!current) return null;
     const status = transitionCandidateAutomationQueue(current.status, 'update_letter', letterText.trim().length > 0);
-    const payload = { ...current.payload, letterText };
+    const payload = { ...current.payload, letterText, ownLetter: true as const };
     const result = this.database.prepare(`UPDATE candidate_auto_apply_queue
       SET status = ?, payload_cipher = ?, updated_at = ? WHERE candidate_id = ? AND id = ? AND status = ?`)
       .run(status, this.encryptQueuePayload(candidateId, id, payload), now, candidateId, id, current.status);
@@ -660,11 +694,27 @@ export class SqliteCandidateAutomationRepository {
   approveLetter(candidateId: string, clusterId: string, letterText: string, now = new Date().toISOString()): CandidateAutomationQueueItem | null {
     const current = this.getQueueItemByCluster(candidateId, clusterId);
     if (!current || !LETTER_OPEN_STATUSES.has(current.status) || !letterText.trim()) return null;
-    const payload = { ...current.payload, letterText, approvalType: 'candidate' as const, approvedAt: now, approvalExpired: undefined };
+    const payload = { ...current.payload, letterText, approvalType: 'candidate' as const, approvedAt: now, approvalExpired: undefined, awaitsResume: undefined };
     const result = this.database.prepare(`UPDATE candidate_auto_apply_queue SET status = 'approved',
       payload_cipher = ?, updated_at = ? WHERE candidate_id = ? AND id = ? AND status = ?`)
       .run(this.encryptQueuePayload(candidateId, current.id, payload), now, candidateId, current.id, current.status);
     return result.changes === 1 ? this.getQueueItem(candidateId, current.id) : null;
+  }
+
+  /**
+   * B952: письмо собрали заново на экране — неотправленный отклик уходит с ним. Одобренный кандидатом
+   * текст не меняется. `goesAlone: false` — отклик ждёт его одобрения, правило за него не одобряет.
+   */
+  replaceLetter(candidateId: string, clusterId: string, letterText: string, goesAlone: boolean, now = new Date().toISOString()): boolean {
+    const current = this.getQueueItemByCluster(candidateId, clusterId);
+    if (!current || !LETTER_OPEN_STATUSES.has(current.status) || !letterText.trim()) return false;
+    if (!current.payload.letterText.trim() || isOwnLetter(current.payload)) return false;
+    const held = { approvalType: undefined, approvedAt: undefined, approvalExpired: true as const };
+    const payload = { ...current.payload, letterText, ...(goesAlone ? {} : held) };
+    const result = this.database.prepare(`UPDATE candidate_auto_apply_queue SET status = ?, payload_cipher = ?, updated_at = ?
+      WHERE candidate_id = ? AND id = ? AND status = ?`)
+      .run(goesAlone ? current.status : 'pending_approval', this.encryptQueuePayload(candidateId, current.id, payload), now, candidateId, current.id, current.status);
+    return result.changes === 1;
   }
 
   queueCounts(candidateId: string): Readonly<Record<CandidateAutomationQueueStatus, number>> {
@@ -750,8 +800,10 @@ function consentFromRow(row: ConsentRow): CandidateAutomationConsent {
   return { id: row.id, key: row.consent_key, version: row.text_version, text: row.consent_text, acceptedAt: row.accepted_at, revokedAt: row.revoked_at };
 }
 
-function scrubQueuePayload(payload: CandidateAutomationQueuePayload): CandidateAutomationQueuePayload {
-  return { ...payload, targetUrl: '', letterText: '', materials: [] };
+/** Убранный из очереди отклик письмо не хранит; отправленный хранит: кандидат видит, что ушло (B963). */
+function scrubQueuePayload(payload: CandidateAutomationQueuePayload, status: string): CandidateAutomationQueuePayload {
+  const letterText = status === 'removed' ? '' : payload.letterText;
+  return { ...payload, targetUrl: '', letterText, materials: [] };
 }
 
 function rulesAad(candidateId: string): string { return `candidate-auto-apply:${candidateId}:rules`; }

@@ -5,15 +5,15 @@ export const FR_CENTRES_INTERET: LocalizedGuide = {
   language: 'fr',
   kind: 'blog',
   slug: 'centres-d-interet-cv',
-  title: 'Centres d’intérêt sur un CV : lesquels garder, lesquels non',
+  title: 'Centres d’intérêt sur un CV : lesquels garder, lesquels non',
   description:
-    'Centres d’intérêt sur un CV : quand la rubrique aide, exemples précis par profil, sujets à laisser de côté et formulation en une ligne.',
-  h1: 'Centres d’intérêt sur un CV : lesquels garder',
+    'Centres d’intérêt sur un CV : quand la rubrique aide, exemples précis par profil, sujets à laisser de côté et formulation en une ligne.',
+  h1: 'Centres d’intérêt sur un CV : lesquels garder',
   crumb: 'Centres d’intérêt',
   eyebrow: 'CV',
-  lead: '« Lecture, voyages, cinéma » décrit à peu près tout le monde. La même place peut servir à dire que vous entraînez vingt enfants le mercredi.',
+  lead: '« Lecture, voyages, cinéma » décrit à peu près tout le monde. La même place peut servir à dire que vous entraînez vingt enfants le mercredi.',
   short: {
-    text: 'Gardez un ou deux centres d’intérêt s’ils sont précis et vrais. Ils comptent surtout en début de carrière ou quand ils ont un lien avec le poste. Ajoutez un détail : fréquence, niveau, responsabilité. Supprimez la rubrique si elle fait passer le CV à une page de plus. On vous posera peut-être la question : n’inventez rien.',
+    text: 'Gardez un ou deux centres d’intérêt s’ils sont précis et vrais. Ils comptent surtout en début de carrière ou quand ils ont un lien avec le poste. Ajoutez un détail : fréquence, niveau, responsabilité. Supprimez la rubrique si elle fait passer le CV à une page de plus. On vous posera peut-être la question : n’inventez rien.',
     table: {
       caption: 'De vague à utile',
       head: ['Vague', 'Précis'],
@@ -26,7 +26,7 @@ export const FR_CENTRES_INTERET: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Choisir ce qui mérite une ligne',
     href: '/signup',
@@ -42,10 +42,10 @@ export const FR_CENTRES_INTERET: LocalizedGuide = {
           kind: 'list',
           ordered: false,
           items: [
-            'Premier emploi : elle montre une régularité que l’expérience ne montre pas encore.',
-            'Reconversion : un loisir devient le lien avec le métier visé.',
-            'Employeur du secteur : un magasin de sport regarde si vous pratiquez.',
-            'Petite équipe : elle donne un sujet pour ouvrir l’entretien.',
+            'Premier emploi : elle montre une régularité que l’expérience ne montre pas encore.',
+            'Reconversion : un loisir devient le lien avec le métier visé.',
+            'Employeur du secteur : un magasin de sport regarde si vous pratiquez.',
+            'Petite équipe : elle donne un sujet pour ouvrir l’entretien.',
           ],
         },
         {
@@ -80,7 +80,7 @@ export const FR_CENTRES_INTERET: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Activité, puis un détail qui se vérifie. Pas d’adjectif, pas de « passionné de ».',
+          text: 'Activité, puis un détail qui se vérifie. Pas d’adjectif, pas de « passionné de ».',
         },
         {
           kind: 'compare',
@@ -106,7 +106,7 @@ export const FR_CENTRES_INTERET: LocalizedGuide = {
       action: {
         label: 'Relire le CV avec les yeux du recruteur',
         href: '/signup',
-        note: 'Les lignes qui n’apportent rien à l’offre ressortent à la comparaison.',
+        note: 'La comparaison avec l’offre fait ressortir les lignes qui n’apportent rien.',
         signedIn: true,
       },
     },
@@ -116,7 +116,7 @@ export const FR_CENTRES_INTERET: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Tout en bas, sous un titre simple : « Centres d’intérêt ». Deux lignes au plus, sans pictogrammes. Si votre bénévolat contient de vraies responsabilités, déplacez-le dans l’expérience, avec les dates.',
+          text: 'Tout en bas, sous un titre simple : « Centres d’intérêt ». Deux lignes au plus, sans pictogrammes. Si votre bénévolat contient de vraies responsabilités, déplacez-le dans l’expérience, avec les dates.',
         },
         {
           kind: 'links',
@@ -127,20 +127,20 @@ export const FR_CENTRES_INTERET: LocalizedGuide = {
   ],
   faq: [
     {
-      question: 'La rubrique est-elle obligatoire ?',
+      question: 'La rubrique est-elle obligatoire ?',
       answer: 'Non. Un CV sans centres d’intérêt est complet.',
     },
     {
-      question: 'Les jeux vidéo, oui ou non ?',
+      question: 'Les jeux vidéo, oui ou non ?',
       answer:
-        'Oui si vous organisez des tournois ou créez des niveaux. « Jeux vidéo » seul n’apprend rien.',
+        'Oui si vous organisez des tournois ou créez des niveaux. « Jeux vidéo » seul n’apprend rien.',
     },
     {
-      question: 'Combien en mettre ?',
+      question: 'Combien en mettre ?',
       answer: 'Un ou deux. Une liste de six se lit comme un remplissage.',
     },
     {
-      question: 'Peut-on m’interroger dessus ?',
+      question: 'Peut-on m’interroger dessus ?',
       answer: 'Oui, souvent pour détendre l’échange. Préparez une anecdote courte.',
     },
   ],

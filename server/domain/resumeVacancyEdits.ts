@@ -19,6 +19,12 @@ function requirementOf(text: string, requirements: readonly string[]): string | 
 const editId = (place: ResumeExperience, bullet: ResumeAssertion) =>
   `${place.id}:${bullet.memoryId}`;
 
+/** Формулировка кандидата; числа, которого в исправленном факте уже нет, она не возвращает (B955). */
+function rewritten(choices: ResumeEditChoices, id: string, { value }: ResumeAssertion): string {
+  const text = choices.texts[id];
+  return text !== undefined && keepsSourceNumbers(text, value) ? text : value;
+}
+
 /** Пункты места, отвечающие требованиям и стоящие ниже не отвечающих: их и поднимает версия. */
 function liftsOf(place: ResumeExperience, requirements: readonly string[]): Lift[] {
   const firstOther = place.bullets.findIndex((item) => !requirementOf(item.value, requirements));
@@ -42,7 +48,7 @@ export function resumeVacancyEdits(
       const cancelled = choices.cancelled.includes(id);
       return {
         id,
-        text: cancelled ? bullet.value : (choices.texts[id] ?? bullet.value),
+        text: cancelled ? bullet.value : (rewritten(choices, id, bullet)),
         why,
         cancelled,
       };
@@ -63,7 +69,7 @@ function tailoredPlace(
   const isLifted = (bullet: ResumeAssertion) => active.has(editId(place, bullet));
   const lifted = place.bullets.filter(isLifted).map((bullet) => ({
     ...bullet,
-    value: choices.texts[editId(place, bullet)] ?? bullet.value,
+    value: rewritten(choices, editId(place, bullet), bullet),
   }));
   return {
     ...place,

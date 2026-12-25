@@ -49,6 +49,8 @@ export type AtsApplyState =
     }
   | { readonly kind: 'refused'; readonly host: string }
   | { readonly kind: 'failed'; readonly rejected?: AtsObstacle }
+  /** Вакансия закрыта: отправлять некуда. */
+  | { readonly kind: 'closed' }
   /** Отклик уходит в очередь кандидата. */
   | { readonly kind: 'manual' };
 

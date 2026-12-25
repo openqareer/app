@@ -11,12 +11,12 @@ export const PT_BR_TRANSICAO_40: LocalizedGuide = {
   h1: 'Transição de carreira aos 40: parta do que você já fez',
   crumb: 'Transição aos 40',
   eyebrow: 'Mudança de carreira',
-  lead: 'Aos 40 você tem vinte anos de problemas resolvidos. A mudança que dá certo costuma levar parte deles junto.',
+  lead: 'Na transição de carreira aos 40, você parte de vinte anos de problemas resolvidos. A mudança que dá certo costuma levar parte deles junto.',
   short: {
     text: 'Procure primeiro funções vizinhas, em que metade do trabalho você já conhece. Leia vinte vagas e marque o que falta. Teste por algumas semanas com um projeto pequeno antes de pedir demissão. Escolha curso só depois de ver o que as vagas pedem. No currículo, explique a mudança em duas linhas.',
     table: {
       caption: 'Três tamanhos de mudança',
-      head: ['Mudança', 'Exemplo', 'Peso'],
+      head: ['Mudança', 'Exemplo', 'Esforço'],
       rows: [
         ['Mesma função, outro setor', 'Compras no varejo para compras em hospital', 'Menor'],
         ['Outra função, mesmo setor', 'Enfermeira para auditoria de contas médicas', 'Médio'],
@@ -25,7 +25,7 @@ export const PT_BR_TRANSICAO_40: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Descobrir funções próximas da sua',
     href: '/signup',
@@ -54,7 +54,7 @@ export const PT_BR_TRANSICAO_40: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Cansaço da empresa e cansaço da profissão parecem iguais por dentro. Converse com três pessoas que fazem o trabalho novo e peça que descrevam a última terça-feira delas. É aí que aparecem as planilhas, os plantões e o cliente difícil.',
+          text: 'Cansaço da empresa e cansaço da profissão parecem a mesma coisa para quem está sentindo. Converse com três pessoas que fazem o trabalho novo e peça que descrevam a última terça-feira delas. É aí que aparecem as planilhas, os plantões e o cliente difícil.',
         },
         {
           kind: 'list',

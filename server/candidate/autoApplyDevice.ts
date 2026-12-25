@@ -83,6 +83,10 @@ export interface AutoApplyPorts extends AutoApplyLanePorts {
   readonly vacancyUrls?: (item: CandidateAutomationQueueItem) => readonly string[];
   /** Вакансия открыта и по этому адресу по-прежнему она. */
   readonly isOpenVacancy: (item: CandidateAutomationQueueItem) => boolean;
+  /** То, на чём стоит письмо, в профиле и вакансии по-прежнему есть. */
+  readonly isLetterTrue?: (item: CandidateAutomationQueueItem) => boolean;
+  /** Строк, которые кандидат убрал из профиля или исправил, в резюме отклика нет. */
+  readonly isResumeTrue?: (item: CandidateAutomationQueueItem, claimedAt?: string) => boolean;
   /** Площадка держит отклик: карточка переходит в «Отправлен». */
   readonly markApplied: (candidateId: string, item: CandidateAutomationQueueItem, now: Date) => void;
   readonly random?: () => number;
@@ -147,12 +151,27 @@ class QueueDevice implements AutoApplyDevice {
     let later: AutoApplyNext | null = null;
     for (const item of this.ports.repository.listApprovedQueue(candidateId)) {
       const found = this.consider(candidateId, item, moment);
-      if (found?.kind === 'item' && isOpen(item.payload.platform)) return found;
+      if (found?.kind === 'item' && isOpen(item.payload.platform)) {
+        const isLetterTrue = this.isLetterTrue(item);
+        if (isLetterTrue && this.isResumeTrue(item)) return found;
+        this.ports.repository.returnToReview(candidateId, item.id, isLetterTrue, now.toISOString());
+        continue;
+      }
       if (found?.kind === 'hold') stopped ??= found;
       if (found?.kind === 'item') later ??= found;
     }
     // Одна площадка стоит, другая ждёт своего часа: кандидату важнее причина остановки.
     return stopped ?? later ?? { kind: 'empty' };
+  }
+
+  /** Факт исправили после письма: по правилу отклик не уходит, его одобряет кандидат. */
+  private isLetterTrue(item: CandidateAutomationQueueItem): boolean {
+    return item.payload.approvalType === 'candidate' || this.ports.isLetterTrue?.(item) !== false;
+  }
+
+  /** B955: строку резюме убрали или исправили — отклик ждёт кандидата, даже если он одобрил его сам. */
+  private isResumeTrue(item: CandidateAutomationQueueItem, claimedAt?: string): boolean {
+    return this.ports.isResumeTrue?.(item, claimedAt) !== false;
   }
 
   /** `null` — этот отклик сейчас не уходит: ждёт, чужой площадки или вышел из очереди. */
@@ -219,6 +238,8 @@ class QueueDevice implements AutoApplyDevice {
     return (
       this.refusal(candidateId) === null &&
       this.laneStop(candidateId, item.payload.platform, now) === null &&
+      this.isLetterTrue(item) &&
+      this.isResumeTrue(item, this.ports.actions.getReceipt(candidateId, item.id)?.executedAt) &&
       !this.isTwinSent(candidateId, item, this.sentKeys(candidateId)) &&
       this.isCurrent(candidateId, this.ports.repository.getSettings(candidateId), item) &&
       this.ports.isOpenVacancy(item)

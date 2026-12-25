@@ -335,6 +335,7 @@
     }
     .b640 .pf-dialog.acc-sheet .pf-dh h2 {
       margin: 0;
+      padding-block: 0;
       font-weight: 700;
       line-height: 1.5;
     }

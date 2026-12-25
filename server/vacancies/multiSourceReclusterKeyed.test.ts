@@ -50,10 +50,11 @@ function vacancy(
 function build(
   readings: Map<string, UnifiedVacancy[]>,
   linkProbe?: (url: string) => Promise<{ status: number }>,
+  sourceIds: readonly string[] = ['alpha', 'beta'],
 ) {
   const pool = new SqliteVacancyPoolStore({ databasePath: ':memory:' });
   const engine = new MultiSourceVacancyEngine({
-    sources: [source('alpha'), source('beta')],
+    sources: sourceIds.map(source),
     pool,
     fetcher: async (s) => readings.get(s.id) ?? [],
     recluster: { mode: 'keyed', batchSize: 2 },
@@ -94,13 +95,42 @@ describe('recluster mode keyed (B230)', () => {
     const readings = new Map([['alpha', [vacancy('alpha', 'a1'), vacancy('alpha', 'a2')]]]);
     const { pool, engine } = build(readings);
     await engine.syncDue();
-    pool.refusedIntake = () => ({ closed: new Set(['alpha:a1']), noRoom: new Set() });
+    pool.refusedIntake = () => ({
+      closed: new Set(['alpha:a1']),
+      noRoom: new Set(),
+      elsewhere: new Set(),
+    });
     pool.replaceSourceSlice('alpha', [vacancy('alpha', 'a2')]);
 
     await engine.syncSource('alpha');
 
     expect(pool.getVacancyIncludingExpired('alpha:a1')).toBeUndefined();
     expect(pool.getVacancy('alpha:a2')).toBeDefined();
+    pool.close();
+  });
+
+  it('B910: доска Oracle не дублирует соседнюю и берёт вакансию, когда та её закрыла', async () => {
+    const node = 'ats-oracle-eify.fa.us6.oraclecloud.com';
+    const [main, lower] = [`${node}/CX_1`, `${node}/cx_1`];
+    const readings = new Map([
+      [main, [vacancy(main, '1'), vacancy(main, '2')]],
+      [lower, [vacancy(lower, '1'), vacancy(lower, '2'), vacancy(lower, '3')]],
+    ]);
+    const { pool, engine } = build(readings, undefined, [main, lower]);
+    await engine.syncSource(main);
+    await engine.syncSource(lower);
+    const ids = () =>
+      pool
+        .loadVacancies()
+        .map(({ id }) => id)
+        .sort();
+    expect(ids()).toEqual([`${main}:1`, `${main}:2`, `${lower}:3`]);
+
+    readings.set(main, [vacancy(main, '1')]);
+    await engine.syncSource(main);
+    await engine.syncSource(lower);
+
+    expect(ids()).toEqual([`${main}:1`, `${lower}:2`, `${lower}:3`]);
     pool.close();
   });
 
