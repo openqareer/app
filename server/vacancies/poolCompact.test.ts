@@ -1,7 +1,10 @@
+import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { fileURLToPath } from 'node:url';
+import { build } from 'esbuild';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createWalPressure, resetWalPressureForTest } from '../maintenance/walPressure';
 import { createPoolCompact, densePages, poolCompactMode } from './poolCompact';
@@ -116,6 +119,34 @@ describe('уплотнение vacancy_pool (B878)', () => {
     db.exec('DROP TRIGGER spoil');
     expect(compact.step(50).state.rows).toBe(50);
     db.close();
+  });
+
+  it('процесс убит посреди порции: все строки читаются, проход идёт с того же места', async () => {
+    const { db, path } = loosePool();
+    const before = content(db);
+    db.close();
+    const script = join(dirs.at(-1)!, 'child.mjs');
+    await build({
+      entryPoints: [fileURLToPath(new URL('./poolCompact.crash.ts', import.meta.url))],
+      bundle: true,
+      platform: 'node',
+      format: 'esm',
+      outfile: script,
+      logLevel: 'silent',
+    });
+    const child = spawnSync(process.execPath, [script, path], { encoding: 'utf8' });
+    expect(child).toMatchObject({ signal: 'SIGKILL', stdout: 'spilled' });
+
+    const again = new DatabaseSync(path);
+    expect(content(again)).toBe(before);
+    expect(number(again, 'SELECT count(*) FROM vacancy_pool WHERE rowid < 0')).toBe(0);
+    const compact = createPoolCompact(again, 'on');
+    expect(compact.state().rows).toBe(200);
+    expect(compact.step(100).state.rows).toBe(300);
+    expect(runToEnd(compact).rows).toBe(number(again, 'SELECT count(*) FROM vacancy_pool'));
+    expect(content(again)).toBe(before);
+    expect(again.prepare('PRAGMA integrity_check').get()).toEqual({ integrity_check: 'ok' });
+    again.close();
   });
 
   it('чужой rowid не больше нуля — порция не начинается, данные целы', () => {
@@ -362,6 +393,25 @@ describe('расписание уплотнения (B878)', () => {
     await vi.advanceTimersByTimeAsync(20 * 60_000);
     expect(log.info).toHaveBeenCalledWith(
       expect.objectContaining({ done: true }),
+      'pool-compact-done',
+    );
+    stop();
+    db.close();
+  });
+
+  it('уступает нагрузке и называет в итоге, сколько простоял и почему', async () => {
+    vi.useFakeTimers();
+    const { db } = loosePool();
+    const log = { info: vi.fn(), error: vi.fn() };
+    let reason: string | undefined = 'site';
+    const backupCgroup = join(dirs.at(-1)!, 'нет-копии');
+    const stop = schedulePoolCompact(db, 'on', log, { backupCgroup, load: () => reason });
+    await vi.advanceTimersByTimeAsync(5 * 60_000 - 1);
+    expect(log.info.mock.calls).toEqual([[{ mode: 'on', reason: 'site' }, 'pool-compact-waiting']]);
+    reason = undefined;
+    await vi.advanceTimersByTimeAsync(20 * 60_000);
+    expect(log.info).toHaveBeenLastCalledWith(
+      expect.objectContaining({ done: true, waitedSec: { site: 120 } }),
       'pool-compact-done',
     );
     stop();

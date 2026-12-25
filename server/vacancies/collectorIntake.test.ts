@@ -240,6 +240,9 @@ describe('перенос: порции, журнал, остановка', () =>
       expect.objectContaining({ depth: 1, oldestAgeSec: 120, applied: 1 }),
       'collector-intake',
     );
+    expect(on.intake!.oldestAgeSec()).toBe(120);
+    await on.intake!.drain(on.engine);
+    expect(on.intake!.oldestAgeSec()).toBe(0);
   });
 
   it('старейший результат старше часа — предупреждение', async () => {

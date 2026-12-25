@@ -10,15 +10,15 @@ import { contactPayload, easyApplyPayload } from './easyApplyModel';
 /** Откуда берутся ответы и резюме: те же источники, что у кнопки «Ответить в LinkedIn». */
 export interface LinkedinTaskSources {
   readonly form: (vacancyId: string) => Promise<ApplicationQuestionnaire>;
-  readonly resume: (vacancyId: string, approved: AutoApplyResume) => Promise<AtsFile | null>;
+  readonly resume: (approved: AutoApplyResume) => Promise<AtsFile | null>;
   readonly send: typeof sendEasyApplyInBackground;
 }
 
 const SOURCES: LinkedinTaskSources = {
   form: (vacancyId) => getQuestionnaire(vacancyId),
-  async resume(vacancyId, approved) {
+  async resume(approved) {
     const { fullName } = await loadAtsFacts();
-    return loadAtsResume(vacancyId, approved, fullName ?? '');
+    return loadAtsResume(approved, fullName ?? '');
   },
   send: (task) => sendEasyApplyInBackground(task),
 };
@@ -39,7 +39,7 @@ export async function sendLinkedinTask(
   let file: AtsFile | null;
   try {
     form = await sources.form(vacancyId);
-    file = await sources.resume(vacancyId, resume);
+    file = await sources.resume(resume);
   } catch {
     return NOT_STARTED;
   }
