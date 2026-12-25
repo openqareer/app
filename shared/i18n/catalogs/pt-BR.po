@@ -8412,10 +8412,6 @@ msgid "Не сейчас"
 msgstr "Agora não"
 
 #. js-lingui-explicit-id
-msgid "Отправляет только приложение на компьютере"
-msgstr "Só o aplicativo no computador envia"
-
-#. js-lingui-explicit-id
 msgid "Поручаю"
 msgstr "Autorizo"
 
@@ -10036,6 +10032,26 @@ msgid "Загружаем анкету"
 msgstr "Carregando o formulário"
 
 #. js-lingui-explicit-id
+msgid "Ответ не отправлен"
+msgstr "Resposta não enviada"
+
+#. js-lingui-explicit-id
+msgid "Ответ отправлен"
+msgstr "Resposta enviada"
+
+#. js-lingui-explicit-id
+msgid "Ответ работодателю"
+msgstr "Resposta à empresa"
+
+#. js-lingui-explicit-id
+msgid "Ответьте работодателю"
+msgstr "Responda à empresa"
+
+#. js-lingui-explicit-id
+msgid "Отправить"
+msgstr "Enviar"
+
+#. js-lingui-explicit-id
 msgid "Отправить анкету"
 msgstr "Enviar respostas"
 
@@ -10672,10 +10688,6 @@ msgid "Я откликнулся"
 msgstr "Eu me candidatei"
 
 #. js-lingui-explicit-id
-msgid "Ответ отправлен"
-msgstr "Resposta enviada"
-
-#. js-lingui-explicit-id
 msgid "Отправлено {date}, {time}"
 msgstr "Enviado em {date}, {time}"
 
@@ -10738,10 +10750,6 @@ msgstr "Seu próprio pedido"
 #. js-lingui-explicit-id
 msgid "Сделать вариант"
 msgstr "Criar uma versão"
-
-#. js-lingui-explicit-id
-msgid "Отправить"
-msgstr "Enviar"
 
 #. js-lingui-explicit-id
 msgid "{host} не подтвердил отклик. Проверьте его на {host}."

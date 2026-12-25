@@ -47,7 +47,7 @@ import {
 } from './dataModel';
 import { SearchConsentRow } from './SearchConsentRow';
 import { ErrorCard } from './states';
-import { EmployerRepliesRow } from './EmployerRepliesRow';
+import { EmployerRepliesRow, useEmployerRepliesShown } from './EmployerRepliesRow';
 import { ErrorLine, SettingsPage, useLoad, type Load, SectionError } from './parts';
 
 /** Действующие согласия и принятая версия каждого. */
@@ -388,6 +388,8 @@ function Export({ children }: { readonly children: React.ReactNode }) {
 
 function Sections({ data, load }: { readonly data: AccountData; readonly load: Load<AccountData> }) {
   const idle = data.automation !== null && automationLine(data.automation).off === true;
+  const repliesGranted = data.granted.employer_replies !== undefined;
+  const replies = useEmployerRepliesShown(repliesGranted);
   return (
     <>
       <Group title={t('На что вы дали согласие')}>
@@ -401,13 +403,13 @@ function Sections({ data, load }: { readonly data: AccountData; readonly load: L
           />
         ))}
       </Group>
-      {data.automation || isTauriEnvironment() || data.granted.employer_replies ? (
+      {data.automation || replies ? (
         <Automation
           state={data.automation}
           onChanged={load.retry}
           replies={
             <EmployerRepliesRow
-              granted={data.granted.employer_replies !== undefined}
+              granted={repliesGranted}
               onChanged={load.retry}
             />
           }

@@ -12,6 +12,7 @@ import { useChatQuestionnaire, type ChatQuestionnaireState } from './hh/useChatQ
 import { chatReadyLine } from './model/phoneTexts';
 import { shownQuestionText } from './model/standardQuestion';
 import { SentReplies, useSentReplies } from './SentReplies';
+import type { SentAutoReply } from '../../../../shared/applicationChat';
 
 /** Пройденный шаг: ссылка-заглушка без адреса, как в макете, — отклик уже ушёл. */
 function DoneStep({ label, checked }: { readonly label: string; readonly checked: boolean }) {
@@ -61,9 +62,11 @@ function ChatActions({ ready, chat, quiet }: ActionsProps) {
   const next = ready.nextRequired;
   const done = chat.sent.kind === 'done';
   const going = chat.sent.kind === 'busy';
+  // B947, макет «b»: один вопрос — не анкета, кнопка одна.
+  const single = ready.total === 1;
   return (
     <>
-      {next ? (
+      {next && !single ? (
         <Button variant="primary" icon="edit" onClick={() => focusField(fieldIdOf(next.id))}>
           {chatAskLabel(ready.missingRequired)}
         </Button>
@@ -75,18 +78,24 @@ function ChatActions({ ready, chat, quiet }: ActionsProps) {
         busy={chat.sent.kind === 'busy'}
         onClick={chat.send}
       >
-        {t('Отправить анкету')}
+        {single ? t('Отправить') : t('Отправить анкету')}
       </Button>
     </>
   );
 }
 
-function SentLine({ chat }: { readonly chat: ChatQuestionnaireState }) {
+function SentLine({
+  chat,
+  single,
+}: {
+  readonly chat: ChatQuestionnaireState;
+  readonly single: boolean;
+}) {
   const sent = chat.sent;
   if (sent.kind === 'error') return <StatusLine state="err" text={sent.text} />;
   if (sent.kind === 'busy') return <StatusLine state="wait" text={t('отправляется')} />;
   if (sent.kind !== 'done') return null;
-  return <ResultLine text={t('Анкета отправлена в чат hh.ru')} />;
+  return <ResultLine text={single ? t('Ответ отправлен') : t('Анкета отправлена в чат hh.ru')} />;
 }
 
 function Questions({
@@ -143,6 +152,15 @@ function ChatHead({ form }: { readonly form: HhChatQuestionnaire }) {
 }
 
 function ReadySide({ ready }: { readonly ready: FormReadiness }) {
+  if (ready.total === 1) {
+    return (
+      <div className="col">
+        <aside className="qa-side" aria-label={t('Ответ работодателю')}>
+          <p className="qa-count">{t('Ответ не отправлен')}</p>
+        </aside>
+      </div>
+    );
+  }
   return (
     <div className="col">
       <aside className="qa-side" aria-label={t('Готовность анкеты')}>
@@ -162,17 +180,28 @@ function ReadySide({ ready }: { readonly ready: FormReadiness }) {
   );
 }
 
+/** Один вопрос — макет «b»; анкета из нескольких — прежние заголовки o04t. */
+function formTitle(ready: FormReadiness, mobile: boolean): string {
+  if (ready.total === 1) return t('Ответьте работодателю');
+  return mobile ? t('Работодатель прислал анкету в чат hh.ru') : readinessTitle(ready);
+}
+
 function ChatForm({
   form,
   chat,
+  sent,
 }: {
   readonly form: HhChatQuestionnaire;
   readonly chat: ChatQuestionnaireState;
+  /** B947: ушедшее по поручению раньше — под вопросами, которые ждут человека. */
+  readonly sent: readonly SentAutoReply[] | null;
 }) {
   const ready = readiness(form.questions, chat.draft);
   const mobile = useIsMobile();
+  const single = ready.total === 1;
+  const heading = formTitle(ready, mobile);
   // g06z: ответы готовы — на 390 кнопка идёт сразу под пояснением, не закреплённой полосой.
-  const upFront = mobile && !ready.nextRequired;
+  const upFront = mobile && !single && !ready.nextRequired;
   const actions = (
     <div className={upFront ? 'actions ap-state' : 'actions qa-mob'}>
       <ChatActions ready={ready} chat={chat} quiet={upFront} />
@@ -184,20 +213,21 @@ function ChatForm({
       <div className="col">
         <section className="lead" aria-labelledby="tt-title">
           <h2 className="lead-title is-long" id="tt-title">
-            {mobile ? t('Работодатель прислал анкету в чат hh.ru') : readinessTitle(ready)}
+            {heading}
           </h2>
-          {mobile ? (
+          {mobile && !single ? (
             <p className="ap-note-line">
               {ready.nextRequired ? readinessTitle(ready) : chatReadyLine(ready.total)}
             </p>
           ) : null}
           {upFront ? actions : null}
-          {upFront ? <SentLine chat={chat} /> : null}
+          {upFront ? <SentLine chat={chat} single={single} /> : null}
           <Questions form={form} chat={chat} />
           {chat.saveError ? <StatusLine state="err" text={chat.saveError} /> : null}
-          {upFront ? null : <SentLine chat={chat} />}
+          {upFront ? null : <SentLine chat={chat} single={single} />}
           {upFront ? null : actions}
         </section>
+        {sent?.length ? <SentReplies replies={sent} below /> : null}
       </div>
       <ReadySide ready={ready} />
       {mobile ? null : (
@@ -239,8 +269,15 @@ function Body({
   const sent = useSentReplies(applicationId);
   const open = form?.state === 'ready' && !form.submittedAt;
   // B947: заполнять нечего — показываем то, что ушло по поручению.
-  if (form && !open && sent?.length) return <SentReplies replies={sent} />;
-  if (form?.state === 'ready') return <ChatForm form={form} chat={chat} />;
+  if (form && !open && sent?.length) {
+    return (
+      <>
+        <ChatHead form={form} />
+        <SentReplies replies={sent} />
+      </>
+    );
+  }
+  if (form?.state === 'ready') return <ChatForm form={form} chat={chat} sent={sent} />;
   if (state.status === 'error' && !form) {
     return (
       <div className="col">

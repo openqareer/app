@@ -2100,7 +2100,6 @@
 "Обновлять автоматически":["Update automatically"],\
 "Работа приложения":["App behavior"],\
 "Не сейчас":["Not now"],\
-"Отправляет только приложение на компьютере":["Only the desktop app sends replies"],\
 "Поручаю":["I authorise it"],\
 "Поручение":["Authorisation"],\
 "Само ответит о контактах, опыте и языках. О деньгах, переезде и остальном спросит вас":["It answers about contacts, experience and languages on its own. It asks you about money, relocation and everything else"],\
@@ -2506,6 +2505,11 @@
 "Ваш ответ":["Your answer"],\
 "Готовность анкеты":["Form progress"],\
 "Загружаем анкету":["Loading the form"],\
+"Ответ не отправлен":["Reply not sent"],\
+"Ответ отправлен":["Reply sent"],\
+"Ответ работодателю":["Reply to the employer"],\
+"Ответьте работодателю":["Reply to the employer"],\
+"Отправить":["Send"],\
 "Отправить анкету":["Send answers"],\
 "Отправка":["Send"],\
 "отправляется":["sending"],\
@@ -2665,7 +2669,6 @@
 "Сначала одобрите резюме":["Approve the resume first"],\
 "Текст скопирован":["Text copied"],\
 "Я откликнулся":["I’ve applied"],\
-"Ответ отправлен":["Reply sent"],\
 "Отправлено {date}, {time}":["Sent ",["date"],", ",["time"]],\
 "Вакансия скрыта":["Job hidden"],\
 "Не удалось вернуть вакансию":["Couldn’t restore the job"],\
@@ -2682,7 +2685,6 @@
 "Переписать с ИИ":["Rewrite with AI"],\
 "Своё пожелание":["Your own request"],\
 "Сделать вариант":["Create a version"],\
-"Отправить":["Send"],\
 "{host} не подтвердил отклик. Проверьте его на {host}.":[["host"]," didn’t confirm your application. Check it on ",["host"],"."],\
 "Не получилось. Повторите.":["That didn’t work. Try again."],\
 "Не ушёл":["It wasn’t sent"],\

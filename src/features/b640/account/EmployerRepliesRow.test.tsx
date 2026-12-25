@@ -10,7 +10,11 @@ vi.mock('../../account/accountCapabilityConsentApi', () => ({
   revokeAccountCapabilityConsent: api.revoke,
 }));
 
-const env = vi.hoisted(() => ({ desktop: true, hh: true }));
+const env = vi.hoisted(() => ({ desktop: true, hh: true, mobile: false }));
+vi.mock('../kit', async (original) => ({
+  ...(await original<typeof import('../kit')>()),
+  useIsMobile: () => env.mobile,
+}));
 vi.mock('../../../services/desktop/desktopBridge', () => ({
   isTauriEnvironment: () => env.desktop,
 }));
@@ -33,7 +37,7 @@ const settle = () => act(async () => new Promise((done) => setTimeout(done, 0)))
 
 beforeEach(() => {
   vi.clearAllMocks();
-  Object.assign(env, { desktop: true, hh: true });
+  Object.assign(env, { desktop: true, hh: true, mobile: false });
   api.grant.mockResolvedValue(undefined);
   api.revoke.mockResolvedValue(undefined);
 });
@@ -65,6 +69,18 @@ describe('B947: «Отвечать работодателям»', () => {
     expect(api.grant).not.toHaveBeenCalled();
   });
 
+  it('390: «Поручаю» и «Не сейчас» стоят в закреплённой полосе, текст — над ней', () => {
+    env.mobile = true;
+    const root = open(false);
+    act(() => click(toggle(root)));
+    const dock = root.querySelector('.act-dock');
+    expect([...(dock?.querySelectorAll('button') ?? [])].map((b) => b.textContent)).toEqual([
+      'Поручаю',
+      'Не сейчас',
+    ]);
+    expect(root.querySelector('.confirm button')).toBeNull();
+  });
+
   it('выключение отзывает сразу', async () => {
     const root = open(true);
     act(() => click(toggle(root)));
@@ -77,11 +93,11 @@ describe('B947: «Отвечать работодателям»', () => {
     expect(toggle(open(false))).toBeNull();
   });
 
-  it('данное поручение видно и с телефона: отозвать можно, отправляет только компьютер', () => {
+  it('данное поручение видно и с телефона той же строкой: отозвать можно', () => {
     env.desktop = false;
     const root = open(true);
     expect(toggle(root)).not.toBeNull();
-    expect(root.textContent).toContain('Отправляет только приложение на компьютере');
+    expect(root.textContent).not.toContain('Отправляет только');
   });
 
   it('кому hh.ru не предлагают, строки нет', () => {

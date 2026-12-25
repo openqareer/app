@@ -183,15 +183,38 @@ describe('B947: что отправлено по поручению', () => {
     await flush();
     const text = view.container.textContent ?? '';
     expect(view.container.querySelector('h2')?.textContent).toBe('Ответ отправлен');
+    expect(text).toContain('Engineering Manager · Т-Технологии');
     expect(text).toContain('Владеете ли вы английским на уровне не ниже B2?');
     expect(view.container.querySelector('.qa-a')?.textContent).toBe('Да');
     expect(view.container.querySelector('.qa-meta')?.textContent).toMatch(/Отправлено 12 ноября/u);
   });
 
-  it('пока есть неотвеченная анкета, показывается она', async () => {
+  it('смешанное: вопросы, которые ждут человека, и отправленное раньше под ними', async () => {
     chat.getApplicationChat.mockResolvedValue({ ...IDLE, autoReplies });
     view = mount(<ChatFormScreen applicationId="a1" />);
     await flush();
     expect(view.container.querySelector('h2')?.textContent).toBe('2 ответа из 4 готовы');
+    expect([...view.container.querySelectorAll('h2')].map((h) => h.textContent)).toContain(
+      'Ответ отправлен',
+    );
+    expect(view.container.querySelector('.qa-a')?.textContent).toBe('Да');
+  });
+
+  it('макет «b»: один вопрос — «Ответьте работодателю» и одна кнопка «Отправить»', async () => {
+    api.getChatQuestionnaire.mockResolvedValue({
+      ...FORM,
+      questions: [FORM.questions[2]!],
+      answers: [],
+      total: 1,
+      answered: 0,
+    });
+    view = mount(<ChatFormScreen applicationId="a1" />);
+    await flush();
+    expect(view.container.querySelector('h2')?.textContent).toBe('Ответьте работодателю');
+    expect(view.container.querySelector('.qa-count')?.textContent).toBe('Ответ не отправлен');
+    expect(view.container.textContent).not.toContain('анкету');
+    expect(buttons('Отправить').length).toBeGreaterThan(0);
+    expect(buttons('Отправить').every((button) => button.disabled)).toBe(true);
+    expect(buttons('Ответьте на 1 вопрос')).toHaveLength(0);
   });
 });

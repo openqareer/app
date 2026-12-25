@@ -2100,7 +2100,6 @@
 "Обновлять автоматически":["Atualizar automaticamente"],\
 "Работа приложения":["Comportamento do app"],\
 "Не сейчас":["Agora não"],\
-"Отправляет только приложение на компьютере":["Só o aplicativo no computador envia"],\
 "Поручаю":["Autorizo"],\
 "Поручение":["Autorização"],\
 "Само ответит о контактах, опыте и языках. О деньгах, переезде и остальном спросит вас":["Responde sozinho sobre contatos, experiência e idiomas. Sobre dinheiro, mudança e o restante, pergunta a você"],\
@@ -2506,6 +2505,11 @@
 "Ваш ответ":["Sua resposta"],\
 "Готовность анкеты":["Progresso do formulário"],\
 "Загружаем анкету":["Carregando o formulário"],\
+"Ответ не отправлен":["Resposta não enviada"],\
+"Ответ отправлен":["Resposta enviada"],\
+"Ответ работодателю":["Resposta à empresa"],\
+"Ответьте работодателю":["Responda à empresa"],\
+"Отправить":["Enviar"],\
 "Отправить анкету":["Enviar respostas"],\
 "Отправка":["Envio"],\
 "отправляется":["enviando"],\
@@ -2665,7 +2669,6 @@
 "Сначала одобрите резюме":["Aprove primeiro o currículo"],\
 "Текст скопирован":["Texto copiado"],\
 "Я откликнулся":["Eu me candidatei"],\
-"Ответ отправлен":["Resposta enviada"],\
 "Отправлено {date}, {time}":["Enviado em ",["date"],", ",["time"]],\
 "Вакансия скрыта":["Vaga oculta"],\
 "Не удалось вернуть вакансию":["Não foi possível restaurar a vaga"],\
@@ -2682,7 +2685,6 @@
 "Переписать с ИИ":["Reescrever com IA"],\
 "Своё пожелание":["Seu próprio pedido"],\
 "Сделать вариант":["Criar uma versão"],\
-"Отправить":["Enviar"],\
 "{host} не подтвердил отклик. Проверьте его на {host}.":[["host"]," não confirmou sua candidatura. Confira em ",["host"],"."],\
 "Не получилось. Повторите.":["Não funcionou. Tente de novo."],\
 "Не ушёл":["Não foi enviada"],\

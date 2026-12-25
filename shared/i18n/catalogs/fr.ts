@@ -2100,7 +2100,6 @@
 "Обновлять автоматически":["Mettre à jour automatiquement"],\
 "Работа приложения":["Comportement de l’application"],\
 "Не сейчас":["Pas maintenant"],\
-"Отправляет только приложение на компьютере":["Seule l’application sur ordinateur envoie"],\
 "Поручаю":["Je le lui confie"],\
 "Поручение":["Mandat"],\
 "Само ответит о контактах, опыте и языках. О деньгах, переезде и остальном спросит вас":["Elle répond seule sur les coordonnées, l’expérience et les langues. Pour l’argent, le déménagement et le reste, elle vous demande"],\
@@ -2506,6 +2505,11 @@
 "Ваш ответ":["Votre réponse"],\
 "Готовность анкеты":["Avancement du questionnaire"],\
 "Загружаем анкету":["Chargement du questionnaire"],\
+"Ответ не отправлен":["Réponse non envoyée"],\
+"Ответ отправлен":["Réponse envoyée"],\
+"Ответ работодателю":["Réponse à l’employeur"],\
+"Ответьте работодателю":["Répondez à l’employeur"],\
+"Отправить":["Envoyer"],\
 "Отправить анкету":["Envoyer les réponses"],\
 "Отправка":["Envoyer"],\
 "отправляется":["envoi en cours"],\
@@ -2665,7 +2669,6 @@
 "Сначала одобрите резюме":["Validez d’abord le CV"],\
 "Текст скопирован":["Texte copié"],\
 "Я откликнулся":["J’ai postulé"],\
-"Ответ отправлен":["Réponse envoyée"],\
 "Отправлено {date}, {time}":["Envoyée le ",["date"],", ",["time"]],\
 "Вакансия скрыта":["Offre masquée"],\
 "Не удалось вернуть вакансию":["Impossible de rétablir l’offre"],\
@@ -2682,7 +2685,6 @@
 "Переписать с ИИ":["Réécrire avec l’IA"],\
 "Своё пожелание":["Votre propre demande"],\
 "Сделать вариант":["Créer une version"],\
-"Отправить":["Envoyer"],\
 "{host} не подтвердил отклик. Проверьте его на {host}.":[["host"]," n’a pas confirmé votre candidature. Vérifiez-la sur ",["host"],"."],\
 "Не получилось. Повторите.":["Ça n’a pas marché. Réessayez."],\
 "Не ушёл":["Cela n’a pas été envoyé"],\

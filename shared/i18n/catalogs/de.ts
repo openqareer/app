@@ -2100,7 +2100,6 @@
 "Обновлять автоматически":["Automatisch aktualisieren"],\
 "Работа приложения":["Verhalten der App"],\
 "Не сейчас":["Jetzt nicht"],\
-"Отправляет только приложение на компьютере":["Nur die Desktop-App sendet Antworten"],\
 "Поручаю":["Ich beauftrage"],\
 "Поручение":["Auftrag"],\
 "Само ответит о контактах, опыте и языках. О деньгах, переезде и остальном спросит вас":["Zu Kontakten, Erfahrung und Sprachen antwortet die App selbst. Nach Geld, Umzug und allem anderen fragt sie Sie"],\
@@ -2506,6 +2505,11 @@
 "Ваш ответ":["Ihre Antwort"],\
 "Готовность анкеты":["Fortschritt des Formulars"],\
 "Загружаем анкету":["Das Formular wird geladen"],\
+"Ответ не отправлен":["Antwort nicht gesendet"],\
+"Ответ отправлен":["Antwort gesendet"],\
+"Ответ работодателю":["Antwort an den Arbeitgeber"],\
+"Ответьте работодателю":["Antworten Sie dem Arbeitgeber"],\
+"Отправить":["Senden"],\
 "Отправить анкету":["Antworten senden"],\
 "Отправка":["Senden"],\
 "отправляется":["wird gesendet"],\
@@ -2665,7 +2669,6 @@
 "Сначала одобрите резюме":["Geben Sie zuerst den Lebenslauf frei"],\
 "Текст скопирован":["Text kopiert"],\
 "Я откликнулся":["Ich habe mich beworben"],\
-"Ответ отправлен":["Antwort gesendet"],\
 "Отправлено {date}, {time}":["Gesendet ",["date"],", ",["time"]],\
 "Вакансия скрыта":["Stelle ausgeblendet"],\
 "Не удалось вернуть вакансию":["Die Stelle konnte nicht wiederhergestellt werden"],\
@@ -2682,7 +2685,6 @@
 "Переписать с ИИ":["Mit KI neu schreiben"],\
 "Своё пожелание":["Eigener Wunsch"],\
 "Сделать вариант":["Version erstellen"],\
-"Отправить":["Senden"],\
 "{host} не подтвердил отклик. Проверьте его на {host}.":[["host"]," hat Ihre Bewerbung nicht bestätigt. Prüfen Sie sie auf ",["host"],"."],\
 "Не получилось. Повторите.":["Das hat nicht geklappt. Versuchen Sie es erneut."],\
 "Не ушёл":["Nicht gesendet"],\
