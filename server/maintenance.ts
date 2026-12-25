@@ -4,6 +4,7 @@ import { createLaneSeatsCursor, LaneSeats } from './vacancies/laneSeats';
 import { createReadingDayCursor, ReadingDayLog } from './vacancies/readingDay';
 import { schedulePoolRepack } from './vacancies/poolRepackSchedule';
 import { poolCompactMode } from './vacancies/poolCompact';
+import { createPoolCompactLoad, startSiteProbe } from './vacancies/poolCompactLoad';
 import { schedulePoolCompact } from './vacancies/poolCompactSchedule';
 import { headRecheckMode } from './vacancies/headRecheck';
 import { scheduleHeadRecheck } from './vacancies/headRecheckSchedule';
@@ -162,11 +163,7 @@ import { shutdownMaintenance } from './maintenance/maintenanceShutdown';
 import { leaveProcess } from './maintenance/leaveProcess';
 import { busyHeavyReads } from './maintenance/heavyReads/runHeavyRead';
 import { readDiskCapacity } from './vacancies/diskCapacity';
-import {
-  checkpointInWorker,
-  checkpointOnThisThread,
-  createWalCheckpointer,
-} from './maintenance/walCheckpointer';
+import { checkpointInWorker, checkpointOnThisThread, createWalCheckpointer } from './maintenance/walCheckpointer';
 import { createWalPressure, untilWalReset, walLimitMb } from './maintenance/walPressure';
 import { createStorePassMark } from './maintenance/storePassMark';
 
@@ -201,8 +198,7 @@ const walCheckpointer = createWalCheckpointer({
   run: checkpointInWorker(config.databasePath),
   runHere: checkpointOnThisThread(config.databasePath),
   // B878: выше предела обслуживание ждёт сброса WAL.
-  onWalMb: createWalPressure({ limitMb: walLimitMb(process.env.OPENQAREER_WAL_LIMIT_MB), log })
-    .note,
+  onWalMb: createWalPressure({ limitMb: walLimitMb(process.env.OPENQAREER_WAL_LIMIT_MB), log }).note,
   readWalMb: () => readDiskCapacity(config.databasePath)?.walSizeMb ?? Number.NaN,
   log,
 });
@@ -605,11 +601,15 @@ try {
   worker.reportMemory();
   // B761: что выполнялось в стоянке от 10 с — верх профиля за её окно (13:52 15.12: 20 с процессора без SQL).
   const stallProfile = startStallProfile(log);
+  const compactLoad = createPoolCompactLoad({
+    intakeAgeSec: () => composed.collector?.oldestAgeSec() ?? 0,
+  });
   startEventLoopDelayLog(log, {
     onStall: (ms, cpuMs) => {
       recordStepStall(ms);
       noteStall(ms);
       recordEventLoopStall(ms);
+      compactLoad.noteStall(ms);
       void stallProfile.onStall(ms, cpuMs);
     },
   });
@@ -629,12 +629,14 @@ try {
   // B878: пережатие старых записей; включает OPENQAREER_POOL_REPACK=count|on.
   schedulePoolRepack(semanticDatabase, poolRepackMode(process.env.OPENQAREER_POOL_REPACK), log);
   // B878: строки пула вплотную, без изменения содержимого; включает OPENQAREER_POOL_COMPACT=count|on.
+  const compactMode = poolCompactMode(process.env.OPENQAREER_POOL_COMPACT);
+  if (compactMode !== 'off') {
+    const onError = (error: Error) =>
+      log.error({ reason: error.message }, 'pool-compact-probe-failed');
+    stopJobs.push(startSiteProbe(compactLoad.noteSite, onError));
+  }
   stopJobs.push(
-    schedulePoolCompact(
-      semanticDatabase,
-      poolCompactMode(process.env.OPENQAREER_POOL_COMPACT),
-      log,
-    ),
+    schedulePoolCompact(semanticDatabase, compactMode, log, { load: compactLoad.waiting }),
   );
   // B891: признак «без текста» карточек каталога; включает OPENQAREER_HIDE_NO_TEXT=count|on.
   scheduleCatalogTextScan(
