@@ -1,4 +1,5 @@
 import { isPostingPage, platformCardUrl } from './platforms/cardProbe';
+import { askPage } from './closedRedirect';
 import { guardWebFetch } from '../connectors/publicFetch';
 import { logGoneEvidence } from './goneEvidence';
 import { officialFeedAsker } from './listedInFeed';
@@ -105,9 +106,15 @@ export function judgeLinkOutcome(outcome: LinkProbeOutcome, url?: string): LinkJ
   if (outcome.pageSignal === 'challenge') {
     return { verdict: 'unknown', reason: 'Площадка запросила проверку браузера' };
   }
-  if (outcome.pageSignal === 'different_posting' ||
-      (url && outcome.location && status && status >= 300 && status < 400 &&
-        redirectsToAnotherPosting(url, outcome.location))) {
+  if (
+    outcome.pageSignal === 'different_posting' ||
+    (url &&
+      outcome.location &&
+      status &&
+      status >= 300 &&
+      status < 400 &&
+      redirectsToAnotherPosting(url, outcome.location))
+  ) {
     return { verdict: 'unknown', reason: 'Площадка открыла другое объявление' };
   }
   if (outcome.pageSignal === 'feed_keeps') {
@@ -126,8 +133,17 @@ export function judgeLinkOutcome(outcome: LinkProbeOutcome, url?: string): LinkJ
   ) {
     return { verdict: 'gone', reason: `Объявление снято: переход ${status} на список` };
   }
+  return judgeStatus(outcome, url);
+}
+
+/** Приговор по одному коду ответа. */
+function judgeStatus(outcome: LinkProbeOutcome, url: string | undefined): LinkJudgement {
+  const { status } = outcome;
   if ((status === 404 || status === 410) && url && isSitelessWorkdayUrl(url)) {
-    return { verdict: 'unknown', reason: 'Адрес Workday без имени доски: ответ 404 ничего не значит' };
+    return {
+      verdict: 'unknown',
+      reason: 'Адрес Workday без имени доски: ответ 404 ничего не значит',
+    };
   }
   if (status === 404 || status === 410) {
     return { verdict: 'gone', reason: `Объявление снято: ответ ${status}` };
@@ -318,15 +334,21 @@ export interface HttpLinkProbeOptions {
 }
 
 // These hosts are ATS surfaces where HTTP 200 commonly serves an HTML job page.
-const ATS_PAGE_HOST = /(?:^|\.)(?:greenhouse\.io|lever\.co|ashbyhq\.com|myworkdayjobs\.com|myworkdaysite\.com)$/iu;
+const ATS_PAGE_HOST =
+  /(?:^|\.)(?:greenhouse\.io|lever\.co|ashbyhq\.com|myworkdayjobs\.com|myworkdaysite\.com)$/iu;
 const PAGE_PREFIX_LIMIT = 64 * 1024;
 const PAGE_TITLE = /<title\b[^>]*>([^<]*)<\/title>/iu;
-const CLOSED_HEADING = /^(?:job (?:not found|no longer available)|this (?:job|position|role) (?:is |has )?(?:closed|expired|been filled|no longer available)|vacancy not found)[.!]?$/iu;
+const CLOSED_HEADING =
+  /^(?:job (?:not found|no longer available)|this (?:job|position|role) (?:is |has )?(?:closed|expired|been filled|no longer available)|vacancy not found)[.!]?$/iu;
 
 function postingId(url: URL): string | null {
-  return url.searchParams.get('gh_jid') ??
-    /(?:\/jobs?\/(?:[^/]+\/)?)?(?:^|\/|_)(\d{5,}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}|R[-_]?\d{4,})\/?$/iu
-      .exec(url.pathname)?.[1] ?? null;
+  return (
+    url.searchParams.get('gh_jid') ??
+    /(?:\/jobs?\/(?:[^/]+\/)?)?(?:^|\/|_)(\d{5,}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}|R[-_]?\d{4,})\/?$/iu.exec(
+      url.pathname,
+    )?.[1] ??
+    null
+  );
 }
 
 function redirectsToAnotherPosting(url: string, location: string): boolean {
@@ -364,11 +386,17 @@ export async function pagePrefix(response: Response): Promise<string> {
 
 function htmlPageSignal(html: string, url: string): LinkProbeOutcome['pageSignal'] {
   const title = PAGE_TITLE.exec(html)?.[1]?.trim() ?? '';
-  if (/^(?:just a moment|attention required|access denied|verify (?:you are human|your browser))/iu.test(title) ||
-      /<script\b[^>]+src=["'][^"']*\/cdn-cgi\/challenge-platform\//iu.test(html)) {
+  if (
+    /^(?:just a moment|attention required|access denied|verify (?:you are human|your browser))/iu.test(
+      title,
+    ) ||
+    /<script\b[^>]+src=["'][^"']*\/cdn-cgi\/challenge-platform\//iu.test(html)
+  ) {
     return 'challenge';
   }
-  const canonical = /<link\b[^>]*\brel=["']canonical["'][^>]*\bhref=["']([^"']+)["']/iu.exec(html)?.[1];
+  const canonical = /<link\b[^>]*\brel=["']canonical["'][^>]*\bhref=["']([^"']+)["']/iu.exec(
+    html,
+  )?.[1];
   if (canonical && redirectsToAnotherPosting(url, canonical)) return 'different_posting';
   const heading = /<h1\b[^>]*>([^<]*)<\/h1>/iu.exec(html)?.[1]?.trim() ?? '';
   if (CLOSED_HEADING.test(title) || CLOSED_HEADING.test(heading)) return 'closed';
@@ -378,6 +406,12 @@ function htmlPageSignal(html: string, url: string): LinkProbeOutcome['pageSignal
 function outcomeOf(response: Response): LinkProbeOutcome {
   const location = response.headers.get('location');
   return location ? { status: response.status, location } : { status: response.status };
+}
+
+/** Этим адресам HEAD не отвечает о вакансии: читается сразу страница. */
+function needsGet(url: string): boolean {
+  const workable = new URL(url).hostname === 'apply.workable.com';
+  return workable || Boolean(platformCardUrl(url)) || isPostingPage(url);
 }
 
 export function createHttpLinkProbe(options: HttpLinkProbeOptions = {}): LinkProbe {
@@ -410,21 +444,25 @@ export function createHttpLinkProbe(options: HttpLinkProbeOptions = {}): LinkPro
 
   return async (url: string): Promise<LinkProbeOutcome> => {
     try {
-      let refused: Response | undefined;
       // Карточка площадки на HEAD отвечает 405: сразу GET.
-      const headWorks = !options.getOnly && !platformCardUrl(url) && !isPostingPage(url);
+      let refused: Response | undefined;
+      const headWorks = !options.getOnly && !needsGet(url);
       if (headWorks && !ATS_PAGE_HOST.test(new URL(url).hostname)) {
         const head = await ask(url, 'HEAD');
         if (!HEAD_NEEDS_PAGE.has(head.status)) return outcomeOf(head);
         if (!HEAD_NOT_SUPPORTED.has(head.status)) refused = head;
       }
-      const page = await ask(url, 'GET');
+      const { page, closed } = await askPage(url, (target) => ask(target, 'GET'));
+      if (closed) return closed;
       // Отказ HEAD отменяет только сама страница: переход (на «не найдено») его не отменяет.
-      if (refused && page.status >= 300 && page.status < 400) return againstFeed(url, outcomeOf(refused));
+      if (refused && page.status >= 300 && page.status < 400)
+        return againstFeed(url, outcomeOf(refused));
       const outcome = await againstFeed(url, outcomeOf(page));
       try {
-        const pageSignal = page.ok && page.headers.get('content-type')?.includes('text/html')
-          ? htmlPageSignal(await pagePrefix(page), url) : undefined;
+        const pageSignal =
+          page.ok && page.headers.get('content-type')?.includes('text/html')
+            ? htmlPageSignal(await pagePrefix(page), url)
+            : undefined;
         return pageSignal ? { ...outcome, pageSignal } : outcome;
       } finally {
         if (page.body && !page.body.locked) await page.body.cancel().catch(() => {});
