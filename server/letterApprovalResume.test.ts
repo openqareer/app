@@ -210,24 +210,27 @@ describe('B952: версию одобряет кандидат, а не сбор
   });
 
   it('одобренное раньше резюме с городом не меняется и не просит нового одобрения (B946)', async () => {
-    const { candidates, candidateId, approve, prepareResume, readApproval } = await setup('Head of Platform', {
+    const { call, candidates, candidateId, approve, prepareResume, readApproval } = await setup('Head of Platform', {
       vacancy: { canonicalLocation: 'Казань', isRemote: false },
     });
     const { draft } = candidates.getSnapshot(candidateId).resume!;
     candidates.saveResumeDraft(candidateId, { ...draft, candidate: { ...draft.candidate, contact: { links: [], location: 'Казань' } } }, []);
     const { versionId } = (await prepareResume()).json().data;
     await approve();
-    const { id, revision, sourceMasterRevision, createdAt: _c, updatedAt: _u, ...content } = candidates.getResumeVersion(candidateId, versionId)!;
+    // До правки сборка оставляла город: у той версии другой текст и другой id.
+    const old = '11111111-1111-5111-8111-111111111111';
+    const { id: _i, revision: _r, sourceMasterRevision, createdAt: _c, updatedAt: _u, ...content } = candidates.getResumeVersion(candidateId, versionId)!;
     const { document } = content.snapshot;
-    candidates.updateResumeVersion(candidateId, id, revision, sourceMasterRevision, {
-      ...content, snapshot: { ...content.snapshot, document: { ...document, contact: { ...document.contact, location: 'Казань' } } },
+    candidates.createResumeVersion(candidateId, old, sourceMasterRevision, {
+      ...content, status: 'draft', snapshot: { ...content.snapshot, document: { ...document, contact: { ...document.contact, location: 'Казань' } } },
     });
-    await prepareResume();
-    expect(candidates.getResumeVersion(candidateId, versionId)).toMatchObject({
+    expect((await call('PUT', '/api/v1/candidate/vacancies/cluster-99/letter-resume', { versionId: old })).statusCode).toBe(200);
+    expect((await prepareResume()).json().data.ready).toBe(true);
+    expect(candidates.getResumeVersion(candidateId, old)).toMatchObject({
       status: 'approved', snapshot: { document: { contact: { location: 'Казань' } } },
     });
     const { approval } = (await readApproval()).json().data;
-    expect(approval.resume.versionId).toBe(versionId);
+    expect(approval.resume.versionId).toBe(old);
     expect(approval.resumeOutdated).toBeFalsy();
   });
 
