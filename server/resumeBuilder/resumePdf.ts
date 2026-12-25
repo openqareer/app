@@ -10,7 +10,7 @@ import {
   type BuilderResume,
   type ResumeTemplate,
 } from '../../shared/resumeBuilder/model';
-import { loadResumeFonts } from './resumeFonts';
+import { loadResumeFonts, type ResumeFontFamily } from './resumeFonts';
 import { RESUME_PHOTO_GAP_PT, RESUME_PHOTO_PT, type ResumePhoto } from './resumePhoto';
 import { TEMPLATE_STYLES, type TemplateStyle } from './templateStyle';
 
@@ -269,18 +269,13 @@ export function countPdfPages(pdf: Buffer): number {
   return (pdf.toString('latin1').match(/\/Type \/Page\b/gu) ?? []).length;
 }
 
-/** A real PDF with embedded Cyrillic fonts, A4 or Letter, text selectable for ATS. */
-export function renderResumePdf(
-  input: BuilderResume,
-  template: ResumeTemplate,
-  photo: ResumePhoto | null = null,
-): Promise<Buffer> {
-  const resume = compactBuilderResume(input);
-  const style = TEMPLATE_STYLES[template];
-  const fonts = loadResumeFonts(style.family);
-  const doc = new PDFDocument({
-    size: [resumePageSize(resume).width, resumePageSize(resume).height],
+/** An empty document of the resume's sheet; its fonts are set by the caller. */
+function openSheet(resume: BuilderResume, style: TemplateStyle, compress: boolean): Doc {
+  const { width, height } = resumePageSize(resume);
+  return new PDFDocument({
+    size: [width, height],
     margin: style.margin,
+    compress,
     // No default font: Helvetica would read an AFM file that the bundled server does not carry,
     // and any other one replaces the current font on every new page.
     font: null as unknown as string,
@@ -292,9 +287,65 @@ export function renderResumePdf(
       Creator: 'OpenQareer',
     },
   });
+}
+
+function useFonts(doc: Doc, family: ResumeFontFamily): void {
+  const fonts = loadResumeFonts(family);
   useFont(doc, 'regular', fonts.regular);
   useFont(doc, 'bold', fonts.bold);
   useFont(doc, 'italic', fonts.italic);
+}
+
+/** Fonts already set up in a pdfkit document; its typings do not have them. */
+interface WithFonts {
+  _fontFamilies: Record<string, unknown>;
+}
+
+/** After this many measurements the fonts are read again: the words they have shaped do not pile up. */
+const MEASUREMENTS_PER_FONTS = 200;
+const measuringFonts = new Map<
+  ResumeFontFamily,
+  { readonly fonts: WithFonts['_fontFamilies']; readonly left: number }
+>();
+
+/** Reading a font costs more than the whole layout, so measurements share it. */
+function useMeasuringFonts(doc: Doc, { family }: TemplateStyle): void {
+  const known = measuringFonts.get(family);
+  if (!known || known.left === 0) {
+    useFonts(doc, family);
+    const { _fontFamilies: fonts } = doc as unknown as WithFonts;
+    measuringFonts.set(family, { fonts, left: MEASUREMENTS_PER_FONTS });
+    return;
+  }
+  (doc as unknown as WithFonts)._fontFamilies = known.fonts;
+  measuringFonts.set(family, { ...known, left: known.left - 1 });
+}
+
+/** Pages the PDF of this resume takes: the same layout, without writing the file. */
+export function measureResumePages(input: BuilderResume, template: ResumeTemplate): number {
+  const resume = compactBuilderResume(input);
+  const style = TEMPLATE_STYLES[template];
+  const doc = openSheet(resume, style, false);
+  let pages = 1;
+  doc.on('pageAdded', () => {
+    pages += 1;
+  });
+  useMeasuringFonts(doc, style);
+  head(doc, resume, style, null);
+  body(doc, resume, style);
+  return pages;
+}
+
+/** A real PDF with embedded Cyrillic fonts, A4 or Letter, text selectable for ATS. */
+export function renderResumePdf(
+  input: BuilderResume,
+  template: ResumeTemplate,
+  photo: ResumePhoto | null = null,
+): Promise<Buffer> {
+  const resume = compactBuilderResume(input);
+  const style = TEMPLATE_STYLES[template];
+  const doc = openSheet(resume, style, true);
+  useFonts(doc, style.family);
   const chunks: Buffer[] = [];
   return new Promise((resolve, reject) => {
     doc.on('data', (chunk: Buffer) => chunks.push(chunk));

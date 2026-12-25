@@ -2,17 +2,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as SheetVolume from '../domain/resumeSheetVolume';
 import { seedResume, setup } from '../testHelpers/letterApprovalHarness';
 
-const release = vi.hoisted(() => ({ old: false }));
-/** `old` — выпуск до B964: новых версий по новому отбору ещё нет. */
+type Release = 'recent' | 'results' | null;
+const release = vi.hoisted((): { was: Release } => ({ was: null }));
+/** `was` — прежний выпуск: `recent` до B964, `results` до предела по настоящей раскладке. */
 vi.mock('../domain/resumeSheetVolume', async (original) => {
   const real = await original<typeof SheetVolume>();
-  const fitVacancyResume: typeof real.fitVacancyResume = (slice, relevance, now, rule) =>
-    real.fitVacancyResume(
-      slice,
-      relevance,
-      now,
-      rule ?? (release.old ? real.RECENT_FIRST : undefined),
-    );
+  const rules = { recent: real.RECENT_FIRST, results: real.KEEP_RESULTS };
+  const fitVacancyResume: typeof real.fitVacancyResume = (slice, relevance, now, rule, fits) =>
+    rule || !release.was
+      ? real.fitVacancyResume(slice, relevance, now, rule, fits)
+      : real.fitVacancyResume(slice, relevance, now, rules[release.was]);
   return { ...real, fitVacancyResume };
 });
 
@@ -51,25 +50,25 @@ async function profile() {
 
 describe('B964: новый отбор и уже одобренные резюме', () => {
   beforeEach(() => {
-    release.old = false;
+    release.was = null;
   });
 
-  it('одобренное до выпуска остаётся тем же и не просит нового одобрения', async () => {
+  it.each(['recent', 'results'] as const)('одобренное до выпуска остаётся тем же и не просит нового одобрения: %s', async (was) => {
     const h = await profile();
-    release.old = true;
+    release.was = was;
     const { resume } = (await h.approve()).json().data;
-    release.old = false;
+    release.was = null;
     expect(await h.built()).toBe(resume.versionId);
     expect((await h.readApproval()).json().data.approval.resumeOutdated).toBeUndefined();
     h.save('Теперь веду всю разработку. '.repeat(12));
     expect(await h.built()).not.toBe(resume.versionId);
   });
 
-  it('неодобренное собирается уже по новому отбору', async () => {
+  it.each(['recent', 'results'] as const)('неодобренное собирается уже по новому отбору: %s', async (was) => {
     const h = await profile();
-    release.old = true;
+    release.was = was;
     const before = await h.built();
-    release.old = false;
+    release.was = null;
     expect(await h.built()).not.toBe(before);
   });
 });
