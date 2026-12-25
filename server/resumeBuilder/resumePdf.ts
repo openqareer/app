@@ -282,9 +282,9 @@ export function renderResumePdf(
   const doc = new PDFDocument({
     size: [resumePageSize(resume).width, resumePageSize(resume).height],
     margin: style.margin,
-    // pdfkit takes a font buffer here (its typings say only a path); the default
-    // Helvetica would read an AFM file that the bundled server does not carry.
-    font: fonts.regular as unknown as string,
+    // No default font: Helvetica would read an AFM file that the bundled server does not carry,
+    // and any other one replaces the current font on every new page.
+    font: null as unknown as string,
     lang: resumeFileLocale(resume),
     info: {
       Title: resume.fullName
