@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ResumeRelevance } from './resumeRelevance';
+import { provenBy, withProofOf, type ResumeRelevance } from './resumeRelevance';
 import { withoutRepeats } from './resumeRepeats';
 import { fitVacancyResume, RECENT_FIRST } from './resumeSheetVolume';
 import { buildTargetedResumeSlice } from './resumeStudioTargeted';
@@ -75,19 +75,55 @@ describe('B964: один факт у двух параллельных мест'
   it('остаётся один раз, у более свежего места', () => {
     const own = 'Built the warehouse planning service for three regions.';
     const source = profile([place('a', NOW, [FRESH]), place('b', SINCE_LAST_YEAR, [own, EARLIER])]);
-    const { document, kept } = withoutRepeats(source);
+    const { document, repeats } = withoutRepeats(source);
     expect(told(document)).toEqual([[FRESH], [own]]);
-    expect(kept.map(({ value }) => value)).toEqual([FRESH]);
+    expect(repeats.map(({ gone, kept }) => [gone.value, kept.value])).toEqual([[EARLIER, FRESH]]);
   });
 
   it.each([
     ['места шли одно за другим', ['2022-01', '2025-10'] as const, EARLIER],
     ['даты места не прочитаны', ['давно', null] as const, EARLIER],
+    ['одно началось в месяц ухода с другого', ['2024-01', '2026-07'] as const, EARLIER],
     ['числа разные', SINCE_LAST_YEAR, EARLIER.replace('700', '300')],
     ['совпала только пара слов', SINCE_LAST_YEAR, 'Opened 2 delivery hubs and hired support.'],
   ])('%s: оба пункта на месте', (_name, period, bullet) => {
     const source = profile([place('a', NOW, [FRESH]), place('b', period, [bullet])]);
-    expect(withoutRepeats(source)).toEqual({ document: source, kept: [] });
+    expect(withoutRepeats(source)).toEqual({ document: source, repeats: [] });
+  });
+
+  it.each([
+    [
+      'чисел нет',
+      FRESH.replace('a 700+ item backlog, ', ''),
+      EARLIER.replace('a 700+ item backlog, ', ''),
+    ],
+    [
+      'одинаковые слова о разном рынке',
+      'Запустил мобильное приложение банка для розничных клиентов на рынке Казахстана',
+      'Запустил мобильное приложение банка для корпоративных клиентов на рынке Узбекистана',
+    ],
+    [
+      'к факту добавлено много нового',
+      FRESH,
+      `${EARLIER.slice(0, -1)}, opened regional offices and trained partner companies.`,
+    ],
+  ])('%s: оба пункта на месте', (_name, fresh, earlier) => {
+    const source = profile([place('a', NOW, [fresh]), place('b', SINCE_LAST_YEAR, [earlier])]);
+    expect(withoutRepeats(source)).toEqual({ document: source, repeats: [] });
+  });
+
+  it('более свежее место — начатое позже, где бы оно ни стояло', () => {
+    const source = profile([place('b', SINCE_LAST_YEAR, [EARLIER]), place('a', NOW, [FRESH])]);
+    expect(told(withoutRepeats(source).document)).toEqual([[], [FRESH]]);
+  });
+
+  it('требование подтверждал убранный повтор: теперь его подтверждает оставшийся пункт', () => {
+    const repeat = withoutRepeats(
+      profile([place('a', NOW, [FRESH]), place('b', SINCE_LAST_YEAR, [EARLIER])]),
+    ).repeats;
+    const evidence = [{ requirement: 'r1', factId: 'b-0', quote: 'x', weight: 1 }];
+    const relevance = withProofOf({ requirements: [], evidence, mustHaves: ['r1'] }, repeat);
+    expect([...provenBy(relevance, FRESH, 'a-0')]).toEqual(['r1']);
   });
 
   it('прежний отбор повторы не трогает: одобренное по нему узнаётся', () => {

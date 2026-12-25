@@ -7,7 +7,7 @@ import type {
 } from './resumeStudioTypes';
 import { isResult, resultStrength } from './resumeResult';
 import { withoutRepeats } from './resumeRepeats';
-import { provenBy, relevanceScore, type ResumeRelevance } from './resumeRelevance';
+import { provenBy, relevanceScore, withProofOf, type ResumeRelevance } from './resumeRelevance';
 import type { TargetedResumeTrim, TargetedResumeVolume } from './resumeTargetedVolume';
 
 /** Лист файла «Строгий»: DejaVu Serif 10,5 pt на A4 с полями 54 pt (`templateStyle`). */
@@ -248,11 +248,12 @@ function withTold(source: ResumeDocument, fitted: ResumeDocument, kept: readonly
 /** Версия под вакансию на двух страницах: остаются пункты, отвечающие её требованиям, дословно. */
 export function fitVacancyResume(
   slice: TargetedResumeSlice,
-  relevance: ResumeRelevance,
+  asked: ResumeRelevance,
   now: Date = new Date(),
   rule: SelectionRule = KEEP_RESULTS,
 ): TargetedResumeVolume {
-  const { document: source, kept } = rule.dropsRepeats ? withoutRepeats(slice.document) : { document: slice.document, kept: [] };
+  const { document: source, repeats } = rule.dropsRepeats ? withoutRepeats(slice.document) : { document: slice.document, repeats: [] };
+  const relevance = withProofOf(asked, repeats);
   const trimmed: TargetedResumeTrim[] = slice.document.experience.flatMap((place, order) =>
     place.bullets
       .filter((bullet) => !source.experience[order]!.bullets.includes(bullet))
@@ -289,7 +290,7 @@ export function fitVacancyResume(
     size = measure(document);
   }
   if (!rule.showsMustHaves || trimmed.length === 0) return volumeOf(slice, document, size, trimmed);
-  const shown = withTold(source, withMustHaves(source, document, relevance), kept, relevance);
+  const shown = withTold(source, withMustHaves(source, document, relevance), repeats.map(({ kept }) => kept), relevance);
   const back = new Set(shown.experience.flatMap((place) => place.bullets.map((item) => trimOf(place, item).id)));
   const { lines } = measure(shown);
   return volumeOf(slice, shown, { lines, pages: size.pages }, trimmed.filter(({ id }) => !back.has(id)));

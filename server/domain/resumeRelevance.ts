@@ -68,6 +68,11 @@ function quoted(text: string, quote: string): boolean {
   );
 }
 
+interface Line {
+  readonly value: string;
+  readonly memoryId: string;
+}
+
 /** Требования, которые подтверждает эта строка: по её факту или дословной цитате. */
 export function provenBy(
   relevance: ResumeRelevance,
@@ -80,6 +85,22 @@ export function provenBy(
       .filter(({ factId, quote }) => factId === memoryId || quoted(own, quote))
       .map(({ requirement }) => requirement),
   );
+}
+
+/** Строка повторяет другую: доказательства повтора относятся и к той, что осталась (B964). */
+export function withProofOf(
+  relevance: ResumeRelevance,
+  repeats: readonly { readonly gone: Line; readonly kept: Line }[],
+): ResumeRelevance {
+  const moved = repeats.flatMap(({ gone, kept }) => {
+    const proven = provenBy(relevance, gone.value, gone.memoryId);
+    return relevance.evidence
+      .filter(({ requirement }) => proven.has(requirement))
+      .map((item) => ({ ...item, factId: kept.memoryId, quote: normal(kept.value) }));
+  });
+  return moved.length > 0
+    ? { ...relevance, evidence: [...relevance.evidence, ...moved] }
+    : relevance;
 }
 
 /** Подгонка под две страницы сравнивает все строки на каждом шаге: оценка строки считается один раз. */
