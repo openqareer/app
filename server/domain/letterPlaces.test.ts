@@ -38,6 +38,7 @@ describe('письмо называет только места кандидат
     'Откликаюсь на вакансию в ЭР-Телеком Холдинг в Перми.',
     'Буду рад обсудить задачи команды в Перми.',
     'Пишу в ваш офис в Москве.',
+    'Откликаюсь на вакансию операционного директора в Москве.',
     'Запустил производство в Казани и Тюмени.',
     'Готов рассмотреть работу в Дубае.',
     'Перед вами опыт операционного директора на рынке России.',
@@ -46,10 +47,17 @@ describe('письмо называет только места кандидат
   ])('пропускает: %s', (body) => expect(flagged(body)).toBe(false));
 
   it('B641: место жительства письмо не утверждает, даже город из контактов профиля', () => {
-    expect(flagged('I am based in Dubai.', { residence: 'Дубай' })).toBe(true);
+    expect(flagged('I am based in Dubai.')).toBe(true);
     expect(
-      flagged('I am a Dubai-based executive.', { residence: 'Dubai, United Arab Emirates' }),
+      flagged('I am a Dubai-based executive.'),
     ).toBe(true);
+  });
+
+  it('B981: город кандидата письмо не называет, даже если вакансия в нём; место вакансии можно', () => {
+    const moscow = { vacancyLocation: 'Москва, Россия' };
+    expect(flagged('Живу в Москве.', moscow)).toBe(true);
+    expect(flagged('Готов работать в Москве.', moscow)).toBe(true);
+    expect(flagged('Откликаюсь на вакансию директора по развитию в Москве.', moscow)).toBe(false);
   });
 
   it('город в названии компании — не место кандидата', () => {
@@ -82,24 +90,24 @@ describe('B641: где живёт кандидат и право на работ
     );
 
   it('город из заголовка и «О себе» не подтверждает место жительства', () => {
-    expect(flags('I am a Dubai-based technology executive.', { residence: 'Москва, Россия' })).toBe(
+    expect(flags('I am a Dubai-based technology executive.')).toBe(
       true,
     );
     expect(flags('I am a Dubai-based technology executive.')).toBe(true);
-    expect(flags('I am based in Dubai and lead IT teams.', { residence: 'Москва, Россия' })).toBe(
+    expect(flags('I am based in Dubai and lead IT teams.')).toBe(
       true,
     );
   });
 
   it('город из контактов профиля статусом резидента тоже не называется', () => {
     expect(
-      flags('I am a Moscow-based technology executive.', { residence: 'Москва, Россия' }),
+      flags('I am a Moscow-based technology executive.'),
     ).toBe(true);
-    expect(flags('Я живу в Москве.', { residence: 'Москва, Россия', language: 'ru' })).toBe(true);
+    expect(flags('Я живу в Москве.', { language: 'ru' })).toBe(true);
   });
 
   it('право на работу и визу письмо не утверждает', () => {
-    expect(flags('I am authorized to work in the UAE.', { residence: 'Москва, Россия' })).toBe(
+    expect(flags('I am authorized to work in the UAE.')).toBe(
       true,
     );
     expect(flags('I hold a valid work permit and need no visa sponsorship.')).toBe(true);
@@ -108,7 +116,7 @@ describe('B641: где живёт кандидат и право на работ
 
   it('прошлая работа в городе — не утверждение о месте жительства', () => {
     expect(
-      flags('I led a team of 250 across offices in Dubai.', { residence: 'Москва, Россия' }),
+      flags('I led a team of 250 across offices in Dubai.'),
     ).toBe(false);
   });
 });

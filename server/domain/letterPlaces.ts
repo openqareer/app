@@ -12,8 +12,6 @@ export interface LetterPlaceSources {
   readonly vacancyLocation?: string;
   /** Название вакансии, компания, получатель: город в них — часть названия, а не слова кандидата. */
   readonly vacancyNames: readonly string[];
-  /** Город из контактов профиля: назвать его можно, но не как место жительства (B946). */
-  readonly residence?: string;
 }
 
 interface Place {
@@ -117,9 +115,9 @@ function vacancyPlaces(location: string | undefined): Place[] {
     .map((part) => placeOf([part]));
 }
 
-/** Город адресата, а не кандидата: «команда в Перми», «офису в Омске». */
+/** Город адресата или самой вакансии, а не кандидата: «команда в Перми», «вакансию директора в Омске». */
 const ADDRESSEE_BEFORE =
-  /(?:команд|офис|филиал|подразделени|компани|team|office|branch|company)\p{L}*\s+(?:в|во|из|in|at)\s+(?:г\.\s*)?$/iu;
+  /(?:команд|офис|филиал|подразделени|компани|team|office|branch|company|(?:ваканси|vacanc|position|opening)[^.!?,;]{0,80})\p{L}*\s+(?:в|во|из|in|at)\s+(?:г\.\s*)?$/iu;
 const GREETING =
   /^\s*(?:здравствуйте|приветствую|добр(?:ый|ого|ое)|уважаем|dear|hello|hi(?!\p{L})|good\s+(?:morning|afternoon|evening|day))/iu;
 const CLAIM =
@@ -160,13 +158,6 @@ function claimsPlace(sentence: string, place: Place, names: readonly string[]): 
 
 /** Фраза называет место или обещает переезд, которых нет у кандидата. */
 export function letterPlaceCheck(sources: LetterPlaceSources): (sentence: string) => boolean {
-  return ownPlaceCheck({
-    ...sources,
-    candidate: [...sources.candidate, ...(sources.residence ? [sources.residence] : [])],
-  });
-}
-
-function ownPlaceCheck(sources: LetterPlaceSources): (sentence: string) => boolean {
   const own = sources.candidate.join('\n');
   const names = sources.vacancyNames.filter((name) => name.trim().length > 1);
   const named = names.join('\n');

@@ -1,5 +1,5 @@
 import { MODEL_CHAINS, resolveChain } from './modelChains';
-import { blocksLetter, gateRules, letterCorrection } from '../domain/letterCorrection';
+import { asksNextModel, blocksLetter, gateRules, letterCorrection } from '../domain/letterCorrection';
 import { SlowStageBreaker } from './letterStageBreaker';
 import OpenAI, { APIConnectionTimeoutError, APIUserAbortError } from 'openai';
 import {
@@ -364,6 +364,11 @@ function reviewed(outcome: CoverLetterOutcome, input: CoverLetterWriteInput): Co
 /** Повторов с причиной отказа на одно письмо. */
 const MAX_GATE_RETRIES = 2;
 
+interface RoughText {
+  readonly outcome: CoverLetterOutcome;
+  readonly errors: number;
+}
+
 interface RefusedByGate {
   readonly stage: number;
   readonly rules: readonly string[];
@@ -386,19 +391,26 @@ export class QueuedCoverLetterWriter implements CoverLetterWriter {
     let lastFailure: CoverLetterFailure | undefined;
     let refused: RefusedByGate | undefined;
     let spare: CoverLetterOutcome | undefined;
+    /** B981: лучший из текстов с ошибкой русского: меньше ошибок, при равенстве — первый. */
+    let rough: RoughText | undefined;
     for (const index of this.order()) {
       const outcome = await this.ask(index, input);
       if (outcome.body) return outcome;
       lastFailure = outcome.failure ?? lastFailure;
       const rules = gateRules(outcome.failure?.detail);
+      if (outcome.spare && asksNextModel(rules)) {
+        if (!rough || rules.length < rough.errors) rough = { outcome: outcome.spare, errors: rules.length };
+        continue;
+      }
       if (rules.length > 0) refused = { stage: index, rules };
       // Письмо уже есть, замечания только о стиле: та же ступень правит его, другие не нужны.
       spare = outcome.spare;
       if (spare) break;
     }
+    if (rough && !spare) return rough.outcome;
     const retried = refused ? await this.retry(refused, input) : undefined;
     if (retried?.body) return retried;
-    const fallback = retried?.spare ?? spare;
+    const fallback = retried?.spare ?? spare ?? rough?.outcome;
     if (fallback) return fallback;
     const failure = retried?.failure ?? lastFailure;
     return failure ? { failure } : {};

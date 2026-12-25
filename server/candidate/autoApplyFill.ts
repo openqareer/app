@@ -50,6 +50,8 @@ export interface AutoApplyFillPorts {
   readonly isTaken: (candidateId: string, vacancy: AutoApplyVacancy) => boolean;
   readonly saveCard: (candidateId: string, vacancy: AutoApplyVacancy) => string | null;
   readonly writeLetter: (candidateId: string, clusterId: string) => Promise<string | null>;
+  /** B981: в письме осталась ошибка русского языка — само оно не уходит, а ждёт кандидата. */
+  readonly letterWaits?: (candidateId: string, vacancy: AutoApplyVacancy, letter: string) => boolean;
   /** Работодатель спрашивает то, на что ответит только кандидат: письмо для такой вакансии не пишется. */
   readonly asksCandidate?: (candidateId: string, vacancy: AutoApplyVacancy) => Promise<boolean>;
   /** Ответы и резюме собираются заранее, как у ручного отклика. */
@@ -233,5 +235,8 @@ function addItem(ports: AutoApplyFillPorts, rule: Rule, vacancy: AutoApplyVacanc
     rule.automatic,
     now.toISOString(),
   );
+  if (ports.letterWaits?.(rule.candidateId, vacancy, letterText)) {
+    ports.repository.replaceLetter(rule.candidateId, clusterId, letterText, false, now.toISOString());
+  }
   return true;
 }
