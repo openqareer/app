@@ -21,8 +21,10 @@ export function pickWave<T>(
     used[tier] += 1;
     return true;
   });
-  const chosen = new Set(first.slice(0, limit));
-  const rest = sorted.filter((item) => !chosen.has(item)).slice(0, limit - chosen.size);
+  // Отрицательный предел `slice` понял бы как «всё, кроме последних».
+  const seats = Math.max(0, limit);
+  const chosen = new Set(first.slice(0, seats));
+  const rest = sorted.filter((item) => !chosen.has(item)).slice(0, seats - chosen.size);
   const taken = new Set([...chosen, ...rest]);
   return sorted.filter((item) => taken.has(item));
 }
