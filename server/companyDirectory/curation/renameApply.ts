@@ -1,4 +1,8 @@
 import type { DatabaseSync } from 'node:sqlite';
+import type { UnifiedVacancy } from '../../domain/unifiedVacancy';
+import { poolPayload, registerPoolText } from '../../vacancies/poolText';
+import { searchTextOf } from '../../vacancies/vacancyPoolQuery';
+import { isCodeOfOneSource } from '../boardNameCode';
 
 /**
  * B817 stage 2: the new company name reaches vacancies that are already
@@ -45,6 +49,16 @@ export function enqueueRename(
   return Number(result.lastInsertRowid);
 }
 
+/** B969: most TalentReef and Paycor companies have no placement row, only the directory's board. */
+function directoryBoardSource(db: DatabaseSync, companyKey: string): string[] {
+  const row = db
+    .prepare('SELECT ats_provider AS p, ats_slug AS s FROM company_directory WHERE company_key = ?')
+    .get(companyKey) as { p: string | null; s: string | null } | undefined;
+  return row?.s && (row.p === 'jobappnetwork' || row.p === 'paycor')
+    ? [`ats-${row.p}-${row.s}`]
+    : [];
+}
+
 export function ownSources(db: DatabaseSync, companyKey: string): string[] {
   const rows = db
     .prepare(
@@ -54,10 +68,45 @@ export function ownSources(db: DatabaseSync, companyKey: string): string[] {
   return [
     ...new Set([
       ...rows.map((r) => r.source_id),
+      ...directoryBoardSource(db, companyKey),
       `src-company-site-${companyKey}`,
       `src-company-li-${companyKey}`,
     ]),
   ];
+}
+
+/**
+ * B969: a rename from a board code to a name, or back (the rollback). Either way the job may only
+ * touch what was collected from the company's own sources.
+ */
+function isCodeRename(job: JobRow, sources: readonly string[]): boolean {
+  return isCodeOfOneSource(job.old_name, sources) || isCodeOfOneSource(job.new_name, sources);
+}
+
+/** B969: a number is also a zip or a salary, so its search text is built anew, not replaced. */
+function searchTextWriter(
+  db: DatabaseSync,
+  job: JobRow,
+  sources: readonly string[],
+): (id: string) => void {
+  if (isCodeRename(job, sources)) {
+    // The description may be packed apart (B878): read the whole record.
+    registerPoolText(db);
+    const read = db.prepare(`SELECT ${poolPayload()} AS payload FROM vacancy_pool WHERE id = ?`);
+    const write = db.prepare('UPDATE vacancy_pool_index SET search_text = ? WHERE id = ?');
+    return (id) => {
+      const row = read.get(id) as { payload: string };
+      write.run(searchTextOf(JSON.parse(row.payload) as UnifiedVacancy), id);
+    };
+  }
+  const replace = db.prepare(
+    'UPDATE vacancy_pool_index SET search_text = replace(search_text, ?1, ?2) WHERE id = ?3',
+  );
+  const from = job.old_name.toLowerCase();
+  const to = job.new_name.toLowerCase();
+  return (id) => {
+    if (from) replace.run(from, to, id);
+  };
 }
 
 function poolStep(db: DatabaseSync, job: JobRow): number {
@@ -71,14 +120,10 @@ function poolStep(db: DatabaseSync, job: JobRow): number {
   const fix = db.prepare(
     "UPDATE vacancy_pool SET payload = json_set(payload, '$.company', ?1) WHERE id = ?2 AND json_extract(payload, '$.company') IS NOT ?1",
   );
-  const index = db.prepare(
-    'UPDATE vacancy_pool_index SET search_text = replace(search_text, ?1, ?2) WHERE id = ?3',
-  );
-  const from = job.old_name.toLowerCase();
-  const to = job.new_name.toLowerCase();
+  const reindex = searchTextWriter(db, job, JSON.parse(sources) as string[]);
   for (const row of rows) {
     fix.run(job.new_name, row.id);
-    if (from) index.run(from, to, row.id);
+    reindex(row.id);
   }
   const cursor = rows.length > 0 ? rows[rows.length - 1].rid : job.pool_cursor;
   db.prepare(
@@ -135,12 +180,18 @@ function jobsByWording(jobs: readonly JobRow[]): ReadonlyMap<string, readonly Jo
  * The jobs that change a cluster of this name, in queue order, as if they ran one after another:
  * a later job also catches the name an earlier one has just written.
  */
-function jobsFor(company: string, byWording: ReadonlyMap<string, readonly JobRow[]>): JobRow[] {
+function jobsFor(
+  company: string,
+  byWording: ReadonlyMap<string, readonly JobRow[]>,
+  eligible: (job: JobRow) => boolean = () => true,
+): JobRow[] {
   const chain: JobRow[] = [];
   let name = company.toLowerCase();
   let after = 0;
   for (;;) {
-    const job = byWording.get(name)?.find((candidate) => candidate.job_id > after);
+    const job = byWording
+      .get(name)
+      ?.find((candidate) => candidate.job_id > after && eligible(candidate));
     if (!job) return chain;
     chain.push(job);
     after = job.job_id;
@@ -151,7 +202,37 @@ function jobsFor(company: string, byWording: ReadonlyMap<string, readonly JobRow
 interface ClusterHit {
   readonly rid: number;
   readonly id: string;
-  readonly chain: readonly JobRow[];
+  readonly company: string;
+}
+
+/**
+ * B969: a board number is no name — «21843» may be a board of another platform too, and on the
+ * rollback another company may carry the very name given. Such a job touches only the clusters
+ * collected from its company's own sources.
+ */
+function ownClusterRule(db: DatabaseSync): (json: string) => (job: JobRow) => boolean {
+  const known = new Map<string, readonly string[]>();
+  const sourcesOf = (companyKey: string): readonly string[] => {
+    const found = known.get(companyKey) ?? ownSources(db, companyKey);
+    known.set(companyKey, found);
+    return found;
+  };
+  return (json) => {
+    const ids = clusterSourceIds(json);
+    return (job) => {
+      const own = sourcesOf(job.company_key);
+      return !isCodeRename(job, own) || own.some((id) => ids.has(id));
+    };
+  };
+}
+
+function clusterSourceIds(json: string): ReadonlySet<string> {
+  try {
+    const cluster = JSON.parse(json) as { sources?: { sourceId?: string }[] };
+    return new Set((cluster.sources ?? []).map((source) => source.sourceId ?? ''));
+  } catch {
+    return new Set();
+  }
 }
 
 /**
@@ -169,7 +250,12 @@ function renamedCluster(json: string, chain: readonly JobRow[]): string | null {
   }
 }
 
-function writeHits(db: DatabaseSync, hits: readonly ClusterHit[]): ReadonlyMap<number, number> {
+function writeHits(
+  db: DatabaseSync,
+  hits: readonly ClusterHit[],
+  byWording: ReadonlyMap<string, readonly JobRow[]>,
+): ReadonlyMap<number, number> {
+  const ruleFor = ownClusterRule(db);
   const read = db.prepare('SELECT cluster_json FROM vacancy_clusters WHERE rowid = ?');
   const update = db.prepare(
     'UPDATE vacancy_clusters SET company = ?, cluster_json = ? WHERE rowid = ?',
@@ -180,12 +266,14 @@ function writeHits(db: DatabaseSync, hits: readonly ClusterHit[]): ReadonlyMap<n
   const done = new Map<number, number>();
   for (const hit of hits) {
     const row = read.get(hit.rid) as { cluster_json: string } | undefined;
-    const json = row && renamedCluster(row.cluster_json, hit.chain);
+    if (!row) continue;
+    const chain = jobsFor(hit.company, byWording, ruleFor(row.cluster_json));
+    const json = chain.length > 0 ? renamedCluster(row.cluster_json, chain) : null;
     if (!json) continue;
-    const name = hit.chain[hit.chain.length - 1].new_name;
+    const name = chain[chain.length - 1].new_name;
     update.run(name, json, hit.rid);
     catalog?.run(name, hit.id);
-    for (const job of hit.chain) done.set(job.job_id, (done.get(job.job_id) ?? 0) + 1);
+    for (const job of chain) done.set(job.job_id, (done.get(job.job_id) ?? 0) + 1);
   }
   return done;
 }
@@ -213,14 +301,13 @@ function clusterStep(db: DatabaseSync, jobs: readonly JobRow[]): number {
     .all(from, upto) as unknown as { rid: number; id: string; company: string }[];
   const hits: ClusterHit[] = [];
   for (const row of scanned) {
-    const chain = jobsFor(row.company, byWording);
-    if (chain.length > 0) hits.push({ rid: row.rid, id: row.id, chain });
+    if (jobsFor(row.company, byWording).length > 0) hits.push(row);
     if (hits.length === CLUSTER_ROWS_MAX) break;
   }
   const capped = hits.length === CLUSTER_ROWS_MAX;
   const reached = capped ? hits[hits.length - 1].rid : upto;
   inTransaction(db, () => {
-    const done = writeHits(db, hits);
+    const done = writeHits(db, hits, byWording);
     moveWalk(db, walking, { from, reached, finished: !capped && reached >= last }, done);
   });
   return hits.length;
