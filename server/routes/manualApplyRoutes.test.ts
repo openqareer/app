@@ -329,12 +329,70 @@ describe('очередь «отправить вручную»', () => {
     expect((await call('GET', QUEUE)).json().data).toEqual([]);
   });
 
-  it('B868: вакансию не из LinkedIn отчётом приложения не закрыть', async () => {
-    const { call } = await setup({ primaryUrl: 'https://careers.example.com/jobs/99' });
-    await call('POST', QUEUE, put);
+  it.each([
+    ['в очереди', true],
+    ['открыт с карточки, в очередь не вставал', false],
+  ])('B922: форма компании показала закрытую вакансию, отклик %s — он в архиве', async (_name, isQueued) => {
+    const primaryUrl = 'https://boards.greenhouse.io/acme/jobs/99';
+    const { call, candidates, candidateId } = await setup({ primaryUrl });
+    const vacancy = { title: 'CTO', company: 'Acme', url: primaryUrl, source: 'greenhouse' };
+    const { applicationId } = isQueued
+      ? (await call('POST', QUEUE, put)).json().data
+      : { applicationId: candidates.createApplication(candidateId, { stage: 'saved', clusterId: 'cluster-99', vacancy }).id };
+    if (isQueued) await prepared(call);
+    const report = (body: object) => call('POST', `${QUEUE}/cluster-99/closed`, body);
+    expect((await report({ failureCode: 'captcha' })).statusCode).toBe(400);
+    expect((await report({ failureCode: 'vacancy_closed' })).json().data).toEqual({ applicationId });
+    expect(candidates.getApplication(candidateId, applicationId)?.archiveReason).toBe('vacancy_closed');
+    expect((await report({ failureCode: 'vacancy_closed' })).statusCode).toBe(404);
+  });
+
+  it('B922: отклик уже отправлен, а в очереди ещё стоит: из очереди выходит, карточка не тронута', async () => {
+    const { call, candidates, candidateId } = await setup({ primaryUrl: 'https://boards.greenhouse.io/acme/jobs/99' });
+    const { applicationId } = (await call('POST', QUEUE, put)).json().data;
     await prepared(call);
-    expect((await call('POST', `${QUEUE}/cluster-99/closed`, {})).statusCode).toBe(404);
+    const { version } = candidates.getApplication(candidateId, applicationId)!;
+    candidates.patchApplication(candidateId, applicationId, { expectedVersion: version, stage: 'applied' });
+    expect((await call('POST', `${QUEUE}/cluster-99/closed`, { failureCode: 'vacancy_closed' })).statusCode).toBe(200);
+    expect(candidates.getApplication(candidateId, applicationId)?.stage).toBe('applied');
+    expect((await call('GET', QUEUE)).json().data).toEqual([]);
+  });
+
+  it('B922: закрытой вакансии в каталоге уже нет — в архив уходит только её карточка', async () => {
+    const { call, candidates, candidateId } = await setup();
+    const card = (clusterId: string, url: string) =>
+      candidates.createApplication(candidateId, {
+        stage: 'saved', clusterId, vacancy: { title: `CTO ${clusterId}`, company: 'Acme', url, source: 'site' },
+      }).id;
+    const gone = card('cluster-gone', 'https://careers.example.com/7');
+    const neighbour = card('cluster-other', 'https://careers.example.com/8');
+    const report = (id: string) => call('POST', `${QUEUE}/${id}/closed`, { failureCode: 'vacancy_closed' });
+    expect((await report('cluster-gone')).statusCode).toBe(200);
+    expect(candidates.getApplication(candidateId, gone)?.archiveReason).toBe('vacancy_closed');
+    expect((await report('cluster-none')).statusCode).toBe(404);
+    expect(candidates.getApplication(candidateId, neighbour)?.stage).toBe('saved');
+  });
+
+  it('B922: отправленный отклик отчёт о закрытой вакансии не трогает', async () => {
+    const primaryUrl = 'https://boards.greenhouse.io/acme/jobs/99';
+    const { call, candidates, candidateId } = await setup({ primaryUrl });
+    const vacancy = { title: 'CTO', company: 'Acme', url: primaryUrl, source: 'greenhouse' };
+    const { id } = candidates.createApplication(candidateId, { stage: 'applied', clusterId: 'cluster-99', vacancy });
+    expect((await call('POST', `${QUEUE}/cluster-99/closed`, { failureCode: 'vacancy_closed' })).statusCode).toBe(404);
+    expect(candidates.getApplication(candidateId, id)?.stage).toBe('applied');
+  });
+
+  it('B868, B922: сайт самой компании — отчёт без кода не закрывает, с кодом отклик уходит в архив', async () => {
+    const { call, candidates, candidateId } = await setup({ primaryUrl: 'https://careers.example.com/jobs/99' });
+    const { applicationId } = (await call('POST', QUEUE, put)).json().data;
+    await prepared(call);
+    const report = (body: object) => call('POST', `${QUEUE}/cluster-99/closed`, body);
+    expect((await report({})).statusCode).toBe(404);
     expect((await call('GET', QUEUE)).json().data).toHaveLength(1);
+    expect(candidates.getApplication(candidateId, applicationId)?.stage).toBe('saved');
+    expect((await report({ failureCode: 'vacancy_closed' })).statusCode).toBe(200);
+    expect((await call('GET', QUEUE)).json().data).toEqual([]);
+    expect(candidates.getApplication(candidateId, applicationId)?.archiveReason).toBe('vacancy_closed');
   });
 
   it('с чужого origin не ставит, не отмечает и не убирает', async () => {

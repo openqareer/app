@@ -1,5 +1,5 @@
-import { dayMonth, isRussianInterface } from '../../../../../shared/i18n/dates';
-import { t } from '../../../../../shared/i18n/t';
+import { clockTime, dayMonth, isRussianInterface } from '../../../../../shared/i18n/dates';
+import { interfaceLocale, t } from '../../../../../shared/i18n/t';
 import { namedEmployer } from '../../../../../shared/employerName';
 import { applicationReachedStage } from '../../../applications/pipelineAnalytics';
 import { wasSent } from './sentState';
@@ -83,6 +83,20 @@ export function shortDate(value: string | null | undefined): string | null {
 export function longDate(value: string | null | undefined): string | null {
   const date = parse(value);
   return date ? dayMonth(date) : null;
+}
+
+/** «19 ноября 2026, 13:00» в часовом поясе кандидата. */
+export function dateTime(value: string | null | undefined): string | null {
+  const date = parse(value);
+  if (!date) return null;
+  const day = isRussianInterface()
+    ? `${dayMonth(date)} ${date.getFullYear()}`
+    : new Intl.DateTimeFormat(interfaceLocale(), {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      }).format(date);
+  return `${day}, ${clockTime(date)}`;
 }
 
 /** «3.11» */

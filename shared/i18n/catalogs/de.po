@@ -10764,6 +10764,14 @@ msgid "{host} не принял резюме. Повторите."
 msgstr "{host} hat den Lebenslauf nicht akzeptiert. Versuchen Sie es erneut."
 
 #. js-lingui-explicit-id
+msgid "Вакансию сняли, отправлять некуда"
+msgstr "Die Stelle wurde entfernt, es gibt nichts zum Bewerben"
+
+#. js-lingui-explicit-id
+msgid "Вакансия закрыта"
+msgstr "Diese Stelle ist geschlossen"
+
+#. js-lingui-explicit-id
 msgid "Вакансия на сайте"
 msgstr "Stelle auf der Website"
 
@@ -19672,6 +19680,18 @@ msgid "Число вакансий появится, когда подборка
 msgstr "Die Zahl der Stellen erscheint, sobald Ihre Treffer geladen sind."
 
 #. js-lingui-explicit-id
+msgid "Подпись у галочки: {label}"
+msgstr "Text am Häkchen: {label}"
+
+#. js-lingui-explicit-id
+msgid "Политика работодателя"
+msgstr "Richtlinie des Arbeitgebers"
+
+#. js-lingui-explicit-id
+msgid "Согласие на обработку данных"
+msgstr "Einwilligung in die Datenverarbeitung"
+
+#. js-lingui-explicit-id
 msgid "«{name}» и вся его история исчезнут навсегда."
 msgstr "„{name}“ und der gesamte Verlauf werden endgültig gelöscht."
 
@@ -19792,20 +19812,12 @@ msgid "Что написали"
 msgstr "Was man Ihnen schrieb"
 
 #. js-lingui-explicit-id
-msgid "SHA-256 политики: {hash}"
-msgstr "SHA-256 der Richtlinie: {hash}"
-
-#. js-lingui-explicit-id
 msgid "Ещё {count, plural, one {# событие} few {# события} many {# событий} other {# события}}"
 msgstr "{count, plural, one {# weiteres Ereignis} other {# weitere Ereignisse}}"
 
 #. js-lingui-explicit-id
 msgid "Ждём ответа «{company}»."
 msgstr "Wir warten auf eine Antwort von „{company}“."
-
-#. js-lingui-explicit-id
-msgid "Команда: {command}"
-msgstr "Befehl: {command}"
 
 #. js-lingui-explicit-id
 msgid "Напоминание"
@@ -19818,22 +19830,6 @@ msgstr "Nicht zugestellt · {failure}"
 #. js-lingui-explicit-id
 msgid "Отметить ответ"
 msgstr "Antwort vermerken"
-
-#. js-lingui-explicit-id
-msgid "Подпись у галочки: {label}"
-msgstr "Text am Häkchen: {label}"
-
-#. js-lingui-explicit-id
-msgid "Политика работодателя"
-msgstr "Richtlinie des Arbeitgebers"
-
-#. js-lingui-explicit-id
-msgid "Поручение: {version}"
-msgstr "Auftrag: {version}"
-
-#. js-lingui-explicit-id
-msgid "Согласие на обработку данных"
-msgstr "Einwilligung in die Datenverarbeitung"
 
 #. js-lingui-explicit-id
 msgid "Что было"
@@ -20294,10 +20290,6 @@ msgstr "archiviert"
 #. js-lingui-explicit-id
 msgid "в очереди с"
 msgstr "in der Warteschlange seit"
-
-#. js-lingui-explicit-id
-msgid "Вакансию сняли, отправлять некуда"
-msgstr "Die Stelle wurde entfernt, es gibt nichts zum Bewerben"
 
 #. js-lingui-explicit-id
 msgid "вакансия закрыта"
@@ -21594,10 +21586,6 @@ msgstr "Bekannte im Unternehmen · {count}"
 #. js-lingui-explicit-id
 msgid "Откликнулся"
 msgstr "Beworben"
-
-#. js-lingui-explicit-id
-msgid "Вакансия закрыта"
-msgstr "Diese Stelle ist geschlossen"
 
 #. js-lingui-explicit-id
 msgid "Вакансия не найдена"
