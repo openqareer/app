@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { BuilderResume } from '../shared/resumeBuilder/model';
 import { withoutStrayLetters } from '../shared/shortSkills';
 import { parseResumeContent } from '../src/features/workspace/resumeParser';
-import { saysSkill, sourceText } from './domain/resumeGroundingText';
+import { nameKey, sameFactText, saysSkill, sourceText } from './domain/resumeGroundingText';
 import { carriesProfileSubstance, planResumeImport } from './domain/resumeImport';
 import { skillKey } from './orchestration/skillRevision';
 import { mergeResumeFragments } from './providers/resumeFragments';
@@ -93,7 +93,11 @@ describe('B960: мусор навыком не становится', () => {
     ['через запятую', 'D, O, C, K, E, R, Terraform'],
   ])('слово, рассыпанное по буквам %s, не даёт навыков C и R', (_name, skills) => {
     expect(parseResumeContent(resumeText(skills)).skills).toEqual(['Terraform']);
-    expect(withoutStrayLetters(['D', 'C', 'R', 'C++'])).toEqual(['C++']);
+  });
+
+  it('одна посторонняя буква настоящих навыков не убирает', () => {
+    expect(withoutStrayLetters(['C', 'R', 'D', 'C++'])).toEqual(['C', 'R', 'D', 'C++']);
+    expect(parseResumeContent(resumeText('C, R, D, Docker')).skills).toEqual(['C', 'R', 'Docker']);
   });
 
   it('слово через пробелы остаётся одной строкой', () => {
@@ -115,6 +119,15 @@ describe('B960: C, C++ и C# — разные навыки', () => {
   it('ключ навыка у каждого свой', () => {
     expect(new Set(['C', 'C++', 'C#'].map(skillKey)).size).toBe(3);
     expect(skillKey('Docker')).toBe('docker');
+  });
+
+  it('плюс у числа и у сертификата второй записи не создаёт', () => {
+    expect(sameFactText('30+ проектов', '30 проектов')).toBe(true);
+    expect(sameFactText('CompTIA A+', 'CompTIA A')).toBe(true);
+    expect(sameFactText('C++', 'C')).toBe(false);
+    expect(nameKey('30+ проектов')).toBe(nameKey('30 проектов'));
+    expect(nameKey('Visual C++')).not.toBe(nameKey('Visual C#'));
+    expect(skillKey('CompTIA A+')).toBe(skillKey('CompTIA A'));
   });
 
   it('ответ модели: «C++» в тексте не подтверждает «C» и «C#»', () => {

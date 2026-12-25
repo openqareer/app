@@ -41,9 +41,18 @@ export function matchKey(value: string): string {
   return ` ${words} `;
 }
 
+/** «++» и «#» сразу после буквы: «C++», «F#». Плюс в «30+ проектов» и «CompTIA A+» названия не меняет. */
+const NAME_SIGNS = /(?<=\p{L})(?:\+\+|#)(?![\p{L}\p{N}])/gu;
+
 /** Ключ названия: «C», «C++» и «C#» — разные, хотя слова в них одни. */
 export function nameKey(value: string): string {
-  return `${matchKey(value)}${(value.match(/[+#]/gu) ?? []).join('')}`;
+  return `${matchKey(value)}${(value.match(NAME_SIGNS) ?? []).join('')}`;
+}
+
+/** Тот же текст факта. Знаки решают, только когда одна из сторон — короткий навык. */
+export function sameFactText(left: string, right: string): boolean {
+  const key = isShortSkill(left) || isShortSkill(right) ? nameKey : matchKey;
+  return key(left) === key(right);
 }
 
 export interface SourceText {

@@ -22,7 +22,7 @@ export function skillKey(name: string): string {
     .replace(/^-+|-+$/gu, '')
     .slice(0, 70);
   // «C», «C++» и «C#» — разные навыки: знаки после имени входят в ключ.
-  const signs = (/[+#]+$/u.exec(name.trim())?.[0] ?? '').replace(/\+/gu, 'p').replace(/#/gu, 's');
+  const signs = (/(?<=\p{L})(?:\+\+|#)$/u.exec(name.trim())?.[0] ?? '').replace(/\+/gu, 'p').replace(/#/gu, 's');
   return signs ? `${key || 'skill'}--${signs}` : key || 'skill';
 }
 
