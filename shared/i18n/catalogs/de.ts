@@ -2224,6 +2224,7 @@
 "Обновить согласие":["Einwilligung aktualisieren"],\
 "Текст согласия":["Text der Einwilligung"],\
 "«Вы в поиске»":["Offen für Angebote"],\
+"автоотклики ждут обновления согласия":["Auto-Bewerbungen warten auf die aktualisierte Einwilligung"],\
 "выключены":["aus"],\
 "идут":["laufen"],\
 "Каждую просьбу о знакомстве вы подтверждаете сами":["Jede Bitte um Vorstellung bestätigen Sie selbst"],\
@@ -2236,6 +2237,7 @@
 "Посредник для других кандидатов":["Vorstellungen für andere Bewerber"],\
 "Проверять, что данные профиля на площадке не устарели":["Prüfen, ob Ihre Profildaten auf dem Portal aktuell sind"],\
 "Проверять, что о вас видно в открытом доступе":["Prüfen, was öffentlich über Sie sichtbar ist"],\
+"публикации идут, автоотклики ждут обновления согласия":["Beiträge laufen, Auto-Bewerbungen warten auf die aktualisierte Einwilligung"],\
 "Разрешает искать рекрутеров и тёплые пути":["Erlaubt uns, nach Recruitern und Kontakten zu suchen"],\
 "Связи для рекомендаций":["Kontakte für Empfehlungen"],\
 "Сохранённые проверки и находки удалятся.":["Gespeicherte Prüfungen und Funde werden gelöscht."],\
@@ -2649,6 +2651,7 @@
 "Одобрить резюме":["Lebenslauf freigeben"],\
 "Пояснение":["Details"],\
 "Проверить факты":["Angaben prüfen"],\
+"Профиль изменился, проверьте новое резюме":["Ihr Profil hat sich geändert, prüfen Sie den neuen Lebenslauf"],\
 "Резюме не из чего собрать":["Es gibt nichts, woraus sich ein Lebenslauf erstellen ließe"],\
 "Резюме не одобрилось. Повторите.":["Der Lebenslauf konnte nicht freigegeben werden. Versuchen Sie es erneut."],\
 "Резюме одобрено":["Lebenslauf freigegeben"],\
@@ -4977,6 +4980,7 @@
 "Отмечено":["Gespeichert"],\
 "Что исправить":["Was zu verbessern ist"],\
 "Что написали":["Was man Ihnen schrieb"],\
+"Обновите согласие, без него автоотклики не отправляются":["Aktualisieren Sie die Einwilligung, sonst werden keine Auto-Bewerbungen gesendet"],\
 "Ещё {count, plural, one {# событие} few {# события} many {# событий} other {# события}}":[["count","plural",{"one":["#"," weiteres Ereignis"],"other":["#"," weitere Ereignisse"]}]],\
 "Ждём ответа «{company}».":["Wir warten auf eine Antwort von „",["company"],"“."],\
 "Напоминание":["Erinnerung"],\

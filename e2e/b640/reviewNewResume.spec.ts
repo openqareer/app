@@ -116,6 +116,12 @@ test('B955: список зовёт проверить новое резюме, 
   await expect(approve).toHaveClass(/is-primary/u, { timeout: 15_000 });
   await expect(approve).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole('article', { name: 'Резюме' })).toBeInViewport();
+  const reason = page.getByText('Профиль изменился, проверьте новое резюме');
+  await expect(reason).toBeInViewport({ ratio: 1 });
+  const [line, button] = [(await reason.boundingBox())!, (await approve.boundingBox())!];
+  const gap = button.y - (line.y + line.height);
+  expect(gap, 'строка прямо над кнопкой').toBeGreaterThanOrEqual(0);
+  expect(gap, 'между строкой и кнопкой ничего нет').toBeLessThanOrEqual(24);
   const send = page.getByText('Откликнуться', { exact: true }).last();
   await expect(send).toBeVisible();
   await expect(send).not.toHaveClass(/is-primary/u);
@@ -125,6 +131,7 @@ test('B955: список зовёт проверить новое резюме, 
 
   await approve.click();
   await expect(send).toHaveClass(/is-primary/u);
+  await expect(reason).toHaveCount(0);
   expect(attached).toEqual(['v-new']);
   await shoot(page, 'approved');
 });

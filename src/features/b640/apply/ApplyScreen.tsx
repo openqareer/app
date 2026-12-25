@@ -295,6 +295,7 @@ function EditorBody(props: EditorProps) {
               vacancyId={vacancyId}
               approved={props.resume.shown}
               confirmed={resumeOk}
+              outdated={props.resume.outdated}
               onConfirm={props.onResumeOk}
               dock={props.dock ?? null}
               onDocument={setDocument}
