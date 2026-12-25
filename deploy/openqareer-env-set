@@ -39,6 +39,7 @@ readonly ALLOWED_KEYS=(
   OPENQAREER_ENGLISH_USERNAMES
   OPENQAREER_EXA_API_KEY
   OPENQAREER_EXPIRED_PURGE
+  OPENQAREER_FOREIGN_SOURCES
   OPENQAREER_GSC_SERVICE_ACCOUNT_B64
   OPENQAREER_HEAD_RECHECK
   OPENQAREER_HIDE_NO_TEXT
@@ -147,6 +148,9 @@ readonly MATCH_ROW_MOVE_PATTERN='^(off|on|back)$'
 # выключено, только счёт или запись. Тот же набор у noindex для Яндекса (B912).
 readonly COUNT_MODE_KEY='^OPENQAREER_(BOARD_LINKS|CATALOG_ADDRESS_FILL|COMPANY_SOURCES|POOL_COMPACT|POOL_REPACK|HEAD_RECHECK|HIDE_NO_TEXT|YANDEX_CARDS|YANDEX_LISTS)$'
 readonly COUNT_MODE_PATTERN='^(off|count|on)$'
+# Источники, читавшие сайт чужой компании (B907): выключено, только счёт, запись или возврат по журналу.
+readonly FOREIGN_SOURCES_KEY='^OPENQAREER_FOREIGN_SOURCES$'
+readonly FOREIGN_SOURCES_PATTERN='^(off|count|on|back)$'
 # Массовое дозаполнение текстов досок ATS (B891): флаг on/off и число досок за такт 1–16;
 # запросы дочитки (B886) и опрос досок ATS (B903) в своём потоке, откат
 # «видели без перезаписи» (B901) и буфер сбора collector.db (B934): on/off.
@@ -258,6 +262,8 @@ while IFS= read -r line || [[ -n "$line" ]]; do
     [[ "$value" =~ $REREAD_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $WAL_LIMIT_KEY ]]; then
     [[ "$value" =~ $WAL_LIMIT_PATTERN ]] || fail "value for $key has an unexpected shape"
+  elif [[ "$key" =~ $FOREIGN_SOURCES_KEY ]]; then
+    [[ "$value" =~ $FOREIGN_SOURCES_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $COUNT_MODE_KEY ]]; then
     [[ "$value" =~ $COUNT_MODE_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $LINK_REVIEW_FLAG_KEY ]]; then
