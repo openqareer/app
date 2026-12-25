@@ -16,8 +16,9 @@ import { readMarketDashboardExtras, readMarketReports } from '../seo/marketRepor
 import type { ListingIndexHistory } from '../seo/catalogIndexing';
 import type { SitemapFile } from '../seo/sitemapXml';
 import { readSalaryMarketIndex } from '../salaryMarket/salaryMarketSnapshot';
-import { SALARY_COUNTRY_CITIES, type CountryCatalog } from '../../shared/salaryCountryCities';
-import { countryCatalogFrom } from '../salaryMarket/countryCatalog';
+import type { CountryCatalog } from '../../shared/salaryCountryCities';
+import { countryCatalogCodes, countryCatalogFrom } from '../salaryMarket/countryCatalog';
+import { readUsRoles, type CountryRole } from '../salaryMarket/countryRoles';
 import { readPublicSalarySnapshots } from '../salaryMarket/publicSalaryCache';
 import type {
   SalaryMarketIndexEntry,
@@ -54,6 +55,7 @@ export type WebRefreshPart =
       readonly role: string;
       readonly snapshot: SalaryMarketSnapshot;
     }
+  | { readonly kind: 'salary-us-role'; readonly role: CountryRole }
   | { readonly kind: 'salary-done' }
   | { readonly kind: 'country-catalog'; readonly code: string; readonly catalog: CountryCatalog };
 
@@ -89,11 +91,12 @@ function* salaryParts(database: DatabaseSync): Generator<WebRefreshPart> {
   yield { kind: 'salary-index', index: readSalaryMarketIndex(database) };
   for (const [role, snapshot] of readPublicSalarySnapshots(database))
     yield { kind: 'salary-snapshot', role, snapshot };
+  for (const role of readUsRoles(database)) yield { kind: 'salary-us-role', role };
   yield { kind: 'salary-done' };
 }
 
 function* countryParts(database: DatabaseSync): Generator<WebRefreshPart> {
-  for (const code of Object.keys(SALARY_COUNTRY_CITIES)) {
+  for (const code of countryCatalogCodes()) {
     const catalog = countryCatalogFrom(database, code);
     if (catalog) yield { kind: 'country-catalog', code, catalog };
   }

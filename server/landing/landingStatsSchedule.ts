@@ -3,6 +3,7 @@
  * - Maintenance process: compute and write `landing_stats` every 3 hours.
  * - Web server: read that one row every 5 minutes into the in-memory cache.
  */
+import { setUsRoles, type CountryRole } from '../salaryMarket/countryRoles';
 import { DatabaseSync } from 'node:sqlite';
 import { labelledTimer } from '../observability/backgroundSteps';
 import { schedulePersistedJob } from '../maintenance/persistedJobSchedule';
@@ -187,15 +188,18 @@ export function scheduleSalaryMarketRefresh(
     try {
       const snapshots = new Map<string, PublicSnapshot>();
       let index: Parameters<typeof setPublicSalaryCache>[1] = [];
+      const usRoles: CountryRole[] = [];
       await runWebRefresh(
         { path: databasePath, job: 'salary', sitemapSeen: null },
         (part) => {
           if (part.kind === 'salary-index') index = part.index;
           else if (part.kind === 'salary-snapshot') snapshots.set(part.role, part.snapshot);
+          else if (part.kind === 'salary-us-role') usRoles.push(part.role);
         },
         options,
       );
       setPublicSalaryCache(snapshots, index);
+      if (snapshots.size > 0) setUsRoles(usRoles);
     } catch (error: unknown) {
       log.error({ errorName: errorName(error) }, 'salary-market-refresh-failed');
     } finally {

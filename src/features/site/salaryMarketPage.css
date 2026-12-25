@@ -855,3 +855,14 @@
   color: var(--ps-soft);
   font-size: var(--ps-text-sm);
 }
+
+/* B921: суммы в долларах длиннее рублёвых — на телефоне переносятся, а не обрезаются. */
+@media (max-width: 760px) {
+  .sp-table-wrap,
+  .sp-table-wrap tbody {
+    display: block;
+  }
+  .sp-table-wrap td[data-l] {
+    flex-wrap: wrap;
+  }
+}
