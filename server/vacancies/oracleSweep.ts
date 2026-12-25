@@ -176,7 +176,8 @@ export class OracleSweep {
   }
 
   private totals(): store.Counts {
-    this.counts ??= store.removalCounts(this.options.database);
+    // Очередь остановленного узла не снимается и новые вопросы задерживать не должна.
+    this.counts ??= store.removalCounts(this.options.database, this.haltedList('on'));
     return this.counts;
   }
 
@@ -404,6 +405,7 @@ export class OracleSweep {
         rows.map((row) => row.id),
         atIso,
       );
+      store.markApplied(this.options.database, rows);
     });
     this.counts = undefined;
     tally.removed += rows.length;
@@ -425,16 +427,39 @@ export class OracleSweep {
     }
   }
 
+  /**
+   * Между снятием и отцеплением запись могли вернуть (приём, лента) — такая остаётся открытой и в
+   * кластере. Не дошедшую до снятия возвращённой считает только то, что её после ответа видели.
+   */
+  private dropReopened(rows: readonly QueuedRow[]): QueuedRow[] {
+    const { database } = this.options;
+    const back = rows.filter(
+      (row) =>
+        this.options.expiredAt(row.id) === undefined &&
+        (row.applied === 1 || store.seenSince(database, row)),
+    );
+    if (back.length === 0) return [...rows];
+    store.markReturned(database, back);
+    this.counts = undefined;
+    const ids = back.map((row) => row.id);
+    console.info(JSON.stringify({ msg: 'oracle-sweep-reopened', count: ids.length, ids }));
+    return rows.filter((row) => !ids.includes(row.id));
+  }
+
   private detach(rows: readonly QueuedRow[], tally: Tally): void {
     if (this.now() < this.nextWriteMs) return;
+    const { database } = this.options;
+    const gone = this.dropReopened(rows);
+    if (gone.length === 0) return;
     // Отмеченные, но не снятые (служба встала между записями) доснимаются тем же временем.
-    for (const row of rows) {
+    for (const row of gone) {
       if (this.options.expiredAt(row.id) !== undefined) continue;
       this.options.expire([row.id], new Date(row.removedMs).toISOString());
     }
-    this.timed(tally, () => this.options.detach(rows.map((row) => ({ id: row.id, url: row.url }))));
-    store.markDetached(this.options.database, rows);
-    tally.detached += rows.length;
+    store.markApplied(database, gone);
+    this.timed(tally, () => this.options.detach(gone.map((row) => ({ id: row.id, url: row.url }))));
+    store.markDetached(database, gone);
+    tally.detached += gone.length;
   }
 
   /** Возвращает снятое обходом, пока снятые записи не вычищены (7 дней). */

@@ -178,7 +178,7 @@ readonly RESTORE_LIMIT_PATTERN='^[0-9]{0,6}$'
 # Обход старых списков Oracle (B911): off — выключен, count — только считает, on — снимает, undo — возвращает всё, undo:last — последнюю порцию, undo:5 — пять, redo — снимает возвращённое снова.
 readonly OLD_LIST_CHECK_KEY='^OPENQAREER_OLD_LIST_CHECK$'
 readonly OLD_LIST_CHECK_PATTERN='^(off|count|on|redo|undo(:([0-9]{1,6}|last))?)$'
-# Сколько записей всего обход может снять; пусто — первая порция 50.
+# Сколько записей всего обход может снять; пусто — 200.
 readonly OLD_LIST_LIMIT_KEY='^OPENQAREER_OLD_LIST_LIMIT$'
 readonly OLD_LIST_LIMIT_PATTERN='^[0-9]{0,7}$'
 # Доля закрытых у узла, %, выше которой обход узел не снимает; пусто — 60.

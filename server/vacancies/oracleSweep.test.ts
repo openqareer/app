@@ -527,4 +527,59 @@ describe('B911: обход старых списков Oracle', () => {
 
     expect(w.asked).toEqual([]);
   });
+
+  it('снятую успело открыть чтение до отцепления: после выключения ключа не доснимается', async () => {
+    const w = await world({ [LIST_A]: ['100'] }, { open: {} });
+    let removed = 0;
+    for (let turn = 0; turn < 12 && removed === 0; turn += 1) {
+      removed = (await w.run(1))[0]?.removed ?? 0;
+    }
+    expect(removed).toBe(1);
+
+    w.state.mode = 'off';
+    w.pool.reinstateExpired([`${LIST_A}:100`]);
+    w.state.now += 12 * HOUR;
+    w.database.prepare('UPDATE vacancy_pool_index SET observed_ms = ?').run(w.state.now);
+    w.restart();
+    w.state.mode = 'on';
+    await w.run(2);
+
+    expect(w.alive()).toEqual(keys(LIST_A, ['100']));
+    expect(w.clusters()).toBe(1);
+  });
+
+  it('очередь остановленного узла не задерживает остальные', async () => {
+    const w = await world({ [LIST_A]: ['100'] }, { open: {} });
+    w.state.limit = 50;
+    w.restart();
+    w.database.exec("INSERT INTO vacancy_sweep_node VALUES ('on', 'bad', 100, 100)");
+    const queue = w.database.prepare(
+      `INSERT INTO vacancy_sweep_removed
+         (vacancy_id, source_id, node, url, number, sections, judged_ms)
+       VALUES (?, 'x', 'bad', '', ?, '', ?)`,
+    );
+    for (const number of many(50)) queue.run(`x:${number}`, number, w.state.now);
+
+    await w.run();
+
+    expect(w.alive()).toEqual([]);
+  });
+
+  it('снятие, пауза по WAL, запись вернули: остаётся открытой и в кластере', async () => {
+    const w = await world({ [LIST_A]: ['100'] }, { open: {} });
+    let removed = 0;
+    for (let turn = 0; turn < 12 && removed === 0; turn += 1) {
+      removed = (await w.run(1))[0]?.removed ?? 0;
+    }
+    w.state.walMb = 800;
+    await w.run(2);
+    // Возврат не трогает «когда видели».
+    w.pool.reinstateExpired([`${LIST_A}:100`]);
+
+    w.state.walMb = 0;
+    await w.run(2);
+
+    expect(w.alive()).toEqual(keys(LIST_A, ['100']));
+    expect(w.clusters()).toBe(1);
+  });
 });

@@ -40,7 +40,8 @@ CREATE TABLE IF NOT EXISTS vacancy_sweep_removed (
   portion INTEGER NOT NULL DEFAULT 0,
   judged_ms INTEGER NOT NULL,
   removed_ms INTEGER NOT NULL DEFAULT 0,
-  detached INTEGER NOT NULL DEFAULT 0
+  detached INTEGER NOT NULL DEFAULT 0,
+  applied INTEGER NOT NULL DEFAULT 0
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS vacancy_sweep_removed_due
   ON vacancy_sweep_removed(removed_ms);
@@ -268,10 +269,12 @@ export interface QueuedRow {
   readonly portion: number;
   readonly judgedMs: number;
   readonly removedMs: number;
+  /** Снятие в пуле дошло до конца: открытая после этого — кем-то возвращена. */
+  readonly applied: number;
 }
 
 const COLUMNS = `vacancy_id AS id, source_id AS sourceId, url, node, number, sections, portion,
-  judged_ms AS judgedMs, abs(removed_ms) AS removedMs`;
+  judged_ms AS judgedMs, abs(removed_ms) AS removedMs, applied`;
 
 export interface Counts {
   /** Разные номера и записи, снятые за всё время (вместе с возвращёнными). */
@@ -279,21 +282,39 @@ export interface Counts {
   readonly rows: number;
   /** Разные номера, которые сейчас возвращены. */
   readonly returned: number;
-  /** Разные номера в очереди на снятие. */
+  /** Разные номера в очереди на снятие, без остановленных узлов. */
   readonly queued: number;
+}
+
+/** Видели после ответа карточки. */
+export function seenSince(database: DatabaseSync, row: QueuedRow): boolean {
+  const seen = database.prepare(
+    'SELECT 1 FROM vacancy_pool_index WHERE id = ? AND observed_ms > ?',
+  );
+  return seen.get(row.id, row.judgedMs) !== undefined;
+}
+
+export function markApplied(database: DatabaseSync, rows: readonly QueuedRow[]): void {
+  const mark = database.prepare(
+    'UPDATE vacancy_sweep_removed SET applied = 1 WHERE vacancy_id = ?',
+  );
+  inTransaction(database, () => {
+    for (const row of rows) mark.run(row.id);
+  });
 }
 
 /**
  * Снятое и возвращённое — счётчики в базе, пишутся вместе с отметками: подсчёт по таблице на полном
  * проходе (120 тыс. строк) занимал 170 мс за вызов. Очередь маленькая и считается по индексу.
  */
-export function removalCounts(database: DatabaseSync): Counts {
+export function removalCounts(database: DatabaseSync, halted: readonly string[]): Counts {
   const { queued } = database
     .prepare(
       `SELECT count(*) AS queued FROM
-         (SELECT DISTINCT node, number FROM vacancy_sweep_removed WHERE removed_ms = 0)`,
+         (SELECT DISTINCT node, number FROM vacancy_sweep_removed
+           WHERE removed_ms = 0 AND node NOT IN (SELECT value FROM json_each(?)))`,
     )
-    .get() as { queued: number };
+    .get(JSON.stringify(halted)) as { queued: number };
   const counter = (name: string) => Number(readState(database, name) ?? 0);
   return {
     numbers: counter('numbers'),
@@ -557,7 +578,7 @@ export function markRemoved(
   portion?: number,
 ): void {
   const mark = database.prepare(
-    `UPDATE vacancy_sweep_removed SET removed_ms = ?, portion = ?, detached = 0
+    `UPDATE vacancy_sweep_removed SET removed_ms = ?, portion = ?, detached = 0, applied = 0
       WHERE vacancy_id = ?`,
   );
   // Из очереди — новое снятие; с отметкой о времени — снова снятое после возврата.
