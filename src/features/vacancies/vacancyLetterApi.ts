@@ -109,6 +109,8 @@ export interface ApprovedVacancyLetterInput {
   readonly variantId?: string;
   /** Профиль, по которому готовили черновик: сервер сверяет его с текущим. */
   readonly profileHash?: string;
+  /** Версия резюме, которую кандидат видел, когда одобрял: приложится ровно она. */
+  readonly shownResumeVersionId?: string;
 }
 
 export interface LetterGeneralResume {

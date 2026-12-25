@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { StoredResumeVersion } from '../domain/resumeVersions';
+import { withTrueApproval, type ApprovalRecordStore } from './letterApprovedVersions';
 import { tableExists } from './exportTableReader';
 import { SealedText } from './sealedText';
 import { SqliteCandidateMediaRepository } from './sqliteCandidateMediaRepository';
@@ -16,7 +17,8 @@ export type ProfileHistoryExportStore = Pick<
   | 'skillQuizAttempts'
   | 'interviewSimulatorRepo'
   | 'getConsultantRejections'
->;
+> &
+  ApprovalRecordStore;
 
 export interface ProfileHistorySources {
   readonly store: ProfileHistoryExportStore;
@@ -204,8 +206,10 @@ function readPlainRows(database: DatabaseSync, candidateId: string) {
 
 export function exportProfileHistory(sources: ProfileHistorySources, candidateId: string): ProfileHistoryExport {
   const { store } = sources;
+  const { resumeVersions, media } = readSealedRows(sources, candidateId);
   return {
-    ...readSealedRows(sources, candidateId),
+    resumeVersions: withTrueApproval(store, candidateId, resumeVersions),
+    media,
     changeLog: readChangeLog(store, candidateId),
     revisions: store.profileRevisionRepo.listRevisions(candidateId),
     careerVector: store.careerVectorRepo.get(candidateId),

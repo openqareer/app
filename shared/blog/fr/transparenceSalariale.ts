@@ -5,13 +5,13 @@ export const FR_TRANSPARENCE_SALARIALE: LocalizedGuide = {
   language: 'fr',
   kind: 'blog',
   slug: 'transparence-salariale',
-  title: 'Transparence salariale : où en est la loi en France',
+  title: 'Transparence salariale : où en est la loi en France',
   description:
-    'Transparence salariale en France, décembre 2026 : ce que prévoit la directive, où en est le projet de loi et comment demander le salaire dès maintenant.',
-  h1: 'Transparence salariale : où en est la France',
+    'Transparence salariale en France, décembre 2026 : ce que prévoit la directive, où en est le projet de loi et comment demander le salaire dès maintenant.',
+  h1: 'Transparence salariale : où en est la France',
   crumb: 'Transparence salariale',
   eyebrow: 'Salaire',
-  lead: 'On lit partout que le salaire est « obligatoire dans les annonces depuis juin ». En France, à ce jour, ce n’est pas le cas.',
+  lead: 'On lit partout que le salaire est « obligatoire dans les annonces depuis juin ». En France, à ce jour, ce n’est pas le cas.',
   short: {
     text: 'La directive européenne devait être transposée avant le 7 juin 2026. La France a déposé un projet de loi au Sénat le 10 septembre 2026, et nous n’avons pas trouvé de trace de son adoption au 21 décembre. Les annonces sans salaire restent donc courantes. Rien ne vous empêche de demander la fourchette dès le premier échange.',
     table: {
@@ -51,7 +51,7 @@ export const FR_TRANSPARENCE_SALARIALE: LocalizedGuide = {
     {
       id: 'projet',
       title: 'Où en est le projet de loi',
-      symptom: 'Un recruteur vous dit que « ça n’existe pas encore ».',
+      symptom: 'Un recruteur vous dit que « ça n’existe pas encore ».',
       blocks: [
         {
           kind: 'paragraph',
@@ -60,7 +60,7 @@ export const FR_TRANSPARENCE_SALARIALE: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Le texte peut changer pendant les débats. Avant d’invoquer une règle, regardez le dossier du Sénat : la page indique chaque étape.',
+          text: 'Le texte peut changer pendant les débats. Avant d’invoquer une règle, regardez le dossier du Sénat : la page indique chaque étape.',
         },
       ],
     },
@@ -71,13 +71,13 @@ export const FR_TRANSPARENCE_SALARIALE: LocalizedGuide = {
         {
           kind: 'example',
           title: 'Au premier appel',
-          text: 'Avant de prendre un rendez-vous, pouvez-vous me donner la fourchette en brut annuel ? Cela nous évitera de perdre du temps, à vous comme à moi.',
+          text: 'Avant de prendre un rendez-vous, pouvez-vous me donner la fourchette en brut annuel ? Cela nous évitera de perdre du temps, à vous comme à moi.',
           why: 'La question est posée tôt et de façon neutre.',
         },
         {
           kind: 'example',
-          title: 'Si l’on répond « selon profil »',
-          text: 'Je comprends. Quel est le minimum prévu pour ce poste, et quel profil serait au maximum ?',
+          title: 'Si l’on répond « selon profil »',
+          text: 'Je comprends. Quel est le minimum prévu pour ce poste, et quel profil serait au maximum ?',
           why: 'Deux bornes, même approximatives, valent mieux qu’une formule.',
         },
       ],
@@ -91,7 +91,7 @@ export const FR_TRANSPARENCE_SALARIALE: LocalizedGuide = {
     {
       id: 'estimer',
       title: 'Estimer quand rien n’est écrit',
-      symptom: 'L’annonce promet une « rémunération attractive ».',
+      symptom: 'L’annonce promet une « rémunération attractive ».',
       blocks: [
         {
           kind: 'list',
@@ -115,7 +115,7 @@ export const FR_TRANSPARENCE_SALARIALE: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Le principe « à travail égal, salaire égal » s’applique déjà. Si vous découvrez un écart, rassemblez des faits : tâches, ancienneté, diplôme, résultats. Demandez ensuite les critères par écrit, sans accuser. Les représentants du personnel peuvent appuyer la démarche.',
+          text: 'Le principe « à travail égal, salaire égal » s’applique déjà. Si vous découvrez un écart, rassemblez des faits : tâches, ancienneté, diplôme, résultats. Demandez ensuite les critères par écrit, sans accuser. Les représentants du personnel peuvent appuyer la démarche.',
         },
         {
           kind: 'links',
@@ -126,20 +126,20 @@ export const FR_TRANSPARENCE_SALARIALE: LocalizedGuide = {
   ],
   faq: [
     {
-      question: 'Une annonce sans salaire est-elle illégale ?',
+      question: 'Une annonce sans salaire est-elle illégale ?',
       answer: 'Pas à ce jour en France pour un employeur privé, à notre connaissance.',
     },
     {
-      question: 'Puis-je refuser de donner mon salaire actuel ?',
+      question: 'Puis-je refuser de donner mon salaire actuel ?',
       answer: 'Oui. Donnez plutôt votre fourchette pour ce poste.',
     },
     {
-      question: 'Et dans les pays voisins ?',
+      question: 'Et dans les pays voisins ?',
       answer:
         'Chaque État transpose à son rythme. Vérifiez la règle du pays où se trouve le poste.',
     },
     {
-      question: 'Aurai-je le droit de connaître le salaire de mes collègues ?',
+      question: 'Aurai-je le droit de connaître le salaire de mes collègues ?',
       answer:
         'Le texte parle de moyennes par catégorie et par sexe, pas du salaire d’une personne précise.',
     },

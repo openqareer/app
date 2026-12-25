@@ -3,6 +3,8 @@
 (function (wantsForm) {
   var nav = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
   if (nav && nav.responseStatus >= 400) return 'request_blocked';
+  // WebKit leaves responseStatus out, and LinkedIn refuses with a page that shows nothing.
+  if (document.readyState === 'complete' && isBlank(document.body)) return 'request_blocked';
   var text =
     document.title +
     ' ' +
@@ -28,4 +30,14 @@
     for (var k = 0; k < all.length; k += 1) if (all[k].shadowRoot) roots.push(all[k].shadowRoot);
   }
   return 'form_missing';
+
+  function isBlank(body) {
+    if (!body) return true;
+    var shown = body.querySelectorAll('*:not(script):not(style):not(link):not(meta):not(noscript)');
+    if (shown.length > 0) return false;
+    for (var n = body.firstChild; n; n = n.nextSibling) {
+      if (n.nodeType === 3 && n.nodeValue.trim()) return false;
+    }
+    return true;
+  }
 })(__WANTS_FORM__);
