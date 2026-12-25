@@ -462,3 +462,40 @@ describe('B941: давно не виденная запись проверяет
     expect(asked).toEqual([]);
   });
 });
+
+describe('B941 · открытие давно не виденной вакансии сайта компании', () => {
+  const SITE = 'src-company-site-acme';
+  const url = 'https://jobs.ashbyhq.com/acme/147d0ac4-56cc-43f3-9770-d8e9dbed24b8';
+
+  function openedSite(answer: () => { status: number; location?: string }) {
+    const pool = openStore();
+    const row = vacancy(`${SITE}:1`, SITE, url);
+    const seen = new Date(Date.now() - 40 * 86_400_000).toISOString();
+    const stale = {
+      ...row,
+      provenance: { ...row.provenance, externalId: '1', observedAt: seen },
+    };
+    pool.mergeSourceSlice(SITE, [stale]);
+    readRecently(pool, SITE);
+    const engine = new MultiSourceVacancyEngine({
+      pool,
+      sources: [{ id: SITE, name: 'Acme', type: 'rss', enabled: true } as VacancySourceConfig],
+      linkProbe: async () => answer(),
+    });
+    return { pool, engine, cluster: createClusterFromVacancy(stale) };
+  }
+
+  it('переход на список карточку не снимает', async () => {
+    const { pool, engine, cluster } = openedSite(() => ({
+      status: 302,
+      location: 'https://jobs.ashbyhq.com/acme',
+    }));
+    expect(await engine.openedVacancyGone(cluster)).toBe(false);
+    expect(pool.getVacancy(`${SITE}:1`)).toBeDefined();
+  });
+
+  it('ответ 404 снимает', async () => {
+    const { engine, cluster } = openedSite(() => ({ status: 404 }));
+    expect(await engine.openedVacancyGone(cluster)).toBe(true);
+  });
+});

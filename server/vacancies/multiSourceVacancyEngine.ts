@@ -1951,7 +1951,9 @@ export class MultiSourceVacancyEngine {
       return this.weighPageVerdict(sourceId, id, verdict);
     }
     if (!this.linkProbe || !isPublicHttpUrl(vacancy.url)) return 'unknown';
-    const outcome = await this.linkProbe(vacancy.url);
+    // B911: у сайтов компаний переход на список не означает «закрыта».
+    const probe = closesByPageOnly(sourceId) ? strictClosureProbe(this.linkProbe) : this.linkProbe;
+    const outcome = await probe(vacancy.url);
     const judgement = judgeLinkOutcome(outcome, vacancy.url);
     const verdict = this.weighPageVerdict(sourceId, id, judgement.verdict);
     if (verdict === 'gone') {
