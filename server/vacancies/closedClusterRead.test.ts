@@ -21,8 +21,8 @@ function vacancy(id: string): UnifiedVacancy {
   return {
     id: `${SOURCE}:${id}`,
     fingerprint: `fp-${id}`,
-    title: id === 'open' ? 'Head of Logistics open' : 'Chief Accountant closed',
-    company: 'Synthetic Company',
+    title: id === 'open' ? 'Head of Logistics' : 'Head of Marketing',
+    company: id === 'open' ? 'Synthetic Company' : 'Other Works',
     location: 'Москва',
     description: 'Synthetic description of the role in the synthetic company.',
     requiredSkills: [],
@@ -36,7 +36,7 @@ function vacancy(id: string): UnifiedVacancy {
     },
     publishedAt: new Date().toISOString(),
     status: 'active',
-  } as UnifiedVacancy;
+  } as unknown as UnifiedVacancy;
 }
 
 function openStore(): SqliteVacancyPoolStore {
@@ -48,7 +48,7 @@ function openStore(): SqliteVacancyPoolStore {
 }
 
 function publish(store: SqliteVacancyPoolStore) {
-  const rows = [vacancy('open'), vacancy('closed')];
+  const rows = [vacancy('open'), vacancy('second')];
   store.replaceSourceSlice(SOURCE, rows);
   const clusters = clusterVacancies(rows);
   store.replaceClusters(clusters);
@@ -61,9 +61,9 @@ describe('B941: карточка без открытой записи не по�
     const store = openStore();
     const { clusters, entries } = publish(store);
     expect(entries).toHaveLength(2);
-    const closed = entries.find((entry) => entry.title.endsWith('closed'))!;
+    const closed = entries.find((entry) => entry.title === 'Head of Marketing')!;
 
-    store.markExpired([`${SOURCE}:closed`], new Date().toISOString());
+    store.markExpired([`${SOURCE}:second`], new Date().toISOString());
 
     expect(clusters).toHaveLength(2);
     expect(store.loadCatalogEntriesPage({ limit: 10 }).items.map((item) => item.key)).not.toContain(
@@ -71,10 +71,10 @@ describe('B941: карточка без открытой записи не по�
     );
     expect(store.getCatalogEntry(closed.key)).toBeUndefined();
     expect(
-      store.loadCatalogEntriesPage({ limit: 10, title: 'accountant' }).items.map((item) => item.key),
+      store.loadCatalogEntriesPage({ limit: 10, title: 'marketing' }).items.map((item) => item.key),
     ).not.toContain(closed.key);
     expect(store.isClosedCluster(closed.clusterId)).toBe(true);
-    expect(store.loadClustersByCompany('Synthetic Company', 10).map((item) => item.id)).not.toContain(
+    expect(store.loadClustersByCompany('Other Works', 10).map((item) => item.id)).not.toContain(
       closed.clusterId,
     );
     const day = 24 * 60 * 60 * 1000;

@@ -94,7 +94,13 @@ import {
 } from './sourceHealthVerdict';
 import { matchCandidateWithVacancy, type CandidateMatchProfile } from './vacancyMatcher';
 import { MemoryVacancyPoolStore } from './memoryVacancyPoolStore';
-import { freshnessWindow, isWithin, parseMs, clusterProjectionOf } from './vacancyPoolQuery';
+import {
+  MAX_VACANCY_AGE_DAYS,
+  freshnessWindow,
+  isWithin,
+  parseMs,
+  clusterProjectionOf,
+} from './vacancyPoolQuery';
 import type { LinkedinLivenessProbe } from './linkedinGuestLiveness';
 import {
   LIVENESS_REFUSED_RETRY_MS,
