@@ -762,6 +762,9 @@
 "Согласие по отклику не записалось.":["We couldn’t save your consent for this application."],\
 "Такая запись уже есть.":["This record already exists."],\
 "Такой записи нет.":["We couldn’t find this record."],\
+"К отклику приложено другое резюме. Откройте шаг «Резюме» ещё раз.":["This application has a different resume attached. Open the “Resume” step again."],\
+"Не удалось собрать файл. Попробуйте ещё раз.":["Couldn’t create the file. Try again."],\
+"Сначала одобрите резюме":["Approve the resume first"],\
 "Данные аккаунта изменились. Запросите новый код.":["Your account details changed. Request a new code."],\
 "Код не подошёл.":["That code didn’t work."],\
 "Неверный логин или пароль.":["Wrong email, username or password."],\
@@ -1093,7 +1096,6 @@
 "Это не адрес страницы.":["This isn’t a web page address."],\
 "Впишите ответ сайта.":["Enter the site’s reply."],\
 "У этой находки нет адреса для проверки.":["This result has no address to check."],\
-"К отклику приложено другое резюме. Откройте шаг «Резюме» ещё раз.":["This application has a different resume attached. Open the “Resume” step again."],\
 "Не удалось подготовить резюме. Подготовьте его, чтобы одобрить письмо.":["We couldn’t prepare your resume. Prepare it to approve the letter."],\
 "Выберите одну из целей.":["Choose one of the goals."],\
 "Сначала добавьте место работы.":["Add your workplace first."],\
@@ -1195,7 +1197,6 @@
 "Проверьте текст правок.":["Check the text of the edits."],\
 "Эти правки уже изменились. Обновите беседу.":["These edits have already changed. Refresh the conversation."],\
 "Для этой записи действие недоступно.":["This action isn’t available for this item."],\
-"Сначала одобрите резюме":["Approve the resume first"],\
 "Сначала подготовьте письмо.":["Prepare the letter first."],\
 "Слишком много запросов. Повторите действие позже.":["Too many requests. Try again later."],\
 "Слишком много запросов. Повторите действие через {minutes, plural, one {# минуту} few {# минуты} many {# минут} other {# минут}}.":["Too many requests. Try again in ",["minutes","plural",{"one":["#"," minute"],"other":["#"," minutes"]}],"."],\
@@ -1243,7 +1244,6 @@
 "Перед запуском проверьте план запросов цифрового следа.":["Before you start, review the plan of queries for your online presence."],\
 "Вставьте ссылку на вакансию или её текст.":["Paste a link to the job or its text."],\
 "Не удалось посчитать страницы.":["Couldn’t count the pages."],\
-"Не удалось собрать файл. Попробуйте ещё раз.":["Couldn’t create the file. Try again."],\
 "Резюме не прошло проверку полей.":["Some resume fields are invalid."],\
 "Перевод не собрался. Повторите.":["The translation didn’t work. Try again."],\
 "Резюме изменилось. Откройте его снова.":["Your resume has changed. Open it again."],\
@@ -1738,14 +1738,13 @@
 "Где больше всего вакансий во Франции?":["Where are the most jobs in France?"],\
 "Где искать: города с вакансиями":["Where to look: cities with jobs"],\
 "Дата: {date}":["Date: ",["date"]],\
-"до налогов":["before taxes"],\
 "до налогов. Половина вакансий платит":["before taxes. Half of the jobs pay"],\
 "Зарплаты":["Salaries"],\
 "Зарплаты · обновлено {date}":["Salaries · updated ",["date"]],\
-"Зарплаты в Великобритании в вакансиях":["Salaries in the UK job postings"],\
+"Зарплаты в Великобритании в вакансиях":["Salaries in UK job postings"],\
 "Зарплаты в Германии в вакансиях":["Salaries in Germany job postings"],\
 "Зарплаты в Испании в вакансиях":["Salaries in Spain job postings"],\
-"Зарплаты в США в вакансиях":["Salaries in the US job postings"],\
+"Зарплаты в США в вакансиях":["Salaries in US job postings"],\
 "Зарплаты во Франции в вакансиях":["Salaries in France job postings"],\
 "Зарплаты по профессиям и странам":["Salaries by role and country"],\
 "Зарплаты по странам · по вакансиям":["Salaries by country · from job postings"],\
@@ -1760,8 +1759,6 @@
 "Коротко:":["In short:"],\
 "Медиана вилок":["Median of posted pay ranges"],\
 "Медиана вилок в вакансиях — {median} {per} до налогов, половина вакансий платит {range}. Выборка: {sample} с вилкой «от — до», {source}, {date}.":["The median of posted pay ranges is ",["median"]," ",["per"]," before taxes; half of the jobs pay ",["range"],". Sample: ",["sample"]," with a from–to pay range, ",["source"],", ",["date"],"."],\
-"на руки":["after tax"],\
-"налоги в вакансиях не указаны":["job postings don’t say whether pay is before or after taxes"],\
 "Налоги в вакансиях не указаны.":["Job postings don’t say whether this is before or after taxes."],\
 "Открытый каталог OpenQareer, {date}.":["Open OpenQareer catalog, ",["date"],"."],\
 "открытый каталог вакансий OpenQareer, крупные города: {cities}":["open OpenQareer job catalog, major cities: ",["cities"]],\
@@ -1772,7 +1769,7 @@
 "Сколько зарабатывают в Испании по вакансиям в {year} году":["What people earn in Spain, based on job postings in ",["year"]],\
 "Сколько зарабатывают в США по вакансиям в {year} году":["What people earn in the US, based on job postings in ",["year"]],\
 "Сколько зарабатывают во Франции по вакансиям в {year} году":["What people earn in France, based on job postings in ",["year"]],\
-"Сколько платят по профессии {role} в США?":["How much does a ",["role"]," earn in the US?"],\
+"Сколько платят по профессии {role} в США?":["How much do US job postings pay for ",["role"],"?"],\
 "Составить резюме под вакансию":["Tailor your resume to a job"],\
 "Суммы в долларах США за год":["Annual amounts in US dollars"],\
 "Типичная вилка в вакансиях США по профессии {role}: от {lower} до {upper} в год. {taxes} Выборка: {sample} с вилкой, {date}.":["Typical pay range in US job postings for ",["role"],": ",["lower"]," to ",["upper"]," a year. ",["taxes"]," Sample: ",["sample"]," with a pay range, ",["date"],"."],\
@@ -2715,6 +2712,7 @@
 "Страница резюме":["Resume page"],\
 "В профиле нет мест работы.":["Your profile has no work experience."],\
 "Ваше общее резюме":["Your general resume"],\
+"Не удалось сохранить. Повторите.":["Couldn’t save. Try again."],\
 "Одобрить резюме":["Approve resume"],\
 "Пояснение":["Details"],\
 "Проверить факты":["Review details"],\
@@ -3868,7 +3866,6 @@
 "Находка убрана из сводки":["Result removed from the summary"],\
 "не совпадает с резюме":["doesn’t match your resume"],\
 "Не удалось добавить. Повторите.":["Couldn’t add it. Try again."],\
-"Не удалось сохранить. Повторите.":["Couldn’t save. Try again."],\
 "Отмечено: не проблема":["Marked as not a problem"],\
 "Отмечено: это не ваша страница":["Marked as not your page"],\
 "разобрано":["reviewed"],\
@@ -5619,6 +5616,7 @@
 "Ваши ожидания: от {amount}":["Your target: from ",["amount"]],\
 "до вычета налога":["before tax"],\
 "Можно просить от {sum}.":["You can ask for ",["sum"]," or more."],\
+"на руки":["after tax"],\
 "Рынок роли в {city}: {range}":["Market for the role in ",["city"],": ",["range"]],\
 "Рынок роли: {range}":["Market for the role: ",["range"]],\
 "Работодатель снял её {day}.":["The employer took it down on ",["day"],"."],\
@@ -6492,7 +6490,7 @@
 "вакансий с вилкой":["jobs with a pay range"],\
 "Вилки по уровням":["Pay ranges by level"],\
 "Выборка":["Sample"],\
-"Годовые суммы в долларах США, {basis}.":["Annual amounts in US dollars, ",["basis"],"."],\
+"Годовые суммы в долларах США.":["Annual amounts in US dollars."],\
 "Зарплата в вакансиях":["Pay in job postings"],\
 "Медиана верхней границы":["Median upper bound"],\
 "Медиана нижней границы":["Median lower bound"],\

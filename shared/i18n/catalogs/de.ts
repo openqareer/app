@@ -762,6 +762,9 @@
 "Согласие по отклику не записалось.":["Ihre Einwilligung für diese Bewerbung konnte nicht gespeichert werden."],\
 "Такая запись уже есть.":["Diesen Eintrag gibt es bereits."],\
 "Такой записи нет.":["Diesen Eintrag gibt es nicht."],\
+"К отклику приложено другое резюме. Откройте шаг «Резюме» ещё раз.":["An dieser Bewerbung hängt ein anderer Lebenslauf. Öffnen Sie den Schritt „Lebenslauf“ erneut."],\
+"Не удалось собрать файл. Попробуйте ещё раз.":["Die Datei konnte nicht erstellt werden. Versuchen Sie es erneut."],\
+"Сначала одобрите резюме":["Geben Sie zuerst den Lebenslauf frei"],\
 "Данные аккаунта изменились. Запросите новый код.":["Ihre Kontodaten haben sich geändert. Fordern Sie einen neuen Code an."],\
 "Код не подошёл.":["Dieser Code hat nicht funktioniert."],\
 "Неверный логин или пароль.":["Falsche E-Mail-Adresse, falscher Nutzername oder falsches Passwort."],\
@@ -1093,7 +1096,6 @@
 "Это не адрес страницы.":["Das ist keine Webadresse."],\
 "Впишите ответ сайта.":["Geben Sie die Antwort der Website ein."],\
 "У этой находки нет адреса для проверки.":["Dieser Fund hat keine Adresse zum Prüfen."],\
-"К отклику приложено другое резюме. Откройте шаг «Резюме» ещё раз.":["An dieser Bewerbung hängt ein anderer Lebenslauf. Öffnen Sie den Schritt „Lebenslauf“ erneut."],\
 "Не удалось подготовить резюме. Подготовьте его, чтобы одобрить письмо.":["Ihr Lebenslauf konnte nicht vorbereitet werden. Bereiten Sie ihn vor, um das Anschreiben freizugeben."],\
 "Выберите одну из целей.":["Wählen Sie eines der Ziele."],\
 "Сначала добавьте место работы.":["Fügen Sie zuerst Ihre Arbeitsstelle hinzu."],\
@@ -1195,7 +1197,6 @@
 "Проверьте текст правок.":["Prüfen Sie den Text der Änderungen."],\
 "Эти правки уже изменились. Обновите беседу.":["Diese Änderungen sind nicht mehr aktuell. Aktualisieren Sie das Gespräch."],\
 "Для этой записи действие недоступно.":["Diese Aktion ist für diesen Eintrag nicht verfügbar."],\
-"Сначала одобрите резюме":["Geben Sie zuerst den Lebenslauf frei"],\
 "Сначала подготовьте письмо.":["Bereiten Sie zuerst das Anschreiben vor."],\
 "Слишком много запросов. Повторите действие позже.":["Zu viele Anfragen. Versuchen Sie es später erneut."],\
 "Слишком много запросов. Повторите действие через {minutes, plural, one {# минуту} few {# минуты} many {# минут} other {# минут}}.":["Zu viele Anfragen. Versuchen Sie es in ",["minutes","plural",{"one":["#"," Minute"],"other":["#"," Minuten"]}]," erneut."],\
@@ -1243,7 +1244,6 @@
 "Перед запуском проверьте план запросов цифрового следа.":["Prüfen Sie vor dem Start den Abfrageplan für Ihre Online-Präsenz."],\
 "Вставьте ссылку на вакансию или её текст.":["Fügen Sie einen Link zur Stelle oder ihren Text ein."],\
 "Не удалось посчитать страницы.":["Die Seiten konnten nicht gezählt werden."],\
-"Не удалось собрать файл. Попробуйте ещё раз.":["Die Datei konnte nicht erstellt werden. Versuchen Sie es erneut."],\
 "Резюме не прошло проверку полей.":["Einige Felder im Lebenslauf sind ungültig."],\
 "Перевод не собрался. Повторите.":["Die Übersetzung hat nicht geklappt. Versuchen Sie es erneut."],\
 "Резюме изменилось. Откройте его снова.":["Ihr Lebenslauf hat sich geändert. Öffnen Sie ihn erneut."],\
@@ -1738,7 +1738,6 @@
 "Где больше всего вакансий во Франции?":["Wo gibt es in Frankreich die meisten Stellen?"],\
 "Где искать: города с вакансиями":["Wo suchen: Städte mit offenen Stellen"],\
 "Дата: {date}":["Datum: ",["date"]],\
-"до налогов":["brutto"],\
 "до налогов. Половина вакансий платит":["brutto. Die Hälfte der Stellen zahlt"],\
 "Зарплаты":["Gehälter"],\
 "Зарплаты · обновлено {date}":["Gehälter · aktualisiert am ",["date"]],\
@@ -1760,8 +1759,6 @@
 "Коротко:":["Kurz gesagt:"],\
 "Медиана вилок":["Median der ausgeschriebenen Gehaltsspannen"],\
 "Медиана вилок в вакансиях — {median} {per} до налогов, половина вакансий платит {range}. Выборка: {sample} с вилкой «от — до», {source}, {date}.":["Der Median der ausgeschriebenen Gehaltsspannen liegt bei ",["median"]," ",["per"]," brutto, die Hälfte der Stellen zahlt ",["range"],". Stichprobe: ",["sample"]," mit Gehaltsspanne von–bis, ",["source"],", ",["date"],"."],\
-"на руки":["netto"],\
-"налоги в вакансиях не указаны":["ohne Angabe in den Anzeigen, ob brutto oder netto"],\
 "Налоги в вакансиях не указаны.":["Die Stellenanzeigen nennen nicht, ob vor oder nach Steuern."],\
 "Открытый каталог OpenQareer, {date}.":["Offener OpenQareer-Katalog, ",["date"],"."],\
 "открытый каталог вакансий OpenQareer, крупные города: {cities}":["offener Stellenkatalog von OpenQareer, größere Städte: ",["cities"]],\
@@ -2715,6 +2712,7 @@
 "Страница резюме":["Seite des Lebenslaufs"],\
 "В профиле нет мест работы.":["Ihr Profil enthält keine Berufserfahrung."],\
 "Ваше общее резюме":["Ihr allgemeiner Lebenslauf"],\
+"Не удалось сохранить. Повторите.":["Speichern nicht möglich. Versuchen Sie es erneut."],\
 "Одобрить резюме":["Lebenslauf freigeben"],\
 "Пояснение":["Details"],\
 "Проверить факты":["Angaben prüfen"],\
@@ -3868,7 +3866,6 @@
 "Находка убрана из сводки":["Fund aus der Übersicht entfernt"],\
 "не совпадает с резюме":["weicht vom Lebenslauf ab"],\
 "Не удалось добавить. Повторите.":["Hinzufügen nicht möglich. Versuchen Sie es erneut."],\
-"Не удалось сохранить. Повторите.":["Speichern nicht möglich. Versuchen Sie es erneut."],\
 "Отмечено: не проблема":["Markiert: kein Problem"],\
 "Отмечено: это не ваша страница":["Markiert: nicht Ihre Seite"],\
 "разобрано":["geprüft"],\
@@ -5619,6 +5616,7 @@
 "Ваши ожидания: от {amount}":["Ihre Erwartung: ab ",["amount"]],\
 "до вычета налога":["vor Steuern"],\
 "Можно просить от {sum}.":["Sie können ab ",["sum"]," verlangen."],\
+"на руки":["netto"],\
 "Рынок роли в {city}: {range}":["Markt für die Rolle in ",["city"],": ",["range"]],\
 "Рынок роли: {range}":["Markt für die Rolle: ",["range"]],\
 "Работодатель снял её {day}.":["Der Arbeitgeber hat sie am ",["day"]," entfernt."],\
@@ -6492,7 +6490,7 @@
 "вакансий с вилкой":["Stellen mit Gehaltsspanne"],\
 "Вилки по уровням":["Gehaltsspannen nach Level"],\
 "Выборка":["Stichprobe"],\
-"Годовые суммы в долларах США, {basis}.":["Jahresbeträge in US-Dollar, ",["basis"],"."],\
+"Годовые суммы в долларах США.":["Jahresbeträge in US-Dollar."],\
 "Зарплата в вакансиях":["Gehalt in Stellenanzeigen"],\
 "Медиана верхней границы":["Median der Obergrenze"],\
 "Медиана нижней границы":["Median der Untergrenze"],\

@@ -762,6 +762,9 @@
 "Согласие по отклику не записалось.":["No pudimos guardar tu consentimiento para esta candidatura."],\
 "Такая запись уже есть.":["Este registro ya existe."],\
 "Такой записи нет.":["No pudimos encontrar este registro."],\
+"К отклику приложено другое резюме. Откройте шаг «Резюме» ещё раз.":["Esta candidatura tiene adjunto otro currículum. Abre de nuevo el paso «Currículum»."],\
+"Не удалось собрать файл. Попробуйте ещё раз.":["No se pudo crear el archivo. Inténtalo de nuevo."],\
+"Сначала одобрите резюме":["Aprueba primero el currículum"],\
 "Данные аккаунта изменились. Запросите новый код.":["Los datos de tu cuenta han cambiado. Solicita un código nuevo."],\
 "Код не подошёл.":["Ese código no funcionó."],\
 "Неверный логин или пароль.":["Correo, usuario o contraseña incorrectos."],\
@@ -1093,7 +1096,6 @@
 "Это не адрес страницы.":["Esto no es la dirección de una página web."],\
 "Впишите ответ сайта.":["Escribe la respuesta del sitio."],\
 "У этой находки нет адреса для проверки.":["Este resultado no tiene dirección que comprobar."],\
-"К отклику приложено другое резюме. Откройте шаг «Резюме» ещё раз.":["Esta candidatura tiene adjunto otro currículum. Abre de nuevo el paso «Currículum»."],\
 "Не удалось подготовить резюме. Подготовьте его, чтобы одобрить письмо.":["No pudimos preparar tu currículum. Prepáralo para aprobar la carta."],\
 "Выберите одну из целей.":["Elige uno de los objetivos."],\
 "Сначала добавьте место работы.":["Primero añade tu lugar de trabajo."],\
@@ -1195,7 +1197,6 @@
 "Проверьте текст правок.":["Revisa el texto de los cambios."],\
 "Эти правки уже изменились. Обновите беседу.":["Estos cambios ya no están vigentes. Actualice la conversación."],\
 "Для этой записи действие недоступно.":["Esta acción no está disponible para este elemento."],\
-"Сначала одобрите резюме":["Aprueba primero el currículum"],\
 "Сначала подготовьте письмо.":["Primero prepara la carta."],\
 "Слишком много запросов. Повторите действие позже.":["Demasiadas solicitudes. Inténtalo de nuevo más tarde."],\
 "Слишком много запросов. Повторите действие через {minutes, plural, one {# минуту} few {# минуты} many {# минут} other {# минут}}.":["Demasiadas solicitudes. Inténtalo de nuevo dentro de ",["minutes","plural",{"one":["#"," minuto"],"other":["#"," minutos"]}],"."],\
@@ -1243,7 +1244,6 @@
 "Перед запуском проверьте план запросов цифрового следа.":["Antes de empezar, revisa el plan de consultas de tu huella digital."],\
 "Вставьте ссылку на вакансию или её текст.":["Pega el enlace de la oferta o su texto."],\
 "Не удалось посчитать страницы.":["No se pudieron contar las páginas."],\
-"Не удалось собрать файл. Попробуйте ещё раз.":["No se pudo crear el archivo. Inténtalo de nuevo."],\
 "Резюме не прошло проверку полей.":["Algunos campos del currículum no son válidos."],\
 "Перевод не собрался. Повторите.":["La traducción no funcionó. Inténtalo de nuevo."],\
 "Резюме изменилось. Откройте его снова.":["Tu currículum ha cambiado. Ábrelo de nuevo."],\
@@ -1738,11 +1738,10 @@
 "Где больше всего вакансий во Франции?":["¿Dónde hay más ofertas de empleo en Francia?"],\
 "Где искать: города с вакансиями":["Dónde buscar: ciudades con ofertas"],\
 "Дата: {date}":["Fecha: ",["date"]],\
-"до налогов":["brutos"],\
 "до налогов. Половина вакансий платит":["brutos. La mitad de las ofertas paga"],\
 "Зарплаты":["Salarios"],\
 "Зарплаты · обновлено {date}":["Salarios · actualizado el ",["date"]],\
-"Зарплаты в Великобритании в вакансиях":["Salarios en las ofertas de empleo de el Reino Unido"],\
+"Зарплаты в Великобритании в вакансиях":["Salarios en las ofertas de empleo del Reino Unido"],\
 "Зарплаты в Германии в вакансиях":["Salarios en las ofertas de empleo de Alemania"],\
 "Зарплаты в Испании в вакансиях":["Salarios en las ofertas de empleo de España"],\
 "Зарплаты в США в вакансиях":["Salarios en las ofertas de empleo de Estados Unidos"],\
@@ -1760,8 +1759,6 @@
 "Коротко:":["En resumen:"],\
 "Медиана вилок":["Mediana de los rangos publicados"],\
 "Медиана вилок в вакансиях — {median} {per} до налогов, половина вакансий платит {range}. Выборка: {sample} с вилкой «от — до», {source}, {date}.":["La mediana de los rangos publicados en las ofertas es de ",["median"]," ",["per"]," brutos; la mitad de las ofertas paga ",["range"],". Muestra: ",["sample"]," con rango «desde – hasta», ",["source"],", ",["date"],"."],\
-"на руки":["neto"],\
-"налоги в вакансиях не указаны":["las ofertas no indican si son brutos o netos"],\
 "Налоги в вакансиях не указаны.":["Las ofertas no indican si es antes o después de impuestos."],\
 "Открытый каталог OpenQareer, {date}.":["Catálogo abierto de OpenQareer, ",["date"],"."],\
 "открытый каталог вакансий OpenQareer, крупные города: {cities}":["catálogo abierto de ofertas de OpenQareer, principales ciudades: ",["cities"]],\
@@ -2715,6 +2712,7 @@
 "Страница резюме":["Página del currículum"],\
 "В профиле нет мест работы.":["Tu perfil no tiene experiencia laboral."],\
 "Ваше общее резюме":["Tu currículum general"],\
+"Не удалось сохранить. Повторите.":["No se pudo guardar. Inténtalo de nuevo."],\
 "Одобрить резюме":["Aprobar currículum"],\
 "Пояснение":["Detalles"],\
 "Проверить факты":["Revisar los datos"],\
@@ -3868,7 +3866,6 @@
 "Находка убрана из сводки":["Resultado quitado del resumen"],\
 "не совпадает с резюме":["no coincide con tu currículum"],\
 "Не удалось добавить. Повторите.":["No se pudo añadir. Inténtalo de nuevo."],\
-"Не удалось сохранить. Повторите.":["No se pudo guardar. Inténtalo de nuevo."],\
 "Отмечено: не проблема":["Marcado como no problemática"],\
 "Отмечено: это не ваша страница":["Marcado como página que no es tuya"],\
 "разобрано":["revisado"],\
@@ -5619,6 +5616,7 @@
 "Ваши ожидания: от {amount}":["Tus expectativas: desde ",["amount"]],\
 "до вычета налога":["antes de impuestos"],\
 "Можно просить от {sum}.":["Puedes pedir ",["sum"]," o más."],\
+"на руки":["neto"],\
 "Рынок роли в {city}: {range}":["Mercado del puesto en ",["city"],": ",["range"]],\
 "Рынок роли: {range}":["Mercado del puesto: ",["range"]],\
 "Работодатель снял её {day}.":["La empresa la retiró el ",["day"],"."],\
@@ -6492,7 +6490,7 @@
 "вакансий с вилкой":["ofertas con rango salarial"],\
 "Вилки по уровням":["Rangos salariales por nivel"],\
 "Выборка":["Muestra"],\
-"Годовые суммы в долларах США, {basis}.":["Importes anuales en dólares estadounidenses, ",["basis"],"."],\
+"Годовые суммы в долларах США.":["Importes anuales en dólares estadounidenses."],\
 "Зарплата в вакансиях":["Sueldo en las ofertas"],\
 "Медиана верхней границы":["Mediana del límite superior"],\
 "Медиана нижней границы":["Mediana del límite inferior"],\

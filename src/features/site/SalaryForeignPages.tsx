@@ -103,7 +103,7 @@ function Grades({ view }: { readonly view: ForeignRoleView }) {
           </tbody>
         </table>
         <div className="sp-card-f sp-small">
-          {t('Годовые суммы в долларах США, {basis}.', { basis: view.basis })}
+          {t('Годовые суммы в долларах США.')} {view.taxes}
         </div>
       </div>
     </section>
@@ -149,7 +149,7 @@ export function SalaryForeignRole({ view }: { readonly view: ForeignRoleView }) 
           <div>
             <span>{t('Половина вакансий')}</span>
             <b>{lead.range}</b>
-            <small>{view.basis}</small>
+            <small>{view.taxes}</small>
           </div>
           <div>
             <span>{t('Выборка')}</span>

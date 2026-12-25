@@ -36,7 +36,8 @@ beforeEach(() => {
       jobs.push(input.job);
       if (input.job !== 'foreign-countries') return;
       if (fail) throw new Error('interrupted');
-      onPart({ kind: 'country-catalog', code: 'GB', catalog: value(100) });
+      for (const code of ['GB', 'ES', 'FR'])
+        onPart({ kind: 'country-catalog', code, catalog: value(100) });
     },
   );
 });
@@ -65,6 +66,20 @@ describe('расчёт GB, ES, FR', () => {
     await vi.advanceTimersByTimeAsync(12 * HOUR);
     expect(count('foreign-countries')).toBe(0);
     expect(count('countries')).toBeGreaterThan(0);
+  });
+
+  it('пока цифр нет, повторяет через 30 минут, с цифрами — снова раз в 6 часов', async () => {
+    fail = true;
+    stop = scheduleCountryCatalogRefresh('db', log);
+    await vi.advanceTimersByTimeAsync(30 * 60_000);
+    expect(count('foreign-countries')).toBe(2);
+    fail = false;
+    await vi.advanceTimersByTimeAsync(30 * 60_000);
+    expect(count('foreign-countries')).toBe(3);
+    await vi.advanceTimersByTimeAsync(5 * HOUR);
+    expect(count('foreign-countries')).toBe(3);
+    await vi.advanceTimersByTimeAsync(HOUR);
+    expect(count('foreign-countries')).toBe(4);
   });
 
   it('ошибка оставляет прежние цифры', async () => {

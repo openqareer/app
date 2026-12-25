@@ -264,13 +264,6 @@ const gradeName = (grade: CountryRoleFigure['grade']): string =>
     unknown: t('Уровень не указан'),
   })[grade];
 
-const basisText = (basis: CountryRoleFigure['taxBasis']): string =>
-  basis === 'gross'
-    ? t('до налогов')
-    : basis === 'net'
-      ? t('на руки')
-      : t('налоги в вакансиях не указаны');
-
 const basisSentence = (basis: CountryRoleFigure['taxBasis']): string =>
   basis === 'gross'
     ? t('Это суммы до налогов.')
@@ -295,7 +288,8 @@ export interface ForeignRoleView {
   readonly eyebrow: string;
   readonly answer: string;
   readonly figures: readonly RoleFigureView[];
-  readonly basis: string;
+  /** Отдельным предложением: что вакансии говорят о налогах. */
+  readonly taxes: string;
   readonly stamp: readonly string[];
   readonly faqs: readonly SalaryFaq[];
   readonly crumbs: readonly PageLink[];
@@ -309,14 +303,14 @@ export function foreignRoleView(role: CountryRole, hasInterviewPage: boolean): F
   const date = longDate(role.updatedAt);
   const year = role.updatedAt.slice(0, 4);
   const sample = vacancyCount(all.sampleSize);
-  const basis = basisText(all.taxBasis);
+  const taxes = basisSentence(all.taxBasis);
   const answer = t(
     'Типичная вилка в вакансиях США по профессии {role}: от {lower} до {upper} в год. {taxes} Выборка: {sample} с вилкой, {date}.',
     {
       role: role.label,
       lower: lead.lower,
       upper: lead.upper,
-      taxes: basisSentence(all.taxBasis),
+      taxes,
       sample,
       date,
     },
@@ -328,7 +322,7 @@ export function foreignRoleView(role: CountryRole, hasInterviewPage: boolean): F
     eyebrow: t('Зарплаты · обновлено {date}', { date }),
     answer,
     figures,
-    basis,
+    taxes,
     stamp: [
       t('Выборка: {sample} с вилкой за 90 дней', { sample }),
       t('Источник: вакансии открытого каталога OpenQareer, в которых названы США'),

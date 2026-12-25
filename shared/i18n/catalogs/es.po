@@ -3060,6 +3060,18 @@ msgid "Такой записи нет."
 msgstr "No pudimos encontrar este registro."
 
 #. js-lingui-explicit-id
+msgid "К отклику приложено другое резюме. Откройте шаг «Резюме» ещё раз."
+msgstr "Esta candidatura tiene adjunto otro currículum. Abre de nuevo el paso «Currículum»."
+
+#. js-lingui-explicit-id
+msgid "Не удалось собрать файл. Попробуйте ещё раз."
+msgstr "No se pudo crear el archivo. Inténtalo de nuevo."
+
+#. js-lingui-explicit-id
+msgid "Сначала одобрите резюме"
+msgstr "Aprueba primero el currículum"
+
+#. js-lingui-explicit-id
 msgid "Данные аккаунта изменились. Запросите новый код."
 msgstr "Los datos de tu cuenta han cambiado. Solicita un código nuevo."
 
@@ -4384,10 +4396,6 @@ msgid "У этой находки нет адреса для проверки."
 msgstr "Este resultado no tiene dirección que comprobar."
 
 #. js-lingui-explicit-id
-msgid "К отклику приложено другое резюме. Откройте шаг «Резюме» ещё раз."
-msgstr "Esta candidatura tiene adjunto otro currículum. Abre de nuevo el paso «Currículum»."
-
-#. js-lingui-explicit-id
 msgid "Не удалось подготовить резюме. Подготовьте его, чтобы одобрить письмо."
 msgstr "No pudimos preparar tu currículum. Prepáralo para aprobar la carta."
 
@@ -4792,10 +4800,6 @@ msgid "Для этой записи действие недоступно."
 msgstr "Esta acción no está disponible para este elemento."
 
 #. js-lingui-explicit-id
-msgid "Сначала одобрите резюме"
-msgstr "Aprueba primero el currículum"
-
-#. js-lingui-explicit-id
 msgid "Сначала подготовьте письмо."
 msgstr "Primero prepara la carta."
 
@@ -4982,10 +4986,6 @@ msgstr "Pega el enlace de la oferta o su texto."
 #. js-lingui-explicit-id
 msgid "Не удалось посчитать страницы."
 msgstr "No se pudieron contar las páginas."
-
-#. js-lingui-explicit-id
-msgid "Не удалось собрать файл. Попробуйте ещё раз."
-msgstr "No se pudo crear el archivo. Inténtalo de nuevo."
 
 #. js-lingui-explicit-id
 msgid "Резюме не прошло проверку полей."
@@ -6964,10 +6964,6 @@ msgid "Дата: {date}"
 msgstr "Fecha: {date}"
 
 #. js-lingui-explicit-id
-msgid "до налогов"
-msgstr "brutos"
-
-#. js-lingui-explicit-id
 msgid "до налогов. Половина вакансий платит"
 msgstr "brutos. La mitad de las ofertas paga"
 
@@ -6981,7 +6977,7 @@ msgstr "Salarios · actualizado el {date}"
 
 #. js-lingui-explicit-id
 msgid "Зарплаты в Великобритании в вакансиях"
-msgstr "Salarios en las ofertas de empleo de el Reino Unido"
+msgstr "Salarios en las ofertas de empleo del Reino Unido"
 
 #. js-lingui-explicit-id
 msgid "Зарплаты в Германии в вакансиях"
@@ -7050,14 +7046,6 @@ msgstr "Mediana de los rangos publicados"
 #. js-lingui-explicit-id
 msgid "Медиана вилок в вакансиях — {median} {per} до налогов, половина вакансий платит {range}. Выборка: {sample} с вилкой «от — до», {source}, {date}."
 msgstr "La mediana de los rangos publicados en las ofertas es de {median} {per} brutos; la mitad de las ofertas paga {range}. Muestra: {sample} con rango «desde – hasta», {source}, {date}."
-
-#. js-lingui-explicit-id
-msgid "на руки"
-msgstr "neto"
-
-#. js-lingui-explicit-id
-msgid "налоги в вакансиях не указаны"
-msgstr "las ofertas no indican si son brutos o netos"
 
 #. js-lingui-explicit-id
 msgid "Налоги в вакансиях не указаны."
@@ -10870,6 +10858,10 @@ msgstr "Tu perfil no tiene experiencia laboral."
 #. js-lingui-explicit-id
 msgid "Ваше общее резюме"
 msgstr "Tu currículum general"
+
+#. js-lingui-explicit-id
+msgid "Не удалось сохранить. Повторите."
+msgstr "No se pudo guardar. Inténtalo de nuevo."
 
 #. js-lingui-explicit-id
 msgid "Одобрить резюме"
@@ -15482,10 +15474,6 @@ msgstr "no coincide con tu currículum"
 #. js-lingui-explicit-id
 msgid "Не удалось добавить. Повторите."
 msgstr "No se pudo añadir. Inténtalo de nuevo."
-
-#. js-lingui-explicit-id
-msgid "Не удалось сохранить. Повторите."
-msgstr "No se pudo guardar. Inténtalo de nuevo."
 
 #. js-lingui-explicit-id
 msgid "Отмечено: не проблема"
@@ -22488,6 +22476,10 @@ msgid "Можно просить от {sum}."
 msgstr "Puedes pedir {sum} o más."
 
 #. js-lingui-explicit-id
+msgid "на руки"
+msgstr "neto"
+
+#. js-lingui-explicit-id
 msgid "Рынок роли в {city}: {range}"
 msgstr "Mercado del puesto en {city}: {range}"
 
@@ -25980,8 +25972,8 @@ msgid "Выборка"
 msgstr "Muestra"
 
 #. js-lingui-explicit-id
-msgid "Годовые суммы в долларах США, {basis}."
-msgstr "Importes anuales en dólares estadounidenses, {basis}."
+msgid "Годовые суммы в долларах США."
+msgstr "Importes anuales en dólares estadounidenses."
 
 #. js-lingui-explicit-id
 msgid "Зарплата в вакансиях"

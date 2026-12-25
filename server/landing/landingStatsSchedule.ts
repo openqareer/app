@@ -13,7 +13,8 @@ import { setLandingStats } from './landingStatsCache';
 import { heavyRead } from '../maintenance/heavyReads/runHeavyRead';
 import { setCatalogSources, type CatalogSourceCount } from '../vacancies/catalogSources';
 import { setPublicSalaryCache, type PublicSnapshot } from '../salaryMarket/publicSalaryCache';
-import { setCountryCatalog } from '../salaryMarket/countryCatalogCache';
+import { cachedCountryCatalog, setCountryCatalog } from '../salaryMarket/countryCatalogCache';
+import { foreignCatalogCodes } from '../salaryMarket/countryCatalog';
 import { runWebRefresh, type RunWebRefreshOptions } from '../webRefresh/runWebRefresh';
 import type { WebRefreshJob } from '../webRefresh/refreshParts';
 
@@ -224,6 +225,17 @@ export interface CountryRefreshOptions extends RunWebRefreshOptions {
   readonly foreign?: boolean;
 }
 
+/** Пока у страны нет цифр — каждые полчаса, потом раз в 6 часов. */
+function foreignRefreshDue(): () => boolean {
+  let last = Number.NEGATIVE_INFINITY;
+  return () => {
+    const missing = foreignCatalogCodes().some((code) => !cachedCountryCatalog(code));
+    if (!missing && Date.now() - last < FOREIGN_COUNTRY_REFRESH_INTERVAL_MS) return false;
+    last = Date.now();
+    return true;
+  };
+}
+
 /** Один расчёт стран: готовые части — в память, ошибки — в журнал, прежние цифры остаются. */
 function countryReader(databasePath: string, log: StatsLog, options: CountryRefreshOptions) {
   return async (job: WebRefreshJob): Promise<void> => {
@@ -259,9 +271,14 @@ export function scheduleCountryCatalogRefresh(
   let queue = Promise.resolve();
   const failed = (error: unknown) => log.error(failure(error), 'country-catalog-refresh-failed');
   const read = countryReader(databasePath, log, options);
-  const every = (job: WebRefreshJob, label: string, intervalMs: number) => {
+  const every = (
+    job: WebRefreshJob,
+    label: string,
+    intervalMs: number,
+    due: () => boolean = () => true,
+  ) => {
     const enqueue = async () => {
-      if (pending.has(job)) return;
+      if (pending.has(job) || !due()) return;
       pending.add(job);
       queue = queue.then(() => read(job).finally(() => pending.delete(job)));
       await queue;
@@ -278,7 +295,8 @@ export function scheduleCountryCatalogRefresh(
       every(
         'foreign-countries',
         'web:foreign-country-refresh',
-        FOREIGN_COUNTRY_REFRESH_INTERVAL_MS,
+        COUNTRY_REFRESH_INTERVAL_MS,
+        foreignRefreshDue(),
       ),
     );
   return () => timers.forEach(clearInterval);
