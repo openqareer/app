@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { VacancySourceConfig } from '../domain/unifiedVacancy';
 import * as diskCapacity from './diskCapacity';
+import { oracleCard } from './freehire/oracleBulkDetail';
 import { MultiSourceVacancyEngine } from './multiSourceVacancyEngine';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
 
@@ -143,6 +144,11 @@ describe('возврат удалённых по списку (B911)', () => {
     await w.run();
     expect(w.statuses()).toEqual({ 'CX:3': 'pending' });
     expect(w.stored()).toEqual([]);
+  });
+
+  it('раздел с дефисом разбирается: иначе пропавшая удаляется без проверки', () => {
+    const card = oracleCard(url('10589').replace('/sites/CX/', '/sites/ONEGas-Careers/'));
+    expect(card).toEqual({ base: `https://${HOST}|ONEGas-Careers`, id: '10589' });
   });
 
   it('номер, не подходящий площадке, пропускается и считается', async () => {

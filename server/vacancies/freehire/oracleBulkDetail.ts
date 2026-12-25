@@ -2,7 +2,7 @@ import { htmlToFeedText } from '../../connectors/feedText';
 import type { BulkDetail } from '../detailTextSources';
 import { asArray, record, text } from '../jsonVacancyRecord';
 
-const CARD_PATH = /^\/hcmUI\/CandidateExperience\/[A-Za-z-]+\/sites\/(\w+)\/job\/([\w-]+)$/;
+const CARD_PATH = /^\/hcmUI\/CandidateExperience\/[A-Za-z-]+\/sites\/([\w-]+)\/job\/([\w-]+)$/;
 const TEXT_KEYS = [
   'ExternalDescriptionStr',
   'ExternalResponsibilitiesStr',
