@@ -165,20 +165,41 @@ function targetRecord(deps: EngineDeps, ids: readonly string[], url: string): Un
   return records.find((record) => isRecordAt(record, url));
 }
 
-/** Отклик из очереди больше нельзя отправлять: запись по его ссылке закрыта, другая или в другом месте. */
+/** Снятая вакансия иногда открывается снова: столько отклик ждёт, прежде чем выйти из очереди. */
+const REOPEN_WAIT_MS = 24 * 60 * 60_000;
+
+/** Записи в пуле нет: снята давно, снята недавно или просто не прочиталась; `null` — о снятии ничего не известно. */
+function goneProblem(
+  { multiSourceEngine: engine }: EngineDeps,
+  { clusterId, targetUrl }: CandidateAutomationQueueItem['payload'],
+  now: Date,
+): 'vacancy_closed' | 'wait' | null {
+  const hh = hhVacancyIdFromUrl(targetUrl);
+  const goneAt = (hh && engine.goneSince?.(`${ROW_PREFIX}src-hh-search:${hh}`)) || engine.goneSince?.(clusterId);
+  if (!goneAt) return null;
+  return now.getTime() - Date.parse(goneAt) < REOPEN_WAIT_MS ? 'wait' : 'vacancy_closed';
+}
+
+/**
+ * Отклик из очереди нельзя отправлять: запись по его ссылке закрыта, другая или в другом месте. `wait` — судить
+ * пока не по чему: отклик остаётся в очереди и сверяется снова.
+ */
 export function queuedRecordProblem(
   deps: RouteDeps,
   { candidateId, payload }: CandidateAutomationQueueItem,
   roles: readonly string[],
-): RecordProblem | null {
+  now = new Date(),
+): RecordProblem | 'wait' | null {
   const cluster = resolvePoolVacancyCluster(deps.multiSourceEngine, payload.clusterId);
-  if (!cluster) return 'vacancy_closed';
+  if (!cluster) return goneProblem(deps, payload, now) ?? 'wait';
   const ids = [...new Set([recordIdOf(payload.clusterId), ...recordIdsOf(cluster)])];
   const record = targetRecord(deps, ids, payload.targetUrl);
   // Одна запись, которой в пуле нет: судить не по чему, решают прежние проверки.
-  if (!record) return ids.length > 1 ? 'place_unknown' : null;
+  if (!record) return goneProblem(deps, payload, now) ?? (ids.length > 1 ? 'place_unknown' : null);
   const closed = closedRecords(deps);
-  if (openRecords(deps, [record.id], closed).length === 0) return 'vacancy_closed';
+  if (record.status !== 'active') return 'vacancy_closed';
+  // Набор снятых отстаёт на минуту: живая запись в нём — только что открытая снова.
+  if (closed.has(record.id)) return 'wait';
   const isRenamed = !sameTitle(record.title, payload.title);
   if (isRenamed && !(sameVacancyTitle(record.title, payload.title) && isTargetRole(record.title, roles))) return 'role_mismatch';
   const suits = createPlaceCheck(deps, candidateId)(record);

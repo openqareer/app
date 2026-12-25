@@ -85,7 +85,10 @@ export interface AutoApplyPorts extends AutoApplyLanePorts {
   readonly cardIds?: (item: CandidateAutomationQueueItem) => readonly string[];
   /** Вакансия открыта и по этому адресу по-прежнему она. */
   readonly isOpenVacancy: (item: CandidateAutomationQueueItem) => boolean;
-  /** Код причины, когда запись по ссылке отклика закрыта, другая или в неподходящем месте. */
+  /**
+   * Код причины, когда запись по ссылке отклика закрыта, другая или в неподходящем месте; `wait` — запись
+   * сейчас не прочиталась, отклик ждёт в очереди.
+   */
   readonly recordProblem?: (item: CandidateAutomationQueueItem) => string | null;
   /** То, на чём стоит письмо, в профиле и вакансии по-прежнему есть. */
   readonly isLetterTrue?: (item: CandidateAutomationQueueItem) => boolean;
@@ -187,6 +190,7 @@ class QueueDevice implements AutoApplyDevice {
     const stop = this.laneStop(candidateId, platform, moment.now);
     if (stop) return { kind: 'hold', ...stop };
     const problem = this.ports.recordProblem?.(item);
+    if (problem === 'wait') return null;
     if (problem) {
       this.ports.repository.transitionQueueItem(candidateId, item.id, 'remove', moment.now.toISOString(), undefined, problem);
       return null;

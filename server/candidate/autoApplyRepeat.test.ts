@@ -140,6 +140,18 @@ describe('B922: одна вакансия под разными карточка
   });
 });
 
+describe('B922: запись сейчас не прочиталась', () => {
+  it('отклик остаётся в очереди и уходит, когда она нашлась', async () => {
+    let problem: string | null = 'wait';
+    const harness = setup(ALL, { recordProblem: () => problem });
+    const item = add(harness, '1', {});
+    expect(await claimAt(harness, 0)).toBeNull();
+    expect(harness.repository.getQueueItem('alice', item.id)?.status).toBe('approved');
+    problem = null;
+    expect((await claimAt(harness, 100))?.taskId).toBe(item.id);
+  });
+});
+
 describe('B922: одна карточка в двух городах', () => {
   const CARD = ['kazan', 'ekb'];
   const cardIds = () => CARD;

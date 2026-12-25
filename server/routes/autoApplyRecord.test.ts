@@ -202,6 +202,18 @@ describe('B922: сверка записи перед отправкой', () => 
     expect(problem(records, ['Казань'], queued('cluster-src-hh-search:102', 'https://example.test/1'))).toBe('place_unknown');
   });
 
+  it('карточка не нашлась или снята недавно: отклик ждёт, а не снимается', () => {
+    const now = new Date('2026-12-25T12:00:00.000Z');
+    const at = (goneAt?: string) => {
+      const deps = depsOf([hh('900', MOSCOW)], ['Казань']);
+      const engine = { ...deps.multiSourceEngine, goneSince: () => goneAt } as unknown as RouteDeps['multiSourceEngine'];
+      return queuedRecordProblem({ ...deps, multiSourceEngine: engine }, own, [TITLE], now);
+    };
+    expect(at()).toBe('wait');
+    expect(at('2026-12-25T03:00:00.000Z')).toBe('wait');
+    expect(at('2026-12-20T03:00:00.000Z')).toBe('vacancy_closed');
+  });
+
   it('запись закрыта или по адресу теперь другая должность', () => {
     expect(problem([hh('101', KAZAN), hh('102', { ...KAZAN, status: 'archived' })], ['Казань'], own)).toBe('vacancy_closed');
     expect(problem([hh('101', KAZAN), hh('102', { ...KAZAN, title: 'Руководитель отдела данных' })], ['Казань'], own)).toBe('role_mismatch');

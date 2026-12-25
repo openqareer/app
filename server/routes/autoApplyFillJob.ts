@@ -1,4 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
+import { setImmediate as nextTurn } from 'node:timers/promises';
 import type { FastifyInstance } from 'fastify';
 import type { AutoApplyPlatform } from '../../shared/autoApply';
 import { knownAtsAddress } from '../../shared/atsForm';
@@ -143,6 +144,9 @@ class LetterRetries {
   }
 }
 
+/** Записи подборки читаются до секунды: столько подряд веб-поток занят, потом отвечает людям. */
+const SLICE_MS = 20;
+
 const errorName = (error: unknown): string => (error instanceof Error ? error.name : 'UnknownError');
 
 /**
@@ -281,11 +285,18 @@ async function readVacancies(
     closed: closedRecords(deps),
     wished: readCampaign(deps.candidateStore, candidateId).careerGeography?.labels,
   };
-  return rows.flatMap((item) => {
-    // Записи читаются только у карточек, которые проходят по проценту.
-    if ((vacancyFitPercent(item.explanation.fitView) ?? -1) < minimum) return [];
-    return autoApplyVacancyOf(item, roles, platforms, () => suitableRecords(deps, item.cluster, choice)) ?? [];
-  });
+  // Записи читаются только у карточек, которые проходят по проценту.
+  const fitting = rows.filter(({ explanation }) => (vacancyFitPercent(explanation.fitView) ?? -1) >= minimum);
+  const found: AutoApplyVacancy[] = [];
+  let sliceStart = performance.now();
+  for (const item of fitting) {
+    const vacancy = autoApplyVacancyOf(item, roles, platforms, () => suitableRecords(deps, item.cluster, choice));
+    if (vacancy) found.push(vacancy);
+    if (performance.now() - sliceStart < SLICE_MS) continue;
+    await nextTurn();
+    sliceStart = performance.now();
+  }
+  return found;
 }
 
 export function createAutoApplyFillPorts(
