@@ -150,6 +150,22 @@ describe('B922: запись сейчас не прочиталась', () => {
     problem = null;
     expect((await claimAt(harness, 100))?.taskId).toBe(item.id);
   });
+
+  it('не нашлась за семь суток: отклик снят со своим кодом, а не ждёт вечно', async () => {
+    const week = 7 * 24 * 60;
+    const harness = setup(ALL, { recordProblem: () => 'wait' });
+    const item = add(harness, '1', {});
+    await claimAt(harness, week - 200);
+    expect(harness.repository.getQueueItem('alice', item.id)?.status).toBe('approved');
+    await claimAt(harness, week + 60);
+    expect(harness.repository.getQueueItem('alice', item.id)?.status).toBe('removed');
+    const [entry] = harness.repository.schedulerRepository.listJournal('alice', {
+      result: 'removed',
+      limit: 1,
+      now: at(week + 61).toISOString(),
+    });
+    expect(entry?.failureCode).toBe('vacancy_not_found');
+  });
 });
 
 describe('B922: одна карточка в двух городах', () => {

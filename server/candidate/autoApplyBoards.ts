@@ -1,44 +1,54 @@
 import { knownAtsAddress } from '../../shared/atsForm';
 import { formatLocalDate } from '../../shared/timezoneUtils';
-import { SITE_REFUSED } from '../domain/autoApply';
 import type { SqliteCandidateActionRepository } from './sqliteCandidateActionRepository';
-import type {
-  CandidateAutomationQueueItem,
-  SqliteCandidateAutomationRepository,
-} from './sqliteCandidateAutomationRepository';
+import type { SqliteCandidateAutomationRepository } from './sqliteCandidateAutomationRepository';
 
 /** Столько отказов подряд — дело уже не в вакансии: площадка закрыла вход или сменила страницу. */
 export const BOARD_REFUSALS = 3;
-const DAY_MS = 24 * 60 * 60_000;
+const REASON = /^refused:(\d{4}-\d{2}-\d{2}):(\d{1,4})$/u;
 
 /** Площадка формы: у одних компаний свой поддомен, у других — раздел общего адреса. */
-export function boardOf(url: string): string | null {
+function boardOf(url: string): string | null {
   const host = knownAtsAddress(url)?.host;
   return host ? host.split('.').slice(-2).join('.') : null;
 }
 
 export interface BoardPorts {
-  readonly actions: Pick<SqliteCandidateActionRepository, 'closedReceiptsSince'>;
+  readonly actions: Pick<SqliteCandidateActionRepository, 'getKillSwitch' | 'setKillSwitch'>;
   readonly repository: Pick<SqliteCandidateAutomationRepository, 'getQueueItem' | 'schedulerRepository'>;
+}
+
+const scopeOf = (candidateId: string, board: string): string => `candidate:${candidateId}:site_board:${board}`;
+
+/** Сколько раз подряд площадка отказала сегодня; вчерашние отказы не в счёт. */
+function refusalsToday({ actions, repository }: BoardPorts, candidateId: string, board: string, now: Date) {
+  const { timezone } = repository.schedulerRepository.getSchedule(candidateId);
+  const today = formatLocalDate(now, timezone);
+  const [, date, count] = REASON.exec(actions.getKillSwitch(scopeOf(candidateId, board))?.reason ?? '') ?? [];
+  return { today, count: date === today ? Number(count) : 0 };
 }
 
 /**
  * B979: площадка трижды подряд за сегодня не показала форму — до завтра её отклики ждут в очереди,
- * остальные площадки идут дальше. Пауза считается по квитанциям дня и снимается сама.
+ * остальные площадки идут дальше. Пауза снимается сама. `formUrl` — адрес, который откроет приложение.
  */
-export function isBoardResting(
-  { actions, repository }: BoardPorts,
-  { candidateId, payload }: CandidateAutomationQueueItem,
+export function isBoardResting(ports: BoardPorts, candidateId: string, formUrl: string, now: Date): boolean {
+  const board = boardOf(formUrl);
+  return board !== null && refusalsToday(ports, candidateId, board, now).count >= BOARD_REFUSALS;
+}
+
+/** Исход отклика на площадке: отказ прибавляется, любой другой начинает счёт заново. */
+export function noteBoardOutcome(
+  ports: BoardPorts,
+  candidateId: string,
+  formUrl: string,
+  isRefused: boolean,
   now: Date,
-): boolean {
-  const board = boardOf(payload.targetUrl);
-  if (!board) return false;
-  const { timezone } = repository.schedulerRepository.getSchedule(candidateId);
-  const today = formatLocalDate(now, timezone);
-  const last = actions
-    .closedReceiptsSince(candidateId, 'site', new Date(now.getTime() - DAY_MS))
-    .filter(({ executedAt }) => formatLocalDate(new Date(executedAt), timezone) === today)
-    .filter(({ id }) => boardOf(repository.getQueueItem(candidateId, id)?.payload.targetUrl ?? '') === board)
-    .slice(0, BOARD_REFUSALS);
-  return last.length === BOARD_REFUSALS && last.every(({ failureCode }) => SITE_REFUSED.has(failureCode ?? ''));
+): void {
+  const board = boardOf(formUrl);
+  if (!board) return;
+  const { today, count } = refusalsToday(ports, candidateId, board, now);
+  if (!isRefused && count === 0) return;
+  // Запись только ведёт счёт: общий выключатель `active` она не включает.
+  ports.actions.setKillSwitch(scopeOf(candidateId, board), false, `refused:${today}:${isRefused ? count + 1 : 0}`);
 }

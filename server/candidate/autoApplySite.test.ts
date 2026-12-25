@@ -174,7 +174,11 @@ describe('автоотклик через форму работодателя', 
   );
 
   it('B979: три отказа подряд — до завтра стоит только эта площадка, лимит возвращён за каждый', async () => {
-    const harness = setup(ALL);
+    // Площадку называет адрес формы: сама вакансия бывает на сайте компании.
+    const harness = setup(ALL, {
+      siteForm: ({ payload: { targetUrl, clusterId } }) =>
+        targetUrl.includes('ashbyhq') ? targetUrl : `https://jobs.lever.co/acme/${clusterId}/apply`,
+    });
     /** Приложение спрашивает раз в десять минут; `null` — отклика нет. */
     const take = async (minute: number) => {
       for (let step = 0; step <= 8; step += 1) {
@@ -184,7 +188,7 @@ describe('автоотклик через форму работодателя', 
       }
       return null;
     };
-    const lever = ['1', '2', '3', '4'].map((id) => queue(harness, 'site', id));
+    const lever = ['1', '2', '3', '4'].map((id) => queue(harness, 'site', id, 0, `https://acme.test/jobs/${id}`));
     let minute = 0;
     for (const item of lever.slice(0, 3)) {
       const taken = (await take(minute))!;

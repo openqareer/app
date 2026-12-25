@@ -5,9 +5,9 @@ import {
   type HhResumeSnapshot,
 } from '../../shared/hhCandidateSession';
 import { linkedinJobId } from '../../shared/linkedinJobId';
-import { autoAttemptId, mayHaveSent } from '../domain/autoApply';
+import { autoAttemptId, mayHaveSent, SITE_REFUSED } from '../domain/autoApply';
 import { HH_COOLDOWN_MS, hhApplyGate } from '../domain/hhApplyGate';
-import { isBoardResting, type BoardPorts } from './autoApplyBoards';
+import { isBoardResting, noteBoardOutcome, type BoardPorts } from './autoApplyBoards';
 import type { SqliteCandidateActionRepository, StoredActionReceipt } from './sqliteCandidateActionRepository';
 import type { CandidateAutomationQueueItem } from './sqliteCandidateAutomationRepository';
 import type { SqliteHhSessionRepository } from './sqliteHhSessionRepository';
@@ -174,7 +174,7 @@ export class LaneRest {
 /** Своего учёта попыток у площадки нет: второй раз не пускает квитанция. */
 abstract class ReceiptLane {
   start(): void {}
-  finish(): void {}
+  finish(_candidateId: string, _itemId: string, _result: AttemptResult): void {}
   confirm(): void {}
   discard(): void {}
 }
@@ -226,10 +226,22 @@ class SiteLane extends ReceiptLane implements AutoApplyLane {
     return this.rest.stop('site', candidateId, now);
   }
 
-  check(_candidateId: string, item: CandidateAutomationQueueItem, now: Date): LaneCheck {
-    if (!item.applicationId || !this.ports.siteForm?.(item)) return 'drop';
-    if (isBoardResting(this.ports, item, now)) return 'skip';
+  check(candidateId: string, item: CandidateAutomationQueueItem, now: Date): LaneCheck {
+    const url = item.applicationId ? this.ports.siteForm?.(item) : null;
+    if (!url) return 'drop';
+    if (isBoardResting(this.ports, candidateId, url, now)) return 'skip';
     return this.task(item, now) ? 'ok' : 'skip';
+  }
+
+  /** Отказ — только закрытая квитанция «не отправлен»: при неясном исходе площадка могла и принять. */
+  override finish(candidateId: string, itemId: string, { failureCode, now }: AttemptResult): void {
+    const item = this.ports.repository.getQueueItem(candidateId, itemId);
+    if (!item) return;
+    const isRefused =
+      SITE_REFUSED.has(failureCode ?? '') && this.ports.actions.getReceipt(candidateId, itemId)?.status === 'failed';
+    // Вакансия могла пропасть, пока приложение работало: тогда площадку называет адрес из очереди.
+    const url = this.ports.siteForm?.(item) ?? item.payload.targetUrl;
+    noteBoardOutcome(this.ports, candidateId, url, isRefused, now);
   }
 
   task(item: CandidateAutomationQueueItem, now: Date): AutoApplyTask | null {
