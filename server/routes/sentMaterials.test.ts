@@ -49,6 +49,49 @@ describe('GET …/applications/:id/sent-materials (B963)', { timeout: 90_000 }, 
     expect(file.statusCode).toBe(200);
   });
 
+  it('привязанное после отправки более старое резюме не подменяет ушедшее', async () => {
+    const stand = await setup('Head of Platform');
+    const older = await stand.app.inject({
+      method: 'POST',
+      url: '/api/v1/candidate/documents',
+      headers: { cookie: stand.cookie, origin: ORIGIN },
+      payload: {
+        kind: 'resume',
+        source: 'upload',
+        fileName: 'general.txt',
+        mimeType: 'text/plain',
+        parseStatus: 'ready',
+        contentBase64: Buffer.from('Общее резюме', 'utf8').toString('base64'),
+      },
+    });
+    expect(older.statusCode).toBeLessThan(300);
+    const olderId = older.json().data.document.id;
+    expect((await stand.approve()).statusCode).toBeLessThan(300);
+    const [application] = (await stand.call('GET', '/api/v1/candidate/applications')).json().data;
+    const sentId = stand.linkedResume(application.id);
+    await stand.call('PATCH', `/api/v1/candidate/applications/${application.id}`, {
+      expectedVersion: application.version,
+      stage: 'applied',
+      occurredAt: new Date().toISOString(),
+    });
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    const linked = await stand.call(
+      'PUT',
+      `/api/v1/candidate/applications/${application.id}/materials/resume`,
+      {
+        documentId: olderId,
+      },
+    );
+    expect(linked.statusCode).toBe(200);
+    expect(stand.linkedResume(application.id)).toBe(olderId);
+
+    const sent = await stand.call(
+      'GET',
+      `/api/v1/candidate/applications/${application.id}/sent-materials`,
+    );
+    expect(sent.json().data.resume).toEqual({ documentId: sentId });
+  });
+
   it('на hh.ru ушло резюме площадки: нашего файла в отклике нет', async () => {
     const stand = await sentStand({ vacancy: { primaryUrl: 'https://hh.ru/vacancy/1234567' } });
     await stand.markSent();

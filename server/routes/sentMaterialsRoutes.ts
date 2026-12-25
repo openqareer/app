@@ -4,6 +4,7 @@ import { wasSent } from '../../shared/applicationSent';
 import { t } from '../../shared/i18n/t';
 import type { SentMaterials } from '../../shared/sentMaterials';
 import { SqliteCandidateAutomationRepository } from '../candidate/sqliteCandidateAutomationRepository';
+import { SqliteApplicationMaterialsRepository } from '../data/sqliteApplicationMaterialsRepository';
 import { sentRecordedAt } from '../data/sentRecordedAt';
 import { hhVacancyIdFromUrl } from '../../shared/hhCandidateSession';
 import type { RouteDeps } from './deps';
@@ -21,24 +22,24 @@ const NOTHING: SentMaterials = { letter: null, resume: null };
 
 /**
  * Резюме-файл, ушедший с откликом. На hh.ru уходит резюме с самой площадки, не наш файл.
- * Приложенное сейчас считается ушедшим, только если файл уже был на момент отправки.
+ * Привязанное к отклику считается ушедшим, только если привязано не позже отправки: позже его могли
+ * сменить и на файл старше отправки. Тогда — резюме из одобрения, бывшего до отправки.
  */
 function sentResume(
   deps: RouteDeps,
+  { database }: Sources,
   candidateId: string,
   application: Application,
-  approved: { kind: string; documentId: string } | null,
+  approvedId: string | undefined,
   sentAt: string,
 ): SentMaterials['resume'] {
   if (hhVacancyIdFromUrl(application.vacancy?.url ?? '') !== null) return null;
-  const linkedId = deps.candidateStore.linkedMaterialId(candidateId, application.id, 'resume');
-  const ids =
-    approved?.kind === 'general' ? [approved.documentId] : [linkedId, approved?.documentId];
-  for (const documentId of ids) {
-    const document = documentId ? deps.candidateStore.getDocument(candidateId, documentId) : null;
-    if (document && document.createdAt <= sentAt) return { documentId: document.id };
-  }
-  return null;
+  const linked = new SqliteApplicationMaterialsRepository(database)
+    .list(application.id)
+    .find((material) => material.role === 'resume');
+  const documentId = linked && linked.linkedAt <= sentAt ? linked.documentId : approvedId;
+  const document = documentId ? deps.candidateStore.getDocument(candidateId, documentId) : null;
+  return document ? { documentId: document.id } : null;
 }
 
 /** B963: что ушло работодателю с этим откликом. Вакансия для этого не нужна: она могла быть снята. */
@@ -57,7 +58,14 @@ export function sentMaterialsOf(
     sources.queue.sentLetterText(candidateId, application.id) ?? approval?.body ?? null;
   return {
     letter: letter === null ? null : { body: letter },
-    resume: sentResume(deps, candidateId, application, approval?.resume ?? null, sentAt),
+    resume: sentResume(
+      deps,
+      sources,
+      candidateId,
+      application,
+      approval?.resume?.documentId,
+      sentAt,
+    ),
   };
 }
 
