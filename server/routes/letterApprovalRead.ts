@@ -9,6 +9,7 @@ import {
   type LetterFreshness,
 } from '../domain/letterFreshness';
 import { wasSent } from '../../shared/applicationSent';
+import { isCompanyAddressee } from '../../shared/companyAddressee';
 import { withoutResidence } from '../domain/letterResidence';
 import { appliesOnHh } from '../vacancies/applyOnHh';
 import { resolveRowVacancyCluster } from '../vacancies/poolVacancyCluster';
@@ -195,12 +196,14 @@ export function storedDraft(
 
 /**
  * B963: письмо, которое ушло с этим откликом: последнее одобрение самого отклика не позже отправки.
- * Письма адресатам и одобрения после отправки не в счёт; ищем по всей истории.
+ * Письма людям и одобрения после отправки не в счёт; ищем по всей истории.
  */
 export function sentLetterApproval(deps: RouteDeps, candidateId: string, applicationId: string, sentAt: string) {
   for (const document of approvalDocuments(deps, candidateId)) {
     const snapshot = readSnapshot(deps, candidateId, document);
-    if (!snapshot || snapshot.applicationId !== applicationId || snapshot.recipient) continue;
+    if (!snapshot || snapshot.applicationId !== applicationId) continue;
+    // Письмо знакомому или рекрутёру — не письмо отклика.
+    if (snapshot.recipient && !isCompanyAddressee(snapshot.recipient.id ?? '')) continue;
     if (snapshot.approvedAt <= sentAt) return snapshot;
   }
   return null;
