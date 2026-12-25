@@ -7293,7 +7293,7 @@ msgstr "Palavras-chave"
 
 #. js-lingui-explicit-id
 msgid "место работы"
-msgstr "cargo"
+msgstr "emprego"
 
 #. js-lingui-explicit-id
 msgid "навыки"
@@ -8893,7 +8893,7 @@ msgstr "Em busca de emprego"
 
 #. js-lingui-explicit-id
 msgid "выключены"
-msgstr "desativados"
+msgstr "desativadas"
 
 #. js-lingui-explicit-id
 msgid "идут"
@@ -10081,7 +10081,7 @@ msgstr "Voltou do site da empresa?"
 
 #. js-lingui-explicit-id
 msgid "на обязательные"
-msgstr "perguntas obrigatórias"
+msgstr "às obrigatórias"
 
 #. js-lingui-explicit-id
 msgid "Не получилось скопировать"
@@ -10597,11 +10597,11 @@ msgstr "Ir para o currículo"
 
 #. js-lingui-explicit-id
 msgid "одобрено"
-msgstr "aprovado"
+msgstr "aprovada"
 
 #. js-lingui-explicit-id
 msgid "одобрено {day}"
-msgstr "aprovado {day}"
+msgstr "aprovada {day}"
 
 #. js-lingui-explicit-id
 msgid "Ответы анкеты"
@@ -10613,7 +10613,7 @@ msgstr "Abrir a vaga no site"
 
 #. js-lingui-explicit-id
 msgid "Отправлен {via}"
-msgstr "Enviado {via}"
+msgstr "Enviada {via}"
 
 #. js-lingui-explicit-id
 msgid "Отправлять из приложения"
@@ -12309,7 +12309,7 @@ msgstr "A renda antes dos impostos é o ponto médio das faixas salariais das va
 
 #. js-lingui-explicit-id
 msgid "Загрузка"
-msgstr "Envio"
+msgstr "Carregando"
 
 #. js-lingui-explicit-id
 msgid "Изменить места"
@@ -13685,7 +13685,7 @@ msgstr "Escrevi para {name}"
 
 #. js-lingui-explicit-id
 msgid "Все разговоры"
-msgstr "Todas as conversas"
+msgstr "Conversas"
 
 #. js-lingui-explicit-id
 msgid "Записи на проверку"
@@ -16470,6 +16470,10 @@ msgstr "As entrevistas simuladas começam no {plan} · <b>{count}</b> por mês"
 #. js-lingui-explicit-id
 msgid "Пробные интервью с {plan} · <b>{count}</b> в месяц"
 msgstr "Entrevistas simuladas a partir do {plan} · <b>{count}</b> por mês"
+
+#. js-lingui-explicit-id
+msgid "interview.upload.sending"
+msgstr "Enviando"
 
 #. js-lingui-explicit-id
 msgid "Загружаем"
@@ -20349,7 +20353,7 @@ msgstr "Empresa oculta"
 
 #. js-lingui-explicit-id
 msgid "молчат {days} дн."
-msgstr "sem resposta há {days, plural, one {# dia} other {# dias}}"
+msgstr "sem resp. {days} d"
 
 #. js-lingui-explicit-id
 msgid "не доставлен"
@@ -20673,7 +20677,7 @@ msgstr "Análise de recusas"
 
 #. js-lingui-explicit-id
 msgid "Разбор откликов"
-msgstr "Análise de envios"
+msgstr "Análise de candidaturas"
 
 #. js-lingui-explicit-id
 msgid "Разделы откликов"
@@ -21597,7 +21601,7 @@ msgstr "Pessoas que você conhece na empresa · {count}"
 
 #. js-lingui-explicit-id
 msgid "Откликнулся"
-msgstr "Candidatou-se"
+msgstr "Candidatura enviada"
 
 #. js-lingui-explicit-id
 msgid "Вакансия не найдена"
@@ -21945,11 +21949,11 @@ msgstr "Você tem esta experiência: “{text}”?"
 
 #. js-lingui-explicit-id
 msgid "Откликнулись"
-msgstr "Candidatou-se"
+msgstr "Candidatura enviada"
 
 #. js-lingui-explicit-id
 msgid "Откликнулись {date}"
-msgstr "Candidatou-se {date}"
+msgstr "Candidatura enviada {date}"
 
 #. js-lingui-explicit-id
 msgid "Сохранить вакансию"
@@ -22773,7 +22777,7 @@ msgstr "Vagas não ocultadas: {failed}"
 
 #. js-lingui-explicit-id
 msgid "Не удалось разобрать подборку"
-msgstr "Não foi possível analisar suas vagas recomendadas"
+msgstr "Não foi possível analisar as vagas"
 
 #. js-lingui-explicit-id
 msgid "Подборка слабо совпадает · подходит <n>{keep}</n> из <n>{total}</n>"
@@ -25041,7 +25045,7 @@ msgstr "Vagas no país"
 
 #. js-lingui-explicit-id
 msgid "Вопросы о релокации"
-msgstr "Perguntas sobre relocação"
+msgstr "Perguntas sobre mudança"
 
 #. js-lingui-explicit-id
 msgid "Документы и вакансии в стране"
@@ -26385,7 +26389,7 @@ msgstr "Desative a renovação automática na sua conta, em “Assinatura e paga
 
 #. js-lingui-explicit-id
 msgid "Оффер и зарплата"
-msgstr "Oferta e salário"
+msgstr "Proposta e salário"
 
 #. js-lingui-explicit-id
 msgid "Первая работа"
@@ -26605,7 +26609,7 @@ msgstr "O que é o método STAR?"
 
 #. js-lingui-explicit-id
 msgid "Что такое оффер?"
-msgstr "O que é uma oferta de emprego?"
+msgstr "O que é uma proposta de emprego?"
 
 #. js-lingui-explicit-id
 msgid "Что я получу бесплатно?"
@@ -26953,7 +26957,7 @@ msgstr "De onde vêm os pisos salariais?"
 
 #. js-lingui-explicit-id
 msgid "Оффер в стране вне ЕС"
-msgstr "Oferta em um país fora da UE"
+msgstr "Proposta em um país fora da UE"
 
 #. js-lingui-explicit-id
 msgid "Переезд внутри ЕС"

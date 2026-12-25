@@ -1,4 +1,4 @@
-import { readResumablePages } from './readingPosition';
+import { MAX_READ_MS, noteUnreadCards, readResumablePages } from './readingPosition';
 import { taleoColumnHeaders, taleoPostedAt } from './taleoColumns';
 import type { ReadingRuleRuntime } from '../companyDirectory/readingRules/ruleRuntime';
 import { createPlatformPacer } from './pacedPlatforms';
@@ -12232,13 +12232,11 @@ async function fetchPandapeBoard(
   const host = provider === 'pandape' ? 'pandape.infojobs.com.br' : 'pandape.computrabajo.com';
   const base = new URL('https://' + board + '.' + host + '/');
   const listingUrl = new URL('/ListVacancies', base).toString();
-  const cards = new Map<string, { id: string; url: string; title: string }>();
-  let total = -1;
-  let last = false;
+  const deadline = Date.now() + MAX_READ_MS;
 
-  for (let pageNumber = 1; pageNumber <= 500; pageNumber += 1) {
+  const readPage = async (page: number) => {
     await paceWorkstreamRequest(listingUrl, deps);
-    const form = new URLSearchParams({ PageNumber: String(pageNumber), PageSize: '20' });
+    const form = new URLSearchParams({ PageNumber: String(page + 1), PageSize: '20' });
     const result = await withRequestTimeout(LARGE_BOARD_TIMEOUT_MS, async (signal) => {
       const response = await fetch(listingUrl, {
         method: 'POST',
@@ -12253,29 +12251,33 @@ async function fetchPandapeBoard(
       if (!response.ok) throw unreachableError(response);
       return objectRecord(JSON.parse(await readAtsBody(response)));
     });
-    const subtotal = Number(result.subtotal);
-    if (!Number.isFinite(subtotal) || typeof result.isLast !== 'boolean' || typeof result.view !== 'string') {
+    const total = Number(result.subtotal);
+    if (!Number.isFinite(total) || typeof result.isLast !== 'boolean' || typeof result.view !== 'string') {
       throw new Error('pandape: listing page omitted completeness fields');
     }
-    if (total < 0) {
-      total = subtotal;
-      if (total > 10_000) throw new Error('pandape: listing exceeds the public 10,000-vacancy window');
-    }
-    const pageCards = pandapeCards(result.view, base);
-    for (const card of pageCards) if (!cards.has(card.id)) cards.set(card.id, card);
-    last = result.isLast;
-    if (last) {
-      if (cards.size < total) throw new Error('pandape: final listing is shorter than its stated subtotal');
-      break;
-    }
-    if (pageCards.length === 0) throw new Error('pandape: listing page was empty before isLast');
-    if (pageNumber === 500) throw new Error('pandape: listing reached the 500-page safety ceiling');
+    if (total > 10_000) throw new Error('pandape: listing exceeds the public 10,000-vacancy window');
+    const rows = pandapeCards(result.view, base);
+    if (!result.isLast && rows.length === 0) throw new Error('pandape: listing page was empty before isLast');
+    return { rows, total, last: result.isLast };
+  };
+  // Половина срока — на список, остаток — на карточки. Площадка общая на тысячи досок и
+  // отвечает раз в секунду: без срока чтение обрывалось и пропадало целиком.
+  const listing = await readResumablePages({
+    sourceId: source.id,
+    pageSize: 20,
+    readPage,
+    idOf: (row) => (row as { id: string }).id,
+    maxMs: MAX_READ_MS / 2,
+  });
+  const cards = new Map<string, { id: string; url: string; title: string }>();
+  for (const card of listing.rows as { id: string; url: string; title: string }[]) {
+    if (!cards.has(card.id)) cards.set(card.id, card);
   }
 
   const items = [...cards.values()];
   const records: unknown[] = new Array(items.length);
   const unknown: { index: number; card: (typeof items)[number] }[] = [];
-  let partial = false;
+  let partial = listing.partial;
   for (const [index, card] of items.entries()) {
     const known = deps.getKnownVacancy?.(source.id + ':' + card.id);
     const knownDescription =
@@ -12298,7 +12300,7 @@ async function fetchPandapeBoard(
   if (selected.length < unknown.length) partial = true;
   let cursor = 0;
   const detailWorker = async () => {
-    while (cursor < selected.length) {
+    while (cursor < selected.length && Date.now() < deadline) {
       const { index, card } = selected[cursor++]!;
       try {
         await paceWorkstreamRequest(card.url, deps);
@@ -12336,6 +12338,9 @@ async function fetchPandapeBoard(
     }
   };
   await Promise.all(Array.from({ length: Math.min(2, selected.length) }, () => detailWorker()));
+  const unread = selected.length - Math.min(cursor, selected.length);
+  if (unread > 0) partial = true;
+  if (!noteUnreadCards(source.id, unread)) partial = true;
   const vacancies = normalizeJsonSource(source.id, records.filter(Boolean), {
     observedAt: new Date().toISOString(),
     sourceName: source.name,

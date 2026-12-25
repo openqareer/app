@@ -63,7 +63,11 @@ const STATES: readonly (readonly [string, Opener])[] = [
     account(
       `${ACCOUNT}/data`,
       deletion,
-      dialog(RUSSIAN ? /Удалить аккаунт/u : /Delete account|Konto löschen/u),
+      dialog(
+        RUSSIAN
+          ? /Удалить аккаунт/u
+          : /Delete account|Konto löschen|Eliminar cuenta|Supprimer le compte|Excluir conta/u,
+      ),
     ),
   ],
   ['app', account(`${ACCOUNT}/app`)],
