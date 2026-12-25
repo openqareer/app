@@ -55,6 +55,8 @@ export interface TodayQueueItem {
   /** Короткая причина строкой — «6 дней без ответа», «сегодня», «через 2 дня». `null` — нечего честно сказать. */
   readonly eyebrow: string | null;
   readonly dueAt: string | null;
+  /** B961: время ближайшего интервью. `dueAt` той же строки бывает сроком напоминания. */
+  readonly interviewAt?: string;
   readonly salary?: TodaySalary;
   readonly location?: string;
   readonly fit: TodayFit | null;
@@ -595,6 +597,7 @@ function buildQueue(
     ...followUpContact(application, contacts),
     eyebrow: eyebrowFor(application),
     dueAt: application.followUp?.dueAt ?? application.nearestInterview?.scheduledAt ?? null,
+    ...interviewTime(application),
     fit: null,
   }));
   // Макет s05b: главное дело, затем письма на проверку, затем остальные дела и посты.
@@ -605,6 +608,11 @@ function buildQueue(
     ...rows.slice(1),
     ...pendingPosts.map(postQueueItem),
   ];
+}
+
+function interviewTime(application: ApplicationView): Pick<TodayQueueItem, 'interviewAt'> {
+  const at = application.nearestInterview?.scheduledAt;
+  return at && queueKindFor(application) === 'interview' ? { interviewAt: at } : {};
 }
 
 function replyQueueItem({ application, kind, at }: EmployerReply): TodayQueueItem {
