@@ -12,7 +12,6 @@ import {
   CANDIDATE_AUTOMATION_PLATFORMS,
   companyStopKey,
   matchesCandidateAutomationRules,
-  transitionCandidateAutomationQueue,
   type CandidateAutomationOpportunity,
   type CandidateAutomationPlatform,
   type CandidateAutomationQueueAction,
@@ -46,6 +45,7 @@ import {
   storedPlan,
 } from './helpers';
 import { registerCandidateAutomationScheduleRoutes } from './candidateAutomationScheduleRoutes';
+import { assertTransition, transitionMessage } from './queueTransition';
 
 const CONSENT_VERSION = 'B452-2026-10-10-v1';
 const CONSENT_TEXT: Readonly<Record<CandidateAutomationConsentKey, string>> = {
@@ -712,7 +712,7 @@ const queueItemAction: Handler = async (deps, request, reply) => {
   if (body.data.action === 'approve_and_send' && !canApprove(deps, request, reply, candidate.id)) return;
   const action = queueAction(body.data.action);
   try {
-    transitionCandidateAutomationQueue(item.status, action, item.payload.letterText.trim().length > 0);
+    assertTransition(item, action);
   } catch (error) {
     return transitionError(deps, request, reply, error);
   }
@@ -740,10 +740,7 @@ function queueAction(action: z.infer<typeof actionSchema>['action']): CandidateA
 
 function transitionError(deps: AutomationDeps, request: FastifyRequest, reply: FastifyReply, error: unknown) {
   const code = error instanceof Error ? error.message : 'automation_transition_not_allowed';
-  const message = code === 'automation_letter_not_ready'
-    ? t('Сначала подготовьте письмо.')
-    : t('Для этой записи действие недоступно.');
-  return sendError(reply, request, 409, code, message, false);
+  return sendError(reply, request, 409, code, transitionMessage(code), false);
 }
 
 const bulkQueueAction: Handler = async (deps, request, reply) => {
@@ -768,7 +765,7 @@ function applyBulkAction(
   const items = deps.automationRepository.listQueue(candidateId, { ...input.filter, limit: 500 });
   const action = queueAction(input.action);
   try {
-    for (const item of items) transitionCandidateAutomationQueue(item.status, action, item.payload.letterText.trim().length > 0);
+    for (const item of items) assertTransition(item, action);
   } catch (error) {
     return transitionError(deps, request, reply, error);
   }

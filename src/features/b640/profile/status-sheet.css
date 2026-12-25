@@ -244,6 +244,9 @@
       padding: var(--career-space-6) var(--career-space-4) var(--career-space-4);
       border-block-end: var(--career-border-width) solid var(--career-line);
     }
+    .b640 .pf-dialog:is(.mx-status, .is-photo) .pf-dh > :is(h2, .pf-dt) {
+      padding-block: 0;
+    }
     .b640 .pf-dialog:is(.mx-status, .is-photo) .pf-dh .icon-btn[data-dialog-close] {
       margin-inline-start: auto;
       inline-size: var(--career-target-min);

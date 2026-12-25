@@ -122,3 +122,19 @@ describe('порядок мест и причина правки (B785)', () => 
     expect(edits.map((item) => item.id)).toEqual(['vk:bvk', 'none:bnone']);
   });
 });
+
+describe('B955: формулировка под вакансию после исправления факта', () => {
+  const slice = (text: string) => {
+    const claim = (value: string, memoryId: string) => ({ value, memoryId, sourceMessageIds: [], reviewFlags: [] });
+    const place = { id: 'p', bullets: [claim('Отчёты', 'b0'), claim(text, 'b1')] };
+    return { document: { experience: [place] }, requirements: [{ requirement: 'Go', matched: true }] } as never;
+  };
+  const choices = { ...NO_EDIT_CHOICES, texts: { 'p:b1': 'Ускорил сервис на Go на 40%' } };
+  const first = (text: string) => tailorResumeSlice(slice(text), choices).document.experience[0]!.bullets[0]!.value;
+
+  it('прежнее число в резюме не возвращается', () => {
+    expect(first('Сервис на Go быстрее на 40%')).toBe('Ускорил сервис на Go на 40%');
+    expect(first('Сервис на Go быстрее на 20%')).toBe('Сервис на Go быстрее на 20%');
+    expect(resumeVacancyEdits(slice('Сервис на Go быстрее на 20%'), choices)[0]?.text).toBe('Сервис на Go быстрее на 20%');
+  });
+});

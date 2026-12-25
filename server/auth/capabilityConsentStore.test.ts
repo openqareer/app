@@ -16,13 +16,14 @@ describe('capabilityConsents draft text and flags', () => {
     expect(CAPABILITY_CONSENTS_APPROVED).toBe(true);
   });
 
-  it('defines 5 closed candidate capabilities', () => {
+  it('defines 6 closed candidate capabilities', () => {
     expect(CANDIDATE_CAPABILITIES).toEqual([
       'profile_activity',
       'digital_footprint',
       'actions_on_behalf',
       'connection_referrals',
       'intro_broker',
+      'employer_replies',
     ]);
     expect(isCandidateCapability('connection_referrals')).toBe(true);
     expect(isCandidateCapability('intro_broker')).toBe(true);

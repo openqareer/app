@@ -18,10 +18,13 @@ export interface AggregatorCompanyCandidate {
 export interface AutoResolvedCompany {
   readonly companyKey: string;
   readonly how: LinkHow;
+  /** B907: only this vacancy keeps its earlier link; the name itself links nothing new. */
+  readonly keptLink?: true;
 }
 
 interface FreehireCardEvidence {
   slug?: string;
+  name?: string | null;
   website?: string | null;
   careers?: string | null;
   employerSite?: { origin?: string | null } | null;
@@ -37,8 +40,32 @@ export function companyKeyFromName(name: string): string {
   return slug || nameKey(name);
 }
 
+const LEGAL_TAIL = /(?: (?:inc|llc|ltd|limited|gmbh|ag|sa|sas|bv|corp|corporation|co|plc|oy|ab|as|srl|spa|pty|ooo|oao|zao|pao|ao))+$/;
+const RUSSIAN_LEGAL_HEAD = /^(?:ooo|oao|zao|pao|ao) (?=.)/;
+
+/** The whole name without its legal form: «SA Recycling» and «Alchemy Group» keep every word. */
+function wholeName(name: string): string {
+  return transliterateToLatin(name.toLowerCase())
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\./g, '')
+    .replace(/&/g, ' and ')
+    .replace(/\+/g, ' plus ')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()
+    .replace(LEGAL_TAIL, '')
+    .replace(RUSSIAN_LEGAL_HEAD, '');
+}
+
+/**
+ * B907: only the company's own card, and the names must agree in full. The key alone is not enough: it
+ * drops words («SA Recycling» → `recycling`). A card found by the first word of the name gave thousands
+ * of companies the site and boards of another employer («Wave Logistic» got wave.com).
+ */
 function findFreehireSiteAndBoards(
   database: DatabaseSync,
+  name: string,
   keys: readonly string[],
 ): { site: string | null; boards: readonly { provider: string; slug: string }[] } | null {
   const table = database.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='freehire_company_source_candidates'").get();
@@ -47,10 +74,11 @@ function findFreehireSiteAndBoards(
   const select = database.prepare('SELECT evidence FROM freehire_company_source_candidates WHERE slug = ?');
   for (const k of keys) {
     if (!k || k.length < 2) continue;
-    const row = (select.get(k) ?? select.get(k.split('-')[0] ?? '')) as { evidence: string } | undefined;
+    const row = select.get(k) as { evidence: string } | undefined;
     if (!row) continue;
     try {
       const card = JSON.parse(row.evidence) as FreehireCardEvidence;
+      if (typeof card.name !== 'string' || wholeName(card.name) !== wholeName(name)) continue;
       const site = cleanWebsite(card.website ?? null) ??
         cleanWebsite(card.employerSite?.origin ?? null) ??
         cleanWebsite(card.careers ?? null);
@@ -66,13 +94,21 @@ function findFreehireSiteAndBoards(
 function resolveSiteAndBoards(
   database: DatabaseSync,
   companyKey: string,
-  rawKey: string,
+  name: string,
   candidateSite: string | null | undefined,
 ): { cleanSite: string | null; extraBoards: readonly { provider: string; slug: string }[] } {
   const site = cleanWebsite(candidateSite ?? null);
   if (site) return { cleanSite: site, extraBoards: [] };
-  const freehire = findFreehireSiteAndBoards(database, [companyKey, rawKey]);
+  const freehire = findFreehireSiteAndBoards(database, name, [companyKey, nameKey(name)]);
   return { cleanSite: freehire?.site ?? null, extraBoards: freehire?.boards ?? [] };
+}
+
+/** B907: a missing site is no reason to take a vacancy away from the company it is already linked to. */
+function linkedEarlier(database: DatabaseSync, vacancyId: string | null | undefined, companyKey: string): LinkHow | undefined {
+  if (!vacancyId) return undefined;
+  const row = database.prepare(`SELECT v.match_how AS how FROM vacancy_company v JOIN company_directory d ON d.company_key = v.company_key
+    WHERE v.vacancy_id = ? AND v.company_key = ?`).get(vacancyId, companyKey) as { how: LinkHow } | undefined;
+  return row?.how;
 }
 
 function upsertCompanyDirectory(
@@ -105,7 +141,7 @@ function upsertCompanyDirectory(
 
 /**
  * Auto-resolves an unlinked company from an aggregator vacancy:
- * 1. Checks if company has a valid website (from vacancy employerSite or freehire candidate cache) or employer ID.
+ * 1. Checks if company has a valid website (from vacancy employerSite or its own freehire card) or employer ID.
  * 2. If valid, registers the company in `company_directory` and `company_placement`.
  * 3. Enqueues into `company_discovery_queue` (pending if no site yet, resolved if site is recorded).
  */
@@ -122,9 +158,11 @@ export function resolveCompanyFromAggregator(
   if (companyKey.length < 2) return null;
 
   database.exec(PLACEMENT_TABLES);
-  const { cleanSite, extraBoards } = resolveSiteAndBoards(database, companyKey, nameKey(name), candidate.site);
+  const { cleanSite, extraBoards } = resolveSiteAndBoards(database, companyKey, name, candidate.site);
   const employerIdStr = candidate.employerId === null || candidate.employerId === undefined ? undefined : String(candidate.employerId).trim();
   if (!cleanSite && (!employerIdStr || employerIdStr.length === 0)) {
+    const kept = linkedEarlier(database, candidate.sampleVacancyId, companyKey);
+    if (kept) return { companyKey, how: kept, keptLink: true };
     recordUnlinkedInQueue(database, companyKey, name, candidate.sampleVacancyId ?? null, nowMs);
     return null;
   }

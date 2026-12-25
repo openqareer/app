@@ -9,6 +9,16 @@ import { isImportedMemoryId, placePeriodStatement } from './resumeImport';
 import { placeAnswers } from './resumeReimportMerge';
 import { clearedContacts } from './contactClearing';
 import { formatFields, heldFields, renamedPairs, supplemented } from './profileLeads';
+import {
+  isRemovedPlain,
+  PLAIN_SECTIONS,
+  plainJournalSection,
+  plainRecords,
+  samePlain,
+  wasPlain,
+  type PlainRecord,
+  type PlainSection,
+} from './plainRecords';
 import { recordId } from './standingRecords';
 
 /**
@@ -39,11 +49,9 @@ export interface CandidateEditContext {
 const PLACE_RECORD_FIELDS = ['title', 'employer', 'startDate', 'endDate', 'current'] as const;
 const PERIOD_END_FIELDS = ['endDate', 'current'];
 const PLACE_LINE = /-(?:resp|ach)-\d+-\d+$/u;
-/** Разделы без «Истории»: их записи узнаются по названию или автору с текстом. */
-const PLAIN_SECTIONS = ['tests', 'recommendations'] as const;
 /** Пределы разделов в схеме профиля. */
 const PLAIN_SECTION_LIMIT = 50;
-const SECTION_LIMITS: Readonly<Record<string, number>> = {
+export const SECTION_LIMITS: Readonly<Record<string, number>> = {
   experience: 50,
   education: 30,
   languages: 30,
@@ -59,7 +67,7 @@ type Section = (typeof LIST_SECTIONS)[number];
 const listOf = (draft: ResumeDraft, section: Section) =>
   (draft[section] ?? []) as unknown as readonly ProfileItem[];
 
-function itemFactIds(item: ProfileItem): string[] {
+export function itemFactIds(item: ProfileItem): string[] {
   const records = [item.chronologyMemoryId, item.evidenceMemoryId] as (string | undefined)[];
   return [...records.filter((id) => id !== undefined), ...lineIds(item)];
 }
@@ -123,25 +131,69 @@ class EditKeeper {
   }
 
   private plainSections(): [string, unknown][] {
-    if (!this.context.profileLeads) return [];
     return PLAIN_SECTIONS.flatMap((section): [string, unknown][] => {
-      const fresh = (this.plan.draft[section] ?? []) as readonly PlainRecord[];
-      const previous = (this.context.previous[section] ?? []) as readonly PlainRecord[];
-      const pairs = new Map<PlainRecord, PlainRecord>();
-      for (const item of fresh) {
-        const old = previous.find((candidate) => ![...pairs.values()].includes(candidate) && samePlain(item, candidate));
-        if (old) pairs.set(item, old);
-      }
+      const previous = plainRecords(this.context.previous, section);
+      const source = plainRecords(this.plan.draft, section);
+      const pairs = this.pairPlain(section, source, previous);
+      const fresh = source.filter((item) => pairs.has(item) || !this.wasPlainRemoved(section, item));
+      source
+        .filter((item) => !fresh.includes(item))
+        .forEach((item) => itemFactIds(item).forEach((id) => this.entries.delete(id)));
       const present = new Set(pairs.values());
-      const absent = previous.filter(
-        (item) => !present.has(item) && !this.context.deletedFactIds.has(item.evidenceMemoryId ?? ''),
-      );
-      const added = fresh.slice(0, Math.max(0, PLAIN_SECTION_LIMIT - absent.length)).map((item) => {
+      const absent = previous.filter((item) => !present.has(item) && this.keepsAbsentPlain(section, item));
+      const taken = fresh.slice(0, Math.max(0, PLAIN_SECTION_LIMIT - absent.length));
+      if (!this.context.profileLeads || previous.length === 0) {
+        return absent.length > 0 || fresh.length < source.length ? [[section, [...taken, ...absent]]] : [];
+      }
+      const added = taken.map((item) => {
         const old = pairs.get(item);
-        return old ? supplemented(item, old) : item;
+        if (!old) return item;
+        const own = this.plainEdits(section).get(old.id)?.fields ?? new Set<string>();
+        return withFields(supplemented(item, old), old, ownFields(own, old));
       });
-      return previous.length > 0 ? [[section, [...added, ...absent]]] : [];
+      return [[section, [...added, ...absent]]];
     });
+  }
+
+  /** Файл без записи уводит её, если кандидат не вписал её сам; площадка только дополняет. */
+  private keepsAbsentPlain(section: PlainSection, item: PlainRecord): boolean {
+    if (this.plainEdits(section).get(item.id)?.createdByCandidate) return true;
+    return this.context.profileLeads && !this.context.deletedFactIds.has(item.evidenceMemoryId ?? '');
+  }
+
+  private plainEdits(section: PlainSection): ReadonlyMap<string, ItemEdits> {
+    return this.context.edits.items.get(plainJournalSection(section)) ?? new Map();
+  }
+
+  /** Запись источника → запись профиля: по нынешнему виду, затем по прежним редакциям. */
+  private pairPlain(
+    section: PlainSection,
+    fresh: readonly PlainRecord[],
+    previous: readonly PlainRecord[],
+  ): ReadonlyMap<PlainRecord, PlainRecord> {
+    const edits = this.plainEdits(section);
+    const pairs = new Map<PlainRecord, PlainRecord>();
+    const taken = new Set<PlainRecord>();
+    const rules: readonly ((item: PlainRecord, old: PlainRecord) => boolean)[] = [
+      samePlain,
+      (item, old) => (edits.get(old.id)?.versions ?? []).some((version) => wasPlain(item, version)),
+    ];
+    for (const matches of rules) {
+      for (const item of fresh) {
+        if (pairs.has(item)) continue;
+        const old = previous.find((candidate) => !taken.has(candidate) && matches(item, candidate));
+        if (!old) continue;
+        pairs.set(item, old);
+        taken.add(old);
+      }
+    }
+    return pairs;
+  }
+
+  private wasPlainRemoved(section: PlainSection, item: PlainRecord): boolean {
+    return [...this.plainEdits(section).values()].some(
+      (edits) => edits.removedByCandidate && edits.versions.some((version) => isRemovedPlain(item, version)),
+    );
   }
 
   /** Текст источника, вместо которого стоит свой, фактом профиля не становится. */
@@ -163,11 +215,13 @@ class EditKeeper {
     const pairs = this.pairUp(section, fresh, previous);
     const present = new Set([...pairs.values()].map((item) => item.id));
     const absent = previous.filter((item) => !present.has(item.id) && this.keepsAbsent(section, item));
+    // Запись без факта источника план переносит из профиля сам: в источнике она может стоять под прежним названием.
+    const carried = fresh.filter((item) => pairs.has(item.id) && recordId(pairs.get(item.id)!) === recordId(item));
     let room = SECTION_LIMITS[section]! - pairs.size - absent.length;
     const merged = fresh.flatMap((item) => {
       const old = pairs.get(item.id);
       if (old) return [this.mergeItem(section, item, old, this.context.profileLeads)];
-      if (!this.wasRemoved(section, item) && room > 0) {
+      if (!this.wasRemoved(section, item) && !this.isEarlierName(section, item, carried) && room > 0) {
         room -= 1;
         const lost = this.lostToImport(section, item);
         return [lost ? this.mergeItem(section, item, lost, false) : item];
@@ -220,6 +274,12 @@ class EditKeeper {
     return [...(this.context.edits.items.get(section)?.values() ?? [])].some(
       (edits) =>
         edits.removedByCandidate && edits.versions.some((version) => sameItem(section, item, version)),
+    );
+  }
+
+  private isEarlierName(section: Section, item: ProfileItem, carried: readonly ProfileItem[]): boolean {
+    return carried.some(({ id }) =>
+      (this.editsOf(section, id)?.versions ?? []).some((version) => sameItem(section, item, version)),
     );
   }
 
@@ -405,22 +465,6 @@ function ownFields(fields: ReadonlySet<string>, old: ProfileItem): readonly stri
   return own.some((field) => PERIOD_END_FIELDS.includes(field)) ? [...own, ...PERIOD_END_FIELDS] : own;
 }
 
-interface PlainRecord extends ProfileItem {
-  readonly evidenceMemoryId?: string;
-  readonly name?: string;
-  readonly recommender?: string;
-  readonly author?: string;
-  readonly text?: string;
-  readonly year?: string | number;
-}
-
-const plainKey = (item: PlainRecord) =>
-  matchKey([item.name, item.recommender, item.author, item.text].filter(Boolean).join(' '));
-
-/** Два теста с одним названием и разными годами — разные записи. */
-const samePlain = (left: PlainRecord, right: PlainRecord) =>
-  plainKey(left) === plainKey(right) && (!left.year || !right.year || String(left.year) === String(right.year));
-
 function withFields(item: ProfileItem, old: ProfileItem, fields: readonly string[]): ProfileItem {
   const source = Object.entries(item).filter(([key]) => !fields.includes(key));
   const own = Object.entries(old).filter(([key]) => fields.includes(key));
@@ -428,7 +472,7 @@ function withFields(item: ProfileItem, old: ProfileItem, fields: readonly string
 }
 
 /** Место встаёт перед первым, которое началось раньше него. */
-function insertedByDate(list: readonly ProfileItem[], item: ProfileItem): readonly ProfileItem[] {
+export function insertedByDate(list: readonly ProfileItem[], item: ProfileItem): readonly ProfileItem[] {
   const start = item.startDate as string | undefined;
   const at = start
     ? list.findIndex((other) => typeof other.startDate === 'string' && other.startDate < start)

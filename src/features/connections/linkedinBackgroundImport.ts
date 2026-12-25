@@ -5,6 +5,7 @@ import {
   closeConnectorSession,
   inspectSessionPage,
   isConnectorSessionOpen,
+  logConnectorDiagnostic,
   openConnectorSession,
   parkConnectorSession,
   readSessionPage,
@@ -29,11 +30,12 @@ import {
 } from './linkedinProtectedRoute';
 import {
   createLinkedInSessionImportFlow,
+  isAllowedLinkedInUrl,
   linkedinWaitingNotice,
   type DetailReadThrottle,
   type LinkedInSessionPollResult,
 } from './linkedinSessionPoll';
-import type { SessionWaitingStage } from './sessionWaitingStage';
+import { sessionWaitingStage, type SessionWaitingStage } from './sessionWaitingStage';
 
 export type LinkedInReadyCapture = Extract<LinkedInSessionPollResult, { status: 'ready' }>;
 
@@ -69,6 +71,10 @@ export interface LinkedInBackgroundImportDependencies {
   readonly detailReadThrottle?: DetailReadThrottle;
   readonly pauseBetweenDetailReads?: () => Promise<void>;
   readonly waitBeforeRetry?: (attempt: number) => Promise<void>;
+  /** Told once when LinkedIn never answered: the page it stopped on, as a code. */
+  readonly onNoAnswer?: (page: string) => void;
+  /** Settles after `ms` of real time; bounds calls that may never settle themselves. */
+  readonly deadline?: (ms: number) => Promise<void>;
   readonly sleep?: (ms: number) => Promise<void>;
   readonly now?: () => number;
 }
@@ -82,6 +88,10 @@ const HIDDEN_PATIENCE_MS = 30_000;
 const UNRECOGNISED_PATIENCE_POLLS = 8;
 /** Nobody signed in: the window is closed rather than left open for ever. */
 const SIGN_IN_LIMIT_MS = 15 * 60_000;
+/** B968: LinkedIn has shown no page at all since the window opened. */
+const FIRST_PAGE_LIMIT_MS = 2 * 60_000;
+/** A dead window must not hold the outcome, or «Повторить» would join the dead run. */
+const CLOSE_LIMIT_MS = 10_000;
 const PERSON_STAGES: ReadonlySet<SessionWaitingStage> = new Set(['login', 'otp', 'captcha']);
 const doneMessage = () => t('Профиль из LinkedIn обновлён.');
 export const linkedinBackgroundNotice = () =>
@@ -94,6 +104,7 @@ const messages = () =>
     ),
     busy: t('LinkedIn сейчас занят другим чтением. Повторите импорт через несколько минут.'),
     closed: t('Окно LinkedIn закрыто, импорт не завершён. Профиль не изменился.'),
+    noAnswer: t('LinkedIn не ответил. Профиль не изменился.'),
     signInTimeout: t('Вход в LinkedIn не завершён. Профиль не изменился — повторите импорт.'),
     captureFailed: t(
       'Вход в LinkedIn выполнен, но получить данные профиля не удалось. Повторите импорт или загрузите PDF-экспорт.',
@@ -134,9 +145,19 @@ export async function runLinkedInBackgroundImport(
     if (!opened) return finish({ phase: 'failed', message: messages().windowFailed });
     return finish(await pollUntilImported(dependencies));
   } finally {
-    await dependencies.close().catch(() => undefined);
-    await route.release().catch(() => undefined);
+    await withinLimit(dependencies, dependencies.close(), CLOSE_LIMIT_MS);
+    await withinLimit(dependencies, route.release(), CLOSE_LIMIT_MS);
   }
+}
+
+/** Waits for clean-up, but not for ever: a call into a dead window may never settle. */
+async function withinLimit(
+  dependencies: LinkedInBackgroundImportDependencies,
+  work: Promise<void>,
+  limitMs: number,
+): Promise<void> {
+  const deadline = dependencies.deadline ?? defaultSleep;
+  await Promise.race([work.catch(() => undefined), deadline(limitMs)]);
 }
 
 async function waitForFreeWindow(dependencies: LinkedInBackgroundImportDependencies) {
@@ -154,6 +175,39 @@ async function waitForFreeWindow(dependencies: LinkedInBackgroundImportDependenc
 interface RunProgress {
   needsPerson: boolean;
   signedIn: boolean;
+  /** LinkedIn has shown a page of its own or asked for a person. */
+  answered: boolean;
+  /** The run is over: a late answer of the window starts nothing. */
+  abandoned: boolean;
+  lastUrl: string;
+}
+
+const NO_ANSWER = Symbol('no answer');
+
+/** The first path step as a log code: no profile address, no words. */
+function pageCode(url: string): string {
+  try {
+    return (
+      new URL(url).pathname
+        .split('/')[1]
+        ?.replace(/[^a-z-]/giu, '')
+        .slice(0, 40) || 'root'
+    );
+  } catch {
+    return 'none';
+  }
+}
+
+async function inspectAndRemember(
+  dependencies: LinkedInBackgroundImportDependencies,
+  progress: RunProgress,
+): Promise<SessionInspectionResult> {
+  const page = await dependencies.inspectCurrentPage();
+  if (progress.abandoned) throw new Error('linkedin_import_abandoned');
+  progress.lastUrl = page.url || progress.lastUrl;
+  progress.answered ||=
+    PERSON_STAGES.has(sessionWaitingStage(page)) || (page.ready && isAllowedLinkedInUrl(page.url));
+  return page;
 }
 
 function createBackgroundFlow(
@@ -161,7 +215,7 @@ function createBackgroundFlow(
   progress: RunProgress,
 ) {
   return createLinkedInSessionImportFlow({
-    inspectCurrentPage: dependencies.inspectCurrentPage,
+    inspectCurrentPage: () => inspectAndRemember(dependencies, progress),
     readSessionPage: dependencies.readSessionPage,
     onDetailProgress: dependencies.onDetailProgress,
     detailReadThrottle: dependencies.detailReadThrottle,
@@ -183,37 +237,62 @@ function createBackgroundFlow(
 async function pollUntilImported(
   dependencies: LinkedInBackgroundImportDependencies,
 ): Promise<Outcome> {
+  const progress: RunProgress = {
+    needsPerson: false,
+    signedIn: false,
+    answered: false,
+    abandoned: false,
+    lastUrl: '',
+  };
+  const silence = (dependencies.deadline ?? defaultSleep)(FIRST_PAGE_LIMIT_MS).then(() =>
+    // Once LinkedIn has answered, only the poll itself ends the run.
+    progress.answered ? new Promise<never>(() => undefined) : NO_ANSWER,
+  );
+  const outcome = await Promise.race([pollPages(dependencies, progress), silence]);
+  if (outcome !== NO_ANSWER) return outcome;
+  progress.abandoned = true;
+  dependencies.onNoAnswer?.(pageCode(progress.lastUrl));
+  return { phase: 'failed', message: messages().noAnswer };
+}
+
+async function pollPages(
+  dependencies: LinkedInBackgroundImportDependencies,
+  progress: RunProgress,
+): Promise<Outcome | typeof NO_ANSWER> {
   const sleep = dependencies.sleep ?? defaultSleep;
   const now = dependencies.now ?? Date.now;
   const started = now();
-  const progress: RunProgress = { needsPerson: false, signedIn: false };
   const flow = createBackgroundFlow(dependencies, progress);
   let unrecognised = 0;
-  for (;;) {
+  while (!progress.abandoned) {
     if (!progress.signedIn && !(await dependencies.isWindowOpen().catch(() => false))) {
       return { phase: 'failed', message: messages().closed };
     }
-    let result: LinkedInSessionPollResult;
+    let result: LinkedInSessionPollResult | undefined;
     try {
       result = await flow.run();
     } catch {
       // Before sign-in a page that cannot be read yet is waited through; after
       // it, one failed capture ends the attempt (B157).
       if (progress.signedIn) return { phase: 'failed', message: messages().captureFailed };
-      await sleep(POLL_INTERVAL_MS);
-      continue;
     }
-    if (result.status === 'ready') return save(dependencies, result);
-    unrecognised = result.stage === 'unrecognised' ? unrecognised + 1 : 0;
+    if (result?.status === 'ready') return save(dependencies, result);
     const waited = now() - started;
-    progress.needsPerson ||= needsPerson(result.stage, unrecognised, waited);
-    if (progress.needsPerson) {
-      const notice = linkedinWaitingNotice(result.stage, unrecognised);
-      dependencies.onState({ phase: 'needs_person', message: notice.text });
+    if (progress.abandoned) break;
+    if (result) {
+      unrecognised = result.stage === 'unrecognised' ? unrecognised + 1 : 0;
+      progress.needsPerson ||= needsPerson(result.stage, unrecognised, waited);
+      if (progress.needsPerson) {
+        const notice = linkedinWaitingNotice(result.stage, unrecognised);
+        dependencies.onState({ phase: 'needs_person', message: notice.text });
+      }
     }
+    // B968: a round that ended in an error obeys the limits too.
+    if (!progress.answered && waited >= FIRST_PAGE_LIMIT_MS) return NO_ANSWER;
     if (waited >= SIGN_IN_LIMIT_MS) return { phase: 'failed', message: messages().signInTimeout };
     await sleep(POLL_INTERVAL_MS);
   }
+  return NO_ANSWER;
 }
 
 function needsPerson(stage: SessionWaitingStage, unrecognised: number, waitedMs: number): boolean {
@@ -328,6 +407,7 @@ export function startLinkedInBackgroundImport(
     inspectCurrentPage: () => inspectSessionPage('linkedin'),
     readSessionPage: (url) => readSessionPage('linkedin', url),
     persist,
+    onNoAnswer: (page) => logConnectorDiagnostic('linkedin-import', 'no_answer', page),
     onState: publish,
     onDetailProgress: (event) => {
       applyLinkedInImportProgress(event);

@@ -59,12 +59,13 @@ function pitchTestConfig(directory: string, databasePath: string): ServerConfig 
 function harnessConfig(
   directory: string,
   databasePath: string,
-  options: { readonly billingEnforcement?: boolean; readonly cabinetB640?: boolean },
+  options: Pick<PitchAppOptions, 'billingEnforcement' | 'cabinetB640' | 'autoApply'>,
 ): ServerConfig {
   return {
     ...pitchTestConfig(directory, databasePath),
     ...(options.billingEnforcement ? { billingEnforcement: true } : {}),
     ...(options.cabinetB640 ? { cabinetB640Usernames: ['candidate.pitch'] } : {}),
+    ...(options.autoApply ? { autoApplyUsernames: ['candidate.pitch'] } : {}),
   };
 }
 
@@ -78,6 +79,8 @@ export interface PitchAppOptions {
     billingEnforcement?: boolean;
     /** B682: тестовому кандидату включён новый кабинет. */
     cabinetB640?: boolean;
+    /** B965: тестовому кандидату включены автоотклики. */
+    autoApply?: boolean;
   }
 
 export async function createApp(

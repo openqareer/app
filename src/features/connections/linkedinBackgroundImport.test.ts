@@ -67,6 +67,7 @@ function harness(
       clock += ms;
     },
     now: () => clock,
+    deadline: () => new Promise(() => undefined),
     ...overrides,
   };
   return { dependencies, states, calls };
@@ -114,7 +115,8 @@ describe('runLinkedInBackgroundImport', () => {
     const { dependencies, states, calls } = harness([loading]);
     const run = runLinkedInBackgroundImport({
       ...dependencies,
-      isWindowOpen: async () => calls.includes('open') && !states.some((state) => state.phase === 'needs_person'),
+      isWindowOpen: async () =>
+        calls.includes('open') && !states.some((state) => state.phase === 'needs_person'),
     });
     await expect(run).resolves.toEqual({
       phase: 'failed',
@@ -193,5 +195,73 @@ describe('runLinkedInBackgroundImport', () => {
     await runLinkedInBackgroundImport(dependencies);
     expect(onDetailProgress).toHaveBeenCalledWith(expect.objectContaining({ type: 'start' }));
     expect(onDetailProgress).toHaveBeenCalledWith({ type: 'end' });
+  });
+
+  describe('B968: LinkedIn не отвечает', () => {
+    const NO_ANSWER = { phase: 'failed', message: 'LinkedIn не ответил. Профиль не изменился.' };
+
+    it('страница ни разу не прочиталась: через две минуты ошибка, окно закрыто, профиль не тронут', async () => {
+      const persist = vi.fn(async () => undefined);
+      const onNoAnswer = vi.fn();
+      const { dependencies, states, calls } = harness([], {
+        inspectCurrentPage: async () => {
+          throw new Error('eval_timeout');
+        },
+        persist,
+        onNoAnswer,
+      });
+      await expect(runLinkedInBackgroundImport(dependencies)).resolves.toEqual(NO_ANSWER);
+      expect(dependencies.now!()).toBeGreaterThanOrEqual(2 * 60_000);
+      expect(dependencies.now!()).toBeLessThan(2 * 60_000 + 1_000);
+      expect(states.at(-1)).toEqual(NO_ANSWER);
+      expect(calls.slice(-2)).toEqual(['close', 'release']);
+      expect(persist).not.toHaveBeenCalled();
+      expect(onNoAnswer).toHaveBeenCalledExactlyOnceWith('none');
+    });
+
+    it('чтение и закрытие окна зависли: ошибка всё равно приходит, поздний ответ ничего не начинает', async () => {
+      let answer: (value: SessionInspectionResult) => void = () => undefined;
+      const readSessionPage = vi.fn(profileRead);
+      const { dependencies, states } = harness([], {
+        inspectCurrentPage: () => new Promise((resolve) => (answer = resolve)),
+        readSessionPage,
+        close: () => new Promise(() => undefined),
+        deadline: async () => undefined,
+      });
+      await expect(runLinkedInBackgroundImport(dependencies)).resolves.toEqual(NO_ANSWER);
+      answer(page());
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(readSessionPage).not.toHaveBeenCalled();
+      expect(states.at(-1)).toEqual(NO_ANSWER);
+    });
+
+    it('после ошибки повтор проходит без перезапуска', async () => {
+      const { dependencies } = harness([], {
+        inspectCurrentPage: async () => {
+          throw new Error('eval_timeout');
+        },
+      });
+      await runLinkedInBackgroundImport(dependencies);
+      const again = harness([page()]);
+      await expect(runLinkedInBackgroundImport(again.dependencies)).resolves.toMatchObject({
+        phase: 'done',
+      });
+    });
+
+    it('LinkedIn показал вход: ждём 15 минут, и ошибка чтения предел не снимает', async () => {
+      let polls = 0;
+      const { dependencies } = harness([], {
+        inspectCurrentPage: async () => {
+          polls += 1;
+          if (polls === 1) return LOGIN_PAGE;
+          throw new Error('eval_timeout');
+        },
+      });
+      await expect(runLinkedInBackgroundImport(dependencies)).resolves.toEqual({
+        phase: 'failed',
+        message: 'Вход в LinkedIn не завершён. Профиль не изменился — повторите импорт.',
+      });
+      expect(dependencies.now!()).toBeGreaterThanOrEqual(15 * 60_000);
+    });
   });
 });

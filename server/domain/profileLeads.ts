@@ -11,7 +11,7 @@ const SWAPPED_FIELDS = ['title', 'employer'];
 const WORK_FORMAT_FIELDS = ['workplaceType', 'employmentType'];
 const REMOTE_LOCATION = /^\s*(?:remote|удал[её]нн?о)\s*$/iu;
 
-function isFilled(value: unknown): boolean {
+export function isFilled(value: unknown): boolean {
   if (typeof value === 'string') return value.trim() !== '';
   if (Array.isArray(value)) return value.length > 0;
   return value !== undefined && value !== null && value !== false;

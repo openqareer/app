@@ -593,3 +593,36 @@ describe('B808: письмо через знакомого (o02g)', () => {
     expect(items[0].sentAt).toEqual(expect.any(String));
   });
 });
+
+describe('B946: сообщение без места жительства и формата работы', () => {
+  const RAW = 'Анна, привет! Ищу роль директора по данным, не подскажете, к кому обратиться? Сейчас я в Дубае, открыт к удалённой работе или релокации.';
+  const CLEAN = 'Анна, привет! Ищу роль директора по данным, не подскажете, к кому обратиться?';
+
+  it('модель не получает город и строку «Dubai-based», её текст очищен', async () => {
+    const { h, draft, writer } = await setup(RAW);
+    const own = h.candidateIds['flagged.test'];
+    h.candidates.saveResumeDraft(own, { ...EMPTY_RESUME_DRAFT, targetRole: 'Директор по данным',
+      candidate: { ...EMPTY_RESUME_DRAFT.candidate, fullName: 'Пётр Сидоров', headline: 'Руководитель аналитики | Dubai · Remote',
+        about: 'Строю команды данных.\n📍 Dubai-based | Available for Global Remote & Executive Relocation.', contact: { location: 'Дубай' } } }, []);
+    expect((await draft()).json().data.text).toBe(CLEAN);
+    expect(writer.calls[0]?.profile).toContain('Строю команды данных.');
+    expect(writer.calls[0]?.profile).not.toMatch(/Dubai|Дубай|Remote|Relocation/u);
+  });
+
+  it('старый черновик очищен при показе и одобрении, отправленный остаётся каким ушёл', () => {
+    const database = new DatabaseSync(':memory:');
+    const messages = new SqliteContactMessageRepository(database);
+    const row = { candidateId: 'c', contactId: 'a', recruiterId: null, vacancyId: null, kind: 'known_contact' as const,
+      text: RAW, recipientName: 'Анна', recipientUrl: null, createdAt: '2026-12-25T10:00:00.000Z' };
+    const stored = (id: string) => database.prepare('SELECT text FROM candidate_contact_messages WHERE id = ?').get(id)?.text;
+    messages.create({ ...row, id: 'open' });
+    messages.create({ ...row, id: 'gone' });
+    database.prepare("UPDATE candidate_contact_messages SET state = 'sent' WHERE id = 'gone'").run();
+    expect(messages.get('c', 'open')?.text).toBe(CLEAN);
+    expect(stored('open')).toBe(RAW);
+    expect(messages.get('c', 'gone')?.text).toBe(RAW);
+    messages.approve('c', 'open', '2026-12-25T11:00:00.000Z');
+    expect(stored('open')).toBe(CLEAN);
+    database.close();
+  });
+});

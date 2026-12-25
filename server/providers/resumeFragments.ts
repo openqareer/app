@@ -1,4 +1,5 @@
 import type { ParsedResume } from '../../src/features/workspace/resumeParser';
+import { nameKey } from '../domain/resumeGroundingText';
 
 /** Below this the document is read whole: one call is fast enough and cannot lose a seam. */
 export const RESUME_WHOLE_READ_MAX_CHARACTERS = 5_000;
@@ -184,7 +185,7 @@ export function mergeResumeFragments(parts: readonly ParsedResume[], rawText: st
       links: uniqueBy(all((part) => part.contact.links), norm),
     },
     experience: mergePlaces(parts),
-    skills: uniqueBy(all((part) => part.skills), norm),
+    skills: uniqueBy(all((part) => part.skills), nameKey),
     education: uniqueBy(all((part) => part.education), (item) => norm(`${item.institution} ${item.qualification ?? ''}`)),
     courses: uniqueBy(all((part) => part.courses), (item) => norm(item.name)),
     tests: uniqueBy(all((part) => part.tests), (item) => norm(item.name)),
