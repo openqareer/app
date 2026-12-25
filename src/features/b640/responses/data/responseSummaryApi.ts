@@ -14,9 +14,11 @@ export interface ResponseMarks {
   readonly auto: ReadonlySet<string>;
   /** Черновики с одобренным письмом (B645). */
   readonly approvedLetters: ReadonlySet<string>;
+  /** Отклики, которым нужно новое одобрение резюме (B955). */
+  readonly outdatedResumes: ReadonlySet<string>;
 }
 
-const NO_MARKS: ResponseMarks = { auto: NONE, approvedLetters: NONE };
+const NO_MARKS: ResponseMarks = { auto: NONE, approvedLetters: NONE, outdatedResumes: NONE };
 
 /**
  * Отметки строк для списка и воронки: автоотклики и одобренные письма. Сводка — дополнение
@@ -31,6 +33,7 @@ export function useResponseMarks(): ResponseMarks {
         setMarks({
           auto: new Set(summary.autoApplicationIds),
           approvedLetters: new Set(summary.approvedLetterIds ?? []),
+          outdatedResumes: new Set(summary.outdatedResumeIds ?? []),
         }),
       )
       .catch(() => setMarks(NO_MARKS));

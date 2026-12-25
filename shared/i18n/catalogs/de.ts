@@ -5138,6 +5138,7 @@
 "приглашение":["Einladung"],\
 "причина не указана":["Grund nicht angegeben"],\
 "Проверьте и отправьте":["Prüfen und senden"],\
+"Проверьте новое резюме":["Prüfen Sie den neuen Lebenslauf"],\
 "Уточните дату интервью":["Bestätigen Sie das Interviewdatum"],\
 "черновик сохранён":["Entwurf gespeichert"],\
 "{count} из {total} откликов не завершены.":[["count"]," von ",["total"]," Bewerbungen sind noch nicht abgeschlossen."],\

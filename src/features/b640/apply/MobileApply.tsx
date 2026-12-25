@@ -2,9 +2,11 @@ import { t } from '../../../../shared/i18n/t';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useShell } from '../shell/ShellContext';
 import { ActionDock, Button, Icon, PrimaryDemoted, type IconName } from '../kit';
+import { usePrimaryClass } from '../kit/Button';
 import { MobileSheet } from './MobileSheet';
 import { InlineApply } from './inlineApply';
 import { useOpened } from './useOpened';
+import { useShowApproval } from './useShowApproval';
 import type { ShownResume } from './useShownResume';
 import type { QuestionnaireState } from './FormStep';
 import type { LetterScreenState } from '../../vacancies/vacancyLetterController';
@@ -45,6 +47,8 @@ export interface MobileApplyProps {
   readonly facts: ReactNode;
   readonly letterBody: ReactNode;
   readonly resumeBody: ReactNode;
+  /** B955: место «Одобрить резюме», пока новое резюме не одобрено: главная кнопка страницы. */
+  readonly approveSlot?: (slot: HTMLElement | null) => void;
   readonly formBody: ReactNode;
   readonly sendBody: ReactNode;
   /** hh.ru: название резюме hh.ru, на основе которого уходит отклик (g06). */
@@ -212,10 +216,14 @@ export function pending(props: MobileApplyProps): { text: string; warn?: boolean
   };
 }
 
+/** B955: сначала одобряют новое резюме, отправка остаётся второй. */
+const resumeLeads = (props: MobileApplyProps): boolean => Boolean(props.approveSlot);
+
 /** g06s: блоки идут подряд, как в макете сайта компании. */
 function InlineBlocks({ props }: { readonly props: MobileApplyProps }) {
   const root = useRef<HTMLDivElement>(null);
   const shown = useRef(props.step);
+  useShowApproval(root, props.step, resumeLeads(props), { block: 'resume', position: 'start' });
   // «К письму», «К анкете» из блоков и листа отправки ведут к блоку на странице.
   useEffect(() => {
     if (shown.current === props.step) return;
@@ -236,7 +244,12 @@ function InlineBlocks({ props }: { readonly props: MobileApplyProps }) {
           {block('letter', props.letterBody)}
           {props.where ? <div className="ap-grp ap-where">{props.where}</div> : null}
           {props.hasForm ? block('form', props.formBody) : null}
-          {block('resume', props.resumeBody)}
+          {block(
+            'resume',
+            <PrimaryDemoted.Provider value={!resumeLeads(props)}>
+              {props.resumeBody}
+            </PrimaryDemoted.Provider>,
+          )}
           {props.skip}
         </div>
       </InlineApply.Provider>
@@ -251,10 +264,11 @@ function SendButton({
   readonly props: MobileApplyProps;
   readonly onSend: () => void;
 }) {
+  const lead = usePrimaryClass();
   if (props.siteUrl) {
     return (
       <a
-        className="btn is-primary"
+        className={lead}
         href={props.siteUrl}
         target="_blank"
         rel="noopener noreferrer"
@@ -278,6 +292,32 @@ function SendButton({
   );
 }
 
+function SendDock({
+  props,
+  onSend,
+}: {
+  readonly props: MobileApplyProps;
+  readonly onSend: () => void;
+}) {
+  const note = pending(props);
+  return (
+    <div className={props.where ? 'ap-send is-own' : 'ap-send'}>
+      {note ? (
+        <p className={note.warn ? 'ap-note is-warn' : 'ap-note'}>
+          {note.warn ? <Icon name="warn" /> : null}
+          <span>{note.text}</span>
+        </p>
+      ) : null}
+      {props.approveSlot ? <div className="ap-lead" ref={props.approveSlot} /> : null}
+      {props.hold}
+      <PrimaryDemoted.Provider value={resumeLeads(props)}>
+        <SendButton props={props} onSend={onSend} />
+      </PrimaryDemoted.Provider>
+      {props.markSent}
+    </div>
+  );
+}
+
 /** Окно отклика на 390 (g06): одна страница, письмо, резюме, анкета и отправка — листами. */
 export function MobileApply(props: MobileApplyProps) {
   const { shown: asked, show, close: leave } = useSheet(props.step, props.setStep);
@@ -286,7 +326,6 @@ export function MobileApply(props: MobileApplyProps) {
   const shown = props.markSent && asked === 'send' ? null : asked;
   // Esc при открытом «Что поменять» закрывает его, а не лист письма.
   const close = props.variants.wishOpen ? () => {} : leave;
-  const note = pending(props);
   const sendOpened = useOpened(shown === 'send');
   const apply = () => (props.onApply(), props.markSent ? undefined : show('send'));
   const sheet = (step: ApplyStep, body: ReactNode) => (
@@ -305,22 +344,7 @@ export function MobileApply(props: MobileApplyProps) {
           <Questions props={props} show={show} />
         </>
       )}
-      <ActionDock
-        kind="auto"
-        primary={
-          <div className={props.where ? 'ap-send is-own' : 'ap-send'}>
-            {note ? (
-              <p className={note.warn ? 'ap-note is-warn' : 'ap-note'}>
-                {note.warn ? <Icon name="warn" /> : null}
-                <span>{note.text}</span>
-              </p>
-            ) : null}
-            {props.hold}
-            <SendButton props={props} onSend={apply} />
-            {props.markSent}
-          </div>
-        }
-      />
+      <ActionDock kind="auto" primary={<SendDock props={props} onSend={apply} />} />
       {props.inline ? null : (
         <>
           {sheet('letter', props.letterBody)}

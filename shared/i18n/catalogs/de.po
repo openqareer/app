@@ -20564,6 +20564,10 @@ msgid "Проверьте и отправьте"
 msgstr "Prüfen und senden"
 
 #. js-lingui-explicit-id
+msgid "Проверьте новое резюме"
+msgstr "Prüfen Sie den neuen Lebenslauf"
+
+#. js-lingui-explicit-id
 msgid "Уточните дату интервью"
 msgstr "Bestätigen Sie das Interviewdatum"
 

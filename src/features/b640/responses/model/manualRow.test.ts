@@ -63,4 +63,51 @@ describe('строка «отправить вручную»', () => {
     expect(events({ letter: null })).toEqual([]);
     expect(events({ letter: null, state: 'needs_answer', missingAnswers: 1 })).toHaveLength(1);
   });
+
+  describe('B955: резюме устарело', () => {
+    const outdated = (manual?: Partial<ManualApplyItem>, vacancyClosed = false) =>
+      buildResponseRow(application, new Date(), {
+        letterApproved: true,
+        resumeOutdated: true,
+        vacancyClosed,
+        ...(manual ? { manual: item(manual) } : {}),
+      });
+
+    it.each([
+      ['с вопросами без ответа', { state: 'needs_answer', missingAnswers: 4 } as const],
+      ['готовый', {}],
+      ['ещё собирается', { state: 'preparing' } as const],
+      ['не из очереди', undefined],
+    ])('%s: сначала новое резюме, кнопка ведёт к нему', (_name, manual) => {
+      const shown = outdated(manual);
+      expect(shown).toMatchObject({ next: 'Проверьте новое резюме', yours: true });
+      expect(shown.action?.label).toBe('Проверить');
+      expect(actionPath(shown)).toMatch(/\?step=resume$/u);
+    });
+
+    it('письма нет и резюме устарело: стадия «черновик», первым новое резюме', () => {
+      const shown = outdated({ letter: null });
+      expect(shown).toMatchObject({ tag: { label: 'черновик' }, next: 'Проверьте новое резюме', yours: true });
+      expect(actionPath(shown)).toMatch(/\?step=resume$/u);
+      const today = (outdatedIds: ReadonlySet<string>, over: Partial<ManualApplyItem> = {}) =>
+        responseEvents([application], new Date(), new Map([['a1', item({ letter: null, ...over })]]), new Set(), outdatedIds);
+      expect(today(new Set(['a1']))).toMatchObject([{ title: 'Проверьте новое резюме' }]);
+      expect(today(new Set())).toEqual([]);
+      expect(today(new Set(['a1']), { state: 'preparing' })).toEqual([]);
+    });
+
+    it('вакансию сняли: проверять нечего', () => {
+      expect(outdated({}, true)).toMatchObject({
+        tag: { label: 'вакансия закрыта' },
+        action: null,
+      });
+    });
+
+    it('«Сегодня» зовёт к новому резюме, а не к вопросам', () => {
+      const queue = new Map([['a1', item({ state: 'needs_answer', missingAnswers: 4 })]]);
+      const [event] = responseEvents([application], new Date(), queue, new Set(), new Set(['a1']));
+      expect(event).toMatchObject({ title: 'Проверьте новое резюме', why: 'Руководитель' });
+      expect(event?.action.path).toMatch(/\?step=resume$/u);
+    });
+  });
 });

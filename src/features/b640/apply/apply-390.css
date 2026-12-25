@@ -261,6 +261,9 @@
       background: var(--career-bg);
       border-radius: 25px;
     }
+    .b640 .ap-send .ap-lead {
+      display: grid;
+    }
     /* «Отправить самому»: кнопка и отметка в один ряд — блок с меню не выше пятой части экрана. */
     .b640 .ap-send.is-own {
       grid-template-columns: minmax(0, 1fr) auto;
