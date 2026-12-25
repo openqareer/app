@@ -2275,14 +2275,14 @@
 "Почта не сохранилась":["No se guardó el correo"],\
 "Сохранить имя":["Guardar nombre"],\
 "Сохранить пароль":["Guardar contraseña"],\
-"10 диалогов":["10 conversaciones"],\
+"10 диалогов":["10 chats"],\
 "15 в месяц":["15 al mes"],\
 "150 в месяц":["150 al mes"],\
 "2 в месяц":["2 al mes"],\
 "3 в месяц":["3 al mes"],\
-"3 диалога в месяц":["3 conversaciones al mes"],\
+"3 диалога в месяц":["3 chats al mes"],\
 "30 в месяц":["30 al mes"],\
-"40 диалогов":["40 conversaciones"],\
+"40 диалогов":["40 chats"],\
 "plan.included":["incluido"],\
 "plan.notIncluded":["no"],\
 "Без лимитов на отклики и тренировки":["Candidaturas y entrenamientos de entrevista sin límite"],\
@@ -3416,7 +3416,7 @@
 "Написать {name}":["Escribir a ",["name"]],\
 "Я написал":["Escribí"],\
 "Я написал {name}":["Escribí a ",["name"]],\
-"Все разговоры":["Todas las conversaciones"],\
+"Все разговоры":["Todos los chats"],\
 "Записи на проверку":["Entradas por revisar"],\
 "ИИ-консультант · Резюме":["Coach de IA · Currículum"],\
 "К разговору":["Volver a la conversación"],\
@@ -5083,7 +5083,7 @@
 "интервью прошло":["entrevista realizada"],\
 "Компания ответила":["La empresa respondió"],\
 "Компания скрыта":["Empresa oculta"],\
-"молчат {days} дн.":["sin respuesta hace ",["days","plural",{"one":["#"," día"],"other":["#"," días"]}]],\
+"молчат {days} дн.":["sin resp.: ",["days"]," d"],\
 "не доставлен":["no entregada"],\
 "не отправлен":["no enviada"],\
 "Не отправлен":["No enviada"],\

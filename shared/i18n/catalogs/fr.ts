@@ -3416,7 +3416,7 @@
 "Написать {name}":["Écrire à ",["name"]],\
 "Я написал":["J’ai écrit"],\
 "Я написал {name}":["J’ai écrit à ",["name"]],\
-"Все разговоры":["Toutes les conversations"],\
+"Все разговоры":["Tous les échanges"],\
 "Записи на проверку":["Entrées à vérifier"],\
 "ИИ-консультант · Резюме":["Coach IA · CV"],\
 "К разговору":["Retour à la conversation"],\
@@ -5083,7 +5083,7 @@
 "интервью прошло":["entretien passé"],\
 "Компания ответила":["L’entreprise a répondu"],\
 "Компания скрыта":["Entreprise masquée"],\
-"молчат {days} дн.":["sans réponse depuis ",["days","plural",{"one":["#"," jour"],"other":["#"," jours"]}]],\
+"молчат {days} дн.":["sans rép. ",["days"]," j"],\
 "не доставлен":["non remise"],\
 "не отправлен":["non envoyée"],\
 "Не отправлен":["Non envoyée"],\

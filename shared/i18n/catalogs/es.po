@@ -9113,7 +9113,7 @@ msgstr "Guardar contraseña"
 
 #. js-lingui-explicit-id
 msgid "10 диалогов"
-msgstr "10 conversaciones"
+msgstr "10 chats"
 
 #. js-lingui-explicit-id
 msgid "15 в месяц"
@@ -9133,7 +9133,7 @@ msgstr "3 al mes"
 
 #. js-lingui-explicit-id
 msgid "3 диалога в месяц"
-msgstr "3 conversaciones al mes"
+msgstr "3 chats al mes"
 
 #. js-lingui-explicit-id
 msgid "30 в месяц"
@@ -9141,7 +9141,7 @@ msgstr "30 al mes"
 
 #. js-lingui-explicit-id
 msgid "40 диалогов"
-msgstr "40 conversaciones"
+msgstr "40 chats"
 
 #. js-lingui-explicit-id
 msgid "plan.included"
@@ -13677,7 +13677,7 @@ msgstr "Escribí a {name}"
 
 #. js-lingui-explicit-id
 msgid "Все разговоры"
-msgstr "Todas las conversaciones"
+msgstr "Todos los chats"
 
 #. js-lingui-explicit-id
 msgid "Записи на проверку"
@@ -20345,7 +20345,7 @@ msgstr "Empresa oculta"
 
 #. js-lingui-explicit-id
 msgid "молчат {days} дн."
-msgstr "sin respuesta hace {days, plural, one {# día} other {# días}}"
+msgstr "sin resp.: {days} d"
 
 #. js-lingui-explicit-id
 msgid "не доставлен"

@@ -13677,7 +13677,7 @@ msgstr "J’ai écrit à {name}"
 
 #. js-lingui-explicit-id
 msgid "Все разговоры"
-msgstr "Toutes les conversations"
+msgstr "Tous les échanges"
 
 #. js-lingui-explicit-id
 msgid "Записи на проверку"
@@ -20345,7 +20345,7 @@ msgstr "Entreprise masquée"
 
 #. js-lingui-explicit-id
 msgid "молчат {days} дн."
-msgstr "sans réponse depuis {days, plural, one {# jour} other {# jours}}"
+msgstr "sans rép. {days} j"
 
 #. js-lingui-explicit-id
 msgid "не доставлен"

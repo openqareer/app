@@ -20345,7 +20345,7 @@ msgstr "Empresa oculta"
 
 #. js-lingui-explicit-id
 msgid "молчат {days} дн."
-msgstr "sem resposta há {days, plural, one {# dia} other {# dias}}"
+msgstr "sem resp. {days} d"
 
 #. js-lingui-explicit-id
 msgid "не доставлен"

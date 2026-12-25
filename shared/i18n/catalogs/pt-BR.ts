@@ -5083,7 +5083,7 @@
 "интервью прошло":["entrevista feita"],\
 "Компания ответила":["A empresa respondeu"],\
 "Компания скрыта":["Empresa oculta"],\
-"молчат {days} дн.":["sem resposta há ",["days","plural",{"one":["#"," dia"],"other":["#"," dias"]}]],\
+"молчат {days} дн.":["sem resp. ",["days"]," d"],\
 "не доставлен":["não entregue"],\
 "не отправлен":["não enviada"],\
 "Не отправлен":["Não enviada"],\
