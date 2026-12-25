@@ -19,6 +19,8 @@ readonly ALLOWED_KEYS=(
   OPENQAREER_AUTO_APPLY_USERNAMES
   OPENQAREER_BOARD_FETCH_THREAD
   OPENQAREER_BOARD_LINKS
+  OPENQAREER_BOARD_NAMES
+  OPENQAREER_BOARD_NAMES_LIMIT
   OPENQAREER_BULK_LLM_BATCH_ENABLED
   OPENQAREER_BULK_LLM_DAY_USD
   OPENQAREER_BULK_LLM_ENABLED
@@ -32,6 +34,7 @@ readonly ALLOWED_KEYS=(
   OPENQAREER_BULK_LLM_RUN_USD
   OPENQAREER_BULK_LLM_TOTAL_USD
   OPENQAREER_CABINET_B640_USERNAMES
+  OPENQAREER_CARD_MERGE
   OPENQAREER_CATALOG_ADDRESS_FILL
   OPENQAREER_CLOSE_DEAD_CARDS
   OPENQAREER_COLLECTOR_BUFFER
@@ -150,6 +153,9 @@ readonly MATCH_ROW_MOVE_PATTERN='^(off|on|back)$'
 # выключено, только счёт или запись. Тот же набор у noindex для Яндекса (B912).
 readonly COUNT_MODE_KEY='^OPENQAREER_(BOARD_LINKS|CATALOG_ADDRESS_FILL|COMPANY_SOURCES|POOL_COMPACT|POOL_REPACK|HEAD_RECHECK|HIDE_NO_TEXT|YANDEX_CARDS|YANDEX_LISTS)$'
 readonly COUNT_MODE_PATTERN='^(off|count|on)$'
+# Проба склейки карточек Oracle (B910): выключена, только счёт, запись или возврат по журналу.
+readonly CARD_MERGE_KEY='^OPENQAREER_CARD_MERGE$'
+readonly CARD_MERGE_PATTERN='^(off|count|on|back)$'
 # Источники, читавшие сайт чужой компании (B907): выключено, только счёт, запись или возврат по журналу.
 readonly FOREIGN_SOURCES_KEY='^OPENQAREER_FOREIGN_SOURCES$'
 readonly FOREIGN_SOURCES_PATTERN='^(off|count|on|back)$'
@@ -186,6 +192,11 @@ readonly SITE_REMOVAL_PATTERN='^(on|off)$'
 # B911: сколько ссылок сайтов компаний спрашивать за такт 15 мин; 0 выключает обход.
 readonly PAGE_CHECK_KEY='^OPENQAREER_PAGE_CHECK_PER_TICK$'
 readonly PAGE_CHECK_PATTERN='^(0|[1-9][0-9]{0,2}|1000)$'
+# B969: имя работодателя вместо номера доски.
+readonly BOARD_NAMES_KEY='^OPENQAREER_BOARD_NAMES$'
+readonly BOARD_NAMES_PATTERN='^(off|count|on)$'
+readonly BOARD_NAMES_LIMIT_KEY='^OPENQAREER_BOARD_NAMES_LIMIT$'
+readonly BOARD_NAMES_LIMIT_PATTERN='^(all|[1-9][0-9]{0,4})$'
 # Отклики без ответа дольше 30 дней — в архив у всех кандидатов (B942): on/off.
 readonly SILENT_ARCHIVE_KEY='^OPENQAREER_SILENT_ARCHIVE$'
 readonly SILENT_ARCHIVE_PATTERN='^(on|off)$'
@@ -266,6 +277,10 @@ while IFS= read -r line || [[ -n "$line" ]]; do
     [[ "$value" =~ $PAGE_CHECK_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $ABSENT_CONFIRM_KEY ]]; then
     [[ "$value" =~ $ABSENT_CONFIRM_PATTERN ]] || fail "value for $key has an unexpected shape"
+  elif [[ "$key" =~ $BOARD_NAMES_LIMIT_KEY ]]; then
+    [[ "$value" =~ $BOARD_NAMES_LIMIT_PATTERN ]] || fail "value for $key has an unexpected shape"
+  elif [[ "$key" =~ $BOARD_NAMES_KEY ]]; then
+    [[ "$value" =~ $BOARD_NAMES_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $SITE_REMOVAL_KEY ]]; then
     [[ "$value" =~ $SITE_REMOVAL_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $SILENT_ARCHIVE_KEY ]]; then
@@ -274,6 +289,8 @@ while IFS= read -r line || [[ -n "$line" ]]; do
     [[ "$value" =~ $REREAD_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $WAL_LIMIT_KEY ]]; then
     [[ "$value" =~ $WAL_LIMIT_PATTERN ]] || fail "value for $key has an unexpected shape"
+  elif [[ "$key" =~ $CARD_MERGE_KEY ]]; then
+    [[ "$value" =~ $CARD_MERGE_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $FOREIGN_SOURCES_KEY ]]; then
     [[ "$value" =~ $FOREIGN_SOURCES_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $COUNT_MODE_KEY ]]; then

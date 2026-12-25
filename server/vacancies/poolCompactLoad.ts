@@ -69,8 +69,8 @@ function createLatch(stop: number, resume: number): (value: number) => boolean {
 }
 
 export function createPoolCompactLoad(options: {
-  /** Возраст старейшего результата в буфере сбора, секунды. */
-  readonly intakeAgeSec: () => number;
+  /** Возраст старейшего результата в буфере сбора, секунды; `undefined` — неизвестен, ждём. */
+  readonly intakeAgeSec: () => number | undefined;
   readonly now?: () => number;
 }): PoolCompactLoad {
   const { intakeAgeSec, now = Date.now } = options;
@@ -95,7 +95,7 @@ export function createPoolCompactLoad(options: {
     },
     waiting() {
       // Обе защёлки обновляются на каждом вопросе, даже когда ждать велит сайт.
-      const late = intakeLate(intakeAgeSec());
+      const late = intakeLate(intakeAgeSec() ?? Infinity);
       const stalled = stallsHigh(stallShare());
       if (siteSlow()) return 'site';
       if (late) return 'intake';
