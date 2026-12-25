@@ -532,6 +532,18 @@ export class SqliteCandidateActionRepository {
     return rows.map(mapReceiptRow);
   }
 
+  /** Закрытые квитанции площадки с этого времени, свежие первыми. */
+  closedReceiptsSince(candidateId: string, platform: CandidateActionPlatform, since: Date): readonly StoredActionReceipt[] {
+    const rows = this.database
+      .prepare(
+        `SELECT * FROM candidate_action_receipts
+         WHERE candidate_id = ? AND executed_at >= ? AND platform = ? AND status <> 'pending'
+         ORDER BY executed_at DESC, id`,
+      )
+      .all(candidateId, since.toISOString(), platform) as unknown as ActionReceiptRow[];
+    return rows.map(mapReceiptRow);
+  }
+
   /** B922: приложение не дошло до площадки. Закрытую квитанцию не трогает. */
   discardPendingReceipt(candidateId: string, id: string): boolean {
     const removed = this.database

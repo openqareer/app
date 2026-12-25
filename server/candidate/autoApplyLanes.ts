@@ -7,6 +7,7 @@ import {
 import { linkedinJobId } from '../../shared/linkedinJobId';
 import { autoAttemptId, mayHaveSent } from '../domain/autoApply';
 import { HH_COOLDOWN_MS, hhApplyGate } from '../domain/hhApplyGate';
+import { isBoardResting, type BoardPorts } from './autoApplyBoards';
 import type { SqliteCandidateActionRepository, StoredActionReceipt } from './sqliteCandidateActionRepository';
 import type { CandidateAutomationQueueItem } from './sqliteCandidateAutomationRepository';
 import type { SqliteHhSessionRepository } from './sqliteHhSessionRepository';
@@ -44,6 +45,7 @@ export interface AutoApplyLane {
 }
 
 export interface AutoApplyLanePorts {
+  readonly repository: BoardPorts['repository'];
   readonly actions: SqliteCandidateActionRepository;
   readonly hh: SqliteHhSessionRepository;
   /** Вход в hh.ru в приложении заведомо истёк: отклик упёрся бы в страницу входа. */
@@ -226,6 +228,7 @@ class SiteLane extends ReceiptLane implements AutoApplyLane {
 
   check(_candidateId: string, item: CandidateAutomationQueueItem, now: Date): LaneCheck {
     if (!item.applicationId || !this.ports.siteForm?.(item)) return 'drop';
+    if (isBoardResting(this.ports, item, now)) return 'skip';
     return this.task(item, now) ? 'ok' : 'skip';
   }
 
