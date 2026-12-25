@@ -265,7 +265,11 @@ function OpenSendBody(props: BodyProps) {
   );
 }
 
-type EditorProps = BodyProps & { readonly only: 'letter' | 'resume' };
+type EditorProps = BodyProps & {
+  readonly only: 'letter' | 'resume';
+  /** Где стоит «Одобрить резюме», если не под листом. */
+  readonly dock?: HTMLElement | null;
+};
 
 function EditorBody(props: EditorProps) {
   const { vacancyId, head, step, letter, variants, resumeOk, resumeSeen } = props;
@@ -292,7 +296,7 @@ function EditorBody(props: EditorProps) {
               approved={props.resume.shown}
               confirmed={resumeOk}
               onConfirm={props.onResumeOk}
-              dock={null}
+              dock={props.dock ?? null}
               onDocument={setDocument}
               onShown={props.resume.see}
             />
@@ -627,6 +631,9 @@ function OnePage({ flow, mobile }: { readonly flow: FlowState; readonly mobile: 
   // g06s — по адресу вакансии, а не по очереди: вид не меняется после «Откликнуться».
   const inline = !mobile || (Boolean(url) && !onHh);
   const vpn = useHhVpnBlocked();
+  // B955: новое резюме одобряют раньше отправки, кнопка стоит на месте главной.
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const approveFirst = inline && !onHh && body.resume.gate === 'changed';
   // На странице все блоки видны сразу, шаг их не прячет.
   const at = (step: ApplyStep) =>
     inline ? { ...body, step, resumeSeen: true } : { ...body, step };
@@ -652,7 +659,8 @@ function OnePage({ flow, mobile }: { readonly flow: FlowState; readonly mobile: 
       />
     ),
     letterBody: <EditorBody {...at('letter')} only="letter" />,
-    resumeBody: <EditorBody {...at('resume')} only="resume" />,
+    resumeBody: <EditorBody {...at('resume')} only="resume" dock={slot} />,
+    ...(approveFirst ? { approveSlot: setSlot } : {}),
     formBody: <FormBody body={body} />,
     sendBody: <SendBody {...body} />,
   };

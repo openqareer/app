@@ -134,6 +134,7 @@ describe('B640 offer routes: responses summary', () => {
     approve('other.test', application('other.test', 'saved').id);
     const data = (await send('GET', `${BASE}/responses/summary`, 'flagged.test')).json().data;
     expect(data.approvedLetterIds).toEqual([approved.id]);
+    expect(data.outdatedResumeIds).toEqual([]);
   });
 
   it('a response taken off the auto queue counts as manual', async () => {

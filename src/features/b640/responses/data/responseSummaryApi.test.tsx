@@ -40,11 +40,13 @@ describe('B680: автоотклики для списка и воронки', (
       counts: {},
       autoApplicationIds: ['a1', 'a2'],
       approvedLetterIds: ['d1'],
+      outdatedResumeIds: ['d1'],
     });
     await mount();
     expect(api.apiFetch).toHaveBeenCalledWith('/api/v1/candidate/b640/responses/summary', expect.anything());
     expect([...seen!.auto]).toEqual(['a1', 'a2']);
     expect([...seen!.approvedLetters]).toEqual(['d1']);
+    expect([...seen!.outdatedResumes]).toEqual(['d1']);
   });
 
   it('без сводки список не ломается: автооткликов просто нет', async () => {
@@ -52,5 +54,6 @@ describe('B680: автоотклики для списка и воронки', (
     await mount();
     expect(seen!.auto.size).toBe(0);
     expect(seen!.approvedLetters.size).toBe(0);
+    expect(seen!.outdatedResumes.size).toBe(0);
   });
 });

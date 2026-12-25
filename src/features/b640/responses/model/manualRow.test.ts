@@ -54,4 +54,40 @@ describe('строка «отправить вручную»', () => {
     expect(events({})).toMatchObject([{ failed: false, employer: 'Гринкод' }]);
     expect(events({ state: 'preparing' })).toEqual([]);
   });
+
+  describe('B955: резюме устарело', () => {
+    const outdated = (manual?: Partial<ManualApplyItem>, vacancyClosed = false) =>
+      buildResponseRow(application, new Date(), {
+        letterApproved: true,
+        resumeOutdated: true,
+        vacancyClosed,
+        ...(manual ? { manual: item(manual) } : {}),
+      });
+
+    it.each([
+      ['с вопросами без ответа', { state: 'needs_answer', missingAnswers: 4 } as const],
+      ['готовый', {}],
+      ['ещё собирается', { state: 'preparing' } as const],
+      ['не из очереди', undefined],
+    ])('%s: сначала новое резюме, кнопка ведёт к нему', (_name, manual) => {
+      const shown = outdated(manual);
+      expect(shown).toMatchObject({ next: 'Проверьте новое резюме', yours: true });
+      expect(shown.action?.label).toBe('Проверить');
+      expect(actionPath(shown)).toMatch(/\?step=resume$/u);
+    });
+
+    it('вакансию сняли: проверять нечего', () => {
+      expect(outdated({}, true)).toMatchObject({
+        tag: { label: 'вакансия закрыта' },
+        action: null,
+      });
+    });
+
+    it('«Сегодня» зовёт к новому резюме, а не к вопросам', () => {
+      const queue = new Map([['a1', item({ state: 'needs_answer', missingAnswers: 4 })]]);
+      const [event] = responseEvents([application], new Date(), queue, new Set(), new Set(['a1']));
+      expect(event).toMatchObject({ title: 'Проверьте новое резюме', why: 'Руководитель' });
+      expect(event?.action.path).toMatch(/\?step=resume$/u);
+    });
+  });
 });
