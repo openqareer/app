@@ -38,6 +38,9 @@ export function oracleRestoreProbe(
   );
   return {
     batchSize: BATCH,
+    accepts: (item: RestoreItem) =>
+      /^(ats-oracle-|src-fh-oracle-)/u.test(item.sourceId) &&
+      oracleCard(item.url)?.id === item.id.slice(item.sourceId.length + 1),
     batchKey: (item: RestoreItem) => oracleCard(item.url)?.base,
     async ask(items) {
       const base = oracleCard(items[0]!.url)!.base;

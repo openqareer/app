@@ -1,8 +1,9 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdtempSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { VacancySourceConfig } from '../domain/unifiedVacancy';
+import * as diskCapacity from './diskCapacity';
 import { MultiSourceVacancyEngine } from './multiSourceVacancyEngine';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
 
@@ -82,7 +83,9 @@ async function world(keys: readonly [string, string][], alive: readonly string[]
       ).map((row) => [row.vacancy_id.replace(`ats-oracle-${HOST}/`, ''), row.status]),
     );
   const stored = () => pool.loadSourceLinks(SOURCE).map((link) => link.id);
-  return { pool, run, statuses, stored, asked };
+  const totals = () =>
+    (engine as unknown as { restoredCards: { totals(): unknown } }).restoredCards.totals();
+  return { pool, run, statuses, stored, asked, list, totals };
 }
 
 const database = (pool: SqliteVacancyPoolStore) => pool.transactionDatabase();
@@ -128,6 +131,47 @@ describe('возврат удалённых по списку (B911)', () => {
     await w.run();
     expect(w.statuses()).toEqual({ 'CX:3': 'pending' });
     expect(w.stored()).toEqual([]);
+  });
+
+  it('битые и чужие строки пропускаются и считаются', async () => {
+    const w = await world([[SOURCE, '1']], ['1', '900']);
+    appendFileSync(
+      w.list,
+      [
+        '',
+        'мусор',
+        `${SOURCE}\t${SOURCE}:5\thttps://evil.example/job/5`,
+        `${SOURCE}\t${SOURCE}:6\t${url('7')}`,
+      ].join('\n'),
+    );
+    await w.run();
+    expect(w.totals()).toEqual({ restored: 1, bad_lines: 3 });
+  });
+
+  it('снятую после возврата тот же файл и перезапуск не возвращают', async () => {
+    const w = await world([[SOURCE, '1']], ['1', '900']);
+    await w.run();
+    database(w.pool).exec('DELETE FROM vacancy_pool_index; DELETE FROM vacancy_pool');
+    utimesSync(w.list, new Date(), new Date(Date.now() + 1000));
+    await w.run();
+    expect(w.asked).toHaveLength(1);
+    expect(w.stored()).toEqual([]);
+  });
+
+  it('WAL выше предела останавливает ход', async () => {
+    const w = await world([[SOURCE, '1']], ['1', '900']);
+    vi.spyOn(diskCapacity, 'readDiskCapacity').mockReturnValue({ walSizeMb: 1900 } as never);
+    await w.run();
+    expect(w.asked).toEqual([]);
+  });
+
+  it('список не из каталога базы не читается', async () => {
+    const w = await world([[SOURCE, '1']], ['1', '900']);
+    const other = join(mkdtempSync(join(tmpdir(), 'oq-other-')), 'list.tsv');
+    writeFileSync(other, `${SOURCE}\t${SOURCE}:1\t${url('1')}`);
+    vi.stubEnv('OPENQAREER_RESTORE_LIST', other);
+    await w.run().catch(() => undefined);
+    expect(w.asked).toEqual([]);
   });
 
   it('без списка возврат выключен', async () => {

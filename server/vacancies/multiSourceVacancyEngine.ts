@@ -1,3 +1,5 @@
+import { realpathSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import { withEditorText } from './editorJsonText';
 import { silenceCaseTwin } from './caseTwinBoards';
 import { LaneSeats } from './laneSeats';
@@ -155,6 +157,8 @@ import {
 } from './workdayDescriptions';
 import { AbsentConfirm, absentConfirmPerTurn, confirmsAbsence } from './absentCards';
 import { fetchWorkdayDetail } from './detailFetch';
+import { walLimitMb } from '../maintenance/walPressure';
+import { readDiskCapacity } from './diskCapacity';
 import { buildJsonVacancy } from './jsonVacancyRecord';
 import { oracleRestoreProbe } from './restoreOracle';
 import { RestoreRemoved, type RestoreItem, type RestoredFields } from './restoreRemoved';
@@ -176,6 +180,15 @@ import { WithoutTextQueue, type WithoutTextReader } from './withoutTextQueue';
  * однажды заменил 36 376 собранных вакансий на 1 464 прочитанных (B214).
  */
 const RESTORED_AGE_MS = 8 * 24 * 60 * 60_000;
+
+function besideDatabase(listPath: string, databaseFile: string): boolean {
+  if (resolve(listPath) !== listPath) return false;
+  try {
+    return realpathSync(dirname(listPath)) === realpathSync(dirname(databaseFile));
+  } catch {
+    return false;
+  }
+}
 
 function hostOf(url: string): string {
   try {
@@ -1685,10 +1698,17 @@ export class MultiSourceVacancyEngine {
   private restoreRemovedCards(pool: VacancyPoolStore): void {
     const database = pool.transactionDatabase?.();
     const listPath = process.env.OPENQAREER_RESTORE_LIST;
-    if (!database || !listPath || this.reclusterMode.mode !== 'keyed') return;
+    const databaseFile = database?.location();
+    if (!database || !databaseFile || !listPath || this.reclusterMode.mode !== 'keyed') return;
+    // Список принимается только из каталога самой базы, без подстановок и переходов вверх.
+    if (!besideDatabase(listPath, databaseFile)) return;
     this.restoredCards ??= new RestoreRemoved({
       database,
       listPath,
+      paused: () => {
+        const limit = walLimitMb(process.env.OPENQAREER_WAL_LIMIT_MB);
+        return limit > 0 && (readDiskCapacity(databaseFile)?.walSizeMb ?? 0) > limit;
+      },
       probe: oracleRestoreProbe(database, this.workdayDetailFetch ?? fetchWorkdayDetail),
       target: {
         taken: (item) => this.restoreTaken(pool, item),

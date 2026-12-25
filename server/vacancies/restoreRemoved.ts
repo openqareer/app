@@ -42,6 +42,8 @@ export interface RestoreProbe {
   /** Пачка: номера одной площадки. `batchKey` — что спрашивается одним запросом. */
   batchKey(item: RestoreItem): string | undefined;
   readonly batchSize: number;
+  /** Строка списка годится: адрес этой площадки и номер в нём тот же, что в id. */
+  accepts(item: RestoreItem): boolean;
   /** `throttled` — площадка просит паузу. */
   ask(items: readonly RestoreItem[]): Promise<ReadonlyMap<string, ProbeAnswer> | 'throttled'>;
 }
@@ -60,12 +62,16 @@ export interface RestoreOptions {
   readonly listPath: string;
   readonly probe: RestoreProbe;
   readonly target: RestoreTarget;
+  /** WAL выше предела: ход пропускается. */
+  readonly paused?: () => boolean;
   readonly now?: () => number;
 }
 
 const MAX_TRIES = 3;
 const RETRY_MS = 60 * 60_000;
 const THROTTLE_MS = 15 * 60_000;
+/** Строк списка на транзакцию: 33 тыс. разом держали бы запись и поток. */
+const LOAD_CHUNK = 2_000;
 
 interface Row extends RestoreItem {
   readonly tries: number;
@@ -76,6 +82,7 @@ export class RestoreRemoved {
   private loadedMtime = 0;
   private running = false;
   private restUntil = 0;
+  private badLines = 0;
 
   constructor(private readonly options: RestoreOptions) {
     options.database.exec(RESTORE_TABLE);
@@ -86,12 +93,12 @@ export class RestoreRemoved {
   }
 
   async step(): Promise<RestoreCounts | undefined> {
-    if (this.running || this.now() < this.restUntil) return undefined;
+    if (this.running || this.now() < this.restUntil || this.options.paused?.()) return undefined;
     this.running = true;
     try {
       // Нет файла — возврат выключен.
       if (!existsSync(this.options.listPath)) return undefined;
-      this.load();
+      await this.load();
       const batch = this.nextBatch();
       return batch.length === 0 ? undefined : await this.restore(batch);
     } finally {
@@ -104,29 +111,53 @@ export class RestoreRemoved {
     const rows = this.options.database
       .prepare('SELECT status, count(*) AS n FROM vacancy_restore GROUP BY status')
       .all() as { status: string; n: number }[];
-    return Object.fromEntries(rows.map((row) => [row.status, row.n]));
+    return {
+      ...Object.fromEntries(rows.map((row) => [row.status, row.n])),
+      bad_lines: this.badLines,
+    };
   }
 
-  /** Файл читается заново, только когда изменился; уже разобранные номера не повторяются. */
-  private load(): void {
+  /**
+   * Файл читается заново, только когда изменился. Номер берётся один раз: строка, уже разобранная
+   * до перезапуска или возвращённая и снятая снова, второй раз не берётся.
+   */
+  private async load(): Promise<void> {
     const mtime = statSync(this.options.listPath).mtimeMs;
     if (mtime === this.loadedMtime) return;
+    const lines = readFileSync(this.options.listPath, 'utf8')
+      .split('\n')
+      .filter((line) => line.trim() !== '');
+    const items = lines.flatMap((line) => this.parse(line) ?? []);
+    for (let start = 0; start < items.length; start += LOAD_CHUNK) {
+      this.insert(items.slice(start, start + LOAD_CHUNK));
+      await new Promise((resolve) => setImmediate(resolve));
+    }
+    this.badLines = lines.length - items.length;
+    this.loadedMtime = mtime;
+  }
+
+  private parse(line: string): RestoreItem | undefined {
+    const [sourceId, id, url, ...rest] = line.trim().split('\t');
+    if (!sourceId || !id || !url || rest.length > 0 || !id.startsWith(`${sourceId}:`)) {
+      return undefined;
+    }
+    const item = { sourceId, id, url };
+    return this.options.probe.accepts(item) ? item : undefined;
+  }
+
+  private insert(items: readonly RestoreItem[]): void {
     const { database } = this.options;
     const add = database.prepare(
       'INSERT OR IGNORE INTO vacancy_restore (source_id, vacancy_id, url) VALUES (?, ?, ?)',
     );
     database.exec('BEGIN IMMEDIATE');
     try {
-      for (const line of readFileSync(this.options.listPath, 'utf8').split('\n')) {
-        const [sourceId, id, url] = line.trim().split('\t');
-        if (sourceId && id && url && id.startsWith(`${sourceId}:`)) add.run(sourceId, id, url);
-      }
+      for (const item of items) add.run(item.sourceId, item.id, item.url);
       database.exec('COMMIT');
     } catch (error) {
       database.exec('ROLLBACK');
       throw error;
     }
-    this.loadedMtime = mtime;
   }
 
   private nextBatch(): Row[] {
@@ -206,7 +237,7 @@ export class RestoreRemoved {
         return { id: row.id, sourceId, url: row.url, ...answer.fields };
       });
       const written = items.length > 0 && (await this.options.target.write(sourceId, items));
-      this.mark(fresh, written ? 'restored' : 'skipped');
+      this.mark(fresh, written ? 'restored' : 'no_source');
       if (written) restored += fresh.length;
     }
     return restored;
