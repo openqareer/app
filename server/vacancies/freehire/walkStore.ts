@@ -7,20 +7,28 @@ export interface FeedWalk {
   /** Номера всех объявлений, уже названных площадкой в этом обходе. */
   readonly listed: readonly string[];
   readonly savedMs: number;
+  /** Список пройден, дочитываются первые страницы: с этой. */
+  readonly headPage?: number;
 }
 
 export interface WalkStore {
   load(): FeedWalk | undefined;
   save(walk: FeedWalk): void;
   clear(): void;
+  /** До этого времени обход не начинается: отдых после полного или отказ площадки. */
+  restUntil(atMs: number): void;
+  restingUntil(): number | undefined;
 }
 
 export function memoryWalkStore(): WalkStore {
   let current: FeedWalk | undefined;
+  let rest: number | undefined;
   return {
     load: () => current,
     save: (walk) => void (current = walk),
     clear: () => void (current = undefined),
+    restUntil: (atMs) => void (rest = atMs),
+    restingUntil: () => rest,
   };
 }
 
@@ -28,6 +36,20 @@ export function fileWalkStore(path: string): WalkStore {
   const warn = (error: unknown): void =>
     console.warn(JSON.stringify({ event: 'feed_walk_unsaved', error: String(error) }));
   return {
+    restUntil(atMs) {
+      try {
+        writeFileSync(`${path}.rest`, String(atMs));
+      } catch (error) {
+        warn(error);
+      }
+    },
+    restingUntil() {
+      try {
+        return Number(readFileSync(`${path}.rest`, 'utf8')) || undefined;
+      } catch {
+        return undefined;
+      }
+    },
     load() {
       try {
         return JSON.parse(readFileSync(path, 'utf8')) as FeedWalk;
@@ -65,4 +87,6 @@ export const sharedWalkStore: WalkStore = {
   load: () => current.load(),
   save: (walk) => current.save(walk),
   clear: () => current.clear(),
+  restUntil: (atMs) => current.restUntil(atMs),
+  restingUntil: () => current.restingUntil(),
 };

@@ -9,6 +9,12 @@ import {
   type JsonAdapterContext,
 } from '../jsonVacancyRecord';
 import { createFeedClient, type FeedClient } from './feedClient';
+import {
+  HEAD_MAX_PAGES,
+  pacedClient,
+  refusalHoldMs,
+  type PacedClient,
+} from './myCareersFutureLimits';
 import { feed, toVacancy, type FreehireFeed, type Row } from './feedKit';
 import { sharedWalkStore, type FeedWalk, type WalkStore } from './walkStore';
 
@@ -30,6 +36,10 @@ const PART_SIZE = 2_000;
 const TOTAL_TOLERANCE = 0.98;
 /** Брошенный дольше обход начинается заново. */
 const WALK_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+/** Отказ дольше этого: давность места считается от конца ожидания, иначе место пропадёт. */
+const LONG_HOLD_MS = 12 * 60 * 60 * 1000;
+/** Между концом полного обхода и началом следующего. */
+const WALK_REST_MS = 24 * 60 * 60 * 1000;
 
 function salaryFor(row: Record<string, unknown>): Row['salary'] {
   const salary = record(row.salary);
@@ -83,11 +93,18 @@ interface Page {
   readonly total: number | undefined;
 }
 
-/** `false` в конце — список прочитан не до конца; отказ первой страницы — отказ площадки. */
+interface PagesOptions {
+  readonly from?: number;
+  /** Отказ нулевой страницы — отказ площадки, а не обрыв чтения. */
+  readonly throwsOnFirst?: boolean;
+  readonly onError?: (error: unknown) => void;
+}
+
+/** `false` в конце — список прочитан не до конца. */
 async function* pages(
-  client: FeedClient,
+  client: PacedClient,
   delayMs: number,
-  from = 0,
+  { from = 0, throwsOnFirst = true, onError }: PagesOptions = {},
 ): AsyncGenerator<Page, boolean> {
   for (let page = from; page < MAX_PAGES; page += 1) {
     if (page > from) await client.pause(delayMs);
@@ -95,7 +112,8 @@ async function* pages(
     try {
       payload = record(await client.getJson(`${LIST}?limit=${PAGE_SIZE}&page=${page}`));
     } catch (error) {
-      if (page === 0) throw error;
+      onError?.(error);
+      if (page === 0 && throwsOnFirst) throw error;
       return false;
     }
     const postings = (asArray(payload.results) ?? []).map(record);
@@ -144,6 +162,7 @@ export interface FeedPartsEnd {
 }
 
 export interface FeedPartsOptions {
+  /** Клиент без собственных повторов: темп и повторы задаёт обход. */
   readonly client?: FeedClient;
   readonly partSize?: number;
   readonly store?: WalkStore;
@@ -164,6 +183,106 @@ function freshRows(page: Page, listed: Set<string>): Row[] {
   return unique;
 }
 
+interface Walking {
+  readonly context: JsonAdapterContext;
+  readonly client: PacedClient;
+  readonly store: WalkStore;
+  readonly now: () => number;
+  readonly partSize: number;
+  readonly startedMs: number;
+  readonly listed: Set<string>;
+  nextPage: number;
+  headPage: number | undefined;
+  total: number | undefined;
+  part: UnifiedVacancy[];
+  /** Когда место последний раз сдвинулось: неудачная попытка его не молодит. */
+  readMs: number;
+}
+
+function placeOf(walk: Walking): FeedWalk {
+  const { startedMs, nextPage, headPage } = walk;
+  const head = headPage === undefined ? {} : { headPage };
+  return { startedMs, nextPage, listed: [...walk.listed], savedMs: walk.readMs, ...head };
+}
+
+function portion(walk: Walking): FeedPart {
+  const place = placeOf(walk);
+  const vacancies = walk.part;
+  walk.part = [];
+  return { vacancies, commit: () => walk.store.save(place) };
+}
+
+/** Остаток порции и место: сюда генератор возвращается только после записи порции. */
+async function* flush(walk: Walking): AsyncGenerator<FeedPart, void> {
+  if (walk.part.length > 0) yield portion(walk);
+  walk.store.save(placeOf(walk));
+}
+
+/** Страницы с порциями; `onPage` говорит, что дальше читать незачем. */
+async function* consume(
+  walk: Walking,
+  reading: AsyncGenerator<Page, boolean>,
+  onPage: (page: Page) => boolean,
+): AsyncGenerator<FeedPart, 'ended' | 'stopped' | 'failed'> {
+  for (;;) {
+    const step = await reading.next();
+    if (step.done) return step.value ? 'ended' : 'failed';
+    walk.total = step.value.total ?? walk.total;
+    walk.readMs = walk.now();
+    const stop = onPage(step.value);
+    for (const row of freshRows(step.value, walk.listed)) {
+      walk.part.push(toVacancy(myCareersFutureFeed, row, walk.context, MYCAREERSFUTURE_SOURCE_ID));
+    }
+    if (walk.part.length >= walk.partSize) yield portion(walk);
+    if (stop) return 'stopped';
+  }
+}
+
+function holdOnRefusal(walk: Walking): (error: unknown) => void {
+  return (error) => {
+    const hold = refusalHoldMs(error, walk.now());
+    if (hold === undefined) return;
+    walk.store.restUntil(walk.now() + hold);
+    if (hold >= LONG_HOLD_MS) walk.readMs = walk.now() + hold;
+  };
+}
+
+/**
+ * Весь список, затем первые страницы до страницы без новых номеров: добавленное во время обхода
+ * встаёт сверху, позади места чтения. `caught` — дочитали, `capped` — упёрлись в предел.
+ */
+async function* traverse(walk: Walking): AsyncGenerator<FeedPart, 'caught' | 'capped' | 'failed'> {
+  const onError = holdOnRefusal(walk);
+  if (walk.headPage === undefined) {
+    const main = pages(walk.client, PAGE_DELAY_MS, { from: walk.nextPage, onError });
+    const list = yield* consume(walk, main, (page) => {
+      walk.nextPage = page.number + 1;
+      return false;
+    });
+    if (list === 'failed') return 'failed';
+    yield* flush(walk);
+    walk.headPage = 0;
+    walk.store.save(placeOf(walk));
+  }
+  // Дочитывание идёт с первой страницы и проходит прежнее место: за паузу список съезжает вниз.
+  const reached = walk.headPage;
+  const known = walk.listed.size;
+  let caught = false;
+  const head = pages(walk.client, PAGE_DELAY_MS, {
+    throwsOnFirst: false,
+    onError,
+  });
+  const read = yield* consume(walk, head, (page) => {
+    walk.headPage = Math.max(reached, page.number + 1);
+    const added = page.listed.some((uuid) => !walk.listed.has(uuid));
+    const shifted = reached + Math.ceil((walk.listed.size - known) / PAGE_SIZE);
+    caught = !added && page.number >= shifted;
+    return caught || page.number + 1 >= HEAD_MAX_PAGES;
+  });
+  if (read === 'failed') return 'failed';
+  return caught || read === 'ended' ? 'caught' : 'capped';
+}
+
 /**
  * Тот же список порциями: в памяти одна порция и номера. Место пишет `commit` после записи порции,
  * поэтому перезапуск продолжает обход, а не начинает его заново.
@@ -172,39 +291,40 @@ export async function* myCareersFutureParts(
   context: JsonAdapterContext,
   options: FeedPartsOptions = {},
 ): AsyncGenerator<FeedPart, FeedPartsEnd> {
-  const { client = createFeedClient(), partSize = PART_SIZE, now = Date.now } = options;
+  const { partSize = PART_SIZE, now = Date.now } = options;
   const store = options.store ?? sharedWalkStore;
-  const walk = resumed(store, now());
-  const listed = new Set(walk.listed);
-  const reading = pages(client, PAGE_DELAY_MS, walk.nextPage);
-  let total: number | undefined;
-  let part: UnifiedVacancy[] = [];
-  let nextPage = walk.nextPage;
-  const portion = (): FeedPart => {
-    const place = { startedMs: walk.startedMs, nextPage, listed: [...listed] };
-    const vacancies = part;
-    part = [];
-    return { vacancies, commit: () => store.save({ ...place, savedMs: now() }) };
+  const saved = resumed(store, now());
+  const walk: Walking = {
+    context,
+    client: pacedClient(options.client ?? createFeedClient({ retries: 0 }), now),
+    store,
+    now,
+    partSize,
+    startedMs: saved.startedMs,
+    listed: new Set(saved.listed),
+    nextPage: saved.nextPage,
+    headPage: saved.headPage,
+    total: undefined,
+    part: [],
+    readMs: saved.savedMs,
   };
-  const end = (complete: boolean): FeedPartsEnd => ({
+  const outcome = yield* traverse(walk);
+  let complete = false;
+  if (outcome === 'failed') {
+    // Место сохранено: следующее чтение продолжит отсюда.
+    yield* flush(walk);
+  } else {
+    if (walk.part.length > 0) yield portion(walk);
+    complete =
+      outcome === 'caught' &&
+      walk.total !== undefined &&
+      walk.listed.size >= walk.total * TOTAL_TOLERANCE;
+    store.clear();
+    if (complete) store.restUntil(now() + WALK_REST_MS);
+  }
+  return {
     complete,
     startedMs: walk.startedMs,
-    seen: new Set([...listed].map((uuid) => `${MYCAREERSFUTURE_SOURCE_ID}:${uuid}`)),
-  });
-  for (;;) {
-    const step = await reading.next();
-    if (step.done) {
-      if (part.length > 0) yield portion();
-      // Отказ страницы: место сохранено, следующее чтение продолжит отсюда.
-      if (!step.value) return end(false);
-      store.clear();
-      return end(total !== undefined && listed.size >= total * TOTAL_TOLERANCE);
-    }
-    total = step.value.total ?? total;
-    nextPage = step.value.number + 1;
-    for (const row of freshRows(step.value, listed)) {
-      part.push(toVacancy(myCareersFutureFeed, row, context, MYCAREERSFUTURE_SOURCE_ID));
-    }
-    if (part.length >= partSize) yield portion();
-  }
+    seen: new Set([...walk.listed].map((uuid) => `${MYCAREERSFUTURE_SOURCE_ID}:${uuid}`)),
+  };
 }

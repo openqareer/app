@@ -153,7 +153,7 @@ import {
   pickWave,
   type ChannelTier,
 } from './syncWave';
-import { minutesSinceRead, SIDE_LANE_SOURCE_IDS, splitLanes } from './sideLane';
+import { minutesSinceRead, restsAfterWalk, SIDE_LANE_SOURCE_IDS, splitLanes } from './sideLane';
 import { countsMayBeStale, emptyReading, noteEmptyReading } from './emptyReading';
 import { tallyStaleReasons, type StaleTally } from './staleReasons';
 import {
@@ -3668,6 +3668,8 @@ export class MultiSourceVacancyEngine {
 
   private canStart(source: VacancySourceConfig, nowMs: number): boolean {
     if (this.holdSource(source) || this.bufferHolds(source)) return false;
+    // Отдых и отказ площадки держат и внеочередные перечтения, не только плановый такт.
+    if (restsAfterWalk(source.id, nowMs)) return false;
     if (this.restsUnresolved(source, nowMs) || this.running.has(source.id)) return false;
     const host = sourceHost(source);
     return (
