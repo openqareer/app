@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { hrmosApplyClosed } from './hrmosClosed';
 import { createHttpLinkProbe, judgeLinkOutcome } from './linkLivenessProbe';
 import { buildMultiSourceFetcher } from './multiSourceFetcher';
-import type { VacancySourceConfig } from './types';
+import type { VacancySourceConfig } from '../domain/unifiedVacancy';
 
 const base = 'https://hrmos.co/pages/acme/jobs';
 const closedCard =
