@@ -1,4 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
+import { hasFullText, openAgeApplies, openAgePortion } from './atsOpenAge';
 import { withEditorText } from './editorJsonText';
 import { silenceCaseTwin } from './caseTwinBoards';
 import { LaneSeats } from './laneSeats';
@@ -376,10 +377,40 @@ function keptReading(
 ): UnifiedVacancy[] {
   return fetched
     .filter((v) => keptOnIntake(v, source.id, readingPartial))
-    .map(withEditorText)
-    .map((v) =>
-      v.provenance ? { ...v, provenance: { ...v.provenance, sourceName: source.name } } : v,
-    );
+    .map((v) => asSourceEntry(v, source));
+}
+
+/** Название площадки едет вместе с записью, текст — читаемым. */
+function asSourceEntry(vacancy: UnifiedVacancy, source: VacancySourceConfig): UnifiedVacancy {
+  const v = withEditorText(vacancy);
+  return v.provenance ? { ...v, provenance: { ...v.provenance, sourceName: source.name } } : v;
+}
+
+/** B886: старые из открытого списка неполно прочитанной доски (`atsOpenAge`). */
+function openAgeReading(
+  pool: VacancyPoolStore,
+  source: VacancySourceConfig,
+  fetched: readonly UnifiedVacancy[],
+  fresh: readonly UnifiedVacancy[],
+): UnifiedVacancy[] {
+  if (!openAgeApplies(source.id) || !pool.admitOpenAge) return [];
+  const freshIds = new Set(fresh.map(({ id }) => id));
+  const old = fetched.filter(({ id }) => !freshIds.has(id));
+  if (old.length === 0) return [];
+  const withText = old.map((v) => asSourceEntry(v, source)).filter(hasFullText);
+  const { admitted, ...counts } = pool.admitOpenAge(
+    withText.map(({ id }) => id),
+    openAgePortion(),
+  );
+  console.info(
+    JSON.stringify({
+      event: 'ats_open_age',
+      sourceId: source.id,
+      noText: old.length - withText.length,
+      ...counts,
+    }),
+  );
+  return withText.filter(({ id }) => admitted.has(id));
 }
 
 /** Замер B642: сколько записей улова отсёк срок публикации. */
@@ -3023,7 +3054,10 @@ export class MultiSourceVacancyEngine {
     fetched: readonly UnifiedVacancy[],
     readingPartial: boolean,
   ): Promise<UnifiedVacancy[]> {
-    const kept = keptReading(source, fetched, readingPartial);
+    const fresh = keptReading(source, fetched, readingPartial);
+    const kept = readingPartial
+      ? [...fresh, ...openAgeReading(this.pool, source, fetched, fresh)]
+      : fresh;
     if (readingPartial) await this.markUnkeptSeen(source.id, fetched, kept);
     await this.relistOpened(source.id, kept);
     return kept;

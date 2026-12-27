@@ -62,6 +62,7 @@ import { PLACEMENT_TABLES } from '../companyDirectory/placement/placementSchema'
 import { CLUSTER_SPLIT_TABLES } from '../data/clusterSplitSchema';
 import { candidateReferencedClusters } from './clusterSplit';
 import { createPassCursor, type PassCursor } from '../maintenance/passCursor';
+import { admitOpenAge, type OpenAgeAdmission } from './atsOpenAge';
 import {
   prunePoolInBatches,
   prunePoolInBatchesAsync,
@@ -1387,6 +1388,10 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
           ORDER BY i.observed_ms LIMIT ?`,
       )
       .all(JSON.stringify(sourceIds), beforeMs, limit) as unknown as VacancyLink[];
+  }
+
+  admitOpenAge(ids: readonly string[], portion: number): OpenAgeAdmission {
+    return admitOpenAge(this.database, ids, { portion, nowMs: this.clock() });
   }
 
   countListed(vacancyIds: readonly string[]): ListedCounts {

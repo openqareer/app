@@ -1,3 +1,4 @@
+import type { OpenAgeAdmission } from './atsOpenAge';
 import type { DatabaseSync } from 'node:sqlite';
 import type { ClusterSibling } from './clusterSiblingsQuery';
 import type { UnclusteredPoolPage } from './unclusteredPoolPage';
@@ -241,6 +242,8 @@ export interface VacancyPoolStore {
   markSeen?(vacancyIds: readonly string[], nowMs: number, seenBeforeMs?: number): number;
   /** B886: сколько показанных площадкой вакансий у нас открыто, закрыто и вычищено. */
   countListed?(vacancyIds: readonly string[]): ListedCounts;
+  /** B886: кого из старых с неполной доски брать: лежащих и новых в пределах суточной порции. */
+  admitOpenAge?(ids: readonly string[], portion: number): OpenAgeAdmission;
   /** Drops rows of sources the registry no longer knows and rows not seen on a read board. */
   prune(knownSourceIds: readonly string[]): void;
   /**
