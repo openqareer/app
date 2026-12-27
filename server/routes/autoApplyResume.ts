@@ -4,7 +4,7 @@ import { letterFactSource } from '../domain/letterFreshness';
 import { documentLang, isTranslated } from '../domain/resumeTranslation';
 import { tailorResumeSlice } from '../domain/resumeVacancyEdits';
 import type { VacancyCluster } from '../domain/unifiedVacancy';
-import { resolveRowVacancyCluster } from '../vacancies/poolVacancyCluster';
+import { resolveRecordCluster } from '../vacancies/poolVacancyCluster';
 import type { ResumeEditChoices } from '../../shared/resumeVacancyEdits';
 import type { RouteDeps } from './deps';
 import { latestLetterApproval } from './letterApprovalRead';
@@ -29,7 +29,7 @@ export function hasAutoApplyResume(deps: RouteDeps, candidateId: string): boolea
 
 /** Перевод резюме на язык вакансии собирается заранее: при выдаче задания модель не зовётся. */
 export async function prepareAutoApplyResume(deps: ResumeEditDeps, candidateId: string, vacancyId: string): Promise<void> {
-  const cluster = resolveRowVacancyCluster(deps.multiSourceEngine, vacancyId);
+  const cluster = resolveRecordCluster(deps.multiSourceEngine, vacancyId);
   if (cluster) await prepareVacancyLang(deps, candidateId, cluster);
 }
 
@@ -61,7 +61,7 @@ function isApprovedAfter(
 }
 
 /**
- * B955: резюме, с которым уйдёт отклик, не расходится с профилем. На hh.ru уходит резюме hh.ru.
+ * B955: резюме, с которым уйдёт отклик, не расходится с профилем. Резюме hh.ru сверяет `isHhResumeTrue`.
  * `claimedAt` — когда приложение получило файл: одобренное позже в форму уже не попадёт.
  */
 export function isQueuedResumeTrue(
@@ -69,7 +69,6 @@ export function isQueuedResumeTrue(
   { candidateId, applicationId, payload }: CandidateAutomationQueueItem,
   claimedAt?: string,
 ): boolean {
-  if (payload.platform === 'hh') return true;
   const approval = latestApproval(deps, candidateId, payload.clusterId);
   if (claimedAt && isApprovedAfter(deps, candidateId, approval, claimedAt)) return false;
   const attached = () =>
@@ -91,7 +90,7 @@ export function autoApplyResume(
   // Снимок пропал — отклик ждёт одобрения, а не уходит с другим резюме.
   if (approved?.kind === 'master' && !readGeneralSnapshot(deps, candidateId, approved.documentId)) return null;
   if (approved) return approved;
-  const cluster = resolveRowVacancyCluster(deps.multiSourceEngine, payload.clusterId);
+  const cluster = resolveRecordCluster(deps.multiSourceEngine, payload.clusterId);
   if (!applicationId || !cluster) return null;
   try {
     const choices = readyChoices(deps, candidateId, cluster);

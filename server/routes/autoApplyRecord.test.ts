@@ -4,6 +4,7 @@ import type { CandidateAutomationQueueItem } from '../candidate/sqliteCandidateA
 import type { UnifiedVacancy, VacancyCluster } from '../domain/unifiedVacancy';
 import { withRuntimePlaces } from '../vacancies/clusterPlaces';
 import type { MatchedVacancyItem } from '../vacancies/multiSourceVacancyEngine';
+import { resolveRecordCluster } from '../vacancies/poolVacancyCluster';
 import { clusterVacancies, createClusterFromVacancy } from '../vacancies/vacancyDeduplicator';
 import { autoApplyVacancyOf, createAutoApplyFillPorts } from './autoApplyFillJob';
 import { siteFormOf } from './autoApplyPorts';
@@ -11,7 +12,17 @@ import { createPlaceCheck, queuedRecordProblem, suitableRecords } from './autoAp
 import type { RouteDeps } from './deps';
 import { resolvePitchVacancy } from './letterVacancy';
 
-const TEXT = 'Строим хранилище данных для аналитики, пишем на SQL и Python, отвечаем за витрины и качество данных.';
+/** Длиннее 40 разных слов: короче тексты двух записей не сверяются. */
+const TEXT =
+  'Строим хранилище данных для аналитики, пишем на SQL и Python, отвечаем за витрины и качество данных. ' +
+  'Нужен опыт с Airflow, dbt и ClickHouse, умение разбирать чужой код, договариваться с заказчиками отчётов, ' +
+  'описывать модели, следить за задержками загрузок, проводить ревью, помогать младшим коллегам, дежурить раз в месяц, ' +
+  'готовить планы работ и рассказывать команде результаты каждую неделю.';
+const OTHER_TEXT =
+  'Сопровождаем кассовые серверы магазинов: принимаем заявки, меняем оборудование, выезжаем на точки, ведём склад запчастей. ' +
+  'Требуются водительские права, знание Windows Server, готовность к ночным сменам, аккуратность, грамотная речь, ' +
+  'навыки пайки, чтение схем, работа с подрядчиками, оформление актов, инвентаризация техники, обучение продавцов, ' +
+  'поддержка телефонии, замена дисков, настройка принтеров этикеток и сканеров.';
 const TITLE = 'Инженер данных';
 const ALL = ['hh', 'linkedin', 'site'] as const;
 
@@ -116,6 +127,20 @@ describe('B922: запись, на которую уходит автооткл�
     expect(choose(records, ['Казань'], { card })).toMatchObject({ title: TITLE, targetUrl: 'https://hh.ru/vacancy/102', clusterId: 'cluster-src-hh-search:102' });
   });
 
+  it('две вакансии с одним названием: отклик идёт только в ту, чей текст оценён', () => {
+    const other = { description: OTHER_TEXT, fullDescription: OTHER_TEXT };
+    const own = lever('9', KAZAN);
+    expect(choose([own, hh('102', { ...KAZAN, ...other })], ['Казань'])).toMatchObject({ targetUrl: own.url, clusterId: 'cluster-src-lever-a:9' });
+    expect(choose([lever('9', MOSCOW), hh('102', { ...KAZAN, ...other })], ['Казань'])).toBeNull();
+  });
+
+  it('своя запись снята: судят по заменившей её, без замены отклика нет', () => {
+    const records = [lever('9', { ...KAZAN, status: 'archived' }), hh('102', KAZAN)];
+    expect(choose(records, ['Казань'])).toBeNull();
+    const card = cardOf(records, { textRecordId: 'src-hh-search:102' });
+    expect(choose(records, ['Казань'], { card })?.targetUrl).toBe('https://hh.ru/vacancy/102');
+  });
+
   it('своя запись карточки — другая должность: процент посчитан по ней, отклик не ставится', () => {
     const records = [lever('8', { ...KAZAN, title: 'Руководитель отдела данных' }), hh('102', KAZAN)];
     expect(choose(records, ['Казань'], { card: cardOf(records, { canonicalTitle: TITLE }) })).toBeNull();
@@ -186,6 +211,13 @@ describe('B922: сверка записи перед отправкой', () => 
     expect(problem([hh('102', KAZAN)], [], own)).toBeNull();
   });
 
+  it('письмо написано по одной вакансии, а ссылка ведёт на другую с тем же названием: отклик снимается', () => {
+    const other = { ...KAZAN, description: OTHER_TEXT, fullDescription: OTHER_TEXT };
+    const item = queued('cluster-src-lever-a:9', 'https://hh.ru/vacancy/102');
+    expect(problem([lever('9', KAZAN), hh('102', other)], ['Казань'], item)).toBe('role_mismatch');
+    expect(problem([lever('9', KAZAN), hh('102', KAZAN)], ['Казань'], item)).toBeNull();
+  });
+
   it('город записи сменился между постановкой и отправкой', () => {
     expect(problem([hh('101', MOSCOW), hh('102', { location: 'Самара' })], ['Казань'], own)).toBe('place_mismatch');
     expect(problem([hh('102', { location: 'Самара' })], ['Казань'], own)).toBe('place_mismatch');
@@ -214,6 +246,23 @@ describe('B922: сверка записи перед отправкой', () => 
     expect(at('2026-12-20T03:00:00.000Z')).toBe('vacancy_closed');
   });
 
+  it('своя запись снята, другая живая: отклик не уходит и не висит вечно', () => {
+    const now = new Date('2026-12-25T12:00:00.000Z');
+    const item = queued('cluster-src-lever-a:9', 'https://hh.ru/vacancy/102');
+    const live = hh('102', KAZAN);
+    expect(problem([lever('9', { ...KAZAN, status: 'archived' }), live], ['Казань'], item)).toBe('vacancy_closed');
+    const at = (goneAt?: string) => {
+      const deps = depsOf([live], ['Казань'], cardOf([lever('9', KAZAN), live]));
+      const goneSince = (id: string) => (id === 'cluster-src-lever-a:9' ? goneAt : undefined);
+      const engine = { ...deps.multiSourceEngine, goneSince } as unknown as RouteDeps['multiSourceEngine'];
+      return queuedRecordProblem({ ...deps, multiSourceEngine: engine }, item, [TITLE], now);
+    };
+    expect(at('2026-12-25T03:00:00.000Z')).toBe('wait');
+    expect(at('2026-12-20T03:00:00.000Z')).toBe('vacancy_closed');
+    // Без следа о снятии ждёт не дольше семи суток: autoApplyRepeat.test.ts, «не нашлась за семь суток».
+    expect(at()).toBe('wait');
+  });
+
   it('запись закрыта или по адресу теперь другая должность', () => {
     expect(problem([hh('101', KAZAN), hh('102', { ...KAZAN, status: 'archived' })], ['Казань'], own)).toBe('vacancy_closed');
     expect(problem([hh('101', KAZAN), hh('102', { ...KAZAN, title: 'Руководитель отдела данных' })], ['Казань'], own)).toBe('role_mismatch');
@@ -227,6 +276,15 @@ describe('B922: форма и письмо — той же записи', () => 
     const deps = depsOf(records, ['Казань'], cardOf(records, { primaryUrl: records[0]!.url }));
     expect(siteFormOf(deps, 'cluster-src-lever-a:9')?.url).toContain('/acme/9');
     expect(siteFormOf(deps, 'cluster-src-lever-a:8')?.url).toContain('/acme/8');
+  });
+
+  it('навыки письма и резюме — только своей записи, без навыков остальных', () => {
+    const own = lever('9', { ...KAZAN, requiredSkills: ['Python'] });
+    const card = { ...cardOf([own, hh('102', KAZAN)]), skills: ['Python', 'SQL'] };
+    expect(resolvePitchVacancy({} as never, card.id, card, own).requiredSkills).toEqual(['Python']);
+    const cluster = resolveRecordCluster(depsOf([own, hh('102', KAZAN)], [], card).multiSourceEngine, card.id);
+    expect(cluster).toMatchObject({ id: card.id, skills: ['Python'], primaryUrl: own.url });
+    expect(cluster?.sources).toHaveLength(1);
   });
 
   it('письмо называет место своей записи, а не склейки', () => {

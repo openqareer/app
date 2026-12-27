@@ -72,6 +72,7 @@ function setup(
     applications: () => cards,
     alreadySent: () => false,
     isOpenVacancy: () => true,
+    confirmedResumes: () => new Set(['resume-1']),
     resumeFor: (snapshot) => snapshot,
     markApplied: (_candidateId, { applicationId }) => void applied.push(applicationId!),
     random: () => 0,
