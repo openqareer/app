@@ -3,7 +3,7 @@ import { getRoleHypotheses } from '../../coach/coachApi';
 import { getResumeStudio } from '../../resume/resumeApi';
 import {
   getCandidateCampaign,
-  updateCampaignRoles,
+  pickCampaignRoles,
   type CampaignMetaView,
 } from '../../coach/matchedVacancyApi';
 import { changeCareerRole } from '../../career-map/careerRoleApi';
@@ -331,9 +331,9 @@ function onePerLabel(
 /** Роли поиска целиком: подборка пересчитывается по ним. */
 export async function saveSearchRoles(
   titles: readonly string[],
-  campaign: CampaignMetaView,
+  removed: readonly string[],
 ): Promise<readonly string[]> {
-  const saved = await updateCampaignRoles(titles, campaign);
+  const saved = await pickCampaignRoles(titles, removed);
   forgetRoles();
   return saved.roles.value;
 }
