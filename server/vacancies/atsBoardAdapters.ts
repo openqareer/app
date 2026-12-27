@@ -32,6 +32,7 @@ import {
   readMokaHRBoard,
   readRipplingBoard,
 } from './atsBoardExtendedReaders';
+import { statedBoardName } from '../companyDirectory/boardNameCode';
 
 /* eslint-disable max-lines, max-lines-per-function -- Keep the exhaustive provider contract and its matching parsers together; each reader has an explicit source/page cap. */
 
@@ -4630,9 +4631,11 @@ const READERS: Readonly<Record<AtsProvider, BoardReader>> = {
   talentsoft: readHtmlJsonLdBoard,
   eightfold: readHtmlJsonLdBoard,
   recruiterflow: readHtmlJsonLdBoard,
-  jobappnetwork: (payload, context, sourceId, board) =>
-    listOf(payload, (value) => asArray(record(record(value).hits).hits) ?? asArray(value)).map((item) => {
-      const job = record(record(item)._source ?? item);
+  jobappnetwork: (payload, context, sourceId, board) => {
+    const jobs = listOf(payload, (value) => asArray(record(record(value).hits).hits) ?? asArray(value))
+      .map((item) => record(record(item)._source ?? item));
+    const stated = statedBoardName(context.sourceName, board, jobs.map((job) => text(job.clientName)));
+    return jobs.map((job) => {
       const address = record(job.address);
       const id = text(job.jobId);
       const location = [text(address.city), text(address.stateOrProvince), text(address.country)].filter(Boolean).join(', ');
@@ -4642,7 +4645,7 @@ const READERS: Readonly<Record<AtsProvider, BoardReader>> = {
         context,
         externalId: id,
         title,
-        company: employer('', context, board),
+        company: employer(stated, context, board),
         location: location || undefined,
         isRemote: /remote/i.test(location),
         description: text(job.description) || title,
@@ -4650,7 +4653,8 @@ const READERS: Readonly<Record<AtsProvider, BoardReader>> = {
         url: `https://apply.jobappnetwork.com/clients/${encodeURIComponent(board)}/posting/${encodeURIComponent(id)}/`,
         publishedAt: fromLooseDate(job.createdDate),
       });
-    }),
+    });
+  },
   jibe: (payload, context, sourceId, board) =>
     listOf(payload, (value) => asArray(record(value).jobs) ?? asArray(value)).map((item) => {
       const job = record(record(item).data ?? item);

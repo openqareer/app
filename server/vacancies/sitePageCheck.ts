@@ -6,14 +6,20 @@ import { strictClosureProbe } from './pageConfirmedRemoval';
 import type { RobotsPolicyLoader } from './robotsPolicyLoader';
 import {
   buildSitePageQueue,
-  DAY_MS,
   hostOf,
   prepareSitePageQueue,
   sitePageCircle,
+  sitePageQueueIsFresh,
   takeDueLinks,
   type QueuedLink,
 } from './sitePageQueue';
-import { settleAnswers, type Answer, type Settled } from './sitePageSettle';
+import {
+  recordAnswers,
+  settleCandidates,
+  type Answer,
+  type Candidate,
+  type Settled,
+} from './sitePageSettle';
 
 /**
  * B911: вакансии сайтов компаний снимает только их страница. Здесь такт обхода доходит до всех
@@ -25,6 +31,10 @@ const SITE_CHECKS_MAX = 1_000;
 const PER_HOST_PER_TICK = 450;
 const HOSTS_AT_ONCE = 16;
 const TICK_BUDGET_MS = 14 * 60_000;
+/** Сборка за такт: остальное — вопросам по уже собранному, следующий такт продолжит. */
+const BUILD_BUDGET_MS = 4 * 60_000;
+/** Ответы пишутся по ходу: перезапуск посреди такта теряет не больше этого. */
+const SETTLE_EVERY = 50;
 const NAMED_SOURCES = 50;
 
 /** 0 выключает обход; число — сколько ссылок берётся за такт. */
@@ -42,8 +52,6 @@ export interface SitePageCheckDeps {
   readonly retire: (links: readonly QueuedLink[], nowMs: number) => void;
   readonly stopped?: () => boolean;
   readonly now?: () => number;
-  /** Когда очередь собрана в последний раз: пишется обходом, живёт у вызывающего. */
-  readonly queue: { builtMs: number };
 }
 
 export interface SitePageCheckReport {
@@ -61,6 +69,9 @@ export interface SitePageCheckReport {
   readonly pausedHosts: number;
   readonly circle: ReturnType<typeof sitePageCircle>;
   readonly buildMaxStepMs?: number;
+  readonly buildMaxCommitMs?: number;
+  readonly buildWritten?: number;
+  readonly buildComplete?: boolean;
   readonly readMs: number;
   readonly writeMs: number;
   readonly rssMb: number;
@@ -102,31 +113,77 @@ async function ask(deps: SitePageCheckDeps, link: QueuedLink): Promise<Answer | 
   }
 }
 
+interface Asked {
+  readonly answers: readonly Answer[];
+  readonly settled: Settled;
+  readonly writeMs: number;
+}
+
+/** Записывает пачку ответов и «видели»; о снятии здесь не решают. */
+function recordBatch(deps: SitePageCheckDeps, batch: readonly Answer[]) {
+  const now = deps.now ?? Date.now;
+  const recorded = recordAnswers(deps.database, batch, now());
+  const missing = new Set(recorded.openMissing);
+  // Без записи «видели» не ставится: индекс не освежается, вакансия ждёт возврата.
+  const opened = batch
+    .filter(({ verdict, link }) => verdict === 'open' && !missing.has(link.id))
+    .map(({ link }) => link.id);
+  if (opened.length > 0) deps.markSeen(opened, now());
+  return recorded;
+}
+
 async function askAll(
   deps: SitePageCheckDeps,
   queues: readonly QueuedLink[][],
   deadline: number,
-): Promise<Answer[]> {
+): Promise<Asked> {
   const now = deps.now ?? Date.now;
-  const perHost = await mapWithConcurrency(queues, HOSTS_AT_ONCE, async (queue) => {
-    const answers: Answer[] = [];
+  let answers: readonly Answer[] = [];
+  let pending: readonly Answer[] = [];
+  let candidates: readonly Candidate[] = [];
+  let openMissing: readonly string[] = [];
+  let writeMs = 0;
+  const flush = (): void => {
+    const from = performance.now();
+    const recorded = recordBatch(deps, pending);
+    pending = [];
+    candidates = [...candidates, ...recorded.candidates];
+    openMissing = [...openMissing, ...recorded.openMissing];
+    writeMs += performance.now() - from;
+  };
+  await mapWithConcurrency(queues, HOSTS_AT_ONCE, async (queue) => {
     for (const link of queue) {
       if (deps.stopped?.() || now() >= deadline) break;
       const answer = await ask(deps, link);
       if (!answer) break;
-      answers.push(answer);
+      answers = [...answers, answer];
+      pending = [...pending, answer];
+      if (pending.length >= SETTLE_EVERY) flush();
     }
-    return answers;
   });
-  return perHost.flat();
+  flush();
+  const from = performance.now();
+  const settled = await settleCandidates(deps, candidates, now());
+  writeMs += performance.now() - from;
+  return { answers, settled: { ...settled, openMissing }, writeMs };
 }
 
-/** Очередь собирается раз в сутки и после перезапуска. */
-async function refreshQueue(deps: SitePageCheckDeps, nowMs: number): Promise<number | undefined> {
-  if (nowMs - deps.queue.builtMs < DAY_MS) return undefined;
-  const built = await buildSitePageQueue(deps.database, nowMs, deps.stopped);
-  if (built.complete) deps.queue.builtMs = nowMs;
-  return built.maxStepMs;
+/** Очередь собирается раз в сутки, порциями по тактам; место и время сборки лежат в базе. */
+async function refreshQueue(deps: SitePageCheckDeps, nowMs: number) {
+  if (sitePageQueueIsFresh(deps.database, nowMs)) return {};
+  const now = deps.now ?? Date.now;
+  const until = now() + BUILD_BUDGET_MS;
+  const built = await buildSitePageQueue(
+    deps.database,
+    nowMs,
+    () => Boolean(deps.stopped?.()) || now() >= until,
+  );
+  return {
+    buildMaxStepMs: built.maxStepMs,
+    buildMaxCommitMs: built.maxCommitMs,
+    buildWritten: built.written,
+    buildComplete: built.complete,
+  };
 }
 
 function count(answers: readonly Answer[], settled: Settled) {
@@ -154,28 +211,22 @@ export async function runSitePageCheck(
   const now = deps.now ?? Date.now;
   const nowMs = now();
   prepareSitePageQueue(deps.database);
-  const buildMaxStepMs = await refreshQueue(deps, nowMs);
+  const build = await refreshQueue(deps, nowMs);
   const readFrom = performance.now();
   const due = await takeDueLinks(deps.database, nowMs, limit, deps.pace?.pausedHosts() ?? []);
   const readMs = performance.now() - readFrom;
   const refusedBefore = deps.pace?.refusals ?? 0;
-  const answers = await askAll(deps, byHost(due), nowMs + TICK_BUDGET_MS);
-  const settled = await settleAnswers(deps, answers, now());
-  const writeFrom = performance.now();
-  const missing = new Set(settled.openMissing);
-  // Без записи «видели» не ставится: индекс не освежается, вакансия ждёт возврата.
-  const opened = answers
-    .filter(({ verdict, link }) => verdict === 'open' && !missing.has(link.id))
-    .map(({ link }) => link.id);
-  if (opened.length > 0) deps.markSeen(opened, now());
+  // Срок на вопросы — после сборки; в такте со сборкой он короче на её долю.
+  const budget = 'buildWritten' in build ? TICK_BUDGET_MS - BUILD_BUDGET_MS : TICK_BUDGET_MS;
+  const { answers, settled, writeMs } = await askAll(deps, byHost(due), now() + budget);
   return {
     ...count(answers, settled),
     refusals: (deps.pace?.refusals ?? 0) - refusedBefore,
     pausedHosts: deps.pace?.pausedHosts().length ?? 0,
     circle: sitePageCircle(deps.database),
-    ...(buildMaxStepMs === undefined ? {} : { buildMaxStepMs }),
+    ...build,
     readMs: Math.round(readMs),
-    writeMs: Math.round(performance.now() - writeFrom),
+    writeMs: Math.round(writeMs),
     rssMb: Math.round(process.memoryUsage().rss / 1_048_576),
   };
 }

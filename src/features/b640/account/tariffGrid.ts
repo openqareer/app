@@ -148,7 +148,7 @@ export const TARIFF_GRID: readonly TariffGridTier[] = [
 export const TARIFF_TITLE = t('Сколько откликов на подходящие роли OpenQareer берёт на себя');
 
 export const TARIFF_NOTE =
-  t('Диалог — один разговор с консультантом. Он идёт, пока вы не начнёте новый, не смените раздел или не замолчите на полчаса.');
+  t('Диалогом считается один разговор с консультантом. Он идёт, пока вы не начнёте новый, не смените раздел или не замолчите на полчаса.');
 
 function day(iso: string | null): string | null {
   if (!iso) return null;

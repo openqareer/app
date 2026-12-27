@@ -3,8 +3,8 @@ import type { CampaignMetaView } from '../../coach/matchedVacancyApi';
 import { Button, Dialog, Icon, Link } from '../kit';
 import { buildNodePath } from '../routes';
 import { BlockError, BlockSkeleton } from '../today/parts';
-import { useLoad } from '../today/useLoad';
-import { loadFreshCampaign } from './careerApi';
+import { useLoad, type Load } from '../today/useLoad';
+import { loadFreshCampaign, type RolesData } from './careerApi';
 import { RolePickStatus } from './RolePickStatus';
 import type { RoleRow } from './rolesModel';
 import { roleKey, searchButtonLabel, useRolePick, type RolePick } from './useRolePick';
@@ -51,21 +51,43 @@ function RoleOptions({
   );
 }
 
+function RolePickWait({ onClose, onRetry }: { onClose: () => void; onRetry?: () => void }) {
+  return (
+    <Dialog open onClose={onClose} title={t('Роли поиска')} className="rs-dlg">
+      {onRetry ? (
+        <BlockError text={t('Не удалось загрузить роли.')} onRetry={onRetry} />
+      ) : (
+        <BlockSkeleton label={t('Подбираем роли')} rows={3} />
+      )}
+    </Dialog>
+  );
+}
+
+/**
+ * «Сменить роли», пока роли считаются (B940): окно открывается сразу. Кампанию читаем после
+ * ролей — подбор сам дописывает в неё роли.
+ */
+export function RolePickLoad({
+  roles,
+  onClose,
+}: {
+  readonly roles: Load<RolesData>;
+  readonly onClose: () => void;
+}) {
+  if (roles.state === 'ready') return <RolePickFresh rows={roles.data.rows} onClose={onClose} />;
+  return (
+    <RolePickWait onClose={onClose} onRetry={roles.state === 'error' ? roles.retry : undefined} />
+  );
+}
+
 /** Выбор ролей по свежей кампании: показанная раньше могла устареть (B792). */
-export function RolePickLoad({ rows, onClose }: Pick<RolePickDialogProps, 'rows' | 'onClose'>) {
+function RolePickFresh({ rows, onClose }: Pick<RolePickDialogProps, 'rows' | 'onClose'>) {
   const campaign = useLoad(loadFreshCampaign);
   if (campaign.state === 'ready') {
     return <RolePickDialog open onClose={onClose} rows={rows} campaign={campaign.data} />;
   }
-  return (
-    <Dialog open onClose={onClose} title={t('Роли поиска')} className="rs-dlg">
-      {campaign.state === 'loading' ? (
-        <BlockSkeleton label={t('Подбираем роли')} rows={3} />
-      ) : (
-        <BlockError text={t('Не удалось загрузить роли.')} onRetry={campaign.retry} />
-      )}
-    </Dialog>
-  );
+  const retry = campaign.state === 'error' ? campaign.retry : undefined;
+  return <RolePickWait onClose={onClose} onRetry={retry} />;
 }
 
 /** S9c «Роли поиска»: отметить роли, сохранить и перейти к вакансиям. */

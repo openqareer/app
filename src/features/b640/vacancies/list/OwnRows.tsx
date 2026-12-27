@@ -244,13 +244,9 @@ function OwnFit({ item }: { item: OwnVacancy }) {
     return (
       <span className="vw-fit is-none">
         <b>{item.comparing ? t('считаем…') : t('мало требований')}</b>
-        <small>
-          {item.comparing
-            ? t('появится через минуту')
-            : coverage
-              ? t('всего {total} треб.', { total: coverage.total })
-              : ''}
-        </small>
+        {!item.comparing && coverage ? (
+          <small>{t('всего {total} треб.', { total: coverage.total })}</small>
+        ) : null}
       </span>
     );
   }

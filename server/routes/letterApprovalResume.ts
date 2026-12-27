@@ -156,7 +156,7 @@ function withoutOwnCity<T extends { readonly document: ResumeDocument }>(fitted:
 }
 
 /** Факты показывают, как кандидат сам пишет названия латиницей. */
-export const nameSources = (master: CandidateResumeMaster, memory: readonly { readonly statement: string; readonly sensitive?: boolean }[] = []): string[] =>
+export const nameSources = (master: Pick<CandidateResumeMaster, 'document'>, memory: readonly { readonly statement: string; readonly sensitive?: boolean }[] = []): string[] =>
   [master.document.about ?? '', ...memory.flatMap((fact) => (fact.sensitive === true ? [] : [fact.statement]))];
 
 /**

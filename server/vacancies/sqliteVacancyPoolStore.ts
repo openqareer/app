@@ -172,6 +172,8 @@ import {
   prepareTextNeedReinstate,
   prepareTextNeedSync,
   TEXT_NEED_TABLE,
+  hasTextNeed,
+  readSourcesNeedingText,
 } from './textNeedQueue';
 import { noteWriteBusy } from './syncStages';
 import {
@@ -278,7 +280,6 @@ interface ActiveSliceRow {
   readonly active: number;
 }
 export const TEXT_BACKFILL_MIN_ROOM_MB = 7 * 1024;
-const TEXT_NEED_SOURCES_TTL_MS = 60_000;
 const TEXT_SCANS_TURN_MS = 25;
 /** Открытый каталог; при `OPENQAREER_HIDE_NO_TEXT=on` без скрытых «без текста» (B891). Читается при каждом запросе. */
 const publicCatalogEntry = (): string => publicCatalogEntrySql();
@@ -1958,11 +1959,8 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     readAt: string,
   ): readonly { id: string; url: string | null }[] {
     if (!confirmsAbsence(sourceId)) return rows;
-    let unasked = rows;
-    this.inTransaction(() => {
-      unasked = queueAbsent(this.database, sourceId, rows, readAt);
-    });
-    return unasked;
+    this.inTransaction(() => queueAbsent(this.database, sourceId, rows, readAt));
+    return [];
   }
 
   /**
@@ -3037,28 +3035,13 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     this.inTransaction(() => markTextAbsent(this.database, vacancies, Date.now()));
   }
 
-  private textNeedSources: { readonly at: number; readonly ids: ReadonlySet<string> } | undefined;
+  /** B886: площадки с записями в очереди на текст; B901: читаются в своём потоке. */
+  sourcesNeedingText(): Promise<ReadonlySet<string>> {
+    return readSourcesNeedingText(this.database);
+  }
 
-  /**
-   * B886: площадки с записями в очереди на текст. Список держится минуту: такту хватает, а новая
-   * площадка ждёт не дольше неё. Читается прыжками по индексу, а не проходом по всей очереди.
-   */
-  sourcesNeedingText(now: number = Date.now()): ReadonlySet<string> {
-    if (this.textNeedSources && now - this.textNeedSources.at < TEXT_NEED_SOURCES_TTL_MS)
-      return this.textNeedSources.ids;
-    const rows = this.database
-      .prepare(
-        `WITH RECURSIVE s(id) AS (
-           SELECT min(source_id) FROM vacancy_text_need
-           UNION ALL
-           SELECT (SELECT min(source_id) FROM vacancy_text_need WHERE source_id > s.id)
-             FROM s WHERE s.id IS NOT NULL)
-         SELECT id FROM s WHERE id IS NOT NULL`,
-      )
-      .all() as unknown as Array<{ id: string }>;
-    const ids = new Set(rows.map((row) => row.id));
-    this.textNeedSources = { at: now, ids };
-    return ids;
+  hasTextNeed(sourceId: string): boolean {
+    return hasTextNeed(this.database, sourceId);
   }
 
   /**

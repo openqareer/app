@@ -70,7 +70,7 @@ function EmptyList({ list, onDropCondition }: { list: VacancyList; onDropConditi
   if (list.blockers.length === 0 && wide) {
     return (
       <div className="vw-card vw-state" role="status">
-        <b>{t('Подходящих вакансий пока нет')}</b>
+        <b>{t('Подходящих вакансий нет')}</b>
         <p>{t('Напишем, когда появятся новые.')}</p>
       </div>
     );
@@ -78,7 +78,7 @@ function EmptyList({ list, onDropCondition }: { list: VacancyList; onDropConditi
   if (list.blockers.length === 0) {
     return (
       <p className="st-var-line" role="status">
-        <span>{t('Подходящих вакансий пока нет')}</span>
+        <span>{t('Подходящих вакансий нет')}</span>
       </p>
     );
   }

@@ -708,3 +708,55 @@ describe('hh.ru PDF read by the pdf.js fallback', () => {
     expect(parsed.skills).toEqual(['PHP', 'Управление командой']);
   });
 });
+
+// Проход на проде 25.12: PDF разрывает строку, и «SAP MM» давал ещё «SAP» и «MM».
+describe('parseResumeContent: a line the PDF wrapped is not the end of a phrase', () => {
+  const resume = (about: string, skills: string) =>
+    parseResumeContent(
+      `Анна Тестова\nРуководитель отдела закупок\n\nО себе\n${about}\n\nНавыки\n${skills}\n\nЯзыки\nРусский: родной.`,
+    );
+  const LONG =
+    '13 лет в закупках для производства и розницы. Веду категории упаковки и сырья, договариваюсь с';
+
+  it('keeps a skill cut by the line end whole', () => {
+    const skills =
+      'Закупки, Работа с поставщиками, Тендеры, Переговоры, Категорийный менеджмент, 1С:ERP, SAP\nMM, Excel, Импорт';
+    expect(resume(LONG, skills).skills).toEqual([
+      'Закупки',
+      'Работа с поставщиками',
+      'Тендеры',
+      'Переговоры',
+      'Категорийный менеджмент',
+      '1С:ERP',
+      'SAP MM',
+      'Excel',
+      'Импорт',
+    ]);
+  });
+
+  it('does not glue skills written one per line or in short rows', () => {
+    expect(resume(LONG, 'Закупки\nExcel\nSAP').skills).toEqual(['Закупки', 'Excel', 'SAP']);
+    expect(resume(LONG, 'Java, Spring, SQL\nReact, CSS, HTML').skills).toEqual([
+      'Java',
+      'Spring',
+      'SQL',
+      'React',
+      'CSS',
+      'HTML',
+    ]);
+  });
+
+  it('does not glue a row that ended before the page edge', () => {
+    const skills =
+      'Java, Spring Boot, Hibernate, PostgreSQL, Redis, Kafka, gRPC, Docker\nReact, TypeScript, Redux Toolkit, Webpack, Playwright, Storybook, Figma, Accessibility, GraphQL';
+    expect(resume(LONG, skills).skills).toContain('Docker');
+    expect(resume(LONG, skills).skills).toContain('React');
+  });
+
+  it('joins a sentence of «О себе» and keeps real paragraphs', () => {
+    const about = `${LONG}\nпоставщиками из России, Китая и Германии.\nИщу команду для долгой работы.`;
+    expect(resume(about, 'Excel').about).toBe(
+      `${LONG} поставщиками из России, Китая и Германии.\nИщу команду для долгой работы.`,
+    );
+  });
+});
