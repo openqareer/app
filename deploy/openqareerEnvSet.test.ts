@@ -395,3 +395,18 @@ describe('openqareer-env-set: пережатие и перепроверка (B8
     expect(() => run('OPENQAREER_CARD_MERGE=yes\n', file)).toThrow(/unexpected shape/u);
   });
 });
+
+describe('openqareer-env-set: старые вакансии с неполных досок (B886)', () => {
+  it('принимает площадки через запятую, off и порцию числом', () => {
+    for (const value of ['off', 'helixjobs', 'helixjobs,inhire,careerplug']) {
+      expect(run(`OPENQAREER_ATS_OPEN_AGE=${value}\n`, envFile())).toContain(
+        'OPENQAREER_ATS_OPEN_AGE set',
+      );
+    }
+    expect(run('OPENQAREER_ATS_OPEN_AGE_PORTION=25000\n', envFile())).toContain('set');
+  });
+
+  it.each(['', 'Helixjobs', 'a b', 'inhire,', '*'])('не принимает список %j', (value) => {
+    expect(() => run(`OPENQAREER_ATS_OPEN_AGE=${value}\n`, envFile())).toThrow(/unexpected shape/u);
+  });
+});
