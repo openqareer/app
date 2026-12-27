@@ -1324,8 +1324,8 @@
 "{count, plural, one {вакансия} few {вакансии} many {вакансий} other {вакансии}}":[["count","plural",{"one":["job"],"other":["jobs"]}]],\
 "Гибрид":["Hybrid"],\
 "Место не указано":["Location not listed"],\
+"На месте":["On-site"],\
 "Не указан":["Not specified"],\
-"Офис":["On-site"],\
 "Работодатель не указан":["Employer not listed"],\
 "Удалённо":["Remote"],\
 "Удалённо · {place}":["Remote · ",["place"]],\
@@ -1953,7 +1953,7 @@
 "Страница вакансий":["Careers page"],\
 "ТрудВсем":["TrudVsem"],\
 "гибрид":["hybrid"],\
-"офис":["on-site"],\
+"на месте":["on-site"],\
 "удалённо":["remote"],\
 "Подпись обновления не прошла проверку. Установка отменена.":["The update’s signature couldn’t be verified. Installation was canceled."],\
 "Загрузка прервалась. Работа продолжается на текущей версии, ничего не потеряно.":["The download was interrupted. You can keep working on the current version, and nothing is lost."],\
@@ -2946,9 +2946,7 @@
 "Роли, где ваш опыт подходит лучше всего. Отметьте подходящие и смотрите вакансии по ним.":["These roles fit your experience best. Select the ones you like and see jobs for them."],\
 "Чего может не хватать":["What may be missing"],\
 "Ближе всего к вашему опыту":["Closest to your experience"],\
-"Больше вакансий":["More jobs"],\
 "Вилка и число вакансий — по вакансиям за 30 дней; вилка — по вакансиям с указанной зарплатой.":["The range and the number of jobs cover the last 30 days. The range uses jobs with a listed salary."],\
-"Выше зарплата":["Higher pay"],\
 "Искать в этой роли":["Search for this role"],\
 "Как посчитано":["How it’s calculated"],\
 "Роль по опыту":["Role from your experience"],\
@@ -3194,9 +3192,12 @@
 "Не удалось собрать факты из ответов":["Couldn’t collect facts from your answers"],\
 "Перейти к кейсам":["Go to the cases"],\
 "Факты из ответов":["Facts from your answers"],\
+"Больше вакансий":["More jobs"],\
+"Выше зарплата":["Higher pay"],\
 "{salary} на руки":[["salary"]," after tax"],\
 "Введите сумму цифрами":["Enter the amount in digits"],\
 "Введите сумму цифрами, например 250 000":["Enter the amount in digits, such as 250,000"],\
+"офис":["on-site"],\
 "Слишком большая сумма":["The amount is too large"],\
 "Слишком большая сумма. Проверьте число нулей":["The amount is too large. Check the number of zeros"],\
 "Сохранено · подборка обновится":["Saved · your job matches will update"],\
@@ -4691,6 +4692,7 @@
 "Добавить навык":["Add a skill"],\
 "Добавить систему или инструмент":["Add a system or tool"],\
 "Ещё работаю здесь":["I still work here"],\
+"Офис":["On-site"],\
 "Период работы":["Dates employed"],\
 "Системы и инструменты":["Systems and tools"],\
 "Убрать: {skill}":["Remove: ",["skill"]],\

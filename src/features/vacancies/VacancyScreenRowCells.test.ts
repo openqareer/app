@@ -77,7 +77,7 @@ describe('geo label and format status (B446-g4)', () => {
         },
       },
     );
-    expect(vacancyRowStatus(blocked)).toEqual({ tone: 'warn', label: 'Офис, не подходит' });
+    expect(vacancyRowStatus(blocked)).toEqual({ tone: 'warn', label: 'На месте, не подходит' });
   });
 });
 

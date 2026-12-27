@@ -26,6 +26,6 @@ export function detectVacancyWorkFormat(input: {
 
 export function workFormatLabel(format: VacancyWorkFormat): string | undefined {
   if (format === 'hybrid') return t('гибрид');
-  if (format === 'office') return t('офис');
+  if (format === 'office') return t('на месте');
   return format === 'remote' ? t('удалённо') : undefined;
 }

@@ -102,7 +102,7 @@ function formatsColumn(facts: SectionFacts): string {
   const rows: [string, number][] = [
     [t('Удалённо'), formats.remote],
     [t('Гибрид'), formats.hybrid],
-    [t('Офис'), formats.office],
+    [t('На месте'), formats.office],
   ];
   const items = rows
     .map(([label, count]) => {

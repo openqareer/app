@@ -5308,12 +5308,12 @@ msgid "Место не указано"
 msgstr "Lugar no indicado"
 
 #. js-lingui-explicit-id
-msgid "Не указан"
-msgstr "Sin indicar"
+msgid "На месте"
+msgstr "Presencial"
 
 #. js-lingui-explicit-id
-msgid "Офис"
-msgstr "Presencial"
+msgid "Не указан"
+msgstr "Sin indicar"
 
 #. js-lingui-explicit-id
 msgid "Работодатель не указан"
@@ -7824,7 +7824,7 @@ msgid "гибрид"
 msgstr "híbrido"
 
 #. js-lingui-explicit-id
-msgid "офис"
+msgid "на месте"
 msgstr "presencial"
 
 #. js-lingui-explicit-id
@@ -11796,16 +11796,8 @@ msgid "Ближе всего к вашему опыту"
 msgstr "Lo más cercano a tu experiencia"
 
 #. js-lingui-explicit-id
-msgid "Больше вакансий"
-msgstr "Más ofertas"
-
-#. js-lingui-explicit-id
 msgid "Вилка и число вакансий — по вакансиям за 30 дней; вилка — по вакансиям с указанной зарплатой."
 msgstr "El rango y el número de ofertas cubren los últimos 30 días. El rango usa ofertas con salario indicado."
-
-#. js-lingui-explicit-id
-msgid "Выше зарплата"
-msgstr "Mayor salario"
 
 #. js-lingui-explicit-id
 msgid "Искать в этой роли"
@@ -12788,6 +12780,14 @@ msgid "Факты из ответов"
 msgstr "Datos de tus respuestas"
 
 #. js-lingui-explicit-id
+msgid "Больше вакансий"
+msgstr "Más ofertas"
+
+#. js-lingui-explicit-id
+msgid "Выше зарплата"
+msgstr "Mayor salario"
+
+#. js-lingui-explicit-id
 msgid "{salary} на руки"
 msgstr "{salary} netos"
 
@@ -12798,6 +12798,10 @@ msgstr "Escribe el importe con cifras"
 #. js-lingui-explicit-id
 msgid "Введите сумму цифрами, например 250 000"
 msgstr "Escribe el importe con cifras, por ejemplo 250 000"
+
+#. js-lingui-explicit-id
+msgid "офис"
+msgstr "presencial"
 
 #. js-lingui-explicit-id
 msgid "Слишком большая сумма"
@@ -18774,6 +18778,10 @@ msgstr "Añadir un sistema o herramienta"
 #. js-lingui-explicit-id
 msgid "Ещё работаю здесь"
 msgstr "Sigo trabajando aquí"
+
+#. js-lingui-explicit-id
+msgid "Офис"
+msgstr "Presencial"
 
 #. js-lingui-explicit-id
 msgid "Период работы"

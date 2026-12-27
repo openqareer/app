@@ -35,7 +35,7 @@ describe('detectVacancyWorkFormat (B446-g4)', () => {
   });
   it('labels known formats and stays silent on unknown', () => {
     expect(workFormatLabel('hybrid')).toBe('гибрид');
-    expect(workFormatLabel('office')).toBe('офис');
+    expect(workFormatLabel('office')).toBe('на месте');
     expect(workFormatLabel('remote')).toBe('удалённо');
     expect(workFormatLabel('unknown')).toBeUndefined();
   });

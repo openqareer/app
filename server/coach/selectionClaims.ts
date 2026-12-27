@@ -41,7 +41,8 @@ const NUMBER_WORDS: readonly string[] = [
 ];
 const NUMBER = `(?<![\\p{L}\\d])(\\d{1,2}|${NUMBER_WORDS.join('|')})(?![\\p{L}\\d])(?!\\s*%)`;
 /** Счёт с ещё одним условием («6 в Москве с гибридом») со сводкой по городу не сравнить. */
-const EXTRA_CONDITION = /гибрид|офис|удал|remote|%|процент|выше|зарплат|от\s+\d/iu;
+const EXTRA_CONDITION =
+  /гибрид|офис|(?<!\p{L})на месте(?!\p{L})|удал|remote|%|процент|выше|зарплат|от\s+\d/iu;
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
 

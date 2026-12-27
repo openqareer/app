@@ -1324,8 +1324,8 @@
 "{count, plural, one {вакансия} few {вакансии} many {вакансий} other {вакансии}}":[["count","plural",{"one":["vaga"],"other":["vagas"]}]],\
 "Гибрид":["Híbrido"],\
 "Место не указано":["Local não informado"],\
+"На месте":["Presencial"],\
 "Не указан":["Não informado"],\
-"Офис":["Presencial"],\
 "Работодатель не указан":["Empresa não informada"],\
 "Удалённо":["Remoto"],\
 "Удалённо · {place}":["Remoto · ",["place"]],\
@@ -1953,7 +1953,7 @@
 "Страница вакансий":["Página de carreiras"],\
 "ТрудВсем":["TrudVsem"],\
 "гибрид":["híbrido"],\
-"офис":["presencial"],\
+"на месте":["presencial"],\
 "удалённо":["remoto"],\
 "Подпись обновления не прошла проверку. Установка отменена.":["Não foi possível verificar a assinatura da atualização. A instalação foi cancelada."],\
 "Загрузка прервалась. Работа продолжается на текущей версии, ничего не потеряно.":["O download foi interrompido. Você pode continuar usando a versão atual, e nada foi perdido."],\
@@ -2946,9 +2946,7 @@
 "Роли, где ваш опыт подходит лучше всего. Отметьте подходящие и смотрите вакансии по ним.":["Estes cargos combinam melhor com sua experiência. Selecione os que você gostar e veja as vagas deles."],\
 "Чего может не хватать":["O que pode estar faltando"],\
 "Ближе всего к вашему опыту":["Mais próximo da sua experiência"],\
-"Больше вакансий":["Mais vagas"],\
 "Вилка и число вакансий — по вакансиям за 30 дней; вилка — по вакансиям с указанной зарплатой.":["A faixa e o número de vagas cobrem os últimos 30 dias. A faixa usa vagas com salário informado."],\
-"Выше зарплата":["Salário maior"],\
 "Искать в этой роли":["Buscar este cargo"],\
 "Как посчитано":["Como é calculado"],\
 "Роль по опыту":["Cargo pela sua experiência"],\
@@ -3194,9 +3192,12 @@
 "Не удалось собрать факты из ответов":["Não foi possível reunir fatos das suas respostas"],\
 "Перейти к кейсам":["Ir para os casos"],\
 "Факты из ответов":["Fatos das suas respostas"],\
+"Больше вакансий":["Mais vagas"],\
+"Выше зарплата":["Salário maior"],\
 "{salary} на руки":[["salary"]," líquido"],\
 "Введите сумму цифрами":["Digite o valor em algarismos"],\
 "Введите сумму цифрами, например 250 000":["Digite o valor em algarismos, por exemplo 250.000"],\
+"офис":["presencial"],\
 "Слишком большая сумма":["O valor é grande demais"],\
 "Слишком большая сумма. Проверьте число нулей":["O valor é grande demais. Confira o número de zeros"],\
 "Сохранено · подборка обновится":["Salvo · suas vagas recomendadas serão atualizadas"],\
@@ -4691,6 +4692,7 @@
 "Добавить навык":["Adicionar uma habilidade"],\
 "Добавить систему или инструмент":["Adicionar um sistema ou ferramenta"],\
 "Ещё работаю здесь":["Ainda trabalho aqui"],\
+"Офис":["Presencial"],\
 "Период работы":["Período de trabalho"],\
 "Системы и инструменты":["Sistemas e ferramentas"],\
 "Убрать: {skill}":["Remover: ",["skill"]],\

@@ -1324,8 +1324,8 @@
 "{count, plural, one {вакансия} few {вакансии} many {вакансий} other {вакансии}}":[["count","plural",{"one":["offre"],"other":["offres"]}]],\
 "Гибрид":["Hybride"],\
 "Место не указано":["Lieu non communiqué"],\
+"На месте":["Sur site"],\
 "Не указан":["Non précisé"],\
-"Офис":["Sur site"],\
 "Работодатель не указан":["Employeur non communiqué"],\
 "Удалённо":["À distance"],\
 "Удалённо · {place}":["À distance · ",["place"]],\
@@ -1953,7 +1953,7 @@
 "Страница вакансий":["Page carrières"],\
 "ТрудВсем":["TrudVsem"],\
 "гибрид":["hybride"],\
-"офис":["sur site"],\
+"на месте":["sur site"],\
 "удалённо":["à distance"],\
 "Подпись обновления не прошла проверку. Установка отменена.":["La signature de la mise à jour n’a pas pu être vérifiée. L’installation a été annulée."],\
 "Загрузка прервалась. Работа продолжается на текущей версии, ничего не потеряно.":["Le téléchargement a été interrompu. Vous pouvez continuer sur la version actuelle, rien n’est perdu."],\
@@ -2946,9 +2946,7 @@
 "Роли, где ваш опыт подходит лучше всего. Отметьте подходящие и смотрите вакансии по ним.":["Ces postes correspondent le mieux à votre expérience. Sélectionnez ceux qui vous plaisent et consultez les offres correspondantes."],\
 "Чего может не хватать":["Ce qui manque peut-être"],\
 "Ближе всего к вашему опыту":["Au plus proche de votre expérience"],\
-"Больше вакансий":["Plus d’offres"],\
 "Вилка и число вакансий — по вакансиям за 30 дней; вилка — по вакансиям с указанной зарплатой.":["La fourchette et le nombre d’offres couvrent les 30 derniers jours. La fourchette s’appuie sur les offres avec salaire indiqué."],\
-"Выше зарплата":["Meilleur salaire"],\
 "Искать в этой роли":["Rechercher ce poste"],\
 "Как посчитано":["Comment c’est calculé"],\
 "Роль по опыту":["Poste issu de votre expérience"],\
@@ -3194,9 +3192,12 @@
 "Не удалось собрать факты из ответов":["Impossible de recueillir les faits de vos réponses"],\
 "Перейти к кейсам":["Aller aux cas"],\
 "Факты из ответов":["Faits tirés de vos réponses"],\
+"Больше вакансий":["Plus d’offres"],\
+"Выше зарплата":["Meilleur salaire"],\
 "{salary} на руки":[["salary"]," après impôts"],\
 "Введите сумму цифрами":["Saisissez le montant en chiffres"],\
 "Введите сумму цифрами, например 250 000":["Saisissez le montant en chiffres, par exemple 250 000"],\
+"офис":["sur site"],\
 "Слишком большая сумма":["Le montant est trop élevé"],\
 "Слишком большая сумма. Проверьте число нулей":["Le montant est trop élevé. Vérifiez le nombre de zéros"],\
 "Сохранено · подборка обновится":["Enregistré · vos offres recommandées seront mises à jour"],\
@@ -4691,6 +4692,7 @@
 "Добавить навык":["Ajouter une compétence"],\
 "Добавить систему или инструмент":["Ajouter un système ou un outil"],\
 "Ещё работаю здесь":["J’y travaille toujours"],\
+"Офис":["Sur site"],\
 "Период работы":["Dates d’emploi"],\
 "Системы и инструменты":["Systèmes et outils"],\
 "Убрать: {skill}":["Retirer : ",["skill"]],\
