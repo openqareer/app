@@ -143,6 +143,7 @@ import {
   companyLanePerHost,
   COMPANY_LANE_SOURCE_TIMEOUT_MS,
   COMPANY_LANE_START_BUDGET_MS,
+  asksHostToRest,
   HOST_RATE_LIMIT_PAUSE_MS,
   laneOrderMs,
   sortByLaneOrder,
@@ -3725,9 +3726,9 @@ export class MultiSourceVacancyEngine {
 
   private pauseRateLimitedHosts(outcomes: readonly SourceSyncOutcome[]): void {
     for (const outcome of outcomes) {
-      if (outcome.status !== 'error' || !/\b429\b/.test(outcome.message ?? '')) continue;
+      if (outcome.status !== 'error') continue;
       const source = this.sources.get(outcome.sourceId);
-      if (source)
+      if (source && asksHostToRest(sourceHost(source), outcome.message ?? ''))
         this.hostPausedUntil.set(sourceHost(source), Date.now() + HOST_RATE_LIMIT_PAUSE_MS);
     }
   }

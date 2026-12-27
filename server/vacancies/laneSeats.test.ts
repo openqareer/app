@@ -27,7 +27,7 @@ const hostOf = (source: VacancySourceConfig): string => new URL(source.targetUrl
 
 describe('B886 · места на площадку', () => {
   it.each([
-    ['www.paycomonline.net', 3],
+    ['www.paycomonline.net', 8],
     ['taleez.com', 8],
     ['recruiting.paylocity.com', 12],
     ['workforcenow.adp.com', 12],

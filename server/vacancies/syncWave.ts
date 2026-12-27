@@ -54,14 +54,20 @@ const ATS_API_HOST =
   /(?:^|\.)(?:greenhouse\.io|lever\.co|ashbyhq\.com|workable\.com|smartrecruiters\.com|recruitee\.com|personio\.(?:de|com)|pinpointhq\.com|breezy\.hr|bamboohr\.com|teamtailor\.com|myworkdayjobs\.com)$/;
 
 /**
- * B903: ATS, где все доски — один хост (paylocity, join, paycor, adp, hireology, ukg, zoho).
+ * B903: ATS, где все доски — один хост (paylocity, join, paycor, paycom, adp, hireology, ukg, zoho).
  * 3 опроса на такт давали paylocity 860 в сутки на 12 тыс. досок; поднимаем осторожно, до 8,
  * и при ответе 429 хост отдыхает (HOST_RATE_LIMIT_PAUSE_MS).
  */
 export const ATS_SINGLE_HOST_PER_HOST = 8;
 export const HOST_RATE_LIMIT_PAUSE_MS = 15 * 60_000;
 const ATS_SINGLE_HOST =
-  /(?:^|\.)(?:paylocity\.com|join\.com|recruitingbypaycor\.com|adp\.com|hireology\.com|ultipro\.com|ukg\.com|ukg\.net|zohorecruit\.[a-z.]+|recruit\.zoho\.[a-z.]+)$/;
+  /(?:^|\.)(?:paylocity\.com|join\.com|recruitingbypaycor\.com|adp\.com|hireology\.com|ultipro\.com|ukg\.com|ukg\.net|zohorecruit\.[a-z.]+|recruit\.zoho\.[a-z.]+|paycomonline\.net)$/;
+
+/** Отказ, после которого хост отдыхает: 429, а у Paycom и 403 (он же — отказ по месту запроса). */
+export function asksHostToRest(host: string, message: string): boolean {
+  if (/\b429\b/.test(message)) return true;
+  return host === 'www.paycomonline.net' && /\b403\b/.test(message);
+}
 
 export function companyLanePerHost(host: string): number {
   if (ATS_API_HOST.test(host)) return ATS_SERVICE_PER_HOST;

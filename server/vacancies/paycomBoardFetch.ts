@@ -18,6 +18,7 @@
  */
 import { publicFetch } from '../connectors/publicFetch';
 import { PAYCOM_PORTAL_BASE } from './atsListingReaders';
+import { isPaycomRefusal } from './platforms/paycomRefusal';
 import { withRequestTimeout } from './requestTimeout';
 
 const PAYCOM_TIMEOUT_MS = 30_000;
@@ -89,6 +90,8 @@ async function bootstrap(
     ),
   );
   if (page.includes(PAYCOM_NO_SUCH_BOARD)) throw new Error('vacancy_source_board_gone');
+  // Отказ по месту запроса приходит с кодом 200: это не пустая доска.
+  if (isPaycomRefusal(page)) throw unreachable(403);
   const jwt = SESSION_JWT.exec(page)?.[1] ?? '';
   const mantle = MANTLE_HOST.exec(page)?.[0] ?? '';
   if (!jwt || !mantle) throw new Error('vacancy_source_payload_unreadable');
