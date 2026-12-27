@@ -9,13 +9,13 @@ import { writeBriefly } from '../data/sqliteBriefLock';
 import { isSqliteBusy } from '../data/sqliteBusyRetry';
 import type { VacancyFitFailure, VacancyFitResult, VacancyFitView } from '../../shared/vacancyFit';
 import { SqliteVacancyRequirementsStore } from '../data/sqliteVacancyRequirementsStore';
-import { FIT_INPUT_TOO_LARGE, SqliteVacancyFitStore, type FitEnqueueOptions, type VacancyFitJob } from '../data/sqliteVacancyFitStore';
+import { FIT_INPUT_TOO_LARGE, SqliteVacancyFitStore, type FitEnqueueOptions, type VacancyFitJob, FIT_MAX_ATTEMPTS } from '../data/sqliteVacancyFitStore';
 import { SealedText } from '../data/sealedText';
 import { extractVacancyRequirements, extractVacancyRequirementsWithFallback, vacancyDescriptionHash, VacancyRequirementsPausedError, VACANCY_REQUIREMENTS_EXTRACTOR_VERSION, type VacancyRequirement } from './vacancyRequirements';
 import { labelVacancyRequirement } from './vacancyRequirementLabel';
 import { OWN_VACANCY_ID_PREFIX } from '../../shared/b640OwnVacancy';
 import { assessVacancyFit, isSkillRequirement, sourcedRequirements, type VacancyFitInput } from './vacancyFit';
-import { assessmentFailureLine, createVacancyFitAssessor } from './vacancyFitAssessor';
+import { assessmentFailureLine, BACKUP_MODEL, createVacancyFitAssessor } from './vacancyFitAssessor';
 import { BULK_BUDGET_EXCEEDED, BulkChannelUnavailable, BulkInputTooLarge, type BulkLlmClient } from '../providers/bulkLlmClient';
 import { measuredBulkClient, type BulkCompletion } from './measuredBulkClient';
 import {
@@ -249,7 +249,7 @@ export class VacancyMechanicsRuntime {
    * under the day's ceiling; a page or a card the candidate opened passes none.
    * B702: one short lock for the four writes; throws `SQLITE_BUSY`, the caller waits off the loop.
    */
-  enqueue(input: VacancyFitInput, options: FitEnqueueOptions & { readonly reviveSlot?: () => boolean; readonly retryUnanswered?: boolean } = {}) {
+  enqueue(input: VacancyFitInput, options: FitEnqueueOptions & { readonly reviveSlot?: () => boolean; readonly retryUnanswered?: boolean; readonly explicit?: boolean } = {}) {
     const requirementInput = { vacancyId: input.vacancyId, description: input.description };
     return writeBriefly(this.database, () => {
       // This method is reached only by an explicit authenticated POST, never by the worker retry loop.
@@ -456,7 +456,7 @@ export class VacancyMechanicsRuntime {
     const base = client
       ? createVacancyFitAssessor({
           complete: (request) => this.storedOrAsked(client, job, resolved, outcome, request),
-        }, runId)
+        }, runId, job.attempts >= FIT_MAX_ATTEMPTS ? BACKUP_MODEL : undefined)
       : undefined;
     const assessor = base
       ? {
@@ -557,7 +557,9 @@ export class VacancyMechanicsRuntime {
 
   private settleFailure(job: Parameters<SqliteVacancyFitStore['fail']>[0], reason: string, retry: boolean): void {
     const settled = this.fit.fail(job, { retry, reason });
-    if (retry && settled) { this.stats.retried += 1; this.stats.lastError = reason; } else this.recordFailure(settled, reason);
+    if (retry && settled) { this.stats.retried += 1; this.stats.lastError = reason; return; }
+    if (settled && job.attempts >= FIT_MAX_ATTEMPTS) this.stats.atLimit += 1;
+    this.recordFailure(settled, reason);
   }
 
   private recordFailure(settled: boolean, reason: string): void {

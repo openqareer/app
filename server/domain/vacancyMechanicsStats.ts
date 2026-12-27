@@ -14,6 +14,8 @@ export interface VacancyMechanicsStats {
   deferred: number;
   retried: number;
   failed: number;
+  /** B999: pairs that used their last model call in this batch. */
+  atLimit: number;
   lastError: string | null;
   llmCalls: number;
   llmFailed: number;
@@ -46,6 +48,7 @@ export function emptyVacancyMechanicsStats(): VacancyMechanicsStats {
     deferred: 0,
     retried: 0,
     failed: 0,
+    atLimit: 0,
     lastError: null,
     llmCalls: 0,
     llmFailed: 0,
@@ -112,6 +115,6 @@ export function formatVacancyMechanicsStats(
   return (
     `vacancy-mechanics batch ${Math.round(periodMs / 1000)}s: requirements=${stats.requirementsDone} ` +
     `fit_claimed=${stats.claimed} completed=${stats.completed} deferred=${stats.deferred} ` +
-    `retried=${stats.retried} failed=${stats.failed}${reason}${modelPart(stats)}${fitPart(stats)}`
+    `retried=${stats.retried} failed=${stats.failed}${stats.atLimit ? ` at_limit=${stats.atLimit}` : ''}${reason}${modelPart(stats)}${fitPart(stats)}`
   );
 }
