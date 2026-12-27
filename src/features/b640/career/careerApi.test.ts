@@ -59,7 +59,9 @@ beforeEach(() => {
 
 describe('loadRoles', () => {
   it('B811: статусы проверок закрыты тарифом (402) — роли всё равно читаются', async () => {
-    api.getCheckedRoles.mockRejectedValue(new CoachApiError('Доступно на Pro', 'feature_locked', false));
+    api.getCheckedRoles.mockRejectedValue(
+      new CoachApiError('Доступно на Pro', 'feature_locked', false),
+    );
     const data = await loadRoles(new AbortController().signal);
     expect(data.searchTitles).toEqual(['Аналитик']);
   });
@@ -75,6 +77,40 @@ describe('loadRoles', () => {
       await vi.advanceTimersByTimeAsync(5_000);
       expect((await read).searchTitles).toEqual(['Аналитик']);
       expect(api.getRoleHypotheses).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  // Прод 25.12: набор ролей сменился, подборка собиралась около минуты — трёх попыток мало.
+  it('B940: подбор считается дольше минуты — роли всё равно дожидаются', async () => {
+    vi.useFakeTimers();
+    try {
+      api.getRoleSkillDemand.mockResolvedValue({ state: 'ready', roles: [] });
+      const readyAt = Date.now() + 70_000;
+      api.getRoleHypotheses.mockImplementation(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 12_000));
+        if (Date.now() >= readyAt) return [];
+        throw new CoachApiError('Подбор считается.', 'vacancy_match_busy', true);
+      });
+      const read = loadRoles(new AbortController().signal);
+      read.catch(() => undefined);
+      await vi.advanceTimersByTimeAsync(100_000);
+      expect((await read).searchTitles).toEqual(['Аналитик']);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('B940: подбор не собрался за две минуты — ошибка, а не вечное ожидание', async () => {
+    vi.useFakeTimers();
+    try {
+      api.getRoleHypotheses.mockRejectedValue(
+        new CoachApiError('Подбор считается.', 'vacancy_match_busy', true),
+      );
+      const read = expect(loadRoles(new AbortController().signal)).rejects.toThrow('считается');
+      await vi.advanceTimersByTimeAsync(130_000);
+      await read;
     } finally {
       vi.useRealTimers();
     }
@@ -305,7 +341,11 @@ describe('readSkillGap (строка навыков в «Вакансиях», s
 
 describe('B702: полоса и строка навыков не спрашивают все роли поиска разом', () => {
   const roles = Array.from({ length: 14 }, (_, index) => `Роль ${index + 1}`);
-  const answer = (role: string, state: string) => ({ state, roleTitle: role, skills: [{ name: 'X' }] });
+  const answer = (role: string, state: string) => ({
+    state,
+    roleTitle: role,
+    skills: [{ name: 'X' }],
+  });
 
   beforeEach(() => api.getRoleSkillDemand.mockResolvedValue({ state: 'ready', roles: [] }));
 

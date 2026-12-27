@@ -55,6 +55,7 @@
 "Состояние оплаты временно недоступно.":["Payment status is temporarily unavailable."],\
 "Управление подпиской временно недоступно.":["Subscription settings are temporarily unavailable."],\
 "Управление тарифом временно недоступно.":["Plan settings are temporarily unavailable."],\
+"Цена изменилась. Проверьте новую и нажмите ещё раз.":["The price has changed. Check the new price and press again."],\
 "Этот ключ уже использован для другого тарифа.":["This key has already been used for another plan."],\
 "Оплата тарифа {plan}":["Payment for the ",["plan"]," plan"],\
 "{feature}: доступно на тарифе {plan} и выше.":[["feature"],": available on ",["plan"]," and higher."],\
@@ -231,7 +232,7 @@
 "Присылать подборку в своей роли раз в неделю":["Send me matches for my role once a week"],\
 "Профиль, проверки навыков и история изменений":["Your profile, skill checks and change history"],\
 "Путь в профессию в «Карьере»":["Your path into the field, in Career"],\
-"Роли по вашему опыту":["Roles that fit your experience"],\
+"Роли по вашему опыту":["Roles from your experience"],\
 "Роль поиска и соседние роли — в «Карьере»":["Your target role and similar roles, in Career"],\
 "Рост в роли в «Карьере»":["Growth in your role, in Career"],\
 "С первого места на «Сегодня» уйдёт: {lead}":["No longer first on Today: ",["lead"]],\
@@ -2359,7 +2360,7 @@
 "Без лимитов на отклики и тренировки":["No limits on applications or practice interviews"],\
 "без ограничений":["unlimited"],\
 "Действует до {until}.":["Active until ",["until"],"."],\
-"Диалог — один разговор с консультантом. Он идёт, пока вы не начнёте новый, не смените раздел или не замолчите на полчаса.":["A chat is one conversation with the AI coach. It lasts until you start a new one, switch sections or stay silent for half an hour."],\
+"Диалогом считается один разговор с консультантом. Он идёт, пока вы не начнёте новый, не смените раздел или не замолчите на полчаса.":["A chat is one conversation with the AI coach. It lasts until you start a new one, switch sections or stay silent for half an hour."],\
 "Консультант":["AI coach"],\
 "Находит вакансии по одной роли":["Finds jobs for one role"],\
 "Отклик в одно нажатие в приложении для Mac и Windows":["One-click apply in the Mac and Windows app"],\
@@ -3006,9 +3007,7 @@
 "Роли, где ваш опыт подходит лучше всего. Отметьте подходящие и смотрите вакансии по ним.":["These roles fit your experience best. Select the ones you like and see jobs for them."],\
 "Чего может не хватать":["What may be missing"],\
 "Ближе всего к вашему опыту":["Closest to your experience"],\
-"Больше вакансий":["More jobs"],\
 "Вилка и число вакансий — по вакансиям за 30 дней; вилка — по вакансиям с указанной зарплатой.":["The range and the number of jobs cover the last 30 days. The range uses jobs with a listed salary."],\
-"Выше зарплата":["Higher pay"],\
 "Искать в этой роли":["Search for this role"],\
 "Как посчитано":["How it’s calculated"],\
 "Роль по опыту":["Role from your experience"],\
@@ -3254,6 +3253,8 @@
 "Не удалось собрать факты из ответов":["Couldn’t collect facts from your answers"],\
 "Перейти к кейсам":["Go to the cases"],\
 "Факты из ответов":["Facts from your answers"],\
+"Больше вакансий":["More jobs"],\
+"Выше зарплата":["Higher pay"],\
 "{salary} на руки":[["salary"]," after tax"],\
 "Введите сумму цифрами":["Enter the amount in digits"],\
 "Введите сумму цифрами, например 250 000":["Enter the amount in digits, such as 250,000"],\
@@ -4346,7 +4347,6 @@
 "Если отличается от оклада":["If different from your salary"],\
 "из письма, проверьте":["from the email, please check"],\
 "Испытательный срок (мес.)":["Probation (months)"],\
-"Источник данных":["Source"],\
 "Налог, %":["Tax, %"],\
 "Например, 13":["For example, 13"],\
 "Например, 300000":["For example, 300000"],\
@@ -4355,7 +4355,6 @@
 "Например, руководитель разработки":["For example, engineering manager"],\
 "Оклад на испытательном":["Salary during probation"],\
 "Период оклада":["Salary period"],\
-"Письмо, звонок рекрутера, сайт компании":["Email, recruiter call, company site"],\
 "Риски и нюансы (через запятую)":["Risks and caveats (separate with commas)"],\
 "Серая премия, частые переработки, обязательный офис":["Unofficial bonus, frequent overtime, mandatory office days"],\
 "Срок ответа":["Reply deadline"],\
@@ -4391,7 +4390,7 @@
 "Оффер из отклика появится сам, когда вы отметите ответ работодателя. Пришёл вне откликов — добавьте вручную или вставьте текст письма: поля заполним, вы проверите.":["An offer appears here when you mark the employer’s reply in your application. If it came another way, add it yourself or paste the email. We’ll fill in the fields for you to check."],\
 "Оффер из отклика появится, когда вы отметите ответ работодателя.":["An offer appears here when you mark the employer’s reply in your application."],\
 "Оффер из отклика появится, когда вы отметите ответ работодателя. Другой оффер добавьте вручную или вставьте текст письма.":["An offer appears here when you mark the employer’s reply in your application. Add any other offer yourself or paste the email."],\
-"Офферов пока нет":["No offers yet"],\
+"Офферов нет":["No offers"],\
 "Офферы не загрузились.":["Your offers didn’t load."],\
 "Указать налог, пересчитаем на руки":["Enter your tax to see take-home pay"],\
 "Условие":["Term"],\
@@ -5392,7 +5391,7 @@
 "Не удалось загрузить требования.":["Couldn’t load requirements."],\
 "Не хватает":["Missing"],\
 "Подтвердить ещё {factsLeft, plural, one {# факт} few {# факта} many {# фактов} other {# факта}}":["Confirm ",["factsLeft","plural",{"one":["#"," more fact"],"other":["#"," more facts"]}]],\
-"Подходящих вакансий пока нет":["No matching jobs yet"],\
+"Подходящих вакансий нет":["No matching jobs"],\
 "совпадение":["match"],\
 "Считаем требования":["Calculating requirements"],\
 "Загружаем дела на сегодня":["Loading today’s tasks"],\
@@ -5736,7 +5735,6 @@
 "Ещё действия: {ownName}":["More actions: ",["ownName"]],\
 "мало требований":["too few requirements"],\
 "по {total} треб.":["from ",["total"]," reqs."],\
-"появится через минуту":["ready in a minute"],\
 "Раскрыть":["Expand"],\
 "совпадение, {tier}":["match, ",["tier"]],\
 "считаем":["calculating"],\
@@ -6113,12 +6111,11 @@
 "Скрыть пароль":["Hide password"],\
 ", в том числе на передачу данных за границу.":[", including transfer of my data abroad."],\
 ". Мне исполнилось {age} лет.":[". I am ",["age"]," or older."],\
-"← Вернуться на главную":["← Back to home"],\
 "← Войти с другим аккаунтом":["← Sign in with a different account"],\
 "Email или логин":["Email or username"],\
 "Без принятия оферты регистрация невозможна.":["You need to accept the terms of service to sign up."],\
 "Без согласия на обработку персональных данных регистрация невозможна.":["You need to consent to personal data processing to sign up."],\
-"Введите ваш email или логин для доступа к профилю":["Enter your email or username to open your profile"],\
+"Вернуться на главную":["Back to home"],\
 "Войти в кабинет":["Sign in"],\
 "Вход в кабинет":["Sign in"],\
 "Входим...":["Signing in..."],\
@@ -7050,6 +7047,7 @@
 "Выбрать Pro":["Choose Pro"],\
 "Выбрать Standard":["Choose Standard"],\
 "Да, по письму на {email}.":["Yes, by writing to ",["email"],"."],\
+"Если выбран русский язык, цены показаны в рублях, на других языках — в долларах США. Точную сумму вы видите до оплаты.":["If Russian is selected, prices are shown in rubles; in other languages, in US dollars. You see the exact amount before you pay."],\
 "ИИ готовит резюме под вакансию, письмо и ответы на вопросы работодателя из ваших фактов.":["AI prepares a tailored resume, letter and answers to the employer’s questions from your facts."],\
 "ИИ карьерный консультант":["AI career coach"],\
 "Как оплатить?":["How do I pay?"],\
@@ -7071,7 +7069,6 @@
 "Тарифы OpenQareer: резюме и отклик на вакансию, от {price}":["OpenQareer plans: resume and job application, from ",["price"]],\
 "Тренировки собеседований":["Interview practice"],\
 "Увидеть свой рынок":["See your market"],\
-"Цены показаны в валюте вашего региона. Точную сумму вы видите до оплаты.":["Prices are shown in your region’s currency. You see the exact amount before you pay."],\
 "Что будет после отмены?":["What happens after I cancel?"],\
 "Что можно бесплатно?":["What can I do for free?"],\
 "Шаг {step}":["Step ",["step"]],\

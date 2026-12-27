@@ -28,6 +28,7 @@ const KEYS: Readonly<Record<string, string>> = {
   OPENQAREER_BULK_LLM_RUN_USD: '1',
   OPENQAREER_BULK_LLM_TOTAL_USD: '50',
   OPENQAREER_CABINET_B640_USERNAMES: 'first.test',
+  OPENQAREER_CARD_MERGE: 'off',
   OPENQAREER_CATALOG_ADDRESS_FILL: 'count',
   OPENQAREER_CLOSE_DEAD_CARDS: 'off',
   OPENQAREER_COLLECTOR_BUFFER: 'on',
@@ -40,6 +41,7 @@ const KEYS: Readonly<Record<string, string>> = {
   OPENQAREER_HEAD_RECHECK: 'count',
   OPENQAREER_HIDE_NO_TEXT: 'count',
   OPENQAREER_PAGE_CHECK_PER_TICK: '300',
+  OPENQAREER_INDEXNOW_CARDS: 'off',
   OPENQAREER_LINKEDIN_POOL_EXECUTOR_ACCOUNT_ID: 'account-1',
   OPENQAREER_LINKEDIN_POOL_EXECUTOR_ENABLED: 'true',
   OPENQAREER_LINKEDIN_POOL_EXECUTOR_MODE: 'manual',
@@ -202,5 +204,21 @@ describe('openqareer-env-set: зарплаты GB, ES, FR (B921)', () => {
         'OPENQAREER_FOREIGN_SALARY set',
       );
     }
+  });
+});
+
+describe('openqareer-env-set: карточки вакансий в IndexNow (B977)', () => {
+  it('принимает on и off', () => {
+    for (const value of ['on', 'off']) {
+      expect(run(`OPENQAREER_INDEXNOW_CARDS=${value}\n`, envFile())).toContain(
+        'OPENQAREER_INDEXNOW_CARDS set',
+      );
+    }
+  });
+
+  it.each(['ON', 'true', '1', 'yes', ''])('не принимает %j и файл не меняет', (value) => {
+    const file = envFile();
+    expect(() => run(`OPENQAREER_INDEXNOW_CARDS=${value}\n`, file)).toThrow(/unexpected shape/u);
+    expect(readFileSync(file, 'utf8')).toBe('OPENQAREER_AI_MODEL=gpt-5.6-luna\n');
   });
 });

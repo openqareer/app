@@ -216,13 +216,6 @@ const WIDE_FIELDS: readonly TextSpec[] = [
     mode: 'text',
     wide: true,
   },
-  {
-    key: 'source',
-    label: t('Источник данных'),
-    placeholder: t('Письмо, звонок рекрутера, сайт компании'),
-    mode: 'text',
-    wide: true,
-  },
 ];
 
 /** Сетка полей оффера `div.of-grid` из макета O6a. */

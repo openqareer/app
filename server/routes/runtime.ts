@@ -261,15 +261,13 @@ async function sendEntryDocument(
   pageCurrency: PageCurrency | undefined,
 ) {
   reply.header('Cache-Control', 'no-store, max-age=0');
-  const currency = pageCurrency ? await pageCurrency(request, reply) : 'RUB';
+  const currency = pageCurrency?.(request) ?? 'RUB';
   const asIs =
     document !== FAQ_DOCUMENT &&
     document !== ENTRY_DOCUMENT &&
     !translatedAuthPath(request.url) &&
     !translatedStatsLanguage(request.url);
   if (asIs && currency === 'RUB') return reply.sendFile(document);
-  // Долларовая страница не должна осесть в общем кэше и уйти россиянину.
-  if (currency !== 'RUB') reply.header('Cache-Control', 'private, no-store');
   return reply
     .type('text/html; charset=utf-8')
     .send(applyPriceCurrency(entryHtml(document, staticRoot, request), currency));
