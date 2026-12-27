@@ -160,6 +160,21 @@ fn hidden_is_only_no_one_with_setka_off() {
 }
 
 #[test]
+fn reads_whether_the_candidates_resume_is_hidden_and_presses_nothing() {
+    let path = format!("/resume/edit/{SRC}/visibility");
+    let read = |html: String| run(&html, &path, RADIO, &[access_script(&path)]);
+    let Some(out) = read(editor("no_one", true)) else {
+        return;
+    };
+    assert_eq!(codes(&out), ["hidden"]);
+    assert!(clicks(&out).is_empty());
+    let code = |html: String| codes(&read(html).expect("jsdom"))[0].clone();
+    assert_eq!(code(editor("clients", false)), "visible");
+    assert_eq!(code(editor("", false)), "waiting");
+    assert_eq!(code(String::new()), "waiting");
+}
+
+#[test]
 fn hides_once_and_only_on_the_copys_editor() {
     let path = format!("/resume/edit/{COPY}/visibility");
     let steps = [

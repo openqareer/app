@@ -15,6 +15,9 @@ const api = vi.hoisted(() => ({
   readHhResumeList: vi.fn(),
   chooseHhResume: vi.fn(),
   refreshHhProfile: vi.fn(),
+  autoApplyResumes: vi.fn(),
+  readForAutoApply: vi.fn(),
+  confirmForAutoApply: vi.fn(),
   refreshLinkedInProfile: vi.fn(),
   watchLinkedInNeedsPerson: vi.fn(),
   showLinkedInWindow: vi.fn(),
@@ -41,6 +44,9 @@ vi.mock('./hhResumeSession', () => ({
   readHhResumeList: api.readHhResumeList,
   chooseHhResume: api.chooseHhResume,
   refreshHhProfile: api.refreshHhProfile,
+  autoApplyResumes: api.autoApplyResumes,
+  readForAutoApply: api.readForAutoApply,
+  confirmForAutoApply: api.confirmForAutoApply,
 }));
 
 const session: AuthUser = {
@@ -77,11 +83,11 @@ async function settle(): Promise<void> {
   });
 }
 
-async function open(): Promise<HTMLElement> {
+async function open(search = ''): Promise<HTMLElement> {
   const value = {
     session,
     path: '/app/account/connections',
-    search: '',
+    search,
     match: null,
     consultantRoute: null,
     navigate: vi.fn(),
@@ -115,6 +121,7 @@ beforeEach(() => {
   api.readHhResumeList.mockResolvedValue({ kind: 'ready', resumes, selectedId: 'r2' });
   api.refreshHhProfile.mockResolvedValue(undefined);
   api.chooseHhResume.mockResolvedValue(undefined);
+  api.autoApplyResumes.mockResolvedValue(null);
   api.watchLinkedInNeedsPerson.mockResolvedValue(() => undefined);
 });
 afterEach(() => {
@@ -331,5 +338,87 @@ describe('n03, строка LinkedIn: «Обновить сейчас» (B645)',
     api.getConnections.mockResolvedValue([linkedin]);
     const root = await open();
     expect(menuItem(root, 'Обновить сейчас')).toBeUndefined();
+  });
+});
+
+describe('B982: резюме для автооткликов в окне «Сменить резюме»', () => {
+  const sections = {
+    title: 'CTO', about: 'О себе', skills: ['Go'], placesComplete: true,
+    places: [{ employer: 'Ромашка', title: 'CTO', period: '2020 — 2022', text: 'Сократил расходы на 40 %' }],
+  };
+  const [first, second] = resumes.map(({ id, title }) => ({ id, title }));
+  const states = (over: object) => [{ ...first, state: 'unread' }, { ...second, ...over }];
+  const button = (root: HTMLElement, text: string) => [...root.querySelectorAll('.hh-choose button')].filter((item) => item.textContent === text);
+  const last = (root: HTMLElement) => root.querySelectorAll('.hh2-pick')[1]!;
+  const press = async (target: Element | undefined) => {
+    click(target!);
+    await settle();
+  };
+
+  async function chooser(over: object = { state: 'unread' }): Promise<HTMLElement> {
+    api.autoApplyResumes.mockResolvedValue(states(over));
+    const root = await open('?hh=resumes');
+    await settle();
+    return root;
+  }
+
+  it('ссылка из-под «Автооткликов» сразу открывает окно; без автооткликов в нём ничего нового', async () => {
+    const root = await open('?hh=resumes');
+    await settle();
+    expect(root.querySelectorAll('.hh2-pick')).toHaveLength(2);
+    expect(api.readHhResumeList).toHaveBeenCalledTimes(1);
+    expect(root.querySelector('.hh-auto')).toBeNull();
+  });
+
+  it('текст читается с hh.ru по нажатию, подтверждается показанный, подтверждение снимается', async () => {
+    const root = await chooser();
+    expect(button(root, 'Подтвердить для автооткликов')).toHaveLength(0);
+    api.readForAutoApply.mockResolvedValue(states({ state: 'unconfirmed', sections, mark: 'm1' }));
+    await press(button(root, 'Показать текст')[1]);
+    expect(api.readForAutoApply).toHaveBeenCalledWith(resumes[1], resumes);
+    expect(last(root).querySelector('.hh-auto-text')?.textContent).toContain('Сократил расходы на 40 %');
+
+    api.confirmForAutoApply.mockResolvedValue(states({ state: 'confirmed', sections, mark: 'm1' }));
+    await press(button(root, 'Подтвердить для автооткликов')[0]);
+    expect(api.confirmForAutoApply).toHaveBeenCalledWith('r2', 'm1');
+    expect(last(root).textContent).toContain('Подтверждено для автооткликов');
+
+    api.confirmForAutoApply.mockResolvedValue(states({ state: 'unconfirmed', sections, mark: 'm1' }));
+    await press(button(root, 'Снять подтверждение')[0]);
+    expect(api.confirmForAutoApply).toHaveBeenLastCalledWith('r2', null);
+    expect(last(root).textContent).not.toContain('Подтверждено для автооткликов');
+    expect(api.chooseHhResume).not.toHaveBeenCalled();
+  });
+
+  it('не прочиталось: прежний текст не показан и подтвердить нечего; «Повторить» читает снова', async () => {
+    const root = await chooser({ state: 'confirmed', sections, mark: 'm0' });
+    api.readForAutoApply.mockRejectedValueOnce(new Error('hh_resume_not_read'));
+    await press(button(root, 'Показать текст')[1]);
+    expect(last(root).textContent).toContain('Резюме не прочиталось');
+    expect(last(root).textContent).not.toContain('Подтверждено для автооткликов');
+    expect(root.querySelector('.hh-auto-text')).toBeNull();
+    api.readForAutoApply.mockResolvedValue(states({ state: 'changed', sections, mark: 'm1' }));
+    await press(button(root, 'Повторить')[0]);
+    expect(last(root).textContent).toContain('Изменилось, подтвердите заново');
+    expect(button(root, 'Подтвердить для автооткликов')).toHaveLength(1);
+  });
+
+  it('скрытое резюме названо скрытым у заголовка, подтвердить его можно', async () => {
+    const root = await chooser({ state: 'unconfirmed', hidden: true, sections, mark: 'm1' });
+    expect(last(root).querySelector('.vt-opt-t')?.textContent).toContain('Скрыто на hh.ru');
+    expect(root.querySelectorAll('.hh2-pick')[0]!.textContent).not.toContain('Скрыто на hh.ru');
+    api.readForAutoApply.mockResolvedValue(states({ state: 'unconfirmed', hidden: true, sections, mark: 'm1' }));
+    await press(button(root, 'Показать текст')[1]);
+    expect(button(root, 'Подтвердить для автооткликов')[0]?.hasAttribute('disabled')).toBe(false);
+  });
+
+  it('не сохранилось: сказано, текст и решение на месте', async () => {
+    const root = await chooser();
+    api.readForAutoApply.mockResolvedValue(states({ state: 'unconfirmed', sections, mark: 'm1' }));
+    await press(button(root, 'Показать текст')[1]);
+    api.confirmForAutoApply.mockRejectedValue(new Error('сеть'));
+    await press(button(root, 'Подтвердить для автооткликов')[0]);
+    expect(last(root).textContent).toContain('Резюме не сохранилось');
+    expect(button(root, 'Подтвердить для автооткликов')).toHaveLength(1);
   });
 });

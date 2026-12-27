@@ -288,6 +288,13 @@
       color: var(--career-text-dim);
       font-size: var(--career-text-xs);
     }
+    /* B982: у резюме для автооткликов под заголовком до двух подписей — столбцом, а не в ряд. */
+    .b640 .page[data-b640-node='n03'] .hh2-pick:has(.hh-auto) .vt-opt {
+      padding-block: var(--career-space-2);
+    }
+    .b640 .page[data-b640-node='n03'] .hh2-pick:has(.hh-auto) .vt-opt-t {
+      display: block;
+    }
     .b640 .page[data-b640-node='n03'] .hh-choose-acts {
       display: flex;
       flex-wrap: wrap;

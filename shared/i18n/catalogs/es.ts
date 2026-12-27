@@ -762,6 +762,9 @@
 "Согласие по отклику не записалось.":["No pudimos guardar tu consentimiento para esta candidatura."],\
 "Такая запись уже есть.":["Este registro ya existe."],\
 "Такой записи нет.":["No pudimos encontrar este registro."],\
+"К отклику приложено другое резюме. Откройте шаг «Резюме» ещё раз.":["Esta candidatura tiene adjunto otro currículum. Abre de nuevo el paso «Currículum»."],\
+"Не удалось собрать файл. Попробуйте ещё раз.":["No se pudo crear el archivo. Inténtalo de nuevo."],\
+"Сначала одобрите резюме":["Aprueba primero el currículum"],\
 "Данные аккаунта изменились. Запросите новый код.":["Los datos de tu cuenta han cambiado. Solicita un código nuevo."],\
 "Код не подошёл.":["Ese código no funcionó."],\
 "Неверный логин или пароль.":["Correo, usuario o contraseña incorrectos."],\
@@ -1093,7 +1096,6 @@
 "Это не адрес страницы.":["Esto no es la dirección de una página web."],\
 "Впишите ответ сайта.":["Escribe la respuesta del sitio."],\
 "У этой находки нет адреса для проверки.":["Este resultado no tiene dirección que comprobar."],\
-"К отклику приложено другое резюме. Откройте шаг «Резюме» ещё раз.":["Esta candidatura tiene adjunto otro currículum. Abre de nuevo el paso «Currículum»."],\
 "Не удалось подготовить резюме. Подготовьте его, чтобы одобрить письмо.":["No pudimos preparar tu currículum. Prepáralo para aprobar la carta."],\
 "Выберите одну из целей.":["Elige uno de los objetivos."],\
 "Сначала добавьте место работы.":["Primero añade tu lugar de trabajo."],\
@@ -1102,6 +1104,8 @@
 "Анкета не найдена.":["No pudimos encontrar este formulario."],\
 "Вопросы анкеты не прочитались.":["No pudimos leer las preguntas del formulario."],\
 "Проверьте ответы.":["Revisa tus respuestas."],\
+"Выберите резюме hh.ru.":["Elige un currículum de hh.ru."],\
+"Резюме hh.ru не прочитались. Повторите.":["No pudimos leer tus currículums de hh.ru. Inténtalo de nuevo."],\
 "Выберите резюме hh.ru ещё раз: его разделы не прочитаны.":["Elige de nuevo tu currículum de hh.ru. No pudimos leer sus secciones."],\
 "Другой вариант не собрался. Попробуйте позже.":["No pudimos escribir otra versión. Inténtalo más tarde."],\
 "Проверьте правку.":["Revisa tu cambio."],\
@@ -1109,14 +1113,12 @@
 "hh.ru не подтвердил отклик. Проверьте его на hh.ru.":["hh.ru no confirmó tu candidatura. Compruébala en hh.ru."],\
 "hh.ru просил проверку. Следующий отклик через hh.ru — через час.":["hh.ru pidió una verificación. Podrás volver a postularte por hh.ru dentro de una hora."],\
 "Вы уже откликнулись на эту вакансию через hh.ru.":["Ya te has postulado a esta oferta a través de hh.ru."],\
-"Выберите резюме hh.ru.":["Elige un currículum de hh.ru."],\
 "Исход этого отклика уже записан.":["El resultado de esta candidatura ya está registrado."],\
 "На hh.ru по этому адресу другая вакансия. Отклик не отправлен.":["Este enlace de hh.ru lleva a otra oferta. Tu candidatura no se envió."],\
 "На сегодня отклики через hh.ru закончились. Завтра можно продолжить.":["Has usado las candidaturas de hoy a través de hh.ru. Puedes continuar mañana."],\
 "Не указана вакансия.":["No se indicó la oferta."],\
 "Отправить отклик":["Enviar candidatura"],\
 "Подтвердите отклик и выберите резюме.":["Confirma la candidatura y elige un currículum."],\
-"Резюме hh.ru не прочитались. Повторите.":["No pudimos leer tus currículums de hh.ru. Inténtalo de nuevo."],\
 "Резюме под вакансию ещё не готово. Повторите его создание.":["El currículum adaptado aún no está listo. Intenta crearlo de nuevo."],\
 "Резюме под вакансию не создано. Повторите.":["No se creó el currículum adaptado. Inténtalo de nuevo."],\
 "Сначала выберите резюме hh.ru.":["Primero elige un currículum de hh.ru."],\
@@ -1195,7 +1197,6 @@
 "Проверьте текст правок.":["Revisa el texto de los cambios."],\
 "Эти правки уже изменились. Обновите беседу.":["Estos cambios ya no están vigentes. Actualice la conversación."],\
 "Для этой записи действие недоступно.":["Esta acción no está disponible para este elemento."],\
-"Сначала одобрите резюме":["Aprueba primero el currículum"],\
 "Сначала подготовьте письмо.":["Primero prepara la carta."],\
 "Слишком много запросов. Повторите действие позже.":["Demasiadas solicitudes. Inténtalo de nuevo más tarde."],\
 "Слишком много запросов. Повторите действие через {minutes, plural, one {# минуту} few {# минуты} many {# минут} other {# минут}}.":["Demasiadas solicitudes. Inténtalo de nuevo dentro de ",["minutes","plural",{"one":["#"," minuto"],"other":["#"," minutos"]}],"."],\
@@ -1243,7 +1244,6 @@
 "Перед запуском проверьте план запросов цифрового следа.":["Antes de empezar, revisa el plan de consultas de tu huella digital."],\
 "Вставьте ссылку на вакансию или её текст.":["Pega el enlace de la oferta o su texto."],\
 "Не удалось посчитать страницы.":["No se pudieron contar las páginas."],\
-"Не удалось собрать файл. Попробуйте ещё раз.":["No se pudo crear el archivo. Inténtalo de nuevo."],\
 "Резюме не прошло проверку полей.":["Algunos campos del currículum no son válidos."],\
 "Перевод не собрался. Повторите.":["La traducción no funcionó. Inténtalo de nuevo."],\
 "Резюме изменилось. Откройте его снова.":["Tu currículum ha cambiado. Ábrelo de nuevo."],\
@@ -2107,6 +2107,15 @@
 "Поручаю":["Lo encargo"],\
 "Поручение":["Encargo"],\
 "Само ответит о контактах, опыте и языках. О деньгах, переезде и остальном спросит вас":["Responde sola sobre contactos, experiencia e idiomas. Sobre dinero, traslado y lo demás le preguntará"],\
+"Изменилось, подтвердите заново":["Ha cambiado, confírmalo de nuevo"],\
+"Подтвердить для автооткликов":["Confirmar para las candidaturas automáticas"],\
+"Подтверждено для автооткликов":["Confirmado para las candidaturas automáticas"],\
+"Показать текст":["Mostrar texto"],\
+"Резюме не прочиталось":["No pudimos leer el currículum"],\
+"Резюме не сохранилось":["No se guardó el currículum"],\
+"Скрыть текст":["Ocultar texto"],\
+"Снять подтверждение":["Retirar la confirmación"],\
+"Читаем резюме на hh.ru…":["Leyendo tu currículum de hh.ru…"],\
 "Подключить hh.ru":["Conectar hh.ru"],\
 "hh.ru не открывается из вашей сети. Смените сеть или загрузите PDF-резюме.":["hh.ru no se abre desde tu red. Cambia de red o sube tu currículum en PDF."],\
 "Войдите в hh.ru в отдельном окне. Веб-версия не может прочитать страницу и не обновит резюме.":["Inicia sesión en hh.ru en una ventana aparte. La versión web no puede leer esa página, así que tu currículum no se actualizará."],\
@@ -2126,9 +2135,8 @@
 "Резюме hh.ru не прочитались":["No se pudieron leer tus currículums de hh.ru"],\
 "Резюме для откликов: {title}":["Currículum para candidaturas: ",["title"]],\
 "Резюме на hh.ru":["Currículums en hh.ru"],\
-"Резюме не сохранилось":["No se guardó el currículum"],\
+"Скрыто на hh.ru":["Oculto en hh.ru"],\
 "Читаем профиль в LinkedIn…":["Leyendo tu perfil de LinkedIn…"],\
-"Читаем резюме на hh.ru…":["Leyendo tu currículum de hh.ru…"],\
 "Заявка не отправилась":["No pudimos enviar tu solicitud"],\
 "Заявка отправлена":["Solicitud enviada"],\
 "Оставить заявку":["Enviar una solicitud"],\
@@ -2651,6 +2659,7 @@
 "Страница резюме":["Página del currículum"],\
 "В профиле нет мест работы.":["Tu perfil no tiene experiencia laboral."],\
 "Ваше общее резюме":["Tu currículum general"],\
+"Не удалось сохранить. Повторите.":["No se pudo guardar. Inténtalo de nuevo."],\
 "Одобрить резюме":["Aprobar currículum"],\
 "Пояснение":["Detalles"],\
 "Проверить факты":["Revisar los datos"],\
@@ -2739,12 +2748,12 @@
 "Показать резюме работодателям из другой страны":["Mostrar mi currículum a empresas de otro país"],\
 "Согласен на обработку персональных данных работодателем":["Acepto que la empresa trate mis datos personales"],\
 "Чтобы отправить отклик, войдите в hh.ru в окне приложения":["Para enviar tu candidatura, inicia sesión en hh.ru en la ventana de la app"],\
-"{count, plural, one {# правка} few {# правки} many {# правок} other {# правки}} под эту вакансию":[["count","plural",{"one":["#"," cambio"],"other":["#"," cambios"]}]," para esta oferta"],\
-"Без правок":["Sin cambios"],\
-"Изменено на hh.ru":["Actualizado en hh.ru"],\
 "Навыки":["Competencias"],\
 "О себе":["Sobre ti"],\
 "Опыт по местам":["Experiencia laboral"],\
+"{count, plural, one {# правка} few {# правки} many {# правок} other {# правки}} под эту вакансию":[["count","plural",{"one":["#"," cambio"],"other":["#"," cambios"]}]," para esta oferta"],\
+"Без правок":["Sin cambios"],\
+"Изменено на hh.ru":["Actualizado en hh.ru"],\
 "Предложение: ":["Propuesta: "],\
 "Применить":["Aplicar"],\
 "Применить все на hh.ru":["Aplicar todo en hh.ru"],\
@@ -3805,7 +3814,6 @@
 "Находка убрана из сводки":["Resultado quitado del resumen"],\
 "не совпадает с резюме":["no coincide con tu currículum"],\
 "Не удалось добавить. Повторите.":["No se pudo añadir. Inténtalo de nuevo."],\
-"Не удалось сохранить. Повторите.":["No se pudo guardar. Inténtalo de nuevo."],\
 "Отмечено: не проблема":["Marcado como no problemática"],\
 "Отмечено: это не ваша страница":["Marcado como página que no es tuya"],\
 "разобрано":["revisado"],\
@@ -4889,9 +4897,10 @@
 "{edits, plural, one {# правка} few {# правки} many {# правок} other {# правки}}":[["edits","plural",{"one":["#"," cambio"],"other":["#"," cambios"]}]],\
 "Сегодня, {name}":["Hoy, ",["name"]],\
 "autoApply.keepRunning":["Seguir"],\
+"Выбрать резюме":["Elegir currículum"],\
 "Не получилось возобновить автоотклики":["No se pudieron reanudar las candidaturas automáticas"],\
 "Не получилось поставить на паузу":["No se pudo pausar"],\
-"Открыть hh.ru":["Abrir hh.ru"],\
+"Подтвердите резюме на hh.ru в приложении OpenQareer":["Confirma tu currículum de hh.ru en la aplicación OpenQareer"],\
 "Поставить на паузу":["Pausar"],\
 "{sent} сегодня из {limit}":[["sent"]," de ",["limit"]," hoy"],\
 "Автоотклики не загрузились.":["Las candidaturas automáticas no se cargaron."],\
@@ -5067,8 +5076,8 @@
 "Войдите в hh.ru, чтобы автоотклики продолжились":["Inicia sesión en hh.ru para continuar las candidaturas automáticas"],\
 "Войдите в LinkedIn, чтобы автоотклики там продолжились":["Inicia sesión en LinkedIn para continuar allí las candidaturas automáticas"],\
 "Выберите в LinkedIn английский язык, чтобы автоотклики там продолжились":["Cambia LinkedIn a inglés para continuar allí las candidaturas automáticas"],\
-"Выберите резюме hh.ru для автооткликов":["Elige un currículum de hh.ru para las candidaturas automáticas"],\
 "Обновите приложение OpenQareer, чтобы автоотклики продолжились":["Actualiza la aplicación OpenQareer para continuar las candidaturas automáticas"],\
+"Подтвердите резюме на hh.ru для автооткликов":["Confirma tu currículum de hh.ru para las candidaturas automáticas"],\
 "Сайты работодателей":["Sitios de las empresas"],\
 "Запись из приложения есть, {duration}.":["Hay una grabación de la aplicación, ",["duration"],"."],\
 "Запись из файла есть, {duration}.":["Hay una grabación subida desde un archivo, ",["duration"],"."],\

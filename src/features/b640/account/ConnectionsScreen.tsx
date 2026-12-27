@@ -23,6 +23,7 @@ import { ConnectionImportToggle } from './ConnectionImportToggle';
 import { ConnectionsIndex, PhoneActions } from './ConnectionsPhone';
 import { HhConnectAction, hhImportMode } from './HhConnectAction';
 import { HhRowResult, useHhRowActions } from './HhRowActions';
+import { asksHhResumes } from './hhResumesLink';
 import { getHhSessionState } from './hhSessionApi';
 import { connectedCount, connectionLine, emailConfirmed, PLATFORM_NAME, updatedLine } from './model';
 import { ErrorLine, SettingsPage, useLoad, SectionError } from './parts';
@@ -96,6 +97,8 @@ interface PlatformRowProps {
   readonly onConnected?: () => void;
   /** Окно входа hh.ru открыто сразу: строку «Подключить» нажали в списке на телефоне. */
   readonly autoConnect?: boolean;
+  /** Окно «Сменить резюме» открыто сразу: сюда пришли подтвердить резюме для автооткликов. */
+  readonly autoChange?: boolean;
 }
 
 /** Пункты меню площадки в приложении: «Обновить сейчас»; у hh.ru ещё «Сменить резюме». */
@@ -403,13 +406,19 @@ function PlatformText({ connection, expired, choosing, inline }: PlatformTextPro
   );
 }
 
-function PlatformRow({ connection, onDisconnected, expired, onRefreshed, onConnected, autoConnect }: PlatformRowProps) {
+function PlatformRow({ connection, onDisconnected, expired, onRefreshed, onConnected, autoConnect, autoChange }: PlatformRowProps) {
   const [hhEmpty, setHhEmpty] = useState(false);
   const canConnect = connection.platform === 'hh' && connection.status === 'disconnected' && onConnected;
   const hhActions = useHhRowActions(onRefreshed ?? (() => undefined), connection.platform);
   const change = connection.platform === 'hh' ? hhActions.change : undefined;
   const onConnect = expired ? hhActions.connect : undefined;
   const hh = onRefreshed ? { onRefresh: hhActions.refresh, onChange: change, onConnect } : null;
+  const isAsked = useRef(autoChange === true && hh !== null && change !== undefined);
+  useEffect(() => {
+    if (!isAsked.current) return;
+    isAsked.current = false;
+    change?.();
+  }, [change]);
   const mobile = useIsMobile();
   const choosing = hhActions.state.kind === 'choose';
   const inline = !mobile && hh !== null;
@@ -483,11 +492,12 @@ interface CardProps {
   readonly onDisconnected: (platform: Platform) => void;
   readonly onReload: () => void;
   readonly autoConnect: boolean;
+  readonly autoChange: boolean;
 }
 
 /** Все подключения карточкой с действиями (на телефоне — после нажатия на строку списка). */
 function ConnectionsCard(props: CardProps) {
-  const { title, data, platforms, onDisconnected, onReload, autoConnect } = props;
+  const { title, data, platforms, onDisconnected, onReload, autoConnect, autoChange } = props;
   const { session } = useShell();
   const titleId = useId();
   return (
@@ -508,6 +518,7 @@ function ConnectionsCard(props: CardProps) {
             onRefreshed={refreshInApp(connection) ? onReload : undefined}
             onConnected={onReload}
             autoConnect={autoConnect}
+            autoChange={autoChange}
           />
         ))}
         {data.telegram ? <TelegramRow telegram={data.telegram} /> : null}
@@ -529,16 +540,21 @@ function countTitle(
   return t('Подключено {connected} из {total}', { connected: count.connected, total: count.total });
 }
 
+type PhoneView = 'list' | 'card' | 'connect';
+
+/** За действием со строкой hh.ru сюда приходят по ссылке: тогда карточка открыта сразу. */
+function firstView(search: string): PhoneView {
+  return hhImportMode(window.location.search) === null && !asksHhResumes(search) ? 'list' : 'card';
+}
+
 /** n03 «Подключения»: почта, площадки и Telegram; отключение — на месте строки (N3f). */
 export function ConnectionsScreen({ node }: { readonly node: B640Node }) {
-  const { session } = useShell();
+  const { session, search } = useShell();
   const toast = useToast();
   const load = useLoad(connectionsRead.read);
   // Телефон: сначала список (g34), по нажатию — карточка с действиями (g34c, g34f).
   const mobile = useIsMobile();
-  const [opened, setOpened] = useState<'list' | 'card' | 'connect'>(() =>
-    hhImportMode(window.location.search) === null ? 'list' : 'card',
-  );
+  const [opened, setOpened] = useState<PhoneView>(() => firstView(search));
   if (load.state !== 'ready') {
     return (
       <SettingsPage node={node} heading={t('Подключения')} busy={load.state === 'loading'}>
@@ -578,6 +594,7 @@ export function ConnectionsScreen({ node }: { readonly node: B640Node }) {
         onDisconnected={disconnected}
         onReload={load.retry}
         autoConnect={opened === 'connect'}
+        autoChange={asksHhResumes(search)}
       />
     </SettingsPage>
   );

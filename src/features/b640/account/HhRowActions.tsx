@@ -11,6 +11,7 @@ import {
   watchLinkedInNeedsPerson,
   type LinkedInRefreshOutcome,
 } from './linkedinSession';
+import { HhAutoApplyResume, useAutoApplyResumes, type AutoApplyResumes } from './HhAutoApplyResume';
 import { ErrorLine } from './parts';
 
 export type HhRowState =
@@ -150,6 +151,8 @@ export function useHhRowActions(onRefreshed: () => void, platform: 'hh' | 'linke
 
 interface ChooserProps {
   readonly resumes: readonly HhResumeItem[];
+  /** Весь прочитанный список: его сохраняет чтение текста. */
+  readonly listed: readonly HhResumeItem[];
   readonly selectedId: string | null;
   readonly onChoose: (chosen: HhResumeItem) => Promise<void>;
   readonly onClose: () => void;
@@ -159,9 +162,10 @@ interface PicksProps {
   readonly resumes: readonly HhResumeItem[];
   readonly picked: string | null;
   readonly onPick: (id: string) => void;
+  readonly auto: AutoApplyResumes | null;
 }
 
-function ResumePicks({ resumes, picked, onPick }: PicksProps) {
+function ResumePicks({ resumes, picked, onPick, auto }: PicksProps) {
   const name = useId();
   return (
     <ul className="hh2-picks" aria-label={t('Резюме на hh.ru')}>
@@ -176,9 +180,11 @@ function ResumePicks({ resumes, picked, onPick }: PicksProps) {
             />
             <span className="vt-opt-t">
               <b>{resume.title}</b>
+              {auto?.of(resume.id)?.hidden ? <span className="hh2-sub">{t('Скрыто на hh.ru')}</span> : null}
               {resume.updatedLabel ? <span className="hh2-sub">{resume.updatedLabel}</span> : null}
             </span>
           </label>
+          {auto ? <HhAutoApplyResume item={resume} auto={auto} /> : null}
         </li>
       ))}
     </ul>
@@ -186,7 +192,8 @@ function ResumePicks({ resumes, picked, onPick }: PicksProps) {
 }
 
 /** B710, n03c: резюме hh.ru в самой строке, как при отклике; выбранное — то, которым уходят отклики. */
-function ResumeChooser({ resumes, selectedId, onChoose, onClose }: ChooserProps) {
+function ResumeChooser({ resumes, listed, selectedId, onChoose, onClose }: ChooserProps) {
+  const auto = useAutoApplyResumes(listed);
   const [picked, setPicked] = useState(selectedId ?? resumes[0]?.id ?? null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -205,7 +212,7 @@ function ResumeChooser({ resumes, selectedId, onChoose, onClose }: ChooserProps)
   return (
     <fieldset className="hh-choose">
       <legend className="set-t">{t('Какое резюме hh.ru взять')}</legend>
-      <ResumePicks resumes={resumes} picked={picked} onPick={setPicked} />
+      <ResumePicks resumes={resumes} picked={picked} onPick={setPicked} auto={auto} />
       {failed ? <ErrorLine text={t('Резюме не сохранилось')} /> : null}
       <div className="hh-choose-acts">
         <Button variant="primary" busy={busy} disabled={!chosen} onClick={() => void confirm()}>
@@ -255,6 +262,7 @@ export function HhRowResult({ actions }: { readonly actions: ReturnType<typeof u
       return (
         <ResumeChooser
           resumes={state.resumes}
+          listed={state.listed ?? state.resumes}
           selectedId={state.selectedId}
           onChoose={(chosen) => actions.choose(state.listed ?? state.resumes, chosen)}
           onClose={actions.close}
