@@ -28,8 +28,8 @@ export interface KeyedClusterStore {
   saveClusters(clusters: VacancyCluster[]): void;
   mergeClusters(merges: readonly ClusterMerge[]): void;
   deleteCluster(clusterId: string): void;
-  /** B996: карточки, закрытые для приёма. */
-  closedCards?(): ReadonlySet<string>;
+  /** B996: что из партии сводится, пока есть карточки, закрытые для приёма. */
+  forIntake?(batch: readonly UnifiedVacancy[]): readonly UnifiedVacancy[];
 }
 
 export interface KeyedClusterResult {
@@ -55,11 +55,7 @@ export function clusterBatchByKeys(
   store: KeyedClusterStore,
   incoming: readonly UnifiedVacancy[],
 ): KeyedClusterResult {
-  const closed = store.closedCards?.();
-  // Запись, по которой заведена закрытая карточка, остаётся в ней: новая заняла бы тот же id.
-  const batch = closed?.size
-    ? incoming.filter((vacancy) => !closed.has(`cluster-${vacancy.id}`))
-    : incoming;
+  const batch = store.forIntake?.(incoming) ?? incoming;
   if (batch.length === 0) return { updated: 0, created: 0, candidates: 0 };
   const representatives = store.loadClusterRepresentatives(batch.map(vacancyClusterLookup));
   const session = new KeyedSession(store, representatives);

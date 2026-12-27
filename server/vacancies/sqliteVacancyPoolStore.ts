@@ -61,7 +61,8 @@ import { nextTurn } from '../data/chunkedRows';
 import { PLACEMENT_TABLES } from '../companyDirectory/placement/placementSchema';
 import { CLOSED_CARDS_SCHEMA } from '../data/closedCardsSchema';
 import { CLUSTER_SPLIT_TABLES } from '../data/clusterSplitSchema';
-import { closedCardIds, notClosed } from './closedCards';
+import { closedCardIntake } from './closedCardIntake';
+import { closedCardIds, movedCardIds, notClosed } from './closedCards';
 import { candidateReferencedClusters } from './clusterSplit';
 import { createPassCursor, type PassCursor } from '../maintenance/passCursor';
 import {
@@ -3177,8 +3178,16 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     });
   }
 
+  forIntake(batch: readonly UnifiedVacancy[]): readonly UnifiedVacancy[] {
+    return closedCardIntake(this.database, batch, this.clock());
+  }
+
+  movedCards(clusterIds: readonly string[]): ReadonlySet<string> {
+    return movedCardIds(this.database, clusterIds);
+  }
+
   /** B996: карточки, закрытые для приёма. */
-  closedCards(): ReadonlySet<string> {
+  private closedCards(): ReadonlySet<string> {
     return closedCardIds(this.database);
   }
 

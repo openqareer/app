@@ -6,13 +6,22 @@
  * - триггеры `*_closed_*` держат строку закрытой карточки при любой записи мимо хранилища;
  *   чтобы переписать её, снимают закрытие в той же транзакции;
  * - `closed_card_moves` — какая запись в какую карточку ушла, кем бы ни была создана карточка:
- *   по нему уход возвращается.
+ *   по нему уход возвращается;
+ * - `closed_card_new` — карточки, заведённые из-за закрытия. Вакансия людям уже показывалась,
+ *   поэтому «новой» она не считается: ни карта сайта, ни уведомления её не берут;
+ * - `hourly_limit` — сколько таких карточек приём заводит за час, остальные ждут следующего чтения.
  */
 export const CLOSED_CARDS_TABLES = `
 CREATE TABLE IF NOT EXISTS closed_cards (
   cluster_id TEXT PRIMARY KEY,
-  closed_at INTEGER NOT NULL
+  closed_at INTEGER NOT NULL,
+  hourly_limit INTEGER NOT NULL
 ) STRICT, WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS closed_card_new (
+  cluster_id TEXT PRIMARY KEY,
+  created_at INTEGER NOT NULL
+) STRICT, WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS closed_card_new_at ON closed_card_new(created_at);
 CREATE TABLE IF NOT EXISTS closed_card_moves (
   closed_id TEXT NOT NULL,
   member_key TEXT NOT NULL,
@@ -31,6 +40,18 @@ CREATE TRIGGER IF NOT EXISTS vacancy_clusters_closed_delete
 BEFORE DELETE ON vacancy_clusters
 WHEN EXISTS (SELECT 1 FROM closed_cards WHERE cluster_id = OLD.id)
 BEGIN SELECT RAISE(IGNORE); END;
+CREATE TRIGGER IF NOT EXISTS vacancy_clusters_closed_new
+AFTER INSERT ON vacancy_clusters
+WHEN EXISTS (SELECT 1 FROM closed_cards)
+BEGIN
+  INSERT OR IGNORE INTO closed_card_new (cluster_id, created_at)
+    SELECT NEW.id, CAST(unixepoch('subsec') * 1000 AS INTEGER)
+     WHERE EXISTS (
+       SELECT 1 FROM json_each(NEW.cluster_json, '$.sources') s
+         JOIN vacancy_cluster_keys k ON k.kind = 'member'
+          AND k.key = json_extract(s.value, '$.sourceId') || ':' || json_extract(s.value, '$.externalId')
+         JOIN closed_cards c ON c.cluster_id = k.cluster_id);
+END;
 CREATE TRIGGER IF NOT EXISTS vacancy_cluster_keys_closed_move
 AFTER INSERT ON vacancy_cluster_keys
 WHEN NEW.kind = 'member' AND EXISTS (SELECT 1 FROM closed_cards)
