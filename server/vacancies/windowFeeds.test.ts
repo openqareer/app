@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { VacancySourceConfig } from '../domain/unifiedVacancy';
 import { DEFAULT_VACANCY_SOURCES } from './defaultVacancySources';
 import { buildMultiSourceFetcher } from './multiSourceFetcher';
@@ -26,6 +26,16 @@ const json = (body: unknown) =>
     status: 200,
     headers: { 'content-type': 'application/json' },
   });
+const jobicyJob = (n: number) => ({
+  id: n,
+  jobTitle: `Role ${n}`,
+  companyName: 'Acme',
+  jobDescription: 'text',
+  url: `https://jobicy.com/jobs/${n}-role`,
+  pubDate: new Date().toISOString(),
+});
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe('a feed that shows only its latest entries', () => {
   it('keeps a vacancy that scrolled out of the window', async () => {
