@@ -14052,7 +14052,7 @@ async function readJsonPayload(
     signal,
   });
   if (!res.ok) {
-    const errorBody = await res.text().catch(() => '');
+    const errorBody = await readVacancyText(res, request.url).catch(() => '');
     if (isCloudflareChallenge(res.status, errorBody)) {
       const stealthRes = await fetchStealth(request.url, {
         method: request.method,
@@ -14073,7 +14073,13 @@ async function readJsonPayload(
     throw unreachableError(res);
   }
   const observedAt = new Date().toISOString();
-  return { payload: await res.json(), observedAt };
+  return { payload: await readJsonBody(res, request.url), observedAt };
+}
+
+/** B911: тело читается с пределом; заглушка без потока — как прежде. */
+async function readJsonBody(res: Response, url: string): Promise<unknown> {
+  if (!res.body?.getReader) return res.json();
+  return JSON.parse(await readVacancyText(res, url)) as unknown;
 }
 
 function isTimeoutError(err: unknown): boolean {
@@ -14192,6 +14198,7 @@ async function fetchLinkedinGuestSource(
 export const BAYT_PAGES_PER_SYNC = 5;
 import { readJsonLdPostings } from './freehire/jsonLdPosting';
 import { inStage } from './syncStages';
+import { readVacancyText } from './vacancyResponse';
 import { isUkgProHost } from './ukgProBoards';
 export const BAYT_DELAY_MS = 1_000;
 
