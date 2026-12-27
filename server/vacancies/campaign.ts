@@ -35,6 +35,7 @@ export interface StoredCampaignSelection {
   readonly updatedAt: string;
   readonly careerRoles?: readonly CareerRoleRef[];
   readonly careerRolesKept?: boolean;
+  readonly dismissed?: readonly string[];
   /** B748: перевод ролей поиска; значение, равное ключу, — перевод отвергнут. */
   readonly roleTitlesRu?: Readonly<Record<string, string>>;
 }
@@ -129,6 +130,8 @@ export interface ResolveCampaignInput {
   readonly vacancyCountsByRole?: Readonly<Record<string, number>>;
   /** Роли, которые кандидат отклонил на «Карьере» или в разговоре (`careerRoleId`). */
   readonly rejectedRoleIds?: ReadonlySet<string>;
+  /** Роли «Карьеры», снятые в окне «Роли поиска»: на «Карьере» видны, в подбор не идут (B940). */
+  readonly switchedOffRoleIds?: ReadonlySet<string>;
   /** Тот же id, что у роли «Карьеры»: отклонение роли мастера тоже убирает её из подбора. */
   readonly roleIdOf?: (title: string) => string;
   /** Ключ функции и уровня: разные названия одной роли — одна роль подбора (26.10). */
@@ -162,7 +165,7 @@ function campaignRoleTitles(input: ResolveCampaignInput): string[] {
     (title) => !idOf || !rejected.has(idOf(title)),
   );
   const career = (input.explicit?.careerRoles ?? [])
-    .filter((role) => !rejected.has(role.id))
+    .filter((role) => !rejected.has(role.id) && !input.switchedOffRoleIds?.has(role.id))
     .map((role) => role.title);
   const idKey = (title: string) => (idOf ? idOf(title) : title.toLowerCase());
   const roleKey = (title: string) => input.roleKeyOf?.(title) ?? idKey(title);
