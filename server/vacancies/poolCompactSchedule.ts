@@ -1,6 +1,7 @@
 /** B878: порция уплотнения за порцией с паузой, пока не пройден весь пул. */
 import { existsSync } from 'node:fs';
 import type { DatabaseSync } from 'node:sqlite';
+import { writeBriefly } from '../data/sqliteBriefLock';
 import { walPressureHigh } from '../maintenance/walPressure';
 import { readDiskCapacity } from './diskCapacity';
 import { freelistMb, hasRoomMb } from './diskGuard';
@@ -30,6 +31,9 @@ const WAL_RESUME_MB = 500;
 export const BACKUP_CGROUP = '/sys/fs/cgroup/system.slice/openqareer-db-backup.service';
 const SQLITE_BUSY = 5;
 const SQLITE_LOCKED = 6;
+/** На остановку службы systemd даёт 5 минут. */
+const RELEASE_WITHIN_MS = 60_000;
+const RELEASE_PAUSE_MS = 250;
 const FIRST_ROWS = 50;
 const COUNT_ROWS = 2_000;
 const REPORT_EVERY_STEPS = 500;
@@ -199,12 +203,31 @@ function openCompact(database: DatabaseSync, mode: Exclude<PoolCompactMode, 'off
   return compact;
 }
 
-/** Не отпустился — отметка остаётся: следующий запуск примет это за падение и дождётся человека. */
-function releaseCompact(compact: PoolCompact | undefined, log: PoolCompactLog): void {
-  try {
-    compact?.release();
-  } catch (error: unknown) {
-    log.error({ errcode: errcodeOf(error) }, 'pool-compact-release-failed');
+/**
+ * Первая попытка сразу, повторы — через цикл событий: базу может держать незаконченная транзакция
+ * другого соединения этого же потока. Не отпустился — отметка остаётся: следующий запуск примет
+ * это за падение и дождётся человека.
+ */
+async function releaseCompact(
+  database: DatabaseSync,
+  compact: PoolCompact | undefined,
+  log: PoolCompactLog,
+): Promise<void> {
+  if (!compact) return;
+  const deadline = Date.now() + RELEASE_WITHIN_MS;
+  for (;;) {
+    try {
+      // В чужую незаконченную транзакцию отметку не пишем: её откат вернул бы и отметку.
+      if (!database.isTransaction) {
+        writeBriefly(database, () => compact.release());
+        return;
+      }
+    } catch (error: unknown) {
+      const errcode = errcodeOf(error);
+      if (!isBusy(errcode)) return log.error({ errcode }, 'pool-compact-release-failed');
+    }
+    if (Date.now() >= deadline) return log.error({ busy: true }, 'pool-compact-release-failed');
+    await new Promise((resolve) => setTimeout(resolve, RELEASE_PAUSE_MS));
   }
 }
 
@@ -213,7 +236,7 @@ function startCompact(
   mode: Exclude<PoolCompactMode, 'off'>,
   log: PoolCompactLog,
   options: PoolCompactOptions,
-): () => void {
+): () => Promise<void> {
   let compact: PoolCompact | undefined;
   let step: (() => number | undefined) | undefined;
   let timer: NodeJS.Timeout;
@@ -256,7 +279,7 @@ function startCompact(
   plan(FIRST_STEP_MS, run);
   return () => {
     clearTimeout(timer);
-    releaseCompact(compact, log);
+    return releaseCompact(database, compact, log);
   };
 }
 
@@ -265,8 +288,8 @@ export function schedulePoolCompact(
   mode: PoolCompactMode,
   log: PoolCompactLog,
   options: PoolCompactOptions = {},
-): () => void {
+): () => Promise<void> {
   if (mode !== 'off') return startCompact(database, mode, log, options);
   clearStop(database, log);
-  return () => undefined;
+  return () => Promise.resolve();
 }

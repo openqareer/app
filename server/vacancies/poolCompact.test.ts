@@ -363,7 +363,7 @@ describe('расписание уплотнения (B878)', () => {
     const { rows, done } = createPoolCompact(db, 'on').state();
     expect(rows).toBeGreaterThan(0);
     expect(done).toBe(false);
-    stop();
+    await stop();
     expect(createPoolCompact(db, 'on').state()).not.toHaveProperty('running');
     schedulePoolCompact(db, 'on', log, free);
     await vi.advanceTimersByTimeAsync(20 * 60_000);
