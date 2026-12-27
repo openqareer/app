@@ -1,5 +1,5 @@
 import { MAX_READ_MS, noteUnreadCards, readResumablePages } from './readingPosition';
-import { readJazzhrCards } from './jazzhrBoard';
+import { readJazzhrCards, wholeListing } from './jazzhrBoard';
 import { taleoColumnHeaders, taleoPostedAt } from './taleoColumns';
 import type { ReadingRuleRuntime } from '../companyDirectory/readingRules/ruleRuntime';
 import { createPlatformPacer } from './pacedPlatforms';
@@ -465,7 +465,7 @@ function htmlBoardPostingId(provider: string, pathname: string): string | undefi
   if (provider === 'softgarden') return /^\/job\/(\d+)(?:\/|$)/i.exec(pathname)?.[1];
   if (provider === 'hiringthing') return /^\/job\/(\d+)(?:\/|$)/i.exec(pathname)?.[1];
   if (provider === 'careerplug') return /^\/jobs\/(\d+)(?:\/|$)/i.exec(pathname)?.[1];
-  if (provider === 'jazzhr') return /^\/apply\/([A-Za-z0-9]+)(?:\/|$)/i.exec(pathname)?.[1];
+  if (provider === 'jazzhr') return /^\/apply\/(?!confirm(?:\/|$))([A-Za-z0-9]+)(?:\/|$)/i.exec(pathname)?.[1];
   if (provider === 'betterteam') return /^\/[^/]*-([0-9]+)\/?$/i.exec(pathname)?.[1];
   if (provider === 'catsone') return /^\/careers\/\d+\/jobs\/(\d+)(?:\/|$)/i.exec(pathname)?.[1];
   if (provider === 'onlyfy') return /^\/job\/([a-z0-9]+)$/i.exec(pathname)?.[1];
@@ -11017,29 +11017,20 @@ async function readJazzhrBoard(
     listingHtml,
     getKnown: deps.getKnownVacancy,
     now: deps.now ?? Date.now,
-    readCard: async (link) => {
-      const posting = readJsonLdPostings(await fetchAtsHtmlPage(link.url, deps))[0];
-      if (!posting?.title) return undefined;
-      return {
-        externalId: link.id,
-        url: link.url,
-        title: posting.title,
-        company: posting.company,
-        description: posting.description,
-        location: posting.location,
-        remote: posting.remote,
-        datePosted: posting.datePosted,
-      };
-    },
+    fetchCard: (url) => fetchAtsHtmlPage(url, deps),
   });
-  // Пока новые карточки не дочитаны, список неполон и по нему ничего не снимают.
-  const counted = noteUnreadCards(source.id, unread);
+  noteUnreadCards(source.id, unread);
   const vacancies = normalizeJsonSource(source.id, records, {
     observedAt: new Date().toISOString(),
     sourceName: source.name,
     sourceUrl: source.targetUrl,
   });
-  return unread > 0 || failed || !counted ? { vacancies, partial: true } : vacancies;
+  // Открытая у нас вакансия из списка всегда в ответе, поэтому непрочитанная новая карточка
+  // снятию не мешает. Без доступа к своим записям это неизвестно.
+  const whole =
+    wholeListing(listingHtml, links.length) &&
+    (deps.getKnownVacancy !== undefined || (unread === 0 && !failed));
+  return whole ? vacancies : { vacancies, partial: true };
 }
 
 async function fetchAtsHtmlBoard(

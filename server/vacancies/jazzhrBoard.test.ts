@@ -9,7 +9,7 @@ const item = (id: string, title: string, place: string) => `<li class="list-grou
     ${title} </a></h3>
   <ul class='list-inline list-group-item-text'><li><i class='fa fa-map-marker'></i>${place}</li></ul>
 </li>`;
-const listing = (rows: string[]) => `<ul class='list-group'>${rows.join('')}</ul>`;
+const listing = (rows: string[]) => `<html><ul class='list-group'>${rows.join('')}</ul></html>`;
 const card = (title: string) =>
   `<script type="application/ld+json">${JSON.stringify({
     '@type': 'JobPosting',
@@ -29,14 +29,17 @@ const source: VacancySourceConfig = {
   itemsActiveTotal: 0,
 };
 
+const page = (text: string) =>
+  `<div id="job-description" class="description"><div><p>${text}</p></div></div>`;
+
 /** Второе чтение видит то, что сохранило первое. */
-function board(rows: () => string[]) {
+function board(rows: () => string[], cardPage: () => string = () => card('Account Manager')) {
   const stored = new Map<string, UnifiedVacancy>();
   const requests: string[] = [];
   vi.stubGlobal('fetch', async (input: string | URL) => {
     const url = String(input);
     requests.push(url);
-    return new Response(url === BASE ? listing(rows()) : card('Account Manager'));
+    return new Response(url === BASE ? listing(rows()) : cardPage());
   });
   const fetcher = buildMultiSourceFetcher(
     async () => ({}) as never,
@@ -49,7 +52,8 @@ function board(rows: () => string[]) {
     const reading = await fetcher(source);
     const vacancies = Array.isArray(reading) ? reading : reading.vacancies;
     for (const vacancy of vacancies) stored.set(vacancy.id, vacancy);
-    return { vacancies, requests: [...requests] };
+    const partial = !Array.isArray(reading) && reading.partial === true;
+    return { vacancies, partial, requests: [...requests] };
   };
   return { read };
 }
@@ -68,7 +72,10 @@ async function refreshedDays(): Promise<number[]> {
       links: [{ id: 'a1', url: `${BASE}/a1` }],
       listingHtml: listing([item('a1', 'Account Manager', 'Ogden, UT')]),
       getKnown: () => stored as UnifiedVacancy,
-      readCard: async () => void (asked += 1),
+      fetchCard: async () => {
+        asked += 1;
+        return '';
+      },
       now: () => day * 86_400_000,
     });
     if (asked) days.push(day);
@@ -105,14 +112,14 @@ describe('B911 — JazzHR не перекачивает известные ка�
 
     const fresh = await readJazzhrCards({
       ...input,
-      readCard: async () => ({ externalId: 'a1', description: 'new text' }),
+      fetchCard: async () => page('new text'),
     });
     const broken = await readJazzhrCards({
       ...input,
-      readCard: async () => Promise.reject(new Error('503')),
+      fetchCard: async () => Promise.reject(new Error('503')),
     });
 
-    expect(fresh.records.map((r) => r.description)).toEqual(['new text']);
+    expect(fresh.records.map((r) => r.description)).toEqual(['<div><p>new text</p></div>']);
     expect(broken).toMatchObject({ unread: 0, failed: false });
     expect(broken.records.map((r) => r.description)).toEqual(['old text']);
   });
@@ -172,9 +179,9 @@ describe('B911 — JazzHR не перекачивает известные ка�
       links,
       listingHtml: listing(links.map(({ id }) => item(id, 'Account Manager', 'Ogden, UT'))),
       getKnown: (id: string) => stored.get(id),
-      readCard: async (link: { id: string }) => {
+      fetchCard: async () => {
         clock += JAZZHR_CARDS_BUDGET_MS / 2;
-        return { externalId: link.id };
+        return page('text');
       },
       now: () => clock,
     };
@@ -190,5 +197,138 @@ describe('B911 — JazzHR не перекачивает известные ка�
     const second = await readJazzhrCards(input);
 
     expect(second.unread).toBeLessThan(first.unread);
+  });
+
+  it('без разметки берёт текст из job-description, название и место из списка, без даты', async () => {
+    const acme = board(
+      () => [item('a1', 'Account Manager', 'Ogden, UT')],
+      () => page('Plain <b>text</b> of the job'),
+    );
+
+    const first = await acme.read();
+
+    expect(first.vacancies).toMatchObject([
+      { title: 'Account Manager', company: 'Acme', location: 'Ogden, UT' },
+    ]);
+    expect(first.vacancies[0]!.description).toContain('Plain text of the job');
+    expect(first.vacancies[0]!.publishedAt).toBe(new Date(0).toISOString());
+    expect((await acme.read()).requests).toEqual([BASE]);
+  });
+
+  it('пустой блок текстом не считается, а доска при этом не неполная', async () => {
+    const acme = board(
+      () => [item('a1', 'Account Manager', 'Ogden, UT')],
+      () => page(' &nbsp; '),
+    );
+
+    expect(await acme.read()).toMatchObject({ vacancies: [], partial: false });
+  });
+
+  it('изменившаяся и непрочитанная известная вакансия остаётся в ответе прежней', async () => {
+    let title = 'Account Manager';
+    let html = card('Account Manager');
+    const acme = board(
+      () => [item('a1', title, 'Ogden, UT')],
+      () => html,
+    );
+    await acme.read();
+    title = 'Senior Account Manager';
+    html = '<html></html>';
+
+    const second = await acme.read();
+
+    expect(second.partial).toBe(false);
+    expect(second.vacancies.map((v) => v.title)).toEqual(['Account Manager']);
+  });
+
+  it.each(['Remote', 'Remote, United States'])(
+    '«%s» в списке при городе в разметке — после первого чтения не перечитывается',
+    async (shown) => {
+      const acme = board(() => [item('a1', 'Account Manager', shown)]);
+      expect((await acme.read()).vacancies).toMatchObject([
+        { location: 'Ogden, UT', isRemote: true },
+      ]);
+
+      expect((await acme.read()).requests).toEqual([BASE]);
+    },
+  );
+
+  it('ставшая удалённой вакансия перечитывается один раз', async () => {
+    let place = 'Ogden, UT';
+    const acme = board(() => [item('a1', 'Account Manager', place)]);
+    await acme.read();
+    place = 'Remote';
+
+    expect((await acme.read()).requests).toHaveLength(2);
+    expect((await acme.read()).requests).toEqual([BASE]);
+  });
+
+  it('ссылка подтверждения отклика — не вакансия', async () => {
+    const acme = board(() => [
+      item('a1', 'Account Manager', 'Ogden, UT'),
+      `<a href="${BASE}/confirm/">Thank you</a>`,
+    ]);
+
+    const first = await acme.read();
+
+    expect(first.requests).toHaveLength(2);
+    expect(first.vacancies).toHaveLength(1);
+  });
+
+  it('страна с диакритикой в справочнике тоже страна', async () => {
+    const acme = board(() => [item('a1', 'Account Manager', 'Ogden, UT, Reunion')]);
+    await acme.read();
+
+    expect((await acme.read()).requests).toEqual([BASE]);
+  });
+
+  it('разметка без места — берётся место из списка и второй раз карточка не читается', async () => {
+    const acme = board(
+      () => [item('a1', 'Account Manager', 'Portugal')],
+      () =>
+        `<script type="application/ld+json">{"@type":"JobPosting","title":"Account Manager","description":"Text"}</script>`,
+    );
+    expect((await acme.read()).vacancies).toMatchObject([{ location: 'Portugal' }]);
+
+    expect((await acme.read()).requests).toEqual([BASE]);
+  });
+
+  it.each([
+    ['пустой', listing([])],
+    ['оборванный', listing([item('a1', 'Account Manager', 'Ogden, UT')]).replace('</html>', '')],
+  ])('%s список не считается полным чтением — по нему ничего не снимают', async (_, html) => {
+    vi.stubGlobal(
+      'fetch',
+      async (input: string | URL) =>
+        new Response(String(input) === BASE ? html : card('Account Manager')),
+    );
+    const fetcher = buildMultiSourceFetcher(
+      async () => ({}) as never,
+      async () => ({}) as never,
+      undefined,
+      { getKnownVacancy: () => undefined },
+    );
+
+    expect(await fetcher(source)).toMatchObject({ partial: true });
+  });
+
+  it('новые берутся порцией на сутки по всем доскам, известные в неё не входят', async () => {
+    vi.stubEnv('OPENQAREER_JAZZHR_NEW_CARDS_PER_DAY', '2');
+    const links = ['a1', 'a2', 'a3'].map((id) => ({ id, url: `${BASE}/${id}` }));
+    const input = {
+      sourceId: source.id,
+      sourceName: source.name,
+      links,
+      listingHtml: listing(links.map(({ id }) => item(id, 'Account Manager', 'Ogden, UT'))),
+      fetchCard: async () => page('text'),
+      now: () => 500 * 86_400_000,
+    };
+
+    expect(await readJazzhrCards(input)).toMatchObject({ unread: 1, failed: false });
+    expect(await readJazzhrCards(input)).toMatchObject({ unread: 3 });
+    expect(await readJazzhrCards({ ...input, now: () => 501 * 86_400_000 })).toMatchObject({
+      unread: 1,
+    });
+    vi.unstubAllEnvs();
   });
 });
