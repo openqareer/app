@@ -162,7 +162,7 @@ describe('доверенного полного обхода давно не б�
     }
   }
   const stale = (warn: ReturnType<typeof vi.spyOn>) =>
-    warn.mock.calls.filter(([line]) => String(line).includes('feed_walk_untrusted'));
+    warn.mock.calls.filter((call: unknown[]) => String(call[0]).includes('feed_walk_untrusted'));
 
   it('через неделю пишет строку с датой последнего', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
