@@ -4,6 +4,27 @@ import type { MaintenanceLog } from './maintenanceWorker';
 /** Контракт B230: транзакция записи пула не держит write-lock дольше секунды. */
 export const SLOW_POOL_WRITE_MS = 1_000;
 
+type PruneEvent = Extract<PoolWriteEvent, { kind: 'prune' }>;
+
+function logPrune(log: MaintenanceLog, event: PruneEvent): void {
+  if (event.unknownSkipped) {
+    log.warn({ ...event.unknownSkipped }, 'pool-prune-unknown-skipped');
+  }
+  log.info(
+    {
+      scope: event.scope,
+      removed: event.removed,
+      transactions: event.transactions,
+      maxTransactionMs: Math.round(event.maxTransactionMs),
+      readMs: Math.round(event.readMs),
+      totalMs: Math.round(event.totalMs),
+      reasons: event.reasons,
+      platforms: event.platforms,
+    },
+    'pool-pruned',
+  );
+}
+
 /**
  * Журнал записи пула (PRB-043 срез 2): итог каждой замены среза — строкой
  * `pool-slice-written` с числом транзакций и самой долгой из них, а
@@ -29,20 +50,7 @@ export function logPoolWrites(log: MaintenanceLog): (event: PoolWriteEvent) => v
       return;
     }
     if (event.kind === 'prune') {
-      if (event.unknownSkipped) {
-        log.warn({ ...event.unknownSkipped }, 'pool-prune-unknown-skipped');
-      }
-      log.info(
-        {
-          scope: event.scope,
-          removed: event.removed,
-          transactions: event.transactions,
-          maxTransactionMs: Math.round(event.maxTransactionMs),
-          readMs: Math.round(event.readMs),
-          totalMs: Math.round(event.totalMs),
-        },
-        'pool-pruned',
-      );
+      logPrune(log, event);
       return;
     }
     if (event.durationMs > SLOW_POOL_WRITE_MS) {

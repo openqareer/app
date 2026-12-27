@@ -19,6 +19,8 @@ describe('logPoolWrites (PRB-043 срез 2)', () => {
       maxTransactionMs: 42.4,
       readMs: 4470.6,
       totalMs: 4900.2,
+      reasons: { not_seen: 600, unknown_source: 0, source_state: 0, orphan_rows: 400 },
+      platforms: { 'ats-oracle': 600 },
     });
     expect(lines).toEqual([
       expect.objectContaining({
@@ -28,6 +30,7 @@ describe('logPoolWrites (PRB-043 срез 2)', () => {
         removed: 1000,
         transactions: 11,
         maxTransactionMs: 42,
+        platforms: { 'ats-oracle': 600 },
         readMs: 4471,
         totalMs: 4900,
       }),

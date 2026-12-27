@@ -2,6 +2,7 @@ import { isCaseTwin } from './caseTwinBoards';
 import { confirmsLiveness, isConfirmingPlatform, NOT_SEEN_PRUNE_DAYS } from './poolLiveness';
 import { confirmsAbsence } from './absentCards';
 import { closesByPageOnly } from './pageConfirmedRemoval';
+import { createPruneTally, type PruneReason, type PruneReasons } from './pruneTally';
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import { createPassCursor } from '../maintenance/passCursor';
 
@@ -33,11 +34,16 @@ export interface PruneReport {
   /** Поиск строк: идёт без блокировки записи и в удержание не входит. */
   readonly readMs: number;
   readonly totalMs: number;
+  /** Снятые строки по причинам; `removed` — их сумма, не только вакансии. */
+  readonly reasons: PruneReasons;
+  /** Снятые вакансии по площадкам: двадцать крупнейших и `other`. */
+  readonly platforms: Readonly<Record<string, number>>;
   /** Чистка неизвестных источников пропущена: реестр неполон. */
   readonly unknownSkipped?: { readonly known: number; readonly stateSources: number };
 }
 
 type RowKey = string | number;
+type FoundRow = { key: RowKey; source?: string };
 
 /** Шаги чистки: каждый `yield` — граница, на которой можно отпустить цикл событий. */
 type PruneSteps<T = void> = Generator<void, T, void>;
@@ -51,7 +57,12 @@ const SOURCE_SET = '(SELECT value FROM json_each(?))';
 interface PrunePass {
   find(sql: string, ...params: SQLInputValue[]): RowKey[];
   /** Уступает после каждой транзакции: между ними цикл событий свободен (B649-2). */
-  remove(sql: string, keys: readonly RowKey[], ...params: SQLInputValue[]): PruneSteps<number>;
+  remove(
+    reason: PruneReason,
+    sql: string,
+    keys: readonly RowKey[],
+    ...params: SQLInputValue[]
+  ): PruneSteps<number>;
   report(): PruneReport;
   skipUnknown(known: number, stateSources: number): void;
 }
@@ -75,6 +86,29 @@ function removeInOneTransaction(
 }
 
 /**
+ * Ключи порциями по транзакциям. `visit(key)` идёт внутри транзакции, `visit(undefined, ms)` —
+ * после неё, перед уступкой циклу событий.
+ */
+function* inTransactions(
+  database: DatabaseSync,
+  limits: PruneLimits,
+  keys: readonly RowKey[],
+  visit: (key: RowKey | undefined, heldMs: number) => void,
+): PruneSteps {
+  let next = 0;
+  while (next < keys.length) {
+    const end = Math.min(next + limits.chunkRows, keys.length);
+    const heldMs = removeInOneTransaction(database, limits.budgetMs, () => {
+      visit(keys[next]!, 0);
+      next += 1;
+      return next < end;
+    });
+    visit(undefined, heldMs);
+    yield;
+  }
+}
+
+/**
  * PRB-041 (прод 04.11): поиск строк шёл внутри транзакции, и обслуживатель на
  * старте держал запись 6,9 с, а HTTP всё это время ждал. Теперь поиск идёт до
  * транзакции, а удаление короткими транзакциями. Между поиском и удалением
@@ -92,31 +126,28 @@ function startPass(
   let maxTransactionMs = 0;
   let readMs = 0;
   let unknownSkipped: PruneReport['unknownSkipped'];
+  const tally = createPruneTally();
   return {
-    skipUnknown(known, stateSources) {
-      unknownSkipped = { known, stateSources };
-    },
+    skipUnknown: (known, stateSources) => void (unknownSkipped = { known, stateSources }),
     find(sql, ...params) {
       const readAt = performance.now();
-      const rows = database.prepare(sql).all(...params) as Array<{ key: RowKey }>;
+      const rows = database.prepare(sql).all(...params) as FoundRow[];
       readMs += performance.now() - readAt;
-      return rows.map((row) => row.key);
+      return tally.remember(rows);
     },
-    *remove(sql, keys, ...params) {
+    *remove(reason, sql, keys, ...params) {
       const statement = database.prepare(sql);
       let changed = 0;
-      let next = 0;
-      while (next < keys.length) {
-        const end = Math.min(next + limits.chunkRows, keys.length);
-        const done = removeInOneTransaction(database, limits.budgetMs, () => {
-          changed += Number(statement.run(keys[next]!, ...params).changes);
-          next += 1;
-          return next < end;
-        });
-        transactions += 1;
-        maxTransactionMs = Math.max(maxTransactionMs, done);
-        yield;
-      }
+      yield* inTransactions(database, limits, keys, (key, done) => {
+        if (key === undefined) {
+          transactions += 1;
+          maxTransactionMs = Math.max(maxTransactionMs, done);
+          return;
+        }
+        const changes = Number(statement.run(key, ...params).changes);
+        tally.add(reason, changes, key);
+        changed += changes;
+      });
       removed += changed;
       return changed;
     },
@@ -127,6 +158,7 @@ function startPass(
       maxTransactionMs,
       readMs,
       totalMs: performance.now() - startedAt,
+      ...tally.summary(),
       ...(unknownSkipped ? { unknownSkipped } : {}),
     }),
   };
@@ -151,7 +183,7 @@ function* findNotSeen(
   let stale: RowKey[] = [];
   for (let start = 0; start < confirming.length; start += NOT_SEEN_SOURCE_WINDOW) {
     const rows = pass.find(
-      `SELECT i.id AS key
+      `SELECT i.id AS key, i.source_id AS source
          FROM vacancy_pool_index i INDEXED BY vacancy_pool_index_source
         WHERE i.expired = 0 AND i.source_id IN ${SOURCE_SET} AND i.observed_ms < ?
           AND ${FULL_READ_AFTER_SEEN}
@@ -186,6 +218,7 @@ function* pruneNotSeenVacancies(pass: PrunePass, knownSourceIds: readonly string
   const cutoffMs = Date.now() - NOT_SEEN_PRUNE_DAYS * 24 * 60 * 60 * 1000;
   const stale = yield* findNotSeen(pass, confirming, cutoffMs);
   yield* pass.remove(
+    'not_seen',
     `DELETE FROM vacancy_pool WHERE id = ?
        AND EXISTS (
          SELECT 1 FROM vacancy_pool_index i
@@ -267,7 +300,7 @@ function* pruneOrphanTable(
   for (let from = saved < last ? saved : 0, done = 1; from < last; from += window, done += 1) {
     const rows = pass.find(orphans.find, from, from + window, left);
     yield;
-    if (rows.length > 0) yield* pass.remove(orphans.remove, rows);
+    if (rows.length > 0) yield* pass.remove('orphan_rows', orphans.remove, rows);
     left -= rows.length;
     // Порция набрана: в этом окне могли остаться ещё, следующий проход начнёт с него.
     if (left <= 0) return cursor.save(from);
@@ -348,13 +381,14 @@ function* pruneUnknownSources(pass: PrunePass, knownSourceIds: readonly string[]
   for (let index = 0; index < unknown.length && left > 0; index += UNKNOWN_PER_DELETE) {
     const sources = JSON.stringify(unknown.slice(index, index + UNKNOWN_PER_DELETE));
     const rows = pass.find(
-      `SELECT rowid AS key FROM vacancy_pool WHERE source_id IN ${SOURCE_SET} LIMIT ?`,
+      `SELECT rowid AS key, source_id AS source FROM vacancy_pool WHERE source_id IN ${SOURCE_SET} LIMIT ?`,
       sources,
       left,
     );
     left -= rows.length;
     yield;
     yield* pass.remove(
+      'unknown_source',
       `DELETE FROM vacancy_pool WHERE rowid = ? AND source_id IN ${SOURCE_SET}`,
       rows,
       sources,
@@ -366,6 +400,7 @@ function* pruneUnknownSources(pass: PrunePass, knownSourceIds: readonly string[]
   );
   yield;
   yield* pass.remove(
+    'source_state',
     'DELETE FROM vacancy_source_state WHERE source_id = ?',
     lostStates.filter((id) => !closesByPageOnly(String(id))),
   );
@@ -488,6 +523,7 @@ function* removeOrphanKeys(pass: PrunePass, limits: PruneLimits): PruneSteps<voi
     );
     yield;
     yield* pass.remove(
+      'orphan_rows',
       `DELETE FROM vacancy_cluster_keys WHERE cluster_id = ?1
          AND NOT EXISTS (SELECT 1 FROM vacancy_clusters c WHERE c.id = ?1)`,
       lost,
