@@ -10,6 +10,8 @@ export interface ResumeRelevance {
     readonly quote: string;
     readonly weight: number;
   }[];
+  /** Обязательные требования, которые профиль подтверждает целиком (B964). */
+  readonly mustHaves: readonly string[];
 }
 
 const MATCHED = 3;
@@ -47,7 +49,15 @@ export function relevanceOf(
         }))
       : [],
   );
-  return { requirements: [...new Set([...texts, ...skills])], evidence };
+  const required = new Set(
+    (view?.requirements ?? [])
+      .filter((item) => item.hard || item.importance === 'critical')
+      .map((item) => item.id),
+  );
+  const mustHaves = (view?.result?.assessments ?? [])
+    .filter((item) => item.status === 'matched' && required.has(item.requirementId))
+    .map((item) => item.requirementId);
+  return { requirements: [...new Set([...texts, ...skills])], evidence, mustHaves };
 }
 
 /** Цитата разбора — из этого пункта: строка профиля хранит все пункты места вместе. */
@@ -56,6 +66,41 @@ function quoted(text: string, quote: string): boolean {
     quote.length >= MIN_QUOTE &&
     (text.includes(quote) || (quote.includes(text) && text.length >= MIN_QUOTE))
   );
+}
+
+interface Line {
+  readonly value: string;
+  readonly memoryId: string;
+}
+
+/** Требования, которые подтверждает эта строка: по её факту или дословной цитате. */
+export function provenBy(
+  relevance: ResumeRelevance,
+  text: string,
+  memoryId?: string,
+): ReadonlySet<string> {
+  const own = normal(text);
+  return new Set(
+    relevance.evidence
+      .filter(({ factId, quote }) => factId === memoryId || quoted(own, quote))
+      .map(({ requirement }) => requirement),
+  );
+}
+
+/** Строка повторяет другую: доказательства повтора относятся и к той, что осталась (B964). */
+export function withProofOf(
+  relevance: ResumeRelevance,
+  repeats: readonly { readonly gone: Line; readonly kept: Line }[],
+): ResumeRelevance {
+  const moved = repeats.flatMap(({ gone, kept }) => {
+    const proven = provenBy(relevance, gone.value, gone.memoryId);
+    return relevance.evidence
+      .filter(({ requirement }) => proven.has(requirement))
+      .map((item) => ({ ...item, factId: kept.memoryId, quote: normal(kept.value) }));
+  });
+  return moved.length > 0
+    ? { ...relevance, evidence: [...relevance.evidence, ...moved] }
+    : relevance;
 }
 
 /** Подгонка под две страницы сравнивает все строки на каждом шаге: оценка строки считается один раз. */

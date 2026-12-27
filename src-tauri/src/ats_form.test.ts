@@ -38,6 +38,7 @@ describe('чтение формы работодателя', () => {
     ['ответ 410', PLAIN, 410],
     ['надпись площадки', '<h1>This job is no longer available.</h1>', 200],
     ['надпись Greenhouse', '<h2>The job you are looking for is no longer open.</h2>', 200],
+    ['«не найдена» со ссылкой на список вакансий площадки', '<h1>Job not found</h1><a href="/acme">View all open positions</a>', 200],
   ])('вакансия закрыта: %s', (_name, html, status) => {
     expect(read(html, 'complete', status).state).toBe('vacancy_closed');
   });
@@ -48,6 +49,13 @@ describe('чтение формы работодателя', () => {
     ['просто нет формы', PLAIN, 200],
     ['слова о закрытии в описании', `${PLAIN}<p>This job is closed on Sundays</p>`, 200],
     ['проверка', '<iframe src="https://challenges.cloudflare.com/x"></iframe>', 404],
+    ['«не найдена» без второго признака', '<h1>Job not found</h1><a href="/">Home</a>', 200],
+    ['отказ с теми же словами', '<h1>Job not found</h1><a href="/acme">Jobs</a>', 403],
+    ['отказ со словами о закрытии', '<h1>This job is closed</h1>', 403],
+    ['отказ SmartRecruiters', '<title>Attention Required! | Cloudflare</title><h1>Sorry, you have been blocked</h1>', 403],
+    ['отказ Dayforce', '<h1>Service Temporarily Unavailable</h1>', 403],
+    ['отказ Paycom', '<title>An Error has Occurred</title><h1>Access is not authorized from your current location</h1>', 200],
+    ['пустой отказ', '', 403],
   ])('это ещё не закрытая вакансия: %s', (_name, html, status) => {
     expect(read(html, 'complete', status).state).toBe('form_missing');
   });

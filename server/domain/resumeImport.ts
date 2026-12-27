@@ -56,7 +56,8 @@ export function resumeImportFactKey(
   const worded = statement
     .replace(/— наст\. время\)$/u, '— present)')
     .replace(/^Роль не названа/u, 'Role not specified');
-  return `${domain}\u0000${normalizeResumeImportValue(worded)}`;
+  // B964: раньше импорт LinkedIn терял пробел на переносе строки; без пробелов это тот же факт.
+  return `${domain}\u0000${normalizeResumeImportValue(worded).replace(/\s+/gu, '')}`;
 }
 
 /** Stable profile slots can conflict across source snapshots. */
