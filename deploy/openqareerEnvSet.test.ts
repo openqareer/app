@@ -397,16 +397,24 @@ describe('openqareer-env-set: пережатие и перепроверка (B8
 });
 
 describe('openqareer-env-set: старые вакансии с неполных досок (B886)', () => {
+  const emptyFile = (): string => {
+    const file = join(mkdtempSync(join(tmpdir(), 'oq-env-')), 'openqareer.env');
+    writeFileSync(file, '');
+    return file;
+  };
+
   it('принимает площадки через запятую, off и порцию числом', () => {
     for (const value of ['off', 'helixjobs', 'helixjobs,inhire,careerplug']) {
-      expect(run(`OPENQAREER_ATS_OPEN_AGE=${value}\n`, envFile())).toContain(
+      expect(run(`OPENQAREER_ATS_OPEN_AGE=${value}\n`, emptyFile())).toContain(
         'OPENQAREER_ATS_OPEN_AGE set',
       );
     }
-    expect(run('OPENQAREER_ATS_OPEN_AGE_PORTION=25000\n', envFile())).toContain('set');
+    expect(run('OPENQAREER_ATS_OPEN_AGE_PORTION=25000\n', emptyFile())).toContain('set');
   });
 
   it.each(['', 'Helixjobs', 'a b', 'inhire,', '*'])('не принимает список %j', (value) => {
-    expect(() => run(`OPENQAREER_ATS_OPEN_AGE=${value}\n`, envFile())).toThrow(/unexpected shape/u);
+    expect(() => run(`OPENQAREER_ATS_OPEN_AGE=${value}\n`, emptyFile())).toThrow(
+      /unexpected shape/u,
+    );
   });
 });
