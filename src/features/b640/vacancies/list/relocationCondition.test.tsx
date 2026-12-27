@@ -113,7 +113,7 @@ describe('условие «помогают с переездом» на экр�
     api.get.mockResolvedValue(PROFILE);
     const box = await open();
     expect(box.textContent).not.toContain(LABEL);
-    expect(box.textContent).toContain('Подходящих вакансий пока нет');
+    expect(box.textContent).toContain('Подходящих вакансий нет');
   });
 
   it('1440: чип в строке фильтров снимается одним нажатием и перечитывает подборку', async () => {

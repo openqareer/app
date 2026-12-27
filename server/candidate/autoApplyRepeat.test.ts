@@ -140,6 +140,51 @@ describe('B922: одна вакансия под разными карточка
   });
 });
 
+describe('B922: запись сейчас не прочиталась', () => {
+  it('отклик остаётся в очереди и уходит, когда она нашлась', async () => {
+    let problem: string | null = 'wait';
+    const harness = setup(ALL, { recordProblem: () => problem });
+    const item = add(harness, '1', {});
+    expect(await claimAt(harness, 0)).toBeNull();
+    expect(harness.repository.getQueueItem('alice', item.id)?.status).toBe('approved');
+    problem = null;
+    expect((await claimAt(harness, 100))?.taskId).toBe(item.id);
+  });
+});
+
+describe('B922: одна карточка в двух городах', () => {
+  const CARD = ['kazan', 'ekb'];
+  const cardIds = () => CARD;
+  const KAZAN = { targetUrl: 'https://www.linkedin.com/jobs/view/101' };
+  const EKB = { targetUrl: 'https://www.linkedin.com/jobs/view/102' };
+
+  it('в Казань уже ушёл — в Екатеринбург сам не уходит и через месяц', async () => {
+    const harness = setup(ALL, { cardIds });
+    const sent = add(harness, 'kazan', KAZAN);
+    expect((await claimAt(harness, 0))?.taskId).toBe(sent.id);
+    harness.settle(sent.id, { outcome: 'sent' }, 11);
+    const second = add(harness, 'ekb', EKB, MONTH);
+    expect(await claimAt(harness, MONTH)).toBeNull();
+    expect(harness.repository.getQueueItem('alice', second.id)?.status).toBe('removed');
+  });
+
+  it('кандидат отправил в другой город, пока автоотклик ждал', async () => {
+    const harness = setup(ALL, { cardIds });
+    const waiting = add(harness, 'ekb', EKB);
+    harness.service.takeByHand('alice', 'kazan', false, at(0), { platform: 'site' });
+    expect(await claimAt(harness, 0)).toBeNull();
+    expect(harness.repository.getQueueItem('alice', waiting.id)?.status).toBe('removed');
+  });
+
+  it('старый отклик кандидата на другую запись карточки тоже считается', async () => {
+    const old: AutoApplyCard = { id: 'old', clusterId: 'cluster-kazan', stage: 'applied', appliedAt: at(-MONTH * 6).toISOString(), vacancy: null } as never;
+    const harness = setup(ALL, { cardIds, applications: () => [old] });
+    const waiting = add(harness, 'ekb', EKB);
+    expect(await claimAt(harness, 0)).toBeNull();
+    expect(harness.repository.getQueueItem('alice', waiting.id)?.status).toBe('removed');
+  });
+});
+
 describe('B922: отклик рукой и сам', () => {
   it('кандидат отправил под другой карточкой: сам не уходит', async () => {
     const harness = setup(ALL);

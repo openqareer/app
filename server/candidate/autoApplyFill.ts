@@ -24,6 +24,10 @@ const JOURNAL_LIMIT = 5_000;
 export interface AutoApplyVacancy {
   readonly platform: AutoApplyPlatform;
   readonly clusterId: string;
+  /** Все записи этой карточки: отклик или черновик на любую из них занимает вакансию. */
+  readonly cardIds?: readonly string[];
+  /** Адреса всех этих записей: по ним узнаётся старый отклик. */
+  readonly cardUrls?: readonly string[];
   readonly title: string;
   readonly company: string;
   readonly targetUrl: string;
@@ -191,6 +195,11 @@ export async function fillAutoApplyQueue(
   return addVacancies(ports, rule, roomFor(ports, rule, now), now);
 }
 
+/** Один автоотклик на карточку: стоявший в очереди на другой её город тоже считается. */
+function isQueued({ repository }: AutoApplyFillPorts, candidateId: string, { clusterId, cardIds = [] }: AutoApplyVacancy): boolean {
+  return [...new Set([clusterId, ...cardIds])].some((id) => repository.getQueueItemByCluster(candidateId, id) !== null);
+}
+
 async function addVacancies(ports: AutoApplyFillPorts, rule: Rule, room: Room, now: Date): Promise<number> {
   const { candidateId, settings } = rule;
   const platforms = settings.rules.platforms.filter((platform) => (room[platform] ?? 0) > 0);
@@ -207,7 +216,7 @@ async function addVacancies(ports: AutoApplyFillPorts, rule: Rule, room: Room, n
     const company = companyStopKey(vacancy.company);
     if (isFull(vacancy.platform) || vacancy.fit === null || vacancy.fit < minimum) continue;
     if (!company || closed.has(company)) continue;
-    if (ports.repository.getQueueItemByCluster(candidateId, vacancy.clusterId)) continue;
+    if (isQueued(ports, candidateId, vacancy)) continue;
     if (ports.isTaken(candidateId, vacancy)) continue;
     written += 1;
     if (await ports.asksCandidate?.(candidateId, vacancy)) continue;

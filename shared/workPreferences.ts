@@ -561,7 +561,7 @@ function matchesSalaryFloor(
   return maxCompensation === undefined || floor === undefined || maxCompensation >= floor;
 }
 
-function matchesWorkFormat(
+export function matchesWorkFormat(
   isRemote: boolean | undefined,
   formats: readonly DecisionWorkFormatId[],
 ): boolean {

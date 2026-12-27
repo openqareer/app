@@ -139,7 +139,7 @@ next_port="$(other_port "$live_port")"
 # B705: новый релиз стартует рядом с работающим; пока он не ответил своим SHA,
 # трафик идёт на прежний экземпляр, и при неудаче ничего не переключается.
 start_slot "$next_port" "releases/$release_sha" "$release_sha" ||
-  fail "release health check failed after ${HEALTH_WINDOW_SECONDS} s on port $next_port; previous release still serving"
+  fail "release did not come up on port $next_port ($slot_failure); previous release still serving"
 
 # current меняется вместе с Caddy: статика ищется в /current, затем в /previous,
 # так что страницы обоих релизов находят свои файлы.
