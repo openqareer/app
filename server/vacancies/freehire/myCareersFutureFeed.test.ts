@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { heapAfterGc } from '../../testHelpers/heapAfterGc';
 import { createFeedClient } from './feedClient';
-import { myCareersFutureFeed } from './internationalPlatformFeeds';
+import { myCareersFutureFeed } from './myCareersFutureFeed';
 
 const PAGE = 100;
 const context = { observedAt: '2026-12-23T00:00:00.000Z', sourceName: 'MyCareersFuture' };

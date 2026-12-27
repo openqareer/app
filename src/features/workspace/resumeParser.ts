@@ -4,6 +4,7 @@ import {
   sectionLookahead,
 } from './resumeParserConstants';
 import { readsAsHeadline } from './resumeHeadline';
+import { joinWrappedSentences } from './resumeLineWraps';
 import { residenceFromResume } from './resumeResidence';
 import {
   joinWrappedLines,
@@ -13,6 +14,13 @@ import {
 } from './resumeParserHhSplit';
 import { normalizeResumeSourceText } from './resumeSourceText';
 import { readDatedBlocks } from './resumeDatedBlocks';
+import {
+  headerBeforePeriod,
+  isTitleOverEmployer,
+  namesWholePlace,
+  orderedPlace,
+  readsAsSentence,
+} from './resumePlaceHeader';
 import type {
   ParsedResume,
   ParsedResumeExperience,
@@ -164,7 +172,8 @@ export function parseResumeContent(rawText: string): ParsedResume {
     sections.get('обо мне') ||
     sections.get('about me') ||
     sections.get('about');
-  const about = aboutRaw ? aboutRaw.trim() : extractAbout(cleanText);
+  const aboutText = aboutRaw ? aboutRaw.trim() : extractAbout(cleanText);
+  const about = aboutText && joinWrappedSentences(aboutText);
 
   const expRaw =
     sections.get('experience') ||
@@ -529,13 +538,18 @@ function extractExperience(text: string): ParsedResumeExperience[] {
       const match = line.match(SINGLE_DATE_REGEX)![0];
       const dates = cleanPeriodDates(match);
       const inlineTitle = line.replace(SINGLE_DATE_REGEX, '').replace(/\([^)]*\)/gu, '').trim();
+      const head = headerBeforePeriod(line, SINGLE_DATE_REGEX);
+      const place = head ? orderedPlace(head, splitOneLineHeader) : null;
+      const title = place?.title ?? head ?? inlineTitle;
       dateEntries.push({
         lineIdx: i,
         startDate: dates.start,
         endDate: dates.end,
         current: dates.current,
-        inlineTitle: inlineTitle.length > 2 ? inlineTitle : undefined,
+        inlineTitle: title.length > 2 ? title : undefined,
         skipLines: 0,
+        ...(head ? { placeOnDateLine: place ? 'ordered' : 'unordered' } : {}),
+        ...(place ? { employer: place.employer, location: place.location } : {}),
       });
       continue;
     }
@@ -577,6 +591,7 @@ function extractExperience(text: string): ParsedResumeExperience[] {
     let title = entry.inlineTitle;
     let bodyStartIdx = entry.lineIdx + 1 + entry.skipLines;
     let headerLocation: string | undefined = entry.location;
+    let placeOnOneLine = entry.placeOnDateLine !== undefined;
 
     if ((!employer || !title) && !entry.headerAfterDate) {
       const headerLines: string[] = [];
@@ -597,20 +612,26 @@ function extractExperience(text: string): ParsedResumeExperience[] {
           continue;
         }
         headerLines.unshift(l);
-        if (headerLines.length >= 2) {
+        // B936: «Компания — Должность» names the place alone; the line above is a bullet.
+        const wholePlace =
+          headerLines.length === 1 && !employer && !title && namesWholePlace(splitOneLineHeader(l));
+        if (wholePlace || headerLines.length >= 2) {
           break;
         }
       }
 
       if (headerLines.length >= 2) {
-        if (!employer) employer = headerLines[0];
-        if (!title) title = headerLines[1];
+        const [top, bottom] = headerLines;
+        const swapped = !employer && !title && isTitleOverEmployer(top, bottom);
+        if (!employer) employer = swapped ? bottom : top;
+        if (!title) title = swapped ? top : bottom;
       } else if (headerLines.length === 1) {
         const oneLine = !employer && !title ? splitOneLineHeader(headerLines[0]) : null;
         if (oneLine) {
           employer = oneLine.employer;
           title = oneLine.title;
           headerLocation = oneLine.location;
+          placeOnOneLine = true;
         } else if (!employer) employer = headerLines[0];
       }
     }
@@ -622,7 +643,8 @@ function extractExperience(text: string): ParsedResumeExperience[] {
       bodyStartIdx = header.bodyStartIdx;
     }
 
-    if (!employer || !title) {
+    // B936: with the order unread, the line under the period is a bullet, not the employer.
+    if ((!employer || !title) && entry.placeOnDateLine !== 'unordered') {
       const candidates: string[] = [];
       // hh.ru already gave the employer on the date line, so the only thing
       // still missing is the title — and an industry line or a wrapped bullet
@@ -706,14 +728,17 @@ function extractExperience(text: string): ParsedResumeExperience[] {
     const achievements: string[] = [];
 
     let nextHeaderLinesCount = 0;
-    if (d + 1 < dateEntries.length && !dateEntries[d + 1].headerAfterDate) {
+    const next = dateEntries[d + 1];
+    if (next && !next.headerAfterDate && next.placeOnDateLine !== 'ordered') {
+      const headerMayFillLine = !next.employer && !next.inlineTitle;
       for (let k = nextEntryIdx - 1; k >= bodyStartIdx; k--) {
         const l = lines[k];
-        if (l.startsWith('•') || l.startsWith('-') || l.startsWith('*') || l.startsWith('●') || l.length > 100) {
+        if (l.startsWith('•') || l.startsWith('-') || l.startsWith('*') || l.startsWith('●') || l.length > 100 || readsAsSentence(l)) {
           break;
         }
         nextHeaderLinesCount++;
         if (nextHeaderLinesCount >= 2) break;
+        if (headerMayFillLine && namesWholePlace(splitOneLineHeader(l))) break;
       }
     }
     const bodyEnd = nextEntryIdx - nextHeaderLinesCount;
@@ -723,7 +748,9 @@ function extractExperience(text: string): ParsedResumeExperience[] {
       if (/^(?:page \d+|\d+\s+yrs?|\d+\s+mos?|full-time|part-time|contract)/iu.test(line) && line.length < 30) {
         continue;
       }
-      if (!location && !entry.headerAfterDate && !line.startsWith('•') && !line.startsWith('-') && !line.startsWith('●') && line.length < 50 && /^[A-Za-zА-Яа-яЁё\s,.-]+$/u.test(line)) {
+      // A one-line header leaves no city line to expect: a longer line is a duty (B936).
+      const mayBeCity = !placeOnOneLine || line.split(/\s+/u).length <= 3;
+      if (!location && mayBeCity && !entry.headerAfterDate && !line.startsWith('•') && !line.startsWith('-') && !line.startsWith('●') && line.length < 50 && /^[A-Za-zА-Яа-яЁё\s,.-]+$/u.test(line)) {
         location = line;
         continue;
       }

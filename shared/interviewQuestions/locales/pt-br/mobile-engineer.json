@@ -42,7 +42,7 @@
       "kind": "professional",
       "question": "O app está engasgando ou drenando a bateria. Como você procura a causa?",
       "checks": "Se você sabe usar profilers em vez de adivinhar.",
-      "strong": "“No Android, Android Studio Profiler e Perfetto; no iOS, Instruments. Para fluidez, procuro frames acima de 16 ms: trabalho pesado na main thread, recomposições desnecessárias no Compose, imagens grandes sem redimensionar. Para bateria, procuro despertares frequentes, GPS ligado o tempo todo e requisições à toa em segundo plano. Num projeto anterior, tirei uma atualização de localização a cada segundo, e o consumo em background caiu várias vezes, segundo nossas métricas.”",
+      "strong": "“No Android, Android Studio Profiler e Perfetto; no iOS, Instruments. Para fluidez, procuro frames acima de 16 ms: trabalho pesado na main thread, recomposições desnecessárias no Compose, imagens grandes sem redimensionar. Para bateria, procuro despertares frequentes, GPS ligado o tempo todo e requisições à toa em segundo plano. Num projeto anterior, tirei uma atualização de localização a cada segundo, e o consumo em background caiu para uma fração do anterior, segundo nossas métricas.”",
       "weak": "“Otimizo no feeling.”",
       "topic": "performance e profiling"
     },
@@ -77,7 +77,7 @@
       "kind": "professional",
       "question": "Como você faz uma interface funcionar bem em telas e configurações de sistema diferentes?",
       "checks": "Se você testa além do seu próprio celular.",
-      "strong": "“Não amarro tamanhos a aparelhos específicos. Uso layouts adaptativos, fontes em sp com suporte a fonte grande do sistema e tema escuro desde o começo. Testo em tela estreita, dobrável e com fonte grande, porque é aí que os textos cortam. Para acessibilidade, adiciono descrições aos elementos e verifico com TalkBack e VoiceOver.”",
+      "strong": "“Não amarro tamanhos a aparelhos específicos. Uso layouts adaptativos, fontes em sp com suporte a fonte grande do sistema e tema escuro desde o começo. Testo em tela estreita, dobrável e com fonte grande, porque é aí que os textos são cortados. Para acessibilidade, adiciono descrições aos elementos e verifico com TalkBack e VoiceOver.”",
       "topic": "interface e diretrizes das plataformas"
     },
     {

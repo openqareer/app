@@ -11,6 +11,7 @@ import { shortDay } from './desktopModel';
 import { hhOffered } from './hhOffer';
 import { importedDay } from './importedDay';
 import { loadVersions, type ProfileTerms, type ProfileVersions } from './profileAsideApi';
+import { versionPath } from './profileAsideModel';
 import { headLine } from './profileModel';
 import { RoleResumeActions } from './RoleResumeActions';
 import { ResumeMeta } from './RoleResumeMeta';
@@ -35,11 +36,7 @@ function VersionRows({ versions }: { readonly versions: ProfileVersions }) {
             </div>
             <Link
               className="btn is-quiet"
-              to={
-                item.vacancyId
-                  ? buildNodePath('v04', { vacancyId: item.vacancyId })
-                  : buildNodePath('o01')
-              }
+              to={versionPath(item)}
               aria-label={t('Открыть: {title}', { title: item.title })}
             >
               {t('Открыть')}

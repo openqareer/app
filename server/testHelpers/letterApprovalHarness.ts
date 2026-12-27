@@ -76,7 +76,7 @@ export function removeVacancy(engine: unknown): void {
 export async function setup(role?: string, options: SetupOptions = {}) {
   // Вакансию тест может поменять после засева: движок держит этот же объект.
   const vacancy: VacancyCluster = { ...cluster, ...options.vacancy };
-  const { app, candidates, databasePath, multiSourceEngine } = await createApp([vacancy], {
+  const { app, auth, candidates, databasePath, multiSourceEngine } = await createApp([vacancy], {
     ...(options.billingEnforcement ? { billingEnforcement: true } : {}),
     ...(options.experienceFactRewriter ? { experienceFactRewriter: options.experienceFactRewriter } : {}),
     ...(options.coverLetterWriter ? { coverLetterWriter: options.coverLetterWriter } : {}),
@@ -122,6 +122,6 @@ export async function setup(role?: string, options: SetupOptions = {}) {
   const call = (method: 'GET' | 'PUT' | 'PATCH', url: string, payload?: object) => app.inject({
     method, url, headers: { cookie, origin: 'http://localhost:3000' }, ...(payload ? { payload } : {}),
   });
-  return { engine: multiSourceEngine, call, vacancy, candidates, candidateId, approve, readApproval, prepareResume, pitch, resumeDocuments, versions, linkedResume };
+  return { app, auth, cookie, engine: multiSourceEngine, call, vacancy, candidates, candidateId, approve, readApproval, prepareResume, pitch, resumeDocuments, versions, linkedResume };
 }
 

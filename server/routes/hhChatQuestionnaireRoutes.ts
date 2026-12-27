@@ -9,10 +9,12 @@ import {
   type HhChatQuestionnaire,
   type HhChatQuestionnaireMark,
 } from '../../shared/hhChatQuestionnaire';
+import { SqliteApplicationChatRepository } from '../candidate/sqliteApplicationChatRepository';
 import type { StoredQuestionnaire } from '../candidate/sqliteQuestionnaireRepository';
 import { answersToStore, hhQuestions } from '../domain/applicationQuestionnaire';
 import { requireCabinetB640 } from './cabinetB640Flag';
 import { sendError, withDeps } from './helpers';
+import { HH_CHAT_KEY_PREFIX, hhChatKey, saveChatQuestions, syncChatForm } from './hhChatForm';
 import { isoDateField } from './isoDateField';
 import {
   answersSchema,
@@ -24,14 +26,19 @@ import {
 } from './questionnaireRoutes';
 
 /**
- * B807: анкета из чата отклика hh.ru (o04t). Вопросы присылает приложение, прочитав чат в окне
- * hh.ru кандидата; хранятся рядом с анкетами вакансий под ключом `hh-chat:<отклик>`.
- * Платформа ничего не пишет в чат: ответы отправляет сам кандидат.
+ * B807: анкета из чата отклика hh.ru (o04t). Хранится рядом с анкетами вакансий под ключом
+ * `hh-chat:<отклик>`. Отсюда в чат ничего не пишется: ответы уходят по кнопке кандидата.
  */
-export const HH_CHAT_KEY_PREFIX = 'hh-chat:';
+export { HH_CHAT_KEY_PREFIX };
 const APPLICATION_ID_MAX_LENGTH = 200;
 
-const keyOf = (applicationId: string): string => `${HH_CHAT_KEY_PREFIX}${applicationId}`;
+/** B947: анкета выводится и из переписки, уже лежащей на сервере. */
+type ChatBound = BoundDeps & { readonly chats: SqliteApplicationChatRepository };
+type ChatHandler = (
+  deps: ChatBound,
+  request: FastifyRequest,
+  reply: FastifyReply,
+) => Promise<unknown>;
 
 const chatFormSchema = z
   .object({
@@ -73,8 +80,8 @@ async function signedChat(
   return {
     candidateId: principal.candidate.id,
     applicationId,
-    key: keyOf(applicationId),
-    vacancyId: application.clusterId ?? keyOf(applicationId),
+    key: hhChatKey(applicationId),
+    vacancyId: application.clusterId ?? hhChatKey(applicationId),
     accountEmail: principal.emailVerified === false ? null : principal.email,
   };
 }
@@ -99,18 +106,12 @@ function chatView(
   };
 }
 
-/** Время сообщения пишет hh.ru: дата из будущего анкету не открывает (запас на часы устройств). */
-const CLOCK_SLACK_MS = 10 * 60 * 1000;
-const isAfter = (later: string, earlier: string | null | undefined): boolean =>
-  Boolean(earlier) &&
-  Date.parse(later) > Date.parse(earlier as string) &&
-  Date.parse(later) <= Date.now() + CLOCK_SLACK_MS;
-
 const ok = (request: FastifyRequest, data: unknown) => ({ data, meta: { requestId: request.id } });
 
-const getChatForm: Handler = async (deps, request, reply) => {
+const getChatForm: ChatHandler = async (deps, request, reply) => {
   const who = await signedChat(deps, request, reply);
   if (!who) return reply;
+  syncChatForm(deps.chats, deps.forms, who.candidateId, who.applicationId);
   return ok(request, chatView(deps, who, deps.forms.get(who.candidateId, who.key)));
 };
 
@@ -133,17 +134,11 @@ const putChatForm: Handler = async (deps, request, reply) => {
       false,
     );
   }
-  const known = deps.forms.get(who.candidateId, who.key);
-  // Работодатель написал снова уже после отправленных ответов: это новая анкета, не прежняя.
-  const reopen = Boolean(known?.submittedAt) && isAfter(parsed.data.receivedAt, known?.submittedAt);
-  deps.forms.saveQuestions(who.candidateId, who.key, {
-    questions,
-    formUrl: chatUrl,
-    readAt: parsed.data.receivedAt,
-    reopen,
+  saveChatQuestions(deps.forms, who.candidateId, who.applicationId, {
+    texts: questions.map((question) => question.text),
+    chatUrl,
+    receivedAt: parsed.data.receivedAt,
   });
-  const kept = answersToStore(questions, reopen ? [] : (known?.answers ?? []));
-  deps.forms.saveAnswers(who.candidateId, who.key, kept);
   return ok(request, chatView(deps, who, deps.forms.get(who.candidateId, who.key)));
 };
 
@@ -163,7 +158,14 @@ const putChatAnswers: Handler = async (deps, request, reply) => {
   }
   const stored = deps.forms.get(who.candidateId, who.key);
   if (!stored) {
-    return sendError(reply, request, 404, 'questionnaire_not_found', t('Анкета не найдена.'), false);
+    return sendError(
+      reply,
+      request,
+      404,
+      'questionnaire_not_found',
+      t('Анкета не найдена.'),
+      false,
+    );
   }
   const shown = chatView(deps, who, stored);
   const sent = answersToStore(stored.questions, parsed.data.answers);
@@ -186,13 +188,20 @@ const postChatSubmitted: Handler = async (deps, request, reply) => {
     deps.forms.saveAnswers(who.candidateId, who.key, [...shown.answers, ...cleared]);
   }
   if (!deps.forms.markSubmitted(who.candidateId, who.key, at)) {
-    return sendError(reply, request, 404, 'questionnaire_not_found', t('Анкета не найдена.'), false);
+    return sendError(
+      reply,
+      request,
+      404,
+      'questionnaire_not_found',
+      t('Анкета не найдена.'),
+      false,
+    );
   }
   return ok(request, { submittedAt: at });
 };
 
 /** Анкеты из чатов для строк «Откликов»: сколько ответов готово. */
-const listChatForms: Handler = async (deps, request, reply) => {
+const listChatForms: ChatHandler = async (deps, request, reply) => {
   const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return reply;
   const candidate = principal.candidate;
@@ -205,6 +214,9 @@ const listChatForms: Handler = async (deps, request, reply) => {
       t('Нужна действующая сессия кандидата.'),
       false,
     );
+  }
+  for (const chat of deps.chats.marks(candidate.id)) {
+    syncChatForm(deps.chats, deps.forms, candidate.id, chat.applicationId);
   }
   const marks: HhChatQuestionnaireMark[] = [];
   for (const stored of deps.forms.listByPrefix(candidate.id, HH_CHAT_KEY_PREFIX)) {
@@ -233,8 +245,14 @@ const listChatForms: Handler = async (deps, request, reply) => {
 export function registerHhChatQuestionnaireRoutes(app: FastifyInstance, bound: BoundDeps): void {
   const write = { config: { rateLimit: { max: 60, timeWindow: '1 minute' } } };
   const base = '/api/v1/candidate/applications/:id/hh-chat-questionnaire';
-  app.get('/api/v1/candidate/hh-chat-questionnaires', withDeps(bound, listChatForms));
-  app.get(base, withDeps(bound, getChatForm));
+  const chats = new SqliteApplicationChatRepository({
+    databasePath: bound.config.databasePath,
+    encryptionKey: bound.config.dataEncryptionKey,
+  });
+  app.addHook('onClose', async () => chats.close());
+  const read: ChatBound = { ...bound, chats };
+  app.get('/api/v1/candidate/hh-chat-questionnaires', withDeps(read, listChatForms));
+  app.get(base, withDeps(read, getChatForm));
   app.put(base, write, withDeps(bound, putChatForm));
   app.put(`${base}/answers`, write, withDeps(bound, putChatAnswers));
   app.post(`${base}/submitted`, write, withDeps(bound, postChatSubmitted));

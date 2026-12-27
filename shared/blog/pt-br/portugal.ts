@@ -11,7 +11,7 @@ export const PT_BR_PORTUGAL: LocalizedGuide = {
   h1: 'Emprego em Portugal estando no Brasil',
   crumb: 'Trabalhar em Portugal',
   eyebrow: 'Trabalho no exterior',
-  lead: 'Muito conteúdo na internet ainda explica um visto que acabou em outubro de 2025. Antes de comprar passagem, veja qual caminho continua aberto.',
+  lead: 'Sobre emprego em Portugal, muito conteúdo na internet ainda explica um visto que acabou em outubro de 2025. Antes de comprar passagem, veja qual caminho continua aberto.',
   short: {
     text: 'Hoje o caminho mais comum é ter uma empresa que contrate você antes da viagem e pedir o visto de residência para trabalho. O antigo visto de procura de trabalho acabou. O novo, só para trabalho qualificado, ainda aguardava regulamentação em dezembro de 2026. Se você tem cidadania europeia, não precisa de visto.',
     table: {
@@ -26,9 +26,9 @@ export const PT_BR_PORTUGAL: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
-    label: 'Procurar vagas fora do Brasil com fonte',
+    label: 'Procurar vagas no exterior com link para a fonte',
     href: '/signup',
     note: 'Cada anúncio leva à página original, onde dá para ver se a empresa aceita candidatos de outro país.',
     signedIn: true,
@@ -46,7 +46,7 @@ export const PT_BR_PORTUGAL: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Para trabalho com contrato, a Embaixada em Brasília mudou o procedimento em 31 de julho de 2026. O pedido passou a começar pela empresa portuguesa ou pelo advogado dela, por e-mail à secção consular. A Embaixada avisa que não considera pedidos enviados por intermediários nem pelo próprio trabalhador.',
+          text: 'Para trabalho com contrato, a Embaixada em Brasília mudou o procedimento em 31 de julho de 2026. O pedido passou a começar pela empresa portuguesa ou pelo advogado dela, por e-mail à seção consular. A Embaixada avisa que não considera pedidos enviados por intermediários nem pelo próprio trabalhador.',
           sourceIds: ['embaixada'],
         },
         {
@@ -66,7 +66,7 @@ export const PT_BR_PORTUGAL: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Faça na primeira conversa: “A empresa já contratou alguém do Brasil e conhece o pedido de visto?”. Se a pessoa hesita, explique em uma frase o que precisa e veja se há interesse. Muita empresa desiste pela papelada, e é melhor saber cedo.',
+          text: 'Faça na primeira conversa: “A empresa já contratou alguém do Brasil e conhece o pedido de visto?”. Se a pessoa hesita, explique em uma frase o que precisa e veja se há interesse. Muitas empresas desistem por causa da papelada, e é melhor saber cedo.',
         },
         {
           kind: 'list',

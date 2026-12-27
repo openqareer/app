@@ -34,7 +34,7 @@ function vacancyReaders(signal: AbortSignal): Readers {
     s07: async () => (await getFirstListPage(signal)).total,
     v06s: async () => (await listApplicationsPool({}, signal)).items.filter(isSaved).length,
     v10: async () => {
-      const page = await getB640CompanyPage();
+      const page = await getB640CompanyPage({}, signal);
       return page.filterCounts?.all ?? page.total;
     },
   };

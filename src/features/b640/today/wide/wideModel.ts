@@ -4,6 +4,7 @@ import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
 import type { ResumeDraft } from '../../../resume/resumeTypes';
 import type { TodayQueueItem } from '../../../today/todayApi';
 import { isPersonName } from '../../../today/todayFormat';
+import { upcomingInterviewTime } from '../interviewToastModel';
 import type { CandidateStatusId } from '../../../../../shared/candidateStatus';
 import { buildNodePath } from '../../routes';
 import { leadText, queueAction } from '../todayModel';
@@ -44,10 +45,18 @@ function letterStep(item: TodayQueueItem): 'draft' | 'approved' | null {
   return item.material === 'cover_letter' ? 'approved' : null;
 }
 
-export function wideLead(item: TodayQueueItem): WideLead {
+export function wideLead(item: TodayQueueItem, now: Date = new Date()): WideLead {
   const action = queueAction(item);
   const step = letterStep(item);
   const title = responseTitle(companyOf(item), item.title);
+  if (item.reply) {
+    return {
+      title: action.title,
+      text: action.sub || null,
+      label: action.label,
+      path: action.path,
+    };
+  }
   if (step === 'draft') {
     return {
       title: t('{title} почти готов', { title }),
@@ -64,7 +73,8 @@ export function wideLead(item: TodayQueueItem): WideLead {
       path: action.path,
     };
   }
-  const text = [action.sub, leadText(item)].filter(Boolean).join(' · ');
+  const time = item.kind === 'interview' ? upcomingInterviewTime(item.interviewAt, now) : null;
+  const text = [time, action.sub, leadText(item)].filter(Boolean).join(' · ');
   return { title: action.title, text: text || null, label: action.label, path: action.path };
 }
 

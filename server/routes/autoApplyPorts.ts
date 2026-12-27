@@ -18,14 +18,17 @@ import type {
 } from '../candidate/sqliteCandidateAutomationRepository';
 import { SqliteHhRaiseRepository } from '../candidate/sqliteHhRaiseRepository';
 import { SqliteHhSessionRepository } from '../candidate/sqliteHhSessionRepository';
+import { SqliteLetterTextRepository } from '../candidate/sqliteLetterTextRepository';
 import { SqliteResumeEditChoicesRepository } from '../candidate/sqliteResumeEditChoicesRepository';
-import { resolvePoolVacancyCluster } from '../vacancies/poolVacancyCluster';
+import { resolvePoolVacancyCluster, resolveRowVacancyCluster } from '../vacancies/poolVacancyCluster';
 import { resolveVacancyApplyTarget } from '../vacancies/vacancyApplyTarget';
 import { sameVacancyTitle } from '../vacancies/vacancyIdentity';
-import { autoApplyResume } from './autoApplyResume';
+import { cardRowIds, queuedRecordProblem } from './autoApplyRecord';
+import { autoApplyResume, isQueuedResumeTrue } from './autoApplyResume';
 import { hhSessionExpiry } from './b640HhSessionState';
 import type { RouteDeps } from './deps';
 import { billingFor, storedPlan } from './helpers';
+import { isQueuedLetterTrue } from './letterVacancy';
 import { resumesForVacancy } from './hhVacancyResume';
 
 const QUOTA = 'auto_applications';
@@ -66,9 +69,11 @@ function isOpenVacancy(deps: RouteDeps, { payload }: CandidateAutomationQueueIte
 
 /** Форма работодателя, которую приложение заполнит само: узнанная площадка этой вакансии. */
 export function siteFormOf(deps: RouteDeps, clusterId: string): AtsAddress | null {
-  const cluster = resolvePoolVacancyCluster(deps.multiSourceEngine, clusterId);
+  // Форма записи, на которую уходит отклик, а не главного города склейки.
+  const cluster = resolveRowVacancyCluster(deps.multiSourceEngine, clusterId);
   if (!cluster) return null;
-  return knownAtsForm(resolveVacancyApplyTarget(deps.multiSourceEngine, cluster), cluster.primaryUrl);
+  const own = deps.multiSourceEngine.getVacancy?.(clusterId.replace(/^cluster-/u, ''));
+  return knownAtsForm(resolveVacancyApplyTarget(deps.multiSourceEngine, cluster), own?.url ?? cluster.primaryUrl);
 }
 
 /** Название, компания и все адреса вакансии: по ним узнаётся её двойник под другой карточкой. */
@@ -83,6 +88,7 @@ export interface AutoApplyStores {
   readonly hh: SqliteHhSessionRepository;
   readonly raise: SqliteHhRaiseRepository;
   readonly resumeEdits: SqliteResumeEditChoicesRepository;
+  readonly letterTexts: SqliteLetterTextRepository;
 }
 
 export function openAutoApplyStores(app: FastifyInstance, deps: RouteDeps): AutoApplyStores {
@@ -92,6 +98,7 @@ export function openAutoApplyStores(app: FastifyInstance, deps: RouteDeps): Auto
     hh: new SqliteHhSessionRepository(options),
     raise: new SqliteHhRaiseRepository(options),
     resumeEdits: new SqliteResumeEditChoicesRepository(database, deps.config.dataEncryptionKey),
+    letterTexts: new SqliteLetterTextRepository(database, deps.config.dataEncryptionKey),
   };
   app.addHook('onClose', async () => {
     stores.hh.close();
@@ -105,7 +112,7 @@ export function createAutoApplyPorts(
   deps: RouteDeps,
   repository: SqliteCandidateAutomationRepository,
   actions: SqliteCandidateActionRepository,
-  { hh, raise, resumeEdits }: AutoApplyStores,
+  { hh, raise, resumeEdits, letterTexts }: AutoApplyStores,
 ): AutoApplyPorts {
   return {
     repository,
@@ -113,6 +120,9 @@ export function createAutoApplyPorts(
     hh,
     plan: (candidateId) => planOf(deps, candidateId),
     refund: (candidateId, unitKey) => void deps.billingRepository?.releaseQuota(candidateId, QUOTA, unitKey),
+    isLetterTrue: ({ candidateId, payload }) =>
+      isQueuedLetterTrue({ ...deps, letterTexts }, candidateId, payload.clusterId, payload.letterText),
+    isResumeTrue: (item, claimedAt) => isQueuedResumeTrue({ ...deps, resumeEdits }, item, claimedAt),
     hasMandate: (candidateId) => hasAutoApplyMandate(deps.capabilityConsentStore, candidateId),
     isSignedOut: (candidateId) => hhSessionExpiry(raise, hh, candidateId).expired,
     applications: (candidateId) => deps.candidateStore.listApplications(candidateId),
@@ -123,7 +133,12 @@ export function createAutoApplyPorts(
         urls: [payload.targetUrl],
       }) !== null,
     vacancyUrls: ({ payload }) => vacancyFactsOf(deps, payload.clusterId).urls,
+    cardIds: ({ payload }) => {
+      const cluster = resolvePoolVacancyCluster(deps.multiSourceEngine, payload.clusterId);
+      return cluster ? cardRowIds(cluster) : [];
+    },
     isOpenVacancy: (item) => isOpenVacancy(deps, item),
+    recordProblem: (item) => queuedRecordProblem(deps, item, repository.getSettings(item.candidateId).rules.roles),
     siteForm: ({ payload }) => siteFormOf(deps, payload.clusterId)?.url ?? null,
     resumeFor: (snapshot, vacancyId) => resumesForVacancy(deps, snapshot, vacancyId),
     ownResume: (item, now) => autoApplyResume({ ...deps, resumeEdits }, item, now.toISOString()),

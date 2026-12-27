@@ -60,10 +60,14 @@ export async function downloadResumeFile(
   format: ExportFormat,
 ): Promise<void> {
   const blob = await exportResumeFile(resume, template, format);
+  saveFile(blob, `${resume.fullName.trim() || 'resume'}.${format}`);
+}
+
+export function saveFile(blob: Blob, name: string): void {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `${resume.fullName.trim() || 'resume'}.${format}`;
+  link.download = name;
   document.body.append(link);
   link.click();
   link.remove();

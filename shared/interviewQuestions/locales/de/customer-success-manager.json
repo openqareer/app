@@ -8,7 +8,7 @@
       "question": "Wie gestalten Sie den Start eines Neukunden, damit er schnell Nutzen hat?",
       "checks": "Ob Sie verstehen, dass sich der Kundenerfolg in den ersten Wochen entscheidet und nicht bei der Unterschrift.",
       "strong": "„Zu Beginn kläre ich, für welches Ergebnis der Kunde gekauft hat: welche Zahl er bis wann verbessern will. Das halte ich in einem Onboarding-Plan mit Schritten, Verantwortlichen auf beiden Seiten und Terminen fest. Das erste spürbare Ergebnis muss innerhalb von 30 Tagen kommen, sonst entsteht keine Nutzungsroutine. Sind die Key User in der dritten Woche nicht im Produkt aktiv, rufe ich selbst an und kläre die Ursache.“",
-      "weak": "„Ich schule die Funktionen und schicke eine Anleitung.“",
+      "weak": "„Ich schule die Nutzer in den Funktionen und schicke eine Anleitung.“",
       "topic": "Kunden-Onboarding"
     },
     {
@@ -169,7 +169,7 @@
       "explain": "Ein Rabatt ohne Kenntnis des Grundes entwertet das Produkt und löst das Problem nicht. Geht es um den wahrgenommenen Nutzen, wirken Zahlen besser als ein Zugeständnis."
     },
     {
-      "question": "Was ist im Ergebnis eines Quartalsgesprächs mit der Kundenleitung am wichtigsten?",
+      "question": "Was ist bei einem Quartalsgespräch mit der Kundenleitung am wichtigsten?",
       "options": [
         "Ein ausführlicher Überblick über alle neuen Funktionen",
         "Die erreichten Ergebnisse des Kunden und drei Vereinbarungen für das nächste Quartal",

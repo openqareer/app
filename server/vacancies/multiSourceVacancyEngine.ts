@@ -1,3 +1,4 @@
+import type { DatabaseSync } from 'node:sqlite';
 import { withEditorText } from './editorJsonText';
 import { silenceCaseTwin } from './caseTwinBoards';
 import { LaneSeats } from './laneSeats';
@@ -8,10 +9,12 @@ import type { CollectorWiring, PreparedReading } from './collectorIntake';
 import type { StoredResult } from './collectorResult';
 import { logGoneEvidence } from './goneEvidence';
 import { isCompanySite } from './companySitePage';
+import { closesByPageOnly, pageRemovalEnabled, strictClosureProbe } from './pageConfirmedRemoval';
 import { confirmsAlive, OPEN_PAGE_SAVE_EVERY_MS, type PageEvidence } from './pageGoneTrust';
 import { mixRereads, needsReread, pickRereads } from './onceReread';
 import { runStorePassSteps, type StorePassOptions } from './storePassSteps';
 import { PLACE_ROW_LIMIT, type PlaceCountRow } from './conditionPlaceCounts';
+import { collectTickReadings, type TickPlatform } from './tickPlatforms';
 import { SliceRecounts } from './sliceRecounts';
 import { atsRolloutAdmits } from './freehire/freehireFeeds';
 import { failureMessage } from './requestTimeout';
@@ -79,12 +82,14 @@ import {
   type LinkProbe,
 } from './linkLivenessProbe';
 import type { RobotsPolicyLoader } from './robotsPolicyLoader';
+import { readParts, type PartsRead, type ReadingParts } from './partsReading';
 import {
   censusOfReading,
+  type ReadingCensus,
   describeSourceHealth,
   emptySourceObservations,
   BOARD_CLOSED_AFTER_NOT_FOUND,
-  isPausedSource,
+  isPausedByReadings,
   recordLinkCheck,
   recordReading,
   type SourceAddressRight,
@@ -93,14 +98,10 @@ import {
 } from './sourceHealthVerdict';
 import { matchCandidateWithVacancy, type CandidateMatchProfile } from './vacancyMatcher';
 import { MemoryVacancyPoolStore } from './memoryVacancyPoolStore';
-import {
-  freshnessWindow,
-  isWithin,
-  parseMs,
-  MAX_VACANCY_AGE_DAYS,
-  clusterProjectionOf,
-} from './vacancyPoolQuery';
+import { freshnessWindow, isWithin, parseMs, clusterProjectionOf } from './vacancyPoolQuery';
 import type { LinkedinLivenessProbe } from './linkedinGuestLiveness';
+import type { HostPace } from './hostPace';
+import { runSitePageCheck, type SitePageCheckReport } from './sitePageCheck';
 import {
   LIVENESS_REFUSED_RETRY_MS,
   runSelectionLiveness,
@@ -144,6 +145,8 @@ import {
   COMPANY_LANE_START_BUDGET_MS,
   HOST_RATE_LIMIT_PAUSE_MS,
   laneOrderMs,
+  sortByLaneOrder,
+  UNRESOLVABLE_AFTER_FAILURES,
   mapUntilDeadline,
   restsUnresolvable,
   pickCompanyLaneWithRetries,
@@ -157,6 +160,8 @@ import {
   type AgedBoardOptions,
   type AgedTally,
 } from './agedBoards';
+import { minutesSinceRead, SIDE_LANE_SOURCE_IDS, splitLanes } from './sideLane';
+import { countsMayBeStale, emptyReading, noteEmptyReading } from './emptyReading';
 import { tallyStaleReasons, type StaleTally } from './staleReasons';
 import {
   WorkdayDescriptionBackfill,
@@ -164,6 +169,19 @@ import {
   type WorkdayDescriptionReport,
   type WorkdayDetailFetch,
 } from './workdayDescriptions';
+import { AbsentConfirm, absentConfirmPerTurn, confirmsAbsence } from './absentCards';
+import { fetchWorkdayDetail } from './detailFetch';
+import { walLimitMb } from '../maintenance/walPressure';
+import { readDiskCapacity } from './diskCapacity';
+import { buildJsonVacancy } from './jsonVacancyRecord';
+import {
+  oracleBoardsByHost,
+  oracleRestoreItems,
+  oracleRestoreProbe,
+  restoreAskLimit,
+} from './restoreOracle';
+import { ORACLE_REMOVED } from './restoreOracleList';
+import { RestoreRemoved, type RestoreItem, type RestoredFields } from './restoreRemoved';
 import type { TextFetchThread } from './textFetchInWorker';
 import { hhTextNeedsRead } from './hhStubText';
 import { withLoadedText } from './hhLoadedText';
@@ -181,6 +199,8 @@ import { WithoutTextQueue, type WithoutTextReader } from './withoutTextQueue';
  * дополнять срез, а не заменять его: быстрый проход по свежим суткам hh.ru
  * однажды заменил 36 376 собранных вакансий на 1 464 прочитанных (B214).
  */
+const RESTORED_AGE_MS = 8 * 24 * 60 * 60_000;
+
 export interface SourceReading {
   readonly vacancies: UnifiedVacancy[];
   readonly partial: boolean;
@@ -190,6 +210,12 @@ export interface SourceReading {
    * не показывает — они снимаются. Только вместе с `partial: true`.
    */
   readonly dropObservedBefore?: string;
+  /** Улов записан: читатель порций может запомнить место (перезапуск не вернёт назад). */
+  readonly commit?: () => void;
+  /** Чтение пропустили мы сами (предохранитель): о площадке оно не говорит ничего. */
+  readonly skipped?: boolean;
+  /** B886: крупный список порциями вместо `vacancies`; пишется и снимает по своим правилам. */
+  readonly parts?: ReadingParts;
 }
 
 export type SourceFetcher = (
@@ -265,7 +291,15 @@ export interface SourceSyncOutcome {
   readonly message?: string;
   /** A full reading that would have wiped most of the slice and was merged instead. */
   readonly replaceRefused?: ReplaceRefusal;
+  /** Полоса площадок: минут с прошлого чтения, `null` — читается впервые. */
+  readonly sinceMinutes?: number | null;
 }
+
+/** Что показала площадка и отказано ли в замене среза — для признака «чтение пустое». */
+const emptyOf = (fetched: readonly unknown[], written: { readonly replaceRefused?: unknown }) => ({
+  read: fetched.length,
+  refused: written.replaceRefused !== undefined,
+});
 
 export interface ReplaceRefusal {
   readonly existing: number;
@@ -375,6 +409,9 @@ function logStaleIntake(
   );
 }
 
+/** B911: отмеченную виденной за сутки не пишем снова: срок «не видели» — дни. */
+const SEEN_REMARK_MS = 24 * 60 * 60 * 1000;
+
 /** B886: строк старого списка за одну транзакцию: каждая — три точечных обновления. */
 const CONFIRM_WRITE_CHUNK = 100;
 
@@ -458,6 +495,8 @@ export interface SyncTickStats {
   readonly timedOut: number;
   readonly deferred: number;
   readonly durationMs: number;
+  /** B911: то же по площадкам и конец последнего чтения каждой. */
+  readonly platforms?: Readonly<Record<string, TickPlatform>>;
   /** B903: время каналов, закончивших опрос с прошлого такта. */
   readonly time: TickChannelTime;
   /** B886: сколько источников ещё ждут разового перечитывания; без него поля нет. */
@@ -624,6 +663,13 @@ interface QueueOptions {
   readonly agedBoards?: AgedBoardOptions;
 }
 
+function sitePagesOf(options?: {
+  readonly linkProbe?: LinkProbe;
+  readonly sitePages?: { readonly probe: LinkProbe; readonly pace?: HostPace };
+}) {
+  return options?.sitePages ?? (options?.linkProbe ? { probe: options.linkProbe } : undefined);
+}
+
 export class MultiSourceVacancyEngine {
   private listingsCache: { at: number; value: CatalogListingSummary[] | undefined } | null = null;
   /** Whole-catalog total: the one count no listing summary covers. */
@@ -660,6 +706,11 @@ export class MultiSourceVacancyEngine {
     time: emptyTickTime(),
   };
   private tickTime = emptyTickTime();
+  /** Чтения боковой полосы, начатые последним тактом. */
+  private sideStarted: Promise<SourceSyncOutcome[]> = Promise.resolve([]);
+  /** Крупные записи полосы идут по одной. */
+  private sideWrites: Promise<unknown> = Promise.resolve();
+  private readonly skippedReadings = new Set<string>();
   private readonly laneAbortMs: number;
   private readonly signal?: AbortSignal;
   private readonly stopReadingGraceMs: number;
@@ -703,6 +754,7 @@ export class MultiSourceVacancyEngine {
    * ссылок — измерение, а не догадка, и выдумывать её нельзя (B200 срез 2).
    */
   private readonly linkProbe?: LinkProbe;
+  private readonly sitePages?: { readonly probe: LinkProbe; readonly pace?: HostPace };
   private readonly linkedinProbe?: LinkedinLivenessProbe;
   private readonly unseenWalk = new UnseenLinkWalk(undefined, undefined, sharedGoneStore);
   private readonly descriptionLoader?: VacancyDescriptionLoader;
@@ -710,6 +762,13 @@ export class MultiSourceVacancyEngine {
   private readonly workdayDetailFetch?: WorkdayDetailFetch;
   private readonly textFetchThread?: TextFetchThread;
   private workdayDescriptions?: WorkdayDescriptionBackfill;
+  private absentConfirm?: AbsentConfirm;
+  private unparsedLogged = 0;
+  /** B911: сбрасывается при любой смене набора источников. */
+  private oracleBoards?: ReadonlyMap<string, readonly string[]>;
+  private restoredCards?: RestoreRemoved;
+  /** Список возврата (B911), приехавший с кодом; тест подставляет свой. */
+  restoreList: string = ORACLE_REMOVED;
   private hhCatalogText?: HhCatalogTextBackfill;
   private lastHhSideStepAt = 0;
   private agedBoards = new AgedBoardPortion();
@@ -723,6 +782,8 @@ export class MultiSourceVacancyEngine {
     pool?: VacancyPoolStore;
     robots?: RobotsPolicyLoader;
     linkProbe?: LinkProbe;
+    /** B911: проба обхода страниц сайтов с темпом на хост; без неё — `linkProbe`. */
+    sitePages?: { readonly probe: LinkProbe; readonly pace?: HostPace };
     descriptionLoader?: VacancyDescriptionLoader;
     /** Состояния площадок прочитает `restore`/`restoreAsync`, не конструктор. */
     deferSourceStates?: boolean;
@@ -769,7 +830,7 @@ export class MultiSourceVacancyEngine {
     this.fetcher = options?.fetcher;
     this.pool = options?.pool ?? new MemoryVacancyPoolStore();
     this.robots = options?.robots;
-    this.linkProbe = options?.linkProbe;
+    [this.linkProbe, this.sitePages] = [options?.linkProbe, sitePagesOf(options)];
     this.linkedinProbe = options?.linkedinProbe;
     this.descriptionLoader = options?.descriptionLoader;
     this.workdayDetailFetch = options?.workdayDetailFetch;
@@ -850,7 +911,8 @@ export class MultiSourceVacancyEngine {
       // expire, so the admin kept showing 41 271 for an empty slice
       // (2026-11-03). One indexed point count per such source, not per start.
       delete source.countsPending;
-      if (state.lastStatus !== 'healthy' && state.itemsFoundTotal > 0) this.recountSlice(source);
+      // B886: пустых чтений бывают сотни, а запусков 2–3 в час: их числа уже посчитаны.
+      if (countsMayBeStale(state) && state.itemsFoundTotal > 0) this.recountSlice(source);
       source.syncRequestedAt = state.syncRequestedAt;
       source.syncStartedAt = state.syncStartedAt;
       if (state.observations) {
@@ -872,7 +934,7 @@ export class MultiSourceVacancyEngine {
    * states are read back, and the pool is served from the store as it is.
    */
   public restore(nowMs: number = Date.now()): { restored: number } {
-    this.pruneStore(nowMs);
+    this.pruneStore();
     // Синхронный вариант дочитывает базу до конца: он для тестов и для
     // процесса, которому некому уступать цикл событий.
     while ((this.pool.backfillStep?.() ?? 0) > 0) {
@@ -896,7 +958,7 @@ export class MultiSourceVacancyEngine {
     // A large SQLite pool may need a write-side maintenance pass. Production
     // readiness must not wait for that pass; callers can keep the historical
     // pruning behavior for small/test stores with the default.
-    if (options.prune !== false) this.pruneStore(nowMs);
+    if (options.prune !== false) this.pruneStore();
     if (options.backfill !== false) {
       while ((this.pool.backfillStep?.(chunkSize) ?? 0) > 0) {
         await new Promise((resolve) => setImmediate(resolve));
@@ -914,35 +976,28 @@ export class MultiSourceVacancyEngine {
    * Чистка неизвестных источников — та же, с защитой неполного реестра.
    */
   public async maintainStoreAsync(
-    nowMs: number = Date.now(),
+    _nowMs: number = Date.now(),
     shouldStop: () => boolean = () => false,
     options: StorePassOptions = {},
   ): Promise<{ backfillWindows: number }> {
-    const oldestPublishedAt = new Date(
-      nowMs - MAX_VACANCY_AGE_DAYS * 24 * 60 * 60 * 1000,
-    ).toISOString();
     // B759: в фоне между транзакциями пауза, остановка прерывает проход, шаги продолжаются.
     return runStorePassSteps({
       pool: this.pool,
       knownSourceIds: Array.from(this.sources.keys()),
-      oldestPublishedAt,
       shouldStop,
-      pruneClustersSync: () => this.pruneClusters(oldestPublishedAt),
+      pruneClustersSync: () => this.pruneClusters(),
       options,
     });
   }
 
-  private pruneStore(nowMs: number): void {
-    const oldestPublishedAt = new Date(
-      nowMs - MAX_VACANCY_AGE_DAYS * 24 * 60 * 60 * 1000,
-    ).toISOString();
-    this.pool.prune(Array.from(this.sources.keys()), oldestPublishedAt);
-    this.pruneClusters(oldestPublishedAt);
+  private pruneStore(): void {
+    this.pool.prune(Array.from(this.sources.keys()));
+    this.pruneClusters();
   }
 
-  private pruneClusters(oldestPublishedAt: string): void {
-    if (typeof this.pool.pruneClustersBefore === 'function') {
-      this.pool.pruneClustersBefore(oldestPublishedAt);
+  private pruneClusters(): void {
+    if (typeof this.pool.pruneClusterKeys === 'function') {
+      this.pool.pruneClusterKeys();
       // SQLite-backed production reads remain page-sized after a restart. The
       // in-memory snapshot is intentionally empty until an explicit rebuild or
       // point lookup asks for more data.
@@ -952,20 +1007,9 @@ export class MultiSourceVacancyEngine {
     }
     if (this.clusters.length === 0 && this.poolHasClusters()) {
       this.clusters = typeof this.pool.loadClusters === 'function' ? this.pool.loadClusters() : [];
-    }
-    const initialLen = this.clusters.length;
-    this.clusters = this.clusters.filter((cluster) => {
-      if (cluster.lastSeenAt < oldestPublishedAt) {
-        if (typeof this.pool.deleteCluster === 'function') {
-          this.pool.deleteCluster(cluster.id);
-        }
-        return false;
-      }
-      return true;
-    });
-    if (this.clusters.length !== initialLen || !this.clusterBuilder) {
       this.clusterBuilder = new IncrementalClusterBuilder(this.clusters);
     }
+    this.clusterBuilder ??= new IncrementalClusterBuilder(this.clusters);
   }
 
   private poolHasClusters(): boolean {
@@ -1137,6 +1181,7 @@ export class MultiSourceVacancyEngine {
 
   public addOrUpdateSource(source: VacancySourceConfig): void {
     this.sources.set(source.id, { ...source });
+    this.oracleBoards = undefined;
     silenceCaseTwin(this.sources, source.id);
     this.oldListTwins.add(source.id);
     this.rememberRight(source);
@@ -1154,6 +1199,7 @@ export class MultiSourceVacancyEngine {
   private registerInitial(initial: readonly VacancySourceConfig[]): void {
     for (const src of initial) {
       this.sources.set(src.id, { ...src });
+      this.oracleBoards = undefined;
       this.rememberRight(src);
       this.configureSourcePoliteness(src);
     }
@@ -1236,6 +1282,7 @@ export class MultiSourceVacancyEngine {
   }
 
   public removeSource(id: string): boolean {
+    this.oracleBoards = undefined;
     return this.sources.delete(id);
   }
 
@@ -1662,13 +1709,121 @@ export class MultiSourceVacancyEngine {
    * Один такт дочитывания текста вакансий Workday (B535): только включённые
    * площадки с подтверждённым правом. Зовёт только воркер обслуживания.
    */
-  public runWorkdayDescriptionStep(): Promise<WorkdayDescriptionReport> {
+  public runWorkdayDescriptionStep(stopped?: () => boolean): Promise<WorkdayDescriptionReport> {
     const pool = this.pool;
     if (typeof pool.loadVacanciesWithoutFullText !== 'function') {
       return Promise.resolve({ requested: 0, loaded: 0, gone: 0, failed: 0, throttled: 0 });
     }
     this.workdayDescriptions ??= this.createTextBackfill(pool);
-    return this.workdayDescriptions.step();
+    this.confirmAbsentCards(pool);
+    this.restoreRemovedCards(pool);
+    return this.workdayDescriptions.step(stopped);
+  }
+
+  /** B911: проверка пропавших из списка идёт своим ходом и такт текстов не держит. */
+  private confirmAbsentCards(pool: VacancyPoolStore): void {
+    const database = pool.transactionDatabase?.();
+    if (!database) return;
+    this.absentConfirm ??= new AbsentConfirm({
+      database,
+      expire: async (links, atIso) => {
+        pool.markExpired(
+          links.map((link) => link.id),
+          atIso,
+        );
+        // Запись и отцепление — разными ходами: вместе они держат поток дольше 50 мс.
+        await new Promise((resolve) => setImmediate(resolve));
+        this.detachExpired(links);
+      },
+      fetchDetail: this.workdayDetailFetch ?? fetchWorkdayDetail,
+      perTurn: absentConfirmPerTurn(process.env.OPENQAREER_ABSENT_CONFIRM_PER_TURN),
+    });
+    const confirm = this.absentConfirm;
+    void confirm
+      .step()
+      .then((report) => {
+        const unparsed = confirm.unparsed();
+        // Неразобранные называются, как только их число меняется, и с каждым ходом проверки.
+        if (report.asked === 0 && unparsed.count === this.unparsedLogged) return;
+        this.unparsedLogged = unparsed.count;
+        console.info(JSON.stringify({ msg: 'absent-confirm', ...report, unparsed }));
+      })
+      .catch((error: unknown) => {
+        console.warn(JSON.stringify({ msg: 'absent-confirm-failed', error: String(error) }));
+      });
+  }
+
+  /** B911: возврат удалённых по списку; выключен, пока `OPENQAREER_RESTORE_LIMIT` пуст или 0. */
+  private restoreRemovedCards(pool: VacancyPoolStore): void {
+    const database = pool.transactionDatabase?.();
+    const askLimit = restoreAskLimit(process.env.OPENQAREER_RESTORE_LIMIT);
+    const databaseFile = database?.location();
+    if (!database || !databaseFile || askLimit === 0 || this.reclusterMode.mode !== 'keyed') return;
+    this.restoredCards ??= new RestoreRemoved({
+      database,
+      items: () => oracleRestoreItems(this.restoreList),
+      askLimit,
+      paused: () => {
+        const limit = walLimitMb(process.env.OPENQAREER_WAL_LIMIT_MB);
+        return limit > 0 && (readDiskCapacity(databaseFile)?.walSizeMb ?? 0) > limit;
+      },
+      probe: oracleRestoreProbe(database, this.workdayDetailFetch ?? fetchWorkdayDetail),
+      target: {
+        taken: (item) => this.restoreTaken(pool, item),
+        write: (sourceId, restored) => this.writeRestored(sourceId, restored),
+      },
+    });
+    void this.restoredCards
+      .step()
+      .then((report) => {
+        if (!report) return;
+        const totals = this.restoredCards!.totals();
+        console.info(JSON.stringify({ msg: 'restore-removed', ...report, totals }));
+      })
+      .catch((error: unknown) => {
+        console.warn(JSON.stringify({ msg: 'restore-removed-failed', error: String(error) }));
+      });
+  }
+
+  /** Есть в пуле под этим id или тот же номер у другой доски той же площадки. */
+  private restoreTaken(pool: VacancyPoolStore, item: RestoreItem): boolean {
+    const number = item.id.slice(item.sourceId.length + 1);
+    // Адрес из списка возврата собран нами: `https://площадка/…`, разбирать его заново незачем.
+    const host = item.url.split('/')[2]!;
+    this.oracleBoards ??= oracleBoardsByHost(this.sources.values());
+    const twins = (this.oracleBoards.get(host) ?? []).map((id) => `${id}:${number}`);
+    const known = pool.countListed?.([item.id, ...twins]);
+    // Открытая, закрытая и уже вычищенная закрытая — все означают, что заводить нечего.
+    return known !== undefined && known.open + known.buried + known.returned > 0;
+  }
+
+  /** Обычный приём частичного улова: объединение с остальными площадками, ничего не снимая. */
+  private async writeRestored(
+    sourceId: string,
+    restored: readonly (RestoreItem & RestoredFields)[],
+  ): Promise<boolean> {
+    const source = this.sources.get(sourceId);
+    if (!source?.enabled) return false;
+    // Восемь суток назад: возвращённая не попадает ни в «новое», ни в недельную подборку.
+    const observedAt = new Date(Date.now() - RESTORED_AGE_MS).toISOString();
+    const vacancies = restored.map((item) =>
+      buildJsonVacancy({
+        sourceId,
+        context: { observedAt, sourceName: source.name },
+        externalId: item.id.slice(sourceId.length + 1),
+        title: item.title,
+        company: source.name,
+        location: item.location,
+        isRemote: item.remote,
+        description: item.description,
+        fullDescription: item.description,
+        skills: [],
+        url: item.url,
+        publishedAt: item.publishedAt,
+      }),
+    );
+    await this.acceptReadingKeyed(source, vacancies, true);
+    return true;
   }
 
   private liveSourceIds(): string[] {
@@ -1713,7 +1868,10 @@ export class MultiSourceVacancyEngine {
         textArrived: (id) => pool.textArrived?.(id),
         textAbsent: pool.markTextAbsent?.bind(pool),
         ...(this.textFetchThread && pool.sourcesNeedingText
-          ? { sourcesNeedingText: () => pool.sourcesNeedingText!() }
+          ? {
+              sourcesNeedingText: () => pool.sourcesNeedingText!(),
+              hasTextNeed: (sourceId: string) => pool.hasTextNeed?.(sourceId) ?? false,
+            }
           : {}),
         textFillGateState: () =>
           pool.textFillGateState?.() ?? { open: true, wal: true, room: true, walMb: 0 },
@@ -1731,6 +1889,7 @@ export class MultiSourceVacancyEngine {
       ...textFillPerTick(process.env.OPENQAREER_TEXT_FILL_PER_TICK),
       // B891: списочные запросы Oracle включаются отдельно: сначала малая пачка, потом до 50.
       ...textBulkSize(process.env.OPENQAREER_TEXT_BULK),
+      ...textConfirmPerTurn(process.env.OPENQAREER_TEXT_CONFIRM_PER_TURN),
       ...(this.workdayDetailFetch ? { fetchDetail: this.workdayDetailFetch } : {}),
     });
   }
@@ -2349,11 +2508,20 @@ export class MultiSourceVacancyEngine {
     viaBuffer: boolean,
   ): Promise<SourceSyncOutcome> {
     const reading = await this.fetchUnlessAborted(source, query);
+    if (!Array.isArray(reading) && reading.parts) {
+      return this.readInParts(source, reading.parts, nowMs);
+    }
     const fetched: UnifiedVacancy[] = Array.isArray(reading) ? reading : reading.vacancies;
     const partial = Array.isArray(reading) ? false : reading.partial;
     const dropObservedBefore = Array.isArray(reading) ? undefined : reading.dropObservedBefore;
+    const commit = Array.isArray(reading) ? undefined : reading.commit;
+    if (!Array.isArray(reading) && reading.skipped) this.skippedReadings.add(source.id);
+    else this.skippedReadings.delete(source.id);
     // B934: запись в буфер короткая, поэтому идёт и при остановке — прочитанное не теряется.
-    if (viaBuffer && !dropObservedBefore && this.queueReading(source, fetched, partial, nowMs)) {
+    // Пропущенное нами чтение в буфер не идёт: при записи из него признак пропуска потерян.
+    const buffered = viaBuffer && !dropObservedBefore && !this.skippedReadings.has(source.id);
+    if (buffered && this.queueReading(source, fetched, partial, nowMs)) {
+      commit?.();
       return {
         sourceId: source.id,
         status: 'healthy',
@@ -2370,9 +2538,12 @@ export class MultiSourceVacancyEngine {
 
     const record = this.syncRecords.get(source.id);
     if (record) record.writing = true;
-    const { kept, replaceRefused } = await inStage('write', () =>
-      this.acceptReading(source, fetched, nowMs, partial, dropObservedBefore),
-    );
+    const write = () =>
+      inStage('write', () =>
+        this.acceptReading(source, fetched, nowMs, partial, dropObservedBefore),
+      );
+    const { kept, replaceRefused } = await this.oneSideWriteAtATime(source.id, write);
+    commit?.();
     if (kept > 0) this.workdayDescriptions?.wake(source.id);
     return {
       sourceId: source.id,
@@ -2381,6 +2552,79 @@ export class MultiSourceVacancyEngine {
       kept,
       ...(replaceRefused ? { replaceRefused } : {}),
     };
+  }
+
+  /**
+   * B886: каждая порция пишется частичным путём и никого не снимает. Пометки «не увидели» ставит
+   * только чтение, дошедшее до конца; снимает вакансию потом её карточка.
+   */
+  private async readInParts(
+    source: VacancySourceConfig,
+    parts: ReadingParts,
+    nowMs: number,
+  ): Promise<SourceSyncOutcome> {
+    this.skippedReadings.delete(source.id);
+    const before = (await this.sourceSlice(source.id)).total;
+    const record = this.syncRecords.get(source.id);
+    const tally = { open: 0, buried: 0, returned: 0, added: 0, fresh: 0, refused: 0, new: 0 };
+    const write = async (part: UnifiedVacancy[]): Promise<void> => {
+      if (this.signal?.aborted) throw new ReadingStopped();
+      if (record) record.writing = true;
+      tally.new += this.countNew(part);
+      const written = await this.oneSideWriteAtATime(source.id, () =>
+        inStage('write', () => this.writeReading(source, part, true)),
+      );
+      await this.finishReading(source, part, written, nowMs);
+      const { open = 0, buried = 0, returned = 0 } = written.known ?? {};
+      tally.open += open;
+      tally.buried += buried;
+      tally.returned += returned;
+      tally.fresh += written.freshFetched.length;
+      tally.refused += written.refusedClosed;
+    };
+    const read = await readParts(parts, nowMs, write, (next) =>
+      untilStopped(next, this.signal, this.stopReadingGraceMs),
+    );
+    // Срок ленты идёт от конца обхода: он длится часами, и отсчёт от начала читал бы её без пауз.
+    const endMs = Math.max(nowMs, Date.now());
+    this.noteCensus(source, read.census, endMs, tally.new);
+    this.collector?.queue?.markRead(source.id, endMs, read.complete ? 'full' : 'partial');
+    this.recordReading(source, endMs, {
+      confirmed: tally.open,
+      added: Math.max(0, tally.fresh - tally.open - tally.buried - tally.returned),
+      returned: tally.returned,
+      closed: 0,
+      shownClosed: tally.buried + tally.refused,
+    });
+    const slice = await this.sourceSlice(source.id);
+    const unread = { read: read.seen.size, refused: false };
+    this.settleReading(source, slice, endMs, read.complete, unread);
+    this.markMissed(source.id, read, before);
+    if (tally.fresh > 0) this.workdayDescriptions?.wake(source.id);
+    return { sourceId: source.id, status: 'healthy', fetched: read.seen.size, kept: tally.fresh };
+  }
+
+  /** Обвал списка, обрыв и расхождение с числом площадки пометок не ставят и не снимают. */
+  private markMissed(sourceId: string, read: PartsRead, before: number): void {
+    const listed = read.seen.size;
+    const trusted = read.complete && !refusesSliceReplace(before, listed);
+    const marks = trusted
+      ? this.unseenWalk.missed.finishWalk(
+          read.startedMs,
+          this.pool.loadSourceLinks(sourceId),
+          read.seen,
+        )
+      : undefined;
+    console.info(
+      JSON.stringify({ event: 'feed_walk', sourceId, listed, before, trusted, ...marks }),
+    );
+  }
+
+  private oneSideWriteAtATime<T>(sourceId: string, write: () => Promise<T>): Promise<T> {
+    if (!SIDE_LANE_SOURCE_IDS.has(sourceId)) return write();
+    const next = this.sideWrites.then(write, write);
+    this.sideWrites = next.catch(() => undefined);
+    return next;
   }
 
   private countNew(fetched: readonly UnifiedVacancy[]): number {
@@ -2397,11 +2641,16 @@ export class MultiSourceVacancyEngine {
     // Перепись улова считается по тому, что площадка отдала, — до фильтра
     // свежести. Пул хранит только 30 дней, поэтому по нему доля «свежее 180
     // дней» всегда была бы 100 %: тавтология вместо меры (B200).
-    this.observe(source.id, {
-      succeeded: true,
-      census: censusOfReading([...fetched], nowMs),
-      atMs: nowMs,
-    });
+    this.noteCensus(source, censusOfReading([...fetched], nowMs), nowMs, newItemsCount);
+  }
+
+  private noteCensus(
+    source: VacancySourceConfig,
+    census: ReadingCensus,
+    nowMs: number,
+    newItemsCount: number,
+  ): void {
+    this.observe(source.id, { succeeded: true, census, atMs: nowMs });
     this.scheduler.recordAttempt(source.id, {
       success: true,
       statusCode: 200,
@@ -2464,7 +2713,8 @@ export class MultiSourceVacancyEngine {
     return {
       commit: () => {
         this.noteReading(source, fetched, readAtMs, result.newItems ?? 0);
-        this.settleReading(source, written.slice, readAtMs, !written.partial);
+        const unread = emptyOf(fetched, written);
+        this.settleReading(source, written.slice, readAtMs, !written.partial, unread);
       },
       finish: async () => {
         this.countReading(source, readAtMs, written);
@@ -2567,7 +2817,7 @@ export class MultiSourceVacancyEngine {
       return undefined;
     }
     if (this.pool.replaceSourceSliceAsync) {
-      await this.pool.replaceSourceSliceAsync(source.id, []);
+      await this.pool.replaceSourceSliceAsync(source.id, [], { absent: 'remove' });
     } else {
       this.pool.replaceSourceSlice(source.id, []);
     }
@@ -2599,7 +2849,8 @@ export class MultiSourceVacancyEngine {
     const written = await this.writeReading(source, fetched, readingPartial, dropObservedBefore);
     // The clock of the run, so the next due check measures the same instant
     // the scheduler used rather than drifting against wall time.
-    this.settleReading(source, written.slice, nowMs, !written.partial);
+    const unread = this.skippedReadings.has(source.id) ? undefined : emptyOf(fetched, written);
+    this.settleReading(source, written.slice, nowMs, !written.partial, unread);
     this.countReading(source, nowMs, written);
     await this.finishReading(source, fetched, written, nowMs);
     const { freshFetched, replaceRefused } = written;
@@ -2622,7 +2873,8 @@ export class MultiSourceVacancyEngine {
     const known = this.pool.countListed?.(listed.map(({ id }) => id));
     logStaleIntake(source, fetched.length, listed.length, readingPartial);
     const replaceRefused = await this.replaceRefusal(source.id, listed, readingPartial);
-    const partial = readingPartial || replaceRefused !== undefined;
+    // B911: замены среза, а с ней DELETE без следа, у этих источников нет: снимает только страница.
+    const partial = readingPartial || replaceRefused !== undefined || closesByPageOnly(source.id);
     const changedExistingMembership =
       partial && hasChangedExistingMembership(this.pool, freshFetched);
 
@@ -2718,15 +2970,19 @@ export class MultiSourceVacancyEngine {
     slice: { readonly total: number; readonly active: number },
     nowMs: number,
     complete: boolean,
+    unread?: { readonly read: number; readonly refused: boolean },
   ): void {
+    const empty = unread ? emptyReading({ ...unread, open: slice.active }) : false;
     source.lastSyncAt = new Date(nowMs).toISOString();
-    source.lastStatus = 'healthy';
-    source.lastErrorMessage = undefined;
+    source.lastStatus = empty ? 'degraded' : 'healthy';
+    source.lastErrorMessage = empty
+      ? noteEmptyReading(source.id, source.lastErrorMessage, slice.active)
+      : undefined;
     // Счётчик называет размер среза, а не размер одного чтения: после
     // частичного прохода «найдено 1 464» при 36 376 в пуле было бы неправдой.
     source.itemsFoundTotal = slice.total;
     source.itemsActiveTotal = slice.active;
-    this.persistSourceState(source, complete);
+    this.persistSourceState(source, complete && !empty);
   }
 
   private recordReading(source: VacancySourceConfig, nowMs: number, counts: ReadingCounts): void {
@@ -2785,7 +3041,8 @@ export class MultiSourceVacancyEngine {
   /**
    * `listed` — что площадка показывает: по нему решается, заменять ли срез.
    * `freshFetched` — что пишется. B878: вычищенная снятая не возвращается; на
-   * полном диске новые не пишутся, но закрытия у источника идут как обычно.
+   * полном диске новые не пишутся, но закрытия у источника идут как обычно. B910: так же
+   * не пишется вакансия Oracle, уже открытая под другой доской того же узла.
    */
   private intakeOf(kept: UnifiedVacancy[]): {
     listed: UnifiedVacancy[];
@@ -2794,9 +3051,10 @@ export class MultiSourceVacancyEngine {
   } {
     const refused = this.pool.refusedIntake?.(kept);
     const listed = refused?.closed.size ? kept.filter((v) => !refused.closed.has(v.id)) : kept;
-    const freshFetched = refused?.noRoom.size
-      ? listed.filter((v) => !refused.noRoom.has(v.id))
-      : listed;
+    const freshFetched =
+      refused?.noRoom.size || refused?.elsewhere.size
+        ? listed.filter((v) => !refused.noRoom.has(v.id) && !refused.elsewhere.has(v.id))
+        : listed;
     return { listed, freshFetched, refusedClosed: refused?.closed.size ?? 0 };
   }
 
@@ -2807,8 +3065,39 @@ export class MultiSourceVacancyEngine {
     readingPartial: boolean,
   ): Promise<UnifiedVacancy[]> {
     const kept = keptReading(source, fetched, readingPartial);
+    if (readingPartial) await this.markUnkeptSeen(source.id, fetched, kept);
     await this.relistOpened(source.id, kept);
     return kept;
+  }
+
+  /**
+   * B911: неполное чтение не принимает старше 30 дней, но площадка их называет — открытые у нас
+   * отмечаются виденными. Карточка не переписывается, снятая не возвращается.
+   */
+  private async markUnkeptSeen(
+    sourceId: string,
+    fetched: readonly UnifiedVacancy[],
+    kept: readonly UnifiedVacancy[],
+  ): Promise<void> {
+    if (!confirmsLiveness(sourceId) || !this.pool.markSeen) return;
+    const keptIds = new Set(kept.map(({ id }) => id));
+    const unkept = fetched.filter(({ id }) => !keptIds.has(id));
+    if (unkept.length === 0) return;
+    const startedAt = Date.now();
+    let marked = 0;
+    await this.inWriteChunks(unkept, (chunk) => {
+      const ids = chunk.map(({ id }) => id);
+      marked += this.pool.markSeen!(ids, startedAt, startedAt - SEEN_REMARK_MS);
+    });
+    console.info(
+      JSON.stringify({
+        event: 'pool_seen_unkept',
+        sourceId,
+        listed: unkept.length,
+        marked,
+        totalMs: Date.now() - startedAt,
+      }),
+    );
   }
 
   /** B891: снятую, которую лента показывает, возвращаем, когда открывается её страница. */
@@ -2853,6 +3142,14 @@ export class MultiSourceVacancyEngine {
     return this.pool.countSourceSliceAsync
       ? this.pool.countSourceSliceAsync(sourceId)
       : this.pool.countSourceSlice(sourceId);
+  }
+
+  private detachExpired(links: readonly VacancyLink[]): void {
+    if (this.reclusterMode.mode === 'keyed') detachVacanciesByKeys(this.keyedStore(), links);
+    else {
+      this.handleExpiredVacancies(links.map((link) => link.id));
+      this.poolChangedSinceRecluster = true;
+    }
   }
 
   private async replaceRefusal(
@@ -2910,7 +3207,10 @@ export class MultiSourceVacancyEngine {
       gone = result.dropped;
     } else {
       const fetchedIds = new Set(freshFetched.map((vacancy) => vacancy.id));
-      gone = this.pool.loadSourceLinks(source.id).filter((link) => !fetchedIds.has(link.id));
+      // B911: пропавшие карточки спрашиваемых площадок остаются в пуле и в своих кластерах.
+      gone = confirmsAbsence(source.id)
+        ? []
+        : this.pool.loadSourceLinks(source.id).filter((link) => !fetchedIds.has(link.id));
       if (this.pool.replaceSourceSliceAsync) {
         await this.pool.replaceSourceSliceAsync(source.id, freshFetched, {
           onChunkWritten: clusterChunk,
@@ -3063,11 +3363,14 @@ export class MultiSourceVacancyEngine {
     const links = this.pool.loadSourceLinks(sourceId);
     if (links.length === 0) return undefined;
 
+    // B911: у сайта компании переход на список не закрывает вакансию.
+    const byPage = closesByPageOnly(sourceId);
     const probed = await this.unlessStopped(
-      probeVacancyLinks(links, this.linkProbe, {
+      probeVacancyLinks(links, byPage ? strictClosureProbe(this.linkProbe) : this.linkProbe, {
         sample,
         nowMs,
         ...this.sourceEvidence(sourceId, nowMs),
+        ...(byPage && !pageRemovalEnabled() ? { mayRetire: () => false } : {}),
       }),
     );
     if (!probed) return undefined;
@@ -3116,14 +3419,31 @@ export class MultiSourceVacancyEngine {
     );
     if (!checked) return empty;
     const { goneLinks, ...report } = checked;
-    if (goneLinks.length > 0) {
-      if (this.reclusterMode.mode === 'keyed') detachVacanciesByKeys(this.keyedStore(), goneLinks);
-      else {
-        this.handleExpiredVacancies(goneLinks.map((link) => link.id));
-        this.poolChangedSinceRecluster = true;
-      }
-    }
+    if (goneLinks.length > 0) this.detachExpired(goneLinks);
     return report;
+  }
+
+  /** B911: такт обхода страниц сайтов компаний, включая источники вне реестра. */
+  public async runSitePageChecks(
+    stopped: () => boolean = () => false,
+  ): Promise<SitePageCheckReport | undefined> {
+    const database = (this.pool as { transactionDatabase?: () => DatabaseSync })
+      .transactionDatabase;
+    if (!this.sitePages || !database) return undefined;
+    return runSitePageCheck({
+      database: database.call(this.pool),
+      ...this.sitePages,
+      ...(this.robots ? { robots: this.robots } : {}),
+      markSeen: (ids, nowMs) => this.pool.markSeen?.(ids, nowMs),
+      retire: (links, nowMs) => {
+        this.pool.markExpired(
+          links.map((link) => link.id),
+          new Date(nowMs).toISOString(),
+        );
+        this.detachExpired(links);
+      },
+      stopped: () => stopped() || Boolean(this.signal?.aborted),
+    });
   }
 
   private handleExpiredVacancies(goneVacancyIds: readonly string[]): void {
@@ -3221,21 +3541,26 @@ export class MultiSourceVacancyEngine {
    * pressed it by hand (B161 review §2).
    */
   public async syncDue(nowMs: number = Date.now()): Promise<SourceSyncOutcome[]> {
-    const { companyLane, live, rechecks, agedPortion, rereadsLeft } = this.pickDueSources(nowMs);
-    const stale = this.staleReasons(nowMs, [...companyLane, ...live, ...rechecks, ...agedPortion]);
+    const picked = this.pickDueSources(nowMs);
+    const { companyLane, live, rechecks, side, agedPortion, rereadsLeft } = picked;
+    const read = [...companyLane, ...live, ...rechecks, ...side, ...agedPortion];
+    const stale = this.staleReasons(nowMs, read, picked);
     this.tickVerdicts.clear();
+    // Такт полосу не ждёт: долгое чтение не задерживает следующий.
+    this.sideStarted = Promise.all(side.map((source) => this.readAside(source, nowMs)));
     const tickStartedAt = Date.now();
     const pastDeadline = (): boolean => Date.now() - tickStartedAt >= this.laneStartBudgetMs;
+    const readings = collectTickReadings((id) => this.providerOf(id), tickStartedAt);
     const [lane, rest] = await Promise.all([
       mapUntilDeadline(
         companyLane,
         COMPANY_LANE_CONCURRENCY,
-        (source) => this.syncWithinLane(source.id, nowMs, true),
+        (source) => readings.timed(this.syncWithinLane(source.id, nowMs, true)),
         pastDeadline,
       ),
       Promise.all([
-        ...[...live, ...agedPortion].map((source) => this.syncWithinLane(source.id, nowMs)),
-        ...rechecks.map((source) => this.recheckDeadSource(source.id, nowMs)),
+        ...[...live, ...agedPortion].map((source) => readings.timed(this.syncWithinLane(source.id, nowMs))),
+        ...rechecks.map((source) => readings.timed(this.recheckDeadSource(source.id, nowMs))),
       ]),
     ]);
     const outcomes = [...lane.done, ...rest];
@@ -3247,6 +3572,8 @@ export class MultiSourceVacancyEngine {
       timedOut: outcomes.filter((outcome) => outcome.status === 'lane_timeout').length,
       deferred: lane.deferred,
       durationMs: Date.now() - tickStartedAt,
+      // Полоса начинает по порядку, отложены последние.
+      platforms: readings.platforms(companyLane.slice(companyLane.length - lane.deferred)),
       time: this.tickTime,
       ...(rereadsLeft === undefined ? {} : { rereadsLeft }),
       stale,
@@ -3258,43 +3585,49 @@ export class MultiSourceVacancyEngine {
     return outcomes;
   }
 
+  /** Чтения, начатые последним тактом сверх волны. */
+  public sideReads(): Promise<SourceSyncOutcome[]> {
+    return this.sideStarted;
+  }
+
+  private async readAside(source: VacancySourceConfig, nowMs: number): Promise<SourceSyncOutcome> {
+    const sinceMinutes = minutesSinceRead(source, nowMs);
+    const outcome = await this.syncOne(source.id, undefined, nowMs, true);
+    this.pauseRateLimitedHosts([outcome]);
+    this.reclusterIfChanged();
+    return { ...outcome, sinceMinutes };
+  }
+
   /** Выбор площадок такта: полоса каналов компаний, живые уровни 2–3 и повторные проверки мёртвых. */
   private pickDueSources(nowMs: number): {
     companyLane: VacancySourceConfig[];
     live: VacancySourceConfig[];
     rechecks: VacancySourceConfig[];
     agedPortion: VacancySourceConfig[];
+    side: VacancySourceConfig[];
+    dueIds: ReadonlySet<string>;
+    deadIds: ReadonlySet<string>;
     rereadsLeft?: number;
   } {
     this.prepareWave(nowMs);
     const { rereads, rereadsLeft } = this.pickOnceRereads(nowMs);
     const rereadIds = new Set(rereads.map(({ id }) => id));
-    const order = (source: VacancySourceConfig): number =>
-      laneOrderMs(lastSyncMs(source), source.itemsActiveTotal, nowMs);
     // B886: второй канал компании (45 тыс. досок, 1,45 млн вакансий) ждал трёх мест волны и за
     // сутки получал 270 повторных чтений. Теперь он стоит в общей полосе по давности.
     const laneTier = (source: VacancySourceConfig): ChannelTier =>
       this.sourceQueue && tierOf(source) === 2 ? 1 : tierOf(source);
     if (this.sourceQueue) this.laneSeats.learn(this.sources.values(), sourceHost);
-    const due = Array.from(this.sources.values())
-      .filter((source) => source.enabled && !source.requiresQuery && this.isDue(source, nowMs))
-      .filter(({ id }) => !rereadIds.has(id) && !this.isReadByBoard(id))
-      .sort((left, right) => laneTier(left) - laneTier(right) || order(left) - order(right));
-    // Мёртвую площадку плановый опрос не выбирает: вежливость к чужому серверу
-    // этим и измеряется (B200). Вердикт снимается только новым замером, поэтому
-    // раз в неделю одна такая площадка за такт получает повторный опрос.
+    const { due, dueIds } = this.dueInOrder(nowMs, rereadIds, laneTier);
+    // Мёртвую площадку плановый опрос не выбирает: вежливость к чужому серверу этим и измеряется
+    // (B200). Вердикт снимается замером, поэтому раз в неделю такая получает повторный опрос.
     const { deadIds, aged, rechecks } = this.splitDead(due, nowMs);
-    // B628: источник, который ещё опрашивается прошлой волной, места не занимает.
-    // B761: у площадок с темпом в работе не больше, чем успевает их очередь.
+    // B628: ещё идущий опрос места не занимает. B761: у площадок с темпом — по их очереди.
     const ready = admitPaced(
       due.filter((source) => !deadIds.has(source.id) && this.canStart(source, nowMs)),
       [...this.running.keys()].flatMap((id) => this.sources.get(id) ?? []),
       (source) => source.targetUrl,
     );
-    // B929: выдача hh читается раз в 20 минут и в общей очереди по давности не стоит. 23.12 перед
-    // ней ждали 1 836 площадок (1 755 каналов компаний LinkedIn), и приток упал с 10 000 до 1 600.
-    const hhSearch = ready.filter((source) => source.type === 'hh_search');
-    const queued = ready.filter((source) => source.type !== 'hh_search');
+    const { hhSearch, side, queued } = splitLanes(ready, this.running.keys());
     const companyLane = pickCompanyLaneWithRetries(
       queued.filter((source) => laneTier(source) === 1),
       COMPANY_LANE_LIMIT - rereads.length,
@@ -3312,21 +3645,42 @@ export class MultiSourceVacancyEngine {
     return {
       companyLane: mixRereads(rereads, companyLane),
       live: [...hhSearch, ...wave],
-      rechecks,
+      ...{ rechecks, side, dueIds, deadIds },
       agedPortion,
       ...(rereadsLeft === undefined ? {} : { rereadsLeft }),
     };
   }
 
-  /** B911: причины в том же порядке, в каком их проверяет выбор такта. */
-  private staleReasons(nowMs: number, taken: readonly VacancySourceConfig[]): StaleTally {
+  /** Кому пора, по очереди. `dueIds` — все, у кого вышел срок, и те, кого очередь не берёт. */
+  private dueInOrder(
+    nowMs: number,
+    rereadIds: ReadonlySet<string>,
+    laneTier: (source: VacancySourceConfig) => ChannelTier,
+  ): { due: VacancySourceConfig[]; dueIds: ReadonlySet<string> } {
+    const timely = Array.from(this.sources.values()).filter(
+      (source) => source.enabled && !source.requiresQuery && this.isDue(source, nowMs),
+    );
+    const due = sortByLaneOrder(
+      timely.filter(({ id }) => !rereadIds.has(id) && !this.isReadByBoard(id)),
+      laneTier,
+      (source) => laneOrderMs(lastSyncMs(source), source.itemsActiveTotal, nowMs),
+    );
+    return { due, dueIds: new Set(timely.map(({ id }) => id)) };
+  }
+
+  /** B911: причины в том же порядке, в каком их проверяет выбор такта; срок и здоровье — из него. */
+  private staleReasons(
+    nowMs: number,
+    taken: readonly VacancySourceConfig[],
+    { dueIds, deadIds }: { dueIds: ReadonlySet<string>; deadIds: ReadonlySet<string> },
+  ): StaleTally {
     const picked = new Set(taken.map(({ id }) => id));
     return tallyStaleReasons(this.sources.values(), nowMs, [
       ['picked', ({ id }) => picked.has(id)],
       ['needsQuery', (source) => Boolean(source.requiresQuery)],
-      ['notDue', (source) => !this.isDue(source, nowMs)],
+      ['notDue', ({ id }) => !dueIds.has(id)],
       ['readByBoard', ({ id }) => this.isReadByBoard(id)],
-      ['dead', ({ id }) => this.isPaused(id, nowMs)],
+      ['dead', ({ id }) => deadIds.has(id)],
       ['held', (source) => this.holdSource(source)],
       ['buffer', (source) => this.bufferHolds(source)],
       ['unresolved', (source) => this.restsUnresolved(source, nowMs)],
@@ -3357,13 +3711,12 @@ export class MultiSourceVacancyEngine {
   }
 
   private canStart(source: VacancySourceConfig, nowMs: number): boolean {
+    if (this.holdSource(source) || this.bufferHolds(source)) return false;
+    if (this.restsUnresolved(source, nowMs) || this.running.has(source.id)) return false;
+    const host = sourceHost(source);
     return (
-      !this.holdSource(source) &&
-      !this.bufferHolds(source) &&
-      !this.restsUnresolved(source, nowMs) &&
-      !this.running.has(source.id) &&
-      (this.hostPausedUntil.get(sourceHost(source)) ?? 0) <= nowMs &&
-      !(this.sourceQueue && this.laneSeats.isResting(sourceHost(source), nowMs))
+      (this.hostPausedUntil.get(host) ?? 0) <= nowMs &&
+      !(this.sourceQueue && this.laneSeats.isResting(host, nowMs))
     );
   }
 
@@ -3403,9 +3756,11 @@ export class MultiSourceVacancyEngine {
   }
 
   private restsUnresolved(source: VacancySourceConfig, nowMs: number): boolean {
+    const failures = this.scheduler.failureStreak(source.id);
+    if (failures < UNRESOLVABLE_AFTER_FAILURES) return false;
     const record = {
       lastError: source.lastErrorMessage,
-      failures: this.scheduler.failureStreak(source.id),
+      failures,
       lastSuccessMs: this.scheduler.lastSuccessMs(source.id),
       lastSyncedMs: lastSyncMs(source),
     };
@@ -3422,6 +3777,10 @@ export class MultiSourceVacancyEngine {
   }
 
   /** Опрос канала компании с потолком ожидания: зависший сайт не держит место полосы. */
+  private providerOf(sourceId: string): string {
+    return providerOfSource(sourceId, this.sources.get(sourceId)?.type ?? 'unknown');
+  }
+
   private syncWithinLane(
     sourceId: string,
     nowMs: number,
@@ -3500,11 +3859,18 @@ export class MultiSourceVacancyEngine {
   private verdictOf(sourceId: string, nowMs: number): SourceVerdict {
     const cached = this.tickVerdicts.get(sourceId);
     if (cached !== undefined) return cached;
-    const health = this.healthOf(sourceId, nowMs);
-    const aged = isAgedBoard(sourceId, health, this.observations.get(sourceId));
-    const verdict = aged ? 'aged' : isPausedSource(health) ? 'paused' : 'live';
+    const verdict = this.measureVerdict(sourceId, nowMs);
     this.tickVerdicts.set(sourceId, verdict);
     return verdict;
+  }
+
+  /** Полный отчёт о здоровье дорог: он считается только у приостановленных. */
+  private measureVerdict(sourceId: string, nowMs: number): SourceVerdict {
+    this.ensureClusters({ hydrateDisk: false });
+    const seen = this.observations.get(sourceId) ?? emptySourceObservations();
+    const rule = this.sourceQueue ? 'known_dates' : 'any_date';
+    if (!isPausedByReadings(seen, nowMs, rule)) return 'live';
+    return isAgedBoard(sourceId, this.healthOf(sourceId, nowMs), seen) ? 'aged' : 'paused';
   }
 
   private isAged(sourceId: string, nowMs: number): boolean {
@@ -3872,6 +4238,12 @@ function textFetchOptions(
         maxInFlight: TEXT_FETCH_MAX_IN_FLIGHT,
       }
     : { loopStallMs: () => recentEventLoopStallMs(30_000) };
+}
+
+/** B911: проверок пропавших из пачки за ход доски; пусто или не 0–50 — 25, ноль выключает. */
+export function textConfirmPerTurn(raw: string | undefined): { confirmPerTurn: number } {
+  const value = /^\d{1,2}$/u.test(raw ?? '') ? Number(raw) : NaN;
+  return { confirmPerTurn: value <= 50 ? value : 25 };
 }
 
 /** B891: размер пачки списочного запроса (2–50); иное значение — по одной карточке. */

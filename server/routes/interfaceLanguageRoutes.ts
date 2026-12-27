@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { RELEASED_CABINET_LANGUAGES } from '../../shared/i18n/language';
-import { interfaceLanguageEnabled } from '../i18n/interfaceLanguageAccess';
+import { CABINET_LANGUAGES } from '../../shared/i18n/language';
+import { accountCabinetLanguages, interfaceLanguageEnabled } from '../i18n/interfaceLanguageAccess';
 import type { RouteDeps } from './deps';
 import {
   authenticateSession,
@@ -13,7 +13,7 @@ import {
 } from './helpers';
 import { t } from '../../shared/i18n/t';
 
-const bodySchema = z.object({ language: z.enum(RELEASED_CABINET_LANGUAGES) }).strict();
+const bodySchema = z.object({ language: z.enum(CABINET_LANGUAGES) }).strict();
 
 type LanguageRouteDeps = Pick<RouteDeps, 'config' | 'authService'>;
 
@@ -35,7 +35,8 @@ async function handleSaveLanguage(
   }
   if (!requireVerifiedEmail(request, reply, principal)) return undefined;
   const body = bodySchema.safeParse(request.body);
-  if (!body.success) {
+  const open = accountCabinetLanguages(deps.config, principal.username);
+  if (!body.success || !open.includes(body.data.language)) {
     return sendError(
       reply,
       request,

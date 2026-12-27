@@ -6,6 +6,7 @@ import {
   type ChatRequestTask,
 } from '../../shared/applicationChat';
 import { chatView, ok, signed, type ChatDeps, type Signed } from './applicationChatRoutes';
+import { autoReplyAllowed, noteAutoSent } from './autoReply';
 import { authenticateCandidate, csrfError, hasSafeMutationOrigin, sendError } from './helpers';
 import { t } from '../../shared/i18n/t';
 
@@ -18,6 +19,7 @@ const replySchema = z
   .strict();
 const resultSchema = z.object({ outcome: z.enum(['done', 'failed', 'busy']) }).strict();
 const requestId = z.object({ id: z.string().uuid() });
+const claimSchema = z.object({ auto: z.boolean().optional() }).strict();
 const write = { config: { rateLimit: { max: 600, timeWindow: '1 hour' } } };
 
 function enqueue(
@@ -35,6 +37,8 @@ function enqueue(
     return sendError(reply, request, 409, 'chat_not_writable', t('Переписка изменилась.'), false);
   }
   const queued = deps.requests.enqueue(who.candidateId, who.applicationId, kind, text, new Date());
+  // Нажал сам кандидат: это уже не ответ по поручению, даже если текст тот же.
+  if (queued) deps.auto.detach(who.candidateId, queued.id);
   if (!queued && kind === 'reply') {
     return sendError(
       reply,
@@ -82,18 +86,44 @@ async function candidateId(
  * Берётся один раз. С нажатия могло пройти время: в закрытый или получивший новое сообщение чат
  * ответ вслепую не уходит.
  */
-function claim(deps: ChatDeps, owner: string, id: string): ChatRequestTask | null {
+function claim(
+  deps: ChatDeps,
+  owner: string,
+  id: string,
+  rereads: boolean,
+): ChatRequestTask | null {
+  const auto = deps.auto.byRequest(owner, id);
+  // Приложение, не умеющее перечитать чат перед отправкой, автоответ не получает.
+  if (auto && !rereads) return null;
   const taken = deps.requests.claim(owner, id, new Date());
   if (!taken) return null;
   const chatId = deps.chats.chatId(owner, taken.applicationId);
   const chat = deps.chats.get(owner, taken.applicationId);
-  const blind = taken.kind === 'reply' && (chat?.closed || chat?.unread);
+  // B947: прочитанный вместе с историей чат не «непрочитанный», поэтому смотрим и на сами сообщения.
+  const wroteAgain = chat?.messages.some(
+    (message) => message.from === 'employer' && message.sentAt > taken.createdAt,
+  );
+  // Ответ по поручению перечитывает чат сам и проверяется ниже и ещё раз перед отправкой.
+  const blind = !auto && taken.kind === 'reply' && (chat?.closed || chat?.unread || wroteAgain);
   if (!chatId || blind) {
     deps.requests.fail(owner, id, new Date());
     return null;
   }
   const { applicationId, kind, text } = taken;
-  return { id, applicationId, kind, chatId, text };
+  if (!auto) return { id, applicationId, kind, chatId, text };
+  if (!autoReplyAllowed(deps, owner, auto)) {
+    deps.requests.remove(owner, id);
+    return null;
+  }
+  return { id, applicationId, kind, chatId, text, auto: true };
+}
+
+/** Последний вопрос перед самой отправкой, после того как приложение перечитало чат. */
+function verify(deps: ChatDeps, owner: string, id: string): boolean {
+  const auto = deps.auto.byRequest(owner, id);
+  if (auto && autoReplyAllowed(deps, owner, auto)) return true;
+  if (auto) deps.requests.remove(owner, id);
+  return false;
 }
 
 function settle(deps: ChatDeps, owner: string, id: string, outcome: 'done' | 'failed' | 'busy') {
@@ -101,7 +131,9 @@ function settle(deps: ChatDeps, owner: string, id: string, outcome: 'done' | 'fa
   if (outcome === 'busy') return deps.requests.release(owner, id, now);
   if (outcome === 'failed') return deps.requests.fail(owner, id, now);
   const done = deps.requests.complete(owner, id);
-  if (done?.kind === 'reply') deps.chats.appendReply(owner, done.applicationId, done, now);
+  if (done?.kind !== 'reply') return;
+  deps.chats.appendReply(owner, done.applicationId, done, now);
+  noteAutoSent(deps, owner, id, done.applicationId, now);
 }
 
 function registerAppSide(app: FastifyInstance, deps: ChatDeps): void {
@@ -119,7 +151,15 @@ function registerAppSide(app: FastifyInstance, deps: ChatDeps): void {
     if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
     const owner = await candidateId(deps, request, reply);
     if (!owner) return reply;
-    return ok(request, { task: claim(deps, owner, requestId.parse(request.params).id) });
+    const body = claimSchema.safeParse(request.body ?? {});
+    const rereads = body.success && body.data.auto === true;
+    return ok(request, { task: claim(deps, owner, requestId.parse(request.params).id, rereads) });
+  });
+  app.post(`${base}/:id/verify`, write, async (request, reply) => {
+    if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
+    const owner = await candidateId(deps, request, reply);
+    if (!owner) return reply;
+    return ok(request, { send: verify(deps, owner, requestId.parse(request.params).id) });
   });
   app.post(`${base}/:id/result`, write, async (request, reply) => {
     if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);

@@ -8,10 +8,12 @@ import {
   listChatRequests,
   reportChatRequest,
   saveApplicationChat,
+  verifyChatRequest,
 } from '../data/applicationChatApi';
 import { logConnectorDiagnostic } from '../../../connections/connectorSession';
 import { noteHhFailure } from '../../../connections/hhVpn';
 import { withHhWindow } from './hhWindowTurn';
+import { requestHhChatScan } from './hhChatScanPoller';
 
 /** B795: как часто настольное приложение спрашивает, не нажал ли кандидат «Отправить» с телефона. */
 export const HH_CHAT_POLL_MS = 60 * 1000;
@@ -22,6 +24,8 @@ export interface HhChatDriver {
   free(): Promise<boolean>;
   /** Есть ли живой вход на hh.ru. */
   ready(): Promise<boolean>;
+  /** B947: перед ответом по поручению перечитывает чат и спрашивает сервер, отправлять ли. */
+  recheck(task: ChatRequestTask): Promise<boolean>;
   send(task: ChatRequestTask): Promise<string>;
   /** Исход неясен: перечитать чат, чтобы дошедший ответ не остался «неотправленным». */
   confirm(task: ChatRequestTask): Promise<void>;
@@ -39,6 +43,14 @@ const windowDriver: HhChatDriver = {
     // грузит список откликов и отвечает `logged_out`, если входа нет.
     const { ensureHhWindow } = await import('./hhWindow');
     return (await ensureHhWindow()) === 'ready';
+  },
+  async recheck(task) {
+    const { readOpenedChat } = await import('./hhChatReading');
+    // Фоновый проход такой чат уже читал, поэтому непрочитанный перечитывается тоже.
+    const sync = await readOpenedChat(task.chatId);
+    if (!sync?.history) return false;
+    await saveApplicationChat(task.applicationId, sync);
+    return verifyChatRequest(task.id);
   },
   async send(task) {
     const report = await invokeDesktopCommand<{ outcome: string }>('run_hh_chat_send', {
@@ -70,7 +82,9 @@ async function perform(
   if (task.kind === 'open') {
     return (await driver.open(task)) ? 'done' : refused(task, 'chat_not_read');
   }
+  if (task.auto && !(await driver.recheck(task))) return refused(task, 'auto_not_confirmed');
   const outcome = await driver.send(task);
+  if (outcome === 'sent') requestHhChatScan();
   // Окно занято откликом: просьба вернётся в очередь, ничего не отправлено.
   if (outcome === 'busy') return 'busy';
   if (outcome === 'unknown') {

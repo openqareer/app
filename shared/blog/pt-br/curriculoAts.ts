@@ -11,7 +11,7 @@ export const PT_BR_CURRICULO_ATS: LocalizedGuide = {
   h1: 'Currículo ATS: como fazer e testar antes de se candidatar',
   crumb: 'Currículo ATS',
   eyebrow: 'Currículo',
-  lead: 'O sistema de recrutamento guarda e organiza as candidaturas. Seu papel é garantir que ele leia o currículo e que o recrutador encontre nele o que procura. As duas coisas podem ser testadas em casa.',
+  lead: 'O ATS, sistema de recrutamento, guarda e organiza as candidaturas. Seu papel é garantir que ele leia o currículo e que o recrutador encontre nele o que procura. As duas coisas podem ser testadas em casa.',
   short: {
     text: 'Copie todo o texto do arquivo para um editor simples. Se nome, datas, títulos e tópicos aparecerem na ordem certa, é provável que o sistema também leia. Depois compare suas palavras com as da vaga e use os termos da empresa quando forem verdade para você. Uma coluna, títulos comuns e texto de verdade, sem imagens.',
     table: {
@@ -27,12 +27,12 @@ export const PT_BR_CURRICULO_ATS: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-17',
-  updatedAt: '2026-12-17',
+  updatedAt: '2026-12-24',
   primaryAction: {
-    label: 'Montar uma versão do currículo para uma vaga',
-    href: '/signup',
-    note: 'O serviço usa apenas fatos do seu currículo. Ele não promete que um sistema ou recrutador vá escolher você.',
-    signedIn: true,
+    label: 'Verificar se o sistema lê o seu currículo',
+    href: '/pt-br/tools/resume',
+    note: 'Sem cadastro, o editor verifica estrutura, datas e formato para ATS e compara o currículo com a vaga.',
+    signedIn: false,
   },
   sections: [
     {

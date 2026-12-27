@@ -220,7 +220,7 @@ const card =
 const filters: Opener = async (page) => {
   await list()(page);
   await page
-    .getByRole('button', { name: /^(Filters|Filter)\b/u })
+    .getByRole('button', { name: /^(Filters|Filter|Filtros|Filtres)(?![a-z])/u })
     .filter({ visible: true })
     .first()
     .click();

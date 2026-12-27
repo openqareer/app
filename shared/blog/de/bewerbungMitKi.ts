@@ -31,7 +31,7 @@ export const DE_BEWERBUNG_MIT_KI: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Anschreiben aus eigenen Fakten erstellen',
     href: '/signup',
@@ -113,7 +113,7 @@ export const DE_BEWERBUNG_MIT_KI: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Verlassen Sie sich nicht auf Programme, die KI-Texte „erkennen“ oder „vermenschlichen“ sollen. Eine Stelle, an der nur Sie gewesen sein können, hilft mehr.',
+          text: 'Verlassen Sie sich nicht auf Programme, die KI-Texte „erkennen“ oder „vermenschlichen“ sollen. Ein Detail, das nur von Ihnen stammen kann, hilft mehr.',
         },
       ],
     },

@@ -1,4 +1,6 @@
 import type { LocalizedGuide } from '../../guides/localized';
+import { DE_AI_JOB_SEARCH_TOOLS } from './kiToolsJobsuche';
+import { DE_JOB_BOARDS } from './jobboersen';
 import { DE_ABSAGE } from './absage';
 import { DE_ARBEITEN_IN_DER_SCHWEIZ } from './arbeitenInDerSchweiz';
 import { DE_ARBEITSAGENTUR_JOBSUCHE } from './arbeitsagenturJobsuche';
@@ -35,6 +37,8 @@ import { DE_ZWISCHENZEUGNIS } from './zwischenzeugnis';
 
 /** B885: served with noindex until the language is open. */
 export const DE_POSTS: readonly LocalizedGuide[] = [
+  DE_AI_JOB_SEARCH_TOOLS,
+  DE_JOB_BOARDS,
   DE_KEINE_ANTWORT,
   DE_LEBENSLAUF_ATS,
   DE_LUECKE_IM_LEBENSLAUF,

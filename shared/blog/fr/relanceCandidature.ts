@@ -5,7 +5,7 @@ export const FR_RELANCE_CANDIDATURE: LocalizedGuide = {
   kind: 'blog',
   translationOf: 'no-replies-to-applications',
   slug: 'relance-candidature-sans-reponse',
-  title: 'Relance de candidature sans réponse : quand et comment',
+  title: 'Relance de candidature sans réponse : quand et comment',
   description:
     'Quand relancer après une candidature restée sans réponse, un modèle de mail court, et quoi vérifier si le silence se répète.',
   h1: 'Relancer une candidature restée sans réponse',
@@ -30,11 +30,11 @@ export const FR_RELANCE_CANDIDATURE: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-17',
-  updatedAt: '2026-12-17',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Voir les postes que votre expérience justifie',
     href: '/signup',
-    note: 'Le service lit votre CV et le compare aux offres. Il ne promet aucun entretien.',
+    note: 'Le service lit votre CV et le compare aux offres.',
     signedIn: true,
   },
   sections: [
@@ -46,7 +46,7 @@ export const FR_RELANCE_CANDIDATURE: LocalizedGuide = {
         {
           kind: 'example',
           title: 'Modèle à adapter',
-          text: 'Objet : Suivi de ma candidature au poste de [intitulé]. Bonjour Madame/Monsieur [Nom], j’ai postulé le [date] au poste de [intitulé]. Ce poste m’intéresse toujours ; pouvez-vous me dire où en est le recrutement ? Je reste disponible pour tout complément. Cordialement',
+          text: 'Objet : Suivi de ma candidature au poste de [intitulé]. Bonjour Madame/Monsieur [Nom], j’ai postulé le [date] au poste de [intitulé]. Ce poste m’intéresse toujours ; pouvez-vous me dire où en est le recrutement ? Je reste disponible pour tout complément. Cordialement',
           why: 'Le rappel, une question simple, aucun reproche.',
         },
       ],
@@ -60,15 +60,15 @@ export const FR_RELANCE_CANDIDATURE: LocalizedGuide = {
           kind: 'checklist',
           title: 'Notez pour chaque candidature',
           items: [
-            'la date d’envoi et de publication ;',
-            'le poste, l’entreprise et le lien ;',
-            'la version du CV ;',
+            'la date d’envoi et de publication ;',
+            'le poste, l’entreprise et le lien ;',
+            'la version du CV ;',
             'la réponse, le refus ou le silence.',
           ],
         },
         {
           kind: 'paragraph',
-          text: 'Après une dizaine de lignes, on voit si le silence concerne un seul type d’offre ou toutes.',
+          text: 'Après une dizaine de lignes, on voit si le silence concerne un seul type d’offre ou toutes les candidatures.',
         },
       ],
       action: {
@@ -85,7 +85,7 @@ export const FR_RELANCE_CANDIDATURE: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Classez les offres en trois groupes : l’essentiel est rempli, il manque un point secondaire, il manque l’essentiel. Concentrez vos efforts sur les deux premiers.',
+          text: 'Classez les offres en trois groupes : l’essentiel est rempli, il manque un point secondaire, il manque l’essentiel. Concentrez vos efforts sur les deux premiers.',
         },
       ],
       action: {
@@ -98,16 +98,16 @@ export const FR_RELANCE_CANDIDATURE: LocalizedGuide = {
   ],
   faq: [
     {
-      question: 'Au bout de combien de temps relancer ?',
+      question: 'Au bout de combien de temps relancer ?',
       answer:
         'Après le délai annoncé. Sans indication, une à deux semaines est un repère raisonnable.',
     },
     {
-      question: 'Par mail ou par téléphone ?',
+      question: 'Par mail ou par téléphone ?',
       answer: 'Par le canal utilisé pour postuler, ou par téléphone si l’offre donne un numéro.',
     },
     {
-      question: 'Combien de relances ?',
+      question: 'Combien de relances ?',
       answer: 'Une, parfois deux bien espacées. Ensuite, passez aux candidatures suivantes.',
     },
   ],

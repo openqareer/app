@@ -1,5 +1,5 @@
-import { dayMonth, isRussianInterface } from '../../../../../shared/i18n/dates';
-import { t } from '../../../../../shared/i18n/t';
+import { clockTime, dayMonth, isRussianInterface } from '../../../../../shared/i18n/dates';
+import { interfaceLocale, t } from '../../../../../shared/i18n/t';
 import { namedEmployer } from '../../../../../shared/employerName';
 import { applicationReachedStage } from '../../../applications/pipelineAnalytics';
 import { wasSent } from './sentState';
@@ -26,7 +26,7 @@ export interface ResponseRowAction {
   readonly short: string;
   readonly icon: IconName;
   /** Шаг отклика, к которому ведёт кнопка. */
-  readonly step?: 'form' | 'send' | 'chat';
+  readonly step?: 'resume' | 'letter' | 'form' | 'send' | 'chat';
 }
 
 export interface ResponseRow {
@@ -85,6 +85,20 @@ export function longDate(value: string | null | undefined): string | null {
   return date ? dayMonth(date) : null;
 }
 
+/** «19 ноября 2026, 13:00» в часовом поясе кандидата. */
+export function dateTime(value: string | null | undefined): string | null {
+  const date = parse(value);
+  if (!date) return null;
+  const day = isRussianInterface()
+    ? `${dayMonth(date)} ${date.getFullYear()}`
+    : new Intl.DateTimeFormat(interfaceLocale(), {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      }).format(date);
+  return `${day}, ${clockTime(date)}`;
+}
+
 /** «3.11» */
 export function dotDate(value: string | null | undefined): string | null {
   const date = parse(value);
@@ -135,6 +149,14 @@ const LETTER_ACTION: ResponseRowAction = {
   label: t('Проверить письмо'),
   short: t('Проверить'),
   icon: 'file',
+};
+/** B955: резюме отклика разошлось с профилем, кандидат одобряет новое. */
+const RESUME_ACTION: ResponseRowAction = {
+  kind: 'letter',
+  label: t('Проверить'),
+  short: t('Проверить'),
+  icon: 'file',
+  step: 'resume',
 };
 /** Письмо одобрено, отклик не отправлен (B723): к шагу отправки на странице письма. */
 const SEND_ACTION: ResponseRowAction = {
@@ -322,7 +344,7 @@ function approvedFace(application: ApplicationView): Face {
   };
 }
 
-/** Отклик, который кандидат отправляет сам (B787): готовим, нужен ответ или можно отправлять. */
+/** Отклик, который кандидат отправляет сам (B787): готовим, нужен ответ, письма нет или можно отправлять. */
 function manualFace(item: ManualApplyItem): Face {
   const reason = manualApplyReasonText(item.reason, item.host);
   const base = {
@@ -354,6 +376,15 @@ function manualFace(item: ManualApplyItem): Face {
       },
     };
   }
+  // B965: письмо соберётся, когда кандидат откроет отклик; до этого он не готов.
+  if (item.letter === null) {
+    return {
+      ...base,
+      tag: { tone: 'part', label: t('черновик') },
+      next: t('Проверьте и отправьте'),
+      action: { ...LETTER_ACTION, step: 'letter' },
+    };
+  }
   return {
     ...base,
     tag: { tone: 'part', label: t('готово') },
@@ -375,7 +406,13 @@ function savedFace(application: ApplicationView, marks: RowMarks): Face {
       urgency: 9,
     };
   }
-  if (marks.manual) return manualFace(marks.manual);
+  const next = marks.manual ? manualFace(marks.manual) : unsentFace(application, marks);
+  if (!marks.resumeOutdated) return next;
+  // Вопросы и отправка ждут: сначала кандидат одобряет новое резюме.
+  return { ...next, next: t('Проверьте новое резюме'), action: RESUME_ACTION, yours: true };
+}
+
+function unsentFace(application: ApplicationView, marks: RowMarks): Face {
   if (application.materials.coverLetter || marks.letterApproved) return approvedFace(application);
   return {
     tag: { tone: 'part', label: t('черновик') },
@@ -456,12 +493,20 @@ function chatFormFace(mark: HhChatQuestionnaireMark): Face | null {
   };
 }
 
+/** Строка сейчас зовёт ответить на вопросы из чата. */
+function asksForAnswers(application: ApplicationView, marks: RowMarks): boolean {
+  if (!marks.chatForm || !CHAT_FORM_STAGES.has(application.stage)) return false;
+  return chatFormFace(marks.chatForm) !== null;
+}
+
 /** Что о строке известно сверх самого отклика (сводка B680). */
 export interface RowMarks {
   /** Письмо черновика одобрено: строка зовёт отправить, как экран письма. */
   readonly letterApproved?: boolean;
   /** Вакансию неотправленного отклика площадка уже сняла (B787). */
   readonly vacancyClosed?: boolean;
+  /** Одобренное резюме разошлось с профилем (B955). */
+  readonly resumeOutdated?: boolean;
   /** Отклик из очереди «отправить вручную» (B787). */
   readonly manual?: ManualApplyItem;
   /** B807: анкета из чата hh.ru по отклику. */
@@ -490,7 +535,11 @@ export function buildResponseRow(
     date: shortDate(unsent ? unsentAt(application, marks) : sentIso),
     sentAt: parse(sentIso)?.getTime() ?? 0,
     failure,
-    newMessage: marks.chat?.fresh ? (shortDate(marks.chat.newAt ?? '') ?? '') : null,
+    // B947: вопросы работодателя говорят, что делать, точнее пометки «Новое сообщение».
+    newMessage:
+      marks.chat?.fresh && !asksForAnswers(application, marks)
+        ? (shortDate(marks.chat.newAt ?? '') ?? '')
+        : null,
     ...face(application, now, failure, marks),
   };
 }

@@ -624,7 +624,14 @@ export function describeSourceHealth(
   };
 }
 
-/** Приостановленную площадку плановый опрос не выбирает: её раз в неделю проверяет перепроверка. */
-export function isPausedSource(health: SourceHealth): boolean {
-  return health.liveness.pausedBecause !== null;
+/**
+ * Приостановленную площадку плановый опрос не выбирает: её раз в неделю проверяет перепроверка.
+ * B761: доверие здесь не считается: волна спрашивает о паузе у каждого источника.
+ */
+export function isPausedByReadings(
+  observations: SourceObservations,
+  nowMs: number,
+  rule: LivenessRule = 'any_date',
+): boolean {
+  return pauseReasonOf(callLiveness(observations, nowMs, rule), observations, rule) !== null;
 }

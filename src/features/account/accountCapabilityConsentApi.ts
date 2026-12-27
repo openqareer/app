@@ -15,14 +15,16 @@ export async function getAccountCapabilityConsents(): Promise<AccountCapabilityC
   return data.consents;
 }
 
+/** `renew` — «Обновить согласие»: сервер заменяет только действующее и автоотклики не включает. */
 export async function grantAccountCapabilityConsent(
   capability: CandidateCapability,
   versionId: string,
+  { renew = false }: { readonly renew?: boolean } = {},
 ): Promise<AccountCapabilityConsentRecord> {
   const response = await apiFetch(`/api/v1/me/consents/${capability}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ versionId }),
+    body: JSON.stringify(renew ? { versionId, renew } : { versionId }),
   });
   const data = await readDataObject<{ consent: AccountCapabilityConsentRecord }>(response);
   return data.consent;

@@ -15,6 +15,7 @@ import type {
   ResumeVersionUpdateResult,
   StoredResumeVersion,
 } from '../domain/resumeVersions';
+import { withTrueApproval } from '../data/letterApprovedVersions';
 import { latestPerVacancy } from '../domain/resumeVersionsPerVacancy';
 import type { RouteDeps } from './deps';
 import { buildVersionContent, canonicalJson, currentMaster } from './resumeMaster';
@@ -22,6 +23,7 @@ import { currentMasterVersion, observedCareerRoles, roleKeywordBasis } from '../
 import { readCareerRoleContext } from './careerRolesRead';
 import { readRoleKeywords, readVacancyKeywords } from './atsRequirementSources';
 import { readVacancyFitTarget } from './vacancyFitContext';
+import { approvedDocument, withoutProfileResidence } from './generalResume';
 import {
   authenticateCandidate,
   csrfError,
@@ -103,6 +105,7 @@ function resumeVersionListItem(version: StoredResumeVersion) {
     sourceMasterRevision: version.sourceMasterRevision,
     createdAt: version.createdAt,
     updatedAt: version.updatedAt,
+    ...(version.vacancyId ? { vacancyId: version.vacancyId } : {}),
   };
 }
 
@@ -118,7 +121,7 @@ function pagePerVacancy(deps: RouteDeps, candidateId: string, limit: number): Re
     all.push(...page.items);
     cursor = page.nextCursor;
   } while (cursor);
-  const latest = latestPerVacancy(all);
+  const latest = latestPerVacancy(withTrueApproval(deps.candidateStore, candidateId, all));
   return { items: latest.slice(0, limit), nextCursor: null, totalCount: latest.length };
 }
 
@@ -305,16 +308,16 @@ async function handleGetResumeVersion(
   if (!params.success) {
     return validationError(reply, request, 'invalid_resume_version_id', params.error);
   }
-  const version = deps.candidateStore.getResumeVersion(candidate.id, params.data.versionId);
+  const { versionId } = params.data;
+  const version = deps.candidateStore.getResumeVersion(candidate.id, versionId);
   if (!version) {
-    return sendError(
-      reply,
-      request,
-      404,
-      'resume_version_not_found',
-      t('Версия резюме не найдена.'),
-      false,
-    );
+    // B953: прежние приложения читают так одобренное общее резюме (`resumeForApp`).
+    const general = approvedDocument(deps, candidate.id, versionId);
+    if (general) {
+      reply.header('Cache-Control', 'private, no-store');
+      return { data: { version: { id: versionId, snapshot: { document: general.document } } }, meta: { requestId: request.id } };
+    }
+    return sendError(reply, request, 404, 'resume_version_not_found', t('Версия резюме не найдена.'), false);
   }
   const master = currentMaster(deps, candidate.id);
   reply.header('Cache-Control', 'private, no-store');
@@ -439,11 +442,9 @@ function updateCandidateResumeVersion(
     return sourceChangedError(reply, request, master.revision);
   }
 
-  const content = buildVersionContent(
-    master,
-    input.title,
-    input.requirements,
-    input.status ?? 'draft',
+  const content = withoutProfileResidence(
+    buildVersionContent(master, input.title, input.requirements, input.status ?? 'draft'),
+    existing,
   );
   if (input.status === 'approved') {
     const conflict = resumeVersionApprovalConflict(existing, input, content, request, reply);

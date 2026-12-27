@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { click, mount, type Mounted } from '../kit/testDom';
 import { ConditionsForm } from './ConditionsForm';
@@ -8,6 +9,7 @@ vi.mock('../kit', async (original) => ({
   ...(await original<typeof import('../kit')>()),
   Link: ({ to, children }: { to: string; children: string }) => <a href={to}>{children}</a>,
 }));
+vi.mock('../account/appPreferencesApi', () => ({ preferredMoneyCurrency: async () => 'USD' }));
 vi.mock('./conditionFacets', () => ({ useConditionFacets: () => undefined }));
 const hh = vi.hoisted(() => ({ offered: true }));
 vi.mock('../profile/hhOffer', () => ({ useHhOffered: () => hh.offered }));
@@ -101,5 +103,34 @@ describe('B845: «Где работать» там, где hh.ru не предл
 
   it('уже выбранное оставляет, чтобы его можно было снять', () => {
     expect(russian(form(['Москва']))).toContain('В России');
+  });
+});
+
+describe('B935: новая сумма пишется с выбранной валютой', () => {
+  it('пустое поле, выбраны доллары — сохраняется USD', async () => {
+    const onSave = vi.fn();
+    view = mount(
+      <ConditionsForm
+        value={{ ...VALUE, salaryFrom: { amountRubles: null, showWithoutSalary: true } }}
+        busy={false}
+        failed={false}
+        saved={false}
+        undoFailed={false}
+        onSave={onSave}
+        onUndo={vi.fn()}
+      />,
+    );
+    const root = view.container;
+    const input = root.querySelector<HTMLInputElement>('input[inputmode="numeric"]')!;
+    await act(async () => {
+      const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+      setValue.call(input, '3000');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await act(async () => click(button(root, 'Сохранить условия')));
+    expect(onSave.mock.calls[0]![0].salaryFrom).toMatchObject({
+      amountRubles: 3_000,
+      currency: 'USD',
+    });
   });
 });

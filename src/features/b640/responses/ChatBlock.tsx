@@ -223,6 +223,14 @@ function Conversation({ applicationId, view, apply }: ConversationProps) {
       {chat.unread ? (
         <OpenMessage applicationId={applicationId} opening={opening} apply={apply} />
       ) : null}
+      {view.autoReplies?.length ? (
+        <Link
+          className="row-act"
+          to={`${buildNodePath('o02', { responseId: applicationId })}?step=chat`}
+        >
+          {t('Отправленные ответы')}
+        </Link>
+      ) : null}
       {chat.closed ? <p className="ch-closed">{t('Работодатель закрыл переписку.')}</p> : null}
       {!chat.unread && !chat.closed ? (
         <ReplyForm

@@ -61,7 +61,7 @@ role_catalog:
   matomo:        { memory_mb: 700, optional: true }
 # Кого убьёт нехватка памяти первым: больше значение — раньше. Фоновые задачи перезапускаются сами,
 # веб и прокси держатся, база защищена (её падение — восстановление после сбоя и обрыв сессий).
-oom_score_adjust_by_role: { jobs: 300, fit: 200, web: 0, proxy: -300, database: -300 }
+oom_score_adjust_by_role: { jobs: 300, collector: 300, fit: 200, web: 0, proxy: -300, database: -300 }
 # Запас на систему, WireGuard, SSH и page cache.
 node_system_reserve_mb: 400
 
@@ -117,7 +117,7 @@ pg_hba_lines: >-
      + region_peers_wg | map('regex_replace', '^(.*)$', 'host ' ~ pg_database ~ ' ' ~ pg_application_role ~ ' \1/32 scram-sha-256') | list }}
 
 # Соседи по региону (без самого узла): им доступны внутренний вход и база.
-peers_wg: "{{ region_peers_wg | difference([wg_address]) }}"
+peers_wg: "{{ region_peers_wg | difference([wg_address]) | sort }}"
 
 # Имена узлов с ролью collector (откуда ходят к коннектору hh.ru).
 hh_egress_callers_hosts: >-

@@ -1,3 +1,4 @@
+import type { TodayReplyKind } from '../../../shared/todayReply';
 import { isRussianInterface } from '../../../shared/i18n/dates';
 import { interfaceLocale, t } from '../../../shared/i18n/t';
 import { isDateOnlyInstant } from '../../../shared/interviewDate';
@@ -241,6 +242,7 @@ export function queueActionTitle(item: {
   readonly kind:
     'candidate_turn' | 'new_vacancy' | 'shortlist' | 'follow_up' | 'interview' | 'linkedin_post';
   readonly material?: 'cover_letter' | 'letter_draft';
+  readonly reply?: TodayReplyKind;
   readonly company: string | null;
   readonly title: string;
   readonly contactName?: string;
@@ -248,6 +250,7 @@ export function queueActionTitle(item: {
 }): string {
   const company = item.company?.trim();
   const named = company && !isPersonName(company) ? company : null;
+  if (item.reply) return replyTitle(item.reply, named, item.title.trim());
   if (item.kind === 'follow_up') return followUpTitle(item, named);
   // Компания не названа: дело называется по должности, без замены вместо имени.
   if (item.kind === 'interview') return t('Подготовиться к интервью');
@@ -266,6 +269,25 @@ export function queueActionTitle(item: {
   if (item.kind === 'candidate_turn') return t('Ваш ход: {title}', { title: item.title });
   if (item.kind === 'shortlist') return t('Из подборки: {title}', { title: item.title });
   return t('Новая вакансия: {title}', { title: item.title });
+}
+
+/** B942: чем ответила компания. Без названной компании — по должности. */
+function replyTitle(reply: TodayReplyKind, company: string | null, role: string): string {
+  if (reply === 'interview')
+    return company
+      ? t('«{company}» приглашает на интервью', { company })
+      : t('Приглашение на интервью: {role}', { role });
+  if (reply === 'question')
+    return company
+      ? t('Вопрос от «{company}»', { company })
+      : t('Вопрос по отклику «{role}»', { role });
+  if (reply === 'message')
+    return company
+      ? t('Сообщение от «{company}»', { company })
+      : t('Сообщение по отклику «{role}»', { role });
+  return company
+    ? t('«{company}» ответила на отклик', { company })
+    : t('Ответ на отклик «{role}»', { role });
 }
 
 function remindAbout(title: string): string {
@@ -409,9 +431,10 @@ export function queueDateLabel(
     return kind === 'candidate_turn' || kind === 'linkedin_post' ? 'ждёт вас' : 'срок не указан';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return 'срок не указан';
-  const dateLabel = new Intl.DateTimeFormat(interfaceLocale(), { day: '2-digit', month: '2-digit' }).format(
-    date,
-  );
+  const dateLabel = new Intl.DateTimeFormat(interfaceLocale(), {
+    day: '2-digit',
+    month: '2-digit',
+  }).format(date);
   const delta = date.getTime() - now;
   if (delta < 0) return `до ${dateLabel}, просрочено`;
   if (kind === 'interview') {

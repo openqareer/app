@@ -1,15 +1,18 @@
 /**
  * B881: в какой валюте показывать цену. Публичную страницу сервер помечает атрибутом на
- * `<html>`, кабинет узнаёт валюту из ответа о тарифе. Рубли — по умолчанию.
+ * `<html>`, кабинет узнаёт валюту из ответа о тарифе; до ответа — по языку интерфейса (B971).
  */
 import { useSyncExternalStore } from 'react';
+import { isRussianInterface } from '../../../shared/i18n/dates';
 import { formatTariffPrice, type PriceCurrency } from '../../../shared/tariffPrices';
 
 const listeners = new Set<() => void>();
 
 export function getDisplayCurrency(): PriceCurrency {
   if (typeof document === 'undefined') return 'RUB';
-  return document.documentElement.dataset.priceCurrency === 'USD' ? 'USD' : 'RUB';
+  const named = document.documentElement.dataset.priceCurrency;
+  if (named === 'USD' || named === 'RUB') return named;
+  return isRussianInterface() ? 'RUB' : 'USD';
 }
 
 export function setDisplayCurrency(currency: PriceCurrency): void {

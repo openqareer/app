@@ -81,6 +81,8 @@ export interface AuthUser {
   features?: AuthUserFeatures;
   /** B845: язык интерфейса; поля нет, пока выбор языка аккаунту не открыт. */
   interfaceLanguage?: CabinetLanguage;
+  /** Языки, открытые этому аккаунту; приходят вместе с `interfaceLanguage`. */
+  interfaceLanguages?: readonly CabinetLanguage[];
   sessionToken?: string;
   emailVerified?: boolean;
   emailVerificationEmailSent?: boolean;

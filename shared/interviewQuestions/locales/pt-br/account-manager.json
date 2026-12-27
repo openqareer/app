@@ -16,7 +16,7 @@
       "kind": "professional",
       "question": "Como você aumenta a receita dos clientes atuais?",
       "checks": "Se você sabe identificar uma necessidade, em vez de só oferecer “mais alguma coisa”.",
-      "strong": "“Uma vez por trimestre vejo quais módulos e serviços o cliente não usa e comparo com clientes parecidos. Não ofereço um produto, ofereço a solução de um problema. Por exemplo: 40% dos pedidos são lançados manualmente, são 2 horas por dia, e a integração elimina isso. No último ano, upsell e cross-sell responderam por 28% da minha receita, e o ticket médio subiu de R$ 8 mil para R$ 11 mil.”",
+      "strong": "“Uma vez por trimestre vejo quais módulos e serviços o cliente não usa e comparo com clientes parecidos. Não ofereço um produto, ofereço a solução de um problema. Por exemplo: 40% dos pedidos são lançados manualmente, o que toma 2 horas por dia, e a integração elimina isso. No último ano, upsell e cross-sell responderam por 28% da minha receita, e o ticket médio subiu de R$ 8 mil para R$ 11 mil.”",
       "topic": "upsell e cross-sell"
     },
     {
@@ -82,7 +82,7 @@
       "kind": "experience",
       "question": "Conte como você resolveu uma situação em que o erro foi da sua empresa",
       "checks": "Se você assume os erros da empresa e responde pelo resultado perante o cliente.",
-      "strong": "“Enviamos a configuração errada e a linha de produção do cliente ficou parada um dia. Liguei na mesma hora, reconheci o erro, ofereci a troca em 24 horas por nossa conta e passei a dar retorno a cada 4 horas. Internamente, levantei a causa raiz e incluí uma conferência da configuração antes do envio. O cliente ficou e, um mês depois, fez um pedido uma vez e meia maior.”",
+      "strong": "“Enviamos a configuração errada e a linha de produção do cliente ficou parada um dia. Liguei na mesma hora, reconheci o erro, ofereci a troca em 24 horas por nossa conta e passei a dar retorno a cada 4 horas. Internamente, levantei a causa raiz e incluí uma conferência da configuração antes do envio. O cliente ficou e, um mês depois, fez um pedido 50% maior.”",
       "weak": "“Expliquei ao cliente que a culpa era do estoque.”"
     },
     {

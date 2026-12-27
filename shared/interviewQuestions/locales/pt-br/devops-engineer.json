@@ -102,7 +102,7 @@
       "kind": "professional",
       "question": "O que você automatizou por conta própria e qual foi o efeito?",
       "checks": "Concretude: scripts, ferramentas, horas economizadas.",
-      "strong": "“Criei um autosserviço de ambientes de teste: a pessoa desenvolvedora manda um comando no chat, em 6 minutos recebe um ambiente a partir de um template e, em um dia, ele é apagado sozinho. Antes o pedido passava por mim e levava um dia. Escrevi em Python e Bash e usei um módulo Terraform. A demanda sobre o time de infraestrutura caiu umas cinco horas por semana.”",
+      "strong": "“Criei um autosserviço de ambientes de teste: quem desenvolve manda um comando no chat, em 6 minutos recebe um ambiente a partir de um template e, em um dia, ele é apagado sozinho. Antes o pedido passava por mim e levava um dia. Escrevi em Python e Bash e usei um módulo Terraform. A demanda sobre o time de infraestrutura caiu umas cinco horas por semana.”",
       "topic": "scripts e automação"
     },
     {

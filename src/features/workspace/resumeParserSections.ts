@@ -1,5 +1,7 @@
+import { joinWrappedList } from './resumeLineWraps';
 import { splitPeriod, type EducationPeriod } from './resumeEducationPeriod';
 import { isNotASkill } from '../../../shared/notASkill';
+import { isShortSkill, withoutStrayLetters } from '../../../shared/shortSkills';
 import type { CefrLevel } from '../resume/resumeTypes';
 import {
   CEFR_MAP,
@@ -33,12 +35,18 @@ function headedSkillsBlock(text: string): string | undefined {
   return text.match(regex)?.[1]?.trim() || undefined;
 }
 
+/** «Навыки: …» — подпись строки, а не часть первого навыка (B936). */
+const SKILLS_LINE_LABEL =
+  /^[^\S\n]*(?:(?:ключевые|технические|профессиональные)[^\S\n]+)?(?:навыки|стек технологий|(?:(?:top|key|technical|hard|soft)[^\S\n]+)?skills)[^\S\n]*(?::|[—–-](?=\s))/gimu;
+
 function skillItems(raw: string): string[] {
-  const items = raw
+  const items = joinWrappedList(raw.replace(SKILLS_LINE_LABEL, ''))
     .split(/[\n,;•·]+/u)
-    .map((s) => s.trim())
-    .filter((s) => s.length >= 2 && s.length <= 80 && !isNotASkill(s));
-  return [...new Set(items)].slice(0, 50);
+    .map((s) => s.trim());
+  const skills = withoutStrayLetters(items).filter(
+    (s) => (s.length >= 2 || isShortSkill(s)) && s.length <= 80 && !isNotASkill(s),
+  );
+  return [...new Set(skills)].slice(0, 50);
 }
 
 const EDUCATION_LEVELS = new Set([

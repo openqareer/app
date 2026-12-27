@@ -1,4 +1,5 @@
-import { interfaceLocale, t } from '../../../../shared/i18n/t';
+import { t } from '../../../../shared/i18n/t';
+import { incomeIn, type MoneyDisplay } from '../../../../shared/moneyDisplayFormat';
 import { useState } from 'react';
 import { StatusLine } from '../kit';
 import type { RoleRow } from './rolesModel';
@@ -66,6 +67,8 @@ function Line(props: { readonly title: string; readonly note?: string; readonly 
 function Comparison(props: {
   readonly wage: Extract<ProfessionWage, { state: 'ready' }>;
   readonly current: number;
+  readonly currentText?: string | undefined;
+  readonly money?: MoneyDisplay | undefined;
   readonly answer: LowerIncomeAnswer | null;
   readonly bridge: RoleRow | null;
   readonly target: string;
@@ -83,7 +86,7 @@ function Comparison(props: {
       <div className="cr-lines cr-flush">
         <Line
           title={t('Сейчас')}
-          value={t('{amounts} ₽', { amounts: current.toLocaleString(interfaceLocale()) })}
+          value={props.currentText ?? incomeIn(current, 'RUB', props.money ?? { currency: 'RUB' })}
         />
         {bridge && bridgeWage ? (
           <Line
@@ -95,7 +98,7 @@ function Comparison(props: {
         <Line
           title={props.target}
           note={shiftPhrase(wage.min, wage.max, current)}
-          value={formatFork(wage.min, wage.max)}
+          value={formatFork(wage.min, wage.max, props.money)}
         />
       </div>
       {shift.kind === 'lower' || dip > 0 ? (
@@ -112,6 +115,8 @@ function Comparison(props: {
 export function ProfessionMoney(props: {
   readonly wage: ProfessionWage;
   readonly current: number | null;
+  readonly currentText?: string | undefined;
+  readonly money?: MoneyDisplay | undefined;
   readonly answer: LowerIncomeAnswer | null;
   readonly bridge: RoleRow | null;
   readonly target: string;
@@ -127,12 +132,14 @@ export function ProfessionMoney(props: {
           <Comparison
             wage={wage}
             current={props.current}
+            currentText={props.currentText}
+            money={props.money}
             answer={props.answer}
             bridge={props.bridge}
             target={props.target}
           />
         ) : (
-          <p className="cr-money s11-metric num">{formatFork(wage.min, wage.max)}</p>
+          <p className="cr-money s11-metric num">{formatFork(wage.min, wage.max, props.money)}</p>
         )
       ) : (
         <p className="cr-sum">

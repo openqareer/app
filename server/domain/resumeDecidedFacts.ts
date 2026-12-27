@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { ResumeDraft, ResumeExperienceInput } from './resumeDraft';
 import type { ResumeImportEvidence } from './resumeImport';
-import { insideText, matchKey, sameName, yearOf } from './resumeGroundingText';
+import { insideText, matchKey, sameFactText, sameName, yearOf } from './resumeGroundingText';
 import { savedBackToFront } from './resumeSwappedPlace';
 
 /**
@@ -24,6 +24,8 @@ export interface KnownFact {
   readonly domain: string;
   readonly statement: string;
   readonly status: string;
+  /** Площадка, с которой пришёл факт. */
+  readonly platform?: string;
 }
 
 export interface DecisionContext {
@@ -33,6 +35,8 @@ export interface DecisionContext {
   readonly facts: ReadonlyMap<string, KnownFact>;
   /** Отпечатки текстов отклонённых фактов. */
   readonly rejectedDigests: ReadonlySet<string>;
+  /** Факты плана, чья запись стоит в профиле: снятый факт с тем же текстом их не отсекает. */
+  readonly standingIds?: ReadonlySet<string>;
   /** Отпечатки прежних текстов исправленных фактов: то, что человек переписал. */
   readonly earlierDigests: ReadonlyMap<string, ReadonlySet<string>>;
   /**
@@ -72,7 +76,12 @@ const compatibleYears = (a: string | undefined, b: string | undefined) =>
 
 export function applyHumanDecisions(plan: ImportPlanPart, context: DecisionContext): ImportPlanPart {
   const rejected = new Set(
-    plan.entries.filter((entry) => context.rejectedDigests.has(textDigest(entry.statement))).map((entry) => entry.memoryId),
+    plan.entries
+      .filter(
+        (entry) =>
+          context.rejectedDigests.has(textDigest(entry.statement)) && !context.standingIds?.has(entry.memoryId),
+      )
+      .map((entry) => entry.memoryId),
   );
   const cleaned = rejected.size === 0 ? plan : withoutIds(plan, rejected);
   if (!context.previous) return cleaned;
@@ -129,7 +138,7 @@ class Pinning {
     const before = this.statementOf(oldId);
     const after = this.planned.get(newId)?.statement;
     if (before === undefined || after === undefined) return false;
-    if (matchKey(before) === matchKey(after)) return true;
+    if (sameFactText(before, after)) return true;
     if (this.context.earlierDigests.get(oldId)?.has(textDigest(after))) return true;
     const [short, long] = matchKey(before).length <= matchKey(after).length ? [before, after] : [after, before];
     if (matchKey(short).trim().split(' ').length < MIN_WORDS_INSIDE) return false;
@@ -149,7 +158,7 @@ class Pinning {
   private sameKey(oldId: string, newId: string): boolean {
     const before = this.statementOf(oldId);
     const after = this.planned.get(newId)?.statement;
-    return before !== undefined && after !== undefined && matchKey(before) === matchKey(after);
+    return before !== undefined && after !== undefined && sameFactText(before, after);
   }
 
   private mergeBullets(oldBullets: readonly string[], newBullets: readonly string[]): string[] {

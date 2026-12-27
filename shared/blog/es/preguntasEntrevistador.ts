@@ -26,7 +26,7 @@ export const ES_PREGUNTAS_ENTREVISTADOR: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Llegar a la entrevista con la oferta analizada',
     href: '/signup',
@@ -100,7 +100,7 @@ export const ES_PREGUNTAS_ENTREVISTADOR: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Estas funcionan mejor con quien sería tu jefa o tu compañero.',
+          text: 'Estas preguntas funcionan mejor con quien sería tu jefa o tu compañero.',
         },
         {
           kind: 'list',
@@ -130,7 +130,7 @@ export const ES_PREGUNTAS_ENTREVISTADOR: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Lo que está en la web resta. Las vacaciones y el sueldo se preguntan sin problema, pero no como primera frase ni a quien no puede contestar.',
+          text: 'Preguntar lo que ya está en la web resta puntos. Las vacaciones y el sueldo se preguntan sin problema, pero no como primera frase ni a quien no puede contestar.',
         },
         {
           kind: 'paragraph',
@@ -160,7 +160,7 @@ export const ES_PREGUNTAS_ENTREVISTADOR: LocalizedGuide = {
       action: {
         label: 'Repasar tu respuesta a las dudas que salgan',
         href: '/signup',
-        note: 'El asesor con IA parte de tu experiencia y te ayuda a ordenar los hechos. El plan gratuito trae tres conversaciones.',
+        note: 'El coach de IA parte de tu experiencia y te ayuda a ordenar los hechos. El plan gratuito trae tres conversaciones al mes.',
         signedIn: true,
       },
     },

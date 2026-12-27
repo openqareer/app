@@ -1,3 +1,4 @@
+import { BILLING_PLANS, isPaidPlanId } from '../billing/billingPlans';
 import { t } from '../../shared/i18n/t';
 export type NotificationEventKind =
   | 'email_approval'
@@ -13,7 +14,9 @@ export type NotificationEventKind =
   /** B695: наступило время поста из очереди LinkedIn. */
   | 'post_reminder'
   /** B817: через несколько часов после интервью — «Как прошло?» и разбор. */
-  | 'interview_debrief';
+  | 'interview_debrief'
+  /** B967: оплата прошла, подписка подключена; `sourceId` — тариф. */
+  | 'subscription_activated';
 
 export type NotificationPreferenceKey =
   | 'ev-reply'
@@ -56,7 +59,10 @@ export interface NotificationItem {
   readonly readAt: string | null;
   readonly action: { readonly label: string; readonly href: string };
   /** B690: только у уведомлений о входе в площадку; у остальных поля нет. */
-  readonly source?: typeof HH_SESSION_SOURCE | typeof LINKEDIN_COMMENT_SOURCE;
+  readonly source?: 
+    | typeof HH_SESSION_SOURCE
+    | typeof LINKEDIN_COMMENT_SOURCE
+    | typeof EMPLOYER_QUESTION_SOURCE;
 }
 
 export interface NotificationPage {
@@ -87,6 +93,8 @@ const eventPresentation = (): Record<NotificationEventKind, { title: string; act
   delivery_error: { title: t('Отклик не доставлен'), action: t('Открыть отклик'), view: 'responses' },
   post_reminder: { title: t('Пора опубликовать пост'), action: t('Открыть пост'), view: 'profile' },
   interview_debrief: { title: t('Как прошло интервью?'), action: t('Разобрать'), view: 'responses' },
+  // Заголовок с тарифом и свой адрес — в `presentNotification`.
+  subscription_activated: { title: t('Подписка подключена'), action: t('Открыть подписку'), view: 'profile' },
 });
 
 const EVENT_PREFERENCE: Record<NotificationEventKind, NotificationPreferenceKey | null> = {
@@ -102,6 +110,8 @@ const EVENT_PREFERENCE: Record<NotificationEventKind, NotificationPreferenceKey 
   delivery_error: 'ev-delivery-error',
   post_reminder: 'ev-reminder',
   interview_debrief: 'ev-reminder',
+  // Своего переключателя нет: в кабинете всегда, наружу — по каналу, включённому хотя бы для одного события.
+  subscription_activated: null,
 };
 
 export function notificationPreferenceKey(kind: NotificationEventKind): NotificationPreferenceKey | null {
@@ -111,12 +121,29 @@ export function notificationPreferenceKey(kind: NotificationEventKind): Notifica
 /** B690: источник уведомления «вход в hh.ru истёк»; вид — `delivery_error`, подача — своя. */
 export const HH_SESSION_SOURCE = 'hh_session';
 
+/**
+ * B947: вопрос работодателя в чате отклика. Вид — `employer_reply` (тот же канал и настройки),
+ * заголовок и действие свои; `sourceId` — id отклика.
+ */
+export const EMPLOYER_QUESTION_SOURCE = 'application_question';
+
+export const BILLING_PATH = '/app/account/billing';
+
 /** B695: напоминание о посте ведёт в очередь постов нового кабинета (a03b). */
 export const LINKEDIN_POSTS_PATH = '/app/profile/linkedin/posts';
 
 /** B695: источник напоминания о комментарии; вид — `post_reminder`, ведёт в ленту (a05). */
 export const LINKEDIN_COMMENT_SOURCE = 'linkedin_queue_comment';
 export const LINKEDIN_FEED_PATH = '/app/profile/linkedin/feed';
+
+/** B967: тариф в заголовке, действие — в «Подписка и оплата». */
+function subscriptionView(planId: string, presentation: { title: string; action: string }) {
+  const plan = isPaidPlanId(planId) ? BILLING_PLANS[planId].name : null;
+  return {
+    title: plan ? t('Подписка {plan} подключена', { plan }) : presentation.title,
+    action: { label: presentation.action, href: BILLING_PATH },
+  };
+}
 
 export function presentNotification(
   input: {
@@ -137,6 +164,16 @@ export function presentNotification(
       source: HH_SESSION_SOURCE,
     };
   }
+  if (input.sourceType === EMPLOYER_QUESTION_SOURCE) {
+    const id = encodeURIComponent(input.sourceId);
+    const query = new URLSearchParams({ step: 'chat', notificationSource: input.sourceId });
+    return {
+      ...base,
+      title: t('Работодатель задал вопрос'),
+      action: { label: t('Ответить'), href: `/app/responses/${id}/letter?${query.toString()}` },
+      source: EMPLOYER_QUESTION_SOURCE,
+    };
+  }
   if (input.sourceType === LINKEDIN_COMMENT_SOURCE) {
     return {
       ...base,
@@ -146,6 +183,9 @@ export function presentNotification(
     };
   }
   const presentation = eventPresentation()[input.kind];
+  if (input.kind === 'subscription_activated') {
+    return { ...base, ...subscriptionView(input.sourceId, presentation) };
+  }
   if (input.kind === 'post_reminder') {
     return { ...base, title: presentation.title, action: { label: presentation.action, href: LINKEDIN_POSTS_PATH } };
   }

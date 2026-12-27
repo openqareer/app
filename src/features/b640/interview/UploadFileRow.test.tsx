@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
+import { createTranslator, withTranslator } from '../../../../shared/i18n/t';
+import { messages as de } from '../../../../shared/i18n/catalogs/de';
 import { mount, type Mounted } from '../kit/testDom';
 import { UploadFileRow, type UploadPhase } from './UploadFileRow';
 import type { DebriefRecordingView } from '../../../../server/domain/interviewDebriefView';
@@ -55,5 +57,12 @@ describe('файл сразу после отправки', () => {
     const box = render({ kind: 'sending', percent: 30 }, null);
     expect(box.textContent).toContain('Загружаем · 30\u00a0%');
     expect(bar(box)?.getAttribute('aria-valuenow')).toBe('30');
+  });
+
+  it('по-немецки полоса называет отправку файла, а не загрузку страницы', () => {
+    const box = withTranslator(createTranslator('de', de), () =>
+      render({ kind: 'sending', percent: 30 }, null),
+    );
+    expect(bar(box)?.getAttribute('aria-label')).toBe('Wird hochgeladen');
   });
 });

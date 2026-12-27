@@ -17,6 +17,7 @@ import { previewProjection, selectDocument } from './resumeStudioModel';
 import {
   ActiveVersionPanel,
   announceVersionCollectionChange,
+  awaitsConfirmation,
   resumeVersionErrorMessage,
   useUpdateResumeVersion,
   versionSummary,
@@ -43,14 +44,14 @@ function formatVersionDate(value: string): string {
 
 function versionRowTitle(version: TargetedVersion): string {
   const title = formatTargetedVersionTitle(version.title);
-  return version.status === 'draft'
+  return awaitsConfirmation(version)
     ? `${title}, черновик`
     : `${title}, ${formatVersionDate(version.updatedAt)}`;
 }
 
 function versionRowNote(version: TargetedVersion): string {
-  if (version.status === 'draft') return 'Ждёт вашего одобрения';
-  const verb = version.status === 'sent' ? 'отправлено' : 'одобрено';
+  if (awaitsConfirmation(version)) return 'Ждёт вашего одобрения';
+  const verb = version.status === 'sent' ? 'отправлено' : 'собрано';
   return `Снимок версии, ${verb} ${formatVersionDate(version.updatedAt)}`;
 }
 
@@ -349,7 +350,7 @@ function TargetedVersionList({
           >
             {loadingVersionId === version.id
               ? 'Открываем…'
-              : version.status === 'draft'
+              : awaitsConfirmation(version)
                 ? 'Править'
                 : 'Открыть'}
           </button>

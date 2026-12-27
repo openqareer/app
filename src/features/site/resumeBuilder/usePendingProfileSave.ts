@@ -9,7 +9,7 @@ import {
 } from './resumeBuilderStorage';
 
 export interface PendingReplace {
-  /** Мест работы в профиле, который заменится. */
+  /** Мест работы в профиле, который дополнится. */
   readonly places: number;
   readonly onReplace: () => void;
   readonly onCancel: () => void;
@@ -17,7 +17,7 @@ export interface PendingReplace {
 
 /**
  * Back from sign-up: the profile gets the resume once, then the asked-for file downloads.
- * A filled profile is replaced only after the candidate agrees; «Отмена» keeps it and
+ * A filled profile is supplemented only after the candidate agrees; «Отмена» keeps it and
  * still downloads the file.
  */
 export function usePendingProfileSave(

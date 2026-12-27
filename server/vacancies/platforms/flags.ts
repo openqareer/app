@@ -3,20 +3,40 @@
  * названы в DEFAULT_CAPS вместе с потолком; `OPENQAREER_PLATFORM_<ID>=on|off` включает или
  * выключает, `OPENQAREER_PLATFORM_<ID>_MAX` меняет потолок.
  */
-export const PLATFORM_IDS = ['trudvsem', 'jobtech', 'eures', 'jobbankca'] as const;
+export const PLATFORM_IDS = [
+  'trudvsem',
+  'jobtech',
+  'eures',
+  'jobbankca',
+  'shine',
+  'xing',
+  'jobsch',
+] as const;
 export type PlatformId = (typeof PLATFORM_IDS)[number];
 
 /**
  * Площадки, чей полный обход проверяем (число записей сходится с названным): их список
  * подтверждает, что вакансия открыта, и она снимается по обходу, а не по возрасту.
  */
-export const CONFIRMING_PLATFORM_IDS: readonly PlatformId[] = ['jobtech', 'eures'];
+export const CONFIRMING_PLATFORM_IDS: readonly PlatformId[] = [
+  'jobtech',
+  'eures',
+  'shine',
+  'xing',
+  'jobsch',
+];
 
 /**
  * Включённые площадки и их потолки до конца копии базы 27.12 (место на диске). У JobTech
  * запас на снятые, ещё не подтверждённые карточкой.
  */
-const DEFAULT_CAPS: Partial<Record<PlatformId, number>> = { jobtech: 52_000, eures: 2_000 };
+const DEFAULT_CAPS: Partial<Record<PlatformId, number>> = {
+  jobtech: 52_000,
+  eures: 2_000,
+  shine: 2_000,
+  xing: 2_000,
+  jobsch: 2_000,
+};
 /** Потолок площадки, включаемой вручную. */
 const MANUAL_CAP = 100_000;
 

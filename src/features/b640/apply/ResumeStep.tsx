@@ -1,15 +1,19 @@
 import { t } from '../../../../shared/i18n/t';
 import { createPortal } from 'react-dom';
 import { useCallback, useEffect, useMemo, useState, useContext, type ReactNode } from 'react';
-import type {
-  ResumeEditDecision,
-  ResumeEditsState,
-  ResumeLang,
+import {
+  DEFAULT_RESUME_TEMPLATE,
+  type ResumeEditDecision,
+  type ResumeEditsState,
+  type ResumeLang,
 } from '../../../../shared/resumeVacancyEdits';
 import type { ResumeTemplate } from '../../../../shared/resumeBuilder/model';
 import type { ResumeDocument } from '../../resume/resumeTypes';
 import { apiErrorMessage } from '../../coach/apiClient';
-import type { ApprovedVacancyLetterResult } from '../../vacancies/vacancyLetterApi';
+import type {
+  ApprovedVacancyLetterResult,
+  ShownResumeChoice,
+} from '../../vacancies/vacancyLetterApi';
 import {
   loadLetterResumePreview,
   type LetterResumePreview,
@@ -19,9 +23,9 @@ import { useAsync } from '../responses/data/useAsync';
 import { PROFILE_CHANGED } from '../profile/profileChanged';
 import { buildNodePath } from '../routes';
 import { editsForJob } from './hh/HhResumeEdits';
-import { decideResumeEdit, getResumeEdits } from './model/resumeEditsApi';
+import { decideResumeEdit, getResumeEdits, saveResumeTemplate } from './model/resumeEditsApi';
 import { ResumeEdits } from './ResumeEdits';
-import { sheetFromDocument } from './model/resumeSheet';
+import { sheetFromDocument } from '../../../../shared/resumeBuilder/documentSheet';
 import { ResumeBar, type ResumeLangControl } from './ResumeBar';
 import { ResumePage } from './ResumePage';
 import { useResumePeek } from './wide/useResumePeek';
@@ -44,16 +48,24 @@ function ResumeFile({
   lang,
   template,
   onTemplate,
+  approvedId,
 }: {
   readonly document: ResumeDocument;
   readonly lang: ResumeLangControl | null;
   readonly template: ResumeTemplate;
   readonly onTemplate: (template: ResumeTemplate) => void;
+  readonly approvedId: string | null;
 }) {
   const resume = useMemo(() => sheetFromDocument(document), [document]);
   return (
     <>
-      <ResumeBar resume={resume} template={template} onTemplate={onTemplate} lang={lang} />
+      <ResumeBar
+        resume={resume}
+        template={template}
+        onTemplate={onTemplate}
+        lang={lang}
+        approvedId={approvedId}
+      />
       {lang?.switching ? (
         <SheetSkeleton label={t('Резюме переводится')} />
       ) : (
@@ -81,22 +93,28 @@ interface PendingProps {
   readonly onRetry: () => void;
 }
 
-function ResumePending({ error, onRetry }: PendingProps) {
+function BuildFailed({ error, onRetry }: { readonly error: string; readonly onRetry: () => void }) {
+  return (
+    <StatusLine
+      state="err"
+      text={error}
+      action={
+        <Button size="sm" onClick={onRetry}>
+          {t('Повторить')}
+        </Button>
+      }
+    />
+  );
+}
+
+export function ResumePending({ error, onRetry }: PendingProps) {
   return (
     <section className="lead cv-lead" aria-labelledby="rs-title">
       <h2 className="lead-title is-long" id="rs-title">
         {t('Резюме')}
       </h2>
       {error ? (
-        <StatusLine
-          state="err"
-          text={error}
-          action={
-            <Button size="sm" onClick={onRetry}>
-              {t('Повторить')}
-            </Button>
-          }
-        />
+        <BuildFailed error={error} onRetry={onRetry} />
       ) : (
         <>
           <SheetSkeleton label={t('Резюме собирается')} />
@@ -116,11 +134,15 @@ export interface ResumeStepProps {
   readonly approved: ApprovedVacancyLetterResult['resume'] | null;
   /** Резюме уже одобрено на этом шаге. */
   readonly confirmed: boolean;
-  /** Одобрена показанная версия. */
-  readonly onConfirm: (versionId: string | null) => Promise<void>;
+  /** Одобренное раньше резюме больше не совпадает с профилем (B965). */
+  readonly outdated?: boolean;
+  /** Одобрено показанное резюме. */
+  readonly onConfirm: (choice: ShownResumeChoice | null) => Promise<void>;
   /** Полоса действия страницы (макет o03, от 768); без неё кнопка стоит под листом. */
   readonly dock: HTMLElement | null;
   readonly onDocument: (document: ResumeDocument | null) => void;
+  /** Какой лист видит кандидат: с письмом одобряется он (B952). */
+  readonly onShown: (choice: ShownResumeChoice | null) => void;
 }
 
 interface StepActionsProps {
@@ -129,6 +151,8 @@ interface StepActionsProps {
   readonly disabled: boolean;
   readonly onConfirm: () => void;
   readonly dock: HTMLElement | null;
+  /** Почему просим одобрить: строка прямо над кнопкой, где бы кнопка ни стояла (B965). */
+  readonly note?: ReactNode;
   /** «Открыть» рядом с одобрением (v2). */
   readonly extra?: ReactNode;
   readonly awaitsReview?: boolean;
@@ -148,7 +172,7 @@ function NoResumeLink({ awaitsReview, demoted }: { awaitsReview?: boolean; demot
 }
 
 function StepActions(props: StepActionsProps) {
-  const { kind, confirmed, disabled, onConfirm, dock, extra, awaitsReview } = props;
+  const { kind, confirmed, disabled, onConfirm, dock, note, extra, awaitsReview } = props;
   // g06s: главная кнопка на странице уже есть.
   const demoted = useContext(PrimaryDemoted);
   // v2: всё на одной странице, «К письму» вести некуда.
@@ -166,13 +190,27 @@ function StepActions(props: StepActionsProps) {
         {confirmed ? (wide ? t('Резюме одобрено') : t('К письму')) : t('Одобрить резюме')}
       </Button>
     );
-  return dock ? (
-    createPortal(action, dock)
-  ) : (
-    <div className="actions">
-      {action}
-      {extra}
-    </div>
+  if (!dock)
+    return (
+      <>
+        {note}
+        <div className="actions">
+          {action}
+          {extra}
+        </div>
+      </>
+    );
+  return (
+    <>
+      {createPortal(
+        <>
+          {note}
+          {action}
+        </>,
+        dock,
+      )}
+      {extra ? <div className="actions">{extra}</div> : null}
+    </>
   );
 }
 
@@ -211,18 +249,23 @@ function useLang(
   };
 }
 
-const NO_EDITS: ResumeEditsState = { edits: [], lang: null };
+const NO_EDITS: ResumeEditsState = {
+  edits: [],
+  lang: null,
+  template: DEFAULT_RESUME_TEMPLATE,
+};
 
 /** Лист и правки читаются вместе: после решения кандидата лист собирается заново. */
 function useResumeStep(vacancyId: string, approved: ResumeStepProps['approved']) {
   const load = useCallback(
     async (signal: AbortSignal) => {
       const preview = await loadLetterResumePreview(vacancyId, approved ?? null, signal);
-      // Правок без листа под вакансию не бывает; сбой их чтения лист не закрывает.
+      // Нет листа — нет правок и шаблона; сбой их чтения лист не закрывает.
+      const stored = preview.document
+        ? await getResumeEdits(vacancyId, signal).catch(() => NO_EDITS)
+        : NO_EDITS;
       const choices =
-        preview.kind === 'targeted'
-          ? await getResumeEdits(vacancyId, signal).catch(() => NO_EDITS)
-          : NO_EDITS;
+        preview.kind === 'targeted' ? stored : { ...NO_EDITS, template: stored.template };
       return { preview, choices };
     },
     [vacancyId, approved],
@@ -257,40 +300,92 @@ function useReloadOnProfileChange(reload: () => void) {
 }
 
 /** «Одобрить резюме»: отказ сервера оставляет кандидата на шаге. */
-function useConfirm(onConfirm: ResumeStepProps['onConfirm'], versionId: string | null) {
+function useConfirm(
+  onConfirm: ResumeStepProps['onConfirm'],
+  choice: ShownResumeChoice | null,
+  reload: () => void,
+) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const confirm = () => {
     setBusy(true);
-    onConfirm(versionId)
-      .catch((reason: unknown) =>
-        toast.show({ text: apiErrorMessage(reason, t('Резюме не одобрилось. Повторите.')) }),
-      )
+    onConfirm(choice)
+      .catch((reason: unknown) => {
+        toast.show({ text: apiErrorMessage(reason, t('Резюме не одобрилось. Повторите.')) });
+        // Пока его читали, профиль изменился: показываем нынешнее.
+        reload();
+      })
       .finally(() => setBusy(false));
   };
   return { busy, confirm };
 }
 
+/** Шаблон отклика хранит сервер; не сохранился — на листе снова прежний (B975). */
+function useTemplate(vacancyId: string, stored: ResumeTemplate = DEFAULT_RESUME_TEMPLATE) {
+  const toast = useToast();
+  const [saved, setSaved] = useState<ResumeTemplate | null>(null);
+  const [chosen, setChosen] = useState<ResumeTemplate | null>(null);
+  const choose = (template: ResumeTemplate) => {
+    setChosen(template);
+    saveResumeTemplate(vacancyId, template).then(
+      () => setSaved(template),
+      (reason: unknown) => {
+        setChosen((current) => (current === template ? null : current));
+        toast.show({ text: apiErrorMessage(reason, t('Не удалось сохранить. Повторите.')) });
+      },
+    );
+  };
+  return { template: chosen ?? saved ?? stored, choose };
+}
+
+interface SheetPeek {
+  readonly vacancyId: string;
+  readonly preview: LetterResumePreview | undefined;
+  readonly stored: ResumeTemplate | undefined;
+  readonly lang: ResumeLangControl | null;
+  readonly approvedId: string | null;
+}
+
 /** Лист резюме с одним шаблоном и в колонке, и в открытом окне. */
-function useSheetPeek(document: ResumeDocument | null | undefined, lang: ResumeLangControl | null) {
-  const [template, setTemplate] = useState<ResumeTemplate>('strict');
+function useSheetPeek({ vacancyId, preview, stored, lang, approvedId }: SheetPeek) {
+  const { template, choose } = useTemplate(vacancyId, stored);
+  const document = preview?.document;
   return useResumePeek(
     document ? (
-      <ResumeFile document={document} lang={lang} template={template} onTemplate={setTemplate} />
+      <ResumeFile
+        document={document}
+        lang={lang}
+        template={template}
+        onTemplate={choose}
+        approvedId={approvedId}
+      />
     ) : null,
   );
 }
 
+/** Одобренное раньше резюме больше не совпадает с профилем: почему просим одобрить ещё раз (B965). */
+function OutdatedLine({ shown }: { readonly shown: boolean }) {
+  return shown ? <StatusLine state="err" text={t('Профиль изменился, проверьте новое резюме')} /> : null;
+}
+
 /** Шаг «Резюме» (O3): то резюме, которое уйдёт с откликом. */
 export function ResumeStep(props: ResumeStepProps) {
-  const { vacancyId, approved, confirmed, onConfirm, dock, onDocument } = props;
+  const { vacancyId, approved, confirmed, onConfirm, dock, onDocument, onShown } = props;
   const { state, reload, decide, lang } = useResumeStep(vacancyId, approved);
   useReloadOnProfileChange(reload);
-  const { busy, confirm } = useConfirm(onConfirm, state.data?.preview.versionId ?? null);
   const preview = state.data?.preview;
   const edits = state.data?.choices.edits ?? [];
   useEffect(() => onDocument(preview?.document ?? null), [onDocument, preview?.document]);
-  const peek = useSheetPeek(preview?.document, approved ? null : lang);
+  const choice = preview?.choice ?? null;
+  const { busy, confirm } = useConfirm(onConfirm, choice, reload);
+  useEffect(() => onShown(choice), [onShown, choice]);
+  const peek = useSheetPeek({
+    vacancyId,
+    preview,
+    stored: state.data?.choices.template,
+    lang: approved ? null : lang,
+    approvedId: confirmed ? (approved?.documentId ?? null) : null,
+  });
   if (!preview) {
     return <ResumePending error={state.status === 'error' ? state.error : null} onRetry={reload} />;
   }
@@ -306,19 +401,12 @@ export function ResumeStep(props: ResumeStepProps) {
         <ResumeEdits edits={edits} readOnly={Boolean(approved)} onDecide={decide} />
       ) : null}
       {state.status === 'error' ? (
-        <StatusLine
-          state="err"
-          text={state.error}
-          action={
-            <Button size="sm" onClick={reload}>
-              {t('Повторить')}
-            </Button>
-          }
-        />
+        <BuildFailed error={state.error} onRetry={reload} />
       ) : null}
       {peek.sheet}
       {peek.dialog}
       <StepActions
+        note={<OutdatedLine shown={Boolean(props.outdated) && !confirmed} />}
         extra={peek.button}
         kind={preview.kind}
         awaitsReview={preview.awaitsReview}

@@ -30,6 +30,8 @@ export interface ApplicationLabelView {
 }
 
 export type ApplicationView = StoredApplicationView & {
+  /** B942: в переписке есть слово компании, отклик не «без ответа». */
+  readonly companyWrote?: boolean;
   readonly labels?: readonly ApplicationLabelView[];
 };
 
@@ -341,6 +343,15 @@ export async function patchApplication(
     body: JSON.stringify(input),
   });
   return readDataObject<ApplicationView>(response);
+}
+
+/** B943: только отклик, внесённый вручную; сервер отвечает 204. */
+export async function deleteApplication(applicationId: string): Promise<void> {
+  const response = await apiFetch(
+    `/api/v1/candidate/applications/${encodeURIComponent(applicationId)}`,
+    { method: 'DELETE' },
+  );
+  if (!response.ok) await throwApiError(response);
 }
 
 export async function restoreApplicationFromArchive(

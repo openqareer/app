@@ -5,15 +5,15 @@ export const FR_RECONVERSION_40: LocalizedGuide = {
   language: 'fr',
   kind: 'blog',
   slug: 'reconversion-a-40-ans',
-  title: 'Reconversion à 40 ans : partir de ce que l’on sait faire',
+  title: 'Reconversion à 40 ans : partir de ce que l’on sait faire',
   description:
-    'Reconversion professionnelle à 40 ans : choisir un métier voisin, tester avant de se former, financer avec le CPF ou Transitions Pro et refaire son CV.',
-  h1: 'Reconversion à 40 ans : partir de ce que vous savez faire',
+    'Reconversion professionnelle à 40 ans : choisir un métier voisin, tester avant de se former, financer avec le CPF ou Transitions Pro et refaire son CV.',
+  h1: 'Reconversion à 40 ans : partir de ce que vous savez faire',
   crumb: 'Reconversion à 40 ans',
   eyebrow: 'Reconversion',
   lead: 'On ne repart pas de zéro à 40 ans. On déplace quinze ans de pratique vers un endroit où elle manque, et parfois une formation courte suffit.',
   short: {
-    text: 'Listez ce que vous faites bien, puis cherchez les métiers qui en ont besoin. Parlez à trois personnes qui les exercent et passez une journée sur place. Prenez rendez-vous avec un conseiller en évolution professionnelle : c’est gratuit. Vérifiez vos droits avant de démissionner. Ne payez une formation qu’après avoir vu des annonces qui l’exigent.',
+    text: 'Listez ce que vous faites bien, puis cherchez les métiers qui en ont besoin. Parlez à trois personnes qui les exercent et passez une journée sur place. Prenez rendez-vous avec un conseiller en évolution professionnelle : c’est gratuit. Vérifiez vos droits avant de démissionner. Ne payez une formation qu’après avoir vu des annonces qui l’exigent.',
     table: {
       caption: 'Des passages qui marchent souvent',
       head: ['Métier de départ', 'Métier voisin'],
@@ -26,7 +26,7 @@ export const FR_RECONVERSION_40: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Voir quels métiers votre expérience ouvre',
     href: '/signup',
@@ -37,7 +37,7 @@ export const FR_RECONVERSION_40: LocalizedGuide = {
     {
       id: 'inventaire',
       title: 'L’inventaire avant l’idée',
-      symptom: '« J’ai toujours rêvé d’ouvrir une chambre d’hôtes. »',
+      symptom: '« J’ai toujours rêvé d’ouvrir une chambre d’hôtes. »',
       blocks: [
         {
           kind: 'paragraph',
@@ -79,12 +79,12 @@ export const FR_RECONVERSION_40: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Le conseil en évolution professionnelle est gratuit, et un salarié peut le solliciter sans en parler à son employeur. Commencez par là : le conseiller connaît les financements de votre région.',
+          text: 'Le conseil en évolution professionnelle est gratuit, et un salarié peut le solliciter sans en parler à son employeur. Commencez par là : le conseiller connaît les financements de votre région.',
           sourceIds: ['cep'],
         },
         {
           kind: 'paragraph',
-          text: 'Le projet de transition professionnelle permet de s’absenter pour se former en restant payé. Il faut en général deux ans d’activité salariée, dont un an dans l’entreprise. Pour une formation d’un seul tenant à temps plein, la demande d’absence se fait au moins 120 jours avant.',
+          text: 'Le projet de transition professionnelle permet de s’absenter pour se former en restant payé. En CDI, il faut en général deux ans d’activité salariée, dont un an dans l’entreprise ; en CDD, les conditions sont différentes. La demande d’absence se fait au moins 120 jours avant une formation d’au moins six mois d’un seul tenant à temps plein, et 60 jours avant dans les autres cas.',
           sourceIds: ['ptp'],
         },
         {
@@ -128,21 +128,21 @@ export const FR_RECONVERSION_40: LocalizedGuide = {
   ],
   faq: [
     {
-      question: 'Est-ce trop tard à 40 ans ?',
+      question: 'Est-ce trop tard à 40 ans ?',
       answer:
         'Il reste plus de vingt ans de travail. L’âge gêne surtout quand le lien entre les deux métiers n’est pas expliqué.',
     },
     {
-      question: 'Faut-il un bilan de compétences ?',
+      question: 'Faut-il un bilan de compétences ?',
       answer:
         'Utile si vous n’avez aucune piste. Si vous hésitez entre deux métiers, les tester coûte moins cher.',
     },
     {
-      question: 'Et à 50 ans ?',
+      question: 'Et à 50 ans ?',
       answer: 'La démarche est la même, avec une formation plus courte et un métier plus proche.',
     },
     {
-      question: 'Dois-je prévenir mon employeur ?',
+      question: 'Dois-je prévenir mon employeur ?',
       answer:
         'Pas pour un rendez-vous de conseil hors temps de travail. Pour une formation pendant les heures de travail, son accord est nécessaire.',
     },

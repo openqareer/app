@@ -1,8 +1,13 @@
 import { t } from '../../../../shared/i18n/t';
 import { useState } from 'react';
-import { downloadResumeFile } from '../../site/resumeBuilder/resumeBuilderApi';
+import { saveFile } from '../../site/resumeBuilder/resumeBuilderApi';
+import { readStoredLetter } from '../../vacancies/vacancyLetterApi';
 import { loadLetterResumePreview } from '../../vacancies/vacancyLetterResumePreview';
-import { sheetFromDocument } from '../apply/model/resumeSheet';
+import { loadAtsResume } from '../apply/ats/atsFacts';
+import {
+  downloadApprovedResume,
+  downloadUnapprovedResume,
+} from '../apply/model/approvedResumeFileApi';
 import { Button, useToast } from '../kit';
 
 const FAILED = t('Не удалось собрать резюме. Попробуйте ещё раз.');
@@ -16,9 +21,23 @@ export function ResumePdfButton({ vacancyId }: { readonly vacancyId: string }) {
     if (busy) return;
     setBusy(true);
     try {
+      const { approval } = await readStoredLetter(vacancyId);
+      const approved = approval?.resume ?? null;
+      // Одобрено — то же, что уйдёт с откликом: свой файл кандидата или снимок.
+      if (approved?.kind === 'general') {
+        const file = await loadAtsResume(approved, '');
+        if (!file) throw new Error(FAILED);
+        const bytes = Uint8Array.from(atob(file.base64), (char) => char.charCodeAt(0));
+        saveFile(new Blob([bytes], { type: file.type }), file.name);
+        return;
+      }
+      if (approved) {
+        await downloadApprovedResume(approved.documentId, 'pdf');
+        return;
+      }
       const { document } = await loadLetterResumePreview(vacancyId, null);
       if (!document) throw new Error(FAILED);
-      await downloadResumeFile(sheetFromDocument(document), 'strict', 'pdf');
+      await downloadUnapprovedResume(vacancyId, document, 'pdf');
     } catch (reason) {
       toast.show({ text: reason instanceof Error ? reason.message : FAILED });
     } finally {

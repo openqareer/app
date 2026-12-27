@@ -25,6 +25,8 @@ export interface DetectedDateEntry {
   skipLines: number;
   /** The employer follows the dates, so no header lines sit before this entry. */
   headerAfterDate?: boolean;
+  /** «Компания — Должность, период» on one line; `unordered` when the sides cannot be told apart. */
+  placeOnDateLine?: 'ordered' | 'unordered';
   location?: string;
 }
 

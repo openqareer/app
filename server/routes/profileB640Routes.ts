@@ -10,6 +10,7 @@ import {
   incomeHistoryRevert,
   type ProfileIncomeDeps,
 } from '../candidate/profileIncomeService';
+import { MONEY_CURRENCIES } from '../../shared/b640AppPreferences';
 import {
   LinkedinPhotoMissingError,
   ProfileMissingError,
@@ -55,7 +56,15 @@ const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/u;
 
 const photoSchema = z.object({ contentBase64: z.string().min(1).max(PHOTO_BODY_LIMIT) }).strict();
 const amountSchema = z.number().int().min(1).max(INCOME_MAX_RUBLES).nullable();
-const incomeSchema = z.object({ current: amountSchema, expected: amountSchema }).strict();
+const currencySchema = z.enum(MONEY_CURRENCIES).optional();
+const incomeSchema = z
+  .object({
+    current: amountSchema,
+    expected: amountSchema,
+    currentCurrency: currencySchema,
+    expectedCurrency: currencySchema,
+  })
+  .strict();
 const resumePhotoSchema = z.object({ inResume: z.boolean() }).strict();
 const changeParams = z.object({ changeId: z.string().trim().min(1).max(120) });
 
@@ -277,7 +286,11 @@ export function registerProfileB640Routes(app: FastifyInstance, deps: RouteDeps)
     resumePhoto: new SqliteResumePhotoRepository(database),
   };
   const { candidateStore } = deps;
-  registerOutsideRevert(candidateStore, INCOME_HISTORY_SECTION, incomeHistoryRevert(bound.income, candidateStore.profileChangeLog));
+  registerOutsideRevert(
+    candidateStore,
+    INCOME_HISTORY_SECTION,
+    incomeHistoryRevert(bound.income, candidateStore.profileChangeLog),
+  );
   registerOutsideRevert(candidateStore, PHOTO_HISTORY_SECTION, photoHistoryRevert(bound.photo));
   const write = { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } };
   const upload = {

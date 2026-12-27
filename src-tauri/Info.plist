@@ -9,6 +9,10 @@
   <array>
     <string>en</string>
     <string>ru</string>
+    <string>de</string>
+    <string>es</string>
+    <string>fr</string>
+    <string>pt-BR</string>
   </array>
   <key>NSMicrophoneUsageDescription</key>
   <string>openqareer records your voice: at an interview to review the meeting afterwards, and in your answers so you can dictate text.</string>

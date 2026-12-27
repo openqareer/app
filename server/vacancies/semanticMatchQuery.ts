@@ -5,7 +5,7 @@ import type { MatchGeography } from './matchGeography';
 import type { GradeRange } from './titleParse/gradeRange';
 import { SEMANTIC_COVER_INDEX } from '../data/titleParseSchema';
 import { MATCH_FACTS_TABLE } from './matchFactsTable';
-import { matchField, matchPayload, matchSource, matchUrl } from './matchRowTable';
+import { matchField, matchPayload, matchSource, matchUrl, hasPoolRecord } from './matchRowTable';
 
 /**
  * Смысловой подбор (B267 S3, план §5): равенство по индексу
@@ -30,6 +30,8 @@ export interface SemanticMatchQueryInput {
   readonly window: FreshnessWindow;
   readonly preferRemote: boolean;
   readonly limit: number;
+  /** B941: брать только строки, у которых есть запись пула (`hasPoolRecord`). */
+  readonly requireRecord?: boolean;
   /** B702: узкая таблица фактов перенесена целиком (`matchFactsTable`). */
   readonly facts?: boolean;
   /** B839: `places` — только поля, нужные числам мест, а не вся запись. */
@@ -250,11 +252,12 @@ function levelParamsOf(input: SemanticMatchQueryInput, code: FunctionCode): SQLI
 }
 
 /** Проекция читается один раз на строку (`LIMIT -1` не даёт SQLite подставить её дважды). */
-function projectionOf(wanted: SemanticMatchQueryInput['projection']): string {
+function projectionOf({ projection: wanted, requireRecord }: SemanticMatchQueryInput): string {
   const [source, column] =
     wanted === 'places' ? [matchSource, PLACE_ROW_COLUMN] : [matchPayload, 'sel.projection'];
   return `${column} AS payload
-      FROM (SELECT s.*, ${source('s.id')} AS projection FROM selected s LIMIT -1)`;
+      FROM (SELECT s.*, ${source('s.id')} AS projection FROM selected s
+        ${requireRecord ? `WHERE ${hasPoolRecord('s.id')}` : ''} LIMIT -1)`;
 }
 
 export function buildSemanticMatchQuery(input: SemanticMatchQueryInput): {
@@ -291,7 +294,7 @@ export function buildSemanticMatchQuery(input: SemanticMatchQueryInput): {
       GROUP BY id
       ORDER BY t DESC, place ASC, p DESC
       LIMIT ?
-    ) SELECT ${projectionOf(input.projection)} sel
+    ) SELECT ${projectionOf(input)} sel
       WHERE sel.projection IS NOT NULL
       ORDER BY sel.t DESC, ${input.preferRemote ? 'sel.r DESC, ' : ''}sel.p DESC, sel.id ASC`;
   const params: SQLInputValue[] = [];

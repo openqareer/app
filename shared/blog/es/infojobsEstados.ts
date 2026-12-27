@@ -36,7 +36,7 @@ export const ES_INFOJOBS_ESTADOS: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Ver en qué se aleja tu currículum de una oferta',
     href: '/signup',
@@ -156,7 +156,7 @@ export const ES_INFOJOBS_ESTADOS: LocalizedGuide = {
     {
       question: '¿La empresa sabe que he retocado el currículum?',
       answer:
-        'No des por hecho que verá la versión nueva a tiempo. Actualiza el perfil antes de inscribirte, que es cuando seguro cuenta.',
+        'No des por hecho que verá la versión nueva a tiempo. Actualiza el perfil antes de inscribirte: así te aseguras de que cuenta.',
     },
     {
       question: '¿Es mejor inscribirse el primer día?',

@@ -2,6 +2,7 @@ import { t } from '../../../../../shared/i18n/t';
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { formatCompensationCompact } from '../../../vacancies/vacancyCompensation';
 import { Button, Icon, Link, PrimaryDemoted, StatusLine } from '../../kit';
+import { usePrimaryClass } from '../../kit/Button';
 import { buildNodePath } from '../../routes';
 import { ApplyHero } from '../ApplyHero';
 import { InlineApply, WideApplyView, type WideApplyKind } from '../inlineApply';
@@ -9,9 +10,10 @@ import { manualApplyReasonText, type ManualApplyReason } from '../../../../../sh
 import type { QuestionnaireState } from '../FormStep';
 import { ContactList, SentResult, useClosing, useAnswers } from '../ManualSendStep';
 import type { ApplyTarget } from '../../../../../shared/applyTarget';
-import type { EasyApplyResumeSource } from '../linkedin/EasyApplyFill';
-import { pending, type MobileApplyProps } from '../MobileApply';
+import type { ShownResume } from '../useShownResume';
+import { hasLeadPlace, pending, type MobileApplyProps } from '../MobileApply';
 import { useOpened } from '../useOpened';
+import { useShowApproval } from '../useShowApproval';
 import type { ApplyHead, ApplyStep } from '../model/applyModel';
 import type { ApplyApprovalState } from '../usePreviousLetter';
 import './apply-wide.css';
@@ -56,10 +58,11 @@ function useScrollToBlock(step: ApplyStep) {
 }
 
 function SendButton({ props }: { readonly props: WideApplyProps }) {
+  const lead = usePrimaryClass();
   if (props.siteUrl) {
     return (
       <a
-        className="btn is-primary is-lg"
+        className={`${lead} is-lg`}
         href={props.siteUrl}
         target="_blank"
         rel="noopener noreferrer"
@@ -133,11 +136,11 @@ export function MarkSent({
   sent,
   questionnaire,
   shared,
-  resume = null,
+  resume,
 }: {
   readonly sent: SiteSent;
   /** Одобренное резюме: его прикладывает форма LinkedIn. */
-  readonly resume?: EasyApplyResumeSource['approved'];
+  readonly resume: Pick<ShownResume, 'attached' | 'gate' | 'retry'>;
   readonly questionnaire: QuestionnaireState;
   /** «Не откликаюсь» стоит под блоками страницы: отметка у них общая. */
   readonly shared?: Closing;
@@ -145,7 +148,11 @@ export function MarkSent({
   const own = useClosing(sent.vacancyId);
   const { closing, close } = shared ?? own;
   // B641: «Ответить в LinkedIn» в .app остаётся действием очереди.
-  const { easy } = useAnswers(sent, questionnaire, close, resume);
+  const { easy } = useAnswers(sent, questionnaire, close, {
+    approved: resume.attached,
+    gate: resume.gate,
+    onRetry: resume.retry,
+  });
   if (closing.kind === 'sent') return <SentResult applicationId={sent.applicationId} />;
   const busy = closing.kind === 'sending' || closing.kind === 'skipping';
   return (
@@ -198,6 +205,7 @@ function SendCard({
       aria-label={t('Отправка')}
       data-block="send"
     >
+      {hasLeadPlace(props) ? <div className="ap-w-lead" ref={props.approveSlot} /> : null}
       <SendButton props={props} />
       {props.hold}
       {note ? (
@@ -213,7 +221,7 @@ function SendCard({
             sent={sent}
             questionnaire={props.questionnaire}
             shared={shared}
-            resume={props.letter.approval.saved?.resume ?? null}
+            resume={props.resume}
           />
         </>
       ) : null}
@@ -263,10 +271,19 @@ export function WideApply({
   // Отправляет сам кандидат (g06s) — одна страница. Отправка приложением (ATS) открывает свой шаг:
   // в ней пункта очереди нет, и `sent` пуст.
   const sending = useOpened(props.step === 'send' && sent === null);
+  // B955: сначала одобряют новое резюме, отправка остаётся второй.
+  const resumeLeads = Boolean(props.approveSlot);
+  useShowApproval(root, props.step, resumeLeads, { block: 'send', position: 'nearest' });
+  const send = sending ? (
+    <Sending>{props.sendBody}</Sending>
+  ) : (
+    <SendCard props={props} sent={sent} shared={closing} />
+  );
+  const sendCard = <PrimaryDemoted.Provider value={hasLeadPlace(props)}>{send}</PrimaryDemoted.Provider>;
   return (
     <InlineApply.Provider value>
       <WideApplyView.Provider value={props.kind}>
-        {sending ? <Sending>{props.sendBody}</Sending> : null}
+        {sending ? sendCard : null}
         <div className="ap-w-grid" ref={root}>
           <PrimaryDemoted.Provider value>
             <div className="ap-w-col">
@@ -276,8 +293,8 @@ export function WideApply({
             </div>
           </PrimaryDemoted.Provider>
           <div className="ap-w-col is-side">
-            {sending ? null : <SendCard props={props} sent={sent} shared={closing} />}
-            <PrimaryDemoted.Provider value>
+            {sending ? null : sendCard}
+            <PrimaryDemoted.Provider value={!resumeLeads}>
               <Block step="resume">{props.resumeBody}</Block>
             </PrimaryDemoted.Provider>
             {sent ? <SkipRow closing={closing} /> : null}

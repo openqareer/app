@@ -1,9 +1,11 @@
-import { interfaceLocale, t } from '../../../../shared/i18n/t';
+import { t } from '../../../../shared/i18n/t';
 import { dayMonth } from '../../../../shared/i18n/dates';
 import { rich } from '../../i18n/rich';
 import { useId, useState, type ReactNode } from 'react';
 import { Icon, Link, StatusLine } from '../kit';
 import { B640_HOME_PATH, buildNodePath, type B640Node } from '../routes';
+import { incomeIn } from '../../../../shared/moneyDisplayFormat';
+import { useMoneyDisplay } from '../account/moneyDisplay';
 import { getIncome } from '../profile/profileExtrasApi';
 import { useScreenChrome, useShell } from '../shell/ShellContext';
 import { BlockError, BlockSkeleton } from '../today/parts';
@@ -159,9 +161,14 @@ function chosenOn(chosenAt: string): string {
 
 function WageBlock({ data }: { readonly data: Ready }) {
   const income = useLoad(loadIncome);
-  const current = income.state === 'ready' ? income.data?.current : null;
+  const stored = income.state === 'ready' ? income.data : null;
+  const money = useMoneyDisplay();
   const sub = [
-    current ? t('Сейчас {amount} ₽', { amount: current.toLocaleString(interfaceLocale()) }) : null,
+    stored?.current
+      ? t('Сейчас {amount}', {
+          amount: incomeIn(stored.current, stored.currentCurrency ?? 'RUB', money),
+        })
+      : null,
     chosenOn(data.goal.chosenAt),
   ]
     .filter(Boolean)
@@ -169,7 +176,7 @@ function WageBlock({ data }: { readonly data: Ready }) {
   return (
     <div className="cr-d-money">
       {data.wage?.state === 'ready' ? (
-        <div className="cr-money num">{formatFork(data.wage.min, data.wage.max)}</div>
+        <div className="cr-money num">{formatFork(data.wage.min, data.wage.max, money)}</div>
       ) : data.wage ? (
         <p className="cr-sum">
           {rich(

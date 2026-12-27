@@ -1,4 +1,9 @@
 import type { RegisteredVacancySource, VacancySourceMeasurement } from '../defaultVacancySources';
+import {
+  mcfPartsEnabled,
+  MYCAREERSFUTURE_SOURCE_ID,
+  myCareersFutureParts,
+} from './myCareersFutureFeed';
 import type { DetailTextSource } from '../detailTextSources';
 import type { SourceReading } from '../multiSourceVacancyEngine';
 import { htmlToFeedText } from '../../connectors/feedText';
@@ -22,6 +27,8 @@ import { PLATFORM_DISABLED_REASON, PLATFORM_IDS, platformEnabled } from '../plat
 export const FREEHIRE_SOURCE_PREFIX = 'src-fh-';
 /** Опрос раз в три часа: как доски ATS после #571. */
 const REFRESH_MINUTES = 180;
+/** B886: крупная лента без полного чтения — раз в час. */
+const OFTEN_REFRESH_MINUTES: Readonly<Record<string, number>> = { mycareersfuture: 60 };
 
 const FEEDS: readonly FreehireFeed[] = [
   ...RUSSIAN_COMPANY_FEEDS,
@@ -90,7 +97,8 @@ export const FREEHIRE_FEED_SOURCES: readonly RegisteredVacancySource[] = FEEDS.m
   addressStatus: 'live',
   ...rollout(f.id),
   targetUrl: f.homeUrl,
-  refreshIntervalMinutes: PLATFORM_BY_ID.get(f.id)?.refreshMinutes ?? REFRESH_MINUTES,
+  refreshIntervalMinutes:
+    PLATFORM_BY_ID.get(f.id)?.refreshMinutes ?? OFTEN_REFRESH_MINUTES[f.id] ?? REFRESH_MINUTES,
   itemsFoundTotal: 0,
   itemsActiveTotal: 0,
 }));
@@ -124,6 +132,9 @@ const MEASURED_ITEMS: Readonly<Record<string, number>> = {
   jobtech: 46_395,
   eures: 1_873_689,
   jobbankca: 59_418,
+  shine: 184_090,
+  xing: 463_057,
+  jobsch: 35_144,
 };
 
 export const FREEHIRE_FEED_MEASUREMENTS: Readonly<
@@ -137,7 +148,7 @@ export const FREEHIRE_FEED_MEASUREMENTS: Readonly<
             items: MEASURED_ITEMS[f.id]!,
             observedAt: '2026-12-24',
             route: f.id === 'jobbankca' ? ('ru-owner' as const) : ('eu-prod' as const),
-            note: 'B886: счёт площадки на первой странице выдачи',
+            note: 'B886: объём по выдаче или sitemap площадки',
           }
         : {
             items: MEASURED_ITEMS[f.id]!,
@@ -160,8 +171,13 @@ export async function fetchFreehireFeed(
   const isAts = ATS_IDS.has(feed.id);
   const tripped = isAts ? atsFuseTripped() : undefined;
   // Предохранитель: срез сохраняется, новых вакансий нет (частичное чтение без строк).
-  if (tripped) return { vacancies: [], partial: true };
+  if (tripped) return { vacancies: [], partial: true, skipped: true };
   const observedAt = new Date().toISOString();
+  // B886: крупный список пишется порциями; пустой частичный улов сам по себе никого не снимает.
+  if (sourceId === MYCAREERSFUTURE_SOURCE_ID && mcfPartsEnabled()) {
+    const context = { observedAt, sourceName };
+    return { vacancies: [], partial: true, parts: () => myCareersFutureParts(context, { client }) };
+  }
   // Прочим лентам прежняя запись не передаётся: из неё бралась бы старая дата публикации.
   const isPlatform = PLATFORM_IDS.some((id) => id === feed.id && platformEnabled(id));
   const known = isPlatform ? getKnownVacancy : undefined;
@@ -171,6 +187,7 @@ export async function fetchFreehireFeed(
     vacancies: [...listing.vacancies],
     partial: listing.partial,
     ...(listing.dropObservedBefore ? { dropObservedBefore: listing.dropObservedBefore } : {}),
+    ...(listing.commit ? { commit: listing.commit } : {}),
   };
 }
 

@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 import { PLACEMENT_TABLES } from './placementSchema';
-import { resolveCompanyFromAggregator, updateCompanySiteFromAggregator } from './aggregatorCompanyResolve';
+import { companyKeyFromName, resolveCompanyFromAggregator, updateCompanySiteFromAggregator } from './aggregatorCompanyResolve';
 import { AggregatorCompanyBackfill } from './aggregatorBackfill';
 import { VACANCY_CLUSTER_INPUT_TABLE, VACANCY_POOL_INDEX_TABLE } from '../../data/sqliteSchema';
 
@@ -99,41 +99,116 @@ describe('resolveCompanyFromAggregator', () => {
     ]);
   });
 
-  it('resolves site from freehire_company_source_candidates when vacancy site is missing', () => {
-    const db = setupDb();
-    db.exec(`CREATE TABLE freehire_company_source_candidates (slug TEXT PRIMARY KEY, evidence TEXT NOT NULL, fetched_at TEXT NOT NULL)`);
+  const addFreehireCard = (db: DatabaseSync, slug: string, name: string, website: string) => {
+    db.exec(
+      `CREATE TABLE IF NOT EXISTS freehire_company_source_candidates (slug TEXT PRIMARY KEY, evidence TEXT NOT NULL, fetched_at TEXT NOT NULL)`,
+    );
     db.prepare(`INSERT INTO freehire_company_source_candidates VALUES (?, ?, ?)`).run(
-      'uzum',
-      JSON.stringify({
-        slug: 'uzum',
-        name: 'Uzum',
-        website: 'https://uzum.com',
-        boards: [{ provider: 'greenhouse', slug: 'uzum' }],
-      }),
+      slug,
+      JSON.stringify({ slug, name, website, boards: [{ provider: 'greenhouse', slug }] }),
       '2026-11-16T10:00:00Z',
     );
+  };
+  const nowMs = 1731750000000;
+  const siteOf = (db: DatabaseSync, key: string) =>
+    db.prepare('SELECT website_url FROM company_directory WHERE company_key = ?').get(key);
+  const placementsOf = (db: DatabaseSync, key: string) =>
+    db
+      .prepare('SELECT placement_id FROM company_placement WHERE company_key = ? ORDER BY placement_id')
+      .all(key)
+      .map((row) => row.placement_id);
 
-    const nowMs = 1731750000000;
+  it('takes the site and boards from the FreeHire card of the company itself', () => {
+    const db = setupDb();
+    addFreehireCard(db, 'uzum-technologies', 'Uzum Technologies', 'https://uzum.com');
+
     const resolved = resolveCompanyFromAggregator(
       db,
-      {
-        company: 'Uzum Technologies',
-        sourceId: 'src-hh-search',
-        sampleVacancyId: 'hh-uzum',
-      },
+      { company: 'Uzum Technologies', sourceId: 'src-hh-search', sampleVacancyId: 'hh-uzum' },
       nowMs,
     );
 
     expect(resolved).toEqual({ companyKey: 'uzum-technologies', how: 'exact_name' });
-
-    const dirRow = db.prepare('SELECT website_url FROM company_directory WHERE company_key = ?').get('uzum-technologies') as { website_url: string };
-    expect(dirRow.website_url).toBe('https://uzum.com/');
-
-    const placements = db.prepare('SELECT placement_id, type FROM company_placement WHERE company_key = ? ORDER BY placement_id').all('uzum-technologies');
-    expect(placements).toEqual([
-      { placement_id: 'ats:greenhouse:uzum', type: 'ats' },
-      { placement_id: 'site:uzum.com', type: 'employer_site' },
+    expect(siteOf(db, 'uzum-technologies')).toEqual({ website_url: 'https://uzum.com/' });
+    expect(placementsOf(db, 'uzum-technologies')).toEqual([
+      'ats:greenhouse:uzum-technologies',
+      'site:uzum.com',
     ]);
+  });
+
+  it('B907: a card that shares only the first word gives neither site nor boards', () => {
+    const db = setupDb();
+    addFreehireCard(db, 'wave', 'Wave', 'https://wave.com');
+
+    const byName = resolveCompanyFromAggregator(
+      db,
+      { company: 'Wave Logistic', sourceId: 'src-indeed', sampleVacancyId: 'in-1' },
+      nowMs,
+    );
+    const byEmployer = resolveCompanyFromAggregator(
+      db,
+      { company: 'Wave auto', employerId: '13190517', sourceId: 'src-hh-search' },
+      nowMs,
+    );
+
+    expect(byName).toBeNull();
+    expect(siteOf(db, 'wave-logistic')).toBeUndefined();
+    expect(byEmployer).toEqual({ companyKey: 'wave-auto', how: 'exact_name' });
+    expect(siteOf(db, 'wave-auto')).toEqual({ website_url: null });
+    expect(placementsOf(db, 'wave-auto')).toEqual(['hh:13190517']);
+  });
+
+  it.each([
+    ['SA Recycling', 'recycling', 'Recycling'],
+    ['Alchemy Group', 'alchemy', 'Alchemy'],
+    ['AS Roma', 'roma', 'Roma'],
+  ])('B907: «%s» does not take the card of «%s»', (company, slug, cardName) => {
+    const db = setupDb();
+    addFreehireCard(db, slug, cardName, `https://${slug}.com`);
+
+    expect(resolveCompanyFromAggregator(db, { company, sourceId: 'src-indeed' }, nowMs)).toBeNull();
+    expect(db.prepare('SELECT count(*) AS n FROM company_directory').get()).toEqual({ n: 0 });
+  });
+
+  it.each([
+    ['Goldbelt', 'goldbelt', 'Goldbelt, Inc.'],
+    ['ООО Самокат', 'samokat', 'Самокат'],
+    ['KERNEL S.A.', 'kernel', 'Kernel'],
+    ['Härtha GmbH', 'haertha', 'Härtha'],
+  ])('B907: «%s» takes its own card written as «%s» «%s»', (company, slug, cardName) => {
+    const db = setupDb();
+    for (const key of new Set([slug, companyKeyFromName(company)]))
+      addFreehireCard(db, key, cardName, `https://${slug}.com`);
+
+    const resolved = resolveCompanyFromAggregator(db, { company, sourceId: 'src-indeed' }, nowMs);
+
+    expect(resolved && siteOf(db, resolved.companyKey)).toEqual({ website_url: `https://${slug}.com/` });
+  });
+
+  it('B907: an address recorded earlier stays when no site is found now', () => {
+    const db = setupDb();
+    addFreehireCard(db, 'wave', 'Wave', 'https://wave.com');
+    db.prepare(
+      `INSERT INTO company_directory (company_key, company_name, website_url, careers_url, source_type, created_at, updated_at)
+       VALUES ('wave-auto', 'Wave auto', 'https://wave-auto.ru/', 'https://wave-auto.ru/jobs', 'corporate_portal', '2026-11-01', '2026-11-01')`,
+    ).run();
+
+    resolveCompanyFromAggregator(
+      db,
+      { company: 'Wave auto', employerId: '13190517', sourceId: 'src-hh-search' },
+      nowMs,
+    );
+
+    expect(
+      db
+        .prepare(`SELECT website_url, careers_url, source_type, status FROM company_directory WHERE company_key = 'wave-auto'`)
+        .get(),
+    ).toEqual({
+      website_url: 'https://wave-auto.ru/',
+      careers_url: 'https://wave-auto.ru/jobs',
+      source_type: 'corporate_portal',
+      status: 'active',
+    });
   });
 
   it('enqueues unlinked company without site into company_discovery_queue as pending', () => {
@@ -226,5 +301,39 @@ describe('resolveCompanyFromAggregator', () => {
       company_name: 'ООО Россети Урал',
       website_url: 'https://rosseti-ural.ru/',
     });
+  });
+
+  it('B907: a vacancy linked earlier keeps its company, a new loose name gets no link', () => {
+    const db = setupDb();
+    db.exec(
+      `CREATE TABLE freehire_company_source_candidates (slug TEXT PRIMARY KEY, evidence TEXT NOT NULL, fetched_at TEXT NOT NULL)`,
+    );
+    db.prepare(
+      `INSERT INTO company_directory (company_key, company_name, website_url, source_type, created_at, updated_at)
+       VALUES ('ava-studio', 'AVA studio', 'https://ava.com/', 'corporate_portal', '2026-11-01', '2026-11-01')`,
+    ).run();
+    const backfill = new AggregatorCompanyBackfill(db, { chunk: 10, autoResolve: true });
+    const add = (id: string) => {
+      db.prepare(
+        `INSERT INTO vacancy_pool_index (id, source_id, is_active, url, search_text, expired) VALUES (?, 'src-hh-search', 1, 'u', '', 0)`,
+      ).run(id);
+      db.prepare('INSERT INTO vacancy_cluster_input (id, cluster_json) VALUES (?, ?)').run(
+        id,
+        JSON.stringify({ company: 'Ава Студио' }),
+      );
+    };
+    add('hh-1');
+    add('hh-2');
+    db.prepare(
+      `INSERT INTO vacancy_company (vacancy_id, company_key, match_how, linked_at) VALUES ('hh-1', 'ava-studio', 'exact_name_single_word', 1)`,
+    ).run();
+
+    for (let i = 0; i < 10; i++) {
+      if (backfill.step().done) break;
+    }
+
+    expect(db.prepare('SELECT vacancy_id, company_key, match_how FROM vacancy_company').all()).toEqual([
+      { vacancy_id: 'hh-1', company_key: 'ava-studio', match_how: 'exact_name_single_word' },
+    ]);
   });
 });

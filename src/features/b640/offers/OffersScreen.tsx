@@ -117,7 +117,7 @@ function OffersEmpty() {
     <section className="lead col-wide of-empty" aria-labelledby="of-title">
       <div className="lead-head">
         <h2 className="lead-title is-long" id="of-title">
-          {t('Офферов пока нет')}
+          {t('Офферов нет')}
         </h2>
         {narrow ? null : (
           <InfoTip
@@ -202,7 +202,7 @@ export function OffersScreen() {
   const [saved] = useState(takeSavedFlash);
   const empty = state.status === 'ready' && state.data.cards.length === 0;
   const narrow = useNarrowScreen();
-  // Макеты: o06/o06a — плотные мобильные отступы, пустое «Офферов пока нет» (o06b) — обычные.
+  // Макеты: o06/o06a — плотные мобильные отступы, пустое «Офферов нет» (o06b) — обычные.
   useScreenChrome({ rootData: empty ? {} : { mtight: '1' } });
   return (
     <div className="page two" data-b640-node="o06" data-b640-section="offers">

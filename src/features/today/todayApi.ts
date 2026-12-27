@@ -1,3 +1,4 @@
+import type { TodayReplyKind } from '../../../shared/todayReply';
 import type { TodayActionDeferral, TodayDecisionSelection } from '../../../shared/todayDecision';
 import { apiFetch, readData } from '../coach/apiClient';
 import type { VacancyLevelMatch } from '../../../shared/vacancyMatchOrder';
@@ -41,6 +42,9 @@ export interface TodayQueueItem {
   readonly kind:
     'candidate_turn' | 'new_vacancy' | 'shortlist' | 'follow_up' | 'interview' | 'linkedin_post';
   readonly material?: 'cover_letter' | 'letter_draft';
+  /** B942: компания ответила; `repliedAt` — когда. */
+  readonly reply?: TodayReplyKind;
+  readonly repliedAt?: string;
   readonly draftId?: string;
   readonly applicationId?: string;
   readonly clusterId?: string;
@@ -52,6 +56,8 @@ export interface TodayQueueItem {
   readonly afterInterview?: boolean;
   readonly eyebrow: string | null;
   readonly dueAt: string | null;
+  /** B961: время ближайшего интервью; старый сервер поле не присылает. */
+  readonly interviewAt?: string;
   readonly salary?: TodaySalary;
   readonly location?: string;
   readonly fit: TodayFit | null;
@@ -225,6 +231,8 @@ export interface TodaySnapshot {
   readonly connectedSources?: readonly ('linkedin' | 'hh')[];
   readonly todayDecisionSelection?: TodayDecisionSelection;
   readonly todayActionDeferral?: TodayActionDeferral;
+  /** B942: карточки, скрытые крестиком. */
+  readonly todayDismissed?: readonly string[];
   readonly digest: TodayDigest;
   readonly queue: readonly TodayQueueItem[];
   readonly queueTotal?: number;
@@ -233,6 +241,8 @@ export interface TodaySnapshot {
   readonly followUps: readonly TodayFollowUp[];
   readonly sinceLastVisit: TodaySinceLastVisit;
   readonly vacanciesPending: boolean;
+  /** B940: вакансии из прежней подборки, новая считается. */
+  readonly vacanciesRefreshing?: boolean;
   readonly momentum?: SearchMomentum;
   readonly funnel?: TodayFunnelCounts;
   /** B540: server-born «Подтвердите размер команды» (`todayTeamSizeDecision.ts`). */
@@ -322,6 +332,36 @@ export async function recordCandidateVisit(
 ): Promise<{ since: string | null }> {
   const response = await apiFetch('/api/v1/candidate/visits', { method: 'POST', signal });
   return readData<{ since: string | null }>(response);
+}
+
+async function postJson<T>(path: string, body: unknown): Promise<T> {
+  const response = await apiFetch(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  return readData<T>(response);
+}
+
+/** B942: крестик на карточке; `hidden: false` — «Вернуть». */
+export async function saveTodayDismissal(key: string, hidden: boolean): Promise<void> {
+  await postJson('/api/v1/candidate/today/dismissals', { key, hidden });
+}
+
+/** B942: все отклики без ответа дольше двух недель — в архив; возвращает убранные. */
+export async function archiveSilentResponses(): Promise<readonly string[]> {
+  const path = '/api/v1/candidate/applications/silent/archive';
+  return (await postJson<{ ids: string[] }>(path, {})).ids;
+}
+
+export async function restoreSilentResponses(ids: readonly string[]): Promise<void> {
+  await postJson('/api/v1/candidate/applications/silent/restore', { ids });
+}
+
+/** Тихое перечитывание дня (B940) не сворачивает очередь, которую человек уже раскрыл. */
+export function keepOpenedQueue(shown: TodaySnapshot | null, next: TodaySnapshot): TodaySnapshot {
+  const same = shown?.queueRevision !== undefined && shown.queueRevision === next.queueRevision;
+  return same && shown.queue.length > next.queue.length ? { ...next, queue: shown.queue } : next;
 }
 
 export async function getTodaySnapshot(tz: string, signal?: AbortSignal): Promise<TodaySnapshot> {

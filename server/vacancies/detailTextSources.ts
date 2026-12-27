@@ -55,6 +55,8 @@ export interface BulkDetail {
   /** `base` — общая часть адреса: в одну пачку идут только карточки с одинаковым. */
   key(vacancy: Pick<UnifiedVacancy, 'url'>): { base: string; id: string } | undefined;
   url(base: string, ids: readonly string[]): string;
+  /** Что говорит одиночный ответ о карточке, пропавшей из списка; без него пропавшие только ждут. */
+  verdict?(payload: unknown): 'closed' | 'open' | 'unknown';
   /** `undefined` — ответ не того вида. Номера, которого нет в `texts`, площадка не назвала. */
   read(
     payload: unknown,

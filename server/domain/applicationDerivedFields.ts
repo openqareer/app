@@ -25,6 +25,8 @@ export interface ApplicationInterviewSummary {
 }
 
 export interface ApplicationView extends StoredApplication, ApplicationDerivedFields {
+  /** B942: в переписке есть слово компании, отклик не «без ответа». */
+  readonly companyWrote?: boolean;
   /** B798: «Сохранена» звездой кандидата; черновик отклика в той же стадии — нет. */
   readonly starred?: boolean;
   /** B942: the candidate themself once saved this vacancy, whatever stage it is in now. */
@@ -148,24 +150,26 @@ function lastContactAt(
   events: readonly StoredApplicationEvent[],
 ): string {
   const candidates = events
-    .filter(
-      (event) =>
-        event.kind === 'follow_up_sent' ||
-        (event.kind === 'stage' && (event.toStage === 'applied' || event.toStage === 'responded')),
-    )
+    .filter((event) => event.kind === 'follow_up_sent' || isContactStage(event))
     .map((event) => event.occurredAt);
   return candidates.length > 0
     ? candidates.reduce((latest, current) => (current > latest ? current : latest))
     : application.stageChangedAt;
 }
 
+/** A return from the archive is not a contact: the company has been silent since before it. */
+function isContactStage(event: StoredApplicationEvent): boolean {
+  return (
+    event.kind === 'stage' &&
+    event.fromStage !== 'archived' &&
+    (event.toStage === 'applied' || event.toStage === 'responded')
+  );
+}
+
 /** The last moment the ball went to the company: the send or the company's reply. */
 function silentSince(events: readonly StoredApplicationEvent[]): string | null {
   return events
-    .filter(
-      (event) =>
-        event.kind === 'stage' && (event.toStage === 'applied' || event.toStage === 'responded'),
-    )
+    .filter(isContactStage)
     .reduce<string | null>(
       (latest, event) => (latest === null || event.occurredAt > latest ? event.occurredAt : latest),
       null,

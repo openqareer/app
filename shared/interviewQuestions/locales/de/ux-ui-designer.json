@@ -66,7 +66,7 @@
       "kind": "professional",
       "question": "Wie arbeiten Sie mit der Entwicklung und was tun Sie, wenn die Umsetzung vom Design abweicht?",
       "checks": "Ob Sie eine Lösung bis in die Produktion bringen und Kompromisse aushandeln.",
-      "strong": "„Ich zeige der Entwicklung die Entwürfe, bevor sie final sind: Dort erfährt man, was teuer oder unmöglich ist. Die Umsetzung nehme ich mit einer Liste im Tracker ab und trenne Kritisches von Kleinigkeiten. Beeinflusst eine Abweichung die Aufgabe des Nutzers nicht, stimme ich zu und halte die Schuld fest. Zerstört sie den Ablauf, erkläre ich, was der Nutzer erlebt, und vereinbare die Korrektur im nächsten Sprint.“",
+      "strong": "„Ich zeige der Entwicklung die Entwürfe, bevor sie final sind: Dort erfährt man, was teuer oder unmöglich ist. Die Umsetzung nehme ich mit einer Liste im Tracker ab und trenne Kritisches von Kleinigkeiten. Beeinflusst eine Abweichung die Aufgabe des Nutzers nicht, stimme ich zu und halte den Punkt als Design Debt fest. Zerstört sie den Ablauf, erkläre ich, was der Nutzer erlebt, und vereinbare die Korrektur im nächsten Sprint.“",
       "weak": "„Die Entwicklung soll es wie im Design bauen, sonst ist es ihr Fehler.“",
       "topic": "Zusammenarbeit mit der Entwicklung"
     },
@@ -146,7 +146,7 @@
       "kind": "money",
       "question": "Welche Gehaltsvorstellung haben Sie?",
       "checks": "Ob Sie den Markt kennen und das Einkommen mit Ergebnis und Umfang der Arbeit verbinden.",
-      "strong": "Nennen Sie eine Spanne, gestützt auf Ihr Verantwortungsniveau: Führen Sie ein Produkt eigenständig oder erledigen Sie Aufgaben, haben Sie Erfahrung mit Research und Designsystemen? Führen Sie messbare Ergebnisse an."
+      "strong": "Nennen Sie eine Spanne, gestützt auf Ihr Verantwortungsniveau: Führen Sie ein Produkt eigenständig oder arbeiten Sie einzelne Aufgaben ab, haben Sie Erfahrung mit Research und Designsystemen? Führen Sie messbare Ergebnisse an."
     }
   ],
   "quiz": [
@@ -178,7 +178,7 @@
         "Möglichst viele Projekte zeigen"
       ],
       "correct": 1,
-      "explain": "Arbeitgeber stellen Denkweise und Beitrag zum Ergebnis ein, nicht Bilder."
+      "explain": "Arbeitgeber wählen nach Denkweise und Beitrag zum Ergebnis aus, nicht nach Bildern."
     },
     {
       "question": "Die Umsetzung weicht vom Design ab. Was zeigt Professionalität am stärksten?",

@@ -87,12 +87,14 @@ function serverOwnedWorkspaceFields(
     | 'todayChangesDismissedAt'
     | 'todayDecisionSelection'
     | 'todayActionDeferral'
+    | 'todayDismissed'
   >
 > {
   if (!stored) return { todayDecisionSelection: undefined };
   return {
     todayDecisionSelection: stored.todayDecisionSelection,
     ...(stored.todayActionDeferral ? { todayActionDeferral: stored.todayActionDeferral } : {}),
+    ...(stored.todayDismissed ? { todayDismissed: stored.todayDismissed } : {}),
     ...(stored.campaign ? { campaign: stored.campaign } : {}),
     ...(stored.lastVisitedAt ? { lastVisitedAt: stored.lastVisitedAt } : {}),
     ...(stored.previousVisitedAt ? { previousVisitedAt: stored.previousVisitedAt } : {}),

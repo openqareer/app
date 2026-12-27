@@ -49,6 +49,8 @@ export interface AtsManual {
   readonly host: string;
   /** Форма требует согласия, которое даёт только сам кандидат. */
   readonly consent?: true;
+  /** Вакансия закрыта: отправлять некуда ни приложению, ни кандидату. */
+  readonly closed?: true;
 }
 
 /** Что форма не взяла; `button` — кнопка отправки не нашлась или не нажимается. */
@@ -79,6 +81,7 @@ const READ_REASONS: Readonly<Record<Exclude<AtsFormReport['state'], 'ready'>, Ma
     account_required: 'account_required',
     captcha: 'captcha',
     form_missing: 'other',
+    vacancy_closed: 'other',
     off_target: 'other',
     unreadable: 'other',
   };
@@ -98,6 +101,7 @@ export function formOf(
   hasPolicyMandate = before?.hasPolicyMandate === true,
 ): AtsForm | AtsManual {
   const host = report.host || fallbackHost;
+  if (report.state === 'vacancy_closed') return { ...manual('other', host), closed: true };
   if (report.state !== 'ready') return manual(READ_REASONS[report.state], host);
   const page = (report.form.fields ?? []).map((field) => ({
     ...field,

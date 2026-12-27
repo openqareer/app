@@ -22,8 +22,18 @@ export interface ProfileIncomeDeps {
   readonly changeLog: Pick<SqliteProfileChangeLogRepository, 'record'>;
 }
 
-function incomeText(value: number | null): string {
-  return value === null ? '' : `${RUBLES.format(value)} ₽`;
+/** Текст истории: сумма и валюта; рубли, как раньше, знаком «₽». Откат читает обе части. */
+function incomeText(income: CandidateIncome, field: IncomeField): string {
+  const value = income[field];
+  if (value === null) return '';
+  const code = income[`${field}Currency`] ?? 'RUB';
+  return `${RUBLES.format(value)} ${code === 'RUB' ? '₽' : code}`;
+}
+
+/** Без валюты от клиента: у неизменной суммы остаётся прежняя, новая сумма — в рублях. */
+function currencyOf(previous: CandidateIncome, next: CandidateIncome, field: IncomeField): string {
+  const kept = next[field] === previous[field] ? previous[`${field}Currency`] : undefined;
+  return next[`${field}Currency`] ?? kept ?? 'RUB';
 }
 
 export function readProfileIncome(deps: ProfileIncomeDeps, candidateId: string): CandidateIncome {
@@ -38,9 +48,14 @@ export function saveProfileIncome(
   now: Date,
 ): CandidateIncome {
   const previous = deps.income.get(candidateId);
-  const stored = deps.income.put(candidateId, next, now.toISOString());
+  const withCurrency = {
+    ...next,
+    currentCurrency: currencyOf(previous, next, 'current'),
+    expectedCurrency: currencyOf(previous, next, 'expected'),
+  };
+  const stored = deps.income.put(candidateId, withCurrency, now.toISOString());
   for (const field of ['current', 'expected'] as const) {
-    if (previous[field] === stored[field]) continue;
+    if (incomeText(previous, field) === incomeText(stored, field)) continue;
     deps.changeLog.record({
       id: randomUUID(),
       candidateId,
@@ -48,8 +63,8 @@ export function saveProfileIncome(
       section: INCOME_HISTORY_SECTION,
       itemId: field,
       label: LABELS[field],
-      previous: incomeText(previous[field]),
-      applied: incomeText(stored[field]),
+      previous: incomeText(previous, field),
+      applied: incomeText(stored, field),
       commandId: null,
       createdAt: now.toISOString(),
     });
@@ -69,7 +84,7 @@ export function incomeHistoryRevert(
 ): OutsideRevert {
   const canRevert: OutsideRevert['canRevert'] = (candidateId, entry) =>
     isIncomeField(entry.itemId) &&
-    incomeText(deps.income.get(candidateId)[entry.itemId]) === entry.applied &&
+    incomeText(deps.income.get(candidateId), entry.itemId) === entry.applied &&
     isLatestChange(log, candidateId, entry, (other) => other.itemId === entry.itemId);
   return {
     canRevert,
@@ -78,7 +93,11 @@ export function incomeHistoryRevert(
       const digits = entry.previous.replace(/\D/gu, '');
       deps.income.put(
         candidateId,
-        { ...deps.income.get(candidateId), [entry.itemId]: digits ? Number(digits) : null },
+        {
+          ...deps.income.get(candidateId),
+          [entry.itemId]: digits ? Number(digits) : null,
+          [`${entry.itemId}Currency`]: /[A-Z]{3}$/u.exec(entry.previous)?.[0] ?? 'RUB',
+        },
         new Date().toISOString(),
       );
     },
