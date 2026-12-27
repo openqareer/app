@@ -258,6 +258,8 @@ export interface VacancyPoolStore {
   pruneClusterKeys?(): void;
   upsertCluster(cluster: VacancyCluster): void;
   deleteCluster(clusterId: string): void;
+  /** B996: карточки, закрытые для приёма. */
+  closedCards?(): ReadonlySet<string>;
   countClusters(): number;
   /** B901: есть ли хоть один кластер; `count(*)` по 460 тыс. строк на старте стоил 8 с. */
   hasClusters?(): boolean;

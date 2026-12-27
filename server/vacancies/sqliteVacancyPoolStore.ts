@@ -59,7 +59,9 @@ function facetRowMatches(
 import { readInWorker } from '../data/readInWorker';
 import { nextTurn } from '../data/chunkedRows';
 import { PLACEMENT_TABLES } from '../companyDirectory/placement/placementSchema';
+import { CLOSED_CARDS_SCHEMA } from '../data/closedCardsSchema';
 import { CLUSTER_SPLIT_TABLES } from '../data/clusterSplitSchema';
+import { closedCardIds, notClosed } from './closedCards';
 import { candidateReferencedClusters } from './clusterSplit';
 import { createPassCursor, type PassCursor } from '../maintenance/passCursor';
 import {
@@ -655,7 +657,9 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
         CLUSTER_TEXT_PENDING_TABLE +
         SELECTION_LIVENESS_TABLE,
     );
-    this.database.exec(VACANCY_CLUSTER_KEYS_TABLE + PLACEMENT_TABLES + CLUSTER_SPLIT_TABLES);
+    this.database.exec(
+      VACANCY_CLUSTER_KEYS_TABLE + PLACEMENT_TABLES + CLUSTER_SPLIT_TABLES + CLOSED_CARDS_SCHEMA,
+    );
     this.database.exec(CITY_PLACES_SCHEMA);
     // `vacancy_semantic` (B267 S2/S3): тот же файл наполняет обслуживатель,
     // но собственное соединение пула должно видеть таблицу и вне прод-файла
@@ -2554,6 +2558,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
            JOIN vacancy_clusters c ON c.id = 'cluster-' || i.id
           WHERE i.rowid > ? AND i.rowid <= ?
             AND i.source_id = '${HH_SEARCH_SOURCE_ID}' AND i.expired = 1
+            AND ${notClosed('c.id')}
             AND coalesce(json_extract(c.cluster_json, '$.status'), 'active') = 'active'
           ORDER BY i.rowid
           LIMIT ?`,
@@ -3172,14 +3177,26 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     });
   }
 
+  /** B996: карточки, закрытые для приёма. */
+  closedCards(): ReadonlySet<string> {
+    return closedCardIds(this.database);
+  }
+
   saveClusters(clusters: VacancyCluster[]): void {
-    if (clusters.length === 0) return;
+    const closed = this.closedCards();
+    const open = clusters.filter((cluster) => !closed.has(cluster.id));
+    if (open.length === 0) return;
     const writer = this.clusterWriter();
-    this.writeInPortions(clusters, writer.prepare, writer.write);
+    this.writeInPortions(open, writer.prepare, writer.write);
   }
 
   /** Поглотивший кластер и удаление поглощённых идут одной транзакцией: читатель не видит запись дважды. */
-  mergeClusters(merges: readonly ClusterMerge[]): void {
+  mergeClusters(all: readonly ClusterMerge[]): void {
+    const closed = this.closedCards();
+    // Слияние с закрытой карточкой не идёт целиком: иначе поглощённая пропала бы без преемника.
+    const merges = all.filter(
+      ({ kept, goneIds }) => !closed.has(kept.id) && !goneIds.some((id) => closed.has(id)),
+    );
     if (merges.length === 0) return;
     // Слияния идут сразу за записью партии: зазор нужен и между этими двумя вызовами.
     this.clusterWritePause?.();
@@ -3377,7 +3394,9 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
         ids.add(id);
       }
     }
-    return this.orderByCreation(Array.from(ids));
+    // До чтения строк: представитель гиганта сам весит мегабайты (B996).
+    const closed = this.closedCards();
+    return this.orderByCreation(Array.from(ids).filter((id) => !closed.has(id)));
   }
 
   private orderByCreation(ids: readonly string[]): string[] {
@@ -3639,7 +3658,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     const currentIds = new Set(clusters.map((cluster) => cluster.id));
     this.inTransaction(() => {
       const existing = this.database
-        .prepare('SELECT id FROM vacancy_clusters')
+        .prepare(`SELECT id FROM vacancy_clusters WHERE ${notClosed('vacancy_clusters.id')}`)
         .all() as unknown as Array<{ id: string }>;
       for (const row of existing) {
         if (!currentIds.has(row.id)) {
@@ -3653,7 +3672,9 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
         }
       }
       const keyStatements = this.prepareClusterKeyStatements();
+      const closed = this.closedCards();
       for (const cluster of clusters) {
+        if (closed.has(cluster.id)) continue;
         upsert.run(
           cluster.id,
           cluster.id,
@@ -3750,7 +3771,8 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   ): { inspected: number; removed: number; passFinished: boolean } | undefined {
     const rows = this.database
       .prepare(
-        'SELECT rowid, id, cluster_json FROM vacancy_clusters WHERE rowid > ? ORDER BY rowid LIMIT ?',
+        `SELECT rowid, id, cluster_json FROM vacancy_clusters
+          WHERE rowid > ? AND ${notClosed('vacancy_clusters.id')} ORDER BY rowid LIMIT ?`,
       )
       .all(this.orphanCursor.rowid, size) as Array<{
       rowid: number;
@@ -3830,6 +3852,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   }
 
   private deleteClusterRows(clusterId: string): void {
+    if (this.closedCards().has(clusterId)) return;
     this.deleteClusterKeys(clusterId);
     this.database.prepare('DELETE FROM vacancy_clusters WHERE id = ?').run(clusterId);
     this.database.prepare('DELETE FROM catalog_entries WHERE cluster_id = ?').run(clusterId);
@@ -3843,6 +3866,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   }
 
   upsertCluster(cluster: VacancyCluster): void {
+    if (this.closedCards().has(cluster.id)) return;
     this.inTransaction(() => {
       const upsert = this.prepareClusterUpsert();
       upsert.run(
@@ -3865,6 +3889,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
    * что стоит в списках и sitemap; карточки без строки каталога он не создаёт.
    */
   retargetClusterText(cluster: VacancyCluster): void {
+    if (this.closedCards().has(cluster.id)) return;
     this.inTransaction(() => {
       this.prepareClusterUpsert().run(
         cluster.id,
@@ -4305,7 +4330,11 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
    */
   clusterIdForMemberKey(key: string): string | undefined {
     const row = this.database
-      .prepare('SELECT cluster_id FROM vacancy_cluster_keys WHERE kind = ? AND key = ? LIMIT 1')
+      .prepare(
+        // Запись, получившая свою карточку, ещё числится и в закрытой: своя первой (B996).
+        `SELECT cluster_id FROM vacancy_cluster_keys k WHERE kind = ? AND key = ?
+          ORDER BY ${notClosed('k.cluster_id')} DESC, cluster_id LIMIT 1`,
+      )
       .get('member', key) as { cluster_id: string } | undefined;
     return row?.cluster_id;
   }

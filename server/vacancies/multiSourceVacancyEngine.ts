@@ -3244,6 +3244,7 @@ export class MultiSourceVacancyEngine {
       saveClusters: (clusters) => pool.saveClusters(clusters),
       mergeClusters: (merges) => pool.mergeClusters(merges),
       deleteCluster: (id) => pool.deleteCluster(id),
+      closedCards: () => pool.closedCards?.() ?? new Set(),
     };
   }
 

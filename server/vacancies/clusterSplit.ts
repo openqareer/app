@@ -5,6 +5,7 @@ import { parseVacancy } from './parseVacancy';
 import { linkOwnersOf, predictPageOutcome, type PublishedPage } from './clusterSplitPages';
 import { clusterKeys, clusterVacancies, sourceMemberKey } from './vacancyDeduplicator';
 import { hasCrossSourceIdCollision } from './vacancyIdentity';
+import { notClosed } from './closedCards';
 
 export { hasCrossSourceIdCollision };
 
@@ -304,7 +305,8 @@ export function runClusterSplitDryRun(
     },
   };
   const page = db.prepare(
-    'SELECT rowid, cluster_json FROM vacancy_clusters WHERE rowid > ? ORDER BY rowid LIMIT ?',
+    `SELECT rowid, cluster_json FROM vacancy_clusters c
+      WHERE rowid > ? AND ${notClosed('c.id')} ORDER BY rowid LIMIT ?`,
   );
   let cursor = 0;
   while (context.counts.clustersScanned < limit) {
