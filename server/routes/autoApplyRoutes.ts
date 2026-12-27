@@ -22,6 +22,7 @@ import { createAutoApplyPorts, openAutoApplyStores, vacancyFactsOf } from './aut
 import { sessionCandidate } from './b640VacancyContext';
 import { requireCabinetB640 } from './cabinetB640Flag';
 import type { RouteDeps } from './deps';
+import { isChoiceUnconfirmed } from './hhConfirmedResumes';
 import { sendError, withDeps } from './helpers';
 
 /**
@@ -291,6 +292,7 @@ function isResumeAwaited(ports: AutoApplyPorts, candidateId: string): boolean {
   const snapshot = hh.getSnapshot(candidateId);
   if (!snapshot || !hasConfirmedResume(ports, candidateId)) return true;
   const confirmed = confirmedResumes(candidateId, snapshot);
+  if (isChoiceUnconfirmed(snapshot, confirmed)) return true;
   return repository
     .listApprovedQueue(candidateId)
     .some(({ payload }) => payload.platform === 'hh' && !resumeFor(snapshot, confirmed, payload.clusterId));

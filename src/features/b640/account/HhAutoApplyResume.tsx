@@ -67,20 +67,26 @@ function ShownText({ resume, phase, onConfirm }: TextProps) {
   );
 }
 
-function StateLine({ state }: Pick<HhConfirmableResume, 'state'>) {
+interface StateProps extends Pick<HhConfirmableResume, 'state'> {
+  readonly isPicked: boolean;
+}
+
+function StateLine({ state, isPicked }: StateProps) {
   if (state === 'confirmed')
     return <StatusLine state="ok" text={t('Подтверждено для автооткликов')} />;
-  return state === 'changed' ? (
-    <StatusLine state="err" text={t('Изменилось, подтвердите заново')} />
-  ) : null;
+  if (state === 'changed')
+    return <StatusLine state="err" text={t('Изменилось, подтвердите заново')} />;
+  // С другим подтверждённым резюме вместо выбранного автоотклик не уйдёт: это видно до запуска.
+  return isPicked ? <StatusLine state="err" text={t('Не подтверждено для автооткликов')} /> : null;
 }
 
 interface Props {
   readonly item: HhResumeItem;
   readonly auto: AutoApplyResumes;
+  readonly isPicked: boolean;
 }
 
-export function HhAutoApplyResume({ item, auto }: Props) {
+export function HhAutoApplyResume({ item, auto, isPicked }: Props) {
   const id = useId();
   const [phase, setPhase] = useState<Phase>('closed');
   const resume = auto.of(item.id);
@@ -105,7 +111,7 @@ export function HhAutoApplyResume({ item, auto }: Props) {
   const hasText = phase === 'open' || phase === 'saving' || phase === 'unsaved';
   return (
     <>
-      {resume && isSettled ? <StateLine state={resume.state} /> : null}
+      {resume && isSettled ? <StateLine state={resume.state} isPicked={isPicked} /> : null}
       <div className="hh-auto">
         <button
           className="res-act"

@@ -8448,6 +8448,10 @@ msgid "Изменилось, подтвердите заново"
 msgstr "Mudou, confirme de novo"
 
 #. js-lingui-explicit-id
+msgid "Не подтверждено для автооткликов"
+msgstr "Não confirmado para a candidatura automática"
+
+#. js-lingui-explicit-id
 msgid "Подтвердить для автооткликов"
 msgstr "Confirmar para a candidatura automática"
 
@@ -8512,6 +8516,10 @@ msgid "Войти в hh.ru"
 msgstr "Entrar no hh.ru"
 
 #. js-lingui-explicit-id
+msgid "Выбрать резюме"
+msgstr "Escolher currículo"
+
+#. js-lingui-explicit-id
 msgid "Какое резюме hh.ru взять"
 msgstr "Qual currículo do hh.ru usar"
 
@@ -8526,10 +8534,6 @@ msgstr "Abrir janela"
 #. js-lingui-explicit-id
 msgid "Открыть окно hh.ru"
 msgstr "Abrir a janela do hh.ru"
-
-#. js-lingui-explicit-id
-msgid "Подтвердить"
-msgstr "Confirmar"
 
 #. js-lingui-explicit-id
 msgid "Профиль из hh.ru не обновился"
@@ -10856,6 +10860,10 @@ msgid "Неверный код"
 msgstr "Código incorreto"
 
 #. js-lingui-explicit-id
+msgid "Подтвердить"
+msgstr "Confirmar"
+
+#. js-lingui-explicit-id
 msgid "{host} не принял отклик."
 msgstr "{host} não aceitou sua candidatura."
 
@@ -11828,16 +11836,8 @@ msgid "Ближе всего к вашему опыту"
 msgstr "Mais próximo da sua experiência"
 
 #. js-lingui-explicit-id
-msgid "Больше вакансий"
-msgstr "Mais vagas"
-
-#. js-lingui-explicit-id
 msgid "Вилка и число вакансий — по вакансиям за 30 дней; вилка — по вакансиям с указанной зарплатой."
 msgstr "A faixa e o número de vagas cobrem os últimos 30 dias. A faixa usa vagas com salário informado."
-
-#. js-lingui-explicit-id
-msgid "Выше зарплата"
-msgstr "Salário maior"
 
 #. js-lingui-explicit-id
 msgid "Искать в этой роли"
@@ -12818,6 +12818,14 @@ msgstr "Ir para os casos"
 #. js-lingui-explicit-id
 msgid "Факты из ответов"
 msgstr "Fatos das suas respostas"
+
+#. js-lingui-explicit-id
+msgid "Больше вакансий"
+msgstr "Mais vagas"
+
+#. js-lingui-explicit-id
+msgid "Выше зарплата"
+msgstr "Salário maior"
 
 #. js-lingui-explicit-id
 msgid "{salary} на руки"
@@ -19594,10 +19602,6 @@ msgstr "Hoje, {name}"
 #. js-lingui-explicit-id
 msgid "autoApply.keepRunning"
 msgstr "Manter"
-
-#. js-lingui-explicit-id
-msgid "Выбрать резюме"
-msgstr "Escolher currículo"
 
 #. js-lingui-explicit-id
 msgid "Не получилось возобновить автоотклики"

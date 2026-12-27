@@ -2109,6 +2109,7 @@
 "Поручение":["Mandat"],\
 "Само ответит о контактах, опыте и языках. О деньгах, переезде и остальном спросит вас":["Elle répond seule sur les coordonnées, l’expérience et les langues. Pour l’argent, le déménagement et le reste, elle vous demande"],\
 "Изменилось, подтвердите заново":["Modifié, confirmez à nouveau"],\
+"Не подтверждено для автооткликов":["Non confirmé pour les candidatures automatiques"],\
 "Подтвердить для автооткликов":["Confirmer pour les candidatures automatiques"],\
 "Подтверждено для автооткликов":["Confirmé pour les candidatures automatiques"],\
 "Показать текст":["Afficher le texte"],\
@@ -2125,11 +2126,11 @@
 "Показать окно":["Afficher la fenêtre"],\
 "hh.ru просит пройти проверку":["hh.ru vous demande de passer une vérification"],\
 "Войти в hh.ru":["Se connecter à hh.ru"],\
+"Выбрать резюме":["Choisir un CV"],\
 "Какое резюме hh.ru взять":["Quel CV hh.ru utiliser"],\
 "Нужен вход в LinkedIn":["Connectez-vous d’abord à LinkedIn"],\
 "Открыть окно":["Ouvrir la fenêtre"],\
 "Открыть окно hh.ru":["Ouvrir la fenêtre hh.ru"],\
-"Подтвердить":["Confirmer"],\
 "Профиль из hh.ru не обновился":["Le profil hh.ru n’a pas été mis à jour"],\
 "Профиль из LinkedIn не обновился":["Le profil LinkedIn n’a pas été mis à jour"],\
 "Профиль обновлён из hh.ru":["Profil mis à jour depuis hh.ru"],\
@@ -2711,6 +2712,7 @@
 "Код из письма на почте":["Code reçu par e-mail"],\
 "Код не отправлен. Повторите.":["Le code n’a pas été envoyé. Réessayez."],\
 "Неверный код":["Code incorrect"],\
+"Подтвердить":["Confirmer"],\
 "{host} не принял отклик.":[["host"]," n’a pas accepté votre candidature."],\
 "{host} не принял письмо. Повторите.":[["host"]," n’a pas accepté la lettre. Réessayez."],\
 "{host} не принял резюме. Повторите.":[["host"]," n’a pas accepté le CV. Réessayez."],\
@@ -2954,9 +2956,7 @@
 "Роли, где ваш опыт подходит лучше всего. Отметьте подходящие и смотрите вакансии по ним.":["Ces postes correspondent le mieux à votre expérience. Sélectionnez ceux qui vous plaisent et consultez les offres correspondantes."],\
 "Чего может не хватать":["Ce qui manque peut-être"],\
 "Ближе всего к вашему опыту":["Au plus proche de votre expérience"],\
-"Больше вакансий":["Plus d’offres"],\
 "Вилка и число вакансий — по вакансиям за 30 дней; вилка — по вакансиям с указанной зарплатой.":["La fourchette et le nombre d’offres couvrent les 30 derniers jours. La fourchette s’appuie sur les offres avec salaire indiqué."],\
-"Выше зарплата":["Meilleur salaire"],\
 "Искать в этой роли":["Rechercher ce poste"],\
 "Как посчитано":["Comment c’est calculé"],\
 "Роль по опыту":["Poste issu de votre expérience"],\
@@ -3202,6 +3202,8 @@
 "Не удалось собрать факты из ответов":["Impossible de recueillir les faits de vos réponses"],\
 "Перейти к кейсам":["Aller aux cas"],\
 "Факты из ответов":["Faits tirés de vos réponses"],\
+"Больше вакансий":["Plus d’offres"],\
+"Выше зарплата":["Meilleur salaire"],\
 "{salary} на руки":[["salary"]," après impôts"],\
 "Введите сумму цифрами":["Saisissez le montant en chiffres"],\
 "Введите сумму цифрами, например 250 000":["Saisissez le montant en chiffres, par exemple 250 000"],\
@@ -4896,7 +4898,6 @@
 "{edits, plural, one {# правка} few {# правки} many {# правок} other {# правки}}":[["edits","plural",{"one":["#"," modification"],"other":["#"," modifications"]}]],\
 "Сегодня, {name}":["Aujourd’hui, ",["name"]],\
 "autoApply.keepRunning":["Continuer"],\
-"Выбрать резюме":["Choisir un CV"],\
 "Не получилось возобновить автоотклики":["Impossible de reprendre les candidatures automatiques"],\
 "Не получилось поставить на паузу":["Impossible de mettre en pause"],\
 "Подтвердите резюме на hh.ru в приложении OpenQareer":["Confirmez votre CV hh.ru dans l’application OpenQareer"],\

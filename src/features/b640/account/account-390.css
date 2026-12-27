@@ -291,6 +291,26 @@
     /* B982: у резюме для автооткликов под заголовком до двух подписей — столбцом, а не в ряд. */
     .b640 .page[data-b640-node='n03'] .hh2-pick:has(.hh-auto) .vt-opt {
       padding-block: var(--career-space-2);
+      border: 0;
+      background: none;
+    }
+    /* Рамка одна на резюме: состояние, текст и решение внутри неё. */
+    .b640 .page[data-b640-node='n03'] .hh2-pick:has(.hh-auto) {
+      border: var(--career-border-width) solid var(--career-line);
+      border-radius: var(--career-radius-ctl);
+    }
+    .b640 .page[data-b640-node='n03'] .hh2-pick:has(.hh-auto):has(input:checked) {
+      border-color: var(--career-accent);
+      background: var(--career-accent-soft);
+    }
+    .b640 .page[data-b640-node='n03'] .hh2-pick .hh-auto {
+      padding-inline: var(--career-space-3);
+    }
+    .b640 .page[data-b640-node='n03'] .hh2-pick > .re-line {
+      margin-inline: var(--career-space-3);
+    }
+    .b640 .page[data-b640-node='n03'] .hh-auto-text {
+      background: var(--career-bg);
     }
     .b640 .page[data-b640-node='n03'] .hh2-pick:has(.hh-auto) .vt-opt-t {
       display: block;
