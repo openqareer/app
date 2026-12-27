@@ -112,11 +112,15 @@ export const candidateWorkspaceSchema = z
                 title: z.string().trim().min(1).max(200),
                 /** B748: проверенный перевод названия, придуманного моделью, — только для показа. */
                 titleRu: z.string().trim().min(1).max(80).optional(),
+                /** B941: факты, на которых стояла роль. Пока только читается (шаг 1 из 2). */
+                evidenceRefs: z.array(z.string().min(1).max(300)).max(40).optional(),
               })
               .strict(),
           )
           .max(20)
           .optional(),
+        /** B941: `careerRoles` уже копятся. Пока только читается (шаг 1 из 2). */
+        careerRolesKept: z.boolean().optional(),
         /**
          * B748: проверенный русский перевод ролей поиска, сохранённых до него;
          * значение, равное ключу, — перевод отвергнут, второй раз не спрашиваем.
