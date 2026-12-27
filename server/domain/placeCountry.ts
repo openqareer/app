@@ -208,7 +208,8 @@ function regionCountry(city: string, region: string, code: string): string | und
 /** «DE_Ulm» — страна, «MO-St. Louis» — штат: общий код через дефис решает город. */
 function workdayCountry(text: string): string | undefined {
   const [, code = '', separator, rest = ''] = WORKDAY_CODE.exec(text) ?? [];
-  const iso = code ? countryCodeFromNameOrCode(code) : undefined;
+  // «BF-1» — номер корпуса, а не формат Workday.
+  const iso = code && !/^\d/u.test(rest) ? countryCodeFromNameOrCode(code) : undefined;
   if (!iso || separator === '_' || !northAmericanCountryOf(code)) return iso;
   const [city = ''] = partsOf(rest);
   const known = codesOfCity(city);
