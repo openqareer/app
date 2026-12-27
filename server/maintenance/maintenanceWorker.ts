@@ -22,6 +22,7 @@ import type { SyncTickStats } from '../vacancies/multiSourceVacancyEngine';
 import { logTextFillTick, TextFillSummary, type WorkdayDescriptionReport } from './textFillSummary';
 import { startSelectionLiveness, type SelectionLivenessEngine } from './selectionLivenessStep';
 import { startSitePageChecks, type SitePageCheckEngine } from './sitePageCheckStep';
+import { startSuccessFactorsChecks, type SuccessFactorsEngine } from './successFactorsStep';
 import type { HhCatalogTextReport } from '../vacancies/hhCatalogText';
 import {
   SYNC_BATCH_LIMIT,
@@ -40,7 +41,7 @@ export type * from './maintenanceSteps';
 
 /** Ровно то, что обслуживатель просит у движка — остальное ему не нужно. */
 export interface MaintenanceEngine
-  extends MeasuredEngine, SelectionLivenessEngine, SitePageCheckEngine {
+  extends MeasuredEngine, SelectionLivenessEngine, SitePageCheckEngine, SuccessFactorsEngine {
   getSources(): VacancySourceConfig[];
   restoreAsync(
     nowMs?: number,
@@ -794,6 +795,7 @@ export class MaintenanceWorker {
     heavy(this.intervals.hhCatalogTextMs, () => this.runHhCatalogTextStep());
     this.timers.push(...startSelectionLiveness(this.engine, this.log, () => this.stopped));
     this.timers.push(...startSitePageChecks(this.engine, this.log, () => this.stopped));
+    this.timers.push(...startSuccessFactorsChecks(this.engine, this.log, () => this.stopped));
     every(this.intervals.reportMs, () => this.reportMemory());
     if (this.purgeRecruiters) {
       every(this.intervals.recruiterPurgeMs, () =>

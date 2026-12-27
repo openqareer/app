@@ -3,11 +3,6 @@ import { askPage, isPinpointPosting } from './closedRedirect';
 import { guardWebFetch } from '../connectors/publicFetch';
 import { logGoneEvidence } from './goneEvidence';
 import { officialFeedAsker } from './listedInFeed';
-import {
-  isSuccessFactorsPosting,
-  saysPositionFilled,
-  SUCCESSFACTORS_PAGE_LIMIT,
-} from './successFactorsPage';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import { mapWithConcurrency } from './boundedConcurrency';
 
@@ -391,9 +386,7 @@ export async function pagePrefix(response: Response, limit = PAGE_PREFIX_LIMIT):
   }
 }
 
-function htmlPageSignal(page: string, url: string): LinkProbeOutcome['pageSignal'] {
-  // Страница чужая: разбор тегов идёт по её началу, длиннее читает только поиск надписи.
-  const html = page.slice(0, PAGE_PREFIX_LIMIT);
+function htmlPageSignal(html: string, url: string): LinkProbeOutcome['pageSignal'] {
   const title = PAGE_TITLE.exec(html)?.[1]?.trim() ?? '';
   if (
     /^(?:just a moment|attention required|access denied|verify (?:you are human|your browser))/iu.test(
@@ -409,7 +402,6 @@ function htmlPageSignal(page: string, url: string): LinkProbeOutcome['pageSignal
   if (canonical && redirectsToAnotherPosting(url, canonical)) return 'different_posting';
   const heading = /<h1\b[^>]*>([^<]*)<\/h1>/iu.exec(html)?.[1]?.trim() ?? '';
   if (CLOSED_HEADING.test(title) || CLOSED_HEADING.test(heading)) return 'closed';
-  if (saysPositionFilled(page)) return 'closed';
   return undefined;
 }
 
@@ -418,7 +410,7 @@ const VACANCY_MARK = /JobPosting|<h1\b[^>]*>(?:\s|<[^>]+>)*[^<\s]/iu;
 function withPage(outcome: LinkProbeOutcome, html: string, url: string): LinkProbeOutcome {
   const pageSignal = htmlPageSignal(html, url);
   if (pageSignal) return { ...outcome, pageSignal };
-  return VACANCY_MARK.test(html.slice(0, PAGE_PREFIX_LIMIT)) ? outcome : { ...outcome, bare: true };
+  return VACANCY_MARK.test(html) ? outcome : { ...outcome, bare: true };
 }
 
 function outcomeOf(response: Response): LinkProbeOutcome {
@@ -430,7 +422,7 @@ function outcomeOf(response: Response): LinkProbeOutcome {
 function needsGet(url: string): boolean {
   const workable = new URL(url).hostname === 'apply.workable.com';
   const card = Boolean(platformCardUrl(url)) || isPostingPage(url);
-  return workable || card || isPinpointPosting(url) || isSuccessFactorsPosting(url);
+  return workable || card || isPinpointPosting(url);
 }
 
 export function createHttpLinkProbe(options: HttpLinkProbeOptions = {}): LinkProbe {
@@ -480,10 +472,7 @@ export function createHttpLinkProbe(options: HttpLinkProbeOptions = {}): LinkPro
       try {
         const html =
           page.ok && page.headers.get('content-type')?.includes('text/html')
-            ? await pagePrefix(
-                page,
-                isSuccessFactorsPosting(url) ? SUCCESSFACTORS_PAGE_LIMIT : PAGE_PREFIX_LIMIT,
-              )
+            ? await pagePrefix(page)
             : undefined;
         return html === undefined ? outcome : withPage(outcome, html, url);
       } finally {
