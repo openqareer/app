@@ -3516,6 +3516,10 @@ msgid "Неверный список вакансий для разбора."
 msgstr "A lista de vagas para análise não é válida."
 
 #. js-lingui-explicit-id
+msgid "В подборе уже десять ролей. Уберите одну, чтобы добавить новую."
+msgstr "Suas vagas recomendadas já cobrem dez cargos. Remova um para adicionar outro."
+
+#. js-lingui-explicit-id
 msgid "Для действий от вашего имени требуется действующее согласие."
 msgstr "Para agir em seu nome é preciso um consentimento válido."
 
@@ -4220,10 +4224,6 @@ msgid "Напишите результат."
 msgstr "Informe o resultado."
 
 #. js-lingui-explicit-id
-msgid "В подборе уже десять ролей. Уберите одну, чтобы добавить новую."
-msgstr "Suas vagas recomendadas já cobrem dez cargos. Remova um para adicionar outro."
-
-#. js-lingui-explicit-id
 msgid "Название роли не прочиталось."
 msgstr "Não foi possível ler o nome do cargo."
 
@@ -4432,6 +4432,14 @@ msgid "Проверьте ответы."
 msgstr "Confira suas respostas."
 
 #. js-lingui-explicit-id
+msgid "Выберите резюме hh.ru."
+msgstr "Escolha um currículo do hh.ru."
+
+#. js-lingui-explicit-id
+msgid "Резюме hh.ru не прочитались. Повторите."
+msgstr "Não foi possível ler seus currículos do hh.ru. Tente de novo."
+
+#. js-lingui-explicit-id
 msgid "Выберите резюме hh.ru ещё раз: его разделы не прочитаны."
 msgstr "Escolha seu currículo do hh.ru de novo. Não foi possível ler as seções dele."
 
@@ -4460,10 +4468,6 @@ msgid "Вы уже откликнулись на эту вакансию чер�
 msgstr "Você já se candidatou a esta vaga pelo hh.ru."
 
 #. js-lingui-explicit-id
-msgid "Выберите резюме hh.ru."
-msgstr "Escolha um currículo do hh.ru."
-
-#. js-lingui-explicit-id
 msgid "Исход этого отклика уже записан."
 msgstr "O resultado desta candidatura já está registrado."
 
@@ -4486,10 +4490,6 @@ msgstr "Enviar candidatura"
 #. js-lingui-explicit-id
 msgid "Подтвердите отклик и выберите резюме."
 msgstr "Confirme a candidatura e escolha um currículo."
-
-#. js-lingui-explicit-id
-msgid "Резюме hh.ru не прочитались. Повторите."
-msgstr "Não foi possível ler seus currículos do hh.ru. Tente de novo."
 
 #. js-lingui-explicit-id
 msgid "Резюме под вакансию ещё не готово. Повторите его создание."
@@ -11796,16 +11796,8 @@ msgid "Ближе всего к вашему опыту"
 msgstr "Mais próximo da sua experiência"
 
 #. js-lingui-explicit-id
-msgid "Больше вакансий"
-msgstr "Mais vagas"
-
-#. js-lingui-explicit-id
 msgid "Вилка и число вакансий — по вакансиям за 30 дней; вилка — по вакансиям с указанной зарплатой."
 msgstr "A faixa e o número de vagas cobrem os últimos 30 dias. A faixa usa vagas com salário informado."
-
-#. js-lingui-explicit-id
-msgid "Выше зарплата"
-msgstr "Salário maior"
 
 #. js-lingui-explicit-id
 msgid "Искать в этой роли"
@@ -12786,6 +12778,14 @@ msgstr "Ir para os casos"
 #. js-lingui-explicit-id
 msgid "Факты из ответов"
 msgstr "Fatos das suas respostas"
+
+#. js-lingui-explicit-id
+msgid "Больше вакансий"
+msgstr "Mais vagas"
+
+#. js-lingui-explicit-id
+msgid "Выше зарплата"
+msgstr "Salário maior"
 
 #. js-lingui-explicit-id
 msgid "{salary} на руки"
@@ -20408,6 +20408,10 @@ msgid "{count, plural, one {# вопрос} few {# вопроса} many {# во�
 msgstr "{count, plural, one {# pergunta} other {# perguntas}} sem resposta"
 
 #. js-lingui-explicit-id
+msgid "автоотклик"
+msgstr "candidatura automática"
+
+#. js-lingui-explicit-id
 msgid "анкета в чате hh.ru"
 msgstr "formulário no chat do hh.ru"
 
@@ -20438,6 +20442,18 @@ msgstr "na fila desde"
 #. js-lingui-explicit-id
 msgid "вакансия закрыта"
 msgstr "vaga encerrada"
+
+#. js-lingui-explicit-id
+msgid "Вакансия закрыта, отклик не отправлен"
+msgstr "A vaga foi encerrada, candidatura não enviada"
+
+#. js-lingui-explicit-id
+msgid "Вакансия изменилась, отклик не отправлен"
+msgstr "A vaga mudou, candidatura não enviada"
+
+#. js-lingui-explicit-id
+msgid "Вакансия не найдена, отклик не отправлен"
+msgstr "A vaga não foi encontrada, candidatura não enviada"
 
 #. js-lingui-explicit-id
 msgid "готовим"
@@ -20496,6 +20512,10 @@ msgid "Не отправлен"
 msgstr "Não enviada"
 
 #. js-lingui-explicit-id
+msgid "Не удалось определить город вакансии, отклик не отправлен"
+msgstr "Não foi possível identificar a cidade da vaga, candidatura não enviada"
+
+#. js-lingui-explicit-id
 msgid "нужна анкета"
 msgstr "formulário necessário"
 
@@ -20530,6 +20550,10 @@ msgstr "recusada"
 #. js-lingui-explicit-id
 msgid "Отказ получен"
 msgstr "Você foi recusado"
+
+#. js-lingui-explicit-id
+msgid "Откликнуться можно только на сайте компании"
+msgstr "Só é possível se candidatar no site da empresa"
 
 #. js-lingui-explicit-id
 msgid "отправлен"

@@ -1,4 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
+import { AUTO_APPLY_DROP_REASONS, type AutoApplyDrop } from '../../shared/autoApplyDrop';
 import type { B640OfferDecision } from '../../shared/b640Offers';
 import type { OfferChoice } from '../domain/b640Offers';
 import { applySqliteBusyTimeout } from './sqliteBusyTimeout';
@@ -112,6 +113,33 @@ export class SqliteB640OfferChoiceRepository {
       return new Set(rows.map((row) => row.application_id));
     } catch (error) {
       if (error instanceof Error && /no such table/u.test(error.message)) return new Set();
+      throw error;
+    }
+  }
+
+  /**
+   * B997: автоотклики, снятые без отправки, с причиной из журнала. Отклик, который снова встал
+   * в очередь или ушёл, сюда не входит. Снятия без причины (выбор кандидата) — тоже.
+   */
+  autoApplyDrops(candidateId: string): readonly AutoApplyDrop[] {
+    try {
+      return this.database
+        .prepare(
+          `SELECT q.application_id AS applicationId, j.failure_code AS reason, MAX(j.occurred_at) AS at
+           FROM candidate_auto_apply_queue q
+           JOIN candidate_auto_apply_journal j
+             ON j.candidate_id = q.candidate_id AND j.event_key = q.id || ':removed'
+           WHERE q.candidate_id = ? AND q.status = 'removed' AND q.application_id IS NOT NULL
+             AND j.failure_code IN (${AUTO_APPLY_DROP_REASONS.map(() => '?').join(', ')})
+             AND NOT EXISTS (
+               SELECT 1 FROM candidate_auto_apply_queue other
+               WHERE other.candidate_id = q.candidate_id AND other.application_id = q.application_id
+                 AND other.status <> 'removed')
+           GROUP BY q.application_id`,
+        )
+        .all(candidateId, ...AUTO_APPLY_DROP_REASONS) as unknown as AutoApplyDrop[];
+    } catch (error) {
+      if (error instanceof Error && /no such table/u.test(error.message)) return [];
       throw error;
     }
   }

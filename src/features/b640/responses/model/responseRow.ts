@@ -1,5 +1,6 @@
 import { clockTime, dayMonth, isRussianInterface } from '../../../../../shared/i18n/dates';
 import { interfaceLocale, t } from '../../../../../shared/i18n/t';
+import { isDeadDrop, type AutoApplyDrop, type AutoApplyDropReason } from '../../../../../shared/autoApplyDrop';
 import { namedEmployer } from '../../../../../shared/employerName';
 import { applicationReachedStage } from '../../../applications/pipelineAnalytics';
 import { wasSent } from './sentState';
@@ -12,7 +13,7 @@ import type { ApplicationChatMark } from '../../../../../shared/applicationChat'
 import type { HhChatQuestionnaireMark } from '../../../../../shared/hhChatQuestionnaire';
 
 /** Цвет метки стадии: класс `.tag` макета. */
-export type TagTone = '' | 'ok' | 'part' | 'miss';
+export type TagTone = '' | 'ok' | 'part' | 'miss' | 'idle';
 
 export interface ResponseTag {
   readonly tone: TagTone;
@@ -57,6 +58,10 @@ export interface ResponseRow {
   readonly urgency: number;
   /** Отклик ушёл автооткликом: метка «авто» у должности. */
   readonly auto?: boolean;
+  /** Автоотклик снят без отправки (B997): ответа по нему не будет. */
+  readonly dropped?: boolean;
+  /** Откликаться некуда: строка только в «Архиве» (B997). */
+  readonly shelved?: boolean;
   readonly sentAt: number;
 }
 
@@ -142,7 +147,7 @@ function lastPastInterview(application: ApplicationView, now: Date): string | nu
   return past.length > 0 ? past[past.length - 1] : null;
 }
 
-type Face = Pick<ResponseRow, 'tag' | 'next' | 'event' | 'action' | 'yours' | 'remind' | 'urgency'>;
+type Face = Pick<ResponseRow, 'tag' | 'next' | 'event' | 'action' | 'yours' | 'remind' | 'urgency' | 'dropped' | 'shelved'>;
 
 const LETTER_ACTION: ResponseRowAction = {
   kind: 'letter',
@@ -304,7 +309,7 @@ function closedFace(application: ApplicationView): Face {
   return {
     ...base,
     urgency: closed ? 9.1 : 9.2,
-    tag: { tone: '', label: closed ? t('вакансия закрыта') : t('в архиве') },
+    tag: closed ? { tone: 'idle', label: t('вакансия закрыта') } : { tone: '', label: t('в архиве') },
     next: closedOutcome(application),
     event: withDate(closed ? t('закрыта') : t('в архиве'), dotDate(application.stageChangedAt)),
   };
@@ -320,7 +325,8 @@ function savedLabel(application: ApplicationView): string | null {
 /** День события неотправленного отклика: тот же, что в «что дальше». */
 function unsentAt(application: ApplicationView, marks: RowMarks): string | null {
   if (application.stage === 'archived') return application.stageChangedAt;
-  return marks.manual ? marks.manual.createdAt : application.updatedAt;
+  if (marks.manual) return marks.manual.createdAt;
+  return marks.drop?.at ?? application.updatedAt;
 }
 
 /** Вакансия с сайта компании; без источника площадку не называем. */
@@ -393,11 +399,44 @@ function manualFace(item: ManualApplyItem): Face {
   };
 }
 
+function dropText(reason: AutoApplyDropReason): string {
+  switch (reason) {
+    case 'vacancy_closed':
+      return t('Вакансия закрыта, отклик не отправлен');
+    case 'vacancy_not_found':
+      return t('Вакансия не найдена, отклик не отправлен');
+    case 'place_unknown':
+      return t('Не удалось определить город вакансии, отклик не отправлен');
+    case 'external_apply':
+      return t('Откликнуться можно только на сайте компании');
+    default:
+      return t('Вакансия изменилась, отклик не отправлен');
+  }
+}
+
+/** Автоотклик снят без отправки (B997): причина и, если вакансия жива, путь к ручному отклику. */
+function droppedFace({ reason, at }: AutoApplyDrop): Face {
+  const isDead = isDeadDrop(reason);
+  const closed = reason === 'vacancy_closed';
+  return {
+    tag: { tone: isDead ? 'idle' : 'part', label: closed ? t('вакансия закрыта') : t('не отправлен') },
+    next: dropText(reason),
+    event: withDate(closed ? t('закрыта') : t('автоотклик'), dotDate(at)),
+    action: isDead ? null : { ...SEND_ACTION, label: t('Откликнуться'), short: t('Откликнуться') },
+    yours: !isDead,
+    remind: false,
+    urgency: isDead ? 9.1 : 0,
+    dropped: true,
+    shelved: isDead,
+  };
+}
+
 /** Неотправленный отклик: черновик или одобренное письмо (B723; отметка сводки B645). */
 function savedFace(application: ApplicationView, marks: RowMarks): Face {
+  if (marks.drop && isDeadDrop(marks.drop.reason)) return droppedFace(marks.drop);
   if (marks.vacancyClosed) {
     return {
-      tag: { tone: '', label: t('вакансия закрыта') },
+      tag: { tone: 'idle', label: t('вакансия закрыта') },
       next: t('Вакансию сняли, отправлять некуда'),
       event: withDate(t('закрыта'), dotDate(application.updatedAt)),
       action: null,
@@ -413,6 +452,7 @@ function savedFace(application: ApplicationView, marks: RowMarks): Face {
 }
 
 function unsentFace(application: ApplicationView, marks: RowMarks): Face {
+  if (marks.drop) return droppedFace(marks.drop);
   if (application.materials.coverLetter || marks.letterApproved) return approvedFace(application);
   return {
     tag: { tone: 'part', label: t('черновик') },
@@ -507,6 +547,8 @@ export interface RowMarks {
   readonly vacancyClosed?: boolean;
   /** Одобренное резюме разошлось с профилем (B955). */
   readonly resumeOutdated?: boolean;
+  /** Автоотклик снят без отправки (B997). */
+  readonly drop?: AutoApplyDrop;
   /** Отклик из очереди «отправить вручную» (B787). */
   readonly manual?: ManualApplyItem;
   /** B807: анкета из чата hh.ru по отклику. */
@@ -526,12 +568,14 @@ export function buildResponseRow(
   const sentIso = application.appliedAt ?? application.createdAt;
   const company = vacancy?.company?.trim();
   const unsent = savedLabel(application);
+  const own = face(application, now, failure, marks);
   return {
     id: application.id,
     role: vacancy?.title?.trim() || t('Без названия'),
     company: company || (vacancy?.companyHidden ? t('Компания скрыта') : t('Компания не указана')),
     employer: namedEmployer(company),
-    sent: unsent ?? shortDate(sentIso) ?? '',
+    // «Не отправлен» у снятого уже говорят метка и «что дальше» (B997).
+    sent: own.dropped ? '—' : (unsent ?? shortDate(sentIso) ?? ''),
     date: shortDate(unsent ? unsentAt(application, marks) : sentIso),
     sentAt: parse(sentIso)?.getTime() ?? 0,
     failure,
@@ -540,6 +584,6 @@ export function buildResponseRow(
       marks.chat?.fresh && !asksForAnswers(application, marks)
         ? (shortDate(marks.chat.newAt ?? '') ?? '')
         : null,
-    ...face(application, now, failure, marks),
+    ...own,
   };
 }

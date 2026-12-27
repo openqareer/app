@@ -876,6 +876,7 @@
 "Неверные параметры запроса вакансий.":["Invalid job request settings."],\
 "Неверные фильтры подборки для разбора.":["The filters for this review aren’t valid."],\
 "Неверный список вакансий для разбора.":["The list of jobs to review isn’t valid."],\
+"В подборе уже десять ролей. Уберите одну, чтобы добавить новую.":["Your matches already cover ten roles. Remove one to add a new one."],\
 "Для действий от вашего имени требуется действующее согласие.":["Actions on your behalf need your current consent."],\
 "Не удалось выполнить действия. Попробуйте позже.":["Couldn’t carry out the actions. Try again later."],\
 "Некорректные параметры kill-switch.":["The kill-switch settings are invalid."],\
@@ -1052,7 +1053,6 @@
 "Место работы в профиле изменилось. Обновите страницу.":["This job changed in your profile. Refresh the page."],\
 "Место работы не найдено.":["Job entry not found."],\
 "Напишите результат.":["Enter the result."],\
-"В подборе уже десять ролей. Уберите одну, чтобы добавить новую.":["Your matches already cover ten roles. Remove one to add a new one."],\
 "Название роли не прочиталось.":["Couldn’t read the role title."],\
 "Неизвестный исход.":["Unknown outcome."],\
 "Переписка изменилась.":["The conversation has changed."],\
@@ -1105,6 +1105,8 @@
 "Анкета не найдена.":["We couldn’t find this application form."],\
 "Вопросы анкеты не прочитались.":["We couldn’t read the form questions."],\
 "Проверьте ответы.":["Check your answers."],\
+"Выберите резюме hh.ru.":["Choose an hh.ru resume."],\
+"Резюме hh.ru не прочитались. Повторите.":["Couldn’t read your hh.ru resumes. Try again."],\
 "Выберите резюме hh.ru ещё раз: его разделы не прочитаны.":["Choose your hh.ru resume again. We couldn’t read its sections."],\
 "Другой вариант не собрался. Попробуйте позже.":["We couldn’t write another version. Try again later."],\
 "Проверьте правку.":["Check your edit."],\
@@ -1112,14 +1114,12 @@
 "hh.ru не подтвердил отклик. Проверьте его на hh.ru.":["hh.ru didn’t confirm your application. Check it on hh.ru."],\
 "hh.ru просил проверку. Следующий отклик через hh.ru — через час.":["hh.ru asked for a check. You can apply through hh.ru again in an hour."],\
 "Вы уже откликнулись на эту вакансию через hh.ru.":["You’ve already applied to this job through hh.ru."],\
-"Выберите резюме hh.ru.":["Choose an hh.ru resume."],\
 "Исход этого отклика уже записан.":["This application’s result is already recorded."],\
 "На hh.ru по этому адресу другая вакансия. Отклик не отправлен.":["This hh.ru link leads to a different job. Your application wasn’t sent."],\
 "На сегодня отклики через hh.ru закончились. Завтра можно продолжить.":["You’ve used today’s hh.ru applications. You can continue tomorrow."],\
 "Не указана вакансия.":["No job specified."],\
 "Отправить отклик":["Send application"],\
 "Подтвердите отклик и выберите резюме.":["Confirm the application and choose a resume."],\
-"Резюме hh.ru не прочитались. Повторите.":["Couldn’t read your hh.ru resumes. Try again."],\
 "Резюме под вакансию ещё не готово. Повторите его создание.":["The tailored resume isn’t ready yet. Try creating it again."],\
 "Резюме под вакансию не создано. Повторите.":["The tailored resume wasn’t created. Try again."],\
 "Сначала выберите резюме hh.ru.":["Choose an hh.ru resume first."],\
@@ -2946,9 +2946,7 @@
 "Роли, где ваш опыт подходит лучше всего. Отметьте подходящие и смотрите вакансии по ним.":["These roles fit your experience best. Select the ones you like and see jobs for them."],\
 "Чего может не хватать":["What may be missing"],\
 "Ближе всего к вашему опыту":["Closest to your experience"],\
-"Больше вакансий":["More jobs"],\
 "Вилка и число вакансий — по вакансиям за 30 дней; вилка — по вакансиям с указанной зарплатой.":["The range and the number of jobs cover the last 30 days. The range uses jobs with a listed salary."],\
-"Выше зарплата":["Higher pay"],\
 "Искать в этой роли":["Search for this role"],\
 "Как посчитано":["How it’s calculated"],\
 "Роль по опыту":["Role from your experience"],\
@@ -3194,6 +3192,8 @@
 "Не удалось собрать факты из ответов":["Couldn’t collect facts from your answers"],\
 "Перейти к кейсам":["Go to the cases"],\
 "Факты из ответов":["Facts from your answers"],\
+"Больше вакансий":["More jobs"],\
+"Выше зарплата":["Higher pay"],\
 "{salary} на руки":[["salary"]," after tax"],\
 "Введите сумму цифрами":["Enter the amount in digits"],\
 "Введите сумму цифрами, например 250 000":["Enter the amount in digits, such as 250,000"],\
@@ -5099,6 +5099,7 @@
 "Приглашение на интервью":["Interview invitation"],\
 "Сайт компании":["Company site"],\
 "{count, plural, one {# вопрос} few {# вопроса} many {# вопросов} other {# вопроса}} без ответа":[["count","plural",{"one":["#"," question"],"other":["#"," questions"]}]," unanswered"],\
+"автоотклик":["auto-application"],\
 "анкета в чате hh.ru":["form in the hh.ru chat"],\
 "без ответа":["no reply"],\
 "Без ответа":["No reply"],\
@@ -5107,6 +5108,9 @@
 "в архиве":["archived"],\
 "в очереди с":["queued since"],\
 "вакансия закрыта":["job closed"],\
+"Вакансия закрыта, отклик не отправлен":["The job is closed, application not sent"],\
+"Вакансия изменилась, отклик не отправлен":["The job has changed, application not sent"],\
+"Вакансия не найдена, отклик не отправлен":["The job was not found, application not sent"],\
 "готовим":["preparing"],\
 "доставлен":["delivered"],\
 "Ждём компанию":["Waiting for the company"],\
@@ -5121,6 +5125,7 @@
 "не доставлен":["not delivered"],\
 "не отправлен":["not sent"],\
 "Не отправлен":["Not sent"],\
+"Не удалось определить город вакансии, отклик не отправлен":["Couldn’t determine the job’s city, application not sent"],\
 "нужна анкета":["form needed"],\
 "ответ":["answer"],\
 "ответили":["replied"],\
@@ -5130,6 +5135,7 @@
 "Ответьте на оффер":["Reply to the offer"],\
 "отказ":["rejected"],\
 "Отказ получен":["You were rejected"],\
+"Откликнуться можно только на сайте компании":["You can apply only on the company’s website"],\
 "отправлен":["sent"],\
 "Отправьте анкету":["Send the form"],\
 "Отправьте ещё раз":["Send it again"],\

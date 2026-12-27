@@ -124,6 +124,14 @@ const journal = ({ repository }: Harness) =>
 
 const DAY = 24 * 60;
 
+const removedCodes = (harness: ReturnType<typeof setup>) =>
+  Object.fromEntries(
+    harness.repository.schedulerRepository
+      .listJournal('alice', { periodDays: 7, limit: 10, now: at(5).toISOString() })
+      .filter(({ result }) => result === 'removed')
+      .map(({ queueItemId, failureCode }) => [queueItemId, failureCode]),
+  );
+
 describe('срок одобрения письма', () => {
   it('одобренное больше недели назад снова ждёт одобрения и не уходит', async () => {
     const harness = setup();
@@ -458,6 +466,21 @@ describe('какой отклик уходит следующим', () => {
     expect((await claimDue(harness)).task?.vacancyId).toBe('3');
     expect(harness.repository.getQueueItem('alice', closed.id)?.status).toBe('removed');
     expect(harness.repository.getQueueItem('alice', sent.id)?.status).toBe('removed');
+    expect(removedCodes(harness)).toEqual({ [closed.id]: 'vacancy_closed', [sent.id]: 'already_applied' });
+  });
+
+  it('B997: снятие без отправки пишет причину и не входит в число отправленных за день', async () => {
+    const harness = setup({
+      isOpenVacancy: (item) => item.payload.clusterId !== '1',
+      isOtherVacancy: (item) => item.payload.clusterId === '1',
+    });
+    const other = queue(harness, { clusterId: '1' });
+    const external = queue(harness, { clusterId: '2' });
+    await claimDue(harness);
+    harness.service.settle('alice', external.id, { outcome: 'failed', failureCode: 'external_apply' }, at(3));
+    expect(removedCodes(harness)).toEqual({ [other.id]: 'role_mismatch', [external.id]: 'external_apply' });
+    const day = at(3).toISOString().slice(0, 10);
+    expect(harness.repository.schedulerRepository.deliveryStats('alice', day, at(3).toISOString()).sentToday).toBe(0);
   });
 
   it('B922: отклик в неподходящий город выходит из очереди с причиной, ничего не отправляя', async () => {

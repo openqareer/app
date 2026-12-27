@@ -876,6 +876,7 @@
 "Неверные параметры запроса вакансий.":["Ungültige Parameter der Stellenabfrage."],\
 "Неверные фильтры подборки для разбора.":["Die Filter für diese Auswertung sind ungültig."],\
 "Неверный список вакансий для разбора.":["Die Liste der Stellen für die Auswertung ist ungültig."],\
+"В подборе уже десять ролей. Уберите одну, чтобы добавить новую.":["In Ihren Treffern sind bereits zehn Rollen. Entfernen Sie eine, um eine neue hinzuzufügen."],\
 "Для действий от вашего имени требуется действующее согласие.":["Für Aktionen in Ihrem Namen ist eine gültige Einwilligung erforderlich."],\
 "Не удалось выполнить действия. Попробуйте позже.":["Die Aktionen ließen sich nicht ausführen. Versuchen Sie es später noch einmal."],\
 "Некорректные параметры kill-switch.":["Die Kill-Switch-Einstellungen sind ungültig."],\
@@ -1052,7 +1053,6 @@
 "Место работы в профиле изменилось. Обновите страницу.":["Diese Stelle hat sich in Ihrem Profil geändert. Laden Sie die Seite neu."],\
 "Место работы не найдено.":["Arbeitsstelle nicht gefunden."],\
 "Напишите результат.":["Geben Sie das Ergebnis ein."],\
-"В подборе уже десять ролей. Уберите одну, чтобы добавить новую.":["In Ihren Treffern sind bereits zehn Rollen. Entfernen Sie eine, um eine neue hinzuzufügen."],\
 "Название роли не прочиталось.":["Die Rollenbezeichnung konnte nicht gelesen werden."],\
 "Неизвестный исход.":["Unbekanntes Ergebnis."],\
 "Переписка изменилась.":["Die Unterhaltung hat sich geändert."],\
@@ -1105,6 +1105,8 @@
 "Анкета не найдена.":["Dieses Bewerbungsformular wurde nicht gefunden."],\
 "Вопросы анкеты не прочитались.":["Die Fragen des Formulars konnten nicht gelesen werden."],\
 "Проверьте ответы.":["Prüfen Sie Ihre Antworten."],\
+"Выберите резюме hh.ru.":["Wählen Sie einen hh.ru-Lebenslauf."],\
+"Резюме hh.ru не прочитались. Повторите.":["Ihre hh.ru-Lebensläufe konnten nicht gelesen werden. Versuchen Sie es erneut."],\
 "Выберите резюме hh.ru ещё раз: его разделы не прочитаны.":["Wählen Sie Ihren hh.ru-Lebenslauf erneut. Seine Abschnitte konnten nicht gelesen werden."],\
 "Другой вариант не собрался. Попробуйте позже.":["Eine weitere Version konnte nicht geschrieben werden. Versuchen Sie es später erneut."],\
 "Проверьте правку.":["Prüfen Sie Ihre Änderung."],\
@@ -1112,14 +1114,12 @@
 "hh.ru не подтвердил отклик. Проверьте его на hh.ru.":["hh.ru hat Ihre Bewerbung nicht bestätigt. Prüfen Sie sie auf hh.ru."],\
 "hh.ru просил проверку. Следующий отклик через hh.ru — через час.":["hh.ru hat eine Prüfung verlangt. In einer Stunde können Sie sich wieder über hh.ru bewerben."],\
 "Вы уже откликнулись на эту вакансию через hh.ru.":["Sie haben sich auf diese Stelle bereits über hh.ru beworben."],\
-"Выберите резюме hh.ru.":["Wählen Sie einen hh.ru-Lebenslauf."],\
 "Исход этого отклика уже записан.":["Das Ergebnis dieser Bewerbung ist bereits erfasst."],\
 "На hh.ru по этому адресу другая вакансия. Отклик не отправлен.":["Dieser hh.ru-Link führt zu einer anderen Stelle. Ihre Bewerbung wurde nicht gesendet."],\
 "На сегодня отклики через hh.ru закончились. Завтра можно продолжить.":["Die hh.ru-Bewerbungen für heute sind aufgebraucht. Morgen können Sie weitermachen."],\
 "Не указана вакансия.":["Keine Stelle angegeben."],\
 "Отправить отклик":["Bewerbung senden"],\
 "Подтвердите отклик и выберите резюме.":["Bestätigen Sie die Bewerbung und wählen Sie einen Lebenslauf."],\
-"Резюме hh.ru не прочитались. Повторите.":["Ihre hh.ru-Lebensläufe konnten nicht gelesen werden. Versuchen Sie es erneut."],\
 "Резюме под вакансию ещё не готово. Повторите его создание.":["Der angepasste Lebenslauf ist noch nicht fertig. Erstellen Sie ihn erneut."],\
 "Резюме под вакансию не создано. Повторите.":["Der angepasste Lebenslauf wurde nicht erstellt. Versuchen Sie es erneut."],\
 "Сначала выберите резюме hh.ru.":["Wählen Sie zuerst einen hh.ru-Lebenslauf."],\
@@ -2946,9 +2946,7 @@
 "Роли, где ваш опыт подходит лучше всего. Отметьте подходящие и смотрите вакансии по ним.":["Diese Rollen passen am besten zu Ihrer Erfahrung. Wählen Sie die aus, die Ihnen gefallen, und sehen Sie sich Stellen dafür an."],\
 "Чего может не хватать":["Was fehlen könnte"],\
 "Ближе всего к вашему опыту":["Am nächsten an Ihrer Erfahrung"],\
-"Больше вакансий":["Mehr Stellen"],\
 "Вилка и число вакансий — по вакансиям за 30 дней; вилка — по вакансиям с указанной зарплатой.":["Spanne und Zahl der Stellen beziehen sich auf die letzten 30 Tage. Die Spanne nutzt Stellen mit angegebenem Gehalt."],\
-"Выше зарплата":["Höheres Gehalt"],\
 "Искать в этой роли":["Nach dieser Rolle suchen"],\
 "Как посчитано":["So wird gerechnet"],\
 "Роль по опыту":["Rolle aus Ihrer Erfahrung"],\
@@ -3194,6 +3192,8 @@
 "Не удалось собрать факты из ответов":["Fakten aus Ihren Antworten konnten nicht erfasst werden"],\
 "Перейти к кейсам":["Zu den Fällen"],\
 "Факты из ответов":["Fakten aus Ihren Antworten"],\
+"Больше вакансий":["Mehr Stellen"],\
+"Выше зарплата":["Höheres Gehalt"],\
 "{salary} на руки":[["salary"]," netto"],\
 "Введите сумму цифрами":["Geben Sie den Betrag in Ziffern ein"],\
 "Введите сумму цифрами, например 250 000":["Geben Sie den Betrag in Ziffern ein, zum Beispiel 250.000"],\
@@ -5099,6 +5099,7 @@
 "Приглашение на интервью":["Einladung zum Interview"],\
 "Сайт компании":["Firmenwebsite"],\
 "{count, plural, one {# вопрос} few {# вопроса} many {# вопросов} other {# вопроса}} без ответа":[["count","plural",{"one":["#"," Frage"],"other":["#"," Fragen"]}]," unbeantwortet"],\
+"автоотклик":["automatische Bewerbung"],\
 "анкета в чате hh.ru":["Formular im hh.ru-Chat"],\
 "без ответа":["keine Antwort"],\
 "Без ответа":["Keine Antwort"],\
@@ -5107,6 +5108,9 @@
 "в архиве":["archiviert"],\
 "в очереди с":["in der Warteschlange seit"],\
 "вакансия закрыта":["Stelle geschlossen"],\
+"Вакансия закрыта, отклик не отправлен":["Stelle geschlossen, Bewerbung nicht gesendet"],\
+"Вакансия изменилась, отклик не отправлен":["Stelle geändert, Bewerbung nicht gesendet"],\
+"Вакансия не найдена, отклик не отправлен":["Stelle nicht gefunden, Bewerbung nicht gesendet"],\
 "готовим":["in Vorbereitung"],\
 "доставлен":["zugestellt"],\
 "Ждём компанию":["Warten auf das Unternehmen"],\
@@ -5121,6 +5125,7 @@
 "не доставлен":["nicht zugestellt"],\
 "не отправлен":["nicht gesendet"],\
 "Не отправлен":["Nicht gesendet"],\
+"Не удалось определить город вакансии, отклик не отправлен":["Ort der Stelle nicht ermittelt, Bewerbung nicht gesendet"],\
 "нужна анкета":["Formular nötig"],\
 "ответ":["Antwort"],\
 "ответили":["geantwortet"],\
@@ -5130,6 +5135,7 @@
 "Ответьте на оффер":["Antworten Sie auf das Angebot"],\
 "отказ":["Absage"],\
 "Отказ получен":["Absage erhalten"],\
+"Откликнуться можно только на сайте компании":["Bewerbung nur auf der Website des Unternehmens möglich"],\
 "отправлен":["gesendet"],\
 "Отправьте анкету":["Senden Sie das Formular"],\
 "Отправьте ещё раз":["Senden Sie es erneut"],\

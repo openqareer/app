@@ -105,9 +105,11 @@ const getSummary: Handler = async (ctx, request, reply) => {
   const candidateId = await candidateOf(ctx, request, reply);
   if (!candidateId) return reply;
   const applications = ctx.deps.candidateStore.listApplications(candidateId);
+  const unsent = new Set(applications.filter(({ stage }) => stage === 'saved').map(({ id }) => id));
   const data = {
     ...summarizeResponses(applications, ctx.choices.autoApplicationIds(candidateId)),
     ...letterMarks({ ...ctx.deps, resumeEdits: ctx.resumeEdits }, candidateId, applications),
+    autoApplyDrops: ctx.choices.autoApplyDrops(candidateId).filter(({ applicationId }) => unsent.has(applicationId)),
   };
   reply.header('Cache-Control', 'no-store');
   return { data, meta: { requestId: request.id } };

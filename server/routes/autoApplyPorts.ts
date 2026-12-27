@@ -67,6 +67,13 @@ function isOpenVacancy(deps: RouteDeps, { payload }: CandidateAutomationQueueIte
   return !record || (record.status === 'active' && sameVacancyTitle(payload.title, record.title));
 }
 
+/** Запись по этому адресу hh.ru открыта, но вакансия в ней уже другая. */
+function isOtherVacancy(deps: RouteDeps, { payload }: CandidateAutomationQueueItem): boolean {
+  const vacancyId = hhVacancyIdFromUrl(payload.targetUrl);
+  const record = vacancyId ? deps.multiSourceEngine.getVacancy?.(`src-hh-search:${vacancyId}`) : undefined;
+  return record?.status === 'active' && !sameVacancyTitle(payload.title, record.title);
+}
+
 /** Форма работодателя, которую приложение заполнит само: узнанная площадка этой вакансии. */
 export function siteFormOf(deps: RouteDeps, clusterId: string): AtsAddress | null {
   // Форма записи, на которую уходит отклик, а не главного города склейки.
@@ -140,6 +147,7 @@ export function createAutoApplyPorts(
       return cluster ? cardRowIds(cluster) : [];
     },
     isOpenVacancy: (item) => isOpenVacancy(deps, item),
+    isOtherVacancy: (item) => isOtherVacancy(deps, item),
     recordProblem: (item) => queuedRecordProblem(deps, item, repository.getSettings(item.candidateId).rules.roles),
     siteForm: ({ payload }) => siteFormOf(deps, payload.clusterId)?.url ?? null,
     confirmedResumes: (candidateId, snapshot) => confirmedHhResumes({ ...deps, hh }, candidateId, snapshot, () => experienceMark(candidateId)),

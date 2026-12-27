@@ -382,6 +382,10 @@
       font-weight: 600;
       white-space: nowrap;
     }
+    .b640 .ot-wrap :is(.ot-c-st, .ot-m-main) .tag.idle {
+      background: var(--career-surface-raised);
+      color: var(--career-text-soft);
+    }
     .b640 .ot-wrap :is(.ot-c-st, .ot-m-main) .tag.part {
       background: var(--career-warning-soft);
       color: var(--career-warning);
