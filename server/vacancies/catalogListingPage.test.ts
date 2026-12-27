@@ -57,7 +57,7 @@ const figures = {
     { name: 'Kaspersky', count: 136 },
     { name: 'Черкизово, Группа предприятий', count: 98 },
   ],
-  formats: { remote: 38, hybrid: 27, office: 35, sample: 100 },
+  formats: { remote: 152, hybrid: 108, office: 140, sample: 400 },
   median: { rubPerMonth: 150_000, sample: 40, lower: 110_000, upper: 210_000 },
   open: 438,
   computedOn: '2026-12-20',
