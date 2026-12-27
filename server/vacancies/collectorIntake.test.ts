@@ -245,6 +245,14 @@ describe('перенос: порции, журнал, остановка', () =>
     expect(on.intake!.oldestAgeSec()).toBe(0);
   });
 
+  it('буфер не читается — возраст неизвестен, а не ноль', () => {
+    const on = world();
+    const file = new DatabaseSync(join(on.dir, 'collector.db'));
+    file.exec('DROP TABLE result');
+    file.close();
+    expect(on.intake!.oldestAgeSec()).toBeUndefined();
+  });
+
   it('старейший результат старше часа — предупреждение', async () => {
     const on = world({ now: () => T0 + 2 * 3_600_000 });
     await on.engine.syncDue(T0);

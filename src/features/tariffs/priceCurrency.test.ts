@@ -2,7 +2,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { renewNote, tierPrice, TARIFF_GRID } from '../b640/account/tariffGrid';
 import { planPrice, receiptLine } from '../b640/account/billingModel';
-import { foreignPrice, setDisplayCurrency } from './priceCurrency';
+import { createTranslator, setTranslatorSource } from '../../../shared/i18n/t';
+import { foreignPrice, getDisplayCurrency, setDisplayCurrency } from './priceCurrency';
 import { TARIFF_LEVELS } from './tariffsData';
 
 // B881: кабинет показывает одну цену — в валюте, которую назвал сервер.
@@ -64,5 +65,22 @@ describe('B881: цена в кабинете', () => {
     ]);
     setDisplayCurrency('USD');
     expect(TARIFF_LEVELS.map((level) => level.price)).toEqual(['$0', '$19', '$39', '$79']);
+  });
+});
+
+describe('B971: пока сервер не назвал валюту, кабинет берёт её из языка интерфейса', () => {
+  afterEach(() => {
+    delete document.documentElement.dataset.priceCurrency;
+    setTranslatorSource(null);
+  });
+
+  it('не русский язык — доллары, русский — рубли, ответ сервера главнее', () => {
+    delete document.documentElement.dataset.priceCurrency;
+    expect(getDisplayCurrency()).toBe('RUB');
+    const english = createTranslator('en');
+    setTranslatorSource(() => english);
+    expect(getDisplayCurrency()).toBe('USD');
+    setDisplayCurrency('RUB');
+    expect(getDisplayCurrency()).toBe('RUB');
   });
 });

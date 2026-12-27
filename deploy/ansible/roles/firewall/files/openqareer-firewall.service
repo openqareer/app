@@ -1,7 +1,11 @@
 [Unit]
 Description=OpenQareer firewall (own nftables table; other tables are not touched)
+# Как у nftables.service: с обычными зависимостями служба ждала sysinit.target, который ждёт сеть, и
+# systemd рвал круг, выбрасывая одну из служб (25.12 на ru-2 — cloud-init, мог и сам экран).
+DefaultDependencies=no
 Wants=network-pre.target
-Before=network-pre.target
+Before=network-pre.target shutdown.target
+Conflicts=shutdown.target
 After=local-fs.target
 
 [Service]

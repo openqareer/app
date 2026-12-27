@@ -51,7 +51,11 @@ test.describe('B785: шаг «Резюме» по макету o03', () => {
     await expect(sheet).toContainText('Английский (C1)');
     await expect(sheet).toContainText('2021 — сейчас');
     await expectGates(page);
+    const chosen = page.waitForRequest(
+      (request) => request.method() === 'PUT' && request.url().endsWith('/resume-edits'),
+    );
     await page.getByLabel('Шаблон резюме').selectOption('modern');
+    expect((await chosen).postDataJSON()).toEqual({ action: 'template', template: 'modern' });
     await expect(sheet).toHaveClass(/cv-modern/u);
     for (const name of ['PDF', 'DOCX']) {
       await page.getByRole('button', { name: 'Скачать' }).click();

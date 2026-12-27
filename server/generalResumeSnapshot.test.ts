@@ -52,12 +52,13 @@ it('повторный импорт с тем же текстом: одобря�
   expect((await general('approved')).json().data.changed).toBe(false);
 });
 
-it('город проживания не попадает в снимок и в показ (B641), а в вакансии того же города остаётся', async () => {
+it('город проживания не попадает в снимок и в показ, и в вакансии того же города (B946)', async () => {
   const remote = await approvedFree();
   expect((await remote.general('approved')).json().data.document.contact.location).toBeNull();
   expect((await remote.general('current')).json().data.document.contact.location).toBeNull();
   const local = await approvedFree({ canonicalLocation: 'Мадрид', isRemote: false });
-  expect((await local.general('approved')).json().data.document.contact.location).toBe('Мадрид, Испания');
+  expect((await local.general('approved')).json().data.document.contact.location).toBeNull();
+  expect((await local.general('current')).json().data).toMatchObject({ changed: false, document: { contact: { location: null } } });
 });
 
 it('снимок удалён: текущее резюме не подставляется, отклик возвращается на одобрение', async () => {

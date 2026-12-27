@@ -23,6 +23,15 @@
   ansible.builtin.assert:
     that: (pg_role | default('')) != 'primary' or not db_standby_pre.stat.exists
     fail_msg: "Узел описан как основной, но в кластере есть standby.signal: это реплика. Ничего не изменено."
+# Контрольные суммы страниц задаются только при создании кластера: на сетевом диске тихую порчу иначе не видно.
+- name: Общий пакет PostgreSQL (до создания кластера)
+  ansible.builtin.apt: { name: postgresql-common, state: present, install_recommends: false }
+- name: Новый кластер создаётся с контрольными суммами страниц
+  ansible.builtin.lineinfile:
+    path: /etc/postgresql-common/createcluster.conf
+    regexp: "^#?initdb_options"
+    line: "initdb_options = '--data-checksums'"
+  when: not db_data.stat.exists and not ansible_check_mode
 - name: Пакеты PostgreSQL
   ansible.builtin.apt:
     name: ["postgresql-{{ pg_version }}", "postgresql-client-{{ pg_version }}"]

@@ -1,11 +1,8 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
-import { residenceForVacancy, type ResidenceVacancy } from '../../shared/residenceForVacancy';
 import { wasSent } from '../../shared/applicationSent';
-import { resolveRowVacancyCluster } from '../vacancies/poolVacancyCluster';
 import { isResumeDocument, type ResumeVersionContent } from '../domain/resumeVersions';
 import type { ResumeDocument } from '../domain/resumeStudioTypes';
-import type { VacancyCluster } from '../domain/unifiedVacancy';
 import { withoutResidence } from '../domain/letterResidence';
 import type { RouteDeps } from './deps';
 import { canonicalJson } from './resumeMaster';
@@ -35,32 +32,24 @@ export function withDigest(document: ResumeDocument): GeneralResumeSnapshot {
   return { document, digest: createHash('sha256').update(canonicalJson(printed(document))).digest('hex') };
 }
 
-/** Вакансии уже нет в подборке — города проживания в резюме тоже нет. */
-export const residenceVacancy = (
-  cluster: Pick<VacancyCluster, 'canonicalLocation' | 'isRemote'> | null | undefined,
-): ResidenceVacancy => (cluster ? { location: cluster.canonicalLocation, isRemote: cluster.isRemote } : { isRemote: true });
-
 /**
- * B641: город проживания остаётся в резюме, только если вакансия в этом же городе. B946: в «О себе» нет слов
- * о том, где кандидат живёт, о переезде и формате работы, и в переводе тоже.
+ * B946, решение владельца 24.12: резюме под вакансию не говорит, где кандидат живёт, и при вакансии в том же
+ * городе. В «О себе» нет слов о месте жительства, переезде и формате работы, и в переводе тоже.
  */
-export function documentForVacancy(document: ResumeDocument, vacancy: ResidenceVacancy): ResumeDocument {
+export function documentForVacancy(document: ResumeDocument): ResumeDocument {
   const { contact, about } = document;
-  const location = residenceForVacancy(contact.location, vacancy) ?? null;
   const ownAbout = about ? withoutResidence(about) : about;
-  if (location === contact.location && ownAbout === about) return document;
-  return { ...document, contact: { ...contact, location }, ...(about ? { about: ownAbout || null } : {}) };
+  if (contact.location === null && ownAbout === about) return document;
+  return { ...document, contact: { ...contact, location: null }, ...(about ? { about: ownAbout || null } : {}) };
 }
 
 /** Правка версии под вакансию: вакансия остаётся, а город проживания из профиля в неё не возвращается (B952). */
-export function withoutForeignResidence(
-  deps: RouteDeps,
+export function withoutProfileResidence(
   content: ResumeVersionContent,
   { vacancyId, vacancyCompany }: Pick<ResumeVersionContent, 'vacancyId' | 'vacancyCompany'>,
 ): ResumeVersionContent {
   if (!vacancyId) return content;
-  const vacancy = residenceVacancy(resolveRowVacancyCluster(deps.multiSourceEngine, vacancyId));
-  const document = documentForVacancy(content.snapshot.document, vacancy);
+  const document = documentForVacancy(content.snapshot.document);
   return { ...content, vacancyId, vacancyCompany, snapshot: { ...content.snapshot, document } };
 }
 
@@ -85,7 +74,6 @@ export function approvedDocument(deps: RouteDeps, candidateId: string, documentI
   if (!stored) return null;
   const { document } = stored.snapshot;
   const application = deps.candidateStore.getApplication(candidateId, stored.applicationId);
-  if (application && wasSent(application)) return { document, vacancy: null };
-  const vacancy = residenceVacancy(resolveRowVacancyCluster(deps.multiSourceEngine, stored.vacancyId));
-  return { document: documentForVacancy(document, vacancy), vacancy };
+  if (application && wasSent(application)) return { document, sent: true };
+  return { document: documentForVacancy(document), sent: false };
 }

@@ -102,4 +102,35 @@ describe('B792: «Карьера» частями', () => {
     const boxes = [...document.querySelectorAll<HTMLInputElement>('.rs-set input')];
     expect(boxes.map((box) => box.checked)).toEqual([false, true]);
   });
+
+  // Прод 25.12: роли считались 71 с, и всё это время кнопка молчала.
+  it('B940: «Сменить роли» открывает окно, пока роли считаются, и показывает их сразу', async () => {
+    let done!: (data: api.RolesData) => void;
+    vi.mocked(api.loadCampaign).mockResolvedValue(campaign);
+    vi.mocked(api.loadFreshCampaign).mockResolvedValue(campaign);
+    vi.mocked(api.loadRoles).mockReturnValue(new Promise((resolve) => (done = resolve)));
+    const page = await render();
+    const change = [...page.querySelectorAll('button')].find(
+      (button) => button.textContent === 'Сменить роли',
+    );
+    await act(async () => change!.click());
+    expect(document.querySelector('.rs-dlg [aria-busy="true"]')).not.toBeNull();
+    // Подбор сам пишет роли в кампанию: до него она устарела.
+    expect(api.loadFreshCampaign).not.toHaveBeenCalled();
+    const row = { id: 'a', title: 'Архитектор', label: 'Архитектор', origin: 'search', wage: null };
+    const rows = [{ ...row, vacancies: 1 } as never];
+    await act(async () => done({ rows, searchTitles: ['Архитектор'], campaign }));
+    expect(document.querySelectorAll('.rs-set input')).toHaveLength(1);
+  });
+
+  it('B940: роли не загрузились — «Сменить роли» предлагает повторить', async () => {
+    vi.mocked(api.loadCampaign).mockResolvedValue(campaign);
+    vi.mocked(api.loadRoles).mockRejectedValue(new Error('сбой'));
+    const page = await render();
+    const change = [...page.querySelectorAll('button')].find(
+      (button) => button.textContent === 'Сменить роли',
+    );
+    await act(async () => change!.click());
+    expect(document.querySelector('.rs-dlg')?.textContent).toContain('Не удалось загрузить роли.');
+  });
 });
