@@ -155,6 +155,7 @@ import {
 } from './syncWave';
 import { minutesSinceRead, SIDE_LANE_SOURCE_IDS, splitLanes } from './sideLane';
 import { countsMayBeStale, emptyReading, noteEmptyReading } from './emptyReading';
+import { emptyBoardDue, noPageAlive } from './emptyBoard';
 import { addsOnly } from './careerSites';
 import { tallyStaleReasons, type StaleTally } from './staleReasons';
 import {
@@ -2834,7 +2835,14 @@ export class MultiSourceVacancyEngine {
     readingPartial = false,
     dropObservedBefore?: string,
   ): Promise<{ kept: number; replaceRefused?: ReplaceRefusal }> {
-    const written = await this.writeReading(source, fetched, readingPartial, dropObservedBefore);
+    const written = await this.writeReading(
+      source,
+      fetched,
+      readingPartial,
+      dropObservedBefore,
+      undefined,
+      nowMs,
+    );
     // The clock of the run, so the next due check measures the same instant
     // the scheduler used rather than drifting against wall time.
     const unread = this.skippedReadings.has(source.id) ? undefined : emptyOf(fetched, written);
@@ -2852,15 +2860,21 @@ export class MultiSourceVacancyEngine {
     readingPartial: boolean,
     dropObservedBefore?: string,
     readAtMs?: number,
+    nowMs: number = readAtMs ?? Date.now(),
   ): Promise<WrittenReading> {
-    const dated = readAtMs === undefined ? {} : { readAtMs };
     // Название площадки едет вместе с записью: на экране кандидат читает
     // источник, а не тип адаптера (PRB-017).
     const kept = await this.relistedReading(source, fetched, readingPartial);
     const { listed, freshFetched, refusedClosed } = this.intakeOf(kept);
     const known = this.pool.countListed?.(listed.map(({ id }) => id));
     logStaleIntake(source, fetched.length, listed.length, readingPartial);
-    const replaceRefused = await this.replaceRefusal(source.id, listed, fetched, readingPartial);
+    const replaceRefused = await this.replaceRefusal(
+      source,
+      listed,
+      fetched,
+      readingPartial,
+      nowMs,
+    );
     // B911: замены среза, а с ней DELETE без следа, у этих источников нет: снимает только страница.
     const partial = readingPartial || replaceRefused !== undefined || addsOnly(source.id);
     const changedExistingMembership =
@@ -2874,6 +2888,30 @@ export class MultiSourceVacancyEngine {
     // выдачи и про остальное ничего не сказал, поэтому «нет в улове» здесь не
     // значит «снято». Срез дополняется, а устаревшее убирает тридцатидневная
     // уборка и проверка живости ссылок (B214).
+    const closed = await this.storeSlice(
+      source,
+      freshFetched,
+      partial,
+      dropObservedBefore,
+      readAtMs,
+    );
+    if (this.reclusterMode.mode !== 'keyed') {
+      if (dropObservedBefore) this.requiresFullRecluster = true;
+      if (changedExistingMembership) this.requiresFullRecluster = true;
+    }
+    const slice = await this.sourceSlice(source.id);
+    return { slice, known, freshFetched, refusedClosed, partial, closed, replaceRefused };
+  }
+
+  /** Запись среза тем путём, что положен режиму сведения и полноте чтения. */
+  private async storeSlice(
+    source: VacancySourceConfig,
+    freshFetched: readonly UnifiedVacancy[],
+    partial: boolean,
+    dropObservedBefore?: string,
+    readAtMs?: number,
+  ): Promise<number> {
+    const dated = readAtMs === undefined ? {} : { readAtMs };
     let closed = 0;
     if (this.reclusterMode.mode === 'keyed') {
       closed = await this.acceptReadingKeyed(
@@ -2897,12 +2935,7 @@ export class MultiSourceVacancyEngine {
       }
       this.requiresFullRecluster = true;
     }
-    if (this.reclusterMode.mode !== 'keyed') {
-      if (dropObservedBefore) this.requiresFullRecluster = true;
-      if (changedExistingMembership) this.requiresFullRecluster = true;
-    }
-    const slice = await this.sourceSlice(source.id);
-    return { slice, known, freshFetched, refusedClosed, partial, closed, replaceRefused };
+    return closed;
   }
 
   private countReading(source: VacancySourceConfig, nowMs: number, written: WrittenReading): void {
@@ -2944,7 +2977,12 @@ export class MultiSourceVacancyEngine {
     source.lastSyncAt = new Date(nowMs).toISOString();
     source.lastStatus = empty ? 'degraded' : 'healthy';
     source.lastErrorMessage = empty
-      ? noteEmptyReading(source.id, source.lastErrorMessage, slice.active)
+      ? noteEmptyReading(
+          source.id,
+          source.lastErrorMessage,
+          slice.active,
+          unread?.read === 0 && unread.refused ? nowMs : undefined,
+        )
       : undefined;
     // Счётчик называет размер среза, а не размер одного чтения: после
     // частичного прохода «найдено 1 464» при 36 376 в пуле было бы неправдой.
@@ -3121,18 +3159,34 @@ export class MultiSourceVacancyEngine {
   }
 
   private async replaceRefusal(
-    sourceId: string,
+    source: VacancySourceConfig,
     kept: readonly UnifiedVacancy[],
     read: readonly UnifiedVacancy[],
     readingPartial: boolean,
+    nowMs: number,
   ): Promise<ReplaceRefusal | undefined> {
     if (readingPartial) return undefined;
-    const { total: existing, active } = await this.sourceSlice(sourceId);
+    const { total: existing, active } = await this.sourceSlice(source.id);
     // B886, B985: площадка, которая не открылась, читается как пустая (25.12: 1 775 вакансий с 355
-    // досок, часть открыта). Пустое чтение никого не снимает: снятые закроет проверка страниц.
-    const emptyRead = read.length === 0 && active > 0;
+    // досок, часть открыта). Пустому списку верим только после проверки.
+    const unconfirmed =
+      read.length === 0 && active > 0 && !(await this.emptyBoardClosed(source, existing, nowMs));
     const fetched = kept.length;
-    return emptyRead || refusesSliceReplace(existing, fetched) ? { existing, fetched } : undefined;
+    return unconfirmed || refusesSliceReplace(existing, fetched)
+      ? { existing, fetched }
+      : undefined;
+  }
+
+  /** B985: второе полное пустое чтение через сутки и ни одной живой страницы. */
+  private async emptyBoardClosed(
+    source: VacancySourceConfig,
+    existing: number,
+    nowMs: number,
+  ): Promise<boolean> {
+    const probe = this.sitePages?.probe;
+    if (!probe || addsOnly(source.id) || refusesSliceReplace(existing, 0)) return false;
+    if (!emptyBoardDue(source.lastErrorMessage, nowMs)) return false;
+    return noPageAlive(this.pool.loadSourceLinks(source.id), probe);
   }
 
   /**

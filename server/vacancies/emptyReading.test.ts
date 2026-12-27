@@ -79,7 +79,7 @@ describe('пустое чтение при открытых вакансиях',
     const empty = await read([]);
 
     expect(empty.lastStatus).toBe('degraded');
-    expect(empty.lastErrorMessage).toBe('empty_reading n=1 open=1');
+    expect(empty.lastErrorMessage).toMatch(/^empty_reading n=1 open=1 since=/);
     expect(engine.getVacancies().items).toHaveLength(1);
     warn.mockRestore();
   });

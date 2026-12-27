@@ -82,3 +82,14 @@ describe('Corporate HTML Generic Adapter', () => {
     expect(vacancies[0]!.status).toBe('active');
   });
 });
+
+describe('B985: отказ страницы — ошибка, а не пустой список', () => {
+  it('отвечает 503', async () => {
+    const endpoint = CORPORATE_HTML_ENDPOINTS.find((e) => e.id === 'kaspersky')!;
+    const refuse = async () => new Response('', { status: 503 });
+
+    await expect(
+      fetchCorporateHtmlVacancies(endpoint, { customFetch: refuse as unknown as typeof fetch }),
+    ).rejects.toThrow(/503/);
+  });
+});

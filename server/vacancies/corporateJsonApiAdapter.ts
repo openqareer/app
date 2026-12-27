@@ -182,6 +182,10 @@ export async function fetchCorporateJsonApiVacancies(
   for (let page = 0; page < maxPages; page++) {
     const { url, init } = buildPageRequest(endpoint, page);
     const response = await customFetch(url, init);
+    // B985: отказ первой страницы — ошибка, а не «вакансий нет».
+    if (!response.ok && page === 0) {
+      throw new Error(`company_site_page_unreadable: ${response.status}`);
+    }
     if (!response.ok) break;
 
     const data = (await response.json()) as Record<string, unknown>;
