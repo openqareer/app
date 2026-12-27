@@ -20,7 +20,7 @@ import { SqliteHhRaiseRepository } from '../candidate/sqliteHhRaiseRepository';
 import { SqliteHhSessionRepository } from '../candidate/sqliteHhSessionRepository';
 import { SqliteLetterTextRepository } from '../candidate/sqliteLetterTextRepository';
 import { SqliteResumeEditChoicesRepository } from '../candidate/sqliteResumeEditChoicesRepository';
-import { resolvePoolVacancyCluster, resolveRowVacancyCluster } from '../vacancies/poolVacancyCluster';
+import { resolvePoolVacancyCluster, resolveRecordCluster } from '../vacancies/poolVacancyCluster';
 import { resolveVacancyApplyTarget } from '../vacancies/vacancyApplyTarget';
 import { sameVacancyTitle } from '../vacancies/vacancyIdentity';
 import { cardRowIds, queuedRecordProblem } from './autoApplyRecord';
@@ -70,10 +70,9 @@ function isOpenVacancy(deps: RouteDeps, { payload }: CandidateAutomationQueueIte
 /** Форма работодателя, которую приложение заполнит само: узнанная площадка этой вакансии. */
 export function siteFormOf(deps: RouteDeps, clusterId: string): AtsAddress | null {
   // Форма записи, на которую уходит отклик, а не главного города склейки.
-  const cluster = resolveRowVacancyCluster(deps.multiSourceEngine, clusterId);
+  const cluster = resolveRecordCluster(deps.multiSourceEngine, clusterId);
   if (!cluster) return null;
-  const own = deps.multiSourceEngine.getVacancy?.(clusterId.replace(/^cluster-/u, ''));
-  return knownAtsForm(resolveVacancyApplyTarget(deps.multiSourceEngine, cluster), own?.url ?? cluster.primaryUrl);
+  return knownAtsForm(resolveVacancyApplyTarget(deps.multiSourceEngine, cluster), cluster.primaryUrl);
 }
 
 /** Название, компания и все адреса вакансии: по ним узнаётся её двойник под другой карточкой. */
