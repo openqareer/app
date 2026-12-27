@@ -168,6 +168,19 @@ describe('B787: hh.ru в склейке подборки показан толь
     expect(seen?.load).toBe('ready');
     expect(seen?.item?.cluster.sources).toEqual(sources);
   });
+  it('ссылка склейки ждёт ответа, затем — адрес, который сверил сервер', async () => {
+    const other = { sourceId: 'src-fh-x', sourceUrl: 'https://x.example/other' };
+    vi.mocked(useMatchedPool).mockReturnValue(pool({ matched: [glued(GETMATCH, other)] }));
+    readCard.mockReturnValue(new Promise(() => undefined));
+    await render('cluster-g');
+    expect(seen?.item?.cluster.primaryUrl).toBe('');
+    mounted?.unmount();
+    const applyTarget = { channel: 'site', url: 'https://acme.example/7', origin: 'cluster' };
+    readCard.mockResolvedValue({ ...glued(GETMATCH), applyTarget } as never);
+    await render('cluster-g');
+    expect(seen?.item?.applyTarget).toEqual(applyTarget);
+    expect(seen?.item?.cluster.primaryUrl).toBe(GETMATCH.sourceUrl);
+  });
   it('сбой сверки — «не удалось загрузить», повтор читает карточку снова', async () => {
     vi.mocked(useMatchedPool).mockReturnValue(pool({ matched: [glued(GETMATCH, HH)] }));
     readCard.mockRejectedValueOnce(new CoachApiError('Нет сети', 'network_error', true));
