@@ -117,7 +117,8 @@ export const HH_RESUME_VISIBILITY = ['visible', 'hidden'] as const;
 export type HhResumeVisibility = (typeof HH_RESUME_VISIBILITY)[number];
 
 /** B982: прочитанное раньше перед автооткликом читается на hh.ru заново. */
-export const HH_RESUME_FRESH_MS = 30 * 60_000;
+// Числом, а не произведением: иначе сборщик оставляет её в обслуживании, и выкат его перезапускает.
+export const HH_RESUME_FRESH_MS = 1_800_000;
 
 /** `unread` — текста нет, он виден не весь или видимость не прочитана; `changed` — подтверждали другое. */
 export type HhConfirmationState = 'unread' | 'unconfirmed' | 'changed' | 'confirmed';

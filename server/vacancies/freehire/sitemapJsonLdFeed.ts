@@ -4,6 +4,7 @@ import { htmlToFeedText } from '../../connectors/feedText';
 import { buildJsonVacancy, fromIso, type JsonAdapterContext } from '../jsonVacancyRecord';
 import type { FeedClient } from './feedClient';
 import type { FeedListing, FreehireFeed } from './feedKit';
+import { packCard, unpackCards } from './packedCards';
 import { readJobPostingMicrodata, readJsonLdPostings, type JsonLdPosting } from './jsonLdPosting';
 
 /**
@@ -153,8 +154,8 @@ export async function listSitemapHits(client: FeedClient, board: SitemapBoard): 
   return hits;
 }
 
-/** Прочитанные страницы: источник → идентификатор → вакансия. */
-const hydrated = new Map<string, Map<string, UnifiedVacancy>>();
+/** Прочитанные страницы: источник → идентификатор → сжатая карточка (`packedCards`). */
+const hydrated = new Map<string, Map<string, Uint8Array>>();
 
 /** Страницы без JobPosting: перечитывать их каждый опрос — пустой расход запросов. */
 const withoutPosting = new Map<string, Set<string>>();
@@ -219,12 +220,11 @@ export async function listSitemapBoard(
 ): Promise<FeedListing> {
   const deadline = now() + (board.maxReadMs ?? DEFAULT_MAX_READ_MS);
   // B916: строку, вырезанную из страницы или sitemap, V8 хранит ссылкой на весь исходный текст.
-  // Кэш вакансий живёт весь процесс, поэтому адреса и карточки кладутся в него копиями: без этого
-  // каждая вакансия держала свою страницу целиком, и обслуживание падало по памяти.
+  // Кэш живёт весь процесс, поэтому адреса кладутся копиями, а карточки — сжатыми байтами.
   const hits = structuredClone(await listSitemapHits(client, board));
   if (hits.length === 0)
     throw new Error(`vacancy_source_payload_unreadable: sitemap has no vacancies`);
-  const known = hydrated.get(sourceId) ?? new Map<string, UnifiedVacancy>();
+  const known = hydrated.get(sourceId) ?? new Map<string, Uint8Array>();
   const live = new Set(hits.map((h) => h.id));
   const cache = new Map([...known].filter(([id]) => live.has(id)));
   const empty = new Set([...(withoutPosting.get(sourceId) ?? [])].filter((id) => live.has(id)));
@@ -242,7 +242,7 @@ export async function listSitemapBoard(
     if (index > 0) await client.pause(board.pageDelayMs ?? DEFAULT_DELAY_MS);
     try {
       const vacancy = await hydrate(client, board, hit, context, sourceId);
-      if (vacancy) cache.set(hit.id, structuredClone(vacancy));
+      if (vacancy) cache.set(hit.id, packCard(vacancy));
       else empty.add(hit.id);
     } catch {
       unread += 1; // страница не прочиталась сейчас — прочтётся в следующий опрос
@@ -253,7 +253,7 @@ export async function listSitemapBoard(
   // Ни одна страница не открылась: это отказ площадки, а не доска без вакансий.
   if (unread > 0 && cache.size === 0 && empty.size === 0)
     throw new Error('vacancy_source_unreachable: no posting page opened');
-  return { vacancies: [...cache.values()], partial: unread > 0 };
+  return { vacancies: await unpackCards(cache.values()), partial: unread > 0 };
 }
 
 export function sitemapFeed(board: SitemapBoard): FreehireFeed {

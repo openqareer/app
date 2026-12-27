@@ -138,6 +138,15 @@ test('список, чтение, длинный текст в прокрутк�
     if (SHOTS)
       await page.screenshot({ path: `${SHOTS}/${name}-${info.project.name}.png`, fullPage: true });
   };
+  /** Высота самих кнопок на 390, а не невидимой области вокруг них. */
+  const expectTall = async () => {
+    if (info.project.name !== 'mobile-390') return;
+    for (const button of await page.locator('.hh-choose button:visible').all())
+      expect(
+        (await button.boundingBox())!.height,
+        (await button.textContent())!,
+      ).toBeGreaterThanOrEqual(44);
+  };
   const server = await openChooser(page);
   const first = page.locator('.hh2-pick').first();
   const second = page.locator('.hh2-pick').nth(1);
@@ -146,6 +155,7 @@ test('список, чтение, длинный текст в прокрутк�
   await expect(first).not.toContainText('Подтверждено для автооткликов');
   await expect(first).toContainText('Не подтверждено для автооткликов');
   await expectGates(page, { only: CHOOSER_GATES });
+  await expectTall();
   await shot('1-spisok');
 
   const width = async () => (await first.boundingBox())!.width;
@@ -155,6 +165,7 @@ test('список, чтение, длинный текст в прокрутк�
   await first.getByRole('button', { name: /^Показать текст/u }).click();
   await expect(first).toContainText('Резюме не прочиталось');
   await expect(first.locator('.hh-auto-text')).toHaveCount(0);
+  await expectTall();
   await shot('2-ne-prochitano');
 
   server.failRead(false);
@@ -164,11 +175,13 @@ test('список, чтение, длинный текст в прокрутк�
   expect(await width()).toBe(closedWidth);
   expect(await text.evaluate((box) => box.scrollHeight > box.clientHeight + 100)).toBe(true);
   await expectGates(page, { only: CHOOSER_GATES });
+  await expectTall();
   await shot('3-dlinnyj-tekst');
 
   await first.getByRole('button', { name: 'Подтвердить для автооткликов' }).click();
   await expect(first).toContainText('Подтверждено для автооткликов');
   await expect(second).toContainText('Подтверждено для автооткликов');
+  await expectTall();
   await shot('4-podtverzhdeno');
 
   await first.getByRole('button', { name: 'Снять подтверждение' }).click();
