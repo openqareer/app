@@ -62,17 +62,17 @@ describe('когда уплотнение уступает нагрузке (B87
     expect(at(0)).toBeUndefined();
   });
 
-  it('обслуживание заняло больше 2,5 ГБ — ждёт, пока не станет меньше 2,2', () => {
+  it('обслуживание заняло больше 3 ГБ — ждёт, пока не станет меньше 2,7', () => {
     const { memory, load, fast } = world();
     fast();
     const at = (rssMb: number) => {
       memory.rssMb = rssMb;
       return load.waiting();
     };
-    expect(at(2_500)).toBeUndefined();
-    expect(at(2_501)).toBe('memory');
-    expect(at(2_300)).toBe('memory');
-    expect(at(2_199)).toBeUndefined();
+    expect(at(3_000)).toBeUndefined();
+    expect(at(3_001)).toBe('memory');
+    expect(at(2_700)).toBe('memory');
+    expect(at(2_699)).toBeUndefined();
   });
 
   it('на сервере свободно меньше 1 ГБ — ждёт, пока не станет больше 1,5', () => {
