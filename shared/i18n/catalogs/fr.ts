@@ -1956,8 +1956,10 @@
 "офис":["sur site"],\
 "удалённо":["à distance"],\
 "Подпись обновления не прошла проверку. Установка отменена.":["La signature de la mise à jour n’a pas pu être vérifiée. L’installation a été annulée."],\
+"Есть несохранённый текст":["Du texte n’est pas enregistré"],\
 "Загрузка прервалась. Работа продолжается на текущей версии, ничего не потеряно.":["Le téléchargement a été interrompu. Vous pouvez continuer sur la version actuelle, rien n’est perdu."],\
 "Новое":["Nouveau"],\
+"Перезапустить не получилось":["Le redémarrage a échoué"],\
 "Сервис вернул ответ неожиданной формы. Повторите запрос.":["Nous avons reçu une réponse inattendue. Réessayez."],\
 "Напомнить компании {company} про ответ":["Demander une réponse à ",["company"]],\
 "Напомнить компании про ответ":["Demander une réponse à l’entreprise"],\
@@ -2946,9 +2948,7 @@
 "Роли, где ваш опыт подходит лучше всего. Отметьте подходящие и смотрите вакансии по ним.":["Ces postes correspondent le mieux à votre expérience. Sélectionnez ceux qui vous plaisent et consultez les offres correspondantes."],\
 "Чего может не хватать":["Ce qui manque peut-être"],\
 "Ближе всего к вашему опыту":["Au plus proche de votre expérience"],\
-"Больше вакансий":["Plus d’offres"],\
 "Вилка и число вакансий — по вакансиям за 30 дней; вилка — по вакансиям с указанной зарплатой.":["La fourchette et le nombre d’offres couvrent les 30 derniers jours. La fourchette s’appuie sur les offres avec salaire indiqué."],\
-"Выше зарплата":["Meilleur salaire"],\
 "Искать в этой роли":["Rechercher ce poste"],\
 "Как посчитано":["Comment c’est calculé"],\
 "Роль по опыту":["Poste issu de votre expérience"],\
@@ -3194,6 +3194,8 @@
 "Не удалось собрать факты из ответов":["Impossible de recueillir les faits de vos réponses"],\
 "Перейти к кейсам":["Aller aux cas"],\
 "Факты из ответов":["Faits tirés de vos réponses"],\
+"Больше вакансий":["Plus d’offres"],\
+"Выше зарплата":["Meilleur salaire"],\
 "{salary} на руки":[["salary"]," après impôts"],\
 "Введите сумму цифрами":["Saisissez le montant en chiffres"],\
 "Введите сумму цифрами, например 250 000":["Saisissez le montant en chiffres, par exemple 250 000"],\
@@ -5229,6 +5231,8 @@
 "Уведомления, есть важное":["Notifications, dont les importantes"],\
 "Уведомления, новых: {count}":["Notifications, ",["count"]," nouvelles"],\
 "Уведомления, новых: {count}, есть важное":["Notifications, ",["count"]," nouvelles, dont les importantes"],\
+"Обновление готово":["Mise à jour prête"],\
+"Перезапустим, когда закончится отправка":["Redémarrage dès la fin de l’envoi"],\
 "nav.responses":["Envoyées"],\
 "nav.today":["Accueil"],\
 "Карьерный дневник":["Journal de carrière"],\

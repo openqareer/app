@@ -7,6 +7,7 @@ import {
   relaunch,
   type UpdateProgress,
 } from './appUpdateBridge';
+import { cancelRestart, isWorkRunning, prepareRestart } from '../../services/desktop/restartGuard';
 import type { AppUpdateActions, AppUpdateReleaseInfo, AppUpdateStatusData } from './appUpdateTypes';
 
 /** B359: a background check shortly after launch, then every six hours. */
@@ -77,13 +78,9 @@ function errorText(error: unknown): string {
   return t('Загрузка прервалась. Работа продолжается на текущей версии, ничего не потеряно.');
 }
 
-function createActions(patch: Patch, install: () => Promise<void>): AppUpdateActions {
+function createActions(patch: Patch, install: () => Promise<void>, restart: () => void): AppUpdateActions {
   const close = () => patch({ modal: 'none' });
   const dismiss = () => patch({ state: 'idle', modal: 'none' });
-  const restart = () => {
-    patch({ state: 'restarting', modal: 'none' });
-    void relaunch();
-  };
   return {
     onInstall: () => void install(),
     onEnableAutoUpdate: () => patch({}, { autoUpdateEnabled: true }),
@@ -109,6 +106,77 @@ function scheduleChecks(check: () => Promise<unknown>): () => void {
   };
 }
 
+type GetStatus = () => AppUpdateStatusData;
+
+function createDownloads(getStatus: GetStatus, patch: Patch) {
+  let replacing = false;
+
+  /** B987: скачанную версию, пока она ждёт перезапуска, заменяет более новая. */
+  const replaceReady = async (): Promise<void> => {
+    if (replacing) return;
+    replacing = true;
+    try {
+      const result = await checkForUpdate();
+      if (result.status !== 'available' || result.version === getStatus().info.version) return;
+      await downloadAndInstall(() => undefined);
+      patch({}, foundInfo(result));
+    } catch {
+      // Прежняя скачанная версия остаётся и ставится перезапуском; следующая проверка повторит.
+    } finally {
+      replacing = false;
+    }
+  };
+
+  const download = async (): Promise<boolean> => {
+    patch(
+      { state: 'downloading', modal: 'none', errorMessage: undefined },
+      { progressPercent: 0, downloadedMb: 0 },
+    );
+    try {
+      await downloadAndInstall((progress) => patch({}, progressInfo(progress)));
+      patch({ state: 'ready', modal: 'none' });
+      return true;
+    } catch (error: unknown) {
+      patch({ state: 'error', modal: 'none', errorMessage: errorText(error) });
+      return false;
+    }
+  };
+
+  /** После сбоя найденная версия забыта: «Повторить» находит её снова. */
+  const install = async (): Promise<void> => {
+    if (getStatus().state === 'error') {
+      const result = await checkForUpdate().catch(() => null);
+      if (result?.status !== 'available') return;
+      patch({}, foundInfo(result));
+    }
+    await download();
+  };
+
+  return { download, install, replaceReady };
+}
+
+/** Ждёт конца отправки и сохранения; второе нажатие подряд перезапускает и с несохранённым текстом. */
+function createRestart(getStatus: GetStatus, patch: Patch): () => Promise<void> {
+  let warnedOfText = false;
+  return async (): Promise<void> => {
+    if (getStatus().state !== 'ready') return;
+    const mayLoseText = warnedOfText;
+    warnedOfText = false;
+    patch({ state: isWorkRunning() ? 'busy_sending' : 'restarting', modal: 'none', errorMessage: undefined });
+    try {
+      if (await prepareRestart(mayLoseText)) {
+        await relaunch();
+        return;
+      }
+      warnedOfText = true;
+      patch({ state: 'ready', errorMessage: t('Есть несохранённый текст') });
+    } catch {
+      cancelRestart();
+      patch({ state: 'ready', errorMessage: t('Перезапустить не получилось') });
+    }
+  };
+}
+
 /** One updater per app window: the banner can unmount with its screen, the download goes on. */
 export function createDesktopUpdater(): DesktopUpdater {
   let status = IDLE_UPDATER_STATUS;
@@ -119,13 +187,21 @@ export function createDesktopUpdater(): DesktopUpdater {
     for (const listener of listeners) listener();
   };
 
-  const check = async (): Promise<CheckOutcome> => {
+  const getStatus = () => status;
+  const { download, install, replaceReady } = createDownloads(getStatus, patch);
+  const restart = createRestart(getStatus, patch);
+
+  const check = async (isBackground: boolean): Promise<CheckOutcome> => {
+    if (status.state === 'ready' && autoInstall) await replaceReady();
     if (status.state !== 'idle') return 'busy';
     try {
       const result = await checkForUpdate();
       if (result.status !== 'available') return 'latest';
       patch({ state: 'available', modal: 'none' }, foundInfo(result));
-      if (autoInstall) await install();
+      if (!autoInstall) return 'available';
+      const isDownloaded = await download();
+      // Скачивали сами и не вышло: молчим и пробуем при следующей проверке.
+      if (!isDownloaded && isBackground) patch({ state: 'idle', errorMessage: undefined });
       return 'available';
     } catch {
       // Offline or the feed is unreachable: the background check stays quiet and
@@ -134,31 +210,18 @@ export function createDesktopUpdater(): DesktopUpdater {
     }
   };
 
-  const install = async () => {
-    patch(
-      { state: 'downloading', modal: 'none', errorMessage: undefined },
-      { progressPercent: 0, downloadedMb: 0 },
-    );
-    try {
-      await downloadAndInstall((progress) => patch({}, progressInfo(progress)));
-      patch({ state: 'ready', modal: 'none' });
-    } catch (error: unknown) {
-      patch({ state: 'error', modal: 'none', errorMessage: errorText(error) });
-    }
-  };
-
   return {
-    getStatus: () => status,
+    getStatus,
     subscribe: (listener) => {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    start: () => scheduleChecks(check),
-    check,
+    start: () => scheduleChecks(() => check(true)),
+    check: () => check(false),
     setAutoInstall: (enabled) => {
       autoInstall = enabled;
     },
-    actions: createActions(patch, install),
+    actions: createActions(patch, install, () => void restart()),
   };
 }
 

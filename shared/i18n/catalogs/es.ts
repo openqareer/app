@@ -1956,8 +1956,10 @@
 "офис":["presencial"],\
 "удалённо":["remoto"],\
 "Подпись обновления не прошла проверку. Установка отменена.":["No se pudo verificar la firma de la actualización. Se canceló la instalación."],\
+"Есть несохранённый текст":["Hay texto sin guardar"],\
 "Загрузка прервалась. Работа продолжается на текущей версии, ничего не потеряно.":["La descarga se interrumpió. Puedes seguir trabajando con la versión actual y no se ha perdido nada."],\
 "Новое":["Nuevo"],\
+"Перезапустить не получилось":["No se pudo reiniciar"],\
 "Сервис вернул ответ неожиданной формы. Повторите запрос.":["Recibimos una respuesta inesperada. Inténtalo de nuevo."],\
 "Напомнить компании {company} про ответ":["Preguntar a ",["company"]," por la respuesta"],\
 "Напомнить компании про ответ":["Preguntar a la empresa por la respuesta"],\
@@ -2946,9 +2948,7 @@
 "Роли, где ваш опыт подходит лучше всего. Отметьте подходящие и смотрите вакансии по ним.":["Estos puestos encajan mejor con tu experiencia. Selecciona los que te gusten y mira las ofertas."],\
 "Чего может не хватать":["Qué puede faltar"],\
 "Ближе всего к вашему опыту":["Lo más cercano a tu experiencia"],\
-"Больше вакансий":["Más ofertas"],\
 "Вилка и число вакансий — по вакансиям за 30 дней; вилка — по вакансиям с указанной зарплатой.":["El rango y el número de ofertas cubren los últimos 30 días. El rango usa ofertas con salario indicado."],\
-"Выше зарплата":["Mayor salario"],\
 "Искать в этой роли":["Buscar este puesto"],\
 "Как посчитано":["Cómo se calcula"],\
 "Роль по опыту":["Puesto según tu experiencia"],\
@@ -3194,6 +3194,8 @@
 "Не удалось собрать факты из ответов":["No se pudieron reunir datos de tus respuestas"],\
 "Перейти к кейсам":["Ir a los casos"],\
 "Факты из ответов":["Datos de tus respuestas"],\
+"Больше вакансий":["Más ofertas"],\
+"Выше зарплата":["Mayor salario"],\
 "{salary} на руки":[["salary"]," netos"],\
 "Введите сумму цифрами":["Escribe el importe con cifras"],\
 "Введите сумму цифрами, например 250 000":["Escribe el importe con cifras, por ejemplo 250 000"],\
@@ -5229,6 +5231,8 @@
 "Уведомления, есть важное":["Notificaciones, hay alguna importante"],\
 "Уведомления, новых: {count}":["Notificaciones, ",["count"]," nuevas"],\
 "Уведомления, новых: {count}, есть важное":["Notificaciones, ",["count"]," nuevas, hay alguna importante"],\
+"Обновление готово":["Actualización lista"],\
+"Перезапустим, когда закончится отправка":["Reiniciaremos cuando termine el envío"],\
 "nav.responses":["Enviadas"],\
 "nav.today":["Hoy"],\
 "Карьерный дневник":["Diario profesional"],\

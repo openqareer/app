@@ -7836,12 +7836,20 @@ msgid "Подпись обновления не прошла проверку. �
 msgstr "The update’s signature couldn’t be verified. Installation was canceled."
 
 #. js-lingui-explicit-id
+msgid "Есть несохранённый текст"
+msgstr "You have unsaved text"
+
+#. js-lingui-explicit-id
 msgid "Загрузка прервалась. Работа продолжается на текущей версии, ничего не потеряно."
 msgstr "The download was interrupted. You can keep working on the current version, and nothing is lost."
 
 #. js-lingui-explicit-id
 msgid "Новое"
 msgstr "New"
+
+#. js-lingui-explicit-id
+msgid "Перезапустить не получилось"
+msgstr "Couldn’t restart"
 
 #. js-lingui-explicit-id
 msgid "Сервис вернул ответ неожиданной формы. Повторите запрос."
@@ -11796,16 +11804,8 @@ msgid "Ближе всего к вашему опыту"
 msgstr "Closest to your experience"
 
 #. js-lingui-explicit-id
-msgid "Больше вакансий"
-msgstr "More jobs"
-
-#. js-lingui-explicit-id
 msgid "Вилка и число вакансий — по вакансиям за 30 дней; вилка — по вакансиям с указанной зарплатой."
 msgstr "The range and the number of jobs cover the last 30 days. The range uses jobs with a listed salary."
-
-#. js-lingui-explicit-id
-msgid "Выше зарплата"
-msgstr "Higher pay"
 
 #. js-lingui-explicit-id
 msgid "Искать в этой роли"
@@ -12786,6 +12786,14 @@ msgstr "Go to the cases"
 #. js-lingui-explicit-id
 msgid "Факты из ответов"
 msgstr "Facts from your answers"
+
+#. js-lingui-explicit-id
+msgid "Больше вакансий"
+msgstr "More jobs"
+
+#. js-lingui-explicit-id
+msgid "Выше зарплата"
+msgstr "Higher pay"
 
 #. js-lingui-explicit-id
 msgid "{salary} на руки"
@@ -20926,6 +20934,14 @@ msgstr "Notifications, {count} new"
 #. js-lingui-explicit-id
 msgid "Уведомления, новых: {count}, есть важное"
 msgstr "Notifications, {count} new, including important ones"
+
+#. js-lingui-explicit-id
+msgid "Обновление готово"
+msgstr "Update ready"
+
+#. js-lingui-explicit-id
+msgid "Перезапустим, когда закончится отправка"
+msgstr "We’ll restart once sending is finished"
 
 #. js-lingui-explicit-id
 msgid "nav.responses"

@@ -7836,12 +7836,20 @@ msgid "Подпись обновления не прошла проверку. �
 msgstr "Die Signatur des Updates konnte nicht geprüft werden. Die Installation wurde abgebrochen."
 
 #. js-lingui-explicit-id
+msgid "Есть несохранённый текст"
+msgstr "Es gibt nicht gespeicherten Text"
+
+#. js-lingui-explicit-id
 msgid "Загрузка прервалась. Работа продолжается на текущей версии, ничего не потеряно."
 msgstr "Der Download wurde unterbrochen. Sie arbeiten in der aktuellen Version weiter, es geht nichts verloren."
 
 #. js-lingui-explicit-id
 msgid "Новое"
 msgstr "Neu"
+
+#. js-lingui-explicit-id
+msgid "Перезапустить не получилось"
+msgstr "Neustart fehlgeschlagen"
 
 #. js-lingui-explicit-id
 msgid "Сервис вернул ответ неожиданной формы. Повторите запрос."
@@ -11796,16 +11804,8 @@ msgid "Ближе всего к вашему опыту"
 msgstr "Am nächsten an Ihrer Erfahrung"
 
 #. js-lingui-explicit-id
-msgid "Больше вакансий"
-msgstr "Mehr Stellen"
-
-#. js-lingui-explicit-id
 msgid "Вилка и число вакансий — по вакансиям за 30 дней; вилка — по вакансиям с указанной зарплатой."
 msgstr "Spanne und Zahl der Stellen beziehen sich auf die letzten 30 Tage. Die Spanne nutzt Stellen mit angegebenem Gehalt."
-
-#. js-lingui-explicit-id
-msgid "Выше зарплата"
-msgstr "Höheres Gehalt"
 
 #. js-lingui-explicit-id
 msgid "Искать в этой роли"
@@ -12786,6 +12786,14 @@ msgstr "Zu den Fällen"
 #. js-lingui-explicit-id
 msgid "Факты из ответов"
 msgstr "Fakten aus Ihren Antworten"
+
+#. js-lingui-explicit-id
+msgid "Больше вакансий"
+msgstr "Mehr Stellen"
+
+#. js-lingui-explicit-id
+msgid "Выше зарплата"
+msgstr "Höheres Gehalt"
 
 #. js-lingui-explicit-id
 msgid "{salary} на руки"
@@ -20926,6 +20934,14 @@ msgstr "Benachrichtigungen, {count} neu"
 #. js-lingui-explicit-id
 msgid "Уведомления, новых: {count}, есть важное"
 msgstr "Benachrichtigungen, {count} neu, mit Wichtigem"
+
+#. js-lingui-explicit-id
+msgid "Обновление готово"
+msgstr "Update ist bereit"
+
+#. js-lingui-explicit-id
+msgid "Перезапустим, когда закончится отправка"
+msgstr "Wir starten neu, sobald das Senden abgeschlossen ist"
 
 #. js-lingui-explicit-id
 msgid "nav.responses"

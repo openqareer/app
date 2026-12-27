@@ -7836,12 +7836,20 @@ msgid "Подпись обновления не прошла проверку. �
 msgstr "La signature de la mise à jour n’a pas pu être vérifiée. L’installation a été annulée."
 
 #. js-lingui-explicit-id
+msgid "Есть несохранённый текст"
+msgstr "Du texte n’est pas enregistré"
+
+#. js-lingui-explicit-id
 msgid "Загрузка прервалась. Работа продолжается на текущей версии, ничего не потеряно."
 msgstr "Le téléchargement a été interrompu. Vous pouvez continuer sur la version actuelle, rien n’est perdu."
 
 #. js-lingui-explicit-id
 msgid "Новое"
 msgstr "Nouveau"
+
+#. js-lingui-explicit-id
+msgid "Перезапустить не получилось"
+msgstr "Le redémarrage a échoué"
 
 #. js-lingui-explicit-id
 msgid "Сервис вернул ответ неожиданной формы. Повторите запрос."
@@ -11796,16 +11804,8 @@ msgid "Ближе всего к вашему опыту"
 msgstr "Au plus proche de votre expérience"
 
 #. js-lingui-explicit-id
-msgid "Больше вакансий"
-msgstr "Plus d’offres"
-
-#. js-lingui-explicit-id
 msgid "Вилка и число вакансий — по вакансиям за 30 дней; вилка — по вакансиям с указанной зарплатой."
 msgstr "La fourchette et le nombre d’offres couvrent les 30 derniers jours. La fourchette s’appuie sur les offres avec salaire indiqué."
-
-#. js-lingui-explicit-id
-msgid "Выше зарплата"
-msgstr "Meilleur salaire"
 
 #. js-lingui-explicit-id
 msgid "Искать в этой роли"
@@ -12786,6 +12786,14 @@ msgstr "Aller aux cas"
 #. js-lingui-explicit-id
 msgid "Факты из ответов"
 msgstr "Faits tirés de vos réponses"
+
+#. js-lingui-explicit-id
+msgid "Больше вакансий"
+msgstr "Plus d’offres"
+
+#. js-lingui-explicit-id
+msgid "Выше зарплата"
+msgstr "Meilleur salaire"
 
 #. js-lingui-explicit-id
 msgid "{salary} на руки"
@@ -20926,6 +20934,14 @@ msgstr "Notifications, {count} nouvelles"
 #. js-lingui-explicit-id
 msgid "Уведомления, новых: {count}, есть важное"
 msgstr "Notifications, {count} nouvelles, dont les importantes"
+
+#. js-lingui-explicit-id
+msgid "Обновление готово"
+msgstr "Mise à jour prête"
+
+#. js-lingui-explicit-id
+msgid "Перезапустим, когда закончится отправка"
+msgstr "Redémarrage dès la fin de l’envoi"
 
 #. js-lingui-explicit-id
 msgid "nav.responses"

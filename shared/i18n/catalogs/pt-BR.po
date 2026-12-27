@@ -7836,12 +7836,20 @@ msgid "Подпись обновления не прошла проверку. �
 msgstr "Não foi possível verificar a assinatura da atualização. A instalação foi cancelada."
 
 #. js-lingui-explicit-id
+msgid "Есть несохранённый текст"
+msgstr "Há texto não salvo"
+
+#. js-lingui-explicit-id
 msgid "Загрузка прервалась. Работа продолжается на текущей версии, ничего не потеряно."
 msgstr "O download foi interrompido. Você pode continuar usando a versão atual, e nada foi perdido."
 
 #. js-lingui-explicit-id
 msgid "Новое"
 msgstr "Novo"
+
+#. js-lingui-explicit-id
+msgid "Перезапустить не получилось"
+msgstr "Não foi possível reiniciar"
 
 #. js-lingui-explicit-id
 msgid "Сервис вернул ответ неожиданной формы. Повторите запрос."
@@ -11796,16 +11804,8 @@ msgid "Ближе всего к вашему опыту"
 msgstr "Mais próximo da sua experiência"
 
 #. js-lingui-explicit-id
-msgid "Больше вакансий"
-msgstr "Mais vagas"
-
-#. js-lingui-explicit-id
 msgid "Вилка и число вакансий — по вакансиям за 30 дней; вилка — по вакансиям с указанной зарплатой."
 msgstr "A faixa e o número de vagas cobrem os últimos 30 dias. A faixa usa vagas com salário informado."
-
-#. js-lingui-explicit-id
-msgid "Выше зарплата"
-msgstr "Salário maior"
 
 #. js-lingui-explicit-id
 msgid "Искать в этой роли"
@@ -12786,6 +12786,14 @@ msgstr "Ir para os casos"
 #. js-lingui-explicit-id
 msgid "Факты из ответов"
 msgstr "Fatos das suas respostas"
+
+#. js-lingui-explicit-id
+msgid "Больше вакансий"
+msgstr "Mais vagas"
+
+#. js-lingui-explicit-id
+msgid "Выше зарплата"
+msgstr "Salário maior"
 
 #. js-lingui-explicit-id
 msgid "{salary} на руки"
@@ -20926,6 +20934,14 @@ msgstr "Notificações, {count} novas"
 #. js-lingui-explicit-id
 msgid "Уведомления, новых: {count}, есть важное"
 msgstr "Notificações, {count} novas, incluindo importantes"
+
+#. js-lingui-explicit-id
+msgid "Обновление готово"
+msgstr "Atualização pronta"
+
+#. js-lingui-explicit-id
+msgid "Перезапустим, когда закончится отправка"
+msgstr "Vamos reiniciar quando o envio terminar"
 
 #. js-lingui-explicit-id
 msgid "nav.responses"

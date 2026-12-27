@@ -14,8 +14,9 @@ vi.mock('./appUpdateBridge', async (original) => ({
   ...bridge,
 }));
 
+import { cancelRestart, finishBeforeRestart, isRestartPlanned, watchEditedText } from '../../services/desktop/restartGuard';
 import { SignatureVerificationError } from './appUpdateBridge';
-import { UPDATE_CHECK_DELAY_MS, createDesktopUpdater, useDesktopUpdater } from './useDesktopUpdater';
+import { UPDATE_CHECK_DELAY_MS, UPDATE_CHECK_INTERVAL_MS, createDesktopUpdater, useDesktopUpdater } from './useDesktopUpdater';
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => {
@@ -40,6 +41,87 @@ async function launched(autoInstall = false) {
   });
   return { result };
 }
+
+type Shown = Awaited<ReturnType<typeof launched>>['result'];
+const restart = (result: Shown, ms = 1_000) =>
+  act(async () => {
+    result.current.actions.onRestart();
+    await vi.advanceTimersByTimeAsync(ms);
+  });
+
+async function ready() {
+  bridge.checkForUpdate.mockResolvedValue({ status: 'available', version: '1.0.2', currentVersion: '1.0.1' });
+  bridge.downloadAndInstall.mockResolvedValue({ status: 'installed' });
+  bridge.relaunch.mockResolvedValue({ status: 'relaunching' });
+  return launched(true);
+}
+
+describe('B987: «Перезапустить»', () => {
+  afterEach(() => {
+    cancelRestart();
+    document.body.replaceChildren();
+  });
+
+  it('во время отправки отклика ждёт её конца и записи исхода', async () => {
+    const { result } = await ready();
+    let sent: () => void = () => undefined;
+    const outcome = vi.fn();
+    void finishBeforeRestart(new Promise<void>((resolve) => (sent = resolve)).then(outcome));
+    await restart(result, 60_000);
+    expect(result.current.status.state).toBe('busy_sending');
+    expect(isRestartPlanned()).toBe(true);
+    expect(bridge.relaunch).not.toHaveBeenCalled();
+    sent();
+    await act(async () => void (await vi.advanceTimersByTimeAsync(1_000)));
+    expect(outcome).toHaveBeenCalledTimes(1);
+    expect(bridge.relaunch).toHaveBeenCalledTimes(1);
+  });
+
+  it('с несохранённым текстом не перезапускает, второе нажатие перезапускает', async () => {
+    const stop = watchEditedText();
+    const { result } = await ready();
+    const field = document.body.appendChild(document.createElement('textarea'));
+    field.value = 'Правка резюме';
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    await restart(result);
+    expect(bridge.relaunch).not.toHaveBeenCalled();
+    expect(result.current.status).toMatchObject({ state: 'ready', errorMessage: 'Есть несохранённый текст' });
+    expect(isRestartPlanned()).toBe(false);
+    await restart(result);
+    expect(bridge.relaunch).toHaveBeenCalledTimes(1);
+    stop();
+  });
+
+  it('не вышло: говорит об этом, и кнопка работает снова', async () => {
+    const { result } = await ready();
+    bridge.relaunch.mockRejectedValueOnce(new Error('install failed'));
+    await restart(result);
+    expect(result.current.status).toMatchObject({ state: 'ready', errorMessage: 'Перезапустить не получилось' });
+    expect(isRestartPlanned()).toBe(false);
+    await restart(result);
+    expect(bridge.relaunch).toHaveBeenCalledTimes(2);
+  });
+
+  it('загрузка сорвалась сама: молчит и пробует при следующей проверке; «Повторить» ищет версию снова', async () => {
+    const { result } = await ready();
+    expect(result.current.status.state).toBe('ready');
+    const updater = createDesktopUpdater();
+    bridge.downloadAndInstall.mockRejectedValue(new Error('network'));
+    updater.setAutoInstall(true);
+    const stop = updater.start();
+    await vi.advanceTimersByTimeAsync(UPDATE_CHECK_DELAY_MS);
+    expect(updater.getStatus().state).toBe('idle');
+    await updater.check();
+    expect(updater.getStatus().state).toBe('error');
+    bridge.downloadAndInstall.mockResolvedValue({ status: 'installed' });
+    bridge.checkForUpdate.mockClear();
+    updater.actions.onRetryNow();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(bridge.checkForUpdate).toHaveBeenCalledTimes(1);
+    expect(updater.getStatus().state).toBe('ready');
+    stop();
+  });
+});
 
 describe('useDesktopUpdater', () => {
   it('B771: a check says what it found — latest, available or failed', async () => {
@@ -75,7 +157,7 @@ describe('useDesktopUpdater', () => {
     await act(async () => result.current.actions.onInstall());
     expect(result.current.status).toMatchObject({ state: 'ready', modal: 'none' });
     expect(result.current.status.info.progressPercent).toBe(50);
-    act(() => result.current.actions.onRestart());
+    await restart(result);
     expect(bridge.relaunch).toHaveBeenCalledTimes(1);
   });
 
@@ -103,6 +185,25 @@ describe('useDesktopUpdater', () => {
     const { result } = await launched(false);
     expect(bridge.downloadAndInstall).not.toHaveBeenCalled();
     expect(result.current.status.state).toBe('available');
+  });
+
+  it('B987: скачанную версию заменяет более новая, хватает одного перезапуска', async () => {
+    const found = (version: string) => ({ status: 'available', version, currentVersion: '1.0.1' });
+    bridge.checkForUpdate.mockResolvedValue(found('1.0.2'));
+    bridge.downloadAndInstall.mockResolvedValue({ status: 'installed' });
+    const { result } = await launched(true);
+    const later = () => act(async () => void (await vi.advanceTimersByTimeAsync(UPDATE_CHECK_INTERVAL_MS)));
+    await later();
+    expect(bridge.downloadAndInstall).toHaveBeenCalledTimes(1);
+    bridge.checkForUpdate.mockResolvedValue(found('1.0.3'));
+    await later();
+    expect(bridge.downloadAndInstall).toHaveBeenCalledTimes(2);
+    expect(result.current.status).toMatchObject({ state: 'ready', info: { version: '1.0.3' } });
+    bridge.checkForUpdate.mockResolvedValue(found('1.0.4'));
+    bridge.downloadAndInstall.mockRejectedValue(new Error('network'));
+    await later();
+    expect(result.current.status).toMatchObject({ state: 'ready', info: { version: '1.0.3' } });
+    expect(bridge.relaunch).not.toHaveBeenCalled();
   });
 
   it('keeps quiet when the feed is unreachable', async () => {

@@ -7836,12 +7836,20 @@ msgid "Подпись обновления не прошла проверку. �
 msgstr "No se pudo verificar la firma de la actualización. Se canceló la instalación."
 
 #. js-lingui-explicit-id
+msgid "Есть несохранённый текст"
+msgstr "Hay texto sin guardar"
+
+#. js-lingui-explicit-id
 msgid "Загрузка прервалась. Работа продолжается на текущей версии, ничего не потеряно."
 msgstr "La descarga se interrumpió. Puedes seguir trabajando con la versión actual y no se ha perdido nada."
 
 #. js-lingui-explicit-id
 msgid "Новое"
 msgstr "Nuevo"
+
+#. js-lingui-explicit-id
+msgid "Перезапустить не получилось"
+msgstr "No se pudo reiniciar"
 
 #. js-lingui-explicit-id
 msgid "Сервис вернул ответ неожиданной формы. Повторите запрос."
@@ -11796,16 +11804,8 @@ msgid "Ближе всего к вашему опыту"
 msgstr "Lo más cercano a tu experiencia"
 
 #. js-lingui-explicit-id
-msgid "Больше вакансий"
-msgstr "Más ofertas"
-
-#. js-lingui-explicit-id
 msgid "Вилка и число вакансий — по вакансиям за 30 дней; вилка — по вакансиям с указанной зарплатой."
 msgstr "El rango y el número de ofertas cubren los últimos 30 días. El rango usa ofertas con salario indicado."
-
-#. js-lingui-explicit-id
-msgid "Выше зарплата"
-msgstr "Mayor salario"
 
 #. js-lingui-explicit-id
 msgid "Искать в этой роли"
@@ -12786,6 +12786,14 @@ msgstr "Ir a los casos"
 #. js-lingui-explicit-id
 msgid "Факты из ответов"
 msgstr "Datos de tus respuestas"
+
+#. js-lingui-explicit-id
+msgid "Больше вакансий"
+msgstr "Más ofertas"
+
+#. js-lingui-explicit-id
+msgid "Выше зарплата"
+msgstr "Mayor salario"
 
 #. js-lingui-explicit-id
 msgid "{salary} на руки"
@@ -20926,6 +20934,14 @@ msgstr "Notificaciones, {count} nuevas"
 #. js-lingui-explicit-id
 msgid "Уведомления, новых: {count}, есть важное"
 msgstr "Notificaciones, {count} nuevas, hay alguna importante"
+
+#. js-lingui-explicit-id
+msgid "Обновление готово"
+msgstr "Actualización lista"
+
+#. js-lingui-explicit-id
+msgid "Перезапустим, когда закончится отправка"
+msgstr "Reiniciaremos cuando termine el envío"
 
 #. js-lingui-explicit-id
 msgid "nav.responses"
