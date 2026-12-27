@@ -21,6 +21,9 @@ import { pathToFileURL } from 'node:url';
 
 export const HOOK_NAMES = ['pre-commit', 'pre-push'];
 const MARK = 'openqareer-hook-dispatcher';
+// Установщик из веток до 27.12 переписывает файлы с меткой MARK своим переходником без запрета
+// push в main. Эту метку он не знает, считает хук чужим и не трогает.
+const PRE_PUSH_MARK = 'openqareer-pre-push-guard';
 
 // До 27.12 на месте переходника pre-push лежал этот запрет, и установка его не трогала:
 // проверка перед push не запускалась ни в одной копии.
@@ -39,14 +42,15 @@ const SKIP_HEAVY = `grep -q '^exec node scripts/check-changed.mjs --no-e2e' "$ho
 `;
 
 const dispatcher = (name) => `#!/bin/sh
-# ${MARK}: не править, переписывает scripts/install-git-hooks.mjs.
+# ${name === 'pre-push' ? PRE_PUSH_MARK : MARK}: не править, переписывает scripts/install-git-hooks.mjs.
 ${name === 'pre-push' ? PRE_PUSH : ''}top=$(git rev-parse --show-toplevel) || exit 0
 hook="$top/.githooks/${name}"
 [ -x "$hook" ] || exit 0
 ${name === 'pre-push' ? SKIP_HEAVY : ''}exec "$hook" "$@"
 `;
 
-const isReplaceable = (text) => text.includes(MARK) || text.includes(OLD_MAIN_GUARD);
+const isReplaceable = (text) =>
+  [MARK, PRE_PUSH_MARK, OLD_MAIN_GUARD].some((mark) => text.includes(mark));
 
 /** Значение core.hooksPath, которое ставили мы или приложение поверх нашего. */
 const isOurs = (value) => value === '.githooks' || value.endsWith('/.githooks');

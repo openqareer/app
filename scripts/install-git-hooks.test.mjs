@@ -134,6 +134,15 @@ describe('install-git-hooks: every working copy runs its own hooks', () => {
     expect(push('refs/heads/main', { OPENQAREER_ALLOW_MAIN_PUSH: '1' })).toBe(0);
   });
 
+  it('is left alone by the installer of older branches, which knows only its own mark', () => {
+    installHooks(repo);
+    const hook = (name) => readFileSync(path.join(repo, '.git', 'hooks', name), 'utf8');
+
+    expect(hook('pre-commit')).toContain('openqareer-hook-dispatcher');
+    expect(hook('pre-push')).not.toContain('openqareer-hook-dispatcher');
+    expect(hook('pre-push')).toContain('refs/heads/main');
+  });
+
   it('skips the heavy pre-push of branches cut before 22.12', () => {
     installHooks(repo);
     writeFileSync(
