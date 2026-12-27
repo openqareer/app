@@ -126,9 +126,10 @@ function createStep(
   compact: PoolCompact,
   mode: Exclude<PoolCompactMode, 'off'>,
   log: PoolCompactLog,
-  waiting: () => string | undefined,
-  notePause: (reason: string | undefined) => void,
+  options: PoolCompactOptions,
 ): () => number | undefined {
+  const waiting = options.waiting ?? guards(database, options);
+  const notePause = createPauseLog(mode, log, options.memory);
   let rows = mode === 'on' ? FIRST_ROWS : COUNT_ROWS;
   let steps = 0;
   let maxLockMs = 0;
@@ -191,14 +192,28 @@ function clearStop(database: DatabaseSync, log: PoolCompactLog): void {
   }
 }
 
+/** Проход не отпущен прошлым запуском — служба упала: дальше только после запуска с `off` (B995). */
+function openCompact(database: DatabaseSync, mode: Exclude<PoolCompactMode, 'off'>): PoolCompact {
+  const compact = createPoolCompact(database, mode);
+  if (compact.state().running) compact.stop({ reason: 'crash' });
+  return compact;
+}
+
+/** Не отпустился — отметка остаётся: следующий запуск примет это за падение и дождётся человека. */
+function releaseCompact(compact: PoolCompact | undefined, log: PoolCompactLog): void {
+  try {
+    compact?.release();
+  } catch (error: unknown) {
+    log.error({ errcode: errcodeOf(error) }, 'pool-compact-release-failed');
+  }
+}
+
 function startCompact(
   database: DatabaseSync,
   mode: Exclude<PoolCompactMode, 'off'>,
   log: PoolCompactLog,
   options: PoolCompactOptions,
 ): () => void {
-  const waiting = options.waiting ?? guards(database, options);
-  const notePause = createPauseLog(mode, log, options.memory);
   let compact: PoolCompact | undefined;
   let step: (() => number | undefined) | undefined;
   let timer: NodeJS.Timeout;
@@ -213,13 +228,13 @@ function startCompact(
   };
   /** Курсор открывается здесь, а не при запуске: занятая база не должна уронить обслуживание. */
   function next(): number | undefined {
-    compact ??= createPoolCompact(database, mode);
+    compact ??= openCompact(database, mode);
     const { after, stopped } = compact.state();
     if (stopped) {
       log.error({ mode, ...stopped, after, saved: true }, 'pool-compact-stopped');
       return undefined;
     }
-    step ??= createStep(database, compact, mode, log, waiting, notePause);
+    step ??= createStep(database, compact, mode, log, options);
     return step();
   }
   function run(): void {
@@ -230,8 +245,7 @@ function startCompact(
       const errcode = errcodeOf(error);
       if (isBusy(errcode)) {
         log.info({ mode, errcode }, 'pool-compact-busy');
-        plan(AFTER_FAILURE_MS, run);
-        return;
+        return plan(AFTER_FAILURE_MS, run);
       }
       // Порция откатана; дальше — только после разбора и запуска с `off`.
       const reason = stopOf(error);
@@ -240,7 +254,10 @@ function startCompact(
     }
   }
   plan(FIRST_STEP_MS, run);
-  return () => clearTimeout(timer);
+  return () => {
+    clearTimeout(timer);
+    releaseCompact(compact, log);
+  };
 }
 
 export function schedulePoolCompact(
