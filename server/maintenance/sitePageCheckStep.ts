@@ -1,4 +1,5 @@
 import type { SitePageCheckReport } from '../vacancies/sitePageCheck';
+import { startSuccessFactorsChecks, type SuccessFactorsEngine } from './successFactorsStep';
 import { skipOnWal } from './walPressure';
 
 const SITE_PAGE_CHECK_MS = 15 * 60_000;
@@ -6,13 +7,25 @@ const SITE_PAGE_CHECK_MS = 15 * 60_000;
 const SITE_PAGE_FIRST_MS = 5 * 60_000;
 
 /** Движок без обхода страниц (тестовые заглушки) таймер не заводит. */
-export interface SitePageCheckEngine {
+export interface SitePageCheckEngine extends SuccessFactorsEngine {
   runSitePageChecks?(stopped: () => boolean): Promise<SitePageCheckReport | undefined>;
 }
 
 interface StepLog {
   info(fields: object, message: string): void;
   error(fields: object, message: string): void;
+}
+
+/** B911: таймеры обоих обходов страниц — сайтов компаний и закрытых SuccessFactors. */
+export function startPageChecks(
+  engine: SitePageCheckEngine,
+  log: StepLog,
+  stopped: () => boolean,
+): NodeJS.Timeout[] {
+  return [
+    ...startSitePageChecks(engine, log, stopped),
+    ...startSuccessFactorsChecks(engine, log, stopped),
+  ];
 }
 
 /** B911: такт обхода страниц сайтов компаний; пока идёт один, второй не начинается. */

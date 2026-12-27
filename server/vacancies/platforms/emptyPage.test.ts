@@ -92,6 +92,7 @@ function scene(
         now: () => clock,
       });
       pool.mergeSourceSlice(SOURCE, [...portion.vacancies], portion.dropObservedBefore);
+      portion.commit();
       return pool.countSourceSlice(SOURCE).total;
     },
   };
@@ -160,6 +161,7 @@ describe('пустая страница или счётчик 0 — обход �
         now: () => clock,
       });
       pool.mergeSourceSlice(SOURCE, [...portion.vacancies], portion.dropObservedBefore);
+      portion.commit();
       expect(pool.countSourceSlice(SOURCE).total).toBeLessThanOrEqual(6);
       if (walk === 1) expect(held()).toContain('3');
       gone = true;
@@ -237,9 +239,8 @@ describe('пустая страница или счётчик 0 — обход �
           : undefined;
       const store = memoryCursorStore();
       const plan = platform(20, shrinking, halves);
-      // Место обхода пишется в начале следующего опроса: второй опрос сохраняет первый обход.
       for (let poll = 0; poll < 2; poll += 1) {
-        await readPortion({
+        const portion = await readPortion({
           plan,
           store,
           client: { pause: async () => {} } as unknown as FeedClient,
@@ -248,6 +249,7 @@ describe('пустая страница или счётчик 0 — обход �
           limits: DEFAULT_LIMITS,
           now: () => Date.parse('2026-12-24T00:00:00.000Z'),
         });
+        portion.commit();
       }
       expect(store.load(SOURCE)).toMatchObject({ dirty: false, baseline: 20 });
     });
@@ -282,6 +284,7 @@ describe('пустая страница или счётчик 0 — обход �
         now: () => clock,
       });
       pool.mergeSourceSlice(SOURCE, [...portion.vacancies], portion.dropObservedBefore);
+      portion.commit();
       counts.push(pool.countSourceSlice(SOURCE).total);
       gone = true;
     }

@@ -18,11 +18,9 @@ import type {
   TitleParseStep,
 } from './maintenanceSteps';
 import { scheduleNextWave } from './syncWaveChain';
-import type { SyncTickStats } from '../vacancies/multiSourceVacancyEngine';
 import { logTextFillTick, TextFillSummary, type WorkdayDescriptionReport } from './textFillSummary';
 import { startSelectionLiveness, type SelectionLivenessEngine } from './selectionLivenessStep';
-import { startSitePageChecks, type SitePageCheckEngine } from './sitePageCheckStep';
-import { startSuccessFactorsChecks, type SuccessFactorsEngine } from './successFactorsStep';
+import { startPageChecks, type SitePageCheckEngine } from './sitePageCheckStep';
 import type { HhCatalogTextReport } from '../vacancies/hhCatalogText';
 import {
   SYNC_BATCH_LIMIT,
@@ -35,13 +33,14 @@ import { nextStorePassDelayMs, runStorePass, STORE_PASS_DELAY_MS } from './store
 import { guardStep } from './guardStep';
 import type { StorePassMark } from './storePassMark';
 import type { StorePassOptions } from '../vacancies/storePassSteps';
+import { followSideReads, type SyncWaveEngine } from '../vacancies/sideLane';
 
 export { STORE_PASS_MIN_GAP_MS } from './storePass';
 export type * from './maintenanceSteps';
 
 /** Ровно то, что обслуживатель просит у движка — остальное ему не нужно. */
 export interface MaintenanceEngine
-  extends MeasuredEngine, SelectionLivenessEngine, SitePageCheckEngine, SuccessFactorsEngine {
+  extends MeasuredEngine, SelectionLivenessEngine, SitePageCheckEngine, SyncWaveEngine {
   getSources(): VacancySourceConfig[];
   restoreAsync(
     nowMs?: number,
@@ -54,8 +53,6 @@ export interface MaintenanceEngine
     options?: StorePassOptions,
   ): Promise<{ backfillWindows: number }>;
   syncSource(sourceId: string): Promise<SourceSyncOutcome>;
-  syncDue(nowMs?: number): Promise<SourceSyncOutcome[]>;
-  getLastTickStats?(): SyncTickStats | undefined;
   getRequestedSourceSyncs(): RequestedSourceSync[];
   markSourceSyncStarted(request: RequestedSourceSync, startedAt?: string): boolean;
   clearSourceSyncRequest(request: RequestedSourceSync): boolean;
@@ -385,6 +382,9 @@ export class MaintenanceWorker {
       this.refreshCatalogTotals();
       return report;
     });
+    // B886: `syncDue` начал боковые чтения до первого ожидания — такт их не ждёт.
+    const side = followSideReads(this.engine.sideReads?.(), this.log, (o) => this.reportWave(o));
+    void this.track(side, 'side-lane-failed', undefined);
     return this.track(
       wave.finally(() => {
         this.syncWaveRunning = false;
@@ -794,8 +794,7 @@ export class MaintenanceWorker {
     heavy(this.intervals.unclusteredCatchUpMs, () => this.catchUp.run(), 'runUnclusteredCatchUp');
     heavy(this.intervals.hhCatalogTextMs, () => this.runHhCatalogTextStep());
     this.timers.push(...startSelectionLiveness(this.engine, this.log, () => this.stopped));
-    this.timers.push(...startSitePageChecks(this.engine, this.log, () => this.stopped));
-    this.timers.push(...startSuccessFactorsChecks(this.engine, this.log, () => this.stopped));
+    this.timers.push(...startPageChecks(this.engine, this.log, () => this.stopped));
     every(this.intervals.reportMs, () => this.reportMemory());
     if (this.purgeRecruiters) {
       every(this.intervals.recruiterPurgeMs, () =>
