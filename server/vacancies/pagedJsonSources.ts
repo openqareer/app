@@ -168,6 +168,24 @@ const himalayas: PagingPlan = {
   },
 };
 
+/**
+ * Arbeitnow: продолжение — `links.next`. Лента держит только последние дни (27.12: 21 страница,
+ * 3 511 записей за неделю), поэтому даже дочитанная до конца ничего не говорит про остальные
+ * вакансии и только дополняет срез (B985). Предел API — 50 запросов.
+ */
+const arbeitnow: PagingPlan = {
+  pagesPerSync: 30,
+  delayMs: 1_500,
+  fanWindow: true,
+  first: (targetUrl) => ({ url: targetUrl }),
+  next: (previous, payload) => {
+    const next = text(record(record(payload).links).next);
+    const jobs = asArray(record(payload).data) ?? [];
+    if (!next || jobs.length === 0) return null;
+    return new URL(next).origin === new URL(previous.url).origin ? { url: next } : null;
+  },
+};
+
 /** Amazon.jobs: `offset`/`result_limit`, `hits` — общее число (площадка режет на 10 000). */
 const amazon: PagingPlan = {
   pagesPerSync: 20,
@@ -835,6 +853,7 @@ const trudvsem: PagingPlan = {
 
 const PLANS: Readonly<Record<string, PagingPlan>> = {
   'src-trudvsem': trudvsem,
+  'src-arbeitnow': arbeitnow,
   'src-themuse': themuse,
   'src-himalayas-api': himalayas,
   'src-amazon-jobs': amazon,
