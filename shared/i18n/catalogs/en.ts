@@ -1246,6 +1246,7 @@
 "Вставьте ссылку на вакансию или её текст.":["Paste a link to the job or its text."],\
 "Не удалось посчитать страницы.":["Couldn’t count the pages."],\
 "Резюме не прошло проверку полей.":["Some resume fields are invalid."],\
+"Не помещается на две страницы. Сначала уберите другой пункт.":["This doesn\'t fit on two pages. Remove another item first."],\
 "Перевод не собрался. Повторите.":["The translation didn’t work. Try again."],\
 "Резюме изменилось. Откройте его снова.":["Your resume has changed. Open it again."],\
 "Этого числа нет в профиле.":["This number isn’t in your profile."],\
@@ -2642,10 +2643,18 @@
 "Шаблон резюме":["Resume template"],\
 "Шаблон: {name}":["Template: ",["name"]],\
 "Язык резюме":["Resume language"],\
+"Вернуть":["Restore"],\
+"Вернуть как было":["Undo all changes"],\
+"Курсы":["Courses"],\
+"Навыки":["Skills"],\
+"Не вошло · {count}":["Left out · ",["count"]],\
+"Правка не сохранилась. Повторите.":["The edit wasn’t saved. Try again."],\
+"Проекты":["Projects"],\
+"Сертификаты":["Certificates"],\
+"Состав резюме":["Resume contents"],\
+"Убрано, чтобы хватило места":["Removed to make room"],\
 "Даты в «{name}»":["Dates at ",["name"]],\
 "Уточнить даты":["Fix dates"],\
-"Вернуть":["Restore"],\
-"Правка не сохранилась. Повторите.":["The edit wasn’t saved. Try again."],\
 "Правки под вакансию":["Edits for this job"],\
 "Текст правки":["Edit text"],\
 "Что изменено · {count}":["What changed · ",["count"]],\
@@ -2744,7 +2753,6 @@
 "{count, plural, one {# правка} few {# правки} many {# правок} other {# правки}} под эту вакансию":[["count","plural",{"one":["#"," edit"],"other":["#"," edits"]}]," for this job"],\
 "Без правок":["No edits"],\
 "Изменено на hh.ru":["Updated on hh.ru"],\
-"Навыки":["Skills"],\
 "О себе":["About"],\
 "Опыт по местам":["Work experience"],\
 "Предложение: ":["Suggestion: "],\
@@ -2946,9 +2954,7 @@
 "Роли, где ваш опыт подходит лучше всего. Отметьте подходящие и смотрите вакансии по ним.":["These roles fit your experience best. Select the ones you like and see jobs for them."],\
 "Чего может не хватать":["What may be missing"],\
 "Ближе всего к вашему опыту":["Closest to your experience"],\
-"Больше вакансий":["More jobs"],\
 "Вилка и число вакансий — по вакансиям за 30 дней; вилка — по вакансиям с указанной зарплатой.":["The range and the number of jobs cover the last 30 days. The range uses jobs with a listed salary."],\
-"Выше зарплата":["Higher pay"],\
 "Искать в этой роли":["Search for this role"],\
 "Как посчитано":["How it’s calculated"],\
 "Роль по опыту":["Role from your experience"],\
@@ -3194,6 +3200,8 @@
 "Не удалось собрать факты из ответов":["Couldn’t collect facts from your answers"],\
 "Перейти к кейсам":["Go to the cases"],\
 "Факты из ответов":["Facts from your answers"],\
+"Больше вакансий":["More jobs"],\
+"Выше зарплата":["Higher pay"],\
 "{salary} на руки":[["salary"]," after tax"],\
 "Введите сумму цифрами":["Enter the amount in digits"],\
 "Введите сумму цифрами, например 250 000":["Enter the amount in digits, such as 250,000"],\
@@ -3514,7 +3522,6 @@
 "В карточке больше нет места, в неё не вошло: {left}. Внесите эти правки и напишите мне об остальном ещё раз.":["This card is full, so this didn’t fit: ",["left"],". Add these edits to your profile and tell me about the rest again."],\
 "В описании проекта «{group}» больше нет места, туда не вошло: {left}. Сократите описание и напишите мне об этом ещё раз.":["The description of “",["group"],"” is full, so this didn’t fit: ",["left"],". Shorten it and tell me about it again."],\
 "Пожелания":["Preferences"],\
-"Проекты":["Projects"],\
 "ИИ-консультант печатает":["The AI coach is typing"],\
 "Открыть «Карьеру»":["Open Career"],\
 "Открыть вакансии":["Open jobs"],\

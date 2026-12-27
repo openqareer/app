@@ -4996,6 +4996,10 @@ msgid "Резюме не прошло проверку полей."
 msgstr "Some resume fields are invalid."
 
 #. js-lingui-explicit-id
+msgid "Не помещается на две страницы. Сначала уберите другой пункт."
+msgstr "This doesn't fit on two pages. Remove another item first."
+
+#. js-lingui-explicit-id
 msgid "Перевод не собрался. Повторите."
 msgstr "The translation didn’t work. Try again."
 
@@ -10580,20 +10584,52 @@ msgid "Язык резюме"
 msgstr "Resume language"
 
 #. js-lingui-explicit-id
+msgid "Вернуть"
+msgstr "Restore"
+
+#. js-lingui-explicit-id
+msgid "Вернуть как было"
+msgstr "Undo all changes"
+
+#. js-lingui-explicit-id
+msgid "Курсы"
+msgstr "Courses"
+
+#. js-lingui-explicit-id
+msgid "Навыки"
+msgstr "Skills"
+
+#. js-lingui-explicit-id
+msgid "Не вошло · {count}"
+msgstr "Left out · {count}"
+
+#. js-lingui-explicit-id
+msgid "Правка не сохранилась. Повторите."
+msgstr "The edit wasn’t saved. Try again."
+
+#. js-lingui-explicit-id
+msgid "Проекты"
+msgstr "Projects"
+
+#. js-lingui-explicit-id
+msgid "Сертификаты"
+msgstr "Certificates"
+
+#. js-lingui-explicit-id
+msgid "Состав резюме"
+msgstr "Resume contents"
+
+#. js-lingui-explicit-id
+msgid "Убрано, чтобы хватило места"
+msgstr "Removed to make room"
+
+#. js-lingui-explicit-id
 msgid "Даты в «{name}»"
 msgstr "Dates at {name}"
 
 #. js-lingui-explicit-id
 msgid "Уточнить даты"
 msgstr "Fix dates"
-
-#. js-lingui-explicit-id
-msgid "Вернуть"
-msgstr "Restore"
-
-#. js-lingui-explicit-id
-msgid "Правка не сохранилась. Повторите."
-msgstr "The edit wasn’t saved. Try again."
 
 #. js-lingui-explicit-id
 msgid "Правки под вакансию"
@@ -10986,10 +11022,6 @@ msgstr "No edits"
 #. js-lingui-explicit-id
 msgid "Изменено на hh.ru"
 msgstr "Updated on hh.ru"
-
-#. js-lingui-explicit-id
-msgid "Навыки"
-msgstr "Skills"
 
 #. js-lingui-explicit-id
 msgid "О себе"
@@ -11796,16 +11828,8 @@ msgid "Ближе всего к вашему опыту"
 msgstr "Closest to your experience"
 
 #. js-lingui-explicit-id
-msgid "Больше вакансий"
-msgstr "More jobs"
-
-#. js-lingui-explicit-id
 msgid "Вилка и число вакансий — по вакансиям за 30 дней; вилка — по вакансиям с указанной зарплатой."
 msgstr "The range and the number of jobs cover the last 30 days. The range uses jobs with a listed salary."
-
-#. js-lingui-explicit-id
-msgid "Выше зарплата"
-msgstr "Higher pay"
 
 #. js-lingui-explicit-id
 msgid "Искать в этой роли"
@@ -12786,6 +12810,14 @@ msgstr "Go to the cases"
 #. js-lingui-explicit-id
 msgid "Факты из ответов"
 msgstr "Facts from your answers"
+
+#. js-lingui-explicit-id
+msgid "Больше вакансий"
+msgstr "More jobs"
+
+#. js-lingui-explicit-id
+msgid "Выше зарплата"
+msgstr "Higher pay"
 
 #. js-lingui-explicit-id
 msgid "{salary} на руки"
@@ -14066,10 +14098,6 @@ msgstr "The description of “{group}” is full, so this didn’t fit: {left}. 
 #. js-lingui-explicit-id
 msgid "Пожелания"
 msgstr "Preferences"
-
-#. js-lingui-explicit-id
-msgid "Проекты"
-msgstr "Projects"
 
 #. js-lingui-explicit-id
 msgid "ИИ-консультант печатает"

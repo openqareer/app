@@ -188,6 +188,8 @@ export interface StoredLetterApproval extends ApprovedVacancyLetterResult, Lette
   readonly tone?: LetterTone | null;
   /** В приложенном резюме есть строка, которую кандидат убрал из профиля или исправил. */
   readonly resumeOutdated?: true;
+  /** После одобрения кандидат изменил состав резюме. */
+  readonly resumeRecomposed?: true;
 }
 
 export interface StoredLetter {

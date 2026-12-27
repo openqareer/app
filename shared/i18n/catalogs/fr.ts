@@ -1246,6 +1246,7 @@
 "Вставьте ссылку на вакансию или её текст.":["Collez un lien vers l’offre ou son texte."],\
 "Не удалось посчитать страницы.":["Impossible de compter les pages."],\
 "Резюме не прошло проверку полей.":["Certains champs du CV ne sont pas valides."],\
+"Не помещается на две страницы. Сначала уберите другой пункт.":["Cela ne tient pas sur deux pages. Retirez d’abord un autre élément."],\
 "Перевод не собрался. Повторите.":["La traduction n’a pas fonctionné. Réessayez."],\
 "Резюме изменилось. Откройте его снова.":["Votre CV a changé. Ouvrez-le de nouveau."],\
 "Этого числа нет в профиле.":["Ce numéro ne figure pas dans votre profil."],\
@@ -2642,10 +2643,18 @@
 "Шаблон резюме":["Modèle de CV"],\
 "Шаблон: {name}":["Modèle : ",["name"]],\
 "Язык резюме":["Langue du CV"],\
+"Вернуть":["Rétablir"],\
+"Вернуть как было":["Annuler les modifications"],\
+"Курсы":["Formations"],\
+"Навыки":["Compétences"],\
+"Не вошло · {count}":["Non inclus · ",["count"]],\
+"Правка не сохранилась. Повторите.":["La modification n’a pas été enregistrée. Réessayez."],\
+"Проекты":["Projets"],\
+"Сертификаты":["Certificats"],\
+"Состав резюме":["Contenu du CV"],\
+"Убрано, чтобы хватило места":["Retiré pour faire de la place"],\
 "Даты в «{name}»":["Dates chez ",["name"]],\
 "Уточнить даты":["Corriger les dates"],\
-"Вернуть":["Rétablir"],\
-"Правка не сохранилась. Повторите.":["La modification n’a pas été enregistrée. Réessayez."],\
 "Правки под вакансию":["Modifications pour cette offre"],\
 "Текст правки":["Texte modifié"],\
 "Что изменено · {count}":["Ce qui a changé · ",["count"]],\
@@ -2744,7 +2753,6 @@
 "{count, plural, one {# правка} few {# правки} many {# правок} other {# правки}} под эту вакансию":[["count","plural",{"one":["#"," modification"],"other":["#"," modifications"]}]," pour cette offre"],\
 "Без правок":["Aucune modification"],\
 "Изменено на hh.ru":["Mis à jour sur hh.ru"],\
-"Навыки":["Compétences"],\
 "О себе":["À propos"],\
 "Опыт по местам":["Expérience professionnelle"],\
 "Предложение: ":["Suggestion : "],\
@@ -2946,9 +2954,7 @@
 "Роли, где ваш опыт подходит лучше всего. Отметьте подходящие и смотрите вакансии по ним.":["Ces postes correspondent le mieux à votre expérience. Sélectionnez ceux qui vous plaisent et consultez les offres correspondantes."],\
 "Чего может не хватать":["Ce qui manque peut-être"],\
 "Ближе всего к вашему опыту":["Au plus proche de votre expérience"],\
-"Больше вакансий":["Plus d’offres"],\
 "Вилка и число вакансий — по вакансиям за 30 дней; вилка — по вакансиям с указанной зарплатой.":["La fourchette et le nombre d’offres couvrent les 30 derniers jours. La fourchette s’appuie sur les offres avec salaire indiqué."],\
-"Выше зарплата":["Meilleur salaire"],\
 "Искать в этой роли":["Rechercher ce poste"],\
 "Как посчитано":["Comment c’est calculé"],\
 "Роль по опыту":["Poste issu de votre expérience"],\
@@ -3194,6 +3200,8 @@
 "Не удалось собрать факты из ответов":["Impossible de recueillir les faits de vos réponses"],\
 "Перейти к кейсам":["Aller aux cas"],\
 "Факты из ответов":["Faits tirés de vos réponses"],\
+"Больше вакансий":["Plus d’offres"],\
+"Выше зарплата":["Meilleur salaire"],\
 "{salary} на руки":[["salary"]," après impôts"],\
 "Введите сумму цифрами":["Saisissez le montant en chiffres"],\
 "Введите сумму цифрами, например 250 000":["Saisissez le montant en chiffres, par exemple 250 000"],\
@@ -3514,7 +3522,6 @@
 "В карточке больше нет места, в неё не вошло: {left}. Внесите эти правки и напишите мне об остальном ещё раз.":["La carte est pleine, ceci n’a pas pu y entrer : ",["left"],". Ajoutez ces modifications au profil et reparlez-moi du reste."],\
 "В описании проекта «{group}» больше нет места, туда не вошло: {left}. Сократите описание и напишите мне об этом ещё раз.":["La description de « ",["group"]," » est pleine, ceci n’a pas pu y entrer : ",["left"],". Raccourcissez-la et reparlez-m’en."],\
 "Пожелания":["Préférences"],\
-"Проекты":["Projets"],\
 "ИИ-консультант печатает":["Le coach IA est en train d’écrire"],\
 "Открыть «Карьеру»":["Ouvrir Carrière"],\
 "Открыть вакансии":["Ouvrir les offres"],\

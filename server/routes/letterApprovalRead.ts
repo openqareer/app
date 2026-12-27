@@ -19,6 +19,7 @@ import { authenticateCandidate } from './helpers';
 import { attachedGeneral, attachedVersion, resumeForApp } from './letterApprovalResume';
 import { letterVacancyTexts, type LetterDraftDeps } from './letterDraftRoutes';
 import type { ResumeEditDeps } from './resumeEditRoutes';
+import { isComposedAfter } from './resumeComposed';
 import { isResumeOutdated, resumeOutdatedCheck, type ResumeTexts } from './resumeOutdated';
 
 /** Имя файла снимка одобренного письма: `approved-letter-<approvalId>.json`. */
@@ -273,10 +274,14 @@ export function letterMarks(
 }
 
 /** B955: экран узнаёт, что резюме разошлось с профилем, даже когда новое собрать не удалось. */
-function withResumeState(deps: ResumeEditDeps, candidateId: string, approval: StoredLetterApproval | null) {
+function withResumeState(deps: ResumeEditDeps, candidateId: string, vacancyId: string, approval: StoredLetterApproval | null) {
   const application = approval && deps.candidateStore.getApplication(candidateId, approval.applicationId);
   if (!approval || !application || wasSent(application)) return approval;
-  return isResumeOutdated(deps, candidateId, approval.resume) ? { ...approval, resumeOutdated: true } : approval;
+  return {
+    ...approval,
+    ...(isResumeOutdated(deps, candidateId, approval.resume) ? { resumeOutdated: true } : {}),
+    ...(isComposedAfter(deps, candidateId, vacancyId, approval.resume) ? { resumeRecomposed: true } : {}),
+  };
 }
 
 function readApprovalHandler(pick: typeof latestLetterApproval) {
@@ -298,7 +303,7 @@ function readApprovalHandler(pick: typeof latestLetterApproval) {
     const source = letterFactSource(candidateStore.getSnapshot(candidate.id));
     return {
       data: {
-        approval: withResumeState(deps, candidate.id, pick(deps, candidate.id, vacancyId, source)),
+        approval: withResumeState(deps, candidate.id, vacancyId, pick(deps, candidate.id, vacancyId, source)),
         draft: storedDraft(deps, candidate.id, vacancyId, source),
       },
       meta: { requestId: request.id },

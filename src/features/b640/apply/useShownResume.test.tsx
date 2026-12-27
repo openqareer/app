@@ -217,6 +217,23 @@ describe('показанная версия резюме (B785)', () => {
     expect(result.current.gate).toBe('failed');
   });
 
+  it('состав одобренного изменили, а новое не собралось и сети нет: прежнее не уходит', async () => {
+    unbuilt();
+    vi.spyOn(letterApi, 'readStoredLetter').mockRejectedValue(new Error('offline'));
+    const { result } = await mount(approved('v1'));
+    await act(async () => result.current.recompose());
+    expect(result.current.gate).toBe('failed');
+    expect(result.current.outdated).toBe(false);
+  });
+
+  it('состав изменили раньше, новое не собралось: сервер помнит, что прежнее ждёт одобрения', async () => {
+    unbuilt();
+    vi.spyOn(letterApi, 'readStoredLetter').mockResolvedValue({
+      approval: { ...approved('v1')!, resumeRecomposed: true } as never,
+    });
+    expect((await mount(approved('v1'))).result.current.gate).toBe('failed');
+  });
+
   it('нажатие без подтверждения: версия не пересобирается', async () => {
     vi.spyOn(bridge, 'isTauriEnvironment').mockReturnValue(true);
     vi.spyOn(atsDesktop, 'readAtsAttempt').mockResolvedValue({ result: 'unconfirmed' } as never);

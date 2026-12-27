@@ -1246,6 +1246,7 @@
 "Вставьте ссылку на вакансию или её текст.":["Pega el enlace de la oferta o su texto."],\
 "Не удалось посчитать страницы.":["No se pudieron contar las páginas."],\
 "Резюме не прошло проверку полей.":["Algunos campos del currículum no son válidos."],\
+"Не помещается на две страницы. Сначала уберите другой пункт.":["No cabe en dos páginas. Quite antes otro punto."],\
 "Перевод не собрался. Повторите.":["La traducción no funcionó. Inténtalo de nuevo."],\
 "Резюме изменилось. Откройте его снова.":["Tu currículum ha cambiado. Ábrelo de nuevo."],\
 "Этого числа нет в профиле.":["Este número no está en tu perfil."],\
@@ -2642,10 +2643,18 @@
 "Шаблон резюме":["Plantilla de currículum"],\
 "Шаблон: {name}":["Plantilla: ",["name"]],\
 "Язык резюме":["Idioma del currículum"],\
+"Вернуть":["Restaurar"],\
+"Вернуть как было":["Deshacer los cambios"],\
+"Курсы":["Cursos"],\
+"Навыки":["Competencias"],\
+"Не вошло · {count}":["No incluido · ",["count"]],\
+"Правка не сохранилась. Повторите.":["No se guardó la edición. Inténtalo de nuevo."],\
+"Проекты":["Proyectos"],\
+"Сертификаты":["Certificados"],\
+"Состав резюме":["Contenido del currículum"],\
+"Убрано, чтобы хватило места":["Quitado para hacer espacio"],\
 "Даты в «{name}»":["Fechas en «",["name"],"»"],\
 "Уточнить даты":["Corregir fechas"],\
-"Вернуть":["Restaurar"],\
-"Правка не сохранилась. Повторите.":["No se guardó la edición. Inténtalo de nuevo."],\
 "Правки под вакансию":["Cambios para esta oferta"],\
 "Текст правки":["Texto de la edición"],\
 "Что изменено · {count}":["Qué cambió · ",["count"]],\
@@ -2744,7 +2753,6 @@
 "{count, plural, one {# правка} few {# правки} many {# правок} other {# правки}} под эту вакансию":[["count","plural",{"one":["#"," cambio"],"other":["#"," cambios"]}]," para esta oferta"],\
 "Без правок":["Sin cambios"],\
 "Изменено на hh.ru":["Actualizado en hh.ru"],\
-"Навыки":["Competencias"],\
 "О себе":["Sobre ti"],\
 "Опыт по местам":["Experiencia laboral"],\
 "Предложение: ":["Propuesta: "],\
@@ -2946,9 +2954,7 @@
 "Роли, где ваш опыт подходит лучше всего. Отметьте подходящие и смотрите вакансии по ним.":["Estos puestos encajan mejor con tu experiencia. Selecciona los que te gusten y mira las ofertas."],\
 "Чего может не хватать":["Qué puede faltar"],\
 "Ближе всего к вашему опыту":["Lo más cercano a tu experiencia"],\
-"Больше вакансий":["Más ofertas"],\
 "Вилка и число вакансий — по вакансиям за 30 дней; вилка — по вакансиям с указанной зарплатой.":["El rango y el número de ofertas cubren los últimos 30 días. El rango usa ofertas con salario indicado."],\
-"Выше зарплата":["Mayor salario"],\
 "Искать в этой роли":["Buscar este puesto"],\
 "Как посчитано":["Cómo se calcula"],\
 "Роль по опыту":["Puesto según tu experiencia"],\
@@ -3194,6 +3200,8 @@
 "Не удалось собрать факты из ответов":["No se pudieron reunir datos de tus respuestas"],\
 "Перейти к кейсам":["Ir a los casos"],\
 "Факты из ответов":["Datos de tus respuestas"],\
+"Больше вакансий":["Más ofertas"],\
+"Выше зарплата":["Mayor salario"],\
 "{salary} на руки":[["salary"]," netos"],\
 "Введите сумму цифрами":["Escribe el importe con cifras"],\
 "Введите сумму цифрами, например 250 000":["Escribe el importe con cifras, por ejemplo 250 000"],\
@@ -3514,7 +3522,6 @@
 "В карточке больше нет места, в неё не вошло: {left}. Внесите эти правки и напишите мне об остальном ещё раз.":["La tarjeta está completa y esto no cupo: ",["left"],". Añade estos cambios al perfil y vuelve a contarme el resto."],\
 "В описании проекта «{group}» больше нет места, туда не вошло: {left}. Сократите описание и напишите мне об этом ещё раз.":["La descripción de «",["group"],"» está completa y esto no cupo: ",["left"],". Acórtala y vuelve a contármelo."],\
 "Пожелания":["Preferencias"],\
-"Проекты":["Proyectos"],\
 "ИИ-консультант печатает":["El coach de IA está escribiendo"],\
 "Открыть «Карьеру»":["Abrir Carrera"],\
 "Открыть вакансии":["Abrir Empleos"],\

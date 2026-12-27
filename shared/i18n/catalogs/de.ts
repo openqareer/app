@@ -1246,6 +1246,7 @@
 "Вставьте ссылку на вакансию или её текст.":["Fügen Sie einen Link zur Stelle oder ihren Text ein."],\
 "Не удалось посчитать страницы.":["Die Seiten konnten nicht gezählt werden."],\
 "Резюме не прошло проверку полей.":["Einige Felder im Lebenslauf sind ungültig."],\
+"Не помещается на две страницы. Сначала уберите другой пункт.":["Das passt nicht auf zwei Seiten. Entfernen Sie zuerst einen anderen Punkt."],\
 "Перевод не собрался. Повторите.":["Die Übersetzung hat nicht geklappt. Versuchen Sie es erneut."],\
 "Резюме изменилось. Откройте его снова.":["Ihr Lebenslauf hat sich geändert. Öffnen Sie ihn erneut."],\
 "Этого числа нет в профиле.":["Diese Zahl steht nicht in Ihrem Profil."],\
@@ -2642,10 +2643,18 @@
 "Шаблон резюме":["Lebenslaufvorlage"],\
 "Шаблон: {name}":["Vorlage: ",["name"]],\
 "Язык резюме":["Sprache des Lebenslaufs"],\
+"Вернуть":["Wiederherstellen"],\
+"Вернуть как было":["Alles zurücksetzen"],\
+"Курсы":["Kurse"],\
+"Навыки":["Fähigkeiten"],\
+"Не вошло · {count}":["Nicht enthalten · ",["count"]],\
+"Правка не сохранилась. Повторите.":["Die Änderung wurde nicht gespeichert. Versuchen Sie es erneut."],\
+"Проекты":["Projekte"],\
+"Сертификаты":["Zertifikate"],\
+"Состав резюме":["Inhalt des Lebenslaufs"],\
+"Убрано, чтобы хватило места":["Entfernt, um Platz zu schaffen"],\
 "Даты в «{name}»":["Daten bei ",["name"]],\
 "Уточнить даты":["Daten korrigieren"],\
-"Вернуть":["Wiederherstellen"],\
-"Правка не сохранилась. Повторите.":["Die Änderung wurde nicht gespeichert. Versuchen Sie es erneut."],\
 "Правки под вакансию":["Änderungen für diese Stelle"],\
 "Текст правки":["Text der Änderung"],\
 "Что изменено · {count}":["Was geändert wurde · ",["count"]],\
@@ -2744,7 +2753,6 @@
 "{count, plural, one {# правка} few {# правки} many {# правок} other {# правки}} под эту вакансию":[["count","plural",{"one":["#"," Änderung"],"other":["#"," Änderungen"]}]," für diese Stelle"],\
 "Без правок":["Keine Änderungen"],\
 "Изменено на hh.ru":["Auf hh.ru geändert"],\
-"Навыки":["Fähigkeiten"],\
 "О себе":["Über mich"],\
 "Опыт по местам":["Berufserfahrung"],\
 "Предложение: ":["Vorschlag: "],\
@@ -2946,9 +2954,7 @@
 "Роли, где ваш опыт подходит лучше всего. Отметьте подходящие и смотрите вакансии по ним.":["Diese Rollen passen am besten zu Ihrer Erfahrung. Wählen Sie die aus, die Ihnen gefallen, und sehen Sie sich Stellen dafür an."],\
 "Чего может не хватать":["Was fehlen könnte"],\
 "Ближе всего к вашему опыту":["Am nächsten an Ihrer Erfahrung"],\
-"Больше вакансий":["Mehr Stellen"],\
 "Вилка и число вакансий — по вакансиям за 30 дней; вилка — по вакансиям с указанной зарплатой.":["Spanne und Zahl der Stellen beziehen sich auf die letzten 30 Tage. Die Spanne nutzt Stellen mit angegebenem Gehalt."],\
-"Выше зарплата":["Höheres Gehalt"],\
 "Искать в этой роли":["Nach dieser Rolle suchen"],\
 "Как посчитано":["So wird gerechnet"],\
 "Роль по опыту":["Rolle aus Ihrer Erfahrung"],\
@@ -3194,6 +3200,8 @@
 "Не удалось собрать факты из ответов":["Fakten aus Ihren Antworten konnten nicht erfasst werden"],\
 "Перейти к кейсам":["Zu den Fällen"],\
 "Факты из ответов":["Fakten aus Ihren Antworten"],\
+"Больше вакансий":["Mehr Stellen"],\
+"Выше зарплата":["Höheres Gehalt"],\
 "{salary} на руки":[["salary"]," netto"],\
 "Введите сумму цифрами":["Geben Sie den Betrag in Ziffern ein"],\
 "Введите сумму цифрами, например 250 000":["Geben Sie den Betrag in Ziffern ein, zum Beispiel 250.000"],\
@@ -3514,7 +3522,6 @@
 "В карточке больше нет места, в неё не вошло: {left}. Внесите эти правки и напишите мне об остальном ещё раз.":["Die Karte ist voll, das passte nicht mehr hinein: ",["left"],". Übernehmen Sie diese Änderungen und schreiben Sie mir den Rest noch einmal."],\
 "В описании проекта «{group}» больше нет места, туда не вошло: {left}. Сократите описание и напишите мне об этом ещё раз.":["Die Beschreibung von „",["group"],"“ ist voll, das passte nicht mehr hinein: ",["left"],". Kürzen Sie sie und schreiben Sie mir noch einmal davon."],\
 "Пожелания":["Wünsche"],\
-"Проекты":["Projekte"],\
 "ИИ-консультант печатает":["Der KI-Coach tippt"],\
 "Открыть «Карьеру»":["Karriere öffnen"],\
 "Открыть вакансии":["Stellen öffnen"],\

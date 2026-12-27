@@ -23,6 +23,7 @@ import {
   withDeps,
 } from './helpers';
 import { attachedGeneral, attachedVersion, SNAPSHOT_PREFIX } from './letterApprovalResume';
+import { isComposedAfter } from './resumeComposed';
 import type { ResumeEditDeps } from './resumeEditRoutes';
 
 const bodySchema = z.object({ format: z.enum(['pdf', 'docx']) }).strict();
@@ -133,11 +134,14 @@ interface Ready {
 }
 
 /** Одобренное резюме этого кандидата, которое сейчас и уйдёт; иначе — почему файла нет. */
-function readyResume(deps: RouteDeps, candidateId: string, documentId: string): Ready | Refusal {
+function readyResume(deps: ResumeEditDeps, candidateId: string, documentId: string): Ready | Refusal {
   const approved = readApproved(deps, candidateId, documentId);
   const document = approved && textOf(deps, candidateId, approved);
   if (!approved || !document) return MISSING();
   if (!approved.sent && isReplaced(deps, candidateId, approved)) return REPLACED();
+  const { kind, resumeVersionId: versionId, vacancyId } = approved;
+  const resume = { kind, versionId, documentId };
+  if (!approved.sent && isComposedAfter(deps, candidateId, vacancyId, resume)) return REPLACED();
   return { approved, document };
 }
 
