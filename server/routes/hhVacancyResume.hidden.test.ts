@@ -25,6 +25,15 @@ describe('B982: скрытое на hh.ru резюме под вакансию',
     expect(chosenId({ ...snapshot, choices: { v1: 'coo' } })).toBe('coo');
   });
 
+  it('исходное скрыто — копия под другую вакансию вместо него не уходит', () => {
+    const copies = {
+      v2: { sourceId: 'coo', knownIds: ['coo'], stage: 'ready' as const, copyId: 'copy-2' },
+    };
+    const selected = { id: 'copy-2', title: 'Операционный директор', text: 'Опыт' };
+    const resumes = [...snapshot.resumes, { id: 'copy-2', title: 'Операционный директор' }];
+    expect(chosenId({ ...snapshot, resumes, selected, copies })).toBeUndefined();
+  });
+
   it('видимость не прочитана — как прежде, общее выбранное', () => {
     const resumes = snapshot.resumes.map(({ id, title }) => ({ id, title }));
     expect(chosenId({ ...snapshot, resumes })).toBe('coo');

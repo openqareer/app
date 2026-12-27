@@ -172,8 +172,9 @@ export function resumesForVacancy(
     ([other, copy]) => other !== vacancyId && copy.copyId === common,
   )?.[1].sourceId;
   // B982: скрытое уходит, только когда кандидат сам выбрал его под эту вакансию.
-  const hidden = hiddenHhResumeIds(snapshot);
-  const fallback = [elsewhere, common].find((item) => item !== undefined && !hidden.has(item));
+  // Копия под другую вакансию не берётся и тогда, когда скрыто её исходное.
+  const usual = elsewhere ?? common;
+  const fallback = usual !== undefined && !hiddenHhResumeIds(snapshot).has(usual) ? usual : undefined;
   const id = listed ?? fitting ?? fallback;
   // Список — как на hh.ru: копии с двумя версиями в нём остаются, выбрать их нельзя.
   return { ...read, selected: id ? contentOf(snapshot, id) : null };
