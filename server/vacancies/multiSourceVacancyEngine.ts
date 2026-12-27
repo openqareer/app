@@ -121,7 +121,7 @@ import type {
 } from './vacancyCatalogProjection';
 import type { CatalogListingSummary } from './vacancyCatalogFacets';
 
-import { PoliteScheduler, type SourceScheduleInfo } from './politeScheduler';
+import { PoliteScheduler, type SourceScheduleInfo, warnLongRetryAfter } from './politeScheduler';
 import {
   HH_TEXT_CONCURRENCY,
   HH_TEXT_PER_TICK,
@@ -2792,6 +2792,7 @@ export class MultiSourceVacancyEngine {
         retryAfterHeader,
         nowMs,
       });
+      warnLongRetryAfter(sourceId, retryAfterHeader, nowMs);
 
       this.persistSourceState(source);
       // A failed reading is not evidence that the source went empty, so the

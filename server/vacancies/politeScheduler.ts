@@ -70,6 +70,22 @@ export interface SourceScheduleInfo {
   readonly nextAvailableAtMs: number | null;
 }
 
+/** Дальше этой отметки даты не существует: такое значение — мусор, а не просьба ждать. */
+const MAX_DATE_MS = 8.64e15;
+const LONG_RETRY_AFTER_MS = 7 * 24 * 60 * 60_000;
+
+/** Просьбу не приходить дольше недели надо видеть: она пишется отдельной строкой. */
+export function warnLongRetryAfter(
+  sourceId: string,
+  header: string | undefined,
+  nowMs: number,
+): void {
+  const until = parseRetryAfterHeader(header, nowMs);
+  if (until === null || until - nowMs <= LONG_RETRY_AFTER_MS) return;
+  const event = { event: 'retry_after_over_week', sourceId, until: new Date(until).toISOString() };
+  console.warn(JSON.stringify(event));
+}
+
 export function parseRetryAfterHeader(
   header: string | undefined | null,
   nowMs: number,
@@ -80,7 +96,8 @@ export function parseRetryAfterHeader(
 
   const seconds = Number.parseInt(trimmed, 10);
   if (!Number.isNaN(seconds) && seconds >= 0) {
-    return nowMs + seconds * 1000;
+    const until = nowMs + seconds * 1000;
+    return until <= MAX_DATE_MS ? until : null;
   }
 
   const parsedDate = Date.parse(trimmed);
