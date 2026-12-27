@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { runHeavyReadJob } from '../maintenance/heavyReads/heavyReadJobs';
-import { VACANCY_CATALOG_ENTRIES_TABLE } from '../data/sqliteSchema';
+import { VACANCY_CATALOG_ENTRIES_TABLE, VACANCY_CLUSTERS_TABLE } from '../data/sqliteSchema';
 import { SqliteVacancyPoolStore } from '../vacancies/sqliteVacancyPoolStore';
 import { recordListingHistory } from './catalogListingHistory';
 import { readCatalogSitemaps, writeCatalogSitemaps } from './catalogSitemapJob';
@@ -25,18 +25,24 @@ function catalogFile(cards: number): DatabaseSync {
   const database = new DatabaseSync(path);
   database.exec('PRAGMA journal_mode = WAL;');
   database.exec(VACANCY_CATALOG_ENTRIES_TABLE);
+  database.exec(VACANCY_CLUSTERS_TABLE);
+  const cluster = database.prepare(
+    `INSERT INTO vacancy_clusters (id, fingerprint, title, company, cluster_json, items_count, updated_at)
+     VALUES (?, ?, 't', 'c', ?, 1, 0)`,
+  );
   const insert = database.prepare(
     `INSERT INTO catalog_entries (
        cluster_id, entry_key, path, title, company, location, is_remote, salary_label, summary,
        skills_json, source_url, source_name, published_at, last_seen_at, source_count, status,
        place_slug, place_label, role_slug, role_label, published_ms, last_seen_ms
-     ) VALUES (?, ?, ?, 'Frontend Developer', 'Acme', NULL, 0, NULL, ?, '[]', 'https://x', NULL,
+     ) VALUES (?, ?, ?, 'Frontend Developer', 'Acme', 'Berlin, Germany', 0, NULL, ?, '[]', 'https://x', NULL,
        ?, ?, 1, 'active', 'berlin', 'Berlin', 'frontend-developer', 'Frontend Developer', ?, ?)`,
   );
   for (let i = 0; i < cards; i += 1) {
     const key = `a${i}`;
     const path = `/vacancies/job/frontend-developer-at-acme-${key}`;
     const at = NOW.toISOString();
+    cluster.run(`c-${i}`, key, JSON.stringify({ sources: [{ sourceId: `src-${i}` }] }));
     insert.run(`c-${i}`, key, path, 'Build the product. '.repeat(10), at, at, +NOW, +NOW);
   }
   return database;

@@ -40,6 +40,7 @@ interface Row {
   posted?: number;
   seen?: number;
   summary?: string;
+  location?: string;
 }
 
 const JOB_TEXT = 'Build and run the hiring product. '.repeat(4);
@@ -47,24 +48,40 @@ const JOB_TEXT = 'Build and run the hiring product. '.repeat(4);
 function database(rows: readonly Row[]): DatabaseSync {
   const db = new DatabaseSync(':memory:');
   db.exec(VACANCY_CATALOG_ENTRIES_TABLE);
+  db.exec(VACANCY_CLUSTERS_TABLE);
+  db.exec('CREATE TABLE vacancy_pool (id TEXT PRIMARY KEY, payload TEXT NOT NULL)');
+  db.exec('CREATE TABLE vacancy_pool_text (id TEXT PRIMARY KEY, pack BLOB)');
+  const pool = db.prepare('INSERT INTO vacancy_pool (id, payload) VALUES (?, ?)');
+  // B976: без склейки источники неизвестны, и карточка в набор не идёт.
+  const cluster = db.prepare(
+    `INSERT INTO vacancy_clusters (id, fingerprint, title, company, cluster_json, items_count, updated_at)
+     VALUES (?, ?, 't', 'c', ?, 1, 0)`,
+  );
   const insert = db.prepare(
     `INSERT INTO catalog_entries (
        cluster_id, entry_key, path, title, company, location, is_remote, salary_label, summary,
        skills_json, source_url, source_name, published_at, last_seen_at, source_count, status,
        place_slug, place_label, role_slug, role_label, published_ms, last_seen_ms
-     ) VALUES (?, ?, ?, ?, ?, NULL, 0, ?, ?, '[]', 'https://x', NULL, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?)`,
+     ) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, '[]', 'https://x', NULL, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?)`,
   );
   for (const row of rows) {
     const posted = iso(row.posted ?? 1);
     const seen = iso(row.seen ?? 0);
     const role = row.role === undefined ? 'frontend-developer' : row.role;
     const place = row.place === undefined ? 'berlin' : row.place;
+    cluster.run(
+      `cluster-${row.id}`,
+      row.id,
+      JSON.stringify({ sources: [{ sourceId: `src-${row.id}` }] }),
+    );
+    pool.run(row.id, JSON.stringify({ fullDescription: JOB_TEXT }));
     insert.run(
       `cluster-${row.id}`,
       row.id,
       `/vacancies/job/frontend-developer-at-acme-${row.id}`,
       row.title ?? 'Frontend Developer',
       row.company ?? 'Acme',
+      row.location ?? 'Berlin, Germany',
       row.salary === undefined ? '5 000 USD' : row.salary,
       row.summary ?? JOB_TEXT,
       posted,
@@ -118,33 +135,18 @@ function parseSitemapXml(xml: string): string {
 }
 
 describe('source restrictions in the jobs sitemap', () => {
-  function withCluster(db: DatabaseSync, id: string, sourceIds: readonly string[]): void {
-    db.exec(VACANCY_CLUSTERS_TABLE);
-    db.prepare(
-      `INSERT INTO vacancy_clusters (id, fingerprint, title, company, cluster_json, items_count, updated_at)
-       VALUES (?, ?, 't', 'c', ?, 1, 0)`,
-    ).run(
-      `cluster-${id}`,
-      id,
-      JSON.stringify({ sources: sourceIds.map((sourceId) => ({ sourceType: 'x', sourceId })) }),
+  it('leaves restricted cards and cards with unknown sources out of the file (B976)', () => {
+    const db = database([{ id: 'hima' }, { id: 'free' }, { id: 'unknown' }]);
+    const setSources = db.prepare('UPDATE vacancy_clusters SET cluster_json = ? WHERE id = ?');
+    setSources.run(
+      JSON.stringify({ sources: [{ sourceId: 'src-himalayas-api' }] }),
+      'cluster-hima',
     );
-  }
-
-  it('keeps a restricted card in the file and marks it for the Indexing API only', () => {
-    const db = database([{ id: 'hima' }, { id: 'pair' }, { id: 'free' }, { id: 'unknown' }]);
-    withCluster(db, 'hima', ['src-himalayas-api']);
-    withCluster(db, 'pair', ['src-indeed', 'src-himalayas']);
-    withCluster(db, 'free', ['src-indeed']);
+    db.prepare('DELETE FROM vacancy_clusters WHERE id = ?').run('cluster-unknown');
 
     const jobs = computeCatalogSitemaps(db, NOW).find((file) => file.name === 'jobs-1.xml')!;
 
-    expect(jobs.urlCount).toBe(4);
-    expect(locs(jobs.xml)).toHaveLength(4);
-    const marked = (jobs.urls ?? [])
-      .filter((url) => url.noIndexingApi)
-      .map((url) => url.path.split('-').pop());
-    // A card whose cluster row is missing cannot be shown to be free of the restriction.
-    expect(marked.sort()).toEqual(['hima', 'pair', 'unknown']);
+    expect(locs(jobs.xml).map((loc) => loc.split('-').pop())).toEqual(['free']);
     db.close();
   });
 });
@@ -465,10 +467,10 @@ describe('portion of cards in the jobs sitemap (02.12)', () => {
 
   it('lists only the freshest cards up to the portion, the rest stay out of the file', () => {
     const db = database([
-      { id: 'a', posted: 5 },
-      { id: 'b', posted: 1 },
-      { id: 'c', posted: 3 },
-      { id: 'd', posted: 2 },
+      { id: 'a', posted: 5, location: 'Paris, France' },
+      { id: 'b', posted: 1, location: 'Berlin, Germany' },
+      { id: 'c', posted: 3, location: 'Madrid, Spain' },
+      { id: 'd', posted: 2, location: 'Rome, Italy' },
     ]);
     expect(jobPaths(db, 2).map(idOf)).toEqual(['b', 'd']);
     expect(jobPaths(db, 10).map(idOf)).toEqual(['b', 'd', 'c', 'a']);

@@ -16,6 +16,7 @@ import {
   prepareSitemapTables,
   writeCatalogSitemaps,
 } from './catalogSitemapJob';
+import type { CardSelectionReport } from './catalogSitemapCardSelection';
 import { clearListings, saveListings, savedListings } from './catalogSitemapSteps';
 import { nextTurn } from '../data/chunkedRows';
 import { safeMessage } from './safeMessage';
@@ -37,6 +38,8 @@ export interface SitemapBuildSummary {
   readonly urlsJson: readonly string[];
   /** Null: the day's copy is already made. */
   readonly archive: ArchiveReport | null;
+  /** B976: состав набора карточек, время отбора и временный файл сортировки. */
+  readonly cardSelection?: CardSelectionReport;
   /** B912: the Yandex file came out empty or halved, so the previous one stayed. */
   readonly yandexRejected?: YandexRejected;
   /** Прод 10.12: где уходит время и чтение запуска (мс по фазам). */
@@ -113,7 +116,10 @@ export function computeAndWriteSitemaps(
   const { listings, yandexRejected } = publishListings(reader, writer, now);
   const t1 = Date.now();
   // Полный набор нужен Indexing API, архиву и IndexNow.
-  const files = computeSitemapFiles(reader, now, listings);
+  let cardSelection: CardSelectionReport | undefined;
+  const files = computeSitemapFiles(reader, now, listings, undefined, (report) => {
+    cardSelection = report;
+  });
   closeReader();
   const t2 = Date.now();
   const urls = files.flatMap((file) => file.urls ?? []);
@@ -123,6 +129,7 @@ export function computeAndWriteSitemaps(
     files: files.map(({ name, urlCount }) => ({ name, urlCount })),
     urlsJson: files.map((file) => JSON.stringify(file.urls ?? [])),
     archive,
+    ...(cardSelection ? { cardSelection } : {}),
     ...(yandexRejected ? { yandexRejected } : {}),
     phasesMs: { listings: t1 - t0, cards: t2 - t1, archive: Date.now() - t2 },
   };
