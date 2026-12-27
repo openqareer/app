@@ -228,6 +228,23 @@ describe('записи закрытой карточки при обычном �
     expect(cardsOf(nurse.id)).toEqual([`cluster-${nurse.id}`, GIANT]);
   });
 
+  it('предел 0: гигант не переписан, карточек не прибавилось, после снятия всё как до закрытия', () => {
+    close(0);
+    const before = { giant: giantRow(), cards: store.countClusters() };
+    const changed = { ...seenAt(nurse, recent()), description: 'Другой текст' };
+    store.mergeSourceSlice(nurse.provenance.sourceId, [changed]);
+    expect(clusterBatchByKeys(store, [changed, seenAt(welder, recent())])).toMatchObject({
+      created: 0,
+      updated: 0,
+    });
+    expect({ giant: giantRow(), cards: store.countClusters() }).toEqual(before);
+    expect(newCards()).toEqual([]);
+    db.prepare('DELETE FROM closed_cards').run();
+    expect(clusterBatchByKeys(store, [changed])).toMatchObject({ created: 0, updated: 1 });
+    expect(cardsOf(nurse.id)).toEqual([GIANT]);
+    expect(giantRow()).not.toEqual(before.giant);
+  });
+
   it('не подтверждённая за неделю своей карточки не получает', () => {
     close();
     const old = new Date(Date.now() - CONFIRMED_WITHIN_MS - 1_000).toISOString();
