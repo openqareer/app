@@ -1,7 +1,7 @@
 import { isShownPosting } from '../domain/applyTarget/sameVacancy';
 import type { UnifiedVacancy, VacancyCluster } from '../domain/unifiedVacancy';
 import type { RouteDeps } from '../routes/deps';
-import { withOwnHhSources } from './hhApplySources';
+import { withOwnSources } from './hhApplySources';
 import { clusterVacancies, createClusterFromVacancy, sourceMemberKey } from './vacancyDeduplicator';
 
 type Engine = Pick<RouteDeps['multiSourceEngine'], 'getActiveCluster' | 'getVacancy'>;
@@ -59,7 +59,7 @@ function memberRecords(
  */
 export function resolveRowVacancyCluster(engine: Engine, id: string): VacancyCluster | undefined {
   const cluster = rowCluster(engine, id);
-  return cluster && withOwnHhSources(cluster, (key) => engine.getVacancy?.(key));
+  return cluster && withOwnSources(cluster, (key) => engine.getVacancy?.(key));
 }
 
 function rowCluster(engine: Engine, id: string): VacancyCluster | undefined {

@@ -38,6 +38,8 @@ export interface WaysInput {
     readonly sourceUrl: string;
   }[];
   readonly primaryUrl: string;
+  /** Конечный адрес отклика этой вакансии: его сверил сервер (`applyTarget`). */
+  readonly applyUrl?: string;
   /** Знакомый 1-го круга: имя, подпись пути, надпись кнопки и адресат черновика. */
   readonly friend?: {
     readonly name: string;
@@ -61,12 +63,9 @@ function safeUrl(value: string | undefined): URL | undefined {
   }
 }
 
+/** Проверенный сервером адрес отклика, иначе ссылка собственной записи; hh.ru — отдельный способ. */
 function siteUrl(input: WaysInput): string | undefined {
-  const candidates = [
-    ...input.sources.filter((source) => !isHhSource(source)).map((source) => source.sourceUrl),
-    input.primaryUrl,
-  ];
-  for (const candidate of candidates) {
+  for (const candidate of [input.applyUrl, input.primaryUrl]) {
     const url = safeUrl(candidate);
     if (url && !isHhHost(url.hostname)) return url.toString();
   }
