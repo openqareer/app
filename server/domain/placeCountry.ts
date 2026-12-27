@@ -215,10 +215,11 @@ function isBlankPlace(place: string): boolean {
   return !/[\p{L}\p{N}]/u.test(place.replace(WORK_MODE, ' '));
 }
 
-/** ISO-код одной страны; две разные страны, хоть одно неясное место или пусто — `undefined`. */
-export function placeCountry(location: string | null | undefined): string | undefined {
-  const text = location?.trim();
-  if (!text || NOT_LISTED_PLACE.test(text)) return undefined;
+/** Строки мест повторяются, а подбор спрашивает их тысячами: ответы держим, старые вытесняем. */
+const CACHE_LIMIT = 50_000;
+const cache = new Map<string, string | undefined>();
+
+function countryOfList(text: string): string | undefined {
   const codes = new Set(
     text
       .split(/[;|/·]+/u)
@@ -228,4 +229,15 @@ export function placeCountry(location: string | null | undefined): string | unde
   );
   // `undefined` в наборе — одно из мест неясно: страну остальных за всех не называем.
   return codes.size === 1 ? [...codes][0] : undefined;
+}
+
+/** ISO-код одной страны; две разные страны, хоть одно неясное место или пусто — `undefined`. */
+export function placeCountry(location: string | null | undefined): string | undefined {
+  const text = location?.trim();
+  if (!text || NOT_LISTED_PLACE.test(text)) return undefined;
+  if (cache.has(text)) return cache.get(text);
+  const code = countryOfList(text);
+  if (cache.size >= CACHE_LIMIT) cache.delete(cache.keys().next().value!);
+  cache.set(text, code);
+  return code;
 }
