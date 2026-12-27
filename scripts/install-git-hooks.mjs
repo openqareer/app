@@ -21,14 +21,36 @@ import { pathToFileURL } from 'node:url';
 
 export const HOOK_NAMES = ['pre-commit', 'pre-push'];
 const MARK = 'openqareer-hook-dispatcher';
+// Установщик из веток до 27.12 переписывает файлы с меткой MARK своим переходником без запрета
+// push в main. Эту метку он не знает, считает хук чужим и не трогает.
+const PRE_PUSH_MARK = 'openqareer-pre-push-guard';
+
+// До 27.12 на месте переходника pre-push лежал этот запрет, и установка его не трогала:
+// проверка перед push не запускалась ни в одной копии.
+const OLD_MAIN_GUARD = 'CPO 24.10: пуш в main';
+
+// Запрет живёт в переходнике, а не в .githooks: он нужен и веткам со старым кодом. Хуки веток до
+// 22.12 запускали все затронутые тесты — на общем Маке их пропускаем, эти тесты есть в CI.
+const PRE_PUSH = `while read -r local_ref local_sha remote_ref remote_sha; do
+  if [ "$remote_ref" = "refs/heads/main" ] && [ "$OPENQAREER_ALLOW_MAIN_PUSH" != "1" ]; then
+    echo "pre-push: пуш в main запрещён (автовыкат на прод). Пушьте свою ветку и открывайте PR." >&2
+    exit 1
+  fi
+done
+`;
+const SKIP_HEAVY = `grep -q '^exec node scripts/check-changed.mjs --no-e2e' "$hook" && exit 0
+`;
 
 const dispatcher = (name) => `#!/bin/sh
-# ${MARK}: не править, переписывает scripts/install-git-hooks.mjs.
-top=$(git rev-parse --show-toplevel) || exit 0
+# ${name === 'pre-push' ? PRE_PUSH_MARK : MARK}: не править, переписывает scripts/install-git-hooks.mjs.
+${name === 'pre-push' ? PRE_PUSH : ''}top=$(git rev-parse --show-toplevel) || exit 0
 hook="$top/.githooks/${name}"
 [ -x "$hook" ] || exit 0
-exec "$hook" "$@"
+${name === 'pre-push' ? SKIP_HEAVY : ''}exec "$hook" "$@"
 `;
+
+const isReplaceable = (text) =>
+  [MARK, PRE_PUSH_MARK, OLD_MAIN_GUARD].some((mark) => text.includes(mark));
 
 /** Значение core.hooksPath, которое ставили мы или приложение поверх нашего. */
 const isOurs = (value) => value === '.githooks' || value.endsWith('/.githooks');
@@ -54,7 +76,7 @@ function writeDispatchers(hooksDir) {
   mkdirSync(hooksDir, { recursive: true });
   return HOOK_NAMES.flatMap((name) => {
     const file = path.join(hooksDir, name);
-    if (existsSync(file) && !readFileSync(file, 'utf8').includes(MARK))
+    if (existsSync(file) && !isReplaceable(readFileSync(file, 'utf8')))
       return [`${file}: чужой хук, не тронут — проверки ${name} не подключены`];
     writeFileSync(file, dispatcher(name));
     chmodSync(file, 0o755);
