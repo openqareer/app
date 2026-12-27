@@ -72,6 +72,13 @@ while ((SECONDS < deadline)); do
     reason="$new_unit main process changed ($pid_at_start -> $pid)"
     break
   fi
+  # Ниже ждём блокировку выката до 15 минут, а память кончается за минуту: резерв гасится сразу.
+  # Caddy шлёт запросы новому экземпляру и без него; адрес резерва уберётся вместе с окном.
+  if memory_is_critical; then
+    log "$(available_mb) MB available: reserve on $old_port stopped early"
+    stop_slot "$old_port"
+    break
+  fi
   sleep "$POLL_SECONDS"
 done
 
@@ -104,10 +111,9 @@ stop_slot "$new_port"
 sudo -n /usr/bin/systemctl disable "$new_unit" >/dev/null 2>&1 || true
 sudo -n /usr/bin/systemctl enable "$(slot_service "$old_port")" ||
   log "warning: could not enable $(slot_service "$old_port")"
-sudo -n /usr/bin/systemctl restart "$MAINTENANCE_SERVICE" ||
-  log "warning: $MAINTENANCE_SERVICE did not restart"
+return_worker "$MAINTENANCE_SERVICE" maintenance maintenance.fingerprint "$reserve_target"
 if systemctl cat "$MECHANICS_SERVICE" >/dev/null 2>&1; then
-  sudo -n /usr/bin/systemctl restart "$MECHANICS_SERVICE" ||
-    log "warning: $MECHANICS_SERVICE did not restart"
+  return_worker "$MECHANICS_SERVICE" mechanics vacancy-mechanics.fingerprint "$reserve_target"
 fi
+[[ -z "$workers_left" ]] || log "warning: not back on $reserve_target:$workers_left"
 log "FAILOVER done: serving $reserve_target on $old_port; failed release $failed_target stopped"

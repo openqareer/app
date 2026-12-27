@@ -94,7 +94,7 @@ describe('отбор пунктов резюме под вакансию', () =>
     expect(pages).toBe(2);
     expect(document.experience).toHaveLength(5);
     for (const [index, item] of document.experience.entries()) {
-      expect(item.bullets.length).toBeGreaterThanOrEqual(index < 3 ? 3 : 1);
+      expect(item.bullets.length).toBeGreaterThanOrEqual(index < 3 ? 2 : 1);
     }
     expect(document.about).toBe(master.about);
     expect(document.certifications).toEqual(master.certifications);

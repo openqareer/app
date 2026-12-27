@@ -13,6 +13,7 @@ import {
   type PoolCompactMode,
   type PoolCompactStop,
 } from './poolCompact';
+import { readCompactMemory, type CompactMemory } from './poolCompactMemory';
 import { createWalGate } from './textFillGuard';
 
 const FIRST_STEP_MS = 3 * 60_000;
@@ -32,9 +33,18 @@ const SQLITE_LOCKED = 6;
 const FIRST_ROWS = 50;
 const COUNT_ROWS = 2_000;
 const REPORT_EVERY_STEPS = 500;
+/**
+ * Дольше — предупреждение, решает человек. Два слота сайта живут вместе около минуты (145 выкаток
+ * за трое суток до 25.12), с тёплым резервом (`openqareer-reserve-watch`) — около 11 минут.
+ */
+const LONG_PAUSE_MS: Readonly<Record<string, number>> = {
+  deploy: 15 * 60_000,
+  memory: 30 * 60_000,
+};
 
 export interface PoolCompactLog {
   info(details: Record<string, unknown>, message: string): void;
+  warn(details: Record<string, unknown>, message: string): void;
   error(details: Record<string, unknown>, message: string): void;
 }
 
@@ -44,6 +54,7 @@ export interface PoolCompactOptions {
   readonly backupCgroup?: string;
   /** Почему уступить сайту или остальному обслуживанию. */
   readonly load?: () => string | undefined;
+  readonly memory?: () => CompactMemory | undefined;
 }
 
 function errcodeOf(error: unknown): number | undefined {
@@ -77,6 +88,38 @@ function guards(
   };
 }
 
+/** Начало и конец каждой паузы с памятью в этот миг: без неё рост вне кучи остаётся без причины. */
+function createPauseLog(
+  mode: PoolCompactMode,
+  log: PoolCompactLog,
+  memory: () => CompactMemory | undefined = readCompactMemory,
+): (reason: string | undefined) => void {
+  let pausedFor: string | undefined;
+  let since = 0;
+  let warned = false;
+  const figures = () => memory() ?? { memoryUnread: true };
+  const paused = () => ({
+    mode,
+    reason: pausedFor,
+    pausedSec: Math.round((Date.now() - since) / 1_000),
+    ...figures(),
+  });
+  return (reason) => {
+    if (reason === pausedFor) {
+      const limitMs = reason && LONG_PAUSE_MS[reason];
+      if (warned || !limitMs || Date.now() - since <= limitMs) return;
+      warned = true;
+      log.warn(paused(), 'pool-compact-pause-long');
+      return;
+    }
+    if (pausedFor) log.info(paused(), 'pool-compact-pause-over');
+    if (reason) log.info({ mode, reason, ...figures() }, 'pool-compact-waiting');
+    pausedFor = reason;
+    since = Date.now();
+    warned = false;
+  };
+}
+
 /** Одна порция; возвращает паузу до следующей, `undefined` — пул пройден. */
 function createStep(
   database: DatabaseSync,
@@ -84,17 +127,16 @@ function createStep(
   mode: Exclude<PoolCompactMode, 'off'>,
   log: PoolCompactLog,
   waiting: () => string | undefined,
+  notePause: (reason: string | undefined) => void,
 ): () => number | undefined {
   let rows = mode === 'on' ? FIRST_ROWS : COUNT_ROWS;
   let steps = 0;
   let maxLockMs = 0;
-  let waitedFor: string | undefined;
   /** Сколько простояли и почему: по нему пересчитываются часы прохода. */
   let waitedSec: Readonly<Record<string, number>> = {};
   return () => {
     const reason = waiting();
-    if (reason && reason !== waitedFor) log.info({ mode, reason }, 'pool-compact-waiting');
-    waitedFor = reason;
+    notePause(reason);
     if (reason) {
       waitedSec = { ...waitedSec, [reason]: (waitedSec[reason] ?? 0) + WAIT_MS / 1_000 };
       return WAIT_MS;
@@ -156,6 +198,7 @@ function startCompact(
   options: PoolCompactOptions,
 ): () => void {
   const waiting = options.waiting ?? guards(database, options);
+  const notePause = createPauseLog(mode, log, options.memory);
   let compact: PoolCompact | undefined;
   let step: (() => number | undefined) | undefined;
   let timer: NodeJS.Timeout;
@@ -176,7 +219,7 @@ function startCompact(
       log.error({ mode, ...stopped, after, saved: true }, 'pool-compact-stopped');
       return undefined;
     }
-    step ??= createStep(database, compact, mode, log, waiting);
+    step ??= createStep(database, compact, mode, log, waiting, notePause);
     return step();
   }
   function run(): void {

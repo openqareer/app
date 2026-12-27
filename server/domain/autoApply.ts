@@ -88,6 +88,12 @@ const RELEASED: ReadonlySet<string> = new Set(['apply_running', 'not_started']);
 /** Шаг кандидата, после которого уйдёт этот же отклик. */
 const BLOCKED: ReadonlySet<string> = new Set(['not_signed_in', 'captcha', 'not_english', 'hh_vpn_check']);
 
+/**
+ * B979: вместо формы сайт показал отказ, другую страницу или не загрузился, до отправки не дошло. Из очереди
+ * выходит только этот отклик; площадка, которая отказала несколько раз подряд, ждёт до завтра.
+ */
+export const SITE_REFUSED: ReadonlySet<string> = new Set(['form_unknown', 'form_not_opened', 'form_not_filled']);
+
 /** Площадка ждёт шага кандидата, даже если исход самого отклика неизвестен. */
 export const needsCandidateStep = (code: string): boolean => BLOCKED.has(code);
 
@@ -105,6 +111,7 @@ export function settledOutcome(
   if (RELEASED.has(code)) return { kind: 'released' };
   if (DROPPED.has(code)) return { kind: 'dropped', code };
   if (AUTO_APPLY_FOR_CANDIDATE.has(code)) return { kind: 'skipped', code };
+  if (submitted === false && SITE_REFUSED.has(code)) return { kind: 'skipped', code };
   if (submitted === false) return { kind: BLOCKED.has(code) ? 'blocked' : 'failed', code };
   return { kind: AUTO_APPLY_NOT_SENT.has(code) ? 'failed' : 'attempted', code };
 }

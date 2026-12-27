@@ -89,3 +89,25 @@ describe('пустое чтение при открытых вакансиях',
     expect(emptyReading({ read: 0, refused: false, open: 0 })).toBe(false);
   });
 });
+
+describe('пропущенное нами чтение и буфер', () => {
+  it('в буфер не кладётся и источник пустым не помечает', async () => {
+    let reading: SourceReading | UnifiedVacancy[] = [vacancy('a')];
+    const engine = new MultiSourceVacancyEngine({
+      sources: [{ ...SOURCE }],
+      fetcher: async () => reading,
+    });
+    await engine.syncSource('src-test');
+    const append = vi.fn(() => true);
+    engine.attachCollector({
+      queue: { append, busySources: () => new Set(), hasRoom: () => true, markRead: () => {} },
+      switchedOff: () => false,
+    } as never);
+
+    reading = { vacancies: [], partial: true, skipped: true };
+    await engine.syncDue(Date.now() + 2 * 3_600_000);
+
+    expect(append).not.toHaveBeenCalled();
+    expect(engine.getSources()[0]!.lastStatus).toBe('healthy');
+  });
+});

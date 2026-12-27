@@ -40,10 +40,11 @@ import {
 import { AutoApplyChecks } from './autoApplyChecks';
 import { ByHandRecords, type ByHandPosting, type ByHandTake } from './autoApplyByHand';
 import type { SqliteCandidateActionRepository, StoredActionReceipt } from './sqliteCandidateActionRepository';
-import type {
-  CandidateAutomationQueueItem,
-  CandidateAutomationSettings,
-  SqliteCandidateAutomationRepository,
+import {
+  MAX_OPEN_CANDIDATE_AUTOMATION_ITEMS,
+  type CandidateAutomationQueueItem,
+  type CandidateAutomationSettings,
+  type SqliteCandidateAutomationRepository,
 } from './sqliteCandidateAutomationRepository';
 
 export const AUTO_APPLY_ABANDONED = 'no_confirmation';
@@ -429,9 +430,25 @@ function liftEndedPause({ repository, actions }: AutoApplyPorts, candidateId: st
 /** Письмо, одобренное раньше, само не уходит: за это время изменились и вакансия, и планы кандидата. */
 export const AUTO_APPLY_APPROVAL_MS = 7 * 86_400_000;
 
+/** Вакансия так и не нашлась за весь срок одобрения: ждать и показывать кандидату нечего. */
+const VACANCY_NOT_FOUND = 'vacancy_not_found';
+
+function removeNotFound({ repository, actions, recordProblem }: AutoApplyPorts, candidateId: string, now: Date): void {
+  if (!recordProblem) return;
+  const before = now.getTime() - AUTO_APPLY_APPROVAL_MS;
+  const items = repository.listQueue(candidateId, { status: 'approved', limit: MAX_OPEN_CANDIDATE_AUTOMATION_ITEMS });
+  for (const item of items) {
+    if (Date.parse(item.payload.approvedAt ?? item.updatedAt) >= before) continue;
+    if (actions.getReceipt(candidateId, item.id) !== null || recordProblem(item) !== 'wait') continue;
+    repository.transitionQueueItem(candidateId, item.id, 'remove', now.toISOString(), undefined, VACANCY_NOT_FOUND);
+  }
+}
+
 /** Что устарело к этому запросу: прежняя остановка всей серии и давние одобрения. */
-function refreshQueue({ repository, actions }: AutoApplyPorts, candidateId: string, now: Date): void {
+function refreshQueue(ports: AutoApplyPorts, candidateId: string, now: Date): void {
+  const { repository, actions } = ports;
   adoptSeriesStop(actions, repository, candidateId, now);
+  removeNotFound(ports, candidateId, now);
   repository.returnExpiredApprovals(
     candidateId,
     new Date(now.getTime() - AUTO_APPLY_APPROVAL_MS).toISOString(),
