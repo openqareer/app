@@ -246,6 +246,23 @@ describe('B922: сверка записи перед отправкой', () => 
     expect(at('2026-12-20T03:00:00.000Z')).toBe('vacancy_closed');
   });
 
+  it('своя запись снята, другая живая: отклик не уходит и не висит вечно', () => {
+    const now = new Date('2026-12-25T12:00:00.000Z');
+    const item = queued('cluster-src-lever-a:9', 'https://hh.ru/vacancy/102');
+    const live = hh('102', KAZAN);
+    expect(problem([lever('9', { ...KAZAN, status: 'archived' }), live], ['Казань'], item)).toBe('vacancy_closed');
+    const at = (goneAt?: string) => {
+      const deps = depsOf([live], ['Казань'], cardOf([lever('9', KAZAN), live]));
+      const goneSince = (id: string) => (id === 'cluster-src-lever-a:9' ? goneAt : undefined);
+      const engine = { ...deps.multiSourceEngine, goneSince } as unknown as RouteDeps['multiSourceEngine'];
+      return queuedRecordProblem({ ...deps, multiSourceEngine: engine }, item, [TITLE], now);
+    };
+    expect(at('2026-12-25T03:00:00.000Z')).toBe('wait');
+    expect(at('2026-12-20T03:00:00.000Z')).toBe('vacancy_closed');
+    // Без следа о снятии ждёт не дольше семи суток: autoApplyRepeat.test.ts, «не нашлась за семь суток».
+    expect(at()).toBe('wait');
+  });
+
   it('запись закрыта или по адресу теперь другая должность', () => {
     expect(problem([hh('101', KAZAN), hh('102', { ...KAZAN, status: 'archived' })], ['Казань'], own)).toBe('vacancy_closed');
     expect(problem([hh('101', KAZAN), hh('102', { ...KAZAN, title: 'Руководитель отдела данных' })], ['Казань'], own)).toBe('role_mismatch');

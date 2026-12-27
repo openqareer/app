@@ -210,7 +210,11 @@ export function queuedRecordProblem(
   if (isRenamed && !(sameVacancyTitle(record.title, payload.title) && isTargetRole(record.title, roles))) return 'role_mismatch';
   // Письмо и резюме собраны по записи карточки отклика: на другую вакансию они не уходят.
   const own = cardOwnRecord({ ...cluster, id: payload.clusterId }, (id) => deps.multiSourceEngine.getVacancy?.(id));
-  if (!own) return goneProblem(deps, payload, now) ?? 'wait';
+  if (!own) {
+    // Закрыта — снимаем сразу. Пропала без следа — ждём, но не дольше срока одобрения (`removeNotFound`).
+    const isClosed = deps.multiSourceEngine.getVacancy?.(recordIdOf(payload.clusterId)) !== undefined;
+    return isClosed ? 'vacancy_closed' : (goneProblem(deps, payload, now) ?? 'wait');
+  }
   if (!isOwnVacancy(own, record)) return 'role_mismatch';
   const suits = createPlaceCheck(deps, candidateId)(record);
   if (suits === false) return 'place_mismatch';
