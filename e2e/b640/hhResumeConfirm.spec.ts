@@ -183,10 +183,12 @@ test('десять длинных резюме: страница прокруч�
   const last = page.locator('.hh2-pick').last();
   await last.getByRole('button', { name: /^Показать текст/u }).click();
   const confirm = last.getByRole('button', { name: 'Подтвердить для автооткликов' });
+  await expect(confirm).toBeVisible();
+  // Проверка вёрстки прокручивает страницу наверх, поэтому она раньше прокрутки к кнопке.
+  await expectGates(page, { only: CHOOSER_GATES });
   // Нажатие без прокрутки ниже доказывает, что кнопку не закрывает нижняя навигация.
   await confirm.evaluate((button) => button.scrollIntoView({ block: 'center' }));
   await expect(confirm).toBeInViewport({ ratio: 1 });
-  await expectGates(page, { only: CHOOSER_GATES });
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/6-desyat-${info.project.name}.png` });
   const box = (await confirm.boundingBox())!;
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);

@@ -683,11 +683,14 @@
   .b640 .hh2-pick > .re-line { grid-column: 1 / -1; margin-inline-start: calc(var(--career-icon-md) + var(--career-space-5)); }
   @media (min-width: 768px) {
     /* Текст резюме занимает всю ширину строки, действия hh.ru остаются у её заголовка. */
+    .b640 .set-row:has(.hh-auto) > :first-child { flex: 1 1 100%; min-inline-size: 0; }
     .b640 .set-row:has(.hh-auto) > .set-r { position: absolute; inset-block-start: var(--career-space-3); inset-inline-end: 0; }
   }
   .b640 .hh-auto { grid-column: 1 / -1; display: grid; justify-items: start; gap: var(--career-space-2); min-inline-size: 0; padding-inline-start: calc(var(--career-icon-md) + var(--career-space-5)); }
   .b640 .hh-auto > div { display: grid; gap: var(--career-space-3); inline-size: 100%; min-inline-size: 0; }
   .b640 .hh-auto > div[hidden] { display: none; }
+  .b640 .hh-auto > div:not([hidden]) { padding-block-end: var(--career-space-3); }
+  .b640 .hh-auto-text .hh2-line { display: block; }
   .b640 .hh-auto .res-act { min-block-size: var(--career-target-min); }
   .b640 .hh-auto-text { display: grid; gap: var(--career-space-4); max-block-size: min(24rem, 50dvh); overflow-y: auto; padding: var(--career-space-3); border: var(--career-border-width) solid var(--career-line); border-radius: var(--career-radius-md); }
   .b640 .hh-auto-text:focus-visible { outline: 2px solid var(--career-accent); outline-offset: var(--career-focus-offset); }
