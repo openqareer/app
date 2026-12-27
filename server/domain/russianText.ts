@@ -24,7 +24,10 @@ const FEMALE_VERB = `${REGULAR}а|(?:пере|при|про|вы)?вела|пр�
 const MALE_TRAIT = 'рад|готов|уверен|признателен|благодарен|полезен';
 const FEMALE_TRAIT = 'рада|готова|уверена|признательна|благодарна|полезна';
 /** «Помогла автоматизация», «Готова отчётность»: сделал не кандидат, подлежащее стоит следом. */
-const NOT_ITS_SUBJECT = '(?!\\s+(?!\\p{L}+(?:ться|тись)(?![\\p{L}]))\\p{L}{3,}(?:а|я|ость)(?![\\p{L}]))';
+const NOT_ITS_SUBJECT =
+  '(?!\\s+(?!\\p{L}+(?:ться|тись)(?![\\p{L}]))\\p{L}{3,}(?:а|я|ость)(?![\\p{L}]))' +
+  // «Помогла и поддержка собственников»; «помогла и построила», «рада и готова» — всё ещё о себе.
+  '(?!\\s+и\\s+(?!(?:\\p{L}+(?:ла|лась|на|ться|тись)|рада|готова)(?![\\p{L}]))\\p{L}{3,}(?:а|я|ость)(?![\\p{L}]))';
 
 /** О себе: после «я» или с начала фразы и пункта списка; иначе род у глагола чужой («команда построила»). */
 const firstPerson = (verbs: string): string =>
@@ -134,36 +137,50 @@ export function russianTextProblems(body: string, { gender, names = [], informal
 }
 
 const TRAITS: Readonly<Record<CandidateGender, Readonly<Record<string, string>>>> = {
-  female: { рад: 'рада', признателен: 'признательна', благодарен: 'благодарна', полезен: 'полезна' },
-  male: { рада: 'рад', признательна: 'признателен', благодарна: 'благодарен', полезна: 'полезен' },
+  female: { рад: 'рада', готов: 'готова', признателен: 'признательна', благодарен: 'благодарна', полезен: 'полезна' },
+  male: { рада: 'рад', готова: 'готов', признательна: 'признателен', благодарна: 'благодарен', полезна: 'полезен' },
 };
 const PROMISES: Readonly<Record<string, string>> = {
   обсудить: 'обсужу', рассказать: 'расскажу', ответить: 'отвечу', пообщаться: 'пообщаюсь', поговорить: 'поговорю',
   познакомиться: 'познакомлюсь', встретиться: 'встречусь', созвониться: 'созвонюсь', поделиться: 'поделюсь', показать: 'покажу',
 };
-const COURTESY = new RegExp(`${START}(буду|могу быть|мог(?:у|ла)? бы быть)(\\s+(?:очень\\s+)?)(рад|рада|признателен|признательна|благодарен|благодарна|полезен|полезна)${END}`, 'giu');
-const GLAD_TO = new RegExp(`${START}(?:(б|Б)уду\\s+(?:очень\\s+)?(?:рад|рада)|(г|Г)отов(?:а)?)\\s+(${Object.keys(PROMISES).join('|')})${END}`, 'gu');
-const THANKFUL_IF = new RegExp(`${START}(б|Б)уду\\s+(?:очень\\s+)?(?:призна\\p{L}+|благодар\\p{L}+),?\\s+если${END}`, 'gu');
-const USEFUL = new RegExp(`${START}могу быть (?:полезен|полезна)${END}`, 'giu');
+const OWN_TRAIT = 'рад|рада|готов|готова|признателен|признательна|благодарен|благодарна|полезен|полезна';
+const COURTESY = new RegExp(`${START}(буду|могу быть|мог(?:у|ла)? бы быть)(\\s+(?:очень\\s+)?)(${OWN_TRAIT})(?:(\\s+и\\s+)(${OWN_TRAIT}))?${END}`, 'giu');
+/** «…обсудить детали и рассказать о проектах»: одним глаголом ряд не исправить, фраза остаётся модели. */
+const NO_SECOND_VERB = `(?![^.!?;\\n]*(?:,|\\s(?:и|или|а\\s+также))\\s+(?:(?:также|заодно|лично|\\p{L}+(?:о|ее))\\s+)?(?!\\p{L}+сть${END})\\p{L}+(?:ть|ться|ти|тись|чь)${END})`;
+/** «Готов» без «буду» — о себе только в начале фразы, после «я», «всегда» или обращения: «команда готова обсудить» не трогаем. */
+const OWN_READY = '(?:(?<=(?:^|[.!?…:,]\\s|(?<![\\p{L}\\p{N}])(?:[Яя]|[Вв]сегда)\\s)[-–—•*\\s]*)[Гг]отов(?:а)?)';
+const GLAD_TO = new RegExp(`${START}([Бб]уду\\s+(?:очень\\s+)?(?:рад|рада|готов|готова)|${OWN_READY})\\s+(${Object.keys(PROMISES).join('|')})${END}${NO_SECOND_VERB}`, 'gmu');
+const THANKFUL_IF = new RegExp(`${START}((?:я\\s+)?буду)\\s+(?:очень\\s+)?(?:призна\\p{L}+|благодар\\p{L}+),?\\s+если${END}`, 'giu');
+/** «Полезен для команды», «полезен и интересен» заменой одного слова не исправить. */
+const USEFUL = new RegExp(`${START}(могу) быть (?:полезен|полезна)${END}(?!\\s+(?:для|и|или)${END})`, 'giu');
 
-const cased = (letter: string, text: string): string => (letter === 'Б' ? text : text.charAt(0).toLocaleLowerCase('ru') + text.slice(1));
+/** Замена с заглавной буквой там же, где она была. */
+const cased = (before: string, text: string): string =>
+  /^\p{Lu}/u.test(before) ? text.charAt(0).toLocaleUpperCase('ru') + text.slice(1) : text;
 
 /** «С удовольствием обсудлю»: GLM ошибается в этой форме (замер 25.12). */
-const MISSPELT_DISCUSS = new RegExp(`${START}обсудлю${END}`, 'gu');
+const MISSPELT_DISCUSS = new RegExp(`${START}обсудлю${END}`, 'giu');
+
+/** «Мог бы быть рад и готов» — весь ряд в роде кандидата. */
+function inGender(gender: CandidateGender, verb: string, trait: string): string {
+  const own = TRAITS[gender];
+  const could = gender === 'female' ? 'могла' : 'мог';
+  return `${verb.replace(/^мог(?:ла)?(?=\s)/iu, (word) => cased(word, could))}${own[trait.toLocaleLowerCase('ru')] ?? trait}`;
+}
 
 /**
  * Что правится без модели: концовки из образца — в роде кандидата, а без рода — без него; «вырос выручку»;
  * «обсудлю». Остальное — повод спросить следующую модель.
  */
 export function withFixedRussian(raw: string, gender: CandidateGender | undefined): string {
-  const body = withRightGrowth(raw.replace(MISSPELT_DISCUSS, 'обсужу'));
+  const body = withRightGrowth(raw.replace(MISSPELT_DISCUSS, (word) => cased(word, 'обсужу')));
   if (gender) {
-    return body.replace(COURTESY, (_whole, verb: string, gap: string, trait: string) =>
-      `${verb}${gap}${TRAITS[gender][trait.toLocaleLowerCase('ru')] ?? trait}`);
+    return body.replace(COURTESY, (_whole, verb: string, gap: string, trait: string, and = '', second = '') =>
+      inGender(gender, `${verb}${gap}`, trait) + inGender(gender, and, second));
   }
   return body
-    .replace(GLAD_TO, (_whole, glad: string | undefined, ready: string | undefined, verb: string) =>
-      cased(glad === 'Б' || ready === 'Г' ? 'Б' : 'б', `С удовольствием ${PROMISES[verb] ?? verb}`))
-    .replace(THANKFUL_IF, (_whole, letter: string) => cased(letter, 'Заранее спасибо, если'))
-    .replace(USEFUL, 'могу помочь');
+    .replace(GLAD_TO, (_whole, before: string, verb: string) => cased(before, `с удовольствием ${PROMISES[verb] ?? verb}`))
+    .replace(THANKFUL_IF, (_whole, before: string) => cased(before, 'заранее спасибо, если'))
+    .replace(USEFUL, (_whole, before: string) => `${before} помочь`);
 }
