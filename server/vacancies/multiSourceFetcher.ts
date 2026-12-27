@@ -12379,6 +12379,8 @@ async function fetchJobAppNetworkBoard(
               ],
             },
           },
+          // Без порядка соседние страницы повторяют вакансии, и доска не дочитывается (B886).
+          sort: [{ jobId: 'asc' }],
           from,
           size: pageSize,
         },
