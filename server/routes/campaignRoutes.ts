@@ -18,6 +18,7 @@ import {
   sendRoleChangeBusy,
 } from './campaignRoleGuard';
 import { handleChangeCareerRole } from './careerRoleChangeRoute';
+import { registerRoleRefresh } from './roleRefreshHook';
 
 type Handler = (
   deps: RouteDeps,
@@ -113,6 +114,8 @@ const handleRebuildCampaignRoles: Handler = async (deps, request, reply) => {
 };
 
 export function registerCampaignRoutes(app: FastifyInstance, deps: RouteDeps): void {
+  // B941: изменения профиля ставят пересчёт ролей кампании.
+  registerRoleRefresh(app, deps);
   app.get('/api/v1/candidate/campaign', withDeps(deps, handleReadCampaign));
   app.post(
     '/api/v1/candidate/career-roles',
