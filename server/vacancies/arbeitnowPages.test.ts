@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { VacancySourceConfig } from '../domain/unifiedVacancy';
 import { DEFAULT_VACANCY_SOURCES } from './defaultVacancySources';
 import { buildMultiSourceFetcher, type SourceReading } from './multiSourceFetcher';
+import { MultiSourceVacancyEngine } from './multiSourceVacancyEngine';
+import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
 
 const refuse = () => {
   throw new Error('the fetcher must not reach any platform in this test');
@@ -83,6 +85,39 @@ describe('Arbeitnow pages', () => {
 
     expect(seen).toHaveLength(pages);
     expect(reading).toMatchObject({ partial: true });
+  });
+
+  it('после сбоя в начале суток следующий опрос читает всю ленту, после удачного — первую', async () => {
+    let clock = Date.parse('2026-12-28T00:10:00.000Z');
+    let down = true;
+    const seen: string[] = [];
+    vi.stubGlobal('fetch', async (url: string) => {
+      seen.push(url);
+      if (down) return new Response('boom', { status: 500 });
+      return url === first ? body(1, page(2))() : body(2, null)();
+    });
+    const pool = new SqliteVacancyPoolStore({ databasePath: ':memory:' });
+    const engine = new MultiSourceVacancyEngine({
+      sources: [registered('src-arbeitnow')],
+      pool,
+      fetcher: buildMultiSourceFetcher(refuse, refuse, undefined, {
+        sleep: async () => {},
+        now: () => clock,
+      }),
+    });
+    const poll = async () => {
+      seen.length = 0;
+      await engine.syncSource('src-arbeitnow', undefined, clock);
+      clock += 2 * 60 * 60 * 1000;
+      return [...seen];
+    };
+
+    await poll();
+    down = false;
+
+    expect(await poll()).toEqual([first, page(2)]);
+    expect(await poll()).toEqual([first]);
+    pool.close();
   });
 
   it('does not follow a next link to another host', async () => {

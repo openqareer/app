@@ -1,3 +1,4 @@
+import type { VacancySourceConfig } from '../domain/unifiedVacancy';
 import { record, numeric, asArray, text } from './jsonVacancyRecord';
 import {
   INDEED_GRAPHQL_URL,
@@ -49,13 +50,16 @@ export interface PagedRequest {
   readonly state?: unknown;
 }
 
+/** Чем кончился прошлый опрос источника. */
+type LastPoll = Pick<VacancySourceConfig, 'lastSyncAt' | 'lastStatus'>;
+
 export interface PagingPlan {
   /** Сколько страниц читает один опрос. */
   readonly pagesPerSync: number;
   /** Пауза между страницами: площадка не должна видеть очередь. */
   readonly delayMs: number;
   /** Сколько страниц читает именно этот опрос; без него — `pagesPerSync`. */
-  pagesFor?(lastSyncAt: string | undefined, nowMs: number): number;
+  pagesFor?(last: LastPoll, nowMs: number): number;
   first(targetUrl: string, nowMs: number, sourceId?: string): PagedRequest;
   /** Следующая страница или `null`, когда площадка отдала всё. */
   next(previous: PagedRequest, payload: unknown): PagedRequest | null;
@@ -187,7 +191,9 @@ const sameUtcDay = (iso: string | undefined, nowMs: number): boolean =>
  */
 const arbeitnow: PagingPlan = {
   pagesPerSync: ARBEITNOW_PAGES,
-  pagesFor: (lastSyncAt, nowMs) => (sameUtcDay(lastSyncAt, nowMs) ? 1 : ARBEITNOW_PAGES),
+  // После опроса с ошибкой сутки ещё не прочитаны: время он ставит так же, как удачный.
+  pagesFor: ({ lastSyncAt, lastStatus }, nowMs) =>
+    lastStatus !== 'error' && sameUtcDay(lastSyncAt, nowMs) ? 1 : ARBEITNOW_PAGES,
   delayMs: 1_500,
   fanWindow: true,
   first: (targetUrl) => ({ url: targetUrl }),
