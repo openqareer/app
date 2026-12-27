@@ -3,6 +3,8 @@ import type { FeedClient } from '../freehire/feedClient';
 import type { FreehireFeed } from '../freehire/feedKit';
 import { fileCursorStore, memoryCursorStore, type CursorStore } from './cursorStore';
 import { euresPlan } from './eures';
+import { useMissedFile } from '../freehire/missedStore';
+import { useWalkFile } from '../freehire/walkStore';
 import { useGoneFile } from './goneStore';
 import { jobschPlan, shinePlan, xingPlan } from './sitemapPlatforms';
 import { platformCap, type PlatformId } from './flags';
@@ -30,6 +32,8 @@ export function useCursorFile(databasePath: string): void {
   if (databasePath === ':memory:') return;
   store = fileCursorStore(`${databasePath}.platform-cursors.json`);
   useGoneFile(databasePath);
+  useMissedFile(databasePath);
+  useWalkFile(databasePath);
 }
 
 interface Platform<P, I> {
@@ -81,7 +85,8 @@ export const PLATFORMS = [
     name: 'EURES',
     market: 'Евросоюз',
     homeUrl: 'https://europa.eu/eures/portal/jv-se/search',
-    refreshMinutes: 60,
+    // Crawl-delay 10 с: за чтение выходит 50 карточек, поэтому читается чаще.
+    refreshMinutes: 15,
     plan: euresPlan,
   }),
   platform({
