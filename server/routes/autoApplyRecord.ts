@@ -3,10 +3,11 @@ import { linkedinJobId } from '../../shared/linkedinJobId';
 import { parseVacancyLocation } from '../../shared/locationTree';
 import { matchesWorkFormat } from '../../shared/workPreferences';
 import type { CandidateAutomationQueueItem } from '../candidate/sqliteCandidateAutomationRepository';
-import { sameCompany, sameTitle } from '../domain/applyTarget/sameVacancy';
+import { isSameVacancy, sameCompany, sameTitle } from '../domain/applyTarget/sameVacancy';
 import type { UnifiedVacancy, VacancyCluster } from '../domain/unifiedVacancy';
 import { geoConditionBlocks } from '../domain/vacancyGeoConditions';
 import { withinCareerGeography } from '../vacancies/careerGeography';
+import { cardOwnRecord } from '../vacancies/cardOwnRecord';
 import { resolveCompanyFeatures } from '../vacancies/matchedVacancyPage';
 import { resolvePoolVacancyCluster } from '../vacancies/poolVacancyCluster';
 import { candidateRoleFunctionCodes } from '../vacancies/titleParse/candidateRoleFunctions';
@@ -108,6 +109,10 @@ function byWishedCity(records: readonly UnifiedVacancy[], wished: readonly strin
   return [...records].sort((left, right) => rank(left) - rank(right));
 }
 
+/** Та же вакансия, что своя запись карточки: текст совпал, а город у записи может быть другим. */
+const isOwnVacancy = (own: UnifiedVacancy, record: UnifiedVacancy): boolean =>
+  record.id === own.id || isSameVacancy({ ...own, location: record.location }, record);
+
 /** Записи карточки, на которые можно откликнуться, по местам; `null` — запись одна, сверять нечего. */
 export function suitableRecords(
   deps: EngineDeps,
@@ -122,12 +127,13 @@ export function suitableRecords(
   const ids = recordIdsOf(cluster);
   if (ids.length <= 1 && cluster.sources.length <= 1) return null;
   const records = openRecords(deps, ids, closed);
-  const founder = deps.multiSourceEngine.getVacancy?.(recordIdOf(cluster.id));
+  const own = cardOwnRecord(cluster, (id) => deps.multiSourceEngine.getVacancy?.(id));
   // Процент карточки посчитан по тексту её своей записи: у другой должности он чужой.
-  if (founder && !sameTitle(founder.title, cluster.canonicalTitle)) return [];
+  if (!own || !sameTitle(own.title, cluster.canonicalTitle)) return [];
   const several = hasSeveralPlaces(records);
   const fitting = records.filter(
     (record) =>
+      isOwnVacancy(own, record) &&
       sameTitle(record.title, cluster.canonicalTitle) &&
       sameCompany(record.company, cluster.canonicalCompany) &&
       isTargetRole(record.title, roles) &&
@@ -202,6 +208,10 @@ export function queuedRecordProblem(
   if (closed.has(record.id)) return 'wait';
   const isRenamed = !sameTitle(record.title, payload.title);
   if (isRenamed && !(sameVacancyTitle(record.title, payload.title) && isTargetRole(record.title, roles))) return 'role_mismatch';
+  // Письмо и резюме собраны по записи карточки отклика: на другую вакансию они не уходят.
+  const own = cardOwnRecord({ ...cluster, id: payload.clusterId }, (id) => deps.multiSourceEngine.getVacancy?.(id));
+  if (!own) return goneProblem(deps, payload, now) ?? 'wait';
+  if (!isOwnVacancy(own, record)) return 'role_mismatch';
   const suits = createPlaceCheck(deps, candidateId)(record);
   if (suits === false) return 'place_mismatch';
   return suits === null && hasSeveralPlaces(openRecords(deps, ids, closed)) ? 'place_unknown' : null;

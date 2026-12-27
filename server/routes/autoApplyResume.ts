@@ -4,7 +4,7 @@ import { letterFactSource } from '../domain/letterFreshness';
 import { documentLang, isTranslated } from '../domain/resumeTranslation';
 import { tailorResumeSlice } from '../domain/resumeVacancyEdits';
 import type { VacancyCluster } from '../domain/unifiedVacancy';
-import { resolveRowVacancyCluster } from '../vacancies/poolVacancyCluster';
+import { resolveRecordCluster } from '../vacancies/poolVacancyCluster';
 import type { ResumeEditChoices } from '../../shared/resumeVacancyEdits';
 import type { RouteDeps } from './deps';
 import { latestLetterApproval } from './letterApprovalRead';
@@ -29,7 +29,7 @@ export function hasAutoApplyResume(deps: RouteDeps, candidateId: string): boolea
 
 /** Перевод резюме на язык вакансии собирается заранее: при выдаче задания модель не зовётся. */
 export async function prepareAutoApplyResume(deps: ResumeEditDeps, candidateId: string, vacancyId: string): Promise<void> {
-  const cluster = resolveRowVacancyCluster(deps.multiSourceEngine, vacancyId);
+  const cluster = resolveRecordCluster(deps.multiSourceEngine, vacancyId);
   if (cluster) await prepareVacancyLang(deps, candidateId, cluster);
 }
 
@@ -91,7 +91,7 @@ export function autoApplyResume(
   // Снимок пропал — отклик ждёт одобрения, а не уходит с другим резюме.
   if (approved?.kind === 'master' && !readGeneralSnapshot(deps, candidateId, approved.documentId)) return null;
   if (approved) return approved;
-  const cluster = resolveRowVacancyCluster(deps.multiSourceEngine, payload.clusterId);
+  const cluster = resolveRecordCluster(deps.multiSourceEngine, payload.clusterId);
   if (!applicationId || !cluster) return null;
   try {
     const choices = readyChoices(deps, candidateId, cluster);
