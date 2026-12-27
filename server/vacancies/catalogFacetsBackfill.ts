@@ -80,13 +80,20 @@ function changedFacets(
     'SELECT work_format AS workFormat, salary_month_rub AS salaryMonthRub, salary_mid_rub AS salaryMidRub FROM catalog_entry_facets WHERE cluster_id = ?',
   );
   return rows.flatMap((row) => {
-    const next = facetsOf(
+    const computed = facetsOf(
       { ...row, isRemote: row.isRemote === 1, salaryLabel: row.salaryLabel },
       rates,
     );
     const current = known.get(row.clusterId) as
       | { workFormat: string; salaryMonthRub: number | null; salaryMidRub: number | null }
       | undefined;
+    // B954: формата из поля площадки в строке карточки нет — записанный не стирается.
+    const keep =
+      computed.workFormat === 'unknown' &&
+      (current?.workFormat === 'hybrid' || current?.workFormat === 'office');
+    const next = keep
+      ? { ...computed, workFormat: current.workFormat as 'hybrid' | 'office' }
+      : computed;
     const same =
       current?.workFormat === next.workFormat &&
       current.salaryMonthRub === next.salaryMonthRub &&

@@ -11,6 +11,7 @@
  * `JobPosting` получает каждая живая карточка с полным текстом, если известны
  * обязательные поля Google (`canMarkPosting`, B904).
  */
+import type { StatedWorkFormat } from '../../shared/workFormat';
 import { shownRoleLabel } from './catalogRoleNamesRu';
 import { catalogSummarySourceText, type CatalogRuSummary } from '../seo/catalogRuSummary';
 import type { CatalogRuSummaryRead } from '../seo/catalogRuSummaryReader';
@@ -56,6 +57,8 @@ export interface CatalogEntry {
   readonly company: string;
   readonly location?: string;
   readonly isRemote: boolean;
+  /** B954: в таблицу карточек не пишется, только в её фасеты. */
+  readonly statedWorkFormat?: StatedWorkFormat;
   readonly salaryLabel?: string;
   readonly summary: string;
   readonly skills: readonly string[];
@@ -191,6 +194,7 @@ export function toCatalogEntry(
     company,
     ...(cluster.canonicalLocation ? { location: cluster.canonicalLocation } : {}),
     isRemote: cluster.isRemote,
+    ...(cluster.statedWorkFormat ? { statedWorkFormat: cluster.statedWorkFormat } : {}),
     ...(salaryLabelOf(cluster.salary, sourceKinds(cluster))
       ? { salaryLabel: salaryLabelOf(cluster.salary, sourceKinds(cluster)) }
       : {}),

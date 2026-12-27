@@ -1,4 +1,5 @@
 import type { UnifiedVacancy, VacancySalary } from '../domain/unifiedVacancy';
+import type { StatedWorkFormat } from '../../shared/workFormat';
 import { htmlToFeedText } from '../connectors/feedText';
 import { hhSalaryPeriod, type VacancySalaryPeriod } from '../../shared/vacancySalaryPeriod';
 
@@ -141,12 +142,20 @@ function readSalaryPeriod(
  * Удалённость площадка называет сама, отдельным полем. Читать её из названия
  * вакансии — гадание, которое уже давало брак на других источниках (B164).
  */
-function readIsRemote(value: unknown): boolean {
-  if (!Array.isArray(value)) return false;
-  return value.some((group) => {
-    const elements = record(group).workFormatsElement;
-    return Array.isArray(elements) && elements.some((item) => text(item) === 'REMOTE');
-  });
+function readWorkFormats(value: unknown): {
+  isRemote: boolean;
+  statedWorkFormat?: StatedWorkFormat;
+} {
+  const stated = new Set(
+    (Array.isArray(value) ? value : []).flatMap((group) => {
+      const elements = record(group).workFormatsElement;
+      return Array.isArray(elements) ? elements.map(text) : [];
+    }),
+  );
+  if (stated.has('REMOTE')) return { isRemote: true };
+  if (stated.has('HYBRID')) return { isRemote: false, statedWorkFormat: 'hybrid' };
+  // `FIELD_WORK` (разъезды) — ни офис, ни гибрид: формат остаётся неуказанным.
+  return { isRemote: false, ...(stated.has('ON_SITE') ? { statedWorkFormat: 'office' } : {}) };
 }
 
 /**
@@ -234,7 +243,7 @@ function readVacancy(value: unknown, context: HhSearchStateContext): UnifiedVaca
       : {}),
     ...(employerId ? { employerId } : {}),
     ...(location ? { location } : {}),
-    isRemote: readIsRemote(vacancy.workFormats),
+    ...readWorkFormats(vacancy.workFormats),
     ...(readSalary(vacancy.compensation) ? { salary: readSalary(vacancy.compensation) } : {}),
     description: descData.description,
     requiredSkills: [],

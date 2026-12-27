@@ -385,6 +385,8 @@ export function mergeVacancyIntoCluster(cluster: VacancyCluster, vacancy: Unifie
     cluster.employerIsPerson = true;
   }
 
+  if (vacancy.statedWorkFormat) cluster.statedWorkFormat = vacancy.statedWorkFormat;
+
   // B891: выжимка, записанная JSON редактора, заменяется прочитанной заново.
   if (isEditorJson(cluster.descriptionSummary)) {
     cluster.descriptionSummary = (vacancy.description ?? '').slice(0, 300);
@@ -441,6 +443,7 @@ export function absorbCluster(target: VacancyCluster, twin: VacancyCluster): voi
   target.skills = Array.from(new Set([...target.skills, ...twin.skills]));
   if (twin.salary && prefersIncomingSalary(target.salary, twin.salary)) target.salary = twin.salary;
   if (!target.textKey && twin.textKey) target.textKey = twin.textKey;
+  target.statedWorkFormat ??= twin.statedWorkFormat;
   target.firstObservedAt = earliestKnown(target.firstObservedAt, twin.firstObservedAt);
   if (new Date(twin.lastSeenAt) > new Date(target.lastSeenAt)) target.lastSeenAt = twin.lastSeenAt;
 }
@@ -477,6 +480,7 @@ export function createClusterFromVacancy(vacancy: UnifiedVacancy): VacancyCluste
     ...(vacancy.employerIsPerson === true ? { employerIsPerson: true } : {}),
     canonicalLocation: vacancy.location,
     isRemote: Boolean(vacancy.isRemote),
+    ...(vacancy.statedWorkFormat ? { statedWorkFormat: vacancy.statedWorkFormat } : {}),
     ...(vacancy.isRemote && vacancy.remoteScope ? { remoteScope: vacancy.remoteScope } : {}),
     salary: vacancy.salary,
     descriptionSummary: (vacancy.description ?? '').slice(0, 300),
