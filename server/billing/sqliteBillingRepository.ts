@@ -383,7 +383,7 @@ export class SqliteBillingRepository {
   }
 
   /** Отказ принимается, пока списание возможно, в том числе после конца оплаченного месяца. */
-  cancelRenewal(userId: string, now: string): BillingSubscription | null {
+  cancelRenewal(userId: string, now: string, operatorId?: string): BillingSubscription | null {
     this.database.exec('BEGIN IMMEDIATE');
     try {
       const row = this.database.prepare(
@@ -396,8 +396,8 @@ export class SqliteBillingRepository {
         this.database.prepare(
           `INSERT INTO billing_events (
              event_id, user_id, actor_user_id, event_type, occurred_at, detail_code
-           ) VALUES (?, ?, ?, 'subscription.auto_renew_disabled', ?, 'candidate_request')`,
-        ).run(eventId, userId, userId, now);
+           ) VALUES (?, ?, ?, 'subscription.auto_renew_disabled', ?, ?)`,
+        ).run(eventId, userId, operatorId ?? userId, now, operatorId ? 'operator_request' : 'candidate_request');
         this.database.prepare(
           `UPDATE billing_subscriptions
            SET auto_renew = 0, next_charge_at = NULL, cancellation_event_id = ?, updated_at = ?
@@ -446,6 +446,18 @@ export class SqliteBillingRepository {
   }
 
   /** Сумма уже выставленного по этому ключу счёта: повтор запроса работает и без курса. */
+  /** Валюта счёта, которым оплачен действующий срок; `null` — оплаченного срока нет. */
+  paidTermCurrency(userId: string, now: string): PriceCurrency | null {
+    const row = this.database
+      .prepare(
+        `SELECT i.price_currency AS currency FROM billing_subscriptions AS s
+         JOIN billing_invoices AS i ON i.invoice_id = s.last_invoice_id
+         WHERE s.user_id = ? AND s.status != 'expired' AND s.current_period_ends_at > ?`,
+      )
+      .get(userId, now) as { currency: PriceCurrency } | undefined;
+    return row?.currency ?? null;
+  }
+
   checkoutPriceByKey(userId: string, idempotencyKey: string): PriceQuote | null {
     const row = this.database.prepare(
       'SELECT * FROM billing_invoices WHERE user_id = ? AND idempotency_key = ?',

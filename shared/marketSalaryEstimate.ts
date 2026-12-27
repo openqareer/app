@@ -12,6 +12,7 @@
  * left out of it. Its dominant period wins the same way (B803).
  */
 import { interfaceLocale, t } from './i18n/t';
+import { convertAmount, sameCurrency, type CurrencyRates } from './currencyRates';
 import { normalizeCityLabel } from './cityLabel';
 import { isCountryName } from './placeNames';
 
@@ -20,7 +21,7 @@ export const MARKET_SALARY_MIN_SAMPLE = 5;
 const MIN_PERIOD_SALARY = 1_000;
 const MONTHS = 12;
 /** Ниже — шаг сотня и знак после запятой: «€4,2–4,4 тыс.», не «€4–4 тыс.». */
-const DECIMAL_BELOW = 20_000;
+export const DECIMAL_BELOW = 20_000;
 
 export interface MarketSalaryEstimate {
   /** Absent when the sample is below the minimum: no number is shown. */
@@ -174,8 +175,27 @@ export function formatMarketSalaryRange(estimate: {
   readonly currency: string;
 }): string {
   const code = estimate.currency.toUpperCase();
-  const range = `${thousands(estimate.low)}–${thousands(estimate.high)}`;
+  const low = thousands(estimate.low);
+  const high = thousands(estimate.high);
+  const range = low === high ? low : `${low}–${high}`;
   return `≈ ${withCode(range, code)}`;
+}
+
+/** B935: оценка рынка в выбранной валюте; без курса и «как в вакансии» — как есть. */
+export function convertMarketSalary<
+  T extends { readonly low: number; readonly high: number; readonly currency: string },
+>(estimate: T, target: string | undefined, rates: CurrencyRates | undefined): T {
+  if (!target || target === 'ORIG' || sameCurrency(target, estimate.currency)) return estimate;
+  const step = target === 'RUB' ? 1_000 : 100;
+  const into = (value: number) => {
+    const converted = convertAmount(value, estimate.currency, target, rates);
+    return converted === undefined ? undefined : Math.round(converted / step) * step;
+  };
+  const low = into(estimate.low);
+  const high = into(estimate.high);
+  return low === undefined || high === undefined
+    ? estimate
+    : { ...estimate, low, high, currency: target };
 }
 
 function cutDate(iso: string): string | undefined {

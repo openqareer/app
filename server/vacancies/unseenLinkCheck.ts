@@ -1,4 +1,13 @@
+import { sharedMissedStore, type MissedStore } from './freehire/missedStore';
+import { mcfPartsEnabled, MYCAREERSFUTURE_SOURCE_ID } from './freehire/myCareersFutureFeed';
 import { probeVacancyLinks, type LinkProbe } from './linkLivenessProbe';
+import { closesByPageOnly, pageRemovalEnabled, strictClosureProbe } from './pageConfirmedRemoval';
+import { memoryGoneStore, type GoneStore } from './platforms/goneStore';
+import {
+  createMyCareersFutureCardProbe,
+  isMyCareersFuturePage,
+} from './platforms/myCareersFutureCard';
+import { confirmsLiveness, WALK_HELD_SOURCE_IDS } from './poolLiveness';
 import { TRUST_EVERY_PAGE, type PageEvidence } from './pageGoneTrust';
 import type { VacancyLink, VacancyPoolStore } from './vacancyPoolStore';
 
@@ -13,6 +22,8 @@ import type { VacancyLink, VacancyPoolStore } from './vacancyPoolStore';
 export const UNSEEN_PROBE_AFTER_MS = 24 * 60 * 60 * 1000;
 /** Одна и та же ссылка с ответом «неизвестно» спрашивается не чаще раза в 6 ч. */
 export const UNSEEN_REPROBE_MS = 6 * 60 * 60 * 1000;
+/** B911: открытая страница пропавшей из списка спрашивается снова не раньше чем через столько. */
+export const PAGE_OPEN_REPROBE_MS = 3 * 24 * 60 * 60 * 1000;
 /** Ссылок за такт. */
 export const UNSEEN_PROBE_LIMIT = 100;
 /** Ссылок одного источника за такт: чужой сервер не нагружается, молчащий не занимает весь такт. */
@@ -30,6 +41,10 @@ export class UnseenLinkWalk {
   constructor(
     public position = Math.floor(Math.random() * Number.MAX_SAFE_INTEGER),
     readonly random: () => number = Math.random,
+    /** Первые «нет» карточек площадок: снимает только второй такой ответ подряд. */
+    readonly goneOnce: GoneStore = memoryGoneStore(),
+    /** Не найденные полными чтениями крупной ленты: только их карточки и спрашиваются. */
+    readonly missed: MissedStore = sharedMissedStore,
   ) {}
 }
 
@@ -38,11 +53,12 @@ function pickFromSource(
   links: readonly VacancyLink[],
   walk: UnseenLinkWalk,
   nowMs: number,
+  count: number = UNSEEN_PER_SOURCE,
 ): readonly VacancyLink[] {
   const due = links.filter((link) => nowMs - (walk.askedAt.get(link.id) ?? 0) >= UNSEEN_REPROBE_MS);
-  if (due.length <= UNSEEN_PER_SOURCE) return due;
+  if (due.length <= count) return due;
   const start = Math.floor(walk.random() * due.length);
-  return Array.from({ length: UNSEEN_PER_SOURCE }, (_, step) => due[(start + step) % due.length]!);
+  return Array.from({ length: count }, (_, step) => due[(start + step) % due.length]!);
 }
 
 interface DueLinks {
@@ -63,17 +79,29 @@ function nextDue(
 ): DueLinks {
   const due: VacancyLink[] = [];
   const sourceOf = new Map<string, string>();
-  const turns = Math.min(sourceIds.length, UNSEEN_SOURCES_PER_TICK);
-  for (let turn = 0; turn < turns && due.length < UNSEEN_PROBE_LIMIT; turn += 1) {
-    const sourceId = sourceIds[walk.position % sourceIds.length]!;
-    walk.position = (walk.position + 1) % sourceIds.length;
-    const links =
-      pool.loadUnseenLinks?.([sourceId], nowMs - UNSEEN_PROBE_AFTER_MS, UNSEEN_SOURCE_ROWS) ?? [];
-    const picked = pickFromSource(links, walk, nowMs);
+  const take = (sourceId: string, rows: number, count: number): void => {
+    const links = pool.loadUnseenLinks?.([sourceId], nowMs - UNSEEN_PROBE_AFTER_MS, rows) ?? [];
+    const picked = pickFromSource(links, walk, nowMs, count);
     picked.forEach((link) => sourceOf.set(link.id, sourceId));
     due.push(...picked);
+  };
+  sourceIds
+    .filter((id) => PLATFORM_SOURCES.has(id))
+    .forEach((id) => take(id, UNSEEN_PLATFORM_ROWS, PLATFORM_QUOTA[id] ?? UNSEEN_PER_PLATFORM));
+  if (mcfPartsEnabled() && sourceIds.includes(MYCAREERSFUTURE_SOURCE_ID)) {
+    const picked = pickFromSource(walk.missed.due(), walk, nowMs, MISSED_PER_TICK);
+    picked.forEach((link) => sourceOf.set(link.id, MYCAREERSFUTURE_SOURCE_ID));
+    due.push(...picked);
   }
-  return { links: due.slice(0, UNSEEN_PROBE_LIMIT), sourceOf };
+  const platformLinks = due.length;
+  const turns = Math.min(sourceIds.length, UNSEEN_SOURCES_PER_TICK);
+  for (let turn = 0; turn < turns && due.length - platformLinks < UNSEEN_PROBE_LIMIT; turn += 1) {
+    const sourceId = sourceIds[walk.position % sourceIds.length]!;
+    walk.position = (walk.position + 1) % sourceIds.length;
+    if (!PLATFORM_SOURCES.has(sourceId) && sourceId !== MYCAREERSFUTURE_SOURCE_ID)
+      take(sourceId, UNSEEN_SOURCE_ROWS, UNSEEN_PER_SOURCE);
+  }
+  return { links: due.slice(0, platformLinks + UNSEEN_PROBE_LIMIT), sourceOf };
 }
 
 export interface UnseenLinkReport {
@@ -87,7 +115,86 @@ export interface UnseenLinkResult extends UnseenLinkReport {
   readonly goneLinks: readonly VacancyLink[];
 }
 
+/**
+ * Площадки (B886): взятые из-за потолка карточки обход по списку не снимает, поэтому у площадки
+ * свой поток проверок вне общей очереди, и один ответ «нет» ещё не снимает.
+ */
+const PLATFORM_SOURCES: ReadonlySet<string> = new Set(WALK_HELD_SOURCE_IDS);
+/**
+ * Карточек площадки за такт 15 мин: 2 400 в сутки. JobTech снимает около 2 760 вакансий в
+ * сутки и каждую надо спросить дважды — ему 9 600.
+ */
+export const UNSEEN_PER_PLATFORM = 25;
+const PLATFORM_QUOTA: Readonly<Record<string, number>> = { 'src-fh-jobtech': 100 };
+/**
+ * MyCareersFuture теряет 4–6 тыс. вакансий в сутки, до 11 тыс. после перерыва; тактов проверки
+ * около 72 в сутки — это 10 800 карточек.
+ */
+export const MISSED_PER_TICK = 150;
+/** Окно выборки: спрошенные и отвечающие «неизвестно» не должны его занимать целиком. */
+const UNSEEN_PLATFORM_ROWS = 2_000;
+
+/** Второй «нет» считается не раньше чем через час после первого. */
+export const GONE_AGAIN_AFTER_MS = 60 * 60 * 1000;
+
+/**
+ * Отказ, 429, 5xx и обрыв сюда не доходят: они не «нет» и первый ответ не отменяют
+ * (404, 500, 404 с часом между 404 — снята). Открывшаяся карточка сбрасывает счёт.
+ */
+function confirmedGone(walk: UnseenLinkWalk, sourceId: string, id: string, nowMs: number): boolean {
+  if (!PLATFORM_SOURCES.has(sourceId)) return true;
+  const first = walk.goneOnce.get(id);
+  if (first === undefined) walk.goneOnce.set(id, nowMs);
+  if (first === undefined || nowMs - first < GONE_AGAIN_AFTER_MS) return false;
+  walk.goneOnce.delete(id);
+  return true;
+}
+
+/**
+ * Чьи ссылки проверяются: включённые источники, подтверждающие живость, и площадки даже
+ * выключенные — их карточки не снимает ни возраст, ни обход.
+ */
+export function linkCheckSourceIds(
+  sources: Iterable<{ readonly id: string; readonly enabled: boolean }>,
+): string[] {
+  return (
+    [...sources]
+      .filter(
+        (s) =>
+          PLATFORM_SOURCES.has(s.id) ||
+          (s.enabled && (confirmsLiveness(s.id) || s.id === MYCAREERSFUTURE_SOURCE_ID)),
+      )
+      // B911: сайты компаний обходит `sitePageCheck.ts`, включая источники вне реестра.
+      .filter((s) => !s.id.startsWith('src-company-site-'))
+      .map((s) => s.id)
+  );
+}
+
 const EMPTY: UnseenLinkResult = { checked: 0, gone: 0, open: 0, unknown: 0, goneLinks: [] };
+
+/** Кого как спрашивать: карточку API, страницу строго или обычной пробой. */
+function askByKind(
+  due: readonly VacancyLink[],
+  sourceOf: ReadonlyMap<string, string>,
+  probe: LinkProbe,
+  mcfCard: LinkProbe,
+): LinkProbe {
+  const strict = strictClosureProbe(probe);
+  const byPage = new Set(
+    due.filter((link) => closesByPageOnly(sourceOf.get(link.id)!)).map((link) => link.url),
+  );
+  return (url) => {
+    if (isMyCareersFuturePage(url)) return mcfCard(url);
+    return byPage.has(url) ? strict(url) : probe(url);
+  };
+}
+
+/** Ответившие карточки выходят из счётов «нет» и пометок «не увидели». */
+function settleMarks(walk: UnseenLinkWalk, open: readonly string[], gone: readonly string[]): void {
+  open.forEach((id) => walk.goneOnce.delete(id));
+  walk.goneOnce.flush();
+  walk.missed.settle([...open, ...gone]);
+}
 
 export async function checkUnseenLinks(
   pool: VacancyPoolStore,
@@ -96,6 +203,7 @@ export async function checkUnseenLinks(
   walk: UnseenLinkWalk,
   nowMs: number,
   evidence: PageEvidence = TRUST_EVERY_PAGE,
+  mcfCard: LinkProbe = createMyCareersFutureCardProbe(),
 ): Promise<UnseenLinkResult> {
   if (!pool.loadUnseenLinks || !pool.markSeen) return EMPTY;
   const { links: due, sourceOf } = nextDue(pool, sourceIds, walk, nowMs);
@@ -103,13 +211,23 @@ export async function checkUnseenLinks(
   // Забытые отметки не копятся: дольше срока повтора они ни на что не влияют.
   for (const [id, at] of walk.askedAt) if (nowMs - at >= UNSEEN_REPROBE_MS) walk.askedAt.delete(id);
   due.forEach((link) => walk.askedAt.set(link.id, nowMs));
-  const { census, goneVacancyIds, openVacancyIds } = await probeVacancyLinks(due, probe, {
+  const ask = askByKind(due, sourceOf, probe, mcfCard);
+  const removal = pageRemovalEnabled();
+  const { census, goneVacancyIds, openVacancyIds } = await probeVacancyLinks(due, ask, {
     sample: due.length,
     concurrency: UNSEEN_CONCURRENCY,
     nowMs,
     opened: (ids) => ids.forEach((id) => evidence.opened(sourceOf.get(id)!, id, nowMs)),
-    mayRetire: (id) => evidence.mayRetire(sourceOf.get(id)!, id, nowMs),
+    mayRetire: (id) =>
+      (removal || !closesByPageOnly(sourceOf.get(id)!)) &&
+      evidence.mayRetire(sourceOf.get(id)!, id, nowMs) &&
+      confirmedGone(walk, sourceOf.get(id)!, id, nowMs),
   });
+  settleMarks(walk, openVacancyIds, goneVacancyIds);
+  // B911: открытую, но пропавшую из списка, не открываем каждые сутки.
+  openVacancyIds
+    .filter((id) => closesByPageOnly(sourceOf.get(id)!))
+    .forEach((id) => walk.askedAt.set(id, nowMs + PAGE_OPEN_REPROBE_MS));
   if (goneVacancyIds.length > 0) pool.markExpired(goneVacancyIds, census.checkedAt);
   pool.markSeen(openVacancyIds, nowMs);
   const goneSet = new Set(goneVacancyIds);

@@ -155,7 +155,7 @@
       "question": "Você não sabe a resposta. O que dizer ao cliente?",
       "options": [
         "Provavelmente é isso mesmo",
-        "Vou confirmar com o time e retorno até as 15:00",
+        "Vou confirmar com o time e retorno até as 15h",
         "Isso não é comigo"
       ],
       "correct": 1,

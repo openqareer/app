@@ -90,6 +90,15 @@ function editorCallbacks(state: CareerScreenState) {
   };
 }
 
+function salaryEditorValues(from: CareerScreenState['conditions']['salaryFrom']) {
+  const { amountRubles, currency, showWithoutSalary } = from;
+  return {
+    initialSalary: amountRubles,
+    currency,
+    initialShowWithoutSalary: showWithoutSalary,
+  };
+}
+
 function ConditionEditor({
   field,
   state,
@@ -103,8 +112,7 @@ function ConditionEditor({
     case 'sal':
       return (
         <CareerInlineSalaryEditor
-          initialSalary={conditions.salaryFrom.amountRubles}
-          initialShowWithoutSalary={conditions.salaryFrom.showWithoutSalary}
+          {...salaryEditorValues(conditions.salaryFrom)}
           onSave={(sal, noWage) => done(state.handleSaveSalary(sal, noWage))}
           onCancel={close}
           errorMessage={saveError}

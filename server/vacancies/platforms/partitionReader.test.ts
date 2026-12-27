@@ -56,12 +56,16 @@ function plan(
 function reader(p: PlatformPlan<Part, string>, limits = {}) {
   const store = memoryCursorStore();
   let clock = Date.parse(context.observedAt) + 5_000;
-  return (overrides: Partial<Parameters<typeof readPortion<Part, string>>[0]> = {}) => {
+  /** `written: false` — запись улова упала, `commit` движок не вызвал. */
+  return async (
+    overrides: Partial<Parameters<typeof readPortion<Part, string>>[0]> = {},
+    written = true,
+  ) => {
     clock += 3_600_000 - 5_000;
     // Опрос помечает карточки временем своего начала, часы читателя идут чуть позже.
     const observedAt = new Date(clock).toISOString();
     clock += 5_000;
-    return readPortion({
+    const portion = await readPortion({
       plan: p,
       store,
       client,
@@ -71,6 +75,8 @@ function reader(p: PlatformPlan<Part, string>, limits = {}) {
       now: () => clock,
       ...overrides,
     });
+    if (written) portion.commit?.();
+    return portion;
   };
 }
 
@@ -191,10 +197,10 @@ describe('чтение площадки порциями', () => {
   it('дробление без потерь обход не пачкает, дробление выборками — пачкает', async () => {
     for (const lossless of [true, false]) {
       const p = plan(
-        { big: 100, x: 2, y: 2 },
+        { big: 4, x: 2, y: 2 },
         {
           roots: () => [{ name: 'big' }],
-          maxPerPartition: 10,
+          maxPerPartition: 3,
           split: (part) => (part.name === 'big' ? [{ name: 'x' }, { name: 'y' }] : undefined),
           losslessSplit: lossless,
         },
@@ -211,14 +217,25 @@ describe('чтение площадки порциями', () => {
     expect(ids(await read())).toEqual(expect.arrayContaining(['a0', 'a1', 'a2', 'a3']));
   });
 
-  it('после остановки процесса последняя порция читается заново', async () => {
-    const file = memoryCursorStore();
+  it('запись упала — место не сдвинулось, порция читается заново', async () => {
     const read = reader(plan({ a: 8 }), { maxItems: 2 });
-    const asProcess = () => ({ load: file.load, save: file.save });
-    const first = asProcess();
-    await read({ store: first });
-    expect(ids(await read({ store: first }))).toEqual(['a2', 'a3']);
-    expect(ids(await read({ store: asProcess() }))).toEqual(['a2', 'a3']);
+    expect(ids(await read())).toEqual(['a0', 'a1']);
+    expect(ids(await read({}, false))).toEqual(['a2', 'a3']);
+    expect(ids(await read())).toEqual(['a2', 'a3']);
+    expect(ids(await read())).toEqual(['a4', 'a5']);
+  });
+
+  it('счётчик отказов на первой странице помнится: мёртвая часть пропускается', async () => {
+    const p = plan({ dead: 2, a: 2 }, { roots: () => [{ name: 'a' }, { name: 'dead' }] });
+    const read = reader({
+      ...p,
+      readPage: async (c, part, page) => {
+        if (part.name === 'dead') throw new Error('boom');
+        return p.readPage(c, part, page);
+      },
+    });
+    for (let i = 0; i < 5; i += 1) await expect(read()).rejects.toThrow('boom');
+    expect(ids(await read())).toEqual(['a0', 'a1']);
   });
 
   it('отмена уходит наверх и не считается неудачей площадки', async () => {

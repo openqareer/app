@@ -153,8 +153,10 @@ function guarded(
   };
 }
 
-const manualResult = ({ reason, consent }: AtsManual): AutoApplyResult =>
-  notSent(consent ? 'consent_required' : (MANUAL_CODES[reason] ?? 'form_unknown'));
+function manualResult({ reason, consent, closed }: AtsManual): AutoApplyResult {
+  if (closed) return notSent('vacancy_closed');
+  return notSent(consent ? 'consent_required' : (MANUAL_CODES[reason] ?? 'form_unknown'));
+}
 
 /** `null` — шаги прервались: что случилось до этого, видно по `seen`. */
 function resultOf(result: AtsRunResult | null, seen: Seen): AutoApplyResult {

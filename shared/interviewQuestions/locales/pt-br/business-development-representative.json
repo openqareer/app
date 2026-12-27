@@ -33,7 +33,7 @@
       "kind": "professional",
       "question": "Com base em quais critérios você decide passar um lead para o vendedor?",
       "checks": "Se você entende a diferença entre interesse e uma oportunidade real.",
-      "strong": "“Uso um critério simples, na linha do BANT: a pessoa tem orçamento ou um caminho para consegui-lo, quem decide, qual dor precisa resolver e em que prazo. Com três dos quatro pontos confirmados, eu passo. Os demais voltam para a nutrição e retomo em dois ou três meses. Passo com um resumo curto: o que o cliente disse, quem citou e que número mencionou.”",
+      "strong": "“Uso um critério simples, na linha do BANT: se a pessoa tem orçamento ou um caminho para consegui-lo, quem decide, qual dor precisa resolver e em que prazo. Com três dos quatro pontos confirmados, eu passo. Os demais voltam para a nutrição e retomo em dois ou três meses. Passo com um resumo curto: o que o cliente disse, quem citou e que número mencionou.”",
       "weak": "“Passo qualquer um que respondeu o e-mail, o vendedor que se vire.”",
       "topic": "qualificação de leads"
     },
@@ -129,7 +129,7 @@
       "kind": "experience",
       "question": "Você já precisou entrar em um segmento ou setor do qual não sabia nada?",
       "checks": "A rapidez com que você aprende e entra em um assunto novo.",
-      "strong": "“A empresa decidiu entrar em construção civil, e até então eu só tinha trabalhado com varejo. Em uma semana, li material do setor, fiz cinco conversas com clientes atuais e perguntei como tomavam decisões. Em um mês, eu tinha uma lista de 120 empresas e três roteiros de e-mail, dos quais um funcionou.”"
+      "strong": "“A empresa decidiu entrar na construção civil, e até então eu só tinha trabalhado com varejo. Em uma semana, li material do setor, fiz cinco conversas com clientes atuais e perguntei como tomavam decisões. Em um mês, eu tinha uma lista de 120 empresas e três roteiros de e-mail, dos quais um funcionou.”"
     },
     {
       "id": "why-us",

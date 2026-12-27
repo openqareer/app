@@ -41,12 +41,21 @@ export interface AtsField {
   readonly link: string | null;
   /** Галочка говорит об обработке данных самим работодателем этой вакансии и называет его. */
   readonly namesEmployer?: true;
+  /** Галочка только о политике конфиденциальности, и поручение кандидата её называет. */
+  readonly isPolicyMandated?: true;
   /** Номер вопроса на самой доске (Teamtailor): тот же, что на её открытой странице. */
   readonly question?: string | null;
 }
 
 export type AtsFormState =
-  'ready' | 'account_required' | 'form_missing' | 'captcha' | 'off_target' | 'unreadable';
+  | 'ready'
+  | 'account_required'
+  | 'form_missing'
+  /** Площадка сама ответила, что вакансии больше нет. */
+  | 'vacancy_closed'
+  | 'captcha'
+  | 'off_target'
+  | 'unreadable';
 
 export interface AtsFormReport {
   readonly state: AtsFormState;

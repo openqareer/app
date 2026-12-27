@@ -3,6 +3,10 @@ import type { FeedClient } from '../freehire/feedClient';
 import type { FreehireFeed } from '../freehire/feedKit';
 import { fileCursorStore, memoryCursorStore, type CursorStore } from './cursorStore';
 import { euresPlan } from './eures';
+import { useMissedFile } from '../freehire/missedStore';
+import { useWalkFile } from '../freehire/walkStore';
+import { useGoneFile } from './goneStore';
+import { jobschPlan, shinePlan, xingPlan } from './sitemapPlatforms';
 import { platformCap, type PlatformId } from './flags';
 import { jobBankPlan } from './jobbankCanada';
 import { jobtechPlan } from './jobtech';
@@ -27,6 +31,9 @@ export function useHeldCount(count: (sourceId: string) => Promise<number>): void
 export function useCursorFile(databasePath: string): void {
   if (databasePath === ':memory:') return;
   store = fileCursorStore(`${databasePath}.platform-cursors.json`);
+  useGoneFile(databasePath);
+  useMissedFile(databasePath);
+  useWalkFile(databasePath);
 }
 
 interface Platform<P, I> {
@@ -78,7 +85,8 @@ export const PLATFORMS = [
     name: 'EURES',
     market: 'Евросоюз',
     homeUrl: 'https://europa.eu/eures/portal/jv-se/search',
-    refreshMinutes: 60,
+    // Crawl-delay 10 с: за чтение выходит 50 карточек, поэтому читается чаще.
+    refreshMinutes: 15,
     plan: euresPlan,
   }),
   platform({
@@ -90,6 +98,30 @@ export const PLATFORMS = [
     plan: jobBankPlan,
     // robots.txt просит 5 с на запрос: в опрос помещается около 70 карточек.
     limits: { maxDetails: 60 },
+  }),
+  platform({
+    id: 'shine',
+    name: 'Shine',
+    market: 'Индия',
+    homeUrl: 'https://www.shine.com/',
+    refreshMinutes: 60,
+    plan: shinePlan,
+  }),
+  platform({
+    id: 'xing',
+    name: 'XING Jobs',
+    market: 'Германия',
+    homeUrl: 'https://www.xing.com/jobs',
+    refreshMinutes: 60,
+    plan: xingPlan,
+  }),
+  platform({
+    id: 'jobsch',
+    name: 'jobs.ch',
+    market: 'Швейцария',
+    homeUrl: 'https://www.jobs.ch/en/vacancies/',
+    refreshMinutes: 60,
+    plan: jobschPlan,
   }),
 ] as const;
 

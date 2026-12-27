@@ -4,6 +4,7 @@ import { createLaneSeatsCursor, LaneSeats } from './vacancies/laneSeats';
 import { createReadingDayCursor, ReadingDayLog } from './vacancies/readingDay';
 import { schedulePoolRepack } from './vacancies/poolRepackSchedule';
 import { poolCompactMode } from './vacancies/poolCompact';
+import { createPoolCompactLoad, startSiteProbe } from './vacancies/poolCompactLoad';
 import { schedulePoolCompact } from './vacancies/poolCompactSchedule';
 import { headRecheckMode } from './vacancies/headRecheck';
 import { scheduleHeadRecheck } from './vacancies/headRecheckSchedule';
@@ -16,6 +17,7 @@ import { DEFAULT_LIMITS } from './companyDirectory/readingRules/reviewBudget';
 import { RobotsPolicyLoader } from './vacancies/robotsPolicyLoader';
 import { fetchRobotsTxt } from './vacancies/multiSourceFetcher';
 import { CurationJobsTicker } from './companyDirectory/curation/curationJobs';
+import { startBoardNames } from './companyDirectory/boardNames/startBoardNames';
 import {
   CLUSTER_SPLIT_START_DELAY_MS,
   readClusterSplitConfig,
@@ -50,6 +52,7 @@ import {
 } from './auth/sessionPurgeSchedule';
 import { usersPostgresPoolFor } from './data/postgres/usersPostgresPool';
 import { applySqliteBusyTimeout } from './data/sqliteBusyTimeout';
+import { watchSlowReads } from './data/readInWorker';
 import { createJsonLineLog } from './maintenance/jsonLineLog';
 import { startDiskTelemetry } from './vacancies/diskCapacity';
 import { hideNoTextMode } from './vacancies/catalogTextHidden';
@@ -63,6 +66,11 @@ import {
   addressFillMode,
   scheduleCatalogAddressFill,
 } from './vacancies/catalogAddressFillSchedule';
+import { cardMergeMode, scheduleCardMerge } from './vacancies/cardMerge/cardMergeSchedule';
+import {
+  foreignSourcesMode,
+  scheduleForeignSources,
+} from './vacancies/foreignSources/foreignSourceSchedule';
 import { createDiskSpaceAlert } from './maintenance/diskSpaceAlert';
 import { expiredPurgeMode } from './vacancies/expiredPurge';
 import { scheduleExpiredPurge } from './vacancies/expiredPurgeSchedule';
@@ -90,6 +98,7 @@ import type { LinkedinPoolExecutorConfig } from './linkedinPool/companyPageExecu
 import { notifyOwner } from './notifications/ownerTelegram';
 import { scheduleOverdueAlert } from './maintenance/overdueAlert';
 import { startEventLoopDelayLog } from './maintenance/eventLoopDelayLog';
+import { runAsStep } from './maintenance/stallSteps';
 import { recordStepStall, startStepTimingLog } from './maintenance/stepTiming';
 import { startCpuProfileLog } from './maintenance/cpuProfileTop';
 import { startStallProfile } from './maintenance/stallProfile';
@@ -180,6 +189,7 @@ watchSlowStatements(
   undefined,
   statementTally,
 );
+watchSlowReads((read) => log.warn({ ...read }, 'read-worker-slow'));
 setInterval(
   () => log.info({ top: statementTally.take(STATEMENT_TOP_LIMIT) }, 'sqlite-statement-top'),
   STATEMENT_TOP_EVERY_MS,
@@ -427,6 +437,8 @@ if (linkReview) {
       );
   }, 60_000).unref();
 }
+// B969: имя работодателя вместо номера доски; OPENQAREER_BOARD_NAMES=off|count|on, по умолчанию off.
+startBoardNames({ db: semanticDatabase, encryptionKey: config.dataEncryptionKey, log });
 const companySources = companySourceMode(process.env.OPENQAREER_COMPANY_SOURCES);
 // B910: which of those boards are the company's own; works together with OPENQAREER_COMPANY_SOURCES=on.
 const boardLinks = boardLinkMode(process.env.OPENQAREER_BOARD_LINKS);
@@ -592,11 +604,16 @@ try {
   worker.reportMemory();
   // B761: что выполнялось в стоянке от 10 с — верх профиля за её окно (13:52 15.12: 20 с процессора без SQL).
   const stallProfile = startStallProfile(log);
+  const compactLoad = createPoolCompactLoad({
+    // Без буфера приём пишет напрямую и отстать не может.
+    intakeAgeSec: () => (composed.collector ? composed.collector.oldestAgeSec() : 0),
+  });
   startEventLoopDelayLog(log, {
     onStall: (ms, cpuMs) => {
       recordStepStall(ms);
       noteStall(ms);
       recordEventLoopStall(ms);
+      compactLoad.noteStall(ms);
       void stallProfile.onStall(ms, cpuMs);
     },
   });
@@ -604,7 +621,8 @@ try {
   // B761: что держит цикл — минута профиля процессора на старте и через 15 минут, дальше раз в час.
   startCpuProfileLog(log, { atStart: true });
   worker.start();
-  composed.collector?.start(untilWalReset(composed.engine));
+  // B901: приём буфера идёт своим таймером, не шагом обхода; в стоянке называется отдельно.
+  runAsStep('collectorIntake', () => composed.collector?.start(untilWalReset(composed.engine)));
   // B878: по умолчанию выключено; включает OPENQAREER_EXPIRED_PURGE=dry|on.
   scheduleExpiredPurge(
     semanticDatabase,
@@ -615,7 +633,15 @@ try {
   // B878: пережатие старых записей; включает OPENQAREER_POOL_REPACK=count|on.
   schedulePoolRepack(semanticDatabase, poolRepackMode(process.env.OPENQAREER_POOL_REPACK), log);
   // B878: строки пула вплотную, без изменения содержимого; включает OPENQAREER_POOL_COMPACT=count|on.
-  stopJobs.push(schedulePoolCompact(semanticDatabase, poolCompactMode(process.env.OPENQAREER_POOL_COMPACT), log));
+  const compactMode = poolCompactMode(process.env.OPENQAREER_POOL_COMPACT);
+  if (compactMode !== 'off') {
+    const onError = (error: Error) =>
+      log.error({ reason: error.message }, 'pool-compact-probe-failed');
+    stopJobs.push(startSiteProbe(compactLoad.noteSite, onError));
+  }
+  stopJobs.push(
+    schedulePoolCompact(semanticDatabase, compactMode, log, { load: compactLoad.waiting }),
+  );
   // B891: признак «без текста» карточек каталога; включает OPENQAREER_HIDE_NO_TEXT=count|on.
   scheduleCatalogTextScan(
     semanticDatabase,
@@ -641,6 +667,20 @@ try {
     addressFillMode(process.env.OPENQAREER_CATALOG_ADDRESS_FILL),
     log,
   );
+  // B910: проба склейки карточек одного узла Oracle; без OPENQAREER_CARD_MERGE ничего.
+  scheduleCardMerge({
+    database: semanticDatabase,
+    mode: cardMergeMode(process.env.OPENQAREER_CARD_MERGE),
+    log,
+    dropClusterSnapshot: () => composed.engine.dropClusterSnapshot(),
+  });
+  // B907: источники, читавшие сайт чужой компании; без OPENQAREER_FOREIGN_SOURCES ничего.
+  scheduleForeignSources({
+    database: semanticDatabase,
+    mode: foreignSourcesMode(process.env.OPENQAREER_FOREIGN_SOURCES),
+    log,
+    dropClusterSnapshot: () => composed.engine.dropClusterSnapshot(),
+  });
   // B878: вакансии, снятые по ложному HEAD; без OPENQAREER_HEAD_RECHECK=on только счёт.
   scheduleHeadRecheck(
     semanticDatabase,

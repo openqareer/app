@@ -448,7 +448,8 @@
     .b640 .page[data-b640-node='n05'] .set-v:not(.is-err, .is-warn) {
       color: var(--career-text-dim);
     }
-    .b640 .page[data-b640-node='n05'] .set-group:has([data-auto='off']) {
+    .b640 .page[data-b640-node='n05'] .set-group:has([data-auto='off']):not(:has(.set-list > li:not([data-auto='off']))),
+    .b640 .page[data-b640-node='n05'] li[data-auto='off'] {
       display: none;
     }
     .b640 .page[data-b640-node='n05'] .sw {
@@ -535,5 +536,14 @@
   .b640 .page[data-b640-node='n06'] .set-group > p.set-res {
     margin: 0;
     padding: var(--career-space-3) var(--career-space-4);
+  }
+}
+
+@layer b640.sections {
+  /* «Обновить согласие» слева от переключателя. */
+  @media (min-width: 768px) {
+    .b640 .page[data-b640-node='n05'] .set-r > .set-renew {
+      margin-inline-end: var(--career-space-2);
+    }
   }
 }

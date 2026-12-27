@@ -11,7 +11,7 @@ export const ES_SEPE_OFERTAS: LocalizedGuide = {
   h1: 'Ofertas de empleo del SEPE: dónde están y qué te falta por mirar',
   crumb: 'Ofertas del SEPE',
   eyebrow: 'Buscar trabajo',
-  lead: 'Mucha gente entra en la web del SEPE, no encuentra ofertas y se va. Están en otra dirección, y las de tu comunidad, en una tercera.',
+  lead: 'Mucha gente entra en la web del SEPE a buscar ofertas de empleo, no las encuentra y se va. Están en otra dirección, y las de tu comunidad, en una tercera.',
   short: {
     text: 'En España las ofertas públicas se consultan en Empléate, el portal único de empleo. Tu inscripción como demandante la lleva el servicio de tu comunidad autónoma, que además publica sus propias vacantes. Revisa los dos una vez por semana, crea alertas y añade las webs de empresas y los portales privados, porque ninguna lista las tiene todas.',
     table: {
@@ -27,11 +27,11 @@ export const ES_SEPE_OFERTAS: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Reunir el resto de vacantes',
     href: '/signup',
-    note: 'Junta ofertas de varias fuentes privadas y quita las repetidas. No sustituye a tu inscripción como demandante.',
+    note: 'Junta ofertas de varias fuentes privadas y quita las repetidas.',
     signedIn: true,
   },
   sections: [
@@ -80,7 +80,7 @@ export const ES_SEPE_OFERTAS: LocalizedGuide = {
           title: 'Lo que debe estar al día en tu demanda',
           items: [
             'Las ocupaciones que buscas, con más de una.',
-            'Tus carnés, incluidos carretilla, manipulador o el C.',
+            'Tus carnés, incluidos carretilla, manipulador de alimentos o el C.',
             'Los cursos terminados y las fechas.',
             'Teléfono y correo actuales.',
             'Si aceptas otros municipios, turnos o jornada parcial.',
@@ -105,7 +105,7 @@ export const ES_SEPE_OFERTAS: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Pregunta también por los cursos que certifican una cualificación. En sanidad sociosanitaria, vigilancia o electricidad pueden abrirte ofertas que hoy no puedes ni pedir.',
+          text: 'Pregunta también por los cursos que certifican una cualificación. En atención sociosanitaria, vigilancia o electricidad pueden abrirte ofertas que hoy no puedes ni pedir.',
         },
       ],
     },

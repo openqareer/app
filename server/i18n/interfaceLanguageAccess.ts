@@ -1,5 +1,9 @@
 import type { FastifyRequest } from 'fastify';
-import { cabinetB640Enabled, usernameListed } from '../auth/cabinetB640Access';
+import {
+  CABINET_B640_EVERYONE,
+  cabinetB640Enabled,
+  usernameListed,
+} from '../auth/cabinetB640Access';
 import type { AuthPrincipal, SessionAuth } from '../auth/authTypes';
 import { currentIpCountryResolver } from '../auth/userRegion/ipCountrySchedule';
 import type { ServerConfig } from '../config';
@@ -9,6 +13,7 @@ import {
   isCabinetLanguage,
   LANGUAGE_COOKIE,
   releasedCabinetLanguage,
+  RELEASED_CABINET_LANGUAGES,
   SOURCE_LANGUAGE,
   type CabinetLanguage,
 } from '../../shared/i18n/language';
@@ -23,6 +28,18 @@ export function interfaceLanguageEnabled(config: LanguageConfig, username: strin
   return usernameListed(config.englishUsernames, username) && cabinetB640Enabled(config, username);
 }
 
+/**
+ * Языки, открытые аккаунту. Названному в списке по имени — все языки кабинета (проверка до
+ * выпуска), допущенному через `*` — только выпущенные.
+ */
+export function accountCabinetLanguages(
+  config: LanguageConfig,
+  username: string,
+): readonly CabinetLanguage[] {
+  const named = config.englishUsernames?.filter((name) => name !== CABINET_B640_EVERYONE);
+  return usernameListed(named, username) ? CABINET_LANGUAGES : RELEASED_CABINET_LANGUAGES;
+}
+
 /** Язык аккаунта; `null` — выбирать ему не дано. Кто не выбирал, остаётся на русском. */
 export function accountInterfaceLanguage(
   config: LanguageConfig,
@@ -30,7 +47,8 @@ export function accountInterfaceLanguage(
 ): CabinetLanguage | null {
   if (!interfaceLanguageEnabled(config, principal.username)) return null;
   const chosen = principal.interfaceLanguage;
-  return isCabinetLanguage(chosen) ? releasedCabinetLanguage(chosen) : SOURCE_LANGUAGE;
+  if (!isCabinetLanguage(chosen)) return SOURCE_LANGUAGE;
+  return releasedCabinetLanguage(chosen, accountCabinetLanguages(config, principal.username));
 }
 
 /** Язык письма или сообщения кандидату вне запроса; сбой чтения не мешает доставке: она уйдёт по-русски. */
@@ -87,7 +105,10 @@ export async function withRegisteredLanguage(
     },
     CABINET_LANGUAGES,
   );
-  const interfaceLanguage = releasedCabinetLanguage(preferred);
+  const interfaceLanguage = releasedCabinetLanguage(
+    preferred,
+    accountCabinetLanguages(deps.config, principal.username),
+  );
   try {
     await deps.authService.saveInterfaceLanguage?.(principal.userId, interfaceLanguage);
     return { ...principal, interfaceLanguage };

@@ -16,7 +16,7 @@ import type { AtsEntry, AtsField, AtsFile, AtsFormReport, AtsReceipt } from './a
 import type { IdentityFacts } from './atsIdentity';
 import { acceptedNumber } from '../../../../../shared/questionnaireNumber';
 import { askedFields, fieldAnswers, isBeyondForm, isNumeric, missingAnswers } from './atsQuestions';
-import { namesEmployer } from './atsOwnConsent';
+import { isOwnPolicyLabel, namesEmployer } from './atsOwnConsent';
 import { contactDraft } from './atsContactDraft';
 import { recordConsents, sendAtsForm, settle, type AtsConsentContext } from './atsSend';
 
@@ -35,6 +35,8 @@ export interface AtsForm {
   readonly step: 'next' | 'submit';
   /** Согласия, поставленные на текущей странице и ещё не записанные. */
   readonly consents: readonly AtsConsentRecord[];
+  /** Принятое поручение называет политику конфиденциальности работодателя. */
+  readonly hasPolicyMandate?: boolean;
   /** Номера согласий пройденных страниц: они записаны до «Далее». */
   readonly recorded: readonly string[];
 }
@@ -47,6 +49,8 @@ export interface AtsManual {
   readonly host: string;
   /** Форма требует согласия, которое даёт только сам кандидат. */
   readonly consent?: true;
+  /** Вакансия закрыта: отправлять некуда ни приложению, ни кандидату. */
+  readonly closed?: true;
 }
 
 /** Что форма не взяла; `button` — кнопка отправки не нашлась или не нажимается. */
@@ -77,6 +81,7 @@ const READ_REASONS: Readonly<Record<Exclude<AtsFormReport['state'], 'ready'>, Ma
     account_required: 'account_required',
     captcha: 'captcha',
     form_missing: 'other',
+    vacancy_closed: 'other',
     off_target: 'other',
     unreadable: 'other',
   };
@@ -93,12 +98,16 @@ export function formOf(
   fallbackHost: string,
   employer: string,
   before?: AtsForm,
+  hasPolicyMandate = before?.hasPolicyMandate === true,
 ): AtsForm | AtsManual {
   const host = report.host || fallbackHost;
+  if (report.state === 'vacancy_closed') return { ...manual('other', host), closed: true };
   if (report.state !== 'ready') return manual(READ_REASONS[report.state], host);
-  const page = (report.form.fields ?? []).map((field) =>
-    namesEmployer(field.label, employer) ? { ...field, namesEmployer: true as const } : field,
-  );
+  const page = (report.form.fields ?? []).map((field) => ({
+    ...field,
+    ...(namesEmployer(field.label, employer) ? { namesEmployer: true as const } : {}),
+    ...(hasPolicyMandate && isOwnPolicyLabel(field.label) ? { isPolicyMandated: true as const } : {}),
+  }));
   const form: AtsForm = {
     adapter: report.adapter,
     host,
@@ -106,6 +115,7 @@ export function formOf(
     passed: before?.passed ?? [],
     step: report.form.step ?? 'submit',
     consents: before?.consents ?? [],
+    ...(hasPolicyMandate ? { hasPolicyMandate } : {}),
     recorded: before?.recorded ?? [],
   };
   if (!isBeyondForm(allFields(form))) return form;

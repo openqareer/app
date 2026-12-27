@@ -10,6 +10,7 @@ import {
   type PackageMemory,
 } from '../domain/profilePackageApply';
 import type { PackageContent } from '../domain/profilePackage';
+import { tracesOfUndonePackage } from '../domain/revertedEdits';
 import { EMPTY_RESUME_DRAFT, resumeDraftSchema, type ResumeDraft } from '../domain/resumeDraft';
 import { buildResumeStudioProjection } from '../domain/resumeStudio';
 import type { MemoryMethodDeps } from './sqliteCandidateStoreMemoryMethods';
@@ -20,12 +21,9 @@ import {
 } from './sqliteProfilePackageRepository';
 import { SqliteProfilePackageRunRepository } from './sqliteProfilePackageRunRepository';
 import type { FactTrustState } from './sqliteProfileChangeLogRepository';
+import { PROFILE_PACKAGE_COMMAND_PREFIX, PROFILE_PACKAGE_SECTION } from './profilePackageKeys';
 import { CandidateStoreConflictError } from './store/errors';
 
-/** Запись «Истории» внесённого пакета находится по этому ключу. */
-export const PROFILE_PACKAGE_COMMAND_PREFIX = 'profile-package:';
-/** Раздел журнала: пакет меняет сразу несколько разделов профиля. */
-export const PROFILE_PACKAGE_SECTION = 'package';
 const RAW_ORIGINS = new Set(['candidate', 'consultant']);
 
 function saveDraft(deps: MemoryMethodDeps, candidateId: string, draft: ResumeDraft): void {
@@ -212,7 +210,12 @@ function revertStored(
       ),
     );
     saveDraft(deps, candidateId, undone);
-    deps.profileChangeLog.markReverted(candidateId, applied.changeId, new Date().toISOString());
+    const revertedAt = new Date().toISOString();
+    for (const trace of tracesOfUndonePackage(applied.undo.changes, undone)) {
+      const mark = { id: randomUUID(), candidateId, actor: 'candidate', label: '', commandId: null } as const;
+      deps.profileChangeLog.record({ ...trace, ...mark, createdAt: revertedAt });
+    }
+    deps.profileChangeLog.markReverted(candidateId, applied.changeId, revertedAt);
     return packages.update(candidateId, id, 'applied', { status: 'reverted', applied: null });
   });
 }

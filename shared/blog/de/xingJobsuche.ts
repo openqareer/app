@@ -27,7 +27,7 @@ export const DE_XING_JOBSUCHE: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Stellen nach eigener Erfahrung finden',
     href: '/signup',
@@ -94,7 +94,7 @@ export const DE_XING_JOBSUCHE: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Eine geschätzte Spanne taugt als erster Anhaltspunkt, zusagen wird sie Ihnen niemand. Bei Bewertungen lesen Sie die Texte aus dem letzten Jahr und achten auf Ihre Abteilung. Die Durchschnittsnote sagt wenig.',
+          text: 'Eine geschätzte Spanne taugt als erster Anhaltspunkt, verbindlich ist sie aber nicht. Bei Bewertungen lesen Sie die Texte aus dem letzten Jahr und achten auf Ihre Abteilung. Die Durchschnittsnote sagt wenig.',
         },
         {
           kind: 'paragraph',

@@ -10,6 +10,7 @@ import { buildNodePath } from '../routes';
 import { ActionLink, BlockError, BlockSkeleton, LeadActions, type ScreenAction } from './parts';
 import { skillFit, vacancyRow, type VacancyRow } from './todayModel';
 import { useLoad } from './useLoad';
+import { useMoneyDisplay } from '../account/moneyDisplay';
 import { closestRoleFork } from './closestRoleModel';
 
 const VACANCIES: ScreenAction = {
@@ -66,7 +67,7 @@ export function VacanciesModule({ title, lead }: VacanciesModuleProps) {
     ) : rows.state === 'error' ? (
       <BlockError text={t('Не удалось загрузить вакансии.')} onRetry={rows.retry} />
     ) : rows.data.length === 0 ? (
-      <p className="mod-text">{t('Подходящих вакансий пока нет')}</p>
+      <p className="mod-text">{t('Подходящих вакансий нет')}</p>
     ) : (
       <VacancyRows rows={rows.data} />
     );
@@ -157,7 +158,7 @@ function ClosestRole({
   readonly role: ProposedRole;
   readonly onSkip: () => void;
 }) {
-  const fork = closestRoleFork(role);
+  const fork = closestRoleFork(role, useMoneyDisplay());
   return (
     <section className="lead" aria-labelledby="today-role">
       <div className="lead-head">
@@ -168,11 +169,11 @@ function ClosestRole({
       </div>
       {fork.wage || fork.line ? (
         <p className="lead-sub">
-          {fork.wage ? (
-            rich(t('Вилка <b>{wage}</b>', { wage: fork.wage }), {
- b: (text) => <b className="num">{text}</b>,
-})
-          ) : null}
+          {fork.wage
+            ? rich(t('Вилка <b>{wage}</b>', { wage: fork.wage }), {
+                b: (text) => <b className="num">{text}</b>,
+              })
+            : null}
           {fork.wage && fork.line ? ' · ' : null}
           {fork.line}
         </p>

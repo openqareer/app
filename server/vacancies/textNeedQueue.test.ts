@@ -246,16 +246,17 @@ describe('B891: курсор запросов очереди ограничив�
     }
   });
 
-  it('B886: называет площадки с записями в очереди и помнит список минуту', () => {
+  it('B886: называет площадки с записями в очереди и отвечает про одну', async () => {
     const store = open();
-    expect([...store.sourcesNeedingText(0)]).toEqual([]);
+    expect([...(await store.sourcesNeedingText())]).toEqual([]);
+    expect(store.hasTextNeed(SOURCE)).toBe(false);
     store.mergeSourceSlice(SOURCE, [vacancy(1), vacancy(2)]);
-    expect([...store.sourcesNeedingText(59_000)]).toEqual([]);
-    expect([...store.sourcesNeedingText(60_000)]).toEqual([SOURCE]);
+    expect([...(await store.sourcesNeedingText())]).toEqual([SOURCE]);
+    expect(store.hasTextNeed(SOURCE)).toBe(true);
     store.mergeSourceSlice(
       SOURCE,
       [1, 2].map((n) => withWorkdayText(vacancy(n), 'Full text')),
     );
-    expect([...store.sourcesNeedingText(120_000)]).toEqual([]);
+    expect([...(await store.sourcesNeedingText())]).toEqual([]);
   });
 });

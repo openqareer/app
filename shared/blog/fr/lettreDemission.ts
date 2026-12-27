@@ -5,10 +5,10 @@ export const FR_LETTRE_DEMISSION: LocalizedGuide = {
   language: 'fr',
   kind: 'blog',
   slug: 'lettre-de-demission',
-  title: 'Lettre de démission : modèle, préavis et remise',
+  title: 'Lettre de démission : modèle, préavis et remise',
   description:
-    'Lettre de démission en CDI : modèle court avec ou sans dispense de préavis, remise en main propre ou recommandé, et papiers à récupérer le dernier jour.',
-  h1: 'Lettre de démission : modèle, préavis et remise',
+    'Lettre de démission en CDI : modèle court avec ou sans dispense de préavis, remise en main propre ou recommandé, et papiers à récupérer le dernier jour.',
+  h1: 'Lettre de démission : modèle, préavis et remise',
   crumb: 'Lettre de démission',
   eyebrow: 'Fin de contrat',
   lead: 'Quatre lignes suffisent. Tout ce que vous ajoutez, critique ou justification, restera dans le dossier après votre départ.',
@@ -25,7 +25,7 @@ export const FR_LETTRE_DEMISSION: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Avoir le poste suivant avant d’écrire',
     href: '/signup',
@@ -40,7 +40,7 @@ export const FR_LETTRE_DEMISSION: LocalizedGuide = {
         {
           kind: 'example',
           title: 'Avec préavis',
-          text: 'Océane Brun\n12 rue des Tilleuls, 44000 Nantes\n\nNantes, le 5 janvier 2027\n\nObjet : démission\n\nMadame la directrice,\nJe vous informe de ma décision de démissionner de mon poste de préparatrice en pharmacie, occupé depuis le 2 mai 2022.\nMon préavis étant d’un mois, mon contrat prendra fin le 4 février 2027 au soir.\nCordialement,\nOcéane Brun',
+          text: 'Océane Brun\n12 rue des Tilleuls, 44000 Nantes\n\nNantes, le 5 janvier 2027\n\nObjet : démission\n\nMadame la directrice,\nJe vous informe de ma décision de démissionner de mon poste de préparatrice en pharmacie, occupé depuis le 2 mai 2022.\nMon préavis étant d’un mois, mon contrat prendra fin le 4 février 2027 au soir.\nCordialement,\nOcéane Brun',
           why: 'Poste, date d’entrée, préavis, date de fin. Rien d’autre n’est nécessaire.',
         },
         {
@@ -53,12 +53,12 @@ export const FR_LETTRE_DEMISSION: LocalizedGuide = {
     },
     {
       id: 'preavis',
-      title: 'Quel préavis ?',
+      title: 'Quel préavis ?',
       symptom: 'Votre contrat ne dit rien, et la nouvelle entreprise vous attend.',
       blocks: [
         {
           kind: 'paragraph',
-          text: 'La durée vient en général de la convention collective, parfois de l’usage dans la profession. Son nom figure sur votre bulletin de paie.',
+          text: 'La durée vient en général de la convention collective, sinon du contrat ou de l’usage. La loi la fixe pour quelques cas, comme les journalistes, les VRP ou l’Alsace-Moselle. Le nom de votre convention figure sur votre bulletin de paie.',
         },
         {
           kind: 'paragraph',
@@ -78,7 +78,7 @@ export const FR_LETTRE_DEMISSION: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Parlez d’abord à votre responsable, en tête à tête, puis remettez la lettre. « J’ai accepté un autre poste. Mon dernier jour serait le 4 février. Je voudrais organiser la passation avec toi. » Cela prend cinq minutes.',
+          text: 'Parlez d’abord à votre responsable, en tête à tête, puis remettez la lettre. « J’ai accepté un autre poste. Mon dernier jour serait le 4 février. Je voudrais organiser la passation avec toi. » Cela prend cinq minutes.',
         },
         {
           kind: 'compare',
@@ -87,7 +87,7 @@ export const FR_LETTRE_DEMISSION: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Si vous partez à cause de faits graves, salaires impayés ou harcèlement, ne signez pas une démission ordinaire. Demandez conseil avant : les conséquences sur vos droits ne sont pas les mêmes.',
+          text: 'Si vous partez à cause de faits graves, salaires impayés ou harcèlement, ne signez pas une démission ordinaire. Demandez conseil avant : les conséquences sur vos droits ne sont pas les mêmes.',
         },
       ],
     },
@@ -119,7 +119,7 @@ export const FR_LETTRE_DEMISSION: LocalizedGuide = {
     },
     {
       id: 'chomage',
-      title: 'Et le chômage ?',
+      title: 'Et le chômage ?',
       blocks: [
         {
           kind: 'paragraph',
@@ -139,21 +139,21 @@ export const FR_LETTRE_DEMISSION: LocalizedGuide = {
   ],
   faq: [
     {
-      question: 'Faut-il donner la raison ?',
-      answer: 'Non. « Raisons personnelles » n’est même pas nécessaire.',
+      question: 'Faut-il donner la raison ?',
+      answer: 'Non. « Raisons personnelles » n’est même pas nécessaire.',
     },
     {
-      question: 'L’employeur refuse de signer la décharge. Que faire ?',
+      question: 'L’employeur refuse de signer la décharge. Que faire ?',
       answer:
         'Envoyez la lettre en recommandé le jour même. Le préavis court à partir de la première présentation du courrier par La Poste.',
     },
     {
-      question: 'Peut-on démissionner pendant un arrêt maladie ?',
+      question: 'Peut-on démissionner pendant un arrêt maladie ?',
       answer:
         'Oui. En cas de maladie ordinaire, le préavis suit en général son cours. Un accident du travail survenu pendant le préavis le suspend.',
     },
     {
-      question: 'Et en CDD ?',
+      question: 'Et en CDD ?',
       answer:
         'Les règles sont différentes. Un CDD se rompt avant terme dans des cas limités, par exemple si vous avez trouvé un CDI.',
     },

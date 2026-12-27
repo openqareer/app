@@ -17,7 +17,7 @@ const PERIOD = `${MONTH}${YEAR}\\s*[—–-]\\s*${END}`;
 const PERIOD_ONLY = new RegExp(`^(${PERIOD})$`, 'iu');
 const PERIOD_PREFIX = new RegExp(`^(${PERIOD})\\s+(?![—–-]\\s)(\\S.*)$`, 'iu');
 
-const ROLE_WORDS = new RegExp(
+export const ROLE_WORDS = new RegExp(
   `${ROLE_TITLE_WORDS.source}|специалист|глава|заместител|преподавател|консультант|президент|основател|эксперт|координатор|тренер|ассистент|помощник|стажёр|стажер|intern|president|chief|principal|partner|coordinator|trainer|assistant|expert|teacher`,
   'iu',
 );

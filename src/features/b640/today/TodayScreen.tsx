@@ -6,11 +6,12 @@ import type { B640Node } from '../routes';
 import { BlockError, BlockSkeleton, LeadQuietContext } from './parts';
 import { useManualQueue } from '../responses/data/manualQueue';
 import { useClosedUnsent } from '../responses/data/closedVacancies';
-import { responseEvents } from './responseEventsModel';
+import { useResponseMarks } from '../responses/data/responseSummaryApi';
+import { responseEvents, type ResponseEvent } from './responseEventsModel';
 import { ResponseEventsBlock } from './ResponseEventsBlock';
 import { NextMeetingModule, OnboardingPlanModule, RecordResultModule } from './workingModules';
 import { AfterInterviewBlock } from './AfterInterviewBlock';
-import { afterInterview } from './afterInterviewModel';
+import { afterInterview, type AfterInterview } from './afterInterviewModel';
 import { buildResponseRow } from '../responses/model/responseRow';
 import { ProfessionFitModule, RoleOptionsModule, VacanciesModule } from './roleModules';
 import {
@@ -24,6 +25,8 @@ import { funnelLine } from './funnelLineModel';
 import { getStatusToday } from './statusApi';
 import { StatusSignalBlock } from './StatusSignalBlock';
 import { StatusStrip } from './StatusStrip';
+import { FloatingInterviewToast } from './InterviewToast';
+import { shownInterviews } from './interviewToastModel';
 import { moduleLayout, withoutEvents } from './todayModel';
 import { useLoad, type Load } from './useLoad';
 import { useRoleSkip } from './useRoleSkip';
@@ -66,9 +69,15 @@ function TodayModule({ module, status, today, lead, onSkipRole }: ModuleProps) {
     case 'profile_question':
       return <ProfileQuestionModule title={module.title} />;
     case 'weekly_vacancies':
-      return <VacanciesModule title={weeklyTitle(today, module.title)} lead={lead} />;
+      return (
+        <VacanciesModule
+          key={today.vacanciesRevision}
+          title={weeklyTitle(today, module.title)}
+          lead={lead}
+        />
+      );
     case 'role_vacancies':
-      return <VacanciesModule title={module.title} lead={lead} />;
+      return <VacanciesModule key={today.vacanciesRevision} title={module.title} lead={lead} />;
     case 'role_options':
       return <RoleOptionsModule title={module.title} onSkip={onSkipRole} />;
     case 'profession_fit':
@@ -93,11 +102,13 @@ function useApplicationsToday() {
   const applications = useLoad(loadApplications);
   const items = applications.state === 'ready' ? applications.data : null;
   const manual = useManualQueue();
+  const { outdatedResumes } = useResponseMarks();
   const closed = useClosedUnsent(items);
   const now = new Date();
   return {
     items,
-    events: items ? responseEvents(items, now, manual, closed) : [],
+    itemsLoading: applications.state === 'loading',
+    events: items ? responseEvents(items, now, manual, closed, outdatedResumes) : [],
     debrief: items ? afterInterview(items, now, (item) => buildResponseRow(item, now)) : null,
   };
 }
@@ -116,13 +127,34 @@ function skipRoleOptions(
   return skipped ? modules.filter((module) => module.key !== 'role_options') : modules;
 }
 
+function dayWithoutEvents(today: TodayDay, events: readonly ResponseEvent[]): TodayDay {
+  if (!today.snapshot) return today;
+  const shown = new Set(events.map((event) => event.id));
+  return { ...today, snapshot: withoutEvents(today.snapshot, shown) };
+}
+
+/** Напоминание об интервью, когда на экране нет карточки о нём. */
+function BodyToast({
+  status,
+  today: { snapshot, failed },
+  debrief,
+}: {
+  readonly status: CandidateStatusToday;
+  readonly today: TodayDay;
+  readonly debrief: AfterInterview | null;
+}) {
+  if (!snapshot && !failed) return null;
+  const queueShown = status.modules.some((module) => module.key === 'next_action');
+  const queue = queueShown ? (snapshot?.queue ?? []) : [];
+  const shown = shownInterviews({ queue, debriefId: debrief?.responseId ?? null });
+  return <FloatingInterviewToast shown={shown} />;
+}
+
 function TodayBody({ status, today, revertedTitle, onReverted }: TodayBodyProps) {
   const [roleSkipped, skipRole] = useRoleSkip();
   const layout = moduleLayout(status.status, skipRoleOptions(status.modules, roleSkipped));
-  const { items, events, debrief } = useApplicationsToday();
-  const { snapshot } = today;
-  const shown = new Set(events.map((event) => event.id));
-  const day = snapshot ? { ...today, snapshot: withoutEvents(snapshot, shown) } : today;
+  const { items, itemsLoading, events, debrief } = useApplicationsToday();
+  const day = dayWithoutEvents(today, events);
   const funnel = items ? funnelLine(items, status.since) : null;
   // s04: при «Присматриваюсь» вопрос над колонками, иначе — справа (s05b); сбой откликов прячет строку пути.
   const wideSignal = status.status === 'looking' || layout.side.length === 0;
@@ -144,6 +176,7 @@ function TodayBody({ status, today, revertedTitle, onReverted }: TodayBodyProps)
     ));
   return (
     <LeadQuietContext.Provider value={events.length > 0 || questionOnTop}>
+      {itemsLoading ? null : <BodyToast status={status} today={today} debrief={debrief} />}
       <StatusStrip
         status={status}
         revertedTitle={revertedTitle}
@@ -237,6 +270,7 @@ export function TodayScreen({ node }: { readonly node: B640Node }) {
       data-b640-section={node.section}
     >
       {wide ? <WideRead status={status} /> : <NarrowRead status={status} />}
+      {status.state === 'error' || flowOn ? <FloatingInterviewToast /> : null}
       {status.state === 'ready' && flowOn ? (
         <StartScreen
           onGoalSaved={() => setStartFlow(true)}

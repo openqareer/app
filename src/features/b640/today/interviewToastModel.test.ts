@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { B640Notification, B640NotificationPage } from './b640NotificationsApi';
-import { interviewToast } from './interviewToastModel';
+import { interviewToast, shownInterviews } from './interviewToastModel';
 
 const note = (patch: Partial<B640Notification>): B640Notification => ({
   id: 'n1',
@@ -47,5 +47,22 @@ describe('interviewToast', () => {
     expect(view).toMatchObject({ title: 'Как прошло интервью?', when: '11 нояб', after: true });
     expect(view?.ids).toEqual(['after', 'after-2']);
     expect(interviewToast(page([]), now)).toBeNull();
+  });
+
+  it('интервью уже стоит карточкой на «Сегодня» — о нём не напоминаем, о другом напоминаем', () => {
+    const shown = shownInterviews({
+      queue: [
+        { kind: 'interview', applicationId: 'app-arka' },
+        { kind: 'follow_up', applicationId: 'app-vega' },
+        { kind: 'interview' },
+      ],
+      debriefId: 'app-past',
+    });
+    const arka = note({ id: 'arka', applicationId: 'app-arka' });
+    const past = note({ id: 'past', kind: 'interview_debrief', applicationId: 'app-past' });
+    const vega = note({ id: 'vega', applicationId: 'app-vega' });
+    expect(interviewToast(page([arka, past]), now, shown)).toBeNull();
+    expect(interviewToast(page([arka, vega]), now, shown)?.ids).toEqual(['vega']);
+    expect(interviewToast(page([note({ applicationId: null })]), now, shown)).not.toBeNull();
   });
 });

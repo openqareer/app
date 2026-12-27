@@ -690,6 +690,16 @@ describe('квоты тарифов (B579)', { timeout: 20_000 }, () => {
     expect(wider.statusCode).toBe(402);
   });
 
+  it('B940: окно «Роли поиска» (отмеченные и снятые роли) подчиняется лимиту и смене раз в месяц', async () => {
+    const { app, headers, candidates, databasePath } = await createQuotaApp();
+    seedCampaign(candidates, databasePath, ['Product manager'], 3);
+    const pick = async (roles: string[], removedRoles: string[]) =>
+      (await app.inject({ method: 'POST', url: '/api/v1/candidate/campaign', headers, payload: { roles, removedRoles } })).json();
+    expect((await pick(['Product manager', 'COO'], [])).error).toMatchObject({ code: 'role_limit', details: { max: 1 } });
+    expect((await pick(['COO'], ['Product manager'])).data.roles.value).toEqual(['COO']);
+    expect((await pick(['CIO'], ['COO'])).error.code).toBe('role_change_locked');
+  });
+
   it('отклонение роли консультантом — та же смена выбора: Free не обходит месячную блокировку', async () => {
     const { app, headers, candidates, databasePath } = await createQuotaApp();
     seedWorkspace(candidates, databasePath);

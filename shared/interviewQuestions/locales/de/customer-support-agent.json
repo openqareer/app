@@ -70,7 +70,7 @@
       "kind": "motivation",
       "question": "Warum möchten Sie bei uns im Kundenservice arbeiten?",
       "checks": "Ob Sie das Produkt und die Kunden des Unternehmens verstehen.",
-      "strong": "„Ich nutze Ihren Service selbst und weiß, welche Fragen Kunden haben. Ich löse gern Probleme von Menschen, und bei Ihnen wirkt der Support aufs Produkt. Genau daran möchte ich weiterarbeiten.“"
+      "strong": "„Ich nutze Ihren Service selbst und weiß, welche Fragen Kunden haben. Ich löse gern Probleme von Menschen, und bei Ihnen hat der Support Einfluss auf das Produkt. Genau daran möchte ich weiterarbeiten.“"
     },
     {
       "id": "salary",
@@ -155,7 +155,7 @@
       "question": "Sie kennen die Antwort nicht. Was sagen Sie dem Kunden?",
       "options": [
         "Das wird wohl so sein",
-        "Ich kläre das im Team und melde mich bis 15:00 Uhr bei Ihnen",
+        "Ich kläre das im Team und melde mich bis 15 Uhr bei Ihnen",
         "Dafür bin ich nicht zuständig"
       ],
       "correct": 1,
@@ -185,7 +185,7 @@
       "question": "„Warum möchten Sie im Kundenservice arbeiten?“",
       "options": [
         "Das ist eine einfache Arbeit",
-        "Ich löse gern Probleme von Menschen, und bei Ihnen wirkt der Support aufs Produkt",
+        "Ich löse gern Probleme von Menschen, und bei Ihnen hat der Support Einfluss auf das Produkt",
         "Ich hatte keine anderen Angebote"
       ],
       "correct": 1,

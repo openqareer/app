@@ -1,3 +1,6 @@
+import { candidateEditsOf } from '../domain/candidateProfileEdits';
+import { clearedContacts } from '../domain/contactClearing';
+import { keptContact } from '../domain/importedContact';
 import { importedResidence, keptProfilePhoto } from '../domain/residenceImport';
 import type { DatabaseSync } from 'node:sqlite';
 import type { SqliteProfileChangeLogRepository } from './sqliteProfileChangeLogRepository';
@@ -14,7 +17,7 @@ import type {
 import { remapResumeImportDraftEvidence, resumeImportConflictKey, resumeImportFactKey } from '../domain/resumeImport';
 import { CandidateStoreConflictError, ProfileChangedSinceImportError } from './store/errors';
 import { computeProfileStamp } from './sqliteProfileStamp';
-import { withHumanDecisions } from './sqliteCandidateStoreDecisions';
+import { keepingRemovedLines, withHumanDecisions } from './sqliteCandidateStoreDecisions';
 import type { ConversationController } from './store/conversationController';
 import type { SourceConnectionController } from './store/sourceConnectionController';
 import type { SqliteCandidateMediaRepository } from './sqliteCandidateMediaRepository';
@@ -58,11 +61,12 @@ export function commitNewResumeImport(
   dependencies: ResumeImportDependencies,
   candidateId: string,
   requested: ResumeImportCommit,
+  replacing = false,
 ): CommittedResumeImport {
   if (requested.refinement && stampOfProfile(dependencies, candidateId) !== requested.refinement.profileStamp) {
     throw new ProfileChangedSinceImportError();
   }
-  const input = withHumanDecisions(dependencies, candidateId, requested);
+  const input = withHumanDecisions(dependencies, candidateId, requested, replacing);
   const replaced = input.sourceReceipt
     ? dependencies.sourceConnections
         .list(candidateId)
@@ -85,8 +89,10 @@ export function commitNewResumeImport(
     prepared,
     replaced?.receipt.sourceMessageId,
   );
-  removeReplacedResumeFacts(dependencies, candidateId, input, replaced, prepared, evidence);
-  const resume = saveResumeImportDraft(dependencies, candidateId, input, prepared);
+  keepingRemovedLines(dependencies, candidateId, () =>
+    removeReplacedResumeFacts(dependencies, candidateId, input, replaced, prepared, evidence),
+  );
+  const resume = saveResumeImportDraft(dependencies, candidateId, input, prepared, replacing);
   const sourceConnection = input.sourceReceipt
     ? dependencies.sourceConnections.upsert(candidateId, input.sourceReceipt, evidence)
     : undefined;
@@ -168,17 +174,21 @@ export function replaceProfileWithImport(
   candidateId: string,
   input: ResumeImportCommit & { readonly sourceReceipt: NativeSourceReceiptInput },
 ): CommittedResumeImport {
-  releaseOtherImportSources(dependencies, candidateId, input.sourceReceipt.platform);
-  const committed = commitNewResumeImport(dependencies, candidateId, input);
+  keepingRemovedLines(dependencies, candidateId, () =>
+    releaseOtherImportSources(dependencies, candidateId, input.sourceReceipt.platform),
+  );
+  const committed = commitNewResumeImport(dependencies, candidateId, input, true);
   // Untouched imported facts no connection owns any more (file uploads,
   // receipts lost earlier) leave too: the profile is this platform only.
-  dependencies.conversations.purgeSupersededFileImportFacts(
-    candidateId,
-    committed.evidence.messageId,
-    dependencies.sourceConnections
-      .list(candidateId)
-      .filter((connection) => connection.platform === input.sourceReceipt.platform)
-      .map((connection) => connection.receipt.sourceMessageId),
+  keepingRemovedLines(dependencies, candidateId, () =>
+    dependencies.conversations.purgeSupersededFileImportFacts(
+      candidateId,
+      committed.evidence.messageId,
+      dependencies.sourceConnections
+        .list(candidateId)
+        .filter((connection) => connection.platform === input.sourceReceipt.platform)
+        .map((connection) => connection.receipt.sourceMessageId),
+    ),
   );
   return committed;
 }
@@ -241,7 +251,8 @@ function removeReplacedResumeFacts(
     );
     return;
   }
-  if (input.sourceReceipt) return;
+  // Конструктор дополняет профиль (B958): прежние загрузки остаются.
+  if (input.sourceReceipt || input.evidence.keepsEarlierFacts) return;
   const connections = dependencies.sourceConnections.list(candidateId);
   dependencies.conversations.purgeSupersededFileImportFacts(
     candidateId,
@@ -258,14 +269,19 @@ function saveResumeImportDraft(
   candidateId: string,
   input: ResumeImportCommit,
   prepared: PreparedResumeImport,
+  replacing: boolean,
 ) {
   const previous = dependencies.resumeRepository.get(candidateId)?.draft;
   const remapped = remapResumeImportDraftEvidence(input.draft, prepared.memoryIdMap);
   const platform = input.sourceReceipt?.platform ?? input.evidence.platform;
   const residence = importedResidence(previous?.candidate, remapped.candidate, platform, new Date().toISOString());
+  const { edits } = dependencies.profileChangeLog.editHistory(candidateId);
+  const cleared = clearedContacts(previous, candidateEditsOf(edits).texts);
   const draft = {
     ...remapped,
-    candidate: input.sourceReceipt ? residence : keptProfilePhoto(previous?.candidate, residence),
+    candidate: input.sourceReceipt
+      ? keptContact(previous?.candidate, residence, !replacing, cleared)
+      : keptProfilePhoto(previous?.candidate, residence),
   };
   const projection = buildResumeStudioProjection({
     ...draft,
@@ -282,7 +298,17 @@ function saveResumeImportDraft(
     // Уточнение моделью того же файла не открывает закрытую плашку; новая загрузка открывает.
     input.refinement ? undefined : null,
   );
-  dependencies.profileChangeLog.recordDraftChanges(candidateId, previous, draft, 'import');
+  // Факт обновлённой записи заменён новым: прежний уходит, «Вернуть» возвращает его.
+  if (input.evidence.keepsEarlierFacts) {
+    dependencies.profileChangeLog.detachedFacts.sync(candidateId, previous, draft);
+  }
+  dependencies.profileChangeLog.recordDraftChanges(
+    candidateId,
+    previous,
+    draft,
+    input.writtenByCandidate ? 'candidate' : 'import',
+    'import',
+  );
   dependencies.candidateMediaRepository.pruneUnreferenced(
     candidateId,
     referencedMediaIds(draft),
@@ -301,7 +327,8 @@ function prepareResumeImport(
     dependencies,
     candidateId,
   );
-  const sourceMessageId = evidence.sourceDigest
+  // Факты прежнего сохранения того же резюме остаются (B958), поэтому и находятся как свои.
+  const sourceMessageId = evidence.sourceDigest && !evidence.keepsEarlierFacts
     ? `resume-import:${evidence.sourceDigest}`
     : undefined;
   const mapped = mapResumeImportEntries(
@@ -500,7 +527,7 @@ function draftMemoryIds(draft: ResumeImportCommit['draft']): ReadonlySet<string>
     role.descriptionMemoryId,
     ...role.bulletMemoryIds,
   ]);
-  return new Set([...entryIds, ...roleIds].filter((id): id is string => Boolean(id)));
+  return new Set([...entryIds, ...roleIds, draft.candidate.aboutMemoryId].filter((id): id is string => Boolean(id)));
 }
 
 /** Every `candidate_media` row a draft still points at — the rest gets pruned. */

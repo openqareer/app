@@ -1,4 +1,5 @@
 import { t } from '../../../../shared/i18n/t';
+import type { MoneyDisplay } from '../../../../shared/moneyDisplayFormat';
 import type { ProposedRole } from '../../../../shared/roleProposals';
 import { mapProposedRoleToCareerRole } from '../../career-map/roleHypothesisAdapter';
 import { formatVacancyCount } from '../../career-map/careerWageFork';
@@ -82,15 +83,20 @@ function rowOf(
   search: ReadonlySet<string>,
   checked: readonly CheckedRole[],
   titlesRu: RoleTitlesRu,
+  money?: MoneyDisplay,
 ): RoleRow {
-  const model = mapProposedRoleToCareerRole(role, {
-    acceptedTitle: null,
-    offersDismissed: [],
-    checkedTitles: checked.map((entry) => entry.roleTitle),
-    checkedSkills: Object.fromEntries(
-      checked.map((entry) => [entry.roleTitle, entry.confirmedSkills ?? []]),
-    ),
-  });
+  const model = mapProposedRoleToCareerRole(
+    role,
+    {
+      acceptedTitle: null,
+      offersDismissed: [],
+      checkedTitles: checked.map((entry) => entry.roleTitle),
+      checkedSkills: Object.fromEntries(
+        checked.map((entry) => [entry.roleTitle, entry.confirmedSkills ?? []]),
+      ),
+    },
+    money,
+  );
   const sample = wageSample(role);
   const label = roleLabel(role.title, role.titleRu ? { [role.title]: role.titleRu } : titlesRu);
   const wageNote = model.isWageCalculated ? formatVacancyCount(sample) : NO_WAGE;
@@ -166,9 +172,10 @@ export function buildRoleRows(
   searchTitles: readonly string[],
   checked: readonly CheckedRole[],
   titlesRu: RoleTitlesRu = {},
+  money?: MoneyDisplay,
 ): readonly RoleRow[] {
   const search = new Set(searchTitles.map(key));
-  const rows = roles.map((role) => rowOf(role, search, checked, titlesRu));
+  const rows = roles.map((role) => rowOf(role, search, checked, titlesRu, money));
   const known = new Set(roles.flatMap(namesOf));
   const extra = searchTitles
     .filter((title) => !known.has(key(title)))

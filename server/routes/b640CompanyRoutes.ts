@@ -20,7 +20,11 @@ import {
   siteHost,
   withRelocation,
 } from './b640CompanyModel';
-import { companyMissing, registerB640CompanyPeopleRoute } from './b640CompanyPeople';
+import {
+  buildingResponse,
+  companyMissing,
+  registerB640CompanyPeopleRoute,
+} from './b640CompanyPeople';
 import { directoryCompany, withDirectoryIndustry } from './companyDirectoryFacts';
 import { readB640ListContext, sessionCandidate } from './b640VacancyContext';
 import { requireCabinetB640 } from './cabinetB640Flag';
@@ -64,7 +68,8 @@ async function getCompanies(deps: RouteDeps, request: FastifyRequest, reply: Fas
   const parsed = listSchema.safeParse(request.query);
   if (!parsed.success) return badQuery(request, reply);
   const query = parsed.data;
-  const context = await companyContext(deps, candidate.id);
+  const context = await companyContext(deps, candidate.id, { allowPendingVacancies: true });
+  if (context.vacanciesPending) return buildingResponse(request);
   const all = withRelocation(context.rows, findCompany);
   const relocation = query.relocation === '1';
   const placed = filterByPlace(all, { relocation, city: query.city ?? null });
@@ -92,6 +97,7 @@ async function getCompanies(deps: RouteDeps, request: FastifyRequest, reply: Fas
     relocation,
     city: query.city ?? null,
     cities: citiesOf(filterByPlace(all, { relocation, city: null })),
+    refreshing: context.vacanciesRefreshing ?? false,
   };
   const nextOffset =
     query.offset + items.length < sorted.length ? query.offset + items.length : null;
@@ -132,7 +138,8 @@ async function getCompany(backgroundDeps: RouteDeps, request: FastifyRequest, re
   if (!parsed.success) return badQuery(request, reply);
   const deps = withRequestScopedCandidateReads(backgroundDeps);
   const companyId = (request.params as { companyId: string }).companyId;
-  const context = await companyContext(deps, candidate.id);
+  const context = await companyContext(deps, candidate.id, { allowPendingVacancies: true });
+  if (context.vacanciesPending) return buildingResponse(request);
   const row = findCompanyRow(context.rows, companyId);
   if (!row) return companyMissing(request, reply);
   const listContext = readB640ListContext(deps, candidate.id);

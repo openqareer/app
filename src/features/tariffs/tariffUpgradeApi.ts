@@ -1,3 +1,4 @@
+import type { PriceCurrency } from '../../../shared/tariffPrices';
 import { apiFetch, readData } from '../coach/apiClient';
 
 export type PaidTariffPlanId = 'basic' | 'pro' | 'max';
@@ -18,6 +19,8 @@ export async function createCandidateCheckout(input: {
   readonly planId: PaidTariffPlanId;
   readonly autoRenew: boolean;
   readonly idempotencyKey: string;
+  /** Валюта цены на экране: сервер не выставит счёт в другой. */
+  readonly shownCurrency?: PriceCurrency;
 }): Promise<CandidateCheckout> {
   const response = await apiFetch('/api/v1/candidate/billing/checkouts', {
     method: 'POST',
@@ -25,7 +28,11 @@ export async function createCandidateCheckout(input: {
       'Content-Type': 'application/json',
       'Idempotency-Key': input.idempotencyKey,
     },
-    body: JSON.stringify({ planId: input.planId, autoRenew: input.autoRenew }),
+    body: JSON.stringify({
+      planId: input.planId,
+      autoRenew: input.autoRenew,
+      shownCurrency: input.shownCurrency,
+    }),
   });
   return readData<CandidateCheckout>(response);
 }

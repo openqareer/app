@@ -78,12 +78,14 @@ const PROCESSING =
 /** Своё согласие на обработку, а не только слова о данных в просьбе о рассылке или хранении. */
 const OWN_PROCESSING =
   /privacy (policy|notice|statement)|data protection|gdpr|processing of (my|your)|обработк|политик\S* конфиденциальности/i;
-/** Обязательная галочка только об обработке данных для отклика. */
+/** Обязательная галочка только об обработке данных для отклика или, по поручению v1.3, о политике. */
 export const isOwnProcessing = (field: AtsField): boolean =>
   field.kind === 'checkbox' &&
   field.required &&
   categoryOf(field) === 'processing' &&
-  (isOwnProcessingLabel(field.label) || field.namesEmployer === true);
+  (isOwnProcessingLabel(field.label) ||
+    field.isPolicyMandated === true ||
+    field.namesEmployer === true);
 
 /** Рассылку, резерв и хранение отмечают; поле, куда пишут текст, — обычный вопрос. */
 const CHOICES: ReadonlySet<AtsField['kind']> = new Set([

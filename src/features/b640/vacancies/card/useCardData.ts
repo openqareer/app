@@ -55,15 +55,17 @@ export interface CardData {
 }
 
 /** Необязательные данные карточки: сбой чтения прячет блок, остальной экран не страдает. */
-function useOptional<T>(load: () => Promise<T>, key: string): T | undefined {
+function useOptional<T>(load: (signal: AbortSignal) => Promise<T>, key: string): T | undefined {
   const [value, setValue] = useState<{ readonly key: string; readonly data: T }>();
   useEffect(() => {
     let alive = true;
-    load()
+    const controller = new AbortController();
+    load(controller.signal)
       .then((data) => alive && setValue({ key, data }))
       .catch(() => alive && setValue(undefined));
     return () => {
       alive = false;
+      controller.abort();
     };
     // load закрыт над key: меняется только вместе с ним.
   }, [key]);
@@ -145,27 +147,32 @@ function useSingleVacancy(
   return { read: read?.key === vacancyId ? read : undefined, retry };
 }
 
-/** Строка подборки со склейкой hh.ru и других площадок: чья это запись hh.ru, знает карточка. */
-function hasGluedHh(item: MatchedVacancyItem | undefined): boolean {
-  const sources = item?.cluster.sources ?? [];
-  return sources.length > 1 && sources.some(isHhSource);
+/** Строка подборки из нескольких записей: какая из них — эта вакансия, знает карточка. */
+function isGlued(item: MatchedVacancyItem | undefined): boolean {
+  return (item?.cluster.sources ?? []).length > 1;
 }
 
 /**
- * Площадки строки — сверенные сервером; до ответа hh.ru в склейке не показывается (B787). Чтение не
- * удалось или без hh.ru площадок нет — строки нет: экран ждёт ответа или предлагает повтор.
+ * Площадки и адрес отклика строки — сверенные сервером; до ответа ни hh.ru, ни ссылка склейки не
+ * показываются (B787). Чтение не удалось или без hh.ru площадок нет — строки нет: экран ждёт
+ * ответа или предлагает повтор.
  */
 function withOwnSources(
   pooled: MatchedVacancyItem | undefined,
   single: SingleRead | undefined,
 ): MatchedVacancyItem | undefined {
   const own = single?.state === 'ready' ? single.item : undefined;
-  if (!pooled || !hasGluedHh(pooled)) return pooled ?? own;
+  if (!pooled || !isGlued(pooled)) return pooled ?? own;
   if (single?.state === 'failed') return undefined;
-  const sources =
-    own?.cluster.sources ?? pooled.cluster.sources.filter((source) => !isHhSource(source));
+  if (own) {
+    const { sources, primaryUrl } = own.cluster;
+    const { applyTarget } = own;
+    return { ...pooled, applyTarget, cluster: { ...pooled.cluster, sources, primaryUrl } };
+  }
+  const sources = pooled.cluster.sources.filter((source) => !isHhSource(source));
   if (sources.length === 0) return undefined;
-  const primaryUrl = own?.cluster.primaryUrl ?? pooled.cluster.primaryUrl;
+  const checking = !single || single.state === 'loading';
+  const primaryUrl = checking ? '' : pooled.cluster.primaryUrl;
   return { ...pooled, cluster: { ...pooled.cluster, sources, primaryUrl } };
 }
 
@@ -199,7 +206,7 @@ export function useCardData(vacancyId: string): CardData {
   const links = useVacancyLinks();
   const pooled = pool.matched.find((entry) => entry.cluster.id === vacancyId);
   // B654: не ждём подборку (страницами — секунды): своя вакансия одним запросом по id.
-  const single = useSingleVacancy(vacancyId, !pooled || hasGluedHh(pooled));
+  const single = useSingleVacancy(vacancyId, !pooled || isGlued(pooled));
   const listed = withOwnSources(pooled, single.read);
   // B797: карточка показана сразу, ответ площадки её закрывает.
   const closed = useClosedOnPlatform(vacancyId, listed !== undefined);
@@ -210,11 +217,11 @@ export function useCardData(vacancyId: string): CardData {
   const company = item?.cluster.canonicalCompany ?? '';
   const companyId = company ? companyLookupKey(company) || company : '';
   const companyCard = useOptional(
-    () => (companyId ? getB640Company(companyId) : Promise.resolve(undefined)),
+    (signal) => (companyId ? getB640Company(companyId, 0, signal) : Promise.resolve(undefined)),
     companyId,
   );
   const people = useOptional(
-    () => (companyId ? getB640CompanyPeople(companyId) : Promise.resolve(undefined)),
+    (signal) => (companyId ? getB640CompanyPeople(companyId, 0, signal) : Promise.resolve(undefined)),
     companyId,
   );
   const questionnaire = useOptional(() => getQuestionnaire(vacancyId), vacancyId);

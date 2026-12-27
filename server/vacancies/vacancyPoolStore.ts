@@ -1,3 +1,4 @@
+import type { DatabaseSync } from 'node:sqlite';
 import type { ClusterSibling } from './clusterSiblingsQuery';
 import type { UnclusteredPoolPage } from './unclusteredPoolPage';
 import type { PlaceCountRow } from './conditionPlaceCounts';
@@ -71,6 +72,8 @@ export interface StoredSourceState {
 export interface SliceWriteOptions {
   /** B934: срез из буфера — дата чтения вместо даты записи. */
   readonly readAtMs?: number;
+  /** B911: закрытую доску снимают целиком, не спрашивая карточки. */
+  readonly absent?: 'remove';
   /** `unchanged` — записи без перезаписи (B901): сводить их заново незачем. */
   readonly onChunkWritten?: (
     changed: readonly UnifiedVacancy[],
@@ -176,12 +179,8 @@ export interface VacancyPoolStore {
   /** B759: `from` — `rowid`, с которого продолжить; `cursor` — откуда следующее окно. */
   backfillWindowStep?(windowRows?: number, from?: number): { done: boolean; cursor?: number };
   /** Чистка, отпускающая цикл событий между транзакциями (B649-2). */
-  pruneAsync?(
-    knownSourceIds: readonly string[],
-    oldestPublishedAt: string,
-    control?: PruneControl,
-  ): Promise<void>;
-  pruneClustersBeforeAsync?(oldestPublishedAt: string, control?: PruneControl): Promise<number>;
+  pruneAsync?(knownSourceIds: readonly string[], control?: PruneControl): Promise<void>;
+  pruneClusterKeysAsync?(control?: PruneControl): Promise<void>;
   /**
    * Дополняет срез площадки частичным чтением: прочитанное обновляется,
    * непрочитанное остаётся (B214). С `dropObservedBefore` снимает записи,
@@ -217,6 +216,8 @@ export interface VacancyPoolStore {
   clearSourceSyncRequest?(sourceId: string, requestedAt: string): boolean;
   /** Swaps everything this source contributed for what it just returned. */
   replaceSourceSlice(sourceId: string, vacancies: readonly UnifiedVacancy[]): void;
+  /** Соединение базы пула — для очередей, живущих рядом с ним. */
+  transactionDatabase?(): DatabaseSync;
   /** Async bounded-write variant that yields between SQLite transactions. */
   replaceSourceSliceAsync?(
     sourceId: string,
@@ -233,12 +234,15 @@ export interface VacancyPoolStore {
   reinstateExpired?(vacancyIds: readonly string[]): number;
   /** B642: ссылки записей этих источников, невиденных с `beforeMs`, давние первыми. */
   loadUnseenLinks?(sourceIds: readonly string[], beforeMs: number, limit: number): VacancyLink[];
-  /** B642: ссылка открылась — запись считается виденной в `nowMs`. */
-  markSeen?(vacancyIds: readonly string[], nowMs: number): void;
+  /**
+   * B642: ссылка открылась — запись считается виденной в `nowMs`. С `seenBeforeMs` пишутся только
+   * виденные раньше него (B911). Возвращает, сколько открытых записей отмечено.
+   */
+  markSeen?(vacancyIds: readonly string[], nowMs: number, seenBeforeMs?: number): number;
   /** B886: сколько показанных площадкой вакансий у нас открыто, закрыто и вычищено. */
   countListed?(vacancyIds: readonly string[]): ListedCounts;
-  /** Drops rows of sources the registry no longer knows and stale readings. */
-  prune(knownSourceIds: readonly string[], oldestPublishedAt: string): void;
+  /** Drops rows of sources the registry no longer knows and rows not seen on a read board. */
+  prune(knownSourceIds: readonly string[]): void;
   /**
    * Устойчивое хранение и инкрементальное обновление кластеров (B221 срез 3).
    */
@@ -250,8 +254,8 @@ export interface VacancyPoolStore {
   loadClusters(): VacancyCluster[];
   /** Bounded cluster page for public catalog reads; must not hydrate the pool. */
   loadClustersPage?(limit: number, offset?: number): VacancyCluster[];
-  /** Removes stale persisted clusters without loading their JSON into the heap. */
-  pruneClustersBefore?(oldestPublishedAt: string): number;
+  /** Ключи карточек, которых уже нет; сами карточки по возрасту не удаляются (B878). */
+  pruneClusterKeys?(): void;
   upsertCluster(cluster: VacancyCluster): void;
   deleteCluster(clusterId: string): void;
   countClusters(): number;
@@ -389,7 +393,9 @@ export interface VacancyPoolStore {
   /** B886: описания нет на самой площадке: из очереди до изменения записи или на 14 дней. */
   markTextAbsent?(vacancies: readonly UnifiedVacancy[]): void;
   /** B886: площадки, у которых есть записи в очереди на текст. */
-  sourcesNeedingText?(): ReadonlySet<string>;
+  sourcesNeedingText?(): Promise<ReadonlySet<string>>;
+  /** B901: есть ли у площадки записи в очереди на текст. */
+  hasTextNeed?(sourceId: string): boolean;
   textFillGateState?(): {
     open: boolean;
     wal: boolean;

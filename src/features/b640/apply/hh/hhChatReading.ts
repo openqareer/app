@@ -14,8 +14,8 @@ import { withHhWindow } from './hhWindowTurn';
 /**
  * B807, B795: переписка и анкеты из чатов откликов hh.ru, прочитанные в окне hh.ru кандидата. Только чтение:
  * список откликов и JSON истории чата; страница чата не открывается (она ставит «прочитано»),
- * в чат приложение ничего не пишет. Чаты с непрочитанным не запрашиваются вовсе: не проверено,
- * что чтение истории не ставит «прочитано», а прочтение видит работодатель.
+ * в чат отсюда ничего не пишется. B947: непрочитанные чаты читаются тоже — иначе вопросы
+ * работодателя не видны. Ставит ли чтение истории отметку «прочитано», не проверено.
  */
 export interface HhChatTarget {
   readonly applicationId: string;
@@ -86,7 +86,7 @@ function listedTargets(
   });
 }
 
-/** Прочитанные кандидатом чаты, изменившиеся с прошлого раза; открытые раньше архивных. */
+/** Изменившиеся с прошлого раза чаты: сначала с новым сообщением, архивные в конце. */
 function chatsToRead(listed: readonly Listed[], known: HhKnownChats): readonly Listed[] {
   return listed
     .filter((chat) => {
@@ -95,9 +95,9 @@ function chatsToRead(listed: readonly Listed[], known: HhKnownChats): readonly L
         stored?.listCount !== chat.messages ||
         stored.listArchived !== chat.archived ||
         stored.unread;
-      return !chat.unread && chat.messages > 0 && changed;
+      return chat.messages > 0 && changed;
     })
-    .sort((a, b) => Number(a.archived) - Number(b.archived))
+    .sort((a, b) => Number(a.archived) - Number(b.archived) || Number(b.hasNew) - Number(a.hasNew))
     .slice(0, HH_CHAT_READS_MAX);
 }
 
@@ -113,10 +113,7 @@ const synced = (chat: Listed, history: ChatHistory | null): HhChatSynced => ({
   },
 });
 
-/**
- * Состояния откликов, переписка и анкеты в прочитанных кандидатом чатах — по одному списку.
- * О непрочитанном чате сообщается только то, что в нём есть новое: сам чат не запрашивается.
- */
+/** Состояния откликов, переписка и анкеты изменившихся чатов — по одному списку. */
 export async function findChatForms(
   targets: readonly HhChatTarget[],
   read: HhPageReader = readInWindow,
@@ -127,13 +124,16 @@ export async function findChatForms(
   if (!list) return NOTHING_READ;
   const listed = listedTargets(negotiationChats(list), targets);
   const forms: HhChatFound[] = [];
-  const chats = listed.filter((chat) => chat.hasNew).map((chat) => synced(chat, null));
+  // Пометка о новом сообщении остаётся, даже если сам чат прочитать не выйдет.
+  const chats = new Map(
+    listed.filter((chat) => chat.hasNew).map((chat) => [chat.applicationId, synced(chat, null)]),
+  );
   for (const chat of chatsToRead(listed, known)) {
     const body = await read(chatDataUrl(chat.chatId));
     const history = body ? chatHistory(body) : null;
     // Вместо истории пришло другое (вход, проверка, отказ): больше в этот проход не стучимся.
     if (!body || !history) break;
-    chats.push(synced(chat, history));
+    chats.set(chat.applicationId, synced(chat, history));
     const askable = !chat.archived && chat.messages > 1;
     const form = askable ? chatQuestionnaire(body, chat.chatId) : null;
     if (form) forms.push({ applicationId: chat.applicationId, form });
@@ -143,7 +143,7 @@ export async function findChatForms(
     lastState,
     viewedByEmployer,
   }));
-  return { forms, states, chats };
+  return { forms, states, chats: [...chats.values()] };
 }
 
 /** Проход в настольном приложении: без входа в hh.ru не читаем ничего. */
@@ -176,16 +176,3 @@ export async function readOpenedChat(
   const { sync } = synced({ ...listed, applicationId: '' }, history);
   return { ...sync, unread: false, unreadAt: null };
 }
-
-/**
- * Ответы уходят в чат только по кнопке кандидата. Вставка в поле чата из приложения не подключена:
- * страница чата при открытии ставит «прочитано», а отправку проверяем только на настоящем ответе
- * владельца. До тех пор — `unavailable`, и кнопка копирует ответы и открывает чат.
- */
-export interface HhChatAnswerPlacer {
-  place(chatUrl: string, text: string): Promise<'placed' | 'unavailable'>;
-}
-
-export const hhChatAnswerPlacer: HhChatAnswerPlacer = {
-  place: async () => 'unavailable',
-};

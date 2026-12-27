@@ -15,7 +15,8 @@ import { closeManualApply } from './data/manualApplyApi';
 import type { QuestionnaireState } from './FormStep';
 import type { ApplyStep } from './model/applyModel';
 import { answerOf, readiness } from './model/formModel';
-import { sheetFromDocument } from './model/resumeSheet';
+import { downloadApprovedResume, downloadUnapprovedResume } from './model/approvedResumeFileApi';
+import type { ExportFormat } from '../../site/resumeBuilder/resumeBuilderStorage';
 import { DownloadMenu } from './ResumeBar';
 import { CopyItem } from './SendStep';
 import type { ManualApplyFlow } from './useManualApply';
@@ -42,7 +43,7 @@ export interface ManualSendStepProps {
 }
 
 /** Резюме под вакансию файлом: PDF и DOCX. */
-function ResumeItem({
+export function ResumeItem({
   vacancyId,
   resume,
 }: { readonly vacancyId: string } & Pick<ManualSendStepProps, 'resume'>) {
@@ -52,6 +53,10 @@ function ResumeItem({
   );
   const { state, reload } = useAsync(load, t('Резюме не собралось.'));
   const document = state.data?.document;
+  const download = async (format: ExportFormat) => {
+    if (resume) return downloadApprovedResume(resume.documentId, format);
+    if (document) await downloadUnapprovedResume(vacancyId, document, format);
+  };
   if (state.status === 'error') {
     return (
       <li className="cb-item">
@@ -74,7 +79,7 @@ function ResumeItem({
         <p className="cb-l">{t('Резюме')}</p>
         <p className="cb-t">{document ? t('PDF или DOCX') : t('Готовим резюме…')}</p>
       </div>
-      {document ? <DownloadMenu resume={sheetFromDocument(document)} template="strict" /> : null}
+      {document ? <DownloadMenu onDownload={download} /> : null}
     </li>
   );
 }
@@ -244,7 +249,7 @@ export function useAnswers(
   target: { readonly url: string | null; readonly vacancyId: string },
   questionnaire: QuestionnaireState,
   close: (how: 'sent', appliedAt?: string) => void,
-  approved: EasyApplyResumeSource['approved'],
+  resume: Omit<EasyApplyResumeSource, 'vacancyId'>,
 ) {
   const questions = questionnaire.form?.questions ?? [];
   const ready = readiness(questions, questionnaire.draft);
@@ -255,7 +260,7 @@ export function useAnswers(
     onSent: (appliedAt) => close('sent', appliedAt),
     // Строка причины остаётся на экране, отклик уходит в архив «вакансия закрыта».
     onClosed: () => void closeManualApply(target.vacancyId, 'closed').catch(() => undefined),
-    resume: { vacancyId: target.vacancyId, approved },
+    resume: { vacancyId: target.vacancyId, ...resume },
   });
   return { questions, ready, easy };
 }
@@ -273,7 +278,7 @@ export function ManualSendStep({
 }: ManualSendStepProps) {
   const { item, refresh } = manual;
   const { closing, close } = useClosing(item.vacancyId);
-  const { questions, ready, easy } = useAnswers(item, questionnaire, close, resume);
+  const { questions, ready, easy } = useAnswers(item, questionnaire, close, { approved: resume });
   // Вернулись с ответов: состояние очереди на сервере уже другое.
   useEffect(refresh, [refresh]);
 

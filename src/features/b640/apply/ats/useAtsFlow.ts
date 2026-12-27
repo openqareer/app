@@ -122,6 +122,11 @@ export function useAtsFlow(input: AtsFlowInput): AtsFlow {
       void queue(reason, host || hostOf(head.url));
       setStep((now) => (now === 'form' ? 'send' : now));
     },
+    // Причина остаётся на экране, отклик уходит в архив «вакансия закрыта».
+    onClosed: () => {
+      void closeManualApply(vacancyId, 'closed').catch(() => undefined);
+      setStep((now) => (now === 'form' ? 'send' : now));
+    },
   });
   const active = address !== null && apply.state.kind !== 'manual';
   const queuing = useOwnSiteQueue(

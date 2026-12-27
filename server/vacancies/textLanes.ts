@@ -6,7 +6,8 @@ const PRIORITY_BOARDS_PER_TICK = 8;
 
 /**
  * B886: доска со списочным запросом приносит за одно место до 50 текстов, одиночная карточка один,
- * поэтому таким площадкам мест больше.
+ * поэтому таким площадкам мест больше. B911: тот же вес у сайтов компаний: у каждого свой хост, а
+ * очередь самая медленная.
  */
 const BULK_WEIGHT = 3;
 
@@ -74,6 +75,8 @@ export interface LaneReport {
   readonly max: number;
   readonly busy: Readonly<Record<string, number>>;
   readonly given: Readonly<Record<string, number>>;
+  /** B911: сколько мест занято карточками, открытыми человеком или из подборки. */
+  readonly priority?: number;
 }
 
 export function countLanes(

@@ -77,6 +77,7 @@ interface ListState {
   readonly reload: () => void;
   readonly all: readonly ListedResponse[];
   readonly onChanged: (next: ApplicationView) => void;
+  readonly onDeleted: (applicationId: string) => void;
   readonly chats: HhChats;
   readonly notes: ApplicationNotes;
 }
@@ -90,6 +91,11 @@ function useResponsesList(): ListState {
       setData((items) => items.map((item) => (item.id === next.id ? next : item))),
     [setData],
   );
+  const onDeleted = useCallback(
+    (applicationId: string) =>
+      setData((items) => items.filter((item) => item.id !== applicationId)),
+    [setData],
+  );
   const chats = useHhChats(state.data, onChanged);
   const closed = useClosedUnsent(state.data);
   const all = useMemo<readonly ListedResponse[]>(() => {
@@ -99,6 +105,7 @@ function useResponsesList(): ListState {
       row: buildResponseRow(application, now, {
         letterApproved: marks.approvedLetters.has(application.id),
         vacancyClosed: closed.has(application.id),
+        resumeOutdated: marks.outdatedResumes.has(application.id),
         manual: manual.get(application.id),
         chatForm: chats.forms.get(application.id),
         chat: chats.marks.get(application.id),
@@ -116,7 +123,7 @@ function useResponsesList(): ListState {
         rememberVacancy(application.id, { vacancyId, title: row.role, company: row.company });
     }
   }, [all]);
-  return { state, reload, all, onChanged, chats, notes };
+  return { state, reload, all, onChanged, onDeleted, chats, notes };
 }
 
 /** Esc сворачивает раскрытый отклик, если не открыто окно или меню. */
@@ -267,6 +274,7 @@ interface RowsProps {
   readonly opened: ListedResponse | null;
   readonly onToggle: (id: string) => void;
   readonly onChanged: (next: ApplicationView) => void;
+  readonly onDeleted: (applicationId: string) => void;
   readonly onShowAll: () => void;
   readonly chats: HhChats;
   readonly notes: ApplicationNotes;
@@ -274,6 +282,7 @@ interface RowsProps {
 
 function ListRows(props: RowsProps) {
   const { view, sort, onSort, opened, onToggle, onChanged, onShowAll, chats, notes } = props;
+  const { onDeleted } = props;
   const mobile = useIsMobile();
   if (view.visible.length === 0) {
     return (
@@ -301,6 +310,7 @@ function ListRows(props: RowsProps) {
             item={opened}
             titleId={`otklik-${opened.row.id}-t`}
             onChanged={onChanged}
+            onDeleted={onDeleted}
             chatStamp={chats.marks.get(opened.row.id)?.syncedAt ?? ''}
             onChatSeen={chats.onSeen}
             notes={notes}
@@ -436,6 +446,10 @@ function ListBody({ nodeCode, openId, list, opened, automation }: BodyProps) {
         opened={opened}
         onToggle={toggle}
         onChanged={list.onChanged}
+        onDeleted={(applicationId) => {
+          list.onDeleted(applicationId);
+          navigate(buildNodePath('o01'));
+        }}
         chats={list.chats}
         notes={list.notes}
         onShowAll={() => pickChips([])}

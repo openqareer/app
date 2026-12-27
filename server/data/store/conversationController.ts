@@ -45,6 +45,7 @@ import {
   CandidateStoreConflictError,
 } from './errors';
 import { parseStoredTurnResult, reportUnreadableStoredTurn } from './storedTurnRead';
+import { OpenedStatements } from './openedStatements';
 import { purgeSupersededImportFacts } from './supersededImportFacts';
 import type { ImportPlatform } from '../../domain/factProvenance';
 
@@ -63,6 +64,7 @@ export class ConversationController {
   private readonly stageMessages: StageMessageStore;
   private readonly consultantRejections: ConsultantRejectionStore;
   readonly importSources: ImportSourceStore;
+  readonly openedStatements = new OpenedStatements();
 
   constructor(deps: ConversationDeps) {
     this.database = deps.database;
@@ -309,7 +311,7 @@ export class ConversationController {
       : randomUUID();
     const now = new Date().toISOString();
     const memoryIds: string[] = [];
-    if (input.sourceDigest) this.clearUnreviewedFactsOf(candidateId, messageId);
+    if (input.sourceDigest && !input.keepsEarlierFacts) this.clearUnreviewedFactsOf(candidateId, messageId);
     this.insertMessage(
       candidateId,
       conversationId,
@@ -715,7 +717,8 @@ export class ConversationController {
          ORDER BY created_at, id`,
       )
       .all(candidateId) as unknown as MemoryRow[];
-    return rows.map((row) => this.memoryFromRow(candidateId, row));
+    const texts = this.openedStatements.read(candidateId, rows, (row) => this.openMemoryStatement(candidateId, row));
+    return rows.map((row, index) => this.memoryFromRow(row, texts[index]!));
   }
 
   getCoachTurn(candidateId: string, key: string) {
@@ -766,10 +769,7 @@ export class ConversationController {
     });
   }
 
-  private memoryFromRow(
-    candidateId: string,
-    row: MemoryRow,
-  ): StoredMemory {
+  private memoryFromRow(row: MemoryRow, statement: string): StoredMemory {
     if (row.status === 'deleted') {
       throw new Error('deleted memory cannot be materialized');
     }
@@ -777,7 +777,7 @@ export class ConversationController {
       id: row.id,
       kind: row.kind,
       domain: row.domain,
-      statement: this.openMemoryStatement(candidateId, row),
+      statement,
       confidence: row.confidence,
       sourceMessageIds: JSON.parse(row.source_message_ids) as string[],
       sensitive: row.sensitive === 1,

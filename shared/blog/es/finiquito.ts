@@ -11,7 +11,7 @@ export const ES_FINIQUITO: LocalizedGuide = {
   h1: 'Finiquito por baja voluntaria: qué revisar antes de firmar',
   crumb: 'Finiquito',
   eyebrow: 'Dejar el trabajo',
-  lead: 'Te ponen un papel delante, una cifra al final y un bolígrafo. Diez minutos con calma pueden valer varios cientos de euros.',
+  lead: 'Llega el finiquito por baja voluntaria: un papel, una cifra al final y un bolígrafo. Diez minutos con calma pueden valer varios cientos de euros.',
   short: {
     text: 'En España el finiquito liquida lo que la empresa te debe hasta tu último día: salario del mes, vacaciones sin disfrutar, parte de las pagas extra y cualquier variable pendiente. Si te vas por voluntad propia, no lleva indemnización. Pide el borrador antes del último día. Si no estás de acuerdo, firma «recibido, no conforme» con la fecha y tienes un año para reclamar.',
     table: {
@@ -19,7 +19,7 @@ export const ES_FINIQUITO: LocalizedGuide = {
       head: ['Final del contrato', 'Finiquito', 'Indemnización'],
       rows: [
         ['Baja voluntaria', 'Sí', 'No'],
-        ['Fin de contrato temporal', 'Sí', '12 días por año'],
+        ['Fin de contrato temporal', 'Sí', '12 días por año (no en sustitución ni formativos)'],
         ['Despido objetivo', 'Sí', '20 días por año, con tope'],
         ['Despido disciplinario procedente', 'Sí', 'No'],
         ['No superar la prueba', 'Sí', 'No'],
@@ -27,7 +27,7 @@ export const ES_FINIQUITO: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Buscar el siguiente puesto',
     href: '/signup',
@@ -42,7 +42,7 @@ export const ES_FINIQUITO: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'La ley española dice que, al comunicarte el fin del contrato, la empresa debe acompañar una propuesta del documento de liquidación. Tiene que venir desglosada para que puedas comprobarla.',
+          text: 'La ley española dice que, cuando la empresa te comunica el fin del contrato o el preaviso, debe acompañar una propuesta del documento de liquidación. Si te vas tú, pídela desglosada para poder comprobarla.',
           sourceIds: ['et'],
         },
         {

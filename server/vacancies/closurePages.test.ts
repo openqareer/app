@@ -140,8 +140,15 @@ describe('B891: Oracle — страница всегда 200, отвечает �
     expect((await judge(url, answers)).verdict).toBe('unknown');
   });
 
+  it('объявление без даты публикации — неизвестно, открытой не называется', async () => {
+    const bare = collection([{ Id: '11913', Title: 'Intern, Electrical' }]);
+
+    expect((await judge(url, { [DETAIL]: bare })).verdict).toBe('unknown');
+  });
+
   it('открыта: служба вернула объявление, второго запроса нет', async () => {
-    const open = collection([{ Id: '11913', Title: 'Intern, Electrical' }]);
+    const posted = { ExternalPostedStartDate: '2026-12-01T00:00:00+00:00' };
+    const open = collection([{ Id: '11913', Title: 'Intern, Electrical', ...posted }]);
 
     const { verdict, asked } = await judge(url, { [DETAIL]: open });
 

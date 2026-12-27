@@ -7,7 +7,7 @@
       "kind": "professional",
       "question": "Wie steuern Sie den Kalender Ihrer Führungskraft, wenn es mehr Termine als Zeit gibt?",
       "checks": "Ob Sie die Zeit der Führungskraft schützen und nach Bedeutung statt nach Eingang priorisieren.",
-      "strong": "„Zuerst vereinbare ich mit der Führungskraft Regeln: welche Termine unantastbar sind, wie viel Fokuszeit pro Woche nötig ist, welche Tage frei von externen Terminen bleiben. Nach diesen Regeln entscheide ich selbstständig, Zweifelsfälle klären wir einmal am Tag kurz. Zwischen Terminen lasse ich 15 Minuten Puffer, so verschiebt sich der Plan nicht mehr. Am Wochenende zeige ich, wofür die Zeit verwendet wurde.“",
+      "strong": "„Zuerst vereinbare ich mit der Führungskraft Regeln: welche Termine unantastbar sind, wie viel Fokuszeit pro Woche nötig ist, welche Tage frei von externen Terminen bleiben. Nach diesen Regeln entscheide ich selbstständig, Zweifelsfälle klären wir einmal am Tag kurz. Zwischen Terminen lasse ich 15 Minuten Puffer, so verschiebt sich der Plan nicht mehr. Am Ende der Woche zeige ich, wofür die Zeit verwendet wurde.“",
       "weak": "„Ich trage alles ein, was angefragt wird, und melde mich, wenn es eine Überschneidung gibt.“",
       "topic": "Terminmanagement"
     },
@@ -34,7 +34,7 @@
       "kind": "professional",
       "question": "Wie organisieren Sie eine Dienstreise und was tun Sie, wenn der Flug am Reisetag gestrichen wird?",
       "checks": "Ob Sie vorausdenken und in Ausnahmesituationen handeln können.",
-      "strong": "„Ich plane die Reise als Ganzes: Tickets, Hotel nahe den Terminen, Transfer, Visa, Versicherung, Programm nach Uhrzeit und Ausweichoptionen. Bei Umstiegen wähle ich Verbindungen mit Zeitpuffer. Fällt ein Flug aus, lege ich innerhalb einer Stunde zwei bis drei Varianten vor: anderer Flug, anderer Flughafen, andere Route oder Gespräch per Video. Ich informiere sofort die Gastgeber und stelle das restliche Programm um.“",
+      "strong": "„Ich plane die Reise als Ganzes: Tickets, Hotel nahe den Terminen, Transfer, Visa, Versicherung, Programm mit Uhrzeiten und Ausweichoptionen. Bei Umstiegen wähle ich Verbindungen mit Zeitpuffer. Fällt ein Flug aus, lege ich innerhalb einer Stunde zwei bis drei Varianten vor: anderer Flug, anderer Flughafen, andere Route oder Gespräch per Video. Ich informiere sofort die Gastgeber und stelle das restliche Programm um.“",
       "weak": "„Ich buche, was man mir sagt, und warte, bis die Führungskraft mitteilt, was zu ändern ist.“",
       "topic": "Reiseplanung und Visa"
     },
@@ -67,7 +67,7 @@
       "kind": "professional",
       "question": "Wie verfolgen Sie, ob andere die Aufträge Ihrer Führungskraft erledigen?",
       "checks": "Ob Sie ohne Weisungsbefugnis Ergebnisse erreichen.",
-      "strong": "„Ich halte jeden Auftrag mit verantwortlicher Person, Frist und erwartetem Ergebnis in einer gemeinsamen Liste fest. Einen Tag vor Fristende erinnere ich, am Stichtag prüfe ich. Ist etwas offen, frage ich, was im Weg steht, und helfe, statt zu petzen. Die Führungskraft bekommt einmal pro Woche eine kurze Übersicht: erledigt, überfällig und warum.“",
+      "strong": "„Ich halte jeden Auftrag mit verantwortlicher Person, Frist und erwartetem Ergebnis in einer gemeinsamen Liste fest. Einen Tag vor Fristende erinnere ich, am Stichtag prüfe ich. Ist etwas offen, frage ich, was im Weg steht, und helfe, statt mich zu beschweren. Die Führungskraft bekommt einmal pro Woche eine kurze Übersicht: erledigt, überfällig und warum.“",
       "weak": "„Wenn nichts passiert, sage ich es der Führungskraft.“",
       "topic": "Aufgabenverfolgung"
     },
@@ -114,7 +114,7 @@
       "kind": "professional",
       "question": "Wie organisieren Sie eine Veranstaltung für die Leitung: Aufsichtsratssitzung, Offsite, Firmenfeier?",
       "checks": "Ob Sie ein Projekt mit Budget, Dienstleistern und Terminen führen können.",
-      "strong": "„Ich beginne mit Ziel und Budget und erstelle dann den Plan: Location, Ablauf nach Uhrzeit, Catering, Technik, Transfer, Teilnehmerliste. Eine Woche vorher stimme ich mich mit den Dienstleistern ab, am Vortag schaue ich mir die Location an. Für Pannen habe ich einen Plan B: Technik, verspätete Referenten, Wetter. Das letzte Offsite mit 40 Personen lief im Budget und ohne Ausfälle.“",
+      "strong": "„Ich beginne mit Ziel und Budget und erstelle dann den Plan: Location, Ablauf mit Uhrzeiten, Catering, Technik, Transfer, Teilnehmerliste. Eine Woche vorher stimme ich mich mit den Dienstleistern ab, am Vortag schaue ich mir die Location an. Für Pannen habe ich einen Plan B: Technik, verspätete Referenten, Wetter. Das letzte Offsite mit 40 Personen lief im Budget und ohne Ausfälle.“",
       "topic": "Eventorganisation"
     },
     {

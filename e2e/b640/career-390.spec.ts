@@ -80,6 +80,25 @@ test.describe('B839: главный экран «Карьера» на 390', () 
     await expect(tiles).toHaveCount(15);
   });
 
+  test('B799: все роли уже в поиске — заголовок без «· 0», кнопка на месте', async ({ page }) => {
+    await openCareer(page, '/app/career', {
+      searchRoles: [
+        'Руководитель разработки',
+        'Технический продакт-менеджер',
+        'Директор по разработке',
+        'Head of Platform',
+        'Руководитель платформы',
+      ],
+    });
+    const screen = node(page, 's09');
+    await expect(
+      screen.getByRole('heading', { name: 'Роли по вашему опыту', exact: true }),
+    ).toBeVisible();
+    await expect(screen.getByRole('button', { name: 'Назвать свою роль' })).toBeVisible();
+    mkdirSync(SHOTS_DIR, { recursive: true });
+    await page.screenshot({ path: `${SHOTS_DIR}/b799-roli-bez-nulya-390.png`, fullPage: true });
+  });
+
   test('значка «Как посчитано» нет, страница не шире экрана (макет career#rol-vybrana)', async ({
     page,
   }) => {

@@ -400,7 +400,7 @@ describe('GET /candidate/today', () => {
       });
       candidateStore.patchApplication(candidateId, created.id, {
         expectedVersion: created.version,
-        followUpDueAt: '2026-01-01T00:00:00.000Z',
+        followUpDueAt: new Date(Date.now() - 2 * 86_400_000).toISOString(),
       });
       return created.id;
     });

@@ -572,13 +572,53 @@ describe('SQLite candidate memory', () => {
       sourceMessageIds: [second.evidence.messageId, third.evidence.messageId],
     });
     expect(store.getSnapshot(candidate.id).resume?.draft.skills).toEqual([
-      { id: thirdId, evidenceMemoryId: firstId, name: 'TYPESCRIPT' },
+      // B951: заполненное название остаётся таким, каким стоит в профиле.
+      { id: firstId, evidenceMemoryId: firstId, name: 'TypeScript' },
     ]);
     expect(
       store.listNativeSourceConnections(candidate.id).map((connection) =>
         connection.receipt.memoryIds,
       ),
     ).toEqual([[firstId], [firstId]]);
+  });
+
+  /** Одна и та же запись раздела: факт `id`, название в написании площадки. */
+  const RECORDS: Readonly<Record<string, (id: string, name: string) => Partial<ResumeDraft>>> = {
+    skill: (id, name) => ({ skills: [{ id, evidenceMemoryId: id, name }] }),
+    edu: (id, institution) => ({ education: [{ id, evidenceMemoryId: id, institution, qualification: 'MSc' }] }),
+    language: (id, name) => ({ languages: [{ id, evidenceMemoryId: id, name }] }),
+    project: (id, name) => ({ projects: [{ id, evidenceMemoryId: id, name, skills: [] }] }),
+    certification: (id, name) => ({ certifications: [{ id, evidenceMemoryId: id, name }] }),
+    course: (id, name) => ({ courses: [{ id, evidenceMemoryId: id, name }] }),
+    test: (id, name) => ({ tests: [{ id, evidenceMemoryId: id, name }] }),
+    headline: (_id, headline) => ({ candidate: { headline } }),
+    exp: (id, title) => ({
+      experience: [{ id, chronologyMemoryId: id, title, employer: 'Acme', startDate: '2021', current: true, bulletMemoryIds: [] }],
+    }),
+  };
+
+  it.each(Object.keys(RECORDS))('факт, который площадка подтвердила снова, получает её отметку: %s (B951)', (section) => {
+    const store = createStore();
+    const candidate = createCandidate(store);
+    const read = (platform: 'hh' | 'linkedin', digit: string, name: string) => {
+      const id = `imp${digit.repeat(10)}-${section}${section === 'headline' ? '' : '-1'}`;
+      return store.commitResumeImport(
+        candidate.id,
+        nativeResumeImportInput({
+          platform,
+          digest: digit.repeat(64),
+          memoryId: id,
+          statement: name,
+          draft: { ...EMPTY_RESUME_DRAFT, ...RECORDS[section]!(id, name) },
+        }),
+      ).evidence.messageId;
+    };
+    const first = read('hh', '1', 'Data Platform');
+    const second = read('linkedin', '2', 'DATA PLATFORM');
+
+    const { memory } = store.getSnapshot(candidate.id);
+    expect(memory).toHaveLength(1);
+    expect(memory[0]?.sourceMessageIds).toEqual([first, second]);
   });
 
   it('keeps changed values for the same imported profile field in the review queue', () => {

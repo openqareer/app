@@ -1,3 +1,4 @@
+import { readTrackedApplications } from './applicationReminders';
 import { t } from '../../shared/i18n/t';
 import { createHash } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -185,7 +186,7 @@ function listApplicationsWithLabels(
   timezoneOffsetMinutes?: number,
 ): ApplicationWithLabels<ApplicationRow>[] {
   const store = applicationStore(deps.candidateStore);
-  const rows = deps.candidateStore.listApplications(candidateId, {
+  const rows = readTrackedApplications(deps, candidateId, {
     timezoneOffsetMinutes,
     archiveStaleDays: deps.config.applicationArchiveStaleDays,
   }) as ApplicationRow[];

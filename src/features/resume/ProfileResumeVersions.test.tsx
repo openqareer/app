@@ -19,6 +19,7 @@ import {
   useProfileResumeVersionsState,
 } from './ProfileResumeVersions';
 import { ProfileMobileVersions } from './ProfileMobileVersions';
+import { awaitsConfirmation } from './ProfileResumeVersionDetail';
 
 vi.mock('./ResumeAtsView', () => ({
   ResumeAtsView: ({
@@ -262,8 +263,24 @@ describe('resume version approval UI', () => {
       expectedMasterRevision: masterRevision,
       status: 'approved',
     });
-    expect(container.textContent).toContain('Одобрено');
+    expect(container.textContent).toContain('Собрано');
     expect(container.textContent).not.toContain('Подтвердить версию');
+  });
+
+  it('собранный под отклик черновик одобряют вместе с откликом, а не здесь (B952)', async () => {
+    const built = { ...draftVersion, vacancyId: 'cluster-99' };
+    vi.mocked(getResumeVersion).mockResolvedValue({
+      version: built,
+      currentMasterRevision: masterRevision,
+    });
+    const container = renderApprovalHarness();
+
+    await clickButton(container, 'Open saved version');
+
+    expect(container.textContent).toContain('Собрано');
+    expect(container.textContent).not.toContain('Подтвердить версию');
+    expect(awaitsConfirmation(draftVersion)).toBe(true);
+    expect(awaitsConfirmation(built)).toBe(false);
   });
 
   it('keeps the draft open with an alert and allows retry after approval fails', async () => {
@@ -286,7 +303,7 @@ describe('resume version approval UI', () => {
 
     expect(updateResumeVersion).toHaveBeenCalledTimes(2);
     expect(container.querySelector('[role="alert"]')).toBeNull();
-    expect(container.textContent).toContain('Одобрено');
+    expect(container.textContent).toContain('Собрано');
   });
 
   it('labels legacy sent records without claiming they were sent and keeps them read-only', async () => {
@@ -327,7 +344,7 @@ describe('resume version approval UI', () => {
       expectedMasterRevision: masterRevision,
       status: 'approved',
     });
-    expect(container.textContent).toContain('Одобрено');
+    expect(container.textContent).toContain('Собрано');
   });
 
   it('blocks approval when title edits differ from the saved snapshot and allows approval after reverting', async () => {
@@ -405,6 +422,6 @@ describe('resume version approval UI', () => {
       expectedMasterRevision: masterRevision,
       status: 'approved',
     });
-    expect(container.textContent).toContain('Одобрено');
+    expect(container.textContent).toContain('Собрано');
   });
 });

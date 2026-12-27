@@ -16,6 +16,7 @@ const BODY: Record<NotificationEventKind, string> = {
   delivery_error: 'Доставка отклика не подтверждена. Проверьте карточку отклика.',
   post_reminder: 'Пришло время поста по вашему ритму. Публикуете вы сами.',
   interview_debrief: 'Разберём ответы и подготовим письмо после встречи.',
+  subscription_activated: 'Подписка подключена.',
 };
 
 const SOURCE: Record<NotificationEventKind, string> = {
@@ -31,6 +32,7 @@ const SOURCE: Record<NotificationEventKind, string> = {
   delivery_error: 'Трекер откликов',
   post_reminder: 'Очередь постов',
   interview_debrief: 'Расписание интервью',
+  subscription_activated: 'Подписка и оплата',
 };
 
 export function notificationDescription(kind: NotificationEventKind): string {
@@ -43,11 +45,13 @@ export function notificationSource(kind: NotificationEventKind): string {
 
 export function notificationPrimaryLabel(item: CandidateNotification): string {
   if (item.kind === 'interview_reminder') return 'Подготовиться';
+  if (item.source === 'application_question') return item.action.label;
   if (item.kind === 'employer_reply') return 'Открыть отклик';
   return item.action.label;
 }
 
 export function notificationSecondaryLabel(item: CandidateNotification): string | null {
+  if (item.source === 'application_question') return null;
   if (item.kind === 'interview_reminder' && notificationSourceId(item)) return item.action.label;
   if (item.kind === 'employer_reply' && notificationSourceId(item)) return item.action.label;
   return null;

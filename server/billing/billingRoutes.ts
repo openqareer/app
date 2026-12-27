@@ -13,10 +13,11 @@ import {
   withDeps,
 } from '../routes/helpers';
 import { requestLanguage } from '../i18n/languageContext';
+import { accountInterfaceLanguage } from '../i18n/interfaceLanguageAccess';
 import type { PaymentRejection } from './paymentEventStore';
 import { receiptPeriods } from './receiptPeriods';
 import { renewalPriceMinor } from './renewalPrice';
-import { rememberedCurrency } from './pageCurrency';
+import { notifyPurchase } from './purchaseNotice';
 import type { PaidPlanId } from './robokassaGateway';
 import type { BillingStore, CheckoutReservation } from './billingStore';
 import type { PriceQuote } from './regionalPricing';
@@ -26,6 +27,8 @@ const checkoutSchema = z
   .object({
     planId: z.enum(['basic', 'pro', 'max']),
     autoRenew: z.boolean(),
+    /** Валюта, которую человек видел: сумму не задаёт, только не даёт выставить другую. */
+    shownCurrency: z.enum(['RUB', 'USD']).optional(),
   })
   .strict();
 const cursorSchema = z
@@ -36,25 +39,15 @@ const cursorSchema = z
   .strict();
 const invoiceParamsSchema = z.object({ invoiceId: z.coerce.number().int().positive() }).strict();
 
-function accountCurrency(
+/** Валюта по сохранённому языку кабинета; кому выбор языка не открыт, тот видит русский. */
+async function accountCurrency(
   deps: RouteDeps,
-  request: FastifyRequest,
   principal: AuthPrincipal,
   now: string,
-): PriceCurrency {
-  return (
-    deps.regionalPricing?.currencyFor(
-      {
-        userId: principal.userId,
-        candidateId: principal.candidate?.id ?? null,
-        readOnly: principal.impersonatedBy !== undefined,
-      },
-      request.ip,
-      now,
-      rememberedCurrency(request, deps.config.dataEncryptionKey),
-      request.headers['accept-language'] ?? null,
-    ) ?? 'RUB'
-  );
+): Promise<PriceCurrency> {
+  const language = accountInterfaceLanguage(deps.config, principal) ?? 'ru';
+  const paidTerm = (await deps.billingStore?.paidTermCurrency(principal.userId, now)) ?? null;
+  return deps.regionalPricing?.currencyFor(paidTerm, language) ?? 'RUB';
 }
 
 /**
@@ -69,7 +62,7 @@ async function checkoutQuote(
   idempotencyKey: string,
 ): Promise<PriceQuote | null> {
   const now = new Date().toISOString();
-  const currency = accountCurrency(deps, request, principal, now);
+  const currency = await accountCurrency(deps, principal, now);
   if (deps.regionalPricing) {
     return (
       deps.regionalPricing.quote(planId, currency, now) ??
@@ -158,6 +151,12 @@ function isNotUpgrade(subscription: BillingSubscription | null, planId: PaidPlan
   }
   return BILLING_PLANS[planId].amountKopecks <= BILLING_PLANS[subscription.planId].amountKopecks;
 }
+
+const priceChangedRefusal = (): CheckoutRefusal => ({
+  code: 'billing_price_changed',
+  message: t('Цена изменилась. Проверьте новую и нажмите ещё раз.'),
+  retryable: true,
+});
 
 const processingRefusal = (): CheckoutRefusal => ({
   code: 'billing_payment_processing',
@@ -280,7 +279,7 @@ async function handleGetBillingSummary(
   const subscription = await shownSubscription(deps.billingStore, principal.userId, new Date().toISOString());
   const agreed = subscription?.autoRenew ? await deps.billingStore.getInvoice(subscription.parentInvoiceId) : null;
   const currentPlan = await deps.billingStore.getEffectivePlan(principal.userId, new Date().toISOString());
-  const priceCurrency = accountCurrency(deps, request, principal, new Date().toISOString());
+  const priceCurrency = await accountCurrency(deps, principal, new Date().toISOString());
   return reply.send({
     data: {
       currentPlan,
@@ -390,10 +389,15 @@ async function answerBeforeReserve(
     readonly autoRenew: boolean;
     readonly testMode: boolean;
     readonly price: PriceQuote;
+    readonly shownCurrency: PriceCurrency | undefined;
   },
   // Именно boolean: `reply` — thenable, `await` на нём дал бы undefined и счёт создавался бы дальше.
 ): Promise<boolean> {
   const { userId, plan } = input;
+  if (input.shownCurrency && input.shownCurrency !== input.price.currency) {
+    sendRefusal(request, reply, priceChangedRefusal());
+    return true;
+  }
   if (await repository.hasCheckoutForIdempotencyKey(userId, input.idempotencyKey)) return false;
   const now = new Date();
   const subscription = await repository.getSubscription(userId, now.toISOString());
@@ -449,7 +453,7 @@ async function handleCreateCheckout(deps: RouteDeps, request: FastifyRequest, re
   const price = await checkoutQuote(deps, request, principal, plan.id, idempotencyKey);
   if (!price) return rateUnavailable(request, reply);
   const answered = await answerBeforeReserve(request, reply, repository, {
-    userId: principal.userId, plan, idempotencyKey, autoRenew: checkout.autoRenew, testMode: gateway.testMode, price,
+    userId: principal.userId, plan, idempotencyKey, autoRenew: checkout.autoRenew, testMode: gateway.testMode, price, shownCurrency: checkout.shownCurrency,
   });
   if (answered) return reply;
   const reservation = await repository.reserveCheckout({
@@ -656,8 +660,8 @@ async function handleRobokassaResult(
   return answerApplied(deps, request, reply, invoice, result);
 }
 
-/** Ответ Робокассе и события владельцу по итогу зачёта оплаты. */
-function answerApplied(
+/** Ответ Робокассе, события владельцу и уведомление клиенту по итогу зачёта оплаты. */
+async function answerApplied(
   deps: RouteDeps,
   request: FastifyRequest,
   reply: FastifyReply,
@@ -675,6 +679,7 @@ function answerApplied(
   // Повтор уведомления второго события не создаёт, но досоздаёт потерянное.
   deps.paymentJournal?.record({ kind: 'paid', invoiceId });
   if (result === 'applied_overlap') deps.paymentJournal?.record({ kind: 'second_payment', invoiceId });
+  await notifyPurchase(deps, request, invoice);
   request.log.info({ invoiceId, result }, 'billing_result_applied');
   return callbackText(reply, 200, `OK${invoiceId}`);
 }

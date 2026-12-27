@@ -11,7 +11,7 @@ export const EN_CONTRACT_TO_HIRE: LocalizedGuide = {
   h1: 'Contract-to-hire: what to ask before you say yes',
   crumb: 'Contract-to-hire',
   eyebrow: 'Job offers',
-  lead: 'The “to hire” part is a hope with a date attached. Whether it happens depends on a budget you cannot see, so ask about it before you give notice anywhere else.',
+  lead: 'In a contract-to-hire job, the “to hire” part is a hope with a date attached. Whether it happens depends on a budget you cannot see, so ask about it before you give notice anywhere else.',
   short: {
     text: 'Contract-to-hire means you work for a set period, often three to six months, usually on the payroll of a staffing agency. Then the company decides whether to hire you directly. Nothing obliges it to. Take the offer if the contract would be worth it even without the job at the end. Before you sign, find out the length, who pays you, what benefits start when, the likely permanent salary, and how many past contractors were converted.',
     table: {
@@ -27,7 +27,7 @@ export const EN_CONTRACT_TO_HIRE: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Compare it with other openings',
     href: '/signup',
@@ -92,7 +92,7 @@ export const EN_CONTRACT_TO_HIRE: LocalizedGuide = {
       action: {
         label: 'Prepare for the manager interview',
         href: '/signup',
-        note: 'Paid plans include practice interviews with AI, built on your resume. They cannot tell you whether the job will become permanent.',
+        note: 'Paid plans include practice interviews with AI, built on your resume.',
         signedIn: true,
       },
     },
@@ -112,7 +112,7 @@ export const EN_CONTRACT_TO_HIRE: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Benefits are where these jobs fall short most often. In a July 2023 survey by the Bureau of Labor Statistics, 16.6 percent of temporary agency workers had health insurance from their employer, against 54.4 percent of workers in traditional arrangements.',
+          text: 'Benefits are often where these jobs fall short. In a July 2023 survey by the Bureau of Labor Statistics, 16.6 percent of temporary agency workers had health insurance from their employer, against 54.4 percent of workers in traditional arrangements.',
           sourceIds: ['bls'],
         },
         {

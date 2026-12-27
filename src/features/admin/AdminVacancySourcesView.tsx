@@ -293,8 +293,9 @@ const PAUSE_LABELS = {
   links_not_opening: 'Приостановлен: ссылки не открываются',
 } as const;
 
-function SourceStatusBadge({ status, pausedBecause }: {
+function SourceStatusBadge({ status, message, pausedBecause }: {
   status?: AdminVacancySource['lastStatus'];
+  message?: string;
   pausedBecause?: AdminSourceHealth['liveness']['pausedBecause'];
 }) {
   if (pausedBecause) {
@@ -308,6 +309,13 @@ function SourceStatusBadge({ status, pausedBecause }: {
     return (
       <span className="admin-badge is-success">
         <CheckCircle size={14} /> Опрос OK
+      </span>
+    );
+  }
+  if (status === 'degraded' && message?.startsWith('empty_reading ')) {
+    return (
+      <span className="admin-badge is-warning">
+        <Warning size={14} /> Чтение пустое
       </span>
     );
   }
@@ -379,7 +387,7 @@ export function SourceCard({
     <article className="admin-source-card">
       <button className="admin-source-row" type="button" aria-expanded={expanded} onClick={onToggle}>
         <span className="admin-source-row__name"><strong>{source.name}</strong><small>{source.type.toUpperCase()}</small></span>
-        <SourceStatusBadge status={source.lastStatus} pausedBecause={source.health?.liveness.pausedBecause} />
+        <SourceStatusBadge status={source.lastStatus} message={source.lastErrorMessage} pausedBecause={source.health?.liveness.pausedBecause} />
         <span className="admin-source-row__metric"><strong><CheckCircle size={14} aria-hidden="true" /> {source.countsPending ? 'считаем' : source.itemsActiveTotal}</strong><small>активных</small></span>
         <span className="admin-source-row__metric"><strong><Database size={14} aria-hidden="true" /> {source.countsPending ? 'считаем' : source.itemsFoundTotal}</strong><small>найдено</small></span>
         <span className="admin-source-row__metric"><strong><ClockCounterClockwise size={14} aria-hidden="true" /> {source.lastSyncAt ? new Date(source.lastSyncAt).toLocaleDateString('ru-RU') : '—'}</strong><small>последний опрос</small></span>

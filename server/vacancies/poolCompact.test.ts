@@ -1,7 +1,10 @@
+import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { fileURLToPath } from 'node:url';
+import { build } from 'esbuild';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createWalPressure, resetWalPressureForTest } from '../maintenance/walPressure';
 import { createPoolCompact, densePages, poolCompactMode } from './poolCompact';
@@ -118,6 +121,34 @@ describe('уплотнение vacancy_pool (B878)', () => {
     db.close();
   });
 
+  it('процесс убит посреди порции: все строки читаются, проход идёт с того же места', async () => {
+    const { db, path } = loosePool();
+    const before = content(db);
+    db.close();
+    const script = join(dirs.at(-1)!, 'child.mjs');
+    await build({
+      entryPoints: [fileURLToPath(new URL('./poolCompact.crash.ts', import.meta.url))],
+      bundle: true,
+      platform: 'node',
+      format: 'esm',
+      outfile: script,
+      logLevel: 'silent',
+    });
+    const child = spawnSync(process.execPath, [script, path], { encoding: 'utf8' });
+    expect(child).toMatchObject({ signal: 'SIGKILL', stdout: 'spilled' });
+
+    const again = new DatabaseSync(path);
+    expect(content(again)).toBe(before);
+    expect(number(again, 'SELECT count(*) FROM vacancy_pool WHERE rowid < 0')).toBe(0);
+    const compact = createPoolCompact(again, 'on');
+    expect(compact.state().rows).toBe(200);
+    expect(compact.step(100).state.rows).toBe(300);
+    expect(runToEnd(compact).rows).toBe(number(again, 'SELECT count(*) FROM vacancy_pool'));
+    expect(content(again)).toBe(before);
+    expect(again.prepare('PRAGMA integrity_check').get()).toEqual({ integrity_check: 'ok' });
+    again.close();
+  });
+
   it('чужой rowid не больше нуля — порция не начинается, данные целы', () => {
     const { db } = loosePool();
     db.exec(
@@ -190,7 +221,7 @@ describe('расписание уплотнения (B878)', () => {
   const setup = (mode: 'off' | 'count' | 'on', waiting?: () => string | undefined) => {
     vi.useFakeTimers();
     const { db, path } = loosePool();
-    const log = { info: vi.fn(), error: vi.fn() };
+    const log = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
     const backupCgroup = join(tmpdir(), `нет-копии-${process.pid}`);
     const stop = schedulePoolCompact(db, mode, log, waiting ? { waiting } : { backupCgroup });
     const named = (name: string) => log.info.mock.calls.filter(([, message]) => message === name);
@@ -274,7 +305,7 @@ describe('расписание уплотнения (B878)', () => {
     db.exec('DROP TRIGGER spoil');
     const changes = number(db, 'SELECT total_changes()');
 
-    const again = { info: vi.fn(), error: vi.fn() };
+    const again = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
     schedulePoolCompact(db, 'on', again, free);
     await vi.advanceTimersByTimeAsync(60 * 60_000);
     expect(again.error).toHaveBeenCalledTimes(1);
@@ -301,7 +332,7 @@ describe('расписание уплотнения (B878)', () => {
     stop();
     const { after } = createPoolCompact(db, 'on').step(1).state;
     expect(after).toBeGreaterThan(0);
-    schedulePoolCompact(db, 'off', { info: vi.fn(), error: vi.fn() });
+    schedulePoolCompact(db, 'off', { info: vi.fn(), warn: vi.fn(), error: vi.fn() });
     db.exec('DROP TRIGGER spoil');
     expect(createPoolCompact(db, 'on').step(1).state.after).toBeGreaterThan(after);
     db.close();
@@ -332,7 +363,7 @@ describe('расписание уплотнения (B878)', () => {
     db.exec('PRAGMA busy_timeout = 0');
     const web = new DatabaseSync(path);
     web.exec('BEGIN IMMEDIATE');
-    const log = { info: vi.fn(), error: vi.fn() };
+    const log = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
     const stop = schedulePoolCompact(db, 'on', log, free);
     await vi.advanceTimersByTimeAsync(4 * 60_000);
     web.exec('ROLLBACK');
@@ -352,11 +383,11 @@ describe('расписание уплотнения (B878)', () => {
     const { db } = loosePool();
     const backupCgroup = join(dirs.at(-1)!, 'openqareer-db-backup.service');
     mkdirSync(backupCgroup);
-    const log = { info: vi.fn(), error: vi.fn() };
+    const log = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
     const stop = schedulePoolCompact(db, 'on', log, { backupCgroup });
     await vi.advanceTimersByTimeAsync(60 * 60_000);
     expect(log.info.mock.calls).toEqual([
-      [{ mode: 'on', reason: 'backup' }, 'pool-compact-waiting'],
+      [expect.objectContaining({ mode: 'on', reason: 'backup' }), 'pool-compact-waiting'],
     ]);
     rmSync(backupCgroup, { recursive: true });
     await vi.advanceTimersByTimeAsync(20 * 60_000);
@@ -364,6 +395,72 @@ describe('расписание уплотнения (B878)', () => {
       expect.objectContaining({ done: true }),
       'pool-compact-done',
     );
+    stop();
+    db.close();
+  });
+
+  it('уступает нагрузке и называет в итоге, сколько простоял и почему', async () => {
+    vi.useFakeTimers();
+    const { db } = loosePool();
+    const log = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
+    let reason: string | undefined = 'site';
+    const backupCgroup = join(dirs.at(-1)!, 'нет-копии');
+    const memory = { rssMb: 1_700, heapUsedMb: 700, outsideHeapMb: 900, availableMb: 3_500 };
+    let now: typeof memory | undefined = memory;
+    const load = () => reason;
+    const stop = schedulePoolCompact(db, 'on', log, { backupCgroup, load, memory: () => now });
+    await vi.advanceTimersByTimeAsync(5 * 60_000 - 1);
+    expect(log.info.mock.calls).toEqual([
+      [{ mode: 'on', reason: 'site', ...memory }, 'pool-compact-waiting'],
+    ]);
+    reason = undefined;
+    now = undefined;
+    await vi.advanceTimersByTimeAsync(20 * 60_000);
+    expect(log.info.mock.calls[1]).toEqual([
+      { mode: 'on', reason: 'site', pausedSec: 120, memoryUnread: true },
+      'pool-compact-pause-over',
+    ]);
+    expect(log.info).toHaveBeenLastCalledWith(
+      expect.objectContaining({ done: true, waitedSec: { site: 120 } }),
+      'pool-compact-done',
+    );
+    stop();
+    db.close();
+  });
+
+  it.each([
+    ['deploy', 15],
+    ['memory', 30],
+  ])('пауза %s дольше %i минут — одно предупреждение за паузу', async (name, minutes) => {
+    let reason: string | undefined = name;
+    const { db, log, stop } = setup('on', () => reason);
+    // Первая порция через три минуты; пауза ровно в предел ещё не долгая.
+    await vi.advanceTimersByTimeAsync((3 + minutes) * 60_000);
+    expect(log.warn).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    expect(log.warn.mock.calls).toEqual([
+      [
+        expect.objectContaining({ mode: 'on', reason: name, pausedSec: minutes * 60 + 30 }),
+        'pool-compact-pause-long',
+      ],
+    ]);
+    reason = undefined;
+    await vi.advanceTimersByTimeAsync(20 * 60_000);
+    expect(log.info).toHaveBeenLastCalledWith(
+      expect.objectContaining({ done: true }),
+      'pool-compact-done',
+    );
+    stop();
+    db.close();
+  });
+
+  it('обычная выкатка и долгая копия базы — без предупреждения', async () => {
+    let reason: string | undefined = 'deploy';
+    const { db, log, stop } = setup('on', () => reason);
+    await vi.advanceTimersByTimeAsync(4 * 60_000 + 30_000);
+    reason = 'backup';
+    await vi.advanceTimersByTimeAsync(3 * 60 * 60_000);
+    expect(log.warn).not.toHaveBeenCalled();
     stop();
     db.close();
   });

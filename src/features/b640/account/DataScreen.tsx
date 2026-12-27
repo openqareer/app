@@ -1,5 +1,5 @@
 import { t } from '../../../../shared/i18n/t';
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   getAccountCapabilityConsents,
   grantAccountCapabilityConsent,
@@ -15,6 +15,7 @@ import { getSearchConsent } from '../../vacancies/recruiterContactsApi';
 import {
   CAPABILITY_CONSENT_CURRENT_VERSION,
   capabilityConsentDocument,
+  isAutoMandateOutdated,
   type CandidateCapability,
 } from '../../legal/capabilityConsents';
 import { triggerFileDownload } from '../../resume/resumeExport';
@@ -29,9 +30,17 @@ import { AccountDeletionRow } from './AccountDeletion';
 import { getAccountDeletion, type AccountDeletion } from './accountDeletionApi';
 import { countScheduledPosts } from '../platforms/linkedin/linkedinQueueApi';
 import { useHhOffered } from '../profile/hhOffer';
-import { ConsentDialog, ConsentItems, ConsentSwitch, ConsentTitle, useAction } from './consentParts';
+import {
+  ConsentDialog,
+  ConsentItems,
+  ConsentSwitch,
+  ConsentTitle,
+  RenewConsent,
+  useAction,
+} from './consentParts';
 import {
   automationLine,
+  canRenewConsent,
   CONSENT_ROWS,
   grantedVersions,
   type AutomationState,
@@ -39,6 +48,7 @@ import {
 } from './dataModel';
 import { SearchConsentRow } from './SearchConsentRow';
 import { ErrorCard } from './states';
+import { EmployerRepliesRow, useEmployerRepliesShown } from './EmployerRepliesRow';
 import { ErrorLine, SettingsPage, useLoad, type Load, SectionError } from './parts';
 
 /** Действующие согласия и принятая версия каждого. */
@@ -69,8 +79,9 @@ async function loadData(): Promise<AccountData> {
     getAccountDeletion().catch(() => undefined),
     countScheduledPosts().catch(() => 0),
   ]);
+  const granted = grantedVersions(consents);
   return {
-    granted: grantedVersions(consents),
+    granted,
     searchConsent,
     automation: automation
       ? {
@@ -78,6 +89,7 @@ async function loadData(): Promise<AccountData> {
           pausedUntil: automation.settings.pausedUntil,
           emergencyPaused: automation.schedulerRuntime?.emergencyPaused === true,
           scheduledPosts,
+          mandateOutdated: Boolean(automation.autoApply) && isAutoMandateOutdated(granted.actions_on_behalf),
         }
       : null,
     deletion,
@@ -137,32 +149,68 @@ function acceptedText(capability: CandidateCapability, versionId: string | undef
   };
 }
 
-/** Согласие: отзыв — переключателем, выдача — после текста согласия в окне. */
-function Consent({ row, grantedVersion, onChanged }: ConsentProps) {
-  const granted = grantedVersion !== undefined;
+/** Окна строки согласия и запросы на выдачу и отзыв. */
+function useConsentRow(row: ConsentRow, granted: boolean, onChanged: () => void) {
   const [asking, setAsking] = useState(false);
+  const [revoking, setRevoking] = useState(false);
   const { busy, failed, run } = useAction(() => {
     setAsking(false);
     setRevoking(false);
     onChanged();
   });
   const grant = () =>
-    run(() => grantAccountCapabilityConsent(row.capability, CAPABILITY_CONSENT_CURRENT_VERSION[row.capability]));
+    run(() =>
+      grantAccountCapabilityConsent(row.capability, CAPABILITY_CONSENT_CURRENT_VERSION[row.capability], {
+        renew: granted,
+      }),
+    );
   const revoke = () => run(() => revokeAccountCapabilityConsent(row.capability));
-  const [revoking, setRevoking] = useState(false);
   const toggle = (checked: boolean) => {
     if (checked) return setAsking(true);
     // Отзыв, который стирает данные, идёт только через подтверждение.
     return row.revokeWarning ? setRevoking(true) : revoke();
   };
+  return { asking, setAsking, revoking, setRevoking, busy, failed, grant, revoke, toggle };
+}
+
+/** `?consent=…` из «Откликов»: строка на экране, фокус на её первой кнопке (B965). */
+function useAskedConsent(capability: CandidateCapability) {
+  const place = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    const asked = new URLSearchParams(window.location.search).get('consent');
+    if (asked !== capability || !place.current) return;
+    const target = place.current.querySelector<HTMLElement>('.set-renew') ?? place.current.querySelector<HTMLElement>('input');
+    place.current.scrollIntoView({ block: 'center' });
+    target?.focus({ preventScroll: true });
+  }, [capability]);
+  return place;
+}
+
+/** Согласие: отзыв — переключателем, выдача — после текста согласия в окне. */
+function Consent({ row, grantedVersion, onChanged }: ConsentProps) {
+  const granted = grantedVersion !== undefined;
+  const { asking, setAsking, revoking, setRevoking, busy, failed, grant, revoke, toggle } =
+    useConsentRow(row, granted, onChanged);
+  const place = useAskedConsent(row.capability);
+  const mobile = useIsMobile();
+  const renew = canRenewConsent(row.capability, grantedVersion) ? (
+    <RenewConsent busy={busy} onOpen={() => setAsking(true)} />
+  ) : null;
   return (
-    <li className="set-row">
+    <li className="set-row" ref={place}>
       <div className="set-l">
         <ConsentTitle title={row.title} doc={acceptedText(row.capability, grantedVersion)} />
         <span className="set-v">{row.line}</span>
+        {mobile ? renew : null}
         {failed && !asking && !revoking ? <ErrorLine text={t('Не сохранилось')} /> : null}
       </div>
-      <ConsentSwitch label={row.title} checked={granted} disabled={busy} onChange={toggle} />
+      <ConsentSwitch
+        label={row.title}
+        checked={granted}
+        disabled={busy}
+        onChange={toggle}
+        action={mobile ? null : renew}
+      />
       <RevokeDialog
         row={row}
         open={revoking}
@@ -234,36 +282,48 @@ function SetUpAutomation() {
 }
 
 /** «Действия от вашего имени»: остановить всё с подтверждением (N5c) и возобновить. */
-function Automation({ state, onChanged }: { readonly state: AutomationState; readonly onChanged: () => void }) {
+function Automation({
+  state,
+  replies,
+  onChanged,
+}: {
+  readonly state: AutomationState | null;
+  /** B947: поручение отвечать работодателям — первая строка группы. */
+  readonly replies: React.ReactNode;
+  readonly onChanged: () => void;
+}) {
   const [asking, setAsking] = useState(false);
   const { busy, failed, run } = useAction(() => {
     setAsking(false);
     onChanged();
   });
-  const line = automationLine(state);
+  const line = state ? automationLine(state) : null;
   return (
     <Group title={t('Действия от вашего имени')}>
-      {/* Выключенные действия на 1440 в макете блока не имеют: включают их в «Откликах». */}
-      <li className="set-row" data-auto={line.off ? 'off' : undefined}>
-        <div className="set-l">
-          <span className="set-t">{t('Автоотклики и публикации в LinkedIn')}</span>
-          <span className="set-v">{line.text}</span>
-          {failed && !asking ? <ErrorLine text={t('Не получилось')} /> : null}
-        </div>
-        {line.action ? (
-          <div className="set-r">
-            <button
-              className="btn is-line"
-              type="button"
-              disabled={busy}
-              onClick={() => (line.action === 'stop' ? setAsking(true) : run(resumeCandidateAutomation))}
-            >
-              {line.action === 'stop' ? t('Остановить всё') : t('Возобновить')}
-            </button>
+      {replies}
+      {line ? (
+        // Выключенные действия на 1440 в макете блока не имеют: включают их в «Откликах».
+        <li className="set-row" data-auto={line.off ? 'off' : undefined}>
+          <div className="set-l">
+            <span className="set-t">{t('Автоотклики и публикации в LinkedIn')}</span>
+            <span className="set-v">{line.text}</span>
+            {failed && !asking ? <ErrorLine text={t('Не получилось')} /> : null}
           </div>
-        ) : null}
-        {line.off ? <SetUpAutomation /> : null}
-      </li>
+          {line.action ? (
+            <div className="set-r">
+              <button
+                className="btn is-line"
+                type="button"
+                disabled={busy}
+                onClick={() => (line.action === 'stop' ? setAsking(true) : run(resumeCandidateAutomation))}
+              >
+                {line.action === 'stop' ? t('Остановить всё') : t('Возобновить')}
+              </button>
+            </div>
+          ) : null}
+          {line.off ? <SetUpAutomation /> : null}
+        </li>
+      ) : null}
       <StopDialog
         open={asking}
         busy={busy}
@@ -345,6 +405,8 @@ function Export({ children }: { readonly children: React.ReactNode }) {
 
 function Sections({ data, load }: { readonly data: AccountData; readonly load: Load<AccountData> }) {
   const idle = data.automation !== null && automationLine(data.automation).off === true;
+  const repliesGranted = data.granted.employer_replies !== undefined;
+  const replies = useEmployerRepliesShown(repliesGranted);
   return (
     <>
       <Group title={t('На что вы дали согласие')}>
@@ -358,7 +420,18 @@ function Sections({ data, load }: { readonly data: AccountData; readonly load: L
           />
         ))}
       </Group>
-      {data.automation ? <Automation state={data.automation} onChanged={load.retry} /> : null}
+      {data.automation || replies ? (
+        <Automation
+          state={data.automation}
+          onChanged={load.retry}
+          replies={
+            <EmployerRepliesRow
+              granted={repliesGranted}
+              onChanged={load.retry}
+            />
+          }
+        />
+      ) : null}
       <Export>
         {data.deletion !== undefined ? <AccountDeletionRow initial={data.deletion} idle={idle} /> : null}
       </Export>

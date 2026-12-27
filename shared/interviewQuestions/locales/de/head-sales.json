@@ -47,7 +47,7 @@
       "kind": "professional",
       "question": "Wie gestalten Sie das Vergütungsmodell im Vertrieb?",
       "checks": "Ob Sie verstehen, welches Verhalten das Modell belohnt.",
-      "strong": "„Fixgehalt plus Bonus nach Zielerreichung mit Beschleuniger ab 100 %. Ein eigener Faktor für Marge oder Neukunden, wenn das das Jahresziel ist. Das Modell überarbeite ich einmal im Jahr, nicht mitten im Quartal.“",
+      "strong": "„Fixgehalt plus Bonus nach Zielerreichung mit Accelerator ab 100 %. Ein eigener Faktor für Marge oder Neukunden, wenn das das Jahresziel ist. Das Modell überarbeite ich einmal im Jahr, nicht mitten im Quartal.“",
       "topic": "Vergütungsmodell und KPIs"
     },
     {
@@ -77,7 +77,7 @@
       "kind": "money",
       "question": "Welches Einkommen erwarten Sie?",
       "checks": "Ob Sie den Markt kennen und wissen, wie Vertriebsleitungen vergütet werden.",
-      "strong": "Besprechen Sie Fixgehalt und variablen Anteil: „Fixgehalt X und ein Bonus nach Zielerreichung der Abteilung; bei voller Erreichung ergibt das ein Jahreseinkommen von Y.“ Veröffentlichte"
+      "strong": "Besprechen Sie Fixgehalt und variablen Anteil: „Fixgehalt X und ein Bonus nach Zielerreichung der Abteilung; bei voller Erreichung ergibt das ein Jahreseinkommen von Y.“"
     },
     {
       "id": "pricing",
@@ -123,7 +123,7 @@
       "kind": "experience",
       "question": "Erzählen Sie von einem großen Deal, den Sie verloren haben",
       "checks": "Ob Sie aus Niederlagen Schlüsse ziehen.",
-      "strong": "„Wir haben eine Ausschreibung über 250.000 € an einen günstigeren Wettbewerber verloren. Die Analyse ergab: Wir hatten die technische Leitung zu spät erreicht. Seitdem ist bei großen Deals eine Entscheiderlandkarte Pflicht, und die nächste vergleichbare Ausschreibung haben wir gewonnen.“"
+      "strong": "„Bei einer Ausschreibung über 250.000 € sind wir offiziell am Preis gescheitert, der Wettbewerber war günstiger. Ausschlaggebend war aber laut Analyse, dass wir die technische Leitung zu spät erreicht hatten. Seitdem ist bei großen Deals eine Entscheiderlandkarte Pflicht, und die nächste vergleichbare Ausschreibung haben wir gewonnen.“"
     },
     {
       "id": "new-market",

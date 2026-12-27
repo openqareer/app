@@ -115,8 +115,8 @@ describe('stored catalog listings (PRB-041)', () => {
       workerSliceRows: 2,
     });
     expect(totals.clusters).toBe(4);
-    // Три окна по два кластера, список мест и число карточек.
-    expect(readWorkerStats().started - before).toBe(5);
+    // По два: три окна кластеров, три окна карточек (последнее пустое), два окна ролей.
+    expect(readWorkerStats().started - before).toBe(8);
   });
 
   it('reads totals and listings in a worker thread on a file database (B641)', async () => {

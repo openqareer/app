@@ -1,4 +1,5 @@
 import { namedEmployer } from '../../../shared/employerName';
+import { applicationsCompanyWrote } from '../../candidate/sqliteApplicationChatRepository';
 import { isStarred, markOfEvents } from '../applicationStar';
 import { interviewDayIsOver, stageShowsInterview } from '../../../shared/interviewDate';
 import type { DatabaseSync } from 'node:sqlite';
@@ -8,6 +9,7 @@ import {
   type PatchApplicationInput,
   type StoredApplication,
   type ApplicationEventKind,
+  type StoredApplicationEvent,
 } from '../sqliteApplicationRepository';
 import type { SqliteVacancyApplicationRepository, VacancyApplicationInput } from '../sqliteVacancyApplicationRepository';
 import { SqliteApplicationMaterialsRepository, type ApplicationMaterialRole, type StoredApplicationMaterial } from '../sqliteApplicationMaterialsRepository';
@@ -76,8 +78,8 @@ export class ApplicationTrackerController {
   private readonly sentPostings: SentPostingIndex;
 
   constructor(
-    database: DatabaseSync,
-    sealedText: SealedText,
+    private readonly database: DatabaseSync,
+    private readonly sealedText: SealedText,
     private readonly legacyApplications: SqliteVacancyApplicationRepository,
     private readonly workspaces: SqliteWorkspaceRepository,
     private readonly documents: SqliteDocumentRepository,
@@ -130,9 +132,18 @@ export class ApplicationTrackerController {
     this.applications.migrateLegacyApplied(candidateId, legacyApplied);
     const applications = this.applications.list(candidateId);
     const sentByCluster = new Map(sent.map((item) => [item.clusterId, item]));
-    return applications.map((application) =>
+    const views = applications.map((application) =>
       this.toView(application, options, sentByCluster.get(application.clusterId ?? '') ?? null),
     );
+    return this.withCompanyWord(candidateId, views);
+  }
+
+  /** B942: переписку проверяют только у отклика, который иначе считался бы молчащим. */
+  private withCompanyWord(candidateId: string, views: ApplicationView[]): ApplicationView[] {
+    const quiet = views.filter((v) => v.stage === 'applied' && v.followUp?.urgency === 'stale');
+    const ids = new Set(quiet.map((view) => view.id));
+    const wrote = applicationsCompanyWrote(this.database, this.sealedText, candidateId, ids);
+    return views.map((view) => (wrote.has(view.id) ? { ...view, companyWrote: true } : view));
   }
 
   /** B801: id отправленного отклика на эту же вакансию; весь список не читается. */
@@ -168,6 +179,10 @@ export class ApplicationTrackerController {
     return this.toView(application, { archiveStaleDays });
   }
 
+  delete(candidateId: string, applicationId: string): void {
+    this.applications.delete(candidateId, applicationId);
+  }
+
   restoreFromArchive(
     candidateId: string,
     applicationId: string,
@@ -179,6 +194,11 @@ export class ApplicationTrackerController {
   }
 
   /** B868: the candidate's own app read «вакансия закрыта» on the posting itself. */
+  /** B942: the system archives an application left without reply; restore brings it back. */
+  archiveSilent(candidateId: string, applicationId: string, staleDays: number): void {
+    this.applications.archiveStale(candidateId, applicationId, new Date().toISOString(), staleDays);
+  }
+
   archiveClosedVacancy(candidateId: string, applicationId: string): void {
     const application = this.mustGetOwn(candidateId, applicationId);
     const vacancy = application.vacancy;
@@ -419,10 +439,18 @@ export class ApplicationTrackerController {
       vacancy: employerOfVacancy(withSentChannel(application, sent), application.clusterId),
       ...derived,
       starred: isStarred(application.stage, markOfEvents(events)),
+      favorite: wasFavorite(events),
       offer: offer ?? null,
       archiveStaleDays: options.archiveStaleDays ?? DEFAULT_APPLICATION_ARCHIVE_STALE_DAYS,
     };
   }
+}
+
+/** B942: a `saved` event the candidate made; drafts are saved by the system. */
+function wasFavorite(events: readonly StoredApplicationEvent[]): boolean {
+  return events.some(
+    (event) => event.kind === 'stage' && event.toStage === 'saved' && event.provenance === 'candidate',
+  );
 }
 
 /** B801: имя страницы-сообщества или замена площадки — не работодатель. B815: ФИО частного лица — тоже. */

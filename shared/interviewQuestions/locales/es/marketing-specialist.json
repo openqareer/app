@@ -7,7 +7,7 @@
       "kind": "professional",
       "question": "¿Cómo preparas el plan y el presupuesto de marketing de un trimestre o un año?",
       "checks": "Si construyes el plan desde el objetivo del negocio y los datos o enumeras canales.",
-      "strong": "«Empiezo por el objetivo de ventas: por ejemplo, 600 clientes nuevos al año con un ticket medio de 1000 USD. Con las conversiones del embudo calculo cuántos leads hacen falta y por qué canal. Reparto el presupuesto: 70 % en canales probados, 20 % en crecimiento y 10 % en pruebas. Cada mes comparo plan y real y muevo dinero de los canales donde el cliente sale más caro de lo previsto. El año pasado ese ajuste ahorró cerca del 15 % del presupuesto sin perder leads».",
+      "strong": "«Empiezo por el objetivo de ventas: por ejemplo, 600 clientes nuevos al año con un ticket medio de 1.000 €. Con las conversiones del embudo calculo cuántos leads hacen falta y por qué canal. Reparto el presupuesto: 70 % en canales probados, 20 % en crecimiento y 10 % en pruebas. Cada mes comparo plan y real y muevo dinero de los canales donde el cliente sale más caro de lo previsto. El año pasado ese ajuste ahorró cerca del 15 % del presupuesto sin perder leads».",
       "weak": "«Hago una lista de acciones: anuncios, redes y eventos».",
       "topic": "plan y presupuesto de marketing"
     },
@@ -16,7 +16,7 @@
       "kind": "professional",
       "question": "¿Qué canales de captación has gestionado personalmente y cuál dio mejor resultado?",
       "checks": "Experiencia práctica, no conocer los nombres de los canales.",
-      "strong": "«Google Ads y SEM, SEO, email marketing, publicidad en comunidades y programas de afiliación. He llevado el SEM con un presupuesto de hasta 8000 USD al mes. El mejor coste por cliente lo dio el SEO: a los 8 meses el 30 % de las solicitudes llegaba por búsqueda con un coste un 40 % menor que el SEM, que siguió siendo necesario para lanzamientos rápidos».",
+      "strong": "«Google Ads y SEM, SEO, email marketing, publicidad en comunidades y programas de afiliación. He llevado el SEM con un presupuesto de hasta 8.000 € al mes. El mejor coste por cliente lo dio el SEO: a los 8 meses el 30 % de las solicitudes llegaba por búsqueda con un coste un 40 % menor que el SEM, que siguió siendo necesario para lanzamientos rápidos».",
       "topic": "canales de captación"
     },
     {
@@ -89,14 +89,14 @@
       "kind": "experience",
       "question": "Háblame de una campaña que no se amortizó. ¿Qué hiciste?",
       "checks": "Si reconoces un fracaso y paras el gasto a tiempo.",
-      "strong": "«Gastamos 3500 USD en banners y alcance para un lanzamiento y llegaron 9 solicitudes en lugar de 40. A las dos semanas paré la campaña y analicé audiencia y creatividades: el mensaje hablaba de la marca, no del problema del cliente. Pasé el resto del presupuesto a SEM y email y añadí un lead magnet. El siguiente lanzamiento dio 55 solicitudes con el mismo presupuesto»."
+      "strong": "«Gastamos 3.500 € en banners y alcance para un lanzamiento y llegaron 9 solicitudes en lugar de 40. A las dos semanas paré la campaña y analicé audiencia y creatividades: el mensaje hablaba de la marca, no del problema del cliente. Pasé el resto del presupuesto a SEM y email y añadí un lead magnet. El siguiente lanzamiento dio 55 solicitudes con el mismo presupuesto»."
     },
     {
       "id": "agency",
       "kind": "professional",
       "question": "¿Cómo trabajas con agencias y proveedores?",
       "checks": "Si sabes encargar y evaluar el resultado sin desentenderte de la responsabilidad.",
-      "strong": "«Cada encargo lleva un brief con objetivo, métrica y límites, y al empezar pactamos los informes y los umbrales: si el CPL supera el plan en un 20 % dos semanas seguidas, analizamos la causa. Cada mes reviso los accesos a las cuentas y cuadro el gasto con lo facturado. De tres proveedores me quedé con dos, renegocié con el tercero y el coste por lead bajó en un trimestre de 24 a 16 USD».",
+      "strong": "«Cada encargo lleva un brief con objetivo, métrica y límites, y al empezar pactamos los informes y los umbrales: si el CPL supera el plan en un 20 % dos semanas seguidas, analizamos la causa. Cada mes reviso los accesos a las cuentas y cuadro el gasto con lo facturado. De tres proveedores me quedé con dos, renegocié con el tercero y el coste por lead bajó en un trimestre de 24 a 16 €».",
       "topic": "agencias y proveedores"
     },
     {
@@ -119,7 +119,7 @@
       "kind": "professional",
       "question": "¿Cómo organizas el contenido: web, redes, envíos y casos de éxito?",
       "checks": "Si distingues el contenido que trae clientes del que se publica por publicar.",
-      "strong": "«Ordeno el contenido por etapa del embudo: utilidad para atraer, casos y comparativas para decidir, guías para retener. Los casos los saco de ventas: el mejor del año pasado cerró una venta de 15.000 USD. A cada publicación le asigno una acción objetivo y la reviso al mes. Lo que no da resultado lo reescribo o lo retiro».",
+      "strong": "«Ordeno el contenido por etapa del embudo: utilidad para atraer, casos y comparativas para decidir, guías para retener. Los casos los saco de ventas: el mejor del año pasado cerró una venta de 15.000 €. A cada publicación le asigno una acción objetivo y la reviso al mes. Lo que no da resultado lo reescribo o lo retiro».",
       "topic": "contenidos y redes sociales"
     },
     {
@@ -157,7 +157,7 @@
       "explain": "El alcance y los clics no dicen si la empresa gana dinero. El embudo y la economía muestran la aportación a ingresos y dónde corregir."
     },
     {
-      "question": "Una campaña ha gastado 3500 USD y ha traído 9 solicitudes en vez de 40. ¿Qué haces?",
+      "question": "Una campaña ha gastado 3.500 € y ha traído 9 solicitudes en vez de 40. ¿Qué haces?",
       "options": [
         "Esperar al final de la campaña, quizá el efecto llegue más tarde",
         "Pararla en dos semanas, buscar la causa en audiencia y mensaje, pasar el resto a canales probados y hacer una prueba con correcciones",

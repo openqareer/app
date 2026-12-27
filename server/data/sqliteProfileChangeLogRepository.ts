@@ -1,8 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
+import type { ProfileEdit } from '../domain/candidateProfileEdits';
+import { CONTACT_SECTION_PREFIX, contactMarks } from '../domain/contactClearing';
+import { PLAIN_SECTION_PREFIX, plainMarks } from '../domain/plainRecords';
+import { REMOVED_SECTION_PREFIX } from '../domain/revertedEdits';
 import { diffProfileDrafts } from '../domain/profileChangeDiff';
 import type { ResumeDraft } from '../domain/resumeDraft';
 import { DetachedProfileFactStore } from './detachedProfileFactStore';
+import { factStatements, profileEdits } from './profileEditHistory';
 import { PROFILE_CHANGE_LOG_MIGRATION } from './profileChangeLogSchema';
 import { removedPlaceLineIds } from './removedPlaceLines';
 import type { SealedText } from './sealedText';
@@ -63,6 +68,10 @@ type SealedField = 'label' | 'previous' | 'applied';
 const SELECT_COLUMNS = `id, candidate_id, actor, section, kind, item_id, label_cipher, previous_cipher,
   applied_cipher, command_id, fact_states_json, created_at, reverted_at`;
 
+const SHOWN_IN_HISTORY = [CONTACT_SECTION_PREFIX, PLAIN_SECTION_PREFIX, REMOVED_SECTION_PREFIX]
+  .map((prefix) => `section NOT LIKE '${prefix}%'`)
+  .join(' AND ');
+
 /** Journal of every profile change, plus the fact-trust writes that accepts and reverts need. */
 export class SqliteProfileChangeLogRepository {
   /** Факты, ушедшие из профиля: сохранение снимает их, отмена возвращает. */
@@ -101,16 +110,27 @@ export class SqliteProfileChangeLogRepository {
     return { ...input, kind, factStates, revertedAt: null };
   }
 
-  /** Logs each changed section item between two drafts as one entry by `actor`. */
+  /**
+   * Logs each changed section item between two drafts as one entry by `actor`.
+   * `plainActor`: в конструкторе резюме тестов и рекомендаций нет, и их пропажа — не решение человека.
+   */
   recordDraftChanges(
     candidateId: string,
     previous: ResumeDraft | undefined,
     next: ResumeDraft,
     actor: Exclude<ProfileChangeActor, 'consultant'>,
+    plainActor = actor,
   ): void {
     const createdAt = new Date().toISOString();
-    for (const change of diffProfileDrafts(previous, next)) {
+    for (const change of [...diffProfileDrafts(previous, next), ...plainMarks(previous, next)]) {
       this.record({ ...change, id: randomUUID(), candidateId, actor, commandId: null, createdAt });
+    }
+    for (const change of plainMarks(previous, next)) {
+      this.record({ ...change, id: randomUUID(), candidateId, actor: plainActor, commandId: null, createdAt });
+    }
+    const mark = { itemId: null, label: '', previous: '', applied: '', commandId: null };
+    for (const section of contactMarks(previous, next)) {
+      this.record({ ...mark, section, id: randomUUID(), candidateId, actor, createdAt });
     }
   }
 
@@ -124,7 +144,7 @@ export class SqliteProfileChangeLogRepository {
     const rows = this.database
       .prepare(
         `SELECT ${SELECT_COLUMNS} FROM profile_change_log
-         WHERE candidate_id = ? AND (? IS NULL OR actor = ?)
+         WHERE candidate_id = ? AND (? IS NULL OR actor = ?) AND ${SHOWN_IN_HISTORY}
          ORDER BY created_at DESC, rowid DESC LIMIT ? OFFSET ?`,
       )
       .all(candidateId, actor ?? null, actor ?? null, pageSize, page * pageSize) as unknown as ChangeRow[];
@@ -135,7 +155,7 @@ export class SqliteProfileChangeLogRepository {
     const { total } = this.database
       .prepare(
         `SELECT COUNT(*) AS total FROM profile_change_log
-         WHERE candidate_id = ? AND (? IS NULL OR actor = ?)`,
+         WHERE candidate_id = ? AND (? IS NULL OR actor = ?) AND ${SHOWN_IN_HISTORY}`,
       )
       .get(candidateId, actor ?? null, actor ?? null) as { total: number };
     return total;
@@ -169,6 +189,17 @@ export class SqliteProfileChangeLogRepository {
     const draft = snapshot.resume?.draft;
     const removed = removedPlaceLineIds(this.database, this.sealedText, candidateId, draft);
     return (snapshot.memory ?? []).filter((fact) => !removed.has(fact.id));
+  }
+
+  /** Правки профиля и тексты фактов: по ним импорт узнаёт решения кандидата (B949). */
+  editHistory(candidateId: string): {
+    readonly edits: readonly ProfileEdit[];
+    readonly statements: ReadonlyMap<string, string>;
+  } {
+    return {
+      edits: profileEdits(this.database, this.sealedText, candidateId),
+      statements: factStatements(this.database, this.sealedText, candidateId),
+    };
   }
 
   markReverted(candidateId: string, id: string, revertedAt: string): void {

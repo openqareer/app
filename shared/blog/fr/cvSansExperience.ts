@@ -5,15 +5,15 @@ export const FR_CV_SANS_EXPERIENCE: LocalizedGuide = {
   language: 'fr',
   kind: 'blog',
   slug: 'cv-sans-experience',
-  title: 'CV sans expérience : quoi mettre pour un premier emploi',
+  title: 'CV sans expérience : quoi mettre pour un premier emploi',
   description:
-    'CV sans expérience pour un étudiant, un stage, une alternance ou un job d’été : l’ordre des rubriques, des exemples concrets et une page complète.',
-  h1: 'CV sans expérience : quoi mettre pour un premier emploi',
+    'CV sans expérience pour un étudiant, un stage, une alternance ou un job d’été : l’ordre des rubriques, des exemples concrets et une page complète.',
+  h1: 'CV sans expérience : quoi mettre pour un premier emploi',
   crumb: 'CV sans expérience',
   eyebrow: 'Premier emploi',
   lead: 'Vous avez sûrement gardé des enfants, tenu un stand ou rendu un projet en équipe. L’employeur ne le devinera pas si la page est vide.',
   short: {
-    text: 'Faites une page. En haut, le poste visé, vos disponibilités et vos coordonnées. Ensuite la formation, avec un projet ou un stage. Puis tout ce que vous avez fait pour quelqu’un d’autre : baby-sitting, aide familiale, bénévolat. Chaque ligne dit ce que vous faisiez et combien. N’inventez aucun emploi.',
+    text: 'Faites une page. En haut, le poste visé, vos disponibilités et vos coordonnées. Ensuite la formation, avec un projet ou un stage. Puis tout ce que vous avez fait pour quelqu’un d’autre : baby-sitting, aide familiale, bénévolat. Chaque ligne dit ce que vous faisiez et combien. N’inventez aucun emploi.',
     table: {
       caption: 'L’ordre des rubriques',
       head: ['Rubrique', 'Contenu'],
@@ -26,7 +26,7 @@ export const FR_CV_SANS_EXPERIENCE: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Construire le premier CV à partir de vos réponses',
     href: '/signup',
@@ -37,11 +37,11 @@ export const FR_CV_SANS_EXPERIENCE: LocalizedGuide = {
     {
       id: 'matiere',
       title: 'Trouver de quoi remplir la page',
-      symptom: '« Je n’ai rien fait. »',
+      symptom: '« Je n’ai rien fait. »',
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Prenez une feuille et répondez : à qui ai-je rendu service cette année ? qu’est-ce que l’on me demande toujours ? qu’ai-je fini, même petit ? On arrive vite à six lignes.',
+          text: 'Prenez une feuille et répondez : à qui ai-je rendu service cette année ? qu’est-ce que l’on me demande toujours ? qu’ai-je fini, même petit ? On arrive vite à six lignes.',
         },
         {
           kind: 'table',
@@ -64,7 +64,7 @@ export const FR_CV_SANS_EXPERIENCE: LocalizedGuide = {
         {
           kind: 'example',
           title: 'Lycéenne, job d’été',
-          text: 'Maëlle Garnier, 17 ans, La Rochelle\nVendeuse en glacier, du 4 juillet au 28 août\n\nFormation : première générale, spécialités anglais et SES.\nExpérience : buvette du festival du lycée, 300 boissons en une soirée, caisse juste à 2 € près.\nGarde d’enfants le mercredi depuis septembre 2025.\nLangues : anglais, niveau B1, je peux prendre une commande.\nDisponible le week-end dès juin. À 10 minutes à vélo.',
+          text: 'Maëlle Garnier, 17 ans, La Rochelle\nVendeuse chez un glacier, du 4 juillet au 28 août\n\nFormation : première générale, spécialités anglais et SES.\nExpérience : buvette du festival du lycée, 300 boissons en une soirée, caisse juste à 2 € près.\nGarde d’enfants le mercredi depuis septembre 2025.\nLangues : anglais, niveau B1, je peux prendre une commande.\nDisponible le week-end dès juin. À 10 minutes à vélo.',
           why: 'L’âge est utile ici, car certaines tâches et certains horaires sont réservés aux majeurs.',
         },
       ],
@@ -76,7 +76,7 @@ export const FR_CV_SANS_EXPERIENCE: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Mettez le rythme en haut : « 3 jours en entreprise, 2 jours en cours, à partir du 7 septembre ». Ajoutez le diplôme et la durée du contrat. C’est la première question de l’employeur.',
+          text: 'Mettez le rythme en haut : « 3 jours en entreprise, 2 jours en cours, à partir du 7 septembre ». Ajoutez le diplôme et la durée du contrat. C’est la première question de l’employeur.',
         },
         {
           kind: 'paragraph',
@@ -104,7 +104,7 @@ export const FR_CV_SANS_EXPERIENCE: LocalizedGuide = {
           kind: 'compare',
           weak: 'Sérieux, motivé, esprit d’équipe, maîtrise du pack Office.',
           strong:
-            'Excel : tableaux et formules simples, budget d’un voyage de 28 élèves. PSC1 obtenu en mars.',
+            'Excel : tableaux et formules simples, budget d’un voyage de 28 élèves. PSC1 obtenu en mars.',
         },
         {
           kind: 'paragraph',
@@ -134,21 +134,21 @@ export const FR_CV_SANS_EXPERIENCE: LocalizedGuide = {
   ],
   faq: [
     {
-      question: 'Faut-il mettre ses notes ?',
+      question: 'Faut-il mettre ses notes ?',
       answer: 'Seulement une mention ou une matière en lien avec le poste.',
     },
     {
-      question: 'Que répondre à « vous n’avez pas d’expérience » ?',
+      question: 'Que répondre à « vous n’avez pas d’expérience » ?',
       answer:
-        '« C’est vrai pour la vente. J’ai tenu une caisse trois soirs de suite et j’étais à l’heure à chaque fois. »',
+        '« C’est vrai pour la vente. J’ai tenu une caisse trois soirs de suite et j’étais à l’heure à chaque fois. »',
     },
     {
-      question: 'Une page à moitié vide, est-ce grave ?',
+      question: 'Une page à moitié vide, est-ce grave ?',
       answer:
         'Non. Augmentez un peu les marges et la taille du texte, sans ajouter de phrases creuses.',
     },
     {
-      question: 'Peut-on travailler avant 18 ans ?',
+      question: 'Peut-on travailler avant 18 ans ?',
       answer:
         'Oui, avec des règles sur l’âge, les horaires et l’accord des parents. Demandez à l’employeur ce qu’il lui faut.',
     },

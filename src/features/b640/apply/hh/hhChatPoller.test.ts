@@ -32,6 +32,7 @@ const queued = (...ids: string[]) =>
 const driver = (outcome = 'sent', ready = true, free = true): HhChatDriver => ({
   free: vi.fn(() => Promise.resolve(free)),
   ready: vi.fn(() => Promise.resolve(ready)),
+  recheck: vi.fn(() => Promise.resolve(true)),
   send: vi.fn(() => Promise.resolve(outcome)),
   open: vi.fn(() => Promise.resolve(true)),
   confirm: vi.fn(() => Promise.resolve()),
@@ -59,6 +60,16 @@ describe('B795 hhChatPoller', () => {
     await runHhChatRequestsOnce(window);
     expect(window.send).toHaveBeenCalledTimes(1);
     expect(report).toHaveBeenCalledWith('r-1', 'done');
+  });
+
+  it('B947: ответ по поручению не уходит, если перечитанный чат его отменил', async () => {
+    queued('r-1');
+    claim.mockResolvedValue({ ...task('r-1'), auto: true });
+    const window = { ...driver(), recheck: vi.fn(() => Promise.resolve(false)) };
+    await runHhChatRequestsOnce(window);
+    expect(window.recheck).toHaveBeenCalledTimes(1);
+    expect(window.send).not.toHaveBeenCalled();
+    expect(report).toHaveBeenCalledWith('r-1', 'failed');
   });
 
   it('sends nothing that was not claimed', async () => {

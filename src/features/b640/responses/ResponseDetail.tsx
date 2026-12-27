@@ -2,8 +2,6 @@ import { t } from '../../../../shared/i18n/t';
 import { pressSend } from '../apply/applyIntent';
 import { useRef, useState } from 'react';
 import type { ApplicationView } from '../../applications/applicationsApi';
-import type { ApplyConsentEntry } from '../../../../shared/applyConsent';
-import { ConsentItems, ConsentTextLink } from '../account/consentParts';
 import { Button, Icon, Link, ResultLine, StatusLine, useToast } from '../kit';
 import {
   stageEventTitle,
@@ -15,12 +13,15 @@ import { responsePlatform, vacancyOn } from './model/platform';
 import { reminderDraft } from './model/reminderDraft';
 import { RejectionReasonForm } from './RejectionReasonForm';
 import { ResponseHiring } from './ResponseHiring';
+import { SentMaterialsLine } from './SentMaterialsLine';
+import { ConsentRecord } from './ConsentRecord';
 import { ResponseNotes } from './ResponseNotes';
 import type { ApplicationNotes } from './data/notesApi';
 import { useApplyConsents } from './useApplyConsents';
 import { useSentMessages } from './useSentMessages';
 import { actionPath } from './ResponsesTable';
 import { ChatBlock, hasChatBlock } from './ChatBlock';
+import { DeleteResponse } from './DeleteResponse';
 import { InterviewActions } from './InterviewActions';
 import { useRecordingLine } from './useRecordingLine';
 import {
@@ -33,43 +34,17 @@ import {
 } from './useResponseActions';
 import { PrimaryDemoted, usePrimaryClass } from '../kit/Button';
 
-/** B787: сохранённый текст согласия, поручение, по которому оно дано, и данные записи. */
-function ConsentRecord({ entry }: { readonly entry: ApplyConsentEntry }) {
-  const facts = [
-    entry.employer,
-    entry.host,
-    `${entry.occurredAt.slice(0, 19).replace('T', ' ')} UTC`,
-    t('Команда: {command}', { command: entry.command }),
-    ...(entry.checkboxLabel ? [t('Подпись у галочки: {label}', { label: entry.checkboxLabel })] : []),
-    ...(entry.policySha256 ? [t('SHA-256 политики: {hash}', { hash: entry.policySha256 })] : []),
-    t('Поручение: {version}', { version: entry.mandateVersion }),
-  ];
-  return (
-    <ConsentTextLink title={t('Согласие на обработку данных')}>
-      <p className="c5-lead">{entry.checkboxText}</p>
-      <ul className="c5-list">
-        {facts.map((fact) => (
-          <li key={fact}>{fact}</li>
-        ))}
-        {entry.policyUrl ? (
-          <li>
-            <a href={entry.policyUrl} target="_blank" rel="noopener noreferrer">
-              {t('Политика работодателя')}
-            </a>
-          </li>
-        ) : null}
-      </ul>
-      <ConsentItems capability="actions_on_behalf" versionId={entry.mandateVersion} />
-    </ConsentTextLink>
-  );
-}
-
 /** Отправленное согласие на широком экране стоит одной строкой макета: название и ссылка на текст. */
 function rowClass(item: TimelineEvent): string {
   return item.consent?.results.at(-1)?.result === 'sent' ? 'on od-consent' : 'on';
 }
 
-function Events({ events }: { readonly events: readonly TimelineEvent[] }) {
+interface EventsProps {
+  readonly events: readonly TimelineEvent[];
+  readonly applicationId: string;
+}
+
+function Events({ events, applicationId }: EventsProps) {
   return (
     <ul className="tl">
       {events.map((item) => (
@@ -79,6 +54,7 @@ function Events({ events }: { readonly events: readonly TimelineEvent[] }) {
             <b>{item.title}</b>
             {item.note ? <small>{item.note}</small> : null}
             {item.consent ? <ConsentRecord entry={item.consent} /> : null}
+            {item.sent ? <SentMaterialsLine applicationId={applicationId} /> : null}
           </span>
           <span className="when num">{item.when}</span>
         </li>
@@ -106,7 +82,7 @@ function History({ application, inRow }: HistoryProps) {
   return (
     <div className="od-was">
       <h4>{t('Что было')}</h4>
-      <Events events={events.slice(0, shown)} />
+      <Events events={events.slice(0, shown)} applicationId={application.id} />
       {rest.length > 0 ? (
         <details className="more-n">
           <summary className="btn is-quiet">
@@ -116,7 +92,7 @@ function History({ application, inRow }: HistoryProps) {
               { count: rest.length },
             )}
           </summary>
-          <Events events={rest} />
+          <Events events={rest} applicationId={application.id} />
         </details>
       ) : null}
     </div>
@@ -280,10 +256,11 @@ function pastInterview(item: ListedResponse): boolean {
 function NextLine({ item }: { readonly item: ListedResponse }) {
   const past = pastInterview(item);
   const recording = useRecordingLine(item.application.id, past);
-  if (!past && item.application.stage === 'applied' && !item.row.yours && !item.row.remind) {
+  const silent = item.application.followUp?.urgency === 'stale';
+  if (!past && item.application.stage === 'applied' && !silent && !item.row.yours && !item.row.remind) {
     return (
       <p>
-        {t('Ждём ответа «{company}». Если компания промолчит 5 дней, подготовим письмо-напоминание.', { company: item.row.company })}
+        {t('Ждём ответа «{company}».', { company: item.row.company })}
       </p>
     );
   }
@@ -321,6 +298,8 @@ export interface ResponseDetailProps {
   readonly titleId: string;
   /** Отклик изменился на сервере: обновить строку списка. */
   readonly onChanged: (next: ApplicationView) => void;
+  /** B943: кандидат удалил ручную запись — убрать строку из списка. */
+  readonly onDeleted: (applicationId: string) => void;
   /** Меняется, когда приложение прочитало чат отклика заново. */
   readonly chatStamp?: string;
   readonly onChatSeen?: (applicationId: string) => void;
@@ -438,6 +417,7 @@ export function ResponseDetail(props: ResponseDetailProps) {
       {application.vacancy?.company ? (
         <ResponseHiring company={application.vacancy.company} />
       ) : null}
+      <DeleteResponse application={application} onDeleted={props.onDeleted} />
     </>
   );
 }

@@ -16,7 +16,7 @@ export const CATALOG_CLUSTER_TABLES: readonly { table: string; rowid: boolean }[
 ];
 
 export type Row = Record<string, SQLInputValue>;
-const ROWID = '__rowid';
+export const ROWID = '__rowid';
 const IDENTIFIER = /^[a-z_][a-z0-9_]*$/u;
 
 interface OldClusterRow {

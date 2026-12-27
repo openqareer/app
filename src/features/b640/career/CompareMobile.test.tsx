@@ -87,3 +87,18 @@ describe('B839: career#rol-ne-vybrana на 390', () => {
     expect(view.container.querySelector('.cm-dock')).toBeNull();
   });
 });
+
+// Проход на проде 25.12: ярлыки стояли по порядку колонок, «Выше зарплата» — у меньшей вилки.
+describe('CompareView шире 390: ярлык роли по данным', () => {
+  it('«Выше зарплата» у роли с большей вилкой, без превосходства — «Роль по опыту»', () => {
+    const roles = [
+      { ...rows[0], confirmedNames: ['x', 'y'], wageMax: 140, vacancies: 713 },
+      { ...rows[1], confirmedNames: ['x'], wageMax: 140, vacancies: 653 },
+      { ...rows[2], confirmedNames: ['x'], wageMax: 210, vacancies: 170 },
+    ];
+    const wide = { ...data, rows: roles } as unknown as RolesData;
+    view = mount(<CompareView node={nodeByCode('s10')!} data={wide} reload={() => undefined} />);
+    const badges = [...view.container.querySelectorAll('.cr-badge')].map((el) => el.textContent);
+    expect(badges).toEqual(['Ближе всего к вашему опыту', 'Роль по опыту', 'Выше зарплата']);
+  });
+});

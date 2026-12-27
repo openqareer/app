@@ -34,6 +34,14 @@ export function registerRoleLimit(
   roleLimits.set(candidateStore, resolver);
 }
 
+/** Предел ролей подбора на тарифе кандидата; `null` — предела нет. */
+export function roleLimitOf(
+  candidateStore: RouteDeps['candidateStore'],
+  candidateId: string,
+): number | null {
+  return roleLimits.get(candidateStore)?.(candidateId) ?? null;
+}
+
 export function readCampaign(
   candidateStore: RouteDeps['candidateStore'],
   candidateId: string,
@@ -67,6 +75,7 @@ export function readCampaign(
     auto: parsed?.success ? (parsed.data.campaign?.auto ?? null) : null,
     evidenceByRef: new Map(memory.map((fact) => [`memory:${fact.id}`, fact.statement])),
     rejectedRoleIds: rejectedCareerRoleIds(candidateStore, candidateId),
+    switchedOffRoleIds: switchedOffRoleIds(explicit?.dismissed),
     roleIdOf: careerRoleId,
     roleKeyOf: careerRoleRowKey,
     careerGeography: careerGeographyOf(decisionProfile),
@@ -78,13 +87,23 @@ export function readCampaign(
   const limit =
     options.noRoleLimit || resolution.roles.value.length <= 1
       ? null
-      : (roleLimits.get(candidateStore)?.(candidateId) ?? null);
+      : roleLimitOf(candidateStore, candidateId);
   return limit !== null && resolution.roles.value.length > limit
     ? { ...resolution, roles: { ...resolution.roles, value: resolution.roles.value.slice(0, limit) } }
     : resolution;
 }
 
 const CAREER_ROLE_REJECTION_PREFIX = 'career-role:';
+/** Роль «Карьеры», снятая в окне «Роли поиска», лежит в `campaign.dismissed` под этим ключом (B940). */
+export const SWITCHED_OFF_PREFIX = 'search-off:';
+
+function switchedOffRoleIds(dismissed: readonly string[] | undefined): Set<string> {
+  return new Set(
+    (dismissed ?? [])
+      .filter((key) => key.startsWith(SWITCHED_OFF_PREFIX))
+      .map((key) => key.slice(SWITCHED_OFF_PREFIX.length)),
+  );
+}
 
 /** Отклонения ролей «Карьеры» лежат в общем хранилище отклонённых предложений (B445). */
 export function rejectedCareerRoleIds(

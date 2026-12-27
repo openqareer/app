@@ -7,6 +7,8 @@ export interface BillingHarness {
   readonly addUser: (id: string, email?: string) => Promise<void>;
   /** Кандидат, с которым связан пользователь: по нему считаются квоты. */
   readonly candidateOf: (userId: string) => Promise<string>;
+  /** События отказа от автопродления: кто отказался и почему. */
+  readonly cancellationsOf: (userId: string) => Promise<ReadonlyArray<{ actorUserId: string | null; detailCode: string | null }>>;
 }
 
 const NOW = '2026-11-10T10:00:00.000Z';
@@ -143,6 +145,22 @@ export function describeBillingStoreContract(name: string, setup: () => Promise<
       ).toEqual({ kind: 'not_due' });
     });
 
+    it('B883: отказ по обращению в поддержку пишет исполнителем администратора; повтор ничего не меняет', async () => {
+      const harness = await ready();
+      await harness.addUser('operator');
+      await paid(harness.store);
+      expect(await harness.store.cancelRenewal('u1', NOW, 'operator')).toMatchObject({ autoRenew: false, nextChargeAt: null });
+      expect(await harness.store.cancelRenewal('u1', NOW, 'operator')).toMatchObject({ autoRenew: false });
+      expect(await harness.cancellationsOf('u1')).toEqual([{ actorUserId: 'operator', detailCode: 'operator_request' }]);
+    });
+
+    it('B883: отказ самого кандидата записан как его просьба', async () => {
+      const harness = await ready();
+      await paid(harness.store);
+      await harness.store.cancelRenewal('u1', NOW);
+      expect(await harness.cancellationsOf('u1')).toEqual([{ actorUserId: 'u1', detailCode: 'candidate_request' }]);
+    });
+
     it('B883: напоминание называет цену из согласия, а не подорожавшую', async () => {
       const { store } = await ready();
       await paid(store, { amountKopecks: 171_000, price: { currency: 'USD', priceMinor: 1_900, fxRate: 90, fxRateDate: '2026-11-10' } });
@@ -235,6 +253,14 @@ export function describeBillingStoreContract(name: string, setup: () => Promise<
 
     const dollars = (priceMinor: number) =>
       ({ currency: 'USD', priceMinor, fxRate: 90, fxRateDate: '2026-11-10' }) as const;
+
+    it('B971: оплаченный срок называет валюту своего счёта', async () => {
+      const { store } = await ready();
+      expect(await store.paidTermCurrency('u1', NOW)).toBeNull();
+      await paid(store, { planId: 'basic', amountKopecks: 171_000, price: dollars(1_900) });
+      expect(await store.paidTermCurrency('u1', NOW)).toBe('USD');
+      expect(await store.paidTermCurrency('u1', '2027-06-01T00:00:00.000Z')).toBeNull();
+    });
 
     it('долларовый срок при повышении пересчитывается по долларовым ценам', async () => {
       const { store } = await ready();

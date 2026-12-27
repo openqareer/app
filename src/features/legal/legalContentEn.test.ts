@@ -67,9 +67,9 @@ describe('English legal pack follows the Russian one', () => {
   });
 
   it('carries the 1.11 changes: price currency, cookies, no Google counter', () => {
-    expect(flatText(LEGAL_CONTENT_EN.terms)).toContain('shown in the currency of your region');
+    expect(flatText(LEGAL_CONTENT_EN.terms)).toContain('in US dollars in all other languages');
     const privacy = flatText(LEGAL_CONTENT_EN.privacy);
-    expect(privacy).toContain('A technical cookie is used to show prices in your currency.');
+    expect(privacy).not.toContain('show prices in your currency');
     expect(privacy).toContain('A technical cookie is used to remember the site language.');
     expect(privacy).not.toContain('for Google, also');
     expect(flatText(LEGAL_CONTENT_EN.consent)).not.toContain('for Google, also');

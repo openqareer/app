@@ -44,7 +44,7 @@ describe('moneyLines', () => {
   it('доллары пересчитаны по курсу: исходная сумма и дата курса отдельной строкой', () => {
     const lines = moneyLines(item({ from: 5_000, to: 6_500, currency: 'USD' }), rates, 'RUB')!;
     expect(lines.big.startsWith('≈ ')).toBe(true);
-    expect(lines.converted).toMatch(/^в вакансии \$5–7 тыс\., курс ЦБ на 10\.11$/u);
+    expect(lines.converted).toMatch(/^в вакансии \$5–6,5 тыс\., курс ЦБ на 10\.11$/u);
     expect(lines.tip).not.toMatch(/курс|ЦБ|Пересчёт/u);
   });
 

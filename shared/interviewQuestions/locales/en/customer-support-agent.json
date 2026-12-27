@@ -84,7 +84,7 @@
       "kind": "professional",
       "question": "Can you handle customer correspondence in a second language?",
       "checks": "Whether your language level is good enough for customer work.",
-      "strong": "“Yes, I've spent six months answering European customers in Spanish by chat and email as well as English. For tricky legal wording I check against company templates.”",
+      "strong": "“Yes, I've spent six months answering European customers by chat and email in Spanish as well as English. For tricky legal wording I check against company templates.”",
       "topic": "foreign languages"
     },
     {
@@ -108,7 +108,7 @@
       "kind": "professional",
       "question": "Do you offer customers additional services?",
       "checks": "Whether you see chances to help both the company and the customer.",
-      "strong": "“Only if it solves the customer's problem. For example, I suggest the free-delivery subscription to someone who often pays for shipping: it saves them money, and nobody complains about being pushed.”",
+      "strong": "“Only if it solves the customer's problem. For example, I suggest the free-delivery subscription to someone who often pays for shipping: it saves them money, so it doesn't come across as pushy.”",
       "topic": "upselling in support"
     },
     {

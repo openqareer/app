@@ -76,6 +76,8 @@ const configSchema = z.object({
     .min(1)
     .max(3_650)
     .default(DEFAULT_APPLICATION_ARCHIVE_STALE_DAYS),
+  // B942: архив откликов без ответа выключен, пока не решено по числу строк.
+  OPENQAREER_SILENT_ARCHIVE: z.enum(['on', 'off']).default('off'),
   // Подбор по смыслу (B267 S3): по умолчанию старое поведение, включается
   // явно, пока не приняты срезы S4/S5 (план §7, риски §8).
   OPENQAREER_MATCH_MODE: z.enum(['legacy', 'semantic']).default('legacy'),
@@ -321,6 +323,8 @@ export interface ServerConfig {
   /** B859: какая база хранит пользователей. Без флага — SQLite, как раньше. */
   usersDatabase?: UsersDatabaseChoice;
   applicationArchiveStaleDays?: number;
+  /** B942: отправлять в архив отклики без ответа. Необязательно: отсутствие значит «нет». */
+  silentArchive?: boolean;
   /** Смысловой подбор вакансий по функции и уровню, флаг B267 S3. */
   /** Необязательно для тестовых литералов `ServerConfig`: отсутствие значит legacy. */
   matchMode?: 'legacy' | 'semantic';
@@ -502,6 +506,7 @@ export function readServerConfig(
     poolDatabasePath: sameDatabaseFile('OPENQAREER_POOL_DATABASE_PATH', parsed),
     usersDatabase: usersDatabaseChoice(parsed, environment.NODE_ENV),
     applicationArchiveStaleDays: parsed.OPENQAREER_APPLICATION_ARCHIVE_STALE_DAYS,
+    silentArchive: parsed.OPENQAREER_SILENT_ARCHIVE === 'on',
     matchMode: parsed.OPENQAREER_MATCH_MODE,
     linkedinRuntimeRoot: parsed.OPENQAREER_LINKEDIN_RUNTIME_ROOT,
     model: personalRoute.model,

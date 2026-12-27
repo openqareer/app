@@ -1,3 +1,4 @@
+import type { PriceCurrency } from '../../shared/tariffPrices';
 import type { CandidateAccount } from './candidateAccount';
 import type { ProTrialState } from './proTrial';
 import type {
@@ -79,12 +80,14 @@ export interface BillingStore {
   openPayment(userId: string, now: string): Promise<BillingInvoice | null>;
   findOpenCheckout(userId: string, planId: PaidPlanId, price: InvoicePrice, testMode: boolean): Promise<BillingInvoice | null>;
   checkoutPriceByKey(userId: string, idempotencyKey: string): Promise<PriceQuote | null>;
+  paidTermCurrency(userId: string, now: string): Promise<PriceCurrency | null>;
   getSubscription(userId: string, now: string): Promise<BillingSubscription | null>;
   getEffectivePlan(userId: string, now: string): Promise<'free' | PaidPlanId>;
   getProTrial(userId: string, now: string): Promise<ProTrialState>;
   /** Аккаунт кандидата для квот и ворот модели; `null` — у кандидата нет аккаунта. */
   accountOfCandidate(candidateId: string, now: string): Promise<CandidateAccount | null>;
-  cancelRenewal(userId: string, now: string): Promise<BillingSubscription | null>;
+  /** `operatorId` — администратор, отключающий по обращению; без него это просьба самого человека. */
+  cancelRenewal(userId: string, now: string, operatorId?: string): Promise<BillingSubscription | null>;
   listReceipts(userId: string, input: { cursor?: number; limit: number }): Promise<BillingInvoice[]>;
   listPaidInvoices(userId: string): Promise<BillingInvoice[]>;
   listDueSubscriptions(
@@ -123,10 +126,11 @@ export function sqliteBillingStore(repository: SqliteBillingRepository): Billing
       repository.findOpenCheckout(userId, planId, price, testMode),
     checkoutPriceByKey: async (userId, key) => repository.checkoutPriceByKey(userId, key),
     getSubscription: async (userId, now) => repository.getSubscription(userId, now),
+    paidTermCurrency: async (userId, now) => repository.paidTermCurrency(userId, now),
     getEffectivePlan: async (userId, now) => repository.getEffectivePlan(userId, now),
     getProTrial: async (userId, now) => repository.getProTrial(userId, now),
     accountOfCandidate: async (candidateId, now) => repository.candidateAccount(candidateId, now),
-    cancelRenewal: async (userId, now) => repository.cancelRenewal(userId, now),
+    cancelRenewal: async (userId, now, operatorId) => repository.cancelRenewal(userId, now, operatorId),
     listReceipts: async (userId, input) => repository.listReceipts(userId, input),
     listPaidInvoices: async (userId) => repository.listPaidInvoices(userId),
     listDueSubscriptions: async (now, limit, options) => repository.listDueSubscriptions(now, limit, options),

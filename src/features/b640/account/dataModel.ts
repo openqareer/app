@@ -3,6 +3,8 @@ import {
   CAPABILITY_CONSENT_CURRENT_VERSION,
   type CandidateCapability,
   DEFAULT_ON_CAPABILITIES,
+  isOlderConsent,
+  strongestConsent,
 } from '../../legal/capabilityConsents';
 
 export interface ConsentRow {
@@ -76,8 +78,21 @@ export function grantedVersions(
     ),
     ...consents
       .filter((item) => item.revokedAt === null)
-      .map((item) => [item.capability, item.versionId]),
+      .map(({ capability }) => [
+        capability,
+        strongestConsent(
+          consents.filter((item) => item.capability === capability && item.revokedAt === null),
+        )!.versionId,
+      ]),
   ]);
+}
+
+/** Действует прежняя редакция: новую можно принять не отзывая. */
+export function canRenewConsent(
+  capability: CandidateCapability,
+  versionId: string | undefined,
+): boolean {
+  return versionId !== undefined && isOlderConsent(capability, versionId);
 }
 
 /** Сколько согласий включено на n05; то же число показывает n00. */
@@ -93,6 +108,8 @@ export interface AutomationState {
   readonly emergencyPaused: boolean;
   /** B695: ждущие посты очереди LinkedIn; их напоминания останавливает та же пауза. */
   readonly scheduledPosts: number;
+  /** Согласие на отклики прежнее: автоотклики по нему не уходят (B965). */
+  readonly mandateOutdated?: boolean;
 }
 
 export interface AutomationLine {
@@ -101,6 +118,14 @@ export interface AutomationLine {
   readonly off?: boolean;
   /** Что предложить в строке; `null` — останавливать нечего. */
   readonly action: 'stop' | 'resume' | null;
+}
+
+/** При прежнем согласии идут только публикации. */
+function runningText({ enabled, scheduledPosts, mandateOutdated }: AutomationState): string {
+  if (!enabled || !mandateOutdated) return t('идут');
+  return scheduledPosts > 0
+    ? t('публикации идут, автоотклики ждут обновления согласия')
+    : t('автоотклики ждут обновления согласия');
 }
 
 /**
@@ -112,5 +137,5 @@ export function automationLine(state: AutomationState, now: Date = new Date()): 
   const until = state.pausedUntil ? new Date(state.pausedUntil) : null;
   const paused = until !== null && until.getTime() > now.getTime();
   if (state.emergencyPaused) return { text: t('остановлены'), action: null };
-  return paused ? { text: t('остановлены'), action: 'resume' } : { text: t('идут'), action: 'stop' };
+  return paused ? { text: t('остановлены'), action: 'resume' } : { text: runningText(state), action: 'stop' };
 }

@@ -42,6 +42,6 @@ async function accepted(sourceId: string): Promise<number> {
 describe('приём старых вакансий площадки', () => {
   it('JobTech берётся, площадка без подтверждения — нет', async () => {
     expect(await accepted('src-fh-jobtech')).toBe(1);
-    expect(await accepted('src-fh-eures')).toBe(0);
+    expect(await accepted('src-fh-jobbankca')).toBe(0);
   });
 });

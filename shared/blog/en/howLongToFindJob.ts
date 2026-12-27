@@ -28,11 +28,11 @@ export const EN_HOW_LONG_TO_FIND_JOB: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'See which roles you could apply to this week',
     href: '/signup',
-    note: 'The service reads your resume, shows roles your experience supports and scores vacancies against it. It cannot tell you how long the search will take.',
+    note: 'The service reads your resume, shows roles your experience supports and scores vacancies against it.',
     signedIn: true,
   },
   sections: [
@@ -42,7 +42,7 @@ export const EN_HOW_LONG_TO_FIND_JOB: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Every month the government asks unemployed people how long they have been looking. In November 2026 the median was 12.2 weeks and the average 27.4 weeks, with an unemployment rate of 4.0 percent. The gap between median and average comes from the long searches: more than a quarter of the unemployed had been looking for 27 weeks or more.',
+          text: 'Every month a federal survey asks unemployed people how long they have been looking. In November 2026 the median was 12.2 weeks and the average 27.4 weeks, with an unemployment rate of 4.0 percent. The gap between median and average comes from the long searches: more than a quarter of the unemployed had been looking for 27 weeks or more.',
           sourceIds: ['empsit'],
         },
         {
@@ -72,7 +72,7 @@ export const EN_HOW_LONG_TO_FIND_JOB: LocalizedGuide = {
           rows: [
             ['Many openings with your exact title', 'One or two employers in your area'],
             ['Same field, same level', 'New field or a step up'],
-            ['Any location, or remote and local both', 'Remote only'],
+            ['Open to both remote and local roles', 'Remote only'],
             ['A warm introduction', 'Job boards alone'],
             ['Hourly and shift roles', 'Director level and above'],
           ],
@@ -123,7 +123,7 @@ export const EN_HOW_LONG_TO_FIND_JOB: LocalizedGuide = {
       action: {
         label: 'Prepare for the interviews you get',
         href: '/signup',
-        note: 'Mock interviews with AI are on paid plans and use your own experience. They do not predict the outcome.',
+        note: 'Mock interviews with AI are on paid plans and use your own experience.',
         signedIn: true,
       },
     },
@@ -160,7 +160,7 @@ export const EN_HOW_LONG_TO_FIND_JOB: LocalizedGuide = {
     {
       question: 'What time of year is best for finding a job?',
       answer:
-        'Many offices hire less in late December and pick up in January when budgets open. It is a tendency, not a rule. If a suitable job is posted on December 20, apply on December 20.',
+        'Many employers hire less in late December and pick up in January when budgets open. It is a tendency, not a rule. If a suitable job is posted on December 20, apply on December 20.',
     },
     {
       question: 'How long after applying will I hear back?',

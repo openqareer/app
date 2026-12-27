@@ -116,6 +116,23 @@ describe('B656: строка отклика', () => {
     expect(view.remind).toBe(true);
   });
 
+  it('с 14-го дня отклик «Без ответа» и ничего не просит (B942)', () => {
+    const view = row({
+      stage: 'applied',
+      appliedAt: '2026-08-20T10:00:00.000Z',
+      followUp: {
+        dueAt: '2026-08-25T00:00:00.000Z',
+        urgency: 'stale',
+        source: 'standard_schedule',
+        daysSinceContact: 85,
+      },
+    });
+    expect(view.tag).toEqual({ tone: '', label: 'без ответа' });
+    expect(view.next).toBe('Без ответа');
+    expect(view.remind).toBe(false);
+    expect(view.yours).toBe(false);
+  });
+
   it('свежий отклик ждёт ответа', () => {
     const view = row({ stage: 'applied', appliedAt: '2026-11-10T10:00:00.000Z' });
     expect(view.tag.label).toBe('отправлен');
@@ -260,6 +277,21 @@ describe('B807: анкета из чата hh.ru в строке отклика'
       step: 'chat',
     });
     expect(view.yours).toBe(true);
+  });
+
+  it('B947: вопросы работодателя важнее пометки «Новое сообщение»', () => {
+    const chat = {
+      applicationId: 'a1',
+      fresh: true,
+      newAt: mark.receivedAt,
+      listCount: 2,
+      listArchived: false,
+      unread: false,
+      syncedAt: mark.receivedAt,
+    };
+    const view = buildResponseRow(application({ stage: 'applied' }), NOW, { chatForm: mark, chat });
+    expect(view.newMessage).toBeNull();
+    expect(view.next).toBe('2 вопроса без ответа');
   });
 
   it('отправленная анкета и закрытый отклик строку не меняют', () => {

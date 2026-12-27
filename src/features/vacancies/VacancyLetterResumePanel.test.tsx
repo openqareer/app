@@ -2,6 +2,7 @@
 import { act } from 'react-dom/test-utils';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { registerEscapeLayer } from '../shell/escapeLayers';
 import * as preview from './vacancyLetterResumePreview';
 import { VacancyLetterResumePanel } from './VacancyLetterResumePanel';
 
@@ -46,6 +47,32 @@ describe('VacancyLetterResumePanel (B631)', () => {
     const close = [...node.querySelectorAll('button')].find((b) => b.textContent === 'Вернуться к письму');
     act(() => close?.click());
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it('Escape закрывает окно, а не консультанта под ним', async () => {
+    vi.spyOn(preview, 'loadLetterResumePreview').mockResolvedValue({
+      kind: 'targeted',
+      title: 'Резюме под вакансию',
+      text: 'ИВАН ИВАНОВ',
+    });
+    const collapseConsultant = vi.fn();
+    const unregister = registerEscapeLayer(collapseConsultant);
+    const onClose = vi.fn();
+    const node = await mount(
+      <VacancyLetterResumePanel vacancyId="v1" approved={null} onClose={onClose} />,
+    );
+    const press = () =>
+      act(() => {
+        const target = node.querySelector('dialog') ?? document.body;
+        target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      });
+    press();
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(collapseConsultant).not.toHaveBeenCalled();
+    act(() => root?.render(null));
+    press();
+    expect(collapseConsultant).toHaveBeenCalledTimes(1);
+    unregister();
   });
 
   it('says what went wrong and lets the candidate retry', async () => {

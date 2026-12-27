@@ -160,9 +160,7 @@ export function readJobPostingMicrodata(
       title,
       company: field('hiringOrganization'),
       description:
-        (successFactors ? successFactorsText(html) : '') ||
-        field('description') ||
-        title,
+        (successFactors ? successFactorsText(html) : '') || field('description') || title,
       location,
       datePosted: pastDate(field('datePosted')),
       remote: /remote|telecommute/i.test(`${title} ${location} ${field('jobLocationType')}`),

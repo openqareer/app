@@ -106,30 +106,22 @@ describe('buildTodaySnapshot (B251, S4/S4b, architecture.md §57)', () => {
     expect(snapshot.sinceLastVisit.items).toContain('1 новая вакансия по роли DevOps Engineer');
   });
 
-  it('marks a stale follow-up as an overdue queue item and follow-up list entry', () => {
-    const stale = application({
+  it('takes an application without reply out of Today (B942, 85 days of silence)', () => {
+    const silent = application({
+      whoseTurn: 'company',
       followUp: {
-        dueAt: '2026-09-22T00:00:00.000Z',
+        dueAt: '2026-07-06T00:00:00.000Z',
         urgency: 'stale',
         source: 'standard_schedule',
-        daysSinceContact: 6,
+        daysSinceContact: 85,
       },
     });
-    const snapshot = buildTodaySnapshot({ ...BASE_INPUT, applications: [stale], newVacancies: [] });
+    const snapshot = buildTodaySnapshot({ ...BASE_INPUT, applications: [silent], newVacancies: [] });
 
-    expect(snapshot.queue[0].kind).toBe('follow_up');
-    expect(snapshot.queue[0].eyebrow).toBe('ответа нет 6 дней');
-    expect(snapshot.followUps).toEqual([
-      {
-        applicationId: 'app-1',
-        company: 'FinCloud',
-        title: 'Продуктовый аналитик',
-        status: 'overdue',
-      },
-    ]);
-    expect(snapshot.digest.followUpsDueToday).toBe(0);
-    expect(snapshot.digest.followUpsOverdue).toBe(1);
-    expect(snapshot.digest.followUpCaptions).toEqual([]);
+    expect(snapshot.queue).toEqual([]);
+    expect(snapshot.followUps).toEqual([]);
+    expect(snapshot.digest.followUpsOverdue).toBe(0);
+    expect(snapshot.digest.applicationsWaitingOver7Days).toBe(0);
   });
 
   it('counts due-on-UTC-day and overdue reminders separately', () => {

@@ -885,6 +885,54 @@
     if (isGeneral(form)) return true;
     return !profile().root && findAll(form, 'input[type="file"]').length === 0;
   }
+  var CLOSED_TEXT =
+    /^(?:(?:sorry, )?(?:this|the) (?:job|position|role|vacancy|posting|job posting)(?: you(?:’|')re looking for| you are looking for)? (?:is |has |was )?(?:now )?(?:closed|expired|been (?:filled|closed)|filled|no longer (?:available|open|active|accepting applications))|job (?:is )?no longer available|вакансия (?:закрыта|снята|в архиве))[.!]?$/i;
+  // A page that refuses the visitor can say this too: it takes a second sign.
+  var NOT_FOUND_TEXT = /^(?:(?:job|vacancy) not found|вакансия не найдена)[.!]?$/i;
+  // The board itself answers: it links to its own list of jobs above this one.
+  function linksToList() {
+    return Array.prototype.slice.call(document.querySelectorAll('a[href]')).some(function (link) {
+      var list = link.pathname.replace(/\/+$/, '');
+      return link.host === location.host && list !== '' && location.pathname.indexOf(list + '/') === 0;
+    });
+  }
+  // WebKit does not tell a page its own answer, so the same address is asked
+  // once more; the next read finds the answer. A redirect or a refusal is none.
+  function pageStatus() {
+    var asked = window.__oqPageStatus;
+    if (typeof fetch !== 'function') return 0;
+    if (!asked || asked.url !== location.href) {
+      asked = window.__oqPageStatus = { url: location.href, status: 0 };
+      fetch(location.href, { redirect: 'manual', headers: { Accept: 'text/html' } }).then(
+        function (answer) {
+          asked.status = answer.status;
+        },
+        function () {},
+      );
+    }
+    return asked.status;
+  }
+  // The board itself says that the vacancy is over: its answer or its heading.
+  // A refusal, a check and a page that only has no form are not this.
+  function vacancyClosed() {
+    if (document.readyState !== 'complete' || captcha()) return false;
+    var status = pageStatus();
+    if (status === 404 || status === 410) return true;
+    if (status >= 400) return false;
+    var notFound = status === 200 && linksToList();
+    return Array.prototype.slice
+      .call(document.querySelectorAll('h1, h2'))
+      .filter(shown)
+      .map(text)
+      .concat(document.title.trim())
+      .some(function (words) {
+        return CLOSED_TEXT.test(words) || (notFound && NOT_FOUND_TEXT.test(words));
+      });
+  }
+  function missing() {
+    if (document.querySelector('input[type="password"]')) return 'account_required';
+    return vacancyClosed() ? 'vacancy_closed' : 'form_missing';
+  }
   function read() {
     var offered = declineOffer();
     var form = findForm();
@@ -896,15 +944,11 @@
     };
     if (!form) {
       openForm();
-      base.state = document.querySelector('input[type="password"]')
-        ? 'account_required'
-        : 'form_missing';
+      base.state = missing();
       return base;
     }
     if (foreign(form)) {
-      base.state = form.querySelector('input[type="password"]')
-        ? 'account_required'
-        : 'form_missing';
+      base.state = form.querySelector('input[type="password"]') ? 'account_required' : missing();
       return base;
     }
     var result = readFields(form);

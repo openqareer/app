@@ -1,4 +1,5 @@
 import { t } from '../../shared/i18n/t';
+import { EMPLOYER_QUESTION_SOURCE } from '../data/notificationPolicy';
 import { CABINET_LANGUAGES, SOURCE_LANGUAGE } from '../../shared/i18n/language';
 import { candidateLetterLanguage } from '../i18n/interfaceLanguageAccess';
 import { inLanguage, requestLanguage } from '../i18n/requestLanguage';
@@ -325,7 +326,12 @@ async function linkTelegramChat(deps: RouteDeps, request: FastifyRequest): Promi
     chatId,
   );
   if (candidateId)
-    await rememberTelegramUsername(deps, request.log, candidateId, update.data.message.from?.username);
+    await rememberTelegramUsername(
+      deps,
+      request.log,
+      candidateId,
+      update.data.message.from?.username,
+    );
   if (candidateId && deps.config.telegramBotToken) {
     try {
       const language = await candidateLetterLanguage(deps, candidateId);
@@ -377,9 +383,7 @@ function unsubscribePage(token: string): string {
 async function handleUnsubscribe(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
   const payload =
-    request.body instanceof URLSearchParams
-      ? Object.fromEntries(request.body)
-      : request.body;
+    request.body instanceof URLSearchParams ? Object.fromEntries(request.body) : request.body;
   const body = unsubscribeSchema.safeParse(payload);
   if (!body.success)
     return sendError(
@@ -578,7 +582,7 @@ function applicationCompany(
         deps.candidateStore.getInterviewSubject(candidateId, source.id)?.vacancyCompany ?? null
       );
     }
-    if (source.type !== 'application') return null;
+    if (source.type !== 'application' && source.type !== EMPLOYER_QUESTION_SOURCE) return null;
     return deps.candidateStore.getApplication(candidateId, source.id)?.vacancy?.company || null;
   } catch {
     return null;

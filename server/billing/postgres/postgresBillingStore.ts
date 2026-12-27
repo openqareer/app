@@ -12,7 +12,7 @@ import {
   reserveRenewal,
 } from './pgPayments';
 import { readCandidateAccount } from './pgCandidateAccount';
-import { readEffectivePlan, readSubscription, readTrialState } from './pgPlanReads';
+import { readEffectivePlan, readPaidTermCurrency, readSubscription, readTrialState } from './pgPlanReads';
 import { cancelRenewal, claimDueRenewalReminders, finishRenewalReminder, listDueSubscriptions } from './pgRenewals';
 
 /** Отметки на счёте: каждая — один условный UPDATE, повтор ничего не меняет. */
@@ -77,12 +77,13 @@ export function postgresBillingStore(pool: PgPool): BillingStore {
     applySuccessfulInvoice: (input) => applySuccessfulInvoice(pool, input),
     markRenewalFailed: (invoiceId, code, now) => markRenewalFailed(pool, invoiceId, code, now),
     markRenewalProcessing: (invoiceId, code, now) => markRenewalProcessing(pool, invoiceId, code, now),
-    cancelRenewal: (userId, now) => cancelRenewal(pool, userId, now),
+    cancelRenewal: (userId, now, operatorId) => cancelRenewal(pool, userId, now, operatorId),
     claimDueRenewalReminders: (input) => claimDueRenewalReminders(pool, input),
     finishRenewalReminder: (input) => finishRenewalReminder(pool, input),
     listDueSubscriptions: (now, limit, options) => listDueSubscriptions(pool, now, limit, options),
     checkoutPriceByKey: (userId, key) => checkoutPriceByKey(pool, userId, key),
     getSubscription: (userId, now) => readSubscription(pool, userId, now),
+    paidTermCurrency: (userId, now) => readPaidTermCurrency(pool, userId, now),
     getEffectivePlan: (userId, now) => readEffectivePlan(pool, userId, now),
     getProTrial: (userId, now) => readTrialState(pool, userId, now),
     accountOfCandidate: (candidateId, now) => readCandidateAccount(pool, candidateId, now),

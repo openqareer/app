@@ -11,7 +11,7 @@ export const PT_BR_PERGUNTAS_RECRUTADOR: LocalizedGuide = {
   h1: 'O que perguntar ao recrutador no fim da entrevista',
   crumb: 'Perguntas ao recrutador',
   eyebrow: 'Entrevista',
-  lead: '“Você tem alguma pergunta?” é a sua vez de entrevistar. Duas boas perguntas evitam um emprego de três meses.',
+  lead: 'Quando ouve “Você tem alguma pergunta?”, é a sua vez de entrevistar. Duas boas perguntas para o recrutador e o gestor podem evitar um emprego que só dura três meses.',
   short: {
     text: 'Leve cinco perguntas e faça duas ou três. Ao gestor, pergunte o que precisa estar pronto nos primeiros meses e por que a vaga abriu. Ao RH, pergunte regime, benefícios, dias presenciais e próximos passos. Não pergunte o que está no site. Anote as respostas para comparar depois.',
     table: {
@@ -26,7 +26,7 @@ export const PT_BR_PERGUNTAS_RECRUTADOR: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Guardar o que você ouviu em cada processo',
     href: '/signup',

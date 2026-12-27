@@ -7,12 +7,13 @@ const LINE = 'Сократил ошибки на складе на 47% за го
 const BODY = 'Добрый день. Сократил ошибки на складе на 47%. Резюме приложено.';
 const DRAFT_URL = '/api/v1/candidate/vacancies/cluster-99/letter-draft';
 
-async function stand() {
+async function stand({ names = false } = {}) {
   const asked: string[] = [];
   const coverLetterWriter: CoverLetterWriter = {
     writeCoverLetter: async (input) => {
       asked.push(JSON.stringify(input));
-      const body = `Добрый день. Готов обсудить платформу, вариант ${'I'.repeat(asked.length)}. Резюме приложено.`;
+      const line = names && asked.at(-1)?.includes('47%') ? `${LINE} ` : '';
+      const body = `Добрый день. ${line}Готов обсудить платформу, вариант ${'I'.repeat(asked.length)}. Резюме приложено.`;
       return { body, stage: 'openai:gpt-test' };
     },
   };
@@ -33,8 +34,8 @@ async function stand() {
 }
 
 describe('письма и строки удалённого места', () => {
-  it('нетронутое письмо собирается заново и без этой строки, запись остаётся', async () => {
-    const { asked, open, rememberRemoved, candidates, candidateId } = await stand();
+  it('письмо, которое называет эту строку, собирается заново и без неё, запись остаётся', async () => {
+    const { asked, open, rememberRemoved, candidates, candidateId } = await stand({ names: true });
     const first = await open();
     expect(asked[0]).toContain('47%');
     rememberRemoved();
@@ -44,6 +45,14 @@ describe('письма и строки удалённого места', () => {
     expect(asked[1]).toContain('68%');
     expect(await open()).toBe(second);
     expect(candidates.getSnapshot(candidateId).memory.map(({ id }) => id)).toContain('old-line');
+  });
+
+  it('B952: письмо, где этой строки нет, остаётся прежним', async () => {
+    const { asked, open, rememberRemoved } = await stand();
+    const first = await open();
+    rememberRemoved();
+    expect(await open()).toBe(first);
+    expect(asked).toHaveLength(1);
   });
 
   it('правка кандидата и одобренное письмо остаются, как есть, и устаревшими не становятся', async () => {

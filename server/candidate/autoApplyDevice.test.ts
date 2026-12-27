@@ -435,6 +435,16 @@ describe('какой отклик уходит следующим', () => {
     expect((await claimDue(harness)).task).toBeNull();
   });
 
+  it('B952: факт письма исправили — по правилу отклик не уходит и ждёт одобрения, следующий идёт', async () => {
+    const harness = setup({ isLetterTrue: (item) => item.payload.clusterId !== '1' }, 'automatic');
+    const rule = { ruleKey: autoApplyRuleKey(ROLES), fit: 75 };
+    const outdated = queue(harness, { clusterId: '1', ...rule }, { automatic: true });
+    queue(harness, { clusterId: '2', ...rule }, { automatic: true });
+
+    expect((await claimDue(harness)).task?.vacancyId).toBe('2');
+    expect(harness.repository.getQueueItem('alice', outdated.id)?.status).toBe('pending_approval');
+  });
+
   it('закрытая вакансия и уже отправленный отклик выходят из очереди без остановки', async () => {
     const harness = setup({
       isOpenVacancy: (item) => item.payload.clusterId !== '1',
@@ -447,6 +457,17 @@ describe('какой отклик уходит следующим', () => {
     expect((await claimDue(harness)).task?.vacancyId).toBe('3');
     expect(harness.repository.getQueueItem('alice', closed.id)?.status).toBe('removed');
     expect(harness.repository.getQueueItem('alice', sent.id)?.status).toBe('removed');
+  });
+
+  it('B922: отклик в неподходящий город выходит из очереди с причиной, ничего не отправляя', async () => {
+    const harness = setup({ recordProblem: (item) => (item.payload.clusterId === '1' ? 'place_mismatch' : null) });
+    const wrong = queue(harness, { clusterId: '1' });
+    queue(harness, { clusterId: '2' });
+
+    expect((await claimDue(harness)).task?.vacancyId).toBe('2');
+    expect(harness.repository.getQueueItem('alice', wrong.id)?.status).toBe('removed');
+    const journal = harness.repository.schedulerRepository.listJournal('alice', { periodDays: 7, limit: 10, now: at(1).toISOString() });
+    expect(journal.find(({ queueItemId }) => queueItemId === wrong.id)).toMatchObject({ result: 'removed', attempted: false, failureCode: 'place_mismatch' });
   });
 
   it('вакансия, куда отклик мог уйти рукой с неясным исходом, сама не отправляется', async () => {

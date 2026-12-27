@@ -27,7 +27,7 @@ export const ES_CURRICULUM_FOTO: LocalizedGuide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-24',
   primaryAction: {
     label: 'Mirar lo que sí decide: los requisitos',
     href: '/signup',
@@ -47,7 +47,7 @@ export const ES_CURRICULUM_FOTO: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'La Ley 15/2022, también española, aplica la misma idea a los criterios de selección: no pueden discriminar, ni siquiera de forma indirecta. Por eso cada vez más empresas piden currículums sin foto ni edad.',
+          text: 'La Ley 15/2022 aplica la misma idea a los criterios de selección: no pueden discriminar, ni siquiera de forma indirecta. La misma ley pide a los servicios de empleo y a las agencias de colocación que favorezcan medidas como el currículum anónimo.',
           sourceIds: ['igualdad'],
         },
         {
