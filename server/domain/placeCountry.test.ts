@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { placeCountry } from './placeCountry';
 
@@ -36,6 +37,7 @@ describe('placeCountry: the reverse error', () => {
     ['Berlin, DE 10115', 'DE'],
     ['DE-Berlin', 'DE'],
     ['IN-Bangalore', 'IN'],
+    ['Bengaluru, KA', 'IN'],
   ]);
 });
 
@@ -54,6 +56,11 @@ describe('placeCountry: the country or the USA is named', () => {
     ['Tbilisi, Georgia', 'GE'],
     ['Phoenix, Arizona', 'US'],
     ['United States (Remote)', 'US'],
+    ['Petaluma, CA, us', 'US'],
+    ['India, IN', 'IN'],
+    ['Denver, CO Office', 'US'],
+    ['Pittsburgh, PA or Remote', 'US'],
+    ['Salvador, BA, Brasil', 'BR'],
   ]);
 });
 
@@ -93,6 +100,13 @@ describe('placeCountry: unclear means no country', () => {
     ['', undefined],
     ['   ', undefined],
   ]);
+
+  it('reads a Russian place without the region filter (no import cycle)', () => {
+    expect(placeCountry('Фокино (Брянская область)')).toBe('RU');
+    expect(placeCountry('Севастополь')).toBe('RU');
+    const source = readFileSync(new URL('./placeCountry.ts', import.meta.url), 'utf8');
+    expect(source).not.toContain('../vacancies/');
+  });
 
   it('takes a missing place as unknown', () => {
     expect(placeCountry(undefined)).toBeUndefined();

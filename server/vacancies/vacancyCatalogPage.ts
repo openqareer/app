@@ -33,7 +33,7 @@ import { positiveSalary, salaryLabelOf } from './salaryLabel';
 import type { VacancySalaryPeriod } from '../../shared/vacancySalaryPeriod';
 import { renderUnifiedVacancyView } from './renderVacancyTemplate';
 import { renderDescriptionHtml } from './catalogMarkdown';
-import { countryCodeOf } from '../domain/geoCoordinates';
+import { placeCountry } from '../domain/placeCountry';
 import { countLabel } from './catalogCopy';
 import { t } from '../../shared/i18n/t';
 import { applicantCountries } from './applicantLocations';
@@ -382,7 +382,7 @@ function postingLocation(
 ): Record<string, unknown> | undefined {
   const applicants = isRemote ? applicantCountries(entry.location, entry.title) : [];
   if (isRemote && applicants.length === 0) return undefined;
-  const country = countryCodeOf(entry.location);
+  const country = placeCountry(entry.location);
   // A remote country restriction is not a physical city or office.
   const countryOnly =
     isCountryName(entry.location) ||

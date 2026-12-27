@@ -4,8 +4,8 @@
  * Порядок: названная страна → «город, регион, CC» → индекс США → город по словарю → неизвестно.
  */
 import { northAmericanCountryOf } from '../../shared/postalPlace';
-import { regionOfVacancy } from '../vacancies/vacancyGeography';
 import { cityCountryCodes, countryCodeFromNameOrCode, countryCodeOf } from './geoCoordinates';
+import { regionOfPlaceText } from './placeRegionText';
 
 const US_STATE_NAMES: ReadonlySet<string> = new Set(
   (
@@ -41,6 +41,8 @@ const COUNTRY_ALIASES: Readonly<Record<string, string>> = {
   'u.s.a.': 'US',
   deutschland: 'DE',
   nederland: 'NL',
+  brasil: 'BR',
+  españa: 'ES',
 };
 /**
  * Коды, где «страна» на деле не встречается: по замеру B991 настоящие Азербайджан и Молдова
@@ -48,6 +50,8 @@ const COUNTRY_ALIASES: Readonly<Record<string, string>> = {
  */
 const STATE_ONLY_CODES: ReadonlySet<string> = new Set(['AZ', 'MD']);
 const WORK_MODE = /\b(?:remote|hybrid|on-?site)\b|удал[её]нно|гибрид/giu;
+/** «CO Office», «PA or Remote» после снятия формата: хвост, не часть кода. */
+const PART_NOISE = /\s+(?:or|office)$/iu;
 const WORKDAY_CODE = /^([A-Z]{2})([-_])(.+)$/u;
 const NOT_LISTED_PLACE = /^\d+\s+locations?$/iu;
 const TWO_LETTER_CODE = /^[A-Z]{2}$/u;
@@ -57,7 +61,7 @@ function partsOf(location: string): string[] {
   return location
     .replace(WORK_MODE, ' ')
     .split(/[,()]+|\s+[-–—]\s+/u)
-    .map((part) => part.replace(/\s+/gu, ' ').trim())
+    .map((part) => part.replace(/\s+/gu, ' ').trim().replace(PART_NOISE, ''))
     .filter(Boolean);
 }
 
@@ -76,7 +80,7 @@ function codesOfCity(city: string): ReadonlySet<string> {
 
 /** «Фокино (Брянская область)», «Севастополь»: словарь мест платформы относит их к российскому рынку. */
 function russianPlace(text: string): boolean {
-  return !/[іїєґ]/iu.test(text) && regionOfVacancy({ location: text }) === 'ru';
+  return !/[іїєґ]/iu.test(text) && regionOfPlaceText(text) === 'ru';
 }
 
 function cityCountry(city: string, text: string): string | undefined {
@@ -92,8 +96,10 @@ function cityCountry(city: string, text: string): string | undefined {
 function namedCountries(parts: readonly string[]): ReadonlySet<string> {
   const codes = new Set<string>();
   const [first = '', ...tail] = parts;
-  for (const part of parts) {
-    if (part === 'US' || part === 'USA') codes.add('US');
+  // «CA, us»: строчными США пишут только последней частью, «remote in us» — не это.
+  for (const [index, part] of parts.entries()) {
+    const name = index > 0 ? part.toUpperCase() : part;
+    if (name === 'US' || name === 'USA') codes.add('US');
   }
   for (const part of tail) {
     const name = part.toLowerCase();
@@ -168,10 +174,16 @@ function countryOfPlace(text: string): string | undefined {
     const state = US_STATE_NAMES.has(first.toLowerCase()) ? 'US' : undefined;
     return countryName(first) ?? state ?? cityCountry(first, text);
   }
+  // «India, IN»: код повторяет названную страну, а не Индиану.
+  const firstNamed = first.length > 2 ? countryName(first) : undefined;
+  if (firstNamed && firstNamed === countryCodeFromNameOrCode(last)) return firstNamed;
   const named = namedCountries(parts);
   if (named.size > 0) return named.size === 1 ? [...named][0] : undefined;
   if (northAmericanCountryOf(last) || TWO_LETTER_CODE.test(last.split(' ')[0] ?? '')) {
-    return codedCountry(parts);
+    const code = last.split(' ')[0] ?? '';
+    // «Bengaluru, KA», «Sao Goncalo, RJ»: буквы не штат и не страна — решает город.
+    const unknownCode = !northAmericanCountryOf(last) && !countryCodeFromNameOrCode(code);
+    return codedCountry(parts) ?? (unknownCode ? cityCountry(first, text) : undefined);
   }
   return countryName(first) ?? cityCountry(first, text);
 }

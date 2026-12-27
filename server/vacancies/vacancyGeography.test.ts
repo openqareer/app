@@ -213,3 +213,18 @@ describe('код страны в начале места (28.10)', () => {
     expect(regionOfVacancy({ location: 'Remote, Global' })).toBeUndefined();
   });
 });
+
+describe('regionOfVacancy: a two-letter code after the city (B991)', () => {
+  it.each([
+    ['Berlin, DE', 'eu'],
+    ['Hamburg, Hamburg, DE', 'eu'],
+    ['Bangalore, IN', 'apac'],
+    ['Wilmington, DE', 'us'],
+    ['Indianapolis, IN', 'us'],
+    ['Smalltown, GA', 'us'],
+    ['Toronto, ON', 'us'],
+    ['Rietberg, DE', undefined],
+  ])('%s → %s', (location, region) => {
+    expect(regionOfVacancy({ location })).toBe(region);
+  });
+});

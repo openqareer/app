@@ -6,7 +6,9 @@
  * no pattern for "worldwide", so «Worldwide», «Anywhere» and a bare «Remote»
  * resolve to nothing here and the caller leaves the posting unmarked.
  */
-import { countryCodeFromNameOrCode, countryCodeOf } from '../domain/geoCoordinates';
+import { northAmericanCountryOf } from '../../shared/postalPlace';
+import { countryCodeFromNameOrCode } from '../domain/geoCoordinates';
+import { placeCountry } from '../domain/placeCountry';
 
 const LATAM = [
   'AR',
@@ -111,16 +113,35 @@ function unique(codes: readonly string[]): string[] {
   return [...new Set(codes)];
 }
 
+/**
+ * Страны, названные в строке. В месте «город, XX» код штата не страна (B991:
+ * «Wilmington, DE» — не Германия): такое место читает `placeCountry` целиком.
+ */
+function statedCountries(location: string): string[] {
+  return unique(
+    location.split(/[;|/]+/u).flatMap((place) => {
+      const parts = place
+        .split(/[,()]+|\s[-–—]\s/u)
+        .map((part) => part.trim())
+        .filter(Boolean);
+      if (parts.length > 1 && parts.some((part) => northAmericanCountryOf(part))) {
+        return placeCountry(place) ?? [];
+      }
+      return parts.flatMap((part) => countryCodeFromNameOrCode(part) ?? []);
+    }),
+  );
+}
+
 function fromLocation(location: string): string[] {
   const parts = location
     .split(/[,|()/;]+|\s[-–—]\s/u)
     .map((part) => part.trim())
     .filter(Boolean);
-  const countries = parts.flatMap((part) => countryCodeFromNameOrCode(part) ?? []);
-  if (countries.length > 0) return unique(countries);
+  const countries = statedCountries(location);
+  if (countries.length > 0) return countries;
   const regions = parts.flatMap((part) => MACRO_REGIONS.get(regionKey(part)) ?? []);
   if (regions.length > 0) return unique(regions);
-  const city = countryCodeOf(location);
+  const city = placeCountry(location);
   return city ? [city] : [];
 }
 

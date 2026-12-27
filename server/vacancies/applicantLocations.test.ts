@@ -45,3 +45,16 @@ describe('applicantCountries', () => {
     expect(applicantCountries(undefined)).toEqual([]);
   });
 });
+
+describe('applicantCountries: a state code is not a country (B991)', () => {
+  it.each([
+    ['Wilmington, DE', ['US']],
+    ['Baltimore, MD', ['US']],
+    ['US, CA, Santa Clara', ['US']],
+    ['Berlin, DE', ['DE']],
+    ['Toronto, ON', ['CA']],
+    ['Remote (United States | Canada)', ['US', 'CA']],
+  ])('%s', (location, codes) => {
+    expect(applicantCountries(location)).toEqual(codes);
+  });
+});
