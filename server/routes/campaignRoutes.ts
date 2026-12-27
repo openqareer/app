@@ -84,6 +84,7 @@ const handleSaveCampaign: Handler = async (deps, request, reply) => {
       updatedAt: new Date().toISOString(),
       ...(stored.campaign?.auto ? { auto: stored.campaign.auto } : {}),
       ...(stored.campaign?.careerRoles ? { careerRoles: stored.campaign.careerRoles } : {}),
+      ...(stored.campaign?.careerRolesKept ? { careerRolesKept: true } : {}),
       ...(stored.campaign?.roleTitlesRu ? { roleTitlesRu: stored.campaign.roleTitlesRu } : {}),
       ...(stored.campaign?.titlesRuVersion
         ? { titlesRuVersion: stored.campaign.titlesRuVersion }
