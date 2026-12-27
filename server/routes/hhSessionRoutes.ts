@@ -9,6 +9,7 @@ import {
   HH_RESUME_ID,
   HH_RESUME_TEXT_MAX_LENGTH,
   HH_RESUME_TITLE_MAX_LENGTH,
+  HH_RESUME_VISIBILITIES,
   HH_RESUMES_MAX,
   HH_SECTION_PLACES_MAX,
   HH_SECTION_SKILLS_MAX,
@@ -85,14 +86,17 @@ const sectionsSchema = z
   .strict();
 
 const contentSchema = z
-  .object({ id: resumeId, title, text: z.string().trim().min(1).max(HH_RESUME_TEXT_MAX_LENGTH), sections: sectionsSchema.optional() })
+  .object({ id: resumeId, title, text: z.string().trim().min(1).max(HH_RESUME_TEXT_MAX_LENGTH), sections: sectionsSchema.optional(),
+    /** B982: пришло обратно то, что сервер отдал раньше; прочитанное сейчас даты не несёт. */
+    readAt: z.string().max(40).optional() })
   .strict();
 
 const snapshotSchema = z
   .object({
     resumes: z
       .array(
-        z.object({ id: resumeId, title, updatedLabel: z.string().trim().max(120).optional() }).strict(),
+        z.object({ id: resumeId, title, updatedLabel: z.string().trim().max(120).optional(),
+          visibility: z.enum(HH_RESUME_VISIBILITIES).optional() }).strict(),
       )
       .min(1)
       .max(HH_RESUMES_MAX),
@@ -315,6 +319,17 @@ function reread(
   return common && fresh && hhSectionsRead(fresh.sections) ? fullerContent(fresh, common) : common;
 }
 
+const storedContent = (previous: HhResumeSnapshot | null, id: string | undefined) =>
+  [previous?.selected, ...(previous?.contents ?? [])].find((item) => item?.id === id);
+
+/** B982: дата у текста своя; присланное обратно (с датой) или выбор без чтения оставляет прежнюю. */
+function withReadAt(previous: HhResumeSnapshot | null, sent: HhResumeContent, now: string | null): HhResumeContent {
+  const { readAt: echoed, ...content } = sent;
+  const known = storedContent(previous, sent.id)?.readAt;
+  const readAt = echoed === undefined ? (now ?? known) : known;
+  return readAt ? { ...content, readAt } : content;
+}
+
 /** B868: неполное чтение выбранного не заменяет прежнее полное. */
 function keptWhole(previous: HhResumeSnapshot | null, sent: HhResumeContent): HhResumeContent {
   return [previous?.selected, ...(previous?.contents ?? [])]
@@ -329,20 +344,27 @@ const putResumes: Handler = async (deps, request, reply) => {
   if (!parsed.success) {
     return sendError(reply, request, 400, 'invalid_hh_resumes', t('Резюме hh.ru не прочитались. Повторите.'), false);
   }
-  const { contents = [], contentRead, vacancyId, ...rest } = parsed.data;
+  const { contents: sent = [], contentRead, vacancyId, ...rest } = parsed.data;
   const previous = deps.hh.getSnapshot(candidateId);
+  const now = new Date().toISOString();
+  const contents = sent.map((content) => withReadAt(previous, content, contentRead === false ? null : now));
   // B704: дата чтения меняется, только когда прочитано содержимое, а не выбор и не список.
   const read = contentRead !== false && parsed.data.contents?.length !== 0;
   const listed = new Set(rest.resumes.map((item) => item.id));
-  const selected = rest.selected ? keptWhole(previous, rest.selected) : rest.selected;
+  // Прочитаны другие резюме, а текст выбранного прежний: его прислали обратно.
+  const isChosenOld =
+    parsed.data.contents?.every(({ id }) => id !== rest.selected?.id) &&
+    storedContent(previous, rest.selected?.id)?.text === rest.selected?.text;
+  const chosen = rest.selected && withReadAt(previous, rest.selected, read && !isChosenOld ? now : null);
+  const selected = chosen && keptWhole(previous, chosen);
   const snapshot: HhResumeSnapshot = {
     ...rest,
     selected: vacancyId ? reread(commonSelected(previous, selected, listed), contents) : selected,
-    ...mergedContents(previous, listed, vacancyId && rest.selected ? [rest.selected, ...contents.filter(({ id }) => id !== rest.selected?.id)] : contents),
+    ...mergedContents(previous, listed, vacancyId && chosen ? [chosen, ...contents.filter(({ id }) => id !== chosen.id)] : contents),
     ...(previous?.choices ? { choices: previous.choices } : {}),
     ...(previous?.copies ? { copies: previous.copies } : {}),
     ...(previous?.replaced ? { replaced: previous.replaced } : {}),
-    readAt: (read ? null : previous?.readAt) ?? new Date().toISOString(),
+    readAt: (read ? null : previous?.readAt) ?? now,
   };
   deps.hh.saveSnapshot(candidateId, snapshot);
   // B690: резюме прочитаны в окне hh.ru — вход жив, уведомление «вход истёк» больше не нужно.

@@ -4,7 +4,7 @@ import {
   type HhResumeCopy,
   type HhResumeSnapshot,
 } from '../../shared/hhCandidateSession';
-import { reviewHhResumes, type HhTitleRank } from '../domain/hhResumeReview';
+import { hiddenHhResumeIds, reviewHhResumes, type HhTitleRank } from '../domain/hhResumeReview';
 import { hhSpoiledCopyIds, hhWithoutSpoiled, withReplaced } from '../domain/hhSpoiledCopies';
 import { candidateRoleFunctionCodes } from '../vacancies/titleParse/candidateRoleFunctions';
 import { resolvePoolVacancyCluster } from '../vacancies/poolVacancyCluster';
@@ -171,7 +171,10 @@ export function resumesForVacancy(
   const elsewhere = Object.entries(snapshot.copies ?? {}).find(
     ([other, copy]) => other !== vacancyId && copy.copyId === common,
   )?.[1].sourceId;
-  const id = listed ?? fitting ?? elsewhere ?? common;
+  // B982: скрытое уходит, только когда кандидат сам выбрал его под эту вакансию.
+  const hidden = hiddenHhResumeIds(snapshot);
+  const fallback = [elsewhere, common].find((item) => item !== undefined && !hidden.has(item));
+  const id = listed ?? fitting ?? fallback;
   // Список — как на hh.ru: копии с двумя версиями в нём остаются, выбрать их нельзя.
   return { ...read, selected: id ? contentOf(snapshot, id) : null };
 }

@@ -87,7 +87,8 @@ export const HH_SNAPSHOT_STALE_MS = 30 * 60_000;
 
 export function needsFreshRead(snapshot: HhResumeSnapshot | null, now: number): boolean {
   if (!snapshot) return false;
-  const age = now - Date.parse(snapshot.readAt);
+  // B982: свежесть — у выбранного резюме своя; чтение другого её не продлевает.
+  const age = now - Date.parse(snapshot.selected?.readAt ?? '');
   const unfinished = snapshot.copy !== undefined && snapshot.copy.stage !== 'ready';
   return unfinished || !(age < HH_SNAPSHOT_STALE_MS);
 }
@@ -143,7 +144,9 @@ async function saveChoice(
   item: HhResumeItem,
   known: HhResumeContent | undefined,
 ): Promise<HhResumeSnapshot> {
-  await saveHhResumes(listed.map(summaryOf), known ?? (await readHhResumeContent(item)), undefined, vacancyId);
+  // B982: прочитанное при открытии листа уже сохранено; дата в нём говорит серверу, что это не новое чтение.
+  const content = known ? { ...known, readAt: known.readAt ?? new Date().toISOString() } : await readHhResumeContent(item);
+  await saveHhResumes(listed.map(summaryOf), content, undefined, vacancyId);
   return chooseHhResumeFor(vacancyId, item.id);
 }
 

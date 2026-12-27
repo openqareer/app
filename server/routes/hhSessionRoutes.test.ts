@@ -181,6 +181,31 @@ describe('B704: resumes read in the candidate hh.ru session', () => {
     expect((await call(app, 'PUT', RESUMES, flagged, SNAPSHOT)).json().data.readAt).not.toBe(first);
   });
 
+  it('B982: дата чтения и видимость — у каждого резюме свои', async () => {
+    const { app } = await setup();
+    const [first] = SNAPSHOT.resumes;
+    const resumes = [{ ...first, visibility: 'visible' }, { id: 'hid777', title: 'Директор', visibility: 'hidden' }];
+    const other = { id: 'hid777', title: 'Директор', text: 'Опыт 10 лет.' };
+    const put = async (extra: object) => {
+      await new Promise((done) => setTimeout(done, 5));
+      const { data } = (await call(app, 'PUT', RESUMES, flagged, { ...SNAPSHOT, resumes, ...extra })).json();
+      return { data, dates: [data.selected.readAt, data.contents?.find((item: { id: string }) => item.id === 'hid777')?.readAt] };
+    };
+    const start = await put({ contents: [SNAPSHOT.selected, other] });
+    expect(start.data.resumes).toEqual(resumes);
+    expect(start.dates).toEqual([expect.any(String), expect.any(String)]);
+    // Прочитано только другое резюме: у выбранного дата прежняя, даже если клиент дату не прислал.
+    const second = await put({ contents: [other] });
+    expect(second.dates[0]).toBe(start.dates[0]);
+    expect(second.dates[1] > start.dates[1]).toBe(true);
+    // Присланное обратно с датой — не чтение, и своей даты клиент не назначает.
+    const echoed = await put({ selected: { ...second.data.selected, readAt: '2099-01-01T00:00:00.000Z' } });
+    expect(echoed.dates).toEqual(second.dates);
+    const read = await put({});
+    expect(read.dates[0] > start.dates[0]).toBe(true);
+    expect(read.dates[1]).toBe(second.dates[1]);
+  });
+
   it('reject a selected resume that is not in the list and malformed input', async () => {
     const { app } = await setup();
     const bad = [

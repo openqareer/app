@@ -17,11 +17,16 @@ export const HH_RESUME_ID = /^[A-Za-z0-9]{1,64}$/u;
 /** Номер вакансии hh.ru из адреса `hh.ru/vacancy/<номер>`. */
 export const HH_VACANCY_ID = /^[1-9][0-9]{0,14}$/u;
 
+export const HH_RESUME_VISIBILITIES = ['visible', 'hidden'] as const;
+export type HhResumeVisibility = (typeof HH_RESUME_VISIBILITIES)[number];
+
 export interface HhResumeSummary {
   readonly id: string;
   readonly title: string;
   /** «обновлено 3 ноября», как пишет hh.ru. */
   readonly updatedLabel?: string;
+  /** B982: видят ли его работодатели; нет — видимость не прочитана. */
+  readonly visibility?: HhResumeVisibility;
 }
 
 /** B678: место работы в резюме hh.ru так, как его показывает страница резюме. */
@@ -105,6 +110,8 @@ export interface HhResumeContent {
   readonly text: string;
   /** B678: разделы выбранного резюме; у прежних снимков их нет. */
   readonly sections?: HhResumeSections;
+  /** B982: когда прочитан текст именно этого резюме. Ставит сервер; нет — читали до этой отметки, значит давно. */
+  readonly readAt?: string;
 }
 
 export type HhResumeEditSection = 'title' | 'experience' | 'skills' | 'about';

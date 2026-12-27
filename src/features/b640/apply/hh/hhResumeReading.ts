@@ -11,7 +11,7 @@ import { readHhResumeContent } from './hhDesktop';
 /**
  * B678: содержимое резюме для сверки читается в окне hh.ru кандидата как у человека: по одной
  * странице с паузой 2–4 с, не больше пяти за открытие листа, первая же неудача останавливает чтение.
- * Прочитанное держится час и не перечитывается при повторном открытии листа.
+ * Прочитанное держится полчаса и не перечитывается при повторном открытии листа.
  */
 export interface ReadPace {
   readonly minMs: number;
@@ -19,7 +19,7 @@ export interface ReadPace {
 }
 
 export const HUMAN_PACE: ReadPace = { minMs: 2_000, maxMs: 4_000 };
-const CACHE_MS = 60 * 60 * 1_000;
+const CACHE_MS = 30 * 60 * 1_000;
 
 const cache = new Map<string, { readonly content: HhResumeContent; readonly at: number; readonly updated?: string }>();
 
@@ -31,7 +31,8 @@ export function forgetReadResumes(): void {
 function cached(item: HhResumeItem, now: number): HhResumeContent | undefined {
   const entry = cache.get(item.id);
   const fresh = entry && now - entry.at < CACHE_MS && entry.updated === item.updatedLabel;
-  return fresh ? entry.content : undefined;
+  // B982: прочитано раньше — с датой: сервер по ней видит, что это не новое чтение.
+  return fresh ? { ...entry.content, readAt: new Date(entry.at).toISOString() } : undefined;
 }
 
 const pause = (pace: ReadPace) =>

@@ -53,6 +53,15 @@ describe('B678: сверка резюме hh.ru с вакансией', () => {
     expect(reviewHhResumes({ ...snapshot, selected: null, contents: [] }, ['Go']).recommendedId).toBeNull();
   });
 
+  it('B982: скрытое резюме само не предлагается, копия под вакансию предлагается', () => {
+    const hidden = { ...snapshot, resumes: snapshot.resumes.map((item) => (item.id === 'lead' ? { ...item, visibility: 'hidden' as const } : item)) };
+    const review = reviewHhResumes(hidden, ['Kubernetes', 'Go', 'PostgreSQL']);
+    expect(review.recommendedId).toBe('go');
+    expect(review.resumes[0]).toMatchObject({ resumeId: 'lead', status: 'fits' });
+    const copies = { v1: { sourceId: 'go', knownIds: [], stage: 'ready' as const, copyId: 'lead' } };
+    expect(reviewHhResumes({ ...hidden, copies }, ['Kubernetes']).recommendedId).toBe('lead');
+  });
+
   it('повторы и пустые требования не считаются дважды', () => {
     const review = reviewHhResumes(snapshot, [' Go ', 'go', '', 'Kubernetes']);
     expect(review.requirements).toEqual(['Go', 'Kubernetes']);
