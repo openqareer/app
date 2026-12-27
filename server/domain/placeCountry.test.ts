@@ -61,6 +61,24 @@ describe('placeCountry: the country or the USA is named', () => {
     ['Phoenix, Arizona', 'US'],
     ['United States (Remote)', 'US'],
     ['Petaluma, CA, us', 'US'],
+    ['Dover, DE', 'US'],
+    ['New Castle, DE', 'US'],
+    ['Doetinchem, NL', 'NL'],
+    ['Streeterville, Chicago, IL', 'US'],
+    ['CA - Orange County', 'US'],
+    ['Georgia - Kennesaw', 'US'],
+    ['Eagle&apos;s View of Rantoul, Rantoul, IL, US', 'US'],
+    ['Köln | Rudolfplatz | Ehrenfeld', 'DE'],
+    ['Centrum Brussel, Brussels, Belgique', 'BE'],
+    ['Witham YMCA - Lebanon, IN 46052', 'US'],
+    ['Mexico, MO 65265', 'US'],
+    ['TX, Austin', 'US'],
+    ['Houston/Corporate', 'US'],
+    ['São Paulo/SP', 'BR'],
+    ['Whitefield, Bengaluru, Karnataka', 'IN'],
+    ['UNLV1-Main Campus, Las Vegas', 'US'],
+    ['Kenwood Towne Centre, Cincinnati, OH (10082)', 'US'],
+    ['Southport, Liverpool, Vereinigtes Königreich', 'GB'],
     ['San Francisco, CA USA', 'US'],
     ['India, IN', 'IN'],
     ['Denver, CO Office', 'US'],
@@ -91,13 +109,17 @@ describe('placeCountry: Canada', () => {
 describe('placeCountry: unclear means no country', () => {
   each([
     ['Rietberg, DE', undefined],
-    ['Dover, DE', undefined],
     ['Rietberg, DE 33397', undefined],
     ['Vancouver, CA', undefined],
     ['Sheraton Brentwood, TN', undefined],
     ['2209 - Sheraton Brentwood, TN', undefined],
     ['Camp Friendship - Annandale, MN', undefined],
     ['Remote, ME', undefined],
+    ['Remote-LA', undefined],
+    ['BF-1 (Lakeshore)', undefined],
+    ['Berlin, DE / Rietberg, DE', undefined],
+    ['Toronto/Austin', undefined],
+    ['Egham, Surrey', undefined],
     ['Smalltown, CA', undefined],
     ['Berlin, DE; Austin, TX', undefined],
     ['Rietberg, DE; London, UK', undefined],
@@ -112,7 +134,6 @@ describe('placeCountry: unclear means no country', () => {
 
   it('reads a Russian place without the region filter (no import cycle)', () => {
     expect(placeCountry('Фокино (Брянская область)')).toBe('RU');
-    expect(placeCountry('Севастополь')).toBe('RU');
     const source = readFileSync(new URL('./placeCountry.ts', import.meta.url), 'utf8');
     expect(source).not.toContain('../vacancies/');
   });
@@ -132,6 +153,9 @@ describe('placeCountry: places read as before', () => {
     ['London', 'GB'],
     ['London, UK', 'GB'],
     ['Новосибирск', 'RU'],
+    ['Жодино', 'BY'],
+    ['Полоцк', 'BY'],
+    ['Симферополь', 'UA'],
     ['Москва, Россия', 'RU'],
     ['Amsterdam, NL', 'NL'],
     ['Singapore', 'SG'],

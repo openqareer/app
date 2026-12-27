@@ -223,6 +223,9 @@ describe('regionOfVacancy: a two-letter code after the city (B991)', () => {
     ['Indianapolis, IN', 'us'],
     ['Smalltown, GA', 'us'],
     ['Toronto, ON', 'us'],
+    ['Streeterville, Chicago, IL', 'us'],
+    ['New Castle, DE', 'us'],
+    ['San Juan, PR 00901', 'us'],
     ['Rietberg, DE', undefined],
   ])('%s → %s', (location, region) => {
     expect(regionOfVacancy({ location })).toBe(region);

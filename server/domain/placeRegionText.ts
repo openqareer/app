@@ -58,7 +58,7 @@ const COUNTRY_REGION: ReadonlyArray<readonly [string, PlaceRegion]> = [
 
 /** ISO-коды стран, которыми площадки называют рынок (Indeed, LinkedIn). */
 export const ISO_REGION: Readonly<Record<string, PlaceRegion>> = {
-  US: 'us', CA: 'us',
+  US: 'us', CA: 'us', PR: 'us',
   GB: 'eu', DE: 'eu', FR: 'eu', NL: 'eu', ES: 'eu', IT: 'eu', IE: 'eu', PL: 'eu', PT: 'eu', SE: 'eu',
   CH: 'eu', AT: 'eu', BE: 'eu', CZ: 'eu', DK: 'eu', FI: 'eu', NO: 'eu', RO: 'eu', CY: 'eu', RS: 'eu',
   AE: 'mena', SA: 'mena', QA: 'mena', KW: 'mena', BH: 'mena', OM: 'mena', EG: 'mena', MA: 'mena',
@@ -87,6 +87,9 @@ const CITY_REGION: ReadonlyArray<readonly [string, PlaceRegion]> = [
   ['брест', 'cis'], ['гомель', 'cis'], ['гродно', 'cis'], ['могилев', 'cis'], ['витебск', 'cis'],
   ['барановичи', 'cis'], ['борисов', 'cis'], ['молодечно', 'cis'], ['пинск', 'cis'],
   ['солигорск', 'cis'], ['бобруйск', 'cis'],
+  ['жодино', 'cis'], ['полоцк', 'cis'], ['новополоцк', 'cis'], ['орша', 'cis'], ['лида', 'cis'],
+  ['мозырь', 'cis'], ['слуцк', 'cis'], ['жлобин', 'cis'], ['кобрин', 'cis'], ['слоним', 'cis'],
+  ['волковыск', 'cis'], ['глубокое', 'cis'], ['рудный', 'cis'], ['жезказган', 'cis'],
   ['самарканд', 'cis'], ['фергана', 'cis'], ['андижан', 'cis'], ['бухара', 'cis'],
   ['new york', 'us'], ['san francisco', 'us'], ['seattle', 'us'], ['austin', 'us'], ['boston', 'us'],
   ['chicago', 'us'], ['los angeles', 'us'], ['toronto', 'us'], ['vancouver', 'us'],

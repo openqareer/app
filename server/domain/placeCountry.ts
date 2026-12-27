@@ -29,7 +29,7 @@ const PLAIN_CITIES: ReadonlyMap<string, string> = new Map(
     AU: 'sydney|melbourne',
     ES: 'madrid|barcelona',
     IN: 'mumbai|hyderabad',
-    BY: 'брест',
+    BY: 'брест|жодино|полоцк|новополоцк|орша|лида|мозырь|слуцк|жлобин|кобрин|слоним|волковыск|глубокое',
   }).flatMap(([code, cities]) => cities.split('|').map((city) => [city, code] as const)),
 );
 const COUNTRY_ALIASES: Readonly<Record<string, string>> = {
@@ -40,7 +40,10 @@ const COUNTRY_ALIASES: Readonly<Record<string, string>> = {
   'u.s.': 'US',
   'u.s.a.': 'US',
   deutschland: 'DE',
+  'vereinigtes königreich': 'GB',
   nederland: 'NL',
+  belgique: 'BE',
+  prc: 'CN',
   brasil: 'BR',
   españa: 'ES',
 };
@@ -50,6 +53,31 @@ const COUNTRY_ALIASES: Readonly<Record<string, string>> = {
  * известным городом и не меньше 99 % из них в США. DE, IN и CA сюда не добавлять.
  */
 const STATE_ONLY_CODES: ReadonlySet<string> = new Set(['AL', 'AZ', 'LA', 'MD', 'NE']);
+/** Крупные города, названные не первыми: «Whitefield, Bengaluru», «UNLV Campus, Las Vegas». */
+const LATER_CITIES: ReadonlyMap<string, string> = new Map([
+  ...PLAIN_CITIES,
+  ['las vegas', 'US'],
+  ['bengaluru', 'IN'],
+  ['bangalore', 'IN'],
+  ['são paulo', 'BR'],
+  ['zurich', 'CH'],
+  ['zürich', 'CH'],
+  ['dubai', 'AE'],
+  ['auckland', 'NZ'],
+  ['liverpool', 'GB'],
+]);
+/** Малые города Делавэра из выборки: «Dover, DE» без этого списка неотличим от немецкого. */
+const DELAWARE_TOWNS: ReadonlySet<string> = new Set([
+  'dover',
+  'new castle',
+  'claymont',
+  'seaford',
+  'middletown',
+  'milford',
+  'hockessin',
+  'lewes',
+]);
+const HTML_APOSTROPHE = /&apos;|&#0?39;|&#x27;/giu;
 /** Коды, где «город, регион, CC» действительно пишут о стране; прочие коды штатов — штаты. */
 const COUNTRY_TAIL_CODES: ReadonlySet<string> = new Set(['CA', 'DE', 'IL', 'IN']);
 const GERMAN_STATES: ReadonlySet<string> = new Set(
@@ -61,6 +89,7 @@ const GERMAN_STATES: ReadonlySet<string> = new Set(
 );
 const WORK_MODE = /\b(?:remote|hybrid|on-?site)\b|удал[её]нно|гибрид/giu;
 /** «CO Office», «PA or Remote» после снятия формата: хвост, не часть кода. */
+const EDGE_DASH = /^[-–—]+\s*|\s*[-–—]+$/gu;
 const PART_NOISE = /\s+(?:or|office)$/iu;
 const WORKDAY_CODE = /^([A-Z]{2})([-_])(.+)$/u;
 const NOT_LISTED_PLACE = /^\d+\s+locations?$/iu;
@@ -74,11 +103,15 @@ function partsOf(location: string): string[] {
       // «CA USA»: страна после кода штата без запятой.
       .split(/[,()]+|\s+[-–—]\s+|\s+(?=USA?$)/u)
       .map((part) => part.replace(/\s+/gu, ' ').trim().replace(PART_NOISE, ''))
-      .filter(Boolean)
+      .map((part) => part.replace(EDGE_DASH, ''))
+      // «(10082)», «GA, 30041»: голое число — индекс или номер площадки, не часть адреса.
+      .filter((part) => part && !/^\d+$/u.test(part))
   );
 }
 
 function countryName(part: string): string | undefined {
+  // «BF-1» — номер корпуса: словарь стран отбрасывает цифры и видит Буркина-Фасо.
+  if (/\d/u.test(part)) return undefined;
   return COUNTRY_ALIASES[part.toLowerCase()] ?? countryCodeFromNameOrCode(part);
 }
 
@@ -99,9 +132,10 @@ function russianPlace(text: string): boolean {
 function cityCountry(city: string, text: string): string | undefined {
   const plain = plainCity(city);
   if (plain) return plain;
-  const code = countryCodeOf(city);
+  const code = /\d/u.test(city) ? undefined : countryCodeOf(city);
   const russian = russianPlace(text);
-  if (russian && (!code || code === 'UA' || text.includes('('))) return 'RU';
+  // Город, который словарь стран относит к Украине, здесь не переписывается: Крым — как раньше.
+  if (russian && (!code || (code !== 'UA' && text.includes('(')))) return 'RU';
   return code;
 }
 
@@ -114,7 +148,11 @@ function namedCountries(parts: readonly string[]): ReadonlySet<string> {
     const name = index > 0 ? part.toUpperCase() : part;
     if (name === 'US' || name === 'USA') codes.add('US');
   }
-  for (const part of tail) {
+  // «Lebanon, IN», «Mexico, MO»: перед кодом штата стоит город, а не страна.
+  const stateLast = northAmericanCountryOf(parts.at(-1) ?? '') === 'United States';
+  const cityAt = stateLast ? tail.length - 2 : -1;
+  for (const [index, part] of tail.entries()) {
+    if (index === cityAt) continue;
     const name = part.toLowerCase();
     if (name === 'georgia') {
       const byCity = countryCodeOf(first);
@@ -147,14 +185,19 @@ function twoPartCountry(city: string, tail: string): string | undefined {
   }
   if (known.has(iso)) return known.has(home) ? undefined : iso;
   if (known.has(home) || STATE_ONLY_CODES.has(code)) return home;
-  return undefined;
+  if (code === 'DE' && DELAWARE_TOWNS.has(officeless(city).toLowerCase())) return home;
+  // «Doetinchem, NL»: незнакомый город с NL — Нидерланды, а не Ньюфаундленд.
+  return code === 'NL' && known.size === 0 ? iso : undefined;
 }
 
 /** «Город, регион, CC»: CC — код страны, если только словарь не знает город лишь в США. */
-function regionCountry(city: string, code: string): string | undefined {
+function regionCountry(city: string, region: string, code: string): string | undefined {
   const known = codesOfCity(city);
   const iso = countryCodeFromNameOrCode(code);
   if (!iso) return twoPartCountry(city, code);
+  // «Streeterville, Chicago, IL»: город перед кодом, который есть только в США.
+  const beforeCode = codesOfCity(region);
+  if (beforeCode.has('US') && !beforeCode.has(iso) && !known.has(iso)) return 'US';
   // «Sheraton Brentwood, TN» после тире — три части, но не Тунис.
   const isState = northAmericanCountryOf(code) === 'United States';
   if (isState && !COUNTRY_TAIL_CODES.has(code) && !known.has(iso))
@@ -176,8 +219,26 @@ function workdayCountry(text: string): string | undefined {
 function codedCountry(parts: readonly string[]): string | undefined {
   const last = parts.at(-1) ?? '';
   const city = parts.at(-3) ?? parts[0] ?? '';
-  if (parts.length >= 3 && TWO_LETTER_CODE.test(last)) return regionCountry(city, last);
+  if (parts.length >= 3 && TWO_LETTER_CODE.test(last))
+    return regionCountry(city, parts.at(-2) ?? '', last);
   return twoPartCountry(parts.at(-2) ?? '', last);
+}
+
+function laterCity(parts: readonly string[]): string | undefined {
+  const found = parts.map((part) => LATER_CITIES.get(part.toLowerCase()));
+  return found.find((code) => code !== undefined);
+}
+
+/** «TX, Austin», «CA - Orange County», «Georgia - Kennesaw»: штат впереди. */
+function leadingStateCountry(first: string, rest: readonly string[]): string | undefined {
+  const [city = ''] = rest;
+  if (northAmericanCountryOf(first) === 'United States') {
+    const county = rest.some((part) => /\bcounty\b/iu.test(part));
+    return !countryCodeFromNameOrCode(first) || county ? 'US' : undefined;
+  }
+  if (!US_STATE_NAMES.has(first.toLowerCase()) && first.toLowerCase() !== 'georgia')
+    return undefined;
+  return codesOfCity(city).has('GE') ? undefined : 'US';
 }
 
 function countryOfPlace(text: string): string | undefined {
@@ -207,12 +268,26 @@ function countryOfPlace(text: string): string | undefined {
     const unknownCode = !northAmericanCountryOf(last) && !countryCodeFromNameOrCode(code);
     return codedCountry(parts) ?? (unknownCode ? cityCountry(first, text) : undefined);
   }
-  return countryName(first) ?? cityCountry(first, text);
+  const leading = leadingStateCountry(first, parts.slice(1));
+  if (leading) return leading;
+  return countryName(first) ?? cityCountry(first, text) ?? laterCity(parts.slice(1));
 }
 
 /** Формат работы без места: такая часть списка ничего не говорит о стране. */
 function isBlankPlace(place: string): boolean {
   return !/[\p{L}\p{N}]/u.test(place.replace(WORK_MODE, ' '));
+}
+
+/**
+ * «Houston/Corporate», «São Paulo/SP»: кусок без запятой и без страны — подразделение, его
+ * пропускаем. Неясное «город, XX» по-прежнему оставляет место без страны.
+ */
+function countryOfSlashed(place: string): string | undefined {
+  const pieces = place.split(/[/|]/u).filter((piece) => !isBlankPlace(piece));
+  const found = pieces.map((piece) => ({ piece, code: countryOfPlace(piece.trim()) }));
+  const counted = found.filter(({ piece, code }) => code !== undefined || piece.includes(','));
+  const codes = new Set(counted.map(({ code }) => code));
+  return codes.size === 1 ? [...codes][0] : undefined;
 }
 
 /** Строки мест повторяются, а подбор спрашивает их тысячами: ответы держим, старые вытесняем. */
@@ -222,10 +297,10 @@ const cache = new Map<string, string | undefined>();
 function countryOfList(text: string): string | undefined {
   const codes = new Set(
     text
-      .split(/[;|/·]+/u)
+      .split(/[;·]+/u)
       .map((place) => place.trim())
       .filter((place) => !isBlankPlace(place))
-      .map(countryOfPlace),
+      .map(countryOfSlashed),
   );
   // `undefined` в наборе — одно из мест неясно: страну остальных за всех не называем.
   return codes.size === 1 ? [...codes][0] : undefined;
@@ -233,7 +308,8 @@ function countryOfList(text: string): string | undefined {
 
 /** ISO-код одной страны; две разные страны, хоть одно неясное место или пусто — `undefined`. */
 export function placeCountry(location: string | null | undefined): string | undefined {
-  const text = location?.trim();
+  // «Eagle&apos;s View»: «;» сущности иначе делит место надвое.
+  const text = location?.replace(HTML_APOSTROPHE, '’').trim();
   if (!text || NOT_LISTED_PLACE.test(text)) return undefined;
   if (cache.has(text)) return cache.get(text);
   const code = countryOfList(text);
