@@ -36,7 +36,8 @@ export function keepShownRoles(input: {
 }): ProposedRole[] {
   const taken = new Set(input.chosenTitles.flatMap((title) => [listKey(title), rowKey(title)]));
   const kept = new Map<string, CareerRoleRef>();
-  for (const ref of input.stored) {
+  // Профиль очищен: держать нечего, даже роли, у которых опора не записана.
+  for (const ref of input.factRefs?.size === 0 ? [] : input.stored) {
     const key = listKey(ref.title);
     const factsGone =
       input.factRefs !== null &&

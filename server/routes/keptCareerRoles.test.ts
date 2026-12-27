@@ -133,6 +133,18 @@ describe('B941: пересборка не убирает показанные р
     expect(titles(deps([]), [role(title)])).toEqual([title]);
   });
 
+  it('поправленный кандидатом факт роль держит, а пустой профиль снимает все показанные', () => {
+    const corrected = deps([stored('AI Consultant', ['memory:f1'])]);
+    (corrected.candidateStore as CandidateStore).getSnapshot = (() => ({
+      memory: [{ id: 'f1', status: 'corrected' }],
+    })) as never;
+    expect(titles(corrected, [])).toEqual(['AI Consultant']);
+    const cleared = deps([stored('AI Consultant', ['memory:f1']), stored('Head of IT')], {
+      facts: [],
+    });
+    expect(titles(cleared, [])).toEqual([]);
+  });
+
   it('при полном списке новая роль не вытесняет прежнюю', () => {
     const old = 'абвгдежзиклмнопрстуф'
       .split('')
