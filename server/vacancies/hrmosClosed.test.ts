@@ -16,13 +16,10 @@ const board: VacancySourceConfig = {
   name: 'HRMOS',
   type: 'json_api',
   targetUrl: base,
-  isEnabled: true,
-  rateLimitPerMinute: 6,
-  intervalMinutes: 60,
-  lastStatus: 'healthy',
+  enabled: true,
+  refreshIntervalMinutes: 60,
   itemsFoundTotal: 0,
   itemsActiveTotal: 0,
-  createdAt: '2026-12-27T00:00:00.000Z',
 };
 
 const html = (body: string) =>
@@ -39,6 +36,12 @@ describe('HRMOS: кнопка «набор закрыт»', () => {
     expect(hrmosApplyClosed(`${base}/1`, closedCard)).toBe(true);
     expect(hrmosApplyClosed(`${base}/2`, openCard('2'))).toBe(false);
     expect(hrmosApplyClosed('https://example.com/1', closedCard)).toBe(false);
+  });
+
+  it('большая чужая страница из незакрытых тегов разбирается быстро', () => {
+    const started = performance.now();
+    expect(hrmosApplyClosed(`${base}/1`, '<a class="sg-button '.repeat(100_000))).toBe(false);
+    expect(performance.now() - started).toBeLessThan(1_000);
   });
 
   it('в чтении доски закрытая карточка не берётся и не делает чтение неполным', async () => {
