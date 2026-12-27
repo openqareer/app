@@ -6,8 +6,8 @@ import { buildMultiSourceFetcher, type SourceReading } from './multiSourceFetche
 const refuse = () => {
   throw new Error('the fetcher must not reach any platform in this test');
 };
-const fetcher = () =>
-  buildMultiSourceFetcher(refuse, refuse, undefined, { sleep: async () => {}, now: () => 0 });
+const fetcher = (nowMs = 0) =>
+  buildMultiSourceFetcher(refuse, refuse, undefined, { sleep: async () => {}, now: () => nowMs });
 const registered = (id: string): VacancySourceConfig => ({
   ...DEFAULT_VACANCY_SOURCES.find((source) => source.id === id)!,
 });
@@ -68,6 +68,20 @@ describe('Arbeitnow pages', () => {
     expect([...new Set(seen)]).toEqual([first, page(2)]);
     expect(seen.length).toBeLessThanOrEqual(3);
     expect(titles(reading)).toEqual(['Role 1']);
+    expect(reading).toMatchObject({ partial: true });
+  });
+
+  // Полный проход раз в сутки; его день берётся из сохранённого времени прошлого опроса.
+  it.each([
+    ['2026-12-27T10:00:00.000Z', 1],
+    ['2026-12-26T23:50:00.000Z', 2],
+  ])('after a poll at %s reads %i page(s)', async (lastSyncAt, pages) => {
+    const seen = answer({ [first]: body(1, page(2)), [page(2)]: body(2, null) });
+    const read = fetcher(Date.parse('2026-12-27T12:00:00.000Z'));
+
+    const reading = await read({ ...registered('src-arbeitnow'), lastSyncAt });
+
+    expect(seen).toHaveLength(pages);
     expect(reading).toMatchObject({ partial: true });
   });
 

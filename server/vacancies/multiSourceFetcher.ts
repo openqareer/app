@@ -14119,7 +14119,8 @@ async function fetchPagedJsonApi(
   const vacancies: UnifiedVacancy[] = [];
   let request: PagedRequest | null = plan.first(source.targetUrl, now(), source.id);
   let pagesRead = 0;
-  while (request && pagesRead < plan.pagesPerSync) {
+  const pageLimit = plan.pagesFor?.(source.lastSyncAt, now()) ?? plan.pagesPerSync;
+  while (request && pagesRead < pageLimit) {
     // Джиттер паузы: ровный такт выглядит роботом; ±25 % ломает регулярность,
     // не ускоряя опрос заметно (B218 security-review).
     if (pagesRead > 0) await sleep(jitter(plan.delayMs, now));

@@ -54,6 +54,8 @@ export interface PagingPlan {
   readonly pagesPerSync: number;
   /** Пауза между страницами: площадка не должна видеть очередь. */
   readonly delayMs: number;
+  /** Сколько страниц читает именно этот опрос; без него — `pagesPerSync`. */
+  pagesFor?(lastSyncAt: string | undefined, nowMs: number): number;
   first(targetUrl: string, nowMs: number, sourceId?: string): PagedRequest;
   /** Следующая страница или `null`, когда площадка отдала всё. */
   next(previous: PagedRequest, payload: unknown): PagedRequest | null;
@@ -168,13 +170,24 @@ const himalayas: PagingPlan = {
   },
 };
 
+const ARBEITNOW_PAGES = 30;
+const DAY_MS = 24 * 60 * 60_000;
+
+const sameUtcDay = (iso: string | undefined, nowMs: number): boolean =>
+  iso !== undefined && Math.floor(Date.parse(iso) / DAY_MS) === Math.floor(nowMs / DAY_MS);
+
 /**
  * Arbeitnow: продолжение — `links.next`. Лента держит только последние дни (27.12: 21 страница,
  * 3 511 записей за неделю), поэтому даже дочитанная до конца ничего не говорит про остальные
  * вакансии и только дополняет срез (B985). Предел API — 50 запросов.
+ *
+ * Вся лента читается раз в сутки (UTC), остальные опросы берут первую страницу: новое всегда на
+ * ней, а полный проход каждые два часа стоил 42 тыс. записей в день. День полного прохода виден по
+ * времени прошлого опроса: оно хранится с источником и переживает перезапуск.
  */
 const arbeitnow: PagingPlan = {
-  pagesPerSync: 30,
+  pagesPerSync: ARBEITNOW_PAGES,
+  pagesFor: (lastSyncAt, nowMs) => (sameUtcDay(lastSyncAt, nowMs) ? 1 : ARBEITNOW_PAGES),
   delayMs: 1_500,
   fanWindow: true,
   first: (targetUrl) => ({ url: targetUrl }),
