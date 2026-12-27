@@ -109,6 +109,9 @@ describe('B983: роль head и выше не берёт младшую дол�
     ['Country Manager, Head of Sales', 'VP of Sales'],
     ['Country Manager of Sales', 'Director of Sales'],
     ['Управляющий менеджер по продажам', 'Директор по продажам'],
+    // Младшая роль при руководителе — не руководящая: правило к ней не относится.
+    ['Ассистент по работе с руководством', 'Ассистент директора по работе с клиентами'],
+    ['Business Analyst, Office Operations', 'Business Analyst to Chief Operations Officer'],
   ])('совпадает: %s / %s', (title, role) => {
     expect(titleMatchesRole(title, role)).toBe(true);
   });

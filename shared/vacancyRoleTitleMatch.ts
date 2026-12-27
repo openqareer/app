@@ -97,7 +97,8 @@ function cachedByText(test: (text: string) => boolean): (text: string) => boolea
   };
 }
 
-const isHeadRole = cachedByText((words) => HEAD_ROLE.test(words));
+/** «Ассистент директора», «Business Analyst to COO» — младшие роли при руководителе. */
+const isHeadRole = cachedByText((words) => HEAD_ROLE.test(words) && !JUNIOR_WORDS.test(words));
 const isJuniorTitle = cachedByText(
   (words) => JUNIOR_WORDS.test(words) && !SENIOR_WORDS.test(words),
 );
