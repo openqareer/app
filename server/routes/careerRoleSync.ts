@@ -12,6 +12,12 @@ import type { RoleContext } from './vacancyRoleContext';
 
 /** Больше ссылок на факты у роли не храним: хватает, чтобы знать, что опора осталась. */
 const MAX_STORED_REFS = 40;
+/** Длиннее схема кабинета не читает — и тогда не читается весь кабинет. */
+const MAX_REF_LENGTH = 300;
+
+function storedRefs(refs: readonly string[]): string[] {
+  return refs.filter((ref) => ref && ref.length <= MAX_REF_LENGTH).slice(0, MAX_STORED_REFS);
+}
 
 /** Ключ одной роли: функция и уровень, а без словаря — id по названию. */
 function sameRoleKey(title: string): string {
@@ -163,14 +169,7 @@ export function persistCareerRoles(
     )
     .sort((left, right) => Number(left.origin !== 'model') - Number(right.origin !== 'model'))
     .slice(0, MAX_CAREER_ROLES)
-    .map((role) => ({
-      id: role.id,
-      title: role.title,
-      ...(role.titleRu ? { titleRu: role.titleRu } : {}),
-      ...(role.evidenceRefs.length
-        ? { evidenceRefs: role.evidenceRefs.slice(0, MAX_STORED_REFS) }
-        : {}),
-    }));
+    .map(storedRole);
   const previous = campaign.careerRoles ?? [];
   if (campaign.careerRolesKept && sameRoles(previous, next)) return false;
   deps.candidateStore.saveCandidateWorkspace(candidateId, {
@@ -181,6 +180,16 @@ export function persistCareerRoles(
   // 12 с и получало 503 (прод 25.11, 13:28). Ключ снимка содержит роли: стирать нечего (B702).
   deps.matchedPoolPrecompute?.refreshCampaign?.(candidateId);
   return true;
+}
+
+function storedRole(role: ProposedRole): CareerRoleRef {
+  const refs = storedRefs(role.evidenceRefs);
+  return {
+    id: role.id,
+    title: role.title,
+    ...(role.titleRu ? { titleRu: role.titleRu } : {}),
+    ...(refs.length ? { evidenceRefs: refs } : {}),
+  };
 }
 
 function sameRoles(a: readonly CareerRoleRef[], b: readonly CareerRoleRef[]): boolean {
