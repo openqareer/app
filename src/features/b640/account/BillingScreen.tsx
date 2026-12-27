@@ -332,7 +332,15 @@ export function BillingScreen({ node }: { readonly node: B640Node }) {
   useScreenChrome({ title: mobile ? t('Подписка и оплата') : undefined });
   const pay = new URLSearchParams(search).get(PAY_PARAM);
   if (isPaidPlan(pay) && load.state === 'ready') {
-    return <CheckoutScreen node={node} summary={load.data.summary} planId={pay} onPaid={load.retry} />;
+    return (
+      <CheckoutScreen
+        node={node}
+        summary={load.data.summary}
+        planId={pay}
+        onPaid={load.retry}
+        onPriceChanged={load.retry}
+      />
+    );
   }
   return (
     <SettingsPage node={node} heading={t('Подписка и оплата')} busy={load.state === 'loading'}>

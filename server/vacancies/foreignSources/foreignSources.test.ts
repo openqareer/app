@@ -62,7 +62,13 @@ function seed(
       sourceId,
       all.filter((item) => item.provenance.sourceId === sourceId),
     );
-    store.saveSourceState({ sourceId, itemsFoundTotal: 1, itemsActiveTotal: 1 });
+    store.saveSourceState({
+      sourceId,
+      lastSyncAt: '2026-12-23T23:59:00.000Z',
+      lastStatus: 'healthy',
+      itemsFoundTotal: 1,
+      itemsActiveTotal: 1,
+    });
   }
   store.saveClusters(
     groups.map(([first, ...rest]) => {
@@ -159,6 +165,36 @@ describe('источники, читавшие сайт чужой компан�
       company: 'Wave Logistic',
       status: 'active',
     });
+  });
+
+  it('закрытое объявление имени не меняет: в последнем чтении хозяина его нет', () => {
+    const db = seed([[vacancy(WRONG, AD), vacancy(OWNER, AD)]]);
+    db.prepare('UPDATE vacancy_source_state SET last_sync_at = ? WHERE source_id = ?').run(
+      '2026-12-24T12:00:00.000Z',
+      OWNER,
+    );
+    expect(step(db)).toMatchObject({ renamed: 0, waiting: 1 });
+    expect(openIds(db)).toHaveLength(2);
+  });
+
+  it('неудачное чтение хозяина и хозяин без чтений имени не дают', () => {
+    const db = seed([[vacancy(WRONG, AD), vacancy(OWNER, AD)]]);
+    db.exec("UPDATE vacancy_source_state SET last_status = 'error'");
+    expect(countForeignSources(db, FOREIGN_SOURCES)).toMatchObject({ renamed: 0, waiting: 1 });
+    db.exec('DELETE FROM vacancy_source_state');
+    expect(countForeignSources(db, FOREIGN_SOURCES)).toMatchObject({ renamed: 0, waiting: 1 });
+  });
+
+  it('другое объявление хозяина в карточке имени не даёт', () => {
+    const db = seed([[vacancy(WRONG, AD), vacancy(OWNER, NEXT)]]);
+    expect(step(db)).toMatchObject({ renamed: 0, waiting: 1 });
+  });
+
+  it('карточка, склеенная с вакансией тёзки, имени хозяина не получает', () => {
+    const namesake = vacancy(FEED, '1234567890', { company: 'Wave Corporation' });
+    const db = seed([[vacancy(WRONG, AD), vacancy(OWNER, AD), namesake]]);
+    expect(step(db)).toMatchObject({ renamed: 0, mixed: 1 });
+    expect(openIds(db)).toHaveLength(3);
   });
 
   it('карточка другого работодателя отдаёт чужую запись и сохраняет имя', () => {

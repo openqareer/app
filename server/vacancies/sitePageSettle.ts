@@ -53,20 +53,20 @@ interface State {
   readonly held: number;
 }
 
-interface Candidate {
+export interface Candidate {
   readonly link: QueuedLink;
   readonly goneMs: number;
   readonly noes: number;
   readonly held: boolean;
 }
 
-interface Recorded {
+export interface Recorded {
   readonly candidates: readonly Candidate[];
   readonly openMissing: readonly string[];
 }
 
-/** Пишет ответы и возвращает тех, кому уже хватает «нет» для снятия. */
-function record(database: DatabaseSync, answers: readonly Answer[], nowMs: number): Recorded {
+/** Пишет ответы и возвращает тех, кому уже хватает «нет» для снятия. Можно пачками по ходу такта. */
+export function recordAnswers(database: DatabaseSync, answers: readonly Answer[], nowMs: number): Recorded {
   const stored = database.prepare('SELECT 1 FROM vacancy_pool WHERE id = ?');
   let openMissing: string[] = [];
   const before = database.prepare(
@@ -198,12 +198,16 @@ const sourcesOf = (list: readonly Decision[]): string[] => [
   ...new Set(list.map(({ link }) => link.sourceId)),
 ];
 
-export async function settleAnswers(
+/**
+ * Решает судьбу кандидатов — один раз, когда записаны все ответы такта: «закрыты почти все»
+ * считается по источнику целиком, по части ответов сбой сайта не виден. Прерванный до этого такт
+ * ничего не снимает: вакансию спросят снова.
+ */
+export async function settleCandidates(
   deps: SettleDeps,
-  answers: readonly Answer[],
+  candidates: readonly Candidate[],
   nowMs: number,
-): Promise<Settled> {
-  const { candidates, openMissing } = record(deps.database, answers, nowMs);
+): Promise<Omit<Settled, 'openMissing'>> {
   const decisions = await decide(deps, candidates, nowMs);
   const retired = decisions.filter(({ verdict }) => verdict === 'gone').map(({ link }) => link);
   if (retired.length > 0) deps.retire(retired, nowMs);
@@ -221,7 +225,6 @@ export async function settleAnswers(
   }
   const held = decisions.filter(({ verdict }) => verdict === 'held');
   return {
-    openMissing,
     retired: retired.length,
     held: held.length,
     heldSources: sourcesOf(held),

@@ -14,6 +14,7 @@ import { confirmsAlive, OPEN_PAGE_SAVE_EVERY_MS, type PageEvidence } from './pag
 import { mixRereads, needsReread, pickRereads } from './onceReread';
 import { runStorePassSteps, type StorePassOptions } from './storePassSteps';
 import { PLACE_ROW_LIMIT, type PlaceCountRow } from './conditionPlaceCounts';
+import { collectTickReadings, type TickPlatform } from './tickPlatforms';
 import { SliceRecounts } from './sliceRecounts';
 import { atsRolloutAdmits } from './freehire/freehireFeeds';
 import { failureMessage } from './requestTimeout';
@@ -478,6 +479,8 @@ export interface SyncTickStats {
   readonly timedOut: number;
   readonly deferred: number;
   readonly durationMs: number;
+  /** B911: то же по площадкам и конец последнего чтения каждой. */
+  readonly platforms?: Readonly<Record<string, TickPlatform>>;
   /** B903: время каналов, закончивших опрос с прошлого такта. */
   readonly time: TickChannelTime;
   /** B886: сколько источников ещё ждут разового перечитывания; без него поля нет. */
@@ -720,7 +723,6 @@ export class MultiSourceVacancyEngine {
    */
   private readonly linkProbe?: LinkProbe;
   private readonly sitePages?: { readonly probe: LinkProbe; readonly pace?: HostPace };
-  private readonly sitePageQueue = { builtMs: 0 };
   private readonly linkedinProbe?: LinkedinLivenessProbe;
   private readonly unseenWalk = new UnseenLinkWalk(undefined, undefined, sharedGoneStore);
   private readonly descriptionLoader?: VacancyDescriptionLoader;
@@ -1675,7 +1677,7 @@ export class MultiSourceVacancyEngine {
    * Один такт дочитывания текста вакансий Workday (B535): только включённые
    * площадки с подтверждённым правом. Зовёт только воркер обслуживания.
    */
-  public runWorkdayDescriptionStep(): Promise<WorkdayDescriptionReport> {
+  public runWorkdayDescriptionStep(stopped?: () => boolean): Promise<WorkdayDescriptionReport> {
     const pool = this.pool;
     if (typeof pool.loadVacanciesWithoutFullText !== 'function') {
       return Promise.resolve({ requested: 0, loaded: 0, gone: 0, failed: 0, throttled: 0 });
@@ -1683,7 +1685,7 @@ export class MultiSourceVacancyEngine {
     this.workdayDescriptions ??= this.createTextBackfill(pool);
     this.confirmAbsentCards(pool);
     this.restoreRemovedCards(pool);
-    return this.workdayDescriptions.step();
+    return this.workdayDescriptions.step(stopped);
   }
 
   /** B911: проверка пропавших из списка идёт своим ходом и такт текстов не держит. */
@@ -1834,7 +1836,10 @@ export class MultiSourceVacancyEngine {
         textArrived: (id) => pool.textArrived?.(id),
         textAbsent: pool.markTextAbsent?.bind(pool),
         ...(this.textFetchThread && pool.sourcesNeedingText
-          ? { sourcesNeedingText: () => pool.sourcesNeedingText!() }
+          ? {
+              sourcesNeedingText: () => pool.sourcesNeedingText!(),
+              hasTextNeed: (sourceId: string) => pool.hasTextNeed?.(sourceId) ?? false,
+            }
           : {}),
         textFillGateState: () =>
           pool.textFillGateState?.() ?? { open: true, wal: true, room: true, walMb: 0 },
@@ -3286,7 +3291,6 @@ export class MultiSourceVacancyEngine {
     return runSitePageCheck({
       database: database.call(this.pool),
       ...this.sitePages,
-      queue: this.sitePageQueue,
       ...(this.robots ? { robots: this.robots } : {}),
       markSeen: (ids, nowMs) => this.pool.markSeen?.(ids, nowMs),
       retire: (links, nowMs) => {
@@ -3400,16 +3404,17 @@ export class MultiSourceVacancyEngine {
     const stale = this.staleReasons(nowMs, [...companyLane, ...live, ...rechecks], picked);
     const tickStartedAt = Date.now();
     const pastDeadline = (): boolean => Date.now() - tickStartedAt >= this.laneStartBudgetMs;
+    const readings = collectTickReadings((id) => this.providerOf(id), tickStartedAt);
     const [lane, rest] = await Promise.all([
       mapUntilDeadline(
         companyLane,
         COMPANY_LANE_CONCURRENCY,
-        (source) => this.syncWithinLane(source.id, nowMs, true),
+        (source) => readings.timed(this.syncWithinLane(source.id, nowMs, true)),
         pastDeadline,
       ),
       Promise.all([
-        ...live.map((source) => this.syncWithinLane(source.id, nowMs)),
-        ...rechecks.map((source) => this.recheckDeadSource(source.id, nowMs)),
+        ...live.map((source) => readings.timed(this.syncWithinLane(source.id, nowMs))),
+        ...rechecks.map((source) => readings.timed(this.recheckDeadSource(source.id, nowMs))),
       ]),
     ]);
     const outcomes = [...lane.done, ...rest];
@@ -3421,6 +3426,8 @@ export class MultiSourceVacancyEngine {
       timedOut: outcomes.filter((outcome) => outcome.status === 'lane_timeout').length,
       deferred: lane.deferred,
       durationMs: Date.now() - tickStartedAt,
+      // Полоса начинает по порядку, отложены последние.
+      platforms: readings.platforms(companyLane.slice(companyLane.length - lane.deferred)),
       time: this.tickTime,
       ...(rereadsLeft === undefined ? {} : { rereadsLeft }),
       stale,
@@ -3613,6 +3620,10 @@ export class MultiSourceVacancyEngine {
   }
 
   /** Опрос канала компании с потолком ожидания: зависший сайт не держит место полосы. */
+  private providerOf(sourceId: string): string {
+    return providerOfSource(sourceId, this.sources.get(sourceId)?.type ?? 'unknown');
+  }
+
   private syncWithinLane(
     sourceId: string,
     nowMs: number,
