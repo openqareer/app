@@ -20944,6 +20944,10 @@ msgid "Перезапустим, когда закончится отправк�
 msgstr "Vamos reiniciar quando o envio terminar"
 
 #. js-lingui-explicit-id
+msgid "Перезапустить без сохранения"
+msgstr "Reiniciar sem salvar"
+
+#. js-lingui-explicit-id
 msgid "nav.responses"
 msgstr "Enviadas"
 

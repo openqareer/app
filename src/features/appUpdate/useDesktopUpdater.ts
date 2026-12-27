@@ -157,19 +157,21 @@ function createDownloads(getStatus: GetStatus, patch: Patch) {
 
 /** Ждёт конца отправки и сохранения; второе нажатие подряд перезапускает и с несохранённым текстом. */
 function createRestart(getStatus: GetStatus, patch: Patch): () => Promise<void> {
-  let warnedOfText = false;
   return async (): Promise<void> => {
-    if (getStatus().state !== 'ready') return;
-    const mayLoseText = warnedOfText;
-    warnedOfText = false;
-    patch({ state: isWorkRunning() ? 'busy_sending' : 'restarting', modal: 'none', errorMessage: undefined });
+    const { state, isTextUnsaved = false } = getStatus();
+    if (state !== 'ready') return;
+    patch({
+      state: isWorkRunning() ? 'busy_sending' : 'restarting',
+      modal: 'none',
+      errorMessage: undefined,
+      isTextUnsaved: false,
+    });
     try {
-      if (await prepareRestart(mayLoseText)) {
+      if (await prepareRestart(isTextUnsaved)) {
         await relaunch();
         return;
       }
-      warnedOfText = true;
-      patch({ state: 'ready', errorMessage: t('Есть несохранённый текст') });
+      patch({ state: 'ready', errorMessage: t('Есть несохранённый текст'), isTextUnsaved: true });
     } catch {
       cancelRestart();
       patch({ state: 'ready', errorMessage: t('Перезапустить не получилось') });

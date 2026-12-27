@@ -5233,6 +5233,7 @@
 "Уведомления, новых: {count}, есть важное":["Benachrichtigungen, ",["count"]," neu, mit Wichtigem"],\
 "Обновление готово":["Update ist bereit"],\
 "Перезапустим, когда закончится отправка":["Wir starten neu, sobald das Senden abgeschlossen ist"],\
+"Перезапустить без сохранения":["Ohne Speichern neu starten"],\
 "nav.responses":["Beworben"],\
 "nav.today":["Heute"],\
 "Карьерный дневник":["Karriere-Tagebuch"],\

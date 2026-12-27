@@ -14,7 +14,14 @@ vi.mock('./appUpdateBridge', async (original) => ({
   ...bridge,
 }));
 
-import { cancelRestart, finishBeforeRestart, isRestartPlanned, watchEditedText } from '../../services/desktop/restartGuard';
+import {
+  RESTART_WAIT_MS,
+  cancelRestart,
+  finishBeforeRestart,
+  isRestartPlanned,
+  trackCommand,
+  watchEditedText,
+} from '../../services/desktop/restartGuard';
 import { SignatureVerificationError } from './appUpdateBridge';
 import { UPDATE_CHECK_DELAY_MS, UPDATE_CHECK_INTERVAL_MS, createDesktopUpdater, useDesktopUpdater } from './useDesktopUpdater';
 
@@ -85,11 +92,25 @@ describe('B987: «Перезапустить»', () => {
     field.dispatchEvent(new Event('input', { bubbles: true }));
     await restart(result);
     expect(bridge.relaunch).not.toHaveBeenCalled();
-    expect(result.current.status).toMatchObject({ state: 'ready', errorMessage: 'Есть несохранённый текст' });
+    expect(result.current.status).toMatchObject({ state: 'ready', errorMessage: 'Есть несохранённый текст', isTextUnsaved: true });
     expect(isRestartPlanned()).toBe(false);
     await restart(result);
     expect(bridge.relaunch).toHaveBeenCalledTimes(1);
     stop();
+  });
+
+  it('команда зависла: через 10 минут перезапуск отменён, фоновые отправки идут, второе нажатие перезапускает', async () => {
+    const { result } = await ready();
+    void trackCommand('ats_form_submit', new Promise(() => undefined));
+    await restart(result, RESTART_WAIT_MS - 1_000);
+    expect(result.current.status.state).toBe('busy_sending');
+    expect(isRestartPlanned()).toBe(true);
+    await act(async () => void (await vi.advanceTimersByTimeAsync(2_000)));
+    expect(result.current.status).toMatchObject({ state: 'ready', errorMessage: 'Перезапустить не получилось' });
+    expect(isRestartPlanned()).toBe(false);
+    expect(bridge.relaunch).not.toHaveBeenCalled();
+    await restart(result);
+    expect(bridge.relaunch).toHaveBeenCalledTimes(1);
   });
 
   it('не вышло: говорит об этом, и кнопка работает снова', async () => {

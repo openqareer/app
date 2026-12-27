@@ -7,6 +7,8 @@
 const WRITING_COMMAND = /^(?:run_|ats_form_(?:fill|options|next|submit|code|outcome)$)/u;
 /** За одной командой сразу идёт запись исхода: тишина короче этого — ещё не конец. */
 const QUIET_MS = 400;
+/** Дольше не идёт ни одна отправка: значит, команда зависла и не вернётся. */
+export const RESTART_WAIT_MS = 10 * 60_000;
 const NOT_TEXT = new Set([
   'button', 'checkbox', 'color', 'file', 'hidden', 'password', 'radio', 'range', 'reset', 'search', 'submit',
 ]);
@@ -17,7 +19,7 @@ const running = new Set<Promise<unknown>>();
 const edited = new Set<TextField>();
 let isPlanned = false;
 
-/** Перезапуск уже ждёт: новый автоотклик не берём. */
+/** Перезапуск уже ждёт: фоновые отправки (автоотклик, ответ в чате, поднятие резюме) не начинаются. */
 export const isRestartPlanned = (): boolean => isPlanned;
 export const isWorkRunning = (): boolean => running.size > 0;
 
@@ -78,9 +80,15 @@ function hasUnsavedText(): boolean {
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 async function untilQuiet(): Promise<void> {
+  const deadline = Date.now() + RESTART_WAIT_MS;
   await pause(QUIET_MS);
   while (running.size > 0) {
-    await Promise.allSettled([...running]);
+    await Promise.race([Promise.allSettled([...running]), pause(deadline - Date.now())]);
+    if (Date.now() >= deadline) {
+      // Зависшее больше не держит: следующее нажатие перезапустит.
+      running.clear();
+      throw new Error('restart_wait_limit');
+    }
     await pause(QUIET_MS);
   }
 }
@@ -91,7 +99,10 @@ function flushScreens(): void {
   window.dispatchEvent(new Event('pagehide'));
 }
 
-/** `false` — остался текст, который никто не сохранил: перезапуск отменён, решает человек. */
+/**
+ * `false` — остался текст, который никто не сохранил: перезапуск отменён, решает человек.
+ * Отправка не закончилась за `RESTART_WAIT_MS` — ошибка, перезапуска нет.
+ */
 export async function prepareRestart(mayLoseText: boolean): Promise<boolean> {
   isPlanned = true;
   flushScreens();
