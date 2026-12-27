@@ -3,7 +3,14 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { acquireSlot, childSpawn, lockPaths, queueDisabled, vitestSlot } from './machine-queue.mjs';
+import {
+  acquireSlot,
+  childSpawn,
+  lockPaths,
+  queueDisabled,
+  vitestSlot,
+  wideRunRefusal,
+} from './machine-queue.mjs';
 
 let dir;
 let children;
@@ -76,6 +83,35 @@ describe('выбор места для vitest', () => {
     [['run'], 'heavy'],
     [['related', 'server/a.ts', '--run'], 'heavy'],
   ])('%j → %s', (args, slot) => expect(vitestSlot(args)).toBe(slot));
+});
+
+describe('широкий прогон тестов на Маке не запускается: его делает CI', () => {
+  const refusal = (args, env = {}, platform = 'darwin') => wideRunRefusal(args, env, platform);
+
+  it.each([
+    [['run']],
+    [['run', 'server/vacancies']],
+    [['related', 'server/a.ts', '--run']],
+    [['--run', 'server/vacancies']],
+    [['test']],
+    [['test', 'e2e/b640/']],
+  ])('%j — отказ с подсказкой', (args) => {
+    expect(refusal(args)).toContain('CI');
+  });
+
+  it.each([
+    [['run', 'server/a.test.ts']],
+    [['test', 'e2e/a.spec.ts', 'e2e/b.spec.ts:12', '--project=desktop-1440']],
+    [['test', '--list']],
+    [['run', 'server/a.test.ts', '-t', 'имя теста']],
+    [['test', 'e2e/a.spec.ts', '--project', 'mobile-390']],
+  ])('%j — можно', (args) => expect(refusal(args)).toBeNull());
+
+  it('в CI, вне macOS и с явным разрешением отказа нет', () => {
+    expect(refusal(['run'], { CI: 'true' })).toBeNull();
+    expect(refusal(['run'], {}, 'linux')).toBeNull();
+    expect(refusal(['run'], { OQ_WIDE_TESTS: '1' })).toBeNull();
+  });
 });
 
 describe('какие замки берутся', () => {

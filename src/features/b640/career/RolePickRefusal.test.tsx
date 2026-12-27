@@ -214,3 +214,28 @@ describe('B867: экран «Кем вы можете работать»', () =>
     expectCase(view.container, item);
   });
 });
+
+describe('B940: окно «Роли поиска» называет снятые роли', () => {
+  it('снятая роль подбора уходит вторым списком, неотмеченная прежде в него не попадает', async () => {
+    vi.mocked(api.saveSearchRoles).mockResolvedValue([]);
+    const inSearch = { roles: { value: ['A', 'B', 'Z'] } } as unknown as CampaignMetaView;
+    view = mount(<RolePickDialog open onClose={() => undefined} rows={rows} campaign={inSearch} />);
+    click(document.querySelectorAll('.rs-dlg input[type="checkbox"]')[1] ?? null);
+    click(document.querySelector('.rs-dlg .btn.is-primary'));
+    await flush();
+    expect(api.saveSearchRoles).toHaveBeenLastCalledWith(['A', 'Z'], ['B']);
+  });
+});
+
+describe('B940: ролей больше, чем вмещает выбор', () => {
+  it('окно называет причину сервера, а не общее «не сохранились»', async () => {
+    const text = 'В подборе уже десять ролей. Уберите одну, чтобы добавить новую.';
+    vi.mocked(api.saveSearchRoles).mockRejectedValue(
+      new CoachApiError(text, 'too_many_roles', false),
+    );
+    view = mount(<RolePickDialog open onClose={() => undefined} rows={rows} campaign={campaign} />);
+    click(document.querySelector('.rs-dlg .btn.is-primary'));
+    await flush();
+    expect(lines(view.container).text).toContain(text);
+  });
+});

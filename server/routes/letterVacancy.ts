@@ -77,8 +77,9 @@ export function resolvePitchVacancy(
     // Письмо модели пишется по полному тексту из пула: экран письма присылает в description сводку (B601).
     fullDescription:
       poolVacancy?.fullDescription ?? poolVacancy?.description ?? body?.vacancy?.description ?? cluster?.descriptionSummary,
+    // У склейки навыки собраны со всех записей: письмо берёт их из той, чей текст читает.
     requiredSkills:
-      body?.vacancy?.requiredSkills ?? cluster?.skills ?? poolVacancy?.requiredSkills ?? [],
+      body?.vacancy?.requiredSkills ?? poolVacancy?.requiredSkills ?? cluster?.skills ?? [],
     responsibilities: body?.vacancy?.responsibilities ?? poolVacancy?.responsibilities ?? [],
     location: body?.vacancy?.location ?? placed?.canonicalLocation ?? poolVacancy?.location,
     isRemote: body?.vacancy?.isRemote ?? placed?.isRemote ?? poolVacancy?.isRemote ?? false,
