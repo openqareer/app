@@ -239,6 +239,7 @@ import {
   type CatalogEntriesQuery,
   type CatalogEntryRow,
 } from './vacancyCatalogProjection';
+import { withFacetFormats } from './catalogEntryFormats';
 import { roleLabelFromTitle, type CatalogListingSummary } from './vacancyCatalogFacets';
 import {
   companyMatchName,
@@ -4172,6 +4173,10 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     );
   }
 
+  private withFormats(rows: CatalogEntryRow[]): CatalogEntryRow[] {
+    return this.hasCatalogFacets() ? withFacetFormats(this.database, rows) : rows;
+  }
+
   private catalogEntriesByKeys(keys: readonly { entryKey: string }[]): CatalogEntryRow[] {
     return keys
       .map((key) => this.getCatalogEntry(key.entryKey))
@@ -4223,7 +4228,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     const selected = hasNext ? rows.slice(0, limit) : rows;
     const last = selected.at(-1);
     return {
-      items: selected.map((row) => this.catalogEntryFromRow(row)),
+      items: this.withFormats(selected.map((row) => this.catalogEntryFromRow(row))),
       total,
       ...(hasNext && last
         ? { nextCursor: { publishedMs: last.published_ms, key: last.entry_key } }
@@ -4296,7 +4301,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
           WHERE entry_key = ? AND status = 'active' AND path <> ''`,
       )
       .get(key) as CatalogEntrySqlRow | undefined;
-    return row ? this.catalogEntryFromRow(row) : undefined;
+    return row ? this.withFormats([this.catalogEntryFromRow(row)])[0] : undefined;
   }
 
   /**

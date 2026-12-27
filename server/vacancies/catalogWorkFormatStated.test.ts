@@ -5,6 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { UnifiedVacancy, VacancyCluster } from '../domain/unifiedVacancy';
 import { runCatalogFacetsBatch } from './catalogFacetsBackfill';
+import { formatCell } from './catalogListingJobs';
 import { parseHhSearchState } from './hhSearchState';
 import { toCatalogEntry } from './vacancyCatalogPage';
 import { createClusterFromVacancy, mergeVacancyIntoCluster } from './vacancyDeduplicator';
@@ -121,5 +122,48 @@ describe('формат, названный hh.ru', () => {
     recount();
     expect(format()).toEqual([{ f: 'unknown' }]);
     db.close();
+  });
+});
+
+/** B954: на проде строки списка приходят из базы, а не из кластера. */
+describe('B954: колонка «Формат работы» по строке из настоящего хранилища', () => {
+  const written = (clusters: VacancyCluster[]) => {
+    const directory = mkdtempSync(join(tmpdir(), 'work-format-'));
+    directories.push(directory);
+    const databasePath = join(directory, 'pool.db');
+    const store = new SqliteVacancyPoolStore({ databasePath });
+    stores.push(store);
+    store.saveClusters(clusters);
+    return { store, databasePath };
+  };
+  const cells = (store: SqliteVacancyPoolStore, format?: 'office' | 'hybrid') =>
+    store
+      .loadCatalogEntriesPage({ limit: 24, ...(format ? { format } : {}) })
+      .items.map(formatCell);
+
+  it.each([
+    ['ON_SITE', 'office', 'На месте'],
+    ['HYBRID', 'hybrid', 'Гибрид'],
+  ] as const)('%s виден в списке, в отборе и у одной карточки', (element, format, shown) => {
+    const { store } = written([createClusterFromVacancy(at('1', [element]))]);
+    expect(cells(store)).toEqual([`<span>${shown}</span>`]);
+    expect(cells(store, format)).toEqual([`<span>${shown}</span>`]);
+    const [entry] = store.loadCatalogEntriesPage({ limit: 1 }).items;
+    expect(formatCell(store.getCatalogEntry(entry!.key)!)).toBe(`<span>${shown}</span>`);
+  });
+
+  it('записи спорят — «Не указан»', () => {
+    const cluster = createClusterFromVacancy(at('1', ['ON_SITE']));
+    mergeVacancyIntoCluster(cluster, at('2', ['HYBRID']));
+    const { store } = written([cluster]);
+    expect(cells(store)).toEqual([expect.stringContaining('Не указан')]);
+  });
+
+  it('таблицы фасетов нет — список читается как раньше', () => {
+    const { store, databasePath } = written([createClusterFromVacancy(at('1', ['ON_SITE']))]);
+    const db = new DatabaseSync(databasePath);
+    db.exec('DROP TABLE catalog_entry_facets');
+    db.close();
+    expect(cells(store)).toEqual([expect.stringContaining('Не указан')]);
   });
 });
