@@ -21,6 +21,9 @@ describe('placeCountry: a US state code is not a country (B991)', () => {
     // A small town: the code alone is enough where the country reading is never real.
     ['Hunt Valley, MD', 'US'],
     ['Oro Valley, AZ', 'US'],
+    ['Cullman, AL', 'US'],
+    ['Houma, LA', 'US'],
+    ['Kearney, NE', 'US'],
   ]);
 });
 
@@ -38,6 +41,7 @@ describe('placeCountry: the reverse error', () => {
     ['DE-Berlin', 'DE'],
     ['IN-Bangalore', 'IN'],
     ['Bengaluru, KA', 'IN'],
+    ['Nordrhein-Westfalen, DE', 'DE'],
   ]);
 });
 
@@ -57,6 +61,7 @@ describe('placeCountry: the country or the USA is named', () => {
     ['Phoenix, Arizona', 'US'],
     ['United States (Remote)', 'US'],
     ['Petaluma, CA, us', 'US'],
+    ['San Francisco, CA USA', 'US'],
     ['India, IN', 'IN'],
     ['Denver, CO Office', 'US'],
     ['Pittsburgh, PA or Remote', 'US'],
@@ -89,6 +94,10 @@ describe('placeCountry: unclear means no country', () => {
     ['Dover, DE', undefined],
     ['Rietberg, DE 33397', undefined],
     ['Vancouver, CA', undefined],
+    ['Sheraton Brentwood, TN', undefined],
+    ['2209 - Sheraton Brentwood, TN', undefined],
+    ['Camp Friendship - Annandale, MN', undefined],
+    ['Remote, ME', undefined],
     ['Smalltown, CA', undefined],
     ['Berlin, DE; Austin, TX', undefined],
     ['Rietberg, DE; London, UK', undefined],

@@ -45,10 +45,20 @@ const COUNTRY_ALIASES: Readonly<Record<string, string>> = {
   españa: 'ES',
 };
 /**
- * Коды, где «страна» на деле не встречается: по замеру B991 настоящие Азербайджан и Молдова
- * пишутся словом, а «город, AZ/MD» — всегда США.
+ * Коды, где «страна» на деле не встречается, и при незнакомом городе это США. AZ и MD: настоящие
+ * Азербайджан и Молдова пишутся словом (замер B991). AL, LA, NE: на выборке не меньше 20 мест с
+ * известным городом и не меньше 99 % из них в США. DE, IN и CA сюда не добавлять.
  */
-const STATE_ONLY_CODES: ReadonlySet<string> = new Set(['AZ', 'MD']);
+const STATE_ONLY_CODES: ReadonlySet<string> = new Set(['AL', 'AZ', 'LA', 'MD', 'NE']);
+/** Коды, где «город, регион, CC» действительно пишут о стране; прочие коды штатов — штаты. */
+const COUNTRY_TAIL_CODES: ReadonlySet<string> = new Set(['CA', 'DE', 'IL', 'IN']);
+const GERMAN_STATES: ReadonlySet<string> = new Set(
+  (
+    'baden-württemberg|bavaria|bayern|brandenburg|hessen|hesse|niedersachsen|lower saxony|' +
+    'nordrhein-westfalen|north rhine-westphalia|rheinland-pfalz|saarland|sachsen|saxony|' +
+    'sachsen-anhalt|schleswig-holstein|thüringen|mecklenburg-vorpommern'
+  ).split('|'),
+);
 const WORK_MODE = /\b(?:remote|hybrid|on-?site)\b|удал[её]нно|гибрид/giu;
 /** «CO Office», «PA or Remote» после снятия формата: хвост, не часть кода. */
 const PART_NOISE = /\s+(?:or|office)$/iu;
@@ -58,11 +68,14 @@ const TWO_LETTER_CODE = /^[A-Z]{2}$/u;
 const DELAWARE_ZIP = /^19[7-9]/u;
 
 function partsOf(location: string): string[] {
-  return location
-    .replace(WORK_MODE, ' ')
-    .split(/[,()]+|\s+[-–—]\s+/u)
-    .map((part) => part.replace(/\s+/gu, ' ').trim().replace(PART_NOISE, ''))
-    .filter(Boolean);
+  return (
+    location
+      .replace(WORK_MODE, ' ')
+      // «CA USA»: страна после кода штата без запятой.
+      .split(/[,()]+|\s+[-–—]\s+|\s+(?=USA?$)/u)
+      .map((part) => part.replace(/\s+/gu, ' ').trim().replace(PART_NOISE, ''))
+      .filter(Boolean)
+  );
 }
 
 function countryName(part: string): string | undefined {
@@ -142,6 +155,10 @@ function regionCountry(city: string, code: string): string | undefined {
   const known = codesOfCity(city);
   const iso = countryCodeFromNameOrCode(code);
   if (!iso) return twoPartCountry(city, code);
+  // «Sheraton Brentwood, TN» после тире — три части, но не Тунис.
+  const isState = northAmericanCountryOf(code) === 'United States';
+  if (isState && !COUNTRY_TAIL_CODES.has(code) && !known.has(iso))
+    return twoPartCountry(city, code);
   return known.size > 0 && !known.has(iso) && known.has('US') ? 'US' : iso;
 }
 
@@ -172,11 +189,16 @@ function countryOfPlace(text: string): string | undefined {
   if (!first || !last) return undefined;
   if (parts.length === 1) {
     const state = US_STATE_NAMES.has(first.toLowerCase()) ? 'US' : undefined;
+    // «Remote, ME»: одинокий код штата — не Черногория.
+    const stateCode =
+      northAmericanCountryOf(first) === 'United States' && !COUNTRY_TAIL_CODES.has(first);
+    if (stateCode && countryCodeFromNameOrCode(first)) return undefined;
     return countryName(first) ?? state ?? cityCountry(first, text);
   }
   // «India, IN»: код повторяет названную страну, а не Индиану.
   const firstNamed = first.length > 2 ? countryName(first) : undefined;
   if (firstNamed && firstNamed === countryCodeFromNameOrCode(last)) return firstNamed;
+  if (last === 'DE' && parts.some((part) => GERMAN_STATES.has(part.toLowerCase()))) return 'DE';
   const named = namedCountries(parts);
   if (named.size > 0) return named.size === 1 ? [...named][0] : undefined;
   if (northAmericanCountryOf(last) || TWO_LETTER_CODE.test(last.split(' ')[0] ?? '')) {

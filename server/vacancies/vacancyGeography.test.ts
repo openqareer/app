@@ -228,3 +228,15 @@ describe('regionOfVacancy: a two-letter code after the city (B991)', () => {
     expect(regionOfVacancy({ location })).toBe(region);
   });
 });
+
+describe('regionOfVacancy: the source names the country in its own field (B991)', () => {
+  it.each([
+    ['Rietberg, DE', 'DE', 'eu'],
+    ['Smalltown, GA', 'DE', 'eu'],
+    ['Smalltown, IL', 'IL', 'us'],
+    ['Rietberg, DE; London, UK', 'DE', 'eu'],
+    ['Berlin, DE', 'DE', 'eu'],
+  ])('%s + %s → %s', (location, country, region) => {
+    expect(regionOfVacancy({ location, country })).toBe(region);
+  });
+});

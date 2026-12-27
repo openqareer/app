@@ -63,6 +63,10 @@ export function regionOfVacancy(place: VacancyPlace): PlaceRegion | undefined {
   if (stateCode && northAmericanCountryOf(stateCode)) {
     const code = placeCountry(location);
     if (code) return ISO_REGION[code];
+    // Неясное место не отменяет страну, которую источник прислал отдельным полем. Код, равный
+    // коду штата, скорее списан со строки (B546), кроме «DE»: это Германия.
+    const stated = regionOfCountryName(place.country ?? '');
+    if (stated && (stateCode === 'DE' || place.country !== stateCode)) return stated;
     // Незнакомый город с «DE» чаще немецкий, чем из Делавэра: регион не называем.
     if (stateCode === 'DE') return undefined;
   }
