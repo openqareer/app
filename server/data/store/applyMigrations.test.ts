@@ -13,6 +13,20 @@ import { SqliteCandidateStore } from '../sqliteCandidateStore';
 import { applyMigrations, MIGRATIONS } from './applyMigrations';
 
 describe('applyMigrations', () => {
+  it('база новее кода (после отката) — прежний код ничего не меняет и не падает', () => {
+    const database = new DatabaseSync(':memory:');
+    const inTransaction = (operation: () => void) => operation();
+    const released = [...MIGRATIONS, 'CREATE TABLE added_by_next_release (id INTEGER PRIMARY KEY) STRICT;'];
+    applyMigrations(database, inTransaction, released);
+    const schema = () => database.prepare('SELECT name, sql FROM sqlite_master ORDER BY name').all();
+    const before = schema();
+
+    expect(() => applyMigrations(database, inTransaction, MIGRATIONS)).not.toThrow();
+
+    expect(schema()).toEqual(before);
+    database.close();
+  });
+
   it('upgrades the populated pre-change store and supports resume-version CRUD after reopen', () => {
     const directory = mkdtempSync(join(tmpdir(), 'openqareer-resume-version-migration-'));
     const databasePath = join(directory, 'candidate.db');

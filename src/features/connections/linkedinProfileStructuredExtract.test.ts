@@ -135,6 +135,8 @@ describe('parseProjectsSection (B265)', () => {
     expect(wellbridge?.description).toBeTruthy();
     expect(wellbridge?.description).not.toContain('more');
     expect(wellbridge?.employer).toBe('Northwind Labs');
+    const descriptions = projects.map(({ description }) => description ?? '').join(' ');
+    expect(descriptions).toContain('$10M+. Managed organisational');
   });
 });
 

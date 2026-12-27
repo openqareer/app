@@ -16,7 +16,7 @@ services:
       timeout: 5s
       retries: 5
   matomo:
-    image: matomo:6.0.0-apache
+    image: matomo:6.0.1-apache
     restart: unless-stopped
     depends_on:
       db: { condition: service_healthy }
@@ -39,6 +39,6 @@ volumes:
   db_data:
   matomo_code:
     external: true
-    name: oq-matomo-code-6-6.0.0
+    name: oq-matomo-code-6-6.0.1
 networks:
   internal:
