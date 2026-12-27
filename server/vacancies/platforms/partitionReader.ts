@@ -80,16 +80,12 @@ const STALE_CURSOR_MS = 3 * 24 * 60 * 60_000;
 /** Обход, увидевший меньше этой доли прошлого, не считается подтверждением. */
 const COLLAPSE_SHARE = 0.8;
 
-/**
- * Место обхода пишется в начале следующего опроса: остановка процесса между чтением и записью
- * вакансий перечитывает порцию, а не пропускает её.
- */
-const unsaved = new WeakMap<CursorStore, Map<string, PlatformCursor>>();
-
 export interface PortionResult {
   readonly vacancies: readonly UnifiedVacancy[];
   readonly partial: true;
   readonly dropObservedBefore?: string;
+  /** Вызывается после записи улова: только тогда место обхода сдвигается. */
+  readonly commit: () => void;
 }
 
 export interface PortionInput<P, I> {
@@ -419,13 +415,20 @@ function logLimits<P, I>(
   }
 }
 
-/** Записывает место прошлого опроса и отдаёт, куда класть место этого. */
+/**
+ * Место пишется только вызовом `commit` после записи улова: запись упала или процесс остановлен —
+ * порция читается с прежнего места, а не пропускается.
+ */
 function deferredStore(store: CursorStore, sourceId: string, now: () => number) {
-  const pending = unsaved.get(store) ?? new Map<string, PlatformCursor>();
-  unsaved.set(store, pending);
-  const previous = pending.get(sourceId);
-  if (previous) store.save(sourceId, previous);
-  return (next: PlatformCursor) => void pending.set(sourceId, { ...next, savedAt: now() });
+  let pending: PlatformCursor | undefined;
+  return {
+    save: (next: PlatformCursor) => {
+      pending = { ...next, savedAt: now() };
+    },
+    commit: () => {
+      if (pending) store.save(sourceId, pending);
+    },
+  };
 }
 
 export async function readPortion<P, I>(input: PortionInput<P, I>): Promise<PortionResult> {
@@ -433,7 +436,7 @@ export async function readPortion<P, I>(input: PortionInput<P, I>): Promise<Port
   const now = input.now ?? Date.now;
   const started = now();
   const deadline = started + limits.maxReadMs;
-  const save = deferredStore(store, sourceId, now);
+  const { save, commit } = deferredStore(store, sourceId, now);
   const session = openSession(input);
   try {
     await readPreamble(session, now(), () => now() < started + limits.maxReadMs / 2);
@@ -449,7 +452,11 @@ export async function readPortion<P, I>(input: PortionInput<P, I>): Promise<Port
       // порции оказываются «раньше начала» и снимаются после одного пропуска.
       freshCursor(plan.roots(now()), input.context.observedAt, stored);
   while (cursor.stack.length > 0 && session.out.size < limits.maxItems && now() < deadline) {
-    const step = await advance(session, cursor, save);
+    const step = await advance(session, cursor, (next) => {
+      save(next);
+      // Отказ без единой записи: терять нечего, а без счётчика мёртвая часть не пропустится.
+      if (session.out.size === 0) commit();
+    });
     cursor = await checkSplits(session, step.cursor);
     if (step.stop) break;
   }
@@ -462,6 +469,7 @@ export async function readPortion<P, I>(input: PortionInput<P, I>): Promise<Port
   return {
     vacancies: [...session.out.values()],
     partial: true,
+    commit,
     ...(drop ? { dropObservedBefore: drop } : {}),
   };
 }
