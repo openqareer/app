@@ -1,5 +1,7 @@
 import { MAX_READ_MS, noteUnreadCards, readResumablePages } from './readingPosition';
-import { readJazzhrCards, wholeListing } from './jazzhrBoard';
+import { wholeListing } from './cardBoard';
+import { readGohireCards } from './gohireBoard';
+import { readJazzhrCards } from './jazzhrBoard';
 import { taleoColumnHeaders, taleoPostedAt } from './taleoColumns';
 import type { ReadingRuleRuntime } from '../companyDirectory/readingRules/ruleRuntime';
 import { createPlatformPacer } from './pacedPlatforms';
@@ -11033,6 +11035,37 @@ async function readJazzhrBoard(
   return whole ? vacancies : { vacancies, partial: true };
 }
 
+async function readGohireBoard(
+  source: VacancySourceConfig,
+  links: readonly AtsHtmlBoardLink[],
+  listingHtml: string,
+  listingPartial: boolean,
+  deps: MultiSourceFetcherDeps,
+): Promise<UnifiedVacancy[] | SourceReading> {
+  const { records, unread, failed } = await readGohireCards({
+    sourceId: source.id,
+    sourceName: source.name,
+    links,
+    getKnown: deps.getKnownVacancy,
+    now: deps.now ?? Date.now,
+    fetchCard: async (url) => {
+      await paceWorkstreamRequest(url, deps);
+      return fetchAtsHtmlPage(url, deps);
+    },
+  });
+  noteUnreadCards(source.id, unread);
+  const vacancies = normalizeJsonSource(source.id, records, {
+    observedAt: new Date().toISOString(),
+    sourceName: source.name,
+    sourceUrl: source.targetUrl,
+  });
+  const whole =
+    !listingPartial &&
+    wholeListing(listingHtml, links.length) &&
+    (deps.getKnownVacancy !== undefined || (unread === 0 && !failed));
+  return whole ? vacancies : { vacancies, partial: true };
+}
+
 async function fetchAtsHtmlBoard(
   source: VacancySourceConfig,
   provider: string,
@@ -11100,6 +11133,10 @@ async function fetchAtsHtmlBoard(
     throw new Error('betterteam: listing reached the 300-job ceiling without proof of completeness');
   }
 
+  if (provider === 'gohire') {
+    return readGohireBoard(source, [...links.values()], listingHtml, partial, deps);
+  }
+
   if (provider === 'jazzhr') {
     return readJazzhrBoard(source, [...links.values()], listingHtml, deps);
   }
@@ -11107,11 +11144,10 @@ async function fetchAtsHtmlBoard(
   const items = [...links.values()];
   const records: unknown[] = new Array(items.length);
   let detailFailed = false;
-  let stopGohireDetails = false;
   let viterbitNewDetails = 0;
   let cursor = 0;
   const detailWorker = async () => {
-    while (cursor < items.length && !stopGohireDetails) {
+    while (cursor < items.length) {
       const index = cursor++;
       const link = items[index]!;
       if (provider === 'viterbit') {
@@ -11136,7 +11172,6 @@ async function fetchAtsHtmlBoard(
         viterbitNewDetails += 1;
       }
       try {
-        if (provider === 'gohire') await paceWorkstreamRequest(link.url, deps);
         if (provider === 'onlyfy') await paceOnlyfyRequest(deps);
         const html = await fetchAtsHtmlPage(link.url, deps);
         const posting = readJsonLdPostings(html)[0] ??
@@ -11155,9 +11190,8 @@ async function fetchAtsHtmlBoard(
           remote: posting.remote,
           datePosted: posting.datePosted,
         };
-      } catch (error: unknown) {
+      } catch {
         detailFailed = true;
-        if (provider === 'gohire' && error instanceof Error && /\b429\b/.test(error.message)) stopGohireDetails = true;
       }
     }
   };
