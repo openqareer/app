@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { boardJobs } from '../companyDirectory/siteDiscovery/atsBoards';
 import type { VacancySourceConfig } from '../domain/unifiedVacancy';
 import { DEFAULT_VACANCY_SOURCES } from './defaultVacancySources';
-import { buildMultiSourceFetcher, type SourceReading } from './multiSourceFetcher';
+import { buildMultiSourceFetcher } from './multiSourceFetcher';
+import type { SourceReading } from './multiSourceVacancyEngine';
 
 vi.mock('../connectors/publicHost', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../connectors/publicHost')>()),
