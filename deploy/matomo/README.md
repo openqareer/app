@@ -47,6 +47,8 @@ dump до обновления (`gunzip -c pre-<версия>/matomo.sql.gz | do
 
 ## Панели (B864, B906)
 
+Виджеты «Роботов» вносит в список Matomo плагин `plugins/OqRobots` (монтируется из compose). Панель прячет виджет с незнакомым uniqueId, поэтому без плагина она пустая. Один раз: скопировать `plugins/` и `docker-compose.yml` в `/opt/openqareer-matomo`, `docker compose up -d matomo`, `docker compose exec -T -u www-data matomo php console plugin:activate OqRobots`, затем `dashboards.php`. При обновлении версии плагин остаётся подключённым.
+
 `dashboards.php` настраивает панели пользователя Matomo, без `--apply` только показывает план:
 `docker compose cp dashboards.php matomo:/tmp/ && docker compose exec -T -u www-data matomo php /tmp/dashboards.php <логин> --apply`.
 
