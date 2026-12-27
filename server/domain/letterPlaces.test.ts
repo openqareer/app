@@ -57,6 +57,7 @@ describe('письмо называет только места кандидат
     const moscow = { vacancyLocation: 'Москва, Россия' };
     expect(flagged('Живу в Москве.', moscow)).toBe(true);
     expect(flagged('Готов работать в Москве.', moscow)).toBe(true);
+    expect(flagged('Вакансия мне подходит тем что сейчас я в Москве.', moscow)).toBe(true);
     expect(flagged('Откликаюсь на вакансию директора по развитию в Москве.', moscow)).toBe(false);
   });
 

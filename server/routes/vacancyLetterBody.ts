@@ -146,7 +146,7 @@ export async function writeCoverLetterBody(
   const sources = letterGateSources(letter);
   // B946: слова о месте жительства и формате работы убираются, а не отклоняют письмо.
   const cleaned = (body: string): string => withFixedRussian(withoutResidence(body), letter.gender);
-  const spoken = { ...(letter.gender ? { gender: letter.gender } : {}), names: sources.vacancyNames ?? [] };
+  const spoken = { ...(letter.gender ? { gender: letter.gender } : {}), names: sources.vacancyNames ?? [], informalAllowed: false };
   const review = (raw: string): string[] => {
     const body = cleaned(raw);
     return [...reviewLetterBody(body, sources).map((violation) => violation.rule), ...russianTextProblems(body, spoken)];

@@ -117,7 +117,7 @@ function vacancyPlaces(location: string | undefined): Place[] {
 
 /** Город адресата или самой вакансии, а не кандидата: «команда в Перми», «вакансию директора в Омске». */
 const ADDRESSEE_BEFORE =
-  /(?:команд|офис|филиал|подразделени|компани|team|office|branch|company|(?:ваканси|vacanc|position|opening)[^.!?,;]{0,80})\p{L}*\s+(?:в|во|из|in|at)\s+(?:г\.\s*)?$/iu;
+  /(?:команд|офис|филиал|подразделени|компани|team|office|branch|company|(?:ваканси|vacanc|position|opening)\p{L}*(?:\s+(?!(?:я|мне|меня|мой|сейчас|нахожусь|живу|i|my|me|am)(?!\p{L}))[\p{L}\p{N}«»"()/&+-]+){0,8}?)\p{L}*\s+(?:в|во|из|in|at)\s+(?:г\.\s*)?$/iu;
 const GREETING =
   /^\s*(?:здравствуйте|приветствую|добр(?:ый|ого|ое)|уважаем|dear|hello|hi(?!\p{L})|good\s+(?:morning|afternoon|evening|day))/iu;
 const CLAIM =

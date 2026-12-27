@@ -1,4 +1,5 @@
 import type { CandidateGender } from '../../shared/candidateGender';
+import { PERSON_FIRST_NAMES } from '../../shared/personFirstNames';
 
 /**
  * B981: три ошибки моделей в русских письмах и сообщениях — чужой род («Буду рад» от женщины), «вы»
@@ -22,13 +23,15 @@ const MALE_VERB = `${REGULAR}|(?:пере|при|про|вы)?в[её]л|при�
 const FEMALE_VERB = `${REGULAR}а|(?:пере|при|про|вы)?вела|привлекла|помогла|достигла|пришла|перешла|занималась`;
 const MALE_TRAIT = 'рад|готов|уверен|признателен|благодарен|полезен';
 const FEMALE_TRAIT = 'рада|готова|уверена|признательна|благодарна|полезна';
+/** «Помогла автоматизация», «Готова отчётность»: сделал не кандидат, подлежащее стоит следом. */
+const NOT_ITS_SUBJECT = '(?!\\s+(?!\\p{L}+(?:ться|тись)(?![\\p{L}]))\\p{L}{3,}(?:а|я|ость)(?![\\p{L}]))';
 
 /** О себе: после «я» или с начала фразы и пункта списка; иначе род у глагола чужой («команда построила»). */
 const firstPerson = (verbs: string): string =>
-  `${START}я(?:\\s+[\\p{L}\\p{N}-]+){0,5}?\\s+(?:${verbs})${END}|(?:^|[.!?…:]\\s+)[-–—•*\\s]*(?:${verbs})${END}`;
+  `${START}я(?:\\s+[\\p{L}\\p{N}-]+){0,5}?\\s+(?:${verbs})${END}|(?:^|[.!?…:]\\s+)[-–—•*\\s]*(?:${verbs})${END}${NOT_ITS_SUBJECT}`;
 /** Краткое прилагательное — о себе после «буду», «могу быть» и в начале фразы. */
 const ownTrait = (traits: string): string =>
-  `${START}(?:я|буду|могу\\s+быть|всегда)\\s+(?:очень\\s+)?(?:${traits})${END}|(?:^|[.!?…]\\s+)(?:${traits})${END}`;
+  `${START}(?:я|буду|могу\\s+быть|всегда)\\s+(?:очень\\s+)?(?:${traits})${END}|(?:^|[.!?…]\\s+)(?:${traits})${END}${NOT_ITS_SUBJECT}`;
 const MALE_SPEECH = new RegExp(`${firstPerson(MALE_VERB)}|${ownTrait(MALE_TRAIT)}`, 'imu');
 const FEMALE_SPEECH = new RegExp(`${firstPerson(FEMALE_VERB)}|${ownTrait(FEMALE_TRAIT)}`, 'imu');
 
@@ -41,9 +44,16 @@ function withoutNames(text: string, names: readonly string[]): string {
     .reduce((rest, name) => rest.split(name).join(' '), text.replace(QUOTED, '«»'));
 }
 
-/** Как человек пишет о себе в профиле; обе формы вперемешку или ни одной — ответа нет. */
+/** Строка о другом человеке или отзыв: «руководила отделом Анна», «Он помог нам». */
+function aboutSomeoneElse(line: string): boolean {
+  if (/(?<![\p{L}\p{N}])(?:он|она|его|её|ему|ей|нам|нами)(?![\p{L}\p{N}])/iu.test(line)) return true;
+  return (line.match(/\p{Lu}\p{Ll}+/gu) ?? []).some((word) => PERSON_FIRST_NAMES.has(word));
+}
+
+/** Как человек пишет о себе в профиле; обе формы вперемешку или ни одной — ответа нет, решает имя. */
 export function genderFromOwnWords(lines: readonly string[]): CandidateGender | undefined {
-  const text = withoutNames(lines.join('\n'), []);
+  const own = lines.flatMap((text) => text.split(/\n|(?<=[.!?])\s+/u)).filter((line) => !aboutSomeoneElse(line));
+  const text = withoutNames(own.join('\n'), []);
   const [male, female] = [MALE_SPEECH.test(text), FEMALE_SPEECH.test(text)];
   if (male === female) return undefined;
   return male ? 'male' : 'female';
@@ -63,43 +73,45 @@ const INFORMAL = new RegExp(
 
 /** Что «вырастили», а не что «выросло»: у этих слов винительный падеж виден. */
 const GROWN = 'выручку|прибыль|команду|долю|маржу|аудиторию|базу|рентабельность|конверсию|производительность|эффективность|доходность';
-const GROWN_AFTER = new RegExp(`${START}(вырос|выросла)${END}([^.!?,;:\\n]{0,60}?)${START}(${GROWN})${END}`, 'giu');
-/** «Вырос в большую команду»: предлог относится к самому слову. */
-const INTO = new RegExp(`${START}(?:в|во|на|за|через)\\s+(?:\\p{L}+[ую]ю\\s+)*$`, 'iu');
+/** Дополнение сразу после «вырос», между ними — только определение: «вырос на 40% и поднял маржу» верно. */
+const GROWN_AFTER = new RegExp(`${START}(вырос|выросла)((?:\\s+с\\s+командой)?(?:\\s+\\p{L}+[ую]ю)?\\s+)(${GROWN})${END}`, 'giu');
 /** «Выросла прибыль» верно, «выросла выручку» нет. */
 const SAME_FORM = new Set(['прибыль', 'рентабельность', 'производительность', 'эффективность', 'доходность']);
 
-/** «Выросла рентабельность и сократила закрытие месяца»: у второго глагола потерялось «я». */
+/** «Выросла рентабельность и привлекла финансирование»: такое делает человек, у второго глагола потерялось «я». */
+const HUMAN_VERB = '(?:руководи|управля|внедри|запусти|построи|выстрои|разработа|организова|возглави|наня|собра|обучи|привлек)ла';
 const GROWN_THEN_ACTED = new RegExp(
-  `${START}(?:вырос(?:ла)?)\\s+(?:прибыль|рентабельность|выручка|доля|маржа|конверсия|оборот|доход|производительность|эффективность)${END}[^.!?,;:\\n]{0,80}\\sи\\s+(?:${MALE_VERB}|${FEMALE_VERB})${END}`,
+  `${START}выросла\\s+(?:прибыль|рентабельность|выручка|доля|маржа|конверсия|производительность|эффективность)${END}[^.!?,;:\\n]{0,80}\\sи\\s+${HUMAN_VERB}${END}`,
   'iu',
 );
 
+/** Говорит о себе: начало фразы или пункта, «я», место работы в начале («В «Компании» вырос…»). */
+const ABOUT_SELF = `((?:^|[.!?:]\\s+|${START}(?:в|во|на)\\s+«[^»\\n]*»\\s+|${START}я\\s+)[-–—•*\\s]*)`;
 /** «Я вырос с команды в 6 инженеров до 45»: выросла команда, а не кандидат. */
-const GROWN_FROM_TEAM = new RegExp(`(?:^|[.!?:]\\s+|${START}(?:в|во|на)\\s+«»\\s+|${START}я\\s+)[-–—•*\\s]*(?:вырос|выросла)\\s+с\\s+(?:команды|отдела|штата)${END}`, 'imu');
+const GROWN_FROM_TEAM = new RegExp(`${ABOUT_SELF}(?:вырос|выросла)\\s+с\\s+(?:команды|отдела|штата)${END}`, 'imu');
+const TEAM_FROM_TO = new RegExp(`${ABOUT_SELF}(вырос|выросла)\\s+с\\s+команды\\s+(?:в|из)\\s+(\\d+(?:\\s+\\p{L}+)?)\\s+до${END}`, 'gimu');
 
-function takesObject(verb: string, between: string, object: string): boolean {
-  if (INTO.test(between)) return false;
-  return !(verb.toLocaleLowerCase('ru') === 'выросла' && SAME_FORM.has(object.toLocaleLowerCase('ru')));
-}
+const isCorrectGrowth = (verb: string, object: string): boolean =>
+  verb.toLocaleLowerCase('ru') === 'выросла' && SAME_FORM.has(object.toLocaleLowerCase('ru'));
 
 function growsObject(text: string): boolean {
   if (GROWN_THEN_ACTED.test(text) || GROWN_FROM_TEAM.test(text)) return true;
-  return [...text.matchAll(GROWN_AFTER)].some(([, verb = '', between = '', object = '']) => takesObject(verb, between, object));
+  return [...text.matchAll(GROWN_AFTER)].some(([, verb = '', , object = '']) => !isCorrectGrowth(verb, object));
 }
 
-/** «Вырос с команды в 6 инженеров до 45» — «вырастил команду с 6 инженеров до 45». */
-const TEAM_FROM_TO = new RegExp(`${START}(?<!компания\\s+|команда\\s+|(?<!(?:в|во|на)\\s+«[^»]*)»\\s+)(вырос|выросла)\\s+с\\s+команды\\s+(?:в|из)\\s+(\\d+(?:\\s+\\p{L}+)?)\\s+до${END}`, 'giu');
+/** Глагол в роде и с заглавной буквой прежнего: «Выросла» → «Увеличила». */
+function insteadOfGrown(verb: string, masculine: string): string {
+  const right = verb.toLocaleLowerCase('ru') === 'выросла' ? `${masculine}а` : masculine;
+  return /^\p{Lu}/u.test(verb) ? right.charAt(0).toLocaleUpperCase('ru') + right.slice(1) : right;
+}
 
-/** «Вырос выручку» — «увеличил выручку»: смысл тот же, глагол верный. */
+/** «Вырос выручку» — «увеличил выручку», «вырос с команды в 6 до 45» — «вырастил команду с 6 до 45». */
 function withRightGrowth(text: string): string {
-  const team = text.replace(TEAM_FROM_TO, (_whole, verb: string, size: string) =>
-    `${verb.toLocaleLowerCase('ru') === 'выросла' ? 'вырастила' : 'вырастил'} команду с ${size} до`);
-  return team.replace(GROWN_AFTER, (whole, verb: string, between: string, object: string) => {
-    if (!takesObject(verb, between, object)) return whole;
-    const right = verb.toLocaleLowerCase('ru') === 'выросла' ? 'увеличила' : 'увеличил';
-    return `${/^\p{Lu}/u.test(verb) ? right.charAt(0).toLocaleUpperCase('ru') + right.slice(1) : right}${between}${object}`;
-  });
+  return text
+    .replace(TEAM_FROM_TO, (_whole, before: string, verb: string, size: string) =>
+      `${before}${insteadOfGrown(verb, 'вырастил')} команду с ${size} до`)
+    .replace(GROWN_AFTER, (whole, verb: string, between: string, object: string) =>
+      isCorrectGrowth(verb, object) ? whole : `${insteadOfGrown(verb, 'увеличил')}${between}${object}`);
 }
 
 export interface RussianTextContext {
@@ -130,7 +142,7 @@ const PROMISES: Readonly<Record<string, string>> = {
   познакомиться: 'познакомлюсь', встретиться: 'встречусь', созвониться: 'созвонюсь', поделиться: 'поделюсь', показать: 'покажу',
 };
 const COURTESY = new RegExp(`${START}(буду|могу быть|мог(?:у|ла)? бы быть)(\\s+(?:очень\\s+)?)(рад|рада|признателен|признательна|благодарен|благодарна|полезен|полезна)${END}`, 'giu');
-const GLAD_TO = new RegExp(`${START}(б|Б)уду\\s+(?:очень\\s+)?(?:рад|рада)\\s+(${Object.keys(PROMISES).join('|')})${END}`, 'gu');
+const GLAD_TO = new RegExp(`${START}(?:(б|Б)уду\\s+(?:очень\\s+)?(?:рад|рада)|(г|Г)отов(?:а)?)\\s+(${Object.keys(PROMISES).join('|')})${END}`, 'gu');
 const THANKFUL_IF = new RegExp(`${START}(б|Б)уду\\s+(?:очень\\s+)?(?:призна\\p{L}+|благодар\\p{L}+),?\\s+если${END}`, 'gu');
 const USEFUL = new RegExp(`${START}могу быть (?:полезен|полезна)${END}`, 'giu');
 
@@ -150,7 +162,8 @@ export function withFixedRussian(raw: string, gender: CandidateGender | undefine
       `${verb}${gap}${TRAITS[gender][trait.toLocaleLowerCase('ru')] ?? trait}`);
   }
   return body
-    .replace(GLAD_TO, (_whole, letter: string, verb: string) => cased(letter, `С удовольствием ${PROMISES[verb] ?? verb}`))
+    .replace(GLAD_TO, (_whole, glad: string | undefined, ready: string | undefined, verb: string) =>
+      cased(glad === 'Б' || ready === 'Г' ? 'Б' : 'б', `С удовольствием ${PROMISES[verb] ?? verb}`))
     .replace(THANKFUL_IF, (_whole, letter: string) => cased(letter, 'Заранее спасибо, если'))
     .replace(USEFUL, 'могу помочь');
 }

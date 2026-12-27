@@ -143,7 +143,7 @@ function hasRussianProblems(deps: RouteDeps, candidateId: string, clusterId: str
   const gender = candidateGenderOf(snapshot.resume?.draft ?? EMPTY_RESUME_DRAFT, facts);
   const cluster = deps.multiSourceEngine.getActiveCluster(clusterId);
   const names = [cluster?.canonicalTitle, cluster?.canonicalCompany].flatMap((name) => (name ? [name] : []));
-  return russianTextProblems(text, { ...(gender ? { gender } : {}), names }).length > 0;
+  return russianTextProblems(text, { ...(gender ? { gender } : {}), names, informalAllowed: false }).length > 0;
 }
 
 /** Уйдёт без кандидата: ни контактов, ни чужого адреса, которые мог подставить текст вакансии. */
