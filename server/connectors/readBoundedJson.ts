@@ -13,8 +13,19 @@ export async function readBoundedText(
   response: Response,
   maxBytes: number = DEFAULT_MAX_BYTES,
 ): Promise<string> {
+  return new TextDecoder().decode(await readBoundedBytes(response, maxBytes));
+}
+
+/** `onSize` получает прочитанный (или объявленный при отказе) размер ответа. */
+export async function readBoundedBytes(
+  response: Response,
+  maxBytes: number = DEFAULT_MAX_BYTES,
+  onSize: (bytes: number) => void = () => {},
+): Promise<Uint8Array> {
   const contentLength = Number(response.headers.get('Content-Length'));
   if (Number.isFinite(contentLength) && contentLength > maxBytes) {
+    onSize(contentLength);
+    await response.body?.cancel().catch(() => {});
     throw new Error('vacancy_source_response_too_large');
   }
   if (!response.body) throw new Error('vacancy_source_response_invalid');
@@ -27,11 +38,13 @@ export async function readBoundedText(
     if (done) break;
     totalBytes += value.byteLength;
     if (totalBytes > maxBytes) {
+      onSize(totalBytes);
       await reader.cancel();
       throw new Error('vacancy_source_response_too_large');
     }
     chunks.push(value);
   }
+  onSize(totalBytes);
 
   const body = new Uint8Array(totalBytes);
   let offset = 0;
@@ -39,5 +52,5 @@ export async function readBoundedText(
     body.set(chunk, offset);
     offset += chunk.byteLength;
   }
-  return new TextDecoder().decode(body);
+  return body;
 }

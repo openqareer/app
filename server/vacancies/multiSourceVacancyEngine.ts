@@ -2455,7 +2455,7 @@ export class MultiSourceVacancyEngine {
     const inFlight = this.running.get(sourceId);
     if (inFlight) return inFlight;
     const source = this.sources.get(sourceId);
-    const record = newSyncRecord(providerOfSource(sourceId, source?.type ?? 'unknown'));
+    const record = newSyncRecord(providerOfSource(sourceId, source?.type ?? 'unknown'), sourceId);
     this.syncRecords.set(sourceId, record);
     const started = runTracked(record, () =>
       this.runSync(sourceId, query, nowMs, viaBuffer),
@@ -3631,10 +3631,16 @@ export class MultiSourceVacancyEngine {
   ): Promise<SourceSyncOutcome> {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const timeout = new Promise<SourceSyncOutcome>((resolve) => {
-      timer = setTimeout(
-        () => resolve({ sourceId, status: 'lane_timeout', fetched: 0, kept: 0 }),
-        this.companyLaneSourceTimeoutMs,
-      );
+      timer = setTimeout(() => {
+        console.info(
+          JSON.stringify({
+            msg: 'source-read-deadline',
+            sourceId,
+            ms: this.companyLaneSourceTimeoutMs,
+          }),
+        );
+        resolve({ sourceId, status: 'lane_timeout', fetched: 0, kept: 0 });
+      }, this.companyLaneSourceTimeoutMs);
     });
     const started = this.syncOne(sourceId, undefined, nowMs, true);
     if (abortable) this.abortAfterDeadline(sourceId, started);

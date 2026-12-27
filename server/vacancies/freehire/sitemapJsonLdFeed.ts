@@ -4,6 +4,7 @@ import { htmlToFeedText } from '../../connectors/feedText';
 import { buildJsonVacancy, fromIso, type JsonAdapterContext } from '../jsonVacancyRecord';
 import type { FeedClient } from './feedClient';
 import type { FeedListing, FreehireFeed } from './feedKit';
+import { noteLargeResponse } from '../vacancyResponse';
 import { readJobPostingMicrodata, readJsonLdPostings, type JsonLdPosting } from './jsonLdPosting';
 
 /**
@@ -88,7 +89,9 @@ async function sitemapText(client: FeedClient, url: string): Promise<string> {
   // Сжатый sitemap приходит телом gzip, а не транспортным сжатием.
   const bytes = Buffer.from(await client.getBytes(url));
   if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) return bytes.toString('utf8');
-  return gunzipSync(bytes, { maxOutputLength: MAX_SITEMAP_BYTES }).toString('utf8');
+  const unpacked = gunzipSync(bytes, { maxOutputLength: MAX_SITEMAP_BYTES });
+  noteLargeResponse(url, unpacked.byteLength, true);
+  return unpacked.toString('utf8');
 }
 
 function sameSite(url: string, root: URL): boolean {
