@@ -3,7 +3,7 @@
 Узел `openqareer-ru-1`, каталог `/opt/openqareer-matomo`. Файлы здесь — копия рабочих, секретов нет
 (`.env` лежит только на узле: `MARIADB_ROOT_PASSWORD`, `MARIADB_DATABASE`, `MARIADB_USER`, `MARIADB_PASSWORD`).
 
-- `docker-compose.yml` — версии образов закреплены (`matomo:6.0.0-apache`, `mariadb:11.4.5`). Код Matomo лежит во внешнем
+- `docker-compose.yml` — версии образов закреплены (`matomo:6.0.1-apache`, `mariadb:11.4.5`). Код Matomo лежит во внешнем
   томе `oq-matomo-code-6-<версия>`; база — в `db_data`.
 - `archive.sh` + `openqareer-matomo.cron` — архивация отчётов каждые 10 минут (браузерная архивация выключена в config),
   там же планировщик Matomo: обновление геобазы DB-IP раз в месяц.
@@ -14,18 +14,26 @@
 
 ## Обновление версии
 
-Образ не обновляет код в уже заполненном томе, поэтому на каждую версию создаётся новый том:
+Образ не обновляет код в уже заполненном томе, поэтому на каждую версию создаётся новый том. Шаги проверены
+27.12 на 6.0.0 → 6.0.1: репетиция на копии, затем боевое обновление (приём стоял 6 секунд).
 
-1. `./backup.sh` (dump + проверка восстановления) и `docker compose stop matomo` (приём остановлен).
-2. `docker volume create oq-matomo-code-<N>-<версия>`; запустить образ новой версии с этим томом, остановить;
-   скопировать в том `config/config.ini.php` и `misc/*.mmdb` (геобаза) из прежнего тома, `chown 33:33`.
-3. Запустить, `docker exec -u www-data … php console core:update --yes`. Идти по одной минорной ветке
-   (5.4.0 → 5.14.3 → 6.0.0), без пропусков.
-4. Поменять образ и имя тома в `docker-compose.yml`, `docker compose up -d matomo`, `php console diagnostics:run`.
+1. `./backup.sh` (dump + проверка восстановления). Свежие dump, `config.ini.php` и `docker-compose.yml` скопировать
+   в отдельный каталог (`pre-<версия>/`, 0700) вне `backups/`: там ротация 14 дней.
+2. `docker volume create oq-matomo-code-<N>-<версия>` и заполнить том копированием из образа:
+   `docker run --rm --network none -v <том>:/to --entrypoint sh matomo:<версия>-apache -c 'cp -a /usr/src/matomo/. /to/ && chown -R www-data:www-data /to'`.
+   Не полагаться на копирование при первом запуске контейнера: если остановить его раньше конца, том останется
+   неполным, а следующий запуск это не исправит. Число файлов в томе и в `/usr/src/matomo` должно совпасть.
+3. Репетиция: отдельная сеть `docker network create --internal`, временная MariaDB (имя `db` в сети, `--env-file .env`)
+   с этим dump, копии томов кода. Без выхода наружу копия не шлёт писем. `core:update`, `diagnostics:run` (два
+   предупреждения о недоступном `stats.openqareer.com` в копии ожидаемы), затем откат и сверка числа строк по таблицам.
+4. `docker compose stop matomo`; из прежнего тома в новый `config/config.ini.php`, `misc/*.mmdb`, `favicon.ico`
+   (`chown 33:33`); поменять образ и имя тома в `docker-compose.yml`, `docker compose up -d matomo`,
+   `docker compose exec -u www-data matomo php console core:update --yes`, `diagnostics:run`.
+5. Мажорные ветки проходить по одной (5.4.0 → 5.14.3 → 6.0.0).
 
 Откат: `docker compose stop matomo`; в базе `DROP DATABASE matomo; CREATE DATABASE matomo` и залить
-dump до обновления (`gunzip -c backups/matomo-<метка>.sql.gz | docker compose exec -T db mariadb …`);
-вернуть прежний `docker-compose.yml` и старый том (они остаются 14 дней), `docker compose up -d`.
+dump до обновления (`gunzip -c pre-<версия>/matomo.sql.gz | docker compose exec -T db mariadb …`);
+вернуть прежний `docker-compose.yml` (старый том и образ не удалять), `docker compose up -d matomo`.
 Схема базы при обновлении необратима, поэтому dump обязателен.
 
 ## Что настроено через API и console (не в файлах)
@@ -36,6 +44,22 @@ dump до обновления (`gunzip -c backups/matomo-<метка>.sql.gz | 
 ссылка на db-ip.com), цели 1–9, сегменты, панель «Главная», сохранённый отчёт на почту без расписания.
 Цели воронки кабинета ловят событие `oq_funnel` с действиями `signup_completed`, `resume_uploaded`, `role_selected`,
 `vacancy_opened`, `application_sent`, `tariff_chosen`, `payment_succeeded`.
+
+## Панели (B864, B906)
+
+`dashboards.php` настраивает панели пользователя Matomo, без `--apply` только показывает план:
+`docker compose cp dashboards.php matomo:/tmp/ && docker compose exec -T -u www-data matomo php /tmp/dashboards.php <логин> --apply`.
+
+- «Главная»: добавляется обзор целей, свои виджеты не трогаются.
+- «Роботы (сайт «Весь трафик»)»: выбрать сайт «Весь трафик» (для сайта 1 панель пуста). Обход «N из M основных
+  страниц» по роботам (поисковики; отдельно ИИ, адрес не проверен), запросы по дням, разделы, ответы, источники
+  открытий, список необойдённых Google. Линии обхода есть с 22.12, когда началась ежедневная отправка.
+
+Копия таблиц до изменения: `mariadb-dump … matomo_user_dashboard matomo_goal matomo_segment`.
+Откат: удалить панель «Роботы» в интерфейсе и виджет целей с «Главной».
+
+Цель «Открыта страница регистрации» (URL `/signup`) не срабатывает: в кабинете и на `/signup` просмотры
+страниц не считаются, туда уходят только события шагов после отдельного согласия.
 
 ## Утренняя сводка в Telegram (B864)
 

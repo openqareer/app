@@ -51,6 +51,7 @@ import {
 } from './linkedinGuestBudget';
 import { fetchGenericCorporateVacancies } from './genericCorporateSiteAdapter';
 import { isPartialReading } from './partialReading';
+import { readsWindowOnly } from './windowFeeds';
 import { readTeamtailorBoard } from './teamtailorFeed';
 import type { RenderScriptPage } from './scriptPageRenderer';
 import { fetchBamboohrBoard } from './bamboohrBoardFetch';
@@ -127,6 +128,7 @@ export function jsonSourceTimeoutMs(url: string): number {
   return isLargeBoard ? LARGE_BOARD_TIMEOUT_MS : JSON_SOURCE_TIMEOUT_MS;
 }
 const LINKEDIN_PAGE_TIMEOUT_MS = 20_000;
+const TRUDVSEM_API = 'https://opendata.trudvsem.ru/';
 
 const FETCH_HEADERS = {
   'User-Agent': 'Mozilla/5.0 (compatible; openqareer/1.0; +https://openqareer.com)',
@@ -14092,7 +14094,9 @@ async function fetchFirstPageOnce(
   try {
     return await fetchJsonPayload(request, fetchStealth);
   } catch (err) {
-    if (!isFirst || !isTimeoutError(err)) throw err;
+    // B886: молчащий API «Работы России» с повтором занимал место боковой полосы 94 с; один
+    // запрос укладывается в минуту.
+    if (!isFirst || !isTimeoutError(err) || request.url.startsWith(TRUDVSEM_API)) throw err;
     await pause();
     return fetchJsonPayload(request, fetchStealth);
   }
@@ -14507,7 +14511,7 @@ export function buildMultiSourceFetcher(
   const sleep = (ms: number) => inStage('pause', () => rawSleep(ms));
   const now = deps.now ?? Date.now;
   const linkedinBudget = deps.linkedinBudget ?? createLinkedinGuestBudget({ sleep, now });
-  return async (source, options) => {
+  const read: SourceFetcher = async (source, options) => {
     if (source.type === 'hh') {
       const sample = await hh({ text: options?.query || 'Developer', perPage: 20 });
       return hhSampleToUnified(sample, source.id);
@@ -14529,5 +14533,12 @@ export function buildMultiSourceFetcher(
     // An unimplemented source type has not been measured, so it must not report
     // a successful empty reading (B161).
     throw new Error(`vacancy_source_type_unsupported: ${source.type}`);
+  };
+  return async (source, options) => {
+    const reading = await read(source, options);
+    if (!readsWindowOnly(source)) return reading;
+    return Array.isArray(reading)
+      ? { vacancies: reading, partial: true }
+      : { ...reading, partial: true };
   };
 }

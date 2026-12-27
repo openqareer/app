@@ -165,6 +165,13 @@ export async function authenticateSession(
   return principal;
 }
 
+declare module 'fastify' {
+  interface FastifyRequest {
+    /** Кандидат запроса после проверки сессии; читает пересчёт ролей (B941). */
+    candidateId?: string;
+  }
+}
+
 export async function authenticateCandidate(
   request: FastifyRequest,
   reply: FastifyReply,
@@ -203,6 +210,7 @@ export async function authenticateCandidateSession(
     return null;
   }
   await warmAccount(candidate.id);
+  request.candidateId = candidate.id;
   return { candidate, principal };
 }
 

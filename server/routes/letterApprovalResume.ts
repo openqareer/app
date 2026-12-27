@@ -6,7 +6,7 @@ import { buildTargetedResumeSlice } from '../domain/resumeStudio';
 import { translatedDocument } from '../domain/resumeTranslation';
 import type { ApplicationView } from '../domain/applicationDerivedFields';
 import { relevanceOf, type ResumeRelevance } from '../domain/resumeRelevance';
-import { fitVacancyResume } from '../domain/resumeSheetVolume';
+import { fitVacancyResume, RECENT_FIRST } from '../domain/resumeSheetVolume';
 import { tailorResumeSlice } from '../domain/resumeVacancyEdits';
 import { resolveRowVacancyCluster } from '../vacancies/poolVacancyCluster';
 import { wasSent } from '../../shared/applicationSent';
@@ -176,13 +176,20 @@ function builtVersion(
     translatedDocument(fitted, choices.lang, choices.translations ?? {}, tailored, facts);
   const { candidateStore } = deps;
   const relevance = vacancyRelevance(deps, candidateId, cluster);
-  const fit = (slice: TargetedResumeSlice) => withoutOwnCity(fitVacancyResume(slice, relevance));
+  const now = new Date();
   const { title, requirements } = versionTarget(cluster);
   const company = cluster.canonicalCompany.trim().slice(0, 300);
   const target = { vacancyId: cluster.id, ...(company ? { vacancyCompany: company } : {}) };
-  const draft = buildVersionContent(master, title, requirements, 'draft', tailor, translate, fit);
-  // Разбор появился или обновился после прежней версии: она собирается заново, уже по нему.
-  const versionId = stableVersionId(candidateId, cluster.id, master.revision, draft.snapshot);
+  const build = (rule?: typeof RECENT_FIRST) => {
+    const fit = (slice: TargetedResumeSlice) => withoutOwnCity(fitVacancyResume(slice, relevance, now, rule));
+    const content = buildVersionContent(master, title, requirements, 'draft', tailor, translate, fit);
+    // Разбор появился или обновился после прежней версии: она собирается заново, уже по нему.
+    return { content, id: stableVersionId(candidateId, cluster.id, master.revision, content.snapshot) };
+  };
+  // B964: одобренное по прежнему отбору не пересобирается, пока сами данные те же.
+  const approved = candidateVersion(deps, candidateId, build(RECENT_FIRST).id);
+  if (approved?.status === 'approved') return approved;
+  const { content: draft, id: versionId } = build();
   const created = candidateStore.createResumeVersion(
     candidateId,
     versionId,

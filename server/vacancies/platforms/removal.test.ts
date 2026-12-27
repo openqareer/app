@@ -65,6 +65,7 @@ describe('снятие по двум обходам', () => {
         now: () => clock,
       });
       pool.mergeSourceSlice(SOURCE, [...portion.vacancies], portion.dropObservedBefore);
+      portion.commit();
     };
     const walk = async () => {
       await poll();
