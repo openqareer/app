@@ -7,8 +7,9 @@
  * resolve to nothing here and the caller leaves the posting unmarked.
  */
 import { northAmericanCountryOf } from '../../shared/postalPlace';
-import { countryCodeFromNameOrCode } from '../domain/geoCoordinates';
+import { countryCodeFromNameOrCode, countryCodeOf } from '../domain/geoCoordinates';
 import { placeCountry } from '../domain/placeCountry';
+import { placeCountryEnabled } from '../domain/placeCountrySwitch';
 
 const LATAM = [
   'AR',
@@ -137,11 +138,14 @@ function fromLocation(location: string): string[] {
     .split(/[,|()/;]+|\s[-–—]\s/u)
     .map((part) => part.trim())
     .filter(Boolean);
-  const countries = statedCountries(location);
+  const enabled = placeCountryEnabled();
+  const countries = enabled
+    ? statedCountries(location)
+    : unique(parts.flatMap((part) => countryCodeFromNameOrCode(part) ?? []));
   if (countries.length > 0) return countries;
   const regions = parts.flatMap((part) => MACRO_REGIONS.get(regionKey(part)) ?? []);
   if (regions.length > 0) return unique(regions);
-  const city = placeCountry(location);
+  const city = enabled ? placeCountry(location) : countryCodeOf(location);
   return city ? [city] : [];
 }
 

@@ -6,6 +6,7 @@ import { compareMatchedVacancies } from '../../shared/vacancyMatchOrder';
 import { northAmericanCountryOf } from '../../shared/postalPlace';
 import { parseRemoteScope, remoteScopeAllows } from '../../shared/remoteScope';
 import { placeCountry } from '../domain/placeCountry';
+import { placeCountryEnabled } from '../domain/placeCountrySwitch';
 import {
   ISO_REGION,
   normalisePlace,
@@ -60,7 +61,7 @@ export function regionOfVacancy(place: VacancyPlace): PlaceRegion | undefined {
   if (!location) return undefined;
   // B991: «Berlin, DE» — не Делавэр. Код штата читается вместе с городом.
   const stateCode = STATE_TAIL.exec(location)?.[1];
-  if (stateCode && northAmericanCountryOf(stateCode)) {
+  if (placeCountryEnabled() && stateCode && northAmericanCountryOf(stateCode)) {
     const code = placeCountry(location);
     if (code) return ISO_REGION[code];
     // Неясное место не отменяет страну, которую источник прислал отдельным полем. Код, равный

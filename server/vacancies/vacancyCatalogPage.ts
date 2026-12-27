@@ -33,7 +33,9 @@ import { positiveSalary, salaryLabelOf } from './salaryLabel';
 import type { VacancySalaryPeriod } from '../../shared/vacancySalaryPeriod';
 import { renderUnifiedVacancyView } from './renderVacancyTemplate';
 import { renderDescriptionHtml } from './catalogMarkdown';
+import { countryCodeOf } from '../domain/geoCoordinates';
 import { placeCountry } from '../domain/placeCountry';
+import { placeCountryEnabled } from '../domain/placeCountrySwitch';
 import { countLabel } from './catalogCopy';
 import { t } from '../../shared/i18n/t';
 import { applicantCountries } from './applicantLocations';
@@ -367,7 +369,10 @@ function applicantRequirements(countries: readonly string[]): unknown {
  * with no applicant country gets `undefined`: Google needs at least one
  * Country with TELECOMMUTE, and without TELECOMMUTE a postal address (03.11).
  */
-/** Whether `JobPosting` gets the location Google requires. */
+/**
+ * Whether the card has a place to build `JobPosting` from. The card rollout reads it too, so it
+ * does not require a country; `postingLocation` does (B991).
+ */
 export function hasPostingLocation(
   entry: Pick<CatalogEntry, 'location' | 'title'>,
   isRemote: boolean,
@@ -382,13 +387,16 @@ function postingLocation(
 ): Record<string, unknown> | undefined {
   const applicants = isRemote ? applicantCountries(entry.location, entry.title) : [];
   if (isRemote && applicants.length === 0) return undefined;
-  const country = placeCountry(entry.location);
+  const enabled = placeCountryEnabled();
+  const country = enabled ? placeCountry(entry.location) : countryCodeOf(entry.location);
+  // Google requires `addressCountry` in every `jobLocation`: no country, no office markup.
+  if (enabled && !isRemote && !country) return undefined;
   // A remote country restriction is not a physical city or office.
   const countryOnly =
     isCountryName(entry.location) ||
     (country !== undefined && entry.location?.trim().toUpperCase() === country);
   return {
-    ...(entry.location && !(isRemote && countryOnly)
+    ...(entry.location && !(isRemote && countryOnly) && (country || !enabled)
       ? {
           jobLocation: {
             '@type': 'Place',
