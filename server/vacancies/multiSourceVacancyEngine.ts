@@ -47,7 +47,7 @@ import type {
   VacancySourceConfig,
 } from '../domain/unifiedVacancy';
 import { confirmsLiveness, isConfirmingPlatform, sourceKind } from './poolLiveness';
-import { sharedGoneStore } from './platforms/goneStore';
+import { sharedGoneStore, sharedUnansweredStore } from './platforms/goneStore';
 import {
   checkUnseenLinks,
   linkCheckSourceIds,
@@ -155,6 +155,7 @@ import {
 } from './syncWave';
 import { minutesSinceRead, SIDE_LANE_SOURCE_IDS, splitLanes } from './sideLane';
 import { countsMayBeStale, emptyReading, noteEmptyReading } from './emptyReading';
+import { addsOnly } from './careerSites';
 import { tallyStaleReasons, type StaleTally } from './staleReasons';
 import {
   WorkdayDescriptionBackfill,
@@ -737,7 +738,13 @@ export class MultiSourceVacancyEngine {
   private readonly linkProbe?: LinkProbe;
   private readonly sitePages?: { readonly probe: LinkProbe; readonly pace?: HostPace };
   private readonly linkedinProbe?: LinkedinLivenessProbe;
-  private readonly unseenWalk = new UnseenLinkWalk(undefined, undefined, sharedGoneStore);
+  private readonly unseenWalk = new UnseenLinkWalk(
+    undefined,
+    undefined,
+    sharedGoneStore,
+    undefined,
+    sharedUnansweredStore,
+  );
   private readonly descriptionLoader?: VacancyDescriptionLoader;
   private readonly descriptionLoads = new Map<string, Promise<VacancyDescriptionLoadResult>>();
   private readonly workdayDetailFetch?: WorkdayDetailFetch;
@@ -2853,9 +2860,9 @@ export class MultiSourceVacancyEngine {
     const { listed, freshFetched, refusedClosed } = this.intakeOf(kept);
     const known = this.pool.countListed?.(listed.map(({ id }) => id));
     logStaleIntake(source, fetched.length, listed.length, readingPartial);
-    const replaceRefused = await this.replaceRefusal(source.id, listed, readingPartial);
+    const replaceRefused = await this.replaceRefusal(source.id, listed, fetched, readingPartial);
     // B911: замены среза, а с ней DELETE без следа, у этих источников нет: снимает только страница.
-    const partial = readingPartial || replaceRefused !== undefined || closesByPageOnly(source.id);
+    const partial = readingPartial || replaceRefused !== undefined || addsOnly(source.id);
     const changedExistingMembership =
       partial && hasChangedExistingMembership(this.pool, freshFetched);
 
@@ -2914,6 +2921,8 @@ export class MultiSourceVacancyEngine {
     nowMs: number,
   ): Promise<void> {
     await this.confirmOldLists(source, fetched, partial, nowMs);
+    // B985: снова видна в списке — прежние молчания страницы не в счёт.
+    freshFetched.forEach(({ id }) => this.unseenWalk.unanswered.delete(id));
 
     // В режимах `off` и `keyed` очередь на сведение не копится: `off` её не
     // разберёт, `keyed` уже свёл партию, а на проде за сутки волн она
@@ -3114,15 +3123,16 @@ export class MultiSourceVacancyEngine {
   private async replaceRefusal(
     sourceId: string,
     kept: readonly UnifiedVacancy[],
+    read: readonly UnifiedVacancy[],
     readingPartial: boolean,
   ): Promise<ReplaceRefusal | undefined> {
     if (readingPartial) return undefined;
-    const existing = (await this.sourceSlice(sourceId)).total;
+    const { total: existing, active } = await this.sourceSlice(sourceId);
+    // B886, B985: площадка, которая не открылась, читается как пустая (25.12: 1 775 вакансий с 355
+    // досок, часть открыта). Пустое чтение никого не снимает: снятые закроет проверка страниц.
+    const emptyRead = read.length === 0 && active > 0;
     const fetched = kept.length;
-    // B886: сайт компании, который не открылся, читается как пустой (22.12: 1 683 сайта обнулились
-    // при открытых вакансиях). Снятые закроет проверка ссылок.
-    const emptySite = fetched === 0 && existing > 0 && isCompanySite(sourceId);
-    return emptySite || refusesSliceReplace(existing, fetched) ? { existing, fetched } : undefined;
+    return emptyRead || refusesSliceReplace(existing, fetched) ? { existing, fetched } : undefined;
   }
 
   /**

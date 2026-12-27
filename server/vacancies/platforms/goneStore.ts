@@ -54,15 +54,22 @@ export function fileGoneStore(path: string): GoneStore {
 }
 
 let current = memoryGoneStore();
+let unanswered = memoryGoneStore();
 
 export function useGoneFile(databasePath: string): void {
-  if (databasePath !== ':memory:') current = fileGoneStore(`${databasePath}.platform-gone.json`);
+  if (databasePath === ':memory:') return;
+  current = fileGoneStore(`${databasePath}.platform-gone.json`);
+  unanswered = fileGoneStore(`${databasePath}.link-unanswered.json`);
 }
 
 /** Общее хранилище процесса: файл подключается позже, чем создаётся обход. */
-export const sharedGoneStore: GoneStore = {
-  get: (id) => current.get(id),
-  set: (id, atMs) => current.set(id, atMs),
-  delete: (id) => current.delete(id),
-  flush: () => current.flush(),
-};
+const shared = (store: () => GoneStore): GoneStore => ({
+  get: (id) => store().get(id),
+  set: (id, value) => store().set(id, value),
+  delete: (id) => store().delete(id),
+  flush: () => store().flush(),
+});
+
+export const sharedGoneStore = shared(() => current);
+/** B985: тот же файл-словарь, но значение — сколько раз страница вакансии не ответила. */
+export const sharedUnansweredStore = shared(() => unanswered);

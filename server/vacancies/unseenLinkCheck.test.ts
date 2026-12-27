@@ -7,7 +7,15 @@ import type { UnifiedVacancy, VacancySourceConfig } from '../domain/unifiedVacan
 import { judgeLinkOutcome } from './linkLivenessProbe';
 import { MultiSourceVacancyEngine } from './multiSourceVacancyEngine';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
-import { checkUnseenLinks, UNSEEN_PER_SOURCE, UnseenLinkWalk } from './unseenLinkCheck';
+import { memoryGoneStore } from './platforms/goneStore';
+import {
+  checkUnseenLinks,
+  linkCheckSourceIds,
+  UNSEEN_MAX_UNANSWERED,
+  UNSEEN_PER_SOURCE,
+  UNSEEN_REPROBE_MS,
+  UnseenLinkWalk,
+} from './unseenLinkCheck';
 
 const DAY = 24 * 60 * 60 * 1000;
 const SOURCE = 'ats-greenhouse-acme';
@@ -124,5 +132,39 @@ describe('проверка ссылок, невиденных в последн�
     expect(first.goneLinks.map((link) => link.id)).toEqual(['dead']);
     expect(second).toMatchObject({ checked: UNSEEN_PER_SOURCE, gone: 0 });
     expect(new Set(asked).size).toBe(asked.length);
+  });
+});
+
+describe('пустые доски и карьерные сайты ждут ответа страницы (B985)', () => {
+  it('ссылки карьерного сайта проверяются', () => {
+    expect(
+      linkCheckSourceIds([
+        { id: 'src-skelar-consumer', enabled: true },
+        { id: 'src-jobicy', enabled: true },
+      ]),
+    ).toEqual(['src-skelar-consumer']);
+  });
+
+  it('страницу без ответа перестают спрашивать, вакансия остаётся открытой', async () => {
+    const pool = new SqliteVacancyPoolStore({ databasePath: ':memory:' });
+    cleanup.push(() => pool.close());
+    pool.replaceSourceSlice(SOURCE, [vacancy('mute', 3)]);
+    const unanswered = memoryGoneStore();
+    let asked = 0;
+    const silent = async () => {
+      asked += 1;
+      return { status: 503 };
+    };
+    const start = Date.now();
+    const tick = (walk: UnseenLinkWalk, turn: number) =>
+      checkUnseenLinks(pool, silent, [SOURCE], walk, start + turn * (UNSEEN_REPROBE_MS + 1));
+
+    for (let turn = 0; turn < UNSEEN_MAX_UNANSWERED + 3; turn += 1) {
+      // Новый обход на каждом шаге: счёт не должен жить только в памяти процесса.
+      await tick(new UnseenLinkWalk(0, () => 0, memoryGoneStore(), undefined, unanswered), turn);
+    }
+
+    expect(asked).toBe(UNSEEN_MAX_UNANSWERED);
+    expect(pool.getVacancy('mute')?.status).toBe('active');
   });
 });
