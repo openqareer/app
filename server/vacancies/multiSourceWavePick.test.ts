@@ -4,6 +4,7 @@ import type { VacancySourceConfig } from '../domain/unifiedVacancy';
 import { MemoryVacancyPoolStore } from './memoryVacancyPoolStore';
 import { MultiSourceVacancyEngine } from './multiSourceVacancyEngine';
 import { emptySourceObservations } from './sourceHealthVerdict';
+import { createLoopSlices, type LoopSlices } from './loopSlices';
 import { sortByLaneOrder } from './syncWave';
 
 /**
@@ -110,26 +111,32 @@ interface Picked {
   readonly rechecks: VacancySourceConfig[];
 }
 interface WavePicker {
-  pickDueSources(nowMs: number): Picked;
+  readonly running: Map<string, Promise<unknown>>;
+  pickDueSources(nowMs: number, slices: LoopSlices): Promise<Picked>;
   staleReasons(
     nowMs: number,
     taken: readonly VacancySourceConfig[],
     picked: Picked,
-  ): Record<string, unknown>;
+    slices: LoopSlices,
+  ): Promise<Record<string, unknown>>;
 }
 
-function pickOf(options: Parameters<typeof buildEngine>[0]) {
+/** Поток отдаётся после каждого куска: так на проде между кусками идут другие шаги. */
+const restless = () => createLoopSlices({ sliceMs: 0 });
+
+async function pickOf(options: Parameters<typeof buildEngine>[0]) {
   const engine = buildEngine(options) as unknown as WavePicker;
-  const picked = engine.pickDueSources(NOW);
+  const picked = await engine.pickDueSources(NOW, restless());
   const { companyLane, live, rechecks } = picked;
   const lanes = [companyLane, live, rechecks].map((lane) => lane.map(({ id }) => id));
-  const stale = engine.staleReasons(NOW, [...companyLane, ...live, ...rechecks], picked);
+  const taken = [...companyLane, ...live, ...rechecks];
+  const stale = await engine.staleReasons(NOW, taken, picked, restless());
   const digest = createHash('sha256').update(JSON.stringify({ lanes, stale })).digest('hex');
   return { sizes: lanes.map((lane) => lane.length), stale, digest: digest.slice(0, 16) };
 }
 
 describe('B761 — ключи очереди считаются по разу', () => {
-  it('порядок тот же, что при сравнении на лету: ярус, ключ, при равенстве место в списке', () => {
+  it('порядок тот же, что при сравнении на лету: ярус, ключ, при равенстве место в списке', async () => {
     const next = random(12);
     const items = Array.from({ length: 5_000 }, (_, place) => ({
       place,
@@ -137,13 +144,14 @@ describe('B761 — ключи очереди считаются по разу', 
       at: Math.floor(next() * 40),
     }));
     const reads = new Map<number, number>();
-    const sorted = sortByLaneOrder(
+    const sorted = await sortByLaneOrder(
       items,
       ({ tier }) => tier,
       ({ place, at }) => {
         reads.set(place, (reads.get(place) ?? 0) + 1);
         return at;
       },
+      createLoopSlices(),
     );
     expect(sorted).toEqual(
       [...items].sort((left, right) => left.tier - right.tier || left.at - right.at),
@@ -162,9 +170,21 @@ describe('B761 — выбор волны не меняется', () => {
       [288, 11, 1],
       'b5bc824f60b47767',
     ],
-  ])('%s', (_name, options, sizes, digest) => {
-    const picked = pickOf(options);
+  ])('%s', async (_name, options, sizes, digest) => {
+    const picked = await pickOf(options);
     expect(picked.stale).toHaveProperty('dead');
     expect({ sizes: picked.sizes, digest: picked.digest }).toEqual({ sizes, digest });
+  });
+
+  it('опрос, закончившийся посреди выбора, второй раз не берётся', async () => {
+    const engine = buildEngine({ sourceQueue: true }) as unknown as WavePicker;
+    const usual = await engine.pickDueSources(NOW, restless());
+    const busy = usual.companyLane[0]!.id;
+    engine.running.set(busy, Promise.resolve());
+
+    const picking = engine.pickDueSources(NOW, restless());
+    engine.running.delete(busy);
+
+    expect((await picking).companyLane.map(({ id }) => id)).not.toContain(busy);
   });
 });
