@@ -235,17 +235,17 @@ export async function saveCandidateCampaign(
   return readData<CampaignMetaView>(response).catch(withLadderText);
 }
 
-export async function updateCampaignRoles(
-  roles: readonly (string | { readonly id: string; readonly title: string })[],
-  currentCampaign?: CampaignMetaView,
-  signal?: AbortSignal,
+/** Окно «Роли поиска»: отмеченные и снятые роли; география остаётся как сохранена (B940). */
+export async function pickCampaignRoles(
+  roles: readonly string[],
+  removedRoles: readonly string[],
 ): Promise<CampaignMetaView> {
-  const base = currentCampaign ?? (await getCandidateCampaign(signal));
-  return saveCandidateCampaign({
-    roles,
-    regions: base.regions.value,
-    remoteOnly: base.remoteOnly ?? false,
+  const response = await apiFetch('/api/v1/candidate/campaign', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ roles, removedRoles }),
   });
+  return readData<CampaignMetaView>(response).catch(withLadderText);
 }
 
 export async function getCandidateCampaign(signal?: AbortSignal): Promise<CampaignMetaView> {
