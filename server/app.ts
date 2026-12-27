@@ -94,7 +94,6 @@ import { registerCandidateCompanyRoutes } from './routes/candidateCompanyRoutes'
 import type { RobokassaGateway } from './billing/robokassaGateway';
 import { createPaymentJournal } from './billing/paymentJournal';
 import { RegionalPricing } from './billing/regionalPricing';
-import { currentIpCountryResolver } from './auth/userRegion/ipCountrySchedule';
 import { notifyOwner } from './notifications/ownerTelegram';
 import { SqliteBillingRepository } from './billing/sqliteBillingRepository';
 import { registerAccountContext } from './billing/accountContext';
@@ -628,7 +627,6 @@ function createBillingRouteDependencies(
           regionalPricing: new RegionalPricing({
             databasePath: config.databasePath,
             ...(options.regionPricing === undefined ? {} : { enabled: options.regionPricing }),
-            ipCountryOf: (ip) => currentIpCountryResolver()?.(ip) ?? null,
           }),
         }),
   };
@@ -825,7 +823,7 @@ function closeOwnedCandidateRepos(
   if (!options.accountDeletionStore) deps.accountDeletionStore?.close();
 }
 
-/** Страницы сайта: цена на них — в валюте того, кто смотрит. */
+/** Страницы сайта: цена на них — в валюте языка страницы. */
 function registerPages(
   app: FastifyInstance,
   config: ServerConfig,
@@ -840,7 +838,7 @@ function registerPages(
     serveStatic,
     isSignedIn,
     profilePhotoReader(config, deps.candidateStore),
-    pricing && createPageCurrency({ pricing, authService: deps.authService, config }),
+    pricing && createPageCurrency({ pricing }),
   );
 }
 

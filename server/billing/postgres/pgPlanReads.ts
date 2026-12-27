@@ -3,6 +3,7 @@ import type { ProTrialState } from '../proTrial';
 import type { PaidPlanId } from '../robokassaGateway';
 import type { BillingSubscription } from '../sqliteBillingRepository';
 import { type SubscriptionRow, toSubscription } from './billingRows';
+import type { PriceCurrency } from '../../../shared/tariffPrices';
 
 /** Действующая подписка; списание в пути держит тариф ещё 48 часов. */
 export async function readSubscription(db: PgSession, userId: string, now: string): Promise<BillingSubscription | null> {
@@ -17,6 +18,17 @@ export async function readSubscription(db: PgSession, userId: string, now: strin
     [userId, now, new Date(Date.parse(now) - 48 * 60 * 60 * 1_000).toISOString()],
   );
   return row ? toSubscription(row) : null;
+}
+
+/** Валюта счёта, которым оплачен действующий срок; `null` — оплаченного срока нет. */
+export async function readPaidTermCurrency(db: PgSession, userId: string, now: string): Promise<PriceCurrency | null> {
+  const [row] = await db.query<{ currency: PriceCurrency }>(
+    `SELECT i.price_currency AS currency FROM billing_subscriptions AS s
+     JOIN billing_invoices AS i ON i.invoice_id = s.last_invoice_id
+     WHERE s.user_id = $1 AND s.status <> 'expired' AND s.current_period_ends_at > $2`,
+    [userId, now],
+  );
+  return row?.currency ?? null;
 }
 
 /** Тариф, выданный администратором, пока у пользователя нет своей подписки. */

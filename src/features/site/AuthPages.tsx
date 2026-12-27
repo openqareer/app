@@ -203,7 +203,7 @@ function LoginLinks({ onNavigate }: { readonly onNavigate: (path: string) => voi
       </span>
       {!isTauriEnvironment() ? (
         <button type="button" onClick={() => onNavigate('/')}>
-          {t('← Вернуться на главную')}
+          {t('Вернуться на главную')}
         </button>
       ) : null}
     </div>
@@ -245,7 +245,6 @@ export function LoginPage({
       <div className="auth-card" {...(bootstrapPending ? { inert: '' } : {})}>
         <AuthCardHeader
           title={t('Вход в кабинет')}
-          subtitle={challenge ? undefined : t('Введите ваш email или логин для доступа к профилю')}
           onNavigate={onNavigate}
         />
         {challenge ? (
@@ -573,7 +572,7 @@ export function SignupPage({
           </span>
           {!isDesktop ? (
             <button type="button" onClick={() => onNavigate('/')}>
-              {t('← Вернуться на главную')}
+              {t('Вернуться на главную')}
             </button>
           ) : null}
         </div>

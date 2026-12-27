@@ -68,7 +68,7 @@ check_disk() {
 }
 
 check_database() {
-  local recovery lag replicas
+  local recovery lag replicas expected
   if ! pg_isready -q -h /var/run/postgresql; then report FAIL database "PostgreSQL не принимает соединения"; return; fi
   recovery="$(sudo -u postgres psql -tAc 'select pg_is_in_recovery()' 2>/dev/null)"
   if [[ "$recovery" == t ]]; then
@@ -82,8 +82,10 @@ check_database() {
     replicas="$(sudo -u postgres psql -tAc "select count(*) from pg_stat_replication where state='streaming'" 2>/dev/null)"
     report OK database "основной"
     if [[ -f /etc/openqareer/db-replicas ]]; then
-      if [[ "${replicas:-0}" -ge "$(wc -l < /etc/openqareer/db-replicas)" ]]; then report OK replication "подключено реплик: $replicas"
-      else report WARN replication "подключено реплик: ${replicas:-0}, ожидается $(wc -l < /etc/openqareer/db-replicas)"; fi
+      # Без реплик в файле одна пустая строка: считаются непустые.
+      expected="$(grep -c . /etc/openqareer/db-replicas)"
+      if [[ "${replicas:-0}" -ge "$expected" ]]; then report OK replication "подключено реплик: $replicas"
+      else report WARN replication "подключено реплик: ${replicas:-0}, ожидается $expected"; fi
     fi
   fi
 }

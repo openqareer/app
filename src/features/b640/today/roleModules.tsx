@@ -67,7 +67,7 @@ export function VacanciesModule({ title, lead }: VacanciesModuleProps) {
     ) : rows.state === 'error' ? (
       <BlockError text={t('Не удалось загрузить вакансии.')} onRetry={rows.retry} />
     ) : rows.data.length === 0 ? (
-      <p className="mod-text">{t('Подходящих вакансий пока нет')}</p>
+      <p className="mod-text">{t('Подходящих вакансий нет')}</p>
     ) : (
       <VacancyRows rows={rows.data} />
     );
