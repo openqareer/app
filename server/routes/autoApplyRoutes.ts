@@ -17,6 +17,7 @@ import { createAutoApplyService, type AutoApplyPorts, type AutoApplyService } fr
 import { platformStopOf } from '../candidate/autoApplyStops';
 import type { SqliteCandidateAutomationRepository } from '../candidate/sqliteCandidateAutomationRepository';
 import { unansweredAutoApplies } from '../domain/autoApply';
+import { hasConfirmedResume } from '../candidate/autoApplyLanes';
 import { createAutoApplyPorts, openAutoApplyStores, vacancyFactsOf } from './autoApplyPorts';
 import { sessionCandidate } from './b640VacancyContext';
 import { requireCabinetB640 } from './cabinetB640Flag';
@@ -244,6 +245,9 @@ export function registerAutoApplyRoutes(
     autoApplyEnabled(deps.config, username) ? stateOf(ports, service, candidateId) : null;
 }
 
+/** Прежние приложения этот код знают: просят выбрать резюме hh.ru, а не пишут о сбое. */
+const HH_RESUME_NEEDED = 'hh_resumes_not_read';
+
 /** Причины, по которым отправка стоит до шага кандидата; ожидание срока сюда не входит. */
 const STEP_CODES: ReadonlySet<string> = new Set([
   'automation_consent_required',
@@ -273,19 +277,32 @@ function platformStop({ repository, actions }: AutoApplyPorts, candidateId: stri
 }
 
 /** Чего не хватает для первого отклика: видно сразу, не дожидаясь, пока спросит приложение. */
-function missingStep({ repository, hasMandate, hh }: AutoApplyPorts, candidateId: string): AutoApplyStop | null {
-  const { enabled, rules } = repository.getSettings(candidateId);
+function missingStep({ repository, hasMandate }: AutoApplyPorts, candidateId: string): AutoApplyStop | null {
+  const { enabled } = repository.getSettings(candidateId);
   if (!enabled) return null;
-  if (!hasMandate(candidateId)) return step('apply_mandate_required');
-  if (!rules.platforms.includes('hh')) return null;
-  return hh.getSnapshot(candidateId)?.resumes.length ? null : step('hh_resumes_not_read');
+  return hasMandate(candidateId) ? null : step('apply_mandate_required');
+}
+
+/** hh.ru ждёт подтверждённого резюме: нет ни одного или под вакансию из очереди выбрано другое. */
+function isResumeAwaited(ports: AutoApplyPorts, candidateId: string): boolean {
+  const { repository, hh, confirmedResumes, resumeFor } = ports;
+  const { enabled, rules } = repository.getSettings(candidateId);
+  if (!enabled || !rules.platforms.includes('hh')) return false;
+  const snapshot = hh.getSnapshot(candidateId);
+  if (!snapshot || !hasConfirmedResume(ports, candidateId)) return true;
+  const confirmed = confirmedResumes(candidateId, snapshot);
+  return repository
+    .listApprovedQueue(candidateId)
+    .some(({ payload }) => payload.platform === 'hh' && !resumeFor(snapshot, confirmed, payload.clusterId));
 }
 
 function stopOf(ports: AutoApplyPorts, candidateId: string): AutoApplyStop | null {
   const stop = missingStep(ports, candidateId) ?? platformStop(ports, candidateId);
   if (stop) return stop;
   const { status, lastFailureCode } = ports.repository.schedulerRepository.getRuntime(candidateId);
-  return lastFailureCode && status === 'paused' && STEP_CODES.has(lastFailureCode) ? step(lastFailureCode) : null;
+  if (lastFailureCode && status === 'paused' && STEP_CODES.has(lastFailureCode)) return step(lastFailureCode);
+  // Последней: ждёт только hh.ru, и остановку другой площадки эта просьба не заслоняет.
+  return isResumeAwaited(ports, candidateId) ? step(HH_RESUME_NEEDED) : null;
 }
 
 /** Приложение спрашивает не реже раза в 10 минут; молчит дольше — оно закрыто или компьютер спит. */

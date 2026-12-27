@@ -37,6 +37,7 @@ export function seedAutoApply(database: DatabaseSync, candidateId: string, tag: 
 export function seedHh(databasePath: string, database: DatabaseSync, candidateId: string, tag: string) {
   const hh = new SqliteHhSessionRepository({ databasePath, encryptionKey: KEY });
   hh.saveSnapshot(candidateId, { resumes: [{ id: `resume-${tag}`, title: `Резюме ${tag}` }], selected: null, readAt: AT });
+  hh.confirmResume(candidateId, { resumeId: `resume-${tag}`, textMark: 'mark', experienceMark: 'mark', confirmedAt: AT });
   hh.close();
   database.prepare(`INSERT INTO hh_apply_attempts(id,candidate_id,vacancy_id,resume_id,outcome,failure_code,started_at,finished_at)
     VALUES (?,?,?,?,?,?,?,?)`).run(`attempt-${tag}`, candidateId, `vacancy-${tag}`, `resume-${tag}`, 'applied', 'internal_code', AT, AT);
