@@ -1,0 +1,190 @@
+/**
+ * B991: страна строки места. Код штата США или провинции Канады совпадает с ISO-кодом страны
+ * («AZ» — Азербайджан, «DE» — Германия), поэтому по одному коду страна не выбирается.
+ * Порядок: названная страна → «город, регион, CC» → индекс США → город по словарю → неизвестно.
+ */
+import { northAmericanCountryOf } from '../../shared/postalPlace';
+import { regionOfVacancy } from '../vacancies/vacancyGeography';
+import { cityCountryCodes, countryCodeFromNameOrCode, countryCodeOf } from './geoCoordinates';
+
+const US_STATE_NAMES: ReadonlySet<string> = new Set(
+  (
+    'alabama|alaska|arizona|arkansas|california|colorado|connecticut|delaware|florida|hawaii|idaho|' +
+    'illinois|indiana|iowa|kansas|kentucky|louisiana|maine|maryland|massachusetts|michigan|minnesota|' +
+    'mississippi|missouri|montana|nebraska|nevada|new hampshire|new jersey|new mexico|new york|' +
+    'north carolina|north dakota|ohio|oklahoma|oregon|pennsylvania|rhode island|south carolina|' +
+    'south dakota|tennessee|texas|utah|vermont|virginia|washington|west virginia|wisconsin|wyoming'
+  ).split('|'),
+);
+const CANADIAN_PROVINCE_NAMES: ReadonlySet<string> = new Set(
+  'ontario|quebec|québec|british columbia|alberta|manitoba|saskatchewan|nova scotia'.split('|'),
+);
+/** Города-тёзки: без уточнения площадки пишут так крупнейший из них. */
+const PLAIN_CITIES: ReadonlyMap<string, string> = new Map(
+  Object.entries({
+    GB: 'london|лондон|manchester',
+    US:
+      'palo alto|mountain view|cupertino|san francisco|san francisco bay area|los angeles|new york city|' +
+      'san jose|san diego|sunnyvale|menlo park|boston|chicago|seattle|austin|denver|atlanta|dallas|houston',
+    AU: 'sydney|melbourne',
+    ES: 'madrid|barcelona',
+    IN: 'mumbai|hyderabad',
+    BY: 'брест',
+  }).flatMap(([code, cities]) => cities.split('|').map((city) => [city, code] as const)),
+);
+const COUNTRY_ALIASES: Readonly<Record<string, string>> = {
+  england: 'GB',
+  scotland: 'GB',
+  wales: 'GB',
+  'united states of america': 'US',
+  'u.s.': 'US',
+  'u.s.a.': 'US',
+  deutschland: 'DE',
+  nederland: 'NL',
+};
+/**
+ * Коды, где «страна» на деле не встречается: по замеру B991 настоящие Азербайджан и Молдова
+ * пишутся словом, а «город, AZ/MD» — всегда США.
+ */
+const STATE_ONLY_CODES: ReadonlySet<string> = new Set(['AZ', 'MD']);
+const WORK_MODE = /\b(?:remote|hybrid|on-?site)\b|удал[её]нно|гибрид/giu;
+const WORKDAY_CODE = /^([A-Z]{2})([-_])(.+)$/u;
+const NOT_LISTED_PLACE = /^\d+\s+locations?$/iu;
+const TWO_LETTER_CODE = /^[A-Z]{2}$/u;
+const DELAWARE_ZIP = /^19[7-9]/u;
+
+function partsOf(location: string): string[] {
+  return location
+    .replace(WORK_MODE, ' ')
+    .split(/[,()]+|\s+[-–—]\s+/u)
+    .map((part) => part.replace(/\s+/gu, ' ').trim())
+    .filter(Boolean);
+}
+
+function countryName(part: string): string | undefined {
+  return COUNTRY_ALIASES[part.toLowerCase()] ?? countryCodeFromNameOrCode(part);
+}
+
+const officeless = (city: string): string => city.replace(/\s+(?:office|hq|campus)$/iu, '');
+const plainCity = (city: string): string | undefined =>
+  PLAIN_CITIES.get(officeless(city).toLowerCase());
+
+function codesOfCity(city: string): ReadonlySet<string> {
+  const plain = plainCity(city);
+  return plain ? new Set([plain]) : cityCountryCodes(officeless(city));
+}
+
+/** «Фокино (Брянская область)», «Севастополь»: словарь мест платформы относит их к российскому рынку. */
+function russianPlace(text: string): boolean {
+  return !/[іїєґ]/iu.test(text) && regionOfVacancy({ location: text }) === 'ru';
+}
+
+function cityCountry(city: string, text: string): string | undefined {
+  const plain = plainCity(city);
+  if (plain) return plain;
+  const code = countryCodeOf(city);
+  const russian = russianPlace(text);
+  if (russian && (!code || code === 'UA' || text.includes('('))) return 'RU';
+  return code;
+}
+
+/** Страна, названная словом: «Germany», «USA», «US». Двухбуквенный код словом не считается. */
+function namedCountries(parts: readonly string[]): ReadonlySet<string> {
+  const codes = new Set<string>();
+  const [first = '', ...tail] = parts;
+  for (const part of parts) {
+    if (part === 'US' || part === 'USA') codes.add('US');
+  }
+  for (const part of tail) {
+    const name = part.toLowerCase();
+    if (name === 'georgia') {
+      const byCity = countryCodeOf(first);
+      if (byCity === 'GE' || byCity === 'US') codes.add(byCity);
+    } else if (US_STATE_NAMES.has(name)) codes.add('US');
+    else if (CANADIAN_PROVINCE_NAMES.has(name)) codes.add('CA');
+    else if (part.length > 2) {
+      const code = countryName(part);
+      if (code) codes.add(code);
+    }
+  }
+  return codes;
+}
+
+/** «Город, XX [индекс]»: XX бывает штатом, провинцией и кодом страны одновременно. */
+function twoPartCountry(city: string, tail: string): string | undefined {
+  const match = /^([A-Z]{2})(?:\s+(.+))?$/u.exec(tail);
+  if (!match) return undefined;
+  const [, code = '', postal] = match;
+  const iso = countryCodeFromNameOrCode(code);
+  const known = codesOfCity(city);
+  const state = northAmericanCountryOf(tail);
+  if (!state) return iso && (known.size === 0 || known.has(iso)) ? iso : undefined;
+  const home = state === 'Canada' ? 'CA' : 'US';
+  if (!iso || iso === home) return home;
+  if (postal) {
+    if (known.has(iso)) return iso;
+    // Немецкие индексы тоже пятизначные; у Делавэра они начинаются с 197–199.
+    return code === 'DE' && !DELAWARE_ZIP.test(postal) ? undefined : home;
+  }
+  if (known.has(iso)) return known.has(home) ? undefined : iso;
+  if (known.has(home) || STATE_ONLY_CODES.has(code)) return home;
+  return undefined;
+}
+
+/** «Город, регион, CC»: CC — код страны, если только словарь не знает город лишь в США. */
+function regionCountry(city: string, code: string): string | undefined {
+  const known = codesOfCity(city);
+  const iso = countryCodeFromNameOrCode(code);
+  if (!iso) return twoPartCountry(city, code);
+  return known.size > 0 && !known.has(iso) && known.has('US') ? 'US' : iso;
+}
+
+/** «DE_Ulm» — страна, «MO-St. Louis» — штат: общий код через дефис решает город. */
+function workdayCountry(text: string): string | undefined {
+  const [, code = '', separator, rest = ''] = WORKDAY_CODE.exec(text) ?? [];
+  const iso = code ? countryCodeFromNameOrCode(code) : undefined;
+  if (!iso || separator === '_' || !northAmericanCountryOf(code)) return iso;
+  const [city = ''] = partsOf(rest);
+  const known = codesOfCity(city);
+  if (known.has(iso)) return iso;
+  return known.has('US') ? 'US' : undefined;
+}
+
+function codedCountry(parts: readonly string[]): string | undefined {
+  const last = parts.at(-1) ?? '';
+  const city = parts.at(-3) ?? parts[0] ?? '';
+  if (parts.length >= 3 && TWO_LETTER_CODE.test(last)) return regionCountry(city, last);
+  return twoPartCountry(parts.at(-2) ?? '', last);
+}
+
+function countryOfPlace(text: string): string | undefined {
+  const workday = workdayCountry(text);
+  if (workday) return workday;
+  const parts = partsOf(text);
+  const [first] = parts;
+  const last = parts.at(-1);
+  if (!first || !last) return undefined;
+  if (parts.length === 1) {
+    const state = US_STATE_NAMES.has(first.toLowerCase()) ? 'US' : undefined;
+    return countryName(first) ?? state ?? cityCountry(first, text);
+  }
+  const named = namedCountries(parts);
+  if (named.size > 0) return named.size === 1 ? [...named][0] : undefined;
+  if (northAmericanCountryOf(last) || TWO_LETTER_CODE.test(last.split(' ')[0] ?? '')) {
+    return codedCountry(parts);
+  }
+  return countryName(first) ?? cityCountry(first, text);
+}
+
+/** ISO-код одной страны; две разные страны, неясное место или пусто — `undefined`. */
+export function placeCountry(location: string | null | undefined): string | undefined {
+  const text = location?.trim();
+  if (!text || NOT_LISTED_PLACE.test(text)) return undefined;
+  const codes = new Set(
+    text
+      .split(/[;|/·]+/u)
+      .map((place) => countryOfPlace(place.trim()))
+      .filter((code) => code !== undefined),
+  );
+  return codes.size === 1 ? [...codes][0] : undefined;
+}

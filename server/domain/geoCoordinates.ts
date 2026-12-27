@@ -383,6 +383,12 @@ export function lookupLocationCoordinates(city?: string, country?: string): GeoP
   return undefined;
 }
 
+/** Every country that has a city of this name (B991: «San Jose» is in US, CR and PH). */
+export function cityCountryCodes(city: string): ReadonlySet<string> {
+  const candidates = GEO_NAMES_CITY_INDEX.get(normalizeGeoKey(city));
+  return new Set(candidates?.map((candidate) => candidate.countryCode));
+}
+
 /** Country dictionary only: unlike countryCodeOf, never infers a country from a city. */
 export function countryCodeFromNameOrCode(name: string): string | undefined {
   return GEO_NAMES_COUNTRY_INDEX.get(normalizeGeoKey(name));
