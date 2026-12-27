@@ -19,7 +19,7 @@ const board: VacancySourceConfig = {
   isEnabled: true,
   rateLimitPerMinute: 6,
   intervalMinutes: 60,
-  lastStatus: 'idle',
+  lastStatus: 'healthy',
   itemsFoundTotal: 0,
   itemsActiveTotal: 0,
   createdAt: '2026-12-27T00:00:00.000Z',
