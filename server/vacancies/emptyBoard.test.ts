@@ -18,8 +18,10 @@ const source = (id: string): VacancySourceConfig => ({
   itemsActiveTotal: 0,
 });
 
-const vacancy = (sourceId: string, n: number): UnifiedVacancy => {
-  const url = `https://boards.example/acme/${1_000_000 + n}`;
+const PAYLOCITY = 'https://recruiting.paylocity.com/Recruiting/Jobs/Details';
+
+const vacancy = (sourceId: string, n: number, base: string): UnifiedVacancy => {
+  const url = `${base}/${1_000_000 + n}`;
   return {
     id: `${sourceId}:${n}`,
     fingerprint: `${sourceId}:${n}`,
@@ -47,12 +49,12 @@ const BARE: LinkProbe = async () => ({ status: 200, bare: true });
 async function readEmptyAt(
   hours: readonly number[],
   probe: LinkProbe | undefined,
-  options: { id?: string; count?: number } = {},
+  options: { id?: string; count?: number; base?: string } = {},
 ) {
   vi.spyOn(console, 'warn').mockImplementation(() => {});
-  const { id = 'ats-lever-acme', count = 5 } = options;
+  const { id = 'ats-lever-acme', count = 5, base = 'https://boards.example/acme' } = options;
   const asked: string[] = [];
-  let reading = Array.from({ length: count }, (_, n) => vacancy(id, n));
+  let reading = Array.from({ length: count }, (_, n) => vacancy(id, n, base));
   const pool = new SqliteVacancyPoolStore({ databasePath: ':memory:' });
   const engine = new MultiSourceVacancyEngine({
     sources: [source(id)],
@@ -95,9 +97,21 @@ describe('B985: доска пуста только со второго раза 
     expect(state.lastStatus).toBe('healthy');
   });
 
-  it('пустая страница на скриптах не считается живой вакансией', async () => {
+  it('пустая страница на скриптах ничего не подтверждает: доска остаётся', async () => {
     const { left } = await readEmptyAt([0, 25], BARE);
+    expect(left).toBe(5);
+  });
+
+  it('переход на «не найдено» своей площадки — вакансии нет', async () => {
+    const lost: LinkProbe = async () => ({ status: 302, location: '/Recruiting/Jobs/JobNotFound' });
+    const { left } = await readEmptyAt([0, 25], lost, { base: PAYLOCITY });
     expect(left).toBe(0);
+  });
+
+  it('переход на вход ничего не подтверждает: доска остаётся', async () => {
+    const login: LinkProbe = async () => ({ status: 302, location: '/login' });
+    const { left } = await readEmptyAt([0, 25], login, { base: PAYLOCITY });
+    expect(left).toBe(5);
   });
 
   it('хоть одна живая страница оставляет всё и доску неисправной', async () => {
@@ -105,12 +119,6 @@ describe('B985: доска пуста только со второго раза 
     expect(left).toBe(5);
     expect(state.lastStatus).toBe('degraded');
     expect(state.lastErrorMessage).toContain('empty_reading n=3');
-  });
-
-  it('переход на страницу «не найдено» живой вакансии не показывает', async () => {
-    const lost: LinkProbe = async () => ({ status: 302, location: '/Jobs/JobNotFound' });
-    const { left } = await readEmptyAt([0, 25], lost);
-    expect(left).toBe(0);
   });
 
   it('переезд с тем же номером на живую страницу оставляет доску', async () => {

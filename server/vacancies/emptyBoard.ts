@@ -1,10 +1,6 @@
 import { emptySinceMs } from './emptyReading';
-import {
-  judgeLinkOutcome,
-  keepsPostingId,
-  type LinkProbe,
-  type LinkProbeOutcome,
-} from './linkLivenessProbe';
+import { followsPosting, saysGone } from './goneRedirects';
+import { judgeLinkOutcome, type LinkProbe } from './linkLivenessProbe';
 import type { VacancyLink } from './vacancyPoolStore';
 
 /** B985: второе пустое чтение принимается не раньше чем через столько после первого. */
@@ -18,28 +14,24 @@ const REDIRECT_HOPS = 3;
 export const emptyBoardDue = (message: string | undefined, nowMs: number): boolean =>
   nowMs - emptySinceMs(message) >= EMPTY_BOARD_CONFIRM_AFTER_MS;
 
-/** Отказ, обрыв, 5xx и проверка браузера о вакансии ничего не говорят: страница не спрошена. */
-const unanswered = ({ status, pageSignal }: LinkProbeOutcome): boolean =>
-  !status || pageSignal === 'challenge' || (status >= 400 && status !== 404 && status !== 410);
-
 /**
- * `true` — площадка ответила, что вакансии по этому адресу нет. Живую показывает только
- * открывшаяся страница с текстом. Переход сам по себе ничего не показывает: идём по нему, пока
- * адрес держит номер объявления (27.12: закрытые уводят на «не найдено» и на сайт площадки).
+ * `true` — площадка подтвердила, что вакансии по этому адресу нет: 404 или 410, явное «закрыто»
+ * на странице или переход, которым она уводит только с закрытых. Живая страница и всё, что ничего
+ * не говорит (отказ, обрыв, проверка браузера, пустая страница на скриптах), доску удерживают.
  */
 async function showsNoVacancy(link: VacancyLink, probe: LinkProbe): Promise<boolean> {
   let url = link.url;
   for (let hop = 0; hop <= REDIRECT_HOPS; hop += 1) {
     const outcome = await probe(url);
     // Страницы нет, но официальная лента площадки вакансию держит или не прочлась (B891).
-    if (outcome.pageSignal === 'feed_keeps' || unanswered(outcome)) return false;
+    if (outcome.pageSignal === 'feed_keeps') return false;
     const { status = 0, location } = outcome;
-    if (status < 300) {
-      return outcome.bare === true || judgeLinkOutcome(outcome, url).verdict !== 'open';
+    if (status < 300 || status >= 400 || !location) {
+      return judgeLinkOutcome(outcome, url).verdict === 'gone';
     }
-    if (status >= 400 || !location) return true;
     const next = new URL(location, url);
-    if (!keepsPostingId(new URL(link.url), next)) return true;
+    if (saysGone(new URL(link.url), next)) return true;
+    if (!followsPosting(new URL(link.url), next)) return false;
     url = next.href;
   }
   return false;
