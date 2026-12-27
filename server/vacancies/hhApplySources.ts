@@ -1,7 +1,13 @@
 import { hhVacancyIdFromUrl } from '../../shared/hhCandidateSession';
 import { isHhSource } from '../../shared/hhVacancySource';
-import { isShownPlace, sameCompany, sameTitle } from '../domain/applyTarget/sameVacancy';
+import {
+  isSameVacancy,
+  isShownPlace,
+  sameCompany,
+  sameTitle,
+} from '../domain/applyTarget/sameVacancy';
 import type { UnifiedVacancy, VacancyCluster, VacancyProvenance } from '../domain/unifiedVacancy';
+import { cardOwnRecord } from './cardOwnRecord';
 import { sourceMemberKey } from './vacancyDeduplicator';
 
 type ReadRecord = (id: string) => UnifiedVacancy | undefined;
@@ -28,12 +34,50 @@ function isHhSourceOfCard(
   );
 }
 
+/** Чья запись стоит за источником карточки: своя или та же вакансия с тем же текстом. */
+function isOwnSource(own: UnifiedVacancy, source: VacancyProvenance, read: ReadRecord): boolean {
+  const key = sourceMemberKey(source);
+  if (key === own.id) return true;
+  const record = key ? read(key) : undefined;
+  if (!record || !isShownPlace(own, record)) return false;
+  // Место уже сошлось: две удалённые вакансии подписывают его по-разному («Весь мир», «Москва»).
+  return isSameVacancy({ ...own, location: record.location }, record);
+}
+
+/** Основная ссылка склейки бывает от другой вакансии: тогда остаётся ссылка своей записи. */
+function ownPrimaryUrl(cluster: VacancyCluster, own: UnifiedVacancy, read: ReadRecord): string {
+  const primary = cluster.sources.find((source) => source.sourceUrl === cluster.primaryUrl);
+  const verified = primary && !isHhSource(primary) && isOwnSource(own, primary, read);
+  return verified ? cluster.primaryUrl : own.url || cluster.primaryUrl;
+}
+
 /**
- * B787: hh.ru остаётся площадкой отклика, только когда его запись — вакансия карточки: те же
- * компания, должность и место (или обе удалённые). Иначе отклик уходит на собственную запись.
+ * Письмо и адрес отклика — из одной записи: hh.ru остаётся, только когда это своя запись карточки
+ * или та же вакансия с тем же текстом, основная ссылка — тоже. Своя запись стоит первой.
  */
-export function withOwnHhSources(cluster: VacancyCluster, read: ReadRecord): VacancyCluster {
-  if (cluster.sources.length <= 1 || !cluster.sources.some(isHhSource)) return cluster;
+function withOwnRecord(
+  cluster: VacancyCluster,
+  own: UnifiedVacancy,
+  read: ReadRecord,
+): VacancyCluster {
+  const isOwn = (source: VacancyProvenance) => sourceMemberKey(source) === own.id;
+  const others = cluster.sources.filter(
+    (source) => !isOwn(source) && (!isHhSource(source) || isOwnSource(own, source, read)),
+  );
+  const sources = [cluster.sources.find(isOwn) ?? own.provenance, ...others];
+  const primaryUrl = ownPrimaryUrl(cluster, own, read);
+  return { ...cluster, sources, primaryUrl, vacanciesCount: sources.length };
+}
+
+/**
+ * B787: hh.ru остаётся площадкой отклика, только когда его запись — вакансия карточки. Своей живой
+ * записи нет — сверять текст не с чем: остаются те же компания, должность и место.
+ */
+export function withOwnSources(cluster: VacancyCluster, read: ReadRecord): VacancyCluster {
+  if (cluster.sources.length <= 1) return cluster;
+  const own = cardOwnRecord(cluster, read);
+  if (own) return withOwnRecord(cluster, own, read);
+  if (!cluster.sources.some(isHhSource)) return cluster;
   const sources = cluster.sources.filter(
     (source) => !isHhSource(source) || isHhSourceOfCard(cluster, source, read),
   );
