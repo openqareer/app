@@ -176,7 +176,7 @@ export const PRIVACY_EN: readonly LegalSection[] = [
       },
       {
         kind: 'paragraph',
-        text: `A technical session cookie is used for login to work. A technical cookie is used to show prices in your currency. A technical cookie is used to remember the site language. A local copy of the user's career answers is also saved in the user's browser so that the workspace opens without waiting; this copy is stored on the user's device and is cleared on logging out of the account.`,
+        text: `A technical session cookie is used for login to work. A technical cookie is used to remember the site language. A local copy of the user's career answers is also saved in the user's browser so that the workspace opens without waiting; this copy is stored on the user's device and is cleared on logging out of the account.`,
       },
     ],
   },

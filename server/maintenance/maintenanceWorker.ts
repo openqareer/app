@@ -69,7 +69,7 @@ export interface MaintenanceEngine
     updated: number;
     passFinished: boolean;
   };
-  runWorkdayDescriptionStep?(): Promise<WorkdayDescriptionReport>;
+  runWorkdayDescriptionStep?(stopped?: () => boolean): Promise<WorkdayDescriptionReport>;
   runHhCatalogTextStep?(): Promise<HhCatalogTextReport>;
   runOrphanClusterStep?(chunk?: number): {
     inspected: number;
@@ -512,7 +512,7 @@ export class MaintenanceWorker {
   async runWorkdayDescriptionStep(): Promise<WorkdayDescriptionReport | undefined> {
     if (this.stopped || !this.engine.runWorkdayDescriptionStep) return undefined;
     try {
-      const report = await this.engine.runWorkdayDescriptionStep();
+      const report = await this.engine.runWorkdayDescriptionStep(() => this.stopped);
       if (report.requested > 0 || report.gateChanged) {
         logTextFillTick(report, this.log);
       }

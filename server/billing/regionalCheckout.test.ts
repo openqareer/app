@@ -24,7 +24,7 @@ afterEach(async () => {
   installIpCountryResolver(null);
 });
 
-async function usaApp(options: { regionPricing?: boolean } = {}) {
+async function usaApp(options: { regionPricing?: boolean; language?: 'ru' | 'en' } = {}) {
   const directory = mkdtempSync(join(tmpdir(), 'oq-usd-'));
   const databasePath = join(directory, 'pay.db');
   const candidates = new SqliteCandidateStore({ databasePath, encryptionKey: Buffer.alloc(32, 8) });
@@ -35,6 +35,9 @@ async function usaApp(options: { regionPricing?: boolean } = {}) {
   );
   const login = await auth.login('payer', 'payer-password-for-tests');
   if (!login) throw new Error('login failed');
+  const setLanguage = (language: 'ru' | 'en') =>
+    auth.saveInterfaceLanguage(login.principal.userId, language);
+  await setLanguage(options.language ?? 'en');
   const database = new DatabaseSync(databasePath);
   const rate = (usd: number) =>
     writeCurrencyRates(
@@ -72,6 +75,8 @@ async function usaApp(options: { regionPricing?: boolean } = {}) {
     secureCookies: false,
     allowedOrigins: [ORIGIN],
     seedAccounts: [],
+    cabinetB640Usernames: ['payer'],
+    englishUsernames: ['payer'],
     robokassa: {
       merchantLogin: 'openqareer-test',
       password1: 'first-test-password',
@@ -103,12 +108,12 @@ async function usaApp(options: { regionPricing?: boolean } = {}) {
     () => app.close(),
   );
   const headers = { authorization: `Bearer ${login.sessionToken}`, origin: ORIGIN };
-  const checkout = (key: string) =>
+  const checkout = (key: string, extra: Record<string, string> = {}, planId = 'basic') =>
     app.inject({
       method: 'POST',
       url: CHECKOUTS,
-      headers: { ...headers, 'idempotency-key': key },
-      payload: { planId: 'basic', autoRenew: false },
+      headers: { ...headers, 'idempotency-key': key, 'accept-language': 'en-US,en;q=0.9' },
+      payload: { planId, autoRenew: false, ...extra },
     });
   const result = (invoiceId: number, outSum: string) =>
     app.inject({
@@ -125,7 +130,7 @@ async function usaApp(options: { regionPricing?: boolean } = {}) {
     });
   const get = async (url: string) =>
     (await app.inject({ method: 'GET', url, headers })).json().data;
-  return { checkout, result, get, rate, invoices, database };
+  return { checkout, result, get, rate, invoices, database, setLanguage };
 }
 
 describe('B881: оплата из-за рубежа', () => {
@@ -206,7 +211,7 @@ describe('B881: оплата из-за рубежа', () => {
     const response = await checkout('usd-checkout-3');
 
     expect(response.statusCode).toBe(503);
-    expect(response.json().error.message).toBe('Не удалось создать ссылку на оплату.');
+    expect(response.json().error.message).toBe('Couldn’t create a payment link.');
     expect(invoices).toEqual([]);
   });
 
@@ -219,5 +224,59 @@ describe('B881: оплата из-за рубежа', () => {
       priceCurrency: 'RUB',
     });
     expect((await get('/api/v1/candidate/billing')).priceCurrency).toBe('RUB');
+  });
+});
+
+describe('B971: цена кабинета и счёта — по языку интерфейса', () => {
+  it('русский интерфейс с зарубежного адреса: рубли в кабинете и в счёте', async () => {
+    const { checkout, get, rate, database } = await usaApp({ language: 'ru' });
+    rate(83.36);
+    database
+      .prepare(
+        'INSERT INTO billing_price_currency (user_id, currency, locked_at) SELECT id, ?, ? FROM users',
+      )
+      .run('USD', new Date().toISOString());
+
+    expect((await get('/api/v1/candidate/billing')).priceCurrency).toBe('RUB');
+    expect((await checkout('ru-checkout-1')).json().data).toMatchObject({
+      amountKopecks: 99_000,
+      priceCurrency: 'RUB',
+      priceMinor: 99_000,
+    });
+  });
+
+  it('английский интерфейс с российского адреса: доллары', async () => {
+    const { get } = await usaApp({ language: 'en' });
+    installIpCountryResolver(() => 'RU');
+
+    expect((await get('/api/v1/candidate/billing')).priceCurrency).toBe('USD');
+  });
+
+  it('счёт равен показанной цене: другая валюта в заявке счёта не создаёт', async () => {
+    const { checkout, rate, invoices, setLanguage } = await usaApp({ language: 'ru' });
+    rate(83.36);
+    await setLanguage('en');
+
+    const stale = await checkout('stale-checkout-1', { shownCurrency: 'RUB' });
+
+    expect(stale.statusCode).toBe(409);
+    expect(stale.json().error.code).toBe('billing_price_changed');
+    expect(invoices).toEqual([]);
+    const fresh = await checkout('fresh-checkout-1', { shownCurrency: 'USD' });
+    expect(fresh.json().data).toMatchObject({ priceCurrency: 'USD', priceMinor: 1_900 });
+  });
+
+  it('оплаченная долларовая подписка остаётся в долларах и в русском кабинете', async () => {
+    const { checkout, result, get, rate, setLanguage } = await usaApp({ language: 'en' });
+    rate(83.36);
+    const first = (await checkout('paid-usd-1')).json().data;
+    await result(first.invoiceId, '1583.840000');
+    await setLanguage('ru');
+
+    const summary = await get('/api/v1/candidate/billing');
+
+    expect(summary.priceCurrency).toBe('USD');
+    const upgrade = await checkout('upgrade-usd-1', { shownCurrency: 'USD' }, 'pro');
+    expect(upgrade.json().data).toMatchObject({ priceCurrency: 'USD', priceMinor: 3_900 });
   });
 });

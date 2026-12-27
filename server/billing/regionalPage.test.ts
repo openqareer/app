@@ -1,15 +1,15 @@
+import { createHmac } from 'node:crypto';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../app';
 import { AuthService } from '../auth/authService';
-import { evaluateUserRegionFor } from '../auth/userRegion/userRegionRuntime';
 import { installIpCountryResolver } from '../auth/userRegion/ipCountrySchedule';
 import type { ServerConfig } from '../config';
 import { SqliteCandidateStore } from '../data/sqliteCandidateStore';
 
-// B881: собранная страница рублёвая; доллары — только живому гостю не из России.
+// B971: собранная страница рублёвая; на других языках сервер подменяет суммы на доллары.
 const BROWSER = 'Mozilla/5.0 (Macintosh) Safari/605.1.15';
 const GOOGLEBOT = 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)';
 const PAGE = '<!doctype html><html lang="ru"><head></head><body><b>990 ₽</b></body></html>';
@@ -24,9 +24,11 @@ async function site(options: { regionPricing?: boolean } = {}) {
   const directory = mkdtempSync(join(tmpdir(), 'oq-usd-page-'));
   const databasePath = join(directory, 'page.db');
   for (const file of ['index.html', 'tariffs.html']) writeFileSync(join(directory, file), PAGE);
-  mkdirSync(join(directory, 'en'));
-  for (const file of ['en/index.html', 'en/tariffs.html', 'en/not-found.html'])
-    writeFileSync(join(directory, file), PAGE);
+  for (const code of ['en', 'de', 'es', 'fr', 'pt-br']) {
+    mkdirSync(join(directory, code));
+    for (const file of ['index.html', 'tariffs.html', 'not-found.html'])
+      writeFileSync(join(directory, code, file), PAGE);
+  }
   writeFileSync(join(directory, 'en/faq.html'), '<!doctype html><b>%%OQ_ACTIVE%%</b>');
   const candidates = new SqliteCandidateStore({ databasePath, encryptionKey: Buffer.alloc(32, 8) });
   const auth = new AuthService({ databasePath, candidateStore: candidates });
@@ -59,130 +61,86 @@ async function site(options: { regionPricing?: boolean } = {}) {
     () => auth.close(),
     () => app.close(),
   );
-  const get = (url: string, headers: Record<string, string> = {}) =>
+  return (url: string, headers: Record<string, string> = {}) =>
     app.inject({ method: 'GET', url, headers: { 'user-agent': BROWSER, ...headers } });
-  /** Регистрация и вход тем же браузером: регион аккаунта считает B861. */
-  const signUp = async (headers: Record<string, string>) => {
-    await auth.seedAccounts(
-      [{ username: 'guest', password: 'guest-password-for-tests', role: 'candidate' }],
-      candidates,
-    );
-    const login = await auth.login('guest', 'guest-password-for-tests');
-    if (!login) throw new Error('login failed');
-    await evaluateUserRegionFor(
-      { config, candidateStore: candidates },
-      { headers, ip: '127.0.0.1', log: app.log },
-      { candidateId: login.principal.candidate?.id, force: true },
-    );
-    const billing = await get('/api/v1/candidate/billing', {
-      ...headers,
-      authorization: `Bearer ${login.sessionToken}`,
-    });
-    return billing.json().data.priceCurrency as string;
-  };
-  return Object.assign(get, { signUp });
 }
 
-describe('B881: цена на публичной странице', () => {
-  it.each(['/', '/tariffs'])('гость из США на %s видит доллары и запоминает их', async (url) => {
+const RU_BROWSER = { 'accept-language': 'ru-RU,ru;q=0.9' };
+const EN_BROWSER = { 'accept-language': 'en-US,en;q=0.9,ru;q=0.8' };
+/** Cookie, какую ставил B881: теперь она ничего не решает. */
+const oldCookie = (currency: string) => {
+  const mac = createHmac('sha256', Buffer.alloc(32, 8))
+    .update(`price-currency:${currency}`)
+    .digest('base64url');
+  return `oq_price_currency=${currency}.${mac}`;
+};
+
+describe('B971: цена на публичной странице — по языку адреса', () => {
+  const RUSSIAN = ['/', '/tariffs', '/tariffs/', '/tariffs.html'];
+  const FOREIGN = [
+    '/en',
+    '/en/',
+    '/en/index.html',
+    '/en/tariffs',
+    '/en/tariffs/',
+    '/en/tariffs.html',
+    '/de/tariffs',
+    '/es/tariffs',
+    '/fr/tariffs',
+    '/pt-br/tariffs',
+  ];
+
+  it.each(RUSSIAN)(
+    '%s: рубли с зарубежного адреса, при английском браузере и старой долларовой cookie',
+    async (address) => {
+      const get = await site();
+
+      const page = await get(address, { ...EN_BROWSER, cookie: oldCookie('USD') });
+
+      expect(page.statusCode).toBe(200);
+      expect(page.body).toBe(PAGE);
+      expect(page.headers['set-cookie']).toBeUndefined();
+      expect(String(page.headers['cache-control'])).toContain('no-store');
+    },
+  );
+
+  it.each(FOREIGN)(
+    '%s: доллары из России при русском браузере и старой рублёвой cookie',
+    async (address) => {
+      const get = await site();
+      installIpCountryResolver(() => 'RU');
+
+      const page = await get(address, { ...RU_BROWSER, cookie: oldCookie('RUB') });
+
+      expect(page.statusCode).toBe(200);
+      expect(page.body).toContain('<b>$19</b>');
+      expect(page.body).toContain('data-price-currency="USD"');
+      expect(page.headers['set-cookie']).toBeUndefined();
+      expect(String(page.headers['cache-control'])).toContain('no-store');
+    },
+  );
+
+  it('вошедший видит на публичной странице ту же цену, что гость', async () => {
     const get = await site();
 
-    const response = await get(url);
+    const page = await get('/tariffs', { authorization: 'Bearer whatever', ...EN_BROWSER });
 
-    expect(response.body).toContain('<b>$19</b>');
-    expect(response.body).toContain('data-price-currency="USD"');
-    expect(response.headers['cache-control']).toBe('private, no-store');
-    expect(String(response.headers['set-cookie'])).toContain('oq_price_currency=USD.');
+    expect(page.body).toBe(PAGE);
   });
 
-  it('запомненная валюта главнее страны: в поездке цена та же', async () => {
-    const get = await site();
-    const first = await get('/tariffs');
-    const cookie = String(first.headers['set-cookie']).split(';')[0]!;
-    installIpCountryResolver(() => 'RU');
-
-    const response = await get('/tariffs', { cookie });
-
-    expect(response.body).toContain('<b>$19</b>');
-  });
-
-  it.each(['RUB', 'RUB.0000', 'USD'])('самодельной cookie «%s» не верим', async (value) => {
-    const get = await site();
-
-    const response = await get('/tariffs', { cookie: `oq_price_currency=${value}` });
-
-    // Гость из США не выбирает себе рубли: cookie выставляет только сервер.
-    expect(response.body).toContain('<b>$19</b>');
-    expect(String(response.headers['set-cookie'])).toContain('oq_price_currency=USD.');
-  });
-
-  it('робот получает ту же рублёвую страницу, что и россиянин', async () => {
-    const get = await site();
-    const robot = await get('/tariffs', { 'user-agent': GOOGLEBOT });
-    installIpCountryResolver(() => 'RU');
-    const russian = await get('/tariffs');
-
-    expect(robot.body).toBe(russian.body);
-    expect(robot.body).toContain('<b>990 ₽</b>');
-    expect(robot.headers['set-cookie']).toBeUndefined();
-  });
-
-  it('B874: на страницах другого языка робот видит доллары, на русских рубли', async () => {
+  it('робот получает ту же страницу, что и человек', async () => {
     const get = await site();
     const robot = { 'user-agent': GOOGLEBOT };
-    installIpCountryResolver(() => 'RU');
 
-    for (const address of [
-      '/en/tariffs',
-      '/en',
-      '/en/tariffs?x=1',
-      '/de/tariffs',
-      '/es',
-      '/pt-br/tariffs',
-      '/fr',
-    ]) {
-      const page = await get(address, robot);
-      expect(page.body, address).toContain('<b>$19</b>');
-      expect(page.headers['set-cookie']).toBeUndefined();
-    }
-    for (const address of ['/tariffs', '/']) {
-      expect((await get(address, robot)).body, address).toContain('<b>990 ₽</b>');
-    }
-    // Человек из России на английской странице по-прежнему получает рубли.
-    expect((await get('/en/tariffs')).body).toContain('<b>990 ₽</b>');
+    expect((await get('/tariffs', robot)).body).toBe(PAGE);
+    expect((await get('/en/tariffs', robot)).body).toContain('<b>$19</b>');
   });
 
-  it('B874: пока региональные цены выключены, робот видит рубли и на /en', async () => {
-    const get = await site({ regionPricing: false });
-    expect((await get('/en/tariffs', { 'user-agent': GOOGLEBOT })).body).toContain('990 ₽');
-  });
-
-  it.each([
-    ['русский браузер из Германии', 'ru-RU,ru;q=0.9', 'DE', 'RUB'],
-    ['россиянин с VPN в США', 'ru-RU,ru;q=0.9,en;q=0.8', 'US', 'RUB'],
-    ['английский браузер из Германии', 'en-US,en;q=0.9', 'DE', 'USD'],
-    ['английский браузер из России', 'en-US,en;q=0.9', 'RU', 'RUB'],
-  ])('%s: до и после регистрации одна валюта', async (_, language, country, currency) => {
+  it('404 на другом языке тоже в долларах', async () => {
     const get = await site();
-    installIpCountryResolver(() => country);
-    const headers = { 'accept-language': language };
 
-    const guest = await get('/tariffs', headers);
+    const missing = await get('/en/no-such-page', RU_BROWSER);
 
-    expect(guest.body).toContain(currency === 'USD' ? '<b>$19</b>' : '<b>990 ₽</b>');
-    const cookie = String(guest.headers['set-cookie']).split(';')[0]!;
-    expect(cookie).toContain(`oq_price_currency=${currency}.`);
-    expect(await get.signUp({ ...headers, cookie })).toBe(currency);
-  });
-
-  it('страницы на другом языке и их 404 показывают цену по тому же правилу', async () => {
-    const get = await site();
-    const headers = { 'accept-language': 'en-US,en;q=0.9' };
-
-    const tariffs = await get('/en/tariffs', headers);
-    const missing = await get('/en/no-such-page', headers);
-
-    expect(tariffs.body).toContain('<b>$19</b>');
     expect(missing.statusCode).toBe(404);
     expect(missing.body).toContain('<b>$19</b>');
   });
@@ -190,62 +148,16 @@ describe('B881: цена на публичной странице', () => {
   it('B874: прямой файл переведённых «Вопросов» отдаётся с числами, а не с метками', async () => {
     const get = await site();
 
-    const faq = await get('/en/faq.html', { 'accept-language': 'en-US,en;q=0.9' });
+    const faq = await get('/en/faq.html', EN_BROWSER);
 
     expect(faq.statusCode).toBe(200);
     expect(faq.body).not.toContain('%%OQ_');
   });
 
-  // Один адрес с косой чертой на конце или прямой файл не должен обходить цену региона.
-  const ADDRESSES = [
-    '/en',
-    '/en/',
-    '/en/index.html',
-    '/en/tariffs',
-    '/en/tariffs/',
-    '/tariffs',
-    '/tariffs/',
-    '/tariffs.html',
-    '/en/tariffs.html',
-  ];
-
-  it.each(ADDRESSES)('%s: из-за рубежа доллары и cookie', async (address) => {
-    const get = await site();
-
-    const guest = await get(address, { 'accept-language': 'en-US,en;q=0.9' });
-
-    expect(guest.statusCode).toBe(200);
-    expect(guest.body).toContain('<b>$19</b>');
-    expect(guest.body).toContain('data-price-currency="USD"');
-    expect(String(guest.headers['set-cookie'])).toContain('oq_price_currency=USD.');
-    expect(String(guest.headers['cache-control'])).toContain('no-store');
-  });
-
-  it.each(ADDRESSES)('%s: из России рубли, страница как собрана', async (address) => {
-    const get = await site();
-    installIpCountryResolver(() => 'RU');
-
-    const guest = await get(address, { 'accept-language': 'ru-RU,ru;q=0.9' });
-
-    expect(guest.statusCode).toBe(200);
-    expect(guest.body).toBe(PAGE);
-  });
-
-  it('прямая страница без цены не требует валюты и не запоминает её', async () => {
-    const get = await site();
-
-    const bot = await get('/', { 'user-agent': GOOGLEBOT });
-
-    expect(bot.body).toBe(PAGE);
-    expect(bot.headers['set-cookie']).toBeUndefined();
-  });
-
-  it('пока показ выключен, страница рублёвая и без cookie', async () => {
+  it('пока показ выключен, страницы на всех языках рублёвые', async () => {
     const get = await site({ regionPricing: false });
 
-    const response = await get('/tariffs');
-
-    expect(response.body).toContain('<b>990 ₽</b>');
-    expect(response.headers['set-cookie']).toBeUndefined();
+    expect((await get('/en/tariffs')).body).toContain('<b>990 ₽</b>');
+    expect((await get('/tariffs')).body).toContain('<b>990 ₽</b>');
   });
 });

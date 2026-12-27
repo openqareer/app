@@ -81,26 +81,28 @@ export function rememberControls(database: DatabaseSync, sourceId: string, readA
   for (const card of cards) add.run(sourceId, card.id, card.base, readAt);
 }
 
-/** Ставит пропавших в очередь; возвращает тех, кого спросить нельзя: ссылка не разбирается. */
+/** Ставит пропавших в очередь. */
 export function queueAbsent(
   database: DatabaseSync,
   sourceId: string,
   rows: readonly AbsentRow[],
   readAt: string,
-): AbsentRow[] {
+): void {
   // Уже стоящая в очереди держит свой срок; вернувшаяся в список и пропавшая снова — заново.
   const add = database.prepare(
     `INSERT INTO vacancy_absent_queue VALUES (?, ?, ?, ?, ?, ?, 0)
      ON CONFLICT(vacancy_id) DO UPDATE SET queued_at = excluded.queued_at, next_ms = 0
       WHERE (SELECT stored_at FROM vacancy_pool WHERE id = excluded.vacancy_id) >= queued_at`,
   );
-  const unasked: AbsentRow[] = [];
+  const park = database.prepare(
+    `INSERT OR IGNORE INTO vacancy_absent_queue VALUES (?, ?, '', '', ?, ?, ?)`,
+  );
   for (const row of rows) {
     const card = cardOf(sourceId, row.url);
-    if (!card) unasked.push(row);
-    else add.run(row.id, sourceId, card.base.split('|')[0]!, card.base, card.id, readAt);
+    if (card) add.run(row.id, sourceId, card.base.split('|')[0]!, card.base, card.id, readAt);
+    // Адрес не разобран — спросить нечем: запись остаётся открытой и стоит в очереди без срока.
+    else park.run(row.id, sourceId, row.id, readAt, Number.MAX_SAFE_INTEGER);
   }
-  return unasked;
 }
 
 interface Entry {
@@ -138,13 +140,37 @@ export class AbsentConfirm {
   private running = false;
   /** Площадки, попросившие паузу: пропавшие, вставшие в очередь позже, тоже ждут. */
   private readonly resting = new Map<string, number>();
+  private revived = false;
 
   constructor(private readonly options: AbsentConfirmOptions) {}
+
+  /** Строки с неразобранным адресом: ждут без срока, и без журнала копились бы незаметно. */
+  unparsed(): { readonly count: number; readonly sources: readonly string[] } {
+    // Закрытые, удалённые и вернувшиеся в список сроком не выбираются — выходят здесь.
+    this.options.database
+      .prepare(
+        `DELETE FROM vacancy_absent_queue WHERE next_ms = ? AND NOT EXISTS (
+           SELECT 1 FROM vacancy_pool p WHERE p.id = vacancy_absent_queue.vacancy_id
+              AND p.expired_at IS NULL AND p.stored_at < vacancy_absent_queue.queued_at)`,
+      )
+      .run(Number.MAX_SAFE_INTEGER);
+    const rows = this.options.database
+      .prepare(
+        `SELECT source_id AS sourceId, count(*) AS n FROM vacancy_absent_queue
+          WHERE next_ms = ? GROUP BY source_id ORDER BY n DESC`,
+      )
+      .all(Number.MAX_SAFE_INTEGER) as { sourceId: string; n: number }[];
+    return {
+      count: rows.reduce((sum, row) => sum + row.n, 0),
+      sources: rows.slice(0, 10).map((row) => row.sourceId),
+    };
+  }
 
   async step(): Promise<AbsentReport> {
     if (this.running || this.options.perTurn === 0) return NOTHING;
     this.running = true;
     try {
+      this.revive();
       let total = NOTHING;
       for (let turn = 0; turn < this.options.perTurn; turn += 1) {
         const batch = this.nextBatch();
@@ -161,6 +187,26 @@ export class AbsentConfirm {
     } finally {
       this.running = false;
     }
+  }
+
+  /** Раз за жизнь службы: разбор мог научиться виду адреса, который раньше не брал. */
+  private revive(): void {
+    if (this.revived) return;
+    const { database } = this.options;
+    const parked = database
+      .prepare(
+        `SELECT q.vacancy_id, q.source_id, i.url FROM vacancy_absent_queue q
+           JOIN vacancy_pool_index i ON i.id = q.vacancy_id WHERE q.next_ms = ?`,
+      )
+      .all(Number.MAX_SAFE_INTEGER) as unknown as Entry[];
+    const put = database.prepare(
+      'UPDATE vacancy_absent_queue SET host = ?, base = ?, card_id = ?, next_ms = 0 WHERE vacancy_id = ?',
+    );
+    for (const entry of parked) {
+      const card = cardOf(entry.source_id, entry.url);
+      if (card) put.run(card.base.split('|')[0]!, card.base, card.id, entry.vacancy_id);
+    }
+    this.revived = true;
   }
 
   private now(): number {

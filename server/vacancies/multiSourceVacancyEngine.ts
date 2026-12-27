@@ -14,6 +14,7 @@ import { confirmsAlive, OPEN_PAGE_SAVE_EVERY_MS, type PageEvidence } from './pag
 import { mixRereads, needsReread, pickRereads } from './onceReread';
 import { runStorePassSteps, type StorePassOptions } from './storePassSteps';
 import { PLACE_ROW_LIMIT, type PlaceCountRow } from './conditionPlaceCounts';
+import { collectTickReadings, type TickPlatform } from './tickPlatforms';
 import { SliceRecounts } from './sliceRecounts';
 import { atsRolloutAdmits } from './freehire/freehireFeeds';
 import { failureMessage } from './requestTimeout';
@@ -160,6 +161,17 @@ import {
 } from './workdayDescriptions';
 import { AbsentConfirm, absentConfirmPerTurn, confirmsAbsence } from './absentCards';
 import { fetchWorkdayDetail } from './detailFetch';
+import { walLimitMb } from '../maintenance/walPressure';
+import { readDiskCapacity } from './diskCapacity';
+import { buildJsonVacancy } from './jsonVacancyRecord';
+import {
+  oracleBoardsByHost,
+  oracleRestoreItems,
+  oracleRestoreProbe,
+  restoreAskLimit,
+} from './restoreOracle';
+import { ORACLE_REMOVED } from './restoreOracleList';
+import { RestoreRemoved, type RestoreItem, type RestoredFields } from './restoreRemoved';
 import type { TextFetchThread } from './textFetchInWorker';
 import { hhTextNeedsRead } from './hhStubText';
 import { withLoadedText } from './hhLoadedText';
@@ -177,6 +189,8 @@ import { WithoutTextQueue, type WithoutTextReader } from './withoutTextQueue';
  * дополнять срез, а не заменять его: быстрый проход по свежим суткам hh.ru
  * однажды заменил 36 376 собранных вакансий на 1 464 прочитанных (B214).
  */
+const RESTORED_AGE_MS = 8 * 24 * 60 * 60_000;
+
 export interface SourceReading {
   readonly vacancies: UnifiedVacancy[];
   readonly partial: boolean;
@@ -465,6 +479,8 @@ export interface SyncTickStats {
   readonly timedOut: number;
   readonly deferred: number;
   readonly durationMs: number;
+  /** B911: то же по площадкам и конец последнего чтения каждой. */
+  readonly platforms?: Readonly<Record<string, TickPlatform>>;
   /** B903: время каналов, закончивших опрос с прошлого такта. */
   readonly time: TickChannelTime;
   /** B886: сколько источников ещё ждут разового перечитывания; без него поля нет. */
@@ -707,7 +723,6 @@ export class MultiSourceVacancyEngine {
    */
   private readonly linkProbe?: LinkProbe;
   private readonly sitePages?: { readonly probe: LinkProbe; readonly pace?: HostPace };
-  private readonly sitePageQueue = { builtMs: 0 };
   private readonly linkedinProbe?: LinkedinLivenessProbe;
   private readonly unseenWalk = new UnseenLinkWalk(undefined, undefined, sharedGoneStore);
   private readonly descriptionLoader?: VacancyDescriptionLoader;
@@ -716,6 +731,12 @@ export class MultiSourceVacancyEngine {
   private readonly textFetchThread?: TextFetchThread;
   private workdayDescriptions?: WorkdayDescriptionBackfill;
   private absentConfirm?: AbsentConfirm;
+  private unparsedLogged = 0;
+  /** B911: сбрасывается при любой смене набора источников. */
+  private oracleBoards?: ReadonlyMap<string, readonly string[]>;
+  private restoredCards?: RestoreRemoved;
+  /** Список возврата (B911), приехавший с кодом; тест подставляет свой. */
+  restoreList: string = ORACLE_REMOVED;
   private hhCatalogText?: HhCatalogTextBackfill;
   private lastHhSideStepAt = 0;
   /** Successful fetches become cached only after the pool write also succeeds. */
@@ -1127,6 +1148,7 @@ export class MultiSourceVacancyEngine {
 
   public addOrUpdateSource(source: VacancySourceConfig): void {
     this.sources.set(source.id, { ...source });
+    this.oracleBoards = undefined;
     silenceCaseTwin(this.sources, source.id);
     this.oldListTwins.add(source.id);
     this.rememberRight(source);
@@ -1136,6 +1158,7 @@ export class MultiSourceVacancyEngine {
   private registerInitial(initial: readonly VacancySourceConfig[]): void {
     for (const src of initial) {
       this.sources.set(src.id, { ...src });
+      this.oracleBoards = undefined;
       this.rememberRight(src);
       this.configureSourcePoliteness(src);
     }
@@ -1227,6 +1250,7 @@ export class MultiSourceVacancyEngine {
   }
 
   public removeSource(id: string): boolean {
+    this.oracleBoards = undefined;
     return this.sources.delete(id);
   }
 
@@ -1653,14 +1677,15 @@ export class MultiSourceVacancyEngine {
    * Один такт дочитывания текста вакансий Workday (B535): только включённые
    * площадки с подтверждённым правом. Зовёт только воркер обслуживания.
    */
-  public runWorkdayDescriptionStep(): Promise<WorkdayDescriptionReport> {
+  public runWorkdayDescriptionStep(stopped?: () => boolean): Promise<WorkdayDescriptionReport> {
     const pool = this.pool;
     if (typeof pool.loadVacanciesWithoutFullText !== 'function') {
       return Promise.resolve({ requested: 0, loaded: 0, gone: 0, failed: 0, throttled: 0 });
     }
     this.workdayDescriptions ??= this.createTextBackfill(pool);
     this.confirmAbsentCards(pool);
-    return this.workdayDescriptions.step();
+    this.restoreRemovedCards(pool);
+    return this.workdayDescriptions.step(stopped);
   }
 
   /** B911: проверка пропавших из списка идёт своим ходом и такт текстов не держит. */
@@ -1681,14 +1706,92 @@ export class MultiSourceVacancyEngine {
       fetchDetail: this.workdayDetailFetch ?? fetchWorkdayDetail,
       perTurn: absentConfirmPerTurn(process.env.OPENQAREER_ABSENT_CONFIRM_PER_TURN),
     });
-    void this.absentConfirm
+    const confirm = this.absentConfirm;
+    void confirm
       .step()
       .then((report) => {
-        if (report.asked > 0) console.info(JSON.stringify({ msg: 'absent-confirm', ...report }));
+        const unparsed = confirm.unparsed();
+        // Неразобранные называются, как только их число меняется, и с каждым ходом проверки.
+        if (report.asked === 0 && unparsed.count === this.unparsedLogged) return;
+        this.unparsedLogged = unparsed.count;
+        console.info(JSON.stringify({ msg: 'absent-confirm', ...report, unparsed }));
       })
       .catch((error: unknown) => {
         console.warn(JSON.stringify({ msg: 'absent-confirm-failed', error: String(error) }));
       });
+  }
+
+  /** B911: возврат удалённых по списку; выключен, пока `OPENQAREER_RESTORE_LIMIT` пуст или 0. */
+  private restoreRemovedCards(pool: VacancyPoolStore): void {
+    const database = pool.transactionDatabase?.();
+    const askLimit = restoreAskLimit(process.env.OPENQAREER_RESTORE_LIMIT);
+    const databaseFile = database?.location();
+    if (!database || !databaseFile || askLimit === 0 || this.reclusterMode.mode !== 'keyed') return;
+    this.restoredCards ??= new RestoreRemoved({
+      database,
+      items: () => oracleRestoreItems(this.restoreList),
+      askLimit,
+      paused: () => {
+        const limit = walLimitMb(process.env.OPENQAREER_WAL_LIMIT_MB);
+        return limit > 0 && (readDiskCapacity(databaseFile)?.walSizeMb ?? 0) > limit;
+      },
+      probe: oracleRestoreProbe(database, this.workdayDetailFetch ?? fetchWorkdayDetail),
+      target: {
+        taken: (item) => this.restoreTaken(pool, item),
+        write: (sourceId, restored) => this.writeRestored(sourceId, restored),
+      },
+    });
+    void this.restoredCards
+      .step()
+      .then((report) => {
+        if (!report) return;
+        const totals = this.restoredCards!.totals();
+        console.info(JSON.stringify({ msg: 'restore-removed', ...report, totals }));
+      })
+      .catch((error: unknown) => {
+        console.warn(JSON.stringify({ msg: 'restore-removed-failed', error: String(error) }));
+      });
+  }
+
+  /** Есть в пуле под этим id или тот же номер у другой доски той же площадки. */
+  private restoreTaken(pool: VacancyPoolStore, item: RestoreItem): boolean {
+    const number = item.id.slice(item.sourceId.length + 1);
+    // Адрес из списка возврата собран нами: `https://площадка/…`, разбирать его заново незачем.
+    const host = item.url.split('/')[2]!;
+    this.oracleBoards ??= oracleBoardsByHost(this.sources.values());
+    const twins = (this.oracleBoards.get(host) ?? []).map((id) => `${id}:${number}`);
+    const known = pool.countListed?.([item.id, ...twins]);
+    // Открытая, закрытая и уже вычищенная закрытая — все означают, что заводить нечего.
+    return known !== undefined && known.open + known.buried + known.returned > 0;
+  }
+
+  /** Обычный приём частичного улова: объединение с остальными площадками, ничего не снимая. */
+  private async writeRestored(
+    sourceId: string,
+    restored: readonly (RestoreItem & RestoredFields)[],
+  ): Promise<boolean> {
+    const source = this.sources.get(sourceId);
+    if (!source?.enabled) return false;
+    // Восемь суток назад: возвращённая не попадает ни в «новое», ни в недельную подборку.
+    const observedAt = new Date(Date.now() - RESTORED_AGE_MS).toISOString();
+    const vacancies = restored.map((item) =>
+      buildJsonVacancy({
+        sourceId,
+        context: { observedAt, sourceName: source.name },
+        externalId: item.id.slice(sourceId.length + 1),
+        title: item.title,
+        company: source.name,
+        location: item.location,
+        isRemote: item.remote,
+        description: item.description,
+        fullDescription: item.description,
+        skills: [],
+        url: item.url,
+        publishedAt: item.publishedAt,
+      }),
+    );
+    await this.acceptReadingKeyed(source, vacancies, true);
+    return true;
   }
 
   private liveSourceIds(): string[] {
@@ -1733,7 +1836,10 @@ export class MultiSourceVacancyEngine {
         textArrived: (id) => pool.textArrived?.(id),
         textAbsent: pool.markTextAbsent?.bind(pool),
         ...(this.textFetchThread && pool.sourcesNeedingText
-          ? { sourcesNeedingText: () => pool.sourcesNeedingText!() }
+          ? {
+              sourcesNeedingText: () => pool.sourcesNeedingText!(),
+              hasTextNeed: (sourceId: string) => pool.hasTextNeed?.(sourceId) ?? false,
+            }
           : {}),
         textFillGateState: () =>
           pool.textFillGateState?.() ?? { open: true, wal: true, room: true, walMb: 0 },
@@ -3185,7 +3291,6 @@ export class MultiSourceVacancyEngine {
     return runSitePageCheck({
       database: database.call(this.pool),
       ...this.sitePages,
-      queue: this.sitePageQueue,
       ...(this.robots ? { robots: this.robots } : {}),
       markSeen: (ids, nowMs) => this.pool.markSeen?.(ids, nowMs),
       retire: (links, nowMs) => {
@@ -3299,16 +3404,17 @@ export class MultiSourceVacancyEngine {
     const stale = this.staleReasons(nowMs, [...companyLane, ...live, ...rechecks], picked);
     const tickStartedAt = Date.now();
     const pastDeadline = (): boolean => Date.now() - tickStartedAt >= this.laneStartBudgetMs;
+    const readings = collectTickReadings((id) => this.providerOf(id), tickStartedAt);
     const [lane, rest] = await Promise.all([
       mapUntilDeadline(
         companyLane,
         COMPANY_LANE_CONCURRENCY,
-        (source) => this.syncWithinLane(source.id, nowMs, true),
+        (source) => readings.timed(this.syncWithinLane(source.id, nowMs, true)),
         pastDeadline,
       ),
       Promise.all([
-        ...live.map((source) => this.syncWithinLane(source.id, nowMs)),
-        ...rechecks.map((source) => this.recheckDeadSource(source.id, nowMs)),
+        ...live.map((source) => readings.timed(this.syncWithinLane(source.id, nowMs))),
+        ...rechecks.map((source) => readings.timed(this.recheckDeadSource(source.id, nowMs))),
       ]),
     ]);
     const outcomes = [...lane.done, ...rest];
@@ -3320,6 +3426,8 @@ export class MultiSourceVacancyEngine {
       timedOut: outcomes.filter((outcome) => outcome.status === 'lane_timeout').length,
       deferred: lane.deferred,
       durationMs: Date.now() - tickStartedAt,
+      // Полоса начинает по порядку, отложены последние.
+      platforms: readings.platforms(companyLane.slice(companyLane.length - lane.deferred)),
       time: this.tickTime,
       ...(rereadsLeft === undefined ? {} : { rereadsLeft }),
       stale,
@@ -3512,6 +3620,10 @@ export class MultiSourceVacancyEngine {
   }
 
   /** Опрос канала компании с потолком ожидания: зависший сайт не держит место полосы. */
+  private providerOf(sourceId: string): string {
+    return providerOfSource(sourceId, this.sources.get(sourceId)?.type ?? 'unknown');
+  }
+
   private syncWithinLane(
     sourceId: string,
     nowMs: number,

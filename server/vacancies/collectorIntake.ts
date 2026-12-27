@@ -44,8 +44,8 @@ export interface CollectorTarget {
 export interface CollectorIntake extends CollectorQueue {
   drain(target: CollectorTarget, budgetMs?: number): Promise<void>;
   report(): void;
-  /** Возраст старейшего результата в буфере, секунды; пустой буфер — 0. */
-  oldestAgeSec(): number;
+  /** Возраст старейшего результата в буфере, секунды; пустой — 0, не прочитался — `undefined`. */
+  oldestAgeSec(): number | undefined;
   start(target: CollectorTarget): void;
   stop(): Promise<void>;
   close(): void;
@@ -133,8 +133,9 @@ class Intake implements CollectorIntake {
     this.reportedAt = now;
   }
 
-  oldestAgeSec(): number {
-    return this.ageSec(this.guarded(() => this.buffer.stats(), undefined)?.oldestReadAtMs);
+  oldestAgeSec(): number | undefined {
+    const stats = this.guarded(() => this.buffer.stats(), undefined);
+    return stats && this.ageSec(stats.oldestReadAtMs);
   }
 
   start(target: CollectorTarget): void {
