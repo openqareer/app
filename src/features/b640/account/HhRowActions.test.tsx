@@ -141,7 +141,9 @@ describe('n03, строка hh.ru: «Обновить сейчас» и «Сме
 
   it('в приложении на ПК кнопки стоят в строке, меню «⋯» нет, время обновления — текстом строки', async () => {
     const root = await open();
-    const buttons = [...root.querySelectorAll('.cn-row .cn-end > button')].map((item) => item.textContent);
+    const buttons = [...root.querySelectorAll('.cn-row .cn-end > button')].map(
+      (item) => item.textContent,
+    );
     expect(buttons).toEqual(['Обновить сейчас', 'Сменить резюме', 'Отключить']);
     expect(root.querySelector('.cn-menu .icon-btn')).toBeNull();
     expect(root.querySelectorAll('.cn-row .set-l')[1]?.textContent).toContain('Обновлено 3 ноября');
@@ -246,7 +248,7 @@ describe('n03, строка hh.ru: «Обновить сейчас» и «Сме
     expect(radios.map((radio) => radio.checked)).toEqual([false, true]);
     click(radios[0]);
     const confirm = [...document.querySelectorAll('button')].find(
-      (item) => item.textContent === 'Подтвердить',
+      (item) => item.textContent === 'Выбрать резюме',
     );
     click(confirm ?? null);
     await settle();
@@ -343,12 +345,26 @@ describe('n03, строка LinkedIn: «Обновить сейчас» (B645)',
 
 describe('B982: резюме для автооткликов в окне «Сменить резюме»', () => {
   const sections = {
-    title: 'CTO', about: 'О себе', skills: ['Go'], placesComplete: true,
-    places: [{ employer: 'Ромашка', title: 'CTO', period: '2020 — 2022', text: 'Сократил расходы на 40 %' }],
+    title: 'CTO',
+    about: 'О себе',
+    skills: ['Go'],
+    placesComplete: true,
+    places: [
+      {
+        employer: 'Ромашка',
+        title: 'CTO',
+        period: '2020 — 2022',
+        text: 'Сократил расходы на 40 %',
+      },
+    ],
   };
   const [first, second] = resumes.map(({ id, title }) => ({ id, title }));
-  const states = (over: object) => [{ ...first, state: 'unread' }, { ...second, ...over }];
-  const button = (root: HTMLElement, text: string) => [...root.querySelectorAll('.hh-choose button')].filter((item) => item.textContent === text);
+  const states = (over: object) => [
+    { ...first, state: 'unread' },
+    { ...second, ...over },
+  ];
+  const button = (root: HTMLElement, text: string) =>
+    [...root.querySelectorAll('.hh-choose button')].filter((item) => item.textContent === text);
   const last = (root: HTMLElement) => root.querySelectorAll('.hh2-pick')[1]!;
   const press = async (target: Element | undefined) => {
     click(target!);
@@ -376,14 +392,18 @@ describe('B982: резюме для автооткликов в окне «См�
     api.readForAutoApply.mockResolvedValue(states({ state: 'unconfirmed', sections, mark: 'm1' }));
     await press(button(root, 'Показать текст')[1]);
     expect(api.readForAutoApply).toHaveBeenCalledWith(resumes[1], resumes);
-    expect(last(root).querySelector('.hh-auto-text')?.textContent).toContain('Сократил расходы на 40 %');
+    expect(last(root).querySelector('.hh-auto-text')?.textContent).toContain(
+      'Сократил расходы на 40 %',
+    );
 
     api.confirmForAutoApply.mockResolvedValue(states({ state: 'confirmed', sections, mark: 'm1' }));
     await press(button(root, 'Подтвердить для автооткликов')[0]);
     expect(api.confirmForAutoApply).toHaveBeenCalledWith('r2', 'm1');
     expect(last(root).textContent).toContain('Подтверждено для автооткликов');
 
-    api.confirmForAutoApply.mockResolvedValue(states({ state: 'unconfirmed', sections, mark: 'm1' }));
+    api.confirmForAutoApply.mockResolvedValue(
+      states({ state: 'unconfirmed', sections, mark: 'm1' }),
+    );
     await press(button(root, 'Снять подтверждение')[0]);
     expect(api.confirmForAutoApply).toHaveBeenLastCalledWith('r2', null);
     expect(last(root).textContent).not.toContain('Подтверждено для автооткликов');
@@ -403,11 +423,26 @@ describe('B982: резюме для автооткликов в окне «См�
     expect(button(root, 'Подтвердить для автооткликов')).toHaveLength(1);
   });
 
+  it('выбрано неподтверждённое, а подтверждено другое: это видно у выбранного', async () => {
+    api.autoApplyResumes.mockResolvedValue([
+      { ...first, state: 'confirmed' },
+      { ...second, state: 'unread' },
+    ]);
+    const root = await open('?hh=resumes');
+    await settle();
+    expect(last(root).textContent).toContain('Не подтверждено для автооткликов');
+    click(root.querySelector('.hh2-pick input'));
+    await settle();
+    expect(root.textContent).not.toContain('Не подтверждено для автооткликов');
+  });
+
   it('скрытое резюме названо скрытым у заголовка, подтвердить его можно', async () => {
     const root = await chooser({ state: 'unconfirmed', hidden: true, sections, mark: 'm1' });
     expect(last(root).querySelector('.vt-opt-t')?.textContent).toContain('Скрыто на hh.ru');
     expect(root.querySelectorAll('.hh2-pick')[0]!.textContent).not.toContain('Скрыто на hh.ru');
-    api.readForAutoApply.mockResolvedValue(states({ state: 'unconfirmed', hidden: true, sections, mark: 'm1' }));
+    api.readForAutoApply.mockResolvedValue(
+      states({ state: 'unconfirmed', hidden: true, sections, mark: 'm1' }),
+    );
     await press(button(root, 'Показать текст')[1]);
     expect(button(root, 'Подтвердить для автооткликов')[0]?.hasAttribute('disabled')).toBe(false);
   });

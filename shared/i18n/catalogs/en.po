@@ -8448,6 +8448,10 @@ msgid "Изменилось, подтвердите заново"
 msgstr "Changed, confirm again"
 
 #. js-lingui-explicit-id
+msgid "Не подтверждено для автооткликов"
+msgstr "Not confirmed for auto-apply"
+
+#. js-lingui-explicit-id
 msgid "Подтвердить для автооткликов"
 msgstr "Confirm for auto-apply"
 
@@ -8512,6 +8516,10 @@ msgid "Войти в hh.ru"
 msgstr "Sign in to hh.ru"
 
 #. js-lingui-explicit-id
+msgid "Выбрать резюме"
+msgstr "Choose resume"
+
+#. js-lingui-explicit-id
 msgid "Какое резюме hh.ru взять"
 msgstr "Which hh.ru resume to use"
 
@@ -8526,10 +8534,6 @@ msgstr "Open window"
 #. js-lingui-explicit-id
 msgid "Открыть окно hh.ru"
 msgstr "Open the hh.ru window"
-
-#. js-lingui-explicit-id
-msgid "Подтвердить"
-msgstr "Confirm"
 
 #. js-lingui-explicit-id
 msgid "Профиль из hh.ru не обновился"
@@ -10856,6 +10860,10 @@ msgid "Неверный код"
 msgstr "Wrong code"
 
 #. js-lingui-explicit-id
+msgid "Подтвердить"
+msgstr "Confirm"
+
+#. js-lingui-explicit-id
 msgid "{host} не принял отклик."
 msgstr "{host} didn’t accept your application."
 
@@ -11828,16 +11836,8 @@ msgid "Ближе всего к вашему опыту"
 msgstr "Closest to your experience"
 
 #. js-lingui-explicit-id
-msgid "Больше вакансий"
-msgstr "More jobs"
-
-#. js-lingui-explicit-id
 msgid "Вилка и число вакансий — по вакансиям за 30 дней; вилка — по вакансиям с указанной зарплатой."
 msgstr "The range and the number of jobs cover the last 30 days. The range uses jobs with a listed salary."
-
-#. js-lingui-explicit-id
-msgid "Выше зарплата"
-msgstr "Higher pay"
 
 #. js-lingui-explicit-id
 msgid "Искать в этой роли"
@@ -12818,6 +12818,14 @@ msgstr "Go to the cases"
 #. js-lingui-explicit-id
 msgid "Факты из ответов"
 msgstr "Facts from your answers"
+
+#. js-lingui-explicit-id
+msgid "Больше вакансий"
+msgstr "More jobs"
+
+#. js-lingui-explicit-id
+msgid "Выше зарплата"
+msgstr "Higher pay"
 
 #. js-lingui-explicit-id
 msgid "{salary} на руки"
@@ -19594,10 +19602,6 @@ msgstr "Today, {name}"
 #. js-lingui-explicit-id
 msgid "autoApply.keepRunning"
 msgstr "Keep going"
-
-#. js-lingui-explicit-id
-msgid "Выбрать резюме"
-msgstr "Choose resume"
 
 #. js-lingui-explicit-id
 msgid "Не получилось возобновить автоотклики"

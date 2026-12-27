@@ -126,7 +126,7 @@ async function openChooser(
 }
 
 /**
- * «Подтвердить» выбора n03c стоит в строке hh.ru по утверждённому макету, а список резюме бывает
+ * «Выбрать резюме» n03c стоит в строке hh.ru по утверждённому макету, а список резюме бывает
  * длиннее экрана: эти два правила к окну не относятся, остальные проверяются.
  */
 const CHOOSER_GATES = GATES_WITHOUT_FIRST_SCREEN.filter((name) => name !== 'row_actions');
@@ -144,8 +144,12 @@ test('список, чтение, длинный текст в прокрутк�
   await expect(second).toContainText('Скрыто на hh.ru');
   await expect(second).toContainText('Подтверждено для автооткликов');
   await expect(first).not.toContainText('Подтверждено для автооткликов');
+  await expect(first).toContainText('Не подтверждено для автооткликов');
   await expectGates(page, { only: CHOOSER_GATES });
   await shot('1-spisok');
+
+  const width = async () => (await first.boundingBox())!.width;
+  const closedWidth = await width();
 
   server.failRead(true);
   await first.getByRole('button', { name: /^Показать текст/u }).click();
@@ -157,6 +161,7 @@ test('список, чтение, длинный текст в прокрутк�
   await first.getByRole('button', { name: 'Повторить' }).click();
   const text = first.locator('.hh-auto-text');
   await expect(text).toContainText('сократил расходы на инфраструктуру на 40 %');
+  expect(await width()).toBe(closedWidth);
   expect(await text.evaluate((box) => box.scrollHeight > box.clientHeight + 100)).toBe(true);
   await expectGates(page, { only: CHOOSER_GATES });
   await shot('3-dlinnyj-tekst');
@@ -193,7 +198,7 @@ test('десять длинных резюме: страница прокруч�
   const box = (await confirm.boundingBox())!;
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await expect(last).toContainText('Подтверждено для автооткликов');
-  const done = page.getByRole('button', { name: 'Подтвердить', exact: true });
+  const done = page.getByRole('button', { name: 'Выбрать резюме', exact: true });
   await done.scrollIntoViewIfNeeded();
   await expect(done).toBeInViewport({ ratio: 1 });
 });

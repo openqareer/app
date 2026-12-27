@@ -180,11 +180,15 @@ function ResumePicks({ resumes, picked, onPick, auto }: PicksProps) {
             />
             <span className="vt-opt-t">
               <b>{resume.title}</b>
-              {auto?.of(resume.id)?.hidden ? <span className="hh2-sub">{t('Скрыто на hh.ru')}</span> : null}
+              {auto?.of(resume.id)?.hidden ? (
+                <span className="hh2-sub">{t('Скрыто на hh.ru')}</span>
+              ) : null}
               {resume.updatedLabel ? <span className="hh2-sub">{resume.updatedLabel}</span> : null}
             </span>
           </label>
-          {auto ? <HhAutoApplyResume item={resume} auto={auto} /> : null}
+          {auto ? (
+            <HhAutoApplyResume item={resume} auto={auto} isPicked={picked === resume.id} />
+          ) : null}
         </li>
       ))}
     </ul>
@@ -216,7 +220,7 @@ function ResumeChooser({ resumes, listed, selectedId, onChoose, onClose }: Choos
       {failed ? <ErrorLine text={t('Резюме не сохранилось')} /> : null}
       <div className="hh-choose-acts">
         <Button variant="primary" busy={busy} disabled={!chosen} onClick={() => void confirm()}>
-          {t('Подтвердить')}
+          {t('Выбрать резюме')}
         </Button>
         <button className="res-act" type="button" onClick={onClose}>
           {t('Отмена')}
