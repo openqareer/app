@@ -1,5 +1,10 @@
 import { emptySinceMs } from './emptyReading';
-import { judgeLinkOutcome, keepsPostingId, type LinkProbe } from './linkLivenessProbe';
+import {
+  judgeLinkOutcome,
+  keepsPostingId,
+  type LinkProbe,
+  type LinkProbeOutcome,
+} from './linkLivenessProbe';
 import type { VacancyLink } from './vacancyPoolStore';
 
 /** B985: второе пустое чтение принимается не раньше чем через столько после первого. */
@@ -13,29 +18,37 @@ const REDIRECT_HOPS = 3;
 export const emptyBoardDue = (message: string | undefined, nowMs: number): boolean =>
   nowMs - emptySinceMs(message) >= EMPTY_BOARD_CONFIRM_AFTER_MS;
 
+/** Отказ, обрыв, 5xx и проверка браузера о вакансии ничего не говорят: страница не спрошена. */
+const unanswered = ({ status, pageSignal }: LinkProbeOutcome): boolean =>
+  !status || pageSignal === 'challenge' || (status >= 400 && status !== 404 && status !== 410);
+
 /**
- * Живая — только открывшаяся страница. Переход сам по себе вакансию не показывает: идём по нему,
- * пока адрес держит номер объявления (27.12: закрытые уводят на «не найдено» и на сайт площадки).
+ * `true` — площадка ответила, что вакансии по этому адресу нет. Живую показывает только
+ * открывшаяся страница с текстом. Переход сам по себе ничего не показывает: идём по нему, пока
+ * адрес держит номер объявления (27.12: закрытые уводят на «не найдено» и на сайт площадки).
  */
-async function isAlive(link: VacancyLink, probe: LinkProbe): Promise<boolean> {
+async function showsNoVacancy(link: VacancyLink, probe: LinkProbe): Promise<boolean> {
   let url = link.url;
   for (let hop = 0; hop <= REDIRECT_HOPS; hop += 1) {
     const outcome = await probe(url);
     // Страницы нет, но официальная лента площадки вакансию держит или не прочлась (B891).
-    if (outcome.pageSignal === 'feed_keeps') return true;
+    if (outcome.pageSignal === 'feed_keeps' || unanswered(outcome)) return false;
     const { status = 0, location } = outcome;
     if (status < 300) {
-      return !outcome.bare && judgeLinkOutcome(outcome, url).verdict === 'open';
+      return outcome.bare === true || judgeLinkOutcome(outcome, url).verdict !== 'open';
     }
-    if (status >= 400 || !location) return false;
+    if (status >= 400 || !location) return true;
     const next = new URL(location, url);
-    if (!keepsPostingId(new URL(link.url), next)) return false;
+    if (!keepsPostingId(new URL(link.url), next)) return true;
     url = next.href;
   }
   return false;
 }
 
-/** `true` — ни одна из спрошенных страниц не показала живую вакансию. */
+/**
+ * `true` — каждая спрошенная страница ответила, что вакансии нет. Одна живая или не ответившая
+ * страница оставляет доску до следующего чтения.
+ */
 export async function noPageAlive(
   links: readonly VacancyLink[],
   probe: LinkProbe,
@@ -45,7 +58,7 @@ export async function noPageAlive(
   const start = Math.floor(random() * links.length);
   const count = Math.min(EMPTY_BOARD_PAGES, links.length);
   for (let step = 0; step < count; step += 1) {
-    if (await isAlive(links[(start + step) % links.length]!, probe)) return false;
+    if (!(await showsNoVacancy(links[(start + step) % links.length]!, probe))) return false;
   }
   return true;
 }

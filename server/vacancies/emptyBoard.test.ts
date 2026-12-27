@@ -128,6 +128,17 @@ describe('B985: доска пуста только со второго раза 
     expect(left).toBe(5);
   });
 
+  it.each([
+    ['обрыв связи', { error: 'host_paused' }],
+    ['отказ 403', { status: 403 }],
+    ['429', { status: 429 }],
+    ['503', { status: 503 }],
+    ['проверка браузера', { status: 200, pageSignal: 'challenge' as const }],
+  ])('страница не ответила (%s): доска не опустошается', async (_name, outcome) => {
+    const { left } = await readEmptyAt([0, 25], async () => outcome);
+    expect(left).toBe(5);
+  });
+
   it('без пробы страниц никто не снимается', async () => {
     const { left } = await readEmptyAt([0, 48], undefined);
     expect(left).toBe(5);
