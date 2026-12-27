@@ -36,7 +36,7 @@ import {
   chooseHhResume,
   fullerContent,
   mergedContents,
-  resumesForVacancy,
+  candidateResumesFor,
   reusableCopy,
   saveHhCopy,
   unsettleHhCopy,
@@ -217,7 +217,7 @@ function visibleResumes(
 ) {
   const spoiled = [...hhSpoiledCopyIds(snapshot)];
   const shown = vacancyId
-    ? resumesForVacancy(deps, snapshot, vacancyId)
+    ? candidateResumesFor(deps, deps.hh, candidateId, snapshot, vacancyId)
     : { ...snapshot, selected: hhWithoutSpoiled(snapshot).selected };
   const { contents: _contents, choices: _choices, replaced: _replaced, copies, ...rest } = shown;
   const checkedAt = rest.selected && hhContentAsRead(snapshot, rest.selected.id)?.checkedAt;
@@ -485,7 +485,7 @@ const getEdits: Handler = async (deps, request, reply) => {
   const query = reviewQuerySchema.safeParse(request.query ?? {});
   if (!query.success) return sendError(reply, request, 400, 'invalid_hh_review', t('Не указана вакансия.'), false);
   const snapshot = deps.hh.getSnapshot(candidateId);
-  const selected = selectedWithSections(snapshot && resumesForVacancy(deps, snapshot, query.data.vacancyId));
+  const selected = selectedWithSections(snapshot && candidateResumesFor(deps, deps.hh, candidateId, snapshot, query.data.vacancyId));
   if (!selected) {
     return sendError(reply, request, 409, 'hh_resume_sections_missing', t('Выберите резюме hh.ru ещё раз: его разделы не прочитаны.'), false);
   }

@@ -10,7 +10,7 @@ export function PhoneChoices(props: ResumeChoicesProps) {
     <ul className="ap-picks" aria-label={t('Резюме на hh.ru')}>
       {resumes.map((resume) => {
         const fit = review?.resumes.find((item) => item.resumeId === resume.id);
-        const hidden = resume.hidden ? t('скрыто') : null;
+        const hidden = resume.hidden ? t('Скрыто на hh.ru') : null;
         const line = [resumeFitLine(fit) ?? resume.updatedLabel, hidden].filter(Boolean).join(' · ');
         const chosen = selectedId === resume.id;
         return (

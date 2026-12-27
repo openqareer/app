@@ -192,6 +192,19 @@ describe('B704: resumes read in the candidate hh.ru session', () => {
     expect(data).not.toHaveProperty('selectedCheckedAt');
   });
 
+  it('B982: скрытое само не берётся, но начатый им отклик остаётся с ним', async () => {
+    const { app } = await setup();
+    const resumes = SNAPSHOT.resumes.map((item) => ({ ...item, hidden: true }));
+    await call(app, 'PUT', RESUMES, flagged, { ...SNAPSHOT, resumes });
+    const selectedFor = async (card: string) =>
+      (await call(app, 'GET', `${RESUMES}?vacancyId=${card}`, flagged)).json().data.selected?.id ?? null;
+    expect(await selectedFor('card-1')).toBeNull();
+    const started = await call(app, 'POST', APPLY, flagged, attempt({ cardId: 'card-1' }));
+    expect(started.statusCode).toBeLessThan(300);
+    expect(await selectedFor('card-1')).toBe('abc123');
+    expect(await selectedFor('card-2')).toBeNull();
+  });
+
   it('reject a selected resume that is not in the list and malformed input', async () => {
     const { app } = await setup();
     const bad = [

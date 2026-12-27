@@ -26,7 +26,7 @@ it('B982: скрытое на hh.ru резюме помечено, осталь�
     />,
   );
   const options = [...document.querySelector('select')!.options].map((option) => option.textContent);
-  expect(options).toEqual(['CTO', 'COO · скрыто', 'CIO']);
+  expect(options).toEqual(['CTO', 'COO · Скрыто на hh.ru', 'CIO']);
 });
 
 it('выбрать можно любое резюме; выбранное видно сразу, сбой возвращает прежнее', async () => {

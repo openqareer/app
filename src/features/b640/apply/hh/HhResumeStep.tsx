@@ -227,6 +227,8 @@ function StepActions({ resumes, copy, offer, unfinished, confirmed, onConfirm }:
       {failed ? t('Повторить') : unfinished ? t('Продолжить создание') : t('Создать резюме под вакансию')}
     </Button>
   ) : null;
+  // B982: резюме есть, но ни одно не подставлено (все скрыты) — сначала выбор в списке.
+  const unpicked = !selected && resumes.snapshot !== null && offeredResumes(resumes.snapshot).length > 0;
   return (
     <>
       {/* v2: в узкой колонке «Создать» стоит своим рядом над одобрением. */}
@@ -235,7 +237,7 @@ function StepActions({ resumes, copy, offer, unfinished, confirmed, onConfirm }:
         <Button
           variant={create ? 'quiet' : 'primary'}
           icon="check"
-          disabled={resumes.loading || running || (wide && confirmed)}
+          disabled={resumes.loading || running || unpicked || (wide && confirmed)}
           onClick={onConfirm}
         >
           {confirmLabel(wide, confirmed, Boolean(selected))}

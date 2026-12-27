@@ -2,36 +2,40 @@ import type { Page } from '@playwright/test';
 import { installDesktopApiTestBridge } from '../../scripts/desktop-api-test-bridge.mjs';
 
 /** Окно hh.ru в приложении: кандидат вошёл, в списке два резюме. Наружу ничего не уходит. */
-export async function installHhWindow(page: Page, signedIn = true): Promise<void> {
+export async function installHhWindow(page: Page, signedIn = true, hidden = false): Promise<void> {
   await page.addInitScript(installDesktopApiTestBridge);
-  await page.addInitScript((signed) => {
-    localStorage.setItem('openqareer_session_token', 'desktop-e2e-session');
-    const list =
-      '<a href="/resume/abc1">Head of Engineering</a><a href="/resume/abc2">Lead Go developer</a>';
-    const inspected = {
-      ready: true,
-      url: signed ? 'https://hh.ru/applicant/resumes' : 'https://hh.ru/account/login',
-      signedInApplicant: signed,
-      login: !signed,
-      otp: false,
-      captcha: false,
-    };
-    const answers: Record<string, (url: string | undefined) => unknown> = {
-      is_connector_session_open: () => true,
-      inspect_connector_session_page: () => inspected,
-      read_connector_session_page: (url) => ({
-        ok: true,
-        url,
-        body: url?.includes('/resume/')
-          ? '<div data-qa="resume-block-title-position">Head of Engineering</div>'
-          : list,
-      }),
-    };
-    (window as unknown as { __TAURI_INTERNALS__: unknown }).__TAURI_INTERNALS__ = {
-      invoke: async (command: string, args?: { request?: { url?: string } }) =>
-        answers[command]?.(args?.request?.url) ?? null,
-    };
-  }, signedIn);
+  await page.addInitScript(
+    ([signed, hidden]) => {
+      localStorage.setItem('openqareer_session_token', 'desktop-e2e-session');
+      const card = (id: string, title: string) =>
+        `<div data-qa="resume"><a href="/resume/${id}">${title}</a><span>${hidden ? 'Скрыто от всех кроме меня' : ''}</span></div>`;
+      const list = card('abc1', 'Head of Engineering') + card('abc2', 'Lead Go developer');
+      const inspected = {
+        ready: true,
+        url: signed ? 'https://hh.ru/applicant/resumes' : 'https://hh.ru/account/login',
+        signedInApplicant: signed,
+        login: !signed,
+        otp: false,
+        captcha: false,
+      };
+      const answers: Record<string, (url: string | undefined) => unknown> = {
+        is_connector_session_open: () => true,
+        inspect_connector_session_page: () => inspected,
+        read_connector_session_page: (url) => ({
+          ok: true,
+          url,
+          body: url?.includes('/resume/')
+            ? '<div data-qa="resume-block-title-position">Head of Engineering</div>'
+            : list,
+        }),
+      };
+      (window as unknown as { __TAURI_INTERNALS__: unknown }).__TAURI_INTERNALS__ = {
+        invoke: async (command: string, args?: { request?: { url?: string } }) =>
+          answers[command]?.(args?.request?.url) ?? null,
+      };
+    },
+    [signedIn, hidden] as const,
+  );
 }
 
 const SELECTED = {

@@ -4,6 +4,7 @@ import {
   type HhResumeCopy,
   type HhResumeSnapshot,
 } from '../../shared/hhCandidateSession';
+import type { SqliteHhSessionRepository } from '../candidate/sqliteHhSessionRepository';
 import { hiddenHhResumeIds, reviewHhResumes, type HhTitleRank } from '../domain/hhResumeReview';
 import { hhSpoiledCopyIds, hhWithoutSpoiled, withReplaced } from '../domain/hhSpoiledCopies';
 import { candidateRoleFunctionCodes } from '../vacancies/titleParse/candidateRoleFunctions';
@@ -151,6 +152,22 @@ function contentOf(snapshot: HhResumeSnapshot, resumeId: string): HhResumeConten
   const title = snapshot.resumes.find((item) => item.id === resumeId)?.title;
   // Ещё не читали: известны только номер и заголовок.
   return content ?? (title ? { id: resumeId, title, text: '' } : null);
+}
+
+/**
+ * B982: снимок для ручного отклика кандидата. Отклик уже отправляли этим резюме — оно остаётся,
+ * даже если скрыто: начатое не меняем.
+ */
+export function candidateResumesFor(
+  deps: Pick<RouteDeps, 'multiSourceEngine'>,
+  hh: Pick<SqliteHhSessionRepository, 'attemptedResumeIds'>,
+  candidateId: string,
+  snapshot: HhResumeSnapshot,
+  vacancyId: string,
+): HhResumeSnapshot {
+  const started = hh.attemptedResumeIds(candidateId, vacancyId);
+  const hidden = new Set([...hiddenHhResumeIds(snapshot)].filter((id) => !started.has(id)));
+  return resumesForVacancy(deps, snapshot, vacancyId, hidden);
 }
 
 /** Снимок, где `selected` — резюме этой вакансии. */

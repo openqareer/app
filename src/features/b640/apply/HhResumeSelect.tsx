@@ -31,7 +31,7 @@ function usePick(onPick: HhResumeSelectProps['onPick']) {
 }
 
 const shownTitle = ({ title, hidden }: HhResumeSummary): string =>
-  hidden ? `${title} · ${t('скрыто')}` : title;
+  hidden ? `${title} · ${t('Скрыто на hh.ru')}` : title;
 
 function BasedOn({ title, onOther }: { readonly title: string; readonly onOther?: () => void }) {
   return (
