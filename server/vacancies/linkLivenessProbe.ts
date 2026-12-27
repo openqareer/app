@@ -1,4 +1,5 @@
 import { isPostingPage, platformCardUrl } from './platforms/cardProbe';
+import { isPaycomRefusal } from './platforms/paycomRefusal';
 import { askPage, isPinpointPosting } from './closedRedirect';
 import { guardWebFetch } from '../connectors/publicFetch';
 import { logGoneEvidence } from './goneEvidence';
@@ -392,7 +393,8 @@ function htmlPageSignal(html: string, url: string): LinkProbeOutcome['pageSignal
     /^(?:just a moment|attention required|access denied|verify (?:you are human|your browser))/iu.test(
       title,
     ) ||
-    /<script\b[^>]+src=["'][^"']*\/cdn-cgi\/challenge-platform\//iu.test(html)
+    /<script\b[^>]+src=["'][^"']*\/cdn-cgi\/challenge-platform\//iu.test(html) ||
+    isPaycomRefusal(html)
   ) {
     return 'challenge';
   }
@@ -420,9 +422,11 @@ function outcomeOf(response: Response): LinkProbeOutcome {
 
 /** Этим адресам HEAD не отвечает о вакансии: читается сразу страница. */
 function needsGet(url: string): boolean {
-  const workable = new URL(url).hostname === 'apply.workable.com';
+  const { hostname } = new URL(url);
+  // Paycom отвечает 200 и на отказ по месту запроса: по HEAD его не отличить.
+  const pageOnly = hostname === 'apply.workable.com' || hostname === 'www.paycomonline.net';
   const card = Boolean(platformCardUrl(url)) || isPostingPage(url);
-  return workable || card || isPinpointPosting(url);
+  return pageOnly || card || isPinpointPosting(url);
 }
 
 export function createHttpLinkProbe(options: HttpLinkProbeOptions = {}): LinkProbe {
