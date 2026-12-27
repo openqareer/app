@@ -17,6 +17,14 @@ const packed = (id: string, column: string): string =>
 const plain = (id: string): string =>
   `(SELECT mc.cluster_json FROM vacancy_cluster_input mc WHERE mc.id = ${id})`;
 
+/**
+ * B941: у записи `id` есть сама запись пула. Прежняя уборка удаляла запись и оставляла строку
+ * индекса с проекцией (прод 25.12: 11 тыс.) — по ним подбор показывал вакансию, которую нечем
+ * открыть. Проверка идёт по первичному ключу и только у уже отобранных строк.
+ */
+export const hasPoolRecord = (id: string): string =>
+  `EXISTS (SELECT 1 FROM vacancy_pool pr WHERE pr.id = ${id})`;
+
 /** SQL: проекция записи `id` для `parseMatchPayload`; `NULL`, если её нет. */
 export const matchPayload = (id: string): string =>
   `coalesce(${packed(id, `CASE WHEN substr(mr.pack, 1, 1) = '[' THEN mr.id || char(10) || mr.pack ELSE mr.pack END`)}, ${plain(id)})`;

@@ -240,6 +240,17 @@ jobs:
             fi
           done
 
+      - name: Service logs of a failed run
+        if: failure()
+        run: |
+          systemctl --failed --no-legend || true
+          for unit in caddy postgresql@16-main openqareer-firewall; do
+            echo "== $unit"
+            systemctl status "$unit" --no-pager --lines=0 || true
+            sudo journalctl -u "$unit" --no-pager -o short-iso | tail -25 | cut -c1-400 || true
+          done
+          sudo dmesg | grep -i 'out of memory\|oom-kill' | tail -5 || true
+
       - name: Timing
         if: always()
         run: |

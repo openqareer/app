@@ -21,7 +21,7 @@ function allLabel(list: VacancyList): string {
 function Empty() {
   return (
     <CalmCard
-      title={t('Подходящих вакансий пока нет')}
+      title={t('Подходящих вакансий нет')}
       text={t('Напишем, когда появятся. Можно расширить условия поиска.')}
     >
       <Go kind="line" to={conditionsPath()} label={t('Изменить условия')} />

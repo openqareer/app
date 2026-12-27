@@ -9,7 +9,8 @@ const MONTHS = Array.from({ length: 12 }, (_, index) => {
   return { value, label: monthLabel(`2000-${value}`).replace(/\s*2000$/u, '') };
 });
 const MIN_YEAR = 1950;
-const NOW_LABEL = t('По настоящее время');
+/** Одно слово: поле в половину экрана на 390 не растёт выше соседнего. */
+const NOW_LABEL = t('сейчас');
 
 interface MonthDialogProps {
   readonly id: string;

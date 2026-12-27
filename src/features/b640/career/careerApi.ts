@@ -3,7 +3,7 @@ import { getRoleHypotheses } from '../../coach/coachApi';
 import { getResumeStudio } from '../../resume/resumeApi';
 import {
   getCandidateCampaign,
-  updateCampaignRoles,
+  pickCampaignRoles,
   type CampaignMetaView,
 } from '../../coach/matchedVacancyApi';
 import { changeCareerRole } from '../../career-map/careerRoleApi';
@@ -173,7 +173,8 @@ const forgetRoles = () =>
   );
 
 const ROLES_RETRY_MS = 5_000;
-const ROLES_RETRIES = 2;
+/** Как у остальных списков (`untilListBuilt`): подборку собирают до полутора минут. */
+const ROLES_MAX_WAIT_MS = 120_000;
 
 function pauseUnlessAborted(ms: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve) => {
@@ -193,12 +194,13 @@ async function readRolesWhenCounted(
   onReason: (reason: string) => void = () => undefined,
 ): ReturnType<typeof getRoleHypotheses> {
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-  for (let left = ROLES_RETRIES; ; left -= 1) {
+  const giveUpAt = Date.now() + ROLES_MAX_WAIT_MS;
+  for (;;) {
     try {
       return await getRoleHypotheses(signal, timeZone, onReason);
     } catch (error) {
       const counting = error instanceof CoachApiError && error.code === 'vacancy_match_busy';
-      if (!counting || left === 0 || signal.aborted) throw error;
+      if (!counting || Date.now() >= giveUpAt || signal.aborted) throw error;
       await pauseUnlessAborted(ROLES_RETRY_MS, signal);
       if (signal.aborted) throw error;
     }
@@ -329,9 +331,9 @@ function onePerLabel(
 /** Роли поиска целиком: подборка пересчитывается по ним. */
 export async function saveSearchRoles(
   titles: readonly string[],
-  campaign: CampaignMetaView,
+  removed: readonly string[],
 ): Promise<readonly string[]> {
-  const saved = await updateCampaignRoles(titles, campaign);
+  const saved = await pickCampaignRoles(titles, removed);
   forgetRoles();
   return saved.roles.value;
 }

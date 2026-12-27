@@ -232,6 +232,10 @@ msgid "Управление тарифом временно недоступно
 msgstr "Plan settings are temporarily unavailable."
 
 #. js-lingui-explicit-id
+msgid "Цена изменилась. Проверьте новую и нажмите ещё раз."
+msgstr "The price has changed. Check the new price and press again."
+
+#. js-lingui-explicit-id
 msgid "Этот ключ уже использован для другого тарифа."
 msgstr "This key has already been used for another plan."
 
@@ -436,6 +440,10 @@ msgid "Открыть письмо"
 msgstr "Open the letter"
 
 #. js-lingui-explicit-id
+msgid "Открыть подписку"
+msgstr "Open subscription"
+
+#. js-lingui-explicit-id
 msgid "Открыть пост"
 msgstr "Open the post"
 
@@ -446,6 +454,14 @@ msgstr "Open profile"
 #. js-lingui-explicit-id
 msgid "Письмо ждёт одобрения"
 msgstr "A cover letter needs your approval"
+
+#. js-lingui-explicit-id
+msgid "Подписка {plan} подключена"
+msgstr "{plan} subscription is active"
+
+#. js-lingui-explicit-id
+msgid "Подписка подключена"
+msgstr "Subscription is active"
 
 #. js-lingui-explicit-id
 msgid "Подтвердить находки"
@@ -925,7 +941,7 @@ msgstr "Your path into the field, in Career"
 
 #. js-lingui-explicit-id
 msgid "Роли по вашему опыту"
-msgstr "Roles that fit your experience"
+msgstr "Roles from your experience"
 
 #. js-lingui-explicit-id
 msgid "Роль поиска и соседние роли — в «Карьере»"
@@ -3048,6 +3064,18 @@ msgid "Такой записи нет."
 msgstr "We couldn’t find this record."
 
 #. js-lingui-explicit-id
+msgid "К отклику приложено другое резюме. Откройте шаг «Резюме» ещё раз."
+msgstr "This application has a different resume attached. Open the “Resume” step again."
+
+#. js-lingui-explicit-id
+msgid "Не удалось собрать файл. Попробуйте ещё раз."
+msgstr "Couldn’t create the file. Try again."
+
+#. js-lingui-explicit-id
+msgid "Сначала одобрите резюме"
+msgstr "Approve the resume first"
+
+#. js-lingui-explicit-id
 msgid "Данные аккаунта изменились. Запросите новый код."
 msgstr "Your account details changed. Request a new code."
 
@@ -3532,10 +3560,6 @@ msgid "Для отправки нужно действующее согласи�
 msgstr "Sending needs your current consent."
 
 #. js-lingui-explicit-id
-msgid "Для этой записи действие недоступно."
-msgstr "This action isn’t available for this item."
-
-#. js-lingui-explicit-id
 msgid "Запись очереди уже изменилась."
 msgstr "This queue item has already changed."
 
@@ -3598,10 +3622,6 @@ msgstr "You confirm and start LinkedIn publishing yourself."
 #. js-lingui-explicit-id
 msgid "Сначала включите режим и сохраните согласия."
 msgstr "Turn on the mode and save your consents first."
-
-#. js-lingui-explicit-id
-msgid "Сначала подготовьте письмо."
-msgstr "Prepare the letter first."
 
 #. js-lingui-explicit-id
 msgid "Сузьте фильтр очереди до 500 записей."
@@ -4380,10 +4400,6 @@ msgid "У этой находки нет адреса для проверки."
 msgstr "This result has no address to check."
 
 #. js-lingui-explicit-id
-msgid "К отклику приложено другое резюме. Откройте шаг «Резюме» ещё раз."
-msgstr "This application has a different resume attached. Open the “Resume” step again."
-
-#. js-lingui-explicit-id
 msgid "Не удалось подготовить резюме. Подготовьте его, чтобы одобрить письмо."
 msgstr "We couldn’t prepare your resume. Prepare it to approve the letter."
 
@@ -4784,6 +4800,14 @@ msgid "Эти правки уже изменились. Обновите бес�
 msgstr "These edits have already changed. Refresh the conversation."
 
 #. js-lingui-explicit-id
+msgid "Для этой записи действие недоступно."
+msgstr "This action isn’t available for this item."
+
+#. js-lingui-explicit-id
+msgid "Сначала подготовьте письмо."
+msgstr "Prepare the letter first."
+
+#. js-lingui-explicit-id
 msgid "Слишком много запросов. Повторите действие позже."
 msgstr "Too many requests. Try again later."
 
@@ -4966,10 +4990,6 @@ msgstr "Paste a link to the job or its text."
 #. js-lingui-explicit-id
 msgid "Не удалось посчитать страницы."
 msgstr "Couldn’t count the pages."
-
-#. js-lingui-explicit-id
-msgid "Не удалось собрать файл. Попробуйте ещё раз."
-msgstr "Couldn’t create the file. Try again."
 
 #. js-lingui-explicit-id
 msgid "Резюме не прошло проверку полей."
@@ -8408,6 +8428,22 @@ msgid "Работа приложения"
 msgstr "App behavior"
 
 #. js-lingui-explicit-id
+msgid "Не сейчас"
+msgstr "Not now"
+
+#. js-lingui-explicit-id
+msgid "Поручаю"
+msgstr "I authorise it"
+
+#. js-lingui-explicit-id
+msgid "Поручение"
+msgstr "Authorisation"
+
+#. js-lingui-explicit-id
+msgid "Само ответит о контактах, опыте и языках. О деньгах, переезде и остальном спросит вас"
+msgstr "It answers about contacts, experience and languages on its own. It asks you about money, relocation and everything else"
+
+#. js-lingui-explicit-id
 msgid "Подключить hh.ru"
 msgstr "Connect hh.ru"
 
@@ -8888,6 +8924,10 @@ msgid "«Вы в поиске»"
 msgstr "Open to work"
 
 #. js-lingui-explicit-id
+msgid "автоотклики ждут обновления согласия"
+msgstr "auto-apply is waiting for your updated consent"
+
+#. js-lingui-explicit-id
 msgid "выключены"
 msgstr "off"
 
@@ -8934,6 +8974,10 @@ msgstr "Check that your profile data on the site is up to date"
 #. js-lingui-explicit-id
 msgid "Проверять, что о вас видно в открытом доступе"
 msgstr "Check what is publicly visible about you"
+
+#. js-lingui-explicit-id
+msgid "публикации идут, автоотклики ждут обновления согласия"
+msgstr "posts are running, auto-apply is waiting for your updated consent"
 
 #. js-lingui-explicit-id
 msgid "Разрешает искать рекрутеров и тёплые пути"
@@ -9164,7 +9208,7 @@ msgid "Действует до {until}."
 msgstr "Active until {until}."
 
 #. js-lingui-explicit-id
-msgid "Диалог — один разговор с консультантом. Он идёт, пока вы не начнёте новый, не смените раздел или не замолчите на полчаса."
+msgid "Диалогом считается один разговор с консультантом. Он идёт, пока вы не начнёте новый, не смените раздел или не замолчите на полчаса."
 msgstr "A chat is one conversation with the AI coach. It lasts until you start a new one, switch sections or stay silent for half an hour."
 
 #. js-lingui-explicit-id
@@ -9988,7 +10032,7 @@ msgid "У этого отклика нет вакансии из подбора:
 msgstr "This application isn’t linked to a job, so there’s nothing to write a letter from"
 
 #. js-lingui-explicit-id
-msgid "<b>{answered} из {total}</b> готовы"
+msgid "<b>{answered} из {total}</b> {answered, plural, one {готов} few {готовы} many {готово} other {готовы}}"
 msgstr "<b>{answered} of {total}</b> ready"
 
 #. js-lingui-explicit-id
@@ -10014,6 +10058,26 @@ msgstr "Form progress"
 #. js-lingui-explicit-id
 msgid "Загружаем анкету"
 msgstr "Loading the form"
+
+#. js-lingui-explicit-id
+msgid "Ответ не отправлен"
+msgstr "Reply not sent"
+
+#. js-lingui-explicit-id
+msgid "Ответ отправлен"
+msgstr "Reply sent"
+
+#. js-lingui-explicit-id
+msgid "Ответ работодателю"
+msgstr "Reply to the employer"
+
+#. js-lingui-explicit-id
+msgid "Ответьте работодателю"
+msgstr "Reply to the employer"
+
+#. js-lingui-explicit-id
+msgid "Отправить"
+msgstr "Send"
 
 #. js-lingui-explicit-id
 msgid "Отправить анкету"
@@ -10054,6 +10118,10 @@ msgstr "Nothing found"
 #. js-lingui-explicit-id
 msgid "{host} не принял ответ"
 msgstr "{host} didn’t accept this answer"
+
+#. js-lingui-explicit-id
+msgid "<b>{answered} из {total}</b> готовы"
+msgstr "<b>{answered} of {total}</b> ready"
 
 #. js-lingui-explicit-id
 msgid "Анкета на сайте ↗"
@@ -10552,6 +10620,10 @@ msgid "Ваше общее резюме"
 msgstr "Your general resume"
 
 #. js-lingui-explicit-id
+msgid "Не удалось сохранить. Повторите."
+msgstr "Couldn’t save. Try again."
+
+#. js-lingui-explicit-id
 msgid "Одобрить резюме"
 msgstr "Approve resume"
 
@@ -10562,6 +10634,10 @@ msgstr "Details"
 #. js-lingui-explicit-id
 msgid "Проверить факты"
 msgstr "Review details"
+
+#. js-lingui-explicit-id
+msgid "Профиль изменился, проверьте новое резюме"
+msgstr "Your profile changed, check the new resume"
 
 #. js-lingui-explicit-id
 msgid "Резюме не из чего собрать"
@@ -10640,16 +10716,16 @@ msgid "Сначала одобрите письмо"
 msgstr "Approve the letter first"
 
 #. js-lingui-explicit-id
-msgid "Сначала одобрите резюме"
-msgstr "Approve the resume first"
-
-#. js-lingui-explicit-id
 msgid "Текст скопирован"
 msgstr "Text copied"
 
 #. js-lingui-explicit-id
 msgid "Я откликнулся"
 msgstr "I’ve applied"
+
+#. js-lingui-explicit-id
+msgid "Отправлено {date}, {time}"
+msgstr "Sent {date}, {time}"
 
 #. js-lingui-explicit-id
 msgid "Вакансия скрыта"
@@ -10710,10 +10786,6 @@ msgstr "Your own request"
 #. js-lingui-explicit-id
 msgid "Сделать вариант"
 msgstr "Create a version"
-
-#. js-lingui-explicit-id
-msgid "Отправить"
-msgstr "Send"
 
 #. js-lingui-explicit-id
 msgid "{host} не подтвердил отклик. Проверьте его на {host}."
@@ -12309,7 +12381,7 @@ msgstr "Pay before tax is the midpoint of the pay ranges in jobs in the country 
 
 #. js-lingui-explicit-id
 msgid "Загрузка"
-msgstr "Upload"
+msgstr "Loading"
 
 #. js-lingui-explicit-id
 msgid "Изменить места"
@@ -13860,10 +13932,6 @@ msgid "Исправить: {text}"
 msgstr "Edit: {text}"
 
 #. js-lingui-explicit-id
-msgid "Не сейчас"
-msgstr "Not now"
-
-#. js-lingui-explicit-id
 msgid "«{statement}» — из беседы {day}, запись вы подтвердили: «Верно»."
 msgstr "“{statement}” — from the chat on {day}; you confirmed the entry: “Yes”."
 
@@ -15172,10 +15240,6 @@ msgid "Не удалось добавить. Повторите."
 msgstr "Couldn’t add it. Try again."
 
 #. js-lingui-explicit-id
-msgid "Не удалось сохранить. Повторите."
-msgstr "Couldn’t save. Try again."
-
-#. js-lingui-explicit-id
 msgid "Отмечено: не проблема"
 msgstr "Marked as not a problem"
 
@@ -16472,6 +16536,10 @@ msgid "Пробные интервью с {plan} · <b>{count}</b> в месяц
 msgstr "Mock interviews from {plan} · <b>{count}</b> per month"
 
 #. js-lingui-explicit-id
+msgid "interview.upload.sending"
+msgstr "Uploading"
+
+#. js-lingui-explicit-id
 msgid "Загружаем"
 msgstr "Uploading"
 
@@ -17092,10 +17160,6 @@ msgid "Испытательный срок (мес.)"
 msgstr "Probation (months)"
 
 #. js-lingui-explicit-id
-msgid "Источник данных"
-msgstr "Source"
-
-#. js-lingui-explicit-id
 msgid "Налог, %"
 msgstr "Tax, %"
 
@@ -17126,10 +17190,6 @@ msgstr "Salary during probation"
 #. js-lingui-explicit-id
 msgid "Период оклада"
 msgstr "Salary period"
-
-#. js-lingui-explicit-id
-msgid "Письмо, звонок рекрутера, сайт компании"
-msgstr "Email, recruiter call, company site"
 
 #. js-lingui-explicit-id
 msgid "Риски и нюансы (через запятую)"
@@ -17272,8 +17332,8 @@ msgid "Оффер из отклика появится, когда вы отме
 msgstr "An offer appears here when you mark the employer’s reply in your application. Add any other offer yourself or paste the email."
 
 #. js-lingui-explicit-id
-msgid "Офферов пока нет"
-msgstr "No offers yet"
+msgid "Офферов нет"
+msgstr "No offers"
 
 #. js-lingui-explicit-id
 msgid "Офферы не загрузились."
@@ -18796,8 +18856,8 @@ msgid "Месяц"
 msgstr "Month"
 
 #. js-lingui-explicit-id
-msgid "По настоящее время"
-msgstr "Present"
+msgid "сейчас"
+msgstr "present"
 
 #. js-lingui-explicit-id
 msgid "Фото в резюме"
@@ -18872,6 +18932,10 @@ msgid "Добавьте опыт"
 msgstr "Add your experience"
 
 #. js-lingui-explicit-id
+msgid "Изменить навыки"
+msgstr "Edit skills"
+
+#. js-lingui-explicit-id
 msgid "Стек: {stack}"
 msgstr "Stack: {stack}"
 
@@ -18906,6 +18970,42 @@ msgstr "Edit: {title}"
 #. js-lingui-explicit-id
 msgid "Уровень: {level}"
 msgstr "Level: {level}"
+
+#. js-lingui-explicit-id
+msgid "Добавить проект"
+msgstr "Add project"
+
+#. js-lingui-explicit-id
+msgid "Новый проект"
+msgstr "New project"
+
+#. js-lingui-explicit-id
+msgid "Правка проекта"
+msgstr "Edit project"
+
+#. js-lingui-explicit-id
+msgid "Сохранить проект"
+msgstr "Save project"
+
+#. js-lingui-explicit-id
+msgid "Удалить проект"
+msgstr "Delete project"
+
+#. js-lingui-explicit-id
+msgid "Компания или заказчик"
+msgstr "Company or client"
+
+#. js-lingui-explicit-id
+msgid "Период проекта"
+msgstr "Project period"
+
+#. js-lingui-explicit-id
+msgid "Проект идёт сейчас"
+msgstr "Project is ongoing"
+
+#. js-lingui-explicit-id
+msgid "Что сделали"
+msgstr "What you did"
 
 #. js-lingui-explicit-id
 msgid " в «{employer}»"
@@ -18944,24 +19044,32 @@ msgid "Уточнение профиля: один вопрос"
 msgstr "Profile details: one question"
 
 #. js-lingui-explicit-id
+msgid "В профиле уже {places, plural, one {# место работы, оно останется} few {# места работы, они останутся} many {# мест работы, они останутся} other {# места работы, они останутся}}. Из конструктора добавим новое и обновим совпавшее."
+msgstr "Your profile already has {places, plural, one {# job, and it will stay} other {# jobs, and they will stay}}. We’ll add what’s new from the builder and update what matches."
+
+#. js-lingui-explicit-id
 msgid "В профиле уже {places, plural, one {# место работы} few {# места работы} many {# мест работы} other {# места работы}}."
 msgstr "Your profile already has {places, plural, one {# job} other {# jobs}}."
+
+#. js-lingui-explicit-id
+msgid "Данные профиля останутся. Из конструктора добавим новое и обновим совпавшее."
+msgstr "Your profile data will stay. We’ll add what’s new from the builder and update what matches."
+
+#. js-lingui-explicit-id
+msgid "Дополнить профиль"
+msgstr "Add to profile"
+
+#. js-lingui-explicit-id
+msgid "Дополнить профиль?"
+msgstr "Add to your profile?"
 
 #. js-lingui-explicit-id
 msgid "Заменить профиль"
 msgstr "Replace profile"
 
 #. js-lingui-explicit-id
-msgid "Заменить профиль данными из конструктора?"
-msgstr "Replace your profile with the data from the builder?"
-
-#. js-lingui-explicit-id
 msgid "Заменить профиль данными из файла?"
 msgstr "Replace your profile with the data from the file?"
-
-#. js-lingui-explicit-id
-msgid "Из конструктора возьмём места работы и навыки, а правки, сделанные вручную, заменятся."
-msgstr "We’ll take the jobs and skills from the builder. Your manual edits will be replaced."
 
 #. js-lingui-explicit-id
 msgid "Из файла возьмём места работы и навыки, а правки, сделанные вручную, заменятся."
@@ -19236,10 +19344,6 @@ msgid "сегодня"
 msgstr "today"
 
 #. js-lingui-explicit-id
-msgid "сейчас"
-msgstr "present"
-
-#. js-lingui-explicit-id
 msgid "средний"
 msgstr "intermediate"
 
@@ -19336,6 +19440,14 @@ msgid "Команда {team}"
 msgstr "Team of {team}"
 
 #. js-lingui-explicit-id
+msgid "Назовите проект"
+msgstr "Name the project"
+
+#. js-lingui-explicit-id
+msgid "Укажите ссылку, которая начинается с https://"
+msgstr "Enter a link that starts with https://"
+
+#. js-lingui-explicit-id
 msgid "Не удалось прочитать резюме."
 msgstr "Couldn’t read the resume."
 
@@ -19370,6 +19482,18 @@ msgstr "Photo updated"
 #. js-lingui-explicit-id
 msgid "Фото убрано"
 msgstr "Photo removed"
+
+#. js-lingui-explicit-id
+msgid "Проект добавлен"
+msgstr "Project added"
+
+#. js-lingui-explicit-id
+msgid "Проект не сохранился."
+msgstr "The project wasn’t saved."
+
+#. js-lingui-explicit-id
+msgid "Проект удалён"
+msgstr "Project deleted"
 
 #. js-lingui-explicit-id
 msgid "Не удалось вернуть правку."
@@ -19542,6 +19666,10 @@ msgstr "Open message"
 #. js-lingui-explicit-id
 msgid "Отправить ещё раз"
 msgstr "Send again"
+
+#. js-lingui-explicit-id
+msgid "Отправленные ответы"
+msgstr "Sent replies"
 
 #. js-lingui-explicit-id
 msgid "Переписка"
@@ -19812,6 +19940,10 @@ msgid "Что написали"
 msgstr "What they wrote"
 
 #. js-lingui-explicit-id
+msgid "Обновите согласие, без него автоотклики не отправляются"
+msgstr "Update your consent. Auto-apply can’t send applications without it"
+
+#. js-lingui-explicit-id
 msgid "Ещё {count, plural, one {# событие} few {# события} many {# событий} other {# события}}"
 msgstr "{count, plural, one {# more event} other {# more events}}"
 
@@ -20006,6 +20138,18 @@ msgstr "Thanks, your answer is saved"
 #. js-lingui-explicit-id
 msgid "Считаем отклики: {sent} отправлено, {rejected} с отказом"
 msgstr "Applications counted: {sent} sent, {rejected} rejected"
+
+#. js-lingui-explicit-id
+msgid "Не получилось открыть резюме."
+msgstr "Couldn't open the résumé."
+
+#. js-lingui-explicit-id
+msgid "Отправлено:"
+msgstr "Sent:"
+
+#. js-lingui-explicit-id
+msgid "резюме"
+msgstr "résumé"
 
 #. js-lingui-explicit-id
 msgid "По дате отклика"
@@ -20426,6 +20570,10 @@ msgstr "reason not given"
 #. js-lingui-explicit-id
 msgid "Проверьте и отправьте"
 msgstr "Check and send"
+
+#. js-lingui-explicit-id
+msgid "Проверьте новое резюме"
+msgstr "Review your new resume"
 
 #. js-lingui-explicit-id
 msgid "Уточните дату интервью"
@@ -21188,8 +21336,8 @@ msgid "Подтвердить ещё {factsLeft, plural, one {# факт} few {#
 msgstr "Confirm {factsLeft, plural, one {# more fact} other {# more facts}}"
 
 #. js-lingui-explicit-id
-msgid "Подходящих вакансий пока нет"
-msgstr "No matching jobs yet"
+msgid "Подходящих вакансий нет"
+msgstr "No matching jobs"
 
 #. js-lingui-explicit-id
 msgid "совпадение"
@@ -21585,7 +21733,7 @@ msgstr "People you know at the company · {count}"
 
 #. js-lingui-explicit-id
 msgid "Откликнулся"
-msgstr "Applied"
+msgstr "Application sent"
 
 #. js-lingui-explicit-id
 msgid "Вакансия не найдена"
@@ -21933,11 +22081,11 @@ msgstr "Do you have this experience: “{text}”?"
 
 #. js-lingui-explicit-id
 msgid "Откликнулись"
-msgstr "Applied"
+msgstr "Application sent"
 
 #. js-lingui-explicit-id
 msgid "Откликнулись {date}"
-msgstr "Applied {date}"
+msgstr "Application sent {date}"
 
 #. js-lingui-explicit-id
 msgid "Сохранить вакансию"
@@ -22562,10 +22710,6 @@ msgstr "too few requirements"
 #. js-lingui-explicit-id
 msgid "по {total} треб."
 msgstr "from {total} reqs."
-
-#. js-lingui-explicit-id
-msgid "появится через минуту"
-msgstr "ready in a minute"
 
 #. js-lingui-explicit-id
 msgid "Раскрыть"
@@ -23584,6 +23728,10 @@ msgid "Открыть окно входа в hh.ru"
 msgstr "Open the hh.ru sign-in window"
 
 #. js-lingui-explicit-id
+msgid "LinkedIn не ответил. Профиль не изменился."
+msgstr "LinkedIn didn’t respond. Your profile hasn’t changed."
+
+#. js-lingui-explicit-id
 msgid "LinkedIn сейчас занят другим чтением. Повторите импорт через несколько минут."
 msgstr "LinkedIn is busy with another read right now. Try the import again in a few minutes."
 
@@ -23916,6 +24064,14 @@ msgid "Ни один отклик не направляется работода
 msgstr "No application is sent to an employer automatically unless you have first chosen the job and approved the text."
 
 #. js-lingui-explicit-id
+msgid "О деньгах, городе, переезде, гражданстве и праве на работу приложение всегда сначала спрашивает меня. Так же оно поступает со всем, чего в профиле нет, и ничего не придумывает."
+msgstr "The app always asks me first about money, city, relocation, citizenship and the right to work. It does the same with anything that isn’t in my profile, and makes nothing up."
+
+#. js-lingui-explicit-id
+msgid "Отвечать работодателям"
+msgstr "Reply to employers"
+
+#. js-lingui-explicit-id
 msgid "Платформа действует строго в рамках предоставленных полномочий и фиксирует каждое совершённое действие в журнале событий."
 msgstr "The platform acts strictly within the authority you have granted and records every action it takes in the event log."
 
@@ -23948,12 +24104,20 @@ msgid "Поручаю от моего имени подтверждать сог
 msgstr "I authorize OpenQareer to confirm on my behalf consent to the processing of my data for the review of an application and to tick that required box in the employer’s form. Consent to mailings, advertising and the transfer of data to third parties is not given for me. The text of the consent is saved and available to me."
 
 #. js-lingui-explicit-id
+msgid "Поручаю приложению самому отвечать на вопросы работодателя в чате по моему отклику, если точный ответ есть в моём профиле: контакты, годы опыта, уровень языка."
+msgstr "I authorise the app to answer the employer’s questions in the chat for my application on its own when the exact answer is in my profile: contacts, years of experience, language level."
+
+#. js-lingui-explicit-id
 msgid "Проверяем, попадала ли ваша почта в известные утечки данных, чтобы вы успели сменить пароли. Полный адрес и пароль при этом никуда не передаются."
 msgstr "We check whether your email has appeared in known data breaches, so you can change your passwords in time. Your full address and password are never sent anywhere."
 
 #. js-lingui-explicit-id
 msgid "Смотрим старые сохранённые версии выбранных вами страниц: в них остаётся то, что вы уже удалили или исправили."
 msgstr "We look at old saved versions of the pages you choose: they still hold what you have since deleted or corrected."
+
+#. js-lingui-explicit-id
+msgid "Соглашаться на встречи, предложения и условия за меня оно не может. Все отправленные ответы я вижу в отклике."
+msgstr "It cannot agree to meetings, offers or terms for me. I see every sent reply in the application."
 
 #. js-lingui-explicit-id
 msgid "Учётные данные и сессионные параметры хранятся в зашифрованном виде и никогда не передаются третьим лицам."
@@ -24052,10 +24216,6 @@ msgid ". Мне исполнилось {age} лет."
 msgstr ". I am {age} or older."
 
 #. js-lingui-explicit-id
-msgid "← Вернуться на главную"
-msgstr "← Back to home"
-
-#. js-lingui-explicit-id
 msgid "← Войти с другим аккаунтом"
 msgstr "← Sign in with a different account"
 
@@ -24072,8 +24232,8 @@ msgid "Без согласия на обработку персональных 
 msgstr "You need to consent to personal data processing to sign up."
 
 #. js-lingui-explicit-id
-msgid "Введите ваш email или логин для доступа к профилю"
-msgstr "Enter your email or username to open your profile"
+msgid "Вернуться на главную"
+msgstr "Back to home"
 
 #. js-lingui-explicit-id
 msgid "Войти в кабинет"
@@ -27052,10 +27212,6 @@ msgid "Учёба {number}"
 msgstr "Education {number}"
 
 #. js-lingui-explicit-id
-msgid "Что сделали"
-msgstr "What you did"
-
-#. js-lingui-explicit-id
 msgid "PDF и DOCX"
 msgstr "PDF and DOCX"
 
@@ -27768,6 +27924,10 @@ msgid "Да, по письму на {email}."
 msgstr "Yes, by writing to {email}."
 
 #. js-lingui-explicit-id
+msgid "Если выбран русский язык, цены показаны в рублях, на других языках — в долларах США. Точную сумму вы видите до оплаты."
+msgstr "If Russian is selected, prices are shown in rubles; in other languages, in US dollars. You see the exact amount before you pay."
+
+#. js-lingui-explicit-id
 msgid "ИИ готовит резюме под вакансию, письмо и ответы на вопросы работодателя из ваших фактов."
 msgstr "AI prepares a tailored resume, letter and answers to the employer’s questions from your facts."
 
@@ -27850,10 +28010,6 @@ msgstr "Interview practice"
 #. js-lingui-explicit-id
 msgid "Увидеть свой рынок"
 msgstr "See your market"
-
-#. js-lingui-explicit-id
-msgid "Цены показаны в валюте вашего региона. Точную сумму вы видите до оплаты."
-msgstr "Prices are shown in your region’s currency. You see the exact amount before you pay."
 
 #. js-lingui-explicit-id
 msgid "Что будет после отмены?"
@@ -27944,8 +28100,24 @@ msgid "без срока"
 msgstr "no end date"
 
 #. js-lingui-explicit-id
+msgid "«{company}» ответила на отклик"
+msgstr "{company} replied to your application"
+
+#. js-lingui-explicit-id
+msgid "«{company}» приглашает на интервью"
+msgstr "{company} invites you to an interview"
+
+#. js-lingui-explicit-id
 msgid "Ваш ход: {title}"
 msgstr "Your turn: {title}"
+
+#. js-lingui-explicit-id
+msgid "Вопрос от «{company}»"
+msgstr "A question from {company}"
+
+#. js-lingui-explicit-id
+msgid "Вопрос по отклику «{role}»"
+msgstr "A question about your {role} application"
 
 #. js-lingui-explicit-id
 msgid "Из подборки: {title}"
@@ -27988,12 +28160,28 @@ msgid "Одобрить пост {title}"
 msgstr "Approve the post {title}"
 
 #. js-lingui-explicit-id
+msgid "Ответ на отклик «{role}»"
+msgstr "Reply to your {role} application"
+
+#. js-lingui-explicit-id
 msgid "Отправить отклик в «{company}»"
 msgstr "Send your application to {company}"
 
 #. js-lingui-explicit-id
 msgid "Отправить отклик на «{role}»"
 msgstr "Send your application for {role}"
+
+#. js-lingui-explicit-id
+msgid "Приглашение на интервью: {role}"
+msgstr "Interview invitation: {role}"
+
+#. js-lingui-explicit-id
+msgid "Сообщение от «{company}»"
+msgstr "A message from {company}"
+
+#. js-lingui-explicit-id
+msgid "Сообщение по отклику «{role}»"
+msgstr "A message about your {role} application"
 
 #. js-lingui-explicit-id
 msgid "{places} и ещё {rest, plural, one {# страна} few {# страны} many {# стран} other {# страны}}"

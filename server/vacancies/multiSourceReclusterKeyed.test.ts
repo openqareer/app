@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { UnifiedVacancy, VacancySourceConfig } from '../domain/unifiedVacancy';
 import { MultiSourceVacancyEngine } from './multiSourceVacancyEngine';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
@@ -50,10 +50,11 @@ function vacancy(
 function build(
   readings: Map<string, UnifiedVacancy[]>,
   linkProbe?: (url: string) => Promise<{ status: number }>,
+  sourceIds: readonly string[] = ['alpha', 'beta'],
 ) {
   const pool = new SqliteVacancyPoolStore({ databasePath: ':memory:' });
   const engine = new MultiSourceVacancyEngine({
-    sources: [source('alpha'), source('beta')],
+    sources: sourceIds.map(source),
     pool,
     fetcher: async (s) => readings.get(s.id) ?? [],
     recluster: { mode: 'keyed', batchSize: 2 },
@@ -94,13 +95,66 @@ describe('recluster mode keyed (B230)', () => {
     const readings = new Map([['alpha', [vacancy('alpha', 'a1'), vacancy('alpha', 'a2')]]]);
     const { pool, engine } = build(readings);
     await engine.syncDue();
-    pool.refusedIntake = () => ({ closed: new Set(['alpha:a1']), noRoom: new Set() });
+    pool.refusedIntake = () => ({
+      closed: new Set(['alpha:a1']),
+      noRoom: new Set(),
+      elsewhere: new Set(),
+    });
     pool.replaceSourceSlice('alpha', [vacancy('alpha', 'a2')]);
 
     await engine.syncSource('alpha');
 
     expect(pool.getVacancyIncludingExpired('alpha:a1')).toBeUndefined();
     expect(pool.getVacancy('alpha:a2')).toBeDefined();
+    pool.close();
+  });
+
+  it('B910: доска Oracle не дублирует соседнюю и берёт вакансию, когда та её закрыла', async () => {
+    const node = 'eify.fa.us6.oraclecloud.com';
+    const [main, lower] = [`ats-oracle-${node}/CX_1`, `ats-oracle-${node}/cx_1`];
+    const card = (sourceId: string, key: string) => {
+      const site = sourceId.split('/')[1]!;
+      const url = `https://${node}/hcmUI/CandidateExperience/en/sites/${site}/job/${key}`;
+      return vacancy(sourceId, key, {
+        url,
+        provenance: {
+          sourceType: 'json_api',
+          sourceId,
+          sourceUrl: url,
+          observedAt: new Date().toISOString(),
+        },
+      });
+    };
+    const readings = new Map([[main, [card(main, '1'), card(main, '2')]]]);
+    readings.set(lower, [card(lower, '1'), card(lower, '2'), card(lower, '3')]);
+    const pool = new SqliteVacancyPoolStore({ databasePath: ':memory:' });
+    const engine = new MultiSourceVacancyEngine({
+      sources: [main, lower].map(source),
+      pool,
+      fetcher: async (s) => readings.get(s.id) ?? [],
+      recluster: { mode: 'keyed', batchSize: 2 },
+      // Площадка отдаёт только контрольную: спрошенная пропавшая закрыта.
+      workdayDetailFetch: async () => ({
+        status: 200,
+        payload: { items: [{ Id: '1' }], hasMore: false },
+      }),
+    });
+    await engine.syncSource(main);
+    await engine.syncSource(lower);
+    const ids = () =>
+      pool
+        .loadVacancies()
+        .map(({ id }) => id)
+        .sort();
+    expect(ids()).toEqual([`${main}:1`, `${main}:2`, `${lower}:3`]);
+
+    readings.set(main, [card(main, '1')]);
+    await engine.syncSource(main);
+    (engine as unknown as { confirmAbsentCards(p: unknown): void }).confirmAbsentCards(pool);
+    await vi.waitFor(() => expect(ids()).not.toContain(`${main}:2`));
+    await engine.syncSource(lower);
+
+    expect(ids()).toEqual([`${main}:1`, `${lower}:2`, `${lower}:3`]);
     pool.close();
   });
 

@@ -8,7 +8,7 @@ import { warmAccount } from '../billing/accountContext';
 import type { AccountBoundBilling } from '../billing/accountBoundBilling';
 import { type BillingStore, sqliteBillingStore } from '../billing/billingStore';
 import type { ServerConfig } from '../config';
-import { accountInterfaceLanguage } from '../i18n/interfaceLanguageAccess';
+import { accountCabinetLanguages, accountInterfaceLanguage } from '../i18n/interfaceLanguageAccess';
 import { setRequestLanguage } from '../i18n/requestLanguage';
 import type { CandidateIdentity, CandidateStore } from '../data/candidateStore';
 import type { RouteDeps } from './deps';
@@ -165,6 +165,13 @@ export async function authenticateSession(
   return principal;
 }
 
+declare module 'fastify' {
+  interface FastifyRequest {
+    /** Кандидат запроса после проверки сессии; читает пересчёт ролей (B941). */
+    candidateId?: string;
+  }
+}
+
 export async function authenticateCandidate(
   request: FastifyRequest,
   reply: FastifyReply,
@@ -203,6 +210,7 @@ export async function authenticateCandidateSession(
     return null;
   }
   await warmAccount(candidate.id);
+  request.candidateId = candidate.id;
   return { candidate, principal };
 }
 
@@ -295,7 +303,12 @@ export function publicPrincipal(
     isTest: principal.isTest,
     candidateId: principal.candidate?.id ?? null,
     features: cabinetB640Features(config, principal),
-    ...(interfaceLanguage ? { interfaceLanguage } : {}),
+    ...(interfaceLanguage
+      ? {
+          interfaceLanguage,
+          interfaceLanguages: accountCabinetLanguages(config, principal.username),
+        }
+      : {}),
     ...(principal.emailVerified === undefined ? {} : { emailVerified: principal.emailVerified }),
     ...(principal.emailVerified === false
       ? {

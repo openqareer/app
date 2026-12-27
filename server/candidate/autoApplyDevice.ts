@@ -23,7 +23,7 @@ import {
   type SettledOutcome,
 } from '../domain/autoApply';
 import { companyStopKey } from '../domain/candidateAutomation';
-import { vacancyKeys } from '../domain/vacancyKeys';
+import { sentVacancyKeys, vacancyKeys } from '../domain/vacancyKeys';
 import {
   LaneRest,
   createAutoApplyLanes,
@@ -40,10 +40,11 @@ import {
 import { AutoApplyChecks } from './autoApplyChecks';
 import { ByHandRecords, type ByHandPosting, type ByHandTake } from './autoApplyByHand';
 import type { SqliteCandidateActionRepository, StoredActionReceipt } from './sqliteCandidateActionRepository';
-import type {
-  CandidateAutomationQueueItem,
-  CandidateAutomationSettings,
-  SqliteCandidateAutomationRepository,
+import {
+  MAX_OPEN_CANDIDATE_AUTOMATION_ITEMS,
+  type CandidateAutomationQueueItem,
+  type CandidateAutomationSettings,
+  type SqliteCandidateAutomationRepository,
 } from './sqliteCandidateAutomationRepository';
 
 export const AUTO_APPLY_ABANDONED = 'no_confirmation';
@@ -81,10 +82,19 @@ export interface AutoApplyPorts extends AutoApplyLanePorts {
   readonly alreadySent: (candidateId: string, item: CandidateAutomationQueueItem) => boolean;
   /** Все адреса этой вакансии на площадках: по ним узнаётся её двойник под другой карточкой. */
   readonly vacancyUrls?: (item: CandidateAutomationQueueItem) => readonly string[];
+  /** Все записи карточки: отклик в один её город закрывает и остальные. */
+  readonly cardIds?: (item: CandidateAutomationQueueItem) => readonly string[];
   /** Вакансия открыта и по этому адресу по-прежнему она. */
   readonly isOpenVacancy: (item: CandidateAutomationQueueItem) => boolean;
+  /**
+   * Код причины, когда запись по ссылке отклика закрыта, другая или в неподходящем месте; `wait` — запись
+   * сейчас не прочиталась, отклик ждёт в очереди.
+   */
+  readonly recordProblem?: (item: CandidateAutomationQueueItem) => string | null;
   /** То, на чём стоит письмо, в профиле и вакансии по-прежнему есть. */
   readonly isLetterTrue?: (item: CandidateAutomationQueueItem) => boolean;
+  /** Строк, которые кандидат убрал из профиля или исправил, в резюме отклика нет. */
+  readonly isResumeTrue?: (item: CandidateAutomationQueueItem, claimedAt?: string) => boolean;
   /** Площадка держит отклик: карточка переходит в «Отправлен». */
   readonly markApplied: (candidateId: string, item: CandidateAutomationQueueItem, now: Date) => void;
   readonly random?: () => number;
@@ -106,6 +116,7 @@ function keysOf(ports: AutoApplyPorts, item: CandidateAutomationQueueItem): read
   const { clusterId, title, company, targetUrl } = item.payload;
   return vacancyKeys({
     clusterId,
+    cardIds: ports.cardIds?.(item),
     title,
     company,
     urls: [targetUrl, ports.siteForm?.(item), ...(ports.vacancyUrls?.(item) ?? [])],
@@ -150,8 +161,9 @@ class QueueDevice implements AutoApplyDevice {
     for (const item of this.ports.repository.listApprovedQueue(candidateId)) {
       const found = this.consider(candidateId, item, moment);
       if (found?.kind === 'item' && isOpen(item.payload.platform)) {
-        if (this.isLetterTrue(item)) return found;
-        this.ports.repository.replaceLetter(candidateId, item.payload.clusterId, item.payload.letterText, false, now.toISOString());
+        const isLetterTrue = this.isLetterTrue(item);
+        if (isLetterTrue && this.isResumeTrue(item)) return found;
+        this.ports.repository.returnToReview(candidateId, item.id, isLetterTrue, now.toISOString());
         continue;
       }
       if (found?.kind === 'hold') stopped ??= found;
@@ -166,6 +178,11 @@ class QueueDevice implements AutoApplyDevice {
     return item.payload.approvalType === 'candidate' || this.ports.isLetterTrue?.(item) !== false;
   }
 
+  /** B955: строку резюме убрали или исправили — отклик ждёт кандидата, даже если он одобрил его сам. */
+  private isResumeTrue(item: CandidateAutomationQueueItem, claimedAt?: string): boolean {
+    return this.ports.isResumeTrue?.(item, claimedAt) !== false;
+  }
+
   /** `null` — этот отклик сейчас не уходит: ждёт, чужой площадки или вышел из очереди. */
   private consider(candidateId: string, item: CandidateAutomationQueueItem, moment: Moment): AutoApplyNext | null {
     const { platform, company } = item.payload;
@@ -173,6 +190,12 @@ class QueueDevice implements AutoApplyDevice {
     const lane = this.lanes[platform];
     const stop = this.laneStop(candidateId, platform, moment.now);
     if (stop) return { kind: 'hold', ...stop };
+    const problem = this.ports.recordProblem?.(item);
+    if (problem === 'wait') return null;
+    if (problem) {
+      this.ports.repository.transitionQueueItem(candidateId, item.id, 'remove', moment.now.toISOString(), undefined, problem);
+      return null;
+    }
     const check = this.isGone(candidateId, item, moment.sentKeys) ? 'drop' : lane.check(candidateId, item, moment.now);
     if (check === 'drop') {
       this.ports.repository.transitionQueueItem(candidateId, item.id, 'remove', moment.now.toISOString());
@@ -197,10 +220,16 @@ class QueueDevice implements AutoApplyDevice {
     return (
       this.ports.alreadySent(candidateId, item) ||
       this.isTwinSent(candidateId, item, sentKeys) ||
-      new ByHandRecords(this.ports.actions).earlier(candidateId, item.payload.clusterId) !== null ||
+      this.isSentByHand(candidateId, item) ||
       !this.ports.isOpenVacancy(item) ||
       this.ports.actions.getReceipt(candidateId, item.id) !== null
     );
+  }
+
+  private isSentByHand(candidateId: string, item: CandidateAutomationQueueItem): boolean {
+    const byHand = new ByHandRecords(this.ports.actions);
+    const ids = new Set([item.payload.clusterId, ...(this.ports.cardIds?.(item) ?? [])]);
+    return [...ids].some((id) => byHand.earlier(candidateId, id) !== null);
   }
 
   /** Эту же вакансию под другой карточкой, адресом или площадкой уже отправляли или могли отправить. */
@@ -217,12 +246,7 @@ class QueueDevice implements AutoApplyDevice {
   }
 
   private sentKeys(candidateId: string): ReadonlySet<string> {
-    const sent = this.ports.applications(candidateId).filter(wasSent);
-    return new Set(
-      sent.flatMap(({ clusterId, vacancy }) =>
-        vacancyKeys({ clusterId, ...vacancy, urls: [vacancy?.url] }),
-      ),
-    );
+    return sentVacancyKeys(this.ports.applications(candidateId));
   }
 
   /** Отклик уже у приложения: за это время кандидат мог остановить автоотклики или сменить правило. */
@@ -231,9 +255,11 @@ class QueueDevice implements AutoApplyDevice {
       this.refusal(candidateId) === null &&
       this.laneStop(candidateId, item.payload.platform, now) === null &&
       this.isLetterTrue(item) &&
+      this.isResumeTrue(item, this.ports.actions.getReceipt(candidateId, item.id)?.executedAt) &&
       !this.isTwinSent(candidateId, item, this.sentKeys(candidateId)) &&
       this.isCurrent(candidateId, this.ports.repository.getSettings(candidateId), item) &&
-      this.ports.isOpenVacancy(item)
+      this.ports.isOpenVacancy(item) &&
+      !this.ports.recordProblem?.(item)
     );
   }
 
@@ -404,9 +430,25 @@ function liftEndedPause({ repository, actions }: AutoApplyPorts, candidateId: st
 /** Письмо, одобренное раньше, само не уходит: за это время изменились и вакансия, и планы кандидата. */
 export const AUTO_APPLY_APPROVAL_MS = 7 * 86_400_000;
 
+/** Вакансия так и не нашлась за весь срок одобрения: ждать и показывать кандидату нечего. */
+const VACANCY_NOT_FOUND = 'vacancy_not_found';
+
+function removeNotFound({ repository, actions, recordProblem }: AutoApplyPorts, candidateId: string, now: Date): void {
+  if (!recordProblem) return;
+  const before = now.getTime() - AUTO_APPLY_APPROVAL_MS;
+  const items = repository.listQueue(candidateId, { status: 'approved', limit: MAX_OPEN_CANDIDATE_AUTOMATION_ITEMS });
+  for (const item of items) {
+    if (Date.parse(item.payload.approvedAt ?? item.updatedAt) >= before) continue;
+    if (actions.getReceipt(candidateId, item.id) !== null || recordProblem(item) !== 'wait') continue;
+    repository.transitionQueueItem(candidateId, item.id, 'remove', now.toISOString(), undefined, VACANCY_NOT_FOUND);
+  }
+}
+
 /** Что устарело к этому запросу: прежняя остановка всей серии и давние одобрения. */
-function refreshQueue({ repository, actions }: AutoApplyPorts, candidateId: string, now: Date): void {
+function refreshQueue(ports: AutoApplyPorts, candidateId: string, now: Date): void {
+  const { repository, actions } = ports;
   adoptSeriesStop(actions, repository, candidateId, now);
+  removeNotFound(ports, candidateId, now);
   repository.returnExpiredApprovals(
     candidateId,
     new Date(now.getTime() - AUTO_APPLY_APPROVAL_MS).toISOString(),

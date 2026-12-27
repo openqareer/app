@@ -43,7 +43,8 @@
       background: var(--career-bg-elevated);
     }
     /* Выключенные действия блока в макете не имеют: включают их в «Откликах». */
-    .b640 .page[data-b640-node='n05'] .acc-main > .set-group:has([data-auto='off']) {
+    .b640 .page[data-b640-node='n05'] .acc-main > .set-group:has([data-auto='off']):not(:has(.set-list > li:not([data-auto='off']))),
+    .b640 .page[data-b640-node='n05'] li[data-auto='off'] {
       display: none;
     }
     .b640 .page[data-b640-node='n05'] .set-group > .set-h {

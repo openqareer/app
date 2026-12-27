@@ -4,8 +4,9 @@ import type { ResumeDocument, TargetedResumeSlice } from '../domain/resumeStudio
 import { isBuiltVersion, type ResumeVersionContent, type StoredResumeVersion } from '../domain/resumeVersions';
 import { buildTargetedResumeSlice } from '../domain/resumeStudio';
 import { translatedDocument } from '../domain/resumeTranslation';
+import type { ApplicationView } from '../domain/applicationDerivedFields';
 import { relevanceOf, type ResumeRelevance } from '../domain/resumeRelevance';
-import { fitVacancyResume } from '../domain/resumeSheetVolume';
+import { fitVacancyResume, RECENT_FIRST } from '../domain/resumeSheetVolume';
 import { tailorResumeSlice } from '../domain/resumeVacancyEdits';
 import { resolveRowVacancyCluster } from '../vacancies/poolVacancyCluster';
 import { wasSent } from '../../shared/applicationSent';
@@ -13,7 +14,7 @@ import { NO_EDIT_CHOICES, type ResumeEditChoices } from '../../shared/resumeVaca
 import type { VacancyCluster } from '../domain/unifiedVacancy';
 import type { RouteDeps } from './deps';
 import { candidatePlan } from './helpers';
-import { documentForVacancy, readGeneralSnapshot, residenceVacancy, withDigest } from './generalResume';
+import { documentForVacancy, readGeneralSnapshot, withDigest } from './generalResume';
 import { buildVersionContent, canonicalJson, currentMaster, type CandidateResumeMaster } from './resumeMaster';
 import { readVacancyFitTarget, vacancyFitContext } from './vacancyFitContext';
 
@@ -21,7 +22,7 @@ import { readVacancyFitTarget, vacancyFitContext } from './vacancyFitContext';
 const MAX_TITLE_LENGTH = 160;
 const MAX_REQUIREMENTS = 50;
 const MAX_REQUIREMENT_LENGTH = 160;
-const SNAPSHOT_PREFIX = 'approved-resume-';
+export const SNAPSHOT_PREFIX = 'approved-resume-';
 
 /**
  * `targeted` — резюме под вакансию (Standard и выше), `master` — снимок общего резюме без подгонки (Free),
@@ -146,11 +147,15 @@ function sentVersion(deps: RouteDeps, candidateId: string, cluster: VacancyClust
 const candidateVersion = (deps: RouteDeps, candidateId: string, versionId: string) =>
   deps.candidateStore.getResumeVersion(candidateId, versionId) ?? undefined;
 
-/** B641: город проживания остаётся в резюме, только если вакансия в этом же городе. */
-export function withVacancyResidence<T extends { readonly document: ResumeDocument }>(fitted: T, cluster: Pick<VacancyCluster, 'canonicalLocation' | 'isRemote'>): T {
-  const document = documentForVacancy(fitted.document, residenceVacancy(cluster));
+/** B946: города проживания в резюме под вакансию нет. */
+function withoutOwnCity<T extends { readonly document: ResumeDocument }>(fitted: T): T {
+  const document = documentForVacancy(fitted.document);
   return document === fitted.document ? fitted : { ...fitted, document };
 }
+
+/** Факты показывают, как кандидат сам пишет названия латиницей. */
+export const nameSources = (master: Pick<CandidateResumeMaster, 'document'>, memory: readonly { readonly statement: string; readonly sensitive?: boolean }[] = []): string[] =>
+  [master.document.about ?? '', ...memory.flatMap((fact) => (fact.sensitive === true ? [] : [fact.statement]))];
 
 /**
  * Сборка пишет черновик (B952): одобряет его только кандидат, вместе с откликом или кнопкой «Одобрить
@@ -166,21 +171,25 @@ function builtVersion(
   const sent = sentVersion(deps, candidateId, cluster);
   if (sent) return sent;
   const tailor = (slice: ReturnType<typeof targetedSliceFor>) => tailorResumeSlice(slice, choices);
-  // Факты показывают, как кандидат сам пишет названия латиницей.
-  const facts = [master.document.about ?? '', ...(deps.candidateStore.getSnapshot(candidateId).memory ?? []).flatMap((fact) =>
-    fact.sensitive === true ? [] : [fact.statement],
-  )];
+  const facts = nameSources(master, deps.candidateStore.getSnapshot(candidateId).memory);
   const translate = (fitted: ResumeDocument, tailored: ResumeDocument) =>
     translatedDocument(fitted, choices.lang, choices.translations ?? {}, tailored, facts);
   const { candidateStore } = deps;
   const relevance = vacancyRelevance(deps, candidateId, cluster);
-  const fit = (slice: TargetedResumeSlice) => withVacancyResidence(fitVacancyResume(slice, relevance), cluster);
+  const now = new Date();
   const { title, requirements } = versionTarget(cluster);
   const company = cluster.canonicalCompany.trim().slice(0, 300);
   const target = { vacancyId: cluster.id, ...(company ? { vacancyCompany: company } : {}) };
-  const draft = buildVersionContent(master, title, requirements, 'draft', tailor, translate, fit);
-  // Разбор появился или обновился после прежней версии: она собирается заново, уже по нему.
-  const versionId = stableVersionId(candidateId, cluster.id, master.revision, draft.snapshot);
+  const build = (rule?: typeof RECENT_FIRST) => {
+    const fit = (slice: TargetedResumeSlice) => withoutOwnCity(fitVacancyResume(slice, relevance, now, rule));
+    const content = buildVersionContent(master, title, requirements, 'draft', tailor, translate, fit);
+    // Разбор появился или обновился после прежней версии: она собирается заново, уже по нему.
+    return { content, id: stableVersionId(candidateId, cluster.id, master.revision, content.snapshot) };
+  };
+  // B964: одобренное по прежнему отбору не пересобирается, пока сами данные те же.
+  const approved = candidateVersion(deps, candidateId, build(RECENT_FIRST).id);
+  if (approved?.status === 'approved') return approved;
+  const { content: draft, id: versionId } = build();
   const created = candidateStore.createResumeVersion(
     candidateId,
     versionId,
@@ -191,7 +200,7 @@ function builtVersion(
     ? candidateStore.getResumeVersion(candidateId, versionId)
     : created.version;
   if (!version) throw new Error('letter approval resume version could not be read');
-  return withCleanDraft(deps, candidateId, version, cluster, target);
+  return withCleanDraft(deps, candidateId, version, target);
 }
 
 /**
@@ -202,10 +211,9 @@ function withCleanDraft(
   deps: RouteDeps,
   candidateId: string,
   version: StoredResumeVersion,
-  cluster: VacancyCluster,
   target: Pick<ResumeVersionContent, 'vacancyId' | 'vacancyCompany'>,
 ): StoredResumeVersion {
-  const snapshot = withVacancyResidence(version.snapshot, cluster);
+  const snapshot = withoutOwnCity(version.snapshot);
   if (version.status !== 'draft' || snapshot === version.snapshot) return version;
   return updateVersion(deps, candidateId, version, { ...target, snapshot });
 }
@@ -240,9 +248,14 @@ function newest(documents: readonly StoredCandidateDocument[]): StoredCandidateD
  * Привязанный снимок заявки — последний созданный: каждая привязка создаёт новый документ, а повтор
  * с тем же снимком ничего не создаёт. Так дубль виден без отдельного чтения материалов заявки.
  */
-function linkedSnapshot(deps: RouteDeps, candidateId: string, applicationId: string) {
+function linkedSnapshot(
+  deps: RouteDeps,
+  candidateId: string,
+  applicationId: string,
+  application: Pick<ApplicationView, 'materials'> | null = deps.candidateStore.getApplication(candidateId, applicationId),
+) {
   const { candidateStore } = deps;
-  if (!candidateStore.getApplication(candidateId, applicationId)?.materials.resume) return undefined;
+  if (!application?.materials.resume) return undefined;
   const prefix = snapshotFilePrefix(applicationId);
   return newest(
     candidateStore
@@ -284,8 +297,8 @@ function versionPlan(applicationId: string, version: StoredResumeVersion): Snaps
 }
 
 /** Free: общее резюме как есть, без подгонки под вакансию и без версии «под вакансию». */
-function masterPlan(applicationId: string, master: CandidateResumeMaster, approvedAt: string, cluster: VacancyCluster): SnapshotPlan {
-  const { document } = withVacancyResidence({ document: master.document }, cluster);
+function masterPlan(applicationId: string, master: CandidateResumeMaster, approvedAt: string): SnapshotPlan {
+  const document = documentForVacancy(master.document);
   const revisionKey = createHash('sha256').update(master.revision).digest('hex').slice(0, 32);
   return {
     kind: 'master',
@@ -312,7 +325,7 @@ function shownPlan(deps: RouteDeps, candidateId: string, { applicationId, cluste
 
 function planSnapshot(deps: RouteDeps, candidateId: string, applicationId: string, cluster: VacancyCluster, approvedAt: string, master: CandidateResumeMaster, choices: ResumeEditChoices, kind: LetterResumeState['kind']): SnapshotPlan {
   return kind === 'master'
-    ? masterPlan(applicationId, master, approvedAt, cluster)
+    ? masterPlan(applicationId, master, approvedAt)
     : targetedPlan(deps, candidateId, applicationId, master, cluster, choices);
 }
 
@@ -335,8 +348,14 @@ export async function prepareLetterResume(
 }
 
 /** Версия под вакансию, приложенная к отклику сейчас; файл, который кандидат приложил сам, — `null`. */
-export function attachedVersion(deps: RouteDeps, candidateId: string, applicationId: string): AttachedResume | null {
-  const linked = linkedSnapshot(deps, candidateId, applicationId);
+export function attachedVersion(
+  deps: RouteDeps,
+  candidateId: string,
+  applicationId: string,
+  /** Уже прочитанный отклик: список не читает каждый ещё раз. */
+  application?: ApplicationView,
+): AttachedResume | null {
+  const linked = linkedSnapshot(deps, candidateId, applicationId, application);
   const versionId = linked ? VERSION_FILE.exec(linked.fileName)?.[1] : undefined;
   if (!linked || !versionId) return null;
   if (deps.candidateStore.linkedMaterialId(candidateId, applicationId, 'resume') !== linked.id) return null;
@@ -376,10 +395,10 @@ export function canReplaceResume(deps: RouteDeps, candidateId: string, applicati
 export function attachShownGeneral(deps: RouteDeps, candidateId: string, applicationId: string, cluster: VacancyCluster, digest: string): AttachedResume | null {
   if (!canReplaceResume(deps, candidateId, applicationId)) return null;
   const master = currentMaster(deps, candidateId);
-  const shown = documentForVacancy(master.document, residenceVacancy(cluster));
+  const shown = documentForVacancy(master.document);
   if (!hasAttachableResume(shown) || withDigest(shown).digest !== digest) return null;
   const approvedAt = new Date().toISOString();
-  return saveSnapshot(deps, candidateId, masterPlan(applicationId, master, approvedAt, cluster), { applicationId, cluster, approvedAt });
+  return saveSnapshot(deps, candidateId, masterPlan(applicationId, master, approvedAt), { applicationId, cluster, approvedAt });
 }
 
 /** «Одобрить резюме»: прикладывает ровно показанную версию этой вакансии; нельзя — `null`. */

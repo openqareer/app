@@ -11,7 +11,10 @@ afterEach(async () => {
 });
 
 async function setup() {
-  const h = await createB640Harness({ pool: () => [] });
+  const h = await createB640Harness({
+    pool: () => [],
+    engine: { getActiveCluster: () => undefined },
+  });
   closers.push(h.close);
   const send = (
     method: 'GET' | 'PUT' | 'POST',
@@ -134,6 +137,7 @@ describe('B640 offer routes: responses summary', () => {
     approve('other.test', application('other.test', 'saved').id);
     const data = (await send('GET', `${BASE}/responses/summary`, 'flagged.test')).json().data;
     expect(data.approvedLetterIds).toEqual([approved.id]);
+    expect(data.outdatedResumeIds).toEqual([]);
   });
 
   it('a response taken off the auto queue counts as manual', async () => {

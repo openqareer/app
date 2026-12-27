@@ -11,6 +11,8 @@ import {
   queueAction,
   type TodayAction,
 } from './todayModel';
+import type { TodayQueueItem } from '../../today/todayApi';
+import { upcomingInterviewTime } from './interviewToastModel';
 
 const TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const VACANCIES_ACTION = {
@@ -35,6 +37,13 @@ function TodayDayFallback({ today }: { readonly today: TodayDay }) {
   return <BlockSkeleton label={t('Загружаем дела на сегодня')} />;
 }
 
+/** B961: у карточки интервью перед компанией стоит время. */
+function leadSub(item: TodayQueueItem | undefined, sub: string | undefined): string {
+  const time =
+    item?.kind === 'interview' ? upcomingInterviewTime(item.interviewAt, new Date()) : null;
+  return [time, sub].filter(Boolean).join(' · ');
+}
+
 /** Главное дело дня при «Ищу работу»: первая строка очереди. */
 export function NextActionModule({
   today,
@@ -47,6 +56,7 @@ export function NextActionModule({
   const [first] = actions(today);
   const firstItem = today.snapshot.queue[0];
   const detail = firstItem ? leadText(firstItem) : null;
+  const sub = leadSub(firstItem, first?.sub);
   if (!first) {
     return (
       <section className="lead is-idle" aria-labelledby="today-next">
@@ -67,7 +77,7 @@ export function NextActionModule({
       <h2 className="lead-title" id="today-next">
         {first.title}
       </h2>
-      {first.sub ? <p className="lead-sub">{first.sub}</p> : null}
+      {sub ? <p className="lead-sub">{sub}</p> : null}
       {detail ? <p className="lead-text">{detail}</p> : null}
       {lead ? (
         <LeadActions primary={first} />

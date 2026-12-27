@@ -111,6 +111,21 @@ describe('SqliteCandidateAutomationRepository', () => {
     );
   });
 
+  it('B963: отправленный отклик хранит письмо, убранный — нет', () => {
+    const { repository } = setup();
+    const item = repository.addQueueItem('alice', queuePayload(), 'today', false);
+    expect(repository.sentLetterText('alice', 'application-a')).toBeNull();
+    repository.transitionQueueItem('alice', item.id, 'approve');
+    repository.completeScheduledQueueItem({
+      candidateId: 'alice', queueItemId: item.id, action: 'sent', localDate: '2026-10-10',
+      occurredAt: '2026-10-10T11:00:00.000Z', receiptId: 'r1', failureCode: null,
+      receiptStatus: 'delivered', attempted: true,
+    });
+    expect(repository.getQueueItem('alice', item.id)?.payload).toMatchObject({ targetUrl: '', materials: [] });
+    expect(repository.sentLetterText('alice', 'application-a')).toBe('Confidential letter text');
+    expect(repository.sentLetterText('bob', 'application-a')).toBeNull();
+  });
+
   it('merges manual and rejection stops by normalized company name', () => {
     const { repository } = setup();
     repository.addStopCompany('alice', 'Acme Group', 'rejection', '2026-10-10T10:00:00.000Z');

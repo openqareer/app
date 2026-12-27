@@ -1,5 +1,6 @@
 import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
 import { candidateEditsOf } from '../domain/candidateProfileEdits';
+import { supplementFromBuilder } from '../domain/builderSupplement';
 import { keepCandidateEdits } from '../domain/keepCandidateEdits';
 import { applyHumanDecisions, textDigest, type ImportPlanPart, type KnownFact } from '../domain/resumeDecidedFacts';
 import { isImportedMemoryId } from '../domain/resumeImport';
@@ -96,7 +97,7 @@ export function withHumanDecisions(
   const decided = applyHumanDecisions(
     { entries: input.evidence.entries, draft: input.draft },
     {
-      previous: fromPlatform ? undefined : previous,
+      previous: fromPlatform || input.writtenByCandidate ? undefined : previous,
       facts,
       rejectedDigests,
       ...(standing ? { standingIds: standingFactIds(input.draft, standing) } : {}),
@@ -107,10 +108,12 @@ export function withHumanDecisions(
   const kept = keptEdits(
     standing ? { ...decided, draft: withStandingAbout(input.draft, decided.draft, standing) } : decided,
   );
-  return { ...input, evidence: { ...input.evidence, entries: kept.entries }, draft: kept.draft };
+  const keepsEarlierFacts = Boolean(previous && input.writtenByCandidate);
+  return { ...input, evidence: { ...input.evidence, entries: kept.entries, keepsEarlierFacts }, draft: kept.draft };
 
   function keptEdits(plan: ImportPlanPart): ImportPlanPart {
-    if (!previous || input.writtenByCandidate) return plan;
+    if (!previous) return plan;
+    if (input.writtenByCandidate) return supplementFromBuilder(plan, { previous, facts, earlierDigests: earlier });
     return keepCandidateEdits(plan, {
       previous,
       edits,

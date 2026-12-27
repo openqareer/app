@@ -459,6 +459,17 @@ describe('какой отклик уходит следующим', () => {
     expect(harness.repository.getQueueItem('alice', sent.id)?.status).toBe('removed');
   });
 
+  it('B922: отклик в неподходящий город выходит из очереди с причиной, ничего не отправляя', async () => {
+    const harness = setup({ recordProblem: (item) => (item.payload.clusterId === '1' ? 'place_mismatch' : null) });
+    const wrong = queue(harness, { clusterId: '1' });
+    queue(harness, { clusterId: '2' });
+
+    expect((await claimDue(harness)).task?.vacancyId).toBe('2');
+    expect(harness.repository.getQueueItem('alice', wrong.id)?.status).toBe('removed');
+    const journal = harness.repository.schedulerRepository.listJournal('alice', { periodDays: 7, limit: 10, now: at(1).toISOString() });
+    expect(journal.find(({ queueItemId }) => queueItemId === wrong.id)).toMatchObject({ result: 'removed', attempted: false, failureCode: 'place_mismatch' });
+  });
+
   it('вакансия, куда отклик мог уйти рукой с неясным исходом, сама не отправляется', async () => {
     const harness = setup();
     const attempt = harness.hh.startAttempt('alice', { vacancyId: '1', resumeId: 'resume-1', now: at(-300) });

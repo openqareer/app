@@ -18,9 +18,9 @@ import type {
   TitleParseStep,
 } from './maintenanceSteps';
 import { scheduleNextWave } from './syncWaveChain';
-import type { SyncTickStats } from '../vacancies/multiSourceVacancyEngine';
 import { logTextFillTick, TextFillSummary, type WorkdayDescriptionReport } from './textFillSummary';
 import { startSelectionLiveness, type SelectionLivenessEngine } from './selectionLivenessStep';
+import { startSitePageChecks, type SitePageCheckEngine } from './sitePageCheckStep';
 import type { HhCatalogTextReport } from '../vacancies/hhCatalogText';
 import {
   SYNC_BATCH_LIMIT,
@@ -33,12 +33,14 @@ import { nextStorePassDelayMs, runStorePass, STORE_PASS_DELAY_MS } from './store
 import { guardStep } from './guardStep';
 import type { StorePassMark } from './storePassMark';
 import type { StorePassOptions } from '../vacancies/storePassSteps';
+import { followSideReads, type SyncWaveEngine } from '../vacancies/sideLane';
 
 export { STORE_PASS_MIN_GAP_MS } from './storePass';
 export type * from './maintenanceSteps';
 
 /** Ровно то, что обслуживатель просит у движка — остальное ему не нужно. */
-export interface MaintenanceEngine extends MeasuredEngine, SelectionLivenessEngine {
+export interface MaintenanceEngine
+  extends MeasuredEngine, SelectionLivenessEngine, SitePageCheckEngine, SyncWaveEngine {
   getSources(): VacancySourceConfig[];
   restoreAsync(
     nowMs?: number,
@@ -51,8 +53,6 @@ export interface MaintenanceEngine extends MeasuredEngine, SelectionLivenessEngi
     options?: StorePassOptions,
   ): Promise<{ backfillWindows: number }>;
   syncSource(sourceId: string): Promise<SourceSyncOutcome>;
-  syncDue(nowMs?: number): Promise<SourceSyncOutcome[]>;
-  getLastTickStats?(): SyncTickStats | undefined;
   getRequestedSourceSyncs(): RequestedSourceSync[];
   markSourceSyncStarted(request: RequestedSourceSync, startedAt?: string): boolean;
   clearSourceSyncRequest(request: RequestedSourceSync): boolean;
@@ -67,7 +67,7 @@ export interface MaintenanceEngine extends MeasuredEngine, SelectionLivenessEngi
     updated: number;
     passFinished: boolean;
   };
-  runWorkdayDescriptionStep?(): Promise<WorkdayDescriptionReport>;
+  runWorkdayDescriptionStep?(stopped?: () => boolean): Promise<WorkdayDescriptionReport>;
   runHhCatalogTextStep?(): Promise<HhCatalogTextReport>;
   runOrphanClusterStep?(chunk?: number): {
     inspected: number;
@@ -382,6 +382,9 @@ export class MaintenanceWorker {
       this.refreshCatalogTotals();
       return report;
     });
+    // B886: `syncDue` начал боковые чтения до первого ожидания — такт их не ждёт.
+    const side = followSideReads(this.engine.sideReads?.(), this.log, (o) => this.reportWave(o));
+    void this.track(side, 'side-lane-failed', undefined);
     return this.track(
       wave.finally(() => {
         this.syncWaveRunning = false;
@@ -510,7 +513,7 @@ export class MaintenanceWorker {
   async runWorkdayDescriptionStep(): Promise<WorkdayDescriptionReport | undefined> {
     if (this.stopped || !this.engine.runWorkdayDescriptionStep) return undefined;
     try {
-      const report = await this.engine.runWorkdayDescriptionStep();
+      const report = await this.engine.runWorkdayDescriptionStep(() => this.stopped);
       if (report.requested > 0 || report.gateChanged) {
         logTextFillTick(report, this.log);
       }
@@ -778,7 +781,8 @@ export class MaintenanceWorker {
       this.timers.push(timer);
     };
     // B878: пишущие и читающие помногу шаги пропускают такт, пока WAL выше предела.
-    const heavy: typeof every = (ms, tick, name) => every(ms, skipOnWal(tick), name ?? stepName(tick));
+    const heavy: typeof every = (ms, tick, name) =>
+      every(ms, skipOnWal(tick), name ?? stepName(tick));
     every(this.intervals.manualSyncMs, () => this.runManualSyncWave());
     every(this.intervals.syncMs, () => this.runSyncWave());
     heavy(this.intervals.livenessMs, () => this.runLivenessProbe());
@@ -790,6 +794,7 @@ export class MaintenanceWorker {
     heavy(this.intervals.unclusteredCatchUpMs, () => this.catchUp.run(), 'runUnclusteredCatchUp');
     heavy(this.intervals.hhCatalogTextMs, () => this.runHhCatalogTextStep());
     this.timers.push(...startSelectionLiveness(this.engine, this.log, () => this.stopped));
+    this.timers.push(...startSitePageChecks(this.engine, this.log, () => this.stopped));
     every(this.intervals.reportMs, () => this.reportMemory());
     if (this.purgeRecruiters) {
       every(this.intervals.recruiterPurgeMs, () =>

@@ -17,9 +17,12 @@ export type TranslatedLanguage = Exclude<CabinetLanguage, typeof SOURCE_LANGUAGE
  */
 export const RELEASED_CABINET_LANGUAGES: readonly CabinetLanguage[] = ['ru', 'en'];
 
-/** Невыпущенный язык заменяется английским; сохранённый в аккаунте выбор не меняется. */
-export function releasedCabinetLanguage(language: CabinetLanguage): CabinetLanguage {
-  return RELEASED_CABINET_LANGUAGES.includes(language) ? language : 'en';
+/** Закрытый языку аккаунта заменяется английским; сохранённый выбор не меняется. */
+export function releasedCabinetLanguage(
+  language: CabinetLanguage,
+  open: readonly CabinetLanguage[] = RELEASED_CABINET_LANGUAGES,
+): CabinetLanguage {
+  return open.includes(language) ? language : 'en';
 }
 
 /** Русский текст стоит в коде и служит ключом словаря, поэтому он же и запасной язык. */

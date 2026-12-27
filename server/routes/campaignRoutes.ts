@@ -16,8 +16,11 @@ import {
   recordRoleChange,
   sendCampaignRoleRefusal,
   sendRoleChangeBusy,
+  sendTooManyRoles,
 } from './campaignRoleGuard';
+import { campaignRolePick, MAX_CHOSEN_ROLES } from './campaignRolePick';
 import { handleChangeCareerRole } from './careerRoleChangeRoute';
+import { registerRoleRefresh } from './roleRefreshHook';
 
 type Handler = (
   deps: RouteDeps,
@@ -50,22 +53,42 @@ const campaignRoleChoiceSchema = z.union([
 ]);
 
 const campaignChoiceSchema = z.object({
-  roles: z.array(campaignRoleChoiceSchema).max(10),
+  roles: z.array(campaignRoleChoiceSchema).max(MAX_CHOSEN_ROLES),
   regions: z.array(z.enum(CANDIDATE_REGIONS)).max(CANDIDATE_REGIONS.length),
   remoteOnly: z.boolean().optional(),
 });
+
+const MAX_SHOWN_ROLES = 50;
+const roleTitleSchema = z.string().trim().min(1).max(200);
+
+/** Окно «Роли поиска» (B940): что отмечено и что снято; география и «удалённо» не меняются. */
+const campaignPickSchema = z
+  .object({
+    roles: z.array(roleTitleSchema).max(MAX_SHOWN_ROLES),
+    removedRoles: z.array(roleTitleSchema).max(MAX_SHOWN_ROLES),
+  })
+  .strict();
+
+/** Прежнее тело — весь выбор целиком: его шлют мастер и установленное приложение. */
+const campaignBodySchema = z.union([campaignPickSchema, campaignChoiceSchema]);
 
 const handleSaveCampaign: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
   const candidate = await authenticateCandidate(request, reply, candidateStore, authService, config);
   if (!candidate) return undefined;
-  const body = campaignChoiceSchema.parse(request.body);
+  const body = campaignBodySchema.parse(request.body);
 
   // B863: без пройденного мастера записи нет — её заводит само сохранение роли.
   const stored = workspaceForWrite(candidateStore, candidate.id);
   const previousRevision = stored.campaign?.revision ?? 0;
-  const roles = body.roles.map((role) => (typeof role === 'string' ? role : role.title));
+  const titles = body.roles.map((role) => (typeof role === 'string' ? role : role.title));
+  const pick =
+    'removedRoles' in body
+      ? campaignRolePick(deps, candidate.id, stored, titles, body.removedRoles)
+      : null;
+  const roles = [...(pick?.chosen ?? titles)];
+  if (roles.length > MAX_CHOSEN_ROLES) return sendTooManyRoles(reply, request);
   const now = new Date().toISOString();
   const guard = checkCampaignRoles(deps, candidate.id, roles, now);
   if (guard.refused) return sendCampaignRoleRefusal(reply, request, guard.refusal);
@@ -73,12 +96,14 @@ const handleSaveCampaign: Handler = async (deps, request, reply) => {
   if (guard.changed && !recordRoleChange(deps, candidate.id, now)) {
     return sendRoleChangeBusy(reply, request);
   }
+  for (const key of pick?.withdrawn ?? []) candidateStore.withdrawConsultantRejection(candidate.id, key);
+  const dismissed = [...(pick?.dismissed ?? stored.campaign?.dismissed ?? [])];
   candidateStore.saveCandidateWorkspace(candidate.id, {
     ...stored,
     campaign: {
       roles,
-      regions: body.regions,
-      remoteOnly: body.remoteOnly ?? stored.campaign?.remoteOnly ?? false,
+      regions: 'regions' in body ? body.regions : (stored.campaign?.regions ?? []),
+      remoteOnly: ('remoteOnly' in body ? body.remoteOnly : undefined) ?? stored.campaign?.remoteOnly ?? false,
       revision: previousRevision + 1,
       updatedAt: new Date().toISOString(),
       ...(stored.campaign?.auto ? { auto: stored.campaign.auto } : {}),
@@ -89,7 +114,7 @@ const handleSaveCampaign: Handler = async (deps, request, reply) => {
         : {}),
       // A saved list is not a refusal: the premises form replaces it with one role. 03.11 that
       // dismissed CTO and CIO for adenisov.test. A role is declined by removing it on «Карьера».
-      ...(stored.campaign?.dismissed?.length ? { dismissed: stored.campaign.dismissed } : {}),
+      ...(dismissed.length ? { dismissed } : {}),
     },
   });
   deps.matchedPoolPrecompute?.prioritizeCampaign(candidate.id);
@@ -113,6 +138,8 @@ const handleRebuildCampaignRoles: Handler = async (deps, request, reply) => {
 };
 
 export function registerCampaignRoutes(app: FastifyInstance, deps: RouteDeps): void {
+  // B941: изменения профиля ставят пересчёт ролей кампании.
+  registerRoleRefresh(app, deps);
   app.get('/api/v1/candidate/campaign', withDeps(deps, handleReadCampaign));
   app.post(
     '/api/v1/candidate/career-roles',

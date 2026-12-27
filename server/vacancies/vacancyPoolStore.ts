@@ -1,3 +1,4 @@
+import type { DatabaseSync } from 'node:sqlite';
 import type { ClusterSibling } from './clusterSiblingsQuery';
 import type { UnclusteredPoolPage } from './unclusteredPoolPage';
 import type { PlaceCountRow } from './conditionPlaceCounts';
@@ -71,6 +72,8 @@ export interface StoredSourceState {
 export interface SliceWriteOptions {
   /** B934: срез из буфера — дата чтения вместо даты записи. */
   readonly readAtMs?: number;
+  /** B911: закрытую доску снимают целиком, не спрашивая карточки. */
+  readonly absent?: 'remove';
   /** `unchanged` — записи без перезаписи (B901): сводить их заново незачем. */
   readonly onChunkWritten?: (
     changed: readonly UnifiedVacancy[],
@@ -213,6 +216,8 @@ export interface VacancyPoolStore {
   clearSourceSyncRequest?(sourceId: string, requestedAt: string): boolean;
   /** Swaps everything this source contributed for what it just returned. */
   replaceSourceSlice(sourceId: string, vacancies: readonly UnifiedVacancy[]): void;
+  /** Соединение базы пула — для очередей, живущих рядом с ним. */
+  transactionDatabase?(): DatabaseSync;
   /** Async bounded-write variant that yields between SQLite transactions. */
   replaceSourceSliceAsync?(
     sourceId: string,
@@ -388,7 +393,9 @@ export interface VacancyPoolStore {
   /** B886: описания нет на самой площадке: из очереди до изменения записи или на 14 дней. */
   markTextAbsent?(vacancies: readonly UnifiedVacancy[]): void;
   /** B886: площадки, у которых есть записи в очереди на текст. */
-  sourcesNeedingText?(): ReadonlySet<string>;
+  sourcesNeedingText?(): Promise<ReadonlySet<string>>;
+  /** B901: есть ли у площадки записи в очереди на текст. */
+  hasTextNeed?(sourceId: string): boolean;
   textFillGateState?(): {
     open: boolean;
     wal: boolean;

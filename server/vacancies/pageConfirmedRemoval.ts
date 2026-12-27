@@ -14,12 +14,14 @@ export function pageRemovalEnabled(env: NodeJS.ProcessEnv = process.env): boolea
   return env.OPENQAREER_SITE_PAGE_REMOVAL !== 'off';
 }
 
-/** Здесь переход не говорит о закрытии: только 404, 410 и надпись на самой странице. */
+/** Здесь переход не говорит о закрытии: только 404, 410, надпись на странице и метка закрытия. */
 export function strictClosureProbe(probe: LinkProbe): LinkProbe {
   return async (url) => {
     const outcome = await probe(url);
     const { status } = outcome;
-    const redirected = status !== undefined && status >= 300 && status < 400;
+    // Переход с явной меткой закрытия проба уже назвала закрытием.
+    const redirected =
+      status !== undefined && status >= 300 && status < 400 && outcome.pageSignal !== 'closed';
     return redirected ? { error: 'redirect_is_not_closure' } : outcome;
   };
 }

@@ -20,6 +20,7 @@ import type { ListingIndexHistory } from './catalogIndexing';
 import { listingHistoryKey } from './catalogListingHistory';
 import { createGoogleIndexingNotifier } from './googleIndexing';
 import { createIndexNowNotifier } from './indexNow';
+import { holdVacancyCards } from './indexNowCards';
 import type { SitemapFile } from './sitemapXml';
 import { refreshMarketReports } from './marketReport';
 import type { MarketDashboardExtras, MarketReport } from '../../shared/marketReport';
@@ -194,7 +195,7 @@ export function scheduleCatalogSitemapJob(
       if (build.yandexRejected)
         log.error({ ...build.yandexRejected }, 'yandex-lists-kept-previous');
       const urls = await decodeSitemapUrls(build.urlsJson);
-      await notifyIndexNow(database, urls);
+      await notifyIndexNow(database, holdVacancyCards(urls, log));
       await notifyGoogle(database, urls);
       log.info(
         {

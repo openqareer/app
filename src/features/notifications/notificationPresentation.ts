@@ -16,6 +16,7 @@ const BODY: Record<NotificationEventKind, string> = {
   delivery_error: 'Доставка отклика не подтверждена. Проверьте карточку отклика.',
   post_reminder: 'Пришло время поста по вашему ритму. Публикуете вы сами.',
   interview_debrief: 'Разберём ответы и подготовим письмо после встречи.',
+  subscription_activated: 'Подписка подключена.',
 };
 
 const SOURCE: Record<NotificationEventKind, string> = {
@@ -31,6 +32,7 @@ const SOURCE: Record<NotificationEventKind, string> = {
   delivery_error: 'Трекер откликов',
   post_reminder: 'Очередь постов',
   interview_debrief: 'Расписание интервью',
+  subscription_activated: 'Подписка и оплата',
 };
 
 export function notificationDescription(kind: NotificationEventKind): string {

@@ -2,7 +2,11 @@ import { t } from '../../../../shared/i18n/t';
 import { useState, type FormEvent } from 'react';
 import { apiErrorMessage } from '../../coach/apiClient';
 import { FACT_TEXT_MAX } from '../../../../shared/factCorrection';
+import { saveResumeStudioDraft } from '../../resume/resumeApi';
+import type { ResumeDraft } from '../../resume/resumeTypes';
 import { Button, Icon, StatusLine, useToast } from '../kit';
+import { freshDraft } from './ExperienceEditScreen';
+import { useReturnFocus } from './useReturnFocus';
 import { correctFact, revertFactCorrection } from './factCorrectionApi';
 import { PROFILE_CHANGED } from './profileChanged';
 import { aboutLines } from './profileModel';
@@ -11,6 +15,25 @@ const FAILED = t('Не удалось сохранить. Нажмите ещё 
 
 function announceChange(): void {
   window.dispatchEvent(new Event(PROFILE_CHANGED));
+}
+
+/** «О себе», которого не было, исправлять нечем: пишем черновик профиля целиком. */
+async function writeAbout(about: string | undefined): Promise<void> {
+  const draft = await freshDraft();
+  // Связи прежнего текста (факт, автор) к новому не относятся.
+  const {
+    about: _about,
+    aboutMemoryId: _fact,
+    aboutOrigin: _origin,
+    ...candidate
+  } = draft.candidate as ResumeDraft['candidate'] & {
+    readonly aboutMemoryId?: string;
+    readonly aboutOrigin?: unknown;
+  };
+  await saveResumeStudioDraft({
+    ...draft,
+    candidate: about ? { ...candidate, about } : candidate,
+  } as ResumeDraft);
 }
 
 interface SaveState {
@@ -25,9 +48,10 @@ function useAboutSave(about: string): SaveState {
   const [error, setError] = useState<string | null>(null);
   const toast = useToast();
 
-  async function undo(id: string) {
+  async function undo(id: string | null) {
     try {
-      await revertFactCorrection(id);
+      if (id === null) await writeAbout(undefined);
+      else await revertFactCorrection(id);
       announceChange();
       toast.show({ text: t('Правка отменена') });
     } catch {
@@ -40,11 +64,13 @@ function useAboutSave(about: string): SaveState {
     setBusy(true);
     setError(null);
     try {
-      const outcome = await correctFact({ target: { kind: 'about' }, before: about, after });
+      let id: string | null = null;
+      if (about) id = (await correctFact({ target: { kind: 'about' }, before: about, after })).id;
+      else await writeAbout(after);
       announceChange();
       toast.show({
         text: t('Сохранено'),
-        undo: { label: t('Отменить'), onUndo: () => void undo(outcome.id) },
+        undo: { label: t('Отменить'), onUndo: () => void undo(id) },
       });
       setBusy(false);
       return true;
@@ -75,7 +101,12 @@ function AboutForm({ about, onClose }: FormProps) {
   }
 
   return (
-    <form className="pf-form mx-edit" aria-label={t('Правка: О себе')} noValidate onSubmit={submit}>
+    <form
+      className="pf-form mx-place mx-edit"
+      aria-label={t('Правка: О себе')}
+      noValidate
+      onSubmit={submit}
+    >
       <div className="pf-f">
         <label htmlFor="mx-about">{t('О себе')}</label>
         <textarea
@@ -100,25 +131,70 @@ function AboutForm({ about, onClose }: FormProps) {
   );
 }
 
-/** Правка «О себе» на месте: сохраняется в профиль, запись попадает в «Историю». */
-export function AboutEdit({ about }: { readonly about: string }) {
-  const [editing, setEditing] = useState(false);
-  if (editing) return <AboutForm about={about} onClose={() => setEditing(false)} />;
+interface Props {
+  readonly about?: string;
+  /** 390: строки списком, как в остальных разделах профиля. */
+  readonly list?: boolean;
+}
+
+function AboutView({
+  about,
+  list,
+  onEdit,
+}: Required<Pick<Props, 'about'>> & Props & { onEdit: () => void }) {
+  const lines = aboutLines(about).map((line, index) => (
+    <p className={list ? 'prec-about' : undefined} key={`${index}:${line}`}>
+      {line}
+    </p>
+  ));
+  const pencil = (
+    <button
+      className={list ? 'row-act' : 'ib'}
+      data-opens="about"
+      type="button"
+      aria-label={t('Изменить: О себе')}
+      onClick={onEdit}
+    >
+      <Icon name="edit" />
+    </button>
+  );
+  if (list) {
+    return (
+      <ul className="psec-list">
+        <li className="rec prec">
+          <span className="rec-text">{lines}</span>
+          {pencil}
+        </li>
+      </ul>
+    );
+  }
   return (
     <div className="entry">
-      <div className="grow about">
-        {aboutLines(about).map((line, index) => (
-          <p key={`${index}:${line}`}>{line}</p>
-        ))}
-      </div>
-      <button
-        className="ib"
-        type="button"
-        aria-label={t('Изменить: О себе')}
-        onClick={() => setEditing(true)}
-      >
-        <Icon name="edit" />
-      </button>
+      <div className="grow about">{lines}</div>
+      {pencil}
+    </div>
+  );
+}
+
+/** Правка «О себе» на месте: сохраняется в профиль, запись попадает в «Историю». */
+export function AboutEdit({ about, list = false }: Props) {
+  const [editing, setEditing] = useState(false);
+  const box = useReturnFocus<HTMLDivElement>(editing ? 'about' : null);
+  const open = () => setEditing(true);
+  return (
+    <div ref={box}>
+      {editing ? (
+        <AboutForm about={about ?? ''} onClose={() => setEditing(false)} />
+      ) : about ? (
+        <AboutView about={about} list={list} onEdit={open} />
+      ) : (
+        <p className="rec">
+          <span className="rec-text dim">{t('Не указано')}</span>
+          <button className="row-act" data-opens="about" type="button" onClick={open}>
+            {t('Добавить')}
+          </button>
+        </p>
+      )}
     </div>
   );
 }
