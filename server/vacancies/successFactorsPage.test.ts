@@ -50,6 +50,7 @@ describe('readSuccessFactorsPage', () => {
     ['обслуживание', note('The site is down for maintenance.')],
     ['обрезанная страница', '<div class="job"><p>Position filled</p>'],
     ['нет блока вакансии', '<p>Position filled</p>'],
+    ['раздутый блок', page(`<p>x</p>${'<div> </div>'.repeat(2_000)}`)],
   ])('%s — неясно', (_, html) => {
     expect(readSuccessFactorsPage(html).kind).toBe('unclear');
   });

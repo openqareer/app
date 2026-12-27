@@ -48,6 +48,7 @@ import type {
 } from '../domain/unifiedVacancy';
 import { confirmsLiveness, isConfirmingPlatform, sourceKind } from './poolLiveness';
 import { sharedGoneStore } from './platforms/goneStore';
+import { guardWebFetch } from '../connectors/publicFetch';
 import { sfLimit, sfMode, SuccessFactorsCheck, type SfReport } from './successFactorsCheck';
 import { pendingClosed, SF_TABLES } from './successFactorsStore';
 import {
@@ -3313,8 +3314,8 @@ export class MultiSourceVacancyEngine {
     stopped: () => boolean = () => false,
   ): Promise<SfReport | undefined> {
     const database = this.pool.transactionDatabase?.();
-    const fetchPage = this.sitePages?.pace?.fetch;
-    if (!database || !fetchPage || sfMode(process.env.OPENQAREER_SF_CLOSED) === 'off') {
+    const paced = this.sitePages?.pace?.fetch;
+    if (!database || !paced || sfMode(process.env.OPENQAREER_SF_CLOSED) === 'off') {
       return undefined;
     }
     this.successFactors ??= new SuccessFactorsCheck({
@@ -3323,7 +3324,8 @@ export class MultiSourceVacancyEngine {
         linkCheckSourceIds(this.sources.values()).filter((id) => id.includes('successfactors')),
       unseen: (sourceId, beforeMs, limit) =>
         this.pool.loadUnseenLinks?.([sourceId], beforeMs, limit) ?? [],
-      fetch: fetchPage,
+      // Адреса приходят из чужих лент: только публичные хосты (SSRF).
+      fetch: guardWebFetch(paced),
       mode: () => sfMode(process.env.OPENQAREER_SF_CLOSED),
       limit: () => sfLimit(process.env.OPENQAREER_SF_CLOSED_LIMIT),
       expiredAt: (id) => this.pool.expiredAtOf?.(id),

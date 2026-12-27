@@ -10,10 +10,12 @@ interface UnclearPage {
   readonly kind: 'unclear';
 }
 
-/** Надпись бывает дальше первых 64 КБ (замер 25.12: 70 КБ из 125). */
-export const SUCCESSFACTORS_PAGE_LIMIT = 256 * 1024;
+/** Стили сайта бывают на сотни КБ впереди блока (27.12: caixabank — 700 КБ страницы). */
+export const SUCCESSFACTORS_PAGE_LIMIT = 1024 * 1024;
 
 const TEXT_LIMIT = 400;
+/** В блоке закрытой — одна строка; больше разбирать незачем (и не за квадратичное время). */
+const BLOCK_LIMIT = 8 * 1024;
 const DESCRIPTION = /class=["'][^"']*\b(?:jobdescription|joblayouttoken)\b|JobPosting/iu;
 const JOB_BLOCK = /<div\s[^<>]{0,200}?\bclass=["']job["'][^<>]{0,200}>/iu;
 /** Сбой, а не закрытие: спросить позже. */
@@ -47,6 +49,7 @@ const textOf = (html: string): string =>
 
 /** Единственный абзац блока; кроме него допустимы только пустые `div`. */
 function onlyParagraph(block: string): string | undefined {
+  if (block.length > BLOCK_LIMIT) return undefined;
   let rest = block.replace(/<!--[\s\S]*?-->/gu, '');
   for (let before = ''; before !== rest;) {
     before = rest;
