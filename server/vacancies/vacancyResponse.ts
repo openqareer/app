@@ -1,4 +1,4 @@
-import { readBoundedBytes } from '../connectors/readBoundedJson';
+import { readBoundedBytes, readBoundedText } from '../connectors/readBoundedJson';
 import { syncSourceId } from './syncStages';
 
 /**
@@ -44,5 +44,5 @@ export async function readVacancyBytes(response: Response, url: string): Promise
 export async function readVacancyText(response: Response, url: string): Promise<string> {
   // Ответ без тела (204, заглушка) читается как прежде.
   if (!response.body?.getReader) return response.text();
-  return new TextDecoder().decode(await readVacancyBytes(response, url));
+  return readBoundedText(response, limit, (bytes) => noteLargeResponse(url, bytes));
 }

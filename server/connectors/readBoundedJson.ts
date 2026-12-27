@@ -12,16 +12,45 @@ export async function readBoundedJson(
 export async function readBoundedText(
   response: Response,
   maxBytes: number = DEFAULT_MAX_BYTES,
+  onSize?: (bytes: number) => void,
 ): Promise<string> {
-  return new TextDecoder().decode(await readBoundedBytes(response, maxBytes));
+  // Куски декодируются по ходу: общий буфер перед строкой был бы лишней копией крупного ответа.
+  const decoder = new TextDecoder();
+  let text = '';
+  await readChunks(
+    response,
+    maxBytes,
+    (chunk) => {
+      text += decoder.decode(chunk, { stream: true });
+    },
+    onSize,
+  );
+  return text + decoder.decode();
 }
 
-/** `onSize` получает прочитанный (или объявленный при отказе) размер ответа. */
 export async function readBoundedBytes(
   response: Response,
   maxBytes: number = DEFAULT_MAX_BYTES,
-  onSize: (bytes: number) => void = () => {},
+  onSize?: (bytes: number) => void,
 ): Promise<Uint8Array> {
+  const chunks: Uint8Array[] = [];
+  const totalBytes = await readChunks(response, maxBytes, (chunk) => chunks.push(chunk), onSize);
+  const body = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return body;
+}
+
+/** `onSize` получает прочитанный (или объявленный при отказе) размер ответа. */
+async function readChunks(
+  response: Response,
+  maxBytes: number,
+  onChunk: (chunk: Uint8Array) => void,
+  onSize: (bytes: number) => void = () => {},
+): Promise<number> {
   const contentLength = Number(response.headers.get('Content-Length'));
   if (Number.isFinite(contentLength) && contentLength > maxBytes) {
     onSize(contentLength);
@@ -31,7 +60,6 @@ export async function readBoundedBytes(
   if (!response.body) throw new Error('vacancy_source_response_invalid');
 
   const reader = response.body.getReader();
-  const chunks: Uint8Array[] = [];
   let totalBytes = 0;
   while (true) {
     const { done, value } = await inStage('network', () => reader.read());
@@ -42,15 +70,8 @@ export async function readBoundedBytes(
       await reader.cancel();
       throw new Error('vacancy_source_response_too_large');
     }
-    chunks.push(value);
+    onChunk(value);
   }
   onSize(totalBytes);
-
-  const body = new Uint8Array(totalBytes);
-  let offset = 0;
-  for (const chunk of chunks) {
-    body.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return body;
+  return totalBytes;
 }

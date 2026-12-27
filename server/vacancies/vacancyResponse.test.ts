@@ -66,6 +66,19 @@ describe('предел ответа площадки', () => {
     expect(cancel).toHaveBeenCalled();
   });
 
+  it('текст из кусков, разрезавших букву, декодируется целиком', async () => {
+    const bytes = new TextEncoder().encode('Инженер');
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(bytes.slice(0, 3));
+        controller.enqueue(bytes.slice(3));
+        controller.close();
+      },
+    });
+
+    expect(await readVacancyText(new Response(body), 'https://a.example/x')).toBe('Инженер');
+  });
+
   it('крупный ответ называется в журнале: источник, адрес без параметров, байты', async () => {
     await runTracked(newSyncRecord('ats_applicantpro', 'ats-applicantpro-a'), () =>
       client(() => 'y'.repeat(500)).getText('https://a.example/x?key=secret'),

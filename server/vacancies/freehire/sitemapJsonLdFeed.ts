@@ -163,6 +163,23 @@ const hydrated = new Map<string, Map<string, Uint8Array>>();
 /** Страницы без JobPosting: перечитывать их каждый опрос — пустой расход запросов. */
 const withoutPosting = new Map<string, Set<string>>();
 
+/** B911: крупный кэш виден в журнале раньше, чем станет бедой (ждёт порций записи). */
+const LOGGED_CACHE_CARDS = 5_000;
+
+function noteCacheSize(sourceId: string, cache: ReadonlyMap<string, Uint8Array>): void {
+  if (cache.size <= LOGGED_CACHE_CARDS) return;
+  let bytes = 0;
+  for (const card of cache.values()) bytes += card.byteLength;
+  console.info(
+    JSON.stringify({
+      msg: 'sitemap-cache-size',
+      sourceId,
+      cards: cache.size,
+      mb: Math.round(bytes / 1024 / 1024),
+    }),
+  );
+}
+
 export function resetSitemapCache(): void {
   hydrated.clear();
   withoutPosting.clear();
@@ -252,6 +269,7 @@ export async function listSitemapBoard(
     }
   }
   hydrated.set(sourceId, cache);
+  noteCacheSize(sourceId, cache);
   withoutPosting.set(sourceId, empty);
   // Ни одна страница не открылась: это отказ площадки, а не доска без вакансий.
   if (unread > 0 && cache.size === 0 && empty.size === 0)
