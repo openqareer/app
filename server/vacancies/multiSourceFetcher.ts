@@ -1,6 +1,7 @@
 import { MAX_READ_MS, noteUnreadCards, readResumablePages } from './readingPosition';
 import { wholeListing } from './cardBoard';
 import { readGohireCards } from './gohireBoard';
+import { gohirePace, GohireResting, type GohirePace } from './gohirePace';
 import { readJazzhrCards } from './jazzhrBoard';
 import { taleoColumnHeaders, taleoPostedAt } from './taleoColumns';
 import type { ReadingRuleRuntime } from '../companyDirectory/readingRules/ruleRuntime';
@@ -6757,6 +6758,14 @@ async function fetchAtsHtmlPage(url: string, deps: MultiSourceFetcherDeps): Prom
   });
 }
 
+/** GoHire: свой темп и без запасного пути — на 403 второго запроса нет. */
+async function fetchGohirePage(url: string, deps: MultiSourceFetcherDeps): Promise<string> {
+  const headers = { ...FETCH_HEADERS, Accept: 'text/html,application/xhtml+xml' };
+  const response = await (deps.gohirePace ?? gohirePace).request(url, headers, fetch, deps);
+  if (response.ok) return response.text();
+  throw unreachableError(response);
+}
+
 interface RecruiterFlowListingItem {
   readonly externalId: string;
   readonly title: string;
@@ -11048,10 +11057,7 @@ async function readGohireBoard(
     links,
     getKnown: deps.getKnownVacancy,
     now: deps.now ?? Date.now,
-    fetchCard: async (url) => {
-      await paceWorkstreamRequest(url, deps);
-      return fetchAtsHtmlPage(url, deps);
-    },
+    fetchCard: (url) => fetchGohirePage(url, deps),
   });
   noteUnreadCards(source.id, unread);
   const vacancies = normalizeJsonSource(source.id, records, {
@@ -11094,11 +11100,14 @@ async function fetchAtsHtmlBoard(
     if ((provider === 'careerplug' || provider === 'hrmos' || provider === 'gohire' || provider === 'freshteam' || provider === 'careerspage' || provider === 'onlyfy' || provider === 'luxoft') && page > 1) pageUrl.searchParams.set('page', String(page));
     let html: string;
     try {
-      if (provider === 'gohire') await paceWorkstreamRequest(pageUrl.toString(), deps);
       if (provider === 'onlyfy') await paceOnlyfyRequest(deps);
-      html = await fetchAtsHtmlPage(pageUrl.toString(), deps);
+      html = provider === 'gohire'
+        ? await fetchGohirePage(pageUrl.toString(), deps)
+        : await fetchAtsHtmlPage(pageUrl.toString(), deps);
       listingHtml = html;
     } catch (error: unknown) {
+      // Пауза хоста — не ошибка доски: запрос не отправлялся, её прежние вакансии остаются.
+      if (error instanceof GohireResting) return { vacancies: [], partial: true };
       if (page === 1 || provider === 'gohire') throw error;
       partial = true;
       break;
@@ -14405,6 +14414,8 @@ export const fetchRobotsTxt: RobotsFetcher = async (robotsUrl) => {
 };
 
 export interface MultiSourceFetcherDeps {
+  /** B911: темп и пауза jobs.gohire.io; без него — общий на процесс. */
+  readonly gohirePace?: GohirePace;
   readonly getKnownVacancy?: (id: string) => UnifiedVacancy | undefined;
   readonly sleep?: (ms: number) => Promise<void>;
   readonly now?: () => number;

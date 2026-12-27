@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { UnifiedVacancy, VacancySourceConfig } from '../domain/unifiedVacancy';
 import { readGohireCards } from './gohireBoard';
+import { GOHIRE_REST_MS, GohirePace } from './gohirePace';
 import { buildMultiSourceFetcher } from './multiSourceFetcher';
 
 const BASE = 'https://jobs.gohire.io/acme';
@@ -38,7 +39,11 @@ function board(ids: () => number[], cardPage: (url: string) => Response) {
     async () => ({}) as never,
     async () => ({}) as never,
     undefined,
-    { getKnownVacancy: (id) => stored.get(id), sleep: async () => undefined },
+    {
+      getKnownVacancy: (id) => stored.get(id),
+      sleep: async () => undefined,
+      gohirePace: new GohirePace(),
+    },
   );
   return async () => {
     cards.length = 0;
@@ -100,5 +105,49 @@ describe('B911 — GoHire не перекачивает известные ка�
 
     expect(asked).toBeLessThanOrEqual(2);
     expect(reading.unread).toBeGreaterThanOrEqual(4);
+  });
+});
+
+describe('B911 — отказ GoHire ставит на паузу весь хост', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  function host(status: number) {
+    const asked: string[] = [];
+    let nowMs = 1_000_000;
+    vi.stubGlobal('fetch', async (input: string | URL) => {
+      asked.push(String(input));
+      return new Response('refused', { status });
+    });
+    const pace = new GohirePace();
+    const fetcher = buildMultiSourceFetcher(
+      async () => ({}) as never,
+      async () => ({}) as never,
+      undefined,
+      { now: () => nowMs, sleep: async () => undefined, gohirePace: pace },
+    );
+    const other = { ...source, id: 'ats-gohire-other', targetUrl: 'https://jobs.gohire.io/other/' };
+    return { asked, fetcher, pace, other, later: (ms: number) => (nowMs += ms) };
+  }
+
+  it('429 на одной доске не пускает следующую, и она не получает ошибку', async () => {
+    const { asked, fetcher, other, later } = host(429);
+    await expect(fetcher(source)).rejects.toThrow(/429/);
+
+    const waiting = await fetcher(other);
+
+    expect(waiting).toEqual({ vacancies: [], partial: true });
+    expect(asked).toHaveLength(1);
+    later(GOHIRE_REST_MS);
+    await expect(fetcher(other)).rejects.toThrow(/429/);
+    expect(asked).toHaveLength(2);
+  });
+
+  it('на 403 второго запроса нет', async () => {
+    const { asked, fetcher, pace } = host(403);
+
+    await expect(fetcher(source)).rejects.toThrow(/403/);
+
+    expect(asked).toHaveLength(1);
+    expect(pace.resting(1_000_000)).toBe(true);
   });
 });

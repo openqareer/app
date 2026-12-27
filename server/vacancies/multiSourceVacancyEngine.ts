@@ -71,6 +71,7 @@ import type { ClusterSibling } from './clusterSiblingsQuery';
 import { clusterOfRecord } from './vacancyIdentity';
 import { DEFAULT_VACANCY_SOURCES } from './defaultVacancySources';
 import { mapWithConcurrency } from './boundedConcurrency';
+import { hostResting } from './gohirePace';
 import { admitPaced } from './pacedPlatforms';
 import { ReadingStopped, STOP_READING_GRACE_MS, untilStopped } from './stopReading';
 import {
@@ -3466,7 +3467,10 @@ export class MultiSourceVacancyEngine {
     // B628: источник, который ещё опрашивается прошлой волной, места не занимает.
     // B761: у площадок с темпом в работе не больше, чем успевает их очередь.
     const ready = admitPaced(
-      due.filter((source) => !deadIds.has(source.id) && this.canStart(source, nowMs)),
+      due.filter(
+        (source) =>
+          !deadIds.has(source.id) && this.canStart(source, nowMs) && !hostResting(source, nowMs),
+      ),
       [...this.running.keys()].flatMap((id) => this.sources.get(id) ?? []),
       (source) => source.targetUrl,
     );

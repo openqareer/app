@@ -26,6 +26,8 @@ const INTERVAL_MS = 1_000;
  * доска стоит в среднем 1–15. Двенадцать досок ждут свой запрос не дольше 12 с.
  */
 export const PACED_IN_FLIGHT_LIMIT = 12;
+/** B911: GoHire пропускает запрос в 3 с — двенадцать досок делили бы его по карточке на доску. */
+const OWN_IN_FLIGHT_LIMITS: Readonly<Record<string, number>> = { 'gohire.io': 2 };
 
 export function pacedPlatformOf(url: string): string | undefined {
   if (!URL.canParse(url)) return undefined;
@@ -80,7 +82,7 @@ export function admitPaced<T>(
     if (!platform) return true;
     const count = used.get(platform) ?? 0;
     used.set(platform, count + 1);
-    return count < PACED_IN_FLIGHT_LIMIT;
+    return count < (OWN_IN_FLIGHT_LIMITS[platform] ?? PACED_IN_FLIGHT_LIMIT);
   };
   running.forEach(take);
   return ready.filter(take);

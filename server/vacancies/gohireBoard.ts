@@ -1,13 +1,14 @@
 import { readCardBoard, type CardBoardInput, type CardBoardReading } from './cardBoard';
 import { readJsonLdPostings } from './freehire/jsonLdPosting';
+import { GohireResting } from './gohirePace';
 
 /**
  * B911: GoHire открывал все карточки доски каждым чтением и упирался в 429, а одна карточка без
  * разметки оставляла чтение неполным навсегда. Название стоит в адресе вакансии: тот же адрес —
  * та же вакансия.
  */
-const NEW_CARDS_PER_READING = 60;
-/** При темпе площадки (запрос в секунду) это не больше 60 запросов за чтение. */
+const NEW_CARDS_PER_READING = 20;
+/** При темпе хоста (запрос в 3 с) это не больше 20 запросов за чтение. */
 const CARDS_BUDGET_MS = 60_000;
 
 export function readGohireCards(input: CardBoardInput): Promise<CardBoardReading> {
@@ -29,6 +30,8 @@ export function readGohireCards(input: CardBoardInput): Promise<CardBoardReading
     },
     newPerReading: NEW_CARDS_PER_READING,
     budgetMs: CARDS_BUDGET_MS,
-    stopOn: (error) => error instanceof Error && /\b429\b/.test(error.message),
+    stopOn: (error) =>
+      error instanceof GohireResting ||
+      (error instanceof Error && /\b(403|429)\b/.test(error.message)),
   });
 }
