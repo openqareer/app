@@ -19,7 +19,7 @@ const LINES = [0, 0, 0, 6, 6, 6, 6].flatMap((strong, place) =>
   Array.from({ length: 6 }, (_, index) =>
     index < strong
       ? `Сократила время поставки на ${20 + place * 5 + index}% во всей сервисной организации, перестроив планирование, поддержку и выпуск вместе с руководителями направлений, партнёрами и подрядчиками во всех регионах присутствия компании ${place}-${index}`
-      : `Вела регулярное планирование с руководителями направлений, описала процессы и поддерживала документацию для партнёров и внутренних пользователей ${place}-${index}`,
+      : `Вела регулярное планирование с руководителями направлений, описала процессы платформы на Kubernetes и поддерживала документацию для партнёров и внутренних пользователей ${place}-${index}`,
   ),
 );
 
@@ -28,6 +28,7 @@ async function profile() {
   seedResume(h.candidates, h.candidateId, 'Head of Platform', LINES);
   const { draft } = h.candidates.getSnapshot(h.candidateId).resume!;
   const [first] = draft.experience;
+  // Строки без результатов отвечают вакансии: на настоящем листе под них остаётся место, по оценке строк — нет.
   // Три последних места без результатов, у четырёх прежних с результатами все пункты: на два листа они не входят.
   const experience = Array.from({ length: 7 }, (_, order) => ({
     ...first!,
@@ -58,7 +59,12 @@ describe('B964: новый отбор и уже одобренные резюм�
     release.was = was;
     const { resume } = (await h.approve()).json().data;
     release.was = null;
+    const approved = () => h.candidates.getResumeVersion(h.candidateId, resume.versionId);
+    const before = approved();
+    expect(before?.status).toBe('approved');
     expect(await h.built()).toBe(resume.versionId);
+    // Одобренная версия не пересобирается и не укорачивается.
+    expect(approved()).toEqual(before);
     expect((await h.readApproval()).json().data.approval.resumeOutdated).toBeUndefined();
     h.save('Теперь веду всю разработку. '.repeat(12));
     expect(await h.built()).not.toBe(resume.versionId);
