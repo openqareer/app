@@ -340,6 +340,7 @@ describe('questionnaire routes with the B640 flag', () => {
 
   it('B788: puts the estimate shown on the vacancy card into the salary question', async () => {
     const cluster = {
+      id: 'cluster-src-company-site:1',
       canonicalTitle: 'Chief Technology Officer',
       canonicalLocation: 'Dubai, United Arab Emirates',
       canonicalCompany: 'Acme',

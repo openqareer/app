@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const api = vi.hoisted(() => ({
   getRoleHypotheses: vi.fn(),
   getCandidateCampaign: vi.fn(),
-  updateCampaignRoles: vi.fn(),
+  pickCampaignRoles: vi.fn(),
   getCheckedRoles: vi.fn(),
   getRoleSkillDemand: vi.fn(),
   getCurrentRoleSkillAssessment: vi.fn(),
@@ -15,7 +15,7 @@ const api = vi.hoisted(() => ({
 vi.mock('../../coach/coachApi', () => ({ getRoleHypotheses: api.getRoleHypotheses }));
 vi.mock('../../coach/matchedVacancyApi', () => ({
   getCandidateCampaign: api.getCandidateCampaign,
-  updateCampaignRoles: api.updateCampaignRoles,
+  pickCampaignRoles: api.pickCampaignRoles,
 }));
 vi.mock('../../skills/roleSkillAssessmentApi', () => ({
   getCheckedRoles: api.getCheckedRoles,
@@ -268,10 +268,9 @@ describe('loadRoles', () => {
 
 describe('сохранение', () => {
   it('роли поиска уходят в кампанию целиком', async () => {
-    const current = campaign(['Аналитик']);
-    api.updateCampaignRoles.mockResolvedValue(campaign(['A', 'B']));
-    await expect(saveSearchRoles(['A', 'B'], current as never)).resolves.toEqual(['A', 'B']);
-    expect(api.updateCampaignRoles).toHaveBeenCalledWith(['A', 'B'], current);
+    api.pickCampaignRoles.mockResolvedValue(campaign(['A', 'B']));
+    await expect(saveSearchRoles(['A', 'B'], ['Аналитик'])).resolves.toEqual(['A', 'B']);
+    expect(api.pickCampaignRoles).toHaveBeenCalledWith(['A', 'B'], ['Аналитик']);
   });
 
   it('своя роль добавляется в роли поиска', async () => {
