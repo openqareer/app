@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { UnifiedVacancy, VacancySourceConfig } from '../domain/unifiedVacancy';
 import type { LinkProbe } from './linkLivenessProbe';
+import { noPageAlive } from './emptyBoard';
 import { MultiSourceVacancyEngine } from './multiSourceVacancyEngine';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
 
@@ -45,6 +46,19 @@ const GONE: LinkProbe = async () => ({ status: 404 });
 const ALIVE: LinkProbe = async () => ({ status: 200 });
 const BARE: LinkProbe = async () => ({ status: 200, bare: true });
 
+const engineOn = (
+  pool: SqliteVacancyPoolStore,
+  id: string,
+  reading: () => UnifiedVacancy[],
+  probe: LinkProbe | undefined,
+) =>
+  new MultiSourceVacancyEngine({
+    sources: [source(id)],
+    pool,
+    fetcher: async () => reading(),
+    ...(probe ? { linkProbe: probe } : {}),
+  });
+
 /** Доска показала `count` вакансий, потом пустой список по указанным часам. */
 async function readEmptyAt(
   hours: readonly number[],
@@ -56,22 +70,19 @@ async function readEmptyAt(
   const asked: string[] = [];
   let reading = Array.from({ length: count }, (_, n) => vacancy(id, n, base));
   const pool = new SqliteVacancyPoolStore({ databasePath: ':memory:' });
-  const engine = new MultiSourceVacancyEngine({
-    sources: [source(id)],
-    pool,
-    fetcher: async () => reading,
-    ...(probe
-      ? {
-          linkProbe: (url: string) => {
-            asked.push(url);
-            return probe(url);
-          },
-        }
-      : {}),
-  });
+  const counted: LinkProbe | undefined =
+    probe &&
+    ((url) => {
+      asked.push(url);
+      return probe(url);
+    });
+  const engine = engineOn(pool, id, () => reading, counted);
   await engine.syncSource(id, undefined, T0 - HOUR);
   reading = [];
-  for (const hour of hours) await engine.syncSource(id, undefined, T0 + hour * HOUR);
+  for (const hour of hours) {
+    await engine.syncSource(id, undefined, T0 + hour * HOUR);
+    await engine.emptyBoardChecksIdle();
+  }
   const left = pool.countSourceSlice(id).total;
   const state = engine.getSources().find((s) => s.id === id)!;
   pool.close();
@@ -90,27 +101,30 @@ describe('B985: доска пуста только со второго раза 
     expect(left).toBe(5);
   });
 
-  it('через сутки и без живых страниц доска опустошается; спрошено не больше трёх', async () => {
-    const { left, asked, state } = await readEmptyAt([0, 12, 24], GONE);
+  it('через сутки спрашивает все страницы, а снимает следующее пустое чтение', async () => {
+    const asked24 = await readEmptyAt([0, 12, 24], GONE);
+    expect(asked24.left).toBe(5);
+    expect(asked24.asked).toHaveLength(5);
+    const { left, asked, state } = await readEmptyAt([0, 24, 25], GONE);
     expect(left).toBe(0);
-    expect(asked).toHaveLength(3);
+    expect(asked).toHaveLength(5);
     expect(state.lastStatus).toBe('healthy');
   });
 
   it('пустая страница на скриптах ничего не подтверждает: доска остаётся', async () => {
-    const { left } = await readEmptyAt([0, 25], BARE);
+    const { left } = await readEmptyAt([0, 25, 26], BARE);
     expect(left).toBe(5);
   });
 
   it('переход на «не найдено» своей площадки — вакансии нет', async () => {
     const lost: LinkProbe = async () => ({ status: 302, location: '/Recruiting/Jobs/JobNotFound' });
-    const { left } = await readEmptyAt([0, 25], lost, { base: PAYLOCITY });
+    const { left } = await readEmptyAt([0, 25, 26], lost, { base: PAYLOCITY });
     expect(left).toBe(0);
   });
 
   it('переход на вход ничего не подтверждает: доска остаётся', async () => {
     const login: LinkProbe = async () => ({ status: 302, location: '/login' });
-    const { left } = await readEmptyAt([0, 25], login, { base: PAYLOCITY });
+    const { left } = await readEmptyAt([0, 25, 26], login, { base: PAYLOCITY });
     expect(left).toBe(5);
   });
 
@@ -126,13 +140,13 @@ describe('B985: доска пуста только со второго раза 
       url.includes('/moved/')
         ? { status: 200 }
         : { status: 301, location: `/moved/${url.split('/').at(-1)}` };
-    const { left } = await readEmptyAt([0, 25], moved);
+    const { left } = await readEmptyAt([0, 25, 26], moved);
     expect(left).toBe(5);
   });
 
   it('404 страницы при вакансии в официальной ленте площадки доску не опустошает', async () => {
     const listed: LinkProbe = async () => ({ status: 404, pageSignal: 'feed_keeps' });
-    const { left } = await readEmptyAt([0, 25], listed);
+    const { left } = await readEmptyAt([0, 25, 26], listed);
     expect(left).toBe(5);
   });
 
@@ -143,7 +157,7 @@ describe('B985: доска пуста только со второго раза 
     ['503', { status: 503 }],
     ['проверка браузера', { status: 200, pageSignal: 'challenge' as const }],
   ])('страница не ответила (%s): доска не опустошается', async (_name, outcome) => {
-    const { left } = await readEmptyAt([0, 25], async () => outcome);
+    const { left } = await readEmptyAt([0, 25, 26], async () => outcome);
     expect(left).toBe(5);
   });
 
@@ -161,5 +175,75 @@ describe('B985: доска пуста только со второго раза 
     const { left, asked } = await readEmptyAt([0, 48], GONE, { count: 210 });
     expect(left).toBe(210);
     expect(asked).toEqual([]);
+  });
+});
+
+describe('B985: проверка пустой доски', () => {
+  const links = (count: number) =>
+    Array.from({ length: count }, (_, n) => ({ id: `${n}`, url: `https://boards.example/a/${n}` }));
+
+  it.each([0, 0.17, 0.34, 0.5, 0.67, 0.84, 0.999])(
+    'из шести одна открыта: доска остаётся при любом начале (%s)',
+    async (value) => {
+      const oneOpen: LinkProbe = async (url) => ({ status: url.endsWith('/3') ? 200 : 404 });
+      await expect(noPageAlive(links(6), oneOpen, () => value)).resolves.toBe(false);
+    },
+  );
+
+  it('на большой доске спрашивает двадцать разных страниц', async () => {
+    const asked: string[] = [];
+    const gone: LinkProbe = async (url) => {
+      asked.push(url);
+      return { status: 404 };
+    };
+    await expect(noPageAlive(links(30), gone)).resolves.toBe(true);
+    expect(asked).toHaveLength(20);
+    expect(new Set(asked).size).toBe(20);
+  });
+
+  it('чтение не ждёт ответа страниц, спрашивается по одной', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const pool = new SqliteVacancyPoolStore({ databasePath: ':memory:' });
+    const id = 'ats-lever-acme';
+    let reading = [1, 2].map((n) => vacancy(id, n, 'https://boards.example/acme'));
+    const asked: string[] = [];
+    const silent: LinkProbe = (url) => {
+      asked.push(url);
+      return new Promise(() => {});
+    };
+    const engine = engineOn(pool, id, () => reading, silent);
+    await engine.syncSource(id, undefined, T0 - HOUR);
+    reading = [];
+    for (const hour of [0, 25, 50]) await engine.syncSource(id, undefined, T0 + hour * HOUR);
+    expect(asked).toHaveLength(1);
+    expect(pool.countSourceSlice(id).total).toBe(2);
+    pool.close();
+  });
+
+  it('ответ проверки переживает перезапуск, а вернувшаяся доска его отменяет', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const pool = new SqliteVacancyPoolStore({ databasePath: ':memory:' });
+    const id = 'ats-lever-acme';
+    const jobs = [1, 2].map((n) => vacancy(id, n, 'https://boards.example/acme'));
+    let reading = jobs;
+    const first = engineOn(pool, id, () => reading, GONE);
+    const read = async (engine: MultiSourceVacancyEngine, hour: number) => {
+      await engine.syncSource(id, undefined, T0 + hour * HOUR);
+      await engine.emptyBoardChecksIdle();
+    };
+    await read(first, -1);
+    reading = [];
+    await read(first, 0);
+    await read(first, 25);
+    reading = jobs;
+    await read(first, 26);
+    reading = [];
+    await read(first, 27);
+    expect(pool.countSourceSlice(id).total).toBe(2);
+    await read(first, 52);
+    const restarted = engineOn(pool, id, () => reading, ALIVE);
+    await read(restarted, 53);
+    expect(pool.countSourceSlice(id).total).toBe(0);
+    pool.close();
   });
 });

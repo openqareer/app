@@ -155,7 +155,13 @@ import {
 } from './syncWave';
 import { minutesSinceRead, SIDE_LANE_SOURCE_IDS, splitLanes } from './sideLane';
 import { countsMayBeStale, emptyReading, noteEmptyReading } from './emptyReading';
-import { emptyBoardDue, noPageAlive } from './emptyBoard';
+import {
+  EmptyBoardChecks,
+  emptyBoardDue,
+  markPagesGone,
+  noPageAlive,
+  pagesConfirmedGone,
+} from './emptyBoard';
 import { addsOnly } from './careerSites';
 import { tallyStaleReasons, type StaleTally } from './staleReasons';
 import {
@@ -694,6 +700,7 @@ export class MultiSourceVacancyEngine {
   /** Крупные записи полосы идут по одной. */
   private sideWrites: Promise<unknown> = Promise.resolve();
   private readonly skippedReadings = new Set<string>();
+  private readonly emptyBoardChecks = new EmptyBoardChecks();
   private readonly laneAbortMs: number;
   private readonly signal?: AbortSignal;
   private readonly stopReadingGraceMs: number;
@@ -3170,23 +3177,40 @@ export class MultiSourceVacancyEngine {
     // B886, B985: площадка, которая не открылась, читается как пустая (25.12: 1 775 вакансий с 355
     // досок, часть открыта). Пустому списку верим только после проверки.
     const unconfirmed =
-      read.length === 0 && active > 0 && !(await this.emptyBoardClosed(source, existing, nowMs));
+      read.length === 0 && active > 0 && !this.emptyBoardClosed(source, existing, nowMs);
     const fetched = kept.length;
     return unconfirmed || refusesSliceReplace(existing, fetched)
       ? { existing, fetched }
       : undefined;
   }
 
-  /** B985: второе полное пустое чтение через сутки и ни одной живой страницы. */
-  private async emptyBoardClosed(
-    source: VacancySourceConfig,
-    existing: number,
-    nowMs: number,
-  ): Promise<boolean> {
+  /**
+   * B985: второе полное пустое чтение через сутки заказывает проверку страниц; снимает чтение,
+   * пришедшее после того, как все они ответили, что вакансии нет.
+   */
+  private emptyBoardClosed(source: VacancySourceConfig, existing: number, nowMs: number): boolean {
     const probe = this.sitePages?.probe;
     if (!probe || addsOnly(source.id) || refusesSliceReplace(existing, 0)) return false;
     if (!emptyBoardDue(source.lastErrorMessage, nowMs)) return false;
-    return noPageAlive(this.pool.loadSourceLinks(source.id), probe);
+    if (pagesConfirmedGone(source.lastErrorMessage)) return true;
+    this.emptyBoardChecks.order(source.id, () => this.checkEmptyBoard(source, probe));
+    return false;
+  }
+
+  private async checkEmptyBoard(source: VacancySourceConfig, probe: LinkProbe): Promise<void> {
+    // При остановке службы страницы не спрашиваются: «не ответила» оставляет доску.
+    const stoppable: LinkProbe = async (url) =>
+      this.signal?.aborted ? { error: 'stopping' } : probe(url);
+    if (!(await noPageAlive(this.pool.loadSourceLinks(source.id), stoppable))) return;
+    const marked = markPagesGone(source.lastErrorMessage);
+    if (!marked || marked === source.lastErrorMessage) return;
+    source.lastErrorMessage = marked;
+    this.persistSourceState(source);
+  }
+
+  /** Заказанные проверки пустых досок закончены. */
+  public emptyBoardChecksIdle(): Promise<void> {
+    return this.emptyBoardChecks.idle();
   }
 
   /**
