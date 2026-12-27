@@ -312,6 +312,10 @@ test.describe('отклик на hh.ru: шаг «Резюме»', () => {
     ]);
     const approve = page.getByRole('button', { name: 'Одобрить резюме' });
     await expect(approve).toBeDisabled();
+    // 390: заголовок листа стоит один раз.
+    await expect(
+      page.getByRole('heading', { name: 'Резюме под эту вакансию', exact: true }),
+    ).toHaveCount(1);
     await expectGates(page);
     await page.screenshot({ path: info.outputPath('b982-site.png') });
     await select.selectOption('c');
@@ -319,7 +323,7 @@ test.describe('отклик на hh.ru: шаг «Резюме»', () => {
   });
 
   test('B982: все резюме скрыты на hh.ru — выбор в приложении', async ({ page }, info) => {
-    await installHhWindow(page, true, true);
+    await installHhWindow(page, true, 2);
     await page.route('**/api/v1/candidate/hh/resumes', (route) =>
       route.fulfill({ json: { data: hiddenOnly } }),
     );

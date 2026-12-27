@@ -1,15 +1,19 @@
 import type { Page } from '@playwright/test';
 import { installDesktopApiTestBridge } from '../../scripts/desktop-api-test-bridge.mjs';
 
-/** Окно hh.ru в приложении: кандидат вошёл, в списке два резюме. Наружу ничего не уходит. */
-export async function installHhWindow(page: Page, signedIn = true, hidden = false): Promise<void> {
+/**
+ * Окно hh.ru в приложении: кандидат вошёл, в списке два резюме. `hidden` > 0 —
+ * в списке столько резюме, и все скрыты. Наружу ничего не уходит.
+ */
+export async function installHhWindow(page: Page, signedIn = true, hidden = 0): Promise<void> {
   await page.addInitScript(installDesktopApiTestBridge);
   await page.addInitScript(
     ([signed, hidden]) => {
       localStorage.setItem('openqareer_session_token', 'desktop-e2e-session');
       const card = (id: string, title: string) =>
         `<div data-qa="resume"><a href="/resume/${id}">${title}</a><span>${hidden ? 'Скрыто от всех кроме меня' : ''}</span></div>`;
-      const list = card('abc1', 'Head of Engineering') + card('abc2', 'Lead Go developer');
+      const cards = [card('abc1', 'Head of Engineering'), card('abc2', 'Lead Go developer')];
+      const list = cards.slice(0, hidden || cards.length).join('');
       const inspected = {
         ready: true,
         url: signed ? 'https://hh.ru/applicant/resumes' : 'https://hh.ru/account/login',
