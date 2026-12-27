@@ -232,6 +232,10 @@ msgid "Управление тарифом временно недоступно
 msgstr "As configurações do plano estão temporariamente indisponíveis."
 
 #. js-lingui-explicit-id
+msgid "Цена изменилась. Проверьте новую и нажмите ещё раз."
+msgstr "O preço mudou. Confira o novo e clique novamente."
+
+#. js-lingui-explicit-id
 msgid "Этот ключ уже использован для другого тарифа."
 msgstr "Esta chave já foi usada em outro plano."
 
@@ -937,7 +941,7 @@ msgstr "Seu caminho para a nova área, em Carreira"
 
 #. js-lingui-explicit-id
 msgid "Роли по вашему опыту"
-msgstr "Cargos que combinam com sua experiência"
+msgstr "Cargos pela sua experiência"
 
 #. js-lingui-explicit-id
 msgid "Роль поиска и соседние роли — в «Карьере»"
@@ -9236,7 +9240,7 @@ msgid "Действует до {until}."
 msgstr "Ativo até {until}."
 
 #. js-lingui-explicit-id
-msgid "Диалог — один разговор с консультантом. Он идёт, пока вы не начнёте новый, не смените раздел или не замолчите на полчаса."
+msgid "Диалогом считается один разговор с консультантом. Он идёт, пока вы не начнёте новый, не смените раздел или не замолчите на полчаса."
 msgstr "Uma conversa é um diálogo com o coach de IA. Ela dura até você iniciar outra, mudar de seção ou ficar meia hora sem escrever."
 
 #. js-lingui-explicit-id
@@ -17188,10 +17192,6 @@ msgid "Испытательный срок (мес.)"
 msgstr "Período de experiência (meses)"
 
 #. js-lingui-explicit-id
-msgid "Источник данных"
-msgstr "Fonte"
-
-#. js-lingui-explicit-id
 msgid "Налог, %"
 msgstr "Imposto, %"
 
@@ -17222,10 +17222,6 @@ msgstr "Salário durante o período de experiência"
 #. js-lingui-explicit-id
 msgid "Период оклада"
 msgstr "Período do salário"
-
-#. js-lingui-explicit-id
-msgid "Письмо, звонок рекрутера, сайт компании"
-msgstr "E-mail, ligação do recrutador, site da empresa"
 
 #. js-lingui-explicit-id
 msgid "Риски и нюансы (через запятую)"
@@ -17368,8 +17364,8 @@ msgid "Оффер из отклика появится, когда вы отме
 msgstr "Uma proposta aparece aqui quando você marca a resposta do empregador na candidatura. Adicione qualquer outra proposta você mesmo ou cole o e-mail."
 
 #. js-lingui-explicit-id
-msgid "Офферов пока нет"
-msgstr "Ainda sem propostas"
+msgid "Офферов нет"
+msgstr "Nenhuma proposta"
 
 #. js-lingui-explicit-id
 msgid "Офферы не загрузились."
@@ -21376,8 +21372,8 @@ msgid "Подтвердить ещё {factsLeft, plural, one {# факт} few {#
 msgstr "Confirmar mais {factsLeft, plural, one {# fato} other {# fatos}}"
 
 #. js-lingui-explicit-id
-msgid "Подходящих вакансий пока нет"
-msgstr "Ainda sem vagas compatíveis"
+msgid "Подходящих вакансий нет"
+msgstr "Nenhuma vaga compatível"
 
 #. js-lingui-explicit-id
 msgid "совпадение"
@@ -22750,10 +22746,6 @@ msgstr "poucos requisitos"
 #. js-lingui-explicit-id
 msgid "по {total} треб."
 msgstr "de {total} req."
-
-#. js-lingui-explicit-id
-msgid "появится через минуту"
-msgstr "pronto em um minuto"
 
 #. js-lingui-explicit-id
 msgid "Раскрыть"
@@ -24260,10 +24252,6 @@ msgid ". Мне исполнилось {age} лет."
 msgstr ". Tenho {age} anos ou mais."
 
 #. js-lingui-explicit-id
-msgid "← Вернуться на главную"
-msgstr "← Voltar ao início"
-
-#. js-lingui-explicit-id
 msgid "← Войти с другим аккаунтом"
 msgstr "← Entrar com outra conta"
 
@@ -24280,8 +24268,8 @@ msgid "Без согласия на обработку персональных 
 msgstr "Você precisa consentir com o tratamento de dados pessoais para se cadastrar."
 
 #. js-lingui-explicit-id
-msgid "Введите ваш email или логин для доступа к профилю"
-msgstr "Digite seu e-mail ou nome de usuário para abrir seu perfil"
+msgid "Вернуться на главную"
+msgstr "Voltar ao início"
 
 #. js-lingui-explicit-id
 msgid "Войти в кабинет"
@@ -27972,6 +27960,10 @@ msgid "Да, по письму на {email}."
 msgstr "Sim, por e-mail para {email}."
 
 #. js-lingui-explicit-id
+msgid "Если выбран русский язык, цены показаны в рублях, на других языках — в долларах США. Точную сумму вы видите до оплаты."
+msgstr "Com o russo selecionado, os preços aparecem em rublos; nos outros idiomas, em dólares americanos. Você vê o valor exato antes de pagar."
+
+#. js-lingui-explicit-id
 msgid "ИИ готовит резюме под вакансию, письмо и ответы на вопросы работодателя из ваших фактов."
 msgstr "A IA prepara o currículo para a vaga, a carta e as respostas às perguntas do empregador a partir dos seus fatos."
 
@@ -28054,10 +28046,6 @@ msgstr "Treinos de entrevista"
 #. js-lingui-explicit-id
 msgid "Увидеть свой рынок"
 msgstr "Ver o meu mercado"
-
-#. js-lingui-explicit-id
-msgid "Цены показаны в валюте вашего региона. Точную сумму вы видите до оплаты."
-msgstr "Os preços aparecem na moeda da sua região. Você vê o valor exato antes de pagar."
 
 #. js-lingui-explicit-id
 msgid "Что будет после отмены?"

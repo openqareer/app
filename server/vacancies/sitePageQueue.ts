@@ -1,4 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
+import { walPressureHigh } from '../maintenance/walPressure';
 import { SELECTION_LIVENESS_TABLE } from './selectionLiveness';
 
 /**
@@ -44,6 +45,14 @@ CREATE INDEX IF NOT EXISTS site_page_check_due ON site_page_check (lane, due_ms)
 CREATE INDEX IF NOT EXISTS site_page_check_circle ON site_page_check (class, verdict);
 CREATE INDEX IF NOT EXISTS site_page_check_source ON site_page_check (source_id, asked_ms);
 CREATE INDEX IF NOT EXISTS site_page_check_host ON site_page_check (host, verdict, asked_ms);
+CREATE TABLE IF NOT EXISTS site_page_build (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  built_ms INTEGER NOT NULL DEFAULT 0,
+  started_ms INTEGER NOT NULL DEFAULT 0,
+  source_id TEXT,
+  observed_ms INTEGER NOT NULL DEFAULT 0,
+  row_id INTEGER NOT NULL DEFAULT 0
+) STRICT;
 `;
 
 const SLICE = `
@@ -120,59 +129,189 @@ function classOf(row: PoolRow, nowMs: number, orphan: boolean, selected: boolean
 interface BuildContext {
   readonly database: DatabaseSync;
   readonly nowMs: number;
+  readonly startedMs: number;
   readonly orphan: (sourceId: string) => boolean;
   readonly selected: ReadonlySet<string>;
 }
 
-function addSlice(context: BuildContext, rows: readonly PoolRow[]): void {
+type Cursor = readonly [sourceId: string, observedMs: number, rowId: number];
+
+const BUILD_START: Cursor = ['src-company-site-', 0, 0];
+/** Порции без изменений отмечают место не каждый раз: повтор двадцати из них дешевле записи. */
+const SAVE_EVERY = 20;
+/** Пауза после записи: иначе чужой писатель не успевает взять замок между порциями. */
+const AFTER_WRITE_MS = 100;
+
+interface BuildState {
+  readonly builtMs: number;
+  readonly startedMs: number;
+  readonly cursor: Cursor | null;
+}
+
+function buildState(database: DatabaseSync): BuildState {
+  const row = database
+    .prepare('SELECT built_ms, started_ms, source_id, observed_ms, row_id FROM site_page_build')
+    .get() as
+    | {
+        built_ms: number;
+        started_ms: number;
+        source_id: string | null;
+        observed_ms: number;
+        row_id: number;
+      }
+    | undefined;
+  return {
+    builtMs: row?.built_ms ?? 0,
+    startedMs: row?.started_ms ?? 0,
+    cursor: row?.source_id ? [row.source_id, row.observed_ms, row.row_id] : null,
+  };
+}
+
+function saveBuild(database: DatabaseSync, state: BuildState): void {
+  const [sourceId, observedMs, rowId] = state.cursor ?? [null, 0, 0];
+  database
+    .prepare(
+      `INSERT OR REPLACE INTO site_page_build (id, built_ms, started_ms, source_id, observed_ms, row_id)
+       VALUES (1, ?, ?, ?, ?, ?)`,
+    )
+    .run(state.builtMs, state.startedMs, sourceId, observedMs, rowId);
+}
+
+/** Собрана меньше суток назад: в том числе до перезапуска службы. */
+export function sitePageQueueIsFresh(database: DatabaseSync, nowMs: number): boolean {
+  return nowMs - buildState(database).builtMs < DAY_MS;
+}
+
+interface Change {
+  readonly row: PoolRow;
+  readonly due: number;
+  readonly reopen: boolean;
+  /** Класс новой или неспрошенной строки; `null` — вставлять и менять нечего. */
+  readonly rank: number | null;
+}
+
+/** Только строки, которые такт действительно меняет: прочие не пишутся. */
+function changesOf(context: BuildContext, rows: readonly PoolRow[]): Change[] {
   const { database, nowMs, orphan, selected } = context;
-  const add = database.prepare(ADD);
-  const reopen = database.prepare(REOPEN);
-  inTransaction(database, () => {
-    for (const row of rows) {
-      const due = row.observedMs - UNASKED_SHIFT_MS;
-      reopen.run(due, row.id);
-      if (row.observedMs >= nowMs - DAY_MS) continue;
-      const rank = classOf(row, nowMs, orphan(row.sourceId), selected.has(row.id));
-      add.run(row.id, row.sourceId, hostOf(row.url), rank, rank + 1, due);
-    }
+  const known = new Map(
+    (
+      database
+        .prepare(
+          `SELECT id, class, due_ms AS due, verdict FROM site_page_check
+            WHERE id IN (SELECT value FROM json_each(?))`,
+        )
+        .all(JSON.stringify(rows.map((row) => row.id))) as unknown as {
+        id: string;
+        class: number;
+        due: number;
+        verdict: string;
+      }[]
+    ).map((row) => [row.id, row]),
+  );
+  return rows.flatMap((row) => {
+    const due = row.observedMs - UNASKED_SHIFT_MS;
+    const have = known.get(row.id);
+    const reopen = have !== undefined && have.due >= NEVER_MS;
+    const unseen = row.observedMs < nowMs - DAY_MS;
+    const rank = unseen ? classOf(row, nowMs, orphan(row.sourceId), selected.has(row.id)) : null;
+    const stale =
+      rank !== null &&
+      (!have || reopen || (have.verdict === '' && (have.class !== rank || have.due !== due)));
+    return reopen || stale ? [{ row, due, reopen, rank: stale ? rank : null }] : [];
   });
 }
 
-function buildContext(database: DatabaseSync, nowMs: number): BuildContext {
-  const state = database.prepare('SELECT 1 FROM vacancy_source_state WHERE source_id = ?');
+/** Пишет изменения порции и место, на котором встал обход; возвращает число записанных строк. */
+function writeSlice(
+  database: DatabaseSync,
+  changes: readonly Change[],
+  state: BuildState,
+): number {
+  const add = database.prepare(ADD);
+  const reopen = database.prepare(REOPEN);
+  return inTransaction(database, () => {
+    let written = 0;
+    for (const { row, due, rank, ...change } of changes) {
+      if (change.reopen) written += Number(reopen.run(due, row.id).changes);
+      if (rank === null) continue;
+      written += Number(
+        add.run(row.id, row.sourceId, hostOf(row.url), rank, rank + 1, due).changes,
+      );
+    }
+    saveBuild(database, state);
+    return written;
+  });
+}
+
+function buildContext(database: DatabaseSync, nowMs: number, state: BuildState): BuildContext {
+  const known = database.prepare('SELECT 1 FROM vacancy_source_state WHERE source_id = ?');
   const orphans = new Map<string, boolean>();
   const orphan = (sourceId: string): boolean => {
-    const known = orphans.get(sourceId) ?? !state.get(sourceId);
-    orphans.set(sourceId, known);
-    return known;
+    const found = orphans.get(sourceId) ?? !known.get(sourceId);
+    orphans.set(sourceId, found);
+    return found;
   };
   const rows = database.prepare('SELECT vacancy_id AS id FROM selection_liveness').all();
   const selected = new Set((rows as { id: string }[]).map((row) => row.id));
-  return { database, nowMs, orphan, selected };
+  // Прерванная в эти сутки сборка продолжается с места, старая начинается заново.
+  const resumed = state.cursor !== null && nowMs - state.startedMs < DAY_MS;
+  return { database, nowMs, orphan, selected, startedMs: resumed ? state.startedMs : nowMs };
 }
 
-/** Собирает очередь порциями; возвращает самый долгий шаг, на который занят цикл. */
+export interface SitePageBuild {
+  readonly complete: boolean;
+  /** Самый долгий шаг, на который занят цикл, и самая долгая запись из них. */
+  readonly maxStepMs: number;
+  readonly maxCommitMs: number;
+  readonly written: number;
+}
+
+/** Собирает очередь порциями и помнит место в базе. */
 export async function buildSitePageQueue(
   database: DatabaseSync,
   nowMs: number,
   stopped: () => boolean = () => false,
-): Promise<{ readonly complete: boolean; readonly maxStepMs: number }> {
+): Promise<SitePageBuild> {
   const slice = database.prepare(SLICE);
-  const context = buildContext(database, nowMs);
-  let cursor: [string, number, number] = ['src-company-site-', 0, 0];
-  let maxStepMs = 0;
-  while (!stopped()) {
+  const before = buildState(database);
+  const context = buildContext(database, nowMs, before);
+  let cursor = context.startedMs === nowMs ? BUILD_START : (before.cursor ?? BUILD_START);
+  const at = (): BuildState => ({
+    builtMs: before.builtMs,
+    startedMs: context.startedMs,
+    cursor,
+  });
+  const totals = { maxStepMs: 0, maxCommitMs: 0, written: 0 };
+  const report = (complete: boolean): SitePageBuild => ({
+    complete,
+    maxStepMs: Math.round(totals.maxStepMs),
+    maxCommitMs: Math.round(totals.maxCommitMs),
+    written: totals.written,
+  });
+  // При большом WAL сборка встаёт: место записано, следующий такт продолжит.
+  for (let step = 1; !stopped() && !walPressureHigh(); step += 1) {
     const from = performance.now();
     const rows = slice.all(...cursor) as unknown as PoolRow[];
-    addSlice(context, rows);
-    maxStepMs = Math.max(maxStepMs, performance.now() - from);
     const last = rows.at(-1);
-    if (!last) return { complete: true, maxStepMs: Math.round(maxStepMs) };
+    if (!last) {
+      saveBuild(database, { builtMs: nowMs, startedMs: context.startedMs, cursor: null });
+      return report(true);
+    }
     cursor = [last.sourceId, last.observedMs, last.rowId];
-    await new Promise((done) => setImmediate(done));
+    const changes = changesOf(context, rows);
+    if (changes.length > 0 || step % SAVE_EVERY === 0) {
+      const writeFrom = performance.now();
+      totals.written += writeSlice(database, changes, at());
+      totals.maxCommitMs = Math.max(totals.maxCommitMs, performance.now() - writeFrom);
+    }
+    totals.maxStepMs = Math.max(totals.maxStepMs, performance.now() - from);
+    await new Promise((done) => {
+      if (changes.length > 0) setTimeout(done, AFTER_WRITE_MS);
+      else setImmediate(done);
+    });
   }
-  return { complete: false, maxStepMs: Math.round(maxStepMs) };
+  saveBuild(database, at());
+  return report(false);
 }
 
 /**

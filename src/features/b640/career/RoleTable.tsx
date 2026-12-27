@@ -14,6 +14,13 @@ const SOURCE = t(
   'Вилка — по вакансиям с указанной зарплатой за 30 дней; число вакансий с зарплатой — у каждой роли. Где таких вакансий нет, вилку не показываем.',
 );
 
+/** B799: на 390 при пустом списке счётчик «· 0» не показываем. */
+function heading(count: number, narrow: boolean): string {
+  return narrow && count === 0
+    ? t('Роли по вашему опыту')
+    : t('Роли по вашему опыту · {count}', { count });
+}
+
 function GoLink({ row }: { readonly row: RoleRow }) {
   return (
     <Link
@@ -89,7 +96,7 @@ export function RoleTable({
     <section className="card cr-card c9-near" aria-labelledby="near-title">
       <div className="cr-sec-h">
         <span className="cr-h-t">
-          <h2 id="near-title">{t('Роли по вашему опыту · {count}', { count: list.length })}</h2>
+          <h2 id="near-title">{heading(list.length, narrow)}</h2>
           {narrow ? null : <InfoTip label={t('Как посчитано')} text={SOURCE} />}
         </span>
       </div>

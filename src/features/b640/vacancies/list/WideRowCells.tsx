@@ -89,7 +89,9 @@ export function WideFit({ item, env }: { item: MatchedVacancyItem; env: RowEnv }
   return (
     <span className="vw-fit is-none">
       <b>{lines.title}</b>
-      <small>{link ? <Link to={link.to}>{link.text}</Link> : lines.hint}</small>
+      {link || lines.hint ? (
+        <small>{link ? <Link to={link.to}>{link.text}</Link> : lines.hint}</small>
+      ) : null}
     </span>
   );
 }

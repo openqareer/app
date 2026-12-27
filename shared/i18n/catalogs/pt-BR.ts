@@ -55,6 +55,7 @@
 "Состояние оплаты временно недоступно.":["O status do pagamento está temporariamente indisponível."],\
 "Управление подпиской временно недоступно.":["As configurações da assinatura estão temporariamente indisponíveis."],\
 "Управление тарифом временно недоступно.":["As configurações do plano estão temporariamente indisponíveis."],\
+"Цена изменилась. Проверьте новую и нажмите ещё раз.":["O preço mudou. Confira o novo e clique novamente."],\
 "Этот ключ уже использован для другого тарифа.":["Esta chave já foi usada em outro plano."],\
 "Оплата тарифа {plan}":["Pagamento do plano ",["plan"]],\
 "{feature}: доступно на тарифе {plan} и выше.":[["feature"],": disponível no plano ",["plan"]," e superiores."],\
@@ -231,7 +232,7 @@
 "Присылать подборку в своей роли раз в неделю":["Enviar vagas recomendadas para o meu cargo uma vez por semana"],\
 "Профиль, проверки навыков и история изменений":["Seu perfil, verificações de habilidades e histórico de alterações"],\
 "Путь в профессию в «Карьере»":["Seu caminho para a nova área, em Carreira"],\
-"Роли по вашему опыту":["Cargos que combinam com sua experiência"],\
+"Роли по вашему опыту":["Cargos pela sua experiência"],\
 "Роль поиска и соседние роли — в «Карьере»":["Seu cargo-alvo e cargos parecidos, em Carreira"],\
 "Рост в роли в «Карьере»":["Crescimento no cargo, em Carreira"],\
 "С первого места на «Сегодня» уйдёт: {lead}":["Deixa de ser o primeiro item em Hoje: ",["lead"]],\
@@ -2306,7 +2307,7 @@
 "Без лимитов на отклики и тренировки":["Candidaturas e treinos de entrevista sem limite"],\
 "без ограничений":["sem limite"],\
 "Действует до {until}.":["Ativo até ",["until"],"."],\
-"Диалог — один разговор с консультантом. Он идёт, пока вы не начнёте новый, не смените раздел или не замолчите на полчаса.":["Uma conversa é um diálogo com o coach de IA. Ela dura até você iniciar outra, mudar de seção ou ficar meia hora sem escrever."],\
+"Диалогом считается один разговор с консультантом. Он идёт, пока вы не начнёте новый, не смените раздел или не замолчите на полчаса.":["Uma conversa é um diálogo com o coach de IA. Ela dura até você iniciar outra, mudar de seção ou ficar meia hora sem escrever."],\
 "Консультант":["Coach de IA"],\
 "Находит вакансии по одной роли":["Encontra vagas para um cargo"],\
 "Отклик в одно нажатие в приложении для Mac и Windows":["Candidatura com um clique no app para Mac e Windows"],\
@@ -4294,7 +4295,6 @@
 "Если отличается от оклада":["Se for diferente do seu salário"],\
 "из письма, проверьте":["do e-mail, confira"],\
 "Испытательный срок (мес.)":["Período de experiência (meses)"],\
-"Источник данных":["Fonte"],\
 "Налог, %":["Imposto, %"],\
 "Например, 13":["Por exemplo, 13"],\
 "Например, 300000":["Por exemplo, 300000"],\
@@ -4303,7 +4303,6 @@
 "Например, руководитель разработки":["Por exemplo, gerente de engenharia"],\
 "Оклад на испытательном":["Salário durante o período de experiência"],\
 "Период оклада":["Período do salário"],\
-"Письмо, звонок рекрутера, сайт компании":["E-mail, ligação do recrutador, site da empresa"],\
 "Риски и нюансы (через запятую)":["Riscos e ressalvas (separe com vírgulas)"],\
 "Серая премия, частые переработки, обязательный офис":["Bônus informal, horas extras frequentes, dias presenciais obrigatórios"],\
 "Срок ответа":["Prazo de resposta"],\
@@ -4339,7 +4338,7 @@
 "Оффер из отклика появится сам, когда вы отметите ответ работодателя. Пришёл вне откликов — добавьте вручную или вставьте текст письма: поля заполним, вы проверите.":["Uma proposta aparece aqui quando você marca a resposta do empregador na candidatura. Se ela chegou de outra forma, adicione você mesmo ou cole o e-mail. Preencheremos os campos para você conferir."],\
 "Оффер из отклика появится, когда вы отметите ответ работодателя.":["Uma proposta aparece aqui quando você marca a resposta do empregador na candidatura."],\
 "Оффер из отклика появится, когда вы отметите ответ работодателя. Другой оффер добавьте вручную или вставьте текст письма.":["Uma proposta aparece aqui quando você marca a resposta do empregador na candidatura. Adicione qualquer outra proposta você mesmo ou cole o e-mail."],\
-"Офферов пока нет":["Ainda sem propostas"],\
+"Офферов нет":["Nenhuma proposta"],\
 "Офферы не загрузились.":["Suas propostas não carregaram."],\
 "Указать налог, пересчитаем на руки":["Informe seu imposto para ver o valor líquido"],\
 "Условие":["Condição"],\
@@ -5341,7 +5340,7 @@
 "Не удалось загрузить требования.":["Não foi possível carregar os requisitos."],\
 "Не хватает":["Faltando"],\
 "Подтвердить ещё {factsLeft, plural, one {# факт} few {# факта} many {# фактов} other {# факта}}":["Confirmar mais ",["factsLeft","plural",{"one":["#"," fato"],"other":["#"," fatos"]}]],\
-"Подходящих вакансий пока нет":["Ainda sem vagas compatíveis"],\
+"Подходящих вакансий нет":["Nenhuma vaga compatível"],\
 "совпадение":["compatibilidade"],\
 "Считаем требования":["Calculando requisitos"],\
 "Загружаем дела на сегодня":["Carregando as tarefas de hoje"],\
@@ -5685,7 +5684,6 @@
 "Ещё действия: {ownName}":["Mais ações: ",["ownName"]],\
 "мало требований":["poucos requisitos"],\
 "по {total} треб.":["de ",["total"]," req."],\
-"появится через минуту":["pronto em um minuto"],\
 "Раскрыть":["Expandir"],\
 "совпадение, {tier}":["compatibilidade, ",["tier"]],\
 "считаем":["calculando"],\
@@ -6062,12 +6060,11 @@
 "Скрыть пароль":["Ocultar senha"],\
 ", в том числе на передачу данных за границу.":[", inclusive para a transferência dos meus dados para o exterior."],\
 ". Мне исполнилось {age} лет.":[". Tenho ",["age"]," anos ou mais."],\
-"← Вернуться на главную":["← Voltar ao início"],\
 "← Войти с другим аккаунтом":["← Entrar com outra conta"],\
 "Email или логин":["E-mail ou nome de usuário"],\
 "Без принятия оферты регистрация невозможна.":["Você precisa aceitar os termos de serviço para se cadastrar."],\
 "Без согласия на обработку персональных данных регистрация невозможна.":["Você precisa consentir com o tratamento de dados pessoais para se cadastrar."],\
-"Введите ваш email или логин для доступа к профилю":["Digite seu e-mail ou nome de usuário para abrir seu perfil"],\
+"Вернуться на главную":["Voltar ao início"],\
 "Войти в кабинет":["Entrar"],\
 "Вход в кабинет":["Entrar"],\
 "Входим...":["Entrando..."],\
@@ -6990,6 +6987,7 @@
 "Выбрать Pro":["Escolher Pro"],\
 "Выбрать Standard":["Escolher Standard"],\
 "Да, по письму на {email}.":["Sim, por e-mail para ",["email"],"."],\
+"Если выбран русский язык, цены показаны в рублях, на других языках — в долларах США. Точную сумму вы видите до оплаты.":["Com o russo selecionado, os preços aparecem em rublos; nos outros idiomas, em dólares americanos. Você vê o valor exato antes de pagar."],\
 "ИИ готовит резюме под вакансию, письмо и ответы на вопросы работодателя из ваших фактов.":["A IA prepara o currículo para a vaga, a carta e as respostas às perguntas do empregador a partir dos seus fatos."],\
 "ИИ карьерный консультант":["Coach de carreira com IA"],\
 "Как оплатить?":["Como pagar?"],\
@@ -7011,7 +7009,6 @@
 "Тарифы OpenQareer: резюме и отклик на вакансию, от {price}":["Planos do OpenQareer: currículo e candidatura para a vaga, a partir de ",["price"]],\
 "Тренировки собеседований":["Treinos de entrevista"],\
 "Увидеть свой рынок":["Ver o meu mercado"],\
-"Цены показаны в валюте вашего региона. Точную сумму вы видите до оплаты.":["Os preços aparecem na moeda da sua região. Você vê o valor exato antes de pagar."],\
 "Что будет после отмены?":["O que acontece após o cancelamento?"],\
 "Что можно бесплатно?":["O que dá para fazer de graça?"],\
 "Шаг {step}":["Passo ",["step"]],\

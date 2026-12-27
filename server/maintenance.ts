@@ -66,6 +66,7 @@ import {
   addressFillMode,
   scheduleCatalogAddressFill,
 } from './vacancies/catalogAddressFillSchedule';
+import { cardMergeMode, scheduleCardMerge } from './vacancies/cardMerge/cardMergeSchedule';
 import {
   foreignSourcesMode,
   scheduleForeignSources,
@@ -666,6 +667,13 @@ try {
     addressFillMode(process.env.OPENQAREER_CATALOG_ADDRESS_FILL),
     log,
   );
+  // B910: проба склейки карточек одного узла Oracle; без OPENQAREER_CARD_MERGE ничего.
+  scheduleCardMerge({
+    database: semanticDatabase,
+    mode: cardMergeMode(process.env.OPENQAREER_CARD_MERGE),
+    log,
+    dropClusterSnapshot: () => composed.engine.dropClusterSnapshot(),
+  });
   // B907: источники, читавшие сайт чужой компании; без OPENQAREER_FOREIGN_SOURCES ничего.
   scheduleForeignSources({
     database: semanticDatabase,

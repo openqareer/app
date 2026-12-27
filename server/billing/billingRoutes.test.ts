@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildApp } from '../app';
 import type { ServerConfig } from '../config';
+import { writeCurrencyRates } from '../currency/cbrRates';
 import { AuthService } from '../auth/authService';
 import { SqliteCandidateStore } from '../data/sqliteCandidateStore';
 import type { CoachProvider } from '../providers/coachProvider';
@@ -215,7 +216,11 @@ describe('candidate billing HTTP contract', () => {
   });
 
   it.each(['ru', 'en'])('passes the %s cabinet language to the payment gateway', async (language) => {
-    const { app, gateway, authorization } = await createBillingApp();
+    const { app, gateway, authorization, databasePath } = await createBillingApp();
+    // B971: не по-русски цена долларовая, счёту нужен курс.
+    const database = new DatabaseSync(databasePath);
+    writeCurrencyRates(database, { date: new Date().toISOString().slice(0, 10), rubPerUnit: { USD: 83 } }, new Date());
+    database.close();
     const headers = { authorization, origin: 'http://localhost:3000' };
     const saved = await app.inject({
       method: 'PUT',

@@ -34,7 +34,10 @@ case "$1" in -un) echo openqareer-deploy ;; -u) echo 1000 ;; *) exec /usr/bin/id
 printf '%s\\n' "$*" >> "$STATE/flock.log"
 [[ -f "$STATE/lock-held" ]] && exit 1
 exit 0`,
-  sleep: '#!/usr/bin/env bash\nexit 0',
+  // `meminfo-once`: одно низкое чтение, дальше памяти снова хватает.
+  sleep: `#!/usr/bin/env bash
+if [[ -f "$STATE/meminfo-once" ]]; then mv "$STATE/meminfo-once" "$STATE/meminfo"; fi
+exit 0`,
   // BSD mv has no -T; the scripts only use it to replace a symlink atomically.
   mv: `#!/usr/bin/env bash
 if [[ "$1" == "-Tf" ]]; then exec python3 -c 'import os,sys; os.replace(sys.argv[1], sys.argv[2])' "$2" "$3"; fi
@@ -65,11 +68,15 @@ case "$1" in
   enable|disable)
     if [[ "$2" == "--now" ]]; then rm -f "$STATE/active/$3"; fi
     echo "$1 \${@: -1}" >> "$STATE/units.log" ;;
-  stop) rm -f "$STATE/active/$2"; echo "stop $2" >> "$STATE/units.log" ;;
+  stop)
+    rm -f "$STATE/active/$2"; echo "stop $2" >> "$STATE/units.log"
+    [[ -f "$STATE/meminfo-after-stop" ]] && cp "$STATE/meminfo-after-stop" "$STATE/meminfo"
+    exit 0 ;;
   restart)
     port="$(port_of "$2")"
     [[ -n "$port" && -f "$STATE/fail-start-$port" ]] && exit 1
     touch "$STATE/active/$2"; echo "restart $2" >> "$STATE/units.log"
+    [[ -n "$port" && -f "$STATE/meminfo-after-start" ]] && cp "$STATE/meminfo-after-start" "$STATE/meminfo"
     if [[ -n "$port" ]]; then basename "$(readlink "$RELEASE_ROOT/slots/$port")" > "$STATE/health-$port"; fi ;;
   reload) [[ -f "$STATE/fail-reload" ]] && exit 1; echo "reload $2" >> "$STATE/units.log" ;;
   *) exit 0 ;;
@@ -90,6 +97,9 @@ interface Host {
   snippet: string;
   env: NodeJS.ProcessEnv;
 }
+
+const meminfo = (availableMb: number): string =>
+  `MemTotal: 8108032 kB\nMemFree: 204800 kB\nMemAvailable: ${availableMb * 1024} kB\n`;
 
 function makeHost(): Host {
   const base = mkdtempSync(join(tmpdir(), 'oq-zdd-'));
@@ -112,6 +122,7 @@ function makeHost(): Host {
   }
   const snippet = join(base, 'openqareer-upstream.caddy');
   writeFileSync(join(base, 'Caddyfile'), 'import openqareer-upstream.caddy\n');
+  writeFileSync(join(state, 'meminfo'), meminfo(3_600));
   return {
     root,
     state,
@@ -128,6 +139,8 @@ function makeHost(): Host {
       OPENQAREER_CADDYFILE: join(base, 'Caddyfile'),
       OPENQAREER_HEALTH_WINDOW_SECONDS: '2',
       OPENQAREER_DRAIN_SECONDS: '0',
+      OPENQAREER_MEMINFO_FILE: join(state, 'meminfo'),
+      OPENQAREER_MEMORY_WAIT_SECONDS: '1',
       OPENQAREER_RESERVE_SECONDS: '0',
       OPENQAREER_RESERVE_POLL_SECONDS: '0',
     },
@@ -282,6 +295,121 @@ describe('openqareer-rollback: возврат без простоя (B705)', () 
     expect(link(host, 'current')).toBe(`releases/${SHA_B}`);
     expect(isActive(host, 'openqareer-static@3211.service')).toBe(true);
     expect(isActive(host, 'openqareer-static@3210.service')).toBe(false);
+  });
+});
+
+describe('второй слот и память сервера (B901)', () => {
+  /** Выпущен B на 3211, назад — на A, который не запущен: rollback поднимает его рядом. */
+  function readyToRollBack(): Host {
+    const host = makeHost();
+    serving(host, SHA_B, '3211');
+    addRelease(host, SHA_A);
+    symlinkSync(`releases/${SHA_A}`, join(host.root, 'previous'));
+    return host;
+  }
+  const NEW = 'openqareer-static@3210.service';
+  const memory = (host: Host, file: string, availableMb: number) =>
+    writeFileSync(join(host.state, file), meminfo(availableMb));
+
+  it('памяти на второй слот не хватает — он не поднимается, прежний отвечает', () => {
+    const host = readyToRollBack();
+    memory(host, 'meminfo', 2_400);
+
+    const result = run(host, 'openqareer-rollback');
+
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('2400 MB available, 2600 MB needed');
+    expect(read(join(host.state, 'units.log'))).not.toContain(`restart ${NEW}`);
+    expect(read(host.snippet)).toBe('to 127.0.0.1:3211\n');
+    expect(isActive(host, 'openqareer-static@3211.service')).toBe(true);
+  });
+
+  it('одно низкое чтение новый слот не гасит', () => {
+    const host = readyToRollBack();
+    memory(host, 'meminfo-after-start', 500);
+    memory(host, 'meminfo-once', 3_600);
+    writeFileSync(join(host.state, 'unhealthy-3210'), '');
+    const result = run(host, 'openqareer-rollback');
+    expect(result.stderr).not.toContain('while 3210 was starting');
+  });
+
+  it('сайт уже лежит — проверка пропускается, новый слот поднимается', () => {
+    const host = readyToRollBack();
+    writeFileSync(join(host.state, 'unhealthy-3211'), '');
+    memory(host, 'meminfo', 400);
+    const result = run(host, 'openqareer-rollback');
+    expect(result.stdout).toContain('memory check skipped: nothing answers on 3211');
+    expect(read(host.snippet)).toBe('to 127.0.0.1:3210\n');
+  });
+
+  it('ключ вручную обходит проверку и оставляет строку', () => {
+    const host = readyToRollBack();
+    memory(host, 'meminfo', 400);
+    host.env.OPENQAREER_SKIP_MEMORY_CHECK = '1';
+    const result = run(host, 'openqareer-rollback');
+    expect(result.stdout).toContain('skipped by OPENQAREER_SKIP_MEMORY_CHECK: 400 MB available');
+    expect(isActive(host, NEW)).toBe(true);
+  });
+
+  it('на узле с 3,9 ГБ нужна треть его памяти, а не 2 600 МБ', () => {
+    const host = readyToRollBack();
+    writeFileSync(
+      join(host.state, 'meminfo'),
+      `MemTotal: ${3_915 * 1024} kB\nMemAvailable: ${1_400 * 1024} kB\n`,
+    );
+    const result = run(host, 'openqareer-rollback');
+    expect(result.stderr).toBe('');
+    expect(isActive(host, NEW)).toBe(true);
+  });
+
+  it('память не прочиталась — это не «хватает»', () => {
+    const host = readyToRollBack();
+    rmSync(join(host.state, 'meminfo'));
+    const result = run(host, 'openqareer-rollback');
+    expect(result.status).not.toBe(0);
+    expect(read(join(host.state, 'units.log'))).not.toContain(`restart ${NEW}`);
+  });
+
+  it('память кончается, пока новый слот стартует (25.12), — он гасится, прежний отвечает', () => {
+    const host = readyToRollBack();
+    memory(host, 'meminfo-after-start', 500);
+    writeFileSync(join(host.state, 'unhealthy-3210'), '');
+
+    const result = run(host, 'openqareer-rollback');
+
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('500 MB available while 3210 was starting');
+    expect(isActive(host, NEW)).toBe(false);
+    expect(isActive(host, 'openqareer-static@3211.service')).toBe(true);
+    expect(read(host.snippet)).toBe('to 127.0.0.1:3211\n');
+  });
+
+  it('на нужном порту ещё живёт прежний резерв — сначала гасится, его память идёт в счёт', () => {
+    const host = readyToRollBack();
+    writeFileSync(join(host.state, 'active', NEW), '');
+    writeFileSync(join(host.state, 'health-3210'), `${SHA_C}\n`);
+    memory(host, 'meminfo', 1_900);
+    memory(host, 'meminfo-after-stop', 3_500);
+
+    const result = run(host, 'openqareer-rollback');
+
+    expect(result.stderr).toBe('');
+    expect(read(host.snippet)).toBe('to 127.0.0.1:3210\n');
+  });
+
+  it('память кончается в окне резерва — резерв гасится раньше срока, новый остаётся', () => {
+    const host = makeHost();
+    inReserveWindow(host);
+    host.env.OPENQAREER_RESERVE_SECONDS = '5';
+    memory(host, 'meminfo', 500);
+
+    const result = run(host, 'openqareer-reserve-watch', ['3210']);
+
+    expect(result.stdout).toContain('500 MB available: reserve on 3211 stopped early');
+    expect(read(host.snippet)).toBe('to 127.0.0.1:3210\n');
+    expect(isActive(host, 'openqareer-static@3211.service')).toBe(false);
+    expect(isActive(host, NEW)).toBe(true);
+    expect(link(host, 'current')).toBe(`releases/${SHA_C}`);
   });
 });
 
@@ -463,6 +591,22 @@ describe('bootstrap.sh: sudoers покрывает каждый вызов sudo 
 });
 
 describe.runIf(isLinux)('openqareer-activate: выкат без простоя (B705, Linux)', () => {
+  it('памяти нет — отказ с числами последней строкой; повтор задания проходит', () => {
+    const host = makeHost();
+    serving(host, SHA_A, '3210');
+    writeFileSync(join(host.state, 'meminfo'), meminfo(2_400));
+    const refused = run(host, 'openqareer-activate', [SHA_B, stageArchive(host, SHA_B)]);
+    expect(refused.status).not.toBe(0);
+    expect(refused.stderr.trim().split('\n').at(-1)).toContain('2400 MB available, 2600 MB needed');
+    expect(read(host.snippet)).toBe('to 127.0.0.1:3210\n');
+    expect(link(host, 'current')).toBe(`releases/${SHA_A}`);
+
+    writeFileSync(join(host.state, 'meminfo'), meminfo(3_600));
+    const again = run(host, 'openqareer-activate', [SHA_B, stageArchive(host, SHA_B)]);
+    expect(again.stdout).toContain(`release=${SHA_B} health=ok port=3211`);
+    expect(link(host, 'current')).toBe(`releases/${SHA_B}`);
+  });
+
   it('первый выкат после установки: новый релиз на 3211, прежний сервис выключен', () => {
     const host = makeHost();
     serving(host, SHA_A, '3210', { legacy: true });
