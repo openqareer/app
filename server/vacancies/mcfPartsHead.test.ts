@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createFeedClient, resetFeedHostBackoff } from './freehire/feedClient';
 import { myCareersFutureParts } from './freehire/myCareersFutureFeed';
-import { HEAD_MAX_PAGES, MCF_MIN_GAP_MS } from './freehire/myCareersFutureLimits';
+import {
+  HEAD_MAX_PAGES,
+  MAX_REFUSAL_HOLD_MS,
+  MCF_MIN_GAP_MS,
+} from './freehire/myCareersFutureLimits';
 import { memoryWalkStore, type WalkStore } from './freehire/walkStore';
 
 const HOUR = 60 * 60 * 1000;
@@ -171,6 +175,13 @@ describe('отказ площадки и темп', () => {
     await expect(walk(list, store)).rejects.toThrow('429');
     expect(list.pages).toEqual([0]);
     expect(store.restingUntil()).toBe(2 * HOUR);
+  });
+
+  it('непомерный Retry-After держит не дольше двух суток', async () => {
+    const list = site(() => ({ status: 429, retryAfter: '999999999999' }), 201);
+    const store = memoryWalkStore();
+    await expect(walk(list, store)).rejects.toThrow('429');
+    expect(store.restingUntil()).toBe(MAX_REFUSAL_HOLD_MS);
   });
 
   it('503 повторяет, как и раньше', async () => {

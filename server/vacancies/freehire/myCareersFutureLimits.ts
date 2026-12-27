@@ -6,6 +6,8 @@ export const MCF_MIN_GAP_MS = 3_000;
 export const HEAD_MAX_PAGES = 20;
 const RETRIES = 2;
 const MIN_REFUSAL_HOLD_MS = 60 * 60 * 1000;
+/** Чужой заголовок не останавливает обход насовсем. */
+export const MAX_REFUSAL_HOLD_MS = 48 * 60 * 60 * 1000;
 
 /** Площадка отказала (429, 403): сколько не спрашивать. Прочие сбои не держат. */
 export function refusalHoldMs(error: unknown, nowMs: number): number | undefined {
@@ -14,7 +16,7 @@ export function refusalHoldMs(error: unknown, nowMs: number): number | undefined
   const raw = error.headers?.get('retry-after')?.trim();
   const seconds = Number(raw);
   const asked = Number.isFinite(seconds) ? seconds * 1_000 : Date.parse(raw!) - nowMs;
-  return Math.max(MIN_REFUSAL_HOLD_MS, asked || 0);
+  return Math.min(MAX_REFUSAL_HOLD_MS, Math.max(MIN_REFUSAL_HOLD_MS, asked || 0));
 }
 
 /** Отказ 4xx — ответ площадки, повторять его нечем. */
