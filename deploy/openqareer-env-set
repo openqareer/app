@@ -46,6 +46,7 @@ readonly ALLOWED_KEYS=(
   OPENQAREER_GSC_SERVICE_ACCOUNT_B64
   OPENQAREER_HEAD_RECHECK
   OPENQAREER_HIDE_NO_TEXT
+  OPENQAREER_INDEXNOW_CARDS
   OPENQAREER_LINKEDIN_POOL_EXECUTOR_ACCOUNT_ID
   OPENQAREER_LINKEDIN_POOL_EXECUTOR_ENABLED
   OPENQAREER_LINKEDIN_POOL_EXECUTOR_MODE
@@ -208,6 +209,9 @@ readonly SF_CLOSED_LIMIT_KEY='^OPENQAREER_SF_CLOSED_LIMIT$'
 readonly SF_CLOSED_LIMIT_PATTERN='^[0-9]{0,6}$'
 readonly SILENT_ARCHIVE_KEY='^OPENQAREER_SILENT_ARCHIVE$'
 readonly SILENT_ARCHIVE_PATTERN='^(on|off)$'
+# Карточки вакансий в IndexNow и Яндекс (B977): придержаны, пока не on.
+readonly INDEXNOW_CARDS_KEY='^OPENQAREER_INDEXNOW_CARDS$'
+readonly INDEXNOW_CARDS_PATTERN='^(on|off)$'
 # Площадки-источники (B886): выключатель и потолок карточек.
 readonly PLATFORM_KEY='^OPENQAREER_PLATFORM_[A-Z]+$'
 readonly PLATFORM_CAP_KEY='^OPENQAREER_PLATFORM_[A-Z]+_MAX$'
@@ -297,6 +301,8 @@ while IFS= read -r line || [[ -n "$line" ]]; do
     [[ "$value" =~ $SF_CLOSED_LIMIT_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $SILENT_ARCHIVE_KEY ]]; then
     [[ "$value" =~ $SILENT_ARCHIVE_PATTERN ]] || fail "value for $key has an unexpected shape"
+  elif [[ "$key" =~ $INDEXNOW_CARDS_KEY ]]; then
+    [[ "$value" =~ $INDEXNOW_CARDS_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $REREAD_KEY ]]; then
     [[ "$value" =~ $REREAD_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $WAL_LIMIT_KEY ]]; then

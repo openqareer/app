@@ -21,7 +21,9 @@ export interface WorkdayDescriptionPool {
   /** B886: площадка ответила на эти карточки окончательно; первыми они больше не идут. */
   prioritySettled?(vacancyIds: readonly string[]): void;
   /** B886: площадки, у которых есть записи в очереди на текст; без метода обходятся все подряд. */
-  sourcesNeedingText?(): ReadonlySet<string>;
+  sourcesNeedingText?(): ReadonlySet<string> | Promise<ReadonlySet<string>>;
+  /** B901: есть ли у площадки записи в очереди; разбуженная попадает в список, не дожидаясь чтения. */
+  hasTextNeed?(sourceId: string): boolean;
   /** B891: ворота дозаполнения для журнала; без них журнал молчит о причине простоя. */
   textFillGateState?(): {
     open: boolean;

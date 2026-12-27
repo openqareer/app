@@ -9,6 +9,8 @@ import {
   type WorkdayDetailFetch,
   type WorkdayDetailResponse,
 } from './detailFetch';
+import { needingSourcesOf, type NeedingSources } from './needingSources';
+import { StartRanks } from './startRanks';
 import { detailTextSourceFor, type BoardPace, type DetailTextSource } from './detailTextSources';
 import { logGoneEvidence } from './goneEvidence';
 import { siteTextKnown } from './companySitePage';
@@ -21,6 +23,7 @@ import {
   type Outcome,
   type TextFillGate,
   type WorkdayDescriptionReport,
+  emptyTick,
 } from './textFillReport';
 import { TRUST_EVERY_PAGE, type PageEvidence } from './pageGoneTrust';
 import { countLanes, HostPace, hostKey, pickLanes, type LaneReport } from './textLanes';
@@ -75,6 +78,11 @@ export { mergeWorkdaySnapshot, withWorkdayText } from './workdayText';
 export type { TextFillGate, WorkdayDescriptionPool, WorkdayDescriptionReport };
 export { isWorkdaySource, readWorkdayDescription, workdayDetailUrl };
 
+function scanFailed(failures: FailureLog, sourceId: string): Outcome[] {
+  failures.add(sourceId, 'scan_failed');
+  return ['failed'];
+}
+
 export class WorkdayDescriptionBackfill {
   private readonly pool: WorkdayDescriptionPool;
   private readonly sourceIds: () => readonly string[];
@@ -109,8 +117,7 @@ export class WorkdayDescriptionBackfill {
   private readonly servedAt = new Map<string, number>();
   /** Когда источник снова можно спрашивать (темп и пауза после 429). */
   private readonly nextDueAt = new Map<string, number>();
-  /** Место неспрошенной доски в первом круге процесса. */
-  private readonly startRanks = new Map<string, number>();
+  private readonly startRanks: StartRanks;
   /** Площадки, где дочитывать было нечего. */
   private readonly idle = new Set<string>();
   private readonly attempts: AttemptLog;
@@ -132,6 +139,7 @@ export class WorkdayDescriptionBackfill {
   /** С какого места списка площадок продолжается обход без известной работы. */
   private probeCursor = 0;
   private readonly evidence: PageEvidence;
+  private readonly needing: NeedingSources | undefined;
 
   constructor(options: TextBackfillOptions) {
     this.pool = options.pool;
@@ -147,6 +155,7 @@ export class WorkdayDescriptionBackfill {
     this.delayMs = options.delayMs ?? DEFAULT_DELAY_MS;
     this.now = options.now ?? Date.now;
     this.random = options.random ?? Math.random;
+    this.startRanks = new StartRanks(this.random);
     this.elapsed = options.elapsed ?? (() => performance.now());
     this.defaultIntervalMs = options.defaultIntervalMs ?? 0;
     this.hasRoom = options.hasRoom ?? (() => true);
@@ -158,13 +167,16 @@ export class WorkdayDescriptionBackfill {
     this.maxInFlight = options.maxInFlight ?? Number.POSITIVE_INFINITY;
     this.threaded = options.maxInFlight !== undefined;
     this.boardUrl = options.boardUrl ?? (() => undefined);
+    this.needing = needingSourcesOf(options.pool, this.now);
   }
 
   /**
    * Один тик. Ждёт только то, что сам начал: площадки прошлых тиков, ещё не ответившие, в него
    * не входят, поэтому медленное семейство не задерживает остальные.
    */
-  async step(): Promise<WorkdayDescriptionReport> {
+  async step(stopped: () => boolean = () => false): Promise<WorkdayDescriptionReport> {
+    const needing = await this.needing?.current();
+    if (stopped() || (this.needing && !needing)) return emptyTick();
     const startedAt = this.now();
     const failures = new FailureLog();
     this.confirmed = NOTHING_CONFIRMED;
@@ -175,7 +187,7 @@ export class WorkdayDescriptionBackfill {
       inFlight: this.inFlight,
       nextDueAt: this.nextDueAt,
       hostPace: this.hostPace,
-      needing: this.pool.sourcesNeedingText?.(),
+      needing,
       priority,
       massOpen: this.hasRoom() && this.massFill() && this.loopCalm(),
       nowMs: startedAt,
@@ -203,10 +215,7 @@ export class WorkdayDescriptionBackfill {
       sourceOf.push(sourceId);
       started.push(
         this.stepSource(sourceId, failures)
-          .catch((): Outcome[] => {
-            failures.add(sourceId, 'scan_failed');
-            return ['failed'];
-          })
+          .catch(() => scanFailed(failures, sourceId))
           .finally(() => {
             this.settlePriority(failures);
             this.inFlight.delete(sourceId);
@@ -369,21 +378,8 @@ export class WorkdayDescriptionBackfill {
   private dueRank(sourceId: string): number {
     return (
       this.nextDueAt.get(sourceId) ??
-      (this.threaded ? this.startRank(sourceId) : Number.MAX_SAFE_INTEGER)
+      (this.threaded ? this.startRanks.of(sourceId) : Number.MAX_SAFE_INTEGER)
     );
-  }
-
-  /**
-   * Неспрошенные доски идут в случайном порядке, своём у каждого процесса. По порядку списка круг
-   * после перезапуска начинался с одних и тех же: 22.12 места Oracle забирали старые списки с уже
-   * закрытыми вакансиями, 17 тыс. номеров за час без единого текста, а 2 604 новые доски ждали.
-   */
-  private startRank(sourceId: string): number {
-    const known = this.startRanks.get(sourceId);
-    if (known !== undefined) return known;
-    const rank = -1 - this.random();
-    this.startRanks.set(sourceId, rank);
-    return rank;
   }
 
   private idlePauseMs(): number {
@@ -393,6 +389,7 @@ export class WorkdayDescriptionBackfill {
   /** Принято новое чтение: пустая площадка смотрится на ближайшем такте. Паузу 429 не снимает. */
   wake(sourceId: string): void {
     if (this.idle.delete(sourceId)) this.nextDueAt.delete(sourceId);
+    if (this.needing && this.pool.hasTextNeed?.(sourceId)) this.needing.add(sourceId);
   }
 
   private async stepSource(sourceId: string, failures: FailureLog): Promise<Outcome[]> {

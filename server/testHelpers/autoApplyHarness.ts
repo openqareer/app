@@ -84,7 +84,7 @@ const TARGETS: Readonly<Record<AutoApplyPlatform, (id: string) => string>> = {
   site: (id) => `https://jobs.lever.co/acme/${id}`,
 };
 
-export function queue({ repository }: Harness, platform: AutoApplyPlatform, id: string, minute = 0) {
+export function queue({ repository }: Harness, platform: AutoApplyPlatform, id: string, minute = 0, targetUrl = TARGETS[platform](id)) {
   const now = at(minute).toISOString();
   const item = repository.addQueueItem(
     'alice',
@@ -95,7 +95,7 @@ export function queue({ repository }: Harness, platform: AutoApplyPlatform, id: 
       title: 'CTO',
       role: 'CTO',
       company: `Компания ${id}`,
-      targetUrl: TARGETS[platform](id),
+      targetUrl,
       requirements: { matched: 4, total: 5 },
       letterText: `Письмо ${id}`,
       materials: [],

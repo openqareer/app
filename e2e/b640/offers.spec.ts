@@ -231,7 +231,7 @@ test.describe('B658: «Офферы» нового кабинета', () => {
     page,
   }) => {
     const mock = await open(page, '/app/responses/offers', 'o06', { empty: true });
-    await expect(page.getByRole('heading', { name: 'Офферов пока нет' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Офферов нет' })).toBeVisible();
     await expectGates(page);
     await page.getByRole('link', { name: 'Добавить оффер' }).click();
     await expect(page.locator('[data-b640-node="o06a"]')).toBeVisible();
