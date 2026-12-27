@@ -51,6 +51,9 @@ case "$1" in
 esac
 exit 99`,
   systemctl: `#!/usr/bin/env bash
+if [[ -f "$STATE/kill-at" && "$*" == "$(cat "$STATE/kill-at")" ]]; then
+  rm "$STATE/kill-at"; kill -9 "$(cat "$STATE/pid")"; exit 1
+fi
 port_of() { [[ "$1" =~ ^openqareer-static@([0-9]+)\\.service$ ]] && printf '%s' "\${BASH_REMATCH[1]}"; }
 case "$1" in
   show)
@@ -74,11 +77,15 @@ case "$1" in
     exit 0 ;;
   restart)
     port="$(port_of "$2")"
-    [[ -n "$port" && -f "$STATE/fail-start-$port" ]] && exit 1
+    [[ -f "$STATE/fail-start-\${port:-$2}" ]] && exit 1
     touch "$STATE/active/$2"; echo "restart $2" >> "$STATE/units.log"
     [[ -n "$port" && -f "$STATE/meminfo-after-start" ]] && cp "$STATE/meminfo-after-start" "$STATE/meminfo"
     if [[ -n "$port" ]]; then basename "$(readlink "$RELEASE_ROOT/slots/$port")" > "$STATE/health-$port"; fi ;;
-  reload) [[ -f "$STATE/fail-reload" ]] && exit 1; echo "reload $2" >> "$STATE/units.log" ;;
+  reload)
+    [[ -f "$STATE/fail-reload" ]] && exit 1
+    echo "reload $2" >> "$STATE/units.log"
+    # Куда Caddy шлёт трафик на самом деле: файл мог измениться и без перезагрузки.
+    sed -nE 's/^[[:space:]]*to 127\\.0\\.0\\.1:([0-9]+).*/\\1/p' "$OPENQAREER_UPSTREAM_FILE" > "$STATE/caddy-port" ;;
   *) exit 0 ;;
 esac`,
   curl: `#!/usr/bin/env bash
@@ -413,6 +420,141 @@ describe('второй слот и память сервера (B901)', () => {
   });
 });
 
+describe('openqareer-rollback: обслуживание и воркер возвращаются вместе с сайтом (B901)', () => {
+  const OLD = { maintenance: '1'.repeat(64), mechanics: '2'.repeat(64) };
+  const NEXT = { maintenance: '3'.repeat(64), mechanics: '4'.repeat(64) };
+  /** Работает B на 3211, прежний A на диске, службы на B. */
+  function released(next: Fingerprints = NEXT): Host {
+    const host = makeHost();
+    serving(host, SHA_B, '3211', { fingerprints: next });
+    addRelease(host, SHA_A, OLD);
+    symlinkSync(`releases/${SHA_A}`, join(host.root, 'previous'));
+    workersOnLinks(host, SHA_B);
+    return host;
+  }
+  const units = (host: Host) => read(join(host.state, 'units.log')).split('\n');
+  function expectAllOn(host: Host, sha: string): void {
+    for (const name of ['current', 'maintenance', 'mechanics']) {
+      expect(link(host, name)).toBe(`releases/${sha}`);
+    }
+  }
+
+  it('все три на прежнем релизе, каждая служба названа со своим sha', () => {
+    const host = released();
+    const result = run(host, 'openqareer-rollback');
+    expect(result.stderr).toBe('');
+    expectAllOn(host, SHA_A);
+    expect(result.stdout).toContain(
+      `maintenance=restarted:${SHA_A} mechanics=restarted:${SHA_A} health=ok`,
+    );
+  });
+
+  it('сборка обслуживания та же — оно не перезапускается, воркер перезапускается', () => {
+    const host = released({ ...NEXT, maintenance: OLD.maintenance });
+    const result = run(host, 'openqareer-rollback');
+    expect(result.stdout).toContain(`maintenance=kept:${SHA_B} mechanics=restarted:${SHA_A}`);
+    expect(units(host)).not.toContain(`restart ${MAINTENANCE}`);
+  });
+
+  it.each([
+    ['не запустилась', `fail-start-${MAINTENANCE}`],
+    ['падает после запуска', `restarting-${MAINTENANCE}`],
+  ])('служба %s — ненулевой код и её имя; повтор доводит откат до конца', (_, flag) => {
+    const host = released();
+    writeFileSync(join(host.state, flag), '');
+
+    const failed = run(host, 'openqareer-rollback');
+
+    expect(failed.status).not.toBe(0);
+    expect(failed.stdout).not.toContain('health=ok');
+    expect(failed.stderr).toContain('these are not: maintenance:releases/');
+    expect(failed.stderr).not.toContain('mechanics:');
+    expect(read(host.snippet)).toBe('to 127.0.0.1:3210\n');
+
+    rmSync(join(host.state, flag));
+    const again = run(host, 'openqareer-rollback');
+    expect(again.stdout).toContain('health=ok');
+    expectAllOn(host, SHA_A);
+    expect(read(host.snippet)).toBe('to 127.0.0.1:3210\n');
+  });
+
+  /** Помощник убит после записи адреса: файл уже на 3210, Caddy ещё шлёт на 3211. */
+  function killedBeforeReload(): Host {
+    const host = released();
+    symlinkSync(`../releases/${SHA_A}`, join(host.root, 'slots', '3210'));
+    writeFileSync(join(host.state, 'active', 'openqareer-static@3210.service'), '');
+    writeFileSync(join(host.state, 'health-3210'), `${SHA_A}\n`);
+    for (const [name, sha] of [
+      ['current', SHA_A],
+      ['previous', SHA_B],
+    ] as const) {
+      rmSync(join(host.root, name));
+      symlinkSync(`releases/${sha}`, join(host.root, name));
+    }
+    writeFileSync(join(host.root, '.rollback-unfinished'), `releases/${SHA_A} releases/${SHA_B}\n`);
+    writeFileSync(host.snippet, 'to 127.0.0.1:3210\n');
+    writeFileSync(join(host.state, 'caddy-port'), '3211\n');
+    return host;
+  }
+
+  it('адрес записан, а Caddy не перезагружен — повтор перезагружает его и лишь потом гасит старый слот', () => {
+    const host = killedBeforeReload();
+    const result = run(host, 'openqareer-rollback');
+    expect(result.stdout).toContain('mode=resumed');
+    expect(read(join(host.state, 'caddy-port'))).toBe('3210\n');
+    expect(read(host.snippet)).toBe('to 127.0.0.1:3210\n');
+    expect(units(host).indexOf('reload caddy')).toBeGreaterThanOrEqual(0);
+    expect(units(host).indexOf('reload caddy')).toBeLessThan(
+      units(host).indexOf('stop openqareer-static@3211.service'),
+    );
+    expectAllOn(host, SHA_A);
+  });
+
+  it('при продолжении Caddy не перезагрузился — оба слота, ссылки и запись целы, повтор завершает', () => {
+    const host = killedBeforeReload();
+    writeFileSync(join(host.state, 'fail-reload'), '');
+
+    const failed = run(host, 'openqareer-rollback');
+
+    expect(failed.status).not.toBe(0);
+    expect(failed.stderr).toContain('Caddy did not reload');
+    for (const port of ['3210', '3211']) {
+      expect(isActive(host, `openqareer-static@${port}.service`)).toBe(true);
+    }
+    expect(link(host, 'current')).toBe(`releases/${SHA_A}`);
+    expect(existsSync(join(host.root, '.rollback-unfinished'))).toBe(true);
+
+    rmSync(join(host.state, 'fail-reload'));
+    expect(run(host, 'openqareer-rollback').stdout).toContain('health=ok');
+    expect(read(join(host.state, 'caddy-port'))).toBe('3210\n');
+    expectAllOn(host, SHA_A);
+  });
+
+  it.each(['reload caddy', 'stop openqareer-static@3211.service', `restart ${MAINTENANCE}`])(
+    'откат убит на «%s» — повтор возвращает всё на прежний релиз, а не обратно на новый',
+    (step) => {
+      const host = released();
+      writeFileSync(join(host.state, 'kill-at'), step);
+      const killed = spawnSync(
+        'bash',
+        ['-c', 'echo $$ > "$STATE/pid"; exec bash "$0"', join(DEPLOY, 'openqareer-rollback')],
+        { env: host.env, encoding: 'utf8' },
+      );
+      expect(killed.signal).toBe('SIGKILL');
+
+      const again = run(host, 'openqareer-rollback');
+
+      expect(again.stdout).toContain('health=ok');
+      expectAllOn(host, SHA_A);
+      expect(link(host, 'previous')).toBe(`releases/${SHA_B}`);
+      expect(read(host.snippet)).toBe('to 127.0.0.1:3210\n');
+      expect(isActive(host, 'openqareer-static@3211.service')).toBe(false);
+      expect(units(host)).toContain(`restart ${MAINTENANCE}`);
+      expect(existsSync(join(host.root, '.rollback-unfinished'))).toBe(false);
+    },
+  );
+});
+
 /** Window after a deploy: new release primary on 3210, old one reserve on 3211. */
 function inReserveWindow(host: Host): void {
   serving(host, SHA_B, '3211');
@@ -443,6 +585,7 @@ describe('openqareer-reserve-watch: тёплый резерв 10 минут (B70
   it('новый экземпляр упал — Caddy на резерв, current откатан, причина в журнале', () => {
     const host = makeHost();
     inReserveWindow(host);
+    workersOnLinks(host, SHA_C);
     rmSync(join(host.state, 'active', 'openqareer-static@3210.service'));
     host.env.OPENQAREER_RESERVE_SECONDS = '5';
     // Exit code of the stopped unit is irrelevant: the watcher only needs it gone.
@@ -452,6 +595,8 @@ describe('openqareer-reserve-watch: тёплый резерв 10 минут (B70
     expect(read(host.snippet)).toBe('to 127.0.0.1:3211\n');
     expect(link(host, 'current')).toBe(`releases/${SHA_B}`);
     expect(link(host, 'previous')).toBe(`releases/${SHA_C}`);
+    expect(link(host, 'maintenance')).toBe(`releases/${SHA_B}`);
+    expect(link(host, 'mechanics')).toBe(`releases/${SHA_B}`);
     expect(isActive(host, 'openqareer-static@3211.service')).toBe(true);
     expect(read(join(host.state, 'units.log'))).toContain('restart openqareer-maintenance.service');
   });
