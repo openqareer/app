@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { VacancySourceConfig } from '../domain/unifiedVacancy';
 import { DEFAULT_VACANCY_SOURCES } from './defaultVacancySources';
-import { buildMultiSourceFetcher, type SourceReading } from './multiSourceFetcher';
-import { MultiSourceVacancyEngine } from './multiSourceVacancyEngine';
+import { buildMultiSourceFetcher } from './multiSourceFetcher';
+import { MultiSourceVacancyEngine, type SourceReading } from './multiSourceVacancyEngine';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
 
 const refuse = () => {
