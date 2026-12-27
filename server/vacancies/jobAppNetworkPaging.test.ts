@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildMultiSourceFetcher } from './multiSourceFetcher';
-import type { VacancySourceConfig } from './types';
+import type { VacancySourceConfig } from '../domain/unifiedVacancy';
 
 const refuse = async (): Promise<never> => {
   throw new Error('not used');
@@ -11,13 +11,10 @@ const board: VacancySourceConfig = {
   name: 'JobAppNetwork',
   type: 'json_api',
   targetUrl: 'https://apply.jobappnetwork.com/clients/19424',
-  isEnabled: true,
-  rateLimitPerMinute: 6,
-  intervalMinutes: 60,
-  lastStatus: 'idle',
+  enabled: true,
+  refreshIntervalMinutes: 60,
   itemsFoundTotal: 0,
   itemsActiveTotal: 0,
-  createdAt: '2026-12-27T00:00:00.000Z',
 };
 
 const row = (id: number) => ({
