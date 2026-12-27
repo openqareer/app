@@ -181,6 +181,17 @@ describe('B704: resumes read in the candidate hh.ru session', () => {
     expect((await call(app, 'PUT', RESUMES, flagged, SNAPSHOT)).json().data.readAt).not.toBe(first);
   });
 
+  it('B982: пометка «скрыто» из списка hh.ru сохраняется и возвращается', async () => {
+    const { app } = await setup();
+    const [first, second] = SNAPSHOT.resumes;
+    const resumes = [first, { ...second, hidden: true }];
+    const saved = await call(app, 'PUT', RESUMES, flagged, { ...SNAPSHOT, resumes });
+    expect(saved.statusCode).toBe(200);
+    const { data } = (await call(app, 'GET', RESUMES, flagged)).json();
+    expect(data.resumes).toEqual(resumes);
+    expect(data).not.toHaveProperty('selectedCheckedAt');
+  });
+
   it('reject a selected resume that is not in the list and malformed input', async () => {
     const { app } = await setup();
     const bad = [

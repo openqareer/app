@@ -25,6 +25,11 @@ describe('B982: резюме автоотклика hh.ru из подтверж�
     expect(pick([])).toBeNull();
   });
 
+  it('подтверждённое скрытое резюме годится: кандидат сам его подтвердил', () => {
+    const resumes = SNAPSHOT.resumes.map((item) => (item.id === 'data' ? { ...item, hidden: true as const } : item));
+    expect(pick(['sales', 'data'], { ...SNAPSHOT, resumes })?.selected?.id).toBe('data');
+  });
+
   it('копия под другую вакансию не берётся, список остаётся полным', () => {
     expect(pick(['copy'])).toBeNull();
     expect(pick(['sales'])?.resumes).toHaveLength(3);

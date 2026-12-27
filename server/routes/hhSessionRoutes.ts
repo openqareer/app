@@ -26,11 +26,11 @@ import { acceptedMandate, APPLY_MANDATE_REQUIRED, FIRST_APPLY_MANDATE, hasApplyM
 import type { SqliteApplyConsentJournal } from '../candidate/sqliteApplyConsentJournal';
 import { SqliteHhSessionRepository } from '../candidate/sqliteHhSessionRepository';
 import { hhApplyGate, hhCopyAsRead, type HhApplyRefusal } from '../domain/hhApplyGate';
-import { hhSpoiledCopyIds, hhWithoutSpoiled } from '../domain/hhSpoiledCopies';
+import { hhContentAsRead, hhSpoiledCopyIds, hhWithoutSpoiled } from '../domain/hhSpoiledCopies';
 import { draftHhResumeEdits, hhResumeLanguage } from '../domain/hhResumeEdits';
 import { localizeHhResumeEditsDetailed, type LocalizedHhEdits } from '../domain/hhResumeEditTranslation';
 import { hasVariants, hhResumeVariantSubject } from '../domain/hhResumeVariant';
-import { withHhReadingsKept, withoutHhReading } from '../domain/hhResumeRead';
+import { isHhResumeHidden, withHhReadingsKept, withoutHhReading } from '../domain/hhResumeRead';
 import { reviewHhResumes } from '../domain/hhResumeReview';
 import {
   chooseHhResume,
@@ -90,7 +90,7 @@ export const hhContentSchema = z
   .strict();
 
 export const hhSummariesSchema = z
-  .array(z.object({ id: resumeId, title, updatedLabel: z.string().trim().max(120).optional() }).strict())
+  .array(z.object({ id: resumeId, title, updatedLabel: z.string().trim().max(120).optional(), hidden: z.literal(true).optional() }).strict())
   .min(1)
   .max(HH_RESUMES_MAX);
 
@@ -220,7 +220,13 @@ function visibleResumes(
     ? resumesForVacancy(deps, snapshot, vacancyId)
     : { ...snapshot, selected: hhWithoutSpoiled(snapshot).selected };
   const { contents: _contents, choices: _choices, replaced: _replaced, copies, ...rest } = shown;
-  const read = { ...rest, selected: rest.selected && withoutHhReading(rest.selected) };
+  const checkedAt = rest.selected && hhContentAsRead(snapshot, rest.selected.id)?.checkedAt;
+  const read = {
+    ...rest,
+    resumes: rest.resumes.map((item) => (isHhResumeHidden(snapshot, item) ? { ...item, hidden: true as const } : item)),
+    selected: rest.selected && withoutHhReading(rest.selected),
+    ...(checkedAt ? { selectedCheckedAt: checkedAt } : {}),
+  };
   const visible = spoiled.length > 0 ? { ...read, spoiled } : read;
   if (!vacancyId) return visible;
   // B868: выбрана неготовая копия другой вакансии — здесь она тоже начата, а не готова.
