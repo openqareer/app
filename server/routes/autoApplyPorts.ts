@@ -29,7 +29,7 @@ import { hhSessionExpiry } from './b640HhSessionState';
 import type { RouteDeps } from './deps';
 import { billingFor, storedPlan } from './helpers';
 import { isQueuedLetterTrue } from './letterVacancy';
-import { resumesForVacancy } from './hhVacancyResume';
+import { confirmedHhResumes, confirmedResumeForVacancy, experienceMarkPerPass, isHhResumeTrue } from './hhConfirmedResumes';
 
 const QUOTA = 'auto_applications';
 const RECEIPTS = { hh: HH_DELIVERY_RECEIPT, linkedin: LINKEDIN_DELIVERY_RECEIPT, site: SITE_DELIVERY_RECEIPT } as const;
@@ -114,6 +114,7 @@ export function createAutoApplyPorts(
   actions: SqliteCandidateActionRepository,
   { hh, raise, resumeEdits, letterTexts }: AutoApplyStores,
 ): AutoApplyPorts {
+  const experienceMark = experienceMarkPerPass(deps);
   return {
     repository,
     actions,
@@ -122,7 +123,9 @@ export function createAutoApplyPorts(
     refund: (candidateId, unitKey) => void deps.billingRepository?.releaseQuota(candidateId, QUOTA, unitKey),
     isLetterTrue: ({ candidateId, payload }) =>
       isQueuedLetterTrue({ ...deps, letterTexts }, candidateId, payload.clusterId, payload.letterText),
-    isResumeTrue: (item, claimedAt) => isQueuedResumeTrue({ ...deps, resumeEdits }, item, claimedAt),
+    // hh.ru: выдача и так берёт только подтверждённое; у приложения сверяется то, с которым выдали.
+    isResumeTrue: (item, claimedAt) =>
+      item.payload.platform === 'hh' ? claimedAt === undefined || isHhResumeTrue({ ...deps, hh }, item) : isQueuedResumeTrue({ ...deps, resumeEdits }, item, claimedAt),
     hasMandate: (candidateId) => hasAutoApplyMandate(deps.capabilityConsentStore, candidateId),
     isSignedOut: (candidateId) => hhSessionExpiry(raise, hh, candidateId).expired,
     applications: (candidateId) => deps.candidateStore.listApplications(candidateId),
@@ -140,7 +143,8 @@ export function createAutoApplyPorts(
     isOpenVacancy: (item) => isOpenVacancy(deps, item),
     recordProblem: (item) => queuedRecordProblem(deps, item, repository.getSettings(item.candidateId).rules.roles),
     siteForm: ({ payload }) => siteFormOf(deps, payload.clusterId)?.url ?? null,
-    resumeFor: (snapshot, vacancyId) => resumesForVacancy(deps, snapshot, vacancyId),
+    confirmedResumes: (candidateId, snapshot) => confirmedHhResumes({ ...deps, hh }, candidateId, snapshot, () => experienceMark(candidateId)),
+    resumeFor: (snapshot, confirmed, vacancyId) => confirmedResumeForVacancy(deps, snapshot, confirmed, vacancyId),
     ownResume: (item, now) => autoApplyResume({ ...deps, resumeEdits }, item, now.toISOString()),
     markApplied: (candidateId, { applicationId, payload }, now) => {
       if (!applicationId) return;
