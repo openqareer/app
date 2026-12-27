@@ -320,6 +320,18 @@ describe('planResumeImport', () => {
     );
   });
 
+  it.each([
+    ['Worth $10M+.Managed the move', 'Worth $10M+. Managed the move'],
+    ['Led the team• Built the platform', 'Led the team • Built the platform'],
+    ['Cut costs by 40%Launched a plant', 'Cut costs by 40% Launched a plant'],
+    ['Head of opsLed 5 teams', 'Head of ops Led 5 teams'],
+  ])('matches a fact stored without the space of a line break (B964): %s', (glued, spaced) => {
+    expect(resumeImportFactKey('outcome', glued)).toBe(resumeImportFactKey('outcome', spaced));
+    expect(resumeImportFactKey('outcome', `${spaced} 2`)).not.toBe(
+      resumeImportFactKey('outcome', spaced),
+    );
+  });
+
   it('names a role without a title in the language of the resume (B845)', () => {
     const role = {
       title: '',

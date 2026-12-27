@@ -261,6 +261,7 @@ async function startCandidateCheckout(state: UpgradeActionState): Promise<void> 
       planId: state.selectedPlan,
       autoRenew: state.autoRenew && state.billing.summary?.recurringApproved === true,
       idempotencyKey: key,
+      shownCurrency: state.billing.summary?.priceCurrency,
     });
     state.setCheckout(created);
     if (created.status === 'failed') {
@@ -273,6 +274,11 @@ async function startCandidateCheckout(state: UpgradeActionState): Promise<void> 
     }
     state.setView('pending');
   } catch (error) {
+    if (errorCode(error) === 'billing_price_changed') {
+      // Новая цена должна быть на экране до следующего нажатия; прежний ключ ей не подходит.
+      state.setCheckoutKey(null);
+      await state.billing.reload().catch(() => undefined);
+    }
     state.setMessage(apiMessage(error));
     state.setView(errorCode(error) === 'billing_payment_processing' ? 'pending' : 'error');
   }

@@ -5,6 +5,7 @@ import { isDetailTextSource } from './detailTextSources';
 import { MIN_JOB_TEXT_CHARS } from './jobPageText';
 import { freshnessAnchorMs } from './poolLiveness';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
+import { readInWorker } from '../data/readInWorker';
 import { prepareTextAbsentCheck, TEXT_ABSENT_MS, TEXT_ABSENT_TABLE } from './textAbsent';
 import { poolPayload } from './poolText';
 
@@ -248,4 +249,26 @@ export function createTextNeedFill(
     finished = at.done;
     return { checked, queued, done: at.done };
   };
+}
+
+/** Площадки с записями в очереди: прыжками по индексу, а не проходом по всей очереди. */
+export async function readSourcesNeedingText(database: DatabaseSync): Promise<ReadonlySet<string>> {
+  const rows = await readInWorker<{ id: string }>(
+    database,
+    `WITH RECURSIVE s(id) AS (
+       SELECT min(source_id) FROM vacancy_text_need
+       UNION ALL
+       SELECT (SELECT min(source_id) FROM vacancy_text_need WHERE source_id > s.id)
+         FROM s WHERE s.id IS NOT NULL)
+     SELECT id FROM s WHERE id IS NOT NULL`,
+  );
+  return new Set(rows.map((row) => row.id));
+}
+
+export function hasTextNeed(database: DatabaseSync, sourceId: string): boolean {
+  return (
+    database
+      .prepare('SELECT 1 FROM vacancy_text_need WHERE source_id = ? LIMIT 1')
+      .get(sourceId) !== undefined
+  );
 }

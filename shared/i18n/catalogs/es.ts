@@ -55,6 +55,7 @@
 "Состояние оплаты временно недоступно.":["El estado del pago no está disponible por ahora."],\
 "Управление подпиской временно недоступно.":["La gestión de la suscripción no está disponible por ahora."],\
 "Управление тарифом временно недоступно.":["La gestión del plan no está disponible por ahora."],\
+"Цена изменилась. Проверьте новую и нажмите ещё раз.":["El precio ha cambiado. Revisa el nuevo y pulsa otra vez."],\
 "Этот ключ уже использован для другого тарифа.":["Esta clave ya se usó para otro plan."],\
 "Оплата тарифа {plan}":["Pago del plan ",["plan"]],\
 "{feature}: доступно на тарифе {plan} и выше.":[["feature"],": disponible en el plan ",["plan"]," y superiores."],\
@@ -231,7 +232,7 @@
 "Присылать подборку в своей роли раз в неделю":["Enviarme una vez por semana las ofertas recomendadas para mi puesto"],\
 "Профиль, проверки навыков и история изменений":["Tu perfil, comprobaciones de competencias e historial de cambios"],\
 "Путь в профессию в «Карьере»":["Tu camino hacia la profesión, en «Carrera»"],\
-"Роли по вашему опыту":["Puestos acordes con tu experiencia"],\
+"Роли по вашему опыту":["Puestos según tu experiencia"],\
 "Роль поиска и соседние роли — в «Карьере»":["Tu puesto objetivo y puestos similares, en «Carrera»"],\
 "Рост в роли в «Карьере»":["Crecimiento en tu puesto, en «Carrera»"],\
 "С первого места на «Сегодня» уйдёт: {lead}":["Dejará de ser lo primero en Hoy: ",["lead"]],\
@@ -762,6 +763,9 @@
 "Согласие по отклику не записалось.":["No pudimos guardar tu consentimiento para esta candidatura."],\
 "Такая запись уже есть.":["Este registro ya existe."],\
 "Такой записи нет.":["No pudimos encontrar este registro."],\
+"К отклику приложено другое резюме. Откройте шаг «Резюме» ещё раз.":["Esta candidatura tiene adjunto otro currículum. Abre de nuevo el paso «Currículum»."],\
+"Не удалось собрать файл. Попробуйте ещё раз.":["No se pudo crear el archivo. Inténtalo de nuevo."],\
+"Сначала одобрите резюме":["Aprueba primero el currículum"],\
 "Данные аккаунта изменились. Запросите новый код.":["Los datos de tu cuenta han cambiado. Solicita un código nuevo."],\
 "Код не подошёл.":["Ese código no funcionó."],\
 "Неверный логин или пароль.":["Correo, usuario o contraseña incorrectos."],\
@@ -1093,7 +1097,6 @@
 "Это не адрес страницы.":["Esto no es la dirección de una página web."],\
 "Впишите ответ сайта.":["Escribe la respuesta del sitio."],\
 "У этой находки нет адреса для проверки.":["Este resultado no tiene dirección que comprobar."],\
-"К отклику приложено другое резюме. Откройте шаг «Резюме» ещё раз.":["Esta candidatura tiene adjunto otro currículum. Abre de nuevo el paso «Currículum»."],\
 "Не удалось подготовить резюме. Подготовьте его, чтобы одобрить письмо.":["No pudimos preparar tu currículum. Prepáralo para aprobar la carta."],\
 "Выберите одну из целей.":["Elige uno de los objetivos."],\
 "Сначала добавьте место работы.":["Primero añade tu lugar de trabajo."],\
@@ -1195,7 +1198,6 @@
 "Проверьте текст правок.":["Revisa el texto de los cambios."],\
 "Эти правки уже изменились. Обновите беседу.":["Estos cambios ya no están vigentes. Actualice la conversación."],\
 "Для этой записи действие недоступно.":["Esta acción no está disponible para este elemento."],\
-"Сначала одобрите резюме":["Aprueba primero el currículum"],\
 "Сначала подготовьте письмо.":["Primero prepara la carta."],\
 "Слишком много запросов. Повторите действие позже.":["Demasiadas solicitudes. Inténtalo de nuevo más tarde."],\
 "Слишком много запросов. Повторите действие через {minutes, plural, one {# минуту} few {# минуты} many {# минут} other {# минут}}.":["Demasiadas solicitudes. Inténtalo de nuevo dentro de ",["minutes","plural",{"one":["#"," minuto"],"other":["#"," minutos"]}],"."],\
@@ -1243,7 +1245,6 @@
 "Перед запуском проверьте план запросов цифрового следа.":["Antes de empezar, revisa el plan de consultas de tu huella digital."],\
 "Вставьте ссылку на вакансию или её текст.":["Pega el enlace de la oferta o su texto."],\
 "Не удалось посчитать страницы.":["No se pudieron contar las páginas."],\
-"Не удалось собрать файл. Попробуйте ещё раз.":["No se pudo crear el archivo. Inténtalo de nuevo."],\
 "Резюме не прошло проверку полей.":["Algunos campos del currículum no son válidos."],\
 "Перевод не собрался. Повторите.":["La traducción no funcionó. Inténtalo de nuevo."],\
 "Резюме изменилось. Откройте его снова.":["Tu currículum ha cambiado. Ábrelo de nuevo."],\
@@ -2298,7 +2299,7 @@
 "Без лимитов на отклики и тренировки":["Candidaturas y entrenamientos de entrevista sin límite"],\
 "без ограничений":["sin límite"],\
 "Действует до {until}.":["Activo hasta el ",["until"],"."],\
-"Диалог — один разговор с консультантом. Он идёт, пока вы не начнёте новый, не смените раздел или не замолчите на полчаса.":["Una conversación es un diálogo con el coach de IA. Dura hasta que empiezas otra, cambias de sección o pasas media hora sin escribir."],\
+"Диалогом считается один разговор с консультантом. Он идёт, пока вы не начнёте новый, не смените раздел или не замолчите на полчаса.":["Una conversación es un diálogo con el coach de IA. Dura hasta que empiezas otra, cambias de sección o pasas media hora sin escribir."],\
 "Консультант":["Coach de IA"],\
 "Находит вакансии по одной роли":["Encuentra ofertas para un puesto"],\
 "Отклик в одно нажатие в приложении для Mac и Windows":["Candidatura con un clic en la aplicación para Mac y Windows"],\
@@ -2651,6 +2652,7 @@
 "Страница резюме":["Página del currículum"],\
 "В профиле нет мест работы.":["Tu perfil no tiene experiencia laboral."],\
 "Ваше общее резюме":["Tu currículum general"],\
+"Не удалось сохранить. Повторите.":["No se pudo guardar. Inténtalo de nuevo."],\
 "Одобрить резюме":["Aprobar currículum"],\
 "Пояснение":["Detalles"],\
 "Проверить факты":["Revisar los datos"],\
@@ -3805,7 +3807,6 @@
 "Находка убрана из сводки":["Resultado quitado del resumen"],\
 "не совпадает с резюме":["no coincide con tu currículum"],\
 "Не удалось добавить. Повторите.":["No se pudo añadir. Inténtalo de nuevo."],\
-"Не удалось сохранить. Повторите.":["No se pudo guardar. Inténtalo de nuevo."],\
 "Отмечено: не проблема":["Marcado como no problemática"],\
 "Отмечено: это не ваша страница":["Marcado como página que no es tuya"],\
 "разобрано":["revisado"],\
@@ -4286,7 +4287,6 @@
 "Если отличается от оклада":["Si es distinto de tu salario"],\
 "из письма, проверьте":["del correo, compruébalo"],\
 "Испытательный срок (мес.)":["Periodo de prueba (meses)"],\
-"Источник данных":["Fuente"],\
 "Налог, %":["Impuesto, %"],\
 "Например, 13":["Por ejemplo, 13"],\
 "Например, 300000":["Por ejemplo, 300000"],\
@@ -4295,7 +4295,6 @@
 "Например, руководитель разработки":["Por ejemplo, responsable de ingeniería"],\
 "Оклад на испытательном":["Salario durante el periodo de prueba"],\
 "Период оклада":["Periodo del salario"],\
-"Письмо, звонок рекрутера, сайт компании":["Correo, llamada del reclutador, web de la empresa"],\
 "Риски и нюансы (через запятую)":["Riesgos y matices (separados por comas)"],\
 "Серая премия, частые переработки, обязательный офис":["Bonus no oficial, horas extra frecuentes, oficina obligatoria"],\
 "Срок ответа":["Plazo de respuesta"],\
@@ -4331,7 +4330,7 @@
 "Оффер из отклика появится сам, когда вы отметите ответ работодателя. Пришёл вне откликов — добавьте вручную или вставьте текст письма: поля заполним, вы проверите.":["Una oferta de trabajo aparece aquí cuando marcas la respuesta de la empresa en tu candidatura. Si llegó por otra vía, añádela a mano o pega el correo. Rellenaremos los campos para que los revises."],\
 "Оффер из отклика появится, когда вы отметите ответ работодателя.":["Aquí aparece una oferta de trabajo cuando marcas la respuesta de la empresa en tu candidatura."],\
 "Оффер из отклика появится, когда вы отметите ответ работодателя. Другой оффер добавьте вручную или вставьте текст письма.":["Aquí aparece una oferta de trabajo cuando marcas la respuesta de la empresa en tu candidatura. Añade cualquier otra a mano o pega el correo."],\
-"Офферов пока нет":["Aún no hay ofertas de trabajo"],\
+"Офферов нет":["No hay ofertas de trabajo"],\
 "Офферы не загрузились.":["Tus ofertas de trabajo no se cargaron."],\
 "Указать налог, пересчитаем на руки":["Indica tu impuesto para ver el salario neto"],\
 "Условие":["Condición"],\
@@ -5332,7 +5331,7 @@
 "Не удалось загрузить требования.":["No se pudieron cargar los requisitos."],\
 "Не хватает":["Te falta"],\
 "Подтвердить ещё {factsLeft, plural, one {# факт} few {# факта} many {# фактов} other {# факта}}":["Confirmar ",["factsLeft","plural",{"one":["#"," dato más"],"other":["#"," datos más"]}]],\
-"Подходящих вакансий пока нет":["Aún no hay ofertas adecuadas"],\
+"Подходящих вакансий нет":["No hay ofertas adecuadas"],\
 "совпадение":["compatibilidad"],\
 "Считаем требования":["Calculando requisitos"],\
 "Загружаем дела на сегодня":["Cargando las tareas de hoy"],\
@@ -5676,7 +5675,6 @@
 "Ещё действия: {ownName}":["Más acciones: ",["ownName"]],\
 "мало требований":["pocos requisitos"],\
 "по {total} треб.":["de ",["total"]," req."],\
-"появится через минуту":["listo en un minuto"],\
 "Раскрыть":["Desplegar"],\
 "совпадение, {tier}":["compatibilidad, ",["tier"]],\
 "считаем":["calculando"],\
@@ -6053,12 +6051,11 @@
 "Скрыть пароль":["Ocultar contraseña"],\
 ", в том числе на передачу данных за границу.":[", incluida la transferencia de mis datos al extranjero."],\
 ". Мне исполнилось {age} лет.":[". Tengo ",["age"]," años o más."],\
-"← Вернуться на главную":["← Volver al inicio"],\
 "← Войти с другим аккаунтом":["← Iniciar sesión con otra cuenta"],\
 "Email или логин":["Correo o usuario"],\
 "Без принятия оферты регистрация невозможна.":["Necesitas aceptar las condiciones del servicio para registrarte."],\
 "Без согласия на обработку персональных данных регистрация невозможна.":["Necesitas dar tu consentimiento al tratamiento de datos personales para registrarte."],\
-"Введите ваш email или логин для доступа к профилю":["Escribe tu correo o usuario para abrir tu perfil"],\
+"Вернуться на главную":["Volver al inicio"],\
 "Войти в кабинет":["Iniciar sesión"],\
 "Вход в кабинет":["Iniciar sesión"],\
 "Входим...":["Entrando..."],\
@@ -6981,6 +6978,7 @@
 "Выбрать Pro":["Elegir Pro"],\
 "Выбрать Standard":["Elegir Standard"],\
 "Да, по письму на {email}.":["Sí, escribiendo a ",["email"],"."],\
+"Если выбран русский язык, цены показаны в рублях, на других языках — в долларах США. Точную сумму вы видите до оплаты.":["Si eliges ruso, los precios se muestran en rublos; en otros idiomas, en dólares estadounidenses. Ves el importe exacto antes de pagar."],\
 "ИИ готовит резюме под вакансию, письмо и ответы на вопросы работодателя из ваших фактов.":["La IA prepara con tus datos el currículum para la oferta, la carta y las respuestas a las preguntas de la empresa."],\
 "ИИ карьерный консультант":["Coach de carrera con IA"],\
 "Как оплатить?":["¿Cómo pagar?"],\
@@ -7002,7 +7000,6 @@
 "Тарифы OpenQareer: резюме и отклик на вакансию, от {price}":["Planes de OpenQareer: currículum y candidatura para la oferta, desde ",["price"]],\
 "Тренировки собеседований":["Práctica de entrevistas"],\
 "Увидеть свой рынок":["Ver tu mercado"],\
-"Цены показаны в валюте вашего региона. Точную сумму вы видите до оплаты.":["Los precios se muestran en la moneda de tu región. Ves el importe exacto antes de pagar."],\
 "Что будет после отмены?":["¿Qué pasa tras la cancelación?"],\
 "Что можно бесплатно?":["¿Qué se puede hacer gratis?"],\
 "Шаг {step}":["Paso ",["step"]],\

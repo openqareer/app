@@ -20,6 +20,7 @@ import { readMatchProfile, readMatchedSnapshot } from '../vacancies/matchedPoolC
 import { readCampaign } from './campaignContext';
 import type { RouteDeps } from './deps';
 import { candidateHasLlmAccess } from './helpers';
+import { factsForNaming, withLeadershipRoles } from '../vacancies/roleReview';
 
 /**
  * Роли и всё, что о них известно, — один расчёт на два маршрута.
@@ -149,9 +150,10 @@ function candidateFacts(
   candidateStore: RouteDeps['candidateStore'],
   candidateId: string,
 ): Array<{ ref: string; statement: string }> {
-  return (candidateStore.getSnapshot(candidateId)?.memory ?? [])
-    .filter((memory) => memory.status !== 'corrected')
-    .map((memory) => ({ ref: `memory:${memory.id}`, statement: memory.statement }));
+  return factsForNaming(candidateStore.getSnapshot(candidateId)?.memory ?? []).map((memory) => ({
+    ref: `memory:${memory.id}`,
+    statement: memory.statement,
+  }));
 }
 
 /**
@@ -254,14 +256,32 @@ function rolesToPropose(
     readonly named: readonly NamedRole[];
     readonly campaign: ReturnType<typeof readCampaign>;
     readonly language: RoleNameLanguage;
+    readonly level: ReturnType<typeof readTargetLevel>;
   },
 ): NamedRole[] {
   const named = namedWithPositionRoles(input.named, input.campaign, input.language);
   const experience = candidateStore.getSnapshot(candidateId)?.resume?.draft.experience ?? [];
   return dropOrganisationTitles(
-    withResumeRoles(named, experience),
+    withLeadershipRoles({
+      named: withResumeRoles(named, experience),
+      candidateLevel: input.level,
+      chosenTitles: input.campaign.roles.value,
+      language: input.language,
+    }),
     candidateOrganisations(candidateStore, candidateId),
   );
+}
+
+function roleConstraints(
+  candidateStore: RouteDeps['candidateStore'],
+  candidateId: string,
+  campaign: ReturnType<typeof readCampaign>,
+): RoleContext['constraints'] {
+  return {
+    regions: campaign.regions.value as CandidateRegion[],
+    // Дословно то, что кандидат написал; код это не разбирает и не толкует.
+    note: readConstraintNote(candidateStore, candidateId),
+  };
 }
 
 export async function readRoleContext(
@@ -297,13 +317,14 @@ export async function readRoleContext(
   );
 
   const preferences = currentWorkPreferences(candidateStore, candidateId);
+  const proposing = { named, campaign, language, level: targetLevel };
   const workplaceRefs = workplaceMemoryRefs(candidateStore, candidateId);
 
   return {
     proposals: withCheckedRoleAliases(
       buildRoleProposals({
         matched,
-        named: rolesToPropose(candidateStore, candidateId, { named, campaign, language }),
+        named: rolesToPropose(candidateStore, candidateId, proposing),
         candidateSkills: confirmedSkills,
         workplaceRefs,
         ...(preferences ? { preferences } : {}),
@@ -315,10 +336,6 @@ export async function readRoleContext(
     namedBy,
     language,
     confirmedSkills,
-    constraints: {
-      regions: campaign.regions.value as CandidateRegion[],
-      // Дословно то, что кандидат написал; код это не разбирает и не толкует.
-      note: readConstraintNote(candidateStore, candidateId),
-    },
+    constraints: roleConstraints(candidateStore, candidateId, campaign),
   };
 }

@@ -4,7 +4,6 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it } from 'vitest';
 import { AuthService } from '../auth/authService';
-import { ensureUserRegionSchema } from '../auth/userRegion/userRegionStore';
 import { writeCurrencyRates } from '../currency/cbrRates';
 import { SqliteCandidateStore } from '../data/sqliteCandidateStore';
 import { RegionalPricing } from './regionalPricing';
@@ -21,7 +20,7 @@ afterEach(() =>
     .forEach((cleanup) => cleanup()),
 );
 
-function setup(options: { enabled?: boolean; country?: (ip: string) => string | null } = {}) {
+function setup(options: { enabled?: boolean } = {}) {
   const directory = mkdtempSync(join(tmpdir(), 'oq-regional-'));
   const databasePath = join(directory, 'billing.db');
   const candidates = new SqliteCandidateStore({ databasePath, encryptionKey: Buffer.alloc(32, 8) });
@@ -31,7 +30,6 @@ function setup(options: { enabled?: boolean; country?: (ip: string) => string | 
   const pricing = new RegionalPricing({
     databasePath,
     enabled: options.enabled ?? true,
-    ipCountryOf: options.country ?? (() => null),
   });
   cleanups.push(
     () => rmSync(directory, { recursive: true, force: true }),
@@ -50,18 +48,7 @@ function setup(options: { enabled?: boolean; country?: (ip: string) => string | 
     .run(candidate.id);
   const rate = (usd: number, at = NOW, date = at.slice(0, 10)) =>
     writeCurrencyRates(database, { date, rubPerUnit: { USD: usd } }, new Date(at));
-  const region = (value: 'ru' | 'eu', fired: readonly string[] = []) => {
-    ensureUserRegionSchema(database);
-    database
-      .prepare(
-        `INSERT OR REPLACE INTO user_region_assessments
-           (candidate_id, region, probability_ru, rule_version, evaluated_at, region_since, fired, contested)
-         VALUES (?, ?, 50, 1, ?, ?, ?, 0)`,
-      )
-      .run(candidate.id, value, NOW, NOW, JSON.stringify(fired));
-  };
-  const account = { userId: 'u1', candidateId: candidate.id };
-  return { pricing, repository, database, rate, region, account };
+  return { pricing, repository, database, rate };
 }
 
 describe('B881: рублёвая сумма долларовой цены', () => {
@@ -165,54 +152,30 @@ describe('B881: рублёвая сумма долларовой цены', () =
   });
 });
 
-describe('B881: в какой валюте цена у аккаунта', () => {
-  const usa = () => 'US';
+describe('B971: валюта цены по языку интерфейса', () => {
+  it.each(['en', 'de', 'es', 'fr', 'pt-BR'] as const)('язык %s: доллары', (language) => {
+    const { pricing } = setup();
+    expect(pricing.currencyFor(null, language)).toBe('USD');
+  });
+
+  it('русский язык: рубли, прежнее закрепление долларов не мешает и остаётся в базе', () => {
+    const { pricing, database } = setup();
+    database
+      .prepare('INSERT INTO billing_price_currency (user_id, currency, locked_at) VALUES (?, ?, ?)')
+      .run('u1', 'USD', NOW);
+    expect(pricing.currencyFor(null, 'ru')).toBe('RUB');
+    expect(database.prepare('SELECT currency FROM billing_price_currency').get()).toEqual({
+      currency: 'USD',
+    });
+  });
 
   it('пока показ выключен, всегда рубли', () => {
-    const { pricing, region, account } = setup({ enabled: false, country: usa });
-    region('eu');
-    expect(pricing.currencyFor(account, '8.8.8.8', NOW)).toBe('RUB');
+    const { pricing } = setup({ enabled: false });
+    expect(pricing.currencyFor('USD', 'en')).toBe('RUB');
   });
 
-  it('регион аккаунта: вне России — доллары', () => {
-    const { pricing, region, account } = setup();
-    region('eu');
-    expect(pricing.currencyFor(account, null, NOW)).toBe('USD');
-  });
-
-  it('региона нет — по IP, и поездка валюту не меняет', () => {
-    let country = 'US';
-    const { pricing, account } = setup({ country: () => country });
-    expect(pricing.currencyFor(account, '1.1.1.1', NOW)).toBe('USD');
-    country = 'RU';
-    expect(pricing.currencyFor(account, '2.2.2.2', NOW)).toBe('USD');
-  });
-
-  it('определившийся позже регион главнее запомненного по IP', () => {
-    const { pricing, region, account } = setup({ country: usa });
-    expect(pricing.currencyFor(account, '1.1.1.1', NOW)).toBe('USD');
-    region('ru');
-    expect(pricing.currencyFor(account, '1.1.1.1', NOW)).toBe('RUB');
-  });
-
-  it('админ под чужим входом не закрепляет человеку свою валюту', () => {
-    let country = 'US';
-    const { pricing, account } = setup({ country: () => country });
-    expect(pricing.currencyFor({ ...account, readOnly: true }, '1.1.1.1', NOW)).toBe('USD');
-    country = 'RU';
-    expect(pricing.currencyFor(account, '2.2.2.2', NOW)).toBe('RUB');
-  });
-
-  it('ничего не известно — рубли и ничего не запоминаем', () => {
-    let country: string | null = null;
-    const { pricing, account } = setup({ country: () => country });
-    expect(pricing.currencyFor(account, '1.1.1.1', NOW)).toBe('RUB');
-    country = 'US';
-    expect(pricing.currencyFor(account, '1.1.1.1', NOW)).toBe('USD');
-  });
-
-  it('оплаченный срок держит валюту счёта, даже если регион другой', () => {
-    const { pricing, repository, region, account } = setup();
+  it('оплаченный срок держит валюту счёта при другом языке, после срока решает язык', () => {
+    const { pricing, repository } = setup();
     const reserved = repository.reserveCheckout({
       userId: 'u1',
       planId: 'basic',
@@ -229,91 +192,7 @@ describe('B881: в какой валюте цена у аккаунта', () => 
       paymentMethod: null,
       paidAt: NOW,
     });
-    region('ru');
-    expect(pricing.currencyFor(account, null, NOW)).toBe('USD');
-    expect(pricing.currencyFor(account, null, daysLater(60))).toBe('RUB');
-  });
-});
-
-describe('B881: зарубежный гость, чей браузер шлёт язык без страны', () => {
-  it.each([
-    ['DE', 'de', 'USD'],
-    ['DE', 'en', 'USD'],
-    ['DE', 'de-DE,de;q=0.9', 'USD'],
-    ['DE', null, 'USD'],
-    ['DE', 'ru', 'RUB'],
-    ['DE', 'ru-RU', 'RUB'],
-    ['DE', 'en-RU', 'RUB'],
-    ['RU', 'en', 'RUB'],
-    ['RU', 'en-US', 'RUB'],
-    ['RU', null, 'RUB'],
-    [null, 'de', null],
-  ])('адрес %s, язык %s: %s', (country, language, currency) => {
-    const { pricing } = setup({ country: () => country });
-    expect(pricing.guestCurrency('8.8.8.8', language)).toBe(currency);
-  });
-
-  const abroad = ['language:non-ru', 'ip:non-ru'];
-
-  it('после регистрации остаётся в долларах и без cookie, и в поездке в Россию', () => {
-    const { pricing, region, account } = setup();
-    region('ru', abroad);
-    expect(pricing.currencyFor(account, null, NOW, 'USD', 'de')).toBe('USD');
-    expect(pricing.currencyFor(account, null, NOW)).toBe('USD');
-    region('ru', ['language:non-ru', 'ip:ru']);
-    expect(pricing.currencyFor(account, null, NOW)).toBe('USD');
-  });
-
-  it.each(['language:ru', 'locale:ru', 'email:ru-domain', 'profile:ru', 'currency:ru'])(
-    'признак России %s возвращает рубли',
-    (sign) => {
-      const { pricing, region, account } = setup();
-      region('ru', [...abroad.filter((key) => sign !== 'language:ru' || key !== 'language:non-ru'), sign]);
-      expect(pricing.currencyFor(account, null, NOW, 'USD', 'de')).toBe('RUB');
-    },
-  );
-
-  it('россиянин с английским браузером за границей остаётся в рублях', () => {
-    const { pricing, region, account } = setup({ country: () => 'TR' });
-    region('ru', abroad);
-    expect(pricing.currencyFor(account, '1.1.1.1', NOW, 'RUB', 'en')).toBe('RUB');
-    expect(pricing.currencyFor(account, '1.1.1.1', NOW, null, 'en')).toBe('RUB');
-  });
-
-  it('признак России закрепляет рубли, даже если следующая оценка его не видит', () => {
-    const { pricing, region, account } = setup();
-    region('ru', [...abroad, 'email:ru-domain']);
-    expect(pricing.currencyFor(account, null, NOW, 'USD', 'de')).toBe('RUB');
-    region('ru', abroad);
-    expect(pricing.currencyFor(account, null, NOW, 'USD', 'de')).toBe('RUB');
-  });
-
-  it('закреплённые доллары сменяются рублями один раз и обратно не возвращаются', () => {
-    const { pricing, region, account } = setup();
-    const seen = [abroad, ['language:ru', 'ip:non-ru'], abroad].map((fired) => {
-      region('ru', fired);
-      return pricing.currencyFor(account, null, NOW, 'USD', 'de');
-    });
-    expect(seen).toEqual(['USD', 'RUB', 'RUB']);
-  });
-
-  it('увидевший рубли в кабинете не получает доллары после захода гостем', () => {
-    const { pricing, region, account } = setup();
-    region('ru', abroad);
-    expect(pricing.currencyFor(account, null, NOW)).toBe('RUB');
-    expect(pricing.currencyFor(account, null, NOW, 'USD', 'de')).toBe('RUB');
-  });
-
-  it('с российского адреса долларовая cookie из поездки в кабинет не переносится', () => {
-    const { pricing, region, account } = setup();
-    region('ru', ['language:non-ru', 'ip:ru']);
-    expect(pricing.currencyFor(account, null, NOW, 'USD', 'en')).toBe('RUB');
-  });
-
-  it('cookie администратора под чужим входом валюту человека не меняет', () => {
-    const { pricing, region, account } = setup();
-    region('ru', abroad);
-    expect(pricing.currencyFor({ ...account, readOnly: true }, null, NOW, 'USD', 'de')).toBe('RUB');
-    expect(pricing.currencyFor(account, null, NOW)).toBe('RUB');
+    expect(pricing.currencyFor(repository.paidTermCurrency('u1', NOW), 'ru')).toBe('USD');
+    expect(pricing.currencyFor(repository.paidTermCurrency('u1', daysLater(60)), 'ru')).toBe('RUB');
   });
 });

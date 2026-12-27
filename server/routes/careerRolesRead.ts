@@ -48,16 +48,12 @@ export async function readCareerRoleContext(
   await yieldToEventLoop();
   const chosen = careerRolesWithCandidateChoices(deps, candidateId, context, listed);
   await yieldToEventLoop();
-  const roles = countRolesLikeTheList(
-    chosen,
-    shown,
-    {
-      skills: context.confirmedSkills,
-      now: new Date(),
-      // Граница дня — как у «Сегодня»: пояс кандидата из `?tz=`, без него UTC.
-      timeZone: careerTimeZone(request.query),
-    },
-  );
+  const roles = countRolesLikeTheList(chosen, shown, {
+    skills: context.confirmedSkills,
+    now: new Date(),
+    // Граница дня — как у «Сегодня»: пояс кандидата из `?tz=`, без него UTC.
+    timeZone: careerTimeZone(request.query),
+  });
   return {
     context,
     // B748: перевод, сохранённый прежним называнием, не теряется при новом.

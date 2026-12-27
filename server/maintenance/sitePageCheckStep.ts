@@ -2,6 +2,8 @@ import type { SitePageCheckReport } from '../vacancies/sitePageCheck';
 import { skipOnWal } from './walPressure';
 
 const SITE_PAGE_CHECK_MS = 15 * 60_000;
+/** Первый такт после запуска: позже окна проверки выката, раньше полного интервала. */
+const SITE_PAGE_FIRST_MS = 5 * 60_000;
 
 /** Движок без обхода страниц (тестовые заглушки) таймер не заводит. */
 export interface SitePageCheckEngine {
@@ -35,10 +37,6 @@ export function startSitePageChecks(
     }
   };
   // B878: выше предела WAL такт пропускается, как у остальных тяжёлых шагов.
-  return [
-    setInterval(
-      skipOnWal(() => void step()),
-      SITE_PAGE_CHECK_MS,
-    ),
-  ];
+  const tick = skipOnWal(() => void step());
+  return [setTimeout(tick, SITE_PAGE_FIRST_MS), setInterval(tick, SITE_PAGE_CHECK_MS)];
 }
