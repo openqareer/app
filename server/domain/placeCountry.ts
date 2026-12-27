@@ -176,15 +176,22 @@ function countryOfPlace(text: string): string | undefined {
   return countryName(first) ?? cityCountry(first, text);
 }
 
-/** ISO-код одной страны; две разные страны, неясное место или пусто — `undefined`. */
+/** Формат работы без места: такая часть списка ничего не говорит о стране. */
+function isBlankPlace(place: string): boolean {
+  return !/[\p{L}\p{N}]/u.test(place.replace(WORK_MODE, ' '));
+}
+
+/** ISO-код одной страны; две разные страны, хоть одно неясное место или пусто — `undefined`. */
 export function placeCountry(location: string | null | undefined): string | undefined {
   const text = location?.trim();
   if (!text || NOT_LISTED_PLACE.test(text)) return undefined;
   const codes = new Set(
     text
       .split(/[;|/·]+/u)
-      .map((place) => countryOfPlace(place.trim()))
-      .filter((code) => code !== undefined),
+      .map((place) => place.trim())
+      .filter((place) => !isBlankPlace(place))
+      .map(countryOfPlace),
   );
+  // `undefined` в наборе — одно из мест неясно: страну остальных за всех не называем.
   return codes.size === 1 ? [...codes][0] : undefined;
 }

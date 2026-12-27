@@ -84,6 +84,8 @@ describe('placeCountry: unclear means no country', () => {
     ['Vancouver, CA', undefined],
     ['Smalltown, CA', undefined],
     ['Berlin, DE; Austin, TX', undefined],
+    ['Rietberg, DE; London, UK', undefined],
+    ['London, UK; EMEA', undefined],
     ['2 Locations', undefined],
     ['Remote', undefined],
     ['Удалённо', undefined],
@@ -101,6 +103,9 @@ describe('placeCountry: unclear means no country', () => {
 describe('placeCountry: places read as before', () => {
   each([
     ['Remote, US', 'US'],
+    ['Remote; London, UK', 'GB'],
+    ['London, UK | Hybrid', 'GB'],
+    ['Berlin, DE; Munich, DE;', 'DE'],
     ['London', 'GB'],
     ['London, UK', 'GB'],
     ['Новосибирск', 'RU'],
