@@ -18,7 +18,11 @@ export const SIDE_LANE_SOURCE_IDS: ReadonlySet<string> = new Set([
 /** Столько чтений полосы идёт одновременно и начинается за такт: записи у них крупные. */
 export const SIDE_LANE_WIDTH = 2;
 
-/** `OPENQAREER_PLATFORM_LANE=off` возвращает эти источники в общую волну. */
+/**
+ * `OPENQAREER_PLATFORM_LANE=off` возвращает эти источники в общую волну — кроме MyCareersFuture,
+ * пока она читается порциями: в волне она ждала очереди до 12 часов. Её место снимает
+ * `OPENQAREER_MCF_PARTS=off`.
+ */
 export const sideLaneEnabled = (env: NodeJS.ProcessEnv = process.env): boolean =>
   env.OPENQAREER_PLATFORM_LANE?.trim() !== 'off';
 
@@ -64,10 +68,10 @@ export function splitLanes(
   aside: boolean = sideLaneEnabled(),
 ) {
   const hhSearch = ready.filter((source) => source.type === 'hh_search');
-  const side = aside ? pickSideLane(ready, running) : [];
-  const queued = ready.filter(
-    (source) => source.type !== 'hh_search' && !(aside && SIDE_LANE_SOURCE_IDS.has(source.id)),
-  );
+  const beside = ({ id }: VacancySourceConfig): boolean =>
+    SIDE_LANE_SOURCE_IDS.has(id) && (aside || ownSeat(id));
+  const side = pickSideLane(ready.filter(beside), running);
+  const queued = ready.filter((source) => source.type !== 'hh_search' && !beside(source));
   return { hhSearch, side, queued };
 }
 

@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { VacancySourceConfig } from '../domain/unifiedVacancy';
 import { MultiSourceVacancyEngine } from './multiSourceVacancyEngine';
-import { minutesSinceRead, pickSideLane, sideLaneEnabled } from './sideLane';
+import { minutesSinceRead, pickSideLane, sideLaneEnabled, splitLanes } from './sideLane';
 
 const NOW = Date.parse('2026-12-24T12:00:00.000Z');
 const source = (id: string, minutesAgo: number, refresh = 60) =>
@@ -49,6 +49,37 @@ describe('боковая полоса площадок', () => {
     expect(sideLaneEnabled({ OPENQAREER_PLATFORM_LANE: 'off' })).toBe(false);
     expect(minutesSinceRead(source('src-fh-eures', 25), NOW)).toBe(25);
     expect(minutesSinceRead({ id: 'src-fh-eures' } as VacancySourceConfig, NOW)).toBeNull();
+  });
+});
+
+describe('OPENQAREER_PLATFORM_LANE=off', () => {
+  afterEach(() => void vi.unstubAllEnvs());
+  const mcf = source('src-fh-mycareersfuture', 500);
+  const others = [
+    source('src-trudvsem', 500),
+    source('src-fh-jobtech', 500),
+    source('src-fh-eures', 500),
+    source('src-himalayas-api', 500),
+  ];
+  const ids = (list: readonly VacancySourceConfig[]) => list.map(({ id }) => id);
+
+  it('своё место остаётся только у MyCareersFuture, остальные идут в общую волну', () => {
+    const lanes = splitLanes([...others, mcf], [], false);
+    expect(ids(lanes.side)).toEqual([mcf.id]);
+    expect(ids(lanes.queued)).toEqual(ids(others));
+  });
+
+  it('пока чтение идёт, второе не начинается', () => {
+    const lanes = splitLanes([mcf], [mcf.id], false);
+    expect(lanes.side).toEqual([]);
+    expect(lanes.queued).toEqual([]);
+  });
+
+  it('без порций боковая полоса пустая, MyCareersFuture в общей волне', () => {
+    vi.stubEnv('OPENQAREER_MCF_PARTS', 'off');
+    const lanes = splitLanes([...others, mcf], [], false);
+    expect(lanes.side).toEqual([]);
+    expect(ids(lanes.queued)).toEqual(ids([...others, mcf]));
   });
 });
 
