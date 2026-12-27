@@ -51,6 +51,7 @@ import {
 } from './linkedinGuestBudget';
 import { fetchGenericCorporateVacancies } from './genericCorporateSiteAdapter';
 import { isPartialReading } from './partialReading';
+import { readsWindowOnly } from './windowFeeds';
 import { readTeamtailorBoard } from './teamtailorFeed';
 import type { RenderScriptPage } from './scriptPageRenderer';
 import { fetchBamboohrBoard } from './bamboohrBoardFetch';
@@ -14510,7 +14511,7 @@ export function buildMultiSourceFetcher(
   const sleep = (ms: number) => inStage('pause', () => rawSleep(ms));
   const now = deps.now ?? Date.now;
   const linkedinBudget = deps.linkedinBudget ?? createLinkedinGuestBudget({ sleep, now });
-  return async (source, options) => {
+  const read: SourceFetcher = async (source, options) => {
     if (source.type === 'hh') {
       const sample = await hh({ text: options?.query || 'Developer', perPage: 20 });
       return hhSampleToUnified(sample, source.id);
@@ -14532,5 +14533,12 @@ export function buildMultiSourceFetcher(
     // An unimplemented source type has not been measured, so it must not report
     // a successful empty reading (B161).
     throw new Error(`vacancy_source_type_unsupported: ${source.type}`);
+  };
+  return async (source, options) => {
+    const reading = await read(source, options);
+    if (!readsWindowOnly(source)) return reading;
+    return Array.isArray(reading)
+      ? { vacancies: reading, partial: true }
+      : { ...reading, partial: true };
   };
 }

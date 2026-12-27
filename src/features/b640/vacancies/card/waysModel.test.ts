@@ -118,6 +118,18 @@ describe('applyWays', () => {
     expect(applyWays(input({ sources: [bad], primaryUrl: 'javascript:alert(1)' }))).toEqual([]);
   });
 
+  it('сайт — проверенный адрес, а не первый источник склейки', () => {
+    const own = 'https://ladoga.example/jobs/2';
+    const urls = (part: Partial<WaysInput>) =>
+      applyWays(input({ sources: [site, hh], ...part })).flatMap((way) =>
+        way.action?.kind === 'external' ? [way.action.url] : [],
+      );
+    expect(urls({ applyUrl: own })).toEqual([own]);
+    expect(urls({ primaryUrl: own })).toEqual([own]);
+    expect(urls({ applyUrl: 'https://hh.ru/vacancy/1', primaryUrl: own })).toEqual([own]);
+    expect(urls({ applyUrl: 'https://hh.ru/vacancy/1' })).toEqual([]);
+  });
+
   it('без источника hh.ru только ссылка primaryUrl на чужой сайт', () => {
     const ways = applyWays(input({ sources: [], primaryUrl: 'https://ladoga.example/x' }));
     expect(ways.map((way) => way.id)).toEqual(['site']);
