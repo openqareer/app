@@ -87,17 +87,12 @@ function changedFacets(
     const current = known.get(row.clusterId) as
       | { workFormat: string; salaryMonthRub: number | null; salaryMidRub: number | null }
       | undefined;
-    // B954: формата из поля площадки в строке карточки нет — записанный не стирается.
-    const keep =
-      computed.workFormat === 'unknown' &&
-      (current?.workFormat === 'hybrid' || current?.workFormat === 'office');
-    const next = keep
-      ? { ...computed, workFormat: current.workFormat as 'hybrid' | 'office' }
+    // B954: формат пишет запись карточки (она видит записи склейки); проход его только заполняет.
+    const next = current
+      ? { ...computed, workFormat: current.workFormat as typeof computed.workFormat }
       : computed;
     const same =
-      current?.workFormat === next.workFormat &&
-      current.salaryMonthRub === next.salaryMonthRub &&
-      current.salaryMidRub === next.salaryMidRub;
+      current?.salaryMonthRub === next.salaryMonthRub && current.salaryMidRub === next.salaryMidRub;
     return same ? [] : [{ id: row.clusterId, next }];
   });
 }

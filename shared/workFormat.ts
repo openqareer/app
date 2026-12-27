@@ -27,6 +27,14 @@ const OFFICE =
 /** Что площадка назвала отдельным полем, когда вакансия не удалённая (B954). */
 export type StatedWorkFormat = Exclude<WorkFormat, 'remote'>;
 
+/** Формат карточки из записей склейки: все назвавшие согласны — он, расходятся — не назван (B954). */
+export function agreedWorkFormat(
+  records: readonly { readonly statedWorkFormat?: StatedWorkFormat }[],
+): StatedWorkFormat | undefined {
+  const [first, ...rest] = records.flatMap((record) => record.statedWorkFormat ?? []);
+  return rest.every((format) => format === first) ? first : undefined;
+}
+
 export interface WorkFormatInput {
   readonly isRemote: boolean;
   readonly statedWorkFormat?: StatedWorkFormat;

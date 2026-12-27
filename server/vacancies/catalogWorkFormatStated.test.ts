@@ -3,15 +3,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { UnifiedVacancy } from '../domain/unifiedVacancy';
+import type { UnifiedVacancy, VacancyCluster } from '../domain/unifiedVacancy';
 import { runCatalogFacetsBatch } from './catalogFacetsBackfill';
-import { figuresBlock } from './catalogListingFigures';
-import type { SectionFacts } from './catalogSectionFacts';
 import { parseHhSearchState } from './hhSearchState';
+import { toCatalogEntry } from './vacancyCatalogPage';
 import { createClusterFromVacancy, mergeVacancyIntoCluster } from './vacancyDeduplicator';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
 
-/** B954: формат, названный площадкой, доходит до карточки; доли по малой части не показываются. */
+/** B954: формат, названный площадкой, доходит до карточки и уходит вместе с записью. */
 const directories: string[] = [];
 const stores: SqliteVacancyPoolStore[] = [];
 
@@ -42,6 +41,23 @@ const parsed = (elements: readonly string[]): UnifiedVacancy => {
   }).vacancies[0]!;
 };
 
+const at = (id: string, elements: readonly string[] | undefined): UnifiedVacancy => {
+  const base = parsed(elements ?? []);
+  return {
+    ...base,
+    id,
+    fingerprint: id,
+    url: `https://hh.ru/vacancy/${id}`,
+    provenance: {
+      ...base.provenance,
+      externalId: id,
+      sourceUrl: `https://hh.ru/vacancy/${id}`,
+    },
+  };
+};
+
+const formatOf = (cluster: VacancyCluster) => toCatalogEntry(cluster)?.statedWorkFormat;
+
 describe('формат, названный hh.ru', () => {
   it.each([
     [['ON_SITE'], false, 'office'],
@@ -52,57 +68,58 @@ describe('формат, названный hh.ru', () => {
   ])('%j → удалённо %s, формат %s', (elements, remote, stated) => {
     const vacancy = parsed(elements);
     expect(vacancy.isRemote).toBe(remote);
-    expect(vacancy.statedWorkFormat).toBe(stated);
+    expect(vacancy.provenance.statedWorkFormat).toBe(stated);
   });
 
-  it('повторное чтение той же вакансии меняет формат кластера', () => {
-    const cluster = createClusterFromVacancy(parsed(['ON_SITE']));
-    mergeVacancyIntoCluster(cluster, parsed(['HYBRID']));
-    expect(cluster.statedWorkFormat).toBe('hybrid');
+  it('поле исчезло при повторном чтении — формата у карточки нет', () => {
+    const cluster = createClusterFromVacancy(at('1', ['ON_SITE']));
+    expect(formatOf(cluster)).toBe('office');
+    mergeVacancyIntoCluster(cluster, at('1', undefined));
+    expect(formatOf(cluster)).toBeUndefined();
   });
 
-  it('пишется в карточку и переживает пересчёт фасетов', () => {
+  it('две записи спорят — формат не указан', () => {
+    const cluster = createClusterFromVacancy(at('1', ['ON_SITE']));
+    mergeVacancyIntoCluster(cluster, at('2', ['HYBRID']));
+    expect(formatOf(cluster)).toBeUndefined();
+  });
+
+  it('запись без формата согласию не мешает', () => {
+    const cluster = createClusterFromVacancy(at('1', undefined));
+    mergeVacancyIntoCluster(cluster, at('2', ['HYBRID']));
+    expect(formatOf(cluster)).toBe('hybrid');
+  });
+
+  it('запись ушла из склейки — её формат уходит с ней', () => {
+    const cluster = createClusterFromVacancy(at('1', ['ON_SITE']));
+    mergeVacancyIntoCluster(cluster, at('2', ['HYBRID']));
+    expect(formatOf({ ...cluster, sources: cluster.sources.slice(1) })).toBe('hybrid');
+  });
+
+  it('пересчёт фасетов не возвращает и не стирает записанный формат', () => {
     const directory = mkdtempSync(join(tmpdir(), 'work-format-'));
     directories.push(directory);
     const databasePath = join(directory, 'pool.db');
     const store = new SqliteVacancyPoolStore({ databasePath });
     stores.push(store);
-    store.saveClusters([createClusterFromVacancy(parsed(['ON_SITE']))]);
+    const cluster = createClusterFromVacancy(at('1', ['ON_SITE']));
+    store.saveClusters([cluster]);
 
     const db = new DatabaseSync(databasePath);
     const format = () => db.prepare('SELECT work_format AS f FROM catalog_entry_facets').all();
-    expect(format()).toEqual([{ f: 'office' }]);
-    for (let guard = 0; guard < 5; guard += 1) {
-      if (runCatalogFacetsBatch(db, 10, undefined).completed) break;
-    }
-    expect(format()).toEqual([{ f: 'office' }]);
-    db.close();
-  });
-});
-
-describe('блок «Как работают»', () => {
-  const block = (sample: number, open: number): string => {
-    const facts: SectionFacts = {
-      companies: [{ name: 'Сбер', count: 3 }],
-      formats: { remote: sample, hybrid: 0, office: 0, sample },
-      median: null,
-      open,
-      computedOn: '2026-12-27',
+    const recount = () => {
+      db.exec('DROP TABLE IF EXISTS catalog_facets_backfill_state');
+      for (let guard = 0; guard < 5; guard += 1) {
+        if (runCatalogFacetsBatch(db, 10, undefined).completed) break;
+      }
     };
-    return figuresBlock(
-      { figures: facts },
-      { placeGen: 'Москвы' } as Parameters<typeof figuresBlock>[1],
-      '/vacancies/moscow',
-      null,
-    );
-  };
+    recount();
+    expect(format()).toEqual([{ f: 'office' }]);
 
-  it('скрыт, когда формат известен меньше чем у 80 % раздела', () => {
-    expect(block(13_887, 88_574)).not.toContain('Как работают');
-    expect(block(799, 1000)).not.toContain('Как работают');
-  });
-
-  it('показан от 80 %', () => {
-    expect(block(800, 1000)).toContain('Как работают');
+    mergeVacancyIntoCluster(cluster, at('1', undefined));
+    store.saveClusters([cluster]);
+    recount();
+    expect(format()).toEqual([{ f: 'unknown' }]);
+    db.close();
   });
 });

@@ -11,7 +11,7 @@
  * `JobPosting` получает каждая живая карточка с полным текстом, если известны
  * обязательные поля Google (`canMarkPosting`, B904).
  */
-import type { StatedWorkFormat } from '../../shared/workFormat';
+import { agreedWorkFormat, type StatedWorkFormat } from '../../shared/workFormat';
 import { shownRoleLabel } from './catalogRoleNamesRu';
 import { catalogSummarySourceText, type CatalogRuSummary } from '../seo/catalogRuSummary';
 import type { CatalogRuSummaryRead } from '../seo/catalogRuSummaryReader';
@@ -186,6 +186,7 @@ export function toCatalogEntry(
     ...(options.roleAddressOnly ? { roleAddressOnly: true } : {}),
   });
   if (!path) return null;
+  const statedWorkFormat = agreedWorkFormat(cluster.sources);
 
   return {
     key: vacancyKey(cluster.id),
@@ -194,7 +195,7 @@ export function toCatalogEntry(
     company,
     ...(cluster.canonicalLocation ? { location: cluster.canonicalLocation } : {}),
     isRemote: cluster.isRemote,
-    ...(cluster.statedWorkFormat ? { statedWorkFormat: cluster.statedWorkFormat } : {}),
+    ...(statedWorkFormat ? { statedWorkFormat } : {}),
     ...(salaryLabelOf(cluster.salary, sourceKinds(cluster))
       ? { salaryLabel: salaryLabelOf(cluster.salary, sourceKinds(cluster)) }
       : {}),

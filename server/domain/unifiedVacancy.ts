@@ -48,6 +48,11 @@ export interface VacancyProvenance {
   externalId?: string;
   channelName?: string;
   observedAt: string;
+  /**
+   * B954: «гибрид» или «офис» по отдельному полю площадки в этой записи (hh `workFormats`).
+   * Живёт у записи: уходит, когда поле исчезло или запись ушла из склейки.
+   */
+  statedWorkFormat?: import('../../shared/workFormat').StatedWorkFormat;
 }
 
 export interface UnifiedVacancy {
@@ -63,8 +68,6 @@ export interface UnifiedVacancy {
   employerSite?: string;
   location?: string;
   isRemote?: boolean;
-  /** B954: «гибрид» или «офис» по отдельному полю площадки (hh `workFormats`). */
-  statedWorkFormat?: import('../../shared/workFormat').StatedWorkFormat;
   salary?: VacancySalary;
   description: string;
   requiredSkills: string[];
@@ -138,8 +141,6 @@ export interface VacancyCluster {
   /** B879: два и более города одной вакансии; считается на чтении, в базу не пишется. */
   places?: readonly ClusterPlace[];
   isRemote: boolean;
-  /** B954: формат из поля площадки; переносится в фасеты карточки каталога. */
-  statedWorkFormat?: import('../../shared/workFormat').StatedWorkFormat;
   /** Откуда можно работать на удалёнке: `global` или коды стран и блоков (03.11). */
   remoteScope?: string;
   salary?: VacancySalary;

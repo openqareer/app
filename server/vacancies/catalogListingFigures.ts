@@ -2,15 +2,14 @@
  * B889: the block «Вакансии … в цифрах» after the list: median salary, the three biggest
  * employers, shares of work formats. Everything is read from the section facts the maintenance
  * process wrote; a figure the data cannot carry (fewer than 30 ranges, fewer than 30 vacancies
- * with a stated format, or a format known for under 80 % of the section, B954) is left out and
- * the other columns share the width.
+ * with a stated format) is left out and the other columns share the width.
  */
 import { isRussianInterface, tightPercent } from '../../shared/i18n/dates';
 import { interfaceLocale, t } from '../../shared/i18n/t';
 import { vacancyWord } from './catalogCopy';
 import { escapeHtml } from './catalogHtml';
 import type { LocalMedian } from './catalogLocalMedian';
-import { MIN_FORMAT_COVERAGE, type SectionFacts } from './catalogSectionFacts';
+import type { SectionFacts } from './catalogSectionFacts';
 import type { Names } from './catalogListingNames';
 
 const NBSP = '\u00a0';
@@ -99,7 +98,7 @@ function companiesColumn(facts: SectionFacts, sectionPath: string): string {
 
 function formatsColumn(facts: SectionFacts): string {
   const formats = facts.formats;
-  if (!formats || formats.sample < facts.open * MIN_FORMAT_COVERAGE) return '';
+  if (!formats) return '';
   const rows: [string, number][] = [
     [t('Удалённо'), formats.remote],
     [t('Гибрид'), formats.hybrid],

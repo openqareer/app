@@ -232,6 +232,7 @@ function readVacancy(value: unknown, context: HhSearchStateContext): UnifiedVaca
   const id = `${HH_SEARCH_SOURCE_ID}:${externalId || url}`;
   const location = htmlToFeedText(text(record(vacancy.area).name));
   const descData = readHhDescription(vacancy);
+  const { isRemote, statedWorkFormat } = readWorkFormats(vacancy.workFormats);
 
   return {
     id,
@@ -243,7 +244,7 @@ function readVacancy(value: unknown, context: HhSearchStateContext): UnifiedVaca
       : {}),
     ...(employerId ? { employerId } : {}),
     ...(location ? { location } : {}),
-    ...readWorkFormats(vacancy.workFormats),
+    isRemote,
     ...(readSalary(vacancy.compensation) ? { salary: readSalary(vacancy.compensation) } : {}),
     description: descData.description,
     requiredSkills: [],
@@ -259,6 +260,7 @@ function readVacancy(value: unknown, context: HhSearchStateContext): UnifiedVaca
       sourceUrl: url,
       externalId: externalId || undefined,
       observedAt: context.observedAt,
+      ...(statedWorkFormat ? { statedWorkFormat } : {}),
     },
     publishedAt: readPublishedAt(vacancy, context.observedAt),
     status: 'active',
