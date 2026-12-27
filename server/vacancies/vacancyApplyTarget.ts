@@ -4,6 +4,7 @@ import { resolveApplyTarget } from '../domain/applyTarget/applyTarget';
 import { isShownPosting } from '../domain/applyTarget/sameVacancy';
 import type { UnifiedVacancy, VacancyCluster } from '../domain/unifiedVacancy';
 import type { RouteDeps } from '../routes/deps';
+import { cardOwnRecord } from './cardOwnRecord';
 import { sourceMemberKey } from './vacancyDeduplicator';
 
 const ROW_PREFIX = 'cluster-';
@@ -29,7 +30,7 @@ export function resolveVacancyApplyTarget(
     const member = id && id !== founderId ? read(id) : undefined;
     return member ? [member] : [];
   });
-  const own = shownRecord(cluster, founder, members);
+  const own = shownRecord(cluster, founder, members, read);
   // Записи нет: известен только адрес кластера, сверять двойников не с чем.
   if (!own) {
     const known = applyAddress(cluster.primaryUrl);
@@ -45,8 +46,11 @@ function shownRecord(
   cluster: VacancyCluster,
   founder: UnifiedVacancy | undefined,
   members: readonly UnifiedVacancy[],
+  read: (id: string) => UnifiedVacancy | undefined,
 ): UnifiedVacancy | undefined {
   const shown = { title: cluster.canonicalTitle, location: cluster.canonicalLocation };
+  const own = cardOwnRecord(cluster, read);
+  if (own && own.id !== founder?.id) return own;
   if (founder && isShownPosting(shown, founder)) return founder;
   const same = members.filter(
     (member) => member.status === 'active' && isShownPosting(shown, member),
