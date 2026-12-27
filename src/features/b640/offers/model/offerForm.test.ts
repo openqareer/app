@@ -63,6 +63,11 @@ describe('formFromCard', () => {
     });
   });
 
+  it('B799: поля «Источник данных» в форме нет, сохранённое значение переживает сохранение', () => {
+    const parsed = parseOfferForm(formFromCard(vector), false);
+    expect(parsed.ok && parsed.terms.sourceNote).toBe('звонок рекрутера');
+  });
+
   it('turns a typed format into its list option, so the list shows no extra «гибрид» (B645 o06a)', () => {
     const typed = (format: string) =>
       formFromCard({ ...vector, terms: { ...vector.terms, format } });

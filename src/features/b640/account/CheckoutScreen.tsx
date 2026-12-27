@@ -8,6 +8,7 @@ import {
   getCandidateCheckout,
   type CandidateCheckout,
 } from '../../tariffs/tariffUpgradeApi';
+import { CoachApiError } from '../../coach/apiClient';
 import { Icon } from '../kit/Icon';
 import { useToast } from '../kit/Toast';
 import { buildNodePath, type B640Node } from '../routes';
@@ -24,21 +25,46 @@ export interface CheckoutScreenProps {
   readonly planId: CandidateBillingPlanId;
   /** Оплата прошла: подписка перечитывается. */
   readonly onPaid: () => void;
+  /** Сервер не выставил счёт на прежнюю цену: тариф читается заново. */
+  readonly onPriceChanged: () => void;
 }
 
-type Problem = 'start' | 'check' | 'declined' | 'waiting' | null;
+type Problem = 'start' | 'check' | 'declined' | 'waiting' | 'price' | null;
 
 const PROBLEM_TEXT: Readonly<Record<Exclude<Problem, 'declined' | null>, string>> = {
   start: t('Счёт не создался'),
   check: t('Проверить оплату не получилось'),
   waiting: t('Оплата ещё не пришла'),
+  price: t('Цена изменилась. Проверьте новую и нажмите ещё раз.'),
 };
+
+/** Счёт только в той валюте, что на экране. */
+const shownCheckout = (
+  summary: CandidateBillingSummary,
+  order: Parameters<typeof createCandidateCheckout>[0],
+) => createCandidateCheckout({ ...order, shownCurrency: summary.priceCurrency });
+
+/** Страница банка открыта в другой вкладке: здесь итог появляется сам. */
+function useBankResult(checkout: CandidateCheckout | null, onSettled: (next: CandidateCheckout) => void) {
+  const awaiting = checkout && !paymentSettled(checkout) && checkout.paymentUrl ? checkout.invoiceId : null;
+  usePaymentWatch(awaiting, (next) => {
+    if (!paymentSettled(next)) return;
+    forgetCheckout();
+    onSettled(next);
+  });
+}
+
+const priceChanged = (error: unknown) =>
+  error instanceof CoachApiError && error.code === 'billing_price_changed';
 
 /**
  * Счёт на оплату. Создаётся только по нажатию «Перейти к оплате»; деньги списывает банк на
  * своей странице. Автопродление включается только отмеченным согласием на повторные списания.
  */
-function useCheckout(planId: CandidateBillingPlanId, onPaid: (checkout: CandidateCheckout) => void) {
+function useCheckout(
+  { summary, planId, onPriceChanged }: CheckoutScreenProps,
+  onPaid: (checkout: CandidateCheckout) => void,
+) {
   // Ключ счёта живёт до отказа: отклонённый счёт повторяется уже с новым ключом.
   const [key, setKey] = useState(() => crypto.randomUUID());
   const [checkout, setCheckout] = useState<CandidateCheckout | null>(null);
@@ -65,19 +91,16 @@ function useCheckout(planId: CandidateBillingPlanId, onPaid: (checkout: Candidat
       else if (next.status === 'failed') setProblem('declined');
       else if (kind === 'check') setProblem('waiting');
       if (next.status === 'failed') setKey(crypto.randomUUID());
-    } catch {
-      setProblem(kind);
+    } catch (error) {
+      setProblem(priceChanged(error) ? 'price' : kind);
+      if (priceChanged(error)) onPriceChanged();
       if (kind === 'start') setKey(crypto.randomUUID());
     } finally {
       setBusy(false);
     }
   }
-  // Страница банка открыта в другой вкладке: здесь итог появляется сам.
-  const awaiting = checkout && !paymentSettled(checkout) && checkout.paymentUrl ? checkout.invoiceId : null;
-  usePaymentWatch(awaiting, (next) => {
-    if (!paymentSettled(next)) return;
+  useBankResult(checkout, (next) => {
     setCheckout(next);
-    forgetCheckout();
     if (next.status === 'paid') return onPaid(next);
     setProblem('declined');
     setKey(crypto.randomUUID());
@@ -88,7 +111,7 @@ function useCheckout(planId: CandidateBillingPlanId, onPaid: (checkout: Candidat
     problem,
     autoRenew,
     chooseAutoRenew,
-    start: () => void run('start', () => createCandidateCheckout({ planId, autoRenew, idempotencyKey: key })),
+    start: () => void run('start', () => shownCheckout(summary, { planId, autoRenew, idempotencyKey: key })),
     check: () => checkout && void run('check', () => getCandidateCheckout(checkout.invoiceId)),
   };
 }
@@ -186,12 +209,13 @@ function PaymentTerms() {
 }
 
 /** T3b «Перейти к оплате»: тариф, сумма, период — и только затем счёт и страница банка. */
-export function CheckoutScreen({ node, summary, planId, onPaid }: CheckoutScreenProps) {
+export function CheckoutScreen(props: CheckoutScreenProps) {
+  const { node, summary, planId, onPaid } = props;
   const { session, navigate } = useShell();
   const toast = useToast();
   const name = tierOf(planId).name;
   useScreenChrome({ crumb: t('Переход к оплате') });
-  const flow = useCheckout(planId, () => {
+  const flow = useCheckout(props, () => {
     onPaid();
     toast.show({ text: t({ id: 'plan.activated', message: '{name} подключён' }, { name }) });
     navigate(buildNodePath('t03'));

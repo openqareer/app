@@ -1,3 +1,4 @@
+import { isShownPlace } from '../domain/applyTarget/sameVacancy';
 import { z } from 'zod';
 import { namedEmployerOrNone } from '../../shared/privateEmployer';
 import type { CandidateLetterSource, LetterSource } from '../domain/letterBasis';
@@ -58,6 +59,11 @@ export function resolvePitchVacancy(
   // склеенный вокруг другого основателя (Arootah → Himalayas «Fractional CAO»). Его название и требования
   // не берём: кластер годится, только если он и есть выбранная вакансия.
   const cluster = storedCluster?.id === vacancyId ? storedCluster : undefined;
+  // B922: у склейки место бывает от записи другого города — письмо называет место своей записи.
+  const isOwnRecord = poolVacancy !== undefined && poolVacancy.id === pitchSourceId(vacancyId);
+  const placed = cluster && isOwnRecord && !isShownPlace({ location: cluster.canonicalLocation, isRemote: cluster.isRemote }, poolVacancy)
+    ? undefined
+    : cluster;
   return {
     id: vacancyId,
     title: body?.vacancy?.title ?? cluster?.canonicalTitle ?? poolVacancy?.title,
@@ -74,8 +80,8 @@ export function resolvePitchVacancy(
     requiredSkills:
       body?.vacancy?.requiredSkills ?? cluster?.skills ?? poolVacancy?.requiredSkills ?? [],
     responsibilities: body?.vacancy?.responsibilities ?? poolVacancy?.responsibilities ?? [],
-    location: body?.vacancy?.location ?? cluster?.canonicalLocation ?? poolVacancy?.location,
-    isRemote: body?.vacancy?.isRemote ?? cluster?.isRemote ?? poolVacancy?.isRemote ?? false,
+    location: body?.vacancy?.location ?? placed?.canonicalLocation ?? poolVacancy?.location,
+    isRemote: body?.vacancy?.isRemote ?? placed?.isRemote ?? poolVacancy?.isRemote ?? false,
     recipient: body?.recipient,
   };
 }

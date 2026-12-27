@@ -110,7 +110,7 @@ const TODAY_STATES: readonly ParityState[] = [
   todayState('del-net', (p) => wide(p, { day: wideDay([]) }, 'text=На сегодня дел нет')),
   todayState('mnogo-del', (p) => wide(p, { day: wideDay(queueOf(20), 34) }, 'text=/из 34/')),
   todayState('vakansij-net', (p) =>
-    wide(p, { cabinet: { vacancyTotal: 0 } }, 'text=Подходящих вакансий пока нет'),
+    wide(p, { cabinet: { vacancyTotal: 0 } }, 'text=Подходящих вакансий нет'),
   ),
   todayState('ne-doshel', (p) => wide(p, { responses: [undelivered] }, 'text=/не дошёл/')),
   todayState('posle-intervyu', (p) =>

@@ -7,7 +7,7 @@ import { DeskConditions, DeskMore, DeskPickBar, DeskRestRoles } from './CompareD
 import { CompareMobile } from './CompareMobile';
 import { RolesEmpty } from './RolesEmpty';
 import { RolesNone } from './RolesNone';
-import { initialPick } from './compareModel';
+import { initialPick, roleBadges } from './compareModel';
 import { useNarrowScreen } from './useNarrowScreen';
 import { RolePickStatus } from './RolePickStatus';
 import { roleKey, useRolePick } from './useRolePick';
@@ -24,20 +24,20 @@ interface PickProps {
   readonly onToggle: (title: string) => void;
 }
 
-const BADGES = [t('Ближе всего к вашему опыту'), t('Выше зарплата'), t('Больше вакансий')] as const;
-
 /** v2 (К3): три роли карточками — деньги, что подтверждает опыт, чего не хватает, «Искать в этой роли». */
 function DeskTable({ rows, picked, onToggle }: PickProps) {
+  const badges = roleBadges(rows);
+  const best = badges.indexOf(t('Ближе всего к вашему опыту'));
   return (
     <div className="cr-roles only-desk-t">
       {rows.map((row, index) => (
         <article
-          className={index === 0 ? 'cr-role is-best' : 'cr-role'}
+          className={index === best ? 'cr-role is-best' : 'cr-role'}
           aria-labelledby={`role-${row.id}`}
           key={row.id}
         >
-          <span className={index === 0 ? 'cr-badge' : 'cr-badge is-plain'}>
-            {BADGES[index] ?? t('Роль по опыту')}
+          <span className={index === best ? 'cr-badge' : 'cr-badge is-plain'}>
+            {badges[index] ?? t('Роль по опыту')}
           </span>
           <h2 id={`role-${row.id}`}>{row.label}</h2>
           <b className="cr-money num">{row.wage ?? t('нет данных о зарплатах')}</b>

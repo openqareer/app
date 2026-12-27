@@ -1,3 +1,4 @@
+import type { PriceCurrency } from '../../shared/tariffPrices';
 import type { CandidateAccount } from './candidateAccount';
 import type { ProTrialState } from './proTrial';
 import type {
@@ -79,6 +80,7 @@ export interface BillingStore {
   openPayment(userId: string, now: string): Promise<BillingInvoice | null>;
   findOpenCheckout(userId: string, planId: PaidPlanId, price: InvoicePrice, testMode: boolean): Promise<BillingInvoice | null>;
   checkoutPriceByKey(userId: string, idempotencyKey: string): Promise<PriceQuote | null>;
+  paidTermCurrency(userId: string, now: string): Promise<PriceCurrency | null>;
   getSubscription(userId: string, now: string): Promise<BillingSubscription | null>;
   getEffectivePlan(userId: string, now: string): Promise<'free' | PaidPlanId>;
   getProTrial(userId: string, now: string): Promise<ProTrialState>;
@@ -124,6 +126,7 @@ export function sqliteBillingStore(repository: SqliteBillingRepository): Billing
       repository.findOpenCheckout(userId, planId, price, testMode),
     checkoutPriceByKey: async (userId, key) => repository.checkoutPriceByKey(userId, key),
     getSubscription: async (userId, now) => repository.getSubscription(userId, now),
+    paidTermCurrency: async (userId, now) => repository.paidTermCurrency(userId, now),
     getEffectivePlan: async (userId, now) => repository.getEffectivePlan(userId, now),
     getProTrial: async (userId, now) => repository.getProTrial(userId, now),
     accountOfCandidate: async (candidateId, now) => repository.candidateAccount(candidateId, now),

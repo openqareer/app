@@ -1,3 +1,4 @@
+import type { Actor } from './companyFields';
 import { appendFileSync, writeFileSync } from 'node:fs';
 import type { DatabaseSync } from 'node:sqlite';
 import { AUTO_ACTOR, SAFE_KINDS, countByKind, scanNames } from './cleanupScan';
@@ -230,8 +231,9 @@ export function applyDecisions(
 export function rollbackCleanup(
   db: DatabaseSync,
   curation: CompanyCuration,
-  opts: { dryRun: boolean; sinceEditId?: number; limit?: number },
+  opts: { dryRun: boolean; sinceEditId?: number; limit?: number; actor?: Actor },
 ): { candidates: number; reverted: number; blocked: number } {
+  const actor = opts.actor ?? AUTO_ACTOR;
   const rows = db
     .prepare(
       `SELECT l.edit_id, l.company_key,
@@ -242,8 +244,8 @@ export function rollbackCleanup(
        ORDER BY l.edit_id DESC LIMIT ?`,
     )
     .all(
-      AUTO_ACTOR.name,
-      AUTO_ACTOR.name,
+      actor.name,
+      actor.name,
       opts.sinceEditId ?? 0,
       opts.limit ?? 1_000_000,
     ) as unknown as { edit_id: number; company_key: string; newer_by_other: number }[];
@@ -261,7 +263,7 @@ export function rollbackCleanup(
       .get(row.edit_id);
     if (!open) continue;
     try {
-      curation.revert(row.company_key, row.edit_id, AUTO_ACTOR);
+      curation.revert(row.company_key, row.edit_id, actor);
       reverted += 1;
     } catch {
       blocked += 1;
