@@ -46,7 +46,7 @@ import type {
   VacancyMatchExplanation,
   VacancySourceConfig,
 } from '../domain/unifiedVacancy';
-import { confirmsLiveness, isConfirmingPlatform, sourceKind } from './poolLiveness';
+import { confirmsLiveness, holdsByOwnWalk, isConfirmingPlatform, sourceKind } from './poolLiveness';
 import { sharedGoneStore } from './platforms/goneStore';
 import {
   checkUnseenLinks,
@@ -417,7 +417,10 @@ function keptOnIntake(vacancy: UnifiedVacancy, sourceId: string, partial: boolea
   // B886: вакансия видна в списке самого работодателя — открыта, даже если список прочитан не весь.
   return (
     confirmsLiveness(sourceId) &&
-    (!partial || isCompanySite(sourceId) || isConfirmingPlatform(sourceId))
+    (!partial ||
+      isCompanySite(sourceId) ||
+      isConfirmingPlatform(sourceId) ||
+      holdsByOwnWalk(sourceId))
   );
 }
 

@@ -11,7 +11,15 @@ export interface FeedWalk {
   readonly headPage?: number;
 }
 
+/** Последний доверенный полный обход; `walked: false` — ни одного, срок идёт с первого чтения. */
+export interface TrustMark {
+  readonly atMs: number;
+  readonly walked: boolean;
+}
+
 export interface WalkStore {
+  trustMark(): TrustMark | undefined;
+  noteTrust(mark: TrustMark): void;
   load(): FeedWalk | undefined;
   save(walk: FeedWalk): void;
   clear(): void;
@@ -23,12 +31,38 @@ export interface WalkStore {
 export function memoryWalkStore(): WalkStore {
   let current: FeedWalk | undefined;
   let rest: number | undefined;
+  let trust: TrustMark | undefined;
   return {
     load: () => current,
     save: (walk) => void (current = walk),
     clear: () => void (current = undefined),
     restUntil: (atMs) => void (rest = atMs),
     restingUntil: () => rest,
+    trustMark: () => trust,
+    noteTrust: (mark) => void (trust = mark),
+  };
+}
+
+function fileTrustMarks(
+  path: string,
+  warn: (error: unknown) => void,
+): Pick<WalkStore, 'trustMark' | 'noteTrust'> {
+  return {
+    noteTrust(mark) {
+      try {
+        writeFileSync(path, JSON.stringify(mark));
+      } catch (error) {
+        warn(error);
+      }
+    },
+    trustMark() {
+      try {
+        return JSON.parse(readFileSync(path, 'utf8')) as TrustMark;
+      } catch {
+        // Нет файла или он испорчен — срок начинается заново.
+        return undefined;
+      }
+    },
   };
 }
 
@@ -36,6 +70,7 @@ export function fileWalkStore(path: string): WalkStore {
   const warn = (error: unknown): void =>
     console.warn(JSON.stringify({ event: 'feed_walk_unsaved', error: String(error) }));
   return {
+    ...fileTrustMarks(`${path}.trusted`, warn),
     restUntil(atMs) {
       try {
         writeFileSync(`${path}.rest`, String(atMs));
@@ -89,4 +124,6 @@ export const sharedWalkStore: WalkStore = {
   clear: () => current.clear(),
   restUntil: (atMs) => current.restUntil(atMs),
   restingUntil: () => current.restingUntil(),
+  trustMark: () => current.trustMark(),
+  noteTrust: (mark) => current.noteTrust(mark),
 };

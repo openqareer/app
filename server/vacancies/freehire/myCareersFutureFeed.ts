@@ -15,14 +15,11 @@ import {
   refusalHoldMs,
   type PacedClient,
 } from './myCareersFutureLimits';
+import { mcfPartsEnabled, MYCAREERSFUTURE_SOURCE_ID } from './myCareersFutureFlag';
 import { feed, toVacancy, type FreehireFeed, type Row } from './feedKit';
 import { sharedWalkStore, type FeedWalk, type WalkStore } from './walkStore';
 
-export const MYCAREERSFUTURE_SOURCE_ID = 'src-fh-mycareersfuture';
-
-/** `OPENQAREER_MCF_PARTS=off` возвращает чтение всем списком с заменой среза. */
-export const mcfPartsEnabled = (env: NodeJS.ProcessEnv = process.env): boolean =>
-  env.OPENQAREER_MCF_PARTS?.trim() !== 'off';
+export { mcfPartsEnabled, MYCAREERSFUTURE_SOURCE_ID };
 
 const PAGE_SIZE = 100;
 const MAX_PAGES = 1_500;
@@ -283,6 +280,24 @@ async function* traverse(walk: Walking): AsyncGenerator<FeedPart, 'caught' | 'ca
   return caught || read === 'ended' ? 'caught' : 'capped';
 }
 
+/** Без доверенного обхода закрытые не помечаются и висят: это должно быть видно в журнале. */
+const UNTRUSTED_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
+
+function noteStaleTrust(store: WalkStore, nowMs: number): void {
+  const mark = store.trustMark();
+  if (!mark) return store.noteTrust({ atMs: nowMs, walked: false });
+  if (nowMs - mark.atMs <= UNTRUSTED_AFTER_MS) return;
+  const since = new Date(mark.atMs).toISOString();
+  console.warn(
+    JSON.stringify({
+      event: 'feed_walk_untrusted',
+      sourceId: MYCAREERSFUTURE_SOURCE_ID,
+      lastTrustedAt: mark.walked ? since : null,
+      since,
+    }),
+  );
+}
+
 /**
  * Тот же список порциями: в памяти одна порция и номера. Место пишет `commit` после записи порции,
  * поэтому перезапуск продолжает обход, а не начинает его заново.
@@ -293,6 +308,7 @@ export async function* myCareersFutureParts(
 ): AsyncGenerator<FeedPart, FeedPartsEnd> {
   const { partSize = PART_SIZE, now = Date.now } = options;
   const store = options.store ?? sharedWalkStore;
+  noteStaleTrust(store, now());
   const saved = resumed(store, now());
   const walk: Walking = {
     context,
@@ -320,7 +336,10 @@ export async function* myCareersFutureParts(
       walk.total !== undefined &&
       walk.listed.size >= walk.total * TOTAL_TOLERANCE;
     store.clear();
-    if (complete) store.restUntil(now() + WALK_REST_MS);
+    if (complete) {
+      store.restUntil(now() + WALK_REST_MS);
+      store.noteTrust({ atMs: now(), walked: true });
+    }
   }
   return {
     complete,

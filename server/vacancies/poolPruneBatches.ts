@@ -1,5 +1,10 @@
 import { isCaseTwin } from './caseTwinBoards';
-import { confirmsLiveness, isConfirmingPlatform, NOT_SEEN_PRUNE_DAYS } from './poolLiveness';
+import {
+  confirmsLiveness,
+  holdsByOwnWalk,
+  isConfirmingPlatform,
+  NOT_SEEN_PRUNE_DAYS,
+} from './poolLiveness';
 import { confirmsAbsence } from './absentCards';
 import { closesByPageOnly } from './pageConfirmedRemoval';
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
@@ -178,6 +183,7 @@ function* pruneNotSeenVacancies(pass: PrunePass, knownSourceIds: readonly string
       confirmsLiveness(id) &&
       !isCaseTwin(id) &&
       !isConfirmingPlatform(id) &&
+      !holdsByOwnWalk(id) &&
       // B911: эти записи снимает только ответ их страницы или карточки.
       !closesByPageOnly(id) &&
       !confirmsAbsence(id),
