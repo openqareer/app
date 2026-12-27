@@ -47,6 +47,7 @@ readonly ALLOWED_KEYS=(
   OPENQAREER_HEAD_RECHECK
   OPENQAREER_HIDE_NO_TEXT
   OPENQAREER_INDEXNOW_CARDS
+  OPENQAREER_JAZZHR_NEW_CARDS_PER_DAY
   OPENQAREER_LINKEDIN_POOL_EXECUTOR_ACCOUNT_ID
   OPENQAREER_LINKEDIN_POOL_EXECUTOR_ENABLED
   OPENQAREER_LINKEDIN_POOL_EXECUTOR_MODE
@@ -200,6 +201,9 @@ readonly BOARD_NAMES_KEY='^OPENQAREER_BOARD_NAMES$'
 readonly BOARD_NAMES_PATTERN='^(off|count|on)$'
 readonly BOARD_NAMES_LIMIT_KEY='^OPENQAREER_BOARD_NAMES_LIMIT$'
 readonly BOARD_NAMES_LIMIT_PATTERN='^(all|[1-9][0-9]{0,4})$'
+# Порция новых карточек JazzHR в сутки (B911): целое от 0; 0 — новые не берутся.
+readonly JAZZHR_CARDS_KEY='^OPENQAREER_JAZZHR_NEW_CARDS_PER_DAY$'
+readonly JAZZHR_CARDS_PATTERN='^(0|[1-9][0-9]{0,5})$'
 # Отклики без ответа дольше 30 дней — в архив у всех кандидатов (B942): on/off.
 readonly SILENT_ARCHIVE_KEY='^OPENQAREER_SILENT_ARCHIVE$'
 readonly SILENT_ARCHIVE_PATTERN='^(on|off)$'
@@ -287,6 +291,8 @@ while IFS= read -r line || [[ -n "$line" ]]; do
     [[ "$value" =~ $BOARD_NAMES_LIMIT_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $BOARD_NAMES_KEY ]]; then
     [[ "$value" =~ $BOARD_NAMES_PATTERN ]] || fail "value for $key has an unexpected shape"
+  elif [[ "$key" =~ $JAZZHR_CARDS_KEY ]]; then
+    [[ "$value" =~ $JAZZHR_CARDS_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $SITE_REMOVAL_KEY ]]; then
     [[ "$value" =~ $SITE_REMOVAL_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $SILENT_ARCHIVE_KEY ]]; then
