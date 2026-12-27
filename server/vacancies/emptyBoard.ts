@@ -5,8 +5,8 @@ import type { VacancyLink } from './vacancyPoolStore';
 
 /** B985: второе пустое чтение принимается не раньше чем через столько после первого. */
 export const EMPTY_BOARD_CONFIRM_AFTER_MS = 24 * 60 * 60 * 1000;
-/** До стольких вакансий спрашиваются все страницы доски, на большей — столько случайных разных. */
-export const EMPTY_BOARD_PAGES = 20;
+/** Столько действует ответ проверки: чтение, пришедшее позже, заказывает её заново. */
+export const PAGES_GONE_VALID_MS = 7 * 24 * 60 * 60 * 1000;
 /** Столько переходов проходится в поисках самой страницы вакансии. */
 const REDIRECT_HOPS = 3;
 
@@ -14,20 +14,24 @@ const REDIRECT_HOPS = 3;
 export const emptyBoardDue = (message: string | undefined, nowMs: number): boolean =>
   nowMs - emptySinceMs(message) >= EMPTY_BOARD_CONFIRM_AFTER_MS;
 
-/** Отметка в сообщении состояния: переживает перезапуск и стирается первым непустым чтением. */
-const PAGES_GONE = ' pages_gone';
+/** Отметка с временем проверки: переживает перезапуск и стирается первым непустым чтением. */
+const PAGES_GONE = / pages_gone=(\S+)$/;
 
-export const pagesConfirmedGone = (message: string | undefined): boolean =>
-  message?.startsWith(EMPTY_READING) === true && message.endsWith(PAGES_GONE);
+export const pagesConfirmedGone = (message: string | undefined, nowMs: number): boolean =>
+  message?.startsWith(EMPTY_READING) === true &&
+  nowMs - Date.parse(PAGES_GONE.exec(message)?.[1] ?? '') <= PAGES_GONE_VALID_MS;
 
-/** Отмечает только идущую серию пустых чтений; иначе сообщение не меняется. */
-export const markPagesGone = (message: string | undefined): string | undefined =>
-  message?.startsWith(EMPTY_READING) && !pagesConfirmedGone(message)
-    ? `${message}${PAGES_GONE}`
+/** Отмечает только идущую серию пустых чтений; прежняя отметка заменяется. */
+export const markPagesGone = (
+  message: string | undefined,
+  checkedAtMs: number,
+): string | undefined =>
+  message?.startsWith(EMPTY_READING)
+    ? `${message.replace(PAGES_GONE, '')} pages_gone=${new Date(checkedAtMs).toISOString()}`
     : message;
 
 /**
- * Проверки пустых досок идут по одной и вне чтения: до двадцати страниц с темпом на хост не
+ * Проверки пустых досок идут по одной и вне чтения: все страницы доски с темпом на хост не
  * должны держать ни место чтения, ни запись других источников.
  */
 export class EmptyBoardChecks {
@@ -74,26 +78,16 @@ async function showsNoVacancy(link: VacancyLink, probe: LinkProbe): Promise<bool
   return false;
 }
 
-/** Все страницы небольшой доски, на большой — случайные разные. */
-function askedPages(links: readonly VacancyLink[], random: () => number): VacancyLink[] {
-  const rest = [...links];
-  return Array.from(
-    { length: Math.min(EMPTY_BOARD_PAGES, links.length) },
-    () => rest.splice(Math.floor(random() * rest.length), 1)[0]!,
-  );
-}
-
 /**
- * `true` — каждая спрошенная страница ответила, что вакансии нет. Первая живая или не ответившая
+ * `true` — каждая страница доски ответила, что вакансии нет. Первая живая или не ответившая
  * страница останавливает проверку и оставляет доску до следующего чтения.
  */
 export async function noPageAlive(
   links: readonly VacancyLink[],
   probe: LinkProbe,
-  random: () => number = Math.random,
 ): Promise<boolean> {
   if (links.length === 0) return false;
-  for (const link of askedPages(links, random)) {
+  for (const link of links) {
     if (!(await showsNoVacancy(link, probe))) return false;
   }
   return true;

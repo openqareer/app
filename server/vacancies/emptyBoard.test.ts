@@ -111,6 +111,19 @@ describe('B985: доска пуста только со второго раза 
     expect(state.lastStatus).toBe('healthy');
   });
 
+  it('ответ проверки действует семь суток', async () => {
+    const { left } = await readEmptyAt([0, 25, 25 + 7 * 24], GONE);
+    expect(left).toBe(0);
+  });
+
+  it('просроченный ответ не снимает: проверка заказывается заново', async () => {
+    const stale = await readEmptyAt([0, 25, 26 + 7 * 24], GONE);
+    expect(stale.left).toBe(5);
+    expect(stale.asked).toHaveLength(10);
+    const { left } = await readEmptyAt([0, 25, 26 + 7 * 24, 27 + 7 * 24], GONE);
+    expect(left).toBe(0);
+  });
+
   it('пустая страница на скриптах ничего не подтверждает: доска остаётся', async () => {
     const { left } = await readEmptyAt([0, 25, 26], BARE);
     expect(left).toBe(5);
@@ -182,23 +195,24 @@ describe('B985: проверка пустой доски', () => {
   const links = (count: number) =>
     Array.from({ length: count }, (_, n) => ({ id: `${n}`, url: `https://boards.example/a/${n}` }));
 
-  it.each([0, 0.17, 0.34, 0.5, 0.67, 0.84, 0.999])(
-    'из шести одна открыта: доска остаётся при любом начале (%s)',
-    async (value) => {
-      const oneOpen: LinkProbe = async (url) => ({ status: url.endsWith('/3') ? 200 : 404 });
-      await expect(noPageAlive(links(6), oneOpen, () => value)).resolves.toBe(false);
+  it.each([0, 1, 2, 3, 4, 5])(
+    'из шести одна открыта: доска остаётся, где бы она ни стояла (%s)',
+    async (open) => {
+      const oneOpen: LinkProbe = async (url) => ({
+        status: url.endsWith(`/${open}`) ? 200 : 404,
+      });
+      await expect(noPageAlive(links(6), oneOpen)).resolves.toBe(false);
     },
   );
 
-  it('на большой доске спрашивает двадцать разных страниц', async () => {
+  it('на большой доске спрашивает все страницы', async () => {
     const asked: string[] = [];
     const gone: LinkProbe = async (url) => {
       asked.push(url);
       return { status: 404 };
     };
     await expect(noPageAlive(links(30), gone)).resolves.toBe(true);
-    expect(asked).toHaveLength(20);
-    expect(new Set(asked).size).toBe(20);
+    expect(new Set(asked).size).toBe(30);
   });
 
   it('чтение не ждёт ответа страниц, спрашивается по одной', async () => {

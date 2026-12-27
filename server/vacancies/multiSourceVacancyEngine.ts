@@ -3192,17 +3192,22 @@ export class MultiSourceVacancyEngine {
     const probe = this.sitePages?.probe;
     if (!probe || addsOnly(source.id) || refusesSliceReplace(existing, 0)) return false;
     if (!emptyBoardDue(source.lastErrorMessage, nowMs)) return false;
-    if (pagesConfirmedGone(source.lastErrorMessage)) return true;
-    this.emptyBoardChecks.order(source.id, () => this.checkEmptyBoard(source, probe));
+    if (pagesConfirmedGone(source.lastErrorMessage, nowMs)) return true;
+    // Временем проверки записывается чтение, которое её заказало: не позже самой проверки.
+    this.emptyBoardChecks.order(source.id, () => this.checkEmptyBoard(source, probe, nowMs));
     return false;
   }
 
-  private async checkEmptyBoard(source: VacancySourceConfig, probe: LinkProbe): Promise<void> {
+  private async checkEmptyBoard(
+    source: VacancySourceConfig,
+    probe: LinkProbe,
+    orderedAtMs: number,
+  ): Promise<void> {
     // При остановке службы страницы не спрашиваются: «не ответила» оставляет доску.
     const stoppable: LinkProbe = async (url) =>
       this.signal?.aborted ? { error: 'stopping' } : probe(url);
     if (!(await noPageAlive(this.pool.loadSourceLinks(source.id), stoppable))) return;
-    const marked = markPagesGone(source.lastErrorMessage);
+    const marked = markPagesGone(source.lastErrorMessage, orderedAtMs);
     if (!marked || marked === source.lastErrorMessage) return;
     source.lastErrorMessage = marked;
     this.persistSourceState(source);
