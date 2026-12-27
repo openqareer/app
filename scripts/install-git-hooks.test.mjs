@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import {
   chmodSync,
   existsSync,
@@ -111,6 +111,40 @@ describe('install-git-hooks: every working copy runs its own hooks', () => {
     expect(readFileSync(foreign, 'utf8')).toBe('#!/bin/sh\nexit 0\n');
     expect(config(repo, '--local', '--get', 'core.hooksPath')).toBe('.husky');
     expect(report.warnings).toHaveLength(2);
+  });
+
+  it('replaces the old main-push guard and keeps what it did', () => {
+    const file = path.join(repo, '.git', 'hooks', 'pre-push');
+    writeFileSync(file, '#!/bin/sh\n# CPO 24.10: пуш в main = автовыкат на прод.\nexit 0\n');
+    writeHook(repo, 'pre-push', 'own-check');
+
+    expect(installHooks(repo).warnings).toEqual([]);
+
+    const push = (ref, extra = {}) =>
+      spawnSync(file, ['origin', 'url'], {
+        cwd: repo,
+        env: { ...env, ...extra },
+        input: `refs/heads/x aaa ${ref} bbb\n`,
+      }).status;
+    const ran = path.join(repo, 'hook-ran.txt');
+    expect(push('refs/heads/main')).toBe(1);
+    expect(existsSync(ran)).toBe(false);
+    expect(push('refs/heads/x')).toBe(0);
+    expect(readFileSync(ran, 'utf8').trim()).toBe('own-check');
+    expect(push('refs/heads/main', { OPENQAREER_ALLOW_MAIN_PUSH: '1' })).toBe(0);
+  });
+
+  it('skips the heavy pre-push of branches cut before 22.12', () => {
+    installHooks(repo);
+    writeFileSync(
+      path.join(repo, '.githooks', 'pre-push'),
+      '#!/bin/sh\necho heavy > hook-ran.txt\nexec node scripts/check-changed.mjs --no-e2e\n',
+      { mode: 0o755 },
+    );
+    const file = path.join(repo, '.git', 'hooks', 'pre-push');
+
+    expect(spawnSync(file, [], { cwd: repo, env, input: '' }).status).toBe(0);
+    expect(existsSync(path.join(repo, 'hook-ran.txt'))).toBe(false);
   });
 
   it('can be run twice', () => {

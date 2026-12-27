@@ -1,11 +1,14 @@
 import os from 'node:os';
 import { defineConfig, devices } from '@playwright/test';
 import { quarantinePattern, readQuarantine } from './scripts/flaky-quarantine.mjs';
-import { enterQueue } from './scripts/lib/machine-queue.mjs';
+import { enterQueue, isCli, refuseWideRun } from './scripts/lib/machine-queue.mjs';
 
 // B915: браузерные тесты — тяжёлый прогон. Берёт только главный процесс раннера;
 // воркеры и webServer наследуют OQ_QUEUE_HELD.
-if (!process.env.TEST_WORKER_INDEX) enterQueue('heavy', { label: 'playwright' });
+if (!process.env.TEST_WORKER_INDEX) {
+  if (isCli('playwright') || isCli('cli')) refuseWideRun(process.argv.slice(2));
+  enterQueue('heavy', { label: 'playwright' });
+}
 
 // Параллельные агенты в разных worktree задают свой порт, чтобы не делить превью.
 const port = Number(process.env.E2E_PORT ?? 4173);
