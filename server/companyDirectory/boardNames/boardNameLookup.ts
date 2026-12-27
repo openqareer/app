@@ -1,6 +1,7 @@
 import type { FreehireCompanyCard } from '../freehire/freehireClient';
 import { boardsOfCard } from '../freehire/freehireImport';
 import { isBoardCode } from '../boardNameCode';
+import { NAMELESS_TALENTREEF_CLIENTS } from '../boardNameSkipList';
 
 /**
  * B969: the employer's name as the platform or FreeHire states it. Nothing is derived from a slug:
@@ -109,7 +110,7 @@ export function lookupBoardName(
   candidate: NameCandidate,
   sources: NameSources,
 ): Promise<NameAnswer> {
-  return candidate.provider === 'jobappnetwork'
-    ? talentReefName(candidate.board, sources)
-    : paycorName(candidate, sources);
+  if (candidate.provider !== 'jobappnetwork') return paycorName(candidate, sources);
+  if (NAMELESS_TALENTREEF_CLIENTS.has(candidate.board)) return Promise.resolve(NONE);
+  return talentReefName(candidate.board, sources);
 }
