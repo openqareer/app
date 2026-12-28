@@ -1,9 +1,6 @@
 import { loadDailyCount, saveDailyCount } from './readingPosition';
 
 const DAY_MS = 86_400_000;
-/** Счёт, который не удалось записать в занятую базу. */
-const unsaved = new Map<string, { day: number; used: number }>();
-
 function dailyLimit(envName: string, fallback: number): number {
   const raw = process.env[envName]?.trim();
   const set = raw ? Number(raw) : fallback;
@@ -11,8 +8,9 @@ function dailyLimit(envName: string, fallback: number): number {
 }
 
 /**
- * B911: ещё одна новая вакансия площадки в сегодняшнюю порцию. Счёт по суткам UTC хранится
- * в базе: перезапуск службы и чтение из другого потока его не обнуляют.
+ * B911: ещё одна новая вакансия площадки в сегодняшнюю порцию. Счёт по суткам UTC лежит только
+ * в базе: перезапуск и чтение из другого потока его не обнуляют. Не записался — новую не берём,
+ * она придёт следующим чтением.
  */
 export function takeNewCard(
   platform: string,
@@ -21,10 +19,7 @@ export function takeNewCard(
   nowMs: number,
 ): boolean {
   const day = Math.floor(nowMs / DAY_MS);
-  const held = unsaved.get(platform);
-  const used = Math.max(loadDailyCount(platform, day) ?? 0, held?.day === day ? held.used : 0);
-  if (used >= dailyLimit(envName, fallback)) return false;
-  if (saveDailyCount(platform, day, used + 1)) unsaved.delete(platform);
-  else unsaved.set(platform, { day, used: used + 1 });
-  return true;
+  const used = loadDailyCount(platform, day);
+  if (used === undefined || used >= dailyLimit(envName, fallback)) return false;
+  return saveDailyCount(platform, day, used + 1);
 }

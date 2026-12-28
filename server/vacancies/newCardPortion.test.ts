@@ -1,6 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { takeNewCard } from './newCardPortion';
 import { useReadingPositions } from './readingPosition';
@@ -27,6 +28,23 @@ describe('B911: суточная порция новых вакансий', () =
     expect(take('paycom', 900)).toBe(false);
     expect(take('jazzhr', 900)).toBe(true);
     expect(take('paycom', 901)).toBe(true);
+    useReadingPositions(':memory:');
+    rmSync(directory, { recursive: true, force: true });
+  });
+
+  it('счёт не записался: новую не берём, она придёт следующим чтением', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'portion-'));
+    const database = join(directory, 'db.sqlite');
+    useReadingPositions(database);
+    expect(take('paycom', 920)).toBe(true);
+    const writer = new DatabaseSync(database);
+    writer.exec('BEGIN IMMEDIATE');
+
+    expect(take('paycom', 920)).toBe(false);
+
+    writer.exec('ROLLBACK');
+    writer.close();
+    expect(take('paycom', 920)).toBe(true);
     useReadingPositions(':memory:');
     rmSync(directory, { recursive: true, force: true });
   });
