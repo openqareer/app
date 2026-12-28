@@ -1,4 +1,5 @@
 import type { UnifiedVacancy, VacancyCluster } from '../domain/unifiedVacancy';
+import { isSameAd } from './absorbRedirects/sameAd';
 import {
   createClusterFromVacancy,
   mergeVacancyIntoCluster,
@@ -81,4 +82,29 @@ export function clusterOfRecord(
   if (!collided && sameVacancyTitle(record.title, cluster.canonicalTitle)) return cluster;
   const live = read(recordId);
   return live?.status === 'active' ? rebuildAround(live, cluster, read) : undefined;
+}
+
+/**
+ * B992: кластер для сохранённой вакансии. Записи в базе уже нет — название и город сверить не с чем,
+ * поэтому карточка показывается, только если то же объявление (адрес или номер у той же площадки)
+ * держит другая её запись или в ней нет ничего, кроме него. Иначе данные были бы от другой работы.
+ */
+export function clusterOfSavedRecord(
+  cluster: VacancyCluster,
+  recordId: string,
+  read: ReadRecord,
+  readAny: ReadRecord = read,
+): VacancyCluster | undefined {
+  if (readAny(recordId)) return clusterOfRecord(cluster, recordId, read, readAny);
+  const own = cluster.sources.find((source) => sourceMemberKey(source) === recordId);
+  if (!own) return undefined;
+  const sameAd = cluster.sources.filter(
+    ({ sourceUrl }) => sourceUrl === own.sourceUrl || isSameAd(sourceUrl, own.sourceUrl),
+  );
+  if (sameAd.length === cluster.sources.length) return cluster;
+  for (const source of sameAd) {
+    const id = sourceMemberKey(source);
+    if (id && read(id)) return clusterOfRecord(cluster, id, read, readAny);
+  }
+  return undefined;
 }

@@ -38,6 +38,20 @@ export interface SavedVacancyStateSource {
   withCities?(clusters: readonly ClusterLike[]): readonly ClusterLike[];
 }
 
+type SavedVacancyEngine = Omit<SavedVacancyStateSource, 'getActiveCluster' | 'withCities'> & {
+  getActiveClusterOfSaved(clusterId: string): ClusterLike | undefined;
+};
+
+/** B992: чтение каталога, которое не подставляет сохранённой данные другой работы. */
+export function savedVacancySource(engine: SavedVacancyEngine): SavedVacancyStateSource {
+  return {
+    getActiveCluster: (id) => engine.getActiveClusterOfSaved(id),
+    getActiveClusterByMemberKey: (key) => engine.getActiveClusterByMemberKey(key),
+    isKnownVacancyGone: (id) => engine.isKnownVacancyGone(id),
+    getVacancy: (id) => engine.getVacancy(id),
+  };
+}
+
 export interface SavedVacancyMatchContext {
   readonly candidateLevel: SeniorityLevel | undefined;
   readonly regions: readonly CandidateRegion[];
