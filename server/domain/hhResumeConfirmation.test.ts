@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { HhResumeSections, HhResumeSnapshot } from '../../shared/hhCandidateSession';
-import { confirmedHhResumeIds, hhConfirmationState, hhResumeTextMark, profileExperienceMark } from './hhResumeConfirmation';
+import type { HhResumeSections, HhResumeSnapshot, HhResumeVisibility } from '../../shared/hhCandidateSession';
+import { confirmedHhResumeIds, hhConfirmationState, hhResumeMark, profileExperienceMark } from './hhResumeConfirmation';
 import type { ResumeExperience } from './resumeStudioTypes';
 
 const KEY = Buffer.alloc(32, 3);
@@ -9,10 +9,10 @@ const SECTIONS: HhResumeSections = {
   title: 'CTO', about: 'Веду платформу', skills: ['Go', 'SQL'], placesComplete: true,
   places: [place('Ромашка', 'Запустил сервис\nСократил расходы на 40 %'), place('Василёк', 'Собрал команду')],
 };
-const snapshotOf = (sections?: HhResumeSections): HhResumeSnapshot => ({
-  resumes: [{ id: 'a', title: 'CTO' }], selected: { id: 'a', title: 'CTO', text: 'т', ...(sections ? { sections } : {}) }, readAt: '2026-12-25T10:00:00.000Z',
+const snapshotOf = (sections?: HhResumeSections, visibility: HhResumeVisibility = 'visible'): HhResumeSnapshot => ({
+  resumes: [{ id: 'a', title: 'CTO' }], selected: { id: 'a', title: 'CTO', text: 'т', visibility, ...(sections ? { sections } : {}) }, readAt: '2026-12-25T10:00:00.000Z',
 });
-const confirmation = { resumeId: 'a', textMark: hhResumeTextMark(KEY, SECTIONS), experienceMark: 'exp', confirmedAt: '2026-12-25T10:00:00.000Z' };
+const confirmation = { resumeId: 'a', textMark: hhResumeMark(KEY, SECTIONS, false), experienceMark: 'exp', confirmedAt: '2026-12-25T10:00:00.000Z' };
 const stateOf = (sections: HhResumeSections | undefined, experience = 'exp', confirmations = [confirmation]) =>
   hhConfirmationState({ key: KEY, snapshot: snapshotOf(sections), confirmations, experienceMark: () => experience }, 'a');
 
@@ -43,6 +43,18 @@ describe('B982: подтверждение резюме hh.ru', () => {
     expect(stateOf(undefined)).toBe('unread');
     expect(stateOf({ ...SECTIONS, places: [] })).toBe('unread');
     expect(stateOf({ ...SECTIONS, placesComplete: false })).toBe('unread');
+  });
+
+  it('скрыли после подтверждения — подтвердить заново; подтверждённое скрытым не блокируется', () => {
+    const of = (visibility: HhResumeVisibility | undefined, wasHidden: boolean) =>
+      hhConfirmationState({
+        key: KEY, snapshot: { ...snapshotOf(SECTIONS), selected: { ...snapshotOf(SECTIONS).selected!, visibility } },
+        confirmations: [{ ...confirmation, textMark: hhResumeMark(KEY, SECTIONS, wasHidden) }], experienceMark: () => 'exp',
+      }, 'a');
+    expect(of('hidden', false)).toBe('changed');
+    expect(of('hidden', true)).toBe('confirmed');
+    expect(of('visible', true)).toBe('confirmed');
+    expect(of(undefined, false)).toBe('unread');
   });
 
   it('без подтверждения не берётся ни одно резюме, даже единственное', () => {
