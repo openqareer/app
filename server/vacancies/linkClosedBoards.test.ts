@@ -49,6 +49,19 @@ describe('CareerPlug: переезд доски на партнёрский до
     expect(result.verdict).toBe('gone');
   });
 
+  it.each(['https://app.careerplug.com/jobs', 'https://jimmys-tavern.sfagentjobs.com/'])(
+    'переход на %s — снята',
+    async (location) => {
+      expect((await judge(CAREERPLUG, redirect(location))).verdict).toBe('gone');
+    },
+  );
+
+  it('переход на форму отклика той же вакансии — открыта', async () => {
+    const result = await judge(CAREERPLUG, redirect(`${CAREERPLUG}/apps/new`));
+
+    expect(result.verdict).toBe('open');
+  });
+
   it.each([
     'https://other-board.r365hire.com/',
     'https://jimmys-tavern.example.com/',

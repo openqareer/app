@@ -1,5 +1,5 @@
 import { isPostingPage, platformCardHeaders, platformCardUrl } from './platforms/cardProbe';
-import { askPage, isPinpointPosting, redirectsToPartnerRoot } from './closedRedirect';
+import { askPage, isPinpointPosting, redirectsOffBoard } from './closedRedirect';
 import { guardWebFetch } from '../connectors/publicFetch';
 import { logGoneEvidence } from './goneEvidence';
 import { officialFeedAsker } from './listedInFeed';
@@ -39,7 +39,7 @@ function redirectsToList(url: string, location: string): boolean {
   try {
     const from = new URL(url);
     const to = new URL(location, from);
-    if (to.host !== from.host) return redirectsToPartnerRoot(url, location);
+    if (to.host !== from.host) return redirectsOffBoard(url, location);
     if (keepsPostingId(from, to)) return false;
     const target = to.pathname.replace(/\/+$/u, '');
     const origin = from.pathname.replace(/\/+$/u, '');
