@@ -5,8 +5,8 @@
  */
 import { existsSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
-import { SALARY_COUNTRY_CITIES, type CountryCatalog } from '../../shared/salaryCountryCities';
-import { countryCatalogFrom } from './countryCatalog';
+import type { CountryCatalog } from '../../shared/salaryCountryCities';
+import { countryCatalogCodes, countryCatalogFrom } from './countryCatalog';
 
 /** Страница прочитала сама: поток ещё не отдал первую выборку. */
 const DIRECT_READ_TTL_MS = 15 * 60_000;
@@ -19,7 +19,7 @@ export function setCountryCatalog(code: string, value: CountryCatalog): void {
 }
 
 export function loadCountryCatalog(databasePath: string, code: string): CountryCatalog | null {
-  if (!Object.keys(SALARY_COUNTRY_CITIES[code] ?? {}).length) return null;
+  if (!countryCatalogCodes().includes(code)) return null;
   const cached = cache.get(code);
   if (cached && Date.now() < cached.until) return cached.value;
   if (!existsSync(databasePath)) return null;
@@ -31,6 +31,11 @@ export function loadCountryCatalog(databasePath: string, code: string): CountryC
   } finally {
     database.close();
   }
+}
+
+/** B921: только готовая выборка, без чтения базы в веб-запросе. */
+export function cachedCountryCatalog(code: string): CountryCatalog | undefined {
+  return cache.get(code)?.value;
 }
 
 /** Test seam. */
