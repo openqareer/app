@@ -866,7 +866,7 @@ test.describe('B676: своя вакансия', () => {
     await expect(page.locator('#vc-title')).toHaveText(OWN.title);
     const wide = testInfo.project.name === 'desktop-1440';
     await expect(page.locator(wide ? '.vc2-co' : '.v4-co-sub')).toHaveText(
-      wide ? 'Ритм Ритейл · Москва, офис' : 'Москва · офис',
+      wide ? 'Ритм Ритейл · Москва, на месте' : 'Москва · на месте',
     );
     await expectGates(page);
     await page.screenshot({ path: `.s13-shots/v04c-${testInfo.project.name}.png` });
