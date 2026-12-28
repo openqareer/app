@@ -76,6 +76,7 @@ export function recordAnswers(database: DatabaseSync, answers: readonly Answer[]
     `UPDATE site_page_check SET asked_ms = ?, verdict = ?, reason = NULL, gone_ms = NULL,
        noes = 0, held = 0, bare = ?, lane = ${REPEAT_LANE}, due_ms = ? WHERE id = ?`,
   );
+  const unqueue = database.prepare('DELETE FROM site_page_queued WHERE id = ?');
   const unknown = database.prepare(
     `UPDATE site_page_check SET asked_ms = ?, verdict = 'unknown', reason = ?, due_ms = ?,
        lane = CASE WHEN noes > 0 THEN ${AWAITING_LANE} ELSE ${REPEAT_LANE} END WHERE id = ?`,
@@ -91,6 +92,7 @@ export function recordAnswers(database: DatabaseSync, answers: readonly Answer[]
         if (missing) openMissing = [...openMissing, link.id];
         const answer = missing ? 'open_missing' : 'open';
         open.run(nowMs, answer, bare ? 1 : 0, nowMs + OPEN_AGAIN_MS, link.id);
+        unqueue.run(link.id);
         return [];
       }
       if (verdict === 'unknown') {

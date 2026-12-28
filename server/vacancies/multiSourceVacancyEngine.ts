@@ -102,6 +102,7 @@ import { freshnessWindow, isWithin, parseMs, clusterProjectionOf } from './vacan
 import type { LinkedinLivenessProbe } from './linkedinGuestLiveness';
 import type { HostPace } from './hostPace';
 import { runSitePageCheck, type SitePageCheckReport } from './sitePageCheck';
+import { queueSitePageCheck } from './sitePageQueue';
 import {
   LIVENESS_REFUSED_RETRY_MS,
   runSelectionLiveness,
@@ -2134,9 +2135,27 @@ export class MultiSourceVacancyEngine {
 
   private readonly pageEvidence: PageEvidence = {
     opened: (sourceId, vacancyId, nowMs) => this.notePageOpened(sourceId, vacancyId, nowMs),
-    mayRetire: (sourceId, vacancyId, nowMs) =>
-      confirmsAlive(this.observations.get(sourceId), vacancyId, nowMs),
+    // Выборка, сверка подборок и дочитывание сайт компании не снимают: это делает обход.
+    mayRetire: (sourceId, vacancyId, nowMs) => {
+      if (!isCompanySite(sourceId)) {
+        return confirmsAlive(this.observations.get(sourceId), vacancyId, nowMs);
+      }
+      this.queueForSiteWalk(sourceId, vacancyId, nowMs);
+      return false;
+    },
   };
+
+  private queueForSiteWalk(sourceId: string, vacancyId: string, nowMs: number): void {
+    const pool = this.pool as { transactionDatabase?: () => DatabaseSync };
+    if (!pool.transactionDatabase) return;
+    try {
+      queueSitePageCheck(pool.transactionDatabase(), vacancyId, nowMs);
+    } catch (error: unknown) {
+      // База занята: карточка остаётся открытой, и следующее «нет» поставит её снова.
+      const reason = error instanceof Error ? error.message : String(error);
+      console.warn(JSON.stringify({ event: 'site_page_queue_failed', sourceId, reason }));
+    }
+  }
 
   private readonly openPageSavedAt = new Map<string, number>();
 
@@ -3075,7 +3094,7 @@ export class MultiSourceVacancyEngine {
         skipped.add(url);
         return { error: 'остановка обслуживания' };
       },
-      { sample: candidates.length },
+      { sample: candidates.length, check: 'relist' },
     );
     const open = new Set(openVacancyIds);
     const closedIds = candidates
