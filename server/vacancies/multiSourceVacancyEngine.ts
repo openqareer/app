@@ -2854,7 +2854,7 @@ export class MultiSourceVacancyEngine {
     const freshFetched = this.pool.holdWorkFormats?.(intake) ?? intake;
     const known = this.pool.countListed?.(listed.map(({ id }) => id));
     logStaleIntake(source, fetched.length, listed.length, readingPartial);
-    const replaceRefused = await this.replaceRefusal(source.id, listed, readingPartial);
+    const replaceRefused = await this.replaceRefusal(source.id, listed, fetched, readingPartial);
     // B911: замены среза, а с ней DELETE без следа, у этих источников нет: снимает только страница.
     const partial = readingPartial || replaceRefused !== undefined || closesByPageOnly(source.id);
     const changedExistingMembership =
@@ -3115,15 +3115,24 @@ export class MultiSourceVacancyEngine {
   private async replaceRefusal(
     sourceId: string,
     kept: readonly UnifiedVacancy[],
+    read: readonly UnifiedVacancy[],
     readingPartial: boolean,
   ): Promise<ReplaceRefusal | undefined> {
     if (readingPartial) return undefined;
-    const existing = (await this.sourceSlice(sourceId)).total;
+    const { total: existing, active } = await this.sourceSlice(sourceId);
     const fetched = kept.length;
+    // B985: чтение без единой вакансии никого не снимает — не открывшаяся площадка читается так же.
+    // Площадки, где пропавших спрашивает карточка (B911), идут прежним путём: там снимает она.
+    const emptied = read.length === 0 && active > 0 && !confirmsAbsence(sourceId);
+    if (emptied) {
+      console.info(JSON.stringify({ event: 'empty_reading_held', sourceId, held: active }));
+    }
     // B886: сайт компании, который не открылся, читается как пустой (22.12: 1 683 сайта обнулились
     // при открытых вакансиях). Снятые закроет проверка ссылок.
     const emptySite = fetched === 0 && existing > 0 && isCompanySite(sourceId);
-    return emptySite || refusesSliceReplace(existing, fetched) ? { existing, fetched } : undefined;
+    return emptied || emptySite || refusesSliceReplace(existing, fetched)
+      ? { existing, fetched }
+      : undefined;
   }
 
   /**

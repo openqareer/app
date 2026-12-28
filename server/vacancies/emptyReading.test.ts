@@ -71,12 +71,15 @@ describe('пустое чтение при открытых вакансиях',
     warn.mockRestore();
   });
 
-  it('пустой полный список закрывает доску по обычным правилам', async () => {
+  it('пустой полный список никого не снимает (B985)', async () => {
     const { engine, read } = setup();
     await read([vacancy('a')]);
 
-    expect((await read([])).lastStatus).toBe('healthy');
-    expect(engine.getVacancies().items).toHaveLength(0);
+    const empty = await read([]);
+
+    expect(empty.lastStatus).toBe('degraded');
+    expect(empty.lastErrorMessage).toBe('empty_reading n=1 open=1');
+    expect(engine.getVacancies().items).toHaveLength(1);
   });
 
   it('своё невыполненное чтение и частичное с записями не считаются пустыми', async () => {
