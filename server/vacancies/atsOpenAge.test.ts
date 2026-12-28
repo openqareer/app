@@ -64,7 +64,7 @@ function setup(vacancies: UnifiedVacancy[]) {
       .loadVacancies(freshnessWindow())
       .map(({ id }) => id)
       .sort();
-  return { engine, stored };
+  return { engine, pool, stored };
 }
 
 describe('неполное чтение доски: возраст не прячет открытую вакансию с текстом', () => {
@@ -102,6 +102,7 @@ describe('неполное чтение доски: возраст не пряч
   it('меньше 8 ГиБ свободного диска — новые не берутся', () => {
     const database = new DatabaseSync(':memory:');
     database.exec('CREATE TABLE vacancy_pool (id TEXT PRIMARY KEY)');
+    database.exec('CREATE TABLE vacancy_pool_gone (id TEXT PRIMARY KEY)');
     database.exec("INSERT INTO vacancy_pool VALUES ('stored')");
 
     const answer = admitOpenAge(database, ['stored', 'new'], {
@@ -113,6 +114,32 @@ describe('неполное чтение доски: возраст не пряч
 
     expect([...answer.admitted]).toEqual(['stored']);
     expect(answer).toMatchObject({ taken: 0, deferred: 1, portionLeft: 0 });
+  });
+
+  it('снятая по странице не возвращается и порцию не тратит, пока доска держит её в списке', async () => {
+    vi.stubEnv('OPENQAREER_ATS_OPEN_AGE', 'helixjobs');
+    vi.stubEnv('OPENQAREER_ATS_OPEN_AGE_PORTION', '1');
+    const listed = [vacancy(1)];
+    const { engine, pool, stored } = setup(listed);
+    await engine.syncSource(ID);
+
+    pool.markExpired([`${ID}:1`], new Date().toISOString());
+    await engine.syncSource(ID);
+    expect(stored()).toEqual([]);
+
+    // Уборка вычищенных: от записи остаётся только отметка о смерти.
+    const database = pool.transactionDatabase();
+    database.exec(
+      `INSERT INTO vacancy_pool_gone (id, expired_at, first_seen_ms, record)
+       SELECT id, expired_at, 0, '{}' FROM vacancy_pool WHERE expired_at IS NOT NULL;
+       DELETE FROM vacancy_pool_index WHERE id = '${ID}:1';
+       DELETE FROM vacancy_pool WHERE id = '${ID}:1';`,
+    );
+    vi.stubEnv('OPENQAREER_ATS_OPEN_AGE_PORTION', '2');
+    listed.push(vacancy(2));
+    await engine.syncSource(ID);
+
+    expect(stored()).toEqual([`${ID}:2`]);
   });
 
   it('площадка берётся по имени из адреса источника, текст — не короче двухсот знаков', () => {

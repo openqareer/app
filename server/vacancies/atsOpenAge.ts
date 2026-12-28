@@ -36,7 +36,7 @@ export function hasFullText(vacancy: UnifiedVacancy): boolean {
 }
 
 export interface OpenAgeAdmission {
-  /** Уже лежащие у нас и новые в пределах порции. */
+  /** Уже лежащие или снятые у нас и новые в пределах порции. */
   readonly admitted: ReadonlySet<string>;
   readonly taken: number;
   /** Отложены порцией или местом на диске. */
@@ -52,7 +52,10 @@ interface Spent {
 const isSpent = (value: unknown): value is Spent =>
   typeof value === 'object' && value !== null && 'day' in value && 'count' in value;
 
-/** Счётчик порции живёт в базе: перезапуск обслуживания не начинает сутки заново. */
+/**
+ * Счётчик порции живёт в базе: перезапуск обслуживания не начинает сутки заново.
+ * Уже снятые порцию не тратят: их дальше отсеет `refusedIntake`.
+ */
 export function admitOpenAge(
   database: DatabaseSync,
   ids: readonly string[],
@@ -61,7 +64,8 @@ export function admitOpenAge(
   const rows = database
     .prepare(
       `SELECT j.value AS id FROM json_each(?) j
-        WHERE NOT EXISTS (SELECT 1 FROM vacancy_pool p WHERE p.id = j.value)`,
+        WHERE NOT EXISTS (SELECT 1 FROM vacancy_pool p WHERE p.id = j.value)
+          AND NOT EXISTS (SELECT 1 FROM vacancy_pool_gone g WHERE g.id = j.value)`,
     )
     .all(JSON.stringify(ids)) as { id: string }[];
   const fresh = new Set(rows.map(({ id }) => id));
