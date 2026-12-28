@@ -17,6 +17,7 @@ vi.mock('./atsFacts', () => ({
   loadAtsLetter,
 }));
 
+const { MANUAL_APPLY_MANDATES } = await import('../../../legal/capabilityConsents');
 const {
   closeCandidateWindow,
   inCandidateWindow,
@@ -135,6 +136,8 @@ describe('B922: город выбирают при чтении формы', () 
   beforeEach(() => {
     profile.facts = { location: 'Dubai, UAE', city: 'Dubai' };
     desktop.readAtsOptions.mockReset().mockResolvedValue(options);
+    const versionId = MANUAL_APPLY_MANDATES[0];
+    consents.getAccountCapabilityConsents.mockResolvedValue([{ versionId, revokedAt: null }]);
   });
   afterEach(() => {
     profile.facts = {};
@@ -151,6 +154,24 @@ describe('B922: город выбирают при чтении формы', () 
   ])('список %s: вопрос остаётся текстовым, форма открыта', async (_name, given) => {
     given();
     expect((await read()).options).toEqual([]);
+  });
+
+  it.each([
+    ['не дано', async () => []],
+    ['не прочиталось', async () => Promise.reject(new Error('сеть'))],
+  ])('поручение на отклик %s: город на сайте не набирается', async (_name, given) => {
+    consents.getAccountCapabilityConsents.mockImplementation(given);
+    expect((await read()).options).toEqual([]);
+    expect(desktop.readAtsOptions).not.toHaveBeenCalled();
+  });
+
+  it('почта и имя при чтении формы не набираются, даже если поле — список', async () => {
+    profile.facts = { fullName: 'Мила Пример', email: 'mila@example.com' };
+    const listed = [NAME, { ...NAME, key: 'id:email', label: 'Email' }];
+    const fields = listed.map((field) => ({ ...field, kind: 'combobox' }));
+    desktop.openAtsForm.mockResolvedValue({ ...READY, form: { fields, step: 'submit' } });
+    await openForm('v1', ADDRESS, 'Acme');
+    expect(desktop.readAtsOptions).not.toHaveBeenCalled();
   });
 
   it('города в профиле нет: список не трогаем', async () => {

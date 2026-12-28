@@ -131,12 +131,16 @@ export async function readFormAt(
   address: AtsAddress,
   employer: string,
 ): Promise<Opened> {
-  const [facts, isPolicyMandated] = await Promise.all([loadAtsFacts(), policyMandated()]);
+  // Согласия не прочитаны — считаем, что их нет.
+  const versions = acceptedVersions().catch((): readonly string[] => []);
+  const [facts, accepted] = await Promise.all([loadAtsFacts(), versions]);
   try {
     const report = await desktop.openAtsForm(vacancyId, address.url);
     if (!report) throw new Error('ats_no_answer');
-    const form = formOf(report, address.host, employer, undefined, isPolicyMandated);
+    const form = formOf(report, address.host, employer, undefined, hasPolicyMandate(accepted));
     if ('kind' in form) return form;
+    // До поручения на отклик данные кандидата на сайте работодателя не набираются.
+    if (!hasApplyMandate(accepted)) return { kind: 'form', form, facts };
     const read = (key: string, query: string) => desktop.readAtsOptions(vacancyId, key, query);
     return { kind: 'form', form: await withKnownOptions(form, facts, read), facts };
   } catch (reason) {
@@ -183,11 +187,6 @@ async function acceptedVersions(): Promise<readonly string[]> {
 
 export async function mandateAccepted(): Promise<boolean> {
   return hasApplyMandate(await acceptedVersions());
-}
-
-/** Согласия не прочитаны — галочку политики подтверждает кандидат. */
-async function policyMandated(): Promise<boolean> {
-  return acceptedVersions().then(hasPolicyMandate, () => false);
 }
 
 export interface AtsSendInput {
