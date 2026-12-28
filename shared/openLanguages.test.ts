@@ -7,6 +7,7 @@ import {
   CATALOG_LIST_PATHS,
   CATALOG_ROOT_PATH,
   openSiteLanguages,
+  SALARY_ROOT_PATH,
   siteLanguage,
 } from './siteLanguages';
 
@@ -25,7 +26,7 @@ describe('open languages', () => {
   it('pairs every translated page across all languages, x-default is English', () => {
     // Каталог вакансий связывает только языковые корни: его проверяет siteLanguages.test.
     const paired = siteLanguage('de').translatedPaths.filter(
-      (path) => !path.startsWith(CATALOG_ROOT_PATH),
+      (path) => !path.startsWith(CATALOG_ROOT_PATH) && path !== SALARY_ROOT_PATH,
     );
     for (const path of paired) {
       const at = (code: string) => (path === '/' ? `/${code}` : `/${code}${path}`);
@@ -55,9 +56,9 @@ describe('open languages', () => {
   it('lists every translated page and article in the sitemap', () => {
     const paths = urls();
     for (const code of TRANSLATED) {
-      // Списки каталога открываются, но в поиск не идут (B918).
+      // Списки каталога (B918) и зарплаты (B921) открываются, но в поиск не идут.
       const listed = siteLanguage(code).translatedPaths.filter(
-        (path) => !CATALOG_LIST_PATHS.includes(path),
+        (path) => !CATALOG_LIST_PATHS.includes(path) && path !== SALARY_ROOT_PATH,
       );
       for (const path of listed) {
         expect(paths).toContain(path === '/' ? `/${code}` : `/${code}${path}`);

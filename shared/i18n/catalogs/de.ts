@@ -1367,7 +1367,7 @@
 "Другие вакансии в {place}":["Weitere Stellen in ",["place"]],\
 "Загрузить резюме":["Lebenslauf hochladen"],\
 "Зарплаты {role} по городам":["Gehälter für ",["role"]," nach Städten"],\
-"Зарплаты по профессиям":["Gehälter nach Beruf"],\
+"Зарплаты по профессиям":["Gehälter"],\
 "Здесь пока мало вакансий":["Noch wenige Stellen hier"],\
 "из них {count} с вилкой «от — до»":[["count"]," mit Spanne „von – bis“"],\
 "медиана вилок":["Median der Spannen"],\
@@ -1722,6 +1722,68 @@
 "Полезные доказательства":["Nützliche Belege"],\
 "Расхождения с резюме":["Weicht vom Lebenslauf ab"],\
 "Устаревшие профили":["Veraltete Profile"],\
+"{count, plural, one {# вакансия} few {# вакансии} many {# вакансий} other {# вакансии}}":[["count","plural",{"one":["#"," Stelle"],"other":["#"," Stellen"]}]],\
+"{lower} – {upper} в год":[["lower"]," – ",["upper"]," pro Jahr"],\
+"{role}: зарплата в США в {year} году":[["role"],": Gehalt in den USA ",["year"]],\
+"Берём вакансии с вилкой за год в долларах. Отдельно считаем медиану нижней и верхней границы. Уровень, где вакансий с вилкой меньше {minimum}, не показываем. Пересчёт каждый день.":["Wir werten Stellenanzeigen mit einer Gehaltsspanne pro Jahr in US-Dollar aus. Den Median der Unter- und der Obergrenze berechnen wir getrennt. Level mit weniger als ",["minimum"]," Stellen mit Gehaltsspanne zeigen wir nicht an. Täglich neu berechnet."],\
+"Вакансий с вилкой «от — до» пока меньше {minimum}, поэтому медиану не публикуем.":["Bisher nennen weniger als ",["minimum"]," Stellen eine Gehaltsspanne von–bis, deshalb veröffentlichen wir keinen Median."],\
+"Вилки из открытых вакансий: у каждой цифры есть выборка, валюта и дата.":["Gehaltsspannen aus offenen Stellen: Zu jeder Zahl gibt es Stichprobe, Währung und Datum."],\
+"Вопросы на собеседовании по профессии":["Interviewfragen zu diesem Beruf"],\
+"Все зарплаты по профессиям и странам":["Alle Gehälter nach Beruf und Land"],\
+"Все уровни":["Alle Level"],\
+"Выборка: {sample} с вилкой за 90 дней":["Stichprobe: ",["sample"]," mit Gehaltsspanne in den letzten 90 Tagen"],\
+"Где больше всего вакансий в Великобритании?":["Wo gibt es in Großbritannien die meisten Stellen?"],\
+"Где больше всего вакансий в Германии?":["Wo gibt es in Deutschland die meisten Stellen?"],\
+"Где больше всего вакансий в Испании?":["Wo gibt es in Spanien die meisten Stellen?"],\
+"Где больше всего вакансий в США?":["Wo gibt es in den USA die meisten Stellen?"],\
+"Где больше всего вакансий во Франции?":["Wo gibt es in Frankreich die meisten Stellen?"],\
+"Где искать: города с вакансиями":["Wo suchen: Städte mit offenen Stellen"],\
+"Дата: {date}":["Datum: ",["date"]],\
+"до налогов. Половина вакансий платит":["brutto. Die Hälfte der Stellen zahlt"],\
+"Зарплаты":["Gehälter"],\
+"Зарплаты · обновлено {date}":["Gehälter · aktualisiert am ",["date"]],\
+"Зарплаты в Великобритании в вакансиях":["Gehälter in Stellenanzeigen in Großbritannien"],\
+"Зарплаты в Германии в вакансиях":["Gehälter in Stellenanzeigen in Deutschland"],\
+"Зарплаты в Испании в вакансиях":["Gehälter in Stellenanzeigen in Spanien"],\
+"Зарплаты в США в вакансиях":["Gehälter in Stellenanzeigen in den USA"],\
+"Зарплаты во Франции в вакансиях":["Gehälter in Stellenanzeigen in Frankreich"],\
+"Зарплаты по профессиям и странам":["Gehälter nach Beruf und Land"],\
+"Зарплаты по странам · по вакансиям":["Gehälter nach Ländern · aus Stellenanzeigen"],\
+"Источник: {source}. Выборка: {sample} с вилкой «от — до». Данные на {date}.":["Quelle: ",["source"],". Stichprobe: ",["sample"]," mit Gehaltsspanne von–bis. Stand: ",["date"],"."],\
+"Источник: вакансии открытого каталога OpenQareer, в которых названы США":["Quelle: Stellen aus dem offenen OpenQareer-Katalog, in denen die USA genannt sind"],\
+"Как считаются эти цифры?":["Wie werden diese Zahlen berechnet?"],\
+"Какую зарплату предлагают вакансии в Великобритании?":["Welches Gehalt bieten Stellenanzeigen in Großbritannien?"],\
+"Какую зарплату предлагают вакансии в Германии?":["Welches Gehalt bieten Stellenanzeigen in Deutschland?"],\
+"Какую зарплату предлагают вакансии в Испании?":["Welches Gehalt bieten Stellenanzeigen in Spanien?"],\
+"Какую зарплату предлагают вакансии в США?":["Welches Gehalt bieten Stellenanzeigen in den USA?"],\
+"Какую зарплату предлагают вакансии во Франции?":["Welches Gehalt bieten Stellenanzeigen in Frankreich?"],\
+"Коротко:":["Kurz gesagt:"],\
+"Медиана вилок":["Median der ausgeschriebenen Gehaltsspannen"],\
+"Медиана вилок в вакансиях — {median} {per} до налогов, половина вакансий платит {range}. Выборка: {sample} с вилкой «от — до», {source}, {date}.":["Der Median der ausgeschriebenen Gehaltsspannen liegt bei ",["median"]," ",["per"]," brutto, die Hälfte der Stellen zahlt ",["range"],". Stichprobe: ",["sample"]," mit Gehaltsspanne von–bis, ",["source"],", ",["date"],"."],\
+"Налоги в вакансиях не указаны.":["Die Stellenanzeigen nennen nicht, ob vor oder nach Steuern."],\
+"Открытый каталог OpenQareer, {date}.":["Offener OpenQareer-Katalog, ",["date"],"."],\
+"открытый каталог вакансий OpenQareer, крупные города: {cities}":["offener Stellenkatalog von OpenQareer, größere Städte: ",["cities"]],\
+"открытый каталог вакансий OpenQareer, крупные города: {cities}; доски: {boards}":["offener Stellenkatalog von OpenQareer, größere Städte: ",["cities"],"; Jobbörsen: ",["boards"]],\
+"Посчитать зарплату на руки":["Nettogehalt berechnen"],\
+"Сколько зарабатывают в Великобритании по вакансиям в {year} году":["Was man in Großbritannien laut Stellenanzeigen ",["year"]," verdient"],\
+"Сколько зарабатывают в Германии по вакансиям в {year} году":["Was man in Deutschland laut Stellenanzeigen ",["year"]," verdient"],\
+"Сколько зарабатывают в Испании по вакансиям в {year} году":["Was man in Spanien laut Stellenanzeigen ",["year"]," verdient"],\
+"Сколько зарабатывают в США по вакансиям в {year} году":["Was man in den USA laut Stellenanzeigen ",["year"]," verdient"],\
+"Сколько зарабатывают во Франции по вакансиям в {year} году":["Was man in Frankreich laut Stellenanzeigen ",["year"]," verdient"],\
+"Сколько платят по профессии {role} в США?":["Wie viel wird in den USA im Beruf ",["role"]," gezahlt?"],\
+"Составить резюме под вакансию":["Lebenslauf auf eine Stelle zuschneiden"],\
+"Суммы в долларах США за год":["Jahresbeträge in US-Dollar"],\
+"Типичная вилка в вакансиях США по профессии {role}: от {lower} до {upper} в год. {taxes} Выборка: {sample} с вилкой, {date}.":["Übliche Gehaltsspanne in US-Stellenanzeigen für ",["role"],": ",["lower"]," bis ",["upper"]," pro Jahr. ",["taxes"]," Stichprobe: ",["sample"]," mit Spanne, ",["date"],"."],\
+"Уровень не указан":["Level nicht angegeben"],\
+"Франция":["Frankreich"],\
+"Цифры обновляются, загляните через пару минут.":["Die Zahlen werden gerade aktualisiert. Schauen Sie in ein paar Minuten wieder vorbei."],\
+"Частые вопросы о зарплате в Великобритании":["Häufige Fragen zum Gehalt in Großbritannien"],\
+"Частые вопросы о зарплате в Германии":["Häufige Fragen zum Gehalt in Deutschland"],\
+"Частые вопросы о зарплате в Испании":["Häufige Fragen zum Gehalt in Spanien"],\
+"Частые вопросы о зарплате в США":["Häufige Fragen zum Gehalt in den USA"],\
+"Частые вопросы о зарплате во Франции":["Häufige Fragen zum Gehalt in Frankreich"],\
+"Это суммы до налогов.":["Es sind Bruttobeträge."],\
+"Это суммы на руки.":["Es sind Nettobeträge."],\
 "В задачах роли — «{quote}». Какой результат здесь ждут в первые месяцы?":["Zur Rolle gehört „",["quote"],"“. Welches Ergebnis erwarten Sie hier in den ersten Monaten?"],\
 "В задачах роли — «{quote}». Расскажите о похожей задаче: что сделали вы и чем она закончилась?":["Zur Rolle gehört „",["quote"],"“. Erzählen Sie von einer ähnlichen Aufgabe. Was haben Sie getan, und wie ist sie ausgegangen?"],\
 "В описании вакансии — «{quote}». Какой ваш опыт ближе всего к этому?":["In der Stellenbeschreibung steht „",["quote"],"“. Welche Ihrer Erfahrungen kommt dem am nächsten?"],\
@@ -1865,7 +1927,6 @@
 "Только федеральный налог и FICA, налог штата не учтён. Одинокий работник, стандартный вычет.":["Nur Bundessteuer und FICA, ohne Steuer des Bundesstaats. Alleinstehend, Standardabzug."],\
 "Трудовой договор (CLT), без иждивенцев и тринадцатой зарплаты.":["Arbeitsvertrag (CLT), ohne Unterhaltsberechtigte und ohne 13. Gehalt."],\
 "Февраль":["Februar"],\
-"Франция":["Frankreich"],\
 "Штатный работник, без годового налога на высокий доход.":["Angestellte in Vollzeit, ohne jährliche Zusatzsteuer auf hohe Einkommen."],\
 "Январь":["Januar"],\
 "Чтобы найти, кто ведёт вакансию, включите режим «Вы в поиске»: мы будем искать контакты нанимающих по вашим вакансиям.":["Um herauszufinden, wer eine Stelle betreut, aktivieren Sie „Offen für Angebote“: Wir suchen dann nach Kontakten der Einstellenden zu Ihren Stellen."],\
@@ -3218,7 +3279,6 @@
 "Прибавка в той же роли":["Eine Gehaltserhöhung in derselben Rolle"],\
 "сделано":["erledigt"],\
 "Цель выбрана {day}.":["Ziel gesetzt am ",["day"],"."],\
-"{count, plural, one {# вакансия} few {# вакансии} many {# вакансий} other {# вакансии}}":[["count","plural",{"one":["#"," Stelle"],"other":["#"," Stellen"]}]],\
 "{min}–{max} тыс. ₽":[["min"],"–",["max"]," Tsd. ₽"],\
 "{missing, plural, one {Не хватает # навыка и одной истории.} other {Не хватает # навыков и одной истории.}}":[["missing","plural",{"one":["Es fehlen ","#"," Fähigkeit und eine Geschichte."],"other":["Es fehlen ","#"," Fähigkeiten und eine Geschichte."]}]],\
 "{owned} из {total, plural, one {# требования} other {# требований}}":[["owned"]," von ",["total","plural",{"one":["#"," Anforderung"],"other":["#"," Anforderungen"]}]],\
@@ -6308,7 +6368,6 @@
 "Это гарантия, что мне дадут визу?":["Garantiert mir das ein Visum?"],\
 "Как найти работу за границей":["So finden Sie Arbeit im Ausland"],\
 "Как уезжают работать":["So klappt der Job im Ausland"],\
-"Коротко:":["Kurz gesagt:"],\
 "Не рейтинг «лучших стран», а пути релокации, которые открыты именно вам, с вашим гражданством, профессией, языком и семьёй. По официальным правилам 2026 года, у каждой цифры есть источник.":["Kein Ranking der „besten Länder“, sondern Relocation-Wege, die genau Ihnen offenstehen – mit Ihrer Staatsangehörigkeit, Ihrem Beruf, Ihren Sprachkenntnissen und Ihrer Familie. Nach den offiziellen Regeln 2026, jede Zahl mit Quelle."],\
 "Оценка переезда · 6 вопросов · без регистрации":["Umzugscheck · 6 Fragen · ohne Anmeldung"],\
 "Работа за границей и релокация, пути по странам | OpenQareer":["Arbeiten im Ausland und Relocation: Wege je Land | OpenQareer"],\
@@ -6427,6 +6486,17 @@
 "Страховка":["Versicherung"],\
 "Сумма на руки":["Nettobetrag"],\
 "Считать от":["Berechnen ab"],\
+"вакансий с вилкой":["Stellen mit Gehaltsspanne"],\
+"Вилки по уровням":["Gehaltsspannen nach Level"],\
+"Выборка":["Stichprobe"],\
+"Годовые суммы в долларах США.":["Jahresbeträge in US-Dollar."],\
+"Зарплата в вакансиях":["Gehalt in Stellenanzeigen"],\
+"Медиана верхней границы":["Median der Obergrenze"],\
+"Медиана нижней границы":["Median der Untergrenze"],\
+"По странам":["Nach Ländern"],\
+"Половина вакансий":["Die Hälfte der Stellen"],\
+"Профессии в США":["Berufe in den USA"],\
+"Профессия":["Beruf"],\
 ": оценка профиля и ролей, подбор вакансий и 2 отклика в месяц без срока.":[": Profil- und Rollenbewertung, Stellenauswahl und 2 Bewerbungen im Monat, zeitlich unbegrenzt."],\
 "Входит":["Enthalten"],\
 "Начните с Free":["Starten Sie mit Free"],\
@@ -6475,7 +6545,6 @@
 "Доски компаний, открытые ленты, hh.ru и LinkedIn в одном списке. У каждой процент совпадения.":["Karriereseiten von Unternehmen, offene Feeds und LinkedIn in einer Liste. Jede Stelle mit einem Match-Wert."],\
 "Живой каталог.":["Lebendiger Katalog."],\
 "Загрузите резюме или расскажите о себе. Первый результат бесплатно.":["Laden Sie Ihren Lebenslauf hoch oder erzählen Sie von sich. Das erste Ergebnis ist kostenlos."],\
-"Зарплаты":["Gehälter"],\
 "Зарплаты — это вилки из вакансий.":["Die Gehälter sind Spannen aus Stellenanzeigen."],\
 "Зарплаты по этим ролям.":["Gehälter für diese Rollen."],\
 "И размер выборки.":["Und die Stichprobengröße."],\
