@@ -9,7 +9,7 @@ import type {
   LinkedinAutoApplyTask,
   SiteAutoApplyTask,
 } from '../../../../../shared/autoApply';
-import { HH_APPLY_OUTCOMES } from '../../../../../shared/hhCandidateSession';
+import { HH_APPLY_OUTCOMES, type HhResumeSummary } from '../../../../../shared/hhCandidateSession';
 import { invokeDesktopCommand, isTauriEnvironment } from '../../../../services/desktop/desktopBridge';
 import { CoachApiError } from '../../../coach/apiClient';
 import { logConnectorDiagnostic } from '../../../connections/connectorSession';
@@ -49,6 +49,8 @@ export interface HhAutoApplyDriver {
   send(task: HhAutoApplyTask, maySend: () => Promise<boolean>): Promise<HhAutoReport>;
   sendLinkedin(task: LinkedinAutoApplyTask, maySend: () => Promise<boolean>): Promise<AutoApplyResult>;
   sendSite(task: SiteAutoApplyTask, maySend: () => Promise<boolean>): Promise<AutoApplyResult>;
+  /** B982: перечитать резюме hh.ru перед откликом; `false` — не прочиталось, отклик ждёт. */
+  reread(resume: HhResumeSummary): Promise<boolean>;
   /** Есть ли отклик на площадке: только чтение. */
   check(task: AutoApplyCheckTask): Promise<AutoApplyCheckResult>;
 }
@@ -69,6 +71,10 @@ const windowDriver: HhAutoApplyDriver = {
   async sendSite(task, maySend) {
     const { sendSiteTask } = await import('../ats/atsAutoTask');
     return sendSiteTask(task, maySend);
+  },
+  async reread(resume) {
+    const { rereadForAutoApply } = await import('./hhCheckedRead');
+    return rereadForAutoApply(resume);
   },
   async check(task) {
     const { checkAutoApply } = await import('../autoApplyCheck');
@@ -162,16 +168,24 @@ async function checkNext(driver: HhAutoApplyDriver): Promise<boolean> {
   return true;
 }
 
+async function rereadStale(driver: HhAutoApplyDriver, resume: HhResumeSummary): Promise<boolean> {
+  const isRead = await driver.reread(resume).catch(() => false);
+  logConnectorDiagnostic('hh-auto-reread', isRead ? 'read' : 'failed', 'ok');
+  return isRead;
+}
+
 async function sendNext(driver: HhAutoApplyDriver): Promise<number> {
   // Задание берётся, только когда окно уже наше: взятое не ждёт в очереди к окну.
   if (!(await driver.free())) return AUTO_APPLY_STEP_MS;
-  const { task, claimId, nextCheckAt } = await claimAutoApply(PLATFORMS);
+  const { task, claimId, nextCheckAt, staleHhResume } = await claimAutoApply(PLATFORMS);
+  if (!task && staleHhResume && (await rereadStale(driver, staleHhResume))) return AUTO_APPLY_STEP_MS;
   if (!task) return (await checkNext(driver)) ? AUTO_APPLY_STEP_MS : untilNext(nextCheckAt);
   const result = await sendTask(driver, task, claimId);
   const stored = { taskId: task.taskId, result: claimId ? { ...result, claimId } : result };
   writeStored(stored);
   logConnectorDiagnostic(`${task.platform}-auto-apply`, result.outcome, result.failureCode ?? 'ok');
   await deliver(stored);
+  if (staleHhResume) await rereadStale(driver, staleHhResume);
   return AUTO_APPLY_STEP_MS;
 }
 

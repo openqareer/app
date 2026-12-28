@@ -3516,6 +3516,10 @@ msgid "Неверный список вакансий для разбора."
 msgstr "La lista de ofertas para analizar no es válida."
 
 #. js-lingui-explicit-id
+msgid "В подборе уже десять ролей. Уберите одну, чтобы добавить новую."
+msgstr "Tus ofertas recomendadas ya cubren diez puestos. Quita uno para añadir otro."
+
+#. js-lingui-explicit-id
 msgid "Для действий от вашего имени требуется действующее согласие."
 msgstr "Para actuar en tu nombre se necesita un consentimiento vigente."
 
@@ -4220,10 +4224,6 @@ msgid "Напишите результат."
 msgstr "Escribe el resultado."
 
 #. js-lingui-explicit-id
-msgid "В подборе уже десять ролей. Уберите одну, чтобы добавить новую."
-msgstr "Tus ofertas recomendadas ya cubren diez puestos. Quita uno para añadir otro."
-
-#. js-lingui-explicit-id
 msgid "Название роли не прочиталось."
 msgstr "No se pudo leer el nombre del puesto."
 
@@ -4432,6 +4432,14 @@ msgid "Проверьте ответы."
 msgstr "Revisa tus respuestas."
 
 #. js-lingui-explicit-id
+msgid "Выберите резюме hh.ru."
+msgstr "Elige un currículum de hh.ru."
+
+#. js-lingui-explicit-id
+msgid "Резюме hh.ru не прочитались. Повторите."
+msgstr "No pudimos leer tus currículums de hh.ru. Inténtalo de nuevo."
+
+#. js-lingui-explicit-id
 msgid "Выберите резюме hh.ru ещё раз: его разделы не прочитаны."
 msgstr "Elige de nuevo tu currículum de hh.ru. No pudimos leer sus secciones."
 
@@ -4460,10 +4468,6 @@ msgid "Вы уже откликнулись на эту вакансию чер�
 msgstr "Ya te has postulado a esta oferta a través de hh.ru."
 
 #. js-lingui-explicit-id
-msgid "Выберите резюме hh.ru."
-msgstr "Elige un currículum de hh.ru."
-
-#. js-lingui-explicit-id
 msgid "Исход этого отклика уже записан."
 msgstr "El resultado de esta candidatura ya está registrado."
 
@@ -4486,10 +4490,6 @@ msgstr "Enviar candidatura"
 #. js-lingui-explicit-id
 msgid "Подтвердите отклик и выберите резюме."
 msgstr "Confirma la candidatura y elige un currículum."
-
-#. js-lingui-explicit-id
-msgid "Резюме hh.ru не прочитались. Повторите."
-msgstr "No pudimos leer tus currículums de hh.ru. Inténtalo de nuevo."
 
 #. js-lingui-explicit-id
 msgid "Резюме под вакансию ещё не готово. Повторите его создание."
@@ -8448,6 +8448,46 @@ msgid "Само ответит о контактах, опыте и языках
 msgstr "Responde sola sobre contactos, experiencia e idiomas. Sobre dinero, traslado y lo demás le preguntará"
 
 #. js-lingui-explicit-id
+msgid "Изменилось, подтвердите заново"
+msgstr "Ha cambiado, confírmalo de nuevo"
+
+#. js-lingui-explicit-id
+msgid "Не подтверждено для автооткликов"
+msgstr "No confirmado para las candidaturas automáticas"
+
+#. js-lingui-explicit-id
+msgid "Подтвердить для автооткликов"
+msgstr "Confirmar para las candidaturas automáticas"
+
+#. js-lingui-explicit-id
+msgid "Подтверждено для автооткликов"
+msgstr "Confirmado para las candidaturas automáticas"
+
+#. js-lingui-explicit-id
+msgid "Показать текст"
+msgstr "Mostrar texto"
+
+#. js-lingui-explicit-id
+msgid "Резюме не прочиталось"
+msgstr "No pudimos leer el currículum"
+
+#. js-lingui-explicit-id
+msgid "Резюме не сохранилось"
+msgstr "No se guardó el currículum"
+
+#. js-lingui-explicit-id
+msgid "Скрыть текст"
+msgstr "Ocultar texto"
+
+#. js-lingui-explicit-id
+msgid "Снять подтверждение"
+msgstr "Retirar la confirmación"
+
+#. js-lingui-explicit-id
+msgid "Читаем резюме на hh.ru…"
+msgstr "Leyendo tu currículum de hh.ru…"
+
+#. js-lingui-explicit-id
 msgid "Подключить hh.ru"
 msgstr "Conectar hh.ru"
 
@@ -8480,6 +8520,10 @@ msgid "Войти в hh.ru"
 msgstr "Iniciar sesión en hh.ru"
 
 #. js-lingui-explicit-id
+msgid "Выбрать резюме"
+msgstr "Elegir currículum"
+
+#. js-lingui-explicit-id
 msgid "Какое резюме hh.ru взять"
 msgstr "Qué currículum de hh.ru usar"
 
@@ -8494,10 +8538,6 @@ msgstr "Abrir ventana"
 #. js-lingui-explicit-id
 msgid "Открыть окно hh.ru"
 msgstr "Abrir la ventana de hh.ru"
-
-#. js-lingui-explicit-id
-msgid "Подтвердить"
-msgstr "Confirmar"
 
 #. js-lingui-explicit-id
 msgid "Профиль из hh.ru не обновился"
@@ -8524,16 +8564,12 @@ msgid "Резюме на hh.ru"
 msgstr "Currículums en hh.ru"
 
 #. js-lingui-explicit-id
-msgid "Резюме не сохранилось"
-msgstr "No se guardó el currículum"
+msgid "Скрыто на hh.ru"
+msgstr "Oculto en hh.ru"
 
 #. js-lingui-explicit-id
 msgid "Читаем профиль в LinkedIn…"
 msgstr "Leyendo tu perfil de LinkedIn…"
-
-#. js-lingui-explicit-id
-msgid "Читаем резюме на hh.ru…"
-msgstr "Leyendo tu currículum de hh.ru…"
 
 #. js-lingui-explicit-id
 msgid "Заявка не отправилась"
@@ -10860,6 +10896,10 @@ msgid "Неверный код"
 msgstr "Código incorrecto"
 
 #. js-lingui-explicit-id
+msgid "Подтвердить"
+msgstr "Confirmar"
+
+#. js-lingui-explicit-id
 msgid "{host} не принял отклик."
 msgstr "{host} no aceptó tu candidatura."
 
@@ -11012,6 +11052,14 @@ msgid "Чтобы отправить отклик, войдите в hh.ru в о
 msgstr "Para enviar tu candidatura, inicia sesión en hh.ru en la ventana de la app"
 
 #. js-lingui-explicit-id
+msgid "О себе"
+msgstr "Sobre ti"
+
+#. js-lingui-explicit-id
+msgid "Опыт по местам"
+msgstr "Experiencia laboral"
+
+#. js-lingui-explicit-id
 msgid "{count, plural, one {# правка} few {# правки} many {# правок} other {# правки}} под эту вакансию"
 msgstr "{count, plural, one {# cambio} other {# cambios}} para esta oferta"
 
@@ -11022,14 +11070,6 @@ msgstr "Sin cambios"
 #. js-lingui-explicit-id
 msgid "Изменено на hh.ru"
 msgstr "Actualizado en hh.ru"
-
-#. js-lingui-explicit-id
-msgid "О себе"
-msgstr "Sobre ti"
-
-#. js-lingui-explicit-id
-msgid "Опыт по местам"
-msgstr "Experiencia laboral"
 
 #. js-lingui-explicit-id
 msgid "Предложение: "
@@ -19600,8 +19640,8 @@ msgid "Не получилось поставить на паузу"
 msgstr "No se pudo pausar"
 
 #. js-lingui-explicit-id
-msgid "Открыть hh.ru"
-msgstr "Abrir hh.ru"
+msgid "Подтвердите резюме на hh.ru в приложении OpenQareer"
+msgstr "Confirma tu currículum de hh.ru en la aplicación OpenQareer"
 
 #. js-lingui-explicit-id
 msgid "Поставить на паузу"
@@ -20304,12 +20344,12 @@ msgid "Выберите в LinkedIn английский язык, чтобы а
 msgstr "Cambia LinkedIn a inglés para continuar allí las candidaturas automáticas"
 
 #. js-lingui-explicit-id
-msgid "Выберите резюме hh.ru для автооткликов"
-msgstr "Elige un currículum de hh.ru para las candidaturas automáticas"
-
-#. js-lingui-explicit-id
 msgid "Обновите приложение OpenQareer, чтобы автоотклики продолжились"
 msgstr "Actualiza la aplicación OpenQareer para continuar las candidaturas automáticas"
+
+#. js-lingui-explicit-id
+msgid "Подтвердите резюме на hh.ru для автооткликов"
+msgstr "Confirma tu currículum de hh.ru para las candidaturas automáticas"
 
 #. js-lingui-explicit-id
 msgid "Сайты работодателей"

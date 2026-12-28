@@ -1,16 +1,12 @@
 import { createHmac } from 'node:crypto';
-import {
-  hhPlacesUnchecked,
-  hhSectionsRead,
-  type HhResumeSections,
-  type HhResumeSnapshot,
-} from '../../shared/hhCandidateSession';
-import { hhSectionsAsRead, hhSpoiledCopyIds } from './hhSpoiledCopies';
+import type { HhConfirmationState, HhResumeSections, HhResumeSnapshot } from '../../shared/hhCandidateSession';
+import { hhWholeRead } from './hhResumeRead';
+import { hhSpoiledCopyIds } from './hhSpoiledCopies';
 import type { ResumeExperience } from './resumeStudioTypes';
 
 /**
  * B982: на hh.ru автоотклик уходит только с резюме, которое кандидат видел и подтвердил. Подтверждение
- * держится, пока не изменились текст этого резюме и опыт в профиле.
+ * держится, пока не изменились текст этого резюме и опыт в профиле и пока видимое резюме не скрыли.
  */
 export interface HhResumeConfirmation {
   readonly resumeId: string;
@@ -18,9 +14,6 @@ export interface HhResumeConfirmation {
   readonly experienceMark: string;
   readonly confirmedAt: string;
 }
-
-/** `unread` — текста нет или он виден не весь; `changed` — подтверждали другой текст или другой опыт. */
-export type HhConfirmationState = 'unread' | 'unconfirmed' | 'changed' | 'confirmed';
 
 const plain = (text: string | undefined): string => (text ?? '').normalize('NFKC').replace(/\s+/gu, ' ').trim();
 
@@ -34,15 +27,9 @@ function markOf(key: Buffer, purpose: string, value: unknown): string {
   return createHmac('sha256', key).update(`${purpose}\u0000${JSON.stringify(value)}`).digest('base64url');
 }
 
-/** Разделы резюме, прочитанные целиком: только их можно показать и подтвердить. */
-export function hhWholeSections(snapshot: HhResumeSnapshot, resumeId: string): HhResumeSections | null {
-  const sections = hhSectionsAsRead(snapshot, resumeId);
-  if (!hhSectionsRead(sections) || sections.placesComplete === false || hhPlacesUnchecked(sections)) return null;
-  return sections;
-}
-
-export function hhResumeTextMark(key: Buffer, { title, about, skills, places }: HhResumeSections): string {
-  return markOf(key, 'hh-resume-text', [
+/** Отпечаток показанного: текст и то, было ли резюме скрыто. */
+export function hhResumeMark(key: Buffer, { title, about, skills, places }: HhResumeSections, isHidden: boolean): string {
+  return markOf(key, isHidden ? 'hh-hidden-resume-text' : 'hh-resume-text', [
     plain(title),
     lines(about),
     skills.map(plain).sort(),
@@ -77,13 +64,13 @@ export interface HhConfirmationInput {
 }
 
 export function hhConfirmationState(input: HhConfirmationInput, resumeId: string): HhConfirmationState {
-  const sections = hhWholeSections(input.snapshot, resumeId);
-  if (!sections) return 'unread';
+  const read = hhWholeRead(input.snapshot, resumeId);
+  if (!read) return 'unread';
   const confirmation = input.confirmations.find((item) => item.resumeId === resumeId);
   if (!confirmation) return 'unconfirmed';
-  const isSame =
-    confirmation.textMark === hhResumeTextMark(input.key, sections) &&
-    confirmation.experienceMark === input.experienceMark();
+  // Подтверждали скрытое, а теперь оно видно всем: повторять незачем. Наоборот — нужно.
+  const accepted = [true, ...(read.isHidden ? [] : [false])].map((isHidden) => hhResumeMark(input.key, read.sections, isHidden));
+  const isSame = accepted.includes(confirmation.textMark) && confirmation.experienceMark === input.experienceMark();
   return isSame ? 'confirmed' : 'changed';
 }
 

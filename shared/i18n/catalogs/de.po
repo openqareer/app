@@ -3516,6 +3516,10 @@ msgid "Неверный список вакансий для разбора."
 msgstr "Die Liste der Stellen für die Auswertung ist ungültig."
 
 #. js-lingui-explicit-id
+msgid "В подборе уже десять ролей. Уберите одну, чтобы добавить новую."
+msgstr "In Ihren Treffern sind bereits zehn Rollen. Entfernen Sie eine, um eine neue hinzuzufügen."
+
+#. js-lingui-explicit-id
 msgid "Для действий от вашего имени требуется действующее согласие."
 msgstr "Für Aktionen in Ihrem Namen ist eine gültige Einwilligung erforderlich."
 
@@ -4220,10 +4224,6 @@ msgid "Напишите результат."
 msgstr "Geben Sie das Ergebnis ein."
 
 #. js-lingui-explicit-id
-msgid "В подборе уже десять ролей. Уберите одну, чтобы добавить новую."
-msgstr "In Ihren Treffern sind bereits zehn Rollen. Entfernen Sie eine, um eine neue hinzuzufügen."
-
-#. js-lingui-explicit-id
 msgid "Название роли не прочиталось."
 msgstr "Die Rollenbezeichnung konnte nicht gelesen werden."
 
@@ -4432,6 +4432,14 @@ msgid "Проверьте ответы."
 msgstr "Prüfen Sie Ihre Antworten."
 
 #. js-lingui-explicit-id
+msgid "Выберите резюме hh.ru."
+msgstr "Wählen Sie einen hh.ru-Lebenslauf."
+
+#. js-lingui-explicit-id
+msgid "Резюме hh.ru не прочитались. Повторите."
+msgstr "Ihre hh.ru-Lebensläufe konnten nicht gelesen werden. Versuchen Sie es erneut."
+
+#. js-lingui-explicit-id
 msgid "Выберите резюме hh.ru ещё раз: его разделы не прочитаны."
 msgstr "Wählen Sie Ihren hh.ru-Lebenslauf erneut. Seine Abschnitte konnten nicht gelesen werden."
 
@@ -4460,10 +4468,6 @@ msgid "Вы уже откликнулись на эту вакансию чер�
 msgstr "Sie haben sich auf diese Stelle bereits über hh.ru beworben."
 
 #. js-lingui-explicit-id
-msgid "Выберите резюме hh.ru."
-msgstr "Wählen Sie einen hh.ru-Lebenslauf."
-
-#. js-lingui-explicit-id
 msgid "Исход этого отклика уже записан."
 msgstr "Das Ergebnis dieser Bewerbung ist bereits erfasst."
 
@@ -4486,10 +4490,6 @@ msgstr "Bewerbung senden"
 #. js-lingui-explicit-id
 msgid "Подтвердите отклик и выберите резюме."
 msgstr "Bestätigen Sie die Bewerbung und wählen Sie einen Lebenslauf."
-
-#. js-lingui-explicit-id
-msgid "Резюме hh.ru не прочитались. Повторите."
-msgstr "Ihre hh.ru-Lebensläufe konnten nicht gelesen werden. Versuchen Sie es erneut."
 
 #. js-lingui-explicit-id
 msgid "Резюме под вакансию ещё не готово. Повторите его создание."
@@ -8448,6 +8448,46 @@ msgid "Само ответит о контактах, опыте и языках
 msgstr "Zu Kontakten, Erfahrung und Sprachen antwortet die App selbst. Nach Geld, Umzug und allem anderen fragt sie Sie"
 
 #. js-lingui-explicit-id
+msgid "Изменилось, подтвердите заново"
+msgstr "Geändert, bitte erneut bestätigen"
+
+#. js-lingui-explicit-id
+msgid "Не подтверждено для автооткликов"
+msgstr "Nicht für Auto-Bewerbungen bestätigt"
+
+#. js-lingui-explicit-id
+msgid "Подтвердить для автооткликов"
+msgstr "Für Auto-Bewerbungen bestätigen"
+
+#. js-lingui-explicit-id
+msgid "Подтверждено для автооткликов"
+msgstr "Für Auto-Bewerbungen bestätigt"
+
+#. js-lingui-explicit-id
+msgid "Показать текст"
+msgstr "Text anzeigen"
+
+#. js-lingui-explicit-id
+msgid "Резюме не прочиталось"
+msgstr "Lebenslauf konnte nicht gelesen werden"
+
+#. js-lingui-explicit-id
+msgid "Резюме не сохранилось"
+msgstr "Lebenslauf nicht gespeichert"
+
+#. js-lingui-explicit-id
+msgid "Скрыть текст"
+msgstr "Text ausblenden"
+
+#. js-lingui-explicit-id
+msgid "Снять подтверждение"
+msgstr "Bestätigung zurückziehen"
+
+#. js-lingui-explicit-id
+msgid "Читаем резюме на hh.ru…"
+msgstr "Ihr hh.ru-Lebenslauf wird gelesen…"
+
+#. js-lingui-explicit-id
 msgid "Подключить hh.ru"
 msgstr "hh.ru verbinden"
 
@@ -8480,6 +8520,10 @@ msgid "Войти в hh.ru"
 msgstr "Bei hh.ru anmelden"
 
 #. js-lingui-explicit-id
+msgid "Выбрать резюме"
+msgstr "Lebenslauf wählen"
+
+#. js-lingui-explicit-id
 msgid "Какое резюме hh.ru взять"
 msgstr "Welchen hh.ru-Lebenslauf verwenden"
 
@@ -8494,10 +8538,6 @@ msgstr "Fenster öffnen"
 #. js-lingui-explicit-id
 msgid "Открыть окно hh.ru"
 msgstr "hh.ru-Fenster öffnen"
-
-#. js-lingui-explicit-id
-msgid "Подтвердить"
-msgstr "Bestätigen"
 
 #. js-lingui-explicit-id
 msgid "Профиль из hh.ru не обновился"
@@ -8524,16 +8564,12 @@ msgid "Резюме на hh.ru"
 msgstr "Lebensläufe auf hh.ru"
 
 #. js-lingui-explicit-id
-msgid "Резюме не сохранилось"
-msgstr "Lebenslauf nicht gespeichert"
+msgid "Скрыто на hh.ru"
+msgstr "Auf hh.ru verborgen"
 
 #. js-lingui-explicit-id
 msgid "Читаем профиль в LinkedIn…"
 msgstr "Ihr LinkedIn-Profil wird gelesen…"
-
-#. js-lingui-explicit-id
-msgid "Читаем резюме на hh.ru…"
-msgstr "Ihr hh.ru-Lebenslauf wird gelesen…"
 
 #. js-lingui-explicit-id
 msgid "Заявка не отправилась"
@@ -10860,6 +10896,10 @@ msgid "Неверный код"
 msgstr "Falscher Code"
 
 #. js-lingui-explicit-id
+msgid "Подтвердить"
+msgstr "Bestätigen"
+
+#. js-lingui-explicit-id
 msgid "{host} не принял отклик."
 msgstr "{host} hat Ihre Bewerbung nicht akzeptiert."
 
@@ -11012,6 +11052,14 @@ msgid "Чтобы отправить отклик, войдите в hh.ru в о
 msgstr "Um Ihre Bewerbung zu senden, melden Sie sich bei hh.ru im App-Fenster an"
 
 #. js-lingui-explicit-id
+msgid "О себе"
+msgstr "Über mich"
+
+#. js-lingui-explicit-id
+msgid "Опыт по местам"
+msgstr "Berufserfahrung"
+
+#. js-lingui-explicit-id
 msgid "{count, plural, one {# правка} few {# правки} many {# правок} other {# правки}} под эту вакансию"
 msgstr "{count, plural, one {# Änderung} other {# Änderungen}} für diese Stelle"
 
@@ -11022,14 +11070,6 @@ msgstr "Keine Änderungen"
 #. js-lingui-explicit-id
 msgid "Изменено на hh.ru"
 msgstr "Auf hh.ru geändert"
-
-#. js-lingui-explicit-id
-msgid "О себе"
-msgstr "Über mich"
-
-#. js-lingui-explicit-id
-msgid "Опыт по местам"
-msgstr "Berufserfahrung"
 
 #. js-lingui-explicit-id
 msgid "Предложение: "
@@ -19600,8 +19640,8 @@ msgid "Не получилось поставить на паузу"
 msgstr "Pausieren hat nicht geklappt"
 
 #. js-lingui-explicit-id
-msgid "Открыть hh.ru"
-msgstr "hh.ru öffnen"
+msgid "Подтвердите резюме на hh.ru в приложении OpenQareer"
+msgstr "Bestätigen Sie Ihren hh.ru-Lebenslauf in der OpenQareer-App"
 
 #. js-lingui-explicit-id
 msgid "Поставить на паузу"
@@ -20304,12 +20344,12 @@ msgid "Выберите в LinkedIn английский язык, чтобы а
 msgstr "Stellen Sie LinkedIn auf Englisch um, damit die Auto-Bewerbungen dort weiterlaufen"
 
 #. js-lingui-explicit-id
-msgid "Выберите резюме hh.ru для автооткликов"
-msgstr "Wählen Sie einen hh.ru-Lebenslauf für Auto-Bewerbungen"
-
-#. js-lingui-explicit-id
 msgid "Обновите приложение OpenQareer, чтобы автоотклики продолжились"
 msgstr "Aktualisieren Sie die OpenQareer-App, damit die Auto-Bewerbungen weiterlaufen"
+
+#. js-lingui-explicit-id
+msgid "Подтвердите резюме на hh.ru для автооткликов"
+msgstr "Bestätigen Sie Ihren hh.ru-Lebenslauf für Auto-Bewerbungen"
 
 #. js-lingui-explicit-id
 msgid "Сайты работодателей"

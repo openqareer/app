@@ -876,6 +876,7 @@
 "Неверные параметры запроса вакансий.":["Ungültige Parameter der Stellenabfrage."],\
 "Неверные фильтры подборки для разбора.":["Die Filter für diese Auswertung sind ungültig."],\
 "Неверный список вакансий для разбора.":["Die Liste der Stellen für die Auswertung ist ungültig."],\
+"В подборе уже десять ролей. Уберите одну, чтобы добавить новую.":["In Ihren Treffern sind bereits zehn Rollen. Entfernen Sie eine, um eine neue hinzuzufügen."],\
 "Для действий от вашего имени требуется действующее согласие.":["Für Aktionen in Ihrem Namen ist eine gültige Einwilligung erforderlich."],\
 "Не удалось выполнить действия. Попробуйте позже.":["Die Aktionen ließen sich nicht ausführen. Versuchen Sie es später noch einmal."],\
 "Некорректные параметры kill-switch.":["Die Kill-Switch-Einstellungen sind ungültig."],\
@@ -1052,7 +1053,6 @@
 "Место работы в профиле изменилось. Обновите страницу.":["Diese Stelle hat sich in Ihrem Profil geändert. Laden Sie die Seite neu."],\
 "Место работы не найдено.":["Arbeitsstelle nicht gefunden."],\
 "Напишите результат.":["Geben Sie das Ergebnis ein."],\
-"В подборе уже десять ролей. Уберите одну, чтобы добавить новую.":["In Ihren Treffern sind bereits zehn Rollen. Entfernen Sie eine, um eine neue hinzuzufügen."],\
 "Название роли не прочиталось.":["Die Rollenbezeichnung konnte nicht gelesen werden."],\
 "Неизвестный исход.":["Unbekanntes Ergebnis."],\
 "Переписка изменилась.":["Die Unterhaltung hat sich geändert."],\
@@ -1105,6 +1105,8 @@
 "Анкета не найдена.":["Dieses Bewerbungsformular wurde nicht gefunden."],\
 "Вопросы анкеты не прочитались.":["Die Fragen des Formulars konnten nicht gelesen werden."],\
 "Проверьте ответы.":["Prüfen Sie Ihre Antworten."],\
+"Выберите резюме hh.ru.":["Wählen Sie einen hh.ru-Lebenslauf."],\
+"Резюме hh.ru не прочитались. Повторите.":["Ihre hh.ru-Lebensläufe konnten nicht gelesen werden. Versuchen Sie es erneut."],\
 "Выберите резюме hh.ru ещё раз: его разделы не прочитаны.":["Wählen Sie Ihren hh.ru-Lebenslauf erneut. Seine Abschnitte konnten nicht gelesen werden."],\
 "Другой вариант не собрался. Попробуйте позже.":["Eine weitere Version konnte nicht geschrieben werden. Versuchen Sie es später erneut."],\
 "Проверьте правку.":["Prüfen Sie Ihre Änderung."],\
@@ -1112,14 +1114,12 @@
 "hh.ru не подтвердил отклик. Проверьте его на hh.ru.":["hh.ru hat Ihre Bewerbung nicht bestätigt. Prüfen Sie sie auf hh.ru."],\
 "hh.ru просил проверку. Следующий отклик через hh.ru — через час.":["hh.ru hat eine Prüfung verlangt. In einer Stunde können Sie sich wieder über hh.ru bewerben."],\
 "Вы уже откликнулись на эту вакансию через hh.ru.":["Sie haben sich auf diese Stelle bereits über hh.ru beworben."],\
-"Выберите резюме hh.ru.":["Wählen Sie einen hh.ru-Lebenslauf."],\
 "Исход этого отклика уже записан.":["Das Ergebnis dieser Bewerbung ist bereits erfasst."],\
 "На hh.ru по этому адресу другая вакансия. Отклик не отправлен.":["Dieser hh.ru-Link führt zu einer anderen Stelle. Ihre Bewerbung wurde nicht gesendet."],\
 "На сегодня отклики через hh.ru закончились. Завтра можно продолжить.":["Die hh.ru-Bewerbungen für heute sind aufgebraucht. Morgen können Sie weitermachen."],\
 "Не указана вакансия.":["Keine Stelle angegeben."],\
 "Отправить отклик":["Bewerbung senden"],\
 "Подтвердите отклик и выберите резюме.":["Bestätigen Sie die Bewerbung und wählen Sie einen Lebenslauf."],\
-"Резюме hh.ru не прочитались. Повторите.":["Ihre hh.ru-Lebensläufe konnten nicht gelesen werden. Versuchen Sie es erneut."],\
 "Резюме под вакансию ещё не готово. Повторите его создание.":["Der angepasste Lebenslauf ist noch nicht fertig. Erstellen Sie ihn erneut."],\
 "Резюме под вакансию не создано. Повторите.":["Der angepasste Lebenslauf wurde nicht erstellt. Versuchen Sie es erneut."],\
 "Сначала выберите резюме hh.ru.":["Wählen Sie zuerst einen hh.ru-Lebenslauf."],\
@@ -2109,6 +2109,16 @@
 "Поручаю":["Ich beauftrage"],\
 "Поручение":["Auftrag"],\
 "Само ответит о контактах, опыте и языках. О деньгах, переезде и остальном спросит вас":["Zu Kontakten, Erfahrung und Sprachen antwortet die App selbst. Nach Geld, Umzug und allem anderen fragt sie Sie"],\
+"Изменилось, подтвердите заново":["Geändert, bitte erneut bestätigen"],\
+"Не подтверждено для автооткликов":["Nicht für Auto-Bewerbungen bestätigt"],\
+"Подтвердить для автооткликов":["Für Auto-Bewerbungen bestätigen"],\
+"Подтверждено для автооткликов":["Für Auto-Bewerbungen bestätigt"],\
+"Показать текст":["Text anzeigen"],\
+"Резюме не прочиталось":["Lebenslauf konnte nicht gelesen werden"],\
+"Резюме не сохранилось":["Lebenslauf nicht gespeichert"],\
+"Скрыть текст":["Text ausblenden"],\
+"Снять подтверждение":["Bestätigung zurückziehen"],\
+"Читаем резюме на hh.ru…":["Ihr hh.ru-Lebenslauf wird gelesen…"],\
 "Подключить hh.ru":["hh.ru verbinden"],\
 "hh.ru не открывается из вашей сети. Смените сеть или загрузите PDF-резюме.":["hh.ru lässt sich aus Ihrem Netzwerk nicht öffnen. Wechseln Sie das Netzwerk oder laden Sie Ihren Lebenslauf als PDF hoch."],\
 "Войдите в hh.ru в отдельном окне. Веб-версия не может прочитать страницу и не обновит резюме.":["Melden Sie sich bei hh.ru in einem separaten Fenster an. Die Webversion kann diese Seite nicht lesen, daher wird Ihr Lebenslauf nicht aktualisiert."],\
@@ -2117,20 +2127,19 @@
 "Показать окно":["Fenster anzeigen"],\
 "hh.ru просит пройти проверку":["hh.ru verlangt eine Prüfung von Ihnen"],\
 "Войти в hh.ru":["Bei hh.ru anmelden"],\
+"Выбрать резюме":["Lebenslauf wählen"],\
 "Какое резюме hh.ru взять":["Welchen hh.ru-Lebenslauf verwenden"],\
 "Нужен вход в LinkedIn":["Zuerst bei LinkedIn anmelden"],\
 "Открыть окно":["Fenster öffnen"],\
 "Открыть окно hh.ru":["hh.ru-Fenster öffnen"],\
-"Подтвердить":["Bestätigen"],\
 "Профиль из hh.ru не обновился":["Das hh.ru-Profil wurde nicht aktualisiert"],\
 "Профиль из LinkedIn не обновился":["Das LinkedIn-Profil wurde nicht aktualisiert"],\
 "Профиль обновлён из hh.ru":["Profil von hh.ru aktualisiert"],\
 "Резюме hh.ru не прочитались":["Ihre hh.ru-Lebensläufe konnten nicht gelesen werden"],\
 "Резюме для откликов: {title}":["Lebenslauf für Bewerbungen: ",["title"]],\
 "Резюме на hh.ru":["Lebensläufe auf hh.ru"],\
-"Резюме не сохранилось":["Lebenslauf nicht gespeichert"],\
+"Скрыто на hh.ru":["Auf hh.ru verborgen"],\
 "Читаем профиль в LinkedIn…":["Ihr LinkedIn-Profil wird gelesen…"],\
-"Читаем резюме на hh.ru…":["Ihr hh.ru-Lebenslauf wird gelesen…"],\
 "Заявка не отправилась":["Ihre Anfrage konnte nicht gesendet werden"],\
 "Заявка отправлена":["Anfrage gesendet"],\
 "Оставить заявку":["Anfrage senden"],\
@@ -2712,6 +2721,7 @@
 "Код из письма на почте":["Code aus der E-Mail"],\
 "Код не отправлен. Повторите.":["Der Code wurde nicht gesendet. Versuchen Sie es erneut."],\
 "Неверный код":["Falscher Code"],\
+"Подтвердить":["Bestätigen"],\
 "{host} не принял отклик.":[["host"]," hat Ihre Bewerbung nicht akzeptiert."],\
 "{host} не принял письмо. Повторите.":[["host"]," hat das Anschreiben nicht akzeptiert. Versuchen Sie es erneut."],\
 "{host} не принял резюме. Повторите.":[["host"]," hat den Lebenslauf nicht akzeptiert. Versuchen Sie es erneut."],\
@@ -2750,11 +2760,11 @@
 "Показать резюме работодателям из другой страны":["Meinen Lebenslauf Arbeitgebern in einem anderen Land zeigen"],\
 "Согласен на обработку персональных данных работодателем":["Ich bin damit einverstanden, dass der Arbeitgeber meine personenbezogenen Daten verarbeitet"],\
 "Чтобы отправить отклик, войдите в hh.ru в окне приложения":["Um Ihre Bewerbung zu senden, melden Sie sich bei hh.ru im App-Fenster an"],\
+"О себе":["Über mich"],\
+"Опыт по местам":["Berufserfahrung"],\
 "{count, plural, one {# правка} few {# правки} many {# правок} other {# правки}} под эту вакансию":[["count","plural",{"one":["#"," Änderung"],"other":["#"," Änderungen"]}]," für diese Stelle"],\
 "Без правок":["Keine Änderungen"],\
 "Изменено на hh.ru":["Auf hh.ru geändert"],\
-"О себе":["Über mich"],\
-"Опыт по местам":["Berufserfahrung"],\
 "Предложение: ":["Vorschlag: "],\
 "Применить":["Anwenden"],\
 "Применить все на hh.ru":["Alle auf hh.ru anwenden"],\
@@ -4897,7 +4907,7 @@
 "autoApply.keepRunning":["Weiterlaufen lassen"],\
 "Не получилось возобновить автоотклики":["Auto-Bewerbungen konnten nicht fortgesetzt werden"],\
 "Не получилось поставить на паузу":["Pausieren hat nicht geklappt"],\
-"Открыть hh.ru":["hh.ru öffnen"],\
+"Подтвердите резюме на hh.ru в приложении OpenQareer":["Bestätigen Sie Ihren hh.ru-Lebenslauf in der OpenQareer-App"],\
 "Поставить на паузу":["Pausieren"],\
 "{sent} сегодня из {limit}":[["sent"]," von ",["limit"]," heute"],\
 "Автоотклики не загрузились.":["Auto-Bewerbungen wurden nicht geladen."],\
@@ -5073,8 +5083,8 @@
 "Войдите в hh.ru, чтобы автоотклики продолжились":["Melden Sie sich bei hh.ru an, damit die Auto-Bewerbungen weiterlaufen"],\
 "Войдите в LinkedIn, чтобы автоотклики там продолжились":["Melden Sie sich bei LinkedIn an, damit die Auto-Bewerbungen dort weiterlaufen"],\
 "Выберите в LinkedIn английский язык, чтобы автоотклики там продолжились":["Stellen Sie LinkedIn auf Englisch um, damit die Auto-Bewerbungen dort weiterlaufen"],\
-"Выберите резюме hh.ru для автооткликов":["Wählen Sie einen hh.ru-Lebenslauf für Auto-Bewerbungen"],\
 "Обновите приложение OpenQareer, чтобы автоотклики продолжились":["Aktualisieren Sie die OpenQareer-App, damit die Auto-Bewerbungen weiterlaufen"],\
+"Подтвердите резюме на hh.ru для автооткликов":["Bestätigen Sie Ihren hh.ru-Lebenslauf für Auto-Bewerbungen"],\
 "Сайты работодателей":["Websites der Arbeitgeber"],\
 "Запись из приложения есть, {duration}.":["Eine Aufnahme aus der App liegt vor, ",["duration"],"."],\
 "Запись из файла есть, {duration}.":["Eine hochgeladene Aufnahme liegt vor, ",["duration"],"."],\
