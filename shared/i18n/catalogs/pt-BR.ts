@@ -1325,8 +1325,8 @@
 "{count, plural, one {вакансия} few {вакансии} many {вакансий} other {вакансии}}":[["count","plural",{"one":["vaga"],"other":["vagas"]}]],\
 "Гибрид":["Híbrido"],\
 "Место не указано":["Local não informado"],\
+"На месте":["Presencial"],\
 "Не указан":["Não informado"],\
-"Офис":["Presencial"],\
 "Работодатель не указан":["Empresa não informada"],\
 "Удалённо":["Remoto"],\
 "Удалённо · {place}":["Remoto · ",["place"]],\
@@ -2015,11 +2015,13 @@
 "Страница вакансий":["Página de carreiras"],\
 "ТрудВсем":["TrudVsem"],\
 "гибрид":["híbrido"],\
-"офис":["presencial"],\
+"на месте":["presencial"],\
 "удалённо":["remoto"],\
 "Подпись обновления не прошла проверку. Установка отменена.":["Não foi possível verificar a assinatura da atualização. A instalação foi cancelada."],\
+"Есть несохранённый текст":["Há texto não salvo"],\
 "Загрузка прервалась. Работа продолжается на текущей версии, ничего не потеряно.":["O download foi interrompido. Você pode continuar usando a versão atual, e nada foi perdido."],\
 "Новое":["Novo"],\
+"Перезапустить не получилось":["Não foi possível reiniciar"],\
 "Сервис вернул ответ неожиданной формы. Повторите запрос.":["Recebemos uma resposta inesperada. Tente de novo."],\
 "Напомнить компании {company} про ответ":["Perguntar à ",["company"]," sobre uma resposta"],\
 "Напомнить компании про ответ":["Perguntar à empresa sobre uma resposta"],\
@@ -3276,6 +3278,7 @@
 "{salary} на руки":[["salary"]," líquido"],\
 "Введите сумму цифрами":["Digite o valor em algarismos"],\
 "Введите сумму цифрами, например 250 000":["Digite o valor em algarismos, por exemplo 250.000"],\
+"офис":["presencial"],\
 "Слишком большая сумма":["O valor é grande demais"],\
 "Слишком большая сумма. Проверьте число нулей":["O valor é grande demais. Confira o número de zeros"],\
 "Сохранено · подборка обновится":["Salvo · suas vagas recomendadas serão atualizadas"],\
@@ -4768,6 +4771,7 @@
 "Добавить навык":["Adicionar uma habilidade"],\
 "Добавить систему или инструмент":["Adicionar um sistema ou ferramenta"],\
 "Ещё работаю здесь":["Ainda trabalho aqui"],\
+"Офис":["Presencial"],\
 "Период работы":["Período de trabalho"],\
 "Системы и инструменты":["Sistemas e ferramentas"],\
 "Убрать: {skill}":["Remover: ",["skill"]],\
@@ -5306,6 +5310,9 @@
 "Уведомления, есть важное":["Notificações, incluindo importantes"],\
 "Уведомления, новых: {count}":["Notificações, ",["count"]," novas"],\
 "Уведомления, новых: {count}, есть важное":["Notificações, ",["count"]," novas, incluindo importantes"],\
+"Обновление готово":["Atualização pronta"],\
+"Перезапустим, когда закончится отправка":["Vamos reiniciar quando o envio terminar"],\
+"Перезапустить без сохранения":["Reiniciar sem salvar"],\
 "nav.responses":["Enviadas"],\
 "nav.today":["Hoje"],\
 "Карьерный дневник":["Diário de carreira"],\

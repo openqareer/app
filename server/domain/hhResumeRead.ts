@@ -44,14 +44,22 @@ export function withHhReading(previous: HhResumeSnapshot | null, { resumes, resu
   if (!ids.has(resume.id) || !isWhole(resume.sections)) return null;
   const read: HhResumeContent = { ...resume, visibility, checkedAt: now.toISOString() };
   const selected = previous?.selected && ids.has(previous.selected.id) ? previous.selected : null;
+  // Страница видимости точнее прежней пометки списка.
+  const seen = ({ hidden: _hidden, ...summary }: HhResumeSummary): HhResumeSummary => summary;
+  const isShown = visibility === 'visible';
   const others = (previous?.contents ?? []).filter(({ id }) => id !== resume.id && ids.has(id));
   return {
     ...previous,
-    resumes: listed,
+    resumes: listed.map((item) => (isShown && item.id === resume.id ? seen(item) : item)),
     selected: selected?.id === resume.id ? read : selected,
     contents: [{ ...read, text: read.text.slice(0, HH_REVIEW_TEXT_MAX_LENGTH) }, ...others],
     readAt: previous?.readAt ?? now.toISOString(),
   };
+}
+
+/** Скрыто на hh.ru: по странице видимости или по списку резюме. */
+export function isHhResumeHidden(snapshot: HhResumeSnapshot, { id, hidden }: HhResumeSummary): boolean {
+  return hidden === true || hhContentAsRead(snapshot, id)?.visibility === 'hidden';
 }
 
 /** Обычное чтение видимости не знает: прежние видимость и дата остаются, поэтому старое свежим не станет. */

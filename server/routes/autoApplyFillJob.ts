@@ -18,6 +18,9 @@ import { SqliteQuestionnaireRepository } from '../candidate/sqliteQuestionnaireR
 import { autoApplyMinimumFit, mayHaveSent } from '../domain/autoApply';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import { foreignSites, hasLetterContacts, letterSites } from '../domain/letterProfile';
+import { candidateGenderOf } from '../domain/candidateGenderOf';
+import { EMPTY_RESUME_DRAFT } from '../domain/resumeDraft';
+import { russianTextProblems } from '../domain/russianText';
 import type { MatchedVacancyItem } from '../vacancies/multiSourceVacancyEngine';
 import { rowIds } from '../domain/sentApplication';
 import { sentVacancyKeys, vacancyKeys } from '../domain/vacancyKeys';
@@ -173,6 +176,16 @@ function hasForeignSite(deps: RouteDeps, candidateId: string, clusterId: string,
   return foreignSites(text, known.join('\n')).length > 0;
 }
 
+/** B981: чужой род, «вы» с «ты» или «вырос выручку» — такое письмо отправляет только кандидат. */
+function hasRussianProblems(deps: RouteDeps, candidateId: string, clusterId: string, text: string): boolean {
+  const snapshot = deps.candidateStore.getSnapshot(candidateId);
+  const facts = snapshot.memory.filter(({ status }) => status === 'confirmed' || status === 'corrected');
+  const gender = candidateGenderOf(snapshot.resume?.draft ?? EMPTY_RESUME_DRAFT, facts);
+  const cluster = deps.multiSourceEngine.getActiveCluster(clusterId);
+  const names = [cluster?.canonicalTitle, cluster?.canonicalCompany].flatMap((name) => (name ? [name] : []));
+  return russianTextProblems(text, { ...(gender ? { gender } : {}), names, informalAllowed: false }).length > 0;
+}
+
 /** Уйдёт без кандидата: ни контактов, ни чужого адреса, которые мог подставить текст вакансии. */
 function goesAlone(deps: RouteDeps, candidateId: string, clusterId: string, text: string): boolean {
   return !hasLetterContacts(text) && !hasForeignSite(deps, candidateId, clusterId, text);
@@ -321,6 +334,7 @@ export function createAutoApplyFillPorts(
       if (!letter) retries.postpone(candidateId, clusterId);
       return letter;
     },
+    letterWaits: (candidateId, { clusterId }, letter) => hasRussianProblems(deps, candidateId, clusterId, letter),
     asksCandidate: async (candidateId, { platform, clusterId, targetUrl }) => {
       const asks = platform === 'site' && (await siteAsks(deps, forms, candidateId, clusterId, targetUrl));
       if (asks) retries.postpone(candidateId, clusterId);
@@ -415,6 +429,7 @@ export function startAutoApplyFill(
     approved: (candidateId, clusterId, text) => void stores.repository.approveLetter(candidateId, clusterId, text),
     resumeApproved: (candidateId, clusterId, text) => stores.repository.approveResume(candidateId, clusterId, text),
     replaced: (candidateId, clusterId, text) =>
-      void stores.repository.replaceLetter(candidateId, clusterId, text, goesAlone(deps, candidateId, clusterId, text)),
+      void stores.repository.replaceLetter(candidateId, clusterId, text,
+        goesAlone(deps, candidateId, clusterId, text) && !hasRussianProblems(deps, candidateId, clusterId, text)),
   };
 }

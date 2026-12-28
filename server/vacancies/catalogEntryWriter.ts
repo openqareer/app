@@ -1,4 +1,5 @@
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
+import type { StatedWorkFormat } from '../../shared/workFormat';
 import type { VacancyCluster } from '../domain/unifiedVacancy';
 import { getCurrencyRates } from '../currency/cbrRates';
 import {
@@ -16,7 +17,11 @@ import { isCodeOfOneSource } from '../companyDirectory/boardNameCode';
  * (B752), чтобы кусок получал ту же страницу, что дало бы обслуживание.
  */
 export interface CatalogProjectionStatements {
-  readonly upsert: { run(...values: SQLInputValue[]): unknown };
+  /** `stated` — формат из поля площадки (B954): в строке карточки его нет, только в фасетах. */
+  readonly upsert: {
+    run(...values: SQLInputValue[]): unknown;
+    runStated(stated: StatedWorkFormat | undefined, ...values: SQLInputValue[]): unknown;
+  };
   readonly markSeen: { run(...values: SQLInputValue[]): unknown };
   readonly remove: { run(...values: SQLInputValue[]): unknown };
   /** B752: адрес остался за вакансией, уехавшей к другому кластеру. */
@@ -66,30 +71,33 @@ function trackFirstSeen(db: DatabaseSync, upsert: Writer, remove: Writer) {
   const forget = db.prepare('DELETE FROM catalog_first_seen WHERE cluster_id = ?');
   ensureCatalogEntryFacets(db);
   const forgetFacets = db.prepare('DELETE FROM catalog_entry_facets WHERE cluster_id = ?');
+  const runStated = (stated: StatedWorkFormat | undefined, ...values: SQLInputValue[]) => {
+    const known = exists.get(values[0] as string);
+    const result = upsert.run(...values);
+    if (result === undefined) return result;
+    if (!known) insert.run(values[0] as string, Date.now());
+    // B889: формат и месячная зарплата карточки пишутся вместе с ней.
+    upsertCatalogEntryFacets(
+      db,
+      values[0] as string,
+      facetsOf(
+        {
+          isRemote: values[6] === 1,
+          statedWorkFormat: stated,
+          title: values[3] as string,
+          summary: values[8] as string,
+          location: values[5] as string | null,
+          salaryLabel: values[7] as string | null,
+        },
+        getCurrencyRates(),
+      ),
+    );
+    return result;
+  };
   return {
     upsert: {
-      run: (...values: SQLInputValue[]) => {
-        const known = exists.get(values[0] as string);
-        const result = upsert.run(...values);
-        if (result === undefined) return result;
-        if (!known) insert.run(values[0] as string, Date.now());
-        // B889: формат и месячная зарплата карточки пишутся вместе с ней.
-        upsertCatalogEntryFacets(
-          db,
-          values[0] as string,
-          facetsOf(
-            {
-              isRemote: values[6] === 1,
-              title: values[3] as string,
-              summary: values[8] as string,
-              location: values[5] as string | null,
-              salaryLabel: values[7] as string | null,
-            },
-            getCurrencyRates(),
-          ),
-        );
-        return result;
-      },
+      run: (...values: SQLInputValue[]) => runStated(undefined, ...values),
+      runStated,
     },
     remove: {
       run: (...values: SQLInputValue[]) => {
@@ -196,7 +204,8 @@ export function writeCatalogEntry(
   }
   const publishedMs = Date.parse(entry.publishedAt);
   const lastSeenMs = Date.parse(entry.lastSeenAt);
-  statements.upsert.run(
+  statements.upsert.runStated(
+    entry.statedWorkFormat,
     entry.clusterId,
     entry.key,
     path,

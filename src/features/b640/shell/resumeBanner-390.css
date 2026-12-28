@@ -23,6 +23,10 @@
     .b640 .rimp .re-line > span {
       flex: 1 1 0;
     }
+    /* B987: длинная кнопка не помещается рядом с текстом и встаёт под него. */
+    .b640 .rimp .re-line.is-update > span {
+      flex: 1 1 auto;
+    }
     .b640 .rimp .re-line .row-act {
       font-weight: 600;
     }

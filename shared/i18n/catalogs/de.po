@@ -5312,12 +5312,12 @@ msgid "Место не указано"
 msgstr "Ort nicht angegeben"
 
 #. js-lingui-explicit-id
-msgid "Не указан"
-msgstr "Nicht angegeben"
+msgid "На месте"
+msgstr "Vor Ort"
 
 #. js-lingui-explicit-id
-msgid "Офис"
-msgstr "Vor Ort"
+msgid "Не указан"
+msgstr "Nicht angegeben"
 
 #. js-lingui-explicit-id
 msgid "Работодатель не указан"
@@ -8072,7 +8072,7 @@ msgid "гибрид"
 msgstr "hybrid"
 
 #. js-lingui-explicit-id
-msgid "офис"
+msgid "на месте"
 msgstr "vor Ort"
 
 #. js-lingui-explicit-id
@@ -8084,12 +8084,20 @@ msgid "Подпись обновления не прошла проверку. �
 msgstr "Die Signatur des Updates konnte nicht geprüft werden. Die Installation wurde abgebrochen."
 
 #. js-lingui-explicit-id
+msgid "Есть несохранённый текст"
+msgstr "Es gibt nicht gespeicherten Text"
+
+#. js-lingui-explicit-id
 msgid "Загрузка прервалась. Работа продолжается на текущей версии, ничего не потеряно."
 msgstr "Der Download wurde unterbrochen. Sie arbeiten in der aktuellen Version weiter, es geht nichts verloren."
 
 #. js-lingui-explicit-id
 msgid "Новое"
 msgstr "Neu"
+
+#. js-lingui-explicit-id
+msgid "Перезапустить не получилось"
+msgstr "Neustart fehlgeschlagen"
 
 #. js-lingui-explicit-id
 msgid "Сервис вернул ответ неожиданной формы. Повторите запрос."
@@ -13114,6 +13122,10 @@ msgstr "Geben Sie den Betrag in Ziffern ein"
 #. js-lingui-explicit-id
 msgid "Введите сумму цифрами, например 250 000"
 msgstr "Geben Sie den Betrag in Ziffern ein, zum Beispiel 250.000"
+
+#. js-lingui-explicit-id
+msgid "офис"
+msgstr "vor Ort"
 
 #. js-lingui-explicit-id
 msgid "Слишком большая сумма"
@@ -19084,6 +19096,10 @@ msgid "Ещё работаю здесь"
 msgstr "Ich arbeite hier noch"
 
 #. js-lingui-explicit-id
+msgid "Офис"
+msgstr "Vor Ort"
+
+#. js-lingui-explicit-id
 msgid "Период работы"
 msgstr "Beschäftigungszeitraum"
 
@@ -21234,6 +21250,18 @@ msgstr "Benachrichtigungen, {count} neu"
 #. js-lingui-explicit-id
 msgid "Уведомления, новых: {count}, есть важное"
 msgstr "Benachrichtigungen, {count} neu, mit Wichtigem"
+
+#. js-lingui-explicit-id
+msgid "Обновление готово"
+msgstr "Update ist bereit"
+
+#. js-lingui-explicit-id
+msgid "Перезапустим, когда закончится отправка"
+msgstr "Wir starten neu, sobald das Senden abgeschlossen ist"
+
+#. js-lingui-explicit-id
+msgid "Перезапустить без сохранения"
+msgstr "Ohne Speichern neu starten"
 
 #. js-lingui-explicit-id
 msgid "nav.responses"

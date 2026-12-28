@@ -14,7 +14,10 @@ export function detectVacancyWorkFormat(input: {
   readonly location?: string;
   readonly summary?: string;
   readonly isRemote: boolean;
+  /** B954: «гибрид» или «на месте» по отдельному полю площадки, согласное по записям склейки. */
+  readonly statedWorkFormat?: 'hybrid' | 'office';
 }): VacancyWorkFormat {
+  if (!input.isRemote && input.statedWorkFormat) return input.statedWorkFormat;
   const location = (input.location ?? '').toLocaleLowerCase('ru-RU');
   const context = `${location} ${input.summary ?? ''}`.toLocaleLowerCase('ru-RU');
   if (/гибрид|hybrid/u.test(context)) return 'hybrid';
@@ -26,6 +29,6 @@ export function detectVacancyWorkFormat(input: {
 
 export function workFormatLabel(format: VacancyWorkFormat): string | undefined {
   if (format === 'hybrid') return t('гибрид');
-  if (format === 'office') return t('офис');
+  if (format === 'office') return t('на месте');
   return format === 'remote' ? t('удалённо') : undefined;
 }

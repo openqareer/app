@@ -52,6 +52,21 @@ describe('vacancy context the consultant receives', () => {
     );
   });
 
+  it('names the format the source stated in its own field (B954)', async () => {
+    const context = await buildCoachSubjectContext(
+      depsWith({
+        getActiveCluster: () => ({
+          ...cluster,
+          workFormat: undefined,
+          sources: [{ statedWorkFormat: 'office' }],
+        }),
+      }),
+      'candidate-1',
+      { kind: 'vacancy', id: CLUSTER_ID },
+    );
+    expect(context).toContain('Формат работы: на месте');
+  });
+
   it('falls back to the summary when the full text cannot be loaded and stays within the model limit', async () => {
     const context = await buildCoachSubjectContext(
       depsWith({

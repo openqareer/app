@@ -165,6 +165,8 @@ import {
   rowPayload,
 } from './poolText';
 import { unchangedRowMarker } from './unchangedRows';
+import { withHeldWorkFormats } from './hhWorkFormatSwitch';
+import type { StatedWorkFormat } from '../../shared/workFormat';
 import {
   createTextNeedFill,
   type TextNeedSlice,
@@ -239,6 +241,7 @@ import {
   type CatalogEntriesQuery,
   type CatalogEntryRow,
 } from './vacancyCatalogProjection';
+import { withFacetFormats } from './catalogEntryFormats';
 import { roleLabelFromTitle, type CatalogListingSummary } from './vacancyCatalogFacets';
 import {
   companyMatchName,
@@ -483,6 +486,8 @@ export type PoolWriteEvent =
       readonly upserted: number;
       /** Из них без перезаписи: только отметка «видели» (B901). */
       readonly unchanged: number;
+      /** B954: переписаны только из-за формата работы, названного площадкой. */
+      readonly formatOnly: number;
       readonly removed: number;
       readonly transactions: number;
       readonly maxTransactionMs: number;
@@ -1389,6 +1394,18 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       .all(JSON.stringify(sourceIds), beforeMs, limit) as unknown as VacancyLink[];
   }
 
+  holdWorkFormats(vacancies: readonly UnifiedVacancy[]): UnifiedVacancy[] {
+    return withHeldWorkFormats(vacancies, (ids) => {
+      const rows = this.database
+        .prepare(
+          `SELECT id, json_extract(${poolPayload()}, '$.provenance.statedWorkFormat') AS format
+             FROM vacancy_pool WHERE id IN (SELECT value FROM json_each(?))`,
+        )
+        .all(JSON.stringify(ids)) as Array<{ id: string; format: StatedWorkFormat | null }>;
+      return new Map(rows.flatMap((row) => (row.format ? [[row.id, row.format] as const] : [])));
+    });
+  }
+
   countListed(vacancyIds: readonly string[]): ListedCounts {
     const row = this.database
       .prepare(
@@ -1734,7 +1751,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     sourceId: string,
     vacancies: readonly UnifiedVacancy[],
     tally: WriteTally,
-  ): { storedAt: string; unchanged: number } {
+  ): { storedAt: string; unchanged: number; formatOnly: number } {
     const storedAt = this.nextSliceTimestamp(sourceId);
     const statements = this.prepareUpsertStatements();
     for (let offset = 0; offset < vacancies.length; offset += this.writeChunkSize) {
@@ -1751,7 +1768,11 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
         );
       }
     }
-    return { storedAt, unchanged: statements.unchanged.size };
+    return {
+      storedAt,
+      unchanged: statements.unchanged.size,
+      formatOnly: statements.formatOnly.size,
+    };
   }
 
   /** Async counterpart for the maintenance worker: one event-loop turn per transaction. */
@@ -1760,7 +1781,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     vacancies: readonly UnifiedVacancy[],
     tally: WriteTally,
     { onChunkWritten, readAtMs }: SliceWriteOptions = {},
-  ): Promise<{ storedAt: string; unchanged: number }> {
+  ): Promise<{ storedAt: string; unchanged: number; formatOnly: number }> {
     const storedAt = this.sliceTimestamp(sourceId, readAtMs);
     const statements = this.prepareUpsertStatements();
     for (let offset = 0; offset < vacancies.length; offset += this.writeChunkSize) {
@@ -1783,7 +1804,11 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
         chunk.filter((vacancy) => unchanged.has(vacancy.id)),
       );
     }
-    return { storedAt, unchanged: statements.unchanged.size };
+    return {
+      storedAt,
+      unchanged: statements.unchanged.size,
+      formatOnly: statements.formatOnly.size,
+    };
   }
 
   private prepareUpsertStatements() {
@@ -1801,6 +1826,8 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       markUnchanged: this.rewriteUnchanged ? undefined : unchangedRowMarker(this.database),
       /** Id вакансий этого вызова, получивших только отметку «видели». */
       unchanged: new Set<string>(),
+      /** B954: перезаписи только из-за формата площадки. */
+      formatOnly: new Set<string>(),
     };
   }
 
@@ -1815,7 +1842,9 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     let written = 0;
     for (const row of this.refreshChangedRows(sourceId, prepared)) {
       const { previous, stored, payload, textPack, projection } = row;
-      if (statements.markUnchanged?.(sourceId, stored, storedAt)) {
+      const mark = statements.markUnchanged?.(sourceId, stored, storedAt);
+      if (mark === 'format-only') statements.formatOnly.add(stored.id);
+      if (mark === 'seen') {
         statements.unchanged.add(stored.id);
         written += 1;
         if (performance.now() - startedAt >= this.writeBudgetMs) break;
@@ -1974,7 +2003,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   replaceSourceSlice(sourceId: string, vacancies: readonly UnifiedVacancy[]): void {
     const startedAt = performance.now();
     const tally: WriteTally = { transactions: 0, maxTransactionMs: 0 };
-    const { storedAt, unchanged } = this.upsertAll(sourceId, vacancies, tally);
+    const { storedAt, ...counts } = this.upsertAll(sourceId, vacancies, tally);
     // Курсор по rowid: индекс `vacancy_pool_source` хранит rowid, поэтому срез
     // источника проходится один раз, а не с начала на каждую порцию. Нового
     // индекса не нужно — его создание на 3,8 ГБ прода съело бы окно выката.
@@ -2008,7 +2037,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       operation: 'replace',
       sourceId,
       upserted: vacancies.length,
-      unchanged,
+      ...counts,
       removed,
       transactions: tally.transactions,
       maxTransactionMs: tally.maxTransactionMs,
@@ -2023,7 +2052,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   ): Promise<void> {
     const startedAt = performance.now();
     const tally: WriteTally = { transactions: 0, maxTransactionMs: 0 };
-    const { storedAt, unchanged } = await this.upsertAllAsync(sourceId, vacancies, tally, options);
+    const { storedAt, ...counts } = await this.upsertAllAsync(sourceId, vacancies, tally, options);
     const stale = this.database.prepare(
       `SELECT p.rowid AS row, p.id, i.url FROM vacancy_pool p
          LEFT JOIN vacancy_pool_index i ON i.id = p.id
@@ -2056,7 +2085,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       operation: 'replace',
       sourceId,
       upserted: vacancies.length,
-      unchanged,
+      ...counts,
       removed,
       transactions: tally.transactions,
       maxTransactionMs: tally.maxTransactionMs,
@@ -2072,7 +2101,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     const startedAt = performance.now();
     const tally: WriteTally = { transactions: 0, maxTransactionMs: 0 };
     const dropBeforeMs = parseMs(dropObservedBefore);
-    const { unchanged } = this.upsertAll(sourceId, vacancies, tally);
+    const { unchanged, formatOnly } = this.upsertAll(sourceId, vacancies, tally);
     let dropped: VacancyLink[] = [];
     if (dropBeforeMs !== undefined) {
       // Полное перечисление, растянутое на тики, закончилось: запись, которую
@@ -2096,6 +2125,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       sourceId,
       upserted: vacancies.length,
       unchanged,
+      formatOnly,
       removed: dropped.length,
       transactions: tally.transactions,
       maxTransactionMs: tally.maxTransactionMs,
@@ -2113,7 +2143,12 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     const startedAt = performance.now();
     const tally: WriteTally = { transactions: 0, maxTransactionMs: 0 };
     const dropBeforeMs = parseMs(dropObservedBefore);
-    const { unchanged } = await this.upsertAllAsync(sourceId, vacancies, tally, options);
+    const { unchanged, formatOnly } = await this.upsertAllAsync(
+      sourceId,
+      vacancies,
+      tally,
+      options,
+    );
     let dropped: VacancyLink[] = [];
     if (dropBeforeMs !== undefined) {
       dropped = this.database
@@ -2135,6 +2170,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       sourceId,
       upserted: vacancies.length,
       unchanged,
+      formatOnly,
       removed: dropped.length,
       transactions: tally.transactions,
       maxTransactionMs: tally.maxTransactionMs,
@@ -4172,6 +4208,10 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     );
   }
 
+  private withFormats(rows: CatalogEntryRow[]): CatalogEntryRow[] {
+    return this.hasCatalogFacets() ? withFacetFormats(this.database, rows) : rows;
+  }
+
   private catalogEntriesByKeys(keys: readonly { entryKey: string }[]): CatalogEntryRow[] {
     return keys
       .map((key) => this.getCatalogEntry(key.entryKey))
@@ -4223,7 +4263,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     const selected = hasNext ? rows.slice(0, limit) : rows;
     const last = selected.at(-1);
     return {
-      items: selected.map((row) => this.catalogEntryFromRow(row)),
+      items: this.withFormats(selected.map((row) => this.catalogEntryFromRow(row))),
       total,
       ...(hasNext && last
         ? { nextCursor: { publishedMs: last.published_ms, key: last.entry_key } }
@@ -4296,7 +4336,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
           WHERE entry_key = ? AND status = 'active' AND path <> ''`,
       )
       .get(key) as CatalogEntrySqlRow | undefined;
-    return row ? this.catalogEntryFromRow(row) : undefined;
+    return row ? this.withFormats([this.catalogEntryFromRow(row)])[0] : undefined;
   }
 
   /**

@@ -20,16 +20,14 @@ describe('landingFeedMeta (B648: «Формат · География · Ком�
       landingFeedMeta(
         row({ company: 'Сбер', is_remote: 0, place_label: 'Москва', location: 'Москва, Россия' }),
       ),
-    ).toBe('Офис · Москва · Сбер');
+    ).toBe('Москва · Сбер');
   });
 
   it('never invents an area and drops an unnamed employer', () => {
     expect(landingFeedMeta(row({ location: 'Remote' }))).toBe('Удалённо · vidIQ');
     expect(landingFeedMeta(row({ location: 'Remote - Florida' }))).toBe('Удалённо · vidIQ');
     expect(landingFeedMeta(row({ company: '', location: 'United States' }))).toBe('Удалённо · США');
-    expect(landingFeedMeta(row({ is_remote: 0, location: 'Chicago, IL' }))).toBe(
-      'Офис · Chicago · vidIQ',
-    );
+    expect(landingFeedMeta(row({ is_remote: 0, location: 'Chicago, IL' }))).toBe('Chicago · vidIQ');
   });
 });
 

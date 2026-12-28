@@ -80,17 +80,19 @@ function changedFacets(
     'SELECT work_format AS workFormat, salary_month_rub AS salaryMonthRub, salary_mid_rub AS salaryMidRub FROM catalog_entry_facets WHERE cluster_id = ?',
   );
   return rows.flatMap((row) => {
-    const next = facetsOf(
+    const computed = facetsOf(
       { ...row, isRemote: row.isRemote === 1, salaryLabel: row.salaryLabel },
       rates,
     );
     const current = known.get(row.clusterId) as
       | { workFormat: string; salaryMonthRub: number | null; salaryMidRub: number | null }
       | undefined;
+    // B954: формат пишет запись карточки (она видит записи склейки); проход его только заполняет.
+    const next = current
+      ? { ...computed, workFormat: current.workFormat as typeof computed.workFormat }
+      : computed;
     const same =
-      current?.workFormat === next.workFormat &&
-      current.salaryMonthRub === next.salaryMonthRub &&
-      current.salaryMidRub === next.salaryMidRub;
+      current?.salaryMonthRub === next.salaryMonthRub && current.salaryMidRub === next.salaryMidRub;
     return same ? [] : [{ id: row.clusterId, next }];
   });
 }

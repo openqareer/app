@@ -33,6 +33,7 @@ import { SecTabs, type SecTabsProps } from './SecTabs';
 import { useShell } from './ShellContext';
 import { Topbar } from './Topbar';
 import { useBellCount } from './useBellCount';
+import { UpdateReadyBanner } from './UpdateReadyBanner';
 import { useTabCounts, type TabCounts } from './useTabCounts';
 
 const Showcase = lazy(() => import('../kit/Showcase'));
@@ -262,6 +263,7 @@ export function ShellFrame() {
       <main className="main" id="career-main" tabIndex={-1}>
         {mode === 'large' ? <LargeTitle text={title} /> : null}
         <PathOrTabs tabs={tabs} trail={trail} back={chrome.backLink} context={contextHead} />
+        <UpdateReadyBanner node={node?.code ?? null} />
         <ResumeImportBanner node={node?.code ?? null} />
         <Suspense fallback={<div className="page b640-loading" aria-busy="true" />}>
           {isKit ? <Showcase /> : null}
