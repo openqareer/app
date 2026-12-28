@@ -60,6 +60,23 @@ describe('placeCountry: a town the dictionary does not know with DE', () => {
   ]);
 });
 
+describe('placeCountry: an unknown town with a state code', () => {
+  each([
+    ['Sheraton Brentwood, TN', 'US'],
+    ['2209 - Sheraton Brentwood, TN', 'US'],
+    ['Camp Friendship - Annandale, MN', 'US'],
+    ['Goleta, CA', 'US'],
+    ['Ashburn, VA', 'US'],
+    ['Leominster, MA', 'US'],
+    ['BC, CA', undefined],
+    ['Xanxerê, SC', undefined],
+    ['Federal, CAPI, AR', undefined],
+    ['Juncos, PR', undefined],
+    ['Жабинка', 'BY'],
+    ['Талгар', 'KZ'],
+  ]);
+});
+
 describe('placeCountry: errors found on the production sample', () => {
   each([
     ['<div>\n\t&nbsp;&nbsp;Paris\n</div>', 'FR'],
@@ -140,18 +157,15 @@ describe('placeCountry: Canada', () => {
 describe('placeCountry: unclear means no country', () => {
   each([
     ['Vancouver, CA', undefined],
-    ['Sheraton Brentwood, TN', undefined],
-    ['2209 - Sheraton Brentwood, TN', undefined],
-    ['Camp Friendship - Annandale, MN', undefined],
     ['Remote, ME', undefined],
     ['Remote-LA', undefined],
     ['BF-1 (Lakeshore)', undefined],
-    ['Berlin, DE / Smalltown, CA', undefined],
+    ['Berlin, DE / Smalltown, SC', undefined],
     ['Toronto/Austin', undefined],
     ['Egham, Surrey', undefined],
-    ['Smalltown, CA', undefined],
+    ['Smalltown, SC', undefined],
     ['Berlin, DE; Austin, TX', undefined],
-    ['Smalltown, CA; London, UK', undefined],
+    ['Smalltown, SC; London, UK', undefined],
     ['London, UK; EMEA', undefined],
     ['2 Locations', undefined],
     ['Remote', undefined],

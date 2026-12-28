@@ -439,7 +439,7 @@ describe('страница публичного каталога ваканси�
   });
 
   it('B991: офисная вакансия без страны не отдаёт JobPosting, страница индексируется', () => {
-    const detail = buildVacancyDetail(cluster({ canonicalLocation: 'Smalltown, CA' }))!;
+    const detail = buildVacancyDetail(cluster({ canonicalLocation: 'Smalltown, SC' }))!;
     expect(detail.jsonLd['@graph'].some((node) => node['@type'] === 'JobPosting')).toBe(false);
     expect(detail.indexable).toBe(
       buildVacancyDetail(cluster({ canonicalLocation: 'Berlin, DE' }))!.indexable,
@@ -455,8 +455,8 @@ describe('страница публичного каталога ваканси�
 
   it('B991: с выключенным ключом разметка как раньше', () => {
     vi.stubEnv('OPENQAREER_PLACE_COUNTRY', 'off');
-    expect(postingOf({ canonicalLocation: 'Smalltown, CA' })?.jobLocation).toMatchObject({
-      address: { addressCountry: 'CA' },
+    expect(postingOf({ canonicalLocation: 'Smalltown, SC' })?.jobLocation).toMatchObject({
+      address: { addressCountry: 'SC' },
     });
     vi.unstubAllEnvs();
   });

@@ -29,7 +29,13 @@ const PLAIN_CITIES: ReadonlyMap<string, string> = new Map(
     AU: 'sydney|melbourne',
     ES: 'madrid|barcelona',
     IN: 'mumbai|hyderabad',
-    BY: 'брест|жодино|полоцк|новополоцк|орша|лида|мозырь|слуцк|жлобин|кобрин|слоним|волковыск|глубокое',
+    BY:
+      'брест|жодино|полоцк|новополоцк|орша|лида|мозырь|слуцк|жлобин|кобрин|слоним|волковыск|глубокое|' +
+      'жабинка|береза|берёза|заславль|кореличи|кричев|лиозно|логойск|несвиж|новогрудок|пружаны|речица|' +
+      'смолевичи|столин|фаниполь',
+    KZ: 'акколь|жаркент|каскелен|конаев|косшы|кульсары|сарыозек|степногорск|талгар',
+    KG: 'кант|токмок',
+    UZ: 'янгиюль',
   }).flatMap(([code, cities]) => cities.split('|').map((city) => [city, code] as const)),
 );
 const COUNTRY_ALIASES: Readonly<Record<string, string>> = {
@@ -56,6 +62,13 @@ const COUNTRY_ALIASES: Readonly<Record<string, string>> = {
  * известным городом и не меньше 99 % из них в США. DE, IN и CA сюда не добавлять.
  */
 const STATE_ONLY_CODES: ReadonlySet<string> = new Set(['AL', 'AZ', 'LA', 'MD', 'NE']);
+/**
+ * «Город, XX», где город словарю незнаком: по всем таким местам выборки прода чужих не больше 2 %.
+ * SC, PR, MT, IN, ID и AR сюда не добавлять (Бразилия, Индия, Индонезия, Аргентина).
+ */
+const UNKNOWN_CITY_US_CODES: ReadonlySet<string> = new Set(
+  'CA|CO|GA|IL|KY|MA|ME|MN|MO|MS|NC|PA|SD|TN|VA'.split('|'),
+);
 /** Крупные города, названные не первыми: «Whitefield, Bengaluru», «UNLV Campus, Las Vegas». */
 const LATER_CITIES: ReadonlyMap<string, string> = new Map([
   ...PLAIN_CITIES,
@@ -194,6 +207,11 @@ function namedCountries(parts: readonly string[]): ReadonlySet<string> {
   return codes;
 }
 
+/** «BC, CA» — провинция Канады, а не город в Калифорнии. */
+function isUnknownUsTown(city: string, code: string): boolean {
+  return UNKNOWN_CITY_US_CODES.has(code) && !TWO_LETTER_CODE.test(city);
+}
+
 function isDelawarePlace(city: string): boolean {
   return /\bcounty$/iu.test(city) || DELAWARE_TOWNS.has(officeless(city).toLowerCase());
 }
@@ -216,6 +234,7 @@ function twoPartCountry(city: string, tail: string): string | undefined {
   }
   if (known.has(iso)) return known.has(home) ? undefined : iso;
   if (known.has(home) || STATE_ONLY_CODES.has(code)) return home;
+  if (known.size === 0 && isUnknownUsTown(city, code)) return home;
   if (code === 'DE') return isDelawarePlace(city) ? home : iso;
   // «Doetinchem, NL»: незнакомый город с NL — Нидерланды, а не Ньюфаундленд.
   return code === 'NL' && known.size === 0 ? iso : undefined;
