@@ -1,4 +1,3 @@
-import type { VacancySourceConfig } from '../domain/unifiedVacancy';
 import { record, numeric, asArray, text } from './jsonVacancyRecord';
 import {
   INDEED_GRAPHQL_URL,
@@ -50,16 +49,13 @@ export interface PagedRequest {
   readonly state?: unknown;
 }
 
-/** Чем кончился прошлый опрос источника. */
-type LastPoll = Pick<VacancySourceConfig, 'lastSyncAt' | 'lastStatus'>;
-
 export interface PagingPlan {
   /** Сколько страниц читает один опрос. */
   readonly pagesPerSync: number;
   /** Пауза между страницами: площадка не должна видеть очередь. */
   readonly delayMs: number;
-  /** Сколько страниц читает именно этот опрос; без него — `pagesPerSync`. */
-  pagesFor?(last: LastPoll, nowMs: number): number;
+  /** Вся лента раз в сутки с продолжением с места обрыва (`dailyPass.ts`). */
+  readonly dailyPass?: { pageAt(targetUrl: string, page: number): PagedRequest };
   first(targetUrl: string, nowMs: number, sourceId?: string): PagedRequest;
   /** Следующая страница или `null`, когда площадка отдала всё. */
   next(previous: PagedRequest, payload: unknown): PagedRequest | null;
@@ -175,10 +171,6 @@ const himalayas: PagingPlan = {
 };
 
 const ARBEITNOW_PAGES = 30;
-const DAY_MS = 24 * 60 * 60_000;
-
-const sameUtcDay = (iso: string | undefined, nowMs: number): boolean =>
-  iso !== undefined && Math.floor(Date.parse(iso) / DAY_MS) === Math.floor(nowMs / DAY_MS);
 
 /**
  * Arbeitnow: продолжение — `links.next`. Лента держит только последние дни (27.12: 21 страница,
@@ -186,14 +178,17 @@ const sameUtcDay = (iso: string | undefined, nowMs: number): boolean =>
  * вакансии и только дополняет срез (B985). Предел API — 50 запросов.
  *
  * Вся лента читается раз в сутки (UTC), остальные опросы берут первую страницу: новое всегда на
- * ней, а полный проход каждые два часа стоил 42 тыс. записей в день. День полного прохода виден по
- * времени прошлого опроса: оно хранится с источником и переживает перезапуск.
+ * ней, а полный проход каждые два часа стоил 42 тыс. записей в день.
  */
 const arbeitnow: PagingPlan = {
   pagesPerSync: ARBEITNOW_PAGES,
-  // После опроса с ошибкой сутки ещё не прочитаны: время он ставит так же, как удачный.
-  pagesFor: ({ lastSyncAt, lastStatus }, nowMs) =>
-    lastStatus !== 'error' && sameUtcDay(lastSyncAt, nowMs) ? 1 : ARBEITNOW_PAGES,
+  dailyPass: {
+    pageAt: (targetUrl, page) => {
+      const url = new URL(targetUrl);
+      url.searchParams.set('page', String(page));
+      return { url: url.href };
+    },
+  },
   delayMs: 1_500,
   fanWindow: true,
   first: (targetUrl) => ({ url: targetUrl }),

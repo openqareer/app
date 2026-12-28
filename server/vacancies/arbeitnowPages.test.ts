@@ -1,7 +1,11 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VacancySourceConfig } from '../domain/unifiedVacancy';
 import { DEFAULT_VACANCY_SOURCES } from './defaultVacancySources';
 import { buildMultiSourceFetcher } from './multiSourceFetcher';
+import { MAX_READ_MS, useReadingPositions } from './readingPosition';
 import { MultiSourceVacancyEngine, type SourceReading } from './multiSourceVacancyEngine';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
 
@@ -21,6 +25,7 @@ const json = (body: unknown) =>
 const titles = (reading: unknown) =>
   (reading as Extract<SourceReading, { vacancies: unknown }>).vacancies.map((item) => item.title);
 
+beforeEach(() => useReadingPositions(':memory:'));
 afterEach(() => vi.unstubAllGlobals());
 
 describe('Arbeitnow pages', () => {
@@ -73,18 +78,104 @@ describe('Arbeitnow pages', () => {
     expect(reading).toMatchObject({ partial: true });
   });
 
-  // Полный проход раз в сутки; его день берётся из сохранённого времени прошлого опроса.
-  it.each([
-    ['2026-12-27T10:00:00.000Z', 1],
-    ['2026-12-26T23:50:00.000Z', 2],
-  ])('after a poll at %s reads %i page(s)', async (lastSyncAt, pages) => {
-    const seen = answer({ [first]: body(1, page(2)), [page(2)]: body(2, null) });
-    const read = fetcher(Date.parse('2026-12-27T12:00:00.000Z'));
+  const NOON = Date.parse('2026-12-27T12:00:00.000Z');
+  const HOUR = 60 * 60 * 1000;
+  /** Опросы одним источником с общими часами: что спросил каждый. */
+  const polling = (sleep: (ms: number) => Promise<void> = async () => {}) => {
+    const clock = { now: NOON };
+    const read = buildMultiSourceFetcher(refuse, refuse, undefined, {
+      sleep,
+      now: () => clock.now,
+    });
+    const poll = async (seen: string[], at?: number) => {
+      clock.now = at ?? clock.now + 2 * HOUR;
+      seen.length = 0;
+      const reading = await read(registered('src-arbeitnow'));
+      return { asked: [...seen], reading };
+    };
+    return { clock, poll };
+  };
+  const threePages = (third: () => Response) =>
+    answer({ [first]: body(1, page(2)), [page(2)]: body(2, page(3)), [page(3)]: third });
+  const down = () => new Response('boom', { status: 500 });
 
-    const reading = await read({ ...registered('src-arbeitnow'), lastSyncAt });
+  it('обрыв дальней страницы: следующий опрос читает первую и продолжает с места обрыва', async () => {
+    let broken = true;
+    const seen = threePages(() => (broken ? down() : body(3, null)()));
+    const { poll } = polling();
 
-    expect(seen).toHaveLength(pages);
-    expect(reading).toMatchObject({ partial: true });
+    const cut = await poll(seen);
+    broken = false;
+    const resumed = await poll(seen);
+    const after = await poll(seen);
+
+    expect(cut.asked).toEqual([first, page(2), page(3)]);
+    expect(titles(cut.reading)).toEqual(['Role 1', 'Role 2']);
+    expect(resumed.asked).toEqual([first, page(3)]);
+    expect(titles(resumed.reading)).toEqual(['Role 1', 'Role 3']);
+    expect(after.asked).toEqual([first]);
+    for (const { reading } of [cut, resumed, after])
+      expect(reading).toMatchObject({ partial: true });
+  });
+
+  it('не больше трёх попыток дочитать ленту в сутки; на следующие сутки проход заново', async () => {
+    const seen = threePages(down);
+    const { poll } = polling();
+
+    const day = [await poll(seen), await poll(seen), await poll(seen), await poll(seen)];
+    const next = await poll(seen, NOON + 24 * HOUR);
+
+    expect(day.map(({ asked }) => asked)).toEqual([
+      [first, page(2), page(3)],
+      [first, page(3)],
+      [first, page(3)],
+      [first],
+    ]);
+    expect(next.asked).toEqual([first, page(2), page(3)]);
+  });
+
+  it('дочитанная лента до конца суток читается только первой страницей', async () => {
+    const seen = threePages(body(3, null));
+    const { poll } = polling();
+
+    await poll(seen);
+    const sameDay = await poll(seen);
+    const nextDay = await poll(seen, NOON + 24 * HOUR);
+
+    expect(sameDay.asked).toEqual([first]);
+    expect(nextDay.asked).toEqual([first, page(2), page(3)]);
+  });
+
+  it('срок чтения вышел: прочитанное отдаётся, остаток дочитывает следующий опрос', async () => {
+    const seen = threePages(body(3, null));
+    let slow = true;
+    const { clock, poll } = polling(async () => {
+      if (slow) clock.now += MAX_READ_MS;
+    });
+
+    const cut = await poll(seen);
+    slow = false;
+    const resumed = await poll(seen);
+
+    expect(cut.asked).toEqual([first]);
+    expect(resumed.asked).toEqual([first, page(2), page(3)]);
+  });
+
+  it('место обрыва переживает перезапуск службы', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'arbeitnow-'));
+    const database = join(dir, 'pool.db');
+    useReadingPositions(database);
+    let broken = true;
+    const seen = threePages(() => (broken ? down() : body(3, null)()));
+    await polling().poll(seen);
+
+    useReadingPositions(database);
+    broken = false;
+    const resumed = await polling().poll(seen, NOON + 2 * HOUR);
+
+    expect(resumed.asked).toEqual([first, page(3)]);
+    useReadingPositions(':memory:');
+    rmSync(dir, { recursive: true, force: true });
   });
 
   it('после сбоя в начале суток следующий опрос читает всю ленту, после удачного — первую', async () => {
