@@ -181,16 +181,31 @@ describe('B704: resumes read in the candidate hh.ru session', () => {
     expect((await call(app, 'PUT', RESUMES, flagged, SNAPSHOT)).json().data.readAt).not.toBe(first);
   });
 
-  it('B982: пометка «скрыто» в списке принимается и не сохраняется', async () => {
+  it('B982: пометка «скрыто» из списка hh.ru сохраняется и возвращается', async () => {
     const { app } = await setup();
     const [first, second] = SNAPSHOT.resumes;
     for (const resumes of [SNAPSHOT.resumes, [first, { ...second, hidden: true }]]) {
       const saved = await call(app, 'PUT', RESUMES, flagged, { ...SNAPSHOT, resumes });
       expect(saved.statusCode).toBe(200);
-      expect((await call(app, 'GET', RESUMES, flagged)).json().data.resumes).toEqual(SNAPSHOT.resumes);
+      const { data } = (await call(app, 'GET', RESUMES, flagged)).json();
+      expect(data.resumes).toEqual(resumes);
+      expect(data).not.toHaveProperty('selectedCheckedAt');
     }
     const wrong = { ...SNAPSHOT, resumes: [first, { ...second, hidden: 'да' }] };
     expect((await call(app, 'PUT', RESUMES, flagged, wrong)).statusCode).toBe(400);
+  });
+
+  it('B982: скрытое само не берётся, но начатый им отклик остаётся с ним', async () => {
+    const { app } = await setup();
+    const resumes = SNAPSHOT.resumes.map((item) => ({ ...item, hidden: true }));
+    await call(app, 'PUT', RESUMES, flagged, { ...SNAPSHOT, resumes });
+    const selectedFor = async (card: string) =>
+      (await call(app, 'GET', `${RESUMES}?vacancyId=${card}`, flagged)).json().data.selected?.id ?? null;
+    expect(await selectedFor('card-1')).toBeNull();
+    const started = await call(app, 'POST', APPLY, flagged, attempt({ cardId: 'card-1' }));
+    expect(started.statusCode).toBeLessThan(300);
+    expect(await selectedFor('card-1')).toBe('abc123');
+    expect(await selectedFor('card-2')).toBeNull();
   });
 
   it('reject a selected resume that is not in the list and malformed input', async () => {

@@ -1,4 +1,5 @@
 import { installDesktopApiTestBridge } from '../../scripts/desktop-api-test-bridge.mjs';
+import { installHhWindow } from './hhApplyFixture';
 import { expect, test, type Page, type Route } from '../fixtures/test';
 import { expectGates } from './gates';
 import { mockResponses, siteDraft } from './responsesFixture';
@@ -386,6 +387,49 @@ test.describe('отклик на hh.ru: шаг «Резюме»', () => {
     await expect(page.getByLabel('Резюме hh.ru')).toHaveCount(0);
     expect(prepared).toEqual([]);
     await expectGates(page);
+  });
+
+  // B982: ни одно не подставлено — человек выбирает сам; тупика нет ни на сайте, ни в приложении.
+  const allHidden = resumes.map((item) => ({ ...item, hidden: true }));
+  const hiddenOnly = { resumes: allHidden, selected: null, readAt: 'x' };
+
+  test('B982: все резюме скрыты на hh.ru — выбор на сайте', async ({ page }, info) => {
+    await openHh(page, hiddenOnly);
+    const select = page.getByLabel('Резюме hh.ru');
+    await expect(select).toHaveValue('', { timeout: 15_000 });
+    await expect(select.locator('option')).toHaveText([
+      'Не выбрано',
+      'Руководитель разработки · Скрыто на hh.ru',
+      'CTO · Скрыто на hh.ru',
+    ]);
+    const approve = page.getByRole('button', { name: 'Одобрить резюме' });
+    await expect(approve).toBeDisabled();
+    // 390: заголовок листа стоит один раз.
+    await expect(
+      page.getByRole('heading', { name: 'Резюме под эту вакансию', exact: true }),
+    ).toHaveCount(1);
+    await expectGates(page);
+    await page.screenshot({ path: info.outputPath('b982-site.png') });
+    await select.selectOption('c');
+    await expect(approve).toBeEnabled();
+  });
+
+  test('B982: все резюме скрыты на hh.ru — выбор в приложении', async ({ page }, info) => {
+    await installHhWindow(page, true, 2);
+    await page.route('**/api/v1/candidate/hh/resumes', (route) =>
+      route.fulfill({ json: { data: hiddenOnly } }),
+    );
+    await openHh(page, hiddenOnly);
+    const pick = page.getByRole('button', { name: 'Выбрать резюме hh.ru' }).first();
+    await expect(pick).toBeVisible({ timeout: 15_000 });
+    await expectGates(page);
+    await page.screenshot({ path: info.outputPath('b982-app.png') });
+    await pick.click();
+    const sheet = page.getByRole('dialog', { name: 'Каким резюме откликаться' });
+    await expect(sheet.getByText('Скрыто на hh.ru')).toHaveCount(2, { timeout: 15_000 });
+    await expect(sheet.getByRole('button', { name: 'Продолжить' })).toBeDisabled();
+    await expectGates(page);
+    await page.screenshot({ path: info.outputPath('b982-app-list.png') });
   });
 
   for (const [name, copy, expected] of [

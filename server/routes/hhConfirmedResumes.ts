@@ -91,7 +91,7 @@ export function confirmedResumeForVacancy(
   );
   const [first] = usable.resumes;
   if (!first) return null;
-  const { selected } = resumesForVacancy(deps, usable, vacancyId);
+  const { selected } = resumesForVacancy(deps, usable, vacancyId, new Set());
   const isUsable = selected !== null && usable.resumes.some(({ id }) => id === selected.id);
   return { ...snapshot, selected: isUsable ? selected : { id: first.id, title: first.title, text: '' } };
 }
