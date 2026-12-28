@@ -44,6 +44,8 @@ export interface AutomationExport {
     readonly applyAttempts: readonly Row[];
     readonly raiseSchedules: readonly Row[];
     readonly raiseChoice: readonly Row[];
+    /** B982: какие резюме кандидат подтвердил для автооткликов. */
+    readonly resumeConfirmations: readonly Row[];
     readonly resumeSnapshot: HhResumeSnapshot | null;
   };
 }
@@ -130,6 +132,13 @@ export function exportAutomation(sources: AutomationExportSources, candidateId: 
         database,
         'hh_raise_choices',
         `SELECT resume_id AS resumeId, updated_at AS updatedAt FROM hh_raise_choices WHERE candidate_id = ?`,
+        candidateId,
+      ),
+      resumeConfirmations: rows(
+        database,
+        'hh_resume_confirmations',
+        `SELECT resume_id AS resumeId, confirmed_at AS confirmedAt FROM hh_resume_confirmations
+         WHERE candidate_id = ? ORDER BY confirmed_at, resume_id`,
         candidateId,
       ),
       resumeSnapshot: readResumeSnapshot(sources, candidateId),

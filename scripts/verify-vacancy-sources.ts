@@ -59,7 +59,8 @@ for (const source of DEFAULT_VACANCY_SOURCES.filter((entry) => entry.enabled)) {
   const sourceQuery = source.requiresQuery ? (query ?? 'developer') : query;
   const started = Date.now();
   try {
-    const vacancies = await fetcher(source, sourceQuery ? { query: sourceQuery } : undefined);
+    const reading = await fetcher(source, sourceQuery ? { query: sourceQuery } : undefined);
+    const vacancies = Array.isArray(reading) ? reading : reading.vacancies;
     rows.push({
       id: source.id,
       market: source.market,

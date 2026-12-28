@@ -12,6 +12,8 @@ export interface FeedListing {
   readonly partial: boolean;
   /** B886: записи площадки, не виденные с этого момента, сняты (см. `partitionReader`). */
   readonly dropObservedBefore?: string;
+  /** Вызывается после записи улова. */
+  readonly commit?: () => void;
 }
 
 export interface FreehireFeed {
@@ -51,7 +53,7 @@ export interface Row {
 
 export const REMOTE_RE = /удал|remote|дистанц/i;
 
-function toVacancy(
+export function toVacancy(
   feed: Pick<FreehireFeed, 'company'>,
   row: Row,
   context: JsonAdapterContext,

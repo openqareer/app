@@ -1,5 +1,12 @@
+# С GitHub по sha коммита, а не с galaxy.ansible.com: 27.12 она отвечала 503 и держала все выкаты.
+# Версию меняем вместе с sha. Третья коллекция — зависимость community.docker: без неё за ней идут в Galaxy.
 collections:
-  - name: ansible.posix
-    version: ">=1.5.0"
-  - name: community.docker
-    version: ">=3.10.0"
+  - name: https://github.com/ansible-collections/ansible.posix.git
+    type: git
+    version: e98d9a0756458be1ac710988498000973889075c # 2.2.2
+  - name: https://github.com/ansible-collections/community.docker.git
+    type: git
+    version: ade613b433b4511d918141ad926b88b5c623a207 # 5.4.2
+  - name: https://github.com/ansible-collections/community.library_inventory_filtering.git
+    type: git
+    version: 5f70dd8678885157cb186e8b64382a30cab3e12f # 1.1.5

@@ -28,6 +28,7 @@ export function pickFailureOf(error: unknown): PickFailure {
     if (text && (error.code === 'role_limit' || error.code === 'role_change_locked')) {
       return { kind: 'tariff', text, exit: exitLabel(error) };
     }
+    if (error.code === 'too_many_roles') return { kind: 'stop', text: error.message };
     if (!error.retryable) return { kind: 'stop', text: PICK_STOP };
   }
   return { kind: 'retry', text: PICK_ERROR };
