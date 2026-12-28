@@ -65,7 +65,7 @@ function remoteArea(location: string | null): string {
   return REMOTE_COUNTRIES[firstPart(location).toLowerCase()] ?? '';
 }
 
-/** «Удалённо · США · GitLab», «Офис · Москва · Сбер»; unknown parts are left out. */
+/** «Удалённо · США · GitLab», «Москва · Сбер»; unknown parts are left out. */
 export function landingFeedMeta(row: FeedPlaceRow): string {
   const remote = row.is_remote === 1;
   const area = remote
@@ -73,7 +73,8 @@ export function landingFeedMeta(row: FeedPlaceRow): string {
     : (row.place_label ?? firstPart(row.location ?? ''));
   const company =
     row.company && isNamedEmployer(row.company) ? publicEmployerName(row.company) : '';
-  return [remote ? 'Удалённо' : 'Офис', area, company]
+  // B954: у неудалённой карточки ленты формат неизвестен — не пишем никакого.
+  return [remote ? 'Удалённо' : '', area, company]
     .map((part) => part.trim())
     .filter(Boolean)
     .join(' · ');

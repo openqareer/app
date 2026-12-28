@@ -5312,12 +5312,12 @@ msgid "Место не указано"
 msgstr "Ort nicht angegeben"
 
 #. js-lingui-explicit-id
-msgid "Не указан"
-msgstr "Nicht angegeben"
+msgid "На месте"
+msgstr "Vor Ort"
 
 #. js-lingui-explicit-id
-msgid "Офис"
-msgstr "Vor Ort"
+msgid "Не указан"
+msgstr "Nicht angegeben"
 
 #. js-lingui-explicit-id
 msgid "Работодатель не указан"
@@ -8072,7 +8072,7 @@ msgid "гибрид"
 msgstr "hybrid"
 
 #. js-lingui-explicit-id
-msgid "офис"
+msgid "на месте"
 msgstr "vor Ort"
 
 #. js-lingui-explicit-id
@@ -13122,6 +13122,10 @@ msgstr "Geben Sie den Betrag in Ziffern ein"
 #. js-lingui-explicit-id
 msgid "Введите сумму цифрами, например 250 000"
 msgstr "Geben Sie den Betrag in Ziffern ein, zum Beispiel 250.000"
+
+#. js-lingui-explicit-id
+msgid "офис"
+msgstr "vor Ort"
 
 #. js-lingui-explicit-id
 msgid "Слишком большая сумма"
@@ -19090,6 +19094,10 @@ msgstr "System oder Tool hinzufügen"
 #. js-lingui-explicit-id
 msgid "Ещё работаю здесь"
 msgstr "Ich arbeite hier noch"
+
+#. js-lingui-explicit-id
+msgid "Офис"
+msgstr "Vor Ort"
 
 #. js-lingui-explicit-id
 msgid "Период работы"

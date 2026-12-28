@@ -5312,12 +5312,12 @@ msgid "Место не указано"
 msgstr "Local não informado"
 
 #. js-lingui-explicit-id
-msgid "Не указан"
-msgstr "Não informado"
+msgid "На месте"
+msgstr "Presencial"
 
 #. js-lingui-explicit-id
-msgid "Офис"
-msgstr "Presencial"
+msgid "Не указан"
+msgstr "Não informado"
 
 #. js-lingui-explicit-id
 msgid "Работодатель не указан"
@@ -8072,7 +8072,7 @@ msgid "гибрид"
 msgstr "híbrido"
 
 #. js-lingui-explicit-id
-msgid "офис"
+msgid "на месте"
 msgstr "presencial"
 
 #. js-lingui-explicit-id
@@ -13122,6 +13122,10 @@ msgstr "Digite o valor em algarismos"
 #. js-lingui-explicit-id
 msgid "Введите сумму цифрами, например 250 000"
 msgstr "Digite o valor em algarismos, por exemplo 250.000"
+
+#. js-lingui-explicit-id
+msgid "офис"
+msgstr "presencial"
 
 #. js-lingui-explicit-id
 msgid "Слишком большая сумма"
@@ -19090,6 +19094,10 @@ msgstr "Adicionar um sistema ou ferramenta"
 #. js-lingui-explicit-id
 msgid "Ещё работаю здесь"
 msgstr "Ainda trabalho aqui"
+
+#. js-lingui-explicit-id
+msgid "Офис"
+msgstr "Presencial"
 
 #. js-lingui-explicit-id
 msgid "Период работы"

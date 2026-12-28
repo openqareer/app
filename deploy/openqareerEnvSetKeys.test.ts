@@ -39,6 +39,7 @@ const KEYS: Readonly<Record<string, string>> = {
   OPENQAREER_FOREIGN_SOURCES: 'count',
   OPENQAREER_GSC_SERVICE_ACCOUNT_B64: B64,
   OPENQAREER_HEAD_RECHECK: 'count',
+  OPENQAREER_HH_WORK_FORMAT: 'off',
   OPENQAREER_HIDE_NO_TEXT: 'count',
   OPENQAREER_PAGE_CHECK_PER_TICK: '300',
   OPENQAREER_INDEXNOW_CARDS: 'off',
@@ -221,6 +222,22 @@ describe('openqareer-env-set: карточки вакансий в IndexNow (B97
   it.each(['ON', 'true', '1', 'yes', ''])('не принимает %j и файл не меняет', (value) => {
     const file = envFile();
     expect(() => run(`OPENQAREER_INDEXNOW_CARDS=${value}\n`, file)).toThrow(/unexpected shape/u);
+    expect(readFileSync(file, 'utf8')).toBe('OPENQAREER_AI_MODEL=gpt-5.6-luna\n');
+  });
+});
+
+describe('openqareer-env-set: запись формата работы hh (B954)', () => {
+  it('принимает on и off', () => {
+    for (const value of ['on', 'off']) {
+      expect(run(`OPENQAREER_HH_WORK_FORMAT=${value}\n`, envFile())).toContain(
+        'OPENQAREER_HH_WORK_FORMAT set',
+      );
+    }
+  });
+
+  it.each(['ON', 'true', '0', 'count', ''])('не принимает %j и файл не меняет', (value) => {
+    const file = envFile();
+    expect(() => run(`OPENQAREER_HH_WORK_FORMAT=${value}\n`, file)).toThrow(/unexpected shape/u);
     expect(readFileSync(file, 'utf8')).toBe('OPENQAREER_AI_MODEL=gpt-5.6-luna\n');
   });
 });
