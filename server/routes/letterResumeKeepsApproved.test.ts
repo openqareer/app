@@ -1,10 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as SheetVolume from '../domain/resumeSheetVolume';
+import type * as RealSheet from '../resumeBuilder/resumeSheetFit';
+import type { ResumeEditsState } from '../../shared/resumeVacancyEdits';
 import { seedResume, setup } from '../testHelpers/letterApprovalHarness';
 
 type Release = 'recent' | 'results' | null;
 const release = vi.hoisted((): { was: Release } => ({ was: null }));
 /** `was` — прежний выпуск: `recent` до B964, `results` до предела по настоящей раскладке. */
+vi.mock('../resumeBuilder/resumeSheetFit', async (original) => {
+  const real = await original<typeof RealSheet>();
+  const { fitsSheet } = await import('../domain/resumeSheetVolume');
+  const sheetFit: typeof real.sheetFit = (...args) =>
+    release.was ? { densest: fitsSheet, all: fitsSheet } : real.sheetFit(...args);
+  return { ...real, sheetFit };
+});
 vi.mock('../domain/resumeSheetVolume', async (original) => {
   const real = await original<typeof SheetVolume>();
   const rules = { recent: real.RECENT_FIRST, results: real.KEEP_RESULTS };
@@ -22,6 +31,8 @@ const LINES = [0, 0, 0, 6, 6, 6, 6].flatMap((strong, place) =>
       : `Вела регулярное планирование с руководителями направлений, описала процессы платформы на Kubernetes и поддерживала документацию для партнёров и внутренних пользователей ${place}-${index}`,
   ),
 );
+
+const EDITS = '/api/v1/candidate/vacancies/cluster-99/resume-edits';
 
 async function profile() {
   const h = await setup();
@@ -46,7 +57,14 @@ async function profile() {
   };
   save('Строю платформы и развиваю команды. '.repeat(12));
   const built = async () => (await h.prepareResume()).json().data.versionId as string;
-  return { ...h, save, built };
+  const state = async () => (await h.call('GET', EDITS)).json().data as ResumeEditsState;
+  const remove = async (order: number) => {
+    const { included } = (await state()).composition!;
+    const { id } = included.filter(({ section }) => section === 'experience').at(order)!;
+    expect((await h.call('PUT', EDITS, { action: 'remove', id })).statusCode).toBe(200);
+    return { id, before: included.map((item) => item.id) };
+  };
+  return { ...h, save, built, state, remove };
 }
 
 describe('B964: новый отбор и уже одобренные резюме', () => {
@@ -54,27 +72,52 @@ describe('B964: новый отбор и уже одобренные резюм�
     release.was = null;
   });
 
-  it.each(['recent', 'results'] as const)('одобренное до выпуска остаётся тем же и не просит нового одобрения: %s', async (was) => {
+  it.each(['recent', 'results'] as const)(
+    'одобренное до выпуска остаётся тем же и не просит нового одобрения: %s',
+    async (was) => {
+      const h = await profile();
+      release.was = was;
+      const { resume } = (await h.approve()).json().data;
+      release.was = null;
+      const approved = () => h.candidates.getResumeVersion(h.candidateId, resume.versionId);
+      const before = approved();
+      expect(before?.status).toBe('approved');
+      expect(await h.built()).toBe(resume.versionId);
+      // Одобренная версия не пересобирается и не укорачивается.
+      expect(approved()).toEqual(before);
+      expect((await h.readApproval()).json().data.approval.resumeOutdated).toBeUndefined();
+      h.save('Теперь веду всю разработку. '.repeat(12));
+      expect(await h.built()).not.toBe(resume.versionId);
+    },
+  );
+
+  it.each(['recent', 'results'] as const)(
+    'неодобренное собирается уже по новому отбору: %s',
+    async (was) => {
+      const h = await profile();
+      release.was = was;
+      const before = await h.built();
+      release.was = null;
+      expect(await h.built()).not.toBe(before);
+    },
+  );
+
+  it('«Убрать» на листе по настоящей раскладке снимает только эту строку', async () => {
     const h = await profile();
-    release.was = was;
-    const { resume } = (await h.approve()).json().data;
-    release.was = null;
-    const approved = () => h.candidates.getResumeVersion(h.candidateId, resume.versionId);
-    const before = approved();
-    expect(before?.status).toBe('approved');
-    expect(await h.built()).toBe(resume.versionId);
-    // Одобренная версия не пересобирается и не укорачивается.
-    expect(approved()).toEqual(before);
-    expect((await h.readApproval()).json().data.approval.resumeOutdated).toBeUndefined();
-    h.save('Теперь веду всю разработку. '.repeat(12));
-    expect(await h.built()).not.toBe(resume.versionId);
+    const { id, before } = await h.remove(0);
+    const { included } = (await h.state()).composition!;
+    expect(included.map((item) => item.id)).toEqual(before.filter((item) => item !== id));
   });
 
-  it.each(['recent', 'results'] as const)('неодобренное собирается уже по новому отбору: %s', async (was) => {
+  it('состав, выбранный и одобренный до выпуска, остаётся тем же', async () => {
     const h = await profile();
-    release.was = was;
-    const before = await h.built();
+    release.was = 'results';
+    await h.remove(0);
+    const shown = await h.built();
+    const { resume } = (await h.approve({ shownResumeVersionId: shown })).json().data;
     release.was = null;
-    expect(await h.built()).not.toBe(before);
+    expect(resume.versionId).toBe(shown);
+    expect(await h.built()).toBe(shown);
+    expect((await h.readApproval()).json().data.approval.resumeOutdated).toBeUndefined();
   });
 });

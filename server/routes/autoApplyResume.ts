@@ -1,11 +1,7 @@
 import type { AutoApplyResume } from '../../shared/autoApply';
 import type { CandidateAutomationQueueItem } from '../candidate/sqliteCandidateAutomationRepository';
 import { letterFactSource } from '../domain/letterFreshness';
-import { documentLang, isTranslated } from '../domain/resumeTranslation';
-import { tailorResumeSlice } from '../domain/resumeVacancyEdits';
-import type { VacancyCluster } from '../domain/unifiedVacancy';
 import { resolveRecordCluster } from '../vacancies/poolVacancyCluster';
-import type { ResumeEditChoices } from '../../shared/resumeVacancyEdits';
 import type { RouteDeps } from './deps';
 import { latestLetterApproval } from './letterApprovalRead';
 import {
@@ -14,10 +10,10 @@ import {
   attachedVersion,
   hasAttachableResume,
   ResumeSnapshotError,
-  targetedSliceFor,
 } from './letterApprovalResume';
 import { readGeneralSnapshot } from './generalResume';
-import { prepareVacancyLang, withVacancyLang } from './resumeDefaultLang';
+import { isComposedAfter, readyChoices } from './resumeComposed';
+import { prepareVacancyLang } from './resumeDefaultLang';
 import type { ResumeEditDeps } from './resumeEditRoutes';
 import { currentMaster } from './resumeMaster';
 import { isResumeOutdated } from './resumeOutdated';
@@ -31,15 +27,6 @@ export function hasAutoApplyResume(deps: RouteDeps, candidateId: string): boolea
 export async function prepareAutoApplyResume(deps: ResumeEditDeps, candidateId: string, vacancyId: string): Promise<void> {
   const cluster = resolveRecordCluster(deps.multiSourceEngine, vacancyId);
   if (cluster) await prepareVacancyLang(deps, candidateId, cluster);
-}
-
-/** Решения для сборки; `null` — резюме на языке вакансии ещё не готово. */
-function readyChoices(deps: ResumeEditDeps, candidateId: string, cluster: VacancyCluster): ResumeEditChoices | null {
-  const slice = targetedSliceFor(currentMaster(deps, candidateId), cluster);
-  const choices = withVacancyLang(deps, deps.resumeEdits.read(candidateId, cluster.id), slice, cluster);
-  const { lang, translations = {} } = choices;
-  if (!lang || lang === documentLang(slice.document)) return choices;
-  return isTranslated(tailorResumeSlice(slice, choices).document, lang, translations) ? choices : null;
 }
 
 function latestApproval(deps: RouteDeps, candidateId: string, vacancyId: string) {
@@ -73,7 +60,8 @@ export function isQueuedResumeTrue(
   if (claimedAt && isApprovedAfter(deps, candidateId, approval, claimedAt)) return false;
   const attached = () =>
     applicationId ? (attachedVersion(deps, candidateId, applicationId) ?? attachedGeneral(deps, candidateId, applicationId)) : null;
-  return !isResumeOutdated(deps, candidateId, approval?.resume ?? attached());
+  const resume = approval?.resume ?? attached();
+  return !isResumeOutdated(deps, candidateId, resume) && !isComposedAfter(deps, candidateId, payload.clusterId, resume);
 }
 
 /**

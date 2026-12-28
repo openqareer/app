@@ -6,7 +6,8 @@ import { buildTargetedResumeSlice } from '../domain/resumeStudio';
 import { translatedDocument } from '../domain/resumeTranslation';
 import type { ApplicationView } from '../domain/applicationDerivedFields';
 import { relevanceOf, type ResumeRelevance } from '../domain/resumeRelevance';
-import { fitVacancyResume, KEEP_RESULTS, RECENT_FIRST } from '../domain/resumeSheetVolume';
+import { composedResume, withProjectNames } from '../domain/resumeComposition';
+import { fitVacancyResume, KEEP_RESULTS, RECENT_FIRST, type SheetFit } from '../domain/resumeSheetVolume';
 import { sheetFit } from '../resumeBuilder/resumeSheetFit';
 import { tailorResumeSlice } from '../domain/resumeVacancyEdits';
 import { resolveRowVacancyCluster } from '../vacancies/poolVacancyCluster';
@@ -115,7 +116,7 @@ export function targetedSliceFor(master: CandidateResumeMaster, cluster: Vacancy
 }
 
 /** Готовый разбор процента по вакансии: модель здесь не зовётся. */
-function vacancyRelevance(deps: RouteDeps, candidateId: string, cluster: VacancyCluster): ResumeRelevance {
+export function vacancyRelevance(deps: RouteDeps, candidateId: string, cluster: VacancyCluster): ResumeRelevance {
   const target = deps.vacancyMechanics ? readVacancyFitTarget(deps, cluster.id) : undefined;
   const view = target && deps.vacancyMechanics
     ? deps.vacancyMechanics.view(vacancyFitContext(deps, candidateId, target, []), { queueRequirements: false })
@@ -159,24 +160,36 @@ function withoutOwnCity<T extends { readonly document: ResumeDocument }>(fitted:
 export const nameSources = (master: Pick<CandidateResumeMaster, 'document'>, memory: readonly { readonly statement: string; readonly sensitive?: boolean }[] = []): string[] =>
   [master.document.about ?? '', ...memory.flatMap((fact) => (fact.sensitive === true ? [] : [fact.statement]))];
 
-/**
- * Сборка пишет черновик (B952): одобряет его только кандидат, вместе с откликом или кнопкой «Одобрить
- * резюме». То же содержимое находит ту же версию, и уже одобренная остаётся одобренной.
- */
-function builtVersion(
+type Translate = (fitted: ResumeDocument, tailored: ResumeDocument) => ResumeDocument;
+
+/** Текст, который уйдёт в файл: язык вакансии и выбранные названия проектов. */
+export function vacancyTranslator(deps: RouteDeps, candidateId: string, master: CandidateResumeMaster, choices: ResumeEditChoices): Translate {
+  const facts = nameSources(master, deps.candidateStore.getSnapshot(candidateId).memory);
+  return (fitted, tailored) =>
+    withProjectNames(translatedDocument(fitted, choices.lang, choices.translations ?? {}, tailored, facts), tailored, choices.projectNames);
+}
+
+/** Меряется то, что уйдёт в файл: перевод длиннее или короче исходного текста. */
+export const vacancySheetFit = (candidateId: string, translate: Translate, tailored: ResumeDocument): SheetFit =>
+  sheetFit(candidateId, (document) => sheetFromDocument(translate(documentForVacancy(document), tailored)));
+
+type Planned =
+  | { readonly stored: StoredResumeVersion }
+  | { readonly stored: null; readonly id: string; readonly draft: ResumeVersionContent; readonly target: VersionTarget };
+type VersionTarget = Pick<ResumeVersionContent, 'vacancyId' | 'vacancyCompany'>;
+
+/** Какая версия сейчас у вакансии: ушедшая, одобренная или новая сборка. Ничего не записывает. */
+function plannedVersion(
   deps: RouteDeps,
   candidateId: string,
   master: CandidateResumeMaster,
   cluster: VacancyCluster,
   choices: ResumeEditChoices,
-): StoredResumeVersion {
+): Planned {
   const sent = sentVersion(deps, candidateId, cluster);
-  if (sent) return sent;
+  if (sent) return { stored: sent };
   const tailor = (slice: ReturnType<typeof targetedSliceFor>) => tailorResumeSlice(slice, choices);
-  const facts = nameSources(master, deps.candidateStore.getSnapshot(candidateId).memory);
-  const translate = (fitted: ResumeDocument, tailored: ResumeDocument) =>
-    translatedDocument(fitted, choices.lang, choices.translations ?? {}, tailored, facts);
-  const { candidateStore } = deps;
+  const translate = vacancyTranslator(deps, candidateId, master, choices);
   const relevance = vacancyRelevance(deps, candidateId, cluster);
   const now = new Date();
   const { title, requirements } = versionTarget(cluster);
@@ -184,11 +197,10 @@ function builtVersion(
   const target = { vacancyId: cluster.id, ...(company ? { vacancyCompany: company } : {}) };
   const build = (rule?: typeof RECENT_FIRST) => {
     const fit = (slice: TargetedResumeSlice) => {
-      // Меряется то, что уйдёт в файл: перевод длиннее или короче исходного текста.
-      const onSheet = sheetFit(candidateId, (document) =>
-        sheetFromDocument(translate(documentForVacancy(document), slice.document)),
+      const onSheet = rule ? undefined : vacancySheetFit(candidateId, translate, slice.document);
+      return withoutOwnCity(
+        choices.composition ? composedResume(slice, choices.composition, relevance, onSheet?.all) : fitVacancyResume(slice, relevance, now, rule, onSheet),
       );
-      return withoutOwnCity(fitVacancyResume(slice, relevance, now, rule, rule ? undefined : onSheet));
     };
     const content = buildVersionContent(master, title, requirements, 'draft', tailor, translate, fit);
     // Разбор появился или обновился после прежней версии: она собирается заново, уже по нему.
@@ -197,9 +209,28 @@ function builtVersion(
   // B964: одобренное по прежнему отбору не пересобирается, пока сами данные те же.
   for (const rule of [RECENT_FIRST, KEEP_RESULTS]) {
     const approved = candidateVersion(deps, candidateId, build(rule).id);
-    if (approved?.status === 'approved') return approved;
+    if (approved?.status === 'approved') return { stored: approved };
   }
-  const { content: draft, id: versionId } = build();
+  const { content: draft, id } = build();
+  return { stored: null, id, draft, target };
+}
+
+/** Лист, который кандидат видит на шаге «Резюме»; ушедший с откликом больше не меняется. */
+export function shownResume(deps: RouteDeps, candidateId: string, master: CandidateResumeMaster, cluster: VacancyCluster, choices: ResumeEditChoices) {
+  const planned = plannedVersion(deps, candidateId, master, cluster, choices);
+  const { id, snapshot } = planned.stored ?? { id: planned.id, snapshot: planned.draft.snapshot };
+  return { id, document: snapshot.document, sent: sentVersion(deps, candidateId, cluster)?.id === id };
+}
+
+/**
+ * Сборка пишет черновик (B952): одобряет его только кандидат, вместе с откликом или кнопкой «Одобрить
+ * резюме». То же содержимое находит ту же версию, и уже одобренная остаётся одобренной.
+ */
+function builtVersion(deps: RouteDeps, candidateId: string, master: CandidateResumeMaster, cluster: VacancyCluster, choices: ResumeEditChoices): StoredResumeVersion {
+  const planned = plannedVersion(deps, candidateId, master, cluster, choices);
+  if (planned.stored) return planned.stored;
+  const { id: versionId, draft, target } = planned;
+  const { candidateStore } = deps;
   const created = candidateStore.createResumeVersion(
     candidateId,
     versionId,

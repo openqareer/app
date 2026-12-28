@@ -34,6 +34,9 @@ export interface SheetFit {
   readonly all: (document: ResumeDocument) => boolean;
 }
 
+/** Помещается ли документ на два листа: по настоящей раскладке или по оценке строк. */
+export type SheetCheck = (document: ResumeDocument) => boolean;
+
 /** Сколько пунктов места отбор не трогает. */
 type BulletFloor = (place: ResumeExperience, order: number) => number;
 
@@ -114,6 +117,16 @@ function measure(document: ResumeDocument): { readonly lines: number; readonly p
   return { lines: Math.ceil(lines), pages: Math.max(1, Math.ceil(lines / PAGE_LINES)) };
 }
 
+/** Помещается ли документ на два листа. */
+export const fitsSheet: SheetCheck = (document) =>
+  measure(document).lines <= MAX_PAGES * PAGE_LINES + SPARE_LINES;
+
+/** Объём документа, состав которого уже выбран. */
+export function sheetVolume(slice: TargetedResumeSlice, document: ResumeDocument, fits: SheetCheck = fitsSheet): TargetedResumeVolume {
+  const { lines, pages } = measure(document);
+  return volumeOf(slice, document, { lines, pages: realPages(pages, fits(document)) }, []);
+}
+
 /** Последняя строка раздела, которая вакансии не отвечает, если раздел ещё может уступить. */
 function weakest<T>(
   items: readonly T[] | undefined,
@@ -146,7 +159,7 @@ function yieldSection(document: ResumeDocument, relevance: ResumeRelevance): Res
 }
 
 /** Сначала измеримые результаты, среди равных — отвечающие вакансии. */
-function rankOf(bullet: ResumeAssertion, relevance: ResumeRelevance): number {
+export function rankOf(bullet: ResumeAssertion, relevance: ResumeRelevance): number {
   const strength = bulletStrength(bullet);
   return (
     (strength >= 2 ? strength * RESULT_WEIGHT : strength * COUNT_WEIGHT) +

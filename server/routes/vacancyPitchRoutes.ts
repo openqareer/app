@@ -36,6 +36,7 @@ import {
 } from './letterApprovalResume';
 import type { ResumeEditChoices } from '../../shared/resumeVacancyEdits';
 import { appliesOnHh } from '../vacancies/applyOnHh';
+import { isOtherComposition } from './resumeComposed';
 import { prepareVacancyLang } from './resumeDefaultLang';
 import { registerGeneralResumeRoutes } from './generalResumeRoutes';
 import { currentMaster } from './resumeMaster';
@@ -636,6 +637,10 @@ const handleAttachLetterResume = async (deps: LetterDeps, request: FastifyReques
   const cluster = resolveRowVacancyCluster(multiSourceEngine, vacancyId);
   if (!cluster) return vacancyNotFoundResponse(reply, request, multiSourceEngine, vacancyId);
   if (refuseWhenSent(deps, request, reply, candidate.id, vacancyId)) return undefined;
+  if ('versionId' in parsed.data) {
+    const choices = await prepareVacancyLang(deps, candidate.id, cluster);
+    if (isOtherComposition(deps, candidate.id, cluster, parsed.data.versionId, choices)) return changedShownResume(reply, request);
+  }
   const resume = candidateStore.transaction(() => {
     const applicationId = replaceableApplication(deps, candidate.id, vacancyId);
     if (!applicationId) return null;
@@ -708,6 +713,7 @@ const handleApproveVacancyLetter = async (deps: LetterDeps, request: FastifyRequ
   const onHh = appliesOnHh(deps, candidate.id, vacancyId, cluster);
   const choices = onHh ? null : await prepareVacancyLang(deps, candidate.id, cluster);
   const resumeKind = await letterResumeKind(deps, candidate.id);
+  if (choices && shownId && resumeKind === 'targeted' && isOtherComposition(deps, candidate.id, cluster, shownId, choices)) return changedShownResume(reply, request);
   const approvedAt = new Date().toISOString();
   let stored: ReturnType<typeof persistApprovedLetterSnapshot>;
   try {
