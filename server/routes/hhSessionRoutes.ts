@@ -90,7 +90,13 @@ export const hhContentSchema = z
   .strict();
 
 export const hhSummariesSchema = z
-  .array(z.object({ id: resumeId, title, updatedLabel: z.string().trim().max(120).optional() }).strict())
+  .array(
+    z
+      .object({ id: resumeId, title, updatedLabel: z.string().trim().max(120).optional(), hidden: z.literal(true).optional() })
+      .strict()
+      // B982: следующий релиз шлёт и хранит пометку «скрыто»; здесь она не нужна, но откат на неё не падает.
+      .transform(({ hidden: _hidden, ...summary }) => summary),
+  )
   .min(1)
   .max(HH_RESUMES_MAX);
 
