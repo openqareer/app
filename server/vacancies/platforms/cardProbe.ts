@@ -21,7 +21,19 @@ const POSTING_PAGES = [
 export const isPostingPage = (url: string): boolean =>
   POSTING_PAGES.some((prefix) => url.startsWith(prefix));
 
+/** InHire отдаёт 200 с пустой оболочкой на любой адрес; карточку называет API с именем доски. */
+const INHIRE_PAGE =
+  /^https:\/\/([a-z0-9-]+)\.inhire\.app\/vagas\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:[/?]|$)/i;
+const INHIRE_CARD = 'https://api.inhire.app/job-posts/public/pages/';
+
+export function platformCardHeaders(url: string): Record<string, string> {
+  const board = INHIRE_PAGE.exec(url)?.[1];
+  return board ? { 'X-Tenant': board.toLowerCase() } : {};
+}
+
 export function platformCardUrl(url: string): string | undefined {
+  const inhire = INHIRE_PAGE.exec(url)?.[2];
+  if (inhire) return `${INHIRE_CARD}${inhire}`;
   if (url.startsWith(EURES_PAGE)) {
     const id = url.slice(EURES_PAGE.length).split('?')[0] ?? '';
     return `${EURES_CARD}${encodeURIComponent(decodeURIComponent(id))}?requestLang=en`;
