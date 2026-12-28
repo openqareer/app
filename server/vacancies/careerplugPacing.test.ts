@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { UnifiedVacancy, VacancySourceConfig } from '../domain/unifiedVacancy';
 import { buildMultiSourceFetcher } from './multiSourceFetcher';
+import { COMPANY_LANE_SOURCE_TIMEOUT_MS } from './syncWave';
 
 const SOURCE: VacancySourceConfig = {
   id: 'ats-careerplug-lexigoza-1',
@@ -92,5 +93,53 @@ describe('CareerPlug: всплеск запросов не делает доск
     expect(vacanciesOf(await read())).toHaveLength(2);
     expect(slept.length).toBeGreaterThanOrEqual(3);
     expect(Math.max(...slept)).toBeLessThanOrEqual(5_000);
+  });
+});
+
+describe('CareerPlug: очередь нескольких досок укладывается в срок источника (B886)', () => {
+  /** Шесть досок по 60 новых вакансий: все карточки заняли бы 180 с одной очереди. */
+  let clock = 0;
+  async function readBoards(boards: number, cards: number) {
+    // Очередь площадки общая на модуль: каждый прогон начинает позже предыдущего.
+    clock = Math.max(clock, Date.now()) + 600_000;
+    const links = Array.from({ length: cards }, (_, i) => `<a href="/jobs/${1000 + i}">Job</a>`);
+    vi.stubGlobal('fetch', async (input: string | URL) => {
+      const url = String(input);
+      if (url.includes('/jobs/')) return new Response(CARD);
+      return new Response(url.includes('page=') ? '<ul></ul>' : links.join(''));
+    });
+    const fetcher = buildMultiSourceFetcher(null as never, null as never, undefined, {
+      now: () => clock,
+      sleep: async (ms) => void (clock += ms),
+    });
+    const started = clock;
+    const results = await Promise.all(
+      Array.from({ length: boards }, (_, i) =>
+        fetcher({
+          ...SOURCE,
+          id: `ats-careerplug-board-${i}`,
+          targetUrl: `https://board-${i}.careerplug.com/jobs`,
+        }),
+      ),
+    );
+    return { results, elapsedMs: clock - started };
+  }
+
+  it('прочитанное до срока сохраняется, чтение неполное, ни одна доска не пустая', async () => {
+    const { results, elapsedMs } = await readBoards(6, 60);
+
+    expect(elapsedMs).toBeLessThan(COMPANY_LANE_SOURCE_TIMEOUT_MS);
+    for (const result of results) {
+      expect(vacanciesOf(result).length).toBeGreaterThan(0);
+      expect(vacanciesOf(result).length).toBeLessThan(60);
+      expect(result).toMatchObject({ partial: true });
+    }
+  });
+
+  it('доска, уложившаяся в срок, читается целиком и полной', async () => {
+    const { results } = await readBoards(1, 20);
+
+    expect(vacanciesOf(results[0])).toHaveLength(20);
+    expect(results[0]).not.toMatchObject({ partial: true });
   });
 });

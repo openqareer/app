@@ -11010,6 +11010,11 @@ async function paceOnlyfyRequest(deps: MultiSourceFetcherDeps): Promise<void> {
  * доска записывалась пустой при открытых вакансиях (B886, 29.12). Запросы идут по одному.
  */
 const CAREERPLUG_PAUSE_MS = 500;
+/**
+ * Срок на доску вместе с ожиданием общей очереди, с запасом до потолка полосы (120 с): дальше
+ * новые карточки ждут следующего чтения, прочитанное сохраняется, чтение считается неполным.
+ */
+const CAREERPLUG_BOARD_BUDGET_MS = 90_000;
 let careerplugRequestQueue: Promise<void> = Promise.resolve();
 let careerplugNextRequestAt = 0;
 
@@ -11072,7 +11077,14 @@ async function fetchAtsHtmlBoard(
   let listingHtml = '';
   const maxPages = provider === 'careerplug' || provider === 'gohire' || provider === 'freshteam' || provider === 'careerspage' || provider === 'onlyfy' || provider === 'luxoft' ? 100 : provider === 'hrmos' ? 50 : 1;
 
+  const now = deps.now ?? Date.now;
+  const deadline = provider === 'careerplug' ? now() + CAREERPLUG_BOARD_BUDGET_MS : Infinity;
+
   for (let page = 1; page <= maxPages; page += 1) {
+    if (page > 1 && now() >= deadline) {
+      partial = true;
+      break;
+    }
     const pageUrl = new URL(source.targetUrl);
     if ((provider === 'careerplug' || provider === 'hrmos' || provider === 'gohire' || provider === 'freshteam' || provider === 'careerspage' || provider === 'onlyfy' || provider === 'luxoft') && page > 1) pageUrl.searchParams.set('page', String(page));
     let html: string;
@@ -11153,6 +11165,11 @@ async function fetchAtsHtmlBoard(
         const record = knownHtmlRecord(deps.getKnownVacancy?.(source.id + ':' + link.id), link);
         if (record) {
           records[index] = record;
+          continue;
+        }
+        // Хотя бы одну карточку читаем всегда: чтение без единой записи выглядит пустой доской.
+        if (now() >= deadline && records.some(Boolean)) {
+          partial = true;
           continue;
         }
         await paceCareerplugRequest(deps);
