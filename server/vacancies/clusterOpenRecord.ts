@@ -25,8 +25,7 @@ export function createClosedClusterCheck(database: DatabaseSync): (clusterId: st
     const own = statements.state.get(founder) as RecordState | undefined;
     if (own && own.expired === 0) return false;
     const row = statements.cluster.get(MAX_CHECKED_CLUSTER_BYTES, clusterId) as
-      | { json: string | null }
-      | undefined;
+      { json: string | null } | undefined;
     // Пустое содержимое у найденной карточки — она выше предела: закрытие не доказано.
     if (row && row.json === null) return false;
     let buried = own !== undefined || statements.gone.get(founder) !== undefined;
