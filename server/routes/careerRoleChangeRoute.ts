@@ -5,17 +5,17 @@ import { careerRoleId } from '../../shared/roleProposals';
 import type { CandidateWorkspaceState } from '../domain/candidateWorkspace';
 import { workspaceForWrite } from '../domain/workspacePlaceholder';
 import { campaignMeta, readCampaign } from './campaignContext';
+import { CAREER_ROLE_REJECTION_PREFIX, MAX_CHOSEN_ROLES } from './campaignRolePick';
 import type { RouteDeps } from './deps';
 import {
   checkCampaignRoles,
   recordRoleChange,
   sendCampaignRoleRefusal,
   sendRoleChangeBusy,
+  sendTooManyRoles,
 } from './campaignRoleGuard';
 import { authenticateCandidate, csrfError, hasSafeMutationOrigin, sendError } from './helpers';
 
-const MAX_WIZARD_ROLES = 10;
-const ROLE_REJECTION_PREFIX = 'career-role:';
 
 const careerRoleChangeSchema = z
   .object({
@@ -58,8 +58,7 @@ export async function handleChangeCareerRole(
   }
   const applied = applyRoleChange(deps, candidate.id, stored, parsed.data);
   if (!applied) {
-    const message = t('В подборе уже десять ролей. Уберите одну, чтобы добавить новую.');
-    return sendError(reply, request, 409, 'too_many_roles', message, false);
+    return sendTooManyRoles(reply, request);
   }
   deps.matchedPoolPrecompute?.prioritizeCampaign(candidate.id);
   return {
@@ -76,7 +75,7 @@ function applyRoleChange(
   { action, title }: z.infer<typeof careerRoleChangeSchema>,
 ): boolean {
   const id = careerRoleId(title);
-  const rejectionKey = `${ROLE_REJECTION_PREFIX}${id}`;
+  const rejectionKey = `${CAREER_ROLE_REJECTION_PREFIX}${id}`;
   const campaign = stored.campaign ?? {
     roles: [],
     regions: [],
@@ -84,7 +83,7 @@ function applyRoleChange(
     updatedAt: new Date().toISOString(),
   };
   const others = campaign.roles.filter((role) => careerRoleId(role) !== id);
-  if (action === 'add' && others.length >= MAX_WIZARD_ROLES) return false;
+  if (action === 'add' && others.length >= MAX_CHOSEN_ROLES) return false;
   if (action === 'add') deps.candidateStore.withdrawConsultantRejection(candidateId, rejectionKey);
   else deps.candidateStore.rejectConsultantProposal(candidateId, rejectionKey, 'Роль убрана кандидатом');
   deps.candidateStore.saveCandidateWorkspace(candidateId, {
