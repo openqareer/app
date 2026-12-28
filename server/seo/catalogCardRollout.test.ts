@@ -277,7 +277,9 @@ describe('the jobs sitemap with the rollout', () => {
   it('lists admitted cards with no salary, and no others', async () => {
     const db = database([{ id: 'in' }, { id: 'waiting', posted: 2 }]);
     await admitCardRollout(db, NOW, 1);
-    const jobs = computeCatalogSitemaps(db, NOW).find((file) => file.name === 'jobs-1.xml')!;
+    const jobs = (await computeCatalogSitemaps(db, NOW)).find(
+      (file) => file.name === 'jobs-1.xml',
+    )!;
     expect(jobs.xml).toContain('project-manager-in');
     expect(jobs.xml).not.toContain('project-manager-waiting');
   });
@@ -285,7 +287,7 @@ describe('the jobs sitemap with the rollout', () => {
   it('drops an admitted card once it is out of the freshness window', async () => {
     const db = database([{ id: 'a' }]);
     await admitCardRollout(db, NOW, 1);
-    const files = computeCatalogSitemaps(db, new Date(NOW.getTime() + 15 * DAY));
+    const files = await computeCatalogSitemaps(db, new Date(NOW.getTime() + 15 * DAY));
     expect(files.some((file) => file.name.startsWith('jobs-'))).toBe(false);
   });
 });

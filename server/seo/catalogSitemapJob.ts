@@ -133,13 +133,13 @@ function listings(
  * tables other jobs create on their first tick go through `writer`, because in the worker
  * `database` is read-only.
  */
-export function computeCatalogSitemaps(
+export async function computeCatalogSitemaps(
   database: DatabaseSync,
   now: Date,
   writer: DatabaseSync = database,
   pause: () => void = () => undefined,
   cardPortion: number = sitemapCardPortion(process.env.OPENQAREER_SITEMAP_CARD_PORTION),
-): SitemapFile[] {
+): Promise<SitemapFile[]> {
   prepareSitemapTables(writer);
   const listingUrls = computeSitemapListings(database, now, writer, pause);
   return computeSitemapFiles(database, now, listingUrls, cardPortion);
@@ -168,14 +168,14 @@ export function computeSitemapListings(
 }
 
 /** Полный набор: с карточками вакансий для Indexing API, архива и IndexNow. */
-export function computeSitemapFiles(
+export async function computeSitemapFiles(
   database: DatabaseSync,
   now: Date,
   listingUrls: readonly SitemapUrl[],
   cardPortion: number = sitemapCardPortion(process.env.OPENQAREER_SITEMAP_CARD_PORTION),
   onCards: (report: CardSelectionReport) => void = () => undefined,
-): SitemapFile[] {
-  const { cards, report } = selectSitemapCards(database, now, cardPortion);
+): Promise<SitemapFile[]> {
+  const { cards, report } = await selectSitemapCards(database, now, cardPortion);
   onCards(report);
   return buildSitemapFiles({
     listings: listingUrls,

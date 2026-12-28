@@ -50,9 +50,9 @@ function catalogFile(cards: number): DatabaseSync {
 
 describe('прод 24.11: карты сайта собирает поток со своим соединением-писателем', () => {
   // С 13.11 (#659) расчёт шёл на соединении readOnly и падал на записи истории списков.
-  it('файлы, история списков и архив записаны; наружу — сводка и адреса строками', () => {
+  it('файлы, история списков и архив записаны; наружу — сводка и адреса строками', async () => {
     const database = catalogFile(60);
-    const summary = runHeavyReadJob(database.location() ?? '', 'sitemapsWrite', {
+    const summary = await runHeavyReadJob(database.location() ?? '', 'sitemapsWrite', {
       nowMs: +NOW,
     });
     // 07.12: карточки вакансий не в sitemap (уходят через Indexing API), но в сводке остаются.

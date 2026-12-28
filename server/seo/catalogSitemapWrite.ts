@@ -105,19 +105,19 @@ function publishListings(
   return { listings, ...(yandex.rejected ? { yandexRejected: yandex.rejected } : {}) };
 }
 
-export function computeAndWriteSitemaps(
+export async function computeAndWriteSitemaps(
   reader: DatabaseSync,
   writer: DatabaseSync,
   now: Date,
   closeReader: () => void = () => undefined,
-): SitemapBuildSummary {
+): Promise<SitemapBuildSummary> {
   const t0 = Date.now();
   prepareSitemapTables(writer);
   const { listings, yandexRejected } = publishListings(reader, writer, now);
   const t1 = Date.now();
   // Полный набор нужен Indexing API, архиву и IndexNow.
   let cardSelection: CardSelectionReport | undefined;
-  const files = computeSitemapFiles(reader, now, listings, undefined, (report) => {
+  const files = await computeSitemapFiles(reader, now, listings, undefined, (report) => {
     cardSelection = report;
   });
   closeReader();

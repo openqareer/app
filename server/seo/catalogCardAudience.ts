@@ -2,9 +2,9 @@
  * B976: кому карточка полезна и какой она страны. Чистые функции для отбора набора поисковикам.
  */
 import { northAmericanCountryOf } from '../../shared/postalPlace';
+import { placeCountry } from '../domain/placeCountry';
 import { applicantCountries } from '../vacancies/applicantLocations';
 import { chipMatches } from '../vacancies/catalogChips';
-import { marketSalaryCountry } from '../vacancies/marketSalary/marketSalaryCountry';
 
 export const CARD_TIER = {
   russian: 0,
@@ -36,7 +36,7 @@ export function cardCountry(location: string | null | undefined): string {
   if (!location) return UNKNOWN_COUNTRY;
   const known = countries.get(location);
   if (known) return known;
-  const found = marketSalaryCountry(location) ?? UNKNOWN_COUNTRY;
+  const found = placeCountry(location) ?? UNKNOWN_COUNTRY;
   if (countries.size >= COUNTRY_CACHE_LIMIT) countries.clear();
   countries.set(location, found);
   return found;

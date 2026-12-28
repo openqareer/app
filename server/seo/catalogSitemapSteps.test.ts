@@ -54,57 +54,57 @@ const build = (database: DatabaseSync, nowMs: number) =>
   runHeavyReadJob(database.location() ?? '', 'sitemapsWrite', { nowMs });
 const publishedPaths = (database: DatabaseSync) =>
   (readCatalogSitemaps(database) ?? []).map((file) => file.xml).join('');
-const allPaths = (summary: ReturnType<typeof build>) =>
+const allPaths = (summary: Awaited<ReturnType<typeof build>>) =>
   (summary as unknown as { urlsJson: string[] }).urlsJson.join('');
 
 describe('карты сайта по шагам', () => {
-  it('списки опубликованы, даже если расчёт карточек вакансий не дошёл до конца', () => {
+  it('списки опубликованы, даже если расчёт карточек вакансий не дошёл до конца', async () => {
     const database = catalog();
     breakCardsStep(database);
 
-    expect(() => build(database, NOW)).toThrow(/column/u);
+    await expect(build(database, NOW)).rejects.toThrow(/column/u);
 
     expect(publishedPaths(database)).toContain(`${BERLIN}</loc>`);
   });
 
-  it('после перезапуска списки не считаются заново, а их адреса входят в полный набор', () => {
+  it('после перезапуска списки не считаются заново, а их адреса входят в полный набор', async () => {
     const database = catalog();
     const repair = breakCardsStep(database);
-    expect(() => build(database, NOW)).toThrow();
+    await expect(build(database, NOW)).rejects.toThrow();
     repair();
     database.exec('DELETE FROM catalog_entries');
 
-    const summary = build(database, NOW + HOUR);
+    const summary = await build(database, NOW + HOUR);
 
     expect(allPaths(summary)).toContain(`"${BERLIN}"`);
   });
 
-  it('отметка старше срока сборки не действует: списки считаются заново', () => {
+  it('отметка старше срока сборки не действует: списки считаются заново', async () => {
     const database = catalog();
-    build(database, NOW);
+    await build(database, NOW);
     database.exec('DELETE FROM catalog_entries');
 
-    const summary = build(database, NOW + 7 * HOUR);
+    const summary = await build(database, NOW + 7 * HOUR);
 
     expect(allPaths(summary)).not.toContain(`"${BERLIN}"`);
     expect(publishedPaths(database)).not.toContain(`${BERLIN}</loc>`);
   });
 
-  it('удачная сборка отметку снимает: следующая считает всё', () => {
+  it('удачная сборка отметку снимает: следующая считает всё', async () => {
     const database = catalog();
-    build(database, NOW);
+    await build(database, NOW);
     database.exec('DELETE FROM catalog_entries');
 
-    const summary = build(database, NOW + HOUR);
+    const summary = await build(database, NOW + HOUR);
 
     expect(allPaths(summary)).not.toContain(`"${BERLIN}"`);
   });
 });
 
 describe('B912: the Yandex lists file', () => {
-  it('is written with the lists step, apart from the index and the card files', () => {
+  it('is written with the lists step, apart from the index and the card files', async () => {
     const database = catalog();
-    build(database, NOW);
+    await build(database, NOW);
     const files = readCatalogSitemaps(database) ?? [];
     const yandex = files.find((file) => file.name === 'yandex-1.xml');
     expect(yandex).toBeDefined();
@@ -112,14 +112,16 @@ describe('B912: the Yandex lists file', () => {
     expect(readFileSync('public/robots.txt', 'utf8')).not.toContain('yandex-1');
   });
 
-  it('reports a build it rejected, with both sizes, and keeps the previous file', () => {
+  it('reports a build it rejected, with both sizes, and keeps the previous file', async () => {
     const database = catalog();
-    build(database, NOW);
+    await build(database, NOW);
     database
       .prepare("UPDATE catalog_sitemaps SET url_count = 500 WHERE name = 'yandex-1.xml'")
       .run();
     database.exec('DELETE FROM catalog_sitemap_steps');
-    const summary = build(database, NOW + 7 * HOUR) as unknown as { yandexRejected?: unknown };
+    const summary = (await build(database, NOW + 7 * HOUR)) as unknown as {
+      yandexRejected?: unknown;
+    };
     expect(summary.yandexRejected).toEqual({ built: expect.any(Number), previous: 500 });
     const kept = database
       .prepare("SELECT url_count FROM catalog_sitemaps WHERE name = 'yandex-1.xml'")

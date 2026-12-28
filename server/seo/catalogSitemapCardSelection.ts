@@ -2,19 +2,21 @@
  * B976: какие карточки вакансий предлагаются поисковикам. Сначала полезные русскоязычным
  * (`catalogCardAudience`), потом свежесть; ни источник, ни страна не занимают набор.
  *
- * SQLite сортирует только номера строк во временном файле, дальше строки читаются по одной,
- * пока набор не заполнится, — в памяти лежит лишь сам набор.
+ * Кандидаты собираются порциями (`catalogSitemapCardScan`), дальше по очереди проверяются
+ * короткими запросами, пока набор не заполнится; между порциями поток отдаёт цикл событий.
  */
-import { readdirSync, readlinkSync, statSync } from 'node:fs';
 import type { DatabaseSync, StatementSync } from 'node:sqlite';
-import { PRIVATE_EMPLOYER } from '../../shared/privateEmployer';
-import { publicCatalogEntrySql } from '../vacancies/catalogTextHidden';
 import { textRecordIdOf } from '../vacancies/catalogTextRecord';
 import { poolPayload, registerPoolText } from '../vacancies/poolText';
 import { hasPostingLocation } from '../vacancies/vacancyCatalogPage';
-import { cardCountry, cardTier } from './catalogCardAudience';
-import { INDEXED_CARD_SUMMARY_MIN, SITEMAP_CARD_SEEN_WITHIN_DAYS } from './catalogIndexing';
-import { CATALOG_RU_SUMMARY_VERSION } from './catalogRuSummary';
+import { cardCountry, UNKNOWN_COUNTRY } from './catalogCardAudience';
+import { INDEXED_CARD_SUMMARY_MIN } from './catalogIndexing';
+import {
+  eligibleCardReader,
+  scanCardCandidates,
+  type CardRow,
+  type ScanChunk,
+} from './catalogSitemapCardScan';
 import { hasSearchRestrictedSource } from './searchRestrictedSources';
 import type { SitemapUrl } from './sitemapXml';
 
@@ -22,20 +24,21 @@ import type { SitemapUrl } from './sitemapXml';
 export const CARD_SOURCE_SHARE = 0.2;
 export const CARD_COUNTRY_SHARE = 0.25;
 
-const DAY_MS = 86_400_000;
 /** Длина, на которой режется выжимка склейки (`vacancyDeduplicator`): такая — не весь текст. */
 const CLUSTER_SUMMARY_CUT = 300;
 const TOP_IN_REPORT = 8;
-const TIER_FUNCTION = 'oq_card_tier';
-const registered = new WeakSet<DatabaseSync>();
+const PAUSE_MS = 50;
+/** Столько проверок кандидатов подряд — и пауза. */
+const ADMIT_PORTION = 200;
 
 export interface CardSelectionReport {
   readonly total: number;
   readonly examined: number;
+  readonly candidates: number;
   readonly ms: number;
-  readonly sortMs: number;
-  /** Временный файл сортировки; null там, где его не измерить (не Linux). */
-  readonly tempBytes: number | null;
+  readonly scanMs: number;
+  readonly chunks: number;
+  readonly maxChunkMs: number;
   readonly byTier: Readonly<Record<number, number>>;
   readonly topSources: string;
   readonly topCountries: string;
@@ -46,77 +49,18 @@ export interface CardSelection {
   readonly report: CardSelectionReport;
 }
 
-interface CardRow {
-  readonly cluster_id: string;
-  readonly path: string;
-  readonly title: string;
-  readonly location: string | null;
-  readonly is_remote: number;
-  readonly summary: string;
-  readonly published_at: string;
-  readonly published_ms: number;
+export interface CardSelectionOptions {
+  readonly chunkRows?: number;
+  readonly pause?: () => Promise<void>;
+  readonly onChunk?: (chunk: ScanChunk) => void;
 }
 
-/** Удалённые файлы SQLite (`etilqs_…`) видны только через дескрипторы процесса. */
-function tempFileBytes(): number | null {
-  try {
-    return readdirSync('/proc/self/fd').reduce((bytes, fd) => {
-      const path = `/proc/self/fd/${fd}`;
-      try {
-        return readlinkSync(path).includes('etilqs_') ? bytes + statSync(path).size : bytes;
-      } catch {
-        return bytes; // дескриптор закрылся между списком и чтением
-      }
-    }, 0);
-  } catch {
-    return null;
-  }
-}
-
-function registerCardTier(database: DatabaseSync): void {
-  if (registered.has(database)) return;
-  database.function(TIER_FUNCTION, { deterministic: true }, (title, summary, location, remote) =>
-    cardTier({
-      title: title as string,
-      summary: summary as string,
-      location: location as string | null,
-      isRemote: remote === 1,
-    }),
-  );
-  registered.add(database);
-}
-
-/** Правило качества то же, что на странице (`isIndexableCard`), в порядке предложения поисковикам. */
-function orderedCards(database: DatabaseSync): StatementSync {
-  registerCardTier(database);
-  return database.prepare(
-    `SELECT rowid AS id, ${TIER_FUNCTION}(title, summary, location, is_remote) AS tier
-       FROM catalog_entries
-      WHERE ${publicCatalogEntrySql()}
-        AND last_seen_ms >= ? AND path <> ''
-        AND (EXISTS (SELECT 1 FROM catalog_card_rollout r
-                      WHERE r.cluster_id = catalog_entries.cluster_id)
-             OR length(trim(summary)) >= ?
-             OR EXISTS (SELECT 1 FROM catalog_ru_summaries s
-                         WHERE s.cluster_id = catalog_entries.cluster_id
-                           AND s.status = 'ready' AND s.version = ?))
-        AND trim(company) NOT IN ('', ?) AND role_slug IS NOT NULL
-      ORDER BY tier,
-               EXISTS (SELECT 1 FROM catalog_ru_summaries s2
-                        WHERE s2.cluster_id = catalog_entries.cluster_id
-                          AND s2.status = 'ready' AND s2.version = ?) DESC,
-               published_ms DESC, id`,
-  );
-}
+const sleep = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, PAUSE_MS));
 
 function cardReaders(database: DatabaseSync) {
   registerPoolText(database);
-  const row = database.prepare(
-    `SELECT cluster_id, path, title, location, is_remote, summary, published_at, published_ms
-       FROM catalog_entries WHERE rowid = ?`,
-  );
   const cluster = database.prepare('SELECT cluster_json FROM vacancy_clusters WHERE id = ?');
-  return { row, cluster, poolTextLength: poolTextReader(database) };
+  return { cluster, poolTextLength: poolTextReader(database) };
 }
 
 /** Таблицы пула заводит его хранилище; пока их нет, полного текста нет ни у одной карточки. */
@@ -195,6 +139,8 @@ function admit(
   quotas: { readonly sources: Quota; readonly countries: Quota },
 ): { readonly source: string; readonly country: string } | null {
   const country = cardCountry(card.location);
+  // B991: офисной карточке без страны разметку `JobPosting` не строят.
+  if (card.is_remote !== 1 && country === UNKNOWN_COUNTRY) return null;
   if (quotas.countries.full(country)) return null;
   const entry = { title: card.title, ...(card.location ? { location: card.location } : {}) };
   if (!hasPostingLocation(entry, card.is_remote === 1)) return null;
@@ -205,53 +151,90 @@ function admit(
   return { source, country };
 }
 
-export function selectSitemapCards(
+interface Admitted {
+  readonly cards: SitemapUrl[];
+  readonly examined: number;
+  readonly byTier: Record<number, number>;
+}
+
+interface Quotas {
+  readonly sources: Quota;
+  readonly countries: Quota;
+}
+
+async function fill(
   database: DatabaseSync,
   now: Date,
   portion: number,
-): CardSelection {
-  const started = Date.now();
-  const sources = new Quota(portion, CARD_SOURCE_SHARE);
-  const countries = new Quota(portion, CARD_COUNTRY_SHARE);
+  candidates: Iterable<{ readonly id: number; readonly tier: number }>,
+  quotas: Quotas,
+  pause: () => Promise<void>,
+): Promise<Admitted> {
+  const readers = cardReaders(database);
+  const read = eligibleCardReader(database, now);
   const cards: SitemapUrl[] = [];
   const byTier: Record<number, number> = {};
+  const paths = new Set<string>();
   let examined = 0;
-  let sortMs = 0;
-  let tempBytes: number | null = null;
-  const report = (): CardSelectionReport => ({
-    total: cards.length,
-    examined,
-    ms: Date.now() - started,
-    sortMs,
-    tempBytes,
-    byTier,
-    topSources: sources.top(),
-    topCountries: countries.top(),
-  });
-  if (portion <= 0) return { cards, report: report() };
-
-  const readers = cardReaders(database);
-  const ordered = orderedCards(database).iterate(
-    now.getTime() - SITEMAP_CARD_SEEN_WITHIN_DAYS * DAY_MS,
-    INDEXED_CARD_SUMMARY_MIN,
-    CATALOG_RU_SUMMARY_VERSION,
-    PRIVATE_EMPLOYER,
-    CATALOG_RU_SUMMARY_VERSION,
-  ) as IterableIterator<{ id: number; tier: number }>;
-  for (const { id, tier } of ordered) {
-    if (examined === 0) {
-      sortMs = Date.now() - started;
-      tempBytes = tempFileBytes();
-    }
+  for (const { id, tier } of candidates) {
     examined += 1;
-    const card = readers.row.get(id) as unknown as CardRow;
-    const admitted = admit(readers, card, { sources, countries });
+    if (examined % ADMIT_PORTION === 0) await pause();
+    const card = read(id);
+    // Карточку, переписанную во время обхода, порции могли увидеть дважды.
+    if (!card || paths.has(card.path)) continue;
+    const admitted = admit(readers, card, quotas);
     if (!admitted) continue;
-    sources.take(admitted.source);
-    countries.take(admitted.country);
+    quotas.sources.take(admitted.source);
+    quotas.countries.take(admitted.country);
     byTier[tier] = (byTier[tier] ?? 0) + 1;
+    paths.add(card.path);
     cards.push(toUrl(card, now));
     if (cards.length >= portion) break;
   }
-  return { cards, report: report() };
+  return { cards, examined, byTier };
+}
+
+export async function selectSitemapCards(
+  database: DatabaseSync,
+  now: Date,
+  portion: number,
+  { chunkRows, pause = sleep, onChunk }: CardSelectionOptions = {},
+): Promise<CardSelection> {
+  const started = Date.now();
+  const quotas = {
+    sources: new Quota(portion, CARD_SOURCE_SHARE),
+    countries: new Quota(portion, CARD_COUNTRY_SHARE),
+  };
+  let chunks = 0;
+  let maxChunkMs = 0;
+  let scanMs = 0;
+  let found = 0;
+  let admitted: Admitted = { cards: [], examined: 0, byTier: {} };
+  if (portion > 0) {
+    const candidates = await scanCardCandidates(database, now, {
+      ...(chunkRows ? { chunkRows } : {}),
+      pause,
+      onChunk: (chunk) => {
+        chunks += 1;
+        maxChunkMs = Math.max(maxChunkMs, chunk.queryMs);
+        onChunk?.(chunk);
+      },
+    });
+    scanMs = Date.now() - started;
+    found = candidates.size;
+    admitted = await fill(database, now, portion, candidates.ordered(), quotas, pause);
+  }
+  const report = {
+    total: admitted.cards.length,
+    examined: admitted.examined,
+    candidates: found,
+    ms: Date.now() - started,
+    scanMs,
+    chunks,
+    maxChunkMs,
+    byTier: admitted.byTier,
+    topSources: quotas.sources.top(),
+    topCountries: quotas.countries.top(),
+  };
+  return { cards: admitted.cards, report };
 }
