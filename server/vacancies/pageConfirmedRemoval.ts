@@ -3,10 +3,15 @@
  * карточку снимает только её страница. Чтение берёт начало списка (сайт — первую страницу,
  * LinkedIn — не больше 5 по 10), а считалось полным: 22–24.12 так снято 16 тыс. карточек сайтов.
  */
+import { holdsAbsenceRemoval } from './atsOpenAge';
 import type { LinkProbe } from './linkLivenessProbe';
 
-export function closesByPageOnly(sourceId: string): boolean {
-  return sourceId.startsWith('src-company-site-') || sourceId.startsWith('src-company-li-');
+export function closesByPageOnly(sourceId: string, env: NodeJS.ProcessEnv = process.env): boolean {
+  return (
+    sourceId.startsWith('src-company-site-') ||
+    sourceId.startsWith('src-company-li-') ||
+    holdsAbsenceRemoval(sourceId, env)
+  );
 }
 
 /** Выключатель снятия этим путём; чтение и остальные проверки идут как шли. */

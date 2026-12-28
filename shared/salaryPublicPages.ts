@@ -509,14 +509,46 @@ export type SalaryPoolCountrySlug = keyof typeof SALARY_POOL_COUNTRIES;
 export function isSalaryPoolCountrySlug(value: string): value is SalaryPoolCountrySlug {
   return Object.hasOwn(SALARY_POOL_COUNTRIES, value);
 }
+export interface PageLink {
+  /** Пустой адрес — текущая страница в крошках. */
+  readonly href: string;
+  readonly label: string;
+}
+/** Подписи блока цифры страны. */
+export interface PayTexts {
+  readonly label: string;
+  readonly heading: string;
+  readonly beforeMedian: string;
+  readonly afterMedian: string;
+  readonly sample: string;
+}
+/** Все надписи страницы страны: компонент общий для русской и языковых, тексты приходят с данными. */
+export interface PoolCountryTexts {
+  readonly eyebrow: string;
+  readonly heading: string;
+  readonly short: string;
+  readonly crumbs: readonly PageLink[];
+  readonly crumbsLabel: string;
+  readonly pay?: PayTexts;
+  readonly citiesHeading: string;
+  readonly catalogDate?: string;
+  readonly faqLabel: string;
+  readonly faqHeading: string;
+  readonly links: readonly PageLink[];
+}
+export interface PoolCityLink extends CountryCityCount {
+  readonly genitive: string;
+  readonly href: string;
+  readonly countText: string;
+}
 export interface SalaryPoolCountryView {
-  readonly slug: SalaryPoolCountrySlug;
+  readonly slug: string;
   readonly name: string;
   readonly inName: string;
-  readonly cities: readonly (CountryCityCount & { readonly genitive: string })[];
-  readonly catalogDate?: string;
+  readonly cities: readonly PoolCityLink[];
   readonly pay?: PoolPayView;
   readonly indexable: boolean;
+  readonly texts: PoolCountryTexts;
   readonly answer: string;
   readonly faqs: readonly SalaryFaq[];
 }
@@ -549,12 +581,44 @@ export function salaryPoolCountryView(
     slug,
     name: country.name,
     inName: country.in,
-    cities,
-    ...(catalog ? { catalogDate: formatDate(catalog.readAt) } : {}),
+    cities: cities.map((city) => ({
+      ...city,
+      href: `/vacancies/${city.slug}`,
+      countText: vacancies(city.count),
+    })),
     ...(pay ? { pay } : {}),
+    texts: {
+      eyebrow: 'Зарплаты по странам · по вакансиям',
+      heading: `Сколько зарабатывают ${country.in} по вакансиям в 2026 году`,
+      short: 'Коротко:',
+      crumbs: [
+        { href: '/', label: 'Главная' },
+        { href: '/salaries', label: 'Зарплаты' },
+        { href: '', label: country.name },
+      ],
+      crumbsLabel: 'Хлебные крошки',
+      ...(pay ? { pay: payTexts(pay, country.in) } : {}),
+      citiesHeading: 'Где искать: города с вакансиями',
+      ...(catalog
+        ? { catalogDate: `Открытый каталог OpenQareer, ${formatDate(catalog.readAt)}.` }
+        : {}),
+      faqLabel: 'Вопросы',
+      faqHeading: `Частые вопросы о зарплате ${country.in}`,
+      links: [{ href: '/salaries', label: 'Все зарплаты по профессиям и странам' }],
+    },
     indexable: Boolean(pay),
     answer,
     faqs,
+  };
+}
+
+export function payTexts(pay: PoolPayView, inName: string): PayTexts {
+  return {
+    label: 'Вакансии',
+    heading: `Зарплаты ${inName} в вакансиях`,
+    beforeMedian: 'Медиана вилок — ',
+    afterMedian: ` ${pay.per} до налогов. Половина вакансий платит ${pay.range}.`,
+    sample: `Источник: ${pay.source}. Выборка — ${vacancies(pay.sampleSize)} с вилкой «от — до». Данные на ${pay.date}.`,
   };
 }
 

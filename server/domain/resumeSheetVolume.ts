@@ -105,6 +105,16 @@ function measure(document: ResumeDocument): { readonly lines: number; readonly p
   return { lines: Math.ceil(lines), pages: Math.max(1, Math.ceil(lines / PAGE_LINES)) };
 }
 
+/** Помещается ли документ на два листа. */
+export const fitsSheet = (document: ResumeDocument): boolean =>
+  measure(document).lines <= MAX_PAGES * PAGE_LINES + SPARE_LINES;
+
+/** Объём документа, состав которого уже выбран. */
+export function sheetVolume(slice: TargetedResumeSlice, document: ResumeDocument): TargetedResumeVolume {
+  const { lines, pages } = measure(document);
+  return volumeOf(slice, document, { lines, pages: fitsSheet(document) ? Math.min(pages, MAX_PAGES) : pages }, []);
+}
+
 /** Последняя строка раздела, которая вакансии не отвечает, если раздел ещё может уступить. */
 function weakest<T>(
   items: readonly T[] | undefined,
@@ -137,7 +147,7 @@ function yieldSection(document: ResumeDocument, relevance: ResumeRelevance): Res
 }
 
 /** Сначала измеримые результаты, среди равных — отвечающие вакансии. */
-function rankOf(bullet: ResumeAssertion, relevance: ResumeRelevance): number {
+export function rankOf(bullet: ResumeAssertion, relevance: ResumeRelevance): number {
   const strength = resultStrength(bullet.value);
   return (
     (strength >= 2 ? strength * RESULT_WEIGHT : strength * COUNT_WEIGHT) +

@@ -30,6 +30,9 @@ function usePick(onPick: HhResumeSelectProps['onPick']) {
   return { picked, change };
 }
 
+const shownTitle = ({ title, hidden }: HhResumeSummary): string =>
+  hidden ? `${title} · ${t('Скрыто на hh.ru')}` : title;
+
 function BasedOn({ title, onOther }: { readonly title: string; readonly onOther?: () => void }) {
   return (
     <div className="ap-base">
@@ -55,7 +58,8 @@ export function HhResumeSelect({ resumes, selectedId, reading, onPick }: HhResum
   // v2: выбранное резюме названо строкой, список открывается по «Выбрать другое».
   const wide = useContext(WideApplyView) !== null;
   const [asked, setAsked] = useState(false);
-  const title = resumes.find((item) => item.id === value)?.title;
+  const chosen = resumes.find((item) => item.id === value);
+  const title = chosen && shownTitle(chosen);
   if (wide && title && !asked && !busy) {
     return (
       <BasedOn title={title} onOther={resumes.length > 1 ? () => setAsked(true) : undefined} />
@@ -80,7 +84,7 @@ export function HhResumeSelect({ resumes, selectedId, reading, onPick }: HhResum
         )}
         {resumes.map((item) => (
           <option key={item.id} value={item.id}>
-            {item.title}
+            {shownTitle(item)}
           </option>
         ))}
       </select>

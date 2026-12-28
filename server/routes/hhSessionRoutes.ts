@@ -26,16 +26,17 @@ import { acceptedMandate, APPLY_MANDATE_REQUIRED, FIRST_APPLY_MANDATE, hasApplyM
 import type { SqliteApplyConsentJournal } from '../candidate/sqliteApplyConsentJournal';
 import { SqliteHhSessionRepository } from '../candidate/sqliteHhSessionRepository';
 import { hhApplyGate, hhCopyAsRead, type HhApplyRefusal } from '../domain/hhApplyGate';
-import { hhSpoiledCopyIds, hhWithoutSpoiled } from '../domain/hhSpoiledCopies';
+import { hhContentAsRead, hhSpoiledCopyIds, hhWithoutSpoiled } from '../domain/hhSpoiledCopies';
 import { draftHhResumeEdits, hhResumeLanguage } from '../domain/hhResumeEdits';
 import { localizeHhResumeEditsDetailed, type LocalizedHhEdits } from '../domain/hhResumeEditTranslation';
 import { hasVariants, hhResumeVariantSubject } from '../domain/hhResumeVariant';
+import { isHhResumeHidden, withHhReadingsKept, withoutHhReading } from '../domain/hhResumeRead';
 import { reviewHhResumes } from '../domain/hhResumeReview';
 import {
   chooseHhResume,
   fullerContent,
   mergedContents,
-  resumesForVacancy,
+  candidateResumesFor,
   reusableCopy,
   saveHhCopy,
   unsettleHhCopy,
@@ -84,22 +85,22 @@ const sectionsSchema = z
   })
   .strict();
 
-const contentSchema = z
+export const hhContentSchema = z
   .object({ id: resumeId, title, text: z.string().trim().min(1).max(HH_RESUME_TEXT_MAX_LENGTH), sections: sectionsSchema.optional() })
   .strict();
 
+export const hhSummariesSchema = z
+  .array(z.object({ id: resumeId, title, updatedLabel: z.string().trim().max(120).optional(), hidden: z.literal(true).optional() }).strict())
+  .min(1)
+  .max(HH_RESUMES_MAX);
+
 const snapshotSchema = z
   .object({
-    resumes: z
-      .array(
-        z.object({ id: resumeId, title, updatedLabel: z.string().trim().max(120).optional() }).strict(),
-      )
-      .min(1)
-      .max(HH_RESUMES_MAX),
-    selected: contentSchema.nullable(),
+    resumes: hhSummariesSchema,
+    selected: hhContentSchema.nullable(),
     /** B678: содержимое остальных резюме списка для сверки с вакансией. */
     contents: z
-      .array(contentSchema.extend({ text: z.string().trim().min(1).max(HH_REVIEW_TEXT_MAX_LENGTH) }))
+      .array(hhContentSchema.extend({ text: z.string().trim().min(1).max(HH_REVIEW_TEXT_MAX_LENGTH) }))
       .max(HH_REVIEW_RESUMES_MAX)
       .optional(),
     /** Отклик на вакансию: прочитанное сохраняется, общий выбор резюме не меняется. */
@@ -216,10 +217,17 @@ function visibleResumes(
 ) {
   const spoiled = [...hhSpoiledCopyIds(snapshot)];
   const shown = vacancyId
-    ? resumesForVacancy(deps, snapshot, vacancyId)
+    ? candidateResumesFor(deps, deps.hh, candidateId, snapshot, vacancyId)
     : { ...snapshot, selected: hhWithoutSpoiled(snapshot).selected };
   const { contents: _contents, choices: _choices, replaced: _replaced, copies, ...rest } = shown;
-  const visible = spoiled.length > 0 ? { ...rest, spoiled } : rest;
+  const checkedAt = rest.selected && hhContentAsRead(snapshot, rest.selected.id)?.checkedAt;
+  const read = {
+    ...rest,
+    resumes: rest.resumes.map((item) => (isHhResumeHidden(snapshot, item) ? { ...item, hidden: true as const } : item)),
+    selected: rest.selected && withoutHhReading(rest.selected),
+    ...(checkedAt ? { selectedCheckedAt: checkedAt } : {}),
+  };
+  const visible = spoiled.length > 0 ? { ...read, spoiled } : read;
   if (!vacancyId) return visible;
   // B868: выбрана неготовая копия другой вакансии — здесь она тоже начата, а не готова.
   const held = Object.values(copies ?? {}).find(
@@ -335,7 +343,7 @@ const putResumes: Handler = async (deps, request, reply) => {
   const read = contentRead !== false && parsed.data.contents?.length !== 0;
   const listed = new Set(rest.resumes.map((item) => item.id));
   const selected = rest.selected ? keptWhole(previous, rest.selected) : rest.selected;
-  const snapshot: HhResumeSnapshot = {
+  const snapshot = withHhReadingsKept(previous, {
     ...rest,
     selected: vacancyId ? reread(commonSelected(previous, selected, listed), contents) : selected,
     ...mergedContents(previous, listed, vacancyId && rest.selected ? [rest.selected, ...contents.filter(({ id }) => id !== rest.selected?.id)] : contents),
@@ -343,7 +351,7 @@ const putResumes: Handler = async (deps, request, reply) => {
     ...(previous?.copies ? { copies: previous.copies } : {}),
     ...(previous?.replaced ? { replaced: previous.replaced } : {}),
     readAt: (read ? null : previous?.readAt) ?? new Date().toISOString(),
-  };
+  });
   deps.hh.saveSnapshot(candidateId, snapshot);
   // B690: резюме прочитаны в окне hh.ru — вход жив, уведомление «вход истёк» больше не нужно.
   resolveHhLoginNotice(deps, request, candidateId);
@@ -378,7 +386,7 @@ const getReview: Handler = async (deps, request, reply) => {
 
 /** На перевод «станет» на язык резюме — не дольше, чем кандидат ждёт открытия разбора. */
 const EDITS_TRANSLATION_BUDGET_MS = 8_000;
-const RESUMES_BODY_LIMIT = 1_048_576;
+export const RESUMES_BODY_LIMIT = 1_048_576;
 
 async function freshEdits(
   deps: RouteDeps,
@@ -477,7 +485,7 @@ const getEdits: Handler = async (deps, request, reply) => {
   const query = reviewQuerySchema.safeParse(request.query ?? {});
   if (!query.success) return sendError(reply, request, 400, 'invalid_hh_review', t('Не указана вакансия.'), false);
   const snapshot = deps.hh.getSnapshot(candidateId);
-  const selected = selectedWithSections(snapshot && resumesForVacancy(deps, snapshot, query.data.vacancyId));
+  const selected = selectedWithSections(snapshot && candidateResumesFor(deps, deps.hh, candidateId, snapshot, query.data.vacancyId));
   if (!selected) {
     return sendError(reply, request, 409, 'hh_resume_sections_missing', t('Выберите резюме hh.ru ещё раз: его разделы не прочитаны.'), false);
   }

@@ -14,9 +14,11 @@ function contentsOf(snapshot: HhResumeSnapshot): readonly HhResumeContent[] {
 
 /** Разделы резюме, как их в последний раз прочитали на hh.ru. */
 export function hhSectionsAsRead(snapshot: HhResumeSnapshot, resumeId: string) {
-  return contentsOf(snapshot).find(
-    (content) => content.id === resumeId && content.sections?.places.length,
-  )?.sections;
+  return hhContentAsRead(snapshot, resumeId)?.sections;
+}
+
+export function hhContentAsRead(snapshot: HhResumeSnapshot, resumeId: string): HhResumeContent | undefined {
+  return contentsOf(snapshot).find((content) => content.id === resumeId && content.sections?.places.length);
 }
 
 /**

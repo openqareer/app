@@ -26,9 +26,10 @@ const cleanups: Array<() => void> = [];
 afterEach(() => cleanups.splice(0).forEach((cleanup) => cleanup()));
 
 /** Резюме hh.ru кандидат подтвердил. */
-const CONFIRMED_HH: Pick<AutoApplyPorts, 'confirmedResumes' | 'resumeFor'> = {
+const CONFIRMED_HH: Pick<AutoApplyPorts, 'confirmedResumes' | 'resumeFor' | 'isResumeFresh'> = {
   confirmedResumes: () => new Set(['resume-1']),
   resumeFor: (snapshot) => snapshot,
+  isResumeFresh: () => true,
 };
 
 export function setup(platforms: readonly AutoApplyPlatform[] = BOTH, overrides: Partial<AutoApplyPorts> = {}) {

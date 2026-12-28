@@ -239,7 +239,20 @@ function withCatalog(language: SiteLanguage): SiteLanguage {
   };
 }
 
-export const SITE_LANGUAGES: readonly SiteLanguage[] = LANGUAGE_PAGES.map(withCatalog);
+/**
+ * B921: раздел зарплат есть там, где есть цифры рынка (у pt-BR их нет). В `LOCALIZABLE_PATHS`
+ * его нет: в поиск, карту сайта и hreflang он не идёт.
+ */
+export const SALARY_ROOT_PATH = '/salaries';
+const SALARY_PAGE_LANGUAGES: readonly SiteLanguageCode[] = ['en', 'de', 'es', 'fr'];
+
+function withSalaries(language: SiteLanguage): SiteLanguage {
+  if (!SALARY_PAGE_LANGUAGES.includes(language.code) || !language.open) return language;
+  return { ...language, translatedPaths: [...language.translatedPaths, SALARY_ROOT_PATH] };
+}
+
+export const SITE_LANGUAGES: readonly SiteLanguage[] =
+  LANGUAGE_PAGES.map(withCatalog).map(withSalaries);
 
 export function siteLanguage(
   code: SiteLanguageCode,
@@ -365,7 +378,7 @@ export interface AlternateLink {
 }
 
 const outOfSearch = (path: string): boolean =>
-  NOINDEX_PATHS.includes(path) || CATALOG_LIST_PATHS.includes(path);
+  NOINDEX_PATHS.includes(path) || CATALOG_LIST_PATHS.includes(path) || path === SALARY_ROOT_PATH;
 
 /** Взаимные hreflang открытых языков; пусто, пока у страницы нет пары. */
 export function alternateLinks(

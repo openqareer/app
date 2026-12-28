@@ -3,6 +3,7 @@
  * - Maintenance process: compute and write `landing_stats` every 3 hours.
  * - Web server: read that one row every 5 minutes into the in-memory cache.
  */
+import { setUsRoles, type CountryRole } from '../salaryMarket/countryRoles';
 import { DatabaseSync } from 'node:sqlite';
 import { labelledTimer } from '../observability/backgroundSteps';
 import { schedulePersistedJob } from '../maintenance/persistedJobSchedule';
@@ -12,8 +13,10 @@ import { setLandingStats } from './landingStatsCache';
 import { heavyRead } from '../maintenance/heavyReads/runHeavyRead';
 import { setCatalogSources, type CatalogSourceCount } from '../vacancies/catalogSources';
 import { setPublicSalaryCache, type PublicSnapshot } from '../salaryMarket/publicSalaryCache';
-import { setCountryCatalog } from '../salaryMarket/countryCatalogCache';
+import { cachedCountryCatalog, setCountryCatalog } from '../salaryMarket/countryCatalogCache';
+import { foreignCatalogCodes } from '../salaryMarket/countryCatalog';
 import { runWebRefresh, type RunWebRefreshOptions } from '../webRefresh/runWebRefresh';
+import type { WebRefreshJob } from '../webRefresh/refreshParts';
 
 interface StatsLog {
   info(details: Record<string, unknown>, message: string): void;
@@ -187,15 +190,18 @@ export function scheduleSalaryMarketRefresh(
     try {
       const snapshots = new Map<string, PublicSnapshot>();
       let index: Parameters<typeof setPublicSalaryCache>[1] = [];
+      const usRoles: CountryRole[] = [];
       await runWebRefresh(
         { path: databasePath, job: 'salary', sitemapSeen: null },
         (part) => {
           if (part.kind === 'salary-index') index = part.index;
           else if (part.kind === 'salary-snapshot') snapshots.set(part.role, part.snapshot);
+          else if (part.kind === 'salary-us-role') usRoles.push(part.role);
         },
         options,
       );
       setPublicSalaryCache(snapshots, index);
+      if (snapshots.size > 0) setUsRoles(usRoles);
     } catch (error: unknown) {
       log.error({ errorName: errorName(error) }, 'salary-market-refresh-failed');
     } finally {
@@ -211,34 +217,87 @@ export function scheduleSalaryMarketRefresh(
   return () => clearInterval(every);
 }
 
-/** Web server: каталог стран для `/salaries/:country` — в память раз в полчаса, чтение в потоке. */
-export function scheduleCountryCatalogRefresh(
-  databasePath: string,
-  log: StatsLog,
-  options: RunWebRefreshOptions = {},
-): () => void {
-  let running = false;
-  const failed = (error: unknown) => log.error(failure(error), 'country-catalog-refresh-failed');
-  const read = async () => {
-    if (running) return;
-    running = true;
+/** B921: вилки GB, ES, FR меняются медленно, отдельный расчёт раз в 6 часов. */
+const FOREIGN_COUNTRY_REFRESH_INTERVAL_MS = 6 * 60 * 60_000;
+
+export interface CountryRefreshOptions extends RunWebRefreshOptions {
+  /** `false` выключает расчёт GB, ES, FR. */
+  readonly foreign?: boolean;
+}
+
+/** Пока у страны нет цифр — каждые полчаса, потом раз в 6 часов. */
+function foreignRefreshDue(): () => boolean {
+  let last = Number.NEGATIVE_INFINITY;
+  return () => {
+    const missing = foreignCatalogCodes().some((code) => !cachedCountryCatalog(code));
+    if (!missing && Date.now() - last < FOREIGN_COUNTRY_REFRESH_INTERVAL_MS) return false;
+    last = Date.now();
+    return true;
+  };
+}
+
+/** Один расчёт стран: готовые части — в память, ошибки — в журнал, прежние цифры остаются. */
+function countryReader(databasePath: string, log: StatsLog, options: CountryRefreshOptions) {
+  return async (job: WebRefreshJob): Promise<void> => {
     try {
       await runWebRefresh(
-        { path: databasePath, job: 'countries', sitemapSeen: null },
+        { path: databasePath, job, sitemapSeen: null },
         (part) => {
           if (part.kind === 'country-catalog') setCountryCatalog(part.code, part.catalog);
+          else if (part.kind === 'country-failed')
+            log.error(
+              { code: part.code, errorMessage: part.message.slice(0, MESSAGE_CHARS) },
+              'country-catalog-refresh-failed',
+            );
         },
         options,
       );
     } catch (error: unknown) {
-      failed(error);
-    } finally {
-      running = false;
+      log.error(failure(error), 'country-catalog-refresh-failed');
     }
   };
-  const refresh = labelledTimer('web:country-refresh', read, failed);
-  refresh();
-  const every = setInterval(refresh, COUNTRY_REFRESH_INTERVAL_MS);
-  every.unref();
-  return () => clearInterval(every);
+}
+
+/**
+ * Web server: каталог стран для `/salaries/:country` — в память, чтение в потоке. Расчёты идут
+ * по одному: оба читают те же таблицы. Ошибка оставляет в памяти прежние цифры.
+ */
+export function scheduleCountryCatalogRefresh(
+  databasePath: string,
+  log: StatsLog,
+  options: CountryRefreshOptions = {},
+): () => void {
+  const pending = new Set<WebRefreshJob>();
+  let queue = Promise.resolve();
+  const failed = (error: unknown) => log.error(failure(error), 'country-catalog-refresh-failed');
+  const read = countryReader(databasePath, log, options);
+  const every = (
+    job: WebRefreshJob,
+    label: string,
+    intervalMs: number,
+    due: () => boolean = () => true,
+  ) => {
+    const enqueue = async () => {
+      if (pending.has(job) || !due()) return;
+      pending.add(job);
+      queue = queue.then(() => read(job).finally(() => pending.delete(job)));
+      await queue;
+    };
+    const refresh = labelledTimer(label, enqueue, failed);
+    refresh();
+    const timer = setInterval(refresh, intervalMs);
+    timer.unref();
+    return timer;
+  };
+  const timers = [every('countries', 'web:country-refresh', COUNTRY_REFRESH_INTERVAL_MS)];
+  if (options.foreign !== false)
+    timers.push(
+      every(
+        'foreign-countries',
+        'web:foreign-country-refresh',
+        COUNTRY_REFRESH_INTERVAL_MS,
+        foreignRefreshDue(),
+      ),
+    );
+  return () => timers.forEach(clearInterval);
 }

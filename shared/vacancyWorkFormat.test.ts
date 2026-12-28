@@ -35,8 +35,22 @@ describe('detectVacancyWorkFormat (B446-g4)', () => {
   });
   it('labels known formats and stays silent on unknown', () => {
     expect(workFormatLabel('hybrid')).toBe('гибрид');
-    expect(workFormatLabel('office')).toBe('офис');
+    expect(workFormatLabel('office')).toBe('на месте');
     expect(workFormatLabel('remote')).toBe('удалённо');
     expect(workFormatLabel('unknown')).toBeUndefined();
+  });
+});
+
+describe('формат, названный площадкой отдельным полем (B954)', () => {
+  it('сильнее слов текста, когда вакансия не удалённая; признак удалёнки не отменяет', () => {
+    const at = (isRemote: boolean, statedWorkFormat: 'office' | 'hybrid') =>
+      detectVacancyWorkFormat({
+        location: 'Москва',
+        summary: 'гибрид',
+        isRemote,
+        statedWorkFormat,
+      });
+    expect(at(false, 'office')).toBe('office');
+    expect(at(true, 'office')).toBe('hybrid');
   });
 });

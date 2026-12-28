@@ -45,7 +45,7 @@ const FORMAT_OPTIONS: readonly { readonly value: string; readonly label: string 
   { value: '', label: t('Не указан') },
   { value: 'remote', label: t('Удалённо') },
   { value: 'hybrid', label: t('Гибрид') },
-  { value: 'office', label: t('Офис') },
+  { value: 'office', label: t('На месте') },
 ];
 
 function Field(props: {
