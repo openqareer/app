@@ -99,7 +99,7 @@ describe('неполное чтение доски: возраст не пряч
     expect(stored()).toHaveLength(2);
   });
 
-  it('меньше 8 ГиБ свободного диска — новые не берутся', () => {
+  it('меньше 12 ГиБ свободного диска — новые не берутся', () => {
     const database = new DatabaseSync(':memory:');
     database.exec('CREATE TABLE vacancy_pool (id TEXT PRIMARY KEY)');
     database.exec('CREATE TABLE vacancy_pool_gone (id TEXT PRIMARY KEY)');
@@ -108,7 +108,7 @@ describe('неполное чтение доски: возраст не пряч
     const answer = admitOpenAge(database, ['stored', 'new'], {
       portion: 10,
       nowMs: 0,
-      freeMb: 8 * 1024 - 1,
+      freeMb: 12 * 1024 - 1,
     });
     database.close();
 

@@ -9,7 +9,7 @@ import { createPassCursor } from '../maintenance/passCursor';
 import { poolRoom } from './diskGuard';
 
 export const OPEN_AGE_DAILY_PORTION = 10_000;
-export const OPEN_AGE_MIN_FREE_MB = 8 * 1024;
+export const OPEN_AGE_MIN_FREE_MB = 12 * 1024;
 const FULL_TEXT_MIN_CHARS = 200;
 
 /** Площадки названы поимённо: `helixjobs,inhire`. Пусто — правило выключено. */
