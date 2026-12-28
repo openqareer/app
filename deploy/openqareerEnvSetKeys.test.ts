@@ -53,6 +53,7 @@ const KEYS: Readonly<Record<string, string>> = {
   OPENQAREER_MATCH_ROW_MOVE: 'off',
   OPENQAREER_MCF_PARTS: 'off',
   OPENQAREER_SILENT_ARCHIVE: 'off',
+  OPENQAREER_FOREIGN_SALARY: 'on',
   OPENQAREER_SITE_PAGE_REMOVAL: 'off',
   OPENQAREER_BOARD_NAMES: 'count',
   OPENQAREER_BOARD_NAMES_LIMIT: '50',
@@ -195,6 +196,16 @@ describe('openqareer-env-set: молчащие отклики в архив (B94
     const file = envFile();
     expect(() => run(`OPENQAREER_SILENT_ARCHIVE=${value}\n`, file)).toThrow(/unexpected shape/u);
     expect(readFileSync(file, 'utf8')).toBe('OPENQAREER_AI_MODEL=gpt-5.6-luna\n');
+  });
+});
+
+describe('openqareer-env-set: зарплаты GB, ES, FR (B921)', () => {
+  it('принимает on и off', () => {
+    for (const value of ['on', 'off']) {
+      expect(run(`OPENQAREER_FOREIGN_SALARY=${value}\n`, envFile())).toContain(
+        'OPENQAREER_FOREIGN_SALARY set',
+      );
+    }
   });
 });
 
