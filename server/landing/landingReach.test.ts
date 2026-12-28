@@ -27,9 +27,7 @@ describe('landingFeedMeta (B648: «Формат · География · Ком�
     expect(landingFeedMeta(row({ location: 'Remote' }))).toBe('Удалённо · vidIQ');
     expect(landingFeedMeta(row({ location: 'Remote - Florida' }))).toBe('Удалённо · vidIQ');
     expect(landingFeedMeta(row({ company: '', location: 'United States' }))).toBe('Удалённо · США');
-    expect(landingFeedMeta(row({ is_remote: 0, location: 'Chicago, IL' }))).toBe(
-      'Chicago · vidIQ',
-    );
+    expect(landingFeedMeta(row({ is_remote: 0, location: 'Chicago, IL' }))).toBe('Chicago · vidIQ');
   });
 });
 

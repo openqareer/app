@@ -40,3 +40,17 @@ describe('detectVacancyWorkFormat (B446-g4)', () => {
     expect(workFormatLabel('unknown')).toBeUndefined();
   });
 });
+
+describe('формат, названный площадкой отдельным полем (B954)', () => {
+  it('сильнее слов текста, когда вакансия не удалённая; признак удалёнки не отменяет', () => {
+    const at = (isRemote: boolean, statedWorkFormat: 'office' | 'hybrid') =>
+      detectVacancyWorkFormat({
+        location: 'Москва',
+        summary: 'гибрид',
+        isRemote,
+        statedWorkFormat,
+      });
+    expect(at(false, 'office')).toBe('office');
+    expect(at(true, 'office')).toBe('hybrid');
+  });
+});

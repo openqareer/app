@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { UnifiedVacancy, VacancyCluster } from '../domain/unifiedVacancy';
 import { runCatalogFacetsBatch } from './catalogFacetsBackfill';
 import { formatCell } from './catalogListingJobs';
+import { trim } from './matchedVacancyPage';
 import { parseHhSearchState } from './hhSearchState';
 import { toCatalogEntry } from './vacancyCatalogPage';
 import { createClusterFromVacancy, mergeVacancyIntoCluster } from './vacancyDeduplicator';
@@ -150,6 +151,17 @@ describe('B954: колонка «Формат работы» по строке �
     expect(cells(store, format)).toEqual([`<span>${shown}</span>`]);
     const [entry] = store.loadCatalogEntriesPage({ limit: 1 }).items;
     expect(formatCell(store.getCatalogEntry(entry!.key)!)).toBe(`<span>${shown}</span>`);
+  });
+
+  it('склейка из базы доходит до строки подбора кабинета', () => {
+    const cluster = createClusterFromVacancy(at('1', ['ON_SITE']));
+    const { store } = written([cluster]);
+    const stored = store.getCluster(cluster.id)!;
+    const row = trim({
+      cluster: stored,
+      explanation: { matchingPoints: [], missingPoints: [] },
+    } as never);
+    expect(row.cluster.workFormat).toBe('office');
   });
 
   it('записи спорят — «Не указан»', () => {
