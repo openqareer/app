@@ -345,8 +345,13 @@ function countryOfSlashed(place: string): string | undefined {
   return codes.size === 1 ? [...codes][0] : undefined;
 }
 
-/** Строки мест повторяются, а подбор спрашивает их тысячами: ответы держим, старые вытесняем. */
-const CACHE_LIMIT = 50_000;
+/**
+ * Строки мест повторяются, а подбор спрашивает их тысячами. Разных строк: ~25 тыс. в списке из
+ * 61 тыс. карточек, в каталоге не меньше 90 тыс.; 150 тыс. записей — около 12 МБ.
+ * Переполненный кэш очищается целиком: удаление по одной самой старой записи из `Map` стоит
+ * десятки микросекунд на строку и растёт с пределом.
+ */
+const CACHE_LIMIT = 150_000;
 const cache = new Map<string, string | undefined>();
 
 function countryOfList(text: string): string | undefined {
@@ -368,7 +373,7 @@ export function placeCountry(location: string | null | undefined): string | unde
   if (!text || NOT_LISTED_PLACE.test(text)) return undefined;
   if (cache.has(text)) return cache.get(text);
   const code = countryOfList(text);
-  if (cache.size >= CACHE_LIMIT) cache.delete(cache.keys().next().value!);
+  if (cache.size >= CACHE_LIMIT) cache.clear();
   cache.set(text, code);
   return code;
 }
