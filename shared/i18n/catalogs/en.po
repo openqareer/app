@@ -3516,6 +3516,10 @@ msgid "Неверный список вакансий для разбора."
 msgstr "The list of jobs to review isn’t valid."
 
 #. js-lingui-explicit-id
+msgid "В подборе уже десять ролей. Уберите одну, чтобы добавить новую."
+msgstr "Your matches already cover ten roles. Remove one to add a new one."
+
+#. js-lingui-explicit-id
 msgid "Для действий от вашего имени требуется действующее согласие."
 msgstr "Actions on your behalf need your current consent."
 
@@ -4218,10 +4222,6 @@ msgstr "Job entry not found."
 #. js-lingui-explicit-id
 msgid "Напишите результат."
 msgstr "Enter the result."
-
-#. js-lingui-explicit-id
-msgid "В подборе уже десять ролей. Уберите одну, чтобы добавить новую."
-msgstr "Your matches already cover ten roles. Remove one to add a new one."
 
 #. js-lingui-explicit-id
 msgid "Название роли не прочиталось."
@@ -4994,6 +4994,10 @@ msgstr "Couldn’t count the pages."
 #. js-lingui-explicit-id
 msgid "Резюме не прошло проверку полей."
 msgstr "Some resume fields are invalid."
+
+#. js-lingui-explicit-id
+msgid "Не помещается на две страницы. Сначала уберите другой пункт."
+msgstr "This doesn't fit on two pages. Remove another item first."
 
 #. js-lingui-explicit-id
 msgid "Перевод не собрался. Повторите."
@@ -10616,20 +10620,52 @@ msgid "Язык резюме"
 msgstr "Resume language"
 
 #. js-lingui-explicit-id
+msgid "Вернуть"
+msgstr "Restore"
+
+#. js-lingui-explicit-id
+msgid "Вернуть как было"
+msgstr "Undo all changes"
+
+#. js-lingui-explicit-id
+msgid "Курсы"
+msgstr "Courses"
+
+#. js-lingui-explicit-id
+msgid "Навыки"
+msgstr "Skills"
+
+#. js-lingui-explicit-id
+msgid "Не вошло · {count}"
+msgstr "Left out · {count}"
+
+#. js-lingui-explicit-id
+msgid "Правка не сохранилась. Повторите."
+msgstr "The edit wasn’t saved. Try again."
+
+#. js-lingui-explicit-id
+msgid "Проекты"
+msgstr "Projects"
+
+#. js-lingui-explicit-id
+msgid "Сертификаты"
+msgstr "Certificates"
+
+#. js-lingui-explicit-id
+msgid "Состав резюме"
+msgstr "Resume contents"
+
+#. js-lingui-explicit-id
+msgid "Убрано, чтобы хватило места"
+msgstr "Removed to make room"
+
+#. js-lingui-explicit-id
 msgid "Даты в «{name}»"
 msgstr "Dates at {name}"
 
 #. js-lingui-explicit-id
 msgid "Уточнить даты"
 msgstr "Fix dates"
-
-#. js-lingui-explicit-id
-msgid "Вернуть"
-msgstr "Restore"
-
-#. js-lingui-explicit-id
-msgid "Правка не сохранилась. Повторите."
-msgstr "The edit wasn’t saved. Try again."
 
 #. js-lingui-explicit-id
 msgid "Правки под вакансию"
@@ -11014,10 +11050,6 @@ msgstr "I agree to the employer processing my personal data"
 #. js-lingui-explicit-id
 msgid "Чтобы отправить отклик, войдите в hh.ru в окне приложения"
 msgstr "To send your application, sign in to hh.ru in the app window"
-
-#. js-lingui-explicit-id
-msgid "Навыки"
-msgstr "Skills"
 
 #. js-lingui-explicit-id
 msgid "О себе"
@@ -14106,10 +14138,6 @@ msgstr "The description of “{group}” is full, so this didn’t fit: {left}. 
 #. js-lingui-explicit-id
 msgid "Пожелания"
 msgstr "Preferences"
-
-#. js-lingui-explicit-id
-msgid "Проекты"
-msgstr "Projects"
 
 #. js-lingui-explicit-id
 msgid "ИИ-консультант печатает"

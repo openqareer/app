@@ -1,13 +1,22 @@
 import { defineConfig } from 'vitest/config';
 import BalancedSequencer from './scripts/vitest-balanced-shards.mjs';
 import { timeBudget } from './shared/testing/timeBudget';
-import { enterQueue, isCli, queueDisabled, vitestSlot } from './scripts/lib/machine-queue.mjs';
+import {
+  enterQueue,
+  isCli,
+  queueDisabled,
+  refuseWideRun,
+  vitestSlot,
+} from './scripts/lib/machine-queue.mjs';
 
 // B915: прогон встаёт в очередь машины; интерактивный watch её не занимает.
 const args = process.argv.slice(2);
 const watching = process.stdin.isTTY && !args.includes('run') && !args.includes('--run');
 const slot = vitestSlot(args);
-if (isCli('vitest') && !watching) enterQueue(slot);
+if (isCli('vitest') && !watching) {
+  refuseWideRun(args);
+  enterQueue(slot);
+}
 
 export default defineConfig({
   // Mirrors `vite.config.ts`: components read these at module scope
