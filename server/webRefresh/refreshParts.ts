@@ -5,6 +5,7 @@
  * готовые части — маленькими сообщениями.
  */
 import { DatabaseSync } from 'node:sqlite';
+import { setTimeout } from 'node:timers/promises';
 import { applySqliteBusyTimeout } from '../data/sqliteBusyTimeout';
 import { readLandingFeeds } from '../landing/landingFeedRead';
 import { readLandingStats } from '../landing/landingStatsJob';
@@ -16,8 +17,13 @@ import { readMarketDashboardExtras, readMarketReports } from '../seo/marketRepor
 import type { ListingIndexHistory } from '../seo/catalogIndexing';
 import type { SitemapFile } from '../seo/sitemapXml';
 import { readSalaryMarketIndex } from '../salaryMarket/salaryMarketSnapshot';
-import { SALARY_COUNTRY_CITIES, type CountryCatalog } from '../../shared/salaryCountryCities';
-import { countryCatalogFrom } from '../salaryMarket/countryCatalog';
+import type { CountryCatalog } from '../../shared/salaryCountryCities';
+import {
+  countryCatalogCodes,
+  countryCatalogFrom,
+  foreignCatalogCodes,
+} from '../salaryMarket/countryCatalog';
+import { readUsRoles, type CountryRole } from '../salaryMarket/countryRoles';
 import { readPublicSalarySnapshots } from '../salaryMarket/publicSalaryCache';
 import type {
   SalaryMarketIndexEntry,
@@ -27,14 +33,17 @@ import { readCatalogSources, type CatalogSourceCount } from '../vacancies/catalo
 
 /** Строк в одном сообщении: разбор такого куска в главном потоке — единицы миллисекунд. */
 export const PART_ROWS = 2_000;
+const FOREIGN_COUNTRY_PAUSE_MS = 5_000;
 
-export type WebRefreshJob = 'landing' | 'sitemap' | 'salary' | 'countries';
+export type WebRefreshJob = 'landing' | 'sitemap' | 'salary' | 'countries' | 'foreign-countries';
 
 export interface WebRefreshInput {
   readonly path: string;
   readonly job: WebRefreshJob;
   /** Подпись сборки карт сайта, уже лежащей в памяти веба. */
   readonly sitemapSeen: string | null;
+  /** B921: пауза между странами редкого расчёта. */
+  readonly pauseMs?: number;
 }
 
 export type WebRefreshPart =
@@ -54,8 +63,10 @@ export type WebRefreshPart =
       readonly role: string;
       readonly snapshot: SalaryMarketSnapshot;
     }
+  | { readonly kind: 'salary-us-role'; readonly role: CountryRole }
   | { readonly kind: 'salary-done' }
-  | { readonly kind: 'country-catalog'; readonly code: string; readonly catalog: CountryCatalog };
+  | { readonly kind: 'country-catalog'; readonly code: string; readonly catalog: CountryCatalog }
+  | { readonly kind: 'country-failed'; readonly code: string; readonly message: string };
 
 export function chunksOf<T>(items: readonly T[], size: number = PART_ROWS): T[][] {
   const chunks: T[][] = [];
@@ -89,13 +100,32 @@ function* salaryParts(database: DatabaseSync): Generator<WebRefreshPart> {
   yield { kind: 'salary-index', index: readSalaryMarketIndex(database) };
   for (const [role, snapshot] of readPublicSalarySnapshots(database))
     yield { kind: 'salary-snapshot', role, snapshot };
+  for (const role of readUsRoles(database)) yield { kind: 'salary-us-role', role };
   yield { kind: 'salary-done' };
 }
 
 function* countryParts(database: DatabaseSync): Generator<WebRefreshPart> {
-  for (const code of Object.keys(SALARY_COUNTRY_CITIES)) {
+  for (const code of countryCatalogCodes()) {
     const catalog = countryCatalogFrom(database, code);
     if (catalog) yield { kind: 'country-catalog', code, catalog };
+  }
+}
+
+/** B921: GB, ES, FR по очереди с паузой, чтобы не держать диск одним куском. */
+async function* foreignCountryParts(
+  database: DatabaseSync,
+  pauseMs: number,
+): AsyncGenerator<WebRefreshPart> {
+  for (const [index, code] of foreignCatalogCodes().entries()) {
+    if (index > 0) await setTimeout(pauseMs);
+    try {
+      const catalog = countryCatalogFrom(database, code);
+      if (catalog) yield { kind: 'country-catalog', code, catalog };
+    } catch (error: unknown) {
+      // У этой страны остаются прежние цифры, остальные считаются.
+      const message = error instanceof Error ? error.message : String(error);
+      yield { kind: 'country-failed', code, message };
+    }
   }
 }
 
@@ -107,6 +137,8 @@ export async function* readWebRefresh(input: WebRefreshInput): AsyncGenerator<We
     if (input.job === 'landing') yield* landingParts(database);
     else if (input.job === 'salary') yield* salaryParts(database);
     else if (input.job === 'countries') yield* countryParts(database);
+    else if (input.job === 'foreign-countries')
+      yield* foreignCountryParts(database, input.pauseMs ?? FOREIGN_COUNTRY_PAUSE_MS);
     else yield* sitemapParts(database, input.sitemapSeen);
   } finally {
     database.close();
