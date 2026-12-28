@@ -2018,8 +2018,10 @@
 "офис":["on-site"],\
 "удалённо":["remote"],\
 "Подпись обновления не прошла проверку. Установка отменена.":["The update’s signature couldn’t be verified. Installation was canceled."],\
+"Есть несохранённый текст":["You have unsaved text"],\
 "Загрузка прервалась. Работа продолжается на текущей версии, ничего не потеряно.":["The download was interrupted. You can keep working on the current version, and nothing is lost."],\
 "Новое":["New"],\
+"Перезапустить не получилось":["Couldn’t restart"],\
 "Сервис вернул ответ неожиданной формы. Повторите запрос.":["We got an unexpected response. Try again."],\
 "Напомнить компании {company} про ответ":["Ask ",["company"]," about a reply"],\
 "Напомнить компании про ответ":["Ask the company about a reply"],\
@@ -5306,6 +5308,9 @@
 "Уведомления, есть важное":["Notifications, including important ones"],\
 "Уведомления, новых: {count}":["Notifications, ",["count"]," new"],\
 "Уведомления, новых: {count}, есть важное":["Notifications, ",["count"]," new, including important ones"],\
+"Обновление готово":["Update ready"],\
+"Перезапустим, когда закончится отправка":["We’ll restart once sending is finished"],\
+"Перезапустить без сохранения":["Restart without saving"],\
 "nav.responses":["Applied"],\
 "nav.today":["Today"],\
 "Карьерный дневник":["Career journal"],\

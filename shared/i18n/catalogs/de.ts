@@ -2018,8 +2018,10 @@
 "офис":["vor Ort"],\
 "удалённо":["remote"],\
 "Подпись обновления не прошла проверку. Установка отменена.":["Die Signatur des Updates konnte nicht geprüft werden. Die Installation wurde abgebrochen."],\
+"Есть несохранённый текст":["Es gibt nicht gespeicherten Text"],\
 "Загрузка прервалась. Работа продолжается на текущей версии, ничего не потеряно.":["Der Download wurde unterbrochen. Sie arbeiten in der aktuellen Version weiter, es geht nichts verloren."],\
 "Новое":["Neu"],\
+"Перезапустить не получилось":["Neustart fehlgeschlagen"],\
 "Сервис вернул ответ неожиданной формы. Повторите запрос.":["Wir haben eine unerwartete Antwort erhalten. Versuchen Sie es erneut."],\
 "Напомнить компании {company} про ответ":[["company"]," nach einer Antwort fragen"],\
 "Напомнить компании про ответ":["Das Unternehmen nach einer Antwort fragen"],\
@@ -5306,6 +5308,9 @@
 "Уведомления, есть важное":["Benachrichtigungen, mit Wichtigem"],\
 "Уведомления, новых: {count}":["Benachrichtigungen, ",["count"]," neu"],\
 "Уведомления, новых: {count}, есть важное":["Benachrichtigungen, ",["count"]," neu, mit Wichtigem"],\
+"Обновление готово":["Update ist bereit"],\
+"Перезапустим, когда закончится отправка":["Wir starten neu, sobald das Senden abgeschlossen ist"],\
+"Перезапустить без сохранения":["Ohne Speichern neu starten"],\
 "nav.responses":["Beworben"],\
 "nav.today":["Heute"],\
 "Карьерный дневник":["Karriere-Tagebuch"],\

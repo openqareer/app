@@ -5,6 +5,7 @@ import {
   type HhResumeReview,
   type HhResumeSnapshot,
 } from '../../shared/hhCandidateSession';
+import { isHhResumeHidden } from './hhResumeRead';
 
 /**
  * B678: какое из резюме hh.ru кандидата подходит вакансии. Требование ищется в заголовке и тексте
@@ -84,13 +85,22 @@ function recommended(
   return best?.fit.resumeId ?? null;
 }
 
+/** B982: скрытые кандидатом резюме — сама платформа их не выбирает; скрытая копия под вакансию — наша. */
+export function hiddenHhResumeIds(snapshot: HhResumeSnapshot): ReadonlySet<string> {
+  const copies = new Set(Object.values(snapshot.copies ?? {}).map((copy) => copy.copyId));
+  const hidden = snapshot.resumes.filter((item) => isHhResumeHidden(snapshot, item) && !copies.has(item.id));
+  return new Set(hidden.map((item) => item.id));
+}
+
 export function reviewHhResumes(
   snapshot: HhResumeSnapshot,
   rawRequirements: readonly string[],
   rank: (title: string) => HhTitleRank = NO_RANK,
+  hidden: ReadonlySet<string> = hiddenHhResumeIds(snapshot),
 ): HhResumeReview {
   const requirements = uniqueRequirements(rawRequirements);
   const contents = readContents(snapshot);
   const resumes = snapshot.resumes.map((summary) => fitOf(summary, contents.get(summary.id), requirements));
-  return { requirements, resumes, recommendedId: recommended(resumes, snapshot.selected?.id, rank) };
+  const offered = resumes.filter((fit) => !hidden.has(fit.resumeId));
+  return { requirements, resumes, recommendedId: recommended(offered, snapshot.selected?.id, rank) };
 }

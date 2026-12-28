@@ -8084,12 +8084,20 @@ msgid "Подпись обновления не прошла проверку. �
 msgstr "The update’s signature couldn’t be verified. Installation was canceled."
 
 #. js-lingui-explicit-id
+msgid "Есть несохранённый текст"
+msgstr "You have unsaved text"
+
+#. js-lingui-explicit-id
 msgid "Загрузка прервалась. Работа продолжается на текущей версии, ничего не потеряно."
 msgstr "The download was interrupted. You can keep working on the current version, and nothing is lost."
 
 #. js-lingui-explicit-id
 msgid "Новое"
 msgstr "New"
+
+#. js-lingui-explicit-id
+msgid "Перезапустить не получилось"
+msgstr "Couldn’t restart"
 
 #. js-lingui-explicit-id
 msgid "Сервис вернул ответ неожиданной формы. Повторите запрос."
@@ -21234,6 +21242,18 @@ msgstr "Notifications, {count} new"
 #. js-lingui-explicit-id
 msgid "Уведомления, новых: {count}, есть важное"
 msgstr "Notifications, {count} new, including important ones"
+
+#. js-lingui-explicit-id
+msgid "Обновление готово"
+msgstr "Update ready"
+
+#. js-lingui-explicit-id
+msgid "Перезапустим, когда закончится отправка"
+msgstr "We’ll restart once sending is finished"
+
+#. js-lingui-explicit-id
+msgid "Перезапустить без сохранения"
+msgstr "Restart without saving"
 
 #. js-lingui-explicit-id
 msgid "nav.responses"

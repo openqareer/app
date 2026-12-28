@@ -8,7 +8,7 @@ vi.mock('./hhDesktop', () => ({
 }));
 vi.mock('./hhSessionApi', () => ({ saveHhReading: mocks.saveHhReading }));
 
-const { readResumeForAutoApply, rereadForAutoApply } = await import('./hhCheckedRead');
+const { readResumeForAutoApply, rereadForAutoApply, saveWithVisibility } = await import('./hhCheckedRead');
 
 const item = { id: 'r1', title: 'CTO', url: 'https://hh.ru/resume/r1' };
 const content = { id: 'r1', title: 'CTO', text: 'Текст' };
@@ -38,6 +38,22 @@ describe('B982: чтение резюме для автооткликов', () =
     fail();
     await expect(readResumeForAutoApply(item)).rejects.toThrow();
     expect(await rereadForAutoApply(item)).toBe(false);
+    expect(mocks.saveHhReading).not.toHaveBeenCalled();
+  });
+});
+
+describe('B982: видимость выбранного для ручного отклика', () => {
+  it('сохраняется с уже прочитанным текстом: страница резюме второй раз не открывается', async () => {
+    mocks.readHhResumeContent.mockClear();
+    expect(await saveWithVisibility(content)).toBe(true);
+    expect(mocks.saveHhReading).toHaveBeenLastCalledWith({ resume: content, visibility: 'hidden' });
+    expect(mocks.readHhResumeContent).not.toHaveBeenCalled();
+  });
+
+  it('прежняя сборка приложения без этой команды: отклик не ломается', async () => {
+    mocks.saveHhReading.mockClear();
+    mocks.invokeDesktopCommand.mockRejectedValue(new Error('command not found'));
+    expect(await saveWithVisibility(content)).toBe(false);
     expect(mocks.saveHhReading).not.toHaveBeenCalled();
   });
 });
