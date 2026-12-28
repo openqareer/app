@@ -8,6 +8,7 @@ import {
 } from '../../shared/hhCandidateSession';
 import { SealedText } from '../data/sealedText';
 import { applySqliteBusyTimeout } from '../data/sqliteBusyTimeout';
+import type { HhResumeConfirmation } from '../domain/hhResumeConfirmation';
 
 /**
  * B704: что прочитано в сессии кандидата hh.ru и какие отклики ушли от его имени.
@@ -35,6 +36,14 @@ CREATE INDEX IF NOT EXISTS hh_apply_attempts_candidate
 CREATE TABLE IF NOT EXISTS hh_apply_attempt_cards (
   attempt_id TEXT PRIMARY KEY REFERENCES hh_apply_attempts(id) ON DELETE CASCADE,
   card_id TEXT NOT NULL
+) STRICT;
+CREATE TABLE IF NOT EXISTS hh_resume_confirmations (
+  candidate_id TEXT NOT NULL REFERENCES candidates(id) ON DELETE CASCADE,
+  resume_id TEXT NOT NULL,
+  text_mark TEXT NOT NULL,
+  experience_mark TEXT NOT NULL,
+  confirmed_at TEXT NOT NULL,
+  PRIMARY KEY (candidate_id, resume_id)
 ) STRICT;
 `;
 
@@ -119,6 +128,34 @@ export class SqliteHhSessionRepository {
          ON CONFLICT(candidate_id) DO UPDATE SET snapshot_cipher = excluded.snapshot_cipher, read_at = excluded.read_at`,
       )
       .run(candidateId, this.sealedText.seal(JSON.stringify(snapshot), this.scope(candidateId)), snapshot.readAt);
+  }
+
+  /** B982: резюме, подтверждённые кандидатом для автооткликов; новое чтение hh.ru их не стирает. */
+  resumeConfirmations(candidateId: string): readonly HhResumeConfirmation[] {
+    return this.database
+      .prepare(
+        `SELECT resume_id AS resumeId, text_mark AS textMark, experience_mark AS experienceMark, confirmed_at AS confirmedAt
+         FROM hh_resume_confirmations WHERE candidate_id = ? ORDER BY confirmed_at, resume_id`,
+      )
+      .all(candidateId) as unknown as HhResumeConfirmation[];
+  }
+
+  confirmResume(candidateId: string, confirmation: HhResumeConfirmation): void {
+    const { resumeId, textMark, experienceMark, confirmedAt } = confirmation;
+    this.database
+      .prepare(
+        `INSERT INTO hh_resume_confirmations (candidate_id, resume_id, text_mark, experience_mark, confirmed_at)
+         VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT(candidate_id, resume_id) DO UPDATE SET text_mark = excluded.text_mark,
+           experience_mark = excluded.experience_mark, confirmed_at = excluded.confirmed_at`,
+      )
+      .run(candidateId, resumeId, textMark, experienceMark, confirmedAt);
+  }
+
+  withdrawResume(candidateId: string, resumeId: string): void {
+    this.database
+      .prepare('DELETE FROM hh_resume_confirmations WHERE candidate_id = ? AND resume_id = ?')
+      .run(candidateId, resumeId);
   }
 
   /** Отклики кандидата за последние сутки, новые первыми. */

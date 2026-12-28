@@ -17,7 +17,7 @@ export function poolCompactMode(value: string | undefined): PoolCompactMode {
 }
 
 export interface PoolCompactStop {
-  readonly reason: 'mismatch' | 'rowid' | 'sqlite' | 'other';
+  readonly reason: 'mismatch' | 'rowid' | 'sqlite' | 'crash' | 'other';
   readonly errcode?: number;
 }
 
@@ -29,6 +29,8 @@ export interface PoolCompactState {
   readonly done: boolean;
   /** Остановка до разбора: переживает перезапуск, снимает её запуск с `off`. */
   readonly stopped?: PoolCompactStop;
+  /** Проход начат и не отпущен: увидел её новый запуск — прошлый процесс упал (B995). */
+  readonly running?: true;
 }
 
 export interface PoolCompactStep {
@@ -40,6 +42,8 @@ export interface PoolCompact {
   state(): PoolCompactState;
   step(rows: number): PoolCompactStep;
   stop(stopped: PoolCompactStop): void;
+  /** Обычная остановка службы: следующий запуск продолжит. */
+  release(): void;
 }
 
 /** Порция откатана, дальше идти нельзя: `mismatch` — не равна себе, `rowid` — в пуле есть rowid ≤ 0. */
@@ -143,16 +147,17 @@ function createMover(database: DatabaseSync) {
 
 const cursorName = (mode: Exclude<PoolCompactMode, 'off'>): string => `pool-compact-${mode}`;
 
-/** Запуск с `off` — знак, что остановку разобрали: место обхода остаётся, отметка уходит. */
+/** Запуск с `off` — знак, что остановку разобрали: место обхода остаётся, отметки уходят. */
 export function clearPoolCompactStop(database: DatabaseSync): void {
   const table = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'maintenance_cursors'";
   if (!database.prepare(table).get()) return;
   const names = [cursorName('count'), cursorName('on')];
-  const where = "name IN (?, ?) AND json_type(value, '$.stopped') IS NOT NULL";
+  const where = `name IN (?, ?)
+    AND coalesce(json_type(value, '$.stopped'), json_type(value, '$.running')) IS NOT NULL`;
   if (!database.prepare(`SELECT 1 FROM maintenance_cursors WHERE ${where}`).get(...names)) return;
   database
     .prepare(
-      `UPDATE maintenance_cursors SET value = json_remove(value, '$.stopped') WHERE ${where}`,
+      `UPDATE maintenance_cursors SET value = json_remove(value, '$.stopped', '$.running') WHERE ${where}`,
     )
     .run(...names);
 }
@@ -177,7 +182,8 @@ export function createPoolCompact(
     database.exec('BEGIN IMMEDIATE');
     const startedAt = performance.now();
     try {
-      const state = advance(saved.load() ?? START, rows);
+      const { running: _, ...next } = advance(saved.load() ?? START, rows);
+      const state: PoolCompactState = next.done ? next : { ...next, running: true };
       saved.save(state);
       database.exec('COMMIT');
       return { state, lockMs: performance.now() - startedAt };
@@ -190,7 +196,14 @@ export function createPoolCompact(
   const current = (): PoolCompactState => saved.load() ?? START;
   return {
     state: current,
-    stop: (stopped) => saved.save({ ...current(), stopped }),
+    stop: (stopped) => {
+      const { running: _, ...state } = current();
+      saved.save({ ...state, stopped });
+    },
+    release: () => {
+      const { running, ...state } = current();
+      if (running) saved.save(state);
+    },
     step(rows) {
       const state = current();
       if (state.done || state.stopped) return { state, lockMs: 0 };

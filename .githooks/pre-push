@@ -1,7 +1,7 @@
 #!/bin/sh
-# До push только дешёвое по изменённым файлам: ESLint (без правил по типам), prettier и ci-plan.
-# По одному процессу, без замков: ждать хуку некого. Типы, остальные инварианты и unit-тесты — в CI.
-# Затронутые тесты вручную: npm run check:changed -- --no-e2e
+# До push — то, на чём чаще всего краснел CI (разбор 13–27.12): типы, ESLint, prettier, словарь,
+# изменённые в ветке тесты и лёгкие инварианты дерева. На всё 90 с: что не успело из-за занятой
+# машины, пропускается с пометкой и остаётся CI.
 # Подключение: npm run hooks:install (само при npm install); нет node_modules — пропуск.
 [ -x node_modules/.bin/eslint ] || { echo "pre-push: нет node_modules, проверка пропущена" >&2; exit 0; }
 exec node scripts/check-changed.mjs --fast

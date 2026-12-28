@@ -9,7 +9,8 @@
  * (`leaveProcess`), поэтому занятые чтением названы в последней строке.
  */
 export interface MaintenanceShutdownDeps {
-  readonly stopTimers: () => void;
+  /** Обещание, если заданию есть что дописать в базу: до него базы не закрываются (B995). */
+  readonly stopTimers: () => unknown;
   readonly abortCollection: () => void;
   readonly stopWorker: () => Promise<{ waveFinished: boolean }>;
   /** Стартовый проход (чтение пула), если он ещё идёт. */
@@ -28,7 +29,7 @@ export async function shutdownMaintenance(
   signal: string,
   deps: MaintenanceShutdownDeps,
 ): Promise<void> {
-  deps.stopTimers();
+  const timersStopped = Promise.resolve(deps.stopTimers()).catch(() => undefined);
   deps.log.info({ signal }, 'maintenance-shutdown-started');
   deps.abortCollection();
   // B756: обработчик — сразу; отказ остановки волн, пока ждём стартовый проход, иначе
@@ -36,6 +37,7 @@ export async function shutdownMaintenance(
   const stopping = deps.stopWorker().catch(() => ({ waveFinished: false }));
   await deps.startup?.catch(() => undefined);
   const { waveFinished } = await stopping;
+  await timersStopped;
   if (!waveFinished) {
     deps.log.error({ signal, busyReads: deps.busyReads() }, 'maintenance-shutdown-wave-abandoned');
     deps.exit(0);

@@ -5481,7 +5481,7 @@ msgstr "Gehälter für {role} nach Städten"
 
 #. js-lingui-explicit-id
 msgid "Зарплаты по профессиям"
-msgstr "Gehälter nach Beruf"
+msgstr "Gehälter"
 
 #. js-lingui-explicit-id
 msgid "Здесь пока мало вакансий"
@@ -6900,6 +6900,254 @@ msgid "Устаревшие профили"
 msgstr "Veraltete Profile"
 
 #. js-lingui-explicit-id
+msgid "{count, plural, one {# вакансия} few {# вакансии} many {# вакансий} other {# вакансии}}"
+msgstr "{count, plural, one {# Stelle} other {# Stellen}}"
+
+#. js-lingui-explicit-id
+msgid "{lower} – {upper} в год"
+msgstr "{lower} – {upper} pro Jahr"
+
+#. js-lingui-explicit-id
+msgid "{role}: зарплата в США в {year} году"
+msgstr "{role}: Gehalt in den USA {year}"
+
+#. js-lingui-explicit-id
+msgid "Берём вакансии с вилкой за год в долларах. Отдельно считаем медиану нижней и верхней границы. Уровень, где вакансий с вилкой меньше {minimum}, не показываем. Пересчёт каждый день."
+msgstr "Wir werten Stellenanzeigen mit einer Gehaltsspanne pro Jahr in US-Dollar aus. Den Median der Unter- und der Obergrenze berechnen wir getrennt. Level mit weniger als {minimum} Stellen mit Gehaltsspanne zeigen wir nicht an. Täglich neu berechnet."
+
+#. js-lingui-explicit-id
+msgid "Вакансий с вилкой «от — до» пока меньше {minimum}, поэтому медиану не публикуем."
+msgstr "Bisher nennen weniger als {minimum} Stellen eine Gehaltsspanne von–bis, deshalb veröffentlichen wir keinen Median."
+
+#. js-lingui-explicit-id
+msgid "Вилки из открытых вакансий: у каждой цифры есть выборка, валюта и дата."
+msgstr "Gehaltsspannen aus offenen Stellen: Zu jeder Zahl gibt es Stichprobe, Währung und Datum."
+
+#. js-lingui-explicit-id
+msgid "Вопросы на собеседовании по профессии"
+msgstr "Interviewfragen zu diesem Beruf"
+
+#. js-lingui-explicit-id
+msgid "Все зарплаты по профессиям и странам"
+msgstr "Alle Gehälter nach Beruf und Land"
+
+#. js-lingui-explicit-id
+msgid "Все уровни"
+msgstr "Alle Level"
+
+#. js-lingui-explicit-id
+msgid "Выборка: {sample} с вилкой за 90 дней"
+msgstr "Stichprobe: {sample} mit Gehaltsspanne in den letzten 90 Tagen"
+
+#. js-lingui-explicit-id
+msgid "Где больше всего вакансий в Великобритании?"
+msgstr "Wo gibt es in Großbritannien die meisten Stellen?"
+
+#. js-lingui-explicit-id
+msgid "Где больше всего вакансий в Германии?"
+msgstr "Wo gibt es in Deutschland die meisten Stellen?"
+
+#. js-lingui-explicit-id
+msgid "Где больше всего вакансий в Испании?"
+msgstr "Wo gibt es in Spanien die meisten Stellen?"
+
+#. js-lingui-explicit-id
+msgid "Где больше всего вакансий в США?"
+msgstr "Wo gibt es in den USA die meisten Stellen?"
+
+#. js-lingui-explicit-id
+msgid "Где больше всего вакансий во Франции?"
+msgstr "Wo gibt es in Frankreich die meisten Stellen?"
+
+#. js-lingui-explicit-id
+msgid "Где искать: города с вакансиями"
+msgstr "Wo suchen: Städte mit offenen Stellen"
+
+#. js-lingui-explicit-id
+msgid "Дата: {date}"
+msgstr "Datum: {date}"
+
+#. js-lingui-explicit-id
+msgid "до налогов. Половина вакансий платит"
+msgstr "brutto. Die Hälfte der Stellen zahlt"
+
+#. js-lingui-explicit-id
+msgid "Зарплаты"
+msgstr "Gehälter"
+
+#. js-lingui-explicit-id
+msgid "Зарплаты · обновлено {date}"
+msgstr "Gehälter · aktualisiert am {date}"
+
+#. js-lingui-explicit-id
+msgid "Зарплаты в Великобритании в вакансиях"
+msgstr "Gehälter in Stellenanzeigen in Großbritannien"
+
+#. js-lingui-explicit-id
+msgid "Зарплаты в Германии в вакансиях"
+msgstr "Gehälter in Stellenanzeigen in Deutschland"
+
+#. js-lingui-explicit-id
+msgid "Зарплаты в Испании в вакансиях"
+msgstr "Gehälter in Stellenanzeigen in Spanien"
+
+#. js-lingui-explicit-id
+msgid "Зарплаты в США в вакансиях"
+msgstr "Gehälter in Stellenanzeigen in den USA"
+
+#. js-lingui-explicit-id
+msgid "Зарплаты во Франции в вакансиях"
+msgstr "Gehälter in Stellenanzeigen in Frankreich"
+
+#. js-lingui-explicit-id
+msgid "Зарплаты по профессиям и странам"
+msgstr "Gehälter nach Beruf und Land"
+
+#. js-lingui-explicit-id
+msgid "Зарплаты по странам · по вакансиям"
+msgstr "Gehälter nach Ländern · aus Stellenanzeigen"
+
+#. js-lingui-explicit-id
+msgid "Источник: {source}. Выборка: {sample} с вилкой «от — до». Данные на {date}."
+msgstr "Quelle: {source}. Stichprobe: {sample} mit Gehaltsspanne von–bis. Stand: {date}."
+
+#. js-lingui-explicit-id
+msgid "Источник: вакансии открытого каталога OpenQareer, в которых названы США"
+msgstr "Quelle: Stellen aus dem offenen OpenQareer-Katalog, in denen die USA genannt sind"
+
+#. js-lingui-explicit-id
+msgid "Как считаются эти цифры?"
+msgstr "Wie werden diese Zahlen berechnet?"
+
+#. js-lingui-explicit-id
+msgid "Какую зарплату предлагают вакансии в Великобритании?"
+msgstr "Welches Gehalt bieten Stellenanzeigen in Großbritannien?"
+
+#. js-lingui-explicit-id
+msgid "Какую зарплату предлагают вакансии в Германии?"
+msgstr "Welches Gehalt bieten Stellenanzeigen in Deutschland?"
+
+#. js-lingui-explicit-id
+msgid "Какую зарплату предлагают вакансии в Испании?"
+msgstr "Welches Gehalt bieten Stellenanzeigen in Spanien?"
+
+#. js-lingui-explicit-id
+msgid "Какую зарплату предлагают вакансии в США?"
+msgstr "Welches Gehalt bieten Stellenanzeigen in den USA?"
+
+#. js-lingui-explicit-id
+msgid "Какую зарплату предлагают вакансии во Франции?"
+msgstr "Welches Gehalt bieten Stellenanzeigen in Frankreich?"
+
+#. js-lingui-explicit-id
+msgid "Коротко:"
+msgstr "Kurz gesagt:"
+
+#. js-lingui-explicit-id
+msgid "Медиана вилок"
+msgstr "Median der ausgeschriebenen Gehaltsspannen"
+
+#. js-lingui-explicit-id
+msgid "Медиана вилок в вакансиях — {median} {per} до налогов, половина вакансий платит {range}. Выборка: {sample} с вилкой «от — до», {source}, {date}."
+msgstr "Der Median der ausgeschriebenen Gehaltsspannen liegt bei {median} {per} brutto, die Hälfte der Stellen zahlt {range}. Stichprobe: {sample} mit Gehaltsspanne von–bis, {source}, {date}."
+
+#. js-lingui-explicit-id
+msgid "Налоги в вакансиях не указаны."
+msgstr "Die Stellenanzeigen nennen nicht, ob vor oder nach Steuern."
+
+#. js-lingui-explicit-id
+msgid "Открытый каталог OpenQareer, {date}."
+msgstr "Offener OpenQareer-Katalog, {date}."
+
+#. js-lingui-explicit-id
+msgid "открытый каталог вакансий OpenQareer, крупные города: {cities}"
+msgstr "offener Stellenkatalog von OpenQareer, größere Städte: {cities}"
+
+#. js-lingui-explicit-id
+msgid "открытый каталог вакансий OpenQareer, крупные города: {cities}; доски: {boards}"
+msgstr "offener Stellenkatalog von OpenQareer, größere Städte: {cities}; Jobbörsen: {boards}"
+
+#. js-lingui-explicit-id
+msgid "Посчитать зарплату на руки"
+msgstr "Nettogehalt berechnen"
+
+#. js-lingui-explicit-id
+msgid "Сколько зарабатывают в Великобритании по вакансиям в {year} году"
+msgstr "Was man in Großbritannien laut Stellenanzeigen {year} verdient"
+
+#. js-lingui-explicit-id
+msgid "Сколько зарабатывают в Германии по вакансиям в {year} году"
+msgstr "Was man in Deutschland laut Stellenanzeigen {year} verdient"
+
+#. js-lingui-explicit-id
+msgid "Сколько зарабатывают в Испании по вакансиям в {year} году"
+msgstr "Was man in Spanien laut Stellenanzeigen {year} verdient"
+
+#. js-lingui-explicit-id
+msgid "Сколько зарабатывают в США по вакансиям в {year} году"
+msgstr "Was man in den USA laut Stellenanzeigen {year} verdient"
+
+#. js-lingui-explicit-id
+msgid "Сколько зарабатывают во Франции по вакансиям в {year} году"
+msgstr "Was man in Frankreich laut Stellenanzeigen {year} verdient"
+
+#. js-lingui-explicit-id
+msgid "Сколько платят по профессии {role} в США?"
+msgstr "Wie viel wird in den USA im Beruf {role} gezahlt?"
+
+#. js-lingui-explicit-id
+msgid "Составить резюме под вакансию"
+msgstr "Lebenslauf auf eine Stelle zuschneiden"
+
+#. js-lingui-explicit-id
+msgid "Суммы в долларах США за год"
+msgstr "Jahresbeträge in US-Dollar"
+
+#. js-lingui-explicit-id
+msgid "Типичная вилка в вакансиях США по профессии {role}: от {lower} до {upper} в год. {taxes} Выборка: {sample} с вилкой, {date}."
+msgstr "Übliche Gehaltsspanne in US-Stellenanzeigen für {role}: {lower} bis {upper} pro Jahr. {taxes} Stichprobe: {sample} mit Spanne, {date}."
+
+#. js-lingui-explicit-id
+msgid "Уровень не указан"
+msgstr "Level nicht angegeben"
+
+#. js-lingui-explicit-id
+msgid "Франция"
+msgstr "Frankreich"
+
+#. js-lingui-explicit-id
+msgid "Цифры обновляются, загляните через пару минут."
+msgstr "Die Zahlen werden gerade aktualisiert. Schauen Sie in ein paar Minuten wieder vorbei."
+
+#. js-lingui-explicit-id
+msgid "Частые вопросы о зарплате в Великобритании"
+msgstr "Häufige Fragen zum Gehalt in Großbritannien"
+
+#. js-lingui-explicit-id
+msgid "Частые вопросы о зарплате в Германии"
+msgstr "Häufige Fragen zum Gehalt in Deutschland"
+
+#. js-lingui-explicit-id
+msgid "Частые вопросы о зарплате в Испании"
+msgstr "Häufige Fragen zum Gehalt in Spanien"
+
+#. js-lingui-explicit-id
+msgid "Частые вопросы о зарплате в США"
+msgstr "Häufige Fragen zum Gehalt in den USA"
+
+#. js-lingui-explicit-id
+msgid "Частые вопросы о зарплате во Франции"
+msgstr "Häufige Fragen zum Gehalt in Frankreich"
+
+#. js-lingui-explicit-id
+msgid "Это суммы до налогов."
+msgstr "Es sind Bruttobeträge."
+
+#. js-lingui-explicit-id
+msgid "Это суммы на руки."
+msgstr "Es sind Nettobeträge."
+
+#. js-lingui-explicit-id
 msgid "В задачах роли — «{quote}». Какой результат здесь ждут в первые месяцы?"
 msgstr "Zur Rolle gehört „{quote}“. Welches Ergebnis erwarten Sie hier in den ersten Monaten?"
 
@@ -7470,10 +7718,6 @@ msgstr "Arbeitsvertrag (CLT), ohne Unterhaltsberechtigte und ohne 13. Gehalt."
 #. js-lingui-explicit-id
 msgid "Февраль"
 msgstr "Februar"
-
-#. js-lingui-explicit-id
-msgid "Франция"
-msgstr "Frankreich"
 
 #. js-lingui-explicit-id
 msgid "Штатный работник, без годового налога на высокий доход."
@@ -11796,16 +12040,8 @@ msgid "Ближе всего к вашему опыту"
 msgstr "Am nächsten an Ihrer Erfahrung"
 
 #. js-lingui-explicit-id
-msgid "Больше вакансий"
-msgstr "Mehr Stellen"
-
-#. js-lingui-explicit-id
 msgid "Вилка и число вакансий — по вакансиям за 30 дней; вилка — по вакансиям с указанной зарплатой."
 msgstr "Spanne und Zahl der Stellen beziehen sich auf die letzten 30 Tage. Die Spanne nutzt Stellen mit angegebenem Gehalt."
-
-#. js-lingui-explicit-id
-msgid "Выше зарплата"
-msgstr "Höheres Gehalt"
 
 #. js-lingui-explicit-id
 msgid "Искать в этой роли"
@@ -12788,6 +13024,14 @@ msgid "Факты из ответов"
 msgstr "Fakten aus Ihren Antworten"
 
 #. js-lingui-explicit-id
+msgid "Больше вакансий"
+msgstr "Mehr Stellen"
+
+#. js-lingui-explicit-id
+msgid "Выше зарплата"
+msgstr "Höheres Gehalt"
+
+#. js-lingui-explicit-id
 msgid "{salary} на руки"
 msgstr "{salary} netto"
 
@@ -12878,10 +13122,6 @@ msgstr "erledigt"
 #. js-lingui-explicit-id
 msgid "Цель выбрана {day}."
 msgstr "Ziel gesetzt am {day}."
-
-#. js-lingui-explicit-id
-msgid "{count, plural, one {# вакансия} few {# вакансии} many {# вакансий} other {# вакансии}}"
-msgstr "{count, plural, one {# Stelle} other {# Stellen}}"
 
 #. js-lingui-explicit-id
 msgid "{min}–{max} тыс. ₽"
@@ -25236,10 +25476,6 @@ msgid "Как уезжают работать"
 msgstr "So klappt der Job im Ausland"
 
 #. js-lingui-explicit-id
-msgid "Коротко:"
-msgstr "Kurz gesagt:"
-
-#. js-lingui-explicit-id
 msgid "Не рейтинг «лучших стран», а пути релокации, которые открыты именно вам, с вашим гражданством, профессией, языком и семьёй. По официальным правилам 2026 года, у каждой цифры есть источник."
 msgstr "Kein Ranking der „besten Länder“, sondern Relocation-Wege, die genau Ihnen offenstehen – mit Ihrer Staatsangehörigkeit, Ihrem Beruf, Ihren Sprachkenntnissen und Ihrer Familie. Nach den offiziellen Regeln 2026, jede Zahl mit Quelle."
 
@@ -25712,6 +25948,50 @@ msgid "Считать от"
 msgstr "Berechnen ab"
 
 #. js-lingui-explicit-id
+msgid "вакансий с вилкой"
+msgstr "Stellen mit Gehaltsspanne"
+
+#. js-lingui-explicit-id
+msgid "Вилки по уровням"
+msgstr "Gehaltsspannen nach Level"
+
+#. js-lingui-explicit-id
+msgid "Выборка"
+msgstr "Stichprobe"
+
+#. js-lingui-explicit-id
+msgid "Годовые суммы в долларах США."
+msgstr "Jahresbeträge in US-Dollar."
+
+#. js-lingui-explicit-id
+msgid "Зарплата в вакансиях"
+msgstr "Gehalt in Stellenanzeigen"
+
+#. js-lingui-explicit-id
+msgid "Медиана верхней границы"
+msgstr "Median der Obergrenze"
+
+#. js-lingui-explicit-id
+msgid "Медиана нижней границы"
+msgstr "Median der Untergrenze"
+
+#. js-lingui-explicit-id
+msgid "По странам"
+msgstr "Nach Ländern"
+
+#. js-lingui-explicit-id
+msgid "Половина вакансий"
+msgstr "Die Hälfte der Stellen"
+
+#. js-lingui-explicit-id
+msgid "Профессии в США"
+msgstr "Berufe in den USA"
+
+#. js-lingui-explicit-id
+msgid "Профессия"
+msgstr "Beruf"
+
+#. js-lingui-explicit-id
 msgid ": оценка профиля и ролей, подбор вакансий и 2 отклика в месяц без срока."
 msgstr ": Profil- und Rollenbewertung, Stellenauswahl und 2 Bewerbungen im Monat, zeitlich unbegrenzt."
 
@@ -25902,10 +26182,6 @@ msgstr "Lebendiger Katalog."
 #. js-lingui-explicit-id
 msgid "Загрузите резюме или расскажите о себе. Первый результат бесплатно."
 msgstr "Laden Sie Ihren Lebenslauf hoch oder erzählen Sie von sich. Das erste Ergebnis ist kostenlos."
-
-#. js-lingui-explicit-id
-msgid "Зарплаты"
-msgstr "Gehälter"
 
 #. js-lingui-explicit-id
 msgid "Зарплаты — это вилки из вакансий."
