@@ -201,3 +201,39 @@ describe('B916: кэш sitemap-доски', () => {
     expect(grownMb).toBeLessThan(10);
   });
 });
+
+describe('сжатый кэш карточек', () => {
+  const root = 'https://jobs.acme.ru';
+  const map = (...ids: number[]) =>
+    `<urlset>${ids.map((id) => `<url><loc>${root}/vacancy/${id}</loc></url>`).join('')}</urlset>`;
+  const files = (...ids: number[]) => ({
+    [`${root}/sitemap.xml`]: map(...ids),
+    [`${root}/vacancy/1`]: page(posting('One')),
+    [`${root}/vacancy/2`]: page({ ...posting('Two'), jobLocation: undefined }),
+  });
+  const read = (ids: number[], calls: string[]) =>
+    listSitemapBoard(site(files(...ids), calls), { ...board, pageDelayMs: 0 }, ctx, 'ats-acme');
+  const byTitle = (listing: Awaited<ReturnType<typeof read>>) =>
+    [...listing.vacancies].sort((a, b) => a.title.localeCompare(b.title));
+
+  it('второе чтение отдаёт те же карточки без новых запросов страниц', async () => {
+    const first = await read([1, 2], []);
+    const calls: string[] = [];
+
+    const second = await read([1, 2], calls);
+
+    expect(byTitle(second)).toStrictEqual(byTitle(first));
+    expect(second.partial).toBe(false);
+    expect(calls).toEqual([`${root}/sitemap.xml`]);
+  });
+
+  it('пропавшая из карты уходит из кэша', async () => {
+    await read([1, 2], []);
+    await read([1], []);
+    const calls: string[] = [];
+
+    await read([1, 2], calls);
+
+    expect(calls).toEqual([`${root}/sitemap.xml`, `${root}/vacancy/2`]);
+  });
+});

@@ -156,7 +156,69 @@ describe('автоотклик через форму работодателя', 
     },
   );
 
-  it.each(['form_captcha', 'form_unknown', 'form_not_filled'])(
+  it.each(['form_unknown', 'form_not_opened', 'form_not_filled'])(
+    'B979: %s — выходит только этот отклик, лимит возвращён, следующий сайт уходит',
+    async (code) => {
+      const harness = setup(ALL);
+      const item = queue(harness, 'site', '1');
+      queue(harness, 'site', '2');
+      await harness.claim(0, ALL);
+      await harness.claim(2, ALL);
+      harness.settle(item.id, NOT_SUBMITTED(code), 3);
+
+      expect(harness.actions.getReceipt('alice', item.id)).toMatchObject({ status: 'failed', failureCode: code });
+      expect(harness.refunded).toEqual([item.id]);
+      expect(platformStopOf(harness.actions, 'alice', 'site')).toBeNull();
+      expect((await harness.claim(30, ALL)).task).toMatchObject({ platform: 'site', vacancyId: '2' });
+    },
+  );
+
+  it('B979: три отказа подряд — до завтра стоит только эта площадка, лимит возвращён за каждый', async () => {
+    // Площадку называет адрес формы: сама вакансия бывает на сайте компании.
+    const harness = setup(ALL, {
+      siteForm: ({ payload: { targetUrl, clusterId } }) =>
+        targetUrl.includes('ashbyhq') ? targetUrl : `https://jobs.lever.co/acme/${clusterId}/apply`,
+    });
+    /** Приложение спрашивает раз в десять минут; `null` — отклика нет. */
+    const take = async (minute: number) => {
+      for (let step = 0; step <= 8; step += 1) {
+        const now = minute + step * 10;
+        const { task } = await harness.claim(now, ALL);
+        if (task) return { task, now };
+      }
+      return null;
+    };
+    const lever = ['1', '2', '3', '4'].map((id) => queue(harness, 'site', id, 0, `https://acme.test/jobs/${id}`));
+    let minute = 0;
+    for (const item of lever.slice(0, 3)) {
+      const taken = (await take(minute))!;
+      expect(taken.task.taskId).toBe(item.id);
+      harness.settle(item.id, NOT_SUBMITTED('form_unknown'), taken.now + 1);
+      minute = taken.now + 2;
+    }
+    expect(harness.refunded).toEqual(lever.slice(0, 3).map(({ id }) => id));
+    expect(await take(minute)).toBeNull();
+
+    const other = queue(harness, 'site', '5', 0, 'https://jobs.ashbyhq.com/acme/5');
+    const next = (await take(minute + 90))!;
+    expect(next.task.taskId).toBe(other.id);
+    harness.settle(other.id, { outcome: 'sent' }, next.now + 1);
+
+    expect(harness.repository.getQueueItem('alice', lever[3]!.id)?.status).toBe('approved');
+    expect((await take(24 * 60))?.task.taskId).toBe(lever[3]!.id);
+  });
+
+  it('B979: без отметки «не нажимали» тот же код — неизвестный исход, лимит не возвращается', async () => {
+    const harness = setup(ALL);
+    const item = queue(harness, 'site', '1');
+    await harness.claim(0, ALL);
+    await harness.claim(2, ALL);
+    harness.settle(item.id, { outcome: 'failed', failureCode: 'form_unknown' }, 3);
+    expect(harness.actions.getReceipt('alice', item.id)?.status).toBe('attempted');
+    expect(harness.refunded).toEqual([]);
+  });
+
+  it.each(['form_captcha', 'form_account_required'])(
     '%s до нажатия: лимит возвращён, стоят только сайты, hh.ru идёт дальше',
     async (code) => {
       const harness = setup(ALL);

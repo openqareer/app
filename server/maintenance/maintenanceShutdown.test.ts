@@ -40,6 +40,31 @@ describe('остановка обслуживания (B759)', () => {
     expect(exits).toEqual([0]);
   });
 
+  it.each([true, false])(
+    'B995: ждёт дописанное заданиями до закрытия баз и выхода, волна уложилась: %s',
+    async (waveFinished) => {
+      let finish: () => void = () => undefined;
+      const pending = new Promise<void>((resolve) => (finish = resolve));
+      const {
+        calls,
+        exits,
+        deps: d,
+      } = deps({
+        stopTimers: () => pending,
+        stopWorker: () => Promise.resolve({ waveFinished }),
+      });
+      const done = shutdownMaintenance('SIGTERM', d);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      expect(calls).toContain('abort');
+      expect(calls).not.toContain('close');
+      expect(exits).toEqual([]);
+      finish();
+      await done;
+      expect(calls.includes('close')).toBe(waveFinished);
+      expect(exits).toEqual([0]);
+    },
+  );
+
   it('B916: в строке остановки названы чтения, которые ещё идут в потоках', async () => {
     const lines: Array<[string, unknown]> = [];
     const push = (payload: unknown, message: string) => void lines.push([message, payload]);

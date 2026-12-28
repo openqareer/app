@@ -1,0 +1,210 @@
+import { htmlToFeedText } from '../../connectors/feedText';
+import type { UnifiedVacancy } from '../../domain/unifiedVacancy';
+import {
+  asArray,
+  fromIso,
+  numeric,
+  record,
+  text,
+  type JsonAdapterContext,
+} from '../jsonVacancyRecord';
+import { createFeedClient, type FeedClient } from './feedClient';
+import { feed, toVacancy, type FreehireFeed, type Row } from './feedKit';
+import { sharedWalkStore, type FeedWalk, type WalkStore } from './walkStore';
+
+export const MYCAREERSFUTURE_SOURCE_ID = 'src-fh-mycareersfuture';
+
+/** `OPENQAREER_MCF_PARTS=off` возвращает чтение всем списком с заменой среза. */
+export const mcfPartsEnabled = (env: NodeJS.ProcessEnv = process.env): boolean =>
+  env.OPENQAREER_MCF_PARTS?.trim() !== 'off';
+
+const PAGE_SIZE = 100;
+const MAX_PAGES = 1_500;
+const PAGE_DELAY_MS = 1_000;
+const LIST = 'https://api.mycareersfuture.gov.sg/v2/jobs';
+const PART_SIZE = 2_000;
+/**
+ * За многочасовой обход снятые сдвигают страницы, и часть строк проскакивает (до 1 % за 3 часа).
+ * Пропущенную защищают второй обход и карточка; проверка отсекает только обрубленный список.
+ */
+const TOTAL_TOLERANCE = 0.98;
+/** Брошенный дольше обход начинается заново. */
+const WALK_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+
+function salaryFor(row: Record<string, unknown>): Row['salary'] {
+  const salary = record(row.salary);
+  const type = text(record(salary.type).salaryType);
+  const period: NonNullable<Row['salary']>['period'] =
+    type === 'Monthly'
+      ? 'month'
+      : type === 'Annually' || type === 'Yearly'
+        ? 'year'
+        : type === 'Hourly'
+          ? 'hour'
+          : undefined;
+  const from = numeric(salary.minimum);
+  const to = numeric(salary.maximum);
+  if (!period || (from === undefined && to === undefined)) return undefined;
+  return { from, to, currency: 'SGD', period };
+}
+
+function rowOf(posting: Record<string, unknown>): Row | undefined {
+  const uuid = text(posting.uuid);
+  const title = text(posting.title);
+  const company = text(record(posting.postedCompany).name);
+  if (!uuid || !title || !company) return undefined;
+  const address = record(posting.address);
+  const location =
+    address.isOverseas === true && text(address.overseasCountry)
+      ? text(address.overseasCountry)
+      : 'Singapore';
+  return {
+    externalId: uuid,
+    title,
+    url: `https://www.mycareersfuture.gov.sg/job/${encodeURIComponent(uuid)}`,
+    company,
+    location,
+    remote: /remote/i.test(title),
+    // B916: разметка чистится сразу: карточка берёт эту же строку, а не держит вторую рядом.
+    description: htmlToFeedText(text(posting.description)),
+    publishedAt: fromIso(text(record(posting.metadata).newPostingDate)),
+    salary: salaryFor(posting),
+  };
+}
+
+interface Page {
+  readonly number: number;
+  readonly rows: readonly Row[];
+  /** Номера всех объявлений страницы, включая непригодные: с ними сверяется число площадки. */
+  readonly listed: readonly string[];
+  /** Страница короче полной — список кончился. */
+  readonly last: boolean;
+  /** Сколько вакансий площадка называет всего. */
+  readonly total: number | undefined;
+}
+
+/** `false` в конце — список прочитан не до конца; отказ первой страницы — отказ площадки. */
+async function* pages(
+  client: FeedClient,
+  delayMs: number,
+  from = 0,
+): AsyncGenerator<Page, boolean> {
+  for (let page = from; page < MAX_PAGES; page += 1) {
+    if (page > from) await client.pause(delayMs);
+    let payload: Record<string, unknown>;
+    try {
+      payload = record(await client.getJson(`${LIST}?limit=${PAGE_SIZE}&page=${page}`));
+    } catch (error) {
+      if (page === 0) throw error;
+      return false;
+    }
+    const postings = (asArray(payload.results) ?? []).map(record);
+    const last = postings.length < PAGE_SIZE;
+    const rows = postings.map(rowOf).filter((row): row is Row => row !== undefined);
+    const listed = postings.map(({ uuid }) => text(uuid)).filter(Boolean);
+    yield { number: page, rows, listed, last, total: numeric(payload.total) };
+    if (last) return true;
+  }
+  return false;
+}
+
+export const myCareersFutureFeed: FreehireFeed = feed(
+  {
+    id: 'mycareersfuture',
+    name: 'MyCareersFuture',
+    company: '',
+    market: 'Singapore',
+    homeUrl: 'https://www.mycareersfuture.gov.sg/',
+    pageDelayMs: PAGE_DELAY_MS,
+  },
+  async (client, delayMs) => {
+    const rows: Row[] = [];
+    const reading = pages(client, delayMs);
+    for (;;) {
+      const step = await reading.next();
+      if (step.done) return { rows, partial: !step.value };
+      rows.push(...step.value.rows);
+    }
+  },
+);
+
+export interface FeedPart {
+  readonly vacancies: UnifiedVacancy[];
+  /** Порция записана: место обхода можно сдвинуть. */
+  readonly commit: () => void;
+}
+
+export interface FeedPartsEnd {
+  /** Прочитаны все страницы и номеров не меньше названного: только такое чтение ставит пометки. */
+  readonly complete: boolean;
+  /** Начало обхода, в том числе начатого до перезапуска. */
+  readonly startedMs: number;
+  /** Номера вакансий, названных площадкой за обход. */
+  readonly seen: ReadonlySet<string>;
+}
+
+export interface FeedPartsOptions {
+  readonly client?: FeedClient;
+  readonly partSize?: number;
+  readonly store?: WalkStore;
+  readonly now?: () => number;
+}
+
+function resumed(store: WalkStore, nowMs: number): FeedWalk {
+  const saved = store.load();
+  if (saved && nowMs - saved.savedMs < WALK_MAX_AGE_MS) return saved;
+  return { startedMs: nowMs, nextPage: 0, listed: [], savedMs: nowMs };
+}
+
+/** Новые строки страницы; номера всей страницы добавляются в `listed`. */
+function freshRows(page: Page, listed: Set<string>): Row[] {
+  const rows = page.rows.filter((row) => !listed.has(row.externalId));
+  const unique = [...new Map(rows.map((row) => [row.externalId, row])).values()];
+  for (const uuid of page.listed) listed.add(uuid);
+  return unique;
+}
+
+/**
+ * Тот же список порциями: в памяти одна порция и номера. Место пишет `commit` после записи порции,
+ * поэтому перезапуск продолжает обход, а не начинает его заново.
+ */
+export async function* myCareersFutureParts(
+  context: JsonAdapterContext,
+  options: FeedPartsOptions = {},
+): AsyncGenerator<FeedPart, FeedPartsEnd> {
+  const { client = createFeedClient(), partSize = PART_SIZE, now = Date.now } = options;
+  const store = options.store ?? sharedWalkStore;
+  const walk = resumed(store, now());
+  const listed = new Set(walk.listed);
+  const reading = pages(client, PAGE_DELAY_MS, walk.nextPage);
+  let total: number | undefined;
+  let part: UnifiedVacancy[] = [];
+  let nextPage = walk.nextPage;
+  const portion = (): FeedPart => {
+    const place = { startedMs: walk.startedMs, nextPage, listed: [...listed] };
+    const vacancies = part;
+    part = [];
+    return { vacancies, commit: () => store.save({ ...place, savedMs: now() }) };
+  };
+  const end = (complete: boolean): FeedPartsEnd => ({
+    complete,
+    startedMs: walk.startedMs,
+    seen: new Set([...listed].map((uuid) => `${MYCAREERSFUTURE_SOURCE_ID}:${uuid}`)),
+  });
+  for (;;) {
+    const step = await reading.next();
+    if (step.done) {
+      if (part.length > 0) yield portion();
+      // Отказ страницы: место сохранено, следующее чтение продолжит отсюда.
+      if (!step.value) return end(false);
+      store.clear();
+      return end(total !== undefined && listed.size >= total * TOTAL_TOLERANCE);
+    }
+    total = step.value.total ?? total;
+    nextPage = step.value.number + 1;
+    for (const row of freshRows(step.value, listed)) {
+      part.push(toVacancy(myCareersFutureFeed, row, context, MYCAREERSFUTURE_SOURCE_ID));
+    }
+    if (part.length >= partSize) yield portion();
+  }
+}

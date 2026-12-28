@@ -51,7 +51,9 @@ const KEYS: Readonly<Record<string, string>> = {
   OPENQAREER_LINK_REVIEW_DAILY_USD: '0.5',
   OPENQAREER_MATCH_MODE: 'shadow',
   OPENQAREER_MATCH_ROW_MOVE: 'off',
+  OPENQAREER_MCF_PARTS: 'off',
   OPENQAREER_SILENT_ARCHIVE: 'off',
+  OPENQAREER_FOREIGN_SALARY: 'on',
   OPENQAREER_SITE_PAGE_REMOVAL: 'off',
   OPENQAREER_BOARD_NAMES: 'count',
   OPENQAREER_BOARD_NAMES_LIMIT: '50',
@@ -63,6 +65,7 @@ const KEYS: Readonly<Record<string, string>> = {
   OPENQAREER_PLATFORM_JOBSCH_MAX: '2000',
   OPENQAREER_PLATFORM_JOBTECH: 'on',
   OPENQAREER_PLATFORM_JOBTECH_MAX: '4000',
+  OPENQAREER_PLATFORM_LANE: 'off',
   OPENQAREER_PLATFORM_SHINE: 'on',
   OPENQAREER_PLATFORM_SHINE_MAX: '2000',
   OPENQAREER_PLATFORM_TRUDVSEM: 'on',
@@ -193,6 +196,16 @@ describe('openqareer-env-set: молчащие отклики в архив (B94
     const file = envFile();
     expect(() => run(`OPENQAREER_SILENT_ARCHIVE=${value}\n`, file)).toThrow(/unexpected shape/u);
     expect(readFileSync(file, 'utf8')).toBe('OPENQAREER_AI_MODEL=gpt-5.6-luna\n');
+  });
+});
+
+describe('openqareer-env-set: зарплаты GB, ES, FR (B921)', () => {
+  it('принимает on и off', () => {
+    for (const value of ['on', 'off']) {
+      expect(run(`OPENQAREER_FOREIGN_SALARY=${value}\n`, envFile())).toContain(
+        'OPENQAREER_FOREIGN_SALARY set',
+      );
+    }
   });
 });
 
