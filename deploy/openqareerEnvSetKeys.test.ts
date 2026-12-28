@@ -12,6 +12,7 @@ const KEYS: Readonly<Record<string, string>> = {
   CLUSTER_SPLIT_ENABLED: 'true',
   CLUSTER_SPLIT_RSS_LIMIT_BYTES: '1000000',
   OPENQAREER_ANTHROPIC_API_KEY: 'sk-ant-abc',
+  OPENQAREER_ATS_ABSENCE_REMOVAL: 'hrmos',
   OPENQAREER_ATS_OPEN_AGE: 'helixjobs,inhire',
   OPENQAREER_ATS_OPEN_AGE_PORTION: '10000',
   OPENQAREER_AUTO_APPLY_USERNAMES: 'first.test,second.test',

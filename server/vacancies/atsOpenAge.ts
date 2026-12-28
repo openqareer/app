@@ -12,13 +12,38 @@ export const OPEN_AGE_DAILY_PORTION = 10_000;
 export const OPEN_AGE_MIN_FREE_MB = 8 * 1024;
 const FULL_TEXT_MIN_CHARS = 200;
 
+/**
+ * Доски этих площадок раньше не дочитывались. Впервые прочитанные целиком, они отдали бы все
+ * старые разом и сняли бы всё, чего в списке нет: старые идут той же порцией, а снятие по списку
+ * ждёт проверки и ключа `OPENQAREER_ATS_ABSENCE_REMOVAL`.
+ */
+const FIRST_FULL_READ = new Set(['hrmos', 'jobappnetwork']);
+
+const providerOf = (sourceId: string): string => /^ats-([^-]+)-/.exec(sourceId)?.[1] ?? '';
+
+function named(list: string | undefined, sourceId: string): boolean {
+  const provider = providerOf(sourceId);
+  return (
+    provider !== '' && (list ?? '').split(',').some((n) => n.trim().toLowerCase() === provider)
+  );
+}
+
 /** Площадки названы поимённо: `helixjobs,inhire`. Пусто — правило выключено. */
 export function openAgeApplies(sourceId: string, env: NodeJS.ProcessEnv = process.env): boolean {
-  const provider = /^ats-([^-]+)-/.exec(sourceId)?.[1];
-  if (!provider) return false;
-  return (env.OPENQAREER_ATS_OPEN_AGE ?? '')
-    .split(',')
-    .some((name) => name.trim().toLowerCase() === provider);
+  return named(env.OPENQAREER_ATS_OPEN_AGE, sourceId);
+}
+
+/** Старые с такой доски и при полном чтении принимаются только порцией. */
+export function portionsFullReading(sourceId: string): boolean {
+  return FIRST_FULL_READ.has(providerOf(sourceId));
+}
+
+/** Пропавшее из списка такой доски само не снимается: только страница. */
+export function holdsAbsenceRemoval(
+  sourceId: string,
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
+  return portionsFullReading(sourceId) && !named(env.OPENQAREER_ATS_ABSENCE_REMOVAL, sourceId);
 }
 
 export function openAgePortion(env: NodeJS.ProcessEnv = process.env): number {
@@ -59,7 +84,13 @@ const isSpent = (value: unknown): value is Spent =>
 export function admitOpenAge(
   database: DatabaseSync,
   ids: readonly string[],
-  options: { readonly portion: number; readonly nowMs: number; readonly freeMb?: number },
+  options: {
+    readonly portion: number;
+    readonly nowMs: number;
+    readonly freeMb?: number;
+    /** Кого можно взять новыми; без списка — любого. */
+    readonly takeable?: ReadonlySet<string>;
+  },
 ): OpenAgeAdmission {
   const rows = database
     .prepare(
@@ -80,13 +111,14 @@ export function admitOpenAge(
   const freeMb = options.freeMb ?? poolRoom(database)?.diskFreeMb;
   const full = freeMb !== undefined && freeMb < OPEN_AGE_MIN_FREE_MB;
   const left = full ? 0 : Math.max(0, options.portion - spent);
-  const taken = [...fresh].slice(0, left);
+  const wanted = [...fresh].filter((id) => options.takeable?.has(id) ?? true);
+  const taken = wanted.slice(0, left);
   if (taken.length > 0) cursor.save({ day, count: spent + taken.length });
   const takenSet = new Set(taken);
   return {
     admitted: new Set(ids.filter((id) => !fresh.has(id) || takenSet.has(id))),
     taken: taken.length,
-    deferred: fresh.size - taken.length,
+    deferred: wanted.length - taken.length,
     portionLeft: left - taken.length,
   };
 }

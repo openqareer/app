@@ -1395,8 +1395,16 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       .all(JSON.stringify(sourceIds), beforeMs, limit) as unknown as VacancyLink[];
   }
 
-  admitOpenAge(ids: readonly string[], portion: number): OpenAgeAdmission {
-    return admitOpenAge(this.database, ids, { portion, nowMs: this.clock() });
+  admitOpenAge(
+    ids: readonly string[],
+    portion: number,
+    takeable?: ReadonlySet<string>,
+  ): OpenAgeAdmission {
+    return admitOpenAge(this.database, ids, {
+      portion,
+      nowMs: this.clock(),
+      ...(takeable ? { takeable } : {}),
+    });
   }
 
   holdWorkFormats(vacancies: readonly UnifiedVacancy[]): UnifiedVacancy[] {

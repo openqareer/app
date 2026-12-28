@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import { hasFullText, openAgeApplies, openAgePortion } from './atsOpenAge';
+import { hasFullText, openAgeApplies, openAgePortion, portionsFullReading } from './atsOpenAge';
 import { withEditorText } from './editorJsonText';
 import { silenceCaseTwin } from './caseTwinBoards';
 import { LaneSeats } from './laneSeats';
@@ -386,21 +386,29 @@ function asSourceEntry(vacancy: UnifiedVacancy, source: VacancySourceConfig): Un
   return v.provenance ? { ...v, provenance: { ...v.provenance, sourceName: source.name } } : v;
 }
 
-/** B886: старые из открытого списка неполно прочитанной доски (`atsOpenAge`). */
+/**
+ * B886: старые из открытого списка неполно прочитанной доски (`atsOpenAge`) и доски, которая
+ * впервые читается целиком. Уже лежащие при полном чтении остаются всегда: иначе замена среза
+ * сняла бы взятых, пока остальные ждут порции.
+ */
 function openAgeReading(
   pool: VacancyPoolStore,
   source: VacancySourceConfig,
   fetched: readonly UnifiedVacancy[],
   fresh: readonly UnifiedVacancy[],
+  complete: boolean,
 ): UnifiedVacancy[] {
-  if (!openAgeApplies(source.id) || !pool.admitOpenAge) return [];
+  const applies = openAgeApplies(source.id);
+  if ((!applies && !complete) || !pool.admitOpenAge) return [];
   const freshIds = new Set(fresh.map(({ id }) => id));
-  const old = fetched.filter(({ id }) => !freshIds.has(id));
+  const old = fetched.filter(({ id }) => !freshIds.has(id)).map((v) => asSourceEntry(v, source));
   if (old.length === 0) return [];
-  const withText = old.map((v) => asSourceEntry(v, source)).filter(hasFullText);
+  const withText = old.filter(hasFullText);
+  const offered = complete ? old : withText;
   const { admitted, ...counts } = pool.admitOpenAge(
-    withText.map(({ id }) => id),
+    offered.map(({ id }) => id),
     openAgePortion(),
+    new Set(applies ? withText.map(({ id }) => id) : []),
   );
   console.info(
     JSON.stringify({
@@ -410,7 +418,7 @@ function openAgeReading(
       ...counts,
     }),
   );
-  return withText.filter(({ id }) => admitted.has(id));
+  return offered.filter(({ id }) => admitted.has(id));
 }
 
 /** Замер B642: сколько записей улова отсёк срок публикации. */
@@ -3055,11 +3063,14 @@ export class MultiSourceVacancyEngine {
     fetched: readonly UnifiedVacancy[],
     readingPartial: boolean,
   ): Promise<UnifiedVacancy[]> {
-    const fresh = keptReading(source, fetched, readingPartial);
-    const kept = readingPartial
-      ? [...fresh, ...openAgeReading(this.pool, source, fetched, fresh)]
+    const portioned = portionsFullReading(source.id) && this.pool.admitOpenAge !== undefined;
+    const held = readingPartial || portioned;
+    const fresh = keptReading(source, fetched, held);
+    const complete = portioned && !readingPartial;
+    const kept = held
+      ? [...fresh, ...openAgeReading(this.pool, source, fetched, fresh, complete)]
       : fresh;
-    if (readingPartial) await this.markUnkeptSeen(source.id, fetched, kept);
+    if (held) await this.markUnkeptSeen(source.id, fetched, kept);
     await this.relistOpened(source.id, kept);
     return kept;
   }
