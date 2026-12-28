@@ -2169,6 +2169,16 @@
 "Поручаю":["I authorise it"],\
 "Поручение":["Authorisation"],\
 "Само ответит о контактах, опыте и языках. О деньгах, переезде и остальном спросит вас":["It answers about contacts, experience and languages on its own. It asks you about money, relocation and everything else"],\
+"Изменилось, подтвердите заново":["Changed, confirm again"],\
+"Не подтверждено для автооткликов":["Not confirmed for auto-apply"],\
+"Подтвердить для автооткликов":["Confirm for auto-apply"],\
+"Подтверждено для автооткликов":["Confirmed for auto-apply"],\
+"Показать текст":["Show text"],\
+"Резюме не прочиталось":["Couldn’t read the resume"],\
+"Резюме не сохранилось":["Resume wasn’t saved"],\
+"Скрыть текст":["Hide text"],\
+"Снять подтверждение":["Withdraw confirmation"],\
+"Читаем резюме на hh.ru…":["Reading your hh.ru resume…"],\
 "Подключить hh.ru":["Connect hh.ru"],\
 "hh.ru не открывается из вашей сети. Смените сеть или загрузите PDF-резюме.":["hh.ru won’t open from your network. Switch networks or upload your resume as a PDF."],\
 "Войдите в hh.ru в отдельном окне. Веб-версия не может прочитать страницу и не обновит резюме.":["Sign in to hh.ru in a separate window. The web version can’t read that page, so your resume won’t be updated."],\
@@ -2177,20 +2187,19 @@
 "Показать окно":["Show window"],\
 "hh.ru просит пройти проверку":["hh.ru is asking you to complete a check"],\
 "Войти в hh.ru":["Sign in to hh.ru"],\
+"Выбрать резюме":["Choose resume"],\
 "Какое резюме hh.ru взять":["Which hh.ru resume to use"],\
 "Нужен вход в LinkedIn":["Sign in to LinkedIn first"],\
 "Открыть окно":["Open window"],\
 "Открыть окно hh.ru":["Open the hh.ru window"],\
-"Подтвердить":["Confirm"],\
 "Профиль из hh.ru не обновился":["The hh.ru profile wasn’t updated"],\
 "Профиль из LinkedIn не обновился":["The LinkedIn profile wasn’t updated"],\
 "Профиль обновлён из hh.ru":["Profile updated from hh.ru"],\
 "Резюме hh.ru не прочитались":["Couldn’t read your hh.ru resumes"],\
 "Резюме для откликов: {title}":["Resume for applications: ",["title"]],\
 "Резюме на hh.ru":["Resumes on hh.ru"],\
-"Резюме не сохранилось":["Resume wasn’t saved"],\
+"Скрыто на hh.ru":["Hidden on hh.ru"],\
 "Читаем профиль в LinkedIn…":["Reading your LinkedIn profile…"],\
-"Читаем резюме на hh.ru…":["Reading your hh.ru resume…"],\
 "Заявка не отправилась":["We couldn’t send your request"],\
 "Заявка отправлена":["Request sent"],\
 "Оставить заявку":["Send a request"],\
@@ -2764,6 +2773,7 @@
 "Код из письма на почте":["Code from the email"],\
 "Код не отправлен. Повторите.":["The code wasn’t sent. Try again."],\
 "Неверный код":["Wrong code"],\
+"Подтвердить":["Confirm"],\
 "{host} не принял отклик.":[["host"]," didn’t accept your application."],\
 "{host} не принял письмо. Повторите.":[["host"]," didn’t accept the letter. Try again."],\
 "{host} не принял резюме. Повторите.":[["host"]," didn’t accept the resume. Try again."],\
@@ -2802,12 +2812,12 @@
 "Показать резюме работодателям из другой страны":["Show my resume to employers in another country"],\
 "Согласен на обработку персональных данных работодателем":["I agree to the employer processing my personal data"],\
 "Чтобы отправить отклик, войдите в hh.ru в окне приложения":["To send your application, sign in to hh.ru in the app window"],\
-"{count, plural, one {# правка} few {# правки} many {# правок} other {# правки}} под эту вакансию":[["count","plural",{"one":["#"," edit"],"other":["#"," edits"]}]," for this job"],\
-"Без правок":["No edits"],\
-"Изменено на hh.ru":["Updated on hh.ru"],\
 "Навыки":["Skills"],\
 "О себе":["About"],\
 "Опыт по местам":["Work experience"],\
+"{count, plural, one {# правка} few {# правки} many {# правок} other {# правки}} под эту вакансию":[["count","plural",{"one":["#"," edit"],"other":["#"," edits"]}]," for this job"],\
+"Без правок":["No edits"],\
+"Изменено на hh.ru":["Updated on hh.ru"],\
 "Предложение: ":["Suggestion: "],\
 "Применить":["Apply"],\
 "Применить все на hh.ru":["Apply all on hh.ru"],\
@@ -4950,7 +4960,7 @@
 "autoApply.keepRunning":["Keep going"],\
 "Не получилось возобновить автоотклики":["Couldn’t resume auto-apply"],\
 "Не получилось поставить на паузу":["Couldn’t pause auto-apply"],\
-"Открыть hh.ru":["Open hh.ru"],\
+"Подтвердите резюме на hh.ru в приложении OpenQareer":["Confirm your hh.ru resume in the OpenQareer app"],\
 "Поставить на паузу":["Pause"],\
 "{sent} сегодня из {limit}":[["sent"]," of ",["limit"]," today"],\
 "Автоотклики не загрузились.":["Auto-apply didn’t load."],\
@@ -5126,8 +5136,8 @@
 "Войдите в hh.ru, чтобы автоотклики продолжились":["Sign in to hh.ru to continue auto-apply"],\
 "Войдите в LinkedIn, чтобы автоотклики там продолжились":["Sign in to LinkedIn to continue auto-apply there"],\
 "Выберите в LinkedIn английский язык, чтобы автоотклики там продолжились":["Switch LinkedIn to English to continue auto-apply there"],\
-"Выберите резюме hh.ru для автооткликов":["Choose an hh.ru resume for auto-apply"],\
 "Обновите приложение OpenQareer, чтобы автоотклики продолжились":["Update the OpenQareer app to continue auto-apply"],\
+"Подтвердите резюме на hh.ru для автооткликов":["Confirm your hh.ru resume for auto-apply"],\
 "Сайты работодателей":["Employer sites"],\
 "Запись из приложения есть, {duration}.":["There’s a recording from the app, ",["duration"],"."],\
 "Запись из файла есть, {duration}.":["There’s an uploaded recording, ",["duration"],"."],\

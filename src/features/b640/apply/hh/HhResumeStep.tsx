@@ -1,8 +1,7 @@
 import { t } from '../../../../../shared/i18n/t';
 import { createPortal } from 'react-dom';
 import { createContext, useContext, useId, useState, type ReactNode } from 'react';
-import { hhSectionsRead, type HhResumeSections } from '../../../../../shared/hhCandidateSession';
-import { isPositionTerms } from '../../../../../shared/hhPositionTerms';
+import { hhSectionsRead } from '../../../../../shared/hhCandidateSession';
 import { isTauriEnvironment } from '../../../../services/desktop/desktopBridge';
 import { Button, Link, SegControl, StatusLine } from '../../kit';
 import { buildNodePath } from '../../routes';
@@ -11,6 +10,7 @@ import { WideApplyView } from '../inlineApply';
 import { useHhVpnBlocked } from '../../../connections/hhVpn';
 import { HhVpnLine } from './HhVpnLine';
 import { useResumePeek } from '../wide/useResumePeek';
+import { ResumeContent } from './HhResumeContent';
 import { editsForJob, HhEditsList } from './HhResumeEdits';
 import { HhResumeSheet } from './HhResumeSheet';
 import { showHhCaptcha } from './hhDesktop';
@@ -27,63 +27,6 @@ export interface HhResumeStepProps {
   readonly onConfirm: () => void;
   /** Полоса действия страницы (макет o03, от 768); без неё кнопка стоит под резюме. */
   readonly dock: HTMLElement | null;
-}
-
-function Section({ title, children }: { readonly title: string; readonly children: ReactNode }) {
-  const id = useId();
-  return (
-    <section className="hh2-sec" aria-labelledby={id}>
-      <h3 className="mod-title" id={id}>
-        {title}
-      </h3>
-      {children}
-    </section>
-  );
-}
-
-function Text({ text }: { readonly text: string }) {
-  return (
-    <p className="hh2-now">
-      {text.split('\n').map((line, index) => (
-        <span className="hh2-line" key={`${index}-${line.slice(0, 16)}`}>
-          {line}
-        </span>
-      ))}
-    </p>
-  );
-}
-
-/** Резюме так, как его прочитали на hh.ru. */
-function ResumeContent({ sections }: { readonly sections: HhResumeSections }) {
-  return (
-    <>
-      <Section title={t('Должность')}>
-        <Text text={sections.title} />
-      </Section>
-      <Section title={t('Опыт по местам')}>
-        <ul className="hh2-rows">
-          {sections.places.map((place, index) => (
-            <li className="hh2-r" key={`${index}-${place.employer}`}>
-              <p className="hh2-place">
-                {[place.employer, place.title, place.period].filter(Boolean).join(' · ')}
-              </p>
-              {place.text ? <Text text={place.text} /> : null}
-            </li>
-          ))}
-        </ul>
-      </Section>
-      {sections.skills.length > 0 ? (
-        <Section title={t('Навыки')}>
-          <Text text={sections.skills.join(', ')} />
-        </Section>
-      ) : null}
-      {sections.about && !isPositionTerms(sections.about) ? (
-        <Section title={t('О себе')}>
-          <Text text={sections.about} />
-        </Section>
-      ) : null}
-    </>
-  );
 }
 
 /** B868: лист резюме телефона сам объявляет широкий вид, поэтому страница отмечена отдельно. */

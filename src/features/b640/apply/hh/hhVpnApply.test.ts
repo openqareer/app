@@ -109,7 +109,7 @@ describe('B868: сбой окна hh.ru не оставляет задание �
     api.claimAutoApply.mockResolvedValue({ task, claimId: 'c1', nextCheckAt: null });
     api.mayAutoApply.mockResolvedValue(true);
     bridge.invokeDesktopCommand.mockRejectedValue(reason);
-    const driver = { free: async () => true, send: sendHhTask, sendLinkedin: vi.fn(), sendSite: vi.fn(), check: vi.fn() };
+    const driver = { free: async () => true, send: sendHhTask, sendLinkedin: vi.fn(), sendSite: vi.fn(), reread: vi.fn(), check: vi.fn() };
 
     await runHhAutoApplyOnce(driver);
 

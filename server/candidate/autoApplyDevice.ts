@@ -11,7 +11,7 @@ import {
 } from '../../shared/autoApply';
 import { HH_VPN_CHECK } from '../../shared/hhVpnCheck';
 import type { ApplicationStage } from '../../shared/applicationStage';
-import type { HhApplyOutcome } from '../../shared/hhCandidateSession';
+import type { HhApplyOutcome, HhResumeSummary } from '../../shared/hhCandidateSession';
 import { wasSent } from '../../shared/applicationSent';
 import {
   AUTO_APPLY_STALE_MS,
@@ -132,6 +132,8 @@ class QueueDevice implements AutoApplyDevice {
     /** Что умеет приложение, которое спрашивает. */
     private readonly platforms: readonly AutoApplyPlatform[],
     private readonly isOutdated: boolean,
+    /** Резюме hh.ru, которое приложение перечитает до отклика. */
+    private readonly onStaleResume: (resume: HhResumeSummary) => void,
   ) {}
 
   openReceipt(candidateId: string): StoredActionReceipt | null {
@@ -156,11 +158,21 @@ class QueueDevice implements AutoApplyDevice {
       sentKeys: this.sentKeys(candidateId),
       now,
     };
+    const { nextSendAt } = this.ports.repository.schedulerRepository.getRuntime(candidateId);
+    const isPauseOver = !nextSendAt || Date.parse(nextSendAt) <= now.getTime();
     let stopped: AutoApplyNext | null = null;
+    let stale: AutoApplyNext | null = null;
     let later: AutoApplyNext | null = null;
     for (const item of this.ports.repository.listApprovedQueue(candidateId)) {
       const found = this.consider(candidateId, item, moment);
       if (found?.kind === 'item' && isOpen(item.payload.platform)) {
+        const resume = isPauseOver ? this.lanes[item.payload.platform].staleResume?.(item, now) : null;
+        if (resume) {
+          // Со старым текстом отклик не уходит; отклики на других площадках его не ждут.
+          if (!stale) this.onStaleResume(resume);
+          stale ??= { kind: 'hold', code: 'hh_resume_stale' };
+          continue;
+        }
         const isLetterTrue = this.isLetterTrue(item);
         if (isLetterTrue && this.isResumeTrue(item)) return found;
         this.ports.repository.returnToReview(candidateId, item.id, isLetterTrue, now.toISOString());
@@ -170,7 +182,7 @@ class QueueDevice implements AutoApplyDevice {
       if (found?.kind === 'item') later ??= found;
     }
     // Одна площадка стоит, другая ждёт своего часа: кандидату важнее причина остановки.
-    return stopped ?? later ?? { kind: 'empty' };
+    return stopped ?? stale ?? later ?? { kind: 'empty' };
   }
 
   /** Факт исправили после письма: по правилу отклик не уходит, его одобряет кандидат. */
@@ -470,6 +482,7 @@ interface ServiceContext {
     plan: AutoApplyPlan,
     platforms: readonly AutoApplyPlatform[],
     isOutdated?: boolean,
+    onStaleResume?: (resume: HhResumeSummary) => void,
   ) => CandidateAutomationDispatch;
   readonly closing: () => CandidateAutomationDispatch;
 }
@@ -477,10 +490,10 @@ interface ServiceContext {
 function serviceContext(ports: AutoApplyPorts): ServiceContext {
   const rest = new LaneRest();
   const lanes = createAutoApplyLanes(ports, rest);
-  const dispatchWith: ServiceContext['dispatchWith'] = (plan, platforms, isOutdated = false) =>
+  const dispatchWith: ServiceContext['dispatchWith'] = (plan, platforms, isOutdated = false, onStaleResume = () => undefined) =>
     new CandidateAutomationDispatch({
       repository: ports.repository,
-      device: new QueueDevice(ports, lanes, plan, platforms, isOutdated),
+      device: new QueueDevice(ports, lanes, plan, platforms, isOutdated, onStaleResume),
       alreadySent: ports.alreadySent,
       automaticAllowed: () => plan.allowed,
       ...(ports.random ? { random: ports.random } : {}),
@@ -662,14 +675,16 @@ export function createAutoApplyService(ports: AutoApplyPorts): AutoApplyService 
       refreshQueue(ports, candidateId, now);
       if (!isOutdated) clearOutdated(ports, candidateId, now);
       const plan = await ports.plan(candidateId);
-      const result = await dispatchWith(plan, platforms, isOutdated).runCandidate(candidateId, now);
+      let stale: HhResumeSummary | null = null;
+      const noteStale = (resume: HhResumeSummary) => void (stale = resume);
+      const result = await dispatchWith(plan, platforms, isOutdated, noteStale).runCandidate(candidateId, now);
       const item =
         result.status === 'claimed' && result.queueItemId
           ? ports.repository.getQueueItem(candidateId, result.queueItemId)
           : null;
       const task = item ? lanes[item.payload.platform].task(item, now) : null;
       const claimId = task ? ports.actions.getReceipt(candidateId, task.taskId)?.executedAt : undefined;
-      return { task, ...(claimId ? { claimId } : {}), nextCheckAt: result.nextSendAt ?? null };
+      return { task, ...(claimId ? { claimId } : {}), nextCheckAt: result.nextSendAt ?? null, ...(stale ? { staleHhResume: stale } : {}) };
     },
     async maySend(candidateId, taskId, claimId, now = new Date()) {
       const plan = await ports.plan(candidateId);
