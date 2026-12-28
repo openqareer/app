@@ -1,7 +1,5 @@
 import { t } from '../../shared/i18n/t';
 import { publicEmployerName } from '../../shared/privateEmployer';
-import { residenceForVacancy, type ResidenceVacancy } from '../../shared/residenceForVacancy';
-import { candidateGenderFromName } from '../../shared/candidateGender';
 import { preferredApplySource } from '../../shared/hhVacancySource';
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -55,6 +53,7 @@ import {
   isCurrentLetter,
   letterSource,
 } from './readyLetter';
+import { candidateGenderOf } from '../domain/candidateGenderOf';
 import { letterBasis } from '../domain/letterBasis';
 import { letterChecks, letterConditions, pitchSourceId, resolvePitchVacancy, vacancyPitchInputSchema } from './letterVacancy';
 import { queueLetterReader } from './queueLetter';
@@ -122,12 +121,6 @@ const LETTER_TRANSLATION_BUDGET_MS = 5_000;
 function isWantedCompany(deps: RouteDeps, candidateId: string, company: string | undefined): boolean {
   if (!company) return false;
   return wantedCompanyKeys(deps.candidateCompanyWantsRepo, candidateId).has(candidateCompanyKey(company));
-}
-
-/** B641: город проживания в письме допустим, только если вакансия в этом же городе. */
-function residenceInput(location: string | undefined, vacancy: ResidenceVacancy): { readonly residence?: string } {
-  const residence = residenceForVacancy(location, vacancy);
-  return residence ? { residence } : {};
 }
 
 function vacancyNotFoundResponse(
@@ -304,13 +297,12 @@ export async function writeVacancyPitch(
     deps,
     context,
   );
-  const gender = candidateGenderFromName(candidateName);
+  const gender = candidateGenderOf(context.draft, context.facts);
   const written = await writeCoverLetterBody(deps.coverLetterWriter, request, {
     vacancy: { ...vacancy, description: vacancy.fullDescription },
     profile,
     facts: translatedFacts,
     conditions: context.conditions,
-    ...residenceInput(context.draft.candidate?.contact?.location, vacancy),
     language,
     ...(gender ? { gender } : {}),
     ...(body?.language ? { chosenLanguage: body.language } : {}),
