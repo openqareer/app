@@ -43,6 +43,7 @@ const KEYS: Readonly<Record<string, string>> = {
   OPENQAREER_HIDE_NO_TEXT: 'count',
   OPENQAREER_PAGE_CHECK_PER_TICK: '300',
   OPENQAREER_INDEXNOW_CARDS: 'off',
+  OPENQAREER_LANDING_WINDOWS: 'off',
   OPENQAREER_LINKEDIN_POOL_EXECUTOR_ACCOUNT_ID: 'account-1',
   OPENQAREER_LINKEDIN_POOL_EXECUTOR_ENABLED: 'true',
   OPENQAREER_LINKEDIN_POOL_EXECUTOR_MODE: 'manual',
@@ -223,6 +224,22 @@ describe('openqareer-env-set: карточки вакансий в IndexNow (B97
     const file = envFile();
     expect(() => run(`OPENQAREER_INDEXNOW_CARDS=${value}\n`, file)).toThrow(/unexpected shape/u);
     expect(readFileSync(file, 'utf8')).toBe('OPENQAREER_AI_MODEL=gpt-5.6-luna\n');
+  });
+});
+
+describe('openqareer-env-set: числа главной окнами (B1000)', () => {
+  it('принимает on и off', () => {
+    for (const value of ['on', 'off']) {
+      expect(run(`OPENQAREER_LANDING_WINDOWS=${value}\n`, envFile())).toContain(
+        'OPENQAREER_LANDING_WINDOWS set',
+      );
+    }
+  });
+
+  it.each(['ON', '0', ''])('не принимает %j', (value) => {
+    expect(() => run(`OPENQAREER_LANDING_WINDOWS=${value}\n`, envFile())).toThrow(
+      /unexpected shape/u,
+    );
   });
 });
 

@@ -15,6 +15,7 @@ import {
 } from '../../shared/landingStats';
 import { cleanLandingTitle, isLandingTitle, readLandingFeeds } from './landingFeedRead';
 import { readVacancyCounts } from './landingReach';
+import { landingWindowOptions } from './landingWindows';
 import type { WindowedReadOptions } from '../data/windowedRead';
 import { readPoolCounts, type PoolCounts } from '../vacancies/catalogSources';
 import { readStoredLandingStats } from './landingStatsRow';
@@ -202,7 +203,7 @@ export function computeLandingStats(
   const vacancies = alternateRows(abroad, russian);
   // B890: every number comes from the catalog rows; the pool counts are only the
   // reading before the catalog is projected.
-  const open = readVacancyCounts(database, now);
+  const open = readVacancyCounts(database, now, undefined, landingWindowOptions(database, options));
   return {
     activeCount: open?.open ?? counts.active,
     sourceCount: open?.reach.sources ?? counts.bySource.size,

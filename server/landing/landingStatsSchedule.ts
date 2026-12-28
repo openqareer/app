@@ -114,6 +114,7 @@ export function scheduleLandingStatsJob(database: DatabaseSync, log: StatsLog): 
           ...Object.fromEntries(
             Object.entries(summary.phasesMs).map(([phase, ms]) => [`${phase}Ms`, ms]),
           ),
+          windows: summary.windows,
         },
         'landing-stats-written',
       );
