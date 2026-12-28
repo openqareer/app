@@ -59,6 +59,7 @@ function ResumeChoices({ resumes, review, selectedId, onSelect, optimize, onOpti
             <span className="vt-opt-t">
               <b>{resume.title}</b>
               {resume.updatedLabel ? <span className="hh2-sub"> · {resume.updatedLabel}</span> : null}
+              {resume.hidden ? <span className="hh2-sub"> · {t('Скрыто на hh.ru')}</span> : null}
             </span>
           </label>
           <FitTag

@@ -30,7 +30,13 @@ function fakeStore(workspace: Partial<CandidateWorkspaceState> | null, rejected:
   };
 }
 
-const campaign = { roles: ['VP of Engineering'], regions: [], revision: 1, updatedAt: 'x' };
+const campaign = {
+  roles: ['VP of Engineering'],
+  regions: [],
+  revision: 1,
+  updatedAt: 'x',
+  careerRolesKept: true,
+};
 
 describe('роли «Карьеры» задают подбор (26.10)', () => {
   it('сохраняет показанные роли без отклонённых и уже выбранных в мастере', () => {
@@ -49,7 +55,7 @@ describe('роли «Карьеры» задают подбор (26.10)', () => 
     );
     expect(changed).toBe(true);
     expect(store.getCandidateWorkspace()?.campaign?.careerRoles).toEqual([
-      { id: careerRoleId('Head of Product'), title: 'Head of Product' },
+      { id: careerRoleId('Head of Product'), title: 'Head of Product', evidenceRefs: ['memory:1'] },
       { id: careerRoleId('Engineering Lead'), title: 'Engineering Lead' },
     ]);
     expect(refreshCampaign).toHaveBeenCalledWith('c1');
@@ -59,7 +65,7 @@ describe('роли «Карьеры» задают подбор (26.10)', () => 
 
   it('не пишет, когда набор ролей не изменился', () => {
     const store = fakeStore({
-      campaign: { ...campaign, careerRoles: [{ id: careerRoleId('CIO'), title: 'CIO' }] },
+      campaign: { ...campaign, careerRoles: [{ id: careerRoleId('CIO'), title: 'CIO', evidenceRefs: ['memory:1'] }] },
     });
     expect(persistCareerRoles({ candidateStore: store as never }, 'c1', [role('CIO')])).toBe(false);
     expect(store.saveCandidateWorkspace).not.toHaveBeenCalled();
@@ -72,12 +78,22 @@ describe('роли «Карьеры» задают подбор (26.10)', () => 
     const named = { ...role('Head of Quantum Ops'), titleRu: 'Руководитель квантовых операций' };
     expect(persistCareerRoles({ candidateStore: store as never }, 'c1', [named])).toBe(true);
     expect(store.getCandidateWorkspace()?.campaign?.careerRoles).toEqual([
-      { id: careerRoleId('Head of Quantum Ops'), title: 'Head of Quantum Ops', titleRu: 'Руководитель квантовых операций' },
+      {
+        id: careerRoleId('Head of Quantum Ops'),
+        title: 'Head of Quantum Ops',
+        titleRu: 'Руководитель квантовых операций',
+        evidenceRefs: ['memory:1'],
+      },
     ]);
   });
 
   it('B748: сохранённый перевод остаётся, если новое называние его не дало', () => {
-    const stored = { id: careerRoleId('AI Consultant'), title: 'AI Consultant', titleRu: 'AI-консультант' };
+    const stored = {
+      id: careerRoleId('AI Consultant'),
+      title: 'AI Consultant',
+      titleRu: 'AI-консультант',
+      evidenceRefs: ['memory:1'],
+    };
     const store = fakeStore({ campaign: { ...campaign, careerRoles: [stored] } });
     const shown = withStoredTitlesRu(store.getCandidateWorkspace()?.campaign, [role('AI Consultant')]);
     expect(shown[0]?.titleRu).toBe('AI-консультант');
@@ -152,7 +168,7 @@ describe('одна роль под разными названиями — од�
       role('Head of Support'),
     ]);
     expect(store.getCandidateWorkspace()?.campaign?.careerRoles).toEqual([
-      { id: careerRoleId('Head of Support'), title: 'Head of Support' },
+      { id: careerRoleId('Head of Support'), title: 'Head of Support', evidenceRefs: ['memory:1'] },
     ]);
   });
 

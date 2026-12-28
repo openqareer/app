@@ -116,7 +116,9 @@ describe('B753: целевые роли по-русски и одна форма
 
   it('знакомому — одна форма обращения, по умолчанию «вы»', () => {
     expect(contactMessageWish({ ...base, kind: 'known_contact' })).toContain('на «вы»');
-    expect(contactMessageWish({ ...base, kind: 'recruiter' })).not.toContain('на «вы»');
+    expect(contactMessageWish({ ...base, kind: 'recruiter' })).toContain('на «вы»');
+    expect(contactMessageWish({ ...base, kind: 'known_contact', relationship: 'Коллега' })).toContain('на «вы»');
+    expect(contactMessageWish({ ...base, kind: 'known_contact', relationship: 'Друг, на ты' })).toContain('на «ты»');
   });
 });
 

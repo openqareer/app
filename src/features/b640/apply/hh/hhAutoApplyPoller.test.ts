@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { HhAutoApplyTask, LinkedinAutoApplyTask, SiteAutoApplyTask } from '../../../../../shared/autoApply';
 import { CoachApiError } from '../../../coach/apiClient';
+import { RESTART_WAIT_MS, cancelRestart, prepareRestart, trackCommand } from '../../../../services/desktop/restartGuard';
 import type { HhAutoApplyDriver } from './hhAutoApplyPoller';
 
 const bridge = vi.hoisted(() => ({ invokeDesktopCommand: vi.fn(), isTauriEnvironment: vi.fn() }));
@@ -35,6 +36,7 @@ const driver = (report: unknown = { outcome: 'sent' }, free = true) => ({
   }),
   sendLinkedin: vi.fn<HhAutoApplyDriver['sendLinkedin']>(async () => ({ outcome: 'sent' })),
   sendSite: vi.fn<HhAutoApplyDriver['sendSite']>(async () => ({ outcome: 'sent' })),
+  reread: vi.fn<HhAutoApplyDriver['reread']>(async () => true),
   check: vi.fn<HhAutoApplyDriver['check']>(async () => ({ seen: 'sent' })),
 });
 
@@ -74,6 +76,30 @@ describe('B922: автоотклик в окне hh.ru', () => {
     await runHhAutoApplyOnce(window);
     expect(api.sendAutoCheck).toHaveBeenLastCalledWith('t9', { seen: 'unclear', failureCode: 'look_failed', checkId: 'c9' });
     for (const send of [window.send, window.sendLinkedin, window.sendSite]) expect(send).not.toHaveBeenCalled();
+  });
+
+  it('B987: перезапуск ждёт зависшую команду — новый отклик не берётся, после предела берётся', async () => {
+    void trackCommand('run_hh_raise', new Promise(() => undefined));
+    const restarted = prepareRestart(false).catch((error: Error) => error.message);
+    await runHhAutoApplyOnce(driver());
+    expect(api.claimAutoApply).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(RESTART_WAIT_MS + 1_000);
+    expect(await restarted).toBe('restart_wait_limit');
+    cancelRestart();
+    await runHhAutoApplyOnce(driver());
+    expect(api.claimAutoApply).toHaveBeenCalledTimes(1);
+  });
+
+  it('B982: резюме прочитано давно — читает его и спрашивает снова; не прочиталось — ждёт обычный срок', async () => {
+    const staleHhResume = { id: 'abc123', title: 'CTO' };
+    api.claimAutoApply.mockResolvedValue({ task: null, nextCheckAt: null, staleHhResume });
+    const window = driver();
+    expect(await runHhAutoApplyOnce(window)).toBe(AUTO_APPLY_STEP_MS);
+    expect(window.reread).toHaveBeenCalledWith(staleHhResume);
+    window.reread.mockResolvedValueOnce(false).mockRejectedValueOnce(new Error('сбой'));
+    expect(await runHhAutoApplyOnce(window)).toBe(AUTO_APPLY_IDLE_MS);
+    expect(await runHhAutoApplyOnce(window)).toBe(AUTO_APPLY_IDLE_MS);
+    expect(window.send).not.toHaveBeenCalled();
   });
 
   it('есть что отправить — проверка ждёт', async () => {

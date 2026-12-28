@@ -70,6 +70,8 @@ export interface CountryCatalog {
   readonly readAt: string;
   /** Pool salary figure; absent below MIN_COUNTRY_POOL_SAMPLE ranges. */
   readonly pay?: CountryPoolPay;
+  /** B921: та же цифра только по вилкам в местной валюте, для страниц на других языках. */
+  readonly localPay?: CountryPoolPay;
 }
 
 /** SEO P2: fewer «от — до» ranges than this for a country is not a market figure. */

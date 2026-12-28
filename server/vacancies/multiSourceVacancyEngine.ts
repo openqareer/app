@@ -2881,7 +2881,8 @@ export class MultiSourceVacancyEngine {
     // Название площадки едет вместе с записью: на экране кандидат читает
     // источник, а не тип адаптера (PRB-017).
     const kept = await this.relistedReading(source, fetched, readingPartial);
-    const { listed, freshFetched, refusedClosed } = this.intakeOf(kept);
+    const { listed, freshFetched: intake, refusedClosed } = this.intakeOf(kept);
+    const freshFetched = this.pool.holdWorkFormats?.(intake) ?? intake;
     const known = this.pool.countListed?.(listed.map(({ id }) => id));
     logStaleIntake(source, fetched.length, listed.length, readingPartial);
     const replaceRefused = await this.replaceRefusal(source.id, listed, readingPartial);

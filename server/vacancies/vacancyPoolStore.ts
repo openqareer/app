@@ -244,6 +244,8 @@ export interface VacancyPoolStore {
   countListed?(vacancyIds: readonly string[]): ListedCounts;
   /** B886: кого из старых с неполной доски брать: лежащих и новых в пределах суточной порции. */
   admitOpenAge?(ids: readonly string[], portion: number): OpenAgeAdmission;
+  /** B954: улов с форматом из пула, пока запись формата hh выключена. */
+  holdWorkFormats?(vacancies: readonly UnifiedVacancy[]): UnifiedVacancy[];
   /** Drops rows of sources the registry no longer knows and rows not seen on a read board. */
   prune(knownSourceIds: readonly string[]): void;
   /**

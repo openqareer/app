@@ -55,6 +55,18 @@ export function experienceMarkPerPass(deps: RouteDeps): (candidateId: string) =>
   };
 }
 
+/** Общий выбор кандидата; у копии под другую вакансию это её исходное резюме. */
+function commonChoice({ selected, copies }: HhResumeSnapshot): string | undefined {
+  const copy = Object.values(copies ?? {}).find(({ copyId }) => copyId !== undefined && copyId === selected?.id);
+  return copy?.sourceId ?? selected?.id;
+}
+
+/** Выбранное кандидатом резюме не подтверждено: другим, хоть и подтверждённым, его не заменяем. */
+export function isChoiceUnconfirmed(snapshot: HhResumeSnapshot, confirmed: ReadonlySet<string>): boolean {
+  const chosen = commonChoice(snapshot);
+  return chosen !== undefined && !confirmed.has(chosen) && snapshot.resumes.some(({ id }) => id === chosen);
+}
+
 /**
  * B982: снимок, где `selected` — лучшее для вакансии из подтверждённых резюме; `null` — отклик ждёт
  * кандидата. Список остаётся полным: по нему видно, что заголовок у резюме не единственный.
@@ -68,6 +80,7 @@ export function confirmedResumeForVacancy(
   // Кандидат сам выбрал под эту вакансию другое резюме: подтверждённым его не подменяем.
   const chosen = snapshot.choices?.[vacancyId];
   if (chosen && !confirmed.has(chosen) && snapshot.resumes.some(({ id }) => id === chosen)) return null;
+  if (!(chosen && confirmed.has(chosen)) && isChoiceUnconfirmed(snapshot, confirmed)) return null;
   const usable = withoutOtherCopies(
     {
       ...snapshot,
@@ -78,7 +91,7 @@ export function confirmedResumeForVacancy(
   );
   const [first] = usable.resumes;
   if (!first) return null;
-  const { selected } = resumesForVacancy(deps, usable, vacancyId);
+  const { selected } = resumesForVacancy(deps, usable, vacancyId, new Set());
   const isUsable = selected !== null && usable.resumes.some(({ id }) => id === selected.id);
   return { ...snapshot, selected: isUsable ? selected : { id: first.id, title: first.title, text: '' } };
 }
