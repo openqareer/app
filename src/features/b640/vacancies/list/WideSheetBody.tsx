@@ -24,7 +24,7 @@ const DATES: ReadonlyArray<{ readonly id: DateId; readonly label: string }> = [
   { id: '30', label: t('За месяц') },
 ];
 const FORMATS = [
-  { id: 'office', label: t('Офис') },
+  { id: 'office', label: t('На месте') },
   { id: 'hybrid', label: t('Гибрид') },
 ] as const;
 const TILES: ReadonlyArray<{

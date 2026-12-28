@@ -4996,6 +4996,10 @@ msgid "Резюме не прошло проверку полей."
 msgstr "Alguns campos do currículo são inválidos."
 
 #. js-lingui-explicit-id
+msgid "Не помещается на две страницы. Сначала уберите другой пункт."
+msgstr "Não cabe em duas páginas. Remova outro item primeiro."
+
+#. js-lingui-explicit-id
 msgid "Перевод не собрался. Повторите."
 msgstr "A tradução não funcionou. Tente de novo."
 
@@ -5308,12 +5312,12 @@ msgid "Место не указано"
 msgstr "Local não informado"
 
 #. js-lingui-explicit-id
-msgid "Не указан"
-msgstr "Não informado"
+msgid "На месте"
+msgstr "Presencial"
 
 #. js-lingui-explicit-id
-msgid "Офис"
-msgstr "Presencial"
+msgid "Не указан"
+msgstr "Não informado"
 
 #. js-lingui-explicit-id
 msgid "Работодатель не указан"
@@ -8068,7 +8072,7 @@ msgid "гибрид"
 msgstr "híbrido"
 
 #. js-lingui-explicit-id
-msgid "офис"
+msgid "на месте"
 msgstr "presencial"
 
 #. js-lingui-explicit-id
@@ -8080,12 +8084,20 @@ msgid "Подпись обновления не прошла проверку. �
 msgstr "Não foi possível verificar a assinatura da atualização. A instalação foi cancelada."
 
 #. js-lingui-explicit-id
+msgid "Есть несохранённый текст"
+msgstr "Há texto não salvo"
+
+#. js-lingui-explicit-id
 msgid "Загрузка прервалась. Работа продолжается на текущей версии, ничего не потеряно."
 msgstr "O download foi interrompido. Você pode continuar usando a versão atual, e nada foi perdido."
 
 #. js-lingui-explicit-id
 msgid "Новое"
 msgstr "Novo"
+
+#. js-lingui-explicit-id
+msgid "Перезапустить не получилось"
+msgstr "Não foi possível reiniciar"
 
 #. js-lingui-explicit-id
 msgid "Сервис вернул ответ неожиданной формы. Повторите запрос."
@@ -10860,20 +10872,52 @@ msgid "Язык резюме"
 msgstr "Idioma do currículo"
 
 #. js-lingui-explicit-id
+msgid "Вернуть"
+msgstr "Restaurar"
+
+#. js-lingui-explicit-id
+msgid "Вернуть как было"
+msgstr "Desfazer as alterações"
+
+#. js-lingui-explicit-id
+msgid "Курсы"
+msgstr "Cursos"
+
+#. js-lingui-explicit-id
+msgid "Навыки"
+msgstr "Habilidades"
+
+#. js-lingui-explicit-id
+msgid "Не вошло · {count}"
+msgstr "Não incluído · {count}"
+
+#. js-lingui-explicit-id
+msgid "Правка не сохранилась. Повторите."
+msgstr "A edição não foi salva. Tente de novo."
+
+#. js-lingui-explicit-id
+msgid "Проекты"
+msgstr "Projetos"
+
+#. js-lingui-explicit-id
+msgid "Сертификаты"
+msgstr "Certificados"
+
+#. js-lingui-explicit-id
+msgid "Состав резюме"
+msgstr "Conteúdo do currículo"
+
+#. js-lingui-explicit-id
+msgid "Убрано, чтобы хватило места"
+msgstr "Removido para abrir espaço"
+
+#. js-lingui-explicit-id
 msgid "Даты в «{name}»"
 msgstr "Datas em {name}"
 
 #. js-lingui-explicit-id
 msgid "Уточнить даты"
 msgstr "Corrigir datas"
-
-#. js-lingui-explicit-id
-msgid "Вернуть"
-msgstr "Restaurar"
-
-#. js-lingui-explicit-id
-msgid "Правка не сохранилась. Повторите."
-msgstr "A edição não foi salva. Tente de novo."
 
 #. js-lingui-explicit-id
 msgid "Правки под вакансию"
@@ -11258,10 +11302,6 @@ msgstr "Concordo que o empregador processe meus dados pessoais"
 #. js-lingui-explicit-id
 msgid "Чтобы отправить отклик, войдите в hh.ru в окне приложения"
 msgstr "Para enviar sua candidatura, entre no hh.ru na janela do app"
-
-#. js-lingui-explicit-id
-msgid "Навыки"
-msgstr "Habilidades"
 
 #. js-lingui-explicit-id
 msgid "О себе"
@@ -13084,6 +13124,10 @@ msgid "Введите сумму цифрами, например 250 000"
 msgstr "Digite o valor em algarismos, por exemplo 250.000"
 
 #. js-lingui-explicit-id
+msgid "офис"
+msgstr "presencial"
+
+#. js-lingui-explicit-id
 msgid "Слишком большая сумма"
 msgstr "O valor é grande demais"
 
@@ -14346,10 +14390,6 @@ msgstr "A descrição de “{group}” está cheia e isto não coube: {left}. En
 #. js-lingui-explicit-id
 msgid "Пожелания"
 msgstr "Preferências"
-
-#. js-lingui-explicit-id
-msgid "Проекты"
-msgstr "Projetos"
 
 #. js-lingui-explicit-id
 msgid "ИИ-консультант печатает"
@@ -19056,6 +19096,10 @@ msgid "Ещё работаю здесь"
 msgstr "Ainda trabalho aqui"
 
 #. js-lingui-explicit-id
+msgid "Офис"
+msgstr "Presencial"
+
+#. js-lingui-explicit-id
 msgid "Период работы"
 msgstr "Período de trabalho"
 
@@ -21206,6 +21250,18 @@ msgstr "Notificações, {count} novas"
 #. js-lingui-explicit-id
 msgid "Уведомления, новых: {count}, есть важное"
 msgstr "Notificações, {count} novas, incluindo importantes"
+
+#. js-lingui-explicit-id
+msgid "Обновление готово"
+msgstr "Atualização pronta"
+
+#. js-lingui-explicit-id
+msgid "Перезапустим, когда закончится отправка"
+msgstr "Vamos reiniciar quando o envio terminar"
+
+#. js-lingui-explicit-id
+msgid "Перезапустить без сохранения"
+msgstr "Reiniciar sem salvar"
 
 #. js-lingui-explicit-id
 msgid "nav.responses"

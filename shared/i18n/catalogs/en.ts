@@ -1246,6 +1246,7 @@
 "Вставьте ссылку на вакансию или её текст.":["Paste a link to the job or its text."],\
 "Не удалось посчитать страницы.":["Couldn’t count the pages."],\
 "Резюме не прошло проверку полей.":["Some resume fields are invalid."],\
+"Не помещается на две страницы. Сначала уберите другой пункт.":["This doesn\'t fit on two pages. Remove another item first."],\
 "Перевод не собрался. Повторите.":["The translation didn’t work. Try again."],\
 "Резюме изменилось. Откройте его снова.":["Your resume has changed. Open it again."],\
 "Этого числа нет в профиле.":["This number isn’t in your profile."],\
@@ -1324,8 +1325,8 @@
 "{count, plural, one {вакансия} few {вакансии} many {вакансий} other {вакансии}}":[["count","plural",{"one":["job"],"other":["jobs"]}]],\
 "Гибрид":["Hybrid"],\
 "Место не указано":["Location not listed"],\
+"На месте":["On-site"],\
 "Не указан":["Not specified"],\
-"Офис":["On-site"],\
 "Работодатель не указан":["Employer not listed"],\
 "Удалённо":["Remote"],\
 "Удалённо · {place}":["Remote · ",["place"]],\
@@ -2014,11 +2015,13 @@
 "Страница вакансий":["Careers page"],\
 "ТрудВсем":["TrudVsem"],\
 "гибрид":["hybrid"],\
-"офис":["on-site"],\
+"на месте":["on-site"],\
 "удалённо":["remote"],\
 "Подпись обновления не прошла проверку. Установка отменена.":["The update’s signature couldn’t be verified. Installation was canceled."],\
+"Есть несохранённый текст":["You have unsaved text"],\
 "Загрузка прервалась. Работа продолжается на текущей версии, ничего не потеряно.":["The download was interrupted. You can keep working on the current version, and nothing is lost."],\
 "Новое":["New"],\
+"Перезапустить не получилось":["Couldn’t restart"],\
 "Сервис вернул ответ неожиданной формы. Повторите запрос.":["We got an unexpected response. Try again."],\
 "Напомнить компании {company} про ответ":["Ask ",["company"]," about a reply"],\
 "Напомнить компании про ответ":["Ask the company about a reply"],\
@@ -2712,10 +2715,18 @@
 "Шаблон резюме":["Resume template"],\
 "Шаблон: {name}":["Template: ",["name"]],\
 "Язык резюме":["Resume language"],\
+"Вернуть":["Restore"],\
+"Вернуть как было":["Undo all changes"],\
+"Курсы":["Courses"],\
+"Навыки":["Skills"],\
+"Не вошло · {count}":["Left out · ",["count"]],\
+"Правка не сохранилась. Повторите.":["The edit wasn’t saved. Try again."],\
+"Проекты":["Projects"],\
+"Сертификаты":["Certificates"],\
+"Состав резюме":["Resume contents"],\
+"Убрано, чтобы хватило места":["Removed to make room"],\
 "Даты в «{name}»":["Dates at ",["name"]],\
 "Уточнить даты":["Fix dates"],\
-"Вернуть":["Restore"],\
-"Правка не сохранилась. Повторите.":["The edit wasn’t saved. Try again."],\
 "Правки под вакансию":["Edits for this job"],\
 "Текст правки":["Edit text"],\
 "Что изменено · {count}":["What changed · ",["count"]],\
@@ -2812,7 +2823,6 @@
 "Показать резюме работодателям из другой страны":["Show my resume to employers in another country"],\
 "Согласен на обработку персональных данных работодателем":["I agree to the employer processing my personal data"],\
 "Чтобы отправить отклик, войдите в hh.ru в окне приложения":["To send your application, sign in to hh.ru in the app window"],\
-"Навыки":["Skills"],\
 "О себе":["About"],\
 "Опыт по местам":["Work experience"],\
 "{count, plural, one {# правка} few {# правки} many {# правок} other {# правки}} под эту вакансию":[["count","plural",{"one":["#"," edit"],"other":["#"," edits"]}]," for this job"],\
@@ -3268,6 +3278,7 @@
 "{salary} на руки":[["salary"]," after tax"],\
 "Введите сумму цифрами":["Enter the amount in digits"],\
 "Введите сумму цифрами, например 250 000":["Enter the amount in digits, such as 250,000"],\
+"офис":["on-site"],\
 "Слишком большая сумма":["The amount is too large"],\
 "Слишком большая сумма. Проверьте число нулей":["The amount is too large. Check the number of zeros"],\
 "Сохранено · подборка обновится":["Saved · your job matches will update"],\
@@ -3584,7 +3595,6 @@
 "В карточке больше нет места, в неё не вошло: {left}. Внесите эти правки и напишите мне об остальном ещё раз.":["This card is full, so this didn’t fit: ",["left"],". Add these edits to your profile and tell me about the rest again."],\
 "В описании проекта «{group}» больше нет места, туда не вошло: {left}. Сократите описание и напишите мне об этом ещё раз.":["The description of “",["group"],"” is full, so this didn’t fit: ",["left"],". Shorten it and tell me about it again."],\
 "Пожелания":["Preferences"],\
-"Проекты":["Projects"],\
 "ИИ-консультант печатает":["The AI coach is typing"],\
 "Открыть «Карьеру»":["Open Career"],\
 "Открыть вакансии":["Open jobs"],\
@@ -4761,6 +4771,7 @@
 "Добавить навык":["Add a skill"],\
 "Добавить систему или инструмент":["Add a system or tool"],\
 "Ещё работаю здесь":["I still work here"],\
+"Офис":["On-site"],\
 "Период работы":["Dates employed"],\
 "Системы и инструменты":["Systems and tools"],\
 "Убрать: {skill}":["Remove: ",["skill"]],\
@@ -5299,6 +5310,9 @@
 "Уведомления, есть важное":["Notifications, including important ones"],\
 "Уведомления, новых: {count}":["Notifications, ",["count"]," new"],\
 "Уведомления, новых: {count}, есть важное":["Notifications, ",["count"]," new, including important ones"],\
+"Обновление готово":["Update ready"],\
+"Перезапустим, когда закончится отправка":["We’ll restart once sending is finished"],\
+"Перезапустить без сохранения":["Restart without saving"],\
 "nav.responses":["Applied"],\
 "nav.today":["Today"],\
 "Карьерный дневник":["Career journal"],\

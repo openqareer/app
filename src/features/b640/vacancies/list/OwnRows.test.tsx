@@ -73,7 +73,7 @@ describe('свои вакансии в таблице', () => {
     const view = mount(table({ items: [item], money: RUB, onRemove: vi.fn() }));
     const row = view.container.querySelector('tr.vt-row')!;
     expect(row.querySelector('.vt-co-u .vt-co')!.textContent).toBe('Ритм Ритейл');
-    expect(row.querySelector('.vt-geo-u')!.textContent).toBe('Москваофис');
+    expect(row.querySelector('.vt-geo-u')!.textContent).toBe('Москвана месте');
     expect(row.querySelector('.vt-fitc')!.textContent).toContain('60%');
     expect(row.querySelector('.va-mine')!.className).toContain('vh');
     view.unmount();

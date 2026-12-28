@@ -3,6 +3,7 @@ import { expect, test, type Page } from '../fixtures/test';
 import { expectGates, GATES_WITHOUT_FIRST_SCREEN } from './gates';
 import { expectLastActionReachable } from './lastActionReachable';
 import { installDesktopApiTestBridge } from '../../scripts/desktop-api-test-bridge.mjs';
+import { installHhWindow } from './hhApplyFixture';
 import { siteDraft } from './responsesFixture';
 import { LETTER, mockApply, type ApplyMock, type ApplyOptions } from './applyFixture';
 
@@ -807,6 +808,77 @@ test.describe('B657: единый экран отклика', () => {
     // На 390 это лист: страницу под ним накрывает фон, меряется само окно.
     if (!phone(page)) await expectLastActionReachable(page);
     await expectGates(page);
+  });
+
+  /** B982: единственное резюме скрыто на hh.ru; выбранное человеком сервер запоминает. */
+  async function oneHiddenResume(page: Page): Promise<void> {
+    const place = { employer: 'Финтех Лаб', title: 'Руководитель', period: '2021', text: 'Вёл.' };
+    const sections = { title: 'Руководитель', about: '', skills: [], places: [place] };
+    const selected = { id: 'abc1', title: 'Head of Engineering', text: 'Опыт', sections };
+    const resumes = [{ id: 'abc1', title: selected.title, hidden: true }];
+    const readAt = new Date().toISOString();
+    let chosen = false;
+    const answer = () => ({ data: { resumes, selected: chosen ? selected : null, readAt } });
+    await page.route('**/api/v1/candidate/hh/resumes*', (route) =>
+      route.fulfill({ json: answer() }),
+    );
+    await page.route('**/api/v1/candidate/hh/resumes/choice', (route) => {
+      expect(route.request().postDataJSON()).toMatchObject({ resumeId: 'abc1' });
+      chosen = true;
+      return route.fulfill({ json: answer() });
+    });
+    await page.route('**/api/v1/candidate/hh/resumes/edits**', (route) =>
+      route.fulfill({ json: { data: { resumeId: 'abc1', vacancyId: 'v', edits: [] } } }),
+    );
+    await page.route('**/api/v1/candidate/hh/resumes/review**', (route) =>
+      route.fulfill({
+        json: { data: { vacancyId: 'v', requirements: [], recommendedId: null, resumes: [] } },
+      }),
+    );
+  }
+
+  test('B982: одно скрытое резюме на сайте — выбор, одобрение, «Откликнуться»', async ({
+    page,
+  }) => {
+    await open(page, '/app/responses/a-draft/letter');
+    await oneHiddenResume(page);
+    await page.goto('/app/responses/a-draft/letter?step=resume');
+    await page.getByLabel('Резюме hh.ru').selectOption('abc1', { timeout: 15_000 });
+    await page.getByRole('button', { name: 'Одобрить резюме' }).click();
+    await expectResumeDone(page, true);
+    if (phone(page)) await openApplySheet(page, 'Письмо');
+    await approveLetter(page).click();
+    await toSend(page);
+    await expect(page.getByRole('heading', { name: 'Отправьте отклик с hh.ru' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Открыть вакансию на сайте' })).toBeVisible();
+  });
+
+  test('B982: одно скрытое резюме в приложении — выбор, одобрение, «Откликнуться»', async ({
+    page,
+  }) => {
+    await installHhWindow(page, true, 1);
+    await open(page, '/app/responses/a-draft/letter');
+    await oneHiddenResume(page);
+    await page.goto('/app/responses/a-draft/letter?step=resume');
+    await page
+      .getByRole('button', { name: 'Выбрать резюме hh.ru' })
+      .first()
+      .click({ timeout: 15_000 });
+    const sheet = page.getByRole('dialog', { name: 'Каким резюме откликаться' });
+    await expect(sheet.getByText('Скрыто на hh.ru')).toBeVisible({ timeout: 15_000 });
+    if (phone(page)) await sheet.getByRole('button', { name: 'Выбрать', exact: true }).click();
+    else await sheet.getByRole('radio').check();
+    await sheet.getByRole('button', { name: 'Продолжить' }).click();
+    await page.getByRole('button', { name: 'Одобрить резюме' }).click();
+    await expectResumeDone(page, true);
+    if (phone(page)) await openApplySheet(page, 'Письмо');
+    await approveLetter(page).click();
+    await toSend(page);
+    const send = page.getByRole('button', { name: 'Отправить отклик' });
+    await expect(send).toBeEnabled();
+    await send.click();
+    // Дальше отклик ушёл бы на hh.ru: проверка останавливается на вопросе.
+    await expect(page.getByRole('dialog', { name: 'Отправить отклик на hh.ru?' })).toBeVisible();
   });
 
   test('отправка без одобренного письма возвращает к письму', async ({ page }) => {

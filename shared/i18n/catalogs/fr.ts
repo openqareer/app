@@ -1246,6 +1246,7 @@
 "Вставьте ссылку на вакансию или её текст.":["Collez un lien vers l’offre ou son texte."],\
 "Не удалось посчитать страницы.":["Impossible de compter les pages."],\
 "Резюме не прошло проверку полей.":["Certains champs du CV ne sont pas valides."],\
+"Не помещается на две страницы. Сначала уберите другой пункт.":["Cela ne tient pas sur deux pages. Retirez d’abord un autre élément."],\
 "Перевод не собрался. Повторите.":["La traduction n’a pas fonctionné. Réessayez."],\
 "Резюме изменилось. Откройте его снова.":["Votre CV a changé. Ouvrez-le de nouveau."],\
 "Этого числа нет в профиле.":["Ce numéro ne figure pas dans votre profil."],\
@@ -1324,8 +1325,8 @@
 "{count, plural, one {вакансия} few {вакансии} many {вакансий} other {вакансии}}":[["count","plural",{"one":["offre"],"other":["offres"]}]],\
 "Гибрид":["Hybride"],\
 "Место не указано":["Lieu non communiqué"],\
+"На месте":["Sur site"],\
 "Не указан":["Non précisé"],\
-"Офис":["Sur site"],\
 "Работодатель не указан":["Employeur non communiqué"],\
 "Удалённо":["À distance"],\
 "Удалённо · {place}":["À distance · ",["place"]],\
@@ -2014,11 +2015,13 @@
 "Страница вакансий":["Page carrières"],\
 "ТрудВсем":["TrudVsem"],\
 "гибрид":["hybride"],\
-"офис":["sur site"],\
+"на месте":["sur site"],\
 "удалённо":["à distance"],\
 "Подпись обновления не прошла проверку. Установка отменена.":["La signature de la mise à jour n’a pas pu être vérifiée. L’installation a été annulée."],\
+"Есть несохранённый текст":["Du texte n’est pas enregistré"],\
 "Загрузка прервалась. Работа продолжается на текущей версии, ничего не потеряно.":["Le téléchargement a été interrompu. Vous pouvez continuer sur la version actuelle, rien n’est perdu."],\
 "Новое":["Nouveau"],\
+"Перезапустить не получилось":["Le redémarrage a échoué"],\
 "Сервис вернул ответ неожиданной формы. Повторите запрос.":["Nous avons reçu une réponse inattendue. Réessayez."],\
 "Напомнить компании {company} про ответ":["Demander une réponse à ",["company"]],\
 "Напомнить компании про ответ":["Demander une réponse à l’entreprise"],\
@@ -2712,10 +2715,18 @@
 "Шаблон резюме":["Modèle de CV"],\
 "Шаблон: {name}":["Modèle : ",["name"]],\
 "Язык резюме":["Langue du CV"],\
+"Вернуть":["Rétablir"],\
+"Вернуть как было":["Annuler les modifications"],\
+"Курсы":["Formations"],\
+"Навыки":["Compétences"],\
+"Не вошло · {count}":["Non inclus · ",["count"]],\
+"Правка не сохранилась. Повторите.":["La modification n’a pas été enregistrée. Réessayez."],\
+"Проекты":["Projets"],\
+"Сертификаты":["Certificats"],\
+"Состав резюме":["Contenu du CV"],\
+"Убрано, чтобы хватило места":["Retiré pour faire de la place"],\
 "Даты в «{name}»":["Dates chez ",["name"]],\
 "Уточнить даты":["Corriger les dates"],\
-"Вернуть":["Rétablir"],\
-"Правка не сохранилась. Повторите.":["La modification n’a pas été enregistrée. Réessayez."],\
 "Правки под вакансию":["Modifications pour cette offre"],\
 "Текст правки":["Texte modifié"],\
 "Что изменено · {count}":["Ce qui a changé · ",["count"]],\
@@ -2812,7 +2823,6 @@
 "Показать резюме работодателям из другой страны":["Montrer mon CV aux employeurs d’un autre pays"],\
 "Согласен на обработку персональных данных работодателем":["J’accepte que l’employeur traite mes données personnelles"],\
 "Чтобы отправить отклик, войдите в hh.ru в окне приложения":["Pour envoyer votre candidature, connectez-vous à hh.ru dans la fenêtre de l’application"],\
-"Навыки":["Compétences"],\
 "О себе":["À propos"],\
 "Опыт по местам":["Expérience professionnelle"],\
 "{count, plural, one {# правка} few {# правки} many {# правок} other {# правки}} под эту вакансию":[["count","plural",{"one":["#"," modification"],"other":["#"," modifications"]}]," pour cette offre"],\
@@ -3268,6 +3278,7 @@
 "{salary} на руки":[["salary"]," après impôts"],\
 "Введите сумму цифрами":["Saisissez le montant en chiffres"],\
 "Введите сумму цифрами, например 250 000":["Saisissez le montant en chiffres, par exemple 250 000"],\
+"офис":["sur site"],\
 "Слишком большая сумма":["Le montant est trop élevé"],\
 "Слишком большая сумма. Проверьте число нулей":["Le montant est trop élevé. Vérifiez le nombre de zéros"],\
 "Сохранено · подборка обновится":["Enregistré · vos offres recommandées seront mises à jour"],\
@@ -3584,7 +3595,6 @@
 "В карточке больше нет места, в неё не вошло: {left}. Внесите эти правки и напишите мне об остальном ещё раз.":["La carte est pleine, ceci n’a pas pu y entrer : ",["left"],". Ajoutez ces modifications au profil et reparlez-moi du reste."],\
 "В описании проекта «{group}» больше нет места, туда не вошло: {left}. Сократите описание и напишите мне об этом ещё раз.":["La description de « ",["group"]," » est pleine, ceci n’a pas pu y entrer : ",["left"],". Raccourcissez-la et reparlez-m’en."],\
 "Пожелания":["Préférences"],\
-"Проекты":["Projets"],\
 "ИИ-консультант печатает":["Le coach IA est en train d’écrire"],\
 "Открыть «Карьеру»":["Ouvrir Carrière"],\
 "Открыть вакансии":["Ouvrir les offres"],\
@@ -4761,6 +4771,7 @@
 "Добавить навык":["Ajouter une compétence"],\
 "Добавить систему или инструмент":["Ajouter un système ou un outil"],\
 "Ещё работаю здесь":["J’y travaille toujours"],\
+"Офис":["Sur site"],\
 "Период работы":["Dates d’emploi"],\
 "Системы и инструменты":["Systèmes et outils"],\
 "Убрать: {skill}":["Retirer : ",["skill"]],\
@@ -5299,6 +5310,9 @@
 "Уведомления, есть важное":["Notifications, dont les importantes"],\
 "Уведомления, новых: {count}":["Notifications, ",["count"]," nouvelles"],\
 "Уведомления, новых: {count}, есть важное":["Notifications, ",["count"]," nouvelles, dont les importantes"],\
+"Обновление готово":["Mise à jour prête"],\
+"Перезапустим, когда закончится отправка":["Redémarrage dès la fin de l’envoi"],\
+"Перезапустить без сохранения":["Redémarrer sans enregistrer"],\
 "nav.responses":["Envoyées"],\
 "nav.today":["Accueil"],\
 "Карьерный дневник":["Journal de carrière"],\

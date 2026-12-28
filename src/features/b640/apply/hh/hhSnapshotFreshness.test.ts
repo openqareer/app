@@ -17,6 +17,13 @@ describe('перечтение резюме hh.ru при открытии шаг
     );
   });
 
+  it('B982: другое резюме прочитано только что, а выбранное давно — перечитать', () => {
+    const recent = snapshot(new Date(NOW).toISOString());
+    const at = (age: number) => ({ ...recent, selectedCheckedAt: new Date(NOW - age).toISOString() });
+    expect(needsFreshRead(at(HH_SNAPSHOT_STALE_MS + 1), NOW)).toBe(true);
+    expect(needsFreshRead(at(60_000), NOW)).toBe(false);
+  });
+
   it('старый снимок, непонятная дата или недоведённая копия — перечитать', () => {
     expect(
       needsFreshRead(snapshot(new Date(NOW - HH_SNAPSHOT_STALE_MS - 1).toISOString()), NOW),

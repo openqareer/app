@@ -1,3 +1,4 @@
+import { finishBeforeRestart, isRestartPlanned } from '../../../../services/desktop/restartGuard';
 import type {
   AutoApplyCheckResult,
   AutoApplyCheckTask,
@@ -197,7 +198,10 @@ export async function runHhAutoApplyOnce(driver: HhAutoApplyDriver = windowDrive
   const stored = readStored();
   if (stored) await deliver(stored);
   try {
-    return await withHhWindow(() => sendNext(driver));
+    // Начатый отклик перезапуск ждёт, а новый до него не берём (B987).
+    return await withHhWindow(() =>
+      isRestartPlanned() ? Promise.resolve(AUTO_APPLY_STEP_MS) : finishBeforeRestart(sendNext(driver)),
+    );
   } catch (error: unknown) {
     if (codeOf(error) === 'route_not_found') return AUTO_APPLY_OFF_MS;
     throw error;

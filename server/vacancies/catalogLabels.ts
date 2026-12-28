@@ -29,7 +29,7 @@ export function shownWorkFormat(format: StoredWorkFormat): string {
     case 'hybrid':
       return t('Гибрид');
     case 'office':
-      return t('Офис');
+      return t('На месте');
     default:
       return t('Не указан');
   }

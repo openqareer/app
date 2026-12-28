@@ -22,6 +22,8 @@ export interface HhResumeSummary {
   readonly title: string;
   /** «обновлено 3 ноября», как пишет hh.ru. */
   readonly updatedLabel?: string;
+  /** B982: hh.ru показывает его скрытым; нет поля — видно или ещё не известно. */
+  readonly hidden?: true;
 }
 
 /** B678: место работы в резюме hh.ru так, как его показывает страница резюме. */
@@ -183,6 +185,8 @@ export interface HhResumeSnapshot {
   readonly replaced?: readonly string[];
   /** B868: заменённые и копии с двумя версиями места, только в ответе: их не предлагают. */
   readonly spoiled?: readonly string[];
+  /** B982: когда текст и видимость выбранного прочитаны вместе; только в ответе. */
+  readonly selectedCheckedAt?: string;
   readonly readAt: string;
 }
 
