@@ -31,7 +31,13 @@ function harness() {
           : { status: 'failed', reason: 'network' };
       },
     });
-  return { run, sent, logged, failNext: () => (outcome = 'failed'), recover: () => (outcome = 'sent') };
+  return {
+    run,
+    sent,
+    logged,
+    failNext: () => (outcome = 'failed'),
+    recover: () => (outcome = 'sent'),
+  };
 }
 
 describe('checkIndexCoverage', () => {

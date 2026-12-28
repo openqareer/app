@@ -49,7 +49,16 @@ function fill(db: DatabaseSync, count: number): void {
   );
   for (let i = 0; i < count; i += 1) {
     const at = NOW.toISOString();
-    entry.run(`c${i}`, `k${i}`, `/vacancies/job/k${i}`, 'Build the product. '.repeat(10), at, at, +NOW, +NOW);
+    entry.run(
+      `c${i}`,
+      `k${i}`,
+      `/vacancies/job/k${i}`,
+      'Build the product. '.repeat(10),
+      at,
+      at,
+      +NOW,
+      +NOW,
+    );
     cluster.run(`c${i}`, `k${i}`, JSON.stringify({ sources: [{ sourceId: `s${i}` }] }));
   }
 }
