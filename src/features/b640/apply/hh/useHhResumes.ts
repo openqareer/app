@@ -8,6 +8,7 @@ import { isHhVpnCheck } from '../../../../../shared/hhVpnCheck';
 import { hhVpnText, useHhVpnBlocked } from '../../../connections/hhVpn';
 import { useAsync } from '../../responses/data/useAsync';
 import { HH_CAPTCHA, openHhSignIn, readHhResumeContent, readHhResumes, summaryOf } from './hhDesktop';
+import { saveWithVisibility } from './hhCheckedRead';
 import { forReview, readResumesForReview, type ReadPace } from './hhResumeReading';
 import {
   chooseHhResumeFor,
@@ -87,7 +88,8 @@ export const HH_SNAPSHOT_STALE_MS = 30 * 60_000;
 
 export function needsFreshRead(snapshot: HhResumeSnapshot | null, now: number): boolean {
   if (!snapshot) return false;
-  const age = now - Date.parse(snapshot.readAt);
+  // B982: у выбранного дата своя: чтение другого резюме её не продлевает.
+  const age = now - Date.parse(snapshot.selectedCheckedAt ?? snapshot.readAt);
   const unfinished = snapshot.copy !== undefined && snapshot.copy.stage !== 'ready';
   return unfinished || !(age < HH_SNAPSHOT_STALE_MS);
 }
@@ -107,7 +109,11 @@ function useSectionsRefresh(vacancyId: string, snapshot: HhResumeSnapshot | null
     setRefreshing(true);
     const run = async () => {
       const item = { id: selected.id, title: selected.title, url: `https://hh.ru/resume/${selected.id}` };
-      const saved = await saveHhResumes(snapshot.resumes, await readHhResumeContent(item), undefined, vacancyId);
+      const content = await readHhResumeContent(item);
+      const stored = await saveHhResumes(snapshot.resumes, content, undefined, vacancyId);
+      // Оказалось скрытым — сервер сам предложит другое; не ответил — остаётся сохранённое.
+      const checked = await saveWithVisibility(content);
+      const saved = (checked ? await getHhResumes(undefined, vacancyId).catch(() => null) : null) ?? stored;
       latest.current = saved;
       replaceData(saved);
     };

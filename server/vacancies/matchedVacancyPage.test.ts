@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MatchedVacancyItem } from './multiSourceVacancyEngine';
 import type { MatchedVacancyPage } from './matchedVacancyPage';
+import { sortMatchedByColumn } from './matchedColumnSort';
 import {
   MATCHED_PAGE_BYTE_BUDGET,
   buildMatchedVacancyPage,
@@ -117,6 +118,25 @@ describe('buildMatchedVacancyPage', () => {
     const [first] = buildMatchedVacancyPage([item], 0).items;
     expect(first.cluster.descriptionSummary).toBe('');
     expect(first.cluster.workFormat).toBe('hybrid');
+  });
+
+  it('формат, названный hh, доходит до строки и сортировки столбца; спор — не назван (B954)', () => {
+    const stated = (...formats: readonly ('office' | 'hybrid')[]): MatchedVacancyItem => ({
+      ...pool[0]!,
+      cluster: {
+        ...pool[0]!.cluster,
+        descriptionSummary: 'Команда из пяти человек',
+        isRemote: false,
+        sources: formats.map((statedWorkFormat) => ({
+          ...pool[0]!.cluster.sources[0]!,
+          statedWorkFormat,
+        })),
+      },
+    });
+    const rows = buildMatchedVacancyPage([stated('office'), stated('office', 'hybrid')], 0).items;
+    expect(rows.map((row) => row.cluster.workFormat)).toEqual(['office', 'unknown']);
+    const sorted = sortMatchedByColumn([stated(), stated('office')], 'format', 'desc');
+    expect(sorted.map((row) => row.cluster.sources.length)).toEqual([1, 0]);
   });
 
   it('пустой пул — честно пустая страница, а не бесконечное продолжение', () => {

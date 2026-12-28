@@ -12,6 +12,7 @@ import {
 } from '../data/applicationChatApi';
 import { logConnectorDiagnostic } from '../../../connections/connectorSession';
 import { noteHhFailure } from '../../../connections/hhVpn';
+import { finishBeforeRestart, isRestartPlanned } from '../../../../services/desktop/restartGuard';
 import { withHhWindow } from './hhWindowTurn';
 import { requestHhChatScan } from './hhChatScanPoller';
 
@@ -130,18 +131,25 @@ async function execute(task: ChatRequestTask, driver: HhChatDriver): Promise<Cha
  */
 export async function runHhChatRequestsOnce(driver: HhChatDriver = windowDriver): Promise<void> {
   for (const queued of await listChatRequests()) {
-    const task = await claimChatRequest(queued.id);
-    if (!task) continue;
-    const outcome = await withHhWindow(() => execute(task, driver)).catch(
-      async (error: unknown): Promise<ChatRequestOutcome> => {
-        noteHhFailure(error);
-        logStep(task, `threw_${thrownCode(error)}`);
-        await reportChatRequest(task.id, 'failed');
-        return 'failed';
-      },
-    );
-    if (outcome !== 'done') return;
+    // Начатый ответ перезапуск ждёт, а новый до него не берём (B987).
+    if (isRestartPlanned()) return;
+    const outcome = await finishBeforeRestart(runRequest(queued.id, driver));
+    if (outcome !== null && outcome !== 'done') return;
   }
+}
+
+/** `null` — просьбу уже взяли. */
+async function runRequest(id: string, driver: HhChatDriver): Promise<ChatRequestOutcome | null> {
+  const task = await claimChatRequest(id);
+  if (!task) return null;
+  return withHhWindow(() => execute(task, driver)).catch(
+    async (error: unknown): Promise<ChatRequestOutcome> => {
+      noteHhFailure(error);
+      logStep(task, `threw_${thrownCode(error)}`);
+      await reportChatRequest(task.id, 'failed');
+      return 'failed';
+    },
+  );
 }
 
 let running = false;

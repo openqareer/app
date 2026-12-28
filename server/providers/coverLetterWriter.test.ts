@@ -381,6 +381,28 @@ describe('QueuedCoverLetterWriter: пустых писем нет (B640, реш�
     expect(outcome.failure).toMatchObject({ detail: 'letter_gate:english,number' });
   });
 
+  it('B981: ошибка русского — следующая модель, повтора нет; все с ошибкой — лучший из текстов', async () => {
+    const problems: Readonly<Record<string, readonly string[]>> = {
+      два: ['ru_gender', 'ru_address'], один: ['ru_growth'], ещё: ['ru_gender'], чисто: [], число: ['number'],
+    };
+    const write = async (...bodies: readonly string[]) => {
+      let calls = 0;
+      const stages = bodies.map((body) => ({
+        writeCoverLetter: async () => {
+          calls += 1;
+          return { body, stage: body };
+        },
+      }));
+      const queue = new QueuedCoverLetterWriter(stages, [], () => undefined);
+      const outcome = await queue.writeCoverLetter({ ...input, review: (body) => problems[body] ?? [] });
+      return [outcome.body, calls];
+    };
+    expect(await write('один', 'чисто', 'ещё')).toEqual(['чисто', 2]);
+    expect(await write('два', 'один', 'ещё')).toEqual(['один', 3]);
+    expect(await write('число', 'один')).toEqual(['один', 2]);
+    expect(await write('один', 'число')).toEqual(['один', 2]);
+  });
+
   it('таймауты без отказа проверки второго вызова не дают', async () => {
     const seen: CoverLetterWriteInput[] = [];
     const queue = new QueuedCoverLetterWriter([recorded('g', [], seen)], ['g'], () => undefined);

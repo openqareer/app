@@ -161,8 +161,8 @@ export const LISTING_STYLE = `
 .ps .fp:not([hidden]){display:grid;gap:8px;margin-top:-8px}
 .ps .fp .cat-fld{border:0}
 .ps .fp fieldset{border:0;margin:0;padding:6px 14px 10px;min-width:0}.ps .fp legend{padding:0;font-size:13px;font-weight:600;color:var(--ps-mute)}
-.ps .fp .sg{display:grid;grid-template-columns:1fr 1.35fr 1.1fr .95fr;gap:6px;margin-top:8px}
-.ps .fp .sg label{position:relative;display:grid;place-items:center;min-height:44px;border:1px solid var(--ps-line-2);border-radius:10px;font-size:14px;font-weight:500;color:var(--ps-ink);cursor:pointer}
+.ps .fp .sg{display:grid;grid-template-columns:.9fr 1.3fr 1fr 1.15fr;gap:6px;margin-top:8px}
+.ps .fp .sg label{position:relative;display:grid;place-items:center;min-height:44px;border:1px solid var(--ps-line-2);border-radius:10px;white-space:nowrap;font-size:14px;font-weight:500;color:var(--ps-ink);cursor:pointer}
 .ps .fp .sg input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .ps .fp .sg label:has(:checked){border-color:var(--ps-blue);background:var(--ps-blue-soft);color:var(--ps-blue);font-weight:600}
 .ps .fp .sg label:has(:focus-visible){outline:2px solid var(--ps-blue);outline-offset:2px}

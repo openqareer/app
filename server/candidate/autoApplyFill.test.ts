@@ -111,6 +111,19 @@ describe('наполнение очереди автооткликов', () => {
     expect(harness.repository.getQueueItemByCluster('alice', '2')?.payload.letterText).toBe('Пишите @recruiter');
   });
 
+  it('B981: письмо с ошибкой русского само не уходит и правило его не одобряет', async () => {
+    const harness = setup([vacancy('1'), vacancy('2'), vacancy('3')], 'automatic', {
+      letterWaits: (_candidateId, { clusterId }) => clusterId === '2',
+    });
+    await harness.fill();
+    harness.repository.approveLetter('alice', '1', 'Моё письмо', later(5).toISOString());
+    await harness.fill(10);
+    await harness.fill(20);
+
+    expect(harness.statuses()).toEqual(['1:approved', '2:pending_approval', '3:approved']);
+    expect(harness.repository.getQueueItemByCluster('alice', '2')?.payload.letterText).toBe('Письмо 2');
+  });
+
   it('B952: свой текст кандидата собранное заново письмо не заменяет и после срока одобрения', async () => {
     const harness = setup([vacancy('1'), vacancy('2')]);
     await harness.fill();

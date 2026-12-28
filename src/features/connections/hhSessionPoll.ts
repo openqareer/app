@@ -1,5 +1,6 @@
 import { t } from '../../../shared/i18n/t';
 import { parseHhResumeHtml, parseHhResumesList } from '../../services/connectors/hhResumeParser';
+import { hiddenHhResumesListed } from '../../services/connectors/hhHiddenResumes';
 import {
   parseHhProfilePage,
   withHhProfileIdentity,
@@ -27,6 +28,8 @@ export interface HhResumeItem {
   readonly title: string;
   readonly url: string;
   readonly updatedLabel?: string;
+  /** B982: список hh.ru называет резюме скрытым; нет поля — не известно. */
+  readonly hidden?: true;
   /** B787: неопубликованный черновик hh.ru — выбирать его для отклика нельзя. */
   readonly draft?: true;
 }
@@ -280,7 +283,7 @@ async function pollOnce(dependencies: HhSessionPollDependencies): Promise<HhSess
       if (!isResumeListUrl(page.url)) return undefined;
       dependencies.onResumeList?.(page.body);
       folded = (page.body ?? '').includes(FOLDED_LIST_MARK);
-      const listed = parseHhResumesList(page.body);
+      const listed = listedResumes(page.body);
       const profile = parseHhProfilePage(page.body);
       if (listed.length > 0) return { resumes: listed, profile };
       return looksLikeEmptyResumeList(page.body) ? { resumes: [], profile } : undefined;
@@ -373,12 +376,18 @@ function isSignedInApplicantPage(page: SessionInspectionResult): boolean {
 /** Полный список, если он прочитался и в нём не меньше резюме; иначе — свёрнутый. */
 async function fullResumeList(
   readSessionPage: (url: string) => Promise<SessionPageResult>,
-  folded: ReturnType<typeof parseHhResumesList>,
-): Promise<ReturnType<typeof parseHhResumesList>> {
+  folded: HhResumeItem[],
+): Promise<HhResumeItem[]> {
   const page = await readSessionPage(HH_FULL_RESUME_LIST_URL).catch(() => null);
   if (!page?.ok || !page.body || !isResumeListUrl(page.url)) return folded;
-  const full = parseHhResumesList(page.body);
+  const full = listedResumes(page.body);
   return full.length >= folded.length ? full : folded;
+}
+
+/** Резюме страницы; скрытые помечены (B982). */
+function listedResumes(html: string | undefined): HhResumeItem[] {
+  const hidden = hiddenHhResumesListed(html ?? '');
+  return parseHhResumesList(html ?? '').map((resume) => (hidden.has(resume.id) ? { ...resume, hidden: true } : resume));
 }
 
 function isResumeListUrl(rawUrl?: string): boolean {

@@ -4,6 +4,7 @@ import {
   dateFacet,
   filteredFacetSteps,
   filteredFacetsOf,
+  rowWorkFormat,
   type FacetRow,
 } from './listFilterFacets';
 
@@ -115,5 +116,16 @@ describe('B843: переезд и «откуда работаете» по вс�
 
   it('признак переезда может дать сервер', () => {
     expect(filteredFacetsOf(rows, () => true).relocation).toBe(3);
+  });
+});
+
+describe('rowWorkFormat: формат, названный площадкой (B954)', () => {
+  it('берётся из записей склейки, когда вакансия не удалённая', () => {
+    const base = row({ at: NOW, location: 'Москва' });
+    const stated: FacetRow = {
+      cluster: { ...base.cluster, sources: [{ statedWorkFormat: 'office' }] },
+    };
+    expect(rowWorkFormat(stated)).toBe('office');
+    expect(filteredFacetsOf([stated]).formats).toContainEqual({ id: 'office', count: 1 });
   });
 });

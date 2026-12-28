@@ -25,6 +25,7 @@ import { buildNodePath } from '../routes';
 import { editsForJob } from './hh/HhResumeEdits';
 import { decideResumeEdit, getResumeEdits, saveResumeTemplate } from './model/resumeEditsApi';
 import { ResumeEdits } from './ResumeEdits';
+import { ResumeComposition, useResumeLists, type ResumeLists } from './ResumeComposition';
 import { sheetFromDocument } from '../../../../shared/resumeBuilder/documentSheet';
 import { ResumeBar, type ResumeLangControl } from './ResumeBar';
 import { ResumePage } from './ResumePage';
@@ -143,6 +144,10 @@ export interface ResumeStepProps {
   readonly onDocument: (document: ResumeDocument | null) => void;
   /** Какой лист видит кандидат: с письмом одобряется он (B952). */
   readonly onShown: (choice: ShownResumeChoice | null) => void;
+  /** Какие списки состава раскрыты: переживает сборку нового листа. */
+  readonly lists?: ResumeLists;
+  /** Состав одобренного резюме изменён: его сверяют и одобряют заново. */
+  readonly onComposed?: () => void;
 }
 
 interface StepActionsProps {
@@ -217,7 +222,7 @@ function StepActions(props: StepActionsProps) {
 /** Переключение языка: пока строки переводятся, лист прежний. */
 function useLang(
   value: ResumeLang | null | undefined,
-  decide: (decision: ResumeEditDecision) => Promise<void>,
+  decide: (decision: ResumeEditDecision) => Promise<unknown>,
   reading: boolean,
 ): ResumeLangControl | null {
   const toast = useToast();
@@ -272,12 +277,21 @@ function useResumeStep(vacancyId: string, approved: ResumeStepProps['approved'])
   );
   const { state, reload, setData } = useAsync(load, t('Резюме не собралось.'));
   const reading = state.status === 'loading';
+  const [deciding, setDeciding] = useState(false);
   const decide = async (decision: ResumeEditDecision) => {
-    const choices = await decideResumeEdit(vacancyId, decision);
+    setDeciding(true);
+    const choices = await decideResumeEdit(vacancyId, decision).finally(() => setDeciding(false));
     setData((current) => ({ ...current, choices }));
     reload();
+    return choices;
   };
-  return { state, reload, decide, lang: useLang(state.data?.choices.lang, decide, reading) };
+  return {
+    state,
+    reload,
+    decide,
+    deciding,
+    lang: useLang(state.data?.choices.lang, decide, reading),
+  };
 }
 
 function titleOf(preview: LetterResumePreview, edits: ResumeEditsState['edits']): string {
@@ -365,13 +379,47 @@ function useSheetPeek({ vacancyId, preview, stored, lang, approvedId }: SheetPee
 
 /** Одобренное раньше резюме больше не совпадает с профилем: почему просим одобрить ещё раз (B965). */
 function OutdatedLine({ shown }: { readonly shown: boolean }) {
-  return shown ? <StatusLine state="err" text={t('Профиль изменился, проверьте новое резюме')} /> : null;
+  return shown ? (
+    <StatusLine state="err" text={t('Профиль изменился, проверьте новое резюме')} />
+  ) : null;
+}
+
+interface ChangesProps {
+  readonly step: Pick<ResumeStepProps, 'approved' | 'lists' | 'onComposed'>;
+  readonly choices: ResumeEditsState;
+  readonly decide: (decision: ResumeEditDecision) => Promise<ResumeEditsState>;
+}
+
+/** Правки под вакансию и состав листа: решения кандидата о резюме. */
+function Changes({ step, choices, decide }: ChangesProps) {
+  const ownLists = useResumeLists();
+  const { edits, composition } = choices;
+  const compose = async (decision: ResumeEditDecision) => {
+    const next = await decide(decision);
+    if (step.approved) step.onComposed?.();
+    return next;
+  };
+  return (
+    <>
+      {edits.length > 0 ? (
+        <ResumeEdits edits={edits} readOnly={Boolean(step.approved)} onDecide={decide} />
+      ) : null}
+      {composition ? (
+        <ResumeComposition
+          composition={composition}
+          lists={step.lists ?? ownLists}
+          remounts={Boolean(step.approved)}
+          onDecide={compose}
+        />
+      ) : null}
+    </>
+  );
 }
 
 /** Шаг «Резюме» (O3): то резюме, которое уйдёт с откликом. */
 export function ResumeStep(props: ResumeStepProps) {
   const { vacancyId, approved, confirmed, onConfirm, dock, onDocument, onShown } = props;
-  const { state, reload, decide, lang } = useResumeStep(vacancyId, approved);
+  const { state, reload, decide, deciding, lang } = useResumeStep(vacancyId, approved);
   useReloadOnProfileChange(reload);
   const preview = state.data?.preview;
   const edits = state.data?.choices.edits ?? [];
@@ -397,12 +445,8 @@ export function ResumeStep(props: ResumeStepProps) {
         </h2>
         {tipOf(preview) ? <InfoTip label={t('Пояснение')} text={tipOf(preview) ?? ''} /> : null}
       </div>
-      {edits.length > 0 ? (
-        <ResumeEdits edits={edits} readOnly={Boolean(approved)} onDecide={decide} />
-      ) : null}
-      {state.status === 'error' ? (
-        <BuildFailed error={state.error} onRetry={reload} />
-      ) : null}
+      <Changes step={props} choices={state.data?.choices ?? NO_EDITS} decide={decide} />
+      {state.status === 'error' ? <BuildFailed error={state.error} onRetry={reload} /> : null}
       {peek.sheet}
       {peek.dialog}
       <StepActions
@@ -411,7 +455,7 @@ export function ResumeStep(props: ResumeStepProps) {
         kind={preview.kind}
         awaitsReview={preview.awaitsReview}
         confirmed={confirmed}
-        disabled={busy || state.status !== 'ready' || Boolean(lang?.busy)}
+        disabled={busy || deciding || state.status !== 'ready' || Boolean(lang?.busy)}
         onConfirm={confirm}
         dock={dock}
       />

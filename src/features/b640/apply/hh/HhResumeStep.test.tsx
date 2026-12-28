@@ -121,6 +121,22 @@ it('выбор хранится за вакансией', async () => {
   expect(select.value).toBe('coo');
 });
 
+it('B982: все резюме скрыты — ни одно не подставлено, одобрить можно после выбора в списке', async () => {
+  const resumes = READ.resumes.map((item) => ({ ...item, hidden: true as const }));
+  api.getHhResumes.mockResolvedValue({ ...READ, resumes, selected: null });
+  const text = await render();
+  expect(text).toContain('Не выбрано');
+  expect(text).toContain('Скрыто на hh.ru');
+  expect(button('Одобрить резюме').disabled).toBe(true);
+  api.chooseHhResumeFor.mockResolvedValue({ ...READ, resumes });
+  const select = document.querySelector('select')!;
+  await act(async () => {
+    select.value = READ.selected.id;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  expect(button('Одобрить резюме').disabled).toBe(false);
+});
+
 it('чтение без опыта — не прочиталось: правки не запрашиваются, в приложении можно повторить', async () => {
   bridge.isTauriEnvironment.mockReturnValue(true);
   api.getHhResumes.mockResolvedValue({

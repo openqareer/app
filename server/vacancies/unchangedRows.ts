@@ -10,6 +10,7 @@ import { poolTextPack, rowPayload } from './poolText';
 import { freshnessAnchorMs } from './poolLiveness';
 import { sourceMemberKey } from './vacancyDeduplicator';
 import { notClosed } from './closedCards';
+import { withStatedFormat } from './hhWorkFormatSwitch';
 
 /**
  * Старше — запись переписывается целиком: дата чтения внутри записи, кластера и его
@@ -50,7 +51,19 @@ export function sameReading(
   );
 }
 
-/** Отмечает неизменившуюся вакансию виденной; `false` — нужен полный путь записи. */
+/** B954: переписывать пришлось бы только из-за формата, названного площадкой. */
+function onlyFormatDiffers(previous: UnifiedVacancy, next: UnifiedVacancy, nowMs: number): boolean {
+  const format = next.provenance.statedWorkFormat;
+  return (
+    previous.provenance.statedWorkFormat !== format &&
+    sameReading(withStatedFormat(previous, format), next, nowMs)
+  );
+}
+
+/** `seen` — хватило отметки «видели»; остальное идёт полным путём записи. */
+export type UnchangedMark = 'seen' | 'format-only' | 'changed';
+
+/** Отмечает неизменившуюся вакансию виденной. */
 export function unchangedRowMarker(database: DatabaseSync) {
   // Только открытая, проиндексированная и уже сведённая: снятая, скрытая и брошенная
   // остановкой без кластера идут полным путём.
@@ -73,20 +86,22 @@ export function unchangedRowMarker(database: DatabaseSync) {
       WHERE cluster_id = ?3 AND last_seen_ms < ?2`,
   );
 
-  return (sourceId: string, vacancy: UnifiedVacancy, storedAt: string): boolean => {
+  return (sourceId: string, vacancy: UnifiedVacancy, storedAt: string): UnchangedMark => {
     // Пара «площадка:внешний id» — единственный ключ участника, который не делят две записи.
     const member = sourceMemberKey(vacancy.provenance);
-    if (!member) return false;
+    if (!member) return 'changed';
     const row = read.get(member, vacancy.id, sourceId) as unknown as StoredRow | undefined;
-    if (!row?.clusterId) return false;
+    if (!row?.clusterId) return 'changed';
     const seenAt = vacancy.provenance.observedAt;
     const seenMs = Date.parse(seenAt);
     const previous = JSON.parse(rowPayload(row)) as UnifiedVacancy;
-    if (!sameReading(previous, vacancy, seenMs)) return false;
+    if (!sameReading(previous, vacancy, seenMs)) {
+      return onlyFormatDiffers(previous, vacancy, seenMs) ? 'format-only' : 'changed';
+    }
     pool.run(storedAt, vacancy.id);
     index.run(seenMs, freshnessAnchorMs(vacancy) ?? null, vacancy.id);
     card.run(seenAt, seenMs, row.clusterId);
     cluster(row.clusterId, vacancy.provenance);
-    return true;
+    return 'seen';
   };
 }
