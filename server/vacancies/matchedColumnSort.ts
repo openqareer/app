@@ -1,6 +1,7 @@
 import type { B640SortDirection, B640SortKey } from '../../shared/b640Vacancies';
 import { listedGroup, listedDay } from '../../shared/vacancyListOrder';
 import { detectVacancyWorkFormat, workFormatLabel } from '../../shared/vacancyWorkFormat';
+import { agreedWorkFormat } from '../../shared/workFormat';
 import { vacancyRemoteLabel } from '../../src/features/vacancies/vacancyRemoteLabel';
 import type { MatchedVacancyItem } from './multiSourceVacancyEngine';
 
@@ -17,6 +18,7 @@ function workFormatOf(item: MatchedVacancyItem) {
       location: cluster.canonicalLocation,
       summary: cluster.descriptionSummary,
       isRemote: cluster.isRemote,
+      statedWorkFormat: agreedWorkFormat(cluster.sources),
     })
   );
 }

@@ -22,6 +22,7 @@ import { createAutoApplyPorts, openAutoApplyStores, vacancyFactsOf } from './aut
 import { sessionCandidate } from './b640VacancyContext';
 import { requireCabinetB640 } from './cabinetB640Flag';
 import type { RouteDeps } from './deps';
+import { isChoiceUnconfirmed } from './hhConfirmedResumes';
 import { sendError, withDeps } from './helpers';
 
 /**
@@ -86,8 +87,8 @@ async function followTimezone(deps: Bound, { candidateId, userId }: Who): Promis
 }
 
 /** Кандидат, за которого приложение отправляет; без флага адреса как будто нет. */
-async function candidateOf(
-  deps: Bound,
+export async function autoApplyCandidateOf(
+  deps: RouteDeps,
   request: FastifyRequest,
   reply: FastifyReply,
 ): Promise<Who | null> {
@@ -102,7 +103,7 @@ async function candidateOf(
 }
 
 const claimTask = async (deps: Bound, request: FastifyRequest, reply: FastifyReply) => {
-  const who = await candidateOf(deps, request, reply);
+  const who = await autoApplyCandidateOf(deps, request, reply);
   if (!who) return reply;
   const body = claimSchema.safeParse(request.body);
   if (!body.success) {
@@ -117,7 +118,7 @@ const claimTask = async (deps: Bound, request: FastifyRequest, reply: FastifyRep
 
 /** Форма заполнена, осталась отправка: сервер ещё раз сверяет согласие, паузу и правило. */
 const checkTask = async (deps: Bound, request: FastifyRequest, reply: FastifyReply) => {
-  const who = await candidateOf(deps, request, reply);
+  const who = await autoApplyCandidateOf(deps, request, reply);
   if (!who) return reply;
   const params = taskParams.safeParse(request.params);
   const body = checkSchema.safeParse(request.body);
@@ -129,7 +130,7 @@ const checkTask = async (deps: Bound, request: FastifyRequest, reply: FastifyRep
 };
 
 const settleTask = async (deps: Bound, request: FastifyRequest, reply: FastifyReply) => {
-  const who = await candidateOf(deps, request, reply);
+  const who = await autoApplyCandidateOf(deps, request, reply);
   if (!who) return reply;
   const params = taskParams.safeParse(request.params);
   const body = resultSchema.safeParse(request.body);
@@ -146,7 +147,7 @@ const settleTask = async (deps: Bound, request: FastifyRequest, reply: FastifyRe
 
 /** Неясный отклик, который приложение проверит чтением; письма и резюме в ответе нет. */
 const claimCheck = async (deps: Bound, request: FastifyRequest, reply: FastifyReply) => {
-  const who = await candidateOf(deps, request, reply);
+  const who = await autoApplyCandidateOf(deps, request, reply);
   if (!who) return reply;
   const check = deps.autoApply.claimCheck(who.candidateId);
   if (check) request.log.info({ taskId: check.taskId, platform: check.platform }, 'auto-apply-check-claimed');
@@ -154,7 +155,7 @@ const claimCheck = async (deps: Bound, request: FastifyRequest, reply: FastifyRe
 };
 
 const settleCheck = async (deps: Bound, request: FastifyRequest, reply: FastifyReply) => {
-  const who = await candidateOf(deps, request, reply);
+  const who = await autoApplyCandidateOf(deps, request, reply);
   if (!who) return reply;
   const params = taskParams.safeParse(request.params);
   const body = checkedSchema.safeParse(request.body);
@@ -170,7 +171,7 @@ const settleCheck = async (deps: Bound, request: FastifyRequest, reply: FastifyR
 
 /** Кандидат прочитал строку о неподтверждённом отклике. */
 const markSeen = async (deps: Bound, request: FastifyRequest, reply: FastifyReply) => {
-  const who = await candidateOf(deps, request, reply);
+  const who = await autoApplyCandidateOf(deps, request, reply);
   if (!who) return reply;
   const params = taskParams.safeParse(request.params);
   if (!params.success) {
@@ -182,7 +183,7 @@ const markSeen = async (deps: Bound, request: FastifyRequest, reply: FastifyRepl
 
 /** Кандидат отправляет форму работодателя сам: из очереди этот отклик второй раз не уйдёт. */
 const takeByHand = async (deps: Bound, request: FastifyRequest, reply: FastifyReply) => {
-  const who = await candidateOf(deps, request, reply);
+  const who = await autoApplyCandidateOf(deps, request, reply);
   if (!who) return reply;
   const body = takenSchema.safeParse(request.body);
   if (!body.success) {
@@ -206,7 +207,7 @@ const takeByHand = async (deps: Bound, request: FastifyRequest, reply: FastifyRe
 };
 
 const settleByHand = async (deps: Bound, request: FastifyRequest, reply: FastifyReply) => {
-  const who = await candidateOf(deps, request, reply);
+  const who = await autoApplyCandidateOf(deps, request, reply);
   if (!who) return reply;
   const body = byHandSchema.safeParse(request.body);
   if (!body.success) {
@@ -291,6 +292,7 @@ function isResumeAwaited(ports: AutoApplyPorts, candidateId: string): boolean {
   const snapshot = hh.getSnapshot(candidateId);
   if (!snapshot || !hasConfirmedResume(ports, candidateId)) return true;
   const confirmed = confirmedResumes(candidateId, snapshot);
+  if (isChoiceUnconfirmed(snapshot, confirmed)) return true;
   return repository
     .listApprovedQueue(candidateId)
     .some(({ payload }) => payload.platform === 'hh' && !resumeFor(snapshot, confirmed, payload.clusterId));

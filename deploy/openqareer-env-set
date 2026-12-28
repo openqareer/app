@@ -42,9 +42,11 @@ readonly ALLOWED_KEYS=(
   OPENQAREER_ENGLISH_USERNAMES
   OPENQAREER_EXA_API_KEY
   OPENQAREER_EXPIRED_PURGE
+  OPENQAREER_FOREIGN_SALARY
   OPENQAREER_FOREIGN_SOURCES
   OPENQAREER_GSC_SERVICE_ACCOUNT_B64
   OPENQAREER_HEAD_RECHECK
+  OPENQAREER_HH_WORK_FORMAT
   OPENQAREER_HIDE_NO_TEXT
   OPENQAREER_INDEXNOW_CARDS
   OPENQAREER_LINKEDIN_POOL_EXECUTOR_ACCOUNT_ID
@@ -196,6 +198,9 @@ readonly SITE_REMOVAL_PATTERN='^(on|off)$'
 # B991: страна вакансии по строке места; off — прежнее чтение.
 readonly PLACE_COUNTRY_KEY='^OPENQAREER_PLACE_COUNTRY$'
 readonly PLACE_COUNTRY_PATTERN='^(on|off)$'
+# B954: запись формата работы hh; off останавливает перезаписи без отката выпуска.
+readonly HH_WORK_FORMAT_KEY='^OPENQAREER_HH_WORK_FORMAT$'
+readonly HH_WORK_FORMAT_PATTERN='^(on|off)$'
 # B911: сколько ссылок сайтов компаний спрашивать за такт 15 мин; 0 выключает обход.
 readonly PAGE_CHECK_KEY='^OPENQAREER_PAGE_CHECK_PER_TICK$'
 readonly PAGE_CHECK_PATTERN='^(0|[1-9][0-9]{0,2}|1000)$'
@@ -205,7 +210,7 @@ readonly BOARD_NAMES_PATTERN='^(off|count|on)$'
 readonly BOARD_NAMES_LIMIT_KEY='^OPENQAREER_BOARD_NAMES_LIMIT$'
 readonly BOARD_NAMES_LIMIT_PATTERN='^(all|[1-9][0-9]{0,4})$'
 # Отклики без ответа дольше 30 дней — в архив у всех кандидатов (B942): on/off.
-readonly SILENT_ARCHIVE_KEY='^OPENQAREER_SILENT_ARCHIVE$'
+readonly SILENT_ARCHIVE_KEY='^OPENQAREER_(SILENT_ARCHIVE|FOREIGN_SALARY)$'
 readonly SILENT_ARCHIVE_PATTERN='^(on|off)$'
 # Карточки вакансий в IndexNow и Яндекс (B977): придержаны, пока не on.
 readonly INDEXNOW_CARDS_KEY='^OPENQAREER_INDEXNOW_CARDS$'
@@ -295,6 +300,8 @@ while IFS= read -r line || [[ -n "$line" ]]; do
     [[ "$value" =~ $PLACE_COUNTRY_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $SITE_REMOVAL_KEY ]]; then
     [[ "$value" =~ $SITE_REMOVAL_PATTERN ]] || fail "value for $key has an unexpected shape"
+  elif [[ "$key" =~ $HH_WORK_FORMAT_KEY ]]; then
+    [[ "$value" =~ $HH_WORK_FORMAT_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $SILENT_ARCHIVE_KEY ]]; then
     [[ "$value" =~ $SILENT_ARCHIVE_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $INDEXNOW_CARDS_KEY ]]; then

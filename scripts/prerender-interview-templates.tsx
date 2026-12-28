@@ -16,9 +16,11 @@ import {
   renderChromeHeaderHtml,
   renderPlanBarHtml,
 } from '../shared/publicSiteChrome';
-import { localizedPath, SITE_LANGUAGES } from '../shared/siteLanguages';
+import { localizedPath, SALARY_ROOT_PATH, SITE_LANGUAGES } from '../shared/siteLanguages';
+import type { SalaryLanguage } from '../shared/foreignSalary';
+import { salaryTemplateFile } from '../server/routes/localizedSalaryRoutes';
 import type { InterviewLanguage } from '../server/interviewBank/localized';
-import { withOgImage } from '../shared/seoHead';
+import { withOgImage, type LocalizedOgImageName } from '../shared/seoHead';
 import { interviewTemplateFile } from '../server/routes/interviewQuestionRoutes';
 import { BrandMark } from '../src/features/brand/BrandMark';
 import { DICTIONARIES } from '../src/features/i18n/dictionaries';
@@ -45,8 +47,13 @@ function translatedTemplate(html: string, htmlLang: string): string {
 }
 
 /** Документ без содержимого: его подставляет маршрут на место `%%SALARY_CONTENT%%`. */
-function templateDocument(html: string, code: InterviewLanguage, htmlLang: string): string {
-  const path = localizedPath(INTERVIEW_HUB_PATH, code);
+function templateDocument(
+  html: string,
+  code: InterviewLanguage,
+  htmlLang: string,
+  page: ServerPage,
+): string {
+  const path = localizedPath(page.path, code);
   const body =
     `<div class="ps sm-public"><a class="ps-skip" href="#main">${t('К содержимому')}</a>` +
     renderChromeHeaderHtml(brand(), 'tools', { path }) +
@@ -54,10 +61,30 @@ function templateDocument(html: string, code: InterviewLanguage, htmlLang: strin
     renderPlanBarHtml() +
     renderChromeFooterHtml(brand(), new Date().getFullYear()) +
     '</div>';
-  return withOgImage(translatedTemplate(html, htmlLang), `${code}-interview-questions`)
+  return withOgImage(translatedTemplate(html, htmlLang), page.image(code))
     .replace('</body>', '<script src="/assets/oq-chrome-4.js" defer></script></body>')
     .replace('<div id="root"></div>', () => body);
 }
+
+interface ServerPage {
+  readonly path: string;
+  readonly file: (code: InterviewLanguage) => string;
+  readonly image: (code: InterviewLanguage) => LocalizedOgImageName;
+}
+
+/** B920/B921: серверные разделы, которым нужна шапка и подвал на языке. */
+const SERVER_PAGES: readonly ServerPage[] = [
+  {
+    path: INTERVIEW_HUB_PATH,
+    file: interviewTemplateFile,
+    image: (code) => `${code}-interview-questions`,
+  },
+  {
+    path: SALARY_ROOT_PATH,
+    file: (code) => salaryTemplateFile(code as SalaryLanguage),
+    image: (code) => `${code}-home`,
+  },
+];
 
 export async function writeInterviewTemplates(
   html: string,
@@ -65,13 +92,16 @@ export async function writeInterviewTemplates(
   styles: string,
 ): Promise<void> {
   for (const { code, htmlLang, translatedPaths } of SITE_LANGUAGES) {
-    if (code === 'ru' || !translatedPaths.includes(INTERVIEW_HUB_PATH)) continue;
+    const pages = SERVER_PAGES.filter((page) => translatedPaths.includes(page.path));
+    if (code === 'ru' || !pages.length) continue;
     const language = htmlLang as TranslatedLanguage;
     const { messages } = await DICTIONARIES[language]();
     const styled = html.replace('</head>', () => `${styles}</head>`);
-    const document = withTranslator(createTranslator(language, messages), () =>
-      templateDocument(styled, code, htmlLang),
-    );
-    await writeFile(`${distDirectory}/${interviewTemplateFile(code)}`, document);
+    for (const page of pages) {
+      const document = withTranslator(createTranslator(language, messages), () =>
+        templateDocument(styled, code, htmlLang, page),
+      );
+      await writeFile(`${distDirectory}/${page.file(code)}`, document);
+    }
   }
 }

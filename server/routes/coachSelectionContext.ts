@@ -4,6 +4,7 @@ import { parseVacancyLocation } from '../../shared/locationTree';
 import { parseRemoteScope, remoteScopeLabel } from '../../shared/remoteScope';
 import { vacancyFitPercent } from '../../shared/vacancyFitPercent';
 import { detectVacancyWorkFormat, workFormatLabel } from '../../shared/vacancyWorkFormat';
+import { agreedWorkFormat } from '../../shared/workFormat';
 import { selectionSummary, type SelectionContext, type SelectionRow } from '../coach/selectionSummary';
 import type { MatchedVacancyItem } from '../vacancies/multiSourceVacancyEngine';
 import { readB640PoolRows } from './b640MatchedVacancyRoutes';
@@ -37,6 +38,7 @@ function formatOf(cluster: MatchedVacancyItem['cluster']): string | null {
       location: cluster.canonicalLocation,
       summary: cluster.descriptionSummary,
       isRemote: cluster.isRemote,
+      statedWorkFormat: agreedWorkFormat(cluster.sources ?? []),
     });
   // Место «Remote» при формате «офис»: данные вакансии спорят, формат неизвестен.
   const saysRemote = placeParts(cluster.canonicalLocation).some((part) => /^(?:remote|удал)/iu.test(part));

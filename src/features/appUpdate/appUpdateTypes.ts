@@ -36,6 +36,8 @@ export interface AppUpdateStatusData {
   readonly modal: AppUpdateModalType;
   readonly info: AppUpdateReleaseInfo;
   readonly errorMessage?: string;
+  /** B987: перезапуск отменён из-за несохранённого текста; следующее нажатие перезапустит без него. */
+  readonly isTextUnsaved?: boolean;
 }
 
 export interface AppUpdateActions {

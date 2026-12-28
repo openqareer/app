@@ -3,7 +3,7 @@ import {
   type B640ContactMessageKind,
 } from '../../shared/b640ContactMessage';
 import { dropCourtesyClosing } from './contactMessageStyle';
-import { toneRejection, type ToneRejection } from './contactMessageTone';
+import { allowsInformal, toneRejection, type ToneRejection } from './contactMessageTone';
 import { distortedWords } from './letterWordDistortion';
 
 /**
@@ -86,8 +86,6 @@ export const CONTACT_MESSAGE_TARGET_CHARS = B640_CONTACT_MESSAGE_DRAFT_MAX - 200
 const ACQUAINTANCE_RULES = [
   'Это сообщение знакомому, а не отклик работодателю: не пиши «Откликаюсь», «Прошу рассмотреть», «Рассмотрите мою кандидатуру», «Направляю резюме» и похожие слова отклика.',
   'Порядок: короткое приветствие по имени; зачем пишешь; конкретная просьба — порекомендовать тебя или рассказать о команде; один факт из профиля, связанный с вакансией.',
-  // B753 (решение CPO 23.11): на проде «привет» шло вместе с «вам», а другой черновик был на «ты».
-  'Одна форма обращения во всём сообщении: на «вы»; на «ты» — только если в карточке или в переписке видно, что вы на «ты».',
 ];
 
 /** Слова поиска работы: английская роль рядом с ними — целевая, а не прошлая должность (B753). */
@@ -136,6 +134,17 @@ function onlyCompanyLine(facts: ContactMessageFacts): string {
   return `Спрашивай только о компании ${company}; другие места работы получателя не называй и о них не спрашивай.`;
 }
 
+/**
+ * B753 (решение CPO 23.11), B981: слово «коллега» модель принимала за повод перейти на «ты» —
+ * 5 из 20 сообщений. Форму обращения выбираем мы, по карточке.
+ */
+function addressLine({ language, relationship }: ContactMessageFacts): string {
+  if (language === 'en') return '';
+  return allowsInformal(relationship)
+    ? 'Вы с получателем на «ты»: обращайся на «ты» во всём сообщении.'
+    : 'Обращайся на «вы» во всём сообщении: «здравствуйте», «подскажете», «порекомендуете»; без «привет» и без «ты».';
+}
+
 /** Просьба к модели вместо письма работодателю: короткое личное сообщение, без темы и подписи. */
 export function contactMessageWish(facts: ContactMessageFacts): string {
   const lines = [
@@ -154,8 +163,11 @@ export function contactMessageWish(facts: ContactMessageFacts): string {
     facts.vacancyTitle ? '' : 'Вакансии в запросе нет: не упоминай вакансию; повод — компания получателя и целевая роль кандидата.',
     // B753 (прод 23.11): при «500 знаков» GLM писал 610–760 и уходил в шаблон.
     `3–4 коротких предложения. Не длиннее ${CONTACT_MESSAGE_TARGET_CHARS} знаков, без темы, без подписи, без приветствия «Уважаемый».`,
-    'Заканчивай просьбой или «Буду рад обсудить…», без «С уважением» и других заключительных вежливостей.',
+    'Заканчивай просьбой или «С удовольствием обсужу…», без «С уважением» и других заключительных вежливостей.',
+    // B981: имени кандидата в запросе нет, и модель писала «Меня зовут, я…».
+    'Не представляйся по имени: оно видно у отправителя.',
     'Пиши только то, что есть в профиле кандидата; не добавляй цифр, достижений и обещаний, которых там нет.',
+    addressLine(facts),
     ...(facts.kind === 'recruiter' ? [] : ACQUAINTANCE_RULES),
   ];
   return lines.filter(Boolean).join('\n');

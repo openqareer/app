@@ -32,6 +32,23 @@ interface UpdateLineProps {
   readonly onCheck: () => void;
 }
 
+/** Перезапуск не состоялся: причина и кнопка в полосе над страницей, здесь второй кнопки нет. */
+function ReadyLine({ status }: { readonly status: AppUpdateStatusData }) {
+  return (
+    <StatusLine
+      state="ok"
+      text={t('Версия {next} установится при перезапуске', { next: status.info.version })}
+      action={
+        status.errorMessage ? null : (
+          <button className="res-act" type="button" onClick={desktopUpdater.actions.onRestart}>
+            {t('Перезапустить')}
+          </button>
+        )
+      }
+    />
+  );
+}
+
 /** Что сейчас с обновлением: найдено, загружается, ждёт перезапуска, сбой — или итог проверки. */
 function UpdateLine({ status, outcome, onCheck }: UpdateLineProps) {
   const { actions } = desktopUpdater;
@@ -57,19 +74,7 @@ function UpdateLine({ status, outcome, onCheck }: UpdateLineProps) {
       />
     );
   }
-  if (status.state === 'ready') {
-    return (
-      <StatusLine
-        state="ok"
-        text={t('Версия {next} установится при перезапуске', { next })}
-        action={
-          <button className="res-act" type="button" onClick={actions.onRestart}>
-            {t('Перезапустить')}
-          </button>
-        }
-      />
-    );
-  }
+  if (status.state === 'ready') return <ReadyLine status={status} />;
   if (status.state === 'error') {
     return (
       <ErrorLine

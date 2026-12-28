@@ -1,6 +1,7 @@
 import { clusterLocations, type ClusterLocated } from './clusterLocations';
 import { matchesRemoteFrom } from './whereFilter';
 import { detectVacancyWorkFormat, type VacancyWorkFormat } from './vacancyWorkFormat';
+import { agreedWorkFormat, type StatedWorkFormat } from './workFormat';
 
 /**
  * B729: числа фильтров «Подборки» по всей отобранной выдаче. Сервер отдаёт их с первой
@@ -17,7 +18,10 @@ export interface FacetRow {
     readonly remoteScope?: string;
     readonly companyFeatures?: { readonly relocation?: boolean };
     readonly firstObservedAt: string;
-    readonly sources: readonly { readonly observedAt?: string }[];
+    readonly sources: readonly {
+      readonly observedAt?: string;
+      readonly statedWorkFormat?: StatedWorkFormat;
+    }[];
   };
 }
 
@@ -87,6 +91,7 @@ export function rowWorkFormat(row: FacetRow): VacancyWorkFormat {
       location: row.cluster.canonicalLocation,
       summary: row.cluster.descriptionSummary,
       isRemote: row.cluster.isRemote ?? false,
+      statedWorkFormat: agreedWorkFormat(row.cluster.sources),
     })
   );
 }
