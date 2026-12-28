@@ -145,7 +145,7 @@ const TITLE_MAX = 60;
 const DESCRIPTION_LIMIT = 155;
 
 /** The first sentences of the answer that fit a search snippet. */
-function fitDescription(answer: string): string {
+export function fitDescription(answer: string): string {
   if (answer.length <= DESCRIPTION_LIMIT) return answer;
   const sentences = answer.split(/(?<=[.!?])\s+/u);
   let result = '';
