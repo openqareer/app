@@ -1,5 +1,5 @@
 import { t } from '../../../../shared/i18n/t';
-import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from 'react';
+import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { hhVacancyIdFromUrl } from '../../../../shared/hhCandidateSession';
 import { listApplications, type ApplicationView } from '../../applications/applicationsApi';
 import { fetchTariffQuotas, type TariffQuotaStatus } from '../../tariffs/tariffQuotaApi';
@@ -146,13 +146,18 @@ function AtsSendBody({
   const { letter, setStep, head, hhForm, ask, ats } = body;
   const approved = letter.approval.saved;
   const { askNow, onAsked } = ask;
+  const card = useRef<HTMLDivElement>(null);
   // Анкета открывает «Отправку»: работодатель и все ответы видны до нажатия.
   useEffect(() => {
-    if (askNow) onAsked();
+    if (!askNow) return;
+    // Карточка отправки уже могла стоять выше анкеты: без этого нажатие ничего не меняло на экране.
+    card.current?.scrollIntoView?.({ block: 'start' });
+    card.current?.querySelector<HTMLElement>('[tabindex="-1"]')?.focus({ preventScroll: true });
+    onAsked();
   }, [askNow, onAsked]);
   return (
     <>
-      <div className="col">
+      <div className="col" ref={card}>
         {approved ? (
           <AtsSendStep
             apply={apply}

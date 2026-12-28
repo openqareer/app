@@ -77,6 +77,7 @@ import { latinEmployerNames, withLatinEmployerNames } from '../domain/letterLati
 import { letterCompanyLink } from '../domain/letterCompanyLink';
 import { EMPTY_RESUME_DRAFT } from '../domain/resumeDraft';
 import { checkPitchOutputFacts } from '../domain/generatedTextFactGate';
+import { registerLetterFileRoute } from './letterFileRoutes';
 import { startAutoApplyFill, type AutoApplyLetters } from './autoApplyFillJob';
 import { registerManualApplyRoutes, type ManualApplyService, type QueuedLetterWriter } from './manualApplyRoutes';
 import type { VacancyCluster } from '../domain/unifiedVacancy';
@@ -807,6 +808,7 @@ export function registerVacancyPitchRoutes(app: FastifyInstance, deps: RouteDeps
     reader: async (candidateId) => queueLetterReader(letterDeps, candidateId, await letterChecks(deps, candidateId)),
   });
   const autoApplyLetters = startAutoApplyFill(app, editDeps, keptLetterWriter({ ...deps, letterTexts }, writeQueuedLetter));
+  registerLetterFileRoute(app, { ...deps, autoApplyLetters });
   app.post(
     '/api/v1/candidate/vacancies/:id/pitch',
     { config: { rateLimit: { max: 60, timeWindow: '1 hour' } } },

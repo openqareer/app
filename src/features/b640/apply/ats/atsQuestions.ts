@@ -11,6 +11,7 @@ import {
   consentOption,
   declines,
   isCoverLetter,
+  isCoverLetterFile,
   isOwnProcessing,
   isResumeFile,
 } from './atsFieldPlan';
@@ -170,7 +171,7 @@ export function isBeyondForm(fields: readonly AtsField[]): boolean {
         field.required &&
         (categoryOf(field) === 'marketing' ||
           field.kind === 'password' ||
-          (field.kind === 'file' && !isResumeFile(field))),
+          (field.kind === 'file' && !isResumeFile(field) && !isCoverLetterFile(field))),
     )
   );
 }

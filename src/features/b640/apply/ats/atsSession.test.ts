@@ -1,11 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const desktop = vi.hoisted(() => ({ openAtsForm: vi.fn(), closeAtsForm: vi.fn() }));
+const desktop = vi.hoisted(() => ({
+  openAtsForm: vi.fn(),
+  closeAtsForm: vi.fn(),
+  readAtsOptions: vi.fn(),
+}));
 const consents = vi.hoisted(() => ({ getAccountCapabilityConsents: vi.fn() }));
 vi.mock('./atsDesktop', () => desktop);
 vi.mock('../../../account/accountCapabilityConsentApi', () => consents);
 const loadAtsResume = vi.hoisted(() => vi.fn());
-vi.mock('./atsFacts', () => ({ loadAtsFacts: async () => ({}), loadAtsResume }));
+const loadAtsLetter = vi.hoisted(() => vi.fn());
+const profile = vi.hoisted(() => ({ facts: {} as Record<string, string> }));
+vi.mock('./atsFacts', () => ({
+  loadAtsFacts: async () => profile.facts,
+  loadAtsResume,
+  loadAtsLetter,
+}));
 
 const {
   closeCandidateWindow,
@@ -102,6 +112,74 @@ describe('B922: окно форм у кандидата и у автооткли
   });
 });
 
+describe('B922: город выбирают при чтении формы', () => {
+  const city = {
+    ...NAME,
+    key: 'id:candidate-location',
+    label: 'Location (City)',
+    kind: 'combobox',
+  };
+  const options = [
+    { value: 'Dubai, Dubai, United Arab Emirates', label: 'Dubai, Dubai, United Arab Emirates' },
+    { value: 'Dubai, Virginia, United States', label: 'Dubai, Virginia, United States' },
+  ];
+  const read = async () => {
+    desktop.openAtsForm.mockResolvedValue({
+      ...READY,
+      form: { fields: [NAME, city], step: 'submit' },
+    });
+    const opened = await openForm('v1', ADDRESS, 'Acme');
+    if (opened.kind !== 'form') throw new Error(opened.kind);
+    return opened.form.page[1]!;
+  };
+  beforeEach(() => {
+    profile.facts = { location: 'Dubai, UAE', city: 'Dubai' };
+    desktop.readAtsOptions.mockReset().mockResolvedValue(options);
+  });
+  afterEach(() => {
+    profile.facts = {};
+  });
+
+  it('строки списка под город профиля приходят вместе с вопросами', async () => {
+    expect((await read()).options).toEqual(options);
+    expect(desktop.readAtsOptions).toHaveBeenCalledExactlyOnceWith('v1', city.key, 'Dubai');
+  });
+
+  it.each([
+    ['пуст', () => desktop.readAtsOptions.mockResolvedValue([])],
+    ['не прочитался', () => desktop.readAtsOptions.mockRejectedValue(new Error('нет ответа'))],
+  ])('список %s: вопрос остаётся текстовым, форма открыта', async (_name, given) => {
+    given();
+    expect((await read()).options).toEqual([]);
+  });
+
+  it('города в профиле нет: список не трогаем', async () => {
+    profile.facts = {};
+    expect((await read()).options).toEqual([]);
+    expect(desktop.readAtsOptions).not.toHaveBeenCalled();
+  });
+});
+
+it('B922: файл письма не собрался — форма не заполняется и не отправляется', async () => {
+  loadAtsLetter.mockRejectedValue(new Error('500'));
+  const deps = new Proxy({}, { get: () => () => expect.unreachable('форма тронута') }) as never;
+  const field = { ...NAME, key: 'id:cover_letter', label: 'Cover Letter', kind: 'file' };
+  const form = { adapter: 'greenhouse', page: [field], passed: [], recorded: [], step: 'submit' };
+  const result = await sendSession(
+    { form, facts: { fullName: 'Мила Пример' } } as never,
+    {
+      vacancyId: 'v1',
+      employer: 'Acme',
+      approved: { applicationId: 'a', resume: null } as never,
+      letterText: 'Здравствуйте!',
+      draft: {},
+    },
+    { ...(deps as object), journal: { settle: vi.fn() } } as never,
+  );
+  expect(result).toEqual({ kind: 'failed', rejected: 'letter' });
+  expect(loadAtsLetter).toHaveBeenCalledWith('a', 'Здравствуйте!', 'Мила Пример');
+});
+
 describe('B922: галочку политики ставит только поручение, которое её называет', () => {
   const policy = {
     ...NAME,
@@ -147,7 +225,7 @@ it('B922: одобренное резюме не прочиталось — фо
   loadAtsResume.mockRejectedValue(new Error('404'));
   const deps = new Proxy({}, { get: () => () => expect.unreachable('форма тронута') }) as never;
   const resume = { kind: 'master', versionId: null, documentId: 'd', snapshotAt: '' } as const;
-  const form = { ...READY.form, adapter: 'teamtailor' } as never;
+  const form = { page: [], passed: [], step: 'submit', adapter: 'teamtailor' } as never;
   await expect(
     sendSession(
       { form, facts: { fullName: 'Мила Пример' } } as never,

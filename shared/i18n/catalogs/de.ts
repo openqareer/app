@@ -2795,6 +2795,7 @@
 "Ждём ответа {host}":["Warten auf ",["host"]],\
 "Ждём ответа {host} · {time}":["Warten auf ",["host"]," · ",["time"]],\
 "Загружаем анкету…":["Formular wird geladen…"],\
+"На {host} нет поля для письма, отклик уйдёт без него":[["host"]," hat kein Feld für ein Anschreiben, Ihre Bewerbung geht ohne Anschreiben raus"],\
 "На почту пришёл код":["Wir brauchen den Code aus Ihrer E-Mail"],\
 "Ответы":["Antworten"],\
 "Ответы · {count}":["Antworten · ",["count"]],\
@@ -2804,8 +2805,10 @@
 "Отправлено · {host}":["Gesendet · ",["host"]],\
 "Отправлено {day}, {time} · {host}":["Gesendet ",["day"],", ",["time"]," · ",["host"]],\
 "Письмо · {approvedLabel}":["Anschreiben · ",["approvedLabel"]],\
+"Письмо не приложилось, отклик не отправлен. Повторите.":["Das Anschreiben wurde nicht angehängt, Ihre Bewerbung wurde nicht gesendet. Versuchen Sie es erneut."],\
 "Проверка на {host}":["Prüfung auf ",["host"]],\
 "Пройдите проверку":["Schließen Sie die Prüfung ab"],\
+"Форма заполнена. Откройте её, пройдите проверку и отправьте отклик.":["Das Formular ist ausgefüllt. Öffnen Sie es, schließen Sie die Prüfung ab und senden Sie Ihre Bewerbung."],\
 "Что уйдёт в отклике":["Was gesendet wird"],\
 "Я уже откликнулся":["Ich habe mich schon beworben"],\
 "Да":["Ja"],\

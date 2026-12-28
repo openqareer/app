@@ -2795,6 +2795,7 @@
 "Ждём ответа {host}":["Waiting for ",["host"]],\
 "Ждём ответа {host} · {time}":["Waiting for ",["host"]," · ",["time"]],\
 "Загружаем анкету…":["Loading the form…"],\
+"На {host} нет поля для письма, отклик уйдёт без него":[["host"]," has no field for a letter, your application will go without it"],\
 "На почту пришёл код":["We need the code from your email"],\
 "Ответы":["Answers"],\
 "Ответы · {count}":["Answers · ",["count"]],\
@@ -2804,8 +2805,10 @@
 "Отправлено · {host}":["Sent · ",["host"]],\
 "Отправлено {day}, {time} · {host}":["Sent ",["day"],", ",["time"]," · ",["host"]],\
 "Письмо · {approvedLabel}":["Letter · ",["approvedLabel"]],\
+"Письмо не приложилось, отклик не отправлен. Повторите.":["The letter wasn’t attached, so your application wasn’t sent. Try again."],\
 "Проверка на {host}":["Check on ",["host"]],\
 "Пройдите проверку":["Complete the check"],\
+"Форма заполнена. Откройте её, пройдите проверку и отправьте отклик.":["The form is filled in. Open it, pass the check and submit your application."],\
 "Что уйдёт в отклике":["What will be sent"],\
 "Я уже откликнулся":["I’ve already applied"],\
 "Да":["Yes"],\

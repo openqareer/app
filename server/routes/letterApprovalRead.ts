@@ -212,6 +212,23 @@ export function sentLetterApproval(deps: RouteDeps, candidateId: string, applica
   return null;
 }
 
+/** B922: последнее одобренное письмо самого отклика; письма людям не в счёт. */
+export function approvedLetterText(
+  deps: RouteDeps,
+  candidateId: string,
+  applicationId: string,
+): string | null {
+  const application = deps.candidateStore.getApplication(candidateId, applicationId);
+  if (!application) return null;
+  for (const document of approvalDocuments(deps, candidateId)) {
+    const snapshot = readSnapshot(deps, candidateId, document);
+    if (!snapshot || snapshot.applicationId !== applicationId) continue;
+    if (snapshot.recipient && !isCompanyAddressee(snapshot.recipient.id ?? '')) continue;
+    return wasSent(application) ? snapshot.body : withoutResidence(snapshot.body);
+  }
+  return null;
+}
+
 function recentApprovalDocuments(deps: RouteDeps, candidateId: string): StoredCandidateDocument[] {
   return approvalDocuments(deps, candidateId).slice(0, MAX_APPROVALS_SCANNED);
 }

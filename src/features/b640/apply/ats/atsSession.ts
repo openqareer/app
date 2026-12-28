@@ -1,10 +1,11 @@
 import { getAccountCapabilityConsents } from '../../../account/accountCapabilityConsentApi';
 import { serverConsentJournal } from './atsConsentJournal';
 import * as desktop from './atsDesktop';
-import { loadAtsFacts, loadAtsResume } from './atsFacts';
-import { isResumeFile } from './atsFieldPlan';
-import type { AtsConfirmation, AtsReceipt } from './atsFormTypes';
+import { loadAtsFacts, loadAtsLetter, loadAtsResume } from './atsFacts';
+import { isCoverLetterFile, isResumeFile } from './atsFieldPlan';
+import type { AtsConfirmation, AtsFile, AtsReceipt } from './atsFormTypes';
 import type { IdentityFacts } from './atsIdentity';
+import { withKnownOptions } from './atsKnownOptions';
 import { hasApplyMandate, hasPolicyMandate } from './atsMandate';
 import {
   allFields,
@@ -135,7 +136,9 @@ export async function readFormAt(
     const report = await desktop.openAtsForm(vacancyId, address.url);
     if (!report) throw new Error('ats_no_answer');
     const form = formOf(report, address.host, employer, undefined, isPolicyMandated);
-    return 'kind' in form ? form : { kind: 'form', form, facts };
+    if ('kind' in form) return form;
+    const read = (key: string, query: string) => desktop.readAtsOptions(vacancyId, key, query);
+    return { kind: 'form', form: await withKnownOptions(form, facts, read), facts };
   } catch (reason) {
     if (isUnknownForm(reason)) return { kind: 'manual', reason: 'other', host: address.host };
     throw reason;
@@ -198,6 +201,10 @@ export interface AtsSendInput {
 }
 
 /** Заполнить открытую форму и нажать её кнопку. */
+/** Имя, под которым уходит резюме. */
+const nameOf = (resume: AtsFile | null, facts: IdentityFacts): string =>
+  resume?.name.replace(/\.[^.]+$/u, '') ?? facts.fullName ?? '';
+
 export async function sendSession(
   { form, facts }: AtsSession,
   { vacancyId, employer, approved, letterText, draft, automatic }: AtsSendInput,
@@ -212,6 +219,12 @@ export async function sendSession(
     ? await loadAtsResume(approved.resume, facts.fullName ?? '')
     : null;
   if (automatic && !resume) throw new Error('resume_lost');
+  const needsLetterFile =
+    Boolean(letterText.trim()) && (form.step === 'next' || allFields(form).some(isCoverLetterFile));
+  // Без файла форму с полем для него не отправим: об этом скажет сама проверка страницы.
+  const letterFile = needsLetterFile
+    ? await loadAtsLetter(approved.applicationId, letterText, nameOf(resume, facts)).catch(() => null)
+    : null;
   const input = {
     vacancyId,
     applicationId: approved.applicationId,
@@ -219,6 +232,7 @@ export async function sendSession(
     letter: letterText,
     facts,
     resume,
+    letterFile,
     draft,
     ...(automatic ? { automatic } : {}),
     now: () => new Date(),

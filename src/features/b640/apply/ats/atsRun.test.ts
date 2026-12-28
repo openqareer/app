@@ -228,6 +228,71 @@ describe('отклик формой работодателя', () => {
     },
   );
 
+  describe('B922: письмо файлом', () => {
+    const letter = field('id:cover_letter', 'Cover Letter', { kind: 'file', required: false });
+    const letterFile = { name: 'М Cover Letter.pdf', type: 'application/pdf', base64: 'AA==' };
+
+    it('файл письма стоит в форме до нажатия', async () => {
+      expect((await run(form(name, resume, letter), { letterFile })).kind).toBe('sent');
+      expect(desktop.submitAtsForm.mock.calls[0]![1]).toMatchObject({
+        'id:cover_letter': letterFile.name,
+      });
+    });
+
+    it.each([
+      ['форма отказала', 'file_not_attached', letterFile.name],
+      ['поле осталось пустым', 'set', ''],
+    ])('%s: нажатия нет', async (_name, result, held) => {
+      desktop.fillAtsForm.mockResolvedValue({
+        results: { 'id:name': 'set', 'id:cover_letter': result },
+        values: { 'id:name': 'Марина', 'id:cover_letter': held },
+      });
+      expect(await run(form(name, letter), { letterFile })).toEqual({
+        kind: 'failed',
+        rejected: 'letter',
+      });
+      expect(desktop.submitAtsForm).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['файл не собрался', null, letter],
+      ['поле не берёт PDF', letterFile, { ...letter, accept: '.doc,.docx' }],
+    ])('%s: письмо не пропускается молча, форма не тронута', async (_name, file, place) => {
+      const result = await run(form(name, place), { letterFile: file });
+      expect(result).toEqual({ kind: 'failed', rejected: 'letter' });
+      expect(desktop.fillAtsForm).not.toHaveBeenCalled();
+    });
+
+    it('сайт отклонил письмо после нажатия — так и сказано', async () => {
+      desktop.submitAtsForm.mockResolvedValue({
+        ...{ outcome: 'rejected', reason: null, host: HOST, path: '/', pressedAtMs: 1 },
+        ...{ fieldKeys: [], invalidKeys: ['id:cover_letter'] },
+      });
+      expect(await run(form(name, letter), { letterFile })).toEqual({
+        kind: 'failed',
+        rejected: 'letter_refused',
+      });
+    });
+
+    it('обязательное поле письма приложение заполняет само', () => {
+      expect(formOf(report([name, { ...letter, required: true }]), HOST, 'Acme')).toHaveProperty(
+        'page',
+      );
+    });
+
+    it('страницы пройдены, поля для письма нет: первый раз нажатия нет, второй — отклик', async () => {
+      const moved = { state: 'moved', reason: null, invalidKeys: [], form: report([why]) };
+      desktop.nextAtsStep.mockResolvedValue(moved);
+      const start = formOf(report([name], 'next'), HOST, 'Acme') as AtsForm;
+      const told = await run(start);
+      expect(told.kind).toBe('no_letter');
+      expect(desktop.submitAtsForm).not.toHaveBeenCalled();
+      if (told.kind !== 'no_letter') return;
+      expect((await run(told.form)).kind).toBe('sent');
+      expect(desktop.submitAtsForm).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it('нет файла для обязательного резюме — отклик уходит в очередь', async () => {
     expect(await run(form(name, resume), { resume: null })).toEqual({
       kind: 'manual',
@@ -244,7 +309,7 @@ describe('отклик формой работодателя', () => {
       form: report([why]),
     });
     const first = formOf(report([name], 'next'), HOST, 'Acme') as AtsForm;
-    expect((await run(first)).kind).toBe('sent');
+    expect((await run(first, { letter: '' })).kind).toBe('sent');
     expect(desktop.nextAtsStep).toHaveBeenCalledTimes(1);
     expect(desktop.submitAtsForm).toHaveBeenCalledTimes(1);
   });
@@ -315,7 +380,7 @@ describe('отклик формой работодателя', () => {
 
     it('записано до «Далее» и один раз, номер уходит с отправкой', async () => {
       desktop.nextAtsStep.mockResolvedValue(next('moved'));
-      expect((await run(first(), more)).kind).toBe('sent');
+      expect((await run(first(), { ...more, letter: '' })).kind).toBe('sent');
       expect(journal.record).toHaveBeenCalledTimes(1);
       expect(journal.record.mock.invocationCallOrder[0]).toBeLessThan(
         desktop.nextAtsStep.mock.invocationCallOrder[0]!,
@@ -358,7 +423,7 @@ describe('отклик формой работодателя', () => {
       .mockResolvedValueOnce(moved([{ ...gender, options }], 'next'))
       .mockResolvedValueOnce(moved([], 'submit'));
     const first = formOf(report([name], 'next'), HOST, 'Acme') as AtsForm;
-    expect((await run(first)).kind).toBe('sent');
+    expect((await run(first, { letter: '' })).kind).toBe('sent');
     expect(desktop.nextAtsStep).toHaveBeenCalledTimes(2);
     expect(desktop.fillAtsForm.mock.calls.map((call) => call[1].length)).toEqual([1, 0, 0]);
   });
