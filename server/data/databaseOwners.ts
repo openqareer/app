@@ -159,6 +159,7 @@ export const USERS_TABLES: readonly string[] = [
   'hh_raise_choices',
   'hh_raise_schedules',
   'hh_raise_tasks',
+  'hh_resume_confirmations',
   'hh_resume_snapshots',
   'interview_debrief_analyses',
   'interview_employer_feedback',
