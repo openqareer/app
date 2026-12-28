@@ -147,6 +147,7 @@ if [[ -n "$old_target" && "$old_target" != "releases/$release_sha" ]]; then
   atomic_link "$old_target" previous
 fi
 atomic_link "releases/$release_sha" current
+rm -f -- "$RELEASE_ROOT/$ROLLBACK_MARK"
 # Резерв держится, только если прежний релиз сейчас работает как экземпляр
 # шаблона на свободном порту (не прежний одиночный сервис) и новый релиз не
 # меняет схему базы (маркер в архиве).
@@ -177,84 +178,16 @@ fi
 # ссылки $RELEASE_ROOT/<ссылка>, а не с current, поэтому без перезапуска он
 # дальше читает свой релиз целиком. Юнит, установленный до B759 (ExecStart на
 # current), перезапускается всегда, как раньше.
-# Нет файла — пустой отпечаток. Проверка до чтения: ошибка перенаправления `<`
-# печатается раньше, чем действует `2>/dev/null` той же команды.
-fingerprint_in() {
-  [[ -f "$1/$2" ]] || return 0
-  tr -d '\r\n' < "$1/$2"
-}
-
-unit_runs_from_link() {
-  local exec_start
-  exec_start="$(systemctl show -p ExecStart --value "$1" 2>/dev/null || true)"
-  [[ "$exec_start" == *"$RELEASE_ROOT/$2/"* ]]
-}
-
-# B901: хеш содержимого файла окружения целиком (значение сменилось — перезапуск нужен). Значения и сам
-# хеш никуда не печатаются. Печатает хеш; пустой вывод — файла нет (хост без него), код 1 — не прочитан.
-env_hash() {
-  local -r env_file="${OPENQAREER_ENV_FILE:-/etc/openqareer/openqareer.env}"
-  [[ -e "$env_file" ]] || return 0
-  sha256sum < "$env_file" 2>/dev/null | cut -d' ' -f1
-  [[ "${PIPESTATUS[0]}" == 0 ]]
-}
-
-# 0 — окружение то же, что при последнем перезапуске службы; 1 — другое, не прочитано или нет записи.
-env_unchanged() {
-  local -r stamp="$RELEASE_ROOT/.$1.env-sha256"
-  local current
-  current="$(env_hash)" || return 1
-  [[ -n "$current" ]] || return 0
-  [[ -f "$stamp" && "$(tr -d '\r\n' < "$stamp")" == "$current" ]]
-}
-
-record_env_hash() {
-  local current
-  current="$(env_hash)" || return 0
-  [[ -z "$current" ]] || printf '%s\n' "$current" > "$RELEASE_ROOT/.$1.env-sha256"
-}
-
-# refresh_worker <юнит> <ссылка> <файл отпечатка> [watch-env]: печатает kept или restarted.
-# watch-env: служба читает файл окружения (обслуживание); воркер соответствия его не отслеживает.
-refresh_worker() {
-  local -r service="$1" link_name="$2" fingerprint_file="$3" watch_env="${4:-}"
-  local next_fingerprint running_target running_fingerprint
-  next_fingerprint="$(fingerprint_in "$release_dir" "$fingerprint_file")"
-  running_target="$(readlink "$link_name" 2>/dev/null || true)"
-  running_fingerprint=""
-  [[ -z "$running_target" ]] ||
-    running_fingerprint="$(fingerprint_in "$RELEASE_ROOT/$running_target" "$fingerprint_file")"
-  if [[ -n "$next_fingerprint" && "$next_fingerprint" == "$running_fingerprint" ]] &&
-    unit_runs_from_link "$service" "$link_name" &&
-    systemctl is-active --quiet "$service"; then
-    if [[ "$watch_env" != watch-env ]] || env_unchanged "$link_name"; then
-      printf 'kept'
-      return 0
-    fi
-    printf 'openqareer-activate: environment of %s changed or unreadable, restarting\n' "$service" >&2
-  fi
-  local -r previous_target="$running_target"
-  atomic_link "releases/$release_sha" "$link_name"
-  # Вывод перезапуска — в stderr: stdout функции — только её итог.
-  if ! sudo -n /usr/bin/systemctl restart "$service" >&2 ||
-    ! systemctl is-active --quiet "$service"; then
-    [[ -z "$previous_target" ]] || atomic_link "$previous_target" "$link_name"
-    return 1
-  fi
-  [[ "$watch_env" != watch-env ]] || record_env_hash "$link_name"
-  printf 'restarted'
-}
-
 maintenance_state=none
 if maintenance_installed; then
-  maintenance_state="$(refresh_worker "$MAINTENANCE_SERVICE" "$MAINTENANCE_LINK" maintenance.fingerprint watch-env)" ||
+  maintenance_state="$(refresh_worker "$MAINTENANCE_SERVICE" "$MAINTENANCE_LINK" maintenance.fingerprint "releases/$release_sha" watch-env)" ||
     fail "maintenance service is not active after release restart; check journalctl -u $MAINTENANCE_SERVICE"
 fi
 
 # Хост без юнита воркера соответствия (до bootstrap) пропускается, установленный обязан подняться.
 mechanics_state=none
 if systemctl cat "$MECHANICS_SERVICE" >/dev/null 2>&1; then
-  mechanics_state="$(refresh_worker "$MECHANICS_SERVICE" "$MECHANICS_LINK" vacancy-mechanics.fingerprint)" ||
+  mechanics_state="$(refresh_worker "$MECHANICS_SERVICE" "$MECHANICS_LINK" vacancy-mechanics.fingerprint "releases/$release_sha")" ||
     fail "vacancy mechanics service is not active after release restart; check journalctl -u $MECHANICS_SERVICE"
 fi
 

@@ -2,7 +2,8 @@
  * B889: the block «Вакансии … в цифрах» after the list: median salary, the three biggest
  * employers, shares of work formats. Everything is read from the section facts the maintenance
  * process wrote; a figure the data cannot carry (fewer than 30 ranges, fewer than 30 vacancies
- * with a stated format) is left out and the other columns share the width.
+ * with a stated format, or a format known for under 80 % of the section, B954) is left out and
+ * the other columns share the width.
  */
 import { isRussianInterface, tightPercent } from '../../shared/i18n/dates';
 import { interfaceLocale, t } from '../../shared/i18n/t';
@@ -13,6 +14,14 @@ import type { SectionFacts } from './catalogSectionFacts';
 import type { Names } from './catalogListingNames';
 
 const NBSP = '\u00a0';
+
+/**
+ * B954: доли форматов показываются, когда формат известен не меньше чем у такой части раздела.
+ * Удалённость площадки называют почти всегда, остальное — редко, поэтому по малой части выходит
+ * «Удалённо 99 %». При 0,8 любая показанная доля отличается от доли по всему разделу не больше
+ * чем на 20 пунктов, каким бы ни был формат у остальных.
+ */
+export const MIN_FORMAT_COVERAGE = 0.8;
 
 const grouped = (value: number): string =>
   value.toLocaleString(interfaceLocale()).replace(/\s/gu, NBSP);
@@ -98,7 +107,7 @@ function companiesColumn(facts: SectionFacts, sectionPath: string): string {
 
 function formatsColumn(facts: SectionFacts): string {
   const formats = facts.formats;
-  if (!formats) return '';
+  if (!formats || formats.sample < facts.open * MIN_FORMAT_COVERAGE) return '';
   const rows: [string, number][] = [
     [t('Удалённо'), formats.remote],
     [t('Гибрид'), formats.hybrid],

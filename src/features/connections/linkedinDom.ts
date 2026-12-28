@@ -8,9 +8,17 @@ export function parseFragment(html: string): Document {
   return new DOMParser().parseFromString(html, 'text/html');
 }
 
+/** Text content where a line break separates words: `textContent` alone glues them together. */
+function textWithBreaks(el: Element): string | null {
+  if (!el.querySelector('br')) return el.textContent;
+  const clone = el.cloneNode(true) as Element;
+  clone.querySelectorAll('br').forEach((node) => node.replaceWith(' '));
+  return clone.textContent;
+}
+
 /** Trimmed, whitespace-collapsed text content, or `undefined` when blank. */
 export function textOf(el: Element | null | undefined): string | undefined {
-  const text = el?.textContent?.replace(/\s+/gu, ' ').trim();
+  const text = (el ? textWithBreaks(el) : null)?.replace(/\s+/gu, ' ').trim();
   return text && text.length > 0 ? text : undefined;
 }
 

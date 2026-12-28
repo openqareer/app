@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { localWorkerLimit, planChecks, planFast } from './check-changed.mjs';
+import { localWorkerLimit, planChecks, planFast, testChunks } from './check-changed.mjs';
 
 const impact = (over = {}) => ({
   unitFiles: [],
@@ -59,15 +59,37 @@ describe('localWorkerLimit (19.11: хук без лимита грузил Mac �
   });
 });
 
-describe('planFast: до push только ESLint, prettier и ci-plan', () => {
+describe('planFast: до push — то, что дёшево ловит красный CI', () => {
   const fast = (...files) => planFast(files, prettierTargets);
 
-  it('правка кабинета: eslint по изменённым файлам, без ci-plan', () => {
-    expect(fast('src/App.tsx', 'README.md')).toEqual({
-      lintFiles: ['src/App.tsx'],
-      formatFiles: [],
-      ciPlan: false,
-    });
+  it('правка кабинета: eslint, типы, словарь и правила текстов', () => {
+    const plan = fast('src/App.tsx', 'README.md');
+    expect(plan).toMatchObject({ lintFiles: ['src/App.tsx'], formatFiles: [], typecheck: true });
+    expect(plan.i18n).toBe(true);
+    expect(plan.tests).toContain('src/features/shell/productVocabulary.test.ts');
+    expect(plan.tests).not.toContain('scripts/ci-plan.test.mjs');
+  });
+
+  it('правка сервера: инварианты базы, без словаря', () => {
+    const plan = fast('server/data/a.ts');
+    expect(plan.tests).toEqual(['server/data/bigTableAlter.test.ts']);
+    expect(plan.i18n).toBe(false);
+  });
+
+  it('изменённые тесты запускаются сами и первыми, без повторов', () => {
+    const own = 'server/data/bigTableAlter.test.ts';
+    const plan = fast(own);
+    expect(plan.tests[0]).toBe(own);
+    expect(plan.tests.filter((file) => file === own)).toHaveLength(1);
+  });
+
+  it('тест дороже 30 с процессора оставлен CI, даже если изменён', () => {
+    const heavy = 'server/vacancies/expiredPurgeCoverage.test.ts';
+    expect(fast(heavy).tests).not.toContain(heavy);
+  });
+
+  it('e2e-спеки и документы до push тестов не запускают', () => {
+    expect(fast('e2e/foo.spec.ts', 'README.md').tests).toEqual([]);
   });
 
   it.each([
@@ -77,10 +99,20 @@ describe('planFast: до push только ESLint, prettier и ci-plan', () => {
     'scripts/invariant-tests.mjs',
     '.github/workflows/verify-and-deploy.yml',
   ])('%s: проверяется ci-plan', (file) => {
-    expect(fast(file).ciPlan).toBe(true);
+    expect(fast(file).tests).toContain('scripts/ci-plan.test.mjs');
   });
 
   it('prettier только на своих путях', () => {
     expect(fast('e2e/foo.spec.ts', 'src/a.ts').formatFiles).toEqual(['e2e/foo.spec.ts']);
+  });
+});
+
+describe('testChunks: пачки влезают в быстрое место очереди', () => {
+  const files = Array.from({ length: 23 }, (_, n) => `${n}.test.ts`);
+
+  it('по пять файлов, лишнее остаётся CI', () => {
+    const { chunks, left } = testChunks(files);
+    expect(chunks.map((chunk) => chunk.length)).toEqual([5, 5]);
+    expect(left).toBe(13);
   });
 });

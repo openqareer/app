@@ -1,4 +1,9 @@
 import type { RegisteredVacancySource, VacancySourceMeasurement } from '../defaultVacancySources';
+import {
+  mcfPartsEnabled,
+  MYCAREERSFUTURE_SOURCE_ID,
+  myCareersFutureParts,
+} from './myCareersFutureFeed';
 import type { DetailTextSource } from '../detailTextSources';
 import type { SourceReading } from '../multiSourceVacancyEngine';
 import { htmlToFeedText } from '../../connectors/feedText';
@@ -22,6 +27,8 @@ import { PLATFORM_DISABLED_REASON, PLATFORM_IDS, platformEnabled } from '../plat
 export const FREEHIRE_SOURCE_PREFIX = 'src-fh-';
 /** Опрос раз в три часа: как доски ATS после #571. */
 const REFRESH_MINUTES = 180;
+/** B886: крупная лента без полного чтения — раз в час. */
+const OFTEN_REFRESH_MINUTES: Readonly<Record<string, number>> = { mycareersfuture: 60 };
 
 const FEEDS: readonly FreehireFeed[] = [
   ...RUSSIAN_COMPANY_FEEDS,
@@ -90,7 +97,8 @@ export const FREEHIRE_FEED_SOURCES: readonly RegisteredVacancySource[] = FEEDS.m
   addressStatus: 'live',
   ...rollout(f.id),
   targetUrl: f.homeUrl,
-  refreshIntervalMinutes: PLATFORM_BY_ID.get(f.id)?.refreshMinutes ?? REFRESH_MINUTES,
+  refreshIntervalMinutes:
+    PLATFORM_BY_ID.get(f.id)?.refreshMinutes ?? OFTEN_REFRESH_MINUTES[f.id] ?? REFRESH_MINUTES,
   itemsFoundTotal: 0,
   itemsActiveTotal: 0,
 }));
@@ -165,6 +173,11 @@ export async function fetchFreehireFeed(
   // Предохранитель: срез сохраняется, новых вакансий нет (частичное чтение без строк).
   if (tripped) return { vacancies: [], partial: true, skipped: true };
   const observedAt = new Date().toISOString();
+  // B886: крупный список пишется порциями; пустой частичный улов сам по себе никого не снимает.
+  if (sourceId === MYCAREERSFUTURE_SOURCE_ID && mcfPartsEnabled()) {
+    const context = { observedAt, sourceName };
+    return { vacancies: [], partial: true, parts: () => myCareersFutureParts(context, { client }) };
+  }
   // Прочим лентам прежняя запись не передаётся: из неё бралась бы старая дата публикации.
   const isPlatform = PLATFORM_IDS.some((id) => id === feed.id && platformEnabled(id));
   const known = isPlatform ? getKnownVacancy : undefined;
@@ -174,6 +187,7 @@ export async function fetchFreehireFeed(
     vacancies: [...listing.vacancies],
     partial: listing.partial,
     ...(listing.dropObservedBefore ? { dropObservedBefore: listing.dropObservedBefore } : {}),
+    ...(listing.commit ? { commit: listing.commit } : {}),
   };
 }
 
