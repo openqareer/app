@@ -116,7 +116,7 @@ export function editSource(slice: TargetedResumeSlice, id: string): string | nul
 
 export function withDecision(
   choices: ResumeEditChoices,
-  decision: Exclude<ResumeEditDecision, { action: 'lang' | 'template' }>,
+  decision: Extract<ResumeEditDecision, { action: 'cancel' | 'restore' | 'text' }>,
   source: string,
 ): ResumeEditChoices {
   const others = choices.cancelled.filter((id) => id !== decision.id);

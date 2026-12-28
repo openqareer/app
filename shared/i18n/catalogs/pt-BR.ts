@@ -876,6 +876,7 @@
 "Неверные параметры запроса вакансий.":["Parâmetros inválidos na consulta de vagas."],\
 "Неверные фильтры подборки для разбора.":["Os filtros desta análise não são válidos."],\
 "Неверный список вакансий для разбора.":["A lista de vagas para análise não é válida."],\
+"В подборе уже десять ролей. Уберите одну, чтобы добавить новую.":["Suas vagas recomendadas já cobrem dez cargos. Remova um para adicionar outro."],\
 "Для действий от вашего имени требуется действующее согласие.":["Para agir em seu nome é preciso um consentimento válido."],\
 "Не удалось выполнить действия. Попробуйте позже.":["Não foi possível executar as ações. Tente novamente mais tarde."],\
 "Некорректные параметры kill-switch.":["As configurações do kill-switch são inválidas."],\
@@ -1052,7 +1053,6 @@
 "Место работы в профиле изменилось. Обновите страницу.":["Este emprego mudou no seu perfil. Atualize a página."],\
 "Место работы не найдено.":["Emprego não encontrado."],\
 "Напишите результат.":["Informe o resultado."],\
-"В подборе уже десять ролей. Уберите одну, чтобы добавить новую.":["Suas vagas recomendadas já cobrem dez cargos. Remova um para adicionar outro."],\
 "Название роли не прочиталось.":["Não foi possível ler o nome do cargo."],\
 "Неизвестный исход.":["Resultado desconhecido."],\
 "Переписка изменилась.":["A conversa mudou."],\
@@ -1246,6 +1246,7 @@
 "Вставьте ссылку на вакансию или её текст.":["Cole o link da vaga ou o texto dela."],\
 "Не удалось посчитать страницы.":["Não foi possível contar as páginas."],\
 "Резюме не прошло проверку полей.":["Alguns campos do currículo são inválidos."],\
+"Не помещается на две страницы. Сначала уберите другой пункт.":["Não cabe em duas páginas. Remova outro item primeiro."],\
 "Перевод не собрался. Повторите.":["A tradução não funcionou. Tente de novo."],\
 "Резюме изменилось. Откройте его снова.":["Seu currículo mudou. Abra-o de novo."],\
 "Этого числа нет в профиле.":["Este número não está no seu perfil."],\
@@ -2712,10 +2713,18 @@
 "Шаблон резюме":["Modelo de currículo"],\
 "Шаблон: {name}":["Modelo: ",["name"]],\
 "Язык резюме":["Idioma do currículo"],\
+"Вернуть":["Restaurar"],\
+"Вернуть как было":["Desfazer as alterações"],\
+"Курсы":["Cursos"],\
+"Навыки":["Habilidades"],\
+"Не вошло · {count}":["Não incluído · ",["count"]],\
+"Правка не сохранилась. Повторите.":["A edição não foi salva. Tente de novo."],\
+"Проекты":["Projetos"],\
+"Сертификаты":["Certificados"],\
+"Состав резюме":["Conteúdo do currículo"],\
+"Убрано, чтобы хватило места":["Removido para abrir espaço"],\
 "Даты в «{name}»":["Datas em ",["name"]],\
 "Уточнить даты":["Corrigir datas"],\
-"Вернуть":["Restaurar"],\
-"Правка не сохранилась. Повторите.":["A edição não foi salva. Tente de novo."],\
 "Правки под вакансию":["Edições para esta vaga"],\
 "Текст правки":["Texto da edição"],\
 "Что изменено · {count}":["O que mudou · ",["count"]],\
@@ -2812,7 +2821,6 @@
 "Показать резюме работодателям из другой страны":["Mostrar meu currículo a empregadores de outro país"],\
 "Согласен на обработку персональных данных работодателем":["Concordo que o empregador processe meus dados pessoais"],\
 "Чтобы отправить отклик, войдите в hh.ru в окне приложения":["Para enviar sua candidatura, entre no hh.ru na janela do app"],\
-"Навыки":["Habilidades"],\
 "О себе":["Sobre"],\
 "Опыт по местам":["Experiência profissional"],\
 "{count, plural, one {# правка} few {# правки} many {# правок} other {# правки}} под эту вакансию":[["count","plural",{"one":["#"," edição"],"other":["#"," edições"]}]," para esta vaga"],\
@@ -3584,7 +3592,6 @@
 "В карточке больше нет места, в неё не вошло: {left}. Внесите эти правки и напишите мне об остальном ещё раз.":["O cartão está cheio e isto não coube: ",["left"],". Adicione estas alterações ao perfil e me conte o restante de novo."],\
 "В описании проекта «{group}» больше нет места, туда не вошло: {left}. Сократите описание и напишите мне об этом ещё раз.":["A descrição de “",["group"],"” está cheia e isto não coube: ",["left"],". Encurte-a e me conte de novo."],\
 "Пожелания":["Preferências"],\
-"Проекты":["Projetos"],\
 "ИИ-консультант печатает":["O coach de IA está digitando"],\
 "Открыть «Карьеру»":["Abrir Carreira"],\
 "Открыть вакансии":["Abrir vagas"],\

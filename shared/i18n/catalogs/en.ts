@@ -876,6 +876,7 @@
 "Неверные параметры запроса вакансий.":["Invalid job request settings."],\
 "Неверные фильтры подборки для разбора.":["The filters for this review aren’t valid."],\
 "Неверный список вакансий для разбора.":["The list of jobs to review isn’t valid."],\
+"В подборе уже десять ролей. Уберите одну, чтобы добавить новую.":["Your matches already cover ten roles. Remove one to add a new one."],\
 "Для действий от вашего имени требуется действующее согласие.":["Actions on your behalf need your current consent."],\
 "Не удалось выполнить действия. Попробуйте позже.":["Couldn’t carry out the actions. Try again later."],\
 "Некорректные параметры kill-switch.":["The kill-switch settings are invalid."],\
@@ -1052,7 +1053,6 @@
 "Место работы в профиле изменилось. Обновите страницу.":["This job changed in your profile. Refresh the page."],\
 "Место работы не найдено.":["Job entry not found."],\
 "Напишите результат.":["Enter the result."],\
-"В подборе уже десять ролей. Уберите одну, чтобы добавить новую.":["Your matches already cover ten roles. Remove one to add a new one."],\
 "Название роли не прочиталось.":["Couldn’t read the role title."],\
 "Неизвестный исход.":["Unknown outcome."],\
 "Переписка изменилась.":["The conversation has changed."],\
@@ -1246,6 +1246,7 @@
 "Вставьте ссылку на вакансию или её текст.":["Paste a link to the job or its text."],\
 "Не удалось посчитать страницы.":["Couldn’t count the pages."],\
 "Резюме не прошло проверку полей.":["Some resume fields are invalid."],\
+"Не помещается на две страницы. Сначала уберите другой пункт.":["This doesn\'t fit on two pages. Remove another item first."],\
 "Перевод не собрался. Повторите.":["The translation didn’t work. Try again."],\
 "Резюме изменилось. Откройте его снова.":["Your resume has changed. Open it again."],\
 "Этого числа нет в профиле.":["This number isn’t in your profile."],\
@@ -2712,10 +2713,18 @@
 "Шаблон резюме":["Resume template"],\
 "Шаблон: {name}":["Template: ",["name"]],\
 "Язык резюме":["Resume language"],\
+"Вернуть":["Restore"],\
+"Вернуть как было":["Undo all changes"],\
+"Курсы":["Courses"],\
+"Навыки":["Skills"],\
+"Не вошло · {count}":["Left out · ",["count"]],\
+"Правка не сохранилась. Повторите.":["The edit wasn’t saved. Try again."],\
+"Проекты":["Projects"],\
+"Сертификаты":["Certificates"],\
+"Состав резюме":["Resume contents"],\
+"Убрано, чтобы хватило места":["Removed to make room"],\
 "Даты в «{name}»":["Dates at ",["name"]],\
 "Уточнить даты":["Fix dates"],\
-"Вернуть":["Restore"],\
-"Правка не сохранилась. Повторите.":["The edit wasn’t saved. Try again."],\
 "Правки под вакансию":["Edits for this job"],\
 "Текст правки":["Edit text"],\
 "Что изменено · {count}":["What changed · ",["count"]],\
@@ -2812,7 +2821,6 @@
 "Показать резюме работодателям из другой страны":["Show my resume to employers in another country"],\
 "Согласен на обработку персональных данных работодателем":["I agree to the employer processing my personal data"],\
 "Чтобы отправить отклик, войдите в hh.ru в окне приложения":["To send your application, sign in to hh.ru in the app window"],\
-"Навыки":["Skills"],\
 "О себе":["About"],\
 "Опыт по местам":["Work experience"],\
 "{count, plural, one {# правка} few {# правки} many {# правок} other {# правки}} под эту вакансию":[["count","plural",{"one":["#"," edit"],"other":["#"," edits"]}]," for this job"],\
@@ -3584,7 +3592,6 @@
 "В карточке больше нет места, в неё не вошло: {left}. Внесите эти правки и напишите мне об остальном ещё раз.":["This card is full, so this didn’t fit: ",["left"],". Add these edits to your profile and tell me about the rest again."],\
 "В описании проекта «{group}» больше нет места, туда не вошло: {left}. Сократите описание и напишите мне об этом ещё раз.":["The description of “",["group"],"” is full, so this didn’t fit: ",["left"],". Shorten it and tell me about it again."],\
 "Пожелания":["Preferences"],\
-"Проекты":["Projects"],\
 "ИИ-консультант печатает":["The AI coach is typing"],\
 "Открыть «Карьеру»":["Open Career"],\
 "Открыть вакансии":["Open jobs"],\
