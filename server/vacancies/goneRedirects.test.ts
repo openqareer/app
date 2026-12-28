@@ -22,6 +22,11 @@ describe('B985: какой переход говорит «вакансии не
 
   it.each([
     ['https://acme.careerplug.com/jobs/3522394', '/account'],
+    // Общий переход на главную сайта площадки — так выглядит и блокировка.
+    ['https://acme.careerplug.com/jobs/3522394', 'https://app.careerplug.com/'],
+    ['https://acme.breezy.hr/p/abc-engineer', 'https://breezy.hr/'],
+    ['https://acme.bamboohr.com/careers/41', 'https://www.bamboohr.com/careers'],
+    ['https://acme.recruitee.com/o/engineer', 'https://recruitee.com/'],
     ['https://acme.careerplug.com/jobs/3522394', 'https://acme.r365hire.com/'],
     ['https://acme.applytojob.com/apply/abc/Sign', 'https://info.jazzhr.com/job-seekers.html'],
     ['https://acme.hireclick.com/job/123', '/jobboard'],

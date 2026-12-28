@@ -167,6 +167,45 @@ describe('пустые доски и карьерные сайты ждут от
     expect(asked).toBe(UNSEEN_MAX_UNANSWERED);
     expect(pool.getVacancy('mute')?.status).toBe('active');
   });
+
+  it('после молчания спрашивает раз в семь дней и снимает, когда ответят 404', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const pool = new SqliteVacancyPoolStore({ databasePath: ':memory:' });
+    cleanup.push(() => pool.close());
+    pool.replaceSourceSlice(SOURCE, [vacancy('mute', 3)]);
+    const unanswered = memoryGoneStore();
+    let status = 503;
+    let asked = 0;
+    const probe = async () => {
+      asked += 1;
+      return { status };
+    };
+    const start = Date.now();
+    const at = (ms: number) =>
+      checkUnseenLinks(
+        pool,
+        probe,
+        [SOURCE],
+        new UnseenLinkWalk(0, () => 0, memoryGoneStore(), undefined, unanswered),
+        ms,
+      );
+    let last = start;
+    for (let turn = 0; turn < UNSEEN_MAX_UNANSWERED; turn += 1) {
+      last = start + turn * (UNSEEN_REPROBE_MS + 1);
+      await at(last);
+    }
+
+    await at(last + 7 * DAY - 1);
+    expect(asked).toBe(UNSEEN_MAX_UNANSWERED);
+    await at(last + 7 * DAY);
+    expect(asked).toBe(UNSEEN_MAX_UNANSWERED + 1);
+    await at(last + 8 * DAY);
+    expect(asked).toBe(UNSEEN_MAX_UNANSWERED + 1);
+    status = 404;
+    await at(last + 14 * DAY);
+    expect(asked).toBe(UNSEEN_MAX_UNANSWERED + 2);
+    expect(pool.getVacancy('mute')).toBeUndefined();
+  });
 });
 
 describe('B985: журнал называет, сколько обход карьерных сайтов снял и оставил', () => {

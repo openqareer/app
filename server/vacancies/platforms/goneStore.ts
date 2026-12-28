@@ -55,11 +55,13 @@ export function fileGoneStore(path: string): GoneStore {
 
 let current = memoryGoneStore();
 let unanswered = memoryGoneStore();
+let emptyBoard = memoryGoneStore();
 
 export function useGoneFile(databasePath: string): void {
   if (databasePath === ':memory:') return;
   current = fileGoneStore(`${databasePath}.platform-gone.json`);
   unanswered = fileGoneStore(`${databasePath}.link-unanswered.json`);
+  emptyBoard = fileGoneStore(`${databasePath}.empty-board.json`);
 }
 
 /** Общее хранилище процесса: файл подключается позже, чем создаётся обход. */
@@ -73,3 +75,5 @@ const shared = (store: () => GoneStore): GoneStore => ({
 export const sharedGoneStore = shared(() => current);
 /** B985: тот же файл-словарь, но значение — сколько раз страница вакансии не ответила. */
 export const sharedUnansweredStore = shared(() => unanswered);
+/** B985: счётчики пределов пути пустых досок. */
+export const sharedEmptyBoardStore = shared(() => emptyBoard);

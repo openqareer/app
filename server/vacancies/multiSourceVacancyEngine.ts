@@ -47,7 +47,11 @@ import type {
   VacancySourceConfig,
 } from '../domain/unifiedVacancy';
 import { confirmsLiveness, isConfirmingPlatform, sourceKind } from './poolLiveness';
-import { sharedGoneStore, sharedUnansweredStore } from './platforms/goneStore';
+import {
+  sharedEmptyBoardStore,
+  sharedGoneStore,
+  sharedUnansweredStore,
+} from './platforms/goneStore';
 import {
   checkUnseenLinks,
   linkCheckSourceIds,
@@ -162,6 +166,7 @@ import {
   noPageAlive,
   pagesConfirmedGone,
 } from './emptyBoard';
+import { notePageAsked, takePagesRoom, takeRemovalRoom } from './emptyBoardBudget';
 import { addsOnly } from './careerSites';
 import { logRemovalTally } from './removalTally';
 import { tallyStaleReasons, type StaleTally } from './staleReasons';
@@ -3178,7 +3183,10 @@ export class MultiSourceVacancyEngine {
     // B886, B985: площадка, которая не открылась, читается как пустая (25.12: 1 775 вакансий с 355
     // досок, часть открыта). Пустому списку верим только после проверки.
     const emptied = read.length === 0 && active > 0;
-    const closedBoard = emptied && this.emptyBoardClosed(source, existing, nowMs);
+    const closedBoard =
+      emptied &&
+      this.emptyBoardClosed(source, existing, nowMs) &&
+      takeRemovalRoom(sharedEmptyBoardStore, source.id, active, nowMs);
     if (closedBoard) {
       logRemovalTally({ path: 'empty_board', removed: active, kept: 0, sourceId: source.id });
     }
@@ -3212,7 +3220,9 @@ export class MultiSourceVacancyEngine {
     const stoppable: LinkProbe = async (url) =>
       this.signal?.aborted ? { error: 'stopping' } : probe(url);
     const links = this.pool.loadSourceLinks(source.id);
-    if (!(await noPageAlive(links, stoppable))) {
+    if (!takePagesRoom(sharedEmptyBoardStore, source.id, links.length, Date.now())) return;
+    const asking = () => notePageAsked(sharedEmptyBoardStore, Date.now());
+    if (!(await noPageAlive(links, stoppable, asking))) {
       // Прерванная остановкой службы проверка доску не «оставила»: она не окончена.
       if (this.signal?.aborted) return;
       const kept = links.length;

@@ -1,8 +1,9 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { UnifiedVacancy, VacancySourceConfig } from '../domain/unifiedVacancy';
 import type { LinkProbe } from './linkLivenessProbe';
 import { noPageAlive } from './emptyBoard';
 import { MultiSourceVacancyEngine } from './multiSourceVacancyEngine';
+import { sharedEmptyBoardStore } from './platforms/goneStore';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
 
 const HOUR = 60 * 60 * 1000;
@@ -188,6 +189,44 @@ describe('B985: доска пуста только со второго раза 
     const { left, asked } = await readEmptyAt([0, 48], GONE, { count: 210 });
     expect(left).toBe(210);
     expect(asked).toEqual([]);
+  });
+});
+
+describe('B985: пределы пути пустых досок', () => {
+  const DAY = 24 * HOUR;
+  const spend = (name: 'removed' | 'pages', period: number, used: number) => {
+    sharedEmptyBoardStore.set(`${name}_period`, period);
+    sharedEmptyBoardStore.set(name, used);
+  };
+  afterEach(() => {
+    vi.useRealTimers();
+    for (const key of ['removed', 'removed_period', 'pages', 'pages_period']) {
+      sharedEmptyBoardStore.delete(key);
+    }
+  });
+
+  it('суточный предел исчерпан: доска цела, назавтра снята без повторных вопросов', async () => {
+    spend('removed', Math.floor((T0 + 26 * HOUR) / DAY), 1_498);
+    const today = await readEmptyAt([0, 25, 26], GONE);
+    expect(today.left).toBe(5);
+    spend('removed', Math.floor((T0 + 26 * HOUR) / DAY), 1_498);
+    const tomorrow = await readEmptyAt([0, 25, 26, 50], GONE);
+    expect(tomorrow.left).toBe(0);
+    expect(tomorrow.asked).toHaveLength(5);
+  });
+
+  it('предел страниц: доска не помещается — ни одного запроса, она цела', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    spend('pages', Math.floor(Date.now() / (15 * 60_000)), 296);
+    const { left, asked } = await readEmptyAt([0, 25, 26], GONE);
+    expect(asked).toEqual([]);
+    expect(left).toBe(5);
+  });
+
+  it('проверенные страницы списываются из предела', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    await readEmptyAt([0, 25], GONE);
+    expect(sharedEmptyBoardStore.get('pages')).toBe(5);
   });
 });
 

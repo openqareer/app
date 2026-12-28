@@ -1,9 +1,9 @@
 import { isPostingPage, platformCardUrl } from './platforms/cardProbe';
 import { askPage, isPinpointPosting } from './closedRedirect';
-import { hasClosedPageText, saysClosed, saysOpen } from './closedPageText';
+import { closedPagePlatform, hasClosedPageText, saysClosed, saysOpen } from './closedPageText';
 import { guardWebFetch } from '../connectors/publicFetch';
 import { logGoneEvidence } from './goneEvidence';
-import { logRemovalTally } from './removalTally';
+import { logRemovalTally, noteClosedTextAbsent } from './removalTally';
 import { officialFeedAsker } from './listedInFeed';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import { mapWithConcurrency } from './boundedConcurrency';
@@ -450,6 +450,12 @@ function needsGet(url: string): boolean {
   return workable || card || isPinpointPosting(url) || hasClosedPageText(url);
 }
 
+function noteOpenWithoutClosedText(url: string, outcome: LinkProbeOutcome): void {
+  if (outcome.status !== 200 || outcome.pageSignal !== undefined) return;
+  const platform = closedPagePlatform(url);
+  if (platform) noteClosedTextAbsent(platform, url);
+}
+
 export function createHttpLinkProbe(options: HttpLinkProbeOptions = {}): LinkProbe {
   // Адрес приходит из чужой ленты: имя и ответ DNS проверяются при соединении.
   const fetchImpl = guardWebFetch(options.fetchImpl ?? fetch);
@@ -499,7 +505,10 @@ export function createHttpLinkProbe(options: HttpLinkProbeOptions = {}): LinkPro
           page.ok && page.headers.get('content-type')?.includes('text/html')
             ? await pagePrefix(page, hasClosedPageText(url) ? LONG_PAGE_PREFIX_LIMIT : undefined)
             : undefined;
-        return html === undefined ? outcome : withPage(outcome, html, url);
+        if (html === undefined) return outcome;
+        const read = withPage(outcome, html, url);
+        noteOpenWithoutClosedText(url, read);
+        return read;
       } finally {
         if (page.body && !page.body.locked) await page.body.cancel().catch(() => {});
       }

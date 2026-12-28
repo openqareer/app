@@ -1,4 +1,4 @@
-import { EMPTY_READING, emptySinceMs } from './emptyReading';
+import { EMPTY_READING, emptySinceMs, PAGES_GONE } from './emptyReading';
 import { followsPosting, saysGone } from './goneRedirects';
 import { judgeLinkOutcome, type LinkProbe } from './linkLivenessProbe';
 import type { VacancyLink } from './vacancyPoolStore';
@@ -13,9 +13,6 @@ const REDIRECT_HOPS = 3;
 /** Прошлое полное чтение тоже было пустым, и с первого такого прошли сутки. */
 export const emptyBoardDue = (message: string | undefined, nowMs: number): boolean =>
   nowMs - emptySinceMs(message) >= EMPTY_BOARD_CONFIRM_AFTER_MS;
-
-/** Отметка с временем проверки: переживает перезапуск и стирается первым непустым чтением. */
-const PAGES_GONE = / pages_gone=(\S+)$/;
 
 export const pagesConfirmedGone = (message: string | undefined, nowMs: number): boolean =>
   message?.startsWith(EMPTY_READING) === true &&
@@ -80,14 +77,17 @@ async function showsNoVacancy(link: VacancyLink, probe: LinkProbe): Promise<bool
 
 /**
  * `true` — каждая страница доски ответила, что вакансии нет. Первая живая или не ответившая
- * страница останавливает проверку и оставляет доску до следующего чтения.
+ * страница останавливает проверку и оставляет доску до следующего чтения. `asking` называется
+ * перед каждой спрошенной страницей.
  */
 export async function noPageAlive(
   links: readonly VacancyLink[],
   probe: LinkProbe,
+  asking: () => void = () => {},
 ): Promise<boolean> {
   if (links.length === 0) return false;
   for (const link of links) {
+    asking();
     if (!(await showsNoVacancy(link, probe))) return false;
   }
   return true;

@@ -39,6 +39,7 @@ readonly ALLOWED_KEYS=(
   OPENQAREER_CLOSE_DEAD_CARDS
   OPENQAREER_COLLECTOR_BUFFER
   OPENQAREER_COMPANY_SOURCES
+  OPENQAREER_EMPTY_BOARD_PAGES
   OPENQAREER_ENGLISH_USERNAMES
   OPENQAREER_EXA_API_KEY
   OPENQAREER_EXPIRED_PURGE
@@ -195,6 +196,8 @@ readonly SITE_REMOVAL_PATTERN='^(on|off)$'
 # B911: сколько ссылок сайтов компаний спрашивать за такт 15 мин; 0 выключает обход.
 readonly PAGE_CHECK_KEY='^OPENQAREER_PAGE_CHECK_PER_TICK$'
 readonly PAGE_CHECK_PATTERN='^(0|[1-9][0-9]{0,2}|1000)$'
+# B985: сколько страниц пустых досок проверять за 15 мин (по умолчанию 300); 0 останавливает.
+readonly EMPTY_PAGES_KEY='^OPENQAREER_EMPTY_BOARD_PAGES$'
 # B969: имя работодателя вместо номера доски.
 readonly BOARD_NAMES_KEY='^OPENQAREER_BOARD_NAMES$'
 readonly BOARD_NAMES_PATTERN='^(off|count|on)$'
@@ -280,6 +283,8 @@ while IFS= read -r line || [[ -n "$line" ]]; do
   elif [[ "$key" =~ $RESTORE_LIMIT_KEY ]]; then
     [[ "$value" =~ $RESTORE_LIMIT_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $PAGE_CHECK_KEY ]]; then
+    [[ "$value" =~ $PAGE_CHECK_PATTERN ]] || fail "value for $key has an unexpected shape"
+  elif [[ "$key" =~ $EMPTY_PAGES_KEY ]]; then
     [[ "$value" =~ $PAGE_CHECK_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $ABSENT_CONFIRM_KEY ]]; then
     [[ "$value" =~ $ABSENT_CONFIRM_PATTERN ]] || fail "value for $key has an unexpected shape"

@@ -123,3 +123,25 @@ describe('B985: журнал называет, сколько путь надп�
     info.mockRestore();
   });
 });
+
+describe('B985: 200 без надписи о закрытии считается по площадке, раз в сутки на карточку', () => {
+  it('повтор той же карточки за сутки строки не добавляет; закрытая не считается', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const open = 'https://acme.gupy.io/jobs/absent-1';
+    await verdict(open, '<h1>Engineer</h1>');
+    await verdict(open, '<h1>Engineer</h1>');
+    await verdict('https://acme.gupy.io/jobs/absent-2', '<span>Candidaturas encerradas</span>');
+    await verdict('https://boards.example/jobs/absent-3', '<h1>Engineer</h1>');
+    vi.setSystemTime(Date.now() + 24 * 60 * 60 * 1000);
+    await verdict(open, '<h1>Engineer</h1>');
+
+    const lines = info.mock.calls
+      .map(([line]) => JSON.parse(String(line)) as { event?: string })
+      .filter((line) => line.event === 'closed_text_absent');
+    const line = { event: 'closed_text_absent', platform: 'gupy', url: open };
+    expect(lines).toEqual([line, line]);
+    info.mockRestore();
+    vi.useRealTimers();
+  });
+});

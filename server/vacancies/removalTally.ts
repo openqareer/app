@@ -11,6 +11,21 @@ export interface RemovalTally {
   readonly sourceId?: string;
 }
 
+let absentDay = 0;
+let absentSeen = new Set<string>();
+
+/**
+ * B985: площадка с надписью «закрыто» ответила 200 без неё — отдельной строкой, чтобы смена их
+ * разметки была видна по площадкам. Карточка пишется раз в сутки (память процесса).
+ */
+export function noteClosedTextAbsent(platform: string, url: string, nowMs = Date.now()): void {
+  const day = Math.floor(nowMs / 86_400_000);
+  if (day !== absentDay) [absentDay, absentSeen] = [day, new Set()];
+  if (absentSeen.has(url)) return;
+  absentSeen.add(url);
+  console.info(JSON.stringify({ event: 'closed_text_absent', platform, url }));
+}
+
 export function logRemovalTally(tally: RemovalTally): void {
   if (tally.removed + tally.kept === 0) return;
   console.info(JSON.stringify({ event: 'page_removal_tally', ...tally }));

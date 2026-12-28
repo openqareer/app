@@ -16,6 +16,9 @@ export function emptyReading(input: {
   return input.open > 0 && (input.read === 0 || input.refused);
 }
 
+/** Отметка проверенных страниц пустой доски (`emptyBoard.ts`): стоит в конце сообщения. */
+export const PAGES_GONE = / pages_gone=(\S+)$/;
+
 const STREAK = new RegExp(`^${EMPTY_READING} n=(\\d+) open=\\d+(?: since=(\\S+))?`);
 
 /** B985: с какого времени подряд идут полные пустые чтения; `NaN` — их не было. */
@@ -33,6 +36,8 @@ export function noteEmptyReading(
   const inARow = Number(previous?.[1] ?? 0) + 1;
   const since =
     fullAtMs === undefined ? '' : ` since=${previous?.[2] ?? new Date(fullAtMs).toISOString()}`;
+  // Чтение, где снятие придержано, ответ проверки не стирает: иначе страницы спросят заново.
+  const mark = fullAtMs === undefined ? '' : (PAGES_GONE.exec(previousMessage ?? '')?.[0] ?? '');
   const faulty = inARow >= FAULTY_AFTER_EMPTY_READINGS;
   console.warn(
     JSON.stringify({
@@ -42,7 +47,7 @@ export function noteEmptyReading(
       inARow,
     }),
   );
-  return `${EMPTY_READING} n=${inARow} open=${open}${since}`;
+  return `${EMPTY_READING} n=${inARow} open=${open}${since}${mark}`;
 }
 
 /** Числа среза перечитываются после сбоя; пустое чтение записывает их само. */

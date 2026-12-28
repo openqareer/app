@@ -28,9 +28,11 @@ export const UNSEEN_REPROBE_MS = 6 * 60 * 60 * 1000;
 export const PAGE_OPEN_REPROBE_MS = 3 * 24 * 60 * 60 * 1000;
 /**
  * B985: столько раз подряд страница может не ответить (не раньше чем через 6 ч каждый раз, то есть
- * больше суток). Дальше не спрашиваем: вакансия остаётся открытой, а ссылка — в списке на разбор.
+ * больше суток). Дальше спрашиваем редко: вакансия остаётся открытой, а ссылка — в списке на разбор.
  */
 export const UNSEEN_MAX_UNANSWERED = 5;
+/** Промолчавшую столько раз спрашиваем не чаще: вдруг площадка начала отвечать 404. */
+export const UNSEEN_SILENT_RETRY_MS = 7 * 24 * 60 * 60 * 1000;
 /** Ссылок за такт. */
 export const UNSEEN_PROBE_LIMIT = 100;
 /** Ссылок одного источника за такт: чужой сервер не нагружается, молчащий не занимает весь такт. */
@@ -52,10 +54,17 @@ export class UnseenLinkWalk {
     readonly goneOnce: GoneStore = memoryGoneStore(),
     /** Не найденные полными чтениями крупной ленты: только их карточки и спрашиваются. */
     readonly missed: MissedStore = sharedMissedStore,
-    /** B985: сколько раз страница не ответила; файл, чтобы счёт пережил перезапуск. */
+    /**
+     * B985: сколько раз страница не ответила, а после последнего из них — время молчания; файл,
+     * чтобы пережить перезапуск.
+     */
     readonly unanswered: GoneStore = memoryGoneStore(),
   ) {}
 }
+
+/** `noted` меньше предела — счёт молчаний, иначе время последнего из них (всегда больше предела). */
+const mayAskSilent = (noted: number, nowMs: number): boolean =>
+  noted < UNSEEN_MAX_UNANSWERED || nowMs - noted >= UNSEEN_SILENT_RETRY_MS;
 
 /** Несколько ссылок источника, каждый раз другие: первые без ответа не закрывают остальные. */
 function pickFromSource(
@@ -67,7 +76,7 @@ function pickFromSource(
   const due = links.filter(
     (link) =>
       nowMs - (walk.askedAt.get(link.id) ?? 0) >= UNSEEN_REPROBE_MS &&
-      (walk.unanswered.get(link.id) ?? 0) < UNSEEN_MAX_UNANSWERED,
+      mayAskSilent(walk.unanswered.get(link.id) ?? 0, nowMs),
   );
   if (due.length <= count) return due;
   const start = Math.floor(walk.random() * due.length);
@@ -190,13 +199,14 @@ function noteUnanswered(
   asked: readonly VacancyLink[],
   sourceOf: ReadonlyMap<string, string>,
   answered: ReadonlySet<string>,
+  nowMs: number,
 ): void {
   for (const { id } of asked) {
     const sourceId = sourceOf.get(id)!;
     if (answered.has(id)) walk.unanswered.delete(id);
     else if (!PLATFORM_SOURCES.has(sourceId) && sourceId !== MYCAREERSFUTURE_SOURCE_ID) {
       const tries = (walk.unanswered.get(id) ?? 0) + 1;
-      walk.unanswered.set(id, tries);
+      walk.unanswered.set(id, tries < UNSEEN_MAX_UNANSWERED ? tries : nowMs);
       if (tries === UNSEEN_MAX_UNANSWERED) {
         console.warn(JSON.stringify({ event: 'unseen_link_unanswered', sourceId, id, tries }));
       }
@@ -274,7 +284,7 @@ export async function checkUnseenLinks(
     },
   });
   settleMarks(walk, openVacancyIds, goneVacancyIds);
-  noteUnanswered(walk, due, sourceOf, new Set([...openVacancyIds, ...saidGone]));
+  noteUnanswered(walk, due, sourceOf, new Set([...openVacancyIds, ...saidGone]), nowMs);
   // B911: открытую, но пропавшую из списка, не открываем каждые сутки.
   openVacancyIds
     .filter((id) => closesByPageOnly(sourceOf.get(id)!))
