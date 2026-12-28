@@ -8084,12 +8084,20 @@ msgid "Подпись обновления не прошла проверку. �
 msgstr "La signature de la mise à jour n’a pas pu être vérifiée. L’installation a été annulée."
 
 #. js-lingui-explicit-id
+msgid "Есть несохранённый текст"
+msgstr "Du texte n’est pas enregistré"
+
+#. js-lingui-explicit-id
 msgid "Загрузка прервалась. Работа продолжается на текущей версии, ничего не потеряно."
 msgstr "Le téléchargement a été interrompu. Vous pouvez continuer sur la version actuelle, rien n’est perdu."
 
 #. js-lingui-explicit-id
 msgid "Новое"
 msgstr "Nouveau"
+
+#. js-lingui-explicit-id
+msgid "Перезапустить не получилось"
+msgstr "Le redémarrage a échoué"
 
 #. js-lingui-explicit-id
 msgid "Сервис вернул ответ неожиданной формы. Повторите запрос."
@@ -21234,6 +21242,18 @@ msgstr "Notifications, {count} nouvelles"
 #. js-lingui-explicit-id
 msgid "Уведомления, новых: {count}, есть важное"
 msgstr "Notifications, {count} nouvelles, dont les importantes"
+
+#. js-lingui-explicit-id
+msgid "Обновление готово"
+msgstr "Mise à jour prête"
+
+#. js-lingui-explicit-id
+msgid "Перезапустим, когда закончится отправка"
+msgstr "Redémarrage dès la fin de l’envoi"
+
+#. js-lingui-explicit-id
+msgid "Перезапустить без сохранения"
+msgstr "Redémarrer sans enregistrer"
 
 #. js-lingui-explicit-id
 msgid "nav.responses"
