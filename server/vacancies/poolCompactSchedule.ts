@@ -1,6 +1,7 @@
 /** B878: порция уплотнения за порцией с паузой, пока не пройден весь пул. */
 import { existsSync } from 'node:fs';
 import type { DatabaseSync } from 'node:sqlite';
+import { writeBriefly } from '../data/sqliteBriefLock';
 import { walPressureHigh } from '../maintenance/walPressure';
 import { readDiskCapacity } from './diskCapacity';
 import { freelistMb, hasRoomMb } from './diskGuard';
@@ -13,6 +14,7 @@ import {
   type PoolCompactMode,
   type PoolCompactStop,
 } from './poolCompact';
+import { readCompactMemory, type CompactMemory } from './poolCompactMemory';
 import { createWalGate } from './textFillGuard';
 
 const FIRST_STEP_MS = 3 * 60_000;
@@ -29,12 +31,24 @@ const WAL_RESUME_MB = 500;
 export const BACKUP_CGROUP = '/sys/fs/cgroup/system.slice/openqareer-db-backup.service';
 const SQLITE_BUSY = 5;
 const SQLITE_LOCKED = 6;
+/** На остановку службы systemd даёт 5 минут. */
+const RELEASE_WITHIN_MS = 60_000;
+const RELEASE_PAUSE_MS = 250;
 const FIRST_ROWS = 50;
 const COUNT_ROWS = 2_000;
 const REPORT_EVERY_STEPS = 500;
+/**
+ * Дольше — предупреждение, решает человек. Два слота сайта живут вместе около минуты (145 выкаток
+ * за трое суток до 25.12), с тёплым резервом (`openqareer-reserve-watch`) — около 11 минут.
+ */
+const LONG_PAUSE_MS: Readonly<Record<string, number>> = {
+  deploy: 15 * 60_000,
+  memory: 30 * 60_000,
+};
 
 export interface PoolCompactLog {
   info(details: Record<string, unknown>, message: string): void;
+  warn(details: Record<string, unknown>, message: string): void;
   error(details: Record<string, unknown>, message: string): void;
 }
 
@@ -42,6 +56,9 @@ export interface PoolCompactOptions {
   /** Почему порция откладывается; `undefined` — можно. */
   readonly waiting?: () => string | undefined;
   readonly backupCgroup?: string;
+  /** Почему уступить сайту или остальному обслуживанию. */
+  readonly load?: () => string | undefined;
+  readonly memory?: () => CompactMemory | undefined;
 }
 
 function errcodeOf(error: unknown): number | undefined {
@@ -60,7 +77,10 @@ function stopOf(error: unknown): PoolCompactStop {
   return errcode === undefined ? { reason: 'other' } : { reason: 'sqlite', errcode };
 }
 
-function guards(database: DatabaseSync, backupCgroup: string): () => string | undefined {
+function guards(
+  database: DatabaseSync,
+  { backupCgroup = BACKUP_CGROUP, load }: PoolCompactOptions,
+): () => string | undefined {
   const walOpen = createWalGate(WAL_STOP_MB, WAL_RESUME_MB);
   return () => {
     if (database.isTransaction) return 'transaction';
@@ -68,7 +88,39 @@ function guards(database: DatabaseSync, backupCgroup: string): () => string | un
     const walMb = readDiskCapacity(database.location() ?? undefined)?.walSizeMb ?? 0;
     if (!walOpen(walMb) || walPressureHigh()) return 'wal';
     // Уплотнение само освобождает место, ему хватает запаса под WAL.
-    return hasRoomMb(database, 0) ? undefined : 'disk';
+    return hasRoomMb(database, 0) ? load?.() : 'disk';
+  };
+}
+
+/** Начало и конец каждой паузы с памятью в этот миг: без неё рост вне кучи остаётся без причины. */
+function createPauseLog(
+  mode: PoolCompactMode,
+  log: PoolCompactLog,
+  memory: () => CompactMemory | undefined = readCompactMemory,
+): (reason: string | undefined) => void {
+  let pausedFor: string | undefined;
+  let since = 0;
+  let warned = false;
+  const figures = () => memory() ?? { memoryUnread: true };
+  const paused = () => ({
+    mode,
+    reason: pausedFor,
+    pausedSec: Math.round((Date.now() - since) / 1_000),
+    ...figures(),
+  });
+  return (reason) => {
+    if (reason === pausedFor) {
+      const limitMs = reason && LONG_PAUSE_MS[reason];
+      if (warned || !limitMs || Date.now() - since <= limitMs) return;
+      warned = true;
+      log.warn(paused(), 'pool-compact-pause-long');
+      return;
+    }
+    if (pausedFor) log.info(paused(), 'pool-compact-pause-over');
+    if (reason) log.info({ mode, reason, ...figures() }, 'pool-compact-waiting');
+    pausedFor = reason;
+    since = Date.now();
+    warned = false;
   };
 }
 
@@ -78,22 +130,34 @@ function createStep(
   compact: PoolCompact,
   mode: Exclude<PoolCompactMode, 'off'>,
   log: PoolCompactLog,
-  waiting: () => string | undefined,
+  options: PoolCompactOptions,
 ): () => number | undefined {
+  const waiting = options.waiting ?? guards(database, options);
+  const notePause = createPauseLog(mode, log, options.memory);
   let rows = mode === 'on' ? FIRST_ROWS : COUNT_ROWS;
   let steps = 0;
   let maxLockMs = 0;
-  let waitedFor: string | undefined;
+  /** Сколько простояли и почему: по нему пересчитываются часы прохода. */
+  let waitedSec: Readonly<Record<string, number>> = {};
   return () => {
     const reason = waiting();
-    if (reason && reason !== waitedFor) log.info({ mode, reason }, 'pool-compact-waiting');
-    waitedFor = reason;
-    if (reason) return WAIT_MS;
+    notePause(reason);
+    if (reason) {
+      waitedSec = { ...waitedSec, [reason]: (waitedSec[reason] ?? 0) + WAIT_MS / 1_000 };
+      return WAIT_MS;
+    }
     const { state, lockMs } = compact.step(rows);
     steps += 1;
     maxLockMs = Math.max(maxLockMs, lockMs);
     if (state.done || steps % REPORT_EVERY_STEPS === 0) {
-      const details = { mode, ...state, portion: rows, maxLockMs: Math.round(maxLockMs), steps };
+      const details = {
+        mode,
+        ...state,
+        portion: rows,
+        maxLockMs: Math.round(maxLockMs),
+        steps,
+        waitedSec,
+      };
       const message = state.done ? 'pool-compact-done' : 'pool-compact-progress';
       log.info({ ...details, freelistMb: freelistMb(database) }, message);
       maxLockMs = 0;
@@ -132,13 +196,47 @@ function clearStop(database: DatabaseSync, log: PoolCompactLog): void {
   }
 }
 
+/** Проход не отпущен прошлым запуском — служба упала: дальше только после запуска с `off` (B995). */
+function openCompact(database: DatabaseSync, mode: Exclude<PoolCompactMode, 'off'>): PoolCompact {
+  const compact = createPoolCompact(database, mode);
+  if (compact.state().running) compact.stop({ reason: 'crash' });
+  return compact;
+}
+
+/**
+ * Первая попытка сразу, повторы — через цикл событий: базу может держать незаконченная транзакция
+ * другого соединения этого же потока. Не отпустился — отметка остаётся: следующий запуск примет
+ * это за падение и дождётся человека.
+ */
+async function releaseCompact(
+  database: DatabaseSync,
+  compact: PoolCompact | undefined,
+  log: PoolCompactLog,
+): Promise<void> {
+  if (!compact) return;
+  const deadline = Date.now() + RELEASE_WITHIN_MS;
+  for (;;) {
+    try {
+      // В чужую незаконченную транзакцию отметку не пишем: её откат вернул бы и отметку.
+      if (!database.isTransaction) {
+        writeBriefly(database, () => compact.release());
+        return;
+      }
+    } catch (error: unknown) {
+      const errcode = errcodeOf(error);
+      if (!isBusy(errcode)) return log.error({ errcode }, 'pool-compact-release-failed');
+    }
+    if (Date.now() >= deadline) return log.error({ busy: true }, 'pool-compact-release-failed');
+    await new Promise((resolve) => setTimeout(resolve, RELEASE_PAUSE_MS));
+  }
+}
+
 function startCompact(
   database: DatabaseSync,
   mode: Exclude<PoolCompactMode, 'off'>,
   log: PoolCompactLog,
   options: PoolCompactOptions,
-): () => void {
-  const waiting = options.waiting ?? guards(database, options.backupCgroup ?? BACKUP_CGROUP);
+): () => Promise<void> {
   let compact: PoolCompact | undefined;
   let step: (() => number | undefined) | undefined;
   let timer: NodeJS.Timeout;
@@ -153,13 +251,13 @@ function startCompact(
   };
   /** Курсор открывается здесь, а не при запуске: занятая база не должна уронить обслуживание. */
   function next(): number | undefined {
-    compact ??= createPoolCompact(database, mode);
+    compact ??= openCompact(database, mode);
     const { after, stopped } = compact.state();
     if (stopped) {
       log.error({ mode, ...stopped, after, saved: true }, 'pool-compact-stopped');
       return undefined;
     }
-    step ??= createStep(database, compact, mode, log, waiting);
+    step ??= createStep(database, compact, mode, log, options);
     return step();
   }
   function run(): void {
@@ -170,8 +268,7 @@ function startCompact(
       const errcode = errcodeOf(error);
       if (isBusy(errcode)) {
         log.info({ mode, errcode }, 'pool-compact-busy');
-        plan(AFTER_FAILURE_MS, run);
-        return;
+        return plan(AFTER_FAILURE_MS, run);
       }
       // Порция откатана; дальше — только после разбора и запуска с `off`.
       const reason = stopOf(error);
@@ -180,7 +277,10 @@ function startCompact(
     }
   }
   plan(FIRST_STEP_MS, run);
-  return () => clearTimeout(timer);
+  return () => {
+    clearTimeout(timer);
+    return releaseCompact(database, compact, log);
+  };
 }
 
 export function schedulePoolCompact(
@@ -188,8 +288,8 @@ export function schedulePoolCompact(
   mode: PoolCompactMode,
   log: PoolCompactLog,
   options: PoolCompactOptions = {},
-): () => void {
+): () => Promise<void> {
   if (mode !== 'off') return startCompact(database, mode, log, options);
   clearStop(database, log);
-  return () => undefined;
+  return () => Promise.resolve();
 }

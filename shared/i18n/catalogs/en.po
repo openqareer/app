@@ -232,6 +232,10 @@ msgid "Управление тарифом временно недоступно
 msgstr "Plan settings are temporarily unavailable."
 
 #. js-lingui-explicit-id
+msgid "Цена изменилась. Проверьте новую и нажмите ещё раз."
+msgstr "The price has changed. Check the new price and press again."
+
+#. js-lingui-explicit-id
 msgid "Этот ключ уже использован для другого тарифа."
 msgstr "This key has already been used for another plan."
 
@@ -436,6 +440,10 @@ msgid "Открыть письмо"
 msgstr "Open the letter"
 
 #. js-lingui-explicit-id
+msgid "Открыть подписку"
+msgstr "Open subscription"
+
+#. js-lingui-explicit-id
 msgid "Открыть пост"
 msgstr "Open the post"
 
@@ -446,6 +454,14 @@ msgstr "Open profile"
 #. js-lingui-explicit-id
 msgid "Письмо ждёт одобрения"
 msgstr "A cover letter needs your approval"
+
+#. js-lingui-explicit-id
+msgid "Подписка {plan} подключена"
+msgstr "{plan} subscription is active"
+
+#. js-lingui-explicit-id
+msgid "Подписка подключена"
+msgstr "Subscription is active"
 
 #. js-lingui-explicit-id
 msgid "Подтвердить находки"
@@ -925,7 +941,7 @@ msgstr "Your path into the field, in Career"
 
 #. js-lingui-explicit-id
 msgid "Роли по вашему опыту"
-msgstr "Roles that fit your experience"
+msgstr "Roles from your experience"
 
 #. js-lingui-explicit-id
 msgid "Роль поиска и соседние роли — в «Карьере»"
@@ -3048,6 +3064,18 @@ msgid "Такой записи нет."
 msgstr "We couldn’t find this record."
 
 #. js-lingui-explicit-id
+msgid "К отклику приложено другое резюме. Откройте шаг «Резюме» ещё раз."
+msgstr "This application has a different resume attached. Open the “Resume” step again."
+
+#. js-lingui-explicit-id
+msgid "Не удалось собрать файл. Попробуйте ещё раз."
+msgstr "Couldn’t create the file. Try again."
+
+#. js-lingui-explicit-id
+msgid "Сначала одобрите резюме"
+msgstr "Approve the resume first"
+
+#. js-lingui-explicit-id
 msgid "Данные аккаунта изменились. Запросите новый код."
 msgstr "Your account details changed. Request a new code."
 
@@ -3486,6 +3514,10 @@ msgstr "The filters for this review aren’t valid."
 #. js-lingui-explicit-id
 msgid "Неверный список вакансий для разбора."
 msgstr "The list of jobs to review isn’t valid."
+
+#. js-lingui-explicit-id
+msgid "В подборе уже десять ролей. Уберите одну, чтобы добавить новую."
+msgstr "Your matches already cover ten roles. Remove one to add a new one."
 
 #. js-lingui-explicit-id
 msgid "Для действий от вашего имени требуется действующее согласие."
@@ -4192,10 +4224,6 @@ msgid "Напишите результат."
 msgstr "Enter the result."
 
 #. js-lingui-explicit-id
-msgid "В подборе уже десять ролей. Уберите одну, чтобы добавить новую."
-msgstr "Your matches already cover ten roles. Remove one to add a new one."
-
-#. js-lingui-explicit-id
 msgid "Название роли не прочиталось."
 msgstr "Couldn’t read the role title."
 
@@ -4372,10 +4400,6 @@ msgid "У этой находки нет адреса для проверки."
 msgstr "This result has no address to check."
 
 #. js-lingui-explicit-id
-msgid "К отклику приложено другое резюме. Откройте шаг «Резюме» ещё раз."
-msgstr "This application has a different resume attached. Open the “Resume” step again."
-
-#. js-lingui-explicit-id
 msgid "Не удалось подготовить резюме. Подготовьте его, чтобы одобрить письмо."
 msgstr "We couldn’t prepare your resume. Prepare it to approve the letter."
 
@@ -4408,6 +4432,14 @@ msgid "Проверьте ответы."
 msgstr "Check your answers."
 
 #. js-lingui-explicit-id
+msgid "Выберите резюме hh.ru."
+msgstr "Choose an hh.ru resume."
+
+#. js-lingui-explicit-id
+msgid "Резюме hh.ru не прочитались. Повторите."
+msgstr "Couldn’t read your hh.ru resumes. Try again."
+
+#. js-lingui-explicit-id
 msgid "Выберите резюме hh.ru ещё раз: его разделы не прочитаны."
 msgstr "Choose your hh.ru resume again. We couldn’t read its sections."
 
@@ -4436,10 +4468,6 @@ msgid "Вы уже откликнулись на эту вакансию чер�
 msgstr "You’ve already applied to this job through hh.ru."
 
 #. js-lingui-explicit-id
-msgid "Выберите резюме hh.ru."
-msgstr "Choose an hh.ru resume."
-
-#. js-lingui-explicit-id
 msgid "Исход этого отклика уже записан."
 msgstr "This application’s result is already recorded."
 
@@ -4462,10 +4490,6 @@ msgstr "Send application"
 #. js-lingui-explicit-id
 msgid "Подтвердите отклик и выберите резюме."
 msgstr "Confirm the application and choose a resume."
-
-#. js-lingui-explicit-id
-msgid "Резюме hh.ru не прочитались. Повторите."
-msgstr "Couldn’t read your hh.ru resumes. Try again."
 
 #. js-lingui-explicit-id
 msgid "Резюме под вакансию ещё не готово. Повторите его создание."
@@ -4780,10 +4804,6 @@ msgid "Для этой записи действие недоступно."
 msgstr "This action isn’t available for this item."
 
 #. js-lingui-explicit-id
-msgid "Сначала одобрите резюме"
-msgstr "Approve the resume first"
-
-#. js-lingui-explicit-id
 msgid "Сначала подготовьте письмо."
 msgstr "Prepare the letter first."
 
@@ -4970,10 +4990,6 @@ msgstr "Paste a link to the job or its text."
 #. js-lingui-explicit-id
 msgid "Не удалось посчитать страницы."
 msgstr "Couldn’t count the pages."
-
-#. js-lingui-explicit-id
-msgid "Не удалось собрать файл. Попробуйте ещё раз."
-msgstr "Couldn’t create the file. Try again."
 
 #. js-lingui-explicit-id
 msgid "Резюме не прошло проверку полей."
@@ -6884,6 +6900,254 @@ msgid "Устаревшие профили"
 msgstr "Outdated profiles"
 
 #. js-lingui-explicit-id
+msgid "{count, plural, one {# вакансия} few {# вакансии} many {# вакансий} other {# вакансии}}"
+msgstr "{count, plural, one {# job} other {# jobs}}"
+
+#. js-lingui-explicit-id
+msgid "{lower} – {upper} в год"
+msgstr "{lower} – {upper} a year"
+
+#. js-lingui-explicit-id
+msgid "{role}: зарплата в США в {year} году"
+msgstr "{role}: salary in the US in {year}"
+
+#. js-lingui-explicit-id
+msgid "Берём вакансии с вилкой за год в долларах. Отдельно считаем медиану нижней и верхней границы. Уровень, где вакансий с вилкой меньше {minimum}, не показываем. Пересчёт каждый день."
+msgstr "We take job postings with an annual pay range in US dollars. We calculate the median of the lower and upper bounds separately. Levels with fewer than {minimum} jobs with a pay range aren’t shown. Recalculated daily."
+
+#. js-lingui-explicit-id
+msgid "Вакансий с вилкой «от — до» пока меньше {minimum}, поэтому медиану не публикуем."
+msgstr "So far fewer than {minimum} jobs list a from–to pay range, so we don’t publish a median."
+
+#. js-lingui-explicit-id
+msgid "Вилки из открытых вакансий: у каждой цифры есть выборка, валюта и дата."
+msgstr "Pay ranges from open jobs: every figure comes with its sample size, currency, and date."
+
+#. js-lingui-explicit-id
+msgid "Вопросы на собеседовании по профессии"
+msgstr "Interview questions for this role"
+
+#. js-lingui-explicit-id
+msgid "Все зарплаты по профессиям и странам"
+msgstr "All salaries by role and country"
+
+#. js-lingui-explicit-id
+msgid "Все уровни"
+msgstr "All levels"
+
+#. js-lingui-explicit-id
+msgid "Выборка: {sample} с вилкой за 90 дней"
+msgstr "Sample: {sample} with a pay range in the last 90 days"
+
+#. js-lingui-explicit-id
+msgid "Где больше всего вакансий в Великобритании?"
+msgstr "Where are the most jobs in the UK?"
+
+#. js-lingui-explicit-id
+msgid "Где больше всего вакансий в Германии?"
+msgstr "Where are the most jobs in Germany?"
+
+#. js-lingui-explicit-id
+msgid "Где больше всего вакансий в Испании?"
+msgstr "Where are the most jobs in Spain?"
+
+#. js-lingui-explicit-id
+msgid "Где больше всего вакансий в США?"
+msgstr "Where are the most jobs in the US?"
+
+#. js-lingui-explicit-id
+msgid "Где больше всего вакансий во Франции?"
+msgstr "Where are the most jobs in France?"
+
+#. js-lingui-explicit-id
+msgid "Где искать: города с вакансиями"
+msgstr "Where to look: cities with jobs"
+
+#. js-lingui-explicit-id
+msgid "Дата: {date}"
+msgstr "Date: {date}"
+
+#. js-lingui-explicit-id
+msgid "до налогов. Половина вакансий платит"
+msgstr "before taxes. Half of the jobs pay"
+
+#. js-lingui-explicit-id
+msgid "Зарплаты"
+msgstr "Salaries"
+
+#. js-lingui-explicit-id
+msgid "Зарплаты · обновлено {date}"
+msgstr "Salaries · updated {date}"
+
+#. js-lingui-explicit-id
+msgid "Зарплаты в Великобритании в вакансиях"
+msgstr "Salaries in UK job postings"
+
+#. js-lingui-explicit-id
+msgid "Зарплаты в Германии в вакансиях"
+msgstr "Salaries in Germany job postings"
+
+#. js-lingui-explicit-id
+msgid "Зарплаты в Испании в вакансиях"
+msgstr "Salaries in Spain job postings"
+
+#. js-lingui-explicit-id
+msgid "Зарплаты в США в вакансиях"
+msgstr "Salaries in US job postings"
+
+#. js-lingui-explicit-id
+msgid "Зарплаты во Франции в вакансиях"
+msgstr "Salaries in France job postings"
+
+#. js-lingui-explicit-id
+msgid "Зарплаты по профессиям и странам"
+msgstr "Salaries by role and country"
+
+#. js-lingui-explicit-id
+msgid "Зарплаты по странам · по вакансиям"
+msgstr "Salaries by country · from job postings"
+
+#. js-lingui-explicit-id
+msgid "Источник: {source}. Выборка: {sample} с вилкой «от — до». Данные на {date}."
+msgstr "Source: {source}. Sample: {sample} with a from–to pay range. Data as of {date}."
+
+#. js-lingui-explicit-id
+msgid "Источник: вакансии открытого каталога OpenQareer, в которых названы США"
+msgstr "Source: jobs in the open OpenQareer catalog that name the US"
+
+#. js-lingui-explicit-id
+msgid "Как считаются эти цифры?"
+msgstr "How are these figures calculated?"
+
+#. js-lingui-explicit-id
+msgid "Какую зарплату предлагают вакансии в Великобритании?"
+msgstr "What pay do UK job postings offer?"
+
+#. js-lingui-explicit-id
+msgid "Какую зарплату предлагают вакансии в Германии?"
+msgstr "What pay do German job postings offer?"
+
+#. js-lingui-explicit-id
+msgid "Какую зарплату предлагают вакансии в Испании?"
+msgstr "What pay do Spanish job postings offer?"
+
+#. js-lingui-explicit-id
+msgid "Какую зарплату предлагают вакансии в США?"
+msgstr "What pay do US job postings offer?"
+
+#. js-lingui-explicit-id
+msgid "Какую зарплату предлагают вакансии во Франции?"
+msgstr "What pay do French job postings offer?"
+
+#. js-lingui-explicit-id
+msgid "Коротко:"
+msgstr "In short:"
+
+#. js-lingui-explicit-id
+msgid "Медиана вилок"
+msgstr "Median of posted pay ranges"
+
+#. js-lingui-explicit-id
+msgid "Медиана вилок в вакансиях — {median} {per} до налогов, половина вакансий платит {range}. Выборка: {sample} с вилкой «от — до», {source}, {date}."
+msgstr "The median of posted pay ranges is {median} {per} before taxes; half of the jobs pay {range}. Sample: {sample} with a from–to pay range, {source}, {date}."
+
+#. js-lingui-explicit-id
+msgid "Налоги в вакансиях не указаны."
+msgstr "Job postings don’t say whether this is before or after taxes."
+
+#. js-lingui-explicit-id
+msgid "Открытый каталог OpenQareer, {date}."
+msgstr "Open OpenQareer catalog, {date}."
+
+#. js-lingui-explicit-id
+msgid "открытый каталог вакансий OpenQareer, крупные города: {cities}"
+msgstr "open OpenQareer job catalog, major cities: {cities}"
+
+#. js-lingui-explicit-id
+msgid "открытый каталог вакансий OpenQareer, крупные города: {cities}; доски: {boards}"
+msgstr "open OpenQareer job catalog, major cities: {cities}; job boards: {boards}"
+
+#. js-lingui-explicit-id
+msgid "Посчитать зарплату на руки"
+msgstr "Calculate take-home pay"
+
+#. js-lingui-explicit-id
+msgid "Сколько зарабатывают в Великобритании по вакансиям в {year} году"
+msgstr "What people earn in the UK, based on job postings in {year}"
+
+#. js-lingui-explicit-id
+msgid "Сколько зарабатывают в Германии по вакансиям в {year} году"
+msgstr "What people earn in Germany, based on job postings in {year}"
+
+#. js-lingui-explicit-id
+msgid "Сколько зарабатывают в Испании по вакансиям в {year} году"
+msgstr "What people earn in Spain, based on job postings in {year}"
+
+#. js-lingui-explicit-id
+msgid "Сколько зарабатывают в США по вакансиям в {year} году"
+msgstr "What people earn in the US, based on job postings in {year}"
+
+#. js-lingui-explicit-id
+msgid "Сколько зарабатывают во Франции по вакансиям в {year} году"
+msgstr "What people earn in France, based on job postings in {year}"
+
+#. js-lingui-explicit-id
+msgid "Сколько платят по профессии {role} в США?"
+msgstr "How much do US job postings pay for {role}?"
+
+#. js-lingui-explicit-id
+msgid "Составить резюме под вакансию"
+msgstr "Tailor your resume to a job"
+
+#. js-lingui-explicit-id
+msgid "Суммы в долларах США за год"
+msgstr "Annual amounts in US dollars"
+
+#. js-lingui-explicit-id
+msgid "Типичная вилка в вакансиях США по профессии {role}: от {lower} до {upper} в год. {taxes} Выборка: {sample} с вилкой, {date}."
+msgstr "Typical pay range in US job postings for {role}: {lower} to {upper} a year. {taxes} Sample: {sample} with a pay range, {date}."
+
+#. js-lingui-explicit-id
+msgid "Уровень не указан"
+msgstr "Level not listed"
+
+#. js-lingui-explicit-id
+msgid "Франция"
+msgstr "France"
+
+#. js-lingui-explicit-id
+msgid "Цифры обновляются, загляните через пару минут."
+msgstr "The figures are updating. Check back in a couple of minutes."
+
+#. js-lingui-explicit-id
+msgid "Частые вопросы о зарплате в Великобритании"
+msgstr "Common questions about salaries in the UK"
+
+#. js-lingui-explicit-id
+msgid "Частые вопросы о зарплате в Германии"
+msgstr "Common questions about salaries in Germany"
+
+#. js-lingui-explicit-id
+msgid "Частые вопросы о зарплате в Испании"
+msgstr "Common questions about salaries in Spain"
+
+#. js-lingui-explicit-id
+msgid "Частые вопросы о зарплате в США"
+msgstr "Common questions about salaries in the US"
+
+#. js-lingui-explicit-id
+msgid "Частые вопросы о зарплате во Франции"
+msgstr "Common questions about salaries in France"
+
+#. js-lingui-explicit-id
+msgid "Это суммы до налогов."
+msgstr "These are pre-tax amounts."
+
+#. js-lingui-explicit-id
+msgid "Это суммы на руки."
+msgstr "These are take-home amounts."
+
+#. js-lingui-explicit-id
 msgid "В задачах роли — «{quote}». Какой результат здесь ждут в первые месяцы?"
 msgstr "The role includes “{quote}”. What result do you expect here in the first months?"
 
@@ -7454,10 +7718,6 @@ msgstr "Employment contract (CLT), no dependants, 13th salary not included."
 #. js-lingui-explicit-id
 msgid "Февраль"
 msgstr "February"
-
-#. js-lingui-explicit-id
-msgid "Франция"
-msgstr "France"
 
 #. js-lingui-explicit-id
 msgid "Штатный работник, без годового налога на высокий доход."
@@ -8908,6 +9168,10 @@ msgid "«Вы в поиске»"
 msgstr "Open to work"
 
 #. js-lingui-explicit-id
+msgid "автоотклики ждут обновления согласия"
+msgstr "auto-apply is waiting for your updated consent"
+
+#. js-lingui-explicit-id
 msgid "выключены"
 msgstr "off"
 
@@ -8954,6 +9218,10 @@ msgstr "Check that your profile data on the site is up to date"
 #. js-lingui-explicit-id
 msgid "Проверять, что о вас видно в открытом доступе"
 msgstr "Check what is publicly visible about you"
+
+#. js-lingui-explicit-id
+msgid "публикации идут, автоотклики ждут обновления согласия"
+msgstr "posts are running, auto-apply is waiting for your updated consent"
 
 #. js-lingui-explicit-id
 msgid "Разрешает искать рекрутеров и тёплые пути"
@@ -9184,7 +9452,7 @@ msgid "Действует до {until}."
 msgstr "Active until {until}."
 
 #. js-lingui-explicit-id
-msgid "Диалог — один разговор с консультантом. Он идёт, пока вы не начнёте новый, не смените раздел или не замолчите на полчаса."
+msgid "Диалогом считается один разговор с консультантом. Он идёт, пока вы не начнёте новый, не смените раздел или не замолчите на полчаса."
 msgstr "A chat is one conversation with the AI coach. It lasts until you start a new one, switch sections or stay silent for half an hour."
 
 #. js-lingui-explicit-id
@@ -10596,6 +10864,10 @@ msgid "Ваше общее резюме"
 msgstr "Your general resume"
 
 #. js-lingui-explicit-id
+msgid "Не удалось сохранить. Повторите."
+msgstr "Couldn’t save. Try again."
+
+#. js-lingui-explicit-id
 msgid "Одобрить резюме"
 msgstr "Approve resume"
 
@@ -10606,6 +10878,10 @@ msgstr "Details"
 #. js-lingui-explicit-id
 msgid "Проверить факты"
 msgstr "Review details"
+
+#. js-lingui-explicit-id
+msgid "Профиль изменился, проверьте новое резюме"
+msgstr "Your profile changed, check the new resume"
 
 #. js-lingui-explicit-id
 msgid "Резюме не из чего собрать"
@@ -11764,16 +12040,8 @@ msgid "Ближе всего к вашему опыту"
 msgstr "Closest to your experience"
 
 #. js-lingui-explicit-id
-msgid "Больше вакансий"
-msgstr "More jobs"
-
-#. js-lingui-explicit-id
 msgid "Вилка и число вакансий — по открытым вакансиям; вилка — по вакансиям с указанной зарплатой."
 msgstr "The range and the number of jobs cover open jobs. The range uses jobs with a listed salary."
-
-#. js-lingui-explicit-id
-msgid "Выше зарплата"
-msgstr "Higher pay"
 
 #. js-lingui-explicit-id
 msgid "Искать в этой роли"
@@ -12756,6 +13024,14 @@ msgid "Факты из ответов"
 msgstr "Facts from your answers"
 
 #. js-lingui-explicit-id
+msgid "Больше вакансий"
+msgstr "More jobs"
+
+#. js-lingui-explicit-id
+msgid "Выше зарплата"
+msgstr "Higher pay"
+
+#. js-lingui-explicit-id
 msgid "{salary} на руки"
 msgstr "{salary} after tax"
 
@@ -12846,10 +13122,6 @@ msgstr "done"
 #. js-lingui-explicit-id
 msgid "Цель выбрана {day}."
 msgstr "Goal set on {day}."
-
-#. js-lingui-explicit-id
-msgid "{count, plural, one {# вакансия} few {# вакансии} many {# вакансий} other {# вакансии}}"
-msgstr "{count, plural, one {# job} other {# jobs}}"
 
 #. js-lingui-explicit-id
 msgid "{min}–{max} тыс. ₽"
@@ -15208,10 +15480,6 @@ msgid "Не удалось добавить. Повторите."
 msgstr "Couldn’t add it. Try again."
 
 #. js-lingui-explicit-id
-msgid "Не удалось сохранить. Повторите."
-msgstr "Couldn’t save. Try again."
-
-#. js-lingui-explicit-id
 msgid "Отмечено: не проблема"
 msgstr "Marked as not a problem"
 
@@ -17132,10 +17400,6 @@ msgid "Испытательный срок (мес.)"
 msgstr "Probation (months)"
 
 #. js-lingui-explicit-id
-msgid "Источник данных"
-msgstr "Source"
-
-#. js-lingui-explicit-id
 msgid "Налог, %"
 msgstr "Tax, %"
 
@@ -17166,10 +17430,6 @@ msgstr "Salary during probation"
 #. js-lingui-explicit-id
 msgid "Период оклада"
 msgstr "Salary period"
-
-#. js-lingui-explicit-id
-msgid "Письмо, звонок рекрутера, сайт компании"
-msgstr "Email, recruiter call, company site"
 
 #. js-lingui-explicit-id
 msgid "Риски и нюансы (через запятую)"
@@ -17312,8 +17572,8 @@ msgid "Оффер из отклика появится, когда вы отме
 msgstr "An offer appears here when you mark the employer’s reply in your application. Add any other offer yourself or paste the email."
 
 #. js-lingui-explicit-id
-msgid "Офферов пока нет"
-msgstr "No offers yet"
+msgid "Офферов нет"
+msgstr "No offers"
 
 #. js-lingui-explicit-id
 msgid "Офферы не загрузились."
@@ -19920,6 +20180,10 @@ msgid "Что написали"
 msgstr "What they wrote"
 
 #. js-lingui-explicit-id
+msgid "Обновите согласие, без него автоотклики не отправляются"
+msgstr "Update your consent. Auto-apply can’t send applications without it"
+
+#. js-lingui-explicit-id
 msgid "Ещё {count, plural, one {# событие} few {# события} many {# событий} other {# события}}"
 msgstr "{count, plural, one {# more event} other {# more events}}"
 
@@ -20546,6 +20810,10 @@ msgstr "reason not given"
 #. js-lingui-explicit-id
 msgid "Проверьте и отправьте"
 msgstr "Check and send"
+
+#. js-lingui-explicit-id
+msgid "Проверьте новое резюме"
+msgstr "Review your new resume"
 
 #. js-lingui-explicit-id
 msgid "Уточните дату интервью"
@@ -21304,8 +21572,8 @@ msgid "Подтвердить ещё {factsLeft, plural, one {# факт} few {#
 msgstr "Confirm {factsLeft, plural, one {# more fact} other {# more facts}}"
 
 #. js-lingui-explicit-id
-msgid "Подходящих вакансий пока нет"
-msgstr "No matching jobs yet"
+msgid "Подходящих вакансий нет"
+msgstr "No matching jobs"
 
 #. js-lingui-explicit-id
 msgid "совпадение"
@@ -22680,10 +22948,6 @@ msgid "по {total} треб."
 msgstr "from {total} reqs."
 
 #. js-lingui-explicit-id
-msgid "появится через минуту"
-msgstr "ready in a minute"
-
-#. js-lingui-explicit-id
 msgid "Раскрыть"
 msgstr "Expand"
 
@@ -23700,6 +23964,10 @@ msgid "Открыть окно входа в hh.ru"
 msgstr "Open the hh.ru sign-in window"
 
 #. js-lingui-explicit-id
+msgid "LinkedIn не ответил. Профиль не изменился."
+msgstr "LinkedIn didn’t respond. Your profile hasn’t changed."
+
+#. js-lingui-explicit-id
 msgid "LinkedIn сейчас занят другим чтением. Повторите импорт через несколько минут."
 msgstr "LinkedIn is busy with another read right now. Try the import again in a few minutes."
 
@@ -24184,10 +24452,6 @@ msgid ". Мне исполнилось {age} лет."
 msgstr ". I am {age} or older."
 
 #. js-lingui-explicit-id
-msgid "← Вернуться на главную"
-msgstr "← Back to home"
-
-#. js-lingui-explicit-id
 msgid "← Войти с другим аккаунтом"
 msgstr "← Sign in with a different account"
 
@@ -24204,8 +24468,8 @@ msgid "Без согласия на обработку персональных 
 msgstr "You need to consent to personal data processing to sign up."
 
 #. js-lingui-explicit-id
-msgid "Введите ваш email или логин для доступа к профилю"
-msgstr "Enter your email or username to open your profile"
+msgid "Вернуться на главную"
+msgstr "Back to home"
 
 #. js-lingui-explicit-id
 msgid "Войти в кабинет"
@@ -25208,10 +25472,6 @@ msgid "Как уезжают работать"
 msgstr "How people move for work"
 
 #. js-lingui-explicit-id
-msgid "Коротко:"
-msgstr "In short:"
-
-#. js-lingui-explicit-id
 msgid "Не рейтинг «лучших стран», а пути релокации, которые открыты именно вам, с вашим гражданством, профессией, языком и семьёй. По официальным правилам 2026 года, у каждой цифры есть источник."
 msgstr "Not a “best countries” ranking, but the relocation routes actually open to you, given your citizenship, profession, language and family. Based on the official 2026 rules, with a source for every figure."
 
@@ -25684,6 +25944,50 @@ msgid "Считать от"
 msgstr "Calculate from"
 
 #. js-lingui-explicit-id
+msgid "вакансий с вилкой"
+msgstr "jobs with a pay range"
+
+#. js-lingui-explicit-id
+msgid "Вилки по уровням"
+msgstr "Pay ranges by level"
+
+#. js-lingui-explicit-id
+msgid "Выборка"
+msgstr "Sample"
+
+#. js-lingui-explicit-id
+msgid "Годовые суммы в долларах США."
+msgstr "Annual amounts in US dollars."
+
+#. js-lingui-explicit-id
+msgid "Зарплата в вакансиях"
+msgstr "Pay in job postings"
+
+#. js-lingui-explicit-id
+msgid "Медиана верхней границы"
+msgstr "Median upper bound"
+
+#. js-lingui-explicit-id
+msgid "Медиана нижней границы"
+msgstr "Median lower bound"
+
+#. js-lingui-explicit-id
+msgid "По странам"
+msgstr "By country"
+
+#. js-lingui-explicit-id
+msgid "Половина вакансий"
+msgstr "Half of the jobs"
+
+#. js-lingui-explicit-id
+msgid "Профессии в США"
+msgstr "Roles in the US"
+
+#. js-lingui-explicit-id
+msgid "Профессия"
+msgstr "Role"
+
+#. js-lingui-explicit-id
 msgid ": оценка профиля и ролей, подбор вакансий и 2 отклика в месяц без срока."
 msgstr ": profile and role assessment, job matching and 2 applications a month with no time limit."
 
@@ -25874,10 +26178,6 @@ msgstr "A live catalog."
 #. js-lingui-explicit-id
 msgid "Загрузите резюме или расскажите о себе. Первый результат бесплатно."
 msgstr "Upload your resume or tell us about yourself. Your first result is free."
-
-#. js-lingui-explicit-id
-msgid "Зарплаты"
-msgstr "Salaries"
 
 #. js-lingui-explicit-id
 msgid "Зарплаты — это вилки из вакансий."
@@ -27896,6 +28196,10 @@ msgid "Да, по письму на {email}."
 msgstr "Yes, by writing to {email}."
 
 #. js-lingui-explicit-id
+msgid "Если выбран русский язык, цены показаны в рублях, на других языках — в долларах США. Точную сумму вы видите до оплаты."
+msgstr "If Russian is selected, prices are shown in rubles; in other languages, in US dollars. You see the exact amount before you pay."
+
+#. js-lingui-explicit-id
 msgid "ИИ готовит резюме под вакансию, письмо и ответы на вопросы работодателя из ваших фактов."
 msgstr "AI prepares a tailored resume, letter and answers to the employer’s questions from your facts."
 
@@ -27978,10 +28282,6 @@ msgstr "Interview practice"
 #. js-lingui-explicit-id
 msgid "Увидеть свой рынок"
 msgstr "See your market"
-
-#. js-lingui-explicit-id
-msgid "Цены показаны в валюте вашего региона. Точную сумму вы видите до оплаты."
-msgstr "Prices are shown in your region’s currency. You see the exact amount before you pay."
 
 #. js-lingui-explicit-id
 msgid "Что будет после отмены?"

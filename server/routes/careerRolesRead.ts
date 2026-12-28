@@ -48,13 +48,7 @@ export async function readCareerRoleContext(
   await yieldToEventLoop();
   const chosen = careerRolesWithCandidateChoices(deps, candidateId, context, listed);
   await yieldToEventLoop();
-  const roles = countRolesLikeTheList(
-    chosen,
-    shown,
-    {
-      skills: context.confirmedSkills,
-    },
-  );
+  const roles = countRolesLikeTheList(chosen, shown, { skills: context.confirmedSkills });
   return {
     context,
     // B748: перевод, сохранённый прежним называнием, не теряется при новом.

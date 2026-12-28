@@ -55,6 +55,7 @@
 "Состояние оплаты временно недоступно.":["O status do pagamento está temporariamente indisponível."],\
 "Управление подпиской временно недоступно.":["As configurações da assinatura estão temporariamente indisponíveis."],\
 "Управление тарифом временно недоступно.":["As configurações do plano estão temporariamente indisponíveis."],\
+"Цена изменилась. Проверьте новую и нажмите ещё раз.":["O preço mudou. Confira o novo e clique novamente."],\
 "Этот ключ уже использован для другого тарифа.":["Esta chave já foi usada em outro plano."],\
 "Оплата тарифа {plan}":["Pagamento do plano ",["plan"]],\
 "{feature}: доступно на тарифе {plan} и выше.":[["feature"],": disponível no plano ",["plan"]," e superiores."],\
@@ -106,9 +107,12 @@
 "Открыть комментарий":["Abrir o comentário"],\
 "Открыть отклик":["Abrir candidatura"],\
 "Открыть письмо":["Abrir a carta"],\
+"Открыть подписку":["Abrir assinatura"],\
 "Открыть пост":["Abrir o post"],\
 "Открыть профиль":["Abrir perfil"],\
 "Письмо ждёт одобрения":["Uma carta de apresentação aguarda sua aprovação"],\
+"Подписка {plan} подключена":["Assinatura ",["plan"]," ativada"],\
+"Подписка подключена":["Assinatura ativada"],\
 "Подтвердить находки":["Confirmar achados"],\
 "Пора опубликовать пост":["Hora de publicar seu post"],\
 "Пора оставить комментарий":["Hora de deixar um comentário"],\
@@ -228,7 +232,7 @@
 "Присылать подборку в своей роли раз в неделю":["Enviar vagas recomendadas para o meu cargo uma vez por semana"],\
 "Профиль, проверки навыков и история изменений":["Seu perfil, verificações de habilidades e histórico de alterações"],\
 "Путь в профессию в «Карьере»":["Seu caminho para a nova área, em Carreira"],\
-"Роли по вашему опыту":["Cargos que combinam com sua experiência"],\
+"Роли по вашему опыту":["Cargos pela sua experiência"],\
 "Роль поиска и соседние роли — в «Карьере»":["Seu cargo-alvo e cargos parecidos, em Carreira"],\
 "Рост в роли в «Карьере»":["Crescimento no cargo, em Carreira"],\
 "С первого места на «Сегодня» уйдёт: {lead}":["Deixa de ser o primeiro item em Hoje: ",["lead"]],\
@@ -759,6 +763,9 @@
 "Согласие по отклику не записалось.":["Não foi possível salvar seu consentimento para esta candidatura."],\
 "Такая запись уже есть.":["Este registro já existe."],\
 "Такой записи нет.":["Não encontramos este registro."],\
+"К отклику приложено другое резюме. Откройте шаг «Резюме» ещё раз.":["Esta candidatura tem outro currículo anexado. Abra a etapa “Currículo” de novo."],\
+"Не удалось собрать файл. Попробуйте ещё раз.":["Não foi possível criar o arquivo. Tente de novo."],\
+"Сначала одобрите резюме":["Aprove primeiro o currículo"],\
 "Данные аккаунта изменились. Запросите новый код.":["Os dados da sua conta mudaram. Solicite um novo código."],\
 "Код не подошёл.":["Esse código não funcionou."],\
 "Неверный логин или пароль.":["E-mail, nome de usuário ou senha incorretos."],\
@@ -869,6 +876,7 @@
 "Неверные параметры запроса вакансий.":["Parâmetros inválidos na consulta de vagas."],\
 "Неверные фильтры подборки для разбора.":["Os filtros desta análise não são válidos."],\
 "Неверный список вакансий для разбора.":["A lista de vagas para análise não é válida."],\
+"В подборе уже десять ролей. Уберите одну, чтобы добавить новую.":["Suas vagas recomendadas já cobrem dez cargos. Remova um para adicionar outro."],\
 "Для действий от вашего имени требуется действующее согласие.":["Para agir em seu nome é preciso um consentimento válido."],\
 "Не удалось выполнить действия. Попробуйте позже.":["Não foi possível executar as ações. Tente novamente mais tarde."],\
 "Некорректные параметры kill-switch.":["As configurações do kill-switch são inválidas."],\
@@ -1045,7 +1053,6 @@
 "Место работы в профиле изменилось. Обновите страницу.":["Este emprego mudou no seu perfil. Atualize a página."],\
 "Место работы не найдено.":["Emprego não encontrado."],\
 "Напишите результат.":["Informe o resultado."],\
-"В подборе уже десять ролей. Уберите одну, чтобы добавить новую.":["Suas vagas recomendadas já cobrem dez cargos. Remova um para adicionar outro."],\
 "Название роли не прочиталось.":["Não foi possível ler o nome do cargo."],\
 "Неизвестный исход.":["Resultado desconhecido."],\
 "Переписка изменилась.":["A conversa mudou."],\
@@ -1090,7 +1097,6 @@
 "Это не адрес страницы.":["Este não é um endereço de página da web."],\
 "Впишите ответ сайта.":["Digite a resposta do site."],\
 "У этой находки нет адреса для проверки.":["Este resultado não tem endereço para verificar."],\
-"К отклику приложено другое резюме. Откройте шаг «Резюме» ещё раз.":["Esta candidatura tem outro currículo anexado. Abra a etapa “Currículo” de novo."],\
 "Не удалось подготовить резюме. Подготовьте его, чтобы одобрить письмо.":["Não foi possível preparar seu currículo. Prepare-o para aprovar a carta."],\
 "Выберите одну из целей.":["Escolha uma das metas."],\
 "Сначала добавьте место работы.":["Adicione primeiro seu local de trabalho."],\
@@ -1099,6 +1105,8 @@
 "Анкета не найдена.":["Não encontramos este formulário de candidatura."],\
 "Вопросы анкеты не прочитались.":["Não foi possível ler as perguntas do formulário."],\
 "Проверьте ответы.":["Confira suas respostas."],\
+"Выберите резюме hh.ru.":["Escolha um currículo do hh.ru."],\
+"Резюме hh.ru не прочитались. Повторите.":["Não foi possível ler seus currículos do hh.ru. Tente de novo."],\
 "Выберите резюме hh.ru ещё раз: его разделы не прочитаны.":["Escolha seu currículo do hh.ru de novo. Não foi possível ler as seções dele."],\
 "Другой вариант не собрался. Попробуйте позже.":["Não foi possível escrever outra versão. Tente de novo mais tarde."],\
 "Проверьте правку.":["Confira sua edição."],\
@@ -1106,14 +1114,12 @@
 "hh.ru не подтвердил отклик. Проверьте его на hh.ru.":["O hh.ru não confirmou sua candidatura. Confira no hh.ru."],\
 "hh.ru просил проверку. Следующий отклик через hh.ru — через час.":["O hh.ru pediu uma verificação. Você poderá se candidatar de novo pelo hh.ru em uma hora."],\
 "Вы уже откликнулись на эту вакансию через hh.ru.":["Você já se candidatou a esta vaga pelo hh.ru."],\
-"Выберите резюме hh.ru.":["Escolha um currículo do hh.ru."],\
 "Исход этого отклика уже записан.":["O resultado desta candidatura já está registrado."],\
 "На hh.ru по этому адресу другая вакансия. Отклик не отправлен.":["Este link do hh.ru leva a outra vaga. Sua candidatura não foi enviada."],\
 "На сегодня отклики через hh.ru закончились. Завтра можно продолжить.":["Você usou as candidaturas pelo hh.ru de hoje. Pode continuar amanhã."],\
 "Не указана вакансия.":["Nenhuma vaga informada."],\
 "Отправить отклик":["Enviar candidatura"],\
 "Подтвердите отклик и выберите резюме.":["Confirme a candidatura e escolha um currículo."],\
-"Резюме hh.ru не прочитались. Повторите.":["Não foi possível ler seus currículos do hh.ru. Tente de novo."],\
 "Резюме под вакансию ещё не готово. Повторите его создание.":["O currículo adaptado ainda não está pronto. Tente criá-lo de novo."],\
 "Резюме под вакансию не создано. Повторите.":["O currículo adaptado não foi criado. Tente de novo."],\
 "Сначала выберите резюме hh.ru.":["Escolha primeiro um currículo do hh.ru."],\
@@ -1192,7 +1198,6 @@
 "Проверьте текст правок.":["Verifique o texto das alterações."],\
 "Эти правки уже изменились. Обновите беседу.":["Estas alterações já mudaram. Atualize a conversa."],\
 "Для этой записи действие недоступно.":["Esta ação não está disponível para este item."],\
-"Сначала одобрите резюме":["Aprove primeiro o currículo"],\
 "Сначала подготовьте письмо.":["Prepare a carta primeiro."],\
 "Слишком много запросов. Повторите действие позже.":["Muitas solicitações. Tente de novo mais tarde."],\
 "Слишком много запросов. Повторите действие через {minutes, plural, one {# минуту} few {# минуты} many {# минут} other {# минут}}.":["Muitas solicitações. Tente de novo em ",["minutes","plural",{"one":["#"," minuto"],"other":["#"," minutos"]}],"."],\
@@ -1240,7 +1245,6 @@
 "Перед запуском проверьте план запросов цифрового следа.":["Antes de iniciar, revise o plano de consultas da sua presença online."],\
 "Вставьте ссылку на вакансию или её текст.":["Cole o link da vaga ou o texto dela."],\
 "Не удалось посчитать страницы.":["Não foi possível contar as páginas."],\
-"Не удалось собрать файл. Попробуйте ещё раз.":["Não foi possível criar o arquivo. Tente de novo."],\
 "Резюме не прошло проверку полей.":["Alguns campos do currículo são inválidos."],\
 "Перевод не собрался. Повторите.":["A tradução não funcionou. Tente de novo."],\
 "Резюме изменилось. Откройте его снова.":["Seu currículo mudou. Abra-o de novo."],\
@@ -1718,6 +1722,68 @@
 "Полезные доказательства":["Comprovações úteis"],\
 "Расхождения с резюме":["Não confere com seu currículo"],\
 "Устаревшие профили":["Perfis desatualizados"],\
+"{count, plural, one {# вакансия} few {# вакансии} many {# вакансий} other {# вакансии}}":[["count","plural",{"one":["#"," vaga"],"other":["#"," vagas"]}]],\
+"{lower} – {upper} в год":[["lower"]," – ",["upper"]," por ano"],\
+"{role}: зарплата в США в {year} году":[["role"],": salário nos EUA em ",["year"]],\
+"Берём вакансии с вилкой за год в долларах. Отдельно считаем медиану нижней и верхней границы. Уровень, где вакансий с вилкой меньше {minimum}, не показываем. Пересчёт каждый день.":["Consideramos as vagas com faixa salarial anual em dólares. Calculamos separadamente a mediana do limite inferior e do superior. Não mostramos níveis com menos de ",["minimum"]," vagas com faixa salarial. Recalculado todos os dias."],\
+"Вакансий с вилкой «от — до» пока меньше {minimum}, поэтому медиану не публикуем.":["Por enquanto, menos de ",["minimum"]," vagas informam uma faixa “de – até”, por isso não publicamos a mediana."],\
+"Вилки из открытых вакансий: у каждой цифры есть выборка, валюта и дата.":["Faixas salariais de vagas abertas: cada número vem com amostra, moeda e data."],\
+"Вопросы на собеседовании по профессии":["Perguntas de entrevista para essa profissão"],\
+"Все зарплаты по профессиям и странам":["Todos os salários por profissão e país"],\
+"Все уровни":["Todos os níveis"],\
+"Выборка: {sample} с вилкой за 90 дней":["Amostra: ",["sample"]," com faixa salarial nos últimos 90 dias"],\
+"Где больше всего вакансий в Великобритании?":["Onde há mais vagas no Reino Unido?"],\
+"Где больше всего вакансий в Германии?":["Onde há mais vagas na Alemanha?"],\
+"Где больше всего вакансий в Испании?":["Onde há mais vagas na Espanha?"],\
+"Где больше всего вакансий в США?":["Onde há mais vagas nos EUA?"],\
+"Где больше всего вакансий во Франции?":["Onde há mais vagas na França?"],\
+"Где искать: города с вакансиями":["Onde procurar: cidades com vagas"],\
+"Дата: {date}":["Data: ",["date"]],\
+"до налогов. Половина вакансий платит":["brutos. Metade das vagas paga"],\
+"Зарплаты":["Salários"],\
+"Зарплаты · обновлено {date}":["Salários · atualizado em ",["date"]],\
+"Зарплаты в Великобритании в вакансиях":["Salários nas vagas no Reino Unido"],\
+"Зарплаты в Германии в вакансиях":["Salários nas vagas na Alemanha"],\
+"Зарплаты в Испании в вакансиях":["Salários nas vagas na Espanha"],\
+"Зарплаты в США в вакансиях":["Salários nas vagas nos EUA"],\
+"Зарплаты во Франции в вакансиях":["Salários nas vagas na França"],\
+"Зарплаты по профессиям и странам":["Salários por profissão e país"],\
+"Зарплаты по странам · по вакансиям":["Salários por país · segundo as vagas"],\
+"Источник: {source}. Выборка: {sample} с вилкой «от — до». Данные на {date}.":["Fonte: ",["source"],". Amostra: ",["sample"]," com faixa “de – até”. Dados de ",["date"],"."],\
+"Источник: вакансии открытого каталога OpenQareer, в которых названы США":["Fonte: vagas do catálogo aberto da OpenQareer que mencionam os EUA"],\
+"Как считаются эти цифры?":["Como esses números são calculados?"],\
+"Какую зарплату предлагают вакансии в Великобритании?":["Que salário as vagas no Reino Unido oferecem?"],\
+"Какую зарплату предлагают вакансии в Германии?":["Que salário as vagas na Alemanha oferecem?"],\
+"Какую зарплату предлагают вакансии в Испании?":["Que salário as vagas na Espanha oferecem?"],\
+"Какую зарплату предлагают вакансии в США?":["Que salário as vagas nos EUA oferecem?"],\
+"Какую зарплату предлагают вакансии во Франции?":["Que salário as vagas na França oferecem?"],\
+"Коротко:":["Resumo:"],\
+"Медиана вилок":["Mediana das faixas anunciadas"],\
+"Медиана вилок в вакансиях — {median} {per} до налогов, половина вакансий платит {range}. Выборка: {sample} с вилкой «от — до», {source}, {date}.":["A mediana das faixas anunciadas nas vagas é de ",["median"]," ",["per"]," brutos; metade das vagas paga ",["range"],". Amostra: ",["sample"]," com faixa “de – até”, ",["source"],", ",["date"],"."],\
+"Налоги в вакансиях не указаны.":["As vagas não informam se é antes ou depois dos impostos."],\
+"Открытый каталог OpenQareer, {date}.":["Catálogo aberto da OpenQareer, ",["date"],"."],\
+"открытый каталог вакансий OpenQareer, крупные города: {cities}":["catálogo aberto de vagas da OpenQareer, principais cidades: ",["cities"]],\
+"открытый каталог вакансий OpenQareer, крупные города: {cities}; доски: {boards}":["catálogo aberto de vagas da OpenQareer, principais cidades: ",["cities"],"; sites de vagas: ",["boards"]],\
+"Посчитать зарплату на руки":["Calcular o salário líquido"],\
+"Сколько зарабатывают в Великобритании по вакансиям в {year} году":["Quanto se ganha no Reino Unido segundo as vagas em ",["year"]],\
+"Сколько зарабатывают в Германии по вакансиям в {year} году":["Quanto se ganha na Alemanha segundo as vagas em ",["year"]],\
+"Сколько зарабатывают в Испании по вакансиям в {year} году":["Quanto se ganha na Espanha segundo as vagas em ",["year"]],\
+"Сколько зарабатывают в США по вакансиям в {year} году":["Quanto se ganha nos EUA segundo as vagas em ",["year"]],\
+"Сколько зарабатывают во Франции по вакансиям в {year} году":["Quanto se ganha na França segundo as vagas em ",["year"]],\
+"Сколько платят по профессии {role} в США?":["Quanto se paga para ",["role"]," nos EUA?"],\
+"Составить резюме под вакансию":["Adaptar o currículo a uma vaga"],\
+"Суммы в долларах США за год":["Valores anuais em dólares americanos"],\
+"Типичная вилка в вакансиях США по профессии {role}: от {lower} до {upper} в год. {taxes} Выборка: {sample} с вилкой, {date}.":["Faixa típica nas vagas dos EUA para ",["role"],": de ",["lower"]," a ",["upper"]," por ano. ",["taxes"]," Amostra: ",["sample"]," com faixa, ",["date"],"."],\
+"Уровень не указан":["Nível não informado"],\
+"Франция":["França"],\
+"Цифры обновляются, загляните через пару минут.":["Os números estão sendo atualizados. Volte em alguns minutos."],\
+"Частые вопросы о зарплате в Великобритании":["Perguntas frequentes sobre salários no Reino Unido"],\
+"Частые вопросы о зарплате в Германии":["Perguntas frequentes sobre salários na Alemanha"],\
+"Частые вопросы о зарплате в Испании":["Perguntas frequentes sobre salários na Espanha"],\
+"Частые вопросы о зарплате в США":["Perguntas frequentes sobre salários nos EUA"],\
+"Частые вопросы о зарплате во Франции":["Perguntas frequentes sobre salários na França"],\
+"Это суммы до налогов.":["São valores brutos."],\
+"Это суммы на руки.":["São valores líquidos."],\
 "В задачах роли — «{quote}». Какой результат здесь ждут в первые месяцы?":["O cargo inclui “",["quote"],"”. Que resultado se espera aqui nos primeiros meses?"],\
 "В задачах роли — «{quote}». Расскажите о похожей задаче: что сделали вы и чем она закончилась?":["O cargo inclui “",["quote"],"”. Conte sobre uma tarefa parecida. O que você fez e como terminou?"],\
 "В описании вакансии — «{quote}». Какой ваш опыт ближе всего к этому?":["A descrição da vaga diz “",["quote"],"”. Que parte da sua experiência é mais próxima disso?"],\
@@ -1861,7 +1927,6 @@
 "Только федеральный налог и FICA, налог штата не учтён. Одинокий работник, стандартный вычет.":["Só imposto federal e FICA, sem o imposto estadual. Empregado solteiro, dedução padrão."],\
 "Трудовой договор (CLT), без иждивенцев и тринадцатой зарплаты.":["Contrato CLT, sem dependentes e sem 13º salário."],\
 "Февраль":["fevereiro"],\
-"Франция":["França"],\
 "Штатный работник, без годового налога на высокий доход.":["Empregado, sem o imposto anual sobre alta renda."],\
 "Январь":["janeiro"],\
 "Чтобы найти, кто ведёт вакансию, включите режим «Вы в поиске»: мы будем искать контакты нанимающих по вашим вакансиям.":["Para descobrir quem cuida de uma vaga, ative “Em busca de emprego”: vamos procurar os contatos de quem contrata para as suas vagas."],\
@@ -2224,6 +2289,7 @@
 "Обновить согласие":["Atualizar consentimento"],\
 "Текст согласия":["Texto do consentimento"],\
 "«Вы в поиске»":["Em busca de emprego"],\
+"автоотклики ждут обновления согласия":["a candidatura automática aguarda a atualização do consentimento"],\
 "выключены":["desativadas"],\
 "идут":["em andamento"],\
 "Каждую просьбу о знакомстве вы подтверждаете сами":["Você mesmo aprova cada pedido de apresentação"],\
@@ -2236,6 +2302,7 @@
 "Посредник для других кандидатов":["Apresentações para outros candidatos"],\
 "Проверять, что данные профиля на площадке не устарели":["Verificar se os dados do seu perfil na plataforma estão atualizados"],\
 "Проверять, что о вас видно в открытом доступе":["Verificar o que está visível publicamente sobre você"],\
+"публикации идут, автоотклики ждут обновления согласия":["as publicações continuam, a candidatura automática aguarda a atualização do consentimento"],\
 "Разрешает искать рекрутеров и тёплые пути":["Nos permite procurar recrutadores e apresentações por contatos"],\
 "Связи для рекомендаций":["Contatos para indicações"],\
 "Сохранённые проверки и находки удалятся.":["As verificações e os achados salvos serão excluídos."],\
@@ -2293,7 +2360,7 @@
 "Без лимитов на отклики и тренировки":["Candidaturas e treinos de entrevista sem limite"],\
 "без ограничений":["sem limite"],\
 "Действует до {until}.":["Ativo até ",["until"],"."],\
-"Диалог — один разговор с консультантом. Он идёт, пока вы не начнёте новый, не смените раздел или не замолчите на полчаса.":["Uma conversa é um diálogo com o coach de IA. Ela dura até você iniciar outra, mudar de seção ou ficar meia hora sem escrever."],\
+"Диалогом считается один разговор с консультантом. Он идёт, пока вы не начнёте новый, не смените раздел или не замолчите на полчаса.":["Uma conversa é um diálogo com o coach de IA. Ela dura até você iniciar outra, mudar de seção ou ficar meia hora sem escrever."],\
 "Консультант":["Coach de IA"],\
 "Находит вакансии по одной роли":["Encontra vagas para um cargo"],\
 "Отклик в одно нажатие в приложении для Mac и Windows":["Candidatura com um clique no app para Mac e Windows"],\
@@ -2646,9 +2713,11 @@
 "Страница резюме":["Página do currículo"],\
 "В профиле нет мест работы.":["Seu perfil não tem experiência profissional."],\
 "Ваше общее резюме":["Seu currículo geral"],\
+"Не удалось сохранить. Повторите.":["Não foi possível salvar. Tente de novo."],\
 "Одобрить резюме":["Aprovar currículo"],\
 "Пояснение":["Detalhes"],\
 "Проверить факты":["Revisar detalhes"],\
+"Профиль изменился, проверьте новое резюме":["Seu perfil mudou, confira o novo currículo"],\
 "Резюме не из чего собрать":["Não há de onde montar um currículo"],\
 "Резюме не одобрилось. Повторите.":["Não foi possível aprovar o currículo. Tente de novo."],\
 "Резюме одобрено":["Currículo aprovado"],\
@@ -2938,9 +3007,7 @@
 "Роли, где ваш опыт подходит лучше всего. Отметьте подходящие и смотрите вакансии по ним.":["Estes cargos combinam melhor com sua experiência. Selecione os que você gostar e veja as vagas deles."],\
 "Чего может не хватать":["O que pode estar faltando"],\
 "Ближе всего к вашему опыту":["Mais próximo da sua experiência"],\
-"Больше вакансий":["Mais vagas"],\
 "Вилка и число вакансий — по открытым вакансиям; вилка — по вакансиям с указанной зарплатой.":["A faixa e o número de vagas cobrem as vagas abertas. A faixa usa vagas com salário informado."],\
-"Выше зарплата":["Salário maior"],\
 "Искать в этой роли":["Buscar este cargo"],\
 "Как посчитано":["Como é calculado"],\
 "Роль по опыту":["Cargo pela sua experiência"],\
@@ -3186,6 +3253,8 @@
 "Не удалось собрать факты из ответов":["Não foi possível reunir fatos das suas respostas"],\
 "Перейти к кейсам":["Ir para os casos"],\
 "Факты из ответов":["Fatos das suas respostas"],\
+"Больше вакансий":["Mais vagas"],\
+"Выше зарплата":["Salário maior"],\
 "{salary} на руки":[["salary"]," líquido"],\
 "Введите сумму цифрами":["Digite o valor em algarismos"],\
 "Введите сумму цифрами, например 250 000":["Digite o valor em algarismos, por exemplo 250.000"],\
@@ -3209,7 +3278,6 @@
 "Прибавка в той же роли":["Um aumento no mesmo cargo"],\
 "сделано":["feito"],\
 "Цель выбрана {day}.":["Meta definida em ",["day"],"."],\
-"{count, plural, one {# вакансия} few {# вакансии} many {# вакансий} other {# вакансии}}":[["count","plural",{"one":["#"," vaga"],"other":["#"," vagas"]}]],\
 "{min}–{max} тыс. ₽":["₽",["min"],"–",["max"]," mil"],\
 "{missing, plural, one {Не хватает # навыка и одной истории.} other {Не хватает # навыков и одной истории.}}":[["missing","plural",{"one":["Falta ","#"," habilidade e uma história."],"other":["Faltam ","#"," habilidades e uma história."]}]],\
 "{owned} из {total, plural, one {# требования} other {# требований}}":[["owned"]," de ",["total","plural",{"one":["#"," requisito"],"other":["#"," requisitos"]}]],\
@@ -3799,7 +3867,6 @@
 "Находка убрана из сводки":["Resultado removido do resumo"],\
 "не совпадает с резюме":["não confere com seu currículo"],\
 "Не удалось добавить. Повторите.":["Não foi possível adicionar. Tente de novo."],\
-"Не удалось сохранить. Повторите.":["Não foi possível salvar. Tente de novo."],\
 "Отмечено: не проблема":["Marcado como não sendo um problema"],\
 "Отмечено: это не ваша страница":["Marcado como não sendo sua página"],\
 "разобрано":["revisado"],\
@@ -4280,7 +4347,6 @@
 "Если отличается от оклада":["Se for diferente do seu salário"],\
 "из письма, проверьте":["do e-mail, confira"],\
 "Испытательный срок (мес.)":["Período de experiência (meses)"],\
-"Источник данных":["Fonte"],\
 "Налог, %":["Imposto, %"],\
 "Например, 13":["Por exemplo, 13"],\
 "Например, 300000":["Por exemplo, 300000"],\
@@ -4289,7 +4355,6 @@
 "Например, руководитель разработки":["Por exemplo, gerente de engenharia"],\
 "Оклад на испытательном":["Salário durante o período de experiência"],\
 "Период оклада":["Período do salário"],\
-"Письмо, звонок рекрутера, сайт компании":["E-mail, ligação do recrutador, site da empresa"],\
 "Риски и нюансы (через запятую)":["Riscos e ressalvas (separe com vírgulas)"],\
 "Серая премия, частые переработки, обязательный офис":["Bônus informal, horas extras frequentes, dias presenciais obrigatórios"],\
 "Срок ответа":["Prazo de resposta"],\
@@ -4325,7 +4390,7 @@
 "Оффер из отклика появится сам, когда вы отметите ответ работодателя. Пришёл вне откликов — добавьте вручную или вставьте текст письма: поля заполним, вы проверите.":["Uma proposta aparece aqui quando você marca a resposta do empregador na candidatura. Se ela chegou de outra forma, adicione você mesmo ou cole o e-mail. Preencheremos os campos para você conferir."],\
 "Оффер из отклика появится, когда вы отметите ответ работодателя.":["Uma proposta aparece aqui quando você marca a resposta do empregador na candidatura."],\
 "Оффер из отклика появится, когда вы отметите ответ работодателя. Другой оффер добавьте вручную или вставьте текст письма.":["Uma proposta aparece aqui quando você marca a resposta do empregador na candidatura. Adicione qualquer outra proposta você mesmo ou cole o e-mail."],\
-"Офферов пока нет":["Ainda sem propostas"],\
+"Офферов нет":["Nenhuma proposta"],\
 "Офферы не загрузились.":["Suas propostas não carregaram."],\
 "Указать налог, пересчитаем на руки":["Informe seu imposto para ver o valor líquido"],\
 "Условие":["Condição"],\
@@ -4977,6 +5042,7 @@
 "Отмечено":["Salvo"],\
 "Что исправить":["O que corrigir"],\
 "Что написали":["O que escreveram"],\
+"Обновите согласие, без него автоотклики не отправляются":["Atualize o consentimento: sem ele, a candidatura automática não envia nada"],\
 "Ещё {count, plural, one {# событие} few {# события} many {# событий} other {# события}}":[["count","plural",{"one":["Mais ","#"," evento"],"other":["Mais ","#"," eventos"]}]],\
 "Ждём ответа «{company}».":["Aguardando resposta de “",["company"],"”."],\
 "Напоминание":["Lembrete"],\
@@ -5134,6 +5200,7 @@
 "приглашение":["convite"],\
 "причина не указана":["motivo não informado"],\
 "Проверьте и отправьте":["Confira e envie"],\
+"Проверьте новое резюме":["Revise seu novo currículo"],\
 "Уточните дату интервью":["Confirme a data da entrevista"],\
 "черновик сохранён":["rascunho salvo"],\
 "{count} из {total} откликов не завершены.":[["count"]," de ",["total"]," candidaturas ainda estão abertas."],\
@@ -5323,7 +5390,7 @@
 "Не удалось загрузить требования.":["Não foi possível carregar os requisitos."],\
 "Не хватает":["Faltando"],\
 "Подтвердить ещё {factsLeft, plural, one {# факт} few {# факта} many {# фактов} other {# факта}}":["Confirmar mais ",["factsLeft","plural",{"one":["#"," fato"],"other":["#"," fatos"]}]],\
-"Подходящих вакансий пока нет":["Ainda sem vagas compatíveis"],\
+"Подходящих вакансий нет":["Nenhuma vaga compatível"],\
 "совпадение":["compatibilidade"],\
 "Считаем требования":["Calculando requisitos"],\
 "Загружаем дела на сегодня":["Carregando as tarefas de hoje"],\
@@ -5667,7 +5734,6 @@
 "Ещё действия: {ownName}":["Mais ações: ",["ownName"]],\
 "мало требований":["poucos requisitos"],\
 "по {total} треб.":["de ",["total"]," req."],\
-"появится через минуту":["pronto em um minuto"],\
 "Раскрыть":["Expandir"],\
 "совпадение, {tier}":["compatibilidade, ",["tier"]],\
 "считаем":["calculando"],\
@@ -5922,6 +5988,7 @@
 "Страница выбранного резюме не прочиталась. Выберите другое резюме, повторите попытку или загрузите PDF-резюме.":["Não foi possível ler a página do currículo selecionado. Escolha outro currículo, tente de novo ou envie um currículo em PDF."],\
 "hh.ru не открывается через VPN. Выключите VPN для hh.ru и повторите.":["O hh.ru não abre com VPN. Desative a VPN para o hh.ru e tente de novo."],\
 "Открыть окно входа в hh.ru":["Abrir a janela de login do hh.ru"],\
+"LinkedIn не ответил. Профиль не изменился.":["O LinkedIn não respondeu. Seu perfil não mudou."],\
 "LinkedIn сейчас занят другим чтением. Повторите импорт через несколько минут.":["O LinkedIn está ocupado com outra leitura no momento. Importe de novo em alguns minutos."],\
 "Вход в LinkedIn выполнен, но получить данные профиля не удалось. Повторите импорт или загрузите PDF-экспорт.":["Você entrou no LinkedIn, mas não foi possível obter os dados do seu perfil. Importe de novo ou envie uma exportação em PDF."],\
 "Вход в LinkedIn не завершён. Профиль не изменился — повторите импорт.":["O login no LinkedIn não foi concluído. Seu perfil não mudou; importe de novo."],\
@@ -6043,12 +6110,11 @@
 "Скрыть пароль":["Ocultar senha"],\
 ", в том числе на передачу данных за границу.":[", inclusive para a transferência dos meus dados para o exterior."],\
 ". Мне исполнилось {age} лет.":[". Tenho ",["age"]," anos ou mais."],\
-"← Вернуться на главную":["← Voltar ao início"],\
 "← Войти с другим аккаунтом":["← Entrar com outra conta"],\
 "Email или логин":["E-mail ou nome de usuário"],\
 "Без принятия оферты регистрация невозможна.":["Você precisa aceitar os termos de serviço para se cadastrar."],\
 "Без согласия на обработку персональных данных регистрация невозможна.":["Você precisa consentir com o tratamento de dados pessoais para se cadastrar."],\
-"Введите ваш email или логин для доступа к профилю":["Digite seu e-mail ou nome de usuário para abrir seu perfil"],\
+"Вернуться на главную":["Voltar ao início"],\
 "Войти в кабинет":["Entrar"],\
 "Вход в кабинет":["Entrar"],\
 "Входим...":["Entrando..."],\
@@ -6299,7 +6365,6 @@
 "Это гарантия, что мне дадут визу?":["Isso garante que vou receber o visto?"],\
 "Как найти работу за границей":["Como encontrar emprego no exterior"],\
 "Как уезжают работать":["Como ir trabalhar fora"],\
-"Коротко:":["Resumo:"],\
 "Не рейтинг «лучших стран», а пути релокации, которые открыты именно вам, с вашим гражданством, профессией, языком и семьёй. По официальным правилам 2026 года, у каждой цифры есть источник.":["Não é um ranking dos “melhores países”, e sim os caminhos abertos para você, com sua nacionalidade, profissão, idioma e família. Baseado nas regras oficiais de 2026; cada número tem fonte."],\
 "Оценка переезда · 6 вопросов · без регистрации":["Avaliação de mudança · 6 perguntas · sem cadastro"],\
 "Работа за границей и релокация, пути по странам | OpenQareer":["Trabalho no exterior e relocação: caminhos por país | OpenQareer"],\
@@ -6418,6 +6483,17 @@
 "Страховка":["Seguro"],\
 "Сумма на руки":["Valor líquido"],\
 "Считать от":["Calcular a partir de"],\
+"вакансий с вилкой":["vagas com faixa salarial"],\
+"Вилки по уровням":["Faixas salariais por nível"],\
+"Выборка":["Amostra"],\
+"Годовые суммы в долларах США.":["Valores anuais em dólares americanos."],\
+"Зарплата в вакансиях":["Salário nas vagas"],\
+"Медиана верхней границы":["Mediana do limite superior"],\
+"Медиана нижней границы":["Mediana do limite inferior"],\
+"По странам":["Por país"],\
+"Половина вакансий":["Metade das vagas"],\
+"Профессии в США":["Profissões nos EUA"],\
+"Профессия":["Profissão"],\
 ": оценка профиля и ролей, подбор вакансий и 2 отклика в месяц без срока.":[": avaliação do perfil e dos cargos, busca de vagas e 2 candidaturas por mês, sem prazo."],\
 "Входит":["Incluído"],\
 "Начните с Free":["Comece com o Free"],\
@@ -6466,7 +6542,6 @@
 "Доски компаний, открытые ленты, hh.ru и LinkedIn в одном списке. У каждой процент совпадения.":["Páginas de vagas de empresas, feeds abertos e LinkedIn em uma só lista. Cada vaga com seu percentual de compatibilidade."],\
 "Живой каталог.":["Catálogo vivo."],\
 "Загрузите резюме или расскажите о себе. Первый результат бесплатно.":["Envie seu currículo ou conte sobre você. O primeiro resultado é grátis."],\
-"Зарплаты":["Salários"],\
 "Зарплаты — это вилки из вакансий.":["Os salários são faixas das vagas."],\
 "Зарплаты по этим ролям.":["Salários para esses cargos."],\
 "И размер выборки.":["E o tamanho da amostra."],\
@@ -6971,6 +7046,7 @@
 "Выбрать Pro":["Escolher Pro"],\
 "Выбрать Standard":["Escolher Standard"],\
 "Да, по письму на {email}.":["Sim, por e-mail para ",["email"],"."],\
+"Если выбран русский язык, цены показаны в рублях, на других языках — в долларах США. Точную сумму вы видите до оплаты.":["Com o russo selecionado, os preços aparecem em rublos; nos outros idiomas, em dólares americanos. Você vê o valor exato antes de pagar."],\
 "ИИ готовит резюме под вакансию, письмо и ответы на вопросы работодателя из ваших фактов.":["A IA prepara o currículo para a vaga, a carta e as respostas às perguntas do empregador a partir dos seus fatos."],\
 "ИИ карьерный консультант":["Coach de carreira com IA"],\
 "Как оплатить?":["Como pagar?"],\
@@ -6992,7 +7068,6 @@
 "Тарифы OpenQareer: резюме и отклик на вакансию, от {price}":["Planos do OpenQareer: currículo e candidatura para a vaga, a partir de ",["price"]],\
 "Тренировки собеседований":["Treinos de entrevista"],\
 "Увидеть свой рынок":["Ver o meu mercado"],\
-"Цены показаны в валюте вашего региона. Точную сумму вы видите до оплаты.":["Os preços aparecem na moeda da sua região. Você vê o valor exato antes de pagar."],\
 "Что будет после отмены?":["O que acontece após o cancelamento?"],\
 "Что можно бесплатно?":["O que dá para fazer de graça?"],\
 "Шаг {step}":["Passo ",["step"]],\

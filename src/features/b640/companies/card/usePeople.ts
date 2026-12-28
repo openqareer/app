@@ -20,8 +20,9 @@ export function usePeople(companyId: string, enabled: boolean): CompanyPeopleSta
   useEffect(() => {
     if (!enabled) return undefined;
     let live = true;
+    const controller = new AbortController();
     setLoad('loading');
-    getB640CompanyPeople(companyId)
+    getB640CompanyPeople(companyId, 0, controller.signal)
       .then((page) => {
         if (!live) return;
         setPeople(page.items);
@@ -33,6 +34,7 @@ export function usePeople(companyId: string, enabled: boolean): CompanyPeopleSta
       });
     return () => {
       live = false;
+      controller.abort();
     };
   }, [companyId, enabled, attempt]);
   return { load, people, total, retry: () => setAttempt((value) => value + 1) };

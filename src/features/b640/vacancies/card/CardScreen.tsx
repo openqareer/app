@@ -52,6 +52,7 @@ function waysFor(item: LoadedItem, data: CardData): readonly ApplyWay[] {
   return applyWays({
     sources: item.cluster.sources,
     primaryUrl: item.cluster.primaryUrl,
+    ...(item.applyTarget ? { applyUrl: item.applyTarget.url } : {}),
     company: item.cluster.canonicalCompany ?? '',
     ...(friend
       ? {

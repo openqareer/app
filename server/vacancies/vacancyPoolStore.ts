@@ -395,7 +395,9 @@ export interface VacancyPoolStore {
   /** B886: описания нет на самой площадке: из очереди до изменения записи или на 14 дней. */
   markTextAbsent?(vacancies: readonly UnifiedVacancy[]): void;
   /** B886: площадки, у которых есть записи в очереди на текст. */
-  sourcesNeedingText?(): ReadonlySet<string>;
+  sourcesNeedingText?(): Promise<ReadonlySet<string>>;
+  /** B901: есть ли у площадки записи в очереди на текст. */
+  hasTextNeed?(sourceId: string): boolean;
   textFillGateState?(): {
     open: boolean;
     wal: boolean;

@@ -1,12 +1,15 @@
 import { createHash } from 'node:crypto';
 import { knownAtsAddress } from '../../shared/atsForm';
 import { hhVacancyIdFromUrl } from '../../shared/hhCandidateSession';
+import { wasSent } from '../../shared/applicationSent';
 import { linkedinJobId } from '../../shared/linkedinJobId';
 import { rowIds } from './sentApplication';
 
 /** Вакансия так, как её видит отклик: у каждой карточки и площадки свои номер и адрес. */
 export interface VacancyFacts {
   readonly clusterId?: string | null;
+  /** Другие записи той же карточки: одна должность в нескольких городах. */
+  readonly cardIds?: readonly string[];
   readonly title?: string | null;
   readonly company?: string | null;
   readonly urls?: readonly (string | null | undefined)[];
@@ -53,13 +56,28 @@ function urlKey(raw: string | null | undefined): string | null {
  */
 export function vacancyKeys({
   clusterId,
+  cardIds = [],
   title,
   company,
   urls = [],
 }: VacancyFacts): readonly string[] {
   const job = words(company) && words(title) ? `job:${words(company)}|${words(title)}` : null;
-  const card = clusterId ? `card:${rowIds(clusterId)[0]}` : null;
-  return [...new Set([card, job, ...urls.map(urlKey)].flatMap((key) => key ?? []))];
+  const cards = [clusterId, ...cardIds].flatMap((id) => (id ? [`card:${rowIds(id)[0]}`] : []));
+  return [...new Set([...cards, job, ...urls.map(urlKey)].flatMap((key) => key ?? []))];
+}
+
+/** Ключи всех вакансий, куда отклик уже отправлен: рукой или сам, в том числе старых. */
+export function sentVacancyKeys(
+  applications: readonly (Parameters<typeof wasSent>[0] & {
+    readonly clusterId?: string | null;
+    readonly vacancy?: { readonly title?: string; readonly company?: string; readonly url?: string } | null;
+  })[],
+): ReadonlySet<string> {
+  return new Set(
+    applications
+      .filter(wasSent)
+      .flatMap(({ clusterId, vacancy }) => vacancyKeys({ clusterId, ...vacancy, urls: [vacancy?.url] })),
+  );
 }
 
 /** В базе лежит отпечаток: названия компаний кандидата там открыто не хранятся. */

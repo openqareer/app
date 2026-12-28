@@ -1,4 +1,5 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { t } from '../../shared/i18n/t';
 import type { RoleSelectionRefusal } from '../billing/ladderRepository';
 import { careerRoleId } from '../../shared/roleProposals';
 import { rejectedCareerRoleIds } from './campaignContext';
@@ -56,6 +57,11 @@ export function sendRoleChangeBusy(reply: FastifyReply, request: FastifyRequest)
     'Сейчас не получилось сохранить выбор. Попробуйте ещё раз через минуту.',
     true,
   );
+}
+
+export function sendTooManyRoles(reply: FastifyReply, request: FastifyRequest) {
+  const message = t('В подборе уже десять ролей. Уберите одну, чтобы добавить новую.');
+  return sendError(reply, request, 409, 'too_many_roles', message, false);
 }
 
 export function sendCampaignRoleRefusal(

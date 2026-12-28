@@ -135,7 +135,7 @@ export const TERMS_EN: readonly LegalSection[] = [
       },
       {
         kind: 'paragraph',
-        text: `The price of a paid plan is shown in the currency of your region. Payment is processed by the payment provider, so the amount charged in your card's currency may differ slightly.`,
+        text: `The price of a paid plan is shown in rubles when the interface language is Russian and in US dollars in all other languages. An active subscription keeps its currency, including on renewal. Payment is processed by the payment provider, so the amount charged in your card's currency may differ slightly.`,
       },
       {
         kind: 'paragraph',

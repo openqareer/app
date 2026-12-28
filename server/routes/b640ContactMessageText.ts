@@ -14,7 +14,8 @@ import {
 import { candidateCompanyKey } from '../domain/candidateCompanies';
 import { headlineEmployers, shortRoleTitle } from '../domain/contactDisplay';
 import { englishFallbackMessage } from '../domain/contactMessageStyle';
-import { letterProfileText } from '../domain/letterProfile';
+import { letterPromptProfile } from '../domain/letterProfile';
+import { withoutResidence } from '../domain/letterResidence';
 import { EMPTY_RESUME_DRAFT } from '../domain/resumeDraft';
 import { filterUsablePitchFacts } from '../domain/vacancyPitchService';
 import { candidateGenderFromName } from '../../shared/candidateGender';
@@ -80,8 +81,11 @@ interface ContactCheck {
   readonly options: ContactCheckOptions;
 }
 
+/** B946: место жительства и формат работы убираются до проверок, как в письме. */
+const cleanBody = (body: string | undefined) => (body ? withoutResidence(body) : body);
+
 const rejectionOf = (body: string | undefined, check: ContactCheck) =>
-  modelMessageRejection(body, check.known, check.kind, check.englishRoles, check.options);
+  modelMessageRejection(cleanBody(body), check.known, check.kind, check.englishRoles, check.options);
 
 function logModelOutcome(request: FastifyRequest, outcome: CoverLetterOutcome, check: ContactCheck): void {
   if (outcome.failure) {
@@ -123,7 +127,7 @@ async function askContactModel(
   check: ContactCheck,
 ): Promise<string | null> {
   const accept = (body: string | undefined) =>
-    acceptModelMessage(body, check.known, check.kind, check.englishRoles, check.options);
+    acceptModelMessage(cleanBody(body), check.known, check.kind, check.englishRoles, check.options);
   const first = await writer.writeCoverLetter({ ...ask, review: contactReview(check, true) });
   logModelOutcome(request, first, check);
   if (!first.body || rejectionOf(first.body, check) !== 'too_long') return accept(first.body);
@@ -246,7 +250,7 @@ async function writeMessage(
   const draft = snapshot.resume?.draft ?? EMPTY_RESUME_DRAFT;
   const facts = deps.candidateStore.profileChangeLog.factsForWriting(input.candidateId, snapshot);
   const withheld = new Set(facts.filter((fact) => fact.sensitive === true).map((fact) => fact.id));
-  const profile = letterProfileText({ draft, facts: filterUsablePitchFacts(facts), withheldEvidenceIds: withheld });
+  const profile = letterPromptProfile({ draft, facts: filterUsablePitchFacts(facts), withheldEvidenceIds: withheld });
   const context = messageContext(deps, input, draft.targetRole ?? '');
   const { vacancy, also, roles, language } = context;
   const message = messageFacts(input, context);

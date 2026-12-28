@@ -25,6 +25,12 @@ const SNAPSHOT = {
 const cleanups: Array<() => void> = [];
 afterEach(() => cleanups.splice(0).forEach((cleanup) => cleanup()));
 
+/** Резюме hh.ru кандидат подтвердил. */
+const CONFIRMED_HH: Pick<AutoApplyPorts, 'confirmedResumes' | 'resumeFor'> = {
+  confirmedResumes: () => new Set(['resume-1']),
+  resumeFor: (snapshot) => snapshot,
+};
+
 export function setup(platforms: readonly AutoApplyPlatform[] = BOTH, overrides: Partial<AutoApplyPorts> = {}) {
   const directory = mkdtempSync(path.join(tmpdir(), 'auto-apply-'));
   const databasePath = path.join(directory, 'app.sqlite');
@@ -64,7 +70,7 @@ export function setup(platforms: readonly AutoApplyPlatform[] = BOTH, overrides:
     applications: () => [],
     alreadySent: () => false,
     isOpenVacancy: () => true,
-    resumeFor: (snapshot) => snapshot,
+    ...CONFIRMED_HH,
     ownResume: () => RESUME,
     siteForm: ({ payload }) => `${payload.targetUrl}/apply`,
     markApplied: (_candidateId, { applicationId }) => void applied.push(applicationId!),
@@ -84,7 +90,7 @@ const TARGETS: Readonly<Record<AutoApplyPlatform, (id: string) => string>> = {
   site: (id) => `https://jobs.lever.co/acme/${id}`,
 };
 
-export function queue({ repository }: Harness, platform: AutoApplyPlatform, id: string, minute = 0) {
+export function queue({ repository }: Harness, platform: AutoApplyPlatform, id: string, minute = 0, targetUrl = TARGETS[platform](id)) {
   const now = at(minute).toISOString();
   const item = repository.addQueueItem(
     'alice',
@@ -95,7 +101,7 @@ export function queue({ repository }: Harness, platform: AutoApplyPlatform, id: 
       title: 'CTO',
       role: 'CTO',
       company: `Компания ${id}`,
-      targetUrl: TARGETS[platform](id),
+      targetUrl,
       requirements: { matched: 4, total: 5 },
       letterText: `Письмо ${id}`,
       materials: [],

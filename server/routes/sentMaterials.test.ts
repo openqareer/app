@@ -111,6 +111,61 @@ describe('GET …/applications/:id/sent-materials (B963)', { timeout: 90_000 }, 
     expect((await stand.sent()).json().data.letter).toEqual({ body: LETTER.body });
   });
 
+  // Так экран отклика одобряет холодный отклик без рекрутёра: адресат — сама компания (B601).
+  const toCompany = {
+    circle: 3,
+    recipient: {
+      id: 'vacancy:cluster-99',
+      name: 'Acme',
+      role: 'Head of Platform',
+      company: 'Acme',
+    },
+  };
+
+  for (const [site, url, hasResume] of [
+    ['hh.ru', 'https://hh.ru/vacancy/1234567', false],
+    ['сайт компании', 'https://jobs.example.com/platform', true],
+  ] as const) {
+    it(`${site}: письмо компании — письмо отклика, более позднее письмо человеку его не подменяет`, async () => {
+      const stand = await setup('Head of Platform', { vacancy: { primaryUrl: url } });
+      expect((await stand.approve(toCompany)).statusCode).toBeLessThan(300);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      const toPerson = { circle: 1, recipient: { id: 'contact-1', name: 'Анна' }, body: LATER };
+      expect((await stand.approve(toPerson)).statusCode).toBeLessThan(300);
+      const [application] = (await stand.call('GET', '/api/v1/candidate/applications')).json().data;
+      await stand.call('PATCH', `/api/v1/candidate/applications/${application.id}`, {
+        expectedVersion: application.version,
+        stage: 'applied',
+        occurredAt: new Date().toISOString(),
+      });
+
+      const sent = await stand.call(
+        'GET',
+        `/api/v1/candidate/applications/${application.id}/sent-materials`,
+      );
+      expect(sent.json().data.letter).toEqual({ body: LETTER.body });
+      expect(sent.json().data.resume !== null).toBe(hasResume);
+    });
+  }
+
+  it('письмо только человеку не выдаётся за письмо отклика', async () => {
+    const stand = await setup('Head of Platform');
+    const recipient = { id: 'recruiter-1', name: 'Анна' };
+    expect((await stand.approve({ circle: 3, recipient })).statusCode).toBeLessThan(300);
+    const [application] = (await stand.call('GET', '/api/v1/candidate/applications')).json().data;
+    await stand.call('PATCH', `/api/v1/candidate/applications/${application.id}`, {
+      expectedVersion: application.version,
+      stage: 'applied',
+      occurredAt: new Date().toISOString(),
+    });
+
+    const sent = await stand.call(
+      'GET',
+      `/api/v1/candidate/applications/${application.id}/sent-materials`,
+    );
+    expect(sent.json().data.letter).toBeNull();
+  });
+
   it('отклик, отмеченный без наших материалов, ничего не отдаёт', async () => {
     const stand = await setup();
     const vacancy = {

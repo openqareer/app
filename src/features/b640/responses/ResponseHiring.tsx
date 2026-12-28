@@ -13,12 +13,14 @@ function useHiringPeople(company: string): readonly B640CompanyPerson[] {
   const [loaded, setLoaded] = useState({ key, people: NONE });
   useEffect(() => {
     let live = true;
-    getB640CompanyPeople(key).then(
+    const controller = new AbortController();
+    getB640CompanyPeople(key, 0, controller.signal).then(
       (page) => live && setLoaded({ key, people: page.items ?? NONE }),
       () => live && setLoaded({ key, people: NONE }),
     );
     return () => {
       live = false;
+      controller.abort();
     };
   }, [key]);
   return loaded.key === key ? loaded.people : NONE;

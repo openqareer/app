@@ -172,6 +172,8 @@ import {
   prepareTextNeedReinstate,
   prepareTextNeedSync,
   TEXT_NEED_TABLE,
+  hasTextNeed,
+  readSourcesNeedingText,
 } from './textNeedQueue';
 import { noteWriteBusy } from './syncStages';
 import {
@@ -265,6 +267,8 @@ import { extractSkillsFromText } from '../connectors/telegramChannelParser';
 import { mapYielding } from './mapYielding';
 import { placeDisplayName } from './catalogPlaceName';
 import { CLOSED_SELECTION_TTL_MS, memoizeClosedSelection } from './closedSelectionMemo';
+import { CATALOG_LISTINGS_SQL, type CatalogListingRow } from './catalogListingsSql';
+import { countCatalogListingsInWindows } from './catalogListingWindows';
 
 const CATALOG_TOTALS_SLICE_ROWS = 20_000;
 const CATALOG_ACTIVE_SLICE_SQL = `SELECT count(*) AS seen, max(rowid) AS last,
@@ -277,31 +281,9 @@ interface ActiveSliceRow {
   readonly active: number;
 }
 export const TEXT_BACKFILL_MIN_ROOM_MB = 7 * 1024;
-const TEXT_NEED_SOURCES_TTL_MS = 60_000;
 const TEXT_SCANS_TURN_MS = 25;
 /** Открытый каталог; при `OPENQAREER_HIDE_NO_TEXT=on` без скрытых «без текста» (B891). Читается при каждом запросе. */
 const publicCatalogEntry = (): string => publicCatalogEntrySql();
-const CATALOG_ENTRIES_TOTAL_SQL = () => catalogEntriesTotalSql();
-const CATALOG_LISTINGS_SQL = (): string => `SELECT place_slug, max(place_label) AS place_label,
-                NULL AS role_slug, NULL AS role_label, NULL AS role_title,
-                count(*) AS count
-           FROM catalog_entries
-          WHERE ${publicCatalogEntry()} AND place_slug IS NOT NULL
-          GROUP BY place_slug
-         HAVING count(*) >= 3
-          UNION ALL
-         SELECT place_slug, max(place_label) AS place_label,
-                role_slug, max(role_label) AS role_label,
-                -- preferredRoleTitle: a Russian title first, then the shortest.
-                substr(min(CASE WHEN title GLOB '[А-ЯЁа-яё]*' THEN '0' ELSE '1' END
-                           || printf('%05d', length(title)) || title), 7) AS role_title,
-                count(*) AS count
-           FROM catalog_entries
-          WHERE ${publicCatalogEntry()}
-            AND place_slug IS NOT NULL AND role_slug IS NOT NULL
-          GROUP BY place_slug, role_slug
-         HAVING count(*) >= 3
-          ORDER BY count DESC, place_slug ASC, role_slug ASC`;
 const CATALOG_TOTALS_SLICE_PAUSE_MS = 50;
 /** Prod 19.11: the coldest selection seen took 45 s; the snapshot waits, no request does. */
 const SNAPSHOT_READ_TIMEOUT_MS = 120_000;
@@ -530,15 +512,6 @@ export interface SqliteVacancyPoolStoreOptions {
   readonly bucketSizeCap?: number;
   /** Часы для памяти о токенах за потолком (B761); по умолчанию `Date.now`. */
   readonly now?: () => number;
-}
-
-interface CatalogListingRow {
-  place_slug: string;
-  place_label: string;
-  role_slug: string | null;
-  role_label: string | null;
-  role_title: string | null;
-  count: number;
 }
 
 // Importing the path helper here would make the table's SQL shape leak into
@@ -1988,11 +1961,8 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     readAt: string,
   ): readonly { id: string; url: string | null }[] {
     if (!confirmsAbsence(sourceId)) return rows;
-    let unasked = rows;
-    this.inTransaction(() => {
-      unasked = queueAbsent(this.database, sourceId, rows, readAt);
-    });
-    return unasked;
+    this.inTransaction(() => queueAbsent(this.database, sourceId, rows, readAt));
+    return [];
   }
 
   /**
@@ -3067,28 +3037,13 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     this.inTransaction(() => markTextAbsent(this.database, vacancies, Date.now()));
   }
 
-  private textNeedSources: { readonly at: number; readonly ids: ReadonlySet<string> } | undefined;
+  /** B886: площадки с записями в очереди на текст; B901: читаются в своём потоке. */
+  sourcesNeedingText(): Promise<ReadonlySet<string>> {
+    return readSourcesNeedingText(this.database);
+  }
 
-  /**
-   * B886: площадки с записями в очереди на текст. Список держится минуту: такту хватает, а новая
-   * площадка ждёт не дольше неё. Читается прыжками по индексу, а не проходом по всей очереди.
-   */
-  sourcesNeedingText(now: number = Date.now()): ReadonlySet<string> {
-    if (this.textNeedSources && now - this.textNeedSources.at < TEXT_NEED_SOURCES_TTL_MS)
-      return this.textNeedSources.ids;
-    const rows = this.database
-      .prepare(
-        `WITH RECURSIVE s(id) AS (
-           SELECT min(source_id) FROM vacancy_text_need
-           UNION ALL
-           SELECT (SELECT min(source_id) FROM vacancy_text_need WHERE source_id > s.id)
-             FROM s WHERE s.id IS NOT NULL)
-         SELECT id FROM s WHERE id IS NOT NULL`,
-      )
-      .all() as unknown as Array<{ id: string }>;
-    const ids = new Set(rows.map((row) => row.id));
-    this.textNeedSources = { at: now, ids };
-    return ids;
+  hasTextNeed(sourceId: string): boolean {
+    return hasTextNeed(this.database, sourceId);
   }
 
   /**
@@ -3984,19 +3939,22 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       (() => new Promise<void>((done) => setTimeout(done, CATALOG_TOTALS_SLICE_PAUSE_MS)));
     const computedAt = options.computedAt ?? new Date().toISOString();
     // B641 10.11: на проде первая порция держала цикл до 4,9 с, а свод мест в
-    // конце — ещё ~2 с. На файловой базе оба чтения идут в своём потоке.
+    // конце — ещё ~2 с. На файловой базе чтения идут в своём потоке, окнами (B878).
     if (this.database.location() && options.sliceRows === undefined) {
-      const [active, listingRows, entryRows] = await Promise.all([
-        this.countActiveClustersInWorker(options.workerSliceRows ?? CATALOG_TOTALS_SLICE_ROWS),
-        readInWorker<CatalogListingRow>(this.database, CATALOG_LISTINGS_SQL()),
-        readInWorker<{ n: number }>(this.database, CATALOG_ENTRIES_TOTAL_SQL()),
+      const windowRows = options.workerSliceRows ?? CATALOG_TOTALS_SLICE_ROWS;
+      const [active, { listings, total }] = await Promise.all([
+        this.countActiveClustersInWorker(windowRows),
+        countCatalogListingsInWindows(
+          (sql, params) => readInWorker(this.database, sql, params),
+          windowRows,
+        ),
       ]);
       return this.writeCatalogTotals(
         active,
         observedAt,
         computedAt,
-        listingRows.map(listingSummaryOf),
-        entryRows[0]?.n ?? 0,
+        listings.map(listingSummaryOf),
+        total,
       );
     }
     const slice = this.database.prepare(CATALOG_ACTIVE_SLICE_SQL);

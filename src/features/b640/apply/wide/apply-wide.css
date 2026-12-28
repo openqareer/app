@@ -430,6 +430,14 @@
     .b640 .ap-wide > .ap-w-send.is-open + .ap-w-grid {
       margin-block-start: var(--career-space-5);
     }
+    .b640 .ap-wide .ap-w-lead {
+      display: grid;
+    }
+    /* B955: ответа о резюме ещё нет — место главной кнопки держится, экран не прыгает. */
+    .b640 .ap-wide .ap-w-lead:empty {
+      min-block-size: 52px;
+    }
+    .b640 .ap-wide .ap-w-lead > .btn.btn.is-primary,
     .b640 .ap-wide .ap-w-card.ap-w-send > .btn.btn.is-primary {
       inline-size: 100%;
       min-block-size: 52px;

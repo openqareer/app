@@ -126,3 +126,11 @@ export class GateChanges {
     return { gate, gateChanged };
   }
 }
+
+export const emptyTick = (): WorkdayDescriptionReport => ({
+  requested: 0,
+  loaded: 0,
+  gone: 0,
+  failed: 0,
+  throttled: 0,
+});

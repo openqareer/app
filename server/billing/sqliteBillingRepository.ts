@@ -446,6 +446,18 @@ export class SqliteBillingRepository {
   }
 
   /** Сумма уже выставленного по этому ключу счёта: повтор запроса работает и без курса. */
+  /** Валюта счёта, которым оплачен действующий срок; `null` — оплаченного срока нет. */
+  paidTermCurrency(userId: string, now: string): PriceCurrency | null {
+    const row = this.database
+      .prepare(
+        `SELECT i.price_currency AS currency FROM billing_subscriptions AS s
+         JOIN billing_invoices AS i ON i.invoice_id = s.last_invoice_id
+         WHERE s.user_id = ? AND s.status != 'expired' AND s.current_period_ends_at > ?`,
+      )
+      .get(userId, now) as { currency: PriceCurrency } | undefined;
+    return row?.currency ?? null;
+  }
+
   checkoutPriceByKey(userId: string, idempotencyKey: string): PriceQuote | null {
     const row = this.database.prepare(
       'SELECT * FROM billing_invoices WHERE user_id = ? AND idempotency_key = ?',

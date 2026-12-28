@@ -34,6 +34,9 @@ CREATE INDEX IF NOT EXISTS application_chats_application ON application_chats (a
 /** Историю ещё не читали: любое число из списка с этим не совпадёт. */
 const NEVER_READ = -1;
 
+const chatScope = (candidateId: string, applicationId: string) =>
+  `application-chat:${candidateId}:${applicationId}`;
+
 interface Row {
   application_id: string;
   chat_id: string;
@@ -50,6 +53,54 @@ interface Row {
 export interface ExportedApplicationChat extends ApplicationChat {
   readonly applicationId: string;
   readonly syncedAt: string;
+}
+
+type ChatProof = Pick<Row, 'application_id' | 'messages_cipher' | 'unread'>;
+
+/** Ответ по уже расшифрованной переписке; новая запечатывается заново и даёт новый ключ. */
+const companyInHistory = new Map<string, boolean>();
+const REMEMBERED_HISTORIES = 20_000;
+
+function companyInside(sealedText: SealedText, candidateId: string, row: ChatProof): boolean {
+  if (row.unread === 1 || !row.messages_cipher) return true;
+  const scope = chatScope(candidateId, row.application_id);
+  const key = `${scope}:${row.messages_cipher.slice(0, 64)}`;
+  const known = companyInHistory.get(key);
+  if (known !== undefined) return known;
+  try {
+    const messages = JSON.parse(sealedText.open(row.messages_cipher, scope)) as ChatMessage[];
+    const wrote = messages.some((message) => message.from === 'employer');
+    if (companyInHistory.size >= REMEMBERED_HISTORIES) companyInHistory.clear();
+    companyInHistory.set(key, wrote);
+    return wrote;
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * B942: отклики, по которым компания писала: они не «без ответа». Автоуведомления площадки от слова
+ * компании в переписке не отличить, а непрочитанный или нечитаемый чат его не исключает.
+ * Один запрос на весь список кандидата; расшифровываются только спрошенные отклики.
+ */
+export function applicationsCompanyWrote(
+  database: DatabaseSync,
+  sealedText: SealedText,
+  candidateId: string,
+  applicationIds: ReadonlySet<string>,
+): ReadonlySet<string> {
+  if (applicationIds.size === 0) return new Set();
+  database.exec(APPLICATION_CHAT_SCHEMA);
+  const rows = database
+    .prepare(
+      `SELECT application_id, messages_cipher, unread FROM application_chats
+       WHERE candidate_id = ?`,
+    )
+    .all(candidateId) as unknown as ChatProof[];
+  const wrote = rows.filter(
+    (row) => applicationIds.has(row.application_id) && companyInside(sealedText, candidateId, row),
+  );
+  return new Set(wrote.map((row) => row.application_id));
 }
 
 export class SqliteApplicationChatRepository {
@@ -79,7 +130,7 @@ export class SqliteApplicationChatRepository {
   }
 
   private scope(candidateId: string, applicationId: string): string {
-    return `application-chat:${candidateId}:${applicationId}`;
+    return chatScope(candidateId, applicationId);
   }
 
   /** Повреждённая запись равна пустой: приложение прочитает чат заново. */

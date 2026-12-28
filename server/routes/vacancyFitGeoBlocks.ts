@@ -8,7 +8,7 @@ import type { readVacancyFitTarget } from './vacancyFitContext';
 type FitTarget = NonNullable<ReturnType<typeof readVacancyFitTarget>>;
 
 /** Campaign cities, remote from home, and where the candidate lives (02.11 audit). */
-function geoContext(deps: RouteDeps, candidateId: string): GeoConditionContext | null {
+export function geoContext(deps: RouteDeps, candidateId: string): GeoConditionContext | null {
   const geography = readCampaign(deps.candidateStore, candidateId).careerGeography;
   if (!geography) return null;
   const location =

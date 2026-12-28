@@ -22,15 +22,18 @@ export interface AskableState {
 /** Площадки, которые можно спросить в этот такт. */
 export function askableSources(state: AskableState): SourceAt[] {
   const { inFlight, nextDueAt, hostPace, needing, priority, massOpen, nowMs } = state;
+  // B901: очередь отсеивает первой и без разбора площадки: из 255 тыс. остаётся около 31 тыс.
+  const queued: SourceAt[] = [];
+  state.sourceIds.forEach((sourceId, position) => {
+    if (!needing || needing.has(sourceId) || priority.has(sourceId))
+      queued.push({ sourceId, position });
+  });
   return (
-    state.sourceIds
-      .map((sourceId, position) => ({ sourceId, position }))
+    queued
       .filter(({ sourceId }) => isDetailTextSource(sourceId) && !inFlight.has(sourceId))
       .filter(({ sourceId }) => (nextDueAt.get(sourceId) ?? 0) <= nowMs)
       // У площадки без общего темпа пауза хоста записана на неё саму.
       .filter(({ sourceId }) => !hostPace.isWaiting(sourceId, nowMs))
-      // Без записей в очереди спрашивать нечего; место обхода не зависит от перезапуска.
-      .filter(({ sourceId }) => !needing || needing.has(sourceId) || priority.has(sourceId))
       // Сайтов компаний тысячи: без потока и списка нуждающихся их обход занял бы такт целиком.
       .filter(({ sourceId }) => needing || !detailTextSourceFor(sourceId)?.anySite)
       // B891: сторож и флаг — только для семейств досок; прежние источники работают как до него.

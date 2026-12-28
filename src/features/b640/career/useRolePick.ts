@@ -67,7 +67,10 @@ export function useRolePick(
       // Роли кампании, которых нет среди строк выбора, остаются как были.
       const shown = new Set(rows.map((row) => roleKey(row.title)));
       const kept = campaign.roles.value.filter((title) => !shown.has(roleKey(title)));
-      await saveSearchRoles([...selected, ...kept], campaign);
+      const removed = campaign.roles.value.filter(
+        (title) => shown.has(roleKey(title)) && !picked.has(roleKey(title)),
+      );
+      await saveSearchRoles([...selected, ...kept], removed);
       navigate(buildNodePath('s07'));
     } catch (error) {
       setFailure(pickFailureOf(error));

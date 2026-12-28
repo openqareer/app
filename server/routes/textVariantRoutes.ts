@@ -86,10 +86,21 @@ async function candidateOf(
   return principal.candidate.id;
 }
 
+/** B946: варианты сообщения, сохранённые раньше, показываются без места жительства и формата работы. */
+export const withoutResidenceVariants = (list: TextVariantList): TextVariantList => ({
+  ...list,
+  variants: list.variants.map((variant) => ({
+    ...variant,
+    text: withoutResidence(variant.text) || variant.text,
+  })),
+});
+
 /** Вариант письма с неподтверждённым числом не предлагается, слова о месте жительства убираются (B946). */
 function currentVariants(deps: BoundDeps, subject: TextSubject): TextVariantList {
   const list = deps.variants.list(subject);
-  if (subject.kind !== 'letter' || list.variants.length === 0) return list;
+  if (subject.kind === 'message') return withoutResidenceVariants(list);
+  if (subject.kind !== 'letter') return list;
+  if (list.variants.length === 0) return list;
   const { lines } = letterFactSource(deps.candidateStore.getSnapshot(subject.candidateId));
   const vacancy = letterVacancyTexts(deps, subject.subjectId);
   return {

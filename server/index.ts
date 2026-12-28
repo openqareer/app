@@ -594,7 +594,9 @@ try {
     );
   scheduleLandingStatsRefresh(config.databasePath, scheduleLog);
   scheduleSalaryMarketRefresh(config.databasePath, scheduleLog);
-  scheduleCountryCatalogRefresh(config.databasePath, scheduleLog);
+  scheduleCountryCatalogRefresh(config.databasePath, scheduleLog, {
+    foreign: config.foreignSalary,
+  });
   scheduleCurrencyRatesRefresh(config.databasePath, scheduleLog);
   // B861: страна по IP из локальной таблицы DB-IP Lite (CC BY 4.0); файл в выпуске не лежит.
   scheduleIpCountryRefresh({
