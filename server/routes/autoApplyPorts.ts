@@ -25,6 +25,7 @@ import { resolveVacancyApplyTarget } from '../vacancies/vacancyApplyTarget';
 import { sameVacancyTitle } from '../vacancies/vacancyIdentity';
 import { cardRowIds, queuedRecordProblem } from './autoApplyRecord';
 import { autoApplyResume, isQueuedResumeTrue } from './autoApplyResume';
+import { isHhResumeFresh } from '../domain/hhResumeRead';
 import { hhSessionExpiry } from './b640HhSessionState';
 import type { RouteDeps } from './deps';
 import { billingFor, storedPlan } from './helpers';
@@ -143,6 +144,7 @@ export function createAutoApplyPorts(
     recordProblem: (item) => queuedRecordProblem(deps, item, repository.getSettings(item.candidateId).rules.roles),
     siteForm: ({ payload }) => siteFormOf(deps, payload.clusterId)?.url ?? null,
     confirmedResumes: (candidateId, snapshot) => confirmedHhResumes({ ...deps, hh }, candidateId, snapshot, () => experienceMark(candidateId)),
+    isResumeFresh: isHhResumeFresh,
     resumeFor: (snapshot, confirmed, vacancyId) => confirmedResumeForVacancy(deps, snapshot, confirmed, vacancyId),
     ownResume: (item, now) => autoApplyResume({ ...deps, resumeEdits }, item, now.toISOString()),
     markApplied: (candidateId, { applicationId, payload }, now) => {

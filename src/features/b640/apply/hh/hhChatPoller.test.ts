@@ -15,6 +15,15 @@ vi.mock('../data/applicationChatApi', () => ({
 vi.mock('../../../connections/connectorSession', () => ({ logConnectorDiagnostic: vi.fn() }));
 vi.mock('../../../connections/hhVpn', () => ({ noteHhFailure: vi.fn() }));
 
+const guard = vi.hoisted(() => ({
+  isRestartPlanned: vi.fn(() => false),
+  finishBeforeRestart: vi.fn((work: Promise<unknown>) => work),
+}));
+vi.mock('../../../../services/desktop/restartGuard', async (original) => ({
+  ...(await original<object>()),
+  ...guard,
+}));
+
 const diagnostic = vi.mocked(logConnectorDiagnostic);
 const list = vi.mocked(listChatRequests);
 const claim = vi.mocked(claimChatRequest);
@@ -43,6 +52,7 @@ beforeEach(() => {
   claim.mockReset();
   report.mockClear();
   diagnostic.mockClear();
+  guard.finishBeforeRestart.mockClear();
 });
 
 describe('B795 hhChatPoller', () => {
@@ -60,6 +70,19 @@ describe('B795 hhChatPoller', () => {
     await runHhChatRequestsOnce(window);
     expect(window.send).toHaveBeenCalledTimes(1);
     expect(report).toHaveBeenCalledWith('r-1', 'done');
+  });
+
+  it('B987: перезапуск ждёт — новый ответ не берётся, перезапуск отменён — берётся', async () => {
+    queued('r-1');
+    claim.mockResolvedValue(task('r-1'));
+    guard.isRestartPlanned.mockReturnValue(true);
+    const window = driver();
+    await runHhChatRequestsOnce(window);
+    expect(claim).not.toHaveBeenCalled();
+    guard.isRestartPlanned.mockReturnValue(false);
+    await runHhChatRequestsOnce(window);
+    expect(window.send).toHaveBeenCalledTimes(1);
+    expect(guard.finishBeforeRestart).toHaveBeenCalledTimes(1);
   });
 
   it('B947: ответ по поручению не уходит, если перечитанный чат его отменил', async () => {

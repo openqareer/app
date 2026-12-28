@@ -503,14 +503,17 @@ export class CachedRoleNamer implements RoleNamer {
     this.durableTtlMs = options.durableTtlMs ?? DURABLE_TTL_MS;
   }
 
+  /** Сохранённый ответ на эти факты, любой давности; модель не зовётся (B941). */
+  recall(facts: readonly CandidateFact[], language: RoleNameLanguage): readonly NamedRole[] {
+    const stored = this.store?.read(namingKey(facts, language));
+    return stored ? stored.roles.map(recheckedTitleRu) : [];
+  }
+
   async nameRoles(
     facts: readonly CandidateFact[],
     language: RoleNameLanguage,
   ): Promise<RoleNamingOutcome> {
-    // Язык — часть ключа: те же факты на другом языке дают другой ответ.
-    const key = createHash('sha256')
-      .update(`${ROLE_NAMING_PROMPT_VERSION}\n${language}\n${serializeFacts(facts)}`)
-      .digest('hex');
+    const key = namingKey(facts, language);
     const cached = this.entries.get(key);
     if (cached && this.now() - cached.at < this.ttlMs) return cached.outcome;
 
@@ -543,6 +546,22 @@ export class CachedRoleNamer implements RoleNamer {
     }
     return outcome;
   }
+}
+
+/** Язык — часть ключа: те же факты на другом языке дают другой ответ. */
+function namingKey(facts: readonly CandidateFact[], language: RoleNameLanguage): string {
+  return createHash('sha256')
+    .update(`${ROLE_NAMING_PROMPT_VERSION}\n${language}\n${serializeFacts(facts)}`)
+    .digest('hex');
+}
+
+/** Что эта цепочка уже отвечала на такие факты; не кэширующая — ничего. */
+export function recallNamedRoles(
+  namer: RoleNamer | undefined,
+  facts: readonly CandidateFact[],
+  language: RoleNameLanguage,
+): readonly NamedRole[] {
+  return namer instanceof CachedRoleNamer ? namer.recall(facts, language) : [];
 }
 
 /**

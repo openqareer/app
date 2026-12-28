@@ -50,6 +50,19 @@ describe('подборка в ходе консультанта (B735)', () => {
     ]);
   });
 
+  it('формат, названный hh, виден консультанту; спор — null (B954)', () => {
+    const sources = (...formats: readonly ('office' | 'hybrid')[]) =>
+      formats.map((statedWorkFormat) => ({ statedWorkFormat }));
+    const { rows } = selectionContextOf(
+      [
+        item(1, { canonicalLocation: 'Москва', sources: sources('office') as never }),
+        item(2, { canonicalLocation: 'Москва', sources: sources('office', 'hybrid') as never }),
+      ],
+      () => null,
+    );
+    expect(rows.map((row) => row.format)).toEqual(['на месте', null]);
+  });
+
   it('правила консультанта: страна только из country, число — из сводки сервера', () => {
     const prompt = careerInstructionsForRole();
     expect(prompt).toContain('только из country');

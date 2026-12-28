@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { CandidateAutomationQueueItem } from '../candidate/sqliteCandidateAutomationRepository';
 import { SqliteCandidateStore } from '../data/sqliteCandidateStore';
-import { setup } from '../testHelpers/letterApprovalHarness';
+import { seedResume, setup } from '../testHelpers/letterApprovalHarness';
 import { NO_EDIT_CHOICES, type ResumeEditChoices } from '../../shared/resumeVacancyEdits';
-import { autoApplyResume, hasAutoApplyResume } from './autoApplyResume';
+import { autoApplyResume, hasAutoApplyResume, isQueuedResumeTrue } from './autoApplyResume';
 import type { ResumeEditDeps } from './resumeEditRoutes';
 
 const AT = '2026-12-22T10:00:00.000Z';
@@ -66,5 +66,45 @@ describe('B922: резюме автоотклика', () => {
       throw new Error('disk I/O error');
     });
     expect(autoApplyResume(failing.deps, failing.item, AT)).toBeNull();
+  });
+
+  it('после одобрения изменили состав: прежний файл сам не уходит, пока его не одобрят заново', async () => {
+    const { deps, item, approve, candidates, candidateId } = await harness(ROLE);
+    seedResume(candidates, candidateId, ROLE, ['Вела платформу.', 'Наняла команду.']);
+    const choices = { current: NO_EDIT_CHOICES };
+    const live = { ...deps, resumeEdits: { ...deps.resumeEdits, read: () => choices.current } } as unknown as ResumeEditDeps;
+    await approve();
+    expect(isQueuedResumeTrue(live, item)).toBe(true);
+    const later = '2999-01-01T00:00:00.000Z';
+    // Решение отменили: версия снова та же, что одобрена.
+    choices.current = { ...NO_EDIT_CHOICES, composedAt: later };
+    expect(isQueuedResumeTrue(live, item)).toBe(true);
+    const composition = { kept: [], pinned: [], displaced: [], removed: [] };
+    choices.current = { ...choices.current, composition };
+    expect(isQueuedResumeTrue(live, item)).toBe(false);
+  });
+
+  it('состав вернули, но профиль или язык уже другие: прежнее одобрение свежую сборку не отправит', async () => {
+    const { deps, item, approve, candidates, candidateId } = await harness(ROLE);
+    const lines = ['Вела платформу.', 'Наняла команду.'];
+    seedResume(candidates, candidateId, ROLE, lines);
+    const choices = { current: NO_EDIT_CHOICES };
+    const live = { ...deps, resumeEdits: { ...deps.resumeEdits, read: () => choices.current } } as unknown as ResumeEditDeps;
+    const { resume } = (await approve()).json().data;
+    const approvedText = () => JSON.stringify(candidates.getResumeVersion(candidateId, resume.versionId)!.snapshot.document);
+    const before = approvedText();
+    const reset = { ...NO_EDIT_CHOICES, composedAt: '2999-01-01T00:00:00.000Z' };
+    choices.current = reset;
+    expect(isQueuedResumeTrue(live, item)).toBe(true);
+
+    choices.current = { ...reset, lang: 'en' };
+    expect(isQueuedResumeTrue(live, item)).toBe(false);
+
+    choices.current = reset;
+    seedResume(candidates, candidateId, ROLE, [...lines, 'Запустила сервис.']);
+    expect(isQueuedResumeTrue(live, item)).toBe(false);
+    // Приложенным остаётся одобренный снимок, его текст прежний.
+    expect(autoApplyResume(live, item, AT)).toMatchObject({ documentId: resume.documentId, versionId: resume.versionId });
+    expect(approvedText()).toBe(before);
   });
 });

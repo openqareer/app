@@ -182,6 +182,15 @@ return {{code:box.checked&&!others&&!setkaOn?'hidden':'visible'}};",
     ))
 }
 
+/// B982: whether the candidate's own resume is «Не видно никому». Only read; Setka does not count.
+pub fn access_script(path: &str) -> String {
+    wrap(&format!(
+        "{guard}if(!box.checked&&!others)return {{code:'waiting'}};\
+return {{code:box.checked&&!others?'hidden':'visible'}};",
+        guard = visibility_guard(path),
+    ))
+}
+
 /// Polled: chooses «Не видно никому» and switches Setka off, each once.
 pub fn hide_script(path: &str) -> String {
     wrap(&format!(

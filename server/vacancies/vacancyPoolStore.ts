@@ -241,6 +241,8 @@ export interface VacancyPoolStore {
   markSeen?(vacancyIds: readonly string[], nowMs: number, seenBeforeMs?: number): number;
   /** B886: сколько показанных площадкой вакансий у нас открыто, закрыто и вычищено. */
   countListed?(vacancyIds: readonly string[]): ListedCounts;
+  /** B954: улов с форматом из пула, пока запись формата hh выключена. */
+  holdWorkFormats?(vacancies: readonly UnifiedVacancy[]): UnifiedVacancy[];
   /** Drops rows of sources the registry no longer knows and rows not seen on a read board. */
   prune(knownSourceIds: readonly string[]): void;
   /**

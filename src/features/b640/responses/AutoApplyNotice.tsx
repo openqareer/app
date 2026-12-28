@@ -5,6 +5,7 @@ import { isTauriEnvironment } from '../../../services/desktop/desktopBridge';
 import { grantAccountCapabilityConsent } from '../../account/accountCapabilityConsentApi';
 import { pauseCandidateAutomation, resumeCandidateAutomation } from '../../automation/automationApi';
 import { CAPABILITY_CONSENT_CURRENT_VERSION } from '../../legal/capabilityConsents';
+import { HH_RESUMES_QUERY } from '../account/hhResumesLink';
 import { ConsentDialog, useAction } from '../account/consentParts';
 import { markAutoCheckSeen } from '../apply/data/autoApplyApi';
 import { openHhSignIn, showHhCaptcha } from '../apply/hh/hhDesktop';
@@ -74,6 +75,11 @@ const LINKEDIN_WAYS: Readonly<Partial<Record<AutoApplyAction, EasyApplyWay>>> = 
   linkedin_language: 'language',
 };
 
+/** Страница приложения: в браузере там загрузка, в самом приложении — его обновление. */
+const AppPageLink = () => (
+  <Link className="btn is-sm" to={buildNodePath('n06')}>{t('Приложение OpenQareer')}</Link>
+);
+
 /** Кнопка шага; `null` — в браузере окна площадки нет, шаг делают в приложении. */
 function stepButton(action: AutoApplyAction, { onSetup, reload }: NoticeProps): ReactNode {
   const way = LINKEDIN_WAYS[action];
@@ -90,7 +96,13 @@ function stepButton(action: AutoApplyAction, { onSetup, reload }: NoticeProps): 
     case 'plan':
       return <Link className="btn is-sm" to={buildNodePath('t03')}>{t('Подписка')}</Link>;
     case 'resumes':
-      return <Link className="btn is-sm" to={buildNodePath('a11')}>{t('Открыть hh.ru')}</Link>;
+      return isTauriEnvironment() ? (
+        <Link className="btn is-sm" to={`${buildNodePath('n03')}?${HH_RESUMES_QUERY}`}>{t('Выбрать резюме')}</Link>
+      ) : (
+        <AppPageLink />
+      );
+    case 'update':
+      return <AppPageLink />;
     case 'sign_in':
       return isTauriEnvironment() ? <Button size="sm" onClick={() => void openHhSignIn()}>{t('Войти')}</Button> : null;
     case 'captcha':
@@ -115,6 +127,10 @@ const RESUMED_BY_HAND: ReadonlySet<AutoApplyAction> = new Set([
   'plan',
 ]);
 
+/** Резюме hh.ru читаются только в приложении: браузер называет место и ведёт на его страницу. */
+const stopText = ({ action, text }: Extract<Notice, { kind: 'stop' }>): string =>
+  action === 'resumes' && !isTauriEnvironment() ? t('Подтвердите резюме на hh.ru в приложении OpenQareer') : text;
+
 function StopLine({ notice, ...props }: NoticeProps & { readonly notice: Extract<Notice, { kind: 'stop' }> }) {
   const { busy, failed, run } = useAction(props.reload);
   const { action, applicationId } = notice;
@@ -122,7 +138,7 @@ function StopLine({ notice, ...props }: NoticeProps & { readonly notice: Extract
     <StatusLine
       className="ot-auto-note"
       state="err"
-      text={failed ? t('Не получилось возобновить автоотклики') : notice.text}
+      text={failed ? t('Не получилось возобновить автоотклики') : stopText(notice)}
       action={
         <>
           {stepButton(action, props)}

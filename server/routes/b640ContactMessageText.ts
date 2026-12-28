@@ -16,9 +16,12 @@ import { headlineEmployers, shortRoleTitle } from '../domain/contactDisplay';
 import { englishFallbackMessage } from '../domain/contactMessageStyle';
 import { letterPromptProfile } from '../domain/letterProfile';
 import { withoutResidence } from '../domain/letterResidence';
+import type { CandidateGender } from '../../shared/candidateGender';
+import { candidateGenderOf } from '../domain/candidateGenderOf';
+import { allowsInformal } from '../domain/contactMessageTone';
+import { russianTextProblems, withFixedRussian } from '../domain/russianText';
 import { EMPTY_RESUME_DRAFT } from '../domain/resumeDraft';
 import { filterUsablePitchFacts } from '../domain/vacancyPitchService';
-import { candidateGenderFromName } from '../../shared/candidateGender';
 import type { CoverLetterOutcome, CoverLetterWriteInput, CoverLetterWriter } from '../providers/coverLetterWriter';
 import { contactMessageLanguage } from '../vacancies/contactMessageLanguage';
 import { localizeRoles, roleTranslations, targetRolesRu } from '../vacancies/contactMessageRoles';
@@ -79,13 +82,15 @@ interface ContactCheck {
   readonly kind: B640ContactMessageKind;
   readonly englishRoles: readonly string[];
   readonly options: ContactCheckOptions;
+  readonly gender?: CandidateGender;
 }
 
 /** B946: место жительства и формат работы убираются до проверок, как в письме. */
-const cleanBody = (body: string | undefined) => (body ? withoutResidence(body) : body);
+const cleanBody = (body: string | undefined, check: ContactCheck) =>
+  body ? withFixedRussian(withoutResidence(body), check.gender) : body;
 
 const rejectionOf = (body: string | undefined, check: ContactCheck) =>
-  modelMessageRejection(cleanBody(body), check.known, check.kind, check.englishRoles, check.options);
+  modelMessageRejection(cleanBody(body, check), check.known, check.kind, check.englishRoles, check.options);
 
 function logModelOutcome(request: FastifyRequest, outcome: CoverLetterOutcome, check: ContactCheck): void {
   if (outcome.failure) {
@@ -108,11 +113,19 @@ function sameCompany(vacancy: MessageVacancy | null, also: MessageVacancy | null
   return candidateCompanyKey(also.company) === candidateCompanyKey(vacancy.company) ? also : null;
 }
 
+/** Название или имя, а не строка опыта. */
+const NAME_LINE_MAX = 80;
+
 /** B753: отклонённый проверкой текст идёт следующей ступени цепочки, а не сразу в шаблон. */
 function contactReview(check: ContactCheck, keepLong = false): (body: string) => readonly string[] {
   return (body) => {
     const reason = rejectionOf(body, check);
-    return reason && !(keepLong && reason === 'too_long') ? [`contact_${reason}`] : [];
+    if (reason) return keepLong && reason === 'too_long' ? [] : [`contact_${reason}`];
+    return russianTextProblems(cleanBody(body, check) ?? '', {
+      ...(check.gender ? { gender: check.gender } : {}),
+      informalAllowed: allowsInformal(check.options.relationship),
+      names: check.known.split('\n').filter((line) => line.length <= NAME_LINE_MAX),
+    });
   };
 }
 
@@ -127,7 +140,7 @@ async function askContactModel(
   check: ContactCheck,
 ): Promise<string | null> {
   const accept = (body: string | undefined) =>
-    acceptModelMessage(cleanBody(body), check.known, check.kind, check.englishRoles, check.options);
+    acceptModelMessage(cleanBody(body, check), check.known, check.kind, check.englishRoles, check.options);
   const first = await writer.writeCoverLetter({ ...ask, review: contactReview(check, true) });
   logModelOutcome(request, first, check);
   if (!first.body || rejectionOf(first.body, check) !== 'too_long') return accept(first.body);
@@ -263,7 +276,7 @@ async function writeMessage(
     message.introduceTo?.name ?? '', message.introduceTo?.role ?? '',
   ].join('\n');
   try {
-    const gender = candidateGenderFromName(draft.candidate?.fullName);
+    const gender = candidateGenderOf(draft, facts);
     const ask: CoverLetterWriteInput = {
       profile,
       vacancy: { title: vacancy?.title ?? 'Личное сообщение', ...(vacancy?.company ? { company: vacancy.company } : {}) },
@@ -276,7 +289,7 @@ async function writeMessage(
       withoutVacancy: !vacancy, language, recipientName: input.recipient.name, relationship: input.recipient.relationship,
       otherCompanies: otherCompanies(input, vacancy),
     };
-    const check: ContactCheck = { known, kind: input.kind, englishRoles: roles.english, options };
+    const check: ContactCheck = { known, kind: input.kind, englishRoles: roles.english, options, ...(gender ? { gender } : {}) };
     return { model: await askContactModel(writer, request, ask, check), fallback };
   } catch (error) {
     request.log.warn({ err: error }, 'contact-message-writer-failed');

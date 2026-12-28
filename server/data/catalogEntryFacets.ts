@@ -12,7 +12,7 @@
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import { convertAmount, type CurrencyRates } from '../../shared/currencyRates';
 import { comparableMonthlyAmount } from '../../shared/monthlyRubSalary';
-import { workFormatOf, type StoredWorkFormat } from '../../shared/workFormat';
+import { workFormatOf, type StatedWorkFormat, type StoredWorkFormat } from '../../shared/workFormat';
 import { parseSalaryLabel } from '../vacancies/catalogSalaryStats';
 import { labelPeriodOf } from '../vacancies/salaryLabel';
 
@@ -95,6 +95,7 @@ export function monthRubOf(
 
 export interface FacetSource {
   readonly isRemote: boolean;
+  readonly statedWorkFormat?: StatedWorkFormat;
   readonly title: string;
   readonly summary?: string | null;
   readonly location?: string | null;
