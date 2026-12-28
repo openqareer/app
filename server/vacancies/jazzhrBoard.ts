@@ -3,6 +3,7 @@ import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import { readJsonLdPostings } from './freehire/jsonLdPosting';
 import { elementInnerHtml } from './htmlElement';
 import { syncAbortSignal } from './syncStages';
+import { takeNewCard } from './newCardPortion';
 
 /**
  * B911: JazzHR отдаёт текст только на странице вакансии, а чтение открывало их все каждый раз.
@@ -14,7 +15,7 @@ const CARD_WORKERS = 2;
 /**
  * Порция на сутки по всем доскам: раньше неполные доски не принимали старые вакансии, разом это
  * десятки тысяч строк (оценка 27.12: 33–140 тыс.) при 14 ГБ свободного диска.
- * `OPENQAREER_JAZZHR_NEW_CARDS_PER_DAY` меняет порцию; счёт в памяти службы.
+ * `OPENQAREER_JAZZHR_NEW_CARDS_PER_DAY` меняет порцию; счёт переживает перезапуск.
  */
 export const JAZZHR_NEW_CARDS_PER_DAY = 2_000;
 /**
@@ -23,17 +24,10 @@ export const JAZZHR_NEW_CARDS_PER_DAY = 2_000;
  */
 const REFRESH_SHARE = 4;
 const DAY_MS = 86_400_000;
-let portion = { day: -1, used: 0 };
 
-function takeNewCard(nowMs: number): boolean {
-  const day = Math.floor(nowMs / DAY_MS);
-  const raw = process.env.OPENQAREER_JAZZHR_NEW_CARDS_PER_DAY?.trim();
-  const set = raw ? Number(raw) : JAZZHR_NEW_CARDS_PER_DAY;
-  const limit = Number.isInteger(set) && set >= 0 ? set : JAZZHR_NEW_CARDS_PER_DAY;
-  const used = portion.day === day ? portion.used : 0;
-  if (used >= limit) return false;
-  portion = { day, used: used + 1 };
-  return true;
+function takeNewJazzhrCard(nowMs: number): boolean {
+  const env = 'OPENQAREER_JAZZHR_NEW_CARDS_PER_DAY';
+  return takeNewCard('jazzhr', env, JAZZHR_NEW_CARDS_PER_DAY, nowMs);
 }
 
 function refreshDue(id: string, day: number): boolean {
@@ -264,7 +258,7 @@ export async function readJazzhrCards(input: JazzhrCardsInput): Promise<JazzhrCa
     while (cursor < queue.length && input.now() < deadline && !signal?.aborted) {
       const index = cursor++;
       const link = queue[index]!;
-      if (!cards.get(link.id)!.known && !takeNewCard(input.now())) continue;
+      if (!cards.get(link.id)!.known && !takeNewJazzhrCard(input.now())) continue;
       if (index < fresh.length) opened += 1;
       const record = await input
         .fetchCard(link.url)

@@ -56,7 +56,7 @@ import { readsWindowOnly } from './windowFeeds';
 import { readTeamtailorBoard } from './teamtailorFeed';
 import type { RenderScriptPage } from './scriptPageRenderer';
 import { fetchBamboohrBoard } from './bamboohrBoardFetch';
-import { fetchPaycomBoard } from './paycomBoardFetch';
+import { fetchPaycomBoard, withinPaycomPortion } from './paycomBoardFetch';
 import {
   fetchAvatureBoard,
   fetchGemBoard,
@@ -14199,13 +14199,19 @@ async function fetchPaycomSource(
   source: VacancySourceConfig,
   board: string,
   sleep: (ms: number) => Promise<void>,
+  deps: MultiSourceFetcherDeps,
 ): Promise<SourceReading> {
   const { payload, partial } = await fetchPaycomBoard(board, fetch, sleep);
   const vacancies = normalizeJsonSource(source.id, payload, {
     observedAt: new Date().toISOString(),
     sourceName: source.name,
   });
-  return { vacancies, partial };
+  const getKnown = deps.getKnownVacancy;
+  if (!getKnown) return { vacancies, partial };
+  const accepted = withinPaycomPortion(vacancies, getKnown, (deps.now ?? Date.now)());
+  noteUnreadCards(source.id, vacancies.length - accepted.length);
+  // Непринятые новые делают чтение неполным: по нему ничего не снимается.
+  return { vacancies: accepted, partial: partial || accepted.length < vacancies.length };
 }
 
 async function fetchLinkedinGuestSource(
@@ -14533,7 +14539,7 @@ async function fetchJsonOrCareerSite(
       return fetchBaytSource(source, sleep, now, options, deps.fetchWithStealth);
     }
     const board = parseAtsBoardSourceId(source.id);
-    if (board?.provider === 'paycom') return fetchPaycomSource(source, board.board, sleep);
+    if (board?.provider === 'paycom') return fetchPaycomSource(source, board.board, sleep, deps);
     if (pagingPlanFor(source.id)) {
       return fetchPagedJsonApi(source, sleep, now, deps.fetchWithStealth);
     }

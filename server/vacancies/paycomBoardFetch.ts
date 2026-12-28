@@ -17,7 +17,9 @@
  * Владелец решил опрашивать его всё равно (B805).
  */
 import { publicFetch } from '../connectors/publicFetch';
+import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import { PAYCOM_PORTAL_BASE } from './atsListingReaders';
+import { takeNewCard } from './newCardPortion';
 import { isPaycomRefusal } from './platforms/paycomRefusal';
 import { withRequestTimeout } from './requestTimeout';
 
@@ -175,4 +177,21 @@ export async function fetchPaycomBoard(
     if (result.previews.length === 0) return done(true);
   }
   return done(true);
+}
+
+/** B911: новых вакансий Paycom в сутки по всем доскам; 0 — новые не берутся. */
+export const PAYCOM_NEW_CARDS_PER_DAY = 5_000;
+
+/** Лежащие у нас проходят всегда; новые — пока не кончилась суточная порция. */
+export function withinPaycomPortion(
+  vacancies: readonly UnifiedVacancy[],
+  getKnown: (id: string) => UnifiedVacancy | undefined,
+  nowMs: number,
+): UnifiedVacancy[] {
+  const env = 'OPENQAREER_PAYCOM_NEW_CARDS_PER_DAY';
+  return vacancies.filter(
+    (vacancy) =>
+      getKnown(vacancy.id) !== undefined ||
+      takeNewCard('paycom', env, PAYCOM_NEW_CARDS_PER_DAY, nowMs),
+  );
 }
