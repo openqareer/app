@@ -420,6 +420,17 @@ async fn run_hh_resume_copy(
     hh_resume_copy::run_hh_resume_copy(&app, request).await
 }
 
+/// B982: whether hh.ru shows the candidate's resume to anyone. Presses nothing.
+#[tauri::command]
+async fn read_hh_resume_visibility(
+    app: AppHandle,
+    webview: tauri::Webview,
+    resume_id: String,
+) -> Result<String, String> {
+    cabinet_only(&webview)?;
+    hh_resume_copy::read_hh_resume_visibility(&app, &resume_id).await
+}
+
 /// B787: that copy hidden from everyone, confirmed by a reloaded hh.ru page.
 #[tauri::command]
 async fn run_hh_resume_hide(
@@ -992,6 +1003,7 @@ fn main() {
             linkedin_edit_sections,
             run_linkedin_edit,
             run_hh_resume_copy,
+            read_hh_resume_visibility,
             run_hh_resume_hide,
             run_hh_chat_send,
             hh_chat_window_free,

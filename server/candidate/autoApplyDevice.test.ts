@@ -74,6 +74,7 @@ function setup(
     isOpenVacancy: () => true,
     confirmedResumes: () => new Set(['resume-1']),
     resumeFor: (snapshot) => snapshot,
+    isResumeFresh: () => true,
     markApplied: (_candidateId, { applicationId }) => void applied.push(applicationId!),
     random: () => 0,
     ...overrides,

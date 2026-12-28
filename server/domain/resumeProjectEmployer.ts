@@ -55,6 +55,16 @@ export function russianProjectEmployer(
   return names.length === 1 ? names[0] : undefined;
 }
 
+/** Как место проекта названо на листе языка `lang`; такого места работы нет — `undefined`. */
+export function projectPlaceName(
+  project: ResumeProject,
+  basis: ResumeDocument,
+  lang: ResumeLang,
+): string | undefined {
+  const place = russianProjectEmployer(project, basis);
+  return place && lang === 'en' ? officialName(place) : place;
+}
+
 export function withProjectEmployers(
   document: ResumeDocument,
   basis: ResumeDocument,
@@ -64,8 +74,7 @@ export function withProjectEmployers(
   return {
     ...document,
     projects: document.projects.map((project) => {
-      const place = russianProjectEmployer(project, basis);
-      const value = place && lang === 'en' ? officialName(place) : place;
+      const value = projectPlaceName(project, basis, lang);
       return value && project.employer
         ? { ...project, employer: { ...project.employer, value } }
         : project;
