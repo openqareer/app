@@ -5,6 +5,8 @@ import {
   SqliteCompanyDirectoryRepository,
   type CompanyDirectoryRecord,
 } from './sqliteCompanyDirectoryRepository';
+import { directoryCompany } from '../routes/companyDirectoryFacts';
+import type { RouteDeps } from '../routes/deps';
 import { COMPANY_DIRECTORY_MIGRATION } from './companyDirectorySchema';
 
 describe('SqliteCompanyDirectoryRepository', () => {
@@ -87,6 +89,16 @@ describe('SqliteCompanyDirectoryRepository', () => {
     const plan = db.prepare(`EXPLAIN QUERY PLAN ${COMPANY_BY_NAME_SQL}`).all('Uzum') as Array<{ detail: string }>;
     expect(plan.map((step) => step.detail).join()).toMatch(/^SEARCH .*idx_company_directory_name/u);
     db.close();
+  });
+
+  it('другой регистр: латиницу находит ключ, кириллица, как и раньше, ищется точно', () => {
+    const repo = makeRepo();
+    repo.upsertCompany(sampleUzum);
+    repo.upsertCompany({ ...sampleUzum, companyKey: 'romashka', companyName: 'Ромашка' });
+    const deps = { companyDirectoryRepo: repo } as unknown as RouteDeps;
+    expect(directoryCompany(deps, 'UZUM')?.companyKey).toBe('uzum');
+    expect(directoryCompany(deps, 'Ромашка')?.companyKey).toBe('romashka');
+    expect(directoryCompany(deps, 'РОМАШКА')).toBeUndefined();
   });
 
   it('обновляет существующую запись при повторном сохранении', () => {
