@@ -1,6 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 import {
+  COMPANY_BY_NAME_SQL,
   SqliteCompanyDirectoryRepository,
   type CompanyDirectoryRecord,
 } from './sqliteCompanyDirectoryRepository';
@@ -76,8 +77,16 @@ describe('SqliteCompanyDirectoryRepository', () => {
     expect(byKey?.linkedinUrl).toBe('https://www.linkedin.com/company/uzum-uz/jobs/');
     expect(byKey?.sourceType).toBe('corporate_portal');
 
-    const byName = repo.getCompanyByName('uzum');
+    const byName = repo.getCompanyByName('Uzum');
     expect(byName?.companyKey).toBe('uzum');
+  });
+
+  it('ищет название по индексу, а не обходом справочника', () => {
+    const db = new DatabaseSync(':memory:');
+    new SqliteCompanyDirectoryRepository(db);
+    const plan = db.prepare(`EXPLAIN QUERY PLAN ${COMPANY_BY_NAME_SQL}`).all('Uzum') as Array<{ detail: string }>;
+    expect(plan.map((step) => step.detail).join()).toMatch(/^SEARCH .*idx_company_directory_name/u);
+    db.close();
   });
 
   it('обновляет существующую запись при повторном сохранении', () => {
