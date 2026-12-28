@@ -249,6 +249,15 @@ describe('отбор порциями (B976)', () => {
     }
   });
 
+  it('при любом размере порции набор и порядок одни и те же', async () => {
+    const db = mixedCatalog();
+    const pause = async () => undefined;
+    const expected = await ids(db, 60, { pause });
+    expect(expected.length).toBeGreaterThan(10);
+    for (const chunkRows of [1, 7, 100, 10_000])
+      expect(await ids(db, 60, { chunkRows, pause })).toEqual(expected);
+  });
+
   it('между порциями отдаёт цикл событий и сообщает о каждой', async () => {
     const chunks: number[] = [];
     let turns = 0;

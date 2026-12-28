@@ -71,6 +71,21 @@ describe('прод 24.11: карты сайта собирает поток со
     database.close();
   });
 
+  it('OPENQAREER_SITEMAP_CARDS=off: отбор не идёт, архив не тронут, списки записаны', async () => {
+    vi.stubEnv('OPENQAREER_SITEMAP_CARDS', 'off');
+    const database = catalogFile(60);
+    const summary = await runHeavyReadJob(database.location() ?? '', 'sitemapsWrite', {
+      nowMs: +NOW,
+    });
+    vi.unstubAllEnvs();
+    expect(summary.cardsHeld).toBe(true);
+    expect(summary.cardSelection).toBeUndefined();
+    expect(summary.archive).toBeNull();
+    expect(summary.files.map((file) => file.name)).not.toContain('jobs-1.xml');
+    expect(readCatalogSitemaps(database)?.length).toBeGreaterThan(0);
+    database.close();
+  });
+
   it('второй писатель проходит между порциями; лишний файл уходит, подпись — последней', () => {
     const database = catalogFile(0);
     const file = (name: string) => ({ name, xml: `<${name}/>`, urlCount: 1 });

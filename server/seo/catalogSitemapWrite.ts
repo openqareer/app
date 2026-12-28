@@ -17,6 +17,7 @@ import {
   writeCatalogSitemaps,
 } from './catalogSitemapJob';
 import type { CardSelectionReport } from './catalogSitemapCardSelection';
+import { sitemapCardsEnabled } from './sitemapCardsSwitch';
 import { clearListings, saveListings, savedListings } from './catalogSitemapSteps';
 import { nextTurn } from '../data/chunkedRows';
 import { safeMessage } from './safeMessage';
@@ -38,8 +39,10 @@ export interface SitemapBuildSummary {
   readonly urlsJson: readonly string[];
   /** Null: the day's copy is already made. */
   readonly archive: ArchiveReport | null;
-  /** B976: состав набора карточек, время отбора и временный файл сортировки. */
+  /** B976: состав набора карточек и время отбора. */
   readonly cardSelection?: CardSelectionReport;
+  /** B976: отбор выключен ключом; набора карточек в этой сборке нет, прежний не трогать. */
+  readonly cardsHeld?: boolean;
   /** B912: the Yandex file came out empty or halved, so the previous one stayed. */
   readonly yandexRejected?: YandexRejected;
   /** Прод 10.12: где уходит время и чтение запуска (мс по фазам). */
@@ -117,19 +120,23 @@ export async function computeAndWriteSitemaps(
   const t1 = Date.now();
   // Полный набор нужен Indexing API, архиву и IndexNow.
   let cardSelection: CardSelectionReport | undefined;
-  const files = await computeSitemapFiles(reader, now, listings, undefined, (report) => {
-    cardSelection = report;
-  });
+  const cardsHeld = !sitemapCardsEnabled();
+  const files = cardsHeld
+    ? computeListingPages(reader, listings)
+    : await computeSitemapFiles(reader, now, listings, undefined, (report) => {
+        cardSelection = report;
+      });
   closeReader();
   const t2 = Date.now();
   const urls = files.flatMap((file) => file.urls ?? []);
-  const archive = archiveCards(writer, urls, now);
+  const archive = cardsHeld ? null : archiveCards(writer, urls, now);
   clearListings(writer);
   return {
     files: files.map(({ name, urlCount }) => ({ name, urlCount })),
     urlsJson: files.map((file) => JSON.stringify(file.urls ?? [])),
     archive,
     ...(cardSelection ? { cardSelection } : {}),
+    ...(cardsHeld ? { cardsHeld } : {}),
     ...(yandexRejected ? { yandexRejected } : {}),
     phasesMs: { listings: t1 - t0, cards: t2 - t1, archive: Date.now() - t2 },
   };

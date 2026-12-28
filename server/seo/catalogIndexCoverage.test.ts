@@ -10,9 +10,10 @@ function harness() {
   const sent: string[] = [];
   const logged: string[] = [];
   let outcome: 'sent' | 'failed' = 'sent';
-  const run = (day: number, jobs: number, listings: number) =>
+  const run = (day: number, jobs: number, listings: number, skipKinds?: ['jobs']) =>
     checkIndexCoverage({
       database,
+      ...(skipKinds ? { skipKinds } : {}),
       files: [
         { name: 'static-1.xml', urlCount: 21 },
         { name: 'listings-1.xml', urlCount: listings },
@@ -81,6 +82,13 @@ describe('checkIndexCoverage', () => {
     const { run, sent } = harness();
     await run(0, 1000, 500);
     await run(8, 500, 500);
+    expect(sent).toEqual([]);
+  });
+
+  it('намеренно не считанный набор не сверяет и не тревожит', async () => {
+    const { run, sent } = harness();
+    await run(0, 5000, 500);
+    await run(1, 0, 500, ['jobs']);
     expect(sent).toEqual([]);
   });
 

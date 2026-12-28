@@ -53,6 +53,7 @@ const KEYS: Readonly<Record<string, string>> = {
   OPENQAREER_MATCH_ROW_MOVE: 'off',
   OPENQAREER_MCF_PARTS: 'off',
   OPENQAREER_SILENT_ARCHIVE: 'off',
+  OPENQAREER_SITEMAP_CARDS: 'off',
   OPENQAREER_FOREIGN_SALARY: 'on',
   OPENQAREER_SITE_PAGE_REMOVAL: 'off',
   OPENQAREER_BOARD_NAMES: 'count',
@@ -221,6 +222,22 @@ describe('openqareer-env-set: карточки вакансий в IndexNow (B97
   it.each(['ON', 'true', '1', 'yes', ''])('не принимает %j и файл не меняет', (value) => {
     const file = envFile();
     expect(() => run(`OPENQAREER_INDEXNOW_CARDS=${value}\n`, file)).toThrow(/unexpected shape/u);
+    expect(readFileSync(file, 'utf8')).toBe('OPENQAREER_AI_MODEL=gpt-5.6-luna\n');
+  });
+});
+
+describe('openqareer-env-set: отбор карточек для поисковиков (B976)', () => {
+  it('принимает on и off', () => {
+    for (const value of ['on', 'off']) {
+      expect(run(`OPENQAREER_SITEMAP_CARDS=${value}\n`, envFile())).toContain(
+        'OPENQAREER_SITEMAP_CARDS set',
+      );
+    }
+  });
+
+  it.each(['ON', 'true', '0', 'count', ''])('не принимает %j и файл не меняет', (value) => {
+    const file = envFile();
+    expect(() => run(`OPENQAREER_SITEMAP_CARDS=${value}\n`, file)).toThrow(/unexpected shape/u);
     expect(readFileSync(file, 'utf8')).toBe('OPENQAREER_AI_MODEL=gpt-5.6-luna\n');
   });
 });

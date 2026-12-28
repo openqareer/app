@@ -216,7 +216,7 @@ export async function selectSitemapCards(
       pause,
       onChunk: (chunk) => {
         chunks += 1;
-        maxChunkMs = Math.max(maxChunkMs, chunk.queryMs);
+        maxChunkMs = Math.max(maxChunkMs, chunk.syncMs);
         onChunk?.(chunk);
       },
     });

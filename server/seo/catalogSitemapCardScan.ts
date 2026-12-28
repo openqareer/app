@@ -12,11 +12,16 @@ import { INDEXED_CARD_SUMMARY_MIN, SITEMAP_CARD_SEEN_WITHIN_DAYS } from './catal
 import { CATALOG_RU_SUMMARY_VERSION } from './catalogRuSummary';
 
 const DAY_MS = 86_400_000;
-const START_ROWS = 2_000;
+const START_ROWS = 1_000;
 const MIN_ROWS = 500;
-const MAX_ROWS = 20_000;
-/** Размер порции подстраивается под это время запроса. */
-const TARGET_QUERY_MS = 500;
+const MAX_ROWS = 10_000;
+/**
+ * Размер порции подстраивается под это время всей синхронной части (запрос и разбор ступеней):
+ * запас вчетверо до 1 с на самую долгую (прод 28.12: при цели 500 мс выходило до 1,9 с).
+ */
+const TARGET_SYNC_MS = 250;
+/** Быстрый разреженный участок не должен разом удвоить порцию перед плотным. */
+const MAX_GROWTH = 1.25;
 
 const READY_SUMMARY_SQL = `EXISTS (SELECT 1 FROM catalog_ru_summaries s
     WHERE s.cluster_id = catalog_entries.cluster_id AND s.status = 'ready' AND s.version = ?)`;
@@ -105,12 +110,12 @@ export class CardCandidates {
 export interface ScanChunk {
   readonly rows: number;
   readonly candidates: number;
-  /** Время чтения порции из базы. */
-  readonly queryMs: number;
+  /** Сколько порция держала цикл событий: запросы и разбор ступеней. */
+  readonly syncMs: number;
 }
 
 export interface ScanOptions {
-  /** Постоянный размер порции; без него он подстраивается под время запроса. */
+  /** Постоянный размер порции; без него он подстраивается под время порции. */
   readonly chunkRows?: number;
   readonly pause: () => Promise<void>;
   readonly onChunk: (chunk: ScanChunk) => void;
@@ -149,9 +154,9 @@ export function chunkStatements(database: DatabaseSync): {
   };
 }
 
-function nextSize(size: number, queryMs: number): number {
-  const fitted = Math.round((size * TARGET_QUERY_MS) / Math.max(queryMs, 1));
-  return Math.min(MAX_ROWS, Math.max(MIN_ROWS, Math.min(fitted, size * 2)));
+export function nextSize(size: number, syncMs: number): number {
+  const fitted = Math.round((size * TARGET_SYNC_MS) / Math.max(syncMs, 1));
+  return Math.min(MAX_ROWS, Math.max(MIN_ROWS, Math.min(fitted, Math.round(size * MAX_GROWTH))));
 }
 
 function addRows(candidates: CardCandidates, rows: readonly ScanRow[]): void {
@@ -189,11 +194,11 @@ export async function scanCardCandidates(
       upTo,
       ...params,
     ) as unknown as ScanRow[];
-    const queryMs = Date.now() - started;
     addRows(candidates, rows);
-    onChunk({ rows: bound.n, candidates: rows.length, queryMs });
+    const syncMs = Date.now() - started;
+    onChunk({ rows: bound.n, candidates: rows.length, syncMs });
     after = upTo;
-    size = chunkRows ?? nextSize(size, queryMs);
+    size = chunkRows ?? nextSize(size, syncMs);
     await pause();
   }
   return candidates;
