@@ -5,13 +5,20 @@ import type { ResumeEditsState } from '../../shared/resumeVacancyEdits';
 import { seedResume, setup } from '../testHelpers/letterApprovalHarness';
 
 type Release = 'recent' | 'results' | null;
-const release = vi.hoisted((): { was: Release } => ({ was: null }));
-/** `was` — прежний выпуск: `recent` до B964, `results` до предела по настоящей раскладке. */
+const release = vi.hoisted((): { was: Release; tight: boolean } => ({ was: null, tight: false }));
+/**
+ * `was` — прежний выпуск: `recent` до B964, `results` до предела по настоящей раскладке.
+ * `tight` — новая раскладка вмещает меньше, чем прежняя оценка.
+ */
 vi.mock('../resumeBuilder/resumeSheetFit', async (original) => {
   const real = await original<typeof RealSheet>();
   const { fitsSheet } = await import('../domain/resumeSheetVolume');
-  const sheetFit: typeof real.sheetFit = (...args) =>
-    release.was ? { densest: fitsSheet, all: fitsSheet } : real.sheetFit(...args);
+  const few: typeof fitsSheet = ({ experience }) =>
+    experience.flatMap(({ bullets }) => bullets).length <= 10;
+  const sheetFit: typeof real.sheetFit = (...args) => {
+    if (release.was) return { densest: fitsSheet, all: fitsSheet };
+    return release.tight ? { densest: few, all: few } : real.sheetFit(...args);
+  };
   return { ...real, sheetFit };
 });
 vi.mock('../domain/resumeSheetVolume', async (original) => {
@@ -32,11 +39,17 @@ const LINES = [0, 0, 0, 6, 6, 6, 6].flatMap((strong, place) =>
   ),
 );
 
+const ENGLISH = LINES.map((line, index) =>
+  line.startsWith('Сократила')
+    ? `Reduced delivery time by ${20 + index}% across the whole service organization by rebuilding planning, support and releases together with department heads, partners and contractors in every region ${index}`
+    : `Ran regular planning with department heads, described Kubernetes platform processes and maintained documentation for partners and internal users ${index}`,
+);
+
 const EDITS = '/api/v1/candidate/vacancies/cluster-99/resume-edits';
 
-async function profile() {
+async function profile(lines = LINES, about = 'Строю платформы и развиваю команды. ') {
   const h = await setup();
-  seedResume(h.candidates, h.candidateId, 'Head of Platform', LINES);
+  seedResume(h.candidates, h.candidateId, 'Head of Platform', lines);
   const { draft } = h.candidates.getSnapshot(h.candidateId).resume!;
   const [first] = draft.experience;
   // Строки без результатов отвечают вакансии: на настоящем листе под них остаётся место, по оценке строк — нет.
@@ -55,21 +68,43 @@ async function profile() {
     const candidate = { ...current.candidate, about };
     h.candidates.saveResumeDraft(h.candidateId, { ...current, candidate, experience }, []);
   };
-  save('Строю платформы и развиваю команды. '.repeat(12));
+  save(about.repeat(12));
+  /** Проект того же места работы, названного в профиле двумя способами. */
+  const addProject = () => {
+    const { draft: current } = h.candidates.getSnapshot(h.candidateId).resume!;
+    const places = current.experience.map((place) =>
+      place.id === 'exp-1' ? { ...place, employer: 'Корпоративный университет Сбербанка' } : place,
+    );
+    const project = {
+      id: 'project-1',
+      evidenceMemoryId: first!.bulletMemoryIds[0]!,
+      name: 'Campus launch',
+      description: 'Accepted and launched a new campus with a Kubernetes platform.',
+      employer: 'Corporate University North',
+      startDate: '2022-02',
+      endDate: '2022-10',
+      skills: [],
+    };
+    const next = { ...current, experience: places, projects: [project] };
+    h.candidates.saveResumeDraft(h.candidateId, next, []);
+  };
   const built = async () => (await h.prepareResume()).json().data.versionId as string;
   const state = async () => (await h.call('GET', EDITS)).json().data as ResumeEditsState;
+  const decide = async (decision: Record<string, string>) =>
+    expect((await h.call('PUT', EDITS, decision)).statusCode).toBe(200);
   const remove = async (order: number) => {
     const { included } = (await state()).composition!;
     const { id } = included.filter(({ section }) => section === 'experience').at(order)!;
-    expect((await h.call('PUT', EDITS, { action: 'remove', id })).statusCode).toBe(200);
+    await decide({ action: 'remove', id });
     return { id, before: included.map((item) => item.id) };
   };
-  return { ...h, save, built, state, remove };
+  return { ...h, save, addProject, built, state, decide, remove };
 }
 
 describe('B964: новый отбор и уже одобренные резюме', () => {
   beforeEach(() => {
     release.was = null;
+    release.tight = false;
   });
 
   it.each(['recent', 'results'] as const)(
@@ -109,15 +144,38 @@ describe('B964: новый отбор и уже одобренные резюм�
     expect(included.map((item) => item.id)).toEqual(before.filter((item) => item !== id));
   });
 
-  it('состав, выбранный и одобренный до выпуска, остаётся тем же', async () => {
-    const h = await profile();
+  it('состав и название проекта, выбранные и одобренные до выпуска, остаются прежними', async () => {
+    const h = await profile(ENGLISH, 'I build platforms and grow teams. ');
+    h.addProject();
+    await h.decide({ action: 'lang', lang: 'en' });
     release.was = 'results';
+    const { id: removed } = await h.remove(0);
     await h.remove(0);
+    const returned = (await h.state()).composition!.left.find(
+      ({ id, section }) => section === 'experience' && id !== removed,
+    )!;
+    await h.decide({ action: 'return', id: returned.id });
+    const project = (await h.state()).composition!.included.find(({ names }) => names)!;
+    const other = project.names!.chosen === 'place' ? 'profile' : 'place';
+    await h.decide({ action: 'projectName', id: project.id, name: other });
     const shown = await h.built();
     const { resume } = (await h.approve({ shownResumeVersionId: shown })).json().data;
-    release.was = null;
     expect(resume.versionId).toBe(shown);
+    const approved = () => h.candidates.getResumeVersion(h.candidateId, shown);
+    const before = approved();
+    const composition = (await h.state()).composition!;
+    expect(before?.status).toBe('approved');
+    expect(composition.included.map(({ id }) => id)).toContain(returned.id);
+    expect(composition.included.find(({ id }) => id === project.id)?.names?.chosen).toBe(other);
+
+    release.was = null;
+    release.tight = true;
     expect(await h.built()).toBe(shown);
+    expect(approved()).toEqual(before);
+    expect((await h.state()).composition).toEqual(composition);
+    expect((await h.readApproval()).json().data.approval).toMatchObject({
+      resume: { versionId: shown },
+    });
     expect((await h.readApproval()).json().data.approval.resumeOutdated).toBeUndefined();
   });
 });
