@@ -184,12 +184,15 @@ describe('B704: resumes read in the candidate hh.ru session', () => {
   it('B982: пометка «скрыто» из списка hh.ru сохраняется и возвращается', async () => {
     const { app } = await setup();
     const [first, second] = SNAPSHOT.resumes;
-    const resumes = [first, { ...second, hidden: true }];
-    const saved = await call(app, 'PUT', RESUMES, flagged, { ...SNAPSHOT, resumes });
-    expect(saved.statusCode).toBe(200);
-    const { data } = (await call(app, 'GET', RESUMES, flagged)).json();
-    expect(data.resumes).toEqual(resumes);
-    expect(data).not.toHaveProperty('selectedCheckedAt');
+    for (const resumes of [SNAPSHOT.resumes, [first, { ...second, hidden: true }]]) {
+      const saved = await call(app, 'PUT', RESUMES, flagged, { ...SNAPSHOT, resumes });
+      expect(saved.statusCode).toBe(200);
+      const { data } = (await call(app, 'GET', RESUMES, flagged)).json();
+      expect(data.resumes).toEqual(resumes);
+      expect(data).not.toHaveProperty('selectedCheckedAt');
+    }
+    const wrong = { ...SNAPSHOT, resumes: [first, { ...second, hidden: 'да' }] };
+    expect((await call(app, 'PUT', RESUMES, flagged, wrong)).statusCode).toBe(400);
   });
 
   it('B982: скрытое само не берётся, но начатый им отклик остаётся с ним', async () => {

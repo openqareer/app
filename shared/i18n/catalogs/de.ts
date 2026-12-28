@@ -876,6 +876,7 @@
 "Неверные параметры запроса вакансий.":["Ungültige Parameter der Stellenabfrage."],\
 "Неверные фильтры подборки для разбора.":["Die Filter für diese Auswertung sind ungültig."],\
 "Неверный список вакансий для разбора.":["Die Liste der Stellen für die Auswertung ist ungültig."],\
+"В подборе уже десять ролей. Уберите одну, чтобы добавить новую.":["In Ihren Treffern sind bereits zehn Rollen. Entfernen Sie eine, um eine neue hinzuzufügen."],\
 "Для действий от вашего имени требуется действующее согласие.":["Für Aktionen in Ihrem Namen ist eine gültige Einwilligung erforderlich."],\
 "Не удалось выполнить действия. Попробуйте позже.":["Die Aktionen ließen sich nicht ausführen. Versuchen Sie es später noch einmal."],\
 "Некорректные параметры kill-switch.":["Die Kill-Switch-Einstellungen sind ungültig."],\
@@ -1052,7 +1053,6 @@
 "Место работы в профиле изменилось. Обновите страницу.":["Diese Stelle hat sich in Ihrem Profil geändert. Laden Sie die Seite neu."],\
 "Место работы не найдено.":["Arbeitsstelle nicht gefunden."],\
 "Напишите результат.":["Geben Sie das Ergebnis ein."],\
-"В подборе уже десять ролей. Уберите одну, чтобы добавить новую.":["In Ihren Treffern sind bereits zehn Rollen. Entfernen Sie eine, um eine neue hinzuzufügen."],\
 "Название роли не прочиталось.":["Die Rollenbezeichnung konnte nicht gelesen werden."],\
 "Неизвестный исход.":["Unbekanntes Ergebnis."],\
 "Переписка изменилась.":["Die Unterhaltung hat sich geändert."],\
@@ -1246,6 +1246,7 @@
 "Вставьте ссылку на вакансию или её текст.":["Fügen Sie einen Link zur Stelle oder ihren Text ein."],\
 "Не удалось посчитать страницы.":["Die Seiten konnten nicht gezählt werden."],\
 "Резюме не прошло проверку полей.":["Einige Felder im Lebenslauf sind ungültig."],\
+"Не помещается на две страницы. Сначала уберите другой пункт.":["Das passt nicht auf zwei Seiten. Entfernen Sie zuerst einen anderen Punkt."],\
 "Перевод не собрался. Повторите.":["Die Übersetzung hat nicht geklappt. Versuchen Sie es erneut."],\
 "Резюме изменилось. Откройте его снова.":["Ihr Lebenslauf hat sich geändert. Öffnen Sie ihn erneut."],\
 "Этого числа нет в профиле.":["Diese Zahl steht nicht in Ihrem Profil."],\
@@ -2651,10 +2652,18 @@
 "Шаблон резюме":["Lebenslaufvorlage"],\
 "Шаблон: {name}":["Vorlage: ",["name"]],\
 "Язык резюме":["Sprache des Lebenslaufs"],\
+"Вернуть":["Wiederherstellen"],\
+"Вернуть как было":["Alles zurücksetzen"],\
+"Курсы":["Kurse"],\
+"Навыки":["Fähigkeiten"],\
+"Не вошло · {count}":["Nicht enthalten · ",["count"]],\
+"Правка не сохранилась. Повторите.":["Die Änderung wurde nicht gespeichert. Versuchen Sie es erneut."],\
+"Проекты":["Projekte"],\
+"Сертификаты":["Zertifikate"],\
+"Состав резюме":["Inhalt des Lebenslaufs"],\
+"Убрано, чтобы хватило места":["Entfernt, um Platz zu schaffen"],\
 "Даты в «{name}»":["Daten bei ",["name"]],\
 "Уточнить даты":["Daten korrigieren"],\
-"Вернуть":["Wiederherstellen"],\
-"Правка не сохранилась. Повторите.":["Die Änderung wurde nicht gespeichert. Versuchen Sie es erneut."],\
 "Правки под вакансию":["Änderungen für diese Stelle"],\
 "Текст правки":["Text der Änderung"],\
 "Что изменено · {count}":["Was geändert wurde · ",["count"]],\
@@ -2751,7 +2760,6 @@
 "Показать резюме работодателям из другой страны":["Meinen Lebenslauf Arbeitgebern in einem anderen Land zeigen"],\
 "Согласен на обработку персональных данных работодателем":["Ich bin damit einverstanden, dass der Arbeitgeber meine personenbezogenen Daten verarbeitet"],\
 "Чтобы отправить отклик, войдите в hh.ru в окне приложения":["Um Ihre Bewerbung zu senden, melden Sie sich bei hh.ru im App-Fenster an"],\
-"Навыки":["Fähigkeiten"],\
 "О себе":["Über mich"],\
 "Опыт по местам":["Berufserfahrung"],\
 "{count, plural, one {# правка} few {# правки} many {# правок} other {# правки}} под эту вакансию":[["count","plural",{"one":["#"," Änderung"],"other":["#"," Änderungen"]}]," für diese Stelle"],\
@@ -3524,7 +3532,6 @@
 "В карточке больше нет места, в неё не вошло: {left}. Внесите эти правки и напишите мне об остальном ещё раз.":["Die Karte ist voll, das passte nicht mehr hinein: ",["left"],". Übernehmen Sie diese Änderungen und schreiben Sie mir den Rest noch einmal."],\
 "В описании проекта «{group}» больше нет места, туда не вошло: {left}. Сократите описание и напишите мне об этом ещё раз.":["Die Beschreibung von „",["group"],"“ ist voll, das passte nicht mehr hinein: ",["left"],". Kürzen Sie sie und schreiben Sie mir noch einmal davon."],\
 "Пожелания":["Wünsche"],\
-"Проекты":["Projekte"],\
 "ИИ-консультант печатает":["Der KI-Coach tippt"],\
 "Открыть «Карьеру»":["Karriere öffnen"],\
 "Открыть вакансии":["Stellen öffnen"],\

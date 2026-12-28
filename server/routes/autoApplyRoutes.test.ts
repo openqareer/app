@@ -775,6 +775,15 @@ describe('B982: резюме hh.ru для автооткликов подтве�
       expect(h.hh.getSnapshot(h.candidateId)).toEqual(before);
     });
 
+    it('B982: список вместе с чтением: пометка «скрыто» сохраняется', async () => {
+      const h = await setup();
+      const resumes = [{ id: 'abc123', title: 'Инженер данных' }, { id: 'def456', title: 'Аналитик' }];
+      for (const sent of [resumes, [resumes[0], { ...resumes[1], hidden: true }]]) {
+        expect((await read(h, { resumes: sent })).statusCode).toBe(200);
+        expect(h.hh.getSnapshot(h.candidateId)?.resumes).toEqual(sent);
+      }
+    });
+
     it('обычное сохранение выбора дату не обновляет, а выданное кабинету резюме сервер принимает обратно', async () => {
       const h = await setup();
       age(h, 40);

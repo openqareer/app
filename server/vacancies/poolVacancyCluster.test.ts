@@ -64,6 +64,8 @@ describe('resolveRowVacancyCluster: карточка читает ту же ва
   });
 });
 
+const POSTING_TEXT = Array.from({ length: 60 }, (_, index) => `задача${index}`).join(' ');
+
 /** Прод 24.11: сохранённый кластер «Receptionist» склеил ЭР-Телеком с чужими вакансиями hh.ru. */
 function posting(
   sourceId: string,
@@ -76,6 +78,7 @@ function posting(
   return {
     ...vacancy(id, title, undefined),
     fingerprint: id,
+    description: `${company} ${POSTING_TEXT}`,
     company,
     url,
     provenance: {

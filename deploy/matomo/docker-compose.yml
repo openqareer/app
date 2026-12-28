@@ -30,6 +30,8 @@ services:
     env_file: .env
     volumes:
       - matomo_code:/var/www/html
+      # Виджеты панели «Роботы»; монтируется поверх тома кода и переживает обновление.
+      - ./plugins/OqRobots:/var/www/html/plugins/OqRobots:ro
     networks: [internal]
     # Только на мосту docker (loopback), наружу порт не открыт.
     ports:

@@ -137,6 +137,98 @@ test.describe('B785: шаг «Резюме» по макету o03', () => {
     expect(sent).toHaveLength(3);
   });
 
+  test('состав: убрать, вернуть, вытесненное видно сразу, нет места, вернуть как было', async ({
+    page,
+  }, info) => {
+    const bullet = (id: string, text: string) => ({
+      id: `experience:${id}`,
+      section: 'experience',
+      place: { id: 'e1', name: 'Финтех Лаб' },
+      text,
+    });
+    const skill = (text: string) => ({ id: `skills:${text}`, section: 'skills', text });
+    const project = {
+      id: 'projects:p',
+      section: 'projects',
+      text: 'Запуск учебного центра',
+      names: {
+        profile: 'Учебный центр крупного банка',
+        place: 'Академия «Сфера Платежи»',
+        chosen: 'place',
+      },
+    };
+    const team = bullet('team', 'Команда из 9 человек, 6 из них наняла сама');
+    const release = bullet('release', 'Релиз раз в 3 дня вместо 2 недель');
+    const checks = bullet('checks', 'Настроила автоматические проверки перед выпуском');
+    const skills = ['Terraform', 'Kafka', 'Helm', 'Redis', 'Bash', 'Istio', 'Vault'].map(skill);
+    const start = {
+      changed: false,
+      included: [team, release, project, skill('Go')],
+      left: [checks, ...skills],
+    };
+    let composition: object = start;
+    const sent: Array<{ action: string; id?: string; name?: string }> = [];
+    await open(page, FULL, (route) => {
+      if (route.request().method() === 'PUT') {
+        const body = route.request().postDataJSON();
+        sent.push(body);
+        if (body.action === 'return' && body.id === 'skills:Kafka')
+          return route.fulfill({
+            status: 422,
+            json: {
+              error: {
+                code: 'resume_full',
+                message: 'Не помещается на две страницы. Сначала уберите другой пункт.',
+              },
+            },
+          });
+        if (body.action === 'reset') composition = start;
+        if (body.action === 'return')
+          composition = {
+            changed: true,
+            included: [
+              team,
+              checks,
+              { ...project, names: { ...project.names, chosen: 'profile' } },
+              skill('Go'),
+            ],
+            left: [{ ...release, displaced: true }, ...skills],
+          };
+      }
+      return route.fulfill({ json: { data: { edits: [], lang: 'ru', composition } } });
+    });
+    const included = page.locator('.cv-c').first();
+    const left = page.locator('.cv-c').nth(1);
+    await expect(included).not.toHaveAttribute('open');
+    await page.getByText('Состав резюме').click();
+    await expect(included.getByRole('button', { name: 'Вернуть как было' })).toHaveCount(0);
+    await included.getByRole('radio', { name: 'Учебный центр крупного банка' }).click();
+    await expect
+      .poll(() => sent.at(-1))
+      .toEqual({ action: 'projectName', id: 'projects:p', name: 'profile' });
+    await page.getByText('Не вошло · 8').click();
+    await expect(left.getByRole('listitem')).toHaveCount(5);
+    await left.getByRole('button', { name: 'Ещё 3' }).click();
+    await expect(left.getByRole('listitem')).toHaveCount(8);
+    await expectGates(page);
+    await page.screenshot({ path: info.outputPath('sostav.png'), fullPage: true });
+    await left.getByRole('button', { name: 'Вернуть: Kafka' }).click();
+    await expect(left.getByRole('alert')).toHaveText(
+      'Не помещается на две страницы. Сначала уберите другой пункт.',
+    );
+    await page.screenshot({ path: info.outputPath('net-mesta.png'), fullPage: true });
+    await left.getByRole('button', { name: `Вернуть: ${checks.text}` }).click();
+    await expect(left).toHaveAttribute('open');
+    await expect(left.getByRole('listitem').first()).toContainText('Убрано, чтобы хватило места');
+    await expect(left.getByRole('alert')).toHaveCount(0);
+    await expectGates(page);
+    await page.screenshot({ path: info.outputPath('ushlo.png'), fullPage: true });
+    await included.getByRole('button', { name: 'Вернуть как было' }).click();
+    await expect(included.getByRole('button', { name: 'Вернуть как было' })).toHaveCount(0);
+    await expect(included).toContainText(release.text);
+    expect(sent.at(-1)).toEqual({ action: 'reset' });
+  });
+
   test('RU/EN: сбой оставляет язык, успех показывает английский лист', async ({ page }) => {
     let fails = true;
     let lang = 'ru';
