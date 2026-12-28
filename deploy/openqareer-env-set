@@ -77,6 +77,7 @@ readonly ALLOWED_KEYS=(
   OPENQAREER_PLATFORM_XING
   OPENQAREER_PLATFORM_XING_MAX
   OPENQAREER_POOL_COMPACT
+  OPENQAREER_POOL_COUNTS_READ
   OPENQAREER_POOL_REPACK
   OPENQAREER_POOL_REWRITE_UNCHANGED
   OPENQAREER_REREAD_SINCE
@@ -139,8 +140,9 @@ readonly USERNAMES_MAX_LENGTH=2000
 # 1–1000 и предел расходов в долларах до 100 (допустима одна точка: 0.5).
 readonly LINK_REVIEW_FLAG_KEY='^OPENQAREER_LINK_REVIEW_AGENT_ON$'
 readonly LINK_REVIEW_FLAG_PATTERN='^[01]$'
-# Профиль долгих стоянок обслуживания (B761): 1 — включён, 0 — выключен.
-readonly STALL_PROFILE_KEY='^OPENQAREER_STALL_PROFILE$'
+# Профиль долгих стоянок обслуживания (B761) и чтение счётчиков пула вместо скана (B840):
+# 1 — включён, 0 — выключен.
+readonly STALL_PROFILE_KEY='^OPENQAREER_(STALL_PROFILE|POOL_COUNTS_READ)$'
 readonly STALL_PROFILE_PATTERN='^[01]$'
 readonly LINK_REVIEW_CALLS_KEY='^OPENQAREER_LINK_REVIEW_DAILY_CALLS$'
 readonly LINK_REVIEW_CALLS_PATTERN='^([1-9][0-9]{0,2}|1000)$'
