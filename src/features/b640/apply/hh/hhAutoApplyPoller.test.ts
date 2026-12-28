@@ -36,6 +36,7 @@ const driver = (report: unknown = { outcome: 'sent' }, free = true) => ({
   }),
   sendLinkedin: vi.fn<HhAutoApplyDriver['sendLinkedin']>(async () => ({ outcome: 'sent' })),
   sendSite: vi.fn<HhAutoApplyDriver['sendSite']>(async () => ({ outcome: 'sent' })),
+  reread: vi.fn<HhAutoApplyDriver['reread']>(async () => true),
   check: vi.fn<HhAutoApplyDriver['check']>(async () => ({ seen: 'sent' })),
 });
 
@@ -87,6 +88,18 @@ describe('B922: автоотклик в окне hh.ru', () => {
     cancelRestart();
     await runHhAutoApplyOnce(driver());
     expect(api.claimAutoApply).toHaveBeenCalledTimes(1);
+  });
+
+  it('B982: резюме прочитано давно — читает его и спрашивает снова; не прочиталось — ждёт обычный срок', async () => {
+    const staleHhResume = { id: 'abc123', title: 'CTO' };
+    api.claimAutoApply.mockResolvedValue({ task: null, nextCheckAt: null, staleHhResume });
+    const window = driver();
+    expect(await runHhAutoApplyOnce(window)).toBe(AUTO_APPLY_STEP_MS);
+    expect(window.reread).toHaveBeenCalledWith(staleHhResume);
+    window.reread.mockResolvedValueOnce(false).mockRejectedValueOnce(new Error('сбой'));
+    expect(await runHhAutoApplyOnce(window)).toBe(AUTO_APPLY_IDLE_MS);
+    expect(await runHhAutoApplyOnce(window)).toBe(AUTO_APPLY_IDLE_MS);
+    expect(window.send).not.toHaveBeenCalled();
   });
 
   it('есть что отправить — проверка ждёт', async () => {

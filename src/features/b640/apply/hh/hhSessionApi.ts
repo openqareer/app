@@ -1,6 +1,7 @@
 import type {
   HhApplyAttempt,
   HhApplyOutcome,
+  HhConfirmableResume,
   HhConsentReport,
   HhResumeContent,
   HhResumeCopy,
@@ -8,6 +9,7 @@ import type {
   HhResumeReview,
   HhResumeSnapshot,
   HhResumeSummary,
+  HhResumeVisibility,
 } from '../../../../../shared/hhCandidateSession';
 import { apiFetch, readDataObject } from '../../../coach/apiClient';
 
@@ -46,6 +48,30 @@ export async function saveHhResumes(
   });
   return readDataObject<HhResumeSnapshot>(response);
 }
+
+type Confirmable = Promise<readonly HhConfirmableResume[]>;
+
+async function autoApplyResumes(path = '', body?: object): Confirmable {
+  const init = body ? { method: 'PUT', headers: JSON_HEADERS, body: JSON.stringify(body) } : undefined;
+  const response = await apiFetch(`${BASE}/resumes/auto-apply${path}`, init);
+  return (await readDataObject<{ readonly resumes: readonly HhConfirmableResume[] }>(response)).resumes;
+}
+
+/** B982: какие резюме подтверждены для автооткликов. */
+export const getAutoApplyResumes = (): Confirmable => autoApplyResumes();
+
+/** Подтверждается показанный текст: его отпечаток — `mark`. */
+export const confirmAutoApplyResume = (resumeId: string, mark: string): Confirmable =>
+  autoApplyResumes('', { confirmed: true, resumeId, mark });
+
+export const withdrawAutoApplyResume = (resumeId: string): Confirmable =>
+  autoApplyResumes('', { confirmed: false, resumeId });
+
+export const saveHhReading = (reading: {
+  readonly resume: HhResumeContent;
+  readonly visibility: HhResumeVisibility;
+  readonly resumes?: readonly HhResumeSummary[];
+}): Confirmable => autoApplyResumes('/read', reading);
 
 /** Каким резюме откликаться на эту вакансию. */
 export async function chooseHhResumeFor(vacancyId: string, resumeId: string): Promise<HhResumeSnapshot> {
