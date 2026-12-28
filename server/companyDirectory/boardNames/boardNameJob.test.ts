@@ -135,3 +135,37 @@ describe('BoardNameJob (B969)', () => {
     expect(rename).not.toHaveBeenCalled();
   });
 });
+
+describe('BoardNameJob: clients without an employer name (B969)', () => {
+  it.each(['count', 'on'] as const)(
+    '%s: a listed client id is not asked and not renamed',
+    async (mode) => {
+      const { job, rename, fetchImpl, db } = setup(
+        mode,
+        ['Supply Chain'],
+        Number.POSITIVE_INFINITY,
+      );
+      db.prepare(
+        "UPDATE company_directory SET company_name = '14637', ats_slug = '14637' WHERE company_key = 'reef'",
+      ).run();
+      await job.tick();
+      expect(fetchImpl).not.toHaveBeenCalled();
+      expect(rename.mock.calls.map(([key]) => key)).not.toContain('reef');
+      expect(
+        db.prepare("SELECT kind, name FROM board_name_answer WHERE company_key = 'reef'").get(),
+      ).toMatchObject({ kind: 'none', name: null });
+    },
+  );
+
+  it('does not set a name recorded for a listed client before the list', async () => {
+    const { job, rename, db } = setup('on', ['Supply Chain']);
+    db.prepare(
+      "UPDATE company_directory SET company_name = '14637', ats_slug = '14637' WHERE company_key = 'reef'",
+    ).run();
+    db.prepare(
+      "INSERT INTO board_name_answer VALUES ('reef', 'jobappnetwork', '14637', 'name', 'Supply Chain', NULL, 1, 1, 1)",
+    ).run();
+    await job.tick();
+    expect(rename.mock.calls.map(([key]) => key)).not.toContain('reef');
+  });
+});

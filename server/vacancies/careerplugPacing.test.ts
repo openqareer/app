@@ -23,7 +23,10 @@ const CARD = `<script type="application/ld+json">{"@context":"https://schema.org
 "title":"Account Associate","description":"Benefits: health insurance, paid time off.",
 "datePosted":"2026-12-20","hiringOrganization":{"@type":"Organization","name":"Lexi Goza"}}</script>`;
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
 
 /** `card` — чем площадка отвечает на карточку вакансии. */
 function setup(card: () => Response, known: Record<string, UnifiedVacancy> = {}) {
@@ -141,5 +144,28 @@ describe('CareerPlug: очередь нескольких досок уклад�
 
     expect(vacanciesOf(results[0])).toHaveLength(20);
     expect(results[0]).not.toMatchObject({ partial: true });
+  });
+});
+
+describe('CareerPlug: суточная порция новых карточек (B886)', () => {
+  it('сверх порции карточки не спрашивает: известное сохраняется, чтение неполное', async () => {
+    vi.stubEnv('OPENQAREER_CAREERPLUG_NEW_CARDS_PER_DAY', '0');
+    const { read, cards } = setup(() => new Response(CARD), {
+      [`${SOURCE.id}:3563901`]: stored(3563901),
+    });
+
+    const result = await read();
+
+    expect(cards()).toEqual([]);
+    expect(vacanciesOf(result)).toHaveLength(1);
+    expect(result).toMatchObject({ partial: true });
+  });
+
+  it('порция кончилась и известных нет — пропуск, а не пустая доска', async () => {
+    vi.stubEnv('OPENQAREER_CAREERPLUG_NEW_CARDS_PER_DAY', '0');
+
+    const result = await setup(() => new Response(CARD)).read();
+
+    expect(result).toMatchObject({ partial: true, skipped: true });
   });
 });

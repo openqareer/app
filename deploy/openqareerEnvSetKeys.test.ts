@@ -43,6 +43,9 @@ const KEYS: Readonly<Record<string, string>> = {
   OPENQAREER_HIDE_NO_TEXT: 'count',
   OPENQAREER_PAGE_CHECK_PER_TICK: '300',
   OPENQAREER_INDEXNOW_CARDS: 'off',
+  OPENQAREER_CAREERPLUG_NEW_CARDS_PER_DAY: '2000',
+  OPENQAREER_JAZZHR_NEW_CARDS_PER_DAY: '2000',
+  OPENQAREER_PAYCOM_NEW_CARDS_PER_DAY: '5000',
   OPENQAREER_LINKEDIN_POOL_EXECUTOR_ACCOUNT_ID: 'account-1',
   OPENQAREER_LINKEDIN_POOL_EXECUTOR_ENABLED: 'true',
   OPENQAREER_LINKEDIN_POOL_EXECUTOR_MODE: 'manual',
@@ -239,5 +242,19 @@ describe('openqareer-env-set: запись формата работы hh (B954)
     const file = envFile();
     expect(() => run(`OPENQAREER_HH_WORK_FORMAT=${value}\n`, file)).toThrow(/unexpected shape/u);
     expect(readFileSync(file, 'utf8')).toBe('OPENQAREER_AI_MODEL=gpt-5.6-luna\n');
+  });
+});
+
+describe.each([
+  'OPENQAREER_CAREERPLUG_NEW_CARDS_PER_DAY',
+  'OPENQAREER_JAZZHR_NEW_CARDS_PER_DAY',
+  'OPENQAREER_PAYCOM_NEW_CARDS_PER_DAY',
+])('openqareer-env-set: суточная порция %s (B911)', (key) => {
+  it.each(['0', '2000', '100000'])('принимает целое %s', (value) => {
+    expect(run(`${key}=${value}\n`, envFile())).toContain(`${key} set`);
+  });
+
+  it.each(['-1', '1.5', '07', 'all', ''])('не принимает %j', (value) => {
+    expect(() => run(`${key}=${value}\n`, envFile())).toThrow(/unexpected shape/u);
   });
 });

@@ -1,4 +1,5 @@
 import { isPostingPage, platformCardUrl } from './platforms/cardProbe';
+import { isPaycomRefusal } from './platforms/paycomRefusal';
 import { askPage, isPinpointPosting } from './closedRedirect';
 import { guardWebFetch } from '../connectors/publicFetch';
 import { logGoneEvidence } from './goneEvidence';
@@ -24,7 +25,7 @@ import { mapWithConcurrency } from './boundedConcurrency';
 export interface LinkProbeOutcome {
   readonly status?: number;
   readonly error?: string;
-  readonly pageSignal?: 'closed' | 'challenge' | 'different_posting' | 'feed_keeps';
+  readonly pageSignal?: 'closed' | 'challenge' | 'different_posting' | 'feed_keeps' | 'no_posting';
   /** Страница отдала 200, а признаков вакансии на ней нет (сайт на скриптах). */
   readonly bare?: boolean;
   /** Куда отправляет ответ `3xx` (заголовок `Location`), если он есть. */
@@ -118,6 +119,9 @@ export function judgeLinkOutcome(outcome: LinkProbeOutcome, url?: string): LinkJ
       redirectsToAnotherPosting(url, outcome.location))
   ) {
     return { verdict: 'unknown', reason: 'Площадка открыла другое объявление' };
+  }
+  if (outcome.pageSignal === 'no_posting') {
+    return { verdict: 'unknown', reason: 'Площадка не показала объявление' };
   }
   if (outcome.pageSignal === 'feed_keeps') {
     return { verdict: 'unknown', reason: 'Страница не открывается, а лента вакансию не сняла' };
@@ -392,7 +396,8 @@ function htmlPageSignal(html: string, url: string): LinkProbeOutcome['pageSignal
     /^(?:just a moment|attention required|access denied|verify (?:you are human|your browser))/iu.test(
       title,
     ) ||
-    /<script\b[^>]+src=["'][^"']*\/cdn-cgi\/challenge-platform\//iu.test(html)
+    /<script\b[^>]+src=["'][^"']*\/cdn-cgi\/challenge-platform\//iu.test(html) ||
+    isPaycomRefusal(html)
   ) {
     return 'challenge';
   }
@@ -410,6 +415,10 @@ const VACANCY_MARK = /JobPosting|<h1\b[^>]*>(?:\s|<[^>]+>)*[^<\s]/iu;
 function withPage(outcome: LinkProbeOutcome, html: string, url: string): LinkProbeOutcome {
   const pageSignal = htmlPageSignal(html, url);
   if (pageSignal) return { ...outcome, pageSignal };
+  // Paycom отдаёт 200 и по снятой вакансии; у открытых разметка стоит в первых 2 КБ (замер 25.12).
+  // Без неё не «открыта»; и не «снята»: такая страница бывает и у вакансии из списка доски.
+  if (new URL(url).hostname === 'www.paycomonline.net' && !html.includes('JobPosting'))
+    return { ...outcome, pageSignal: 'no_posting' };
   return VACANCY_MARK.test(html) ? outcome : { ...outcome, bare: true };
 }
 
@@ -420,9 +429,11 @@ function outcomeOf(response: Response): LinkProbeOutcome {
 
 /** Этим адресам HEAD не отвечает о вакансии: читается сразу страница. */
 function needsGet(url: string): boolean {
-  const workable = new URL(url).hostname === 'apply.workable.com';
+  const { hostname } = new URL(url);
+  // Paycom отвечает 200 и на отказ по месту запроса: по HEAD его не отличить.
+  const pageOnly = hostname === 'apply.workable.com' || hostname === 'www.paycomonline.net';
   const card = Boolean(platformCardUrl(url)) || isPostingPage(url);
-  return workable || card || isPinpointPosting(url);
+  return pageOnly || card || isPinpointPosting(url);
 }
 
 export function createHttpLinkProbe(options: HttpLinkProbeOptions = {}): LinkProbe {

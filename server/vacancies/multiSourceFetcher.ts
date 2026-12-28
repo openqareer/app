@@ -1,4 +1,6 @@
+import { takeNewCard } from './newCardPortion';
 import { MAX_READ_MS, noteUnreadCards, readResumablePages } from './readingPosition';
+import { readJazzhrCards, wholeListing } from './jazzhrBoard';
 import { taleoColumnHeaders, taleoPostedAt } from './taleoColumns';
 import type { ReadingRuleRuntime } from '../companyDirectory/readingRules/ruleRuntime';
 import { createPlatformPacer } from './pacedPlatforms';
@@ -55,7 +57,7 @@ import { readsWindowOnly } from './windowFeeds';
 import { readTeamtailorBoard } from './teamtailorFeed';
 import type { RenderScriptPage } from './scriptPageRenderer';
 import { fetchBamboohrBoard } from './bamboohrBoardFetch';
-import { fetchPaycomBoard } from './paycomBoardFetch';
+import { fetchPaycomBoard, withinPaycomPortion } from './paycomBoardFetch';
 import {
   fetchAvatureBoard,
   fetchGemBoard,
@@ -466,7 +468,7 @@ function htmlBoardPostingId(provider: string, pathname: string): string | undefi
   if (provider === 'softgarden') return /^\/job\/(\d+)(?:\/|$)/i.exec(pathname)?.[1];
   if (provider === 'hiringthing') return /^\/job\/(\d+)(?:\/|$)/i.exec(pathname)?.[1];
   if (provider === 'careerplug') return /^\/jobs\/(\d+)(?:\/|$)/i.exec(pathname)?.[1];
-  if (provider === 'jazzhr') return /^\/apply\/([A-Za-z0-9]+)(?:\/|$)/i.exec(pathname)?.[1];
+  if (provider === 'jazzhr') return /^\/apply\/(?!confirm(?:\/|$))([A-Za-z0-9]+)(?:\/|$)/i.exec(pathname)?.[1];
   if (provider === 'betterteam') return /^\/[^/]*-([0-9]+)\/?$/i.exec(pathname)?.[1];
   if (provider === 'catsone') return /^\/careers\/\d+\/jobs\/(\d+)(?:\/|$)/i.exec(pathname)?.[1];
   if (provider === 'onlyfy') return /^\/job\/([a-z0-9]+)$/i.exec(pathname)?.[1];
@@ -11015,6 +11017,16 @@ const CAREERPLUG_PAUSE_MS = 500;
  * новые карточки ждут следующего чтения, прочитанное сохраняется, чтение считается неполным.
  */
 const CAREERPLUG_BOARD_BUDGET_MS = 90_000;
+/**
+ * Порция новых карточек на сутки по всем доскам: после починки чтения их разом оценено в тысячи
+ * (29.12, 10 пустых досок). `OPENQAREER_CAREERPLUG_NEW_CARDS_PER_DAY` меняет порцию.
+ */
+export const CAREERPLUG_NEW_CARDS_PER_DAY = 2_000;
+
+function takeNewCareerplugCard(nowMs: number): boolean {
+  const env = 'OPENQAREER_CAREERPLUG_NEW_CARDS_PER_DAY';
+  return takeNewCard('careerplug', env, CAREERPLUG_NEW_CARDS_PER_DAY, nowMs);
+}
 let careerplugRequestQueue: Promise<void> = Promise.resolve();
 let careerplugNextRequestAt = 0;
 
@@ -11052,6 +11064,35 @@ function knownHtmlRecord(
     remote: known.isRemote === true,
     datePosted: known.publishedAt,
   };
+}
+
+async function readJazzhrBoard(
+  source: VacancySourceConfig,
+  links: readonly AtsHtmlBoardLink[],
+  listingHtml: string,
+  deps: MultiSourceFetcherDeps,
+): Promise<UnifiedVacancy[] | SourceReading> {
+  const { records, unread, failed } = await readJazzhrCards({
+    sourceId: source.id,
+    sourceName: source.name,
+    links,
+    listingHtml,
+    getKnown: deps.getKnownVacancy,
+    now: deps.now ?? Date.now,
+    fetchCard: (url) => fetchAtsHtmlPage(url, deps),
+  });
+  noteUnreadCards(source.id, unread);
+  const vacancies = normalizeJsonSource(source.id, records, {
+    observedAt: new Date().toISOString(),
+    sourceName: source.name,
+    sourceUrl: source.targetUrl,
+  });
+  // Открытая у нас вакансия из списка всегда в ответе, поэтому непрочитанная новая карточка
+  // снятию не мешает. Без доступа к своим записям это неизвестно.
+  const whole =
+    wholeListing(listingHtml, links.length) &&
+    (deps.getKnownVacancy !== undefined || (unread === 0 && !failed));
+  return whole ? vacancies : { vacancies, partial: true };
 }
 
 async function fetchAtsHtmlBoard(
@@ -11129,10 +11170,15 @@ async function fetchAtsHtmlBoard(
     throw new Error('betterteam: listing reached the 300-job ceiling without proof of completeness');
   }
 
+  if (provider === 'jazzhr') {
+    return readJazzhrBoard(source, [...links.values()], listingHtml, deps);
+  }
+
   const items = [...links.values()];
   const records: unknown[] = new Array(items.length);
   let detailFailed = false;
   let rateLimit: Error | undefined;
+  let deferred = false;
   let stopDetails = false;
   let viterbitNewDetails = 0;
   let cursor = 0;
@@ -11172,6 +11218,11 @@ async function fetchAtsHtmlBoard(
           partial = true;
           continue;
         }
+        if (!takeNewCareerplugCard(now())) {
+          partial = true;
+          deferred = true;
+          continue;
+        }
         await paceCareerplugRequest(deps);
       }
       try {
@@ -11209,6 +11260,8 @@ async function fetchAtsHtmlBoard(
   // пропущенные после отказа, делают чтение неполным.
   if (rateLimit && !records.some(Boolean)) throw rateLimit;
   if (rateLimit) partial = true;
+  // Порция кончилась и читать нечего: это наш пропуск, а не пустая доска.
+  if (deferred && !records.some(Boolean)) return { vacancies: [], partial: true, skipped: true };
   const vacancies = normalizeJsonSource(source.id, records.filter(Boolean), {
     observedAt: new Date().toISOString(),
     sourceName: source.name,
@@ -14131,7 +14184,7 @@ async function readJsonPayload(
     signal,
   });
   if (!res.ok) {
-    const errorBody = await res.text().catch(() => '');
+    const errorBody = await readVacancyText(res, request.url).catch(() => '');
     if (isCloudflareChallenge(res.status, errorBody)) {
       const stealthRes = await fetchStealth(request.url, {
         method: request.method,
@@ -14152,7 +14205,13 @@ async function readJsonPayload(
     throw unreachableError(res);
   }
   const observedAt = new Date().toISOString();
-  return { payload: await res.json(), observedAt };
+  return { payload: await readJsonBody(res, request.url), observedAt };
+}
+
+/** B911: тело читается с пределом; заглушка без потока — как прежде. */
+async function readJsonBody(res: Response, url: string): Promise<unknown> {
+  if (!res.body?.getReader) return res.json();
+  return JSON.parse(await readVacancyText(res, url)) as unknown;
 }
 
 function isTimeoutError(err: unknown): boolean {
@@ -14238,13 +14297,19 @@ async function fetchPaycomSource(
   source: VacancySourceConfig,
   board: string,
   sleep: (ms: number) => Promise<void>,
+  deps: MultiSourceFetcherDeps,
 ): Promise<SourceReading> {
   const { payload, partial } = await fetchPaycomBoard(board, fetch, sleep);
   const vacancies = normalizeJsonSource(source.id, payload, {
     observedAt: new Date().toISOString(),
     sourceName: source.name,
   });
-  return { vacancies, partial };
+  const getKnown = deps.getKnownVacancy;
+  if (!getKnown) return { vacancies, partial };
+  const accepted = withinPaycomPortion(vacancies, getKnown, (deps.now ?? Date.now)());
+  noteUnreadCards(source.id, vacancies.length - accepted.length);
+  // Непринятые новые делают чтение неполным: по нему ничего не снимается.
+  return { vacancies: accepted, partial: partial || accepted.length < vacancies.length };
 }
 
 async function fetchLinkedinGuestSource(
@@ -14271,6 +14336,7 @@ async function fetchLinkedinGuestSource(
 export const BAYT_PAGES_PER_SYNC = 5;
 import { readJsonLdPostings } from './freehire/jsonLdPosting';
 import { inStage } from './syncStages';
+import { readVacancyText } from './vacancyResponse';
 import { isUkgProHost } from './ukgProBoards';
 export const BAYT_DELAY_MS = 1_000;
 
@@ -14571,7 +14637,7 @@ async function fetchJsonOrCareerSite(
       return fetchBaytSource(source, sleep, now, options, deps.fetchWithStealth);
     }
     const board = parseAtsBoardSourceId(source.id);
-    if (board?.provider === 'paycom') return fetchPaycomSource(source, board.board, sleep);
+    if (board?.provider === 'paycom') return fetchPaycomSource(source, board.board, sleep, deps);
     if (pagingPlanFor(source.id)) {
       return fetchPagedJsonApi(source, sleep, now, deps.fetchWithStealth);
     }
