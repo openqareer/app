@@ -210,22 +210,6 @@ describe('openqareer-env-set: зарплаты GB, ES, FR (B921)', () => {
   });
 });
 
-describe('openqareer-env-set: карточки вакансий в IndexNow (B977)', () => {
-  it('принимает on и off', () => {
-    for (const value of ['on', 'off']) {
-      expect(run(`OPENQAREER_INDEXNOW_CARDS=${value}\n`, envFile())).toContain(
-        'OPENQAREER_INDEXNOW_CARDS set',
-      );
-    }
-  });
-
-  it.each(['ON', 'true', '1', 'yes', ''])('не принимает %j и файл не меняет', (value) => {
-    const file = envFile();
-    expect(() => run(`OPENQAREER_INDEXNOW_CARDS=${value}\n`, file)).toThrow(/unexpected shape/u);
-    expect(readFileSync(file, 'utf8')).toBe('OPENQAREER_AI_MODEL=gpt-5.6-luna\n');
-  });
-});
-
 describe('openqareer-env-set: отбор карточек для поисковиков (B976)', () => {
   it('принимает on и off', () => {
     for (const value of ['on', 'off']) {
@@ -238,6 +222,22 @@ describe('openqareer-env-set: отбор карточек для поисков�
   it.each(['ON', 'true', '0', 'count', ''])('не принимает %j и файл не меняет', (value) => {
     const file = envFile();
     expect(() => run(`OPENQAREER_SITEMAP_CARDS=${value}\n`, file)).toThrow(/unexpected shape/u);
+    expect(readFileSync(file, 'utf8')).toBe('OPENQAREER_AI_MODEL=gpt-5.6-luna\n');
+  });
+});
+
+describe('openqareer-env-set: карточки вакансий в IndexNow (B977)', () => {
+  it('принимает on и off', () => {
+    for (const value of ['on', 'off']) {
+      expect(run(`OPENQAREER_INDEXNOW_CARDS=${value}\n`, envFile())).toContain(
+        'OPENQAREER_INDEXNOW_CARDS set',
+      );
+    }
+  });
+
+  it.each(['ON', 'true', '1', 'yes', ''])('не принимает %j и файл не меняет', (value) => {
+    const file = envFile();
+    expect(() => run(`OPENQAREER_INDEXNOW_CARDS=${value}\n`, file)).toThrow(/unexpected shape/u);
     expect(readFileSync(file, 'utf8')).toBe('OPENQAREER_AI_MODEL=gpt-5.6-luna\n');
   });
 });

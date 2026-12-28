@@ -194,9 +194,6 @@ readonly REREAD_PATTERN='^(off|20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01
 # Снятие вакансий сайтов компаний по ответу их страницы (B911).
 readonly SITE_REMOVAL_KEY='^OPENQAREER_SITE_PAGE_REMOVAL$'
 readonly SITE_REMOVAL_PATTERN='^(on|off)$'
-# Отбор карточек для поисковиков (B976): off останавливает его без отката выпуска.
-readonly SITEMAP_CARDS_KEY='^OPENQAREER_SITEMAP_CARDS$'
-readonly SITEMAP_CARDS_PATTERN='^(on|off)$'
 # B911: сколько ссылок сайтов компаний спрашивать за такт 15 мин; 0 выключает обход.
 readonly PAGE_CHECK_KEY='^OPENQAREER_PAGE_CHECK_PER_TICK$'
 readonly PAGE_CHECK_PATTERN='^(0|[1-9][0-9]{0,2}|1000)$'
@@ -209,7 +206,8 @@ readonly BOARD_NAMES_LIMIT_PATTERN='^(all|[1-9][0-9]{0,4})$'
 readonly SILENT_ARCHIVE_KEY='^OPENQAREER_(SILENT_ARCHIVE|FOREIGN_SALARY)$'
 readonly SILENT_ARCHIVE_PATTERN='^(on|off)$'
 # Карточки вакансий в IndexNow и Яндекс (B977): придержаны, пока не on.
-readonly INDEXNOW_CARDS_KEY='^OPENQAREER_INDEXNOW_CARDS$'
+# Отбор карточек для поисковиков (B976): off останавливает его без отката выпуска.
+readonly INDEXNOW_CARDS_KEY='^OPENQAREER_(INDEXNOW|SITEMAP)_CARDS$'
 readonly INDEXNOW_CARDS_PATTERN='^(on|off)$'
 # Площадки-источники (B886): выключатель и потолок карточек.
 readonly PLATFORM_KEY='^OPENQAREER_PLATFORM_[A-Z]+$'
@@ -294,8 +292,6 @@ while IFS= read -r line || [[ -n "$line" ]]; do
     [[ "$value" =~ $BOARD_NAMES_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $SITE_REMOVAL_KEY ]]; then
     [[ "$value" =~ $SITE_REMOVAL_PATTERN ]] || fail "value for $key has an unexpected shape"
-  elif [[ "$key" =~ $SITEMAP_CARDS_KEY ]]; then
-    [[ "$value" =~ $SITEMAP_CARDS_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $SILENT_ARCHIVE_KEY ]]; then
     [[ "$value" =~ $SILENT_ARCHIVE_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $INDEXNOW_CARDS_KEY ]]; then
