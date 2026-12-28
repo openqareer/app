@@ -1450,30 +1450,28 @@ export class MultiSourceVacancyEngine {
    * кластеры с диска и держал цикл событий минуты — сервер переставал
    * отвечать после одного нажатия (PRB-041).
    */
-  public getActiveCluster(clusterId: string): VacancyCluster | undefined {
+  public getActiveCluster(
+    clusterId: string,
+    choose: typeof clusterOfRecord = clusterOfRecord,
+  ): VacancyCluster | undefined {
     const cluster = this.resolveClusterForId(clusterId);
     if (cluster?.status !== 'active') return undefined;
     const prefix = 'cluster-';
     return clusterId.startsWith(prefix)
-      ? this.clusterOfRecordId(cluster, clusterId.slice(prefix.length))
+      ? this.clusterOfRecordId(cluster, clusterId.slice(prefix.length), choose)
       : cluster;
   }
 
   /** B992: то же для сохранённой: без записи в базе карточка с другими работами не показывается. */
   public getActiveClusterOfSaved(clusterId: string): VacancyCluster | undefined {
-    const cluster = this.resolveClusterForId(clusterId);
-    if (cluster?.status !== 'active') return undefined;
-    const prefix = 'cluster-';
-    return clusterId.startsWith(prefix)
-      ? this.clusterOfRecordId(cluster, clusterId.slice(prefix.length), clusterOfSavedRecord)
-      : cluster;
+    return this.getActiveCluster(clusterId, clusterOfSavedRecord);
   }
 
   /** Кластер по id не подменяет запись чужой вакансией (24.11, склейки до B752). */
   private clusterOfRecordId(
     cluster: VacancyCluster,
     recordId: string,
-    choose: typeof clusterOfRecord = clusterOfRecord,
+    choose: typeof clusterOfRecord,
   ): VacancyCluster | undefined {
     const read = (id: string) => this.pool.getVacancy(id);
     return choose(
