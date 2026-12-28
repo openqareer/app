@@ -41,11 +41,13 @@ dump до обновления (`gunzip -c pre-<версия>/matomo.sql.gz | do
 Язык `ru` (`General.default_language`), рубли и Москва для сайта 1, поиск по сайту (`q,search,text,query,keyword`),
 отброшены `gclid,fbclid,yclid,ysclid,_openstat,_ga`, неизвестные адреса не принимаются (`openqareer.com`, `www.`),
 исключены боты и проверки по User-Agent, браузерная архивация выключена, геобаза DB-IP City Lite (CC BY 4.0, нужна
-ссылка на db-ip.com), цели 1–9, сегменты, панель «Главная», сохранённый отчёт на почту без расписания.
+ссылка на db-ip.com), цели 1 и 3–9, сегменты, панель «Главная», сохранённый отчёт на почту без расписания.
 Цели воронки кабинета ловят событие `oq_funnel` с действиями `signup_completed`, `resume_uploaded`, `role_selected`,
 `vacancy_opened`, `application_sent`, `tariff_chosen`, `payment_succeeded`.
 
 ## Панели (B864, B906)
+
+Виджеты «Роботов» вносит в список Matomo плагин `plugins/OqRobots` (монтируется из compose). Панель прячет виджет с незнакомым uniqueId, поэтому без плагина она пустая. Один раз: скопировать `plugins/` и `docker-compose.yml` в `/opt/openqareer-matomo`, `docker compose up -d matomo`, `docker compose exec -T -u www-data matomo php console plugin:activate OqRobots`, затем `dashboards.php`. При обновлении версии плагин остаётся подключённым.
 
 `dashboards.php` настраивает панели пользователя Matomo, без `--apply` только показывает план:
 `docker compose cp dashboards.php matomo:/tmp/ && docker compose exec -T -u www-data matomo php /tmp/dashboards.php <логин> --apply`.
@@ -58,8 +60,9 @@ dump до обновления (`gunzip -c pre-<версия>/matomo.sql.gz | do
 Копия таблиц до изменения: `mariadb-dump … matomo_user_dashboard matomo_goal matomo_segment`.
 Откат: удалить панель «Роботы» в интерфейсе и виджет целей с «Главной».
 
-Цель «Открыта страница регистрации» (URL `/signup`) не срабатывает: в кабинете и на `/signup` просмотры
-страниц не считаются, туда уходят только события шагов после отдельного согласия.
+Цель 2 «Открыта страница регистрации» удалена 27.12 (решение владельца): на `/signup` и в кабинете просмотры
+страниц не считаются, туда уходят только события шагов после отдельного согласия, поэтому цель по URL
+не заводить.
 
 ## Утренняя сводка в Telegram (B864)
 

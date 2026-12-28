@@ -3,6 +3,7 @@
 // «Роботы» — графики обхода и запросов роботов по дням (данные сайта «Весь трафик»).
 // Запуск в контейнере Matomo: php /tmp/dashboards.php <login> [--apply]. Без --apply только показывает план.
 // Повторный запуск безопасен: панель ищется по имени, виджет — по uniqueId.
+// Виджеты «Роботов» должны быть зарегистрированы плагином OqRobots: иначе панель их прячет.
 define('PIWIK_ENABLE_DISPATCH', false);
 define('PIWIK_INCLUDE_PATH', '/var/www/html');
 define('PIWIK_DOCUMENT_ROOT', '/var/www/html');
@@ -13,6 +14,8 @@ require_once '/var/www/html/core/bootstrap.php';
 const MAIN_DASHBOARD = 'Главная';
 const ROBOT_DASHBOARD = 'Роботы (сайт «Весь трафик»)';
 const DAYS = 30;
+// Параметры виджета уходят в адрес запроса; Apache обрывает строку длиннее 8190 байт (414).
+const MAX_QUERY_BYTES = 7000;
 
 const SEARCH_ROBOTS = ['Google', 'Яндекс', 'Bing', 'Apple'];
 const AI_ROBOTS = [
@@ -29,19 +32,32 @@ function widget(string $uniqueId, array $parameters): array
     return ['uniqueId' => $uniqueId, 'parameters' => $parameters + ['widget' => 1], 'isHidden' => false];
 }
 
+/** Виджет отчёта Events.getCategory с uniqueId, который Matomo знает от плагина OqRobots. */
+function eventsWidget(string $key, array $parameters): array
+{
+    $id = \Piwik\Widget\WidgetsList::getWidgetUniqueId('Events', 'getCategory', ['oqWidget' => $key]);
+    $parameters = ['module' => 'Events', 'action' => 'getCategory', 'forceView' => '1', 'oqWidget' => $key] + $parameters;
+    $bytes = strlen(http_build_query($parameters));
+    if ($bytes > MAX_QUERY_BYTES) {
+        fwrite(STDERR, "виджет {$key}: параметры {$bytes} байт, предел " . MAX_QUERY_BYTES . "\n");
+        exit(1);
+    }
+    return widget($id, $parameters);
+}
+
 function graph(string $key, array $rows): array
 {
-    return widget('oq_' . $key, [
-        'module' => 'Events', 'action' => 'getCategory', 'forceView' => '1', 'viewDataTable' => 'graphEvolution',
+    return eventsWidget($key, [
+        'viewDataTable' => 'graphEvolution',
         'flat' => '1', 'secondaryDimension' => 'eventAction', 'columns' => ['sum_event_value'],
-        'rows' => $rows, 'rows_to_display' => $rows, 'evolution_day_last_n' => (string) DAYS,
+        'rows_to_display' => $rows, 'evolution_day_last_n' => (string) DAYS,
     ]);
 }
 
 function table(string $key, string $secondary, string $pattern): array
 {
-    return widget('oq_' . $key, [
-        'module' => 'Events', 'action' => 'getCategory', 'forceView' => '1', 'viewDataTable' => 'table',
+    return eventsWidget($key, [
+        'viewDataTable' => 'table',
         'flat' => '1', 'secondaryDimension' => $secondary, 'filter_pattern' => $pattern,
         'filter_sort_column' => 'sum_event_value', 'filter_sort_order' => 'desc', 'filter_limit' => '50',
     ]);
@@ -58,9 +74,9 @@ function coverageRows(array $robots, string $suffix): array
 /** Запросы по роботам по дням: по линии на робота. */
 function requestsGraph(string $key, array $robots): array
 {
-    return widget('oq_' . $key, [
-        'module' => 'Events', 'action' => 'getCategory', 'forceView' => '1', 'viewDataTable' => 'graphEvolution',
-        'columns' => ['sum_event_value'], 'rows' => $robots, 'rows_to_display' => $robots, 'evolution_day_last_n' => (string) DAYS,
+    return eventsWidget($key, [
+        'viewDataTable' => 'graphEvolution',
+        'columns' => ['sum_event_value'], 'rows_to_display' => $robots, 'evolution_day_last_n' => (string) DAYS,
     ]);
 }
 
@@ -98,6 +114,13 @@ function withGoals(string $json): ?string
         'module' => 'CoreHome', 'action' => 'renderWidgetContainer', 'containerId' => 'GoalsOverview',
     ]));
     return json_encode($value, JSON_UNESCAPED_UNICODE);
+}
+
+$plugins = \Piwik\Plugin\Manager::getInstance();
+$plugins->loadActivatedPlugins();
+if (!$plugins->isPluginActivated('OqRobots')) {
+    fwrite(STDERR, "плагин OqRobots не включён: console plugin:activate OqRobots\n");
+    exit(1);
 }
 
 $login = $argv[1] ?? '';

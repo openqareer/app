@@ -5,6 +5,7 @@ import { applySqliteBusyTimeout } from '../data/sqliteBusyTimeout';
 import type { RouteDeps } from './deps';
 import { registerHhResumeVariantRoutes } from './hhResumeVariantRoutes';
 import { registerApplyConsentRoutes } from './applyConsentRoutes';
+import { registerHhResumeConfirmationRoutes } from './hhResumeConfirmationRoutes';
 import { registerHhSessionRoutes } from './hhSessionRoutes';
 
 /** Сессия hh.ru кандидата, журнал согласий по откликам и варианты правок его резюме. */
@@ -15,6 +16,7 @@ export function registerHhRoutes(app: FastifyInstance, deps: RouteDeps): void {
   app.addHook('onClose', async () => database.close());
   const journal = new SqliteApplyConsentJournal(database, deps.config.dataEncryptionKey);
   registerHhSessionRoutes(app, { ...deps, journal });
+  registerHhResumeConfirmationRoutes(app, deps);
   registerApplyConsentRoutes(app, { ...deps, journal });
   registerHhResumeVariantRoutes(app, deps);
 }
