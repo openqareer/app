@@ -11005,6 +11005,50 @@ async function paceOnlyfyRequest(deps: MultiSourceFetcherDeps): Promise<void> {
   await queued;
 }
 
+/**
+ * CareerPlug отвечает 429 на всплески: доски читались параллельно, все карточки падали молча, и
+ * доска записывалась пустой при открытых вакансиях (B886, 29.12). Запросы идут по одному.
+ */
+const CAREERPLUG_PAUSE_MS = 500;
+let careerplugRequestQueue: Promise<void> = Promise.resolve();
+let careerplugNextRequestAt = 0;
+
+async function paceCareerplugRequest(deps: MultiSourceFetcherDeps): Promise<void> {
+  const now = deps.now ?? Date.now;
+  const sleep = deps.sleep ?? defaultSleep;
+  const queued = careerplugRequestQueue.then(async () => {
+    const delay = Math.max(0, careerplugNextRequestAt - now());
+    if (delay > 0) await sleep(delay);
+    careerplugNextRequestAt = now() + CAREERPLUG_PAUSE_MS;
+  });
+  careerplugRequestQueue = queued.then(
+    () => undefined,
+    () => undefined,
+  );
+  await queued;
+}
+
+/** Уже прочитанная вакансия: её карточку площадку повторно не спрашиваем. */
+function knownHtmlRecord(
+  known: UnifiedVacancy | undefined,
+  link: AtsHtmlBoardLink,
+): Record<string, unknown> | undefined {
+  const description =
+    known?.fullDescription ||
+    (known?.description && known.description !== known.title ? known.description : '');
+  if (!known || !description) return undefined;
+  return {
+    externalId: link.id,
+    url: link.url,
+    title: known.title,
+    company: known.company,
+    description,
+    location: known.location || undefined,
+    remote: known.isRemote === true,
+    datePosted: known.publishedAt,
+  };
+}
+
 async function fetchAtsHtmlBoard(
   source: VacancySourceConfig,
   provider: string,
@@ -11035,6 +11079,7 @@ async function fetchAtsHtmlBoard(
     try {
       if (provider === 'gohire') await paceWorkstreamRequest(pageUrl.toString(), deps);
       if (provider === 'onlyfy') await paceOnlyfyRequest(deps);
+      if (provider === 'careerplug') await paceCareerplugRequest(deps);
       html = await fetchAtsHtmlPage(pageUrl.toString(), deps);
       listingHtml = html;
     } catch (error: unknown) {
@@ -11075,11 +11120,12 @@ async function fetchAtsHtmlBoard(
   const items = [...links.values()];
   const records: unknown[] = new Array(items.length);
   let detailFailed = false;
-  let stopGohireDetails = false;
+  let rateLimit: Error | undefined;
+  let stopDetails = false;
   let viterbitNewDetails = 0;
   let cursor = 0;
   const detailWorker = async () => {
-    while (cursor < items.length && !stopGohireDetails) {
+    while (cursor < items.length && !stopDetails) {
       const index = cursor++;
       const link = items[index]!;
       if (provider === 'viterbit') {
@@ -11103,6 +11149,14 @@ async function fetchAtsHtmlBoard(
         }
         viterbitNewDetails += 1;
       }
+      if (provider === 'careerplug') {
+        const record = knownHtmlRecord(deps.getKnownVacancy?.(source.id + ':' + link.id), link);
+        if (record) {
+          records[index] = record;
+          continue;
+        }
+        await paceCareerplugRequest(deps);
+      }
       try {
         if (provider === 'gohire') await paceWorkstreamRequest(link.url, deps);
         if (provider === 'onlyfy') await paceOnlyfyRequest(deps);
@@ -11125,11 +11179,19 @@ async function fetchAtsHtmlBoard(
         };
       } catch (error: unknown) {
         detailFailed = true;
-        if (provider === 'gohire' && error instanceof Error && /\b429\b/.test(error.message)) stopGohireDetails = true;
+        const limited = error instanceof Error && /\b429\b/.test(error.message);
+        if (limited && (provider === 'gohire' || provider === 'careerplug')) stopDetails = true;
+        if (limited && provider === 'careerplug') rateLimit = error;
       }
     }
   };
-  await Promise.all(Array.from({ length: Math.min(2, items.length) }, () => detailWorker()));
+  // CareerPlug всё равно спрашивается по одному: второй поток только обгонял бы отказ.
+  const workers = provider === 'careerplug' ? 1 : 2;
+  await Promise.all(Array.from({ length: Math.min(workers, items.length) }, () => detailWorker()));
+  // Ничего не прочитано из-за отказа: это ошибка источника с паузой, а не пустая доска. Карточки,
+  // пропущенные после отказа, делают чтение неполным.
+  if (rateLimit && !records.some(Boolean)) throw rateLimit;
+  if (rateLimit) partial = true;
   const vacancies = normalizeJsonSource(source.id, records.filter(Boolean), {
     observedAt: new Date().toISOString(),
     sourceName: source.name,
