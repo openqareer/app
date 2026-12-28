@@ -1,10 +1,12 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { DatabaseSync } from 'node:sqlite';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
 import { clusterVacancies } from './vacancyDeduplicator';
+import { MAX_CHECKED_CLUSTER_BYTES } from './clusterOpenRecord';
 
 const directories: string[] = [];
 const stores: SqliteVacancyPoolStore[] = [];
@@ -39,12 +41,16 @@ function vacancy(id: string): UnifiedVacancy {
   } as unknown as UnifiedVacancy;
 }
 
-function openStore(): SqliteVacancyPoolStore {
-  const directory = mkdtempSync(join(tmpdir(), 'closed-cluster-read-'));
-  directories.push(directory);
-  const store = new SqliteVacancyPoolStore({ databasePath: join(directory, 'pool.sqlite') });
+function openStore(databasePath = temporaryDatabasePath()): SqliteVacancyPoolStore {
+  const store = new SqliteVacancyPoolStore({ databasePath });
   stores.push(store);
   return store;
+}
+
+function temporaryDatabasePath(): string {
+  const directory = mkdtempSync(join(tmpdir(), 'closed-cluster-read-'));
+  directories.push(directory);
+  return join(directory, 'pool.sqlite');
 }
 
 function publish(store: SqliteVacancyPoolStore) {
@@ -84,5 +90,35 @@ describe('B941: карточка без открытой записи не по�
     ).toEqual([`${SOURCE}:open`]);
     const open = entries.find((entry) => entry.key !== closed.key)!;
     expect(store.getCatalogEntry(open.key)).toBeDefined();
+  });
+});
+
+describe('B941: гигантская карточка не разбирается в запросе', () => {
+  it('остаётся видимой и не читается, даже когда исходная запись снята', () => {
+    const databasePath = temporaryDatabasePath();
+    const store = openStore(databasePath);
+    const { entries } = publish(store);
+    const huge = entries.find((entry) => entry.title === 'Head of Marketing')!;
+    store.markExpired([`${SOURCE}:second`], new Date().toISOString());
+    const database = new DatabaseSync(databasePath);
+    database
+      .prepare(
+        `UPDATE vacancy_clusters
+            SET cluster_json = json_set(cluster_json, '$.padding', printf('%.*c', ?, 'x'))
+          WHERE id = ?`,
+      )
+      .run(MAX_CHECKED_CLUSTER_BYTES, huge.clusterId);
+    database.close();
+    const parse = vi.spyOn(JSON, 'parse');
+
+    expect(store.isClosedCluster(huge.clusterId)).toBe(false);
+
+    const longest = Math.max(0, ...parse.mock.calls.map(([text]) => text.length));
+    parse.mockRestore();
+    expect(longest).toBeLessThan(MAX_CHECKED_CLUSTER_BYTES);
+    expect(store.getCatalogEntry(huge.key)).toBeDefined();
+    expect(store.loadCatalogEntriesPage({ limit: 10 }).items.map((item) => item.key)).toContain(
+      huge.key,
+    );
   });
 });
