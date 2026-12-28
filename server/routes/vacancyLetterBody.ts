@@ -3,6 +3,7 @@ import { checkGeneratedTextFacts, type GeneratedTextFactCheck } from '../domain/
 import { blocksLetter } from '../domain/letterCorrection';
 import { reviewLetterBody, type LetterGateSources } from '../domain/letterModelGate';
 import { withoutResidence } from '../domain/letterResidence';
+import { russianTextProblems, withFixedRussian } from '../domain/russianText';
 import {
   filterUsablePitchFacts,
   type PitchLanguage,
@@ -35,12 +36,10 @@ export interface LetterWritingRequest {
   readonly facts: readonly VacancyPitchInputFact[];
   /** Условия поиска: места и готовность к переезду, которые кандидат назвал сам. */
   readonly conditions?: readonly string[];
-  /** Город из контактов профиля: только им письмо говорит, где кандидат живёт (B641). */
-  readonly residence?: string;
   readonly language: PitchLanguage;
   /** Только когда кандидат выбрал язык сам. */
   readonly chosenLanguage?: PitchLanguage;
-  /** По имени из профиля; если определить нельзя, род в письме не виден. */
+  /** Из профиля (`candidateGenderOf`); если определить нельзя, род в письме не виден. */
   readonly gender?: LetterGender;
   /** Есть ли резюме для приложения: без него письмо не говорит, что резюме приложено. */
   readonly resumeAttached: boolean;
@@ -85,7 +84,6 @@ function letterGateSources(request: LetterWritingRequest): LetterGateSources {
     language,
     resumeAttached,
     conditions: request.conditions ?? [],
-    ...(request.residence ? { residence: request.residence } : {}),
     ...(vacancy.location ? { vacancyLocation: vacancy.location } : {}),
     vacancyNames: [vacancy.title, vacancy.company, vacancy.recipient?.name, vacancy.recipient?.role].flatMap(
       (part) => (part ? [part] : []),
@@ -147,8 +145,12 @@ export async function writeCoverLetterBody(
   if (!writer) return {};
   const sources = letterGateSources(letter);
   // B946: слова о месте жительства и формате работы убираются, а не отклоняют письмо.
-  const review = (body: string): string[] =>
-    reviewLetterBody(withoutResidence(body), sources).map((violation) => violation.rule);
+  const cleaned = (body: string): string => withFixedRussian(withoutResidence(body), letter.gender);
+  const spoken = { ...(letter.gender ? { gender: letter.gender } : {}), names: sources.vacancyNames ?? [], informalAllowed: false };
+  const review = (raw: string): string[] => {
+    const body = cleaned(raw);
+    return [...reviewLetterBody(body, sources).map((violation) => violation.rule), ...russianTextProblems(body, spoken)];
+  };
   const input = writerInput(letter, review);
   if (!hasLetterInput(input)) return {};
   const providerStart = Date.now();
@@ -165,7 +167,7 @@ export async function writeCoverLetterBody(
     totalMs: letter.contextMs + providerMs,
     ...(stage ? { stage } : {}),
   });
-  const body = withoutResidence(outcome.body ?? '');
+  const body = cleaned(outcome.body ?? '');
   if (!body) return { refused: true };
   // A writer outside the queue answers here: nothing unchecked reaches the candidate.
   if (blocksLetter(review(body))) return { refused: true };

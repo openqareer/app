@@ -153,6 +153,7 @@ export function summaryOf(item: HhResumeItem): HhResumeSummary {
     id: item.id,
     title: item.title.trim().slice(0, HH_RESUME_TITLE_MAX_LENGTH),
     ...(updated ? { updatedLabel: updated.slice(0, 120) } : {}),
+    ...(item.hidden ? { hidden: true as const } : {}),
   };
 }
 

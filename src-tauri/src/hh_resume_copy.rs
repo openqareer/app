@@ -12,8 +12,8 @@ use crate::connector_session::{
 };
 use crate::hh_apply::{on_hh, wait_for, RunningGuard};
 use crate::hh_resume_copy_scripts::{
-    delete_script, duplicate_script, hide_script, landed_script, landing_code, menu_script,
-    publish_script, visibility_script,
+    access_script, delete_script, duplicate_script, hide_script, landed_script, landing_code,
+    menu_script, publish_script, visibility_script,
 };
 use crate::hh_resume_edit::{
     editor_url, open_editor, pause_ms, reset_editor, save, wait_before_next_edit,
@@ -260,6 +260,28 @@ async fn shown_visibility(
         .ok_or("target_redirect_rejected")?;
     let code = wait_for(&window, &visibility_script(&path), STEP_WAIT).await;
     Ok((window, code))
+}
+
+/// B982: «Скрыто на hh.ru» of the candidate's own resume, read off its visibility page.
+/// Nothing is pressed there.
+pub async fn read_hh_resume_visibility(app: &AppHandle, id: &str) -> Result<String, String> {
+    if !resume_id(id) {
+        return Err("resume_id_invalid".into());
+    }
+    let Some(_running) = RunningGuard::take() else {
+        return Err("hh_busy".into());
+    };
+    let path = edit_path(id, VISIBILITY_BLOCK);
+    let window = open_clean(app, &editor_url(id, VISIBILITY_BLOCK))
+        .await?
+        .ok_or("target_redirect_rejected")?;
+    let code = wait_for(&window, &access_script(&path), STEP_WAIT).await;
+    note(app, "access", &code);
+    match code.as_str() {
+        "hidden" | "visible" => Ok(code),
+        "timeout" => Err("editor_missing".into()),
+        _ => Err(code),
+    }
 }
 
 async fn hide(app: &AppHandle, copy_id: &str) -> Result<(), String> {

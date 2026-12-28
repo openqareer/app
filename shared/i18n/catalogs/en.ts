@@ -876,6 +876,7 @@
 "Неверные параметры запроса вакансий.":["Invalid job request settings."],\
 "Неверные фильтры подборки для разбора.":["The filters for this review aren’t valid."],\
 "Неверный список вакансий для разбора.":["The list of jobs to review isn’t valid."],\
+"В подборе уже десять ролей. Уберите одну, чтобы добавить новую.":["Your matches already cover ten roles. Remove one to add a new one."],\
 "Для действий от вашего имени требуется действующее согласие.":["Actions on your behalf need your current consent."],\
 "Не удалось выполнить действия. Попробуйте позже.":["Couldn’t carry out the actions. Try again later."],\
 "Некорректные параметры kill-switch.":["The kill-switch settings are invalid."],\
@@ -1052,7 +1053,6 @@
 "Место работы в профиле изменилось. Обновите страницу.":["This job changed in your profile. Refresh the page."],\
 "Место работы не найдено.":["Job entry not found."],\
 "Напишите результат.":["Enter the result."],\
-"В подборе уже десять ролей. Уберите одну, чтобы добавить новую.":["Your matches already cover ten roles. Remove one to add a new one."],\
 "Название роли не прочиталось.":["Couldn’t read the role title."],\
 "Неизвестный исход.":["Unknown outcome."],\
 "Переписка изменилась.":["The conversation has changed."],\
@@ -1105,6 +1105,8 @@
 "Анкета не найдена.":["We couldn’t find this application form."],\
 "Вопросы анкеты не прочитались.":["We couldn’t read the form questions."],\
 "Проверьте ответы.":["Check your answers."],\
+"Выберите резюме hh.ru.":["Choose an hh.ru resume."],\
+"Резюме hh.ru не прочитались. Повторите.":["Couldn’t read your hh.ru resumes. Try again."],\
 "Выберите резюме hh.ru ещё раз: его разделы не прочитаны.":["Choose your hh.ru resume again. We couldn’t read its sections."],\
 "Другой вариант не собрался. Попробуйте позже.":["We couldn’t write another version. Try again later."],\
 "Проверьте правку.":["Check your edit."],\
@@ -1112,14 +1114,12 @@
 "hh.ru не подтвердил отклик. Проверьте его на hh.ru.":["hh.ru didn’t confirm your application. Check it on hh.ru."],\
 "hh.ru просил проверку. Следующий отклик через hh.ru — через час.":["hh.ru asked for a check. You can apply through hh.ru again in an hour."],\
 "Вы уже откликнулись на эту вакансию через hh.ru.":["You’ve already applied to this job through hh.ru."],\
-"Выберите резюме hh.ru.":["Choose an hh.ru resume."],\
 "Исход этого отклика уже записан.":["This application’s result is already recorded."],\
 "На hh.ru по этому адресу другая вакансия. Отклик не отправлен.":["This hh.ru link leads to a different job. Your application wasn’t sent."],\
 "На сегодня отклики через hh.ru закончились. Завтра можно продолжить.":["You’ve used today’s hh.ru applications. You can continue tomorrow."],\
 "Не указана вакансия.":["No job specified."],\
 "Отправить отклик":["Send application"],\
 "Подтвердите отклик и выберите резюме.":["Confirm the application and choose a resume."],\
-"Резюме hh.ru не прочитались. Повторите.":["Couldn’t read your hh.ru resumes. Try again."],\
 "Резюме под вакансию ещё не готово. Повторите его создание.":["The tailored resume isn’t ready yet. Try creating it again."],\
 "Резюме под вакансию не создано. Повторите.":["The tailored resume wasn’t created. Try again."],\
 "Сначала выберите резюме hh.ru.":["Choose an hh.ru resume first."],\
@@ -1246,6 +1246,7 @@
 "Вставьте ссылку на вакансию или её текст.":["Paste a link to the job or its text."],\
 "Не удалось посчитать страницы.":["Couldn’t count the pages."],\
 "Резюме не прошло проверку полей.":["Some resume fields are invalid."],\
+"Не помещается на две страницы. Сначала уберите другой пункт.":["This doesn\'t fit on two pages. Remove another item first."],\
 "Перевод не собрался. Повторите.":["The translation didn’t work. Try again."],\
 "Резюме изменилось. Откройте его снова.":["Your resume has changed. Open it again."],\
 "Этого числа нет в профиле.":["This number isn’t in your profile."],\
@@ -2017,8 +2018,10 @@
 "на месте":["on-site"],\
 "удалённо":["remote"],\
 "Подпись обновления не прошла проверку. Установка отменена.":["The update’s signature couldn’t be verified. Installation was canceled."],\
+"Есть несохранённый текст":["You have unsaved text"],\
 "Загрузка прервалась. Работа продолжается на текущей версии, ничего не потеряно.":["The download was interrupted. You can keep working on the current version, and nothing is lost."],\
 "Новое":["New"],\
+"Перезапустить не получилось":["Couldn’t restart"],\
 "Сервис вернул ответ неожиданной формы. Повторите запрос.":["We got an unexpected response. Try again."],\
 "Напомнить компании {company} про ответ":["Ask ",["company"]," about a reply"],\
 "Напомнить компании про ответ":["Ask the company about a reply"],\
@@ -2169,6 +2172,16 @@
 "Поручаю":["I authorise it"],\
 "Поручение":["Authorisation"],\
 "Само ответит о контактах, опыте и языках. О деньгах, переезде и остальном спросит вас":["It answers about contacts, experience and languages on its own. It asks you about money, relocation and everything else"],\
+"Изменилось, подтвердите заново":["Changed, confirm again"],\
+"Не подтверждено для автооткликов":["Not confirmed for auto-apply"],\
+"Подтвердить для автооткликов":["Confirm for auto-apply"],\
+"Подтверждено для автооткликов":["Confirmed for auto-apply"],\
+"Показать текст":["Show text"],\
+"Резюме не прочиталось":["Couldn’t read the resume"],\
+"Резюме не сохранилось":["Resume wasn’t saved"],\
+"Скрыть текст":["Hide text"],\
+"Снять подтверждение":["Withdraw confirmation"],\
+"Читаем резюме на hh.ru…":["Reading your hh.ru resume…"],\
 "Подключить hh.ru":["Connect hh.ru"],\
 "hh.ru не открывается из вашей сети. Смените сеть или загрузите PDF-резюме.":["hh.ru won’t open from your network. Switch networks or upload your resume as a PDF."],\
 "Войдите в hh.ru в отдельном окне. Веб-версия не может прочитать страницу и не обновит резюме.":["Sign in to hh.ru in a separate window. The web version can’t read that page, so your resume won’t be updated."],\
@@ -2177,20 +2190,19 @@
 "Показать окно":["Show window"],\
 "hh.ru просит пройти проверку":["hh.ru is asking you to complete a check"],\
 "Войти в hh.ru":["Sign in to hh.ru"],\
+"Выбрать резюме":["Choose resume"],\
 "Какое резюме hh.ru взять":["Which hh.ru resume to use"],\
 "Нужен вход в LinkedIn":["Sign in to LinkedIn first"],\
 "Открыть окно":["Open window"],\
 "Открыть окно hh.ru":["Open the hh.ru window"],\
-"Подтвердить":["Confirm"],\
 "Профиль из hh.ru не обновился":["The hh.ru profile wasn’t updated"],\
 "Профиль из LinkedIn не обновился":["The LinkedIn profile wasn’t updated"],\
 "Профиль обновлён из hh.ru":["Profile updated from hh.ru"],\
 "Резюме hh.ru не прочитались":["Couldn’t read your hh.ru resumes"],\
 "Резюме для откликов: {title}":["Resume for applications: ",["title"]],\
 "Резюме на hh.ru":["Resumes on hh.ru"],\
-"Резюме не сохранилось":["Resume wasn’t saved"],\
+"Скрыто на hh.ru":["Hidden on hh.ru"],\
 "Читаем профиль в LinkedIn…":["Reading your LinkedIn profile…"],\
-"Читаем резюме на hh.ru…":["Reading your hh.ru resume…"],\
 "Заявка не отправилась":["We couldn’t send your request"],\
 "Заявка отправлена":["Request sent"],\
 "Оставить заявку":["Send a request"],\
@@ -2703,10 +2715,18 @@
 "Шаблон резюме":["Resume template"],\
 "Шаблон: {name}":["Template: ",["name"]],\
 "Язык резюме":["Resume language"],\
+"Вернуть":["Restore"],\
+"Вернуть как было":["Undo all changes"],\
+"Курсы":["Courses"],\
+"Навыки":["Skills"],\
+"Не вошло · {count}":["Left out · ",["count"]],\
+"Правка не сохранилась. Повторите.":["The edit wasn’t saved. Try again."],\
+"Проекты":["Projects"],\
+"Сертификаты":["Certificates"],\
+"Состав резюме":["Resume contents"],\
+"Убрано, чтобы хватило места":["Removed to make room"],\
 "Даты в «{name}»":["Dates at ",["name"]],\
 "Уточнить даты":["Fix dates"],\
-"Вернуть":["Restore"],\
-"Правка не сохранилась. Повторите.":["The edit wasn’t saved. Try again."],\
 "Правки под вакансию":["Edits for this job"],\
 "Текст правки":["Edit text"],\
 "Что изменено · {count}":["What changed · ",["count"]],\
@@ -2764,6 +2784,7 @@
 "Код из письма на почте":["Code from the email"],\
 "Код не отправлен. Повторите.":["The code wasn’t sent. Try again."],\
 "Неверный код":["Wrong code"],\
+"Подтвердить":["Confirm"],\
 "{host} не принял отклик.":[["host"]," didn’t accept your application."],\
 "{host} не принял письмо. Повторите.":[["host"]," didn’t accept the letter. Try again."],\
 "{host} не принял резюме. Повторите.":[["host"]," didn’t accept the resume. Try again."],\
@@ -2802,12 +2823,11 @@
 "Показать резюме работодателям из другой страны":["Show my resume to employers in another country"],\
 "Согласен на обработку персональных данных работодателем":["I agree to the employer processing my personal data"],\
 "Чтобы отправить отклик, войдите в hh.ru в окне приложения":["To send your application, sign in to hh.ru in the app window"],\
+"О себе":["About"],\
+"Опыт по местам":["Work experience"],\
 "{count, plural, one {# правка} few {# правки} many {# правок} other {# правки}} под эту вакансию":[["count","plural",{"one":["#"," edit"],"other":["#"," edits"]}]," for this job"],\
 "Без правок":["No edits"],\
 "Изменено на hh.ru":["Updated on hh.ru"],\
-"Навыки":["Skills"],\
-"О себе":["About"],\
-"Опыт по местам":["Work experience"],\
 "Предложение: ":["Suggestion: "],\
 "Применить":["Apply"],\
 "Применить все на hh.ru":["Apply all on hh.ru"],\
@@ -3575,7 +3595,6 @@
 "В карточке больше нет места, в неё не вошло: {left}. Внесите эти правки и напишите мне об остальном ещё раз.":["This card is full, so this didn’t fit: ",["left"],". Add these edits to your profile and tell me about the rest again."],\
 "В описании проекта «{group}» больше нет места, туда не вошло: {left}. Сократите описание и напишите мне об этом ещё раз.":["The description of “",["group"],"” is full, so this didn’t fit: ",["left"],". Shorten it and tell me about it again."],\
 "Пожелания":["Preferences"],\
-"Проекты":["Projects"],\
 "ИИ-консультант печатает":["The AI coach is typing"],\
 "Открыть «Карьеру»":["Open Career"],\
 "Открыть вакансии":["Open jobs"],\
@@ -4952,7 +4971,7 @@
 "autoApply.keepRunning":["Keep going"],\
 "Не получилось возобновить автоотклики":["Couldn’t resume auto-apply"],\
 "Не получилось поставить на паузу":["Couldn’t pause auto-apply"],\
-"Открыть hh.ru":["Open hh.ru"],\
+"Подтвердите резюме на hh.ru в приложении OpenQareer":["Confirm your hh.ru resume in the OpenQareer app"],\
 "Поставить на паузу":["Pause"],\
 "{sent} сегодня из {limit}":[["sent"]," of ",["limit"]," today"],\
 "Автоотклики не загрузились.":["Auto-apply didn’t load."],\
@@ -5128,8 +5147,8 @@
 "Войдите в hh.ru, чтобы автоотклики продолжились":["Sign in to hh.ru to continue auto-apply"],\
 "Войдите в LinkedIn, чтобы автоотклики там продолжились":["Sign in to LinkedIn to continue auto-apply there"],\
 "Выберите в LinkedIn английский язык, чтобы автоотклики там продолжились":["Switch LinkedIn to English to continue auto-apply there"],\
-"Выберите резюме hh.ru для автооткликов":["Choose an hh.ru resume for auto-apply"],\
 "Обновите приложение OpenQareer, чтобы автоотклики продолжились":["Update the OpenQareer app to continue auto-apply"],\
+"Подтвердите резюме на hh.ru для автооткликов":["Confirm your hh.ru resume for auto-apply"],\
 "Сайты работодателей":["Employer sites"],\
 "Запись из приложения есть, {duration}.":["There’s a recording from the app, ",["duration"],"."],\
 "Запись из файла есть, {duration}.":["There’s an uploaded recording, ",["duration"],"."],\
@@ -5291,6 +5310,9 @@
 "Уведомления, есть важное":["Notifications, including important ones"],\
 "Уведомления, новых: {count}":["Notifications, ",["count"]," new"],\
 "Уведомления, новых: {count}, есть важное":["Notifications, ",["count"]," new, including important ones"],\
+"Обновление готово":["Update ready"],\
+"Перезапустим, когда закончится отправка":["We’ll restart once sending is finished"],\
+"Перезапустить без сохранения":["Restart without saving"],\
 "nav.responses":["Applied"],\
 "nav.today":["Today"],\
 "Карьерный дневник":["Career journal"],\

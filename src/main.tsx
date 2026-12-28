@@ -87,7 +87,9 @@ if (isTauriEnvironment()) {
   void Promise.all([
     import('./features/appUpdate/useDesktopUpdater'),
     import('./features/b640/account/deviceSettingsApi'),
-  ]).then(async ([{ desktopUpdater }, { getDeviceSettings }]) => {
+    import('./services/desktop/restartGuard'),
+  ]).then(async ([{ desktopUpdater }, { getDeviceSettings }, { watchEditedText }]) => {
+    watchEditedText();
     const settings = await getDeviceSettings().catch(() => null);
     desktopUpdater.setAutoInstall(settings?.autoUpdate ?? true);
     desktopUpdater.start();

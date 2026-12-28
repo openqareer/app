@@ -8,7 +8,7 @@ import {
 import { apiErrorMessage } from '../../coach/apiClient';
 import { Icon, useToast } from '../kit';
 
-type Decide = (decision: ResumeEditDecision) => Promise<void>;
+type Decide = (decision: ResumeEditDecision) => Promise<unknown>;
 
 interface RowProps {
   readonly edit: ResumeVacancyEdit;

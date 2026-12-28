@@ -17,6 +17,8 @@ const word = (alternatives: string) => new RegExp(`(?<!\\p{L})(${alternatives})(
 
 const INFORMAL = word('ты|тебя|тебе|тобой|тобою|твой|твоя|твоё|твое|твои|твоего|твоей|твоему|твоих|твоим|здравствуй');
 const INFORMAL_ALLOWED = /на\s*«?ты»?/iu;
+/** Карточка говорит, что с получателем на «ты» (B753). */
+export const allowsInformal = (relationship: string | null | undefined): boolean => INFORMAL_ALLOWED.test(relationship ?? '');
 const HISTORY = word('помнишь|помните|как мы с тобой|как мы с вами|мы же');
 const GREETING_WORDS = new Set([
   'здравствуйте', 'здравствуй', 'добрый', 'доброе', 'день', 'утро', 'вечер', 'привет', 'уважаемый', 'уважаемая',
@@ -59,7 +61,7 @@ function strangeLatinWord(body: string, known: string): boolean {
 
 export function toneRejection(body: string, card: ToneCard): ToneRejection | null {
   const relationship = card.relationship?.trim() ?? '';
-  if (card.language === 'ru' && INFORMAL.test(body) && !INFORMAL_ALLOWED.test(relationship)) return 'informal_address';
+  if (card.language === 'ru' && INFORMAL.test(body) && !allowsInformal(relationship)) return 'informal_address';
   if (strangeGreetingName(body, card.recipientName)) return 'greeting_name';
   if (HISTORY.test(body) && !relationship) return 'invented_history';
   if (card.language === 'ru' && strangeLatinWord(body, card.known)) return 'latin_word';

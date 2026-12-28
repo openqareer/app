@@ -6,14 +6,18 @@ import { searchTermsForRoles } from '../vacancies/vacancyDemandTerms';
 import type { MatchedVacancyItem } from '../vacancies/multiSourceVacancyEngine';
 import { confirmChosenTitle } from '../vacancies/roleHypotheses';
 import { rejectedCareerRoleIds } from './campaignContext';
+import { keepShownRoles, MAX_CAREER_ROLES } from './keptCareerRoles';
 import type { RouteDeps } from './deps';
 import type { RoleContext } from './vacancyRoleContext';
 
-/**
- * Больше ролей подбор не держит (схема кампании). Роли, подтверждённые опытом,
- * идут первыми и не срезаются ради ролей рынка (26.10).
- */
-const MAX_CAREER_ROLES = 20;
+/** Больше ссылок на факты у роли не храним: хватает, чтобы знать, что опора осталась. */
+const MAX_STORED_REFS = 40;
+/** Длиннее схема кабинета не читает — и тогда не читается весь кабинет. */
+const MAX_REF_LENGTH = 300;
+
+function storedRefs(refs: readonly string[]): string[] {
+  return refs.filter((ref) => ref && ref.length <= MAX_REF_LENGTH).slice(0, MAX_STORED_REFS);
+}
 
 /** Ключ одной роли: функция и уровень, а без словаря — id по названию. */
 function sameRoleKey(title: string): string {
@@ -61,11 +65,24 @@ export function careerRolesWithCandidateChoices(
   });
   // Роль мастера и та же роль под другим названием — одна строка: остаётся
   // название кандидата, вакансии считаются по функции и уровню.
+  const memory = deps.candidateStore.getSnapshot?.(candidateId)?.memory;
   return [
     ...chosen,
-    ...withinExperience(context.proposals, chosen).filter(
-      (role) => !chosenKeys.has(sameRoleKey(role.title)),
-    ),
+    ...keepShownRoles({
+      fresh: withinExperience(context.proposals, chosen).filter(
+        (role) => !chosenKeys.has(sameRoleKey(role.title)),
+      ),
+      // До первой записи по новым правилам к сохранённым добавляется прежний ответ модели.
+      stored: [
+        ...(workspace?.campaign?.careerRoles ?? []),
+        ...(workspace?.campaign?.careerRolesKept ? [] : (context.shownBefore ?? [])),
+      ],
+      chosenTitles: workspace?.campaign?.roles ?? [],
+      rejected: rejectedCareerRoleIds(deps.candidateStore, candidateId),
+      factRefs: memory ? new Set(memory.map((fact) => `memory:${fact.id}`)) : null,
+      listed,
+      candidateSkills: context.confirmedSkills,
+    }),
   ];
 }
 
@@ -152,16 +169,12 @@ export function persistCareerRoles(
     )
     .sort((left, right) => Number(left.origin !== 'model') - Number(right.origin !== 'model'))
     .slice(0, MAX_CAREER_ROLES)
-    .map((role) => ({
-      id: role.id,
-      title: role.title,
-      ...(role.titleRu ? { titleRu: role.titleRu } : {}),
-    }));
+    .map(storedRole);
   const previous = campaign.careerRoles ?? [];
-  if (sameRoles(previous, next)) return false;
+  if (campaign.careerRolesKept && sameRoles(previous, next)) return false;
   deps.candidateStore.saveCandidateWorkspace(candidateId, {
     ...workspace,
-    campaign: { ...campaign, careerRoles: next },
+    campaign: { ...campaign, careerRoles: next, careerRolesKept: true },
   });
   // B801: чтение «Карьеры» записывало роли и стирало все снимки подбора, следующее чтение ждало
   // 12 с и получало 503 (прод 25.11, 13:28). Ключ снимка содержит роли: стирать нечего (B702).
@@ -169,9 +182,24 @@ export function persistCareerRoles(
   return true;
 }
 
+function storedRole(role: ProposedRole): CareerRoleRef {
+  const refs = storedRefs(role.evidenceRefs);
+  return {
+    id: role.id,
+    title: role.title,
+    ...(role.titleRu ? { titleRu: role.titleRu } : {}),
+    ...(refs.length ? { evidenceRefs: refs } : {}),
+  };
+}
+
 function sameRoles(a: readonly CareerRoleRef[], b: readonly CareerRoleRef[]): boolean {
   return (
     a.length === b.length &&
-    a.every((role, index) => role.id === b[index]?.id && role.titleRu === b[index]?.titleRu)
+    a.every(
+      (role, index) =>
+        role.id === b[index]?.id &&
+        role.titleRu === b[index]?.titleRu &&
+        String(role.evidenceRefs ?? '') === String(b[index]?.evidenceRefs ?? ''),
+    )
   );
 }
