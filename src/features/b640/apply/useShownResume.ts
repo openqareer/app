@@ -51,6 +51,8 @@ interface Known {
   readonly edited: boolean;
   /** С одобрением прочитано, что резюме разошлось с профилем. */
   readonly outdated: boolean;
+  /** Состав резюме меняли на этом экране. */
+  readonly composed: boolean;
 }
 
 /** Нажатие на сайте уже было: резюме отклика больше не меняется. */
@@ -63,13 +65,18 @@ async function wasPressed(vacancyId: string): Promise<boolean> {
  * Нового резюме нет. Уйдёт ровно то, которое одобрено, — если его строки в профиле на месте.
  * Не узнать и этого: после правки профиля на этом экране отправка ждёт, иначе сбой её не держит.
  */
-async function checkUnbuilt(vacancyId: string, resume: Resume, edited: boolean): Promise<CheckedResume> {
+async function checkUnbuilt(
+  vacancyId: string,
+  resume: Resume,
+  { edited, composed }: Known,
+): Promise<CheckedResume> {
   const kept = same(resume, resume?.versionId ?? null);
   try {
     const { approval } = await readStoredLetter(vacancyId);
-    return approval?.resumeOutdated && !(await wasPressed(vacancyId)) ? NOT_BUILT : kept;
+    const isChanged = approval?.resumeOutdated || approval?.resumeRecomposed;
+    return isChanged && !(await wasPressed(vacancyId)) ? NOT_BUILT : kept;
   } catch {
-    return edited ? NOT_BUILT : kept;
+    return edited || composed ? NOT_BUILT : kept;
   }
 }
 
@@ -91,9 +98,15 @@ async function checkVersion(
   if (!resume || !attachedId || (await wasPressed(vacancyId))) return same(resume, attachedId);
   const { replaceable, versionId } = await prepareVacancyLetterResume(vacancyId);
   if (versionId === attachedId) return same(resume, attachedId);
-  if (!replaceable || !versionId) return checkUnbuilt(vacancyId, resume, known.edited);
+  if (!replaceable || !versionId) return checkUnbuilt(vacancyId, resume, known);
   const outdated = await profileChanged(vacancyId, known);
-  return { attachedId, shown: { ...resume, versionId }, shownId: versionId, changed: true, outdated };
+  return {
+    attachedId,
+    shown: { ...resume, versionId },
+    shownId: versionId,
+    changed: true,
+    outdated,
+  };
 }
 
 /** Одобренного снимка нет: он не заменяется текущим резюме, кандидат одобряет его заново. */
@@ -128,7 +141,7 @@ async function check(vacancyId: string, resume: Resume, known: Known): Promise<C
   try {
     return await (resume.kind === 'master' ? checkGeneral : checkVersion)(vacancyId, resume, known);
   } catch {
-    return checkUnbuilt(vacancyId, resume, known.edited);
+    return checkUnbuilt(vacancyId, resume, known);
   }
 }
 
@@ -142,7 +155,12 @@ function checkKey(vacancyId: string, approved: Approved | null, attached: Resume
 function useRecheck() {
   const [round, setRound] = useState(0);
   const [edited, setEdited] = useState(false);
+  const [composed, setComposed] = useState(false);
   const recheck = useCallback(() => setRound((value) => value + 1), []);
+  const recompose = useCallback(() => {
+    setComposed(true);
+    recheck();
+  }, [recheck]);
   useEffect(() => {
     const onChanged = () => {
       setEdited(true);
@@ -151,7 +169,7 @@ function useRecheck() {
     window.addEventListener(PROFILE_CHANGED, onChanged);
     return () => window.removeEventListener(PROFILE_CHANGED, onChanged);
   }, [recheck]);
-  return { round, edited, recheck };
+  return { round, edited, composed, recheck, recompose };
 }
 
 export interface ShownResume {
@@ -164,6 +182,8 @@ export interface ShownResume {
   readonly outdated: boolean;
   /** Собрать резюме ещё раз после сбоя. */
   readonly retry: () => void;
+  /** Состав одобренного резюме изменён: сверить с тем, что собирается теперь. */
+  readonly recompose: () => void;
   /** Одобрить показанное резюме. */
   readonly approve: (choice: ShownResumeChoice | null) => Promise<void>;
   /** Лист показан кандидату до одобрения письма. */
@@ -178,7 +198,11 @@ export interface ReadApproval {
 }
 
 /** О приложенном резюме уже сказано вместе с одобрением; после замены или новой сверки ответ старый. */
-function readOutdated(stored: StoredLetterApproval | null, attached: Resume, round: number): boolean {
+function readOutdated(
+  stored: StoredLetterApproval | null,
+  attached: Resume,
+  round: number,
+): boolean {
   const isSame = round === 0 && stored?.resume?.documentId === attached?.documentId;
   return isSame && stored?.resumeOutdated === true;
 }
@@ -197,11 +221,11 @@ export function useShownResume(
   const [seen, setSeen] = useState<string | null>(null);
   const attached =
     approved && replaced?.of === approved.documentId ? replaced.resume : (approved?.resume ?? null);
-  const { round, edited, recheck } = useRecheck();
+  const { round, edited, composed, recheck, recompose } = useRecheck();
   const base = checkKey(vacancyId, approved, attached);
   const key = base && `${base}:${round}`;
   const load = useCallback(
-    async () => ({ key, checked: key ? await check(vacancyId, attached, { edited, outdated: readOutdated(read.stored, attached, round) }) : null }),
+    async () => ({ key, checked: key ? await check(vacancyId, attached, { edited, composed, outdated: readOutdated(read.stored, attached, round) }) : null }),
     // `key` меняется вместе с приложенным резюме.
     [vacancyId, key],
   );
@@ -234,5 +258,5 @@ export function useShownResume(
     },
     [isApproved, seenVersion],
   );
-  return { attached, shown, see, gate: checking ? 'checking' : settled, outdated: checked?.outdated === true, retry: recheck, approve };
+  return { attached, shown, see, gate: checking ? 'checking' : settled, outdated: checked?.outdated === true, retry: recheck, recompose, approve };
 }

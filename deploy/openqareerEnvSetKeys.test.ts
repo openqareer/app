@@ -12,6 +12,9 @@ const KEYS: Readonly<Record<string, string>> = {
   CLUSTER_SPLIT_ENABLED: 'true',
   CLUSTER_SPLIT_RSS_LIMIT_BYTES: '1000000',
   OPENQAREER_ANTHROPIC_API_KEY: 'sk-ant-abc',
+  OPENQAREER_ATS_ABSENCE_REMOVAL: 'hrmos',
+  OPENQAREER_ATS_OPEN_AGE: 'helixjobs,inhire',
+  OPENQAREER_ATS_OPEN_AGE_PORTION: '10000',
   OPENQAREER_AUTO_APPLY_USERNAMES: 'first.test,second.test',
   OPENQAREER_BOARD_FETCH_THREAD: 'on',
   OPENQAREER_BOARD_LINKS: 'count',
@@ -39,6 +42,7 @@ const KEYS: Readonly<Record<string, string>> = {
   OPENQAREER_FOREIGN_SOURCES: 'count',
   OPENQAREER_GSC_SERVICE_ACCOUNT_B64: B64,
   OPENQAREER_HEAD_RECHECK: 'count',
+  OPENQAREER_HH_WORK_FORMAT: 'off',
   OPENQAREER_HIDE_NO_TEXT: 'count',
   OPENQAREER_PAGE_CHECK_PER_TICK: '300',
   OPENQAREER_INDEXNOW_CARDS: 'off',
@@ -53,6 +57,7 @@ const KEYS: Readonly<Record<string, string>> = {
   OPENQAREER_MATCH_ROW_MOVE: 'off',
   OPENQAREER_MCF_PARTS: 'off',
   OPENQAREER_SILENT_ARCHIVE: 'off',
+  OPENQAREER_FOREIGN_SALARY: 'on',
   OPENQAREER_SITE_PAGE_REMOVAL: 'off',
   OPENQAREER_BOARD_NAMES: 'count',
   OPENQAREER_BOARD_NAMES_LIMIT: '50',
@@ -198,6 +203,16 @@ describe('openqareer-env-set: молчащие отклики в архив (B94
   });
 });
 
+describe('openqareer-env-set: зарплаты GB, ES, FR (B921)', () => {
+  it('принимает on и off', () => {
+    for (const value of ['on', 'off']) {
+      expect(run(`OPENQAREER_FOREIGN_SALARY=${value}\n`, envFile())).toContain(
+        'OPENQAREER_FOREIGN_SALARY set',
+      );
+    }
+  });
+});
+
 describe('openqareer-env-set: карточки вакансий в IndexNow (B977)', () => {
   it('принимает on и off', () => {
     for (const value of ['on', 'off']) {
@@ -210,6 +225,22 @@ describe('openqareer-env-set: карточки вакансий в IndexNow (B97
   it.each(['ON', 'true', '1', 'yes', ''])('не принимает %j и файл не меняет', (value) => {
     const file = envFile();
     expect(() => run(`OPENQAREER_INDEXNOW_CARDS=${value}\n`, file)).toThrow(/unexpected shape/u);
+    expect(readFileSync(file, 'utf8')).toBe('OPENQAREER_AI_MODEL=gpt-5.6-luna\n');
+  });
+});
+
+describe('openqareer-env-set: запись формата работы hh (B954)', () => {
+  it('принимает on и off', () => {
+    for (const value of ['on', 'off']) {
+      expect(run(`OPENQAREER_HH_WORK_FORMAT=${value}\n`, envFile())).toContain(
+        'OPENQAREER_HH_WORK_FORMAT set',
+      );
+    }
+  });
+
+  it.each(['ON', 'true', '0', 'count', ''])('не принимает %j и файл не меняет', (value) => {
+    const file = envFile();
+    expect(() => run(`OPENQAREER_HH_WORK_FORMAT=${value}\n`, file)).toThrow(/unexpected shape/u);
     expect(readFileSync(file, 'utf8')).toBe('OPENQAREER_AI_MODEL=gpt-5.6-luna\n');
   });
 });

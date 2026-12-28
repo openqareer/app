@@ -49,6 +49,27 @@ export class SignatureVerificationError extends Error {
 let pendingUpdate: UpdateMetadata | null = null;
 let pendingResource: Resource | null = null;
 
+/** Скачано, но не установлено: на Windows установка сама закрывает приложение (B987). */
+interface DownloadedUpdate {
+  readonly updateRid: number;
+  readonly bytesRid: number;
+}
+let downloadedUpdate: DownloadedUpdate | null = null;
+
+const installClosesApp = (): boolean => /Windows/u.test(navigator.userAgent);
+
+/** Новая версия скачана: прежняя, ещё не установленная, больше не нужна. */
+async function keepDownloaded(next: DownloadedUpdate): Promise<void> {
+  const previous = downloadedUpdate;
+  downloadedUpdate = next;
+  if (!previous) return;
+  await Promise.all(
+    [previous.updateRid, previous.bytesRid].map((rid) =>
+      new Resource(rid).close().catch(() => undefined),
+    ),
+  );
+}
+
 export function isTauriEnvironment(): boolean {
   return isTauri();
 }
@@ -110,7 +131,12 @@ export async function downloadAndInstall(
   };
 
   try {
-    await invoke<void>('plugin:updater|download_and_install', { rid: update.rid, onEvent });
+    if (installClosesApp()) {
+      const bytesRid = await invoke<number>('plugin:updater|download', { rid: update.rid, onEvent });
+      await keepDownloaded({ updateRid: update.rid, bytesRid });
+    } else {
+      await invoke<void>('plugin:updater|download_and_install', { rid: update.rid, onEvent });
+    }
     pendingUpdate = null;
     pendingResource = null;
     return { status: 'installed' };
@@ -131,6 +157,11 @@ export async function installedAppVersion(): Promise<string | null> {
 
 export async function relaunch(): Promise<UpdateActionResult> {
   if (!isTauriEnvironment()) return { status: 'unavailable_in_web' };
-  await invoke<void>('plugin:process|restart');
+  if (downloadedUpdate) {
+    // Установщик Windows сам закрывает приложение и открывает новую версию.
+    await invoke<void>('plugin:updater|install', { ...downloadedUpdate });
+  } else {
+    await invoke<void>('plugin:process|restart');
+  }
   return { status: 'relaunching' };
 }

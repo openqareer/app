@@ -25,8 +25,6 @@ export interface LetterGateSources {
   readonly vacancyLocation?: string;
   /** Название вакансии, компания и получатель: город в них — часть названия. */
   readonly vacancyNames?: readonly string[];
-  /** Город из контактов профиля: место жительства письмо не называет (B946). */
-  readonly residence?: string;
   /**
    * `false` — опыта работы нет, резюме к отклику не приложится: письмо не должно упоминать резюме.
    * По умолчанию резюме приложено, и письмо обязано сказать об этом (B601, 08.11).
@@ -407,7 +405,6 @@ export function reviewLetterBody(body: string, sources: LetterGateSources): Lett
     candidate: [...profileSentences, ...(sources.conditions ?? []).filter((text) => !NEGATED.test(text))],
     ...(sources.vacancyLocation ? { vacancyLocation: sources.vacancyLocation } : {}),
     vacancyNames: sources.vacancyNames ?? [],
-    ...(sources.residence ? { residence: sources.residence } : {}),
   });
   const profileLines = ownedLines(sources.candidate).flatMap((line) =>
     sentencesOf(line.text)

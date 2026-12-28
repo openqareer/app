@@ -1,4 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
+import { hasFullText, openAgeApplies, openAgePortion, portionsFullReading } from './atsOpenAge';
 import { withEditorText } from './editorJsonText';
 import { silenceCaseTwin } from './caseTwinBoards';
 import { LaneSeats } from './laneSeats';
@@ -376,10 +377,48 @@ function keptReading(
 ): UnifiedVacancy[] {
   return fetched
     .filter((v) => keptOnIntake(v, source.id, readingPartial))
-    .map(withEditorText)
-    .map((v) =>
-      v.provenance ? { ...v, provenance: { ...v.provenance, sourceName: source.name } } : v,
-    );
+    .map((v) => asSourceEntry(v, source));
+}
+
+/** Название площадки едет вместе с записью, текст — читаемым. */
+function asSourceEntry(vacancy: UnifiedVacancy, source: VacancySourceConfig): UnifiedVacancy {
+  const v = withEditorText(vacancy);
+  return v.provenance ? { ...v, provenance: { ...v.provenance, sourceName: source.name } } : v;
+}
+
+/**
+ * B886: старые из открытого списка неполно прочитанной доски (`atsOpenAge`) и доски, которая
+ * впервые читается целиком. Уже лежащие при полном чтении остаются всегда: иначе замена среза
+ * сняла бы взятых, пока остальные ждут порции.
+ */
+function openAgeReading(
+  pool: VacancyPoolStore,
+  source: VacancySourceConfig,
+  fetched: readonly UnifiedVacancy[],
+  fresh: readonly UnifiedVacancy[],
+  complete: boolean,
+): UnifiedVacancy[] {
+  const applies = openAgeApplies(source.id);
+  if ((!applies && !complete) || !pool.admitOpenAge) return [];
+  const freshIds = new Set(fresh.map(({ id }) => id));
+  const old = fetched.filter(({ id }) => !freshIds.has(id)).map((v) => asSourceEntry(v, source));
+  if (old.length === 0) return [];
+  const withText = old.filter(hasFullText);
+  const offered = complete ? old : withText;
+  const { admitted, ...counts } = pool.admitOpenAge(
+    offered.map(({ id }) => id),
+    openAgePortion(),
+    new Set(applies ? withText.map(({ id }) => id) : []),
+  );
+  console.info(
+    JSON.stringify({
+      event: 'ats_open_age',
+      sourceId: source.id,
+      noText: old.length - withText.length,
+      ...counts,
+    }),
+  );
+  return offered.filter(({ id }) => admitted.has(id));
 }
 
 /** Замер B642: сколько записей улова отсёк срок публикации. */
@@ -2850,7 +2889,8 @@ export class MultiSourceVacancyEngine {
     // Название площадки едет вместе с записью: на экране кандидат читает
     // источник, а не тип адаптера (PRB-017).
     const kept = await this.relistedReading(source, fetched, readingPartial);
-    const { listed, freshFetched, refusedClosed } = this.intakeOf(kept);
+    const { listed, freshFetched: intake, refusedClosed } = this.intakeOf(kept);
+    const freshFetched = this.pool.holdWorkFormats?.(intake) ?? intake;
     const known = this.pool.countListed?.(listed.map(({ id }) => id));
     logStaleIntake(source, fetched.length, listed.length, readingPartial);
     const replaceRefused = await this.replaceRefusal(source.id, listed, readingPartial);
@@ -3023,8 +3063,14 @@ export class MultiSourceVacancyEngine {
     fetched: readonly UnifiedVacancy[],
     readingPartial: boolean,
   ): Promise<UnifiedVacancy[]> {
-    const kept = keptReading(source, fetched, readingPartial);
-    if (readingPartial) await this.markUnkeptSeen(source.id, fetched, kept);
+    const portioned = portionsFullReading(source.id) && this.pool.admitOpenAge !== undefined;
+    const held = readingPartial || portioned;
+    const fresh = keptReading(source, fetched, held);
+    const complete = portioned && !readingPartial;
+    const kept = held
+      ? [...fresh, ...openAgeReading(this.pool, source, fetched, fresh, complete)]
+      : fresh;
+    if (held) await this.markUnkeptSeen(source.id, fetched, kept);
     await this.relistOpened(source.id, kept);
     return kept;
   }

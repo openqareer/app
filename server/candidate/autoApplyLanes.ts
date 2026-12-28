@@ -3,6 +3,7 @@ import {
   hhVacancyIdFromUrl,
   type HhApplyOutcome,
   type HhResumeSnapshot,
+  type HhResumeSummary,
 } from '../../shared/hhCandidateSession';
 import { linkedinJobId } from '../../shared/linkedinJobId';
 import { autoAttemptId, mayHaveSent, SITE_REFUSED } from '../domain/autoApply';
@@ -38,6 +39,8 @@ export interface AutoApplyLane {
   refusal(candidateId: string, now: Date): LaneStop | null;
   check(candidateId: string, item: CandidateAutomationQueueItem, now: Date): LaneCheck;
   task(item: CandidateAutomationQueueItem, now: Date): AutoApplyTask | null;
+  /** B982: резюме отклика прочитано давно: сначала приложение читает его заново. */
+  staleResume?(item: CandidateAutomationQueueItem, now: Date): HhResumeSummary | null;
   start(item: CandidateAutomationQueueItem, now: Date): void;
   finish(candidateId: string, itemId: string, result: AttemptResult): void;
   confirm(candidateId: string, itemId: string, result: KnownResult): void;
@@ -54,6 +57,8 @@ export interface AutoApplyLanePorts {
   readonly confirmedResumes: (candidateId: string, snapshot: HhResumeSnapshot) => ReadonlySet<string>;
   /** Лучшее для вакансии из подтверждённых; `null` — отклик ждёт кандидата. */
   readonly resumeFor: (snapshot: HhResumeSnapshot, confirmed: ReadonlySet<string>, vacancyId: string) => HhResumeSnapshot | null;
+  /** Текст и видимость этого резюме hh.ru прочитаны недавно. */
+  readonly isResumeFresh: (snapshot: HhResumeSnapshot, resumeId: string, now: Date) => boolean;
   /** Резюме кандидата для этого отклика; `null` — приложить нечего. Повтор отвечает тем же. */
   readonly ownResume?: (item: CandidateAutomationQueueItem, now: Date) => AutoApplyResume | null;
   /** Адрес формы работодателя сейчас; `null` — такой формы у вакансии нет. */
@@ -122,6 +127,13 @@ class HhLane implements AutoApplyLane {
       ...(resumeTitle ? { resumeTitle } : {}),
       letter: item.payload.letterText,
     };
+  }
+
+  staleResume(item: CandidateAutomationQueueItem, now: Date): HhResumeSummary | null {
+    const snapshot = this.ports.hh.getSnapshot(item.candidateId);
+    const resumeId = this.target(item)?.resumeId;
+    if (!snapshot || !resumeId || this.ports.isResumeFresh(snapshot, resumeId, now)) return null;
+    return snapshot.resumes.find(({ id }) => id === resumeId) ?? null;
   }
 
   start(item: CandidateAutomationQueueItem, now: Date): void {
