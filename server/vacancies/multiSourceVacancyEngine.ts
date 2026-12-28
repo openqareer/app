@@ -163,6 +163,7 @@ import {
   pagesConfirmedGone,
 } from './emptyBoard';
 import { addsOnly } from './careerSites';
+import { logRemovalTally } from './removalTally';
 import { tallyStaleReasons, type StaleTally } from './staleReasons';
 import {
   WorkdayDescriptionBackfill,
@@ -3176,8 +3177,12 @@ export class MultiSourceVacancyEngine {
     const { total: existing, active } = await this.sourceSlice(source.id);
     // B886, B985: площадка, которая не открылась, читается как пустая (25.12: 1 775 вакансий с 355
     // досок, часть открыта). Пустому списку верим только после проверки.
-    const unconfirmed =
-      read.length === 0 && active > 0 && !this.emptyBoardClosed(source, existing, nowMs);
+    const emptied = read.length === 0 && active > 0;
+    const closedBoard = emptied && this.emptyBoardClosed(source, existing, nowMs);
+    if (closedBoard) {
+      logRemovalTally({ path: 'empty_board', removed: active, kept: 0, sourceId: source.id });
+    }
+    const unconfirmed = emptied && !closedBoard;
     const fetched = kept.length;
     return unconfirmed || refusesSliceReplace(existing, fetched)
       ? { existing, fetched }
@@ -3206,7 +3211,14 @@ export class MultiSourceVacancyEngine {
     // При остановке службы страницы не спрашиваются: «не ответила» оставляет доску.
     const stoppable: LinkProbe = async (url) =>
       this.signal?.aborted ? { error: 'stopping' } : probe(url);
-    if (!(await noPageAlive(this.pool.loadSourceLinks(source.id), stoppable))) return;
+    const links = this.pool.loadSourceLinks(source.id);
+    if (!(await noPageAlive(links, stoppable))) {
+      // Прерванная остановкой службы проверка доску не «оставила»: она не окончена.
+      if (this.signal?.aborted) return;
+      const kept = links.length;
+      logRemovalTally({ path: 'empty_board', removed: 0, kept, sourceId: source.id });
+      return;
+    }
     const marked = markPagesGone(source.lastErrorMessage, orderedAtMs);
     if (!marked || marked === source.lastErrorMessage) return;
     source.lastErrorMessage = marked;

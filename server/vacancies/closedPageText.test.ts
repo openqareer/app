@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createHttpLinkProbe, judgeLinkOutcome } from './linkLivenessProbe';
+import { createHttpLinkProbe, judgeLinkOutcome, probeVacancyLinks } from './linkLivenessProbe';
 
 vi.mock('../connectors/publicHost', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../connectors/publicHost')>()),
@@ -99,5 +99,27 @@ describe('B985: закрытая страница, отвечающая 200', ()
       '<span>Candidaturas encerradas</span><h2>This job has expired</h2>',
     );
     expect(result.verdict).toBe('open');
+  });
+});
+
+describe('B985: журнал называет, сколько путь надписи «закрыто» снял и оставил', () => {
+  it('считает только площадки с надписью: снятые по ней и оставленные', async () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const links = [
+      { id: 'closed', url: 'https://acme.gupy.io/jobs/1' },
+      { id: 'open', url: 'https://acme.gupy.io/jobs/2' },
+      { id: 'other', url: 'https://boards.example/acme/3' },
+    ];
+
+    await probeVacancyLinks(links, async (url) => {
+      if (url.endsWith('/1')) return { status: 200, pageSignal: 'closed' as const };
+      return { status: url.endsWith('/3') ? 404 : 200 };
+    });
+
+    const lines = info.mock.calls.map(([line]) => JSON.parse(String(line)));
+    expect(lines.filter((line) => line.event === 'page_removal_tally')).toEqual([
+      { event: 'page_removal_tally', path: 'closed_text', via: 'link_probe', removed: 1, kept: 1 },
+    ]);
+    info.mockRestore();
   });
 });

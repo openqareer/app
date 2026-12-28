@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { UnifiedVacancy, VacancySourceConfig } from '../domain/unifiedVacancy';
 import { judgeLinkOutcome } from './linkLivenessProbe';
 import { MultiSourceVacancyEngine } from './multiSourceVacancyEngine';
@@ -166,5 +166,29 @@ describe('пустые доски и карьерные сайты ждут от
 
     expect(asked).toBe(UNSEEN_MAX_UNANSWERED);
     expect(pool.getVacancy('mute')?.status).toBe('active');
+  });
+});
+
+describe('B985: журнал называет, сколько обход карьерных сайтов снял и оставил', () => {
+  it('считает только ссылки карьерных сайтов', async () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const pool = new SqliteVacancyPoolStore({ databasePath: ':memory:' });
+    cleanup.push(() => pool.close());
+    const CAREER = 'src-skelar-consumer';
+    const onSite = (id: string): UnifiedVacancy => {
+      const one = vacancy(id, 3);
+      return { ...one, provenance: { ...one.provenance, sourceId: CAREER } };
+    };
+    pool.replaceSourceSlice(CAREER, [onSite('dead'), onSite('alive')]);
+    pool.replaceSourceSlice(SOURCE, [vacancy('board', 3)]);
+    const probe = async (url: string) => ({ status: url.endsWith('/dead') ? 404 : 200 });
+
+    await checkUnseenLinks(pool, probe, [CAREER, SOURCE], new UnseenLinkWalk(0), Date.now());
+
+    const lines = info.mock.calls.map(([line]) => JSON.parse(String(line)));
+    expect(lines.filter((line) => line.event === 'page_removal_tally')).toEqual([
+      { event: 'page_removal_tally', path: 'career_site', removed: 1, kept: 1 },
+    ]);
+    info.mockRestore();
   });
 });

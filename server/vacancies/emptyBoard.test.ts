@@ -261,3 +261,24 @@ describe('B985: проверка пустой доски', () => {
     pool.close();
   });
 });
+
+describe('B985: журнал называет, сколько путь пустых досок снял и оставил', () => {
+  const tallies = async (hours: readonly number[], probe: LinkProbe) => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    await readEmptyAt(hours, probe);
+    const lines = info.mock.calls
+      .map(([line]) => JSON.parse(String(line)) as { event?: string; path?: string })
+      .filter((line) => line.event === 'page_removal_tally' && line.path === 'empty_board');
+    info.mockRestore();
+    return lines;
+  };
+  const line = { event: 'page_removal_tally', path: 'empty_board', sourceId: 'ats-lever-acme' };
+
+  it('снятую доску — строкой в момент снятия', async () => {
+    expect(await tallies([0, 24, 25], GONE)).toEqual([{ ...line, removed: 5, kept: 0 }]);
+  });
+
+  it('оставленную — строкой на каждую проверку', async () => {
+    expect(await tallies([0, 24], ALIVE)).toEqual([{ ...line, removed: 0, kept: 5 }]);
+  });
+});

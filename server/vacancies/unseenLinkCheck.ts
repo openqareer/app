@@ -8,6 +8,7 @@ import {
   isMyCareersFuturePage,
 } from './platforms/myCareersFutureCard';
 import { isCareerSite } from './careerSites';
+import { logRemovalTally } from './removalTally';
 import { confirmsLiveness, WALK_HELD_SOURCE_IDS } from './poolLiveness';
 import { TRUST_EVERY_PAGE, type PageEvidence } from './pageGoneTrust';
 import type { VacancyLink, VacancyPoolStore } from './vacancyPoolStore';
@@ -204,6 +205,17 @@ function noteUnanswered(
   walk.unanswered.flush();
 }
 
+/** B985: ссылки карьерных сайтов в пачке — снятые и оставленные. */
+function tallyCareerSites(
+  asked: readonly VacancyLink[],
+  sourceOf: ReadonlyMap<string, string>,
+  goneIds: ReadonlySet<string>,
+): void {
+  const career = asked.filter(({ id }) => isCareerSite(sourceOf.get(id)!));
+  const removed = career.filter(({ id }) => goneIds.has(id)).length;
+  logRemovalTally({ path: 'career_site', removed, kept: career.length - removed });
+}
+
 const EMPTY: UnseenLinkResult = { checked: 0, gone: 0, open: 0, unknown: 0, goneLinks: [] };
 
 /** Кого как спрашивать: карточку API, страницу строго или обычной пробой. */
@@ -270,6 +282,7 @@ export async function checkUnseenLinks(
   if (goneVacancyIds.length > 0) pool.markExpired(goneVacancyIds, census.checkedAt);
   pool.markSeen(openVacancyIds, nowMs);
   const goneSet = new Set(goneVacancyIds);
+  tallyCareerSites(due, sourceOf, goneSet);
   return {
     checked: census.checked,
     gone: census.gone,

@@ -3,6 +3,7 @@ import { askPage, isPinpointPosting } from './closedRedirect';
 import { hasClosedPageText, saysClosed, saysOpen } from './closedPageText';
 import { guardWebFetch } from '../connectors/publicFetch';
 import { logGoneEvidence } from './goneEvidence';
+import { logRemovalTally } from './removalTally';
 import { officialFeedAsker } from './listedInFeed';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import { mapWithConcurrency } from './boundedConcurrency';
@@ -94,6 +95,8 @@ export const DEFAULT_LINK_SAMPLE = 20;
  */
 const DEFAULT_LINK_CONCURRENCY = 2;
 
+const SAID_CLOSED = 'Площадка явно указала, что вакансия закрыта';
+
 /** `…myworkdayjobs.com/job/…` без имени доски отвечает 404 на открытую вакансию. */
 function isSitelessWorkdayUrl(raw: string): boolean {
   try {
@@ -124,7 +127,7 @@ export function judgeLinkOutcome(outcome: LinkProbeOutcome, url?: string): LinkJ
     return { verdict: 'unknown', reason: 'Страница не открывается, а лента вакансию не сняла' };
   }
   if (outcome.pageSignal === 'closed') {
-    return { verdict: 'gone', reason: 'Площадка явно указала, что вакансия закрыта' };
+    return { verdict: 'gone', reason: SAID_CLOSED };
   }
   if (
     url &&
@@ -266,6 +269,20 @@ interface JudgedLink {
   readonly judgement: ReturnType<typeof judgeLinkOutcome>;
 }
 
+/** B985: ссылки площадок с надписью «закрыто» — снятые по ней и оставленные. */
+function tallyClosedText(judged: readonly JudgedLink[], goneIds: readonly string[]): void {
+  const gone = new Set(goneIds);
+  const onPlatforms = judged.filter(({ vacancy }) => hasClosedPageText(vacancy.url!.trim()));
+  logRemovalTally({
+    path: 'closed_text',
+    via: 'link_probe',
+    removed: onPlatforms.filter(
+      ({ vacancy, judgement }) => gone.has(vacancy.id) && judgement.reason === SAID_CLOSED,
+    ).length,
+    kept: onPlatforms.filter(({ vacancy }) => !gone.has(vacancy.id)).length,
+  });
+}
+
 /**
  * Раскладывает ответы пачки по исходам. Открытые называются первыми: открытая страница
  * соседней вакансии подтверждает, что площадка жива, и тогда «снята» принимается (B878).
@@ -284,6 +301,7 @@ function settleJudged(
     goneVacancyIds.push(vacancy.id);
     logGoneEvidence('link_probe', { id: vacancy.id, url: vacancy.url, ...judgement });
   }
+  tallyClosedText(judged, goneVacancyIds);
   return { goneVacancyIds, openVacancyIds };
 }
 

@@ -1,5 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { logGoneEvidence } from './goneEvidence';
+import { hasClosedPageText } from './closedPageText';
+import { logRemovalTally } from './removalTally';
 import type { LinkProbe, LinkProbeOutcome } from './linkLivenessProbe';
 import { pageRemovalEnabled } from './pageConfirmedRemoval';
 import {
@@ -198,6 +200,14 @@ const sourcesOf = (list: readonly Decision[]): string[] => [
   ...new Set(list.map(({ link }) => link.sourceId)),
 ];
 
+/** B985: сайты компаний на площадках с надписью «закрыто»: снятые и удержанные после «нет». */
+function tallyClosedText(decisions: readonly Decision[]): void {
+  const onPlatforms = decisions.filter(({ link }) => hasClosedPageText(link.url));
+  const removed = onPlatforms.filter(({ verdict }) => verdict === 'gone').length;
+  const kept = onPlatforms.length - removed;
+  logRemovalTally({ path: 'closed_text', via: 'site_page', removed, kept });
+}
+
 /**
  * Решает судьбу кандидатов — один раз, когда записаны все ответы такта: «закрыты почти все»
  * считается по источнику целиком, по части ответов сбой сайта не виден. Прерванный до этого такт
@@ -211,6 +221,7 @@ export async function settleCandidates(
   const decisions = await decide(deps, candidates, nowMs);
   const retired = decisions.filter(({ verdict }) => verdict === 'gone').map(({ link }) => link);
   if (retired.length > 0) deps.retire(retired, nowMs);
+  tallyClosedText(decisions);
   const mark = deps.database.prepare(
     'UPDATE site_page_check SET verdict = ?, held = ?, due_ms = ?, reason = ? WHERE id = ?',
   );
