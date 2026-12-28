@@ -45,6 +45,37 @@ describe('placeCountry: the reverse error', () => {
   ]);
 });
 
+describe('placeCountry: a town the dictionary does not know with DE', () => {
+  each([
+    ['Rietberg, DE', 'DE'],
+    ['Rietberg, DE 33397', 'DE'],
+    ['Bensheim, DE', 'DE'],
+    ['Görlitz, DE', 'DE'],
+    ['Königsberg, DE', 'DE'],
+    ['BY, DE', 'DE'],
+    ['Millsboro, DE', 'US'],
+    ['Frankford, DE', 'US'],
+    ['Georgetown, DE', 'US'],
+    ['Sussex County, DE', 'US'],
+  ]);
+});
+
+describe('placeCountry: errors found on the production sample', () => {
+  each([
+    ['<div>\n\t&nbsp;&nbsp;Paris\n</div>', 'FR'],
+    ['Herblay-sur-Seine, IDF, fr', 'FR'],
+    ['Bozeman, Montana, United States; Open to Remote', 'US'],
+    ['Windsor, UK', 'GB'],
+    ['Monterrey, N.L., Mexico', 'MX'],
+    ['Haag, St., CH', 'CH'],
+    ['PA - Philadelphia, 1701 John F Kennedy Blvd', 'US'],
+    ['CA - MONTREAL HUB (PQMON)', 'CA'],
+    ['CA - Sacramento Center', 'US'],
+    ['2807 Plaza Drive, Peru, IL - Peru, IL 61354', 'US'],
+    ['QLD - Kelvin Grove - 341 Kelvin Grove Road', 'AU'],
+  ]);
+});
+
 describe('placeCountry: the country or the USA is named', () => {
   each([
     ['Scottsdale, AZ, United States', 'US'],
@@ -108,8 +139,6 @@ describe('placeCountry: Canada', () => {
 
 describe('placeCountry: unclear means no country', () => {
   each([
-    ['Rietberg, DE', undefined],
-    ['Rietberg, DE 33397', undefined],
     ['Vancouver, CA', undefined],
     ['Sheraton Brentwood, TN', undefined],
     ['2209 - Sheraton Brentwood, TN', undefined],
@@ -117,12 +146,12 @@ describe('placeCountry: unclear means no country', () => {
     ['Remote, ME', undefined],
     ['Remote-LA', undefined],
     ['BF-1 (Lakeshore)', undefined],
-    ['Berlin, DE / Rietberg, DE', undefined],
+    ['Berlin, DE / Smalltown, CA', undefined],
     ['Toronto/Austin', undefined],
     ['Egham, Surrey', undefined],
     ['Smalltown, CA', undefined],
     ['Berlin, DE; Austin, TX', undefined],
-    ['Rietberg, DE; London, UK', undefined],
+    ['Smalltown, CA; London, UK', undefined],
     ['London, UK; EMEA', undefined],
     ['2 Locations', undefined],
     ['Remote', undefined],
