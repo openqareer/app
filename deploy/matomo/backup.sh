@@ -13,9 +13,9 @@ docker compose exec -T matomo cat /var/www/html/config/config.ini.php > "backups
 find backups -name 'config-*.ini.php' -mtime +14 -delete
 # проверка восстановления во временном контейнере с лимитом памяти
 name=oq-matomo-restore-check
-docker rm -f $name >/dev/null 2>&1 || true
+docker rm -f -v $name >/dev/null 2>&1 || true
 docker run -d --name $name --memory 256m -e MARIADB_ROOT_PASSWORD=check -e MARIADB_DATABASE=matomo mariadb:11.4.5 --innodb-buffer-pool-size=32M >/dev/null
-trap 'docker rm -f $name >/dev/null 2>&1 || true' EXIT
+trap 'docker rm -f -v $name >/dev/null 2>&1 || true' EXIT
 for i in $(seq 1 60); do docker exec $name mariadb -uroot -pcheck -e 'select 1' >/dev/null 2>&1 && break; sleep 2; done
 gunzip -c "$f" | docker exec -i $name mariadb -uroot -pcheck matomo
 n=$(docker exec $name mariadb -uroot -pcheck -N -e "select count(*) from information_schema.tables where table_schema='matomo'")
