@@ -59,7 +59,7 @@ function facetRowMatches(
 import { readInWorker } from '../data/readInWorker';
 import { nextTurn } from '../data/chunkedRows';
 import { PLACEMENT_TABLES } from '../companyDirectory/placement/placementSchema';
-import { CLOSED_CARDS_SCHEMA } from '../data/closedCardsSchema';
+import { CLOSED_CARDS_SCHEMA, replaceSlowClosedTrigger } from '../data/closedCardsSchema';
 import { CLUSTER_SPLIT_TABLES } from '../data/clusterSplitSchema';
 import { closedCardIntake } from './closedCardIntake';
 import { closedCardIds, movedCardIds, notClosed } from './closedCards';
@@ -669,6 +669,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     this.database.exec(
       VACANCY_CLUSTER_KEYS_TABLE + PLACEMENT_TABLES + CLUSTER_SPLIT_TABLES + CLOSED_CARDS_SCHEMA,
     );
+    replaceSlowClosedTrigger(this.database);
     this.database.exec(CITY_PLACES_SCHEMA);
     // `vacancy_semantic` (B267 S2/S3): тот же файл наполняет обслуживатель,
     // но собственное соединение пула должно видеть таблицу и вне прод-файла
