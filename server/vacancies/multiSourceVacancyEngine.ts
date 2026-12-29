@@ -68,7 +68,7 @@ import {
 } from './vacancyDeduplicator';
 import { clusterSeeds, withRuntimePlaces } from './clusterPlaces';
 import type { ClusterSibling } from './clusterSiblingsQuery';
-import { clusterOfRecord, clusterOfSavedRecord } from './vacancyIdentity';
+import { clusterOfRecord, clusterOfSavedRecord, showsSameAd } from './vacancyIdentity';
 import { DEFAULT_VACANCY_SOURCES } from './defaultVacancySources';
 import { mapWithConcurrency } from './boundedConcurrency';
 import { admitPaced } from './pacedPlatforms';
@@ -1484,16 +1484,20 @@ export class MultiSourceVacancyEngine {
 
   /**
    * B550: активный кластер каталога по ключу участника (URL вакансии) — один
-   * индексированный запрос к `vacancy_cluster_keys`, без подъёма пула.
+   * индексированный запрос к `vacancy_cluster_keys`, без подъёма пула. С `savedId` карточка нужна
+   * сохранённой: общий адрес нескольких работ её не доказывает (B992).
    */
-  public getActiveClusterByMemberKey(key: string): VacancyCluster | undefined {
+  public getActiveClusterByMemberKey(key: string, savedId?: string): VacancyCluster | undefined {
     if (!key || typeof this.pool.clusterIdForMemberKey !== 'function') return undefined;
     const clusterId = this.pool.clusterIdForMemberKey(key);
     const cluster = clusterId ? this.getPublicCatalogCluster(clusterId) : undefined;
     if (cluster?.status !== 'active') return undefined;
     const source = cluster.sources.find(
-      (item) => item.sourceUrl === key || sourceMemberKey(item) === key,
+      (item) =>
+        (item.sourceUrl === key || sourceMemberKey(item) === key) &&
+        (savedId === undefined || showsSameAd(item, savedId, key)),
     );
+    if (!source && savedId !== undefined) return undefined;
     const recordId = source ? sourceMemberKey(source) : undefined;
     return recordId ? this.clusterOfRecordId(cluster, recordId, clusterOfSavedRecord) : cluster;
   }

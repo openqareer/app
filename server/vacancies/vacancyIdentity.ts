@@ -85,9 +85,22 @@ export function clusterOfRecord(
 }
 
 /**
+ * B992: источник показывает то же объявление, что запись `recordId` по адресу `url`. Адрес без номера —
+ * общая страница вакансий, а другой номер у той же площадки — другая работа, даже если адрес один.
+ */
+export function showsSameAd(
+  source: VacancyCluster['sources'][number],
+  recordId: string,
+  url: string | undefined,
+): boolean {
+  if (sourceMemberKey(source) === recordId) return true;
+  return !recordId.startsWith(`${source.sourceId}:`) && isSameAd(source.sourceUrl, url);
+}
+
+/**
  * B992: кластер для сохранённой вакансии. Записи в базе уже нет — название и город сверить не с чем,
- * поэтому карточка показывается, только если то же объявление (адрес или номер у той же площадки)
- * держит другая её запись или в ней нет ничего, кроме него. Иначе данные были бы от другой работы.
+ * поэтому карточка показывается, только если то же объявление держит другая её запись или в ней нет
+ * ничего, кроме него. Иначе данные были бы от другой работы.
  */
 export function clusterOfSavedRecord(
   cluster: VacancyCluster,
@@ -98,9 +111,7 @@ export function clusterOfSavedRecord(
   if (readAny(recordId)) return clusterOfRecord(cluster, recordId, read, readAny);
   const own = cluster.sources.find((source) => sourceMemberKey(source) === recordId);
   if (!own) return undefined;
-  const sameAd = cluster.sources.filter(
-    ({ sourceUrl }) => sourceUrl === own.sourceUrl || isSameAd(sourceUrl, own.sourceUrl),
-  );
+  const sameAd = cluster.sources.filter((source) => showsSameAd(source, recordId, own.sourceUrl));
   if (sameAd.length === cluster.sources.length) return cluster;
   for (const source of sameAd) {
     const id = sourceMemberKey(source);

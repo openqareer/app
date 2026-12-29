@@ -120,4 +120,50 @@ describe('сохранённая без записи в базе (B992)', () => 
       location: 'Berlin',
     });
   });
+
+  describe('общая страница вакансий: адрес один, работы разные', () => {
+    it.each([
+      ['без номера', 'https://example.com/careers'],
+      ['с цифрой в названии компании', 'https://jobs.example.com/acme1/careers'],
+    ])('%s: чужие данные не показаны', (_name, page) => {
+      const mine = vacancy('src-a:1001', 'Head of Sales', page, { location: 'Berlin' });
+      const alien = vacancy('src-a:1002', 'Go Engineer', page, {
+        location: 'Madrid',
+        salary: { from: 90_000, currency: 'EUR' },
+      });
+      for (const members of [
+        [alien, mine],
+        [mine, alien],
+      ]) {
+        const source = cardOf(members, [mine]);
+        expect(stateOf(source, mine)).toEqual(UNKNOWN);
+        expect(closedSavedApplicationIds(source, application(mine)).size).toBe(0);
+        expect(stateOf(source, alien)).toMatchObject({ inCatalog: true, location: 'Madrid' });
+        pool?.close();
+      }
+    });
+
+    it('работа другой площадки на той же странице: чужие данные не показаны', () => {
+      const page = 'https://example.com/careers';
+      const mine = vacancy('src-a:1001', 'Head of Sales', page);
+      const alien = vacancy('src-b:77', 'Go Engineer', page, { location: 'Madrid' });
+      expect(stateOf(cardOf([alien, mine], [mine]), mine)).toEqual(UNKNOWN);
+    });
+
+    it.each(['https://example.com/careers', 'https://jobs.example.com/acme1/careers'])(
+      'сохранённой нет ни в базе, ни в карточках: другая работа с %s не показана',
+      (page) => {
+        const mine = vacancy('src-a:1001', 'Head of Sales', page);
+        const alien = vacancy('src-a:1002', 'Go Engineer', page, { location: 'Madrid' });
+        expect(stateOf(cardOf([alien], []), mine)).toEqual(UNKNOWN);
+      },
+    );
+
+    it('в карточке одна она сама: данные свои и остаются', () => {
+      const mine = vacancy('src-a:1001', 'Head of Sales', 'https://example.com/careers', {
+        location: 'Berlin',
+      });
+      expect(stateOf(cardOf([mine], [mine]), mine)).toMatchObject({ location: 'Berlin' });
+    });
+  });
 });
