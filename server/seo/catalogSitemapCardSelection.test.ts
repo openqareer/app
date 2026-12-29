@@ -1,6 +1,11 @@
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
-import { MIGRATION_23, VACANCY_CATALOG_ENTRIES_TABLE } from '../data/sqliteSchema';
+import {
+  MIGRATION_23,
+  VACANCY_CATALOG_ENTRIES_TABLE,
+  VACANCY_POOL_INDEX_TABLE,
+} from '../data/sqliteSchema';
+import { VACANCY_POOL_GONE_TABLE } from '../vacancies/expiredPurgeSchema';
 import { VACANCY_POOL_TEXT_TABLE } from '../vacancies/poolText';
 import { PRIVATE_EMPLOYER } from '../../shared/privateEmployer';
 import { prepareSitemapTables } from './catalogSitemapJob';
@@ -283,5 +288,19 @@ describe('отбор порциями (B976)', () => {
       { id: 'remote', location: 'Remote - Europe', remote: true },
     ]);
     expect(await ids(db)).toEqual(['remote']);
+  });
+});
+
+describe('отбор карточек: карточка без открытых записей (B941)', () => {
+  it('не попадает в набор и не занимает долю', async () => {
+    const db = database([{ id: 'closed' }, { id: 'open', hoursAgo: 2 }]);
+    db.exec(VACANCY_POOL_INDEX_TABLE);
+    db.exec(VACANCY_POOL_GONE_TABLE);
+    db.prepare("INSERT INTO vacancy_pool_gone (id, expired_at, record) VALUES (?, ?, '{}')").run(
+      'closed',
+      NOW.toISOString(),
+    );
+
+    expect(await ids(db, 10)).toEqual(['open']);
   });
 });

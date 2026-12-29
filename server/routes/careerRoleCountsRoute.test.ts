@@ -187,11 +187,11 @@ type Row = {
 };
 
 /**
- * B726: «Вакансии по роли» открывает «Подборку» с ролью и «Дата: 30 дней», и строк там
- * столько же, сколько число роли в «Карьере» («по подборке за 30 дней»).
+ * B726: «Вакансии по роли» открывает «Подборку» с ролью, и строк там столько же, сколько
+ * число роли в «Карьере»: все открытые, без окна по дате (B941).
  */
 describe('B726: число роли «Карьеры» равно строкам «Подборки» по ссылке', () => {
-  it('число роли = строки списка по этой роли за 30 дней', async () => {
+  it('число роли = строки списка по этой роли, старые тоже', async () => {
     const { app, candidates } = await createApp([
       cluster('a', 'Xray Technician', daysAgo(1)),
       cluster('b', 'Xray Technician', daysAgo(3)),
@@ -247,15 +247,10 @@ describe('B726: число роли «Карьеры» равно строкам
       headers: { cookie },
     });
     expect(list.statusCode).toBe(200);
-    const start = new Date();
-    start.setUTCHours(0, 0, 0, 0);
-    const recent = (list.json().data as Row[]).filter(
-      (row) =>
-        Date.parse(row.cluster.sources[0]?.observedAt ?? row.cluster.firstObservedAt) >=
-        start.getTime() - 30 * DAY,
-    );
-    expect(recent.length).toBeGreaterThan(0);
-    expect(xray!.confirmation).toMatchObject({ sampleSize: recent.length });
+    // B941: вакансия 45-дневной давности тоже в числе роли.
+    const rows = list.json().data as Row[];
+    expect(rows.length).toBe(3);
+    expect(xray!.confirmation).toMatchObject({ sampleSize: rows.length });
   });
 });
 

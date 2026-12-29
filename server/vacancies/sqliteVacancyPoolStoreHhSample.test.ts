@@ -142,6 +142,7 @@ describe('SqliteVacancyPoolStore · stored hh market sample (29.10)', () => {
     expect(found.map((item) => item.id)).toEqual([
       `${HH_SEARCH_SOURCE_ID}:102`,
       `${HH_SEARCH_SOURCE_ID}:101`,
+      `${HH_SEARCH_SOURCE_ID}:104`,
     ]);
   });
 

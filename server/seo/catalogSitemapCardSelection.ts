@@ -6,6 +6,7 @@
  * короткими запросами, пока набор не заполнится; между порциями поток отдаёт цикл событий.
  */
 import type { DatabaseSync, StatementSync } from 'node:sqlite';
+import { createClosedClusterCheck } from '../vacancies/clusterOpenRecord';
 import { textRecordIdOf } from '../vacancies/catalogTextRecord';
 import { poolPayload, registerPoolText } from '../vacancies/poolText';
 import { hasPostingLocation } from '../vacancies/vacancyCatalogPage';
@@ -60,7 +61,11 @@ const sleep = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 
 function cardReaders(database: DatabaseSync) {
   registerPoolText(database);
   const cluster = database.prepare('SELECT cluster_json FROM vacancy_clusters WHERE id = ?');
-  return { cluster, poolTextLength: poolTextReader(database) };
+  return {
+    cluster,
+    poolTextLength: poolTextReader(database),
+    closed: createClosedClusterCheck(database),
+  };
 }
 
 /** Таблицы пула заводит его хранилище; пока их нет, полного текста нет ни у одной карточки. */
@@ -148,6 +153,8 @@ function admit(
   const source = cluster?.sources?.[0]?.sourceId;
   if (!cluster?.sources || !source || hasSearchRestrictedSource(cluster.sources)) return null;
   if (quotas.sources.full(source) || !hasWholeText(readers, card, cluster)) return null;
+  // B941: последней — проверка дороже прочих и нужна только тем, кто иначе вошёл бы в набор.
+  if (readers.closed(card.cluster_id)) return null;
   return { source, country };
 }
 

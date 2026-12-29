@@ -12120,8 +12120,8 @@ msgid "Ближе всего к вашему опыту"
 msgstr "Au plus proche de votre expérience"
 
 #. js-lingui-explicit-id
-msgid "Вилка и число вакансий — по вакансиям за 30 дней; вилка — по вакансиям с указанной зарплатой."
-msgstr "La fourchette et le nombre d’offres couvrent les 30 derniers jours. La fourchette s’appuie sur les offres avec salaire indiqué."
+msgid "Вилка и число вакансий — по открытым вакансиям; вилка — по вакансиям с указанной зарплатой."
+msgstr "La fourchette et le nombre d’offres couvrent les offres ouvertes. La fourchette s’appuie sur les offres avec salaire indiqué."
 
 #. js-lingui-explicit-id
 msgid "Искать в этой роли"
@@ -12776,8 +12776,8 @@ msgid "Вакансии по роли «{label}»"
 msgstr "Offres pour {label}"
 
 #. js-lingui-explicit-id
-msgid "Вилка — по вакансиям с указанной зарплатой за 30 дней; число вакансий с зарплатой — у каждой роли. Где таких вакансий нет, вилку не показываем."
-msgstr "La fourchette provient des offres avec salaire indiqué des 30 derniers jours. Chaque poste indique combien d’entre elles ont un salaire. Là où il n’y en a aucune, nous n’affichons pas de fourchette."
+msgid "Вилка — по открытым вакансиям с указанной зарплатой; число вакансий с зарплатой — у каждой роли. Где таких вакансий нет, вилку не показываем."
+msgstr "La fourchette provient des offres ouvertes avec salaire indiqué. Chaque poste indique combien d’entre elles ont un salaire. Là où il n’y en a aucune, nous n’affichons pas de fourchette."
 
 #. js-lingui-explicit-id
 msgid "Ролей пока нет — добавьте опыт в профиль"
@@ -21584,16 +21584,12 @@ msgid "{count, plural, one {# вакансии} few {# вакансиям} many 
 msgstr "{count, plural, one {# offre} other {# offres}}"
 
 #. js-lingui-explicit-id
-msgid "{vacancies} за 30 дней"
-msgstr "{vacancies} ces 30 derniers jours"
-
-#. js-lingui-explicit-id
 msgid "Ближе всего — роль «{label}»"
 msgstr "Poste le plus proche : {label}"
 
 #. js-lingui-explicit-id
-msgid "Вилка — по {sample} с указанной зарплатой за 30 дней. {label}."
-msgstr "Fourchette basée sur {sample} avec salaire indiqué des 30 derniers jours. {label}."
+msgid "Вилка — по {sample} с указанной зарплатой. {label}."
+msgstr "Fourchette basée sur {sample} avec salaire indiqué. {label}."
 
 #. js-lingui-explicit-id
 msgid "Отклик не дошёл"

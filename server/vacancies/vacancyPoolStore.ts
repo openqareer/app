@@ -317,6 +317,8 @@ export interface VacancyPoolStore {
   getVacancyIncludingExpired?(id: string): UnifiedVacancy | undefined;
   /** Когда запись сняли — дата для «Вакансия закрыта» (C5). */
   expiredAtOf?(id: string): string | undefined;
+  /** B941: у карточки не осталось открытой записи. */
+  isClosedCluster?(clusterId: string): boolean;
   /** B891: какие из названных записей сняты. */
   expiredAmong?(vacancyIds: readonly string[]): ReadonlySet<string>;
   /** B891: снятые из улова официальной ленты, чью страницу пора спросить. */
