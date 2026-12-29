@@ -28,6 +28,8 @@ const RANK_BAND = 50;
  * стояли на местах 231 и 250 — ниже сверяемого верха, и пока их не открывали, они жили в подборке.
  */
 export const SELECTION_LIVENESS_TOP = 600;
+/** B941: из этих мест давно не виденным вне верха отдаётся не больше. */
+export const LIVENESS_RESERVE_MAX = 200;
 /** Записей в одном запросе: строки верха и остальные записи их склеек. */
 const LIVENESS_REQUEST_MAX = SELECTION_LIVENESS_TOP * 5;
 /** Строка, записанная недавно, повторно не пишется: чтение списка почти всегда обходится чтением. */
@@ -56,34 +58,103 @@ export const LIVENESS_PER_TICK = 25;
 /** LinkedIn за такт: гостевой бюджет общий с обходом (900 запросов в час, B622). */
 export const LINKEDIN_LIVENESS_PER_TICK = 5;
 
+/** Место подборки: id строки первым, затем записи её склейки. */
+export type SelectionPlace = readonly string[];
+
+export interface SelectionPlaces {
+  readonly top: readonly SelectionPlace[];
+  /** B941: давно не виденные ниже гарантированного верха, самые давние первыми. */
+  readonly older: readonly SelectionPlace[];
+}
+
+interface QueueState {
+  readonly id: string;
+  readonly rank: number;
+  readonly requestedMs: number;
+  readonly checkedMs: number;
+  /** Последний ответ о записи: сверка или попытка без ответа; 0 — ещё не спрашивали. */
+  readonly answeredMs: number;
+}
+
+/**
+ * `reserved` первых id — место давно не виденных: их ранг отрицательный, они идут впереди верха,
+ * а подтверждённую из них такт не спрашивает `LONG_UNSEEN_MS`.
+ */
 export function requestSelectionLiveness(
   database: DatabaseSync,
-  ids: readonly string[],
+  request: readonly string[] | SelectionPlaces,
   nowMs: number,
 ): void {
-  const top = [...new Set(ids)].slice(0, LIVENESS_REQUEST_MAX);
-  if (top.length === 0) return;
-  const fresh = new Set(
-    (
-      database
-        .prepare(
-          `SELECT vacancy_id AS id FROM selection_liveness
-            WHERE requested_ms >= ? AND vacancy_id IN (SELECT value FROM json_each(?))`,
-        )
-        .all(nowMs - LIVENESS_REQUEST_FRESH_MS, JSON.stringify(top)) as Array<{ id: string }>
-    ).map((row) => row.id),
-  );
-  const rows = top.map((id, rank) => ({ id, rank })).filter((row) => !fresh.has(row.id));
+  const asked = 'top' in request ? [...request.top, ...request.older].flat() : request;
+  if (asked.length === 0) return;
+  const known = queueState(database, asked);
+  const { ids, reserved } =
+    'top' in request
+      ? placesToIds(request, known, nowMs)
+      : { ids: [...new Set(request)], reserved: 0 };
+  const rows = ids
+    .slice(0, LIVENESS_REQUEST_MAX)
+    .map((id, index) => ({ id, rank: index - reserved }))
+    .filter((row) => {
+      const state = known.get(row.id);
+      if (!state || state.requestedMs < nowMs - LIVENESS_REQUEST_FRESH_MS) return true;
+      return row.rank < 0 && state.rank >= 0;
+    });
   if (rows.length === 0) return;
   database
     .prepare(
       `INSERT INTO selection_liveness (vacancy_id, rank, requested_ms)
        SELECT json_extract(value, '$.id'), json_extract(value, '$.rank'), ?2 FROM json_each(?1)
         WHERE true
-       ON CONFLICT(vacancy_id) DO UPDATE SET rank = min(rank, excluded.rank),
+       ON CONFLICT(vacancy_id) DO UPDATE SET
+         rank = CASE WHEN excluded.rank < 0 THEN excluded.rank ELSE min(rank, excluded.rank) END,
          requested_ms = excluded.requested_ms`,
     )
     .run(JSON.stringify(rows), nowMs);
+}
+
+/** Одно чтение очереди на весь запрос. */
+function queueState(
+  database: DatabaseSync,
+  ids: readonly string[],
+): ReadonlyMap<string, QueueState> {
+  const rows = database
+    .prepare(
+      `SELECT q.vacancy_id AS id, q.rank AS rank, q.requested_ms AS requestedMs,
+              q.checked_ms AS checkedMs,
+              max(q.checked_ms, coalesce(t.tried_ms, 0)) AS answeredMs
+         FROM selection_liveness q
+         LEFT JOIN selection_liveness_tried t ON t.vacancy_id = q.vacancy_id
+        WHERE q.vacancy_id IN (SELECT value FROM json_each(?))`,
+    )
+    .all(JSON.stringify(ids)) as unknown as QueueState[];
+  return new Map(rows.map((row) => [row.id, row]));
+}
+
+/**
+ * Давно не виденные, не подтверждённые за `LONG_UNSEEN_MS` (ни разу не спрошенные, потом самые
+ * давние), занимают до `LIVENESS_RESERVE_MAX` мест; остальные — верх по соответствию.
+ */
+function placesToIds(
+  { top, older }: SelectionPlaces,
+  known: ReadonlyMap<string, QueueState>,
+  nowMs: number,
+): { readonly ids: string[]; readonly reserved: number } {
+  const answered = (place: SelectionPlace): number => known.get(place[0]!)?.answeredMs ?? 0;
+  const reserve = older
+    .filter((place) => (known.get(place[0]!)?.checkedMs ?? 0) < nowMs - LONG_UNSEEN_MS)
+    .sort((a, b) => answered(a) - answered(b))
+    .slice(0, LIVENESS_RESERVE_MAX);
+  const taken = new Set(reserve.map((place) => place[0]));
+  const rest = top
+    .filter((place) => !taken.has(place[0]))
+    .slice(0, SELECTION_LIVENESS_TOP - reserve.length);
+  const rowsFirst = (places: readonly SelectionPlace[]): string[] => [
+    ...places.map((place) => place[0]!),
+    ...places.flatMap((place) => place.slice(1)),
+  ];
+  const first = [...new Set(rowsFirst(reserve))];
+  return { ids: [...new Set([...first, ...rowsFirst(rest)])], reserved: first.length };
 }
 
 /**
@@ -140,6 +211,7 @@ export function dueSelectionLiveness(
        LEFT JOIN selection_liveness_tried t ON t.vacancy_id = q.vacancy_id
       WHERE q.requested_ms >= ? AND q.checked_ms < ?
         AND coalesce(t.tried_ms, 0) < ?
+        AND NOT (q.rank < 0 AND i.observed_ms < ? AND q.checked_ms >= ?)
         AND ${PLATFORM_SQL} = ?
       ORDER BY (q.checked_ms = 0 AND i.observed_ms < ?) DESC,
         q.rank / ${RANK_BAND}, max(q.checked_ms, coalesce(t.tried_ms, 0)), q.rank LIMIT ?`,
@@ -155,6 +227,8 @@ export function dueSelectionLiveness(
         nowMs - LIVENESS_REQUEST_TTL_MS,
         nowMs - LIVENESS_RECHECK_MS,
         nowMs - LIVENESS_RETRY_MS,
+        nowMs - LONG_UNSEEN_MS,
+        nowMs - LONG_UNSEEN_MS,
         platform,
         nowMs - LONG_UNSEEN_MS,
         share,

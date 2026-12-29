@@ -1,4 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
+import type { SelectionPlaces } from './selectionLiveness';
 import type { ClusterSibling } from './clusterSiblingsQuery';
 import type { UnclusteredPoolPage } from './unclusteredPoolPage';
 import type { PlaceCountRow } from './conditionPlaceCounts';
@@ -361,7 +362,7 @@ export interface VacancyPoolStore {
     excludeIds?: readonly string[],
   ): string[];
   /** B797: верх подборки в сверку живости и чтение очереди воркером обслуживания. */
-  requestSelectionLiveness?(vacancyIds: readonly string[], nowMs?: number): void;
+  requestSelectionLiveness?(request: readonly string[] | SelectionPlaces, nowMs?: number): void;
   closedSelection?(): ReadonlySet<string>;
   /** B702: то же вне веб-потока, ответ живёт минуту. */
   closedSelectionAsync?(): Promise<ReadonlySet<string>>;
