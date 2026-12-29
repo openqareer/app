@@ -1368,6 +1368,11 @@ export class MultiSourceVacancyEngine {
     }
   }
 
+  /** B996: какие из карточек заведены из-за закрытия другой. */
+  public movedCards(clusterIds: readonly string[]): ReadonlySet<string> {
+    return this.pool.movedCards?.(clusterIds) ?? new Set();
+  }
+
   /** Обслуживание (B485): пересчёт итогов после сведения пула. */
   public refreshCatalogTotals(
     observedAt: string,
@@ -3267,6 +3272,7 @@ export class MultiSourceVacancyEngine {
       saveClusters: (clusters) => pool.saveClusters(clusters),
       mergeClusters: (merges) => pool.mergeClusters(merges),
       deleteCluster: (id) => pool.deleteCluster(id),
+      forIntake: (batch) => pool.forIntake?.(batch) ?? batch,
     };
   }
 

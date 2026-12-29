@@ -4,6 +4,8 @@ import { scheduleCatalogSitemapJob } from './catalogSitemapSchedule';
 
 // B916: отчёт о рынке считается около 50 минут; внутри задания карт он не давал им записаться.
 const steps = vi.hoisted(() => ({
+  google: vi.fn(async () => undefined),
+  coverage: vi.fn(async (_deps: { skipKinds?: readonly string[] }) => undefined),
   sitemaps: vi.fn<() => Promise<unknown>>(),
   report: vi.fn<() => Promise<number>>(),
 }));
@@ -13,7 +15,8 @@ vi.mock('./catalogCardRollout', () => ({
   admitCardRollout: async () => ({}),
   cardRolloutDailyCap: () => 0,
 }));
-vi.mock('./catalogIndexCoverage', () => ({ checkIndexCoverage: async () => undefined }));
+vi.mock('./catalogIndexCoverage', () => ({ checkIndexCoverage: steps.coverage }));
+vi.mock('./googleIndexing', () => ({ createGoogleIndexingNotifier: () => steps.google }));
 
 const MINUTE = 60_000;
 const WRITTEN = { files: [], urlsJson: [], phasesMs: {} };
@@ -23,6 +26,8 @@ beforeEach(() => {
   vi.useFakeTimers();
   steps.sitemaps.mockReset().mockResolvedValue(WRITTEN);
   steps.report.mockReset().mockResolvedValue(1);
+  steps.google.mockClear();
+  steps.coverage.mockClear();
 });
 afterEach(() => {
   for (const stop of stops.splice(0)) stop();
@@ -80,5 +85,26 @@ describe('отчёт о рынке отдельно от карт сайта', (
       'market-report-failed',
     );
     expect(world.finished()).toEqual(['catalog-sitemaps']);
+  });
+});
+
+describe('отбор карточек остановлен (B976)', () => {
+  it('Google не получает пустой набор (иначе снял бы карточки), охват карточек не сверяется', async () => {
+    steps.sitemaps.mockResolvedValue({ ...WRITTEN, cardsHeld: true });
+    const world = start();
+
+    await vi.advanceTimersByTimeAsync(10 * MINUTE);
+
+    expect(steps.google).not.toHaveBeenCalled();
+    expect(steps.coverage.mock.calls[0]?.[0].skipKinds).toEqual(['jobs']);
+    expect(world.said('catalog-sitemaps-written')).toBe(true);
+  });
+
+  it('при включённом отборе Google получает набор', async () => {
+    start();
+
+    await vi.advanceTimersByTimeAsync(10 * MINUTE);
+
+    expect(steps.google).toHaveBeenCalledOnce();
   });
 });

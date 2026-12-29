@@ -189,14 +189,18 @@ export function scheduleCatalogSitemapJob(
       // B649-3: grouping the catalog held the loop ~40 s; read and written in its own thread.
       const build = await heavyRead(database, 'sitemapsWrite', { nowMs: now.getTime() }, log);
       const { files } = build;
-      await checkIndexCoverage({ database, files, telegram, log, now });
+      const skipKinds = build.cardsHeld ? (['jobs'] as const) : [];
+      await checkIndexCoverage({ database, files, telegram, log, now, skipKinds });
       logArchive(build.archive, log);
+      if (build.cardSelection) log.info({ ...build.cardSelection }, 'catalog-sitemap-cards');
+      if (build.cardsHeld) log.info({}, 'catalog-sitemap-cards-off');
       // B912: the old Yandex file stays for good unless someone hears about it.
       if (build.yandexRejected)
         log.error({ ...build.yandexRejected }, 'yandex-lists-kept-previous');
       const urls = await decodeSitemapUrls(build.urlsJson);
       await notifyIndexNow(database, holdVacancyCards(urls, log));
-      await notifyGoogle(database, urls);
+      // Без набора карточек Google прочёл бы их как снятые.
+      if (!build.cardsHeld) await notifyGoogle(database, urls);
       log.info(
         {
           ms: Date.now() - started,
