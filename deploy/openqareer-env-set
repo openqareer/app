@@ -61,6 +61,7 @@ readonly ALLOWED_KEYS=(
   OPENQAREER_MATCH_ROW_MOVE
   OPENQAREER_MCF_PARTS
   OPENQAREER_PAGE_CHECK_PER_TICK
+  OPENQAREER_PLACE_COUNTRY
   OPENQAREER_PLATFORM_EURES
   OPENQAREER_PLATFORM_EURES_MAX
   OPENQAREER_PLATFORM_JOBBANKCA
@@ -92,6 +93,7 @@ readonly ALLOWED_KEYS=(
   OPENQAREER_ROBOKASSA_TAX_SYSTEM
   OPENQAREER_ROBOKASSA_VAT
   OPENQAREER_SILENT_ARCHIVE
+  OPENQAREER_SITEMAP_CARDS
   OPENQAREER_SITE_PAGE_REMOVAL
   OPENQAREER_SMM_AUTOPOST
   OPENQAREER_SMM_CHAT_ID
@@ -197,6 +199,9 @@ readonly REREAD_PATTERN='^(off|20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01
 # Снятие вакансий сайтов компаний по ответу их страницы (B911).
 readonly SITE_REMOVAL_KEY='^OPENQAREER_SITE_PAGE_REMOVAL$'
 readonly SITE_REMOVAL_PATTERN='^(on|off)$'
+# B991: страна вакансии по строке места; off — прежнее чтение.
+readonly PLACE_COUNTRY_KEY='^OPENQAREER_PLACE_COUNTRY$'
+readonly PLACE_COUNTRY_PATTERN='^(on|off)$'
 # B954: запись формата работы hh; off останавливает перезаписи без отката выпуска.
 readonly HH_WORK_FORMAT_KEY='^OPENQAREER_HH_WORK_FORMAT$'
 readonly HH_WORK_FORMAT_PATTERN='^(on|off)$'
@@ -212,7 +217,8 @@ readonly BOARD_NAMES_LIMIT_PATTERN='^(all|[1-9][0-9]{0,4})$'
 readonly SILENT_ARCHIVE_KEY='^OPENQAREER_(SILENT_ARCHIVE|FOREIGN_SALARY)$'
 readonly SILENT_ARCHIVE_PATTERN='^(on|off)$'
 # Карточки вакансий в IndexNow и Яндекс (B977): придержаны, пока не on.
-readonly INDEXNOW_CARDS_KEY='^OPENQAREER_INDEXNOW_CARDS$'
+# Отбор карточек для поисковиков (B976): off останавливает его без отката выпуска.
+readonly INDEXNOW_CARDS_KEY='^OPENQAREER_(INDEXNOW|SITEMAP)_CARDS$'
 readonly INDEXNOW_CARDS_PATTERN='^(on|off)$'
 # Числа главной окнами (B1000); off возвращает прежние запросы.
 readonly LANDING_WINDOWS_KEY='^OPENQAREER_LANDING_WINDOWS$'
@@ -298,6 +304,8 @@ while IFS= read -r line || [[ -n "$line" ]]; do
     [[ "$value" =~ $BOARD_NAMES_LIMIT_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $BOARD_NAMES_KEY ]]; then
     [[ "$value" =~ $BOARD_NAMES_PATTERN ]] || fail "value for $key has an unexpected shape"
+  elif [[ "$key" =~ $PLACE_COUNTRY_KEY ]]; then
+    [[ "$value" =~ $PLACE_COUNTRY_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $SITE_REMOVAL_KEY ]]; then
     [[ "$value" =~ $SITE_REMOVAL_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $HH_WORK_FORMAT_KEY ]]; then

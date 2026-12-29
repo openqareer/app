@@ -4,3 +4,6 @@ export interface ApprovedResumeFile {
   readonly type: string;
   readonly base64: string;
 }
+
+/** Письмо отклика готовым файлом (B922). */
+export type LetterFile = Omit<ApprovedResumeFile, 'fullName'>;

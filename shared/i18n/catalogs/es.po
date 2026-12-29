@@ -11192,6 +11192,10 @@ msgid "Загружаем анкету…"
 msgstr "Cargando el formulario…"
 
 #. js-lingui-explicit-id
+msgid "На {host} нет поля для письма, отклик уйдёт без него"
+msgstr "{host} no tiene campo para la carta, tu candidatura se enviará sin ella"
+
+#. js-lingui-explicit-id
 msgid "На почту пришёл код"
 msgstr "Necesitamos el código de tu correo"
 
@@ -11228,12 +11232,20 @@ msgid "Письмо · {approvedLabel}"
 msgstr "Carta · {approvedLabel}"
 
 #. js-lingui-explicit-id
+msgid "Письмо не приложилось, отклик не отправлен. Повторите."
+msgstr "La carta no se adjuntó y tu candidatura no se envió. Inténtalo de nuevo."
+
+#. js-lingui-explicit-id
 msgid "Проверка на {host}"
 msgstr "Verificación en {host}"
 
 #. js-lingui-explicit-id
 msgid "Пройдите проверку"
 msgstr "Completa la verificación"
+
+#. js-lingui-explicit-id
+msgid "Форма заполнена. Откройте её, пройдите проверку и отправьте отклик."
+msgstr "El formulario está completo. Ábrelo, pasa la verificación y envía tu candidatura."
 
 #. js-lingui-explicit-id
 msgid "Что уйдёт в отклике"
@@ -12120,8 +12132,8 @@ msgid "Ближе всего к вашему опыту"
 msgstr "Lo más cercano a tu experiencia"
 
 #. js-lingui-explicit-id
-msgid "Вилка и число вакансий — по вакансиям за 30 дней; вилка — по вакансиям с указанной зарплатой."
-msgstr "El rango y el número de ofertas cubren los últimos 30 días. El rango usa ofertas con salario indicado."
+msgid "Вилка и число вакансий — по открытым вакансиям; вилка — по вакансиям с указанной зарплатой."
+msgstr "El rango y el número de ofertas cubren las ofertas abiertas. El rango usa ofertas con salario indicado."
 
 #. js-lingui-explicit-id
 msgid "Искать в этой роли"
@@ -12776,8 +12788,8 @@ msgid "Вакансии по роли «{label}»"
 msgstr "Ofertas de {label}"
 
 #. js-lingui-explicit-id
-msgid "Вилка — по вакансиям с указанной зарплатой за 30 дней; число вакансий с зарплатой — у каждой роли. Где таких вакансий нет, вилку не показываем."
-msgstr "El rango sale de las ofertas con salario indicado en los últimos 30 días. Cada puesto muestra cuántas lo tienen. Si no hay ninguna, no mostramos rango."
+msgid "Вилка — по открытым вакансиям с указанной зарплатой; число вакансий с зарплатой — у каждой роли. Где таких вакансий нет, вилку не показываем."
+msgstr "El rango sale de las ofertas abiertas con salario indicado. Cada puesto muestra cuántas lo tienen. Si no hay ninguna, no mostramos rango."
 
 #. js-lingui-explicit-id
 msgid "Ролей пока нет — добавьте опыт в профиль"
@@ -21584,16 +21596,12 @@ msgid "{count, plural, one {# вакансии} few {# вакансиям} many 
 msgstr "{count, plural, one {# oferta} other {# ofertas}}"
 
 #. js-lingui-explicit-id
-msgid "{vacancies} за 30 дней"
-msgstr "{vacancies} en los últimos 30 días"
-
-#. js-lingui-explicit-id
 msgid "Ближе всего — роль «{label}»"
 msgstr "Lo más cercano: el puesto «{label}»"
 
 #. js-lingui-explicit-id
-msgid "Вилка — по {sample} с указанной зарплатой за 30 дней. {label}."
-msgstr "Rango basado en {sample} con salario indicado de los últimos 30 días. {label}."
+msgid "Вилка — по {sample} с указанной зарплатой. {label}."
+msgstr "Rango basado en {sample} con salario indicado. {label}."
 
 #. js-lingui-explicit-id
 msgid "Отклик не дошёл"

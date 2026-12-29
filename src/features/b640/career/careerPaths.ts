@@ -17,15 +17,13 @@ export function isConditionsView(search: string): boolean {
 
 const ROLE_PARAM = 'role';
 const DATE_PARAM = 'date';
-/** Окно числа роли «по подборке за 30 дней» — то же значение фильтра «Дата». */
-const ROLE_WINDOW_DATE: DateId = '30';
 
 /**
  * «Вакансии по роли «X»» (B726): «Подборка» открывается с этой ролью в фильтре «Роли» и
- * «Дата: 30 дней» — теми же строками, по которым «Карьера» посчитала число роли.
+ * теми же строками, по которым «Карьера» посчитала число роли: все открытые, без окна по дате.
  */
 export function roleVacanciesPath(role: string): string {
-  const query = new URLSearchParams({ [ROLE_PARAM]: role, [DATE_PARAM]: ROLE_WINDOW_DATE });
+  const query = new URLSearchParams({ [ROLE_PARAM]: role });
   return `${buildNodePath('s07')}?${query}`;
 }
 

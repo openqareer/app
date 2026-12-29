@@ -8,6 +8,7 @@ import {
   planClusterSplit,
 } from './clusterSplit';
 import { linkOwnersOf, type LinkOwners } from './clusterSplitPages';
+import { notClosed } from './closedCards';
 
 /**
  * B752: план шага строится до транзакции записи — чтение пула и сведение
@@ -79,7 +80,8 @@ function planRow(
 export function planChunk(db: DatabaseSync, input: PlanInput): PlannedItem[] {
   const rows = db
     .prepare(
-      'SELECT rowid, cluster_json FROM vacancy_clusters WHERE rowid > ? ORDER BY rowid LIMIT ?',
+      `SELECT rowid, cluster_json FROM vacancy_clusters c
+        WHERE rowid > ? AND ${notClosed('c.id')} ORDER BY rowid LIMIT ?`,
     )
     .all(input.cursor, input.chunk) as { rowid: number; cluster_json: string }[];
   const items: PlannedItem[] = [];

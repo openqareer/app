@@ -418,3 +418,84 @@ describe('B797: лента без даты (Pinpoint)', () => {
     expect(old.firstObservedAt).not.toBe(UNKNOWN_PUBLISHED_AT);
   });
 });
+
+describe('B941: давно не виденная запись проверяется перед показом', () => {
+  const longAgo = new Date(Date.now() - 45 * 86_400_000).toISOString();
+  const unseen = (id: string): UnifiedVacancy => {
+    const fresh = vacancy(id, 'src-other', `https://example.com/${id}`);
+    const externalId = id.slice(id.indexOf(':') + 1);
+    return { ...fresh, provenance: { ...fresh.provenance, externalId, observedAt: longAgo } };
+  };
+
+  it('в очереди сверки идёт раньше верхних мест', () => {
+    const pool = openStore();
+    pool.mergeSourceSlice(HH, [hh(1)]);
+    pool.mergeSourceSlice('src-other', [unseen('src-other:old')]);
+    const ids = [`${HH}:1`, ...Array.from({ length: 60 }, (_, n) => `none:${n}`), 'src-other:old'];
+    pool.requestSelectionLiveness(ids);
+
+    expect(pool.dueSelectionLiveness(1)).toContain('src-other:old');
+  });
+
+  it('открытая карточка: страница отвечает 404 — вакансия снимается', async () => {
+    const pool = openStore();
+    pool.mergeSourceSlice('src-other', [unseen('src-other:old')]);
+    pool.saveClusters([createClusterFromVacancy(unseen('src-other:old'))]);
+    const { engine, asked } = engineOf(pool, () => ({ status: 200, body: OPEN }));
+    engine.restore();
+
+    const gone = await engine.openedVacancyGone(pool.getCluster('cluster-src-other:old')!);
+
+    expect(asked).toEqual(['https://example.com/src-other:old']);
+    expect(gone).toBe(true);
+    expect(pool.getVacancy('src-other:old')).toBeUndefined();
+  });
+
+  it('открытая карточка свежей записи площадку не спрашивает', async () => {
+    const pool = openStore();
+    const fresh = vacancy('src-other:new', 'src-other', 'https://example.com/new');
+    pool.mergeSourceSlice('src-other', [fresh]);
+    pool.saveClusters([createClusterFromVacancy(fresh)]);
+    const { engine, asked } = engineOf(pool, () => ({ status: 200, body: OPEN }));
+
+    expect(await engine.openedVacancyGone(pool.getCluster('cluster-src-other:new')!)).toBe(false);
+    expect(asked).toEqual([]);
+  });
+});
+
+describe('B941 · открытие давно не виденной вакансии сайта компании', () => {
+  const SITE = 'src-company-site-acme';
+  const url = 'https://jobs.ashbyhq.com/acme/147d0ac4-56cc-43f3-9770-d8e9dbed24b8';
+
+  function openedSite(answer: () => { status: number; location?: string }) {
+    const pool = openStore();
+    const row = vacancy(`${SITE}:1`, SITE, url);
+    const seen = new Date(Date.now() - 40 * 86_400_000).toISOString();
+    const stale = {
+      ...row,
+      provenance: { ...row.provenance, externalId: '1', observedAt: seen },
+    };
+    pool.mergeSourceSlice(SITE, [stale]);
+    readRecently(pool, SITE);
+    const engine = new MultiSourceVacancyEngine({
+      pool,
+      sources: [{ id: SITE, name: 'Acme', type: 'rss', enabled: true } as VacancySourceConfig],
+      linkProbe: async () => answer(),
+    });
+    return { pool, engine, cluster: createClusterFromVacancy(stale) };
+  }
+
+  it('переход на список карточку не снимает', async () => {
+    const { pool, engine, cluster } = openedSite(() => ({
+      status: 302,
+      location: 'https://jobs.ashbyhq.com/acme',
+    }));
+    expect(await engine.openedVacancyGone(cluster)).toBe(false);
+    expect(pool.getVacancy(`${SITE}:1`)).toBeDefined();
+  });
+
+  it('ответ 404 снимает', async () => {
+    const { engine, cluster } = openedSite(() => ({ status: 404 }));
+    expect(await engine.openedVacancyGone(cluster)).toBe(true);
+  });
+});

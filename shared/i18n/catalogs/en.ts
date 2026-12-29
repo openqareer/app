@@ -2795,6 +2795,7 @@
 "Ждём ответа {host}":["Waiting for ",["host"]],\
 "Ждём ответа {host} · {time}":["Waiting for ",["host"]," · ",["time"]],\
 "Загружаем анкету…":["Loading the form…"],\
+"На {host} нет поля для письма, отклик уйдёт без него":[["host"]," has no field for a letter, your application will go without it"],\
 "На почту пришёл код":["We need the code from your email"],\
 "Ответы":["Answers"],\
 "Ответы · {count}":["Answers · ",["count"]],\
@@ -2804,8 +2805,10 @@
 "Отправлено · {host}":["Sent · ",["host"]],\
 "Отправлено {day}, {time} · {host}":["Sent ",["day"],", ",["time"]," · ",["host"]],\
 "Письмо · {approvedLabel}":["Letter · ",["approvedLabel"]],\
+"Письмо не приложилось, отклик не отправлен. Повторите.":["The letter wasn’t attached, so your application wasn’t sent. Try again."],\
 "Проверка на {host}":["Check on ",["host"]],\
 "Пройдите проверку":["Complete the check"],\
+"Форма заполнена. Откройте её, пройдите проверку и отправьте отклик.":["The form is filled in. Open it, pass the check and submit your application."],\
 "Что уйдёт в отклике":["What will be sent"],\
 "Я уже откликнулся":["I’ve already applied"],\
 "Да":["Yes"],\
@@ -3027,7 +3030,7 @@
 "Роли, где ваш опыт подходит лучше всего. Отметьте подходящие и смотрите вакансии по ним.":["These roles fit your experience best. Select the ones you like and see jobs for them."],\
 "Чего может не хватать":["What may be missing"],\
 "Ближе всего к вашему опыту":["Closest to your experience"],\
-"Вилка и число вакансий — по вакансиям за 30 дней; вилка — по вакансиям с указанной зарплатой.":["The range and the number of jobs cover the last 30 days. The range uses jobs with a listed salary."],\
+"Вилка и число вакансий — по открытым вакансиям; вилка — по вакансиям с указанной зарплатой.":["The range and the number of jobs cover open jobs. The range uses jobs with a listed salary."],\
 "Искать в этой роли":["Search for this role"],\
 "Как посчитано":["How it’s calculated"],\
 "Роль по опыту":["Role from your experience"],\
@@ -3191,7 +3194,7 @@
 "Роли поиска":["Target roles"],\
 "Сравнить роли":["Compare roles"],\
 "Вакансии по роли «{label}»":["Jobs for ",["label"]],\
-"Вилка — по вакансиям с указанной зарплатой за 30 дней; число вакансий с зарплатой — у каждой роли. Где таких вакансий нет, вилку не показываем.":["The range comes from jobs with a listed salary in the last 30 days. Each role shows how many of them have a salary. Where there are none, we don’t show a range."],\
+"Вилка — по открытым вакансиям с указанной зарплатой; число вакансий с зарплатой — у каждой роли. Где таких вакансий нет, вилку не показываем.":["The range comes from open jobs with a listed salary. Each role shows how many of them have a salary. Where there are none, we don’t show a range."],\
 "Ролей пока нет — добавьте опыт в профиль":["No roles yet. Add your experience to your profile"],\
 "Роли по вашему опыту · {count}":["Roles from your experience · ",["count"]],\
 "Роли по вашему профилю":["Roles that fit your profile"],\
@@ -5393,9 +5396,8 @@
 "Не удалось загрузить «Сегодня».":["Couldn’t load Today."],\
 "{day} в {time}":[["day"]," at ",["time"]],\
 "{count, plural, one {# вакансии} few {# вакансиям} many {# вакансиям} other {# вакансиям}}":[["count","plural",{"one":["#"," job"],"other":["#"," jobs"]}]],\
-"{vacancies} за 30 дней":[["vacancies"]," in the last 30 days"],\
 "Ближе всего — роль «{label}»":["Closest match: ",["label"]],\
-"Вилка — по {sample} с указанной зарплатой за 30 дней. {label}.":["Range based on ",["sample"]," with a listed salary from the last 30 days. ",["label"],"."],\
+"Вилка — по {sample} с указанной зарплатой. {label}.":["Range based on ",["sample"]," with a listed salary. ",["label"],"."],\
 "Отклик не дошёл":["Your application wasn’t delivered"],\
 "Посмотреть находку":["View the finding"],\
 "{interviews, plural, one {# интервью} few {# интервью} many {# интервью} other {# интервью}}":[["interviews","plural",{"one":["#"," interview"],"other":["#"," interviews"]}]],\

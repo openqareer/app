@@ -3,7 +3,7 @@ import type { FastifyRequest } from 'fastify';
 import type { ProposedRole } from '../../shared/roleProposals';
 import { readCampaign } from './campaignContext';
 import { masterResumeDocument, withResumeCoverage } from './careerRoleResumeCoverage';
-import { careerTimeZone, countRolesLikeTheList } from './careerRoleCounts';
+import { countRolesLikeTheList } from './careerRoleCounts';
 import { careerRolesWithCandidateChoices, withStoredTitlesRu } from './careerRoleSync';
 import type { RouteDeps } from './deps';
 import { conditionsMarketCount, finishMatchedVacanciesYielding } from './matchedVacancyRoutes';
@@ -38,7 +38,7 @@ export async function readCareerRoleContext(
     candidateId,
   );
   // B726: число роли — строки, которые откроет «Вакансии по роли»: список «Подборки» после
-  // ворот уровня, тот же признак роли, за 30 дней подписи «по подборке за 30 дней».
+  // ворот уровня, тот же признак роли, при любом возрасте вакансии (B941).
   const targetLevel = readTargetLevel(deps.candidateStore, candidateId, targetRoles);
   const shown = await runStepsYielding(
     levelGateSteps(listed, targetRoles, targetLevel, deps.titleParseStore),
@@ -48,12 +48,7 @@ export async function readCareerRoleContext(
   await yieldToEventLoop();
   const chosen = careerRolesWithCandidateChoices(deps, candidateId, context, listed);
   await yieldToEventLoop();
-  const roles = countRolesLikeTheList(chosen, shown, {
-    skills: context.confirmedSkills,
-    now: new Date(),
-    // Граница дня — как у «Сегодня»: пояс кандидата из `?tz=`, без него UTC.
-    timeZone: careerTimeZone(request.query),
-  });
+  const roles = countRolesLikeTheList(chosen, shown, { skills: context.confirmedSkills });
   return {
     context,
     // B748: перевод, сохранённый прежним называнием, не теряется при новом.

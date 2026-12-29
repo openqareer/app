@@ -43,6 +43,7 @@ import { VacancyMatchUnavailable } from '../vacancies/vacancyMatchReader';
 import type { MatchedVacancyItem } from '../vacancies/multiSourceVacancyEngine';
 import { readTargetLevel } from './vacancyRoleContext';
 import { buildTodaySnapshot, type TodayNewVacancy } from '../domain/todayDigest';
+import { withoutMovedCards } from '../vacancies/closedCards';
 import { closedSavedApplicationIds } from '../vacancies/savedVacancyStates';
 import {
   digestDay,
@@ -529,6 +530,18 @@ function contactNames(
   return new Map([...contacts].map(([id, contact]) => [id, contact.name]));
 }
 
+/** Новое с прошлого визита; карточка, заведённая из-за закрытия другой (B996), новой не считается. */
+function freshSinceVisit(
+  deps: RouteDeps,
+  vacancies: readonly TodayNewVacancy[] | undefined,
+  since: string | null,
+): TodayNewVacancy[] | undefined {
+  const fresh = vacancies?.filter(
+    (vacancy) => vacancy.fit.role !== 'none' && (since === null || vacancy.firstObservedAt > since),
+  );
+  return fresh && withoutMovedCards(deps.multiSourceEngine ?? {}, fresh, (one) => one.clusterId);
+}
+
 async function readTodaySnapshot(
   deps: RouteDeps,
   request: FastifyRequest,
@@ -542,9 +555,7 @@ async function readTodaySnapshot(
   const selection = await readTodaySelection(deps, candidateId);
   const { matched, targetRoles, targetLevel } = selection;
   const newVacancies = todayNewVacancies(matched, targetLevel, titleParseStore);
-  const freshNewVacancies = newVacancies?.filter(
-    (vacancy) => vacancy.fit.role !== 'none' && (since === null || vacancy.firstObservedAt > since),
-  );
+  const freshNewVacancies = freshSinceVisit(deps, newVacancies, since);
   const snapshot = buildTodaySnapshot({
     applications,
     newVacancies: freshNewVacancies,
