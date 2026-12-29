@@ -26,6 +26,7 @@ import { confirmsLiveness } from './poolLiveness';
 import { poolPayload, registerPoolText } from './poolText';
 import { createWalGate } from './textFillGuard';
 import { sourceMemberKey } from './vacancyDeduplicator';
+import { notClosed } from './closedCards';
 
 const CLUSTER_PREFIX = 'cluster-';
 /** Окно чтения круга: 500 строк читались 85 мс из 150, а разбирались в среднем 42 (замер 23.12). */
@@ -117,7 +118,9 @@ function parsed<T>(json: string): T | undefined {
 
 function prepare(database: DatabaseSync) {
   return {
-    cluster: database.prepare('SELECT cluster_json AS json FROM vacancy_clusters WHERE id = ?'),
+    cluster: database.prepare(
+      `SELECT cluster_json AS json FROM vacancy_clusters c WHERE id = ? AND ${notClosed('c.id')}`,
+    ),
     live: database.prepare(
       'SELECT 1 FROM vacancy_pool_index WHERE id = ? AND expired = 0 AND is_active = 1',
     ),
@@ -332,7 +335,7 @@ export function clustersWithArrivedExcerpt(
          FROM (SELECT 'cluster-' || ?1 AS id
                UNION SELECT cluster_id FROM vacancy_cluster_keys WHERE kind = 'member' AND key = ?1) k
         CROSS JOIN catalog_entries e ON e.cluster_id = k.id AND e.summary = ''
-        CROSS JOIN vacancy_clusters c ON c.id = k.id`,
+        CROSS JOIN vacancy_clusters c ON c.id = k.id AND ${notClosed('c.id')}`,
     )
     .all(poolId) as { json: string }[];
   return bare.flatMap(({ json }) => {

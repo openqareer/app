@@ -12132,8 +12132,8 @@ msgid "Ближе всего к вашему опыту"
 msgstr "Mais próximo da sua experiência"
 
 #. js-lingui-explicit-id
-msgid "Вилка и число вакансий — по вакансиям за 30 дней; вилка — по вакансиям с указанной зарплатой."
-msgstr "A faixa e o número de vagas cobrem os últimos 30 dias. A faixa usa vagas com salário informado."
+msgid "Вилка и число вакансий — по открытым вакансиям; вилка — по вакансиям с указанной зарплатой."
+msgstr "A faixa e o número de vagas cobrem as vagas abertas. A faixa usa vagas com salário informado."
 
 #. js-lingui-explicit-id
 msgid "Искать в этой роли"
@@ -12788,8 +12788,8 @@ msgid "Вакансии по роли «{label}»"
 msgstr "Vagas para {label}"
 
 #. js-lingui-explicit-id
-msgid "Вилка — по вакансиям с указанной зарплатой за 30 дней; число вакансий с зарплатой — у каждой роли. Где таких вакансий нет, вилку не показываем."
-msgstr "A faixa vem de vagas com salário informado nos últimos 30 dias. Cada cargo mostra quantas delas têm salário. Onde não há nenhuma, não mostramos faixa."
+msgid "Вилка — по открытым вакансиям с указанной зарплатой; число вакансий с зарплатой — у каждой роли. Где таких вакансий нет, вилку не показываем."
+msgstr "A faixa vem de vagas abertas com salário informado. Cada cargo mostra quantas delas têm salário. Onde não há nenhuma, não mostramos faixa."
 
 #. js-lingui-explicit-id
 msgid "Ролей пока нет — добавьте опыт в профиль"
@@ -21596,16 +21596,12 @@ msgid "{count, plural, one {# вакансии} few {# вакансиям} many 
 msgstr "{count, plural, one {# vaga} other {# vagas}}"
 
 #. js-lingui-explicit-id
-msgid "{vacancies} за 30 дней"
-msgstr "{vacancies} nos últimos 30 dias"
-
-#. js-lingui-explicit-id
 msgid "Ближе всего — роль «{label}»"
 msgstr "Mais próximo: {label}"
 
 #. js-lingui-explicit-id
-msgid "Вилка — по {sample} с указанной зарплатой за 30 дней. {label}."
-msgstr "Faixa baseada em {sample} com salário informado nos últimos 30 dias. {label}."
+msgid "Вилка — по {sample} с указанной зарплатой. {label}."
+msgstr "Faixa baseada em {sample} com salário informado. {label}."
 
 #. js-lingui-explicit-id
 msgid "Отклик не дошёл"

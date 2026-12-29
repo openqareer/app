@@ -12132,8 +12132,8 @@ msgid "Ближе всего к вашему опыту"
 msgstr "Am nächsten an Ihrer Erfahrung"
 
 #. js-lingui-explicit-id
-msgid "Вилка и число вакансий — по вакансиям за 30 дней; вилка — по вакансиям с указанной зарплатой."
-msgstr "Spanne und Zahl der Stellen beziehen sich auf die letzten 30 Tage. Die Spanne nutzt Stellen mit angegebenem Gehalt."
+msgid "Вилка и число вакансий — по открытым вакансиям; вилка — по вакансиям с указанной зарплатой."
+msgstr "Spanne und Zahl der Stellen beziehen sich auf offene Stellen. Die Spanne nutzt Stellen mit angegebenem Gehalt."
 
 #. js-lingui-explicit-id
 msgid "Искать в этой роли"
@@ -12788,8 +12788,8 @@ msgid "Вакансии по роли «{label}»"
 msgstr "Stellen für {label}"
 
 #. js-lingui-explicit-id
-msgid "Вилка — по вакансиям с указанной зарплатой за 30 дней; число вакансий с зарплатой — у каждой роли. Где таких вакансий нет, вилку не показываем."
-msgstr "Die Spanne stammt aus Stellen mit angegebenem Gehalt der letzten 30 Tage. Bei jeder Rolle sehen Sie, wie viele davon ein Gehalt nennen. Wo es keine gibt, zeigen wir keine Spanne."
+msgid "Вилка — по открытым вакансиям с указанной зарплатой; число вакансий с зарплатой — у каждой роли. Где таких вакансий нет, вилку не показываем."
+msgstr "Die Spanne stammt aus offenen Stellen mit angegebenem Gehalt. Bei jeder Rolle sehen Sie, wie viele davon ein Gehalt nennen. Wo es keine gibt, zeigen wir keine Spanne."
 
 #. js-lingui-explicit-id
 msgid "Ролей пока нет — добавьте опыт в профиль"
@@ -21596,16 +21596,12 @@ msgid "{count, plural, one {# вакансии} few {# вакансиям} many 
 msgstr "{count, plural, one {# Stelle} other {# Stellen}}"
 
 #. js-lingui-explicit-id
-msgid "{vacancies} за 30 дней"
-msgstr "{vacancies} in 30 Tagen"
-
-#. js-lingui-explicit-id
 msgid "Ближе всего — роль «{label}»"
 msgstr "Am nächsten liegt die Rolle {label}"
 
 #. js-lingui-explicit-id
-msgid "Вилка — по {sample} с указанной зарплатой за 30 дней. {label}."
-msgstr "Spanne auf Basis von {sample} mit Gehaltsangabe aus den letzten 30 Tagen. {label}."
+msgid "Вилка — по {sample} с указанной зарплатой. {label}."
+msgstr "Spanne auf Basis von {sample} mit Gehaltsangabe. {label}."
 
 #. js-lingui-explicit-id
 msgid "Отклик не дошёл"

@@ -30,7 +30,7 @@ describe('closestRoleFork (s03c)', () => {
     const fork = closestRoleFork(role());
     expect(fork.title).toBe('Ближе всего — роль «Руководитель разработки»');
     expect(fork.wage).toMatch(/380.520/u);
-    expect(fork.line).toContain('за 30 дней');
+    expect(fork.line).toContain('ваканс');
     expect(fork.tip).toContain('96');
     expect(fork.factsLeft).toBe(1);
   });

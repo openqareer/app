@@ -28,7 +28,7 @@ import {
   sendError,
   withDeps,
 } from './helpers';
-import { hasAttachableResume, letterResumeKind, shownResume, targetedSliceFor, vacancyRelevance } from './letterApprovalResume';
+import { hasAttachableResume, letterResumeKind, shownResume, targetedSliceFor, vacancyRelevance, vacancySheetFit, vacancyTranslator } from './letterApprovalResume';
 import { currentMaster } from './resumeMaster';
 import { TRANSLATION_BUDGET_MS, vacancyLang, withVacancyLang } from './resumeDefaultLang';
 
@@ -145,7 +145,8 @@ function composed(
     return { ...stored, projectNames: { ...stored.projectNames, [id]: decision.name }, composedAt };
   }
   const relevance = vacancyRelevance(deps, candidateId, cluster);
-  const composition = decideComposition(document, shown.document, stored.composition, decision, relevance);
+  const onSheet = vacancySheetFit(candidateId, vacancyTranslator(deps, candidateId, slice.master, choices), document);
+  const composition = decideComposition(document, shown.document, stored.composition, decision, relevance, onSheet.all);
   if (composition === 'stale') return STALE();
   if (composition === 'full') return FULL();
   return { ...stored, composition, composedAt };

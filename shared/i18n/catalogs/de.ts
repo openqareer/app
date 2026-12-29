@@ -3030,7 +3030,7 @@
 "Роли, где ваш опыт подходит лучше всего. Отметьте подходящие и смотрите вакансии по ним.":["Diese Rollen passen am besten zu Ihrer Erfahrung. Wählen Sie die aus, die Ihnen gefallen, und sehen Sie sich Stellen dafür an."],\
 "Чего может не хватать":["Was fehlen könnte"],\
 "Ближе всего к вашему опыту":["Am nächsten an Ihrer Erfahrung"],\
-"Вилка и число вакансий — по вакансиям за 30 дней; вилка — по вакансиям с указанной зарплатой.":["Spanne und Zahl der Stellen beziehen sich auf die letzten 30 Tage. Die Spanne nutzt Stellen mit angegebenem Gehalt."],\
+"Вилка и число вакансий — по открытым вакансиям; вилка — по вакансиям с указанной зарплатой.":["Spanne und Zahl der Stellen beziehen sich auf offene Stellen. Die Spanne nutzt Stellen mit angegebenem Gehalt."],\
 "Искать в этой роли":["Nach dieser Rolle suchen"],\
 "Как посчитано":["So wird gerechnet"],\
 "Роль по опыту":["Rolle aus Ihrer Erfahrung"],\
@@ -3194,7 +3194,7 @@
 "Роли поиска":["Zielrollen"],\
 "Сравнить роли":["Rollen vergleichen"],\
 "Вакансии по роли «{label}»":["Stellen für ",["label"]],\
-"Вилка — по вакансиям с указанной зарплатой за 30 дней; число вакансий с зарплатой — у каждой роли. Где таких вакансий нет, вилку не показываем.":["Die Spanne stammt aus Stellen mit angegebenem Gehalt der letzten 30 Tage. Bei jeder Rolle sehen Sie, wie viele davon ein Gehalt nennen. Wo es keine gibt, zeigen wir keine Spanne."],\
+"Вилка — по открытым вакансиям с указанной зарплатой; число вакансий с зарплатой — у каждой роли. Где таких вакансий нет, вилку не показываем.":["Die Spanne stammt aus offenen Stellen mit angegebenem Gehalt. Bei jeder Rolle sehen Sie, wie viele davon ein Gehalt nennen. Wo es keine gibt, zeigen wir keine Spanne."],\
 "Ролей пока нет — добавьте опыт в профиль":["Noch keine Rollen. Fügen Sie Ihrem Profil Erfahrung hinzu"],\
 "Роли по вашему опыту · {count}":["Rollen aus Ihrer Erfahrung · ",["count"]],\
 "Роли по вашему профилю":["Rollen, die zu Ihrem Profil passen"],\
@@ -5396,9 +5396,8 @@
 "Не удалось загрузить «Сегодня».":["„Heute“ konnte nicht geladen werden."],\
 "{day} в {time}":[["day"]," um ",["time"]],\
 "{count, plural, one {# вакансии} few {# вакансиям} many {# вакансиям} other {# вакансиям}}":[["count","plural",{"one":["#"," Stelle"],"other":["#"," Stellen"]}]],\
-"{vacancies} за 30 дней":[["vacancies"]," in 30 Tagen"],\
 "Ближе всего — роль «{label}»":["Am nächsten liegt die Rolle ",["label"]],\
-"Вилка — по {sample} с указанной зарплатой за 30 дней. {label}.":["Spanne auf Basis von ",["sample"]," mit Gehaltsangabe aus den letzten 30 Tagen. ",["label"],"."],\
+"Вилка — по {sample} с указанной зарплатой. {label}.":["Spanne auf Basis von ",["sample"]," mit Gehaltsangabe. ",["label"],"."],\
 "Отклик не дошёл":["Bewerbung nicht zugestellt"],\
 "Посмотреть находку":["Fund ansehen"],\
 "{interviews, plural, one {# интервью} few {# интервью} many {# интервью} other {# интервью}}":[["interviews","plural",{"one":["#"," Interview"],"other":["#"," Interviews"]}]],\
