@@ -23,6 +23,17 @@ const card = `<script type="application/ld+json">${JSON.stringify({
   description: 'Full text of the job',
 })}</script>`;
 
+/** Разметка живой карточки без JobPosting (29.12), текст и названия заменены. */
+const plainCard = `<html><head><title>Role | Jobs at Acme &amp; Co</title>
+<meta property="og:site_name" content="Acme &amp; Co" /><meta property="og:site_name" content="GoHire" />
+</head><body><div class="jp-view"><div class="jp-header"><h1>Data Clerk at Acme &amp; Co</h1>
+<div class="jp-sidebar-item"><p class="jp-sidebar-item-title">Location</p>
+<p class="jp-sidebar-item-data">Cranford, United States</p></div>
+<div class="jp-sidebar-item"><p class="jp-sidebar-item-title">Date Posted</p>
+<p class="jp-sidebar-item-data">February 18th, 2026</p></div></div>
+<div class="jp-text"><div><p>Job Summary<br>Enter data.</p></div><p>Benefits:<br>401(k)</p></div>
+<div class="jp-btm"><a href="#">Apply Now</a></div></div></body></html>`;
+
 /** Второе чтение видит то, что сохранило первое. */
 function board(ids: () => number[], cardPage: (url: string) => Response) {
   const stored = new Map<string, UnifiedVacancy>();
@@ -86,6 +97,26 @@ describe('B911 — GoHire не перекачивает известные ка�
 
     expect(first.vacancies).toHaveLength(1);
     expect(first.partial).toBe(false);
+  });
+
+  it('карточка без разметки даёт полный текст', async () => {
+    const read = board(
+      () => [103],
+      () => new Response(plainCard),
+    );
+
+    const [vacancy] = (await read()).vacancies;
+
+    expect(vacancy).toMatchObject({
+      title: 'Data Clerk',
+      company: 'Acme & Co',
+      location: 'Cranford, United States',
+    });
+    expect(vacancy!.publishedAt).toContain('2026-02-18');
+    const text = vacancy!.fullDescription || vacancy!.description;
+    expect(text).toContain('Enter data.');
+    expect(text).toContain('401(k)');
+    expect(text).not.toContain('Apply Now');
   });
 
   it('на отказе 429 новые карточки дальше не запрашиваются', async () => {
