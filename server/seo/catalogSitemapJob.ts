@@ -17,6 +17,7 @@ import { listingQualifies } from './catalogIndexing';
 import { recordListingHistory, type ListingCount } from './catalogListingHistory';
 import { CATALOG_CARD_ROLLOUT_TABLE_SQL } from './catalogCardRollout';
 import { publicCatalogEntrySql } from '../vacancies/catalogTextHidden';
+import { CLOSED_CARDS_TABLES } from '../data/closedCardsSchema';
 import { MIN_LISTING_SIZE } from '../vacancies/vacancyCatalogFacets';
 import { CATALOG_RU_SUMMARIES_TABLE_SQL } from './catalogRuSummaryStore';
 import { selectSitemapCards, type CardSelectionReport } from './catalogSitemapCardSelection';
@@ -150,6 +151,8 @@ export function prepareSitemapTables(writer: DatabaseSync): void {
   writer.exec(CATALOG_RU_SUMMARIES_TABLE_SQL);
   writer.exec(CATALOG_CARD_ROLLOUT_TABLE_SQL);
   writer.exec(VACANCY_CLUSTERS_TABLE);
+  // B996: заводит хранилище пула; без таблицы отбор карточек не прочитал бы «перемещённые».
+  writer.exec(CLOSED_CARDS_TABLES);
 }
 
 /** B916, первый шаг: списки городов и ролей и зарплатные страницы — то, что уходит в /sitemap.xml. */

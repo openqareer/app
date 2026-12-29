@@ -1,3 +1,4 @@
+import type { HhConfirmableResume } from '../../../../shared/hhCandidateSession';
 import type { HhResumeItem } from '../../connections/hhSessionPoll';
 import type { NativeImportMode } from '../../resume/resumeApi';
 import type { ParsedResume } from '../../workspace/resumeParser';
@@ -48,6 +49,29 @@ export async function chooseHhResume(
   ]);
   const content = await readHhResumeContent(chosen);
   await saveHhResumes(resumes.map(summaryOf), content);
+}
+
+type Confirmable = Promise<readonly HhConfirmableResume[]>;
+
+/** B982: что подтверждено для автооткликов; `null` — автоотклики кандидату не предлагаются. */
+export async function autoApplyResumes(): Promise<readonly HhConfirmableResume[] | null> {
+  const { getAutoApplyResumes } = await import('../apply/hh/hhSessionApi');
+  return getAutoApplyResumes().catch(() => null);
+}
+
+/** Окно hh.ru одно: чтение ждёт, пока его отпустит идущий отклик. */
+export async function readForAutoApply(item: HhResumeItem, listed: readonly HhResumeItem[]): Confirmable {
+  const [{ readResumeForAutoApply }, { withHhWindow }] = await Promise.all([
+    import('../apply/hh/hhCheckedRead'),
+    import('../apply/hh/hhWindowTurn'),
+  ]);
+  return withHhWindow(() => readResumeForAutoApply(item, listed));
+}
+
+/** Есть `mark` — подтверждается показанный текст, нет — подтверждение снимается. */
+export async function confirmForAutoApply(resumeId: string, mark: string | null): Confirmable {
+  const api = await import('../apply/hh/hhSessionApi');
+  return mark === null ? api.withdrawAutoApplyResume(resumeId) : api.confirmAutoApplyResume(resumeId, mark);
 }
 
 /**

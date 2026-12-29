@@ -12,6 +12,23 @@ import { HhResumeSelect } from './HhResumeSelect';
 let view: Mounted | null = null;
 afterEach(() => view?.unmount());
 
+it('B982: скрытое на hh.ru резюме помечено, остальные — нет', async () => {
+  view = await mount(
+    <HhResumeSelect
+      resumes={[
+        { id: 'a', title: 'CTO' },
+        { id: 'b', title: 'COO', hidden: true },
+        { id: 'c', title: 'CIO' },
+      ]}
+      selectedId="a"
+      reading={false}
+      onPick={vi.fn()}
+    />,
+  );
+  const options = [...document.querySelector('select')!.options].map((option) => option.textContent);
+  expect(options).toEqual(['CTO', 'COO · Скрыто на hh.ru', 'CIO']);
+});
+
 it('выбрать можно любое резюме; выбранное видно сразу, сбой возвращает прежнее', async () => {
   let fail: (reason: Error) => void = () => undefined;
   const onPick = vi.fn(

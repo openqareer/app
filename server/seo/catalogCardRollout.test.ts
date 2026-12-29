@@ -1,6 +1,7 @@
 import { computeHeavyRead } from '../maintenance/heavyReads/heavyReadJobs';
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
+import { CLOSED_CARDS_TABLES } from '../data/closedCardsSchema';
 import { VACANCY_CATALOG_ENTRIES_TABLE, VACANCY_CLUSTERS_TABLE } from '../data/sqliteSchema';
 import { PRIVATE_EMPLOYER } from '../../shared/privateEmployer';
 import {
@@ -34,6 +35,7 @@ function database(cards: readonly Card[]): DatabaseSync {
   const db = new DatabaseSync(':memory:');
   db.exec(VACANCY_CATALOG_ENTRIES_TABLE);
   db.exec(VACANCY_CLUSTERS_TABLE);
+  db.exec(CLOSED_CARDS_TABLES);
   db.exec('CREATE TABLE vacancy_pool_index (id TEXT PRIMARY KEY, expired INTEGER NOT NULL)');
   db.exec(
     'CREATE TABLE vacancy_pool (id TEXT PRIMARY KEY, payload TEXT NOT NULL); CREATE TABLE vacancy_pool_text (id TEXT PRIMARY KEY, pack BLOB)',

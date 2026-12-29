@@ -241,6 +241,8 @@ export interface VacancyPoolStore {
   markSeen?(vacancyIds: readonly string[], nowMs: number, seenBeforeMs?: number): number;
   /** B886: сколько показанных площадкой вакансий у нас открыто, закрыто и вычищено. */
   countListed?(vacancyIds: readonly string[]): ListedCounts;
+  /** B954: улов с форматом из пула, пока запись формата hh выключена. */
+  holdWorkFormats?(vacancies: readonly UnifiedVacancy[]): UnifiedVacancy[];
   /** Drops rows of sources the registry no longer knows and rows not seen on a read board. */
   prune(knownSourceIds: readonly string[]): void;
   /**
@@ -258,6 +260,10 @@ export interface VacancyPoolStore {
   pruneClusterKeys?(): void;
   upsertCluster(cluster: VacancyCluster): void;
   deleteCluster(clusterId: string): void;
+  /** B996: карточки, закрытые для приёма. */
+  forIntake?(batch: readonly UnifiedVacancy[]): readonly UnifiedVacancy[];
+  /** B996: какие из карточек заведены из-за закрытия другой. */
+  movedCards?(clusterIds: readonly string[]): ReadonlySet<string>;
   countClusters(): number;
   /** B901: есть ли хоть один кластер; `count(*)` по 460 тыс. строк на старте стоил 8 с. */
   hasClusters?(): boolean;

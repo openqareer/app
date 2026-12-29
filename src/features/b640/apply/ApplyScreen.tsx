@@ -35,6 +35,7 @@ import {
 import { QuotaBlock } from './QuotaBlock';
 import { readApplicationPeriod, type ApplicationPeriod } from './model/quotaPeriod';
 import { ResumeDates } from './ResumeDates';
+import { useResumeLists, type ResumeLists } from './ResumeComposition';
 import { ResumePending, ResumeStep } from './ResumeStep';
 import { useApplyLetter } from './useApplyLetter';
 import { useResumeWait } from './useResumeWait';
@@ -124,6 +125,8 @@ interface BodyProps {
   readonly resumeOk: boolean;
   /** Шаг «Резюме» уже открывали: его содержимое держим смонтированным. */
   readonly resumeSeen: boolean;
+  /** Раскрытые списки состава: смена ширины окна пересобирает страницу, а они остаются. */
+  readonly resumeLists: ResumeLists;
   readonly onResumeOk: ShownResume['approve'];
   readonly resume: ShownResume;
   readonly manual: ManualApplyFlow | null;
@@ -284,6 +287,8 @@ function OwnResume({
       dock={props.dock ?? null}
       onDocument={onDocument}
       onShown={resume.see}
+      lists={props.resumeLists}
+      onComposed={resume.recompose}
     />
   );
 }
@@ -454,8 +459,9 @@ function useResumeStep(
   step: ApplyStep,
   setStep: (step: ApplyStep) => void,
   resume: ShownResume,
-): Pick<BodyProps, 'resumeOk' | 'resumeSeen' | 'onResumeOk'> {
+): Pick<BodyProps, 'resumeOk' | 'resumeSeen' | 'resumeLists' | 'onResumeOk'> {
   const [confirmed, setConfirmed] = useState(false);
+  const resumeLists = useResumeLists();
   const [resumeSeen, setResumeSeen] = useState(step === 'resume');
   if (step === 'resume' && !resumeSeen) setResumeSeen(true);
   const onResumeOk: ShownResume['approve'] = async (choice) => {
@@ -464,7 +470,7 @@ function useResumeStep(
     setStep('letter');
   };
   const resumeOk = resume.gate === 'open' && (confirmed || Boolean(resume.attached));
-  return { resumeOk, resumeSeen, onResumeOk };
+  return { resumeOk, resumeSeen, resumeLists, onResumeOk };
 }
 
 /** Шаг «Анкета» из адреса открывается, когда анкета прочитана; до того — письмо. */

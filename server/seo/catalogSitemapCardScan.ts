@@ -7,6 +7,7 @@
 import type { DatabaseSync, StatementSync } from 'node:sqlite';
 import { PRIVATE_EMPLOYER } from '../../shared/privateEmployer';
 import { publicCatalogEntrySql } from '../vacancies/catalogTextHidden';
+import { notMovedCard } from '../vacancies/closedCards';
 import { CARD_TIER, cardTier } from './catalogCardAudience';
 import { INDEXED_CARD_SUMMARY_MIN, SITEMAP_CARD_SEEN_WITHIN_DAYS } from './catalogIndexing';
 import { CATALOG_RU_SUMMARY_VERSION } from './catalogRuSummary';
@@ -29,7 +30,7 @@ const READY_SUMMARY_SQL = `EXISTS (SELECT 1 FROM catalog_ru_summaries s
 /** Правило качества то же, что на странице (`isIndexableCard`). */
 function eligibleSql(): string {
   return `${publicCatalogEntrySql()}
-    AND last_seen_ms >= ? AND path <> ''
+    AND last_seen_ms >= ? AND path <> '' AND ${notMovedCard('catalog_entries.cluster_id')}
     AND (EXISTS (SELECT 1 FROM catalog_card_rollout r
                   WHERE r.cluster_id = catalog_entries.cluster_id)
          OR length(trim(summary)) >= ?

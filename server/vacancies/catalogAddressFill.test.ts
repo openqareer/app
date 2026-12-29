@@ -5,6 +5,7 @@ import {
   VACANCY_CLUSTERS_TABLE,
   VACANCY_POOL_INDEX_TABLE,
 } from '../data/sqliteSchema';
+import { CLOSED_CARDS_TABLES } from '../data/closedCardsSchema';
 import { vacancyKey } from '../../shared/vacancyCatalogRoutes';
 import { ensureCatalogFirstSeen } from './catalogEntryWriter';
 import { ADDRESS_FILL_REST_MS, createCatalogAddressFill } from './catalogAddressFill';
@@ -52,7 +53,7 @@ function cluster(card: Card) {
 function setup(cards: readonly Card[]) {
   const db = new DatabaseSync(':memory:');
   db.exec(VACANCY_CATALOG_ENTRIES_TABLE);
-  db.exec(VACANCY_CLUSTERS_TABLE);
+  db.exec(VACANCY_CLUSTERS_TABLE + CLOSED_CARDS_TABLES);
   db.exec(VACANCY_POOL_INDEX_TABLE);
   db.exec(
     'CREATE TABLE vacancy_pool (id TEXT PRIMARY KEY, payload TEXT NOT NULL); CREATE TABLE vacancy_pool_text (id TEXT PRIMARY KEY, pack BLOB); CREATE TABLE vacancy_catalog_redirects (old_key TEXT, old_path TEXT, new_cluster_id TEXT)',

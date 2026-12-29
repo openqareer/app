@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it } from 'vitest';
+import { CLOSED_CARDS_TABLES } from '../data/closedCardsSchema';
 import { VACANCY_CATALOG_ENTRIES_TABLE } from '../data/sqliteSchema';
 import { runHeavyReadJob } from '../maintenance/heavyReads/heavyReadJobs';
 import { SqliteVacancyPoolStore } from '../vacancies/sqliteVacancyPoolStore';
@@ -28,6 +29,7 @@ function catalog(): DatabaseSync {
   const database = new DatabaseSync(path);
   database.exec('PRAGMA journal_mode = WAL;');
   database.exec(VACANCY_CATALOG_ENTRIES_TABLE);
+  database.exec(CLOSED_CARDS_TABLES);
   const insert = database.prepare(
     `INSERT INTO catalog_entries (
        cluster_id, entry_key, path, title, company, location, is_remote, salary_label, summary,

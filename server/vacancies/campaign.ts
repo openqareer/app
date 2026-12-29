@@ -34,6 +34,7 @@ export interface StoredCampaignSelection {
   readonly revision: number;
   readonly updatedAt: string;
   readonly careerRoles?: readonly CareerRoleRef[];
+  readonly careerRolesKept?: boolean;
   readonly dismissed?: readonly string[];
   /** B748: перевод ролей поиска; значение, равное ключу, — перевод отвергнут. */
   readonly roleTitlesRu?: Readonly<Record<string, string>>;
@@ -44,6 +45,7 @@ export interface CareerRoleRef {
   readonly title: string;
   /** B748: проверенный русский перевод для показа; ключом остаётся `title`. */
   readonly titleRu?: string;
+  readonly evidenceRefs?: string[];
 }
 
 export type CampaignFieldOrigin = 'explicit' | 'model' | 'profile' | 'default';

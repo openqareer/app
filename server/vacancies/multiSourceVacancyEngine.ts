@@ -1359,6 +1359,11 @@ export class MultiSourceVacancyEngine {
     }
   }
 
+  /** B996: какие из карточек заведены из-за закрытия другой. */
+  public movedCards(clusterIds: readonly string[]): ReadonlySet<string> {
+    return this.pool.movedCards?.(clusterIds) ?? new Set();
+  }
+
   /** Обслуживание (B485): пересчёт итогов после сведения пула. */
   public refreshCatalogTotals(
     observedAt: string,
@@ -2850,7 +2855,8 @@ export class MultiSourceVacancyEngine {
     // Название площадки едет вместе с записью: на экране кандидат читает
     // источник, а не тип адаптера (PRB-017).
     const kept = await this.relistedReading(source, fetched, readingPartial);
-    const { listed, freshFetched, refusedClosed } = this.intakeOf(kept);
+    const { listed, freshFetched: intake, refusedClosed } = this.intakeOf(kept);
+    const freshFetched = this.pool.holdWorkFormats?.(intake) ?? intake;
     const known = this.pool.countListed?.(listed.map(({ id }) => id));
     logStaleIntake(source, fetched.length, listed.length, readingPartial);
     const replaceRefused = await this.replaceRefusal(source.id, listed, readingPartial);
@@ -3244,6 +3250,7 @@ export class MultiSourceVacancyEngine {
       saveClusters: (clusters) => pool.saveClusters(clusters),
       mergeClusters: (merges) => pool.mergeClusters(merges),
       deleteCluster: (id) => pool.deleteCluster(id),
+      forIntake: (batch) => pool.forIntake?.(batch) ?? batch,
     };
   }
 

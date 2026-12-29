@@ -59,7 +59,10 @@ function facetRowMatches(
 import { readInWorker } from '../data/readInWorker';
 import { nextTurn } from '../data/chunkedRows';
 import { PLACEMENT_TABLES } from '../companyDirectory/placement/placementSchema';
+import { CLOSED_CARDS_SCHEMA } from '../data/closedCardsSchema';
 import { CLUSTER_SPLIT_TABLES } from '../data/clusterSplitSchema';
+import { closedCardIntake } from './closedCardIntake';
+import { closedCardIds, movedCardIds, notClosed } from './closedCards';
 import { candidateReferencedClusters } from './clusterSplit';
 import { createPassCursor, type PassCursor } from '../maintenance/passCursor';
 import {
@@ -165,6 +168,8 @@ import {
   rowPayload,
 } from './poolText';
 import { unchangedRowMarker } from './unchangedRows';
+import { withHeldWorkFormats } from './hhWorkFormatSwitch';
+import type { StatedWorkFormat } from '../../shared/workFormat';
 import {
   createTextNeedFill,
   type TextNeedSlice,
@@ -239,6 +244,7 @@ import {
   type CatalogEntriesQuery,
   type CatalogEntryRow,
 } from './vacancyCatalogProjection';
+import { withFacetFormats } from './catalogEntryFormats';
 import { roleLabelFromTitle, type CatalogListingSummary } from './vacancyCatalogFacets';
 import {
   companyMatchName,
@@ -483,6 +489,8 @@ export type PoolWriteEvent =
       readonly upserted: number;
       /** Из них без перезаписи: только отметка «видели» (B901). */
       readonly unchanged: number;
+      /** B954: переписаны только из-за формата работы, названного площадкой. */
+      readonly formatOnly: number;
       readonly removed: number;
       readonly transactions: number;
       readonly maxTransactionMs: number;
@@ -655,7 +663,9 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
         CLUSTER_TEXT_PENDING_TABLE +
         SELECTION_LIVENESS_TABLE,
     );
-    this.database.exec(VACANCY_CLUSTER_KEYS_TABLE + PLACEMENT_TABLES + CLUSTER_SPLIT_TABLES);
+    this.database.exec(
+      VACANCY_CLUSTER_KEYS_TABLE + PLACEMENT_TABLES + CLUSTER_SPLIT_TABLES + CLOSED_CARDS_SCHEMA,
+    );
     this.database.exec(CITY_PLACES_SCHEMA);
     // `vacancy_semantic` (B267 S2/S3): тот же файл наполняет обслуживатель,
     // но собственное соединение пула должно видеть таблицу и вне прод-файла
@@ -1389,6 +1399,18 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       .all(JSON.stringify(sourceIds), beforeMs, limit) as unknown as VacancyLink[];
   }
 
+  holdWorkFormats(vacancies: readonly UnifiedVacancy[]): UnifiedVacancy[] {
+    return withHeldWorkFormats(vacancies, (ids) => {
+      const rows = this.database
+        .prepare(
+          `SELECT id, json_extract(${poolPayload()}, '$.provenance.statedWorkFormat') AS format
+             FROM vacancy_pool WHERE id IN (SELECT value FROM json_each(?))`,
+        )
+        .all(JSON.stringify(ids)) as Array<{ id: string; format: StatedWorkFormat | null }>;
+      return new Map(rows.flatMap((row) => (row.format ? [[row.id, row.format] as const] : [])));
+    });
+  }
+
   countListed(vacancyIds: readonly string[]): ListedCounts {
     const row = this.database
       .prepare(
@@ -1734,7 +1756,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     sourceId: string,
     vacancies: readonly UnifiedVacancy[],
     tally: WriteTally,
-  ): { storedAt: string; unchanged: number } {
+  ): { storedAt: string; unchanged: number; formatOnly: number } {
     const storedAt = this.nextSliceTimestamp(sourceId);
     const statements = this.prepareUpsertStatements();
     for (let offset = 0; offset < vacancies.length; offset += this.writeChunkSize) {
@@ -1751,7 +1773,11 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
         );
       }
     }
-    return { storedAt, unchanged: statements.unchanged.size };
+    return {
+      storedAt,
+      unchanged: statements.unchanged.size,
+      formatOnly: statements.formatOnly.size,
+    };
   }
 
   /** Async counterpart for the maintenance worker: one event-loop turn per transaction. */
@@ -1760,7 +1786,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     vacancies: readonly UnifiedVacancy[],
     tally: WriteTally,
     { onChunkWritten, readAtMs }: SliceWriteOptions = {},
-  ): Promise<{ storedAt: string; unchanged: number }> {
+  ): Promise<{ storedAt: string; unchanged: number; formatOnly: number }> {
     const storedAt = this.sliceTimestamp(sourceId, readAtMs);
     const statements = this.prepareUpsertStatements();
     for (let offset = 0; offset < vacancies.length; offset += this.writeChunkSize) {
@@ -1783,7 +1809,11 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
         chunk.filter((vacancy) => unchanged.has(vacancy.id)),
       );
     }
-    return { storedAt, unchanged: statements.unchanged.size };
+    return {
+      storedAt,
+      unchanged: statements.unchanged.size,
+      formatOnly: statements.formatOnly.size,
+    };
   }
 
   private prepareUpsertStatements() {
@@ -1801,6 +1831,8 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       markUnchanged: this.rewriteUnchanged ? undefined : unchangedRowMarker(this.database),
       /** Id вакансий этого вызова, получивших только отметку «видели». */
       unchanged: new Set<string>(),
+      /** B954: перезаписи только из-за формата площадки. */
+      formatOnly: new Set<string>(),
     };
   }
 
@@ -1815,7 +1847,9 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     let written = 0;
     for (const row of this.refreshChangedRows(sourceId, prepared)) {
       const { previous, stored, payload, textPack, projection } = row;
-      if (statements.markUnchanged?.(sourceId, stored, storedAt)) {
+      const mark = statements.markUnchanged?.(sourceId, stored, storedAt);
+      if (mark === 'format-only') statements.formatOnly.add(stored.id);
+      if (mark === 'seen') {
         statements.unchanged.add(stored.id);
         written += 1;
         if (performance.now() - startedAt >= this.writeBudgetMs) break;
@@ -1974,7 +2008,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   replaceSourceSlice(sourceId: string, vacancies: readonly UnifiedVacancy[]): void {
     const startedAt = performance.now();
     const tally: WriteTally = { transactions: 0, maxTransactionMs: 0 };
-    const { storedAt, unchanged } = this.upsertAll(sourceId, vacancies, tally);
+    const { storedAt, ...counts } = this.upsertAll(sourceId, vacancies, tally);
     // Курсор по rowid: индекс `vacancy_pool_source` хранит rowid, поэтому срез
     // источника проходится один раз, а не с начала на каждую порцию. Нового
     // индекса не нужно — его создание на 3,8 ГБ прода съело бы окно выката.
@@ -2008,7 +2042,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       operation: 'replace',
       sourceId,
       upserted: vacancies.length,
-      unchanged,
+      ...counts,
       removed,
       transactions: tally.transactions,
       maxTransactionMs: tally.maxTransactionMs,
@@ -2023,7 +2057,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   ): Promise<void> {
     const startedAt = performance.now();
     const tally: WriteTally = { transactions: 0, maxTransactionMs: 0 };
-    const { storedAt, unchanged } = await this.upsertAllAsync(sourceId, vacancies, tally, options);
+    const { storedAt, ...counts } = await this.upsertAllAsync(sourceId, vacancies, tally, options);
     const stale = this.database.prepare(
       `SELECT p.rowid AS row, p.id, i.url FROM vacancy_pool p
          LEFT JOIN vacancy_pool_index i ON i.id = p.id
@@ -2056,7 +2090,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       operation: 'replace',
       sourceId,
       upserted: vacancies.length,
-      unchanged,
+      ...counts,
       removed,
       transactions: tally.transactions,
       maxTransactionMs: tally.maxTransactionMs,
@@ -2072,7 +2106,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     const startedAt = performance.now();
     const tally: WriteTally = { transactions: 0, maxTransactionMs: 0 };
     const dropBeforeMs = parseMs(dropObservedBefore);
-    const { unchanged } = this.upsertAll(sourceId, vacancies, tally);
+    const { unchanged, formatOnly } = this.upsertAll(sourceId, vacancies, tally);
     let dropped: VacancyLink[] = [];
     if (dropBeforeMs !== undefined) {
       // Полное перечисление, растянутое на тики, закончилось: запись, которую
@@ -2096,6 +2130,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       sourceId,
       upserted: vacancies.length,
       unchanged,
+      formatOnly,
       removed: dropped.length,
       transactions: tally.transactions,
       maxTransactionMs: tally.maxTransactionMs,
@@ -2113,7 +2148,12 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     const startedAt = performance.now();
     const tally: WriteTally = { transactions: 0, maxTransactionMs: 0 };
     const dropBeforeMs = parseMs(dropObservedBefore);
-    const { unchanged } = await this.upsertAllAsync(sourceId, vacancies, tally, options);
+    const { unchanged, formatOnly } = await this.upsertAllAsync(
+      sourceId,
+      vacancies,
+      tally,
+      options,
+    );
     let dropped: VacancyLink[] = [];
     if (dropBeforeMs !== undefined) {
       dropped = this.database
@@ -2135,6 +2175,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       sourceId,
       upserted: vacancies.length,
       unchanged,
+      formatOnly,
       removed: dropped.length,
       transactions: tally.transactions,
       maxTransactionMs: tally.maxTransactionMs,
@@ -2554,6 +2595,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
            JOIN vacancy_clusters c ON c.id = 'cluster-' || i.id
           WHERE i.rowid > ? AND i.rowid <= ?
             AND i.source_id = '${HH_SEARCH_SOURCE_ID}' AND i.expired = 1
+            AND ${notClosed('c.id')}
             AND coalesce(json_extract(c.cluster_json, '$.status'), 'active') = 'active'
           ORDER BY i.rowid
           LIMIT ?`,
@@ -3172,14 +3214,34 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     });
   }
 
+  forIntake(batch: readonly UnifiedVacancy[]): readonly UnifiedVacancy[] {
+    return closedCardIntake(this.database, batch, this.clock());
+  }
+
+  movedCards(clusterIds: readonly string[]): ReadonlySet<string> {
+    return movedCardIds(this.database, clusterIds);
+  }
+
+  /** B996: карточки, закрытые для приёма. */
+  private closedCards(): ReadonlySet<string> {
+    return closedCardIds(this.database);
+  }
+
   saveClusters(clusters: VacancyCluster[]): void {
-    if (clusters.length === 0) return;
+    const closed = this.closedCards();
+    const open = clusters.filter((cluster) => !closed.has(cluster.id));
+    if (open.length === 0) return;
     const writer = this.clusterWriter();
-    this.writeInPortions(clusters, writer.prepare, writer.write);
+    this.writeInPortions(open, writer.prepare, writer.write);
   }
 
   /** Поглотивший кластер и удаление поглощённых идут одной транзакцией: читатель не видит запись дважды. */
-  mergeClusters(merges: readonly ClusterMerge[]): void {
+  mergeClusters(all: readonly ClusterMerge[]): void {
+    const closed = this.closedCards();
+    // Слияние с закрытой карточкой не идёт целиком: иначе поглощённая пропала бы без преемника.
+    const merges = all.filter(
+      ({ kept, goneIds }) => !closed.has(kept.id) && !goneIds.some((id) => closed.has(id)),
+    );
     if (merges.length === 0) return;
     // Слияния идут сразу за записью партии: зазор нужен и между этими двумя вызовами.
     this.clusterWritePause?.();
@@ -3377,7 +3439,9 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
         ids.add(id);
       }
     }
-    return this.orderByCreation(Array.from(ids));
+    // До чтения строк: представитель гиганта сам весит мегабайты (B996).
+    const closed = this.closedCards();
+    return this.orderByCreation(Array.from(ids).filter((id) => !closed.has(id)));
   }
 
   private orderByCreation(ids: readonly string[]): string[] {
@@ -3639,7 +3703,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     const currentIds = new Set(clusters.map((cluster) => cluster.id));
     this.inTransaction(() => {
       const existing = this.database
-        .prepare('SELECT id FROM vacancy_clusters')
+        .prepare(`SELECT id FROM vacancy_clusters WHERE ${notClosed('vacancy_clusters.id')}`)
         .all() as unknown as Array<{ id: string }>;
       for (const row of existing) {
         if (!currentIds.has(row.id)) {
@@ -3653,7 +3717,9 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
         }
       }
       const keyStatements = this.prepareClusterKeyStatements();
+      const closed = this.closedCards();
       for (const cluster of clusters) {
+        if (closed.has(cluster.id)) continue;
         upsert.run(
           cluster.id,
           cluster.id,
@@ -3750,7 +3816,8 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   ): { inspected: number; removed: number; passFinished: boolean } | undefined {
     const rows = this.database
       .prepare(
-        'SELECT rowid, id, cluster_json FROM vacancy_clusters WHERE rowid > ? ORDER BY rowid LIMIT ?',
+        `SELECT rowid, id, cluster_json FROM vacancy_clusters
+          WHERE rowid > ? AND ${notClosed('vacancy_clusters.id')} ORDER BY rowid LIMIT ?`,
       )
       .all(this.orphanCursor.rowid, size) as Array<{
       rowid: number;
@@ -3830,6 +3897,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   }
 
   private deleteClusterRows(clusterId: string): void {
+    if (this.closedCards().has(clusterId)) return;
     this.deleteClusterKeys(clusterId);
     this.database.prepare('DELETE FROM vacancy_clusters WHERE id = ?').run(clusterId);
     this.database.prepare('DELETE FROM catalog_entries WHERE cluster_id = ?').run(clusterId);
@@ -3843,6 +3911,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   }
 
   upsertCluster(cluster: VacancyCluster): void {
+    if (this.closedCards().has(cluster.id)) return;
     this.inTransaction(() => {
       const upsert = this.prepareClusterUpsert();
       upsert.run(
@@ -3865,6 +3934,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
    * что стоит в списках и sitemap; карточки без строки каталога он не создаёт.
    */
   retargetClusterText(cluster: VacancyCluster): void {
+    if (this.closedCards().has(cluster.id)) return;
     this.inTransaction(() => {
       this.prepareClusterUpsert().run(
         cluster.id,
@@ -4172,6 +4242,10 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     );
   }
 
+  private withFormats(rows: CatalogEntryRow[]): CatalogEntryRow[] {
+    return this.hasCatalogFacets() ? withFacetFormats(this.database, rows) : rows;
+  }
+
   private catalogEntriesByKeys(keys: readonly { entryKey: string }[]): CatalogEntryRow[] {
     return keys
       .map((key) => this.getCatalogEntry(key.entryKey))
@@ -4223,7 +4297,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     const selected = hasNext ? rows.slice(0, limit) : rows;
     const last = selected.at(-1);
     return {
-      items: selected.map((row) => this.catalogEntryFromRow(row)),
+      items: this.withFormats(selected.map((row) => this.catalogEntryFromRow(row))),
       total,
       ...(hasNext && last
         ? { nextCursor: { publishedMs: last.published_ms, key: last.entry_key } }
@@ -4296,7 +4370,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
           WHERE entry_key = ? AND status = 'active' AND path <> ''`,
       )
       .get(key) as CatalogEntrySqlRow | undefined;
-    return row ? this.catalogEntryFromRow(row) : undefined;
+    return row ? this.withFormats([this.catalogEntryFromRow(row)])[0] : undefined;
   }
 
   /**
@@ -4305,7 +4379,11 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
    */
   clusterIdForMemberKey(key: string): string | undefined {
     const row = this.database
-      .prepare('SELECT cluster_id FROM vacancy_cluster_keys WHERE kind = ? AND key = ? LIMIT 1')
+      .prepare(
+        // Запись, получившая свою карточку, ещё числится и в закрытой: своя первой (B996).
+        `SELECT cluster_id FROM vacancy_cluster_keys k WHERE kind = ? AND key = ?
+          ORDER BY ${notClosed('k.cluster_id')} DESC, cluster_id LIMIT 1`,
+      )
       .get('member', key) as { cluster_id: string } | undefined;
     return row?.cluster_id;
   }

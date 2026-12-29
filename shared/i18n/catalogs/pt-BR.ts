@@ -876,6 +876,7 @@
 "Неверные параметры запроса вакансий.":["Parâmetros inválidos na consulta de vagas."],\
 "Неверные фильтры подборки для разбора.":["Os filtros desta análise não são válidos."],\
 "Неверный список вакансий для разбора.":["A lista de vagas para análise não é válida."],\
+"В подборе уже десять ролей. Уберите одну, чтобы добавить новую.":["Suas vagas recomendadas já cobrem dez cargos. Remova um para adicionar outro."],\
 "Для действий от вашего имени требуется действующее согласие.":["Para agir em seu nome é preciso um consentimento válido."],\
 "Не удалось выполнить действия. Попробуйте позже.":["Não foi possível executar as ações. Tente novamente mais tarde."],\
 "Некорректные параметры kill-switch.":["As configurações do kill-switch são inválidas."],\
@@ -1052,7 +1053,6 @@
 "Место работы в профиле изменилось. Обновите страницу.":["Este emprego mudou no seu perfil. Atualize a página."],\
 "Место работы не найдено.":["Emprego não encontrado."],\
 "Напишите результат.":["Informe o resultado."],\
-"В подборе уже десять ролей. Уберите одну, чтобы добавить новую.":["Suas vagas recomendadas já cobrem dez cargos. Remova um para adicionar outro."],\
 "Название роли не прочиталось.":["Não foi possível ler o nome do cargo."],\
 "Неизвестный исход.":["Resultado desconhecido."],\
 "Переписка изменилась.":["A conversa mudou."],\
@@ -1105,6 +1105,8 @@
 "Анкета не найдена.":["Não encontramos este formulário de candidatura."],\
 "Вопросы анкеты не прочитались.":["Não foi possível ler as perguntas do formulário."],\
 "Проверьте ответы.":["Confira suas respostas."],\
+"Выберите резюме hh.ru.":["Escolha um currículo do hh.ru."],\
+"Резюме hh.ru не прочитались. Повторите.":["Não foi possível ler seus currículos do hh.ru. Tente de novo."],\
 "Выберите резюме hh.ru ещё раз: его разделы не прочитаны.":["Escolha seu currículo do hh.ru de novo. Não foi possível ler as seções dele."],\
 "Другой вариант не собрался. Попробуйте позже.":["Não foi possível escrever outra versão. Tente de novo mais tarde."],\
 "Проверьте правку.":["Confira sua edição."],\
@@ -1112,14 +1114,12 @@
 "hh.ru не подтвердил отклик. Проверьте его на hh.ru.":["O hh.ru não confirmou sua candidatura. Confira no hh.ru."],\
 "hh.ru просил проверку. Следующий отклик через hh.ru — через час.":["O hh.ru pediu uma verificação. Você poderá se candidatar de novo pelo hh.ru em uma hora."],\
 "Вы уже откликнулись на эту вакансию через hh.ru.":["Você já se candidatou a esta vaga pelo hh.ru."],\
-"Выберите резюме hh.ru.":["Escolha um currículo do hh.ru."],\
 "Исход этого отклика уже записан.":["O resultado desta candidatura já está registrado."],\
 "На hh.ru по этому адресу другая вакансия. Отклик не отправлен.":["Este link do hh.ru leva a outra vaga. Sua candidatura não foi enviada."],\
 "На сегодня отклики через hh.ru закончились. Завтра можно продолжить.":["Você usou as candidaturas pelo hh.ru de hoje. Pode continuar amanhã."],\
 "Не указана вакансия.":["Nenhuma vaga informada."],\
 "Отправить отклик":["Enviar candidatura"],\
 "Подтвердите отклик и выберите резюме.":["Confirme a candidatura e escolha um currículo."],\
-"Резюме hh.ru не прочитались. Повторите.":["Não foi possível ler seus currículos do hh.ru. Tente de novo."],\
 "Резюме под вакансию ещё не готово. Повторите его создание.":["O currículo adaptado ainda não está pronto. Tente criá-lo de novo."],\
 "Резюме под вакансию не создано. Повторите.":["O currículo adaptado não foi criado. Tente de novo."],\
 "Сначала выберите резюме hh.ru.":["Escolha primeiro um currículo do hh.ru."],\
@@ -1246,6 +1246,7 @@
 "Вставьте ссылку на вакансию или её текст.":["Cole o link da vaga ou o texto dela."],\
 "Не удалось посчитать страницы.":["Não foi possível contar as páginas."],\
 "Резюме не прошло проверку полей.":["Alguns campos do currículo são inválidos."],\
+"Не помещается на две страницы. Сначала уберите другой пункт.":["Não cabe em duas páginas. Remova outro item primeiro."],\
 "Перевод не собрался. Повторите.":["A tradução não funcionou. Tente de novo."],\
 "Резюме изменилось. Откройте его снова.":["Seu currículo mudou. Abra-o de novo."],\
 "Этого числа нет в профиле.":["Este número não está no seu perfil."],\
@@ -1324,8 +1325,8 @@
 "{count, plural, one {вакансия} few {вакансии} many {вакансий} other {вакансии}}":[["count","plural",{"one":["vaga"],"other":["vagas"]}]],\
 "Гибрид":["Híbrido"],\
 "Место не указано":["Local não informado"],\
+"На месте":["Presencial"],\
 "Не указан":["Não informado"],\
-"Офис":["Presencial"],\
 "Работодатель не указан":["Empresa não informada"],\
 "Удалённо":["Remoto"],\
 "Удалённо · {place}":["Remoto · ",["place"]],\
@@ -2014,11 +2015,13 @@
 "Страница вакансий":["Página de carreiras"],\
 "ТрудВсем":["TrudVsem"],\
 "гибрид":["híbrido"],\
-"офис":["presencial"],\
+"на месте":["presencial"],\
 "удалённо":["remoto"],\
 "Подпись обновления не прошла проверку. Установка отменена.":["Não foi possível verificar a assinatura da atualização. A instalação foi cancelada."],\
+"Есть несохранённый текст":["Há texto não salvo"],\
 "Загрузка прервалась. Работа продолжается на текущей версии, ничего не потеряно.":["O download foi interrompido. Você pode continuar usando a versão atual, e nada foi perdido."],\
 "Новое":["Novo"],\
+"Перезапустить не получилось":["Não foi possível reiniciar"],\
 "Сервис вернул ответ неожиданной формы. Повторите запрос.":["Recebemos uma resposta inesperada. Tente de novo."],\
 "Напомнить компании {company} про ответ":["Perguntar à ",["company"]," sobre uma resposta"],\
 "Напомнить компании про ответ":["Perguntar à empresa sobre uma resposta"],\
@@ -2169,6 +2172,16 @@
 "Поручаю":["Autorizo"],\
 "Поручение":["Autorização"],\
 "Само ответит о контактах, опыте и языках. О деньгах, переезде и остальном спросит вас":["Responde sozinho sobre contatos, experiência e idiomas. Sobre dinheiro, mudança e o restante, pergunta a você"],\
+"Изменилось, подтвердите заново":["Mudou, confirme de novo"],\
+"Не подтверждено для автооткликов":["Não confirmado para a candidatura automática"],\
+"Подтвердить для автооткликов":["Confirmar para a candidatura automática"],\
+"Подтверждено для автооткликов":["Confirmado para a candidatura automática"],\
+"Показать текст":["Mostrar texto"],\
+"Резюме не прочиталось":["Não foi possível ler o currículo"],\
+"Резюме не сохранилось":["O currículo não foi salvo"],\
+"Скрыть текст":["Ocultar texto"],\
+"Снять подтверждение":["Retirar a confirmação"],\
+"Читаем резюме на hh.ru…":["Lendo seu currículo do hh.ru…"],\
 "Подключить hh.ru":["Conectar o hh.ru"],\
 "hh.ru не открывается из вашей сети. Смените сеть или загрузите PDF-резюме.":["O hh.ru não abre a partir da sua rede. Troque de rede ou envie seu currículo em PDF."],\
 "Войдите в hh.ru в отдельном окне. Веб-версия не может прочитать страницу и не обновит резюме.":["Entre no hh.ru em uma janela separada. A versão web não consegue ler essa página, então seu currículo não será atualizado."],\
@@ -2177,20 +2190,19 @@
 "Показать окно":["Mostrar janela"],\
 "hh.ru просит пройти проверку":["O hh.ru está pedindo que você faça uma verificação"],\
 "Войти в hh.ru":["Entrar no hh.ru"],\
+"Выбрать резюме":["Escolher currículo"],\
 "Какое резюме hh.ru взять":["Qual currículo do hh.ru usar"],\
 "Нужен вход в LinkedIn":["Entre primeiro no LinkedIn"],\
 "Открыть окно":["Abrir janela"],\
 "Открыть окно hh.ru":["Abrir a janela do hh.ru"],\
-"Подтвердить":["Confirmar"],\
 "Профиль из hh.ru не обновился":["O perfil do hh.ru não foi atualizado"],\
 "Профиль из LinkedIn не обновился":["O perfil do LinkedIn não foi atualizado"],\
 "Профиль обновлён из hh.ru":["Perfil atualizado a partir do hh.ru"],\
 "Резюме hh.ru не прочитались":["Não foi possível ler seus currículos do hh.ru"],\
 "Резюме для откликов: {title}":["Currículo para candidaturas: ",["title"]],\
 "Резюме на hh.ru":["Currículos no hh.ru"],\
-"Резюме не сохранилось":["O currículo não foi salvo"],\
+"Скрыто на hh.ru":["Oculto no hh.ru"],\
 "Читаем профиль в LinkedIn…":["Lendo seu perfil do LinkedIn…"],\
-"Читаем резюме на hh.ru…":["Lendo seu currículo do hh.ru…"],\
 "Заявка не отправилась":["Não foi possível enviar sua solicitação"],\
 "Заявка отправлена":["Solicitação enviada"],\
 "Оставить заявку":["Enviar uma solicitação"],\
@@ -2703,10 +2715,18 @@
 "Шаблон резюме":["Modelo de currículo"],\
 "Шаблон: {name}":["Modelo: ",["name"]],\
 "Язык резюме":["Idioma do currículo"],\
+"Вернуть":["Restaurar"],\
+"Вернуть как было":["Desfazer as alterações"],\
+"Курсы":["Cursos"],\
+"Навыки":["Habilidades"],\
+"Не вошло · {count}":["Não incluído · ",["count"]],\
+"Правка не сохранилась. Повторите.":["A edição não foi salva. Tente de novo."],\
+"Проекты":["Projetos"],\
+"Сертификаты":["Certificados"],\
+"Состав резюме":["Conteúdo do currículo"],\
+"Убрано, чтобы хватило места":["Removido para abrir espaço"],\
 "Даты в «{name}»":["Datas em ",["name"]],\
 "Уточнить даты":["Corrigir datas"],\
-"Вернуть":["Restaurar"],\
-"Правка не сохранилась. Повторите.":["A edição não foi salva. Tente de novo."],\
 "Правки под вакансию":["Edições para esta vaga"],\
 "Текст правки":["Texto da edição"],\
 "Что изменено · {count}":["O que mudou · ",["count"]],\
@@ -2764,6 +2784,7 @@
 "Код из письма на почте":["Código do e-mail"],\
 "Код не отправлен. Повторите.":["O código não foi enviado. Tente de novo."],\
 "Неверный код":["Código incorreto"],\
+"Подтвердить":["Confirmar"],\
 "{host} не принял отклик.":[["host"]," não aceitou sua candidatura."],\
 "{host} не принял письмо. Повторите.":[["host"]," não aceitou a carta. Tente de novo."],\
 "{host} не принял резюме. Повторите.":[["host"]," não aceitou o currículo. Tente de novo."],\
@@ -2802,12 +2823,11 @@
 "Показать резюме работодателям из другой страны":["Mostrar meu currículo a empregadores de outro país"],\
 "Согласен на обработку персональных данных работодателем":["Concordo que o empregador processe meus dados pessoais"],\
 "Чтобы отправить отклик, войдите в hh.ru в окне приложения":["Para enviar sua candidatura, entre no hh.ru na janela do app"],\
+"О себе":["Sobre"],\
+"Опыт по местам":["Experiência profissional"],\
 "{count, plural, one {# правка} few {# правки} many {# правок} other {# правки}} под эту вакансию":[["count","plural",{"one":["#"," edição"],"other":["#"," edições"]}]," para esta vaga"],\
 "Без правок":["Sem edições"],\
 "Изменено на hh.ru":["Atualizado no hh.ru"],\
-"Навыки":["Habilidades"],\
-"О себе":["Sobre"],\
-"Опыт по местам":["Experiência profissional"],\
 "Предложение: ":["Sugestão: "],\
 "Применить":["Aplicar"],\
 "Применить все на hh.ru":["Aplicar tudo no hh.ru"],\
@@ -3258,6 +3278,7 @@
 "{salary} на руки":[["salary"]," líquido"],\
 "Введите сумму цифрами":["Digite o valor em algarismos"],\
 "Введите сумму цифрами, например 250 000":["Digite o valor em algarismos, por exemplo 250.000"],\
+"офис":["presencial"],\
 "Слишком большая сумма":["O valor é grande demais"],\
 "Слишком большая сумма. Проверьте число нулей":["O valor é grande demais. Confira o número de zeros"],\
 "Сохранено · подборка обновится":["Salvo · suas vagas recomendadas serão atualizadas"],\
@@ -3574,7 +3595,6 @@
 "В карточке больше нет места, в неё не вошло: {left}. Внесите эти правки и напишите мне об остальном ещё раз.":["O cartão está cheio e isto não coube: ",["left"],". Adicione estas alterações ao perfil e me conte o restante de novo."],\
 "В описании проекта «{group}» больше нет места, туда не вошло: {left}. Сократите описание и напишите мне об этом ещё раз.":["A descrição de “",["group"],"” está cheia e isto não coube: ",["left"],". Encurte-a e me conte de novo."],\
 "Пожелания":["Preferências"],\
-"Проекты":["Projetos"],\
 "ИИ-консультант печатает":["O coach de IA está digitando"],\
 "Открыть «Карьеру»":["Abrir Carreira"],\
 "Открыть вакансии":["Abrir vagas"],\
@@ -4751,6 +4771,7 @@
 "Добавить навык":["Adicionar uma habilidade"],\
 "Добавить систему или инструмент":["Adicionar um sistema ou ferramenta"],\
 "Ещё работаю здесь":["Ainda trabalho aqui"],\
+"Офис":["Presencial"],\
 "Период работы":["Período de trabalho"],\
 "Системы и инструменты":["Sistemas e ferramentas"],\
 "Убрать: {skill}":["Remover: ",["skill"]],\
@@ -4950,7 +4971,7 @@
 "autoApply.keepRunning":["Manter"],\
 "Не получилось возобновить автоотклики":["Não foi possível retomar a candidatura automática"],\
 "Не получилось поставить на паузу":["Não foi possível pausar"],\
-"Открыть hh.ru":["Abrir o hh.ru"],\
+"Подтвердите резюме на hh.ru в приложении OpenQareer":["Confirme seu currículo do hh.ru no aplicativo OpenQareer"],\
 "Поставить на паузу":["Pausar"],\
 "{sent} сегодня из {limit}":[["sent"]," de ",["limit"]," hoje"],\
 "Автоотклики не загрузились.":["A candidatura automática não carregou."],\
@@ -5126,8 +5147,8 @@
 "Войдите в hh.ru, чтобы автоотклики продолжились":["Entre no hh.ru para continuar a candidatura automática"],\
 "Войдите в LinkedIn, чтобы автоотклики там продолжились":["Entre no LinkedIn para continuar a candidatura automática por lá"],\
 "Выберите в LinkedIn английский язык, чтобы автоотклики там продолжились":["Mude o LinkedIn para inglês para continuar a candidatura automática por lá"],\
-"Выберите резюме hh.ru для автооткликов":["Escolha um currículo do hh.ru para a candidatura automática"],\
 "Обновите приложение OpenQareer, чтобы автоотклики продолжились":["Atualize o aplicativo OpenQareer para continuar a candidatura automática"],\
+"Подтвердите резюме на hh.ru для автооткликов":["Confirme seu currículo do hh.ru para a candidatura automática"],\
 "Сайты работодателей":["Sites das empresas"],\
 "Запись из приложения есть, {duration}.":["Há uma gravação do app, ",["duration"],"."],\
 "Запись из файла есть, {duration}.":["Há uma gravação enviada, ",["duration"],"."],\
@@ -5289,6 +5310,9 @@
 "Уведомления, есть важное":["Notificações, incluindo importantes"],\
 "Уведомления, новых: {count}":["Notificações, ",["count"]," novas"],\
 "Уведомления, новых: {count}, есть важное":["Notificações, ",["count"]," novas, incluindo importantes"],\
+"Обновление готово":["Atualização pronta"],\
+"Перезапустим, когда закончится отправка":["Vamos reiniciar quando o envio terminar"],\
+"Перезапустить без сохранения":["Reiniciar sem salvar"],\
 "nav.responses":["Enviadas"],\
 "nav.today":["Hoje"],\
 "Карьерный дневник":["Diário de carreira"],\

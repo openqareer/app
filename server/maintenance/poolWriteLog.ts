@@ -19,6 +19,7 @@ export function logPoolWrites(log: MaintenanceLog): (event: PoolWriteEvent) => v
           sourceId: event.sourceId,
           upserted: event.upserted,
           unchanged: event.unchanged,
+          formatOnly: event.formatOnly,
           removed: event.removed,
           transactions: event.transactions,
           maxTransactionMs: Math.round(event.maxTransactionMs),

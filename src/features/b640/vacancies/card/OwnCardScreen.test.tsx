@@ -55,7 +55,7 @@ describe('v04c: карточка своей вакансии', () => {
     );
     await vi.waitFor(() => expect(view.container.querySelector('#vc-title')).not.toBeNull());
     expect(view.container.querySelector('.v4-coname')!.textContent).toBe('Ритм Ритейл');
-    expect(view.container.querySelector('.v4-co-sub')!.textContent).toBe('Москва · офис');
+    expect(view.container.querySelector('.v4-co-sub')!.textContent).toBe('Москва · на месте');
     expect(view.container.querySelector('.v4-one')!.textContent).toBe(
       'Сравнение с одной вакансией — не оценка рынка',
     );

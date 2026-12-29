@@ -9,6 +9,12 @@ vi.mock('./hhWindow', () => hhWindow);
 const journal = vi.hoisted(() => ({ logConnectorDiagnostic: vi.fn() }));
 vi.mock('../../../connections/connectorSession', () => journal);
 
+const guard = vi.hoisted(() => ({
+  isRestartPlanned: vi.fn(() => false),
+  finishBeforeRestart: <T,>(work: Promise<T>) => work,
+}));
+vi.mock('../../../../services/desktop/restartGuard', () => guard);
+
 const { HH_RAISE_POLL_MS, requestHhRaiseStep, runHhRaiseOnce, startHhRaisePoller } = await import('./hhRaisePoller');
 const task = { taskId: 't1', resumeId: 'abc123' };
 
@@ -27,6 +33,14 @@ describe('B699: опрос поднятия резюме', () => {
     await runHhRaiseOnce();
     expect(bridge.invokeDesktopCommand).not.toHaveBeenCalled();
     expect(api.sendHhRaiseResult).not.toHaveBeenCalled();
+  });
+
+  it('B987: перезапуск ждёт — новое поднятие не берётся', async () => {
+    guard.isRestartPlanned.mockReturnValueOnce(true);
+    await runHhRaiseOnce();
+    expect(api.claimHhRaise).not.toHaveBeenCalled();
+    await runHhRaiseOnce();
+    expect(api.claimHhRaise).toHaveBeenCalledTimes(1);
   });
 
   it('есть задание — команда с резюме и исход уходит на сервер', async () => {
