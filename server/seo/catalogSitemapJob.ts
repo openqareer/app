@@ -12,20 +12,15 @@ import { VACANCY_CLUSTERS_TABLE } from '../data/sqliteSchema';
 import { salaryMarketSitemapUrls } from './salaryMarketSitemap';
 import { marketReportPages } from './marketReport';
 import { countryCatalogFrom } from '../salaryMarket/countryCatalog';
-import { SEARCH_RESTRICTED_JSON_NEEDLES } from './searchRestrictedSources';
 import { listingPath } from '../../shared/vacancyCatalogRoutes';
-import {
-  INDEXED_CARD_SUMMARY_MIN,
-  SITEMAP_CARD_SEEN_WITHIN_DAYS,
-  listingQualifies,
-} from './catalogIndexing';
+import { listingQualifies } from './catalogIndexing';
 import { recordListingHistory, type ListingCount } from './catalogListingHistory';
 import { CATALOG_CARD_ROLLOUT_TABLE_SQL } from './catalogCardRollout';
 import { publicCatalogEntrySql } from '../vacancies/catalogTextHidden';
-import { notMovedCard } from '../vacancies/closedCards';
+import { CLOSED_CARDS_TABLES } from '../data/closedCardsSchema';
 import { MIN_LISTING_SIZE } from '../vacancies/vacancyCatalogFacets';
-import { CATALOG_RU_SUMMARY_VERSION } from './catalogRuSummary';
 import { CATALOG_RU_SUMMARIES_TABLE_SQL } from './catalogRuSummaryStore';
+import { selectSitemapCards, type CardSelectionReport } from './catalogSitemapCardSelection';
 import { buildSitemapFiles, type SitemapFile, type SitemapUrl } from './sitemapXml';
 
 export const CATALOG_SITEMAPS_TABLE_SQL = `CREATE TABLE IF NOT EXISTS catalog_sitemaps (
@@ -51,72 +46,17 @@ function buildSignature(files: readonly SitemapFile[], now: Date): string {
   return files.map((file) => `${file.name}:${file.urlCount}:${file.lastmod ?? ''}:${at}`).join('|');
 }
 
-const DAY_MS = 86_400_000;
-
 /**
  * 02.12 (owner): the sitemap held 233 519 cards while Google knew ~950 pages and
  * Googlebot met ~50 cards a day, and 0 of 20 sampled cards were known to it. The
- * file now offers a portion: cards with a Russian summary first, then the
- * freshest. A card outside it keeps its page and its links; it is just not asked
- * for. Widen the portion only after the share of the listed cards that Google
+ * file now offers a portion, chosen by `catalogSitemapCardSelection` (B976). A card
+ * outside it keeps its page and its links; it is just not asked for. Widen the portion only after the share of the listed cards that Google
  * indexes is measured. `OPENQAREER_SITEMAP_CARD_PORTION` overrides, 0 lists none.
  */
 export const SITEMAP_CARD_PORTION_DEFAULT = 5_000;
 
 export function sitemapCardPortion(raw: string | undefined): number {
   return raw !== undefined && /^\d+$/u.test(raw) ? Number(raw) : SITEMAP_CARD_PORTION_DEFAULT;
-}
-
-/**
- * Same rule as `isIndexableCard`, in SQL: live (seen within the window) and
- * passing the quality rules. `GLOB '*[1-9]*'` is `hasKnownSalary`: a stored
- * «0 $» is no salary. A card in `catalog_card_rollout` needs no salary. No
- * withdrawal date is stored here; a withdrawn vacancy leaves the active set.
- */
-function indexableJobs(database: DatabaseSync, now: Date, portion: number): SitemapUrl[] {
-  const restricted = SEARCH_RESTRICTED_JSON_NEEDLES.map(() => 'instr(c.cluster_json, ?) > 0').join(
-    ' OR ',
-  );
-  const rows = database
-    .prepare(
-      // No cluster row means the sources are unknown, so the card counts as restricted.
-      `SELECT path, published_at, published_ms,
-              coalesce((SELECT ${restricted} FROM vacancy_clusters c
-                         WHERE c.id = catalog_entries.cluster_id), 1) AS restricted
-         FROM catalog_entries
-        WHERE ${publicCatalogEntrySql()}
-          AND last_seen_ms >= ? AND ${notMovedCard('catalog_entries.cluster_id')}
-          AND (EXISTS (SELECT 1 FROM catalog_card_rollout r
-                        WHERE r.cluster_id = catalog_entries.cluster_id)
-               OR length(trim(summary)) >= ?
-               OR EXISTS (SELECT 1 FROM catalog_ru_summaries s
-                           WHERE s.cluster_id = catalog_entries.cluster_id
-                             AND s.status = 'ready' AND s.version = ?))
-          AND trim(company) <> '' AND role_slug IS NOT NULL
-        ORDER BY EXISTS (SELECT 1 FROM catalog_ru_summaries s2
-                          WHERE s2.cluster_id = catalog_entries.cluster_id
-                            AND s2.status = 'ready' AND s2.version = ?) DESC,
-                 published_ms DESC, entry_key ASC
-        LIMIT ?`,
-    )
-    .all(
-      ...SEARCH_RESTRICTED_JSON_NEEDLES,
-      now.getTime() - SITEMAP_CARD_SEEN_WITHIN_DAYS * DAY_MS,
-      INDEXED_CARD_SUMMARY_MIN,
-      CATALOG_RU_SUMMARY_VERSION,
-      CATALOG_RU_SUMMARY_VERSION,
-      portion,
-    ) as Array<{
-    path: string;
-    published_at: string;
-    published_ms: number;
-    restricted: number;
-  }>;
-  return rows.map((row) => ({
-    path: row.path,
-    ...(row.published_ms <= now.getTime() ? { lastmod: row.published_at.slice(0, 10) } : {}),
-    ...(row.restricted ? { noIndexingApi: true as const } : {}),
-  }));
 }
 
 export interface ListingRow extends ListingCount {
@@ -194,13 +134,13 @@ function listings(
  * tables other jobs create on their first tick go through `writer`, because in the worker
  * `database` is read-only.
  */
-export function computeCatalogSitemaps(
+export async function computeCatalogSitemaps(
   database: DatabaseSync,
   now: Date,
   writer: DatabaseSync = database,
   pause: () => void = () => undefined,
   cardPortion: number = sitemapCardPortion(process.env.OPENQAREER_SITEMAP_CARD_PORTION),
-): SitemapFile[] {
+): Promise<SitemapFile[]> {
   prepareSitemapTables(writer);
   const listingUrls = computeSitemapListings(database, now, writer, pause);
   return computeSitemapFiles(database, now, listingUrls, cardPortion);
@@ -211,6 +151,8 @@ export function prepareSitemapTables(writer: DatabaseSync): void {
   writer.exec(CATALOG_RU_SUMMARIES_TABLE_SQL);
   writer.exec(CATALOG_CARD_ROLLOUT_TABLE_SQL);
   writer.exec(VACANCY_CLUSTERS_TABLE);
+  // B996: заводит хранилище пула; без таблицы отбор карточек не прочитал бы «перемещённые».
+  writer.exec(CLOSED_CARDS_TABLES);
 }
 
 /** B916, первый шаг: списки городов и ролей и зарплатные страницы — то, что уходит в /sitemap.xml. */
@@ -229,15 +171,18 @@ export function computeSitemapListings(
 }
 
 /** Полный набор: с карточками вакансий для Indexing API, архива и IndexNow. */
-export function computeSitemapFiles(
+export async function computeSitemapFiles(
   database: DatabaseSync,
   now: Date,
   listingUrls: readonly SitemapUrl[],
   cardPortion: number = sitemapCardPortion(process.env.OPENQAREER_SITEMAP_CARD_PORTION),
-): SitemapFile[] {
+  onCards: (report: CardSelectionReport) => void = () => undefined,
+): Promise<SitemapFile[]> {
+  const { cards, report } = await selectSitemapCards(database, now, cardPortion);
+  onCards(report);
   return buildSitemapFiles({
     listings: listingUrls,
-    jobs: indexableJobs(database, now, cardPortion),
+    jobs: cards,
     extraPages: marketReportPages(database),
   });
 }

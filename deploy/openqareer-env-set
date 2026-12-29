@@ -91,6 +91,7 @@ readonly ALLOWED_KEYS=(
   OPENQAREER_ROBOKASSA_TAX_SYSTEM
   OPENQAREER_ROBOKASSA_VAT
   OPENQAREER_SILENT_ARCHIVE
+  OPENQAREER_SITEMAP_CARDS
   OPENQAREER_SITE_PAGE_REMOVAL
   OPENQAREER_SMM_AUTOPOST
   OPENQAREER_SMM_CHAT_ID
@@ -213,7 +214,8 @@ readonly BOARD_NAMES_LIMIT_PATTERN='^(all|[1-9][0-9]{0,4})$'
 readonly SILENT_ARCHIVE_KEY='^OPENQAREER_(SILENT_ARCHIVE|FOREIGN_SALARY)$'
 readonly SILENT_ARCHIVE_PATTERN='^(on|off)$'
 # Карточки вакансий в IndexNow и Яндекс (B977): придержаны, пока не on.
-readonly INDEXNOW_CARDS_KEY='^OPENQAREER_INDEXNOW_CARDS$'
+# Отбор карточек для поисковиков (B976): off останавливает его без отката выпуска.
+readonly INDEXNOW_CARDS_KEY='^OPENQAREER_(INDEXNOW|SITEMAP)_CARDS$'
 readonly INDEXNOW_CARDS_PATTERN='^(on|off)$'
 # Площадки-источники (B886): выключатель и потолок карточек.
 readonly PLATFORM_KEY='^OPENQAREER_PLATFORM_[A-Z]+$'
