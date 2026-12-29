@@ -66,7 +66,8 @@ import { startOrderSetupTiming } from './orderSetupTiming';
 import { withRequestScopedCandidateReads } from './requestScopedCandidateReads';
 import { setImmediate as yieldToEventLoop } from 'node:timers/promises';
 import { engineListReads } from './matchedVacancyList';
-import { topSelectionIds } from './selectionTop';
+import type { SelectionPlaces } from '../vacancies/selectionLiveness';
+import { selectionPlaces } from './selectionTop';
 import type { ListPhasesMs } from './matchedListPhases';
 
 type Handler = (deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
@@ -206,7 +207,7 @@ export function fitWorkIds(items: readonly MatchedVacancyItem[], offset: number,
     warmIds: vacanciesToWarm(items),
     countIds: offset === 0 ? selectionToCount(items, fitLimit) : [],
     readIds: offset === 0 ? selectionToRead(items) : [],
-    livenessIds: offset === 0 ? topSelectionIds(items) : [],
+    liveness: offset === 0 ? selectionPlaces(items, Date.now()) : undefined,
     selectionKey: selectionStamp(items.map((item) => item.cluster.id)),
   };
 }
@@ -242,7 +243,7 @@ export function startFitWork(
     readonly warmIds: readonly string[];
     readonly countIds: readonly string[];
     readonly readIds: readonly string[];
-    readonly livenessIds?: readonly string[];
+    readonly liveness?: SelectionPlaces;
     readonly selectionKey: string;
   },
   { offset, fitLimit }: { readonly offset: number; readonly fitLimit: number },
@@ -256,7 +257,7 @@ export function startFitWork(
   };
   preloadTopMatchedDescriptions(engine, response.warmIds, offset, request, requestFit);
   try {
-    if (response.livenessIds?.length) engine.requestSelectionLiveness?.(response.livenessIds);
+    if (response.liveness?.top.length) engine.requestSelectionLiveness?.(response.liveness);
   } catch (error: unknown) {
     // База занята: верх подборки запишется при следующем чтении списка.
     request.log.warn(

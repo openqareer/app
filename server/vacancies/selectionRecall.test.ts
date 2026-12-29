@@ -152,8 +152,6 @@ describe('подбор: география и уровень до предела
     const { store, load } = poolWith([
       { id: 'coo', title: 'Chief Operating Officer', publishedAt: '2026-09-20T10:00:00.000Z' },
     ]);
-    expect(store.queryMatchCandidates(executive, { nowMs, limit: 50 })).toHaveLength(0);
-
     load([
       { id: 'coo', title: 'Chief Operating Officer', publishedAt: '2026-10-29T10:00:00.000Z' },
     ]);
@@ -177,7 +175,7 @@ describe('подбор: география и уровень до предела
     ]);
   });
 
-  it('вакансия старше окна по дате пула в подбор не входит', () => {
+  it('старая по дате пула вакансия остаётся в подборе (B941)', () => {
     const { store, database } = poolWith([
       { id: 'old', title: 'Chief Operating Officer', publishedAt: '2026-09-20T10:00:00.000Z' },
     ]);
@@ -185,6 +183,6 @@ describe('подбор: география и уровень до предела
       .prepare('UPDATE vacancy_semantic SET published_ms = ? WHERE id = ?')
       .run(Date.parse('2026-10-29T10:00:00.000Z'), 'old');
 
-    expect(store.queryMatchCandidates(executive, { nowMs, limit: 50 })).toHaveLength(0);
+    expect(store.queryMatchCandidates(executive, { nowMs, limit: 50 })).toHaveLength(1);
   });
 });

@@ -59,7 +59,7 @@ function facetRowMatches(
 import { readInWorker } from '../data/readInWorker';
 import { nextTurn } from '../data/chunkedRows';
 import { PLACEMENT_TABLES } from '../companyDirectory/placement/placementSchema';
-import { CLOSED_CARDS_SCHEMA } from '../data/closedCardsSchema';
+import { CLOSED_CARDS_SCHEMA, replaceSlowClosedTrigger } from '../data/closedCardsSchema';
 import { CLUSTER_SPLIT_TABLES } from '../data/clusterSplitSchema';
 import { closedCardIntake } from './closedCardIntake';
 import { closedCardIds, movedCardIds, notClosed } from './closedCards';
@@ -119,6 +119,7 @@ import {
   closedSelectionOffLoop,
   recentlyChecked,
   requestSelectionLiveness,
+  type SelectionPlaces,
   SELECTION_LIVENESS_TABLE,
 } from './selectionLiveness';
 import { markTextAbsent } from './textAbsent';
@@ -267,6 +268,7 @@ import type { SalaryStats } from './catalogSalaryStats';
 import { readCatalogSalaryStats } from './catalogSalaryStatsStore';
 import { readCatalogSectionFacts, type SectionFacts } from './catalogSectionFacts';
 import { readCatalogChipCounts, readCatalogChipKeys } from './catalogChipStore';
+import { createClosedClusterCheck } from './clusterOpenRecord';
 import type { ChipCounts } from './catalogChips';
 import { extractSkillsFromText } from '../connectors/telegramChannelParser';
 import { mapYielding } from './mapYielding';
@@ -603,6 +605,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   private unclusteredCursor: UnclusteredCatchUpCursor | undefined;
   private readonly bucketSizeCap: number;
   private orphanState: PassCursor<OrphanCursor> | undefined;
+  private closedCluster?: (clusterId: string) => boolean;
   private orphanCursor: OrphanCursor = {
     phase: 'clusters',
     rowid: 0,
@@ -666,6 +669,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     this.database.exec(
       VACANCY_CLUSTER_KEYS_TABLE + PLACEMENT_TABLES + CLUSTER_SPLIT_TABLES + CLOSED_CARDS_SCHEMA,
     );
+    replaceSlowClosedTrigger(this.database);
     this.database.exec(CITY_PLACES_SCHEMA);
     // `vacancy_semantic` (B267 S2/S3): тот же файл наполняет обслуживатель,
     // но собственное соединение пула должно видеть таблицу и вне прод-файла
@@ -2496,8 +2500,11 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   }
 
   /** B797: верх подборки в сверку живости. */
-  requestSelectionLiveness(vacancyIds: readonly string[], nowMs: number = Date.now()): void {
-    requestSelectionLiveness(this.database, vacancyIds, nowMs);
+  requestSelectionLiveness(
+    request: readonly string[] | SelectionPlaces,
+    nowMs: number = Date.now(),
+  ): void {
+    requestSelectionLiveness(this.database, request, nowMs);
   }
 
   closedSelection(): ReadonlySet<string> {
@@ -3611,7 +3618,8 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     const found: VacancyCluster[] = [];
     for (let offset = 0; offset < ids.length && found.length < limit; offset += limit) {
       for (const item of this.loadClustersByIds(ids.slice(offset, offset + limit))) {
-        if (item.status === 'active' && found.length < limit) found.push(item);
+        if (item.status !== 'active' || this.isClosedCluster(item.id)) continue;
+        if (found.length < limit) found.push(item);
       }
     }
     return found;
@@ -4246,6 +4254,11 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     return this.hasCatalogFacets() ? withFacetFormats(this.database, rows) : rows;
   }
 
+  private openEntries(rows: CatalogEntrySqlRow[]): CatalogEntryRow[] {
+    const open = rows.filter((row) => !this.isClosedCluster(row.cluster_id));
+    return this.withFormats(open.map((row) => this.catalogEntryFromRow(row)));
+  }
+
   private catalogEntriesByKeys(keys: readonly { entryKey: string }[]): CatalogEntryRow[] {
     return keys
       .map((key) => this.getCatalogEntry(key.entryKey))
@@ -4297,7 +4310,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     const selected = hasNext ? rows.slice(0, limit) : rows;
     const last = selected.at(-1);
     return {
-      items: this.withFormats(selected.map((row) => this.catalogEntryFromRow(row))),
+      items: this.openEntries(selected),
       total,
       ...(hasNext && last
         ? { nextCursor: { publishedMs: last.published_ms, key: last.entry_key } }
@@ -4370,7 +4383,15 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
           WHERE entry_key = ? AND status = 'active' AND path <> ''`,
       )
       .get(key) as CatalogEntrySqlRow | undefined;
-    return row ? this.withFormats([this.catalogEntryFromRow(row)])[0] : undefined;
+    return row && !this.isClosedCluster(row.cluster_id)
+      ? this.withFormats([this.catalogEntryFromRow(row)])[0]
+      : undefined;
+  }
+
+  /** B941: у карточки не осталось открытой записи — её не показывают, что бы ни говорил статус. */
+  isClosedCluster(clusterId: string): boolean {
+    this.closedCluster ??= createClosedClusterCheck(this.database);
+    return this.closedCluster(clusterId);
   }
 
   /**

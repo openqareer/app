@@ -14,7 +14,7 @@ const { path, job, args, permanentPages } = workerData as {
 };
 if (permanentPages) setPermanentPagesPath(permanentPages);
 try {
-  parentPort?.postMessage({ result: runHeavyReadJob(path, job, args) });
+  parentPort?.postMessage({ result: await runHeavyReadJob(path, job, args) });
 } catch (error: unknown) {
   parentPort?.postMessage(
     error instanceof Error

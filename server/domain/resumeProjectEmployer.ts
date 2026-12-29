@@ -1,5 +1,5 @@
 import type { ResumeLang } from '../../shared/resumeVacancyEdits';
-import { transliterate } from './letterLatinEmployers';
+import { transliterate } from '../../shared/transliterate';
 import { officialName } from './officialEmployerNames';
 import type { ResumeDocument, ResumeProject } from './resumeStudioTypes';
 

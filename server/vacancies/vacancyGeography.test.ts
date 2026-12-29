@@ -213,3 +213,33 @@ describe('код страны в начале места (28.10)', () => {
     expect(regionOfVacancy({ location: 'Remote, Global' })).toBeUndefined();
   });
 });
+
+describe('regionOfVacancy: a two-letter code after the city (B991)', () => {
+  it.each([
+    ['Berlin, DE', 'eu'],
+    ['Hamburg, Hamburg, DE', 'eu'],
+    ['Bangalore, IN', 'apac'],
+    ['Wilmington, DE', 'us'],
+    ['Indianapolis, IN', 'us'],
+    ['Smalltown, GA', 'us'],
+    ['Toronto, ON', 'us'],
+    ['Streeterville, Chicago, IL', 'us'],
+    ['New Castle, DE', 'us'],
+    ['San Juan, PR 00901', 'us'],
+    ['Rietberg, DE', 'eu'],
+  ])('%s → %s', (location, region) => {
+    expect(regionOfVacancy({ location })).toBe(region);
+  });
+});
+
+describe('regionOfVacancy: the source names the country in its own field (B991)', () => {
+  it.each([
+    ['Rietberg, DE', 'DE', 'eu'],
+    ['Smalltown, SC', 'DE', 'eu'],
+    ['Smalltown, IL', 'IL', 'us'],
+    ['Rietberg, DE; London, UK', 'DE', 'eu'],
+    ['Berlin, DE', 'DE', 'eu'],
+  ])('%s + %s → %s', (location, country, region) => {
+    expect(regionOfVacancy({ location, country })).toBe(region);
+  });
+});

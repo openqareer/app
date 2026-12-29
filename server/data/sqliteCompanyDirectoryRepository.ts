@@ -73,6 +73,14 @@ export type CompanyDirectoryRepoOptions =
   | DatabaseSync
   | { databasePath: string; autoSeed?: boolean; encryptionKey?: Buffer };
 
+/**
+ * Точное название — по `idx_company_directory_name`. С `COLLATE NOCASE` индекс не подходил: каждый
+ * промах читал весь справочник, 1,25 млн строк, до 14 с на веб-потоке (прод 28.12). Латиницу в другом
+ * регистре обычно находит ключ (`directoryCompany`), кириллицу NOCASE не сворачивал и раньше. Прод
+ * 28.12: из 3 489 компаний каталога только регистр решал у 4, без отрасли и сайта у всех четырёх.
+ */
+export const COMPANY_BY_NAME_SQL = `SELECT * FROM ${COMPANY_DIRECTORY_TABLE} WHERE company_name = ?`;
+
 const UPSERT_COMPANY_SQL = `
   INSERT INTO ${COMPANY_DIRECTORY_TABLE} (
     company_key, company_name, website_url, careers_url, linkedin_url,
@@ -240,7 +248,7 @@ export class SqliteCompanyDirectoryRepository {
 
   getCompanyByName(companyName: string): CompanyDirectoryRecord | undefined {
     const row = this.database
-      .prepare(`SELECT * FROM ${COMPANY_DIRECTORY_TABLE} WHERE company_name = ? COLLATE NOCASE`)
+      .prepare(COMPANY_BY_NAME_SQL)
       .get(companyName) as RawDirectoryRow | undefined;
     return row ? mapRowToRecord(row) : undefined;
   }

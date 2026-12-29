@@ -9,7 +9,7 @@ import type {
 } from '../../shared/resumeVacancyEdits';
 import { projectPlaceName } from './resumeProjectEmployer';
 import { relevanceScore, type ResumeRelevance } from './resumeRelevance';
-import { fitsSheet, rankOf, sheetVolume } from './resumeSheetVolume';
+import { fitsSheet, rankOf, sheetVolume, type SheetCheck } from './resumeSheetVolume';
 import type { ResumeDocument, ResumeProject, TargetedResumeSlice } from './resumeStudioTypes';
 import type { TargetedResumeVolume } from './resumeTargetedVolume';
 
@@ -134,10 +134,11 @@ function fitted(
   kept: ReadonlySet<string>,
   pinned: ReadonlySet<string>,
   relevance: ResumeRelevance,
+  fits: SheetCheck,
 ): Fitted {
   let ids = kept;
   let document = onlyItems(source, ids);
-  while (!fitsSheet(document)) {
+  while (!fits(document)) {
     const weak = weakestFree(document, pinned, relevance);
     if (!weak) return { document, fits: false };
     ids = new Set([...ids].filter((id) => id !== weak));
@@ -151,13 +152,14 @@ export function composedResume(
   slice: TargetedResumeSlice,
   composition: ResumeComposition,
   relevance: ResumeRelevance,
+  fits: SheetCheck = fitsSheet,
 ): TargetedResumeVolume {
   const items = itemsOf(slice.document);
   const removed = present(items, composition.removed);
   const kept = present(items, composition.kept, removed);
   const pinned = present(items, composition.pinned, removed);
-  const { document } = fitted(slice.document, kept, pinned, relevance);
-  return sheetVolume(slice, document);
+  const { document } = fitted(slice.document, kept, pinned, relevance, fits);
+  return sheetVolume(slice, document, fits);
 }
 
 export type CompositionRefusal = 'stale' | 'full';
@@ -172,6 +174,7 @@ export function decideComposition(
   current: ResumeComposition | undefined,
   decision: { readonly action: 'remove' | 'return'; readonly id: string },
   relevance: ResumeRelevance,
+  fitsOn: SheetCheck = fitsSheet,
 ): ResumeComposition | CompositionRefusal {
   const items = itemsOf(source);
   const { id } = decision;
@@ -190,6 +193,7 @@ export function decideComposition(
     new Set([...others(before), ...back]),
     pinned,
     relevance,
+    fitsOn,
   );
   if (!fits && back.length > 0) return 'full';
   const after = new Set(itemsOf(document).map((item) => item.id));
