@@ -7,10 +7,12 @@ import { translatedDocument } from '../domain/resumeTranslation';
 import type { ApplicationView } from '../domain/applicationDerivedFields';
 import { relevanceOf, type ResumeRelevance } from '../domain/resumeRelevance';
 import { composedResume, withProjectNames } from '../domain/resumeComposition';
-import { fitVacancyResume, RECENT_FIRST } from '../domain/resumeSheetVolume';
+import { fitVacancyResume, KEEP_RESULTS, RECENT_FIRST, type SheetFit } from '../domain/resumeSheetVolume';
+import { sheetFit } from '../resumeBuilder/resumeSheetFit';
 import { tailorResumeSlice } from '../domain/resumeVacancyEdits';
 import { resolveRowVacancyCluster } from '../vacancies/poolVacancyCluster';
 import { wasSent } from '../../shared/applicationSent';
+import { sheetFromDocument } from '../../shared/resumeBuilder/documentSheet';
 import { NO_EDIT_CHOICES, type ResumeEditChoices } from '../../shared/resumeVacancyEdits';
 import type { VacancyCluster } from '../domain/unifiedVacancy';
 import type { RouteDeps } from './deps';
@@ -158,6 +160,19 @@ function withoutOwnCity<T extends { readonly document: ResumeDocument }>(fitted:
 export const nameSources = (master: Pick<CandidateResumeMaster, 'document'>, memory: readonly { readonly statement: string; readonly sensitive?: boolean }[] = []): string[] =>
   [master.document.about ?? '', ...memory.flatMap((fact) => (fact.sensitive === true ? [] : [fact.statement]))];
 
+type Translate = (fitted: ResumeDocument, tailored: ResumeDocument) => ResumeDocument;
+
+/** Текст, который уйдёт в файл: язык вакансии и выбранные названия проектов. */
+export function vacancyTranslator(deps: RouteDeps, candidateId: string, master: CandidateResumeMaster, choices: ResumeEditChoices): Translate {
+  const facts = nameSources(master, deps.candidateStore.getSnapshot(candidateId).memory);
+  return (fitted, tailored) =>
+    withProjectNames(translatedDocument(fitted, choices.lang, choices.translations ?? {}, tailored, facts), tailored, choices.projectNames);
+}
+
+/** Меряется то, что уйдёт в файл: перевод длиннее или короче исходного текста. */
+export const vacancySheetFit = (candidateId: string, translate: Translate, tailored: ResumeDocument): SheetFit =>
+  sheetFit(candidateId, (document) => sheetFromDocument(translate(documentForVacancy(document), tailored)));
+
 type Planned =
   | { readonly stored: StoredResumeVersion }
   | { readonly stored: null; readonly id: string; readonly draft: ResumeVersionContent; readonly target: VersionTarget };
@@ -174,25 +189,28 @@ function plannedVersion(
   const sent = sentVersion(deps, candidateId, cluster);
   if (sent) return { stored: sent };
   const tailor = (slice: ReturnType<typeof targetedSliceFor>) => tailorResumeSlice(slice, choices);
-  const facts = nameSources(master, deps.candidateStore.getSnapshot(candidateId).memory);
-  const translate = (fitted: ResumeDocument, tailored: ResumeDocument) =>
-    withProjectNames(translatedDocument(fitted, choices.lang, choices.translations ?? {}, tailored, facts), tailored, choices.projectNames);
+  const translate = vacancyTranslator(deps, candidateId, master, choices);
   const relevance = vacancyRelevance(deps, candidateId, cluster);
   const now = new Date();
   const { title, requirements } = versionTarget(cluster);
   const company = cluster.canonicalCompany.trim().slice(0, 300);
   const target = { vacancyId: cluster.id, ...(company ? { vacancyCompany: company } : {}) };
   const build = (rule?: typeof RECENT_FIRST) => {
-    const fit = (slice: TargetedResumeSlice) => withoutOwnCity(
-      choices.composition ? composedResume(slice, choices.composition, relevance) : fitVacancyResume(slice, relevance, now, rule),
-    );
+    const fit = (slice: TargetedResumeSlice) => {
+      const onSheet = rule ? undefined : vacancySheetFit(candidateId, translate, slice.document);
+      return withoutOwnCity(
+        choices.composition ? composedResume(slice, choices.composition, relevance, onSheet?.all) : fitVacancyResume(slice, relevance, now, rule, onSheet),
+      );
+    };
     const content = buildVersionContent(master, title, requirements, 'draft', tailor, translate, fit);
     // Разбор появился или обновился после прежней версии: она собирается заново, уже по нему.
     return { content, id: stableVersionId(candidateId, cluster.id, master.revision, content.snapshot) };
   };
   // B964: одобренное по прежнему отбору не пересобирается, пока сами данные те же.
-  const approved = candidateVersion(deps, candidateId, build(RECENT_FIRST).id);
-  if (approved?.status === 'approved') return { stored: approved };
+  for (const rule of [RECENT_FIRST, KEEP_RESULTS]) {
+    const approved = candidateVersion(deps, candidateId, build(rule).id);
+    if (approved?.status === 'approved') return { stored: approved };
+  }
   const { content: draft, id } = build();
   return { stored: null, id, draft, target };
 }
