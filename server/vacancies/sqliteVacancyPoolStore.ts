@@ -119,6 +119,7 @@ import {
   closedSelectionOffLoop,
   recentlyChecked,
   requestSelectionLiveness,
+  type SelectionPlaces,
   SELECTION_LIVENESS_TABLE,
 } from './selectionLiveness';
 import { markTextAbsent } from './textAbsent';
@@ -2498,8 +2499,11 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   }
 
   /** B797: верх подборки в сверку живости. */
-  requestSelectionLiveness(vacancyIds: readonly string[], nowMs: number = Date.now()): void {
-    requestSelectionLiveness(this.database, vacancyIds, nowMs);
+  requestSelectionLiveness(
+    request: readonly string[] | SelectionPlaces,
+    nowMs: number = Date.now(),
+  ): void {
+    requestSelectionLiveness(this.database, request, nowMs);
   }
 
   closedSelection(): ReadonlySet<string> {

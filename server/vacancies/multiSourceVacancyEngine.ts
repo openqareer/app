@@ -114,6 +114,7 @@ import {
   runSelectionLiveness,
   type LivenessVerdict,
   type SelectionLivenessReport,
+  type SelectionPlaces,
 } from './selectionLiveness';
 import type { VacancyLink, VacancyPoolStore } from './vacancyPoolStore';
 import {
@@ -1302,7 +1303,9 @@ export class MultiSourceVacancyEngine {
     if (typeof this.pool.loadClustersPage === 'function') {
       return this.pool
         .loadClustersPage(limit)
-        .filter((cluster) => cluster.status === 'active' && !this.pool.isClosedCluster?.(cluster.id));
+        .filter(
+          (cluster) => cluster.status === 'active' && !this.pool.isClosedCluster?.(cluster.id),
+        );
     }
     return this.getActiveClusters().slice(0, limit);
   }
@@ -2014,8 +2017,8 @@ export class MultiSourceVacancyEngine {
   }
 
   /** B797: верх подборки — в очередь сверки живости; сеть здесь не трогается. */
-  public requestSelectionLiveness(ids: readonly string[]): void {
-    this.pool.requestSelectionLiveness?.(ids);
+  public requestSelectionLiveness(request: readonly string[] | SelectionPlaces): void {
+    this.pool.requestSelectionLiveness?.(request);
   }
 
   /** B797: записи верха подборок, которые сверка застала снятыми. */
