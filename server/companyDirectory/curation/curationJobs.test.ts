@@ -1,5 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
+import { CLOSED_CARDS_TABLES } from '../../data/closedCardsSchema';
 import { COMPANY_DIRECTORY_MIGRATION } from '../../data/companyDirectorySchema';
 import { PLACEMENT_TABLES } from '../placement/placementSchema';
 import { CompanyCuration } from './companyCuration';
@@ -15,7 +16,7 @@ function setup() {
   const db = new DatabaseSync(':memory:');
   db.exec(COMPANY_DIRECTORY_MIGRATION);
   db.exec('ALTER TABLE company_directory ADD COLUMN evidence TEXT');
-  db.exec(PLACEMENT_TABLES);
+  db.exec(PLACEMENT_TABLES + CLOSED_CARDS_TABLES);
   db.exec(`CREATE TABLE vacancy_pool (id TEXT PRIMARY KEY, source_id TEXT NOT NULL, published_at TEXT, stored_at TEXT, payload TEXT NOT NULL, expired_at TEXT);
     CREATE TABLE vacancy_pool_index (id TEXT PRIMARY KEY, source_id TEXT NOT NULL, expired INTEGER NOT NULL DEFAULT 0, url TEXT NOT NULL DEFAULT '', search_text TEXT NOT NULL DEFAULT '');
     CREATE TABLE vacancy_clusters (id TEXT PRIMARY KEY, company TEXT NOT NULL, cluster_json TEXT NOT NULL);

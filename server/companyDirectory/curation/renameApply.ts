@@ -3,6 +3,7 @@ import type { UnifiedVacancy } from '../../domain/unifiedVacancy';
 import { poolPayload, registerPoolText } from '../../vacancies/poolText';
 import { searchTextOf } from '../../vacancies/vacancyPoolQuery';
 import { isCodeOfOneSource } from '../boardNameCode';
+import { notClosed } from '../../vacancies/closedCards';
 
 /**
  * B817 stage 2: the new company name reaches vacancies that are already
@@ -296,7 +297,8 @@ function clusterStep(db: DatabaseSync, jobs: readonly JobRow[]): number {
   // Names only (no JSON): case is folded here because SQLite folds ASCII only.
   const scanned = db
     .prepare(
-      'SELECT rowid AS rid, id, company FROM vacancy_clusters WHERE rowid > ? AND rowid <= ?',
+      `SELECT rowid AS rid, id, company FROM vacancy_clusters c
+        WHERE rowid > ? AND rowid <= ? AND ${notClosed('c.id')}`,
     )
     .all(from, upto) as unknown as { rid: number; id: string; company: string }[];
   const hits: ClusterHit[] = [];
