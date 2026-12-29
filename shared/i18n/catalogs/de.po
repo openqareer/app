@@ -11192,6 +11192,10 @@ msgid "Загружаем анкету…"
 msgstr "Formular wird geladen…"
 
 #. js-lingui-explicit-id
+msgid "На {host} нет поля для письма, отклик уйдёт без него"
+msgstr "{host} hat kein Feld für ein Anschreiben, Ihre Bewerbung geht ohne Anschreiben raus"
+
+#. js-lingui-explicit-id
 msgid "На почту пришёл код"
 msgstr "Wir brauchen den Code aus Ihrer E-Mail"
 
@@ -11228,12 +11232,20 @@ msgid "Письмо · {approvedLabel}"
 msgstr "Anschreiben · {approvedLabel}"
 
 #. js-lingui-explicit-id
+msgid "Письмо не приложилось, отклик не отправлен. Повторите."
+msgstr "Das Anschreiben wurde nicht angehängt, Ihre Bewerbung wurde nicht gesendet. Versuchen Sie es erneut."
+
+#. js-lingui-explicit-id
 msgid "Проверка на {host}"
 msgstr "Prüfung auf {host}"
 
 #. js-lingui-explicit-id
 msgid "Пройдите проверку"
 msgstr "Schließen Sie die Prüfung ab"
+
+#. js-lingui-explicit-id
+msgid "Форма заполнена. Откройте её, пройдите проверку и отправьте отклик."
+msgstr "Das Formular ist ausgefüllt. Öffnen Sie es, schließen Sie die Prüfung ab und senden Sie Ihre Bewerbung."
 
 #. js-lingui-explicit-id
 msgid "Что уйдёт в отклике"

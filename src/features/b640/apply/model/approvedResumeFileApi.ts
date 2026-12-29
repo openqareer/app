@@ -1,4 +1,4 @@
-import type { ApprovedResumeFile } from '../../../../../shared/approvedResumeFile';
+import type { ApprovedResumeFile, LetterFile } from '../../../../../shared/approvedResumeFile';
 import { apiFetch, readDataObject } from '../../../coach/apiClient';
 import { downloadResumeFile, saveFile } from '../../../site/resumeBuilder/resumeBuilderApi';
 import type { ExportFormat } from '../../../site/resumeBuilder/resumeBuilderStorage';
@@ -21,6 +21,17 @@ export async function approvedResumeFile(
     },
   );
   return readDataObject<ApprovedResumeFile>(response);
+}
+
+/** Одобренное письмо отклика в PDF; другой текст сервер не соберёт. */
+export async function letterFile(applicationId: string, text: string): Promise<LetterFile> {
+  const path = `/api/v1/candidate/applications/${encodeURIComponent(applicationId)}/letter-file`;
+  const response = await apiFetch(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text }),
+  });
+  return readDataObject<LetterFile>(response);
 }
 
 export async function downloadApprovedResume(

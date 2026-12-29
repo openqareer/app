@@ -10,6 +10,8 @@ import { isOwnProcessingLabel } from './atsOwnConsent';
 export interface CandidateFacts extends IdentityFacts {
   readonly resume?: AtsFile;
   readonly coverLetter?: string;
+  /** То же письмо файлом: у многих форм для него поле-файл. */
+  readonly letterFile?: AtsFile;
   /** Ответы кандидата по ключу поля: то, что он ввёл или подтвердил на экране «Анкета». */
   readonly answers: Readonly<Record<string, string>>;
 }
@@ -132,13 +134,38 @@ export const isResumeFile = (field: AtsField): boolean =>
 export const isCoverLetter = (field: AtsField): boolean =>
   (field.kind === 'textarea' || field.kind === 'text') && COVER_LETTER.test(field.label);
 
+export const isCoverLetterFile = (field: AtsField): boolean =>
+  field.kind === 'file' && !isResumeFile(field) && COVER_LETTER.test(field.label);
+
+/** В форме есть куда поставить письмо. */
+export const takesLetter = (fields: readonly AtsField[]): boolean =>
+  fields.some((field) => isCoverLetter(field) || isCoverLetterFile(field));
+
+/** Поле принимает PDF; пустой `accept` принимает всё. */
+export function acceptsPdf({ accept }: AtsField): boolean {
+  const tokens = (accept ?? '').toLowerCase().split(',').flatMap((token) => token.trim() || []);
+  return tokens.length === 0 || tokens.some((token) => PDF_TOKENS.has(token));
+}
+const PDF_TOKENS: ReadonlySet<string> = new Set([
+  '.pdf',
+  'pdf',
+  'application/pdf',
+  'application/*',
+  '*/*',
+]);
+
 /** Сам отказ отвечать на анкету о поле, национальности и подобном. */
 export const declines = (field: AtsField): boolean =>
   field.options.some((option) => DECLINE.test(option.label));
 
-function fileStep(field: AtsField, facts: CandidateFacts): Step {
+function fileStep(field: AtsField, fields: readonly AtsField[], facts: CandidateFacts): Step {
   if (isResumeFile(field) && facts.resume) {
     return { entry: { key: field.key, value: '', file: facts.resume } };
+  }
+  // Письмо, которое уже встаёт текстом, файлом не повторяется.
+  const isWanted = field.required || !fields.some(isCoverLetter);
+  if (isCoverLetterFile(field) && isWanted && facts.letterFile) {
+    return { entry: { key: field.key, value: '', file: facts.letterFile } };
   }
   return field.required ? { ask: 'no_answer' } : null;
 }
@@ -245,7 +272,7 @@ function stepFor(
 ): Step {
   const answer = facts.answers[field.key];
   const category = categoryOf(field);
-  if (field.kind === 'file') return fileStep(field, facts);
+  if (field.kind === 'file') return fileStep(field, fields, facts);
   if (field.kind === 'password') return null;
   // Ответ самого кандидата сильнее любого шаблона, кроме рассылок и хранения.
   if (answer !== undefined && answer !== '' && category !== 'marketing') {

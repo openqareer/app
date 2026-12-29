@@ -1,6 +1,6 @@
 // B787: отклик на сайте работодателя целиком внутри приложения; команды окна имитируются.
 import { expect, test, type Page } from '../fixtures/test';
-import { HOST, openAts as open } from './atsFixture';
+import { CITIES, HOST, openAts as open } from './atsFixture';
 import { expectGates } from './gates';
 
 const SHOTS = process.env.B640_SHOTS;
@@ -163,6 +163,52 @@ test.describe('B787: отклик на сайте работодателя в п
     expect(await commands(page, 'ats_form_code')).toHaveLength(2);
     expect(await commands(page, 'ats_form_submit')).toHaveLength(1);
     expect(await commands(page, 'ats_form_show')).toHaveLength(0);
+  });
+
+  test('B922: письмо уходит файлом, город выбирают до отправки', async ({ page }, info) => {
+    await open(page, 'form', { letterForm: true });
+    await answerQuestion(page);
+    // Своей строки за кандидата не выбираем: в профиле «Berlin», в списке их два.
+    await page.getByText(CITIES[0]!, { exact: true }).locator('visible=true').first().click();
+    await shot(page, 'city', info.project.name);
+    await withForm(page).first().click();
+    const letter = page.locator('.ap-parts > li', { hasText: 'Письмо' });
+    await expect(letter).toContainText('готово');
+    await expect(page.getByText('нет поля для письма')).toHaveCount(0);
+    await shot(page, 'letter-ready', info.project.name);
+    await send(page).click();
+    await expect(page.getByText(new RegExp(`^Отправлено .* · ${HOST}$`, 'u'))).toBeVisible();
+    const [fill] = await commands(page, 'ats_form_fill');
+    expect(JSON.stringify(fill)).toContain('Марина Соколова Cover Letter.pdf');
+    expect(JSON.stringify(fill)).toContain(CITIES[0]);
+  });
+
+  test('B922: «Отправить отклик с анкетой» показывает отправку', async ({ page }) => {
+    await open(page, 'form');
+    await answerQuestion(page);
+    await withForm(page).first().click();
+    const title = page.getByRole('heading', { name: 'Всё одобрено — можно отправлять' });
+    await expect(title).toBeInViewport();
+    // На 390 карточка — лист со своим фокусом.
+    if (page.viewportSize()!.width >= 768) await expect(title).toBeFocused();
+    await expect(
+      page.getByText(`На ${HOST} нет поля для письма, отклик уйдёт без него`),
+    ).toBeVisible();
+  });
+
+  test('B922: сайт просит проверку — заполненная форма открыта сразу', async ({ page }, info) => {
+    const calls = await open(page, 'form', { outcome: 'captcha' });
+    await answerQuestion(page);
+    await withForm(page).first().click();
+    await shot(page, 'no-letter-place', info.project.name);
+    await send(page).click();
+    await expect(page.getByRole('heading', { name: 'Пройдите проверку' })).toBeVisible();
+    await expect.poll(() => commands(page, 'ats_form_show')).toHaveLength(1);
+    await expect(send(page)).toHaveCount(0);
+    await expectLayout(page);
+    await expectGates(page);
+    await shot(page, 'captcha', info.project.name);
+    expect(calls).not.toContain('applied');
   });
 
   test('капча до нажатия: отклик в очереди, всё готово для копирования', async ({ page }) => {

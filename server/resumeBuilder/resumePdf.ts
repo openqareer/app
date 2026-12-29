@@ -33,7 +33,7 @@ interface ShapedFont {
  * Ligatures are switched off in the font itself: with `features` in the text options pdfkit skips
  * its word cache and shapes every line again each time its height is asked.
  */
-function useFont(doc: Doc, name: string, bytes: Buffer): void {
+export function useFont(doc: Doc, name: string, bytes: Buffer): void {
   doc.registerFont(name, bytes);
   doc.font(name);
   const font = (doc as unknown as { readonly _font: ShapedFont })._font;

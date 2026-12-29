@@ -11192,6 +11192,10 @@ msgid "Загружаем анкету…"
 msgstr "Carregando o formulário…"
 
 #. js-lingui-explicit-id
+msgid "На {host} нет поля для письма, отклик уйдёт без него"
+msgstr "{host} não tem campo para a carta, sua candidatura será enviada sem ela"
+
+#. js-lingui-explicit-id
 msgid "На почту пришёл код"
 msgstr "Precisamos do código do seu e-mail"
 
@@ -11228,12 +11232,20 @@ msgid "Письмо · {approvedLabel}"
 msgstr "Carta · {approvedLabel}"
 
 #. js-lingui-explicit-id
+msgid "Письмо не приложилось, отклик не отправлен. Повторите."
+msgstr "A carta não foi anexada e sua candidatura não foi enviada. Tente de novo."
+
+#. js-lingui-explicit-id
 msgid "Проверка на {host}"
 msgstr "Verificação em {host}"
 
 #. js-lingui-explicit-id
 msgid "Пройдите проверку"
 msgstr "Conclua a verificação"
+
+#. js-lingui-explicit-id
+msgid "Форма заполнена. Откройте её, пройдите проверку и отправьте отклик."
+msgstr "O formulário está preenchido. Abra, passe pela verificação e envie sua candidatura."
 
 #. js-lingui-explicit-id
 msgid "Что уйдёт в отклике"

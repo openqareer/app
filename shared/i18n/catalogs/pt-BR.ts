@@ -2795,6 +2795,7 @@
 "Ждём ответа {host}":["Aguardando ",["host"]],\
 "Ждём ответа {host} · {time}":["Aguardando ",["host"]," · ",["time"]],\
 "Загружаем анкету…":["Carregando o formulário…"],\
+"На {host} нет поля для письма, отклик уйдёт без него":[["host"]," não tem campo para a carta, sua candidatura será enviada sem ela"],\
 "На почту пришёл код":["Precisamos do código do seu e-mail"],\
 "Ответы":["Respostas"],\
 "Ответы · {count}":["Respostas · ",["count"]],\
@@ -2804,8 +2805,10 @@
 "Отправлено · {host}":["Enviado · ",["host"]],\
 "Отправлено {day}, {time} · {host}":["Enviado ",["day"],", ",["time"]," · ",["host"]],\
 "Письмо · {approvedLabel}":["Carta · ",["approvedLabel"]],\
+"Письмо не приложилось, отклик не отправлен. Повторите.":["A carta não foi anexada e sua candidatura não foi enviada. Tente de novo."],\
 "Проверка на {host}":["Verificação em ",["host"]],\
 "Пройдите проверку":["Conclua a verificação"],\
+"Форма заполнена. Откройте её, пройдите проверку и отправьте отклик.":["O formulário está preenchido. Abra, passe pela verificação e envie sua candidatura."],\
 "Что уйдёт в отклике":["O que será enviado"],\
 "Я уже откликнулся":["Eu já me candidatei"],\
 "Да":["Sim"],\

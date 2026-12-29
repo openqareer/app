@@ -12,7 +12,7 @@ import { userDirectoryFor } from '../auth/userDirectory';
 import { hasAutoApplyMandate } from '../candidate/applyMandate';
 import { fillAutoApplyQueue, type AutoApplyFillPorts, type AutoApplyVacancy } from '../candidate/autoApplyFill';
 import { platformStopOf } from '../candidate/autoApplyStops';
-import { SqliteCandidateAutomationRepository } from '../candidate/sqliteCandidateAutomationRepository';
+import { type CandidateAutomationQueueItem, SqliteCandidateAutomationRepository } from '../candidate/sqliteCandidateAutomationRepository';
 import { SqliteHhSessionRepository } from '../candidate/sqliteHhSessionRepository';
 import { SqliteQuestionnaireRepository } from '../candidate/sqliteQuestionnaireRepository';
 import { autoApplyMinimumFit, mayHaveSent } from '../domain/autoApply';
@@ -386,6 +386,16 @@ export interface AutoApplyLetters {
   resumeApproved(candidateId: string, clusterId: string, text: string): void;
   /** Письмо собрали заново: в очереди тот же текст. С контактом или чужим адресом он ждёт одобрения. */
   replaced(candidateId: string, clusterId: string, text: string): void;
+  /** Письмо, с которым уходит этот отклик: его одобрил кандидат или его правило. */
+  goingText(candidateId: string, clusterId: string, applicationId: string): string | null;
+}
+
+export function goingLetterText(
+  item: Pick<CandidateAutomationQueueItem, 'applicationId' | 'payload'> | null,
+  applicationId: string,
+): string | null {
+  if (item?.applicationId !== applicationId || !item.payload.approvalType) return null;
+  return item.payload.letterText.trim() ? item.payload.letterText : null;
 }
 
 /**
@@ -427,6 +437,8 @@ export function startAutoApplyFill(
   });
   return {
     approved: (candidateId, clusterId, text) => void stores.repository.approveLetter(candidateId, clusterId, text),
+    goingText: (candidateId, clusterId, applicationId) =>
+      goingLetterText(stores.repository.getQueueItemByCluster(candidateId, clusterId), applicationId),
     resumeApproved: (candidateId, clusterId, text) => stores.repository.approveResume(candidateId, clusterId, text),
     replaced: (candidateId, clusterId, text) =>
       void stores.repository.replaceLetter(candidateId, clusterId, text,
