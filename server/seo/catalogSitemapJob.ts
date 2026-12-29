@@ -22,6 +22,7 @@ import {
 import { recordListingHistory, type ListingCount } from './catalogListingHistory';
 import { CATALOG_CARD_ROLLOUT_TABLE_SQL } from './catalogCardRollout';
 import { publicCatalogEntrySql } from '../vacancies/catalogTextHidden';
+import { notMovedCard } from '../vacancies/closedCards';
 import { MIN_LISTING_SIZE } from '../vacancies/vacancyCatalogFacets';
 import { CATALOG_RU_SUMMARY_VERSION } from './catalogRuSummary';
 import { CATALOG_RU_SUMMARIES_TABLE_SQL } from './catalogRuSummaryStore';
@@ -84,7 +85,7 @@ function indexableJobs(database: DatabaseSync, now: Date, portion: number): Site
                          WHERE c.id = catalog_entries.cluster_id), 1) AS restricted
          FROM catalog_entries
         WHERE ${publicCatalogEntrySql()}
-          AND last_seen_ms >= ?
+          AND last_seen_ms >= ? AND ${notMovedCard('catalog_entries.cluster_id')}
           AND (EXISTS (SELECT 1 FROM catalog_card_rollout r
                         WHERE r.cluster_id = catalog_entries.cluster_id)
                OR length(trim(summary)) >= ?

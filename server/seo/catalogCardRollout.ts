@@ -17,6 +17,7 @@
 import { poolPayload, registerPoolText } from '../vacancies/poolText';
 import type { DatabaseSync } from 'node:sqlite';
 import { PRIVATE_EMPLOYER } from '../../shared/privateEmployer';
+import { notMovedCard } from '../vacancies/closedCards';
 import { hasPostingLocation } from '../vacancies/vacancyCatalogPage';
 import { CARD_SEEN_WITHIN_DAYS, INDEXED_CARD_SUMMARY_MIN } from './catalogIndexing';
 import { CATALOG_RU_SUMMARY_VERSION } from './catalogRuSummary';
@@ -169,6 +170,7 @@ function dayCandidates(
             AND e.path <> '' AND e.last_seen_ms >= ?
             AND trim(e.company) NOT IN ('', ?) AND e.role_slug IS NOT NULL
             AND NOT EXISTS (SELECT 1 FROM catalog_card_rollout r WHERE r.cluster_id = e.cluster_id)
+            AND ${notMovedCard('e.cluster_id')}
             AND NOT (e.salary_label GLOB '*[1-9]*' AND coalesce(
                   length(trim(e.summary)) >= ?
                   OR EXISTS (SELECT 1 FROM catalog_ru_summaries s
