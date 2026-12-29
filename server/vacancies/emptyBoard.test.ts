@@ -142,10 +142,10 @@ describe('B985: доска пуста только со второго раза 
     expect(left).toBe(0);
   });
 
-  it('переход CareerPlug на главную доску не опустошает, адрес — в журнале', async () => {
+  it('переход со ссылки CareerPlug на главную доску не опустошает, адрес — в журнале', async () => {
     const info = vi.spyOn(console, 'info').mockImplementation(() => {});
     const home: LinkProbe = async () => ({ status: 302, location: '/?from=job' });
-    const options = { id: 'ats-careerplug-acme', base: 'https://acme.careerplug.com/jobs' };
+    const options = { base: 'https://acme.careerplug.com/jobs' };
 
     const { left } = await readEmptyAt([0, 25, 26], home, options);
 
@@ -160,10 +160,10 @@ describe('B985: доска пуста только со второго раза 
     info.mockRestore();
   });
 
-  it('CareerPlug, отвечающий 404 на все страницы, опустошается как прежде', async () => {
+  it('доску CareerPlug списком не опустошают: каждую спрашивает проверка невиденных', async () => {
     const options = { id: 'ats-careerplug-acme', base: 'https://acme.careerplug.com/jobs' };
     const { left } = await readEmptyAt([0, 25, 26], GONE, options);
-    expect(left).toBe(0);
+    expect(left).toBe(5);
   });
 
   it('снятие доски по переходу называет адрес в журнале', async () => {

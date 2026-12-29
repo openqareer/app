@@ -168,6 +168,7 @@ import {
 } from './emptyBoard';
 import { notePageAsked, takePagesRoom, takeRemovalRoom, emptyBoardsOff } from './emptyBoardBudget';
 import { addsOnly } from './careerSites';
+import { isCareerPlugSource } from './redirectEvidence';
 import { logRemovalTally } from './removalTally';
 import { tallyStaleReasons, type StaleTally } from './staleReasons';
 import {
@@ -2818,6 +2819,8 @@ export class MultiSourceVacancyEngine {
     if (count < BOARD_CLOSED_AFTER_NOT_FOUND || !parseAtsBoardSourceId(source.id)) {
       return undefined;
     }
+    // B985: у CareerPlug снимает только страница вакансии, 404 на список — тоже не она.
+    if (isCareerPlugSource(source.id)) return undefined;
     if (this.pool.replaceSourceSliceAsync) {
       await this.pool.replaceSourceSliceAsync(source.id, [], { absent: 'remove' });
     } else {

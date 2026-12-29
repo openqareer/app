@@ -5,6 +5,14 @@ export function redirectTarget(url: string, location: string | undefined): strin
   return `${to.host}${to.pathname}`;
 }
 
+/**
+ * B985, временно: доску CareerPlug список не снимает — из снятых за отсутствие в нём одна ещё
+ * принимала отклики. Чтение только дополняет срез, снимает 404 или 410 страницы.
+ */
+export function isCareerPlugSource(sourceId: string): boolean {
+  return sourceId.startsWith('ats-careerplug-');
+}
+
 export function isCareerPlugLink(url: string): boolean {
   return URL.canParse(url) && /(?:^|\.)careerplug\.com$/u.test(new URL(url).hostname);
 }
