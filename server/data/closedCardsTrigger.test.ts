@@ -77,6 +77,25 @@ function insertCard(db: DatabaseSync, id: string, members: readonly (readonly [s
   );
   return performance.now() - startedAt;
 }
+/** План запроса из тела триггера: `EXPLAIN QUERY PLAN INSERT` тела триггеров не показывает. */
+function planOf(db: DatabaseSync, trigger: string): string[] {
+  const body = /SELECT NEW\.id[\s\S]*?(?=;\s*END)/u.exec(trigger)?.[0] ?? '';
+  const query = body.replaceAll('NEW.cluster_json', '?1').replaceAll('NEW.id', '?2');
+  const rows = db.prepare(`EXPLAIN QUERY PLAN ${query}`).all() as { detail: string }[];
+  return rows.map((row) => row.detail);
+}
+/** Схема трёх остальных триггеров закрытия и всё, что лежит в его таблицах. */
+const restOfClosing = (db: DatabaseSync) => ({
+  triggers: db
+    .prepare(
+      `SELECT name, sql FROM sqlite_master WHERE type = 'trigger' AND name LIKE '%\\_closed\\_%' ESCAPE '\\'
+          AND name <> 'vacancy_clusters_closed_new' ORDER BY name`,
+    )
+    .all(),
+  closed: db.prepare('SELECT * FROM closed_cards').all(),
+  created: db.prepare('SELECT * FROM closed_card_new').all(),
+  moves: db.prepare('SELECT * FROM closed_card_moves').all(),
+});
 const strangers = (count: number) =>
   Array.from({ length: count }, (_, i) => ['ats-other', `n${i}`] as const);
 const marked = (db: DatabaseSync) =>
@@ -104,6 +123,29 @@ describe('пометка карточек, заведённых из-за зак
     store.close();
   });
 
+  it('пока закрытых нет, при тех же ключах вставка быстрая и ничего не помечает', () => {
+    const store = open();
+    const db = store.transactionDatabase();
+    closeGiant(db, KEYS_OF_EACH_KIND);
+    db.prepare('DELETE FROM closed_cards').run();
+    expect(insertCard(db, 'cluster-many', strangers(20))).toBeLessThan(INSERT_LIMIT_MS);
+    insertCard(db, 'cluster-of-giant', [['ats-adp-7', '7']]);
+    expect(marked(db)).toEqual([]);
+    store.close();
+  });
+
+  it('ключ ищется по виду и значению, а не перебором вида; статистики планировщика нет', () => {
+    const store = open();
+    const db = store.transactionDatabase();
+    const stats = "SELECT count(*) AS n FROM sqlite_master WHERE name LIKE 'sqlite_stat%'";
+    expect(db.prepare(stats).get()).toEqual({ n: 0 });
+    const keySearch = (trigger: string) =>
+      planOf(db, trigger).find((step) => step.startsWith('SEARCH k '));
+    expect(keySearch(OLD_TRIGGER)).toContain('(kind=?)');
+    expect(keySearch(triggerSql(db))).toContain('(kind=? AND key=?)');
+    store.close();
+  });
+
   it('карточка с записью из закрытой помечена на любом месте в списке, чужая нет', () => {
     const store = open();
     const db = store.transactionDatabase();
@@ -128,6 +170,26 @@ describe('замена прежнего триггера', () => {
     const version = withRaw(schemaVersion);
     open().close();
     expect(withRaw(schemaVersion)).toEqual(version);
+  });
+
+  it('остальные триггеры закрытия и записанное в его таблицах замена не меняет', () => {
+    open().close();
+    installOld();
+    const before = withRaw((db) => {
+      closeGiant(db, 10);
+      insertCard(db, 'cluster-moved', [['ats-adp-7', '7']]);
+      db.prepare(
+        "INSERT INTO vacancy_cluster_keys VALUES ('member', 'ats-adp-7:7', 'cluster-moved')",
+      ).run();
+      return restOfClosing(db);
+    });
+    expect(before.triggers).toHaveLength(3);
+    expect([before.closed, before.created, before.moves].map((rows) => rows.length)).toEqual([
+      1, 1, 1,
+    ]);
+    open().close();
+    expect(withRaw(triggerSql)).toContain('CROSS JOIN');
+    expect(withRaw(restOfClosing)).toEqual(before);
   });
 
   it('вторая служба, открытая до замены, продолжает писать и помечает по-новому', () => {
