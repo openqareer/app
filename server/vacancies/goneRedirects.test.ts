@@ -13,7 +13,6 @@ describe('B985: какой переход говорит «вакансии не
       '/Recruiting/Jobs/JobNotFound',
     ],
     ['https://acme.bamboohr.com/careers/41', '/careers'],
-    ['https://acme.careerplug.com/jobs/3522394', '/'],
     ['https://acme.recruitee.com/o/engineer', 'https://recruitee.com/careers_not_hosted'],
   ])('%s → %s', (from, to) => {
     expect(saysGone(url(from), new URL(to, from))).toBe(true);
@@ -21,6 +20,8 @@ describe('B985: какой переход говорит «вакансии не
 
   it.each([
     ['https://acme.careerplug.com/jobs/3522394', '/account'],
+    // Временно: доски опустели разом, ответ площадки под нагрузкой не проверен.
+    ['https://acme.careerplug.com/jobs/3522394', '/'],
     // Общий переход на главную сайта площадки — так выглядит и блокировка.
     ['https://acme.careerplug.com/jobs/3522394', 'https://app.careerplug.com/'],
     ['https://acme.breezy.hr/p/abc-engineer', 'https://breezy.hr/'],

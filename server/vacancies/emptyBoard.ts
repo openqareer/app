@@ -1,5 +1,6 @@
 import { EMPTY_READING, emptySinceMs, PAGES_GONE } from './emptyReading';
 import { followsPosting, saysGone } from './goneRedirects';
+import { holdCareerPlugRedirect, redirectTarget } from './redirectEvidence';
 import { judgeLinkOutcome, type LinkProbe } from './linkLivenessProbe';
 import type { VacancyLink } from './vacancyPoolStore';
 
@@ -68,8 +69,16 @@ async function showsNoVacancy(link: VacancyLink, probe: LinkProbe): Promise<bool
       return judgeLinkOutcome(outcome, url).verdict === 'gone';
     }
     const next = new URL(location, url);
-    if (saysGone(new URL(link.url), next)) return true;
-    if (!followsPosting(new URL(link.url), next)) return false;
+    if (saysGone(new URL(link.url), next)) {
+      const redirect = redirectTarget(link.url, next.href);
+      console.info(JSON.stringify({ event: 'empty_board_redirect', url: link.url, redirect }));
+      return true;
+    }
+    if (!followsPosting(new URL(link.url), next)) {
+      // У CareerPlug такой переход доску держит; в журнале остаётся, куда увели.
+      holdCareerPlugRedirect(link.url, next.href);
+      return false;
+    }
     url = next.href;
   }
   return false;

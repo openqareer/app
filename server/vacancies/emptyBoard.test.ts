@@ -142,6 +142,48 @@ describe('B985: доска пуста только со второго раза 
     expect(left).toBe(0);
   });
 
+  it('переход CareerPlug на главную доску не опустошает, адрес — в журнале', async () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const home: LinkProbe = async () => ({ status: 302, location: '/?from=job' });
+    const options = { id: 'ats-careerplug-acme', base: 'https://acme.careerplug.com/jobs' };
+
+    const { left } = await readEmptyAt([0, 25, 26], home, options);
+
+    expect(left).toBe(5);
+    expect(info.mock.calls.map(([line]) => String(line))).toContainEqual(
+      JSON.stringify({
+        event: 'careerplug_redirect_held',
+        url: 'https://acme.careerplug.com/jobs/1000000',
+        redirect: 'acme.careerplug.com/',
+      }),
+    );
+    info.mockRestore();
+  });
+
+  it('CareerPlug, отвечающий 404 на все страницы, опустошается как прежде', async () => {
+    const options = { id: 'ats-careerplug-acme', base: 'https://acme.careerplug.com/jobs' };
+    const { left } = await readEmptyAt([0, 25, 26], GONE, options);
+    expect(left).toBe(0);
+  });
+
+  it('снятие доски по переходу называет адрес в журнале', async () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const list: LinkProbe = async () => ({ status: 302, location: '/careers?gone=1' });
+    const base = 'https://acme.bamboohr.com/careers';
+
+    const { left } = await readEmptyAt([0, 25, 26], list, { base });
+
+    expect(left).toBe(0);
+    expect(info.mock.calls.map(([line]) => String(line))).toContainEqual(
+      JSON.stringify({
+        event: 'empty_board_redirect',
+        url: 'https://acme.bamboohr.com/careers/1000000',
+        redirect: 'acme.bamboohr.com/careers',
+      }),
+    );
+    info.mockRestore();
+  });
+
   it('переход на вход ничего не подтверждает: доска остаётся', async () => {
     const login: LinkProbe = async () => ({ status: 302, location: '/login' });
     const { left } = await readEmptyAt([0, 25, 26], login, { base: PAYLOCITY });

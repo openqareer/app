@@ -5,6 +5,7 @@ import { guardWebFetch } from '../connectors/publicFetch';
 import { logGoneEvidence } from './goneEvidence';
 import { logRemovalTally, noteClosedTextAbsent } from './removalTally';
 import { officialFeedAsker } from './listedInFeed';
+import { holdCareerPlugRedirect, redirectTarget } from './redirectEvidence';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import { mapWithConcurrency } from './boundedConcurrency';
 
@@ -67,6 +68,14 @@ export type LinkVerdict = 'open' | 'gone' | 'unknown';
 export interface LinkJudgement {
   readonly verdict: LinkVerdict;
   readonly reason: string;
+  /** Снята по переходу: куда увели, только хост и путь. */
+  readonly redirect?: string;
+}
+
+/** Приговор «снята» по переходу называет его адрес: без него ложное снятие не разобрать. */
+function goneByRedirect(reason: string, url?: string, location?: string): LinkJudgement {
+  const redirect = url ? redirectTarget(url, location) : undefined;
+  return { verdict: 'gone', reason, ...(redirect ? { redirect } : {}) };
 }
 
 /**
@@ -127,7 +136,7 @@ export function judgeLinkOutcome(outcome: LinkProbeOutcome, url?: string): LinkJ
     return { verdict: 'unknown', reason: 'Страница не открывается, а лента вакансию не сняла' };
   }
   if (outcome.pageSignal === 'closed') {
-    return { verdict: 'gone', reason: SAID_CLOSED };
+    return goneByRedirect(SAID_CLOSED, url, outcome.location);
   }
   if (
     url &&
@@ -137,7 +146,10 @@ export function judgeLinkOutcome(outcome: LinkProbeOutcome, url?: string): LinkJ
     status < 400 &&
     redirectsToList(url, outcome.location)
   ) {
-    return { verdict: 'gone', reason: `Объявление снято: переход ${status} на список` };
+    // Удержание стоит над всеми правилами перехода: и на список, и на чужой домен.
+    return holdCareerPlugRedirect(url, outcome.location)
+      ? { verdict: 'unknown', reason: 'Переход CareerPlug пока не считается закрытием' }
+      : goneByRedirect(`Объявление снято: переход ${status} на список`, url, outcome.location);
   }
   return judgeStatus(outcome, url);
 }

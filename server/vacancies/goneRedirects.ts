@@ -27,7 +27,6 @@ const GONE_TARGETS: readonly GoneTarget[] = [
     target: (to) => /^\/careers\/?$/u.test(to.pathname),
     sameBoard: true,
   },
-  { host: /(?:^|\.)careerplug\.com$/u, target: (to) => to.pathname === '/', sameBoard: true },
   {
     host: /(?:^|\.)recruitee\.com$/u,
     target: (to) => to.pathname === '/careers_not_hosted',

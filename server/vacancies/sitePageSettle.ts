@@ -32,6 +32,8 @@ export interface Answer {
   readonly reason?: string;
   /** Открыта с кодом 200, а признаков вакансии на странице нет. */
   readonly bare?: boolean;
+  /** Ответ «нет» дан переходом: хост и путь. */
+  readonly redirect?: string;
 }
 
 export interface SettleDeps {
@@ -60,6 +62,7 @@ export interface Candidate {
   readonly goneMs: number;
   readonly noes: number;
   readonly held: boolean;
+  readonly redirect?: string;
 }
 
 export interface Recorded {
@@ -87,7 +90,7 @@ export function recordAnswers(database: DatabaseSync, answers: readonly Answer[]
        noes = noes + 1, lane = ${AWAITING_LANE}, due_ms = ? WHERE id = ?`,
   );
   const candidates = inTransaction(database, () =>
-    answers.flatMap(({ link, verdict, reason, bare }) => {
+    answers.flatMap(({ link, verdict, reason, bare, redirect }) => {
       if (verdict === 'open') {
         const missing = !stored.get(link.id);
         if (missing) openMissing = [...openMissing, link.id];
@@ -103,7 +106,7 @@ export function recordAnswers(database: DatabaseSync, answers: readonly Answer[]
       const goneMs = state.goneMs ?? nowMs;
       gone.run(nowMs, goneMs, goneMs + HOUR_MS, link.id);
       if (state.noes < 1 || nowMs - goneMs < HOUR_MS) return [];
-      return [{ link, goneMs, noes: state.noes + 1, held: state.held === 1 }];
+      return [{ link, goneMs, noes: state.noes + 1, held: state.held === 1, redirect }];
     }),
   );
   return { candidates, openMissing };
@@ -231,8 +234,11 @@ export async function settleCandidates(
       mark.run(verdict, verdict === 'held' ? 1 : 0, dueMs, reason ?? null, link.id);
     }
   });
+  const redirects = new Map(candidates.map(({ link, redirect }) => [link.id, redirect]));
   for (const { id, url } of retired) {
-    logGoneEvidence('link_probe', { id, url, verdict: 'gone', reason: 'site_page_check' });
+    const redirect = redirects.get(id);
+    const evidence = { id, url, verdict: 'gone', reason: 'site_page_check', redirect };
+    logGoneEvidence('link_probe', evidence);
   }
   const held = decisions.filter(({ verdict }) => verdict === 'held');
   return {
