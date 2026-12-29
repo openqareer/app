@@ -3027,7 +3027,7 @@
 "Роли, где ваш опыт подходит лучше всего. Отметьте подходящие и смотрите вакансии по ним.":["Ces postes correspondent le mieux à votre expérience. Sélectionnez ceux qui vous plaisent et consultez les offres correspondantes."],\
 "Чего может не хватать":["Ce qui manque peut-être"],\
 "Ближе всего к вашему опыту":["Au plus proche de votre expérience"],\
-"Вилка и число вакансий — по вакансиям за 30 дней; вилка — по вакансиям с указанной зарплатой.":["La fourchette et le nombre d’offres couvrent les 30 derniers jours. La fourchette s’appuie sur les offres avec salaire indiqué."],\
+"Вилка и число вакансий — по открытым вакансиям; вилка — по вакансиям с указанной зарплатой.":["La fourchette et le nombre d’offres couvrent les offres ouvertes. La fourchette s’appuie sur les offres avec salaire indiqué."],\
 "Искать в этой роли":["Rechercher ce poste"],\
 "Как посчитано":["Comment c’est calculé"],\
 "Роль по опыту":["Poste issu de votre expérience"],\
@@ -3191,7 +3191,7 @@
 "Роли поиска":["Postes visés"],\
 "Сравнить роли":["Comparer les postes"],\
 "Вакансии по роли «{label}»":["Offres pour ",["label"]],\
-"Вилка — по вакансиям с указанной зарплатой за 30 дней; число вакансий с зарплатой — у каждой роли. Где таких вакансий нет, вилку не показываем.":["La fourchette provient des offres avec salaire indiqué des 30 derniers jours. Chaque poste indique combien d’entre elles ont un salaire. Là où il n’y en a aucune, nous n’affichons pas de fourchette."],\
+"Вилка — по открытым вакансиям с указанной зарплатой; число вакансий с зарплатой — у каждой роли. Где таких вакансий нет, вилку не показываем.":["La fourchette provient des offres ouvertes avec salaire indiqué. Chaque poste indique combien d’entre elles ont un salaire. Là où il n’y en a aucune, nous n’affichons pas de fourchette."],\
 "Ролей пока нет — добавьте опыт в профиль":["Aucun poste pour l’instant. Ajoutez votre expérience à votre profil"],\
 "Роли по вашему опыту · {count}":["Postes issus de votre expérience · ",["count"]],\
 "Роли по вашему профилю":["Postes qui correspondent à votre profil"],\
@@ -5393,9 +5393,8 @@
 "Не удалось загрузить «Сегодня».":["Impossible de charger Aujourd’hui."],\
 "{day} в {time}":[["day"]," à ",["time"]],\
 "{count, plural, one {# вакансии} few {# вакансиям} many {# вакансиям} other {# вакансиям}}":[["count","plural",{"one":["#"," offre"],"other":["#"," offres"]}]],\
-"{vacancies} за 30 дней":[["vacancies"]," ces 30 derniers jours"],\
 "Ближе всего — роль «{label}»":["Poste le plus proche : ",["label"]],\
-"Вилка — по {sample} с указанной зарплатой за 30 дней. {label}.":["Fourchette basée sur ",["sample"]," avec salaire indiqué des 30 derniers jours. ",["label"],"."],\
+"Вилка — по {sample} с указанной зарплатой. {label}.":["Fourchette basée sur ",["sample"]," avec salaire indiqué. ",["label"],"."],\
 "Отклик не дошёл":["Votre candidature n’a pas été remise"],\
 "Посмотреть находку":["Voir le résultat"],\
 "{interviews, plural, one {# интервью} few {# интервью} many {# интервью} other {# интервью}}":[["interviews","plural",{"one":["#"," entretien"],"other":["#"," entretiens"]}]],\

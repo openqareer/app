@@ -35,7 +35,7 @@ export function busyHeavyReads(): HeavyReadJob[] {
 }
 
 interface ThreadReply<K extends HeavyReadJob> {
-  readonly result?: HeavyReadResult<K>;
+  readonly result?: Awaited<HeavyReadResult<K>>;
   readonly error?: string;
   readonly errorName?: string;
 }
@@ -56,12 +56,14 @@ export function runHeavyRead<K extends HeavyReadJob>(
   job: K,
   args: HeavyReadArgs,
   options: RunHeavyReadOptions = {},
-): Promise<HeavyReadResult<K>> {
+): Promise<Awaited<HeavyReadResult<K>>> {
   const path = database.location();
   const workerFile = options.workerFile ?? defaultWorkerFile();
   if (!path || !workerFile || !existsSync(workerFile)) {
     try {
-      return Promise.resolve(computeHeavyRead(database, job, args));
+      return Promise.resolve(computeHeavyRead(database, job, args)) as Promise<
+        Awaited<HeavyReadResult<K>>
+      >;
     } catch (error: unknown) {
       return Promise.reject(error);
     }
@@ -77,7 +79,7 @@ export function runHeavyRead<K extends HeavyReadJob>(
     worker.once('message', (message: ThreadReply<K>) => {
       settled = true;
       if (message.error !== undefined) reject(threadError(message.error, message.errorName));
-      else resolve(message.result as HeavyReadResult<K>);
+      else resolve(message.result as Awaited<HeavyReadResult<K>>);
       void worker.terminate();
     });
     worker.once('error', (error: Error) => {
@@ -132,7 +134,7 @@ export async function heavyRead<K extends HeavyReadJob>(
   args: HeavyReadArgs,
   log: HeavyReadLog,
   options: RunHeavyReadOptions = {},
-): Promise<HeavyReadResult<K>> {
+): Promise<Awaited<HeavyReadResult<K>>> {
   const started = Date.now();
   const result = await runHeavyRead(database, job, args, options);
   checkpointAfterRead(database, job, Date.now() - started, log);

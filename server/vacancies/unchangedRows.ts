@@ -9,6 +9,7 @@ import { clusterSeenWriter } from './clusterSeen';
 import { poolTextPack, rowPayload } from './poolText';
 import { freshnessAnchorMs } from './poolLiveness';
 import { sourceMemberKey } from './vacancyDeduplicator';
+import { notClosed } from './closedCards';
 import { withStatedFormat } from './hhWorkFormatSwitch';
 
 /**
@@ -69,7 +70,8 @@ export function unchangedRowMarker(database: DatabaseSync) {
   const read = database.prepare(
     `SELECT p.payload AS payload, ${poolTextPack('p')} AS textPack,
             (SELECT k.cluster_id FROM vacancy_cluster_keys k
-              WHERE k.kind = 'member' AND k.key = ? LIMIT 1) AS clusterId
+              WHERE k.kind = 'member' AND k.key = ? AND ${notClosed('k.cluster_id')}
+              LIMIT 1) AS clusterId
        FROM vacancy_pool p JOIN vacancy_pool_index i ON i.id = p.id
       WHERE p.id = ? AND p.source_id = ? AND p.expired_at IS NULL AND i.expired = 0`,
   );

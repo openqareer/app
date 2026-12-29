@@ -506,7 +506,7 @@ describe('SqliteVacancyPoolStore · queryMatchCandidates (B221 срез 2)', () 
     };
   }
 
-  it('отбирает только активные, непохороненные записи в окне свежести', () => {
+  it('отбирает только активные, непохороненные записи, старые тоже', () => {
     const { store } = openStore();
     const nowMs = Date.parse('2026-09-02T10:00:00.000Z');
     store.replaceSourceSlice('src', [
@@ -526,7 +526,7 @@ describe('SqliteVacancyPoolStore · queryMatchCandidates (B221 срез 2)', () 
       },
       { nowMs },
     );
-    expect(result.map((v) => v.id)).toEqual(['v1']);
+    expect(result.map((v) => v.id)).toEqual(['v1', 'v3']);
   });
 
   it('находит целевую роль и токены в search_text', () => {
@@ -881,7 +881,10 @@ describe('salaryCurrenciesByClusterIds (B861)', () => {
     insert.run('c4', 'f4', 't', 'c', JSON.stringify({}), 1, 1);
     insert.run('c5', 'f5', 't', 'c', JSON.stringify({ salary: { currency: 'USD' } }), 1, 1);
     const before = database.prepare('SELECT count(*) AS n FROM vacancy_clusters').get();
-    expect(store.salaryCurrenciesByClusterIds(['c1', 'c2', 'c3', 'c4', 'missing'])).toEqual({ EUR: 2, RUB: 1 });
+    expect(store.salaryCurrenciesByClusterIds(['c1', 'c2', 'c3', 'c4', 'missing'])).toEqual({
+      EUR: 2,
+      RUB: 1,
+    });
     expect(store.salaryCurrenciesByClusterIds([])).toEqual({});
     expect(database.prepare('SELECT count(*) AS n FROM vacancy_clusters').get()).toEqual(before);
     database.close();

@@ -110,10 +110,10 @@ function runLandingWriteJob(
 }
 
 /** Прод 24.11: карты сайта читают одним соединением и пишут порциями другим. */
-function runSitemapsWriteJob(
+async function runSitemapsWriteJob(
   path: string,
   { nowMs }: HeavyReadArgs,
-): HeavyReadResult<'sitemapsWrite'> {
+): Promise<Awaited<HeavyReadResult<'sitemapsWrite'>>> {
   const reader = new DatabaseSync(path, { readOnly: true });
   let writer: DatabaseSync | undefined;
   const closeReader = () => {
@@ -123,7 +123,7 @@ function runSitemapsWriteJob(
     reader.exec('PRAGMA busy_timeout = 10000;');
     writer = new DatabaseSync(path);
     applySqliteBusyTimeout(writer, SQLITE_HTTP_BUSY_TIMEOUT_MS);
-    return computeAndWriteSitemaps(reader, writer, new Date(nowMs), closeReader);
+    return await computeAndWriteSitemaps(reader, writer, new Date(nowMs), closeReader);
   } finally {
     closeReader();
     writer?.close();

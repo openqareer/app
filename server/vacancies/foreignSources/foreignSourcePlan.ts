@@ -4,6 +4,7 @@ import { withRemainingSources } from '../clusterExpiry';
 import { matchField, matchSource } from '../matchRowTable';
 import { sourceMemberKey } from '../vacancyDeduplicator';
 import type { ForeignSource } from './foreignSourceList';
+import { notClosed } from '../closedCards';
 
 /**
  * `renamed` имя берётся у хозяина, `kept` имя уже верное; `waiting` у хозяина нет того же
@@ -50,7 +51,8 @@ function adNumber(id: string): string | undefined {
 
 export function planForeignSources(db: DatabaseSync, list: readonly ForeignSource[]): ForeignPlan {
   const cardOf = db.prepare(
-    "SELECT cluster_id AS id FROM vacancy_cluster_keys WHERE kind = 'member' AND key = ?",
+    `SELECT cluster_id AS id FROM vacancy_cluster_keys k
+      WHERE kind = 'member' AND key = ? AND ${notClosed('k.cluster_id')}`,
   );
   const cards = new Set<string>();
   const looseCovered: string[] = [];
