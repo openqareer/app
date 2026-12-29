@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 import { CATALOG_RU_SUMMARY_VERSION } from './catalogRuSummary';
 import { CatalogRuSummaryStore } from './catalogRuSummaryStore';
+import { CLOSED_CARDS_TABLES } from '../data/closedCardsSchema';
 import { VACANCY_CATALOG_ENTRIES_TABLE, VACANCY_CLUSTERS_TABLE } from '../data/sqliteSchema';
 import { INDEXED_PLACE_MIN, INDEXED_PLACE_ROLE_MIN } from './catalogIndexing';
 import { readListingHistory } from './catalogListingHistory';
@@ -47,6 +48,7 @@ const JOB_TEXT = 'Build and run the hiring product. '.repeat(4);
 function database(rows: readonly Row[]): DatabaseSync {
   const db = new DatabaseSync(':memory:');
   db.exec(VACANCY_CATALOG_ENTRIES_TABLE);
+  db.exec(CLOSED_CARDS_TABLES);
   const insert = db.prepare(
     `INSERT INTO catalog_entries (
        cluster_id, entry_key, path, title, company, location, is_remote, salary_label, summary,
@@ -116,6 +118,16 @@ function parseSitemapXml(xml: string): string {
   expect(stack).toEqual([]);
   return root;
 }
+
+it('B996: карточка, заведённая из-за закрытия другой, в карту сайта не идёт', () => {
+  const db = database([{ id: 'moved' }, { id: 'plain' }]);
+  db.prepare("INSERT INTO closed_card_new VALUES ('cluster-moved', 1)").run();
+  const pages = computeCatalogSitemaps(db, NOW)
+    .flatMap((file) => locs(file.xml))
+    .filter((url) => url.includes('/vacancies/job/'));
+  expect(pages).toHaveLength(1);
+  expect(pages[0]).toContain('-plain');
+});
 
 describe('source restrictions in the jobs sitemap', () => {
   function withCluster(db: DatabaseSync, id: string, sourceIds: readonly string[]): void {
