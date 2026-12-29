@@ -1,4 +1,4 @@
-import { takeNewCard } from './newCardPortion';
+import { returnNewCards, takeNewCards } from './newCardPortion';
 import { MAX_READ_MS, noteUnreadCards, readResumablePages } from './readingPosition';
 import { readJazzhrCards, wholeListing } from './jazzhrBoard';
 import { taleoColumnHeaders, taleoPostedAt } from './taleoColumns';
@@ -11023,9 +11023,24 @@ const CAREERPLUG_BOARD_BUDGET_MS = 90_000;
  */
 export const CAREERPLUG_NEW_CARDS_PER_DAY = 2_000;
 
-function takeNewCareerplugCard(nowMs: number): boolean {
-  const env = 'OPENQAREER_CAREERPLUG_NEW_CARDS_PER_DAY';
-  return takeNewCard('careerplug', env, CAREERPLUG_NEW_CARDS_PER_DAY, nowMs);
+/** Известные вакансии — сразу в ответ, порция на остальные берётся одной записью на доску. */
+function planCareerplugCards(
+  sourceId: string,
+  items: readonly AtsHtmlBoardLink[],
+  deps: MultiSourceFetcherDeps,
+) {
+  const known = items.map((link) =>
+    knownHtmlRecord(deps.getKnownVacancy?.(sourceId + ':' + link.id), link),
+  );
+  const takenAtMs = (deps.now ?? Date.now)();
+  const granted = takeNewCards(
+    'careerplug',
+    'OPENQAREER_CAREERPLUG_NEW_CARDS_PER_DAY',
+    CAREERPLUG_NEW_CARDS_PER_DAY,
+    known.filter((record) => !record).length,
+    takenAtMs,
+  );
+  return { known, takenAtMs, granted };
 }
 let careerplugRequestQueue: Promise<void> = Promise.resolve();
 let careerplugNextRequestAt = 0;
@@ -11179,6 +11194,8 @@ async function fetchAtsHtmlBoard(
   let detailFailed = false;
   let rateLimit: Error | undefined;
   let deferred = false;
+  const plan = provider === 'careerplug' ? planCareerplugCards(source.id, items, deps) : undefined;
+  let opened = 0;
   let stopDetails = false;
   let viterbitNewDetails = 0;
   let cursor = 0;
@@ -11207,22 +11224,19 @@ async function fetchAtsHtmlBoard(
         }
         viterbitNewDetails += 1;
       }
-      if (provider === 'careerplug') {
-        const record = knownHtmlRecord(deps.getKnownVacancy?.(source.id + ':' + link.id), link);
-        if (record) {
-          records[index] = record;
-          continue;
-        }
+      if (plan) {
+        if (records[index]) continue;
         // Хотя бы одну карточку читаем всегда: чтение без единой записи выглядит пустой доской.
         if (now() >= deadline && records.some(Boolean)) {
           partial = true;
           continue;
         }
-        if (!takeNewCareerplugCard(now())) {
+        if (opened >= plan.granted) {
           partial = true;
           deferred = true;
           continue;
         }
+        opened += 1;
         await paceCareerplugRequest(deps);
       }
       try {
@@ -11254,8 +11268,12 @@ async function fetchAtsHtmlBoard(
     }
   };
   // CareerPlug всё равно спрашивается по одному: второй поток только обгонял бы отказ.
-  const workers = provider === 'careerplug' ? 1 : 2;
+  const workers = plan ? 1 : 2;
+  plan?.known.forEach((record, index) => {
+    if (record) records[index] = record;
+  });
   await Promise.all(Array.from({ length: Math.min(workers, items.length) }, () => detailWorker()));
+  if (plan) returnNewCards('careerplug', plan.granted - opened, plan.takenAtMs);
   // Ничего не прочитано из-за отказа: это ошибка источника с паузой, а не пустая доска. Карточки,
   // пропущенные после отказа, делают чтение неполным.
   if (rateLimit && !records.some(Boolean)) throw rateLimit;

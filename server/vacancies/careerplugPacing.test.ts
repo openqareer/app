@@ -1,6 +1,7 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UnifiedVacancy, VacancySourceConfig } from '../domain/unifiedVacancy';
 import { buildMultiSourceFetcher } from './multiSourceFetcher';
+import { loadDailyCount, useReadingPositions } from './readingPosition';
 import { COMPANY_LANE_SOURCE_TIMEOUT_MS } from './syncWave';
 
 const SOURCE: VacancySourceConfig = {
@@ -23,6 +24,8 @@ const CARD = `<script type="application/ld+json">{"@context":"https://schema.org
 "title":"Account Associate","description":"Benefits: health insurance, paid time off.",
 "datePosted":"2026-12-20","hiringOrganization":{"@type":"Organization","name":"Lexi Goza"}}</script>`;
 
+// Счёт порции лежит только в базе: без неё новые карточки не берутся.
+beforeEach(() => useReadingPositions(':memory:'));
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
@@ -167,5 +170,15 @@ describe('CareerPlug: суточная порция новых карточек 
     const result = await setup(() => new Response(CARD)).read();
 
     expect(result).toMatchObject({ partial: true, skipped: true });
+  });
+});
+
+describe('CareerPlug: неоткрытое возвращается в порцию (B886)', () => {
+  it('после 429 в счёте остаётся только открытая карточка', async () => {
+    const { read } = setup(limited);
+
+    await expect(read()).rejects.toThrow(/429/);
+
+    expect(loadDailyCount('careerplug', Math.floor(Date.now() / 86_400_000))).toBe(1);
   });
 });
