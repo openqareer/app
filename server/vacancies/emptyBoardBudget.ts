@@ -10,7 +10,7 @@ export const EMPTY_BOARD_PAGES_PER_TICK = 300;
 const PAGES_WINDOW_MS = 15 * 60_000;
 const DAY_MS = 24 * 60 * 60_000;
 
-/** Страниц за 15 минут; 0 останавливает проверки, неразборчивое значение — тоже. */
+/** Страниц за 15 минут; 0 выключает весь путь пустых досок, неразборчивое значение — тоже. */
 export function emptyBoardPagesPerTick(env: NodeJS.ProcessEnv = process.env): number {
   const value = Number(env.OPENQAREER_EMPTY_BOARD_PAGES ?? EMPTY_BOARD_PAGES_PER_TICK);
   return Number.isInteger(value) && value >= 0 ? value : 0;
@@ -30,6 +30,13 @@ const held = (limit: string, sourceId: string, cards: number): false => {
   console.info(JSON.stringify({ event: 'empty_board_limit', limit, sourceId, cards }));
   return false;
 };
+
+/** Выключенный путь не заказывает проверок и не снимает по уже полученным ответам. */
+export function emptyBoardsOff(sourceId: string, cards: number): boolean {
+  if (emptyBoardPagesPerTick() > 0) return false;
+  held('off', sourceId, cards);
+  return true;
+}
 
 /** Списывает снятие доски целиком; не помещается в сутки — доска остаётся целой. */
 export function takeRemovalRoom(

@@ -196,7 +196,7 @@ readonly SITE_REMOVAL_PATTERN='^(on|off)$'
 # B911: сколько ссылок сайтов компаний спрашивать за такт 15 мин; 0 выключает обход.
 readonly PAGE_CHECK_KEY='^OPENQAREER_PAGE_CHECK_PER_TICK$'
 readonly PAGE_CHECK_PATTERN='^(0|[1-9][0-9]{0,2}|1000)$'
-# B985: сколько страниц пустых досок проверять за 15 мин (по умолчанию 300); 0 останавливает.
+# B985: сколько страниц пустых досок проверять за 15 мин (по умолчанию 300); 0 останавливает проверки и снятия.
 readonly EMPTY_PAGES_KEY='^OPENQAREER_EMPTY_BOARD_PAGES$'
 # B969: имя работодателя вместо номера доски.
 readonly BOARD_NAMES_KEY='^OPENQAREER_BOARD_NAMES$'

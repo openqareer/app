@@ -166,7 +166,7 @@ import {
   noPageAlive,
   pagesConfirmedGone,
 } from './emptyBoard';
-import { notePageAsked, takePagesRoom, takeRemovalRoom } from './emptyBoardBudget';
+import { notePageAsked, takePagesRoom, takeRemovalRoom, emptyBoardsOff } from './emptyBoardBudget';
 import { addsOnly } from './careerSites';
 import { logRemovalTally } from './removalTally';
 import { tallyStaleReasons, type StaleTally } from './staleReasons';
@@ -3207,6 +3207,7 @@ export class MultiSourceVacancyEngine {
     const probe = this.sitePages?.probe;
     if (!probe || addsOnly(source.id) || refusesSliceReplace(existing, 0)) return false;
     if (!emptyBoardDue(source.lastErrorMessage, nowMs)) return false;
+    if (emptyBoardsOff(source.id, existing)) return false;
     if (pagesConfirmedGone(source.lastErrorMessage, nowMs)) return true;
     // Временем проверки записывается чтение, которое её заказало: не позже самой проверки.
     this.emptyBoardChecks.order(source.id, () => this.checkEmptyBoard(source, probe, nowMs));

@@ -64,7 +64,12 @@ const engineOn = (
 async function readEmptyAt(
   hours: readonly number[],
   probe: LinkProbe | undefined,
-  options: { id?: string; count?: number; base?: string } = {},
+  options: {
+    id?: string;
+    count?: number;
+    base?: string;
+    beforeRead?: (hour: number) => void;
+  } = {},
 ) {
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   const { id = 'ats-lever-acme', count = 5, base = 'https://boards.example/acme' } = options;
@@ -81,6 +86,7 @@ async function readEmptyAt(
   await engine.syncSource(id, undefined, T0 - HOUR);
   reading = [];
   for (const hour of hours) {
+    options.beforeRead?.(hour);
     await engine.syncSource(id, undefined, T0 + hour * HOUR);
     await engine.emptyBoardChecksIdle();
   }
@@ -200,6 +206,8 @@ describe('B985: пределы пути пустых досок', () => {
   };
   afterEach(() => {
     vi.useRealTimers();
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
     for (const key of ['removed', 'removed_period', 'pages', 'pages_period']) {
       sharedEmptyBoardStore.delete(key);
     }
@@ -221,6 +229,51 @@ describe('B985: пределы пути пустых досок', () => {
     const { left, asked } = await readEmptyAt([0, 25, 26], GONE);
     expect(asked).toEqual([]);
     expect(left).toBe(5);
+  });
+
+  const KEY = 'OPENQAREER_EMPTY_BOARD_PAGES';
+  const OFF = JSON.stringify({
+    event: 'empty_board_limit',
+    limit: 'off',
+    sourceId: 'ats-lever-acme',
+    cards: 5,
+  });
+  const journal = () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    return () => info.mock.calls.map(([line]) => String(line));
+  };
+
+  it.each(['0', 'много'])('ключ %s: новых проверок нет, доска цела', async (value) => {
+    const lines = journal();
+    vi.stubEnv(KEY, value);
+    const { left, asked, state } = await readEmptyAt([0, 25, 26], GONE);
+    expect(asked).toEqual([]);
+    expect(left).toBe(5);
+    expect(state.lastErrorMessage).toMatch(/^empty_reading n=3 open=5 /);
+    expect(lines()).toContain(OFF);
+  });
+
+  it.each(['0', 'много'])('ключ %s: подтверждения есть, а снятий ноль', async (value) => {
+    const lines = journal();
+    const beforeRead = (hour: number) => {
+      if (hour === 26) vi.stubEnv(KEY, value);
+    };
+    const { left, asked, state } = await readEmptyAt([0, 25, 26], GONE, { beforeRead });
+    expect(asked).toHaveLength(5);
+    expect(left).toBe(5);
+    expect(state.lastErrorMessage).toMatch(/^empty_reading .* pages_gone=/);
+    expect(lines()).toContain(OFF);
+  });
+
+  it('ключ убрали, подтверждения ещё годны — доска снимается без новых вопросов', async () => {
+    journal();
+    const beforeRead = (hour: number) => {
+      if (hour === 26) vi.stubEnv(KEY, '0');
+      if (hour === 27) vi.unstubAllEnvs();
+    };
+    const { left, asked } = await readEmptyAt([0, 25, 26, 27], GONE, { beforeRead });
+    expect(left).toBe(0);
+    expect(asked).toHaveLength(5);
   });
 
   it('проверенные страницы списываются из предела', async () => {
