@@ -23,6 +23,12 @@ import { createIndexNowNotifier } from './indexNow';
 import { holdVacancyCards } from './indexNowCards';
 import type { SitemapFile } from './sitemapXml';
 import { refreshMarketReports } from './marketReport';
+import {
+  createReportPause,
+  MarketReportPostponed,
+  MarketReportStopped,
+  type ReportPauseOptions,
+} from './marketReportPause';
 import type { MarketDashboardExtras, MarketReport } from '../../shared/marketReport';
 import { setMarketDashboardExtras, setMarketReports } from './marketReportSnapshot';
 
@@ -92,15 +98,25 @@ async function runCardRollout(database: DatabaseSync, log: SitemapLog, now: Date
   }
 }
 
+function logUnfinishedReport(error: unknown, log: SitemapLog): void {
+  if (error instanceof MarketReportStopped) log.info({}, 'market-report-stopped');
+  else if (error instanceof MarketReportPostponed)
+    log.error({ reason: error.reason, waitedMs: error.waitedMs }, 'market-report-postponed');
+  else log.error(sitemapFailure(error), 'market-report-failed');
+}
+
 /** Rebuilds the yearly market report once a day. */
 async function runMarketReport(
   database: DatabaseSync,
   log: SitemapLog,
-  now: Date,
+  waiting: Omit<ReportPauseOptions, 'log'>,
 ): Promise<boolean> {
   try {
-    const started = Date.now();
-    const written = await refreshMarketReports(database, now);
+    const pause = createReportPause({ ...waiting, log });
+    await pause();
+    const now = new Date();
+    const started = now.getTime();
+    const written = await refreshMarketReports(database, now, { pause });
     if (written > 0)
       log.info(
         { year: now.getUTCFullYear(), written, ms: Date.now() - started },
@@ -108,7 +124,7 @@ async function runMarketReport(
       );
     return true;
   } catch (error: unknown) {
-    log.error(sitemapFailure(error), 'market-report-failed');
+    logUnfinishedReport(error, log);
     return false;
   }
 }
@@ -120,22 +136,25 @@ const MARKET_REPORT_INTERVAL_MS = 24 * 60 * 60_000;
 /**
  * B916: отчёт обходит 2,5 млн карточек около 50 минут. Внутри задания карт он начинался заново после
  * каждой выкатки, и с 20.12 карты не записывались. Отчёт ждёт карты, карты его не ждут.
+ * B1000: ждёт и на старте, и посреди обхода (`marketReportPause`); остановка ожидание прерывает.
  */
 function scheduleMarketReportJob(
   database: DatabaseSync,
   log: SitemapLog,
-  sitemapsDone: () => Promise<unknown>,
+  sitemapsRunning: () => boolean,
 ): () => void {
-  return schedulePersistedJob(database, log, {
+  const stopping = new AbortController();
+  const stop = schedulePersistedJob(database, log, {
     job: 'market-report',
     heavy: 'long',
     firstRunMs: MARKET_REPORT_FIRST_RUN_MS,
     intervalMs: MARKET_REPORT_INTERVAL_MS,
-    run: async () => {
-      await sitemapsDone();
-      return runMarketReport(database, log, new Date());
-    },
+    run: () => runMarketReport(database, log, { sitemapsRunning, signal: stopping.signal }),
   });
+  return () => {
+    stop();
+    stopping.abort();
+  };
 }
 
 function logArchive(archive: SitemapBuildSummary['archive'], log: SitemapLog): void {
@@ -150,7 +169,6 @@ function scheduleWithReport(
   log: SitemapLog,
   run: () => Promise<boolean>,
 ): () => void {
-  let writing: Promise<unknown> = Promise.resolve();
   let running = false;
   const stopSitemaps = schedulePersistedJob(database, log, {
     job: 'catalog-sitemaps',
@@ -160,12 +178,10 @@ function scheduleWithReport(
     run: () => {
       if (running) return false;
       running = true;
-      const done = run().finally(() => (running = false));
-      writing = done;
-      return done;
+      return run().finally(() => (running = false));
     },
   });
-  const stopReport = scheduleMarketReportJob(database, log, () => writing);
+  const stopReport = scheduleMarketReportJob(database, log, () => running);
   return () => {
     stopSitemaps();
     stopReport();
