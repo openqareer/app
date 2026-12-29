@@ -3,7 +3,7 @@ import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import { readJsonLdPostings } from './freehire/jsonLdPosting';
 import { elementInnerHtml } from './htmlElement';
 import { syncAbortSignal } from './syncStages';
-import { takeNewCard } from './newCardPortion';
+import { returnNewCards, takeNewCards } from './newCardPortion';
 
 /**
  * B911: JazzHR отдаёт текст только на странице вакансии, а чтение открывало их все каждый раз.
@@ -25,9 +25,17 @@ export const JAZZHR_NEW_CARDS_PER_DAY = 2_000;
 const REFRESH_SHARE = 4;
 const DAY_MS = 86_400_000;
 
-function takeNewJazzhrCard(nowMs: number): boolean {
+/** Новые доски берут порцию разом; не вошедшие не открываются. */
+function grantNew(
+  links: readonly JazzhrLink[],
+  isNew: (link: JazzhrLink) => boolean,
+  nowMs: number,
+): { readonly queued: JazzhrLink[]; readonly granted: number } {
   const env = 'OPENQAREER_JAZZHR_NEW_CARDS_PER_DAY';
-  return takeNewCard('jazzhr', env, JAZZHR_NEW_CARDS_PER_DAY, nowMs);
+  const wanted = links.filter(isNew).length;
+  const granted = takeNewCards('jazzhr', env, JAZZHR_NEW_CARDS_PER_DAY, wanted, nowMs);
+  let left = granted;
+  return { queued: links.filter((link) => !isNew(link) || left-- > 0), granted };
 }
 
 function refreshDue(id: string, day: number): boolean {
@@ -246,7 +254,10 @@ function planCards(input: JazzhrCardsInput): Plan {
 
 export async function readJazzhrCards(input: JazzhrCardsInput): Promise<JazzhrCards> {
   const { records, cards, unknown, refresh } = planCards(input);
-  const fresh = shuffled(unknown).slice(0, JAZZHR_NEW_CARDS_LIMIT);
+  const isNew = (link: JazzhrLink) => !cards.get(link.id)!.known;
+  const takenAt = input.now();
+  const batch = shuffled(unknown).slice(0, JAZZHR_NEW_CARDS_LIMIT);
+  const { queued: fresh, granted } = grantNew(batch, isNew, takenAt);
   // Новые впереди: перечитывание известных занимает только остаток времени.
   const queue = [...fresh, ...shuffled(refresh)];
   const deadline = input.now() + JAZZHR_CARDS_BUDGET_MS;
@@ -254,12 +265,13 @@ export async function readJazzhrCards(input: JazzhrCardsInput): Promise<JazzhrCa
   let cursor = 0;
   let failed = false;
   let opened = 0;
+  let openedNew = 0;
   const worker = async (): Promise<void> => {
     while (cursor < queue.length && input.now() < deadline && !signal?.aborted) {
       const index = cursor++;
       const link = queue[index]!;
-      if (!cards.get(link.id)!.known && !takeNewJazzhrCard(input.now())) continue;
       if (index < fresh.length) opened += 1;
+      if (isNew(link)) openedNew += 1;
       const record = await input
         .fetchCard(link.url)
         .then((html) => cardRecord(html, cards.get(link.id)!))
@@ -269,6 +281,7 @@ export async function readJazzhrCards(input: JazzhrCardsInput): Promise<JazzhrCa
     }
   };
   await Promise.all(Array.from({ length: CARD_WORKERS }, () => worker()));
+  returnNewCards('jazzhr', granted - openedNew, takenAt);
   const unread = unknown.length - opened;
   return { records: [...records.values()], unread, failed };
 }

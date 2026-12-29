@@ -1,9 +1,6 @@
 import { loadDailyCount, saveDailyCount } from './readingPosition';
 
 const DAY_MS = 86_400_000;
-/** Счёт, который не удалось записать в занятую базу. */
-const unsaved = new Map<string, { day: number; used: number }>();
-
 function dailyLimit(envName: string, fallback: number): number {
   const raw = process.env[envName]?.trim();
   const set = raw ? Number(raw) : fallback;
@@ -11,20 +8,31 @@ function dailyLimit(envName: string, fallback: number): number {
 }
 
 /**
- * B911: ещё одна новая вакансия площадки в сегодняшнюю порцию. Счёт по суткам UTC хранится
- * в базе: перезапуск службы и чтение из другого потока его не обнуляют.
+ * B911: сколько из нужных новых вакансий площадки входит в сегодняшнюю порцию: одно чтение и одна
+ * запись на доску. Счёт по суткам UTC лежит только в базе: перезапуск и чтение из другого потока
+ * его не обнуляют. Не прочитался или не записался — ноль, новые придут следующим чтением.
  */
-export function takeNewCard(
+export function takeNewCards(
   platform: string,
   envName: string,
   fallback: number,
+  wanted: number,
   nowMs: number,
-): boolean {
+): number {
+  if (wanted <= 0) return 0;
   const day = Math.floor(nowMs / DAY_MS);
-  const held = unsaved.get(platform);
-  const used = Math.max(loadDailyCount(platform, day) ?? 0, held?.day === day ? held.used : 0);
-  if (used >= dailyLimit(envName, fallback)) return false;
-  if (saveDailyCount(platform, day, used + 1)) unsaved.delete(platform);
-  else unsaved.set(platform, { day, used: used + 1 });
-  return true;
+  const used = loadDailyCount(platform, day);
+  if (used === undefined) return 0;
+  const allowed = Math.max(0, Math.min(wanted, dailyLimit(envName, fallback) - used));
+  if (allowed === 0 || !saveDailyCount(platform, day, used + allowed)) return 0;
+  return allowed;
+}
+
+/** Взятое и не открытое — обратно в порцию тех же суток; сбой записи только уменьшит порцию. */
+export function returnNewCards(platform: string, count: number, takenAtMs: number): void {
+  if (count <= 0) return;
+  const day = Math.floor(takenAtMs / DAY_MS);
+  const used = loadDailyCount(platform, day);
+  // Сутки сменились (счёт за них уже чужой) — возвращать некуда.
+  if (used) saveDailyCount(platform, day, Math.max(0, used - count));
 }
