@@ -3182,7 +3182,9 @@ export class MultiSourceVacancyEngine {
     const { total: existing, active } = await this.sourceSlice(source.id);
     // B886, B985: площадка, которая не открылась, читается как пустая (25.12: 1 775 вакансий с 355
     // досок, часть открыта). Пустому списку верим только после проверки.
-    const emptied = read.length === 0 && active > 0;
+    // Площадки, где пропавших спрашивает карточка (B911), идут прежним путём: там снимает она,
+    // а в очередь к ней пропавших ставит только замена среза.
+    const emptied = read.length === 0 && active > 0 && !confirmsAbsence(source.id);
     const closedBoard =
       emptied &&
       this.emptyBoardClosed(source, existing, nowMs) &&

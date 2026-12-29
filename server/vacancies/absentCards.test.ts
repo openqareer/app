@@ -168,6 +168,18 @@ describe('пропавшие из списка Oracle снимаются по п
     },
   );
 
+  it('пустое чтение тоже ставит пропавших в очередь карточек (B985)', async () => {
+    vi.spyOn(console, 'info').mockImplementation(() => undefined);
+    const w = await world();
+    await w.read([]);
+    const queued = w.pool
+      .transactionDatabase()
+      .prepare('SELECT card_id FROM vacancy_absent_queue ORDER BY card_id')
+      .all() as { card_id: string }[];
+    expect(queued.map((row) => row.card_id)).toEqual(['100', '101', '102']);
+    expect(w.alive()).toEqual(['100', '101', '102']);
+  });
+
   it('после снятия карточка с живой копией из другого источника остаётся', async () => {
     vi.spyOn(console, 'info').mockImplementation(() => undefined);
     const w = await world(false, '101');
