@@ -1,12 +1,14 @@
 import type { DatabaseSync } from 'node:sqlite';
+import { dropAbsorbRedirect } from '../absorbRedirects/absorbRedirects';
 import { tableExists } from '../clusterSplit';
 import { restoreRows, ROWID, type Row } from '../clusterSplitJournal';
 
 /**
  * B910: журнал склейки. На каждую ушедшую карточку одна строка: прежние строки её и главной,
  * что записано главной и какие переходы переставлены. По нему склейка откатывается целиком.
+ * `absorbed_by`: главную уже поглотило обычное сведение, откат оставил склейку как есть (B959).
  */
-export const CARD_MERGE_JOURNAL_TABLE = `
+const CARD_MERGE_JOURNAL_TABLE = `
 CREATE TABLE IF NOT EXISTS card_merge_journal (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   step_id TEXT NOT NULL,
@@ -17,9 +19,19 @@ CREATE TABLE IF NOT EXISTS card_merge_journal (
   main_rows_json TEXT NOT NULL,
   main_after_json TEXT NOT NULL,
   moved_redirects_json TEXT NOT NULL,
-  created_at INTEGER NOT NULL
+  created_at INTEGER NOT NULL,
+  absorbed_by TEXT
 ) STRICT;
 `;
+
+/** Журнал первой пробы (#2477) мог появиться без `absorbed_by`. */
+export function ensureCardMergeJournal(db: DatabaseSync): void {
+  db.exec(CARD_MERGE_JOURNAL_TABLE);
+  const columns = db.prepare('PRAGMA table_info(card_merge_journal)').all() as { name: string }[];
+  if (!columns.some(({ name }) => name === 'absorbed_by')) {
+    db.exec('ALTER TABLE card_merge_journal ADD COLUMN absorbed_by TEXT');
+  }
+}
 
 export interface MergeJournalRow {
   readonly id: number;
@@ -94,6 +106,7 @@ function withFreeRowid(db: DatabaseSync, table: string, row: Row): Row {
 }
 
 export function restoreCard(db: DatabaseSync, clusterId: string, snapshot: CardRows): void {
+  dropAbsorbRedirect(db, clusterId);
   removeCard(db, clusterId);
   for (const { table } of CARD_TABLES) {
     const saved = snapshot[table] ?? [];

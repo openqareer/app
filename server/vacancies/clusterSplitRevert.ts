@@ -1,4 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
+import { dropAbsorbRedirect } from './absorbRedirects/absorbRedirects';
 import { forgetCatalogFirstSeen } from './catalogEntryWriter';
 import { CLUSTER_SPLIT_BUDGET_MS, CLUSTER_SPLIT_MAX_PIECES } from './clusterSplitContext';
 import {
@@ -120,6 +121,7 @@ function restoreFounder(db: DatabaseSync, entry: JournalRow, pieceIds: readonly 
     db.prepare(`DELETE FROM ${table} WHERE cluster_id = ?`).run(id);
     restoreRows(db, table, catalogRowsToRestore(db, table, rows, pieces));
   }
+  dropAbsorbRedirect(db, id);
   const redirect = db.prepare(
     'DELETE FROM vacancy_catalog_redirects WHERE step_id = ? AND old_key = ?',
   );

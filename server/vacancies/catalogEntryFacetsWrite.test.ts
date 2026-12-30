@@ -8,7 +8,7 @@ function setup() {
   const db = new DatabaseSync(':memory:');
   db.exec(VACANCY_CATALOG_ENTRIES_TABLE);
   db.exec(
-    'CREATE TABLE IF NOT EXISTS vacancy_catalog_redirects (old_key TEXT, old_path TEXT, new_cluster_id TEXT)',
+    'CREATE TABLE IF NOT EXISTS vacancy_catalog_redirects (old_key TEXT, old_path TEXT, new_cluster_id TEXT, step_id TEXT)',
   );
   return { db, statements: prepareCatalogProjectionStatements(db) };
 }

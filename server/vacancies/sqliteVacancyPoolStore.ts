@@ -63,6 +63,10 @@ import { CLOSED_CARDS_SCHEMA, replaceSlowClosedTrigger } from '../data/closedCar
 import { CLUSTER_SPLIT_TABLES } from '../data/clusterSplitSchema';
 import { closedCardIntake } from './closedCardIntake';
 import { closedCardIds, movedCardIds, notClosed } from './closedCards';
+import {
+  prepareAbsorbRedirects,
+  type AbsorbRedirectOptions,
+} from './absorbRedirects/absorbRedirects';
 import { candidateReferencedClusters } from './clusterSplit';
 import { createPassCursor, type PassCursor } from '../maintenance/passCursor';
 import {
@@ -514,6 +518,8 @@ export interface SqliteVacancyPoolStoreOptions {
   readonly writeBudgetMs?: number;
   /** Ожидание между транзакциями записи кластеров; нужно только фоновому писателю. */
   readonly clusterWritePause?: () => void;
+  /** B959: переход с адреса карточки, поглощённой сведением; по умолчанию выключено. */
+  readonly absorbRedirects?: AbsorbRedirectOptions;
   /** Свидетель каждой транзакции записи и итога замены среза — для журнала обслуживателя. */
   readonly onWrite?: (event: PoolWriteEvent) => void;
   /** Подбор по смыслу вместо LIKE по описанию (B267 S3); по умолчанию старое поведение. */
@@ -581,6 +587,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   private readonly writeChunkSize: number;
   private readonly writeBudgetMs: number;
   private readonly clusterWritePause: (() => void) | undefined;
+  private readonly absorbRedirects: AbsorbRedirectOptions | undefined;
   private readonly onWrite?: (event: PoolWriteEvent) => void;
   /** Окно rowid для снятия кластеров со снятых строк hh (B641). */
   private expiredHhClusterCursor = 0;
@@ -630,6 +637,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     this.writeChunkSize = Math.max(1, Math.floor(writeChunkSize));
     this.writeBudgetMs = Math.max(0, writeBudgetMs ?? DEFAULT_POOL_WRITE_BUDGET_MS);
     this.clusterWritePause = options.clusterWritePause;
+    this.absorbRedirects = options.absorbRedirects;
     this.onWrite = options.onWrite;
     this.matchMode = options.matchMode ?? 'legacy';
     this.bucketSizeCap = Math.max(1, Math.floor(options.bucketSizeCap ?? BUCKET_SIZE_CAP));
@@ -655,8 +663,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     this.database.exec(MATCH_ORDER_SCHEMA);
     this.database.exec(VACANCY_CLUSTER_INPUT_TABLE);
     this.database.exec(VACANCY_POOL_GONE_TABLE);
-    this.database.exec(ABSENT_QUEUE_TABLE);
-    this.database.exec(FEED_RELISTED_TABLE);
+    this.database.exec(ABSENT_QUEUE_TABLE + FEED_RELISTED_TABLE);
     this.database.exec(VACANCY_CLUSTERS_TABLE);
     this.database.exec(VACANCY_CATALOG_ENTRIES_TABLE);
     this.database.exec(CATALOG_TEXT_HIDDEN_TABLE_SQL);
@@ -3263,17 +3270,23 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     // Слияния идут сразу за записью партии: зазор нужен и между этими двумя вызовами.
     this.clusterWritePause?.();
     const writer = this.clusterWriter();
+    const { mode = 'off', onAbsorb } = this.absorbRedirects ?? {};
+    const redirects =
+      mode === 'count' || mode === 'on' ? prepareAbsorbRedirects(this.database, mode) : undefined;
     this.writeInPortions(
       merges,
       ({ kept, goneIds }) => ({ kept: writer.prepare(kept), goneIds }),
       ({ kept, goneIds }) => {
-        writer.write(kept);
+        const writeKept = () => writer.write(kept);
+        if (redirects) redirects.follow(goneIds, kept.cluster, writeKept);
+        else writeKept();
         for (const id of goneIds) {
           this.deleteClusterRows(id);
           writer.touched(id);
         }
       },
     );
+    if (redirects) onAbsorb?.(redirects.tally());
   }
 
   /**

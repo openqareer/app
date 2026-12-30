@@ -15,6 +15,7 @@ readonly ALLOWED_KEYS=(
   CLUSTER_SPLIT_ENABLED
   CLUSTER_SPLIT_RSS_LIMIT_BYTES
   OPENQAREER_ABSENT_CONFIRM_PER_TURN
+  OPENQAREER_ABSORB_REDIRECTS
   OPENQAREER_AGED_BOARDS_PER_TICK
   OPENQAREER_ANTHROPIC_API_KEY
   OPENQAREER_AUTO_APPLY_USERNAMES
@@ -172,8 +173,9 @@ readonly MATCH_ROW_MOVE_PATTERN='^(off|on|back)$'
 # выключено, только счёт или запись. Тот же набор у noindex для Яндекса (B912).
 readonly COUNT_MODE_KEY='^OPENQAREER_(BOARD_LINKS|CATALOG_ADDRESS_FILL|COMPANY_SOURCES|POOL_COMPACT|POOL_REPACK|HEAD_RECHECK|HIDE_NO_TEXT|YANDEX_CARDS|YANDEX_LISTS)$'
 readonly COUNT_MODE_PATTERN='^(off|count|on)$'
-# Проба склейки карточек Oracle (B910): выключена, только счёт, запись или возврат по журналу.
-readonly CARD_MERGE_KEY='^OPENQAREER_CARD_MERGE$'
+# Проба склейки карточек Oracle (B910) и переходы с поглощённых карточек (B959): выключено, только счёт,
+# запись или возврат по журналу.
+readonly CARD_MERGE_KEY='^OPENQAREER_(ABSORB_REDIRECTS|CARD_MERGE)$'
 readonly CARD_MERGE_PATTERN='^(off|count|on|back)$'
 # Источники, читавшие сайт чужой компании (B907): выключено, только счёт, запись или возврат по журналу.
 readonly FOREIGN_SOURCES_KEY='^OPENQAREER_FOREIGN_SOURCES$'

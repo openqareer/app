@@ -3,7 +3,7 @@ import type { VacancyCluster } from '../../domain/unifiedVacancy';
 import { writeCatalogEntry } from '../catalogEntryWriter';
 import { prepareSplitWriters, writeRow, type SplitWriters } from '../clusterSplitWrite';
 import { absorbCluster } from '../vacancyDeduplicator';
-import { CARD_MERGE_JOURNAL_TABLE, removeCard, snapshotCard } from './cardMergeJournal';
+import { ensureCardMergeJournal, removeCard, snapshotCard } from './cardMergeJournal';
 import {
   hasOpenPage,
   heldByPeople,
@@ -184,7 +184,7 @@ export function mergeCardsStep(
   const tally = { merged: 0, redirects: 0, refused: 0 };
   if (planMs > CARD_MERGE_PLAN_LIMIT_MS)
     return { stepId, planned: pairs.length, ...tally, planMs, writeMs: 0 };
-  db.exec(CARD_MERGE_JOURNAL_TABLE);
+  ensureCardMergeJournal(db);
   const writers = prepareSplitWriters(db, now);
   const startedAt = performance.now();
   db.exec('BEGIN IMMEDIATE');

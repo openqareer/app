@@ -61,6 +61,7 @@ const ID_EXCEPTIONS: Readonly<Record<string, string>> = {
   'closed_card_moves.closed_id': POOL,
   'cluster_split_progress.cluster_id': POOL,
   'vacancy_catalog_redirects.new_cluster_id': POOL,
+  'absorb_redirect_journal.new_cluster_id': POOL,
   'catalog_card_rollout.cluster_id': POOL,
   'catalog_dead_card.cluster_id': POOL,
   'catalog_entries.cluster_id': POOL,
