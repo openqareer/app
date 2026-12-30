@@ -6,8 +6,10 @@ import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { buildApp } from '../app';
 import { config as baseConfig, noSessions } from '../appTestHarness';
 import { SqliteCandidateStore } from '../data/sqliteCandidateStore';
+import { schedulePersistedJob } from '../maintenance/persistedJobSchedule';
 import { openSideTablesForPurgeTest } from '../routes/accountPurgeTestHarness';
 import { scheduleExpiredPurge } from './expiredPurgeSchedule';
+import { readyForPurge } from './expiredPurgeTestHarness';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
 
 const directory = mkdtempSync(join(tmpdir(), 'oq-purge-schedule-'));
@@ -32,19 +34,22 @@ async function prodLikeDatabase(name: string): Promise<string> {
   await app.ready();
   openSideTablesForPurgeTest(databasePath, config.dataEncryptionKey, candidateStore);
   new SqliteVacancyPoolStore({ databasePath }).close();
+  const database = new DatabaseSync(databasePath);
+  readyForPurge(database);
+  database.close();
   await app.close();
   candidateStore.close();
   return databasePath;
 }
 
-function watch(databasePath: string) {
+function watch(databasePath: string, mode: 'dry' | 'on' = 'dry', perDay = 0) {
   const database = new DatabaseSync(databasePath);
   database.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 0;');
   const info = vi.fn();
   const error = vi.fn();
   vi.useFakeTimers();
-  scheduleExpiredPurge(database, 'dry', { info, error });
-  return { info, error };
+  const stop = scheduleExpiredPurge(database, mode, { info, error }, { perDay });
+  return { database, info, error, stop };
 }
 
 describe('расписание чистки (B878)', () => {
@@ -64,19 +69,91 @@ describe('расписание чистки (B878)', () => {
     expect(info).toHaveBeenCalledWith(expect.anything(), 'expired-purge-pass');
   });
 
-  it('занятую базу пишет кодом и шагом и пробует снова через минуту', async () => {
+  it('занятую базу пишет кодом и шагом и пробует снова через секунды', async () => {
     const databasePath = await prodLikeDatabase('busy.sqlite');
     const { info, error } = watch(databasePath);
     const writer = new DatabaseSync(databasePath);
     writer.exec('BEGIN IMMEDIATE');
     await vi.advanceTimersByTimeAsync(10 * 60_000);
-    expect(error).toHaveBeenCalledWith(
-      expect.objectContaining({ sqliteCode: 5, stage: 'cursor-save', reason: undefined }),
-      'expired-purge-failed',
+    expect(error).not.toHaveBeenCalled();
+    expect(info).toHaveBeenCalledWith(
+      expect.objectContaining({ sqliteCode: 5 }),
+      'expired-purge-busy',
     );
     writer.exec('ROLLBACK');
     writer.close();
-    await vi.advanceTimersByTimeAsync(61_000);
+    await vi.advanceTimersByTimeAsync(6_000);
     expect(info).toHaveBeenCalledWith(expect.anything(), 'expired-purge-pass');
+  });
+
+  const passes = (info: ReturnType<typeof vi.fn>) =>
+    info.mock.calls.filter(([, message]) => message === 'expired-purge-pass').length;
+
+  it('после перезапуска законченный проход ждёт свои сутки', async () => {
+    const databasePath = await prodLikeDatabase('rest.sqlite');
+    const first = watch(databasePath);
+    await vi.advanceTimersByTimeAsync(3 * 60_000);
+    expect(passes(first.info)).toBe(1);
+    first.stop();
+
+    const second = watch(databasePath);
+    await vi.advanceTimersByTimeAsync(23 * 60 * 60_000);
+    expect(passes(second.info)).toBe(0);
+    await vi.advanceTimersByTimeAsync(60 * 60_000);
+    expect(passes(second.info)).toBe(1);
+  });
+
+  it.each(['landing-stats', 'catalog-sitemaps', 'market-report'])(
+    'не работает, пока идёт %s',
+    async (job) => {
+      const { database, info } = watch(await prodLikeDatabase(`${job}.sqlite`));
+      let finish = (_done: boolean): void => undefined;
+      const stopJob = schedulePersistedJob(
+        database,
+        { error: vi.fn() },
+        {
+          job,
+          heavy: 'long',
+          firstRunMs: 60_000,
+          intervalMs: 24 * 60 * 60_000,
+          run: () => new Promise<boolean>((resolve) => (finish = resolve)),
+        },
+      );
+      await vi.advanceTimersByTimeAsync(20 * 60_000);
+      expect(info).toHaveBeenCalledWith(
+        expect.objectContaining({ reason: job }),
+        'expired-purge-waiting',
+      );
+      expect(passes(info)).toBe(0);
+      finish(true);
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(passes(info)).toBe(1);
+      stopJob();
+    },
+  );
+
+  it('уступает сайту и приёму: ограничитель уплотнения спрашивается перед каждой порцией', async () => {
+    const database = new DatabaseSync(await prodLikeDatabase('load.sqlite'));
+    database.exec('PRAGMA journal_mode = WAL');
+    const info = vi.fn();
+    let reason: string | undefined = 'intake';
+    vi.useFakeTimers();
+    scheduleExpiredPurge(
+      database,
+      'dry',
+      { info, error: vi.fn() },
+      { perDay: 0, load: () => reason },
+    );
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    expect(passes(info)).toBe(0);
+    reason = undefined;
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(passes(info)).toBe(1);
+  });
+
+  it('режим on без предела в сутки ничего не запускает', async () => {
+    const { info } = watch(await prodLikeDatabase('zero.sqlite'), 'on', 0);
+    await vi.advanceTimersByTimeAsync(60 * 60_000);
+    expect(info.mock.calls).toEqual([[{ mode: 'on', perDay: 0 }, 'expired-purge-stopped']]);
   });
 });

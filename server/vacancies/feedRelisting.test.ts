@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { UnifiedVacancy, VacancySourceConfig } from '../domain/unifiedVacancy';
 import { createExpiredPurge } from './expiredPurge';
 import { PEOPLE_REFERENCES } from './expiredPurgeReferences';
+import { readyForPurge } from './expiredPurgeTestHarness';
 import { MultiSourceVacancyEngine } from './multiSourceVacancyEngine';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
 
@@ -271,7 +272,8 @@ describe('B891: официальная лента показывает снят�
     database
       .prepare('UPDATE vacancy_pool_index SET observed_ms = ? WHERE id = ?')
       .run(Date.now() - 20 * DAY, id);
-    await createExpiredPurge(database, { mode: 'on' }).step();
+    readyForPurge(database);
+    createExpiredPurge(database, { mode: 'on', perDay: 10 }).step();
     expect(database.prepare('SELECT count(*) AS n FROM vacancy_pool_gone').get()).toEqual({ n: 1 });
     return { ...setup, id, before };
   }

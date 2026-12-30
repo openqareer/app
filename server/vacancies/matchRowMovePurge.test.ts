@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import { createExpiredPurge } from './expiredPurge';
 import { PEOPLE_REFERENCES } from './expiredPurgeReferences';
-import { backfillMatchFactsBatch, ensureMatchFacts } from './matchFactsTable';
+import { readyForPurge } from './expiredPurgeTestHarness';
 import { createMatchRowMove } from './matchRowMove';
 import { matchPayload, parseMatchPayload } from './matchRowTable';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
@@ -105,8 +105,7 @@ beforeEach(() => {
   moving = connect(path);
   for (const [table, column] of PEOPLE_REFERENCES)
     moving.exec(`CREATE TABLE IF NOT EXISTS ${table} (${column} TEXT)`);
-  ensureMatchFacts(moving);
-  while (!backfillMatchFactsBatch(moving, 500).completed);
+  readyForPurge(moving);
 });
 
 afterEach(() => {
@@ -118,7 +117,7 @@ afterEach(() => {
 describe('перенос вместе с удалением закрытых (B878)', () => {
   it.each(['on', 'back'] as const)(
     '%s: порции вперемешку — закрытых нет нигде, остальные целы, ожидания нет',
-    async (mode) => {
+    (mode) => {
       // Перед переносом все строки лежат в той таблице, из которой он забирает.
       finish(mode === 'on' ? 'back' : 'on');
       const gone = PURGED.map(idOf);
@@ -132,13 +131,14 @@ describe('перенос вместе с удалением закрытых (B8
       const move = createMatchRowMove(moving, mode);
       const purge = createExpiredPurge(purging, {
         mode: 'on',
+        perDay: COUNT,
         now: () => NOW,
         windowRows: 10,
         beforeRemove: () => move.step(7),
       });
       let removed = 0;
       for (let passed = false; !passed;) {
-        const step = await purge.step();
+        const step = purge.step();
         [passed, removed] = [step.passFinished, step.removed];
         move.step(3);
       }
@@ -152,11 +152,11 @@ describe('перенос вместе с удалением закрытых (B8
     },
   );
 
-  it('вакансию, удалённую между чтением порции и её записью, перенос не возвращает', async () => {
+  it('вакансию, удалённую между чтением порции и её записью, перенос не возвращает', () => {
     finish('back');
-    const purge = createExpiredPurge(purging, { mode: 'on', now: () => NOW });
+    const purge = createExpiredPurge(purging, { mode: 'on', perDay: COUNT, now: () => NOW });
     const move = createMatchRowMove(moving, 'on');
-    let step: Promise<unknown> | undefined;
+    let step: unknown;
     const exec = moving.exec.bind(moving);
     const spy = vi.spyOn(moving, 'exec').mockImplementation((sql) => {
       if (sql === 'BEGIN IMMEDIATE' && !step) step = purge.step();
@@ -164,7 +164,6 @@ describe('перенос вместе с удалением закрытых (B8
     });
     const { state } = move.step(COUNT);
     spy.mockRestore();
-    await step;
 
     expect(step).toBeDefined();
     expect(state).toMatchObject({ done: true, moved: COUNT - PURGED.length });

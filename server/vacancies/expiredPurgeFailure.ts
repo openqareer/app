@@ -2,8 +2,7 @@
  * B878: что писать в журнал о сбое чистки. Только код SQLite, его общее
  * название и шаг прохода: сообщения ошибок могут содержать данные людей.
  */
-export type PurgeStage =
-  'references' | 'cursor-read' | 'read' | 'people' | 'remove' | 'cursor-save' | 'cards';
+export type PurgeStage = 'references' | 'cursor-read' | 'read' | 'remove' | 'cards';
 
 const SQLITE_BUSY = 5;
 const SQLITE_LOCKED = 6;
