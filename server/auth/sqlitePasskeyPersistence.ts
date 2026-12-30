@@ -44,7 +44,7 @@ export class SqlitePasskeyPersistence implements PasskeyPersistence {
       this.database.exec('COMMIT');
     } catch (error) {
       try {
-        this.database.exec('ROLLBACK');
+        if (this.database.isTransaction) this.database.exec('ROLLBACK');
       } catch {
         // SQLite уже откатил сам; причина важнее.
       }

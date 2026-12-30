@@ -62,7 +62,7 @@ describe('флаги площадок', () => {
     expect(platformEnabled('jobtech', { OPENQAREER_PLATFORM_JOBTECH: 'off' })).toBe(false);
     expect(platformEnabled('trudvsem', {})).toBe(true);
     expect(platformEnabled('trudvsem', { OPENQAREER_PLATFORM_TRUDVSEM: 'off' })).toBe(false);
-    expect(platformCap('trudvsem', {})).toBe(10_000);
+    expect(platformCap('trudvsem', {})).toBe(28_000);
     expect(platformEnabled('jobbankca', {})).toBe(false);
     expect(platformCap('jobtech', {})).toBe(52_000);
     expect(platformCap('eures', {})).toBe(2_000);

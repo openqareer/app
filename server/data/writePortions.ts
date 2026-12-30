@@ -6,7 +6,7 @@ export function inWriteTransaction(database: DatabaseSync, work: () => void): vo
     work();
     database.exec('COMMIT');
   } catch (error: unknown) {
-    database.exec('ROLLBACK');
+    if (database.isTransaction) database.exec('ROLLBACK');
     throw error;
   }
 }

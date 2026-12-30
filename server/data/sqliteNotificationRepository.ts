@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { rollbackSavepoint } from './rollbackSavepoint';
 import { DatabaseSync } from 'node:sqlite';
 import { applySqliteBusyTimeout } from './sqliteBusyTimeout';
 import { writeBriefly } from './sqliteBriefLock';
@@ -169,8 +170,7 @@ export class SqliteNotificationRepository {
       if (row?.id === id) this.enqueueSelectedChannels(candidateId, row.id, input, now);
       this.database.exec('RELEASE SAVEPOINT record_candidate_notification');
     } catch (error) {
-      this.database.exec('ROLLBACK TO SAVEPOINT record_candidate_notification');
-      this.database.exec('RELEASE SAVEPOINT record_candidate_notification');
+      rollbackSavepoint(this.database, 'record_candidate_notification');
       throw error;
     }
     const row = this.readByIdempotencyKey(candidateId, input.idempotencyKey);
@@ -507,8 +507,7 @@ export class SqliteNotificationRepository {
       }
       this.database.exec('RELEASE SAVEPOINT set_candidate_notification_preference');
     } catch (error) {
-      this.database.exec('ROLLBACK TO SAVEPOINT set_candidate_notification_preference');
-      this.database.exec('RELEASE SAVEPOINT set_candidate_notification_preference');
+      rollbackSavepoint(this.database, 'set_candidate_notification_preference');
       throw error;
     }
     return { key, app: channels.app, email: channels.email, telegram };
@@ -583,8 +582,7 @@ export class SqliteNotificationRepository {
       this.database.exec('RELEASE SAVEPOINT consume_telegram_link');
       return row.candidate_id;
     } catch (error) {
-      this.database.exec('ROLLBACK TO SAVEPOINT consume_telegram_link');
-      this.database.exec('RELEASE SAVEPOINT consume_telegram_link');
+      rollbackSavepoint(this.database, 'consume_telegram_link');
       throw error;
     }
   }
@@ -748,8 +746,7 @@ export class SqliteNotificationRepository {
       this.database.exec('RELEASE SAVEPOINT unsubscribe_notification_email');
       return true;
     } catch (error) {
-      this.database.exec('ROLLBACK TO SAVEPOINT unsubscribe_notification_email');
-      this.database.exec('RELEASE SAVEPOINT unsubscribe_notification_email');
+      rollbackSavepoint(this.database, 'unsubscribe_notification_email');
       throw error;
     }
   }

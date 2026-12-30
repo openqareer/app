@@ -307,7 +307,7 @@ jobs:
     # The longest unsharded run so far was 13 min; 30 is the backstop, sharding is the fix.
     timeout-minutes: 30
     strategy:
-      fail-fast: true
+      fail-fast: ${{ github.event_name == 'merge_group' }}
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.affected_parts) }}
     steps:

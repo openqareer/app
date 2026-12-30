@@ -177,7 +177,7 @@ export class SqliteBillingRepository {
       this.database.exec('COMMIT');
       return { kind: 'created', invoice };
     } catch (error) {
-      this.database.exec('ROLLBACK');
+      if (this.database.isTransaction) this.database.exec('ROLLBACK');
       throw error;
     }
   }
@@ -410,7 +410,7 @@ export class SqliteBillingRepository {
       this.database.exec('COMMIT');
       return updated ? toSubscription(updated) : null;
     } catch (error) {
-      this.database.exec('ROLLBACK');
+      if (this.database.isTransaction) this.database.exec('ROLLBACK');
       throw error;
     }
   }
@@ -540,7 +540,7 @@ export class SqliteBillingRepository {
       this.database.exec('COMMIT');
       return claimed;
     } catch (error) {
-      this.database.exec('ROLLBACK');
+      if (this.database.isTransaction) this.database.exec('ROLLBACK');
       throw error;
     }
   }
@@ -601,7 +601,7 @@ export class SqliteBillingRepository {
       this.database.exec('COMMIT');
       return { kind: 'created', invoice };
     } catch (error) {
-      this.database.exec('ROLLBACK');
+      if (this.database.isTransaction) this.database.exec('ROLLBACK');
       throw error;
     }
   }
@@ -638,7 +638,7 @@ export class SqliteBillingRepository {
       ).run(randomUUID(), invoice.userId, invoiceId, now, failureCode.slice(0, 80));
       this.database.exec('COMMIT');
     } catch (error) {
-      this.database.exec('ROLLBACK');
+      if (this.database.isTransaction) this.database.exec('ROLLBACK');
       throw error;
     }
   }
@@ -667,7 +667,7 @@ export class SqliteBillingRepository {
       }
       this.database.exec('COMMIT');
     } catch (error) {
-      this.database.exec('ROLLBACK');
+      if (this.database.isTransaction) this.database.exec('ROLLBACK');
       throw error;
     }
   }
@@ -711,7 +711,7 @@ export class SqliteBillingRepository {
       this.database.exec('COMMIT');
       return effect.overlap ? 'applied_overlap' : 'applied';
     } catch (error) {
-      this.database.exec('ROLLBACK');
+      if (this.database.isTransaction) this.database.exec('ROLLBACK');
       throw error;
     }
   }

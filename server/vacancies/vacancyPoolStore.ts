@@ -46,6 +46,8 @@ export interface CatalogTotalsRow {
   readonly computedAt: string;
 }
 
+export type SourceStateStamp = Pick<StoredSourceState, 'sourceId' | 'lastSyncAt' | 'lastStatus'>;
+
 /** What a source's last reading recorded, kept apart from the source's config. */
 export interface StoredSourceState {
   readonly sourceId: string;
@@ -208,6 +210,8 @@ export interface VacancyPoolStore {
   readUnclusteredPoolPage?(chunk?: number, maxUnclustered?: number): UnclusteredPoolPage;
   /** Without ids — every stored state (start-up); with ids — only those (B736 admin page). */
   loadSourceStates(sourceIds?: readonly string[]): StoredSourceState[];
+  /** B970: отметки последнего опроса по возрастанию id, без тяжёлых наблюдений. */
+  loadSourceStateStamps?(afterId: string, limit: number): SourceStateStamp[];
   /** Only sources with a pending manual request: the 5 s worker poll (B641). */
   loadRequestedSourceSyncs?(): readonly {
     sourceId: string;

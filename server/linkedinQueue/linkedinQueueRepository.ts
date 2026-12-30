@@ -83,7 +83,7 @@ export class LinkedinQueueRepository {
       this.replanComments(candidateId, rhythm);
       this.database.exec('COMMIT');
     } catch (error: unknown) {
-      this.database.exec('ROLLBACK');
+      if (this.database.isTransaction) this.database.exec('ROLLBACK');
       throw error;
     }
     return rhythm;

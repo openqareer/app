@@ -100,7 +100,7 @@ export function consumeLadderUnit(
     database.exec('COMMIT');
     return result;
   } catch (error) {
-    database.exec('ROLLBACK');
+    if (database.isTransaction) database.exec('ROLLBACK');
     throw error;
   }
 }
@@ -214,7 +214,7 @@ export function consumeLadderUnits(
     database.exec('COMMIT');
     return { allowed, charged, busy: false };
   } catch (error) {
-    database.exec('ROLLBACK');
+    if (database.isTransaction) database.exec('ROLLBACK');
     throw error;
   }
 }
