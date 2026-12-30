@@ -1,6 +1,7 @@
 import { hrmosApplyClosed } from './hrmosClosed';
 import {
   isPostingPage,
+  closedTextRetires,
   namesClosed,
   platformCardHeaders,
   platformCardUrl,
@@ -473,8 +474,10 @@ function htmlPageSignal(html: string, url: string): LinkProbeOutcome['pageSignal
 const VACANCY_MARK = /JobPosting|<h1\b[^>]*>(?:\s|<[^>]+>)*[^<\s]/iu;
 
 function withPage(outcome: LinkProbeOutcome, html: string, url: string): LinkProbeOutcome {
-  if (namesClosed(url))
-    return platformSaysClosed(url, html) ? { ...outcome, pageSignal: 'closed' } : outcome;
+  if (namesClosed(url)) {
+    if (!platformSaysClosed(url, html)) return outcome;
+    return { ...outcome, pageSignal: closedTextRetires(url) ? 'closed' : 'no_posting' };
+  }
   const pageSignal = htmlPageSignal(html, url);
   if (pageSignal) return { ...outcome, pageSignal };
   // Paycom отдаёт 200 и по снятой вакансии; у открытых разметка стоит в первых 2 КБ (замер 25.12).

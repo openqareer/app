@@ -12,6 +12,7 @@ import { jobkoreaPlan } from './jobkorea';
 import { saraminPlan } from './saramin';
 import { jobschPlan, shinePlan, xingPlan } from './sitemapPlatforms';
 import { platformCap, type PlatformId } from './flags';
+import { countNew, takePlatformRoom, watchPlatformDisk } from './newPlatformRoom';
 import { jobBankPlan } from './jobbankCanada';
 import { jobtechPlan } from './jobtech';
 import {
@@ -38,6 +39,7 @@ export function useCursorFile(databasePath: string): void {
   useGoneFile(databasePath);
   useMissedFile(databasePath);
   useWalkFile(databasePath);
+  watchPlatformDisk(databasePath);
 }
 
 interface Platform<P, I> {
@@ -57,21 +59,33 @@ export function platform<P, I>(definition: Platform<P, I>) {
     sourceName: string,
     sourceId: string,
     getKnownVacancy?: (id: string) => UnifiedVacancy | undefined,
-  ): Promise<PortionResult> =>
-    readPortion({
-      plan: definition.plan,
-      held: await countHeld(sourceId),
-      store,
-      client,
-      context: { observedAt, sourceName },
-      sourceId,
-      getKnownVacancy,
-      limits: {
-        ...DEFAULT_LIMITS,
-        ...definition.limits,
-        cap: platformCap(definition.id),
-      },
+  ): Promise<PortionResult> => {
+    const limits = { ...DEFAULT_LIMITS, ...definition.limits, cap: platformCap(definition.id) };
+    const held = await countHeld(sourceId);
+    const room = takePlatformRoom(definition.id, {
+      cap: limits.cap,
+      held,
+      perRead: limits.maxItems,
+      nowMs: Date.now(),
     });
+    let taken = 0;
+    try {
+      const portion = await readPortion({
+        plan: definition.plan,
+        held,
+        store,
+        client,
+        context: { observedAt, sourceName },
+        sourceId,
+        getKnownVacancy,
+        limits: { ...limits, cap: room.cap },
+      });
+      taken = countNew(portion.vacancies, getKnownVacancy);
+      return portion;
+    } finally {
+      room.settle(taken);
+    }
+  };
   return { ...definition, read };
 }
 

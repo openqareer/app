@@ -16,7 +16,7 @@ const POSTING_PAGES = [
   'https://www.shine.com/jobs/',
   'https://www.xing.com/jobs/',
   'https://www.jobs.ch/en/vacancies/',
-  // Снятую Catho переадресует на список, JobKorea отвечает 404 или пишет «마감되었습니다».
+  // Снятую Catho переадресует на список, JobKorea отвечает 404.
   'https://www.catho.com.br/vagas/',
   'https://www.jobkorea.co.kr/Recruit/GI_Read/',
 ];
@@ -39,6 +39,12 @@ const JOBKOREA_PAGE = 'https://www.jobkorea.co.kr/Recruit/GI_Read/';
 /** Страницы, где закрытую называет сама площадка; надпись стоит не в начале страницы. */
 export const namesClosed = (url: string): boolean =>
   saraminCard(url) !== undefined || url.startsWith(JOBKOREA_PAGE);
+
+/**
+ * Надпись JobKorea «закрыто» ищется по всей странице и может стоять в тексте открытой вакансии:
+ * она не даёт считать страницу открытой, но и не снимает — снимает 404.
+ */
+export const closedTextRetires = (url: string): boolean => !url.startsWith(JOBKOREA_PAGE);
 
 /** Saramin гасит кнопку отклика, JobKorea пишет «закрыто» (замер 24.12). */
 export const saysClosed = (url: string, html: string): boolean =>

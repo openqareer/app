@@ -39,15 +39,16 @@ export const CONFIRMING_PLATFORM_IDS: readonly PlatformId[] = [
  * запас на снятые, ещё не подтверждённые карточкой.
  */
 const DEFAULT_CAPS: Partial<Record<PlatformId, number>> = {
-  trudvsem: 50_000,
+  // Первая порция до 03.01 (архитектура, 30.12); дальше — переменной `_MAX`, без выпуска.
+  trudvsem: 10_000,
   jobtech: 52_000,
   eures: 2_000,
   shine: 2_000,
   xing: 2_000,
   jobsch: 2_000,
-  saramin: 2_000,
-  catho: 2_000,
-  jobkorea: 2_000,
+  saramin: 500,
+  catho: 500,
+  jobkorea: 500,
 };
 /** Потолок площадки, включаемой вручную. */
 const MANUAL_CAP = 100_000;
