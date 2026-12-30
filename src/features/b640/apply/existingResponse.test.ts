@@ -4,7 +4,7 @@ import type { ApplicationView } from '../../applications/applicationsApi';
 import { createElement } from 'react';
 import { throwApiError } from '../../coach/apiClient';
 import { mount } from '../kit/testDom';
-import { existingResponseId, openExistingFirst, useSentElsewhere } from './existingResponse';
+import { existingResponseId, openExistingFirst, sentNote, useSentElsewhere } from './existingResponse';
 
 const application = (stage: string) =>
   ({ id: 'r1', clusterId: 'v1', stage }) as unknown as ApplicationView;
@@ -38,6 +38,15 @@ describe('повторный отклик на ту же вакансию (B801)
   it('черновик-дубль раньше отправленного: открывается отправленный', () => {
     const draft = { ...application('saved'), id: 'r0' };
     expect(existingResponseId('v1', [draft, application('applied')])).toBe('r1');
+  });
+  // Решение владельца 26.11: «Поправить резюме» из разбора отказа открывает шаг «Резюме».
+  it('правка резюме после отказа открывается, отклик с неё не уходит', () => {
+    expect(existingResponseId('r1', [application('rejected')], '?step=resume')).toBeNull();
+    expect(existingResponseId('r1', [application('rejected')], '?step=letter')).toBe('r1');
+    expect(existingResponseId('r1', [application('applied')], '?step=resume')).toBe('r1');
+    expect(sentNote(application('rejected'))).toBe('Отклик уже отправлен.');
+    expect(sentNote(application('saved'))).toBeUndefined();
+    expect(sentNote(null)).toBeUndefined();
   });
   it('журнал пути в записи истории остаётся', () => {
     const state = { journey: ['a', 'b'] };
