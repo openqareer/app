@@ -174,6 +174,7 @@ import {
   type ChannelTier,
 } from './syncWave';
 import { minutesSinceRead, restsAfterWalk, SIDE_LANE_SOURCE_IDS, splitLanes } from './sideLane';
+import { staleReading, type StalePlatform } from './platformStaleness';
 import {
   AGED_BOARD_INTERVAL_MINUTES,
   AgedBoardPortion,
@@ -1403,12 +1404,15 @@ export class MultiSourceVacancyEngine {
       this.clusters.length > 0
         ? calculateSourceAuthenticity(sourceId, this.clusters)
         : rawObs.authenticity;
-    return describeSourceHealth(
+    const health = describeSourceHealth(
       { ...rawObs, authenticity },
       { addressStatus: this.rights.get(sourceId) ?? 'not_established' },
       nowMs,
       this.sourceQueue ? 'known_dates' : 'any_date',
     );
+    return SIDE_LANE_SOURCE_IDS.has(sourceId)
+      ? { ...health, liveness: { ...health.liveness, pausedBecause: null } }
+      : health;
   }
 
   /** Провал чтения: сбой сети и 5xx отличаются от 404 самой доски (B878). */
@@ -4116,6 +4120,22 @@ export class MultiSourceVacancyEngine {
     return outcomes;
   }
 
+  /** B886: площадки без чтения дольше суток; вызвавший пишет их в журнал. */
+  public reportStalePlatforms(nowMs: number = Date.now()): StalePlatform[] {
+    const report: StalePlatform[] = [];
+    for (const source of this.sources.values()) {
+      if (!source.enabled || !SIDE_LANE_SOURCE_IDS.has(source.id)) continue;
+      const seen = this.observations.get(source.id) ?? emptySourceObservations();
+      const stale = staleReading(seen, nowMs);
+      if (!stale) continue;
+      const staleReportedAt = new Date(nowMs).toISOString();
+      this.observations.set(source.id, { ...seen, staleReportedAt });
+      this.persistSourceState(source);
+      report.push({ sourceId: source.id, name: source.name, ...stale });
+    }
+    return report;
+  }
+
   /** Чтения, начатые последним тактом сверх волны. */
   public sideReads(): Promise<SourceSyncOutcome[]> {
     return this.sideStarted;
@@ -4428,6 +4448,10 @@ export class MultiSourceVacancyEngine {
 
   /** Полный отчёт о здоровье дорог: он считается только у приостановленных. */
   private measureVerdict(sourceId: string, nowMs: number): SourceVerdict {
+    // B886: порция обхода — не вся площадка: по возрасту и снятым карточкам из неё не видно,
+    // жива ли площадка (XING, 25.12: 50 старых вакансий, и чтения встали). Отказы и темп
+    // ведёт расписание.
+    if (SIDE_LANE_SOURCE_IDS.has(sourceId)) return 'live';
     this.ensureClusters({ hydrateDisk: false });
     const seen = this.observations.get(sourceId) ?? emptySourceObservations();
     const rule = this.sourceQueue ? 'known_dates' : 'any_date';
