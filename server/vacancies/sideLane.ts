@@ -14,6 +14,8 @@ export const SIDE_LANE_SOURCE_IDS: ReadonlySet<string> = new Set([
   'src-himalayas-api',
   'src-trudvsem',
   'src-fh-mycareersfuture',
+  // Indeed в общей волне стоял за тысячами площадок и не читался с 19.12.
+  'src-indeed',
 ]);
 
 /** Столько чтений полосы идёт одновременно и начинается за такт: записи у них крупные. */

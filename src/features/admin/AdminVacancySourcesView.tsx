@@ -1,3 +1,4 @@
+import { isReadingOverdue } from '../../../server/domain/readingOverdue';
 import { useState } from 'react';
 import { useEscapeLayer } from '../shell/escapeLayers';
 import {
@@ -291,7 +292,8 @@ const PAUSE_LABELS = {
   links_not_opening: 'Приостановлен: ссылки не открываются',
 } as const;
 
-function SourceStatusBadge({ status, message, pausedBecause }: {
+function SourceStatusBadge({ status, message, pausedBecause, overdue }: {
+  overdue?: boolean;
   status?: AdminVacancySource['lastStatus'];
   message?: string;
   pausedBecause?: AdminSourceHealth['liveness']['pausedBecause'];
@@ -300,6 +302,13 @@ function SourceStatusBadge({ status, message, pausedBecause }: {
     return (
       <span className="admin-badge is-warning">
         <Warning size={14} /> {PAUSE_LABELS[pausedBecause]}
+      </span>
+    );
+  }
+  if (overdue) {
+    return (
+      <span className="admin-badge is-warning">
+        <Warning size={14} /> Не читался вовремя
       </span>
     );
   }
@@ -385,7 +394,7 @@ export function SourceCard({
     <article className="admin-source-card">
       <button className="admin-source-row" type="button" aria-expanded={expanded} onClick={onToggle}>
         <span className="admin-source-row__name"><strong>{source.name}</strong><small>{source.type.toUpperCase()}</small></span>
-        <SourceStatusBadge status={source.lastStatus} message={source.lastErrorMessage} pausedBecause={source.health?.liveness.pausedBecause} />
+        <SourceStatusBadge status={source.lastStatus} message={source.lastErrorMessage} pausedBecause={source.health?.liveness.pausedBecause} overdue={isReadingOverdue(source, Date.now())} />
         <span className="admin-source-row__metric"><strong><CheckCircle size={14} aria-hidden="true" /> {source.countsPending ? 'считаем' : source.itemsActiveTotal}</strong><small>активных</small></span>
         <span className="admin-source-row__metric"><strong><Database size={14} aria-hidden="true" /> {source.countsPending ? 'считаем' : source.itemsFoundTotal}</strong><small>найдено</small></span>
         <span className="admin-source-row__metric"><strong><ClockCounterClockwise size={14} aria-hidden="true" /> {source.lastSyncAt ? new Date(source.lastSyncAt).toLocaleDateString('ru-RU') : '—'}</strong><small>последний опрос</small></span>

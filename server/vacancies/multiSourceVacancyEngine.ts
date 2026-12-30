@@ -173,6 +173,7 @@ import {
   pickWave,
   type ChannelTier,
 } from './syncWave';
+import { TIER_INTERVAL_FACTOR } from '../domain/readingOverdue';
 import { minutesSinceRead, restsAfterWalk, SIDE_LANE_SOURCE_IDS, splitLanes } from './sideLane';
 import {
   AGED_BOARD_INTERVAL_MINUTES,
@@ -631,7 +632,6 @@ function isLinkedinRefusal(source: VacancySourceConfig): boolean {
  * (ярус 2) опрашиваются вдвое реже своего интервала, агрегаторы (ярус 3) —
  * в свой интервал, но после каналов компаний.
  */
-const TIER_INTERVAL_FACTOR: Readonly<Record<1 | 2 | 3, number>> = { 1: 1, 2: 2, 3: 1 };
 
 function sourceHost(source: VacancySourceConfig): string {
   try {
@@ -640,6 +640,8 @@ function sourceHost(source: VacancySourceConfig): string {
     return source.id;
   }
 }
+
+const INDEED_SOURCE_ID = 'src-indeed';
 
 function tierOf(source: VacancySourceConfig): 1 | 2 | 3 {
   return source.channelTier ?? 3;
@@ -1403,12 +1405,15 @@ export class MultiSourceVacancyEngine {
       this.clusters.length > 0
         ? calculateSourceAuthenticity(sourceId, this.clusters)
         : rawObs.authenticity;
-    return describeSourceHealth(
+    const health = describeSourceHealth(
       { ...rawObs, authenticity },
       { addressStatus: this.rights.get(sourceId) ?? 'not_established' },
       nowMs,
       this.sourceQueue ? 'known_dates' : 'any_date',
     );
+    return sourceId === INDEED_SOURCE_ID
+      ? { ...health, liveness: { ...health.liveness, pausedBecause: null } }
+      : health;
   }
 
   /** Провал чтения: сбой сети и 5xx отличаются от 404 самой доски (B878). */
@@ -4428,6 +4433,8 @@ export class MultiSourceVacancyEngine {
 
   /** Полный отчёт о здоровье дорог: он считается только у приостановленных. */
   private measureVerdict(sourceId: string, nowMs: number): SourceVerdict {
+    // Чтение Indeed — окно веера, а не площадка: по нему не видно, жива ли она.
+    if (sourceId === INDEED_SOURCE_ID) return 'live';
     this.ensureClusters({ hydrateDisk: false });
     const seen = this.observations.get(sourceId) ?? emptySourceObservations();
     const rule = this.sourceQueue ? 'known_dates' : 'any_date';
