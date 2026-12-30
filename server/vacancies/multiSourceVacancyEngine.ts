@@ -1,3 +1,4 @@
+import type { ReadIntent } from './vacancyMatchReader';
 import type { DatabaseSync } from 'node:sqlite';
 import { hasFullText, openAgeApplies, openAgePortion, portionsFullReading } from './atsOpenAge';
 import { withEditorText } from './editorJsonText';
@@ -77,6 +78,7 @@ import {
 } from './vacancyDeduplicator';
 import { clusterSeeds, withRuntimePlaces } from './clusterPlaces';
 import type { ClusterSibling } from './clusterSiblingsQuery';
+import { sameWorkMode } from './sameWork';
 import { clusterOfRecord, clusterOfSavedRecord, showsSameAd } from './vacancyIdentity';
 import { DEFAULT_VACANCY_SOURCES } from './defaultVacancySources';
 import { mapWithConcurrency } from './boundedConcurrency';
@@ -174,6 +176,7 @@ import {
   type ChannelTier,
 } from './syncWave';
 import { minutesSinceRead, restsAfterWalk, SIDE_LANE_SOURCE_IDS, splitLanes } from './sideLane';
+import { staleReading, type StalePlatform } from './platformStaleness';
 import {
   AGED_BOARD_INTERVAL_MINUTES,
   AgedBoardPortion,
@@ -1403,12 +1406,15 @@ export class MultiSourceVacancyEngine {
       this.clusters.length > 0
         ? calculateSourceAuthenticity(sourceId, this.clusters)
         : rawObs.authenticity;
-    return describeSourceHealth(
+    const health = describeSourceHealth(
       { ...rawObs, authenticity },
       { addressStatus: this.rights.get(sourceId) ?? 'not_established' },
       nowMs,
       this.sourceQueue ? 'known_dates' : 'any_date',
     );
+    return SIDE_LANE_SOURCE_IDS.has(sourceId)
+      ? { ...health, liveness: { ...health.liveness, pausedBecause: null } }
+      : health;
   }
 
   /** Провал чтения: сбой сети и 5xx отличаются от 404 самой доски (B878). */
@@ -1882,7 +1888,7 @@ export class MultiSourceVacancyEngine {
     if (this.reclusterMode.mode !== 'keyed' || !this.pool.nextClusterTextBatch) return 0;
     const batch = this.pool.nextClusterTextBatch(limit);
     if (batch.length === 0) return 0;
-    clusterBatchByKeys(this.keyedStore(), batch.map(clusterProjectionOf));
+    clusterBatchByKeys(this.keyedStore(), batch.map(clusterProjectionOf), { textArrived: true });
     return batch.length;
   }
 
@@ -3761,6 +3767,7 @@ export class MultiSourceVacancyEngine {
     if (!loadClustersByKeys || !loadClusterRepresentatives || !getCluster) {
       throw new Error('recluster mode keyed needs a store with vacancy_cluster_keys');
     }
+    const mode = sameWorkMode(process.env.OPENQAREER_SAME_WORK);
     return {
       loadClustersByKeys,
       loadClusterRepresentatives,
@@ -3769,7 +3776,13 @@ export class MultiSourceVacancyEngine {
       mergeClusters: (merges) => pool.mergeClusters(merges),
       deleteCluster: (id) => pool.deleteCluster(id),
       forIntake: (batch) => pool.forIntake?.(batch) ?? batch,
+      ...(mode === 'off' ? {} : { sameWork: { mode, record: (id) => this.recordWithText(id) } }),
     };
+  }
+
+  /** Снятая запись держит текст ещё неделю: карточка сверяется и по нему. */
+  private recordWithText(id: string): UnifiedVacancy | undefined {
+    return this.pool.getVacancyIncludingExpired?.(id) ?? this.pool.getVacancy(id);
   }
 
   private ensureLoadedClusters(): void {
@@ -4116,6 +4129,22 @@ export class MultiSourceVacancyEngine {
     return outcomes;
   }
 
+  /** B886: площадки без чтения дольше суток; вызвавший пишет их в журнал. */
+  public reportStalePlatforms(nowMs: number = Date.now()): StalePlatform[] {
+    const report: StalePlatform[] = [];
+    for (const source of this.sources.values()) {
+      if (!source.enabled || !SIDE_LANE_SOURCE_IDS.has(source.id)) continue;
+      const seen = this.observations.get(source.id) ?? emptySourceObservations();
+      const stale = staleReading(seen, nowMs);
+      if (!stale) continue;
+      const staleReportedAt = new Date(nowMs).toISOString();
+      this.observations.set(source.id, { ...seen, staleReportedAt });
+      this.persistSourceState(source);
+      report.push({ sourceId: source.id, name: source.name, ...stale });
+    }
+    return report;
+  }
+
   /** Чтения, начатые последним тактом сверх волны. */
   public sideReads(): Promise<SourceSyncOutcome[]> {
     return this.sideStarted;
@@ -4428,6 +4457,10 @@ export class MultiSourceVacancyEngine {
 
   /** Полный отчёт о здоровье дорог: он считается только у приостановленных. */
   private measureVerdict(sourceId: string, nowMs: number): SourceVerdict {
+    // B886: порция обхода — не вся площадка: по возрасту и снятым карточкам из неё не видно,
+    // жива ли площадка (XING, 25.12: 50 старых вакансий, и чтения встали). Отказы и темп
+    // ведёт расписание.
+    if (SIDE_LANE_SOURCE_IDS.has(sourceId)) return 'live';
     this.ensureClusters({ hydrateDisk: false });
     const seen = this.observations.get(sourceId) ?? emptySourceObservations();
     const rule = this.sourceQueue ? 'known_dates' : 'any_date';
@@ -4688,16 +4721,18 @@ export class MultiSourceVacancyEngine {
 
   public async getMatchedVacanciesAsync(
     candidate: CandidateMatchProfile,
+    intent?: ReadIntent,
   ): Promise<MatchedVacancyItem[]> {
     if (!this.pool.queryMatchCandidatesAsync) return this.getMatchedVacancies(candidate);
     const effective = this.withResolvedSemanticFunctions(candidate);
-    const candidates = await this.pool.queryMatchCandidatesAsync(effective);
+    const candidates = await this.pool.queryMatchCandidatesAsync(effective, { intent });
+    const computeStartedAt = performance.now();
     // B770: clustering runs in slices; the stall log names 'engine:cluster' only if one vacancy is slow.
     const clusters = await runStepsYielding(clusterVacancySteps(candidates), {
       section: 'engine:cluster',
     });
     const seeds = clusterSeeds(clusters);
-    const siblings = (await this.pool.clusterSiblingsAsync?.(seeds)) ?? this.clusterSiblings(seeds);
+    const siblings = (await this.pool.clusterSiblingsAsync?.(seeds, intent)) ?? this.clusterSiblings(seeds);
     const active = withRuntimePlaces(clusters, candidates, siblings).filter(
       (cluster) => cluster.status === 'active',
     );
@@ -4705,7 +4740,9 @@ export class MultiSourceVacancyEngine {
       cluster,
       explanation: matchCandidateWithVacancy(effective, cluster),
     }));
-    return syncSection('engine:sort', () => matched.sort(compareMatchedVacancies));
+    const sorted = syncSection('engine:sort', () => matched.sort(compareMatchedVacancies));
+    noteSlowCompute(intent, performance.now() - computeStartedAt, sorted.length);
+    return sorted;
   }
 
   public async testSource(
@@ -4761,6 +4798,15 @@ export class MultiSourceVacancyEngine {
 }
 
 export { expireClusterSources } from './clusterExpiry';
+
+const SLOW_COMPUTE_MS = 1_000;
+
+/** B940: the part of a build after its main read, to tell it from the reader's queue and SQL. */
+function noteSlowCompute(intent: ReadIntent | undefined, elapsedMs: number, rows: number): void {
+  if (elapsedMs < SLOW_COMPUTE_MS) return;
+  const computeMs = Math.round(elapsedMs);
+  console.warn(JSON.stringify({ event: 'vacancy-match-compute', ...intent, computeMs, rows }));
+}
 
 /** После стольких ответов «доступ ограничен» текст считается скрытым работодателем. */
 const HIDDEN_TEXT_ANSWERS = 2;

@@ -306,6 +306,17 @@ export class SqliteDiaryEntryRepository {
     return Number(row.total);
   }
 
+  /** Сколько записей-результатов с этого дня: вид записи и дата лежат открыто. */
+  countResultsSince(candidateId: string, since: string): number {
+    const row = this.database
+      .prepare(
+        `SELECT COUNT(*) AS total FROM career_diary_entries
+         WHERE candidate_id = ? AND kind = 'result' AND entry_date >= ?`,
+      )
+      .get(candidateId, since) as { total: number };
+    return Number(row.total);
+  }
+
   private replayed(entry: CareerDiaryEntry, input: CareerDiaryEntryInput): CareerDiaryEntry {
     const same =
       entry.date === input.date &&

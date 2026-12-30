@@ -218,10 +218,15 @@ function isOtherVacancy(a: PreparedVacancy, b: PreparedVacancy): boolean {
   return isSharedLink(a, b) || isOtherNumberOnSameSite(a.url, b.url);
 }
 
-export function isDuplicatePrepared(a: PreparedVacancy, b: PreparedVacancy): boolean {
+/** Та же запись, та же ссылка на одну вакансию или дословно тот же текст. */
+export function isSameByIdentity(a: PreparedVacancy, b: PreparedVacancy): boolean {
   if (a.fingerprint === b.fingerprint) return true;
   if (sameLink(a, b) && !isSharedLink(a, b)) return true;
-  if (a.textKey && b.textKey && a.textKey === b.textKey) return true;
+  return Boolean(a.textKey && b.textKey && a.textKey === b.textKey);
+}
+
+export function isDuplicatePrepared(a: PreparedVacancy, b: PreparedVacancy): boolean {
+  if (isSameByIdentity(a, b)) return true;
 
   if (!a.company || !b.company || isOtherVacancy(a, b)) return false;
 
@@ -246,10 +251,14 @@ export function findDuplicate(
   candidate: PreparedVacancy,
   positions: readonly number[],
   at: (position: number) => PreparedVacancy | undefined,
+  /** B988: последнее слово о паре, которую правила сводят. */
+  accepts: (position: number, other: PreparedVacancy) => boolean = () => true,
 ): number | undefined {
   const matches = (position: number) => {
     const other = at(position);
-    return other !== undefined && isDuplicatePrepared(candidate, other);
+    return (
+      other !== undefined && isDuplicatePrepared(candidate, other) && accepts(position, other)
+    );
   };
   const isOwn = (position: number) => {
     const other = at(position);

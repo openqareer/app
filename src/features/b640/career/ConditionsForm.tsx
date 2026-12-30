@@ -1,5 +1,5 @@
 import { t } from '../../../../shared/i18n/t';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import type { SearchConditionsDraft } from '../../career-map/careerScreenTypes';
 import { Icon, Link } from '../kit';
 import { useNarrowScreen } from './useNarrowScreen';
@@ -12,6 +12,7 @@ import { ConditionsError, ConditionsToast } from './ConditionsStates';
 import { ConditionsStop } from './ConditionsStop';
 import { ConditionsWhere } from './ConditionsWhere';
 import { useToggleList } from './ToggleChecks';
+import { WorkCountries } from './WorkCountries';
 
 const FORMATS = [
   ['office', t('В офисе')],
@@ -220,7 +221,11 @@ function SaveRow({ narrow, busy }: { readonly narrow: boolean; readonly busy: bo
 
 type Draft = ReturnType<typeof useConditionsDraft>;
 
-function Fields(props: { readonly draft: Draft; readonly narrow: boolean }) {
+function Fields(props: {
+  readonly draft: Draft;
+  readonly narrow: boolean;
+  readonly workCountries: ReactNode;
+}) {
   const { draft, narrow } = props;
   const facets = useConditionFacets();
   return (
@@ -243,13 +248,18 @@ function Fields(props: { readonly draft: Draft; readonly narrow: boolean }) {
         onWithout={draft.setWithoutSalary}
       />
       <FormatField format={draft.format} onChange={draft.setFormat} />
+      {props.workCountries}
     </>
   );
 }
 
 /** c10 (макет career-conditions#usloviya): все условия одной формой; на 390 «Сохранить условия» над таб-баром. */
 export function ConditionsForm(props: FormProps) {
-  const draft = useConditionsDraft(props);
+  const [workCountries, setWorkCountries] = useState(props.value.workCountries ?? []);
+  const draft = useConditionsDraft({
+    ...props,
+    onSave: (next) => props.onSave({ ...next, workCountries }),
+  });
   const narrow = useNarrowScreen();
   const tail = (
     <>
@@ -273,7 +283,11 @@ export function ConditionsForm(props: FormProps) {
         }}
       >
         <div className="cc-form">
-          <Fields draft={draft} narrow={narrow} />
+          <Fields
+            draft={draft}
+            narrow={narrow}
+            workCountries={<WorkCountries value={workCountries} onChange={setWorkCountries} />}
+          />
           {narrow ? (
             <Link className="btn is-quiet cc-cancel" to={buildNodePath('s09')}>
               {t('Отменить')}

@@ -142,6 +142,16 @@ export class LinkedinQueueRepository {
     return { items: rows.map((row) => toItem(row, now)), total, offset: filter.offset, limit: filter.limit, paused: now === 0 };
   }
 
+  /** Адреса постов у черновиков: по ним находится автор поста (B876). */
+  postUrls(candidateId: string, draftIds: readonly string[]): ReadonlyMap<string, string | null> {
+    if (draftIds.length === 0) return new Map();
+    const rows = this.database
+      .prepare(`SELECT id, target_post_url FROM candidate_drafts
+        WHERE candidate_id = ? AND id IN (${draftIds.map(() => '?').join(', ')})`)
+      .all(candidateId, ...draftIds) as unknown as Array<{ id: string; target_post_url: string | null }>;
+    return new Map(rows.map((row) => [row.id, row.target_post_url]));
+  }
+
   private find(candidateId: string, id: string): QueueRow | undefined {
     return this.database.prepare(`${SELECT} WHERE q.candidate_id = ? AND q.id = ?`).get(candidateId, id) as QueueRow | undefined;
   }

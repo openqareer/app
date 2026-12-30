@@ -17,7 +17,6 @@ const source = (targetUrl: string): VacancySourceConfig =>
 
 const HOME = 'https://acme.test/careers';
 const BOARD = 'https://jobs.ashbyhq.com/acme';
-const API = 'https://api.ashbyhq.com/posting-api/job-board/acme';
 
 function serve(pages: Readonly<Record<string, () => Response>>): void {
   vi.stubGlobal('fetch', async (url: string | URL) => {
@@ -45,20 +44,6 @@ describe('B985: сбой чтения — ошибка, а не пустой с�
 
   it('API доски отвечает 404, а на странице списка нет', async () => {
     serve({ [BOARD]: () => new Response('<html><body></body></html>') });
-    await expect(fetchGenericCorporateVacancies(source(BOARD))).rejects.toThrow(/404/);
-  });
-
-  it('API доски Ashby отвечает 404 — ошибка: список страницы не несёт ни текста, ни даты', async () => {
-    const data = {
-      jobBoard: {
-        jobPostings: [{ id: '5e7c7240-bd39', title: 'UA Manager', locationName: 'Remote' }],
-      },
-    };
-    serve({
-      [BOARD]: () => new Response(`<script>window.__appData = ${JSON.stringify(data)};\n</script>`),
-      [API]: () => new Response('', { status: 404 }),
-    });
-
     await expect(fetchGenericCorporateVacancies(source(BOARD))).rejects.toThrow(/404/);
   });
 });

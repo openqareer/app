@@ -5,6 +5,7 @@ export const AUTO_APPLY_DROP_REASONS = [
   'role_mismatch',
   'place_mismatch',
   'place_unknown',
+  'work_right',
   'external_apply',
 ] as const;
 export type AutoApplyDropReason = (typeof AUTO_APPLY_DROP_REASONS)[number];

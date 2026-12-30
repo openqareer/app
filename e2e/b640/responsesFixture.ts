@@ -420,6 +420,8 @@ export interface ResponsesMockOptions {
   readonly companies?: readonly Record<string, unknown>[];
   /** Автоотклики включены и согласия даны. */
   readonly automation?: boolean;
+  /** B922: автоотклики пропускают вакансии, пока кандидат не назвал страны. */
+  readonly needsWorkCountries?: boolean;
   /** Сколько раз список откликов отвечает ошибкой, прежде чем отдать данные. */
   readonly failList?: number;
   /** Разбор отказов готов (откликов хватает); иначе — «мало данных». */
@@ -638,6 +640,18 @@ export async function mockResponses(
           schedule,
           schedulerRuntime: { emergencyPaused: false },
           linkedinPublishing: { enabled: false, reason: '' },
+          ...(options.needsWorkCountries
+            ? {
+                autoApply: {
+                  stop: null,
+                  unconfirmed: null,
+                  waiting: null,
+                  unanswered: 0,
+                  waitingForApp: 0,
+                  needsWorkCountries: true,
+                },
+              }
+            : {}),
           ...schedule,
         },
       },

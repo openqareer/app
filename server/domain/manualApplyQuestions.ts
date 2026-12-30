@@ -11,6 +11,9 @@ import {
   managementSkillMatcher,
 } from '../connectors/managementSkillsDictionary';
 
+/** Вопросы openqareer, пока форма работодателя не прочитана. */
+export const STANDARD_QUESTION_PREFIX = 'std-';
+
 const MAX_SKILLS = 6;
 /** Длиннее — уже фраза требования, а не навык. */
 const MAX_SKILL_LENGTH = 40;

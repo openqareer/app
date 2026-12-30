@@ -6,7 +6,7 @@ import {
   type SiteLanguage,
 } from '../siteLanguages';
 import { SITE_ORIGIN } from '../siteOrigin';
-import { articleRoutesOf, articleSitemapPathsOf } from './localizedPaths';
+import { articleRoutesOf, articleSitemapPathsOf, isOutOfSearchArticle } from './localizedPaths';
 import { LOCALIZED_ARTICLES, type LocalizedGuide, type TranslatedLanguageCode } from './localized';
 
 export function localizedArticleRoutes(
@@ -33,6 +33,7 @@ export function articleAlternates(
   languages: readonly SiteLanguage[] = SITE_LANGUAGES,
 ): readonly { readonly hreflang: string; readonly path: string }[] {
   const [, kind, slug] = russianPath.split('/');
+  if (isOutOfSearchArticle({ kind: kind ?? '' })) return [];
   const pairs = openSiteLanguages(languages).flatMap((language) => {
     const match = articles.find(
       (article) =>

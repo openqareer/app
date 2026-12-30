@@ -38,7 +38,7 @@ function Tile(props: {
   );
 }
 
-function Chip(props: {
+export function Chip(props: {
   readonly pressed: boolean;
   readonly label: string;
   readonly count?: number | undefined;

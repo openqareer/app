@@ -1,3 +1,4 @@
+import { humanVacancyUrl } from '../../../shared/humanVacancyUrl';
 import { isTauriEnvironment } from './desktopBridge';
 
 /**
@@ -7,8 +8,9 @@ import { isTauriEnvironment } from './desktopBridge';
  * the `open_external_url` command (http(s) only, checked in Rust too) while the web build keeps
  * `window.open`. Resolves `false` when the link could not be opened.
  */
-export async function openExternalLink(url: string): Promise<boolean> {
-  if (!isWebUrl(url)) return false;
+export async function openExternalLink(address: string): Promise<boolean> {
+  if (!isWebUrl(address)) return false;
+  const url = humanVacancyUrl(address);
   if (isTauriEnvironment()) {
     const { invoke } = await import('@tauri-apps/api/core');
     try {

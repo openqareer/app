@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { t } from '../../../../../../shared/i18n/t';
-import type { FeedPostItem } from '../../../../../../shared/b640FeedComments';
+import type { FeedPostItem, LinkedinPostAuthor } from '../../../../../../shared/b640FeedComments';
 import { Icon } from '../../../kit';
 import { VariantButton, VariantSwitch } from '../../../apply/VariantControls';
 import { Fields, useBringPost } from '../BringPost';
@@ -38,6 +38,29 @@ function Variants({
   );
 }
 
+const initials = (name: string): string =>
+  name
+    .split(/\s+/u)
+    .slice(0, 2)
+    .map((word) => word.charAt(0).toUpperCase())
+    .join('');
+
+/** B876: автор поста из своих связей; дату поста платформа не знает. */
+function AuthorLine({ author }: { readonly author: LinkedinPostAuthor }) {
+  const about = [author.roleTitle, author.companyName].filter(Boolean).join(' · ');
+  return (
+    <div className="b6-who">
+      <span className="avatar" aria-hidden="true">
+        {initials(author.name)}
+      </span>
+      <div className="b6-wt">
+        <b>{author.name}</b>
+        {about ? <span className="s">{about}</span> : null}
+      </div>
+    </div>
+  );
+}
+
 /** Раскрытый пост ленты: начало поста, черновик комментария и три действия. */
 export function PostCard({ post, approve, onChanged }: CardProps) {
   const [text, setText] = useState(post.comment);
@@ -47,6 +70,7 @@ export function PostCard({ post, approve, onChanged }: CardProps) {
   const { title, body } = splitExcerpt(post.postExcerpt);
   return (
     <section className="li2-card b6-feed" aria-label={t('Комментарий к посту')}>
+      {post.author ? <AuthorLine author={post.author} /> : null}
       <h3>{title}</h3>
       {body ? <p className="b6-now">{body}</p> : null}
       {post.postUrl ? (

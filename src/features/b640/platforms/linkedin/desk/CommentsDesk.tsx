@@ -151,6 +151,7 @@ function NewPosts({
             <li className="b6-row" key={post.draftId}>
               <div className="b6-rt">
                 <b>{splitExcerpt(post.postExcerpt).title}</b>
+                {post.author ? <span className="s">{post.author.name}</span> : null}
               </div>
               <button className="btn is-line" type="button" onClick={() => setPicked(post.draftId)}>
                 {t('Подготовить комментарий')}

@@ -607,3 +607,14 @@ describe('JobPosting single-copy public document', () => {
     expect(unlisted).toContain('itemtype="https://schema.org/JobPosting"');
   });
 });
+
+describe('B911: ADP MyJobs на публичной странице', () => {
+  it('«Открыть у работодателя» ведёт на рабочий адрес', () => {
+    const detail = buildVacancyDetail(
+      cluster({ primaryUrl: 'https://myjobs.adp.com/acme/cx/job/7' }),
+    )!;
+    const html = renderVacancyDocument(detail);
+    expect(html).toContain('href="https://myjobs.adp.com/acme/cx/job-details?reqId=7"');
+    expect(html).not.toContain('/cx/job/7"');
+  });
+});

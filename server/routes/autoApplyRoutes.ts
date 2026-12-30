@@ -21,6 +21,7 @@ import { hasConfirmedResume } from '../candidate/autoApplyLanes';
 import { createAutoApplyPorts, openAutoApplyStores, vacancyFactsOf } from './autoApplyPorts';
 import { sessionCandidate } from './b640VacancyContext';
 import { requireCabinetB640 } from './cabinetB640Flag';
+import { needsWorkCountries } from './autoApplyWorkRight';
 import type { RouteDeps } from './deps';
 import { isChoiceUnconfirmed } from './hhConfirmedResumes';
 import { sendError, withDeps } from './helpers';
@@ -243,7 +244,7 @@ export function registerAutoApplyRoutes(
   app.post(`${base}/:taskId/check`, limit, withDeps(bound, checkTask));
   app.post(`${base}/:taskId/result`, limit, withDeps(bound, settleTask));
   return (candidateId, username) =>
-    autoApplyEnabled(deps.config, username) ? stateOf(ports, service, candidateId) : null;
+    autoApplyEnabled(deps.config, username) ? stateOf(ports, service, candidateId, needsWorkCountries(deps, candidateId)) : null;
 }
 
 /** Прежние приложения этот код знают: просят выбрать резюме hh.ru, а не пишут о сбое. */
@@ -331,7 +332,7 @@ function waitingOf({ repository }: AutoApplyPorts, candidateId: string): AutoApp
   return first ? { count: pending.length, company: first.company, applicationId: first.applicationId } : null;
 }
 
-function stateOf(ports: AutoApplyPorts, service: AutoApplyService, candidateId: string): AutoApplyState {
+function stateOf(ports: AutoApplyPorts, service: AutoApplyService, candidateId: string, needsCountries: boolean): AutoApplyState {
   const now = new Date();
   // Приложение закрыли посреди отклика и больше не открывали: неясный исход виден и без него.
   service.closeAbandoned(candidateId, now);
@@ -343,5 +344,6 @@ function stateOf(ports: AutoApplyPorts, service: AutoApplyService, candidateId: 
     waiting: waitingOf(ports, candidateId),
     unanswered: autoIds.size === 0 ? 0 : unansweredAutoApplies(ports.applications(candidateId), autoIds),
     waitingForApp: waitingForApp(ports, candidateId, now),
+    ...(needsCountries ? { needsWorkCountries: true } : {}),
   };
 }

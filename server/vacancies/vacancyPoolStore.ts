@@ -1,4 +1,5 @@
 import type { OpenAgeAdmission } from './atsOpenAge';
+import type { ReadIntent } from './vacancyMatchReader';
 import type { DatabaseSync } from 'node:sqlite';
 import type { SelectionPlaces } from './selectionLiveness';
 import type { ClusterSibling } from './clusterSiblingsQuery';
@@ -350,7 +351,7 @@ export interface VacancyPoolStore {
   /** B879: участники склеек записей `seeds` и сами записи `own` — одним чтением. */
   clusterSiblings?(seeds: readonly string[], own?: readonly string[]): ClusterSibling[];
   /** То же из потока чтения: подборка не держит цикл событий. */
-  clusterSiblingsAsync?(seeds: readonly string[]): Promise<ClusterSibling[]>;
+  clusterSiblingsAsync?(seeds: readonly string[], intent?: ReadIntent): Promise<ClusterSibling[]>;
   catalogProjectionReady?(): boolean;
   /** One bounded maintenance tick; returns rows inspected. */
   backfillCatalogEntriesStep?(chunk?: number): number;

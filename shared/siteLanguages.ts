@@ -117,7 +117,7 @@ const LANGUAGE_PAGES: readonly SiteLanguage[] = [
       '/legal/disclaimer',
     ],
     homeBlocks: HOME_BLOCKS,
-    articleSections: ['/blog'],
+    articleSections: ['/blog', '/guides'],
     suggestion: {
       text: 'This site is also available in English.',
       action: 'View in English',
@@ -142,7 +142,7 @@ const LANGUAGE_PAGES: readonly SiteLanguage[] = [
       '/tools/relocation',
     ],
     homeBlocks: HOME_BLOCKS,
-    articleSections: ['/blog'],
+    articleSections: ['/blog', '/guides'],
     suggestion: {
       text: 'Diese Website gibt es auch auf Deutsch.',
       action: 'Auf Deutsch ansehen',
@@ -167,7 +167,7 @@ const LANGUAGE_PAGES: readonly SiteLanguage[] = [
       '/tools/relocation',
     ],
     homeBlocks: HOME_BLOCKS,
-    articleSections: ['/blog'],
+    articleSections: ['/blog', '/guides'],
     suggestion: {
       text: 'Este sitio también está disponible en español.',
       action: 'Ver en español',
@@ -192,7 +192,7 @@ const LANGUAGE_PAGES: readonly SiteLanguage[] = [
       '/tools/relocation',
     ],
     homeBlocks: HOME_BLOCKS,
-    articleSections: ['/blog'],
+    articleSections: ['/blog', '/guides'],
     suggestion: {
       text: 'Este site também está disponível em português.',
       action: 'Ver em português',
@@ -217,7 +217,7 @@ const LANGUAGE_PAGES: readonly SiteLanguage[] = [
       '/tools/relocation',
     ],
     homeBlocks: HOME_BLOCKS,
-    articleSections: ['/blog'],
+    articleSections: ['/blog', '/guides'],
     suggestion: {
       text: 'Ce site est aussi disponible en français.',
       action: 'Voir en français',
@@ -244,6 +244,7 @@ function withCatalog(language: SiteLanguage): SiteLanguage {
  * его нет: в поиск, карту сайта и hreflang он не идёт.
  */
 export const SALARY_ROOT_PATH = '/salaries';
+const REPORT_ROOT_PATH = '/reports';
 const SALARY_PAGE_LANGUAGES: readonly SiteLanguageCode[] = ['en', 'de', 'es', 'fr'];
 
 function withSalaries(language: SiteLanguage): SiteLanguage {
@@ -251,8 +252,15 @@ function withSalaries(language: SiteLanguage): SiteLanguage {
   return { ...language, translatedPaths: [...language.translatedPaths, SALARY_ROOT_PATH] };
 }
 
-export const SITE_LANGUAGES: readonly SiteLanguage[] =
-  LANGUAGE_PAGES.map(withCatalog).map(withSalaries);
+/** B921: отчёт о рынке есть на всех открытых языках; как и зарплаты, вне поиска. */
+function withReports(language: SiteLanguage): SiteLanguage {
+  if (language.code === SOURCE_SITE_LANGUAGE || !language.open) return language;
+  return { ...language, translatedPaths: [...language.translatedPaths, REPORT_ROOT_PATH] };
+}
+
+export const SITE_LANGUAGES: readonly SiteLanguage[] = LANGUAGE_PAGES.map(withCatalog)
+  .map(withSalaries)
+  .map(withReports);
 
 export function siteLanguage(
   code: SiteLanguageCode,
@@ -378,7 +386,10 @@ export interface AlternateLink {
 }
 
 const outOfSearch = (path: string): boolean =>
-  NOINDEX_PATHS.includes(path) || CATALOG_LIST_PATHS.includes(path) || path === SALARY_ROOT_PATH;
+  NOINDEX_PATHS.includes(path) ||
+  CATALOG_LIST_PATHS.includes(path) ||
+  path === SALARY_ROOT_PATH ||
+  path === REPORT_ROOT_PATH;
 
 /** Взаимные hreflang открытых языков; пусто, пока у страницы нет пары. */
 export function alternateLinks(

@@ -3,13 +3,15 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { requireLinkedinPlan } from './tariffQuotaGuard';
 import { z } from 'zod';
 import {
-  LINKEDIN_COMMENTS_PER_DAY_MAX, LINKEDIN_QUEUE_PAGE_MAX, LINKEDIN_QUEUE_STATES, LINKEDIN_RHYTHM_DAYS, type LinkedinQueueItem, type LinkedinRhythm,
+  LINKEDIN_COMMENTS_PER_DAY_MAX, LINKEDIN_QUEUE_PAGE_MAX, LINKEDIN_QUEUE_STATES, LINKEDIN_RHYTHM_DAYS, type LinkedinQueueItem, type LinkedinQueuePage,
+  type LinkedinRhythm,
 } from '../../shared/b640LinkedinQueue';
 import { DEFAULT_ACCOUNT_TIMEZONE, isValidTimezone } from '../../shared/timezoneUtils';
 import type { LinkedinQueueRepository, ChangeResult } from '../linkedinQueue/linkedinQueueRepository';
 import type { PostReminders } from '../linkedinQueue/postReminders';
 import { isLinkedinUrl } from '../linkedinQueue/linkedinUrl';
 import { requireCabinetB640 } from './cabinetB640Flag';
+import { postAuthors } from './linkedinPostAuthors';
 import type { RouteDeps } from './deps';
 import { sendError } from './helpers';
 import { linkedinQueueFor, postRemindersFor } from './linkedinPostReminders';
@@ -49,6 +51,21 @@ const publishedSchema = z.object({ url: z.string().max(500).refine(isLinkedinUrl
 const remindedSchema = z.object({}).strict();
 
 interface Context { readonly candidateId: string; readonly timezone: string; readonly repo: LinkedinQueueRepository }
+
+function withAuthors(
+  deps: RouteDeps,
+  repo: LinkedinQueueRepository,
+  candidateId: string,
+  page: LinkedinQueuePage,
+): LinkedinQueuePage {
+  const comments = page.items.filter((item) => item.kind === 'comment');
+  const urls = repo.postUrls(candidateId, comments.map((item) => item.draftId));
+  const authorOf = postAuthors(deps, candidateId, [...urls.values()]);
+  return {
+    ...page,
+    items: page.items.map((item) => ({ ...item, author: authorOf(urls.get(item.draftId) ?? null) })),
+  };
+}
 
 async function context(
   deps: RouteDeps,
@@ -120,7 +137,7 @@ function registerQueueRead(app: FastifyInstance, deps: RouteDeps, repo: Linkedin
     if (!ctx) return reply;
     const parsed = querySchema.safeParse(request.query);
     if (!parsed.success) return bad(request, reply, 'invalid_query', t('Проверьте параметры очереди.'));
-    return ok(request, repo.list(ctx.candidateId, parsed.data));
+    return ok(request, withAuthors(deps, repo, ctx.candidateId, repo.list(ctx.candidateId, parsed.data)));
   });
   app.post(`${BASE}/queue`, WRITE_LIMIT, async (request, reply) => {
     const ctx = await context(deps, repo, request, reply);

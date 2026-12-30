@@ -19,6 +19,8 @@ import {
 import { localizedPath, SALARY_ROOT_PATH, SITE_LANGUAGES } from '../shared/siteLanguages';
 import type { SalaryLanguage } from '../shared/foreignSalary';
 import { salaryTemplateFile } from '../server/routes/localizedSalaryRoutes';
+import { reportTemplateFile } from '../server/routes/localizedReportRoutes';
+import { REPORT_ROOT_PATH, type ReportLanguage } from '../shared/foreignReport';
 import type { InterviewLanguage } from '../server/interviewBank/localized';
 import { withOgImage, type LocalizedOgImageName } from '../shared/seoHead';
 import { interviewTemplateFile } from '../server/routes/interviewQuestionRoutes';
@@ -82,6 +84,11 @@ const SERVER_PAGES: readonly ServerPage[] = [
   {
     path: SALARY_ROOT_PATH,
     file: (code) => salaryTemplateFile(code as SalaryLanguage),
+    image: (code) => `${code}-home`,
+  },
+  {
+    path: REPORT_ROOT_PATH,
+    file: (code) => reportTemplateFile(code as ReportLanguage),
     image: (code) => `${code}-home`,
   },
 ];
