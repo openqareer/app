@@ -88,7 +88,19 @@ const REPEAT_REASON = 'Этот же факт записан у более св�
 const wrapped = (text: string): number =>
   text
     .split('\n')
-    .reduce((sum, line) => sum + Math.max(1, Math.ceil([...line].length / COLUMNS)), 0);
+    // Короткая строка в любом случае одна: знаки считаются только у длинных.
+    .reduce((sum, line) => sum + (line.length <= COLUMNS ? 1 : Math.ceil([...line].length / COLUMNS)), 0);
+
+/** Подбор меряет одни и те же пункты на каждом шаге: строки пункта считаются один раз. */
+const bulletLines = new WeakMap<ResumeAssertion, number>();
+
+function linesOf(bullet: ResumeAssertion): number {
+  const known = bulletLines.get(bullet);
+  if (known !== undefined) return known;
+  const lines = wrapped(bullet.value);
+  bulletLines.set(bullet, lines);
+  return lines;
+}
 
 const section = (lines: readonly string[]): number =>
   lines.length === 0 ? 0 : SECTION_LINES + lines.reduce((sum, line) => sum + wrapped(line), 0);
@@ -99,7 +111,7 @@ function measure(document: ResumeDocument): { readonly lines: number; readonly p
       sum +
       PLACE_LINES +
       (place.description ? wrapped(place.description.value) : 0) +
-      place.bullets.reduce((total, bullet) => total + wrapped(bullet.value), 0),
+      place.bullets.reduce((total, bullet) => total + linesOf(bullet), 0),
     document.experience.length > 0 ? SECTION_LINES : 0,
   );
   const education =
@@ -163,13 +175,19 @@ function yieldSection(document: ResumeDocument, relevance: ResumeRelevance): Res
   return null;
 }
 
+const ranks = new WeakMap<ResumeRelevance, WeakMap<ResumeAssertion, number>>();
+
 /** Сначала измеримые результаты, среди равных — отвечающие вакансии. */
 export function rankOf(bullet: ResumeAssertion, relevance: ResumeRelevance): number {
+  const known = ranks.get(relevance) ?? new WeakMap<ResumeAssertion, number>();
+  ranks.set(relevance, known);
   const strength = bulletStrength(bullet);
-  return (
+  const rank =
+    known.get(bullet) ??
     (strength >= 2 ? strength * RESULT_WEIGHT : strength * COUNT_WEIGHT) +
-    relevanceScore(relevance, bullet.value, bullet.memoryId)
-  );
+      relevanceScore(relevance, bullet.value, bullet.memoryId);
+  known.set(bullet, rank);
+  return rank;
 }
 
 /** Сильнейшие пункты места в прежнем порядке. */

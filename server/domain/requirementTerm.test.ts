@@ -36,4 +36,12 @@ describe('требование в тексте — только целым те�
     ['kubernetes', 'Kubernetes-кластер'],
     ['управление проектами', 'Управление проектами, бюджет'],
   ])('%s есть в «%s»', (term, text) => expect(termAppears(term, text)).toBe(true));
+
+  it.each([
+    ['Kelvin', 'Датчик \u212Aelvin'],
+    ['ΟΔΟΣ', 'οδος'],
+    ['straße', 'STRAẞE'],
+    ['Systems', '\u017Fystems engineer'],
+    ['µservices', 'ΜServices'],
+  ])('регистр и двойники букв поиску не мешают: %s в «%s»', (term, text) => expect(termAppears(term, text)).toBe(true));
 });

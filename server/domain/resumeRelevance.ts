@@ -76,12 +76,23 @@ interface Line {
   readonly memoryId: string;
 }
 
-/** Требования, которые подтверждает эта строка: по её факту или дословной цитате. */
+const proofs = new WeakMap<ResumeRelevance, Map<string, ReadonlySet<string>>>();
+
+/** Требования, которые подтверждает эта строка: по её факту или дословной цитате. Считается один раз. */
 export function provenBy(
   relevance: ResumeRelevance,
   text: string,
   memoryId?: string,
 ): ReadonlySet<string> {
+  const known = proofs.get(relevance) ?? new Map<string, ReadonlySet<string>>();
+  proofs.set(relevance, known);
+  const key = `${memoryId ?? ''}\u0000${text}`;
+  const proven = known.get(key) ?? findProofs(relevance, text, memoryId);
+  known.set(key, proven);
+  return proven;
+}
+
+function findProofs(relevance: ResumeRelevance, text: string, memoryId?: string): ReadonlySet<string> {
   const own = normal(text);
   return new Set(
     relevance.evidence

@@ -18,7 +18,7 @@ vi.mock('./fitCalculationGate', async (original) => {
   gate.admit.mockImplementation(actual.admitBackgroundFit);
   return { ...actual, admitBackgroundFit: gate.admit };
 });
-const { refitOpenedResponse } = await import('./openedResponseFit');
+const { openedResponseRefit } = await import('./openedResponseFit');
 
 const vacancy = (id: string) => ({ id, canonicalTitle: 'Lead', primaryUrl: '', sources: [] }) as unknown as VacancyCluster;
 const log = { warn: vi.fn() };
@@ -41,7 +41,7 @@ function stand({ state = 'refreshing', sent = null as string | null } = {}) {
       enqueue,
     },
   } as unknown as RouteDeps;
-  return { enqueue, open: (id = 'v1') => refitOpenedResponse(deps, 'a', vacancy(id), log as never) };
+  return { enqueue, open: (id = 'v1') => openedResponseRefit(deps, 'a', vacancy(id), log as never)() };
 }
 
 describe('B990: пересчёт оценки при открытии отклика', () => {

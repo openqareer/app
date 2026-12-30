@@ -10,31 +10,41 @@ import { readVacancyFitTarget, vacancyFitContext } from './vacancyFitContext';
  * Экран её не ждёт: до готовности действует прежняя. Один вызов на профиль и вакансию: если такая
  * постановка уже была, даже неудачная, открытие новой не ставит, повторы ведёт сама очередь (B999).
  */
-function queueRefit(deps: RouteDeps, candidateId: string, cluster: VacancyCluster): boolean {
+function staleFit(deps: RouteDeps, candidateId: string, cluster: VacancyCluster): (() => boolean) | null {
   const runtime = deps.vacancyMechanics;
   const target = runtime && readVacancyFitTarget(deps, cluster.id);
-  if (!runtime || !target || sentApplicationFor(deps, candidateId, cluster.id, cluster)) return false;
+  if (!runtime || !target || sentApplicationFor(deps, candidateId, cluster.id, cluster)) return null;
   const input = vacancyFitContext(deps, candidateId, target, []);
   const isStale = runtime.view(input, { queueRequirements: false }).state === 'refreshing';
-  if (!isStale || runtime.hasFitJob(input)) return false;
-  // Расчёта человек не просил: из его квоты открытие отклика ничего не тратит.
-  const ticket = admitBackgroundFit(deps, candidateId, input, 'system');
-  if (!ticket) return false;
-  enqueueTicketed(ticket, () => runtime.enqueue(input));
-  return true;
+  if (!isStale) return null;
+  return () => {
+    if (runtime.hasFitJob(input)) return false;
+    // Расчёта человек не просил: из его квоты открытие отклика ничего не тратит.
+    const ticket = admitBackgroundFit(deps, candidateId, input, 'system');
+    if (!ticket) return false;
+    enqueueTicketed(ticket, () => runtime.enqueue(input));
+    return true;
+  };
 }
 
-/** Оценка обновляется в фоне: её сбой открытию отклика не мешает. */
-export function refitOpenedResponse(
+/**
+ * Оценка обновляется в фоне: её сбой открытию отклика не мешает. Устарела ли она, читается сразу, а
+ * ставит её вызов результата: запись нового резюме сбрасывает прочитанный профиль (B989).
+ */
+export function openedResponseRefit(
   deps: RouteDeps,
   candidateId: string,
   cluster: VacancyCluster,
   log: Pick<FastifyBaseLogger, 'warn'>,
-): boolean {
-  try {
-    return queueRefit(deps, candidateId, cluster);
-  } catch (error) {
-    log.warn({ err: error }, 'opened-response-refit-failed');
-    return false;
-  }
+): () => boolean {
+  const guarded = <T>(step: () => T, otherwise: T): T => {
+    try {
+      return step();
+    } catch (error) {
+      log.warn({ err: error }, 'opened-response-refit-failed');
+      return otherwise;
+    }
+  };
+  const refit = guarded(() => staleFit(deps, candidateId, cluster), null);
+  return () => (refit ? guarded(refit, false) : false);
 }
