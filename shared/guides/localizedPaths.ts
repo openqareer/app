@@ -22,6 +22,10 @@ export function articleRoutesOf(
   return [...hubs, ...own.map((article) => `/${article.kind}/${article.slug}`)];
 }
 
+/** B921: руководства на других языках пока вне поиска (`noindex`), карты сайта и hreflang. */
+export const isOutOfSearchArticle = (article: { readonly kind: string }): boolean =>
+  article.kind === 'guides';
+
 /** Статьи открытых языков и их разделы для карты сайта. */
 export function articleSitemapPathsOf(
   articles: readonly LocalizedArticleRef[],
@@ -30,6 +34,9 @@ export function articleSitemapPathsOf(
   return openSiteLanguages(languages).flatMap((language) =>
     language.code === 'ru'
       ? []
-      : articleRoutesOf(language.code, articles).map((path) => localizedPath(path, language.code)),
+      : articleRoutesOf(
+          language.code,
+          articles.filter((article) => !isOutOfSearchArticle(article)),
+        ).map((path) => localizedPath(path, language.code)),
   );
 }

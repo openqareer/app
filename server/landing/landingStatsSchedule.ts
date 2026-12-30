@@ -17,6 +17,8 @@ import { cachedCountryCatalog, setCountryCatalog } from '../salaryMarket/country
 import { foreignCatalogCodes } from '../salaryMarket/countryCatalog';
 import { runWebRefresh, type RunWebRefreshOptions } from '../webRefresh/runWebRefresh';
 import type { WebRefreshJob } from '../webRefresh/refreshParts';
+import { REPORT_MARKETS } from '../../shared/foreignReport';
+import { cachedCountryReport, setCountryReport } from '../salaryMarket/countryReportCache';
 
 interface StatsLog {
   info(details: Record<string, unknown>, message: string): void;
@@ -224,14 +226,15 @@ const FOREIGN_COUNTRY_REFRESH_INTERVAL_MS = 6 * 60 * 60_000;
 export interface CountryRefreshOptions extends RunWebRefreshOptions {
   /** `false` выключает расчёт GB, ES, FR. */
   readonly foreign?: boolean;
+  /** `false` выключает отчёты стран на других языках. */
+  readonly reports?: boolean;
 }
 
 /** Пока у страны нет цифр — каждые полчаса, потом раз в 6 часов. */
-function foreignRefreshDue(): () => boolean {
+function refreshDue(anyMissing: () => boolean): () => boolean {
   let last = Number.NEGATIVE_INFINITY;
   return () => {
-    const missing = foreignCatalogCodes().some((code) => !cachedCountryCatalog(code));
-    if (!missing && Date.now() - last < FOREIGN_COUNTRY_REFRESH_INTERVAL_MS) return false;
+    if (!anyMissing() && Date.now() - last < FOREIGN_COUNTRY_REFRESH_INTERVAL_MS) return false;
     last = Date.now();
     return true;
   };
@@ -245,6 +248,7 @@ function countryReader(databasePath: string, log: StatsLog, options: CountryRefr
         { path: databasePath, job, sitemapSeen: null },
         (part) => {
           if (part.kind === 'country-catalog') setCountryCatalog(part.code, part.catalog);
+          else if (part.kind === 'country-report') setCountryReport(part.code, part.report);
           else if (part.kind === 'country-failed')
             log.error(
               { code: part.code, errorMessage: part.message.slice(0, MESSAGE_CHARS) },
@@ -297,7 +301,16 @@ export function scheduleCountryCatalogRefresh(
         'foreign-countries',
         'web:foreign-country-refresh',
         COUNTRY_REFRESH_INTERVAL_MS,
-        foreignRefreshDue(),
+        refreshDue(() => foreignCatalogCodes().some((code) => !cachedCountryCatalog(code))),
+      ),
+    );
+  if (options.reports !== false)
+    timers.push(
+      every(
+        'country-reports',
+        'web:country-report-refresh',
+        COUNTRY_REFRESH_INTERVAL_MS,
+        refreshDue(() => REPORT_MARKETS.some((market) => !cachedCountryReport(market.code))),
       ),
     );
   return () => timers.forEach(clearInterval);

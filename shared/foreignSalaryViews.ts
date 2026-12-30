@@ -39,7 +39,7 @@ export function longDate(iso: string): string {
   }).format(new Date(iso));
 }
 
-const vacancyCount = (value: number): string =>
+export const vacancyCount = (value: number): string =>
   t('{count, plural, one {# вакансия} few {# вакансии} many {# вакансий} other {# вакансии}}', {
     count: value,
   });

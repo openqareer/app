@@ -26,7 +26,7 @@ import { faqStructuredData } from '../../shared/salaryPublicPages';
 import { isCabinetLanguage } from '../../shared/i18n/language';
 import { withTranslator } from '../../shared/i18n/t';
 import { interviewProfession } from '../../shared/interviewQuestions';
-import { localizedPath, siteLanguage } from '../../shared/siteLanguages';
+import { localizedPath, siteLanguage, type SiteLanguageCode } from '../../shared/siteLanguages';
 import { SITE_ORIGIN } from '../../shared/siteOrigin';
 import { SalaryForeignHub, SalaryForeignRole } from '../../src/features/site/SalaryForeignPages';
 import { Crumbs, SalaryPoolCountryPage } from '../../src/features/site/SalaryPublicPages';
@@ -47,17 +47,17 @@ export interface LocalizedSalaryOptions {
   readonly foreignSalary?: boolean;
 }
 
-interface SalaryDocument {
+interface LocalizedDocument {
   readonly title: string;
   readonly description: string;
   readonly path: string;
-  readonly code: SalaryLanguage;
+  readonly code: SiteLanguageCode;
   readonly crumbs: readonly PageLink[];
   readonly faqs: readonly SalaryFaq[];
   readonly content: string;
 }
 
-export function renderLocalizedSalaryDocument(template: string, page: SalaryDocument): string {
+export function renderLocalizedDocument(template: string, page: LocalizedDocument): string {
   const canonical = `${SITE_ORIGIN}${localizedPath(page.path, page.code)}`;
   const title = escapeHtml(`${page.title} | OpenQareer`);
   const description = escapeHtml(page.description);
@@ -121,7 +121,7 @@ function notReady(reply: FastifyReply, page = ''): FastifyReply {
 /** Страница языка с шапкой и подвалом вместо пустого экрана. */
 function waitingDocument(template: string, code: SalaryLanguage): string {
   const { title, phrase, crumbs, crumbsLabel } = foreignWaitingTexts(code);
-  return renderLocalizedSalaryDocument(template, {
+  return renderLocalizedDocument(template, {
     title,
     description: phrase,
     path: '/salaries',
@@ -148,7 +148,7 @@ function countryDocument(template: string, market: ForeignSalaryMarket): string 
   const catalog = cachedCountryCatalog(market.code);
   if (!catalog) return undefined;
   const view = foreignCountryView(market, catalog);
-  return renderLocalizedSalaryDocument(template, {
+  return renderLocalizedDocument(template, {
     title: view.texts.heading,
     description: fitDescription(view.answer),
     path: marketPath(market),
@@ -170,7 +170,7 @@ function hubDocument(
   const roles = cachedUsRoles();
   if (!roles) return undefined;
   const view = foreignHubView('en', cachedCountryCatalog, roles, shown);
-  return renderLocalizedSalaryDocument(template, {
+  return renderLocalizedDocument(template, {
     title: view.heading,
     description: view.intro,
     path: '/salaries',
@@ -189,7 +189,7 @@ function roleDocument(template: string, slug: string): string | null | undefined
   if (!role) return null;
   const interview = localizedInterviewProfessions('en').some((row) => row.slug === role.role);
   const view = foreignRoleView(role, interview && interviewProfession(role.role) !== undefined);
-  return renderLocalizedSalaryDocument(template, {
+  return renderLocalizedDocument(template, {
     title: view.heading,
     description: fitDescription(view.answer),
     path: `/salaries/${role.role}`,

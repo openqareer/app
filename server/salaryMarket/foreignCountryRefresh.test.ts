@@ -52,7 +52,7 @@ describe('расчёт GB, ES, FR', () => {
   it('идёт при запуске и затем раз в 6 часов, DE и US — по-прежнему раз в полчаса', async () => {
     stop = scheduleCountryCatalogRefresh('db', log);
     await vi.advanceTimersByTimeAsync(0);
-    expect(jobs).toEqual(['countries', 'foreign-countries']);
+    expect(jobs).toEqual(['countries', 'foreign-countries', 'country-reports']);
     await vi.advanceTimersByTimeAsync(6 * HOUR - 60_000);
     expect(count('foreign-countries')).toBe(1);
     expect(count('countries')).toBe(12);
@@ -62,9 +62,10 @@ describe('расчёт GB, ES, FR', () => {
   });
 
   it('выключенный не запускается вовсе', async () => {
-    stop = scheduleCountryCatalogRefresh('db', log, { foreign: false });
+    stop = scheduleCountryCatalogRefresh('db', log, { foreign: false, reports: false });
     await vi.advanceTimersByTimeAsync(12 * HOUR);
     expect(count('foreign-countries')).toBe(0);
+    expect(count('country-reports')).toBe(0);
     expect(count('countries')).toBeGreaterThan(0);
   });
 
