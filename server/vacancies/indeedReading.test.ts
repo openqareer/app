@@ -1,5 +1,7 @@
+import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryVacancyPoolStore } from './memoryVacancyPoolStore';
+import { createReadingDayCursor, ReadingDayLog, type ReadingDayLine } from './readingDay';
 import { MultiSourceVacancyEngine } from './multiSourceVacancyEngine';
 import { emptySourceObservations } from './sourceHealthVerdict';
 import type { UnifiedVacancy, VacancySourceConfig } from '../domain/unifiedVacancy';
@@ -93,4 +95,61 @@ describe('крупный агрегатор читается по своему �
       expect(read).toContain(id);
     },
   );
+});
+
+describe('предел новых за сутки 0: рост базы не решён', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+  });
+
+  async function readTwice(second: readonly string[]) {
+    const lines: ReadingDayLine[] = [];
+    const pool = new MemoryVacancyPoolStore();
+    let answer = ['known'];
+    let nowMs = NOW;
+    const engine = new MultiSourceVacancyEngine({
+      pool,
+      sources: [source('src-indeed')],
+      readingDay: new ReadingDayLog(createReadingDayCursor(new DatabaseSync(':memory:')), (line) =>
+        lines.push(line),
+      ),
+      fetcher: async () => ({
+        vacancies: answer.map((id) => vacancy(id, nowMs)),
+        partial: true,
+      }),
+    });
+    vi.stubEnv('OPENQAREER_INDEED_NEW_PER_DAY', '10');
+    await engine.syncSource('src-indeed', undefined, nowMs);
+    vi.stubEnv('OPENQAREER_INDEED_NEW_PER_DAY', '');
+    answer = [...second];
+    nowMs = NOW + HOUR;
+    vi.setSystemTime(nowMs);
+    const outcome = await engine.syncSource('src-indeed', undefined, nowMs);
+    await engine.syncDue(nowMs);
+    return { engine, pool, outcome, lines };
+  }
+
+  it('новые не принимаются и не считаются снятыми, известная подтверждается', async () => {
+    const { pool, outcome, lines } = await readTwice(['known', 'new1', 'new2']);
+    expect(outcome.status).toBe('healthy');
+    expect(pool.hasVacancy('new1')).toBe(false);
+    expect(pool.getVacancy('known')?.provenance.observedAt).toBe(
+      new Date(NOW + HOUR).toISOString(),
+    );
+    expect(lines.at(-1)?.total).toMatchObject({ closed: 0, held: 2 });
+  });
+
+  it('выдача из одних новых не пустое чтение и не ошибка; перепись по всей выдаче', async () => {
+    const { engine, pool } = await readTwice(['new1', 'new2', 'new3']);
+    const health = engine.getSourceHealth('src-indeed', NOW + HOUR);
+    expect(engine.getSource('src-indeed')?.lastStatus).toBe('healthy');
+    expect(health?.liveness.consecutiveEmptyReadings).toBe(0);
+    expect(health?.liveness.fresherThan180Days.of).toBe(3);
+    expect(pool.hasVacancy('known')).toBe(true);
+  });
 });

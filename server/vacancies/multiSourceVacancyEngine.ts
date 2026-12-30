@@ -768,6 +768,7 @@ interface WrittenReading {
   readonly partial: boolean;
   readonly closed: number;
   readonly replaceRefused: ReplaceRefusal | undefined;
+  readonly held: number;
 }
 
 type SourceVerdict = 'aged' | 'paused' | 'live';
@@ -1412,19 +1413,17 @@ export class MultiSourceVacancyEngine {
       : health;
   }
 
-  /** Indeed после простоя: новые под суточным пределом, известные проходят все. */
+  /** B886: новые Indeed под суточным пределом, известные проходят все. */
   private withinDailyNew(
     sourceId: string,
-    reading: UnifiedVacancy[] | { readonly vacancies: UnifiedVacancy[] },
-    nowMs: number,
-  ): UnifiedVacancy[] {
-    const fetched = Array.isArray(reading) ? reading : reading.vacancies;
-    if (sourceId !== INDEED_SOURCE_ID) return fetched;
+    fetched: readonly UnifiedVacancy[],
+  ): { kept: readonly UnifiedVacancy[]; held: number } {
+    if (sourceId !== INDEED_SOURCE_ID) return { kept: fetched, held: 0 };
     const seen = this.observations.get(sourceId) ?? emptySourceObservations();
     const known = (id: string): boolean => this.pool.hasVacancy(id);
-    const { kept, newToday } = capNewRecords(fetched, known, seen.newToday, nowMs);
+    const { kept, newToday, held } = capNewRecords(fetched, known, seen.newToday, Date.now());
     this.observations.set(sourceId, { ...seen, newToday });
-    return kept;
+    return { kept, held };
   }
 
   /** Провал чтения: сбой сети и 5xx отличаются от 404 самой доски (B878). */
@@ -2802,7 +2801,7 @@ export class MultiSourceVacancyEngine {
     if (!Array.isArray(reading) && reading.parts) {
       return this.readInParts(source, reading.parts, nowMs);
     }
-    const fetched = this.withinDailyNew(source.id, reading, nowMs);
+    const fetched: UnifiedVacancy[] = Array.isArray(reading) ? reading : reading.vacancies;
     const partial = Array.isArray(reading) ? false : reading.partial;
     const dropObservedBefore = Array.isArray(reading) ? undefined : reading.dropObservedBefore;
     const commit = Array.isArray(reading) ? undefined : reading.commit;
@@ -3201,11 +3200,31 @@ export class MultiSourceVacancyEngine {
   private async writeReading(
     source: VacancySourceConfig,
     fetched: readonly UnifiedVacancy[],
+    partial: boolean,
+    dropObservedBefore?: string,
+    readAtMs?: number,
+    nowMs?: number,
+  ): Promise<WrittenReading> {
+    const { kept, held } = this.withinDailyNew(source.id, fetched);
+    const written = await this.writeAdmitted(
+      source,
+      kept,
+      partial,
+      dropObservedBefore,
+      readAtMs,
+      nowMs,
+    );
+    return { ...written, held };
+  }
+
+  private async writeAdmitted(
+    source: VacancySourceConfig,
+    fetched: readonly UnifiedVacancy[],
     readingPartial: boolean,
     dropObservedBefore?: string,
     readAtMs?: number,
     nowMs: number = readAtMs ?? Date.now(),
-  ): Promise<WrittenReading> {
+  ): Promise<Omit<WrittenReading, 'held'>> {
     // Название площадки едет вместе с записью: на экране кандидат читает
     // источник, а не тип адаптера (PRB-017).
     const kept = await this.relistedReading(source, fetched, readingPartial);
@@ -3332,11 +3351,19 @@ export class MultiSourceVacancyEngine {
 
   private countReading(source: VacancySourceConfig, nowMs: number, written: WrittenReading): void {
     const { known, freshFetched, refusedClosed, closed } = written;
-    if (!known) return;
-    const { open: confirmed, buried, returned } = known;
+    const held = written.held > 0 ? { held: written.held } : {};
+    if (!known && !written.held) return;
+    const { open: confirmed, buried, returned } = known ?? { open: 0, buried: 0, returned: 0 };
     const added = Math.max(0, freshFetched.length - confirmed - buried - returned);
     const shownClosed = buried + refusedClosed;
-    this.recordReading(source, nowMs, { confirmed, added, returned, closed, shownClosed });
+    this.recordReading(source, nowMs, {
+      confirmed,
+      added,
+      returned,
+      closed,
+      shownClosed,
+      ...held,
+    });
   }
 
   private async finishReading(
