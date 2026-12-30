@@ -40,6 +40,7 @@ readonly ALLOWED_KEYS=(
   OPENQAREER_BULK_LLM_TOTAL_USD
   OPENQAREER_CABINET_B640_USERNAMES
   OPENQAREER_CARD_MERGE
+  OPENQAREER_CAREERPLUG_NEW_CARDS_PER_DAY
   OPENQAREER_CATALOG_ADDRESS_FILL
   OPENQAREER_CLOSE_DEAD_CARDS
   OPENQAREER_COLLECTOR_BUFFER
@@ -250,8 +251,8 @@ readonly BOARD_NAMES_KEY='^OPENQAREER_BOARD_NAMES$'
 readonly BOARD_NAMES_PATTERN='^(off|count|on)$'
 readonly BOARD_NAMES_LIMIT_KEY='^OPENQAREER_BOARD_NAMES_LIMIT$'
 readonly BOARD_NAMES_LIMIT_PATTERN='^(all|[1-9][0-9]{0,4})$'
-# Порция новых вакансий JazzHR и Paycom в сутки (B911): целое от 0; 0 — новые не берутся.
-readonly NEW_CARDS_KEY='^OPENQAREER_(JAZZHR|PAYCOM)_NEW_CARDS_PER_DAY$'
+# Порция новых вакансий CareerPlug, JazzHR и Paycom в сутки (B886, B911): целое от 0; 0 — новые не берутся.
+readonly NEW_CARDS_KEY='^OPENQAREER_(CAREERPLUG|JAZZHR|PAYCOM)_NEW_CARDS_PER_DAY$'
 readonly NEW_CARDS_PATTERN='^(0|[1-9][0-9]{0,5})$'
 # Закрытые страницы SuccessFactors (B911): пусто — выключено; count только пишет в журнал.
 readonly SF_CLOSED_KEY='^OPENQAREER_SF_CLOSED$'
