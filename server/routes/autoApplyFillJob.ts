@@ -25,13 +25,13 @@ import type { MatchedVacancyItem } from '../vacancies/multiSourceVacancyEngine';
 import { rowIds } from '../domain/sentApplication';
 import { sentVacancyKeys, vacancyKeys } from '../domain/vacancyKeys';
 import { resolveRowVacancyCluster } from '../vacancies/poolVacancyCluster';
-import { readSiteForm } from '../vacancies/siteFormReader';
+import { isSiteFormPaused, readSiteForm, type SiteFormReader } from '../vacancies/siteFormReader';
 import type { CandidateAutomationRules } from '../domain/candidateAutomation';
 import { ensureSavedApplication } from './automationSavedApplication';
-import { hasMaxPlan } from './autoApplyPorts';
+import { hasMaxPlan, siteFormOf } from './autoApplyPorts';
 import { cardRowIds, closedRecords, createPlaceCheck, isRecordAt, isTargetRole, rowIdOf, suitableRecords } from './autoApplyRecord';
 import { hasAutoApplyResume, prepareAutoApplyResume } from './autoApplyResume';
-import { siteFormVerdict, type SiteFormReader } from './autoApplySiteForm';
+import { siteFormVerdict } from './autoApplySiteForm';
 import { createWorkRightFilter } from './autoApplyWorkRight';
 import { readCampaign } from './campaignContext';
 import { readB640PoolRows } from './b640MatchedVacancyRoutes';
@@ -318,12 +318,18 @@ export function createAutoApplyFillPorts(
       return letter;
     },
     letterWaits: (candidateId, { clusterId }, letter) => hasRussianProblems(deps, candidateId, clusterId, letter),
+    isFormPaused: ({ clusterId }) => {
+      const form = siteFormOf(deps, clusterId);
+      return form !== null && isSiteFormPaused(form.url);
+    },
     asksCandidate: async (candidateId, { platform, clusterId }) => {
       if (platform !== 'site') return false;
-      const verdict = await siteFormVerdict(deps, forms, readForm, candidateId, clusterId);
+      const verdict = await siteFormVerdict(deps, forms, readForm, candidateId, clusterId, (problem) =>
+        app.log.warn({ clusterId, ...problem }, 'auto-apply-form-unread'),
+      );
       // Сбой чтения не откладывает вакансию: форма читается снова в следующий проход.
       if (verdict === 'candidate') retries.postpone(candidateId, clusterId);
-      return verdict === 'paused' ? verdict : verdict !== 'goes';
+      return verdict !== 'goes';
     },
     prepareForm: async (candidateId, { platform, clusterId, targetUrl }) => {
       if (platform === 'hh') return;

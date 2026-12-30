@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { contactDraft } from './atsContactDraft';
+import { factsOf } from './atsFacts';
 import type { AtsField } from './atsFormTypes';
 import { questionIdOf } from './atsQuestions';
 
@@ -22,5 +23,11 @@ describe('B922: что автоотклик ставит в форму сам', 
       [questionIdOf(name!)]: 'Марина',
       [questionIdOf(linkedin!)]: 'https://linkedin.com/in/m',
     });
+  });
+
+  it('город в форме — из контактов профиля: «Moscow, Russia» даёт Moscow', () => {
+    const contact = { fullName: 'Марина', email: '', phone: '', location: 'Moscow, Russia', links: [] };
+    const city = field('City');
+    expect(contactDraft([city], factsOf({ contact } as never))).toEqual({ [questionIdOf(city)]: 'Moscow' });
   });
 });

@@ -4,14 +4,18 @@ import type { SqliteQuestionnaireRepository } from '../candidate/sqliteQuestionn
 import { STANDARD_QUESTION_PREFIX } from '../domain/manualApplyQuestions';
 import type { ResumeCandidateInput } from '../domain/resumeDraft';
 import { goesWithoutCandidate, type RequiredFields } from '../domain/siteFormFields';
-import type { SiteFormReading } from '../vacancies/siteFormReader';
+import type { SiteFormProblem, SiteFormReader } from '../vacancies/siteFormReader';
 import { siteFormOf } from './autoApplyPorts';
 import type { RouteDeps } from './deps';
 
-export type SiteFormReader = (url: string) => Promise<SiteFormReading>;
+/**
+ * Приложение заполняет эти формы с ошибками: у Workable теряет обязательные «Да/Нет», у Ashby форму с
+ * городом не читает. До починки заполнения автоотклик на них не идёт, откликается сам кандидат.
+ */
+const MISFILLED_HOSTS: ReadonlySet<string> = new Set(['apply.workable.com', 'jobs.ashbyhq.com']);
 
-/** `candidate` — вопросы ждут кандидата или их не узнать заранее; `later` — сбой чтения, `paused` — площадку сейчас не читаем. */
-export type SiteFormVerdict = 'goes' | 'candidate' | 'later' | 'paused';
+/** `candidate` — вопросы ждут кандидата или их не узнать заранее; `later` — сбой или пауза площадки. */
+export type SiteFormVerdict = 'goes' | 'candidate' | 'later';
 
 /** Что приложение возьмёт из профиля для формы — тот же набор, что у него самого. */
 export function knownContacts(candidate: ResumeCandidateInput | null): ReadonlySet<LabelFact> {
@@ -44,12 +48,12 @@ export async function siteFormVerdict(
   readForm: SiteFormReader,
   candidateId: string,
   clusterId: string,
+  report: (problem: SiteFormProblem) => void,
 ): Promise<SiteFormVerdict> {
   const form = siteFormOf(deps, clusterId);
-  if (!form) return 'candidate';
-  const required = await readForm(form.url);
-  if (required === 'failed') return 'later';
-  if (required === 'paused') return 'paused';
+  if (!form || MISFILLED_HOSTS.has(form.host)) return 'candidate';
+  const required = await readForm(form.url, report);
+  if (required === 'failed' || required === 'paused') return 'later';
   if (required === 'unreadable') return 'candidate';
   const known = knownContacts(deps.candidateStore.getResumeCandidate(candidateId));
   const goes = [required, seenRequired(forms, candidateId, clusterId)].every((fields) => goesWithoutCandidate(fields, known));

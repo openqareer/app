@@ -58,8 +58,10 @@ export interface AutoApplyFillPorts {
   readonly writeLetter: (candidateId: string, clusterId: string) => Promise<string | null>;
   /** B981: в письме осталась ошибка русского языка — само оно не уходит, а ждёт кандидата. */
   readonly letterWaits?: (candidateId: string, vacancy: AutoApplyVacancy, letter: string) => boolean;
-  /** Форма спрашивает то, на что ответит только кандидат, или не прочиталась: письмо не пишется. `paused` — площадку не запрашивали. */
-  readonly asksCandidate?: (candidateId: string, vacancy: AutoApplyVacancy) => Promise<boolean | 'paused'>;
+  /** Площадка формы отказала или молчит: пока пауза, вакансию не трогаем и место в проходе не тратим. */
+  readonly isFormPaused?: (vacancy: AutoApplyVacancy) => boolean;
+  /** Форма спрашивает то, на что ответит только кандидат, или не прочиталась: письмо не пишется. */
+  readonly asksCandidate?: (candidateId: string, vacancy: AutoApplyVacancy) => Promise<boolean>;
   /** Ответы и резюме собираются заранее, как у ручного отклика. */
   readonly prepareForm?: (candidateId: string, vacancy: AutoApplyVacancy) => Promise<void>;
 }
@@ -229,10 +231,11 @@ async function addVacancies(ports: AutoApplyFillPorts, rule: Rule, room: Room, n
     if (isQueued(ports, candidateId, vacancy)) continue;
     if (ports.isTaken(candidateId, vacancy)) continue;
     // Чтение формы письма не тратит, но и площадки за один проход все сразу не читаются.
-    if (vacancy.platform === 'site' && asked >= AUTO_APPLY_FORMS_PER_PASS) continue;
-    const asks = await ports.asksCandidate?.(candidateId, vacancy);
-    if (vacancy.platform === 'site' && asks !== 'paused') asked += 1;
-    if (asks) continue;
+    if (vacancy.platform === 'site') {
+      if (asked >= AUTO_APPLY_FORMS_PER_PASS || ports.isFormPaused?.(vacancy)) continue;
+      asked += 1;
+    }
+    if (await ports.asksCandidate?.(candidateId, vacancy)) continue;
     written += 1;
     const letter = await ports.writeLetter(candidateId, vacancy.clusterId);
     if (letter?.trim()) await ports.prepareForm?.(candidateId, vacancy);

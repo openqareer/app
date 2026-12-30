@@ -409,9 +409,8 @@ describe('две площадки в одной очереди', () => {
 
   it('площадка на паузе места в проходе не занимает', async () => {
     const rows = Array.from({ length: AUTO_APPLY_FORMS_PER_PASS + 5 }, (_, index) => site(String(index)));
-    const asksCandidate = async (_id: string, { clusterId }: AutoApplyVacancy) =>
-      clusterId === String(AUTO_APPLY_FORMS_PER_PASS + 4) ? false : ('paused' as const);
-    const harness = withSites(setup(rows, 'automatic', { asksCandidate }));
+    const isFormPaused = ({ clusterId }: AutoApplyVacancy) => clusterId !== String(AUTO_APPLY_FORMS_PER_PASS + 4);
+    const harness = withSites(setup(rows, 'automatic', { isFormPaused }));
     await harness.fill();
     expect(harness.written).toEqual([String(AUTO_APPLY_FORMS_PER_PASS + 4)]);
   });

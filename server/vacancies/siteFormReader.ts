@@ -20,6 +20,16 @@ import { withRequestTimeout } from './requestTimeout';
  */
 export type SiteFormReading = RequiredFields | 'unreadable' | 'failed' | 'paused';
 
+/** Почему форма не прочиталась: для журнала, без адреса вакансии и данных кандидата. */
+export interface SiteFormProblem {
+  readonly board: Board;
+  readonly reason: 'timeout' | 'network' | 'status' | 'too_large' | 'not_parsed';
+  readonly ms: number;
+  readonly status?: number;
+}
+
+export type SiteFormReader = (url: string, report?: (problem: SiteFormProblem) => void) => Promise<SiteFormReading>;
+
 type Board = 'greenhouse' | 'ashby' | 'lever' | 'bamboohr' | 'workable' | BoardFormRef['board'];
 
 interface FormRequest {
@@ -126,8 +136,31 @@ function formRequest(value: string): FormRequest | null {
   return job ? { board: 'bamboohr', url: `https://${hostname}/careers/${job}/detail`, parse: json(bambooRequired) } : null;
 }
 
-async function fetchForm({ board, url, init, parse }: FormRequest, fetchImpl: typeof fetch): Promise<SiteFormReading> {
-  if ((pausedUntil.get(board) ?? 0) > Date.now()) return 'paused';
+interface ReadContext {
+  readonly fetchImpl: typeof fetch;
+  readonly tell: (problem: Pick<SiteFormProblem, 'reason' | 'status'>) => void;
+}
+
+function refusedReading(board: Board, status: number): SiteFormReading {
+  if (status === 403 || status === 429) {
+    pause(board, REFUSAL_PAUSE_MS);
+    return 'paused';
+  }
+  return status === 404 || status === 410 ? 'unreadable' : failed(board);
+}
+
+function parsedReading(body: string, parse: FormRequest['parse']): RequiredFields | null {
+  try {
+    return parse(body);
+  } catch (error) {
+    // Ответ пришёл, но это не JSON: форма не читается, а площадка работает.
+    if (error instanceof SyntaxError) return null;
+    throw error;
+  }
+}
+
+async function fetchForm({ board, url, init, parse }: FormRequest, { fetchImpl, tell }: ReadContext): Promise<SiteFormReading> {
+  const deadline = Date.now() + READ_TIMEOUT_MS;
   try {
     return await withRequestTimeout(READ_TIMEOUT_MS, async (signal): Promise<SiteFormReading> => {
       const headers = {
@@ -135,25 +168,41 @@ async function fetchForm({ board, url, init, parse }: FormRequest, fetchImpl: ty
         ...(init ? { 'content-type': 'application/json' } : {}),
       };
       const response = await fetchImpl(url, { ...init, signal, redirect: 'error', headers });
-      if (response.status === 403 || response.status === 429) {
-        pause(board, REFUSAL_PAUSE_MS);
-        return 'paused';
+      if (!response.ok) {
+        tell({ reason: 'status', status: response.status });
+        return refusedReading(board, response.status);
       }
-      if (response.status === 404 || response.status === 410) return 'unreadable';
-      if (!response.ok) return failed(board);
       const body = await readLimited(response, MAX_FORM_BYTES);
       failures.delete(board);
-      return body === null ? 'unreadable' : (parse(body) ?? 'unreadable');
+      const fields = body === null ? null : parsedReading(body, parse);
+      if (!fields) tell({ reason: body === null ? 'too_large' : 'not_parsed', status: response.status });
+      return fields ?? 'unreadable';
     });
-  } catch (error) {
-    // Ответ пришёл, но это не JSON: форма не читается, а площадка работает.
-    return error instanceof SyntaxError ? 'unreadable' : failed(board);
+  } catch {
+    tell({ reason: Date.now() >= deadline ? 'timeout' : 'network' });
+    return failed(board);
   }
 }
 
-export async function readSiteForm(url: string, fetchImpl: typeof fetch = fetch): Promise<SiteFormReading> {
+const isPaused = (board: Board): boolean => (pausedUntil.get(board) ?? 0) > Date.now();
+
+/** Площадка этой формы сейчас не читается: отказала или молчит. */
+export function isSiteFormPaused(url: string): boolean {
   const request = formRequest(url);
-  return request ? fetchForm(request, fetchImpl) : 'unreadable';
+  return request !== null && isPaused(request.board);
+}
+
+export async function readSiteForm(
+  url: string,
+  report: (problem: SiteFormProblem) => void = () => undefined,
+  fetchImpl: typeof fetch = fetch,
+): Promise<SiteFormReading> {
+  const request = formRequest(url);
+  if (!request) return 'unreadable';
+  const { board } = request;
+  if (isPaused(board)) return 'paused';
+  const startedAt = Date.now();
+  return fetchForm(request, { fetchImpl, tell: (problem) => report({ board, ms: Date.now() - startedAt, ...problem }) });
 }
 
 /** Для тестов: забыть отказы и сбои площадок. */

@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LabelFact } from '../../shared/candidateField';
 import { goesWithoutCandidate } from '../domain/siteFormFields';
-import { readSiteForm, resetSiteFormRefusals } from './siteFormReader';
+import { isSiteFormPaused, readSiteForm as readWith, resetSiteFormRefusals, type SiteFormProblem } from './siteFormReader';
+
+const readSiteForm = (url: string, fetchImpl: typeof fetch) => readWith(url, undefined, fetchImpl);
 
 beforeEach(() => resetSiteFormRefusals());
 
@@ -177,6 +179,43 @@ describe('B922: отказы и сбои', () => {
     expect(await readSiteForm(LEVER, answering('', 502))).toBe('failed');
     expect(await readSiteForm(LEVER, answering('', 404))).toBe('unreadable');
     expect(await readSiteForm(BAMBOO, answering('<html>'))).toBe('unreadable');
+  });
+
+  it.each([
+    ['код ответа', answering('', 502), { reason: 'status', status: 502 }],
+    ['отказ площадки', answering('', 429), { reason: 'status', status: 429 }],
+    ['снятая страница', answering('', 404), { reason: 'status', status: 404 }],
+    ['разбор', answering('<html>'), { reason: 'not_parsed', status: 200 }],
+    ['слишком большой ответ', answering('x'.repeat(2_000_001)), { reason: 'too_large', status: 200 }],
+    ['сеть', vi.fn(async () => Promise.reject(new Error(`сбой ${BAMBOO}`))), { reason: 'network' }],
+  ])('причина непрочитанной формы: %s, без адреса', async (_name, fetchImpl, expected) => {
+    const problems: SiteFormProblem[] = [];
+    await readWith(BAMBOO, (problem) => problems.push(problem), fetchImpl as typeof fetch);
+    expect(problems).toEqual([{ board: 'bamboohr', ms: expect.any(Number) as number, ...expected }]);
+  });
+
+  it('причина непрочитанной формы: вышел срок', async () => {
+    vi.useFakeTimers();
+    try {
+      const problems: SiteFormProblem[] = [];
+      const silent = vi.fn(
+        async (_url: unknown, init?: RequestInit) =>
+          new Promise<Response>((_resolve, reject) => init?.signal?.addEventListener('abort', () => reject(new Error('срок')))),
+      );
+      const reading = readWith(BAMBOO, (problem) => problems.push(problem), silent as typeof fetch);
+      await vi.advanceTimersByTimeAsync(8_000);
+      expect(await reading).toBe('failed');
+      expect(problems).toEqual([{ board: 'bamboohr', reason: 'timeout', ms: 8_000 }]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('пауза видна до чтения и только у своей площадки', async () => {
+    expect(isSiteFormPaused(LEVER)).toBe(false);
+    await readSiteForm(LEVER, answering('', 403));
+    expect(isSiteFormPaused(LEVER)).toBe(true);
+    expect(isSiteFormPaused(BAMBOO)).toBe(false);
   });
 
   it('площадка молчит три раза подряд: остальные её формы ждут следующего прохода', async () => {
