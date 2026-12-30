@@ -16,6 +16,8 @@ const SHARED_WITH_MAIN = [
   'atsRequestPacing',
   'atsBoardSourceFetchers',
   'syncStages',
+  // место чтения и суточный счёт лежат в базе; поток открывает своё подключение к ней
+  'readingPosition',
   // пороги размера ответа: меняются только тестами
   'vacancyResponse',
 ];

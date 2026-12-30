@@ -119,4 +119,17 @@ describe('полоса в такте', () => {
     ]);
     expect(committed).toEqual(['src-fh-jobtech']);
   });
+
+  it('чтения такта видны сразу после вызова: обслуживание забирает их, не дожидаясь выбора', async () => {
+    const engine = new MultiSourceVacancyEngine({
+      sources: [config('src-fh-jobtech')],
+      fetcher: async () => [],
+    });
+
+    const wave = engine.syncDue();
+    const side = engine.sideReads();
+
+    expect((await side).map((o) => o.sourceId)).toEqual(['src-fh-jobtech']);
+    expect(await wave).toEqual([]);
+  });
 });

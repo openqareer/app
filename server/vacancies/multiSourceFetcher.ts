@@ -1,4 +1,5 @@
 import { MAX_READ_MS, noteUnreadCards, readResumablePages } from './readingPosition';
+import { readJazzhrCards, wholeListing } from './jazzhrBoard';
 import { taleoColumnHeaders, taleoPostedAt } from './taleoColumns';
 import type { ReadingRuleRuntime } from '../companyDirectory/readingRules/ruleRuntime';
 import { createPlatformPacer } from './pacedPlatforms';
@@ -56,7 +57,7 @@ import { readsWindowOnly } from './windowFeeds';
 import { readTeamtailorBoard } from './teamtailorFeed';
 import type { RenderScriptPage } from './scriptPageRenderer';
 import { fetchBamboohrBoard } from './bamboohrBoardFetch';
-import { fetchPaycomBoard } from './paycomBoardFetch';
+import { fetchPaycomBoard, withinPaycomPortion } from './paycomBoardFetch';
 import {
   fetchAvatureBoard,
   fetchGemBoard,
@@ -467,7 +468,7 @@ function htmlBoardPostingId(provider: string, pathname: string): string | undefi
   if (provider === 'softgarden') return /^\/job\/(\d+)(?:\/|$)/i.exec(pathname)?.[1];
   if (provider === 'hiringthing') return /^\/job\/(\d+)(?:\/|$)/i.exec(pathname)?.[1];
   if (provider === 'careerplug') return /^\/jobs\/(\d+)(?:\/|$)/i.exec(pathname)?.[1];
-  if (provider === 'jazzhr') return /^\/apply\/([A-Za-z0-9]+)(?:\/|$)/i.exec(pathname)?.[1];
+  if (provider === 'jazzhr') return /^\/apply\/(?!confirm(?:\/|$))([A-Za-z0-9]+)(?:\/|$)/i.exec(pathname)?.[1];
   if (provider === 'betterteam') return /^\/[^/]*-([0-9]+)\/?$/i.exec(pathname)?.[1];
   if (provider === 'catsone') return /^\/careers\/\d+\/jobs\/(\d+)(?:\/|$)/i.exec(pathname)?.[1];
   if (provider === 'onlyfy') return /^\/job\/([a-z0-9]+)$/i.exec(pathname)?.[1];
@@ -11006,6 +11007,35 @@ async function paceOnlyfyRequest(deps: MultiSourceFetcherDeps): Promise<void> {
   await queued;
 }
 
+async function readJazzhrBoard(
+  source: VacancySourceConfig,
+  links: readonly AtsHtmlBoardLink[],
+  listingHtml: string,
+  deps: MultiSourceFetcherDeps,
+): Promise<UnifiedVacancy[] | SourceReading> {
+  const { records, unread, failed } = await readJazzhrCards({
+    sourceId: source.id,
+    sourceName: source.name,
+    links,
+    listingHtml,
+    getKnown: deps.getKnownVacancy,
+    now: deps.now ?? Date.now,
+    fetchCard: (url) => fetchAtsHtmlPage(url, deps),
+  });
+  noteUnreadCards(source.id, unread);
+  const vacancies = normalizeJsonSource(source.id, records, {
+    observedAt: new Date().toISOString(),
+    sourceName: source.name,
+    sourceUrl: source.targetUrl,
+  });
+  // Открытая у нас вакансия из списка всегда в ответе, поэтому непрочитанная новая карточка
+  // снятию не мешает. Без доступа к своим записям это неизвестно.
+  const whole =
+    wholeListing(listingHtml, links.length) &&
+    (deps.getKnownVacancy !== undefined || (unread === 0 && !failed));
+  return whole ? vacancies : { vacancies, partial: true };
+}
+
 async function fetchAtsHtmlBoard(
   source: VacancySourceConfig,
   provider: string,
@@ -11071,6 +11101,10 @@ async function fetchAtsHtmlBoard(
 
   if (provider === 'betterteam' && links.size >= 300) {
     throw new Error('betterteam: listing reached the 300-job ceiling without proof of completeness');
+  }
+
+  if (provider === 'jazzhr') {
+    return readJazzhrBoard(source, [...links.values()], listingHtml, deps);
   }
 
   const items = [...links.values()];
@@ -14183,13 +14217,19 @@ async function fetchPaycomSource(
   source: VacancySourceConfig,
   board: string,
   sleep: (ms: number) => Promise<void>,
+  deps: MultiSourceFetcherDeps,
 ): Promise<SourceReading> {
   const { payload, partial } = await fetchPaycomBoard(board, fetch, sleep);
   const vacancies = normalizeJsonSource(source.id, payload, {
     observedAt: new Date().toISOString(),
     sourceName: source.name,
   });
-  return { vacancies, partial };
+  const getKnown = deps.getKnownVacancy;
+  if (!getKnown) return { vacancies, partial };
+  const accepted = withinPaycomPortion(vacancies, getKnown, (deps.now ?? Date.now)());
+  noteUnreadCards(source.id, vacancies.length - accepted.length);
+  // Непринятые новые делают чтение неполным: по нему ничего не снимается.
+  return { vacancies: accepted, partial: partial || accepted.length < vacancies.length };
 }
 
 async function fetchLinkedinGuestSource(
@@ -14522,7 +14562,7 @@ async function fetchJsonOrCareerSite(
       return fetchBaytSource(source, sleep, now, options, deps.fetchWithStealth);
     }
     const board = parseAtsBoardSourceId(source.id);
-    if (board?.provider === 'paycom') return fetchPaycomSource(source, board.board, sleep);
+    if (board?.provider === 'paycom') return fetchPaycomSource(source, board.board, sleep, deps);
     if (pagingPlanFor(source.id)) {
       return fetchPagedJsonApi(source, sleep, now, deps.fetchWithStealth);
     }
