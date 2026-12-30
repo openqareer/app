@@ -455,6 +455,9 @@ describe('openqareer-env-set: старые вакансии с неполных 
       );
     }
     expect(run('OPENQAREER_ATS_OPEN_AGE_PORTION=25000\n', emptyFile())).toContain('set');
+    expect(run('OPENQAREER_ATS_ABSENCE_REMOVAL=hrmos,jobappnetwork\n', emptyFile())).toContain(
+      'set',
+    );
   });
 
   it.each(['', 'Helixjobs', 'a b', 'inhire,', '*'])('не принимает список %j', (value) => {
