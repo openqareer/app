@@ -78,6 +78,7 @@ readonly ALLOWED_KEYS=(
   OPENQAREER_ORACLE_TWIN_ROWS
   OPENQAREER_PAGE_CHECK_PER_TICK
   OPENQAREER_PAYCOM_NEW_CARDS_PER_DAY
+  OPENQAREER_PAYCOR_NAMES
   OPENQAREER_PLACE_COUNTRY
   OPENQAREER_PLATFORMS_NEW_CARDS_PER_DAY
   OPENQAREER_PLATFORM_CATHO
@@ -118,6 +119,7 @@ readonly ALLOWED_KEYS=(
   OPENQAREER_ROBOKASSA_RECURRING_APPROVED
   OPENQAREER_ROBOKASSA_TAX_SYSTEM
   OPENQAREER_ROBOKASSA_VAT
+  OPENQAREER_SAME_WORK
   OPENQAREER_SF_CLOSED
   OPENQAREER_SF_CLOSED_LIMIT
   OPENQAREER_SILENT_ARCHIVE
@@ -188,8 +190,9 @@ readonly CLOSE_DEAD_CARDS_PATTERN='^(on|off)$'
 readonly MATCH_ROW_MOVE_KEY='^OPENQAREER_MATCH_ROW_MOVE$'
 readonly MATCH_ROW_MOVE_PATTERN='^(off|on|back)$'
 # Уплотнение таблицы пула, пережатие описаний старых записей и перепроверка снятых по ложному HEAD (B878):
-# выключено, только счёт или запись. Тот же набор у noindex для Яндекса (B912).
-readonly COUNT_MODE_KEY='^OPENQAREER_(BOARD_LINKS|CATALOG_ADDRESS_FILL|COMPANY_SOURCES|POOL_COMPACT|POOL_REPACK|HEAD_RECHECK|HIDE_NO_TEXT|YANDEX_CARDS|YANDEX_LISTS)$'
+# выключено, только счёт или запись. Тот же набор у noindex для Яндекса (B912), имён Paycor (B984) и
+# проверки «та же работа» при приёме (B988).
+readonly COUNT_MODE_KEY='^OPENQAREER_(BOARD_LINKS|CATALOG_ADDRESS_FILL|COMPANY_SOURCES|POOL_COMPACT|POOL_REPACK|HEAD_RECHECK|HIDE_NO_TEXT|PAYCOR_NAMES|SAME_WORK|YANDEX_CARDS|YANDEX_LISTS)$'
 readonly COUNT_MODE_PATTERN='^(off|count|on)$'
 # Проба склейки карточек Oracle (B910) и переходы с поглощённых карточек (B959): выключено, только счёт,
 # запись или возврат по журналу.
