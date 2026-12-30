@@ -100,7 +100,8 @@ async function world(lists: Record<string, string[]>, answers: Answers) {
   });
   // Через приём второй такой же номер узла не записать (B910), а в проде такие пары лежат с давних пор.
   for (const id of ids) {
-    await engine.syncSource(id);
+    // Чтение соседней доски отмечает запись виденной (B973): время — то же, что у обхода.
+    await engine.syncSource(id, undefined, T0);
     pool.mergeSourceSlice(
       id,
       lists[id]!.map((key) => vacancy(id, key)),

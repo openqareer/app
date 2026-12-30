@@ -82,7 +82,7 @@ export class SqliteUserAccountStore implements UserAccountStore {
       this.database.exec('COMMIT');
     } catch (error) {
       try {
-        this.database.exec('ROLLBACK');
+        if (this.database.isTransaction) this.database.exec('ROLLBACK');
       } catch {
         // SQLite уже откатил транзакцию сам; причина важнее.
       }

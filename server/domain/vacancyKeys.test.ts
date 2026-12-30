@@ -1,11 +1,31 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { SqliteCandidateActionRepository } from '../candidate/sqliteCandidateActionRepository';
-import { sentVacancyKeys, vacancyKeys } from './vacancyKeys';
+import { isStoredKey, sentVacancyKeys, vacancyKeys } from './vacancyKeys';
 
 const TITLE = 'Финансовый директор';
 const AT = '2026-12-30T09:00:00.000Z';
 const keys = (company: string, title = TITLE) => vacancyKeys({ company, title });
-const meet = (left: string, right: string) => keys(left).some((key) => keys(right).includes(key));
+const sentTo = (company: string) =>
+  sentVacancyKeys([{ stage: 'applied', appliedAt: AT, clusterId: null, vacancy: { title: TITLE, company } }]);
+/** Отклик на `sent` уже ушёл: узнаётся ли он по вакансии `next`. */
+const isKnown = (sent: string, next: string) => {
+  const actions = new SqliteCandidateActionRepository({ databasePath: ':memory:' });
+  try {
+    actions.reserveVacancy('candidate', 'before', keys(sent), AT);
+    const byHash = actions.isVacancyTaken('candidate', 'after', keys(next));
+    const bySnapshot = keys(next).some((key) => sentTo(sent).has(key));
+    expect(byHash).toBe(bySnapshot);
+    expect(actions.reserveVacancy('candidate', 'after', keys(next), AT)).toBe(!byHash);
+    return byHash;
+  } finally {
+    actions.getDatabase().close();
+  }
+};
+/** Порядок отправки не важен. */
+const meet = (left: string, right: string) => {
+  expect(isKnown(left, right)).toBe(isKnown(right, left));
+  return isKnown(left, right);
+};
 
 describe('B986: компания с правовой формой и без неё', () => {
   it.each([
@@ -21,11 +41,18 @@ describe('B986: компания с правовой формой и без не
     ['Acme Co., Ltd.', 'Acme'],
     ['Smith & Co Ltd', 'Smith & Co'],
     ['SA Recycling LLC', 'SA Recycling'],
+    ['Вектор', 'Вектор'],
+    ['ООО Вектор', 'ООО «Вектор»'],
+    ['ООО Вектор', 'Вектор, ООО'],
+    ['Acme Ltd', 'Acme Limited'],
   ])('«%s» и «%s» — одна компания', (left, right) => {
     expect(meet(left, right)).toBe(true);
   });
 
   it.each([
+    ['ООО Вектор', 'АО Вектор'],
+    ['Вектор, ООО', 'ПАО «Вектор»'],
+    ['Acme Inc.', 'Acme GmbH'],
     ['Souza Sá', 'Souza'],
     ['Souza Sa\u0301', 'Souza'],
     ['Nordic Ås', 'Nordic'],
@@ -49,18 +76,25 @@ describe('B986: компания с правовой формой и без не
     expect(keys('ООО Ромашка').some((key) => keys('Ромашка', 'Бухгалтер').includes(key))).toBe(false);
   });
 
-  it('прежний ключ остаётся, новый стоит рядом; имени без формы второй ключ не нужен', () => {
+  it('закрепляется прежний ключ; по имени без формы вакансию с формой только ищут', () => {
     expect(keys('ООО Ромашка')).toEqual([
       'job:ооо ромашка|финансовый директор',
-      'job:ромашка|финансовый директор',
+      '?job:ромашка ооо|финансовый директор',
+      '?job:ромашка|финансовый директор',
     ]);
-    expect(keys('Ромашка')).toEqual(['job:ромашка|финансовый директор']);
+    expect(keys('Ромашка').filter(isStoredKey)).toEqual(['job:ромашка|финансовый директор']);
+  });
+
+  it('«Вектор» и «ООО Вектор» заняты, а «АО Вектор» после «ООО Вектор» свободен', () => {
+    const actions = new SqliteCandidateActionRepository({ databasePath: ':memory:' });
+    actions.takeVacancyByHand('candidate', keys('ООО Вектор'), AT);
+    const isFree = (company: string) => !actions.isVacancyTaken('candidate', '', keys(company));
+    expect(['Вектор', 'ООО Вектор', 'АО Вектор'].map(isFree)).toEqual([false, false, true]);
+    actions.getDatabase().close();
   });
 
   it('старая отправленная карточка с формой узнаётся по вакансии без неё', () => {
-    const sent = sentVacancyKeys([
-      { stage: 'applied', appliedAt: AT, clusterId: 'a', vacancy: { title: TITLE, company: 'ООО Ромашка' } },
-    ]);
+    const sent = sentTo('ООО Ромашка');
     expect(keys('Ромашка').some((key) => sent.has(key))).toBe(true);
   });
 });
@@ -73,6 +107,9 @@ describe('B986: отпечатки, записанные до нового кл�
     ['job:ооо ромашка|финансовый директор', 'ООО Ромашка'],
     ['job:ромашка|финансовый директор', 'Ромашка'],
     ['job:ромашка|финансовый директор', 'ООО Ромашка'],
+    ['job:ооо ромашка|финансовый директор', 'Ромашка'],
+    ['job:ромашка ооо|финансовый директор', 'Ромашка'],
+    ['job:acme s p a|финансовый директор', 'Acme'],
   ])('старый ключ «%s» находит вакансию «%s»', (oldKey, company) => {
     actions = new SqliteCandidateActionRepository({ databasePath: ':memory:' });
     expect(actions.reserveVacancy('candidate', 'before', [oldKey], AT)).toBe(true);

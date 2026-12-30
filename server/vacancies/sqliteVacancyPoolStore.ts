@@ -242,6 +242,7 @@ import type {
   MergeSliceResult,
   SliceWriteOptions,
   StoredSourceState,
+  SourceStateStamp,
   ListedCounts,
   VacancyLink,
   VacancyPoolStore,
@@ -572,6 +573,9 @@ const EXPIRED_HH_CLUSTER_BUDGET_MS = 100;
 const SOURCE_SYNC_REQUESTED_INDEX = `CREATE INDEX IF NOT EXISTS vacancy_source_state_requested
   ON vacancy_source_state (source_id, sync_requested_at, sync_started_at)
   WHERE sync_requested_at IS NOT NULL`;
+
+export const SOURCE_STATE_STAMPS_SQL = `SELECT source_id, last_sync_at, last_status
+  FROM vacancy_source_state WHERE source_id > ? ORDER BY source_id LIMIT ?`;
 
 export class SqliteVacancyPoolStore implements VacancyPoolStore {
   private readonly database: DatabaseSync;
@@ -1554,6 +1558,21 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       sourceId: row.source_id,
       syncRequestedAt: row.sync_requested_at,
       ...(row.sync_started_at ? { syncStartedAt: row.sync_started_at } : {}),
+    }));
+  }
+
+  loadSourceStateStamps(afterId: string, limit: number): SourceStateStamp[] {
+    const rows = this.database.prepare(SOURCE_STATE_STAMPS_SQL).all(afterId, limit) as unknown as {
+      source_id: string;
+      last_sync_at: string | null;
+      last_status: string | null;
+    }[];
+    return rows.map((row) => ({
+      sourceId: row.source_id,
+      ...(row.last_sync_at ? { lastSyncAt: row.last_sync_at } : {}),
+      ...(row.last_status && SOURCE_STATUSES.has(row.last_status)
+        ? { lastStatus: row.last_status as StoredSourceState['lastStatus'] }
+        : {}),
     }));
   }
 

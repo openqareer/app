@@ -118,7 +118,7 @@ export class SealedMatchedSnapshotStore {
       this.upsertRow(candidateId, profileKey, builtAt, cipher);
       this.database.exec('COMMIT');
     } catch (error) {
-      this.database.exec('ROLLBACK');
+      if (this.database.isTransaction) this.database.exec('ROLLBACK');
       throw error;
     }
   }

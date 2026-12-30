@@ -40,7 +40,8 @@ export const CONFIRMING_PLATFORM_IDS: readonly PlatformId[] = [
  */
 const DEFAULT_CAPS: Partial<Record<PlatformId, number>> = {
   // Первая порция до 03.01 (архитектура, 30.12); дальше — переменной `_MAX`, без выпуска.
-  trudvsem: 10_000,
+  // Потолок считает и взятые раньше: на 30.12 их 18 087, новых до 10 000.
+  trudvsem: 28_000,
   jobtech: 52_000,
   eures: 2_000,
   shine: 2_000,

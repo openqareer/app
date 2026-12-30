@@ -40,6 +40,25 @@ source "$SLOTS_LIB"
 [[ "$(id -un)" == "openqareer-deploy" ]] ||
   fail "must run as openqareer-deploy"
 
+# B972: при малом месте выкатка не начинается. Проверка стоит до любых изменений на узле;
+# раздел релизов и раздел базы могут быть разными. 0 выключает проверку.
+assert_free_space() {
+  local -r floor_gib="${OPENQAREER_DEPLOY_MIN_FREE_GIB:-4}"
+  local -r database="${OPENQAREER_DATABASE_PATH:-/var/lib/openqareer/openqareer.db}"
+  [[ "$floor_gib" =~ ^[0-9]+$ ]] || fail "OPENQAREER_DEPLOY_MIN_FREE_GIB must be a whole number"
+  (( floor_gib > 0 )) || return 0
+  local path avail
+  for path in "$RELEASE_ROOT" "$(dirname "$database")"; do
+    [[ -d "$path" ]] || continue
+    avail="$(df --output=avail -B1 "$path" | tail -n 1 | tr -d ' ')" || avail=""
+    [[ "$avail" =~ ^[0-9]+$ ]] ||
+      fail "cannot read free space of $path; previous release still serving"
+    (( avail >= floor_gib * 1024 * 1024 * 1024 )) ||
+      fail "not enough free space in $path: ${avail} B, need ${floor_gib} GiB; previous release still serving"
+  done
+}
+assert_free_space
+
 # B860: узел без роли collector (ru-N) не имеет юнита обслуживания: его нет — проверять нечего.
 # Служба обслуживания нужна, если у узла есть роль collector. Файла ролей нет (de-1 до B860) —
 # прежнее строгое поведение: служба обязательна.

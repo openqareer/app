@@ -12,11 +12,13 @@ import {
   ClockCounterClockwise,
 } from '@phosphor-icons/react';
 import {
+  DEFAULT_SOURCE_QUERY,
   testAdminVacancySource,
   type AdminCountedShare,
   type AdminSourceHealth,
   type AdminSourceSchedule,
   type AdminVacancySource,
+  type AdminVacancySourceQuery,
   type VacancySourceTestItem,
   type VacancySourceTestResult,
 } from './adminApi';
@@ -193,6 +195,9 @@ interface AdminVacancySourcesViewProps {
   state: VacancySourcesState;
   onRefresh: () => void;
   onSync: (sourceId: string) => Promise<void>;
+  query?: AdminVacancySourceQuery;
+  onQueryChange?: (query: AdminVacancySourceQuery) => void;
+  onLoadMore?: () => void;
 }
 
 /**
@@ -207,7 +212,13 @@ function SourcesBody({
   onOpenTest,
   expandedSourceId,
   onExpandedChange,
+  query,
+  onQueryChange,
+  onLoadMore,
 }: {
+  query: AdminVacancySourceQuery;
+  onQueryChange: (query: AdminVacancySourceQuery) => void;
+  onLoadMore: () => void;
   state: VacancySourcesState;
   onRefresh: () => void;
   onSync: (sourceId: string) => Promise<void>;
@@ -215,10 +226,8 @@ function SourcesBody({
   expandedSourceId: string | null;
   onExpandedChange: (id: string | null) => void;
 }) {
-  const [query, setQuery] = useState('');
-  const [status, setStatus] = useState<'all' | 'healthy' | 'attention' | 'unmeasured'>('all');
-  const [sortBy, setSortBy] = useState<'name' | 'active' | 'recent'>('name');
-  const [descending, setDescending] = useState(false);
+  const { q, status, sort, direction } = query;
+  const patch = (change: Partial<AdminVacancySourceQuery>) => onQueryChange({ ...query, ...change });
   if (state.status === 'failed') {
     return (
       <div className="admin-error" role="alert">
@@ -233,49 +242,33 @@ function SourcesBody({
   // Пока загрузка не кончилась, пустота — это ещё не ответ.
   if (state.status === 'loading') return null;
 
-  if (state.sources.length === 0) {
-    return <p className="admin-note is-empty-note" data-complete={state.complete}>{state.complete ? 'Ни одной площадки не зарегистрировано.' : 'Загружаем источники…'}</p>;
+  if (state.registryTotal === 0) {
+    return <p className="admin-note is-empty-note">Ни одной площадки не зарегистрировано.</p>;
   }
 
-  const needle = query.trim().toLocaleLowerCase('ru-RU');
-  const sources = state.sources
-    .filter((source) => !needle || [source.name, source.id, source.type, source.targetUrl]
-      .some((value) => value.toLocaleLowerCase('ru-RU').includes(needle)))
-    .filter((source) => status === 'all' ||
-      (status === 'healthy' && source.lastStatus === 'healthy' && !source.health?.liveness.pausedBecause) ||
-      (status === 'attention' && (source.lastStatus === 'degraded' || source.lastStatus === 'error' || Boolean(source.health?.liveness.pausedBecause))) ||
-      (status === 'unmeasured' && !source.lastStatus))
-    .sort((left, right) => {
-      const order = sortBy === 'active'
-        ? left.itemsActiveTotal - right.itemsActiveTotal
-        : sortBy === 'recent'
-          ? (left.lastSyncAt ?? '').localeCompare(right.lastSyncAt ?? '')
-          : left.name.localeCompare(right.name, 'ru-RU', { sensitivity: 'base' });
-      return (descending ? -order : order) || left.id.localeCompare(right.id);
-    });
+  const { sources } = state;
 
   return (
     <>
       <div className="admin-register-toolbar">
         <label className="admin-register-search">Найти источник
-          <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Название, тип, адрес или ID" />
+          <input type="search" value={q} maxLength={200} onChange={(event) => patch({ q: event.target.value })} placeholder="Название, тип, адрес или ID" />
         </label>
         <div className="admin-register-chips" aria-label="Состояние источников">
           {([['all', 'Все'], ['healthy', 'Опрос OK'], ['attention', 'Внимание'], ['unmeasured', 'Не проверено']] as const).map(([value, label]) => (
-            <button key={value} type="button" aria-pressed={status === value} onClick={() => setStatus(value)}>{label}</button>
+            <button key={value} type="button" aria-pressed={status === value} onClick={() => patch({ status: value })}>{label}</button>
           ))}
         </div>
         <div className="admin-register-chips" aria-label="Порядок источников">
           {([['name', 'Название'], ['active', 'Активные'], ['recent', 'Последний опрос']] as const).map(([value, label]) => (
-            <button key={value} type="button" aria-pressed={sortBy === value} onClick={() => { setSortBy(value); setDescending(value !== 'name'); }}>{label}</button>
+            <button key={value} type="button" aria-pressed={sort === value} onClick={() => patch({ sort: value, direction: value === 'name' ? 'asc' : 'desc' })}>{label}</button>
           ))}
-          <button type="button" onClick={() => setDescending((value) => !value)} aria-label="Изменить направление сортировки">{descending ? '↓' : '↑'}</button>
+          <button type="button" onClick={() => patch({ direction: direction === 'asc' ? 'desc' : 'asc' })} aria-label="Изменить направление сортировки">{direction === 'desc' ? '↓' : '↑'}</button>
         </div>
       </div>
-      <p className="admin-register-count" data-complete={state.complete} aria-live="polite">
-        {state.complete
-          ? `Показано ${sources.length} из ${state.sources.length} источников`
-          : `Источников загружено: ${state.sources.length}; список пополняется…`}
+      <p className="admin-register-count" aria-live="polite">
+        Показано {sources.length} из {state.total} источников
+        {state.total === state.registryTotal ? '' : ` · всего ${state.registryTotal}`}
       </p>
       {sources.length ? (
         <div className="admin-source-list">
@@ -284,6 +277,11 @@ function SourcesBody({
           ))}
         </div>
       ) : <p className="admin-empty-state">Источники по выбранным условиям не найдены.</p>}
+      {state.nextOffset === null ? null : (
+        <button type="button" className="admin-btn is-secondary" onClick={onLoadMore} disabled={state.loadingMore} aria-busy={state.loadingMore}>
+          Показать ещё
+        </button>
+      )}
     </>
   );
 }
@@ -579,6 +577,9 @@ export function AdminVacancySourcesView({
   state,
   onRefresh,
   onSync,
+  query = DEFAULT_SOURCE_QUERY,
+  onQueryChange = () => {},
+  onLoadMore = () => {},
 }: AdminVacancySourcesViewProps) {
   const [testingSource, setTestingSource] = useState<AdminVacancySource | null>(null);
   const [expandedSourceId, setExpandedSourceId] = useState<string | null>(null);
@@ -606,6 +607,9 @@ export function AdminVacancySourcesView({
 
       <SourcesBody
         state={state}
+        query={query}
+        onQueryChange={onQueryChange}
+        onLoadMore={onLoadMore}
         onRefresh={onRefresh}
         onSync={onSync}
         onOpenTest={(src) => setTestingSource(src)}

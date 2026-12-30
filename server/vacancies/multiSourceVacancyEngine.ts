@@ -38,7 +38,7 @@ import type { HhTextRateController } from './hhTextRate';
    one transaction boundary. */
 import { parseAtsBoardSourceId } from './atsBoardAdapters';
 import type { ChipCounts } from './catalogChips';
-import type { CatalogChipQuery } from './vacancyPoolStore';
+import type { SourceStateStamp, CatalogChipQuery } from './vacancyPoolStore';
 import type { SalaryStats } from './catalogSalaryStats';
 import type { SectionFacts } from './catalogSectionFacts';
 import { compareMatchedVacancies } from '../../shared/vacancyMatchOrder';
@@ -909,6 +909,8 @@ export class MultiSourceVacancyEngine {
   /** B911: сбрасывается при любой смене набора источников. */
   private oracleBoards?: ReadonlyMap<string, readonly string[]>;
   private successFactors?: SuccessFactorsCheck;
+  /** B970: растёт при каждом изменении состава реестра; по ней админка сбрасывает порядок. */
+  public registryRevision = 0;
   private restoredCards?: RestoreRemoved;
   /** Список возврата (B911), приехавший с кодом; тест подставляет свой. */
   restoreList: string = ORACLE_REMOVED;
@@ -1324,7 +1326,16 @@ export class MultiSourceVacancyEngine {
     this.restoreSourceStates(sourceIds);
   }
 
+  public isSourcePaused(sourceId: string, nowMs: number = Date.now()): boolean {
+    return this.isPaused(sourceId, nowMs);
+  }
+
+  public loadSourceStateStamps(afterId: string, limit: number): readonly SourceStateStamp[] {
+    return this.pool.loadSourceStateStamps?.(afterId, limit) ?? [];
+  }
+
   public addOrUpdateSource(source: VacancySourceConfig): void {
+    this.registryRevision += 1;
     this.sources.set(source.id, { ...source });
     this.oracleBoards = undefined;
     silenceCaseTwin(this.sources, source.id);
@@ -1427,6 +1438,7 @@ export class MultiSourceVacancyEngine {
   }
 
   public removeSource(id: string): boolean {
+    this.registryRevision += 1;
     this.oracleBoards = undefined;
     return this.sources.delete(id);
   }
