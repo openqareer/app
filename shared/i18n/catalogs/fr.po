@@ -14408,6 +14408,14 @@ msgid "В описании проекта «{group}» больше нет мес
 msgstr "La description de « {group} » est pleine, ceci n’a pas pu y entrer : {left}. Raccourcissez-la et reparlez-m’en."
 
 #. js-lingui-explicit-id
+msgid "Не внесено: «{asked}». Должность, название и даты места работы исправьте в «Профиле», в разделе «Опыт»."
+msgstr "Non appliqué : « {asked} ». Modifiez le poste, le nom de l’entreprise et les dates dans « Profil », section « Expérience »."
+
+#. js-lingui-explicit-id
+msgid "Не внесено: «{asked}». Исправьте это в «Профиле»."
+msgstr "Non appliqué : « {asked} ». Modifiez-le dans « Profil »."
+
+#. js-lingui-explicit-id
 msgid "Пожелания"
 msgstr "Préférences"
 

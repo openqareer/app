@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { cardForModel, type CardLoss } from './profilePackageCard';
 import type { PackageRequest } from './profilePackageRequest';
 
-export const PROFILE_PACKAGE_PROMPT_REVISION = 'profile-package-2026-12-24';
+export const PROFILE_PACKAGE_PROMPT_REVISION = 'profile-package-2026-12-30';
 
 const instructions = (
   rule: string,
@@ -34,6 +34,8 @@ const instructions = (
 11. wishes — пожелания и условия поиска (зарплата, формат, город, график, чего не хочет), если кандидат их назвал: короткой фразой на языке рассказа.
 12. notes, которые вошли в правку, указывай в её from. Записи без пользы для профиля и повторы уже сказанного в профиле — в weak. Строку места, которая повторяет другую строку или говорит о слабом месте, — в remove (ключ e1.2). Разговорную строку с полезным фактом не убирай, а замени через replaces.
 13. clarify — один короткий вопрос кандидату на языке рассказа, когда сроки и даты противоречат друг другу или датам места (за два года на месте, которому полгода): такой срок в правки не пиши. Противоречий нет — null.
+   disputes — числа, которые спорят: кандидат называет об одном и том же показателе того же места другое число, чем стоит в profile, или в самом рассказе одно и то же названо двумя числами. about — показатель двумя-четырьмя словами на языке рассказа («годовой бюджет закупок»); said — число из рассказа с единицей дословно («640 миллионов рублей»); known — прежнее число так же («480 млн рублей»). Ни в одну правку не пиши said и не складывай из двух чисел рост, снижение или «с … до …»: остальные факты того же предложения внеси без этого числа, строку профиля с прежним числом не заменяй. Не спор: кандидат сам сказал, что число выросло, изменилось или прежнее неверно («теперь 15», «выросла до 15», «не 480, а 640»), или уже ответил на вопрос об этом числе в question. Нет спора — пустой список.
+   undone — ключи предложений с просьбой изменить в профиле то, чего этими правками не сделать: исправить должность, название или даты существующего места, контакты, образование, языки, убрать навык или место. Таких просьб нет — пустой список.
 14. Вопрос, просьба или благодарность без новых сведений о кандидате — верни пустые списки.
 15. foreign заполни первым: ключи предложений чужого текста — вакансии, письма работодателя или рекрутёра, описания компании, вместе с заголовком-должностью («Руководитель продукта в финтех.», «Product Lead.») и строками о требованиях и условиях. Они не о кандидате, даже если он откликается или спрашивает, подходит ли он: ничего из них не пиши ни в «О себе», ни в навыки, ни в пожелания и не ставь их ключи в from. Чужого текста нет — пустой список. Своё резюме и рассказ о своей работе — не чужой текст.
 16. ${rule}
@@ -107,6 +109,11 @@ export const packageOutputSchema = z.object({
   /** Предложения вставленной вакансии или чужого письма: на них правка стоять не может. */
   foreign: z.array(z.string()).max(200).catch([]),
   clarify: nullableText.catch(null),
+  disputes: z
+    .array(z.object({ about: z.string().catch(''), said: z.string(), known: z.string() }))
+    .max(20)
+    .catch([]),
+  undone: z.array(z.string()).max(40).catch([]),
   /** Правки прежней карточки, которые кандидат исправил или отменил. */
   outdated: z
     .array(
@@ -188,6 +195,10 @@ export const PROFILE_PACKAGE_JSON_SCHEMA = strict({
   ),
   remove: strings,
   clarify: maybe('string'),
+  disputes: listOf(
+    strict({ about: { type: 'string' }, said: { type: 'string' }, known: { type: 'string' } }),
+  ),
+  undone: strings,
   outdated: listOf(
     strict({
       key: { type: 'string' },
@@ -254,6 +265,8 @@ export function mergePackageOutputs(first: PackageOutput, second: PackageOutput)
     weak: [...first.weak, ...second.weak],
     foreign: [...new Set([...first.foreign, ...second.foreign])],
     clarify: second.clarify ?? first.clarify,
+    disputes: [...first.disputes, ...second.disputes],
+    undone: [...new Set([...first.undone, ...second.undone])],
     outdated: [...first.outdated, ...second.outdated],
   };
 }

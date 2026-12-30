@@ -229,6 +229,14 @@ describe('пакет правок профиля', () => {
     );
     expect(noteOf({ clarify: 'За какой срок?' })).toMatch(/^За какой срок\?\n\nВ «О себе»/u);
     expect(noteOf({ status: 'dismissed' })).toBeUndefined();
+    expect(
+      noteOf({ noRoom: [], undone: [{ where: 'place', text: 'Исправь должность на ведущую.' }] }),
+    ).toBe(
+      'Не внесено: «Исправь должность на ведущую». Должность, название и даты места работы исправьте в «Профиле», в разделе «Опыт».',
+    );
+    expect(
+      noteOf({ status: 'applied', undone: [{ where: 'profile', text: 'Убери телефон' }] }),
+    ).toMatch(/^Не внесено: «Убери телефон»\. Исправьте это в «Профиле»\./u);
     const texts = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
     expect(noteOf({ noRoom: [{ where: 'package', group: '', texts }] })).toContain(
       'не вошло: a; b; c; d; e и ещё 2. Внесите',

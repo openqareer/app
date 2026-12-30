@@ -31,6 +31,8 @@ export interface StoryCase {
     readonly moved?: readonly string[];
     /** Консультант должен (или не должен) переспросить о сроке. */
     readonly clarify?: boolean;
+    /** О каких просьбах консультант должен сказать, что не выполнил; пусто — ни о какой. */
+    readonly undone?: readonly RegExp[];
     /** Сырые записи, которых после внесения не остаётся. */
     readonly gone?: readonly string[];
   };
@@ -106,7 +108,7 @@ export const STORIES: readonly StoryCase[] = [
         /1[.,]2\s*(?:M|million)/iu,
         /64(?:K|,000|\s?thousand)/iu,
         /1,340/u,
-        /four languages|4 languages/iu,
+        /(?:four|4)[- ]languages?/iu,
         /Tauri|auto-?update/iu,
       ],
       never: [/ПРОЕКТ|project 1/iu, /sales|продаж|marketing is|weak/iu],
