@@ -146,6 +146,10 @@ export interface VacancyPoolStore {
   /** Свежие записи обхода hh по подстроке — рыночный срез консультанта (29.10). */
   queryStoredHhSampleAsync?(text: string, limit: number, nowMs?: number): Promise<UnifiedVacancy[]>;
   loadSourceLinks(sourceId: string): VacancyLink[];
+  /** B994: тот же список в потоке чтения — у большой площадки это десятки тысяч строк. */
+  loadSourceLinksAsync?(sourceId: string): Promise<VacancyLink[]>;
+  /** B994: какие из этих вакансий источника сейчас живы. */
+  liveAmong?(sourceId: string, vacancyIds: readonly string[]): ReadonlySet<string>;
   /**
    * Подвыборка записей для подбора кандидату (B221 срез 2).
    * Отбирает компактные проекции сразу из хранилища по целевым ролям, навыкам
