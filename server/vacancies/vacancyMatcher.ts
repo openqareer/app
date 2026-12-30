@@ -5,6 +5,7 @@ import { normalizeTextForComparison } from './vacancyFingerprint';
 import { careerRoleListKey, careerRoleRowKey } from './careerRoleKey';
 import { isForeignSectorTitle } from './foreignSectorTitle';
 import { evaluateLevelMatch, LEVEL_RANK, type SeniorityLevel } from './levelMatcher';
+import { withoutTrailingGrowth } from './growthAfterFunction';
 import { rulesParse } from './titleParse/rulesParse';
 import type { MatchGeography } from './matchGeography';
 import type { GradeRange } from './titleParse/gradeRange';
@@ -258,7 +259,7 @@ export function evaluateSemanticRole(
   vacancyTitle: string,
   targetRoles: readonly string[] = [],
 ) {
-  const parsed = rulesParse(vacancyTitle);
+  const parsed = rulesParse(withoutTrailingGrowth(vacancyTitle, roleFunctions));
   const matchingPoints: string[] = [];
   const titleWords = new Set(normalizeTextForComparison(vacancyTitle).split(/\s+/u));
   const containsOtherSpecialistFunction =
