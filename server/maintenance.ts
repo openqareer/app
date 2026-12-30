@@ -167,7 +167,11 @@ import { shutdownMaintenance } from './maintenance/maintenanceShutdown';
 import { leaveProcess } from './maintenance/leaveProcess';
 import { busyHeavyReads } from './maintenance/heavyReads/runHeavyRead';
 import { readDiskCapacity } from './vacancies/diskCapacity';
-import { checkpointInWorker, checkpointOnThisThread, createWalCheckpointer } from './maintenance/walCheckpointer';
+import {
+  checkpointInWorker,
+  checkpointOnThisThread,
+  createWalCheckpointer,
+} from './maintenance/walCheckpointer';
 import { createWalPressure, untilWalReset, walLimitMb } from './maintenance/walPressure';
 import { createStorePassMark } from './maintenance/storePassMark';
 
@@ -202,7 +206,8 @@ const walCheckpointer = createWalCheckpointer({
   run: checkpointInWorker(config.databasePath),
   runHere: checkpointOnThisThread(config.databasePath),
   // B878: выше предела обслуживание ждёт сброса WAL.
-  onWalMb: createWalPressure({ limitMb: walLimitMb(process.env.OPENQAREER_WAL_LIMIT_MB), log }).note,
+  onWalMb: createWalPressure({ limitMb: walLimitMb(process.env.OPENQAREER_WAL_LIMIT_MB), log })
+    .note,
   readWalMb: () => readDiskCapacity(config.databasePath)?.walSizeMb ?? Number.NaN,
   log,
 });
@@ -322,8 +327,10 @@ const composed = composeVacancyEngine({
   // Итог каждой замены среза и любая транзакция дольше секунды — в журнал:
   // контракт B230 проверяется по `journalctl`, а не по 500 на входе (PRB-043).
   onPoolWrite: logPoolWrites(log),
-  readingDay: new ReadingDayLog(createReadingDayCursor(semanticDatabase), (line) =>
-    log.info({ ...line }, 'source-reading-day'),
+  readingDay: new ReadingDayLog(
+    createReadingDayCursor(semanticDatabase),
+    (line) => log.info({ ...line }, 'source-reading-day'),
+    (line) => log.info({ ...line }, 'source-reading-overdue'),
   ),
   laneSeats: new LaneSeats(createLaneSeatsCursor(semanticDatabase)),
   // B756: где стоит выборка hh.ru — соединение, тело или цикл событий процесса.

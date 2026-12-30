@@ -4,6 +4,7 @@ import { withEditorText } from './editorJsonText';
 import { silenceCaseTwin } from './caseTwinBoards';
 import { LaneSeats } from './laneSeats';
 import { closesOldList, OldListTwins, splitOldList } from './oldListTwins';
+import { overdueSources, type OverdueSource } from './overdueSources';
 import type { ReadingCounts, ReadingDayLog } from './readingDay';
 import { detachRecordByOwnKeys, replacePrimaryUrl } from './restoredAddress';
 import type { CollectorWiring, PreparedReading } from './collectorIntake';
@@ -4124,9 +4125,15 @@ export class MultiSourceVacancyEngine {
       ...(this.agedBoards.on ? { aged: this.agedBoards.flush() } : {}),
     };
     this.tickTime = emptyTickTime();
-    this.readingDay?.flush(Date.now());
+    this.readingDay?.flush(Date.now(), () => this.overdueNow(Date.now()));
     this.reclusterIfChanged();
     return outcomes;
+  }
+
+  private overdueNow(nowMs: number): OverdueSource[] {
+    const lastAt = (id: string): string | null =>
+      this.observations.get(id)?.lastNonEmptyReadingAt ?? null;
+    return overdueSources(this.sources.values(), lastAt, nowMs);
   }
 
   /** Чтения, начатые последним тактом сверх волны. */

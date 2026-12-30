@@ -1,3 +1,4 @@
+import type { OverdueSource } from './overdueSources';
 import type { DatabaseSync } from 'node:sqlite';
 import { createPassCursor, type PassCursor } from '../maintenance/passCursor';
 
@@ -22,6 +23,8 @@ interface PlatformDay extends ReadingCounts {
 }
 
 interface StoredDay {
+  /** Сутки, за которые строка о нечитанных уже записана. */
+  readonly overdueDay?: string;
   readonly day: string;
   readonly loggedAtMs: number;
   readonly platforms: Readonly<Record<string, PlatformDay>>;
@@ -74,6 +77,11 @@ export function createReadingDayCursor(database: DatabaseSync): PassCursor<Store
   });
 }
 
+export interface OverdueLine {
+  readonly day: string;
+  readonly sources: readonly OverdueSource[];
+}
+
 /** Копит в памяти, пишет в базу раз в такт: служба перезапускается чаще, чем кончаются сутки. */
 export class ReadingDayLog {
   private stored: StoredDay | undefined;
@@ -82,6 +90,7 @@ export class ReadingDayLog {
   constructor(
     private readonly cursor: PassCursor<StoredDay>,
     private readonly write: (line: ReadingDayLine) => void,
+    private readonly writeOverdue: (line: OverdueLine) => void = () => undefined,
   ) {
     this.stored = cursor.load();
   }
@@ -96,8 +105,9 @@ export class ReadingDayLog {
     this.changed = true;
   }
 
-  flush(nowMs: number): void {
+  flush(nowMs: number, overdue?: () => readonly OverdueSource[]): void {
     if (!this.stored) return;
+    this.reportOverdue(overdue);
     const due = nowMs - this.stored.loggedAtMs >= LOG_EVERY_MS;
     if (due && Object.keys(this.stored.platforms).length > 0) {
       this.report(this.stored, false);
@@ -106,6 +116,14 @@ export class ReadingDayLog {
     }
     if (this.changed) this.cursor.save(this.stored);
     this.changed = false;
+  }
+
+  /** Раз в сутки: крупные источники без чтения дольше двух промежутков. */
+  private reportOverdue(overdue?: () => readonly OverdueSource[]): void {
+    if (!overdue || !this.stored || this.stored.overdueDay === this.stored.day) return;
+    this.writeOverdue({ day: this.stored.day, sources: overdue() });
+    this.stored = { ...this.stored, overdueDay: this.stored.day };
+    this.changed = true;
   }
 
   /** Сутки этого чтения; прошедшие уходят в журнал окончательной строкой. */
