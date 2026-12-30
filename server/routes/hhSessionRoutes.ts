@@ -55,6 +55,7 @@ import { requireCabinetB640 } from './cabinetB640Flag';
 import { archiveClosedCards } from './closedVacancyCard';
 import type { RouteDeps } from './deps';
 import { sendError, withDeps } from './helpers';
+import { refuseWhenSent } from './sentApplicationGuard';
 
 /**
  * B704: сессия кандидата hh.ru в приложении. Резюме читаются в окне hh.ru на машине
@@ -538,6 +539,9 @@ const postAttempt: Handler = async (deps, request, reply) => {
   if (vacancyTitle && record && !sameVacancyTitle(vacancyTitle, record.title)) {
     return sendError(reply, request, 409, 'hh_vacancy_mismatch', t('На hh.ru по этому адресу другая вакансия. Отклик не отправлен.'), false);
   }
+  // Отклик мог уйти и без попытки здесь: отмечен вручную или отправлен с другой площадки.
+  const sentFor = [`cluster-src-hh-search:${vacancyId}`, ...(cardId ? [cardId] : [])];
+  if (sentFor.some((id) => refuseWhenSent(deps, request, reply, candidateId, id))) return reply;
   const gate = hhApplyGate({
     snapshot: deps.hh.getSnapshot(candidateId),
     resumeId: chosen,

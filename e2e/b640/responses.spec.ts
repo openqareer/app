@@ -409,6 +409,9 @@ test.describe('B656: «Отклики» нового кабинета', () => {
     // Решение владельца 26.11: правка стоит над «Резюме» отклика, как в макете k06.
     await expect(page).toHaveURL(/\/app\/responses\/a-rejected\/letter\?step=resume$/u);
     await expect(page.locator('[data-apply-step="resume"]')).toBeAttached();
+    // Отклик уже отправлен: резюме правится, второй раз отправить нечем.
+    await expect(page.getByRole('button', { name: 'Откликнуться' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Откликнуться' })).toHaveCount(0);
     const panel = page.getByRole('dialog', { name: 'ИИ-консультант · Резюме' });
     const card = panel.locator('.ec');
     await expect(card.locator('.now dd')).toHaveText(RESUME_BULLET);

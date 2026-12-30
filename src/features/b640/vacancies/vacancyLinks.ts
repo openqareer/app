@@ -21,6 +21,7 @@ import {
 import type { MatchedVacancyItem } from '../../coach/cabinetTypes';
 import { useOnReveal } from '../kit/screenActive';
 import { savedEntry } from './cityChoice';
+import { wasSent } from '../../../../shared/applicationSent';
 
 type Cluster = MatchedVacancyItem['cluster'];
 
@@ -31,7 +32,8 @@ export function isSaved(application: ApplicationView | undefined): boolean {
 
 /** Кандидат уже откликнулся: карточка есть и она не «сохранено» и не архив. */
 export function appliedOn(application: ApplicationView | undefined): boolean {
-  return Boolean(application) && application?.stage !== 'saved' && application?.stage !== 'archived';
+  // Отправленный и убранный в архив — тоже отправленный: второго отклика не предлагаем.
+  return application !== undefined && wasSent(application);
 }
 
 export function replaceApplication(

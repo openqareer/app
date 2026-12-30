@@ -117,6 +117,20 @@ describe('B787: журнал согласий по отклику', () => {
     expect((await call('GET', URL, 'a')).json().data.entries).toEqual([]);
   });
 
+  it('по отправленному отклику новую отправку не начинает', async () => {
+    const { call, grant, id, candidateStore } = await setup();
+    grant('a');
+    const { id: applicationId } = candidateStore.createApplication(id('a'), {
+      stage: 'applied',
+      clusterId: 'cluster-99',
+      vacancy: { title: 'CTO', company: 'Ромашка', url: 'https://hh.ru/vacancy/123456', source: 'hh.ru' },
+    });
+    const refused = await call('POST', URL, 'a', entry({ applicationId }));
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json().error).toMatchObject({ code: 'already_applied', details: { applicationId } });
+    expect((await call('GET', URL, 'a')).json().data.entries).toEqual([]);
+  });
+
   it('пишет запись и результат, версию и время ставит сервер, содержимое запечатано', async () => {
     const { call, grant, raw } = await setup();
     grant('a');

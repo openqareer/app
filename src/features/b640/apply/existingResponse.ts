@@ -1,20 +1,36 @@
 import { useEffect } from 'react';
+import { t } from '../../../../shared/i18n/t';
 import { ALREADY_APPLIED_EVENT } from '../../coach/apiClient';
 import type { ApplicationView } from '../../applications/applicationsApi';
 import { buildNodePath } from '../routes';
 import { appliedOn } from '../vacancies/vacancyLinks';
 import { forgetApply } from './applyIntent';
+import { parseStep } from './model/applyModel';
 
-/** Отклик по этой вакансии уже отправлен, а адрес несёт саму вакансию: новое письмо не нужно. */
+/**
+ * Отклик по этой вакансии уже отправлен: экран письма не открывается, чей бы адрес ни пришёл —
+ * вакансии, черновика-дубля или самого отправленного отклика.
+ */
 export function existingResponseId(
   responseId: string,
   applications: readonly ApplicationView[],
+  search = '',
 ): string | null {
-  if (applications.some((application) => application.id === responseId)) return null;
+  const own = applications.find((application) => application.id === responseId);
+  // Отказ и «Поправить резюме»: шаг «Резюме» открывается, отправить с него нельзя (`sentNote`).
+  if (own?.stage === 'rejected' && parseStep(search) === 'resume') return null;
+  if (own && appliedOn(own)) return own.id;
+  const vacancyId = own ? own.clusterId : responseId;
+  if (!vacancyId) return null;
   const sent = applications.find(
-    (application) => application.clusterId === responseId && appliedOn(application),
+    (application) => application.clusterId === vacancyId && appliedOn(application),
   );
   return sent?.id ?? null;
+}
+
+/** Почему с открытого экрана отправленного отклика нельзя отправить ещё раз. */
+export function sentNote(application: ApplicationView | null): string | undefined {
+  return application && appliedOn(application) ? t('Отклик уже отправлен.') : undefined;
 }
 
 function openSent(responseId: string, existing: string): void {
@@ -48,7 +64,7 @@ export async function openExistingFirst(
   applications: readonly ApplicationView[],
   signal: AbortSignal,
 ): Promise<readonly ApplicationView[]> {
-  const existing = existingResponseId(responseId, applications);
+  const existing = existingResponseId(responseId, applications, window.location.search);
   if (!existing || signal.aborted) return applications;
   openSent(responseId, existing);
   return new Promise(() => undefined);

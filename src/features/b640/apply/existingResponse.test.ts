@@ -4,7 +4,7 @@ import type { ApplicationView } from '../../applications/applicationsApi';
 import { createElement } from 'react';
 import { throwApiError } from '../../coach/apiClient';
 import { mount } from '../kit/testDom';
-import { existingResponseId, openExistingFirst, useSentElsewhere } from './existingResponse';
+import { existingResponseId, openExistingFirst, sentNote, useSentElsewhere } from './existingResponse';
 
 const application = (stage: string) =>
   ({ id: 'r1', clusterId: 'v1', stage }) as unknown as ApplicationView;
@@ -16,13 +16,37 @@ describe('повторный отклик на ту же вакансию (B801)
   });
   it('черновик, архив, другая вакансия и письмо самого отклика — как раньше', () => {
     expect(existingResponseId('v1', [application('saved')])).toBeNull();
-    expect(existingResponseId('v1', [application('archived')])).toBeNull();
+    const skipped = { ...application('archived'), reachedStages: ['saved', 'archived'] } as ApplicationView;
+    expect(existingResponseId('v1', [skipped])).toBeNull();
     expect(existingResponseId('v2', [application('applied')])).toBeNull();
-    expect(existingResponseId('r1', [application('applied')])).toBeNull();
+    expect(existingResponseId('r1', [application('saved')])).toBeNull();
+  });
+  // P1 30.12: письмо отправленного отклика снова предлагало «Откликнуться».
+  it('прямой адрес, «Отклики», «Сегодня», уведомление: письмо отправленного отклика не открывается', () => {
+    for (const stage of ['applied', 'responded', 'interview', 'offer', 'rejected'])
+      expect(existingResponseId('r1', [application(stage)])).toBe('r1');
+  });
+  it('отправленный и убранный в архив тоже не откликается заново', () => {
+    const archived = { ...application('archived'), appliedAt: '2026-12-16T10:32:24.000Z' };
+    expect(existingResponseId('v1', [archived])).toBe('r1');
+    expect(existingResponseId('r1', [archived])).toBe('r1');
+  });
+  it('адрес черновика-дубля открывает отправленный отклик той же вакансии', () => {
+    const draft = { ...application('saved'), id: 'r0' };
+    expect(existingResponseId('r0', [draft, application('applied')])).toBe('r1');
   });
   it('черновик-дубль раньше отправленного: открывается отправленный', () => {
     const draft = { ...application('saved'), id: 'r0' };
     expect(existingResponseId('v1', [draft, application('applied')])).toBe('r1');
+  });
+  // Решение владельца 26.11: «Поправить резюме» из разбора отказа открывает шаг «Резюме».
+  it('правка резюме после отказа открывается, отклик с неё не уходит', () => {
+    expect(existingResponseId('r1', [application('rejected')], '?step=resume')).toBeNull();
+    expect(existingResponseId('r1', [application('rejected')], '?step=letter')).toBe('r1');
+    expect(existingResponseId('r1', [application('applied')], '?step=resume')).toBe('r1');
+    expect(sentNote(application('rejected'))).toBe('Отклик уже отправлен.');
+    expect(sentNote(application('saved'))).toBeUndefined();
+    expect(sentNote(null)).toBeUndefined();
   });
   it('журнал пути в записи истории остаётся', () => {
     const state = { journey: ['a', 'b'] };
@@ -33,6 +57,11 @@ describe('повторный отклик на ту же вакансию (B801)
     expect(moved).toHaveBeenCalledOnce();
     expect(window.history.state).toEqual(state);
     expect(window.location.pathname).toContain('r1');
+  });
+  it('ссылка на письмо самого отправленного отклика ведёт на отклик', () => {
+    window.history.replaceState({}, '', '/app/responses/r1/letter');
+    void openExistingFirst('r1', [application('applied')], new AbortController().signal);
+    expect(window.location.pathname).toBe('/app/responses/r1');
   });
   it('сервер узнал дубль по объявлению: 409 открывает отправленный отклик', async () => {
     window.history.replaceState({ journey: ['a'] }, '', '/app/responses/v2');

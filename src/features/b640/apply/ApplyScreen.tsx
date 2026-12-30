@@ -48,7 +48,8 @@ import { useHhVpnBlocked } from '../../connections/hhVpn';
 import { approvedLabel, NeedsLetter, NeedsResume, SendStep } from './SendStep';
 import type { ShownResume } from './useShownResume';
 import type { LetterVariantsState } from './useLetterVariants';
-import { openExistingFirst, useSentElsewhere } from './existingResponse';
+import { openExistingFirst, sentNote, useSentElsewhere } from './existingResponse';
+import { SentAlready } from './SentAlready';
 import { useApplyCluster } from './useApplyCluster';
 import { useClosedTarget, VacancyClosed } from './VacancyClosed';
 import { Pending, useOpenedName } from './ApplyPending';
@@ -109,6 +110,7 @@ interface SendAsk {
 
 interface BodyProps {
   readonly onLetterSend: () => void;
+  readonly sentNote?: string;
   readonly vacancyId: string;
   /** Описания вакансии из прочитанных записей: на случай, если полного текста нет. */
   readonly texts: readonly (string | null | undefined)[];
@@ -233,6 +235,7 @@ function SendBody(props: BodyProps) {
       </>
     );
   }
+  if (props.sentNote) return <SentAlready note={props.sentNote} />;
   return <OpenSendBody {...props} />;
 }
 
@@ -533,7 +536,7 @@ function useApplyFlow({ target, cluster, manual, press, ...rest }: FlowProps): F
     textFirst: step === 'letter' || step === 'resume',
     wide: shown !== 'send' && shown !== 'form' && !quota,
     body: {
-      vacancyId: target.vacancyId,
+      ...{ vacancyId: target.vacancyId, sentNote: sentNote(target.application) },
       texts: textsOf({ target, cluster }),
       head,
       sourceType,
@@ -644,13 +647,13 @@ function OnePage({ flow, mobile }: { readonly flow: FlowState; readonly mobile: 
     onSite: Boolean(body.manual ?? body.ats.apply),
     inline,
     ...siteLink(body, onHh, url),
-    ...(onHh && vpn ? { hold: <HhVpnLine /> } : {}),
+    ...{ sentNote: body.sentNote, ...(onHh && vpn ? { hold: <HhVpnLine /> } : {}) },
     onApply: body.onLetterSend,
     hasForm: Boolean(flow.questionnaire.form ?? body.ats.apply),
     formFailed: body.ats.apply?.state.kind === 'read_failed',
     facts: (
       <LetterFacts
-        ids={letter.draft.pitch?.usedEvidenceIds ?? []}
+        ids={letter.draft.pitch?.usedEvidenceIds ?? []} language={letter.draft.pitch?.language}
         onRebuild={letter.approval.saved ? null : letter.draft.retry}
       />
     ),
