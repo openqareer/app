@@ -144,6 +144,20 @@ describe('openqareer-env-set: B752', () => {
     );
     expect(readFileSync(file, 'utf8')).toBe('CLUSTER_SPLIT_RSS_LIMIT_BYTES=3758096384\n');
   });
+
+  it.each(['60000', '99999', '299999', '300000'])('принимает паузу разбиения %s мс', (value) => {
+    const file = join(mkdtempSync(join(tmpdir(), 'env-set-')), 'openqareer.env');
+    writeFileSync(file, '');
+    run(`CLUSTER_SPLIT_RESUME_MS=${value}\n`, file);
+    expect(readFileSync(file, 'utf8')).toBe(`CLUSTER_SPLIT_RESUME_MS=${value}\n`);
+  });
+
+  it.each(['59999', '300001', '0', '60s', ''])('отвергает паузу разбиения «%s»', (value) => {
+    const file = join(mkdtempSync(join(tmpdir(), 'env-set-')), 'openqareer.env');
+    writeFileSync(file, '');
+    expect(() => run(`CLUSTER_SPLIT_RESUME_MS=${value}\n`, file)).toThrow();
+    expect(readFileSync(file, 'utf8')).toBe('');
+  });
 });
 
 describe('openqareer-env-set: агент разбора ссылок (B817)', () => {

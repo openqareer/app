@@ -13,6 +13,7 @@ readonly ENV_OWNER="${OPENQAREER_ENV_OWNER:-root:openqareer-deploy}"
 # Разрешённые ключи: по одному в строке, по алфавиту — правки разных веток не сталкиваются.
 readonly ALLOWED_KEYS=(
   CLUSTER_SPLIT_ENABLED
+  CLUSTER_SPLIT_RESUME_MS
   CLUSTER_SPLIT_RSS_LIMIT_BYTES
   OPENQAREER_ABSENT_CONFIRM_PER_TURN
   OPENQAREER_ABSORB_REDIRECTS
@@ -255,6 +256,9 @@ readonly HH_WORK_FORMAT_PATTERN='^(on|off)$'
 # B911: сколько ссылок сайтов компаний спрашивать за такт 15 мин; 0 выключает обход.
 readonly PAGE_CHECK_KEY='^OPENQAREER_PAGE_CHECK_PER_TICK$'
 readonly PAGE_CHECK_PATTERN='^(0|[1-9][0-9]{0,2}|1000)$'
+# B752: пауза разбиения карточек после задержки цикла событий, мс: 60000–300000 (по умолчанию 300000).
+readonly SPLIT_RESUME_KEY='^CLUSTER_SPLIT_RESUME_MS$'
+readonly SPLIT_RESUME_PATTERN='^([6-9][0-9]{4}|[12][0-9]{5}|300000)$'
 # B985: сколько страниц пустых досок проверять за 15 мин (по умолчанию 300); 0 останавливает проверки и снятия.
 readonly EMPTY_PAGES_KEY='^OPENQAREER_EMPTY_BOARD_PAGES$'
 # B969: имя работодателя вместо номера доски.
@@ -368,6 +372,8 @@ while IFS= read -r line || [[ -n "$line" ]]; do
     [[ "$value" =~ $RESTORE_LIMIT_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $PAGE_CHECK_KEY ]]; then
     [[ "$value" =~ $PAGE_CHECK_PATTERN ]] || fail "value for $key has an unexpected shape"
+  elif [[ "$key" =~ $SPLIT_RESUME_KEY ]]; then
+    [[ "$value" =~ $SPLIT_RESUME_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $EMPTY_PAGES_KEY ]]; then
     [[ "$value" =~ $PAGE_CHECK_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $ABSENT_CONFIRM_KEY ]]; then
