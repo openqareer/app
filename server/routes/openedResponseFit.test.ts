@@ -12,6 +12,12 @@ vi.mock('./vacancyFitContext', () => ({
     profileContextHash: profile.stamp,
   }),
 }));
+const gate = vi.hoisted(() => ({ admit: vi.fn() }));
+vi.mock('./fitCalculationGate', async (original) => {
+  const actual = await original<typeof import('./fitCalculationGate')>();
+  gate.admit.mockImplementation(actual.admitBackgroundFit);
+  return { ...actual, admitBackgroundFit: gate.admit };
+});
 const { refitOpenedResponse } = await import('./openedResponseFit');
 
 const vacancy = (id: string) => ({ id, canonicalTitle: 'Lead', primaryUrl: '', sources: [] }) as unknown as VacancyCluster;
@@ -32,7 +38,6 @@ function stand({ state = 'refreshing', sent = null as string | null } = {}) {
     vacancyMechanics: {
       view: () => ({ state, requirements: [] }),
       hasFitJob: (input: VacancyFitInput) => queued.has(key(input)),
-      hasPreviousVersionResult: () => false,
       enqueue,
     },
   } as unknown as RouteDeps;
@@ -63,6 +68,11 @@ describe('B990: пересчёт оценки при открытии откли
       expect(enqueue).not.toHaveBeenCalled();
     },
   );
+
+  it('квоту человека не тратит: расчёта он не просил', () => {
+    expect(stand().open()).toBe(true);
+    expect(gate.admit.mock.lastCall?.[3]).toBe('system');
+  });
 
   it('отправленный отклик не пересчитывает', () => {
     const { enqueue, open } = stand({ sent: 'application-1' });
