@@ -1,6 +1,7 @@
 // Prevents additional console window on Windows in release, DO NOT REMOVE!!
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod app_menu;
 mod app_sign_in;
 mod ats_apply;
 mod ats_attempts;
@@ -942,6 +943,11 @@ fn main() {
             window_theme::open_main_window(app.handle())?;
             shell_language::init();
             desktop_notify::configure_tray(app)?;
+            // Меню не стоит запуска: без него остаётся стандартное.
+            #[cfg(target_os = "macos")]
+            if let Err(reason) = app_menu::apply(app.handle()) {
+                eprintln!("app menu: {reason}");
+            }
             recording::purge_leftovers(app.handle());
             device_settings::load_on_startup(app.handle());
             Ok(())
