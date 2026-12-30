@@ -3,6 +3,7 @@
  * площадок) и держал процесс ~0,6 с. Порядок строится один раз на ревизию реестра, поиск и
  * фильтр идут порциями, а состояния площадок дочитываются в фоне и только пока экран спрашивают.
  */
+import { isReadingOverdue } from '../domain/readingOverdue';
 import type { VacancySourceConfig } from '../domain/unifiedVacancy';
 import type { RegisterQuery } from './adminSourceRegisterQuery';
 import { filterCooperatively, sortCooperatively } from './cooperativeList';
@@ -153,8 +154,9 @@ export class AdminSourceRegister {
     const last = source.lastStatus;
     if (status === 'all') return true;
     if (status === 'unmeasured') return !last;
-    if (status === 'healthy') return last === 'healthy' && !this.host.isPaused(source.id, nowMs);
-    return last === 'degraded' || last === 'error' || this.host.isPaused(source.id, nowMs);
+    const stopped = this.host.isPaused(source.id, nowMs) || isReadingOverdue(source, nowMs);
+    if (status === 'healthy') return last === 'healthy' && !stopped;
+    return last === 'degraded' || last === 'error' || stopped;
   }
 
   private startRefresh(): void {
