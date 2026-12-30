@@ -2,6 +2,7 @@
 import { existsSync } from 'node:fs';
 import type { DatabaseSync } from 'node:sqlite';
 import { writeBriefly } from '../data/sqliteBriefLock';
+import { runAsStep } from '../maintenance/stallSteps';
 import { walPressureHigh } from '../maintenance/walPressure';
 import { readDiskCapacity } from './diskCapacity';
 import { freelistMb, hasRoomMb } from './diskGuard';
@@ -241,7 +242,7 @@ function startCompact(
   let step: (() => number | undefined) | undefined;
   let timer: NodeJS.Timeout;
   const plan = (ms: number, action: () => void): void => {
-    timer = setTimeout(action, ms);
+    timer = setTimeout(() => runAsStep('runPoolCompact', action), ms);
     timer.unref();
   };
   const keepStop = (reason: PoolCompactStop): boolean => {

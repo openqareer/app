@@ -6,6 +6,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { takeStepTimes, watchSteps } from '../maintenance/stallSteps';
 import { createWalPressure, resetWalPressureForTest } from '../maintenance/walPressure';
 import { createPoolCompact, densePages, poolCompactMode } from './poolCompact';
 import { BACKUP_CGROUP, schedulePoolCompact } from './poolCompactSchedule';
@@ -249,6 +250,20 @@ describe('расписание уплотнения (B878)', () => {
     expect(named('pool-compact-done')).toHaveLength(1);
     stop();
     db.close();
+  });
+
+  it('порции идут под своим именем в разборе стоянок', async () => {
+    const unwatch = watchSteps();
+    const { db, stop } = setup('on', () => undefined);
+    let clock = 0;
+    const now = vi.spyOn(performance, 'now').mockImplementation(() => (clock += 5));
+    await vi.advanceTimersByTimeAsync(5 * 60_000);
+    const names = takeStepTimes().map((step) => step.name);
+    now.mockRestore();
+    unwatch();
+    await stop();
+    db.close();
+    expect(names).toContain('runPoolCompact');
   });
 
   it('несовпавшая порция останавливает уплотнение до разбора', async () => {

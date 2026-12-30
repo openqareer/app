@@ -17,6 +17,13 @@ import {
   type SectionFacts,
 } from '../vacancies/catalogSectionFacts';
 import { computeLandingStats, writeLandingStats } from './landingStatsJob';
+import {
+  addWindows,
+  countingWindows,
+  landingWindowOptions,
+  NO_WINDOWS,
+  type WindowTotals,
+} from './landingWindows';
 
 export const LANDING_WRITE_PORTION = 1_000;
 
@@ -102,10 +109,13 @@ export interface LandingWriteSummary {
   readonly salaryStats: PortionReport;
   readonly chips: Record<string, number>;
   /** Прод 10.12: где уходит время и чтение запуска (мс по фазам). */
-  readonly phasesMs: Record<'counts' | 'stats' | 'salary' | 'chips' | 'sections' | 'write', number>;
+  readonly phasesMs: Record<Phase, number>;
+  /** B1000: по самому долгому окну видно, сколько фаза держала снимок. */
+  readonly windows: Record<ReadPhase, WindowTotals>;
 }
 
-type Phase = 'counts' | 'stats' | 'salary' | 'chips' | 'sections' | 'write';
+type ReadPhase = 'counts' | 'stats' | 'salary' | 'chips' | 'sections';
+type Phase = ReadPhase | 'write';
 
 /** Время фаз запуска для журнала: `write` копит и запись таблиц, и фишки. */
 function phaseTimer() {
@@ -130,6 +140,35 @@ function phaseTimer() {
   };
 }
 
+/** B1000: настройки окон каждой фазы и их счёт для журнала. */
+function phaseWindows(options: WindowedReadOptions) {
+  const totals: Record<ReadPhase, WindowTotals> = {
+    counts: NO_WINDOWS,
+    stats: NO_WINDOWS,
+    salary: NO_WINDOWS,
+    chips: NO_WINDOWS,
+    sections: NO_WINDOWS,
+  };
+  const rounded = ({ count, maxMs, gapMs }: WindowTotals): WindowTotals => ({
+    count,
+    maxMs: Math.round(maxMs),
+    gapMs: Math.round(gapMs),
+  });
+  return {
+    of: (phase: ReadPhase): WindowedReadOptions =>
+      countingWindows(options, (window) => {
+        totals[phase] = addWindows(totals[phase], window);
+      }),
+    totals: (): Record<ReadPhase, WindowTotals> => ({
+      counts: rounded(totals.counts),
+      stats: rounded(totals.stats),
+      salary: rounded(totals.salary),
+      chips: rounded(totals.chips),
+      sections: rounded(totals.sections),
+    }),
+  };
+}
+
 /** B889: данные раздела для блоков под списком; строка на раздел, прежние уходят в конце. */
 function writeSectionFacts(
   writer: DatabaseSync,
@@ -146,6 +185,30 @@ function writeSectionFacts(
   );
 }
 
+/** Все чтения главной по фазам. */
+function readLanding(
+  reader: DatabaseSync,
+  now: Date,
+  phases: ReturnType<typeof phaseTimer>,
+  windows: ReturnType<typeof phaseWindows>,
+) {
+  const pool = phases.time('counts', () => readPoolCounts(reader, windows.of('counts')));
+  const landing = phases.time('stats', () =>
+    computeLandingStats(reader, now, { ...windows.of('stats'), pool }),
+  );
+  const sources = catalogSourcesOf(pool);
+  const salary = phases.time('salary', () =>
+    computeCatalogSalaryStats(reader, windows.of('salary')),
+  );
+  const chips = phases.time('chips', () =>
+    computeCatalogChips(reader, now.getTime(), windows.of('chips')),
+  );
+  const sections = phases.time('sections', () =>
+    computeCatalogSectionFacts(reader, now, windows.of('sections')),
+  );
+  return { landing, sources, salary, chips, sections };
+}
+
 /**
  * Считает на `reader`, пишет на `writer` (в потоке это два соединения: снимок
  * читателя закрыт до записи). Наружу — только сводка для журнала.
@@ -159,12 +222,8 @@ export function computeAndWriteLanding(
 ): LandingWriteSummary {
   const now = new Date(nowMs);
   const phases = phaseTimer();
-  const pool = phases.time('counts', () => readPoolCounts(reader, read));
-  const landing = phases.time('stats', () => computeLandingStats(reader, now, { ...read, pool }));
-  const sources = catalogSourcesOf(pool);
-  const salary = phases.time('salary', () => computeCatalogSalaryStats(reader, read));
-  const chips = phases.time('chips', () => computeCatalogChips(reader, nowMs, read));
-  const sections = phases.time('sections', () => computeCatalogSectionFacts(reader, now, read));
+  const windows = phaseWindows(landingWindowOptions(reader, read) ?? read);
+  const { landing, sources, salary, chips, sections } = readLanding(reader, now, phases, windows);
   closeReader();
   const writer = openWriter();
   const computedAt = now.toISOString();
@@ -198,5 +257,6 @@ export function computeAndWriteLanding(
     salaryStats: salaryReport,
     chips: { ...chipsReport },
     phasesMs: phases.ms(),
+    windows: windows.totals(),
   };
 }
