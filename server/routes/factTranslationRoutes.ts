@@ -42,7 +42,9 @@ const handleTranslateFacts = async (
   const wanted = new Set(ids);
   const facts = candidateStore.getSnapshot(candidate.id).memory.filter((fact) => {
     const written = textLanguage(fact.statement);
-    return wanted.has(fact.id) && written !== null && written !== language;
+    return (
+      wanted.has(fact.id) && fact.sensitive !== true && written !== null && written !== language
+    );
   });
   const translations = await translateLetterFacts(deps.experienceFactRewriter, facts, BUDGET_MS, {
     language,

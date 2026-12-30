@@ -1,3 +1,4 @@
+import { DatabaseSync } from 'node:sqlite';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BulletTranslationRequest } from './domain/experienceBulletLanguage';
 import { clearLetterFactTranslationCache } from './domain/letterFactTranslation';
@@ -15,7 +16,7 @@ async function setup() {
   const translate = vi.fn(async (request: BulletTranslationRequest) => ({
     bullets: request.bullets.map((bullet) => ({ key: bullet.key, text: RU })),
   }));
-  const { app, candidates } = await createApp([], {
+  const { app, candidates, databasePath } = await createApp([], {
     experienceFactRewriter: { rewrite: async () => null, translate },
   });
   const { cookie, candidateId } = await login(app);
@@ -30,7 +31,13 @@ async function setup() {
     payload: object,
     headers: Record<string, string> = { cookie, origin: 'http://localhost:3000' },
   ) => app.inject({ method: 'POST', url: URL, headers, payload });
-  return { ask, translate, cookie };
+  /** Закрытый факт ставится прямо в базе: своей ручки у отметки нет. */
+  const hide = () => {
+    const database = new DatabaseSync(databasePath);
+    database.prepare('UPDATE memory SET sensitive = 1 WHERE id = ?').run('en-1');
+    database.close();
+  };
+  return { ask, translate, cookie, hide };
 }
 
 describe('факты на языке письма', () => {
@@ -45,6 +52,13 @@ describe('факты на языке письма', () => {
       text: SOURCE,
       line: 'text',
     });
+  });
+
+  it('закрытый факт модели не отдаётся', async () => {
+    const { ask, translate, hide } = await setup();
+    hide();
+    expect((await ask({ ids: ['en-1'], language: 'ru' })).json().data.translations).toEqual({});
+    expect(translate).not.toHaveBeenCalled();
   });
 
   it('без входа и с чужой страницы — отказ', async () => {
