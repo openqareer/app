@@ -262,7 +262,7 @@ describe('B704: an hh.ru application on the candidate behalf', () => {
     const { id } = candidateStore.createApplication(flaggedId, {
       stage: 'applied',
       ...sent,
-      vacancy: { title: 'CTO', company: 'Ромашка' },
+      vacancy: { title: 'CTO', company: 'Ромашка', url: 'https://hh.ru/vacancy/123456', source: 'hh.ru' },
     });
     const refused = await call(app, 'POST', APPLY, flagged, attempt(extra));
     expect(refused.statusCode).toBe(409);

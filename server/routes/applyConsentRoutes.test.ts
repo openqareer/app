@@ -123,7 +123,7 @@ describe('B787: журнал согласий по отклику', () => {
     const { id: applicationId } = candidateStore.createApplication(id('a'), {
       stage: 'applied',
       clusterId: 'cluster-99',
-      vacancy: { title: 'CTO', company: 'Ромашка' },
+      vacancy: { title: 'CTO', company: 'Ромашка', url: 'https://hh.ru/vacancy/123456', source: 'hh.ru' },
     });
     const refused = await call('POST', URL, 'a', entry({ applicationId }));
     expect(refused.statusCode).toBe(409);
