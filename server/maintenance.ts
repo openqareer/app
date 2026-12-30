@@ -75,7 +75,7 @@ import {
   scheduleForeignSources,
 } from './vacancies/foreignSources/foreignSourceSchedule';
 import { createDiskSpaceAlert } from './maintenance/diskSpaceAlert';
-import { expiredPurgeMode } from './vacancies/expiredPurge';
+import { expiredPurgeMode, expiredPurgeLimit } from './vacancies/expiredPurge';
 import { scheduleExpiredPurge } from './vacancies/expiredPurgeSchedule';
 import { MaintenanceWorker } from './maintenance/maintenanceWorker';
 import { SqliteLinkedinPoolRepository } from './linkedinPool/sqliteLinkedinPoolRepository';
@@ -634,25 +634,33 @@ try {
   worker.start();
   // B901: приём буфера идёт своим таймером, не шагом обхода; в стоянке называется отдельно.
   runAsStep('collectorIntake', () => composed.collector?.start(untilWalReset(composed.engine)));
-  // B878: по умолчанию выключено; включает OPENQAREER_EXPIRED_PURGE=dry|on.
-  scheduleExpiredPurge(
-    semanticDatabase,
-    expiredPurgeMode(process.env.OPENQAREER_EXPIRED_PURGE),
-    log,
-    config.usersDatabase?.kind === 'postgres',
-  );
   // B878: пережатие старых записей; включает OPENQAREER_POOL_REPACK=count|on.
   schedulePoolRepack(semanticDatabase, poolRepackMode(process.env.OPENQAREER_POOL_REPACK), log);
   // B878: строки пула вплотную, без изменения содержимого; включает OPENQAREER_POOL_COMPACT=count|on.
   const compactMode = poolCompactMode(process.env.OPENQAREER_POOL_COMPACT);
+  const purgeMode = expiredPurgeMode(process.env.OPENQAREER_EXPIRED_PURGE);
   const twinRows = twinRowsMode(process.env.OPENQAREER_ORACLE_TWIN_ROWS);
-  if (compactMode !== 'off' || twinRows.kind === 'on' || twinRows.kind === 'back') {
+  if (
+    compactMode !== 'off' ||
+    purgeMode !== 'off' ||
+    twinRows.kind === 'on' ||
+    twinRows.kind === 'back'
+  ) {
     const onError = (error: Error) =>
       log.error({ reason: error.message }, 'pool-compact-probe-failed');
     stopJobs.push(startSiteProbe(compactLoad.noteSite, onError));
   }
   stopJobs.push(
     schedulePoolCompact(semanticDatabase, compactMode, log, { load: compactLoad.waiting }),
+  );
+  // B878: чистка снятых; включает OPENQAREER_EXPIRED_PURGE=dry|on, удаляет не больше OPENQAREER_EXPIRED_PURGE_PER_DAY.
+  stopJobs.push(
+    scheduleExpiredPurge(semanticDatabase, purgeMode, log, {
+      perDay: expiredPurgeLimit(process.env.OPENQAREER_EXPIRED_PURGE_PER_DAY),
+      acceptedUnlinked: expiredPurgeLimit(process.env.OPENQAREER_EXPIRED_PURGE_UNLINKED),
+      peopleElsewhere: config.usersDatabase?.kind === 'postgres',
+      load: compactLoad.waiting,
+    }),
   );
   // B891: признак «без текста» карточек каталога; включает OPENQAREER_HIDE_NO_TEXT=count|on.
   scheduleCatalogTextScan(

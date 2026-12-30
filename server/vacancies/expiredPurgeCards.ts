@@ -5,6 +5,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import { UNKNOWN_PUBLISHED_AT } from './jsonVacancyRecord';
+import { referencedByPeople } from './expiredPurgeReferences';
 import { openOnOtherOracleBoard } from './oracleTwins';
 
 const DAY_MS = 24 * 60 * 60_000;
@@ -12,6 +13,9 @@ const DAY_MS = 24 * 60 * 60_000;
 const SYNTHETIC_DATE_MS = 60_000;
 /** Отметку «всё ещё отдают» переписываем не чаще: лишняя запись на каждом обходе не нужна. */
 const LISTED_REFRESH_MS = 30 * DAY_MS;
+/** Карточка снятой вакансии живёт столько после закрытия и после последнего показа площадкой. */
+export const CARD_KEEP_DAYS = 180;
+const CARD_WINDOW_ROWS = 1_000;
 
 const CARD_FIELDS = [
   'id',
@@ -57,6 +61,32 @@ export function hasHiddenTable(database: DatabaseSync): boolean {
     .prepare(`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'vacancy_hidden'`)
     .get();
   return found !== undefined;
+}
+
+/** Окно карточек: старше срока и без ссылок людей уходят. Возвращает место; -1 — карточки пройдены. */
+export function dropOldCards(database: DatabaseSync, after: number, now: number): number {
+  const cutoffMs = now - CARD_KEEP_DAYS * DAY_MS;
+  // Карточка скрытой не стареет: по ней приём отказывает, пока компанию не показали снова.
+  const shown = hasHiddenTable(database)
+    ? 'AND NOT EXISTS (SELECT 1 FROM vacancy_hidden h WHERE h.vacancy_id = g.id)'
+    : '';
+  const rows = database
+    .prepare(
+      `SELECT g.rowid AS row, g.id AS id,
+              g.expired_at < ? AND coalesce(g.listed_ms, 0) < ? ${shown} AS old
+         FROM vacancy_pool_gone g WHERE g.rowid > ? ORDER BY g.rowid LIMIT ?`,
+    )
+    .all(new Date(cutoffMs).toISOString(), cutoffMs, after, CARD_WINDOW_ROWS) as unknown as {
+    row: number;
+    id: string;
+    old: number;
+  }[];
+  const old = rows.filter((row) => row.old === 1).map((row) => row.id);
+  const referenced = referencedByPeople(database, old);
+  database
+    .prepare('DELETE FROM vacancy_pool_gone WHERE id IN (SELECT value FROM json_each(?))')
+    .run(JSON.stringify(old.filter((id) => !referenced.has(id))));
+  return rows.length < CARD_WINDOW_ROWS ? -1 : rows.at(-1)!.row;
 }
 
 export interface IntakeRefusal {

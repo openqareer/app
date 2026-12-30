@@ -17,7 +17,7 @@ import { PEOPLE_REFERENCES } from './expiredPurgeReferences';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
 
 const ID_COLUMN =
-  /^(?:\w*(?:vacancy|cluster|subject|job|posting)\w*_(?:id|key|ids|token)|source_id|external_id)$/u;
+  /^(?:\w*(?:vacancy|cluster|subject|job|posting|card|record(?!ing))\w*_(?:id|key|ids|token)|source_id|external_id)$/u;
 const OPAQUE_COLUMN = /(?:_json|cipher|payload|snapshot|record)$/u;
 const OWNER_COLUMN =
   /^(?:candidate_id|user_id|candidate_user_id|candidate_key|application_id|interview_id|recording_id|conversation_id|attempt_id|contact_id)$/u;
@@ -47,6 +47,7 @@ const ID_EXCEPTIONS: Readonly<Record<string, string>> = {
   'vacancy_hidden.source_id': 'скрытие компании служебной задачей, не ссылка человека',
   'vacancy_hidden.vacancy_id':
     'скрытие компании служебной задачей, не ссылка человека; строка остаётся после чистки',
+  'candidate_outreach.client_record_id': 'номер обращения, который завёл клиент, не вакансии',
   'candidate_notifications.source_id': 'id отклика, интервью или черновика, не вакансии',
   'admin_audit.subject_user_id': ADMIN,
   'company_rename_job.job_id': ADMIN,
@@ -113,6 +114,7 @@ const ID_EXCEPTIONS: Readonly<Record<string, string>> = {
   'vacancy_cluster_keys.cluster_id': POOL,
   'vacancy_city_places.cluster_id': POOL,
   'vacancy_city_members.cluster_id': POOL,
+  'vacancy_city_members.record_id': POOL,
   'vacancy_city_dirty.cluster_id': POOL,
   'vacancy_city_big.cluster_id': POOL,
   'vacancy_company.vacancy_id': POOL,

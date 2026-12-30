@@ -138,8 +138,9 @@ describe('нет чтения описаний пула в обход распа
   it('SELECT payload из vacancy_pool идёт вместе с пакетом', () => {
     const bare =
       /SELECT(?:(?!SELECT|FROM|poolTextPack)[^`'"])*?\b(?:p\.)?payload\b(?![^`'"]*poolTextPack)(?:(?!SELECT)[^`'"])*?(?:FROM|JOIN)\s+vacancy_pool\b(?!_)/;
-    // Пережатие берёт только записи без пакета: их payload полный.
-    expect(offenders(bare)).toEqual(['vacancies/poolRepack.ts']);
+    // Пережатие берёт только записи без пакета: их payload полный. Чистка снятых пишет карточку
+    // без описания (`cardRecord`), распаковывать его незачем.
+    expect(offenders(bare)).toEqual(['vacancies/expiredPurge.ts', 'vacancies/poolRepack.ts']);
   });
 
   it('кто пишет payload пула, ведёт и пакет', () => {

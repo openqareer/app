@@ -78,9 +78,10 @@ function stopOf(error: unknown): PoolCompactStop {
   return errcode === undefined ? { reason: 'other' } : { reason: 'sqlite', errcode };
 }
 
-function guards(
+/** Общие ограничители работ, которые сами освобождают место: уплотнение и чистка снятых (B878). */
+export function compactGuards(
   database: DatabaseSync,
-  { backupCgroup = BACKUP_CGROUP, load }: PoolCompactOptions,
+  { backupCgroup = BACKUP_CGROUP, load }: Pick<PoolCompactOptions, 'backupCgroup' | 'load'>,
 ): () => string | undefined {
   const walOpen = createWalGate(WAL_STOP_MB, WAL_RESUME_MB);
   return () => {
@@ -133,7 +134,7 @@ function createStep(
   log: PoolCompactLog,
   options: PoolCompactOptions,
 ): () => number | undefined {
-  const waiting = options.waiting ?? guards(database, options);
+  const waiting = options.waiting ?? compactGuards(database, options);
   const notePause = createPauseLog(mode, log, options.memory);
   let rows = mode === 'on' ? FIRST_ROWS : COUNT_ROWS;
   let steps = 0;

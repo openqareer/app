@@ -1,0 +1,219 @@
+/** B878: место прохода, суточный предел и примеры переживают перезапуск и сбой посреди порции. */
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { afterEach, describe, expect, it } from 'vitest';
+import type { UnifiedVacancy, VacancyCluster } from '../domain/unifiedVacancy';
+import { createExpiredPurge, expiredPurgeLimit, type ExpiredPurgeOptions } from './expiredPurge';
+import { PEOPLE_REFERENCES } from './expiredPurgeReferences';
+import { finishPass, readyForPurge } from './expiredPurgeTestHarness';
+import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
+
+const SOURCE = 'ats-test';
+const DAY = 86_400_000;
+const NOW = Date.parse('2026-12-16T12:00:00Z');
+const OLD = '2026-12-01T00:00:00.000Z';
+const dirs: string[] = [];
+
+afterEach(() => dirs.splice(0).forEach((dir) => rmSync(dir, { recursive: true, force: true })));
+
+const idOf = (n: number): string => `${SOURCE}:${String(n).padStart(4, '0')}`;
+const vacancy = (n: number): UnifiedVacancy =>
+  ({
+    id: idOf(n),
+    title: `Engineer ${n}`,
+    company: 'Acme',
+    publishedAt: '2026-09-20T00:00:00.000Z',
+    description: 'long text '.repeat(50),
+    url: `https://example.com/${n}`,
+    provenance: {
+      sourceId: SOURCE,
+      externalId: String(n).padStart(4, '0'),
+      observedAt: '2026-09-20T00:00:00.000Z',
+    },
+  }) as unknown as UnifiedVacancy;
+
+const cardOf = (record: UnifiedVacancy): VacancyCluster => ({
+  id: `cluster-${record.id}`,
+  canonicalTitle: record.title,
+  canonicalCompany: 'Acme',
+  canonicalLocation: 'Berlin',
+  isRemote: false,
+  descriptionSummary: '',
+  skills: [],
+  primaryUrl: record.url,
+  sources: [record.provenance],
+  firstObservedAt: record.publishedAt,
+  lastSeenAt: record.publishedAt,
+  status: 'active',
+  vacanciesCount: 1,
+});
+
+/** Снято `count` записей, запись 0 открыта: источник жив. */
+function setup(count: number) {
+  const dir = mkdtempSync(join(tmpdir(), 'oq-purge-pass-'));
+  dirs.push(dir);
+  const databasePath = join(dir, 'pool.db');
+  const store = new SqliteVacancyPoolStore({ databasePath });
+  store.replaceSourceSlice(
+    SOURCE,
+    Array.from({ length: count + 1 }, (_, n) => vacancy(n)),
+  );
+  store.saveSourceState({
+    sourceId: SOURCE,
+    lastStatus: 'healthy',
+    lastSyncAt: new Date(NOW).toISOString(),
+    itemsFoundTotal: 1,
+    itemsActiveTotal: 1,
+  });
+  store.markExpired(
+    Array.from({ length: count }, (_, n) => idOf(n + 1)),
+    OLD,
+  );
+  const database = new DatabaseSync(databasePath);
+  for (const [table, column] of PEOPLE_REFERENCES)
+    database.exec(`CREATE TABLE IF NOT EXISTS ${table} (${column} TEXT)`);
+  readyForPurge(database);
+  const open = (options: Partial<ExpiredPurgeOptions> = {}) =>
+    createExpiredPurge(database, {
+      mode: 'on',
+      perDay: 1_000,
+      budgetMs: Infinity,
+      now: () => NOW,
+      ...options,
+    });
+  const left = () =>
+    (database.prepare('SELECT count(*) AS n FROM vacancy_pool').get() as { n: number }).n - 1;
+  return { store, database, open, left };
+}
+
+describe('проход чистки в базе (B878)', () => {
+  it('законченный проход отдыхает сутки и после перезапуска', () => {
+    const { open } = setup(3);
+    finishPass(open());
+    expect(open({ now: () => NOW + DAY / 2 }).restMs()).toBe(DAY / 2);
+    expect(open({ now: () => NOW + DAY }).restMs()).toBe(0);
+  });
+
+  it('предел суток переживает перезапуск, остаток удаляется на следующий день', () => {
+    const { open, left } = setup(5);
+    expect(open({ perDay: 3 }).step()).toMatchObject({ removed: 3, passFinished: false });
+    const same = open({ perDay: 3 });
+    expect(same.restMs()).toBe(DAY / 2);
+    same.step();
+    expect(left()).toBe(2);
+    const nextDay = open({ perDay: 3, now: () => NOW + DAY / 2 });
+    expect(nextDay.restMs()).toBe(0);
+    expect(finishPass(nextDay)).toMatchObject({ expired: 5, removed: 5 });
+    expect(left()).toBe(0);
+  });
+
+  it('ноль ничего не удаляет', () => {
+    const { open, left } = setup(3);
+    open({ perDay: 0 }).step();
+    expect(left()).toBe(3);
+    expect(open({ perDay: 0 }).restMs()).toBeGreaterThan(0);
+  });
+
+  it('пробный проход считает всё, предел суток его не держит', () => {
+    const { open, left } = setup(3);
+    const dry = open({ mode: 'dry', perDay: 0 });
+    expect(dry.restMs()).toBe(0);
+    expect(finishPass(dry)).toMatchObject({ expired: 3, removed: 3, distrusted: 0 });
+    expect(left()).toBe(3);
+  });
+
+  it('сбой посреди порции откатывает её целиком: записи, место и счёт суток', () => {
+    const { database, open, left } = setup(5);
+    database.exec(
+      `CREATE TRIGGER fail BEFORE DELETE ON vacancy_pool WHEN old.id = '${idOf(3)}'
+       BEGIN SELECT raise(ABORT, 'сбой'); END`,
+    );
+    expect(() => open().step()).toThrow('сбой');
+    expect(left()).toBe(5);
+    expect(database.prepare('SELECT count(*) AS n FROM vacancy_pool_gone').get()).toEqual({ n: 0 });
+    database.exec('DROP TRIGGER fail');
+    expect(finishPass(open())).toMatchObject({ expired: 5, removed: 5 });
+  });
+
+  it('вернувшуюся между чтением и записью не удаляет', () => {
+    const { database, open, left } = setup(2);
+    const step = open({
+      beforeRemove: () =>
+        database.prepare('UPDATE vacancy_pool SET expired_at = NULL WHERE id = ?').run(idOf(1)),
+    }).step();
+    expect(step.removed + step.changed).toBe(2);
+    expect(step.changed).toBe(1);
+    expect(left()).toBe(1);
+  });
+
+  it('осиротевшие склейки убирает свой шаг, склейка из отклика остаётся с записью', () => {
+    const { store, database, open } = setup(2);
+    store.saveClusters([1, 2].map((n) => cardOf(vacancy(n))));
+    database.prepare('INSERT INTO applications (cluster_id) VALUES (?)').run(`cluster-${idOf(1)}`);
+    expect(finishPass(open())).toMatchObject({ referenced: 1, removed: 1 });
+    while (!store.removeOrphanClustersStep(10).passFinished);
+    expect(database.prepare('SELECT id FROM vacancy_clusters').all()).toEqual([
+      { id: `cluster-${idOf(1)}` },
+    ]);
+    expect(store.getVacancyIncludingExpired(idOf(1))?.description).toContain('long text');
+    expect(store.getVacancyIncludingExpired(idOf(2))?.title).toBe('Engineer 2');
+  });
+
+  it.each([
+    [200, { large: 0, removed: 1 }],
+    [201, { large: 1, removed: 0 }],
+  ])('карточка из %i участников', (members, expected) => {
+    const { database, open, left } = setup(1);
+    const add = database.prepare(
+      "INSERT INTO vacancy_cluster_keys (kind, key, cluster_id) VALUES ('member', ?, 'cluster-big')",
+    );
+    add.run(idOf(1));
+    // Половина участников по алфавиту до адресов, половина после; адреса участниками не считаются.
+    for (let n = 1; n < members; n += 1) add.run(`${n % 2 ? 'ats' : 'src'}-other:${n}`);
+    for (let n = 0; n < members; n += 1) add.run(`https://example.com/big/${n}`);
+    expect(finishPass(open({ mode: 'dry' }))).toMatchObject(expected);
+    expect(finishPass(open())).toMatchObject(expected);
+    expect(left()).toBe(expected.large);
+  });
+
+  it('отклики без ссылки на вакансию: dry называет число, on отказывает без решения', () => {
+    const { database, open, left } = setup(1);
+    database.exec('INSERT INTO applications (cluster_id) VALUES (NULL), (NULL)');
+    expect(finishPass(open({ mode: 'dry' }))).toMatchObject({ unlinkedApplications: 2 });
+    expect(() => open().step()).toThrow('applications without cluster_id: 2');
+    expect(() => open({ acceptedUnlinked: 1 }).step()).toThrow('cluster_id: 2');
+    expect(left()).toBe(1);
+    expect(finishPass(open({ acceptedUnlinked: 2 }))).toMatchObject({ removed: 1 });
+  });
+
+  it('50 примеров взяты по всему проходу', () => {
+    const { open } = setup(430);
+    const { examples, removed } = finishPass(open({ mode: 'dry' }));
+    expect(removed).toBe(430);
+    expect(examples).toHaveLength(50);
+    expect(new Set(examples).size).toBe(50);
+    const numbers = examples.map((text) => Number(/:(\d+) /u.exec(text)?.[1]));
+    const inPart = (from: number) => numbers.filter((n) => n > from && n <= from + 86).length;
+    for (const from of [0, 86, 172, 258, 344]) expect(inPart(from)).toBeGreaterThanOrEqual(7);
+  });
+
+  it('не начинает, пока узкая таблица или ключи склеек не заполнены', () => {
+    const { database, open, left } = setup(2);
+    database.exec('UPDATE cluster_keys_backfill_state SET completed = 0');
+    expect(() => open({ mode: 'dry' }).step()).toThrow('cluster keys');
+    expect(() => open().step()).toThrow('cluster keys');
+    expect(left()).toBe(2);
+  });
+
+  it.each([
+    [undefined, 0],
+    ['', 0],
+    ['0', 0],
+    ['5000', 5_000],
+    ['-1', 0],
+    ['1.5', 0],
+    ['много', 0],
+  ])('предел %s → %i', (value, expected) => expect(expiredPurgeLimit(value)).toBe(expected));
+});

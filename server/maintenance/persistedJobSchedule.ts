@@ -50,6 +50,13 @@ export function scheduledJobs(): ReadonlyMap<string, number> {
   return scheduled;
 }
 
+const running = new Set<string>();
+
+/** Тяжёлые задания, которые идут сейчас: и те, что пережили свой срок в очереди. */
+export function runningHeavyJobs(): ReadonlySet<string> {
+  return running;
+}
+
 /** Последний слот дня не позже `nowMs`. */
 function slotAtOrBefore(nowMs: number, atUtcMinute: number): number {
   const slot = Math.floor(nowMs / DAY_MS) * DAY_MS + atUtcMinute * 60_000;
@@ -135,6 +142,16 @@ async function countingHeld(
   }
 }
 
+/** Сам запуск: пока он идёт, задание видно в `runningHeavyJobs`. */
+async function tracked(job: string, run: () => boolean | Promise<boolean>): Promise<boolean> {
+  running.add(job);
+  try {
+    return await run();
+  } finally {
+    running.delete(job);
+  }
+}
+
 /** Запуск через общую очередь; пока задание ждёт или идёт, второй раз оно не встаёт. */
 function inTurn(
   database: DatabaseSync,
@@ -149,7 +166,8 @@ function inTurn(
     return finished === undefined ? Number.MAX_SAFE_INTEGER : (Date.now() - finished) / intervalMs;
   };
   const start = (): boolean | Promise<boolean> => {
-    if (!heavy || !isHeavyLaneOn()) return run();
+    if (!heavy) return run();
+    if (!isHeavyLaneOn()) return tracked(job, run);
     if (pending) return false;
     const turns = overdue();
     const held = heldMs(database, job);
@@ -160,7 +178,7 @@ function inTurn(
     const task = async () => {
       if (cancelled) return false;
       log.info?.({ job, waitedMs: Date.now() - queuedAt }, 'heavy-job-started');
-      return countingHeld(database, log, options);
+      return tracked(job, () => countingHeld(database, log, options));
     };
     const timedOut = (ms: number) => log.error({ job, limitMs: ms }, 'heavy-job-timeout');
     return runInHeavyLane(heavy, turns, task, timedOut, held).finally(() => {
