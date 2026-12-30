@@ -1,7 +1,12 @@
 import type { UnifiedVacancy, VacancyCluster } from '../domain/unifiedVacancy';
 import { withRemainingSources } from './clusterExpiry';
 import { reportCardGrowth } from './cardGrowth';
-import { SameWorkIntake, type SameWorkGate } from './sameWorkIntake';
+import {
+  SameWorkIntake,
+  type IntakeVerdict,
+  type RecordJudge,
+  type SameWorkGate,
+} from './sameWorkIntake';
 import type { ClusterMerge } from './vacancyPoolStore';
 import {
   absorbCluster,
@@ -116,6 +121,7 @@ class KeyedSession {
     const cluster = this.clusterAt(position);
     if (!cluster) return;
     mergeVacancyIntoCluster(cluster, vacancy);
+    this.sameWork?.forget(cluster.id);
     const representative = prepareCluster(cluster);
     this.prepared[position] = representative;
     this.index.add(position, representative);
@@ -139,9 +145,12 @@ class KeyedSession {
       prepared,
       this.index.candidates(prepared).filter((other) => other !== position),
       (other) => this.livePrepared(other),
-      (other, card) => judge(card, () => this.clusterAt(other)) === 'same',
+      (other, card) => this.askCard(judge, other, card) === 'same',
     );
-    if (target === undefined) return;
+    if (target === undefined) {
+      if (judge.isLimited()) this.sameWork.settle(vacancy.id, cluster.id, 'limit');
+      return;
+    }
     this.sameWork.settleJoined(cluster.id, this.clusterIds[target]!);
     this.absorbInto(target, [position]);
   }
@@ -173,6 +182,7 @@ class KeyedSession {
       this.updated.delete(other);
       for (const [member, at] of this.byMember) if (at === other) this.byMember.set(member, target);
     }
+    this.sameWork?.forget(kept.id);
     const representative = prepareCluster(kept);
     this.prepared[target] = representative;
     this.index.add(target, representative);
@@ -243,6 +253,24 @@ class KeyedSession {
     return this.ownWorkPosition(vacancy, candidate, positions, found);
   }
 
+  /** Прочитанная для сверки карточка остаётся в партии, только если запись идёт в неё. */
+  private askCard(
+    judge: RecordJudge,
+    position: number,
+    other: PreparedVacancy,
+    isTarget = false,
+  ): IntakeVerdict {
+    let read: VacancyCluster | undefined;
+    const verdict = judge.ask(this.clusterIds[position]!, other, () => {
+      const held = this.loaded.get(position);
+      if (held) return { card: held, isRead: false };
+      read = this.store.getCluster(this.clusterIds[position]!);
+      return { card: read, isRead: true };
+    });
+    if (read && (isTarget || verdict === 'same')) this.hold(position, read);
+    return verdict;
+  }
+
   private livePrepared(position: number): PreparedVacancy | undefined {
     return this.absorbed.has(position) ? undefined : this.prepared[position];
   }
@@ -256,9 +284,10 @@ class KeyedSession {
   ): number | undefined {
     const intake = this.sameWork!;
     const judge = intake.judge(vacancy, candidate);
-    const verdictOf = (position: number, other: PreparedVacancy) => {
+    const verdictOf = (position: number, other: PreparedVacancy): IntakeVerdict => {
       if (isSameByIdentity(candidate, other)) return 'same';
-      return judge(other, () => this.clusterAt(position));
+      // В `count` запись уйдёт в `found` при любом ответе.
+      return this.askCard(judge, position, other, !intake.isOn && position === found);
     };
     const first = verdictOf(found, this.prepared[found]!);
     const own =
@@ -270,12 +299,9 @@ class KeyedSession {
             (position) => (position === found ? undefined : this.livePrepared(position)),
             (position, other) => verdictOf(position, other) === 'same',
           );
-    intake.settle(
-      vacancy.id,
-      this.clusterIds[found]!,
-      own === undefined ? first : 'same',
-      own === undefined ? undefined : this.clusterIds[own],
-    );
+    const foundId = this.clusterIds[found]!;
+    if (own !== undefined) intake.settle(vacancy.id, foundId, 'same', this.clusterIds[own]);
+    else intake.settle(vacancy.id, foundId, judge.isLimited() ? 'limit' : first);
     return intake.isOn ? own : found;
   }
 
@@ -298,11 +324,13 @@ class KeyedSession {
     const cached = this.loaded.get(position);
     if (cached) return cached;
     const cluster = this.store.getCluster(this.clusterIds[position]!);
-    if (cluster) {
-      this.loaded.set(position, cluster);
-      this.sizeBefore.set(position, cluster.sources.length);
-    }
+    if (cluster) this.hold(position, cluster);
     return cluster;
+  }
+
+  private hold(position: number, cluster: VacancyCluster): void {
+    this.loaded.set(position, cluster);
+    this.sizeBefore.set(position, cluster.sources.length);
   }
 }
 

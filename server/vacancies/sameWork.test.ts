@@ -4,7 +4,7 @@ import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import { createCatalogTextRecords } from './catalogTextRecord';
 import { clusterBatchByKeys, type KeyedClusterStore } from './keyedClusterer';
 import { sameWorkMode, type SameWorkMode } from './sameWork';
-import { MAX_TEXT_CHECKS } from './sameWorkIntake';
+import { MAX_CARD_CHECKS } from './sameWorkIntake';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
 import { createClusterFromVacancy, mergeVacancyIntoCluster } from './vacancyDeduplicator';
 import { clusterProjectionOf } from './vacancyPoolQuery';
@@ -202,14 +202,55 @@ describe('правило «та же работа» в приёме', () => {
     expect(cardOf(twin)).not.toBe(cardOf(site));
   });
 
-  it(`на запись сверяется не больше ${MAX_TEXT_CHECKS} карточек`, () => {
-    const many = Array.from({ length: MAX_TEXT_CHECKS + 5 }, (_, n) =>
+  describe('200 карточек с одним названием', () => {
+    const many = Array.from({ length: 200 }, (_, n) =>
       vacancy(`src-many-${n}`, '1', 'Foreman', duties(`own${n}x`)),
     );
-    take('on', ...many);
-    expect(new Set(many.map(cardOf)).size).toBe(many.length);
-    const reads = events('same_work_batch').map((line) => line.textReads as number);
-    expect(Math.max(...reads)).toBeLessThanOrEqual(MAX_TEXT_CHECKS + 1);
+    const fresh = vacancy('src-fresh', '1', 'Foreman', duties('fresh'));
+    const cards = () =>
+      db.prepare('SELECT id, cluster_json AS json FROM vacancy_clusters ORDER BY id').all();
+    const seed = () => {
+      for (const record of many) store.replaceSourceSlice(record.provenance.sourceId, [record]);
+      store.saveClusters(many.map((record) => createClusterFromVacancy(record)));
+    };
+
+    it('карточек читается не больше предела, решение отмечено отдельно', () => {
+      seed();
+      const read = vi.spyOn(store, 'getCluster');
+      take('on', fresh);
+      expect(read.mock.calls.length).toBeLessThanOrEqual(MAX_CARD_CHECKS + 1);
+      expect(cardOf(fresh)).toBe(`cluster-${fresh.id}`);
+      expect(events('same_work_batch')).toMatchObject([
+        { limit: 1, no_text: 0, other_text: 0, cardReads: MAX_CARD_CHECKS },
+      ]);
+    });
+
+    it('count: карточки те же, что без правила', () => {
+      seed();
+      take('off', fresh);
+      const before = cards();
+      store.close();
+      store = new SqliteVacancyPoolStore({ databasePath: ':memory:' });
+      db = store.transactionDatabase();
+      seed();
+      const read = vi.spyOn(store, 'getCluster');
+      take('count', fresh);
+      expect(read.mock.calls.length).toBeLessThanOrEqual(MAX_CARD_CHECKS + 1);
+      expect(cards()).toEqual(before);
+    });
+
+    it('пришедший текст читает не больше предела', () => {
+      seed();
+      const { fullDescription: _text, ...empty } = fresh;
+      const waiting = { ...empty, description: '' } as UnifiedVacancy;
+      take('on', waiting);
+      store.replaceSourceSlice(fresh.provenance.sourceId, [fresh]);
+      const read = vi.spyOn(store, 'getCluster');
+      clusterBatchByKeys(withRule('on'), [clusterProjectionOf(fresh)], { textArrived: true });
+      // Сверх предела — своя карточка записи.
+      expect(read.mock.calls.length).toBeLessThanOrEqual(MAX_CARD_CHECKS + 1);
+      expect(cardOf(fresh)).toBe(`cluster-${fresh.id}`);
+    });
   });
 });
 
