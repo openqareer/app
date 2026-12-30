@@ -2578,6 +2578,13 @@
 "Открыть: отклик":["Abrir candidatura"],\
 "Резюме не собралось.":["No pudimos crear el currículum."],\
 "У этого отклика нет вакансии из подбора: письмо собрать не из чего":["Esta candidatura no está vinculada a una oferta, así que no hay base para escribir una carta"],\
+"Если работодатель спросит что-то ещё, отклик подождёт вас":["Si la empresa pregunta algo más, la candidatura te esperará"],\
+"Контакты":["Datos de contacto"],\
+"Контакты не загрузились":["Los datos de contacto no se han cargado"],\
+"Сайт":["Sitio web"],\
+"Согласие на обработку данных":["Consentimiento para el tratamiento de datos"],\
+"Телефон":["Teléfono"],\
+"Электронная почта":["Correo electrónico"],\
 "<b>{answered} из {total}</b> {answered, plural, one {готов} few {готовы} many {готово} other {готовы}}":["<b>",["answered"]," de ",["total"],"</b> ",["answered","plural",{"one":["lista"],"other":["listas"]}]],\
 "Анкета":["Preguntas"],\
 "Анкета отправлена в чат hh.ru":["Respuestas enviadas al chat de hh.ru"],\
@@ -2994,8 +3001,6 @@
 "Ожидаемая зарплата":["Salario esperado"],\
 "Полное имя":["Nombre completo"],\
 "Сколько лет опыта: {skill}?":["¿Cuántos años de experiencia tienes con ",["skill"],"?"],\
-"Телефон":["Teléfono"],\
-"Электронная почта":["Correo electrónico"],\
 "Через hh.ru":["Por hh.ru"],\
 "Другой вариант не собрался. Повторите.":["No pudimos crear otra versión. Inténtalo de nuevo."],\
 "hh.ru покажет ваше резюме работодателям из другой страны. Разрешить?":["hh.ru mostrará tu currículum a empresas de otro país. ¿Permitirlo?"],\
@@ -3276,6 +3281,7 @@
 "Не удалось собрать факты из ответов":["No se pudieron reunir datos de tus respuestas"],\
 "Перейти к кейсам":["Ir a los casos"],\
 "Факты из ответов":["Datos de tus respuestas"],\
+"Где вы можете работать без визы":["Dónde puedes trabajar sin visado"],\
 "Больше вакансий":["Más ofertas"],\
 "Выше зарплата":["Mayor salario"],\
 "{salary} на руки":[["salary"]," netos"],\
@@ -5035,7 +5041,6 @@
 "Число вакансий появится, когда подборка догрузится.":["El número de ofertas aparecerá cuando terminen de cargarse tus ofertas recomendadas."],\
 "Подпись у галочки: {label}":["Texto junto a la casilla: ",["label"]],\
 "Политика работодателя":["Política de la empresa"],\
-"Согласие на обработку данных":["Consentimiento para el tratamiento de datos"],\
 "«{name}» и вся его история исчезнут навсегда.":["«",["name"],"» y todo su historial se eliminarán para siempre."],\
 "Не получилось удалить. Повторите.":["No se pudo eliminar. Inténtelo de nuevo."],\
 "Удалить отклик?":["¿Eliminar la candidatura?"],\
@@ -5125,6 +5130,7 @@
 "Не подходит":["No encaja"],\
 "Отмечено: готово":["Marcado: hecho"],\
 "Отмечено: не подходит":["Marcado: no me encaja"],\
+"Укажите страны, где вы можете работать":["Indica los países donde puedes trabajar"],\
 "Заметки не загрузились.":["Las notas no se cargaron."],\
 "{company}: hh.ru не подтвердил отклик, проверьте его на hh.ru":[["company"],": hh.ru no confirmó tu candidatura, compruébala en hh.ru"],\
 "{company}: hh.ru принял отклик без письма, проверьте его на hh.ru":[["company"],": hh.ru aceptó la candidatura sin carta, compruébala en hh.ru"],\

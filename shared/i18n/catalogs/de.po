@@ -10324,6 +10324,34 @@ msgid "У этого отклика нет вакансии из подбора:
 msgstr "Diese Bewerbung ist mit keiner Stelle verknüpft, daher gibt es nichts, woraus sich ein Anschreiben verfassen ließe"
 
 #. js-lingui-explicit-id
+msgid "Если работодатель спросит что-то ещё, отклик подождёт вас"
+msgstr "Wenn der Arbeitgeber noch etwas fragt, wartet die Bewerbung auf Sie"
+
+#. js-lingui-explicit-id
+msgid "Контакты"
+msgstr "Kontaktdaten"
+
+#. js-lingui-explicit-id
+msgid "Контакты не загрузились"
+msgstr "Die Kontaktdaten wurden nicht geladen"
+
+#. js-lingui-explicit-id
+msgid "Сайт"
+msgstr "Website"
+
+#. js-lingui-explicit-id
+msgid "Согласие на обработку данных"
+msgstr "Einwilligung in die Datenverarbeitung"
+
+#. js-lingui-explicit-id
+msgid "Телефон"
+msgstr "Telefon"
+
+#. js-lingui-explicit-id
+msgid "Электронная почта"
+msgstr "E-Mail"
+
+#. js-lingui-explicit-id
 msgid "<b>{answered} из {total}</b> {answered, plural, one {готов} few {готовы} many {готово} other {готовы}}"
 msgstr "<b>{answered} von {total}</b> fertig"
 
@@ -11988,14 +12016,6 @@ msgid "Сколько лет опыта: {skill}?"
 msgstr "Wie viele Jahre Erfahrung haben Sie mit {skill}?"
 
 #. js-lingui-explicit-id
-msgid "Телефон"
-msgstr "Telefon"
-
-#. js-lingui-explicit-id
-msgid "Электронная почта"
-msgstr "E-Mail"
-
-#. js-lingui-explicit-id
 msgid "Через hh.ru"
 msgstr "Über hh.ru"
 
@@ -13114,6 +13134,10 @@ msgstr "Zu den Fällen"
 #. js-lingui-explicit-id
 msgid "Факты из ответов"
 msgstr "Fakten aus Ihren Antworten"
+
+#. js-lingui-explicit-id
+msgid "Где вы можете работать без визы"
+msgstr "Wo Sie ohne Visum arbeiten können"
 
 #. js-lingui-explicit-id
 msgid "Больше вакансий"
@@ -20152,10 +20176,6 @@ msgid "Политика работодателя"
 msgstr "Richtlinie des Arbeitgebers"
 
 #. js-lingui-explicit-id
-msgid "Согласие на обработку данных"
-msgstr "Einwilligung in die Datenverarbeitung"
-
-#. js-lingui-explicit-id
 msgid "«{name}» и вся его история исчезнут навсегда."
 msgstr "„{name}“ und der gesamte Verlauf werden endgültig gelöscht."
 
@@ -20510,6 +20530,10 @@ msgstr "Gespeichert: erledigt"
 #. js-lingui-explicit-id
 msgid "Отмечено: не подходит"
 msgstr "Gespeichert: passt nicht"
+
+#. js-lingui-explicit-id
+msgid "Укажите страны, где вы можете работать"
+msgstr "Geben Sie die Länder an, in denen Sie arbeiten können"
 
 #. js-lingui-explicit-id
 msgid "Заметки не загрузились."

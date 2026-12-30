@@ -45,8 +45,8 @@ function cardOf(records: readonly UnifiedVacancy[], change: Partial<VacancyClust
   return withRuntimePlaces([cluster], records)[0]!;
 }
 
-function depsOf(records: readonly UnifiedVacancy[], searchLocations: readonly string[], card = cardOf(records), closed: readonly string[] = []): RouteDeps {
-  const profile = { searchLocations, workFormats: [] };
+function depsOf(records: readonly UnifiedVacancy[], searchLocations: readonly string[], card = cardOf(records), closed: readonly string[] = [], rights: object = {}): RouteDeps {
+  const profile = { searchLocations, workFormats: [], ...rights };
   return {
     candidateStore: {
       getSnapshot: () => ({ memory: [], resume: null, documents: [] }),
@@ -209,6 +209,21 @@ describe('B922: сверка записи перед отправкой', () => 
     expect(problem([hh('101', MOSCOW), hh('102', KAZAN)], ['Казань'], own)).toBeNull();
     expect(problem([hh('102', KAZAN)], ['Казань'], own)).toBeNull();
     expect(problem([hh('102', KAZAN)], [], own)).toBeNull();
+  });
+
+  it('B922: права на работу в стране вакансии нет — отклик снимается перед отправкой', () => {
+    const dubai = hh('102', { location: 'Дубай, ОАЭ' });
+    const at = (rights: object) => queuedRecordProblem(depsOf([dubai], [], undefined, [], rights), own, [TITLE]);
+    expect(at({})).toBe('work_right');
+    expect(at({ citizenship: ['РФ'] })).toBe('work_right');
+    expect(at({ workRights: [{ country: 'AE', status: 'authorized' }] })).toBeNull();
+  });
+
+  it('B922: ссылка отклика не совпала с записью — страна сверяется по записи карточки', () => {
+    const at = (location: string) =>
+      queuedRecordProblem(depsOf([hh('102', { location })], []), queued('cluster-src-hh-search:102', 'https://example.com/job'), [TITLE]);
+    expect(at('Дубай, ОАЭ')).toBe('work_right');
+    expect(at('Казань')).toBeNull();
   });
 
   it('письмо написано по одной вакансии, а ссылка ведёт на другую с тем же названием: отклик снимается', () => {

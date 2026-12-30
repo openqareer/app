@@ -18,8 +18,8 @@ const SPONSOR =
 const WITHOUT_SPONSOR = /without [^.?]*(sponsor|visa)|без [^.?]*(виз|спонсорств)/iu;
 const FUTURE = /future|ever|в будущем/iu;
 
-const EU = 'EU';
-const EU_MEMBERS: ReadonlySet<string> = new Set(
+export const EU = 'EU';
+export const EU_MEMBERS: ReadonlySet<string> = new Set(
   'AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE'.split(' '),
 );
 

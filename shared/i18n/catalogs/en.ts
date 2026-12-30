@@ -2578,6 +2578,13 @@
 "Открыть: отклик":["Open application"],\
 "Резюме не собралось.":["We couldn’t build the resume."],\
 "У этого отклика нет вакансии из подбора: письмо собрать не из чего":["This application isn’t linked to a job, so there’s nothing to write a letter from"],\
+"Если работодатель спросит что-то ещё, отклик подождёт вас":["If the employer asks anything else, the application will wait for you"],\
+"Контакты":["Contact details"],\
+"Контакты не загрузились":["Contact details didn’t load"],\
+"Сайт":["Website"],\
+"Согласие на обработку данных":["Consent to data processing"],\
+"Телефон":["Phone"],\
+"Электронная почта":["Email"],\
 "<b>{answered} из {total}</b> {answered, plural, one {готов} few {готовы} many {готово} other {готовы}}":["<b>",["answered"]," of ",["total"],"</b> ready"],\
 "Анкета":["Questions"],\
 "Анкета отправлена в чат hh.ru":["Answers sent to the hh.ru chat"],\
@@ -2994,8 +3001,6 @@
 "Ожидаемая зарплата":["Expected salary"],\
 "Полное имя":["Full name"],\
 "Сколько лет опыта: {skill}?":["How many years of experience with ",["skill"],"?"],\
-"Телефон":["Phone"],\
-"Электронная почта":["Email"],\
 "Через hh.ru":["Via hh.ru"],\
 "Другой вариант не собрался. Повторите.":["We couldn’t create another version. Try again."],\
 "hh.ru покажет ваше резюме работодателям из другой страны. Разрешить?":["hh.ru will show your resume to employers in another country. Allow this?"],\
@@ -3276,6 +3281,7 @@
 "Не удалось собрать факты из ответов":["Couldn’t collect facts from your answers"],\
 "Перейти к кейсам":["Go to the cases"],\
 "Факты из ответов":["Facts from your answers"],\
+"Где вы можете работать без визы":["Where you can work without a visa"],\
 "Больше вакансий":["More jobs"],\
 "Выше зарплата":["Higher pay"],\
 "{salary} на руки":[["salary"]," after tax"],\
@@ -5035,7 +5041,6 @@
 "Число вакансий появится, когда подборка догрузится.":["The number of jobs will appear once your job matches load."],\
 "Подпись у галочки: {label}":["Checkbox label: ",["label"]],\
 "Политика работодателя":["Employer’s policy"],\
-"Согласие на обработку данных":["Consent to data processing"],\
 "«{name}» и вся его история исчезнут навсегда.":["“",["name"],"” and its entire history will be deleted permanently."],\
 "Не получилось удалить. Повторите.":["Couldn\'t delete. Try again."],\
 "Удалить отклик?":["Delete application?"],\
@@ -5125,6 +5130,7 @@
 "Не подходит":["Not a fit"],\
 "Отмечено: готово":["Saved: done"],\
 "Отмечено: не подходит":["Saved: not for me"],\
+"Укажите страны, где вы можете работать":["Add the countries where you can work"],\
 "Заметки не загрузились.":["Notes didn’t load."],\
 "{company}: hh.ru не подтвердил отклик, проверьте его на hh.ru":[["company"],": hh.ru didn’t confirm your application, check it on hh.ru"],\
 "{company}: hh.ru принял отклик без письма, проверьте его на hh.ru":[["company"],": hh.ru accepted the application without a letter, check it on hh.ru"],\

@@ -37,6 +37,7 @@ import { getCurrencyRates } from '../currency/cbrRates';
 import { salaryGeography } from '../salaryMarket/salaryMarketGeography';
 import { boardFormRef, readBoardFormQuestions } from '../vacancies/boardFormReader';
 import { greenhouseJobRef, readGreenhouseQuestions } from '../vacancies/greenhouseQuestions';
+import { createAutoApplyFormMark, type AutoApplyFormMark } from './autoApplyQuestionnaire';
 import { requireCabinetB640 } from './cabinetB640Flag';
 import type { RouteDeps } from './deps';
 import { sendError, withDeps } from './helpers';
@@ -62,6 +63,7 @@ export type QuestionnaireRouteDeps = RouteDeps & {
 export type BoundDeps = RouteDeps & {
   readonly forms: SqliteQuestionnaireRepository;
   readonly reader: QuestionnaireReader;
+  readonly markAutoApply: AutoApplyFormMark;
 };
 export type Handler = (
   deps: BoundDeps,
@@ -369,7 +371,7 @@ const getQuestionnaire: Handler = async (deps, request, reply) => {
   const fromWindow = known?.questions.some(({ id }) => id.startsWith('ats-'));
   if (known && (fromWindow || isQuestionnaireFresh(known, Date.now()))) {
     return {
-      data: questionnaireView(deps, who, known, { state: 'ready', formUrl: null }),
+      data: deps.markAutoApply(who.candidateId, questionnaireView(deps, who, known, { state: 'ready', formUrl: null })),
       meta: { requestId: request.id },
     };
   }
@@ -386,8 +388,9 @@ const getQuestionnaire: Handler = async (deps, request, reply) => {
   // Вопросы не отдаются заранее, но страница отклика известна: анкету откроют там.
   const unread = !stored && source && source.questions === null && source.formUrl;
   const state = unread ? 'unreadable' : 'none';
+  const view = questionnaireView(deps, who, stored, { state, formUrl: source?.formUrl ?? null });
   return {
-    data: questionnaireView(deps, who, stored, { state, formUrl: source?.formUrl ?? null }),
+    data: deps.markAutoApply(who.candidateId, view),
     meta: { requestId: request.id },
   };
 };
@@ -559,6 +562,7 @@ export function registerQuestionnaireRoutes(
     ...deps,
     forms: repository,
     reader: deps.questionnaireReader ?? poolReader(deps),
+    markAutoApply: createAutoApplyFormMark(app, deps),
   };
   const write = { config: { rateLimit: { max: 60, timeWindow: '1 minute' } } };
   const base = '/api/v1/candidate/vacancies/:id/questionnaire';

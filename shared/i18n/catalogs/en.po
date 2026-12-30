@@ -10324,6 +10324,34 @@ msgid "У этого отклика нет вакансии из подбора:
 msgstr "This application isn’t linked to a job, so there’s nothing to write a letter from"
 
 #. js-lingui-explicit-id
+msgid "Если работодатель спросит что-то ещё, отклик подождёт вас"
+msgstr "If the employer asks anything else, the application will wait for you"
+
+#. js-lingui-explicit-id
+msgid "Контакты"
+msgstr "Contact details"
+
+#. js-lingui-explicit-id
+msgid "Контакты не загрузились"
+msgstr "Contact details didn’t load"
+
+#. js-lingui-explicit-id
+msgid "Сайт"
+msgstr "Website"
+
+#. js-lingui-explicit-id
+msgid "Согласие на обработку данных"
+msgstr "Consent to data processing"
+
+#. js-lingui-explicit-id
+msgid "Телефон"
+msgstr "Phone"
+
+#. js-lingui-explicit-id
+msgid "Электронная почта"
+msgstr "Email"
+
+#. js-lingui-explicit-id
 msgid "<b>{answered} из {total}</b> {answered, plural, one {готов} few {готовы} many {готово} other {готовы}}"
 msgstr "<b>{answered} of {total}</b> ready"
 
@@ -11988,14 +12016,6 @@ msgid "Сколько лет опыта: {skill}?"
 msgstr "How many years of experience with {skill}?"
 
 #. js-lingui-explicit-id
-msgid "Телефон"
-msgstr "Phone"
-
-#. js-lingui-explicit-id
-msgid "Электронная почта"
-msgstr "Email"
-
-#. js-lingui-explicit-id
 msgid "Через hh.ru"
 msgstr "Via hh.ru"
 
@@ -13114,6 +13134,10 @@ msgstr "Go to the cases"
 #. js-lingui-explicit-id
 msgid "Факты из ответов"
 msgstr "Facts from your answers"
+
+#. js-lingui-explicit-id
+msgid "Где вы можете работать без визы"
+msgstr "Where you can work without a visa"
 
 #. js-lingui-explicit-id
 msgid "Больше вакансий"
@@ -20152,10 +20176,6 @@ msgid "Политика работодателя"
 msgstr "Employer’s policy"
 
 #. js-lingui-explicit-id
-msgid "Согласие на обработку данных"
-msgstr "Consent to data processing"
-
-#. js-lingui-explicit-id
 msgid "«{name}» и вся его история исчезнут навсегда."
 msgstr "“{name}” and its entire history will be deleted permanently."
 
@@ -20510,6 +20530,10 @@ msgstr "Saved: done"
 #. js-lingui-explicit-id
 msgid "Отмечено: не подходит"
 msgstr "Saved: not for me"
+
+#. js-lingui-explicit-id
+msgid "Укажите страны, где вы можете работать"
+msgstr "Add the countries where you can work"
 
 #. js-lingui-explicit-id
 msgid "Заметки не загрузились."

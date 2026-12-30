@@ -10324,6 +10324,34 @@ msgid "У этого отклика нет вакансии из подбора:
 msgstr "Esta candidatura não está ligada a uma vaga, então não há base para escrever uma carta"
 
 #. js-lingui-explicit-id
+msgid "Если работодатель спросит что-то ещё, отклик подождёт вас"
+msgstr "Se o empregador perguntar mais alguma coisa, a candidatura vai esperar por você"
+
+#. js-lingui-explicit-id
+msgid "Контакты"
+msgstr "Dados de contato"
+
+#. js-lingui-explicit-id
+msgid "Контакты не загрузились"
+msgstr "Os dados de contato não carregaram"
+
+#. js-lingui-explicit-id
+msgid "Сайт"
+msgstr "Site"
+
+#. js-lingui-explicit-id
+msgid "Согласие на обработку данных"
+msgstr "Consentimento para o tratamento de dados"
+
+#. js-lingui-explicit-id
+msgid "Телефон"
+msgstr "Telefone"
+
+#. js-lingui-explicit-id
+msgid "Электронная почта"
+msgstr "E-mail"
+
+#. js-lingui-explicit-id
 msgid "<b>{answered} из {total}</b> {answered, plural, one {готов} few {готовы} many {готово} other {готовы}}"
 msgstr "<b>{answered} de {total}</b> {answered, plural, one {pronta} other {prontas}}"
 
@@ -11988,14 +12016,6 @@ msgid "Сколько лет опыта: {skill}?"
 msgstr "Quantos anos de experiência você tem com {skill}?"
 
 #. js-lingui-explicit-id
-msgid "Телефон"
-msgstr "Telefone"
-
-#. js-lingui-explicit-id
-msgid "Электронная почта"
-msgstr "E-mail"
-
-#. js-lingui-explicit-id
 msgid "Через hh.ru"
 msgstr "Pelo hh.ru"
 
@@ -13114,6 +13134,10 @@ msgstr "Ir para os casos"
 #. js-lingui-explicit-id
 msgid "Факты из ответов"
 msgstr "Fatos das suas respostas"
+
+#. js-lingui-explicit-id
+msgid "Где вы можете работать без визы"
+msgstr "Onde você pode trabalhar sem visto"
 
 #. js-lingui-explicit-id
 msgid "Больше вакансий"
@@ -20152,10 +20176,6 @@ msgid "Политика работодателя"
 msgstr "Política do empregador"
 
 #. js-lingui-explicit-id
-msgid "Согласие на обработку данных"
-msgstr "Consentimento para o tratamento de dados"
-
-#. js-lingui-explicit-id
 msgid "«{name}» и вся его история исчезнут навсегда."
 msgstr "“{name}” e todo o histórico serão excluídos para sempre."
 
@@ -20510,6 +20530,10 @@ msgstr "Salvo: concluído"
 #. js-lingui-explicit-id
 msgid "Отмечено: не подходит"
 msgstr "Salvo: não é para mim"
+
+#. js-lingui-explicit-id
+msgid "Укажите страны, где вы можете работать"
+msgstr "Informe os países onde você pode trabalhar"
 
 #. js-lingui-explicit-id
 msgid "Заметки не загрузились."

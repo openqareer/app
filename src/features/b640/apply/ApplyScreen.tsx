@@ -9,6 +9,7 @@ import type { ResumeDocument } from '../../resume/resumeTypes';
 import { isTauriEnvironment } from '../../../services/desktop/desktopBridge';
 import { Link, StatusLine, useIsMobile } from '../kit';
 import { LoadFailed, LoadingApply } from './ApplyLoading';
+import { AutoContacts } from './AutoContacts';
 import { useAsync, type AsyncState } from '../responses/data/useAsync';
 import { buildNodePath } from '../routes';
 import { vacancyName } from '../shell/vacancyNames';
@@ -660,7 +661,7 @@ function OnePage({ flow, mobile }: { readonly flow: FlowState; readonly mobile: 
     resumeBody: <EditorBody {...at('resume')} only="resume" dock={slot} />,
     ...(approveFirst ? { approveSlot: setSlot } : {}),
     approveWaits,
-    formBody: <FormBody body={body} />,
+    formBody: body.questionnaire.form?.autoApply ? <AutoContacts /> : <FormBody body={body} />,
     sendBody: <SendBody {...body} />,
   };
   const queued = !onHh && url ? body.manual?.item : undefined;
