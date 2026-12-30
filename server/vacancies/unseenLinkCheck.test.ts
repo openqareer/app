@@ -280,7 +280,8 @@ describe('B985: журнал называет, сколько обход кар�
     const lines = info.mock.calls.map(([line]) => JSON.parse(String(line)));
     expect(lines.filter((line) => line.event === 'page_removal_tally')).toEqual([
       { event: 'page_removal_tally', path: 'career_site', removed: 0, kept: 2 },
-      { event: 'page_removal_tally', path: 'career_site', removed: 1, kept: 1 },
+      // Открытую в те же сутки снова не спрашивают.
+      { event: 'page_removal_tally', path: 'career_site', removed: 1, kept: 0 },
     ]);
     info.mockRestore();
   });
