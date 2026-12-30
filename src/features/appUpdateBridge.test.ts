@@ -30,7 +30,7 @@ vi.mock('@tauri-apps/api/core', () => ({
 }));
 
 import {
-  DOWNLOAD_STALL_MS,
+  DOWNLOAD_TIMEOUT_MS,
   checkForUpdate,
   downloadAndInstall,
   logUpdate,
@@ -114,45 +114,15 @@ describe('appUpdateBridge', () => {
     expect(mocks.invoke.mock.calls.some(([command]) => command === 'plugin:process|restart')).toBe(false);
   });
 
-  it('B987: загрузка без единого байта прерывается, и следующая проверка скачивает заново', async () => {
-    vi.useFakeTimers();
-    try {
-      let hang: (value: unknown) => void = () => undefined;
-      let downloads = 0;
-      mocks.invoke.mockImplementation(async (command: string) => {
-        if (command === 'plugin:updater|check') return updateMetadata;
-        if (command !== 'plugin:updater|download_and_install') return undefined;
-        downloads += 1;
-        return downloads === 1 ? new Promise((resolve) => (hang = resolve)) : undefined;
-      });
-      const progress = vi.fn();
-      await checkForUpdate();
-      const stuck = downloadAndInstall(progress);
-      const failed = expect(stuck).rejects.toThrow('download_stalled');
-      await vi.advanceTimersByTimeAsync(DOWNLOAD_STALL_MS - 1_000);
-      mocks.channels[0]?.onmessage?.({ event: 'Progress', data: { chunkLength: 40 } });
-      await vi.advanceTimersByTimeAsync(DOWNLOAD_STALL_MS - 1_000);
-      expect(progress).toHaveBeenCalledTimes(1);
-      await vi.advanceTimersByTimeAsync(2_000);
-      await failed;
-      await checkForUpdate();
-      hang(undefined);
-      mocks.channels[0]?.onmessage?.({ event: 'Progress', data: { chunkLength: 40 } });
-      await vi.advanceTimersByTimeAsync(0);
-      expect(progress).toHaveBeenCalledTimes(1);
-      await expect(downloadAndInstall(progress)).resolves.toEqual({ status: 'installed' });
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
   it('B987: в журнал уходит код сбоя без текста и адресов', async () => {
     mocks.invoke.mockResolvedValue(undefined);
     logUpdate('check-failed', new Error('error sending request for url (https://openqareer.com)'));
     logUpdate('download-failed', new SignatureVerificationError());
+    logUpdate('replace-failed', 'operation timed out');
     expect(mocks.invoke.mock.calls).toEqual([
       ['log_connector_diagnostic', { scope: 'updater', event: 'check-failed', detail: 'network' }],
       ['log_connector_diagnostic', { scope: 'updater', event: 'download-failed', detail: 'signature' }],
+      ['log_connector_diagnostic', { scope: 'updater', event: 'replace-failed', detail: 'timeout' }],
     ]);
   });
 
@@ -188,5 +158,18 @@ describe('appUpdateBridge', () => {
     await relaunch();
     expect(mocks.invoke).toHaveBeenLastCalledWith('plugin:updater|install', { updateRid: 13, bytesRid: 14 });
     vi.unstubAllGlobals();
+  });
+
+  it.each([
+    ['Mozilla/5.0 (Macintosh)', 'plugin:updater|download_and_install'],
+    ['Mozilla/5.0 (Windows NT 10.0)', 'plugin:updater|download'],
+  ])('B987: вставшую загрузку и проверку обрывает предел: %s', async (userAgent, command) => {
+    vi.stubGlobal('navigator', { userAgent });
+    mocks.invoke.mockImplementation(async (name: string) => (name === 'plugin:updater|check' ? updateMetadata : 1));
+    await checkForUpdate();
+    await downloadAndInstall(() => undefined);
+    vi.unstubAllGlobals();
+    expect(mocks.invoke).toHaveBeenCalledWith('plugin:updater|check', { timeout: 30_000 });
+    expect(mocks.invoke).toHaveBeenCalledWith(command, expect.objectContaining({ timeout: DOWNLOAD_TIMEOUT_MS }));
   });
 });

@@ -128,7 +128,22 @@ function scheduleChecks(check: () => Promise<unknown>): () => void {
 
 type GetStatus = () => AppUpdateStatusData;
 
-function createDownloads(getStatus: GetStatus, patch: Patch) {
+/** После сбоя найденная версия забыта: «Повторить» находит её снова. */
+async function findAgain(patch: Patch): Promise<boolean> {
+  patch({ state: 'downloading', errorMessage: undefined }, { progressPercent: 0, downloadedMb: 0 });
+  try {
+    const result = await checkForUpdate();
+    if (result.status === 'available') patch({}, foundInfo(result));
+    else patch({ state: 'idle' });
+    return result.status === 'available';
+  } catch (error: unknown) {
+    logUpdate('check-failed', error);
+    patch({ state: 'error', errorMessage: errorText(error) });
+    return false;
+  }
+}
+
+function createDownloads(getStatus: GetStatus, patch: Patch, searched: () => Promise<unknown> | null) {
   let replacing = false;
 
   /** B987: скачанную версию, пока она ждёт перезапуска, заменяет более новая. */
@@ -164,13 +179,13 @@ function createDownloads(getStatus: GetStatus, patch: Patch) {
     }
   };
 
-  /** После сбоя найденная версия забыта: «Повторить» находит её снова. */
+  /** Фоновая проверка могла уже начать своё: ждём её, вторую загрузку рядом не начинаем. */
   const install = async (): Promise<void> => {
-    if (getStatus().state === 'error') {
-      const result = await checkForUpdate().catch(() => null);
-      if (result?.status !== 'available') return;
-      patch({}, foundInfo(result));
-    }
+    const running = searched();
+    if (running) await running;
+    const { state } = getStatus();
+    if (state !== 'available' && state !== 'error') return;
+    if (state === 'error' && !(await findAgain(patch))) return;
     await download();
   };
 
@@ -212,7 +227,8 @@ export function createDesktopUpdater(): DesktopUpdater {
   };
 
   const getStatus = () => status;
-  const { download, install, replaceReady } = createDownloads(getStatus, patch);
+  let searching: Promise<CheckOutcome> | null = null;
+  const { download, install, replaceReady } = createDownloads(getStatus, patch, () => searching);
   const restart = createRestart(getStatus, patch);
 
   const search = async (isBackground: boolean): Promise<CheckOutcome> => {
@@ -233,7 +249,6 @@ export function createDesktopUpdater(): DesktopUpdater {
     }
   };
 
-  let searching: Promise<CheckOutcome> | null = null;
   const check = async (isBackground: boolean): Promise<CheckOutcome> => {
     if (status.state === 'ready' && autoInstall) await replaceReady();
     // B987: прошлый сбой не держит фоновую проверку, она находит версию заново.

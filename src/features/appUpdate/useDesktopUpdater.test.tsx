@@ -293,6 +293,42 @@ describe('B987: обновление находится без перезапу�
     expect(updater.getStatus()).toMatchObject({ state: 'ready', errorMessage: undefined });
   });
 
+  it('«Повторить» во время фоновой проверки и двойное нажатие — одна загрузка', async () => {
+    const found = { status: 'available', version: '1.0.2', currentVersion: '1.0.1' };
+    bridge.checkForUpdate.mockResolvedValue(found);
+    bridge.downloadAndInstall.mockRejectedValue(new Error('network'));
+    const updater = await running();
+    await updater.check();
+    expect(updater.getStatus().state).toBe('error');
+    bridge.downloadAndInstall.mockReset().mockImplementation(
+      () => new Promise((resolve) => setTimeout(() => resolve({ status: 'installed' }), MINUTE)),
+    );
+    let answer: (value: unknown) => void = () => undefined;
+    bridge.checkForUpdate.mockReset().mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    await later(61 * MINUTE);
+    updater.actions.onRetryNow();
+    await later(0);
+    expect(bridge.checkForUpdate).toHaveBeenCalledTimes(1);
+    answer(found);
+    await later(2 * MINUTE);
+    expect(bridge.downloadAndInstall).toHaveBeenCalledTimes(1);
+    expect(updater.getStatus().state).toBe('ready');
+  });
+
+  it('пока «Повторить» ищет версию, показ окна второй проверки не начинает', async () => {
+    bridge.checkForUpdate.mockResolvedValue({ status: 'available', version: '1.0.2', currentVersion: '1.0.1' });
+    bridge.downloadAndInstall.mockRejectedValue(new Error('network'));
+    const updater = await running();
+    await updater.check();
+    bridge.checkForUpdate.mockReset().mockImplementation(() => new Promise(() => undefined));
+    await later(10 * MINUTE);
+    updater.actions.onRetryNow();
+    updater.actions.onRetryNow();
+    await show();
+    expect(updater.getStatus().state).toBe('downloading');
+    expect(bridge.checkForUpdate).toHaveBeenCalledTimes(1);
+  });
+
   it('две проверки сразу — один запрос', async () => {
     bridge.checkForUpdate.mockResolvedValue({ status: 'up_to_date' });
     const updater = createDesktopUpdater();

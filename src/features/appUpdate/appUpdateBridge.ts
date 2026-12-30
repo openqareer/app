@@ -46,8 +46,8 @@ export class SignatureVerificationError extends Error {
   }
 }
 
-/** B987: столько загрузка может стоять без единого байта; потом она сорвана и не держит следующую. */
-export const DOWNLOAD_STALL_MS = 5 * 60 * 1000;
+/** B987: вставшую загрузку обновлятор обрывает сам, и следующая проверка скачивает заново. */
+export const DOWNLOAD_TIMEOUT_MS = 30 * 60 * 1000;
 /** Проверка новой версии — один короткий запрос, без ответа она не ждёт. */
 const CHECK_TIMEOUT_MS = 30_000;
 
@@ -115,26 +115,6 @@ function messageOf(error: unknown): string {
   return '';
 }
 
-/** Следит только за загрузкой: установка после неё может ждать пароль человека. */
-function watchStall() {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  let isStalled = false;
-  let fail: (error: Error) => void = () => undefined;
-  const stalled = new Promise<never>((_resolve, reject) => {
-    fail = reject;
-  });
-  const stop = () => clearTimeout(timer);
-  const restart = () => {
-    stop();
-    timer = setTimeout(() => {
-      isStalled = true;
-      fail(new Error('download_stalled'));
-    }, DOWNLOAD_STALL_MS);
-  };
-  restart();
-  return { stalled, restart, stop, isStalled: () => isStalled };
-}
-
 export async function downloadAndInstall(
   onProgress: (progress: UpdateProgress) => void,
 ): Promise<UpdateActionResult> {
@@ -145,12 +125,8 @@ export async function downloadAndInstall(
 
   let downloadedBytes = 0;
   let totalBytes: number | null = null;
-  const watch = watchStall();
   const onEvent = new Channel<DownloadEvent>();
   onEvent.onmessage = (event) => {
-    if (watch.isStalled()) return;
-    if (event.event === 'Finished') watch.stop();
-    else watch.restart();
     if (event.event === 'Started') totalBytes = event.data.contentLength ?? null;
     if (event.event === 'Progress') downloadedBytes += event.data.chunkLength;
     if (event.event === 'Finished' && totalBytes !== null) downloadedBytes = totalBytes;
@@ -161,18 +137,13 @@ export async function downloadAndInstall(
     });
   };
 
+  const request = { rid: update.rid, onEvent, timeout: DOWNLOAD_TIMEOUT_MS };
   try {
     if (installClosesApp()) {
-      const bytesRid = await Promise.race([
-        invoke<number>('plugin:updater|download', { rid: update.rid, onEvent }),
-        watch.stalled,
-      ]);
+      const bytesRid = await invoke<number>('plugin:updater|download', request);
       await keepDownloaded({ updateRid: update.rid, bytesRid });
     } else {
-      await Promise.race([
-        invoke<void>('plugin:updater|download_and_install', { rid: update.rid, onEvent }),
-        watch.stalled,
-      ]);
+      await invoke<void>('plugin:updater|download_and_install', request);
     }
     pendingUpdate = null;
     pendingResource = null;
@@ -183,8 +154,6 @@ export async function downloadAndInstall(
     await resource?.close().catch(() => undefined);
     if (/signature|public key/iu.test(messageOf(error))) throw new SignatureVerificationError();
     throw error;
-  } finally {
-    watch.stop();
   }
 }
 
@@ -193,8 +162,8 @@ export type UpdateLogEvent = 'check-failed' | 'download-failed' | 'replace-faile
 function failureCode(error: unknown): string {
   if (error instanceof SignatureVerificationError) return 'signature';
   const text = messageOf(error);
-  if (text === 'download_stalled') return 'stalled';
-  if (/request|network|connect|timed? ?out|dns/iu.test(text)) return 'network';
+  if (/timed? ?out/iu.test(text)) return 'timeout';
+  if (/request|response|network|connect|dns/iu.test(text)) return 'network';
   if (/permission|denied|read-only|os error/iu.test(text)) return 'disk';
   return 'other';
 }
