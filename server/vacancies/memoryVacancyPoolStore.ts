@@ -51,6 +51,7 @@ import type {
   CatalogTotalsRow,
   MergeSliceResult,
   StoredSourceState,
+  SourceStateStamp,
   ListedCounts,
   VacancyLink,
   VacancyPoolStore,
@@ -277,6 +278,18 @@ export class MemoryVacancyPoolStore implements VacancyPoolStore {
     return Array.from(this.aliveRows())
       .filter((row) => row.sourceId === sourceId)
       .map((row) => ({ id: row.vacancy.id, url: row.vacancy.url }));
+  }
+
+  loadSourceStateStamps(afterId: string, limit: number): SourceStateStamp[] {
+    return this.loadSourceStates()
+      .filter((state) => state.sourceId > afterId)
+      .sort((left, right) => (left.sourceId < right.sourceId ? -1 : 1))
+      .slice(0, limit)
+      .map(({ sourceId, lastSyncAt, lastStatus }) => ({
+        sourceId,
+        ...(lastSyncAt ? { lastSyncAt } : {}),
+        ...(lastStatus ? { lastStatus } : {}),
+      }));
   }
 
   loadSourceStates(sourceIds?: readonly string[]): StoredSourceState[] {
