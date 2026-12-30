@@ -63,16 +63,12 @@ struct StepResult {
     /// The raise button has been pressed in this run.
     #[serde(default)]
     pressed: bool,
-    /// Absent unless the list shows no card of this resume.
-    #[serde(default = "card_found")]
-    card: bool,
+    /// Set only by a signed-in page: whether it shows this resume (B868).
+    #[serde(default)]
+    card: Option<bool>,
     /// The time on the button, only with `too_early`.
     #[serde(default)]
     available: Option<String>,
-}
-
-fn card_found() -> bool {
-    true
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -111,18 +107,20 @@ fn page_script(resume_id: &str, page: Page, may_press: bool) -> String {
 }
 
 /// Why the time ran out, for the local diagnostics log.
-fn timeout_reason(page: Page, pressed: bool, card: bool) -> &'static str {
+fn timeout_reason(page: Page, pressed: bool, card: Option<bool>) -> &'static str {
     match (page, pressed, card) {
         (_, true, _) => "timeout_unconfirmed",
-        (Page::List, false, false) => "list_no_card",
-        _ => "timeout_no_button",
+        (Page::List, false, Some(false)) => "list_no_card",
+        (_, false, Some(true)) => "timeout_no_button",
+        // The page never showed itself to a signed-in person: nothing to name.
+        _ => "timeout_unseen",
     }
 }
 
 fn is_timeout(code: &str) -> bool {
     matches!(
         code,
-        "timeout_unconfirmed" | "list_no_card" | "timeout_no_button"
+        "timeout_unconfirmed" | "list_no_card" | "timeout_no_button" | "timeout_unseen"
     )
 }
 
@@ -184,8 +182,7 @@ async fn wait_for_answer(
         Page::List => LIST_WAIT,
     };
     let mut pressed = !may_press;
-    // Until the list shows this resume's card, it has none.
-    let mut card = page == Page::Resume;
+    let mut card = None;
     let answer = |code: &str, pressed| Answer {
         code: code.to_string(),
         pressed,
@@ -202,7 +199,7 @@ async fn wait_for_answer(
             }
             Ok(result) => {
                 pressed |= result.pressed;
-                card = result.card;
+                card = result.card.or(card);
             }
             Err(error) if !is_transient_eval_error(&error) => {
                 return answer("script_error", pressed)
@@ -223,6 +220,8 @@ async fn on_list(
     url: &str,
     may_press: bool,
 ) -> Option<Answer> {
+    // Best effort: a page that cannot be marked is one that is already unloading.
+    let _ = eval_json(window, "(window.__oqStale = true, JSON.stringify(null))").await;
     window.navigate(url.parse().ok()?).ok()?;
     tokio::time::sleep(STEP_POLL).await;
     Some(wait_for_answer(window, resume_id, Page::List, may_press).await)
@@ -407,26 +406,26 @@ mod tests {
 
     #[test]
     fn names_why_the_time_ran_out() {
-        assert_eq!(
-            timeout_reason(Page::Resume, false, true),
-            "timeout_no_button"
-        );
-        assert_eq!(timeout_reason(Page::List, false, true), "timeout_no_button");
-        assert_eq!(timeout_reason(Page::List, false, false), "list_no_card");
+        let why = timeout_reason;
+        assert_eq!(why(Page::Resume, false, Some(true)), "timeout_no_button");
+        assert_eq!(why(Page::List, false, Some(true)), "timeout_no_button");
+        assert_eq!(why(Page::List, false, Some(false)), "list_no_card");
         for page in [Page::Resume, Page::List] {
-            assert_eq!(timeout_reason(page, true, false), "timeout_unconfirmed");
+            assert_eq!(why(page, true, Some(false)), "timeout_unconfirmed");
+            assert_eq!(why(page, false, None), "timeout_unseen");
         }
+        assert_eq!(report_for("timeout_unseen").outcome, "error");
         assert!(is_timeout("list_no_card") && !is_timeout("captcha"));
     }
 
     #[test]
     fn reads_a_step_answer_without_the_optional_fields() {
         let step: StepResult = serde_json::from_str(r#"{"code":"ok"}"#).expect("shape");
-        assert!(!step.pressed && step.card);
+        assert!(!step.pressed && step.card.is_none());
         let step: StepResult =
             serde_json::from_str(r#"{"code":"waiting","pressed":true,"card":false}"#)
                 .expect("shape");
-        assert!(step.pressed && !step.card);
+        assert!(step.pressed && step.card == Some(false));
     }
 
     #[test]

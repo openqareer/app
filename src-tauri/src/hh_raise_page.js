@@ -92,6 +92,9 @@
         document.readyState === 'complete' && shown(q('h1, h2, h3, [data-qa^="resume-block"]'))
       );
     };
+    // The document being left still answers right after `navigate`: it says nothing.
+    if (window.__oqStale) return { code: 'waiting', pressed: !mayPress };
+
     var text = (
       (document.body && (document.body.innerText || document.body.textContent)) ||
       ''
@@ -182,7 +185,7 @@
         ? { code: 'too_early', available: ('0' + clock).slice(-5) }
         : { code: 'too_early' };
     }
-    if (!button) return { code: 'waiting' };
+    if (!button) return { code: 'waiting', card: true };
 
     var stamp = resumeId + '|' + Date.now() + '|' + (listMode ? 'list' : 'resume');
     try {

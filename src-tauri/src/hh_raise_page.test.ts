@@ -250,4 +250,16 @@ describe('B699: список резюме hh.ru', () => {
     const page = list(card(ID, raiseLink(ID)), true, 'https://hh.ru/applicant/my_resumes');
     expect(page.step()).toMatchObject({ code: 'waiting', pressed: true });
   });
+
+  it('B868: прежний документ перед переходом не отвечает за список', () => {
+    const page = list(card(ID, raiseLink(ID)), true, 'https://hh.ru/applicant/x');
+    page.window.eval('window.__oqStale = true');
+    expect(page.step()).toMatchObject({ code: 'waiting' });
+    expect(page.clicks).toHaveLength(0);
+  });
+
+  it('B868: «кнопки нет» — только про найденную карточку у вошедшего', () => {
+    expect(list(card(ID, '')).step()).toEqual({ code: 'waiting', card: true });
+    expect(open('<p>…</p>', PROFILE, { list: true }).step()).not.toHaveProperty('card');
+  });
 });
