@@ -182,6 +182,8 @@ import {
   pickWave,
   type ChannelTier,
 } from './syncWave';
+import { capNewRecords, INDEED_SOURCE_ID } from './indeedIntake';
+import { TIER_INTERVAL_FACTOR } from '../domain/readingOverdue';
 import { minutesSinceRead, restsAfterWalk, SIDE_LANE_SOURCE_IDS, splitLanes } from './sideLane';
 import { staleReading, type StalePlatform } from './platformStaleness';
 import {
@@ -636,13 +638,6 @@ function isLinkedinRefusal(source: VacancySourceConfig): boolean {
   return Boolean(source.linkedinOrgId) && /\b429\b/.test(source.lastErrorMessage ?? '');
 }
 
-/**
- * B622: основной канал компании (ярус 1) идёт в волну первым, прочие доски
- * (ярус 2) опрашиваются вдвое реже своего интервала, агрегаторы (ярус 3) —
- * в свой интервал, но после каналов компаний.
- */
-const TIER_INTERVAL_FACTOR: Readonly<Record<1 | 2 | 3, number>> = { 1: 1, 2: 2, 3: 1 };
-
 function sourceHost(source: VacancySourceConfig): string {
   try {
     return new URL(source.targetUrl).hostname.toLowerCase();
@@ -780,6 +775,7 @@ interface WrittenReading {
   readonly partial: boolean;
   readonly closed: number;
   readonly replaceRefused: ReplaceRefusal | undefined;
+  readonly held: number;
 }
 
 type SourceVerdict = 'aged' | 'paused' | 'live';
@@ -1426,6 +1422,19 @@ export class MultiSourceVacancyEngine {
     return SIDE_LANE_SOURCE_IDS.has(sourceId)
       ? { ...health, liveness: { ...health.liveness, pausedBecause: null } }
       : health;
+  }
+
+  /** B886: новые Indeed под суточным пределом, известные проходят все. */
+  private withinDailyNew(
+    sourceId: string,
+    fetched: readonly UnifiedVacancy[],
+  ): { kept: readonly UnifiedVacancy[]; held: number } {
+    if (sourceId !== INDEED_SOURCE_ID) return { kept: fetched, held: 0 };
+    const seen = this.observations.get(sourceId) ?? emptySourceObservations();
+    const known = (id: string): boolean => this.pool.hasVacancy(id);
+    const { kept, newToday, held } = capNewRecords(fetched, known, seen.newToday, Date.now());
+    this.observations.set(sourceId, { ...seen, newToday });
+    return { kept, held };
   }
 
   /** Провал чтения: сбой сети и 5xx отличаются от 404 самой доски (B878). */
@@ -3286,11 +3295,31 @@ export class MultiSourceVacancyEngine {
   private async writeReading(
     source: VacancySourceConfig,
     fetched: readonly UnifiedVacancy[],
+    partial: boolean,
+    dropObservedBefore?: string,
+    readAtMs?: number,
+    nowMs?: number,
+  ): Promise<WrittenReading> {
+    const { kept, held } = this.withinDailyNew(source.id, fetched);
+    const written = await this.writeAdmitted(
+      source,
+      kept,
+      partial,
+      dropObservedBefore,
+      readAtMs,
+      nowMs,
+    );
+    return { ...written, held };
+  }
+
+  private async writeAdmitted(
+    source: VacancySourceConfig,
+    fetched: readonly UnifiedVacancy[],
     readingPartial: boolean,
     dropObservedBefore?: string,
     readAtMs?: number,
     nowMs: number = readAtMs ?? Date.now(),
-  ): Promise<WrittenReading> {
+  ): Promise<Omit<WrittenReading, 'held'>> {
     // Название площадки едет вместе с записью: на экране кандидат читает
     // источник, а не тип адаптера (PRB-017).
     const kept = await this.relistedReading(source, fetched, readingPartial);
@@ -3417,11 +3446,19 @@ export class MultiSourceVacancyEngine {
 
   private countReading(source: VacancySourceConfig, nowMs: number, written: WrittenReading): void {
     const { known, freshFetched, refusedClosed, closed } = written;
-    if (!known) return;
-    const { open: confirmed, buried, returned } = known;
+    const held = written.held > 0 ? { held: written.held } : {};
+    if (!known && !written.held) return;
+    const { open: confirmed, buried, returned } = known ?? { open: 0, buried: 0, returned: 0 };
     const added = Math.max(0, freshFetched.length - confirmed - buried - returned);
     const shownClosed = buried + refusedClosed;
-    this.recordReading(source, nowMs, { confirmed, added, returned, closed, shownClosed });
+    this.recordReading(source, nowMs, {
+      confirmed,
+      added,
+      returned,
+      closed,
+      shownClosed,
+      ...held,
+    });
   }
 
   private async finishReading(
@@ -4827,7 +4864,8 @@ export class MultiSourceVacancyEngine {
       section: 'engine:cluster',
     });
     const seeds = clusterSeeds(clusters);
-    const siblings = (await this.pool.clusterSiblingsAsync?.(seeds, intent)) ?? this.clusterSiblings(seeds);
+    const siblings =
+      (await this.pool.clusterSiblingsAsync?.(seeds, intent)) ?? this.clusterSiblings(seeds);
     const active = withRuntimePlaces(clusters, candidates, siblings).filter(
       (cluster) => cluster.status === 'active',
     );
