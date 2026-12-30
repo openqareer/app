@@ -481,11 +481,31 @@ describe('B922: автоотклик не отвечает за кандидат
   });
 
   it.each([
-    ['обязательный вопрос пуст', '<label for="q">How many years of work experience do you have with Team Management?</label><input id="q" required>', ''],
-    ['LinkedIn подставил прежний ответ', '<label for="q">Salary expectation</label><input id="q" required value="300000">', '300000'],
-    ['подставлен необязательный ответ', '<label for="q">Why this role?</label><textarea id="q">Old words</textarea>', 'Old words'],
-    ['слово mobile в другом вопросе', '<label for="q">Years of mobile development experience?</label><input id="q" required>', ''],
-    ['выбран вариант в списке', '<label for="q">Will you require sponsorship?</label><select id="q"><option value="No" selected>No</option></select>', 'No'],
+    [
+      'обязательный вопрос пуст',
+      '<label for="q">How many years of work experience do you have with Team Management?</label><input id="q" required>',
+      '',
+    ],
+    [
+      'LinkedIn подставил прежний ответ',
+      '<label for="q">Salary expectation</label><input id="q" required value="300000">',
+      '300000',
+    ],
+    [
+      'подставлен необязательный ответ',
+      '<label for="q">Why this role?</label><textarea id="q">Old words</textarea>',
+      'Old words',
+    ],
+    [
+      'слово mobile в другом вопросе',
+      '<label for="q">Years of mobile development experience?</label><input id="q" required>',
+      '',
+    ],
+    [
+      'выбран вариант в списке',
+      '<label for="q">Will you require sponsorship?</label><select id="q"><option value="No" selected>No</option></select>',
+      'No',
+    ],
   ])('%s: отклик отдаётся кандидату', (_name, question, value) => {
     const p = auto(CONTACTS + question);
     expect(p.run().at(-1)).toBe('needs_candidate');
@@ -496,9 +516,15 @@ describe('B922: автоотклик не отвечает за кандидат
   it('отмеченный за кандидата переключатель или галочка останавливают отклик', () => {
     const radio = `<fieldset><legend>Are you legally authorized to work?</legend>
       <input type="radio" id="ry" name="r" checked><label for="ry">Yes</label><input type="radio" id="rn" name="r"><label for="rn">No</label></fieldset>`;
-    const box = '<input type="checkbox" id="ag" checked><label for="ag">I agree to receive job offers by email</label>';
+    const box =
+      '<input type="checkbox" id="ag" checked><label for="ag">I agree to receive job offers by email</label>';
     const role = '<div role="radio" aria-checked="true" aria-label="Yes, I have a visa">Yes</div>';
-    for (const field of [radio, box, role]) expect(auto(CONTACTS + field).run().at(-1)).toBe('needs_candidate');
+    for (const field of [radio, box, role])
+      expect(
+        auto(CONTACTS + field)
+          .run()
+          .at(-1),
+      ).toBe('needs_candidate');
   });
 
   it('ответы в самодельных полях и под общей подписью тоже видны', () => {
@@ -508,8 +534,16 @@ describe('B922: автоотклик не отвечает за кандидат
       '<button aria-pressed="true" aria-label="I have a driving licence">Yes</button>',
       '<label>Share my profile with partners <input type="checkbox" hidden checked></label>',
     ])
-      expect(auto(CONTACTS + field).run().at(-1)).toBe('needs_candidate');
-    expect(auto(`${CONTACTS}<div role="combobox" aria-label="Notice period">Select an option</div>`).run().at(-1)).toBe('ready');
+      expect(
+        auto(CONTACTS + field)
+          .run()
+          .at(-1),
+      ).toBe('needs_candidate');
+    expect(
+      auto(`${CONTACTS}<div role="combobox" aria-label="Notice period">Select an option</div>`)
+        .run()
+        .at(-1),
+    ).toBe('ready');
   });
 
   it('черновик, открытый сразу на проверке, не отправляется', () => {
@@ -517,7 +551,11 @@ describe('B922: автоотклик не отвечает за кандидат
   });
 
   it('пустой необязательный вопрос отправке не мешает', () => {
-    expect(auto(`${CONTACTS}<label for="q">Anything else?</label><textarea id="q"></textarea>`).run().at(-1)).toBe('ready');
+    expect(
+      auto(`${CONTACTS}<label for="q">Anything else?</label><textarea id="q"></textarea>`)
+        .run()
+        .at(-1),
+    ).toBe('ready');
   });
 });
 
@@ -532,7 +570,9 @@ describe('B922: проверка отклика только читает стр
     for (const type of ['click', 'submit', 'input', 'change']) {
       window.document.addEventListener(type, () => touched.push(type), true);
     }
-    const script = SCRIPT.replace('__OQ_EASY_APPLY__', () => JSON.stringify({ watch: true, look: true }));
+    const script = SCRIPT.replace('__OQ_EASY_APPLY__', () =>
+      JSON.stringify({ watch: true, look: true }),
+    );
     const step = () => (window.eval(script) as { code: string }).code;
     const settle = () => Array.from({ length: 24 }, step).at(-1);
     return { document: window.document, step, settle, touched };
@@ -560,5 +600,65 @@ describe('B922: проверка отклика только читает стр
     p.document.body.insertAdjacentHTML('beforeend', '<span>Application submitted</span>');
     expect(p.step()).toBe('applied_before');
     expect(p.touched).toEqual([]);
+  });
+});
+
+describe('B787: сопроводительное письмо в форме Easy Apply', () => {
+  const LETTER = 'Dear hiring team,\nI led a team of 40.';
+  const form = (field: string) => `
+    <dialog open id="dialog">${field}<button>Submit application</button></dialog>`;
+  const COVER = '<label for="cl">Cover letter</label><textarea id="cl"></textarea>';
+  const run = (field: string, extra: object = { coverLetter: LETTER }) => {
+    const p = page(form(field), JOB, false, extra);
+    expect(p.run().at(-1)).toBe('ready');
+    return p;
+  };
+
+  it.each([
+    'Cover letter',
+    'Message to the hiring manager',
+    'Message to the hiring team (optional)',
+    'Сопроводительное письмо',
+  ])('пустое поле «%s» получает письмо', (label) => {
+    const p = run(COVER.replace('Cover letter', label));
+    expect(p.value('cl')).toBe(LETTER);
+  });
+
+  it('написанное в поле не переписывает', () => {
+    const p = run(COVER.replace('</textarea>', 'Mine.</textarea>'));
+    expect(p.value('cl')).toBe('Mine.');
+  });
+
+  it('прежний ответ кандидата на этот же вопрос главнее письма', () => {
+    const p = run(COVER, {
+      coverLetter: LETTER,
+      answers: [{ text: 'Cover letter', value: 'Saved answer.' }],
+    });
+    expect(p.value('cl')).toBe('Saved answer.');
+  });
+
+  it('письмо длиннее поля не обрезает — поле остаётся кандидату', () => {
+    const p = run(COVER.replace('<textarea id="cl">', '<textarea id="cl" maxlength="10">'));
+    expect(p.value('cl')).toBe('');
+  });
+
+  it('другие большие поля и однострочные письмо не получают', () => {
+    const p = run(
+      '<label for="cl">Additional information</label><textarea id="cl"></textarea>' +
+        '<label for="one">Cover letter</label><input id="one" type="text">',
+    );
+    expect(p.value('cl')).toBe('');
+    expect(p.value('one')).toBe('');
+  });
+
+  it('автоотклик письмо не вставляет: кандидат форму не видит', () => {
+    const p = page(
+      form('<label for="em">Email</label><input id="em" value="a@b.example">' + COVER),
+      JOB,
+      false,
+      { coverLetter: LETTER, background: true },
+    );
+    p.run();
+    expect(p.value('cl')).toBe('');
   });
 });
