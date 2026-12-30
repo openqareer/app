@@ -72,15 +72,13 @@ function useOptional<T>(load: (signal: AbortSignal) => Promise<T>, key: string):
   return value?.key === key ? value.data : undefined;
 }
 
-const HH_ID_PREFIX = 'cluster-src-hh-search:';
-
-/** B797: вакансия hh.ru, которую площадка сняла; сбой сверки карточку не трогает. */
+/** B797, B909: вакансия, которую площадка сняла; карточку проверка не задерживает, сбой не трогает. */
 function useClosedOnPlatform(
   vacancyId: string,
   shown: boolean,
 ): { readonly closedAt?: string } | undefined {
   const [found, setFound] = useState<{ readonly id: string; readonly closedAt?: string }>();
-  const enabled = shown && vacancyId.startsWith(HH_ID_PREFIX);
+  const enabled = shown;
   useEffect(() => {
     if (!enabled) return undefined;
     let alive = true;

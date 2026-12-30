@@ -384,6 +384,7 @@ export interface VacancyPoolStore {
   /** B702: то же вне веб-потока, ответ живёт минуту. */
   closedSelectionAsync?(): Promise<ReadonlySet<string>>;
   selectionRecentlyChecked?(id: string, nowMs?: number): boolean;
+  selectionRecentlyTried?(id: string, nowMs?: number): boolean;
   dueSelectionLiveness?(limit: number, nowMs?: number): string[];
   markSelectionLivenessTried?(vacancyId: string, nowMs?: number, retryInMs?: number): void;
   markSelectionLivenessChecked?(vacancyId: string, nowMs?: number): void;

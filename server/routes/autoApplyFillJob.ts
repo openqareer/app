@@ -329,6 +329,7 @@ export function createAutoApplyFillPorts(
     applications: (candidateId) => deps.candidateStore.listApplications(candidateId),
     isTaken: (candidateId, vacancy) => retries.waits(candidateId, vacancy.clusterId) || isAnswered({ deps, hh }, candidateId, vacancy),
     saveCard: (candidateId, vacancy) => saveCard(app, deps, candidateId, vacancy),
+    isGone: (clusterId) => goneBeforeLetter(app, deps, clusterId),
     writeLetter: async (candidateId, clusterId) => {
       const letter = await safeLetter(app, deps, writeLetter, candidateId, clusterId);
       if (!letter) retries.postpone(candidateId, clusterId);
@@ -346,6 +347,19 @@ export function createAutoApplyFillPorts(
       await prepareAutoApplyResume(deps, candidateId, clusterId);
     },
   };
+}
+
+/** B909: та же проверка, что у открытой карточки. Сбой сверки подготовку не останавливает. */
+async function goneBeforeLetter(app: Pick<FastifyInstance, 'log'>, deps: RouteDeps, clusterId: string): Promise<boolean> {
+  if (deps.config.livenessBeforeApply !== true) return false;
+  const cluster = resolveRowVacancyCluster(deps.multiSourceEngine, clusterId);
+  if (!cluster) return false;
+  try {
+    return (await deps.multiSourceEngine.openedVacancyGone?.(cluster, true)) ?? false;
+  } catch (error: unknown) {
+    app.log.warn({ errorName: errorName(error) }, 'auto-apply-liveness-failed');
+    return false;
+  }
 }
 
 async function flaggedCandidates(deps: RouteDeps, ids: readonly string[]): Promise<readonly string[]> {

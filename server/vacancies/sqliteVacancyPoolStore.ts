@@ -121,6 +121,7 @@ import {
   dueSelectionLiveness,
   markSelectionLivenessChecked,
   markSelectionLivenessTried,
+  recentlyTried,
   closedSelection,
   closedSelectionOffLoop,
   recentlyChecked,
@@ -2578,6 +2579,10 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
 
   closedSelectionAsync(): Promise<ReadonlySet<string>> {
     return this.closedSelectionMemo();
+  }
+
+  selectionRecentlyTried(id: string, nowMs: number = Date.now()): boolean {
+    return recentlyTried(this.database, id, nowMs);
   }
 
   selectionRecentlyChecked(id: string, nowMs: number = Date.now()): boolean {

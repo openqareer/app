@@ -132,7 +132,8 @@ async function openedClusterGone(
   cluster: VacancyCluster,
 ): Promise<boolean> {
   try {
-    return (await deps.multiSourceEngine.openedVacancyGone?.(cluster)) ?? false;
+    const dayOld = deps.config.livenessBeforeApply === true;
+    return (await deps.multiSourceEngine.openedVacancyGone?.(cluster, dayOld)) ?? false;
   } catch (error: unknown) {
     // Сбой сверки карточку не закрывает: следующее открытие спросит снова.
     const errorName = error instanceof Error ? error.name : 'UnknownError';
@@ -156,7 +157,9 @@ async function postVacancyLiveness(deps: CardDeps, request: FastifyRequest, repl
     ? await openedClusterGone(deps, request, { ...cluster, id })
     : (deps.multiSourceEngine.detachedRowGone?.(id) ?? true);
   const closedAt = closed ? deps.multiSourceEngine.goneSince?.(id) : undefined;
-  return { data: { closed, closedAt }, meta: { requestId: request.id } };
+  // B909: «не снята» ещё не значит «открыта»: площадка могла не ответить.
+  const confirmed = closed || (deps.multiSourceEngine.vacancyConfirmed?.(id) ?? false);
+  return { data: { closed, closedAt, confirmed }, meta: { requestId: request.id } };
 }
 
 /** B787: кандидат открыл отклик — адрес трекера раскрывается одним переходом и запоминается. */

@@ -302,6 +302,19 @@ describe('наполнение очереди автооткликов', () => {
   });
 });
 
+describe('B909: снятая вакансия', () => {
+  it('письмо к ней не пишется, отклик готовится на следующую', async () => {
+    const harness = setup([vacancy('1'), vacancy('2')], 'automatic', {
+      isGone: async (clusterId) => clusterId === '1',
+    });
+
+    await harness.fill();
+
+    expect(harness.written).toEqual(['2']);
+    expect(harness.statuses()).toEqual(['2:pending_approval']);
+  });
+});
+
 describe('две площадки в одной очереди', () => {
   const linkedin = (id: string) =>
     vacancy(id, { platform: 'linkedin', targetUrl: `https://www.linkedin.com/jobs/view/${id}` });

@@ -120,6 +120,7 @@ import type { HostPace } from './hostPace';
 import { runSitePageCheck, type SitePageCheckReport } from './sitePageCheck';
 import { queueSitePageCheck } from './sitePageQueue';
 import {
+  LIVENESS_RECHECK_MS,
   LIVENESS_REFUSED_RETRY_MS,
   LONG_UNSEEN_MS,
   runSelectionLiveness,
@@ -2276,11 +2277,11 @@ export class MultiSourceVacancyEngine {
    * Склейка закрыта, только когда сняты все её записи. Список снимает запись индексом; кластер
    * сведёт воркер, как у `retireArchivedVacancy`.
    */
-  public async openedVacancyGone(cluster: VacancyCluster): Promise<boolean> {
+  public async openedVacancyGone(cluster: VacancyCluster, dayOld = false): Promise<boolean> {
     const id = cluster.id.replace(/^cluster-/u, '');
     const vacancy = this.pool.getVacancy(id);
     if (vacancy && this.pool.selectionRecentlyChecked?.(id) === false) {
-      await this.checkBeforeShow(vacancy);
+      await this.checkBeforeShow(vacancy, dayOld);
     }
     const sources = cluster.sources;
     if (sources.length === 0) return this.recordGone(id);
@@ -2288,8 +2289,8 @@ export class MultiSourceVacancyEngine {
       const key = sourceMemberKey(source);
       const known = key !== undefined && this.memberRecordExists(`cluster-${key}`);
       if (known) return this.recordGone(key);
-      // Источник hh без внешнего id — запись самой карточки.
-      return isHhSource(source) && this.recordGone(id);
+      // Источник hh без внешнего id и единственный источник — запись самой карточки.
+      return (isHhSource(source) || sources.length === 1) && this.recordGone(id);
     });
   }
 
@@ -2322,23 +2323,43 @@ export class MultiSourceVacancyEngine {
     return this.pool.getVacancy(id) === undefined && this.memberRecordExists(`cluster-${id}`);
   }
 
-  private async checkBeforeShow(vacancy: UnifiedVacancy): Promise<void> {
+  /** B909: подтверждение не старше суток: сверка или сбор видели запись открытой. */
+  public vacancyConfirmed(id: string): boolean {
+    const own = id.replace(/^cluster-/u, '');
+    if (this.pool.selectionRecentlyChecked?.(own) === true) return true;
+    const seen = parseMs(this.pool.getVacancy(own)?.provenance.observedAt);
+    return seen !== undefined && seen >= Date.now() - LIVENESS_RECHECK_MS;
+  }
+
+  private async checkBeforeShow(vacancy: UnifiedVacancy, dayOld: boolean): Promise<void> {
     if (vacancy.id.startsWith(HH_ID_PREFIX)) {
-      if (this.descriptionLoader?.recheck) await this.settleOpenedCheck(vacancy);
+      if (this.descriptionLoader?.recheck) await this.settleOpenedCheck(vacancy, dayOld);
+      return;
+    }
+    if (dayOld) {
+      // Площадку, не ответившую недавно, открытие не переспрашивает: темп не растёт.
+      if (this.vacancyConfirmed(vacancy.id)) return;
+      if (this.pool.selectionRecentlyTried?.(vacancy.id)) return;
+      await this.settleOpenedCheck(vacancy, dayOld);
       return;
     }
     const seen = parseMs(vacancy.provenance.observedAt);
     if (seen !== undefined && seen < Date.now() - LONG_UNSEEN_MS) {
-      await this.settleOpenedCheck(vacancy);
+      await this.settleOpenedCheck(vacancy, dayOld);
     }
   }
 
-  private async settleOpenedCheck(vacancy: UnifiedVacancy): Promise<void> {
+  private async settleOpenedCheck(vacancy: UnifiedVacancy, dayOld: boolean): Promise<void> {
     const verdict = vacancy.id.startsWith(HH_ID_PREFIX)
       ? await this.checkHhLiveness(vacancy)
       : await this.checkLiveness(vacancy.id);
-    // Нет ответа о вакансии — карточка не сверена: следующее открытие спросит снова.
-    if (verdict !== 'open' && verdict !== 'gone') return;
+    // Нет ответа о вакансии — карточка не сверена: ни снятой, ни открытой она не считается.
+    if (verdict !== 'open' && verdict !== 'gone') {
+      if (dayOld) {
+        this.pool.markSelectionLivenessTried?.(vacancy.id, Date.now(), LIVENESS_REFUSED_RETRY_MS);
+      }
+      return;
+    }
     if (verdict === 'gone') this.pool.markExpired([vacancy.id], new Date().toISOString());
     this.pool.markSelectionLivenessChecked?.(vacancy.id);
   }

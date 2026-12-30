@@ -9,11 +9,13 @@ import { useApplyCluster } from './useApplyCluster';
 const api = vi.hoisted(() => ({
   getVacancyCard: vi.fn(),
   postApplyTarget: vi.fn(),
+  postVacancyLiveness: vi.fn(),
   readCachedMatchedPool: vi.fn(),
 }));
 vi.mock('../vacancies/b640Api', () => ({
   getVacancyCard: api.getVacancyCard,
   postApplyTarget: api.postApplyTarget,
+  postVacancyLiveness: api.postVacancyLiveness,
 }));
 vi.mock('../../vacancies/matchedPoolCache', () => ({
   readCachedMatchedPool: api.readCachedMatchedPool,
@@ -65,9 +67,9 @@ describe('useApplyCluster: порядок состояний площадки (B
     expect((await mount()).seen).toEqual(['loading', GETMATCH.sourceUrl]);
   });
 
-  it('hh.ru — единственный источник показанной строки: без ожидания и без запроса', async () => {
+  it('hh.ru — единственный источник показанной строки: вакансию заново не читает', async () => {
     api.readCachedMatchedPool.mockReturnValue({ matched: [item([HH])] });
-    expect((await mount()).seen).toEqual([HH.sourceUrl]);
+    expect((await mount()).seen).toEqual(['loading', HH.sourceUrl]);
     expect(api.getVacancyCard).not.toHaveBeenCalled();
   });
 
@@ -75,6 +77,12 @@ describe('useApplyCluster: порядок состояний площадки (B
     api.readCachedMatchedPool.mockReturnValue({ matched: [item([GETMATCH])] });
     api.getVacancyCard.mockResolvedValue(item([GETMATCH, HH]));
     expect((await mount()).seen).toEqual(['loading', HH.sourceUrl]);
+  });
+
+  it('B909: площадка говорит «снята» — отклик не открывается и по строке подборки', async () => {
+    api.readCachedMatchedPool.mockReturnValue({ matched: [item([HH])] });
+    api.postVacancyLiveness.mockResolvedValue({ closed: true });
+    expect((await mount()).seen).toEqual(['loading', 'gone']);
   });
 
   it('вакансия снята — площадки подбора нет', async () => {

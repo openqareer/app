@@ -53,6 +53,8 @@ export interface AutoApplyFillPorts {
   /** У вакансии уже есть карточка или отклик: ею занимается сам кандидат. */
   readonly isTaken: (candidateId: string, vacancy: AutoApplyVacancy) => boolean;
   readonly saveCard: (candidateId: string, vacancy: AutoApplyVacancy) => string | null;
+  /** B909: площадка подтвердила, что вакансия снята: письмо и резюме к ней не готовятся. */
+  readonly isGone?: (clusterId: string) => Promise<boolean>;
   readonly writeLetter: (candidateId: string, clusterId: string) => Promise<string | null>;
   /** B981: в письме осталась ошибка русского языка — само оно не уходит, а ждёт кандидата. */
   readonly letterWaits?: (candidateId: string, vacancy: AutoApplyVacancy, letter: string) => boolean;
@@ -220,6 +222,7 @@ async function addVacancies(ports: AutoApplyFillPorts, rule: Rule, room: Room, n
     if (ports.isTaken(candidateId, vacancy)) continue;
     written += 1;
     if (await ports.asksCandidate?.(candidateId, vacancy)) continue;
+    if (await ports.isGone?.(vacancy.clusterId)) continue;
     const letter = await ports.writeLetter(candidateId, vacancy.clusterId);
     if (letter?.trim()) await ports.prepareForm?.(candidateId, vacancy);
     if (!isSameRule(ports, rule, now)) return added.length;

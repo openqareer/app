@@ -5,7 +5,7 @@ import type { ApplyTarget } from '../../../../shared/applyTarget';
 import type { MatchedVacancyItem } from '../../coach/cabinetTypes';
 import { readCachedMatchedPool } from '../../vacancies/matchedPoolCache';
 import { withDeadline } from '../../vacancies/vacancyRead';
-import { getVacancyCard, postApplyTarget } from '../vacancies/b640Api';
+import { getVacancyCard, postApplyTarget, postVacancyLiveness } from '../vacancies/b640Api';
 
 type Cluster = MatchedVacancyItem['cluster'] & { readonly applyTarget?: ApplyTarget | null };
 
@@ -45,7 +45,23 @@ async function readTarget(
   }
 }
 
+/** B909: снятую узнаём до письма и резюме. Нет ответа — отклик открывается как раньше. */
+async function goneState(vacancyId: string): Promise<ApplyClusterState | null> {
+  try {
+    const { closed, closedAt } = await withDeadline((signal) =>
+      postVacancyLiveness(vacancyId, signal),
+    );
+    return closed ? { status: 'gone', closedAt } : null;
+  } catch {
+    return null;
+  }
+}
+
 async function readCluster(vacancyId: string): Promise<ApplyClusterState> {
+  const gone = await goneState(vacancyId);
+  if (gone) return gone;
+  const settled = settledByCache(vacancyId);
+  if (settled) return settled;
   try {
     const item = await withDeadline((signal) => getVacancyCard(vacancyId, signal));
     const applyTarget = await readTarget(vacancyId, item);
@@ -74,7 +90,7 @@ export function useApplyCluster(vacancyId: string): {
   readonly state: ApplyClusterState;
   readonly retry: () => void;
 } {
-  const [state, setState] = useState<ApplyClusterState>(() => settledByCache(vacancyId) ?? LOADING);
+  const [state, setState] = useState<ApplyClusterState>(LOADING);
   const loading = state.status === 'loading';
 
   useEffect(() => {
