@@ -120,6 +120,21 @@ function withinDays(value: string, days: number, now: Date): boolean {
   return Number.isFinite(time) && now.getTime() - time <= days * DAY_MS;
 }
 
+/**
+ * B962: площадка подтвердила вакансию открытой позже, чем её видела карточка, — берётся
+ * эта дата. Свежую карточку не спрашивают: лишнего чтения у неё нет.
+ */
+export function withConfirmedSeen<T extends { readonly lastSeenAt: string }>(
+  entry: T,
+  confirmedMs: () => number | undefined,
+  now: Date,
+): T {
+  if (withinDays(entry.lastSeenAt, CARD_SEEN_WITHIN_DAYS, now)) return entry;
+  const confirmed = confirmedMs();
+  if (confirmed === undefined || !(confirmed > Date.parse(entry.lastSeenAt))) return entry;
+  return { ...entry, lastSeenAt: new Date(confirmed).toISOString() };
+}
+
 /** The same rule the sitemap job applies in SQL (`catalogSitemapJob`). */
 export function isIndexableCard(entry: IndexableCardFields, now: Date): boolean {
   return CARD_QUALITY_RULES.every((rule) => rule(entry)) && isLiveCard(entry, now);

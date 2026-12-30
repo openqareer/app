@@ -682,3 +682,50 @@ describe('B866: период в подписи и baseSalary', () => {
     expect(posting(detail)).toHaveProperty('baseSalary');
   });
 });
+
+describe('B962: подтверждённая площадкой открытой карточка сохраняет разметку', () => {
+  const day = 86_400_000;
+  const ago = (days: number) => NOW.getTime() - days * day;
+  const card = (seenDaysAgo: number) =>
+    cluster({
+      publishedAt: new Date(ago(60)).toISOString(),
+      firstObservedAt: new Date(ago(60)).toISOString(),
+      lastSeenAt: new Date(ago(seenDaysAgo)).toISOString(),
+    } as Partial<VacancyCluster>);
+  const detail = (seenDaysAgo: number, confirmedDaysAgo?: number) =>
+    buildVacancyDetail(card(seenDaysAgo), undefined, undefined, NOW, undefined, undefined, () =>
+      confirmedDaysAgo === undefined ? undefined : ago(confirmedDaysAgo),
+    )!;
+
+  const validThroughOfPage = (page: ReturnType<typeof detail>) =>
+    /"validThrough":"([^"]+)"/u.exec(JSON.stringify(page.jsonLd))?.[1];
+
+  it('подтверждена вчера при возрасте карточки 40 суток — JobPosting, validThrough впереди', () => {
+    const page = detail(40, 1);
+    expect(page.indexable).toBe(true);
+    expect(page.entry.lastSeenAt).toBe(new Date(ago(1)).toISOString());
+    expect(Date.parse(validThroughOfPage(page)!)).toBeGreaterThan(NOW.getTime());
+  });
+
+  it('без подтверждения: 15 суток — без разметки, 13 суток — с ней', () => {
+    expect(detail(15).indexable).toBe(false);
+    expect(validThroughOfPage(detail(15))).toBeUndefined();
+    expect(detail(13).indexable).toBe(true);
+    expect(validThroughOfPage(detail(13))).toBeDefined();
+  });
+
+  it('подтверждение старше 14 суток не помогает, а более раннее не укорачивает', () => {
+    expect(detail(40, 20).indexable).toBe(false);
+    expect(validThroughOfPage(detail(40, 20))).toBeUndefined();
+    expect(detail(3, 30).entry.lastSeenAt).toBe(new Date(ago(3)).toISOString());
+  });
+
+  it('свежую карточку о подтверждении не спрашивает', () => {
+    let asked = 0;
+    buildVacancyDetail(card(2), undefined, undefined, NOW, undefined, undefined, () => {
+      asked += 1;
+      return undefined;
+    });
+    expect(asked).toBe(0);
+  });
+});

@@ -46,6 +46,7 @@ import {
   isIndexableListing,
   isLiveCard,
   validThroughOf,
+  withConfirmedSeen,
 } from '../seo/catalogIndexing';
 import { hasSearchRestrictedSource } from '../seo/searchRestrictedSources';
 
@@ -560,9 +561,12 @@ export function buildVacancyDetail(
   now: Date = new Date(),
   readRuSummary?: RuSummaryReader,
   isInRollout?: (clusterId: string) => boolean,
+  readConfirmedMs?: (cluster: VacancyCluster) => number | undefined,
 ): VacancyDetail | null {
-  const entry = toCatalogEntry(cluster);
-  if (!entry) return null;
+  const stored = toCatalogEntry(cluster);
+  if (!stored) return null;
+  // B962: от этой даты зависят JobPosting и `validThrough`; robots от неё не зависит.
+  const entry = withConfirmedSeen(stored, () => readConfirmedMs?.(cluster), now);
   // The same text, in the same order, the summary job hashed (`CatalogRuSummaryStore.sourceText`).
   const sourceText = cardSourceText(entry, vacancy, fullDescription);
   const ru = readRuSummary?.({
