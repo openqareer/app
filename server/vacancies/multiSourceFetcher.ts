@@ -11378,42 +11378,41 @@ async function fetchAdpMyJobs(
   const siteResult = await fetchJsonPayload({ url: siteUrl });
   const orgoid = gupyText(objectRecord(siteResult.payload).orgoid);
   if (!orgoid) throw new Error('adpmyjobs: career site returned no orgoid');
+  // B911: без ключа площадка отдаёт всё по организации, а не опубликованное на этом сайте. Ключ
+  // берётся заново на каждое чтение и никуда не записывается.
+  const token = gupyText(objectRecord(siteResult.payload).myJobsToken);
+  if (!token) throw new Error('adpmyjobs: career site returned no token');
+  const headers = { orgoid, myjobstoken: token };
 
   const listingUrl = 'https://my.adp.com/myadp_prefix/mycareer/public/staffing/v1/job-requisitions';
   const pageSize = 50;
   const postings: unknown[] = [];
   let total = Number.POSITIVE_INFINITY;
   let observedAt = siteResult.observedAt;
-  let reachedEnd = false;
   let partial = false;
   for (let page = 0; page < 100; page += 1) {
     const skip = page * pageSize;
     try {
       const result = await fetchJsonPayload({
         url: listingUrl + '?%24top=' + pageSize + '&%24skip=' + skip,
-        headers: { orgoid },
+        headers,
       });
       observedAt = result.observedAt;
       const response = objectRecord(result.payload);
       const rows = Array.isArray(response.jobRequisitions) ? response.jobRequisitions : [];
       const reportedTotal = Number(response.count);
       if (Number.isFinite(reportedTotal)) total = reportedTotal;
-      if (rows.length === 0) {
-        reachedEnd = true;
-        break;
-      }
       postings.push(...rows);
-      if (postings.length >= total) {
-        reachedEnd = true;
-        break;
-      }
+      if (rows.length === 0 || postings.length >= total) break;
     } catch (error: unknown) {
       if (page === 0) throw error;
       partial = true;
       break;
     }
   }
-  if (!reachedEnd && postings.length < total) partial = true;
+  // Полный список — тот, где набралось столько разных номеров, сколько назвала площадка.
+  const listedIds = new Set(postings.map((posting) => gupyText(objectRecord(posting).reqId)));
+  if (!Number.isFinite(total) || listedIds.size < total) partial = true;
 
   const records: unknown[] = new Array(postings.length);
   let cursor = 0;
@@ -11446,7 +11445,7 @@ async function fetchAdpMyJobs(
       try {
         const detailResult = await fetchJsonPayload({
           url: listingUrl + '/' + encodeURIComponent(id),
-          headers: { orgoid },
+          headers,
         });
         const detailRows = objectRecord(detailResult.payload).jobRequisitions;
         const detail = Array.isArray(detailRows) ? objectRecord(detailRows[0]) : {};
@@ -11472,7 +11471,9 @@ async function fetchAdpMyJobs(
     sourceName: source.name,
     sourceUrl: listingUrl,
   });
-  return partial || detailFailed ? { vacancies, partial: true } : vacancies;
+  return partial || detailFailed
+    ? { vacancies, partial: true }
+    : { vacancies, partial: false, authoritative: true };
 }
 
 async function fetchAdpBoard(

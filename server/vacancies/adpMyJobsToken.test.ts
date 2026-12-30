@@ -1,0 +1,158 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { UnifiedVacancy, VacancySourceConfig } from '../domain/unifiedVacancy';
+import { removalGroup } from './listRemovalLimit';
+import { MemoryVacancyPoolStore } from './memoryVacancyPoolStore';
+import { buildMultiSourceFetcher } from './multiSourceFetcher';
+import { MultiSourceVacancyEngine } from './multiSourceVacancyEngine';
+
+vi.mock('../connectors/publicHost', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../connectors/publicHost')>()),
+  resolvesPublic: async () => true,
+}));
+
+const source = (board: string): VacancySourceConfig => ({
+  id: `ats-adpmyjobs-${board}`,
+  name: board,
+  type: 'json_api',
+  enabled: true,
+  targetUrl: `https://myjobs.adp.com/${board}`,
+  refreshIntervalMinutes: 60,
+  itemsFoundTotal: 0,
+  itemsActiveTotal: 0,
+});
+
+const ids = (from: number, to: number) =>
+  Array.from({ length: to - from + 1 }, (_, i) => String(from + i));
+
+interface Site {
+  /** Всё по организации — отдаётся без ключа. */
+  org: string[];
+  /** Опубликованное на этом сайте — отдаётся с ключом. */
+  boards: Record<string, string[]>;
+  token?: boolean;
+  /** Номер страницы списка, на которой площадка обрывается пустым ответом. */
+  cutAt?: number;
+}
+
+function serve(site: Site): string[] {
+  const seen: string[] = [];
+  vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
+    const url = new URL(String(input));
+    const headers = new Headers(init?.headers);
+    const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
+    const board = /career-site\/(.+)$/.exec(url.pathname)?.[1];
+    if (board) {
+      return json({ orgoid: 'ORG', ...(site.token === false ? {} : { myJobsToken: `key-${board}` }) });
+    }
+    const key = headers.get('myjobstoken')?.replace('key-', '');
+    const listed = key ? (site.boards[key] ?? []) : site.org;
+    const id = /job-requisitions\/(.+)$/.exec(url.pathname)?.[1];
+    seen.push(`${id ? 'detail' : 'list'}:${key ?? 'no-key'}`);
+    if (id) return json({ jobRequisitions: [{ reqId: id, jobDescription: `Text of ${id}` }] });
+    const skip = Number(url.searchParams.get('$skip'));
+    const rows = skip / 50 === site.cutAt ? [] : listed.slice(skip, skip + 50);
+    return json({
+      count: listed.length,
+      jobRequisitions: rows.map((reqId) => ({ reqId, jobTitle: `Job ${reqId}` })),
+    });
+  });
+  return seen;
+}
+
+function engineFor(...boards: string[]) {
+  return new MultiSourceVacancyEngine({
+    sources: boards.map(source),
+    pool: new MemoryVacancyPoolStore(),
+    fetcher: buildMultiSourceFetcher(),
+  });
+}
+
+const open = (engine: MultiSourceVacancyEngine) =>
+  engine
+    .getVacancies({ limit: 1_000 })
+    .items.map((item: UnifiedVacancy) => item.id.replace('ats-adpmyjobs-', ''))
+    .sort();
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
+
+describe('B911: ADP MyJobs читает только опубликованное на сайте (myjobstoken)', () => {
+  it('ключ уходит в список и в подробности; берётся только опубликованное', async () => {
+    const seen = serve({ org: ids(1, 5), boards: { acme: ids(1, 2) } });
+    const engine = engineFor('acme');
+    await engine.syncSource('ats-adpmyjobs-acme');
+
+    expect(open(engine)).toEqual(['acme:1', 'acme:2']);
+    expect(seen.every((entry) => entry.endsWith(':acme'))).toBe(true);
+    expect(seen).toContain('detail:acme');
+  });
+
+  it('нет ключа в ответе — чтение не удалось, ничего не снято', async () => {
+    const site: Site = { org: ids(1, 3), boards: { acme: ids(1, 3) } };
+    serve(site);
+    const engine = engineFor('acme');
+    await engine.syncSource('ats-adpmyjobs-acme');
+    site.token = false;
+    const outcome = await engine.syncSource('ats-adpmyjobs-acme');
+
+    expect(outcome.status).toBe('error');
+    expect(open(engine)).toHaveLength(3);
+  });
+
+  it('с ключом ноль при count=0 — подтверждённая пустая доска, вакансии снимаются', async () => {
+    const site: Site = { org: ids(1, 3), boards: { acme: ids(1, 3) } };
+    serve(site);
+    const engine = engineFor('acme');
+    await engine.syncSource('ats-adpmyjobs-acme');
+    site.boards = { acme: [] };
+    await engine.syncSource('ats-adpmyjobs-acme');
+
+    expect(open(engine)).toEqual([]);
+  });
+
+  it('пропала большая часть крупной доски — список с ключом всё равно полный', async () => {
+    const site: Site = { org: ids(1, 260), boards: { acme: ids(1, 260) } };
+    serve(site);
+    const engine = engineFor('acme');
+    await engine.syncSource('ats-adpmyjobs-acme');
+    site.boards = { acme: ids(1, 10) };
+    await engine.syncSource('ats-adpmyjobs-acme');
+
+    expect(open(engine)).toHaveLength(10);
+  });
+
+  it('обрыв на второй странице ничего не снимает', async () => {
+    const site: Site = { org: ids(1, 60), boards: { acme: ids(1, 60) } };
+    serve(site);
+    const engine = engineFor('acme');
+    await engine.syncSource('ats-adpmyjobs-acme');
+    site.cutAt = 1;
+    await engine.syncSource('ats-adpmyjobs-acme');
+
+    expect(open(engine)).toHaveLength(60);
+  });
+
+  it('две доски одной организации получают каждая свой список', async () => {
+    serve({ org: ids(1, 4), boards: { north: ['1'], south: ['2', '3'] } });
+    const engine = engineFor('north', 'south');
+    await engine.syncSource('ats-adpmyjobs-north');
+    await engine.syncSource('ats-adpmyjobs-south');
+
+    expect(open(engine)).toEqual(['north:1', 'south:2', 'south:3']);
+  });
+
+  it('снятия идут в суточном пределе своей группы', async () => {
+    expect(removalGroup('ats-adpmyjobs-acme', false)).toBe('adpmyjobs');
+    vi.stubEnv('OPENQAREER_LIST_REMOVALS_PER_DAY', '0');
+    const site: Site = { org: ids(1, 3), boards: { acme: ids(1, 3) } };
+    serve(site);
+    const engine = engineFor('acme');
+    await engine.syncSource('ats-adpmyjobs-acme');
+    site.boards = { acme: [] };
+    await engine.syncSource('ats-adpmyjobs-acme');
+
+    expect(open(engine)).toHaveLength(3);
+  });
+});

@@ -261,6 +261,11 @@ export interface SourceReading {
   readonly commit?: () => void;
   /** Чтение пропустили мы сами (предохранитель): о площадке оно не говорит ничего. */
   readonly skipped?: boolean;
+  /**
+   * B911: полный список, которому площадка сама подтверждает пропажу: пустой и похудевший срез
+   * заменяет прежний без проверки страниц. Суточные пределы снятия действуют. Только `partial: false`.
+   */
+  readonly authoritative?: boolean;
   /** B886: крупный список порциями вместо `vacancies`; пишется и снимает по своим правилам. */
   readonly parts?: ReadingParts;
 }
@@ -2796,11 +2801,13 @@ export class MultiSourceVacancyEngine {
     const partial = Array.isArray(reading) ? false : reading.partial;
     const dropObservedBefore = Array.isArray(reading) ? undefined : reading.dropObservedBefore;
     const commit = Array.isArray(reading) ? undefined : reading.commit;
+    const authoritative = !Array.isArray(reading) && reading.authoritative === true;
     if (!Array.isArray(reading) && reading.skipped) this.skippedReadings.add(source.id);
     else this.skippedReadings.delete(source.id);
     // B934: запись в буфер короткая, поэтому идёт и при остановке — прочитанное не теряется.
     // Пропущенное нами чтение в буфер не идёт: при записи из него признак пропуска потерян.
-    const buffered = viaBuffer && !dropObservedBefore && !this.skippedReadings.has(source.id);
+    const buffered =
+      viaBuffer && !authoritative && !dropObservedBefore && !this.skippedReadings.has(source.id);
     if (buffered && this.queueReading(source, fetched, partial, nowMs)) {
       commit?.();
       return {
@@ -2822,7 +2829,7 @@ export class MultiSourceVacancyEngine {
     if (record) record.writing = true;
     const write = () =>
       inStage('write', () =>
-        this.acceptReading(source, fetched, nowMs, partial, dropObservedBefore),
+        this.acceptReading(source, fetched, nowMs, partial, dropObservedBefore, authoritative),
       );
     const { kept, replaceRefused } = await this.oneSideWriteAtATime(source.id, write);
     commit?.();
@@ -3168,6 +3175,7 @@ export class MultiSourceVacancyEngine {
     nowMs: number,
     readingPartial = false,
     dropObservedBefore?: string,
+    authoritative = false,
   ): Promise<{ kept: number; replaceRefused?: ReplaceRefusal }> {
     const written = await this.writeReading(
       source,
@@ -3176,6 +3184,7 @@ export class MultiSourceVacancyEngine {
       dropObservedBefore,
       undefined,
       nowMs,
+      authoritative,
     );
     // The clock of the run, so the next due check measures the same instant
     // the scheduler used rather than drifting against wall time.
@@ -3195,6 +3204,7 @@ export class MultiSourceVacancyEngine {
     dropObservedBefore?: string,
     readAtMs?: number,
     nowMs: number = readAtMs ?? Date.now(),
+    authoritative = false,
   ): Promise<WrittenReading> {
     // Название площадки едет вместе с записью: на экране кандидат читает
     // источник, а не тип адаптера (PRB-017).
@@ -3209,13 +3219,9 @@ export class MultiSourceVacancyEngine {
     const freshFetched = this.pool.holdWorkFormats?.(intake) ?? intake;
     const known = this.pool.countListed?.(listed.map(({ id }) => id));
     logStaleIntake(source, fetched.length, listed.length, readingPartial);
-    const replaceRefused = await this.replaceRefusal(
-      source,
-      listed,
-      fetched,
-      readingPartial,
-      nowMs,
-    );
+    const replaceRefused = authoritative
+      ? undefined
+      : await this.replaceRefusal(source, listed, fetched, readingPartial, nowMs);
     // B911: замены среза, а с ней DELETE без следа, у этих источников нет: снимает только страница.
     const partial =
       readingPartial ||
