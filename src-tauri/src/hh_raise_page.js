@@ -142,7 +142,9 @@
     var onList = /^\/applicant\/(resumes|my_resumes|profile)(\/|$)/.test(location.pathname);
     if (listMode !== onList) {
       // The list was asked for, the resume page is still here: do nothing on it.
-      if (listMode && resumeIdOf(location.pathname)) return { code: 'waiting' };
+      // B868: the list was asked for, so only the list address answers; any other
+      // hh.ru page here is one on the way to it.
+      if (listMode) return { code: 'waiting', pressed: !mayPress };
       return { code: 'error' };
     }
     if (!listMode && resumeIdOf(location.pathname) !== resumeId) return { code: 'error' };

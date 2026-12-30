@@ -231,11 +231,20 @@ describe('B699: список резюме hh.ru', () => {
     }
   });
 
-  it('страница резюме ещё открыта — ждёт и не нажимает; чужой раздел — error', () => {
-    const page = list(raiseButton, true, 'https://hh.ru/resume/abc123');
-    expect(page.run()).toBe('waiting');
+  it('пока не адрес списка — ждёт и не нажимает, какой бы ни была страница', () => {
+    for (const url of ['https://hh.ru/resume/abc123', 'https://hh.ru/vacancy/1']) {
+      const page = list(raiseButton, true, url);
+      expect(page.run()).toBe('waiting');
+      expect(page.clicks).toHaveLength(0);
+    }
+  });
+
+  it('B868: нажали на странице резюме, ответ потерялся — в списке второго нажатия нет', () => {
+    const page = list(card(ID, raiseLink(ID)), true);
+    page.window.sessionStorage.setItem('__oqHhRaise', `${ID}|${Date.now()}|resume`);
+    page.run();
+    page.run();
     expect(page.clicks).toHaveLength(0);
-    expect(list(raiseButton, true, 'https://hh.ru/vacancy/1').run()).toBe('error');
   });
 
   it('B868: hh.ru увёл страницу резюме в раздел соискателя — это переход к списку, не ошибка', () => {
