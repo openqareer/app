@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UnifiedVacancy, VacancySourceConfig } from '../domain/unifiedVacancy';
 import { removalGroup } from './listRemovalLimit';
 import { MemoryVacancyPoolStore } from './memoryVacancyPoolStore';
@@ -76,9 +76,14 @@ const open = (engine: MultiSourceVacancyEngine) =>
     .items.map((item: UnifiedVacancy) => item.id.replace('ats-adpmyjobs-', ''))
     .sort();
 
+beforeEach(() => {
+  vi.stubEnv('OPENQAREER_ADPMYJOBS_REMOVALS', 'on');
+});
+
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
+  vi.restoreAllMocks();
 });
 
 describe('B911: ADP MyJobs читает только опубликованное на сайте (myjobstoken)', () => {
@@ -188,5 +193,51 @@ describe('B911: ADP MyJobs читает только опубликованно�
     await engine.syncSource('ats-adpmyjobs-acme');
 
     expect(open(engine)).toHaveLength(3);
+  });
+});
+
+describe('B911: пока владелец не включил снятие, список ADP только считает', () => {
+  async function shrunk(left: string[]) {
+    vi.stubEnv('OPENQAREER_ADPMYJOBS_REMOVALS', '');
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const site: Site = { org: ids(1, 260), boards: { acme: ids(1, 260) } };
+    serve(site);
+    const markSeen = vi.fn(() => 0);
+    const probe = vi.fn(async () => ({ status: 404 }));
+    const engine = new MultiSourceVacancyEngine({
+      sources: [source('acme')],
+      pool: Object.assign(new MemoryVacancyPoolStore(), { markSeen }),
+      fetcher: buildMultiSourceFetcher(vi.fn(), vi.fn()),
+      linkProbe: probe as never,
+    });
+    await engine.syncSource('ats-adpmyjobs-acme');
+    site.boards = { acme: left };
+    await engine.syncSource('ats-adpmyjobs-acme');
+    return { engine, info, markSeen, probe };
+  }
+
+  it.each([
+    ['ноль на доске', [] as string[], 260],
+    ['осталась малая часть', ids(1, 10), 250],
+  ])('%s: ничего не закрыто, счёт записан, пропавшие виденные', async (_name, left, absent) => {
+    const { engine, info, markSeen } = await shrunk(left);
+
+    expect(open(engine)).toHaveLength(260);
+    expect(info).toHaveBeenCalledWith(expect.stringContaining(`"wouldRemove":${absent}`));
+    expect(markSeen).toHaveBeenLastCalledWith(
+      expect.arrayContaining(['ats-adpmyjobs-acme:260']),
+      expect.any(Number),
+    );
+  });
+
+  it('повторная проверка страницы и пустая доска через сутки никого не спрашивают', async () => {
+    const { engine, probe } = await shrunk([]);
+    const later = Date.now() + 40 * 86_400_000;
+    await engine.syncSource('ats-adpmyjobs-acme');
+    await engine.probeSourceLinks('ats-adpmyjobs-acme', later);
+    await engine.probeUnseenEmployerLinks(later);
+
+    expect(probe).not.toHaveBeenCalled();
+    expect(open(engine)).toHaveLength(260);
   });
 });

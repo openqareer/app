@@ -194,6 +194,7 @@ import {
 } from './emptyBoard';
 import { notePageAsked, takePagesRoom, takeRemovalRoom, emptyBoardsOff } from './emptyBoardBudget';
 import { removalGroup, takeListRemovalRoom } from './listRemovalLimit';
+import { adpRemovalsHeld, countAdpAbsent } from './adpMyJobsRemovals';
 import { addsOnly, isCareerSite } from './careerSites';
 import { isCareerPlugSource } from './redirectEvidence';
 import { logRemovalTally } from './removalTally';
@@ -2375,7 +2376,7 @@ export class MultiSourceVacancyEngine {
     const sourceId = vacancy.provenance.sourceId;
     const source = this.sources.get(sourceId);
     const { kind } = sourceKind(sourceId);
-    if (!source?.enabled) return 'unknown';
+    if (!source?.enabled || adpRemovalsHeld(sourceId)) return 'unknown';
     // hh отвечает явным признаком архива, а не страницей: сбой чтения ему не помеха.
     if (kind === 'hh') return this.checkHhLiveness(vacancy);
     if (kind === 'linkedin') {
@@ -2965,6 +2966,20 @@ export class MultiSourceVacancyEngine {
     });
   }
 
+  /** B911: при счёте пропавшие остаются виденными, иначе их сняла бы уборка «не видели неделю». */
+  private keepAdpAbsent(
+    sourceId: string,
+    listed: readonly UnifiedVacancy[],
+    complete: boolean,
+    nowMs: number,
+  ): boolean {
+    if (!adpRemovalsHeld(sourceId)) return false;
+    const known = this.pool.loadSourceLinks(sourceId);
+    const absent = countAdpAbsent({ sourceId, listed, known, complete });
+    this.pool.markSeen?.(absent, nowMs);
+    return true;
+  }
+
   /** B934: буфер прочитанного; без него волна пишет в пул сама. */
   public attachCollector(wiring: CollectorWiring): void {
     this.collector = wiring;
@@ -3219,12 +3234,14 @@ export class MultiSourceVacancyEngine {
     const freshFetched = this.pool.holdWorkFormats?.(intake) ?? intake;
     const known = this.pool.countListed?.(listed.map(({ id }) => id));
     logStaleIntake(source, fetched.length, listed.length, readingPartial);
-    const replaceRefused = authoritative
+    const held = this.keepAdpAbsent(source.id, fetched, !readingPartial, nowMs);
+    const replaceRefused = authoritative || held
       ? undefined
       : await this.replaceRefusal(source, listed, fetched, readingPartial, nowMs);
     // B911: замены среза, а с ней DELETE без следа, у этих источников нет: снимает только страница.
     const partial =
       readingPartial ||
+      held ||
       replaceRefused !== undefined ||
       addsOnly(source.id) ||
       this.removalsHeld(source.id, freshFetched, aged.mark !== undefined, nowMs);
@@ -3859,7 +3876,7 @@ export class MultiSourceVacancyEngine {
   ): Promise<LinkCheckCensus | undefined> {
     if (!this.linkProbe) return undefined;
     const source = this.sources.get(sourceId);
-    if (!source || !source.enabled) return undefined;
+    if (!source || !source.enabled || adpRemovalsHeld(sourceId)) return undefined;
 
     // Обходу нужны только адреса: срез hh.ru в сотни тысяч записей целиком в
     // куче ради выборки из десятка ссылок — это то, от чего уходит B221.
