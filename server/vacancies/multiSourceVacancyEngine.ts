@@ -185,7 +185,7 @@ import {
   type WorkdayDescriptionReport,
   type WorkdayDetailFetch,
 } from './workdayDescriptions';
-import { AbsentConfirm, absentConfirmPerTurn, confirmsAbsence } from './absentCards';
+import { AbsentConfirm, absentConfirmPerTurn, confirmsAbsence, queueOldList } from './absentCards';
 import { fetchWorkdayDetail } from './detailFetch';
 import { walLimitMb } from '../maintenance/walPressure';
 import { readDiskCapacity } from './diskCapacity';
@@ -3138,13 +3138,21 @@ export class MultiSourceVacancyEngine {
           nowMs,
         );
       await this.inWriteChunks(seen, markSeen);
-      await this.inWriteChunks(closes ? gone : [], (chunk) => this.retireVacancies(chunk));
+      // B911: у спрашиваемых площадок пропажа из списка доски сама ничего не снимает.
+      const asks = confirmsAbsence(oldId);
+      const database = this.pool.transactionDatabase?.();
+      await this.inWriteChunks(closes ? gone : [], (chunk) => {
+        if (!asks) this.retireVacancies(chunk);
+        else if (database) {
+          queueOldList(database, oldId, chunk, board.id, new Date(nowMs).toISOString());
+        }
+      });
       this.settleReading(old, await this.sourceSlice(oldId), nowMs, closes);
       this.recordReading(old, nowMs, {
         confirmed: seen.length,
         added: 0,
         returned: 0,
-        closed: closes ? gone.length : 0,
+        closed: closes && !asks ? gone.length : 0,
         shownClosed: 0,
       });
     }

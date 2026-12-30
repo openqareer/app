@@ -87,6 +87,7 @@ export function queueAbsent(
   sourceId: string,
   rows: readonly AbsentRow[],
   readAt: string,
+  boardBase?: string,
 ): void {
   // Уже стоящая в очереди держит свой срок; вернувшаяся в список и пропавшая снова — заново.
   const add = database.prepare(
@@ -99,9 +100,41 @@ export function queueAbsent(
   );
   for (const row of rows) {
     const card = cardOf(sourceId, row.url);
-    if (card) add.run(row.id, sourceId, card.base.split('|')[0]!, card.base, card.id, readAt);
+    if (card) {
+      const host = card.base.split('|')[0]!;
+      // Раздел спрашивается как у доски, только на той же площадке.
+      const base = boardBase?.startsWith(`${host}|`) ? boardBase : card.base;
+      add.run(row.id, sourceId, host, base, card.id, readAt);
+    }
     // Адрес не разобран — спросить нечем: запись остаётся открытой и стоит в очереди без срока.
     else park.run(row.id, sourceId, row.id, readAt, Number.MAX_SAFE_INTEGER);
+  }
+}
+
+/**
+ * Пропавшие из старого списка: их чтение — чтение доски того же узла, поэтому раздел и
+ * контрольная берутся у неё. Нет свежей контрольной — записи ждут в очереди.
+ */
+export function queueOldList(
+  database: DatabaseSync,
+  oldId: string,
+  rows: readonly AbsentRow[],
+  boardId: string,
+  atIso: string,
+): void {
+  const board = database
+    .prepare(
+      `SELECT base, read_at AS readAt FROM vacancy_absent_control
+        WHERE source_id = ? ORDER BY read_at DESC LIMIT 1`,
+    )
+    .get(boardId) as { base: string; readAt: string } | undefined;
+  database.exec('BEGIN IMMEDIATE');
+  try {
+    queueAbsent(database, oldId, rows, board?.readAt ?? atIso, board?.base);
+    database.exec('COMMIT');
+  } catch (error) {
+    database.exec('ROLLBACK');
+    throw error;
   }
 }
 
