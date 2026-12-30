@@ -187,7 +187,7 @@ describe('B974: правило страниц-списков при чтении
     const engine = new MultiSourceVacancyEngine({
       pool: store,
       sources: [],
-      recluster: { mode: 'keyed' },
+      recluster: { mode: 'keyed', batchSize: 100 },
     });
     await engine.runWorkdayDescriptionStep();
 
