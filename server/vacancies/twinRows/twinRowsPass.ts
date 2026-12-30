@@ -1,4 +1,5 @@
 /** B973: проход по узлам Oracle. Узел читается один раз, номера разбираются пачками. */
+import { createHash } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { setImmediate as nextTurn } from 'node:timers/promises';
 import { createPassCursor, type PassCursor } from '../../maintenance/passCursor';
@@ -14,15 +15,14 @@ import {
   type TwinGroup,
   type TwinSkip,
 } from './twinRowsPlan';
-import { removeTwinRows, WRITE_BUDGET_MS } from './twinRowsStep';
+import { LOCK_LIMIT_MS, removeTwinRows } from './twinRowsStep';
 
-const FIRST_ROWS = 25;
+/** Одна карточка с 18 лишними строками писалась 43 мс: крупнее порция подходит близко к пределу. */
+const MAX_ROWS = 10;
+const FIRST_ROWS = 5;
 const MIN_ROWS = 5;
-const MAX_ROWS = 100;
-const ROWS_STEP = 25;
-const EXAMPLES = 50;
-/** Пример с каждого двадцатого узла: иначе все пятьдесят пришли бы с первых по алфавиту. */
-const EXAMPLE_EVERY_NODES = 20;
+const ROWS_STEP = 5;
+const EXAMPLES = 100;
 const NO_ANSWER_LIMIT = 3;
 
 export interface TwinTally {
@@ -110,7 +110,7 @@ const addSkips = (a: TwinTally['skipped'], b: TwinTally['skipped']): TwinTally['
 
 /** Начинаем с малого, прибавляем, пока запись укладывается в свой предел, иначе вдвое меньше. */
 export function nextPortion(rows: number, lockMs: number): number {
-  return lockMs > WRITE_BUDGET_MS
+  return lockMs > LOCK_LIMIT_MS
     ? Math.max(MIN_ROWS, Math.floor(rows / 2))
     : Math.min(MAX_ROWS, rows + ROWS_STEP);
 }
@@ -121,6 +121,17 @@ function fitting(groups: readonly TwinGroup[], rows: number): readonly TwinGroup
     (_, index) => index > 0 && sumRows(groups.slice(0, index + 1)) > rows,
   );
   return over === -1 ? groups : groups.slice(0, over);
+}
+
+const orderOf = (line: string): string => createHash('sha1').update(line).digest('hex');
+
+/** Сто случайных строк из всех: остаются наименьшие отпечатки, порядок чтения и перезапуск не влияют. */
+export function sampled(kept: readonly string[], lines: readonly string[]): readonly string[] {
+  return [...kept, ...lines]
+    .map((line) => [orderOf(line), line] as const)
+    .sort(([a], [b]) => (a < b ? -1 : 1))
+    .slice(0, EXAMPLES)
+    .map(([, line]) => line);
 }
 
 const refusedCards = (refused: Readonly<Record<string, number>>): number =>
@@ -141,7 +152,7 @@ export class TwinPass {
     this.#now = now;
     this.#cursor = createPassCursor(db, {
       name: `twin-rows-${mode}${only ? `-${only}` : ''}`,
-      version: '1',
+      version: '2',
       accepts: isState,
     });
     this.#state = this.#cursor.load() ?? START;
@@ -160,7 +171,7 @@ export class TwinPass {
     const current = { ...this.#work, numbers: numbers.slice(ASK_NUMBERS) };
     this.#work = current;
     this.#skip(verdict.skipped);
-    if (this.#input.mode === 'count') return this.#count(current, verdict.groups);
+    if (this.#input.mode === 'count') return this.#count(verdict.groups);
     return verdict.groups.length === 0 ? this.#answer() : this.#clean(current, verdict.groups);
   }
 
@@ -204,21 +215,16 @@ export class TwinPass {
     return this.#answer({ node, nodeDone: true });
   }
 
-  #count({ node }: NodeWork, groups: readonly TwinGroup[]): TwinStep {
-    const { examples, nodes, rows, cards } = this.#state;
-    const [first] = groups;
-    const wanted =
-      first &&
-      examples.length < EXAMPLES &&
-      nodes % EXAMPLE_EVERY_NODES === 0 &&
-      !examples.some((line) => line.startsWith(`${node} `));
+  #count(groups: readonly TwinGroup[]): TwinStep {
+    const { examples, rows, cards } = this.#state;
+    const lines = groups.flatMap(({ extras, keeper }) =>
+      extras.map((extra) => `${extra} → ${keeper.id}`),
+    );
     this.#state = {
       ...this.#state,
-      rows: rows + sumRows(groups),
+      rows: rows + lines.length,
       cards: cards + cardsOf(groups),
-      examples: wanted
-        ? [...examples, `${node} ${first.extras[0]} → ${first.keeper.id}`]
-        : examples,
+      examples: sampled(examples, lines),
     };
     return this.#answer();
   }

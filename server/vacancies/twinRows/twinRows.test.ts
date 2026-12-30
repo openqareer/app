@@ -9,8 +9,8 @@ import type { WorkdayDetailFetch } from '../detailFetch';
 import { SqliteVacancyPoolStore } from '../sqliteVacancyPoolStore';
 import { createClusterFromVacancy, mergeVacancyIntoCluster } from '../vacancyDeduplicator';
 import { openTwinRowsFile, type TwinRowsFile } from './twinRowsFile';
-import { nextPortion, TwinPass } from './twinRowsPass';
-import { judgeTwins, NO_SKIPS, twinNodes } from './twinRowsPlan';
+import { nextPortion, sampled, TwinPass } from './twinRowsPass';
+import { judgeTwins, MAX_CARD_SOURCES, NO_SKIPS, twinNodes } from './twinRowsPlan';
 import { DISK_FLOOR_MB, hasTwinRowsRoom, twinRowsMode } from './twinRowsSchedule';
 import { removeTwinRows, returnTwinRows } from './twinRowsStep';
 
@@ -153,6 +153,17 @@ const ids = (db: DatabaseSync) =>
   (db.prepare('SELECT id FROM vacancy_pool ORDER BY id').all() as { id: string }[]).map(
     (row) => row.id,
   );
+/** У карточки вакансии становится столько источников. */
+function grow(db: DatabaseSync, number: string, count = MAX_CARD_SOURCES + 1): void {
+  const id = `cluster-${MAIN}:${number}`;
+  const read = db.prepare('SELECT cluster_json AS json FROM vacancy_clusters WHERE id = ?');
+  const card = JSON.parse((read.get(id) as { json: string }).json) as { sources: unknown[] };
+  const sources = Array.from({ length: count }, (_, at) => card.sources[at] ?? card.sources[0]);
+  db.prepare('UPDATE vacancy_clusters SET cluster_json = ? WHERE id = ?').run(
+    JSON.stringify({ ...card, sources }),
+    id,
+  );
+}
 const page = (db: DatabaseSync) =>
   db.prepare('SELECT entry_key, path, title, company, status FROM catalog_entries').all();
 
@@ -237,6 +248,20 @@ describe('какие строки Oracle лишние (B973)', () => {
       `cluster-${MAIN}:1`,
     );
     expect(judge(db)).toEqual({ groups: [], skipped: { ...NO_SKIPS, people: 2 } });
+  });
+
+  it('слишком большую карточку оставляет, остальные разбирает', () => {
+    const { db } = seed([three('1'), three('2')]);
+    grow(db, '1');
+    const { groups, skipped } = judge(db, ['1', '2']);
+    expect(groups.map(({ number }) => number)).toEqual(['2']);
+    expect(skipped).toEqual({ ...NO_SKIPS, large: 2 });
+  });
+
+  it('карточку ровно с предельным числом источников берёт', () => {
+    const { db } = seed([three('1')]);
+    grow(db, '1', MAX_CARD_SOURCES);
+    expect(judge(db).skipped.large).toBe(0);
   });
 });
 
@@ -329,6 +354,16 @@ describe('уборка и возврат (B973)', () => {
     expect(file.left()).toBe(0);
   });
 
+  it('карточку, выросшую после отбора, не переписывает', () => {
+    const { db, file } = seed([three('1')]);
+    const { groups } = judge(db);
+    grow(db, '1');
+    const before = snapshot(db);
+    const input = { db, file, node: NODE, boards: boards(db), groups, now: NOW };
+    expect(removeTwinRows(input)).toMatchObject({ removed: 0, changed: 1 });
+    expect(snapshot(db)).toEqual(before);
+  });
+
   it('не успевшие карточки отдаёт следующей порции', () => {
     const { db, file } = seed([three('1'), three('2')]);
     const result = clean(db, file, ['1', '2'], 0.000_001);
@@ -367,9 +402,22 @@ describe('проход по узлам (B973)', () => {
     const fetchDetail = answering([]);
     const { tally } = await walk(db, file, fetchDetail, 'count');
     expect(tally).toMatchObject({ nodes: 1, rows: 4, cards: 2 });
-    expect(tally.examples).toHaveLength(1);
+    expect(tally.examples).toHaveLength(4);
+    expect(tally.examples).toContain(`${LOWER}:1 → ${MAIN}:1`);
     expect(fetchDetail).not.toHaveBeenCalled();
     expect(snapshot(db)).toEqual(before);
+  });
+
+  it('примеров не больше ста, и порядок чтения на выбор не влияет', () => {
+    const lines = Array.from({ length: 1_000 }, (_, index) => `строка ${index}`);
+    const atOnce = sampled([], lines);
+    expect(atOnce).toHaveLength(100);
+    const inParts = [...lines]
+      .reverse()
+      .reduce<readonly string[]>((kept, line) => sampled(kept, [line]), []);
+    expect(inParts).toEqual(atOnce);
+    expect(atOnce.filter((line) => Number(line.slice(7)) < 500).length).toBeGreaterThan(30);
+    expect(atOnce.filter((line) => Number(line.slice(7)) >= 500).length).toBeGreaterThan(30);
   });
 
   it('убирает только то, что площадка назвала открытым', async () => {
@@ -409,10 +457,8 @@ describe('проход по узлам (B973)', () => {
     expect(file.left()).toBe(0);
   });
 
-  it('порция растёт по 25 до ста и уменьшается вдвое, когда запись дольше 100 мс', () => {
-    expect([nextPortion(25, 40), nextPortion(100, 99), nextPortion(50, 101)]).toEqual([
-      50, 100, 25,
-    ]);
+  it('порция растёт по 5 до десяти строк и уменьшается вдвое, когда запись дольше 100 мс', () => {
+    expect([nextPortion(5, 40), nextPortion(10, 99), nextPortion(10, 101)]).toEqual([10, 10, 5]);
     expect(nextPortion(5, 500)).toBe(5);
   });
 });
