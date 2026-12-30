@@ -348,7 +348,7 @@ describe('paging plans (B216)', () => {
   });
 
   it('у площадки без плана плана нет', () => {
-    expect(pagingPlanFor('src-arbeitnow')).toBeNull();
+    expect(pagingPlanFor('src-jobicy')).toBeNull();
   });
 
   it('окно обходит весь диапазон по кругу', () => {

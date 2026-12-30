@@ -21,6 +21,7 @@ import type { SourceFetcher } from './multiSourceVacancyEngine';
 import type { RobotsFetcher } from './robotsPolicyLoader';
 import type { HhCrawlCoordinator } from './hhCrawlCoordinator';
 import { pagingPlanFor, type PagedRequest } from './pagedJsonSources';
+import { readDailyPass } from './dailyPass';
 import type { SourceReading } from './multiSourceVacancyEngine';
 import { CROSSOVER_KONTENT_URL, CROSSOVER_SOURCE_ID, fetchCrossover } from './crossoverSource';
 import { LINKEDIN_SOURCE_ID, fetchLinkedinGuest } from './linkedinGuestSource';
@@ -14116,6 +14117,23 @@ async function fetchPagedJsonApi(
 ): Promise<SourceReading> {
   const plan = pagingPlanFor(source.id);
   if (!plan) throw new Error(`vacancy_source_paging_missing: ${source.id}`);
+  if (plan.dailyPass) {
+    const readPage = async (page: PagedRequest, isFirst: boolean) => {
+      const pause = () => sleep(plan.delayMs * 4);
+      const { payload, observedAt } = await fetchFirstPageOnce(page, isFirst, pause, fetchStealth);
+      const context = { observedAt, sourceName: source.name, sourceUrl: page.url };
+      return { payload, vacancies: normalizeJsonSource(source.id, payload, context) };
+    };
+    const vacancies = await readDailyPass({
+      sourceId: source.id,
+      targetUrl: source.targetUrl,
+      plan: { ...plan, dailyPass: plan.dailyPass },
+      readPage,
+      pause: () => sleep(jitter(plan.delayMs, now)),
+      now,
+    });
+    return { vacancies, partial: true };
+  }
   const vacancies: UnifiedVacancy[] = [];
   let request: PagedRequest | null = plan.first(source.targetUrl, now(), source.id);
   let pagesRead = 0;
