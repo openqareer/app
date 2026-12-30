@@ -21,6 +21,8 @@ export interface WorkdayDetailResponse {
   readonly challenged?: true;
   /** Правила обхода сайта запрещают эту страницу: запроса не было. */
   readonly disallowed?: true;
+  /** B974: по содержимому это список вакансий, а не вакансия. */
+  readonly listPage?: true;
   /** `Crawl-delay` сайта, мс. */
   readonly crawlDelayMs?: number;
 }

@@ -58,6 +58,7 @@ const KEYS: Readonly<Record<string, string>> = {
   OPENQAREER_MATCH_MODE: 'shadow',
   OPENQAREER_MATCH_ROW_MOVE: 'off',
   OPENQAREER_SF_CLOSED: 'count',
+  OPENQAREER_LIST_PAGE: 'count',
   OPENQAREER_SF_CLOSED_LIMIT: '50',
   OPENQAREER_MCF_PARTS: 'off',
   OPENQAREER_SILENT_ARCHIVE: 'off',

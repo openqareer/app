@@ -124,6 +124,8 @@ import {
   SELECTION_LIVENESS_TABLE,
 } from './selectionLiveness';
 import { markTextAbsent } from './textAbsent';
+import { logGoneEvidence } from './goneEvidence';
+import { listPageMode, noteListPage } from './listPageStore';
 import { ABSENT_QUEUE_TABLE, confirmsAbsence, queueAbsent, rememberControls } from './absentCards';
 import {
   HH_TEXT_PRIORITY_MAX_IDS,
@@ -3088,6 +3090,26 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
 
   settleDetailTextPriority(vacancyIds: readonly string[], nowMs: number = Date.now()): void {
     settleDetailTextPriority(this.database, vacancyIds, nowMs);
+  }
+
+  /** B974: страница-список; новая при `on` закрывается (`true`). Занятая база чтение не роняет. */
+  noteListPage(page: { readonly id: string; readonly url: string }): boolean {
+    const mode = listPageMode(process.env.OPENQAREER_LIST_PAGE);
+    if (mode !== 'count' && mode !== 'on') return false;
+    let retire = false;
+    try {
+      this.inTransaction(() => {
+        retire = noteListPage(this.database, page, mode, Date.now());
+      });
+      if (retire) this.markExpired([page.id], new Date().toISOString());
+    } catch (error: unknown) {
+      console.warn(
+        JSON.stringify({ event: 'list_page_write_failed', id: page.id, error: `${error}` }),
+      );
+      return false;
+    }
+    if (retire) logGoneEvidence('list_page', { id: page.id, url: page.url, status: 200 });
+    return retire;
   }
 
   markTextAbsent(vacancies: readonly UnifiedVacancy[]): void {

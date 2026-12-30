@@ -1,6 +1,7 @@
 import { readBoundedBytes, refusedResponse } from './boundedBody';
 import type { WorkdayDetailResponse } from './detailFetch';
 import { readJobPageTextInTime } from './jobPageText';
+import { isListPage } from './listPage';
 import { fetchPublicHops, siteRobots } from './publicSiteFetch';
 
 /** Кодировка из заголовка или `<meta>`: часть российских сайтов отдаёт windows-1251. */
@@ -33,5 +34,7 @@ export async function fetchJobPage(
   if (!res.ok) return { ...(await refusedResponse(res)), ...pace };
   const html = decodePage(await readBoundedBytes(res), res.headers.get('content-type'));
   const payload = readJobPageTextInTime(html);
-  return { status: res.status, payload, ...pace };
+  const list =
+    payload === '' && readJobPageTextInTime(html, (body) => (isListPage(body, url) ? '1' : ''));
+  return { status: res.status, payload, ...(list ? { listPage: true as const } : {}), ...pace };
 }

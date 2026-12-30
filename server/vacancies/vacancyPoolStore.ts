@@ -403,6 +403,8 @@ export interface VacancyPoolStore {
   hasRoomForTextBackfill?(): boolean;
   /** B886: описания нет на самой площадке: из очереди до изменения записи или на 14 дней. */
   markTextAbsent?(vacancies: readonly UnifiedVacancy[]): void;
+  /** B974: прочитанная страница оказалась списком; `true` — запись надо закрыть. */
+  noteListPage?(page: { readonly id: string; readonly url: string }): boolean;
   /** B886: площадки, у которых есть записи в очереди на текст. */
   sourcesNeedingText?(): Promise<ReadonlySet<string>>;
   /** B901: есть ли у площадки записи в очереди на текст. */
