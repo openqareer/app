@@ -5,7 +5,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { busyHeavyReads } from '../maintenance/heavyReads/runHeavyRead';
 import { walPressureHigh } from '../maintenance/walPressure';
-import { freeSpaceCritical } from './diskGuard';
+import { poolRoom } from './diskGuard';
 import { isMatchFactsReady } from './matchFactsTable';
 import { backfillMatchLeadBatch, ensureMatchLead, isMatchLeadReady } from './matchLeadTable';
 
@@ -23,6 +23,10 @@ const MAX_ROWS = 4_000;
 /** Остальные писатели ждут не дольше порции. */
 const LOCK_TARGET_MS = 100;
 const LOG_EVERY_BATCHES = 500;
+/** Таблица растит базу: ниже этого места на диске заполнение ждёт, хотя приём ещё идёт. */
+const MIN_DISK_MB = 12 * 1024;
+/** Столько отказов записи подряд останавливают заполнение до перезапуска службы. */
+const MAX_FAILURES = 5;
 
 /** Окно под цель по времени замка: вдвое меньше после долгого, на четверть больше после быстрого. */
 export function nextLeadRows(rows: number, lockMs: number): number {
@@ -34,7 +38,7 @@ function waitingFor(database: DatabaseSync): string | undefined {
   // Строка без фактов в таблицу не попала бы, а триггер на факты её уже не добавит.
   if (!isMatchFactsReady(database)) return 'facts';
   if (walPressureHigh()) return 'wal';
-  if (freeSpaceCritical(database)) return 'disk';
+  if ((poolRoom(database)?.diskFreeMb ?? MIN_DISK_MB) < MIN_DISK_MB) return 'disk';
   return busyHeavyReads().length > 0 ? 'heavy-read' : undefined;
 }
 
@@ -78,6 +82,7 @@ export function scheduleMatchLead(
 ): () => void {
   const step = createStep(database, log, waiting);
   let timer: NodeJS.Timeout | undefined;
+  let failures = 0;
   const next = (delay: number): void => {
     timer = setTimeout(run, delay);
     timer.unref();
@@ -85,13 +90,14 @@ export function scheduleMatchLead(
   function run(): void {
     try {
       const pause = step();
+      failures = 0;
       if (pause !== undefined) next(pause);
     } catch (error: unknown) {
-      log.error(
-        { errorName: error instanceof Error ? error.name : 'UnknownError' },
-        'match-lead-failed',
-      );
-      next(WAIT_MS);
+      failures += 1;
+      const stopped = failures >= MAX_FAILURES;
+      const errorName = error instanceof Error ? error.name : 'UnknownError';
+      log.error({ errorName, failures, stopped }, 'match-lead-failed');
+      if (!stopped) next(WAIT_MS * 2 ** failures);
     }
   }
   next(FIRST_RUN_MS);

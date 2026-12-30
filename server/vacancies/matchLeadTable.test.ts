@@ -340,4 +340,21 @@ describe('таблица руководящих вакансий (B702)', () => 
       vi.useRealTimers();
     }
   });
+
+  it('пять отказов записи подряд останавливают заполнение', () => {
+    vi.useFakeTimers();
+    try {
+      const log = { info: vi.fn(), error: vi.fn() };
+      const stop = scheduleMatchLead(database, log, () => {
+        throw new Error('disk I/O error');
+      });
+      vi.advanceTimersByTime(24 * 60 * 60_000);
+      expect(log.error).toHaveBeenCalledTimes(5);
+      expect(log.error.mock.lastCall?.[0]).toMatchObject({ failures: 5, stopped: true });
+      expect(isMatchLeadReady(database)).toBe(false);
+      stop();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

@@ -822,7 +822,8 @@ try {
   // B702: узкая таблица фактов подбора — переносится порциями, один раз.
   stopJobs.push(scheduleMatchFacts(semanticDatabase, log));
   // B702: узкая таблица руководящих вакансий — заполняется порциями, один раз.
-  stopJobs.push(scheduleMatchLead(semanticDatabase, log));
+  if (process.env.OPENQAREER_MATCH_LEAD !== 'off')
+    stopJobs.push(scheduleMatchLead(semanticDatabase, log));
   // B878: строки подбора — в короткую таблицу; включает OPENQAREER_MATCH_ROW_MOVE=on|back.
   stopJobs.push(
     scheduleMatchRowMove(
