@@ -39,7 +39,7 @@ beforeEach(() => {
   api.removeCandidateStopCompany.mockResolvedValue(undefined);
 });
 
-describe('B922: где кандидат может работать без визы', () => {
+describe('B922: где у кандидата есть право на работу', () => {
   const RIGHTS = [{ country: 'RS', status: 'authorized' }, { country: 'US', status: 'needs_visa' }];
   const open = async () => {
     api.getDecisionProfile.mockResolvedValue({ ...PROFILE, workRights: RIGHTS });
