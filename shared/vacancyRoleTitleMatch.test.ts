@@ -146,9 +146,9 @@ describe('B983: сокращения руководящих названий', (
   });
 
   it('роль AVP и Dir — руководящая: менеджера по словам не берёт', () => {
-    expect(titleMatchesRole('Manager of Procurement', 'Assistant Vice President of Procurement')).toBe(
-      false,
-    );
+    expect(
+      titleMatchesRole('Manager of Procurement', 'Assistant Vice President of Procurement'),
+    ).toBe(false);
     expect(titleMatchesRole('Manager of Procurement', 'Sr. Dir. of Procurement')).toBe(false);
   });
 });
