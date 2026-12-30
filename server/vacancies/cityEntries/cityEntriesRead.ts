@@ -91,9 +91,9 @@ export function newestAlsoInCity<T extends DatedRow>(
   database: DatabaseSync,
   query: CatalogEntriesQuery,
   columns: string,
-  main: readonly T[],
+  main: T[],
   limit: number,
-): readonly T[] {
+): T[] {
   const also = cityEntriesWhere(database, query, query.place);
   if (!also) return main;
   const rows = database
