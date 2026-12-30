@@ -63,6 +63,25 @@
       byHand: true,
     },
     {
+      root: 'form#form_submit_new_resume',
+      submit: '#resumator-submit-resume',
+      // The resume field stays hidden until this link is pressed; it sends nothing.
+      reveal: '#resumator-choose-upload',
+      byName: true,
+      // The parts of the address are named by placeholders alone.
+      names: {
+        'resumator-city-value': 'City',
+        'resumator-state-value': 'State/Province',
+        'resumator-postal-value': 'Postal',
+      },
+      // A label here holds the list itself; its options are not the question.
+      drop: 'select',
+      // The resume pasted as text, and a box the board fills itself.
+      skip: '#resumator-resume-paste-wrapper, #resumator-xml-value',
+      // A reCAPTCHA box stands above the button: the candidate ticks it and presses.
+      byHand: true,
+    },
+    {
       root: 'oc-oneclick-form-root',
       deep: true,
       title: 'label',
@@ -1015,7 +1034,14 @@
     if (document.querySelector('input[type="password"]')) return 'account_required';
     return vacancyClosed() ? 'vacancy_closed' : 'form_missing';
   }
+  // A field the page keeps folded until its own link is pressed.
+  function reveal() {
+    var link = profile().reveal && document.querySelector(profile().reveal);
+    var file = link && document.querySelector('input[type="file"]');
+    if (file && !shown(file.parentElement)) link.click();
+  }
   function read() {
+    reveal();
     var offered = declineOffer();
     var form = findForm();
     var base = {

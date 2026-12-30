@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ApplyTarget } from '../../../../../shared/applyTarget';
+import { knownAtsAddress } from '../../../../../shared/atsForm';
 import { atsAddressOf, ownSiteReason } from './atsTarget';
 
 const target = (channel: ApplyTarget['channel'], formUrl: string, more = {}): ApplyTarget => ({
@@ -27,6 +28,11 @@ describe('адрес формы работодателя', () => {
     'https://jobs.dayforcehcm.com/en-US/acme/candidateportal/jobs/3268/apply',
   ])('%s', (url) => {
     expect(atsAddressOf(target('site', url), null)?.url).toBe(url);
+  });
+
+  it('JazzHR — известная площадка, а не чужой сайт', () => {
+    const url = 'https://acme.applytojob.com/apply/AbCdEf/Engineer';
+    expect(knownAtsAddress(url)?.host).toBe('acme.applytojob.com');
   });
 
   it.each([

@@ -967,6 +967,24 @@ mod tests {
     }
 
     #[test]
+    fn jazzhr_s_resume_field_behind_its_link_is_opened_before_reading() {
+        let html = include_str!("ats_fixtures/jazzhr.html").replacen(
+            r#"id="resumator-resume-upload-wrapper""#,
+            r#"id="resumator-resume-upload-wrapper" hidden"#,
+            1,
+        );
+        let board = "document.querySelector('#resumator-choose-upload').addEventListener('click', e => { e.preventDefault(); document.querySelector('#resumator-resume-upload-wrapper').hidden = false; });";
+        let Some(out) = run(&html, "/apply/AbCdEf", board, &[op("read", json!(null))]) else {
+            return;
+        };
+        let form = parsed(&out, 0);
+        assert_eq!(form["unkeyed"], 0);
+        assert!(brief(&form)
+            .iter()
+            .any(|field| field.2 == "file" && field.3));
+    }
+
+    #[test]
     fn a_question_of_several_checkboxes_and_a_yes_no_question_take_named_options() {
         let setup = "document.querySelectorAll('button[data-option]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); b.setAttribute('aria-pressed', 'true'); }));";
         let read = [op("read", json!(null))];

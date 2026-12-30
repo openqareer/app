@@ -41,5 +41,13 @@
     "fields": 11,
     "required": 8,
     "send": "Submit Application"
+  },
+  {
+    "adapter": "jazzhr",
+    "sample": "jazzhr.html",
+    "fields": 26,
+    "required": 17,
+    "send": "Submit Application",
+    "sends": "candidate"
   }
 ]

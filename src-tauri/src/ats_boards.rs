@@ -140,6 +140,22 @@ fn breezy(host: &str, parts: &[&str]) -> Option<AtsTarget> {
     Some(target("breezy", host, &path, confirmation))
 }
 
+/// JazzHR keeps the form on the job's own page; the words after the id are free.
+fn jazzhr(host: &str, parts: &[&str]) -> Option<AtsTarget> {
+    let ["apply", job, rest @ ..] = parts else {
+        return None;
+    };
+    if rest.len() > 1 || !is_token(job) {
+        return None;
+    }
+    Some(target(
+        "jazzhr",
+        host,
+        &format!("/apply/{job}"),
+        String::new(),
+    ))
+}
+
 /// The form opens on the job's own page; it thanks there too (`thanks_in_place`).
 fn bamboohr(host: &str, parts: &[&str]) -> Option<AtsTarget> {
     let ["careers", job] = parts else {
@@ -276,6 +292,7 @@ pub fn resolve(url: &Url, board: Option<&str>) -> Option<Result<AtsTarget, Strin
         "recruiting.paylocity.com" => paylocity(host, &parts),
         "jobs.dayforcehcm.com" => dayforce(host, &parts),
         "apply.workable.com" => workable(host, &parts, board),
+        _ if company(".applytojob.com") => jazzhr(host, &parts),
         _ if company(".breezy.hr") => breezy(host, &parts),
         _ if company(".bamboohr.com") => bamboohr(host, &parts),
         _ if company(".pinpointhq.com") => pinpoint(host, &parts),
@@ -317,6 +334,11 @@ mod tests {
                 format!("https://acme.pinpointhq.com/en/postings/{JOB}"),
                 "pinpoint",
                 format!("https://acme.pinpointhq.com/en/postings/{JOB}/applications/new"),
+            ),
+            (
+                "https://acme.applytojob.com/apply/AbCdEf/AI-Engineer".into(),
+                "jazzhr",
+                "https://acme.applytojob.com/apply/AbCdEf".into(),
             ),
             (
                 "https://acme.recruitee.com/o/engineer-3".into(),
