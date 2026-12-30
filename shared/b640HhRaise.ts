@@ -18,6 +18,8 @@ export type HhRaiseOutcome =
   | 'foreign_page'
   | 'too_early'
   | 'vpn_check'
+  | 'no_resume'
+  | 'no_button'
   | 'error';
 export type HhRaisePauseReason = 'captcha' | 'logged_out';
 

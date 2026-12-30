@@ -8,7 +8,7 @@ import { claimHhRaise, sendHhRaiseResult } from '../../platforms/hh/hhRaiseApi';
 /** B699: как часто настольное приложение спрашивает сервер, не пора ли поднять резюме. */
 export const HH_RAISE_POLL_MS = 5 * 60 * 1000;
 
-const OUTCOMES: readonly HhRaiseOutcome[] = ['ok', 'captcha', 'logged_out', 'foreign_page', 'too_early', 'vpn_check', 'error'];
+const OUTCOMES: readonly HhRaiseOutcome[] = ['ok', 'captcha', 'logged_out', 'foreign_page', 'too_early', 'vpn_check', 'no_resume', 'no_button', 'error'];
 
 /** Шаги до страницы hh.ru команда приложения не видит: их причину пишем в тот же журнал отсюда. */
 async function logRaise(event: 'skipped' | 'failed', reason: unknown): Promise<void> {

@@ -4501,6 +4501,8 @@
 "Резюме прочитаны":["CV lus"],\
 "Войдите в hh.ru заново":["Reconnectez-vous à hh.ru"],\
 "Не поднято":["Pas remonté"],\
+"Не поднято: у этого резюме на hh.ru нет кнопки «Поднять в поиске»":["Pas remonté : hh.ru n’affiche pas de bouton de remontée pour ce CV"],\
+"Не поднято: этого резюме нет в вашем списке на hh.ru":["Pas remonté : ce CV ne figure pas dans votre liste sur hh.ru"],\
 "Пауза до {time}: hh.ru попросил капчу":["En pause jusqu’à ",["time"]," : hh.ru demande un captcha"],\
 "Резюме будет поднято":["Le CV sera remonté"],\
 "Резюме будет поднято · первое ≈ {time}":["Le CV sera remonté · première ≈ ",["time"]],\

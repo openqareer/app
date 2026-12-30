@@ -79,3 +79,16 @@ describe('B868: строка поднятия при проверке VPN', () =
     });
   });
 });
+
+describe('B868: причина отказа названа', () => {
+  it.each([
+    ['no_resume', 'Не поднято: этого резюме нет в вашем списке на hh.ru'],
+    ['no_button', 'Не поднято: у этого резюме на hh.ru нет кнопки «Поднять в поиске»'],
+  ])('%s', (reason, text) => {
+    const line = lineOf(
+      view({ lastResult: { status: 'error', reason, at: '2026-11-22T11:00:00.000Z' } }),
+      NOW,
+    );
+    expect(line).toEqual({ state: 'err', text, action: 'retry' });
+  });
+});

@@ -4501,6 +4501,8 @@
 "Резюме прочитаны":["Currículums leídos"],\
 "Войдите в hh.ru заново":["Vuelve a iniciar sesión en hh.ru"],\
 "Не поднято":["No se subió"],\
+"Не поднято: у этого резюме на hh.ru нет кнопки «Поднять в поиске»":["No se subió: hh.ru no muestra el botón para subirlo para este currículum"],\
+"Не поднято: этого резюме нет в вашем списке на hh.ru":["No se subió: este currículum no está en tu lista de hh.ru"],\
 "Пауза до {time}: hh.ru попросил капчу":["En pausa hasta las ",["time"],": hh.ru pidió un captcha"],\
 "Резюме будет поднято":["Se subirá el currículum"],\
 "Резюме будет поднято · первое ≈ {time}":["Se subirá el currículum · primera ≈ ",["time"]],\
