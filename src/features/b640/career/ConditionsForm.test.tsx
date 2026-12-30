@@ -134,3 +134,29 @@ describe('B935: новая сумма пишется с выбранной ва�
     });
   });
 });
+
+describe('B922: «Где вы можете работать без визы»', () => {
+  it('страны из профиля отмечены, найденная добавляется, снятая не сохраняется', async () => {
+    const onSave = vi.fn();
+    view = mount(
+      <ConditionsForm value={{ ...VALUE, workCountries: ['RS'] }} busy={false} failed={false} saved={false} onSave={onSave} onUndo={vi.fn()} />,
+    );
+    const group = view.container.querySelector<HTMLElement>('[data-field="work-countries"]')!;
+    expect(group.textContent).toContain('Где вы можете работать без визы');
+    expect(button(group, 'Сербия').getAttribute('aria-pressed')).toBe('true');
+    click(button(group, 'Страна'));
+    await act(async () => {
+      const input = group.querySelector<HTMLInputElement>('input[type="search"]')!;
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, 'казах');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    click(button(group, 'Казахстан'));
+    click(button(group, 'Сербия'));
+    click(button(view.container, 'Сохранить условия'));
+    expect(onSave.mock.calls[0]![0].workCountries).toEqual(['KZ']);
+  });
+
+  it('стран нет и по ссылке не пришли: экран как в макете', () => {
+    expect(show().querySelector('[data-field="work-countries"]')).toBeNull();
+  });
+});
