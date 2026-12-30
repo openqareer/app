@@ -1,3 +1,5 @@
+import type { LinkedinPostAuthor } from './b640FeedComments';
+
 /** B694: очередь и ритм публикаций LinkedIn. Только наше хранение: на площадку ничего не уходит. */
 export const LINKEDIN_RHYTHM_DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
 export type LinkedinRhythmDay = (typeof LINKEDIN_RHYTHM_DAYS)[number];
@@ -53,6 +55,8 @@ export interface LinkedinQueueItem {
    * Пост — окно создания поста, комментарий — ссылка на пост из черновика или `null`.
    */
   readonly openUrl: string | null;
+  /** B876: автор поста у комментария. */
+  readonly author?: LinkedinPostAuthor | null;
 }
 
 export interface LinkedinQueuePage {

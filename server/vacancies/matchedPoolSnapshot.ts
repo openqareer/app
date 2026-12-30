@@ -1,5 +1,5 @@
 import type { MatchedVacancyItem } from './multiSourceVacancyEngine';
-import { VacancyMatchUnavailable } from './vacancyMatchReader';
+import { VacancyMatchUnavailable, type ReadIntent } from './vacancyMatchReader';
 import { CandidateBuildGate, type BuildCounts, type BuildLane } from './candidateBuildGate';
 import { syncSection } from '../observability/syncSections';
 
@@ -122,6 +122,8 @@ export interface MatchedPoolSnapshotsOptions {
 export interface MatchedPoolReadOptions {
   /** For a background pass: its next candidate waits for the rebuild instead of running beside it. */
   readonly awaitRebuild?: boolean;
+  /** B940: no screen waits for this read (a warmer); `awaitRebuild` implies it. */
+  readonly background?: boolean;
   /**
    * B770 (prod 23.11 04:47Z): «Карьера» right after a restart waited the full 12 s for each of
    * seven roles with no stored snapshot. A screen that can say «считаем» names a shorter wait.
@@ -150,8 +152,9 @@ interface ScopeAnswer {
 interface SnapshotBuild {
   readonly candidateId: string;
   readonly key: string;
-  readonly compute: () => Promise<MatchedVacancyItem[]>;
+  readonly compute: (intent: ReadIntent) => Promise<MatchedVacancyItem[]>;
   readonly lane: BuildLane;
+  readonly background: boolean;
   readonly scopeKey?: string;
 }
 
@@ -290,7 +293,7 @@ export class MatchedPoolSnapshots {
   async readAsync(
     candidateId: string,
     profileKey: string,
-    compute: () => Promise<MatchedVacancyItem[]>,
+    compute: (intent: ReadIntent) => Promise<MatchedVacancyItem[]>,
     options: MatchedPoolReadOptions = {},
   ): Promise<MatchedVacancyItem[]> {
     const key = this.key(candidateId, profileKey);
@@ -304,7 +307,8 @@ export class MatchedPoolSnapshots {
     const servable = age < this.maxAgeMs;
     const lane = options.lane ?? 'main';
     if (stored && servable && !options.awaitRebuild) {
-      this.rebuildBehind({ candidateId, key, compute, lane });
+      // Nobody waits for this rebuild: the old list is the answer.
+      this.rebuildBehind({ candidateId, key, compute, lane, background: true });
       return stored.items;
     }
     const held = stored ?? (options.awaitRebuild ? undefined : this.standIn(scopeKey));
@@ -316,7 +320,9 @@ export class MatchedPoolSnapshots {
       : held
         ? this.staleWaitMs
         : (options.waitMs ?? this.waitMs);
-    const build = { candidateId, key, compute, lane, ...(scopeKey === undefined ? {} : { scopeKey }) };
+    const background = Boolean(options.awaitRebuild || options.background);
+    const scoped = scopeKey === undefined ? {} : { scopeKey };
+    const build = { candidateId, key, compute, lane, background, ...scoped };
     const items = await this.awaitCompute(build, held, waitMs);
     if (!stored && held && items === held.items) options.onStandIn?.();
     return items;
@@ -502,11 +508,11 @@ export class MatchedPoolSnapshots {
    * the next edited fact waited 12 s and got 503. A finished build is the last list of its scope.
    */
   private computeInto(build: SnapshotBuild): Promise<MatchedVacancyItem[]> {
-    const { candidateId, key, compute, lane, scopeKey } = build;
+    const { candidateId, key, compute, lane, background, scopeKey } = build;
     const poolWrites = this.poolWrites;
     const asked = this.nextAsk();
     const computation: Promise<MatchedVacancyItem[]> = this.gate
-      .run(candidateId, key, lane, compute)
+      .run(candidateId, key, lane, () => compute({ background, kind: lane }))
       .then((items) => {
         if (this.pending.get(key) === computation) {
           const now = this.clock();

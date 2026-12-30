@@ -69,13 +69,24 @@ async function wageOf(deps: BoundDeps, candidateId: string, title: string) {
   );
 }
 
+/** «Дневник за год»: день ровно год назад входит. */
+function yearAgo(today: string): string {
+  const from = new Date(`${today}T00:00:00.000Z`);
+  from.setUTCFullYear(from.getUTCFullYear() - 1);
+  return from.toISOString().slice(0, 10);
+}
+
 async function readGrowth(deps: BoundDeps, candidateId: string) {
   const workplace = workplaceOf(deps, candidateId);
   if (!workplace) return { state: 'no_workplace' } as const;
   const place = { company: workplace.company, title: workplace.title };
   const goal = deps.goals.current(candidateId, workplace.id);
-  if (!goal) return { state: 'no_goal', ...place } as const;
   const today = new Date().toISOString().slice(0, 10);
+  if (!goal) {
+    const since = yearAgo(today);
+    const diaryResults = deps.candidateStore.diaryEntryRepo.countResultsSince(candidateId, since);
+    return { state: 'no_goal', ...place, diaryResults } as const;
+  }
   const diary = deps.candidateStore.careerDiaryRepo.listGoals(candidateId);
   const entries = deps.candidateStore.diaryEntryRepo.list(candidateId, ARGUMENT_PAGE, undefined, {
     kind: 'result',

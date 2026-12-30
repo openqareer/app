@@ -84,6 +84,17 @@ export const SALARY_CITY_LABELS: Readonly<Record<string, string>> = {
   lille: 'Lille',
   marseille: 'Marseille',
   bordeaux: 'Bordeaux',
+  'sao-paulo': 'São Paulo',
+  'rio-de-janeiro': 'Rio de Janeiro',
+  'belo-horizonte': 'Belo Horizonte',
+  brasilia: 'Brasília',
+  curitiba: 'Curitiba',
+  'porto-alegre': 'Porto Alegre',
+  campinas: 'Campinas',
+  fortaleza: 'Fortaleza',
+  recife: 'Recife',
+  salvador: 'Salvador',
+  florianopolis: 'Florianópolis',
 };
 
 export function foreignMarket(slug: string): ForeignSalaryMarket | undefined {

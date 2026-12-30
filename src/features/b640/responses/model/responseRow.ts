@@ -407,6 +407,8 @@ function dropText(reason: AutoApplyDropReason): string {
       return t('Вакансия не найдена, отклик не отправлен');
     case 'place_unknown':
       return t('Не удалось определить город вакансии, отклик не отправлен');
+    case 'work_right':
+      return t('Право на работу в этой стране не указано, отклик не отправлен');
     case 'external_apply':
       return t('Откликнуться можно только на сайте компании');
     default:

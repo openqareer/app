@@ -1155,6 +1155,7 @@
 "Это действие недоступно для текущего вопроса.":["This action isn’t available for the current question."],\
 "Не удалось сохранить стратегию. Попробуйте позже.":["Couldn’t save the strategy. Try again later."],\
 "Проверьте стратегию: от 3 до 5 тем, частота — раз в неделю или раз в 2 недели.":["Check the strategy: 3 to 5 topics, posting once a week or every 2 weeks."],\
+"Хлебные крошки":["Breadcrumbs"],\
 "Отклик уже отправлен.":["This application has already been sent."],\
 "Отклик уже отправляется через hh.ru.":["This application is already being sent through hh.ru."],\
 "Проверьте вакансию.":["Check the job."],\
@@ -1267,7 +1268,6 @@
 "Проверьте формат и длину переданных данных.":["Check the format and length of what you entered."],\
 "Сервис не завершил запрос. Повторите попытку позже.":["We couldn’t complete your request. Try again later."],\
 "Хранилище занято обновлением вакансий. Повторите через несколько секунд.":["We’re updating job listings right now. Try again in a few seconds."],\
-"Не получилось сохранить. Попробуйте ещё раз через несколько минут.":["We couldn’t save that. Please try again in a few minutes."],\
 "Список вакансий не распознан.":["Couldn’t read the list of jobs."],\
 "Введите 6 цифр из письма.":["Enter the 6 digits from the email."],\
 "Документы обновились, пока была открыта страница. Обновите страницу и примите действующую редакцию.":["The documents were updated while this page was open. Reload the page and accept the current version."],\
@@ -1295,6 +1295,7 @@
 "История уже изменилась. Обновите список.":["This story has already changed. Refresh the list."],\
 "Числа в результате должны совпадать с выбранным подтверждённым фактом.":["The numbers in the result must match the confirmed fact you chose."],\
 "Выберите один из ответов: «Верно», «Нет» или «Не сейчас».":["Choose one of the answers: Yes, No or Not now."],\
+"Не получилось сохранить. Попробуйте ещё раз через несколько минут.":["We couldn’t save that. Please try again in a few minutes."],\
 "В профиле не нашлось ни одного факта для резюме.":["We found nothing in the profile to use in a resume."],\
 "Слишком много откликов за сутки. Попробуйте завтра.":["Too many applications in one day. Try again tomorrow."],\
 "Не удалось подготовить другой вариант. Попробуйте ещё раз.":["We couldn’t prepare another version. Try again."],\
@@ -1383,7 +1384,6 @@
 "с зарплатой":["with salary"],\
 "Свежие вакансии":["Fresh jobs"],\
 "Сейчас в этом списке {count}. Он пополняется, когда площадки публикуют новые; ниже — списки рядом, где выбор больше.":["This list has ",["count"]," right now. It grows as job sites publish new ones; below are nearby lists with more to choose from."],\
-"Хлебные крошки":["Breadcrumbs"],\
 "Эта роль":["This role"],\
 "Загружаем…":["Loading…"],\
 "Зарплата":["Salary"],\
@@ -1724,6 +1724,27 @@
 "Полезные доказательства":["Useful evidence"],\
 "Расхождения с резюме":["Doesn’t match your resume"],\
 "Устаревшие профили":["Outdated profiles"],\
+"{count, plural, one {# компания} few {# компании} many {# компаний} other {# компании}}":[["count","plural",{"one":["#"," company"],"other":["#"," companies"]}]],\
+"{source} Города: {cities}.":[["source"]," Cities: ",["cities"],"."],\
+"Бразилия":["Brazil"],\
+"Вакансии, открытые сейчас в крупных городах: сколько их и сколько из них удалённых.":["Jobs open right now in major cities: how many there are and how many of them are remote."],\
+"Вакансии, открытые сейчас в крупных городах: сколько их, где они и на какие роли.":["Jobs open right now in major cities: how many there are, where they are and which roles they are for."],\
+"Зарплаты в вакансиях":["Salaries in job postings"],\
+"Источник: открытый каталог OpenQareer. Выборка: {sample} с вилкой «от — до», {date}.":["Source: the OpenQareer open job catalog. Sample: ",["sample"]," with a salary range, ",["date"],"."],\
+"Источник: открытый каталог OpenQareer. Выборка: {sample}, {date}.":["Source: the OpenQareer open job catalog. Sample: ",["sample"],", ",["date"],"."],\
+"Медиана вилок {per} до налогов. Половина вилок лежит между {low} и {high}.":["Median of salary ranges, before tax, ",["per"],". Half of the ranges fall between ",["low"]," and ",["high"],"."],\
+"Обновлено {date}":["Updated ",["date"]],\
+"открыто в крупных городах на {date}":["open in major cities as of ",["date"]],\
+"Отчёты о рынке":["Market reports"],\
+"Посчитать зарплату на руки":["Calculate take-home pay"],\
+"Рынок труда в Бразилии в {year} году":["Job market in Brazil in ",["year"]],\
+"Рынок труда в Германии в {year} году":["Job market in Germany in ",["year"]],\
+"Рынок труда в Испании в {year} году":["Job market in Spain in ",["year"]],\
+"Рынок труда в США и Великобритании в {year} году":["US and UK job market in ",["year"]],\
+"Рынок труда во Франции в {year} году":["Job market in France in ",["year"]],\
+"Составить резюме под вакансию":["Tailor your resume to a job"],\
+"Франция":["France"],\
+"Цифры обновляются, загляните через пару минут.":["The figures are updating. Check back in a couple of minutes."],\
 "{count, plural, one {# вакансия} few {# вакансии} many {# вакансий} other {# вакансии}}":[["count","plural",{"one":["#"," job"],"other":["#"," jobs"]}]],\
 "{lower} – {upper} в год":[["lower"]," – ",["upper"]," a year"],\
 "{role}: зарплата в США в {year} году":[["role"],": salary in the US in ",["year"]],\
@@ -1766,19 +1787,15 @@
 "Открытый каталог OpenQareer, {date}.":["Open OpenQareer catalog, ",["date"],"."],\
 "открытый каталог вакансий OpenQareer, крупные города: {cities}":["open OpenQareer job catalog, major cities: ",["cities"]],\
 "открытый каталог вакансий OpenQareer, крупные города: {cities}; доски: {boards}":["open OpenQareer job catalog, major cities: ",["cities"],"; job boards: ",["boards"]],\
-"Посчитать зарплату на руки":["Calculate take-home pay"],\
 "Сколько зарабатывают в Великобритании по вакансиям в {year} году":["What people earn in the UK, based on job postings in ",["year"]],\
 "Сколько зарабатывают в Германии по вакансиям в {year} году":["What people earn in Germany, based on job postings in ",["year"]],\
 "Сколько зарабатывают в Испании по вакансиям в {year} году":["What people earn in Spain, based on job postings in ",["year"]],\
 "Сколько зарабатывают в США по вакансиям в {year} году":["What people earn in the US, based on job postings in ",["year"]],\
 "Сколько зарабатывают во Франции по вакансиям в {year} году":["What people earn in France, based on job postings in ",["year"]],\
 "Сколько платят по профессии {role} в США?":["How much do US job postings pay for ",["role"],"?"],\
-"Составить резюме под вакансию":["Tailor your resume to a job"],\
 "Суммы в долларах США за год":["Annual amounts in US dollars"],\
 "Типичная вилка в вакансиях США по профессии {role}: от {lower} до {upper} в год. {taxes} Выборка: {sample} с вилкой, {date}.":["Typical pay range in US job postings for ",["role"],": ",["lower"]," to ",["upper"]," a year. ",["taxes"]," Sample: ",["sample"]," with a pay range, ",["date"],"."],\
 "Уровень не указан":["Level not listed"],\
-"Франция":["France"],\
-"Цифры обновляются, загляните через пару минут.":["The figures are updating. Check back in a couple of minutes."],\
 "Частые вопросы о зарплате в Великобритании":["Common questions about salaries in the UK"],\
 "Частые вопросы о зарплате в Германии":["Common questions about salaries in Germany"],\
 "Частые вопросы о зарплате в Испании":["Common questions about salaries in Spain"],\
@@ -1845,7 +1862,6 @@
 "Настройки cookie":["Cookie settings"],\
 "О проекте":["About"],\
 "Открыть кабинет":["Open workspace"],\
-"Отчёты о рынке":["Market reports"],\
 "Персональные данные":["Privacy policy"],\
 "Поддержка":["Support"],\
 "Помощь":["Help"],\
@@ -1908,7 +1924,6 @@
 "Без вычетов на детей, ФСЗН 1 % в пределах лимита по Белстату.":["No child deductions, 1% to the Social Protection Fund within the Belstat limit."],\
 "Без накопительной пенсии.":["No funded pension."],\
 "Без статуса cadre и дополнительной медстраховки, один налоговый пай. Налог на высокие доходы (CEHR) не учтён.":["Non-cadre employee, no supplementary health insurance, one tax share. The high-income surtax (CEHR) is not included."],\
-"Бразилия":["Brazil"],\
 "ВНЖ по работе: подоходный налог, накопительная пенсия и военный взнос.":["Work residence permit: income tax, funded pension and military levy."],\
 "Декабрь":["December"],\
 "Иностранный работник: подоходного налога и обязательных взносов нет.":["Foreign employee: no income tax or compulsory contributions."],\
@@ -2578,6 +2593,13 @@
 "Открыть: отклик":["Open application"],\
 "Резюме не собралось.":["We couldn’t build the resume."],\
 "У этого отклика нет вакансии из подбора: письмо собрать не из чего":["This application isn’t linked to a job, so there’s nothing to write a letter from"],\
+"Если работодатель спросит что-то ещё, отклик подождёт вас":["If the employer asks anything else, the application will wait for you"],\
+"Контакты":["Contact details"],\
+"Контакты не загрузились":["Contact details didn’t load"],\
+"Сайт":["Website"],\
+"Согласие на обработку данных":["Consent to data processing"],\
+"Телефон":["Phone"],\
+"Электронная почта":["Email"],\
 "<b>{answered} из {total}</b> {answered, plural, one {готов} few {готовы} many {готово} other {готовы}}":["<b>",["answered"]," of ",["total"],"</b> ready"],\
 "Анкета":["Questions"],\
 "Анкета отправлена в чат hh.ru":["Answers sent to the hh.ru chat"],\
@@ -2999,8 +3021,6 @@
 "Ожидаемая зарплата":["Expected salary"],\
 "Полное имя":["Full name"],\
 "Сколько лет опыта: {skill}?":["How many years of experience with ",["skill"],"?"],\
-"Телефон":["Phone"],\
-"Электронная почта":["Email"],\
 "Через hh.ru":["Via hh.ru"],\
 "Другой вариант не собрался. Повторите.":["We couldn’t create another version. Try again."],\
 "hh.ru покажет ваше резюме работодателям из другой страны. Разрешить?":["hh.ru will show your resume to employers in another country. Allow this?"],\
@@ -3074,6 +3094,7 @@
 "Справочник мест не загрузился. Обновите страницу.":["Couldn’t load the list of places. Refresh the page."],\
 "Цель на следующий шаг":["Goal for the next step"],\
 "Цель не сохранилась. Попробуйте ещё раз.":["Couldn’t save the goal. Try again."],\
+"{count, plural, one {# запись о результатах из итогов недели.} few {# записи о результатах из итогов недели.} many {# записей о результатах из итогов недели.} other {# записи о результатах из итогов недели.}} Из них соберём аргументы, когда выберете цель.":[["count","plural",{"one":["#"," entry about results from your weekly reviews."],"other":["#"," entries about results from your weekly reviews."]}]," We’ll turn them into talking points once you pick a goal."],\
 "{role} в «{company}»":[["role"]," at ",["company"]],\
 "В дневнике пока нет записанных результатов.":["There are no results in your journal yet."],\
 "Ваши результаты за год":["Your results this year"],\
@@ -3281,6 +3302,7 @@
 "Не удалось собрать факты из ответов":["Couldn’t collect facts from your answers"],\
 "Перейти к кейсам":["Go to the cases"],\
 "Факты из ответов":["Facts from your answers"],\
+"Где у вас есть право на работу":["Where you have the right to work"],\
 "Больше вакансий":["More jobs"],\
 "Выше зарплата":["Higher pay"],\
 "{salary} на руки":[["salary"]," after tax"],\
@@ -5044,7 +5066,6 @@
 "Число вакансий появится, когда подборка догрузится.":["The number of jobs will appear once your job matches load."],\
 "Подпись у галочки: {label}":["Checkbox label: ",["label"]],\
 "Политика работодателя":["Employer’s policy"],\
-"Согласие на обработку данных":["Consent to data processing"],\
 "«{name}» и вся его история исчезнут навсегда.":["“",["name"],"” and its entire history will be deleted permanently."],\
 "Не получилось удалить. Повторите.":["Couldn\'t delete. Try again."],\
 "Удалить отклик?":["Delete application?"],\
@@ -5134,6 +5155,7 @@
 "Не подходит":["Not a fit"],\
 "Отмечено: готово":["Saved: done"],\
 "Отмечено: не подходит":["Saved: not for me"],\
+"Укажите страны, где у вас есть право на работу":["Add the countries where you have the right to work"],\
 "Заметки не загрузились.":["Notes didn’t load."],\
 "{company}: hh.ru не подтвердил отклик, проверьте его на hh.ru":[["company"],": hh.ru didn’t confirm your application, check it on hh.ru"],\
 "{company}: hh.ru принял отклик без письма, проверьте его на hh.ru":[["company"],": hh.ru accepted the application without a letter, check it on hh.ru"],\
@@ -5236,6 +5258,7 @@
 "письмо одобрено":["letter approved"],\
 "Письмо-напоминание готово":["Follow-up message is ready"],\
 "Подготовка готова":["Interview prep is ready"],\
+"Право на работу в этой стране не указано, отклик не отправлен":["Your right to work in this country isn’t specified, so the application wasn’t sent"],\
 "приглашение":["invitation"],\
 "причина не указана":["reason not given"],\
 "Проверьте и отправьте":["Check and send"],\
@@ -6241,6 +6264,9 @@
 "Ответы на {count, plural, one {# главный вопрос} few {# главных вопроса} many {# главных вопросов} other {# главных вопросов}} о поиске работы":["Answers to ",["count","plural",{"one":["#"," top question"],"other":["#"," top questions"]}]," about job search"],\
 "Темы":["Topics"],\
 "Узнайте, что мешает именно вам":["Find out what’s holding you back"],\
+"Вакансии по городам":["Jobs by city"],\
+"Востребованные роли":["Roles in demand"],\
+"Открытые вакансии":["Open jobs"],\
 " — тренажёр с ИИ в Standard.":[" — AI interview practice in Standard."],\
 "«Расскажите о случае, когда…» — ответ по методу STAR":["“Tell me about a time when…” — answer with the STAR method"],\
 "[i] из [n]":["[i] of [n]"],\

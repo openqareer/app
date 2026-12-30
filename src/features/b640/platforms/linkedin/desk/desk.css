@@ -223,6 +223,28 @@
     color: var(--career-text-dim);
     font-size: var(--career-text-xs);
   }
+  .b640 .li2 .b6-who {
+    display: flex;
+    align-items: center;
+    gap: var(--career-space-3);
+  }
+  .b640 .li2 .b6-who .avatar {
+    inline-size: 40px;
+    block-size: 40px;
+    font-size: var(--career-text-xs);
+    font-weight: 600;
+  }
+  .b640 .li2 .b6-wt {
+    display: grid;
+    min-inline-size: 0;
+  }
+  .b640 .li2 .b6-wt b {
+    font-size: var(--career-text-sm);
+  }
+  .b640 .li2 .b6-wt .s {
+    color: var(--career-text-dim);
+    font-size: var(--career-text-xs);
+  }
   .b640 .li2 a.b6-rt:hover b {
     text-decoration: underline;
   }

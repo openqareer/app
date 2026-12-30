@@ -68,6 +68,8 @@ export interface ApplicationQuestionnaire {
   readonly readAt: string | null;
   /** Кандидат отметил, что отправил анкету на сайте работодателя. */
   readonly submittedAt: string | null;
+  /** B922: форму заполнит приложение; вопросов формы ещё нет, вместо типовых видны контакты. */
+  readonly autoApply?: true;
 }
 
 /** B787: вопросы формы работодателя, прочитанные приложением. */

@@ -52,7 +52,8 @@ describe('B874: шапка и подвал на языке страницы', ()
     expect(chromeHref('/#vacancies', 'de', before)).toBeNull();
     expect(chromeHref('/#vacancies', 'de', ready)).toBe('/de/vacancies');
     expect(chromeHref('/#tools', 'de', ready)).toBe('/de#tools');
-    expect(chromeHref('/reports', 'en')).toBeNull();
+    expect(chromeHref('/reports', 'en')).toBe('/en/reports');
+    expect(chromeHref('/reports/monthly', 'en')).toBeNull();
     expect(chromeHref('/signup', 'fr')).toBe('/fr/signup');
     expect(chromeHref('/legal/terms', 'es')).toBe('/en/legal/terms');
     expect(chromeHref('/#vacancies', 'ru')).toBe('/#vacancies');

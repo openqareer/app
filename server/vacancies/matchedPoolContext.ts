@@ -291,7 +291,7 @@ export function readMatchedSnapshot(
   return snapshotsOf(engine).readAsync(
     candidateId,
     matchedSnapshotKey(confirmedSkills, targetRoles, targetLevel, geography, gradeRange),
-    () =>
+    (intent) =>
       engine.getMatchedVacanciesAsync({
         candidateId,
         targetRoles,
@@ -301,7 +301,7 @@ export function readMatchedSnapshot(
         ...(targetLevel ? { targetLevel } : {}),
         ...(geography ? { matchGeography: geography } : {}),
         ...(gradeRange ? { gradeRange } : {}),
-      }),
+      }, intent),
     // Without roles the facts are the whole search: another profile's list does not stand in.
     targetRoles.length > 0
       ? {

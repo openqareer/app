@@ -79,6 +79,9 @@ export interface SourceObservations {
   readonly lastReadingSucceeded: boolean | null;
   readonly lastNonEmptyReadingAt: string | null;
   readonly consecutiveEmptyReadings: number;
+  /** B886: последнее чтение без ошибки и когда о долгом молчании писали в журнал. */
+  readonly lastSucceededReadingAt?: string;
+  readonly staleReportedAt?: string;
   /** Начало окна постоянства: старше него опросы забываются. */
   readonly windowStartedAt: string | null;
   readonly windowReadings: number;
@@ -256,6 +259,12 @@ export function recordReading(
         : (previous.consecutiveNotFound ?? 0) + (reading.notFound && quiet ? 1 : 0),
     outageAt: outageAfterReading(outageBefore, reading, at),
     ...(previous.openPage ? { openPage: previous.openPage } : {}),
+    ...(previous.staleReportedAt ? { staleReportedAt: previous.staleReportedAt } : {}),
+    ...(reading.succeeded
+      ? { lastSucceededReadingAt: at }
+      : previous.lastSucceededReadingAt
+        ? { lastSucceededReadingAt: previous.lastSucceededReadingAt }
+        : {}),
     ...(previous.agedBoard ? { agedBoard: previous.agedBoard } : {}),
     ...(previous.newToday ? { newToday: previous.newToday } : {}),
   };

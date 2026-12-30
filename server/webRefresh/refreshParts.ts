@@ -18,6 +18,8 @@ import type { ListingIndexHistory } from '../seo/catalogIndexing';
 import type { SitemapFile } from '../seo/sitemapXml';
 import { readSalaryMarketIndex } from '../salaryMarket/salaryMarketSnapshot';
 import type { CountryCatalog } from '../../shared/salaryCountryCities';
+import { REPORT_MARKETS, type CountryReport, type ReportMarket } from '../../shared/foreignReport';
+import { countryReportFrom } from '../salaryMarket/countryReport';
 import {
   countryCatalogCodes,
   countryCatalogFrom,
@@ -35,7 +37,8 @@ import { readCatalogSources, type CatalogSourceCount } from '../vacancies/catalo
 export const PART_ROWS = 2_000;
 const FOREIGN_COUNTRY_PAUSE_MS = 5_000;
 
-export type WebRefreshJob = 'landing' | 'sitemap' | 'salary' | 'countries' | 'foreign-countries';
+export type WebRefreshJob =
+  'landing' | 'sitemap' | 'salary' | 'countries' | 'foreign-countries' | 'country-reports';
 
 export interface WebRefreshInput {
   readonly path: string;
@@ -66,6 +69,11 @@ export type WebRefreshPart =
   | { readonly kind: 'salary-us-role'; readonly role: CountryRole }
   | { readonly kind: 'salary-done' }
   | { readonly kind: 'country-catalog'; readonly code: string; readonly catalog: CountryCatalog }
+  | {
+      readonly kind: 'country-report';
+      readonly code: ReportMarket['code'];
+      readonly report: CountryReport;
+    }
   | { readonly kind: 'country-failed'; readonly code: string; readonly message: string };
 
 export function chunksOf<T>(items: readonly T[], size: number = PART_ROWS): T[][] {
@@ -129,6 +137,23 @@ async function* foreignCountryParts(
   }
 }
 
+/** B921: отчёты стран по очереди с паузой; внутри страны чтение идёт короткими порциями. */
+async function* countryReportParts(
+  database: DatabaseSync,
+  pauseMs: number,
+): AsyncGenerator<WebRefreshPart> {
+  for (const [index, market] of REPORT_MARKETS.entries()) {
+    if (index > 0) await setTimeout(pauseMs);
+    try {
+      const report = await countryReportFrom(database, market);
+      yield { kind: 'country-report', code: market.code, report };
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      yield { kind: 'country-failed', code: market.code, message };
+    }
+  }
+}
+
 /** Читает на своём соединении readOnly и отдаёт части по одной; соединение закрывается в конце. */
 export async function* readWebRefresh(input: WebRefreshInput): AsyncGenerator<WebRefreshPart> {
   const database = new DatabaseSync(input.path, { readOnly: true });
@@ -139,6 +164,8 @@ export async function* readWebRefresh(input: WebRefreshInput): AsyncGenerator<We
     else if (input.job === 'countries') yield* countryParts(database);
     else if (input.job === 'foreign-countries')
       yield* foreignCountryParts(database, input.pauseMs ?? FOREIGN_COUNTRY_PAUSE_MS);
+    else if (input.job === 'country-reports')
+      yield* countryReportParts(database, input.pauseMs ?? FOREIGN_COUNTRY_PAUSE_MS);
     else yield* sitemapParts(database, input.sitemapSeen);
   } finally {
     database.close();

@@ -443,7 +443,8 @@ async function readAssessmentContext(
 
 /** The background pass builds what «Карьера» will read for a role (prod 19.11). */
 export async function warmAssessmentContext(deps: RouteDeps, candidateId: string, role: string) {
-  await readAssessmentContext(deps, candidateId, resolveAssessedRole(deps, candidateId, role), true);
+  const assessed = resolveAssessedRole(deps, candidateId, role);
+  await readAssessmentContext(deps, candidateId, assessed, true, { background: true });
 }
 
 /** In one piece: for a caller without a requirement reader, whose summary is short. */

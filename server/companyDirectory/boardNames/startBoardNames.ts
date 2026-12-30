@@ -5,6 +5,7 @@ import { curationQueues } from '../curation/curationQueues';
 import { FreehireClient } from '../freehire/freehireClient';
 import { BoardNameJob } from './boardNameJob';
 import { BOARD_NAME_ACTOR } from './boardNameRecords';
+import { PAYCOR_NAMES_ACTOR, startPaycorNames } from './paycorNames';
 
 const EVERY_MS = 60_000;
 
@@ -17,10 +18,7 @@ interface StartOptions {
   };
 }
 
-function buildJob(
-  { db, encryptionKey, log }: StartOptions,
-  mode: 'count' | 'on',
-): BoardNameJob {
+function buildJob({ db, encryptionKey, log }: StartOptions, mode: 'count' | 'on'): BoardNameJob {
   const curation = new CompanyCuration(db, curationQueues(db, { encryptionKey }));
   const freehire = new FreehireClient();
   return new BoardNameJob(
@@ -29,14 +27,26 @@ function buildJob(
     {
       companyCard: (slug) => freehire.companyCard(slug),
       pause: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-      rename: (companyKey, name) => void curation.editFields(companyKey, { name }, BOARD_NAME_ACTOR),
+      rename: (companyKey, name) =>
+        void curation.editFields(companyKey, { name }, BOARD_NAME_ACTOR),
       log: (fields, message) => log.info(fields, message),
     },
   );
 }
 
+/** B984: the checked file, under its own key; writes through the same edit layer. */
+function startPaycorFile({ db, encryptionKey, log }: StartOptions): void {
+  const curation = new CompanyCuration(db, curationQueues(db, { encryptionKey }));
+  startPaycorNames(
+    db,
+    (companyKey, name) => void curation.editFields(companyKey, { name }, PAYCOR_NAMES_ACTOR),
+    log,
+  );
+}
+
 /** Its own timer: a request to a platform waits longer than a worker turn may. */
 export function startBoardNames(options: StartOptions): void {
+  startPaycorFile(options);
   const mode = boardNameMode();
   if (mode === 'off') return;
   const job = buildJob(options, mode);

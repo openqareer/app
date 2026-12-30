@@ -135,6 +135,8 @@ export interface AutoApplyState {
   readonly unanswered: number;
   /** Столько одобренных откликов ждёт приложение, которое давно не открывали; `0` — ждать нечего. */
   readonly waitingForApp: number;
+  /** Вакансии пропускаются: кандидат не назвал страны, где вправе работать. */
+  readonly needsWorkCountries?: boolean;
 }
 
 /**

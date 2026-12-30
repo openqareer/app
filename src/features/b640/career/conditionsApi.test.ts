@@ -39,6 +39,50 @@ beforeEach(() => {
   api.removeCandidateStopCompany.mockResolvedValue(undefined);
 });
 
+describe('B922: где у кандидата есть право на работу', () => {
+  const RIGHTS = [{ country: 'RS', status: 'authorized' }, { country: 'US', status: 'needs_visa' }];
+  const open = async () => {
+    api.getDecisionProfile.mockResolvedValue({ ...PROFILE, workRights: RIGHTS });
+    return loadConditions(new AbortController().signal);
+  };
+
+  it('читает только страны, где работать можно', async () => {
+    expect((await open()).conditions.workCountries).toEqual(['RS']);
+  });
+
+  it('пишет добавленное и снятое, ответы анкет о других странах остаются', async () => {
+    const data = await open();
+    // Пока экран открыт, анкета записала ещё одну страну.
+    api.getDecisionProfile.mockResolvedValue({ ...PROFILE, workRights: [...RIGHTS, { country: 'AM', status: 'authorized' }] });
+    await saveConditions(data, { ...data.conditions, workCountries: ['US', 'KZ'] });
+    expect(api.putDecisionProfile).toHaveBeenCalledTimes(1);
+    expect(api.putDecisionProfile.mock.calls[0]?.[1]).toEqual([
+      { country: 'AM', status: 'authorized' },
+      { country: 'US', status: 'authorized' },
+      { country: 'KZ', status: 'authorized' },
+    ]);
+  });
+
+  it('страны не менялись: право на работу не отправляется', async () => {
+    const data = await open();
+    const salaryFrom = { ...data.conditions.salaryFrom, amountRubles: 500_000 };
+    await saveConditions(data, { ...data.conditions, salaryFrom });
+    expect(api.putDecisionProfile.mock.calls[0]?.[1]).toBeUndefined();
+  });
+
+  it('отмена возвращает прежний ответ «нужна виза», а не стирает страну', async () => {
+    const needsVisa = { country: 'US', status: 'needs_visa' };
+    api.getDecisionProfile.mockResolvedValue({ ...PROFILE, workRights: [needsVisa] });
+    const data = await loadConditions(new AbortController().signal);
+    const saved = await saveConditions(data, { ...data.conditions, workCountries: ['US'] });
+    const authorized = [{ country: 'US', status: 'authorized' }];
+    expect(api.putDecisionProfile.mock.calls[0]?.[1]).toEqual(authorized);
+    api.getDecisionProfile.mockResolvedValue({ ...PROFILE, workRights: authorized });
+    await saveConditions(saved, data.conditions);
+    expect(api.putDecisionProfile.mock.calls[1]?.[1]).toEqual([needsVisa]);
+  });
+});
+
 describe('условия поиска', () => {
   it('читает профиль ограничений и стоп-лист', async () => {
     const data = await loadConditions(new AbortController().signal);

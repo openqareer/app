@@ -46,8 +46,12 @@ async function warmedApp() {
     { ...EMPTY_RESUME_DRAFT, targetRole: 'Инженер данных' },
     [],
   );
+  const intents: unknown[] = [];
   const engine = {
-    getMatchedVacanciesAsync: async () => pool(40),
+    getMatchedVacanciesAsync: async (_profile: unknown, intent: unknown) => (
+      intents.push(intent),
+      pool(40)
+    ),
     restore: () => ({ clusters: 0, sources: 0 }),
   };
   const lines: string[] = [];
@@ -78,12 +82,21 @@ async function warmedApp() {
     const timings = lines.map((line) => JSON.parse(line)).filter((line) => line.msg === 'matched-vacancies-timing');
     return timings.at(-1) as { listServed: string; prepareMs: number; listMs: number };
   };
-  return { precompute, read, lines };
+  return { precompute, read, lines, intents };
 }
 
 describe('the list is built ahead of the reader (PRB-041)', () => {
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it('B940: the pass and its warmer read as background', async () => {
+    const { precompute, intents } = await warmedApp();
+
+    await precompute.run();
+
+    expect(intents.length).toBeGreaterThan(0);
+    expect(intents).toEqual(intents.map(() => expect.objectContaining({ background: true })));
   });
 
   it('the first read after a background pass finds the list ready', async () => {

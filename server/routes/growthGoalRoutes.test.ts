@@ -127,6 +127,7 @@ describe('цель роста с флагом B640', () => {
       state: 'no_goal',
       company: 'Вектор Банк',
       title: 'Руководитель разработки',
+      diaryResults: 1,
     });
     expect((await call(app, 'PUT', GOAL, flagged, { goal: 'boss' })).statusCode).toBe(400);
     const chosen = await call(app, 'PUT', GOAL, flagged, { goal: 'promotion' });
@@ -154,6 +155,27 @@ describe('цель роста с флагом B640', () => {
       chosenAt: '2026-02-01T09:00:00.000Z',
       targetRole: null,
     });
+  });
+});
+
+describe('B876: счёт записей «Дневника» без цели', () => {
+  it('считает только результаты за последний год', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-30T09:00:00.000Z'));
+    const { app, candidateStore, id } = await setup();
+    candidateStore.careerDiaryRepo.createWorkplace(id, {
+      company: 'Норд Строй',
+      title: 'Руководитель проектного офиса',
+      startDate: '2025-01-09',
+    });
+    const add = (date: string, kind: 'result' | 'problem', key: string) =>
+      candidateStore.diaryEntryRepo.create(id, { date, kind, text: key }, key);
+    add('2026-12-01', 'result', 'a');
+    add('2025-12-30', 'result', 'b');
+    add('2025-12-29', 'result', 'c');
+    add('2026-12-02', 'problem', 'd');
+    const data = (await call(app, 'GET', PATH, flagged)).json().data;
+    expect(data.diaryResults).toBe(2);
   });
 });
 

@@ -187,3 +187,55 @@ describe('B396: прежние черновики не меняются', () => 
     expect((await h.get(BASE, 'flagged.test')).json().data.total).toBe(0);
   });
 });
+
+describe('B876: автор поста из своих связей', () => {
+  const POST_URL = 'https://www.linkedin.com/posts/pavel-kim_releases-activity-7000000000000000001-ab';
+  const AUTHOR = { name: 'Павел Ким', roleTitle: 'CTO', companyName: 'Гринкод' };
+
+  async function withContact() {
+    const env = await setup();
+    const saved = await env.h.app.inject({
+      method: 'PUT',
+      url: '/api/v1/candidate/connection-contacts/pavel',
+      headers: { authorization: `Bearer ${env.h.tokens['flagged.test']}`, origin: 'http://localhost:3000' },
+      payload: {
+        fullName: AUTHOR.name, roleTitle: AUTHOR.roleTitle, companyName: AUTHOR.companyName,
+        linkedinUrl: 'https://www.linkedin.com/in/pavel-kim', relationship: 'Коллега', strength: 'strong',
+      },
+    });
+    expect(saved.statusCode).toBe(201);
+    const draft = (await env.send(BASE, { url: POST_URL, text: 'Как мы ушли от ночных релизов' })).json().data;
+    return { ...env, draft };
+  }
+
+  it('есть в ленте, в очереди и в отправленных', async () => {
+    const { h, send, sql, draft } = await withContact();
+    const read = async (url: string) => (await h.get(url, 'flagged.test')).json().data;
+    expect((await read(BASE)).items[0].author).toEqual(AUTHOR);
+    await send(`${BASE}/approve`, { draftIds: [draft.draftId] });
+    const queue = await read('/api/v1/candidate/b640/linkedin/queue?offset=0&limit=20');
+    expect(queue.items[0].author).toEqual(AUTHOR);
+    sql("UPDATE candidate_linkedin_queue SET state = 'done' WHERE draft_id = ?", draft.draftId);
+    const journal = await read('/api/v1/candidate/b640/linkedin/journal');
+    expect(journal.events[0]).toMatchObject({ kind: 'comment_published', author: AUTHOR });
+  });
+
+  it('без совпадения и чужим постом без адреса автора нет', async () => {
+    const { h, send } = await withContact();
+    await send(BASE, { text: 'Пост без адреса' });
+    const items = (await h.get(BASE, 'flagged.test')).json().data.items;
+    expect(items[0].author).toBeNull();
+    expect(items[1].author).toEqual(AUTHOR);
+  });
+
+  it('без согласия «Связи для рекомендаций» автора нет', async () => {
+    const { h } = await withContact();
+    const off = await h.app.inject({
+      method: 'DELETE',
+      url: '/api/v1/me/consents/connection_referrals',
+      headers: { authorization: `Bearer ${h.tokens['flagged.test']}`, origin: 'http://localhost:3000' },
+    });
+    expect(off.statusCode, off.body).toBeLessThan(300);
+    expect((await h.get(BASE, 'flagged.test')).json().data.items[0].author).toBeNull();
+  });
+});

@@ -17,6 +17,8 @@ export interface ApplyOptions extends ResponsesMockOptions {
   readonly withPath?: boolean;
   /** У вакансии есть анкета работодателя. */
   readonly questionnaire?: boolean;
+  /** B922: форму заполнит автоотклик, вместо вопросов видны контакты. */
+  readonly autoApply?: boolean;
   /** B843: факты, на которых построено первое письмо. */
   readonly letterFacts?: readonly string[];
   /** Длинный список стран, как у настоящих анкет Greenhouse (B641). */
@@ -405,6 +407,7 @@ export async function mockApply(page: Page, options: ApplyOptions = {}): Promise
       missingRequired: 0,
       readAt: null,
       submittedAt: formSubmittedAt,
+      ...(options.autoApply ? { autoApply: true } : {}),
     };
   };
   await page.route('**/api/v1/candidate/vacancies/*/questionnaire**', async (route) => {

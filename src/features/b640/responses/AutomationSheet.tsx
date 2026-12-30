@@ -13,6 +13,7 @@ import { loadCampaign } from '../career/careerApi';
 import { DateInput } from '../kit/DateInput';
 import { buildNodePath } from '../routes';
 import { RenewMandate } from './RenewMandate';
+import { WorkCountriesLine } from './WorkCountriesLine';
 import { useAsync } from './data/useAsync';
 import { automationRoleOptions, type AutomationRoleOption } from './model/automationRoles';
 import {
@@ -349,6 +350,7 @@ function RulesSheet({ open, snapshot, view, outdated, onClose, onSaved, onFailed
       footer={<SaveFooter busy={busy} onSave={() => void save()} onClose={onClose} />}
     >
       {outdated ? <RenewMandate onLeave={onClose} /> : null}
+      {snapshot.autoApply?.needsWorkCountries ? <WorkCountriesLine onLeave={onClose} /> : null}
       <SheetFields
         id={id}
         draft={draft}

@@ -20,6 +20,9 @@ const warnThrough = (log: WarmLog | undefined) => ({
   warn: (details: Record<string, unknown>, message: string) => log?.error(details, message),
 });
 
+/** B940: also behind a screen (`rebuildBehindSealedList`), whose answer does not wait for this. */
+const UNWAITED = { background: true } as const;
+
 /**
  * The read of a candidate opening the cabinet, without a request: no filters and the saved sort.
  * It has to land on the address that read looks for (`matchedListWarm.test.ts` holds that).
@@ -47,7 +50,7 @@ export async function warmMatchedList(
     };
   });
   const snapshot = await backgroundStep('list:snapshot', () =>
-    readMatchedSnapshot(engine, candidateId, confirmedSkills, targetRoles, targetLevel, geography));
+    readMatchedSnapshot(engine, candidateId, confirmedSkills, targetRoles, targetLevel, geography, UNWAITED));
   const orderLog = warnThrough(log);
   const input = {
     snapshot,

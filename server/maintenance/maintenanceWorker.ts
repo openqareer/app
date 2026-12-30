@@ -33,7 +33,7 @@ import { nextStorePassDelayMs, runStorePass, STORE_PASS_DELAY_MS } from './store
 import { guardStep } from './guardStep';
 import type { StorePassMark } from './storePassMark';
 import type { StorePassOptions } from '../vacancies/storePassSteps';
-import { followSideReads, type SyncWaveEngine } from '../vacancies/sideLane';
+import { followSideReads, logStalePlatforms, type SyncWaveEngine } from '../vacancies/sideLane';
 
 export { STORE_PASS_MIN_GAP_MS } from './storePass';
 export type * from './maintenanceSteps';
@@ -385,6 +385,7 @@ export class MaintenanceWorker {
     // B886: обещание боковых чтений `syncDue` ставит до первого ожидания — такт их не ждёт.
     const side = followSideReads(this.engine.sideReads?.(), this.log, (o) => this.reportWave(o));
     void this.track(side, 'side-lane-failed', undefined);
+    logStalePlatforms(this.engine, this.log);
     return this.track(
       wave.finally(() => {
         this.syncWaveRunning = false;
