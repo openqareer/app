@@ -119,6 +119,26 @@ describe('B911: порция досок, остановленных по воз�
     expect(held()).toEqual(['a', 'c']);
   });
 
+  it('доску, где новых больше 50, читает, но берёт с неё только снятие', async () => {
+    let room = false;
+    const { tick, held, lists, ids } = await stopped(['big'], {
+      perTick: 10,
+      roomForNew: () => room,
+    });
+    const many = Array.from({ length: 53 }, (_, n) => `new-${n}`);
+    lists.set(ids[0]!, ['a', 'b', ...many]);
+    await tick(8);
+    expect(held()).toEqual(['a', 'b']);
+
+    // Место есть, но список больше нашего на 53: доска читается, новые ждут.
+    room = true;
+    lists.set(ids[0]!, ['a', ...many]);
+    const read = await tick(16);
+    expect(read.reads).toEqual(ids);
+    expect(read.aged).toMatchObject({ read: 1, removed: 1, added: 0, noRoom: 53 });
+    expect(held()).toEqual(['a']);
+  });
+
   it('берёт не больше предела, а на один узел — не больше обычного', async () => {
     const many = Array.from({ length: 30 }, (_, i) => `b${i}`);
     const spread = await stopped(many, { perTick: 10 });
