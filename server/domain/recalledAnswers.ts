@@ -12,9 +12,12 @@ import { questionTextKey } from './applicationQuestionnaire';
 const PORTABLE =
   /notice period|start date|available to start|when (?:can|could) you (?:start|join)|years?\b.*\bexperience|experience\b.*\byears?|(?:level|proficiency|fluency).*(?:english|german|french|spanish|portuguese|russian)|(?:english|german|french|spanish|portuguese|russian).*(?:level|proficiency|fluency)|linkedin|github|portfolio|highest (?:level of )?(?:education|degree)|срок отработки|когда .*(?:приступить|выйти)|уровень .*(?:язык|английск|немецк)|сколько лет|стаж|образование/iu;
 
-/** Уточнение к соседнему вопросу и всё, что привязано к этой компании или праву. */
+/** Уточнение к соседнему вопросу и всё, что привязано к компании, праву или согласию. */
 const BOUND =
-  /^(?:if|please (?:explain|specify|describe)|other)\b|^(?:если|уточните)|\b(?:our|this)\b|authori[sz]|visa|consent|agree|salary|наш|эт(?:ой|у|ом) /iu;
+  /^(?:if|please (?:explain|specify|describe)|other)\b|^(?:если|уточните)|\b(?:our|this)\b|authori[sz]|right to work|work permit|visa|sponsor|relocat|consent|agree|acknowledg|certif|confirm|accept|privacy|personal data|salary|соглас|персональн|подтвержда|разрешени|гражданств|виз[аыу]|переезд|наш|эт(?:ой|у|ом) /iu;
+
+/** Длиннее этого — уже не вопрос о факте, а заявление: в нём нужное слово стоит случайно. */
+const PORTABLE_MAX_LENGTH = 120;
 
 export interface EarlierForm {
   readonly questions: readonly QuestionnaireQuestion[];
@@ -58,7 +61,8 @@ export function recalledAnswers(
   return unique(questions).flatMap((question) => {
     const text = latest.get(shapeOf(question));
     const wording = questionTextKey(question.text);
-    const isPortable = PORTABLE.test(wording) && !BOUND.test(wording);
+    const isPortable =
+      wording.length <= PORTABLE_MAX_LENGTH && PORTABLE.test(wording) && !BOUND.test(wording);
     if (answered.has(question.id) || !isPortable || !text?.trim() || !fits(question, text)) {
       return [];
     }

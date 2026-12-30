@@ -84,6 +84,12 @@ describe('ответы на ту же формулировку с другой �
     'If yes, how many years of experience?',
     'Please explain',
     'Согласие на обработку персональных данных',
+    'Подтверждаю, что сведения про образование и стаж верны',
+    'I certify that my LinkedIn profile is accurate',
+    'I confirm my years of experience are stated truthfully',
+    'Do you have the right to work and years of experience?',
+    'Acknowledgement: your portfolio may be processed under our privacy policy',
+    `Highest level of education. ${'By applying you accept everything written here. '.repeat(3)}`,
   ])('всё остальное спрашивает заново: %s', (question) => {
     const earlier = [form(text('a', question), 'Yes')];
     expect(recalledAnswers([text('b', question)], earlier, [])).toEqual([]);
