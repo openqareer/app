@@ -7,8 +7,14 @@ const CONDITIONS_VIEW = 'conditions';
  * C10 «Условия и география» — состояние S9 без своего узла карты: открывается
  * параметром адреса. Ссылка «Зарплата от — в условиях поиска» из «Вакансий» ведёт сюда.
  */
-export function conditionsPath(): string {
-  return `${buildNodePath('s09')}?view=${CONDITIONS_VIEW}`;
+export function conditionsPath(field?: 'work-countries'): string {
+  const path = `${buildNodePath('s09')}?view=${CONDITIONS_VIEW}`;
+  return field ? `${path}&field=${field}` : path;
+}
+
+/** Поле, к которому ведёт ссылка: экран открывается на нём. */
+export function linkedConditionsField(search: string): string | null {
+  return new URLSearchParams(search).get('field');
 }
 
 export function isConditionsView(search: string): boolean {

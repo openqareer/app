@@ -198,7 +198,8 @@ function Questions({
 
 /** Чего не хватает до отправки: сервер принимает отклик только с одобренным письмом. */
 export function pending(props: MobileApplyProps): { text: string; warn?: boolean } | null {
-  if (props.inline) return null;
+  // B922: форму автоотклика заполняет приложение, вставлять кандидату нечего.
+  if (props.inline || props.questionnaire.form?.autoApply) return null;
   if (props.onSite) {
     return props.byContact ? null : { text: t('Резюме и письмо вставьте в форму на сайте') };
   }

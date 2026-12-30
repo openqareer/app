@@ -22,6 +22,7 @@ import { candidateGenderOf } from '../domain/candidateGenderOf';
 import { EMPTY_RESUME_DRAFT } from '../domain/resumeDraft';
 import { russianTextProblems } from '../domain/russianText';
 import type { MatchedVacancyItem } from '../vacancies/multiSourceVacancyEngine';
+import { STANDARD_QUESTION_PREFIX } from '../domain/manualApplyQuestions';
 import { rowIds } from '../domain/sentApplication';
 import { sentVacancyKeys, vacancyKeys } from '../domain/vacancyKeys';
 import { resolveRowVacancyCluster } from '../vacancies/poolVacancyCluster';
@@ -30,6 +31,7 @@ import { ensureSavedApplication } from './automationSavedApplication';
 import { hasMaxPlan, siteFormOf } from './autoApplyPorts';
 import { cardRowIds, closedRecords, createPlaceCheck, isRecordAt, isTargetRole, rowIdOf, suitableRecords } from './autoApplyRecord';
 import { hasAutoApplyResume, prepareAutoApplyResume } from './autoApplyResume';
+import { createWorkRightFilter } from './autoApplyWorkRight';
 import { readCampaign } from './campaignContext';
 import { readB640PoolRows } from './b640MatchedVacancyRoutes';
 import { readB640ListContext } from './b640VacancyContext';
@@ -43,8 +45,6 @@ const TICK_MS = 10 * 60_000;
 const FIRST_RUN_MS = 5 * 60_000;
 /** Письмо не написалось — к этой вакансии возвращаемся через сутки, проход идёт к следующим. */
 const LETTER_RETRY_MS = 24 * 60 * 60_000;
-/** Типовые вопросы заданы заранее: спросит ли о них форма, ещё не известно. */
-const STANDARD_QUESTION_PREFIX = 'std-';
 
 /** Источник на карточке отклика: площадка вакансии словами. */
 const SOURCES: Readonly<Record<AutoApplyPlatform, string>> = {
@@ -292,9 +292,10 @@ async function readVacancies(
 ): Promise<readonly AutoApplyVacancy[]> {
   const rows = (await readB640PoolRows(deps, app, candidateId, readB640ListContext(deps, candidateId), {})) ?? [];
   const minimum = autoApplyMinimumFit(minimumMatchPercent);
+  const workRight = createWorkRightFilter(deps, candidateId);
   const choice = {
     roles,
-    suits: createPlaceCheck(deps, candidateId),
+    suits: workRight.suits(createPlaceCheck(deps, candidateId)),
     closed: closedRecords(deps),
     wished: readCampaign(deps.candidateStore, candidateId).careerGeography?.labels,
   };
@@ -303,12 +304,14 @@ async function readVacancies(
   const found: AutoApplyVacancy[] = [];
   let sliceStart = performance.now();
   for (const item of fitting) {
-    const vacancy = autoApplyVacancyOf(item, roles, platforms, () => suitableRecords(deps, item.cluster, choice));
+    const vacancy = workRight.choose(item, () =>
+      autoApplyVacancyOf(item, roles, platforms, () => suitableRecords(deps, item.cluster, choice)));
     if (vacancy) found.push(vacancy);
     if (performance.now() - sliceStart < SLICE_MS) continue;
     await nextTurn();
     sliceStart = performance.now();
   }
+  workRight.done();
   return found;
 }
 
