@@ -145,6 +145,7 @@ import { scheduleCatalogFuturePublished } from './vacancies/catalogFuturePublish
 import { scheduleSalaryLabelBackfill } from './vacancies/salaryLabelBackfillSchedule';
 import { scheduleRemoteScopeBackfill } from './vacancies/remoteScopeBackfillSchedule';
 import { scheduleDuplicateIndexDrop } from './vacancies/duplicateIndexDrop';
+import { citySectionsMode, scheduleCityEntries } from './vacancies/cityEntries/cityEntriesFill';
 import { scheduleCityPlaces } from './vacancies/cityPlacesSchedule';
 import { scheduleMatchFacts } from './vacancies/matchFactsSchedule';
 import { matchRowMoveMode } from './vacancies/matchRowMove';
@@ -830,6 +831,14 @@ try {
   );
   // B879: города склеек — изменившиеся и один раз старые.
   stopJobs.push(scheduleCityPlaces(semanticDatabase, log));
+  // B978: карточка в разделе каждого своего города; включает OPENQAREER_CITY_SECTIONS=fill:<карточек>|fill|on.
+  stopJobs.push(
+    scheduleCityEntries(
+      semanticDatabase,
+      citySectionsMode(process.env.OPENQAREER_CITY_SECTIONS),
+      log,
+    ),
+  );
   // B840: счётчики пула по источникам: триггеры, порционное заполнение и ночная сверка.
   stopJobs.push(schedulePoolCounts(semanticDatabase, log));
   // B627 / B643-9: домен, карьеры и ATS без модели (решение владельца 11.11), ≤480 компаний в сутки.

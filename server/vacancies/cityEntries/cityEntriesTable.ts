@@ -1,0 +1,205 @@
+/**
+ * B978: карточка в разделе каждого своего города. `catalog_entries` хранит один, главный город;
+ * здесь — все города карточки из `vacancy_city_places`. Раздел читает свои строки по главному
+ * городу и добавляет эти: карточка остаётся одна, в общем числе она считается один раз.
+ *
+ * Имена колонок не повторяют `catalog_entries`: условия каталога написаны без псевдонима таблицы.
+ * `shown` — карточка открыта и это не её главный город; его, роль и дату ведут триггеры.
+ */
+import type { DatabaseSync, StatementSync } from 'node:sqlite';
+import { sameCompany, sameTitle } from '../../domain/applyTarget/sameVacancy';
+import { createPassCursor } from '../../maintenance/passCursor';
+import { catalogPlaceOf, REMOTE_PLACE } from '../vacancyCatalogFacets';
+import type { CatalogEntryRow } from '../vacancyCatalogProjection';
+
+const SHOWN = (row: string, city: string): string =>
+  `(${row}.status = 'active' AND ${row}.path <> '' AND ${row}.place_slug IS NOT ${city})`;
+
+const CHANGED = ['entry_key', 'status', 'path', 'place_slug', 'role_slug', 'published_ms'];
+const differs = (columns: readonly string[]): string =>
+  columns.map((column) => `OLD.${column} IS NOT NEW.${column}`).join(' OR ');
+
+/** Города карточки пересчитает очередь `vacancy_city_dirty`, если они у неё есть. */
+const MARK = `INSERT INTO vacancy_city_dirty (cluster_id) SELECT NEW.cluster_id
+   WHERE EXISTS (SELECT 1 FROM vacancy_city_places WHERE cluster_id = NEW.cluster_id);`;
+
+export const CITY_ENTRIES_SCHEMA = `
+CREATE TABLE IF NOT EXISTS catalog_city_entries (
+  city TEXT NOT NULL,
+  ms INTEGER NOT NULL,
+  entry TEXT NOT NULL,
+  role TEXT,
+  shown INTEGER NOT NULL,
+  PRIMARY KEY (city, ms DESC, entry)
+) STRICT, WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS catalog_city_entries_by_entry ON catalog_city_entries(entry);
+CREATE TRIGGER IF NOT EXISTS catalog_city_entries_deleted AFTER DELETE ON catalog_entries
+BEGIN DELETE FROM catalog_city_entries WHERE entry = OLD.entry_key; END;
+CREATE TRIGGER IF NOT EXISTS catalog_city_entries_changed
+AFTER UPDATE OF ${CHANGED.join(', ')} ON catalog_entries WHEN ${differs(CHANGED)}
+BEGIN UPDATE OR REPLACE catalog_city_entries SET entry = NEW.entry_key, ms = NEW.published_ms,
+  role = NEW.role_slug, shown = ${SHOWN('NEW', 'city')} WHERE entry = OLD.entry_key; END;
+CREATE TRIGGER IF NOT EXISTS catalog_city_entries_renamed
+AFTER UPDATE OF title, company ON catalog_entries WHEN ${differs(['title', 'company'])}
+BEGIN ${MARK} END;
+CREATE TRIGGER IF NOT EXISTS catalog_city_entries_added AFTER INSERT ON catalog_entries
+BEGIN ${MARK} END;
+`;
+
+const statements = new WeakMap<DatabaseSync, Map<string, StatementSync>>();
+
+/** Под замком порции тысяча карточек: операторы готовятся один раз на соединение. */
+function prepared(database: DatabaseSync, sql: string): StatementSync {
+  const known = statements.get(database) ?? new Map<string, StatementSync>();
+  statements.set(database, known);
+  const statement = known.get(sql) ?? database.prepare(sql);
+  known.set(sql, statement);
+  return statement;
+}
+
+const created = new WeakSet<DatabaseSync>();
+
+/** Таблицу создаёт обслуживание по ключу; создана — дальше ведётся всегда, иначе устарела бы. */
+export function hasCityEntries(database: DatabaseSync): boolean {
+  if (created.has(database)) return true;
+  const found = database
+    .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'catalog_city_entries'")
+    .get();
+  if (found) created.add(database);
+  return Boolean(found);
+}
+
+interface Opening {
+  readonly title: string;
+  readonly company: string;
+  readonly places: string;
+}
+
+interface OpeningPlace {
+  readonly title: string;
+  readonly company: string;
+  /** Место, как его назвала запись, по разделу каталога. */
+  readonly byCity: ReadonlyMap<string, string>;
+}
+
+/** Вакансии склейки с разделами их городов: чтение и разбор, без записи. */
+export function openingPlaces(database: DatabaseSync, clusterId: string): OpeningPlace[] {
+  const openings = prepared(
+    database,
+    'SELECT title, company, places FROM vacancy_city_places WHERE cluster_id = ?',
+  ).all(clusterId) as unknown as Opening[];
+  return openings.map(({ title, company, places }) => {
+    const byCity = new Map<string, string>();
+    for (const [, location] of JSON.parse(places) as [string, string][]) {
+      const slug = sectionOf(location);
+      if (slug && !byCity.has(slug)) byCity.set(slug, location);
+    }
+    return { title, company, byCity };
+  });
+}
+
+function sectionOf(location: string): string | undefined {
+  const slug = catalogPlaceOf({ location, isRemote: false } as CatalogEntryRow)?.slug;
+  return slug === REMOTE_PLACE ? undefined : slug;
+}
+
+/** Города вакансии карточки; чужая должность или работодатель в склейке — не её города. */
+function citiesOf(
+  card: { readonly title: string; readonly company: string },
+  openings: readonly OpeningPlace[],
+): Map<string, string> {
+  const own = openings.filter(
+    (opening) => sameTitle(card.title, opening.title) && sameCompany(card.company, opening.company),
+  );
+  return new Map(own.flatMap((opening) => [...opening.byCity]));
+}
+
+/** Строки городов одной карточки; зовётся внутри транзакции, пишет только разницу. */
+export function writeCityEntries(
+  database: DatabaseSync,
+  clusterId: string,
+  openings: readonly OpeningPlace[] = openingPlaces(database, clusterId),
+): number {
+  const card = prepared(
+    database,
+    'SELECT entry_key AS entry, title, company FROM catalog_entries WHERE cluster_id = ?',
+  ).get(clusterId) as { entry: string; title: string; company: string } | undefined;
+  if (!card) return 0;
+  const wanted = citiesOf(card, openings);
+  const stored = prepared(database, 'SELECT city FROM catalog_city_entries WHERE entry = ?').all(
+    card.entry,
+  ) as unknown as { city: string }[];
+  const known = new Set(stored.map((row) => row.city));
+  const gone = [...known].filter((city) => !wanted.has(city));
+  const fresh = [...wanted.keys()].filter((city) => !known.has(city));
+  if (gone.length > 0) {
+    prepared(
+      database,
+      `DELETE FROM catalog_city_entries
+        WHERE entry = ? AND city IN (SELECT value FROM json_each(?))`,
+    ).run(card.entry, JSON.stringify(gone));
+  }
+  if (fresh.length > 0) {
+    prepared(
+      database,
+      `INSERT INTO catalog_city_entries (city, ms, entry, role, shown)
+       SELECT j.value, e.published_ms, e.entry_key, e.role_slug, ${SHOWN('e', 'j.value')}
+         FROM json_each(?) j CROSS JOIN catalog_entries e WHERE e.cluster_id = ?`,
+    ).run(JSON.stringify(fresh), clusterId);
+  }
+  return gone.length + fresh.length;
+}
+
+/** Карточка в разделе не главного своего города называет этот город, а не главный. */
+export function inOwnCity(
+  database: DatabaseSync,
+  card: CatalogEntryRow,
+  city: string,
+): CatalogEntryRow {
+  if (card.placeSlug === city) return card;
+  const location = citiesOf(card, openingPlaces(database, card.clusterId)).get(city);
+  const place = location && catalogPlaceOf({ location, isRemote: false } as CatalogEntryRow);
+  if (!place) return card;
+  return { ...card, location, placeSlug: place.slug, placeLabel: place.label };
+}
+
+/** Где остановилось заполнение; `done` — раздел можно читать. */
+export interface FillPosition {
+  readonly after: string;
+  readonly cards: number;
+  readonly rows: number;
+  readonly done: boolean;
+}
+
+const isPosition = (value: unknown): value is FillPosition => {
+  const at = value as FillPosition | null;
+  return (
+    typeof at?.after === 'string' &&
+    typeof at.cards === 'number' &&
+    typeof at.rows === 'number' &&
+    typeof at.done === 'boolean'
+  );
+};
+
+export const fillCursor = (database: DatabaseSync) =>
+  createPassCursor<FillPosition>(database, {
+    name: 'city-entries-fill',
+    version: '1',
+    accepts: isPosition,
+  });
+
+const filled = new WeakSet<DatabaseSync>();
+
+/** Раздел читает дополнительные города: ключ `on`, таблица есть и заполнена до конца. */
+export function citySectionsOn(database: DatabaseSync): boolean {
+  if (process.env.OPENQAREER_CITY_SECTIONS !== 'on') return false;
+  if (filled.has(database)) return true;
+  if (!hasCityEntries(database)) return false;
+  // Веб-сервер только читает: курсор здесь не создаётся.
+  const row = database
+    .prepare("SELECT value FROM maintenance_cursors WHERE name = 'city-entries-fill'")
+    .get() as { value: string } | undefined;
+  const done = row !== undefined && (JSON.parse(row.value) as FillPosition).done;
+  if (done) filled.add(database);
+  return done;
+}
