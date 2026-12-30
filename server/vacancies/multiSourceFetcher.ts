@@ -21,6 +21,7 @@ import type { SourceFetcher } from './multiSourceVacancyEngine';
 import type { RobotsFetcher } from './robotsPolicyLoader';
 import type { HhCrawlCoordinator } from './hhCrawlCoordinator';
 import { pagingPlanFor, type PagedRequest } from './pagedJsonSources';
+import { readDailyPass } from './dailyPass';
 import type { SourceReading } from './multiSourceVacancyEngine';
 import { CROSSOVER_KONTENT_URL, CROSSOVER_SOURCE_ID, fetchCrossover } from './crossoverSource';
 import { LINKEDIN_SOURCE_ID, fetchLinkedinGuest } from './linkedinGuestSource';
@@ -14052,7 +14053,7 @@ async function readJsonPayload(
     signal,
   });
   if (!res.ok) {
-    const errorBody = await res.text().catch(() => '');
+    const errorBody = await readVacancyText(res, request.url).catch(() => '');
     if (isCloudflareChallenge(res.status, errorBody)) {
       const stealthRes = await fetchStealth(request.url, {
         method: request.method,
@@ -14073,7 +14074,13 @@ async function readJsonPayload(
     throw unreachableError(res);
   }
   const observedAt = new Date().toISOString();
-  return { payload: await res.json(), observedAt };
+  return { payload: await readJsonBody(res, request.url), observedAt };
+}
+
+/** B911: тело читается с пределом; заглушка без потока — как прежде. */
+async function readJsonBody(res: Response, url: string): Promise<unknown> {
+  if (!res.body?.getReader) return res.json();
+  return JSON.parse(await readVacancyText(res, url)) as unknown;
 }
 
 function isTimeoutError(err: unknown): boolean {
@@ -14116,6 +14123,23 @@ async function fetchPagedJsonApi(
 ): Promise<SourceReading> {
   const plan = pagingPlanFor(source.id);
   if (!plan) throw new Error(`vacancy_source_paging_missing: ${source.id}`);
+  if (plan.dailyPass) {
+    const readPage = async (page: PagedRequest, isFirst: boolean) => {
+      const pause = () => sleep(plan.delayMs * 4);
+      const { payload, observedAt } = await fetchFirstPageOnce(page, isFirst, pause, fetchStealth);
+      const context = { observedAt, sourceName: source.name, sourceUrl: page.url };
+      return { payload, vacancies: normalizeJsonSource(source.id, payload, context) };
+    };
+    const vacancies = await readDailyPass({
+      sourceId: source.id,
+      targetUrl: source.targetUrl,
+      plan: { ...plan, dailyPass: plan.dailyPass },
+      readPage,
+      pause: () => sleep(jitter(plan.delayMs, now)),
+      now,
+    });
+    return { vacancies, partial: true };
+  }
   const vacancies: UnifiedVacancy[] = [];
   let request: PagedRequest | null = plan.first(source.targetUrl, now(), source.id);
   let pagesRead = 0;
@@ -14192,6 +14216,7 @@ async function fetchLinkedinGuestSource(
 export const BAYT_PAGES_PER_SYNC = 5;
 import { readJsonLdPostings } from './freehire/jsonLdPosting';
 import { inStage } from './syncStages';
+import { readVacancyText } from './vacancyResponse';
 import { isUkgProHost } from './ukgProBoards';
 export const BAYT_DELAY_MS = 1_000;
 
@@ -14457,11 +14482,16 @@ async function fetchJsonOrCareerSite(
       company: source.name.replace(/ \(LinkedIn\)$/, ''),
       organizationId: source.linkedinOrgId,
     };
-    return fetchLinkedinCompanyVacancies(target, {
+    let partial = false;
+    const vacancies = await fetchLinkedinCompanyVacancies(target, {
       sourceId: source.id,
       maxPages: 10,
       customFetch: budgetedFetch(linkedinBudget, 'companies', deps.linkedinFetch ?? fetch),
+      onPartial: () => {
+        partial = true;
+      },
     });
+    return partial ? { vacancies, partial } : vacancies;
   }
   if (source.type === 'career_site' && source.id === YC_WORK_AT_STARTUP_SOURCE_ID) {
     return fetchYcWorkAtStartup(source);

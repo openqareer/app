@@ -12,7 +12,13 @@ import type { VacancySourceConfig } from '../domain/unifiedVacancy';
  */
 
 /** Их состояние общее с главным потоком или не про темп площадки. */
-const SHARED_WITH_MAIN = ['atsRequestPacing', 'atsBoardSourceFetchers', 'syncStages'];
+const SHARED_WITH_MAIN = [
+  'atsRequestPacing',
+  'atsBoardSourceFetchers',
+  'syncStages',
+  // пороги размера ответа: меняются только тестами
+  'vacancyResponse',
+];
 /** Всё, что заводит свою очередь к площадке. */
 const PACER_FACTORIES = new Set(['createFeedClient', 'createPlatformPacer']);
 

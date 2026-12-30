@@ -11,7 +11,9 @@ const NAMESAKE = /^(?:name|company_website_differs)/;
 
 const testBoards = new Set<string>();
 const namesakes = new Set<string>();
-for (const row of verdicts.refused) {
+/** A board moved to its real owner stays refused for the card it was taken from. */
+const moved = verdicts.placementsToMove.map((row) => [...row, 'name_differs: moved']);
+for (const row of [...verdicts.refused, ...moved]) {
   const [place = '', companyKey = '', reason = ''] = row.map((value) => value ?? '');
   const board = /^ats:([a-z0-9]+):(.+)$/.exec(place);
   if (!board) continue;

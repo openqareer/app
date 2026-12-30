@@ -1,4 +1,5 @@
 import { gunzipSync } from 'node:zlib';
+import { noteLargeResponse, RESPONSE_LIMIT_BYTES } from '../vacancyResponse';
 import type { UnifiedVacancy } from '../../domain/unifiedVacancy';
 import { readSitemap } from '../freehire/sitemapJsonLdFeed';
 import type { FeedClient } from '../freehire/feedClient';
@@ -39,10 +40,12 @@ const PAGE = 100;
 const MAX_FILES = 100;
 const BLOCKED = /\b(403|429)\b/;
 
-const unzip = (bytes: Buffer): string =>
-  bytes[0] === 0x1f && bytes[1] === 0x8b
-    ? gunzipSync(bytes, { maxOutputLength: 64 << 20 }).toString('utf8')
-    : bytes.toString('utf8');
+const unzip = (bytes: Buffer, url: string): string => {
+  if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) return bytes.toString('utf8');
+  const unpacked = gunzipSync(bytes, { maxOutputLength: RESPONSE_LIMIT_BYTES });
+  noteLargeResponse(url, unpacked.byteLength, true);
+  return unpacked.toString('utf8');
+};
 
 /** Из индекса берутся только свои файлы: тот же https-адрес площадки, без повторов. */
 function jobFiles(locs: readonly string[], file: RegExp, root: string): string[] {
@@ -91,7 +94,7 @@ export function sitemapPlan(spec: SitemapSpec): PlatformPlan<string, SitemapEntr
     async readPage(client, url, page) {
       if (cache?.url !== url || page === 0) {
         const bytes = Buffer.from(await client.getBytes(url));
-        const body = unzip(bytes);
+        const body = unzip(bytes, url);
         const index = readSitemap(body);
         if (index.isIndex) {
           // Индекс внутри индекса не читается: иначе обход не имеет конца.

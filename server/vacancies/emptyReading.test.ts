@@ -71,12 +71,35 @@ describe('пустое чтение при открытых вакансиях',
     warn.mockRestore();
   });
 
-  it('пустой полный список закрывает доску по обычным правилам', async () => {
+  it('пустой полный список никого не снимает: снимет только страница (B985)', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { engine, read } = setup();
     await read([vacancy('a')]);
 
-    expect((await read([])).lastStatus).toBe('healthy');
-    expect(engine.getVacancies().items).toHaveLength(0);
+    const empty = await read([]);
+
+    expect(empty.lastStatus).toBe('degraded');
+    expect(empty.lastErrorMessage).toMatch(/^empty_reading n=1 open=1 since=/);
+    expect(engine.getVacancies().items).toHaveLength(1);
+    warn.mockRestore();
+  });
+
+  it('карьерный сайт только дополняется: выпавшая из чтения вакансия остаётся', async () => {
+    let listed = [vacancy('a'), vacancy('b')];
+    const engine = new MultiSourceVacancyEngine({
+      sources: [{ ...SOURCE, id: 'src-skelar-consumer', type: 'career_site' }],
+      fetcher: async () =>
+        listed.map((item) => ({
+          ...item,
+          provenance: { ...item.provenance, sourceId: 'src-skelar-consumer' },
+        })),
+    });
+    await engine.syncSource('src-skelar-consumer');
+
+    listed = [vacancy('a')];
+    await engine.syncSource('src-skelar-consumer');
+
+    expect(engine.getVacancies().items).toHaveLength(2);
   });
 
   it('своё невыполненное чтение и частичное с записями не считаются пустыми', async () => {

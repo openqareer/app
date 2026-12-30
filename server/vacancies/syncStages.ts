@@ -20,6 +20,7 @@ export type SyncStage =
 
 export interface SyncRecord {
   readonly provider: string;
+  readonly sourceId?: string;
   readonly startedAtMs: number;
   stage: SyncStage;
   /** B903: прерывает все запросы этого опроса. */
@@ -68,10 +69,11 @@ export function noteStall(ms: number): void {
   stalledTotalMs += ms;
 }
 
-export function newSyncRecord(provider: string): SyncRecord {
+export function newSyncRecord(provider: string, sourceId?: string): SyncRecord {
   const now = Date.now();
   return {
     provider,
+    ...(sourceId ? { sourceId } : {}),
     startedAtMs: now,
     stage: 'other',
     abort: new AbortController(),
@@ -132,6 +134,11 @@ const current = new AsyncLocalStorage<SyncRecord>();
 
 export function runTracked<T>(record: SyncRecord, run: () => Promise<T>): Promise<T> {
   return current.run(record, run);
+}
+
+/** Источник текущего опроса; вне опроса — нет. */
+export function syncSourceId(): string | undefined {
+  return current.getStore()?.sourceId;
 }
 
 /** Помечает ожидание стадией; вне опроса — просто выполняет. */

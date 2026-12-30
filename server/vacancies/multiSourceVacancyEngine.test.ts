@@ -445,7 +445,16 @@ describe('MultiSourceVacancyEngine', () => {
       recluster: { mode: 'sync' },
       fetcher: async () => {
         round += 1;
-        return round < 3 ? [vacancy] : [];
+        // B985: пустое чтение не снимает, поэтому замену показывает чтение с другой вакансией.
+        const next = {
+          ...vacancy,
+          id: 'stable-2',
+          fingerprint: 'other-fp',
+          title: 'Other Designer',
+          url: 'https://stable.test/2',
+          provenance: { ...vacancy.provenance, externalId: 'stable-2' },
+        };
+        return round < 3 ? [vacancy] : [next];
       },
     });
 
@@ -454,7 +463,9 @@ describe('MultiSourceVacancyEngine', () => {
     await engine.syncSource('stable-source');
     expect(engine.getActiveClusters()[0]?.vacanciesCount).toBe(1);
     await engine.syncSource('stable-source');
-    expect(engine.getActiveClusters()).toEqual([]);
+    expect(engine.getActiveClusters().map((cluster) => cluster.canonicalTitle)).toEqual([
+      'Other Designer',
+    ]);
   });
 });
 
