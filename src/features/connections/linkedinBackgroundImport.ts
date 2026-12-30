@@ -90,6 +90,9 @@ const UNRECOGNISED_PATIENCE_POLLS = 8;
 const SIGN_IN_LIMIT_MS = 15 * 60_000;
 /** B968: LinkedIn has shown no page at all since the window opened. */
 const FIRST_PAGE_LIMIT_MS = 2 * 60_000;
+/** B968: after that, no call of the window has come back for this long. */
+const STALL_LIMIT_MS = 5 * 60_000;
+const STALL_CHECK_MS = 30_000;
 /** A dead window must not hold the outcome, or «Повторить» would join the dead run. */
 const CLOSE_LIMIT_MS = 10_000;
 const PERSON_STAGES: ReadonlySet<SessionWaitingStage> = new Set(['login', 'otp', 'captcha']);
@@ -177,6 +180,10 @@ interface RunProgress {
   signedIn: boolean;
   /** LinkedIn has shown a page of its own or asked for a person. */
   answered: boolean;
+  /** When the window last came back from a call, on the run's clock. */
+  lastActivity: number;
+  /** The capture is complete: a slow save is not a silent window. */
+  saving: boolean;
   /** The run is over: a late answer of the window starts nothing. */
   abandoned: boolean;
   lastUrl: string;
@@ -198,11 +205,22 @@ function pageCode(url: string): string {
   }
 }
 
+/** Marks the window alive whenever one of its calls settles, either way. */
+function touching<T>(
+  dependencies: LinkedInBackgroundImportDependencies,
+  progress: RunProgress,
+  call: Promise<T>,
+): Promise<T> {
+  return call.finally(() => {
+    progress.lastActivity = (dependencies.now ?? Date.now)();
+  });
+}
+
 async function inspectAndRemember(
   dependencies: LinkedInBackgroundImportDependencies,
   progress: RunProgress,
 ): Promise<SessionInspectionResult> {
-  const page = await dependencies.inspectCurrentPage();
+  const page = await touching(dependencies, progress, dependencies.inspectCurrentPage());
   if (progress.abandoned) throw new Error('linkedin_import_abandoned');
   progress.lastUrl = page.url || progress.lastUrl;
   progress.answered ||=
@@ -216,7 +234,7 @@ function createBackgroundFlow(
 ) {
   return createLinkedInSessionImportFlow({
     inspectCurrentPage: () => inspectAndRemember(dependencies, progress),
-    readSessionPage: dependencies.readSessionPage,
+    readSessionPage: (url) => touching(dependencies, progress, dependencies.readSessionPage(url)),
     onDetailProgress: dependencies.onDetailProgress,
     detailReadThrottle: dependencies.detailReadThrottle,
     pauseBetweenDetailReads: dependencies.pauseBetweenDetailReads,
@@ -234,6 +252,28 @@ function createBackgroundFlow(
   });
 }
 
+const STALLED = Symbol('stalled');
+
+/**
+ * Ends a run whose calls never come back. Before LinkedIn shows anything the
+ * limit is short; after that only a long silence ends it — a sign-in the
+ * candidate is slow with keeps being polled.
+ */
+async function watchSilence(
+  dependencies: LinkedInBackgroundImportDependencies,
+  progress: RunProgress,
+): Promise<typeof NO_ANSWER | typeof STALLED> {
+  const deadline = dependencies.deadline ?? defaultSleep;
+  const now = dependencies.now ?? Date.now;
+  await deadline(FIRST_PAGE_LIMIT_MS);
+  if (!progress.answered) return NO_ANSWER;
+  while (!progress.abandoned) {
+    await deadline(STALL_CHECK_MS);
+    if (!progress.saving && now() - progress.lastActivity >= STALL_LIMIT_MS) return STALLED;
+  }
+  return new Promise<never>(() => undefined);
+}
+
 async function pollUntilImported(
   dependencies: LinkedInBackgroundImportDependencies,
 ): Promise<Outcome> {
@@ -241,18 +281,21 @@ async function pollUntilImported(
     needsPerson: false,
     signedIn: false,
     answered: false,
+    lastActivity: (dependencies.now ?? Date.now)(),
+    saving: false,
     abandoned: false,
     lastUrl: '',
   };
-  const silence = (dependencies.deadline ?? defaultSleep)(FIRST_PAGE_LIMIT_MS).then(() =>
-    // Once LinkedIn has answered, only the poll itself ends the run.
-    progress.answered ? new Promise<never>(() => undefined) : NO_ANSWER,
-  );
-  const outcome = await Promise.race([pollPages(dependencies, progress), silence]);
-  if (outcome !== NO_ANSWER) return outcome;
+  const outcome = await Promise.race([
+    pollPages(dependencies, progress),
+    watchSilence(dependencies, progress),
+  ]);
   progress.abandoned = true;
+  if (outcome !== NO_ANSWER && outcome !== STALLED) return outcome;
   dependencies.onNoAnswer?.(pageCode(progress.lastUrl));
-  return { phase: 'failed', message: messages().noAnswer };
+  const signedInStall = outcome === STALLED && progress.signedIn;
+  const message = signedInStall ? messages().captureFailed : messages().noAnswer;
+  return { phase: 'failed', message };
 }
 
 async function pollPages(
@@ -276,7 +319,10 @@ async function pollPages(
       // it, one failed capture ends the attempt (B157).
       if (progress.signedIn) return { phase: 'failed', message: messages().captureFailed };
     }
-    if (result?.status === 'ready') return save(dependencies, result);
+    if (result?.status === 'ready') {
+      progress.saving = true;
+      return save(dependencies, result);
+    }
     const waited = now() - started;
     if (progress.abandoned) break;
     if (result) {
