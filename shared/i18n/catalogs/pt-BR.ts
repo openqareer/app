@@ -1155,6 +1155,7 @@
 "Это действие недоступно для текущего вопроса.":["Esta ação não está disponível para a pergunta atual."],\
 "Не удалось сохранить стратегию. Попробуйте позже.":["Não foi possível salvar a estratégia. Tente novamente mais tarde."],\
 "Проверьте стратегию: от 3 до 5 тем, частота — раз в неделю или раз в 2 недели.":["Confira a estratégia: de 3 a 5 temas, com frequência de uma vez por semana ou a cada 2 semanas."],\
+"Хлебные крошки":["Caminho de navegação"],\
 "Отклик уже отправлен.":["Esta candidatura já foi enviada."],\
 "Отклик уже отправляется через hh.ru.":["Esta candidatura já está sendo enviada pelo hh.ru."],\
 "Проверьте вакансию.":["Confira a vaga."],\
@@ -1382,7 +1383,6 @@
 "с зарплатой":["com salário"],\
 "Свежие вакансии":["Vagas recentes"],\
 "Сейчас в этом списке {count}. Он пополняется, когда площадки публикуют новые; ниже — списки рядом, где выбор больше.":["Esta lista tem agora ",["count"],". Ela cresce quando as plataformas publicam novas; abaixo há listas próximas com mais opções."],\
-"Хлебные крошки":["Caminho de navegação"],\
 "Эта роль":["Este cargo"],\
 "Загружаем…":["Carregando…"],\
 "Зарплата":["Salário"],\
@@ -1723,6 +1723,26 @@
 "Полезные доказательства":["Comprovações úteis"],\
 "Расхождения с резюме":["Não confere com seu currículo"],\
 "Устаревшие профили":["Perfis desatualizados"],\
+"{count, plural, one {# компания} few {# компании} many {# компаний} other {# компании}}":[["count","plural",{"one":["#"," empresa"],"other":["#"," empresas"]}]],\
+"{source} Города: {cities}.":[["source"]," Cidades: ",["cities"],"."],\
+"Бразилия":["Brasil"],\
+"Вакансии, открытые сейчас в крупных городах: сколько их, где они и какие работодатели нанимают.":["Vagas abertas agora nas grandes cidades: quantas são, onde estão e quem contrata."],\
+"Зарплаты в вакансиях":["Salários nas vagas"],\
+"Источник: открытый каталог OpenQareer. Выборка: {sample} с вилкой «от — до», {date}.":["Fonte: catálogo aberto de vagas da OpenQareer. Amostra: ",["sample"]," com faixa salarial, ",["date"],"."],\
+"Источник: открытый каталог OpenQareer. Выборка: {sample}, {date}.":["Fonte: catálogo aberto de vagas da OpenQareer. Amostra: ",["sample"],", ",["date"],"."],\
+"Медиана вилок {per} до налогов. Половина вакансий платит {range}.":["Mediana das faixas ",["per"],", antes dos impostos. Metade das vagas paga ",["range"],"."],\
+"Обновлено {date}":["Atualizado em ",["date"]],\
+"открыто в крупных городах на {date}":["abertas nas grandes cidades em ",["date"]],\
+"Отчёты о рынке":["Relatórios de mercado"],\
+"Посчитать зарплату на руки":["Calcular o salário líquido"],\
+"Рынок труда в Бразилии в {year} году":["Mercado de trabalho no Brasil em ",["year"]],\
+"Рынок труда в Германии в {year} году":["Mercado de trabalho na Alemanha em ",["year"]],\
+"Рынок труда в Испании в {year} году":["Mercado de trabalho na Espanha em ",["year"]],\
+"Рынок труда в США и Великобритании в {year} году":["Mercado de trabalho nos EUA e no Reino Unido em ",["year"]],\
+"Рынок труда во Франции в {year} году":["Mercado de trabalho na França em ",["year"]],\
+"Составить резюме под вакансию":["Adaptar o currículo a uma vaga"],\
+"Франция":["França"],\
+"Цифры обновляются, загляните через пару минут.":["Os números estão sendo atualizados. Volte em alguns minutos."],\
 "{count, plural, one {# вакансия} few {# вакансии} many {# вакансий} other {# вакансии}}":[["count","plural",{"one":["#"," vaga"],"other":["#"," vagas"]}]],\
 "{lower} – {upper} в год":[["lower"]," – ",["upper"]," por ano"],\
 "{role}: зарплата в США в {year} году":[["role"],": salário nos EUA em ",["year"]],\
@@ -1765,19 +1785,15 @@
 "Открытый каталог OpenQareer, {date}.":["Catálogo aberto da OpenQareer, ",["date"],"."],\
 "открытый каталог вакансий OpenQareer, крупные города: {cities}":["catálogo aberto de vagas da OpenQareer, principais cidades: ",["cities"]],\
 "открытый каталог вакансий OpenQareer, крупные города: {cities}; доски: {boards}":["catálogo aberto de vagas da OpenQareer, principais cidades: ",["cities"],"; sites de vagas: ",["boards"]],\
-"Посчитать зарплату на руки":["Calcular o salário líquido"],\
 "Сколько зарабатывают в Великобритании по вакансиям в {year} году":["Quanto se ganha no Reino Unido segundo as vagas em ",["year"]],\
 "Сколько зарабатывают в Германии по вакансиям в {year} году":["Quanto se ganha na Alemanha segundo as vagas em ",["year"]],\
 "Сколько зарабатывают в Испании по вакансиям в {year} году":["Quanto se ganha na Espanha segundo as vagas em ",["year"]],\
 "Сколько зарабатывают в США по вакансиям в {year} году":["Quanto se ganha nos EUA segundo as vagas em ",["year"]],\
 "Сколько зарабатывают во Франции по вакансиям в {year} году":["Quanto se ganha na França segundo as vagas em ",["year"]],\
 "Сколько платят по профессии {role} в США?":["Quanto se paga para ",["role"]," nos EUA?"],\
-"Составить резюме под вакансию":["Adaptar o currículo a uma vaga"],\
 "Суммы в долларах США за год":["Valores anuais em dólares americanos"],\
 "Типичная вилка в вакансиях США по профессии {role}: от {lower} до {upper} в год. {taxes} Выборка: {sample} с вилкой, {date}.":["Faixa típica nas vagas dos EUA para ",["role"],": de ",["lower"]," a ",["upper"]," por ano. ",["taxes"]," Amostra: ",["sample"]," com faixa, ",["date"],"."],\
 "Уровень не указан":["Nível não informado"],\
-"Франция":["França"],\
-"Цифры обновляются, загляните через пару минут.":["Os números estão sendo atualizados. Volte em alguns minutos."],\
 "Частые вопросы о зарплате в Великобритании":["Perguntas frequentes sobre salários no Reino Unido"],\
 "Частые вопросы о зарплате в Германии":["Perguntas frequentes sobre salários na Alemanha"],\
 "Частые вопросы о зарплате в Испании":["Perguntas frequentes sobre salários na Espanha"],\
@@ -1844,7 +1860,6 @@
 "Настройки cookie":["Configurações de cookies"],\
 "О проекте":["Sobre"],\
 "Открыть кабинет":["Abrir minha área"],\
-"Отчёты о рынке":["Relatórios de mercado"],\
 "Персональные данные":["Privacidade (em inglês)"],\
 "Поддержка":["Suporte"],\
 "Помощь":["Ajuda"],\
@@ -1907,7 +1922,6 @@
 "Без вычетов на детей, ФСЗН 1 % в пределах лимита по Белстату.":["Sem deduções por filhos, 1% ao fundo de proteção social dentro do limite do Belstat."],\
 "Без накопительной пенсии.":["Sem previdência capitalizada."],\
 "Без статуса cadre и дополнительной медстраховки, один налоговый пай. Налог на высокие доходы (CEHR) не учтён.":["Sem status de cadre e sem plano de saúde complementar, uma parte fiscal. O imposto sobre altas rendas (CEHR) não está incluído."],\
-"Бразилия":["Brasil"],\
 "ВНЖ по работе: подоходный налог, накопительная пенсия и военный взнос.":["Residência para trabalho: imposto de renda, previdência capitalizada e contribuição militar."],\
 "Декабрь":["dezembro"],\
 "Иностранный работник: подоходного налога и обязательных взносов нет.":["Trabalhador estrangeiro: sem imposto de renda nem contribuições obrigatórias."],\
@@ -6212,6 +6226,9 @@
 "Ответы на {count, plural, one {# главный вопрос} few {# главных вопроса} many {# главных вопросов} other {# главных вопросов}} о поиске работы":["Respostas para ",["count","plural",{"one":["#"," pergunta principal"],"many":["#"," de perguntas principais"],"other":["#"," perguntas principais"]}]," sobre busca de emprego"],\
 "Темы":["Temas"],\
 "Узнайте, что мешает именно вам":["Descubra o que está atrapalhando você"],\
+"Вакансии по городам":["Vagas por cidade"],\
+"Востребованные роли":["Cargos mais procurados"],\
+"Открытые вакансии":["Vagas abertas"],\
 " — тренажёр с ИИ в Standard.":[" — treino com IA no Standard."],\
 "«Расскажите о случае, когда…» — ответ по методу STAR":["“Conte uma situação em que…” — resposta pelo método STAR"],\
 "[i] из [n]":["[i] de [n]"],\

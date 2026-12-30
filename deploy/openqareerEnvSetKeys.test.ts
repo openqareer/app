@@ -57,6 +57,7 @@ const KEYS: Readonly<Record<string, string>> = {
   OPENQAREER_SILENT_ARCHIVE: 'off',
   OPENQAREER_SITEMAP_CARDS: 'off',
   OPENQAREER_FOREIGN_SALARY: 'on',
+  OPENQAREER_FOREIGN_REPORTS: 'on',
   OPENQAREER_SITE_PAGE_REMOVAL: 'off',
   OPENQAREER_BOARD_NAMES: 'count',
   OPENQAREER_BOARD_NAMES_LIMIT: '50',
@@ -209,6 +210,16 @@ describe('openqareer-env-set: зарплаты GB, ES, FR (B921)', () => {
     for (const value of ['on', 'off']) {
       expect(run(`OPENQAREER_FOREIGN_SALARY=${value}\n`, envFile())).toContain(
         'OPENQAREER_FOREIGN_SALARY set',
+      );
+    }
+  });
+});
+
+describe('openqareer-env-set: отчёты о рынке на других языках (B921)', () => {
+  it('принимает on и off', () => {
+    for (const value of ['on', 'off']) {
+      expect(run(`OPENQAREER_FOREIGN_REPORTS=${value}\n`, envFile())).toContain(
+        'OPENQAREER_FOREIGN_REPORTS set',
       );
     }
   });

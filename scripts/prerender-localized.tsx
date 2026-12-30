@@ -13,6 +13,7 @@ import {
   type TranslatedLanguageCode,
 } from '../shared/guides/localized';
 import { articleAlternateTags, localizedArticleRoutes } from '../shared/guides/localizedRoutes';
+import { isOutOfSearchArticle } from '../shared/guides/localizedPaths';
 import {
   localizedDocumentFile,
   localizedPath,
@@ -56,6 +57,44 @@ import {
   SitePathContext,
   SiteLanguageStaticContext,
 } from '../src/features/site/siteLanguageContext';
+
+interface HubText {
+  readonly title: string;
+  readonly description: string;
+  readonly crumb: string;
+}
+
+/** B921: у раздела руководств свои название и крошка, не блоговые. */
+const GUIDE_HUBS: Readonly<Record<TranslatedLanguageCode, HubText>> = {
+  en: {
+    title: 'Guides for job seekers',
+    description:
+      'How to write a resume and a cover letter, and how to run an executive job search.',
+    crumb: 'Guides',
+  },
+  de: {
+    title: 'Ratgeber für Bewerber',
+    description:
+      'Lebenslauf und Anschreiben schreiben und die Jobsuche als Führungskraft organisieren.',
+    crumb: 'Ratgeber',
+  },
+  es: {
+    title: 'Guías para candidatos',
+    description: 'Cómo hacer un currículum y cómo organizar la búsqueda de empleo para directivos.',
+    crumb: 'Guías',
+  },
+  fr: {
+    title: 'Guides pour les candidats',
+    description:
+      'Faire un CV, écrire une lettre de motivation et mener sa recherche de cadre dirigeant.',
+    crumb: 'Guides',
+  },
+  'pt-br': {
+    title: 'Guias para candidatos',
+    description: 'Como fazer um currículo e como conduzir a busca de emprego para executivos.',
+    crumb: 'Guias',
+  },
+};
 
 interface Translation {
   readonly content: SiteContent;
@@ -275,6 +314,33 @@ function englishLegalPages(
   }));
 }
 
+/** B921: руководства вне поиска; остальным статьям — пары языков. */
+function articleHead(kind: LocalizedGuide['kind'], russianPath: string): string {
+  if (isOutOfSearchArticle({ kind })) return '<meta name="robots" content="noindex, follow">';
+  return russianPath ? articleAlternateTags(russianPath) : '';
+}
+
+function hubTextOf(code: TranslatedLanguageCode, translation: Translation) {
+  return (kind: LocalizedGuide['kind']): HubText =>
+    kind === 'guides'
+      ? GUIDE_HUBS[code]
+      : {
+          title: translation.hubTitle,
+          description: translation.hubDescription,
+          crumb: translation.content.chrome.blog,
+        };
+}
+
+function collectionOf(
+  code: TranslatedLanguageCode,
+  hubText: (kind: LocalizedGuide['kind']) => HubText,
+) {
+  return (kind: LocalizedGuide['kind']) => {
+    const { crumb } = hubText(kind);
+    return { root: localizedPath(`/${kind}`, code), hubName: crumb, crumb, kind: crumb };
+  };
+}
+
 function articlePages(code: TranslatedLanguageCode, translation: Translation): Document[] {
   const articles = LOCALIZED_ARTICLES.filter((article) => article.language === code);
   const kinds = [...new Set(articles.map((article) => article.kind))];
@@ -291,25 +357,21 @@ function articlePages(code: TranslatedLanguageCode, translation: Translation): D
       </LocalizedShell>
     </GuideTextContext.Provider>
   );
-  const collection = (kind: LocalizedGuide['kind']) => ({
-    root: localizedPath(`/${kind}`, code),
-    hubName: translation.content.chrome.blog,
-    crumb: translation.content.chrome.blog,
-    kind: translation.content.chrome.blog,
-  });
+  const hubText = hubTextOf(code, translation);
+  const collection = collectionOf(code, hubText);
   const hubs = kinds.map((kind) => ({
     code,
     path: `/${kind}`,
     meta: {
-      title: `${translation.hubTitle} · OpenQareer`,
-      description: translation.hubDescription,
+      title: `${hubText(kind).title} · OpenQareer`,
+      description: hubText(kind).description,
     },
-    head: articleAlternateTags(`/${kind}`),
+    head: articleHead(kind, `/${kind}`),
     body: frame(
       <GuidesHubPage
         guides={articles.filter((article) => article.kind === kind)}
-        title={translation.hubTitle}
-        lead={translation.hubDescription}
+        title={hubText(kind).title}
+        lead={hubText(kind).description}
         collection={collection(kind)}
       />,
     ),
@@ -318,9 +380,10 @@ function articlePages(code: TranslatedLanguageCode, translation: Translation): D
     code,
     path: `/${article.kind}/${article.slug}`,
     meta: { title: article.title, description: article.description },
-    head: article.translationOf
-      ? articleAlternateTags(`/${article.kind}/${article.translationOf}`)
-      : '',
+    head: articleHead(
+      article.kind,
+      article.translationOf ? `/${article.kind}/${article.translationOf}` : '',
+    ),
     body: frame(<GuidePage guide={article} collection={collection(article.kind)} />),
   }));
   return [...hubs, ...single];

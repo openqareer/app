@@ -4632,6 +4632,10 @@ msgid "Проверьте стратегию: от 3 до 5 тем, частот
 msgstr "Check the strategy: 3 to 5 topics, posting once a week or every 2 weeks."
 
 #. js-lingui-explicit-id
+msgid "Хлебные крошки"
+msgstr "Breadcrumbs"
+
+#. js-lingui-explicit-id
 msgid "Отклик уже отправлен."
 msgstr "This application has already been sent."
 
@@ -5538,10 +5542,6 @@ msgstr "Fresh jobs"
 #. js-lingui-explicit-id
 msgid "Сейчас в этом списке {count}. Он пополняется, когда площадки публикуют новые; ниже — списки рядом, где выбор больше."
 msgstr "This list has {count} right now. It grows as job sites publish new ones; below are nearby lists with more to choose from."
-
-#. js-lingui-explicit-id
-msgid "Хлебные крошки"
-msgstr "Breadcrumbs"
 
 #. js-lingui-explicit-id
 msgid "Эта роль"
@@ -6904,6 +6904,86 @@ msgid "Устаревшие профили"
 msgstr "Outdated profiles"
 
 #. js-lingui-explicit-id
+msgid "{count, plural, one {# компания} few {# компании} many {# компаний} other {# компании}}"
+msgstr "{count, plural, one {# company} other {# companies}}"
+
+#. js-lingui-explicit-id
+msgid "{source} Города: {cities}."
+msgstr "{source} Cities: {cities}."
+
+#. js-lingui-explicit-id
+msgid "Бразилия"
+msgstr "Brazil"
+
+#. js-lingui-explicit-id
+msgid "Вакансии, открытые сейчас в крупных городах: сколько их, где они и какие работодатели нанимают."
+msgstr "Jobs open right now in major cities: how many there are, where they are and who is hiring."
+
+#. js-lingui-explicit-id
+msgid "Зарплаты в вакансиях"
+msgstr "Salaries in job postings"
+
+#. js-lingui-explicit-id
+msgid "Источник: открытый каталог OpenQareer. Выборка: {sample} с вилкой «от — до», {date}."
+msgstr "Source: the OpenQareer open job catalog. Sample: {sample} with a salary range, {date}."
+
+#. js-lingui-explicit-id
+msgid "Источник: открытый каталог OpenQareer. Выборка: {sample}, {date}."
+msgstr "Source: the OpenQareer open job catalog. Sample: {sample}, {date}."
+
+#. js-lingui-explicit-id
+msgid "Медиана вилок {per} до налогов. Половина вакансий платит {range}."
+msgstr "Median of salary ranges {per}, before tax. Half of the jobs pay {range}."
+
+#. js-lingui-explicit-id
+msgid "Обновлено {date}"
+msgstr "Updated {date}"
+
+#. js-lingui-explicit-id
+msgid "открыто в крупных городах на {date}"
+msgstr "open in major cities as of {date}"
+
+#. js-lingui-explicit-id
+msgid "Отчёты о рынке"
+msgstr "Market reports"
+
+#. js-lingui-explicit-id
+msgid "Посчитать зарплату на руки"
+msgstr "Calculate take-home pay"
+
+#. js-lingui-explicit-id
+msgid "Рынок труда в Бразилии в {year} году"
+msgstr "Job market in Brazil in {year}"
+
+#. js-lingui-explicit-id
+msgid "Рынок труда в Германии в {year} году"
+msgstr "Job market in Germany in {year}"
+
+#. js-lingui-explicit-id
+msgid "Рынок труда в Испании в {year} году"
+msgstr "Job market in Spain in {year}"
+
+#. js-lingui-explicit-id
+msgid "Рынок труда в США и Великобритании в {year} году"
+msgstr "US and UK job market in {year}"
+
+#. js-lingui-explicit-id
+msgid "Рынок труда во Франции в {year} году"
+msgstr "Job market in France in {year}"
+
+#. js-lingui-explicit-id
+msgid "Составить резюме под вакансию"
+msgstr "Tailor your resume to a job"
+
+#. js-lingui-explicit-id
+msgid "Франция"
+msgstr "France"
+
+#. js-lingui-explicit-id
+msgid "Цифры обновляются, загляните через пару минут."
+msgstr "The figures are updating. Check back in a couple of minutes."
+
+#. js-lingui-explicit-id
 msgid "{count, plural, one {# вакансия} few {# вакансии} many {# вакансий} other {# вакансии}}"
 msgstr "{count, plural, one {# job} other {# jobs}}"
 
@@ -7072,10 +7152,6 @@ msgid "открытый каталог вакансий OpenQareer, крупны
 msgstr "open OpenQareer job catalog, major cities: {cities}; job boards: {boards}"
 
 #. js-lingui-explicit-id
-msgid "Посчитать зарплату на руки"
-msgstr "Calculate take-home pay"
-
-#. js-lingui-explicit-id
 msgid "Сколько зарабатывают в Великобритании по вакансиям в {year} году"
 msgstr "What people earn in the UK, based on job postings in {year}"
 
@@ -7100,10 +7176,6 @@ msgid "Сколько платят по профессии {role} в США?"
 msgstr "How much do US job postings pay for {role}?"
 
 #. js-lingui-explicit-id
-msgid "Составить резюме под вакансию"
-msgstr "Tailor your resume to a job"
-
-#. js-lingui-explicit-id
 msgid "Суммы в долларах США за год"
 msgstr "Annual amounts in US dollars"
 
@@ -7114,14 +7186,6 @@ msgstr "Typical pay range in US job postings for {role}: {lower} to {upper} a ye
 #. js-lingui-explicit-id
 msgid "Уровень не указан"
 msgstr "Level not listed"
-
-#. js-lingui-explicit-id
-msgid "Франция"
-msgstr "France"
-
-#. js-lingui-explicit-id
-msgid "Цифры обновляются, загляните через пару минут."
-msgstr "The figures are updating. Check back in a couple of minutes."
 
 #. js-lingui-explicit-id
 msgid "Частые вопросы о зарплате в Великобритании"
@@ -7388,10 +7452,6 @@ msgid "Открыть кабинет"
 msgstr "Open workspace"
 
 #. js-lingui-explicit-id
-msgid "Отчёты о рынке"
-msgstr "Market reports"
-
-#. js-lingui-explicit-id
 msgid "Персональные данные"
 msgstr "Privacy policy"
 
@@ -7638,10 +7698,6 @@ msgstr "No funded pension."
 #. js-lingui-explicit-id
 msgid "Без статуса cadre и дополнительной медстраховки, один налоговый пай. Налог на высокие доходы (CEHR) не учтён."
 msgstr "Non-cadre employee, no supplementary health insurance, one tax share. The high-income surtax (CEHR) is not included."
-
-#. js-lingui-explicit-id
-msgid "Бразилия"
-msgstr "Brazil"
 
 #. js-lingui-explicit-id
 msgid "ВНЖ по работе: подоходный налог, накопительная пенсия и военный взнос."
@@ -24858,6 +24914,18 @@ msgstr "Topics"
 #. js-lingui-explicit-id
 msgid "Узнайте, что мешает именно вам"
 msgstr "Find out what’s holding you back"
+
+#. js-lingui-explicit-id
+msgid "Вакансии по городам"
+msgstr "Jobs by city"
+
+#. js-lingui-explicit-id
+msgid "Востребованные роли"
+msgstr "Roles in demand"
+
+#. js-lingui-explicit-id
+msgid "Открытые вакансии"
+msgstr "Open jobs"
 
 #. js-lingui-explicit-id
 msgid " — тренажёр с ИИ в Standard."

@@ -66,6 +66,15 @@ export function pageSiteCode(): SiteLanguageCode {
   return siteCodeForHtmlLang(interfaceLanguage());
 }
 
+/** B921: при выключенных отчётах сервер помечает страницу; клиент не возвращает на неё ссылку. */
+function reportsSwitchedOff(href: string): boolean {
+  return (
+    href === '/reports' &&
+    typeof document !== 'undefined' &&
+    document.querySelector('meta[name="oq-reports-off"]') !== null
+  );
+}
+
 /**
  * Адрес ссылки шапки и подвала на языке страницы; `null` — на этом языке такой страницы или блока
  * ещё нет, и пункта не будет. Перевели страницу (`translatedPaths`, `homeBlocks`) — пункт появился.
@@ -76,6 +85,7 @@ export function chromeHref(
   languages: readonly SiteLanguage[] = SITE_LANGUAGES,
 ): string | null {
   if (code === 'ru') return href;
+  if (reportsSwitchedOff(href)) return null;
   const language = siteLanguage(code, languages);
   if (href.startsWith('/#')) {
     const block = href.slice(2);

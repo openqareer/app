@@ -20,6 +20,11 @@ import {
   type SiteLanguage,
   type SiteLanguageCode,
 } from '../siteLanguages';
+import { EN_GUIDES } from './en';
+import { PT_BR_GUIDES } from './pt-br';
+import { ES_GUIDES } from './es';
+import { DE_GUIDES } from './de';
+import { FR_GUIDES } from './fr';
 import type { Guide } from './types';
 
 export type TranslatedLanguageCode = Exclude<SiteLanguageCode, 'ru'>;
@@ -41,6 +46,11 @@ export const LOCALIZED_ARTICLES: readonly LocalizedGuide[] = [
   ...ES_POSTS,
   ...DE_POSTS,
   ...FR_POSTS,
+  ...EN_GUIDES,
+  ...PT_BR_GUIDES,
+  ...ES_GUIDES,
+  ...DE_GUIDES,
+  ...FR_GUIDES,
 ];
 
 export function localizedArticlePath(article: LocalizedGuide): string {

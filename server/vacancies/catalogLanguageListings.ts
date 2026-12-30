@@ -18,7 +18,7 @@ const CYRILLIC = /[\u0400-\u04FF]/u;
 const NOT_A_ROLE =
   /initiativ|bewerberpool|talent\s*pool|banco de talentos|unsolicited|speculative|spontan|candidature|open application|\d{4}|_/iu;
 
-const isShownRole = (label: string): boolean => !CYRILLIC.test(label) && !NOT_A_ROLE.test(label);
+export const isShownRole = (label: string): boolean => !CYRILLIC.test(label) && !NOT_A_ROLE.test(label);
 
 function placeSummaries(
   code: CatalogLanguage,

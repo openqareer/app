@@ -32,7 +32,8 @@ import { registerAeoRoutes } from '../seo/aeoRoutes';
 import { registerPublicCurrencyRateRoutes } from './publicCurrencyRateRoutes';
 import { registerSalaryMarketRoutes } from './salaryMarketRoutes';
 import { registerLocalizedSalaryRoutes } from './localizedSalaryRoutes';
-import { hideForeignSalaryLinks } from './hiddenSalaryLinks';
+import { hideForeignReportLinks, hideForeignSalaryLinks } from './hiddenSalaryLinks';
+import { registerLocalizedReportRoutes } from './localizedReportRoutes';
 import { registerInterviewQuestionRoutes } from './interviewQuestionRoutes';
 import { registerGuideRoutes } from './guideRoutes';
 import { registerBlogRoutes } from './blogRoutes';
@@ -742,6 +743,7 @@ function registerPublicRoutes(
   registerAeoRoutes(app);
   registerSalaryMarketRoutes(app, config);
   registerLocalizedSalaryRoutes(app, config);
+  registerLocalizedReportRoutes(app, config);
   registerPublicCurrencyRateRoutes(app);
   registerInterviewQuestionRoutes(app, { ...config, signedIn });
   registerGuideRoutes(app, config);
@@ -782,7 +784,7 @@ function directDocumentFor(url: string, staticRoot: string): string | undefined 
   // Только канонический адрес: `/./index.html` или `/a/../index.html` не должны обойти список исключений.
   if (path.includes('%') || posix.normalize(path) !== path) return undefined;
   const document = path.endsWith('/') ? `${path.slice(1)}index.html` : path.slice(1);
-  if (document.startsWith('salary-template-')) return undefined;
+  if (/^(salary|report)-template-/u.test(document)) return undefined;
   if (DIRECT_IGNORED.has(document) || !existsSync(join(staticRoot, document))) return undefined;
   return document;
 }
@@ -810,6 +812,7 @@ export async function registerStaticDelivery(
   if (serveStatic) {
     ignoreModifiedSince(app);
     if (config.foreignSalary === false) hideForeignSalaryLinks(app);
+    if (config.foreignReports === false) hideForeignReportLinks(app);
     registerPublicRoutes(app, config, signedIn, readAuthorPhoto);
     registerDirectPages(app, config, pageCurrency);
     await app.register(fastifyStatic, {
@@ -826,6 +829,7 @@ export async function registerStaticDelivery(
         'llms-full.txt',
         'salary-market.html',
         'salary-template-*.html',
+        'report-template-*.html',
         // Carries pool tokens: only /faq answers it, with the numbers filled in.
         FAQ_DOCUMENT,
         ENTRY_DOCUMENT,
