@@ -13,6 +13,7 @@ import { checkIndexCoverage } from './catalogIndexCoverage';
 import { heavyRead } from '../maintenance/heavyReads/runHeavyRead';
 import { decodeSitemapUrls, type SitemapBuildSummary } from './catalogSitemapWrite';
 import { safeMessage } from './safeMessage';
+import { waitForSingleSiteProcess } from './sitemapDeployWait';
 import { withCurrentPages } from './sitemapCurrentPages';
 import { labelledTimer } from '../observability/backgroundSteps';
 import { runWebRefresh, type RunWebRefreshOptions } from '../webRefresh/runWebRefresh';
@@ -196,7 +197,10 @@ export function scheduleCatalogSitemapJob(
 ): () => void {
   const notifyIndexNow = createIndexNowNotifier(process.env.INDEXNOW_KEY, log);
   const notifyGoogle = createGoogleIndexingNotifier(googleIndexingKey(process.env), log);
+  const stopping = new AbortController();
   const run = async (): Promise<boolean> => {
+    // B957: не начинать, пока идёт выкатка и процессов сайта два.
+    if (!(await waitForSingleSiteProcess(log, { signal: stopping.signal }))) return false;
     let succeeded = false;
     const started = Date.now();
     try {
@@ -231,7 +235,11 @@ export function scheduleCatalogSitemapJob(
     }
     return succeeded;
   };
-  return scheduleWithReport(database, log, run);
+  const stop = scheduleWithReport(database, log, run);
+  return () => {
+    stopping.abort();
+    stop();
+  };
 }
 
 /**
