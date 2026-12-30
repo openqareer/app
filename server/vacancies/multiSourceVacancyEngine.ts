@@ -1219,12 +1219,13 @@ export class MultiSourceVacancyEngine {
   }
 
   private isPaused(sourceId: string, nowMs: number): boolean {
+    // B886: порция обхода — не вся площадка: по возрасту и снятым карточкам из неё не видно,
+    // жива ли площадка (XING, 25.12: 50 старых вакансий, и чтения встали). Отказы и темп
+    // ведёт расписание.
+    if (SIDE_LANE_SOURCE_IDS.has(sourceId)) return false;
     this.ensureClusters({ hydrateDisk: false });
-    const seen = this.observations.get(sourceId) ?? emptySourceObservations();
-    // B886: у площадки-источника карточки закрываются постоянно: выборка из одних снятых
-    // говорит об их возрасте, а не о смерти площадки (XING, 25.12: чтения встали).
     return isPausedByReadings(
-      SIDE_LANE_SOURCE_IDS.has(sourceId) ? { ...seen, linkCheck: undefined } : seen,
+      this.observations.get(sourceId) ?? emptySourceObservations(),
       nowMs,
       this.sourceQueue ? 'known_dates' : 'any_date',
     );
@@ -1241,12 +1242,15 @@ export class MultiSourceVacancyEngine {
       this.clusters.length > 0
         ? calculateSourceAuthenticity(sourceId, this.clusters)
         : rawObs.authenticity;
-    return describeSourceHealth(
+    const health = describeSourceHealth(
       { ...rawObs, authenticity },
       { addressStatus: this.rights.get(sourceId) ?? 'not_established' },
       nowMs,
       this.sourceQueue ? 'known_dates' : 'any_date',
     );
+    return SIDE_LANE_SOURCE_IDS.has(sourceId)
+      ? { ...health, liveness: { ...health.liveness, pausedBecause: null } }
+      : health;
   }
 
   /** Провал чтения: сбой сети и 5xx отличаются от 404 самой доски (B878). */

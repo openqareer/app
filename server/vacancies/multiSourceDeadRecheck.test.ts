@@ -123,6 +123,25 @@ describe('еженедельная перепроверка приостанов
     expect(calls).toBe(2);
   });
 
+  it('площадку-источник порция из одних старых вакансий не приостанавливает (XING, 25.12)', async () => {
+    let calls = 0;
+    const engine = new MultiSourceVacancyEngine({
+      sources: [source('src-fh-xing')],
+      fetcher: async (_source, _query) => {
+        calls += 1;
+        return Array.from({ length: 50 }, (_, index) => vacancy(`x${index}`, NOW - 200 * DAY_MS));
+      },
+    });
+    await engine.syncSource('src-fh-xing', undefined, NOW);
+    expect(livenessOf(engine, 'src-fh-xing', NOW)?.pausedBecause).toBeNull();
+
+    vi.setSystemTime(NOW + 2 * 60 * 60_000);
+    await engine.syncDue(Date.now());
+    await engine.sideReads();
+
+    expect(calls).toBe(2);
+  });
+
   it('перепроверяет за такт одну площадку, самую давнюю, и не занимает очередь живых', async () => {
     const seen: string[] = [];
     const engine = new MultiSourceVacancyEngine({

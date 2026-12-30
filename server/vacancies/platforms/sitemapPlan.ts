@@ -25,6 +25,8 @@ export interface SitemapSpec {
   readonly vacancy: RegExp;
   /** `lastmod` площадки — дата вакансии, а не дата сборки файла. */
   readonly datedEntries?: boolean;
+  /** Файл перечисляет вакансии со старых, часто уже закрытых: читать с больших номеров. */
+  readonly newestFirst?: boolean;
   readonly pageDelayMs: number;
   /** Разбор страницы вакансии; `undefined` — вакансии на странице нет или срок вышел. */
   read(
@@ -95,12 +97,17 @@ export function sitemapPlan(spec: SitemapSpec): PlatformPlan<string, SitemapEntr
         const index = readSitemap(body);
         if (index.isIndex) {
           // Индекс внутри индекса не читается: иначе обход не имеет конца.
-          const children = spec.roots.includes(url) ? jobFiles(index.locs, spec.file, url) : [];
+          const files = spec.roots.includes(url) ? jobFiles(index.locs, spec.file, url) : [];
+          // Свежие номера — в последних файлах индекса: их берут первыми.
+          const children = spec.newestFirst ? [...files].reverse() : files;
           if (children.length === 0)
             throw new Error('vacancy_source_payload_unreadable: no job sitemaps');
           return { items: [], more: false, children };
         }
-        const items = entries(body, spec.vacancy);
+        const listed = entries(body, spec.vacancy);
+        const items = spec.newestFirst
+          ? [...listed].sort((a, b) => Number(b.id) - Number(a.id))
+          : listed;
         if (items.length === 0)
           throw new Error('vacancy_source_payload_unreadable: sitemap has no vacancies');
         // Копии, а не срезы документа: иначе весь sitemap живёт в памяти (B916).
