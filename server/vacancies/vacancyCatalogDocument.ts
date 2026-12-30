@@ -13,6 +13,7 @@
  * идёт только через `escapeHtml`, а микроразметка — ещё и через экранирование
  * закрывающего тега.
  */
+import { humanVacancyUrl } from '../../shared/humanVacancyUrl';
 import { vacancySourceDisplayName } from '../../shared/vacancySourceLabel';
 import { SITE_ORIGIN } from '../../shared/siteOrigin';
 import { CATALOG_ROOT } from '../../shared/vacancyCatalogRoutes';
@@ -367,7 +368,7 @@ function aboutBox({ entry, publishedUnknown }: VacancyDetail, employer: string):
     (entry.sourceName ? fact(t('Источник'), vacancySourceDisplayName(entry.sourceName)) : '') +
     (entry.sourceCount > 1 ? fact(t('Площадок с этой вакансией'), String(entry.sourceCount)) : '') +
     '</dl>' +
-    `<a class="ps-btn is-primary" rel="nofollow noopener" target="_blank" href="${escapeHtml(entry.sourceUrl)}">${escapeHtml(t('Открыть у работодателя'))}</a>` +
+    `<a class="ps-btn is-primary" rel="nofollow noopener" target="_blank" href="${escapeHtml(humanVacancyUrl(entry.sourceUrl))}">${escapeHtml(t('Открыть у работодателя'))}</a>` +
     '</div>'
   );
 }
