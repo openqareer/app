@@ -2,7 +2,7 @@
 export const INDEED_SOURCE_ID = 'src-indeed';
 
 /** Первые сутки после простоя Indeed принёс бы до сотни тысяч новых, а место на диске ограничено. */
-export const INDEED_NEW_PER_DAY = 20_000;
+export const INDEED_NEW_PER_DAY = 5_000;
 
 export interface NewToday {
   readonly day: string;
