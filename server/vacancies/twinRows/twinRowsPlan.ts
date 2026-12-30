@@ -13,6 +13,14 @@ import { poolPayload } from '../poolText';
 
 const DAY_MS = 24 * 60 * 60_000;
 export const SEEN_WITHIN_MS = 3 * DAY_MS;
+/**
+ * Карточка, где источников больше, остаётся как есть: её целиком разбирают под блокировкой записи, а
+ * предел порции проверяется только между карточками. Репетиция 30.12: до 200 источников карточка
+ * писалась не дольше 33 мс, больше — до 69 мс, а с тысячами источников порция держала базу 1,7 с.
+ */
+export const MAX_CARD_SOURCES = 200;
+/** Тяжелее не разбирается и ради счёта: у 200 источников выходило до 55 КБ. */
+const MAX_COUNTED_BYTES = 256 * 1024;
 
 export function groupedBy<Item, Key>(
   items: readonly Item[],
@@ -89,6 +97,8 @@ export type TwinSkip =
   | 'company'
   /** У лишней описание полнее. */
   | 'text'
+  /** В карточке больше `MAX_CARD_SOURCES` источников. */
+  | 'large'
   | 'people';
 
 export interface TwinGroup {
@@ -108,6 +118,7 @@ export const NO_SKIPS: Readonly<Record<TwinSkip, number>> = {
   otherCard: 0,
   company: 0,
   text: 0,
+  large: 0,
   people: 0,
 };
 
@@ -198,6 +209,16 @@ function skipOf(extra: TwinRow, keeper: TwinRow): TwinSkip | undefined {
   return isPoorer(keeper.text, extra.text) ? 'text' : undefined;
 }
 
+/** Размер берётся из заголовка строки: самые тяжёлые карточки не читаются вовсе. */
+function isLargeCard(db: DatabaseSync): (cardId: string) => boolean {
+  const card = db.prepare(
+    `SELECT CASE WHEN octet_length(cluster_json) > ${MAX_COUNTED_BYTES} THEN 1
+                 ELSE json_array_length(cluster_json, '$.sources') > ${MAX_CARD_SOURCES} END AS large
+       FROM vacancy_clusters WHERE id = ?`,
+  );
+  return (cardId) => (card.get(cardId) as { large: number | null } | undefined)?.large === 1;
+}
+
 /** Карточки, на которые ссылаются люди и подборки: правило то же, что у склейки (B910). */
 function peopleCards(
   db: DatabaseSync,
@@ -220,6 +241,7 @@ export function judgeTwins(
   now: number,
 ): TwinVerdict {
   const read = rowReader(db, boards, now);
+  const isLarge = isLargeCard(db);
   const skipped = { ...NO_SKIPS };
   const found: TwinGroup[] = [];
   for (const number of numbers) {
@@ -237,10 +259,11 @@ export function judgeTwins(
       if (reason) skipped[reason] += 1;
       else extras.push(row.id);
     }
-    if (extras.length > 0) {
-      const { id, url } = keeper;
-      found.push({ number, cardId: keeper.cards[0]!, keeper: { id, url }, extras });
-    }
+    if (extras.length === 0) continue;
+    const { id, url } = keeper;
+    const cardId = keeper.cards[0]!;
+    if (isLarge(cardId)) skipped.large += extras.length;
+    else found.push({ number, cardId, keeper: { id, url }, extras });
   }
   const held = peopleCards(db, found, now);
   const groups = found.filter((group) => !held.has(group.cardId));

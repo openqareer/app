@@ -5,8 +5,10 @@ import { vacancyRestore, vacancyRows, type VacancyCopy, type VacancyRows } from 
 import type { TwinPackCard, TwinRowsFile } from './twinRowsFile';
 import { groupedBy, judgeTwins, type TwinBoard, type TwinGroup } from './twinRowsPlan';
 
-/** Запись не держит базу дольше; карточка, начатая до предела, дописывается. */
-export const WRITE_BUDGET_MS = 100;
+/** Дольше запись базу держать не должна. Замер с запасом: в него входит и сброс WAL после фиксации. */
+export const LOCK_LIMIT_MS = 100;
+/** Позже новая карточка не начинается, а начатая дописывается: репетиция 30.12 — до 43 мс всего. */
+export const WRITE_BUDGET_MS = 15;
 
 interface CardWork {
   readonly cardId: string;
