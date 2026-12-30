@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { createPassCursor } from '../maintenance/passCursor';
 import { COMPANY_SITE_PREFIX, isCompanySite, siteTextKnown } from './companySitePage';
+import { ASHBY_BOARD_SITES, isAshbyBoardSite } from './ashbyBoardPage';
 import { isDetailTextSource } from './detailTextSources';
 import { MIN_JOB_TEXT_CHARS } from './jobPageText';
 import { freshnessAnchorMs } from './poolLiveness';
@@ -31,15 +32,18 @@ export function needsFullText(
 ): boolean {
   const text = vacancy.fullDescription;
   if (typeof text === 'string' && text.trim().length > 0) return false;
-  return !(isCompanySite(sourceId) && siteTextKnown(vacancy));
+  return !((isCompanySite(sourceId) || isAshbyBoardSite(sourceId)) && siteTextKnown(vacancy));
 }
+
+const ASHBY_SITES_SQL = [...ASHBY_BOARD_SITES].map((id) => `'${id}'`).join(', ');
 
 /** Закрытые вакансии в очередь не идут: их большинство, а вернуться они могут только через `prepareTextNeedReinstate`. */
 export const NEED_SQL = (row: string) =>
   `CASE WHEN ${row}.expired_at IS NOT NULL THEN 0 ELSE (
      SELECT CASE WHEN json_valid(x)
        THEN length(trim(coalesce(json_extract(x, '$.fullDescription'), ''))) = 0
-         AND NOT (substr(${row}.source_id, 1, ${COMPANY_SITE_PREFIX.length}) = '${COMPANY_SITE_PREFIX}'
+         AND NOT ((substr(${row}.source_id, 1, ${COMPANY_SITE_PREFIX.length}) = '${COMPANY_SITE_PREFIX}'
+             OR ${row}.source_id IN (${ASHBY_SITES_SQL}))
            AND length(trim(coalesce(json_extract(x, '$.description'), ''))) >= ${MIN_JOB_TEXT_CHARS})
        ELSE 0 END
        FROM (SELECT ${poolPayload(row)} AS x)) END`;

@@ -15,6 +15,7 @@ import {
 } from './boardDetailSources';
 import { BREEZY_PAGE, HIRECLICK_PAGE, PAYLOCITY_PAGE, type CardPage } from './publicCardPages';
 import { TALEO_DETAIL, TALEO_SOURCE_PREFIX } from './taleoDetailText';
+import { isAshbyBoardSite } from './ashbyBoardPage';
 import { COMPANY_SITE_PAGE, COMPANY_SITE_PREFIX, isCompanySite } from './companySitePage';
 
 /**
@@ -450,7 +451,7 @@ export function detailTextSourceFor(sourceId: string): DetailTextSource | undefi
   if (sourceId.startsWith(SMARTRECRUITERS_PREFIX)) return smartRecruiters;
   if (sourceId.startsWith(TALEO_SOURCE_PREFIX)) return TALEO_DETAIL;
   if (sourceId.startsWith(BAMBOOHR_PREFIX)) return bamboohr;
-  if (isCompanySite(sourceId)) return COMPANY_SITE_PAGE;
+  if (isCompanySite(sourceId) || isAshbyBoardSite(sourceId)) return COMPANY_SITE_PAGE;
   if (sourceId.startsWith(SUCCESSFACTORS_PREFIX)) return SUCCESSFACTORS_DETAIL;
   if (sourceId.startsWith(ADP_PREFIX)) return ADP_DETAIL;
   if (sourceId.startsWith(DAYFORCE_PREFIX) && dayforceCardsEnabled()) return DAYFORCE_DETAIL;
