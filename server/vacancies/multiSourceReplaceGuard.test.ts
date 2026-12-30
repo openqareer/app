@@ -89,10 +89,10 @@ describe('пустое чтение сайта компании', () => {
     expect(left).toBe(5);
   });
 
-  it('доска работодателя с нулём вакансий опустошается, как раньше', async () => {
+  it('доска работодателя с нулём вакансий тоже никого не снимает: снимет страница (B985)', async () => {
     const { outcome, left } = await read('ats-greenhouse-acme');
-    expect(outcome.replaceRefused).toBeUndefined();
-    expect(left).toBe(0);
+    expect(outcome.replaceRefused).toEqual({ existing: 5, fetched: 0 });
+    expect(left).toBe(5);
   });
 
   it('сайт, у которого в чтении одна вакансия, остальные не снимает: их спросит проверка страницы', async () => {

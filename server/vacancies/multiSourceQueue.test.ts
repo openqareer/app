@@ -172,18 +172,47 @@ describe('B886 · старый список подтверждает новая 
   function withOldRows(count: number, read: () => Reading, sourceQueue = true) {
     const queue = setUp([old, board], read, sourceQueue);
     vi.setSystemTime(NOW - 14 * DAY_MS);
-    queue.pool.replaceSourceSlice(OLD, vacancies(OLD, 0, count));
+    queue.pool.replaceSourceSlice(OLD, vacancies(OLD, 0, count).map(onSite));
     return queue;
   }
 
+  /** Настоящий адрес Oracle: по выдуманному спросить нечем, и «никого не снимает» было бы пустым. */
+  function onSite(row: UnifiedVacancy): UnifiedVacancy {
+    const number = row.id.slice(row.provenance.sourceId.length + 1);
+    const url = `https://acme.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/job/${number}`;
+    return { ...row, url, provenance: { ...row.provenance, sourceUrl: url } };
+  }
+
+  const queued = (pool: SqliteVacancyPoolStore) =>
+    (
+      pool
+        .transactionDatabase()
+        .prepare('SELECT count(*) AS n FROM vacancy_absent_queue')
+        .get() as {
+        n: number;
+      }
+    ).n;
+
   it('сам не читается: показанные подтверждены, остальные сняты', async () => {
-    const queue = withOldRows(4, () => vacancies(BOARD, 1, 9));
+    const queue = withOldRows(4, () => vacancies(BOARD, 1, 9).map(onSite));
     expect(await queue.tick()).toEqual([BOARD]);
-    expect(queue.openIds(OLD)).toEqual(['1', '2', '3']);
+    // Пропавшая ждёт ответа площадки: по одному списку доски она не снимается.
+    expect(queue.openIds(OLD)).toEqual(['0', '1', '2', '3']);
+    const engine = queue.engine as unknown as {
+      workdayDetailFetch: unknown;
+      confirmAbsentCards(pool: unknown): void;
+    };
+    engine.workdayDetailFetch = async (address: string) => {
+      const ids = /Id=%22([^"]+?)%22/.exec(address)![1]!.split('%2C');
+      const items = ids.filter((id) => id !== '0').map((Id) => ({ Id }));
+      return { status: 200, payload: { items, hasMore: false } };
+    };
+    engine.confirmAbsentCards(queue.pool);
+    await vi.waitFor(() => expect(queue.openIds(OLD)).toEqual(['1', '2', '3']));
     expect(queue.pool.loadUnseenLinks([OLD], NOW, 10)).toEqual([]);
     expect(queue.engine.getSource(OLD)?.lastSyncAt).toBe(new Date(NOW).toISOString());
     expect(queue.lines[0]!.platforms).toMatchObject({
-      fh_oracle: { confirmed: 3, closed: 1 },
+      fh_oracle: { confirmed: 3, closed: 0 },
       ats_oracle: { added: 8, confirmed: 0, closed: 0 },
     });
   });
@@ -200,9 +229,15 @@ describe('B886 · старый список подтверждает новая 
     ['пустое', 4, () => []],
     ['похудевшее вдвое', 5, () => vacancies(BOARD, 0, 2)],
   ] as [string, number, () => Reading][])('%s чтение никого не снимает', async (_, count, read) => {
-    const queue = withOldRows(count, read);
+    const queue = withOldRows(count, () => {
+      const reading = read();
+      return Array.isArray(reading)
+        ? reading.map(onSite)
+        : { ...reading, vacancies: reading.vacancies.map(onSite) };
+    });
     await queue.tick();
     expect(queue.openIds(OLD)).toHaveLength(count);
+    expect(queued(queue.pool)).toBe(0);
   });
 
   it('доска не читается — старый список идёт в очередь сам', async () => {

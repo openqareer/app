@@ -44,6 +44,11 @@ describe('the name a board states about itself', () => {
     expect(statedBoardName('21843', '21843', ['Winona PR', 'Winona PR'])).toBe('Winona PR');
   });
 
+  it('is not used for a client listed as having no employer name', () => {
+    open();
+    expect(statedBoardName('14637', '14637', ['Supply Chain'])).toBe('');
+  });
+
   it('is not used for a mixed board, a named source or a first portion', () => {
     open();
     expect(statedBoardName('21843', '21843', ['A', 'B'])).toBe('');
