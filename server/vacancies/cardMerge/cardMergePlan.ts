@@ -25,11 +25,6 @@ import { prepareCluster, sourceMemberKey } from '../vacancyDeduplicator';
 import { notClosed } from '../closedCards';
 
 const CLUSTER_PREFIX = 'cluster-';
-/**
- * У одной работы не ниже 0,86. Пары с 0,4–0,8 — разные обязанности с общим хвостом компании
- * («Education… Skills…»), поэтому порог у верхнего края: лишняя карточка дешевле потерянной.
- */
-const SAME_PAGE_OVERLAP = 0.85;
 
 export interface MergeCard {
   readonly id: string;
@@ -198,10 +193,11 @@ export function sameWorkReader(
     if (numberOf(one) === numberOf(other)) return true;
     // Равные названия проверяет `isCoveredBy`: здесь это и есть суть.
     const work = (cluster: VacancyCluster, id: string) => ({
+      title: cluster.canonicalTitle,
       core: prepareCluster(cluster).normalizedTitle,
       triples: () => triplesOf(id),
     });
-    return compareWork(work(a, one), work(b, other), SAME_PAGE_OVERLAP) === 'same';
+    return compareWork(work(a, one), work(b, other)) === 'same';
   };
 }
 

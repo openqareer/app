@@ -81,6 +81,15 @@ const site = vacancy('src-site', '1', 'Foreman', WELDING);
 const samePosting = vacancy('src-board', '900', 'Foreman', `${WELDING} apply now`);
 const otherCore = vacancy('src-board', '901', 'Civil Foreman', WELDING);
 const otherText = vacancy('src-board', '902', 'Foreman', PIPES);
+/** Общие 44 слова из 60: троек 42 из 58. */
+const halfText = vacancy(
+  'src-board',
+  '904',
+  'Foreman',
+  [...WELDING.split(' ').slice(0, 44), ...PIPES.split(' ').slice(0, 16)].join(' '),
+);
+const firstShift = vacancy('src-site', '10', 'Foreman - 1st Shift', WELDING);
+const secondShift = vacancy('src-site-b', '11', 'Foreman - 2nd Shift', WELDING);
 const noText = vacancy('src-board', '903', 'Foreman');
 
 describe('правило «та же работа» в приёме', () => {
@@ -88,10 +97,19 @@ describe('правило «та же работа» в приёме', () => {
     ['та же суть и близкий текст', samePosting, true],
     ['другая суть при том же тексте', otherCore, false],
     ['та же суть, другой текст', otherText, false],
+    ['та же суть, текст совпал на 0,72', halfText, false],
     ['текста нет', noText, false],
   ])('%s', (_name, record, joins) => {
     take('on', site, record);
     expect(cardOf(record) === cardOf(site)).toBe(joins);
+  });
+
+  it('разные смены при одном тексте — две карточки, смена с одной стороны — одна', () => {
+    take('on', firstShift, secondShift);
+    expect(cardOf(secondShift)).not.toBe(cardOf(firstShift));
+    expect(events('same_work_batch')).toMatchObject([{ other_schedule: 1, textReads: 0 }]);
+    take('on', samePosting);
+    expect([cardOf(firstShift), cardOf(secondShift)]).toContain(cardOf(samePosting));
   });
 
   it('выключено: похожее название сводится, как раньше, и журнал молчит', () => {

@@ -22,7 +22,13 @@ const log = (event: string, context: Record<string, unknown>): void =>
 /** Решения одной партии: тексты читаются по одному разу, итог уходит в журнал. */
 export class SameWorkIntake {
   private readonly texts = new Map<string, TextTriples>();
-  private readonly verdicts = { same: 0, other_core: 0, no_text: 0, other_text: 0 };
+  private readonly verdicts = {
+    same: 0,
+    other_core: 0,
+    other_schedule: 0,
+    no_text: 0,
+    other_text: 0,
+  };
   private refusals = 0;
   private reads = 0;
   private joined = 0;
@@ -46,8 +52,13 @@ export class SameWorkIntake {
       if (!card) return 'other_core';
       const startedAt = performance.now();
       const verdict = compareWork(
-        { core: prepared.core, triples: () => this.textOf(vacancy.id, vacancy) },
         {
+          title: vacancy.title,
+          core: prepared.core,
+          triples: () => this.textOf(vacancy.id, vacancy),
+        },
+        {
+          title: card.canonicalTitle,
           core: prepareCluster(card).core,
           triples: () => {
             checks += 1;

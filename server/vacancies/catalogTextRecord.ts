@@ -347,10 +347,15 @@ function ownWorkFirst(
     noteReplacement('no_text');
     return members;
   }
-  const work = { core: titleCore(gone.title, gone.location), triples: () => goneText };
+  const work = {
+    title: gone.title,
+    core: titleCore(gone.title, gone.location),
+    triples: () => goneText,
+  };
   const own = members.filter(
     (record) =>
       compareWork(work, {
+        title: record.title,
         core: titleCore(record.title, record.location),
         triples: () => triplesOf(record),
       }) === 'same',
