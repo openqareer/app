@@ -76,7 +76,7 @@ describe.each([
     return file;
   };
 
-  it.each([['first.test'], ['first.test,second_test,Third-3'], ['*']])(
+  it.each([['first.test'], ['first.test,second_test,Third-3'], ['*'], ['*,first.test']])(
     'ставит значение %s и не печатает его',
     (value) => {
       const file = envFile();
@@ -92,7 +92,9 @@ describe.each([
     ['пробел после запятой', 'first.test, second.test'],
     ['точка с запятой', 'first.test;second.test'],
     ['пустое значение', ''],
-    ['звёздочка рядом с именем', 'first.test,*'],
+    ['звёздочка после имени', 'first.test,*'],
+    ['две звёздочки', '*,*'],
+    ['запятая после звёздочки', '*,'],
     ['маска', '*.test'],
     ['слишком короткое имя', 'ab'],
     ['запятая в конце', 'first.test,'],

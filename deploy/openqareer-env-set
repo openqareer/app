@@ -164,9 +164,9 @@ readonly BASE64_MAX_LENGTH=8000
 readonly SLUG_KEY='^OPENQAREER_BULK_LLM_(MODEL|PROVIDER)$'
 readonly SLUG_PATTERN='^[a-z0-9][a-z0-9./_,-]{1,200}$'
 # Кому включён новый кабинет B640 (B649): имена входа через запятую без пробелов
-# либо одна «*» — всем. Формат имени тот же, что принимает server/config.ts.
+# либо «*» — всем (после неё можно назвать имена). Формат имени тот же, что принимает server/config.ts.
 readonly USERNAMES_KEY='^OPENQAREER_(CABINET_B640|ENGLISH|AUTO_APPLY)_USERNAMES$'
-readonly USERNAMES_PATTERN='^(\*|[A-Za-z0-9][A-Za-z0-9._-]{2,79}(,[A-Za-z0-9][A-Za-z0-9._-]{2,79})*)$'
+readonly USERNAMES_PATTERN='^(\*|[A-Za-z0-9][A-Za-z0-9._-]{2,79})(,[A-Za-z0-9][A-Za-z0-9._-]{2,79})*$'
 readonly USERNAMES_MAX_LENGTH=2000
 # Агент разбора трудных ссылок (B817, этап 4): флаг 1/0, целый предел вызовов
 # 1–1000 и предел расходов в долларах до 100 (допустима одна точка: 0.5).
