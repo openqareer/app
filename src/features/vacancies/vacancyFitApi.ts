@@ -9,13 +9,16 @@ export async function readVacancyFit(
   );
 }
 /** Queues the fit; the answer is the view right after queueing (202 → `processing`). */
-export async function requestVacancyFit(vacancyId: string): Promise<VacancyFitView> {
+export async function requestVacancyFit(
+  vacancyId: string,
+  options: { readonly retry?: boolean } = {},
+): Promise<VacancyFitView> {
   try {
     return await readData<VacancyFitView>(
       await apiFetch(`/api/v1/candidate/vacancies/${encodeURIComponent(vacancyId)}/fit`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: '{}',
+        body: JSON.stringify(options.retry ? { retry: true } : {}),
       }),
     );
   } catch (error) {

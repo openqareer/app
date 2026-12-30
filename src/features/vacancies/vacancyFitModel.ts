@@ -25,8 +25,9 @@ export type VacancyFitMark =
 function noneCaption(view: VacancyFitView | undefined): string {
   if (view?.textHidden) return t('текст скрыт');
   if (view?.onOpen && view.state === 'not_requested') return t('откройте вакансию');
-  // B877: the requirements are there, the assessment is not; the opened card offers the retry.
-  if (view?.result?.reason === 'assessment_unavailable') return t('откройте вакансию');
+  // B877, B999: no assessment came; the opened card offers the retry.
+  if (view?.state === 'failed' || view?.result?.reason === 'assessment_unavailable')
+    return t('откройте вакансию');
   return view?.result?.reason === 'no_eligible_facts' ? t('нет профиля') : t('мало требований');
 }
 

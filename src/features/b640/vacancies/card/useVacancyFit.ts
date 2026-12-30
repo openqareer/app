@@ -31,7 +31,7 @@ export function useVacancyFit(vacancyId: string): VacancyFitState {
       const stale =
         next.state === 'not_requested' ||
         (forced && (next.state === 'failed' || next.result?.reason === 'assessment_unavailable'));
-      if (stale && !queued) next = await requestVacancyFit(vacancyId);
+      if (stale && !queued) next = await requestVacancyFit(vacancyId, forced ? { retry: true } : {});
       if (!alive) return;
       setView(next);
       const waiting = COUNTING.includes(next.state) || (stale && !queued);
