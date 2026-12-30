@@ -15,7 +15,11 @@ const fact = (id: string, statement: string) => ({
 
 vi.mock('../../coach/candidateSnapshotApi', () => ({
   getCandidate: vi.fn(async () => ({
-    memory: [fact('english', 'Improved profitability from 16% to 40%'), fact('record', RECORD), fact('claim', 'Вырастил выручку на 20 % за год')],
+    memory: [
+      fact('english', 'Improved profitability from 16% to 40%'),
+      fact('record', RECORD),
+      fact('claim', 'Вырастил выручку на 20 % за год'),
+    ],
   })),
 }));
 
