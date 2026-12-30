@@ -60,7 +60,10 @@ describe('флаги площадок', () => {
   it('по умолчанию включены только названные с потолком, `off` выключает', () => {
     expect(platformEnabled('jobtech', {})).toBe(true);
     expect(platformEnabled('jobtech', { OPENQAREER_PLATFORM_JOBTECH: 'off' })).toBe(false);
-    expect(platformEnabled('trudvsem', {})).toBe(false);
+    expect(platformEnabled('trudvsem', {})).toBe(true);
+    expect(platformEnabled('trudvsem', { OPENQAREER_PLATFORM_TRUDVSEM: 'off' })).toBe(false);
+    expect(platformCap('trudvsem', {})).toBe(50_000);
+    expect(platformEnabled('jobbankca', {})).toBe(false);
     expect(platformCap('jobtech', {})).toBe(52_000);
     expect(platformCap('eures', {})).toBe(2_000);
     expect(platformEnabled('jobtech', { OPENQAREER_PLATFORM_JOBTECH: 'on' })).toBe(true);
@@ -73,6 +76,13 @@ describe('флаги площадок', () => {
   it('потолок из кода, меняется переменной', () => {
     expect(platformCap('jobbankca', {})).toBe(100_000);
     expect(platformCap('eures', { OPENQAREER_PLATFORM_EURES_MAX: '500' })).toBe(500);
+  });
+});
+
+describe('снятие по обходу', () => {
+  it('Job Bank и «Работа России» обходом не снимают', () => {
+    expect(jobBankPlan.dropsByWalk).toBe(false);
+    expect(trudvsemPlan.dropsByWalk).toBe(false);
   });
 });
 
@@ -275,7 +285,7 @@ describe('Работа России целиком', () => {
     expect(result.vacancies[0]?.fullDescription).toContain('Вредные');
     expect(result.vacancies[0]?.fullDescription).toContain('Соцпакет');
     expect(JSON.stringify(result.vacancies)).not.toContain('secret@');
-    expect(asked[0]).toContain('modifiedFrom=2026-12-23T22');
+    expect(asked[0]).toContain('modifiedFrom=2026-12-22T00');
   });
 });
 

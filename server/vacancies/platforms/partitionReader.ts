@@ -3,6 +3,7 @@ import type { FeedClient } from '../freehire/feedClient';
 import type { JsonAdapterContext } from '../jsonVacancyRecord';
 import { isCancelled } from './build';
 import type { CursorStore, PlatformCursor } from './cursorStore';
+import { readFresh, type FreshPlan, type FreshState } from './freshWindow';
 
 /**
  * B886: чтение площадки целиком порциями. Площадка делится на части (отрезки времени, страны),
@@ -36,8 +37,8 @@ export interface BuildEnv {
 export interface PlatformPlan<P, I> {
   /** Части нового обхода; вершина стека читается первой. */
   roots(nowMs: number): readonly P[];
-  /** Части, которые читаются каждый опрос до продолжения обхода (свежее). */
-  preamble?(nowMs: number): readonly P[];
+  /** Свежее читается каждый опрос до продолжения обхода. */
+  readonly fresh?: FreshPlan<P, I>;
   readPage(client: FeedClient, partition: P, page: number): Promise<PlatformPage<I>>;
   build(item: I, env: BuildEnv): Promise<UnifiedVacancy | 'defer' | undefined>;
   /** Номер записи у площадки — до разбора: сверх предела новые не берутся. */
@@ -184,14 +185,21 @@ function openSession<P, I>(input: PortionInput<P, I>): Session<P, I> {
 }
 
 /** Свежему окну — не больше половины опроса: вторая половина двигает основной обход. */
-async function readPreamble<P, I>(session: Session<P, I>, nowMs: number, stillTime: () => boolean) {
+async function readHead<P, I>(
+  session: Session<P, I>,
+  state: FreshState | undefined,
+  nowMs: number,
+  stillTime: () => boolean,
+): Promise<FreshState | undefined> {
+  const { fresh } = session.plan;
+  if (!fresh) return state;
   const room = () => stillTime() && session.out.size < session.limits.maxItems / 2;
-  for (const partition of session.plan.preamble?.(nowMs) ?? []) {
-    for (let page = 0; page < session.plan.maxPages && room(); page += 1) {
-      const result = await session.readPage(partition, page);
-      if (!(await session.takePage(result.items)) || !result.more) break;
-    }
-  }
+  return readFresh(
+    fresh,
+    { readPage: session.readPage, takePage: session.takePage, room },
+    state,
+    nowMs,
+  );
 }
 
 /** Обход неполный: по нему ничего не снимается. Помнится первая причина. */
@@ -438,19 +446,16 @@ export async function readPortion<P, I>(input: PortionInput<P, I>): Promise<Port
   const deadline = started + limits.maxReadMs;
   const { save, commit } = deferredStore(store, sourceId, now);
   const session = openSession(input);
-  try {
-    await readPreamble(session, now(), () => now() < started + limits.maxReadMs / 2);
-  } catch (error) {
-    if (isCancelled(error)) throw error;
-    // Свежая часть не открылась: основной обход идёт; полный отказ площадки всплывёт на нём.
-  }
-
   const stored = resumable<P>(store.load(sourceId), now());
-  let cursor = stored?.stack.length
+  const stillTime = () => now() < started + limits.maxReadMs / 2;
+  const fresh = await readHead(session, stored?.fresh, now(), stillTime);
+
+  const walk = stored?.stack.length
     ? stored
     : // Начало обхода — то же время, что пишется в карточки: иначе записи его первой
       // порции оказываются «раньше начала» и снимаются после одного пропуска.
       freshCursor(plan.roots(now()), input.context.observedAt, stored);
+  let cursor: PlatformCursor<P> = fresh ? { ...walk, fresh } : walk;
   while (cursor.stack.length > 0 && session.out.size < limits.maxItems && now() < deadline) {
     const step = await advance(session, cursor, (next) => {
       save(next);
