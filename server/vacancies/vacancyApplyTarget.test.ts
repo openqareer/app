@@ -75,3 +75,13 @@ describe('отклик ведёт на вакансию, чьи название
     expect(resolveVacancyApplyTarget(engine([US, EUROPE]), row!)?.url).toBe(US.url);
   });
 });
+
+describe('B911: ADP MyJobs', () => {
+  it('цель отклика ведёт на страницу, которая открывается, а не на пустую', () => {
+    const url = 'https://myjobs.adp.com/acme/cx/job/7';
+    const record = posting(uuid(5), 'Guard', 'Hilo');
+    const adp = { ...record, url, provenance: { ...record.provenance, sourceUrl: url } };
+    const found = resolveVacancyApplyTarget(engine([adp]), createClusterFromVacancy(adp));
+    expect(found?.url).toBe('https://myjobs.adp.com/acme/cx/job-details?reqId=7');
+  });
+});
