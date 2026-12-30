@@ -48,7 +48,7 @@ describe('B985: сбой чтения — ошибка, а не пустой с�
     await expect(fetchGenericCorporateVacancies(source(BOARD))).rejects.toThrow(/404/);
   });
 
-  it('API доски Ashby отвечает 404 — список читается со страницы доски', async () => {
+  it('API доски Ashby отвечает 404 — ошибка: список страницы не несёт ни текста, ни даты', async () => {
     const data = {
       jobBoard: {
         jobPostings: [{ id: '5e7c7240-bd39', title: 'UA Manager', locationName: 'Remote' }],
@@ -59,10 +59,6 @@ describe('B985: сбой чтения — ошибка, а не пустой с�
       [API]: () => new Response('', { status: 404 }),
     });
 
-    const jobs = await fetchGenericCorporateVacancies(source(BOARD));
-
-    expect(jobs.map((job) => [job.title, job.url])).toEqual([
-      ['UA Manager', 'https://jobs.ashbyhq.com/acme/5e7c7240-bd39'],
-    ]);
+    await expect(fetchGenericCorporateVacancies(source(BOARD))).rejects.toThrow(/404/);
   });
 });

@@ -263,6 +263,8 @@ export interface LinkProbeOptions {
   readonly opened?: (ids: readonly string[]) => void;
   /** B878: `false` — «снята» по этой ссылке сейчас не принимается, ответ «неизвестно». */
   readonly mayRetire?: (id: string) => boolean;
+  /** Вид проверки в журнале; `relist` — проверка возврата: она ничего не снимает. */
+  readonly check?: 'relist';
 }
 
 export interface LinkProbeReport {
@@ -324,7 +326,8 @@ function settleJudged(
   for (const { vacancy, judgement } of judged) {
     if (judgement.verdict !== 'gone' || options.mayRetire?.(vacancy.id) === false) continue;
     goneVacancyIds.push(vacancy.id);
-    logGoneEvidence('link_probe', { id: vacancy.id, url: vacancy.url, ...judgement });
+    const check = options.check ?? 'link_probe';
+    logGoneEvidence(check, { id: vacancy.id, url: vacancy.url, ...judgement });
   }
   tallyClosedText(judged, goneVacancyIds);
   return { goneVacancyIds, openVacancyIds };
