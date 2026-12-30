@@ -997,10 +997,7 @@ mod tests {
             let Some(out) = run(&ashby_with(fields), "/a", "", &[op("read", json!(null))]) else {
                 return;
             };
-            assert!(
-                parsed(&out, 0)["unkeyed"].as_u64().unwrap() > 0,
-                "{fields}"
-            );
+            assert!(parsed(&out, 0)["unkeyed"].as_u64().unwrap() > 0, "{fields}");
         }
     }
 
