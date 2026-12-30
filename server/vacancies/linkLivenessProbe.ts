@@ -1,3 +1,4 @@
+import { hrmosApplyClosed } from './hrmosClosed';
 import { isPostingPage, platformCardHeaders, platformCardUrl } from './platforms/cardProbe';
 import { isPaycomRefusal } from './platforms/paycomRefusal';
 import { askPage, isPinpointPosting, redirectsOffBoard } from './closedRedirect';
@@ -456,6 +457,7 @@ function htmlPageSignal(html: string, url: string): LinkProbeOutcome['pageSignal
   if (canonical && redirectsToAnotherPosting(url, canonical)) return 'different_posting';
   const heading = /<h1\b[^>]*>([^<]*)<\/h1>/iu.exec(html)?.[1]?.trim() ?? '';
   if (CLOSED_HEADING.test(title) || CLOSED_HEADING.test(heading)) return 'closed';
+  if (hrmosApplyClosed(url, html)) return 'closed';
   return undefined;
 }
 

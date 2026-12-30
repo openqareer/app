@@ -4,6 +4,7 @@ import { wholeListing } from './cardBoard';
 import { readGohireCards } from './gohireBoard';
 import { gohirePace, GohireResting, type GohirePace } from './gohirePace';
 import { readJazzhrCards } from './jazzhrBoard';
+import { hrmosApplyClosed } from './hrmosClosed';
 import { taleoColumnHeaders, taleoPostedAt } from './taleoColumns';
 import type { ReadingRuleRuntime } from '../companyDirectory/readingRules/ruleRuntime';
 import { createPlatformPacer } from './pacedPlatforms';
@@ -11275,6 +11276,8 @@ async function fetchAtsHtmlBoard(
       try {
         if (provider === 'onlyfy') await paceOnlyfyRequest(deps);
         const html = await fetchAtsHtmlPage(link.url, deps);
+        // Набор закрыт, а в списке карточка осталась: это снятие, а не непрочитанная страница.
+        if (hrmosApplyClosed(link.url, html)) continue;
         const posting = readJsonLdPostings(html)[0] ??
           (provider === 'odoo' ? readOdooMicrodata(html) : provider === 'catsone' ? readCatsoneDetail(html) : undefined);
         if (!posting || !posting.title) {
