@@ -7,7 +7,7 @@ import type { PackageOutput } from './profilePackagePrompt';
 import type { PackagePlace, PackagePlaceLine, PackageRequest } from './profilePackageRequest';
 import { arithmeticFails, speaksInFirstPerson } from './experienceFactRewrite';
 import { withEnglishThousands } from './englishNumbers';
-import { nameTokens, sameName, unsourcedNames } from './profilePackageNames';
+import { unsourcedNames } from './profilePackageNames';
 import {
   asksForAbout,
   knowledgeOf,
@@ -35,13 +35,32 @@ import {
 import { sameSkill } from './skillIdentity';
 import { splitSkill } from './skillSplit';
 import { saysTheSame, stems } from './textStems';
-import { lostSpans } from './shortSpans';
 import { textLanguage, type ProfileLanguage } from './profileLanguage';
 import { longerThanPlace, type PlaceDates } from './periodConflict';
 import { editedTexts, writtenBefore } from './profilePackageCard';
 import { sourceMark } from './profilePackageContinuity';
 import { toldBefore } from './profilePackageMeasures';
 import { quantityFacts, unsourcedQuantities } from './quantityFacts';
+import {
+  disputedIn,
+  disputeProblem,
+  disputeQuestion,
+  disputesOf,
+  isDisputedValue,
+  settledDisputes,
+  spanQuestion,
+  staleNumbers,
+  type Dispute,
+} from './profilePackageDisputes';
+import {
+  CHAT_TALK,
+  FIRST_PERSON_VERB,
+  leaksLayoutRequest,
+  retellsLayout,
+  WEAKNESS,
+} from './profilePackageTalk';
+import { erasedNames, erasedNumbers, standingTexts } from './profilePackageStanding';
+import { undoneRequests } from './profilePackageUndone';
 
 /**
  * Ответ модели становится пакетом только здесь: каждая строка стоит на словах кандидата или на
@@ -71,16 +90,6 @@ const ABOUT_LIST_MAX = 7;
 const ABOUT_SENTENCE_CHARS = 280;
 const SKILL_MAX = 60;
 const LABEL_MAX = 300;
-/** Метки рассказа и разговорные обороты, которых в резюме не бывает. */
-const CHAT_TALK =
-  /(?:^|[^\p{L}])(?:проект\s*№?\s*\d+|project\s*#?\d+|часть\s*\d+|факт:|наверное|по-моему|скорее всего|вроде бы|как бы|короче|в общем-то|честно говоря)(?=$|[^\p{L}])/iu;
-/** Слабое место прямо в тексте правки: строка не идёт в профиль, даже если модель его не отметила. */
-const WEAKNESS =
-  /(?:не\s+(?:умею|умеет|удалось|смог\p{L}*|справил\p{L}*|хватает|хватило|получил\p{L}*|довел\p{L}*|развивал\p{L}*|разбираюсь)|пока\s+(?:не|нет|без)(?!\p{L})|продаж\s+(?:пока\s+)?нет|слаб(?:ое|ые|ая)\s+(?:мест|сторон)|провал|weakness|failed to|not yet|struggled|lack of experience)/iu;
-
-/** «Руковожу», «веду», «отвечаю»: первое лицо без местоимения. */
-const FIRST_PERSON_VERB =
-  /(?:^|[^\p{L}])(?:руковожу|веду|пишу|вожу|делаю|умею|хочу|могу|\p{L}{2,}(?:аю|яю|ирую|изую|аюсь|яюсь))(?=$|[^\p{L}])/iu;
 const REFUSED_FOR_RETRY = 2;
 const RESULTS_WITH_SKILLS = 3;
 const SKILLS_EXPECTED = 4;
@@ -94,22 +103,6 @@ interface Evidence {
   readonly sourceFactIds: string[];
   /** Все ключи строки отмечены слабым местом. */
   readonly weak: boolean;
-}
-
-/** «Заведи отдельно», «оставь параллельно»: как разложить профиль, а не что сделано. */
-const LAYOUT_REQUEST =
-  /(?:^|[^\p{L}])(?:заведи|оставь|размести|перенеси|вынеси)(?=$|[^\p{L}])|^(?:please\s+)?(?:keep|move|put|split)\s/iu;
-const PARALLEL = /параллельн|parallel|alongside/iu;
-const DATES_ONLY = /параллельн|parallel|(?:19|20)\d{2}/iu;
-
-/** Просьба о разделах, пересказанная как результат: «вёл параллельно с ноября 2025». */
-function retellsLayout(text: string, sentences: readonly string[]): boolean {
-  return (
-    sentences.length > 0 &&
-    sentences.every((said) => LAYOUT_REQUEST.test(said)) &&
-    DATES_ONLY.test(text) &&
-    quantityFacts(text).every(({ value }) => value >= 1900 && value < 2100)
-  );
 }
 
 const NO_EVIDENCE: Evidence = { sentences: [], sourceFactIds: [], weak: false };
@@ -136,6 +129,12 @@ class PackageChecker {
   private layoutLeaked = false;
   /** Строки профиля, вместо которых уже встала новая. */
   private readonly taken = new Set<string>();
+  private readonly disputes: readonly Dispute[];
+  private readonly settled: readonly Dispute[];
+  /** Числа профиля, которые кандидат назвал неверными: сохранять их не надо. */
+  private readonly outdated: ReturnType<typeof quantityFacts>;
+  /** Предложения, чьи строки отклонены только из-за спорного числа. */
+  private readonly disputedSentences: string[][] = [];
   private conflict: { readonly said: string; readonly group: string } | undefined;
 
   constructor(
@@ -147,6 +146,9 @@ class PackageChecker {
     this.story = new Map(this.own.map(({ key, text }) => [key, text]));
     this.facts = new Map(request.facts.map((fact) => [fact.key, fact]));
     this.weak = new Set(output.weak);
+    this.disputes = disputesOf(request, output);
+    this.settled = settledDisputes(request);
+    this.outdated = this.settled.flatMap(({ known }) => quantityFacts(known));
     this.knowledge = knowledgeOf([...this.story.values()]);
     this.aboutAsked = requestedAboutSentences([...this.story.values()]);
     const owners = [
@@ -179,17 +181,19 @@ class PackageChecker {
     const results = this.lines.filter(({ kind }) => kind === 'result').length;
     const added = this.lines.filter(({ kind }) => kind === 'skill').length;
     const fewSkills = results >= RESULTS_WITH_SKILLS && added < SKILLS_EXPECTED;
-    const missed = [...this.missedNumbers(), ...this.erasedNumbers(), ...this.erasedNames()];
+    const missed = this.missed();
     const summaries = this.weakSummaries.filter(({ ids }) => !ids.some((id) => this.taken.has(id)));
     this.problems.push(...summaries.map(({ problem }) => problem));
     const incomplete =
       this.aboutRefused ||
       this.layoutLeaked ||
+      this.losesDisputed() ||
       summaries.length > 0 ||
       missed.length > 0 ||
       this.problems.length >= REFUSED_FOR_RETRY;
     this.problems.push(...missed);
     const clarify = this.clarify();
+    const undone = undoneRequests(this.request, this.output, this.lines);
     if (fewSkills)
       this.refuse(
         `skills: новых навыков ${added}; назови технологии, методы и умения из рассказа, которых нет в профиле`,
@@ -204,9 +208,24 @@ class PackageChecker {
         lines: this.lines.slice(0, PROFILE_PACKAGE_MAX_LINES),
         droppedFactIds,
         ...(clarify ? { clarify } : {}),
+        ...(undone.length > 0 ? { undone } : {}),
       },
       problems: this.problems,
     };
+  }
+
+  /** Числа и названия, которые ответ модели потерял или оставил устаревшими. */
+  private missed(): string[] {
+    return [
+      ...this.missedNumbers(),
+      ...erasedNumbers(this.request, this.lines, Boolean(this.aboutAsked), this.outdated),
+      ...erasedNames(this.request, this.lines),
+      ...staleNumbers(
+        this.settled,
+        this.lines.map(({ text }) => text),
+        this.standing(),
+      ),
+    ];
   }
 
   private sparse(): boolean {
@@ -218,15 +237,15 @@ class PackageChecker {
 
   /** Спорный срок в профиль не идёт: консультант спрашивает о нём одним вопросом. */
   private clarify(): string | undefined {
+    const language =
+      textLanguage(this.request.sentences.map(({ text }) => text).join(' ')) === 'en' ? 'en' : 'ru';
+    const numbers = disputeQuestion(this.disputes, language, PROFILE_PACKAGE_CLARIFY_MAX);
+    if (numbers) return numbers;
     if (this.request.clarified) return undefined;
     const asked = clean(this.output.clarify ?? '');
     if (asked.endsWith('?') && asked.length <= PROFILE_PACKAGE_CLARIFY_MAX) return asked;
     if (!this.conflict) return undefined;
-    const { said, group } = this.conflict;
-    const question =
-      textLanguage(this.request.sentences.map(({ text }) => text).join(' ')) === 'en'
-        ? `“${said}” is longer than the dates of “${group}”. Which is right?`
-        : `«${said}» больше, чем длится «${group}» по датам. Как правильно?`;
+    const question = spanQuestion(this.conflict, language);
     return question.length <= PROFILE_PACKAGE_CLARIFY_MAX ? question : undefined;
   }
 
@@ -247,6 +266,12 @@ class PackageChecker {
     return true;
   }
 
+  /** Из-за спорного числа пропало всё предложение: остальное в нём стоит внести. */
+  private losesDisputed(): boolean {
+    const cited = new Set(this.lines.flatMap(({ source }) => source ?? []));
+    return this.disputedSentences.some((said) => !said.some((one) => cited.has(sourceMark(one))));
+  }
+
   /** Число из рассказа, которого нет ни в одной правке, — потерянный факт, если это не слабое место. */
   private missedNumbers(): string[] {
     const written = quantityFacts(
@@ -264,6 +289,7 @@ class PackageChecker {
         ({ value }) =>
           value > 3 &&
           !disputed.has(value) &&
+          !isDisputedValue(value, this.disputes) &&
           !settled(value) &&
           ![...written, ...stands].some((fact) => fact.value === value),
       );
@@ -273,55 +299,8 @@ class PackageChecker {
     });
   }
 
-  /** Тексты профиля, которые пакет не меняет. */
   private standing(): string[] {
-    const gone = new Set(this.lines.flatMap((line) => line.replacesMemoryIds ?? []));
-    const changed = new Set(this.lines.map((line) => line.projectId));
-    const abouts = this.lines.filter((line) => line.kind === 'about');
-    const { about, places, projects } = this.request;
-    return [
-      ...about
-        .map(({ text }) => text)
-        .filter(
-          (text) =>
-            !abouts.some(({ aboutMode, previous }) => aboutMode === 'all' || previous === text),
-        ),
-      ...places.flatMap((place) =>
-        place.lines.filter((line) => !gone.has(line.memoryId)).map(({ text }) => text),
-      ),
-      ...projects
-        .filter(({ projectId }) => !changed.has(projectId))
-        .map((project) => project.description),
-    ];
-  }
-
-  /** Число прежней строки не должно пропасть, когда её заменяет новая. */
-  private erasedNumbers(): string[] {
-    const keptText = [...this.standing(), ...this.lines.map((line) => line.text)].join('\n');
-    const kept = quantityFacts(keptText);
-    return this.lines.flatMap((line) => {
-      if (line.kind === 'remove' || line.kind === 'teamSize') return [];
-      if (line.aboutMode === 'all' && this.aboutAsked) return [];
-      const lost = [
-        ...lostNumbers(line.previous ?? '', kept),
-        ...lostSpans(line.previous ?? '', keptText),
-      ];
-      return lost.length > 0
-        ? [`«${line.text.slice(0, 80)}»: верни из прежнего текста ${lost.join(', ')}`]
-        : [];
-    });
-  }
-
-  /** «n8n» из переписанного абзаца «О себе» не должно пропасть вместе с ним. */
-  private erasedNames(): string[] {
-    const kept = [...this.standing(), ...this.lines.map(({ text }) => text)].flatMap(nameTokens);
-    return this.lines.flatMap((line) => {
-      if (line.kind !== 'about' || line.aboutMode !== 'paragraph') return [];
-      const lost = nameTokens(line.previous ?? '').filter(
-        (name) => !kept.some((other) => sameName(other, name)),
-      );
-      return lost.length > 0 ? [`about: верни из прежнего абзаца ${lost.join(', ')}`] : [];
-    });
+    return standingTexts(this.request, this.lines);
   }
 
   /** Кандидат прямо попросил новый раздел — без него ответ неполный. */
@@ -400,6 +379,7 @@ class PackageChecker {
     evidence: Evidence,
     language: ProfileLanguage,
     profileText: readonly string[],
+    replaced = '',
   ): boolean {
     const quote = `«${text.slice(0, 160)}»`;
     if (evidence.weak || WEAKNESS.test(text) || CHAT_TALK.test(text)) return false;
@@ -424,6 +404,11 @@ class PackageChecker {
         `${quote}: чисел ${numbers.map(({ value }) => value).join(', ')} нет в рассказе и профиле`,
       );
     }
+    const disputed = disputeProblem(text, replaced, this.disputes, this.request);
+    if (disputed) {
+      this.disputedSentences.push(evidence.sentences);
+      return this.refuse(`${quote}: ${disputed}`);
+    }
     const names = unsourcedNames(text, sources);
     if (names.length > 0) {
       return this.refuse(`${quote}: названий ${names.join(', ')} нет в рассказе и профиле`);
@@ -434,9 +419,7 @@ class PackageChecker {
 
   /** «Параллельно» кандидат сказал только о том, как разложить профиль. */
   private leaksLayout(text: string): boolean {
-    if (!PARALLEL.test(text)) return false;
-    const said = [...this.story.values()].filter((own) => PARALLEL.test(own));
-    return said.length > 0 && said.every((own) => LAYOUT_REQUEST.test(own));
+    return leaksLayoutRequest(text, [...this.story.values()]);
   }
 
   private has(kind: PackageLine['kind'], experienceId: string): boolean {
@@ -479,7 +462,9 @@ class PackageChecker {
     if (!evidence || text.length < LINE_MIN || text.length > ABOUT_MAX || text === current) return;
     if (this.aboutAsked && (WEAKNESS.test(text) || CHAT_TALK.test(text)))
       this.refuse('about: убери слабые места и разговорные обороты');
-    if (!this.passes(text, evidence, aboutLanguage, this.profileText())) return;
+    const paragraph = about.find(({ key }) => key === proposal.paragraph)?.text ?? '';
+    const replaced = this.aboutAsked ? '' : whole ? current : paragraph;
+    if (!this.passes(text, evidence, aboutLanguage, this.profileText(), replaced)) return;
     if (this.aboutMisfits(text)) return;
     if (whole) this.wholeAbout(text, current, evidence);
     else
@@ -524,7 +509,7 @@ class PackageChecker {
 
   /** Новый текст целиком не стирает прежние достижения: тогда правится один абзац. */
   private wholeAbout(text: string, current: string, evidence: Evidence): void {
-    const lost = lostNumbers(current, quantityFacts(text));
+    const lost = lostNumbers(current, [...quantityFacts(text), ...this.outdated]);
     const best = lostNumbers(current, []);
     if (this.aboutAsked && best.length > 0 && lost.length === best.length) {
       this.aboutRefused = true;
@@ -672,7 +657,8 @@ class PackageChecker {
       if (replaced.length === 0 && retellsLayout(text, evidence.sentences)) continue;
       const known = [...own, ...replaced].map((line) => line.text);
       if (!moved && !this.belongs(evidence, place?.employer ?? link.group)) continue;
-      if (!this.passes(text, evidence, language, known)) continue;
+      const previous = replaced.map((line) => line.text).join('\n');
+      if (!this.passes(text, evidence, language, known, previous)) continue;
       if (this.claimsKnowledge(text, known)) continue;
       if (this.contradicts(text, dates, link.group)) continue;
       if (this.losesScale(text, replaced)) continue;
@@ -687,7 +673,7 @@ class PackageChecker {
           ...(link.dependsOn ? { dependsOn: link.dependsOn } : {}),
           ...(replaced.length > 0
             ? {
-                previous: replaced.map((line) => line.text).join('\n'),
+                previous,
                 replacesMemoryIds: replaced.map((line) => line.memoryId),
               }
             : {}),
@@ -736,6 +722,7 @@ class PackageChecker {
     const evidence = proposal.team ? this.evidence(proposal.team.from) : null;
     const size = proposal.team?.size ?? 0;
     if (!evidence || evidence.weak || !Number.isInteger(size) || size < 1 || size > 100_000) return;
+    if (disputedIn(String(size), this.disputes).length > 0) return;
     if (size === place?.teamSize || this.has('teamSize', link.id)) return;
     if (!this.belongs(evidence, place?.employer ?? link.group)) return;
     if (unsourcedQuantities(String(size), this.words(evidence)).length > 0) return;

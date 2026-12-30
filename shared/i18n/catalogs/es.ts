@@ -3597,6 +3597,8 @@
 "В «О себе» больше нет места, туда не вошло: {left}. Сократите раздел и напишите мне об этом ещё раз.":["La sección «Sobre ti» está completa y esto no cupo: ",["left"],". Acorta la sección y vuelve a contármelo."],\
 "В карточке больше нет места, в неё не вошло: {left}. Внесите эти правки и напишите мне об остальном ещё раз.":["La tarjeta está completa y esto no cupo: ",["left"],". Añade estos cambios al perfil y vuelve a contarme el resto."],\
 "В описании проекта «{group}» больше нет места, туда не вошло: {left}. Сократите описание и напишите мне об этом ещё раз.":["La descripción de «",["group"],"» está completa y esto no cupo: ",["left"],". Acórtala y vuelve a contármelo."],\
+"Не внесено: «{asked}». Должность, название и даты места работы исправьте в «Профиле», в разделе «Опыт».":["No se ha aplicado: «",["asked"],"». Corrige el cargo, el nombre de la empresa y las fechas en «Perfil», sección «Experiencia»."],\
+"Не внесено: «{asked}». Исправьте это в «Профиле».":["No se ha aplicado: «",["asked"],"». Corrígelo en «Perfil»."],\
 "Пожелания":["Preferencias"],\
 "ИИ-консультант печатает":["El coach de IA está escribiendo"],\
 "Открыть «Карьеру»":["Abrir Carrera"],\

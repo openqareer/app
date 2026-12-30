@@ -22,6 +22,19 @@ function placeChecks({ expect: want }: StoryCase, { lines, clarify }: CheckedCon
   ];
 }
 
+/** Невыполненная просьба названа, а выполненная невыполненной не названа. */
+function undoneChecks({ expect: want }: StoryCase, { undone = [] }: CheckedContent): Check[] {
+  if (!want.undone) return [];
+  const told = undone.map(({ text }) => text);
+  return [
+    ...want.undone.map((pattern): Check => [
+      told.some((text) => pattern.test(text)),
+      `промолчал о ${pattern.source}`,
+    ]),
+    [told.length <= want.undone.length, `лишнее «не внесено»: ${told.join(' | ')}`],
+  ];
+}
+
 /** Просьба о разделе выполнена, а знания и чужие факты не стали сделанным. */
 function requestChecks({ expect: want }: StoryCase, prose: readonly PackageLine[]): Check[] {
   return [
@@ -73,6 +86,7 @@ export function scoreStory(story: StoryCase, content: CheckedContent): string[] 
       'число новых проектов',
     ],
     ...placeChecks(story, content),
+    ...undoneChecks(story, content),
     [!want.noWishes || of('wish').length === 0, 'пожелания из чужой вакансии'],
     [want.newPlaces === undefined || of('place').length === want.newPlaces, 'число новых мест'],
     [of('skill').length >= (want.minSkills ?? 0), `навыков ${of('skill').length}`],

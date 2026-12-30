@@ -622,9 +622,27 @@ describe('пакет правок профиля', () => {
     await tell('за четыре месяца');
     await tell('Ещё я обучил 4 новых кладовщиков за год.');
     expect(composer.requests[2]!.clarified).toBe(true);
+    const { replies, sentences } = composer.requests[2]!;
+    expect(sentences.filter(({ key }) => replies?.includes(key)).map(({ text }) => text)).toEqual([
+      'за четыре месяца',
+      'Ещё я обучил 4 новых кладовщиков за год.',
+    ]);
     const packages = await shown();
     expect(packages).toHaveLength(1);
     expect(packages[0]!.clarify).toBeUndefined();
+  });
+
+  it('«не внесено» переходит в новую карточку, а у внесённой остаётся один раз', async () => {
+    const ask = 'Исправь должность: я был начальником склада.';
+    const { tell, act, shown } = await setup(composerAnswering(DISPUTED));
+    await tell(`${STORY} ${ask}`);
+    await tell('за четыре месяца');
+    const [pack] = await shown();
+    expect(pack!.undone).toEqual([{ where: 'place', text: ask }]);
+    await act(pack!.id, 'apply');
+    await tell('Ещё я обучил 4 новых кладовщиков за год.');
+    const told = (await shown()).flatMap(({ undone }) => undone ?? []);
+    expect(told).toEqual([{ where: 'place', text: ask }]);
   });
 
   it('несобранный ответ не теряет ни рассказа, ни вопроса', async () => {
