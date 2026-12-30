@@ -57,6 +57,5 @@ const handleTranslateFacts = async (
 };
 
 export function registerFactTranslationRoutes(app: FastifyInstance, deps: RouteDeps): void {
-  const limit = { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } };
-  app.post('/api/v1/candidate/memory/translations', limit, withDeps(deps, handleTranslateFacts));
+  app.post('/api/v1/candidate/memory/translations', withDeps(deps, handleTranslateFacts));
 }

@@ -33,7 +33,9 @@ function FactEditor({ initial, busy, onSave, onCancel }: {
   readonly onSave: (statement: string) => void;
   readonly onCancel: () => void;
 }) {
-  const [text, setText] = useState(initial);
+  // Текст на момент открытия: без правки сохранять нечего, иначе перевод лёг бы поверх факта.
+  const [start] = useState(initial);
+  const [text, setText] = useState(start);
   return (
     <span className="ap-fact-t">
       <textarea
@@ -43,7 +45,7 @@ function FactEditor({ initial, busy, onSave, onCancel }: {
         onChange={(event) => setText(event.currentTarget.value)}
       />
       <span className="ap-fact-acts">
-        <Button size="sm" busy={busy} disabled={!text.trim()} onClick={() => onSave(text.trim())}>
+        <Button size="sm" busy={busy} disabled={!text.trim()} onClick={() => (text.trim() === start.trim() ? onCancel() : onSave(text.trim()))}>
           {t('Сохранить')}
         </Button>
         <Button size="sm" variant="quiet" onClick={onCancel}>
