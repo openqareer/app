@@ -10,6 +10,7 @@ import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
 import { memoryGoneStore } from './platforms/goneStore';
 import {
   checkUnseenLinks,
+  GONE_AGAIN_AFTER_MS,
   linkCheckSourceIds,
   UNSEEN_MAX_UNANSWERED,
   UNSEEN_PER_SOURCE,
@@ -208,6 +209,55 @@ describe('пустые доски и карьерные сайты ждут от
   });
 });
 
+describe('карьерный сайт снимают два «нет» с паузой (B985)', () => {
+  const CAREER = 'src-skelar-consumer';
+  const LIST = { status: 302, location: 'https://boards.example.com/acme/jobs' };
+
+  /** Ответы страницы по очереди; каждый раз срок повторного вопроса уже прошёл. */
+  async function askInTurn(answers: readonly { status: number; location?: string }[]) {
+    vi.spyOn(console, 'info').mockImplementation(() => {});
+    const pool = new SqliteVacancyPoolStore({ databasePath: ':memory:' });
+    cleanup.push(() => {
+      pool.close();
+      vi.restoreAllMocks();
+      vi.unstubAllEnvs();
+    });
+    const one = vacancy('dead', 3);
+    pool.replaceSourceSlice(CAREER, [
+      { ...one, provenance: { ...one.provenance, sourceId: CAREER } },
+    ]);
+    const walk = new UnseenLinkWalk(0);
+    const start = Date.now();
+    for (const [turn, answer] of answers.entries()) {
+      // Открытая страница — «видели»: следующий вопрос через сутки с лишним.
+      const at = start + turn * (DAY + UNSEEN_REPROBE_MS);
+      await checkUnseenLinks(pool, async () => answer, [CAREER], walk, at);
+    }
+    return pool.getVacancy('dead') !== undefined;
+  }
+
+  it('один 404 оставляет, два с паузой снимают', async () => {
+    expect(UNSEEN_REPROBE_MS).toBeGreaterThan(GONE_AGAIN_AFTER_MS);
+    expect(await askInTurn([{ status: 404 }])).toBe(true);
+    expect(await askInTurn([{ status: 404 }, { status: 404 }])).toBe(false);
+  });
+
+  it('переход на список оставляет, сколько ни спрашивай', async () => {
+    expect(await askInTurn([LIST, LIST, LIST])).toBe(true);
+  });
+
+  it('открытая страница между двумя «нет» сбрасывает счёт', async () => {
+    const [gone, open] = [{ status: 404 }, { status: 200 }];
+    expect(await askInTurn([gone, open, gone])).toBe(true);
+    expect(await askInTurn([gone, open, gone, gone])).toBe(false);
+  });
+
+  it('OPENQAREER_SITE_PAGE_REMOVAL=off останавливает снятие', async () => {
+    vi.stubEnv('OPENQAREER_SITE_PAGE_REMOVAL', 'off');
+    expect(await askInTurn([{ status: 404 }, { status: 404 }])).toBe(true);
+  });
+});
+
 describe('B985: журнал называет, сколько обход карьерных сайтов снял и оставил', () => {
   it('считает только ссылки карьерных сайтов', async () => {
     const info = vi.spyOn(console, 'info').mockImplementation(() => {});
@@ -222,11 +272,16 @@ describe('B985: журнал называет, сколько обход кар�
     pool.replaceSourceSlice(SOURCE, [vacancy('board', 3)]);
     const probe = async (url: string) => ({ status: url.endsWith('/dead') ? 404 : 200 });
 
-    await checkUnseenLinks(pool, probe, [CAREER, SOURCE], new UnseenLinkWalk(0), Date.now());
+    const walk = new UnseenLinkWalk(0);
+    await checkUnseenLinks(pool, probe, [CAREER, SOURCE], walk, Date.now());
+    const later = Date.now() + UNSEEN_REPROBE_MS + 1;
+    await checkUnseenLinks(pool, probe, [CAREER], walk, later);
 
     const lines = info.mock.calls.map(([line]) => JSON.parse(String(line)));
     expect(lines.filter((line) => line.event === 'page_removal_tally')).toEqual([
-      { event: 'page_removal_tally', path: 'career_site', removed: 1, kept: 1 },
+      { event: 'page_removal_tally', path: 'career_site', removed: 0, kept: 2 },
+      // Открытую в те же сутки снова не спрашивают.
+      { event: 'page_removal_tally', path: 'career_site', removed: 1, kept: 0 },
     ]);
     info.mockRestore();
   });
