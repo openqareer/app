@@ -15,7 +15,7 @@ import {
   nextPortion,
   scheduleCityEntries,
 } from './cityEntriesFill';
-import { CITY_ENTRIES_SCHEMA, cityEntriesTableExists } from './cityEntriesTable';
+import { CITY_ENTRIES_SCHEMA, cityEntriesTableExists, fillCursor } from './cityEntriesTable';
 
 interface Card {
   readonly n: number;
@@ -419,6 +419,37 @@ describe('B978: заполнение', () => {
       undefined,
     );
     expect(page({ limit: 50, place: 'kazan' })).toEqual([7, 6, 4, 3, 2, 1]);
+  });
+
+  it('drop меняет только свою таблицу: остальная база та же до строки', () => {
+    const contents = () => {
+      const tables = database
+        .prepare(
+          `SELECT name FROM sqlite_master WHERE type = 'table' AND sql NOT LIKE 'CREATE VIRTUAL%'
+              AND name NOT IN ('catalog_city_entries', 'maintenance_cursors') ORDER BY name`,
+        )
+        .all()
+        .map((row) => String(row.name));
+      return tables.map((name) => [name, database.prepare(`SELECT * FROM "${name}"`).all()]);
+    };
+    const schema = () =>
+      database.prepare('SELECT type, name, sql FROM sqlite_master ORDER BY type, name').all();
+    const cursors = () =>
+      database.prepare("SELECT * FROM maintenance_cursors WHERE name <> 'city-entries-fill'").all();
+    fillCursor(database);
+    const before = { contents: contents(), schema: schema(), cursors: cursors() };
+    const sizes = new Map(before.contents.map(([name, rows]) => [name, rows!.length]));
+    expect(sizes.get('catalog_entries')).toBe(7);
+    expect(sizes.get('vacancy_pool_index')).toBe(11);
+    fillAll();
+    const { log, stop } = watch(
+      'drop',
+      disk(() => 1),
+    );
+    vi.advanceTimersByTime(20 * 60_000);
+    stop();
+    expect(log.info).toHaveBeenLastCalledWith({ removed: 7 }, 'city-entries-dropped');
+    expect({ contents: contents(), schema: schema(), cursors: cursors() }).toEqual(before);
   });
 
   it('drop: запись встаёт сразу, таблица уходит позже, а новое заполнение верное', () => {
