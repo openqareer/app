@@ -869,7 +869,7 @@ mod tests {
             (LEVER, 21, 8, "Submit application"),
             (RECRUITEE, 9, 7, "Send"),
             (TEAMTAILOR, 9, 6, "Enviar solicitud"),
-            (WORKABLE, 13, 8, "Submit application"),
+            (WORKABLE, 18, 11, "Submit application"),
             (PINPOINT, 11, 8, "Submit Application"),
         ] {
             let Some(out) = run(html, "/acme/jobs/1", "", &[op("read", json!(null))]) else {
@@ -905,6 +905,113 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn workable_yes_no_hidden_from_readers_is_read_and_answered() {
+        // The live page hides the radio itself; the box around it is the control.
+        let read = [op("read", json!(null))];
+        let Some(first) = run(WORKABLE, "/a", "", &read) else {
+            return;
+        };
+        let form = parsed(&first, 0);
+        let question = form["fields"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|field| field["key"] == "name:QA_11844074")
+            .expect("the yes/no question is read");
+        assert_eq!(question["kind"], "radio");
+        assert_eq!(question["required"], true);
+        assert_eq!(
+            question["options"],
+            json!([{ "value": "true", "label": "YES" }, { "value": "false", "label": "NO" }])
+        );
+        let entries = json!({ "entries": [{ "key": "name:QA_11844074", "value": "false" }] });
+        let scripts = [
+            op("fill", entries),
+            op("job", json!(null)),
+            op("read", json!(null)),
+        ];
+        let out = run(WORKABLE, "/a", "", &scripts).unwrap();
+        assert_eq!(parsed(&out, 1)["results"]["name:QA_11844074"], "set");
+    }
+
+    #[test]
+    fn a_field_with_neither_name_nor_id_is_keyed_by_its_ashby_block() {
+        let location = r#"<div data-field-path="_systemfield_location" class="ashby-application-form-field-entry">
+<label class="_required_f7cvd_91 ashby-application-form-question-title" for="_systemfield_location">Location</label>
+<div><input class="ashby-application-form-input-autocomplete" placeholder="Start typing..." aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox" role="combobox" value=""></div></div>
+<div data-field-path="_systemfield_resume""#;
+        let html = ASHBY.replacen(r#"<div data-field-path="_systemfield_resume""#, location, 1);
+        let Some(out) = run(&html, "/a", "", &[op("read", json!(null))]) else {
+            return;
+        };
+        let form = parsed(&out, 0);
+        assert_eq!(form["unkeyed"], 0);
+        assert!(brief(&form).contains(&(
+            "path:_systemfield_location".to_string(),
+            "Location".to_string(),
+            "combobox".to_string(),
+            true
+        )));
+    }
+
+    #[test]
+    fn a_required_field_the_reader_drops_without_a_reason_stops_the_send() {
+        let hidden = [
+            r#"<input name="work_right" aria-hidden="true" required>"#,
+            r#"<div hidden><select id="visa" aria-required="true"><option>Yes</option></select></div>"#,
+        ];
+        for extra in hidden {
+            let html = BOARD.replace("</form>", &format!("{extra}</form>"));
+            let Some(out) = run(&html, "/acme/jobs/1", "", &[op("read", json!(null))]) else {
+                return;
+            };
+            assert_eq!(parsed(&out, 0)["unkeyed"], 1, "{extra}");
+        }
+        // A hidden field the board does without, and a mirror nothing is sent from.
+        let harmless =
+            r#"<input name="utm" aria-hidden="true"><input required aria-hidden="true">"#;
+        let html = BOARD.replace("</form>", &format!("{harmless}</form>"));
+        let out = run(&html, "/acme/jobs/1", "", &[op("read", json!(null))]).unwrap();
+        assert_eq!(parsed(&out, 0)["unkeyed"], 0);
+    }
+
+    /// The Ashby form with one more block that holds these fields.
+    fn ashby_with(fields: &str) -> String {
+        let block = format!(
+            r#"<div data-field-path="extra" class="ashby-application-form-field-entry">
+<label class="ashby-application-form-question-title">Extra</label>{fields}</div>
+<div data-field-path="_systemfield_resume""#
+        );
+        ASHBY.replacen(r#"<div data-field-path="_systemfield_resume""#, &block, 1)
+    }
+
+    #[test]
+    fn a_nameless_field_that_cannot_be_told_from_its_neighbour_stops_the_send() {
+        for fields in [
+            r#"<input type="text"><input type="text" required>"#,
+            r#"<div hidden><input type="text" required></div>"#,
+        ] {
+            let Some(out) = run(&ashby_with(fields), "/a", "", &[op("read", json!(null))]) else {
+                return;
+            };
+            assert!(
+                parsed(&out, 0)["unkeyed"].as_u64().unwrap() > 0,
+                "{fields}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_hidden_double_of_a_field_that_was_read_is_not_a_lost_question() {
+        let twin = r#"<input name="notice" aria-hidden="true" required>"#;
+        let html = BOARD.replace("</form>", &format!("{twin}</form>"));
+        let Some(out) = run(&html, "/acme/jobs/1", "", &[op("read", json!(null))]) else {
+            return;
+        };
+        assert_eq!(parsed(&out, 0)["unkeyed"], 0);
     }
 
     #[test]
