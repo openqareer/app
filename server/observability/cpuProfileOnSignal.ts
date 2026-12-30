@@ -11,6 +11,8 @@ export interface CpuProfileOptions {
  * Samples the whole process for a while and writes a `.cpuprofile` (Chrome DevTools format).
  * Prod 02.11: a 44 s event-loop stall had no request doing work, so the culprit has to be
  * found in the samples, not in request logs.
+ * B878: while it samples, SQLite's busy_timeout does not hold (see `maintenance/cpuProfileTop.ts`):
+ * writes that meet a locked database fail early.
  */
 export async function captureCpuProfile(options: CpuProfileOptions = {}): Promise<string> {
   const { dir = '/tmp', durationMs = 30_000 } = options;
