@@ -1219,8 +1219,11 @@ export class MultiSourceVacancyEngine {
 
   private isPaused(sourceId: string, nowMs: number): boolean {
     this.ensureClusters({ hydrateDisk: false });
+    const seen = this.observations.get(sourceId) ?? emptySourceObservations();
+    // B886: у площадки-источника карточки закрываются постоянно: выборка из одних снятых
+    // говорит об их возрасте, а не о смерти площадки (XING, 25.12: чтения встали).
     return isPausedByReadings(
-      this.observations.get(sourceId) ?? emptySourceObservations(),
+      SIDE_LANE_SOURCE_IDS.has(sourceId) ? { ...seen, linkCheck: undefined } : seen,
       nowMs,
       this.sourceQueue ? 'known_dates' : 'any_date',
     );

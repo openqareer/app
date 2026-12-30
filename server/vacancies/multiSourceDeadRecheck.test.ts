@@ -102,6 +102,27 @@ describe('еженедельная перепроверка приостанов
     expect(livenessOf(engine, 'src-a', reopened)?.pausedBecause).toBeNull();
   });
 
+  it('площадку-источник снятые карточки не приостанавливают: она читается по расписанию', async () => {
+    let calls = 0;
+    const engine = new MultiSourceVacancyEngine({
+      sources: [source('src-fh-xing')],
+      fetcher: async (_source, _query) => {
+        calls += 1;
+        return Array.from({ length: 30 }, (_, index) => vacancy(`x${index}`, Date.now()));
+      },
+      linkProbe: async () => ({ status: 410 }),
+    });
+    await engine.syncSource('src-fh-xing', undefined, NOW);
+    await engine.probeSourceLinks('src-fh-xing', NOW);
+    expect(engine.getSourceHealth('src-fh-xing', NOW)?.liveness.linkCheck.open).toBe(0);
+
+    vi.setSystemTime(NOW + 2 * 60 * 60_000);
+    await engine.syncDue(Date.now());
+    await engine.sideReads();
+
+    expect(calls).toBe(2);
+  });
+
   it('перепроверяет за такт одну площадку, самую давнюю, и не занимает очередь живых', async () => {
     const seen: string[] = [];
     const engine = new MultiSourceVacancyEngine({
