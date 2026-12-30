@@ -5319,9 +5319,8 @@
 "Уведомления, есть важное":["Benachrichtigungen, mit Wichtigem"],\
 "Уведомления, новых: {count}":["Benachrichtigungen, ",["count"]," neu"],\
 "Уведомления, новых: {count}, есть важное":["Benachrichtigungen, ",["count"]," neu, mit Wichtigem"],\
-"Обновление готово":["Update ist bereit"],\
-"Перезапустим, когда закончится отправка":["Wir starten neu, sobald das Senden abgeschlossen ist"],\
-"Перезапустить без сохранения":["Ohne Speichern neu starten"],\
+"Загрузка обновления":["Update wird geladen"],\
+"Обновление приложения":["App-Update"],\
 "nav.responses":["Beworben"],\
 "nav.today":["Heute"],\
 "Карьерный дневник":["Karriere-Tagebuch"],\
@@ -5335,6 +5334,21 @@
 "Назад к цифровому следу":["Zurück zur Online-Präsenz"],\
 "Назад: {label}":["Zurück zu ",["label"]],\
 "Открываем ИИ-консультанта…":["KI-Coach wird geöffnet…"],\
+"Доступна новая версия":["Neue Version verfügbar"],\
+"Доступна новая версия. Нажмите, чтобы загрузить":["Neue Version verfügbar. Klicken, um sie herunterzuladen"],\
+"Доступно обновление":["Update verfügbar"],\
+"Загружаем обновление · {percent} %":["Update wird geladen · ",["percent"]," %"],\
+"Загружается новая версия: {percent} %":["Neue Version wird geladen: ",["percent"]," %"],\
+"Загружается: {percent} %":["Wird geladen: ",["percent"]," %"],\
+"Загрузить":["Herunterladen"],\
+"Не загрузилось — нажмите, чтобы повторить":["Download fehlgeschlagen. Klicken, um es erneut zu versuchen"],\
+"Не удалось загрузить новую версию. Нажмите, чтобы повторить":["Die neue Version konnte nicht geladen werden. Klicken, um es erneut zu versuchen"],\
+"Не удалось загрузить обновление":["Update konnte nicht geladen werden"],\
+"Новая версия готова — применится при перезапуске":["Neue Version ist bereit und wird beim Neustart aktiv"],\
+"Новая версия готова и применится при перезапуске. Нажмите, чтобы перезапустить сейчас":["Neue Version ist bereit und wird beim Neustart aktiv. Klicken, um jetzt neu zu starten"],\
+"Обновление готово":["Update ist bereit"],\
+"Перезапустим, когда закончится отправка":["Wir starten neu, sobald das Senden abgeschlossen ist"],\
+"Перезапустить без сохранения":["Ohne Speichern neu starten"],\
 "{who} · интервью {when}":[["who"]," · Interview ",["when"]],\
 "Ближайшее: {nearest}.":["Als Nächstes: ",["nearest"],"."],\
 "Ещё {waiting, plural, one {# отклик ждёт} few {# отклика ждут} many {# откликов ждут} other {# отклика ждут}} вас":[["waiting","plural",{"one":["#"," weitere Bewerbung wartet"],"other":["#"," weitere Bewerbungen warten"]}]," auf Sie"],\

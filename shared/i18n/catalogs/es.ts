@@ -5319,9 +5319,8 @@
 "Уведомления, есть важное":["Notificaciones, hay alguna importante"],\
 "Уведомления, новых: {count}":["Notificaciones, ",["count"]," nuevas"],\
 "Уведомления, новых: {count}, есть важное":["Notificaciones, ",["count"]," nuevas, hay alguna importante"],\
-"Обновление готово":["Actualización lista"],\
-"Перезапустим, когда закончится отправка":["Reiniciaremos cuando termine el envío"],\
-"Перезапустить без сохранения":["Reiniciar sin guardar"],\
+"Загрузка обновления":["Descarga de la actualización"],\
+"Обновление приложения":["Actualización de la aplicación"],\
 "nav.responses":["Enviadas"],\
 "nav.today":["Hoy"],\
 "Карьерный дневник":["Diario profesional"],\
@@ -5335,6 +5334,21 @@
 "Назад к цифровому следу":["Volver a Huella digital"],\
 "Назад: {label}":["Volver a ",["label"]],\
 "Открываем ИИ-консультанта…":["Abriendo el coach de IA…"],\
+"Доступна новая версия":["Nueva versión disponible"],\
+"Доступна новая версия. Нажмите, чтобы загрузить":["Nueva versión disponible. Haz clic para descargarla"],\
+"Доступно обновление":["Actualización disponible"],\
+"Загружаем обновление · {percent} %":["Descargando la actualización · ",["percent"]," %"],\
+"Загружается новая версия: {percent} %":["Descargando la nueva versión: ",["percent"]," %"],\
+"Загружается: {percent} %":["Descargando: ",["percent"]," %"],\
+"Загрузить":["Descargar"],\
+"Не загрузилось — нажмите, чтобы повторить":["No se descargó. Haz clic para reintentar"],\
+"Не удалось загрузить новую версию. Нажмите, чтобы повторить":["No se pudo descargar la nueva versión. Haz clic para reintentar"],\
+"Не удалось загрузить обновление":["No se pudo descargar la actualización"],\
+"Новая версия готова — применится при перезапуске":["Nueva versión lista: se aplicará al reiniciar"],\
+"Новая версия готова и применится при перезапуске. Нажмите, чтобы перезапустить сейчас":["Nueva versión lista: se aplicará al reiniciar. Haz clic para reiniciar ahora"],\
+"Обновление готово":["Actualización lista"],\
+"Перезапустим, когда закончится отправка":["Reiniciaremos cuando termine el envío"],\
+"Перезапустить без сохранения":["Reiniciar sin guardar"],\
 "{who} · интервью {when}":[["who"]," · entrevista ",["when"]],\
 "Ближайшее: {nearest}.":["Lo próximo: ",["nearest"],"."],\
 "Ещё {waiting, plural, one {# отклик ждёт} few {# отклика ждут} many {# откликов ждут} other {# отклика ждут}} вас":[["waiting","plural",{"one":["Otra candidatura te espera"],"other":["Otras ","#"," candidaturas te esperan"]}]],\

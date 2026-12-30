@@ -5319,9 +5319,8 @@
 "Уведомления, есть важное":["Notifications, including important ones"],\
 "Уведомления, новых: {count}":["Notifications, ",["count"]," new"],\
 "Уведомления, новых: {count}, есть важное":["Notifications, ",["count"]," new, including important ones"],\
-"Обновление готово":["Update ready"],\
-"Перезапустим, когда закончится отправка":["We’ll restart once sending is finished"],\
-"Перезапустить без сохранения":["Restart without saving"],\
+"Загрузка обновления":["Downloading update"],\
+"Обновление приложения":["App update"],\
 "nav.responses":["Applied"],\
 "nav.today":["Today"],\
 "Карьерный дневник":["Career journal"],\
@@ -5335,6 +5334,21 @@
 "Назад к цифровому следу":["Back to Online presence"],\
 "Назад: {label}":["Back to ",["label"]],\
 "Открываем ИИ-консультанта…":["Opening AI coach…"],\
+"Доступна новая версия":["New version available"],\
+"Доступна новая версия. Нажмите, чтобы загрузить":["New version available. Click to download"],\
+"Доступно обновление":["Update available"],\
+"Загружаем обновление · {percent} %":["Downloading update · ",["percent"],"%"],\
+"Загружается новая версия: {percent} %":["Downloading the new version: ",["percent"],"%"],\
+"Загружается: {percent} %":["Downloading: ",["percent"],"%"],\
+"Загрузить":["Download"],\
+"Не загрузилось — нажмите, чтобы повторить":["Download failed. Click to try again"],\
+"Не удалось загрузить новую версию. Нажмите, чтобы повторить":["Couldn’t download the new version. Click to try again"],\
+"Не удалось загрузить обновление":["Couldn’t download the update"],\
+"Новая версия готова — применится при перезапуске":["New version ready. It applies when you restart"],\
+"Новая версия готова и применится при перезапуске. Нажмите, чтобы перезапустить сейчас":["New version ready. It applies when you restart. Click to restart now"],\
+"Обновление готово":["Update ready"],\
+"Перезапустим, когда закончится отправка":["We’ll restart once sending is finished"],\
+"Перезапустить без сохранения":["Restart without saving"],\
 "{who} · интервью {when}":[["who"]," · interview ",["when"]],\
 "Ближайшее: {nearest}.":["Next up: ",["nearest"],"."],\
 "Ещё {waiting, plural, one {# отклик ждёт} few {# отклика ждут} many {# откликов ждут} other {# отклика ждут}} вас":[["waiting","plural",{"one":["#"," more application is"],"other":["#"," more applications are"]}]," waiting for you"],\

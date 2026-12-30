@@ -1,43 +1,31 @@
-import { useSyncExternalStore } from 'react';
-import { t } from '../../../../shared/i18n/t';
-import { desktopUpdater } from '../../appUpdate/useDesktopUpdater';
 import { StatusLine } from '../kit/ResultLine';
+import { useUpdateView } from './updateView';
 
-/** Экран, где версия и перезапуск уже показаны на месте. */
-const OWN_STATUS = 'n06';
+/** Экран с плашкой обновления: полоса там была бы второй. */
+const OWN_PLATE = 's03';
 
-/** B987: скачанная версия ждёт перезапуска. В браузере обновлений нет, полосы тоже. */
+/**
+ * B987: о новой версии говорит значок в рейке. Полоса остаётся там, где нужны слова:
+ * перезапуск ждёт отправку или не состоялся.
+ */
 export function UpdateReadyBanner({ node }: { readonly node: string | null }) {
-  const { state, errorMessage, isTextUnsaved } = useSyncExternalStore(
-    desktopUpdater.subscribe,
-    desktopUpdater.getStatus,
-    desktopUpdater.getStatus,
-  );
-  if (state === 'busy_sending') {
-    return (
-      <div className="rimp">
-        <StatusLine state="wait" text={t('Перезапустим, когда закончится отправка')} />
-      </div>
-    );
-  }
-  const isRestarting = state === 'restarting';
-  if ((state !== 'ready' && !isRestarting) || (node === OWN_STATUS && !errorMessage)) return null;
+  const view = useUpdateView();
+  if (!view || node === OWN_PLATE) return null;
+  const isWaiting = view.kind === 'ready' && view.button === null;
+  const isRefused = view.kind === 'error' && view.isRestart;
+  if (!isWaiting && !isRefused) return null;
   return (
     <div className="rimp">
       <StatusLine
         className="is-update"
-        state={errorMessage ? 'err' : 'ok'}
-        text={errorMessage ?? t('Обновление готово')}
+        state={isRefused ? 'err' : 'wait'}
+        text={view.text}
         action={
-          <button
-            type="button"
-            className="btn is-quiet"
-            disabled={isRestarting}
-            aria-busy={isRestarting || undefined}
-            onClick={desktopUpdater.actions.onRestart}
-          >
-            {isTextUnsaved ? t('Перезапустить без сохранения') : t('Перезапустить')}
-          </button>
+          view.button ? (
+            <button type="button" className="btn is-quiet" onClick={view.onPress}>
+              {view.button}
+            </button>
+          ) : null
         }
       />
     </div>

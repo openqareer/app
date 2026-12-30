@@ -21288,16 +21288,12 @@ msgid "Уведомления, новых: {count}, есть важное"
 msgstr "Notificaciones, {count} nuevas, hay alguna importante"
 
 #. js-lingui-explicit-id
-msgid "Обновление готово"
-msgstr "Actualización lista"
+msgid "Загрузка обновления"
+msgstr "Descarga de la actualización"
 
 #. js-lingui-explicit-id
-msgid "Перезапустим, когда закончится отправка"
-msgstr "Reiniciaremos cuando termine el envío"
-
-#. js-lingui-explicit-id
-msgid "Перезапустить без сохранения"
-msgstr "Reiniciar sin guardar"
+msgid "Обновление приложения"
+msgstr "Actualización de la aplicación"
 
 #. js-lingui-explicit-id
 msgid "nav.responses"
@@ -21350,6 +21346,66 @@ msgstr "Volver a {label}"
 #. js-lingui-explicit-id
 msgid "Открываем ИИ-консультанта…"
 msgstr "Abriendo el coach de IA…"
+
+#. js-lingui-explicit-id
+msgid "Доступна новая версия"
+msgstr "Nueva versión disponible"
+
+#. js-lingui-explicit-id
+msgid "Доступна новая версия. Нажмите, чтобы загрузить"
+msgstr "Nueva versión disponible. Haz clic para descargarla"
+
+#. js-lingui-explicit-id
+msgid "Доступно обновление"
+msgstr "Actualización disponible"
+
+#. js-lingui-explicit-id
+msgid "Загружаем обновление · {percent} %"
+msgstr "Descargando la actualización · {percent} %"
+
+#. js-lingui-explicit-id
+msgid "Загружается новая версия: {percent} %"
+msgstr "Descargando la nueva versión: {percent} %"
+
+#. js-lingui-explicit-id
+msgid "Загружается: {percent} %"
+msgstr "Descargando: {percent} %"
+
+#. js-lingui-explicit-id
+msgid "Загрузить"
+msgstr "Descargar"
+
+#. js-lingui-explicit-id
+msgid "Не загрузилось — нажмите, чтобы повторить"
+msgstr "No se descargó. Haz clic para reintentar"
+
+#. js-lingui-explicit-id
+msgid "Не удалось загрузить новую версию. Нажмите, чтобы повторить"
+msgstr "No se pudo descargar la nueva versión. Haz clic para reintentar"
+
+#. js-lingui-explicit-id
+msgid "Не удалось загрузить обновление"
+msgstr "No se pudo descargar la actualización"
+
+#. js-lingui-explicit-id
+msgid "Новая версия готова — применится при перезапуске"
+msgstr "Nueva versión lista: se aplicará al reiniciar"
+
+#. js-lingui-explicit-id
+msgid "Новая версия готова и применится при перезапуске. Нажмите, чтобы перезапустить сейчас"
+msgstr "Nueva versión lista: se aplicará al reiniciar. Haz clic para reiniciar ahora"
+
+#. js-lingui-explicit-id
+msgid "Обновление готово"
+msgstr "Actualización lista"
+
+#. js-lingui-explicit-id
+msgid "Перезапустим, когда закончится отправка"
+msgstr "Reiniciaremos cuando termine el envío"
+
+#. js-lingui-explicit-id
+msgid "Перезапустить без сохранения"
+msgstr "Reiniciar sin guardar"
 
 #. js-lingui-explicit-id
 msgid "{who} · интервью {when}"

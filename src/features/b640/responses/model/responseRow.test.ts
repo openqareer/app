@@ -31,7 +31,7 @@ describe('B656: строка отклика', () => {
       NOW,
       { vacancyClosed: true },
     );
-    expect(view.tag).toEqual({ tone: '', label: 'вакансия закрыта' });
+    expect(view.tag).toEqual({ tone: 'idle', label: 'вакансия закрыта' });
     expect(view.action).toBeNull();
     expect(view.yours).toBe(false);
     expect(view.sent).toBe('не отправлен');

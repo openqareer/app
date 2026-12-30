@@ -132,7 +132,7 @@ describe('B987: «Перезапустить»', () => {
     expect(bridge.relaunch).toHaveBeenCalledTimes(2);
   });
 
-  it('загрузка сорвалась сама: молчит и пробует при следующей проверке; «Повторить» ищет версию снова', async () => {
+  it('загрузка сорвалась сама: сбой виден, «Повторить» ищет версию снова', async () => {
     const { result } = await ready();
     expect(result.current.status.state).toBe('ready');
     const updater = createDesktopUpdater();
@@ -140,8 +140,6 @@ describe('B987: «Перезапустить»', () => {
     updater.setAutoInstall(true);
     const stop = updater.start();
     await vi.advanceTimersByTimeAsync(UPDATE_CHECK_DELAY_MS);
-    expect(updater.getStatus().state).toBe('idle');
-    await updater.check();
     expect(updater.getStatus().state).toBe('error');
     bridge.downloadAndInstall.mockResolvedValue({ status: 'installed' });
     bridge.checkForUpdate.mockClear();
@@ -274,6 +272,53 @@ describe('B987: обновление находится без перезапу�
     expect(bridge.checkForUpdate).toHaveBeenCalledTimes(2);
   });
 
+  it('после сбоя повторяет через 1, 5 и 15 минут, дальше раз в час; удача возвращает обычный шаг', async () => {
+    let times: readonly number[] = [];
+    bridge.checkForUpdate.mockImplementation(async () => {
+      times = [...times, Date.now()];
+      if (times.length <= 5) throw new Error('network');
+      return { status: 'up_to_date' };
+    });
+    await running();
+    await later(4 * 60 * MINUTE);
+    const gaps = times.slice(1).map((time, index) => Math.round((time - times[index]) / MINUTE));
+    expect(gaps).toEqual([1, 5, 15, 60, 60, 60]);
+  });
+
+  it('загрузка после запуска оборвалась: сама доходит до «готово» без нажатий', async () => {
+    bridge.checkForUpdate.mockResolvedValue({ status: 'available', version: '1.1.649', currentVersion: '1.1.647' });
+    bridge.downloadAndInstall
+      .mockRejectedValueOnce(new Error('error decoding response body'))
+      .mockResolvedValue({ status: 'installed' });
+    const updater = await running();
+    expect(updater.getStatus().state).toBe('error');
+    await later(1.5 * MINUTE);
+    expect(updater.getStatus()).toMatchObject({ state: 'ready', errorMessage: undefined });
+  });
+
+  it('ручная загрузка тоже оборвалась: следующая попытка через минуты, а не через час', async () => {
+    bridge.checkForUpdate.mockResolvedValue({ status: 'available', version: '1.0.2', currentVersion: '1.0.1' });
+    bridge.downloadAndInstall.mockRejectedValueOnce(new Error('network')).mockImplementationOnce(
+      () => new Promise((_, reject) => setTimeout(() => reject(new Error('network')), 3 * MINUTE)),
+    );
+    const updater = await running();
+    updater.actions.onRetryNow();
+    await later(3.5 * MINUTE);
+    expect(updater.getStatus().state).toBe('error');
+    bridge.downloadAndInstall.mockResolvedValue({ status: 'installed' });
+    await later(5 * MINUTE);
+    expect(updater.getStatus().state).toBe('ready');
+  });
+
+  it('версию отозвали после сбоя загрузки: сбой больше не показан', async () => {
+    bridge.checkForUpdate.mockResolvedValueOnce({ status: 'available', version: '1.0.2', currentVersion: '1.0.1' });
+    bridge.downloadAndInstall.mockRejectedValue(new Error('network'));
+    const updater = await running();
+    bridge.checkForUpdate.mockResolvedValue({ status: 'up_to_date' });
+    await later(1.5 * MINUTE);
+    expect(updater.getStatus()).toMatchObject({ state: 'idle', errorMessage: undefined });
+  });
+
   it('после сна компьютера проверяет в первую же минуту', async () => {
     bridge.checkForUpdate.mockResolvedValue({ status: 'up_to_date' });
     await running();
@@ -286,7 +331,6 @@ describe('B987: обновление находится без перезапу�
     bridge.checkForUpdate.mockResolvedValue({ status: 'available', version: '1.0.2', currentVersion: '1.0.1' });
     bridge.downloadAndInstall.mockRejectedValue(new Error('network'));
     const updater = await running();
-    await updater.check();
     expect(updater.getStatus().state).toBe('error');
     bridge.downloadAndInstall.mockResolvedValue({ status: 'installed' });
     await later(61 * MINUTE);
@@ -298,7 +342,6 @@ describe('B987: обновление находится без перезапу�
     bridge.checkForUpdate.mockResolvedValue(found);
     bridge.downloadAndInstall.mockRejectedValue(new Error('network'));
     const updater = await running();
-    await updater.check();
     expect(updater.getStatus().state).toBe('error');
     bridge.downloadAndInstall.mockReset().mockImplementation(
       () => new Promise((resolve) => setTimeout(() => resolve({ status: 'installed' }), MINUTE)),
@@ -319,11 +362,10 @@ describe('B987: обновление находится без перезапу�
     bridge.checkForUpdate.mockResolvedValue({ status: 'available', version: '1.0.2', currentVersion: '1.0.1' });
     bridge.downloadAndInstall.mockRejectedValue(new Error('network'));
     const updater = await running();
-    await updater.check();
     bridge.checkForUpdate.mockReset().mockImplementation(() => new Promise(() => undefined));
+    updater.actions.onRetryNow();
+    updater.actions.onRetryNow();
     await later(10 * MINUTE);
-    updater.actions.onRetryNow();
-    updater.actions.onRetryNow();
     await show();
     expect(updater.getStatus().state).toBe('downloading');
     expect(bridge.checkForUpdate).toHaveBeenCalledTimes(1);
@@ -341,11 +383,10 @@ describe('B987: обновление находится без перезапу�
     const updater = await running();
     expect(bridge.logUpdate).toHaveBeenLastCalledWith('check-failed', expect.any(Error));
     bridge.checkForUpdate.mockResolvedValue({ status: 'available', version: '1.0.2', currentVersion: '1.0.1' });
-    bridge.downloadAndInstall.mockRejectedValueOnce(new Error('network'));
-    await later(61 * MINUTE);
+    bridge.downloadAndInstall.mockRejectedValueOnce(new Error('network')).mockResolvedValue({ status: 'installed' });
+    await later(1.5 * MINUTE);
     expect(bridge.logUpdate).toHaveBeenLastCalledWith('download-failed', expect.any(Error));
-    bridge.downloadAndInstall.mockResolvedValue({ status: 'installed' });
-    await later(61 * MINUTE);
+    await later(6 * MINUTE);
     expect(updater.getStatus().state).toBe('ready');
     bridge.checkForUpdate.mockRejectedValueOnce(new Error('offline'));
     await later(61 * MINUTE);

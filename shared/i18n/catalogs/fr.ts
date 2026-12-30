@@ -5319,9 +5319,8 @@
 "Уведомления, есть важное":["Notifications, dont les importantes"],\
 "Уведомления, новых: {count}":["Notifications, ",["count"]," nouvelles"],\
 "Уведомления, новых: {count}, есть важное":["Notifications, ",["count"]," nouvelles, dont les importantes"],\
-"Обновление готово":["Mise à jour prête"],\
-"Перезапустим, когда закончится отправка":["Redémarrage dès la fin de l’envoi"],\
-"Перезапустить без сохранения":["Redémarrer sans enregistrer"],\
+"Загрузка обновления":["Téléchargement de la mise à jour"],\
+"Обновление приложения":["Mise à jour de l’application"],\
 "nav.responses":["Envoyées"],\
 "nav.today":["Accueil"],\
 "Карьерный дневник":["Journal de carrière"],\
@@ -5335,6 +5334,21 @@
 "Назад к цифровому следу":["Retour à la présence en ligne"],\
 "Назад: {label}":["Retour à ",["label"]],\
 "Открываем ИИ-консультанта…":["Ouverture du coach IA…"],\
+"Доступна новая версия":["Nouvelle version disponible"],\
+"Доступна новая версия. Нажмите, чтобы загрузить":["Nouvelle version disponible. Cliquez pour la télécharger"],\
+"Доступно обновление":["Mise à jour disponible"],\
+"Загружаем обновление · {percent} %":["Téléchargement de la mise à jour · ",["percent"]," %"],\
+"Загружается новая версия: {percent} %":["Téléchargement de la nouvelle version : ",["percent"]," %"],\
+"Загружается: {percent} %":["Téléchargement : ",["percent"]," %"],\
+"Загрузить":["Télécharger"],\
+"Не загрузилось — нажмите, чтобы повторить":["Échec du téléchargement. Cliquez pour réessayer"],\
+"Не удалось загрузить новую версию. Нажмите, чтобы повторить":["Impossible de télécharger la nouvelle version. Cliquez pour réessayer"],\
+"Не удалось загрузить обновление":["Impossible de télécharger la mise à jour"],\
+"Новая версия готова — применится при перезапуске":["Nouvelle version prête : elle s’appliquera au redémarrage"],\
+"Новая версия готова и применится при перезапуске. Нажмите, чтобы перезапустить сейчас":["Nouvelle version prête : elle s’appliquera au redémarrage. Cliquez pour redémarrer maintenant"],\
+"Обновление готово":["Mise à jour prête"],\
+"Перезапустим, когда закончится отправка":["Redémarrage dès la fin de l’envoi"],\
+"Перезапустить без сохранения":["Redémarrer sans enregistrer"],\
 "{who} · интервью {when}":[["who"]," · entretien ",["when"]],\
 "Ближайшее: {nearest}.":["Prochain : ",["nearest"],"."],\
 "Ещё {waiting, plural, one {# отклик ждёт} few {# отклика ждут} many {# откликов ждут} other {# отклика ждут}} вас":[["waiting","plural",{"one":["#"," autre candidature vous attend"],"other":["#"," autres candidatures vous attendent"]}]],\
