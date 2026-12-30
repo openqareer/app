@@ -19,16 +19,11 @@ import { directlyReferenced } from '../expiredPurgeReferences';
 import { oracleNodeOf } from '../oracleTwins';
 import { poolPayload, registerPoolText } from '../poolText';
 import { LIVENESS_REQUEST_TTL_MS } from '../selectionLiveness';
-import { textTriples, triplesOverlap, type TextTriples } from '../textOverlap';
+import { isSameWork, workBodyOf, type WorkBody } from '../sameWork';
 import { prepareCluster, sourceMemberKey } from '../vacancyDeduplicator';
 import { notClosed } from '../closedCards';
 
 const CLUSTER_PREFIX = 'cluster-';
-/**
- * У одной работы не ниже 0,86. Пары с 0,4–0,8 — разные обязанности с общим хвостом компании
- * («Education… Skills…»), поэтому порог у верхнего края: лишняя карточка дешевле потерянной.
- */
-const SAME_WORK_OVERLAP = 0.85;
 
 export interface MergeCard {
   readonly id: string;
@@ -184,19 +179,24 @@ export function sameWorkReader(
 ): (a: VacancyCluster, b: VacancyCluster) => boolean {
   registerPoolText(db);
   const read = db.prepare(`SELECT ${poolPayload()} AS payload FROM vacancy_pool WHERE id = ?`);
-  const known = new Map<string, TextTriples>();
-  const triplesOf = (id: string): TextTriples => {
+  const known = new Map<string, WorkBody | undefined>();
+  const bodyOf = (id: string): WorkBody | undefined => {
     if (known.has(id)) return known.get(id);
     const row = read.get(id) as { payload: string } | undefined;
-    const vacancy = row && (JSON.parse(row.payload) as UnifiedVacancy);
-    const triples = textTriples(vacancy?.fullDescription || vacancy?.description || '');
-    known.set(id, triples);
-    return triples;
+    const body = row && workBodyOf(JSON.parse(row.payload) as UnifiedVacancy);
+    known.set(id, body);
+    return body;
   };
   return (a, b) => {
     const [one, other] = [textRecordIdOf(a), textRecordIdOf(b)];
     if (numberOf(one) === numberOf(other)) return true;
-    return (triplesOverlap(triplesOf(one), triplesOf(other)) ?? 0) >= SAME_WORK_OVERLAP;
+    // Равные названия проверяет `isCoveredBy`: здесь это и есть суть.
+    const work = (cluster: VacancyCluster, id: string) => ({
+      title: cluster.canonicalTitle,
+      core: prepareCluster(cluster).normalizedTitle,
+      body: () => bodyOf(id),
+    });
+    return isSameWork(work(a, one), work(b, other));
   };
 }
 
