@@ -2813,6 +2813,8 @@
 "Я уже откликнулся":["J’ai déjà postulé"],\
 "Да":["Oui"],\
 "Нет":["Non"],\
+"Резюме hh.ru давно не читали. Откройте отклик в приложении.":["Votre CV hh.ru n\'a pas été lu depuis un moment. Ouvrez la candidature dans l\'application."],\
+"Резюме hh.ru не перечиталось, правки не готовы.":["Impossible de relire votre CV hh.ru, les modifications ne sont pas prêtes."],\
 "Выбрано":["Sélectionné"],\
 "Выбрать":["Choisir"],\
 "Оптимизировать":["Adapter"],\

@@ -11264,6 +11264,14 @@ msgid "Нет"
 msgstr "Non"
 
 #. js-lingui-explicit-id
+msgid "Резюме hh.ru давно не читали. Откройте отклик в приложении."
+msgstr "Votre CV hh.ru n'a pas été lu depuis un moment. Ouvrez la candidature dans l'application."
+
+#. js-lingui-explicit-id
+msgid "Резюме hh.ru не перечиталось, правки не готовы."
+msgstr "Impossible de relire votre CV hh.ru, les modifications ne sont pas prêtes."
+
+#. js-lingui-explicit-id
 msgid "Выбрано"
 msgstr "Sélectionné"
 
