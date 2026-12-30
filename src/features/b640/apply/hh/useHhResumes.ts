@@ -39,6 +39,8 @@ export interface HhResumesState {
   readonly loading: boolean;
   /** B787: список резюме не загрузился — кандидат видит это, а не пустую колонку. */
   readonly failed: boolean;
+  /** B982: копия выбранного резюме старая — правки по ней не предлагаются. */
+  readonly outdated: HhOutdated;
   readonly picker: HhPicker;
   /** Открыть выбор: список и содержимое резюме читаются в сессии кандидата заново. */
   readonly openPicker: () => void;
@@ -86,12 +88,32 @@ async function reviewList(
 /** B787: снимок старше получаса или копия не доведена — при открытии шага резюме читается с hh.ru заново. */
 export const HH_SNAPSHOT_STALE_MS = 30 * 60_000;
 
+/** B982: у копии резюме дата своя; без неё или старше получаса — старая, чем бы ни свежил список. */
+function isCopyOld(snapshot: HhResumeSnapshot, now: number): boolean {
+  return !(now - Date.parse(snapshot.selectedCheckedAt ?? '') < HH_SNAPSHOT_STALE_MS);
+}
+
+/** `null` — правки по копии можно предлагать; иначе копия старая. */
+export type HhOutdated = 'site' | 'reading' | 'failed' | null;
+
+interface Attempt {
+  readonly id: string;
+  readonly ok: boolean;
+}
+
+function outdatedCopy(snapshot: HhResumeSnapshot | null, attempt: Attempt | null): HhOutdated {
+  const selected = snapshot?.selected;
+  if (!snapshot || !selected || !isCopyOld(snapshot, Date.now())) return null;
+  // Перечитать может только приложение.
+  if (!isTauriEnvironment()) return 'site';
+  if (attempt?.id !== selected.id) return 'reading';
+  return attempt.ok ? null : 'failed';
+}
+
 export function needsFreshRead(snapshot: HhResumeSnapshot | null, now: number): boolean {
   if (!snapshot) return false;
-  // B982: у выбранного дата своя: чтение другого резюме её не продлевает.
-  const age = now - Date.parse(snapshot.selectedCheckedAt ?? snapshot.readAt);
   const unfinished = snapshot.copy !== undefined && snapshot.copy.stage !== 'ready';
-  return unfinished || !(age < HH_SNAPSHOT_STALE_MS);
+  return unfinished || isCopyOld(snapshot, now);
 }
 
 /** Разделы не прочитаны или снимок устарел: выбранное читаем сами, один раз за открытие шага. */
@@ -103,10 +125,12 @@ function useSectionsRefresh(vacancyId: string, snapshot: HhResumeSnapshot | null
     latest.current = snapshot;
   }, [snapshot]);
   const [refreshing, setRefreshing] = useState(false);
+  const [attempt, setAttempt] = useState<Attempt | null>(null);
   const reread = useCallback(() => {
     const selected = snapshot?.selected;
     if (!snapshot || !selected) return;
     setRefreshing(true);
+    setAttempt(null);
     const run = async () => {
       const item = { id: selected.id, title: selected.title, url: `https://hh.ru/resume/${selected.id}` };
       const content = await readHhResumeContent(item);
@@ -116,9 +140,10 @@ function useSectionsRefresh(vacancyId: string, snapshot: HhResumeSnapshot | null
       const saved = (checked ? await getHhResumes(undefined, vacancyId).catch(() => null) : null) ?? stored;
       latest.current = saved;
       replaceData(saved);
+      setAttempt({ id: selected.id, ok: true });
     };
     // Не прочиталось (вход, капча) — отклик уходит выбранным резюме как есть.
-    refreshed.current = { id: selected.id, done: run().catch(() => undefined).finally(() => setRefreshing(false)) };
+    refreshed.current = { id: selected.id, done: run().catch(() => setAttempt({ id: selected.id, ok: false })).finally(() => setRefreshing(false)) };
   }, [vacancyId, snapshot, replaceData]);
   useEffect(() => {
     const selected = snapshot?.selected;
@@ -140,7 +165,7 @@ function useSectionsRefresh(vacancyId: string, snapshot: HhResumeSnapshot | null
     await refreshed.current?.done;
     return latest.current;
   };
-  return { refreshing, settled, reread };
+  return { refreshing, settled, reread, outdated: outdatedCopy(snapshot, attempt) };
 }
 
 async function saveChoice(
@@ -231,7 +256,7 @@ export function useHhResumes(vacancyId: string, options: HhResumesOptions = {}):
   const read = useRef<ReadonlyMap<string, HhResumeContent>>(new Map());
   const snapshot = state.data ?? null;
   const share = useSharedChoice(vacancyId, replaceData);
-  const { refreshing, settled, reread } = useSectionsRefresh(vacancyId, snapshot, replaceData);
+  const { refreshing, settled, reread, outdated } = useSectionsRefresh(vacancyId, snapshot, replaceData);
   const pick = async (resumeId: string) => replaceData(await chooseHhResumeFor(vacancyId, resumeId));
 
   // Окно hh.ru одно: список читается после перечитывания выбранного.
@@ -265,6 +290,7 @@ export function useHhResumes(vacancyId: string, options: HhResumesOptions = {}):
   return {
     snapshot,
     ...loadStatus(state.status, refreshing),
+    outdated,
     picker,
     openPicker,
     closePicker: () => setPicker({ kind: 'closed' }),

@@ -6,6 +6,7 @@ import { CAPABILITY_CONSENT_CURRENT_VERSION } from '../../../legal/capabilityCon
 import { ConsentDialog, useAction } from '../../account/consentParts';
 import { Button, Dialog, Icon, Link, ResultLine, StatusLine, useToast } from '../../kit';
 import { formAnswersTitle, hhConfirmLine } from '../model/phoneTexts';
+import { HhOutdatedLine } from './HhOutdatedLine';
 import { HhAlready, HhAsks, HhFormSent, HhSending, HhSignIn } from './HhPhoneStates';
 import { buildNodePath } from '../../routes';
 import { UNKNOWN_VACANCY_TITLE, type ApplyHead } from '../model/applyModel';
@@ -65,6 +66,8 @@ interface PartsProps {
 /** Что уйдёт в отклике (a01): у резюме нет отметки правок — их разбор открывается из листа выбора. */
 function Parts({ props, resumes }: PartsProps) {
   const selected = resumes.snapshot?.selected ?? null;
+  // B982: скрытым резюме откликаются вслепую — это видно до отправки, рядом замена.
+  const hidden = resumes.snapshot?.resumes.some((item) => item.id === selected?.id && item.hidden) ?? false;
   return (
     <ul className="rows exp-rows ap-parts" aria-label={t('Что уйдёт в отклике')}>
       <li className="row">
@@ -81,8 +84,13 @@ function Parts({ props, resumes }: PartsProps) {
           <button className="row-title ap-pick" type="button" onClick={resumes.openPicker}>
             {selected ? t('Резюме hh.ru «{title}»', { title: selected.title }) : t('Выбрать резюме hh.ru')}
           </button>
+          {hidden ? (
+            <button className="res-act" type="button" onClick={resumes.openPicker}>
+              {t('Выбрать другое')}
+            </button>
+          ) : null}
         </div>
-        {selected ? <span className="tag ok">{t('готово')}</span> : null}
+        {selected ? <span className={hidden ? 'tag part' : 'tag ok'}>{hidden ? t('Скрыто на hh.ru') : t('готово')}</span> : null}
       </li>
       {props.form ? (
         <li className="row">
@@ -332,7 +340,7 @@ export function HhSendStep(props: HhSendStepProps) {
 }
 
 function HhSend({ props, resumes }: { readonly props: HhSendStepProps; readonly resumes: HhResumesState }) {
-  const { edits, loading: editsLoading } = useHhResumeEdits(props.vacancyId, resumes.snapshot);
+  const { edits, loading: editsLoading } = useHhResumeEdits(props.vacancyId, resumes.outdated ? null : resumes.snapshot);
   const [reviewing, setReviewing] = useState(false);
   const selected = resumes.snapshot?.selected;
   const resumeId = selected?.id ?? null;
@@ -357,6 +365,7 @@ function HhSend({ props, resumes }: { readonly props: HhSendStepProps; readonly 
         {t('Всё одобрено — можно отправлять')}
       </h2>
       <Parts props={props} resumes={resumes} />
+      {reviewing ? <HhOutdatedLine outdated={resumes.outdated} onRetry={resumes.reread} /> : null}
       {sent ? null : (
         <div className="actions">
           {signingIn || apply.state.kind === 'unconfirmed' ? null : (

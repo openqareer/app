@@ -2815,6 +2815,9 @@
 "Я уже откликнулся":["Ich habe mich schon beworben"],\
 "Да":["Ja"],\
 "Нет":["Nein"],\
+"Не удалось открыть ваше резюме на hh.ru":["Ihr Lebenslauf auf hh.ru konnte nicht geöffnet werden"],\
+"Правки к резюме hh.ru готовит приложение OpenQareer":["Die OpenQareer-App erstellt die Änderungen für Ihren Lebenslauf auf hh.ru"],\
+"Скачать приложение":["App herunterladen"],\
 "Выбрано":["Ausgewählt"],\
 "Выбрать":["Wählen"],\
 "Оптимизировать":["Anpassen"],\

@@ -11272,6 +11272,18 @@ msgid "Нет"
 msgstr "Nein"
 
 #. js-lingui-explicit-id
+msgid "Не удалось открыть ваше резюме на hh.ru"
+msgstr "Ihr Lebenslauf auf hh.ru konnte nicht geöffnet werden"
+
+#. js-lingui-explicit-id
+msgid "Правки к резюме hh.ru готовит приложение OpenQareer"
+msgstr "Die OpenQareer-App erstellt die Änderungen für Ihren Lebenslauf auf hh.ru"
+
+#. js-lingui-explicit-id
+msgid "Скачать приложение"
+msgstr "App herunterladen"
+
+#. js-lingui-explicit-id
 msgid "Выбрано"
 msgstr "Ausgewählt"
 

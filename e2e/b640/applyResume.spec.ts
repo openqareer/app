@@ -354,7 +354,12 @@ test.describe('отклик на hh.ru: шаг «Резюме»', () => {
 
   test('выбор и содержимое резюме hh.ru вместо листа PDF', async ({ page }) => {
     const selected = { id: 'a', title: resumes[0]!.title, text: 'x', sections: SECTIONS };
-    const prepared = await openHh(page, { resumes, selected, readAt: 'x' });
+    const prepared = await openHh(page, {
+      resumes,
+      selected,
+      readAt: 'x',
+      selectedCheckedAt: new Date().toISOString(),
+    });
     const select = page.getByLabel('Резюме hh.ru');
     // v2: и на 390, и на 1440 выбор резюме hh.ru открывается через «Выбрать другое».
     await page.getByRole('button', { name: 'Выбрать другое' }).click({ timeout: 15_000 });
@@ -387,6 +392,45 @@ test.describe('отклик на hh.ru: шаг «Резюме»', () => {
     await expect(page.getByLabel('Резюме hh.ru')).toHaveCount(0);
     expect(prepared).toEqual([]);
     await expectGates(page);
+  });
+
+  // B982: по копии старше получаса правки не предлагаются.
+  const stale = {
+    resumes,
+    selected: { id: 'a', title: resumes[0]!.title, text: 'x', sections: SECTIONS },
+    readAt: 'x',
+  };
+
+  test('B982: старая копия на сайте — строка про приложение, отклик идёт дальше', async ({
+    page,
+  }, info) => {
+    await openHh(page, stale);
+    await expect(page.getByText('Правки к резюме hh.ru готовит приложение OpenQareer')).toBeVisible(
+      {
+        timeout: 15_000,
+      },
+    );
+    await expect(page.getByRole('link', { name: 'Скачать приложение' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Одобрить резюме' })).toBeEnabled();
+    await expectGates(page);
+    await page.screenshot({ path: info.outputPath('b982-site.png') });
+  });
+
+  test('B982: старая копия в приложении не перечиталась — «Повторить»', async ({ page }, info) => {
+    await page.addInitScript(installDesktopApiTestBridge);
+    await page.addInitScript(() => {
+      localStorage.setItem('openqareer_session_token', 'desktop-e2e-session');
+      Object.assign(window, { __TAURI_INTERNALS__: { invoke: async () => null } });
+    });
+    await openHh(page, stale);
+    await expect(page.getByText('Не удалось открыть ваше резюме на hh.ru')).toBeVisible({
+      timeout: 15_000,
+    });
+    // Рядом своё «Повторить» может быть у письма: берём кнопку этой строки.
+    const line = page.getByRole('alert').filter({ hasText: 'Не удалось открыть ваше резюме' });
+    await expect(line.getByRole('button', { name: 'Повторить' })).toBeVisible();
+    await expectGates(page);
+    await page.screenshot({ path: info.outputPath('b982-failed.png') });
   });
 
   // B982: ни одно не подставлено — человек выбирает сам; тупика нет ни на сайте, ни в приложении.
@@ -459,7 +503,8 @@ test.describe('отклик на hh.ru: шаг «Резюме»', () => {
         ],
       };
       const selected = { id: 'a', title: resumes[0]!.title, text: 'x', sections: SECTIONS };
-      await openHh(page, { resumes, selected, readAt: 'x', ...(copy ? { copy } : {}) }, review);
+      const fresh = { readAt: 'x', selectedCheckedAt: new Date().toISOString() };
+      await openHh(page, { resumes, selected, ...fresh, ...(copy ? { copy } : {}) }, review);
       await expect(page.getByRole('button', { name: expected })).toBeVisible({ timeout: 15_000 });
       if (name === 'offer') {
         await expect(page.getByText('Не хватает: Kotlin, Kubernetes')).toBeVisible();

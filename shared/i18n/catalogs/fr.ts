@@ -2815,6 +2815,9 @@
 "Я уже откликнулся":["J’ai déjà postulé"],\
 "Да":["Oui"],\
 "Нет":["Non"],\
+"Не удалось открыть ваше резюме на hh.ru":["Impossible d\'ouvrir votre CV sur hh.ru"],\
+"Правки к резюме hh.ru готовит приложение OpenQareer":["L\'application OpenQareer prépare les modifications de votre CV hh.ru"],\
+"Скачать приложение":["Télécharger l\'application"],\
 "Выбрано":["Sélectionné"],\
 "Выбрать":["Choisir"],\
 "Оптимизировать":["Adapter"],\

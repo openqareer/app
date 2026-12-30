@@ -70,6 +70,7 @@ export async function mockHhResumes(page: Page): Promise<void> {
     resumes: [{ id: 'abc1', title: SELECTED.title }],
     selected: SELECTED,
     readAt: '2026-12-01T10:00:00.000Z',
+    selectedCheckedAt: new Date().toISOString(),
   };
   const reviewed = (resumeId: string, editCount: number) => ({
     resumeId,
