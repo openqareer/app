@@ -73,6 +73,22 @@ function withOwnRecord(
  * B787: hh.ru остаётся площадкой отклика, только когда его запись — вакансия карточки. Своей живой
  * записи нет — сверять текст не с чем: остаются те же компания, должность и место.
  */
+/** B909: копия, снятая с площадки, не даёт ни ссылку, ни отклик, пока есть открытая. */
+export function withoutGoneSources(
+  cluster: VacancyCluster,
+  isGone: (recordId: string) => boolean,
+): VacancyCluster {
+  const gone = cluster.sources.filter((source) => {
+    const key = sourceMemberKey(source);
+    return key !== undefined && isGone(key);
+  });
+  const sources = cluster.sources.filter((source) => !gone.includes(source));
+  if (gone.length === 0 || sources.length === 0) return cluster;
+  const primaryGone = gone.some((source) => source.sourceUrl === cluster.primaryUrl);
+  const primaryUrl = primaryGone ? (sources[0]?.sourceUrl ?? '') : cluster.primaryUrl;
+  return { ...cluster, sources, primaryUrl, vacanciesCount: sources.length };
+}
+
 export function withOwnSources(cluster: VacancyCluster, read: ReadRecord): VacancyCluster {
   if (cluster.sources.length <= 1) return cluster;
   const own = cardOwnRecord(cluster, read);

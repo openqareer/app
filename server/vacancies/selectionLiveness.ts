@@ -239,6 +239,14 @@ export function dueSelectionLiveness(
   );
 }
 
+/** Спрашивали без ответа, и срок повтора ещё не вышел. */
+export function recentlyTried(database: DatabaseSync, id: string, nowMs: number): boolean {
+  const row = database
+    .prepare('SELECT 1 FROM selection_liveness_tried WHERE vacancy_id = ? AND tried_ms > ?')
+    .get(id, nowMs - LIVENESS_RETRY_MS);
+  return row !== undefined;
+}
+
 /** Запоминает попытку; записи, выпавшие из очереди по сроку, из таблицы уходят. */
 export function markSelectionLivenessTried(
   database: DatabaseSync,

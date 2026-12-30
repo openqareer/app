@@ -6,6 +6,7 @@ import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
 import { useMatchedPool, type MatchedPool } from '../../../vacancies/useMatchedPool';
 import { mount, type Mounted } from '../../kit/testDom';
 import { getVacancyCard, postVacancyLiveness } from '../b640Api';
+import { forgetVacancyChecksForTests } from '../livenessOnce';
 import { useCardData, type CardData } from './useCardData';
 
 vi.mock('../../../vacancies/useMatchedPool', () => ({ useMatchedPool: vi.fn() }));
@@ -55,6 +56,7 @@ beforeEach(() => {
   vi.mocked(postVacancyLiveness).mockReset().mockResolvedValue({ closed: false });
 });
 afterEach(() => {
+  forgetVacancyChecksForTests();
   mounted?.unmount();
   mounted = undefined;
 });
