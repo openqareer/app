@@ -69,6 +69,7 @@ import {
 import { absorbRedirectMode } from './vacancies/absorbRedirects/absorbRedirects';
 import { scheduleAbsorbRedirectRepair } from './vacancies/absorbRedirects/absorbRedirectRepair';
 import { cardMergeMode, scheduleCardMerge } from './vacancies/cardMerge/cardMergeSchedule';
+import { scheduleTwinRows, twinRowsMode } from './vacancies/twinRows/twinRowsSchedule';
 import {
   foreignSourcesMode,
   scheduleForeignSources,
@@ -643,7 +644,8 @@ try {
   schedulePoolRepack(semanticDatabase, poolRepackMode(process.env.OPENQAREER_POOL_REPACK), log);
   // B878: строки пула вплотную, без изменения содержимого; включает OPENQAREER_POOL_COMPACT=count|on.
   const compactMode = poolCompactMode(process.env.OPENQAREER_POOL_COMPACT);
-  if (compactMode !== 'off') {
+  const twinRows = twinRowsMode(process.env.OPENQAREER_ORACLE_TWIN_ROWS);
+  if (compactMode !== 'off' || twinRows.kind === 'on' || twinRows.kind === 'back') {
     const onError = (error: Error) =>
       log.error({ reason: error.message }, 'pool-compact-probe-failed');
     stopJobs.push(startSiteProbe(compactLoad.noteSite, onError));
@@ -685,6 +687,21 @@ try {
     log,
     dropClusterSnapshot: () => composed.engine.dropClusterSnapshot(),
   });
+  // B973: повторы вакансий Oracle; без OPENQAREER_ORACLE_TWIN_ROWS ничего. Два тяжёлых хода сразу не идут.
+  stopJobs.push(
+    scheduleTwinRows({
+      database: semanticDatabase,
+      mode: twinRows,
+      log,
+      dropClusterSnapshot: () => composed.engine.dropClusterSnapshot(),
+      load: compactLoad.waiting,
+      peopleElsewhere: config.usersDatabase?.kind === 'postgres',
+      ...(compactMode === 'on' ? { otherHeavy: 'OPENQAREER_POOL_COMPACT' } : {}),
+      ...(['on', 'back'].includes(process.env.OPENQAREER_CARD_MERGE ?? '')
+        ? { otherHeavy: 'OPENQAREER_CARD_MERGE' }
+        : {}),
+    }),
+  );
   // B907: источники, читавшие сайт чужой компании; без OPENQAREER_FOREIGN_SOURCES ничего.
   scheduleForeignSources({
     database: semanticDatabase,

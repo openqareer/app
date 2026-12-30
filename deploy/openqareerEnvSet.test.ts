@@ -403,6 +403,18 @@ describe('openqareer-env-set: пережатие и перепроверка (B8
     }
     expect(() => run('OPENQAREER_CARD_MERGE=yes\n', file)).toThrow(/unexpected shape/u);
   });
+
+  it('уборка повторов Oracle принимает ещё и один узел (B973)', () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'oq-env-')), 'openqareer.env');
+    writeFileSync(file, '');
+    for (const value of ['off', 'count', 'on', 'on:eijc-fa-em2-oraclecloud-com', 'back']) {
+      expect(run(`OPENQAREER_ORACLE_TWIN_ROWS=${value}\n`, file)).toContain('set');
+    }
+    for (const value of ['yes', 'on:', 'on:evil;rm', 'count:eijc-fa-em2-oraclecloud-com'])
+      expect(() => run(`OPENQAREER_ORACLE_TWIN_ROWS=${value}\n`, file)).toThrow(
+        /unexpected shape/u,
+      );
+  });
 });
 
 describe('openqareer-env-set: долгие чтения главной (B1000)', () => {
