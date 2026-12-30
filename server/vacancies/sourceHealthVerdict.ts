@@ -1,3 +1,4 @@
+import type { NewToday } from './indeedIntake';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import type { VacancyAddressStatus } from './defaultVacancySources';
 import { UNKNOWN_PUBLISHED_AT } from './jsonVacancyRecord';
@@ -71,6 +72,8 @@ export interface ReadingCensus {
 
 /** Что опросы площадки успели про неё установить. */
 export interface SourceObservations {
+  /** B886: сколько новых записей принято за сутки (предел Indeed). */
+  readonly newToday?: NewToday;
   readonly firstReadingAt: string | null;
   readonly lastReadingAt: string | null;
   readonly lastReadingSucceeded: boolean | null;
@@ -263,6 +266,7 @@ export function recordReading(
         ? { lastSucceededReadingAt: previous.lastSucceededReadingAt }
         : {}),
     ...(previous.agedBoard ? { agedBoard: previous.agedBoard } : {}),
+    ...(previous.newToday ? { newToday: previous.newToday } : {}),
   };
 }
 

@@ -283,6 +283,25 @@ describe('multi-source fetcher: заголовки Indeed (B218)', () => {
     ).toBe('1800');
   });
 
+  it('отказ 403 посреди окна веера — ошибка источника, а не частичный успех', async () => {
+    let calls = 0;
+    vi.stubGlobal('fetch', async () => {
+      calls += 1;
+      if (calls === 2) return new Response('denied', { status: 403 });
+      return new Response(
+        JSON.stringify({ data: { jobSearch: { pageInfo: { nextCursor: '' }, results: [] } } }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      );
+    });
+    const fetcher = buildMultiSourceFetcher(refuse, refuse, undefined, {
+      sleep: async () => {},
+      now: () => 0,
+    });
+
+    await expect(fetcher(indeed)).rejects.toThrow('403');
+    expect(calls).toBe(2);
+  });
+
   it('сбой на первой странице остаётся ошибкой источника', async () => {
     vi.stubGlobal('fetch', async () => {
       throw new TypeError('fetch failed');

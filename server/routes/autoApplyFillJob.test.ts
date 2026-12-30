@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VacancyFitView } from '../../shared/vacancyFit';
 import type { MatchedVacancyItem } from '../vacancies/multiSourceVacancyEngine';
 import { poolItem } from '../testHelpers/b640VacancyHarness';
+import { readSiteForm, resetSiteFormRefusals, type SiteFormProblem, type SiteFormReading } from '../vacancies/siteFormReader';
 import { autoApplyVacancyOf, createAutoApplyFillPorts } from './autoApplyFillJob';
 
 const resume = vi.hoisted(() => ({ has: true }));
@@ -60,7 +61,7 @@ describe('вакансия для автоотклика', () => {
   });
 
   it('форму работодателя берёт на узнанной площадке; hh.ru ближе, незнакомый сайт остаётся кандидату', () => {
-    const FORM_URL = 'https://jobs.lever.co/acme/1';
+    const FORM_URL = 'https://jobs.lever.co/acme/84b0f708-e0b1-4535-a34e-5baa5e14efb2';
     const all = ['hh', 'linkedin', 'site'] as const;
     expect(autoApplyVacancyOf(row({ url: FORM_URL }), ROLES, all)).toMatchObject({ platform: 'site', targetUrl: FORM_URL });
     expect(autoApplyVacancyOf(row({ url: FORM_URL }), ROLES, ['hh', 'linkedin'])).toBeNull();
@@ -218,42 +219,107 @@ describe('готовность LinkedIn', () => {
 });
 
 describe('вопросы формы работодателя', () => {
-  const FORM_URL = 'https://jobs.lever.co/acme/1';
+  const FORM_URL = 'https://jobs.lever.co/acme/84b0f708-e0b1-4535-a34e-5baa5e14efb2';
   const site = autoApplyVacancyOf(row({ url: FORM_URL }), ROLES, ['site'])!;
-  const question = (id: string, required = true) => ({ id, text: id, required, kind: 'text' });
-  const ports = (form: { questions: readonly unknown[]; answers: readonly unknown[] }, primaryUrl = FORM_URL) =>
+  const LINKEDIN = 'https://www.linkedin.com/in/alice';
+  const contact = { email: 'a@example.test', phone: '+7', links: [LINKEDIN] };
+  const ports = (
+    reading: SiteFormReading,
+    { questions = [], primaryUrl = FORM_URL, candidate = { fullName: 'Alice Doe', contact }, warn = vi.fn(), problem }: {
+      questions?: readonly unknown[]; primaryUrl?: string; candidate?: object;
+      warn?: ReturnType<typeof vi.fn>; problem?: SiteFormProblem;
+    } = {},
+  ) =>
     createAutoApplyFillPorts(
-      { log: { warn: vi.fn(), info: vi.fn(), error: vi.fn() } } as never,
+      { log: { warn, info: vi.fn(), error: vi.fn() } } as never,
       {
-        candidateStore: { listApplications: () => [], findSentApplication: () => null },
+        candidateStore: { listApplications: () => [], findSentApplication: () => null, getResumeCandidate: () => candidate },
         multiSourceEngine: { getActiveCluster: () => ({ ...row({ url: primaryUrl }).cluster }) },
       } as never,
-      { repository: {}, hh: { attemptsFor: () => [] }, forms: { get: () => form } } as never,
+      { repository: {}, hh: { attemptsFor: () => [] }, forms: { get: () => ({ questions, answers: [] }) } } as never,
       async () => null,
+      async (_url, report) => {
+        if (problem) report?.(problem);
+        return reading;
+      },
     );
+  const text = (label: string) => ({ label, kind: 'text' as const });
+  const contacts = [text('Full name'), text('Email'), text('Phone'), { label: 'Resume/CV', kind: 'file' as const }];
 
-  it('обязательный вопрос ведёт к кандидату и с прежним ответом, вакансия сутки не пробуется снова', async () => {
-    const fill = ports({ questions: [question('question_1')], answers: [{ questionId: 'question_1', text: 'Да' }] });
-    expect(await fill.asksCandidate!('alice', site)).toBe(true);
-    expect(fill.isTaken('alice', site)).toBe(true);
-  });
-
-  it('вопрос необязательный или типовой: спрашивать нечего', async () => {
-    const fill = ports({
-      questions: [question('question_2', false), question('std-salary')],
-      answers: [],
-    });
+  it('форма просит только контакты и резюме: отклик уходит без кандидата', async () => {
+    const fill = ports(contacts);
     expect(await fill.asksCandidate!('alice', site)).toBe(false);
     expect(fill.isTaken('alice', site)).toBe(false);
   });
 
-  it('форма больше не узнаётся: отклик остаётся кандидату', async () => {
-    const fill = ports({ questions: [], answers: [] }, 'https://example.test/jobs/1');
+  it('обязательный LinkedIn есть в профиле — не препятствие, нет его — отвечает кандидат', async () => {
+    const form = [...contacts, text('LinkedIn URL')];
+    expect(await ports(form).asksCandidate!('alice', site)).toBe(false);
+    const without = { fullName: 'Alice Doe', contact: { ...contact, links: [] } };
+    expect(await ports(form, { candidate: without }).asksCandidate!('alice', site)).toBe(true);
+  });
+
+  it.each([
+    ['обязательный вопрос', [...contacts, text('Why us?')]],
+    ['обязательный выбор', [...contacts, { label: 'Email', kind: 'other' as const }]],
+    ['форму заранее не прочитать', 'unreadable' as const],
+  ])('%s: отклик остаётся кандидату, сутки не пробуется снова', async (_name, reading) => {
+    const fill = ports(reading);
     expect(await fill.asksCandidate!('alice', site)).toBe(true);
+    expect(fill.isTaken('alice', site)).toBe(true);
+  });
+
+  it('сбой чтения: сейчас не уходит, в следующий проход читается снова', async () => {
+    const fill = ports('failed');
+    expect(await fill.asksCandidate!('alice', site)).toBe(true);
+    expect(fill.isTaken('alice', site)).toBe(false);
+  });
+
+  it('площадка отказала: её вакансии пропускаются без откладывания', async () => {
+    resetSiteFormRefusals();
+    const fill = ports('paused');
+    expect(fill.isFormPaused!(site)).toBe(false);
+    await readSiteForm(FORM_URL, undefined, async () => new Response('', { status: 429 }));
+    expect(fill.isFormPaused!(site)).toBe(true);
+    expect(await fill.asksCandidate!('alice', site)).toBe(true);
+    expect(fill.isTaken('alice', site)).toBe(false);
+    resetSiteFormRefusals();
+  });
+
+  it.each(['https://apply.workable.com/acme/j/ABBA75AE4B', 'https://jobs.ashbyhq.com/acme/84b0f708-e0b1-4535-a34e-5baa5e14efb2'])(
+    'приложение пока заполняет форму с ошибками, откликается кандидат: %s',
+    async (primaryUrl) => {
+      expect(await ports(contacts, { primaryUrl }).asksCandidate!('alice', site)).toBe(true);
+    },
+  );
+
+  it('город из профиля закрывает обязательный вопрос о городе', async () => {
+    const form = [...contacts, text('City')];
+    const moscow = { fullName: 'Alice Doe', contact: { ...contact, location: 'Moscow, Russia' } };
+    expect(await ports(form, { candidate: moscow }).asksCandidate!('alice', site)).toBe(false);
+    expect(await ports(form).asksCandidate!('alice', site)).toBe(true);
+  });
+
+  it('причина сбоя чтения попадает в журнал без данных кандидата', async () => {
+    const warn = vi.fn();
+    const problem = { board: 'lever', reason: 'timeout', ms: 8_000 } as const;
+    const fill = ports('failed', { warn, problem });
+    await fill.asksCandidate!('alice', site);
+    expect(warn).toHaveBeenCalledWith({ clusterId: site.clusterId, ...problem }, 'auto-apply-form-unread');
+  });
+
+  it('вопрос, который приложение видело в самой форме, тоже считается', async () => {
+    const seen = (id: string, required = true) => ({ id, text: 'Почему мы?', required, kind: 'text' });
+    expect(await ports(contacts, { questions: [seen('ats-1')] }).asksCandidate!('alice', site)).toBe(true);
+    const harmless = [seen('ats-1', false), seen('std-salary')];
+    expect(await ports(contacts, { questions: harmless }).asksCandidate!('alice', site)).toBe(false);
+  });
+
+  it('форма больше не узнаётся: отклик остаётся кандидату', async () => {
+    expect(await ports(contacts, { primaryUrl: 'https://example.test/jobs/1' }).asksCandidate!('alice', site)).toBe(true);
   });
 
   it('у hh.ru и LinkedIn вопросы здесь не проверяются', async () => {
-    const fill = ports({ questions: [question('question_1')], answers: [] });
-    expect(await fill.asksCandidate!('alice', { ...site, platform: 'linkedin' })).toBe(false);
+    expect(await ports('unreadable').asksCandidate!('alice', { ...site, platform: 'linkedin' })).toBe(false);
   });
 });

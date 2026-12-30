@@ -4,16 +4,19 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CoachApiError } from '../../coach/apiClient';
 import { applyRoute } from './model/applyModel';
+import { forgetVacancyChecksForTests } from '../vacancies/livenessOnce';
 import { useApplyCluster } from './useApplyCluster';
 
 const api = vi.hoisted(() => ({
   getVacancyCard: vi.fn(),
   postApplyTarget: vi.fn(),
+  postVacancyLiveness: vi.fn(),
   readCachedMatchedPool: vi.fn(),
 }));
 vi.mock('../vacancies/b640Api', () => ({
   getVacancyCard: api.getVacancyCard,
   postApplyTarget: api.postApplyTarget,
+  postVacancyLiveness: api.postVacancyLiveness,
 }));
 vi.mock('../../vacancies/matchedPoolCache', () => ({
   readCachedMatchedPool: api.readCachedMatchedPool,
@@ -28,6 +31,7 @@ const item = (sources: readonly object[]) => ({
 const roots: Array<ReturnType<typeof createRoot>> = [];
 afterEach(() => {
   roots.splice(0).forEach((root) => act(() => root.unmount()));
+  forgetVacancyChecksForTests();
   vi.resetAllMocks();
 });
 
@@ -65,9 +69,9 @@ describe('useApplyCluster: порядок состояний площадки (B
     expect((await mount()).seen).toEqual(['loading', GETMATCH.sourceUrl]);
   });
 
-  it('hh.ru — единственный источник показанной строки: без ожидания и без запроса', async () => {
+  it('hh.ru — единственный источник показанной строки: вакансию заново не читает', async () => {
     api.readCachedMatchedPool.mockReturnValue({ matched: [item([HH])] });
-    expect((await mount()).seen).toEqual([HH.sourceUrl]);
+    expect((await mount()).seen).toEqual(['loading', HH.sourceUrl]);
     expect(api.getVacancyCard).not.toHaveBeenCalled();
   });
 
@@ -75,6 +79,23 @@ describe('useApplyCluster: порядок состояний площадки (B
     api.readCachedMatchedPool.mockReturnValue({ matched: [item([GETMATCH])] });
     api.getVacancyCard.mockResolvedValue(item([GETMATCH, HH]));
     expect((await mount()).seen).toEqual(['loading', HH.sourceUrl]);
+  });
+
+  it('B909: площадка говорит «снята» — отклик не открывается и по строке подборки', async () => {
+    api.readCachedMatchedPool.mockReturnValue({ matched: [item([HH])] });
+    api.postVacancyLiveness.mockResolvedValue({ closed: true });
+    expect((await mount()).seen).toEqual(['loading', 'gone']);
+  });
+
+  it('B909: проверка молчит 5 с — отклик открывается как раньше', async () => {
+    vi.useFakeTimers();
+    api.readCachedMatchedPool.mockReturnValue({ matched: [item([HH])] });
+    api.postVacancyLiveness.mockReturnValue(new Promise(() => undefined));
+    const screen = await mount();
+    expect(screen.seen).toEqual(['loading']);
+    await act(async () => vi.advanceTimersByTimeAsync(5_000));
+    expect(screen.seen).toEqual(['loading', HH.sourceUrl]);
+    vi.useRealTimers();
   });
 
   it('вакансия снята — площадки подбора нет', async () => {
