@@ -26,6 +26,15 @@ describe('warmRoleSnapshots', () => {
     expect(rig.getMatchedVacanciesAsync).toHaveBeenCalledTimes(1);
   });
 
+  it('B940: the snapshot and its context are read as background', async () => {
+    const rig = await createRig();
+
+    await warmRoleSnapshots(rig.deps, rig.candidate.id, undefined);
+
+    const intents = rig.getMatchedVacanciesAsync.mock.calls.map((call: unknown[]) => call[1]);
+    expect(intents).toEqual([{ background: true, kind: 'role' }]);
+  });
+
   it('a candidate without roles reads nothing', async () => {
     const rig = await createRig();
     const { deps } = rig;
