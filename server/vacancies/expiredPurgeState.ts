@@ -15,6 +15,8 @@ export interface ExpiredPurgeTally {
   readonly listed: number;
   /** Оставлены: на них ссылается что-то у людей. */
   readonly referenced: number;
+  /** Оставлены: их карточка держит слишком много участников. */
+  readonly large: number;
   /** Оставлены: вернулись или снова показаны между чтением и записью. */
   readonly changed: number;
   /** Удалены (в пробном режиме — были бы удалены). */
@@ -40,6 +42,7 @@ export const START: PurgeState = {
   distrusted: 0,
   listed: 0,
   referenced: 0,
+  large: 0,
   changed: 0,
   removed: 0,
   bytes: 0,

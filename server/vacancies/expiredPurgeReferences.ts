@@ -42,6 +42,9 @@ function presentReferences(database: DatabaseSync) {
   return PEOPLE_REFERENCES.filter(([table]) => !missing.has(table));
 }
 
+/** Больше участников — карточка большая. */
+const LARGE_CARD_MEMBERS = 200;
+
 /** Как ссылка на эту вакансию может выглядеть в данных людей. */
 function referenceForms(id: string): string[] {
   const hh = id.startsWith(HH_PREFIX) ? [id.slice(HH_PREFIX.length)] : [];
@@ -72,6 +75,49 @@ export function directlyReferenced(
   return new Set(usedForms(database, [...owner.keys()]).map((form) => owner.get(form)!));
 }
 
+/** Карточки, в которых состоят записи. */
+function cardsOf(database: DatabaseSync, ids: readonly string[]): { id: string; card: string }[] {
+  return database
+    .prepare(
+      `SELECT k.key AS id, k.cluster_id AS card FROM json_each(?) j
+         CROSS JOIN vacancy_cluster_keys k ON k.kind = 'member' AND k.key = j.value`,
+    )
+    .all(JSON.stringify(ids)) as { id: string; card: string }[];
+}
+
+/**
+ * Записи карточек, где участников больше `LARGE_CARD_MEMBERS`: удаление каждого участника
+ * заставляет разбирать карточку заново, а на проде есть карточка в 22 МБ. Адреса страниц лежат в
+ * тех же ключах и начинаются с `http`: они не участники.
+ */
+export function inLargeCards(database: DatabaseSync, ids: readonly string[]): ReadonlySet<string> {
+  const some = (range: string) =>
+    `(SELECT count(*) FROM (SELECT 1 FROM vacancy_cluster_keys
+        WHERE cluster_id = ?1 AND kind = 'member' AND ${range} LIMIT ${LARGE_CARD_MEMBERS + 1}))`;
+  const members = database.prepare(
+    `SELECT ${some("key < 'http'")} + ${some("key >= 'httq'")} AS n`,
+  );
+  const cards = cardsOf(database, ids);
+  const large = new Set(
+    [...new Set(cards.map(({ card }) => card))].filter(
+      (card) => (members.get(card) as { n: number }).n > LARGE_CARD_MEMBERS,
+    ),
+  );
+  return new Set(cards.filter(({ card }) => large.has(card)).map(({ id }) => id));
+}
+
+/**
+ * Отклики без ссылки на вакансию: их заводит `POST /applications` без `clusterId` («через
+ * рекрутера», оффер). Откуда вакансия, сказано только в зашифрованном снимке.
+ */
+export function unlinkedApplications(database: DatabaseSync): number {
+  if (missingReferenceTables(database).includes('applications')) return 0;
+  const { n } = database
+    .prepare('SELECT count(*) AS n FROM applications WHERE cluster_id IS NULL')
+    .get() as { n: number };
+  return n;
+}
+
 /**
  * То же и через склейку: ссылка на карточку держит всех её участников, карточка читает любого.
  * Участники ищутся по ключам от записи к склейке: разбирать `cluster_json` пришлось бы целиком,
@@ -82,12 +128,7 @@ export function referencedByPeople(
   ids: readonly string[],
 ): ReadonlySet<string> {
   if (ids.length === 0) return new Set();
-  const cards = database
-    .prepare(
-      `SELECT k.key AS id, k.cluster_id AS card FROM json_each(?) j
-         CROSS JOIN vacancy_cluster_keys k ON k.kind = 'member' AND k.key = j.value`,
-    )
-    .all(JSON.stringify(ids)) as { id: string; card: string }[];
+  const cards = cardsOf(database, ids);
   const used = new Set(usedForms(database, [...new Set(cards.map(({ card }) => card))]));
   return new Set([
     ...directlyReferenced(database, ids),

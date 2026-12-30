@@ -75,7 +75,7 @@ import {
   scheduleForeignSources,
 } from './vacancies/foreignSources/foreignSourceSchedule';
 import { createDiskSpaceAlert } from './maintenance/diskSpaceAlert';
-import { expiredPurgeMode, expiredPurgePerDay } from './vacancies/expiredPurge';
+import { expiredPurgeMode, expiredPurgeLimit } from './vacancies/expiredPurge';
 import { scheduleExpiredPurge } from './vacancies/expiredPurgeSchedule';
 import { MaintenanceWorker } from './maintenance/maintenanceWorker';
 import { SqliteLinkedinPoolRepository } from './linkedinPool/sqliteLinkedinPoolRepository';
@@ -656,7 +656,8 @@ try {
   // B878: чистка снятых; включает OPENQAREER_EXPIRED_PURGE=dry|on, удаляет не больше OPENQAREER_EXPIRED_PURGE_PER_DAY.
   stopJobs.push(
     scheduleExpiredPurge(semanticDatabase, purgeMode, log, {
-      perDay: expiredPurgePerDay(process.env.OPENQAREER_EXPIRED_PURGE_PER_DAY),
+      perDay: expiredPurgeLimit(process.env.OPENQAREER_EXPIRED_PURGE_PER_DAY),
+      acceptedUnlinked: expiredPurgeLimit(process.env.OPENQAREER_EXPIRED_PURGE_UNLINKED),
       peopleElsewhere: config.usersDatabase?.kind === 'postgres',
       load: compactLoad.waiting,
     }),

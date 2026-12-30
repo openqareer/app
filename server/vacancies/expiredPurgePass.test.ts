@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { UnifiedVacancy, VacancyCluster } from '../domain/unifiedVacancy';
-import { createExpiredPurge, expiredPurgePerDay, type ExpiredPurgeOptions } from './expiredPurge';
+import { createExpiredPurge, expiredPurgeLimit, type ExpiredPurgeOptions } from './expiredPurge';
 import { PEOPLE_REFERENCES } from './expiredPurgeReferences';
 import { finishPass, readyForPurge } from './expiredPurgeTestHarness';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
@@ -161,6 +161,33 @@ describe('проход чистки в базе (B878)', () => {
     expect(store.getVacancyIncludingExpired(idOf(2))?.title).toBe('Engineer 2');
   });
 
+  it.each([
+    [200, { large: 0, removed: 1 }],
+    [201, { large: 1, removed: 0 }],
+  ])('карточка из %i участников', (members, expected) => {
+    const { database, open, left } = setup(1);
+    const add = database.prepare(
+      "INSERT INTO vacancy_cluster_keys (kind, key, cluster_id) VALUES ('member', ?, 'cluster-big')",
+    );
+    add.run(idOf(1));
+    // Половина участников по алфавиту до адресов, половина после; адреса участниками не считаются.
+    for (let n = 1; n < members; n += 1) add.run(`${n % 2 ? 'ats' : 'src'}-other:${n}`);
+    for (let n = 0; n < members; n += 1) add.run(`https://example.com/big/${n}`);
+    expect(finishPass(open({ mode: 'dry' }))).toMatchObject(expected);
+    expect(finishPass(open())).toMatchObject(expected);
+    expect(left()).toBe(expected.large);
+  });
+
+  it('отклики без ссылки на вакансию: dry называет число, on отказывает без решения', () => {
+    const { database, open, left } = setup(1);
+    database.exec('INSERT INTO applications (cluster_id) VALUES (NULL), (NULL)');
+    expect(finishPass(open({ mode: 'dry' }))).toMatchObject({ unlinkedApplications: 2 });
+    expect(() => open().step()).toThrow('applications without cluster_id: 2');
+    expect(() => open({ acceptedUnlinked: 1 }).step()).toThrow('cluster_id: 2');
+    expect(left()).toBe(1);
+    expect(finishPass(open({ acceptedUnlinked: 2 }))).toMatchObject({ removed: 1 });
+  });
+
   it('50 примеров взяты по всему проходу', () => {
     const { open } = setup(430);
     const { examples, removed } = finishPass(open({ mode: 'dry' }));
@@ -188,5 +215,5 @@ describe('проход чистки в базе (B878)', () => {
     ['-1', 0],
     ['1.5', 0],
     ['много', 0],
-  ])('предел %s → %i', (value, expected) => expect(expiredPurgePerDay(value)).toBe(expected));
+  ])('предел %s → %i', (value, expected) => expect(expiredPurgeLimit(value)).toBe(expected));
 });

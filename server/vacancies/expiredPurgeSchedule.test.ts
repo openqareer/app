@@ -58,7 +58,21 @@ describe('расписание чистки (B878)', () => {
     await vi.advanceTimersByTimeAsync(11 * 60_000);
     expect(error.mock.calls).toEqual([]);
     expect(info).toHaveBeenCalledWith(
-      expect.objectContaining({ mode: 'dry', missingTables: [] }),
+      expect.objectContaining({
+        mode: 'dry',
+        missingTables: [],
+        unlinkedApplications: 0,
+        expired: 0,
+        distrusted: 0,
+        listed: 0,
+        referenced: 0,
+        large: 0,
+        changed: 0,
+        removed: 0,
+        bytes: 0,
+        examples: [],
+        maxStepMs: expect.any(Number),
+      }),
       'expired-purge-pass',
     );
   });

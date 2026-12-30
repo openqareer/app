@@ -23,6 +23,7 @@ interface PurgeLog {
 
 export interface ExpiredPurgeScheduleOptions {
   readonly perDay: number;
+  readonly acceptedUnlinked?: number;
   readonly peopleElsewhere?: boolean;
   /** Почему уступить сайту или остальному обслуживанию. */
   readonly load?: () => string | undefined;
@@ -55,7 +56,6 @@ function createRun(
       log.info({ ...context, ...tally, maxStepMs, examples, missingTables }, 'expired-purge-pass');
     } else if (steps % REPORT_EVERY_STEPS === 0) {
       log.info({ ...context, ...tally, maxStepMs }, 'expired-purge-progress');
-      maxStepMs = 0;
     }
     return BETWEEN_STEPS_MS;
   };
@@ -66,7 +66,7 @@ export function scheduleExpiredPurge(
   database: DatabaseSync,
   mode: ExpiredPurgeMode,
   log: PurgeLog,
-  { perDay, peopleElsewhere = false, load }: ExpiredPurgeScheduleOptions,
+  { perDay, acceptedUnlinked, peopleElsewhere = false, load }: ExpiredPurgeScheduleOptions,
 ): () => void {
   if (mode === 'off') return () => undefined;
   if (mode === 'on' && perDay === 0) {
@@ -81,7 +81,12 @@ export function scheduleExpiredPurge(
   const run = (): void => {
     let delay: number;
     try {
-      purge ??= createExpiredPurge(database, { mode, perDay, peopleElsewhere });
+      purge ??= createExpiredPurge(database, {
+        mode,
+        perDay,
+        acceptedUnlinked,
+        peopleElsewhere,
+      });
       next ??= createRun(purge, waiting, log, { mode, perDay, peopleElsewhere });
       delay = next();
     } catch (error: unknown) {

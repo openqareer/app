@@ -6,15 +6,18 @@
  * страница не ответила «нет»: снятие под вопросом.
  * `OPENQAREER_EXPIRED_PURGE`: `dry` — только счёт, `on` — удаление; иначе выключен.
  * `OPENQAREER_EXPIRED_PURGE_PER_DAY` — сколько удалять за сутки; без ключа ничего.
+ * `OPENQAREER_EXPIRED_PURGE_UNLINKED` — со сколькими откликами без `cluster_id` решено удалять.
  */
 import type { DatabaseSync } from 'node:sqlite';
 import { writeBriefly } from '../data/sqliteBriefLock';
 import { cardRecord, dropOldCards } from './expiredPurgeCards';
 import type { PurgeStage } from './expiredPurgeFailure';
 import {
+  inLargeCards,
   memberKeysReady,
   missingReferenceTables,
   referencedByPeople,
+  unlinkedApplications,
 } from './expiredPurgeReferences';
 import { VACANCY_POOL_GONE_TABLE } from './expiredPurgeSchema';
 import {
@@ -48,8 +51,8 @@ export function expiredPurgeMode(value: string | undefined): ExpiredPurgeMode {
   return value === 'on' || value === 'dry' ? value : 'off';
 }
 
-/** Неразборчивое значение — тоже ноль. */
-export function expiredPurgePerDay(value: string | undefined): number {
+/** Целое из ключа окружения; неразборчивое значение — тоже ноль. */
+export function expiredPurgeLimit(value: string | undefined): number {
   const limit = Number(value?.trim() || 0);
   return Number.isInteger(limit) && limit > 0 ? limit : 0;
 }
@@ -59,6 +62,8 @@ export interface ExpiredPurgeStep extends ExpiredPurgeTally {
   readonly examples: readonly string[];
   /** Таблиц со ссылками людей нет в базе: в `on` это отказ. */
   readonly missingTables: readonly string[];
+  /** Отклики, чью вакансию по открытым столбцам не узнать. */
+  readonly unlinkedApplications: number;
 }
 
 /** Без полной картины ссылок людей удалять нельзя. */
@@ -82,6 +87,8 @@ export interface ExpiredPurgeOptions {
   readonly mode: Exclude<ExpiredPurgeMode, 'off'>;
   /** Предел удалений за сутки UTC. */
   readonly perDay: number;
+  /** Столько откликов без `cluster_id` решено не считать помехой; больше — отказ. */
+  readonly acceptedUnlinked?: number;
   readonly now?: () => number;
   readonly windowRows?: number;
   readonly budgetMs?: number;
@@ -102,7 +109,7 @@ interface ExpiredRow {
   readonly bytes: number;
 }
 
-type Verdict = 'distrusted' | 'listed' | 'referenced' | 'changed' | 'removed';
+type Verdict = 'distrusted' | 'listed' | 'referenced' | 'large' | 'changed' | 'removed';
 
 /** Разобранная чтением: без `row` — снята недавно. */
 interface Judged {
@@ -193,11 +200,12 @@ function readPortion(
 function settle(
   sql: Statements,
   { id, row, verdict }: Judged,
-  taken: ReadonlySet<string>,
+  held: Readonly<Record<'referenced' | 'large', ReadonlySet<string>>>,
   { remove, nowMs }: { readonly remove: boolean; readonly nowMs: number },
 ): Verdict | undefined {
   if (!row || verdict !== 'removed') return verdict;
-  if (taken.has(id)) return 'referenced';
+  if (held.referenced.has(id)) return 'referenced';
+  if (held.large.has(id)) return 'large';
   if (!remove) return 'removed';
   // Между чтением и записью вакансия могла вернуться.
   const current = sql.stillGone.get(id, row.expiredAt) as { observedMs: number | null } | undefined;
@@ -227,7 +235,10 @@ function applyPortion(pass: Pass, from: PurgeState, portion: Portion): PurgeStat
   const startedAt = performance.now();
   const wanted = portion.judged.filter((item) => item.verdict === 'removed');
   const ids = wanted.map((item) => item.id);
-  const taken = referencedByPeople(pass.database, ids);
+  const held = {
+    referenced: referencedByPeople(pass.database, ids),
+    large: inLargeCards(pass.database, ids),
+  };
   const kept = saved.loadExamples();
   let examples = from.removed === 0 ? NO_EXAMPLES : kept;
   let state = from;
@@ -236,7 +247,7 @@ function applyPortion(pass: Pass, from: PurgeState, portion: Portion): PurgeStat
     const removed = state.removed - from.removed;
     if (removed >= room) break;
     if (removed > 0 && performance.now() - startedAt >= pass.budgetMs) break;
-    const verdict = settle(pass.sql, item, taken, pass);
+    const verdict = settle(pass.sql, item, held, pass);
     done += 1;
     state = { ...state, after: item.id };
     if (!verdict || !item.row) continue;
@@ -258,17 +269,23 @@ function applyPortion(pass: Pass, from: PurgeState, portion: Portion): PurgeStat
   return pass.remove ? { ...passed, cardsAfter: 0 } : { ...passed, finishedAtMs: nowMs };
 }
 
+/** Чего не видно в ссылках людей; по этому же решается, можно ли идти. */
 function refuseBlindPass(
   database: DatabaseSync,
-  { mode, peopleElsewhere }: ExpiredPurgeOptions,
-  missingTables: readonly string[],
-): void {
+  { mode, peopleElsewhere, acceptedUnlinked = 0 }: ExpiredPurgeOptions,
+): Pick<ExpiredPurgeStep, 'missingTables' | 'unlinkedApplications'> {
   if (!isMatchFactsReady(database)) throw new ExpiredPurgeRefused('match facts are not filled');
   if (!memberKeysReady(database)) throw new ExpiredPurgeRefused('cluster keys are not filled');
-  if (mode === 'dry') return;
+  const missingTables = missingReferenceTables(database);
+  const unlinked = unlinkedApplications(database);
+  const blind = { missingTables, unlinkedApplications: unlinked };
+  if (mode === 'dry') return blind;
   if (peopleElsewhere) throw new ExpiredPurgeRefused('people data is not in SQLite');
   if (missingTables.length > 0)
     throw new ExpiredPurgeRefused(`reference tables are missing: ${missingTables.join(', ')}`);
+  if (unlinked > acceptedUnlinked)
+    throw new ExpiredPurgeRefused(`applications without cluster_id: ${unlinked}`);
+  return blind;
 }
 
 /** Законченный проход ждёт свои сутки, исчерпанный предел — новых суток UTC. */
@@ -331,8 +348,7 @@ export function createExpiredPurge(
     },
     step() {
       stage = 'references';
-      const missingTables = missingReferenceTables(database);
-      refuseBlindPass(database, options, missingTables);
+      const blind = refuseBlindPass(database, options);
       sql ??= statements(database);
       stage = 'cursor-read';
       const state = saved.load();
@@ -340,7 +356,7 @@ export function createExpiredPurge(
       const { after: _after, cardsAfter: _cards, finishedAtMs, ...tally } = next;
       const passFinished = finishedAtMs > 0;
       const examples = passFinished ? pickExamples(saved.loadExamples()) : [];
-      return { ...tally, examples, missingTables, passFinished };
+      return { ...tally, ...blind, examples, passFinished };
     },
   };
 }
