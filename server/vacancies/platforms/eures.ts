@@ -127,16 +127,22 @@ function searchBody(partition: EuresPartition, page: number) {
 
 const BA_DETAIL = /^(https?:\/\/(?:www\.)?arbeitsagentur\.de\/jobsuche\/jobdetail\/)([^?#]+)/i;
 
+/** Поиск Bundesagentur вместо вакансии: такая ссылка не прямой отклик. */
+const BA_SEARCH =
+  /^https?:\/\/(?:www\.)?arbeitsagentur\.de\/jobsuche(?!\/jobdetail\/[^?#])(?:[/?#]|$)/i;
+
 /**
  * Номер вакансии Bundesagentur бывает с косой чертой. Как есть сайт уводит такую ссылку на поиск,
  * с `%2F` отвечает 404; вакансию открывает только двойное кодирование (замер 30.12).
  */
-const directApplyUrl = (link: string): string =>
-  link.replace(
-    BA_DETAIL,
-    (_all, base: string, reference: string) =>
-      base + reference.replace(/%2F/gi, '/').replaceAll('/', '%252F'),
-  );
+const directApplyUrl = (link: string): string | undefined =>
+  BA_SEARCH.test(link)
+    ? undefined
+    : link.replace(
+        BA_DETAIL,
+        (_all, base: string, reference: string) =>
+          base + reference.replace(/%2F/gi, '/').replaceAll('/', '%252F'),
+      );
 
 /**
  * Инструкция отклика — свободный текст. Адрес берётся, только когда он в ней один: из двух

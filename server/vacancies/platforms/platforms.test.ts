@@ -185,6 +185,17 @@ describe('EURES', () => {
     expect(euresApplyUrl([`${ba}10001-1004210994-S`])).toBe(`${ba}10001-1004210994-S`);
   });
 
+  it('ссылка на поиск Bundesagentur не берётся: отклик ведёт на страницу EURES', () => {
+    for (const link of [
+      'https://www.arbeitsagentur.de/jobsuche/',
+      'https://www.arbeitsagentur.de/jobsuche/suche?was=Koch',
+      'https://www.arbeitsagentur.de/jobsuche/jobdetail/',
+    ])
+      expect(euresApplyUrl([`Bewerbung: ${link}`])).toBeUndefined();
+    const other = 'https://www.arbeitsagentur.de/vor-ort/mannheim';
+    expect(euresApplyUrl([other])).toBe(other);
+  });
+
   it('крупная страна дробится по группам ISCO, группа — нет', () => {
     expect(euresPlan.split?.({ country: 'de' })!.length).toBeGreaterThan(30);
     expect(euresPlan.split?.({ country: 'de', isco: '52' })).toBeUndefined();
