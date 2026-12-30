@@ -16,7 +16,33 @@ const POSTING_PAGES = [
   'https://www.shine.com/jobs/',
   'https://www.xing.com/jobs/',
   'https://www.jobs.ch/en/vacancies/',
+  // Снятую Catho переадресует на список, JobKorea отвечает 404 или пишет «마감되었습니다».
+  'https://www.catho.com.br/vagas/',
+  'https://www.jobkorea.co.kr/Recruit/GI_Read/',
 ];
+
+const SARAMIN_VIEW = /^https:\/\/www\.saramin\.co\.kr\/zf_user\/jobs\/relay\/view\?rec_idx=(\d+)$/;
+
+/** Карточка Saramin без `Referer` отвечает 404 на любой номер, поэтому он шлётся всегда. */
+export function saraminCard(url: string): { url: string; referer: string } | undefined {
+  const id = SARAMIN_VIEW.exec(url)?.[1];
+  return id
+    ? {
+        url: `https://www.saramin.co.kr/zf_user/jobs/relay/view-ajax?rec_idx=${id}&rec_seq=0`,
+        referer: 'https://www.saramin.co.kr/zf_user/jobs/list/job-category',
+      }
+    : undefined;
+}
+
+const JOBKOREA_PAGE = 'https://www.jobkorea.co.kr/Recruit/GI_Read/';
+
+/** Страницы, где закрытую называет сама площадка; надпись стоит не в начале страницы. */
+export const namesClosed = (url: string): boolean =>
+  saraminCard(url) !== undefined || url.startsWith(JOBKOREA_PAGE);
+
+/** Saramin гасит кнопку отклика, JobKorea пишет «закрыто» (замер 24.12). */
+export const saysClosed = (url: string, html: string): boolean =>
+  html.includes(saraminCard(url) ? 'sri_btn_expired' : '마감되었습니다');
 
 export const isPostingPage = (url: string): boolean =>
   POSTING_PAGES.some((prefix) => url.startsWith(prefix));
