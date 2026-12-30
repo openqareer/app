@@ -44,7 +44,10 @@ function serve(site: Site): string[] {
     const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
     const board = /career-site\/(.+)$/.exec(url.pathname)?.[1];
     if (board) {
-      return json({ orgoid: 'ORG', ...(site.token === false ? {} : { myJobsToken: `key-${board}` }) });
+      return json({
+        orgoid: 'ORG',
+        ...(site.token === false ? {} : { myJobsToken: `key-${board}` }),
+      });
     }
     const key = headers.get('myjobstoken')?.replace('key-', '');
     const listed = key ? (site.boards[key] ?? []) : site.org;
@@ -77,7 +80,7 @@ const open = (engine: MultiSourceVacancyEngine) =>
     .sort();
 
 beforeEach(() => {
-  vi.stubEnv('OPENQAREER_ADPMYJOBS_REMOVALS', 'on');
+  vi.stubEnv('OPENQAREER_ADP_LIST_REMOVAL', 'on');
 });
 
 afterEach(() => {
@@ -198,7 +201,7 @@ describe('B911: ADP MyJobs читает только опубликованно�
 
 describe('B911: пока владелец не включил снятие, список ADP только считает', () => {
   async function shrunk(left: string[]) {
-    vi.stubEnv('OPENQAREER_ADPMYJOBS_REMOVALS', '');
+    vi.stubEnv('OPENQAREER_ADP_LIST_REMOVAL', '');
     const info = vi.spyOn(console, 'info').mockImplementation(() => {});
     const site: Site = { org: ids(1, 260), boards: { acme: ids(1, 260) } };
     serve(site);
@@ -219,11 +222,14 @@ describe('B911: пока владелец не включил снятие, сп
   it.each([
     ['ноль на доске', [] as string[], 260],
     ['осталась малая часть', ids(1, 10), 250],
+    ['обычное чтение с парой пропаж', ids(1, 258), 2],
   ])('%s: ничего не закрыто, счёт записан, пропавшие виденные', async (_name, left, absent) => {
     const { engine, info, markSeen } = await shrunk(left);
 
     expect(open(engine)).toHaveLength(260);
-    expect(info).toHaveBeenCalledWith(expect.stringContaining(`"wouldRemove":${absent}`));
+    expect(info).toHaveBeenCalledWith(
+      expect.stringContaining(`"board":"ats-adpmyjobs-acme","absent":${absent},"removed":0`),
+    );
     expect(markSeen).toHaveBeenLastCalledWith(
       expect.arrayContaining(['ats-adpmyjobs-acme:260']),
       expect.any(Number),

@@ -6,9 +6,9 @@
 export const isAdpMyJobsSource = (sourceId: string): boolean =>
   /^(?:ats|src-fh)-adpmyjobs-/u.test(sourceId);
 
-/** Ключ `OPENQAREER_ADPMYJOBS_REMOVALS`: снимает только значение `on`, остальное — счёт. */
+/** Ключ `OPENQAREER_ADP_LIST_REMOVAL=count|on`: снимает только `on`, остальное — счёт. */
 export function adpRemovalsHeld(sourceId: string, env: NodeJS.ProcessEnv = process.env): boolean {
-  return isAdpMyJobsSource(sourceId) && env.OPENQAREER_ADPMYJOBS_REMOVALS !== 'on';
+  return isAdpMyJobsSource(sourceId) && env.OPENQAREER_ADP_LIST_REMOVAL !== 'on';
 }
 
 interface AbsentReading {
@@ -26,8 +26,9 @@ export function countAdpAbsent({ sourceId, listed, known, complete }: AbsentRead
   console.info(
     JSON.stringify({
       event: 'adp_removals_count',
-      sourceId,
-      wouldRemove: absent.length,
+      board: sourceId,
+      absent: absent.length,
+      removed: 0,
       listed: present.size,
       complete,
     }),
