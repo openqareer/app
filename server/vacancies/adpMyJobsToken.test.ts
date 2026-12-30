@@ -1,0 +1,249 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { UnifiedVacancy, VacancySourceConfig } from '../domain/unifiedVacancy';
+import { removalGroup } from './listRemovalLimit';
+import { MemoryVacancyPoolStore } from './memoryVacancyPoolStore';
+import { buildMultiSourceFetcher } from './multiSourceFetcher';
+import { MultiSourceVacancyEngine } from './multiSourceVacancyEngine';
+
+vi.mock('../connectors/publicHost', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../connectors/publicHost')>()),
+  resolvesPublic: async () => true,
+}));
+
+const source = (board: string): VacancySourceConfig => ({
+  id: `ats-adpmyjobs-${board}`,
+  name: board,
+  type: 'json_api',
+  enabled: true,
+  targetUrl: `https://myjobs.adp.com/${board}`,
+  refreshIntervalMinutes: 60,
+  itemsFoundTotal: 0,
+  itemsActiveTotal: 0,
+});
+
+const ids = (from: number, to: number) =>
+  Array.from({ length: to - from + 1 }, (_, i) => String(from + i));
+
+interface Site {
+  /** Всё по организации — отдаётся без ключа. */
+  org: string[];
+  /** Опубликованное на этом сайте — отдаётся с ключом. */
+  boards: Record<string, string[]>;
+  token?: boolean;
+  /** Номер страницы списка, на которой площадка обрывается пустым ответом. */
+  cutAt?: number;
+  /** Подменяет ответ списка: что площадка прислала вместо обычной страницы. */
+  list?: (skip: number) => unknown;
+}
+
+function serve(site: Site): string[] {
+  const seen: string[] = [];
+  vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
+    const url = new URL(String(input));
+    const headers = new Headers(init?.headers);
+    const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
+    const board = /career-site\/(.+)$/.exec(url.pathname)?.[1];
+    if (board) {
+      return json({
+        orgoid: 'ORG',
+        ...(site.token === false ? {} : { myJobsToken: `key-${board}` }),
+      });
+    }
+    const key = headers.get('myjobstoken')?.replace('key-', '');
+    const listed = key ? (site.boards[key] ?? []) : site.org;
+    const id = /job-requisitions\/(.+)$/.exec(url.pathname)?.[1];
+    seen.push(`${id ? 'detail' : 'list'}:${key ?? 'no-key'}`);
+    if (id) return json({ jobRequisitions: [{ reqId: id, jobDescription: `Text of ${id}` }] });
+    const skip = Number(url.searchParams.get('$skip'));
+    if (site.list) return json(site.list(skip));
+    const rows = skip / 50 === site.cutAt ? [] : listed.slice(skip, skip + 50);
+    return json({
+      count: listed.length,
+      jobRequisitions: rows.map((reqId) => ({ reqId, jobTitle: `Job ${reqId}` })),
+    });
+  });
+  return seen;
+}
+
+function engineFor(...boards: string[]) {
+  return new MultiSourceVacancyEngine({
+    sources: boards.map(source),
+    pool: new MemoryVacancyPoolStore(),
+    fetcher: buildMultiSourceFetcher(vi.fn(), vi.fn()),
+  });
+}
+
+const open = (engine: MultiSourceVacancyEngine) =>
+  engine
+    .getVacancies({ limit: 1_000 })
+    .items.map((item: UnifiedVacancy) => item.id.replace('ats-adpmyjobs-', ''))
+    .sort();
+
+beforeEach(() => {
+  vi.stubEnv('OPENQAREER_ADP_LIST_REMOVAL', 'on');
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
+
+describe('B911: ADP MyJobs читает только опубликованное на сайте (myjobstoken)', () => {
+  it('ключ уходит в список и в подробности; берётся только опубликованное', async () => {
+    const seen = serve({ org: ids(1, 5), boards: { acme: ids(1, 2) } });
+    const engine = engineFor('acme');
+    await engine.syncSource('ats-adpmyjobs-acme');
+
+    expect(open(engine)).toEqual(['acme:1', 'acme:2']);
+    expect(seen.every((entry) => entry.endsWith(':acme'))).toBe(true);
+    expect(seen).toContain('detail:acme');
+  });
+
+  it('нет ключа в ответе — чтение не удалось, ничего не снято', async () => {
+    const site: Site = { org: ids(1, 3), boards: { acme: ids(1, 3) } };
+    serve(site);
+    const engine = engineFor('acme');
+    await engine.syncSource('ats-adpmyjobs-acme');
+    site.token = false;
+    const outcome = await engine.syncSource('ats-adpmyjobs-acme');
+
+    expect(outcome.status).toBe('error');
+    expect(open(engine)).toHaveLength(3);
+  });
+
+  it('с ключом ноль при count=0 — подтверждённая пустая доска, вакансии снимаются', async () => {
+    const site: Site = { org: ids(1, 3), boards: { acme: ids(1, 3) } };
+    serve(site);
+    const engine = engineFor('acme');
+    await engine.syncSource('ats-adpmyjobs-acme');
+    site.boards = { acme: [] };
+    await engine.syncSource('ats-adpmyjobs-acme');
+
+    expect(open(engine)).toEqual([]);
+  });
+
+  it('пропала большая часть крупной доски — список с ключом всё равно полный', async () => {
+    const site: Site = { org: ids(1, 260), boards: { acme: ids(1, 260) } };
+    serve(site);
+    const engine = engineFor('acme');
+    await engine.syncSource('ats-adpmyjobs-acme');
+    site.boards = { acme: ids(1, 10) };
+    await engine.syncSource('ats-adpmyjobs-acme');
+
+    expect(open(engine)).toHaveLength(10);
+  });
+
+  it('обрыв на второй странице ничего не снимает', async () => {
+    const site: Site = { org: ids(1, 60), boards: { acme: ids(1, 60) } };
+    serve(site);
+    const engine = engineFor('acme');
+    await engine.syncSource('ats-adpmyjobs-acme');
+    site.cutAt = 1;
+    await engine.syncSource('ats-adpmyjobs-acme');
+
+    expect(open(engine)).toHaveLength(60);
+  });
+
+  it.each([
+    ['count: null', { count: null, jobRequisitions: [] }],
+    ['count строкой', { count: '0', jobRequisitions: [] }],
+    ['без списка', { count: 0 }],
+    ['пустой объект', {}],
+  ])('непонятный ответ (%s) не считается пустой доской', async (_name, body) => {
+    const site: Site = { org: ids(1, 3), boards: { acme: ids(1, 3) } };
+    serve(site);
+    const engine = engineFor('acme');
+    await engine.syncSource('ats-adpmyjobs-acme');
+    site.list = () => body;
+    await engine.syncSource('ats-adpmyjobs-acme');
+
+    expect(open(engine)).toHaveLength(3);
+  });
+
+  it('вторая страница с count 0 не уменьшает названное число', async () => {
+    const site: Site = { org: ids(1, 60), boards: { acme: ids(1, 60) } };
+    serve(site);
+    const engine = engineFor('acme');
+    await engine.syncSource('ats-adpmyjobs-acme');
+    site.list = (skip) => ({
+      count: skip === 0 ? 60 : 0,
+      jobRequisitions:
+        skip === 0 ? ids(1, 50).map((reqId) => ({ reqId, jobTitle: `Job ${reqId}` })) : [],
+    });
+    await engine.syncSource('ats-adpmyjobs-acme');
+
+    expect(open(engine)).toHaveLength(60);
+  });
+
+  it('две доски одной организации получают каждая свой список', async () => {
+    serve({ org: ids(1, 4), boards: { north: ['1'], south: ['2', '3'] } });
+    const engine = engineFor('north', 'south');
+    await engine.syncSource('ats-adpmyjobs-north');
+    await engine.syncSource('ats-adpmyjobs-south');
+
+    expect(open(engine)).toEqual(['north:1', 'south:2', 'south:3']);
+  });
+
+  it('снятия идут в суточном пределе своей группы', async () => {
+    expect(removalGroup('ats-adpmyjobs-acme', false)).toBe('adpmyjobs');
+    vi.stubEnv('OPENQAREER_LIST_REMOVALS_PER_DAY', '0');
+    const site: Site = { org: ids(1, 3), boards: { acme: ids(1, 3) } };
+    serve(site);
+    const engine = engineFor('acme');
+    await engine.syncSource('ats-adpmyjobs-acme');
+    site.boards = { acme: [] };
+    await engine.syncSource('ats-adpmyjobs-acme');
+
+    expect(open(engine)).toHaveLength(3);
+  });
+});
+
+describe('B911: пока владелец не включил снятие, список ADP только считает', () => {
+  async function shrunk(left: string[]) {
+    vi.stubEnv('OPENQAREER_ADP_LIST_REMOVAL', '');
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const site: Site = { org: ids(1, 260), boards: { acme: ids(1, 260) } };
+    serve(site);
+    const markSeen = vi.fn(() => 0);
+    const probe = vi.fn(async () => ({ status: 404 }));
+    const engine = new MultiSourceVacancyEngine({
+      sources: [source('acme')],
+      pool: Object.assign(new MemoryVacancyPoolStore(), { markSeen }),
+      fetcher: buildMultiSourceFetcher(vi.fn(), vi.fn()),
+      linkProbe: probe as never,
+    });
+    await engine.syncSource('ats-adpmyjobs-acme');
+    site.boards = { acme: left };
+    await engine.syncSource('ats-adpmyjobs-acme');
+    return { engine, info, markSeen, probe };
+  }
+
+  it.each([
+    ['ноль на доске', [] as string[], 260],
+    ['осталась малая часть', ids(1, 10), 250],
+    ['обычное чтение с парой пропаж', ids(1, 258), 2],
+  ])('%s: ничего не закрыто, счёт записан, пропавшие виденные', async (_name, left, absent) => {
+    const { engine, info, markSeen } = await shrunk(left);
+
+    expect(open(engine)).toHaveLength(260);
+    expect(info).toHaveBeenCalledWith(
+      expect.stringContaining(`"board":"ats-adpmyjobs-acme","absent":${absent},"removed":0`),
+    );
+    expect(markSeen).toHaveBeenLastCalledWith(
+      expect.arrayContaining(['ats-adpmyjobs-acme:260']),
+      expect.any(Number),
+    );
+  });
+
+  it('повторная проверка страницы и пустая доска через сутки никого не спрашивают', async () => {
+    const { engine, probe } = await shrunk([]);
+    const later = Date.now() + 40 * 86_400_000;
+    await engine.syncSource('ats-adpmyjobs-acme');
+    await engine.probeSourceLinks('ats-adpmyjobs-acme', later);
+    await engine.probeUnseenEmployerLinks(later);
+
+    expect(probe).not.toHaveBeenCalled();
+    expect(open(engine)).toHaveLength(260);
+  });
+});

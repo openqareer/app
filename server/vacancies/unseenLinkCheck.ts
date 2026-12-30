@@ -1,5 +1,6 @@
 import { sharedMissedStore, type MissedStore } from './freehire/missedStore';
 import { mcfPartsEnabled, MYCAREERSFUTURE_SOURCE_ID } from './freehire/myCareersFutureFeed';
+import { adpRemovalsHeld } from './adpMyJobsRemovals';
 import { probeVacancyLinks, type LinkProbe } from './linkLivenessProbe';
 import { closesByPageOnly, pageRemovalEnabled, strictClosureProbe } from './pageConfirmedRemoval';
 import { memoryGoneStore, type GoneStore } from './platforms/goneStore';
@@ -202,7 +203,7 @@ export function linkCheckSourceIds(
             (confirmsLiveness(s.id) || s.id === MYCAREERSFUTURE_SOURCE_ID || isCareerSite(s.id))),
       )
       // B911: сайты компаний обходит `sitePageCheck.ts`, включая источники вне реестра.
-      .filter((s) => !s.id.startsWith('src-company-site-'))
+      .filter((s) => !s.id.startsWith('src-company-site-') && !adpRemovalsHeld(s.id))
       .map((s) => s.id)
   );
 }

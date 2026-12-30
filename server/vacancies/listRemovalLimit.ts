@@ -2,7 +2,7 @@ import type { GoneStore } from './platforms/goneStore';
 
 /**
  * B911: сколько вакансий за сутки снимает список доски там, где выпуск впервые делает чтения
- * полными: JazzHR, GoHire и порция старых досок. Сбой площадки или разбора выглядит как много
+ * полными: JazzHR, GoHire, ADP MyJobs и порция старых досок. Сбой площадки или разбора выглядит как много
  * пропаж сразу. Не поместившаяся доска только пополняется, снятие ждёт следующего чтения.
  * Счёт лежит в файле рядом с базой и переживает перезапуск.
  */
@@ -15,12 +15,12 @@ export function listRemovalsPerDay(env: NodeJS.ProcessEnv = process.env): number
   return Number.isInteger(value) && value >= 0 ? value : 0;
 }
 
-export type RemovalGroup = 'jazzhr' | 'gohire' | 'aged';
+export type RemovalGroup = 'jazzhr' | 'gohire' | 'adpmyjobs' | 'aged';
 
 /** Своё число в сутки у каждой группы; остальные доски снимают как прежде. */
 export function removalGroup(sourceId: string, fromPortion: boolean): RemovalGroup | undefined {
-  const platform = /^(?:ats|src-fh)-(jazzhr|gohire)-/u.exec(sourceId)?.[1];
-  if (platform === 'jazzhr' || platform === 'gohire') return platform;
+  const platform = /^(?:ats|src-fh)-(jazzhr|gohire|adpmyjobs)-/u.exec(sourceId)?.[1];
+  if (platform === 'jazzhr' || platform === 'gohire' || platform === 'adpmyjobs') return platform;
   return fromPortion ? 'aged' : undefined;
 }
 

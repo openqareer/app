@@ -203,6 +203,7 @@ import {
 } from './emptyBoard';
 import { notePageAsked, takePagesRoom, takeRemovalRoom, emptyBoardsOff } from './emptyBoardBudget';
 import { removalGroup, takeListRemovalRoom } from './listRemovalLimit';
+import { adpRemovalsHeld, countAdpAbsent } from './adpMyJobsRemovals';
 import { addsOnly, isCareerSite } from './careerSites';
 import { isCareerPlugSource } from './redirectEvidence';
 import { logRemovalTally } from './removalTally';
@@ -270,6 +271,11 @@ export interface SourceReading {
   readonly commit?: () => void;
   /** Чтение пропустили мы сами (предохранитель): о площадке оно не говорит ничего. */
   readonly skipped?: boolean;
+  /**
+   * B911: полный список, которому площадка сама подтверждает пропажу: пустой и похудевший срез
+   * заменяет прежний без проверки страниц. Суточные пределы снятия действуют. Только `partial: false`.
+   */
+  readonly authoritative?: boolean;
   /** B886: крупный список порциями вместо `vacancies`; пишется и снимает по своим правилам. */
   readonly parts?: ReadingParts;
 }
@@ -2389,11 +2395,7 @@ export class MultiSourceVacancyEngine {
     const answer = await askByLevels(vacancy, [
       (record) => this.pageAnswer(record),
       (record) =>
-        listedInLastReading(
-          record,
-          this.observations.get(record.provenance.sourceId),
-          Date.now(),
-        ),
+        listedInLastReading(record, this.observations.get(record.provenance.sourceId), Date.now()),
     ]);
     this.settleExistence(vacancy, answer);
     return answer;
@@ -2474,7 +2476,7 @@ export class MultiSourceVacancyEngine {
     const sourceId = vacancy.provenance.sourceId;
     const source = this.sources.get(sourceId);
     const { kind } = sourceKind(sourceId);
-    if (!source?.enabled) return 'unknown';
+    if (!source?.enabled || adpRemovalsHeld(sourceId)) return 'unknown';
     // hh отвечает явным признаком архива, а не страницей: сбой чтения ему не помеха.
     if (kind === 'hh') return this.checkHhLiveness(vacancy);
     if (kind === 'linkedin') {
@@ -2900,11 +2902,13 @@ export class MultiSourceVacancyEngine {
     const partial = Array.isArray(reading) ? false : reading.partial;
     const dropObservedBefore = Array.isArray(reading) ? undefined : reading.dropObservedBefore;
     const commit = Array.isArray(reading) ? undefined : reading.commit;
+    const authoritative = !Array.isArray(reading) && reading.authoritative === true;
     if (!Array.isArray(reading) && reading.skipped) this.skippedReadings.add(source.id);
     else this.skippedReadings.delete(source.id);
     // B934: запись в буфер короткая, поэтому идёт и при остановке — прочитанное не теряется.
     // Пропущенное нами чтение в буфер не идёт: при записи из него признак пропуска потерян.
-    const buffered = viaBuffer && !dropObservedBefore && !this.skippedReadings.has(source.id);
+    const buffered =
+      viaBuffer && !authoritative && !dropObservedBefore && !this.skippedReadings.has(source.id);
     if (buffered && this.queueReading(source, fetched, partial, nowMs)) {
       commit?.();
       return {
@@ -2926,7 +2930,7 @@ export class MultiSourceVacancyEngine {
     if (record) record.writing = true;
     const write = () =>
       inStage('write', () =>
-        this.acceptReading(source, fetched, nowMs, partial, dropObservedBefore),
+        this.acceptReading(source, fetched, nowMs, partial, dropObservedBefore, authoritative),
       );
     const { kept, replaceRefused } = await this.oneSideWriteAtATime(source.id, write);
     commit?.();
@@ -3060,6 +3064,20 @@ export class MultiSourceVacancyEngine {
       vacancies: fetched,
       newItems: this.countNew(fetched),
     });
+  }
+
+  /** B911: при счёте пропавшие остаются виденными, иначе их сняла бы уборка «не видели неделю». */
+  private keepAdpAbsent(
+    sourceId: string,
+    listed: readonly UnifiedVacancy[],
+    complete: boolean,
+    nowMs: number,
+  ): boolean {
+    if (!adpRemovalsHeld(sourceId)) return false;
+    const known = this.pool.loadSourceLinks(sourceId);
+    const absent = countAdpAbsent({ sourceId, listed, known, complete });
+    this.pool.markSeen?.(absent, nowMs);
+    return true;
   }
 
   /** B934: буфер прочитанного; без него волна пишет в пул сама. */
@@ -3272,6 +3290,7 @@ export class MultiSourceVacancyEngine {
     nowMs: number,
     readingPartial = false,
     dropObservedBefore?: string,
+    authoritative = false,
   ): Promise<{ kept: number; replaceRefused?: ReplaceRefusal }> {
     const written = await this.writeReading(
       source,
@@ -3280,6 +3299,7 @@ export class MultiSourceVacancyEngine {
       dropObservedBefore,
       undefined,
       nowMs,
+      authoritative,
     );
     // The clock of the run, so the next due check measures the same instant
     // the scheduler used rather than drifting against wall time.
@@ -3299,6 +3319,7 @@ export class MultiSourceVacancyEngine {
     dropObservedBefore?: string,
     readAtMs?: number,
     nowMs?: number,
+    authoritative = false,
   ): Promise<WrittenReading> {
     const { kept, held } = this.withinDailyNew(source.id, fetched);
     const written = await this.writeAdmitted(
@@ -3308,6 +3329,7 @@ export class MultiSourceVacancyEngine {
       dropObservedBefore,
       readAtMs,
       nowMs,
+      authoritative,
     );
     return { ...written, held };
   }
@@ -3319,6 +3341,7 @@ export class MultiSourceVacancyEngine {
     dropObservedBefore?: string,
     readAtMs?: number,
     nowMs: number = readAtMs ?? Date.now(),
+    authoritative = false,
   ): Promise<Omit<WrittenReading, 'held'>> {
     // Название площадки едет вместе с записью: на экране кандидат читает
     // источник, а не тип адаптера (PRB-017).
@@ -3333,16 +3356,15 @@ export class MultiSourceVacancyEngine {
     const freshFetched = this.pool.holdWorkFormats?.(intake) ?? intake;
     const known = this.pool.countListed?.(listed.map(({ id }) => id));
     logStaleIntake(source, fetched.length, listed.length, readingPartial);
-    const replaceRefused = await this.replaceRefusal(
-      source,
-      listed,
-      fetched,
-      readingPartial,
-      nowMs,
-    );
+    const adpHeld = this.keepAdpAbsent(source.id, fetched, !readingPartial, nowMs);
+    const replaceRefused =
+      authoritative || adpHeld
+        ? undefined
+        : await this.replaceRefusal(source, listed, fetched, readingPartial, nowMs);
     // B911: замены среза, а с ней DELETE без следа, у этих источников нет: снимает только страница.
     const partial =
       readingPartial ||
+      adpHeld ||
       replaceRefused !== undefined ||
       addsOnly(source.id) ||
       this.removalsHeld(source.id, freshFetched, aged.mark !== undefined, nowMs);
@@ -3985,7 +4007,7 @@ export class MultiSourceVacancyEngine {
   ): Promise<LinkCheckCensus | undefined> {
     if (!this.linkProbe) return undefined;
     const source = this.sources.get(sourceId);
-    if (!source || !source.enabled) return undefined;
+    if (!source || !source.enabled || adpRemovalsHeld(sourceId)) return undefined;
 
     // Обходу нужны только адреса: срез hh.ru в сотни тысяч записей целиком в
     // куче ради выборки из десятка ссылок — это то, от чего уходит B221.
