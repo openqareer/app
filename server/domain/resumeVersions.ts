@@ -13,6 +13,8 @@ export interface ResumeVersionContent {
   readonly vacancyId?: string;
   /** Компания вакансии: версия переживает саму вакансию (B878). Название уже в `title`. */
   readonly vacancyCompany?: string;
+  /** Отметка решений кандидата по резюме, с которыми версия собрана (B990). */
+  readonly decisions?: string;
 }
 
 export interface StoredResumeVersion extends ResumeVersionContent {
@@ -68,6 +70,7 @@ export const resumeVersionContentSchema = z.object({
   }),
   vacancyId: z.string().min(1).optional(),
   vacancyCompany: z.string().min(1).max(300).optional(),
+  decisions: z.string().max(100).optional(),
 });
 
 export function isResumeDocument(value: unknown): value is ResumeDocument {

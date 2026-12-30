@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as SheetVolume from '../domain/resumeSheetVolume';
+import type * as Decisions from '../domain/resumeDecisions';
+import type * as VacancyEdits from '../domain/resumeVacancyEdits';
 import type * as RealSheet from '../resumeBuilder/resumeSheetFit';
 import type { ResumeEditsState } from '../../shared/resumeVacancyEdits';
 import { seedResume, setup } from '../testHelpers/letterApprovalHarness';
@@ -29,6 +31,19 @@ vi.mock('../domain/resumeSheetVolume', async (original) => {
       ? real.fitVacancyResume(slice, relevance, now, rule, fits)
       : real.fitVacancyResume(slice, relevance, now, rules[release.was]);
   return { ...real, fitVacancyResume };
+});
+/** До B990 версия не помнила решений, а пункты поднимались только по словам карточки. */
+vi.mock('../domain/resumeDecisions', async (original) => {
+  const real = await original<typeof Decisions>();
+  const decisionsMark: typeof real.decisionsMark = (choices) =>
+    release.was ? '' : real.decisionsMark(choices);
+  return { ...real, decisionsMark };
+});
+vi.mock('../domain/resumeVacancyEdits', async (original) => {
+  const real = await original<typeof VacancyEdits>();
+  const provenLifting: typeof real.provenLifting = (slice, ...rest) =>
+    release.was ? real.cardLifting(slice) : real.provenLifting(slice, ...rest);
+  return { ...real, provenLifting };
 });
 
 const LINES = [0, 0, 0, 6, 6, 6, 6].flatMap((strong, place) =>

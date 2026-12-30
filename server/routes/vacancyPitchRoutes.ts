@@ -35,6 +35,7 @@ import {
 import type { ResumeEditChoices } from '../../shared/resumeVacancyEdits';
 import { appliesOnHh } from '../vacancies/applyOnHh';
 import { isOtherComposition } from './resumeComposed';
+import { refitOpenedResponse } from './openedResponseFit';
 import { prepareVacancyLang } from './resumeDefaultLang';
 import { registerGeneralResumeRoutes } from './generalResumeRoutes';
 import { currentMaster } from './resumeMaster';
@@ -664,6 +665,7 @@ const handlePrepareLetterResume = async (deps: ResumeEditDeps, request: FastifyR
       return { data: { resumeAvailable: state.available, resumeKind: state.kind, ready: false, versionId: null }, meta: { requestId: request.id } };
     }
     const state = await prepareLetterResume(deps, candidate.id, cluster, await prepareVacancyLang(deps, candidate.id, cluster));
+    refitOpenedResponse(deps, candidate.id, cluster, request.log);
     const snapshot = candidateStore.getSnapshot(candidate.id);
     const awaitsReview = !state.available && placesAwaitReview(snapshot.resume, snapshot.memory);
     return { data: { resumeAvailable: state.available, resumeKind: state.kind, ready: state.available, awaitsReview, versionId: state.versionId, replaceable: replaceableApplication(deps, candidate.id, vacancyId) !== null }, meta: { requestId: request.id } };
