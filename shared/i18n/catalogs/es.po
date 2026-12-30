@@ -6937,7 +6937,7 @@ msgstr "Fuente: catálogo abierto de empleo de OpenQareer. Muestra: {sample}, {d
 
 #. js-lingui-explicit-id
 msgid "Медиана вилок {per} до налогов. Половина вилок лежит между {low} и {high}."
-msgstr "Mediana de los rangos {per}, en bruto. La mitad de los rangos está entre {low} y {high}."
+msgstr "Mediana de los rangos salariales, en bruto {per}. La mitad de los rangos está entre {low} y {high}."
 
 #. js-lingui-explicit-id
 msgid "Обновлено {date}"

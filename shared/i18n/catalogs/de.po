@@ -6945,7 +6945,7 @@ msgstr "Stand: {date}"
 
 #. js-lingui-explicit-id
 msgid "открыто в крупных городах на {date}"
-msgstr "offen in großen Städten am {date}"
+msgstr "offen in großen Städten, Stand {date}"
 
 #. js-lingui-explicit-id
 msgid "Отчёты о рынке"

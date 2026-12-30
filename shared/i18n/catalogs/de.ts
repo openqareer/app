@@ -1733,7 +1733,7 @@
 "Источник: открытый каталог OpenQareer. Выборка: {sample}, {date}.":["Quelle: offener Stellenkatalog von OpenQareer. Stichprobe: ",["sample"],", ",["date"],"."],\
 "Медиана вилок {per} до налогов. Половина вилок лежит между {low} и {high}.":["Median der Gehaltsspannen ",["per"],", brutto. Die Hälfte der Spannen liegt zwischen ",["low"]," und ",["high"],"."],\
 "Обновлено {date}":["Stand: ",["date"]],\
-"открыто в крупных городах на {date}":["offen in großen Städten am ",["date"]],\
+"открыто в крупных городах на {date}":["offen in großen Städten, Stand ",["date"]],\
 "Отчёты о рынке":["Marktberichte"],\
 "Посчитать зарплату на руки":["Nettogehalt berechnen"],\
 "Рынок труда в Бразилии в {year} году":["Arbeitsmarkt in Brasilien ",["year"]],\

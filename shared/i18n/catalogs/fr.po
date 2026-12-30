@@ -6929,15 +6929,15 @@ msgstr "Salaires dans les offres"
 
 #. js-lingui-explicit-id
 msgid "Источник: открытый каталог OpenQareer. Выборка: {sample} с вилкой «от — до», {date}."
-msgstr "Source : catalogue d’offres ouvert d’OpenQareer. Échantillon : {sample} avec une fourchette de salaire, {date}."
+msgstr "Source : catalogue ouvert d’offres d’OpenQareer. Échantillon : {sample} avec une fourchette de salaire, {date}."
 
 #. js-lingui-explicit-id
 msgid "Источник: открытый каталог OpenQareer. Выборка: {sample}, {date}."
-msgstr "Source : catalogue d’offres ouvert d’OpenQareer. Échantillon : {sample}, {date}."
+msgstr "Source : catalogue ouvert d’offres d’OpenQareer. Échantillon : {sample}, {date}."
 
 #. js-lingui-explicit-id
 msgid "Медиана вилок {per} до налогов. Половина вилок лежит между {low} и {high}."
-msgstr "Médiane des fourchettes {per}, en brut. La moitié des fourchettes se situe entre {low} et {high}."
+msgstr "Médiane des fourchettes de salaire, brut {per}. La moitié des fourchettes se situe entre {low} et {high}."
 
 #. js-lingui-explicit-id
 msgid "Обновлено {date}"

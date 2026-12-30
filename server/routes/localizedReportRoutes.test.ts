@@ -40,9 +40,9 @@ const report: CountryReport = {
   },
 };
 
-const app = (foreignReports?: boolean) => {
+const app = (foreignSalary?: boolean) => {
   const server = fastify();
-  registerLocalizedReportRoutes(server, { staticRoot: root, foreignReports });
+  registerLocalizedReportRoutes(server, { staticRoot: root, foreignSalary });
   return server;
 };
 

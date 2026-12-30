@@ -1731,7 +1731,7 @@
 "Зарплаты в вакансиях":["Salarios en las ofertas"],\
 "Источник: открытый каталог OpenQareer. Выборка: {sample} с вилкой «от — до», {date}.":["Fuente: catálogo abierto de empleo de OpenQareer. Muestra: ",["sample"]," con rango salarial, ",["date"],"."],\
 "Источник: открытый каталог OpenQareer. Выборка: {sample}, {date}.":["Fuente: catálogo abierto de empleo de OpenQareer. Muestra: ",["sample"],", ",["date"],"."],\
-"Медиана вилок {per} до налогов. Половина вилок лежит между {low} и {high}.":["Mediana de los rangos ",["per"],", en bruto. La mitad de los rangos está entre ",["low"]," y ",["high"],"."],\
+"Медиана вилок {per} до налогов. Половина вилок лежит между {low} и {high}.":["Mediana de los rangos salariales, en bruto ",["per"],". La mitad de los rangos está entre ",["low"]," y ",["high"],"."],\
 "Обновлено {date}":["Actualizado el ",["date"]],\
 "открыто в крупных городах на {date}":["abiertas en las grandes ciudades a ",["date"]],\
 "Отчёты о рынке":["Informes de mercado"],\

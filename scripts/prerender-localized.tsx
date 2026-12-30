@@ -86,7 +86,7 @@ const GUIDE_HUBS: Readonly<Record<TranslatedLanguageCode, HubText>> = {
   fr: {
     title: 'Guides pour les candidats',
     description:
-      'Faire un CV, écrire une lettre de motivation et mener sa recherche de cadre dirigeant.',
+      'Faire un CV, écrire une lettre de motivation et mener une recherche d’emploi de cadre dirigeant.',
     crumb: 'Guides',
   },
   'pt-br': {

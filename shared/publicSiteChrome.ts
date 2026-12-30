@@ -66,12 +66,13 @@ export function pageSiteCode(): SiteLanguageCode {
   return siteCodeForHtmlLang(interfaceLanguage());
 }
 
-/** B921: при выключенных отчётах сервер помечает страницу; клиент не возвращает на неё ссылку. */
-function reportsSwitchedOff(href: string): boolean {
+/** B921: при выключателе сервер помечает страницу; клиент не возвращает убранные ссылки. */
+function foreignSwitchedOff(href: string, code: SiteLanguageCode): boolean {
+  const removed = href === '/reports' || (href === '/salaries' && (code === 'es' || code === 'fr'));
   return (
-    href === '/reports' &&
+    removed &&
     typeof document !== 'undefined' &&
-    document.querySelector('meta[name="oq-reports-off"]') !== null
+    document.querySelector('meta[name="oq-foreign-off"]') !== null
   );
 }
 
@@ -85,7 +86,7 @@ export function chromeHref(
   languages: readonly SiteLanguage[] = SITE_LANGUAGES,
 ): string | null {
   if (code === 'ru') return href;
-  if (reportsSwitchedOff(href)) return null;
+  if (foreignSwitchedOff(href, code)) return null;
   const language = siteLanguage(code, languages);
   if (href.startsWith('/#')) {
     const block = href.slice(2);

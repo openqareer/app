@@ -28,8 +28,8 @@ export const reportTemplateFile = (code: ReportLanguage): string => `report-temp
 
 export interface LocalizedReportOptions {
   readonly staticRoot: string;
-  /** `false` убирает отчёты: адреса отвечают 404. */
-  readonly foreignReports?: boolean;
+  /** `OPENQAREER_FOREIGN_SALARY=off` убирает и отчёты: адреса отвечают 404. */
+  readonly foreignSalary?: boolean;
 }
 
 const HTML = 'text/html; charset=utf-8';
@@ -97,7 +97,7 @@ export function registerLocalizedReportRoutes(
     const template = read(reportTemplateFile(code));
     const notFound = read(`${code}/not-found.html`) ?? '';
     app.get(localizedPath(REPORT_ROOT_PATH, code), (_request, reply) => {
-      if (options.foreignReports === false) return gone(reply, notFound);
+      if (options.foreignSalary === false) return gone(reply, notFound);
       const html = template
         ? withTranslator(translator, () => reportDocument(template, code))
         : undefined;

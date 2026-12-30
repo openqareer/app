@@ -1729,9 +1729,9 @@
 "Вакансии, открытые сейчас в крупных городах: сколько их и сколько из них удалённых.":["Les offres ouvertes en ce moment dans les grandes villes : combien il y en a et combien sont à distance."],\
 "Вакансии, открытые сейчас в крупных городах: сколько их, где они и на какие роли.":["Les offres ouvertes en ce moment dans les grandes villes : combien il y en a, où elles sont et pour quels postes."],\
 "Зарплаты в вакансиях":["Salaires dans les offres"],\
-"Источник: открытый каталог OpenQareer. Выборка: {sample} с вилкой «от — до», {date}.":["Source : catalogue d’offres ouvert d’OpenQareer. Échantillon : ",["sample"]," avec une fourchette de salaire, ",["date"],"."],\
-"Источник: открытый каталог OpenQareer. Выборка: {sample}, {date}.":["Source : catalogue d’offres ouvert d’OpenQareer. Échantillon : ",["sample"],", ",["date"],"."],\
-"Медиана вилок {per} до налогов. Половина вилок лежит между {low} и {high}.":["Médiane des fourchettes ",["per"],", en brut. La moitié des fourchettes se situe entre ",["low"]," et ",["high"],"."],\
+"Источник: открытый каталог OpenQareer. Выборка: {sample} с вилкой «от — до», {date}.":["Source : catalogue ouvert d’offres d’OpenQareer. Échantillon : ",["sample"]," avec une fourchette de salaire, ",["date"],"."],\
+"Источник: открытый каталог OpenQareer. Выборка: {sample}, {date}.":["Source : catalogue ouvert d’offres d’OpenQareer. Échantillon : ",["sample"],", ",["date"],"."],\
+"Медиана вилок {per} до налогов. Половина вилок лежит между {low} и {high}.":["Médiane des fourchettes de salaire, brut ",["per"],". La moitié des fourchettes se situe entre ",["low"]," et ",["high"],"."],\
 "Обновлено {date}":["Mis à jour le ",["date"]],\
 "открыто в крупных городах на {date}":["ouvertes dans les grandes villes au ",["date"]],\
 "Отчёты о рынке":["Rapports sur le marché"],\
