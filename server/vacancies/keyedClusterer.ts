@@ -131,7 +131,8 @@ class KeyedSession {
    */
   private joinOwnWork(position: number, vacancy: UnifiedVacancy): void {
     const cluster = this.clusterAt(position);
-    if (!this.sameWork?.isOn || this.absorbed.has(position) || cluster?.sources.length !== 1) return;
+    if (!this.sameWork?.isOn || this.absorbed.has(position) || cluster?.sources.length !== 1)
+      return;
     const prepared = this.prepared[position]!;
     const judge = this.sameWork.judge(vacancy, prepared);
     const target = findDuplicate(
@@ -170,8 +171,7 @@ class KeyedSession {
       absorbCluster(kept, twin);
       this.absorbed.set(other, target);
       this.updated.delete(other);
-      for (const [member, at] of this.byMember)
-        if (at === other) this.byMember.set(member, target);
+      for (const [member, at] of this.byMember) if (at === other) this.byMember.set(member, target);
     }
     const representative = prepareCluster(kept);
     this.prepared[target] = representative;
@@ -270,7 +270,12 @@ class KeyedSession {
             (position) => (position === found ? undefined : this.livePrepared(position)),
             (position, other) => verdictOf(position, other) === 'same',
           );
-    intake.settle(vacancy.id, this.clusterIds[found]!, own === undefined ? first : 'same');
+    intake.settle(
+      vacancy.id,
+      this.clusterIds[found]!,
+      own === undefined ? first : 'same',
+      own === undefined ? undefined : this.clusterIds[own],
+    );
     return intake.isOn ? own : found;
   }
 

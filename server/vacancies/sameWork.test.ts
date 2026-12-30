@@ -29,7 +29,13 @@ function vacancy(sourceId: string, number: string, title: string, text = ''): Un
     requiredSkills: [],
     isRemote: false,
     url,
-    provenance: { sourceType: 'json_api', sourceId, sourceUrl: url, externalId: number, observedAt: SEEN },
+    provenance: {
+      sourceType: 'json_api',
+      sourceId,
+      sourceUrl: url,
+      externalId: number,
+      observedAt: SEEN,
+    },
     publishedAt: '2026-12-20T00:00:00.000Z',
     status: 'active',
   } as UnifiedVacancy;
@@ -59,7 +65,9 @@ function take(mode: SameWorkMode, ...records: UnifiedVacancy[]) {
 const cardOf = (record: UnifiedVacancy): string =>
   (
     db
-      .prepare("SELECT cluster_id AS id FROM vacancy_cluster_keys WHERE kind = 'member' AND key = ?")
+      .prepare(
+        "SELECT cluster_id AS id FROM vacancy_cluster_keys WHERE kind = 'member' AND key = ?",
+      )
       .get(record.id) as { id: string }
   ).id;
 const events = (name: string) => lines.filter((line) => line.event === name);
@@ -90,6 +98,10 @@ const halfText = vacancy(
 );
 const firstShift = vacancy('src-site', '10', 'Foreman - 1st Shift', WELDING);
 const secondShift = vacancy('src-site-b', '11', 'Foreman - 2nd Shift', WELDING);
+const firstRate: UnifiedVacancy = {
+  ...vacancy('src-rate', '1', 'Foreman', WELDING),
+  salary: { from: 35, to: 36, currency: 'USD', period: 'hour' },
+};
 const noText = vacancy('src-board', '903', 'Foreman');
 
 describe('правило «та же работа» в приёме', () => {
@@ -110,6 +122,43 @@ describe('правило «та же работа» в приёме', () => {
     expect(events('same_work_batch')).toMatchObject([{ other_schedule: 1, textReads: 0 }]);
     take('on', samePosting);
     expect([cardOf(firstShift), cardOf(secondShift)]).toContain(cardOf(samePosting));
+  });
+
+  it('разные зарплаты при одном тексте — две карточки, зарплата с одной стороны — одна', () => {
+    const second = {
+      ...firstRate,
+      id: 'src-rate-b:1',
+      url: 'https://src-rate-b.example.com/job/1',
+    };
+    const otherRate: UnifiedVacancy = {
+      ...second,
+      fingerprint: 'fp-rate-b',
+      fullDescription: `${WELDING} apply now`,
+      provenance: { ...second.provenance, sourceId: 'src-rate-b', sourceUrl: second.url },
+      salary: { from: 45, to: 47, currency: 'USD', period: 'hour' },
+    };
+    take('on', firstRate, otherRate);
+    expect(cardOf(otherRate)).not.toBe(cardOf(firstRate));
+    expect(events('same_work_batch')).toMatchObject([{ other_salary: 1 }]);
+    take('on', samePosting);
+    expect([cardOf(firstRate), cardOf(otherRate)]).toContain(cardOf(samePosting));
+  });
+
+  it.each(['count', 'on'] as const)('%s: сведённая пара видна в журнале без текста', (mode) => {
+    take(mode, site, samePosting);
+    expect(events('same_work_pair')).toEqual([
+      {
+        event: 'same_work_pair',
+        mode,
+        vacancyId: samePosting.id,
+        cardId: cardOf(site),
+        overlap: 1,
+        title: 'Foreman',
+        cardTitle: 'Foreman',
+        url: samePosting.url,
+        cardUrl: site.url,
+      },
+    ]);
   });
 
   it('выключено: похожее название сводится, как раньше, и журнал молчит', () => {

@@ -24,7 +24,7 @@ import { readDiskCapacity } from './diskCapacity';
 import { createLoopGate } from './loopGate';
 import { confirmsLiveness } from './poolLiveness';
 import { poolPayload, registerPoolText } from './poolText';
-import { compareWork, sameWorkMode, triplesOf, type SameWorkMode } from './sameWork';
+import { isSameWork, sameWorkMode, workBodyOf, type SameWorkMode } from './sameWork';
 import { createWalGate } from './textFillGuard';
 import { sourceMemberKey } from './vacancyDeduplicator';
 import { notClosed } from './closedCards';
@@ -342,23 +342,22 @@ function ownWorkFirst(
   if (sameWork === 'off' || members.length === 0) return members;
   const row = sql.payload.get(goneId) as { payload: string } | undefined;
   const gone = row ? parsed<UnifiedVacancy>(row.payload) : undefined;
-  const goneText = triplesOf(gone);
-  if (!gone || !goneText) {
+  const goneBody = gone && workBodyOf(gone);
+  if (!gone || !goneBody?.triples) {
     noteReplacement('no_text');
     return members;
   }
   const work = {
     title: gone.title,
     core: titleCore(gone.title, gone.location),
-    triples: () => goneText,
+    body: () => goneBody,
   };
-  const own = members.filter(
-    (record) =>
-      compareWork(work, {
-        title: record.title,
-        core: titleCore(record.title, record.location),
-        triples: () => triplesOf(record),
-      }) === 'same',
+  const own = members.filter((record) =>
+    isSameWork(work, {
+      title: record.title,
+      core: titleCore(record.title, record.location),
+      body: () => workBodyOf(record),
+    }),
   );
   noteReplacement(own.length > 0 ? 'own_work' : 'other_work');
   return sameWork === 'on' && own.length > 0 ? own : members;

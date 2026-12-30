@@ -19,8 +19,7 @@ import { directlyReferenced } from '../expiredPurgeReferences';
 import { oracleNodeOf } from '../oracleTwins';
 import { poolPayload, registerPoolText } from '../poolText';
 import { LIVENESS_REQUEST_TTL_MS } from '../selectionLiveness';
-import { compareWork, triplesOf as triplesOfRecord } from '../sameWork';
-import type { TextTriples } from '../textOverlap';
+import { isSameWork, workBodyOf, type WorkBody } from '../sameWork';
 import { prepareCluster, sourceMemberKey } from '../vacancyDeduplicator';
 import { notClosed } from '../closedCards';
 
@@ -180,13 +179,13 @@ export function sameWorkReader(
 ): (a: VacancyCluster, b: VacancyCluster) => boolean {
   registerPoolText(db);
   const read = db.prepare(`SELECT ${poolPayload()} AS payload FROM vacancy_pool WHERE id = ?`);
-  const known = new Map<string, TextTriples>();
-  const triplesOf = (id: string): TextTriples => {
+  const known = new Map<string, WorkBody | undefined>();
+  const bodyOf = (id: string): WorkBody | undefined => {
     if (known.has(id)) return known.get(id);
     const row = read.get(id) as { payload: string } | undefined;
-    const triples = triplesOfRecord(row && (JSON.parse(row.payload) as UnifiedVacancy));
-    known.set(id, triples);
-    return triples;
+    const body = row && workBodyOf(JSON.parse(row.payload) as UnifiedVacancy);
+    known.set(id, body);
+    return body;
   };
   return (a, b) => {
     const [one, other] = [textRecordIdOf(a), textRecordIdOf(b)];
@@ -195,9 +194,9 @@ export function sameWorkReader(
     const work = (cluster: VacancyCluster, id: string) => ({
       title: cluster.canonicalTitle,
       core: prepareCluster(cluster).normalizedTitle,
-      triples: () => triplesOf(id),
+      body: () => bodyOf(id),
     });
-    return compareWork(work(a, one), work(b, other)) === 'same';
+    return isSameWork(work(a, one), work(b, other));
   };
 }
 
