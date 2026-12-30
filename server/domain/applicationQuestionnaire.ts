@@ -151,7 +151,8 @@ export function withKnownAnswers(
 const REQUIRED_MARK =
   /\s*[*✱]\s*(?:required|obligatorio|obligatoire|obrigatório|erforderlich|обязательно)?\s*$/iu;
 
-const sameText = (text: string): string =>
+/** Формулировка вопроса без пометки «обязательно», регистра и лишних пробелов. */
+export const questionTextKey = (text: string): string =>
   text.replace(REQUIRED_MARK, '').replace(/\s+/gu, ' ').trim().toLowerCase();
 
 /**
@@ -167,12 +168,12 @@ export function carryAnswers(
     saved.filter((answer) => answer.text.trim()).map((answer) => answer.questionId),
   );
   const only = (list: readonly QuestionnaireQuestion[], text: string) => {
-    const found = list.filter((item) => sameText(item.text) === text);
+    const found = list.filter((item) => questionTextKey(item.text) === text);
     return found.length === 1 ? found[0] : null;
   };
   const holds = (id: string) => saved.some((answer) => answer.questionId === id);
   const carried = to.flatMap((question) => {
-    const text = sameText(question.text);
+    const text = questionTextKey(question.text);
     const before = only(from, text);
     if (!before || answered.has(question.id) || !only(to, text)) return [];
     const answer = saved.find((item) => item.questionId === before.id);

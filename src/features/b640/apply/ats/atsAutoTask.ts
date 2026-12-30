@@ -1,5 +1,5 @@
 import { knownAtsAddress } from '../../../../../shared/atsForm';
-import type { AutoApplyResult, SiteAutoApplyTask } from '../../../../../shared/autoApply';
+import { SITE_NOT_OPENED, type AutoApplyResult, type SiteAutoApplyTask } from '../../../../../shared/autoApply';
 import type { ManualApplyReason } from '../../../../../shared/manualApply';
 import { saveAtsForm } from '../data/questionnaireApi';
 import * as desktop from './atsDesktop';
@@ -8,6 +8,7 @@ import { contactDraft } from './atsContactDraft';
 import { atsFormInput } from './atsQuestions';
 import {
   allFields,
+  isSiteUnopened,
   type AtsForm,
   type AtsManual,
   type AtsRunDeps,
@@ -219,8 +220,10 @@ async function run(
     return opened.kind === 'manual'
       ? manualResult(opened)
       : await fillAndSend(task, opened, maySend, sources);
-  } catch {
-    return notSent('form_not_opened');
+  } catch (reason) {
+    if (!isSiteUnopened(reason)) return notSent('form_not_opened');
+    // Нет сети у самого компьютера: сайт ни при чём, этот отклик уйдёт позже.
+    return notSent(navigator.onLine === false ? 'not_started' : SITE_NOT_OPENED);
   } finally {
     if (!isCandidateWindow()) await sources.close().catch(() => undefined);
   }

@@ -44,3 +44,11 @@ export function askableSources(state: AskableState): SourceAt[] {
       )
   );
 }
+
+/** Обход проб с места остановки, по кругу. */
+export function fromCursor(probes: readonly SourceAt[], cursor: number): SourceAt[] {
+  return [
+    ...probes.filter(({ position }) => position >= cursor),
+    ...probes.filter(({ position }) => position < cursor),
+  ];
+}

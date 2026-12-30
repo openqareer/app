@@ -222,3 +222,90 @@ describe('невыполненные просьбы', () => {
     },
   );
 });
+
+describe('один рост с разным итогом', () => {
+  const grew = 'Grew annual revenue from 230 to 920 million rubles (+300%).';
+  const margin = 'Improved profitability from 16% to 40%.';
+  const lineOf = (id: string, statement: string) => ({ ...memory[0]!, id, statement });
+  const run = (story: string, lines: object[], more: object = {}, disputes: object[] = []) =>
+    checkPackageOutput(
+      buildPackageRequest({
+        draft: {
+          ...draft,
+          candidate: {},
+          experience: [
+            {
+              ...draft.experience[0]!,
+              ...{ title: 'VP of Operations', employer: 'Fictional Grid' },
+              bulletMemoryIds: ['r1', 'r2'],
+            },
+          ],
+        },
+        memory: [lineOf('r1', grew), lineOf('r2', margin)],
+        ...{ story, today: '2026-12-30', ...more },
+      }),
+      packageOutputSchema.parse({ disputes, places: [{ place: 'e1', lines }] }),
+    );
+  const revenue = {
+    ...{ text: 'Raised annual revenue from 230 to 800 million rubles.', from: ['s1'] },
+    replaces: ['e1.1'],
+  };
+
+  it.each([[revenue], [{ ...revenue, replaces: [] }]])(
+    'итог спорит с профилем: число не вносится, задан вопрос (%#)',
+    (line) => {
+      const result = run('Выручку подняли с 230 до 800 млн рублей.', [line]);
+      expect(texts(result)).toEqual([]);
+      expect(result.content.clarify).toBe(
+        'В профиле 920 million, в рассказе 800 млн. Какая цифра верна?',
+      );
+    },
+  );
+
+  it('ответ «800» снимает спор', () => {
+    const question = 'В профиле 920 million, в рассказе 800 млн. Какая цифра верна?';
+    const result = run('Выручку подняли с 230 до 800 млн рублей.\n800', [revenue], {
+      ...{ question, clarified: true, replies: '800' },
+    });
+    expect(texts(result), result.problems.join()).toEqual([revenue.text]);
+  });
+
+  it('процент спорит только со строкой, которую правка заменяет', () => {
+    const story = 'Рентабельность подняли с 16 до 35 процентов.';
+    const line = { text: 'Improved profitability from 16% to 35%.', from: ['s1'] };
+    const swapped = run(story, [{ ...line, replaces: ['e1.2'] }]);
+    expect(texts(swapped)).toEqual([]);
+    expect(swapped.content.clarify).toContain('В профиле 40%, в рассказе 35 процентов');
+    const other = { text: 'Raised conversion from 16% to 35%.', from: ['s1'] };
+    expect(texts(run('Конверсию подняли с 16 до 35 процентов.', [other]))).toEqual([other.text]);
+  });
+
+  it('спор назван отрезком: спорит итог, начало без итога тоже не вносится', () => {
+    const lines = [
+      { text: 'Raised profitability from 16% to 35%.', from: ['s1'], replaces: ['e1.2'] },
+      { text: 'Improved profitability from 16% through weekly reviews.', from: ['s1'] },
+    ];
+    const dispute = {
+      ...{ about: 'рентабельность', said: 'с 16 до 35 процентов', known: 'с 16% до 40%' },
+    };
+    const story = 'Рентабельность подняли с 16 до 35 процентов.';
+    const result = run(story, lines, {}, [dispute]);
+    expect(texts(result)).toEqual([]);
+    expect(result.content.clarify).toBe(
+      'Рентабельность: в профиле 40%, в рассказе 35 процентов. Какая цифра верна?',
+    );
+  });
+
+  it('тот же итог и другое начало спором не считаются', () => {
+    const same = { ...revenue, text: 'Raised annual revenue from 230 to 920 million rubles.' };
+    expect(run('Выручку подняли с 230 до 920 млн рублей.', [same]).content.clarify).toBeUndefined();
+    const line = { text: 'Raised service revenue from 100 to 800 million rubles.', from: ['s1'] };
+    const result = run('Выручку сервиса подняли со 100 до 800 млн рублей.', [line]);
+    expect(texts(result)).toEqual([line.text]);
+  });
+
+  it('кандидат сам назвал прежнее число неверным', () => {
+    const result = run('Исправь: выручку подняли с 230 до 800 млн рублей.', [revenue]);
+    expect(texts(result), result.problems.join()).toEqual([revenue.text]);
+  });
+});

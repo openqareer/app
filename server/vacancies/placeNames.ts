@@ -160,6 +160,10 @@ const CASED_TO_AREA: ReadonlyMap<string, string> = new Map(
   CASED_ALIASES.map(([code, alias]) => [alias, code]),
 );
 
+/** Область, если кусок текста — это её название целиком. */
+export const areaNamed = (text: string): string | null =>
+  CASED_TO_AREA.get(text) ?? NAME_TO_AREA.get(text.toLowerCase()) ?? null;
+
 /** Области, названные в куске текста. */
 export function areasIn(text: string): string[] {
   const found: string[] = [];

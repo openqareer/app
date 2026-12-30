@@ -200,9 +200,10 @@ jobs:
           base="$(node scripts/ci-diff-base.mjs "$BASE_REF")"
           listing="$(npx playwright test --list --only-changed="$base" --pass-with-no-tests)"
           total="$(printf '%s\n' "$listing" | sed -nE 's/^Total: ([0-9]+) tests?.*/\1/p' | tail -1)"
-          printf 'browser tests=%s\n' "${total:-0}"
+          units="$(npx vitest list --filesOnly --changed "$base" | grep -cE '\.test\.(ts|tsx|mjs)$' || true)"
+          printf 'browser tests=%s unit files=%s\n' "${total:-0}" "${units:-0}"
           git diff --name-only "$base" HEAD |
-            node scripts/ci-plan.mjs affected "${total:-0}" | tee -a "$GITHUB_OUTPUT"
+            node scripts/ci-plan.mjs affected "${total:-0}" "${units:-0}" | tee -a "$GITHUB_OUTPUT"
 
   # The queue does not cancel the run of a group it rebuilt; do it here.
   supersede:

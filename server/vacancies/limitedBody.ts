@@ -1,8 +1,8 @@
 const MAX_BODY_BYTES = 512_000;
 
 /** Тело читается потоком и обрывается на пределе: чужой ответ не занимает память без меры. */
-export async function readLimited(response: Response): Promise<string | null> {
-  if (Number(response.headers.get('content-length') ?? 0) > MAX_BODY_BYTES) return null;
+export async function readLimited(response: Response, maxBytes = MAX_BODY_BYTES): Promise<string | null> {
+  if (Number(response.headers.get('content-length') ?? 0) > maxBytes) return null;
   const reader = response.body?.getReader();
   if (!reader) return null;
   const chunks: Uint8Array[] = [];
@@ -11,7 +11,7 @@ export async function readLimited(response: Response): Promise<string | null> {
     const { done, value } = await reader.read();
     if (done) break;
     size += value.byteLength;
-    if (size > MAX_BODY_BYTES) {
+    if (size > maxBytes) {
       await reader.cancel();
       return null;
     }

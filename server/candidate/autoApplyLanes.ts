@@ -8,7 +8,7 @@ import {
 import { linkedinJobId } from '../../shared/linkedinJobId';
 import { autoAttemptId, mayHaveSent, SITE_REFUSED } from '../domain/autoApply';
 import { HH_COOLDOWN_MS, hhApplyGate } from '../domain/hhApplyGate';
-import { isBoardResting, noteBoardOutcome, type BoardPorts } from './autoApplyBoards';
+import { isBoardResting, noteBoardOutcome, noteBoardUnopened, type BoardPorts } from './autoApplyBoards';
 import type { SqliteCandidateActionRepository, StoredActionReceipt } from './sqliteCandidateActionRepository';
 import type { CandidateAutomationQueueItem } from './sqliteCandidateAutomationRepository';
 import type { SqliteHhSessionRepository } from './sqliteHhSessionRepository';
@@ -45,6 +45,8 @@ export interface AutoApplyLane {
   finish(candidateId: string, itemId: string, result: AttemptResult): void;
   confirm(candidateId: string, itemId: string, result: KnownResult): void;
   discard(candidateId: string, itemId: string): void;
+  /** Сайт не открылся. `true` — этот отклик больше не ждёт и достаётся кандидату. */
+  unopened(candidateId: string, item: CandidateAutomationQueueItem, now: Date): boolean;
 }
 
 export interface AutoApplyLanePorts {
@@ -160,6 +162,11 @@ class HhLane implements AutoApplyLane {
     this.ports.hh.discardAttempt(candidateId, autoAttemptId(itemId));
   }
 
+  /** О сайте работодателя сообщают только его формы. */
+  unopened(): boolean {
+    return true;
+  }
+
   /** Номер вакансии и резюме hh.ru, с которым уйдёт отклик. */
   private target({ candidateId, payload }: CandidateAutomationQueueItem) {
     const vacancyId = hhVacancyIdFromUrl(payload.targetUrl);
@@ -200,6 +207,10 @@ abstract class ReceiptLane {
   finish(_candidateId: string, _itemId: string, _result: AttemptResult): void {}
   confirm(): void {}
   discard(): void {}
+  /** О сайте работодателя сообщают только его формы. */
+  unopened(_candidateId: string, _item: CandidateAutomationQueueItem, _now: Date): boolean {
+    return true;
+  }
 }
 
 class LinkedinLane extends ReceiptLane implements AutoApplyLane {
@@ -262,9 +273,16 @@ class SiteLane extends ReceiptLane implements AutoApplyLane {
     if (!item) return;
     const isRefused =
       SITE_REFUSED.has(failureCode ?? '') && this.ports.actions.getReceipt(candidateId, itemId)?.status === 'failed';
-    // Вакансия могла пропасть, пока приложение работало: тогда площадку называет адрес из очереди.
-    const url = this.ports.siteForm?.(item) ?? item.payload.targetUrl;
-    noteBoardOutcome(this.ports, candidateId, url, isRefused, now);
+    noteBoardOutcome(this.ports, candidateId, this.boardUrl(item), isRefused, now);
+  }
+
+  override unopened(candidateId: string, item: CandidateAutomationQueueItem, now: Date): boolean {
+    return noteBoardUnopened(this.ports, candidateId, this.boardUrl(item), item.id, now);
+  }
+
+  /** Вакансия могла пропасть, пока приложение работало: тогда площадку называет адрес из очереди. */
+  private boardUrl(item: CandidateAutomationQueueItem): string {
+    return this.ports.siteForm?.(item) ?? item.payload.targetUrl;
   }
 
   task(item: CandidateAutomationQueueItem, now: Date): AutoApplyTask | null {

@@ -12,6 +12,12 @@ import type { StoredResult } from './collectorResult';
 import { logGoneEvidence } from './goneEvidence';
 import { isCompanySite } from './companySitePage';
 import { withMissedLinks } from './missedLinks';
+import {
+  askByLevels,
+  listedInLastReading,
+  type Existence,
+  type LevelAnswer,
+} from './existenceCheck';
 import { closesByPageOnly, pageRemovalEnabled, strictClosureProbe } from './pageConfirmedRemoval';
 import { confirmsAlive, OPEN_PAGE_SAVE_EVERY_MS, type PageEvidence } from './pageGoneTrust';
 import { mixRereads, needsReread, pickRereads } from './onceReread';
@@ -122,6 +128,7 @@ import type { HostPace } from './hostPace';
 import { runSitePageCheck, type SitePageCheckReport } from './sitePageCheck';
 import { queueSitePageCheck } from './sitePageQueue';
 import {
+  LIVENESS_RECHECK_MS,
   LIVENESS_REFUSED_RETRY_MS,
   LONG_UNSEEN_MS,
   runSelectionLiveness,
@@ -175,6 +182,8 @@ import {
   pickWave,
   type ChannelTier,
 } from './syncWave';
+import { capNewRecords, INDEED_SOURCE_ID } from './indeedIntake';
+import { TIER_INTERVAL_FACTOR } from '../domain/readingOverdue';
 import { minutesSinceRead, restsAfterWalk, SIDE_LANE_SOURCE_IDS, splitLanes } from './sideLane';
 import { staleReading, type StalePlatform } from './platformStaleness';
 import {
@@ -635,13 +644,6 @@ function isLinkedinRefusal(source: VacancySourceConfig): boolean {
   return Boolean(source.linkedinOrgId) && /\b429\b/.test(source.lastErrorMessage ?? '');
 }
 
-/**
- * B622: основной канал компании (ярус 1) идёт в волну первым, прочие доски
- * (ярус 2) опрашиваются вдвое реже своего интервала, агрегаторы (ярус 3) —
- * в свой интервал, но после каналов компаний.
- */
-const TIER_INTERVAL_FACTOR: Readonly<Record<1 | 2 | 3, number>> = { 1: 1, 2: 2, 3: 1 };
-
 function sourceHost(source: VacancySourceConfig): string {
   try {
     return new URL(source.targetUrl).hostname.toLowerCase();
@@ -779,6 +781,7 @@ interface WrittenReading {
   readonly partial: boolean;
   readonly closed: number;
   readonly replaceRefused: ReplaceRefusal | undefined;
+  readonly held: number;
 }
 
 type SourceVerdict = 'aged' | 'paused' | 'live';
@@ -811,7 +814,11 @@ interface WavePick {
   readonly rereadsLeft?: number;
 }
 
+/** B909: больше копий одной вакансии до отклика не спрашиваем. */
+const CHECKED_COPIES = 5;
+
 export class MultiSourceVacancyEngine {
+  private readonly existenceRunning = new Map<string, Promise<Existence>>();
   private listingsCache: { at: number; value: CatalogListingSummary[] | undefined } | null = null;
   /** Whole-catalog total: the one count no listing summary covers. */
   private rootTotalCache: { at: number; total: number } | null = null;
@@ -1423,6 +1430,19 @@ export class MultiSourceVacancyEngine {
       : health;
   }
 
+  /** B886: новые Indeed под суточным пределом, известные проходят все. */
+  private withinDailyNew(
+    sourceId: string,
+    fetched: readonly UnifiedVacancy[],
+  ): { kept: readonly UnifiedVacancy[]; held: number } {
+    if (sourceId !== INDEED_SOURCE_ID) return { kept: fetched, held: 0 };
+    const seen = this.observations.get(sourceId) ?? emptySourceObservations();
+    const known = (id: string): boolean => this.pool.hasVacancy(id);
+    const { kept, newToday, held } = capNewRecords(fetched, known, seen.newToday, Date.now());
+    this.observations.set(sourceId, { ...seen, newToday });
+    return { kept, held };
+  }
+
   /** Провал чтения: сбой сети и 5xx отличаются от 404 самой доски (B878). */
   private observeFailure(sourceId: string, atMs: number, statusCode: number | undefined): void {
     this.observe(sourceId, {
@@ -1704,6 +1724,11 @@ export class MultiSourceVacancyEngine {
    * кластера для неё сейчас нет: снята или заменилась при пересборке. Клик
    * должен получить 410 с понятной причиной, а не молчаливый 404 (B247 S5).
    */
+  /** B909: запись в пуле есть, а живой больше нет. */
+  public isRecordRemoved(id: string): boolean {
+    return this.recordGone(id);
+  }
+
   public isKnownVacancyGone(clusterId: string): boolean {
     if (this.getActiveCluster(clusterId)) return false;
     const inHeap = this.clusters.find((cluster) => cluster.id === clusterId);
@@ -2288,11 +2313,14 @@ export class MultiSourceVacancyEngine {
    * Склейка закрыта, только когда сняты все её записи. Список снимает запись индексом; кластер
    * сведёт воркер, как у `retireArchivedVacancy`.
    */
-  public async openedVacancyGone(cluster: VacancyCluster): Promise<boolean> {
+  public async openedVacancyGone(cluster: VacancyCluster, dayOld = false): Promise<boolean> {
     const id = cluster.id.replace(/^cluster-/u, '');
-    const vacancy = this.pool.getVacancy(id);
-    if (vacancy && this.pool.selectionRecentlyChecked?.(id) === false) {
-      await this.checkBeforeShow(vacancy);
+    if (dayOld) await this.checkCopies(id, cluster);
+    else {
+      const vacancy = this.pool.getVacancy(id);
+      if (vacancy && this.pool.selectionRecentlyChecked?.(id) === false) {
+        await this.checkBeforeShow(vacancy);
+      }
     }
     const sources = cluster.sources;
     if (sources.length === 0) return this.recordGone(id);
@@ -2300,8 +2328,8 @@ export class MultiSourceVacancyEngine {
       const key = sourceMemberKey(source);
       const known = key !== undefined && this.memberRecordExists(`cluster-${key}`);
       if (known) return this.recordGone(key);
-      // Источник hh без внешнего id — запись самой карточки.
-      return isHhSource(source) && this.recordGone(id);
+      // Источник hh без внешнего id и единственный источник — запись самой карточки.
+      return (isHhSource(source) || sources.length === 1) && this.recordGone(id);
     });
   }
 
@@ -2332,6 +2360,78 @@ export class MultiSourceVacancyEngine {
   /** Запись в пуле была, а живой её больше нет. */
   private recordGone(id: string): boolean {
     return this.pool.getVacancy(id) === undefined && this.memberRecordExists(`cluster-${id}`);
+  }
+
+  /**
+   * B909: записи склейки по очереди, главная первой, до первой открытой. Снятая главная не закрывает
+   * вакансию, пока открыта копия.
+   */
+  private async checkCopies(mainId: string, cluster: VacancyCluster): Promise<void> {
+    const keys = cluster.sources.flatMap((source) => sourceMemberKey(source) ?? []);
+    for (const id of [...new Set([mainId, ...keys])].slice(0, CHECKED_COPIES)) {
+      const vacancy = this.pool.getVacancy(id);
+      if (vacancy && (await this.existenceOf(vacancy)) === 'open') return;
+    }
+  }
+
+  /** B909: одновременные запросы одной записи ждут одну проверку. */
+  private existenceOf(vacancy: UnifiedVacancy): Promise<Existence> {
+    const known = this.existenceRunning.get(vacancy.id);
+    if (known) return known;
+    const answer = this.askExistence(vacancy).finally(() =>
+      this.existenceRunning.delete(vacancy.id),
+    );
+    this.existenceRunning.set(vacancy.id, answer);
+    return answer;
+  }
+
+  /**
+   * Проверка до отклика: страница раньше списка, чтобы не откликнуться на снятую вчера. Площадку
+   * без ответа за последний срок не переспрашивает.
+   */
+  private async askExistence(vacancy: UnifiedVacancy): Promise<Existence> {
+    if (this.seenWithinDay(vacancy)) return 'open';
+    if (this.pool.selectionRecentlyTried?.(vacancy.id)) return 'unanswered';
+    const answer = await askByLevels(vacancy, [
+      (record) => this.pageAnswer(record),
+      (record) =>
+        listedInLastReading(record, this.observations.get(record.provenance.sourceId), Date.now()),
+    ]);
+    this.settleExistence(vacancy, answer);
+    return answer;
+  }
+
+  private seenWithinDay(vacancy: UnifiedVacancy): boolean {
+    if (this.pool.selectionRecentlyChecked?.(vacancy.id) === true) return true;
+    const seen = parseMs(vacancy.provenance.observedAt);
+    return seen !== undefined && seen >= Date.now() - LIVENESS_RECHECK_MS;
+  }
+
+  private async pageAnswer(vacancy: UnifiedVacancy): Promise<LevelAnswer> {
+    const isHh = vacancy.id.startsWith(HH_ID_PREFIX);
+    if (isHh && !this.descriptionLoader?.recheck) return undefined;
+    const verdict = isHh
+      ? await this.checkHhLiveness(vacancy)
+      : await this.checkLiveness(vacancy.id);
+    return verdict === 'open' || verdict === 'gone' ? verdict : undefined;
+  }
+
+  private settleExistence(vacancy: UnifiedVacancy, answer: Existence): void {
+    if (answer === 'unanswered') {
+      const sourceId = vacancy.provenance.sourceId;
+      console.info(
+        JSON.stringify({
+          event: 'vacancy_existence_unanswered',
+          platform: sourceKind(sourceId).kind,
+          sourceId,
+          id: vacancy.id,
+        }),
+      );
+      this.pool.markSelectionLivenessTried?.(vacancy.id, Date.now(), LIVENESS_REFUSED_RETRY_MS);
+      return;
+    }
+    if (answer === 'gone') this.pool.markExpired([vacancy.id], new Date().toISOString());
+    this.pool.markSelectionLivenessChecked?.(vacancy.id);
   }
 
   private async checkBeforeShow(vacancy: UnifiedVacancy): Promise<void> {
@@ -3215,12 +3315,34 @@ export class MultiSourceVacancyEngine {
   private async writeReading(
     source: VacancySourceConfig,
     fetched: readonly UnifiedVacancy[],
+    partial: boolean,
+    dropObservedBefore?: string,
+    readAtMs?: number,
+    nowMs?: number,
+    authoritative = false,
+  ): Promise<WrittenReading> {
+    const { kept, held } = this.withinDailyNew(source.id, fetched);
+    const written = await this.writeAdmitted(
+      source,
+      kept,
+      partial,
+      dropObservedBefore,
+      readAtMs,
+      nowMs,
+      authoritative,
+    );
+    return { ...written, held };
+  }
+
+  private async writeAdmitted(
+    source: VacancySourceConfig,
+    fetched: readonly UnifiedVacancy[],
     readingPartial: boolean,
     dropObservedBefore?: string,
     readAtMs?: number,
     nowMs: number = readAtMs ?? Date.now(),
     authoritative = false,
-  ): Promise<WrittenReading> {
+  ): Promise<Omit<WrittenReading, 'held'>> {
     // Название площадки едет вместе с записью: на экране кандидат читает
     // источник, а не тип адаптера (PRB-017).
     const kept = await this.relistedReading(source, fetched, readingPartial);
@@ -3234,14 +3356,15 @@ export class MultiSourceVacancyEngine {
     const freshFetched = this.pool.holdWorkFormats?.(intake) ?? intake;
     const known = this.pool.countListed?.(listed.map(({ id }) => id));
     logStaleIntake(source, fetched.length, listed.length, readingPartial);
-    const held = this.keepAdpAbsent(source.id, fetched, !readingPartial, nowMs);
-    const replaceRefused = authoritative || held
-      ? undefined
-      : await this.replaceRefusal(source, listed, fetched, readingPartial, nowMs);
+    const adpHeld = this.keepAdpAbsent(source.id, fetched, !readingPartial, nowMs);
+    const replaceRefused =
+      authoritative || adpHeld
+        ? undefined
+        : await this.replaceRefusal(source, listed, fetched, readingPartial, nowMs);
     // B911: замены среза, а с ней DELETE без следа, у этих источников нет: снимает только страница.
     const partial =
       readingPartial ||
-      held ||
+      adpHeld ||
       replaceRefused !== undefined ||
       addsOnly(source.id) ||
       this.removalsHeld(source.id, freshFetched, aged.mark !== undefined, nowMs);
@@ -3345,11 +3468,19 @@ export class MultiSourceVacancyEngine {
 
   private countReading(source: VacancySourceConfig, nowMs: number, written: WrittenReading): void {
     const { known, freshFetched, refusedClosed, closed } = written;
-    if (!known) return;
-    const { open: confirmed, buried, returned } = known;
+    const held = written.held > 0 ? { held: written.held } : {};
+    if (!known && !written.held) return;
+    const { open: confirmed, buried, returned } = known ?? { open: 0, buried: 0, returned: 0 };
     const added = Math.max(0, freshFetched.length - confirmed - buried - returned);
     const shownClosed = buried + refusedClosed;
-    this.recordReading(source, nowMs, { confirmed, added, returned, closed, shownClosed });
+    this.recordReading(source, nowMs, {
+      confirmed,
+      added,
+      returned,
+      closed,
+      shownClosed,
+      ...held,
+    });
   }
 
   private async finishReading(
@@ -4755,7 +4886,8 @@ export class MultiSourceVacancyEngine {
       section: 'engine:cluster',
     });
     const seeds = clusterSeeds(clusters);
-    const siblings = (await this.pool.clusterSiblingsAsync?.(seeds, intent)) ?? this.clusterSiblings(seeds);
+    const siblings =
+      (await this.pool.clusterSiblingsAsync?.(seeds, intent)) ?? this.clusterSiblings(seeds);
     const active = withRuntimePlaces(clusters, candidates, siblings).filter(
       (cluster) => cluster.status === 'active',
     );

@@ -2,6 +2,7 @@
 //! the form lives under it. The board itself redirects to the full address;
 //! only the job code is sent, nothing about the candidate.
 
+use crate::ats_opening::ask;
 use std::time::Duration;
 use tauri::Url;
 
@@ -45,19 +46,14 @@ fn full_of(job: &str, location: &str) -> Option<String> {
     same.then(|| format!("https://{HOST}{}", next.path()))
 }
 
-async fn redirect_of(path: &str) -> Option<String> {
-    let client = reqwest::Client::builder()
-        .timeout(WAIT)
-        .redirect(reqwest::redirect::Policy::none())
-        .build()
-        .ok()?;
-    let answer = client
-        .get(format!("https://{HOST}{path}"))
-        .send()
-        .await
-        .ok()
-        .filter(|answer| answer.status().is_redirection())?;
-    Some(answer.headers().get("location")?.to_str().ok()?.to_string())
+/// `None` — the board answered, but not with a redirect.
+async fn redirect_of(path: &str) -> Result<Option<String>, String> {
+    let answer = ask(&format!("https://{HOST}{path}"), WAIT).await?;
+    if !answer.status().is_redirection() {
+        return Ok(None);
+    }
+    let location = answer.headers().get("location");
+    Ok(location.and_then(|value| Some(value.to_str().ok()?.to_string())))
 }
 
 /// The full address of a short one; any other address comes back as it is.
@@ -67,7 +63,7 @@ pub async fn form_address(url: &str) -> Result<String, String> {
         return Ok(url.to_string());
     };
     redirect_of(&path)
-        .await
+        .await?
         .and_then(|location| full_of(&job, &location))
         .ok_or_else(|| "ats_posting_unavailable".to_string())
 }

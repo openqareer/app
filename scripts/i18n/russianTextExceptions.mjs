@@ -21,10 +21,9 @@ const REASONS = {
     'server/domain/trainingCase.ts#{HANDS_ON,LEADER,SOFTWARE_TITLE}',
   ],
   'слова для разбора резюме, вакансии и чужой формы': [
-    'shared/{candidateName,cityLabel,employerFigures,employerName,offerLetterParse}.ts',
+    'shared/{candidateField,candidateName,cityLabel,employerFigures,employerName,offerLetterParse}.ts',
     'shared/{pdnRedaction,vacancyRoleTitleMatch,workplaceTeamSize,linkedinProfileV2}.ts',
     'src/features/b640/adaptation/responseCompanies.ts',
-    'src/features/b640/apply/ats/atsIdentity.ts',
     'src/features/career-map/roleHypothesisAdapter.ts',
     'src/features/connections/connectorSession.ts#looksLikeHhVpnBlock',
     'src/features/workspace/{resumeDatedBlocks,resumeEducationPeriod,resumeParser}.ts',

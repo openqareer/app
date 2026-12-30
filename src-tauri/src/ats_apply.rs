@@ -302,6 +302,10 @@ fn build_window(app: &AppHandle, target: &AtsTarget) -> Result<(), String> {
         .on_page_load(move |window, payload| {
             let url = payload.url().as_str();
             let app = window.app_handle();
+            // The engine's own page of a failed load: the read names it.
+            if url.starts_with("chrome-error:") {
+                return;
+            }
             if !top_level_allowed(&top_level, url) && !may_follow(&top_level, url, pressed(app)) {
                 note(window.app_handle(), "top_level", "refused");
                 let _ = window.destroy();
@@ -370,6 +374,10 @@ impl Steady {
             self.reads.set(self.reads.get() + 1);
             return self.reads.get() >= STEADY_READS;
         }
+        // A page still drawing its form may refuse the second look at its address.
+        if form["refused"] == true && waited >= LOAD_WAIT {
+            return true;
+        }
         let fields = form["fields"].as_array().map_or(0, Vec::len);
         let loaded = form["loaded"] == true || waited >= LOAD_WAIT;
         let same = fields > 0 && fields == self.fields.get() && loaded;
@@ -381,12 +389,18 @@ impl Steady {
     }
 }
 
-/// The wait ran out on a page still on its way: nothing is known of its form
-/// yet. A window that got no answer at all still shows an empty page of no host.
+/// The site did not open: the wait ran out on a page still on its way, the site
+/// refused, or no answer came and the window shows an empty page of no host
+/// (WebView2 shows its own error page there).
 fn not_loaded(form: &Value) -> bool {
     match form["state"].as_str() {
         None => true,
-        Some("form_missing") => form["loaded"] != true || form["host"] == "",
+        Some("form_missing") => {
+            form["loaded"] != true
+                || form["refused"] == true
+                || form["host"] == ""
+                || form["host"] == "chromewebdata"
+        }
         Some(_) => false,
     }
 }
@@ -908,10 +922,20 @@ mod steady_tests {
         let board = "job-boards.greenhouse.io";
         assert!(not_loaded(&page("form_missing", board, false)));
         assert!(not_loaded(&page("form_missing", "", true)));
+        assert!(not_loaded(&page("form_missing", "chromewebdata", true)));
         assert!(not_loaded(&Value::Null));
         assert!(!not_loaded(&page("form_missing", board, true)));
         assert!(!not_loaded(&page("ready", board, false)));
         assert!(!not_loaded(&page("account_required", board, false)));
+    }
+
+    #[test]
+    fn a_page_of_refusal_is_a_site_that_did_not_open() {
+        let refusal = json!({ "state": "form_missing", "host": "jobs.dayforcehcm.com", "loaded": true, "refused": true });
+        assert!(not_loaded(&refusal));
+        let steady = Steady::default();
+        assert!(!steady.settled(&refusal, LOAD_WAIT - Duration::from_secs(1)));
+        assert!(steady.settled(&refusal, LOAD_WAIT));
     }
 
     #[test]

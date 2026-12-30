@@ -9,6 +9,10 @@ export type FailureReason =
   | 'reset'
   | 'dns'
   | 'tls'
+  /** Нет дороги до хоста. */
+  | 'unreachable'
+  /** Ответ не разобрался как HTTP. */
+  | 'bad_http'
   | 'bad_body'
   | 'too_large'
   | 'not_listed'
@@ -46,7 +50,20 @@ export function reasonForStatus(status: number): FailureReason {
   return status >= 400 ? 'http_4xx' : 'http_other';
 }
 
-const RESET_CODES = new Set(['ECONNRESET', 'UND_ERR_SOCKET', 'EPIPE', 'ECONNREFUSED', 'ETIMEDOUT']);
+const RESET_CODES = new Set([
+  'ECONNRESET',
+  'ECONNABORTED',
+  'UND_ERR_SOCKET',
+  'EPIPE',
+  'ECONNREFUSED',
+]);
+const TIMEOUT_CODES = new Set([
+  'ETIMEDOUT',
+  'UND_ERR_CONNECT_TIMEOUT',
+  'UND_ERR_HEADERS_TIMEOUT',
+  'UND_ERR_BODY_TIMEOUT',
+]);
+const UNREACHABLE_CODES = new Set(['EHOSTUNREACH', 'ENETUNREACH']);
 const DNS_CODES = new Set(['ENOTFOUND', 'EAI_AGAIN']);
 
 /** Сетевые причины: карточка тут ни при чём, попытка ей не засчитывается. */
@@ -56,6 +73,8 @@ export const NETWORK_REASONS: ReadonlySet<FailureReason> = new Set([
   'reset',
   'dns',
   'tls',
+  'unreachable',
+  'bad_http',
 ]);
 
 /**
@@ -81,7 +100,10 @@ export function reasonForError(error: unknown): FailureReason {
   const cause =
     error instanceof Error ? (error.cause as { code?: unknown } | undefined) : undefined;
   const code = typeof cause?.code === 'string' ? cause.code : '';
-  if (RESET_CODES.has(code)) return code === 'ETIMEDOUT' ? 'timeout' : 'reset';
+  if (RESET_CODES.has(code)) return 'reset';
+  if (TIMEOUT_CODES.has(code)) return 'timeout';
+  if (UNREACHABLE_CODES.has(code)) return 'unreachable';
+  if (code.startsWith('HPE_')) return 'bad_http';
   if (DNS_CODES.has(code)) return 'dns';
   if (/^(ERR_TLS|ERR_SSL|CERT_|UNABLE_TO_|DEPTH_ZERO|SELF_SIGNED)/.test(code)) return 'tls';
   return 'network';

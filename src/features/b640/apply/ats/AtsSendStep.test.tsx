@@ -677,17 +677,20 @@ describe('«Отправка» формы работодателя', () => {
     expect(desktop.openAtsForm).toHaveBeenCalledTimes(2);
   });
 
-  it('B979: сайт не открылся — текст об этом и «Повторить», отклик остаётся на месте', async () => {
+  it('B979: сайт не открылся — текст, «Попробовать снова» и «Открыть вакансию», отклик на месте', async () => {
     desktop.openAtsForm.mockRejectedValueOnce('page_not_loaded');
     await open();
-    expect(text()).toContain('Сайт компании сейчас не открывается. Попробуйте позже или через другую сеть.');
+    expect(text()).toContain('Сайт работодателя не открылся из вашей сети. Отклик не отправлен.');
+    expect(document.querySelector('a[aria-label="Открыть вакансию"]')?.getAttribute('href')).toBe(address.url);
+    expect(button('Отправить отклик')).toBeUndefined();
+    expect(text()).not.toContain('можно отправлять');
     expect(text()).not.toContain('Анкета не загрузилась');
     expect(onClosed).not.toHaveBeenCalled();
     expect(onManual).not.toHaveBeenCalled();
-    await click(button('Повторить')!);
+    await click(button('Попробовать снова')!);
     await settle();
     await settle();
-    expect(text()).not.toContain('Сайт компании сейчас не открывается');
+    expect(text()).not.toContain('Сайт работодателя не открылся');
     expect(button('Отправить отклик')).toBeDefined();
     expect(desktop.openAtsForm).toHaveBeenCalledTimes(2);
   });

@@ -1,7 +1,14 @@
 import { siteBoards, siteRefusal, SiteSeats, type SiteRules } from './siteSeats';
 import { addConfirmed, confirmCards, NOTHING_CONFIRMED, type Confirmed } from './bulkConfirm';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
-import { askCard, SERIES_CARDS, type SeriesAnswer, type SeriesFetch } from './cardSeries';
+import {
+  askCard,
+  askSeries,
+  batchSize,
+  takesSeries,
+  type SeriesAnswer,
+  type SeriesFetch,
+} from './cardSeries';
 import { askBulk, BulkQueue, type BulkAnswer, type BulkCard } from './bulkText';
 import {
   asksToWait,
@@ -14,6 +21,7 @@ import { StartRanks } from './startRanks';
 import { detailTextSourceFor, type BoardPace, type DetailTextSource } from './detailTextSources';
 import { logGoneEvidence } from './goneEvidence';
 import { siteTextKnown } from './companySitePage';
+import { HostSilence, isOurFailure, loadUntried } from './hostSilence';
 import type { TextBackfillOptions, WorkdayDescriptionPool } from './textFillOptions';
 import {
   familyOf,
@@ -24,9 +32,10 @@ import {
   type TextFillGate,
   type WorkdayDescriptionReport,
   emptyTick,
+  scanFailed,
 } from './textFillReport';
 import { TRUST_EVERY_PAGE, type PageEvidence } from './pageGoneTrust';
-import { countLanes, HostPace, hostKey, pickLanes, type LaneReport } from './textLanes';
+import { laneReport, HostPace, hostKey, pickLanes, type LaneReport } from './textLanes';
 import { TextByUrl } from './textByUrl';
 import {
   DEFAULT_PER_SOURCE,
@@ -36,15 +45,14 @@ import {
   BULK_WRITE_PAUSE_MS,
   BULK_PARSE_MS,
   DEFAULT_THROTTLE_PAUSE_MS,
-  IDLE_PAUSE_MS,
-  IDLE_PAUSE_JITTER,
+  idlePauseMs,
   PROBE_BUDGET_MS,
   NO_TEXT_PAUSE_MS,
   JUST_OPENED_MS,
   LOOP_STALL_SKIP_MS,
 } from './textFillPacing';
 import { isWorkdaySource, readWorkdayDescription, workdayDetailUrl } from './workdayDetailUrl';
-import { askableSources, type SourceAt } from './textAskable';
+import { askableSources, fromCursor, type SourceAt } from './textAskable';
 import { withWorkdayText } from './workdayText';
 import {
   AttemptLog,
@@ -77,11 +85,6 @@ export { fetchWorkdayDetail, type WorkdayDetailFetch, type WorkdayDetailResponse
 export { mergeWorkdaySnapshot, withWorkdayText } from './workdayText';
 export type { TextFillGate, WorkdayDescriptionPool, WorkdayDescriptionReport };
 export { isWorkdaySource, readWorkdayDescription, workdayDetailUrl };
-
-function scanFailed(failures: FailureLog, sourceId: string): Outcome[] {
-  failures.add(sourceId, 'scan_failed');
-  return ['failed'];
-}
 
 export class WorkdayDescriptionBackfill {
   private readonly pool: WorkdayDescriptionPool;
@@ -131,9 +134,11 @@ export class WorkdayDescriptionBackfill {
   private readonly bulkQueue = new BulkQueue();
   /** Доски с карточкой, которую только что открыл человек: она идёт одна, серию не ждёт. */
   private opened: ReadonlySet<string> = new Set();
+  private prioritized: ReadonlySet<string> = new Set();
   private readonly noTextStreak = new NoTextStreak();
   private readonly gateChanges = new GateChanges();
   private readonly network = new NetworkBackoff();
+  private readonly silence: HostSilence;
   /** B886: карточки с окончательным ответом, ещё не снятые с первого места. */
   private settled: readonly string[] = [];
   /** С какого места списка площадок продолжается обход без известной работы. */
@@ -146,6 +151,7 @@ export class WorkdayDescriptionBackfill {
     this.evidence = options.evidence ?? TRUST_EVERY_PAGE;
     this.sourceIds = options.sourceIds;
     this.hostPace = new HostPace(options.hostPauses);
+    this.silence = new HostSilence((host, untilMs) => this.hostPace.wait(host, untilMs));
     this.fetchDetail = options.fetchDetail ?? fetchWorkdayDetail;
     this.fetchSeries = options.fetchSeries;
     this.sleep = options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
@@ -227,12 +233,14 @@ export class WorkdayDescriptionBackfill {
       gate: this.gateChanges.report(this.gateState()),
       lanes,
       confirmed: this.confirmed,
+      pausedHosts: this.silence.paused(this.now()),
     });
   }
 
   /** Площадки открытых людьми карточек; только что открытые снимают паузу после сбоя сети. */
   private takePriority(nowMs: number): ReadonlySet<string> {
     const priority = new Set(this.pool.sourcesWithPriority?.() ?? []);
+    this.prioritized = priority;
     this.opened =
       priority.size === 0
         ? priority
@@ -279,10 +287,7 @@ export class WorkdayDescriptionBackfill {
       ...(lanes ? { lanes } : {}),
       working: due.filter((source) => !isProbe(source)),
       // Продолжение с места остановки: разбуженные в начале списка не отодвигают хвост.
-      probes: [
-        ...probes.filter(({ position }) => position >= this.probeCursor),
-        ...probes.filter(({ position }) => position < this.probeCursor),
-      ],
+      probes: fromCursor(probes, this.probeCursor),
     };
   }
 
@@ -313,7 +318,7 @@ export class WorkdayDescriptionBackfill {
       },
       empty: (sourceId) => {
         this.idle.add(sourceId);
-        this.nextDueAt.set(sourceId, this.now() + this.idlePauseMs());
+        this.nextDueAt.set(sourceId, this.now() + idlePauseMs(this.random()));
       },
       blocked: (sourceId, host) => {
         if (!this.siteHosts.has(host) && !this.hostPace.isWaiting(host, this.now())) return false;
@@ -354,13 +359,8 @@ export class WorkdayDescriptionBackfill {
       (item) => this.paceOf(item.sourceId) === undefined || chosen.has(item.sourceId),
     );
     if (!this.threaded) return { due };
-    const count = (sources: Iterable<string>) => countLanes(sources, (id) => this.paceOf(id));
-    const lanes = {
-      max: this.maxInFlight,
-      busy: count(this.inFlight),
-      given: count(chosen),
-      priority: [...this.inFlight, ...chosen].filter((id) => priority.has(id)).length,
-    };
+    const paceOf = (sourceId: string) => this.paceOf(sourceId);
+    const lanes = laneReport(this.maxInFlight, this.inFlight, chosen, priority, paceOf);
     return { due, lanes };
   }
 
@@ -382,10 +382,6 @@ export class WorkdayDescriptionBackfill {
     );
   }
 
-  private idlePauseMs(): number {
-    return Math.round(IDLE_PAUSE_MS * (1 + IDLE_PAUSE_JITTER * (2 * this.random() - 1)));
-  }
-
   /** Принято новое чтение: пустая площадка смотрится на ближайшем такте. Паузу 429 не снимает. */
   wake(sourceId: string): void {
     if (this.idle.delete(sourceId)) this.nextDueAt.delete(sourceId);
@@ -403,13 +399,14 @@ export class WorkdayDescriptionBackfill {
     const host = pace && this.hostOf(sourceId, pace);
     if (host) this.hostPace.wait(host, this.now() + interval);
     // Решается один раз: карточку могут открыть, пока читается очередь.
-    const inSeries = this.takesSeries(sourceId, source);
+    const alone = this.paceOf(sourceId) === undefined || this.opened.has(sourceId);
+    const inSeries = !alone && takesSeries(this.fetchSeries, source);
     const peeked = this.siteSeats.of(sourceId)?.vacancy;
     const batch = peeked ? [peeked] : await this.nextBatch(sourceId, source, inSeries);
     const confirms = this.confirms(source);
     if (batch.length === 0 && !(confirms && this.bulkQueue.awaiting(sourceId).length > 0)) {
       this.idle.add(sourceId);
-      this.nextDueAt.set(sourceId, this.now() + this.idlePauseMs());
+      this.nextDueAt.set(sourceId, this.now() + idlePauseMs(this.random()));
       return [];
     }
     this.idle.delete(sourceId);
@@ -576,24 +573,6 @@ export class WorkdayDescriptionBackfill {
     }
   }
 
-  /** Площадка со своей паузой и без списочного запроса: иначе за место приходил бы один текст. */
-  private takesSeries(sourceId: string, source: DetailTextSource | undefined): boolean {
-    return (
-      this.fetchSeries !== undefined &&
-      source?.intervalMs !== undefined &&
-      !source.bulk &&
-      !source.anySite &&
-      this.paceOf(sourceId) !== undefined &&
-      !this.opened.has(sourceId)
-    );
-  }
-
-  private batchSize(source: DetailTextSource | undefined, inSeries: boolean): number {
-    if (source?.bulk && this.bulkSize > 1) return Math.min(this.bulkSize, source.bulk.size);
-    if (inSeries) return SERIES_CARDS;
-    return source?.intervalMs === undefined ? this.perSource : 1;
-  }
-
   private async nextBatch(
     sourceId: string,
     source: DetailTextSource | undefined,
@@ -601,20 +580,44 @@ export class WorkdayDescriptionBackfill {
   ): Promise<readonly UnifiedVacancy[]> {
     const pending = this.bulkQueue.nextPending(sourceId);
     if (pending) return pending;
-    const loaded = await this.pool.loadVacanciesWithoutFullText(
+    const loaded = await this.loadCards(
       sourceId,
-      this.batchSize(source, inSeries),
-      [
-        ...this.attempts.exhausted(sourceId),
-        ...this.bulkQueue.awaiting(sourceId),
-        ...this.network.deferred(sourceId, this.now()),
-      ],
+      batchSize(source, inSeries, this.bulkSize, this.perSource),
     );
     if (loaded.length > 0) return loaded;
     // Новых карточек нет: черёд пропавших из списка — проверками хода или по одной.
     if (this.confirms(source)) return [];
     const confirm = this.bulkQueue.nextConfirm(sourceId);
     return confirm ? [confirm] : [];
+  }
+
+  /**
+   * Очередь без отложенных. Карточка, не дождавшаяся хоста, уступает другой: так молчание сайта
+   * отличается от одной плохой страницы. Запрошенную человеком и последнюю оставшуюся берут снова.
+   */
+  private async loadCards(sourceId: string, limit: number): Promise<readonly UnifiedVacancy[]> {
+    const held = [
+      ...this.attempts.exhausted(sourceId),
+      ...this.bulkQueue.awaiting(sourceId),
+      ...this.network.deferred(sourceId, this.now()),
+    ];
+    const tried = this.prioritized.has(sourceId) ? [] : this.silence.tried(sourceId);
+    return loadUntried(
+      (excludeIds) => this.pool.loadVacanciesWithoutFullText(sourceId, limit, excludeIds),
+      held,
+      tried,
+    );
+  }
+
+  /** Ключ паузы хоста: тот же, по которому раздаются места. */
+  private silenceKey(sourceId: string, url: string): string {
+    if (detailTextSourceFor(sourceId)?.anySite) return new URL(url).hostname;
+    const pace = this.paceOf(sourceId);
+    return pace ? this.hostOf(sourceId, pace) : sourceId;
+  }
+
+  private noteSilence(sourceId: string, url: string, cardId: string): void {
+    this.silence.failed(this.silenceKey(sourceId, url), sourceId, cardId, this.now());
   }
 
   private async loadEach(
@@ -651,7 +654,8 @@ export class WorkdayDescriptionBackfill {
       } else if (known) found.push({ vacancy, text: known });
       else asked.push({ vacancy, url });
     }
-    const answers = await this.askSeries(
+    const answers = await askSeries(
+      this.fetchSeries!,
       sourceId,
       source,
       asked.map(({ url }) => url),
@@ -669,17 +673,6 @@ export class WorkdayDescriptionBackfill {
     outcomes.push(...this.noteTextless(sourceId, textless, failures));
     if (outcomes.includes('loaded')) this.noTextStreak.forget(sourceId);
     return outcomes;
-  }
-
-  private async askSeries(
-    sourceId: string,
-    { format, intervalMs = 0, intervalJitterMs = 0 }: DetailTextSource,
-    urls: readonly string[],
-  ): Promise<readonly SeriesAnswer[]> {
-    if (urls.length === 0) return [];
-    const series = { sourceId, urls, format, intervalMs, jitterMs: intervalJitterMs };
-    // Поток упал: отказ сети на одну карточку, остальные ждут следующей серии.
-    return this.fetchSeries!(series).catch((error: unknown) => [{ error }]);
   }
 
   /** Один запрос на пачку. Упавшая пачка даёт один отказ и делится; карточки попыток не теряют. */
@@ -719,12 +712,16 @@ export class WorkdayDescriptionBackfill {
       return [...outcomes, 'throttled'];
     }
     if (answer.kind === 'failed') {
+      if (NETWORK_REASONS.has(answer.reason)) {
+        this.noteSilence(sourceId, same[0]!.base, same[0]!.vacancy.id);
+      }
       this.bulkQueue.split(sourceId, vacancies);
       failures.add(sourceId, answer.reason);
       return [...outcomes, NETWORK_REASONS.has(answer.reason) ? 'offline' : 'failed'];
     }
     // Ответ пачки тоже говорит, что сеть жива.
     this.network.answered(sourceId, same[0]!.vacancy.id);
+    this.silence.answered(this.silenceKey(sourceId, same[0]!.base));
     return [...outcomes, ...(await this.storeBulk(sourceId, same, answer, failures))];
   }
 
@@ -845,10 +842,15 @@ export class WorkdayDescriptionBackfill {
     answer: SeriesAnswer,
     failures: FailureLog,
   ): Outcome | { readonly text: string } {
-    if ('error' in answer)
-      return this.fail(failures, vacancy.id, sourceId, reasonForError(answer.error));
+    if ('error' in answer) {
+      const reason = reasonForError(answer.error);
+      if (NETWORK_REASONS.has(reason) && !isOurFailure(answer.error))
+        this.noteSilence(sourceId, url, vacancy.id);
+      return this.fail(failures, vacancy.id, sourceId, reason);
+    }
     const { response, text, gone } = answer;
     this.network.answered(sourceId, vacancy.id);
+    this.silence.answered(this.silenceKey(sourceId, url));
     if (asksToWait(response, source.backoffOn403 === true)) {
       if (response.challenged) failures.add(sourceId, 'challenge');
       return 'throttled';

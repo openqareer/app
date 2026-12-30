@@ -28,16 +28,19 @@ const WHOLE_SUITE = /(^|\/)(package\.json|(vite|vitest)\.config\.[^/]+)$/;
 const DICTIONARY = /^shared\/i18n\/catalogs\//;
 /** Above this many browser tests the specs run as the full run's 8 shards. */
 const BROWSER_THRESHOLD = 250;
+/** Above this many unit test files one runner nears the job's 30 minutes: 828 took 26 (#2646). */
+const UNIT_FILE_THRESHOLD = 250;
 
 const shardsOf = (total) => Array.from({ length: total }, (_, index) => `${index + 1}/${total}`);
 
 /**
  * Parts of the light run's test job: the vitest and the Playwright shard each one
- * takes, '' for none. `files` is the diff, `browserTests` what --only-changed lists.
+ * takes, '' for none. `files` is the diff, `browserTests` what --only-changed lists,
+ * `unitFiles` how many unit test files --changed reaches.
  */
-export function affectedParts(files, browserTests) {
+export function affectedParts(files, browserTests, unitFiles = 0) {
   const manyBrowser = browserTests > BROWSER_THRESHOLD;
-  const whole = files.some((file) => WHOLE_SUITE.test(file));
+  const whole = unitFiles > UNIT_FILE_THRESHOLD || files.some((file) => WHOLE_SUITE.test(file));
   // Almost every module imports the interface dictionary (1036 unit files, #1999).
   const combined = manyBrowser || files.some((file) => DICTIONARY.test(file)) ? 8 : 1;
   const parts = whole

@@ -17,6 +17,8 @@ import {
 
 /** Столько писем за проход: каждое пишет модель, а очередь на день собирается за час-полтора. */
 export const AUTO_APPLY_LETTERS_PER_PASS = 3;
+/** Столько форм работодателей читается за один проход кандидата. */
+export const AUTO_APPLY_FORMS_PER_PASS = 20;
 const COOLDOWN_DAYS = 14;
 const JOURNAL_LIMIT = 5_000;
 
@@ -53,10 +55,14 @@ export interface AutoApplyFillPorts {
   /** У вакансии уже есть карточка или отклик: ею занимается сам кандидат. */
   readonly isTaken: (candidateId: string, vacancy: AutoApplyVacancy) => boolean;
   readonly saveCard: (candidateId: string, vacancy: AutoApplyVacancy) => string | null;
+  /** B909: площадка подтвердила, что вакансия снята: письмо и резюме к ней не готовятся. */
+  readonly isGone?: (clusterId: string) => Promise<boolean>;
   readonly writeLetter: (candidateId: string, clusterId: string) => Promise<string | null>;
   /** B981: в письме осталась ошибка русского языка — само оно не уходит, а ждёт кандидата. */
   readonly letterWaits?: (candidateId: string, vacancy: AutoApplyVacancy, letter: string) => boolean;
-  /** Работодатель спрашивает то, на что ответит только кандидат: письмо для такой вакансии не пишется. */
+  /** Площадка формы отказала или молчит: пока пауза, вакансию не трогаем и место в проходе не тратим. */
+  readonly isFormPaused?: (vacancy: AutoApplyVacancy) => boolean;
+  /** Форма спрашивает то, на что ответит только кандидат, или не прочиталась: письмо не пишется. */
   readonly asksCandidate?: (candidateId: string, vacancy: AutoApplyVacancy) => Promise<boolean>;
   /** Ответы и резюме собираются заранее, как у ручного отклика. */
   readonly prepareForm?: (candidateId: string, vacancy: AutoApplyVacancy) => Promise<void>;
@@ -200,6 +206,13 @@ function isQueued({ repository }: AutoApplyFillPorts, candidateId: string, { clu
   return [...new Set([clusterId, ...cardIds])].some((id) => repository.getQueueItemByCluster(candidateId, id) !== null);
 }
 
+/** Пока отклики ждут одобрения, первыми идут формы, о которых заранее известно, что вопросов нет. */
+function inOrder(rule: Rule, vacancies: readonly AutoApplyVacancy[]): readonly AutoApplyVacancy[] {
+  if (rule.automatic) return vacancies;
+  const isRead = ({ platform }: AutoApplyVacancy) => platform === 'site';
+  return [...vacancies.filter(isRead), ...vacancies.filter((one) => !isRead(one))];
+}
+
 async function addVacancies(ports: AutoApplyFillPorts, rule: Rule, room: Room, now: Date): Promise<number> {
   const { candidateId, settings } = rule;
   const platforms = settings.rules.platforms.filter((platform) => (room[platform] ?? 0) > 0);
@@ -211,15 +224,22 @@ async function addVacancies(ports: AutoApplyFillPorts, rule: Rule, room: Room, n
   const isFull = (platform: AutoApplyPlatform) =>
     added.filter((one) => one === platform).length >= (room[platform] ?? 0);
   let written = 0;
-  for (const vacancy of await ports.vacancies(candidateId, settings.rules, platforms)) {
+  let asked = 0;
+  for (const vacancy of inOrder(rule, await ports.vacancies(candidateId, settings.rules, platforms))) {
     if (added.length >= limit || written >= AUTO_APPLY_LETTERS_PER_PASS) break;
     const company = companyStopKey(vacancy.company);
     if (isFull(vacancy.platform) || vacancy.fit === null || vacancy.fit < minimum) continue;
     if (!company || closed.has(company)) continue;
     if (isQueued(ports, candidateId, vacancy)) continue;
     if (ports.isTaken(candidateId, vacancy)) continue;
-    written += 1;
+    const isSite = vacancy.platform === 'site';
+    // Чтение формы письма не тратит, но и площадки за один проход все сразу не читаются.
+    if (isSite && (asked >= AUTO_APPLY_FORMS_PER_PASS || ports.isFormPaused?.(vacancy))) continue;
+    if (isSite) asked += 1;
+    else written += 1;
+    if (await ports.isGone?.(vacancy.clusterId)) continue;
     if (await ports.asksCandidate?.(candidateId, vacancy)) continue;
+    if (isSite) written += 1;
     const letter = await ports.writeLetter(candidateId, vacancy.clusterId);
     if (letter?.trim()) await ports.prepareForm?.(candidateId, vacancy);
     if (!isSameRule(ports, rule, now)) return added.length;

@@ -91,6 +91,21 @@ export function countLanes(
   return total;
 }
 
+export function laneReport(
+  max: number,
+  inFlight: ReadonlySet<string>,
+  chosen: ReadonlySet<string>,
+  priority: ReadonlySet<string>,
+  paceOf: (sourceId: string) => BoardPace | undefined,
+): LaneReport {
+  return {
+    max,
+    busy: countLanes(inFlight, paceOf),
+    given: countLanes(chosen, paceOf),
+    priority: [...inFlight, ...chosen].filter((id) => priority.has(id)).length,
+  };
+}
+
 /**
  * Хост доски семейства: узел площадки по адресу доски (`wd1` у Workday), общий хост площадки или
  * хост из id: `ats-oracle-<хост>/<сайт>` → `<хост>`.
