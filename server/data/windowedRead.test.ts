@@ -7,6 +7,7 @@ import {
   nextWindowRows,
   readInWindows,
   walLimitGuard,
+  type WindowRead,
   WalLimitError,
 } from './windowedRead';
 
@@ -49,6 +50,17 @@ describe('readInWindows', () => {
     expect(pause).toHaveBeenCalledTimes(windows - 1);
   });
 
+  it('keeps every window within maxRows and reports where it was', () => {
+    const seen: WindowRead[] = [];
+    const options = { firstRows: 100, maxRows: 4, pause: vi.fn() };
+    readInWindows(tableOf(10), QUERY, vi.fn(), {
+      ...options,
+      onWindow: (window) => seen.push(window),
+    });
+    expect(seen.map(({ after, rows }) => [after, rows])).toEqual([[0, 4], [4, 4], [8, 2]]);
+    expect(seen.every((window) => window.table === 'items' && window.startedAtMs > 0)).toBe(true);
+  });
+
   it('reads nothing from an empty table', () => {
     const onRows = vi.fn();
     expect(readInWindows(tableOf(0), QUERY, onRows, { pause: vi.fn() })).toBe(0);
@@ -85,6 +97,11 @@ describe('nextWindowRows', () => {
     expect(nextWindowRows(2000, 100, 1000)).toBe(4000);
     expect(nextWindowRows(2000, 600, 1000)).toBe(2000);
     expect(nextWindowRows(100, 5000, 1000)).toBe(100);
+  });
+
+  it('a phase may cap its window', () => {
+    expect(nextWindowRows(3000, 100, 1000, 4000)).toBe(4000);
+    expect(nextWindowRows(4000, 100, 1000, 4000)).toBe(4000);
   });
 });
 
