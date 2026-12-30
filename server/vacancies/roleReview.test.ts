@@ -72,14 +72,14 @@ const fact = (id: string, updatedAt: string, status = 'confirmed'): StoredMemory
   ({ id, updatedAt, status, statement: id }) as unknown as StoredMemory;
 
 describe('B941: подбор названий читает свежие факты и места работы', () => {
-  it('места работы первыми, дальше свежие, исправленные не берутся', () => {
+  it('места работы первыми, дальше свежие, поправленные наравне с подтверждёнными', () => {
     const ordered = factsForNaming([
       fact('old', '2026-09-01T00:00:00.000Z'),
       fact('new', '2026-12-01T00:00:00.000Z'),
-      fact('wrong', '2026-12-02T00:00:00.000Z', 'corrected'),
+      fact('fixed', '2026-12-02T00:00:00.000Z', 'corrected'),
       fact('impe-exp-1', '2026-08-01T00:00:00.000Z'),
     ]);
 
-    expect(ordered.map((item) => item.id)).toEqual(['impe-exp-1', 'new', 'old']);
+    expect(ordered.map((item) => item.id)).toEqual(['impe-exp-1', 'fixed', 'new', 'old']);
   });
 });

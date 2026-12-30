@@ -59,10 +59,9 @@ export function withLeadershipRoles(input: {
  */
 export function factsForNaming(memory: readonly StoredMemory[]): StoredMemory[] {
   const position = (fact: StoredMemory): number => (IMPORTED_POSITION_ID.test(fact.id) ? 0 : 1);
-  return memory
-    .filter((fact) => fact.status !== 'corrected')
-    .sort(
-      (left, right) =>
-        position(left) - position(right) || right.updatedAt.localeCompare(left.updatedAt),
-    );
+  // B993: поправленный кандидатом факт — такой же факт, как подтверждённый.
+  return [...memory].sort(
+    (left, right) =>
+      position(left) - position(right) || right.updatedAt.localeCompare(left.updatedAt),
+  );
 }
