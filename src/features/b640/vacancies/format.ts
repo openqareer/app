@@ -100,13 +100,14 @@ export function remoteLabel(cluster: {
   return scope.length > 0 ? `${lead} · ${scope.join(', ')}` : label;
 }
 
+/** Место вакансии; города нет — пустая строка: место в строке не пишем совсем. */
 export function rowGeo(item: MatchedVacancyItem): string {
   const { cluster } = item;
   if (cluster.isRemote && vacancyFormat(item) === 'remote') return remoteLabel(cluster);
   // B764: «Remote» в месте — подпись удалёнки по-русски, даже если формат указан иначе.
   if (hasRemoteMark(cluster.canonicalLocation)) return remoteLabel(cluster);
   if (cluster.canonicalLocation) return compactPlaceLabel(placeLabel(cluster.canonicalLocation));
-  return cluster.isRemote ? t('Удалённо') : t('Не указана');
+  return cluster.isRemote ? t('Удалённо') : '';
 }
 
 /** До стольких городов называем все; при большем числе — первые два и «ещё N». */

@@ -1,3 +1,4 @@
+import { registerRoleLimit, roleLimitOf } from './campaignContext';
 import type { RouteDeps } from './deps';
 
 type CandidateStore = RouteDeps['candidateStore'];
@@ -26,5 +27,7 @@ export function withRequestScopedCandidateReads(deps: RouteDeps): RouteDeps {
       };
     },
   }) as CandidateStore;
+  // Предел ролей тарифа привязан к самому хранилищу: без этого обёртка читала бы роли без среза.
+  registerRoleLimit(scoped, (candidateId) => roleLimitOf(store, candidateId));
   return { ...deps, candidateStore: scoped };
 }
