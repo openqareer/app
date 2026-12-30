@@ -10,6 +10,7 @@ const B64 = 'A'.repeat(120);
 /** Каждый разрешённый ключ с примером значения; новый ключ добавляется и сюда. */
 const KEYS: Readonly<Record<string, string>> = {
   CLUSTER_SPLIT_ENABLED: 'true',
+  CLUSTER_SPLIT_RESUME_MS: '60000',
   CLUSTER_SPLIT_RSS_LIMIT_BYTES: '1000000',
   OPENQAREER_ABSORB_REDIRECTS: 'off',
   OPENQAREER_AGED_BOARDS_PER_TICK: '10',
