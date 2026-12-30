@@ -3,7 +3,11 @@ import type { UnifiedVacancy } from '../../domain/unifiedVacancy';
 import type { FeedClient } from '../freehire/feedClient';
 import { clusterBatchByKeys } from '../keyedClusterer';
 import { SqliteVacancyPoolStore } from '../sqliteVacancyPoolStore';
+import { cathoPlan } from './catho';
+import { cbopPlan } from './cbop';
 import { euresPlan } from './eures';
+import { jobkoreaPlan } from './jobkorea';
+import { saraminPlan } from './saramin';
 import { jobBankPlan } from './jobbankCanada';
 import { jobtechPlan } from './jobtech';
 import type { BuildEnv, PlatformPlan } from './partitionReader';
@@ -23,6 +27,10 @@ const offline = {
   getJson: async () => Promise.reject(new Error('offline')),
 } as unknown as FeedClient;
 
+/** Тело объявления там, где площадка отдаёт его отдельно: без него вакансия не берётся. */
+const TEXT = `<p>${'Duty of the role. '.repeat(20)}</p>`;
+const BODY = `<div class="user_content">${TEXT}</div><div id="detail-content">${TEXT}</div>`;
+
 const posting = (title: string) =>
   `<script type="application/ld+json">${JSON.stringify({
     '@type': 'JobPosting',
@@ -30,7 +38,7 @@ const posting = (title: string) =>
     hiringOrganization: { name: COMPANY },
     description: `${title} description`,
     datePosted: new Date().toISOString(),
-  })}</script>`;
+  })}</script>${BODY}`;
 
 type Case = readonly [string, PlatformPlan<never, unknown>, (n: number) => unknown];
 
@@ -97,6 +105,28 @@ const CASES = [
     'jobsch',
     jobschPlan,
     sitemapItem((n) => `https://www.jobs.ch/en/vacancies/detail/${UUIDS[n]}/`),
+  ],
+  [
+    'cbop',
+    cbopPlan,
+    (n: number) => ({
+      id: `hash-${n}`,
+      stanowisko: TITLES[n],
+      pracodawca: COMPANY,
+      zakresObowiazkow: `Duty ${n}`,
+      dataDodaniaCbop: new Date().toISOString().slice(0, 10),
+    }),
+  ],
+  [
+    'saramin',
+    saraminPlan,
+    (n: number) => ({ id: String(n + 1), title: TITLES[n], company: COMPANY, posted: '' }),
+  ],
+  ['catho', cathoPlan, sitemapItem((n) => `https://www.catho.com.br/vagas/dev/${n + 1}/`)],
+  [
+    'jobkorea',
+    jobkoreaPlan,
+    sitemapItem((n) => `https://www.jobkorea.co.kr/Recruit/GI_Read/${n + 1}`),
   ],
 ] as unknown as readonly Case[];
 

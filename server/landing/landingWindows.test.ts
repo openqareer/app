@@ -6,14 +6,21 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CATALOG_TEXT_HIDDEN_TABLE_SQL } from '../vacancies/catalogTextHidden';
 import { readVacancyCounts } from './landingReach';
 import { computeAndWriteLanding } from './landingResultWrite';
+import type { WindowRead } from '../data/windowedRead';
 import {
+  addWindows,
   landingWindowOptions,
   landingWindowsOn,
   LANDING_WINDOW_TARGET_MS,
+  NO_WINDOWS,
+  phaseMaxRows,
+  SALARY_MAX_WINDOW_ROWS,
+  SLOW_WINDOW_MS,
   WAL_NARROW_GAP_MS,
   WAL_WIDE_GAP_FROM_MB,
   WAL_WIDE_GAP_MS,
   walGapMs,
+  windowTotals,
 } from './landingWindows';
 
 const NOW = new Date('2026-12-28T20:00:00Z');
@@ -215,6 +222,86 @@ describe('B1000: зазор и выключатель', () => {
       count: 2,
       maxMs: expect.any(Number),
       gapMs: expect.any(Number),
+      slow: 0,
+      longest: {
+        at: expect.stringMatching(/^\d{4}-\d\d-\d\dT/),
+        table: expect.stringMatching(/^(catalog_entries|vacancy_source_state)$/),
+        after: 0,
+        rows: expect.any(Number),
+      },
     });
+  });
+});
+
+describe('B1000: окна в журнале и предел порции', () => {
+  const read = (ms: number, after: number): WindowRead => ({
+    ms,
+    gapMs: 10,
+    startedAtMs: NOW.getTime() + after,
+    table: 'catalog_entries',
+    after,
+    rows: 100,
+  });
+
+  it('считает окна дольше порога и помнит место самого долгого', () => {
+    const windows = [read(300, 0), read(SLOW_WINDOW_MS, 100), read(5_010, 200), read(2_100, 300)];
+    const totals = windows.map(windowTotals).reduce(addWindows, NO_WINDOWS);
+    expect(totals).toEqual({
+      count: 4,
+      maxMs: 5_010,
+      gapMs: 40,
+      slow: 2,
+      longest: {
+        at: new Date(NOW.getTime() + 200).toISOString(),
+        table: 'catalog_entries',
+        after: 200,
+        rows: 100,
+      },
+    });
+  });
+
+  it('фаза без окон места не называет', () => {
+    expect(addWindows(NO_WINDOWS, NO_WINDOWS)).toEqual(NO_WINDOWS);
+    expect(NO_WINDOWS.longest).toBeUndefined();
+  });
+
+  it('предел порции только у зарплат и только при включённых окнах', () => {
+    expect(phaseMaxRows('salary', 'on')).toBe(SALARY_MAX_WINDOW_ROWS);
+    expect(phaseMaxRows('salary', 'off')).toBeUndefined();
+    expect(phaseMaxRows('chips', 'on')).toBeUndefined();
+  });
+
+  it('зарплаты идут порциями не больше предела, остальные фазы — прежними', () => {
+    const run = (value: string) => {
+      vi.stubEnv('OPENQAREER_LANDING_WINDOWS', value);
+      const db = memory();
+      db.exec(`CREATE TABLE vacancy_clusters (id TEXT PRIMARY KEY, cluster_json TEXT NOT NULL);
+        INSERT INTO vacancy_clusters SELECT cluster_id, json_object('salary',
+          json_object('from', 1000 + rowid, 'to', 2000 + rowid, 'currency', 'USD',
+          'period', 'month', 'periodEvidence',
+          json_object('field', 'hh.compensation.mode', 'value', 'MONTH'))) FROM catalog_entries;
+        UPDATE catalog_entries SET salary_label = '$', place_slug = 'place-' || (rowid % 5),
+          role_slug = 'role-' || (rowid % 3);
+        UPDATE catalog_entries SET rowid = rowid + ${SALARY_MAX_WINDOW_ROWS * 2}
+        WHERE rowid > 200`);
+      const summary = computeAndWriteLanding(db, () => db, NOW.getTime(), undefined, {
+        firstRows: SALARY_MAX_WINDOW_ROWS * 4,
+        pause: () => undefined,
+      });
+      const stats = db
+        .prepare('SELECT list_key, payload FROM catalog_salary_stats ORDER BY 1')
+        .all();
+      return { windows: summary.windows, stats };
+    };
+    const on = run('on');
+    const off = run('off');
+    expect(on.windows.salary.count).toBe(3);
+    expect(on.windows.salary.longest?.rows).toBeLessThanOrEqual(SALARY_MAX_WINDOW_ROWS);
+    expect(on.windows.chips.count).toBe(1);
+    expect(off.windows.salary.count).toBe(1);
+    expect(on.stats).toHaveLength(20);
+    // Диапазоны настоящие: у списка есть медиана, а не только число вакансий.
+    expect(JSON.stringify(on.stats)).toContain('groups');
+    expect(on.stats).toEqual(off.stats);
   });
 });

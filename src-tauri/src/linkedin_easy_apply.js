@@ -361,6 +361,16 @@
     return have === want || (YES.test(want) && YES.test(have)) || (NO.test(want) && NO.test(have));
   };
 
+  // B787: письмо — только в большое поле, которое так и подписано; в автоотклике кандидат формы
+  // не видит, и письмо туда не идёт. Длиннее поля не обрезаем.
+  var COVER_LETTER = /cover letter|message to (?:the )?hiring (?:manager|team)|сопроводительн/i;
+  var letterFor = function (field) {
+    if (ACT.background || !ACT.coverLetter || field.tagName !== 'TEXTAREA') return undefined;
+    if (!COVER_LETTER.test(labelOf(field))) return undefined;
+    var limit = field.maxLength;
+    return limit > 0 && ACT.coverLetter.length > limit ? undefined : ACT.coverLetter;
+  };
+
   var fillable = function (el) {
     return !checked && visible(el);
   };
@@ -374,6 +384,7 @@
     .filter(fillable)
     .forEach(function (field) {
       var value = answerFor(labelOf(field));
+      if (value === undefined) value = letterFor(field);
       if (value === undefined || value === '') return;
       if (field.tagName === 'SELECT') {
         var current = field.options[field.selectedIndex];

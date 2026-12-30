@@ -24,6 +24,8 @@ import { listApplicationsPool, type ApplicationView } from '../../applications/a
 import { funnelLine } from './funnelLineModel';
 import { getStatusToday } from './statusApi';
 import { StatusSignalBlock } from './StatusSignalBlock';
+import { UpdatePlate } from '../shell/UpdatePlate';
+import { useRestartOffered } from '../shell/updateView';
 import { StatusStrip } from './StatusStrip';
 import { FloatingInterviewToast } from './InterviewToast';
 import { shownInterviews } from './interviewToastModel';
@@ -152,6 +154,7 @@ function BodyToast({
 
 function TodayBody({ status, today, revertedTitle, onReverted }: TodayBodyProps) {
   const [roleSkipped, skipRole] = useRoleSkip();
+  const restartOffered = useRestartOffered();
   const layout = moduleLayout(status.status, skipRoleOptions(status.modules, roleSkipped));
   const { items, itemsLoading, events, debrief } = useApplicationsToday();
   const day = dayWithoutEvents(today, events);
@@ -175,7 +178,7 @@ function TodayBody({ status, today, revertedTitle, onReverted }: TodayBodyProps)
       />
     ));
   return (
-    <LeadQuietContext.Provider value={events.length > 0 || questionOnTop}>
+    <LeadQuietContext.Provider value={events.length > 0 || questionOnTop || restartOffered}>
       {itemsLoading ? null : <BodyToast status={status} today={today} debrief={debrief} />}
       <StatusStrip
         status={status}
@@ -269,6 +272,7 @@ export function TodayScreen({ node }: { readonly node: B640Node }) {
       data-b640-node={node.code}
       data-b640-section={node.section}
     >
+      <UpdatePlate />
       {wide ? <WideRead status={status} /> : <NarrowRead status={status} />}
       {status.state === 'error' || flowOn ? <FloatingInterviewToast /> : null}
       {status.state === 'ready' && flowOn ? (

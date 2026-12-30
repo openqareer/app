@@ -4,15 +4,22 @@ import {
   SignatureVerificationError,
   checkForUpdate,
   downloadAndInstall,
+  logUpdate,
   relaunch,
   type UpdateProgress,
 } from './appUpdateBridge';
 import { cancelRestart, isWorkRunning, prepareRestart } from '../../services/desktop/restartGuard';
 import type { AppUpdateActions, AppUpdateReleaseInfo, AppUpdateStatusData } from './appUpdateTypes';
 
-/** B359: a background check shortly after launch, then every six hours. */
+/** B987: первая проверка вскоре после запуска, дальше раз в час и при показе окна. */
 export const UPDATE_CHECK_DELAY_MS = 15_000;
-export const UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
+export const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000;
+/** После сбоя подряд проверка повторяется раньше часа: через 1, 5 и 15 минут. */
+const RETRY_DELAYS_MS: readonly number[] = [60_000, 5 * 60_000, 15 * 60_000];
+/** Срок считается по часам компьютера: после сна проверка идёт в первую же минуту. */
+const CLOCK_TICK_MS = 15_000;
+/** Окно показывают часто: чаще этого показ новой проверки не запускает. */
+const SHOWN_CHECK_GAP_MS = 5 * 60 * 1000;
 const MEGABYTE = 1024 * 1024;
 
 const EMPTY_INFO: AppUpdateReleaseInfo = {
@@ -96,32 +103,76 @@ function createActions(patch: Patch, install: () => Promise<void>, restart: () =
   };
 }
 
-/** B359: a background check shortly after launch, then every six hours; returns the stop. */
-function scheduleChecks(check: () => Promise<unknown>): () => void {
-  const first = window.setTimeout(() => void check(), UPDATE_CHECK_DELAY_MS);
-  const repeat = window.setInterval(() => void check(), UPDATE_CHECK_INTERVAL_MS);
+type GetStatus = () => AppUpdateStatusData;
+
+/** B987: проверки по часам и при показе окна; после сбоя раньше. Возвращает остановку. */
+function scheduleChecks(check: () => Promise<CheckOutcome>, getStatus: GetStatus): () => void {
+  let checkedAt: number | null = null;
+  let isRunning = false;
+  let failures = 0;
+  const run = async () => {
+    if (isRunning) return;
+    isRunning = true;
+    const outcome = await check();
+    // «Занято» не удача: идёт загрузка по нажатию, и счёт сбоев остаётся прежним.
+    if (outcome !== 'busy') failures = outcome === 'failed' ? failures + 1 : 0;
+    checkedAt = Date.now();
+    isRunning = false;
+  };
+  const runIfOlder = (age: number) => {
+    if (checkedAt !== null && Date.now() - checkedAt >= age) void run();
+  };
+  const nextDelay = () => {
+    const attempt = failures === 0 && getStatus().state === 'error' ? 1 : failures;
+    return RETRY_DELAYS_MS[attempt - 1] ?? UPDATE_CHECK_INTERVAL_MS;
+  };
+  const onShown = () => {
+    if (document.visibilityState === 'visible') runIfOlder(SHOWN_CHECK_GAP_MS);
+  };
+  const first = window.setTimeout(() => void run(), UPDATE_CHECK_DELAY_MS);
+  const clock = window.setInterval(() => runIfOlder(nextDelay()), CLOCK_TICK_MS);
+  document.addEventListener('visibilitychange', onShown);
+  window.addEventListener('focus', onShown);
   return () => {
     window.clearTimeout(first);
-    window.clearInterval(repeat);
+    window.clearInterval(clock);
+    document.removeEventListener('visibilitychange', onShown);
+    window.removeEventListener('focus', onShown);
   };
 }
 
-type GetStatus = () => AppUpdateStatusData;
+/** После сбоя найденная версия забыта: «Повторить» находит её снова. */
+async function findAgain(patch: Patch): Promise<boolean> {
+  patch({ state: 'downloading', errorMessage: undefined }, { progressPercent: 0, downloadedMb: 0 });
+  try {
+    const result = await checkForUpdate();
+    if (result.status === 'available') patch({}, foundInfo(result));
+    else patch({ state: 'idle' });
+    return result.status === 'available';
+  } catch (error: unknown) {
+    logUpdate('check-failed', error);
+    patch({ state: 'error', errorMessage: errorText(error) });
+    return false;
+  }
+}
 
-function createDownloads(getStatus: GetStatus, patch: Patch) {
+function createDownloads(getStatus: GetStatus, patch: Patch, searched: () => Promise<unknown> | null) {
   let replacing = false;
 
   /** B987: скачанную версию, пока она ждёт перезапуска, заменяет более новая. */
-  const replaceReady = async (): Promise<void> => {
-    if (replacing) return;
+  const replaceReady = async (): Promise<CheckOutcome> => {
+    if (replacing) return 'busy';
     replacing = true;
     try {
       const result = await checkForUpdate();
-      if (result.status !== 'available' || result.version === getStatus().info.version) return;
+      if (result.status !== 'available' || result.version === getStatus().info.version) return 'latest';
       await downloadAndInstall(() => undefined);
       patch({}, foundInfo(result));
-    } catch {
+      return 'available';
+    } catch (error: unknown) {
       // Прежняя скачанная версия остаётся и ставится перезапуском; следующая проверка повторит.
+      logUpdate('replace-failed', error);
+      return 'failed';
     } finally {
       replacing = false;
     }
@@ -137,18 +188,19 @@ function createDownloads(getStatus: GetStatus, patch: Patch) {
       patch({ state: 'ready', modal: 'none' });
       return true;
     } catch (error: unknown) {
+      logUpdate('download-failed', error);
       patch({ state: 'error', modal: 'none', errorMessage: errorText(error) });
       return false;
     }
   };
 
-  /** После сбоя найденная версия забыта: «Повторить» находит её снова. */
+  /** Фоновая проверка могла уже начать своё: ждём её, вторую загрузку рядом не начинаем. */
   const install = async (): Promise<void> => {
-    if (getStatus().state === 'error') {
-      const result = await checkForUpdate().catch(() => null);
-      if (result?.status !== 'available') return;
-      patch({}, foundInfo(result));
-    }
+    const running = searched();
+    if (running) await running;
+    const { state } = getStatus();
+    if (state !== 'available' && state !== 'error') return;
+    if (state === 'error' && !(await findAgain(patch))) return;
     await download();
   };
 
@@ -190,26 +242,37 @@ export function createDesktopUpdater(): DesktopUpdater {
   };
 
   const getStatus = () => status;
-  const { download, install, replaceReady } = createDownloads(getStatus, patch);
+  let searching: Promise<CheckOutcome> | null = null;
+  const { download, install, replaceReady } = createDownloads(getStatus, patch, () => searching);
   const restart = createRestart(getStatus, patch);
 
-  const check = async (isBackground: boolean): Promise<CheckOutcome> => {
-    if (status.state === 'ready' && autoInstall) await replaceReady();
-    if (status.state !== 'idle') return 'busy';
+  const search = async (): Promise<CheckOutcome> => {
     try {
       const result = await checkForUpdate();
-      if (result.status !== 'available') return 'latest';
-      patch({ state: 'available', modal: 'none' }, foundInfo(result));
+      if (result.status !== 'available') {
+        patch({ state: 'idle', errorMessage: undefined });
+        return 'latest';
+      }
+      patch({ state: 'available', modal: 'none', errorMessage: undefined }, foundInfo(result));
       if (!autoInstall) return 'available';
-      const isDownloaded = await download();
-      // Скачивали сами и не вышло: молчим и пробуем при следующей проверке.
-      if (!isDownloaded && isBackground) patch({ state: 'idle', errorMessage: undefined });
-      return 'available';
-    } catch {
+      return (await download()) ? 'available' : 'failed';
+    } catch (error: unknown) {
       // Offline or the feed is unreachable: the background check stays quiet and
       // retries; a check the candidate started says so in place.
+      logUpdate('check-failed', error);
       return 'failed';
     }
+  };
+
+  const check = async (isBackground: boolean): Promise<CheckOutcome> => {
+    if (status.state === 'ready' && autoInstall) return replaceReady();
+    // B987: прошлый сбой не держит фоновую проверку, она находит версию заново.
+    const isFree = status.state === 'idle' || (isBackground && status.state === 'error');
+    if (!isFree) return 'busy';
+    searching ??= search().finally(() => {
+      searching = null;
+    });
+    return searching;
   };
 
   return {
@@ -218,7 +281,7 @@ export function createDesktopUpdater(): DesktopUpdater {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    start: () => scheduleChecks(() => check(true)),
+    start: () => scheduleChecks(() => check(true), getStatus),
     check: () => check(false),
     setAutoInstall: (enabled) => {
       autoInstall = enabled;

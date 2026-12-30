@@ -9,6 +9,7 @@ import { buildNodePath } from '../../routes';
 import { fitTierWord, isoRowDate, safeHttpUrl, salaryMoneyView, type MoneyOptions } from '../format';
 import { getOwnVacancy } from '../ownVacancyApi';
 import { isSaved, type VacancyLinks } from '../vacancyLinks';
+import { PlaceInline } from './PlaceInline';
 import { useOwnSavedToggle } from './useSavedToggle';
 import { SaveButton } from './WideRowCells';
 import { OwnRequirements, OwnText } from './OwnDetailParts';
@@ -346,18 +347,15 @@ function OwnCompanyLine({ item, place }: { item: OwnVacancy; place: string }) {
   return (
     <div className="vt-co-u">
       {item.company ? <span className="vt-co">{item.company}</span> : null}
-      <span className="vt-geo-u">
-        {place}
-        {format && !place.toLowerCase().includes(format) ? <small className="vt-fmt-u">{format}</small> : null}
-      </span>
+      <PlaceInline place={place} format={format} />
     </div>
   );
 }
 
-/** Место своей вакансии; без него — «Удалённо» или «Не указана». */
+/** Место своей вакансии; без него — «Удалённо» или пусто. */
 function ownPlace(item: OwnVacancy): string {
   if (item.location) return placeLabel(item.location);
-  return item.workFormat === 'remote' ? t('Удалённо') : t('Не указана');
+  return item.workFormat === 'remote' ? t('Удалённо') : '';
 }
 
 function ownDate(item: OwnVacancy): string {

@@ -2,6 +2,7 @@ import type { FeedClient } from '../freehire/feedClient';
 import { asArray, fromEpochMilliseconds, record, text } from '../jsonVacancyRecord';
 import { isCancelled, mailto, platformVacancy, sections, worthDetail } from './build';
 import type { PlatformPlan } from './partitionReader';
+import { countriesOf, hasCountryCodes, placesOf } from './euresPlace';
 
 /**
  * EURES (europa.eu/eures): поиск и карточка портала без ключа. Один запрос отдаёт не больше
@@ -148,6 +149,7 @@ function detailOf(payload: unknown) {
   return {
     company: text(record(profile.employer).name),
     applyUrl: euresApplyUrl(instructions),
+    place: placesOf(profile.locations),
     full: sections([
       ['', text(profile.description)],
       ['Employer', text(record(profile.employer).description)],
@@ -204,8 +206,13 @@ export const euresPlan: PlatformPlan<EuresPartition, unknown> = {
     let full = known?.fullDescription;
     let applyUrl = known?.applyUrl;
     let company = text(record(row.employer).name) || known?.company || '';
-    if (!full && worthDetail(publishedAt)) {
-      if (!env.takeDetail()) return 'defer';
+    const codes = hasCountryCodes(known?.location ?? '');
+    let location = (!codes && known?.location) || countriesOf(row.locationMap);
+    const unread = !full && worthDetail(publishedAt);
+    // Взятую с кодом вместо места перечитывают ради города; нет бюджета — хватит страны.
+    const recheck = unread ? env.takeDetail() : codes && env.takeDetail();
+    if (unread && !recheck) return 'defer';
+    if (recheck) {
       await env.client.pause(euresPlan.pageDelayMs);
       try {
         const detail = detailOf(
@@ -213,18 +220,16 @@ export const euresPlan: PlatformPlan<EuresPartition, unknown> = {
             env.client.getJson(`${API}/jv/id/${encodeURIComponent(id)}?requestLang=en`),
           ),
         );
-        full = detail.full || undefined;
-        applyUrl = detail.applyUrl;
+        full = detail.full || full;
+        applyUrl = detail.applyUrl ?? applyUrl;
         company = company || detail.company;
+        location = detail.place || location;
       } catch (error) {
         if (isCancelled(error)) throw error;
         // Карточка не открылась: текст списка; полный дочитает следующий обход.
         env.detailFailed();
       }
     }
-    const location = Object.entries(record(row.locationMap))
-      .map(([country]) => country)
-      .join(', ');
     return platformVacancy(env, {
       externalId: id,
       title: text(row.title),

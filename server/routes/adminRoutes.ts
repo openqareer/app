@@ -24,6 +24,8 @@ import { registerAdminPartnerRoutes } from './adminPartnerRoutes';
 import { registerAdminPaymentRoutes } from './adminPaymentRoutes';
 import { toAdminSourceSchedule } from '../vacancies/adminSourceSchedule';
 import { adminSourceWindow, buildAdminSourcePage } from '../vacancies/adminSourcePage';
+import { adminSourceRegisterOf } from '../vacancies/adminSourceRegister';
+import { registerQuerySchema } from '../vacancies/adminSourceRegisterQuery';
 import { buildAdminVacancyPage } from '../vacancies/adminVacancyPage';
 import { chainRoutes, chainStageLabel, MODEL_CHAINS } from '../providers/modelChains';
 import { describeRoleNamerQueue } from '../providers/roleNamer';
@@ -354,9 +356,6 @@ function registerVacancyList(app: FastifyInstance, deps: RouteDeps): void {
   app.get('/api/v1/admin/vacancies/:vacancyId', withDeps(deps, handleGetVacancy));
 }
 
-/** B641: localeCompare with options builds a collator per call; ~5 000 sources per page took seconds. */
-const SOURCE_NAME_COLLATOR = new Intl.Collator('ru-RU', { sensitivity: 'base' });
-
 async function handleListSources(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
   const principal = await requireAdmin(deps, request, reply);
   if (!principal) return;
@@ -365,14 +364,9 @@ async function handleListSources(deps: RouteDeps, request: FastifyRequest, reply
   // маршрут уже рвался на 20 220 байтах (INC-032).
   // Весь реестр со здоровьем — 29 788 байт, а прод рвёт тело на 20 220
   // (INC-032). Экран забирает список страницами внутри доказанного бюджета.
-  const offset = Number((request.query as { offset?: string } | undefined)?.offset ?? 0);
-  const sources = deps.multiSourceEngine
-    .getSources()
-    .sort(
-      (left, right) =>
-        SOURCE_NAME_COLLATOR.compare(left.name, right.name) ||
-        left.id.localeCompare(right.id),
-    );
+  const { offset, ...query } = registerQuerySchema.parse(request.query);
+  const register = await adminSourceRegisterOf(deps.multiSourceEngine).query(query);
+  const sources = register.matched;
   // B736: only this page's sources are re-read; all 76 000 stored states took ~3.4 s.
   const window = adminSourceWindow(sources, offset);
   deps.multiSourceEngine.refreshPersistedSourceState(window.map((source) => source.id));
@@ -384,7 +378,7 @@ async function handleListSources(deps: RouteDeps, request: FastifyRequest, reply
   // transforms the sources that fit in this response (plus at most one probe).
   const page = buildAdminSourcePage(
     sources,
-    Number.isFinite(offset) ? offset : 0,
+    offset,
     undefined,
     (source) => {
       const measured = deps.multiSourceEngine.getSourceHealth(source.id, nowMs);
@@ -408,6 +402,8 @@ async function handleListSources(deps: RouteDeps, request: FastifyRequest, reply
       total: page.total,
       offset: page.offset,
       nextOffset: page.nextOffset,
+      registryTotal: register.registryTotal,
+      hasHh: register.hasHh,
     },
     meta: { requestId: request.id },
   };

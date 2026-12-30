@@ -84,7 +84,7 @@ describe('B922: резюме автоотклика', () => {
     expect(isQueuedResumeTrue(live, item)).toBe(false);
   });
 
-  it('состав вернули, но профиль или язык уже другие: прежнее одобрение свежую сборку не отправит', async () => {
+  it('состав вернули: одобрение держится, пока не изменились язык и напечатанное в файле', async () => {
     const { deps, item, approve, candidates, candidateId } = await harness(ROLE);
     const lines = ['Вела платформу.', 'Наняла команду.'];
     seedResume(candidates, candidateId, ROLE, lines);
@@ -101,7 +101,10 @@ describe('B922: резюме автоотклика', () => {
     expect(isQueuedResumeTrue(live, item)).toBe(false);
 
     choices.current = reset;
+    // B990: новая строка профиля одобренного файла не меняет, а изменённая напечатанная меняет.
     seedResume(candidates, candidateId, ROLE, [...lines, 'Запустила сервис.']);
+    expect(isQueuedResumeTrue(live, item)).toBe(true);
+    seedResume(candidates, candidateId, ROLE, lines.slice(0, 1));
     expect(isQueuedResumeTrue(live, item)).toBe(false);
     // Приложенным остаётся одобренный снимок, его текст прежний.
     expect(autoApplyResume(live, item, AT)).toMatchObject({ documentId: resume.documentId, versionId: resume.versionId });

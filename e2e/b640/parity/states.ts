@@ -280,6 +280,7 @@ async function mockHhResumes(page: Page): Promise<void> {
     ],
     selected,
     readAt: 'x',
+    selectedCheckedAt: new Date().toISOString(),
   };
   await page.route('**/api/v1/candidate/hh/resumes*', (route) =>
     route.fulfill({ json: { data: snapshot } }),

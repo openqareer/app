@@ -1,5 +1,6 @@
 import { AGED_BOARDS_PER_TICK, AGED_BOARD_MIN_FREE_MB, type AgedBoardOptions } from './agedBoards';
 import { readDiskCapacity } from './diskCapacity';
+import type { AbsorbRedirectOptions } from './absorbRedirects/absorbRedirects';
 import { useCursorFile, useHeldCount } from './platforms/platformSources';
 import { useReadingPositions } from './readingPosition';
 import type { VacancyPoolStore } from './vacancyPoolStore';
@@ -109,6 +110,7 @@ export interface ComposeVacancyEngineOptions {
   readonly signal?: AbortSignal;
   /** Ожидание между транзакциями записи кластеров: только у фонового процесса. */
   readonly clusterWritePause?: () => void;
+  readonly absorbRedirects?: AbsorbRedirectOptions;
   /** B934: буфер прочитанного; только у процесса обслуживания. */
   readonly collectorBuffer?: { readonly enabled: boolean; readonly log: CollectorLog };
   /** Подбор по смыслу вместо LIKE (B267 S3); по умолчанию старое поведение. */
@@ -463,6 +465,7 @@ function openStores(options: ComposeVacancyEngineOptions) {
     databasePath: options.databasePath,
     ...(options.onPoolWrite ? { onWrite: options.onPoolWrite } : {}),
     ...(options.clusterWritePause ? { clusterWritePause: options.clusterWritePause } : {}),
+    ...(options.absorbRedirects ? { absorbRedirects: options.absorbRedirects } : {}),
     ...(options.matchMode ? { matchMode: options.matchMode } : {}),
   });
   const collector = options.collectorBuffer

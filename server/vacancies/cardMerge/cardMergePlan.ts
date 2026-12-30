@@ -5,18 +5,30 @@
  * Карточка держит и несколько номеров сразу (одно название в разных городах), поэтому общий номер
  * сам по себе не повод: так соединились бы Foreman и Civil Foreman. Уходит только та, чьи живые
  * номера все уже есть у главной, с тем же названием и компанией и без чужих источников.
+ *
+ * Номер в главной ещё не значит, что человек увидит там эту работу: страница показывает текст одной
+ * записи (`textRecordIdOf`). В 20 парах из 50 главная показывала другую работу с тем же названием,
+ * поэтому сводятся только страницы с одним номером или с одним по сути текстом.
  */
 import type { DatabaseSync } from 'node:sqlite';
-import type { VacancyCluster } from '../../domain/unifiedVacancy';
+import type { UnifiedVacancy, VacancyCluster } from '../../domain/unifiedVacancy';
 import { publicCatalogEntrySql } from '../catalogTextHidden';
+import { textRecordIdOf } from '../catalogTextRecord';
 import { tableExists } from '../clusterSplit';
 import { directlyReferenced } from '../expiredPurgeReferences';
 import { oracleNodeOf } from '../oracleTwins';
+import { poolPayload, registerPoolText } from '../poolText';
 import { LIVENESS_REQUEST_TTL_MS } from '../selectionLiveness';
+import { textTriples, triplesOverlap, type TextTriples } from '../textOverlap';
 import { prepareCluster, sourceMemberKey } from '../vacancyDeduplicator';
 import { notClosed } from '../closedCards';
 
 const CLUSTER_PREFIX = 'cluster-';
+/**
+ * У одной работы не ниже 0,86. Пары с 0,4–0,8 — разные обязанности с общим хвостом компании
+ * («Education… Skills…»), поэтому порог у верхнего края: лишняя карточка дешевле потерянной.
+ */
+const SAME_WORK_OVERLAP = 0.85;
 
 export interface MergeCard {
   readonly id: string;
@@ -42,6 +54,8 @@ export interface MergePlan {
     readonly foreign: number;
     /** Подходящая главная есть, но её страница закрыта. */
     readonly mainClosed: number;
+    /** Главная показывает другую работу с тем же названием, или сравнить тексты нельзя. */
+    readonly otherWork: number;
   };
 }
 
@@ -91,23 +105,26 @@ export function hasOpenPage(db: DatabaseSync, clusterId: string): boolean {
   );
 }
 
-/** Живые номера узла среди источников карточки: открытая строка индекса и сама запись. */
-export function liveNumbersOf(
+/**
+ * Живые номера узла среди источников карточки: открытая строка индекса и сама запись. Запрос
+ * готовится один раз на проход: на 630 карточках подготовка заново занимала треть плана.
+ */
+export function liveNumbersReader(
   db: DatabaseSync,
-  cluster: VacancyCluster,
   node: string,
-): ReadonlySet<string> {
+): (cluster: VacancyCluster) => ReadonlySet<string> {
   const live = db.prepare(
     `SELECT 1 FROM vacancy_pool_index i WHERE i.id = ? AND i.expired = 0 AND i.is_active = 1
         AND EXISTS (SELECT 1 FROM vacancy_pool p WHERE p.id = i.id)`,
   );
-  return new Set(
-    cluster.sources.flatMap((source) => {
-      const key = sourceMemberKey(source);
-      if (!key || !source.externalId || oracleNodeOf(source.sourceId) !== node) return [];
-      return live.get(key) ? [source.externalId] : [];
-    }),
-  );
+  return (cluster) =>
+    new Set(
+      cluster.sources.flatMap((source) => {
+        const key = sourceMemberKey(source);
+        if (!key || !source.externalId || oracleNodeOf(source.sourceId) !== node) return [];
+        return live.get(key) ? [source.externalId] : [];
+      }),
+    );
 }
 
 const hasForeignSource = (cluster: VacancyCluster, node: string): boolean =>
@@ -132,11 +149,12 @@ function cardsOfNode(db: DatabaseSync, node: string): MergeCard[] {
     boards.flatMap((board) => (clusterIds.all(board.id) as { id: string }[]).map((row) => row.id)),
   );
   const read = db.prepare('SELECT cluster_json AS json FROM vacancy_clusters WHERE id = ?');
+  const liveNumbers = liveNumbersReader(db, node);
   return [...ids].flatMap((id) => {
     const row = read.get(id) as { json: string } | undefined;
     if (!row) return [];
     const cluster = JSON.parse(row.json) as VacancyCluster;
-    const numbers = liveNumbersOf(db, cluster, node);
+    const numbers = liveNumbers(cluster);
     return numbers.size > 0 ? [{ id, json: row.json, cluster, numbers }] : [];
   });
 }
@@ -153,6 +171,33 @@ export function isCoveredBy(
   const a = prepareCluster(gone.cluster);
   const b = prepareCluster(main.cluster);
   return a.normalizedTitle === b.normalizedTitle && a.company === b.company;
+}
+
+const numberOf = (recordId: string): string => recordId.slice(recordId.lastIndexOf(':') + 1);
+
+/**
+ * Обе страницы об одной работе: один номер узла или один по сути текст. Город не разводит (B873).
+ * Разобранные тексты помнятся на время прохода.
+ */
+export function sameWorkReader(
+  db: DatabaseSync,
+): (a: VacancyCluster, b: VacancyCluster) => boolean {
+  registerPoolText(db);
+  const read = db.prepare(`SELECT ${poolPayload()} AS payload FROM vacancy_pool WHERE id = ?`);
+  const known = new Map<string, TextTriples>();
+  const triplesOf = (id: string): TextTriples => {
+    if (known.has(id)) return known.get(id);
+    const row = read.get(id) as { payload: string } | undefined;
+    const vacancy = row && (JSON.parse(row.payload) as UnifiedVacancy);
+    const triples = textTriples(vacancy?.fullDescription || vacancy?.description || '');
+    known.set(id, triples);
+    return triples;
+  };
+  return (a, b) => {
+    const [one, other] = [textRecordIdOf(a), textRecordIdOf(b)];
+    if (numberOf(one) === numberOf(other)) return true;
+    return (triplesOverlap(triplesOf(one), triplesOf(other)) ?? 0) >= SAME_WORK_OVERLAP;
+  };
 }
 
 /**
@@ -172,9 +217,10 @@ export function planCardMerge(db: DatabaseSync, node: string, now: number): Merg
   const ordered = [...all].sort(
     (a, b) => b.numbers.size - a.numbers.size || rank(b) - rank(a) || (a.id < b.id ? -1 : 1),
   );
+  const showsSameWork = sameWorkReader(db);
   const kept = new Map<string, MergeCard[]>();
   const pairs: MergePair[] = [];
-  const skipped = { people: 0, foreign: 0, mainClosed: 0 };
+  const skipped = { people: 0, foreign: 0, mainClosed: 0, otherWork: 0 };
   for (const card of ordered) {
     if (hasForeignSource(card.cluster, node)) {
       skipped.foreign += 1;
@@ -182,12 +228,14 @@ export function planCardMerge(db: DatabaseSync, node: string, now: number): Merg
     }
     const [anyNumber] = card.numbers;
     const covering = (kept.get(anyNumber!) ?? []).filter((main) => isCoveredBy(card, main));
-    const main = covering.find((candidate) => open.has(candidate.id));
+    const opened = covering.filter((candidate) => open.has(candidate.id));
+    const main = opened.find((candidate) => showsSameWork(card.cluster, candidate.cluster));
     if (main && !people.has(card.id)) {
       pairs.push({ gone: card, main });
       continue;
     }
     if (main) skipped.people += 1;
+    else if (opened.length > 0) skipped.otherWork += 1;
     else if (covering.length > 0) skipped.mainClosed += 1;
     for (const number of card.numbers) kept.set(number, [...(kept.get(number) ?? []), card]);
   }

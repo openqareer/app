@@ -14,7 +14,7 @@ pub enum Language {
 }
 
 impl Language {
-    const ALL: [Self; 6] = [
+    pub(crate) const ALL: [Self; 6] = [
         Self::Russian,
         Self::English,
         Self::German,
@@ -51,7 +51,7 @@ fn system_choice(tags: &[String]) -> Language {
     ours().next().unwrap_or(Language::English)
 }
 
-fn current() -> Language {
+pub(crate) fn current() -> Language {
     let index = usize::from(CURRENT.load(Ordering::Relaxed));
     Language::ALL
         .get(index)
@@ -90,17 +90,18 @@ pub fn translated(english: &'static str) -> &'static str {
 }
 
 /// Строки по порядку: немецкий, испанский, французский, португальский.
-const TRANSLATIONS: [(&str, [&str; 4]); 9] = [
+const TRANSLATIONS: [(&str, [&str; 4]); 10] = [
     (
-        "Open openqareer",
+        "Open OpenQareer",
         [
-            "openqareer öffnen",
-            "Abrir openqareer",
-            "Ouvrir openqareer",
-            "Abrir openqareer",
+            "OpenQareer öffnen",
+            "Abrir OpenQareer",
+            "Ouvrir OpenQareer",
+            "Abrir OpenQareer",
         ],
     ),
     ("Quit", ["Beenden", "Salir", "Quitter", "Sair"]),
+    ("Help", ["Hilfe", "Ayuda", "Aide", "Ajuda"]),
     (
         "● Recording",
         ["● Aufnahme", "● Grabando", "● Enregistrement", "● Gravando"],

@@ -17,6 +17,15 @@ const clock = (iso: string) => clockTime(new Date(iso));
 const ahead = (iso: string | null, now: number): string | null =>
   iso && Date.parse(iso) > now ? clock(iso) : null;
 
+/** Причина, с которой кандидат может что-то сделать; без неё — только «Не поднято». */
+function failureText(reason: string | null): string {
+  if (reason === 'vpn_check') return hhVpnText();
+  if (reason === 'no_resume') return t('Не поднято: этого резюме нет в вашем списке на hh.ru');
+  if (reason === 'no_button')
+    return t('Не поднято: у этого резюме на hh.ru нет кнопки «Поднять в поиске»');
+  return t('Не поднято');
+}
+
 /** Тихая строка состояния: что видит кандидат, без напоминаний. */
 export function lineOf(view: B640HhRaiseState, now: number = Date.now()): HhRaiseLine {
   if (!view.connected || !view.enabled) return { state: 'off' };
@@ -30,8 +39,7 @@ export function lineOf(view: B640HhRaiseState, now: number = Date.now()): HhRais
   // «Ещё рано» — не сбой: hh.ru поднимет резюме в следующий срок.
   const tooEarly = view.lastResult?.reason === 'too_early';
   if (view.lastResult?.status === 'error' && !tooEarly) {
-    const text = view.lastResult.reason === 'vpn_check' ? hhVpnText() : t('Не поднято');
-    return { state: 'err', text, action: 'retry' };
+    return { state: 'err', text: failureText(view.lastResult.reason), action: 'retry' };
   }
   if (view.lastRaisedAt) {
     const nextAt = ahead(view.nextRaiseAt, now);

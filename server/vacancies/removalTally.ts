@@ -1,9 +1,9 @@
 /**
  * B985: по строке на проверку — сколько карточек новый путь снятия снял и сколько оставил.
- * Пути: пустая доска, надпись «закрыто» на странице, обход карьерного сайта.
+ * Пути: пустая доска, доска с ответом 404, надпись «закрыто» на странице, обход карьерного сайта.
  */
 export interface RemovalTally {
-  readonly path: 'empty_board' | 'closed_text' | 'career_site';
+  readonly path: 'empty_board' | 'closed_board' | 'closed_text' | 'career_site';
   readonly removed: number;
   readonly kept: number;
   /** Кем спрошена страница с надписью. */

@@ -61,7 +61,7 @@ export class SqliteVacancySkipRepository {
       archiveSavedCard(candidateId, input.clusterId, input.reasonId);
       this.database.exec('COMMIT');
     } catch (error) {
-      this.database.exec('ROLLBACK');
+      if (this.database.isTransaction) this.database.exec('ROLLBACK');
       throw error;
     }
     return { clusterId: input.clusterId, reasonId: input.reasonId, origin: input.origin, createdAt: now };
@@ -83,7 +83,7 @@ export class SqliteVacancySkipRepository {
       this.database.exec('COMMIT');
       return deleted;
     } catch (error) {
-      this.database.exec('ROLLBACK');
+      if (this.database.isTransaction) this.database.exec('ROLLBACK');
       throw error;
     }
   }

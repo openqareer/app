@@ -52,6 +52,8 @@ import {
 import { CareerCommandPolicyError } from '../orchestration/careerCommandPlanner';
 import type { ServerConfig } from '../config';
 import { sendError } from './helpers';
+import { isStorageFull } from '../data/sqliteStorageFull';
+import { sendStorageFull } from './storageFullReply';
 import { rateLimitMessage, retryAfterSeconds } from './rateLimitMessage';
 import { redirectByLanguage } from './siteLanguageRedirects';
 import { VacancyMatchUnavailable } from '../vacancies/vacancyMatchReader';
@@ -600,6 +602,7 @@ function handleRouteError(
   error: unknown,
   request: FastifyRequest,
   reply: FastifyReply,
+  onStorageFull?: () => unknown,
 ): FastifyReply {
   const known =
     respondDeletionRequested(error, request, reply) ?? respondKnownError(error, request, reply);
@@ -621,6 +624,11 @@ function handleRouteError(
 
   if (getErrorStatusCode(error) === 413) {
     return sendPayloadTooLarge(request, reply);
+  }
+
+  if (isStorageFull(error)) {
+    void onStorageFull?.();
+    return sendStorageFull(error, request, reply);
   }
 
   if (isSqliteBusy(error)) return sendStorageBusy(error, request, reply);
@@ -654,8 +662,10 @@ function sendPayloadTooLarge(request: FastifyRequest, reply: FastifyReply): Fast
   );
 }
 
-export function registerErrorHandler(app: FastifyInstance): void {
-  app.setErrorHandler((error, request, reply) => handleRouteError(error, request, reply));
+export function registerErrorHandler(app: FastifyInstance, onStorageFull?: () => unknown): void {
+  app.setErrorHandler((error, request, reply) =>
+    handleRouteError(error, request, reply, onStorageFull),
+  );
 }
 
 /** Deep links get their surface's prerendered document; unknown API and asset paths get 404. */

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { NO_EDIT_CHOICES } from '../../shared/resumeVacancyEdits';
 import { letterMarks } from './letterApprovalRead';
 import { removeVacancy, seedResume, setup } from '../testHelpers/letterApprovalHarness';
@@ -29,9 +29,10 @@ async function approved(vacancy: object = {}) {
     ?.snapshot.document.experience.flatMap((place) => place.bullets.map(({ value }) => value));
   const isOutdated = async () => (await h.readApproval()).json().data.approval.resumeOutdated === true;
   // Список «Откликов» отмечает те же отклики, что и экран.
+  const resumeEdits = { read: vi.fn(() => NO_EDIT_CHOICES), mark: vi.fn(() => 'решения') };
   const listed = () =>
     letterMarks(
-      { candidateStore: h.candidates, multiSourceEngine: h.engine, config: { dataEncryptionKey: Buffer.alloc(32) }, resumeEdits: { read: () => NO_EDIT_CHOICES } } as never,
+      { candidateStore: h.candidates, multiSourceEngine: h.engine, config: { dataEncryptionKey: Buffer.alloc(32) }, resumeEdits } as never,
       h.candidateId,
       h.candidates.listApplications(h.candidateId),
     ).outdatedResumeIds;
@@ -50,7 +51,7 @@ async function approved(vacancy: object = {}) {
     h.candidates.saveResumeDraft(h.candidateId, { ...draft, experience }, []);
   };
   const markSent = () => h.candidates.patchApplication(h.candidateId, applicationId, { stage: 'applied', expectedVersion: h.candidates.getApplication(h.candidateId, applicationId)!.version });
-  return { bullets, isOutdated, listed, applicationId, correct, addLines, markSent, vacancy: h.vacancy, removeVacancy: () => removeVacancy(h.engine) };
+  return { bullets, isOutdated, listed, resumeEdits, candidates: h.candidates, candidateId: h.candidateId, applicationId, correct, addLines, markSent, vacancy: h.vacancy, removeVacancy: () => removeVacancy(h.engine) };
 }
 
 describe('B955: одобренное резюме и профиль', () => {
@@ -90,5 +91,36 @@ describe('B955: одобренное резюме и профиль', () => {
     gone.correct();
     gone.removeVacancy();
     expect(gone.listed()).toEqual([]);
+  });
+
+  it('B989: второе открытие списка не расшифровывает письма и резюме заново', async () => {
+    const h = await approved();
+    expect(h.listed()).toEqual([]);
+    const reads = [vi.spyOn(h.candidates, 'getDocument'), vi.spyOn(h.candidates, 'getResumeVersion')];
+    expect(h.listed()).toEqual([]);
+    // Запись, которая профиль не меняет, сверку не повторяет.
+    h.candidates.recordCandidateVisit(h.candidateId, '2026-12-30T00:00:00.000Z');
+    expect(h.listed()).toEqual([]);
+    reads.forEach((read) => expect(read).not.toHaveBeenCalled());
+    h.correct();
+    expect(h.listed()).toEqual([h.applicationId]);
+    expect(h.listed()).toEqual([h.applicationId]);
+  });
+
+  it('B989: новые решения или перевод по резюме сверяются заново', async () => {
+    const h = await approved({ descriptionSummary: 'Platform engineering with Node.js and Kubernetes' });
+    h.listed();
+    h.resumeEdits.read.mockClear();
+    h.listed();
+    expect(h.resumeEdits.read).not.toHaveBeenCalled();
+    h.resumeEdits.mark.mockReturnValue('другие решения');
+    h.listed();
+    expect(h.resumeEdits.read).toHaveBeenCalled();
+  });
+
+  it('B989: резюме чужого отклика по-прежнему не узнать', async () => {
+    const h = await approved();
+    const other = h.candidates.createCandidate({ dataClass: 'synthetic', locale: 'ru-RU' });
+    expect(() => h.candidates.linkedMaterialId(other.id, h.applicationId, 'resume')).toThrow();
   });
 });

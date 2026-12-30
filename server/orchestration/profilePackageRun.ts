@@ -54,6 +54,7 @@ export function profilePackageView(item: StoredProfilePackage): ProfilePackageVi
     status: isStale(item) ? 'failed' : item.status,
     lines: item.content.lines.map(packageLineView),
     ...(item.content.clarify ? { clarify: item.content.clarify } : {}),
+    ...(item.content.undone ? { undone: item.content.undone } : {}),
     ...(item.content.noRoom ? { noRoom: item.content.noRoom } : {}),
     ...(item.applied ? { appliedCount: item.applied.count } : {}),
   };
@@ -111,7 +112,7 @@ function storyOf(
   };
 }
 
-type RequestBase = Pick<Parameters<typeof buildPackageRequest>[0], 'card' | 'added'>;
+type RequestBase = Pick<Parameters<typeof buildPackageRequest>[0], 'card' | 'added' | 'replies'>;
 
 /** Карточка, которая ждёт решения, и то, что кандидат сказал после неё. */
 function baseOf(
@@ -157,11 +158,32 @@ export function awaitedPackage(
   return said.length - 1 - said.indexOf(item.messageId) <= ANSWER_WITHIN ? item : undefined;
 }
 
-/** Вопрос рассказа и ждёт ли он ответа; несобранный ответ и продолжение помнят его через `asked`. */
-function questionOf(open: readonly StoredProfilePackage[]): { asked?: string; pending: boolean } {
-  const item = open.filter(({ content }) => content.clarify ?? content.asked).at(-1);
-  const asked = item?.content.clarify ?? item?.content.asked;
-  return { ...(asked ? { asked } : {}), pending: Boolean(item?.content.clarify) };
+/** Вопрос рассказа и реплика, с которой ждём ответ; несобранный ответ и продолжение помнят их. */
+function questionOf(
+  open: readonly StoredProfilePackage[],
+  latest: PackageMessage,
+): Pick<PackageContent, 'asked' | 'answeredFrom'> & { pending: boolean } {
+  const content = open.filter((item) => item.content.clarify ?? item.content.asked).at(-1)?.content;
+  const asked = content?.clarify ?? content?.asked;
+  const answeredFrom = content?.clarify ? latest.id : content?.answeredFrom;
+  return {
+    ...(asked ? { asked } : {}),
+    ...(asked && answeredFrom ? { answeredFrom } : {}),
+    pending: Boolean(content?.clarify),
+  };
+}
+
+/** Всё, что кандидат сказал начиная с ответа на вопрос. */
+function repliesFrom(messages: readonly PackageMessage[], ids: readonly string[], from?: string) {
+  const said = messages.filter(({ id, role }) => role === 'user' && ids.includes(id));
+  const start = said.findIndex(({ id }) => id === from);
+  if (start < 0) return {};
+  return {
+    replies: said
+      .slice(start)
+      .map(({ content }) => content)
+      .join('\n'),
+  };
 }
 
 function requestOf(
@@ -191,14 +213,15 @@ function planOf(store: Store, candidateId: string, messages: readonly PackageMes
   const awaited = awaitedPackage(store, candidateId, messages);
   const open = waiting.length > 0 || !awaited ? waiting : [awaited];
   const { story, messageIds, merged, base } = storyOf(messages, latest, open);
-  const { asked, pending } = questionOf(merged ? open : []);
+  const { pending, ...answer } = questionOf(merged ? open : [], latest);
+  const { asked, answeredFrom } = answer;
   // Ответ на вопрос из прежнего пакета без самого вопроса непонятен.
   const before = pending ? undefined : questionBefore(messages, latest);
   return {
     messageId: latest.id,
-    origin: { messageIds, ...(asked ? { asked } : {}) },
+    origin: { messageIds, ...answer },
     story,
-    base,
+    base: { ...base, ...repliesFrom(messages, messageIds, answeredFrom) },
     question: {
       question: [asked, before].filter(Boolean).join('\n'),
       clarified: asked !== undefined,
@@ -244,7 +267,7 @@ async function composePackage(
     }
     const { content, ...usage } = composed;
     deps.log({ event: 'profile-package-composed', lines: content.lines.length, ...usage });
-    if (content.lines.length === 0 && !content.clarify) {
+    if (content.lines.length === 0 && !content.clarify && !content.undone) {
       // Все строки отброшены проверкой — сказанное не теряем: рассказ можно собрать ещё раз.
       if (composed.refused > 0) store.profilePackages.settle(candidateId, id, { status: 'failed' });
       else store.profilePackages.discard(candidateId, id);
@@ -273,7 +296,20 @@ function decided(
 ): PackageContent {
   const earlier = currentOf(store, candidateId, open);
   const { lines, pastLines } = continueDecisions(content.lines, earlier);
-  return { ...content, lines, ...(pastLines.length > 0 ? { pastLines } : {}) };
+  // Внесённая карточка остаётся на экране вместе со своим «Не внесено»; прочие новая заменяет.
+  const told = new Set(
+    open
+      .filter(({ id }) => store.profilePackages.get(candidateId, id)?.status === 'applied')
+      .flatMap((item) => (item.content.undone ?? []).map(({ text }) => text)),
+  );
+  const { undone: asked = [], ...rest } = content;
+  const undone = asked.filter(({ text }) => !told.has(text));
+  return {
+    ...rest,
+    ...(undone.length > 0 ? { undone } : {}),
+    lines,
+    ...(pastLines.length > 0 ? { pastLines } : {}),
+  };
 }
 
 /** Кандидат внёс пакет или нажал «Не нужно». */

@@ -27,6 +27,13 @@ vi.mock('../../resume/resumeApi', () => ({ getResumeStudio: api.getResumeStudio 
 vi.mock('../vacancies/list/selectionCount', () => ({ readSelectionTotal: api.readSelectionTotal }));
 
 import { clearEarlyReads } from '../../shell/earlyRead';
+import {
+  bindSectionCacheOwner,
+  clearSectionCache,
+  readSectionCache,
+  SECTION_CACHE_KEYS,
+  writeSectionCache,
+} from '../../shell/sectionCache';
 import { CoachApiError } from '../../coach/apiClient';
 import {
   addOwnRole,
@@ -37,6 +44,7 @@ import {
   loadSkillStripFirst,
   readSkillGap,
   saveSearchRoles,
+  type RolesData,
 } from './careerApi';
 
 const campaign = (roles: string[]) => ({
@@ -271,6 +279,26 @@ describe('сохранение', () => {
     api.pickCampaignRoles.mockResolvedValue(campaign(['A', 'B']));
     await expect(saveSearchRoles(['A', 'B'], ['Аналитик'])).resolves.toEqual(['A', 'B']);
     expect(api.pickCampaignRoles).toHaveBeenCalledWith(['A', 'B'], ['Аналитик']);
+  });
+
+  // Прод 30.12: после смены ролей список пропадал примерно на минуту.
+  it('B940: после смены ролей прежний список остаётся, отметки поиска уже новые', async () => {
+    bindSectionCacheOwner('candidate-1');
+    const row = (title: string, origin: string) => ({ id: title, title, label: title, origin });
+    const rows = [row('A', 'search'), row('B', 'experience')];
+    writeSectionCache(SECTION_CACHE_KEYS.careerRoles, {
+      data: { rows, searchTitles: ['A'], campaign: campaign(['A']) },
+    });
+    api.pickCampaignRoles.mockResolvedValue(campaign(['B']));
+    await saveSearchRoles(['B'], ['A']);
+    const kept = readSectionCache<{ data: RolesData }>(SECTION_CACHE_KEYS.careerRoles)?.data;
+    clearSectionCache();
+    expect(kept).toMatchObject({
+      rows: [row('A', 'experience'), row('B', 'search')],
+      searchTitles: ['B'],
+      campaign: { roles: { value: ['B'] } },
+      recounting: true,
+    });
   });
 
   it('своя роль добавляется в роли поиска', async () => {

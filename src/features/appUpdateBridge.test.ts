@@ -30,8 +30,10 @@ vi.mock('@tauri-apps/api/core', () => ({
 }));
 
 import {
+  DOWNLOAD_TIMEOUT_MS,
   checkForUpdate,
   downloadAndInstall,
+  logUpdate,
   relaunch,
   SignatureVerificationError,
 } from './appUpdate/appUpdateBridge';
@@ -112,6 +114,18 @@ describe('appUpdateBridge', () => {
     expect(mocks.invoke.mock.calls.some(([command]) => command === 'plugin:process|restart')).toBe(false);
   });
 
+  it('B987: в журнал уходит код сбоя без текста и адресов', async () => {
+    mocks.invoke.mockResolvedValue(undefined);
+    logUpdate('check-failed', new Error('error sending request for url (https://openqareer.com)'));
+    logUpdate('download-failed', new SignatureVerificationError());
+    logUpdate('replace-failed', 'operation timed out');
+    expect(mocks.invoke.mock.calls).toEqual([
+      ['log_connector_diagnostic', { scope: 'updater', event: 'check-failed', detail: 'network' }],
+      ['log_connector_diagnostic', { scope: 'updater', event: 'download-failed', detail: 'signature' }],
+      ['log_connector_diagnostic', { scope: 'updater', event: 'replace-failed', detail: 'timeout' }],
+    ]);
+  });
+
   it('surfaces network errors from update checks', async () => {
     mocks.invoke.mockRejectedValueOnce(new TypeError('network unavailable'));
 
@@ -144,5 +158,18 @@ describe('appUpdateBridge', () => {
     await relaunch();
     expect(mocks.invoke).toHaveBeenLastCalledWith('plugin:updater|install', { updateRid: 13, bytesRid: 14 });
     vi.unstubAllGlobals();
+  });
+
+  it.each([
+    ['Mozilla/5.0 (Macintosh)', 'plugin:updater|download_and_install'],
+    ['Mozilla/5.0 (Windows NT 10.0)', 'plugin:updater|download'],
+  ])('B987: вставшую загрузку и проверку обрывает предел: %s', async (userAgent, command) => {
+    vi.stubGlobal('navigator', { userAgent });
+    mocks.invoke.mockImplementation(async (name: string) => (name === 'plugin:updater|check' ? updateMetadata : 1));
+    await checkForUpdate();
+    await downloadAndInstall(() => undefined);
+    vi.unstubAllGlobals();
+    expect(mocks.invoke).toHaveBeenCalledWith('plugin:updater|check', { timeout: 30_000 });
+    expect(mocks.invoke).toHaveBeenCalledWith(command, expect.objectContaining({ timeout: DOWNLOAD_TIMEOUT_MS }));
   });
 });

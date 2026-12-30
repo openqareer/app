@@ -109,7 +109,7 @@ pub struct TrayStaticItems {
 }
 
 fn open_label() -> &'static str {
-    crate::shell_language::pick("Открыть openqareer", "Open openqareer")
+    crate::shell_language::pick("Открыть OpenQareer", "Open OpenQareer")
 }
 
 fn quit_label() -> &'static str {
@@ -125,6 +125,8 @@ pub fn set_shell_language(
     toggle: State<'_, TrayNotificationToggle>,
 ) -> Result<(), String> {
     crate::shell_language::set(&language);
+    #[cfg(target_os = "macos")]
+    crate::app_menu::apply(&app).map_err(|_| "app_menu_update_failed".to_string())?;
     items
         .open
         .set_text(open_label())
@@ -694,6 +696,11 @@ mod tests {
             ),
             "Уведомления: недоступны — ошибка IPC"
         );
+    }
+
+    #[test]
+    fn the_tray_writes_the_product_name_as_it_is_written() {
+        assert!(super::open_label().contains("OpenQareer"));
     }
 
     #[test]

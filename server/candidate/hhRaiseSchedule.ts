@@ -57,8 +57,10 @@ export function applyOutcome(
     case 'foreign_page':
       return { ...result('error', 'foreign_page'), nextRaiseAt: nextAllowedAt(now, random) };
     case 'vpn_check':
-      // B868: без паузы; следующая попытка по расписанию или по «Повторить».
-      return { ...result('error', 'vpn_check'), nextRaiseAt: nextAllowedAt(now, random) };
+    case 'no_resume':
+    case 'no_button':
+      // B868: причина названа, без паузы; следующая попытка по расписанию или по «Повторить».
+      return { ...result('error', outcome), nextRaiseAt: nextAllowedAt(now, random) };
     default:
       return { ...result('error', 'error'), nextRaiseAt: nextAllowedAt(now, random) };
   }

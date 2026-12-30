@@ -1,8 +1,10 @@
+import { returnNewCards, takeNewCards } from './newCardPortion';
 import { MAX_READ_MS, noteUnreadCards, readResumablePages } from './readingPosition';
 import { wholeListing } from './cardBoard';
 import { readGohireCards } from './gohireBoard';
 import { gohirePace, GohireResting, type GohirePace } from './gohirePace';
 import { readJazzhrCards } from './jazzhrBoard';
+import { hrmosApplyClosed } from './hrmosClosed';
 import { taleoColumnHeaders, taleoPostedAt } from './taleoColumns';
 import type { ReadingRuleRuntime } from '../companyDirectory/readingRules/ruleRuntime';
 import { createPlatformPacer } from './pacedPlatforms';
@@ -11004,6 +11006,80 @@ async function paceOnlyfyRequest(deps: MultiSourceFetcherDeps): Promise<void> {
   await queued;
 }
 
+/**
+ * CareerPlug отвечает 429 на всплески: доски читались параллельно, все карточки падали молча, и
+ * доска записывалась пустой при открытых вакансиях (B886, 29.12). Запросы идут по одному.
+ */
+const CAREERPLUG_PAUSE_MS = 500;
+/**
+ * Срок на доску вместе с ожиданием общей очереди, с запасом до потолка полосы (120 с): дальше
+ * новые карточки ждут следующего чтения, прочитанное сохраняется, чтение считается неполным.
+ */
+const CAREERPLUG_BOARD_BUDGET_MS = 90_000;
+/**
+ * Порция новых карточек на сутки по всем доскам: после починки чтения их разом оценено в тысячи
+ * (29.12, 10 пустых досок). `OPENQAREER_CAREERPLUG_NEW_CARDS_PER_DAY` меняет порцию.
+ */
+export const CAREERPLUG_NEW_CARDS_PER_DAY = 2_000;
+
+/** Известные вакансии — сразу в ответ, порция на остальные берётся одной записью на доску. */
+function planCareerplugCards(
+  sourceId: string,
+  items: readonly AtsHtmlBoardLink[],
+  deps: MultiSourceFetcherDeps,
+) {
+  const known = items.map((link) =>
+    knownHtmlRecord(deps.getKnownVacancy?.(sourceId + ':' + link.id), link),
+  );
+  const takenAtMs = (deps.now ?? Date.now)();
+  const granted = takeNewCards(
+    'careerplug',
+    'OPENQAREER_CAREERPLUG_NEW_CARDS_PER_DAY',
+    CAREERPLUG_NEW_CARDS_PER_DAY,
+    known.filter((record) => !record).length,
+    takenAtMs,
+  );
+  return { known, takenAtMs, granted };
+}
+let careerplugRequestQueue: Promise<void> = Promise.resolve();
+let careerplugNextRequestAt = 0;
+
+async function paceCareerplugRequest(deps: MultiSourceFetcherDeps): Promise<void> {
+  const now = deps.now ?? Date.now;
+  const sleep = deps.sleep ?? defaultSleep;
+  const queued = careerplugRequestQueue.then(async () => {
+    const delay = Math.max(0, careerplugNextRequestAt - now());
+    if (delay > 0) await sleep(delay);
+    careerplugNextRequestAt = now() + CAREERPLUG_PAUSE_MS;
+  });
+  careerplugRequestQueue = queued.then(
+    () => undefined,
+    () => undefined,
+  );
+  await queued;
+}
+
+/** Уже прочитанная вакансия: её карточку площадку повторно не спрашиваем. */
+function knownHtmlRecord(
+  known: UnifiedVacancy | undefined,
+  link: AtsHtmlBoardLink,
+): Record<string, unknown> | undefined {
+  const description =
+    known?.fullDescription ||
+    (known?.description && known.description !== known.title ? known.description : '');
+  if (!known || !description) return undefined;
+  return {
+    externalId: link.id,
+    url: link.url,
+    title: known.title,
+    company: known.company,
+    description,
+    location: known.location || undefined,
+    remote: known.isRemote === true,
+    datePosted: known.publishedAt,
+  };
+}
+
 async function readJazzhrBoard(
   source: VacancySourceConfig,
   links: readonly AtsHtmlBoardLink[],
@@ -11084,12 +11160,20 @@ async function fetchAtsHtmlBoard(
   let listingHtml = '';
   const maxPages = provider === 'careerplug' || provider === 'gohire' || provider === 'freshteam' || provider === 'careerspage' || provider === 'onlyfy' || provider === 'luxoft' ? 100 : provider === 'hrmos' ? 50 : 1;
 
+  const now = deps.now ?? Date.now;
+  const deadline = provider === 'careerplug' ? now() + CAREERPLUG_BOARD_BUDGET_MS : Infinity;
+
   for (let page = 1; page <= maxPages; page += 1) {
+    if (page > 1 && now() >= deadline) {
+      partial = true;
+      break;
+    }
     const pageUrl = new URL(source.targetUrl);
     if ((provider === 'careerplug' || provider === 'hrmos' || provider === 'gohire' || provider === 'freshteam' || provider === 'careerspage' || provider === 'onlyfy' || provider === 'luxoft') && page > 1) pageUrl.searchParams.set('page', String(page));
     let html: string;
     try {
       if (provider === 'onlyfy') await paceOnlyfyRequest(deps);
+      if (provider === 'careerplug') await paceCareerplugRequest(deps);
       html = provider === 'gohire'
         ? await fetchGohirePage(pageUrl.toString(), deps)
         : await fetchAtsHtmlPage(pageUrl.toString(), deps);
@@ -11142,10 +11226,15 @@ async function fetchAtsHtmlBoard(
   const items = [...links.values()];
   const records: unknown[] = new Array(items.length);
   let detailFailed = false;
+  let rateLimit: Error | undefined;
+  let deferred = false;
+  const plan = provider === 'careerplug' ? planCareerplugCards(source.id, items, deps) : undefined;
+  let opened = 0;
+  let stopDetails = false;
   let viterbitNewDetails = 0;
   let cursor = 0;
   const detailWorker = async () => {
-    while (cursor < items.length) {
+    while (cursor < items.length && !stopDetails) {
       const index = cursor++;
       const link = items[index]!;
       if (provider === 'viterbit') {
@@ -11169,9 +11258,26 @@ async function fetchAtsHtmlBoard(
         }
         viterbitNewDetails += 1;
       }
+      if (plan) {
+        if (records[index]) continue;
+        // Хотя бы одну карточку читаем всегда: чтение без единой записи выглядит пустой доской.
+        if (now() >= deadline && records.some(Boolean)) {
+          partial = true;
+          continue;
+        }
+        if (opened >= plan.granted) {
+          partial = true;
+          deferred = true;
+          continue;
+        }
+        opened += 1;
+        await paceCareerplugRequest(deps);
+      }
       try {
         if (provider === 'onlyfy') await paceOnlyfyRequest(deps);
         const html = await fetchAtsHtmlPage(link.url, deps);
+        // Набор закрыт, а в списке карточка осталась: это снятие, а не непрочитанная страница.
+        if (hrmosApplyClosed(link.url, html)) continue;
         const posting = readJsonLdPostings(html)[0] ??
           (provider === 'odoo' ? readOdooMicrodata(html) : provider === 'catsone' ? readCatsoneDetail(html) : undefined);
         if (!posting || !posting.title) {
@@ -11188,12 +11294,28 @@ async function fetchAtsHtmlBoard(
           remote: posting.remote,
           datePosted: posting.datePosted,
         };
-      } catch {
+      } catch (error: unknown) {
         detailFailed = true;
+        if (provider === 'careerplug' && error instanceof Error && /\b429\b/.test(error.message)) {
+          stopDetails = true;
+          rateLimit = error;
+        }
       }
     }
   };
-  await Promise.all(Array.from({ length: Math.min(2, items.length) }, () => detailWorker()));
+  // CareerPlug всё равно спрашивается по одному: второй поток только обгонял бы отказ.
+  const workers = plan ? 1 : 2;
+  plan?.known.forEach((record, index) => {
+    if (record) records[index] = record;
+  });
+  await Promise.all(Array.from({ length: Math.min(workers, items.length) }, () => detailWorker()));
+  if (plan) returnNewCards('careerplug', plan.granted - opened, plan.takenAtMs);
+  // Ничего не прочитано из-за отказа: это ошибка источника с паузой, а не пустая доска. Карточки,
+  // пропущенные после отказа, делают чтение неполным.
+  if (rateLimit && !records.some(Boolean)) throw rateLimit;
+  if (rateLimit) partial = true;
+  // Порция кончилась и читать нечего: это наш пропуск, а не пустая доска.
+  if (deferred && !records.some(Boolean)) return { vacancies: [], partial: true, skipped: true };
   const vacancies = normalizeJsonSource(source.id, records.filter(Boolean), {
     observedAt: new Date().toISOString(),
     sourceName: source.name,
@@ -12443,6 +12565,8 @@ async function fetchJobAppNetworkBoard(
               ],
             },
           },
+          // Без порядка соседние страницы повторяют вакансии, и доска не дочитывается (B886).
+          sort: [{ jobId: 'asc' }],
           from,
           size: pageSize,
         },

@@ -9,6 +9,7 @@ import { isCardInRollout } from '../seo/catalogCardRolloutReader';
 import { readCatalogRuSummary } from '../seo/catalogRuSummaryReader';
 import type { VacancyCluster } from '../domain/unifiedVacancy';
 import { textRecordIdOf } from '../vacancies/catalogTextRecord';
+import { readConfirmedOpenMs } from '../vacancies/confirmedOpenReader';
 import { searchIndexFor } from '../vacancies/vacancyCatalogSearch';
 import { homeVacancyCounts } from '../vacancies/homeVacancyCounts';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -641,6 +642,7 @@ function detailOf(deps: RouteDeps, found: VacancyCluster) {
     new Date(),
     ruSummaryReader(deps),
     (clusterId) => isCardInRollout(deps.config.databasePath, clusterId),
+    (cluster) => readConfirmedOpenMs(deps.config.databasePath, cluster),
   );
 }
 

@@ -875,6 +875,8 @@ export interface CandidateStore extends ConsultantHistoryMethods, NativeSourceCo
     content: ResumeVersionContent,
   ): ResumeVersionCreateResult;
   getResumeVersion(candidateId: string, versionId: string): StoredResumeVersion | null;
+  /** Номер правки версии без её расшифровки; версии нет — `null`. */
+  resumeVersionRevision(candidateId: string, versionId: string): number | null;
   listResumeVersions(
     candidateId: string,
     options: { readonly limit: number; readonly cursor: ResumeVersionCursor | null },

@@ -22,7 +22,7 @@ const resumeId = z.string().regex(HH_RESUME_ID);
 const querySchema = z.object({ resumeId: resumeId.optional() }).strict();
 const toggleSchema = z.object({ enabled: z.boolean(), resumeId: resumeId.optional() }).strict();
 const resultSchema = z
-  .object({ outcome: z.enum(['ok', 'captcha', 'logged_out', 'foreign_page', 'too_early', 'vpn_check', 'error']), availableAt: z.string().regex(HH_RAISE_CLOCK).optional() })
+  .object({ outcome: z.enum(['ok', 'captcha', 'logged_out', 'foreign_page', 'too_early', 'vpn_check', 'no_resume', 'no_button', 'error']), availableAt: z.string().regex(HH_RAISE_CLOCK).optional() })
   .strict();
 const emptyBody = z.object({ resumeId: resumeId.optional() }).strict().nullish();
 const aliveBody = z.object({}).strict().nullish();

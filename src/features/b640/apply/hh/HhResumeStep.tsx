@@ -11,6 +11,7 @@ import { useHhVpnBlocked } from '../../../connections/hhVpn';
 import { HhVpnLine } from './HhVpnLine';
 import { useResumePeek } from '../wide/useResumePeek';
 import { ResumeContent } from './HhResumeContent';
+import { HhOutdatedLine } from './HhOutdatedLine';
 import { editsForJob, HhEditsList } from './HhResumeEdits';
 import { HhResumeSheet } from './HhResumeSheet';
 import { showHhCaptcha } from './hhDesktop';
@@ -183,6 +184,7 @@ function ResumeBody({
       <ResumesStatus resumes={resumes} />
       <CopyStatus copy={copy} missing={missing} ready={copyReady} />
       {selected && !read && !resumes.loading ? <NotRead onRetry={resumes.reread} /> : null}
+      {read ? <HhOutdatedLine outdated={resumes.outdated} onRetry={resumes.reread} /> : null}
       {running ? null : (
         <EditsStatus loading={loading} failed={failed} closed={closed} retry={retry} />
       )}
@@ -383,7 +385,7 @@ function HhResume({
   resumes,
 }: HhResumeStepProps & { readonly resumes: HhResumesState }) {
   const { snapshot } = resumes;
-  const edits = useHhResumeEdits(vacancyId, snapshot);
+  const edits = useHhResumeEdits(vacancyId, resumes.outdated ? null : snapshot);
   const missing = useHhMissing(vacancyId, snapshot);
   const copy = useHhHiddenCopy(vacancyId, vacancyTitle, snapshot, resumes.replace);
   const selectedId = snapshot?.selected?.id ?? null;

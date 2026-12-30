@@ -12,6 +12,8 @@ export interface ResumeRelevance {
   }[];
   /** Обязательные требования, которые профиль подтверждает целиком (B964). */
   readonly mustHaves: readonly string[];
+  /** Короткое название требования, как на карточке вакансии: номер → слова (B990). */
+  readonly labels?: Readonly<Record<string, string>>;
 }
 
 const MATCHED = 3;
@@ -57,7 +59,8 @@ export function relevanceOf(
   const mustHaves = (view?.result?.assessments ?? [])
     .filter((item) => item.status === 'matched' && required.has(item.requirementId))
     .map((item) => item.requirementId);
-  return { requirements: [...new Set([...texts, ...skills])], evidence, mustHaves };
+  const labels = Object.fromEntries((view?.requirements ?? []).map((item) => [item.id, item.label ?? item.text]));
+  return { requirements: [...new Set([...texts, ...skills])], evidence, mustHaves, labels };
 }
 
 /** Цитата разбора — из этого пункта: строка профиля хранит все пункты места вместе. */
@@ -85,6 +88,15 @@ export function provenBy(
       .filter(({ factId, quote }) => factId === memoryId || quoted(own, quote))
       .map(({ requirement }) => requirement),
   );
+}
+
+/** Требование, которое разбор подтвердил этой строкой; сначала закрытое целиком (B990). */
+export function provenRequirement(relevance: ResumeRelevance, { value, memoryId }: Line): string | null {
+  const proven = provenBy(relevance, value, memoryId);
+  const best = [...relevance.evidence]
+    .sort((left, right) => right.weight - left.weight)
+    .find(({ requirement }) => proven.has(requirement));
+  return (best && relevance.labels?.[best.requirement]) ?? null;
 }
 
 /** Строка повторяет другую: доказательства повтора относятся и к той, что осталась (B964). */

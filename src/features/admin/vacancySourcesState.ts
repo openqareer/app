@@ -11,9 +11,21 @@ import type { AdminVacancySource } from './adminApi';
  * Форма повторяет `DirectoryState` из того же экрана: отказ обязан быть назван,
  * а не забыт (B161).
  */
+export interface SourcesReadyState {
+  readonly status: 'ready';
+  /** Только загруженные страницы. */
+  readonly sources: readonly AdminVacancySource[];
+  /** Сколько подходит под поиск и фильтр во всём реестре. */
+  readonly total: number;
+  readonly registryTotal: number;
+  readonly nextOffset: number | null;
+  readonly hasHh: boolean;
+  readonly loadingMore: boolean;
+}
+
 export type VacancySourcesState =
   | { readonly status: 'loading' }
-  | { readonly status: 'ready'; readonly sources: readonly AdminVacancySource[]; readonly complete: boolean }
+  | SourcesReadyState
   | { readonly status: 'failed'; readonly message: string };
 
 /** Что говорит экран, когда причина отказа нечитаема. */
@@ -25,9 +37,18 @@ export function sourcesLoading(): VacancySourcesState {
 
 export function sourcesLoaded(
   sources: readonly AdminVacancySource[],
-  complete = true,
-): VacancySourcesState {
-  return { status: 'ready', sources, complete };
+  page: Partial<Omit<SourcesReadyState, 'status' | 'sources'>> = {},
+): SourcesReadyState {
+  const total = page.total ?? sources.length;
+  return {
+    status: 'ready',
+    sources,
+    total,
+    registryTotal: page.registryTotal ?? total,
+    nextOffset: page.nextOffset ?? null,
+    hasHh: page.hasHh ?? sources.some((source) => source.id === 'hh' || source.type === 'hh'),
+    loadingMore: page.loadingMore ?? false,
+  };
 }
 
 /**

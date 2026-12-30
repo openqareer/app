@@ -78,27 +78,16 @@ describe('AdminVacancySourcesView', () => {
     expect(html).not.toContain('876543');
   });
 
-  it('sorts source cards alphabetically instead of trusting API order', () => {
-    const html = renderExpandedSourceFromView(
+  it('B970: считает по всему реестру и продолжает только по кнопке', () => {
+    const html = renderToStaticMarkup(
       <AdminVacancySourcesView
-        state={sourcesLoaded([
-          { ...sampleSources[0], name: 'Zeta Jobs' },
-          { ...sampleSources[1], name: 'Alpha Jobs' },
-        ])}
+        state={sourcesLoaded(sampleSources, { total: 900, registryTotal: 280_000, nextOffset: 2 })}
         onRefresh={vi.fn()}
         onSync={vi.fn()}
       />,
     );
-
-    expect(html.indexOf('Alpha Jobs')).toBeLessThan(html.indexOf('Zeta Jobs'));
-  });
-
-  it('labels a progressively loaded registry as incomplete until the last page arrives', () => {
-    const html = renderToStaticMarkup(
-      <AdminVacancySourcesView state={sourcesLoaded(sampleSources, false)} onRefresh={vi.fn()} onSync={vi.fn()} />,
-    );
-    expect(html).toContain('Источников загружено: 2; список пополняется');
-    expect(html).toContain('data-complete="false"');
+    expect(html).toContain('Показано 2 из 900 источников · всего 280000');
+    expect(html).toContain('Показать ещё');
   });
 
   /**

@@ -782,30 +782,35 @@ test.describe('B089 administrator console', () => {
         },
       }),
     );
-    await page.route('**/api/v1/admin/vacancy-sources?offset=*', (route) =>
-      route.fulfill({
+    await page.route('**/api/v1/admin/vacancy-sources?offset=*', (route) => {
+      // B970: поиск считает сервер, поэтому мок отвечает на `q` пустой выборкой.
+      const found = !new URL(route.request().url()).searchParams.has('q');
+      return route.fulfill({
         json: {
           data: {
-            items: [
-              {
-                id: 'source-test',
-                name: 'Тестовая площадка',
-                type: 'rss',
-                enabled: true,
-                targetUrl: 'https://example.com/jobs',
-                refreshIntervalMinutes: 60,
-                itemsFoundTotal: 12,
-                itemsActiveTotal: 8,
-                lastStatus: 'healthy',
-              },
-            ],
-            total: 1,
+            items: !found
+              ? []
+              : [
+                  {
+                    id: 'source-test',
+                    name: 'Тестовая площадка',
+                    type: 'rss',
+                    enabled: true,
+                    targetUrl: 'https://example.com/jobs',
+                    refreshIntervalMinutes: 60,
+                    itemsFoundTotal: 12,
+                    itemsActiveTotal: 8,
+                    lastStatus: 'healthy',
+                  },
+                ],
+            total: found ? 1 : 0,
+            registryTotal: 1,
             offset: 0,
             nextOffset: null,
           },
         },
-      }),
-    );
+      });
+    });
     await page.route('**/api/v1/admin/hh-crawl-filter', (route) =>
       route.fulfill({ json: { data: null } }),
     );

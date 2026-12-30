@@ -10,6 +10,7 @@
  * again). The placeholders below are replaced by the shell with JSON literals.
  *
  * Answers: ok, captcha, logged_out, foreign_page, too_early, error, and
+ * `redirected` when the resume page turned into an applicant page,
  * `waiting` while the page is still drawing or the click is being confirmed.
  * The button is found by its text, `data-qa` is only a second hint.
  */
@@ -91,6 +92,9 @@
         document.readyState === 'complete' && shown(q('h1, h2, h3, [data-qa^="resume-block"]'))
       );
     };
+    // The document being left still answers right after `navigate`: it says nothing.
+    if (window.__oqStale) return { code: 'waiting', pressed: !mayPress };
+
     var text = (
       (document.body && (document.body.innerText || document.body.textContent)) ||
       ''
@@ -132,10 +136,15 @@
     }
     if (!signedIn) return { code: 'waiting', pressed: !mayPress };
 
-    var onList = /^\/applicant\/(resumes|profile)(\/|$)/.test(location.pathname);
+    // B868: hh.ru moves the resume page into the applicant section (seen 29.12.2026,
+    // nothing to do on it): that is the way to the list, not a failure.
+    if (!listMode && /^\/applicant\//.test(location.pathname)) return { code: 'redirected' };
+    var onList = /^\/applicant\/(resumes|my_resumes|profile)(\/|$)/.test(location.pathname);
     if (listMode !== onList) {
       // The list was asked for, the resume page is still here: do nothing on it.
-      if (listMode && resumeIdOf(location.pathname)) return { code: 'waiting' };
+      // B868: the list was asked for, so only the list address answers; any other
+      // hh.ru page here is one on the way to it.
+      if (listMode) return { code: 'waiting', pressed: !mayPress };
       return { code: 'error' };
     }
     if (!listMode && resumeIdOf(location.pathname) !== resumeId) return { code: 'error' };
@@ -178,7 +187,7 @@
         ? { code: 'too_early', available: ('0' + clock).slice(-5) }
         : { code: 'too_early' };
     }
-    if (!button) return { code: 'waiting' };
+    if (!button) return { code: 'waiting', card: true };
 
     var stamp = resumeId + '|' + Date.now() + '|' + (listMode ? 'list' : 'resume');
     try {

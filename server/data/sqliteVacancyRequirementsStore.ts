@@ -194,7 +194,7 @@ export class SqliteVacancyRequirementsStore {
         lease_token=?,lease_until=?,updated_at=? WHERE id=?`).run(token, now + leaseMs, now, row.id);
       this.db.exec('COMMIT');
       return { id: row.id, input: JSON.parse(row.input_json) as VacancyRequirementsInput, leaseToken: token, leaseUntil: now + leaseMs, attempts: row.attempts + 1 };
-    } catch (error) { this.db.exec('ROLLBACK'); throw error; }
+    } catch (error) { if (this.db.isTransaction) this.db.exec('ROLLBACK'); throw error; }
   }
 
   /**
@@ -217,7 +217,7 @@ export class SqliteVacancyRequirementsStore {
         .run(expected, result.vacancyId, result.clusterId ?? null, result.descriptionHash, result.extractorVersion, JSON.stringify(result), now);
       this.db.prepare(`UPDATE vacancy_requirements_jobs SET status='completed',lease_token=NULL,lease_until=NULL,updated_at=? WHERE id=?`).run(now, job.id);
       this.db.exec('COMMIT');
-    } catch (error) { this.db.exec('ROLLBACK'); throw error; }
+    } catch (error) { if (this.db.isTransaction) this.db.exec('ROLLBACK'); throw error; }
   }
 
   fail(job: VacancyRequirementsJob, code: string, now = Date.now()): void {

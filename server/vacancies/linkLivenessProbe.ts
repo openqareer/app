@@ -1,4 +1,13 @@
-import { isPostingPage, platformCardHeaders, platformCardUrl } from './platforms/cardProbe';
+import { hrmosApplyClosed } from './hrmosClosed';
+import {
+  isPostingPage,
+  closedTextRetires,
+  namesClosed,
+  platformCardHeaders,
+  platformCardUrl,
+  saraminCard,
+  saysClosed as platformSaysClosed,
+} from './platforms/cardProbe';
 import { isPaycomRefusal } from './platforms/paycomRefusal';
 import { askPage, isPinpointPosting, redirectsOffBoard } from './closedRedirect';
 import { closedPagePlatform, hasClosedPageText, saysClosed, saysOpen } from './closedPageText';
@@ -29,12 +38,7 @@ export interface LinkProbeOutcome {
   readonly status?: number;
   readonly error?: string;
   readonly pageSignal?:
-    | 'closed'
-    | 'challenge'
-    | 'different_posting'
-    | 'feed_keeps'
-    | 'no_posting'
-    | 'unlisted';
+    'closed' | 'challenge' | 'different_posting' | 'feed_keeps' | 'no_posting' | 'unlisted';
   /** Страница отдала 200, а признаков вакансии на ней нет (сайт на скриптах). */
   readonly bare?: boolean;
   /** Куда отправляет ответ `3xx` (заголовок `Location`), если он есть. */
@@ -53,6 +57,8 @@ function redirectsToList(url: string, location: string): boolean {
     if (keepsPostingId(from, to)) return false;
     const target = to.pathname.replace(/\/+$/u, '');
     const origin = from.pathname.replace(/\/+$/u, '');
+    // Catho закрытую уводит только на список вакансий: главная и вход — не закрытие.
+    if (to.host === 'www.catho.com.br' && !target.startsWith('/vagas')) return false;
     return target === '' || (target.length < origin.length && origin.startsWith(`${target}/`));
   } catch {
     return false;
@@ -175,6 +181,10 @@ function judgeStatus(outcome: LinkProbeOutcome, url: string | undefined): LinkJu
       verdict: 'unknown',
       reason: 'Адрес Workday без имени доски: ответ 404 ничего не значит',
     };
+  }
+  // Saramin отвечает 404 и на отказ: снятой считается только явно названная закрытой.
+  if ((status === 404 || status === 410) && url && saraminCard(url)) {
+    return { verdict: 'unknown', reason: 'Saramin не отдал карточку' };
   }
   if (status === 404 || status === 410) {
     return { verdict: 'gone', reason: `Объявление снято: ответ ${status}` };
@@ -388,6 +398,7 @@ const ATS_PAGE_HOST =
 const PAGE_PREFIX_LIMIT = 64 * 1024;
 /** B985: у площадок с признаком в разметке он стоит дальше 64 КБ (Gupy, SmartRecruiters). */
 const LONG_PAGE_PREFIX_LIMIT = 256 * 1024;
+const WHOLE_PAGE_LIMIT = 4 * 1024 * 1024;
 const PAGE_TITLE = /<title\b[^>]*>([^<]*)<\/title>/iu;
 const CLOSED_HEADING =
   /^(?:job (?:not found|no longer available)|this (?:job|position|role) (?:is |has )?(?:closed|expired|been filled|no longer available)|vacancy not found)[.!]?$/iu;
@@ -456,12 +467,17 @@ function htmlPageSignal(html: string, url: string): LinkProbeOutcome['pageSignal
   if (canonical && redirectsToAnotherPosting(url, canonical)) return 'different_posting';
   const heading = /<h1\b[^>]*>([^<]*)<\/h1>/iu.exec(html)?.[1]?.trim() ?? '';
   if (CLOSED_HEADING.test(title) || CLOSED_HEADING.test(heading)) return 'closed';
+  if (hrmosApplyClosed(url, html)) return 'closed';
   return undefined;
 }
 
 const VACANCY_MARK = /JobPosting|<h1\b[^>]*>(?:\s|<[^>]+>)*[^<\s]/iu;
 
 function withPage(outcome: LinkProbeOutcome, html: string, url: string): LinkProbeOutcome {
+  if (namesClosed(url)) {
+    if (!platformSaysClosed(url, html)) return outcome;
+    return { ...outcome, pageSignal: closedTextRetires(url) ? 'closed' : 'no_posting' };
+  }
   const pageSignal = htmlPageSignal(html, url);
   if (pageSignal) return { ...outcome, pageSignal };
   // Paycom отдаёт 200 и по снятой вакансии; у открытых разметка стоит в первых 2 КБ (замер 25.12).
@@ -481,7 +497,8 @@ function needsGet(url: string): boolean {
   const { hostname } = new URL(url);
   // Paycom отвечает 200 и на отказ по месту запроса: по HEAD его не отличить.
   const pageOnly = hostname === 'apply.workable.com' || hostname === 'www.paycomonline.net';
-  const card = Boolean(platformCardUrl(url)) || isPostingPage(url);
+  const card =
+    Boolean(platformCardUrl(url)) || isPostingPage(url) || saraminCard(url) !== undefined;
   return pageOnly || card || isPinpointPosting(url) || hasClosedPageText(url);
 }
 
@@ -499,12 +516,15 @@ async function isUnlistedCard(url: string, page: Response): Promise<boolean> {
 
 async function htmlOf(url: string, page: Response): Promise<string | undefined> {
   if (!page.ok || !page.headers.get('content-type')?.includes('text/html')) return undefined;
+  // Saramin и JobKorea пишут «закрыто» не в начале страницы.
+  if (namesClosed(url)) return pagePrefix(page, WHOLE_PAGE_LIMIT);
   return pagePrefix(page, hasClosedPageText(url) ? LONG_PAGE_PREFIX_LIMIT : undefined);
 }
 
 const probeHeaders = (url: string): Record<string, string> => ({
   'User-Agent': 'openqareer/1.0 (support@openqareer.com)',
   ...platformCardHeaders(url),
+  ...(saraminCard(url) ? { Referer: saraminCard(url)!.referer } : {}),
 });
 
 export function createHttpLinkProbe(options: HttpLinkProbeOptions = {}): LinkProbe {
@@ -513,7 +533,8 @@ export function createHttpLinkProbe(options: HttpLinkProbeOptions = {}): LinkPro
   const timeoutMs = options.timeoutMs ?? LINK_PROBE_TIMEOUT_MS;
 
   async function ask(url: string, method: 'HEAD' | 'GET'): Promise<Response> {
-    return fetchImpl(platformCardUrl(url) ?? url, {
+    const saramin = saraminCard(url);
+    return fetchImpl(saramin?.url ?? platformCardUrl(url) ?? url, {
       method,
       // Переход не выполняется: адрес назначения выбирает чужая площадка, и
       // следовать за ним — значит снова открыть тот же путь во внутреннюю сеть.

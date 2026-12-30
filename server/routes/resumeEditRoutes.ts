@@ -12,12 +12,12 @@ import {
   editSource,
   keepsSourceNumbers,
   resumeVacancyEdits,
+  shownEdits,
   tailorResumeSlice,
   withDecision,
 } from '../domain/resumeVacancyEdits';
 import { compositionState, decideComposition, projectIdOf } from '../domain/resumeComposition';
 import { documentLang, isTranslated, translateDocument } from '../domain/resumeTranslation';
-import type { VacancyCluster } from '../domain/unifiedVacancy';
 import { appliesOnHh } from '../vacancies/applyOnHh';
 import { resolveRowVacancyCluster } from '../vacancies/poolVacancyCluster';
 import type { RouteDeps } from './deps';
@@ -28,7 +28,7 @@ import {
   sendError,
   withDeps,
 } from './helpers';
-import { hasAttachableResume, letterResumeKind, shownResume, targetedSliceFor, vacancyRelevance, vacancySheetFit, vacancyTranslator } from './letterApprovalResume';
+import { hasAttachableResume, letterResumeKind, shownResume, targetedSliceFor, vacancyLifting, vacancyRelevance, vacancySheetFit, vacancyTranslator } from './letterApprovalResume';
 import { currentMaster } from './resumeMaster';
 import { TRANSLATION_BUDGET_MS, vacancyLang, withVacancyLang } from './resumeDefaultLang';
 
@@ -83,23 +83,29 @@ async function sliceOf(deps: RouteDeps, { candidateId, cluster, onHh }: Found) {
 
 type Slice = NonNullable<Awaited<ReturnType<typeof sliceOf>>>;
 
+const liftingOf = (deps: RouteDeps, { candidateId, cluster }: Found, slice: Slice, choices: ResumeEditChoices) =>
+  vacancyLifting(deps, candidateId, cluster, slice, choices);
+
 function stateOf(
   deps: RouteDeps,
   slice: Slice | null,
   stored: ResumeEditChoices,
-  { candidateId, cluster }: Found,
+  found: Found,
 ): ResumeEditsState {
+  const { candidateId, cluster } = found;
   const template = stored.template ?? DEFAULT_RESUME_TEMPLATE;
   if (!slice) return { edits: [], lang: null, template };
   const choices = withVacancyLang(deps, stored, slice, cluster);
-  const { document } = tailorResumeSlice(slice, choices);
+  const lifting = liftingOf(deps, found, slice, choices);
+  const { document } = tailorResumeSlice(slice, choices, lifting);
   const shown =
     choices.lang && isTranslated(document, choices.lang, choices.translations ?? {})
       ? choices.lang
       : documentLang(document);
-  const state = { edits: resumeVacancyEdits(slice, choices), lang: shown, template };
-  if (!hasAttachableResume(document)) return state;
+  const edits = resumeVacancyEdits(slice, choices, lifting);
+  if (!hasAttachableResume(document)) return { edits, lang: shown, template };
   const sheet = shownResume(deps, candidateId, slice.master, cluster, choices);
+  const state = { edits: shownEdits(edits, slice, sheet.document), lang: shown, template };
   if (sheet.sent) return state;
   const composition = compositionState(document, sheet.document, shown, stored.composition, stored.projectNames);
   return { ...state, composition };
@@ -129,8 +135,9 @@ function composed(
   slice: Slice,
   stored: ResumeEditChoices,
   decision: CompositionDecision,
-  { candidateId, cluster }: Found,
+  found: Found,
 ): ResumeEditChoices | Refusal {
+  const { candidateId, cluster } = found;
   const choices = withVacancyLang(deps, stored, slice, cluster);
   const shown = shownResume(deps, candidateId, slice.master, cluster, choices);
   if (shown.sent) return STALE();
@@ -138,7 +145,7 @@ function composed(
   if (decision.action === 'reset') {
     return { ...stored, composition: undefined, projectNames: undefined, composedAt };
   }
-  const { document } = tailorResumeSlice(slice, stored);
+  const { document } = tailorResumeSlice(slice, stored, liftingOf(deps, found, slice, stored));
   if (decision.action === 'projectName') {
     const id = projectIdOf(decision.id);
     if (!document.projects?.some((project) => project.id === id)) return STALE();
@@ -158,13 +165,13 @@ function decided(
   slice: Slice,
   current: ResumeEditChoices,
   decision: SliceDecision,
-  cluster: VacancyCluster,
+  found: Found,
 ): ResumeEditChoices | Refusal {
   if (decision.action === 'lang') {
-    const lang = decision.lang === vacancyLang(deps, cluster) ? undefined : decision.lang;
+    const lang = decision.lang === vacancyLang(deps, found.cluster) ? undefined : decision.lang;
     return { ...current, lang };
   }
-  const source = editSource(slice, decision.id);
+  const source = editSource(slice, decision.id, liftingOf(deps, found, slice, current));
   if (source === null) return STALE();
   if (decision.action === 'text' && !keepsSourceNumbers(decision.text, source)) return NUMBERS();
   return withDecision(current, decision, source);
@@ -180,7 +187,7 @@ async function translated(
   const { lang } = withVacancyLang(deps, choices, slice, found.cluster);
   if (!lang || lang === documentLang(slice.document)) return choices;
   const result = await translateDocument(
-    tailorResumeSlice(slice, choices).document,
+    tailorResumeSlice(slice, choices, liftingOf(deps, found, slice, choices)).document,
     lang,
     choices.translations ?? {},
     deps.experienceFactRewriter,
@@ -219,14 +226,14 @@ async function handleDecide(deps: ResumeEditDeps, request: FastifyRequest, reply
     deps.resumeEdits.save(candidateId, cluster.id, choices, nowIso());
     return { data: stateOf(deps, slice, choices, found), meta: { requestId: request.id } };
   }
-  const wanted = decided(deps, slice, read(), decision, cluster);
+  const wanted = decided(deps, slice, read(), decision, found);
   if (isRefusal(wanted)) return refuse(wanted);
   // Языка по умолчанию кандидат не просил: сбой его перевода правку не держит.
   const asked = decision.action === 'lang' || Boolean(wanted.lang);
   const ready = asked ? await translated(deps, found, slice, wanted) : wanted;
   if (isRefusal(ready)) return refuse(ready);
   // Пока шёл перевод, кандидат мог решить другую правку: решение ложится на свежие.
-  const latest = decided(deps, slice, read(), decision, cluster);
+  const latest = decided(deps, slice, read(), decision, found);
   if (isRefusal(latest)) return refuse(latest);
   const translations = { ...latest.translations, ...ready.translations };
   const choices = Object.keys(translations).length > 0 ? { ...latest, translations } : latest;

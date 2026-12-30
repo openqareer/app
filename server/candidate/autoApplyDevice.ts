@@ -86,6 +86,8 @@ export interface AutoApplyPorts extends AutoApplyLanePorts {
   readonly cardIds?: (item: CandidateAutomationQueueItem) => readonly string[];
   /** Вакансия открыта и по этому адресу по-прежнему она. */
   readonly isOpenVacancy: (item: CandidateAutomationQueueItem) => boolean;
+  /** По этому адресу теперь другая вакансия, а не закрытая. */
+  readonly isOtherVacancy?: (item: CandidateAutomationQueueItem) => boolean;
   /**
    * Код причины, когда запись по ссылке отклика закрыта, другая или в неподходящем месте; `wait` — запись
    * сейчас не прочиталась, отклик ждёт в очереди.
@@ -208,9 +210,11 @@ class QueueDevice implements AutoApplyDevice {
       this.ports.repository.transitionQueueItem(candidateId, item.id, 'remove', moment.now.toISOString(), undefined, problem);
       return null;
     }
-    const check = this.isGone(candidateId, item, moment.sentKeys) ? 'drop' : lane.check(candidateId, item, moment.now);
+    const gone = this.goneReason(candidateId, item, moment.sentKeys);
+    const check = gone ? 'drop' : lane.check(candidateId, item, moment.now);
     if (check === 'drop') {
-      this.ports.repository.transitionQueueItem(candidateId, item.id, 'remove', moment.now.toISOString());
+      const reason = gone ?? LANE_DROPS[platform];
+      this.ports.repository.transitionQueueItem(candidateId, item.id, 'remove', moment.now.toISOString(), undefined, reason);
       return null;
     }
     if (check === 'skip' || moment.contacted.has(companyStopKey(company) ?? '')) return null;
@@ -224,18 +228,19 @@ class QueueDevice implements AutoApplyDevice {
   }
 
   /** Отклик уже ушёл, вакансия закрыта или квитанция по нему есть: второй раз не отправляется. */
-  private isGone(
+  private goneReason(
     candidateId: string,
     item: CandidateAutomationQueueItem,
     sentKeys: ReadonlySet<string>,
-  ): boolean {
-    return (
+  ): string | null {
+    const isSent =
       this.ports.alreadySent(candidateId, item) ||
       this.isTwinSent(candidateId, item, sentKeys) ||
       this.isSentByHand(candidateId, item) ||
-      !this.ports.isOpenVacancy(item) ||
-      this.ports.actions.getReceipt(candidateId, item.id) !== null
-    );
+      this.ports.actions.getReceipt(candidateId, item.id) !== null;
+    if (isSent) return 'already_applied';
+    if (this.ports.isOpenVacancy(item)) return null;
+    return this.ports.isOtherVacancy?.(item) ? 'role_mismatch' : 'vacancy_closed';
   }
 
   private isSentByHand(candidateId: string, item: CandidateAutomationQueueItem): boolean {
@@ -441,6 +446,13 @@ function liftEndedPause({ repository, actions }: AutoApplyPorts, candidateId: st
 
 /** Письмо, одобренное раньше, само не уходит: за это время изменились и вакансия, и планы кандидата. */
 export const AUTO_APPLY_APPROVAL_MS = 7 * 86_400_000;
+
+/** Почему площадка сама сняла отклик: на hh.ru он уже был, у сайта компании нет формы, которую мы знаем. */
+const LANE_DROPS: Readonly<Record<AutoApplyPlatform, string | null>> = {
+  hh: 'already_applied',
+  linkedin: null,
+  site: 'external_apply',
+};
 
 /** Вакансия так и не нашлась за весь срок одобрения: ждать и показывать кандидату нечего. */
 const VACANCY_NOT_FOUND = 'vacancy_not_found';
@@ -774,7 +786,7 @@ function giveBack(
   } else {
     lane.finish(candidateId, item.id, { outcome: 'failed', failureCode: settled.code, now });
     if (item.status === 'approved' || item.status === 'pending_approval') {
-      ports.repository.transitionQueueItem(candidateId, item.id, 'remove', now.toISOString());
+      ports.repository.transitionQueueItem(candidateId, item.id, 'remove', now.toISOString(), undefined, settled.code);
     }
     if (settled.code === 'already_applied' && item.applicationId) {
       ports.markApplied(candidateId, item, now);

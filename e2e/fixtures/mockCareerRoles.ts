@@ -31,7 +31,7 @@ export async function mockCareerRoles(page: Page, options: MockCareerRolesOption
         }
       : null;
 
-  await page.route('**/api/v1/candidate/role-hypotheses', (route) =>
+  await page.route('**/api/v1/candidate/role-hypotheses**', (route) =>
     route.fulfill({
       json: {
         data: options.roles,

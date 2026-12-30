@@ -9,6 +9,7 @@ import { InlineApply, WideApplyView, type WideApplyKind } from '../inlineApply';
 import { manualApplyReasonText, type ManualApplyReason } from '../../../../../shared/manualApply';
 import type { QuestionnaireState } from '../FormStep';
 import { ContactList, SentResult, useClosing, useAnswers } from '../ManualSendStep';
+import { formLetter } from '../linkedin/easyApplyModel';
 import type { ApplyTarget } from '../../../../../shared/applyTarget';
 import type { ShownResume } from '../useShownResume';
 import { hasLeadPlace, pending, type MobileApplyProps } from '../MobileApply';
@@ -18,7 +19,11 @@ import type { ApplyHead, ApplyStep } from '../model/applyModel';
 import type { ApplyApprovalState } from '../usePreviousLetter';
 import './apply-wide.css';
 
-export type WideApplyProps = MobileApplyProps & { readonly kind: WideApplyKind };
+export type WideApplyProps = MobileApplyProps & {
+  readonly kind: WideApplyKind;
+  /** Анкета не прочиталась: открытая «Отправка» говорит об этом сама. */
+  readonly formFailed: boolean;
+};
 
 interface WideFrameProps {
   readonly head: ApplyHead;
@@ -137,8 +142,11 @@ export function MarkSent({
   questionnaire,
   shared,
   resume,
+  letter,
 }: {
   readonly sent: SiteSent;
+  /** Письмо для формы LinkedIn; пустая строка — нечего вставлять. */
+  readonly letter: string;
   /** Одобренное резюме: его прикладывает форма LinkedIn. */
   readonly resume: Pick<ShownResume, 'attached' | 'gate' | 'retry'>;
   readonly questionnaire: QuestionnaireState;
@@ -148,11 +156,8 @@ export function MarkSent({
   const own = useClosing(sent.vacancyId);
   const { closing, close } = shared ?? own;
   // B641: «Ответить в LinkedIn» в .app остаётся действием очереди.
-  const { easy } = useAnswers(sent, questionnaire, close, {
-    approved: resume.attached,
-    gate: resume.gate,
-    onRetry: resume.retry,
-  });
+  const source = { approved: resume.attached, gate: resume.gate, onRetry: resume.retry };
+  const { easy } = useAnswers(sent, questionnaire, close, source, letter);
   if (closing.kind === 'sent') return <SentResult applicationId={sent.applicationId} />;
   const busy = closing.kind === 'sending' || closing.kind === 'skipping';
   return (
@@ -222,6 +227,7 @@ function SendCard({
             questionnaire={props.questionnaire}
             shared={shared}
             resume={props.resume}
+            letter={formLetter(props.letter)}
           />
         </>
       ) : null}
@@ -279,7 +285,9 @@ export function WideApply({
   ) : (
     <SendCard props={props} sent={sent} shared={closing} />
   );
-  const sendCard = <PrimaryDemoted.Provider value={hasLeadPlace(props)}>{send}</PrimaryDemoted.Provider>;
+  const sendCard = (
+    <PrimaryDemoted.Provider value={hasLeadPlace(props)}>{send}</PrimaryDemoted.Provider>
+  );
   return (
     <InlineApply.Provider value>
       <WideApplyView.Provider value={props.kind}>
@@ -289,7 +297,7 @@ export function WideApply({
             <div className="ap-w-col">
               {props.facts}
               <Block step="letter">{props.letterBody}</Block>
-              {props.hasForm ? <Block step="form">{props.formBody}</Block> : null}
+              {props.hasForm && !(sending && props.formFailed) ? <Block step="form">{props.formBody}</Block> : null}
             </div>
           </PrimaryDemoted.Provider>
           <div className="ap-w-col is-side">

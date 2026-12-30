@@ -51,7 +51,7 @@ describe('format: строка вакансии B640', () => {
     expect(rowGeo(item({ isRemote: true, workFormat: 'remote', remoteScope: 'global' }))).toBe(
       'Удалённо · везде',
     );
-    expect(rowGeo(item({ workFormat: 'office' }))).toBe('Не указана');
+    expect(rowGeo(item({ workFormat: 'office' }))).toBe('');
   });
 
   it('B764: место — только слово об удалёнке, формат «в офисе» — без английского «Remote»', () => {

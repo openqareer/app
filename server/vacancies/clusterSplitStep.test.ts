@@ -200,6 +200,20 @@ describe('cluster split step (B752)', () => {
     expect(splitClustersStep(db, { chunk: 200, now: 4_000 })).toMatchObject({ split: 1 });
   });
 
+  it('takes back the address of a founder that ordinary clustering absorbed after the split', () => {
+    const { db, keptId } = seed();
+    const before = snapshot(db);
+    const { stepId } = splitClustersStep(db, { chunk: 200, now: 1_000 });
+    db.prepare(
+      "INSERT OR REPLACE INTO vacancy_catalog_redirects VALUES (?, '/x', 'cluster-other', 'k', ?, 1)",
+    ).run(vacancyKey(keptId), `absorb-${keptId}`);
+    revertClusterSplitStep(db, stepId!);
+    expect(snapshot(db)).toEqual(before);
+    expect(db.prepare('SELECT count(*) AS n FROM vacancy_catalog_redirects').get()).toEqual({
+      n: 0,
+    });
+  });
+
   it('drops a foreign source without a pool record, names it in the log and reverts it', () => {
     const { db } = seed();
     const cluster = collided(

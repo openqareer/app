@@ -65,3 +65,17 @@ describe('B868: проверка VPN у hh.ru', () => {
     });
   });
 });
+
+describe('B868: hh.ru не даёт поднять это резюме', () => {
+  it('причина сохраняется своим кодом, паузы нет', () => {
+    const now = new Date('2026-12-30T11:00:00.000Z');
+    for (const outcome of ['no_resume', 'no_button'] as const) {
+      expect(applyOutcome(outcome, now, () => 0)).toEqual({
+        lastResult: 'error',
+        lastReason: outcome,
+        lastResultAt: now.toISOString(),
+        nextRaiseAt: '2026-12-30T15:00:00.000Z',
+      });
+    }
+  });
+});

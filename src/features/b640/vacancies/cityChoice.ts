@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { parseVacancyLocation } from '../../../../shared/locationTree';
 import type { ApplicationView } from '../../applications/applicationsApi';
 import { getDecisionProfile } from '../../coach/coachApi';
 import type { MatchedVacancyItem } from '../../coach/cabinetTypes';
@@ -19,6 +20,16 @@ export function rememberCity(vacancyId: string): void {
 }
 
 type Places = NonNullable<Cluster['places']>;
+
+/** Места фильтра списка по городу; пусто — фильтра нет. */
+let filtered: readonly string[] = [];
+
+/** Новый фильтр отменяет прежний выбор города: человек назвал другой. */
+export function setFilterCities(locations: readonly string[]): void {
+  if (locations.join('\n') === filtered.join('\n')) return;
+  filtered = [...locations];
+  if (filtered.length > 0) picked.clear();
+}
 
 /** Города по id записи: если запись другого города не прочиталась, выбор на экране остаётся. */
 const seenPlaces = new Map<string, Places>();
@@ -72,9 +83,28 @@ export function savedEntry(byCluster: Links, cluster: Cluster): ApplicationView 
 // eslint-disable-next-line i18n/no-untranslated-text -- буквы для сравнения названий
 const fold = (city: string): string => city.trim().toLocaleLowerCase('ru-RU').replaceAll('ё', 'е');
 
+/** Запись города из фильтра; если фильтр оставляет и свою — она. `undefined` — фильтр ни при чём. */
+function filteredVacancyId(cluster: Cluster, places: Places): string | undefined {
+  if (filtered.length === 0) return undefined;
+  const cityOf = (location: string) => parseVacancyLocation({ location })?.city;
+  const cities = new Set(filtered.map(cityOf).filter(Boolean));
+  const kept = places.filter(
+    (place) => filtered.includes(place.location) || cities.has(place.city),
+  );
+  const own = kept.find((place) => place.vacancyId === cluster.id);
+  return (own ?? kept[0])?.vacancyId;
+}
+
+/** Фильтр увёл к записи другого города: адрес основной записи тогда чужой. */
+export function filterMovesRecord(cluster: Cluster): boolean {
+  if (!cluster.places) return false;
+  const target = filteredVacancyId(cluster, cluster.places);
+  return target !== undefined && target !== cluster.id;
+}
+
 /**
- * Запись по умолчанию: открытая запись с откликом; иначе выбор человека, затем город отклика,
- * затем город из географии кандидата, иначе сама запись.
+ * Запись по умолчанию: открытая запись с откликом; иначе выбор человека,
+ * затем город фильтра списка, город отклика, город из географии кандидата, иначе сама запись.
  */
 export function preferredVacancyId(
   cluster: Cluster,
@@ -89,6 +119,8 @@ export function preferredVacancyId(
   if (own && sent(own)) return cluster.id;
   const chosen = [...picked].reverse().find((id) => ids.includes(id));
   if (chosen) return chosen;
+  const inFilter = filteredVacancyId(cluster, places);
+  if (inFilter) return inFilter;
   const applied = ids.find((id) => {
     const application = byCluster.get(id);
     return application !== undefined && sent(application);
