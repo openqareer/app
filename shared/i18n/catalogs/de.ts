@@ -5183,6 +5183,7 @@
 "Приглашение на интервью":["Einladung zum Interview"],\
 "Сайт компании":["Firmenwebsite"],\
 "{count, plural, one {# вопрос} few {# вопроса} many {# вопросов} other {# вопроса}} без ответа":[["count","plural",{"one":["#"," Frage"],"other":["#"," Fragen"]}]," unbeantwortet"],\
+"автоотклик":["automatische Bewerbung"],\
 "анкета в чате hh.ru":["Formular im hh.ru-Chat"],\
 "без ответа":["keine Antwort"],\
 "Без ответа":["Keine Antwort"],\
@@ -5191,6 +5192,9 @@
 "в архиве":["archiviert"],\
 "в очереди с":["in der Warteschlange seit"],\
 "вакансия закрыта":["Stelle geschlossen"],\
+"Вакансия закрыта, отклик не отправлен":["Stelle geschlossen, Bewerbung nicht gesendet"],\
+"Вакансия изменилась, отклик не отправлен":["Stelle geändert, Bewerbung nicht gesendet"],\
+"Вакансия не найдена, отклик не отправлен":["Stelle nicht gefunden, Bewerbung nicht gesendet"],\
 "готовим":["in Vorbereitung"],\
 "доставлен":["zugestellt"],\
 "Ждём компанию":["Warten auf das Unternehmen"],\
@@ -5205,6 +5209,7 @@
 "не доставлен":["nicht zugestellt"],\
 "не отправлен":["nicht gesendet"],\
 "Не отправлен":["Nicht gesendet"],\
+"Не удалось определить город вакансии, отклик не отправлен":["Ort der Stelle nicht ermittelt, Bewerbung nicht gesendet"],\
 "нужна анкета":["Formular nötig"],\
 "ответ":["Antwort"],\
 "ответили":["geantwortet"],\
@@ -5214,6 +5219,7 @@
 "Ответьте на оффер":["Antworten Sie auf das Angebot"],\
 "отказ":["Absage"],\
 "Отказ получен":["Absage erhalten"],\
+"Откликнуться можно только на сайте компании":["Bewerbung nur auf der Website des Unternehmens möglich"],\
 "отправлен":["gesendet"],\
 "Отправьте анкету":["Senden Sie das Formular"],\
 "Отправьте ещё раз":["Senden Sie es erneut"],\
@@ -5313,9 +5319,8 @@
 "Уведомления, есть важное":["Benachrichtigungen, mit Wichtigem"],\
 "Уведомления, новых: {count}":["Benachrichtigungen, ",["count"]," neu"],\
 "Уведомления, новых: {count}, есть важное":["Benachrichtigungen, ",["count"]," neu, mit Wichtigem"],\
-"Обновление готово":["Update ist bereit"],\
-"Перезапустим, когда закончится отправка":["Wir starten neu, sobald das Senden abgeschlossen ist"],\
-"Перезапустить без сохранения":["Ohne Speichern neu starten"],\
+"Загрузка обновления":["Update wird geladen"],\
+"Обновление приложения":["App-Update"],\
 "nav.responses":["Beworben"],\
 "nav.today":["Heute"],\
 "Карьерный дневник":["Karriere-Tagebuch"],\
@@ -5329,6 +5334,21 @@
 "Назад к цифровому следу":["Zurück zur Online-Präsenz"],\
 "Назад: {label}":["Zurück zu ",["label"]],\
 "Открываем ИИ-консультанта…":["KI-Coach wird geöffnet…"],\
+"Доступна новая версия":["Neue Version verfügbar"],\
+"Доступна новая версия. Нажмите, чтобы загрузить":["Neue Version verfügbar. Klicken, um sie herunterzuladen"],\
+"Доступно обновление":["Update verfügbar"],\
+"Загружаем обновление · {percent} %":["Update wird geladen · ",["percent"]," %"],\
+"Загружается новая версия: {percent} %":["Neue Version wird geladen: ",["percent"]," %"],\
+"Загружается: {percent} %":["Wird geladen: ",["percent"]," %"],\
+"Загрузить":["Herunterladen"],\
+"Не загрузилось — нажмите, чтобы повторить":["Download fehlgeschlagen. Klicken, um es erneut zu versuchen"],\
+"Не удалось загрузить новую версию. Нажмите, чтобы повторить":["Die neue Version konnte nicht geladen werden. Klicken, um es erneut zu versuchen"],\
+"Не удалось загрузить обновление":["Update konnte nicht geladen werden"],\
+"Новая версия готова — применится при перезапуске":["Neue Version ist bereit und wird beim Neustart aktiv"],\
+"Новая версия готова и применится при перезапуске. Нажмите, чтобы перезапустить сейчас":["Neue Version ist bereit und wird beim Neustart aktiv. Klicken, um jetzt neu zu starten"],\
+"Обновление готово":["Update ist bereit"],\
+"Перезапустим, когда закончится отправка":["Wir starten neu, sobald das Senden abgeschlossen ist"],\
+"Перезапустить без сохранения":["Ohne Speichern neu starten"],\
 "{who} · интервью {when}":[["who"]," · Interview ",["when"]],\
 "Ближайшее: {nearest}.":["Als Nächstes: ",["nearest"],"."],\
 "Ещё {waiting, plural, one {# отклик ждёт} few {# отклика ждут} many {# откликов ждут} other {# отклика ждут}} вас":[["waiting","plural",{"one":["#"," weitere Bewerbung wartet"],"other":["#"," weitere Bewerbungen warten"]}]," auf Sie"],\

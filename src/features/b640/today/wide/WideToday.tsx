@@ -2,6 +2,7 @@ import { t } from '../../../../../shared/i18n/t';
 import { useMemo } from 'react';
 import type { CandidateStatusToday } from '../../../../../shared/candidateStatus';
 import { loadCampaign } from '../../career/careerApi';
+import { useRestartOffered } from '../../shell/updateView';
 import { useHintOpen } from '../../hints/hintOpen';
 import { getStatus } from '../../profile/statusChoice';
 import type { ResponseEvent } from '../responseEventsModel';
@@ -117,6 +118,7 @@ function DayBlocks(props: WideTodayProps) {
   const { today, events, debrief } = props;
   const items = props.items ?? [];
   const hintOpen = useHintOpen();
+  const restartOffered = useRestartOffered();
   const dismissals = useDismissals(today.snapshot?.todayDismissed);
   if (!today.snapshot) {
     return today.failed ? (
@@ -149,7 +151,7 @@ function DayBlocks(props: WideTodayProps) {
       <Notices props={props} dismissals={dismissals} />
       {first ? (
         <Hideable cardKey={queueCardKey(first, items)} dismissals={dismissals}>
-          <LeadCard lead={wideLead(first)} quiet={Boolean(debrief) || hintOpen} />
+          <LeadCard lead={wideLead(first)} quiet={Boolean(debrief) || hintOpen || restartOffered} />
         </Hideable>
       ) : null}
       <SilentLine

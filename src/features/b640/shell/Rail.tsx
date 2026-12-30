@@ -3,6 +3,7 @@ import { Icon } from '../kit/Icon';
 import { B640_HOME_PATH, type B640Nav } from '../routes';
 import { BrandMark } from './BrandMark';
 import { Link } from './Link';
+import { UpdateRailButton } from './UpdateRailButton';
 import { RAIL_ACCOUNT, RAIL_ITEMS, type NavItem } from './navigation';
 
 function RailLink({
@@ -40,6 +41,7 @@ export function Rail({ active }: { readonly active: B640Nav | null }) {
         ))}
       </div>
       <div className="rail-bottom">
+        <UpdateRailButton />
         <RailLink item={RAIL_ACCOUNT} active={active === 'settings'} className="nav rail-end" />
       </div>
     </nav>

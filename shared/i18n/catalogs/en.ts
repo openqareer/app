@@ -5183,6 +5183,7 @@
 "Приглашение на интервью":["Interview invitation"],\
 "Сайт компании":["Company site"],\
 "{count, plural, one {# вопрос} few {# вопроса} many {# вопросов} other {# вопроса}} без ответа":[["count","plural",{"one":["#"," question"],"other":["#"," questions"]}]," unanswered"],\
+"автоотклик":["auto-application"],\
 "анкета в чате hh.ru":["form in the hh.ru chat"],\
 "без ответа":["no reply"],\
 "Без ответа":["No reply"],\
@@ -5191,6 +5192,9 @@
 "в архиве":["archived"],\
 "в очереди с":["queued since"],\
 "вакансия закрыта":["job closed"],\
+"Вакансия закрыта, отклик не отправлен":["The job is closed, application not sent"],\
+"Вакансия изменилась, отклик не отправлен":["The job has changed, application not sent"],\
+"Вакансия не найдена, отклик не отправлен":["The job was not found, application not sent"],\
 "готовим":["preparing"],\
 "доставлен":["delivered"],\
 "Ждём компанию":["Waiting for the company"],\
@@ -5205,6 +5209,7 @@
 "не доставлен":["not delivered"],\
 "не отправлен":["not sent"],\
 "Не отправлен":["Not sent"],\
+"Не удалось определить город вакансии, отклик не отправлен":["Couldn’t determine the job’s city, application not sent"],\
 "нужна анкета":["form needed"],\
 "ответ":["answer"],\
 "ответили":["replied"],\
@@ -5214,6 +5219,7 @@
 "Ответьте на оффер":["Reply to the offer"],\
 "отказ":["rejected"],\
 "Отказ получен":["You were rejected"],\
+"Откликнуться можно только на сайте компании":["You can apply only on the company’s website"],\
 "отправлен":["sent"],\
 "Отправьте анкету":["Send the form"],\
 "Отправьте ещё раз":["Send it again"],\
@@ -5313,9 +5319,8 @@
 "Уведомления, есть важное":["Notifications, including important ones"],\
 "Уведомления, новых: {count}":["Notifications, ",["count"]," new"],\
 "Уведомления, новых: {count}, есть важное":["Notifications, ",["count"]," new, including important ones"],\
-"Обновление готово":["Update ready"],\
-"Перезапустим, когда закончится отправка":["We’ll restart once sending is finished"],\
-"Перезапустить без сохранения":["Restart without saving"],\
+"Загрузка обновления":["Downloading update"],\
+"Обновление приложения":["App update"],\
 "nav.responses":["Applied"],\
 "nav.today":["Today"],\
 "Карьерный дневник":["Career journal"],\
@@ -5329,6 +5334,21 @@
 "Назад к цифровому следу":["Back to Online presence"],\
 "Назад: {label}":["Back to ",["label"]],\
 "Открываем ИИ-консультанта…":["Opening AI coach…"],\
+"Доступна новая версия":["New version available"],\
+"Доступна новая версия. Нажмите, чтобы загрузить":["New version available. Click to download"],\
+"Доступно обновление":["Update available"],\
+"Загружаем обновление · {percent} %":["Downloading update · ",["percent"],"%"],\
+"Загружается новая версия: {percent} %":["Downloading the new version: ",["percent"],"%"],\
+"Загружается: {percent} %":["Downloading: ",["percent"],"%"],\
+"Загрузить":["Download"],\
+"Не загрузилось — нажмите, чтобы повторить":["Download failed. Click to try again"],\
+"Не удалось загрузить новую версию. Нажмите, чтобы повторить":["Couldn’t download the new version. Click to try again"],\
+"Не удалось загрузить обновление":["Couldn’t download the update"],\
+"Новая версия готова — применится при перезапуске":["New version ready. It applies when you restart"],\
+"Новая версия готова и применится при перезапуске. Нажмите, чтобы перезапустить сейчас":["New version ready. It applies when you restart. Click to restart now"],\
+"Обновление готово":["Update ready"],\
+"Перезапустим, когда закончится отправка":["We’ll restart once sending is finished"],\
+"Перезапустить без сохранения":["Restart without saving"],\
 "{who} · интервью {when}":[["who"]," · interview ",["when"]],\
 "Ближайшее: {nearest}.":["Next up: ",["nearest"],"."],\
 "Ещё {waiting, plural, one {# отклик ждёт} few {# отклика ждут} many {# откликов ждут} other {# отклика ждут}} вас":[["waiting","plural",{"one":["#"," more application is"],"other":["#"," more applications are"]}]," waiting for you"],\

@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { listApplicationsPage } from '../../applications/applicationsApi';
+import { isDeadDrop } from '../../../../shared/autoApplyDrop';
+import { getResponseSummary } from '../responses/data/responseSummaryApi';
 import { getB640Offers } from '../offers/data/offersApi';
 
 /** Числа у вкладок по коду узла: «Отклики» и «Офферы». */
@@ -19,8 +21,13 @@ export function useResponsesTabCounts(enabled: boolean): TabCounts {
     const add = (code: string, count: number) => {
       if (!controller.signal.aborted) setCounts((current) => ({ ...current, [code]: count }));
     };
-    listApplicationsPage({ limit: 1, offset: 0 }, controller.signal).then(
-      (page) => add('o01', page.meta.total),
+    // Снятые автоотклики стоят только в «Архиве» (B997), в числе раздела их нет.
+    const shelved = getResponseSummary(controller.signal).then(
+      ({ autoApplyDrops = [] }) => autoApplyDrops.filter(({ reason }) => isDeadDrop(reason)).length,
+      () => 0,
+    );
+    Promise.all([listApplicationsPage({ limit: 1, offset: 0 }, controller.signal), shelved]).then(
+      ([page, hidden]) => add('o01', page.meta.total - hidden),
       () => undefined,
     );
     getB640Offers(controller.signal).then(

@@ -5183,6 +5183,7 @@
 "Приглашение на интервью":["Convite para entrevista"],\
 "Сайт компании":["Site da empresa"],\
 "{count, plural, one {# вопрос} few {# вопроса} many {# вопросов} other {# вопроса}} без ответа":[["count","plural",{"one":["#"," pergunta"],"other":["#"," perguntas"]}]," sem resposta"],\
+"автоотклик":["candidatura automática"],\
 "анкета в чате hh.ru":["formulário no chat do hh.ru"],\
 "без ответа":["sem resposta"],\
 "Без ответа":["Sem resposta"],\
@@ -5191,6 +5192,9 @@
 "в архиве":["arquivada"],\
 "в очереди с":["na fila desde"],\
 "вакансия закрыта":["vaga encerrada"],\
+"Вакансия закрыта, отклик не отправлен":["A vaga foi encerrada, candidatura não enviada"],\
+"Вакансия изменилась, отклик не отправлен":["A vaga mudou, candidatura não enviada"],\
+"Вакансия не найдена, отклик не отправлен":["A vaga não foi encontrada, candidatura não enviada"],\
 "готовим":["preparando"],\
 "доставлен":["entregue"],\
 "Ждём компанию":["Aguardando a empresa"],\
@@ -5205,6 +5209,7 @@
 "не доставлен":["não entregue"],\
 "не отправлен":["não enviada"],\
 "Не отправлен":["Não enviada"],\
+"Не удалось определить город вакансии, отклик не отправлен":["Não foi possível identificar a cidade da vaga, candidatura não enviada"],\
 "нужна анкета":["formulário necessário"],\
 "ответ":["resposta"],\
 "ответили":["responderam"],\
@@ -5214,6 +5219,7 @@
 "Ответьте на оффер":["Responda à proposta"],\
 "отказ":["recusada"],\
 "Отказ получен":["Você foi recusado"],\
+"Откликнуться можно только на сайте компании":["Só é possível se candidatar no site da empresa"],\
 "отправлен":["enviada"],\
 "Отправьте анкету":["Envie o formulário"],\
 "Отправьте ещё раз":["Envie de novo"],\
@@ -5313,9 +5319,8 @@
 "Уведомления, есть важное":["Notificações, incluindo importantes"],\
 "Уведомления, новых: {count}":["Notificações, ",["count"]," novas"],\
 "Уведомления, новых: {count}, есть важное":["Notificações, ",["count"]," novas, incluindo importantes"],\
-"Обновление готово":["Atualização pronta"],\
-"Перезапустим, когда закончится отправка":["Vamos reiniciar quando o envio terminar"],\
-"Перезапустить без сохранения":["Reiniciar sem salvar"],\
+"Загрузка обновления":["Download da atualização"],\
+"Обновление приложения":["Atualização do aplicativo"],\
 "nav.responses":["Enviadas"],\
 "nav.today":["Hoje"],\
 "Карьерный дневник":["Diário de carreira"],\
@@ -5329,6 +5334,21 @@
 "Назад к цифровому следу":["Voltar a Presença online"],\
 "Назад: {label}":["Voltar a ",["label"]],\
 "Открываем ИИ-консультанта…":["Abrindo o coach de IA…"],\
+"Доступна новая версия":["Nova versão disponível"],\
+"Доступна новая версия. Нажмите, чтобы загрузить":["Nova versão disponível. Clique para baixar"],\
+"Доступно обновление":["Atualização disponível"],\
+"Загружаем обновление · {percent} %":["Baixando a atualização · ",["percent"],"%"],\
+"Загружается новая версия: {percent} %":["Baixando a nova versão: ",["percent"],"%"],\
+"Загружается: {percent} %":["Baixando: ",["percent"],"%"],\
+"Загрузить":["Baixar"],\
+"Не загрузилось — нажмите, чтобы повторить":["O download falhou. Clique para tentar de novo"],\
+"Не удалось загрузить новую версию. Нажмите, чтобы повторить":["Não foi possível baixar a nova versão. Clique para tentar de novo"],\
+"Не удалось загрузить обновление":["Não foi possível baixar a atualização"],\
+"Новая версия готова — применится при перезапуске":["Nova versão pronta: será aplicada ao reiniciar"],\
+"Новая версия готова и применится при перезапуске. Нажмите, чтобы перезапустить сейчас":["Nova versão pronta: será aplicada ao reiniciar. Clique para reiniciar agora"],\
+"Обновление готово":["Atualização pronta"],\
+"Перезапустим, когда закончится отправка":["Vamos reiniciar quando o envio terminar"],\
+"Перезапустить без сохранения":["Reiniciar sem salvar"],\
 "{who} · интервью {when}":[["who"]," · entrevista ",["when"]],\
 "Ближайшее: {nearest}.":["Em breve: ",["nearest"],"."],\
 "Ещё {waiting, plural, one {# отклик ждёт} few {# отклика ждут} many {# откликов ждут} other {# отклика ждут}} вас":[["waiting","plural",{"one":["Mais ","#"," candidatura espera"],"other":["Mais ","#"," candidaturas esperam"]}]," por você"],\

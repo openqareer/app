@@ -20744,6 +20744,10 @@ msgid "{count, plural, one {# вопрос} few {# вопроса} many {# во�
 msgstr "{count, plural, one {# Frage} other {# Fragen}} unbeantwortet"
 
 #. js-lingui-explicit-id
+msgid "автоотклик"
+msgstr "automatische Bewerbung"
+
+#. js-lingui-explicit-id
 msgid "анкета в чате hh.ru"
 msgstr "Formular im hh.ru-Chat"
 
@@ -20774,6 +20778,18 @@ msgstr "in der Warteschlange seit"
 #. js-lingui-explicit-id
 msgid "вакансия закрыта"
 msgstr "Stelle geschlossen"
+
+#. js-lingui-explicit-id
+msgid "Вакансия закрыта, отклик не отправлен"
+msgstr "Stelle geschlossen, Bewerbung nicht gesendet"
+
+#. js-lingui-explicit-id
+msgid "Вакансия изменилась, отклик не отправлен"
+msgstr "Stelle geändert, Bewerbung nicht gesendet"
+
+#. js-lingui-explicit-id
+msgid "Вакансия не найдена, отклик не отправлен"
+msgstr "Stelle nicht gefunden, Bewerbung nicht gesendet"
 
 #. js-lingui-explicit-id
 msgid "готовим"
@@ -20832,6 +20848,10 @@ msgid "Не отправлен"
 msgstr "Nicht gesendet"
 
 #. js-lingui-explicit-id
+msgid "Не удалось определить город вакансии, отклик не отправлен"
+msgstr "Ort der Stelle nicht ermittelt, Bewerbung nicht gesendet"
+
+#. js-lingui-explicit-id
 msgid "нужна анкета"
 msgstr "Formular nötig"
 
@@ -20866,6 +20886,10 @@ msgstr "Absage"
 #. js-lingui-explicit-id
 msgid "Отказ получен"
 msgstr "Absage erhalten"
+
+#. js-lingui-explicit-id
+msgid "Откликнуться можно только на сайте компании"
+msgstr "Bewerbung nur auf der Website des Unternehmens möglich"
 
 #. js-lingui-explicit-id
 msgid "отправлен"
@@ -21264,16 +21288,12 @@ msgid "Уведомления, новых: {count}, есть важное"
 msgstr "Benachrichtigungen, {count} neu, mit Wichtigem"
 
 #. js-lingui-explicit-id
-msgid "Обновление готово"
-msgstr "Update ist bereit"
+msgid "Загрузка обновления"
+msgstr "Update wird geladen"
 
 #. js-lingui-explicit-id
-msgid "Перезапустим, когда закончится отправка"
-msgstr "Wir starten neu, sobald das Senden abgeschlossen ist"
-
-#. js-lingui-explicit-id
-msgid "Перезапустить без сохранения"
-msgstr "Ohne Speichern neu starten"
+msgid "Обновление приложения"
+msgstr "App-Update"
 
 #. js-lingui-explicit-id
 msgid "nav.responses"
@@ -21326,6 +21346,66 @@ msgstr "Zurück zu {label}"
 #. js-lingui-explicit-id
 msgid "Открываем ИИ-консультанта…"
 msgstr "KI-Coach wird geöffnet…"
+
+#. js-lingui-explicit-id
+msgid "Доступна новая версия"
+msgstr "Neue Version verfügbar"
+
+#. js-lingui-explicit-id
+msgid "Доступна новая версия. Нажмите, чтобы загрузить"
+msgstr "Neue Version verfügbar. Klicken, um sie herunterzuladen"
+
+#. js-lingui-explicit-id
+msgid "Доступно обновление"
+msgstr "Update verfügbar"
+
+#. js-lingui-explicit-id
+msgid "Загружаем обновление · {percent} %"
+msgstr "Update wird geladen · {percent} %"
+
+#. js-lingui-explicit-id
+msgid "Загружается новая версия: {percent} %"
+msgstr "Neue Version wird geladen: {percent} %"
+
+#. js-lingui-explicit-id
+msgid "Загружается: {percent} %"
+msgstr "Wird geladen: {percent} %"
+
+#. js-lingui-explicit-id
+msgid "Загрузить"
+msgstr "Herunterladen"
+
+#. js-lingui-explicit-id
+msgid "Не загрузилось — нажмите, чтобы повторить"
+msgstr "Download fehlgeschlagen. Klicken, um es erneut zu versuchen"
+
+#. js-lingui-explicit-id
+msgid "Не удалось загрузить новую версию. Нажмите, чтобы повторить"
+msgstr "Die neue Version konnte nicht geladen werden. Klicken, um es erneut zu versuchen"
+
+#. js-lingui-explicit-id
+msgid "Не удалось загрузить обновление"
+msgstr "Update konnte nicht geladen werden"
+
+#. js-lingui-explicit-id
+msgid "Новая версия готова — применится при перезапуске"
+msgstr "Neue Version ist bereit und wird beim Neustart aktiv"
+
+#. js-lingui-explicit-id
+msgid "Новая версия готова и применится при перезапуске. Нажмите, чтобы перезапустить сейчас"
+msgstr "Neue Version ist bereit und wird beim Neustart aktiv. Klicken, um jetzt neu zu starten"
+
+#. js-lingui-explicit-id
+msgid "Обновление готово"
+msgstr "Update ist bereit"
+
+#. js-lingui-explicit-id
+msgid "Перезапустим, когда закончится отправка"
+msgstr "Wir starten neu, sobald das Senden abgeschlossen ist"
+
+#. js-lingui-explicit-id
+msgid "Перезапустить без сохранения"
+msgstr "Ohne Speichern neu starten"
 
 #. js-lingui-explicit-id
 msgid "{who} · интервью {when}"

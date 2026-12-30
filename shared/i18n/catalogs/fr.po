@@ -20744,6 +20744,10 @@ msgid "{count, plural, one {# вопрос} few {# вопроса} many {# во�
 msgstr "{count, plural, one {# question sans réponse} other {# questions sans réponse}}"
 
 #. js-lingui-explicit-id
+msgid "автоотклик"
+msgstr "candidature automatique"
+
+#. js-lingui-explicit-id
 msgid "анкета в чате hh.ru"
 msgstr "questionnaire dans le chat hh.ru"
 
@@ -20774,6 +20778,18 @@ msgstr "en file depuis"
 #. js-lingui-explicit-id
 msgid "вакансия закрыта"
 msgstr "offre clôturée"
+
+#. js-lingui-explicit-id
+msgid "Вакансия закрыта, отклик не отправлен"
+msgstr "L’offre est fermée, candidature non envoyée"
+
+#. js-lingui-explicit-id
+msgid "Вакансия изменилась, отклик не отправлен"
+msgstr "L’offre a changé, candidature non envoyée"
+
+#. js-lingui-explicit-id
+msgid "Вакансия не найдена, отклик не отправлен"
+msgstr "Offre introuvable, candidature non envoyée"
 
 #. js-lingui-explicit-id
 msgid "готовим"
@@ -20832,6 +20848,10 @@ msgid "Не отправлен"
 msgstr "Non envoyée"
 
 #. js-lingui-explicit-id
+msgid "Не удалось определить город вакансии, отклик не отправлен"
+msgstr "Impossible de déterminer la ville de l’offre, candidature non envoyée"
+
+#. js-lingui-explicit-id
 msgid "нужна анкета"
 msgstr "questionnaire requis"
 
@@ -20866,6 +20886,10 @@ msgstr "refusée"
 #. js-lingui-explicit-id
 msgid "Отказ получен"
 msgstr "Votre candidature a été refusée"
+
+#. js-lingui-explicit-id
+msgid "Откликнуться можно только на сайте компании"
+msgstr "Vous pouvez postuler uniquement sur le site de l’entreprise"
 
 #. js-lingui-explicit-id
 msgid "отправлен"
@@ -21264,16 +21288,12 @@ msgid "Уведомления, новых: {count}, есть важное"
 msgstr "Notifications, {count} nouvelles, dont les importantes"
 
 #. js-lingui-explicit-id
-msgid "Обновление готово"
-msgstr "Mise à jour prête"
+msgid "Загрузка обновления"
+msgstr "Téléchargement de la mise à jour"
 
 #. js-lingui-explicit-id
-msgid "Перезапустим, когда закончится отправка"
-msgstr "Redémarrage dès la fin de l’envoi"
-
-#. js-lingui-explicit-id
-msgid "Перезапустить без сохранения"
-msgstr "Redémarrer sans enregistrer"
+msgid "Обновление приложения"
+msgstr "Mise à jour de l’application"
 
 #. js-lingui-explicit-id
 msgid "nav.responses"
@@ -21326,6 +21346,66 @@ msgstr "Retour à {label}"
 #. js-lingui-explicit-id
 msgid "Открываем ИИ-консультанта…"
 msgstr "Ouverture du coach IA…"
+
+#. js-lingui-explicit-id
+msgid "Доступна новая версия"
+msgstr "Nouvelle version disponible"
+
+#. js-lingui-explicit-id
+msgid "Доступна новая версия. Нажмите, чтобы загрузить"
+msgstr "Nouvelle version disponible. Cliquez pour la télécharger"
+
+#. js-lingui-explicit-id
+msgid "Доступно обновление"
+msgstr "Mise à jour disponible"
+
+#. js-lingui-explicit-id
+msgid "Загружаем обновление · {percent} %"
+msgstr "Téléchargement de la mise à jour · {percent} %"
+
+#. js-lingui-explicit-id
+msgid "Загружается новая версия: {percent} %"
+msgstr "Téléchargement de la nouvelle version : {percent} %"
+
+#. js-lingui-explicit-id
+msgid "Загружается: {percent} %"
+msgstr "Téléchargement : {percent} %"
+
+#. js-lingui-explicit-id
+msgid "Загрузить"
+msgstr "Télécharger"
+
+#. js-lingui-explicit-id
+msgid "Не загрузилось — нажмите, чтобы повторить"
+msgstr "Échec du téléchargement. Cliquez pour réessayer"
+
+#. js-lingui-explicit-id
+msgid "Не удалось загрузить новую версию. Нажмите, чтобы повторить"
+msgstr "Impossible de télécharger la nouvelle version. Cliquez pour réessayer"
+
+#. js-lingui-explicit-id
+msgid "Не удалось загрузить обновление"
+msgstr "Impossible de télécharger la mise à jour"
+
+#. js-lingui-explicit-id
+msgid "Новая версия готова — применится при перезапуске"
+msgstr "Nouvelle version prête : elle s’appliquera au redémarrage"
+
+#. js-lingui-explicit-id
+msgid "Новая версия готова и применится при перезапуске. Нажмите, чтобы перезапустить сейчас"
+msgstr "Nouvelle version prête : elle s’appliquera au redémarrage. Cliquez pour redémarrer maintenant"
+
+#. js-lingui-explicit-id
+msgid "Обновление готово"
+msgstr "Mise à jour prête"
+
+#. js-lingui-explicit-id
+msgid "Перезапустим, когда закончится отправка"
+msgstr "Redémarrage dès la fin de l’envoi"
+
+#. js-lingui-explicit-id
+msgid "Перезапустить без сохранения"
+msgstr "Redémarrer sans enregistrer"
 
 #. js-lingui-explicit-id
 msgid "{who} · интервью {when}"
