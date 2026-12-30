@@ -81,8 +81,8 @@ describe('GET /api/v1/admin/vacancy-sources (B970)', () => {
     expect(walk).toHaveBeenCalledTimes(1);
   });
 
-  it.each(['offset=abc', 'offset=-1', 'status=broken'])('%s — это 400', async (query) => {
+  it.each(['offset=abc', 'offset=-1', 'status=broken'])('%s — это 422', async (query) => {
     const { list } = await createAdminApp();
-    expect((await list(query)).statusCode).toBe(400);
+    expect((await list(query)).statusCode).toBe(422);
   });
 });
