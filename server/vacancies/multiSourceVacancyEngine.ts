@@ -9,6 +9,7 @@ import type { CollectorWiring, PreparedReading } from './collectorIntake';
 import type { StoredResult } from './collectorResult';
 import { logGoneEvidence } from './goneEvidence';
 import { isCompanySite } from './companySitePage';
+import { withMissedLinks } from './missedLinks';
 import { closesByPageOnly, pageRemovalEnabled, strictClosureProbe } from './pageConfirmedRemoval';
 import { confirmsAlive, OPEN_PAGE_SAVE_EVERY_MS, type PageEvidence } from './pageGoneTrust';
 import { mixRereads, needsReread, pickRereads } from './onceReread';
@@ -2725,20 +2726,18 @@ export class MultiSourceVacancyEngine {
     const slice = await this.sourceSlice(source.id);
     const unread = { read: read.seen.size, refused: false };
     this.settleReading(source, slice, endMs, read.complete, unread);
-    this.markMissed(source.id, read, before);
+    await this.markMissed(source.id, read, before);
     if (tally.fresh > 0) this.workdayDescriptions?.wake(source.id);
     return { sourceId: source.id, status: 'healthy', fetched: read.seen.size, kept: tally.fresh };
   }
 
   /** Обвал списка, обрыв и расхождение с числом площадки пометок не ставят и не снимают. */
-  private markMissed(sourceId: string, read: PartsRead, before: number): void {
+  private async markMissed(sourceId: string, read: PartsRead, before: number): Promise<void> {
     const listed = read.seen.size;
     const trusted = read.complete && !refusesSliceReplace(before, listed);
     const marks = trusted
-      ? this.unseenWalk.missed.finishWalk(
-          read.startedMs,
-          this.pool.loadSourceLinks(sourceId),
-          read.seen,
+      ? await withMissedLinks(this.pool, sourceId, read.seen, (missed) =>
+          this.unseenWalk.missed.finishWalk(read.startedMs, missed, read.seen),
         )
       : undefined;
     console.info(

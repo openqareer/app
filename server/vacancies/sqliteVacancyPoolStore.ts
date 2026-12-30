@@ -385,6 +385,7 @@ const ALIVE = 'i.expired = 0';
 /** B761: срез до этого числа записей считается без потока чтения. */
 export const SYNC_SLICE_LIMIT = 24;
 const FRESH = `${ALIVE} AND i.published_ms BETWEEN ? AND ?`;
+const SOURCE_LINKS = `SELECT i.id, i.url FROM vacancy_pool_index i WHERE i.source_id = ? AND ${ALIVE}`;
 /** Запись целиком по живой строке индекса. */
 const PAYLOAD_OF = `SELECT ${poolPayload('p')} AS payload FROM vacancy_pool_index i JOIN vacancy_pool p ON p.id = i.id`;
 
@@ -1392,9 +1393,22 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   }
 
   loadSourceLinks(sourceId: string): VacancyLink[] {
-    return this.database
-      .prepare(`SELECT i.id, i.url FROM vacancy_pool_index i WHERE i.source_id = ? AND ${ALIVE}`)
-      .all(sourceId) as unknown as VacancyLink[];
+    return this.database.prepare(SOURCE_LINKS).all(sourceId) as unknown as VacancyLink[];
+  }
+
+  loadSourceLinksAsync(sourceId: string): Promise<VacancyLink[]> {
+    return readInWorker<VacancyLink>(this.database, SOURCE_LINKS, [sourceId]);
+  }
+
+  liveAmong(sourceId: string, vacancyIds: readonly string[]): ReadonlySet<string> {
+    // `+` держит поиск по первичному ключу: по индексу источника пришлось бы обойти весь срез.
+    const rows = this.database
+      .prepare(
+        `SELECT i.id AS id FROM json_each(?) k CROSS JOIN vacancy_pool_index i ON i.id = k.value
+          WHERE ${ALIVE} AND +i.source_id = ?`,
+      )
+      .all(JSON.stringify(vacancyIds), sourceId) as { id: string }[];
+    return new Set(rows.map((row) => row.id));
   }
 
   /**
