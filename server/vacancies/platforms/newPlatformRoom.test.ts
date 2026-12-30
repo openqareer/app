@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useReadingPositions } from '../readingPosition';
+import { platformCap } from './flags';
 import { hasPlatformRoom, takePlatformRoom } from './newPlatformRoom';
 
 const T0 = Date.UTC(2026, 11, 31, 10);
@@ -17,6 +18,17 @@ describe('место под новые площадки', () => {
     expect(room(3_000).cap).toBe(4_500);
     expect(room(4_500).cap).toBe(4_500);
     expect(room(4_500, 10_000, T0 + 86_400_000).cap).toBe(7_500);
+  });
+
+  it('у «Работы России» занято 18 087: новых до 10 000 всего, 5 000 в сутки', () => {
+    const cap = platformCap('trudvsem', {});
+    const day = (n: number) => T0 + n * 86_400_000;
+    expect(room(18_087, cap).cap).toBe(21_087);
+    expect(room(21_087, cap).cap).toBe(23_087);
+    expect(room(23_087, cap).cap).toBe(23_087);
+    expect(room(23_087, cap, day(1)).cap).toBe(26_087);
+    expect(room(26_087, cap, day(1)).cap).toBe(28_000);
+    expect(room(28_000, cap, day(2)).cap).toBe(28_000);
   });
 
   it('не взятое возвращается в сутки', () => {
