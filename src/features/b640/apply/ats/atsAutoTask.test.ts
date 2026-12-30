@@ -384,6 +384,18 @@ describe('B922: автоотклик через форму работодате�
     expect(from.close).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    ['сайт не открылся', true, 'site_not_opened'],
+    ['сети нет у самого компьютера', false, 'not_started'],
+  ])('B979: %s — отклик не ушёл, окно закрыто', async (_name, isOnline, code) => {
+    vi.stubGlobal('navigator', { onLine: isOnline });
+    const from = sources(undefined, { open: vi.fn(async () => Promise.reject('page_not_loaded')) });
+    expect(await sendSiteTask(TASK, yes, from)).toEqual(NOT_SENT(code));
+    expect(from.send).not.toHaveBeenCalled();
+    expect(from.close).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
+  });
+
   it('в окне форм кандидат: его форму автоотклик не трогает', async () => {
     keepForCandidate();
     const from = sources();

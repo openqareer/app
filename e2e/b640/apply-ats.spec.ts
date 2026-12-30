@@ -242,7 +242,7 @@ test.describe('B787: отклик на сайте работодателя в п
   });
 
   for (const step of ['form', 'send']) {
-    test(`B979: сайт не открылся, отклик на месте, «Повторить» читает анкету (${step})`, async ({
+    test(`B979: сайт не открылся, отклик на месте, «Попробовать снова» читает анкету (${step})`, async ({
       page,
     }, info) => {
       const calls = await open(page, step, { unopened: true });
@@ -251,12 +251,19 @@ test.describe('B787: отклик на сайте работодателя в п
       const place =
         phone && step === 'send' ? page.getByRole('dialog', { name: 'Отправка' }) : page;
       const failed = place
-        .getByText('Сайт компании сейчас не открывается. Попробуйте позже или через другую сеть.')
+        .getByText('Сайт работодателя не открылся из вашей сети. Отклик не отправлен.')
         .locator('visible=true');
       await expect(failed).toHaveCount(1);
       await expect(page.getByText('Вакансия закрыта')).toHaveCount(0);
       await shot(page, `unopened-${step}`, info.project.name);
-      await place.getByRole('button', { name: 'Повторить' }).locator('visible=true').click();
+      await expect(
+        place.getByRole('link', { name: 'Открыть вакансию' }).locator('visible=true').first(),
+      ).toBeVisible();
+      await place
+        .getByRole('button', { name: 'Попробовать снова' })
+        .locator('visible=true')
+        .first()
+        .click();
       await expect(failed).toHaveCount(0);
       await expect.poll(() => commands(page, 'ats_form_open')).toHaveLength(2);
       expect(calls.filter((call) => /^(?:queue|applied)/u.test(call))).toEqual([]);

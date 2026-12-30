@@ -10,6 +10,7 @@ mod ats_embed;
 mod ats_files;
 mod ats_form_scripts;
 mod ats_model;
+mod ats_opening;
 #[cfg(test)]
 mod ats_dayforce_scripts;
 #[cfg(test)]

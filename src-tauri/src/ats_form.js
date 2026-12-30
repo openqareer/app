@@ -1056,6 +1056,7 @@
       fetch(location.href, { redirect: 'manual', headers: { Accept: 'text/html' } }).then(
         function (answer) {
           asked.status = answer.status;
+          asked.check = Boolean(answer.headers) && answer.headers.get('cf-mitigated') === 'challenge';
         },
         function () {},
       );
@@ -1077,6 +1078,26 @@
       .concat(document.title.trim())
       .some(function (words) {
         return CLOSED_TEXT.test(words) || (notFound && NOT_FOUND_TEXT.test(words));
+      });
+  }
+  // The site answered, but refused this visitor: by its code, or by a page of
+  // refusal some boards send with a plain 200. It says nothing of the vacancy.
+  var REFUSED_TEXT =
+    /^(?:403 forbidden|access denied|attention required! \| cloudflare|service temporarily unavailable|access is not authorized from your current location)[.!]?$/i;
+  function refused() {
+    if (document.readyState !== 'complete' || captcha()) return false;
+    var status = pageStatus();
+    // Cloudflare's check passes by itself or by the candidate: it is not a refusal.
+    // Its words follow the visitor's language, so its own marks are read.
+    if (window._cf_chl_opt || (window.__oqPageStatus || {}).check) return false;
+    if (status === 403 || status === 429 || status === 451 || status >= 500) return true;
+    return Array.prototype.slice
+      .call(document.querySelectorAll('h1'))
+      .filter(shown)
+      .map(text)
+      .concat(document.title.trim())
+      .some(function (words) {
+        return REFUSED_TEXT.test(words);
       });
   }
   function missing() {
@@ -1102,10 +1123,12 @@
     if (!form) {
       openForm();
       base.state = missing();
+      base.refused = base.state === 'form_missing' && refused();
       return base;
     }
     if (foreign(form)) {
       base.state = form.querySelector('input[type="password"]') ? 'account_required' : missing();
+      base.refused = base.state === 'form_missing' && refused();
       return base;
     }
     var result = readFields(form);

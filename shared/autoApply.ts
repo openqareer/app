@@ -151,6 +151,9 @@ export const AUTO_APPLY_FOR_CANDIDATE: ReadonlySet<string> = new Set([
   'form_rejected',
 ]);
 
+/** B979: сайт работодателя не открылся: отказ, обрыв или таймаут. О вакансии это ничего не говорит. */
+export const SITE_NOT_OPENED = 'site_not_opened';
+
 /** Проверка показала: отклика на площадке нет. */
 export const AUTO_APPLY_CHECKED_NOT_SENT = 'check_not_sent';
 

@@ -208,6 +208,81 @@ describe('автоотклик через форму работодателя', 
     expect((await take(24 * 60))?.task.taskId).toBe(lever[3]!.id);
   });
 
+  describe('B979: сайт работодателя не открылся', () => {
+    const DAY = 24 * 60;
+    const LEVER = 'https://jobs.lever.co/acme';
+    const open = () =>
+      setup(ALL, { siteForm: ({ payload }) => payload.targetUrl });
+    /** Приложение спрашивает раз в десять минут; `null` — отклика нет. */
+    const take = async (harness: ReturnType<typeof setup>, minute: number, steps = 8) => {
+      for (let step = 0; step <= steps; step += 1) {
+        const now = minute + step * 10;
+        const { task } = await harness.claim(now, ALL);
+        if (task) return { task, now };
+      }
+      return null;
+    };
+
+    it('отклик остаётся в очереди, лимит цел, площадка ждёт сутки, другие идут дальше', async () => {
+      const harness = open();
+      const first = queue(harness, 'site', '1', 0, `${LEVER}/1`);
+      const second = queue(harness, 'site', '2', 0, `${LEVER}/2`);
+      const taken = (await take(harness, 0))!;
+      expect(taken.task.taskId).toBe(first.id);
+      expect(harness.settle(first.id, NOT_SUBMITTED('site_not_opened'), taken.now + 1)).toBe(true);
+
+      expect(harness.actions.getReceipt('alice', first.id)).toBeNull();
+      expect(harness.refunded).toEqual([first.id]);
+      expect(harness.applied).toEqual([]);
+      expect(platformStopOf(harness.actions, 'alice', 'site')).toBeNull();
+      expect(harness.repository.getQueueItem('alice', first.id)).toMatchObject({
+        status: 'approved',
+        payload: { letterText: 'Письмо 1' },
+      });
+      expect(harness.repository.getQueueItem('alice', second.id)?.status).toBe('approved');
+      expect(await take(harness, taken.now + 2)).toBeNull();
+
+      const other = queue(harness, 'site', '3', 0, 'https://jobs.ashbyhq.com/acme/3');
+      const next = (await take(harness, taken.now + 100))!;
+      expect(next.task.taskId).toBe(other.id);
+      harness.settle(other.id, { outcome: 'sent' }, next.now + 1);
+
+      // Полночь паузу не снимает: счёт идёт от самого отказа.
+      expect(await take(harness, taken.now + DAY - 90, 8)).toBeNull();
+      expect((await take(harness, taken.now + DAY + 1))?.task.taskId).toBe(first.id);
+    });
+
+    it('второй раз подряд на том же отклике: он достаётся кандидату, следующая проба — на другом', async () => {
+      const harness = open();
+      const first = queue(harness, 'site', '1', 0, `${LEVER}/1`);
+      const second = queue(harness, 'site', '2', 0, `${LEVER}/2`);
+      let minute = 0;
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        const taken = (await take(harness, minute))!;
+        expect(taken.task.taskId).toBe(first.id);
+        harness.settle(first.id, NOT_SUBMITTED('site_not_opened'), taken.now + 1);
+        minute = taken.now + DAY + 2;
+      }
+      expect(harness.actions.getReceipt('alice', first.id)).toMatchObject({
+        status: 'failed',
+        failureCode: 'site_not_opened',
+      });
+      expect(harness.refunded).toEqual([first.id, first.id]);
+      expect(platformStopOf(harness.actions, 'alice', 'site')).toBeNull();
+      expect(await take(harness, minute - 100)).toBeNull();
+      expect((await take(harness, minute))?.task.taskId).toBe(second.id);
+    });
+
+    it('без отметки «не нажимали» исход неизвестен: сам отклик не повторяется', async () => {
+      const harness = open();
+      const item = queue(harness, 'site', '1', 0, `${LEVER}/1`);
+      const taken = (await take(harness, 0))!;
+      harness.settle(item.id, { outcome: 'failed', failureCode: 'site_not_opened' }, taken.now + 1);
+      expect(harness.actions.getReceipt('alice', item.id)?.status).toBe('attempted');
+      expect(harness.refunded).toEqual([]);
+    });
+  });
+
   it('B979: без отметки «не нажимали» тот же код — неизвестный исход, лимит не возвращается', async () => {
     const harness = setup(ALL);
     const item = queue(harness, 'site', '1');

@@ -53,7 +53,7 @@ import { useApplyCluster } from './useApplyCluster';
 import { useClosedTarget, VacancyClosed } from './VacancyClosed';
 import { Pending, useOpenedName } from './ApplyPending';
 import { VacancyColumn, VacancyText } from './VacancyColumn';
-import { AtsSendStep, readFailedText } from './ats/AtsSendStep';
+import { AtsSendStep, ReadFailed } from './ats/AtsSendStep';
 import { canSendAts, type AtsApplyControls } from './ats/useAtsApply';
 import { useAtsFlow, type AtsFlow } from './ats/useAtsFlow';
 import { UnsavedMark } from './markSent';
@@ -561,7 +561,7 @@ function FormBody({ body }: { readonly body: BodyProps }) {
   const kind = ats.apply?.state.kind;
   if (kind === 'reading') return <LoadingApply />;
   if (kind === 'read_failed' && ats.apply) {
-    return <LoadFailed text={readFailedText(ats.apply.state)} onRetry={ats.apply.retry} />;
+    return <ReadFailed apply={ats.apply} url={body.head.url} />;
   }
   if (!questionnaire.form) return null;
   return (

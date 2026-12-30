@@ -2829,9 +2829,10 @@
 "Отправлено {day}, {time} · {host}":["Sent ",["day"],", ",["time"]," · ",["host"]],\
 "Письмо · {approvedLabel}":["Letter · ",["approvedLabel"]],\
 "Письмо не приложилось, отклик не отправлен. Повторите.":["The letter wasn’t attached, so your application wasn’t sent. Try again."],\
+"Попробовать снова":["Try again"],\
 "Проверка на {host}":["Check on ",["host"]],\
 "Пройдите проверку":["Complete the check"],\
-"Сайт компании сейчас не открывается. Попробуйте позже или через другую сеть.":["The company’s site isn’t opening right now. Try again later or from another network."],\
+"Сайт работодателя не открылся из вашей сети. Отклик не отправлен.":["The employer’s site didn’t open from your network. Your application wasn’t sent."],\
 "Форма заполнена. Откройте её, пройдите проверку и отправьте отклик.":["The form is filled in. Open it, pass the check and submit your application."],\
 "Что уйдёт в отклике":["What will be sent"],\
 "Я уже откликнулся":["I’ve already applied"],\
@@ -5329,7 +5330,6 @@
 "Сохранённые":["Saved"],\
 "Ещё разделы":["More sections"],\
 "новых":["new"],\
-"Попробовать снова":["Try again"],\
 "Что-то пошло не так":["Something went wrong"],\
 "Путь":["Breadcrumb"],\
 "{feature}: на тарифе {plan}":[["feature"],": available on ",["plan"]],\
