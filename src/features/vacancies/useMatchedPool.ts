@@ -81,13 +81,16 @@ function cachedStart(provided: MatchedPool | undefined, options: MatchedPoolOpti
   return readCachedMatchedPool(options.pageLimit === undefined ? 'whole' : 'latest');
 }
 
+/** Своя первая страница ждёт сборку подборки и сама держит срок каждого запроса (B940). */
 function readRows(
   offset: number,
   signal: AbortSignal,
   filters: VacanciesScreenState | undefined,
   firstPage: FirstPageReader | undefined,
 ) {
-  if (offset !== 0 || !firstPage) return getMatchedVacancyPage(offset, signal, filters, 'rows');
+  if (offset !== 0 || !firstPage) {
+    return withDeadline((limited) => getMatchedVacancyPage(offset, limited, filters, 'rows'));
+  }
   // Первую страницу без фильтров начинают рядом с вопросом о сессии (B792).
   return filters ? firstPage(signal, filters) : readEarlyOr(firstPage, signal);
 }
@@ -255,9 +258,11 @@ function startPoolRead(
   keepRows.current = false;
   const inPlace = silent || keeping;
   let finished = false;
+  const controller = new AbortController();
   setters.setReading(true);
   if (!inPlace) resetPoolRead(setters);
-  void loadMatchedPool(setters, () => active, filters, { inPlace, silent }, options).finally(() => {
+  const reading = { ...options, signal: controller.signal };
+  void loadMatchedPool(setters, () => active, filters, { inPlace, silent }, reading).finally(() => {
     finished = true;
     if (!active) return;
     setters.setLoading(false);
@@ -265,6 +270,7 @@ function startPoolRead(
   });
   return () => {
     active = false;
+    controller.abort();
     // A dev double-run or an interrupted refresh still owes the cached list
     // its silent read.
     if (silent && !finished) silentRead.current = true;
@@ -283,9 +289,9 @@ function resetPoolRead(setters: PoolReaderSetters): void {
 async function loadMatchedPool(
   setters: PoolReaderSetters,
   isActive: () => boolean,
-  filters?: VacanciesScreenState,
-  { inPlace, silent }: { readonly inPlace: boolean; readonly silent: boolean } = { inPlace: false, silent: false },
-  { pageLimit, firstPage }: MatchedPoolOptions = {},
+  filters: VacanciesScreenState | undefined,
+  { inPlace, silent }: { readonly inPlace: boolean; readonly silent: boolean },
+  { pageLimit, firstPage, signal }: MatchedPoolOptions & { readonly signal: AbortSignal },
 ): Promise<void> {
   // A silent refresh replaces the cached list in one step when the read is
   // done, so the table never shrinks to the first page and grows back (B589).
@@ -293,7 +299,7 @@ async function loadMatchedPool(
   try {
     const pool = await collectMatchedPool<MatchedVacancyItem>(
       (offset) =>
-        withDeadline((signal) => readRows(offset, signal, filters, firstPage)).then((page) => {
+        readRows(offset, signal, filters, firstPage).then((page) => {
           if (offset === 0 && isActive()) {
             // B760: фасеты — после первой страницы, иначе на холодном сервере они делят
             // с ней цикл событий, и строки приходят на 1,5–3 с позже.

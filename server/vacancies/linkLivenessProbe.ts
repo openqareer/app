@@ -556,7 +556,7 @@ export function createHttpLinkProbe(options: HttpLinkProbeOptions = {}): LinkPro
       : outcome;
   }
 
-  return async (url: string): Promise<LinkProbeOutcome> => {
+  const probeAddress = async (url: string): Promise<LinkProbeOutcome> => {
     try {
       // Карточка площадки на HEAD отвечает 405: сразу GET.
       let refused: Response | undefined;
@@ -586,4 +586,23 @@ export function createHttpLinkProbe(options: HttpLinkProbeOptions = {}): LinkPro
       return { error: error instanceof Error ? error.message : String(error) };
     }
   };
+
+  return followingHttps(probeAddress);
+}
+
+/** Переход с http на тот же адрес по https не говорит о вакансии ничего: спрашиваем https. */
+function followingHttps(probe: LinkProbe): LinkProbe {
+  return async (url) => {
+    const outcome = await probe(url);
+    const secure = httpsUpgrade(url, outcome);
+    return secure ? probe(secure) : outcome;
+  };
+}
+
+function httpsUpgrade(url: string, { status, location }: LinkProbeOutcome): string | undefined {
+  if (!location || !status || status < 300 || status >= 400) return undefined;
+  const from = new URL(url);
+  if (from.protocol !== 'http:') return undefined;
+  from.protocol = 'https:';
+  return new URL(location, url).href === from.href ? from.href : undefined;
 }

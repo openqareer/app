@@ -527,18 +527,21 @@ function settleTask(
   // Окно hh.ru само не знает, ушёл ли отклик: там «не отправлено» решают коды. Исключения — вход и
   // проверка VPN: приложение увидело их до нажатия отправки.
   const isCertain = receipt.platform !== 'hh' || failureCode === 'not_signed_in' || failureCode === HH_VPN_CHECK;
-  const settled = settledOutcome(outcome, failureCode ?? null, isCertain ? submitted : undefined);
-  if (settled.kind === 'delivered' && receipt.status === 'attempted') {
+  const known = settledOutcome(outcome, failureCode ?? null, isCertain ? submitted : undefined);
+  if (known.kind === 'delivered' && receipt.status === 'attempted') {
     return confirmLate(ports, lane, closing(), item, outcome, now);
   }
-  if (settled.kind === 'delivered' && isCheckedNotSent(receipt)) {
+  if (known.kind === 'delivered' && isCheckedNotSent(receipt)) {
     return overruleCheck(ports, taskId, candidateId, () =>
       confirmLate(ports, lane, closing(), item, outcome, now, AUTO_APPLY_CHECKED_NOT_SENT));
   }
   if (receipt.status !== 'pending') return false;
   // Запоздавший исход прежней выдачи: этот отклик уже у другого окна приложения.
   if (claimId !== undefined && claimId !== receipt.executedAt) return false;
-  if (settled.kind === 'released' || settled.kind === 'dropped' || settled.kind === 'blocked') {
+  // Второй раз подряд на том же отклике сайт не открылся: дальше его отправляет кандидат.
+  const settled: SettledOutcome =
+    known.kind === 'unopened' && lane.unopened(candidateId, item, now) ? { kind: 'skipped', code: known.code } : known;
+  if (settled.kind !== 'delivered' && settled.kind !== 'skipped' && settled.kind !== 'failed' && settled.kind !== 'attempted') {
     if (receipt.platform !== 'hh') holdLane(ports, rest, receipt.platform, candidateId, settled, now);
     else if (settled.kind === 'blocked') stopPlatform(ports.actions, candidateId, 'hh', { code: settled.code, itemId: null });
     return giveBack(ports, lane, closing(), item, settled, now);
@@ -729,7 +732,7 @@ function holdLane(
   rest: LaneRest,
   platform: 'linkedin' | 'site',
   candidateId: string,
-  settled: Extract<SettledOutcome, { kind: 'released' | 'dropped' | 'blocked' }>,
+  settled: Extract<SettledOutcome, { kind: 'released' | 'dropped' | 'blocked' | 'unopened' }>,
   now: Date,
 ): void {
   if (settled.kind === 'blocked') {
@@ -775,7 +778,7 @@ function giveBack(
   lane: AutoApplyLane,
   dispatch: CandidateAutomationDispatch,
   item: CandidateAutomationQueueItem,
-  settled: Extract<SettledOutcome, { kind: 'released' | 'dropped' | 'blocked' }>,
+  settled: Extract<SettledOutcome, { kind: 'released' | 'dropped' | 'blocked' | 'unopened' }>,
   now: Date,
 ): boolean {
   const { candidateId } = item;

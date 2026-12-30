@@ -2829,9 +2829,10 @@
 "Отправлено {day}, {time} · {host}":["Envoyé le ",["day"],", ",["time"]," · ",["host"]],\
 "Письмо · {approvedLabel}":["Lettre · ",["approvedLabel"]],\
 "Письмо не приложилось, отклик не отправлен. Повторите.":["La lettre n’a pas été jointe, votre candidature n’a pas été envoyée. Réessayez."],\
+"Попробовать снова":["Réessayer"],\
 "Проверка на {host}":["Vérifier sur ",["host"]],\
 "Пройдите проверку":["Terminer la vérification"],\
-"Сайт компании сейчас не открывается. Попробуйте позже или через другую сеть.":["Le site de l’entreprise ne s’ouvre pas pour le moment. Réessayez plus tard ou depuis un autre réseau."],\
+"Сайт работодателя не открылся из вашей сети. Отклик не отправлен.":["Le site de l’employeur ne s’est pas ouvert depuis votre réseau. Votre candidature n’a pas été envoyée."],\
 "Форма заполнена. Откройте её, пройдите проверку и отправьте отклик.":["Le formulaire est rempli. Ouvrez-le, passez la vérification et envoyez votre candidature."],\
 "Что уйдёт в отклике":["Ce qui sera envoyé"],\
 "Я уже откликнулся":["J’ai déjà postulé"],\
@@ -5329,7 +5330,6 @@
 "Сохранённые":["Enregistrées"],\
 "Ещё разделы":["Autres rubriques"],\
 "новых":["nouvelles"],\
-"Попробовать снова":["Réessayer"],\
 "Что-то пошло не так":["Une erreur s’est produite"],\
 "Путь":["Fil d’Ariane"],\
 "{feature}: на тарифе {plan}":[["feature"]," : disponible avec ",["plan"]],\

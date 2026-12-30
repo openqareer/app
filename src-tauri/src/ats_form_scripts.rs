@@ -869,7 +869,7 @@ mod tests {
             (LEVER, 21, 8, "Submit application"),
             (RECRUITEE, 9, 7, "Send"),
             (TEAMTAILOR, 9, 6, "Enviar solicitud"),
-            (WORKABLE, 13, 8, "Submit application"),
+            (WORKABLE, 18, 11, "Submit application"),
             (PINPOINT, 11, 8, "Submit Application"),
         ] {
             let Some(out) = run(html, "/acme/jobs/1", "", &[op("read", json!(null))]) else {
@@ -905,6 +905,110 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn workable_yes_no_hidden_from_readers_is_read_and_answered() {
+        // The live page hides the radio itself; the box around it is the control.
+        let read = [op("read", json!(null))];
+        let Some(first) = run(WORKABLE, "/a", "", &read) else {
+            return;
+        };
+        let form = parsed(&first, 0);
+        let question = form["fields"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|field| field["key"] == "name:QA_11844074")
+            .expect("the yes/no question is read");
+        assert_eq!(question["kind"], "radio");
+        assert_eq!(question["required"], true);
+        assert_eq!(
+            question["options"],
+            json!([{ "value": "true", "label": "YES" }, { "value": "false", "label": "NO" }])
+        );
+        let entries = json!({ "entries": [{ "key": "name:QA_11844074", "value": "false" }] });
+        let scripts = [
+            op("fill", entries),
+            op("job", json!(null)),
+            op("read", json!(null)),
+        ];
+        let out = run(WORKABLE, "/a", "", &scripts).unwrap();
+        assert_eq!(parsed(&out, 1)["results"]["name:QA_11844074"], "set");
+    }
+
+    #[test]
+    fn a_field_with_neither_name_nor_id_is_keyed_by_its_ashby_block() {
+        let location = r#"<div data-field-path="_systemfield_location" class="ashby-application-form-field-entry">
+<label class="_required_f7cvd_91 ashby-application-form-question-title" for="_systemfield_location">Location</label>
+<div><input class="ashby-application-form-input-autocomplete" placeholder="Start typing..." aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox" role="combobox" value=""></div></div>
+<div data-field-path="_systemfield_resume""#;
+        let html = ASHBY.replacen(r#"<div data-field-path="_systemfield_resume""#, location, 1);
+        let Some(out) = run(&html, "/a", "", &[op("read", json!(null))]) else {
+            return;
+        };
+        let form = parsed(&out, 0);
+        assert_eq!(form["unkeyed"], 0);
+        assert!(brief(&form).contains(&(
+            "path:_systemfield_location".to_string(),
+            "Location".to_string(),
+            "combobox".to_string(),
+            true
+        )));
+    }
+
+    #[test]
+    fn a_required_field_the_reader_drops_without_a_reason_stops_the_send() {
+        let hidden = [
+            r#"<input name="work_right" aria-hidden="true" required>"#,
+            r#"<div hidden><select id="visa" aria-required="true"><option>Yes</option></select></div>"#,
+        ];
+        for extra in hidden {
+            let html = BOARD.replace("</form>", &format!("{extra}</form>"));
+            let Some(out) = run(&html, "/acme/jobs/1", "", &[op("read", json!(null))]) else {
+                return;
+            };
+            assert_eq!(parsed(&out, 0)["unkeyed"], 1, "{extra}");
+        }
+        // A hidden field the board does without, and a mirror nothing is sent from.
+        let harmless =
+            r#"<input name="utm" aria-hidden="true"><input required aria-hidden="true">"#;
+        let html = BOARD.replace("</form>", &format!("{harmless}</form>"));
+        let out = run(&html, "/acme/jobs/1", "", &[op("read", json!(null))]).unwrap();
+        assert_eq!(parsed(&out, 0)["unkeyed"], 0);
+    }
+
+    /// The Ashby form with one more block that holds these fields.
+    fn ashby_with(fields: &str) -> String {
+        let block = format!(
+            r#"<div data-field-path="extra" class="ashby-application-form-field-entry">
+<label class="ashby-application-form-question-title">Extra</label>{fields}</div>
+<div data-field-path="_systemfield_resume""#
+        );
+        ASHBY.replacen(r#"<div data-field-path="_systemfield_resume""#, &block, 1)
+    }
+
+    #[test]
+    fn a_nameless_field_that_cannot_be_told_from_its_neighbour_stops_the_send() {
+        for fields in [
+            r#"<input type="text"><input type="text" required>"#,
+            r#"<div hidden><input type="text" required></div>"#,
+        ] {
+            let Some(out) = run(&ashby_with(fields), "/a", "", &[op("read", json!(null))]) else {
+                return;
+            };
+            assert!(parsed(&out, 0)["unkeyed"].as_u64().unwrap() > 0, "{fields}");
+        }
+    }
+
+    #[test]
+    fn a_hidden_double_of_a_field_that_was_read_is_not_a_lost_question() {
+        let twin = r#"<input name="notice" aria-hidden="true" required>"#;
+        let html = BOARD.replace("</form>", &format!("{twin}</form>"));
+        let Some(out) = run(&html, "/acme/jobs/1", "", &[op("read", json!(null))]) else {
+            return;
+        };
+        assert_eq!(parsed(&out, 0)["unkeyed"], 0);
     }
 
     #[test]
@@ -1152,6 +1256,67 @@ mod tests {
             };
             assert_eq!(parsed(&out, 0)["state"], state, "{heading} / {button}");
         }
+    }
+
+    const LOADED: &str = "Object.defineProperty(document, 'readyState', { value: 'complete' });";
+
+    fn answers(status: u16) -> String {
+        format!("{LOADED} window.fetch = () => Promise.resolve({{ status: {status} }});")
+    }
+
+    /// The boards' own pages of refusal (25.12.2026), reduced to their words.
+    #[test]
+    fn a_page_of_refusal_is_told_by_its_code_or_its_words() {
+        let paycom = include_str!("ats_fixtures/refused_paycom.html");
+        let cloudflare = include_str!("ats_fixtures/refused_cloudflare.html");
+        let dayforce = include_str!("ats_fixtures/refused_dayforce.html");
+        let careerplug = include_str!("ats_fixtures/refused_careerplug.html");
+        let checks = format!("{LOADED} window.fetch = () => Promise.resolve({{ status: 403, headers: new Map([['cf-mitigated', 'challenge']]) }});");
+        for (html, setup, refused) in [
+            // Paycom refuses with a plain 200.
+            (paycom, answers(200), true),
+            (cloudflare, answers(403), true),
+            (dayforce, answers(403), true),
+            (careerplug, answers(403), true),
+            // The page may forbid the second look: the words are enough.
+            (dayforce, LOADED.to_string(), true),
+            // iSolved and ApplicantPro send no page at all.
+            ("", answers(403), true),
+            ("", answers(429), true),
+            ("", answers(503), true),
+            ("<h1>Engineer</h1>", answers(200), false),
+            ("<h1>Engineer</h1>", answers(404), false),
+            ("<h1>Engineer</h1>", answers(405), false),
+            ("<title>Один момент…</title>", checks, false),
+            (
+                "<title>Один момент…</title>",
+                format!("{} window._cf_chl_opt = {{}};", answers(403)),
+                false,
+            ),
+            (r#"<input type="password">"#, answers(403), false),
+            // Still on its way: nothing is known yet.
+            (cloudflare, LOADED.replace("complete", "loading"), false),
+        ] {
+            let read = || op("read", json!(null));
+            let Some(out) = run(html, "/acme/jobs/1", &setup, &[read(), read()]) else {
+                return;
+            };
+            let page = parsed(&out, 1);
+            assert_eq!(page["refused"] == true, refused, "{setup} {html:.60}");
+            if refused {
+                assert_eq!(page["state"], "form_missing", "{html:.60}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_form_that_is_shown_is_read_even_if_the_second_look_is_refused() {
+        let scripts = [op("read", json!(null)), op("read", json!(null))];
+        let Some(out) = run(BOARD, "/acme/jobs/1", &answers(403), &scripts) else {
+            return;
+        };
+        assert_eq!(parsed(&out, 1)["state"], "ready");
+        assert!(parsed(&out, 1)["refused"].is_null());
     }
 
     #[test]

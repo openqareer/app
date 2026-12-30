@@ -91,11 +91,44 @@ function Reading() {
   );
 }
 
-/** Почему анкеты нет: не открылся сайт работодателя или не прочиталась форма. */
-export function readFailedText(state: AtsApplyState): string {
-  return state.kind === 'read_failed' && state.unopened
-    ? t('Сайт компании сейчас не открывается. Попробуйте позже или через другую сеть.')
-    : t('Анкета не загрузилась');
+const isUnopened = (state: AtsApplyState): boolean =>
+  state.kind === 'read_failed' && state.unopened === true;
+
+function UnopenedLine() {
+  return (
+    <StatusLine
+      state="err"
+      text={t('Сайт работодателя не открылся из вашей сети. Отклик не отправлен.')}
+    />
+  );
+}
+
+function TryAgain(props: { readonly variant?: 'primary'; readonly onClick: () => void }) {
+  return (
+    <Button icon="refresh" {...props}>
+      {t('Попробовать снова')}
+    </Button>
+  );
+}
+
+/** Анкеты нет: не открылся сайт работодателя (B979) или не прочиталась форма. */
+export function ReadFailed({
+  apply: { state, retry },
+  url,
+}: {
+  readonly apply: Pick<AtsApplyControls, 'state' | 'retry'>;
+  readonly url: string | null;
+}) {
+  if (!isUnopened(state)) return <LoadFailed text={t('Анкета не загрузилась')} onRetry={retry} />;
+  return (
+    <>
+      <UnopenedLine />
+      <div className="actions">
+        <TryAgain onClick={retry} />
+        {url ? <OpenOnSite url={url} state={state} /> : null}
+      </div>
+    </>
+  );
 }
 
 function failedText(rejected: AtsObstacle | undefined, host: string): string {
@@ -128,7 +161,11 @@ function Outcome({
     case 'reading':
       return <Reading />;
     case 'read_failed':
-      return <LoadFailed text={readFailedText(state)} onRetry={onRetry} />;
+      return isUnopened(state) ? (
+        <UnopenedLine />
+      ) : (
+        <LoadFailed text={t('Анкета не загрузилась')} onRetry={onRetry} />
+      );
     case 'sending':
       return (
         <StatusLine state="wait" text={t('Ждём ответа {host} · {time}', { host, time: elapsedLabel(state.seconds) })} />
@@ -179,17 +216,20 @@ function MandateDialog({ apply }: { readonly apply: AtsApplyControls }) {
   );
 }
 
-function OpenOnSite({ url }: { readonly url: string }) {
+/** Сайт не открылся в приложении — вакансию открывает кандидат: на 390 кнопка остаётся с подписью. */
+function OpenOnSite({ url, state }: { readonly url: string; readonly state: AtsApplyState }) {
+  const unopened = isUnopened(state);
+  const label = unopened ? t('Открыть вакансию') : t('Вакансия на сайте');
   return (
     <a
-      className="btn m-ico"
-      aria-label={t('Вакансия на сайте')}
+      className={unopened ? 'btn' : 'btn m-ico'}
+      aria-label={label}
       href={url}
       target="_blank"
       rel="noopener noreferrer"
     >
       <Icon name="out" />
-      {t('Вакансия на сайте')}
+      {label}
     </a>
   );
 }
@@ -206,7 +246,7 @@ function OtherActions({
 }) {
   return (
     <>
-      {url ? <OpenOnSite url={url} /> : null}
+      {url ? <OpenOnSite url={url} state={state} /> : null}
       <Button
         variant="quiet"
         icon="checkc"
@@ -251,7 +291,8 @@ function SendActions({
           {t('Открыть форму')}
         </Button>
       ) : null}
-      {'live' in state || answerFirst || state.kind === 'closed' ? null : (
+      {isUnopened(state) ? <TryAgain variant="primary" onClick={apply.retry} /> : null}
+      {'live' in state || answerFirst || state.kind === 'closed' || isUnopened(state) ? null : (
         <Button
           variant="primary"
           icon="send"
@@ -297,7 +338,7 @@ function titleOf({ state, missing }: AtsApplyControls): string {
   if (state.kind === 'code') return t('На почту пришёл код');
   if (state.kind === 'captcha') return t('Пройдите проверку');
   if (state.kind === 'unconfirmed') return t('Отклик не подтверждён');
-  return missing > 0 ? t('Отправьте отклик') : t('Всё одобрено — можно отправлять');
+  return missing > 0 || isUnopened(state) ? t('Отправьте отклик') : t('Всё одобрено — можно отправлять');
 }
 
 /** Письмо «готово», только когда в форме есть поле для него. */

@@ -2,7 +2,14 @@ import type { B640ApplicationQuota, B640HiddenInfo, B640SortKey } from '../../..
 import { noteListTotal } from '../shell/listTotal';
 import type { ApplyTarget } from '../../../../shared/applyTarget';
 import type { MatchedVacancyItem } from '../../coach/cabinetTypes';
-import { apiFetch, malformedResponseError, readDataObject, throwApiError } from '../../coach/apiClient';
+import {
+  API_READ_TIMEOUT_MS,
+  apiFetch,
+  apiRequestSignal,
+  malformedResponseError,
+  readDataObject,
+  throwApiError,
+} from '../../coach/apiClient';
 import {
   matchedVacancyQuery,
   readMatchedPage,
@@ -135,6 +142,7 @@ export async function getSortedMatchedPage(
 /**
  * Первое чтение списка s07 (25.11: на холодном старте их было шесть): строки, число, фасеты и
  * кампания одним запросом. Без `filters` роли поиска подставляет сервер.
+ * B940: срок свой у каждого запроса, а не один на всё ожидание сборки.
  */
 export async function getFirstListPage(
   signal: AbortSignal,
@@ -145,7 +153,8 @@ export async function getFirstListPage(
   query.set('relocationHelp', '1');
   if (!filters) query.set('roles', 'campaign');
   const url = `${BASE}/matched-vacancies?${query}`;
-  const page = await readMatchedPage(await untilListBuilt(() => apiFetch(url, { signal }), signal));
+  const ask = () => apiFetch(url, { signal: apiRequestSignal(signal, API_READ_TIMEOUT_MS) });
+  const page = await readMatchedPage(await untilListBuilt(ask, signal));
   if (!filters) noteListTotal(page.total); // C9: число вкладки «Подборка» без второго чтения.
   return page;
 }

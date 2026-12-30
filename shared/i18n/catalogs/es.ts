@@ -2829,9 +2829,10 @@
 "Отправлено {day}, {time} · {host}":["Enviada el ",["day"],", ",["time"]," · ",["host"]],\
 "Письмо · {approvedLabel}":["Carta · ",["approvedLabel"]],\
 "Письмо не приложилось, отклик не отправлен. Повторите.":["La carta no se adjuntó y tu candidatura no se envió. Inténtalo de nuevo."],\
+"Попробовать снова":["Intentar de nuevo"],\
 "Проверка на {host}":["Verificación en ",["host"]],\
 "Пройдите проверку":["Completa la verificación"],\
-"Сайт компании сейчас не открывается. Попробуйте позже или через другую сеть.":["El sitio de la empresa no se abre en este momento. Inténtalo más tarde o desde otra red."],\
+"Сайт работодателя не открылся из вашей сети. Отклик не отправлен.":["El sitio del empleador no se abrió desde tu red. Tu candidatura no se envió."],\
 "Форма заполнена. Откройте её, пройдите проверку и отправьте отклик.":["El formulario está completo. Ábrelo, pasa la verificación y envía tu candidatura."],\
 "Что уйдёт в отклике":["Qué se enviará"],\
 "Я уже откликнулся":["Ya me postulé"],\
@@ -5329,7 +5330,6 @@
 "Сохранённые":["Guardadas"],\
 "Ещё разделы":["Más secciones"],\
 "новых":["nuevas"],\
-"Попробовать снова":["Intentar de nuevo"],\
 "Что-то пошло не так":["Algo salió mal"],\
 "Путь":["Ruta"],\
 "{feature}: на тарифе {plan}":[["feature"],": disponible en el plan ",["plan"]],\

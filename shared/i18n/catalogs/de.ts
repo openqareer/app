@@ -2829,9 +2829,10 @@
 "Отправлено {day}, {time} · {host}":["Gesendet ",["day"],", ",["time"]," · ",["host"]],\
 "Письмо · {approvedLabel}":["Anschreiben · ",["approvedLabel"]],\
 "Письмо не приложилось, отклик не отправлен. Повторите.":["Das Anschreiben wurde nicht angehängt, Ihre Bewerbung wurde nicht gesendet. Versuchen Sie es erneut."],\
+"Попробовать снова":["Erneut versuchen"],\
 "Проверка на {host}":["Prüfung auf ",["host"]],\
 "Пройдите проверку":["Schließen Sie die Prüfung ab"],\
-"Сайт компании сейчас не открывается. Попробуйте позже или через другую сеть.":["Die Website des Unternehmens lässt sich gerade nicht öffnen. Versuchen Sie es später oder über ein anderes Netzwerk."],\
+"Сайт работодателя не открылся из вашей сети. Отклик не отправлен.":["Die Website des Arbeitgebers ließ sich aus Ihrem Netzwerk nicht öffnen. Ihre Bewerbung wurde nicht gesendet."],\
 "Форма заполнена. Откройте её, пройдите проверку и отправьте отклик.":["Das Formular ist ausgefüllt. Öffnen Sie es, schließen Sie die Prüfung ab und senden Sie Ihre Bewerbung."],\
 "Что уйдёт в отклике":["Was gesendet wird"],\
 "Я уже откликнулся":["Ich habe mich schon beworben"],\
@@ -5329,7 +5330,6 @@
 "Сохранённые":["Gemerkt"],\
 "Ещё разделы":["Weitere Bereiche"],\
 "новых":["neu"],\
-"Попробовать снова":["Erneut versuchen"],\
 "Что-то пошло не так":["Etwas ist schiefgelaufen"],\
 "Путь":["Pfad"],\
 "{feature}: на тарифе {plan}":[["feature"],": ab Tarif ",["plan"]],\

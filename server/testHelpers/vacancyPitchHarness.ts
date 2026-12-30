@@ -59,11 +59,12 @@ function pitchTestConfig(directory: string, databasePath: string): ServerConfig 
 function harnessConfig(
   directory: string,
   databasePath: string,
-  options: Pick<PitchAppOptions, 'billingEnforcement' | 'cabinetB640' | 'autoApply'>,
+  options: Pick<PitchAppOptions, 'billingEnforcement' | 'cabinetB640' | 'autoApply' | 'livenessBeforeApply'>,
 ): ServerConfig {
   return {
     ...pitchTestConfig(directory, databasePath),
     ...(options.billingEnforcement ? { billingEnforcement: true } : {}),
+    ...(options.livenessBeforeApply ? { livenessBeforeApply: true } : {}),
     ...(options.cabinetB640 ? { cabinetB640Usernames: ['candidate.pitch'] } : {}),
     ...(options.autoApply ? { autoApplyUsernames: ['candidate.pitch'] } : {}),
   };
@@ -77,6 +78,7 @@ export interface PitchAppOptions {
     experienceFactRewriter?: RouteDeps['experienceFactRewriter'];
     /** Тарифы включены: новый кандидат на Free (B601). */
     billingEnforcement?: boolean;
+    livenessBeforeApply?: boolean;
     /** B682: тестовому кандидату включён новый кабинет. */
     cabinetB640?: boolean;
     /** B965: тестовому кандидату включены автоотклики. */

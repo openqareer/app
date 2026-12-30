@@ -55,6 +55,7 @@ async function setup(
     resume?: boolean;
     billing?: boolean;
     primaryUrl?: string;
+    liveness?: boolean;
   } = {},
 ) {
   const { writer, inputs } = countingWriter(options.fail, options.resume);
@@ -64,6 +65,7 @@ async function setup(
       coverLetterWriter: writer,
       cabinetB640: options.cabinetB640 ?? true,
       ...(options.billing ? { billingEnforcement: true } : {}),
+      ...(options.liveness ? { livenessBeforeApply: true } : {}),
     },
   );
   const { cookie, candidateId } = await login(created.app);
@@ -373,6 +375,35 @@ describe('очередь «отправить вручную»', () => {
     expect(candidates.getApplication(candidateId, gone)?.archiveReason).toBe('vacancy_closed');
     expect((await report('cluster-none')).statusCode).toBe(404);
     expect(candidates.getApplication(candidateId, neighbour)?.stage).toBe('saved');
+  });
+
+  it('B909: снятая вакансия не числится готовой в очереди', async () => {
+    const { call, multiSourceEngine } = await setup();
+    await call('POST', QUEUE, put);
+    await prepared(call);
+    vi.spyOn(multiSourceEngine, 'getActiveClusterOfSaved').mockReturnValue(undefined);
+    vi.spyOn(multiSourceEngine, 'getActiveClusterByMemberKey').mockReturnValue(undefined);
+    vi.spyOn(multiSourceEngine, 'isKnownVacancyGone').mockReturnValue(true);
+    expect((await call('GET', QUEUE)).json().data).toEqual([]);
+  });
+
+  it('B909: снята к моменту постановки — письмо не пишется', async () => {
+    const { call, inputs, multiSourceEngine, databasePath } = await setup({
+      liveness: true,
+      billing: true,
+    });
+    const check = vi.spyOn(multiSourceEngine, 'openedVacancyGone').mockResolvedValue(true);
+    await call('POST', QUEUE, put);
+    await vi.waitFor(() => {
+      const database = new DatabaseSync(databasePath);
+      const row = database.prepare('SELECT prepared FROM manual_apply_queue').get() as {
+        prepared: number;
+      };
+      database.close();
+      expect(row.prepared).toBe(1);
+    });
+    expect(check).toHaveBeenCalledWith(expect.objectContaining({ id: 'cluster-99' }), true);
+    expect(inputs).toHaveLength(0);
   });
 
   it('B922: отправленный отклик отчёт о закрытой вакансии не трогает', async () => {

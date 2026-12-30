@@ -11328,6 +11328,10 @@ msgid "Письмо не приложилось, отклик не отправ�
 msgstr "The letter wasn’t attached, so your application wasn’t sent. Try again."
 
 #. js-lingui-explicit-id
+msgid "Попробовать снова"
+msgstr "Try again"
+
+#. js-lingui-explicit-id
 msgid "Проверка на {host}"
 msgstr "Check on {host}"
 
@@ -11336,8 +11340,8 @@ msgid "Пройдите проверку"
 msgstr "Complete the check"
 
 #. js-lingui-explicit-id
-msgid "Сайт компании сейчас не открывается. Попробуйте позже или через другую сеть."
-msgstr "The company’s site isn’t opening right now. Try again later or from another network."
+msgid "Сайт работодателя не открылся из вашей сети. Отклик не отправлен."
+msgstr "The employer’s site didn’t open from your network. Your application wasn’t sent."
 
 #. js-lingui-explicit-id
 msgid "Форма заполнена. Откройте её, пройдите проверку и отправьте отклик."
@@ -21326,10 +21330,6 @@ msgstr "More sections"
 #. js-lingui-explicit-id
 msgid "новых"
 msgstr "new"
-
-#. js-lingui-explicit-id
-msgid "Попробовать снова"
-msgstr "Try again"
 
 #. js-lingui-explicit-id
 msgid "Что-то пошло не так"
