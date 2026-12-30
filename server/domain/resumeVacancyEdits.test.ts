@@ -6,6 +6,7 @@ import {
   editSource,
   keepsSourceNumbers,
   resumeVacancyEdits,
+  shownEdits,
   tailorResumeSlice,
   withDecision,
 } from './resumeVacancyEdits';
@@ -136,5 +137,20 @@ describe('B955: формулировка под вакансию после ис
     expect(first('Сервис на Go быстрее на 40%')).toBe('Ускорил сервис на Go на 40%');
     expect(first('Сервис на Go быстрее на 20%')).toBe('Сервис на Go быстрее на 20%');
     expect(resumeVacancyEdits(slice('Сервис на Go быстрее на 20%'), choices)[0]?.text).toBe('Сервис на Go быстрее на 20%');
+  });
+});
+
+// B930 на проде: «Что изменено · 1» называло строку, которой в резюме нет (она в «Не вошло»).
+describe('«Что изменено» только о напечатанных строках', () => {
+  const printed = (ids: readonly string[]) =>
+    ({ experience: [{ id: 'e1', bullets: ids.map((memoryId) => ({ memoryId })) }] }) as never;
+  const edit = (patch: object) => ({ id: 'e1:c', text: 'Перевела платформу на Kubernetes, 2024', why: 'Kubernetes', cancelled: false, ...patch });
+
+  it.each([
+    ['переписанная', edit({ text: 'Перевела платформу на Kubernetes' })],
+    ['отменённая', edit({ cancelled: true })],
+  ])('%s строка вне листа не считается', (_name, value) => {
+    expect(shownEdits([value], slice, printed(['a', 'b']))).toEqual([]);
+    expect(shownEdits([value], slice, printed(['a', 'b', 'c']))).toEqual([value]);
   });
 });
