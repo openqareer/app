@@ -3,6 +3,7 @@ import { knownAtsAddress } from '../../shared/atsForm';
 import { hhVacancyIdFromUrl } from '../../shared/hhCandidateSession';
 import { wasSent } from '../../shared/applicationSent';
 import { linkedinJobId } from '../../shared/linkedinJobId';
+import { withoutLegalForm } from './legalForms';
 import { rowIds } from './sentApplication';
 
 /** Вакансия так, как её видит отклик: у каждой карточки и площадки свои номер и адрес. */
@@ -51,6 +52,18 @@ function urlKey(raw: string | null | undefined): string | null {
 }
 
 /**
+ * B986: «ООО Ромашка» и «Ромашка» — одна компания. Ключ без формы стоит рядом с прежним и пишется так
+ * же, как ключ имени без формы: в базе лежат отпечатки, и старые отклики находятся только по нему.
+ */
+function jobKeys(company: string | null | undefined, title: string | null | undefined): readonly string[] {
+  if (!company || !words(title)) return [];
+  return [company, withoutLegalForm(company)]
+    .map(words)
+    .filter(Boolean)
+    .map((name) => `job:${name}|${words(title)}`);
+}
+
+/**
  * B922: по этим ключам узнаётся та же вакансия под другой карточкой, адресом или площадкой. Одна
  * компания с тем же названием — тоже одна вакансия: лучше не отправить второй, чем повторить.
  */
@@ -61,9 +74,8 @@ export function vacancyKeys({
   company,
   urls = [],
 }: VacancyFacts): readonly string[] {
-  const job = words(company) && words(title) ? `job:${words(company)}|${words(title)}` : null;
   const cards = [clusterId, ...cardIds].flatMap((id) => (id ? [`card:${rowIds(id)[0]}`] : []));
-  return [...new Set([...cards, job, ...urls.map(urlKey)].flatMap((key) => key ?? []))];
+  return [...new Set([...cards, ...jobKeys(company, title), ...urls.map(urlKey)].flatMap((key) => key ?? []))];
 }
 
 /** Ключи всех вакансий, куда отклик уже отправлен: рукой или сам, в том числе старых. */
