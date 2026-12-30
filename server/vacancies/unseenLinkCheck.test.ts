@@ -2,12 +2,20 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { UnifiedVacancy, VacancySourceConfig } from '../domain/unifiedVacancy';
 import { judgeLinkOutcome } from './linkLivenessProbe';
 import { MultiSourceVacancyEngine } from './multiSourceVacancyEngine';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
-import { checkUnseenLinks, UNSEEN_PER_SOURCE, UnseenLinkWalk } from './unseenLinkCheck';
+import { memoryGoneStore } from './platforms/goneStore';
+import {
+  checkUnseenLinks,
+  linkCheckSourceIds,
+  UNSEEN_MAX_UNANSWERED,
+  UNSEEN_PER_SOURCE,
+  UNSEEN_REPROBE_MS,
+  UnseenLinkWalk,
+} from './unseenLinkCheck';
 
 const DAY = 24 * 60 * 60 * 1000;
 const SOURCE = 'ats-greenhouse-acme';
@@ -124,5 +132,102 @@ describe('проверка ссылок, невиденных в последн�
     expect(first.goneLinks.map((link) => link.id)).toEqual(['dead']);
     expect(second).toMatchObject({ checked: UNSEEN_PER_SOURCE, gone: 0 });
     expect(new Set(asked).size).toBe(asked.length);
+  });
+});
+
+describe('пустые доски и карьерные сайты ждут ответа страницы (B985)', () => {
+  it('ссылки карьерного сайта проверяются', () => {
+    expect(
+      linkCheckSourceIds([
+        { id: 'src-skelar-consumer', enabled: true },
+        { id: 'src-jobicy', enabled: true },
+      ]),
+    ).toEqual(['src-skelar-consumer']);
+  });
+
+  it('страницу без ответа перестают спрашивать, вакансия остаётся открытой', async () => {
+    const pool = new SqliteVacancyPoolStore({ databasePath: ':memory:' });
+    cleanup.push(() => pool.close());
+    pool.replaceSourceSlice(SOURCE, [vacancy('mute', 3)]);
+    const unanswered = memoryGoneStore();
+    let asked = 0;
+    const silent = async () => {
+      asked += 1;
+      return { status: 503 };
+    };
+    const start = Date.now();
+    const tick = (walk: UnseenLinkWalk, turn: number) =>
+      checkUnseenLinks(pool, silent, [SOURCE], walk, start + turn * (UNSEEN_REPROBE_MS + 1));
+
+    for (let turn = 0; turn < UNSEEN_MAX_UNANSWERED + 3; turn += 1) {
+      // Новый обход на каждом шаге: счёт не должен жить только в памяти процесса.
+      await tick(new UnseenLinkWalk(0, () => 0, memoryGoneStore(), undefined, unanswered), turn);
+    }
+
+    expect(asked).toBe(UNSEEN_MAX_UNANSWERED);
+    expect(pool.getVacancy('mute')?.status).toBe('active');
+  });
+
+  it('после молчания спрашивает раз в семь дней и снимает, когда ответят 404', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const pool = new SqliteVacancyPoolStore({ databasePath: ':memory:' });
+    cleanup.push(() => pool.close());
+    pool.replaceSourceSlice(SOURCE, [vacancy('mute', 3)]);
+    const unanswered = memoryGoneStore();
+    let status = 503;
+    let asked = 0;
+    const probe = async () => {
+      asked += 1;
+      return { status };
+    };
+    const start = Date.now();
+    const at = (ms: number) =>
+      checkUnseenLinks(
+        pool,
+        probe,
+        [SOURCE],
+        new UnseenLinkWalk(0, () => 0, memoryGoneStore(), undefined, unanswered),
+        ms,
+      );
+    let last = start;
+    for (let turn = 0; turn < UNSEEN_MAX_UNANSWERED; turn += 1) {
+      last = start + turn * (UNSEEN_REPROBE_MS + 1);
+      await at(last);
+    }
+
+    await at(last + 7 * DAY - 1);
+    expect(asked).toBe(UNSEEN_MAX_UNANSWERED);
+    await at(last + 7 * DAY);
+    expect(asked).toBe(UNSEEN_MAX_UNANSWERED + 1);
+    await at(last + 8 * DAY);
+    expect(asked).toBe(UNSEEN_MAX_UNANSWERED + 1);
+    status = 404;
+    await at(last + 14 * DAY);
+    expect(asked).toBe(UNSEEN_MAX_UNANSWERED + 2);
+    expect(pool.getVacancy('mute')).toBeUndefined();
+  });
+});
+
+describe('B985: журнал называет, сколько обход карьерных сайтов снял и оставил', () => {
+  it('считает только ссылки карьерных сайтов', async () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const pool = new SqliteVacancyPoolStore({ databasePath: ':memory:' });
+    cleanup.push(() => pool.close());
+    const CAREER = 'src-skelar-consumer';
+    const onSite = (id: string): UnifiedVacancy => {
+      const one = vacancy(id, 3);
+      return { ...one, provenance: { ...one.provenance, sourceId: CAREER } };
+    };
+    pool.replaceSourceSlice(CAREER, [onSite('dead'), onSite('alive')]);
+    pool.replaceSourceSlice(SOURCE, [vacancy('board', 3)]);
+    const probe = async (url: string) => ({ status: url.endsWith('/dead') ? 404 : 200 });
+
+    await checkUnseenLinks(pool, probe, [CAREER, SOURCE], new UnseenLinkWalk(0), Date.now());
+
+    const lines = info.mock.calls.map(([line]) => JSON.parse(String(line)));
+    expect(lines.filter((line) => line.event === 'page_removal_tally')).toEqual([
+      { event: 'page_removal_tally', path: 'career_site', removed: 1, kept: 1 },
+    ]);
+    info.mockRestore();
   });
 });

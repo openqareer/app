@@ -167,7 +167,7 @@ describe('B221 · фоновое сведение', () => {
     }
   });
 
-  it('background recluster removes persisted clusters after an empty full replacement', async () => {
+  it('background recluster removes persisted clusters after a full replacement', async () => {
     const directory = mkdtempSync(join(tmpdir(), 'pool-empty-recluster-'));
     directories.push(directory);
     const path = join(directory, 'pool.db');
@@ -184,13 +184,14 @@ describe('B221 · фоновое сведение', () => {
     await engine.backgroundRecluster;
     expect(pool.countClusters()).toBe(1);
 
-    reading = [];
+    // Пустое чтение никого не снимает (B985): замену показывает чтение с другой вакансией.
+    reading = [{ ...vacancy('b'), company: 'Globex' }];
     await engine.syncSource(SOURCE.id);
     await engine.backgroundRecluster;
 
-    expect(pool.loadVacancies()).toHaveLength(0);
-    expect(pool.countClusters()).toBe(0);
-    expect(engine.getActiveClusters()).toEqual([]);
+    expect(pool.loadVacancies()).toHaveLength(1);
+    expect(pool.countClusters()).toBe(1);
+    expect(engine.getActiveClusters().map((c) => c.canonicalCompany)).toEqual(['Globex']);
   });
 });
 

@@ -7,6 +7,8 @@ import {
   createMyCareersFutureCardProbe,
   isMyCareersFuturePage,
 } from './platforms/myCareersFutureCard';
+import { isCareerSite } from './careerSites';
+import { logRemovalTally } from './removalTally';
 import { confirmsLiveness, WALK_HELD_SOURCE_IDS } from './poolLiveness';
 import { TRUST_EVERY_PAGE, type PageEvidence } from './pageGoneTrust';
 import type { VacancyLink, VacancyPoolStore } from './vacancyPoolStore';
@@ -24,6 +26,13 @@ export const UNSEEN_PROBE_AFTER_MS = 24 * 60 * 60 * 1000;
 export const UNSEEN_REPROBE_MS = 6 * 60 * 60 * 1000;
 /** B911: открытая страница пропавшей из списка спрашивается снова не раньше чем через столько. */
 export const PAGE_OPEN_REPROBE_MS = 3 * 24 * 60 * 60 * 1000;
+/**
+ * B985: столько раз подряд страница может не ответить (не раньше чем через 6 ч каждый раз, то есть
+ * больше суток). Дальше спрашиваем редко: вакансия остаётся открытой, а ссылка — в списке на разбор.
+ */
+export const UNSEEN_MAX_UNANSWERED = 5;
+/** Промолчавшую столько раз спрашиваем не чаще: вдруг площадка начала отвечать 404. */
+export const UNSEEN_SILENT_RETRY_MS = 7 * 24 * 60 * 60 * 1000;
 /** Ссылок за такт. */
 export const UNSEEN_PROBE_LIMIT = 100;
 /** Ссылок одного источника за такт: чужой сервер не нагружается, молчащий не занимает весь такт. */
@@ -45,8 +54,17 @@ export class UnseenLinkWalk {
     readonly goneOnce: GoneStore = memoryGoneStore(),
     /** Не найденные полными чтениями крупной ленты: только их карточки и спрашиваются. */
     readonly missed: MissedStore = sharedMissedStore,
+    /**
+     * B985: сколько раз страница не ответила, а после последнего из них — время молчания; файл,
+     * чтобы пережить перезапуск.
+     */
+    readonly unanswered: GoneStore = memoryGoneStore(),
   ) {}
 }
+
+/** `noted` меньше предела — счёт молчаний, иначе время последнего из них (всегда больше предела). */
+const mayAskSilent = (noted: number, nowMs: number): boolean =>
+  noted < UNSEEN_MAX_UNANSWERED || nowMs - noted >= UNSEEN_SILENT_RETRY_MS;
 
 /** Несколько ссылок источника, каждый раз другие: первые без ответа не закрывают остальные. */
 function pickFromSource(
@@ -55,7 +73,11 @@ function pickFromSource(
   nowMs: number,
   count: number = UNSEEN_PER_SOURCE,
 ): readonly VacancyLink[] {
-  const due = links.filter((link) => nowMs - (walk.askedAt.get(link.id) ?? 0) >= UNSEEN_REPROBE_MS);
+  const due = links.filter(
+    (link) =>
+      nowMs - (walk.askedAt.get(link.id) ?? 0) >= UNSEEN_REPROBE_MS &&
+      mayAskSilent(walk.unanswered.get(link.id) ?? 0, nowMs),
+  );
   if (due.length <= count) return due;
   const start = Math.floor(walk.random() * due.length);
   return Array.from({ length: count }, (_, step) => due[(start + step) % due.length]!);
@@ -162,12 +184,46 @@ export function linkCheckSourceIds(
       .filter(
         (s) =>
           PLATFORM_SOURCES.has(s.id) ||
-          (s.enabled && (confirmsLiveness(s.id) || s.id === MYCAREERSFUTURE_SOURCE_ID)),
+          (s.enabled &&
+            (confirmsLiveness(s.id) || s.id === MYCAREERSFUTURE_SOURCE_ID || isCareerSite(s.id))),
       )
       // B911: сайты компаний обходит `sitePageCheck.ts`, включая источники вне реестра.
       .filter((s) => !s.id.startsWith('src-company-site-'))
       .map((s) => s.id)
   );
+}
+
+/** B985: после последнего молчания строка журнала называет ссылку для разбора. */
+function noteUnanswered(
+  walk: UnseenLinkWalk,
+  asked: readonly VacancyLink[],
+  sourceOf: ReadonlyMap<string, string>,
+  answered: ReadonlySet<string>,
+  nowMs: number,
+): void {
+  for (const { id } of asked) {
+    const sourceId = sourceOf.get(id)!;
+    if (answered.has(id)) walk.unanswered.delete(id);
+    else if (!PLATFORM_SOURCES.has(sourceId) && sourceId !== MYCAREERSFUTURE_SOURCE_ID) {
+      const tries = (walk.unanswered.get(id) ?? 0) + 1;
+      walk.unanswered.set(id, tries < UNSEEN_MAX_UNANSWERED ? tries : nowMs);
+      if (tries === UNSEEN_MAX_UNANSWERED) {
+        console.warn(JSON.stringify({ event: 'unseen_link_unanswered', sourceId, id, tries }));
+      }
+    }
+  }
+  walk.unanswered.flush();
+}
+
+/** B985: ссылки карьерных сайтов в пачке — снятые и оставленные. */
+function tallyCareerSites(
+  asked: readonly VacancyLink[],
+  sourceOf: ReadonlyMap<string, string>,
+  goneIds: ReadonlySet<string>,
+): void {
+  const career = asked.filter(({ id }) => isCareerSite(sourceOf.get(id)!));
+  const removed = career.filter(({ id }) => goneIds.has(id)).length;
+  logRemovalTally({ path: 'career_site', removed, kept: career.length - removed });
 }
 
 const EMPTY: UnseenLinkResult = { checked: 0, gone: 0, open: 0, unknown: 0, goneLinks: [] };
@@ -212,18 +268,23 @@ export async function checkUnseenLinks(
   for (const [id, at] of walk.askedAt) if (nowMs - at >= UNSEEN_REPROBE_MS) walk.askedAt.delete(id);
   due.forEach((link) => walk.askedAt.set(link.id, nowMs));
   const ask = askByKind(due, sourceOf, probe, mcfCard);
-  const removal = pageRemovalEnabled();
+  const saidGone = new Set<string>();
   const { census, goneVacancyIds, openVacancyIds } = await probeVacancyLinks(due, ask, {
     sample: due.length,
     concurrency: UNSEEN_CONCURRENCY,
     nowMs,
     opened: (ids) => ids.forEach((id) => evidence.opened(sourceOf.get(id)!, id, nowMs)),
-    mayRetire: (id) =>
-      (removal || !closesByPageOnly(sourceOf.get(id)!)) &&
-      evidence.mayRetire(sourceOf.get(id)!, id, nowMs) &&
-      confirmedGone(walk, sourceOf.get(id)!, id, nowMs),
+    mayRetire: (id) => {
+      saidGone.add(id);
+      return (
+        (pageRemovalEnabled() || !closesByPageOnly(sourceOf.get(id)!)) &&
+        evidence.mayRetire(sourceOf.get(id)!, id, nowMs) &&
+        confirmedGone(walk, sourceOf.get(id)!, id, nowMs)
+      );
+    },
   });
   settleMarks(walk, openVacancyIds, goneVacancyIds);
+  noteUnanswered(walk, due, sourceOf, new Set([...openVacancyIds, ...saidGone]), nowMs);
   // B911: открытую, но пропавшую из списка, не открываем каждые сутки.
   openVacancyIds
     .filter((id) => closesByPageOnly(sourceOf.get(id)!))
@@ -231,6 +292,7 @@ export async function checkUnseenLinks(
   if (goneVacancyIds.length > 0) pool.markExpired(goneVacancyIds, census.checkedAt);
   pool.markSeen(openVacancyIds, nowMs);
   const goneSet = new Set(goneVacancyIds);
+  tallyCareerSites(due, sourceOf, goneSet);
   return {
     checked: census.checked,
     gone: census.gone,
