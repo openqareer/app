@@ -24,8 +24,19 @@ export function masterProjectionOf(snapshot: CandidateSnapshotOf): ResumeStudioP
   return buildResumeStudioProjection({ ...draft, evidence: snapshot.memory });
 }
 
+/** Снимок профиля тот же объект, пока в базу ничего не записали: резюме из него собирается один раз (B989). */
+const mastersBySnapshot = new WeakMap<object, Map<string, CandidateResumeMaster>>();
+
 export function currentMaster(deps: RouteDeps, candidateId: string): CandidateResumeMaster {
   const snapshot = deps.candidateStore.getSnapshot(candidateId);
+  const masters = mastersBySnapshot.get(snapshot) ?? new Map<string, CandidateResumeMaster>();
+  mastersBySnapshot.set(snapshot, masters);
+  const master = masters.get(candidateId) ?? buildMaster(deps, candidateId, snapshot);
+  masters.set(candidateId, master);
+  return master;
+}
+
+function buildMaster(deps: RouteDeps, candidateId: string, snapshot: CandidateSnapshotOf): CandidateResumeMaster {
   const stored = snapshot.resume;
   const draft = stored?.draft ?? EMPTY_RESUME_DRAFT;
   const projection = masterProjectionOf(snapshot);
@@ -86,7 +97,18 @@ export function buildVersionContent(
     fitted,
   fit: (slice: TargetedResumeSlice) => TargetedResumeVolume = estimateResumePages,
 ): ResumeVersionContent {
-  const slice = buildTargetedResumeSlice(master.document, { title, requirements });
+  return versionContentOf(buildTargetedResumeSlice(master.document, { title, requirements }), title, status, tailor, translate, fit);
+}
+
+/** Содержимое версии из уже собранного резюме под вакансию. */
+export function versionContentOf(
+  slice: TargetedResumeSlice,
+  title: string,
+  status: 'draft' | 'approved',
+  tailor: (slice: TargetedResumeSlice) => TargetedResumeSlice,
+  translate: (fitted: ResumeDocument, tailored: ResumeDocument) => ResumeDocument,
+  fit: (slice: TargetedResumeSlice) => TargetedResumeVolume,
+): ResumeVersionContent {
   const tailored = tailor(slice);
   const fitted = fit(tailored);
   return {

@@ -3,6 +3,7 @@ import type * as SheetVolume from '../domain/resumeSheetVolume';
 import type * as Decisions from '../domain/resumeDecisions';
 import type * as VacancyEdits from '../domain/resumeVacancyEdits';
 import type * as RealSheet from '../resumeBuilder/resumeSheetFit';
+import type * as DraftMemo from './builtDraftMemo';
 import type { ResumeEditsState } from '../../shared/resumeVacancyEdits';
 import { seedResume, setup } from '../testHelpers/letterApprovalHarness';
 
@@ -22,6 +23,11 @@ vi.mock('../resumeBuilder/resumeSheetFit', async (original) => {
     return release.tight ? { densest: few, all: few } : real.sheetFit(...args);
   };
   return { ...real, sheetFit };
+});
+/** Новый выпуск — новый процесс: прежних сборок он не помнит (B989). */
+vi.mock('./builtDraftMemo', async (original) => {
+  const real = await original<typeof DraftMemo>();
+  return { ...real, builtDraftKey: (inputs: readonly unknown[]) => real.builtDraftKey([...inputs, release]) };
 });
 vi.mock('../domain/resumeSheetVolume', async (original) => {
   const real = await original<typeof SheetVolume>();

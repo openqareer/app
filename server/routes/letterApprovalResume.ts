@@ -20,7 +20,8 @@ import type { VacancyCluster } from '../domain/unifiedVacancy';
 import type { RouteDeps } from './deps';
 import { candidatePlan } from './helpers';
 import { documentForVacancy, printedDigest, readGeneralSnapshot, withDigest } from './generalResume';
-import { buildVersionContent, canonicalJson, currentMaster, type CandidateResumeMaster } from './resumeMaster';
+import { BuiltDraftMemo, builtDraftKey } from './builtDraftMemo';
+import { canonicalJson, currentMaster, versionContentOf, type CandidateResumeMaster } from './resumeMaster';
 import { readVacancyFitTarget, vacancyFitContext } from './vacancyFitContext';
 
 /** Пределы схемы версии резюме (`resumeVersionContentSchema`). */
@@ -113,9 +114,18 @@ function versionTarget(cluster: VacancyCluster): { title: string; requirements: 
 }
 
 /** Резюме под вакансию до правок: их перечень и решения кандидата считаются от него. */
-export function targetedSliceFor(master: CandidateResumeMaster, cluster: VacancyCluster) {
-  return buildTargetedResumeSlice(master.document, versionTarget(cluster));
+export function targetedSliceFor(master: CandidateResumeMaster, cluster: VacancyCluster): TargetedResumeSlice {
+  const target = versionTarget(cluster);
+  const key = JSON.stringify(target);
+  const known = lastSlices.get(master.document);
+  if (known?.key === key) return known.slice;
+  const slice = buildTargetedResumeSlice(master.document, target);
+  lastSlices.set(master.document, { key, slice });
+  return slice;
 }
+
+/** Один запрос спрашивает резюме под ту же вакансию несколько раз: помнится последнее (B989). */
+const lastSlices = new WeakMap<ResumeDocument, { readonly key: string; readonly slice: TargetedResumeSlice }>();
 
 /** Готовый разбор процента по вакансии: модель здесь не зовётся. */
 export function vacancyRelevance(deps: RouteDeps, candidateId: string, cluster: VacancyCluster): ResumeRelevance {
@@ -192,8 +202,13 @@ export const nameSources = (master: Pick<CandidateResumeMaster, 'document'>, mem
 type Translate = (fitted: ResumeDocument, tailored: ResumeDocument) => ResumeDocument;
 
 /** Текст, который уйдёт в файл: язык вакансии и выбранные названия проектов. */
-export function vacancyTranslator(deps: RouteDeps, candidateId: string, master: CandidateResumeMaster, choices: ResumeEditChoices): Translate {
-  const facts = nameSources(master, deps.candidateStore.getSnapshot(candidateId).memory);
+export function vacancyTranslator(
+  deps: RouteDeps,
+  candidateId: string,
+  master: CandidateResumeMaster,
+  choices: ResumeEditChoices,
+  facts: readonly string[] = nameSources(master, deps.candidateStore.getSnapshot(candidateId).memory),
+): Translate {
   return (fitted, tailored) =>
     withProjectNames(translatedDocument(fitted, choices.lang, choices.translations ?? {}, tailored, facts), tailored, choices.projectNames);
 }
@@ -204,7 +219,14 @@ export const vacancySheetFit = (candidateId: string, translate: Translate, tailo
 
 type Planned =
   | { readonly stored: StoredResumeVersion }
-  | { readonly stored: null; readonly id: string; readonly draft: ResumeVersionContent; readonly target: VersionTarget };
+  | {
+      readonly stored: null;
+      readonly id: string;
+      readonly draft: ResumeVersionContent;
+      readonly target: VersionTarget;
+      /** Эта же сборка уже записана: повторный показ её не считает (B989). */
+      readonly written?: StoredResumeVersion;
+    };
 type VersionTarget = Pick<ResumeVersionContent, 'vacancyId' | 'vacancyCompany' | 'decisions'>;
 
 interface BuildRule {
@@ -221,6 +243,51 @@ const PAST_BUILDS: readonly BuildRule[] = [
   { rule: KEEP_RESULTS, onRealSheet: true, lifting: cardLifting },
 ];
 
+const builtDrafts = new BuiltDraftMemo();
+
+/** Прежняя сборка из тех же данных, если её черновик никто не менял и ничего не одобрили. */
+function writtenDraft(deps: RouteDeps, candidateId: string, key: string): StoredResumeVersion | undefined {
+  const built = builtDrafts.get(key);
+  const version = built && candidateVersion(deps, candidateId, built.id);
+  if (version?.status !== 'draft' || version.revision !== 1) return undefined;
+  const isApproved = (id: string) => candidateVersion(deps, candidateId, id)?.status === 'approved';
+  return built?.past.some(isApproved) ? undefined : version;
+}
+
+interface BuildInputs {
+  readonly deps: RouteDeps;
+  readonly candidateId: string;
+  readonly master: CandidateResumeMaster;
+  readonly cluster: VacancyCluster;
+  readonly choices: ResumeEditChoices;
+  readonly relevance: ResumeRelevance;
+  readonly translate: Translate;
+  readonly now: Date;
+}
+
+/** Собирает версии одной вакансии по разным правилам из одного и того же резюме под неё. */
+function versionBuilder({ deps, candidateId, master, cluster, choices, relevance, translate, now }: BuildInputs) {
+  const { title } = versionTarget(cluster);
+  const slice = targetedSliceFor(master, cluster);
+  const current: BuildRule = {
+    onRealSheet: true,
+    lifting: (from) => vacancyLifting(deps, candidateId, cluster, from, choices, relevance),
+  };
+  const tailor = ({ lifting }: BuildRule) => tailorResumeSlice(slice, choices, lifting(slice));
+  const build = (how: BuildRule) => {
+    const fit = (tailored: TargetedResumeSlice) => {
+      const onSheet = how.onRealSheet ? vacancySheetFit(candidateId, translate, tailored.document) : undefined;
+      return withoutOwnCity(
+        choices.composition ? composedResume(tailored, choices.composition, relevance, onSheet?.all) : fitVacancyResume(tailored, relevance, now, how.rule, onSheet),
+      );
+    };
+    const content = versionContentOf(slice, title, 'draft', () => tailor(how), translate, fit);
+    // Разбор появился или обновился после прежней версии: она собирается заново, уже по нему.
+    return { content, id: stableVersionId(candidateId, cluster.id, master.revision, content.snapshot) };
+  };
+  return { current, build, whole: () => tailor(current).document };
+}
+
 /** Какая версия сейчас у вакансии: ушедшая, одобренная или новая сборка. Ничего не записывает. */
 function plannedVersion(
   deps: RouteDeps,
@@ -231,42 +298,44 @@ function plannedVersion(
 ): Planned {
   const sent = sentVersion(deps, candidateId, cluster);
   if (sent) return { stored: sent };
-  const translate = vacancyTranslator(deps, candidateId, master, choices);
+  const facts = nameSources(master, deps.candidateStore.getSnapshot(candidateId).memory);
+  const translate = vacancyTranslator(deps, candidateId, master, choices, facts);
   const relevance = vacancyRelevance(deps, candidateId, cluster);
   const now = new Date();
-  const { title, requirements } = versionTarget(cluster);
+  const { current, build, whole: wholeOf } = versionBuilder({ deps, candidateId, master, cluster, choices, relevance, translate, now });
+  const approved = approvedVersions(deps, candidateId, cluster);
+  const [latest] = approved;
+  if (latest) {
+    const whole = wholeOf();
+    if (isKept(deps, candidateId, latest, choices, [translate(documentForVacancy(whole), whole), whole])) return { stored: latest };
+  }
   const company = cluster.canonicalCompany.trim().slice(0, 300);
   const target = { vacancyId: cluster.id, ...(company ? { vacancyCompany: company } : {}), decisions: decisionsMark(choices) };
-  const current: BuildRule = {
-    onRealSheet: true,
-    lifting: (slice) => vacancyLifting(deps, candidateId, cluster, slice, choices, relevance),
-  };
-  const build = ({ rule, onRealSheet, lifting }: BuildRule) => {
-    const tailor = (slice: TargetedResumeSlice) => tailorResumeSlice(slice, choices, lifting(slice));
-    const fit = (slice: TargetedResumeSlice) => {
-      const onSheet = onRealSheet ? vacancySheetFit(candidateId, translate, slice.document) : undefined;
-      return withoutOwnCity(
-        choices.composition ? composedResume(slice, choices.composition, relevance, onSheet?.all) : fitVacancyResume(slice, relevance, now, rule, onSheet),
-      );
-    };
-    const content = buildVersionContent(master, title, requirements, 'draft', tailor, translate, fit);
-    // Разбор появился или обновился после прежней версии: она собирается заново, уже по нему.
-    return { content, id: stableVersionId(candidateId, cluster.id, master.revision, content.snapshot) };
-  };
-  const approved = approvedVersions(deps, candidateId, cluster);
-  const slice = targetedSliceFor(master, cluster);
-  const whole = tailorResumeSlice(slice, choices, current.lifting(slice)).document;
-  const [latest] = approved;
-  if (latest && isKept(deps, candidateId, latest, choices, [translate(documentForVacancy(whole), whole), whole])) return { stored: latest };
+  const key = builtDraftKey([
+    candidateId, cluster.id, versionTarget(cluster), master.revision, master.document, facts, relevance, choices,
+    approved.map(({ id }) => id), now.toISOString().slice(0, 10),
+  ]);
+  const written = writtenDraft(deps, candidateId, key);
+  if (written) return { stored: null, id: written.id, draft: written, target, written };
   // B964: одобренное по прежнему отбору не пересобирается, пока напечатанное в нём то же.
-  for (const past of approved.length > 0 ? [current, ...PAST_BUILDS] : PAST_BUILDS.filter(({ onRealSheet }) => !onRealSheet)) {
-    const { content, id } = build(past);
+  const past = approved.length > 0 ? PAST_BUILDS : PAST_BUILDS.filter(({ onRealSheet }) => !onRealSheet);
+  const pastIds: string[] = [];
+  const approvedAs = ({ content, id }: ReturnType<typeof build>) => {
     const digest = printedDigest(content.snapshot.document);
     const same = approved.find(({ snapshot }) => printedDigest(snapshot.document) === digest) ?? candidateVersion(deps, candidateId, id);
-    if (same?.status === 'approved') return { stored: same };
+    return same?.status === 'approved' ? same : undefined;
+  };
+  const fresh = build(current);
+  const kept = approved.length > 0 ? approvedAs(fresh) : undefined;
+  if (kept) return { stored: kept };
+  for (const rule of past) {
+    const built = build(rule);
+    pastIds.push(built.id);
+    const same = approvedAs(built);
+    if (same) return { stored: same };
   }
-  const { content: draft, id } = build(current);
-  return { stored: null, id, draft, target };
+  builtDrafts.set(key, { id: fresh.id, past: pastIds.filter((id) => id !== fresh.id) });
+  return { stored: null, id: fresh.id, draft: fresh.content, target };
 }
 
 /** B990: решения кандидата те же, и всё напечатанное в одобренной версии в профиле не изменилось. */
@@ -294,6 +363,7 @@ function builtVersion(deps: RouteDeps, candidateId: string, master: CandidateRes
   const planned = plannedVersion(deps, candidateId, master, cluster, choices);
   if (planned.stored) return planned.stored;
   const { id: versionId, draft, target } = planned;
+  if (planned.written) return withCleanDraft(deps, candidateId, planned.written, target);
   const { candidateStore } = deps;
   const created = candidateStore.createResumeVersion(
     candidateId,

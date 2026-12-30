@@ -24,9 +24,18 @@ function tokensOf(requirement: string): string[] {
 
 /** Одни и те же требования сверяются с каждой строкой резюме: выражение собирается один раз. */
 const MAX_PATTERNS = 500;
-const patterns = new Map<string, RegExp | null>();
+const patterns = new Map<string, Term | null>();
 
-function patternOf(requirement: string): RegExp | null {
+interface Term {
+  readonly pattern: RegExp;
+  /** Слова термина без регистра: нет хотя бы одного — термина в тексте нет. */
+  readonly words: readonly string[];
+}
+
+/** Одинаково для букв, которые выражение с флагом `i` считает равными: «K» и знак кельвина, «σ» и «ς». */
+const folded = (text: string): string => text.toLowerCase().toUpperCase().toLowerCase().replace(/ς/gu, 'σ');
+
+function patternOf(requirement: string): Term | null {
   const known = patterns.get(requirement);
   if (known !== undefined) return known;
   if (patterns.size >= MAX_PATTERNS) patterns.clear();
@@ -35,22 +44,25 @@ function patternOf(requirement: string): RegExp | null {
   return pattern;
 }
 
-function buildPattern(requirement: string): RegExp | null {
+function buildPattern(requirement: string): Term | null {
   const tokens = tokensOf(requirement);
   const term = tokens.join(' ');
   if (!term) return null;
   const tail = /\p{Script=Cyrillic}$/u.test(term) ? AFTER_CYRILLIC : AFTER_LATIN;
   const goTo = /^go$/iu.test(term) ? NOT_GO_TO : '';
   const body = tokens.map(escaped).join(String.raw`[^\p{L}\p{N}]+`);
-  return new RegExp(`${BEFORE}${body}${AFTER}${tail}${goTo}`, 'giu');
+  return { pattern: new RegExp(`${BEFORE}${body}${AFTER}${tail}${goTo}`, 'giu'), words: tokens.map(folded) };
 }
 
 export function termAppears(requirement: string, text: string): boolean {
-  const pattern = patternOf(requirement);
-  if (!pattern) return false;
+  const term = patternOf(requirement);
+  if (!term) return false;
+  // Сборка резюме сверяет тысячи пар, и почти все мимо: поиск слова дешевле выражения (B989).
+  const plain = folded(text);
+  if (!term.words.every((word) => plain.includes(word))) return false;
   // Короткое латинское слово строчными («go», «r») — не название языка.
   const short = SHORT_LATIN.test(requirement.trim());
-  return [...text.matchAll(pattern)].some(
+  return [...text.matchAll(term.pattern)].some(
     ([found]) => !short || found !== found.toLocaleLowerCase('en-US'),
   );
 }
