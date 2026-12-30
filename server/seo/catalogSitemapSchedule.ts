@@ -15,6 +15,7 @@ import { decodeSitemapUrls, type SitemapBuildSummary } from './catalogSitemapWri
 import { safeMessage } from './safeMessage';
 import { waitForSingleSiteProcess } from './sitemapDeployWait';
 import { withCurrentPages } from './sitemapCurrentPages';
+import type { LongestRead } from '../data/timedReads';
 import { labelledTimer } from '../observability/backgroundSteps';
 import { runWebRefresh, type RunWebRefreshOptions } from '../webRefresh/runWebRefresh';
 import type { ListingIndexHistory } from './catalogIndexing';
@@ -35,6 +36,7 @@ import { setMarketDashboardExtras, setMarketReports } from './marketReportSnapsh
 
 interface SitemapLog {
   info(details: Record<string, unknown>, message: string): void;
+  warn?(details: Record<string, unknown>, message: string): void;
   error(details: Record<string, unknown>, message: string): void;
 }
 
@@ -89,11 +91,19 @@ async function runCardRollout(database: DatabaseSync, log: SitemapLog, now: Date
   try {
     const cap = cardRolloutDailyCap(process.env.OPENQAREER_CARD_ROLLOUT_DAILY_CAP);
     const started = Date.now();
+    let longestRead: LongestRead | undefined;
     const report = await admitCardRollout(database, now, cap, {
-      choose: (quota) =>
-        heavyRead(database, 'cardRolloutCandidates', { nowMs: now.getTime(), quota }, log),
+      choose: async (quota) => {
+        const args = { nowMs: now.getTime(), quota };
+        const chosen = await heavyRead(database, 'cardRolloutCandidates', args, log);
+        longestRead = chosen.longestRead;
+        return chosen.cards;
+      },
     });
-    log.info({ ...report, cap, ms: Date.now() - started }, 'catalog-card-rollout');
+    log.info(
+      { ...report, ...(longestRead ? { longestRead } : {}), cap, ms: Date.now() - started },
+      'catalog-card-rollout',
+    );
   } catch (error: unknown) {
     log.error(sitemapFailure(error), 'catalog-card-rollout-failed');
   }
@@ -164,6 +174,16 @@ function logArchive(archive: SitemapBuildSummary['archive'], log: SitemapLog): v
   else log.info({ ...archive }, 'catalog-archive-snapshot');
 }
 
+/** B1000: списки окнами. Сверка не с каталогом — предупреждение: встало задание, которое его считает. */
+function logListings(report: SitemapBuildSummary['listingsReport'], log: SitemapLog): void {
+  if (!report) return;
+  log.info({ ...report }, 'catalog-sitemap-listings');
+  if (report.check.against === 'catalog') return;
+  const details = { ...report.check };
+  if (log.warn) log.warn(details, 'catalog-sitemap-listings-unverified');
+  else log.error(details, 'catalog-sitemap-listings-unverified');
+}
+
 /** Задание карт и следом отчёт; второй запуск карт поверх идущего не начинается. */
 function scheduleWithReport(
   database: DatabaseSync,
@@ -212,6 +232,7 @@ export function scheduleCatalogSitemapJob(
       const skipKinds = build.cardsHeld ? (['jobs'] as const) : [];
       await checkIndexCoverage({ database, files, telegram, log, now, skipKinds });
       logArchive(build.archive, log);
+      logListings(build.listingsReport, log);
       if (build.cardSelection) log.info({ ...build.cardSelection }, 'catalog-sitemap-cards');
       if (build.cardsHeld) log.info({}, 'catalog-sitemap-cards-off');
       // B912: the old Yandex file stays for good unless someone hears about it.

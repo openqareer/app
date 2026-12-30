@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { runHeavyReadJob } from '../maintenance/heavyReads/heavyReadJobs';
 import { VACANCY_CATALOG_ENTRIES_TABLE, VACANCY_CLUSTERS_TABLE } from '../data/sqliteSchema';
 import { SqliteVacancyPoolStore } from '../vacancies/sqliteVacancyPoolStore';
+import { CATALOG_LISTINGS_TABLE } from '../vacancies/catalogTotalsTable';
 import { recordListingHistory } from './catalogListingHistory';
 import { readCatalogSitemaps, writeCatalogSitemaps } from './catalogSitemapJob';
 import { sitemapFailure } from './catalogSitemapSchedule';
@@ -48,6 +49,14 @@ function catalogFile(cards: number): DatabaseSync {
   return database;
 }
 
+const xmlFile = (name: string) => ({ name, xml: `<${name}/>`, urlCount: 1 });
+const signature = (database: DatabaseSync) =>
+  (
+    database.prepare('SELECT signature FROM catalog_sitemaps_build').get() as {
+      signature: string;
+    }
+  ).signature;
+
 describe('прод 24.11: карты сайта собирает поток со своим соединением-писателем', () => {
   // С 13.11 (#659) расчёт шёл на соединении readOnly и падал на записи истории списков.
   it('файлы, история списков и архив записаны; наружу — сводка и адреса строками', async () => {
@@ -86,25 +95,57 @@ describe('прод 24.11: карты сайта собирает поток со
     database.close();
   });
 
-  it('второй писатель проходит между порциями; лишний файл уходит, подпись — последней', () => {
+  it('набор меняется целиком: лишний файл уходит, подпись новая', () => {
     const database = catalogFile(0);
-    const file = (name: string) => ({ name, xml: `<${name}/>`, urlCount: 1 });
-    writeCatalogSitemaps(database, [file('a'), file('b')], NOW);
-    const other = new DatabaseSync(database.location() ?? '');
-    const signature = () =>
-      (other.prepare('SELECT signature FROM catalog_sitemaps_build').get() as { signature: string })
-        .signature;
-    const before = signature();
-    const pause = vi.fn(() => {
-      expect(signature()).toBe(before);
-      other.exec('CREATE TABLE IF NOT EXISTS probe (id INTEGER)');
-      other.exec('INSERT INTO probe VALUES (1)');
-    });
-    writeCatalogSitemaps(database, [file('b'), file('c')], new Date(+NOW + 1), pause);
-    expect(pause).toHaveBeenCalledTimes(2);
-    expect(signature()).not.toBe(before);
+    writeCatalogSitemaps(database, [xmlFile('a'), xmlFile('b')], NOW);
+    const before = signature(database);
+    writeCatalogSitemaps(database, [xmlFile('b'), xmlFile('c')], new Date(+NOW + 1));
+    expect(signature(database)).not.toBe(before);
     expect(readCatalogSitemaps(database)?.map((row) => row.name)).toEqual(['b', 'c']);
-    other.close();
+    database.close();
+  });
+
+  it('B1000: обрыв посередине записи оставляет прежний набор и подпись', () => {
+    const database = catalogFile(0);
+    writeCatalogSitemaps(database, [xmlFile('a'), xmlFile('b')], NOW);
+    const before = { files: readCatalogSitemaps(database), signature: signature(database) };
+    database.exec(`CREATE TRIGGER cut BEFORE INSERT ON catalog_sitemaps WHEN NEW.name = 'c'
+      BEGIN SELECT RAISE(ABORT, 'cut'); END`);
+    const next = [{ ...xmlFile('a'), xml: '<new/>' }, xmlFile('c')];
+    expect(() => writeCatalogSitemaps(database, next, new Date(+NOW + 1))).toThrow('cut');
+    const seen = new DatabaseSync(database.location() ?? '');
+    expect({ files: readCatalogSitemaps(seen), signature: signature(seen) }).toEqual(before);
+    seen.close();
+    database.close();
+  });
+
+  it('B1000: число списков не сошлось — карта, история и отметка прежние', async () => {
+    const database = catalogFile(60);
+    const build = (at: number) =>
+      runHeavyReadJob(database.location() ?? '', 'sitemapsWrite', { nowMs: at });
+    const first = await build(+NOW);
+    expect(first.listingsReport).toMatchObject({
+      check: { built: 2, against: 'none' },
+      windows: { slow: 0, longest: { table: 'catalog_entries' } },
+      writeMs: expect.any(Number),
+    });
+    expect((await build(+NOW + 1)).listingsReport?.check).toEqual({
+      ...{ built: 2, against: 'previous', expected: 2 },
+    });
+    const state = () => ({
+      files: readCatalogSitemaps(database),
+      signature: signature(database),
+      history: database.prepare('SELECT * FROM catalog_listing_history').all(),
+      steps: database.prepare('SELECT * FROM catalog_sitemap_steps').all(),
+    });
+    const before = state();
+    const lists = Array.from({ length: 50 }, (_, i) => ({ place: `p${i}`, count: 10 }));
+    database.exec(CATALOG_LISTINGS_TABLE);
+    database
+      .prepare('INSERT OR REPLACE INTO catalog_listings VALUES (1, ?, ?)')
+      .run(JSON.stringify(lists), NOW.toISOString());
+    await expect(build(+NOW + 2)).rejects.toThrow(/2 listings, catalog has 50/u);
+    expect(state()).toEqual(before);
     database.close();
   });
 

@@ -1,5 +1,5 @@
 import { statSync } from 'node:fs';
-import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
+import type { DatabaseSync, SQLInputValue, StatementSync } from 'node:sqlite';
 
 /**
  * B776: длинное чтение — окнами по rowid, каждое окно отдельным коротким
@@ -97,12 +97,41 @@ function maxRowid(database: DatabaseSync, table: string): number {
   return Number(row.top);
 }
 
-/** Читает всю таблицу окнами rowid; `onRows` получает строки каждого окна. */
+/** Читает всю таблицу окнами rowid; `onRows` получает строки каждого окна, когда снимок отпущен. */
 export function readInWindows<T>(
   database: DatabaseSync,
   query: WindowedQuery,
   onRows: (rows: readonly T[]) => void,
   options: WindowedReadOptions = {},
+): number {
+  return walkWindows(database, query, options, (statement, params) => {
+    const found = statement.all(...params) as unknown as T[];
+    return () => onRows(found);
+  });
+}
+
+/**
+ * B1000: то же, но строки приходят по одной внутри окна, и массив порции в памяти не копится.
+ * Время `onRow` входит в окно, поэтому обработчик должен быть коротким.
+ */
+export function streamInWindows<T>(
+  database: DatabaseSync,
+  query: WindowedQuery,
+  onRow: (row: T) => void,
+  options: WindowedReadOptions = {},
+): number {
+  return walkWindows(database, query, options, (statement, params) => {
+    for (const row of statement.iterate(...params)) onRow(row as T);
+    return () => undefined;
+  });
+}
+
+/** `read` читает окно; то, что он вернул, выполняется уже после замера. */
+function walkWindows(
+  database: DatabaseSync,
+  query: WindowedQuery,
+  options: WindowedReadOptions,
+  read: (statement: StatementSync, params: SQLInputValue[]) => () => void,
 ): number {
   const guard = options.guard ?? walLimitGuard(database.location());
   const pause = options.pause ?? sleepGap;
@@ -122,11 +151,11 @@ export function readInWindows<T>(
     const upTo = Math.min(top, after + rows);
     const startedAtMs = Date.now();
     const startedAt = performance.now();
-    const found = statement.all(after, upTo, ...(query.params ?? [])) as unknown as T[];
+    const finish = read(statement, [after, upTo, ...(query.params ?? [])]);
     const ms = performance.now() - startedAt;
     options.onWindow?.({ ms, gapMs, startedAtMs, table: query.table, after, rows: upTo - after });
     rows = nextWindowRows(rows, ms, targetMs, maxRows);
-    onRows(found);
+    finish();
     after = upTo;
     windows += 1;
   }

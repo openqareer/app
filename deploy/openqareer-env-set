@@ -129,6 +129,7 @@ readonly ALLOWED_KEYS=(
   OPENQAREER_SF_CLOSED_LIMIT
   OPENQAREER_SILENT_ARCHIVE
   OPENQAREER_SITEMAP_CARDS
+  OPENQAREER_SITEMAP_WINDOWS
   OPENQAREER_SITE_PAGE_REMOVAL
   OPENQAREER_SMM_AUTOPOST
   OPENQAREER_SMM_CHAT_ID
@@ -310,8 +311,8 @@ readonly SILENT_ARCHIVE_PATTERN='^(on|off)$'
 # Отбор карточек для поисковиков (B976): off останавливает его без отката выпуска.
 readonly INDEXNOW_CARDS_KEY='^OPENQAREER_(INDEXNOW|SITEMAP)_CARDS$'
 readonly INDEXNOW_CARDS_PATTERN='^(on|off)$'
-# Числа главной окнами (B1000); off возвращает прежние запросы.
-readonly LANDING_WINDOWS_KEY='^OPENQAREER_LANDING_WINDOWS$'
+# Числа главной и списки карты сайта окнами (B1000); off возвращает прежние запросы.
+readonly LANDING_WINDOWS_KEY='^OPENQAREER_(LANDING|SITEMAP)_WINDOWS$'
 readonly LANDING_WINDOWS_PATTERN='^(on|off)$'
 # Площадки мимо туннеля форм (B1011): all, имена из shared/formTunnelHosts.json через запятую
 # или пусто — через туннель идут все. Опечатка в имени не должна тихо оставить площадку в туннеле.

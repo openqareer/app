@@ -1,26 +1,27 @@
 /**
  * Builds the sitemap child files in the maintenance process (SEO review, 20.10).
  *
- * The listings query groups every active catalog row (~1 s on the prod pool,
- * 20.10), so it never runs on the web server's event loop. The result is a few
+ * The listings pass reads every active catalog row, so it never runs on the web
+ * server's event loop. The result is a few
  * rows in `catalog_sitemaps`; the web server reads them every few minutes and
  * serves files from memory, like `landing_stats` (B535).
  */
 import type { DatabaseSync } from 'node:sqlite';
-import { inWriteTransaction, writeInPortions } from '../data/writePortions';
+import { timeReads, type LongestRead } from '../data/timedReads';
+import { inWriteTransaction } from '../data/writePortions';
 import { VACANCY_CLUSTERS_TABLE } from '../data/sqliteSchema';
 import { salaryMarketSitemapUrls } from './salaryMarketSitemap';
 import { marketReportPages } from './marketReport';
 import { countryCatalogFrom } from '../salaryMarket/countryCatalog';
 import { listingPath } from '../../shared/vacancyCatalogRoutes';
 import { listingQualifies } from './catalogIndexing';
-import { recordListingHistory, type ListingCount } from './catalogListingHistory';
+import { recordListingHistory } from './catalogListingHistory';
 import { CATALOG_CARD_ROLLOUT_TABLE_SQL } from './catalogCardRollout';
-import { publicCatalogEntrySql } from '../vacancies/catalogTextHidden';
 import { CLOSED_CARDS_TABLES } from '../data/closedCardsSchema';
-import { MIN_LISTING_SIZE } from '../vacancies/vacancyCatalogFacets';
 import { CATALOG_RU_SUMMARIES_TABLE_SQL } from './catalogRuSummaryStore';
 import { selectSitemapCards, type CardSelectionReport } from './catalogSitemapCardSelection';
+import type { WindowTotals } from '../landing/landingWindows';
+import { countSitemapListings, type ListingRow } from './sitemapListingCounts';
 import { buildSitemapFiles, type SitemapFile, type SitemapUrl } from './sitemapXml';
 
 export const CATALOG_SITEMAPS_TABLE_SQL = `CREATE TABLE IF NOT EXISTS catalog_sitemaps (
@@ -59,51 +60,11 @@ export function sitemapCardPortion(raw: string | undefined): number {
   return raw !== undefined && /^\d+$/u.test(raw) ? Number(raw) : SITEMAP_CARD_PORTION_DEFAULT;
 }
 
-export interface ListingRow extends ListingCount {
-  readonly freshest: string | null;
-}
-
 /**
- * B895 (prod 20.12): some boards date a posting weeks ahead (23 cards, up to
- * 2027-01-15), and /vacancies told search engines it changes in January. Such a
- * posting still counts, but it dates nothing; with no other date none is given.
+ * B912: every list with its vacancy count, for the Yandex file; no second catalog walk.
+ * B1000: до записи истории и карты; брошенная ошибка оставляет прежние.
  */
-const FRESHEST_SQL = 'max(CASE WHEN published_ms <= ? THEN published_at END) AS freshest';
-
-/**
- * B957 (prod 25.12): of 1.65 million place and place+role groups about 1.6 million hold one or two
- * vacancies. No reader uses them, and holding them all took 1.2 GB; the server ran out of memory.
- */
-function listingCounts(database: DatabaseSync, now: Date): ListingRow[] {
-  const rows = database
-    .prepare(
-      `SELECT place_slug, NULL AS role_slug, count(*) AS count, ${FRESHEST_SQL}
-         FROM catalog_entries
-        WHERE ${publicCatalogEntrySql()} AND place_slug IS NOT NULL
-        GROUP BY place_slug
-       HAVING count(*) >= ?
-        UNION ALL
-       SELECT place_slug, role_slug, count(*) AS count, ${FRESHEST_SQL}
-         FROM catalog_entries
-        WHERE ${publicCatalogEntrySql()}
-          AND place_slug IS NOT NULL AND role_slug IS NOT NULL
-        GROUP BY place_slug, role_slug
-       HAVING count(*) >= ?
-        ORDER BY count DESC, place_slug ASC, role_slug ASC`,
-    )
-    .all(now.getTime(), MIN_LISTING_SIZE, now.getTime(), MIN_LISTING_SIZE) as Array<{
-    place_slug: string;
-    role_slug: string | null;
-    count: number;
-    freshest: string | null;
-  }>;
-  return rows.map((row) => ({
-    place: row.place_slug,
-    ...(row.role_slug ? { role: row.role_slug } : {}),
-    count: row.count,
-    freshest: row.freshest,
-  }));
-}
+export type OnListingCounts = (counts: readonly ListingRow[], windows: WindowTotals) => void;
 
 /**
  * Indexable listings (`isIndexableListing`, the same rule as the page's robots
@@ -116,16 +77,16 @@ function listings(
   now: Date,
   writer: DatabaseSync,
   pause: () => void,
-  onCounts: (counts: readonly ListingRow[]) => void,
+  onCounts: OnListingCounts,
 ): SitemapUrl[] {
-  const counts = listingCounts(database, now);
-  onCounts(counts);
+  const { rows: counts, windows } = countSitemapListings(database, now);
+  onCounts(counts, windows);
   recordListingHistory(writer, counts, now, pause);
   // 11.11: only listings at their threshold; a thin list is not offered to search.
   return counts.flatMap((row) => {
     if (!listingQualifies(row.count, row.role !== undefined)) return [];
     const path = listingPath(row.place, row.role);
-    return path ? [{ path, ...(row.freshest ? { lastmod: row.freshest.slice(0, 10) } : {}) }] : [];
+    return path ? [{ path, ...(row.freshest ? { lastmod: row.freshest } : {}) }] : [];
   });
 }
 
@@ -161,13 +122,17 @@ export function computeSitemapListings(
   now: Date,
   writer: DatabaseSync,
   pause: () => void = () => undefined,
-  /** B912: every list with its vacancy count, for the Yandex file; no second catalog walk. */
-  onCounts: (counts: readonly ListingRow[]) => void = () => undefined,
+  onCounts: OnListingCounts = () => undefined,
+  /** B1000: самое долгое чтение страниц зарплат отдельно от окон списков. */
+  onSalaryRead: (longest: LongestRead | undefined) => void = () => undefined,
 ): SitemapUrl[] {
-  return [
-    ...listings(database, now, writer, pause, onCounts),
-    ...salaryMarketSitemapUrls(database, (code) => countryCatalogFrom(database, code)),
-  ];
+  const listingUrls = listings(database, now, writer, pause, onCounts);
+  const salary = timeReads(database);
+  const salaryUrls = salaryMarketSitemapUrls(salary.database, (code) =>
+    countryCatalogFrom(salary.database, code),
+  );
+  onSalaryRead(salary.longest());
+  return [...listingUrls, ...salaryUrls];
 }
 
 /** Полный набор: с карточками вакансий для Indexing API, архива и IndexNow. */
@@ -200,35 +165,32 @@ export function computeListingPages(
 }
 
 /**
- * One file per transaction: the set is ~40 MB, and one transaction would hold the write lock.
- * The build signature and the removal of stale files go last, so the web server re-reads the
- * set only when it is complete.
+ * Весь набор одной транзакцией. Прод 30.12: в нём 4 файла и около 820 адресов (карточек вакансий с
+ * 07.12 нет), и замок короткий. Файлы по одному оставляли после обрыва смесь двух сборок, а сайт,
+ * запущенный после него, отдавал её.
  */
 export function writeCatalogSitemaps(
   database: DatabaseSync,
   files: readonly SitemapFile[],
   now: Date,
-  pause: () => void = () => undefined,
 ): void {
-  database.exec(CATALOG_SITEMAPS_TABLE_SQL);
   const at = now.toISOString();
-  const upsert = database.prepare(
-    `INSERT INTO catalog_sitemaps (name, position, xml, url_count, lastmod, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?)
-     ON CONFLICT (name) DO UPDATE SET position = excluded.position, xml = excluded.xml,
-       url_count = excluded.url_count, lastmod = excluded.lastmod, updated_at = excluded.updated_at`,
-  );
-  const rows = files.map((file, position) => ({ file, position }));
-  writeInPortions(database, rows, 1, pause, ({ file, position }) => {
-    upsert.run(file.name, position, file.xml, file.urlCount, file.lastmod ?? null, at);
-  });
-  pause();
   inWriteTransaction(database, () => {
+    database.exec(CATALOG_SITEMAPS_TABLE_SQL);
+    // Created with its row: an empty build table would leave a restarted web server without files.
+    database.exec(CATALOG_SITEMAPS_BUILD_TABLE_SQL);
+    const upsert = database.prepare(
+      `INSERT INTO catalog_sitemaps (name, position, xml, url_count, lastmod, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT (name) DO UPDATE SET position = excluded.position, xml = excluded.xml,
+         url_count = excluded.url_count, lastmod = excluded.lastmod, updated_at = excluded.updated_at`,
+    );
+    for (const [position, file] of files.entries()) {
+      upsert.run(file.name, position, file.xml, file.urlCount, file.lastmod ?? null, at);
+    }
     database
       .prepare('DELETE FROM catalog_sitemaps WHERE name NOT IN (SELECT value FROM json_each(?))')
       .run(JSON.stringify(files.map((file) => file.name)));
-    // Created with its row: an empty build table would leave a restarted web server without files.
-    database.exec(CATALOG_SITEMAPS_BUILD_TABLE_SQL);
     database
       .prepare('INSERT OR REPLACE INTO catalog_sitemaps_build (id, signature) VALUES (1, ?)')
       .run(buildSignature(files, now));
