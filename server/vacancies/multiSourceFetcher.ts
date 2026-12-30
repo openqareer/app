@@ -11368,6 +11368,9 @@ function extractUkgDetail(html: string): Record<string, unknown> | undefined {
   return undefined;
 }
 
+const isCount = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 0;
+
 async function fetchAdpMyJobs(
   source: VacancySourceConfig,
   board: string,
@@ -11399,9 +11402,12 @@ async function fetchAdpMyJobs(
       });
       observedAt = result.observedAt;
       const response = objectRecord(result.payload);
-      const rows = Array.isArray(response.jobRequisitions) ? response.jobRequisitions : [];
-      const reportedTotal = Number(response.count);
-      if (Number.isFinite(reportedTotal)) total = reportedTotal;
+      const { count, jobRequisitions: rows } = response;
+      // Полный список подтверждает пропажу, поэтому непонятный ответ нулём не считается.
+      if (!Array.isArray(rows) || !isCount(count)) {
+        throw new Error('adpmyjobs: unexpected list answer');
+      }
+      total = page === 0 ? count : Math.max(total, count);
       postings.push(...rows);
       if (rows.length === 0 || postings.length >= total) break;
     } catch (error: unknown) {
@@ -11412,7 +11418,7 @@ async function fetchAdpMyJobs(
   }
   // Полный список — тот, где набралось столько разных номеров, сколько назвала площадка.
   const listedIds = new Set(postings.map((posting) => gupyText(objectRecord(posting).reqId)));
-  if (!Number.isFinite(total) || listedIds.size < total) partial = true;
+  if (listedIds.size < total) partial = true;
 
   const records: unknown[] = new Array(postings.length);
   let cursor = 0;

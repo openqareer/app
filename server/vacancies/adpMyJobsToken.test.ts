@@ -32,6 +32,8 @@ interface Site {
   token?: boolean;
   /** Номер страницы списка, на которой площадка обрывается пустым ответом. */
   cutAt?: number;
+  /** Подменяет ответ списка: что площадка прислала вместо обычной страницы. */
+  list?: (skip: number) => unknown;
 }
 
 function serve(site: Site): string[] {
@@ -50,6 +52,7 @@ function serve(site: Site): string[] {
     seen.push(`${id ? 'detail' : 'list'}:${key ?? 'no-key'}`);
     if (id) return json({ jobRequisitions: [{ reqId: id, jobDescription: `Text of ${id}` }] });
     const skip = Number(url.searchParams.get('$skip'));
+    if (site.list) return json(site.list(skip));
     const rows = skip / 50 === site.cutAt ? [] : listed.slice(skip, skip + 50);
     return json({
       count: listed.length,
@@ -129,6 +132,37 @@ describe('B911: ADP MyJobs читает только опубликованно�
     const engine = engineFor('acme');
     await engine.syncSource('ats-adpmyjobs-acme');
     site.cutAt = 1;
+    await engine.syncSource('ats-adpmyjobs-acme');
+
+    expect(open(engine)).toHaveLength(60);
+  });
+
+  it.each([
+    ['count: null', { count: null, jobRequisitions: [] }],
+    ['count строкой', { count: '0', jobRequisitions: [] }],
+    ['без списка', { count: 0 }],
+    ['пустой объект', {}],
+  ])('непонятный ответ (%s) не считается пустой доской', async (_name, body) => {
+    const site: Site = { org: ids(1, 3), boards: { acme: ids(1, 3) } };
+    serve(site);
+    const engine = engineFor('acme');
+    await engine.syncSource('ats-adpmyjobs-acme');
+    site.list = () => body;
+    await engine.syncSource('ats-adpmyjobs-acme');
+
+    expect(open(engine)).toHaveLength(3);
+  });
+
+  it('вторая страница с count 0 не уменьшает названное число', async () => {
+    const site: Site = { org: ids(1, 60), boards: { acme: ids(1, 60) } };
+    serve(site);
+    const engine = engineFor('acme');
+    await engine.syncSource('ats-adpmyjobs-acme');
+    site.list = (skip) => ({
+      count: skip === 0 ? 60 : 0,
+      jobRequisitions:
+        skip === 0 ? ids(1, 50).map((reqId) => ({ reqId, jobTitle: `Job ${reqId}` })) : [],
+    });
     await engine.syncSource('ats-adpmyjobs-acme');
 
     expect(open(engine)).toHaveLength(60);
