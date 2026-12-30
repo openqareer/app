@@ -610,7 +610,7 @@ function PhonePage({
   readonly props: MobileApplyProps;
   readonly sent: SiteSent | null;
 }) {
-  const props = { ...base, ...useSiteParts(sent, body.questionnaire, body.resume) };
+  const props = { ...base, ...useSiteParts(sent, body) };
   return (
     <>
       <VacancyColumn head={head} fallbacks={body.texts} />

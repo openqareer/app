@@ -18,7 +18,12 @@ const CONTACT_KEYS: ReadonlySet<EasyApplyKey> = new Set(['name', 'email', 'phone
 export interface EasyApplyPayload {
   readonly fields: readonly EasyApplyField[];
   readonly answers: readonly { readonly text: string; readonly value: string }[];
+  /** B787: письмо под вакансию — в поле «Cover letter», если форма его спрашивает. */
+  readonly coverLetter?: string;
 }
+
+/** Тот же предел, что в команде приложения (`linkedin_easy_apply.rs`). */
+const MAX_LETTER_CHARS = 10_000;
 
 const FIXED: Readonly<Record<string, EasyApplyKey>> = {
   'std-name': 'name',
@@ -44,7 +49,9 @@ function keyOf(question: QuestionnaireQuestion): Omit<EasyApplyField, 'value'> |
 export function easyApplyPayload(
   questions: readonly QuestionnaireQuestion[],
   draft: AnswerDraft,
+  letter = '',
 ): EasyApplyPayload {
+  const coverLetter = letter.trim();
   const given = questions
     .map((question) => ({ question, value: answerOf(draft, question.id).trim() }))
     .filter(({ value }) => value);
@@ -56,6 +63,7 @@ export function easyApplyPayload(
     answers: given
       .filter(({ question }) => !question.id.startsWith('std-'))
       .map(({ question, value }) => ({ text: question.text, value })),
+    ...(coverLetter && coverLetter.length <= MAX_LETTER_CHARS ? { coverLetter } : {}),
   };
 }
 
@@ -64,3 +72,14 @@ export const contactPayload = ({ fields }: EasyApplyPayload): EasyApplyPayload =
   fields: fields.filter(({ key }) => CONTACT_KEYS.has(key)),
   answers: [],
 });
+
+/** B787: письмо, которое можно вставить в форму; пишется или устарело — пустая строка. */
+export function formLetter({
+  draft,
+  approval,
+}: {
+  readonly draft: { readonly text: string; readonly loading: boolean };
+  readonly approval: { readonly stale?: boolean };
+}): string {
+  return draft.loading || approval.stale ? '' : draft.text;
+}

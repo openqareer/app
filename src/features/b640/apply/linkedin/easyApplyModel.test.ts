@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { QuestionnaireQuestion } from '../../../../../shared/applicationQuestionnaire';
-import { easyApplyPayload, linkedinJobId } from './easyApplyModel';
+import { contactPayload, easyApplyPayload, linkedinJobId } from './easyApplyModel';
 
 const q = (id: string, text: string): QuestionnaireQuestion => ({
   id,
@@ -46,6 +46,21 @@ describe('B641: ответы анкеты для формы Easy Apply', () => {
         { key: 'visa', value: 'Да' },
       ],
       answers: [{ text: 'Why this role?', value: 'Fits' }],
+    });
+  });
+});
+
+describe('B787: письмо для формы Easy Apply', () => {
+  it('идёт вместе с ответами, пустое — нет', () => {
+    expect(easyApplyPayload([], {}, '  Dear team  ').coverLetter).toBe('Dear team');
+    expect(easyApplyPayload([], {}, '  ')).toEqual({ fields: [], answers: [] });
+    expect(easyApplyPayload([], {}, 'a'.repeat(10_001))).toEqual({ fields: [], answers: [] });
+  });
+
+  it('в автоотклик письмо этим путём не попадает', () => {
+    expect(contactPayload(easyApplyPayload([], {}, 'Dear team'))).toEqual({
+      fields: [],
+      answers: [],
     });
   });
 });
