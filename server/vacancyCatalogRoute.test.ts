@@ -742,7 +742,7 @@ describe('B962: подтверждение площадки возвращает
     for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
   });
 
-  async function cardPage(confirmedDaysAgo: number | null): Promise<string> {
+  async function cardPage(confirmedDaysAgo: number | null, expired = 0): Promise<string> {
     const day = 86_400_000;
     const old = new Date(Date.now() - 40 * day).toISOString();
     const base = vacancy(0, { id: 'src-remoteok:v0', publishedAt: old });
@@ -758,8 +758,9 @@ describe('B962: подтверждение площадки возвращает
       'CREATE TABLE vacancy_pool_index (id TEXT PRIMARY KEY, expired INTEGER NOT NULL, observed_ms INTEGER)',
     );
     if (confirmedDaysAgo !== null)
-      db.prepare('INSERT INTO vacancy_pool_index VALUES (?, 0, ?)').run(
+      db.prepare('INSERT INTO vacancy_pool_index VALUES (?, ?, ?)').run(
         stale.id,
+        expired,
         Date.now() - confirmedDaysAgo * day,
       );
     db.close();
@@ -779,6 +780,14 @@ describe('B962: подтверждение площадки возвращает
 
   // Страница от возраста noindex не получает (решение 11.11): она лишь без разметки.
   it('без подтверждения — без JobPosting', async () => {
-    expect(await cardPage(null)).not.toContain(JOB_POSTING);
+    const body = await cardPage(null);
+    expect(body).not.toContain(JOB_POSTING);
+    expect(body).not.toContain('noindex');
+  });
+
+  it('запись снята — вчерашняя отметка разметку не возвращает', async () => {
+    const body = await cardPage(1, 1);
+    expect(body).not.toContain(JOB_POSTING);
+    expect(body).not.toContain('noindex');
   });
 });
