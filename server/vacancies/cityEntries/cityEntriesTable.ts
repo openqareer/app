@@ -61,7 +61,7 @@ const created = new WeakSet<DatabaseSync>();
 
 /**
  * Таблицу создаёт обслуживание по ключу; создана — дальше ведётся и при `off`, иначе устарела бы.
- * Ведут её триггеры и пересчёт городов: нет триггеров (`stop`) — не пишет никто.
+ * Ведут её триггеры и пересчёт городов: нет триггеров (`stop`, `drop`) — не пишет никто.
  */
 export function hasCityEntries(database: DatabaseSync): boolean {
   if (created.has(database)) return true;
@@ -79,6 +79,7 @@ const TRIGGERS = ['deleted', 'changed', 'renamed', 'added'];
 /**
  * Полная остановка: триггеры сняты, строки лежат. Пока таблицу не ведут, они устаревают, поэтому
  * следующее заполнение начнёт с чистой таблицы, а до его конца раздел читает только главный город.
+ * Перед откатом на выпуск без этой таблицы — `drop`: тот выпуск вести её не умеет.
  */
 export function stopCityEntries(database: DatabaseSync): boolean {
   if (!hasCityEntries(database)) return false;
@@ -98,6 +99,14 @@ export function stopCityEntries(database: DatabaseSync): boolean {
   return true;
 }
 
+export function cityEntriesTableExists(database: DatabaseSync): boolean {
+  return Boolean(
+    database
+      .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'catalog_city_entries'")
+      .get(),
+  );
+}
+
 interface Opening {
   readonly title: string;
   readonly company: string;
@@ -112,7 +121,7 @@ interface OpeningPlace {
 }
 
 /** Вакансии склейки с разделами их городов: чтение и разбор, без записи. */
-export function openingPlaces(database: DatabaseSync, clusterId: string): OpeningPlace[] {
+function openingPlaces(database: DatabaseSync, clusterId: string): OpeningPlace[] {
   const openings = prepared(
     database,
     'SELECT title, company, places FROM vacancy_city_places WHERE cluster_id = ?',
@@ -143,30 +152,48 @@ function citiesOf(
   return new Map(own.flatMap((opening) => [...opening.byCity]));
 }
 
-/** Строки городов одной карточки; зовётся внутри транзакции, пишет только разницу. */
-export function writeCityEntries(
-  database: DatabaseSync,
-  clusterId: string,
-  openings: readonly OpeningPlace[] = openingPlaces(database, clusterId),
-): number {
+/** Что изменить в строках городов одной карточки. */
+export interface CityChange {
+  readonly clusterId: string;
+  readonly entry: string;
+  readonly gone: readonly string[];
+  readonly fresh: readonly string[];
+}
+
+/** Разница между городами карточки и её строками: только чтение, заполнение зовёт его до замка. */
+export function cityChangeOf(database: DatabaseSync, clusterId: string): CityChange | undefined {
   const card = prepared(
     database,
     'SELECT entry_key AS entry, title, company FROM catalog_entries WHERE cluster_id = ?',
   ).get(clusterId) as { entry: string; title: string; company: string } | undefined;
-  if (!card) return 0;
-  const wanted = citiesOf(card, openings);
+  if (!card) return undefined;
+  const wanted = citiesOf(card, openingPlaces(database, clusterId));
   const stored = prepared(database, 'SELECT city FROM catalog_city_entries WHERE entry = ?').all(
     card.entry,
   ) as unknown as { city: string }[];
   const known = new Set(stored.map((row) => row.city));
-  const gone = [...known].filter((city) => !wanted.has(city));
-  const fresh = [...wanted.keys()].filter((city) => !known.has(city));
+  return {
+    clusterId,
+    entry: card.entry,
+    gone: [...known].filter((city) => !wanted.has(city)),
+    fresh: [...wanted.keys()].filter((city) => !known.has(city)),
+  };
+}
+
+/**
+ * Записывает разницу внутри транзакции. Дата, роль и видимость берутся из карточки здесь же: сайт
+ * мог изменить её после чтения, а страница с ней уже в памяти.
+ */
+export function applyCityChange(
+  database: DatabaseSync,
+  { clusterId, entry, gone, fresh }: CityChange,
+): number {
   if (gone.length > 0) {
     prepared(
       database,
       `DELETE FROM catalog_city_entries
         WHERE entry = ? AND city IN (SELECT value FROM json_each(?))`,
-    ).run(card.entry, JSON.stringify(gone));
+    ).run(entry, JSON.stringify(gone));
   }
   if (fresh.length > 0) {
     prepared(
@@ -177,6 +204,12 @@ export function writeCityEntries(
     ).run(JSON.stringify(fresh), clusterId);
   }
   return gone.length + fresh.length;
+}
+
+/** Строки городов одной карточки; зовётся внутри транзакции, пишет только разницу. */
+export function writeCityEntries(database: DatabaseSync, clusterId: string): number {
+  const change = cityChangeOf(database, clusterId);
+  return change ? applyCityChange(database, change) : 0;
 }
 
 /** Карточка в разделе не главного своего города называет этот город, а не главный. */

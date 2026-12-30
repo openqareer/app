@@ -12,9 +12,10 @@ import {
   citySectionsMode,
   fillCityEntries,
   inQuietTime,
+  nextPortion,
   scheduleCityEntries,
 } from './cityEntriesFill';
-import { CITY_ENTRIES_SCHEMA } from './cityEntriesTable';
+import { CITY_ENTRIES_SCHEMA, cityEntriesTableExists } from './cityEntriesTable';
 
 interface Card {
   readonly n: number;
@@ -200,12 +201,12 @@ describe('B978: карточка в разделе каждого своего �
     vi.stubEnv('OPENQAREER_HIDE_NO_TEXT', 'on');
     fillAll();
     database.exec(`INSERT INTO catalog_text_hidden (cluster_id)
-      SELECT cluster_id FROM catalog_entries WHERE source_url LIKE '%/6-%'`);
-    expect(page({ limit: 50, place: 'kazan' })).toEqual([7, 4, 3, 2, 1]);
+      SELECT cluster_id FROM catalog_entries WHERE source_url LIKE '%/6-%' OR source_url LIKE '%/4-%'`);
+    expect(page({ limit: 50, place: 'kazan' })).toEqual([7, 3, 2, 1]);
     const read = async <T>(sql: string, params: readonly SQLInputValue[]) =>
       database.prepare(sql).all(...params) as unknown as T[];
-    const { listings } = await countCatalogListingsInWindows(read, 100, true);
-    expect(listings.find((row) => row.place_slug === 'kazan' && !row.role_slug)?.count).toBe(5);
+    const { listings } = await countCatalogListingsInWindows(read, 1, true);
+    expect(listings.find((row) => row.place_slug === 'kazan' && !row.role_slug)?.count).toBe(4);
   });
 
   it('приём ведёт строки сам: новая карточка, снятая, сменившая дату', () => {
@@ -274,8 +275,36 @@ describe('B978: заполнение', () => {
 
   it('исчерпав время, порция сохраняет место на последней записанной карточке', () => {
     database.exec(CITY_ENTRIES_SCHEMA);
-    expect(fillCityEntries(database, 100, 0).at.cards).toBe(1);
-    expect(fillCityEntries(database, 100, 0).at.cards).toBe(2);
+    expect(fillCityEntries(database, 100, { lockMs: 0 }).at.cards).toBe(1);
+    expect(fillCityEntries(database, 100, { lockMs: 0 }).at.cards).toBe(2);
+  });
+
+  it('чтение до замка тоже встаёт по времени, и проход от этого не кончается', () => {
+    database.exec(CITY_ENTRIES_SCHEMA);
+    expect(fillCityEntries(database, 100, { readMs: 0 })).toMatchObject({
+      written: 1,
+      at: { cards: 1, done: false },
+    });
+  });
+
+  it('следующая порция — вдвое больше записанного, от 25 до 1000', () => {
+    expect([1, 100, 900].map(nextPortion)).toEqual([25, 200, 1_000]);
+  });
+
+  it('под замком заполнение не читает города карточек', () => {
+    database.exec(CITY_ENTRIES_SCHEMA);
+    const prepare = vi.spyOn(database, 'prepare');
+    const exec = vi.spyOn(database, 'exec');
+    fillCityEntries(database, 100);
+    const locked = exec.mock.calls.findIndex(([sql]) => sql === 'BEGIN IMMEDIATE');
+    const lockedAt = exec.mock.invocationCallOrder[locked]!;
+    const reads = prepare.mock.calls.flatMap(([sql], at) =>
+      sql.startsWith('SELECT') && /vacancy_city_places|catalog_/u.test(sql)
+        ? [prepare.mock.invocationCallOrder[at]!]
+        : [],
+    );
+    expect(reads.length).toBeGreaterThan(0);
+    expect(reads.every((order) => order < lockedAt)).toBe(true);
   });
 
   it('ключ', () => {
@@ -284,6 +313,7 @@ describe('B978: заполнение', () => {
     expect(citySectionsMode('fill:50000')).toEqual({ kind: 'fill', cards: 50_000 });
     expect(citySectionsMode('on')).toEqual({ kind: 'on' });
     expect(citySectionsMode('stop')).toEqual({ kind: 'stop' });
+    expect(citySectionsMode('drop')).toEqual({ kind: 'drop' });
   });
 
   it('ночью стоит: копия и ночные работы по Москве', () => {
@@ -351,6 +381,7 @@ describe('B978: заполнение', () => {
       expect.objectContaining({ done: true, cards: 3 }),
       'city-entries-stopped',
     );
+    expect(log.info.mock.calls.at(-1)?.[0]).not.toHaveProperty('mb');
   });
 
   it('stop: таблицу больше никто не ведёт, строки остаются, раздел прежний', () => {
@@ -388,6 +419,30 @@ describe('B978: заполнение', () => {
       undefined,
     );
     expect(page({ limit: 50, place: 'kazan' })).toEqual([7, 6, 4, 3, 2, 1]);
+  });
+
+  it('drop: запись встаёт сразу, таблица уходит позже, а новое заполнение верное', () => {
+    fillAll();
+    const before = stored();
+    const { log, stop } = watch(
+      'drop',
+      disk(() => 1),
+    );
+    vi.advanceTimersByTime(60_000);
+    expect(log.info).toHaveBeenCalledExactlyOnceWith({}, 'city-entries-halted');
+    expect(cityEntriesTableExists(database)).toBe(true);
+    vi.advanceTimersByTime(10 * 60_000);
+    stop();
+    expect(log.error).not.toHaveBeenCalled();
+    expect(log.info).toHaveBeenLastCalledWith({ removed: 7 }, 'city-entries-dropped');
+    expect(cityEntriesTableExists(database)).toBe(false);
+    expect(page({ limit: 50, place: 'kazan' })).toEqual([7, 3, 1]);
+
+    database.exec("UPDATE catalog_entries SET published_ms = 1 WHERE source_url LIKE '%/6-%'");
+    settle();
+    fillAll();
+    expect(stored()).toEqual(before);
+    expect(page({ limit: 50, place: 'kazan' })).toEqual([7, 4, 3, 2, 1, 6]);
   });
 
   it('при WAL больше 512 МБ стоит', () => {

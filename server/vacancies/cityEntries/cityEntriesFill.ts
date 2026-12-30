@@ -1,7 +1,8 @@
 /**
  * B978: разовое заполнение городов карточек. `OPENQAREER_CITY_SECTIONS`: `off` (по умолчанию)
  * ничего, `fill:<карточек>` заполняет столько и встаёт с замером места, `fill` — до конца,
- * `on` — до конца, и разделы читают таблицу. `stop` перестаёт вести таблицу, строки остаются.
+ * `on` — до конца, и разделы читают таблицу. `stop` перестаёт вести таблицу, строки остаются;
+ * `drop` — то же, затем строки уходят порциями и таблица удаляется.
  * Место прохода лежит в базе.
  */
 import { existsSync } from 'node:fs';
@@ -14,25 +15,31 @@ import { BACKUP_CGROUP } from '../poolCompactSchedule';
 import { createWalGate } from '../textFillGuard';
 import {
   CITY_ENTRIES_SCHEMA,
+  applyCityChange,
+  cityChangeOf,
+  cityEntriesTableExists,
   fillCursor,
-  openingPlaces,
   stopCityEntries,
-  writeCityEntries,
+  type CityChange,
   type FillPosition,
 } from './cityEntriesTable';
 
 export type CitySectionsMode =
-  { readonly kind: 'off' | 'on' | 'stop' } | { readonly kind: 'fill'; readonly cards?: number };
+  | { readonly kind: 'off' | 'on' | 'stop' | 'drop' }
+  | { readonly kind: 'fill'; readonly cards?: number };
 
 export function citySectionsMode(value: string | undefined): CitySectionsMode {
-  if (value === 'on' || value === 'fill' || value === 'stop') return { kind: value };
+  const plain = (['on', 'fill', 'stop', 'drop'] as const).find((kind) => kind === value);
+  if (plain) return { kind: plain };
   const cards = Number(/^fill:([1-9]\d{0,8})$/u.exec(value ?? '')?.[1]);
   return cards ? { kind: 'fill', cards } : { kind: 'off' };
 }
 
-export const MAX_PORTION = 1_000;
+const FIRST_PORTION = 200;
+const MAX_PORTION = 1_000;
 const MIN_PORTION = 25;
-export const MAX_LOCK_MS = 200;
+/** Чтение до транзакции замка не держит, но держит цикл обслуживания. */
+const READ_BUDGET_MS = 100;
 /** Записи в порции встают раньше предела: последняя карточка и фиксация ещё впереди. */
 const LOCK_BUDGET_MS = 120;
 const FIRST_STEP_MS = 5 * 60_000;
@@ -46,65 +53,101 @@ const REPORT_EVERY_STEPS = 100;
 
 export interface FillStep {
   readonly at: FillPosition;
+  readonly readMs: number;
   readonly lockMs: number;
+  /** Сколько карточек (при очистке — строк) порция успела записать. */
+  readonly written: number;
+}
+
+export interface StepBudget {
+  readonly readMs?: number;
+  readonly lockMs?: number;
 }
 
 const START: FillPosition = { after: '', cards: 0, rows: 0, done: false };
 
-/** Порция устаревших строк после `stop`; строк не осталось — заполнение идёт с начала. */
-function clearStale(database: DatabaseSync, from: FillPosition, limit: number): FillStep {
+/** Одна короткая транзакция: `write` пишет, пока не выйдет время, и возвращает новое место. */
+function underLock(database: DatabaseSync, write: (spent: () => number) => FillPosition) {
   const startedAt = performance.now();
+  const spent = () => performance.now() - startedAt;
   database.exec('BEGIN IMMEDIATE');
   try {
-    const { changes } = database
-      .prepare(
-        `DELETE FROM catalog_city_entries WHERE (city, ms, entry) IN
-           (SELECT city, ms, entry FROM catalog_city_entries LIMIT ?)`,
-      )
-      .run(limit);
-    const at = Number(changes) < limit ? START : from;
+    const at = write(spent);
     fillCursor(database).save(at);
     database.exec('COMMIT');
-    return { at, lockMs: performance.now() - startedAt };
+    return { at, lockMs: spent() };
   } catch (error: unknown) {
     database.exec('ROLLBACK');
     throw error;
   }
 }
 
-/** Одна порция: города читаются до транзакции, под замком только строки и место прохода. */
+/** Порция прежних строк после `stop` или при `drop`; строк не осталось — место прохода с начала. */
+export function clearCityEntries(
+  database: DatabaseSync,
+  limit: number,
+  { lockMs: lockBudgetMs = LOCK_BUDGET_MS }: StepBudget = {},
+): FillStep {
+  const startedAt = performance.now();
+  const rows = database
+    .prepare('SELECT city, ms, entry FROM catalog_city_entries LIMIT ?')
+    .all(limit) as unknown as { city: string; ms: number; entry: string }[];
+  const readMs = performance.now() - startedAt;
+  const remove = database.prepare(
+    'DELETE FROM catalog_city_entries WHERE city = ? AND ms = ? AND entry = ?',
+  );
+  let written = 0;
+  const step = underLock(database, (spent) => {
+    for (const { city, ms, entry } of rows) {
+      remove.run(city, ms, entry);
+      written += 1;
+      if (spent() >= lockBudgetMs) break;
+    }
+    return rows.length === 0 ? START : { ...START, clear: true };
+  });
+  return { ...step, readMs, written };
+}
+
+/**
+ * Одна порция. Карточки и их города читаются до транзакции, пока не выйдет время чтения; под замком
+ * только записи и место прохода.
+ */
 export function fillCityEntries(
   database: DatabaseSync,
   limit: number,
-  budgetMs = LOCK_BUDGET_MS,
+  { readMs: readBudgetMs = READ_BUDGET_MS, lockMs: lockBudgetMs = LOCK_BUDGET_MS }: StepBudget = {},
 ): FillStep {
-  const cursor = fillCursor(database);
-  const from = cursor.load() ?? START;
-  if (from.done) return { at: from, lockMs: 0 };
-  if (from.clear) return clearStale(database, from, limit);
+  const from = fillCursor(database).load() ?? START;
+  if (from.done) return { at: from, readMs: 0, lockMs: 0, written: 0 };
+  if (from.clear) return clearCityEntries(database, limit, { lockMs: lockBudgetMs });
+  const startedAt = performance.now();
   const clusters = database
     .prepare(
       `SELECT DISTINCT cluster_id AS id FROM vacancy_city_places
         WHERE cluster_id > ? ORDER BY cluster_id LIMIT ?`,
     )
     .all(from.after, limit) as unknown as { id: string }[];
-  const cards = clusters.map(({ id }) => ({ id, openings: openingPlaces(database, id) }));
-  const startedAt = performance.now();
-  database.exec('BEGIN IMMEDIATE');
-  try {
-    let at: FillPosition = { ...from, done: cards.length === 0 };
-    for (const { id, openings } of cards) {
-      const rows = at.rows + writeCityEntries(database, id, openings);
-      at = { after: id, cards: at.cards + 1, rows, done: false };
-      if (performance.now() - startedAt >= budgetMs) break;
-    }
-    cursor.save(at);
-    database.exec('COMMIT');
-    return { at, lockMs: performance.now() - startedAt };
-  } catch (error: unknown) {
-    database.exec('ROLLBACK');
-    throw error;
+  const cards: { readonly id: string; readonly change: CityChange | undefined }[] = [];
+  for (const { id } of clusters) {
+    cards.push({ id, change: cityChangeOf(database, id) });
+    if (performance.now() - startedAt >= readBudgetMs) break;
   }
+  const readMs = performance.now() - startedAt;
+  const step = underLock(database, (spent) => {
+    let at: FillPosition = { ...from, done: cards.length === 0 };
+    for (const { id, change } of cards) {
+      const rows = at.rows + (change ? applyCityChange(database, change) : 0);
+      at = { after: id, cards: at.cards + 1, rows, done: false };
+      if (spent() >= lockBudgetMs) break;
+    }
+    return at;
+  });
+  return { ...step, readMs, written: step.at.cards - from.cards };
+}
+
+/** Следующая порция — вдвое больше записанного: лишнее не читается заново на каждом шаге. */
+export function nextPortion(written: number): number {
+  return Math.min(MAX_PORTION, Math.max(MIN_PORTION, written * 2));
 }
 
 /** Минуты суток по Москве, когда заполнение стоит: ночная копия и ночные работы. */
@@ -129,7 +172,11 @@ export interface CityFillOptions {
   readonly readFreelist?: (database: DatabaseSync) => number;
 }
 
-function waitingFor(database: DatabaseSync, options: CityFillOptions): () => string | undefined {
+function waitingFor(
+  database: DatabaseSync,
+  options: CityFillOptions,
+  needsRoom: boolean,
+): () => string | undefined {
   const readDisk = options.readDisk ?? readDiskCapacity;
   const walOpen = createWalGate(WAL_STOP_MB, WAL_RESUME_MB);
   let roomNeededMb = ROOM_START_MB;
@@ -140,6 +187,7 @@ function waitingFor(database: DatabaseSync, options: CityFillOptions): () => str
     if (busyHeavyReads().length > 0) return 'heavy-read';
     const walMb = readDisk(database.location() ?? undefined)?.walSizeMb ?? 0;
     if (!walOpen(walMb) || walPressureHigh()) return 'wal';
+    if (!needsRoom) return undefined;
     const room = poolRoom(database, readDisk, undefined, options.readFreelist);
     const enough = room !== undefined && room.roomMb >= roomNeededMb;
     roomNeededMb = enough ? ROOM_STOP_MB : ROOM_START_MB;
@@ -158,6 +206,52 @@ export function cityEntriesMb(database: DatabaseSync): number {
   return Math.round((bytes / 1024 / 1024) * 10) / 10;
 }
 
+/** Заполнение: порция за порцией, пока карточки не кончатся или не наберётся заданное число. */
+function fillSteps(database: DatabaseSync, mode: CitySectionsMode, log: Log): () => boolean {
+  const stopAt = mode.kind === 'fill' ? (mode.cards ?? Infinity) : Infinity;
+  let portion = FIRST_PORTION;
+  let steps = 0;
+  let maxReadMs = 0;
+  let maxLockMs = 0;
+  return () => {
+    database.exec(CITY_ENTRIES_SCHEMA);
+    let at = fillCursor(database).load() ?? START;
+    if (!at.done && at.cards < stopAt) {
+      const step = fillCityEntries(database, Math.min(portion, stopAt - at.cards));
+      at = step.at;
+      portion = nextPortion(step.written);
+      maxReadMs = Math.max(maxReadMs, Math.round(step.readMs));
+      maxLockMs = Math.max(maxLockMs, Math.round(step.lockMs));
+    }
+    steps += 1;
+    const report = { ...at, portion, maxReadMs, maxLockMs };
+    if (at.done || at.cards >= stopAt) {
+      // Место считается только у пробы: на полной таблице это чтение сотен мегабайт в этом же цикле.
+      const size = Number.isFinite(stopAt) ? { mb: cityEntriesMb(database) } : {};
+      log.info({ ...report, ...size }, 'city-entries-stopped');
+      return true;
+    }
+    if (steps % REPORT_EVERY_STEPS === 0) log.info(report, 'city-entries-progress');
+    return false;
+  };
+}
+
+/** `drop` после остановки: строки порциями, затем сама таблица. */
+function dropSteps(database: DatabaseSync, log: Log): () => boolean {
+  let portion = FIRST_PORTION;
+  let removed = 0;
+  return () => {
+    if (!cityEntriesTableExists(database)) return true;
+    const { written } = clearCityEntries(database, portion);
+    removed += written;
+    portion = nextPortion(written);
+    if (written > 0) return false;
+    database.exec('DROP TABLE catalog_city_entries');
+    log.info({ removed }, 'city-entries-dropped');
+    return true;
+  };
+}
+
 export function scheduleCityEntries(
   database: DatabaseSync,
   mode: CitySectionsMode,
@@ -165,43 +259,30 @@ export function scheduleCityEntries(
   options: CityFillOptions = {},
 ): () => void {
   if (mode.kind === 'off') return () => undefined;
-  const waiting = waitingFor(database, options);
-  const stopAt = mode.kind === 'fill' ? (mode.cards ?? Infinity) : Infinity;
+  const halts = mode.kind === 'stop' || mode.kind === 'drop';
+  const waiting = waitingFor(database, options, mode.kind !== 'drop');
+  const step = mode.kind === 'drop' ? dropSteps(database, log) : fillSteps(database, mode, log);
   let timer: NodeJS.Timeout | undefined;
-  let portion = MAX_PORTION;
-  let steps = 0;
-  let maxLockMs = 0;
-  const next = (delay: number) => void (timer = setTimeout(run, delay).unref());
-  const step = (): void => {
-    database.exec(CITY_ENTRIES_SCHEMA);
-    const { cards } = fillCursor(database).load() ?? START;
-    const left = stopAt - cards;
-    const { at, lockMs } =
-      left > 0
-        ? fillCityEntries(database, Math.min(portion, left))
-        : { at: fillCursor(database).load() ?? START, lockMs: 0 };
-    steps += 1;
-    maxLockMs = Math.max(maxLockMs, Math.round(lockMs));
-    if (lockMs > MAX_LOCK_MS) portion = Math.max(MIN_PORTION, Math.floor(portion / 2));
-    const report = { ...at, portion, maxLockMs };
-    if (at.done || at.cards >= stopAt) {
-      log.info({ ...report, mb: cityEntriesMb(database) }, 'city-entries-stopped');
-      return;
-    }
-    if (steps % REPORT_EVERY_STEPS === 0) log.info(report, 'city-entries-progress');
-    next(PAUSE_MS);
+  const after = (delay: number, work: () => void): void => {
+    timer = setTimeout(() => {
+      try {
+        work();
+      } catch (error: unknown) {
+        const errorName = error instanceof Error ? error.name : 'UnknownError';
+        log.error({ errorName, reason: String(error) }, 'city-entries-failed');
+        after(WAIT_MS, work);
+      }
+    }, delay).unref();
   };
   const run = (): void => {
-    if (mode.kind !== 'stop' && waiting()) return next(WAIT_MS);
-    try {
-      if (mode.kind !== 'stop') step();
-      else if (stopCityEntries(database)) log.info({}, 'city-entries-halted');
-    } catch (error: unknown) {
-      const errorName = error instanceof Error ? error.name : 'UnknownError';
-      log.error({ errorName, reason: String(error) }, 'city-entries-failed');
-      next(WAIT_MS);
-    }
+    if (waiting()) after(WAIT_MS, run);
+    else if (!step()) after(PAUSE_MS, run);
   };
-  next(mode.kind === 'stop' ? PAUSE_MS : FIRST_STEP_MS);
+  const halt = (): void => {
+    if (stopCityEntries(database)) log.info({}, 'city-entries-halted');
+    // Сайт перезапускается не в ту же секунду и до этого ещё может читать таблицу.
+    if (mode.kind === 'drop') after(FIRST_STEP_MS, run);
+  };
+  after(halts ? PAUSE_MS : FIRST_STEP_MS, halts ? halt : run);
   return () => clearTimeout(timer);
 }

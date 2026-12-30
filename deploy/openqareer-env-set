@@ -203,9 +203,9 @@ readonly CARD_MERGE_PATTERN='^(off|count|on|back)$'
 readonly TWIN_ROWS_KEY='^OPENQAREER_ORACLE_TWIN_ROWS$'
 readonly TWIN_ROWS_PATTERN='^(off|count|on|on:[a-z0-9-]+-oraclecloud-com|back)$'
 # Вакансия в разделе каждого своего города (B978): выключено, заполнение до числа карточек или до конца,
-# чтение, полная остановка записи без удаления.
+# чтение, полная остановка записи без удаления, остановка с удалением таблицы.
 readonly CITY_SECTIONS_KEY='^OPENQAREER_CITY_SECTIONS$'
-readonly CITY_SECTIONS_PATTERN='^(off|fill|fill:[1-9][0-9]{0,8}|on|stop)$'
+readonly CITY_SECTIONS_PATTERN='^(off|fill|fill:[1-9][0-9]{0,8}|on|stop|drop)$'
 # Источники, читавшие сайт чужой компании (B907): выключено, только счёт, запись или возврат по журналу.
 readonly FOREIGN_SOURCES_KEY='^OPENQAREER_FOREIGN_SOURCES$'
 readonly FOREIGN_SOURCES_PATTERN='^(off|count|on|back)$'

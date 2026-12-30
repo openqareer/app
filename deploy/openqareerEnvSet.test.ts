@@ -423,7 +423,7 @@ describe('openqareer-env-set: пережатие и перепроверка (B8
   it('раздел каждого города принимает число карточек и остановку (B978)', () => {
     const file = join(mkdtempSync(join(tmpdir(), 'oq-env-')), 'openqareer.env');
     writeFileSync(file, '');
-    for (const value of ['off', 'fill:50000', 'fill', 'on', 'stop']) {
+    for (const value of ['off', 'fill:50000', 'fill', 'on', 'stop', 'drop']) {
       expect(run(`OPENQAREER_CITY_SECTIONS=${value}\n`, file)).toContain('set');
     }
     for (const value of ['yes', 'fill:', 'fill:0', 'fill:1e5', 'on:50000'])

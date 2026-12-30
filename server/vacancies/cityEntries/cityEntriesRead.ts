@@ -166,11 +166,19 @@ SELECT city, role, count(*) FROM catalog_city_entries
  WHERE shown = 1 AND city > ?1 AND city <= (SELECT coalesce(upto, char(1114111)) FROM bound)
  GROUP BY city, role`;
 
-/** Скрытые карточки без текста (`catalog_text_hidden`) в счёт раздела не входят. */
-const HIDDEN_COUNTS_SQL = `SELECT c.city AS city, c.role AS role, count(*) AS count
-  FROM catalog_text_hidden h
+/**
+ * Скрытые карточки без текста (`catalog_text_hidden`) в счёт раздела не входят. Окно — столько-то
+ * скрытых карточек по порядку `cluster_id`; первая строка — его граница.
+ */
+const HIDDEN_WINDOW_SQL = `WITH bound(upto) AS MATERIALIZED (
+  SELECT (SELECT cluster_id FROM catalog_text_hidden
+           WHERE cluster_id > ?1 ORDER BY cluster_id LIMIT 1 OFFSET ?2 - 1))
+SELECT upto AS city, NULL AS role, -1 AS count FROM bound
+ UNION ALL
+SELECT c.city, c.role, count(*) FROM catalog_text_hidden h
  CROSS JOIN catalog_entries e ON e.cluster_id = h.cluster_id
  CROSS JOIN catalog_city_entries c ON c.entry = e.entry_key AND c.shown = 1
+ WHERE h.cluster_id > ?1 AND h.cluster_id <= (SELECT coalesce(upto, char(1114111)) FROM bound)
  GROUP BY c.city, c.role`;
 
 interface CountRow {
@@ -201,18 +209,19 @@ export async function withCityCounts(
     add(listKey(city, null), count);
     if (role !== null) add(listKey(city, role), count);
   };
-  for (let after: string | null = ''; after !== null;) {
-    const rows: CountRow[] = await read<CountRow>(COUNTS_WINDOW_SQL, [after, windowRows]);
-    after = null;
-    for (const { city, role, count } of rows) {
-      if (count < 0) after = city;
-      else addRow(city!, role, count);
+  const addWindows = async (sql: string, sign: 1 | -1): Promise<void> => {
+    for (let after: string | null = ''; after !== null;) {
+      const rows: CountRow[] = await read<CountRow>(sql, [after, windowRows]);
+      after = null;
+      for (const { city, role, count } of rows) {
+        if (count < 0) after = city;
+        else addRow(city!, role, sign * count);
+      }
     }
-  }
+  };
+  await addWindows(COUNTS_WINDOW_SQL, 1);
   if (hideNoTextMode(process.env.OPENQAREER_HIDE_NO_TEXT) === 'on') {
-    for (const { city, role, count } of await read<CountRow>(HIDDEN_COUNTS_SQL, [])) {
-      addRow(city!, role, -count);
-    }
+    await addWindows(HIDDEN_WINDOW_SQL, -1);
   }
   return listings.map((row) => ({
     ...row,
