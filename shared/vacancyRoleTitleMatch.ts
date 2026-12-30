@@ -5,6 +5,10 @@
  * (B248). Общее место, а не два похожих правила: разошедшиеся версии дали
  * бы разный счёт в баннере «N совпадений» и в списке под тем же фильтром.
  */
+/** «dir» — директор только там, где это должность: «Dir.», «Dir of», «Dir, …», «Senior Dir». */
+export const DIRECTOR_SHORT =
+  /(?<![\p{L}\p{N}])dir(?:\.(?!\p{L})|(?=\s*,)|(?=\s+of\b))|(?<=^|(?:senior|associate|sr\.?)\s+)dir(?![\p{L}\p{N}.])/gu;
+
 function normalize(text: string): string {
   return (
     text
@@ -17,6 +21,10 @@ function normalize(text: string): string {
       )
       // B941: Chief Transformation Officer — тот же директор по трансформации.
       .replace(/\bchief transformation officer\b/gu, 'transformation director')
+      // B983: «Dir.», «Sr.» и «Assistant Vice President» — те же director, senior и avp.
+      .replace(DIRECTOR_SHORT, 'director')
+      .replace(/(?<![\p{L}\p{N}])sr(?![\p{L}\p{N}])\.?/gu, 'senior')
+      .replace(/\bassistant vice president\b/gu, 'avp')
       .trim()
   );
 }
@@ -76,11 +84,11 @@ const JUNIOR_WORDS =
   /(?<![\p{L}\p{N}])(?:менеджер|специалист|маркетолог|аналитик|координатор|ассистент|помощник|стаж[её]р|инженер|разработчик|бухгалтер|экономист|консультант|администратор|байер|manager|specialist|coordinator|analyst|assistant|intern|trainee|engineer|developer|accountant|consultant|administrator|representative|clerk|technician|buyer)(?![\p{L}\p{N}])/u;
 
 /**
- * Старшее слово рядом с младшим оставляет совпадение: «Старший менеджер», «Senior Manager»,
- * «Директор … / менеджер». Управляющие должности — тоже: General и Country Manager.
+ * Руководящая должность рядом с младшей оставляет совпадение: «Директор … / менеджер», General и
+ * Country Manager, «Главный инженер». «Ведущий», «старший», lead и senior уровень не поднимают.
  */
-const SENIOR_WORDS =
-  /(?<![\p{L}\p{N}])(?:head|director|директор[а-я]*|president|президент[а-я]*|vp|svp|evp|avp|chief|c[cedfimtop]o|cpto|chro|начальник|руководител[а-я]*|lead|leader|principal|senior|sr|managing|owner|partner|founder|главный|старший|старшая|ведущий|ведущая|управляющ[а-я]*|general manager|country manager|regional manager)(?![\p{L}\p{N}])/u;
+const RANKING_WORDS =
+  /(?<![\p{L}\p{N}])(?:head|director|директор[а-я]*|president|президент[а-я]*|vp|svp|evp|avp|chief|c[cedfimtop]o|cpto|chro|начальник|руководител[а-я]*|managing|owner|partner|founder|управляющ[а-я]*|general manager|country manager|regional manager|главный (?:бухгалтер|инженер|технолог|экономист|конструктор|энергетик|механик))(?![\p{L}\p{N}])/u;
 
 /** Горячий путь: название и роль сверяются тысячи раз, регулярные выражения — один раз на строку. */
 const MAX_CACHED_WORDINGS = 50_000;
@@ -100,7 +108,7 @@ function cachedByText(test: (text: string) => boolean): (text: string) => boolea
 /** «Ассистент директора», «Business Analyst to COO» — младшие роли при руководителе. */
 const isHeadRole = cachedByText((words) => HEAD_ROLE.test(words) && !JUNIOR_WORDS.test(words));
 const isJuniorTitle = cachedByText(
-  (words) => JUNIOR_WORDS.test(words) && !SENIOR_WORDS.test(words),
+  (words) => JUNIOR_WORDS.test(words) && !RANKING_WORDS.test(words),
 );
 
 /**

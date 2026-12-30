@@ -1,3 +1,4 @@
+import { DIRECTOR_SHORT } from '../../../shared/vacancyRoleTitleMatch';
 import type { SeniorityLevel } from '../levelMatcher';
 import { isChiefInformationTitle } from './chiefInformationTitle';
 
@@ -43,6 +44,7 @@ const VP_MARKERS = [
   ' vp ',
   'svp',
   'evp',
+  'avp',
   'senior director',
   'sr. director',
   'sr director',
@@ -121,7 +123,8 @@ function containsAny(normalizedTitle: string, markers: readonly string[]): boole
 const NOT_A_VICE_PRESIDENT = /centum vp|vp study/gu;
 
 function normalizedForMarkers(title: string): string {
-  return ` ${title.toLowerCase().replace(NOT_A_VICE_PRESIDENT, ' ')} `;
+  const lower = title.toLowerCase().replace(NOT_A_VICE_PRESIDENT, ' ');
+  return ` ${lower.replace(DIRECTOR_SHORT, 'director')} `;
 }
 
 /** Отличает явно названный уровень от штатного IC-фолбэка. */
