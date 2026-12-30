@@ -7,7 +7,7 @@ import { SqliteVacancyPoolStore } from '../sqliteVacancyPoolStore';
 import { createClusterFromVacancy, mergeVacancyIntoCluster } from '../vacancyDeduplicator';
 import { revertCardMergeStep } from './cardMergeRevert';
 import { cardMergeMode, runCardMergeTick } from './cardMergeSchedule';
-import { countCardMerge, mergeCardsStep } from './cardMergeStep';
+import { CARD_MERGE_PLAN_LIMIT_MS, countCardMerge, mergeCardsStep } from './cardMergeStep';
 
 const NODE = 'eijc-fa-em2-oraclecloud-com';
 const MAIN = 'ats-oracle-eijc.fa.em2.oraclecloud.com/cx';
@@ -15,7 +15,17 @@ const TWIN = 'ats-oracle-eijc.fa.em2.oraclecloud.com/jobsearch';
 const FEED = 'src-fh-oracle-eijc-fa-em2-oraclecloud-com-cx';
 const NOW = Date.parse('2026-12-25T06:00:00.000Z');
 
-function vacancy(sourceId: string, number: string, title: string): UnifiedVacancy {
+const TEXT =
+  'Select equipment for cooling projects, prepare technical offers, talk to consultants and contractors, check drawings, plan deliveries and support the site team until handover to the client.';
+const OTHER_TEXT =
+  'Sell spare parts to workshops in Pune, collect payments, keep stock records, visit dealers twice a month, prepare weekly reports and help the branch manager with yearly targets.';
+
+function vacancy(
+  sourceId: string,
+  number: string,
+  title: string,
+  fullDescription = TEXT,
+): UnifiedVacancy {
   const url = `https://eijc.fa.em2.oraclecloud.com/${encodeURIComponent(sourceId)}/job/${number}`;
   return {
     id: `${sourceId}:${number}`,
@@ -23,6 +33,7 @@ function vacancy(sourceId: string, number: string, title: string): UnifiedVacanc
     title,
     company: 'Al Shirawi Group',
     description: `${title} at Al Shirawi Group`,
+    fullDescription,
     requiredSkills: ['Go'],
     url,
     provenance: {
@@ -214,6 +225,46 @@ describe('склейка карточек одного узла Oracle (B910)', 
     expect(cards(db)).toHaveLength(4);
   });
 
+  it('одно название, но другая работа: карточка со своим текстом остаётся', () => {
+    const db = seed([
+      [vacancy(MAIN, '1', ENGINEER), vacancy(MAIN, '2', ENGINEER, OTHER_TEXT)],
+      [vacancy(TWIN, '2', ENGINEER, OTHER_TEXT)],
+      [vacancy(FEED, '2', ENGINEER, '')],
+    ]);
+    expect(countCardMerge(db, NODE, NOW)).toMatchObject({ toMerge: 1, skipped: { otherWork: 1 } });
+    mergeCardsStep(db, NODE, { now: NOW });
+    expect(cards(db)).toEqual([card(MAIN, '1'), card(TWIN, '2')]);
+  });
+
+  it('обе страницы показывают один номер: тексты сравнивать не нужно', () => {
+    const db = seed([
+      [vacancy(MAIN, '1', ENGINEER), vacancy(MAIN, '2', ENGINEER, OTHER_TEXT)],
+      [vacancy(TWIN, '1', ENGINEER, '')],
+    ]);
+    expect(countCardMerge(db, NODE, NOW)).toMatchObject({ toMerge: 1, skipped: { otherWork: 0 } });
+  });
+
+  it('текст, сменившийся после плана, останавливает запись этой карточки', () => {
+    const db = seed([
+      [vacancy(MAIN, '1', ENGINEER), vacancy(MAIN, '2', ENGINEER)],
+      [vacancy(TWIN, '2', ENGINEER)],
+    ]);
+    const exec = db.exec.bind(db);
+    let changed = false;
+    const spy = vi.spyOn(db, 'exec').mockImplementation((sql: string) => {
+      if (sql === 'BEGIN IMMEDIATE' && !changed) {
+        changed = true;
+        store!.replaceSourceSlice(MAIN, [
+          vacancy(MAIN, '1', ENGINEER, OTHER_TEXT),
+          vacancy(MAIN, '2', ENGINEER),
+        ]);
+      }
+      return exec(sql);
+    });
+    expect(mergeCardsStep(db, NODE, { now: NOW })).toMatchObject({ planned: 1, merged: 0 });
+    spy.mockRestore();
+  });
+
   it('пропускает пару, когда страница открыта только у уходящей', () => {
     const db = seed(twins());
     closePage(db, card(MAIN, '1'));
@@ -285,13 +336,14 @@ describe('склейка карточек одного узла Oracle (B910)', 
     expect(log.info.mock.calls[0]![0]).toMatchObject({ planMs: expect.any(Number) });
     const before = snapshot(db);
     let clock = 0;
-    const slow = vi.spyOn(performance, 'now').mockImplementation(() => (clock += 501));
+    const tooLong = CARD_MERGE_PLAN_LIMIT_MS + 1;
+    const slow = vi.spyOn(performance, 'now').mockImplementation(() => (clock += tooLong));
     expect(runCardMergeTick({ ...tick, mode: 'on' })).toBe(false);
     slow.mockRestore();
     expect(snapshot(db)).toEqual(before);
     expect(tick.dropClusterSnapshot).not.toHaveBeenCalled();
     expect(log.error).toHaveBeenCalledWith(
-      expect.objectContaining({ planMs: 501, merged: 0 }),
+      expect.objectContaining({ planMs: tooLong, merged: 0 }),
       'card-merge-plan-too-slow',
     );
     runCardMergeTick({ ...tick, mode: 'on' });

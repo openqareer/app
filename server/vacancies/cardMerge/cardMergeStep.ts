@@ -8,8 +8,9 @@ import {
   hasOpenPage,
   heldByPeople,
   isCoveredBy,
-  liveNumbersOf,
+  liveNumbersReader,
   planCardMerge,
+  sameWorkReader,
   type MergePair,
   type MergePlan,
 } from './cardMergePlan';
@@ -17,8 +18,11 @@ import {
 /** Карточек за одну транзакцию записи и её время: как у разбиения (B752). */
 export const CARD_MERGE_PER_STEP = 20;
 export const CARD_MERGE_BUDGET_MS = 350;
-/** План читается в основном потоке: дольше этого такт ничего не пишет. */
-export const CARD_MERGE_PLAN_LIMIT_MS = 500;
+/**
+ * План читается в основном потоке: дольше этого такт ничего не пишет. На eijc прод строил его
+ * 551–707 мс ещё без сравнения текстов (27.12), при прежних 500 склейка не записала бы ничего.
+ */
+export const CARD_MERGE_PLAN_LIMIT_MS = 1_500;
 
 export interface CardMergeCount {
   readonly cards: number;
@@ -85,11 +89,12 @@ function recheck(
   // Главную в этом же шаге могла пополнить другая уходящая, поэтому сверяется не строка, а смысл.
   if (!gone || !main || JSON.stringify(gone) !== JSON.stringify(pair.gone.cluster))
     return undefined;
+  const liveNumbers = liveNumbersReader(db, node);
   const covered = isCoveredBy(
-    { cluster: gone, numbers: liveNumbersOf(db, gone, node) },
-    { cluster: main, numbers: liveNumbersOf(db, main, node) },
+    { cluster: gone, numbers: liveNumbers(gone) },
+    { cluster: main, numbers: liveNumbers(main) },
   );
-  if (!covered || !hasOpenPage(db, main.id)) return undefined;
+  if (!covered || !hasOpenPage(db, main.id) || !sameWorkReader(db)(gone, main)) return undefined;
   return heldByPeople(db, [gone], now).size > 0 ? undefined : { gone, main };
 }
 
