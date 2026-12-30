@@ -303,6 +303,19 @@ describe('наполнение очереди автооткликов', () => {
   });
 });
 
+describe('B909: снятая вакансия', () => {
+  it('письмо к ней не пишется, отклик готовится на следующую', async () => {
+    const harness = setup([vacancy('1'), vacancy('2')], 'automatic', {
+      isGone: async (clusterId) => clusterId === '1',
+    });
+
+    await harness.fill();
+
+    expect(harness.written).toEqual(['2']);
+    expect(harness.statuses()).toEqual(['2:pending_approval']);
+  });
+});
+
 describe('две площадки в одной очереди', () => {
   const linkedin = (id: string) =>
     vacancy(id, { platform: 'linkedin', targetUrl: `https://www.linkedin.com/jobs/view/${id}` });
@@ -413,5 +426,18 @@ describe('две площадки в одной очереди', () => {
     const harness = withSites(setup(rows, 'automatic', { isFormPaused }));
     await harness.fill();
     expect(harness.written).toEqual([String(AUTO_APPLY_FORMS_PER_PASS + 4)]);
+  });
+
+  it('порядок: сначала снята ли вакансия, потом вопросы формы, потом письмо', async () => {
+    const steps: string[] = [];
+    const harness = withSites(
+      setup([site('1'), site('2')], 'automatic', {
+        isGone: async (clusterId) => steps.push(`снята ${clusterId}`) > 0 && clusterId === '1',
+        asksCandidate: async (_id, { clusterId }) => steps.push(`вопросы ${clusterId}`) < 0,
+      }),
+    );
+    await harness.fill();
+    expect(steps).toEqual(['снята 1', 'снята 2', 'вопросы 2']);
+    expect(harness.written).toEqual(['2']);
   });
 });

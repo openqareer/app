@@ -247,6 +247,23 @@ describe('B200 · проба по сети', () => {
     },
   );
 
+  // B909: Indeed отдаёт http → 301 на https, а там 403: переход на тот же адрес не «открыта».
+  it('после перехода с http на тот же https отвечает вторая страница', async () => {
+    const probe = createHttpLinkProbe({
+      fetchImpl: async (url) =>
+        String(url).startsWith('http:')
+          ? new Response(null, {
+              status: 301,
+              headers: { location: 'https://example.test/v1' },
+            })
+          : new Response(null, { status: 403 }),
+    });
+
+    const outcome = await probe('http://example.test/v1');
+    expect(outcome).toEqual({ status: 403 });
+    expect(judgeLinkOutcome(outcome, 'http://example.test/v1').verdict).toBe('unknown');
+  });
+
   it('называет причину, когда ответа нет вовсе', async () => {
     const probe = createHttpLinkProbe({
       fetchImpl: async () => {
