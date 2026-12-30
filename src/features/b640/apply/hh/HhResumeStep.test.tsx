@@ -447,11 +447,16 @@ describe('B982: правки по старой копии резюме не пр
     });
   });
 
-  it('на сайте: правок нет, сказано открыть в приложении', async () => {
+  it('на сайте: обычная строка с действием, не ошибка; отклик не остановлен', async () => {
     const text = await render();
     expect(api.getHhResumeEdits).not.toHaveBeenCalled();
     expect(text).not.toContain(WAS);
-    expect(text).toContain('Резюме hh.ru давно не читали. Откройте отклик в приложении.');
+    expect(text).toContain('Правки к резюме hh.ru готовит приложение OpenQareer');
+    const link = [...document.querySelectorAll('a')].find((item) => item.textContent === 'Открыть приложение');
+    expect(link?.getAttribute('href')).toBe('/downloads/openqareer-macos.dmg');
+    expect(document.querySelector('.re-line.is-err')).toBeNull();
+    click(button('Одобрить резюме'));
+    expect(onConfirm).toHaveBeenCalledOnce();
   });
 
   it('в приложении не перечиталось: сказано об этом, правок нет, есть «Повторить»', async () => {
@@ -459,7 +464,7 @@ describe('B982: правки по старой копии резюме не пр
     const text = await render();
     expect(desktop.readHhResumeContent).toHaveBeenCalled();
     expect(api.getHhResumeEdits).not.toHaveBeenCalled();
-    expect(text).toContain('Резюме hh.ru не перечиталось, правки не готовы.');
+    expect(text).toContain('Не удалось открыть ваше резюме на hh.ru');
     expect(button('Повторить')).toBeDefined();
   });
 

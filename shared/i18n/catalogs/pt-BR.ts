@@ -2813,8 +2813,9 @@
 "Я уже откликнулся":["Eu já me candidatei"],\
 "Да":["Sim"],\
 "Нет":["Não"],\
-"Резюме hh.ru давно не читали. Откройте отклик в приложении.":["Seu currículo do hh.ru não é lido há algum tempo. Abra a candidatura no aplicativo."],\
-"Резюме hh.ru не перечиталось, правки не готовы.":["Não foi possível reler seu currículo do hh.ru, as edições não estão prontas."],\
+"Не удалось открыть ваше резюме на hh.ru":["Não foi possível abrir seu currículo no hh.ru"],\
+"Открыть приложение":["Abrir o app"],\
+"Правки к резюме hh.ru готовит приложение OpenQareer":["O aplicativo OpenQareer prepara as edições do seu currículo do hh.ru"],\
 "Выбрано":["Selecionado"],\
 "Выбрать":["Escolher"],\
 "Оптимизировать":["Adaptar"],\
@@ -6134,7 +6135,6 @@
 "Вход в приложение":["Entrada no app"],\
 "Можно вернуться в приложение.":["Você já pode voltar ao app."],\
 "Не удалось войти. Начните вход в приложении заново.":["Não foi possível entrar. Recomece a entrada pelo app."],\
-"Открыть приложение":["Abrir o app"],\
 "Показать пароль":["Mostrar senha"],\
 "Скрыть пароль":["Ocultar senha"],\
 ", в том числе на передачу данных за границу.":[", inclusive para a transferência dos meus dados para o exterior."],\

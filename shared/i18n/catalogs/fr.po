@@ -11264,12 +11264,16 @@ msgid "Нет"
 msgstr "Non"
 
 #. js-lingui-explicit-id
-msgid "Резюме hh.ru давно не читали. Откройте отклик в приложении."
-msgstr "Votre CV hh.ru n'a pas été lu depuis un moment. Ouvrez la candidature dans l'application."
+msgid "Не удалось открыть ваше резюме на hh.ru"
+msgstr "Impossible d'ouvrir votre CV sur hh.ru"
 
 #. js-lingui-explicit-id
-msgid "Резюме hh.ru не перечиталось, правки не готовы."
-msgstr "Impossible de relire votre CV hh.ru, les modifications ne sont pas prêtes."
+msgid "Открыть приложение"
+msgstr "Ouvrir l’app"
+
+#. js-lingui-explicit-id
+msgid "Правки к резюме hh.ru готовит приложение OpenQareer"
+msgstr "L'application OpenQareer prépare les modifications de votre CV hh.ru"
 
 #. js-lingui-explicit-id
 msgid "Выбрано"
@@ -24546,10 +24550,6 @@ msgstr "Vous pouvez revenir à l’app."
 #. js-lingui-explicit-id
 msgid "Не удалось войти. Начните вход в приложении заново."
 msgstr "Connexion impossible. Recommencez depuis l’app."
-
-#. js-lingui-explicit-id
-msgid "Открыть приложение"
-msgstr "Ouvrir l’app"
 
 #. js-lingui-explicit-id
 msgid "Показать пароль"

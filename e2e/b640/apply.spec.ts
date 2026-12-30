@@ -689,7 +689,12 @@ test.describe('B657: единый экран отклика', () => {
         ],
       },
     };
-    const snapshot = { resumes: [{ id: 'abc1', title: selected.title }], selected, readAt: 'x' };
+    const snapshot = {
+      resumes: [{ id: 'abc1', title: selected.title }],
+      selected,
+      readAt: 'x',
+      selectedCheckedAt: new Date().toISOString(),
+    };
     await page.route('**/api/v1/candidate/hh/resumes*', (route) =>
       route.fulfill({ json: { data: snapshot } }),
     );
@@ -818,7 +823,9 @@ test.describe('B657: единый экран отклика', () => {
     const resumes = [{ id: 'abc1', title: selected.title, hidden: true }];
     const readAt = new Date().toISOString();
     let chosen = false;
-    const answer = () => ({ data: { resumes, selected: chosen ? selected : null, readAt } });
+    const answer = () => ({
+      data: { resumes, selected: chosen ? selected : null, readAt, selectedCheckedAt: readAt },
+    });
     await page.route('**/api/v1/candidate/hh/resumes*', (route) =>
       route.fulfill({ json: answer() }),
     );
