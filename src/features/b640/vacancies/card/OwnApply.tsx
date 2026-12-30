@@ -45,7 +45,7 @@ export function OwnApply({ vacancy, className, mainClassName, short }: OwnApplyP
           onClick={mark}
         >
           <Icon name="checkc" />
-          {short ? t('Отправил') : t('Отметить отправленным')}
+          {short ? t('Отправлено') : t('Отметить отправленным')}
         </button>,
         mainClassName,
       )}

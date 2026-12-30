@@ -38,7 +38,7 @@ async function open(width: 'phone' | 'wide', over: object = {}) {
 
 const mark = (root: HTMLElement) =>
   [...root.querySelectorAll('button')].find((b) =>
-    ['Отметить отправленным', 'Отправил'].includes(b.textContent ?? ''),
+    ['Отметить отправленным', 'Отправлено'].includes(b.textContent ?? ''),
   );
 const ready = async (root: HTMLElement) => {
   await vi.waitFor(() => expect(mark(root)?.disabled).toBe(false));
@@ -151,7 +151,7 @@ describe.each(['phone', 'wide'] as const)('B966: отклик со своей в
   it('подпись: на 390 короткая, в половину ширины', async () => {
     const view = await open(width);
     expect((await ready(view.container)).textContent).toBe(
-      width === 'phone' ? 'Отправил' : 'Отметить отправленным',
+      width === 'phone' ? 'Отправлено' : 'Отметить отправленным',
     );
     view.unmount();
   });

@@ -899,7 +899,7 @@ test.describe('B676: своя вакансия', () => {
     await page.goto(`/app/vacancies/${OWN.id}`, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('#vc-title')).toHaveText(OWN.title);
     const mark = page.getByRole('button', {
-      name: isMobile(testInfo.project.name) ? 'Отправил' : 'Отметить отправленным',
+      name: isMobile(testInfo.project.name) ? 'Отправлено' : 'Отметить отправленным',
     });
     await expect(mark).toBeEnabled();
     await expectGates(page);
