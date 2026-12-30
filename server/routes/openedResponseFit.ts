@@ -17,8 +17,8 @@ function queueRefit(deps: RouteDeps, candidateId: string, cluster: VacancyCluste
   const input = vacancyFitContext(deps, candidateId, target, []);
   const isStale = runtime.view(input, { queueRequirements: false }).state === 'refreshing';
   if (!isStale || runtime.hasFitJob(input)) return false;
-  const mode = runtime.hasPreviousVersionResult(input) ? 'system' : 'charge';
-  const ticket = admitBackgroundFit(deps, candidateId, input, mode);
+  // Расчёта человек не просил: из его квоты открытие отклика ничего не тратит.
+  const ticket = admitBackgroundFit(deps, candidateId, input, 'system');
   if (!ticket) return false;
   enqueueTicketed(ticket, () => runtime.enqueue(input));
   return true;
