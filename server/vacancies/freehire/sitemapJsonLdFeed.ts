@@ -210,7 +210,10 @@ async function hydrate(
   const html = await client.getText(pageUrl, { headers: board.postingHeaders });
   const posting =
     readJsonLdPostings(html)[0] ??
-    readJobPostingMicrodata(html, { attributeDate: board.ignoreAttributeDate !== true })[0] ??
+    readJobPostingMicrodata(html, {
+      attributeDate: board.ignoreAttributeDate !== true,
+      pageUrl,
+    })[0] ??
     board.fallbackPosting?.(html);
   if (!posting?.title) return undefined;
   return buildJsonVacancy({
