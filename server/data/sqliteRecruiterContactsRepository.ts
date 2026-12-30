@@ -264,7 +264,7 @@ export class SqliteRecruiterContactsRepository {
       this.pruneChannels();
       this.database.exec('COMMIT');
     } catch (err) {
-      this.database.exec('ROLLBACK');
+      if (this.database.isTransaction) this.database.exec('ROLLBACK');
       throw err;
     }
   }
@@ -420,7 +420,7 @@ export class SqliteRecruiterContactsRepository {
       this.database.exec('COMMIT');
       return claimed;
     } catch (error) {
-      this.database.exec('ROLLBACK');
+      if (this.database.isTransaction) this.database.exec('ROLLBACK');
       throw error;
     }
   }

@@ -71,7 +71,7 @@ export class AutoApplyChecks {
       this.database.exec('COMMIT');
       return row && { itemId: row.item_id, platform: row.platform, postingId: row.posting_id!, checkId: iso(now) };
     } catch (error) {
-      this.database.exec('ROLLBACK');
+      if (this.database.isTransaction) this.database.exec('ROLLBACK');
       throw error;
     }
   }

@@ -5080,6 +5080,10 @@ msgid "Хранилище занято обновлением вакансий. 
 msgstr "Les offres sont en cours de mise à jour. Réessayez dans quelques secondes."
 
 #. js-lingui-explicit-id
+msgid "Не получилось сохранить. Попробуйте ещё раз через несколько минут."
+msgstr "L’enregistrement a échoué. Réessayez dans quelques minutes."
+
+#. js-lingui-explicit-id
 msgid "Список вакансий не распознан."
 msgstr "Impossible de lire la liste des offres."
 

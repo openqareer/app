@@ -190,7 +190,7 @@ export class SqliteTwoFactorPersistence implements TwoFactorPersistence {
       return value;
     } catch (error) {
       try {
-        this.database.exec('ROLLBACK');
+        if (this.database.isTransaction) this.database.exec('ROLLBACK');
       } catch {
         // SQLite уже откатил сам; причина важнее.
       }

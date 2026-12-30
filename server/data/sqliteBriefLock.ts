@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { isSqliteBusy } from './sqliteBusyRetry';
+import { isStorageFull } from './sqliteStorageFull';
 
 /** Runs `BEGIN IMMEDIATE` with a short wait and restores the connection's own wait after it. */
 export function beginImmediateBriefly(database: DatabaseSync, timeoutMs: number): void {
@@ -32,7 +33,7 @@ export function writeBriefly<T>(
     database.exec('COMMIT');
     return result;
   } catch (error) {
-    database.exec('ROLLBACK');
+    if (database.isTransaction) database.exec('ROLLBACK');
     throw error;
   }
 }
@@ -45,6 +46,7 @@ export function writeUnlessBusy(database: DatabaseSync, work: () => void): void 
   try {
     writeBriefly(database, work, 0);
   } catch (error) {
-    if (!isSqliteBusy(error)) throw error;
+    // B972: без места такая запись тоже пропускается, чтение человеку остаётся доступным.
+    if (!isSqliteBusy(error) && !isStorageFull(error)) throw error;
   }
 }

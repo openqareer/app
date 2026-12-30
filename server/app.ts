@@ -95,6 +95,7 @@ import type { RobokassaGateway } from './billing/robokassaGateway';
 import { createPaymentJournal } from './billing/paymentJournal';
 import { RegionalPricing } from './billing/regionalPricing';
 import { notifyOwner } from './notifications/ownerTelegram';
+import { ownerStorageFullAlert } from './notifications/storageFullAlert';
 import { SqliteBillingRepository } from './billing/sqliteBillingRepository';
 import { registerAccountContext } from './billing/accountContext';
 import { accountReaderFor, gateAccess } from './billing/gateBilling';
@@ -888,7 +889,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     }
   });
   await registerApiRoutes(app, deps);
-  registerErrorHandler(app);
+  registerErrorHandler(app, ownerStorageFullAlert(config, app.log));
   await registerPages(app, config, deps, serveStatic, isSignedIn);
   return app;
 }

@@ -266,7 +266,7 @@ export class SqlitePoolInvitationRepository {
       this.database.exec('COMMIT');
       return result;
     } catch (error) {
-      try { this.database.exec('ROLLBACK'); } catch { /* SQLite may already have rolled back. */ }
+      if (this.database.isTransaction) this.database.exec('ROLLBACK');
       throw error;
     }
   }

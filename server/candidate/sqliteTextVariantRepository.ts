@@ -207,7 +207,7 @@ export class SqliteTextVariantRepository {
         .run(input.candidateId, input.kind, input.subjectId);
       const position = this.count(input) + 1;
       if (position > MAX_TEXT_VARIANTS) {
-        this.database.exec('ROLLBACK');
+        if (this.database.isTransaction) this.database.exec('ROLLBACK');
         return null;
       }
       this.database
@@ -238,7 +238,7 @@ export class SqliteTextVariantRepository {
       };
     } catch (error) {
       try {
-        this.database.exec('ROLLBACK');
+        if (this.database.isTransaction) this.database.exec('ROLLBACK');
       } catch {
         // Транзакция уже закрыта: исходная ошибка важнее.
       }
