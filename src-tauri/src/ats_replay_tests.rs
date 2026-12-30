@@ -28,6 +28,16 @@ document.addEventListener('click', (event) => {
 }, false);
 "#;
 
+/// Counts the searches of the whole form for its fields.
+const COUNT_WALKS: &str = r#"
+window.__walks = 0;
+const find = window.Element.prototype.querySelectorAll;
+window.Element.prototype.querySelectorAll = function (selector) {
+  if (selector.startsWith('input, select, textarea, button[role')) window.__walks += 1;
+  return find.call(this, selector);
+};
+"#;
+
 fn parsed(value: &Value, index: usize) -> Value {
     serde_json::from_str(value["results"][index].as_str().unwrap()).unwrap()
 }
@@ -110,9 +120,15 @@ fn every_described_board_is_read_filled_and_pressed_with_nothing_leaving() {
         let name = board["adapter"].as_str().unwrap();
         let sample = board["sample"].as_str().unwrap();
         let html = std::fs::read_to_string(format!("{folder}/{sample}")).unwrap();
-        let Some(first) = run(&html, "/acme/jobs/1", "", &[op("read", json!(null))]) else {
+        let read = [
+            op("read", json!(null)),
+            "String(window.__walks)".to_string(),
+        ];
+        let Some(first) = run(&html, "/acme/jobs/1", COUNT_WALKS, &read) else {
             return;
         };
+        // One walk for the fields and one for the signature, however many they are.
+        assert_eq!(parsed(&first, 1), 2, "{name} walks the form again");
         let form = parsed(&first, 0);
         check_reading(board, &form);
 

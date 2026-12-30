@@ -630,8 +630,10 @@
       );
     });
   }
+  // While a form is being read its fields are found once, for every question.
+  var found = null;
   function controls(form) {
-    return wanted(form).filter(isOffered);
+    return found || wanted(form).filter(isOffered);
   }
   function isOffered(node) {
     var type = (node.getAttribute('type') || '').toLowerCase();
@@ -952,6 +954,7 @@
     // Finding the controls is the slow part of a long form: once for both uses.
     var all = wanted(form);
     var offered = all.filter(isOffered);
+    found = offered;
     offered.forEach(function (node) {
       var kind = fieldKind(form, node);
       var key = keyOf(node, kind);
@@ -986,7 +989,9 @@
         question: questionNumber(form, node, asked),
       });
     });
-    return { fields: fields, unkeyed: unkeyed + droppedKeys(form, all, offered, seen).length };
+    var lost = droppedKeys(form, all, offered, seen);
+    found = null;
+    return { fields: fields, unkeyed: unkeyed + lost.length };
   }
   // BambooHR shows the form only after this press; the button sends nothing.
   function openForm() {
