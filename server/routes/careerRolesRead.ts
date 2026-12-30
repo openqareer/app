@@ -10,6 +10,8 @@ import { conditionsMarketCount, finishMatchedVacanciesYielding } from './matched
 import { readRoleContext, readTargetLevel, type RoleContext } from './vacancyRoleContext';
 import { levelGateSteps } from './matchedVacancyList';
 import { runStepsYielding } from '../vacancies/yieldingSteps';
+import type { MatchedPoolReadOptions } from '../vacancies/matchedPoolSnapshot';
+import { isMatchTimeout } from './roleSnapshotRead';
 
 export interface CareerRolesRead {
   readonly context: RoleContext;
@@ -25,8 +27,9 @@ export async function readCareerRoleContext(
   deps: RouteDeps,
   request: FastifyRequest,
   candidateId: string,
+  options: MatchedPoolReadOptions = {},
 ): Promise<CareerRolesRead | null> {
-  const context = await readRoleContext(deps, request, candidateId);
+  const context = await readRoleContext(deps, request, candidateId, options);
   if (!context) return null;
   const campaign = readCampaign(deps.candidateStore, candidateId);
   const targetRoles = [...campaign.roles.value];
@@ -58,6 +61,31 @@ export async function readCareerRoleContext(
     ),
     conditionsCount: conditionsMarketCount(context.matched, listed, targetRoles, campaign),
   };
+}
+
+/** Дольше экран не держим: он остаётся на загрузке и спрашивает снова. */
+const ROLES_SNAPSHOT_WAIT_MS = 2_500;
+
+/**
+ * B940 (прод 30.12): после смены ролей список ждал подборку 12 с и отдавал 503. Экран, который
+ * умеет ждать (`building=1`), получает `building`; прежние сборки приложения — отказ, как раньше.
+ */
+export async function readCareerRolesOrBuilding(
+  deps: RouteDeps,
+  request: FastifyRequest,
+  candidateId: string,
+): Promise<CareerRolesRead | null | 'building'> {
+  if ((request.query as { building?: unknown }).building !== '1') {
+    return readCareerRoleContext(deps, request, candidateId);
+  }
+  try {
+    return await readCareerRoleContext(deps, request, candidateId, {
+      waitMs: ROLES_SNAPSHOT_WAIT_MS,
+    });
+  } catch (error) {
+    if (!isMatchTimeout(error)) throw error;
+    return 'building';
+  }
 }
 
 /** Только список ролей — для чтений, которым не нужен разбор пула (ATS «Профиля»). */

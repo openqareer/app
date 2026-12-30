@@ -2,7 +2,12 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CampaignMetaView } from '../../coach/matchedVacancyApi';
-import { clearSectionCache } from '../../shell/sectionCache';
+import {
+  bindSectionCacheOwner,
+  clearSectionCache,
+  SECTION_CACHE_KEYS,
+  writeSectionCache,
+} from '../../shell/sectionCache';
 import { mount, type Mounted } from '../kit/testDom';
 import { nodeByCode } from '../routes';
 import * as api from './careerApi';
@@ -121,6 +126,24 @@ describe('B792: «Карьера» частями', () => {
     const rows = [{ ...row, vacancies: 1 } as never];
     await act(async () => done({ rows, searchTitles: ['Архитектор'], campaign }));
     expect(document.querySelectorAll('.rs-set input')).toHaveLength(1);
+  });
+
+  it('B940: новый список не посчитался — прежний на месте, рядом «Повторить»', async () => {
+    bindSectionCacheOwner('candidate-1');
+    const row = { id: 'a', title: 'Архитектор', label: 'Архитектор', origin: 'search', wage: null };
+    const data = { rows: [{ ...row, vacancies: 1 }], searchTitles: ['Архитектор'], campaign };
+    writeSectionCache(SECTION_CACHE_KEYS.careerRoles, { data: { ...data, recounting: true } });
+    vi.mocked(api.loadCampaign).mockResolvedValue(campaign);
+    vi.mocked(api.loadRoles).mockRejectedValueOnce(new Error('сбой'));
+    const page = await render();
+    expect(page.querySelectorAll('.cr-rt-r')).toHaveLength(1);
+    expect(page.textContent).toContain('Роли не загрузились.');
+    vi.mocked(api.loadRoles).mockResolvedValue(data as never);
+    const retry = [...page.querySelectorAll('button')].find((b) => b.textContent === 'Повторить');
+    await act(async () => retry!.click());
+    clearSectionCache();
+    expect(page.querySelectorAll('.cr-rt-r')).toHaveLength(1);
+    expect(page.textContent).not.toContain('Роли не загрузились.');
   });
 
   it('B940: роли не загрузились — «Сменить роли» предлагает повторить', async () => {

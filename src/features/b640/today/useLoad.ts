@@ -4,7 +4,8 @@ import { readSectionCache, sectionCacheRevision, writeSectionCache } from '../..
 
 export type LoadState<T> =
   | { readonly state: 'loading' }
-  | { readonly state: 'ready'; readonly data: T }
+  /** `failed`: на экране прежние данные, свежие прочитать не вышло. */
+  | { readonly state: 'ready'; readonly data: T; readonly failed?: true }
   | { readonly state: 'error' };
 
 export type Load<T> = LoadState<T> & { readonly retry: () => void };
@@ -28,7 +29,9 @@ export function useLoad<T>(
     const controller = new AbortController();
     const revision = sectionCacheRevision();
     // Повторное чтение не прячет уже показанные данные: экран не мигает скелетом.
-    setResult((previous) => (previous.state === 'ready' ? previous : { state: 'loading' }));
+    setResult((previous) =>
+      previous.state === 'ready' ? { state: 'ready', data: previous.data } : { state: 'loading' },
+    );
     readEarlyOr(loader, controller.signal).then(
       (data) => {
         if (controller.signal.aborted) return;
@@ -37,7 +40,9 @@ export function useLoad<T>(
       },
       () => {
         if (controller.signal.aborted) return;
-        setResult((previous) => (previous.state === 'ready' ? previous : { state: 'error' }));
+        setResult((previous) =>
+          previous.state === 'ready' ? { ...previous, failed: true } : { state: 'error' },
+        );
       },
     );
     return () => controller.abort();

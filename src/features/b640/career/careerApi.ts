@@ -19,7 +19,12 @@ import {
   type CandidateStatusId,
 } from '../../../../shared/candidateStatus';
 import { shareRead } from '../../shell/earlyRead';
-import { dropSectionCache, SECTION_CACHE_KEYS } from '../../shell/sectionCache';
+import {
+  dropSectionCache,
+  readSectionCache,
+  SECTION_CACHE_KEYS,
+  writeSectionCache,
+} from '../../shell/sectionCache';
 import { getStatus } from '../profile/statusChoice';
 import { readSelectionTotal } from '../vacancies/list/selectionCount';
 import { loadMoneyDisplay } from '../account/moneyDisplay';
@@ -32,6 +37,8 @@ export interface RolesData {
   readonly campaign: CampaignMetaView;
   /** B811: опыт есть, а ролей нет — почему; без опыта пусто. */
   readonly emptyCause?: 'unconfirmed' | 'no_match';
+  /** B940: список до смены ролей, новый ещё считается. */
+  readonly recounting?: true;
 }
 
 /** Карточка «Проверка навыков»: роль поиска, проверку которой можно начать. */
@@ -328,13 +335,34 @@ function onePerLabel(
   return [...byLabel.values()].map((group) => group.find(isChecked) ?? group[0]!);
 }
 
+/** B940: подборка по новым ролям считается около минуты — до неё виден прежний список. */
+function whileRecounted(data: RolesData, roles: CampaignMetaView['roles']): RolesData {
+  const search = new Set(roles.value.map(key));
+  const originOf = (row: RoleRow): RoleRow['origin'] => {
+    if (search.has(key(row.title))) return 'search';
+    return row.origin === 'search' ? 'experience' : row.origin;
+  };
+  return {
+    ...data,
+    rows: data.rows.map((row) => ({ ...row, origin: originOf(row) })),
+    searchTitles: roles.value,
+    campaign: { ...data.campaign, roles },
+    recounting: true,
+  };
+}
+
 /** Роли поиска целиком: подборка пересчитывается по ним. */
 export async function saveSearchRoles(
   titles: readonly string[],
   removed: readonly string[],
 ): Promise<readonly string[]> {
   const saved = await pickCampaignRoles(titles, removed);
+  const before = readSectionCache<{ readonly data: RolesData }>(SECTION_CACHE_KEYS.careerRoles);
   forgetRoles();
+  if (before) {
+    const data = whileRecounted(before.data, saved.roles);
+    writeSectionCache(SECTION_CACHE_KEYS.careerRoles, { data });
+  }
   return saved.roles.value;
 }
 

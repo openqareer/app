@@ -1,5 +1,6 @@
 import type { CabinetLanguage } from '../../../shared/i18n/language';
 import { systemLanguagesHeader } from '../i18n/systemLanguages';
+import { untilListBuilt } from '../b640/vacancies/listBuilding';
 import { apiMessages } from './apiMessages';
 import { shareInFlight } from './shareInFlight';
 import type { ProfileItemOperation, ProfileItemSection } from '../../../shared/profileItemRevision';
@@ -857,11 +858,11 @@ export async function getRoleHypotheses(
   /** B811: сервер объясняет пустой список (`candidate_profile_unconfirmed`). */
   onReason?: (reason: string) => void,
 ): Promise<ProposedRole[]> {
-  const query = timeZone ? `?${new URLSearchParams({ tz: timeZone })}` : '';
-  const response = await apiFetch(`/api/v1/candidate/role-hypotheses${query}`, { signal });
-  if (!response.ok) {
-    await throwApiError(response);
-  }
+  const query = new URLSearchParams({ building: '1', ...(timeZone ? { tz: timeZone } : {}) });
+  // B940: пока подборка считается, сервер отвечает «собираем», и экран ждёт на загрузке.
+  const ask = () => apiFetch(`/api/v1/candidate/role-hypotheses?${query}`, { signal });
+  const response = await untilListBuilt(ask, signal);
+  if (!response.ok) await throwApiError(response);
   const envelope = (await response.json()) as { data?: unknown; meta?: { reason?: unknown } };
   if (!Array.isArray(envelope.data)) {
     throw new CoachApiErrorClass(apiMessages().unparsed, 'malformed_response', false);
