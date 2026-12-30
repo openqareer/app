@@ -197,6 +197,7 @@ setInterval(
 // B901: WAL сбрасывается сам по паузам между чтениями основного потока, отдельным потоком; результат в журнале.
 const walCheckpointer = createWalCheckpointer({
   run: checkpointInWorker(config.databasePath),
+  runNow: checkpointInWorker(config.databasePath, 0),
   runHere: checkpointOnThisThread(config.databasePath),
   // B878: выше предела обслуживание ждёт сброса WAL.
   onWalMb: createWalPressure({ limitMb: walLimitMb(process.env.OPENQAREER_WAL_LIMIT_MB), log }).note,

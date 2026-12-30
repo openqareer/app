@@ -21,6 +21,12 @@ export interface WalCheckpointerLog {
 export interface WalCheckpointerOptions {
   readonly run: CheckpointRunner;
   /**
+   * B878: TRUNCATE без ожидания читателей, берётся вместо `run`, пока WAL не больше `hereFromMb`.
+   * Ожидая читателя, TRUNCATE держит блокировку записи, и операция, которая сначала читает, а потом
+   * пишет, получает «database is locked» сразу, без своего busy_timeout. Не вышло — повторит следующий такт.
+   */
+  readonly runNow?: CheckpointRunner;
+  /**
    * B878: TRUNCATE на потоке, который сам читает чаще всех: пока идёт сброс, он не начинает
    * новое чтение. Берётся вместо `run`, когда WAL больше `hereFromMb`.
    */
@@ -52,9 +58,9 @@ async function attemptCheckpoint(
   now: () => number,
   walMb: number,
 ) {
-  const { run, runHere, pageBytes = PAGE_BYTES, hereFromMb = HERE_FROM_MB } = options;
+  const { run, runNow, runHere, pageBytes = PAGE_BYTES, hereFromMb = HERE_FROM_MB } = options;
   const truncateMaxRestMb = options.truncateMaxRestMb ?? TRUNCATE_MAX_REST_MB;
-  const truncateRun = (walMb > hereFromMb ? runHere : undefined) ?? run;
+  const truncateRun = (walMb > hereFromMb ? runHere : runNow) ?? run;
   const timed = async (mode: CheckpointMode, runner: CheckpointRunner) => {
     const at = now();
     const result = await runner(mode);
