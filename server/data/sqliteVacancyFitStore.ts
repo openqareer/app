@@ -505,7 +505,7 @@ export class SqliteVacancyFitStore {
       this.database.prepare('DELETE FROM vacancy_fit_queue WHERE cache_key=? AND lease_token=?').run(key, token);
       this.enqueue(input, now);
       this.database.exec('COMMIT');
-    } catch (error) { this.database.exec('ROLLBACK'); throw error; }
+    } catch (error) { if (this.database.isTransaction) this.database.exec('ROLLBACK'); throw error; }
   }
 
   /** A stale worker cannot publish a result after another worker has reclaimed the lease. */
@@ -521,7 +521,7 @@ export class SqliteVacancyFitStore {
       this.putCache(resolvedInput, result, now, VACANCY_FIT_ALGORITHM_VERSION, answeredBy);
       this.database.exec('COMMIT');
       return true;
-    } catch (error) { this.database.exec('ROLLBACK'); throw error; }
+    } catch (error) { if (this.database.isTransaction) this.database.exec('ROLLBACK'); throw error; }
   }
 
   /** Waiting for requirements is bounded: after VACANCY_FIT_MAX_DEFERS pauses the row fails honestly. */
@@ -555,7 +555,7 @@ export class SqliteVacancyFitStore {
       if (alive) this.answers.put(job.input.candidateId, job.input.vacancyId, request, answer, now, lineage);
       this.database.exec('COMMIT');
       return Boolean(alive);
-    } catch (error) { this.database.exec('ROLLBACK'); throw error; }
+    } catch (error) { if (this.database.isTransaction) this.database.exec('ROLLBACK'); throw error; }
   }
 
   /**
@@ -671,7 +671,7 @@ export class SqliteVacancyFitStore {
       const job = this.database.prepare("DELETE FROM vacancy_fit_queue WHERE cache_key=? AND candidate_key=? AND status='completed'").run(this.cacheKey(queued), candidateKey);
       this.database.exec('COMMIT');
       return { result: Number(result.changes) > 0, job: Number(job.changes) > 0 };
-    } catch (error) { this.database.exec('ROLLBACK'); throw error; }
+    } catch (error) { if (this.database.isTransaction) this.database.exec('ROLLBACK'); throw error; }
   }
 
   /**
@@ -692,7 +692,7 @@ export class SqliteVacancyFitStore {
       removed += this.answers.forgetVacancy(candidateId, vacancyId);
       this.database.exec('COMMIT');
       return removed;
-    } catch (error) { this.database.exec('ROLLBACK'); throw error; }
+    } catch (error) { if (this.database.isTransaction) this.database.exec('ROLLBACK'); throw error; }
   }
 
   deleteCandidate(candidateId: string): void {
@@ -706,7 +706,7 @@ export class SqliteVacancyFitStore {
       this.answers.deleteCandidate(candidateId);
       this.seals.delete(key);
       this.database.exec('COMMIT');
-    } catch (error) { this.database.exec('ROLLBACK'); throw error; }
+    } catch (error) { if (this.database.isTransaction) this.database.exec('ROLLBACK'); throw error; }
   }
 
   private validateResult(input: VacancyFitInput, result: VacancyFitResult, fields: readonly (keyof VacancyFitResult)[] = VERIFIED_FIELDS, algorithmVersion = VACANCY_FIT_ALGORITHM_VERSION): VacancyFitResult {

@@ -150,6 +150,8 @@ function makeHost(): Host {
       OPENQAREER_MEMORY_WAIT_SECONDS: '1',
       OPENQAREER_RESERVE_SECONDS: '0',
       OPENQAREER_RESERVE_POLL_SECONDS: '0',
+      // B972: порог места проверяется отдельно и не зависит от диска машины прогона.
+      OPENQAREER_DEPLOY_MIN_FREE_GIB: '0',
     },
   };
 }

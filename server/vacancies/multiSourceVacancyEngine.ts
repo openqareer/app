@@ -1,4 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
+import { hasFullText, openAgeApplies, openAgePortion, portionsFullReading } from './atsOpenAge';
 import { withEditorText } from './editorJsonText';
 import { silenceCaseTwin } from './caseTwinBoards';
 import { LaneSeats } from './laneSeats';
@@ -9,6 +10,7 @@ import type { CollectorWiring, PreparedReading } from './collectorIntake';
 import type { StoredResult } from './collectorResult';
 import { logGoneEvidence } from './goneEvidence';
 import { isCompanySite } from './companySitePage';
+import { withMissedLinks } from './missedLinks';
 import { closesByPageOnly, pageRemovalEnabled, strictClosureProbe } from './pageConfirmedRemoval';
 import { confirmsAlive, OPEN_PAGE_SAVE_EVERY_MS, type PageEvidence } from './pageGoneTrust';
 import { mixRereads, needsReread, pickRereads } from './onceReread';
@@ -36,7 +38,7 @@ import type { HhTextRateController } from './hhTextRate';
    one transaction boundary. */
 import { parseAtsBoardSourceId } from './atsBoardAdapters';
 import type { ChipCounts } from './catalogChips';
-import type { CatalogChipQuery } from './vacancyPoolStore';
+import type { SourceStateStamp, CatalogChipQuery } from './vacancyPoolStore';
 import type { SalaryStats } from './catalogSalaryStats';
 import type { SectionFacts } from './catalogSectionFacts';
 import { compareMatchedVacancies } from '../../shared/vacancyMatchOrder';
@@ -211,8 +213,19 @@ import {
   oracleRestoreProbe,
   restoreAskLimit,
 } from './restoreOracle';
+import { walPressureHigh } from '../maintenance/walPressure';
+import {
+  OracleSweep,
+  sweepLimit,
+  sweepMode,
+  sweepShare,
+  sweepUndoScope,
+  type SweepReport,
+} from './oracleSweep';
+import { oracleSections, sweepLists } from './oracleSweepLists';
 import { ORACLE_REMOVED } from './restoreOracleList';
 import { RestoreRemoved, type RestoreItem, type RestoredFields } from './restoreRemoved';
+import { listPageMode, takeRetiredListPages } from './listPageStore';
 import type { TextFetchThread } from './textFetchInWorker';
 import { hhTextNeedsRead } from './hhStubText';
 import { withLoadedText } from './hhLoadedText';
@@ -418,10 +431,48 @@ function keptReading(
 ): UnifiedVacancy[] {
   return fetched
     .filter((v) => keptOnIntake(v, source.id, readingPartial))
-    .map(withEditorText)
-    .map((v) =>
-      v.provenance ? { ...v, provenance: { ...v.provenance, sourceName: source.name } } : v,
-    );
+    .map((v) => asSourceEntry(v, source));
+}
+
+/** Название площадки едет вместе с записью, текст — читаемым. */
+function asSourceEntry(vacancy: UnifiedVacancy, source: VacancySourceConfig): UnifiedVacancy {
+  const v = withEditorText(vacancy);
+  return v.provenance ? { ...v, provenance: { ...v.provenance, sourceName: source.name } } : v;
+}
+
+/**
+ * B886: старые из открытого списка неполно прочитанной доски (`atsOpenAge`) и доски, которая
+ * впервые читается целиком. Уже лежащие при полном чтении остаются всегда: иначе замена среза
+ * сняла бы взятых, пока остальные ждут порции.
+ */
+function openAgeReading(
+  pool: VacancyPoolStore,
+  source: VacancySourceConfig,
+  fetched: readonly UnifiedVacancy[],
+  fresh: readonly UnifiedVacancy[],
+  complete: boolean,
+): UnifiedVacancy[] {
+  const applies = openAgeApplies(source.id);
+  if ((!applies && !complete) || !pool.admitOpenAge) return [];
+  const freshIds = new Set(fresh.map(({ id }) => id));
+  const old = fetched.filter(({ id }) => !freshIds.has(id)).map((v) => asSourceEntry(v, source));
+  if (old.length === 0) return [];
+  const withText = old.filter(hasFullText);
+  const offered = complete ? old : withText;
+  const { admitted, ...counts } = pool.admitOpenAge(
+    offered.map(({ id }) => id),
+    openAgePortion(),
+    new Set(applies ? withText.map(({ id }) => id) : []),
+  );
+  console.info(
+    JSON.stringify({
+      event: 'ats_open_age',
+      sourceId: source.id,
+      noText: old.length - withText.length,
+      ...counts,
+    }),
+  );
+  return offered.filter(({ id }) => admitted.has(id));
 }
 
 /** Замер B642: сколько записей улова отсёк срок публикации. */
@@ -449,6 +500,9 @@ const SEEN_REMARK_MS = 24 * 60 * 60 * 1000;
 
 /** B886: строк старого списка за одну транзакцию: каждая — три точечных обновления. */
 const CONFIRM_WRITE_CHUNK = 100;
+
+/** B974: сколько закрытых страницами-списками возвращает один такт `undo`. */
+const LIST_PAGE_UNDO_BATCH = 100;
 
 /**
  * B642: полное чтение доски работодателя подтверждает, что вакансия открыта, —
@@ -849,9 +903,13 @@ export class MultiSourceVacancyEngine {
   private workdayDescriptions?: WorkdayDescriptionBackfill;
   private absentConfirm?: AbsentConfirm;
   private unparsedLogged = 0;
+  private oracleSweep?: OracleSweep;
+  private sweepStopped?: SweepReport['stopped'];
   /** B911: сбрасывается при любой смене набора источников. */
   private oracleBoards?: ReadonlyMap<string, readonly string[]>;
   private successFactors?: SuccessFactorsCheck;
+  /** B970: растёт при каждом изменении состава реестра; по ней админка сбрасывает порядок. */
+  public registryRevision = 0;
   private restoredCards?: RestoreRemoved;
   /** Список возврата (B911), приехавший с кодом; тест подставляет свой. */
   restoreList: string = ORACLE_REMOVED;
@@ -1267,7 +1325,16 @@ export class MultiSourceVacancyEngine {
     this.restoreSourceStates(sourceIds);
   }
 
+  public isSourcePaused(sourceId: string, nowMs: number = Date.now()): boolean {
+    return this.isPaused(sourceId, nowMs);
+  }
+
+  public loadSourceStateStamps(afterId: string, limit: number): readonly SourceStateStamp[] {
+    return this.pool.loadSourceStateStamps?.(afterId, limit) ?? [];
+  }
+
   public addOrUpdateSource(source: VacancySourceConfig): void {
+    this.registryRevision += 1;
     this.sources.set(source.id, { ...source });
     this.oracleBoards = undefined;
     silenceCaseTwin(this.sources, source.id);
@@ -1370,6 +1437,7 @@ export class MultiSourceVacancyEngine {
   }
 
   public removeSource(id: string): boolean {
+    this.registryRevision += 1;
     this.oracleBoards = undefined;
     return this.sources.delete(id);
   }
@@ -1830,6 +1898,8 @@ export class MultiSourceVacancyEngine {
     this.workdayDescriptions ??= this.createTextBackfill(pool);
     this.confirmAbsentCards(pool);
     this.restoreRemovedCards(pool);
+    this.sweepOldLists(pool);
+    this.restoreListPages(pool);
     return this.workdayDescriptions.step(stopped);
   }
 
@@ -1866,6 +1936,13 @@ export class MultiSourceVacancyEngine {
       });
   }
 
+  /** B974: `OPENQAREER_LIST_PAGE=undo` возвращает закрытое правилом страниц-списков, порциями. */
+  private restoreListPages(pool: VacancyPoolStore): void {
+    const database = pool.transactionDatabase?.();
+    if (!database || listPageMode(process.env.OPENQAREER_LIST_PAGE) !== 'undo') return;
+    this.reinstateVacancies(takeRetiredListPages(database, LIST_PAGE_UNDO_BATCH));
+  }
+
   /** B911: возврат удалённых по списку; выключен, пока `OPENQAREER_RESTORE_LIMIT` пуст или 0. */
   private restoreRemovedCards(pool: VacancyPoolStore): void {
     const database = pool.transactionDatabase?.();
@@ -1895,6 +1972,50 @@ export class MultiSourceVacancyEngine {
       })
       .catch((error: unknown) => {
         console.warn(JSON.stringify({ msg: 'restore-removed-failed', error: String(error) }));
+      });
+  }
+
+  /** B911: обход старых списков Oracle; выключен, пока `OPENQAREER_OLD_LIST_CHECK` пуст или off. */
+  private sweepOldLists(pool: VacancyPoolStore): void {
+    const database = pool.transactionDatabase?.();
+    const mode = () => sweepMode(process.env.OPENQAREER_OLD_LIST_CHECK);
+    const databaseFile = database?.location();
+    if (!database || !databaseFile || mode() === 'off') return;
+    this.oracleSweep ??= new OracleSweep({
+      database,
+      mode,
+      limit: () => sweepLimit(process.env.OPENQAREER_OLD_LIST_LIMIT),
+      undoScope: () => sweepUndoScope(process.env.OPENQAREER_OLD_LIST_CHECK),
+      sections: (node) => oracleSections(this.sources.values(), node),
+      company: (id) => pool.getVacancyIncludingExpired?.(id)?.company,
+      expiredAt: (id) => pool.expiredAtOf?.(id),
+      share: () => sweepShare(process.env.OPENQAREER_OLD_LIST_SHARE),
+      lists: () => sweepLists(this.sources.values()),
+      expire: (ids, atIso) => void pool.markExpired(ids, atIso),
+      detach: (links) => this.detachExpired(links),
+      reinstate: (ids) => this.reinstateVacancies(ids),
+      walMb: () => readDiskCapacity(databaseFile)?.walSizeMb ?? 0,
+      busy: walPressureHigh,
+      fetchDetail: this.workdayDetailFetch ?? fetchWorkdayDetail,
+    });
+    void this.oracleSweep
+      .step()
+      .then((report) => {
+        if (!report) return;
+        const done =
+          report.closed +
+          report.open +
+          report.unclear +
+          report.removed +
+          report.detached +
+          report.restored;
+        // Стоянка называется раз, а не каждым тактом.
+        if (done === 0 && report.stopped === this.sweepStopped) return;
+        this.sweepStopped = report.stopped;
+        console.info(JSON.stringify({ msg: 'oracle-sweep', ...report }));
+      })
+      .catch((error: unknown) => {
+        console.warn(JSON.stringify({ msg: 'oracle-sweep-failed', error: String(error) }));
       });
   }
 
@@ -1980,6 +2101,7 @@ export class MultiSourceVacancyEngine {
         prioritySettled: pool.settleDetailTextPriority?.bind(pool),
         textArrived: (id) => pool.textArrived?.(id),
         textAbsent: pool.markTextAbsent?.bind(pool),
+        listPage: pool.noteListPage?.bind(pool),
         ...(this.textFetchThread && pool.sourcesNeedingText
           ? {
               sourcesNeedingText: () => pool.sourcesNeedingText!(),
@@ -2754,20 +2876,18 @@ export class MultiSourceVacancyEngine {
     const slice = await this.sourceSlice(source.id);
     const unread = { read: read.seen.size, refused: false };
     this.settleReading(source, slice, endMs, read.complete, unread);
-    this.markMissed(source.id, read, before);
+    await this.markMissed(source.id, read, before);
     if (tally.fresh > 0) this.workdayDescriptions?.wake(source.id);
     return { sourceId: source.id, status: 'healthy', fetched: read.seen.size, kept: tally.fresh };
   }
 
   /** Обвал списка, обрыв и расхождение с числом площадки пометок не ставят и не снимают. */
-  private markMissed(sourceId: string, read: PartsRead, before: number): void {
+  private async markMissed(sourceId: string, read: PartsRead, before: number): Promise<void> {
     const listed = read.seen.size;
     const trusted = read.complete && !refusesSliceReplace(before, listed);
     const marks = trusted
-      ? this.unseenWalk.missed.finishWalk(
-          read.startedMs,
-          this.pool.loadSourceLinks(sourceId),
-          read.seen,
+      ? await withMissedLinks(this.pool, sourceId, read.seen, (missed) =>
+          this.unseenWalk.missed.finishWalk(read.startedMs, missed, read.seen),
         )
       : undefined;
     console.info(
@@ -2966,7 +3086,7 @@ export class MultiSourceVacancyEngine {
       source.lastSyncAt = new Date(nowMs).toISOString();
       source.lastStatus = 'error';
       source.lastErrorMessage = message;
-      const boardClosed = await this.withdrawClosedBoard(source);
+      const boardClosed = this.withdrawClosedBoard(source);
       this.scheduler.recordAttempt(source.id, {
         success: false,
         statusCode,
@@ -2983,30 +3103,47 @@ export class MultiSourceVacancyEngine {
   }
 
   /**
-   * An employer ATS board that answers 404 on several polls in a row is closed,
-   * not temporarily down: its vacancies are withdrawn instead of staying
-   * matchable for thirty days. One or two 404s change nothing, and only boards
-   * the registry knows by provider are treated this way (03.11: greenhouse
-   * amplitude/postman/outschool/wayve, recruitee google/olx/samsung).
+   * Доска ATS, которая несколько опросов подряд отвечает 404, похожа на закрытую (03.11: greenhouse
+   * amplitude/postman, recruitee google). B985: и тогда её вакансии снимают только их страницы:
+   * API доски отвечает 404 и при живых вакансиях (Ashby SKELAR, 27.12: 102). У CareerPlug
+   * переезд доски придержан: там снимает только проверка отдельной вакансии.
    */
-  private async withdrawClosedBoard(source: VacancySourceConfig): Promise<string | undefined> {
+  private withdrawClosedBoard(source: VacancySourceConfig): string | undefined {
+    if (!this.answersNotFound(source) || isCareerPlugSource(source.id)) return undefined;
+    const links = this.pool.loadSourceLinks(source.id);
+    if (links.length === 0) return this.markBoardClosed(source, 0);
+    const probe = this.sitePages?.probe;
+    if (!probe || emptyBoardsOff(source.id, links.length)) return undefined;
+    this.emptyBoardChecks.order(source.id, () => this.checkClosedBoard(source, probe));
+    return undefined;
+  }
+
+  private answersNotFound(source: VacancySourceConfig): boolean {
     const count = this.observations.get(source.id)?.consecutiveNotFound ?? 0;
-    if (count < BOARD_CLOSED_AFTER_NOT_FOUND || !parseAtsBoardSourceId(source.id)) {
-      return undefined;
-    }
-    // B985: у CareerPlug снимает только страница вакансии, 404 на список — тоже не она.
-    if (isCareerPlugSource(source.id)) return undefined;
-    if (this.pool.replaceSourceSliceAsync) {
-      await this.pool.replaceSourceSliceAsync(source.id, [], { absent: 'remove' });
-    } else {
-      this.pool.replaceSourceSlice(source.id, []);
-    }
-    this.requiresFullRecluster = true;
-    if (source.itemsActiveTotal > 0) {
-      const closed = source.itemsActiveTotal;
+    return count >= BOARD_CLOSED_AFTER_NOT_FOUND && Boolean(parseAtsBoardSourceId(source.id));
+  }
+
+  private async checkClosedBoard(source: VacancySourceConfig, probe: LinkProbe): Promise<void> {
+    const links = await this.boardWithoutPages(source, probe, 'closed_board');
+    // Пока спрашивали страницы, доска могла снова прочитаться.
+    if (!links || this.running.has(source.id) || !this.answersNotFound(source)) return;
+    if (!takeRemovalRoom(sharedEmptyBoardStore, source.id, links.length, Date.now())) return;
+    this.pool.markExpired(
+      links.map(({ id }) => id),
+      new Date().toISOString(),
+    );
+    this.detachExpired(links);
+    const removed = links.length;
+    logRemovalTally({ path: 'closed_board', removed, kept: 0, sourceId: source.id });
+    this.markBoardClosed(source, removed);
+  }
+
+  private markBoardClosed(source: VacancySourceConfig, closed: number): string {
+    if (closed > 0) {
       const counts = { confirmed: 0, added: 0, returned: 0, closed, shownClosed: 0 };
       this.recordReading(source, Date.now(), counts);
     }
+    const count = this.observations.get(source.id)?.consecutiveNotFound ?? 0;
     source.itemsActiveTotal = 0;
     source.itemsFoundTotal = 0;
     source.lastErrorMessage = `board_closed: ${count} consecutive 404`;
@@ -3337,8 +3474,14 @@ export class MultiSourceVacancyEngine {
     fetched: readonly UnifiedVacancy[],
     readingPartial: boolean,
   ): Promise<UnifiedVacancy[]> {
-    const kept = keptReading(source, fetched, readingPartial);
-    if (readingPartial) await this.markUnkeptSeen(source.id, fetched, kept);
+    const portioned = portionsFullReading(source.id) && this.pool.admitOpenAge !== undefined;
+    const held = readingPartial || portioned;
+    const fresh = keptReading(source, fetched, held);
+    const complete = portioned && !readingPartial;
+    const kept = held
+      ? [...fresh, ...openAgeReading(this.pool, source, fetched, fresh, complete)]
+      : fresh;
+    if (held) await this.markUnkeptSeen(source.id, fetched, kept);
     await this.relistOpened(source.id, kept);
     return kept;
   }
@@ -3473,23 +3616,32 @@ export class MultiSourceVacancyEngine {
     probe: LinkProbe,
     orderedAtMs: number,
   ): Promise<void> {
-    // При остановке службы страницы не спрашиваются: «не ответила» оставляет доску.
-    const stoppable: LinkProbe = async (url) =>
-      this.signal?.aborted ? { error: 'stopping' } : probe(url);
-    const links = this.pool.loadSourceLinks(source.id);
-    if (!takePagesRoom(sharedEmptyBoardStore, source.id, links.length, Date.now())) return;
-    const asking = () => notePageAsked(sharedEmptyBoardStore, Date.now());
-    if (!(await noPageAlive(links, stoppable, asking))) {
-      // Прерванная остановкой службы проверка доску не «оставила»: она не окончена.
-      if (this.signal?.aborted) return;
-      const kept = links.length;
-      logRemovalTally({ path: 'empty_board', removed: 0, kept, sourceId: source.id });
-      return;
-    }
+    if (!(await this.boardWithoutPages(source, probe, 'empty_board'))) return;
     const marked = markPagesGone(source.lastErrorMessage, orderedAtMs);
     if (!marked || marked === source.lastErrorMessage) return;
     source.lastErrorMessage = marked;
     this.persistSourceState(source);
+  }
+
+  /** Вакансии доски, если каждая её страница ответила, что вакансии нет; иначе `undefined`. */
+  private async boardWithoutPages(
+    source: VacancySourceConfig,
+    probe: LinkProbe,
+    path: 'empty_board' | 'closed_board',
+  ): Promise<readonly VacancyLink[] | undefined> {
+    // При остановке службы страницы не спрашиваются: «не ответила» оставляет доску.
+    const stoppable: LinkProbe = async (url) =>
+      this.signal?.aborted ? { error: 'stopping' } : probe(url);
+    const links = this.pool.loadSourceLinks(source.id);
+    if (!takePagesRoom(sharedEmptyBoardStore, source.id, links.length, Date.now()))
+      return undefined;
+    const asking = () => notePageAsked(sharedEmptyBoardStore, Date.now());
+    if (await noPageAlive(links, stoppable, asking)) return links;
+    // Прерванная остановкой службы проверка доску не «оставила»: она не окончена.
+    if (!this.signal?.aborted) {
+      logRemovalTally({ path, removed: 0, kept: links.length, sourceId: source.id });
+    }
+    return undefined;
   }
 
   /** Заказанные проверки пустых досок закончены. */

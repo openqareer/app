@@ -1,4 +1,5 @@
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
+import type { FreshState } from './freshWindow';
 
 /** Часть из `total` записей разрезана, когда в стеке было `depth` частей и прочитано `seen`. */
 export interface SplitCheck {
@@ -27,6 +28,8 @@ export interface PlatformCursor<P = unknown> {
   readonly read?: number;
   readonly total?: number;
   readonly failures: number;
+  /** Свежее: прочитанное время изменения и недочитанные окна. */
+  readonly fresh?: FreshState;
   /** Когда место записано: брошенный надолго обход начинается заново. */
   readonly savedAt?: number;
 }

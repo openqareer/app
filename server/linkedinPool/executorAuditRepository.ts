@@ -39,7 +39,7 @@ export function pauseLinkedinPoolAccountForManualReview(
       .prepare('SELECT state FROM linkedin_pool_accounts WHERE id = ?')
       .get(accountId) as { state: string } | undefined;
     if (account?.state !== 'ready') {
-      database.exec('ROLLBACK');
+      if (database.isTransaction) database.exec('ROLLBACK');
       return false;
     }
     const timestamp = now.toISOString();
@@ -57,7 +57,7 @@ export function pauseLinkedinPoolAccountForManualReview(
     database.exec('COMMIT');
     return true;
   } catch (error) {
-    database.exec('ROLLBACK');
+    if (database.isTransaction) database.exec('ROLLBACK');
     throw error;
   }
 }

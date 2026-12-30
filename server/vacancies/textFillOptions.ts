@@ -36,6 +36,8 @@ export interface WorkdayDescriptionPool {
   textArrived?(vacancyId: string): void;
   /** B886: описания нет на самой площадке; карточка уходит из очереди и после перезапуска. */
   textAbsent?(vacancies: readonly UnifiedVacancy[]): void;
+  /** B974: прочитанная страница оказалась списком; `true` — запись надо закрыть. */
+  listPage?(page: { readonly id: string; readonly url: string }): boolean;
 }
 
 export interface TextBackfillOptions {

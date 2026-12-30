@@ -1,6 +1,7 @@
 import { statSync } from 'node:fs';
 import type { DatabaseSync } from 'node:sqlite';
 import { monitorEventLoopDelay } from 'node:perf_hooks';
+import { isSqliteBusy } from '../data/sqliteBusyRetry';
 import { splitClustersStep, type ClusterSplitStepResult } from '../vacancies/clusterSplitStep';
 
 /**
@@ -9,6 +10,10 @@ import { splitClustersStep, type ClusterSplitStepResult } from '../vacancies/clu
  * таймером и `wal_checkpoint(PASSIVE)`. Задержка цикла событий, память
  * процесса и рост WAL откладывают следующий шаг на пять минут; просьба шага
  * и ошибка останавливают водителя до перезапуска процесса.
+ *
+ * `CLUSTER_SPLIT_RESUME_MS` (60 000–300 000) сокращает только паузу после задержки
+ * цикла событий. Отказ в записи или шаг дольше 10 с возвращают пять минут до
+ * перезапуска процесса.
  */
 
 export interface ClusterSplitConfig {
@@ -16,6 +21,8 @@ export interface ClusterSplitConfig {
   readonly pauseMs: number;
   readonly walLimitBytes: number;
   readonly rssLimitBytes: number;
+  /** Пауза после `event_loop_lag`; у WAL и памяти всегда пять минут. */
+  readonly lagResumeMs: number;
 }
 
 const DEFAULT_PAUSE_MS = 2_000;
@@ -25,6 +32,9 @@ export const CLUSTER_SPLIT_START_DELAY_MS = 60_000;
 export const CLUSTER_SPLIT_LAG_P99_LIMIT_MS = 200;
 const DEFAULT_RSS_LIMIT_BYTES = 1.5 * 1024 ** 3;
 export const CLUSTER_SPLIT_RESUME_MS = 5 * 60_000;
+const MIN_LAG_RESUME_MS = 60_000;
+/** Шаг, занявший поток дольше, отменяет короткую паузу. */
+export const CLUSTER_SPLIT_STEP_STALL_MS = 10_000;
 /**
  * Задержка считается постоянной, только если ни одно из стольких окон паузы подряд не
  * было тихим. p99 окна в 2 с равен самой долгой стоянке в нём, а стоянки самого процесса
@@ -39,6 +49,14 @@ function nonNegativeInteger(value: string | undefined, fallback: number): number
   return Number.isInteger(parsed) && parsed >= 0 ? parsed : fallback;
 }
 
+/** Вне 60 000–300 000 или не число — обычные пять минут. */
+function lagResume(value: string | undefined): number {
+  const parsed = nonNegativeInteger(value, CLUSTER_SPLIT_RESUME_MS);
+  return parsed >= MIN_LAG_RESUME_MS && parsed <= CLUSTER_SPLIT_RESUME_MS
+    ? parsed
+    : CLUSTER_SPLIT_RESUME_MS;
+}
+
 export function readClusterSplitConfig(
   env: Readonly<Record<string, string | undefined>>,
 ): ClusterSplitConfig {
@@ -47,6 +65,7 @@ export function readClusterSplitConfig(
     pauseMs: nonNegativeInteger(env.CLUSTER_SPLIT_PAUSE_MS, DEFAULT_PAUSE_MS),
     walLimitBytes: nonNegativeInteger(env.CLUSTER_SPLIT_WAL_LIMIT_BYTES, DEFAULT_WAL_LIMIT_BYTES),
     rssLimitBytes: nonNegativeInteger(env.CLUSTER_SPLIT_RSS_LIMIT_BYTES, DEFAULT_RSS_LIMIT_BYTES),
+    lagResumeMs: lagResume(env.CLUSTER_SPLIT_RESUME_MS),
   };
 }
 
@@ -70,6 +89,8 @@ export interface ClusterSplitDriverOptions {
   readonly rssBytes: () => number;
   readonly walBytes: () => number;
   readonly isStopped: () => boolean;
+  /** Часы для длительности шага; подменяются в тестах. */
+  readonly nowMs?: () => number;
 }
 
 export interface ClusterSplitDriverReport {
@@ -97,46 +118,117 @@ async function loopStaysBusy(options: ClusterSplitDriverOptions): Promise<boolea
   return true;
 }
 
+/** Счёт за всё время и за отрезок между паузами. */
+class SplitTally {
+  steps = 0;
+  maxWriteMs = 0;
+  pagesUnresolved = 0;
+  private writes: number[] = [];
+
+  add(result: ClusterSplitStepResult): void {
+    this.steps += 1;
+    this.maxWriteMs = Math.max(this.maxWriteMs, result.writeMs);
+    this.pagesUnresolved += result.pages.unresolved;
+    this.writes.push(result.writeMs);
+  }
+
+  totals() {
+    const { steps, maxWriteMs, pagesUnresolved } = this;
+    return { steps, maxWriteMs, pagesUnresolved };
+  }
+
+  /** Порции, медиана и p95 записи с прошлой паузы; начинает новый отрезок. */
+  takeSegment() {
+    const sorted = [...this.writes].sort((left, right) => left - right);
+    this.writes = [];
+    const at = (share: number) => sorted[Math.max(0, Math.ceil(sorted.length * share) - 1)] ?? null;
+    return { segmentSteps: sorted.length, writeMedianMs: at(0.5), writeP95Ms: at(0.95) };
+  }
+}
+
+/** Пауза после задержки цикла: короткая из настройки, пока сам шаг не помешал другим. */
+class LagResume {
+  private slowed = false;
+
+  constructor(private readonly options: ClusterSplitDriverOptions) {}
+
+  get ms(): number {
+    return this.slowed ? CLUSTER_SPLIT_RESUME_MS : this.options.config.lagResumeMs;
+  }
+
+  slowDown(reason: 'write_refused' | 'step_stall', detail: Record<string, unknown>): void {
+    if (this.ms === CLUSTER_SPLIT_RESUME_MS) return;
+    this.slowed = true;
+    this.options.log.warn(
+      { reason, resumeInMs: CLUSTER_SPLIT_RESUME_MS, ...detail },
+      'cluster_split_slowed',
+    );
+  }
+}
+
+/** Шаг; `undefined` — базу держал другой писатель, при включённой короткой паузе ждём. */
+function takeStep(
+  options: ClusterSplitDriverOptions,
+  resume: LagResume,
+): ClusterSplitStepResult | undefined {
+  const nowMs = options.nowMs ?? (() => performance.now());
+  const at = nowMs();
+  try {
+    return options.step();
+  } catch (error) {
+    // Без короткой паузы отказ, как и прежде, останавливает водителя.
+    if (options.config.lagResumeMs === CLUSTER_SPLIT_RESUME_MS || !isSqliteBusy(error)) throw error;
+    resume.slowDown('write_refused', { message: (error as Error).message });
+    return undefined;
+  } finally {
+    const stepMs = Math.round(nowMs() - at);
+    if (stepMs > CLUSTER_SPLIT_STEP_STALL_MS) resume.slowDown('step_stall', { stepMs });
+  }
+}
+
 export async function runClusterSplitDriver(
   options: ClusterSplitDriverOptions,
 ): Promise<ClusterSplitDriverReport> {
   if (!options.config.enabled) return { steps: 0, reason: 'disabled' };
-  let steps = 0;
-  let maxWriteMs = 0;
-  let pagesUnresolved = 0;
+  const tally = new SplitTally();
+  const resume = new LagResume(options);
   const paused = (reason: string, stepId: string | null, resumeInMs: number | null) => {
     options.log.warn(
-      { steps, reason, stepId, maxWriteMs, pagesUnresolved, resumeInMs },
+      { ...tally.totals(), reason, stepId, resumeInMs, ...tally.takeSegment() },
       'cluster_split_paused',
     );
+  };
+  const rest = async (reason: string, stepId: string | null) => {
+    const resumeInMs = reason === 'event_loop_lag' ? resume.ms : CLUSTER_SPLIT_RESUME_MS;
+    paused(reason, stepId, resumeInMs);
+    await options.sleep(resumeInMs);
+    // WAL, накопленный за паузу, переносится до следующей записи.
+    if (!options.isStopped()) options.checkpoint();
   };
   // Накопленный WAL переносится до первой записи, а не внутри её COMMIT.
   options.checkpoint();
   while (!options.isStopped()) {
-    const result = options.step();
-    steps += 1;
-    maxWriteMs = Math.max(maxWriteMs, result.writeMs);
-    pagesUnresolved += result.pages.unresolved;
+    const result = takeStep(options, resume);
     options.dropClusterSnapshot();
+    if (!result) {
+      await rest('write_refused', null);
+      continue;
+    }
+    tally.add(result);
     options.checkpoint();
     if (result.completed) {
-      options.log.info({ steps, maxWriteMs, pagesUnresolved }, 'cluster_split_completed');
-      return { steps, reason: 'completed' };
+      options.log.info(tally.totals(), 'cluster_split_completed');
+      return { steps: tally.steps, reason: 'completed' };
     }
     let reason: string | undefined = pauseReason(options, result);
     if (reason === 'step_stop') {
       paused(reason, result.stepId, null);
-      return { steps, reason };
+      return { steps: tally.steps, reason };
     }
     if (!reason && (await loopStaysBusy(options))) reason = 'event_loop_lag';
-    if (reason) {
-      paused(reason, result.stepId, CLUSTER_SPLIT_RESUME_MS);
-      await options.sleep(CLUSTER_SPLIT_RESUME_MS);
-      // WAL, накопленный за паузу, переносится до следующей записи.
-      if (!options.isStopped()) options.checkpoint();
-    }
+    if (reason) await rest(reason, result.stepId);
   }
-  return { steps, reason: 'stopped' };
+  return { steps: tally.steps, reason: 'stopped' };
 }
 
 function fileSize(path: string): number {

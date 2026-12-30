@@ -148,7 +148,7 @@ export class SqliteVacancyRepository {
       this.database.exec('COMMIT');
       return counts;
     } catch (error) {
-      this.database.exec('ROLLBACK');
+      if (this.database.isTransaction) this.database.exec('ROLLBACK');
       throw error;
     }
   }
@@ -211,7 +211,7 @@ export class SqliteVacancyRepository {
       this.database.exec('COMMIT');
       return claimed;
     } catch (error) {
-      this.database.exec('ROLLBACK');
+      if (this.database.isTransaction) this.database.exec('ROLLBACK');
       throw error;
     }
   }
@@ -255,7 +255,7 @@ export class SqliteVacancyRepository {
       );
       this.database.exec('COMMIT');
     } catch (error) {
-      this.database.exec('ROLLBACK');
+      if (this.database.isTransaction) this.database.exec('ROLLBACK');
       throw error;
     }
   }

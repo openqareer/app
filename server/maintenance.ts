@@ -66,7 +66,10 @@ import {
   addressFillMode,
   scheduleCatalogAddressFill,
 } from './vacancies/catalogAddressFillSchedule';
+import { absorbRedirectMode } from './vacancies/absorbRedirects/absorbRedirects';
+import { scheduleAbsorbRedirectRepair } from './vacancies/absorbRedirects/absorbRedirectRepair';
 import { cardMergeMode, scheduleCardMerge } from './vacancies/cardMerge/cardMergeSchedule';
+import { scheduleTwinRows, twinRowsMode } from './vacancies/twinRows/twinRowsSchedule';
 import {
   foreignSourcesMode,
   scheduleForeignSources,
@@ -303,6 +306,7 @@ semanticDatabase.exec('PRAGMA journal_mode = WAL;');
 // B649-3: a checkpoint that resets the WAL truncates the file back to 256 MB (872 MB on 12.11).
 semanticDatabase.exec('PRAGMA journal_size_limit = 268435456;');
 applySqliteBusyTimeout(semanticDatabase);
+const absorbRedirects = absorbRedirectMode(process.env.OPENQAREER_ABSORB_REDIRECTS);
 const composed = composeVacancyEngine({
   databasePath: config.databasePath,
   signal: collection.signal,
@@ -329,6 +333,11 @@ const composed = composeVacancyEngine({
   ...(fetchThreads?.boards ? { boardFetchThread: fetchThreads.boards } : {}),
   // HTTP ждёт запись на главном потоке: между транзакциями кластеров ему нужен зазор.
   clusterWritePause: pauseClusterWrite,
+  // B959: адрес карточки, поглощённой сведением, ведёт на оставшуюся.
+  absorbRedirects: {
+    mode: absorbRedirects,
+    onAbsorb: (tally) => log.info({ mode: absorbRedirects, ...tally }, 'cluster-absorb-redirects'),
+  },
   // B934: волна складывает списки в `collector.db`, приём переносит их в базу.
   collectorBuffer: { enabled: process.env.OPENQAREER_COLLECTOR_BUFFER === 'on', log },
 });
@@ -636,7 +645,8 @@ try {
   schedulePoolRepack(semanticDatabase, poolRepackMode(process.env.OPENQAREER_POOL_REPACK), log);
   // B878: строки пула вплотную, без изменения содержимого; включает OPENQAREER_POOL_COMPACT=count|on.
   const compactMode = poolCompactMode(process.env.OPENQAREER_POOL_COMPACT);
-  if (compactMode !== 'off') {
+  const twinRows = twinRowsMode(process.env.OPENQAREER_ORACLE_TWIN_ROWS);
+  if (compactMode !== 'off' || twinRows.kind === 'on' || twinRows.kind === 'back') {
     const onError = (error: Error) =>
       log.error({ reason: error.message }, 'pool-compact-probe-failed');
     stopJobs.push(startSiteProbe(compactLoad.noteSite, onError));
@@ -669,6 +679,8 @@ try {
     addressFillMode(process.env.OPENQAREER_CATALOG_ADDRESS_FILL),
     log,
   );
+  // B959: прежние переходы на уже поглощённые карточки, один проход после запуска; `back` — возврат.
+  scheduleAbsorbRedirectRepair(semanticDatabase, absorbRedirects, log);
   // B910: проба склейки карточек одного узла Oracle; без OPENQAREER_CARD_MERGE ничего.
   scheduleCardMerge({
     database: semanticDatabase,
@@ -676,6 +688,21 @@ try {
     log,
     dropClusterSnapshot: () => composed.engine.dropClusterSnapshot(),
   });
+  // B973: повторы вакансий Oracle; без OPENQAREER_ORACLE_TWIN_ROWS ничего. Два тяжёлых хода сразу не идут.
+  stopJobs.push(
+    scheduleTwinRows({
+      database: semanticDatabase,
+      mode: twinRows,
+      log,
+      dropClusterSnapshot: () => composed.engine.dropClusterSnapshot(),
+      load: compactLoad.waiting,
+      peopleElsewhere: config.usersDatabase?.kind === 'postgres',
+      ...(compactMode === 'on' ? { otherHeavy: 'OPENQAREER_POOL_COMPACT' } : {}),
+      ...(['on', 'back'].includes(process.env.OPENQAREER_CARD_MERGE ?? '')
+        ? { otherHeavy: 'OPENQAREER_CARD_MERGE' }
+        : {}),
+    }),
+  );
   // B907: источники, читавшие сайт чужой компании; без OPENQAREER_FOREIGN_SOURCES ничего.
   scheduleForeignSources({
     database: semanticDatabase,

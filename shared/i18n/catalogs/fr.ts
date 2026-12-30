@@ -1267,6 +1267,7 @@
 "Проверьте формат и длину переданных данных.":["Vérifiez le format et la longueur des données saisies."],\
 "Сервис не завершил запрос. Повторите попытку позже.":["La demande n’a pas pu aboutir. Réessayez plus tard."],\
 "Хранилище занято обновлением вакансий. Повторите через несколько секунд.":["Les offres sont en cours de mise à jour. Réessayez dans quelques secondes."],\
+"Не получилось сохранить. Попробуйте ещё раз через несколько минут.":["L’enregistrement a échoué. Réessayez dans quelques minutes."],\
 "Список вакансий не распознан.":["Impossible de lire la liste des offres."],\
 "Введите 6 цифр из письма.":["Saisissez les 6 chiffres reçus par e-mail."],\
 "Документы обновились, пока была открыта страница. Обновите страницу и примите действующую редакцию.":["Les documents ont été mis à jour pendant que la page était ouverte. Rechargez la page et acceptez la version en vigueur."],\
