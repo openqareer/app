@@ -620,6 +620,7 @@ try {
   });
   startStepTimingLog(log);
   // B761: что держит цикл — минута профиля процессора на старте и через 15 минут, дальше раз в час.
+  // B878: только с OPENQAREER_CPU_PROFILE=1.
   startCpuProfileLog(log, { atStart: true });
   worker.start();
   // B901: приём буфера идёт своим таймером, не шагом обхода; в стоянке называется отдельно.

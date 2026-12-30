@@ -35,6 +35,7 @@ const KEYS: Readonly<Record<string, string>> = {
   OPENQAREER_COLLECTOR_BUFFER: 'on',
   OPENQAREER_COMPANY_SOURCES: 'count',
   OPENQAREER_EMPTY_BOARD_PAGES: '300',
+  OPENQAREER_CPU_PROFILE: '1',
   OPENQAREER_ENGLISH_USERNAMES: '*',
   OPENQAREER_EXA_API_KEY: 'exa-abc',
   OPENQAREER_EXPIRED_PURGE: 'dry',
@@ -192,6 +193,20 @@ describe('openqareer-env-set: список разрешённых ключей',
   it('OPENQAREER_STALL_PROFILE выключается нулём', () => {
     const file = envFile();
     expect(run('OPENQAREER_STALL_PROFILE=0\n', file)).toContain('OPENQAREER_STALL_PROFILE set');
+  });
+});
+
+describe('openqareer-env-set: минута профиля процессора (B878)', () => {
+  it.each(['0', '1'])('принимает %s', (value) => {
+    expect(run(`OPENQAREER_CPU_PROFILE=${value}\n`, envFile())).toContain(
+      'OPENQAREER_CPU_PROFILE set',
+    );
+  });
+
+  it.each(['2', 'on', 'true', '01', ''])('не принимает %j и файл не меняет', (value) => {
+    const file = envFile();
+    expect(() => run(`OPENQAREER_CPU_PROFILE=${value}\n`, file)).toThrow(/unexpected shape/u);
+    expect(readFileSync(file, 'utf8')).toBe('OPENQAREER_AI_MODEL=gpt-5.6-luna\n');
   });
 });
 
