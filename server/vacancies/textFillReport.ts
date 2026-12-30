@@ -1,6 +1,6 @@
 import type { ConfirmReport } from './bulkConfirm';
 import { detailTextSourceFor } from './detailTextSources';
-import type { FailureReport } from './textFillFailures';
+import type { FailureLog, FailureReport } from './textFillFailures';
 import type { LaneReport } from './textLanes';
 
 /** `offline` — отказ сети: считается неудачей такта, но не карточки, и обрывает порцию площадки. */
@@ -34,6 +34,8 @@ export interface WorkdayDescriptionReport extends Partial<FailureReport> {
   readonly lanes?: LaneReport;
   /** B911: одиночные проверки карточек, пропавших из пачки, за такт. */
   readonly confirm?: ConfirmReport;
+  /** B911: сколько хостов ждут после молчания. */
+  readonly pausedHosts?: number;
   /** Ворота сменили состояние с прошлого такта: такт попадает в журнал и без работы. */
   readonly gateChanged?: boolean;
   readonly requested: number;
@@ -75,6 +77,7 @@ export function tickReport(
     readonly gate: { readonly gate: TextFillGate; readonly gateChanged: boolean };
     readonly lanes: LaneReport | undefined;
     readonly confirmed: ConfirmReport;
+    readonly pausedHosts: number;
   },
 ): WorkdayDescriptionReport {
   const flat = outcomes.flat();
@@ -85,6 +88,7 @@ export function tickReport(
     ...parts.gate,
     ...(parts.lanes ? { lanes: parts.lanes } : {}),
     ...(parts.confirmed.checked > 0 ? { confirm: parts.confirmed } : {}),
+    ...(parts.pausedHosts > 0 ? { pausedHosts: parts.pausedHosts } : {}),
     requested: flat.length,
     loaded: count('loaded'),
     gone: count('gone'),
@@ -134,3 +138,9 @@ export const emptyTick = (): WorkdayDescriptionReport => ({
   failed: 0,
   throttled: 0,
 });
+
+/** Площадка упала целиком: такт считает это неудачей и идёт дальше. */
+export function scanFailed(failures: FailureLog, sourceId: string): Outcome[] {
+  failures.add(sourceId, 'scan_failed');
+  return ['failed'];
+}

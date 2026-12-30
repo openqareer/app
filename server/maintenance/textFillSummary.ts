@@ -25,6 +25,8 @@ export interface TextFillHour {
   readonly requested: number;
   /** Сколько мест в работе за час досталось каждой площадке. */
   readonly lanesByFamily?: Readonly<Record<string, number>>;
+  /** B911: хостов на паузе к концу часа. */
+  readonly pausedHosts?: number;
   /** Сколько минут покрывает сводка: после перезапуска меньше часа. */
   readonly minutes: number;
   readonly ticks: Readonly<Partial<Record<TickState, number>>>;
@@ -103,6 +105,7 @@ export class TextFillSummary {
     const loadedByFamily = summed(this.ticks.map(({ loaded }) => loaded)) as Record<string, number>;
     const given = this.ticks.flatMap((entry) => (entry.given ? [entry.given] : []));
     return {
+      ...(report.pausedHosts ? { pausedHosts: report.pausedHosts } : {}),
       ...(given.length > 0 ? { lanesByFamily: summed(given) as Record<string, number> } : {}),
       loadedByFamily,
       loaded: Object.values(loadedByFamily).reduce((sum, count) => sum + count, 0),
