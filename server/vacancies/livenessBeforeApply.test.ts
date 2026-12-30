@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { UnifiedVacancy, VacancySourceConfig } from '../domain/unifiedVacancy';
 import type { LinkProbeOutcome } from './linkLivenessProbe';
 import { MultiSourceVacancyEngine } from './multiSourceVacancyEngine';
@@ -6,6 +6,7 @@ import { DEFAULT_VACANCY_SOURCES } from './defaultVacancySources';
 import { emptySourceObservations } from './sourceHealthVerdict';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
 import { createClusterFromVacancy } from './vacancyDeduplicator';
+import { resolveRowVacancyCluster } from './poolVacancyCluster';
 
 const HOUR = 3_600_000;
 const stores: SqliteVacancyPoolStore[] = [];
@@ -33,7 +34,12 @@ function vacancy(n: number, seenHoursAgo: number): UnifiedVacancy {
   };
 }
 
-function setup(row: UnifiedVacancy, outcome: LinkProbeOutcome) {
+function setup(
+  row: UnifiedVacancy,
+  outcome: LinkProbeOutcome,
+  answer?: (url: string) => LinkProbeOutcome,
+  readHoursAgo = 0,
+) {
   const pool = new SqliteVacancyPoolStore({ databasePath: ':memory:' });
   stores.push(pool);
   const base = DEFAULT_VACANCY_SOURCES[0]!;
@@ -45,7 +51,7 @@ function setup(row: UnifiedVacancy, outcome: LinkProbeOutcome) {
     itemsActiveTotal: 1,
     observations: {
       ...emptySourceObservations(),
-      lastReadingAt: new Date().toISOString(),
+      lastReadingAt: new Date(Date.now() - readHoursAgo * HOUR).toISOString(),
       lastReadingSucceeded: true,
     },
   });
@@ -56,7 +62,7 @@ function setup(row: UnifiedVacancy, outcome: LinkProbeOutcome) {
     pool,
     linkProbe: async (url) => {
       asked.push(url);
-      return outcome;
+      return answer ? answer(url) : outcome;
     },
   });
   return { engine, pool, asked, cluster: createClusterFromVacancy(row) };
@@ -88,5 +94,63 @@ describe('B909: живость до отклика для любой площа�
     const t = setup(vacancy(4, 48), { status: 404 });
     expect(await t.engine.openedVacancyGone(t.cluster)).toBe(false);
     expect(t.asked).toEqual([]);
+  });
+});
+
+/** Две записи одной вакансии: главная и копия на другой странице. */
+function glued(outcomes: Record<number, LinkProbeOutcome>) {
+  const withKey = (row: UnifiedVacancy, externalId: string): UnifiedVacancy => ({
+    ...row,
+    provenance: { ...row.provenance, externalId },
+  });
+  const main = withKey(vacancy(1, 48), '1');
+  const copy = withKey(vacancy(2, 48), '2');
+  const t = setup(main, outcomes[1]!, (url) => outcomes[url.endsWith('/1') ? 1 : 2]!);
+  t.pool.mergeSourceSlice('src-other', [main, copy]);
+  const sources = [main, copy].flatMap((row) => createClusterFromVacancy(row).sources);
+  const cluster = { ...t.cluster, sources, vacanciesCount: 2 };
+  return { ...t, cluster };
+}
+
+describe('B909: склейка и уровни проверки', () => {
+  it('главная снята, копия открыта — не закрыта, отклик видит только открытую', async () => {
+    const t = glued({ 1: { status: 404 }, 2: { status: 200 } });
+    expect(await t.engine.openedVacancyGone(t.cluster, true)).toBe(false);
+    expect(t.asked).toHaveLength(2);
+    const stored = {
+      getActiveCluster: () => t.cluster,
+      getVacancy: (id: string) => t.pool.getVacancy(id),
+      isRecordRemoved: (id: string) => t.engine.isRecordRemoved(id),
+    };
+    const shown = resolveRowVacancyCluster(stored, t.cluster.id)!;
+    expect(shown.sources.map((source) => source.sourceUrl)).toEqual([
+      'https://jobs.example.com/2',
+    ]);
+    expect(shown.primaryUrl).toBe('https://jobs.example.com/2');
+  });
+
+  it('главная открыта — копию не спрашивает', async () => {
+    const t = glued({ 1: { status: 200 }, 2: { status: 404 } });
+    expect(await t.engine.openedVacancyGone(t.cluster, true)).toBe(false);
+    expect(t.asked).toEqual(['https://jobs.example.com/1']);
+  });
+
+  it('сняты обе — закрыта', async () => {
+    const t = glued({ 1: { status: 404 }, 2: { status: 404 } });
+    expect(await t.engine.openedVacancyGone(t.cluster, true)).toBe(true);
+  });
+
+  it('есть в последнем чтении доски — открыта без запроса страницы', async () => {
+    const t = setup(vacancy(5, 48), { status: 404 }, undefined, 48);
+    expect(await t.engine.openedVacancyGone(t.cluster, true)).toBe(false);
+    expect(t.asked).toEqual([]);
+  });
+
+  it('ни один уровень не ответил — запись в журнале с площадкой, не снята', async () => {
+    const journal = vi.spyOn(console, 'info').mockImplementation(() => undefined);
+    const t = setup(vacancy(6, 48), { status: 403 });
+    expect(await t.engine.openedVacancyGone(t.cluster, true)).toBe(false);
+    expect(journal.mock.calls.flat().join()).toContain('vacancy_existence_unanswered');
+    journal.mockRestore();
   });
 });

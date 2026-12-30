@@ -24,7 +24,8 @@ import {
   type CompanyCard,
 } from '../../companies/companiesApi';
 import { companyLookupKey } from '../../../vacancies/vacancyScreenCollections';
-import { getVacancyCard, postVacancyLiveness } from '../b640Api';
+import { getVacancyCard } from '../b640Api';
+import { checkVacancyOnce } from '../livenessOnce';
 import type { Expectation } from './moneyScale';
 import { useVacancyLinks, type VacancyLinks } from '../vacancyLinks';
 
@@ -82,7 +83,7 @@ function useClosedOnPlatform(
   useEffect(() => {
     if (!enabled) return undefined;
     let alive = true;
-    postVacancyLiveness(vacancyId).then(
+    checkVacancyOnce(vacancyId).then(
       ({ closed, closedAt }) => {
         if (alive && closed) setFound({ id: vacancyId, closedAt });
       },

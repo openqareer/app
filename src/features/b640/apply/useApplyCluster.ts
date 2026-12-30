@@ -5,7 +5,8 @@ import type { ApplyTarget } from '../../../../shared/applyTarget';
 import type { MatchedVacancyItem } from '../../coach/cabinetTypes';
 import { readCachedMatchedPool } from '../../vacancies/matchedPoolCache';
 import { withDeadline } from '../../vacancies/vacancyRead';
-import { getVacancyCard, postApplyTarget, postVacancyLiveness } from '../vacancies/b640Api';
+import { getVacancyCard, postApplyTarget } from '../vacancies/b640Api';
+import { checkVacancyOnce } from '../vacancies/livenessOnce';
 
 type Cluster = MatchedVacancyItem['cluster'] & { readonly applyTarget?: ApplyTarget | null };
 
@@ -13,6 +14,14 @@ export type ApplyClusterState =
   | { readonly status: 'loading' | 'failed' }
   | { readonly status: 'gone'; readonly closedAt?: string }
   | { readonly status: 'ready'; readonly cluster: Cluster | null };
+
+/** Общую с карточкой проверку не обрываем: только перестаём ждать. */
+function within<T>(answer: Promise<T>, ms: number): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('timeout')), ms);
+    answer.then(resolve, reject).finally(() => clearTimeout(timer));
+  });
+}
 
 const LOADING: ApplyClusterState = { status: 'loading' };
 
@@ -45,12 +54,12 @@ async function readTarget(
   }
 }
 
-/** B909: снятую узнаём до письма и резюме. Нет ответа — отклик открывается как раньше. */
+const LIVENESS_WAIT_MS = 5_000;
+
+/** B909: снятую узнаём до письма и резюме. Нет ответа за 5 с — отклик открывается как раньше. */
 async function goneState(vacancyId: string): Promise<ApplyClusterState | null> {
   try {
-    const { closed, closedAt } = await withDeadline((signal) =>
-      postVacancyLiveness(vacancyId, signal),
-    );
+    const { closed, closedAt } = await within(checkVacancyOnce(vacancyId), LIVENESS_WAIT_MS);
     return closed ? { status: 'gone', closedAt } : null;
   } catch {
     return null;

@@ -11,6 +11,12 @@ import type { StoredResult } from './collectorResult';
 import { logGoneEvidence } from './goneEvidence';
 import { isCompanySite } from './companySitePage';
 import { withMissedLinks } from './missedLinks';
+import {
+  askByLevels,
+  listedInLastReading,
+  type Existence,
+  type LevelAnswer,
+} from './existenceCheck';
 import { closesByPageOnly, pageRemovalEnabled, strictClosureProbe } from './pageConfirmedRemoval';
 import { confirmsAlive, OPEN_PAGE_SAVE_EVERY_MS, type PageEvidence } from './pageGoneTrust';
 import { mixRereads, needsReread, pickRereads } from './onceReread';
@@ -802,6 +808,9 @@ interface WavePick {
   readonly deadIds: ReadonlySet<string>;
   readonly rereadsLeft?: number;
 }
+
+/** B909: больше копий одной вакансии до отклика не спрашиваем. */
+const CHECKED_COPIES = 5;
 
 export class MultiSourceVacancyEngine {
   private listingsCache: { at: number; value: CatalogListingSummary[] | undefined } | null = null;
@@ -1693,6 +1702,11 @@ export class MultiSourceVacancyEngine {
    * кластера для неё сейчас нет: снята или заменилась при пересборке. Клик
    * должен получить 410 с понятной причиной, а не молчаливый 404 (B247 S5).
    */
+  /** B909: запись в пуле есть, а живой больше нет. */
+  public isRecordRemoved(id: string): boolean {
+    return this.recordGone(id);
+  }
+
   public isKnownVacancyGone(clusterId: string): boolean {
     if (this.getActiveCluster(clusterId)) return false;
     const inHeap = this.clusters.find((cluster) => cluster.id === clusterId);
@@ -2279,9 +2293,12 @@ export class MultiSourceVacancyEngine {
    */
   public async openedVacancyGone(cluster: VacancyCluster, dayOld = false): Promise<boolean> {
     const id = cluster.id.replace(/^cluster-/u, '');
-    const vacancy = this.pool.getVacancy(id);
-    if (vacancy && this.pool.selectionRecentlyChecked?.(id) === false) {
-      await this.checkBeforeShow(vacancy, dayOld);
+    if (dayOld) await this.checkCopies(id, cluster);
+    else {
+      const vacancy = this.pool.getVacancy(id);
+      if (vacancy && this.pool.selectionRecentlyChecked?.(id) === false) {
+        await this.checkBeforeShow(vacancy);
+      }
     }
     const sources = cluster.sources;
     if (sources.length === 0) return this.recordGone(id);
@@ -2323,47 +2340,85 @@ export class MultiSourceVacancyEngine {
     return this.pool.getVacancy(id) === undefined && this.memberRecordExists(`cluster-${id}`);
   }
 
-  /** B909: сверка или сбор видели запись открытой не больше суток назад. */
-  private seenWithinDay(id: string): boolean {
-    if (this.pool.selectionRecentlyChecked?.(id) === true) return true;
-    const seen = parseMs(this.pool.getVacancy(id)?.provenance.observedAt);
+  /**
+   * B909: записи склейки по очереди, главная первой, до первой открытой. Снятая главная не закрывает
+   * вакансию, пока открыта копия.
+   */
+  private async checkCopies(mainId: string, cluster: VacancyCluster): Promise<void> {
+    const keys = cluster.sources.flatMap((source) => sourceMemberKey(source) ?? []);
+    for (const id of [...new Set([mainId, ...keys])].slice(0, CHECKED_COPIES)) {
+      const vacancy = this.pool.getVacancy(id);
+      if (vacancy && (await this.existenceOf(vacancy)) === 'open') return;
+    }
+  }
+
+  /** B909: проверка до отклика одной записи; площадку без ответа за последний срок не переспрашивает. */
+  private async existenceOf(vacancy: UnifiedVacancy): Promise<Existence> {
+    if (this.seenWithinDay(vacancy)) return 'open';
+    if (this.pool.selectionRecentlyTried?.(vacancy.id)) return 'unanswered';
+    const answer = await askByLevels(vacancy, [
+      (record) =>
+        listedInLastReading(
+          record,
+          this.observations.get(record.provenance.sourceId),
+          Date.now(),
+        ),
+      (record) => this.pageAnswer(record),
+    ]);
+    this.settleExistence(vacancy, answer);
+    return answer;
+  }
+
+  private seenWithinDay(vacancy: UnifiedVacancy): boolean {
+    if (this.pool.selectionRecentlyChecked?.(vacancy.id) === true) return true;
+    const seen = parseMs(vacancy.provenance.observedAt);
     return seen !== undefined && seen >= Date.now() - LIVENESS_RECHECK_MS;
   }
 
-  private async checkBeforeShow(vacancy: UnifiedVacancy, dayOld: boolean): Promise<void> {
-    if (vacancy.id.startsWith(HH_ID_PREFIX)) {
-      if (this.descriptionLoader?.recheck) await this.settleOpenedCheck(vacancy, dayOld);
+  private async pageAnswer(vacancy: UnifiedVacancy): Promise<LevelAnswer> {
+    const isHh = vacancy.id.startsWith(HH_ID_PREFIX);
+    if (isHh && !this.descriptionLoader?.recheck) return undefined;
+    const verdict = isHh
+      ? await this.checkHhLiveness(vacancy)
+      : await this.checkLiveness(vacancy.id);
+    return verdict === 'open' || verdict === 'gone' ? verdict : undefined;
+  }
+
+  private settleExistence(vacancy: UnifiedVacancy, answer: Existence): void {
+    if (answer === 'unanswered') {
+      const sourceId = vacancy.provenance.sourceId;
+      console.info(
+        JSON.stringify({
+          event: 'vacancy_existence_unanswered',
+          platform: sourceKind(sourceId).kind,
+          sourceId,
+          id: vacancy.id,
+        }),
+      );
+      this.pool.markSelectionLivenessTried?.(vacancy.id, Date.now(), LIVENESS_REFUSED_RETRY_MS);
       return;
     }
-    if (dayOld) {
-      // Площадку, не ответившую недавно, открытие не переспрашивает: темп не растёт.
-      if (this.seenWithinDay(vacancy.id)) return;
-      if (this.pool.selectionRecentlyTried?.(vacancy.id)) return;
-      await this.settleOpenedCheck(vacancy, dayOld);
+    if (answer === 'gone') this.pool.markExpired([vacancy.id], new Date().toISOString());
+    this.pool.markSelectionLivenessChecked?.(vacancy.id);
+  }
+
+  private async checkBeforeShow(vacancy: UnifiedVacancy): Promise<void> {
+    if (vacancy.id.startsWith(HH_ID_PREFIX)) {
+      if (this.descriptionLoader?.recheck) await this.settleOpenedCheck(vacancy);
       return;
     }
     const seen = parseMs(vacancy.provenance.observedAt);
     if (seen !== undefined && seen < Date.now() - LONG_UNSEEN_MS) {
-      await this.settleOpenedCheck(vacancy, dayOld);
+      await this.settleOpenedCheck(vacancy);
     }
   }
 
-  /** B909: одно место проверки до отклика; следующие уровни проверки подключаются здесь. */
-  private existenceVerdict(vacancy: UnifiedVacancy): Promise<LivenessVerdict> {
-    return vacancy.id.startsWith(HH_ID_PREFIX)
-      ? this.checkHhLiveness(vacancy)
-      : this.checkLiveness(vacancy.id);
-  }
-
-  private async settleOpenedCheck(vacancy: UnifiedVacancy, dayOld: boolean): Promise<void> {
-    const verdict = await this.existenceVerdict(vacancy);
+  private async settleOpenedCheck(vacancy: UnifiedVacancy): Promise<void> {
+    const verdict = vacancy.id.startsWith(HH_ID_PREFIX)
+      ? await this.checkHhLiveness(vacancy)
+      : await this.checkLiveness(vacancy.id);
     // Нет ответа о вакансии — карточка не сверена: следующее открытие спросит снова.
-    if (verdict !== 'open' && verdict !== 'gone') {
-      if (dayOld) {
-        this.pool.markSelectionLivenessTried?.(vacancy.id, Date.now(), LIVENESS_REFUSED_RETRY_MS);
-      }
-      return;
-    }
+    if (verdict !== 'open' && verdict !== 'gone') return;
     if (verdict === 'gone') this.pool.markExpired([vacancy.id], new Date().toISOString());
     this.pool.markSelectionLivenessChecked?.(vacancy.id);
   }

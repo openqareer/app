@@ -126,6 +126,26 @@ async function getVacancyMarket(deps: CardDeps, request: FastifyRequest, reply: 
   return { data: { market: market ?? null }, meta: { requestId: request.id } };
 }
 
+/** B909: дольше кандидата не держим; проверка идёт дальше и запишет результат сама. */
+const LIVENESS_ANSWER_MS = 4_500;
+
+async function withinAnswerTime(check: Promise<boolean>, request: FastifyRequest): Promise<boolean> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<false>((resolve) => {
+    timer = setTimeout(() => resolve(false), LIVENESS_ANSWER_MS);
+  });
+  // Ошибка после ответа не должна остаться необработанной.
+  check.catch((error: unknown) => {
+    const errorName = error instanceof Error ? error.name : 'UnknownError';
+    request.log.warn({ errorName }, 'opened-vacancy-check-failed');
+  });
+  try {
+    return await Promise.race([check, late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function openedClusterGone(
   deps: CardDeps,
   request: FastifyRequest,
@@ -133,7 +153,8 @@ async function openedClusterGone(
 ): Promise<boolean> {
   try {
     const dayOld = deps.config.livenessBeforeApply === true;
-    return (await deps.multiSourceEngine.openedVacancyGone?.(cluster, dayOld)) ?? false;
+    const check = deps.multiSourceEngine.openedVacancyGone?.(cluster, dayOld);
+    return check ? await withinAnswerTime(check, request) : false;
   } catch (error: unknown) {
     // Сбой сверки карточку не закрывает: следующее открытие спросит снова.
     const errorName = error instanceof Error ? error.name : 'UnknownError';

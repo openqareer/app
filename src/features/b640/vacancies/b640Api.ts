@@ -173,13 +173,11 @@ export const getVacancyRow = (vacancyId: string, signal?: AbortSignal) =>
 /** B797: сверить открытую карточку с площадкой. */
 export async function postVacancyLiveness(
   vacancyId: string,
-  signal?: AbortSignal,
 ): Promise<{ readonly closed: boolean; readonly closedAt?: string }> {
   const data = await readDataObject<{ closed: boolean }>(
     await apiFetch(`${BASE}/vacancies/${encodeURIComponent(vacancyId)}/liveness`, {
       method: 'POST',
       body: '{}',
-      signal,
     }),
   );
   if (typeof data.closed !== 'boolean') throw malformedResponseError();
