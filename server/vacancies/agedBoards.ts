@@ -191,7 +191,6 @@ function takeWithinHosts<T extends Board>(
 }
 
 function takesNew(board: Board, seen: SourceObservations | undefined): boolean {
-  if (seen?.agedBoard === 'deferred') return true;
   const expectedNew = (seen?.census?.total ?? 0) - board.itemsActiveTotal;
   return expectedNew <= EXPECTED_NEW_LIMIT;
 }
