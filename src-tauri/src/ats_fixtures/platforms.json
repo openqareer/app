@@ -1,0 +1,45 @@
+[
+  {
+    "adapter": "ashby",
+    "sample": "ashby.html",
+    "fields": 13,
+    "required": 10,
+    "send": "Submit Application"
+  },
+  {
+    "adapter": "lever",
+    "sample": "lever.html",
+    "fields": 21,
+    "required": 8,
+    "send": "Submit application"
+  },
+  {
+    "adapter": "recruitee",
+    "sample": "recruitee.html",
+    "fields": 9,
+    "required": 7,
+    "send": "Send"
+  },
+  {
+    "adapter": "teamtailor",
+    "sample": "teamtailor.html",
+    "fields": 9,
+    "required": 6,
+    "send": "Enviar solicitud",
+    "live": ["id:candidate_resume_remote_url"]
+  },
+  {
+    "adapter": "workable",
+    "sample": "workable.html",
+    "fields": 18,
+    "required": 11,
+    "send": "Submit application"
+  },
+  {
+    "adapter": "pinpoint",
+    "sample": "pinpoint.html",
+    "fields": 11,
+    "required": 8,
+    "send": "Submit Application"
+  }
+]

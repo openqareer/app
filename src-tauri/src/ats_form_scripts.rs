@@ -42,6 +42,10 @@ pub fn script(operation: &str, argument: &Value) -> Result<String, String> {
 }
 
 #[cfg(test)]
+#[path = "ats_replay_tests.rs"]
+mod replay;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use crate::hh_jsdom_harness::run;
@@ -426,10 +430,7 @@ mod tests {
     }
 
     const ASHBY: &str = include_str!("ats_fixtures/ashby.html");
-    const LEVER: &str = include_str!("ats_fixtures/lever.html");
-    const RECRUITEE: &str = include_str!("ats_fixtures/recruitee.html");
     const WORKABLE: &str = include_str!("ats_fixtures/workable.html");
-    const PINPOINT: &str = include_str!("ats_fixtures/pinpoint.html");
     const TEAMTAILOR: &str = include_str!("ats_fixtures/teamtailor.html");
     const BREEZY: &str = include_str!("ats_fixtures/breezy.html");
     const BAMBOOHR: &str = include_str!("ats_fixtures/bamboohr.html");
@@ -858,52 +859,6 @@ mod tests {
             };
             assert_eq!(parsed(&out, 0)["state"], state);
             assert_eq!(out["clicks"].as_array().unwrap().len(), presses);
-        }
-    }
-
-    #[test]
-    fn every_board_s_public_form_is_read_with_labels_kinds_and_one_send_button() {
-        // (form, fields, required, send button)
-        for (html, fields, required, send) in [
-            (ASHBY, 13, 10, "Submit Application"),
-            (LEVER, 21, 8, "Submit application"),
-            (RECRUITEE, 9, 7, "Send"),
-            (TEAMTAILOR, 9, 6, "Enviar solicitud"),
-            (WORKABLE, 18, 11, "Submit application"),
-            (PINPOINT, 11, 8, "Submit Application"),
-        ] {
-            let Some(out) = run(html, "/acme/jobs/1", "", &[op("read", json!(null))]) else {
-                return;
-            };
-            let form = parsed(&out, 0);
-            let list = form["fields"].as_array().unwrap();
-            assert_eq!(
-                (
-                    form["state"].as_str(),
-                    form["unkeyed"].as_u64(),
-                    form["submitButtons"].as_u64()
-                ),
-                (Some("ready"), Some(0), Some(1)),
-                "{send}"
-            );
-            assert_eq!(form["submitLabel"], send);
-            assert_eq!(form["step"], "submit");
-            assert_eq!(list.len(), fields, "{send}");
-            let marked = list
-                .iter()
-                .filter(|field| field["required"] == true)
-                .count();
-            assert_eq!(marked, required, "{send}");
-            for field in list {
-                assert_ne!(field["label"], "", "{send} {}", field["key"]);
-                let choice = ["radio", "checkbox_group", "select"]
-                    .contains(&field["kind"].as_str().unwrap());
-                assert_eq!(
-                    choice,
-                    !field["options"].as_array().unwrap().is_empty(),
-                    "{send}"
-                );
-            }
         }
     }
 
