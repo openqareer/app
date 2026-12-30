@@ -14457,11 +14457,16 @@ async function fetchJsonOrCareerSite(
       company: source.name.replace(/ \(LinkedIn\)$/, ''),
       organizationId: source.linkedinOrgId,
     };
-    return fetchLinkedinCompanyVacancies(target, {
+    let partial = false;
+    const vacancies = await fetchLinkedinCompanyVacancies(target, {
       sourceId: source.id,
       maxPages: 10,
       customFetch: budgetedFetch(linkedinBudget, 'companies', deps.linkedinFetch ?? fetch),
+      onPartial: () => {
+        partial = true;
+      },
     });
+    return partial ? { vacancies, partial } : vacancies;
   }
   if (source.type === 'career_site' && source.id === YC_WORK_AT_STARTUP_SOURCE_ID) {
     return fetchYcWorkAtStartup(source);
