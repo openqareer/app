@@ -204,6 +204,7 @@ import { parseVacancy } from './parseVacancy';
 import { matchRowWriter } from './matchRowWriter';
 import { buildSemanticMatchQuery } from './semanticMatchQuery';
 import { isMatchFactsReady } from './matchFactsTable';
+import { isMatchLeadReady } from './matchLeadTable';
 import {
   storedHhSampleByRole,
   storedHhSampleByText,
@@ -534,6 +535,8 @@ export interface SqliteVacancyPoolStoreOptions {
   readonly onWrite?: (event: PoolWriteEvent) => void;
   /** Подбор по смыслу вместо LIKE по описанию (B267 S3); по умолчанию старое поведение. */
   readonly matchMode?: 'legacy' | 'semantic';
+  /** B702: `false` — прежний запрос и при полной таблице руководящих вакансий. */
+  readonly matchLead?: boolean;
   /** Потолок корзины токена (B230/B761); по умолчанию `BUCKET_SIZE_CAP`, меньше — в тестах. */
   readonly bucketSizeCap?: number;
   /** Часы для памяти о токенах за потолком (B761); по умолчанию `Date.now`. */
@@ -621,6 +624,8 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
    * обслуживатель её не опустошает, а лишний запрос на каждого кандидата не нужен. */
   private semanticTableSeenReady = false;
   private matchFactsSeen = false;
+  private matchLeadSeen = false;
+  private readonly matchLead: boolean;
   /** Докуда дошло обогащение управленческими навыками по описаниям (B307). */
   private descriptionSkillsCursor = 0;
   /** Позиция прохода очистки сирот (B535): сначала кластеры, потом карточки. */
@@ -654,7 +659,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     this.clusterWritePause = options.clusterWritePause;
     this.absorbRedirects = options.absorbRedirects;
     this.onWrite = options.onWrite;
-    this.matchMode = options.matchMode ?? 'legacy';
+    [this.matchMode, this.matchLead] = [options.matchMode ?? 'legacy', options.matchLead ?? true];
     this.bucketSizeCap = Math.max(1, Math.floor(options.bucketSizeCap ?? BUCKET_SIZE_CAP));
     this.clock = options.now ?? Date.now;
     if (options.databasePath !== ':memory:')
@@ -1184,6 +1189,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       preferRemote,
       limit,
       facts: this.isMatchFactsReady(),
+      lead: this.isMatchLeadReady(),
       ...(projection ? { projection } : {}),
     });
   }
@@ -1192,6 +1198,12 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   private isMatchFactsReady(): boolean {
     this.matchFactsSeen ||= isMatchFactsReady(this.database);
     return this.matchFactsSeen;
+  }
+
+  private isMatchLeadReady(): boolean {
+    if (!this.matchLead) return false;
+    this.matchLeadSeen ||= isMatchLeadReady(this.database);
+    return this.matchLeadSeen;
   }
 
   queryMatchCandidates(

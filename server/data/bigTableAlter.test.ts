@@ -15,6 +15,7 @@ const BIG_TABLES = [
   'vacancy_cluster_keys',
   'vacancy_semantic',
   'vacancy_match_facts',
+  'vacancy_match_lead',
   'vacancy_company',
   'catalog_entries',
   'catalog_entries_seen',

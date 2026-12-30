@@ -83,6 +83,8 @@ const configSchema = z.object({
   // Подбор по смыслу (B267 S3): по умолчанию старое поведение, включается
   // явно, пока не приняты срезы S4/S5 (план §7, риски §8).
   OPENQAREER_MATCH_MODE: z.enum(['legacy', 'semantic']).default('legacy'),
+  // B702: подбор руководителю из узкой таблицы; `off` возвращает прежний запрос без отката выпуска.
+  OPENQAREER_MATCH_LEAD: z.enum(['on', 'off']).default('on'),
   // Потолок длины одного диалога консультанта, в ходах: дальше ответ с состоянием dialog_full и предложением начать новый.
   OPENQAREER_COACH_DIALOG_TURN_CEILING: z.coerce.number().int().min(5).max(1_000).default(60),
   OPENQAREER_LINKEDIN_RUNTIME_ROOT: blankAsUnset(z.string().min(1).max(1_024)),
@@ -331,6 +333,8 @@ export interface ServerConfig {
   /** Смысловой подбор вакансий по функции и уровню, флаг B267 S3. */
   /** Необязательно для тестовых литералов `ServerConfig`: отсутствие значит legacy. */
   matchMode?: 'legacy' | 'semantic';
+  /** B702: `false` — подбор не читает таблицу руководящих вакансий, даже полную. */
+  matchLead?: boolean;
   /** Encrypted browser runtime root; must be outside the repository in production. */
   linkedinRuntimeRoot?: string;
   model: string;
@@ -512,6 +516,7 @@ export function readServerConfig(
     silentArchive: parsed.OPENQAREER_SILENT_ARCHIVE === 'on',
     foreignSalary: parsed.OPENQAREER_FOREIGN_SALARY === 'on',
     matchMode: parsed.OPENQAREER_MATCH_MODE,
+    matchLead: parsed.OPENQAREER_MATCH_LEAD === 'on',
     linkedinRuntimeRoot: parsed.OPENQAREER_LINKEDIN_RUNTIME_ROOT,
     model: personalRoute.model,
     personalProvider: personalRoute.provider,
