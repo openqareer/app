@@ -63,7 +63,7 @@ function engineFor(...boards: string[]) {
   return new MultiSourceVacancyEngine({
     sources: boards.map(source),
     pool: new MemoryVacancyPoolStore(),
-    fetcher: buildMultiSourceFetcher(),
+    fetcher: buildMultiSourceFetcher(vi.fn(), vi.fn()),
   });
 }
 
