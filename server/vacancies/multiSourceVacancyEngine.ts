@@ -3061,7 +3061,7 @@ export class MultiSourceVacancyEngine {
       source.lastSyncAt = new Date(nowMs).toISOString();
       source.lastStatus = 'error';
       source.lastErrorMessage = message;
-      const boardClosed = await this.withdrawClosedBoard(source);
+      const boardClosed = this.withdrawClosedBoard(source);
       this.scheduler.recordAttempt(source.id, {
         success: false,
         statusCode,
@@ -3078,30 +3078,47 @@ export class MultiSourceVacancyEngine {
   }
 
   /**
-   * An employer ATS board that answers 404 on several polls in a row is closed,
-   * not temporarily down: its vacancies are withdrawn instead of staying
-   * matchable for thirty days. One or two 404s change nothing, and only boards
-   * the registry knows by provider are treated this way (03.11: greenhouse
-   * amplitude/postman/outschool/wayve, recruitee google/olx/samsung).
+   * Доска ATS, которая несколько опросов подряд отвечает 404, похожа на закрытую (03.11: greenhouse
+   * amplitude/postman, recruitee google). B985: и тогда её вакансии снимают только их страницы:
+   * API доски отвечает 404 и при живых вакансиях (Ashby SKELAR, 27.12: 102). У CareerPlug
+   * переезд доски придержан: там снимает только проверка отдельной вакансии.
    */
-  private async withdrawClosedBoard(source: VacancySourceConfig): Promise<string | undefined> {
+  private withdrawClosedBoard(source: VacancySourceConfig): string | undefined {
+    if (!this.answersNotFound(source) || isCareerPlugSource(source.id)) return undefined;
+    const links = this.pool.loadSourceLinks(source.id);
+    if (links.length === 0) return this.markBoardClosed(source, 0);
+    const probe = this.sitePages?.probe;
+    if (!probe || emptyBoardsOff(source.id, links.length)) return undefined;
+    this.emptyBoardChecks.order(source.id, () => this.checkClosedBoard(source, probe));
+    return undefined;
+  }
+
+  private answersNotFound(source: VacancySourceConfig): boolean {
     const count = this.observations.get(source.id)?.consecutiveNotFound ?? 0;
-    if (count < BOARD_CLOSED_AFTER_NOT_FOUND || !parseAtsBoardSourceId(source.id)) {
-      return undefined;
-    }
-    // B985: у CareerPlug снимает только страница вакансии, 404 на список — тоже не она.
-    if (isCareerPlugSource(source.id)) return undefined;
-    if (this.pool.replaceSourceSliceAsync) {
-      await this.pool.replaceSourceSliceAsync(source.id, [], { absent: 'remove' });
-    } else {
-      this.pool.replaceSourceSlice(source.id, []);
-    }
-    this.requiresFullRecluster = true;
-    if (source.itemsActiveTotal > 0) {
-      const closed = source.itemsActiveTotal;
+    return count >= BOARD_CLOSED_AFTER_NOT_FOUND && Boolean(parseAtsBoardSourceId(source.id));
+  }
+
+  private async checkClosedBoard(source: VacancySourceConfig, probe: LinkProbe): Promise<void> {
+    const links = await this.boardWithoutPages(source, probe, 'closed_board');
+    // Пока спрашивали страницы, доска могла снова прочитаться.
+    if (!links || this.running.has(source.id) || !this.answersNotFound(source)) return;
+    if (!takeRemovalRoom(sharedEmptyBoardStore, source.id, links.length, Date.now())) return;
+    this.pool.markExpired(
+      links.map(({ id }) => id),
+      new Date().toISOString(),
+    );
+    this.detachExpired(links);
+    const removed = links.length;
+    logRemovalTally({ path: 'closed_board', removed, kept: 0, sourceId: source.id });
+    this.markBoardClosed(source, removed);
+  }
+
+  private markBoardClosed(source: VacancySourceConfig, closed: number): string {
+    if (closed > 0) {
       const counts = { confirmed: 0, added: 0, returned: 0, closed, shownClosed: 0 };
       this.recordReading(source, Date.now(), counts);
     }
+    const count = this.observations.get(source.id)?.consecutiveNotFound ?? 0;
     source.itemsActiveTotal = 0;
     source.itemsFoundTotal = 0;
     source.lastErrorMessage = `board_closed: ${count} consecutive 404`;
@@ -3556,23 +3573,32 @@ export class MultiSourceVacancyEngine {
     probe: LinkProbe,
     orderedAtMs: number,
   ): Promise<void> {
-    // При остановке службы страницы не спрашиваются: «не ответила» оставляет доску.
-    const stoppable: LinkProbe = async (url) =>
-      this.signal?.aborted ? { error: 'stopping' } : probe(url);
-    const links = this.pool.loadSourceLinks(source.id);
-    if (!takePagesRoom(sharedEmptyBoardStore, source.id, links.length, Date.now())) return;
-    const asking = () => notePageAsked(sharedEmptyBoardStore, Date.now());
-    if (!(await noPageAlive(links, stoppable, asking))) {
-      // Прерванная остановкой службы проверка доску не «оставила»: она не окончена.
-      if (this.signal?.aborted) return;
-      const kept = links.length;
-      logRemovalTally({ path: 'empty_board', removed: 0, kept, sourceId: source.id });
-      return;
-    }
+    if (!(await this.boardWithoutPages(source, probe, 'empty_board'))) return;
     const marked = markPagesGone(source.lastErrorMessage, orderedAtMs);
     if (!marked || marked === source.lastErrorMessage) return;
     source.lastErrorMessage = marked;
     this.persistSourceState(source);
+  }
+
+  /** Вакансии доски, если каждая её страница ответила, что вакансии нет; иначе `undefined`. */
+  private async boardWithoutPages(
+    source: VacancySourceConfig,
+    probe: LinkProbe,
+    path: 'empty_board' | 'closed_board',
+  ): Promise<readonly VacancyLink[] | undefined> {
+    // При остановке службы страницы не спрашиваются: «не ответила» оставляет доску.
+    const stoppable: LinkProbe = async (url) =>
+      this.signal?.aborted ? { error: 'stopping' } : probe(url);
+    const links = this.pool.loadSourceLinks(source.id);
+    if (!takePagesRoom(sharedEmptyBoardStore, source.id, links.length, Date.now()))
+      return undefined;
+    const asking = () => notePageAsked(sharedEmptyBoardStore, Date.now());
+    if (await noPageAlive(links, stoppable, asking)) return links;
+    // Прерванная остановкой службы проверка доску не «оставила»: она не окончена.
+    if (!this.signal?.aborted) {
+      logRemovalTally({ path, removed: 0, kept: links.length, sourceId: source.id });
+    }
+    return undefined;
   }
 
   /** Заказанные проверки пустых досок закончены. */
