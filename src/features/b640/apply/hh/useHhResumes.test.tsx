@@ -44,6 +44,8 @@ const SAVED = {
   },
   // Свежий снимок: старый перечитывается при открытии шага (B787).
   readAt: new Date().toISOString(),
+  // У копии резюме своя дата: без неё копия считается старой (B982).
+  selectedCheckedAt: new Date().toISOString(),
 } as unknown as HhResumeSnapshot;
 
 const roots: Array<ReturnType<typeof createRoot>> = [];
@@ -151,6 +153,7 @@ describe('useHhResumes (B710)', () => {
       selected,
       contents,
       readAt: new Date().toISOString(),
+      selectedCheckedAt: new Date().toISOString(),
     }));
     api.getHhResumeReview.mockResolvedValue(review);
     const state = await mount();
