@@ -31,6 +31,8 @@ export interface QuestionnaireQuestion {
 export interface QuestionnaireAnswer {
   readonly questionId: string;
   readonly text: string;
+  /** Город, вписанный кандидатом вместо профильного; хранится только на сервере. */
+  readonly own?: true;
 }
 
 /** Ответ, подставленный из профиля: в поле стоит то, что в профиле записано. */
