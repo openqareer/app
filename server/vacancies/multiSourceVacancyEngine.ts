@@ -223,6 +223,7 @@ import {
 import { oracleSections, sweepLists } from './oracleSweepLists';
 import { ORACLE_REMOVED } from './restoreOracleList';
 import { RestoreRemoved, type RestoreItem, type RestoredFields } from './restoreRemoved';
+import { listPageMode, takeRetiredListPages } from './listPageStore';
 import type { TextFetchThread } from './textFetchInWorker';
 import { hhTextNeedsRead } from './hhStubText';
 import { withLoadedText } from './hhLoadedText';
@@ -497,6 +498,9 @@ const SEEN_REMARK_MS = 24 * 60 * 60 * 1000;
 
 /** B886: строк старого списка за одну транзакцию: каждая — три точечных обновления. */
 const CONFIRM_WRITE_CHUNK = 100;
+
+/** B974: сколько закрытых страницами-списками возвращает один такт `undo`. */
+const LIST_PAGE_UNDO_BATCH = 100;
 
 /**
  * B642: полное чтение доски работодателя подтверждает, что вакансия открыта, —
@@ -1881,6 +1885,7 @@ export class MultiSourceVacancyEngine {
     this.confirmAbsentCards(pool);
     this.restoreRemovedCards(pool);
     this.sweepOldLists(pool);
+    this.restoreListPages(pool);
     return this.workdayDescriptions.step(stopped);
   }
 
@@ -1915,6 +1920,13 @@ export class MultiSourceVacancyEngine {
       .catch((error: unknown) => {
         console.warn(JSON.stringify({ msg: 'absent-confirm-failed', error: String(error) }));
       });
+  }
+
+  /** B974: `OPENQAREER_LIST_PAGE=undo` возвращает закрытое правилом страниц-списков, порциями. */
+  private restoreListPages(pool: VacancyPoolStore): void {
+    const database = pool.transactionDatabase?.();
+    if (!database || listPageMode(process.env.OPENQAREER_LIST_PAGE) !== 'undo') return;
+    this.reinstateVacancies(takeRetiredListPages(database, LIST_PAGE_UNDO_BATCH));
   }
 
   /** B911: возврат удалённых по списку; выключен, пока `OPENQAREER_RESTORE_LIMIT` пуст или 0. */
@@ -2075,6 +2087,7 @@ export class MultiSourceVacancyEngine {
         prioritySettled: pool.settleDetailTextPriority?.bind(pool),
         textArrived: (id) => pool.textArrived?.(id),
         textAbsent: pool.markTextAbsent?.bind(pool),
+        listPage: pool.noteListPage?.bind(pool),
         ...(this.textFetchThread && pool.sourcesNeedingText
           ? {
               sourcesNeedingText: () => pool.sourcesNeedingText!(),
