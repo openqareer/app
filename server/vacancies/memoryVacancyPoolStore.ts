@@ -14,6 +14,7 @@ import { hasDetailText } from './detailTextPriority';
 import {
   confirmsLiveness,
   freshnessAnchorMs,
+  holdsByOwnWalk,
   isConfirmingPlatform,
   NOT_SEEN_PRUNE_DAYS,
 } from './poolLiveness';
@@ -23,7 +24,9 @@ import { sourceMemberKey, sourceMemberKeys } from './vacancyDeduplicator';
 /** B642: запись доски работодателя, невиденная неделю, уборка снимает. */
 function notSeenTooLong(vacancy: UnifiedVacancy): boolean {
   const { sourceId } = vacancy.provenance;
-  if (!confirmsLiveness(sourceId) || closesByPageOnly(sourceId)) return false;
+  if (!confirmsLiveness(sourceId) || closesByPageOnly(sourceId) || holdsByOwnWalk(sourceId)) {
+    return false;
+  }
   const seen = Date.parse(vacancy.provenance.observedAt);
   return Number.isFinite(seen) && seen < Date.now() - NOT_SEEN_PRUNE_DAYS * 24 * 60 * 60 * 1000;
 }

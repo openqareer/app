@@ -11,6 +11,7 @@ const B64 = 'A'.repeat(120);
 const KEYS: Readonly<Record<string, string>> = {
   CLUSTER_SPLIT_ENABLED: 'true',
   CLUSTER_SPLIT_RSS_LIMIT_BYTES: '1000000',
+  OPENQAREER_AGED_BOARDS_PER_TICK: '10',
   OPENQAREER_ANTHROPIC_API_KEY: 'sk-ant-abc',
   OPENQAREER_AUTO_APPLY_USERNAMES: 'first.test,second.test',
   OPENQAREER_BOARD_FETCH_THREAD: 'on',
@@ -34,6 +35,7 @@ const KEYS: Readonly<Record<string, string>> = {
   OPENQAREER_COLLECTOR_BUFFER: 'on',
   OPENQAREER_COMPANY_SOURCES: 'count',
   OPENQAREER_EMPTY_BOARD_PAGES: '300',
+  OPENQAREER_CPU_PROFILE: '1',
   OPENQAREER_ENGLISH_USERNAMES: '*',
   OPENQAREER_EXA_API_KEY: 'exa-abc',
   OPENQAREER_EXPIRED_PURGE: 'dry',
@@ -44,7 +46,10 @@ const KEYS: Readonly<Record<string, string>> = {
   OPENQAREER_HIDE_NO_TEXT: 'count',
   OPENQAREER_PAGE_CHECK_PER_TICK: '300',
   OPENQAREER_INDEXNOW_CARDS: 'off',
+  OPENQAREER_JAZZHR_NEW_CARDS_PER_DAY: '2000',
+  OPENQAREER_PAYCOM_NEW_CARDS_PER_DAY: '5000',
   OPENQAREER_LANDING_WINDOWS: 'off',
+  OPENQAREER_LIST_REMOVALS_PER_DAY: '0',
   OPENQAREER_LINKEDIN_POOL_EXECUTOR_ACCOUNT_ID: 'account-1',
   OPENQAREER_LINKEDIN_POOL_EXECUTOR_ENABLED: 'true',
   OPENQAREER_LINKEDIN_POOL_EXECUTOR_MODE: 'manual',
@@ -54,6 +59,8 @@ const KEYS: Readonly<Record<string, string>> = {
   OPENQAREER_LINK_REVIEW_DAILY_USD: '0.5',
   OPENQAREER_MATCH_MODE: 'shadow',
   OPENQAREER_MATCH_ROW_MOVE: 'off',
+  OPENQAREER_SF_CLOSED: 'count',
+  OPENQAREER_SF_CLOSED_LIMIT: '50',
   OPENQAREER_MCF_PARTS: 'off',
   OPENQAREER_SILENT_ARCHIVE: 'off',
   OPENQAREER_SITEMAP_CARDS: 'off',
@@ -189,6 +196,20 @@ describe('openqareer-env-set: список разрешённых ключей',
   });
 });
 
+describe('openqareer-env-set: минута профиля процессора (B878)', () => {
+  it.each(['0', '1'])('принимает %s', (value) => {
+    expect(run(`OPENQAREER_CPU_PROFILE=${value}\n`, envFile())).toContain(
+      'OPENQAREER_CPU_PROFILE set',
+    );
+  });
+
+  it.each(['2', 'on', 'true', '01', ''])('не принимает %j и файл не меняет', (value) => {
+    const file = envFile();
+    expect(() => run(`OPENQAREER_CPU_PROFILE=${value}\n`, file)).toThrow(/unexpected shape/u);
+    expect(readFileSync(file, 'utf8')).toBe('OPENQAREER_AI_MODEL=gpt-5.6-luna\n');
+  });
+});
+
 describe('openqareer-env-set: молчащие отклики в архив (B942)', () => {
   it('принимает on и off', () => {
     for (const value of ['on', 'off']) {
@@ -262,3 +283,16 @@ describe('openqareer-env-set: запись формата работы hh (B954)
     expect(readFileSync(file, 'utf8')).toBe('OPENQAREER_AI_MODEL=gpt-5.6-luna\n');
   });
 });
+
+describe.each(['OPENQAREER_JAZZHR_NEW_CARDS_PER_DAY', 'OPENQAREER_PAYCOM_NEW_CARDS_PER_DAY'])(
+  'openqareer-env-set: суточная порция %s (B911)',
+  (key) => {
+    it.each(['0', '2000', '100000'])('принимает целое %s', (value) => {
+      expect(run(`${key}=${value}\n`, envFile())).toContain(`${key} set`);
+    });
+
+    it.each(['-1', '1.5', '07', 'all', ''])('не принимает %j', (value) => {
+      expect(() => run(`${key}=${value}\n`, envFile())).toThrow(/unexpected shape/u);
+    });
+  },
+);

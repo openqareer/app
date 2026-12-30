@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { Session } from 'node:inspector/promises';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { summarizeCpuProfile, type CpuProfile } from './cpuProfileTop';
 
 const frame = (
@@ -56,6 +57,33 @@ describe('B761: верх профиля процессора', () => {
   });
 });
 
+const ON = { OPENQAREER_CPU_PROFILE: '1' };
+
+describe('B878: профиль по умолчанию выключен', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const sessionsOpened = async (env: NodeJS.ProcessEnv): Promise<number> => {
+    const { startCpuProfileLog } = await import('./cpuProfileTop');
+    const connect = vi.spyOn(Session.prototype, 'connect');
+    const log = { info: () => undefined, warn: () => undefined };
+    const stop = startCpuProfileLog(log, { firstDelayMs: 0, durationMs: 10, atStart: true, env });
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    stop();
+    return connect.mock.calls.length;
+  };
+
+  it.each([{}, { OPENQAREER_CPU_PROFILE: '0' }, { OPENQAREER_CPU_PROFILE: '' }])(
+    'с %j сеанс не открывается ни на старте, ни по расписанию',
+    async (env) => {
+      expect(await sessionsOpened(env)).toBe(0);
+    },
+  );
+
+  it('с ключом открываются оба: на старте и по расписанию', async () => {
+    expect(await sessionsOpened(ON)).toBe(2);
+  });
+});
+
 describe('B761: живой профиль в этом процессе', () => {
   it('находит синхронную функцию, которая держит цикл', async () => {
     const { startCpuProfileLog } = await import('./cpuProfileTop');
@@ -72,7 +100,7 @@ describe('B761: живой профиль в этом процессе', () => {
             resolve();
           },
         },
-        { firstDelayMs: 0, durationMs: 400, top: 5, env: {} },
+        { firstDelayMs: 0, durationMs: 400, top: 5, env: ON },
       );
     });
     await new Promise((resolve) => setTimeout(resolve, 20));
@@ -96,7 +124,7 @@ describe('B761: живой профиль в этом процессе', () => {
     const message = await new Promise<string>((resolve) => {
       startCpuProfileLog(
         { info: (_, text) => resolve(text), warn: (_, text) => resolve(text) },
-        { firstDelayMs: 60_000, durationMs: 20, atStart: true, env: {} },
+        { firstDelayMs: 60_000, durationMs: 20, atStart: true, env: ON },
       );
     });
     expect(message).toBe('cpu-profile-top');
@@ -108,7 +136,7 @@ describe('B761: живой профиль в этом процессе', () => {
     const push = (_: unknown, text: string) => messages.push(text);
     const stop = startCpuProfileLog(
       { info: push, warn: push },
-      { firstDelayMs: 60_000, durationMs: 50, atStart: true, env: {} },
+      { firstDelayMs: 60_000, durationMs: 50, atStart: true, env: ON },
     );
     stop();
     await new Promise((resolve) => setTimeout(resolve, 200));

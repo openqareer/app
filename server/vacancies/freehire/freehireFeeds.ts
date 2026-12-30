@@ -163,11 +163,12 @@ export const FREEHIRE_FEED_MEASUREMENTS: Readonly<
 export async function fetchFreehireFeed(
   sourceId: string,
   sourceName: string,
-  client: FeedClient = createFeedClient(),
+  injected?: FeedClient,
   getKnownVacancy?: Parameters<FreehireFeed['list']>[3],
 ): Promise<SourceReading> {
   const feed = freehireFeedFor(sourceId);
   if (!feed) throw new Error(`vacancy_source_adapter_missing: ${sourceId}`);
+  const client = injected ?? createFeedClient();
   const isAts = ATS_IDS.has(feed.id);
   const tripped = isAts ? atsFuseTripped() : undefined;
   // Предохранитель: срез сохраняется, новых вакансий нет (частичное чтение без строк).
@@ -176,7 +177,8 @@ export async function fetchFreehireFeed(
   // B886: крупный список пишется порциями; пустой частичный улов сам по себе никого не снимает.
   if (sourceId === MYCAREERSFUTURE_SOURCE_ID && mcfPartsEnabled()) {
     const context = { observedAt, sourceName };
-    return { vacancies: [], partial: true, parts: () => myCareersFutureParts(context, { client }) };
+    const parts = () => myCareersFutureParts(context, { client: injected });
+    return { vacancies: [], partial: true, parts };
   }
   // Прочим лентам прежняя запись не передаётся: из неё бралась бы старая дата публикации.
   const isPlatform = PLATFORM_IDS.some((id) => id === feed.id && platformEnabled(id));

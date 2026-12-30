@@ -26,8 +26,13 @@ const INTERVAL_MS = 1_000;
  * доска стоит в среднем 1–15. Двенадцать досок ждут свой запрос не дольше 12 с.
  */
 export const PACED_IN_FLIGHT_LIMIT = 12;
+/** B911: GoHire пропускает запрос в 3 с — двенадцать досок делили бы его по карточке на доску. */
+const OWN_IN_FLIGHT_LIMITS: Readonly<Record<string, number>> = { 'gohire.io': 2 };
 
 export function pacedPlatformOf(url: string): string | undefined {
+  // Разбор адреса дорогой, а площадок с темпом единицы: чужие отсеиваются по подстроке.
+  const lower = url.toLowerCase();
+  if (!PACED_PLATFORMS.some((platform) => lower.includes(platform))) return undefined;
   if (!URL.canParse(url)) return undefined;
   const host = new URL(url).hostname.toLowerCase();
   return PACED_PLATFORMS.find((platform) => host === platform || host.endsWith(`.${platform}`));
@@ -68,20 +73,22 @@ export function createPlatformPacer(): PlatformPacer {
   };
 }
 
-/** Отбирает из готовых по порядку столько, сколько помещается в очередь площадки. */
-export function admitPaced<T>(
-  ready: readonly T[],
+/**
+ * Пропускает готовых, спрошенных по порядку, пока им есть место в очереди площадки. Каждого
+ * спрашивать один раз: ответ «да» место занимает.
+ */
+export function pacedAdmission<T>(
   running: readonly T[],
   urlOf: (item: T) => string,
-): T[] {
+): (item: T) => boolean {
   const used = new Map<string, number>();
   const take = (item: T): boolean => {
     const platform = pacedPlatformOf(urlOf(item));
     if (!platform) return true;
     const count = used.get(platform) ?? 0;
     used.set(platform, count + 1);
-    return count < PACED_IN_FLIGHT_LIMIT;
+    return count < (OWN_IN_FLIGHT_LIMITS[platform] ?? PACED_IN_FLIGHT_LIMIT);
   };
   running.forEach(take);
-  return ready.filter(take);
+  return take;
 }

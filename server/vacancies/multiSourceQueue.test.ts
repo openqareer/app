@@ -85,10 +85,13 @@ function setUp(
       return read(polledSource);
     },
   });
-  const tick = async (nowMs = NOW): Promise<string[]> => {
+  /** `meanwhile` — что случилось с площадками, пока такт ещё выбирает. */
+  const tick = async (nowMs = NOW, meanwhile?: () => void): Promise<string[]> => {
     vi.setSystemTime(nowMs);
     polled.length = 0;
-    await engine.syncDue(nowMs);
+    const wave = engine.syncDue(nowMs);
+    meanwhile?.();
+    await wave;
     return [...polled];
   };
   const openIds = (id: string) =>
@@ -117,6 +120,20 @@ describe('B886 · второй канал компании в общей оче�
     const third = Array.from({ length: 20 }, (_, i) => source(`third-${i}`, { channelTier: 3 }));
     const polled = await setUp([...first, ...third], () => []).tick();
     expect(polled.filter((id) => id.startsWith('third-'))).toHaveLength(12);
+  });
+});
+
+describe('B761 · список площадок поменялся посреди выбора', () => {
+  it('удалённая и выключенная не спрашиваются, добавленная ждёт следующего такта', async () => {
+    const boards = ['gone', 'off', 'stays'].map((id) => source(id, readAt(2)));
+    const { engine, tick } = setUp(boards, () => []);
+    const polled = await tick(NOW, () => {
+      engine.removeSource('gone');
+      engine.toggleSource('off', false);
+      engine.addOrUpdateSource(source('new', readAt(9)));
+    });
+    expect(polled).toEqual(['stays']);
+    expect(await tick(NOW + TICK_MS)).toEqual(['new']);
   });
 });
 

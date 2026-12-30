@@ -268,7 +268,7 @@ describe('prune with more known sources than SQLite variables (prod 12.11: too m
     const { store, seed } = openStore();
     seedPool(seed, 'gone', 2, 'g');
     watchDeletes(store, (sql) => {
-      if (sql.startsWith('SELECT rowid AS key FROM vacancy_pool'))
+      if (/^SELECT rowid AS key.* FROM vacancy_pool/.test(sql))
         seed.exec("UPDATE vacancy_pool SET source_id = 'board' WHERE id = 'g0'");
     });
     store.prune(manySources(['board']));
