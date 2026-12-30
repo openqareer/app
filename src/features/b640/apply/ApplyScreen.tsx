@@ -577,11 +577,7 @@ function FormBody({ body }: { readonly body: BodyProps }) {
 }
 
 /** Куда ведёт «Откликнуться» у отклика из очереди: письмо или контакт, иначе вакансия. */
-function siteLink(
-  { manual, destination }: BodyProps,
-  onHh: boolean,
-  url: string | null | undefined,
-) {
+function siteLink({ manual, destination }: BodyProps, onHh: boolean, url: string | null | undefined) {
   if (onHh || !manual) return { siteUrl: null };
   const contact = contactOf(destination, manual.item.title);
   return { siteUrl: contact?.href ?? url ?? null, byContact: Boolean(contact) };
