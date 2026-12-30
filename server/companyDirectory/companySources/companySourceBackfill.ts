@@ -7,8 +7,9 @@ import { COMPANY_SOURCE_TABLES } from './companySourceSchema';
  * B910: writes every source of a collected FreeHire card into `company_source`, company by company.
  * The cards are only read. The body of a card is opened for its example link only when a source is
  * new, so a second pass over the same cards reads little and writes nothing. A row another pass
- * confirmed (`same_company`, `network`) keeps its kind while the card names the source. The last walk
- * goes over the written rows and drops those of companies that no card stands for any more.
+ * confirmed (`same_company`, `network`) keeps its kind while the card names the source. The last walks
+ * go over the written rows: one counts those of companies that no card stands for any more, the next
+ * drops them, unless so many are lost that the cards are being refilled.
  * The collector left some cards without a company because several share the name. Such a card is taken
  * when its slug is the key of a directory company of the same name, the legal form aside.
  */
@@ -23,6 +24,15 @@ export interface CompanySourceReport {
   readonly boards: number;
   readonly written: number;
   readonly removed: number;
+  /** Rows the cards no longer back, counted in every mode; `removed` is what was really deleted. */
+  readonly removable: number;
+  /** All written rows, and those of companies left without a card: how many, and which share. */
+  readonly checkedRows: number;
+  readonly lostRows: number;
+  readonly lostCompanies: number;
+  readonly lostShare: number;
+  /** True when too many rows lost their cards, so they were kept. */
+  readonly removalRefused: boolean;
 }
 
 interface Options {
@@ -52,6 +62,8 @@ interface CompanyChange {
 }
 
 const COMPANY_CHUNK = 50;
+/** A larger share of rows losing their cards in one pass means a refill, not real losses. */
+const LOST_SHARE_MAX = 0.01;
 const EMPTY: Omit<CompanySourceReport, 'done'> = {
   ready: true,
   companies: 0,
@@ -59,6 +71,12 @@ const EMPTY: Omit<CompanySourceReport, 'done'> = {
   boards: 0,
   written: 0,
   removed: 0,
+  removable: 0,
+  checkedRows: 0,
+  lostRows: 0,
+  lostCompanies: 0,
+  lostShare: 0,
+  removalRefused: false,
 };
 
 /** Only the exact words switch the pass on. */
@@ -102,8 +120,8 @@ function nameOnCard(evidence: string): string {
   }
 }
 
-/** The cards of companies, the cards without one, then the rows already written. */
-const WALKS = ['owned', 'ownerless', 'written'] as const;
+/** The cards of companies, the cards without one, then the rows already written: counted, dropped. */
+const WALKS = ['owned', 'ownerless', 'survey', 'drop'] as const;
 type Walk = (typeof WALKS)[number];
 
 class CardReader {
@@ -142,7 +160,7 @@ class CardReader {
 
   /** Company keys of the next cards; an ownerless card stands for the company its slug names. */
   keys(walk: Walk, after: string, limit: number): readonly string[] {
-    const page = this[walk];
+    const page = walk === 'owned' || walk === 'ownerless' ? this[walk] : this.written;
     return (page.all(after, limit) as unknown as { k: string }[]).map(({ k }) => k);
   }
 
@@ -178,6 +196,9 @@ class CardReader {
 const fromCard = (rows: readonly StoredRow[]): readonly string[] =>
   rows.filter(({ evidence }) => evidence.startsWith('card')).map(({ source }) => source);
 
+const removals = (changes: readonly CompanyChange[]): number =>
+  changes.reduce((total, { gone }) => total + gone.length, 0);
+
 export class CompanySourceBackfill {
   private readonly chunk: number;
   private readonly stored: StatementSync;
@@ -187,6 +208,8 @@ export class CompanySourceBackfill {
   private cards: CardReader | undefined;
   private cursor = '';
   private walk = 0;
+  /** Rows the drop walk has already deleted. */
+  private dropped = 0;
   private totals = EMPTY;
 
   constructor(
@@ -214,27 +237,71 @@ export class CompanySourceBackfill {
     if (!this.cards && !hasFreehireCards(this.database)) return this.finish({ ready: false });
     this.cards ??= new CardReader(this.database);
     const cards = this.cards;
-    const keys = cards.keys(WALKS[this.walk] ?? 'written', this.cursor, this.chunk);
-    const changes = keys.flatMap((key) =>
-      WALKS[this.walk] === 'written' ? this.lostOf(cards, key) : this.changeOf(cards, key),
-    );
-    // Counted after the write: a busy database repeats the same portion on the next tick.
-    if (this.options.mode === 'on') this.apply(cards, changes);
-    this.count(changes);
+    const walk = WALKS[this.walk] ?? 'drop';
+    const keys = cards.keys(walk, this.cursor, this.chunk);
+    if (walk === 'survey') this.survey(cards, keys);
+    else if (walk === 'drop') {
+      const lost = keys.flatMap((key) => this.lostOf(cards, key));
+      // The cards may start to vanish after the survey, so the limit holds here as well.
+      const lostRows = this.dropped + removals(lost);
+      if (this.tooMany(lostRows))
+        return this.finish({
+          lostRows,
+          lostShare: lostRows / this.totals.checkedRows,
+          removalRefused: true,
+        });
+      this.apply(cards, lost);
+      this.dropped = lostRows;
+    } else {
+      const changes = keys.flatMap((key) => this.changeOf(cards, key, walk));
+      // Counted after the write: a busy database repeats the same portion on the next tick.
+      if (this.options.mode === 'on') this.apply(cards, changes);
+      this.count(changes);
+    }
     this.cursor = keys[keys.length - 1] ?? this.cursor;
     if (keys.length === this.chunk) return { done: false, ...this.totals };
+    return this.nextWalk(walk);
+  }
+
+  private nextWalk(walk: Walk): CompanySourceReport {
     this.walk += 1;
     this.cursor = '';
-    // Not a single card means the collector is refilling them, not that every company lost its own.
-    const refilling = WALKS[this.walk] === 'written' && this.totals.companies === 0;
-    if (this.walk === WALKS.length || refilling) return this.finish();
+    if (walk === 'drop') return this.finish();
+    if (walk === 'survey') {
+      const { lostRows } = this.totals;
+      if (this.tooMany(lostRows)) return this.finish({ removalRefused: true });
+      if (lostRows === 0 || this.options.mode === 'count') return this.finish();
+    }
     return { done: false, ...this.totals };
   }
 
-  private changeOf(reader: CardReader, companyKey: string): CompanyChange[] {
+  private tooMany(lost: number): boolean {
+    return lost > this.totals.checkedRows * LOST_SHARE_MAX;
+  }
+
+  /** Counts the written rows and those whose cards back nothing any more. */
+  private survey(reader: CardReader, keys: readonly string[]): void {
+    const lost = keys.flatMap((key) => this.lostOf(reader, key));
+    const checkedRows =
+      this.totals.checkedRows + keys.reduce((n, key) => n + this.storedOf(key).length, 0);
+    const lostRows = this.totals.lostRows + removals(lost);
+    this.totals = {
+      ...this.totals,
+      checkedRows,
+      lostRows,
+      lostCompanies: this.totals.lostCompanies + lost.length,
+      lostShare: checkedRows > 0 ? lostRows / checkedRows : 0,
+      removable: this.totals.removable + removals(lost),
+    };
+  }
+
+  private changeOf(reader: CardReader, companyKey: string, walk: Walk): CompanyChange[] {
     const cards = reader.cardsOf(companyKey);
-    if (cards.length === 0) return [];
+    // The first walk has met this company by its own card, the ownerless one included.
+    if (walk === 'ownerless' && cards[0]?.evidence === 'card') return [];
     const sources = reader.sources(cards);
+    // No card, or a card without a single source: whether the rows go is up to the last walks.
+    if (sources.length === 0) return [];
     const stored = new Map(this.storedOf(companyKey).map((row) => [row.source, row]));
     const named = new Set(sources.map(({ source }) => source));
     return [
@@ -254,9 +321,9 @@ export class CompanySourceBackfill {
     ];
   }
 
-  /** The rows of a company that lost its card. */
+  /** The rows of a company that lost its card, or whose cards name no source at all. */
   private lostOf(reader: CardReader, companyKey: string): CompanyChange[] {
-    if (reader.cardsOf(companyKey).length > 0) return [];
+    if (reader.sources(reader.cardsOf(companyKey)).length > 0) return [];
     const gone = fromCard(this.storedOf(companyKey));
     return gone.length > 0
       ? [{ companyKey, cards: [], sources: [], added: [], recounted: [], gone }]
@@ -272,9 +339,10 @@ export class CompanySourceBackfill {
     const boards = sources.filter(({ kind }) => kind === 'board').length;
     this.totals = {
       ...this.totals,
-      companies: this.totals.companies + changes.filter((c) => c.sources.length > 0).length,
+      companies: this.totals.companies + changes.length,
       platforms: this.totals.platforms + sources.length - boards,
       boards: this.totals.boards + boards,
+      removable: this.totals.removable + removals(changes),
     };
   }
 
@@ -298,12 +366,11 @@ export class CompanySourceBackfill {
         for (const source of gone) this.drop.run(companyKey, source);
       }
     });
-    const sum = (of: (change: CompanyChange) => number): number =>
-      work.reduce((total, change) => total + of(change), 0);
     this.totals = {
       ...this.totals,
-      written: this.totals.written + sum((c) => c.added.length + c.recounted.length),
-      removed: this.totals.removed + sum((c) => c.gone.length),
+      written:
+        this.totals.written + work.reduce((n, c) => n + c.added.length + c.recounted.length, 0),
+      removed: this.totals.removed + removals(work),
     };
   }
 
@@ -323,6 +390,7 @@ export class CompanySourceBackfill {
     this.cards = undefined;
     this.cursor = '';
     this.walk = 0;
+    this.dropped = 0;
     this.totals = EMPTY;
     return report;
   }

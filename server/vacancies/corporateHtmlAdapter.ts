@@ -192,7 +192,8 @@ export async function fetchCorporateHtmlVacancies(
     },
   });
 
-  if (!response.ok) return [];
+  // B985: отказ страницы — не «вакансий нет».
+  if (!response.ok) throw new Error(`company_site_page_unreadable: ${response.status}`);
   const html = await response.text();
   return parseHtmlCards(html, endpoint, sourceId, observedAt);
 }

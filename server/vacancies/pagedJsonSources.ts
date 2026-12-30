@@ -54,6 +54,8 @@ export interface PagingPlan {
   readonly pagesPerSync: number;
   /** Пауза между страницами: площадка не должна видеть очередь. */
   readonly delayMs: number;
+  /** Вся лента раз в сутки с продолжением с места обрыва (`dailyPass.ts`). */
+  readonly dailyPass?: { pageAt(targetUrl: string, page: number): PagedRequest };
   first(targetUrl: string, nowMs: number, sourceId?: string): PagedRequest;
   /** Следующая страница или `null`, когда площадка отдала всё. */
   next(previous: PagedRequest, payload: unknown): PagedRequest | null;
@@ -165,6 +167,36 @@ const himalayas: PagingPlan = {
     const jobs = asArray(record(payload).jobs) ?? [];
     if (!cursor || jobs.length === 0) return null;
     return { url: withParam(previous.url, 'cursor', cursor) };
+  },
+};
+
+const ARBEITNOW_PAGES = 30;
+
+/**
+ * Arbeitnow: продолжение — `links.next`. Лента держит только последние дни (27.12: 21 страница,
+ * 3 511 записей за неделю), поэтому даже дочитанная до конца ничего не говорит про остальные
+ * вакансии и только дополняет срез (B985). Предел API — 50 запросов.
+ *
+ * Вся лента читается раз в сутки (UTC), остальные опросы берут первую страницу: новое всегда на
+ * ней, а полный проход каждые два часа стоил 42 тыс. записей в день.
+ */
+const arbeitnow: PagingPlan = {
+  pagesPerSync: ARBEITNOW_PAGES,
+  dailyPass: {
+    pageAt: (targetUrl, page) => {
+      const url = new URL(targetUrl);
+      url.searchParams.set('page', String(page));
+      return { url: url.href };
+    },
+  },
+  delayMs: 1_500,
+  fanWindow: true,
+  first: (targetUrl) => ({ url: targetUrl }),
+  next: (previous, payload) => {
+    const next = text(record(record(payload).links).next);
+    const jobs = asArray(record(payload).data) ?? [];
+    if (!next || jobs.length === 0) return null;
+    return new URL(next).origin === new URL(previous.url).origin ? { url: next } : null;
   },
 };
 
@@ -835,6 +867,7 @@ const trudvsem: PagingPlan = {
 
 const PLANS: Readonly<Record<string, PagingPlan>> = {
   'src-trudvsem': trudvsem,
+  'src-arbeitnow': arbeitnow,
   'src-themuse': themuse,
   'src-himalayas-api': himalayas,
   'src-amazon-jobs': amazon,

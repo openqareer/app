@@ -1,3 +1,5 @@
+import { NAMELESS_TALENTREEF_CLIENTS } from './boardNameSkipList';
+
 /**
  * B969: the directory holds a board number or code where the employer's name
  * should be («21843», «21ed60f6-…», «8a7883d07625…»).
@@ -53,6 +55,8 @@ export function statedBoardName(
 ): string {
   if (boardNameMode() !== 'on' || boardNameLimit() !== Number.POSITIVE_INFINITY) return '';
   if (!sourceName || !isOwnBoardCode(sourceName, board)) return '';
+  // The only caller is TalentReef, whose board is the client id.
+  if (NAMELESS_TALENTREEF_CLIENTS.has(board)) return '';
   const names = new Set(stated.map((name) => name.trim()).filter(Boolean));
   const [only] = names;
   return names.size === 1 && only && !isBoardCode(only) ? only : '';

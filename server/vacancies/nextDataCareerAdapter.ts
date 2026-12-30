@@ -129,14 +129,15 @@ export async function fetchNextDataVacancies(
     },
   });
 
-  if (!response.ok) return [];
+  // B985: отказ и нераспознанная страница — ошибки, а не «вакансий нет».
+  if (!response.ok) throw new Error(`company_site_page_unreadable: ${response.status}`);
 
   const html = await response.text();
   const pageProps = extractNextDataProps(html);
-  if (!pageProps) return [];
+  if (!pageProps) throw new Error('company_site_payload_unreadable');
 
   const jobs = endpoint.extractJobs(pageProps);
-  if (!Array.isArray(jobs)) return [];
+  if (!Array.isArray(jobs)) throw new Error('company_site_payload_unreadable');
 
   return mapNextJobs(jobs, endpoint, sourceId, observedAt);
 }

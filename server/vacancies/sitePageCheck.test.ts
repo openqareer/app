@@ -234,6 +234,27 @@ describe('обход страниц сайтов компаний (B911)', () =>
   });
 });
 
+describe('B985: надпись «закрыто» на сайтах компаний', () => {
+  it('журнал называет снятые и оставленные на площадках с надписью', async () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const role = (n: number) => `https://careers.example.com/job/Town-Role/146687833${n}/`;
+    const database = pool([
+      { id: 'closed', url: role(1) },
+      { id: 'open', url: role(2) },
+      { id: 'other' },
+    ]);
+    const status = (url: string) => (url === role(2) ? 200 : 404);
+    await run(database, status).report;
+    await run(database, status, NOW + 2 * HOUR).report;
+
+    const lines = info.mock.calls.map(([line]) => JSON.parse(String(line)));
+    expect(lines.filter((line) => line.event === 'page_removal_tally')).toEqual([
+      { event: 'page_removal_tally', path: 'closed_text', via: 'site_page', removed: 1, kept: 0 },
+    ]);
+    info.mockRestore();
+  });
+});
+
 describe('темп на хост (B911)', () => {
   it('один запрос в 2 с на хост; 429 с Retry-After ставит хост на паузу', async () => {
     let now = NOW;

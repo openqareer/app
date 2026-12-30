@@ -3,6 +3,7 @@ import { publicFetch } from '../../connectors/publicFetch';
 import { readBoundedText } from '../../connectors/readBoundedJson';
 import { RobotsPolicyLoader } from '../robotsPolicyLoader';
 import { inStage } from '../syncStages';
+import { readVacancyBytes, readVacancyText } from '../vacancyResponse';
 
 /**
  * HTTP-клиент лент, перенесённых из freehire (B641).
@@ -145,7 +146,10 @@ async function acquireHostRequest(
   const state = hostRequests.get(host) ?? { active: 0, nextStartAt: 0, waiters: [] };
   hostRequests.set(host, state);
   while (state.active >= MAX_HOST_IN_FLIGHT) {
-    await inStage('queue_freehire', () => new Promise<void>((resolve) => state.waiters.push(resolve)));
+    await inStage(
+      'queue_freehire',
+      () => new Promise<void>((resolve) => state.waiters.push(resolve)),
+    );
   }
   state.active += 1;
 
@@ -339,7 +343,7 @@ export function createFeedClient(options: FeedClientOptions = {}): FeedClient {
   };
   return {
     async getJson(url, init = {}) {
-      const body = await (await request(config, url, init, 'application/json')).text();
+      const body = await readVacancyText(await request(config, url, init, 'application/json'), url);
       try {
         return JSON.parse(body) as unknown;
       } catch {
@@ -348,16 +352,16 @@ export function createFeedClient(options: FeedClientOptions = {}): FeedClient {
     },
     async getText(url, init = {}) {
       const accept = 'text/html,application/xhtml+xml,application/xml';
-      return (await request(config, url, init, accept)).text();
+      return readVacancyText(await request(config, url, init, accept), url);
     },
     async getTextResolved(url, init = {}) {
       const accept = 'text/html,application/xhtml+xml,application/xml';
       const response = await request(config, url, init, accept);
-      return { text: await response.text(), url: response.url || url };
+      return { text: await readVacancyText(response, url), url: response.url || url };
     },
     async getBytes(url) {
       const res = await request(config, url, {}, 'application/xml,application/gzip,*/*');
-      return new Uint8Array(await res.arrayBuffer());
+      return readVacancyBytes(res, url);
     },
     pause: (ms) => config.sleep(ms),
   };

@@ -89,6 +89,12 @@ describe('B983: роль head и выше не берёт младшую дол�
     ['Manager of Procurement', 'Vice President of Procurement'],
     ['Manager of Marketing Analytics', 'VP of Marketing'],
     ['Financial Analyst, Center of Finance', 'Head of Finance'],
+    // Вторая правка: «ведущий/старший/главный» младшую должность руководящей не делают.
+    ['Старший менеджер по закупкам', 'Директор по закупкам'],
+    ['Ведущий специалист по закупкам', 'Директор по закупкам'],
+    ['Главный специалист по закупкам', 'Вице-президент по закупкам'],
+    ['Senior Manager of Marketing', 'VP of Marketing'],
+    ['Lead Engineer of Platform', 'Head of Platform'],
   ])('не совпадает: %s / %s', (title, role) => {
     expect(titleMatchesRole(title, role)).toBe(false);
   });
@@ -100,9 +106,10 @@ describe('B983: роль head и выше не берёт младшую дол�
     ['Director of Procurement', 'Head of Procurement'],
     ['Начальник отдела закупок', 'Руководитель отдела закупок'],
     // Есть и младшее, и старшее слово.
-    ['Старший менеджер по закупкам', 'Директор по закупкам'],
-    ['Ведущий специалист по закупкам', 'Директор по закупкам'],
-    ['Senior Manager of Marketing', 'VP of Marketing'],
+    // Старшее слово руководящей должности рядом с младшим.
+    ['Директор по закупкам / менеджер', 'Вице-президент по закупкам'],
+    ['Главный инженер по эксплуатации зданий', 'Директор по эксплуатации зданий'],
+    ['Главный бухгалтер по расчетам с поставщиками', 'Директор по расчетам с поставщиками'],
     ['Head of Product, Business Analyst of Finance', 'Head of Finance'],
     // Управляющие должности.
     ['General Manager of Marketing', 'VP of Marketing'],
@@ -125,5 +132,23 @@ describe('B983: роль head и выше не берёт младшую дол�
     expect(titleMatchesRole('Менеджер по закупкам', 'Руководитель проектов по закупкам')).toBe(
       true,
     );
+  });
+});
+
+describe('B983: сокращения руководящих названий', () => {
+  it.each([
+    ['Dir. of Procurement', 'Director of Procurement'],
+    ['Dir, Marketing Analytics', 'Director of Marketing Analytics'],
+    ['Sr. Director of Procurement', 'Senior Director of Procurement'],
+    ['Assistant Vice President of Procurement', 'AVP of Procurement'],
+  ])('совпадает: %s / %s', (title, role) => {
+    expect(titleMatchesRole(title, role)).toBe(true);
+  });
+
+  it('роль AVP и Dir — руководящая: менеджера по словам не берёт', () => {
+    expect(
+      titleMatchesRole('Manager of Procurement', 'Assistant Vice President of Procurement'),
+    ).toBe(false);
+    expect(titleMatchesRole('Manager of Procurement', 'Sr. Dir. of Procurement')).toBe(false);
   });
 });

@@ -12,6 +12,9 @@ import { SELECTION_LIVENESS_TABLE } from './selectionLiveness';
  *
  * Дорожки набора: 0 — ждут второго или третьего «нет»; 1–5 — неспрошенные классов 0–4;
  * 6 — повторы по давности срока. Иначе повторы старших классов не пускали бы младшие.
+ *
+ * `site_page_queued` — присланные сюда выборкой, сверкой подборок и дочитыванием: у них уже есть
+ * «нет», поэтому их спрашивают и тогда, когда список всё ещё показывает вакансию.
  */
 export const HOUR_MS = 3_600_000;
 export const DAY_MS = 24 * HOUR_MS;
@@ -45,6 +48,7 @@ CREATE INDEX IF NOT EXISTS site_page_check_due ON site_page_check (lane, due_ms)
 CREATE INDEX IF NOT EXISTS site_page_check_circle ON site_page_check (class, verdict);
 CREATE INDEX IF NOT EXISTS site_page_check_source ON site_page_check (source_id, asked_ms);
 CREATE INDEX IF NOT EXISTS site_page_check_host ON site_page_check (host, verdict, asked_ms);
+CREATE TABLE IF NOT EXISTS site_page_queued (id TEXT PRIMARY KEY) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS site_page_build (
   id INTEGER PRIMARY KEY CHECK (id = 1),
   built_ms INTEGER NOT NULL DEFAULT 0,
@@ -70,7 +74,8 @@ INSERT INTO site_page_check (id, source_id, host, class, lane, due_ms)
 VALUES (?, ?, ?, ?, ?, ?)
 ON CONFLICT (id) DO UPDATE SET class = excluded.class, lane = excluded.lane, due_ms = excluded.due_ms
  WHERE site_page_check.verdict = ''
-   AND (site_page_check.class <> excluded.class OR site_page_check.due_ms <> excluded.due_ms)`;
+   AND (site_page_check.class <> excluded.class OR site_page_check.due_ms <> excluded.due_ms)
+   AND NOT EXISTS (SELECT 1 FROM site_page_queued q WHERE q.id = site_page_check.id)`;
 
 /** Повтор открытой и той, что источник снова видит. */
 export const SEEN_AGAIN_MS = 3 * DAY_MS;
@@ -328,12 +333,14 @@ function stillDue(database: DatabaseSync, ids: readonly string[], nowMs: number)
        verdict = CASE verdict WHEN '' THEN 'removed' ELSE verdict END WHERE id = ?`,
   );
   const later = database.prepare('UPDATE site_page_check SET due_ms = ? WHERE id = ?');
+  const queued = database.prepare('SELECT 1 FROM site_page_queued WHERE id = ?');
   return inTransaction(database, () =>
     ids.flatMap((id) => {
       const row = pool.get(id) as
         { sourceId: string; url: string; expired: number; observedMs: number } | undefined;
       if (!row || row.expired === 1) removed.run(id);
-      else if (row.observedMs >= nowMs - DAY_MS) later.run(nowMs + SEEN_AGAIN_MS, id);
+      else if (row.observedMs >= nowMs - DAY_MS && !queued.get(id))
+        later.run(nowMs + SEEN_AGAIN_MS, id);
       else return [{ id, sourceId: row.sourceId, url: row.url }];
       return [];
     }),
@@ -386,4 +393,33 @@ export function sitePageCircle(
          FROM site_page_check INDEXED BY site_page_check_circle GROUP BY 1, 2`,
     )
     .all() as unknown as { class: number; verdict: string; n: number }[];
+}
+
+/** Ответ 403 и обрыв обхода свой суточный срок держат; уже ждущая второго «нет» идёт своим. */
+const QUEUE = `
+INSERT INTO site_page_check (id, source_id, host, class, lane, due_ms)
+VALUES (?, ?, ?, 4, ${AWAITING_LANE}, ?)
+ON CONFLICT (id) DO UPDATE SET verdict = '', reason = NULL, gone_ms = NULL, noes = 0, held = 0,
+       bare = 0, lane = excluded.lane,
+       due_ms = CASE site_page_check.lane WHEN excluded.lane
+                THEN min(site_page_check.due_ms, excluded.due_ms) ELSE excluded.due_ms END
+ WHERE (site_page_check.noes = 0 AND site_page_check.verdict <> 'unknown')
+    OR site_page_check.due_ms >= ${NEVER_MS}`;
+
+/**
+ * «Нет» не от обхода сайта компании не снимает вакансию: она встаёт к обходу первой очередью,
+ * и снимают его два ответа.
+ */
+export function queueSitePageCheck(database: DatabaseSync, id: string, nowMs: number): void {
+  prepareSitePageQueue(database);
+  const row = database
+    .prepare(
+      `SELECT source_id AS sourceId, url FROM vacancy_pool_index WHERE id = ? AND expired = 0`,
+    )
+    .get(id) as { sourceId: string; url: string } | undefined;
+  if (!row) return;
+  inTransaction(database, () => {
+    database.prepare(QUEUE).run(id, row.sourceId, hostOf(row.url), nowMs);
+    database.prepare('INSERT OR IGNORE INTO site_page_queued (id) VALUES (?)').run(id);
+  });
 }

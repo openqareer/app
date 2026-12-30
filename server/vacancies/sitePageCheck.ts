@@ -105,9 +105,9 @@ async function ask(deps: SitePageCheckDeps, link: QueuedLink): Promise<Answer | 
   try {
     const outcome = await strictClosureProbe(deps.probe)(url);
     if (outcome.error && deps.pace?.paused(hostOf(url))) return undefined;
-    const { verdict } = judgeLinkOutcome(outcome, url);
+    const { verdict, redirect } = judgeLinkOutcome(outcome, url);
     if (verdict === 'unknown') return unanswered(link, outcome.status ?? outcome.error);
-    return { link, verdict, ...(outcome.bare ? { bare: true } : {}) };
+    return { link, verdict, redirect, ...(outcome.bare ? { bare: true } : {}) };
   } catch (error) {
     return unanswered(link, error instanceof Error ? error.message : String(error));
   }

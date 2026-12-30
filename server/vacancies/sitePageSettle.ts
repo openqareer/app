@@ -1,5 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { logGoneEvidence } from './goneEvidence';
+import { hasClosedPageText } from './closedPageText';
+import { logRemovalTally } from './removalTally';
 import type { LinkProbe, LinkProbeOutcome } from './linkLivenessProbe';
 import { pageRemovalEnabled } from './pageConfirmedRemoval';
 import {
@@ -30,6 +32,8 @@ export interface Answer {
   readonly reason?: string;
   /** Открыта с кодом 200, а признаков вакансии на странице нет. */
   readonly bare?: boolean;
+  /** Ответ «нет» дан переходом: хост и путь. */
+  readonly redirect?: string;
 }
 
 export interface SettleDeps {
@@ -58,6 +62,7 @@ export interface Candidate {
   readonly goneMs: number;
   readonly noes: number;
   readonly held: boolean;
+  readonly redirect?: string;
 }
 
 export interface Recorded {
@@ -76,6 +81,7 @@ export function recordAnswers(database: DatabaseSync, answers: readonly Answer[]
     `UPDATE site_page_check SET asked_ms = ?, verdict = ?, reason = NULL, gone_ms = NULL,
        noes = 0, held = 0, bare = ?, lane = ${REPEAT_LANE}, due_ms = ? WHERE id = ?`,
   );
+  const unqueue = database.prepare('DELETE FROM site_page_queued WHERE id = ?');
   const unknown = database.prepare(
     `UPDATE site_page_check SET asked_ms = ?, verdict = 'unknown', reason = ?, due_ms = ?,
        lane = CASE WHEN noes > 0 THEN ${AWAITING_LANE} ELSE ${REPEAT_LANE} END WHERE id = ?`,
@@ -85,12 +91,13 @@ export function recordAnswers(database: DatabaseSync, answers: readonly Answer[]
        noes = noes + 1, lane = ${AWAITING_LANE}, due_ms = ? WHERE id = ?`,
   );
   const candidates = inTransaction(database, () =>
-    answers.flatMap(({ link, verdict, reason, bare }) => {
+    answers.flatMap(({ link, verdict, reason, bare, redirect }) => {
       if (verdict === 'open') {
         const missing = !stored.get(link.id);
         if (missing) openMissing = [...openMissing, link.id];
         const answer = missing ? 'open_missing' : 'open';
         open.run(nowMs, answer, bare ? 1 : 0, nowMs + OPEN_AGAIN_MS, link.id);
+        unqueue.run(link.id);
         return [];
       }
       if (verdict === 'unknown') {
@@ -101,7 +108,7 @@ export function recordAnswers(database: DatabaseSync, answers: readonly Answer[]
       const goneMs = state.goneMs ?? nowMs;
       gone.run(nowMs, goneMs, goneMs + HOUR_MS, link.id);
       if (state.noes < 1 || nowMs - goneMs < HOUR_MS) return [];
-      return [{ link, goneMs, noes: state.noes + 1, held: state.held === 1 }];
+      return [{ link, goneMs, noes: state.noes + 1, held: state.held === 1, redirect }];
     }),
   );
   return { candidates, openMissing };
@@ -198,6 +205,14 @@ const sourcesOf = (list: readonly Decision[]): string[] => [
   ...new Set(list.map(({ link }) => link.sourceId)),
 ];
 
+/** B985: сайты компаний на площадках с надписью «закрыто»: снятые и удержанные после «нет». */
+function tallyClosedText(decisions: readonly Decision[]): void {
+  const onPlatforms = decisions.filter(({ link }) => hasClosedPageText(link.url));
+  const removed = onPlatforms.filter(({ verdict }) => verdict === 'gone').length;
+  const kept = onPlatforms.length - removed;
+  logRemovalTally({ path: 'closed_text', via: 'site_page', removed, kept });
+}
+
 /**
  * Решает судьбу кандидатов — один раз, когда записаны все ответы такта: «закрыты почти все»
  * считается по источнику целиком, по части ответов сбой сайта не виден. Прерванный до этого такт
@@ -211,6 +226,7 @@ export async function settleCandidates(
   const decisions = await decide(deps, candidates, nowMs);
   const retired = decisions.filter(({ verdict }) => verdict === 'gone').map(({ link }) => link);
   if (retired.length > 0) deps.retire(retired, nowMs);
+  tallyClosedText(decisions);
   const mark = deps.database.prepare(
     'UPDATE site_page_check SET verdict = ?, held = ?, due_ms = ?, reason = ? WHERE id = ?',
   );
@@ -220,8 +236,11 @@ export async function settleCandidates(
       mark.run(verdict, verdict === 'held' ? 1 : 0, dueMs, reason ?? null, link.id);
     }
   });
+  const redirects = new Map(candidates.map(({ link, redirect }) => [link.id, redirect]));
   for (const { id, url } of retired) {
-    logGoneEvidence('link_probe', { id, url, verdict: 'gone', reason: 'site_page_check' });
+    const redirect = redirects.get(id);
+    const evidence = { id, url, verdict: 'gone', reason: 'site_page_check', redirect };
+    logGoneEvidence('link_probe', evidence);
   }
   const held = decisions.filter(({ verdict }) => verdict === 'held');
   return {

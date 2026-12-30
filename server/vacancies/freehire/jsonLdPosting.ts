@@ -1,5 +1,6 @@
 import { htmlToFeedText } from '../../connectors/feedText';
 import { elementInnerHtml } from '../htmlElement';
+import { successFactorsPlace } from './successFactorsPlace';
 import { isSuccessFactorsPage, successFactorsText } from './successFactorsText';
 
 /**
@@ -114,12 +115,14 @@ function pastDate(value: string): string {
 export interface MicrodataOptions {
   /** `false` — дату из атрибута не брать: по ней вакансия снялась бы по возрасту. */
   readonly attributeDate?: boolean;
+  /** Адрес страницы: по нему проверяется город из `streetAddress` у SuccessFactors. */
+  readonly pageUrl?: string;
 }
 
 /** Read one schema.org JobPosting microdata record from a server-rendered detail page. */
 export function readJobPostingMicrodata(
   html: string,
-  { attributeDate = true }: MicrodataOptions = {},
+  { attributeDate = true, pageUrl }: MicrodataOptions = {},
 ): JsonLdPosting[] {
   if (!/itemtype=["'][^"']*(?:https?:\/\/)?schema\.org\/JobPosting\b/i.test(html)) return [];
   const field = (property: string): string => {
@@ -146,17 +149,18 @@ export function readJobPostingMicrodata(
   };
   const title = field('title');
   if (!title) return [];
-  const location = [field('addressLocality'), field('addressRegion'), field('addressCountry')]
-    .filter(Boolean)
-    .join(', ');
+  const successFactors = isSuccessFactorsPage(html);
+  const location =
+    [field('addressLocality'), field('addressRegion'), field('addressCountry')]
+      .filter(Boolean)
+      .join(', ') ||
+    (successFactors ? successFactorsPlace(html, field('streetAddress'), pageUrl) : '');
   return [
     {
       title,
       company: field('hiringOrganization'),
       description:
-        (isSuccessFactorsPage(html) ? successFactorsText(html) : '') ||
-        field('description') ||
-        title,
+        (successFactors ? successFactorsText(html) : '') || field('description') || title,
       location,
       datePosted: pastDate(field('datePosted')),
       remote: /remote|telecommute/i.test(`${title} ${location} ${field('jobLocationType')}`),
