@@ -2,9 +2,9 @@ import { createHash } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { careerInstructionsForRole, careerPromptRevision } from './careerRolePrompts';
 
-/** sha256 `careerInstructionsForRole('career_consultant')` с правилом карточки правок (B930, 23.12.2026). */
+/** sha256 `careerInstructionsForRole('career_consultant')` с правилом карточки правок и спорными числами (B930, 30.12.2026). */
 const MAIN_CONSULTANT_PROMPT_SHA256 =
-  'e9393a03488a7d4190096abe74eed1d80724c6989d872a9550fe9b2f61c755bf';
+  '841d43006bf4802612b73a9336eab1baab2268e03ee5e8bd584bf903b3d622c1';
 const OLD_RULE = 'Верни careerTrack = null и actionProposals = []';
 const OLD_FULL =
   '- Верни careerTrack = null и actionProposals = []; итоговый трек оркестратор\n  берёт только из валидированного вклада стратега.';
@@ -21,7 +21,7 @@ describe('consultant prompt and the short-schema switch (B-H2)', () => {
 
     expect(text).toContain(OLD_RULE);
     expect(text).not.toContain(NEW_RULE);
-    expect(careerPromptRevision('career_consultant')).toBe('career-consultant-v1.12-2026-12-23');
+    expect(careerPromptRevision('career_consultant')).toBe('career-consultant-v1.13-2026-12-30');
     expect(createHash('sha256').update(text).digest('hex')).toBe(MAIN_CONSULTANT_PROMPT_SHA256);
   });
 
@@ -33,7 +33,7 @@ describe('consultant prompt and the short-schema switch (B-H2)', () => {
     expect(on).toContain(NEW_RULE);
     expect(on).not.toContain(OLD_RULE);
     expect(on.replace(NEW_FULL, OLD_FULL)).toBe(off);
-    expect(careerPromptRevision('career_consultant')).toBe('career-consultant-v1.12-2026-12-23');
+    expect(careerPromptRevision('career_consultant')).toBe('career-consultant-v1.13-2026-12-30');
   });
 
   it('leaves the other roles alone', () => {
