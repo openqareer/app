@@ -162,6 +162,7 @@ import {
   type ChannelTier,
 } from './syncWave';
 import { minutesSinceRead, SIDE_LANE_SOURCE_IDS, splitLanes } from './sideLane';
+import { staleReading, type StalePlatform } from './platformStaleness';
 import { countsMayBeStale, emptyReading, noteEmptyReading } from './emptyReading';
 import { tallyStaleReasons, type StaleTally } from './staleReasons';
 import {
@@ -3590,6 +3591,22 @@ export class MultiSourceVacancyEngine {
     this.readingDay?.flush(Date.now());
     this.reclusterIfChanged();
     return outcomes;
+  }
+
+  /** B886: площадки без чтения дольше суток; вызвавший пишет их в журнал. */
+  public reportStalePlatforms(nowMs: number = Date.now()): StalePlatform[] {
+    const report: StalePlatform[] = [];
+    for (const source of this.sources.values()) {
+      if (!source.enabled || !SIDE_LANE_SOURCE_IDS.has(source.id)) continue;
+      const seen = this.observations.get(source.id) ?? emptySourceObservations();
+      const stale = staleReading(seen, nowMs);
+      if (!stale) continue;
+      const staleReportedAt = new Date(nowMs).toISOString();
+      this.observations.set(source.id, { ...seen, staleReportedAt });
+      this.persistSourceState(source);
+      report.push({ sourceId: source.id, name: source.name, ...stale });
+    }
+    return report;
   }
 
   /** Чтения, начатые последним тактом сверх волны. */
