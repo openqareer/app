@@ -635,6 +635,20 @@ describe('B787: форма работодателя из приложения', 
     expect((await call(app, 'GET', url('v1'), other)).json().data.total).not.toBe(3);
   });
 
+  it('не спрашивает второй раз то, что отвечено у другой вакансии', async () => {
+    const { app, seed } = await setup();
+    seed(flagged, 'v1');
+    seed(flagged, 'v2');
+    const question = { text: 'Notice period', required: true, kind: 'text' as const };
+    const form = (id: string) => ({ ...ATS_FORM, questions: [{ ...question, id }] });
+    await call(app, 'PUT', url('v1', '/ats-form'), flagged, form('ats-first'));
+    const answers = [{ questionId: 'ats-first', text: '2 weeks' }];
+    await call(app, 'PUT', url('v1', '/answers'), flagged, { answers });
+    const next = await call(app, 'PUT', url('v2', '/ats-form'), flagged, form('ats-second'));
+    expect(next.json().data.answers).toEqual([{ questionId: 'ats-second', text: '2 weeks' }]);
+    expect(next.json().data.missingRequired).toBe(0);
+  });
+
   it('открытая вкладка со старыми номерами не стирает ответы новой формы', async () => {
     const { app, seed } = await setup();
     seed(flagged, 'v1');
