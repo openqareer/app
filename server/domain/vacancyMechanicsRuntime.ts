@@ -225,6 +225,10 @@ export class VacancyMechanicsRuntime {
     const state = this.fit.getJobState(input);
     return state !== undefined && state !== 'failed' && !this.lostItsResult(input);
   }
+  /** B990: this input was already queued once, whatever came of it. */
+  hasFitJob(input: VacancyFitInput): boolean {
+    return this.fit.getJobState(input) !== undefined;
+  }
   /** B877: the count finished without an answer of the model; «Повторить» on the card asks again. */
   private unansweredNow(input: VacancyFitInput): boolean {
     if (this.fit.getJobState(input) !== 'completed') return false;

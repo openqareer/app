@@ -28,6 +28,10 @@ const SERVICE_KEYS = new Set(['id', 'entryId', 'memoryId', 'sourceMessageIds', '
 const printed = (document: ResumeDocument): unknown =>
   JSON.parse(JSON.stringify(document, (key, value: unknown) => (SERVICE_KEYS.has(key) ? undefined : value)));
 
+/** Одинаковый печатный текст, даже если строки в профиле получили новые номера; оценка объёма не в счёт. */
+export const printedDigest = ({ length: _length, ...document }: ResumeDocument): string =>
+  createHash('sha256').update(canonicalJson(printed(document as ResumeDocument))).digest('hex');
+
 export function withDigest(document: ResumeDocument): GeneralResumeSnapshot {
   return { document, digest: createHash('sha256').update(canonicalJson(printed(document))).digest('hex') };
 }

@@ -41,6 +41,16 @@ export class SqliteResumeEditChoicesRepository {
     ) as ResumeEditChoices;
   }
 
+  /** Отметка всех решений кандидата: шифр начинается со случайных байтов, поэтому любое сохранение её меняет. */
+  mark(candidateId: string): string {
+    const rows = this.database
+      .prepare(
+        'SELECT vacancy_id, substr(choices_cipher, 1, 42) AS head FROM candidate_resume_edit_choices WHERE candidate_id = ? ORDER BY vacancy_id',
+      )
+      .all(candidateId) as Array<{ vacancy_id: string; head: string }>;
+    return rows.map((row) => `${row.vacancy_id}:${row.head}`).join('\n');
+  }
+
   save(candidateId: string, vacancyId: string, choices: ResumeEditChoices, now: string): void {
     this.database
       .prepare(

@@ -9,7 +9,9 @@ import { relevanceOf, type ResumeRelevance } from '../domain/resumeRelevance';
 import { composedResume, withProjectNames } from '../domain/resumeComposition';
 import { fitVacancyResume, KEEP_RESULTS, RECENT_FIRST, type SheetFit } from '../domain/resumeSheetVolume';
 import { sheetFit } from '../resumeBuilder/resumeSheetFit';
-import { tailorResumeSlice } from '../domain/resumeVacancyEdits';
+import { cardLifting, provenLifting, tailorResumeSlice, type Lifting } from '../domain/resumeVacancyEdits';
+import { decisionsMark, isUndecided } from '../domain/resumeDecisions';
+import { stillPrinted } from '../domain/resumePrinted';
 import { resolveRowVacancyCluster } from '../vacancies/poolVacancyCluster';
 import { wasSent } from '../../shared/applicationSent';
 import { sheetFromDocument } from '../../shared/resumeBuilder/documentSheet';
@@ -17,7 +19,7 @@ import { NO_EDIT_CHOICES, type ResumeEditChoices } from '../../shared/resumeVaca
 import type { VacancyCluster } from '../domain/unifiedVacancy';
 import type { RouteDeps } from './deps';
 import { candidatePlan } from './helpers';
-import { documentForVacancy, readGeneralSnapshot, withDigest } from './generalResume';
+import { documentForVacancy, printedDigest, readGeneralSnapshot, withDigest } from './generalResume';
 import { buildVersionContent, canonicalJson, currentMaster, type CandidateResumeMaster } from './resumeMaster';
 import { readVacancyFitTarget, vacancyFitContext } from './vacancyFitContext';
 
@@ -124,6 +126,16 @@ export function vacancyRelevance(deps: RouteDeps, candidateId: string, cluster: 
   return relevanceOf(view, cluster.skills);
 }
 
+/** Что поднимать в резюме под вакансию: по разбору, который уже готов (B990). */
+export const vacancyLifting = (
+  deps: RouteDeps,
+  candidateId: string,
+  cluster: VacancyCluster,
+  slice: TargetedResumeSlice,
+  choices: ResumeEditChoices,
+  relevance: ResumeRelevance = vacancyRelevance(deps, candidateId, cluster),
+): Lifting => provenLifting(slice, relevance, choices);
+
 const VERSION_FILE = /-(\p{Hex_Digit}{8}(?:-\p{Hex_Digit}{4}){3}-\p{Hex_Digit}{12})\.json$/u;
 
 /** Снимок резюме, с которым отклик уже ушёл: после отправки он не пересобирается. */
@@ -132,14 +144,31 @@ function sentSnapshot(deps: RouteDeps, candidateId: string, applicationId: strin
   return application && wasSent(application) ? linkedSnapshot(deps, candidateId, applicationId) : undefined;
 }
 
-function sentVersion(deps: RouteDeps, candidateId: string, cluster: VacancyCluster): StoredResumeVersion | undefined {
-  for (const application of deps.candidateStore.listApplications(candidateId)) {
-    if (!wasSent(application)) continue;
-    const { clusterId } = application;
-    const same =
+const applicationsOf = (deps: RouteDeps, candidateId: string, cluster: VacancyCluster) =>
+  deps.candidateStore.listApplications(candidateId).filter(
+    ({ clusterId }) =>
       clusterId === cluster.id ||
-      (clusterId !== null && resolveRowVacancyCluster(deps.multiSourceEngine, clusterId)?.id === cluster.id);
-    if (!same) continue;
+      (clusterId !== null && resolveRowVacancyCluster(deps.multiSourceEngine, clusterId)?.id === cluster.id),
+  );
+
+/** Версии, которые кандидат одобрил для отклика на эту вакансию, от свежей к старой. */
+function approvedVersions(deps: RouteDeps, candidateId: string, cluster: VacancyCluster): StoredResumeVersion[] {
+  const { documents } = deps.candidateStore.getSnapshot(candidateId);
+  const ids = applicationsOf(deps, candidateId, cluster).flatMap(({ id }) =>
+    documents
+      .filter(({ kind, fileName }) => kind === 'resume' && fileName.startsWith(snapshotFilePrefix(id)))
+      .sort((left, right) => right.createdAt.localeCompare(left.createdAt))
+      .flatMap(({ fileName }) => VERSION_FILE.exec(fileName)?.[1] ?? []),
+  );
+  return [...new Set(ids)].flatMap((id) => {
+    const version = candidateVersion(deps, candidateId, id);
+    return version?.status === 'approved' ? [version] : [];
+  });
+}
+
+function sentVersion(deps: RouteDeps, candidateId: string, cluster: VacancyCluster): StoredResumeVersion | undefined {
+  for (const application of applicationsOf(deps, candidateId, cluster)) {
+    if (!wasSent(application)) continue;
     const versionId = VERSION_FILE.exec(sentSnapshot(deps, candidateId, application.id)?.fileName ?? '')?.[1];
     const version = versionId ? candidateVersion(deps, candidateId, versionId) : undefined;
     if (version) return version;
@@ -176,7 +205,21 @@ export const vacancySheetFit = (candidateId: string, translate: Translate, tailo
 type Planned =
   | { readonly stored: StoredResumeVersion }
   | { readonly stored: null; readonly id: string; readonly draft: ResumeVersionContent; readonly target: VersionTarget };
-type VersionTarget = Pick<ResumeVersionContent, 'vacancyId' | 'vacancyCompany'>;
+type VersionTarget = Pick<ResumeVersionContent, 'vacancyId' | 'vacancyCompany' | 'decisions'>;
+
+interface BuildRule {
+  /** Нет — нынешний отбор. */
+  readonly rule?: typeof RECENT_FIRST;
+  readonly onRealSheet: boolean;
+  readonly lifting: (slice: TargetedResumeSlice) => Lifting;
+}
+
+/** Прежние сборки: по ним узнаётся резюме, одобренное до того, как правила поменялись. */
+const PAST_BUILDS: readonly BuildRule[] = [
+  { rule: RECENT_FIRST, onRealSheet: false, lifting: cardLifting },
+  { rule: KEEP_RESULTS, onRealSheet: false, lifting: cardLifting },
+  { rule: KEEP_RESULTS, onRealSheet: true, lifting: cardLifting },
+];
 
 /** Какая версия сейчас у вакансии: ушедшая, одобренная или новая сборка. Ничего не записывает. */
 function plannedVersion(
@@ -188,16 +231,20 @@ function plannedVersion(
 ): Planned {
   const sent = sentVersion(deps, candidateId, cluster);
   if (sent) return { stored: sent };
-  const tailor = (slice: ReturnType<typeof targetedSliceFor>) => tailorResumeSlice(slice, choices);
   const translate = vacancyTranslator(deps, candidateId, master, choices);
   const relevance = vacancyRelevance(deps, candidateId, cluster);
   const now = new Date();
   const { title, requirements } = versionTarget(cluster);
   const company = cluster.canonicalCompany.trim().slice(0, 300);
-  const target = { vacancyId: cluster.id, ...(company ? { vacancyCompany: company } : {}) };
-  const build = (rule?: typeof RECENT_FIRST) => {
+  const target = { vacancyId: cluster.id, ...(company ? { vacancyCompany: company } : {}), decisions: decisionsMark(choices) };
+  const current: BuildRule = {
+    onRealSheet: true,
+    lifting: (slice) => vacancyLifting(deps, candidateId, cluster, slice, choices, relevance),
+  };
+  const build = ({ rule, onRealSheet, lifting }: BuildRule) => {
+    const tailor = (slice: TargetedResumeSlice) => tailorResumeSlice(slice, choices, lifting(slice));
     const fit = (slice: TargetedResumeSlice) => {
-      const onSheet = rule ? undefined : vacancySheetFit(candidateId, translate, slice.document);
+      const onSheet = onRealSheet ? vacancySheetFit(candidateId, translate, slice.document) : undefined;
       return withoutOwnCity(
         choices.composition ? composedResume(slice, choices.composition, relevance, onSheet?.all) : fitVacancyResume(slice, relevance, now, rule, onSheet),
       );
@@ -206,13 +253,30 @@ function plannedVersion(
     // Разбор появился или обновился после прежней версии: она собирается заново, уже по нему.
     return { content, id: stableVersionId(candidateId, cluster.id, master.revision, content.snapshot) };
   };
-  // B964: одобренное по прежнему отбору не пересобирается, пока сами данные те же.
-  for (const rule of [RECENT_FIRST, KEEP_RESULTS]) {
-    const approved = candidateVersion(deps, candidateId, build(rule).id);
-    if (approved?.status === 'approved') return { stored: approved };
+  const approved = approvedVersions(deps, candidateId, cluster);
+  const slice = targetedSliceFor(master, cluster);
+  const whole = tailorResumeSlice(slice, choices, current.lifting(slice)).document;
+  const [latest] = approved;
+  if (latest && isKept(deps, candidateId, latest, choices, [translate(documentForVacancy(whole), whole), whole])) return { stored: latest };
+  // B964: одобренное по прежнему отбору не пересобирается, пока напечатанное в нём то же.
+  for (const past of approved.length > 0 ? [current, ...PAST_BUILDS] : PAST_BUILDS.filter(({ onRealSheet }) => !onRealSheet)) {
+    const { content, id } = build(past);
+    const digest = printedDigest(content.snapshot.document);
+    const same = approved.find(({ snapshot }) => printedDigest(snapshot.document) === digest) ?? candidateVersion(deps, candidateId, id);
+    if (same?.status === 'approved') return { stored: same };
   }
-  const { content: draft, id } = build();
+  const { content: draft, id } = build(current);
   return { stored: null, id, draft, target };
+}
+
+/** B990: решения кандидата те же, и всё напечатанное в одобренной версии в профиле не изменилось. */
+function isKept(deps: RouteDeps, candidateId: string, version: StoredResumeVersion, choices: ResumeEditChoices, documents: readonly [ResumeDocument, ResumeDocument]): boolean {
+  if (version.decisions ? version.decisions !== decisionsMark(choices) : !isUndecided(choices)) return false;
+  const { memory } = deps.candidateStore.getSnapshot(candidateId);
+  // Без отметки неизвестно, переписывал ли кандидат пункт: сверяется дословно.
+  const isUnchanged = ({ status, updatedAt }: (typeof memory)[number]) => status !== 'corrected' || updatedAt <= version.createdAt;
+  const unchangedFacts = new Set(version.decisions ? memory.filter(isUnchanged).map(({ id }) => id) : []);
+  return stillPrinted(version.snapshot.document, { documents, unchangedFacts });
 }
 
 /** Лист, который кандидат видит на шаге «Резюме»; ушедший с откликом больше не меняется. */
@@ -252,10 +316,12 @@ function withCleanDraft(
   deps: RouteDeps,
   candidateId: string,
   version: StoredResumeVersion,
-  target: Pick<ResumeVersionContent, 'vacancyId' | 'vacancyCompany'>,
+  target: VersionTarget,
 ): StoredResumeVersion {
   const snapshot = withoutOwnCity(version.snapshot);
-  if (version.status !== 'draft' || snapshot === version.snapshot) return version;
+  // B990: тот же текст мог собраться при других решениях; одобрят его уже с нынешними.
+  const isCurrent = snapshot === version.snapshot && version.decisions === target.decisions;
+  if (version.status !== 'draft' || isCurrent) return version;
   return updateVersion(deps, candidateId, version, { ...target, snapshot });
 }
 

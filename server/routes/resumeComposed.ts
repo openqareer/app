@@ -3,7 +3,7 @@ import { documentLang, isTranslated } from '../domain/resumeTranslation';
 import { tailorResumeSlice } from '../domain/resumeVacancyEdits';
 import type { VacancyCluster } from '../domain/unifiedVacancy';
 import { resolveRowVacancyCluster } from '../vacancies/poolVacancyCluster';
-import { shownResume, targetedSliceFor, type AttachedResume } from './letterApprovalResume';
+import { shownResume, targetedSliceFor, vacancyLifting, type AttachedResume } from './letterApprovalResume';
 import { withVacancyLang } from './resumeDefaultLang';
 import type { ResumeEditDeps } from './resumeEditRoutes';
 import { currentMaster } from './resumeMaster';
@@ -19,7 +19,7 @@ export function readyChoices(
   const choices = withVacancyLang(deps, stored, slice, cluster);
   const { lang, translations = {} } = choices;
   if (!lang || lang === documentLang(slice.document)) return choices;
-  return isTranslated(tailorResumeSlice(slice, choices).document, lang, translations)
+  return isTranslated(tailorResumeSlice(slice, choices, vacancyLifting(deps, candidateId, cluster, slice, choices)).document, lang, translations)
     ? choices
     : null;
 }
