@@ -1,3 +1,4 @@
+import type { ReadIntent } from './vacancyMatchReader';
 import type { DatabaseSync } from 'node:sqlite';
 import { hasFullText, openAgeApplies, openAgePortion, portionsFullReading } from './atsOpenAge';
 import { withEditorText } from './editorJsonText';
@@ -4720,16 +4721,18 @@ export class MultiSourceVacancyEngine {
 
   public async getMatchedVacanciesAsync(
     candidate: CandidateMatchProfile,
+    intent?: ReadIntent,
   ): Promise<MatchedVacancyItem[]> {
     if (!this.pool.queryMatchCandidatesAsync) return this.getMatchedVacancies(candidate);
     const effective = this.withResolvedSemanticFunctions(candidate);
-    const candidates = await this.pool.queryMatchCandidatesAsync(effective);
+    const candidates = await this.pool.queryMatchCandidatesAsync(effective, { intent });
+    const computeStartedAt = performance.now();
     // B770: clustering runs in slices; the stall log names 'engine:cluster' only if one vacancy is slow.
     const clusters = await runStepsYielding(clusterVacancySteps(candidates), {
       section: 'engine:cluster',
     });
     const seeds = clusterSeeds(clusters);
-    const siblings = (await this.pool.clusterSiblingsAsync?.(seeds)) ?? this.clusterSiblings(seeds);
+    const siblings = (await this.pool.clusterSiblingsAsync?.(seeds, intent)) ?? this.clusterSiblings(seeds);
     const active = withRuntimePlaces(clusters, candidates, siblings).filter(
       (cluster) => cluster.status === 'active',
     );
@@ -4737,7 +4740,9 @@ export class MultiSourceVacancyEngine {
       cluster,
       explanation: matchCandidateWithVacancy(effective, cluster),
     }));
-    return syncSection('engine:sort', () => matched.sort(compareMatchedVacancies));
+    const sorted = syncSection('engine:sort', () => matched.sort(compareMatchedVacancies));
+    noteSlowCompute(intent, performance.now() - computeStartedAt, sorted.length);
+    return sorted;
   }
 
   public async testSource(
@@ -4793,6 +4798,15 @@ export class MultiSourceVacancyEngine {
 }
 
 export { expireClusterSources } from './clusterExpiry';
+
+const SLOW_COMPUTE_MS = 1_000;
+
+/** B940: the part of a build after its main read, to tell it from the reader's queue and SQL. */
+function noteSlowCompute(intent: ReadIntent | undefined, elapsedMs: number, rows: number): void {
+  if (elapsedMs < SLOW_COMPUTE_MS) return;
+  const computeMs = Math.round(elapsedMs);
+  console.warn(JSON.stringify({ event: 'vacancy-match-compute', ...intent, computeMs, rows }));
+}
 
 /** После стольких ответов «доступ ограничен» текст считается скрытым работодателем. */
 const HIDDEN_TEXT_ANSWERS = 2;

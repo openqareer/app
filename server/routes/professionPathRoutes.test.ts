@@ -135,6 +135,7 @@ describe('путь в профессию с флагом B640', () => {
     await vi.waitFor(() =>
       expect(getMatchedVacanciesAsync).toHaveBeenCalledWith(
         expect.objectContaining({ targetRoles: ['Продакт-менеджер'] }),
+        { background: true, kind: 'role' },
       ),
     );
   });
