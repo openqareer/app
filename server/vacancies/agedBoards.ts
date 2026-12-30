@@ -12,7 +12,10 @@ import { companyLanePerHost, laneOrderMs } from './syncWave';
 export const AGED_BOARDS_PER_TICK = 10;
 /** Меньше свободного места — новые карточки с этих досок не принимаются. */
 export const AGED_BOARD_MIN_FREE_MB = 14 * 1024;
-/** Доски, где в списке больше нашего на это число, ждут места (копия 27.12, повторы Oracle). */
+/**
+ * Где в списке больше нашего на это число, новые ждут места (копия 27.12, повторы Oracle): чтение
+ * только подтверждает и снимает наши. Недельная перепроверка такие доски не берёт.
+ */
 const EXPECTED_NEW_LIMIT = 50;
 const MANY_NEW = 200;
 /** B891: с этих досок вакансии сняты по ошибке; они идут первыми и служат живой проверкой. */
@@ -95,7 +98,8 @@ export function isAgedBoard(
 }
 
 export class AgedBoardPortion {
-  private readonly picked = new Set<string>();
+  /** Взятая доска → принимать ли с неё новые. */
+  private readonly picked = new Map<string, boolean>();
   private tally = { left: 0, read: 0, removed: 0, added: 0, noRoom: 0 };
 
   constructor(private readonly options: AgedBoardOptions = { perTick: 0 }) {}
@@ -108,10 +112,9 @@ export class AgedBoardPortion {
   pick<T extends Board>(args: PickArgs<T>): T[] {
     if (!this.on) return [];
     const { seen, lastSyncMs, nowMs } = args;
-    const waiting = args.aged.filter((board) => isWaiting(board, seen(board.id)));
-    this.tally.left = waiting.length;
+    this.tally.left = args.aged.length;
     // Досок десятки тысяч: ключ порядка считается по разу, а дальше смотрим, пока порция не набрана.
-    const ready = waiting
+    const ready = args.aged
       .map((board) => {
         const last = lastSyncMs(board);
         const order = FIRST_IN_LINE.has(board.id)
@@ -123,7 +126,7 @@ export class AgedBoardPortion {
       .sort((left, right) => left.order - right.order)
       .map(({ board }) => board);
     const chosen = takeWithinHosts(ready, args, this.options.perTick);
-    for (const board of chosen) this.picked.add(board.id);
+    for (const board of chosen) this.picked.set(board.id, takesNew(board, seen(board.id)));
     return chosen;
   }
 
@@ -133,10 +136,11 @@ export class AgedBoardPortion {
     fetched: UnifiedVacancy[],
     knownIds: () => ReadonlySet<string>,
   ): { kept: UnifiedVacancy[]; known: ReadonlySet<string>; mark?: 'done' | 'deferred' } {
+    const mayAdd = this.picked.get(sourceId);
     if (!this.picked.delete(sourceId)) return { kept: fetched, known: new Set() };
     const known = knownIds();
     const fresh = fetched.filter(({ id }) => !known.has(id)).length;
-    const room = this.options.roomForNew?.() ?? true;
+    const room = mayAdd === true && (this.options.roomForNew?.() ?? true);
     this.tally.read += 1;
     this.tally.added += room ? fresh : 0;
     this.tally.noRoom += room ? 0 : fresh;
@@ -186,8 +190,7 @@ function takeWithinHosts<T extends Board>(
   return chosen;
 }
 
-function isWaiting(board: Board, seen: SourceObservations | undefined): boolean {
-  if (seen?.agedBoard === 'deferred') return true;
+function takesNew(board: Board, seen: SourceObservations | undefined): boolean {
   const expectedNew = (seen?.census?.total ?? 0) - board.itemsActiveTotal;
   return expectedNew <= EXPECTED_NEW_LIMIT;
 }

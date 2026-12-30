@@ -190,6 +190,7 @@ import {
   pagesConfirmedGone,
 } from './emptyBoard';
 import { notePageAsked, takePagesRoom, takeRemovalRoom, emptyBoardsOff } from './emptyBoardBudget';
+import { removalGroup, takeListRemovalRoom } from './listRemovalLimit';
 import { addsOnly, isCareerSite } from './careerSites';
 import { isCareerPlugSource } from './redirectEvidence';
 import { logRemovalTally } from './removalTally';
@@ -3198,7 +3199,11 @@ export class MultiSourceVacancyEngine {
       nowMs,
     );
     // B911: замены среза, а с ней DELETE без следа, у этих источников нет: снимает только страница.
-    const partial = readingPartial || replaceRefused !== undefined || addsOnly(source.id);
+    const partial =
+      readingPartial ||
+      replaceRefused !== undefined ||
+      addsOnly(source.id) ||
+      this.removalsHeld(source.id, freshFetched, aged.mark !== undefined, nowMs);
     const changedExistingMembership =
       partial && hasChangedExistingMembership(this.pool, freshFetched);
 
@@ -3260,6 +3265,20 @@ export class MultiSourceVacancyEngine {
       this.requiresFullRecluster = true;
     }
     return closed;
+  }
+
+  /** B911: пропавших больше, чем осталось на сутки, — срез только пополняется. */
+  private removalsHeld(
+    sourceId: string,
+    written: readonly UnifiedVacancy[],
+    fromPortion: boolean,
+    nowMs: number,
+  ): boolean {
+    const group = removalGroup(sourceId, fromPortion);
+    if (!group) return false;
+    const listed = new Set(written.map(({ id }) => id));
+    const missing = [...this.poolIds(sourceId)].filter((id) => !listed.has(id)).length;
+    return !takeListRemovalRoom(sharedEmptyBoardStore, group, { sourceId, missing, nowMs });
   }
 
   private poolIds(sourceId: string): ReadonlySet<string> {

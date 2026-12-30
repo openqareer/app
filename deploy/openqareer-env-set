@@ -66,6 +66,7 @@ readonly ALLOWED_KEYS=(
   OPENQAREER_LINK_REVIEW_DAILY_CALLS
   OPENQAREER_LINK_REVIEW_DAILY_USD
   OPENQAREER_LIST_PAGE
+  OPENQAREER_LIST_REMOVALS_PER_DAY
   OPENQAREER_MATCH_MODE
   OPENQAREER_MATCH_ROW_MOVE
   OPENQAREER_MCF_PARTS
@@ -261,8 +262,9 @@ readonly BOARD_NAMES_KEY='^OPENQAREER_BOARD_NAMES$'
 readonly BOARD_NAMES_PATTERN='^(off|count|on)$'
 readonly BOARD_NAMES_LIMIT_KEY='^OPENQAREER_BOARD_NAMES_LIMIT$'
 readonly BOARD_NAMES_LIMIT_PATTERN='^(all|[1-9][0-9]{0,4})$'
-# Порция новых вакансий CareerPlug, JazzHR и Paycom в сутки (B886, B911): целое от 0; 0 — новые не берутся.
-readonly NEW_CARDS_KEY='^OPENQAREER_(CAREERPLUG|JAZZHR|PAYCOM|PLATFORMS)_NEW_CARDS_PER_DAY$'
+# Порция новых в сутки: CareerPlug, JazzHR, Paycom (B886, B911) и новые площадки вместе; 0 — новые не берутся.
+# Предел снятий по списку JazzHR, GoHire и старых досок в сутки (по умолчанию 1500); 0 их останавливает.
+readonly NEW_CARDS_KEY='^OPENQAREER_((CAREERPLUG|JAZZHR|PAYCOM|PLATFORMS)_NEW_CARDS|LIST_REMOVALS)_PER_DAY$'
 readonly NEW_CARDS_PATTERN='^(0|[1-9][0-9]{0,5})$'
 # Закрытые страницы SuccessFactors (B911): пусто — выключено; count только пишет в журнал.
 readonly SF_CLOSED_KEY='^OPENQAREER_SF_CLOSED$'
