@@ -10,7 +10,7 @@ import type {
   CandidateLinkedinSafetyStopReason,
 } from '../../shared/candidateActionPolicy';
 import { isCandidateLinkedinSafetyStopReason } from '../../shared/candidateActionPolicy';
-import { vacancyKeyHash } from '../domain/vacancyKeys';
+import { isStoredKey, vacancyKeyHash } from '../domain/vacancyKeys';
 
 export type CandidateLinkedinSafetyStopPublicReason =
   CandidateLinkedinSafetyStopReason | 'manual_pause' | 'platform_pause';
@@ -458,7 +458,7 @@ export class SqliteCandidateActionRepository {
     );
     this.database.exec('BEGIN IMMEDIATE');
     try {
-      for (const key of keys)
+      for (const key of keys.filter(isStoredKey))
         insert.run(candidateId, vacancyKeyHash(candidateId, key), ownerId, at);
       const isOurs = !this.isVacancyTaken(candidateId, ownerId, keys);
       this.database.exec(isOurs ? 'COMMIT' : 'ROLLBACK');
@@ -476,7 +476,7 @@ export class SqliteCandidateActionRepository {
        VALUES (?, ?, '${BY_HAND_OWNER}', ?)
        ON CONFLICT(candidate_id, vacancy_key) DO UPDATE SET owner_id = excluded.owner_id`,
     );
-    for (const key of keys) take.run(candidateId, vacancyKeyHash(candidateId, key), at);
+    for (const key of keys.filter(isStoredKey)) take.run(candidateId, vacancyKeyHash(candidateId, key), at);
   }
 
   /** B922: вакансию уже отправлял другой отклик или сам кандидат. */

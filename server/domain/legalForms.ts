@@ -24,11 +24,31 @@ const ITALIAN_TAIL = new RegExp(`${NOT_WORD}+SpA${NOT_WORD}*$`, 'u');
 /** «Co» снимается лишь перед другой формой («Acme Co., Ltd.») и не после «&» или «and». */
 const COMPANY_TAIL = new RegExp(`(?<!(?:[&+]|${WORD_START}(?:and|und|et|и))\\s*)[^\\p{L}\\p{M}\\p{N}&+]+co${NOT_WORD}*$`, 'iu');
 
+/** Имя без правовой формы и сама форма. */
+export interface LegalName {
+  readonly bare: string;
+  readonly form: string;
+}
+
+/** «S.p.A.» пишется по буквам, чтобы не совпасть с салоном «Relax Spa». */
+const FORM_SPELLING: Readonly<Record<string, string>> = {
+  limited: 'ltd',
+  corporation: 'corp',
+  spa: 's p a',
+};
+
+/** Все формы, которые может назвать `splitLegalForm`. */
+export const NAMED_FORMS: readonly string[] = [
+  ...new Set([...PLAIN_FORMS.split('|'), 'spa'].map((form) => FORM_SPELLING[form] ?? form)),
+];
+
+const letters = (value: string): string => (value.match(/[\p{L}\p{N}]/gu) ?? []).join('').toLowerCase();
+
 /**
- * Имя без правовой формы в начале («ООО Ромашка») или в конце («Acme, Inc.»). Форма внутри имени или
- * слова остаётся: «SA Recycling», «AO Smith», «Souza Sá», «Nordic Ås». `null` — снимать нечего.
+ * Форма в начале («ООО Ромашка») или в конце («Acme, Inc.»). Форма внутри имени или слова остаётся:
+ * «SA Recycling», «AO Smith», «Souza Sá», «Nordic Ås». `null` — форма не названа.
  */
-export function withoutLegalForm(company: string): string | null {
+export function splitLegalForm(company: string): LegalName | null {
   const name = company
     .normalize('NFKC')
     .replace(DOTTED, (form) => form.replaceAll('.', ''))
@@ -36,5 +56,7 @@ export function withoutLegalForm(company: string): string | null {
   const headless = name.replace(HEAD, '');
   const tailless = headless.replace(ITALIAN_TAIL, '').replace(TAIL, '');
   const bare = tailless === headless ? headless : tailless.replace(COMPANY_TAIL, '');
-  return bare !== name && (bare.match(/[\p{L}\p{N}]/gu)?.length ?? 0) > 1 ? bare : null;
+  if (bare === name || letters(bare).length < 2) return null;
+  const form = letters(HEAD.exec(name)?.[0] ?? (ITALIAN_TAIL.exec(headless) ?? TAIL.exec(headless))?.[0] ?? '');
+  return { bare, form: FORM_SPELLING[form] ?? form };
 }
