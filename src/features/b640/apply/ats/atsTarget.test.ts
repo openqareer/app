@@ -35,6 +35,11 @@ describe('адрес формы работодателя', () => {
     expect(knownAtsAddress(url)?.host).toBe('acme.applytojob.com');
   });
 
+  it('Manatal — известная площадка', () => {
+    const url = 'https://www.careers-page.com/acme-hr/job/63698R9W/apply';
+    expect(knownAtsAddress(url)?.host).toBe('www.careers-page.com');
+  });
+
   it.each([
     'site',
     'teamtailor',

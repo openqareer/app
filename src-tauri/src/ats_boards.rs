@@ -140,6 +140,18 @@ fn breezy(host: &str, parts: &[&str]) -> Option<AtsTarget> {
     Some(target("breezy", host, &path, confirmation))
 }
 
+/// Manatal's careers pages name the company and the job in the path.
+fn manatal(host: &str, parts: &[&str]) -> Option<AtsTarget> {
+    let [company, "job", job, rest @ ..] = parts else {
+        return None;
+    };
+    if !matches!(rest, [] | ["apply"]) || !is_token(company) || !is_token(job) {
+        return None;
+    }
+    let path = format!("/{company}/job/{job}/apply");
+    Some(target("manatal", host, &path, String::new()))
+}
+
 /// JazzHR keeps the form on the job's own page; the words after the id are free.
 fn jazzhr(host: &str, parts: &[&str]) -> Option<AtsTarget> {
     let ["apply", job, rest @ ..] = parts else {
@@ -292,6 +304,7 @@ pub fn resolve(url: &Url, board: Option<&str>) -> Option<Result<AtsTarget, Strin
         "recruiting.paylocity.com" => paylocity(host, &parts),
         "jobs.dayforcehcm.com" => dayforce(host, &parts),
         "apply.workable.com" => workable(host, &parts, board),
+        "careers-page.com" | "www.careers-page.com" => manatal(host, &parts),
         _ if company(".applytojob.com") => jazzhr(host, &parts),
         _ if company(".breezy.hr") => breezy(host, &parts),
         _ if company(".bamboohr.com") => bamboohr(host, &parts),
@@ -339,6 +352,11 @@ mod tests {
                 "https://acme.applytojob.com/apply/AbCdEf/AI-Engineer".into(),
                 "jazzhr",
                 "https://acme.applytojob.com/apply/AbCdEf".into(),
+            ),
+            (
+                "https://www.careers-page.com/acme-hr/job/63698R9W".into(),
+                "manatal",
+                "https://www.careers-page.com/acme-hr/job/63698R9W/apply".into(),
             ),
             (
                 "https://acme.recruitee.com/o/engineer-3".into(),

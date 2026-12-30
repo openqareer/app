@@ -8,6 +8,14 @@
   var DAYFORCE_AGREE = '[test-id="client-privacy-policy-modal-agree-checkbox"]';
   // One board family per entry, known by its own markup. `block` is one question,
   // `title` its label, `mark` a required sign that is not an attribute.
+  // Manatal asks a salary as three fields under one question.
+  function salaryPart(node, kind, label) {
+    var clean = label.replace(/\s*:\s*(\*?)\s*$/, '$1');
+    var part = '';
+    if (/_currency$/.test(node.id)) part = ' — currency';
+    if (/_frequency$/.test(node.id)) part = ' — period';
+    return clean.replace(/(\*?)$/, part + '$1');
+  }
   var PROFILES = [
     {
       root: '.ashby-application-form-container',
@@ -80,6 +88,15 @@
       skip: '#resumator-resume-paste-wrapper, #resumator-xml-value',
       // A reCAPTCHA box stands above the button: the candidate ticks it and presses.
       byHand: true,
+    },
+    {
+      // Manatal ties no label to its field: the question is the box around it.
+      root: 'form input[name="terms_and_condition"] + span a[href*="terms-and-conditions"]',
+      scope: formScope,
+      titled: true,
+      title: 'label',
+      names: { terms_and_condition: 'I agree to the terms and conditions & privacy policy *' },
+      full: salaryPart,
     },
     {
       root: 'oc-oneclick-form-root',
@@ -400,7 +417,20 @@
   }
   function blockOf(node) {
     var known = profile();
+    if (known.titled) return titledBox(node);
     return known.block ? node.closest(known.block) : null;
+  }
+  // The nearest box that opens with a label of its own; a lone checkbox has it behind.
+  function titledBox(node) {
+    var behind = node.nextElementSibling;
+    if (node.type === 'checkbox' && behind && behind.tagName === 'LABEL') return node.parentElement;
+    for (var box = node.parentElement; box && box.tagName !== 'FORM'; box = box.parentElement) {
+      var first = box.firstElementChild;
+      if (first && first.tagName === 'LABEL' && !first.querySelector('input, select, textarea')) {
+        return box;
+      }
+    }
+    return null;
   }
   function plain(node) {
     var known = profile();

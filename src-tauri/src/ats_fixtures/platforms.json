@@ -49,5 +49,6 @@
     "required": 17,
     "send": "Submit Application",
     "sends": "candidate"
-  }
+  },
+  { "adapter": "manatal", "sample": "manatal.html", "fields": 16, "required": 14, "send": "Apply" }
 ]
