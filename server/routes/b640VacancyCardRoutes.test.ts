@@ -66,10 +66,9 @@ describe('B715: GET b640/vacancies/:id — карточка вакансии в�
     expect((await h.post(gone, {}, 'flagged.test')).json().data).toEqual({
       closed: true,
       closedAt: '2026-11-29T08:00:00.000Z',
-      confirmed: true,
     });
     const glued = `${BASE}/cluster-src-hh-search:44444445/liveness`;
-    expect((await h.post(glued, {}, 'flagged.test')).json().data).toEqual({ closed: false, confirmed: false });
+    expect((await h.post(glued, {}, 'flagged.test')).json().data).toEqual({ closed: false });
     const unknown = `${BASE}/cluster-src-hh-search:99999999/liveness`;
     expect((await h.post(unknown, {}, 'flagged.test')).statusCode).toBe(404);
   });

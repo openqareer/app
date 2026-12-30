@@ -2323,11 +2323,10 @@ export class MultiSourceVacancyEngine {
     return this.pool.getVacancy(id) === undefined && this.memberRecordExists(`cluster-${id}`);
   }
 
-  /** B909: подтверждение не старше суток: сверка или сбор видели запись открытой. */
-  public vacancyConfirmed(id: string): boolean {
-    const own = id.replace(/^cluster-/u, '');
-    if (this.pool.selectionRecentlyChecked?.(own) === true) return true;
-    const seen = parseMs(this.pool.getVacancy(own)?.provenance.observedAt);
+  /** B909: сверка или сбор видели запись открытой не больше суток назад. */
+  private seenWithinDay(id: string): boolean {
+    if (this.pool.selectionRecentlyChecked?.(id) === true) return true;
+    const seen = parseMs(this.pool.getVacancy(id)?.provenance.observedAt);
     return seen !== undefined && seen >= Date.now() - LIVENESS_RECHECK_MS;
   }
 
@@ -2338,7 +2337,7 @@ export class MultiSourceVacancyEngine {
     }
     if (dayOld) {
       // Площадку, не ответившую недавно, открытие не переспрашивает: темп не растёт.
-      if (this.vacancyConfirmed(vacancy.id)) return;
+      if (this.seenWithinDay(vacancy.id)) return;
       if (this.pool.selectionRecentlyTried?.(vacancy.id)) return;
       await this.settleOpenedCheck(vacancy, dayOld);
       return;
@@ -2349,11 +2348,16 @@ export class MultiSourceVacancyEngine {
     }
   }
 
+  /** B909: одно место проверки до отклика; следующие уровни проверки подключаются здесь. */
+  private existenceVerdict(vacancy: UnifiedVacancy): Promise<LivenessVerdict> {
+    return vacancy.id.startsWith(HH_ID_PREFIX)
+      ? this.checkHhLiveness(vacancy)
+      : this.checkLiveness(vacancy.id);
+  }
+
   private async settleOpenedCheck(vacancy: UnifiedVacancy, dayOld: boolean): Promise<void> {
-    const verdict = vacancy.id.startsWith(HH_ID_PREFIX)
-      ? await this.checkHhLiveness(vacancy)
-      : await this.checkLiveness(vacancy.id);
-    // Нет ответа о вакансии — карточка не сверена: ни снятой, ни открытой она не считается.
+    const verdict = await this.existenceVerdict(vacancy);
+    // Нет ответа о вакансии — карточка не сверена: следующее открытие спросит снова.
     if (verdict !== 'open' && verdict !== 'gone') {
       if (dayOld) {
         this.pool.markSelectionLivenessTried?.(vacancy.id, Date.now(), LIVENESS_REFUSED_RETRY_MS);
