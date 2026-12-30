@@ -77,6 +77,7 @@ import {
 } from './vacancyDeduplicator';
 import { clusterSeeds, withRuntimePlaces } from './clusterPlaces';
 import type { ClusterSibling } from './clusterSiblingsQuery';
+import { sameWorkMode } from './sameWork';
 import { clusterOfRecord, clusterOfSavedRecord, showsSameAd } from './vacancyIdentity';
 import { DEFAULT_VACANCY_SOURCES } from './defaultVacancySources';
 import { mapWithConcurrency } from './boundedConcurrency';
@@ -1870,7 +1871,7 @@ export class MultiSourceVacancyEngine {
     if (this.reclusterMode.mode !== 'keyed' || !this.pool.nextClusterTextBatch) return 0;
     const batch = this.pool.nextClusterTextBatch(limit);
     if (batch.length === 0) return 0;
-    clusterBatchByKeys(this.keyedStore(), batch.map(clusterProjectionOf));
+    clusterBatchByKeys(this.keyedStore(), batch.map(clusterProjectionOf), { textArrived: true });
     return batch.length;
   }
 
@@ -3749,6 +3750,7 @@ export class MultiSourceVacancyEngine {
     if (!loadClustersByKeys || !loadClusterRepresentatives || !getCluster) {
       throw new Error('recluster mode keyed needs a store with vacancy_cluster_keys');
     }
+    const mode = sameWorkMode(process.env.OPENQAREER_SAME_WORK);
     return {
       loadClustersByKeys,
       loadClusterRepresentatives,
@@ -3757,7 +3759,13 @@ export class MultiSourceVacancyEngine {
       mergeClusters: (merges) => pool.mergeClusters(merges),
       deleteCluster: (id) => pool.deleteCluster(id),
       forIntake: (batch) => pool.forIntake?.(batch) ?? batch,
+      ...(mode === 'off' ? {} : { sameWork: { mode, record: (id) => this.recordWithText(id) } }),
     };
+  }
+
+  /** Снятая запись держит текст ещё неделю: карточка сверяется и по нему. */
+  private recordWithText(id: string): UnifiedVacancy | undefined {
+    return this.pool.getVacancyIncludingExpired?.(id) ?? this.pool.getVacancy(id);
   }
 
   private ensureLoadedClusters(): void {

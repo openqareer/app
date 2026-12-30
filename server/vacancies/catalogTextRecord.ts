@@ -24,9 +24,11 @@ import { readDiskCapacity } from './diskCapacity';
 import { createLoopGate } from './loopGate';
 import { confirmsLiveness } from './poolLiveness';
 import { poolPayload, registerPoolText } from './poolText';
+import { compareWork, sameWorkMode, triplesOf, type SameWorkMode } from './sameWork';
 import { createWalGate } from './textFillGuard';
 import { sourceMemberKey } from './vacancyDeduplicator';
 import { notClosed } from './closedCards';
+import { titleCore } from './vacancyTitleCore';
 
 const CLUSTER_PREFIX = 'cluster-';
 /** Окно чтения круга: 500 строк читались 85 мс из 150, а разбирались в среднем 42 (замер 23.12). */
@@ -293,6 +295,8 @@ export interface TextRecordOptions {
   readonly windowRows?: number;
   readonly budgetMs?: number;
   readonly now?: () => number;
+  /** B988: `on` — замену сначала ищут среди записей о той же работе; `count` — только счёт. */
+  readonly sameWork?: SameWorkMode;
 }
 
 /** Пул: запись карточки без смены адреса и удаление склейки вместе с карточкой. */
@@ -308,6 +312,51 @@ interface Replacer {
   readonly now: () => number;
   /** Длительности замен текущего шага. */
   readonly times: number[];
+  readonly sameWork: SameWorkMode;
+  readonly noteReplacement: (kind: ReplacementKind) => void;
+}
+
+/** Что стало со снятой записью карточки: та же работа, другая вместо неё или сверить нечем. */
+type ReplacementKind = 'own_work' | 'other_work' | 'no_text';
+const REPLACEMENTS_PER_LINE = 200;
+
+function replacementCounter(mode: SameWorkMode): (kind: ReplacementKind) => void {
+  let counts = { own_work: 0, other_work: 0, no_text: 0 };
+  return (kind) => {
+    counts = { ...counts, [kind]: counts[kind] + 1 };
+    if (counts.own_work + counts.other_work + counts.no_text < REPLACEMENTS_PER_LINE) return;
+    console.info(JSON.stringify({ event: 'same_work_replacements', mode, ...counts }));
+    counts = { own_work: 0, other_work: 0, no_text: 0 };
+  };
+}
+
+/**
+ * B988: живые записи о той же работе, что и снятая. Их нет или режим не `on` — выбор прежний: карточка
+ * с несколькими работами разводится отдельно (B752).
+ */
+function ownWorkFirst(
+  { sql, sameWork, noteReplacement }: Replacer,
+  members: UnifiedVacancy[],
+  goneId: string,
+): UnifiedVacancy[] {
+  if (sameWork === 'off' || members.length === 0) return members;
+  const row = sql.payload.get(goneId) as { payload: string } | undefined;
+  const gone = row ? parsed<UnifiedVacancy>(row.payload) : undefined;
+  const goneText = triplesOf(gone);
+  if (!gone || !goneText) {
+    noteReplacement('no_text');
+    return members;
+  }
+  const work = { core: titleCore(gone.title, gone.location), triples: () => goneText };
+  const own = members.filter(
+    (record) =>
+      compareWork(work, {
+        core: titleCore(record.title, record.location),
+        triples: () => triplesOf(record),
+      }) === 'same',
+  );
+  noteReplacement(own.length > 0 ? 'own_work' : 'other_work');
+  return sameWork === 'on' && own.length > 0 ? own : members;
 }
 
 type Outcome = 'replaced' | 'dead' | 'kept';
@@ -374,7 +423,8 @@ function retarget(replacer: Replacer, clusterId: string): Outcome {
   const current = textRecordIdOf(cluster);
   if (sql.live.get(current)) return fillExcerpt(replacer, cluster, current);
   const title = cluster.canonicalTitle;
-  const best = liveMembers(sql, cluster, current).reduce<UnifiedVacancy | undefined>(
+  const members = ownWorkFirst(replacer, liveMembers(sql, cluster, current), current);
+  const best = members.reduce<UnifiedVacancy | undefined>(
     (chosen, next) => (!chosen || richness(next, title) > richness(chosen, title) ? next : chosen),
     undefined,
   );
@@ -477,7 +527,16 @@ export function createCatalogTextRecords(
     accepts: isPassState,
   });
   const times: number[] = [];
-  const replacer: Replacer = { database, sql: prepare(database), writer, now, times };
+  const sameWork = options.sameWork ?? 'off';
+  const replacer: Replacer = {
+    database,
+    sql: prepare(database),
+    writer,
+    now,
+    times,
+    sameWork,
+    noteReplacement: replacementCounter(sameWork),
+  };
   const queueHead = headQueue(prepareHeadWindows(database), now);
 
   return {
@@ -585,7 +644,8 @@ export function scheduleCatalogTextRecords(
   log: InfoLog & { error(context: Record<string, unknown>, message: string): void },
   options: TextRecordScheduleOptions = {},
 ): () => void {
-  const records = options.records ?? createCatalogTextRecords(database, writer);
+  const sameWork = sameWorkMode(process.env.OPENQAREER_SAME_WORK);
+  const records = options.records ?? createCatalogTextRecords(database, writer, { sameWork });
   const walOpen = options.walOpen ?? walGateOf(database);
   let ownBusyMs = 0;
   const loopFree = options.loopFree ?? createLoopGate({ ownBusyMs: () => ownBusyMs });
