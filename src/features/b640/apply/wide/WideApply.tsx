@@ -64,6 +64,7 @@ function useScrollToBlock(step: ApplyStep) {
 
 function SendButton({ props }: { readonly props: WideApplyProps }) {
   const lead = usePrimaryClass();
+  if (props.sentNote) return <p role="status">{props.sentNote}</p>;
   if (props.siteUrl) {
     return (
       <a

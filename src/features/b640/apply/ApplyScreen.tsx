@@ -49,6 +49,7 @@ import { approvedLabel, NeedsLetter, NeedsResume, SendStep } from './SendStep';
 import type { ShownResume } from './useShownResume';
 import type { LetterVariantsState } from './useLetterVariants';
 import { openExistingFirst, sentNote, useSentElsewhere } from './existingResponse';
+import { SentAlready } from './SentAlready';
 import { useApplyCluster } from './useApplyCluster';
 import { useClosedTarget, VacancyClosed } from './VacancyClosed';
 import { Pending, useOpenedName } from './ApplyPending';
@@ -234,6 +235,7 @@ function SendBody(props: BodyProps) {
       </>
     );
   }
+  if (props.sentNote) return <SentAlready note={props.sentNote} />;
   return <OpenSendBody {...props} />;
 }
 
@@ -644,9 +646,8 @@ function OnePage({ flow, mobile }: { readonly flow: FlowState; readonly mobile: 
     resumeSeen: body.resumeSeen,
     onSite: Boolean(body.manual ?? body.ats.apply),
     inline,
-    // Отправленный отклик (правка резюме после отказа): ни ссылки, ни кнопки отправки.
-    ...(body.sentNote ? { hold: <p role="status">{body.sentNote}</p> } : siteLink(body, onHh, url)),
-    ...(onHh && vpn && !body.sentNote ? { hold: <HhVpnLine /> } : {}),
+    ...siteLink(body, onHh, url),
+    ...{ sentNote: body.sentNote, ...(onHh && vpn ? { hold: <HhVpnLine /> } : {}) },
     onApply: body.onLetterSend,
     hasForm: Boolean(flow.questionnaire.form ?? body.ats.apply),
     formFailed: body.ats.apply?.state.kind === 'read_failed',

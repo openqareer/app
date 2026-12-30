@@ -61,6 +61,8 @@ export interface MobileApplyProps {
   readonly where?: ReactNode;
   /** B868: почему отправка сейчас невозможна (hh.ru закрыт проверкой VPN): строка у кнопки, кнопка не активна. */
   readonly hold?: ReactNode;
+  /** Отклик уже отправлен (правка резюме после отказа): вместо кнопки отправки эта строка. */
+  readonly sentNote?: string;
   /** Из очереди: «Не откликаюсь» под блоками страницы. */
   readonly skip?: ReactNode;
 }
@@ -272,6 +274,7 @@ function SendButton({
   readonly onSend: () => void;
 }) {
   const lead = usePrimaryClass();
+  if (props.sentNote) return <p role="status">{props.sentNote}</p>;
   if (props.siteUrl) {
     return (
       <a
