@@ -303,5 +303,31 @@ describe('runLinkedInBackgroundImport', () => {
         message: 'сохранено',
       });
     });
+
+    it('зависшее чтение ответило после предела: профиль не сохраняется, окно повтора не закрывается', async () => {
+      let clock = 0;
+      const late: Array<() => void> = [];
+      const persist = vi.fn(async () => 'сохранено');
+      const readSessionPage = vi.fn(
+        (url: string) =>
+          new Promise<SessionPageResult>((resolve) => late.push(() => resolve(profileRead(url)))),
+      );
+      const { dependencies, states, calls } = harness([page()], {
+        readSessionPage,
+        persist,
+        now: () => clock,
+        deadline: async (ms) => {
+          await new Promise((resolve) => setTimeout(resolve, 0));
+          clock += ms;
+        },
+      });
+      await runLinkedInBackgroundImport(dependencies);
+      const settled = { states: states.length, calls: calls.length };
+      late.splice(0).forEach((answer) => answer());
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(persist).not.toHaveBeenCalled();
+      expect(readSessionPage).toHaveBeenCalledTimes(1);
+      expect({ states: states.length, calls: calls.length }).toEqual(settled);
+    });
   });
 });
