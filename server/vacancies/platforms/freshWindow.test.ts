@@ -70,6 +70,7 @@ function reader(source: ReturnType<typeof api>, plan = freshOnly, limits = {}, h
       now: () => nowMs,
     });
     for (const v of result.vacancies) known.set(v.id, v);
+    result.commit();
     return result.vacancies.map((v) => v.id.replace('src-trudvsem:', ''));
   };
 }
