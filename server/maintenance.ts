@@ -831,7 +831,7 @@ try {
   );
   // B879: города склеек — изменившиеся и один раз старые.
   stopJobs.push(scheduleCityPlaces(semanticDatabase, log));
-  // B978: карточка в разделе каждого своего города; включает OPENQAREER_CITY_SECTIONS=fill:<карточек>|fill|on.
+  // B978: карточка в разделе каждого своего города; включает OPENQAREER_CITY_SECTIONS=fill:<карточек>|fill|on|stop.
   stopJobs.push(
     scheduleCityEntries(
       semanticDatabase,

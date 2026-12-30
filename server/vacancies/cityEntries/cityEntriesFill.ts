@@ -1,7 +1,8 @@
 /**
  * B978: разовое заполнение городов карточек. `OPENQAREER_CITY_SECTIONS`: `off` (по умолчанию)
  * ничего, `fill:<карточек>` заполняет столько и встаёт с замером места, `fill` — до конца,
- * `on` — до конца, и разделы читают таблицу. Место прохода лежит в базе.
+ * `on` — до конца, и разделы читают таблицу. `stop` перестаёт вести таблицу, строки остаются.
+ * Место прохода лежит в базе.
  */
 import { existsSync } from 'node:fs';
 import type { DatabaseSync } from 'node:sqlite';
@@ -15,15 +16,16 @@ import {
   CITY_ENTRIES_SCHEMA,
   fillCursor,
   openingPlaces,
+  stopCityEntries,
   writeCityEntries,
   type FillPosition,
 } from './cityEntriesTable';
 
 export type CitySectionsMode =
-  { readonly kind: 'off' | 'on' } | { readonly kind: 'fill'; readonly cards?: number };
+  { readonly kind: 'off' | 'on' | 'stop' } | { readonly kind: 'fill'; readonly cards?: number };
 
 export function citySectionsMode(value: string | undefined): CitySectionsMode {
-  if (value === 'on' || value === 'fill') return { kind: value };
+  if (value === 'on' || value === 'fill' || value === 'stop') return { kind: value };
   const cards = Number(/^fill:([1-9]\d{0,8})$/u.exec(value ?? '')?.[1]);
   return cards ? { kind: 'fill', cards } : { kind: 'off' };
 }
@@ -49,6 +51,27 @@ export interface FillStep {
 
 const START: FillPosition = { after: '', cards: 0, rows: 0, done: false };
 
+/** Порция устаревших строк после `stop`; строк не осталось — заполнение идёт с начала. */
+function clearStale(database: DatabaseSync, from: FillPosition, limit: number): FillStep {
+  const startedAt = performance.now();
+  database.exec('BEGIN IMMEDIATE');
+  try {
+    const { changes } = database
+      .prepare(
+        `DELETE FROM catalog_city_entries WHERE (city, ms, entry) IN
+           (SELECT city, ms, entry FROM catalog_city_entries LIMIT ?)`,
+      )
+      .run(limit);
+    const at = Number(changes) < limit ? START : from;
+    fillCursor(database).save(at);
+    database.exec('COMMIT');
+    return { at, lockMs: performance.now() - startedAt };
+  } catch (error: unknown) {
+    database.exec('ROLLBACK');
+    throw error;
+  }
+}
+
 /** Одна порция: города читаются до транзакции, под замком только строки и место прохода. */
 export function fillCityEntries(
   database: DatabaseSync,
@@ -58,6 +81,7 @@ export function fillCityEntries(
   const cursor = fillCursor(database);
   const from = cursor.load() ?? START;
   if (from.done) return { at: from, lockMs: 0 };
+  if (from.clear) return clearStale(database, from, limit);
   const clusters = database
     .prepare(
       `SELECT DISTINCT cluster_id AS id FROM vacancy_city_places
@@ -168,15 +192,16 @@ export function scheduleCityEntries(
     next(PAUSE_MS);
   };
   const run = (): void => {
-    if (waiting()) return next(WAIT_MS);
+    if (mode.kind !== 'stop' && waiting()) return next(WAIT_MS);
     try {
-      step();
+      if (mode.kind !== 'stop') step();
+      else if (stopCityEntries(database)) log.info({}, 'city-entries-halted');
     } catch (error: unknown) {
       const errorName = error instanceof Error ? error.name : 'UnknownError';
       log.error({ errorName, reason: String(error) }, 'city-entries-failed');
       next(WAIT_MS);
     }
   };
-  next(FIRST_STEP_MS);
+  next(mode.kind === 'stop' ? PAUSE_MS : FIRST_STEP_MS);
   return () => clearTimeout(timer);
 }

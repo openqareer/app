@@ -59,14 +59,43 @@ function prepared(database: DatabaseSync, sql: string): StatementSync {
 
 const created = new WeakSet<DatabaseSync>();
 
-/** Таблицу создаёт обслуживание по ключу; создана — дальше ведётся всегда, иначе устарела бы. */
+/**
+ * Таблицу создаёт обслуживание по ключу; создана — дальше ведётся и при `off`, иначе устарела бы.
+ * Ведут её триггеры и пересчёт городов: нет триггеров (`stop`) — не пишет никто.
+ */
 export function hasCityEntries(database: DatabaseSync): boolean {
   if (created.has(database)) return true;
   const found = database
-    .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'catalog_city_entries'")
+    .prepare(
+      "SELECT 1 FROM sqlite_master WHERE type = 'trigger' AND name = 'catalog_city_entries_added'",
+    )
     .get();
   if (found) created.add(database);
   return Boolean(found);
+}
+
+const TRIGGERS = ['deleted', 'changed', 'renamed', 'added'];
+
+/**
+ * Полная остановка: триггеры сняты, строки лежат. Пока таблицу не ведут, они устаревают, поэтому
+ * следующее заполнение начнёт с чистой таблицы, а до его конца раздел читает только главный город.
+ */
+export function stopCityEntries(database: DatabaseSync): boolean {
+  if (!hasCityEntries(database)) return false;
+  const cursor = fillCursor(database);
+  database.exec('BEGIN IMMEDIATE');
+  try {
+    for (const name of TRIGGERS)
+      database.exec(`DROP TRIGGER IF EXISTS catalog_city_entries_${name}`);
+    cursor.save({ after: '', cards: 0, rows: 0, done: false, clear: true });
+    database.exec('COMMIT');
+  } catch (error: unknown) {
+    database.exec('ROLLBACK');
+    throw error;
+  }
+  created.delete(database);
+  filled.delete(database);
+  return true;
 }
 
 interface Opening {
@@ -169,6 +198,8 @@ export interface FillPosition {
   readonly cards: number;
   readonly rows: number;
   readonly done: boolean;
+  /** Таблицу не вели: прежние строки сначала убираются порциями. */
+  readonly clear?: boolean;
 }
 
 const isPosition = (value: unknown): value is FillPosition => {

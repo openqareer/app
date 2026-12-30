@@ -283,6 +283,7 @@ describe('B978: заполнение', () => {
     expect(citySectionsMode('fill:0')).toEqual({ kind: 'off' });
     expect(citySectionsMode('fill:50000')).toEqual({ kind: 'fill', cards: 50_000 });
     expect(citySectionsMode('on')).toEqual({ kind: 'on' });
+    expect(citySectionsMode('stop')).toEqual({ kind: 'stop' });
   });
 
   it('ночью стоит: копия и ночные работы по Москве', () => {
@@ -350,6 +351,43 @@ describe('B978: заполнение', () => {
       expect.objectContaining({ done: true, cards: 3 }),
       'city-entries-stopped',
     );
+  });
+
+  it('stop: таблицу больше никто не ведёт, строки остаются, раздел прежний', () => {
+    fillAll();
+    const before = stored();
+    const { log, stop } = watch(
+      'stop',
+      disk(() => 1, 900),
+    );
+    vi.advanceTimersByTime(60_000);
+    stop();
+    expect(log.info).toHaveBeenCalledExactlyOnceWith({}, 'city-entries-halted');
+    expect(stored()).toEqual(before);
+    const late = { n: 8, cities: ['Москва', 'Казань'] };
+    store.replaceSourceSlice('src-a', [...CARDS, late].flatMap(recordsOf));
+    store.saveClusters([...CARDS, late].map(clusterOf));
+    settle();
+    expect(stored()).toEqual(before);
+    expect(page({ limit: 50, place: 'kazan' })).toEqual([7, 3, 1]);
+  });
+
+  it('после stop заполнение убирает устаревшее и собирает таблицу заново', () => {
+    fillAll();
+    const before = stored();
+    watch(
+      'stop',
+      disk(() => 1),
+    );
+    vi.advanceTimersByTime(60_000);
+    database.exec('UPDATE catalog_city_entries SET ms = 1, shown = 0');
+    database.exec("INSERT INTO catalog_city_entries VALUES ('kazan', 5, 'gone', NULL, 1)");
+    fillAll();
+    expect(stored()).toEqual(before);
+    expect(database.prepare("SELECT 1 FROM catalog_city_entries WHERE entry = 'gone'").get()).toBe(
+      undefined,
+    );
+    expect(page({ limit: 50, place: 'kazan' })).toEqual([7, 6, 4, 3, 2, 1]);
   });
 
   it('при WAL больше 512 МБ стоит', () => {
