@@ -83,7 +83,7 @@ describe('крупный агрегатор читается по своему �
     return { engine, read };
   }
 
-  it.each(['src-indeed', 'src-arbeitnow'])(
+  it.each(['src-indeed'])(
     '%s не ждёт очереди и не встаёт из-за трёх старых записей в выдаче',
     async (id) => {
       const { engine, read } = engineWith(id);

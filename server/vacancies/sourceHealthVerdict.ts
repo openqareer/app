@@ -1,4 +1,4 @@
-import type { NewToday } from './bigAggregator';
+import type { NewToday } from './indeedIntake';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import type { VacancyAddressStatus } from './defaultVacancySources';
 import { UNKNOWN_PUBLISHED_AT } from './jsonVacancyRecord';

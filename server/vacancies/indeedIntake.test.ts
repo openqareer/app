@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { capNewRecords, INDEED_NEW_PER_DAY } from './bigAggregator';
+import { capNewRecords, INDEED_NEW_PER_DAY } from './indeedIntake';
 
 const NOW = Date.parse('2026-12-31T06:00:00.000Z');
 const rows = (from: number, count: number) =>

@@ -173,9 +173,9 @@ import {
   pickWave,
   type ChannelTier,
 } from './syncWave';
-import { capNewRecords, outlivesItsCatch } from './bigAggregator';
+import { capNewRecords, INDEED_SOURCE_ID } from './indeedIntake';
 import { TIER_INTERVAL_FACTOR } from '../domain/readingOverdue';
-import { minutesSinceRead, onSideLane, restsAfterWalk, splitLanes } from './sideLane';
+import { minutesSinceRead, restsAfterWalk, SIDE_LANE_SOURCE_IDS, splitLanes } from './sideLane';
 import {
   AGED_BOARD_INTERVAL_MINUTES,
   AgedBoardPortion,
@@ -627,12 +627,6 @@ function linkedinTally(
 function isLinkedinRefusal(source: VacancySourceConfig): boolean {
   return Boolean(source.linkedinOrgId) && /\b429\b/.test(source.lastErrorMessage ?? '');
 }
-
-/**
- * B622: основной канал компании (ярус 1) идёт в волну первым, прочие доски
- * (ярус 2) опрашиваются вдвое реже своего интервала, агрегаторы (ярус 3) —
- * в свой интервал, но после каналов компаний.
- */
 
 function sourceHost(source: VacancySourceConfig): string {
   try {
@@ -1410,14 +1404,9 @@ export class MultiSourceVacancyEngine {
       nowMs,
       this.sourceQueue ? 'known_dates' : 'any_date',
     );
-    return this.keptByPool(sourceId)
+    return sourceId === INDEED_SOURCE_ID
       ? { ...health, liveness: { ...health.liveness, pausedBecause: null } }
       : health;
-  }
-
-  private keptByPool(sourceId: string): boolean {
-    const source = this.sources.get(sourceId);
-    return source !== undefined && outlivesItsCatch(source);
   }
 
   /** Indeed после простоя: новые под суточным пределом, известные проходят все. */
@@ -1427,7 +1416,7 @@ export class MultiSourceVacancyEngine {
     nowMs: number,
   ): UnifiedVacancy[] {
     const fetched = Array.isArray(reading) ? reading : reading.vacancies;
-    if (sourceId !== 'src-indeed') return fetched;
+    if (sourceId !== INDEED_SOURCE_ID) return fetched;
     const seen = this.observations.get(sourceId) ?? emptySourceObservations();
     const known = (id: string): boolean => this.pool.hasVacancy(id);
     const { kept, newToday } = capNewRecords(fetched, known, seen.newToday, nowMs);
@@ -2920,8 +2909,7 @@ export class MultiSourceVacancyEngine {
   }
 
   private oneSideWriteAtATime<T>(sourceId: string, write: () => Promise<T>): Promise<T> {
-    const source = this.sources.get(sourceId);
-    if (!source || !onSideLane(source)) return write();
+    if (!SIDE_LANE_SOURCE_IDS.has(sourceId)) return write();
     const next = this.sideWrites.then(write, write);
     this.sideWrites = next.catch(() => undefined);
     return next;
@@ -4453,7 +4441,8 @@ export class MultiSourceVacancyEngine {
 
   /** Полный отчёт о здоровье дорог: он считается только у приостановленных. */
   private measureVerdict(sourceId: string, nowMs: number): SourceVerdict {
-    if (this.keptByPool(sourceId)) return 'live';
+    // Улов веера — не весь источник: по нему не видно, жив ли он.
+    if (sourceId === INDEED_SOURCE_ID) return 'live';
     this.ensureClusters({ hydrateDisk: false });
     const seen = this.observations.get(sourceId) ?? emptySourceObservations();
     const rule = this.sourceQueue ? 'known_dates' : 'any_date';
