@@ -467,19 +467,19 @@ describe('B941 · открытие давно не виденной ваканс
   const SITE = 'src-company-site-acme';
   const url = 'https://jobs.ashbyhq.com/acme/147d0ac4-56cc-43f3-9770-d8e9dbed24b8';
 
-  function openedSite(answer: () => { status: number; location?: string }) {
+  function openedSite(answer: () => { status: number; location?: string }, sourceId = SITE) {
     const pool = openStore();
-    const row = vacancy(`${SITE}:1`, SITE, url);
+    const row = vacancy(`${sourceId}:1`, sourceId, url);
     const seen = new Date(Date.now() - 40 * 86_400_000).toISOString();
     const stale = {
       ...row,
       provenance: { ...row.provenance, externalId: '1', observedAt: seen },
     };
-    pool.mergeSourceSlice(SITE, [stale]);
-    readRecently(pool, SITE);
+    pool.mergeSourceSlice(sourceId, [stale]);
+    readRecently(pool, sourceId);
     const engine = new MultiSourceVacancyEngine({
       pool,
-      sources: [{ id: SITE, name: 'Acme', type: 'rss', enabled: true } as VacancySourceConfig],
+      sources: [{ id: sourceId, name: 'Acme', type: 'rss', enabled: true } as VacancySourceConfig],
       linkProbe: async () => answer(),
     });
     return { pool, engine, cluster: createClusterFromVacancy(stale) };
@@ -494,8 +494,19 @@ describe('B941 · открытие давно не виденной ваканс
     expect(pool.getVacancy(`${SITE}:1`)).toBeDefined();
   });
 
-  it('ответ 404 снимает', async () => {
-    const { engine, cluster } = openedSite(() => ({ status: 404 }));
-    expect(await engine.openedVacancyGone(cluster)).toBe(true);
+  it('один ответ 404 не снимает, а ставит карточку в очередь обхода', async () => {
+    const { pool, engine, cluster } = openedSite(() => ({ status: 404 }));
+    expect(await engine.openedVacancyGone(cluster)).toBe(false);
+    expect(pool.getVacancy(`${SITE}:1`)).toBeDefined();
+    expect(
+      pool.transactionDatabase().prepare('SELECT id, noes FROM site_page_check').all(),
+    ).toEqual([{ id: `${SITE}:1`, noes: 0 }]);
+  });
+
+  it('карьерный сайт один ответ 404 тоже не снимает', async () => {
+    const career = 'src-skelar-consumer';
+    const { pool, engine, cluster } = openedSite(() => ({ status: 404 }), career);
+    expect(await engine.openedVacancyGone(cluster)).toBe(false);
+    expect(pool.getVacancy(`${career}:1`)).toBeDefined();
   });
 });

@@ -323,7 +323,6 @@ export {
 import { detectEmbeddedAts, type DetectedAts } from './embeddedAtsDetector';
 import { fetchPageText } from '../companyDirectory/curation/adminUrl';
 import { fetchEmbeddedAtsBoard } from './embeddedAtsBoardFetch';
-import { extractAshbyBoardJobs } from './ashbyBoardPage';
 
 async function fetchWorkdayAts(
   ats: DetectedAts,
@@ -860,9 +859,6 @@ async function readVacanciesFromHtml(
       failures.push(error);
     }
   }
-
-  const boardJobs = extractAshbyBoardJobs(html, targetUrl);
-  if (boardJobs.length > 0) return mapRawJobsToUnified(boardJobs, source, observedAt);
 
   const jsonLdJobs = extractJsonLdJobs(html, targetUrl);
   if (jsonLdJobs.length > 0) return mapRawJobsToUnified(jsonLdJobs, source, observedAt);

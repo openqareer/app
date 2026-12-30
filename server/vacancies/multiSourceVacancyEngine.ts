@@ -176,7 +176,7 @@ import {
   pagesConfirmedGone,
 } from './emptyBoard';
 import { notePageAsked, takePagesRoom, takeRemovalRoom, emptyBoardsOff } from './emptyBoardBudget';
-import { addsOnly } from './careerSites';
+import { addsOnly, isCareerSite } from './careerSites';
 import { isCareerPlugSource } from './redirectEvidence';
 import { logRemovalTally } from './removalTally';
 import { tallyStaleReasons, type StaleTally } from './staleReasons';
@@ -2236,12 +2236,21 @@ export class MultiSourceVacancyEngine {
     opened: (sourceId, vacancyId, nowMs) => this.notePageOpened(sourceId, vacancyId, nowMs),
     // Выборка, сверка подборок и дочитывание сайт компании не снимают: это делает обход.
     mayRetire: (sourceId, vacancyId, nowMs) => {
-      if (!isCompanySite(sourceId)) {
-        return confirmsAlive(this.observations.get(sourceId), vacancyId, nowMs);
+      if (isCompanySite(sourceId)) {
+        this.queueForSiteWalk(sourceId, vacancyId, nowMs);
+        return false;
       }
-      this.queueForSiteWalk(sourceId, vacancyId, nowMs);
-      return false;
+      // Карьерный сайт так же: его снимают два «нет» проверки давно не виденных.
+      if (isCareerSite(sourceId)) return false;
+      return confirmsAlive(this.observations.get(sourceId), vacancyId, nowMs);
     },
+  };
+
+  /** Проверка давно не виденных: второе «нет» она ждёт сама (`unseenLinkCheck.ts`). */
+  private readonly unseenEvidence: PageEvidence = {
+    opened: this.pageEvidence.opened,
+    mayRetire: (sourceId, vacancyId, nowMs) =>
+      confirmsAlive(this.observations.get(sourceId), vacancyId, nowMs),
   };
 
   private queueForSiteWalk(sourceId: string, vacancyId: string, nowMs: number): void {
@@ -3624,7 +3633,7 @@ export class MultiSourceVacancyEngine {
         sourceIds,
         this.unseenWalk,
         nowMs,
-        this.pageEvidence,
+        this.unseenEvidence,
       ),
     );
     if (!checked) return empty;

@@ -164,7 +164,7 @@ export const GONE_AGAIN_AFTER_MS = 60 * 60 * 1000;
  * (404, 500, 404 с часом между 404 — снята). Открывшаяся карточка сбрасывает счёт.
  */
 function confirmedGone(walk: UnseenLinkWalk, sourceId: string, id: string, nowMs: number): boolean {
-  if (!PLATFORM_SOURCES.has(sourceId)) return true;
+  if (!PLATFORM_SOURCES.has(sourceId) && !isCareerSite(sourceId)) return true;
   const first = walk.goneOnce.get(id);
   if (first === undefined) walk.goneOnce.set(id, nowMs);
   if (first === undefined || nowMs - first < GONE_AGAIN_AFTER_MS) return false;
@@ -228,6 +228,10 @@ function tallyCareerSites(
 
 const EMPTY: UnseenLinkResult = { checked: 0, gone: 0, open: 0, unknown: 0, goneLinks: [] };
 
+/** Переход здесь не «нет», а снятие останавливает `OPENQAREER_SITE_PAGE_REMOVAL=off` (B911, B985). */
+const strictPage = (sourceId: string): boolean =>
+  closesByPageOnly(sourceId) || isCareerSite(sourceId);
+
 /** Кого как спрашивать: карточку API, страницу строго или обычной пробой. */
 function askByKind(
   due: readonly VacancyLink[],
@@ -237,7 +241,7 @@ function askByKind(
 ): LinkProbe {
   const strict = strictClosureProbe(probe);
   const byPage = new Set(
-    due.filter((link) => closesByPageOnly(sourceOf.get(link.id)!)).map((link) => link.url),
+    due.filter((link) => strictPage(sourceOf.get(link.id)!)).map((link) => link.url),
   );
   return (url) => {
     if (isMyCareersFuturePage(url)) return mcfCard(url);
@@ -277,7 +281,7 @@ export async function checkUnseenLinks(
     mayRetire: (id) => {
       saidGone.add(id);
       return (
-        (pageRemovalEnabled() || !closesByPageOnly(sourceOf.get(id)!)) &&
+        (pageRemovalEnabled() || !strictPage(sourceOf.get(id)!)) &&
         evidence.mayRetire(sourceOf.get(id)!, id, nowMs) &&
         confirmedGone(walk, sourceOf.get(id)!, id, nowMs)
       );
