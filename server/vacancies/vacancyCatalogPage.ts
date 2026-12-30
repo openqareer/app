@@ -565,7 +565,7 @@ export function buildVacancyDetail(
 ): VacancyDetail | null {
   const stored = toCatalogEntry(cluster);
   if (!stored) return null;
-  // B962: robots и `validThrough` смотрят на одну и ту же дату.
+  // B962: от этой даты зависят JobPosting и `validThrough`; robots от неё не зависит.
   const entry = withConfirmedSeen(stored, () => readConfirmedMs?.(cluster), now);
   // The same text, in the same order, the summary job hashed (`CatalogRuSummaryStore.sourceText`).
   const sourceText = cardSourceText(entry, vacancy, fullDescription);
