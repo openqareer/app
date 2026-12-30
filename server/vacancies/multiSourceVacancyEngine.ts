@@ -170,6 +170,13 @@ import {
   type ChannelTier,
 } from './syncWave';
 import { minutesSinceRead, restsAfterWalk, SIDE_LANE_SOURCE_IDS, splitLanes } from './sideLane';
+import {
+  AGED_BOARD_INTERVAL_MINUTES,
+  AgedBoardPortion,
+  isAgedBoard,
+  type AgedBoardOptions,
+  type AgedTally,
+} from './agedBoards';
 import { countsMayBeStale, emptyReading, noteEmptyReading } from './emptyReading';
 import {
   EmptyBoardChecks,
@@ -531,6 +538,8 @@ export interface SyncTickStats {
   readonly rereadsLeft?: number;
   /** B911: почему давно не читанные источники не взяты в этот такт. */
   readonly stale?: StaleTally;
+  /** B911: порция досок «всё старше 180 дней». */
+  readonly aged?: AgedTally;
   /** B911: чтения компаний LinkedIn за такт. */
   readonly linkedin?: LinkedinTickTally;
 }
@@ -706,6 +715,16 @@ interface WrittenReading {
   readonly replaceRefused: ReplaceRefusal | undefined;
 }
 
+type SourceVerdict = 'aged' | 'paused' | 'live';
+
+interface QueueOptions {
+  readonly rereadSinceMs?: number;
+  readonly sourceQueue?: boolean;
+  readonly readingDay?: ReadingDayLog;
+  readonly laneSeats?: LaneSeats;
+  readonly agedBoards?: AgedBoardOptions;
+}
+
 function sitePagesOf(options?: {
   readonly linkProbe?: LinkProbe;
   readonly sitePages?: { readonly probe: LinkProbe; readonly pace?: HostPace };
@@ -718,6 +737,7 @@ interface WavePick {
   readonly companyLane: VacancySourceConfig[];
   readonly live: VacancySourceConfig[];
   readonly rechecks: VacancySourceConfig[];
+  readonly agedPortion: VacancySourceConfig[];
   readonly side: VacancySourceConfig[];
   readonly all: readonly VacancySourceConfig[];
   readonly dueIds: ReadonlySet<string>;
@@ -744,11 +764,11 @@ export class MultiSourceVacancyEngine {
   private readonly loadRequestedSource?: (sourceId: string) => VacancySourceConfig | undefined;
   private readonly companyLaneSourceTimeoutMs: number;
   private readonly laneStartBudgetMs: number;
-  private readonly rereadSinceMs?: number;
-  private readonly sourceQueue: boolean;
-  private readonly laneSeats: LaneSeats;
+  private rereadSinceMs?: number;
+  private sourceQueue = false;
+  private laneSeats = new LaneSeats();
   private readonly oldListTwins: OldListTwins;
-  private readonly readingDay?: ReadingDayLog;
+  private readingDay?: ReadingDayLog;
   /** B903: хост, ответивший 429, отдыхает до этого момента. */
   private readonly hostPausedUntil = new Map<string, number>();
   private lastTickStats: SyncTickStats = {
@@ -834,6 +854,8 @@ export class MultiSourceVacancyEngine {
   restoreList: string = ORACLE_REMOVED;
   private hhCatalogText?: HhCatalogTextBackfill;
   private lastHhSideStepAt = 0;
+  private agedBoards = new AgedBoardPortion();
+  private readonly tickVerdicts = new Map<string, SourceVerdict>();
   /** Successful fetches become cached only after the pool write also succeeds. */
   private readonly persistedDescriptionIds = new Set<string>();
 
@@ -868,6 +890,8 @@ export class MultiSourceVacancyEngine {
     sourceQueue?: boolean;
     readingDay?: ReadingDayLog;
     laneSeats?: LaneSeats;
+    /** B911: порция досок, остановленных по возрасту; без неё они перепроверяются по одной. */
+    agedBoards?: AgedBoardOptions;
     /** B759: после отмены площадки не опрашиваются, начатые чтения получают короткий срок. */
     signal?: AbortSignal;
     laneAbortMs?: number;
@@ -880,10 +904,7 @@ export class MultiSourceVacancyEngine {
     this.holdSource = options?.holdSource ?? (() => false);
     this.loadRequestedSource = options?.loadRequestedSource;
     this.laneStartBudgetMs = options?.laneStartBudgetMs ?? COMPANY_LANE_START_BUDGET_MS;
-    this.rereadSinceMs = options?.rereadSinceMs;
-    this.sourceQueue = options?.sourceQueue ?? false;
-    this.readingDay = options?.readingDay;
-    this.laneSeats = options?.laneSeats ?? new LaneSeats();
+    this.configureQueue(options);
     this.companyLaneSourceTimeoutMs =
       options?.companyLaneSourceTimeoutMs ?? COMPANY_LANE_SOURCE_TIMEOUT_MS;
     this.reclusterMode = options?.recluster ?? { mode: 'sync' };
@@ -1252,6 +1273,14 @@ export class MultiSourceVacancyEngine {
     this.configureSourcePoliteness(source);
   }
 
+  private configureQueue(options?: QueueOptions): void {
+    this.rereadSinceMs = options?.rereadSinceMs;
+    this.sourceQueue = options?.sourceQueue ?? false;
+    this.readingDay = options?.readingDay;
+    this.laneSeats = options?.laneSeats ?? new LaneSeats();
+    this.agedBoards = new AgedBoardPortion(options?.agedBoards);
+  }
+
   private registerInitial(initial: readonly VacancySourceConfig[]): void {
     for (const src of initial) {
       this.sources.set(src.id, { ...src });
@@ -1291,15 +1320,6 @@ export class MultiSourceVacancyEngine {
       const measured = this.getSourceHealth(sourceId, nowMs);
       return measured ? [measured] : [];
     });
-  }
-
-  private isPaused(sourceId: string, nowMs: number): boolean {
-    this.ensureClusters({ hydrateDisk: false });
-    return isPausedByReadings(
-      this.observations.get(sourceId) ?? emptySourceObservations(),
-      nowMs,
-      this.sourceQueue ? 'known_dates' : 'any_date',
-    );
   }
 
   private healthOf(sourceId: string, nowMs: number): SourceHealth {
@@ -3006,7 +3026,13 @@ export class MultiSourceVacancyEngine {
     // Название площадки едет вместе с записью: на экране кандидат читает
     // источник, а не тип адаптера (PRB-017).
     const kept = await this.relistedReading(source, fetched, readingPartial);
-    const { listed, freshFetched: intake, refusedClosed, holders } = this.intakeOf(kept);
+    const {
+      listed,
+      freshFetched: intake,
+      refusedClosed,
+      holders,
+      aged,
+    } = this.intakeWithAged(source.id, kept);
     const freshFetched = this.pool.holdWorkFormats?.(intake) ?? intake;
     const known = this.pool.countListed?.(listed.map(({ id }) => id));
     logStaleIntake(source, fetched.length, listed.length, readingPartial);
@@ -3041,6 +3067,7 @@ export class MultiSourceVacancyEngine {
       if (dropObservedBefore) this.requiresFullRecluster = true;
       if (changedExistingMembership) this.requiresFullRecluster = true;
     }
+    if (aged.mark) this.rememberAged(source.id, aged.mark, aged.known);
     await this.markHolders(source.id, holders, readAtMs ?? nowMs);
     const slice = await this.sourceSlice(source.id);
     return { slice, known, freshFetched, refusedClosed, partial, closed, replaceRefused };
@@ -3079,6 +3106,27 @@ export class MultiSourceVacancyEngine {
       this.requiresFullRecluster = true;
     }
     return closed;
+  }
+
+  private poolIds(sourceId: string): ReadonlySet<string> {
+    return new Set(this.pool.loadSourceLinks(sourceId).map(({ id }) => id));
+  }
+
+  private rememberAged(
+    sourceId: string,
+    agedBoard: 'done' | 'deferred',
+    known: ReadonlySet<string>,
+  ): void {
+    const removed = [...known].filter((id) => !this.pool.getVacancy(id)).length;
+    const observed = this.observations.get(sourceId) ?? emptySourceObservations();
+    this.observations.set(sourceId, { ...observed, agedBoard });
+    this.agedBoards.countRemoved(removed);
+  }
+
+  private intakeWithAged(sourceId: string, kept: UnifiedVacancy[]) {
+    const intake = this.intakeOf(kept);
+    const aged = this.agedBoards.admit(sourceId, intake.freshFetched, () => this.poolIds(sourceId));
+    return { ...intake, freshFetched: aged.kept, aged };
   }
 
   private countReading(source: VacancySourceConfig, nowMs: number, written: WrittenReading): void {
@@ -3824,8 +3872,8 @@ export class MultiSourceVacancyEngine {
       () => [],
     );
     const picked = await picking;
-    const { companyLane, live, rechecks, side, rereadsLeft } = picked;
-    const taken = [...companyLane, ...live, ...rechecks, ...side];
+    const { companyLane, live, rechecks, side, agedPortion, rereadsLeft } = picked;
+    const taken = [...companyLane, ...live, ...rechecks, ...side, ...agedPortion];
     const stale = await this.staleReasons(nowMs, taken, picked, slices);
     await slices.rest();
     const tickStartedAt = Date.now();
@@ -3839,14 +3887,16 @@ export class MultiSourceVacancyEngine {
         pastDeadline,
       ),
       Promise.all([
-        ...live.map((source) => readings.timed(this.syncWithinLane(source.id, nowMs))),
+        ...[...live, ...agedPortion].map((source) =>
+          readings.timed(this.syncWithinLane(source.id, nowMs)),
+        ),
         ...rechecks.map((source) => readings.timed(this.recheckDeadSource(source.id, nowMs))),
       ]),
     ]);
     const outcomes = [...lane.done, ...rest];
     this.pauseRateLimitedHosts(outcomes);
     this.lastTickStats = {
-      selected: companyLane.length + live.length + rechecks.length,
+      selected: companyLane.length + live.length + rechecks.length + agedPortion.length,
       synced: outcomes.filter((outcome) => outcome.status === 'healthy').length,
       errors: outcomes.filter((outcome) => outcome.status === 'error').length,
       timedOut: outcomes.filter((outcome) => outcome.status === 'lane_timeout').length,
@@ -3858,6 +3908,7 @@ export class MultiSourceVacancyEngine {
       ...(rereadsLeft === undefined ? {} : { rereadsLeft }),
       stale,
       linkedin: linkedinTally(outcomes, (id) => Boolean(this.sources.get(id)?.linkedinOrgId)),
+      ...(this.agedBoards.on ? { aged: this.agedBoards.flush() } : {}),
     };
     this.tickTime = emptyTickTime();
     this.readingDay?.flush(Date.now());
@@ -3893,11 +3944,7 @@ export class MultiSourceVacancyEngine {
     const { due, dueIds } = await this.dueInOrder(nowMs, { all, rereadIds, laneTier }, slices);
     // Мёртвую площадку плановый опрос не выбирает: вежливость к чужому серверу этим и измеряется
     // (B200). Вердикт снимается замером, поэтому раз в неделю такая получает повторный опрос.
-    const dead = await slices.filter(due, (source) => this.isPaused(source.id, nowMs));
-    const deadIds = new Set(dead.map((source) => source.id));
-    const rechecks = dead
-      .filter((source) => nowMs - lastSyncMs(source) >= DEAD_SOURCE_RECHECK_MS)
-      .slice(0, DEAD_SOURCE_RECHECKS_PER_TICK);
+    const { deadIds, aged, rechecks } = await this.splitDead(due, nowMs, slices);
     // B628: ещё идущий опрос места не занимает. B761: у площадок с темпом — по их очереди.
     const admit = pacedAdmission(running, (source) => source.targetUrl);
     const ready = await slices.filter(
@@ -3920,10 +3967,11 @@ export class MultiSourceVacancyEngine {
       SYNC_BATCH_LIMIT - rechecks.length - hhSearch.length,
       tierOf,
     );
+    const agedPortion = this.pickAged(aged, [...companyLane, ...wave, ...rechecks], nowMs);
     return {
       companyLane: mixRereads(rereads, companyLane),
       live: [...hhSearch, ...wave],
-      ...{ rechecks, side, all, dueIds, deadIds },
+      ...{ rechecks, side, agedPortion, all, dueIds, deadIds },
       ...(rereadsLeft === undefined ? {} : { rereadsLeft }),
     };
   }
@@ -3962,7 +4010,7 @@ export class MultiSourceVacancyEngine {
   }
 
   /** B911: причины в том же порядке, в каком их проверяет выбор такта; срок и здоровье — из него. */
-  private staleReasons(
+  private async staleReasons(
     nowMs: number,
     taken: readonly VacancySourceConfig[],
     { all, dueIds, deadIds }: Pick<WavePick, 'all' | 'dueIds' | 'deadIds'>,
@@ -3987,7 +4035,10 @@ export class MultiSourceVacancyEngine {
       ['waitsCompanyLane', (source) => tierOf(source) === 1],
       ['waitsLiveWave', () => true],
     ];
-    return tallyStaleReasons(all, nowMs, reasons, slices);
+    const tally = await tallyStaleReasons(all, nowMs, reasons, slices);
+    // Выбор такта закончен: дальше приговоры меняются с каждым чтением.
+    this.tickVerdicts.clear();
+    return tally;
   }
 
   /** B934: источник с непринятым срезом занят; при полном буфере новые опросы ждут. */
@@ -4000,6 +4051,7 @@ export class MultiSourceVacancyEngine {
   }
 
   private prepareWave(nowMs: number): void {
+    this.tickVerdicts.clear();
     this.admitRolloutDay(nowMs);
     this.bufferHolds = this.bufferWaits();
     this.runningAtPick = new Set(this.running.keys());
@@ -4133,8 +4185,68 @@ export class MultiSourceVacancyEngine {
     this.scheduler.setRobotsPolicy(source.id, policy);
   }
 
+  /** Приостановленные из очереди: порция по возрасту отдельно от недельной перепроверки. */
+  private async splitDead(due: readonly VacancySourceConfig[], nowMs: number, slices: LoopSlices) {
+    const dead = await slices.filter(due, (source) => this.isPaused(source.id, nowMs));
+    const aged = this.agedBoards.on ? dead.filter(({ id }) => this.isAged(id, nowMs)) : [];
+    const inPortion = new Set(aged);
+    const rechecks = dead
+      .filter((source) => !inPortion.has(source))
+      .filter((source) => nowMs - lastSyncMs(source) >= DEAD_SOURCE_RECHECK_MS)
+      .slice(0, DEAD_SOURCE_RECHECKS_PER_TICK);
+    return { deadIds: new Set(dead.map(({ id }) => id)), aged, rechecks };
+  }
+
+  private pickAged(
+    aged: readonly VacancySourceConfig[],
+    taken: readonly VacancySourceConfig[],
+    nowMs: number,
+  ): VacancySourceConfig[] {
+    return this.agedBoards.pick({
+      aged,
+      seen: (id) => this.observations.get(id),
+      lastSyncMs,
+      canStart: (source) => this.canStart(source, nowMs),
+      taken,
+      hostOf: sourceHost,
+      nowMs,
+    });
+  }
+
+  /** B911: приговор живости за такт считается один раз: досок десятки тысяч, цикл событий один. */
+  private verdictOf(sourceId: string, nowMs: number): SourceVerdict {
+    const cached = this.tickVerdicts.get(sourceId);
+    if (cached !== undefined) return cached;
+    const verdict = this.measureVerdict(sourceId, nowMs);
+    this.tickVerdicts.set(sourceId, verdict);
+    return verdict;
+  }
+
+  /** Полный отчёт о здоровье дорог: он считается только у приостановленных. */
+  private measureVerdict(sourceId: string, nowMs: number): SourceVerdict {
+    this.ensureClusters({ hydrateDisk: false });
+    const seen = this.observations.get(sourceId) ?? emptySourceObservations();
+    const rule = this.sourceQueue ? 'known_dates' : 'any_date';
+    if (!isPausedByReadings(seen, nowMs, rule)) return 'live';
+    return isAgedBoard(sourceId, this.healthOf(sourceId, nowMs), seen) ? 'aged' : 'paused';
+  }
+
+  private isAged(sourceId: string, nowMs: number): boolean {
+    return this.verdictOf(sourceId, nowMs) === 'aged';
+  }
+
+  /** B911: доска, прочитанная порцией, дальше идёт как обычная. */
+  private isPaused(sourceId: string, nowMs: number): boolean {
+    const verdict = this.verdictOf(sourceId, nowMs);
+    if (verdict !== 'aged') return verdict === 'paused';
+    return this.observations.get(sourceId)?.agedBoard !== 'done';
+  }
+
   private isDue(source: VacancySourceConfig, nowMs: number): boolean {
-    const interval = source.refreshIntervalMinutes * TIER_INTERVAL_FACTOR[tierOf(source)];
+    const usual = source.refreshIntervalMinutes * TIER_INTERVAL_FACTOR[tierOf(source)];
+    const returned =
+      this.observations.get(source.id)?.agedBoard === 'done' && this.isAged(source.id, nowMs);
+    const interval = returned ? Math.max(usual, AGED_BOARD_INTERVAL_MINUTES) : usual;
     const status = this.scheduler.isSourceDue(source.id, interval, nowMs);
     return status.due;
   }
