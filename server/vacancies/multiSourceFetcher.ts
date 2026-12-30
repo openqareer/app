@@ -14682,7 +14682,7 @@ async function fetchJsonOrCareerSite(
   }
   if (source.type === 'career_site') {
     const generic = () =>
-      fetchGenericCorporateVacancies(source, deps.renderScriptPage);
+      fetchGenericCorporateVacancies(source, deps.renderScriptPage, deps.getKnownVacancy);
     const read = await (deps.readingRules ? deps.readingRules.read(source, generic) : generic());
     return isPartialReading(read) ? { vacancies: read, partial: true } : read;
   }

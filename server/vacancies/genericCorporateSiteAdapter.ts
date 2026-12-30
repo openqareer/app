@@ -27,6 +27,12 @@ import { siteRobots } from './publicSiteFetch';
 import { fetchCorporateHtml, readCorporateHtml } from './corporatePage';
 import { markPartialReading } from './partialReading';
 import {
+  fromBoardPage,
+  jobsBehind404,
+  keepKnownTextAndDate,
+  type KnownVacancy,
+} from './ashbyBoardPage';
+import {
   coveredByFeed,
   readTeamtailorFeed,
   teamtailorFeedUrl,
@@ -727,8 +733,10 @@ export function mapRawJobsToUnified(
 export async function fetchGenericCorporateVacancies(
   source: VacancySourceConfig,
   renderPage?: RenderScriptPage,
+  getKnownVacancy?: KnownVacancy,
 ): Promise<UnifiedVacancy[]> {
-  const read = await readGenericCorporateVacancies(source, renderPage);
+  const listed = await readGenericCorporateVacancies(source, renderPage);
+  const read = keepKnownTextAndDate(listed, getKnownVacancy);
   const verdict = gateCorporateVacancies(read, [source.targetUrl], source.name);
   if (!verdict.passed) throw corporateQualityError(verdict);
   return [...verdict.kept];
@@ -852,6 +860,9 @@ async function readVacanciesFromHtml(
     } catch (error: unknown) {
       // Переходим к следующим стратегиям разбора HTML
       failures.push(error);
+      // B886: API доски Ashby отвечает 404 при живой странице — берём список с неё, неполным.
+      const board = jobsBehind404(embeddedAts.provider, error, html, targetUrl);
+      if (board.length > 0) return fromBoardPage(mapRawJobsToUnified(board, source, observedAt));
     }
   }
 
