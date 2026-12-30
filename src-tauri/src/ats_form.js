@@ -26,6 +26,8 @@
       title: '.application-label',
       mark: '.application-label .required',
       submit: '#btn-submit, button.template-btn-submit',
+      // «Add a cover letter or anything else you want to share»: the one place for a letter.
+      letter: '#additional-information',
       skip: '#hcaptchaSubmitBtn',
     },
     {
@@ -717,6 +719,39 @@
         return shown(button) && NEXT_TEXT.test(caption(button));
       });
   }
+  // The board refused the press and says in words that a check must be passed.
+  // The legal line about the check stands on the page before the press as well.
+  var CHECK_TEXT = /captcha/i;
+  // «Verifying reCAPTCHA…» is the board at work, not a request to the candidate.
+  var CHECK_ASKS =
+    /complet|solve|resubmit|try again|verify (?:that )?you|required|invalid|fail|incorrect|vervollst|lösen|bestätig|erneut|réessa|résol|resuelv|resolv|пройдите|подтвердите|решите|заполните|повторите/i;
+  var CHECK_NOTICE = /protected by|privacy policy|terms of service/i;
+  var CHECK_MAX = 300;
+  function checkRequests() {
+    var asking = visible('p, div, span, li, strong, label, [role="alert"]').filter(function (node) {
+      var words = text(node);
+      return (
+        words.length <= CHECK_MAX &&
+        CHECK_TEXT.test(words) &&
+        CHECK_ASKS.test(words) &&
+        !CHECK_NOTICE.test(words)
+      );
+    });
+    return asking.filter(function (node) {
+      return !asking.some(function (other) {
+        return other !== node && node.contains(other);
+      });
+    });
+  }
+  function checkAsked() {
+    var before = window.__oqAtsChecks;
+    if (!before) return null;
+    return (
+      checkRequests().filter(function (node) {
+        return before.indexOf(text(node)) < 0;
+      })[0] || null
+    );
+  }
   // Check frames are parked off screen until they ask something.
   function captcha() {
     return Array.prototype.slice
@@ -732,6 +767,11 @@
   }
   function showCode() {
     var input = codeInput();
+    var asked = input ? null : checkAsked();
+    if (asked) {
+      asked.scrollIntoView({ block: 'center' });
+      return { state: 'shown' };
+    }
     if (!input) return { state: 'none' };
     input.scrollIntoView({ block: 'center' });
     input.focus();
@@ -824,6 +864,7 @@
         ownLabel(node) ||
         groupLabel(node);
       if (profile().full) label = profile().full(node, kind, label);
+      if (profile().letter && node.matches(profile().letter)) label = 'Cover Letter';
       fields.push({
         key: key,
         label: label.replace(/^\s*[*✱]\s*|\s*[*✱]\s*$/g, ''),
@@ -1580,6 +1621,7 @@
     var marked = keysOf(form, invalidNodes(form));
     var counted = Boolean(window.gtmFormSubmissionData);
     window.__oqAtsSubmitted = true;
+    window.__oqAtsChecks = checkRequests().map(text);
     watchAnswer();
     buttons[0].click();
     return { state: 'clicked', invalidBefore: marked, countedBefore: counted };
@@ -1672,7 +1714,7 @@
     if (confirmPath && here === confirmPath) return { state: 'confirmed', path: location.pathname };
     var form = findForm();
     if (sentPage() || thanked(form)) return { state: 'confirmed', path: location.pathname };
-    if (captcha()) return { state: 'captcha' };
+    if (captcha() || checkAsked()) return { state: 'captcha' };
     if (codeInput() && !(ARG && ARG.codeSent)) return { state: 'code' };
     if (codeInput() && codeAnswer() !== 'pending') return { state: codeAnswer() };
     if (form) {

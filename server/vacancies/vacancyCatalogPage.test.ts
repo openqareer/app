@@ -427,6 +427,40 @@ describe('страница публичного каталога ваканси�
     expect(posting.applicantLocationRequirements).toEqual({ '@type': 'Country', name: 'DE' });
   });
 
+  const postingOf = (overrides: Partial<VacancyCluster>) =>
+    buildVacancyDetail(cluster(overrides))!.jsonLd['@graph'].find(
+      (node) => node['@type'] === 'JobPosting',
+    );
+
+  it('B991: офисная вакансия со страной отдаёт addressCountry', () => {
+    expect(postingOf({ canonicalLocation: 'Berlin, DE' })?.jobLocation).toMatchObject({
+      address: { addressCountry: 'DE' },
+    });
+  });
+
+  it('B991: офисная вакансия без страны не отдаёт JobPosting, страница индексируется', () => {
+    const detail = buildVacancyDetail(cluster({ canonicalLocation: 'Smalltown, SC' }))!;
+    expect(detail.jsonLd['@graph'].some((node) => node['@type'] === 'JobPosting')).toBe(false);
+    expect(detail.indexable).toBe(
+      buildVacancyDetail(cluster({ canonicalLocation: 'Berlin, DE' }))!.indexable,
+    );
+  });
+
+  it('B991: удалённая без страны места отдаёт страны кандидата без jobLocation', () => {
+    const posting = postingOf({ canonicalLocation: 'United States; Germany', isRemote: true })!;
+    expect(posting).not.toHaveProperty('jobLocation');
+    expect(posting.jobLocationType).toBe('TELECOMMUTE');
+    expect(posting.applicantLocationRequirements).toHaveLength(2);
+  });
+
+  it('B991: с выключенным ключом разметка как раньше', () => {
+    vi.stubEnv('OPENQAREER_PLACE_COUNTRY', 'off');
+    expect(postingOf({ canonicalLocation: 'Smalltown, SC' })?.jobLocation).toMatchObject({
+      address: { addressCountry: 'SC' },
+    });
+    vi.unstubAllEnvs();
+  });
+
   it('печатает одностороннюю вилку словами «от» и «до»', () => {
     const from = buildVacancyDetail(cluster({ salary: { from: 150000, currency: 'RUB' } }))!;
     const to = buildVacancyDetail(cluster({ salary: { to: 90000 } }))!;

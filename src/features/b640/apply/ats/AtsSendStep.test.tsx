@@ -24,7 +24,11 @@ const consents = vi.hoisted(() => ({
   getAccountCapabilityConsents: vi.fn(),
   grantAccountCapabilityConsent: vi.fn(),
 }));
-const facts = vi.hoisted(() => ({ loadAtsFacts: vi.fn(), loadAtsResume: vi.fn() }));
+const facts = vi.hoisted(() => ({
+  loadAtsFacts: vi.fn(),
+  loadAtsResume: vi.fn(),
+  loadAtsLetter: vi.fn(),
+}));
 const autoApply = vi.hoisted(() => ({ takeFromAutoApply: vi.fn(), settleByHand: vi.fn() }));
 const shell = vi.hoisted(() => ({ navigate: vi.fn() }));
 vi.mock('../../shell/ShellContext', () => ({ useShell: () => shell }));
@@ -155,6 +159,7 @@ beforeEach(() => {
   });
   desktop.submitAtsForm.mockResolvedValue(receipt);
   facts.loadAtsFacts.mockResolvedValue({});
+  facts.loadAtsLetter.mockResolvedValue({ name: 'l.pdf', type: 'application/pdf', base64: 'AA==' });
   consents.getAccountCapabilityConsents.mockResolvedValue([granted]);
   onSent.mockResolvedValue(undefined);
 });
@@ -486,6 +491,82 @@ describe('«Отправка» формы работодателя', () => {
     expect(button('Отправить отклик')).toBeUndefined();
   });
 
+  describe('B922: письмо и проверка', () => {
+    const part = () =>
+      [...document.querySelectorAll('.ap-parts > li')].find((row) =>
+        row.textContent?.includes('Письмо ·'),
+      );
+    const NO_PLACE = `На ${HOST} нет поля для письма, отклик уйдёт без него`;
+    const letter = {
+      ...name,
+      key: 'id:cl',
+      label: 'Cover Letter',
+      kind: 'textarea',
+      required: false,
+    };
+    const opened = (fields: readonly unknown[], step = 'submit') =>
+      desktop.openAtsForm.mockResolvedValue({
+        ...{ state: 'ready', adapter: 'lever', host: HOST },
+        form: { fields, step },
+      });
+
+    it('в форме есть место для письма: письмо готово', async () => {
+      opened([name, letter]);
+      await open();
+      expect(part()?.textContent).toContain('готово');
+      expect(text()).not.toContain('нет поля для письма');
+    });
+
+    it('места для письма нет: об этом сказано до нажатия, «готово» нет', async () => {
+      await open();
+      expect(part()?.textContent).not.toContain('готово');
+      expect(text()).toContain(NO_PLACE);
+      expect(desktop.submitAtsForm).not.toHaveBeenCalled();
+    });
+
+    it('впереди ещё страницы: о письме пока ничего не обещаем', async () => {
+      opened([name], 'next');
+      await open();
+      expect(part()?.textContent).not.toContain('готово');
+      expect(text()).not.toContain('нет поля для письма');
+    });
+
+    it('страницы пройдены, места для письма нет: первое нажатие предупреждает, второе отправляет', async () => {
+      opened([name], 'next');
+      const last = { ...name, key: 'id:last', required: false };
+      desktop.nextAtsStep.mockResolvedValue({
+        ...{ state: 'moved', reason: null, invalidKeys: [] },
+        form: {
+          ...{ state: 'ready', adapter: 'lever', host: HOST },
+          form: { fields: [last], step: 'submit' },
+        },
+      });
+      await open();
+      desktop.fillAtsForm.mockImplementation(async (_: string, entries: { key: string }[]) => ({
+        results: Object.fromEntries(entries.map(({ key }) => [key, 'set'])),
+        values: Object.fromEntries(entries.map(({ key }) => [key, 'Марина'])),
+      }));
+      await send();
+      expect(text()).toContain(NO_PLACE);
+      expect(desktop.submitAtsForm).not.toHaveBeenCalled();
+      await send();
+      expect(desktop.submitAtsForm).toHaveBeenCalledTimes(1);
+    });
+
+    it('сайт просит проверку: окно с заполненной формой открыто сразу', async () => {
+      desktop.submitAtsForm.mockResolvedValue({ ...receipt, outcome: 'captcha' });
+      desktop.readAtsOutcome.mockResolvedValue({ ...receipt, outcome: 'captcha' });
+      await open();
+      await send();
+      expect(desktop.showAtsForm).toHaveBeenCalledExactlyOnceWith('v1');
+      expect(text()).toContain('Пройдите проверку');
+      expect(text()).toContain(
+        'Форма заполнена. Откройте её, пройдите проверку и отправьте отклик.',
+      );
+      expect(button('Отправить отклик')).toBeUndefined();
+    });
+  });
+
   it.each(['unconfirmed', 'captcha'] as const)(
     '%s при живом окне: «Открыть форму»',
     async (outcome) => {
@@ -493,6 +574,7 @@ describe('«Отправка» формы работодателя', () => {
       desktop.readAtsOutcome.mockResolvedValue({ ...receipt, outcome });
       await open();
       await send();
+      desktop.showAtsForm.mockClear();
       await click(button('Открыть форму')!);
       expect(desktop.showAtsForm).toHaveBeenCalledTimes(1);
       desktop.showAtsForm.mockResolvedValue(false);

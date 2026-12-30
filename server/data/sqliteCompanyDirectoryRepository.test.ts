@@ -1,9 +1,12 @@
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 import {
+  COMPANY_BY_NAME_SQL,
   SqliteCompanyDirectoryRepository,
   type CompanyDirectoryRecord,
 } from './sqliteCompanyDirectoryRepository';
+import { directoryCompany } from '../routes/companyDirectoryFacts';
+import type { RouteDeps } from '../routes/deps';
 import { COMPANY_DIRECTORY_MIGRATION } from './companyDirectorySchema';
 
 describe('SqliteCompanyDirectoryRepository', () => {
@@ -76,8 +79,26 @@ describe('SqliteCompanyDirectoryRepository', () => {
     expect(byKey?.linkedinUrl).toBe('https://www.linkedin.com/company/uzum-uz/jobs/');
     expect(byKey?.sourceType).toBe('corporate_portal');
 
-    const byName = repo.getCompanyByName('uzum');
+    const byName = repo.getCompanyByName('Uzum');
     expect(byName?.companyKey).toBe('uzum');
+  });
+
+  it('ищет название по индексу, а не обходом справочника', () => {
+    const db = new DatabaseSync(':memory:');
+    new SqliteCompanyDirectoryRepository(db);
+    const plan = db.prepare(`EXPLAIN QUERY PLAN ${COMPANY_BY_NAME_SQL}`).all('Uzum') as Array<{ detail: string }>;
+    expect(plan.map((step) => step.detail).join()).toMatch(/^SEARCH .*idx_company_directory_name/u);
+    db.close();
+  });
+
+  it('другой регистр: латиницу находит ключ, кириллица, как и раньше, ищется точно', () => {
+    const repo = makeRepo();
+    repo.upsertCompany(sampleUzum);
+    repo.upsertCompany({ ...sampleUzum, companyKey: 'romashka', companyName: 'Ромашка' });
+    const deps = { companyDirectoryRepo: repo } as unknown as RouteDeps;
+    expect(directoryCompany(deps, 'UZUM')?.companyKey).toBe('uzum');
+    expect(directoryCompany(deps, 'Ромашка')?.companyKey).toBe('romashka');
+    expect(directoryCompany(deps, 'РОМАШКА')).toBeUndefined();
   });
 
   it('обновляет существующую запись при повторном сохранении', () => {

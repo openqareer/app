@@ -3,7 +3,10 @@ import {
   SALARY_BASIS_TEXT,
   groupDigits,
   vacancies,
+  payTexts,
   type NetRow,
+  type PageLink,
+  type PayTexts,
   type PoolPayView,
   type SalaryPoolCountryView,
   type SalaryCityView,
@@ -19,40 +22,55 @@ import {
 } from '../../../shared/interviewQuestions';
 
 /** B351 round 5 (27.10): mockups 06a and 06b; every figure arrives in the view model. */
-function Arrow() {
+export function Arrow() {
   return (
     <svg className="sp-ic" viewBox="0 0 24 24" aria-hidden="true">
       <path d="M5 12h14M13 6l6 6-6 6" />
     </svg>
   );
 }
-function Crumbs({ current }: { readonly current: string }) {
+const russianCrumbs = (current: string): readonly PageLink[] => [
+  { href: '/', label: 'Главная' },
+  { href: '/salaries', label: 'Зарплаты' },
+  { href: '', label: current },
+];
+
+export function Crumbs({
+  items,
+  label = 'Хлебные крошки',
+}: {
+  readonly items: readonly PageLink[];
+  readonly label?: string;
+}) {
   return (
-    <nav className="sp-crumbs" aria-label="Хлебные крошки">
-      <a href="/">Главная</a>
-      <span aria-hidden="true">/</span>
-      <a href="/salaries">Зарплаты</a>
-      <span aria-hidden="true">/</span>
-      <span>{current}</span>
+    <nav className="sp-crumbs" aria-label={label}>
+      {items.map((item, index) => (
+        <React.Fragment key={item.label}>
+          {index > 0 ? <span aria-hidden="true">/</span> : null}
+          {item.href ? <a href={item.href}>{item.label}</a> : <span>{item.label}</span>}
+        </React.Fragment>
+      ))}
     </nav>
   );
 }
-function Faq({
+export function Faq({
   title,
   faqs,
   aside,
   columns,
+  label = 'Вопросы',
 }: {
   readonly title: string;
   readonly faqs: readonly SalaryFaq[];
   readonly aside?: React.ReactNode;
   readonly columns?: boolean;
+  readonly label?: string;
 }) {
   return (
     <section className="sp-s" aria-labelledby="sp-faq">
       <div className="sp-sh">
         <div>
-          <span className="sp-label">Вопросы</span>
+          <span className="sp-label">{label}</span>
           <h2 id="sp-faq">{title}</h2>
         </div>
         {aside ? <p>{aside}</p> : null}
@@ -521,22 +539,20 @@ function CountryCities({ view }: { readonly view: SalaryCountryView }) {
 }
 
 /** SEO P2: the pool figure with its source, sample and date, never a bare number. */
-function CountryPay({ pay, inName }: { readonly pay?: PoolPayView; readonly inName: string }) {
-  if (!pay) return null;
+function CountryPay({ pay, texts }: { readonly pay?: PoolPayView; readonly texts?: PayTexts }) {
+  if (!pay || !texts) return null;
   return (
     <section className="sp-s sp-narrow" aria-labelledby="sp-pay">
-      <span className="sp-label">Вакансии</span>
+      <span className="sp-label">{texts.label}</span>
       <h2 className="sp-h3" id="sp-pay">
-        Зарплаты {inName} в вакансиях
+        {texts.heading}
       </h2>
       <p className="sp-answer">
-        Медиана вилок — <b>{pay.median}</b> {pay.per} до налогов. Половина вакансий платит{' '}
-        {pay.range}.
+        {texts.beforeMedian}
+        <b>{pay.median}</b>
+        {texts.afterMedian}
       </p>
-      <p className="sp-small">
-        Источник: {pay.source}. Выборка — {vacancies(pay.sampleSize)} с вилкой «от — до». Данные на{' '}
-        {pay.date}.
-      </p>
+      <p className="sp-small">{texts.sample}</p>
     </section>
   );
 }
@@ -546,45 +562,53 @@ function PoolCities({ view }: { readonly view: SalaryPoolCountryView }) {
   return (
     <section className="sp-s sp-narrow" aria-labelledby="sp-where">
       <h2 className="sp-h3" id="sp-where">
-        Где искать: города с вакансиями
+        {view.texts.citiesHeading}
       </h2>
       <ul className="sp-cities">
         {view.cities.map((city) => (
           <li key={city.slug}>
-            <a href={`/vacancies/${city.slug}`}>{city.label}</a>
-            <span>{vacancies(city.count)}</span>
+            <a href={city.href}>{city.label}</a>
+            <span>{city.countText}</span>
           </li>
         ))}
       </ul>
-      {view.catalogDate ? (
-        <p className="sp-small">Открытый каталог OpenQareer, {view.catalogDate}.</p>
-      ) : null}
+      {view.texts.catalogDate ? <p className="sp-small">{view.texts.catalogDate}</p> : null}
+    </section>
+  );
+}
+
+function PoolLinks({ links }: { readonly links: readonly PageLink[] }) {
+  const items = links.map((link) => (
+    <a key={link.href} className="sp-link" href={link.href}>
+      {link.label} <Arrow />
+    </a>
+  ));
+  return (
+    <section className="sp-s sp-narrow">
+      {items.length > 1 ? <div className="sp-links">{items}</div> : items}
     </section>
   );
 }
 
 /** SEO P2: a country page built from the vacancy pool only («Зарплаты в США»). */
 export function SalaryPoolCountryPage({ view }: { readonly view: SalaryPoolCountryView }) {
+  const { texts } = view;
   return (
     <main className="sp" id="main">
-      <Crumbs current={view.name} />
+      <Crumbs items={texts.crumbs} label={texts.crumbsLabel} />
       <section className="sp-hero">
-        <span className="sp-eyebrow">Зарплаты по странам · по вакансиям</span>
-        <h1>Сколько зарабатывают {view.inName} по вакансиям в 2026 году</h1>
+        <span className="sp-eyebrow">{texts.eyebrow}</span>
+        <h1>{texts.heading}</h1>
         <p className="sp-answer sp-callout">
-          <b>Коротко:</b> {view.answer}
+          <b>{texts.short}</b> {view.answer}
         </p>
       </section>
-      <CountryPay pay={view.pay} inName={view.inName} />
+      <CountryPay pay={view.pay} texts={texts.pay} />
       <PoolCities view={view} />
       {view.faqs.length ? (
-        <Faq title={`Частые вопросы о зарплате ${view.inName}`} faqs={view.faqs} />
+        <Faq title={texts.faqHeading} faqs={view.faqs} label={texts.faqLabel} />
       ) : null}
-      <section className="sp-s sp-narrow">
-        <a className="sp-link" href="/salaries">
-          Все зарплаты по профессиям и странам <Arrow />
-        </a>
-      </section>
+      <PoolLinks links={texts.links} />
     </main>
   );
 }
@@ -686,7 +710,7 @@ interface SalaryProfessionPageProps {
 export function SalaryProfessionPage({ view, hasRoleList }: SalaryProfessionPageProps) {
   return (
     <main className="sp" id="main">
-      <Crumbs current={view.label} />
+      <Crumbs items={russianCrumbs(view.label)} />
       <ProfessionHero view={view} />
       <section className="sp-s" aria-labelledby="sp-cities">
         <div className="sp-sh">
@@ -725,10 +749,10 @@ export function SalaryProfessionPage({ view, hasRoleList }: SalaryProfessionPage
 export function SalaryCountryPage({ view }: { readonly view: SalaryCountryView }) {
   return (
     <main className="sp" id="main">
-      <Crumbs current={view.name} />
+      <Crumbs items={russianCrumbs(view.name)} />
       <CountryHero view={view} />
       <CountryNet view={view} />
-      <CountryPay pay={view.pay} inName={view.inName} />
+      <CountryPay pay={view.pay} texts={view.pay ? payTexts(view.pay, view.inName) : undefined} />
       <CountryCities view={view} />
       <CountryThresholds view={view} />
       <Faq title={`Частые вопросы о зарплате ${view.inName}`} faqs={view.faqs} />

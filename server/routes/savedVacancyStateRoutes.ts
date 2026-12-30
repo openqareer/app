@@ -2,7 +2,11 @@ import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { CandidateRegion } from '../../src/features/workspace/candidateRegions';
-import { SAVED_VACANCY_STATES_LIMIT, savedVacancyStates } from '../vacancies/savedVacancyStates';
+import {
+  SAVED_VACANCY_STATES_LIMIT,
+  savedVacancySource,
+  savedVacancyStates,
+} from '../vacancies/savedVacancyStates';
 import type { VacancyCluster } from '../domain/unifiedVacancy';
 import { withCardPlaceItems } from '../vacancies/clusterPlaces';
 import { readCampaign } from './campaignContext';
@@ -43,10 +47,7 @@ function sourceWithCities(
   engine: RouteDeps['multiSourceEngine'],
 ): Parameters<typeof savedVacancyStates>[0] {
   return {
-    getActiveCluster: (id) => engine.getActiveCluster(id),
-    getActiveClusterByMemberKey: (key) => engine.getActiveClusterByMemberKey(key),
-    isKnownVacancyGone: (id) => engine.isKnownVacancyGone(id),
-    getVacancy: (id) => engine.getVacancy(id),
+    ...savedVacancySource(engine),
     withCities: (clusters) =>
       withCardPlaceItems(
         engine,
@@ -85,7 +86,14 @@ async function handleSavedVacancyStates(
   if (!candidate) return undefined;
   const parsed = bodySchema.safeParse(request.body ?? {});
   if (!parsed.success) {
-    return sendError(reply, request, 400, 'invalid_items', t('Список вакансий не распознан.'), false);
+    return sendError(
+      reply,
+      request,
+      400,
+      'invalid_items',
+      t('Список вакансий не распознан.'),
+      false,
+    );
   }
   return {
     data: savedVacancyStates(

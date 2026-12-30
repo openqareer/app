@@ -16,3 +16,16 @@ export function resultStrength(text: string): number {
 
 /** Результат, а не просто количество: только он меняет порядок пунктов. */
 export const isResult = (text: string): boolean => resultStrength(text) >= 2;
+
+/** Отбор сравнивает одни и те же пункты на каждом шаге: сила пункта считается один раз. */
+const strengths = new WeakMap<object, number>();
+
+export function bulletStrength(bullet: { readonly value: string }): number {
+  const known = strengths.get(bullet);
+  if (known !== undefined) return known;
+  const strength = resultStrength(bullet.value);
+  strengths.set(bullet, strength);
+  return strength;
+}
+
+export const isResultBullet = (bullet: { readonly value: string }): boolean => bulletStrength(bullet) >= 2;

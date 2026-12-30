@@ -3,6 +3,7 @@ import {
   hhVacancyIdFromUrl,
   type HhApplyOutcome,
   type HhResumeSnapshot,
+  type HhResumeSummary,
 } from '../../shared/hhCandidateSession';
 import { linkedinJobId } from '../../shared/linkedinJobId';
 import { autoAttemptId, mayHaveSent, SITE_REFUSED } from '../domain/autoApply';
@@ -38,6 +39,8 @@ export interface AutoApplyLane {
   refusal(candidateId: string, now: Date): LaneStop | null;
   check(candidateId: string, item: CandidateAutomationQueueItem, now: Date): LaneCheck;
   task(item: CandidateAutomationQueueItem, now: Date): AutoApplyTask | null;
+  /** B982: резюме отклика прочитано давно: сначала приложение читает его заново. */
+  staleResume?(item: CandidateAutomationQueueItem, now: Date): HhResumeSummary | null;
   start(item: CandidateAutomationQueueItem, now: Date): void;
   finish(candidateId: string, itemId: string, result: AttemptResult): void;
   confirm(candidateId: string, itemId: string, result: KnownResult): void;
@@ -50,7 +53,12 @@ export interface AutoApplyLanePorts {
   readonly hh: SqliteHhSessionRepository;
   /** Вход в hh.ru в приложении заведомо истёк: отклик упёрся бы в страницу входа. */
   readonly isSignedOut?: (candidateId: string) => boolean;
-  readonly resumeFor: (snapshot: HhResumeSnapshot, vacancyId: string) => HhResumeSnapshot;
+  /** B982: резюме hh.ru, которые кандидат подтвердил для автооткликов и которые с тех пор не изменились. */
+  readonly confirmedResumes: (candidateId: string, snapshot: HhResumeSnapshot) => ReadonlySet<string>;
+  /** Лучшее для вакансии из подтверждённых; `null` — отклик ждёт кандидата. */
+  readonly resumeFor: (snapshot: HhResumeSnapshot, confirmed: ReadonlySet<string>, vacancyId: string) => HhResumeSnapshot | null;
+  /** Текст и видимость этого резюме hh.ru прочитаны недавно. */
+  readonly isResumeFresh: (snapshot: HhResumeSnapshot, resumeId: string, now: Date) => boolean;
   /** Резюме кандидата для этого отклика; `null` — приложить нечего. Повтор отвечает тем же. */
   readonly ownResume?: (item: CandidateAutomationQueueItem, now: Date) => AutoApplyResume | null;
   /** Адрес формы работодателя сейчас; `null` — такой формы у вакансии нет. */
@@ -66,6 +74,12 @@ function uniqueTitle(snapshot: HhResumeSnapshot, resumeId: string): string | und
   return title && same.length === 1 && !/\p{Cc}/u.test(title) ? title : undefined;
 }
 
+/** B982: без подтверждённого резюме на hh.ru сам не уходит ни один отклик. */
+export function hasConfirmedResume({ hh, confirmedResumes }: Pick<AutoApplyLanePorts, 'hh' | 'confirmedResumes'>, candidateId: string): boolean {
+  const snapshot = hh.getSnapshot(candidateId);
+  return snapshot !== null && confirmedResumes(candidateId, snapshot).size > 0;
+}
+
 class HhLane implements AutoApplyLane {
   readonly actionKind = 'hh_apply';
   readonly noTaskCode = 'hh_resumes_not_read';
@@ -75,7 +89,7 @@ class HhLane implements AutoApplyLane {
   refusal(candidateId: string): LaneStop | null {
     if (this.ports.actions.isKillSwitchActive('hh', candidateId)) return { code: 'automation_paused' };
     if (this.ports.isSignedOut?.(candidateId)) return { code: 'not_signed_in' };
-    return this.ports.hh.getSnapshot(candidateId)?.resumes.length ? null : { code: this.noTaskCode };
+    return hasConfirmedResume(this.ports, candidateId) ? null : { code: this.noTaskCode };
   }
 
   check(candidateId: string, item: CandidateAutomationQueueItem, now: Date): LaneCheck {
@@ -85,7 +99,8 @@ class HhLane implements AutoApplyLane {
     // Отклик на эту вакансию уже уходил или мог уйти, хоть и рукой: сам он не повторяется.
     if (before.some(mayHaveSent)) return 'drop';
     const target = this.target(item);
-    if (!target) return 'skip';
+    // Не подтверждено именно это резюме: причина видна кандидату, остальные отклики идут.
+    if (!target) return vacancyId === null ? 'skip' : { code: this.noTaskCode };
     const gate = hhApplyGate({
       snapshot: hh.getSnapshot(candidateId),
       resumeId: target.resumeId,
@@ -112,6 +127,13 @@ class HhLane implements AutoApplyLane {
       ...(resumeTitle ? { resumeTitle } : {}),
       letter: item.payload.letterText,
     };
+  }
+
+  staleResume(item: CandidateAutomationQueueItem, now: Date): HhResumeSummary | null {
+    const snapshot = this.ports.hh.getSnapshot(item.candidateId);
+    const resumeId = this.target(item)?.resumeId;
+    if (!snapshot || !resumeId || this.ports.isResumeFresh(snapshot, resumeId, now)) return null;
+    return snapshot.resumes.find(({ id }) => id === resumeId) ?? null;
   }
 
   start(item: CandidateAutomationQueueItem, now: Date): void {
@@ -143,9 +165,10 @@ class HhLane implements AutoApplyLane {
     const vacancyId = hhVacancyIdFromUrl(payload.targetUrl);
     const stored = this.ports.hh.getSnapshot(candidateId);
     if (!vacancyId || !stored) return null;
-    const snapshot = this.ports.resumeFor(stored, payload.clusterId);
-    const resumeId = snapshot.selected?.id;
-    return resumeId ? { vacancyId, resumeId, resumeTitle: uniqueTitle(snapshot, resumeId) } : null;
+    const confirmed = this.ports.confirmedResumes(candidateId, stored);
+    const snapshot = this.ports.resumeFor(stored, confirmed, payload.clusterId);
+    const resumeId = snapshot?.selected?.id;
+    return snapshot && resumeId ? { vacancyId, resumeId, resumeTitle: uniqueTitle(snapshot, resumeId) } : null;
   }
 }
 

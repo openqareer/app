@@ -2,8 +2,9 @@ import type { ApprovedVacancyLetterResult } from '../../../vacancies/vacancyLett
 import { getResumeStudio } from '../../../resume/resumeApi';
 import type { ResumeDocument } from '../../../resume/resumeTypes';
 import { apiFetch, throwApiError } from '../../../coach/apiClient';
-import { approvedResumeFile } from '../model/approvedResumeFileApi';
+import { approvedResumeFile, letterFile } from '../model/approvedResumeFileApi';
 import { splitName } from '../../../../../shared/candidateName';
+import { transliterate } from '../../../../../shared/transliterate';
 import type { IdentityFacts } from './atsIdentity';
 import type { AtsFile } from './atsFormTypes';
 
@@ -79,6 +80,22 @@ async function uploadedFile(documentId: string, name: string): Promise<AtsFile |
 async function builtFile(documentId: string): Promise<AtsFile> {
   const { fullName, type, base64 } = await approvedResumeFile(documentId, 'pdf');
   return { name: resumeFileName(fullName, 'pdf'), type, base64 };
+}
+
+/** Одобренное письмо файлом: для форм, где у письма поле-файл. */
+export async function loadAtsLetter(
+  applicationId: string,
+  text: string,
+  fullName: string,
+): Promise<AtsFile> {
+  const { type, base64 } = await letterFile(applicationId, text);
+  return { name: letterFileName(text, fullName), type, base64 };
+}
+
+/** Имя то же, что в резюме; у английского письма — латиницей. */
+export function letterFileName(text: string, fullName: string): string {
+  const name = /\p{Script=Cyrillic}/u.test(text) ? fullName : transliterate(fullName);
+  return resumeFileName(`${name} Cover Letter`, 'pdf');
 }
 
 /** Контакты кандидата из его профиля. */

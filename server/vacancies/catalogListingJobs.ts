@@ -84,6 +84,7 @@ export function formatCell(entry: CatalogEntry): string {
     isRemote: entry.isRemote,
     title: entry.title,
     summary: entry.summary,
+    ...(entry.statedWorkFormat ? { statedWorkFormat: entry.statedWorkFormat } : {}),
   });
   return format === 'unknown'
     ? notStated(t('Не указан'))

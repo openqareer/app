@@ -39,6 +39,8 @@ fn accepted_by_field(accept: Option<&str>, extension: &str, mime: &str) -> bool 
     tokens.peek().is_none()
         || tokens.any(|token| match token.strip_prefix('.') {
             Some(named) => named == extension,
+            // Dayforce writes its list without dots: «doc,docx,pdf,rtf».
+            None if !token.contains('/') => token == extension,
             None => {
                 token == "*/*"
                     || token == mime
@@ -119,6 +121,16 @@ mod tests {
                 "{name}"
             );
         }
+    }
+
+    #[test]
+    fn a_list_written_without_dots_names_the_same_formats() {
+        let pdf = file("cv.pdf", "application/pdf", "AAAA");
+        assert_eq!(validate_file(&pdf, Some("doc,docx,pdf,rtf")), Ok(()));
+        assert_eq!(
+            validate_file(&pdf, Some("doc,docx")),
+            Err("ats_file_not_accepted")
+        );
     }
 
     #[test]

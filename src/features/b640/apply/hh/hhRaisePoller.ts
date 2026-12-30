@@ -2,6 +2,7 @@ import { HH_RAISE_CLOCK, type HhRaiseOutcome } from '../../../../../shared/b640H
 import { isHhVpnCheck } from '../../../../../shared/hhVpnCheck';
 import { noteHhFailure, noteHhRead } from '../../../connections/hhVpn';
 import { invokeDesktopCommand, isTauriEnvironment } from '../../../../services/desktop/desktopBridge';
+import { finishBeforeRestart, isRestartPlanned } from '../../../../services/desktop/restartGuard';
 import { claimHhRaise, sendHhRaiseResult } from '../../platforms/hh/hhRaiseApi';
 
 /** B699: как часто настольное приложение спрашивает сервер, не пора ли поднять резюме. */
@@ -30,6 +31,11 @@ interface HhRaiseReport {
  * `busy` (окно занято откликом) исход не отправляет: задание вернётся по сроку на сервере.
  */
 export async function runHhRaiseOnce(): Promise<void> {
+  // Начатое поднятие перезапуск ждёт, а новое до него не берём (B987).
+  if (!isRestartPlanned()) await finishBeforeRestart(raiseNext());
+}
+
+async function raiseNext(): Promise<void> {
   const { task } = await claimHhRaise();
   if (!task) return;
   let outcome: HhRaiseOutcome = 'error';

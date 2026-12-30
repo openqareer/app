@@ -53,7 +53,7 @@ test.describe('B653: «Карьера» — роли и условия поис�
         screen.getByRole('link', { name: 'Вакансии по роли «Руководитель разработки»' }),
       ).toHaveAttribute(
         'href',
-        '/app/vacancies?role=%D0%A0%D1%83%D0%BA%D0%BE%D0%B2%D0%BE%D0%B4%D0%B8%D1%82%D0%B5%D0%BB%D1%8C+%D1%80%D0%B0%D0%B7%D1%80%D0%B0%D0%B1%D0%BE%D1%82%D0%BA%D0%B8&date=30',
+        '/app/vacancies?role=%D0%A0%D1%83%D0%BA%D0%BE%D0%B2%D0%BE%D0%B4%D0%B8%D1%82%D0%B5%D0%BB%D1%8C+%D1%80%D0%B0%D0%B7%D1%80%D0%B0%D0%B1%D0%BE%D1%82%D0%BA%D0%B8',
       );
       await expect(list.last()).toContainText('нет данных о зарплатах');
       await expect(list.nth(2)).toContainText('600–750 тыс. ₽');
@@ -107,6 +107,30 @@ test.describe('B653: «Карьера» — роли и условия поис�
     await expect(page).toHaveURL(/\/app\/vacancies$/u);
     expect(calls.campaigns).toEqual([
       expect.objectContaining({ roles: ['Руководитель разработки', 'Директор по разработке'] }),
+    ]);
+  });
+
+  test('B940: тринадцать ролей сохраняются, снятая уходит отдельным списком, без географии', async ({
+    page,
+  }) => {
+    const titles = [
+      'Руководитель разработки',
+      ...Array.from({ length: 12 }, (_, index) => `Руководитель направления ${index + 1}`),
+    ];
+    const calls = await openCareer(page, '/app/career', { searchRoles: titles });
+    await node(page, 's09').getByRole('button', { name: 'Сменить роли' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Роли поиска' });
+    await expect(dialog.getByRole('checkbox', { checked: true })).toHaveCount(13);
+    await expectGates(page, { only: ['modal_fit'] });
+    if (SHOTS) {
+      mkdirSync(SHOTS, { recursive: true });
+      await page.screenshot({ path: `${SHOTS}/roli-13-${page.viewportSize()!.width}.png` });
+    }
+    await dialog.getByLabel('Руководитель направления 12').uncheck();
+    await dialog.getByRole('button', { name: 'Искать в 12 ролях' }).click();
+    await expect(page).toHaveURL(/\/app\/vacancies$/u);
+    expect(calls.campaigns).toEqual([
+      { roles: titles.slice(0, 12), removedRoles: ['Руководитель направления 12'] },
     ]);
   });
 

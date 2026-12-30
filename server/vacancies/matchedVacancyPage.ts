@@ -4,6 +4,7 @@ import type { VacancyCompanyFeatures, VacancyCluster } from '../domain/unifiedVa
 import { normalizeCityLabel } from '../../shared/cityLabel';
 import { northAmericanCountryOf } from '../../shared/postalPlace';
 import { detectVacancyWorkFormat } from '../../shared/vacancyWorkFormat';
+import { agreedWorkFormat } from '../../shared/workFormat';
 import { isKnownCountry } from '../domain/geoCoordinates';
 import { companyHasAttribute, findVacancyCompany } from './vacancyCompany';
 import { lookupLocationCoordinates } from '../domain/geoCoordinates';
@@ -160,6 +161,7 @@ export function trim(item: MatchedVacancyItem): MatchedVacancyItem {
         location: item.cluster.canonicalLocation,
         summary: item.cluster.descriptionSummary,
         isRemote: item.cluster.isRemote,
+        statedWorkFormat: agreedWorkFormat(item.cluster.sources),
       }),
       ...employmentKindOf(item.cluster),
       descriptionSummary: '',

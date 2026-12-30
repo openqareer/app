@@ -14,6 +14,7 @@ import { directlyReferenced } from '../expiredPurgeReferences';
 import { oracleNodeOf } from '../oracleTwins';
 import { LIVENESS_REQUEST_TTL_MS } from '../selectionLiveness';
 import { prepareCluster, sourceMemberKey } from '../vacancyDeduplicator';
+import { notClosed } from '../closedCards';
 
 const CLUSTER_PREFIX = 'cluster-';
 
@@ -125,7 +126,7 @@ function cardsOfNode(db: DatabaseSync, node: string): MergeCard[] {
   const clusterIds = db.prepare(
     `SELECT DISTINCT k.cluster_id AS id FROM vacancy_pool_index i
        CROSS JOIN vacancy_cluster_keys k ON k.kind = 'member' AND k.key = i.id
-      WHERE i.source_id = ? AND i.expired = 0`,
+      WHERE i.source_id = ? AND i.expired = 0 AND ${notClosed('k.cluster_id')}`,
   );
   const ids = new Set(
     boards.flatMap((board) => (clusterIds.all(board.id) as { id: string }[]).map((row) => row.id)),

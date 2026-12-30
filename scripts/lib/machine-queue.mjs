@@ -91,6 +91,40 @@ export function vitestSlot(args) {
   return named && targets.every((arg) => TEST_FILE.test(arg)) ? 'fast' : 'heavy';
 }
 
+// `--list` только перечисляет тесты, `file.spec.ts:12` — один тест из файла.
+const NAMED = /\.(test|spec)\.[cm]?[jt]sx?(:\d+)*$/u;
+
+const SWITCHES = new Set(['--run', '--coverage', '--headed', '--debug', '--ui', '-u', '--update']);
+
+/**
+ * Каталог, `related` и весь набор на Маке не запускаются: их всё равно гоняет CI, а здесь они
+ * по полчаса держали очередь всех сессий (27.12, нагрузка 257). Текст отказа или null.
+ */
+export function wideRunRefusal(args, env = process.env, platform = process.platform) {
+  if (queueDisabled(env, platform) || env.OQ_WIDE_TESTS === '1' || args.includes('--list'))
+    return null;
+  // `--project desktop-1440`, `-t имя`: слово после флага — его значение, а не цель.
+  const isValue = (i) => /^--?[a-z][\w-]*$/iu.test(args[i - 1] ?? '') && !SWITCHES.has(args[i - 1]);
+  const targets = args.filter(
+    (arg, i) => !arg.startsWith('-') && arg !== 'run' && arg !== 'test' && !isValue(i),
+  );
+  const named = targets.length > 0 && targets.length <= FAST_FILES;
+  if (named && targets.every((arg) => NAMED.test(arg))) return null;
+  return (
+    `Широкий прогон тестов на этом Маке выключен: его делает CI. Назовите до ${FAST_FILES} файлов ` +
+    'целиком (server/a.test.ts, e2e/b.spec.ts); остальное проверит PR. ' +
+    'Для разбора падения, которое иначе не повторить: OQ_WIDE_TESTS=1.'
+  );
+}
+
+/** Для конфигов: отказ печатается и прогон не начинается. */
+export function refuseWideRun(args) {
+  const refusal = wideRunRefusal(args);
+  if (!refusal) return;
+  console.error(refusal);
+  process.exit(2);
+}
+
 export function lockPaths(slot, { dir, legacy, ancestors }) {
   const own = path.join(dir, `${slot}.lock`);
   // Старый замок уже держит родитель: ждать под ним остальные старые значит ждать друг друга вечно.

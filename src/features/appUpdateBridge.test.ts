@@ -123,4 +123,26 @@ describe('appUpdateBridge', () => {
 
     expect(mocks.invoke).toHaveBeenCalledWith('plugin:process|restart');
   });
+
+  it('B987: на Windows скачанное ставится только по перезапуску, более новое заменяет прежнее', async () => {
+    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' });
+    let rid = 10;
+    mocks.invoke.mockImplementation(async (command: string) => {
+      rid += 1;
+      if (command === 'plugin:updater|check') return { ...updateMetadata, rid };
+      return command === 'plugin:updater|download' ? rid : undefined;
+    });
+    const commands = () => mocks.invoke.mock.calls.map(([command]) => command as string);
+    await checkForUpdate();
+    await downloadAndInstall(() => undefined);
+    await checkForUpdate();
+    await downloadAndInstall(() => undefined);
+    expect(commands()).not.toContain('plugin:updater|download_and_install');
+    expect(commands()).not.toContain('plugin:updater|install');
+    expect(mocks.invoke).toHaveBeenCalledWith('plugin:resources|close', { rid: 11 });
+    expect(mocks.invoke).toHaveBeenCalledWith('plugin:resources|close', { rid: 12 });
+    await relaunch();
+    expect(mocks.invoke).toHaveBeenLastCalledWith('plugin:updater|install', { updateRid: 13, bytesRid: 14 });
+    vi.unstubAllGlobals();
+  });
 });

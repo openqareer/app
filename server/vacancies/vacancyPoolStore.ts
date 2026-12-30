@@ -1,4 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
+import type { SelectionPlaces } from './selectionLiveness';
 import type { ClusterSibling } from './clusterSiblingsQuery';
 import type { UnclusteredPoolPage } from './unclusteredPoolPage';
 import type { PlaceCountRow } from './conditionPlaceCounts';
@@ -241,6 +242,8 @@ export interface VacancyPoolStore {
   markSeen?(vacancyIds: readonly string[], nowMs: number, seenBeforeMs?: number): number;
   /** B886: сколько показанных площадкой вакансий у нас открыто, закрыто и вычищено. */
   countListed?(vacancyIds: readonly string[]): ListedCounts;
+  /** B954: улов с форматом из пула, пока запись формата hh выключена. */
+  holdWorkFormats?(vacancies: readonly UnifiedVacancy[]): UnifiedVacancy[];
   /** Drops rows of sources the registry no longer knows and rows not seen on a read board. */
   prune(knownSourceIds: readonly string[]): void;
   /**
@@ -258,6 +261,10 @@ export interface VacancyPoolStore {
   pruneClusterKeys?(): void;
   upsertCluster(cluster: VacancyCluster): void;
   deleteCluster(clusterId: string): void;
+  /** B996: карточки, закрытые для приёма. */
+  forIntake?(batch: readonly UnifiedVacancy[]): readonly UnifiedVacancy[];
+  /** B996: какие из карточек заведены из-за закрытия другой. */
+  movedCards?(clusterIds: readonly string[]): ReadonlySet<string>;
   countClusters(): number;
   /** B901: есть ли хоть один кластер; `count(*)` по 460 тыс. строк на старте стоил 8 с. */
   hasClusters?(): boolean;
@@ -311,6 +318,8 @@ export interface VacancyPoolStore {
   getVacancyIncludingExpired?(id: string): UnifiedVacancy | undefined;
   /** Когда запись сняли — дата для «Вакансия закрыта» (C5). */
   expiredAtOf?(id: string): string | undefined;
+  /** B941: у карточки не осталось открытой записи. */
+  isClosedCluster?(clusterId: string): boolean;
   /** B891: какие из названных записей сняты. */
   expiredAmong?(vacancyIds: readonly string[]): ReadonlySet<string>;
   /** B891: снятые из улова официальной ленты, чью страницу пора спросить. */
@@ -353,7 +362,7 @@ export interface VacancyPoolStore {
     excludeIds?: readonly string[],
   ): string[];
   /** B797: верх подборки в сверку живости и чтение очереди воркером обслуживания. */
-  requestSelectionLiveness?(vacancyIds: readonly string[], nowMs?: number): void;
+  requestSelectionLiveness?(request: readonly string[] | SelectionPlaces, nowMs?: number): void;
   closedSelection?(): ReadonlySet<string>;
   /** B702: то же вне веб-потока, ответ живёт минуту. */
   closedSelectionAsync?(): Promise<ReadonlySet<string>>;

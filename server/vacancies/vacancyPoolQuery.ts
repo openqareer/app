@@ -10,23 +10,25 @@ import type { CandidateMatchProfile } from './vacancyMatcher';
  * одинаково: окно свежести, поисковая строка записи, порядок выдачи.
  */
 
-/** Сколько дней пул держит объявление; дальше его снимает уборка. */
+/**
+ * Возраст объявления, старше которого источник без подтверждения снятия не
+ * принимается на входе. Из подбора по возрасту ничего не убирается (B941,
+ * решение владельца 24.12): вакансия уходит, когда снята.
+ */
 export const MAX_VACANCY_AGE_DAYS = 30;
 
 /**
- * Окно свежести в миллисекундах: дата публикации не старше `fromMs` и не из
- * будущего — дата позже «сейчас» это ошибка площадки, а не новинка.
+ * Окно дат в миллисекундах: не из будущего (дата позже «сейчас» — ошибка
+ * площадки, а не новинка). Нижняя граница есть только у приёма (`maxAgeDays`).
  */
 export interface FreshnessWindow {
   readonly fromMs: number;
   readonly toMs: number;
 }
 
-export function freshnessWindow(
-  nowMs: number = Date.now(),
-  maxAgeDays: number = MAX_VACANCY_AGE_DAYS,
-): FreshnessWindow {
-  return { fromMs: nowMs - maxAgeDays * 24 * 60 * 60 * 1000, toMs: nowMs };
+export function freshnessWindow(nowMs: number = Date.now(), maxAgeDays?: number): FreshnessWindow {
+  const fromMs = maxAgeDays === undefined ? 0 : nowMs - maxAgeDays * 24 * 60 * 60 * 1000;
+  return { fromMs, toMs: nowMs };
 }
 
 export interface VacancyPoolQuery {

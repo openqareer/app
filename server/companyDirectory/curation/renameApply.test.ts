@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { applyCurationLayer } from './curationSchema';
 import { enqueueRename, renameProgress, renameStep } from './renameApply';
 import { PLACEMENT_TABLES } from '../placement/placementSchema';
+import { CLOSED_CARDS_TABLES } from '../../data/closedCardsSchema';
 import { COMPANY_DIRECTORY_MIGRATION } from '../../data/companyDirectorySchema';
 
 /**
@@ -16,7 +17,7 @@ function setup(): DatabaseSync {
   const db = new DatabaseSync(':memory:');
   db.exec(COMPANY_DIRECTORY_MIGRATION);
   db.exec('ALTER TABLE company_directory ADD COLUMN evidence TEXT');
-  db.exec(PLACEMENT_TABLES);
+  db.exec(PLACEMENT_TABLES + CLOSED_CARDS_TABLES);
   db.exec(`CREATE TABLE vacancy_pool (id TEXT PRIMARY KEY, source_id TEXT NOT NULL, payload TEXT NOT NULL);
     CREATE TABLE vacancy_pool_index (id TEXT PRIMARY KEY, search_text TEXT NOT NULL DEFAULT '');
     CREATE TABLE vacancy_clusters (id TEXT PRIMARY KEY, company TEXT NOT NULL, cluster_json TEXT NOT NULL);

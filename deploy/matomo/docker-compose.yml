@@ -16,7 +16,7 @@ services:
       timeout: 5s
       retries: 5
   matomo:
-    image: matomo:6.0.0-apache
+    image: matomo:6.0.1-apache
     restart: unless-stopped
     depends_on:
       db: { condition: service_healthy }
@@ -30,6 +30,8 @@ services:
     env_file: .env
     volumes:
       - matomo_code:/var/www/html
+      # Виджеты панели «Роботы»; монтируется поверх тома кода и переживает обновление.
+      - ./plugins/OqRobots:/var/www/html/plugins/OqRobots:ro
     networks: [internal]
     # Только на мосту docker (loopback), наружу порт не открыт.
     ports:
@@ -39,6 +41,6 @@ volumes:
   db_data:
   matomo_code:
     external: true
-    name: oq-matomo-code-6-6.0.0
+    name: oq-matomo-code-6-6.0.1
 networks:
   internal:

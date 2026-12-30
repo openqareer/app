@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { latinEmployerNames, transliterate, withLatinEmployerNames } from './letterLatinEmployers';
+import { transliterate } from '../../shared/transliterate';
+import { latinEmployerNames, withLatinEmployerNames } from './letterLatinEmployers';
 
 describe('latinEmployerNames (B640): латиница названий работодателей в английском письме', () => {
   it('транслитерация, если латиницы в уточнениях нет', () => {
