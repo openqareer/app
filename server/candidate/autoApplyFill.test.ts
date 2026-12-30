@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 import { autoApplyRuleKey } from '../domain/autoApply';
 import {
+  AUTO_APPLY_FORMS_PER_PASS,
   AUTO_APPLY_LETTERS_PER_PASS,
   fillAutoApplyQueue,
   type AutoApplyFillPorts,
@@ -374,5 +375,44 @@ describe('две площадки в одной очереди', () => {
     await harness.fill();
     expect(harness.written).toEqual(['2']);
     expect(harness.statuses()).toEqual(['2:pending_approval']);
+  });
+
+  const site = (id: string, extra: Partial<AutoApplyVacancy> = {}) =>
+    vacancy(id, { platform: 'site', targetUrl: `https://jobs.lever.co/acme/${id}`, ...extra });
+  const withSites = (harness: ReturnType<typeof setup>) => {
+    const { settings, repository } = harness;
+    const rules = { ...settings.rules, platforms: ['hh' as const, 'site' as const] };
+    repository.saveSettings('alice', { ...settings, rules }, NOW.toISOString());
+    return harness;
+  };
+
+  it('формы с вопросами писем не тратят: очередь доходит до формы без вопросов', async () => {
+    const rows = ['1', '2', '3', '4', '5'].map((id) => site(id));
+    const harness = withSites(setup(rows, 'automatic', { asksCandidate: async (_id, { clusterId }) => clusterId !== '5' }));
+    await harness.fill();
+    expect(harness.statuses()).toEqual(['5:pending_approval']);
+  });
+
+  it('первой берётся прочитанная форма без вопросов, а не вакансия выше в списке', async () => {
+    const harness = withSites(setup([vacancy('1'), site('2')], 'automatic', { asksCandidate: async () => false }));
+    await harness.fill();
+    expect(harness.written).toEqual(['2']);
+  });
+
+  it('за проход читается ограниченное число форм', async () => {
+    const read: string[] = [];
+    const rows = Array.from({ length: AUTO_APPLY_FORMS_PER_PASS + 5 }, (_, index) => site(String(index)));
+    const asksCandidate = async (_id: string, { clusterId }: AutoApplyVacancy) => read.push(clusterId) > 0;
+    await withSites(setup(rows, 'automatic', { asksCandidate })).fill();
+    expect(read).toHaveLength(AUTO_APPLY_FORMS_PER_PASS);
+  });
+
+  it('площадка на паузе места в проходе не занимает', async () => {
+    const rows = Array.from({ length: AUTO_APPLY_FORMS_PER_PASS + 5 }, (_, index) => site(String(index)));
+    const asksCandidate = async (_id: string, { clusterId }: AutoApplyVacancy) =>
+      clusterId === String(AUTO_APPLY_FORMS_PER_PASS + 4) ? false : ('paused' as const);
+    const harness = withSites(setup(rows, 'automatic', { asksCandidate }));
+    await harness.fill();
+    expect(harness.written).toEqual([String(AUTO_APPLY_FORMS_PER_PASS + 4)]);
   });
 });

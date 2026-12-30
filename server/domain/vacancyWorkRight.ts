@@ -8,6 +8,7 @@ import { locationAreas } from '../vacancies/vacancyPlace';
 import { countryCodeFromNameOrCode } from './geoCoordinates';
 import { isRussianRegion } from './russianRegions';
 import { asksUnnamedRight, countryDemands, type CountryDemand } from './vacancyCountryDemands';
+import { titleAreas } from './vacancyTitlePlace';
 import { EU, EU_MEMBERS } from './workRightAnswers';
 
 /**
@@ -119,12 +120,20 @@ function placeDemand(target: WorkRightTarget): CountryDemand | null {
   return { areas, citizenship: false };
 }
 
+/** У удалённой вакансии страна из названия сильнее записанного «откуда угодно». */
+function titleDemands({ title = '', isRemote }: WorkRightTarget): readonly CountryDemand[] {
+  const areas = isRemote ? titleAreas(title) : [];
+  const named = countryDemands(title);
+  if (areas.length === 0) return named;
+  return [{ areas, citizenship: false }, ...named.filter(({ citizenship }) => citizenship)];
+}
+
 /** Почему отклик на эту вакансию сам не уходит; `null` — право на работу подтверждено или не нужно. */
 export function workRightProblem(target: WorkRightTarget, facts: WorkRightFacts): WorkRightProblem | null {
   const rights = rightsOf(facts);
   const place = placeDemand(target);
   if (place?.areas.length === 0) return 'unknown';
-  const demands = countryDemands(target.description);
+  const demands = [...titleDemands(target), ...countryDemands(target.description)];
   if (!place && demands.length === 0 && asksUnnamedRight(target.description)) return 'unknown';
   const problems = [...(place ? [place] : []), ...demands].map((one) => demandProblem(one, rights));
   return problems.includes('missing') ? 'missing' : (problems.find((one) => one !== null) ?? null);
