@@ -240,4 +240,26 @@ test.describe('B787: отклик на сайте работодателя в п
     await expect(page.getByText(new RegExp(`^Отправлено .* · ${HOST}$`, 'u'))).toBeVisible();
     await expect.poll(() => calls).toContain('queue sent');
   });
+
+  for (const step of ['form', 'send']) {
+    test(`B979: сайт не открылся, отклик на месте, «Повторить» читает анкету (${step})`, async ({
+      page,
+    }, info) => {
+      const calls = await open(page, step, { unopened: true });
+      // На 390 «Отправка» — лист поверх страницы, под ним остаётся блок анкеты.
+      const phone = (page.viewportSize()?.width ?? 0) < 768;
+      const place =
+        phone && step === 'send' ? page.getByRole('dialog', { name: 'Отправка' }) : page;
+      const failed = place
+        .getByText('Сайт компании сейчас не открывается. Попробуйте позже или через другую сеть.')
+        .locator('visible=true');
+      await expect(failed).toHaveCount(1);
+      await expect(page.getByText('Вакансия закрыта')).toHaveCount(0);
+      await shot(page, `unopened-${step}`, info.project.name);
+      await place.getByRole('button', { name: 'Повторить' }).locator('visible=true').click();
+      await expect(failed).toHaveCount(0);
+      await expect.poll(() => commands(page, 'ats_form_open')).toHaveLength(2);
+      expect(calls.filter((call) => /^(?:queue|applied)/u.test(call))).toEqual([]);
+    });
+  }
 });

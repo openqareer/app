@@ -10296,10 +10296,6 @@ msgid "Загружаем отклик…"
 msgstr "Carregando candidatura…"
 
 #. js-lingui-explicit-id
-msgid "Анкета не загрузилась"
-msgstr "O formulário não carregou"
-
-#. js-lingui-explicit-id
 msgid "Закончились отклики"
 msgstr "Acabaram as candidaturas"
 
@@ -11164,6 +11160,10 @@ msgid "{host} не принял резюме. Повторите."
 msgstr "{host} não aceitou o currículo. Tente de novo."
 
 #. js-lingui-explicit-id
+msgid "Анкета не загрузилась"
+msgstr "O formulário não carregou"
+
+#. js-lingui-explicit-id
 msgid "Вакансию сняли, отправлять некуда"
 msgstr "A vaga foi retirada, então não há onde se candidatar"
 
@@ -11242,6 +11242,10 @@ msgstr "Verificação em {host}"
 #. js-lingui-explicit-id
 msgid "Пройдите проверку"
 msgstr "Conclua a verificação"
+
+#. js-lingui-explicit-id
+msgid "Сайт компании сейчас не открывается. Попробуйте позже или через другую сеть."
+msgstr "O site da empresa não está abrindo agora. Tente mais tarde ou por outra rede."
 
 #. js-lingui-explicit-id
 msgid "Форма заполнена. Откройте её, пройдите проверку и отправьте отклик."

@@ -2571,7 +2571,6 @@
 "Текст вакансии":["Job description"],\
 "Загружаем отклик":["Loading your application"],\
 "Загружаем отклик…":["Loading application…"],\
-"Анкета не загрузилась":["The form didn’t load"],\
 "Закончились отклики":["No applications left"],\
 "К откликам":["Back to applications"],\
 "Отклик не загрузился.":["Your application didn’t load."],\
@@ -2788,6 +2787,7 @@
 "{host} не принял отклик.":[["host"]," didn’t accept your application."],\
 "{host} не принял письмо. Повторите.":[["host"]," didn’t accept the letter. Try again."],\
 "{host} не принял резюме. Повторите.":[["host"]," didn’t accept the resume. Try again."],\
+"Анкета не загрузилась":["The form didn’t load"],\
 "Вакансию сняли, отправлять некуда":["The job was taken down, so there is nowhere to apply"],\
 "Вакансия закрыта":["This job is closed"],\
 "Вакансия на сайте":["Job on the site"],\
@@ -2808,6 +2808,7 @@
 "Письмо не приложилось, отклик не отправлен. Повторите.":["The letter wasn’t attached, so your application wasn’t sent. Try again."],\
 "Проверка на {host}":["Check on ",["host"]],\
 "Пройдите проверку":["Complete the check"],\
+"Сайт компании сейчас не открывается. Попробуйте позже или через другую сеть.":["The company’s site isn’t opening right now. Try again later or from another network."],\
 "Форма заполнена. Откройте её, пройдите проверку и отправьте отклик.":["The form is filled in. Open it, pass the check and submit your application."],\
 "Что уйдёт в отклике":["What will be sent"],\
 "Я уже откликнулся":["I’ve already applied"],\

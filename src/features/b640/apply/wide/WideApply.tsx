@@ -18,7 +18,11 @@ import type { ApplyHead, ApplyStep } from '../model/applyModel';
 import type { ApplyApprovalState } from '../usePreviousLetter';
 import './apply-wide.css';
 
-export type WideApplyProps = MobileApplyProps & { readonly kind: WideApplyKind };
+export type WideApplyProps = MobileApplyProps & {
+  readonly kind: WideApplyKind;
+  /** Анкета не прочиталась: открытая «Отправка» говорит об этом сама. */
+  readonly formFailed: boolean;
+};
 
 interface WideFrameProps {
   readonly head: ApplyHead;
@@ -289,7 +293,7 @@ export function WideApply({
             <div className="ap-w-col">
               {props.facts}
               <Block step="letter">{props.letterBody}</Block>
-              {props.hasForm ? <Block step="form">{props.formBody}</Block> : null}
+              {props.hasForm && !(sending && props.formFailed) ? <Block step="form">{props.formBody}</Block> : null}
             </div>
           </PrimaryDemoted.Provider>
           <div className="ap-w-col is-side">

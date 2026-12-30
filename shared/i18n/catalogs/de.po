@@ -10296,10 +10296,6 @@ msgid "Загружаем отклик…"
 msgstr "Bewerbung wird geladen…"
 
 #. js-lingui-explicit-id
-msgid "Анкета не загрузилась"
-msgstr "Das Formular wurde nicht geladen"
-
-#. js-lingui-explicit-id
 msgid "Закончились отклики"
 msgstr "Keine Bewerbungen mehr"
 
@@ -11164,6 +11160,10 @@ msgid "{host} не принял резюме. Повторите."
 msgstr "{host} hat den Lebenslauf nicht akzeptiert. Versuchen Sie es erneut."
 
 #. js-lingui-explicit-id
+msgid "Анкета не загрузилась"
+msgstr "Das Formular wurde nicht geladen"
+
+#. js-lingui-explicit-id
 msgid "Вакансию сняли, отправлять некуда"
 msgstr "Die Stelle wurde entfernt, es gibt nichts zum Bewerben"
 
@@ -11242,6 +11242,10 @@ msgstr "Prüfung auf {host}"
 #. js-lingui-explicit-id
 msgid "Пройдите проверку"
 msgstr "Schließen Sie die Prüfung ab"
+
+#. js-lingui-explicit-id
+msgid "Сайт компании сейчас не открывается. Попробуйте позже или через другую сеть."
+msgstr "Die Website des Unternehmens lässt sich gerade nicht öffnen. Versuchen Sie es später oder über ein anderes Netzwerk."
 
 #. js-lingui-explicit-id
 msgid "Форма заполнена. Откройте её, пройдите проверку и отправьте отклик."
