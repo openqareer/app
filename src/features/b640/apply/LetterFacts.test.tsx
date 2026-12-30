@@ -15,8 +15,15 @@ const fact = (id: string, statement: string) => ({
 
 vi.mock('../../coach/candidateSnapshotApi', () => ({
   getCandidate: vi.fn(async () => ({
-    memory: [fact('record', RECORD), fact('claim', 'Вырастил выручку на 20 % за год')],
+    memory: [fact('english', 'Improved profitability from 16% to 40%'), fact('record', RECORD), fact('claim', 'Вырастил выручку на 20 % за год')],
   })),
+}));
+
+const translated = vi.fn(async (_ids: readonly string[], language: string) =>
+  language === 'ru' ? { english: 'Повысил рентабельность с 16% до 40%' } : {},
+);
+vi.mock('./factTranslationsApi', () => ({
+  readFactTranslations: (ids: readonly string[], language: string) => translated(ids, language),
 }));
 
 vi.mock('../../coach/coachApi', () => ({ changeMemory: vi.fn(async () => undefined) }));
@@ -53,5 +60,18 @@ describe('«Проверьте факты» (B869)', () => {
     await act(async () => undefined);
     window.removeEventListener(PROFILE_CHANGED, changed);
     expect(changed).toHaveBeenCalledTimes(1);
+  });
+
+  it('у русского письма английский факт показан по-русски, а при сбое перевода — как есть', async () => {
+    view = mount(<LetterFacts ids={['english', 'claim']} language="ru" onRebuild={null} />);
+    await act(async () => undefined);
+    expect(view.container.textContent).toContain('Повысил рентабельность с 16% до 40%');
+    expect(view.container.textContent).not.toContain('Improved');
+    expect(view.container.textContent).toContain('Вырастил выручку на 20 % за год');
+    view.unmount();
+    translated.mockRejectedValueOnce(new Error('offline'));
+    view = mount(<LetterFacts ids={['english']} language="ru" onRebuild={null} />);
+    await act(async () => undefined);
+    expect(view.container.textContent).toContain('Improved profitability from 16% to 40%');
   });
 });

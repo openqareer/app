@@ -24,6 +24,7 @@ import type { ExperienceFactRewriter } from '../providers/experienceFactRewriter
 import type { RouteDeps } from './deps';
 import { factRewriteSubject, registerFactRewriteVariantRoutes } from './factRewriteVariantRoutes';
 import { keptRewordTarget, registerFactRewordRoutes, rewordDigest, rewordDigestOf } from './factRewordRoutes';
+import { registerFactTranslationRoutes } from './factTranslationRoutes';
 import {
   authenticateCandidate,
   csrfError,
@@ -344,4 +345,5 @@ export async function registerExperienceFactRewriteRoutes(
       variantSourceOf(bound.candidateStore.getSnapshot(candidateId), id),
   });
   registerFactRewordRoutes(app, deps);
+  registerFactTranslationRoutes(app, deps);
 }

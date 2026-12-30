@@ -650,7 +650,7 @@ function OnePage({ flow, mobile }: { readonly flow: FlowState; readonly mobile: 
     formFailed: body.ats.apply?.state.kind === 'read_failed',
     facts: (
       <LetterFacts
-        ids={letter.draft.pitch?.usedEvidenceIds ?? []}
+        ids={letter.draft.pitch?.usedEvidenceIds ?? []} language={letter.draft.pitch?.language}
         onRebuild={letter.approval.saved ? null : letter.draft.retry}
       />
     ),
