@@ -17,7 +17,10 @@
  * Владелец решил опрашивать его всё равно (B805).
  */
 import { publicFetch } from '../connectors/publicFetch';
+import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import { PAYCOM_PORTAL_BASE } from './atsListingReaders';
+import { takeNewCards } from './newCardPortion';
+import { isPaycomRefusal } from './platforms/paycomRefusal';
 import { withRequestTimeout } from './requestTimeout';
 
 const PAYCOM_TIMEOUT_MS = 30_000;
@@ -89,6 +92,8 @@ async function bootstrap(
     ),
   );
   if (page.includes(PAYCOM_NO_SUCH_BOARD)) throw new Error('vacancy_source_board_gone');
+  // Отказ по месту запроса приходит с кодом 200: это не пустая доска.
+  if (isPaycomRefusal(page)) throw unreachable(403);
   const jwt = SESSION_JWT.exec(page)?.[1] ?? '';
   const mantle = MANTLE_HOST.exec(page)?.[0] ?? '';
   if (!jwt || !mantle) throw new Error('vacancy_source_payload_unreadable');
@@ -172,4 +177,19 @@ export async function fetchPaycomBoard(
     if (result.previews.length === 0) return done(true);
   }
   return done(true);
+}
+
+/** B911: новых вакансий Paycom в сутки по всем доскам; 0 — новые не берутся. */
+export const PAYCOM_NEW_CARDS_PER_DAY = 5_000;
+
+/** Лежащие у нас проходят всегда; новые — сколько осталось в суточной порции. */
+export function withinPaycomPortion(
+  vacancies: readonly UnifiedVacancy[],
+  getKnown: (id: string) => UnifiedVacancy | undefined,
+  nowMs: number,
+): UnifiedVacancy[] {
+  const env = 'OPENQAREER_PAYCOM_NEW_CARDS_PER_DAY';
+  const fresh = new Set(vacancies.filter((vacancy) => getKnown(vacancy.id) === undefined));
+  let left = takeNewCards('paycom', env, PAYCOM_NEW_CARDS_PER_DAY, fresh.size, nowMs);
+  return vacancies.filter((vacancy) => !fresh.has(vacancy) || left-- > 0);
 }

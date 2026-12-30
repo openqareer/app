@@ -1,4 +1,8 @@
 import { MAX_READ_MS, noteUnreadCards, readResumablePages } from './readingPosition';
+import { wholeListing } from './cardBoard';
+import { readGohireCards } from './gohireBoard';
+import { gohirePace, GohireResting, type GohirePace } from './gohirePace';
+import { readJazzhrCards } from './jazzhrBoard';
 import { taleoColumnHeaders, taleoPostedAt } from './taleoColumns';
 import type { ReadingRuleRuntime } from '../companyDirectory/readingRules/ruleRuntime';
 import { createPlatformPacer } from './pacedPlatforms';
@@ -27,11 +31,11 @@ import { CROSSOVER_KONTENT_URL, CROSSOVER_SOURCE_ID, fetchCrossover } from './cr
 import { LINKEDIN_SOURCE_ID, fetchLinkedinGuest } from './linkedinGuestSource';
 import {
   BAYT_SOURCE_ID,
-  fetchWithStealthFallback,
-  isCloudflareChallenge,
+  fetchPage,
   normalizeBaytHtml,
 } from './jobspyAdapters';
 import { baytHeaders } from './jobspyEndpoints';
+import { challengeError, isChallengePage } from './challengePage';
 import type { LinkedinCrawlerDeps } from '../crawler/linkedinIngestRunner';
 import { withRequestTimeout } from './requestTimeout';
 import { fetchYcWorkAtStartup, YC_WORK_AT_STARTUP_SOURCE_ID } from './ycWorkAtStartupSource';
@@ -56,7 +60,7 @@ import { readsWindowOnly } from './windowFeeds';
 import { readTeamtailorBoard } from './teamtailorFeed';
 import type { RenderScriptPage } from './scriptPageRenderer';
 import { fetchBamboohrBoard } from './bamboohrBoardFetch';
-import { fetchPaycomBoard } from './paycomBoardFetch';
+import { fetchPaycomBoard, withinPaycomPortion } from './paycomBoardFetch';
 import {
   fetchAvatureBoard,
   fetchGemBoard,
@@ -467,7 +471,7 @@ function htmlBoardPostingId(provider: string, pathname: string): string | undefi
   if (provider === 'softgarden') return /^\/job\/(\d+)(?:\/|$)/i.exec(pathname)?.[1];
   if (provider === 'hiringthing') return /^\/job\/(\d+)(?:\/|$)/i.exec(pathname)?.[1];
   if (provider === 'careerplug') return /^\/jobs\/(\d+)(?:\/|$)/i.exec(pathname)?.[1];
-  if (provider === 'jazzhr') return /^\/apply\/([A-Za-z0-9]+)(?:\/|$)/i.exec(pathname)?.[1];
+  if (provider === 'jazzhr') return /^\/apply\/(?!confirm(?:\/|$))([A-Za-z0-9]+)(?:\/|$)/i.exec(pathname)?.[1];
   if (provider === 'betterteam') return /^\/[^/]*-([0-9]+)\/?$/i.exec(pathname)?.[1];
   if (provider === 'catsone') return /^\/careers\/\d+\/jobs\/(\d+)(?:\/|$)/i.exec(pathname)?.[1];
   if (provider === 'onlyfy') return /^\/job\/([a-z0-9]+)$/i.exec(pathname)?.[1];
@@ -1507,7 +1511,7 @@ async function fetchInhireBoard(
     throw new Error('inhire: unexpected public API URL');
   }
   const headers = { 'X-Tenant': board };
-  const result = await fetchJsonPayload({ url: listUrl, headers }, deps.fetchWithStealth);
+  const result = await fetchJsonPayload({ url: listUrl, headers });
   const payload = objectRecord(result.payload);
   if (!Array.isArray(payload.jobsPage)) throw new Error('inhire: listing omitted jobsPage');
   const listings = payload.jobsPage.map(objectRecord);
@@ -1563,7 +1567,7 @@ async function fetchInhireBoard(
       const item = selected[index]!;
       const url = 'https://api.inhire.app/job-posts/public/pages/' + encodeURIComponent(item.id);
       try {
-        const detail = objectRecord((await fetchJsonPayload({ url, headers }, deps.fetchWithStealth)).payload);
+        const detail = objectRecord((await fetchJsonPayload({ url, headers })).payload);
         const description = gupyText(detail.description);
         if (!description) detailFailed = true;
         records.set(item.id, {
@@ -1614,7 +1618,7 @@ function feishuNodeUnder(value: unknown, ids: ReadonlySet<string>): boolean {
 async function fetchFeishujobsBoard(
   source: VacancySourceConfig,
   board: string,
-  deps: MultiSourceFetcherDeps,
+  _deps: MultiSourceFetcherDeps,
 ): Promise<UnifiedVacancy[] | SourceReading> {
   const validHost = board === 'jobs.bytedance.com' || /^[a-z0-9-]+\.jobs\.feishu\.cn$/i.test(board);
   if (!validHost) throw new Error('feishujobs: board must be jobs.bytedance.com or a tenant.jobs.feishu.cn host');
@@ -1624,7 +1628,7 @@ async function fetchFeishujobsBoard(
     throw new Error('feishujobs: unexpected public filter URL');
   }
   const headers = { 'User-Agent': FEISHU_JOBS_USER_AGENT };
-  const filterResult = await fetchJsonPayload({ url: filterUrl, headers }, deps.fetchWithStealth);
+  const filterResult = await fetchJsonPayload({ url: filterUrl, headers });
   const filterRoot = objectRecord(filterResult.payload);
   const filterData = objectRecord(filterRoot.data);
   if (Number(filterRoot.code) !== 0 || !Array.isArray(filterData.job_type_list)) {
@@ -1658,7 +1662,7 @@ async function fetchFeishujobsBoard(
           job_category_id_list: categoryList,
           recruitment_id_list: [hire],
         },
-      }, deps.fetchWithStealth);
+      });
       observedAt = result.observedAt;
       const root = objectRecord(result.payload);
       const data = objectRecord(root.data);
@@ -1755,7 +1759,7 @@ async function fetchFeishujobsBoard(
 async function fetchDvinciBoard(
   source: VacancySourceConfig,
   board: string,
-  deps: MultiSourceFetcherDeps,
+  _deps: MultiSourceFetcherDeps,
 ): Promise<UnifiedVacancy[] | SourceReading> {
   if (!/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/i.test(board)) {
     throw new Error('dvinci: board must be a public careers host');
@@ -1765,7 +1769,7 @@ async function fetchDvinciBoard(
   if (target.protocol !== 'https:' || target.hostname.toLowerCase() !== board.toLowerCase() || target.pathname !== '/jobPublication/list.json') {
     throw new Error('dvinci: unexpected public listing URL');
   }
-  const result = await fetchJsonPayload({ url }, deps.fetchWithStealth);
+  const result = await fetchJsonPayload({ url });
   if (!Array.isArray(result.payload)) throw new Error('dvinci: listing was not a publication array');
   const publications = result.payload.map(objectRecord);
   const groups = new Map<string, Array<{ index: number; publication: Record<string, unknown> }>>();
@@ -1861,7 +1865,7 @@ async function fetchDvinciBoard(
 async function fetchTraffitBoard(
   source: VacancySourceConfig,
   board: string,
-  deps: MultiSourceFetcherDeps,
+  _deps: MultiSourceFetcherDeps,
 ): Promise<UnifiedVacancy[] | SourceReading> {
   if (!/^[a-z0-9-]+$/i.test(board)) throw new Error('traffit: invalid tenant slug');
   const host = board.toLowerCase() + '.traffit.com';
@@ -1883,7 +1887,7 @@ async function fetchTraffitBoard(
     url.searchParams.set('offset', String(page * pageSize));
     let result: { payload: unknown; observedAt: string };
     try {
-      result = await fetchJsonPayload({ url: url.toString() }, deps.fetchWithStealth);
+      result = await fetchJsonPayload({ url: url.toString() });
     } catch (error: unknown) {
       if (page === 0) throw error;
       partial = true;
@@ -6611,7 +6615,7 @@ async function fetchPageupBoard(
     throw new Error('pageup: unexpected public search URL');
   }
   const header = { 'X-Requested-With': 'XMLHttpRequest' };
-  const response = await fetchJsonPayload({ url: source.targetUrl, headers: header }, deps.fetchWithStealth);
+  const response = await fetchJsonPayload({ url: source.targetUrl, headers: header });
   const envelope = objectRecord(response.payload);
   const fragment = gupyText(envelope.results);
   const links = pageupListingLinks(fragment, base);
@@ -6661,7 +6665,7 @@ async function fetchPageupBoard(
         const result = await fetchJsonPayload({
           url: link.url,
           headers: header,
-        }, deps.fetchWithStealth);
+        });
         const detail = gupyText(objectRecord(result.payload).results);
         const description = talentsoftElementHtml(detail, 'job-details');
         if (!description) {
@@ -6695,7 +6699,7 @@ async function fetchPageupBoard(
 async function fetchHibobBoard(
   source: VacancySourceConfig,
   board: string,
-  deps: MultiSourceFetcherDeps,
+  _deps: MultiSourceFetcherDeps,
 ): Promise<UnifiedVacancy[]> {
   if (!/^[a-z0-9-]+$/i.test(board)) throw new Error('hibob: invalid tenant slug');
   const host = board.toLowerCase() + '.careers.hibob.com';
@@ -6707,7 +6711,7 @@ async function fetchHibobBoard(
   const result = await fetchJsonPayload({
     url: apiUrl,
     headers: { Referer: 'https://' + host + '/jobs' },
-  }, deps.fetchWithStealth);
+  });
   const payload = objectRecord(result.payload);
   const rows = Array.isArray(payload.jobAdDetails) ? payload.jobAdDetails : [];
   const records: unknown[] = [];
@@ -6743,18 +6747,25 @@ async function fetchHibobBoard(
   });
 }
 
-async function fetchAtsHtmlPage(url: string, deps: MultiSourceFetcherDeps): Promise<string> {
+async function fetchAtsHtmlPage(url: string, _deps: MultiSourceFetcherDeps): Promise<string> {
   const headers = { ...FETCH_HEADERS, Accept: 'text/html,application/xhtml+xml' };
   return withRequestTimeout(LARGE_BOARD_TIMEOUT_MS, async (signal) => {
     const response = await fetch(url, { headers, signal });
-    if (response.ok) return response.text();
-    const errorBody = await response.clone().text().catch(() => '');
-    if (isCloudflareChallenge(response.status, errorBody)) {
-      const fallback = await (deps.fetchWithStealth ?? fetchWithStealthFallback)(url, { headers });
-      if (fallback.status >= 200 && fallback.status < 300) return fallback.body;
+    if (response.ok) {
+      const page = await response.text();
+      if (isChallengePage(page)) throw challengeError();
+      return page;
     }
-    throw unreachableError(response);
+    throw unreachableError(response, await response.text().catch(() => ''));
   });
+}
+
+/** GoHire: свой темп и без запасного пути — на 403 второго запроса нет. */
+async function fetchGohirePage(url: string, deps: MultiSourceFetcherDeps): Promise<string> {
+  const headers = { ...FETCH_HEADERS, Accept: 'text/html,application/xhtml+xml' };
+  const response = await (deps.gohirePace ?? gohirePace).request(url, headers, fetch, deps);
+  if (response.ok) return response.text();
+  throw unreachableError(response);
 }
 
 interface RecruiterFlowListingItem {
@@ -6929,12 +6940,7 @@ async function fetchCovetoBoard(
   const body = await withRequestTimeout(JSON_SOURCE_TIMEOUT_MS, async (signal) => {
     const response = await fetch(feedUrl, { headers, signal });
     if (response.ok) return response.text();
-    const errorBody = await response.clone().text().catch(() => '');
-    if (isCloudflareChallenge(response.status, errorBody)) {
-      const fallback = await (deps.fetchWithStealth ?? fetchWithStealthFallback)(feedUrl, { headers });
-      if (fallback.status >= 200 && fallback.status < 300) return fallback.body;
-    }
-    throw unreachableError(response);
+    throw unreachableError(response, await response.text().catch(() => ''));
   });
   const channel = /<channel(?:\s[^>]*)?>([\s\S]*?)<\/channel\s*>/i.exec(body)?.[1];
   if (!channel) throw new Error('coveto: RSS channel missing');
@@ -6976,7 +6982,7 @@ async function fetchEightfoldJson(
   for (let attempt = 0; attempt < 6; attempt += 1) {
     await paceEightfoldRequest(deps);
     try {
-      return await fetchJsonPayload({ url }, deps.fetchWithStealth);
+      return await fetchJsonPayload({ url });
     } catch (error: unknown) {
       lastError = error;
       const message = error instanceof Error ? error.message : String(error);
@@ -7188,7 +7194,7 @@ async function fetchDigitalRecruitersJson(
   deps: MultiSourceFetcherDeps,
 ): Promise<{ payload: unknown; observedAt: string }> {
   await paceDigitalRecruitersRequest(deps);
-  return fetchJsonPayload(request, deps.fetchWithStealth);
+  return fetchJsonPayload(request);
 }
 
 function digitalRecruitersLocale(code: string): string {
@@ -7695,7 +7701,7 @@ async function fetchGr8PeopleBoard(
 async function fetchDarwinboxBoard(
   source: VacancySourceConfig,
   board: string,
-  deps: MultiSourceFetcherDeps,
+  _deps: MultiSourceFetcherDeps,
 ): Promise<UnifiedVacancy[] | SourceReading> {
   if (!/^[a-z0-9][a-z0-9-]*\.darwinbox\.(?:in|com)$/i.test(board)) throw new Error('darwinbox: invalid tenant host');
   const target = new URL(source.targetUrl);
@@ -7709,19 +7715,11 @@ async function fetchDarwinboxBoard(
     const direct = await withRequestTimeout(LARGE_BOARD_TIMEOUT_MS, async (signal) => {
       return fetch(target.toString(), { method: 'POST', headers, body, signal });
     });
-    let textBody = '';
-    if (direct.status === 200) textBody = await readAtsBody(direct);
-    else if (direct.status === 403) {
-      const fallback = await (deps.fetchWithStealth ?? fetchWithStealthFallback)(target.toString(), {
-        method: 'POST',
-        headers,
-        body,
-      });
-      if (fallback.status < 200 || fallback.status >= 300) throw unreachableError(direct);
-      textBody = fallback.body;
-    } else {
-      throw unreachableError(direct);
+    if (direct.status !== 200) {
+      throw unreachableError(direct, await direct.text().catch(() => ''));
     }
+    const textBody = await readAtsBody(direct);
+    if (isChallengePage(textBody)) throw challengeError();
     return objectRecord(JSON.parse(textBody) as unknown);
   };
 
@@ -10479,7 +10477,7 @@ async function fetchClinchBoard(
           return fetch(item.url, { headers: { ...FETCH_HEADERS, Accept: 'text/html,application/xhtml+xml' }, signal });
         });
         const html = await readAtsBody(response);
-        if (isCloudflareChallenge(response.status, html)) {
+        if (response.status === 403 || isChallengePage(html)) {
           challengeSeen = true;
           partial = true;
           records[index] = {
@@ -11006,6 +11004,63 @@ async function paceOnlyfyRequest(deps: MultiSourceFetcherDeps): Promise<void> {
   await queued;
 }
 
+async function readJazzhrBoard(
+  source: VacancySourceConfig,
+  links: readonly AtsHtmlBoardLink[],
+  listingHtml: string,
+  deps: MultiSourceFetcherDeps,
+): Promise<UnifiedVacancy[] | SourceReading> {
+  const { records, unread, failed } = await readJazzhrCards({
+    sourceId: source.id,
+    sourceName: source.name,
+    links,
+    listingHtml,
+    getKnown: deps.getKnownVacancy,
+    now: deps.now ?? Date.now,
+    fetchCard: (url) => fetchAtsHtmlPage(url, deps),
+  });
+  noteUnreadCards(source.id, unread);
+  const vacancies = normalizeJsonSource(source.id, records, {
+    observedAt: new Date().toISOString(),
+    sourceName: source.name,
+    sourceUrl: source.targetUrl,
+  });
+  // Открытая у нас вакансия из списка всегда в ответе, поэтому непрочитанная новая карточка
+  // снятию не мешает. Без доступа к своим записям это неизвестно.
+  const whole =
+    wholeListing(listingHtml, links.length) &&
+    (deps.getKnownVacancy !== undefined || (unread === 0 && !failed));
+  return whole ? vacancies : { vacancies, partial: true };
+}
+
+async function readGohireBoard(
+  source: VacancySourceConfig,
+  links: readonly AtsHtmlBoardLink[],
+  listingHtml: string,
+  listingPartial: boolean,
+  deps: MultiSourceFetcherDeps,
+): Promise<UnifiedVacancy[] | SourceReading> {
+  const { records, unread, failed } = await readGohireCards({
+    sourceId: source.id,
+    sourceName: source.name,
+    links,
+    getKnown: deps.getKnownVacancy,
+    now: deps.now ?? Date.now,
+    fetchCard: (url) => fetchGohirePage(url, deps),
+  });
+  noteUnreadCards(source.id, unread);
+  const vacancies = normalizeJsonSource(source.id, records, {
+    observedAt: new Date().toISOString(),
+    sourceName: source.name,
+    sourceUrl: source.targetUrl,
+  });
+  const whole =
+    !listingPartial &&
+    wholeListing(listingHtml, links.length) &&
+    (deps.getKnownVacancy !== undefined || (unread === 0 && !failed));
+  return whole ? vacancies : { vacancies, partial: true };
+}
+
 async function fetchAtsHtmlBoard(
   source: VacancySourceConfig,
   provider: string,
@@ -11034,11 +11089,14 @@ async function fetchAtsHtmlBoard(
     if ((provider === 'careerplug' || provider === 'hrmos' || provider === 'gohire' || provider === 'freshteam' || provider === 'careerspage' || provider === 'onlyfy' || provider === 'luxoft') && page > 1) pageUrl.searchParams.set('page', String(page));
     let html: string;
     try {
-      if (provider === 'gohire') await paceWorkstreamRequest(pageUrl.toString(), deps);
       if (provider === 'onlyfy') await paceOnlyfyRequest(deps);
-      html = await fetchAtsHtmlPage(pageUrl.toString(), deps);
+      html = provider === 'gohire'
+        ? await fetchGohirePage(pageUrl.toString(), deps)
+        : await fetchAtsHtmlPage(pageUrl.toString(), deps);
       listingHtml = html;
     } catch (error: unknown) {
+      // Пауза хоста — не ошибка доски: запрос не отправлялся, её прежние вакансии остаются.
+      if (error instanceof GohireResting) return { vacancies: [], partial: true };
       if (page === 1 || provider === 'gohire') throw error;
       partial = true;
       break;
@@ -11073,14 +11131,21 @@ async function fetchAtsHtmlBoard(
     throw new Error('betterteam: listing reached the 300-job ceiling without proof of completeness');
   }
 
+  if (provider === 'gohire') {
+    return readGohireBoard(source, [...links.values()], listingHtml, partial, deps);
+  }
+
+  if (provider === 'jazzhr') {
+    return readJazzhrBoard(source, [...links.values()], listingHtml, deps);
+  }
+
   const items = [...links.values()];
   const records: unknown[] = new Array(items.length);
   let detailFailed = false;
-  let stopGohireDetails = false;
   let viterbitNewDetails = 0;
   let cursor = 0;
   const detailWorker = async () => {
-    while (cursor < items.length && !stopGohireDetails) {
+    while (cursor < items.length) {
       const index = cursor++;
       const link = items[index]!;
       if (provider === 'viterbit') {
@@ -11105,7 +11170,6 @@ async function fetchAtsHtmlBoard(
         viterbitNewDetails += 1;
       }
       try {
-        if (provider === 'gohire') await paceWorkstreamRequest(link.url, deps);
         if (provider === 'onlyfy') await paceOnlyfyRequest(deps);
         const html = await fetchAtsHtmlPage(link.url, deps);
         const posting = readJsonLdPostings(html)[0] ??
@@ -11124,9 +11188,8 @@ async function fetchAtsHtmlBoard(
           remote: posting.remote,
           datePosted: posting.datePosted,
         };
-      } catch (error: unknown) {
+      } catch {
         detailFailed = true;
-        if (provider === 'gohire' && error instanceof Error && /\b429\b/.test(error.message)) stopGohireDetails = true;
       }
     }
   };
@@ -11190,7 +11253,7 @@ async function fetchAdpMyJobs(
 ): Promise<UnifiedVacancy[] | SourceReading> {
   if (!/^[a-z0-9._-]+$/i.test(board)) throw new Error('adpmyjobs: invalid career-site slug');
   const siteUrl = 'https://myjobs.adp.com/public/staffing/v1/career-site/' + encodeURIComponent(board);
-  const siteResult = await fetchJsonPayload({ url: siteUrl }, deps.fetchWithStealth);
+  const siteResult = await fetchJsonPayload({ url: siteUrl });
   const orgoid = gupyText(objectRecord(siteResult.payload).orgoid);
   if (!orgoid) throw new Error('adpmyjobs: career site returned no orgoid');
 
@@ -11207,7 +11270,7 @@ async function fetchAdpMyJobs(
       const result = await fetchJsonPayload({
         url: listingUrl + '?%24top=' + pageSize + '&%24skip=' + skip,
         headers: { orgoid },
-      }, deps.fetchWithStealth);
+      });
       observedAt = result.observedAt;
       const response = objectRecord(result.payload);
       const rows = Array.isArray(response.jobRequisitions) ? response.jobRequisitions : [];
@@ -11262,7 +11325,7 @@ async function fetchAdpMyJobs(
         const detailResult = await fetchJsonPayload({
           url: listingUrl + '/' + encodeURIComponent(id),
           headers: { orgoid },
-        }, deps.fetchWithStealth);
+        });
         const detailRows = objectRecord(detailResult.payload).jobRequisitions;
         const detail = Array.isArray(detailRows) ? objectRecord(detailRows[0]) : {};
         const description = gupyText(detail.jobDescription) || gupyText(posting.jobDescription);
@@ -11997,7 +12060,7 @@ function applitrackDescription(block: string): string {
 async function fetchJibeBoard(
   source: VacancySourceConfig,
   board: string,
-  deps: MultiSourceFetcherDeps,
+  _deps: MultiSourceFetcherDeps,
 ): Promise<UnifiedVacancy[] | SourceReading> {
   if (!/^[a-z0-9.-]+$/i.test(board) || !board.includes('.')) {
     throw new Error('jibe: board must be the public careers-site host');
@@ -12009,7 +12072,7 @@ async function fetchJibeBoard(
   for (let page = 1; page <= 100 && postings.size < total; page += 1) {
     const url = 'https://' + board + '/api/jobs?page=' + page + '&limit=100';
     try {
-      const result = await fetchJsonPayload({ url }, deps.fetchWithStealth);
+      const result = await fetchJsonPayload({ url });
       observedAt = result.observedAt;
       const response = objectRecord(result.payload);
       const rows = Array.isArray(response.jobs) ? response.jobs : [];
@@ -12093,7 +12156,7 @@ async function fetchCornerstoneBoard(
             customFieldDropdowns: [],
             customFieldRadios: [],
           },
-        }, deps.fetchWithStealth);
+        });
       } catch (error: unknown) {
         if (site === 1 && pageNumber === 1) throw error;
         partial = true;
@@ -12355,7 +12418,7 @@ async function fetchPandapeBoard(
 async function fetchJobAppNetworkBoard(
   source: VacancySourceConfig,
   board: string,
-  deps: MultiSourceFetcherDeps,
+  _deps: MultiSourceFetcherDeps,
 ): Promise<UnifiedVacancy[] | SourceReading> {
   const clientId = Number(board);
   if (!Number.isInteger(clientId) || clientId <= 0) throw new Error('jobappnetwork: board must be a positive numeric client id');
@@ -12383,7 +12446,7 @@ async function fetchJobAppNetworkBoard(
           from,
           size: pageSize,
         },
-      }, deps.fetchWithStealth);
+      });
       observedAt = result.observedAt;
       const hits = objectRecord(objectRecord(result.payload).hits);
       const rows = Array.isArray(hits.hits) ? hits.hits : [];
@@ -12420,7 +12483,7 @@ async function fetchSoftgardenBoard(
 ): Promise<UnifiedVacancy[] | SourceReading> {
   const feedUrl = `https://${encodeURIComponent(board)}.career.softgarden.de/jobs.feed.json`;
   try {
-    const result = await fetchJsonPayload({ url: feedUrl }, deps.fetchWithStealth);
+    const result = await fetchJsonPayload({ url: feedUrl });
     const payload = objectRecord(result.payload);
     if (Array.isArray(payload.dataFeedElement)) {
       const rows = payload.dataFeedElement as unknown[];
@@ -12566,7 +12629,7 @@ async function fetchHrmdirectBoard(
   if (!siteId) throw new Error('hrmdirect: career page did not expose a site id');
 
   const endpoint = 'https://careers-api.clearcompany.com/v1/' + encodeURIComponent(siteId) + '?pageIndex=0&pageSize=20000';
-  const result = await fetchJsonPayload({ url: endpoint }, deps.fetchWithStealth);
+  const result = await fetchJsonPayload({ url: endpoint });
   const payload = objectRecord(result.payload);
   if (!Array.isArray(payload.results)) throw new Error('hrmdirect: API response did not contain results');
   const rows = payload.results;
@@ -12619,8 +12682,7 @@ async function fetchPhenomBoard(
       body.all_fields = ['state'];
     }
     const result = await fetchJsonPayload(
-      { url: endpoint, method: 'POST', body },
-      deps.fetchWithStealth,
+      { url: endpoint, method: 'POST', body }
     );
     const refine = objectRecord(objectRecord(result.payload).refineSearch);
     const data = objectRecord(refine.data);
@@ -12741,7 +12803,7 @@ async function fetchPhenomBoard(
             pageName: 'job-details',
             jobSeqNo: id,
           },
-        }, deps.fetchWithStealth);
+        });
         const job = objectRecord(
           objectRecord(objectRecord(result.payload).jobDetail).data,
         );
@@ -13364,7 +13426,7 @@ async function fetchComeetBoard(
   if (!token) throw new Error('comeet: public careers token was not found');
 
   const endpoint = `https://www.comeet.co/careers-api/2.0/company/${encodeURIComponent(companyId)}/positions?token=${encodeURIComponent(token)}&details=true`;
-  const result = await fetchJsonPayload({ url: endpoint }, deps.fetchWithStealth);
+  const result = await fetchJsonPayload({ url: endpoint });
   return normalizeJsonSource(source.id, result.payload, {
     observedAt: result.observedAt,
     sourceName: source.name,
@@ -14002,7 +14064,9 @@ async function fetchTextAtsBoard(
  * reads `Retry-After` from them, and a 429 from a careers site (Microsoft,
  * 03.11) then waits as long as the site asked instead of being retried blind.
  */
-function unreachableError(res: Response): Error {
+function unreachableError(res: Response, body = ''): Error {
+  // B998: страница проверки или ошибки Cloudflare с кодом 404 не значит «доски нет».
+  if ((res.status === 404 || res.status === 410) && isChallengePage(body)) return challengeError();
   return Object.assign(new Error(`vacancy_source_unreachable: ${res.status}`), {
     statusCode: res.status,
     headers: res.headers,
@@ -14025,7 +14089,6 @@ async function readJsonPage(
 
 async function fetchJsonPayload(
   request: PagedRequest,
-  fetchStealth: typeof fetchWithStealthFallback = fetchWithStealthFallback,
 ): Promise<{ payload: unknown; observedAt: string }> {
   const mergedHeaders = mergeHeaders(
     {
@@ -14036,7 +14099,7 @@ async function fetchJsonPayload(
     request.headers,
   );
   return withRequestTimeout(jsonSourceTimeoutMs(request.url), (signal) =>
-    readJsonPayload(request, mergedHeaders, signal, fetchStealth),
+    readJsonPayload(request, mergedHeaders, signal),
   );
 }
 
@@ -14044,7 +14107,6 @@ async function readJsonPayload(
   request: PagedRequest,
   mergedHeaders: Record<string, string>,
   signal: AbortSignal,
-  fetchStealth: typeof fetchWithStealthFallback,
 ): Promise<{ payload: unknown; observedAt: string }> {
   const res = await fetch(request.url, {
     method: request.method ?? 'GET',
@@ -14053,25 +14115,7 @@ async function readJsonPayload(
     signal,
   });
   if (!res.ok) {
-    const errorBody = await readVacancyText(res, request.url).catch(() => '');
-    if (isCloudflareChallenge(res.status, errorBody)) {
-      const stealthRes = await fetchStealth(request.url, {
-        method: request.method,
-        headers: mergedHeaders,
-        body: request.body,
-      });
-      if (stealthRes.status >= 200 && stealthRes.status < 300) {
-        try {
-          return {
-            payload: JSON.parse(stealthRes.body),
-            observedAt: new Date().toISOString(),
-          };
-        } catch {
-          throw new Error('vacancy_source_payload_unreadable');
-        }
-      }
-    }
-    throw unreachableError(res);
+    throw unreachableError(res, await readVacancyText(res, request.url).catch(() => ''));
   }
   const observedAt = new Date().toISOString();
   return { payload: await readJsonBody(res, request.url), observedAt };
@@ -14096,16 +14140,15 @@ async function fetchFirstPageOnce(
   request: PagedRequest,
   isFirst: boolean,
   pause: () => Promise<void>,
-  fetchStealth?: typeof fetchWithStealthFallback,
 ): Promise<Awaited<ReturnType<typeof fetchJsonPayload>>> {
   try {
-    return await fetchJsonPayload(request, fetchStealth);
+    return await fetchJsonPayload(request);
   } catch (err) {
     // B886: молчащий API «Работы России» с повтором занимал место боковой полосы 94 с; один
     // запрос укладывается в минуту.
     if (!isFirst || !isTimeoutError(err) || request.url.startsWith(TRUDVSEM_API)) throw err;
     await pause();
-    return fetchJsonPayload(request, fetchStealth);
+    return fetchJsonPayload(request);
   }
 }
 
@@ -14119,14 +14162,13 @@ async function fetchPagedJsonApi(
   source: VacancySourceConfig,
   sleep: (ms: number) => Promise<void>,
   now: () => number,
-  fetchStealth?: typeof fetchWithStealthFallback,
 ): Promise<SourceReading> {
   const plan = pagingPlanFor(source.id);
   if (!plan) throw new Error(`vacancy_source_paging_missing: ${source.id}`);
   if (plan.dailyPass) {
     const readPage = async (page: PagedRequest, isFirst: boolean) => {
       const pause = () => sleep(plan.delayMs * 4);
-      const { payload, observedAt } = await fetchFirstPageOnce(page, isFirst, pause, fetchStealth);
+      const { payload, observedAt } = await fetchFirstPageOnce(page, isFirst, pause);
       const context = { observedAt, sourceName: source.name, sourceUrl: page.url };
       return { payload, vacancies: normalizeJsonSource(source.id, payload, context) };
     };
@@ -14153,7 +14195,6 @@ async function fetchPagedJsonApi(
         request,
         pagesRead === 0,
         () => sleep(plan.delayMs * 4),
-        fetchStealth,
       );
     } catch (err) {
       // Сбой на первой странице — ошибка источника. Дальше он обрывает только
@@ -14183,13 +14224,19 @@ async function fetchPaycomSource(
   source: VacancySourceConfig,
   board: string,
   sleep: (ms: number) => Promise<void>,
+  deps: MultiSourceFetcherDeps,
 ): Promise<SourceReading> {
   const { payload, partial } = await fetchPaycomBoard(board, fetch, sleep);
   const vacancies = normalizeJsonSource(source.id, payload, {
     observedAt: new Date().toISOString(),
     sourceName: source.name,
   });
-  return { vacancies, partial };
+  const getKnown = deps.getKnownVacancy;
+  if (!getKnown) return { vacancies, partial };
+  const accepted = withinPaycomPortion(vacancies, getKnown, (deps.now ?? Date.now)());
+  noteUnreadCards(source.id, vacancies.length - accepted.length);
+  // Непринятые новые делают чтение неполным: по нему ничего не снимается.
+  return { vacancies: accepted, partial: partial || accepted.length < vacancies.length };
 }
 
 async function fetchLinkedinGuestSource(
@@ -14234,7 +14281,7 @@ async function fetchBaytSource(
   sleep: (ms: number) => Promise<void>,
   now: () => number,
   options?: { query?: string },
-  fetchStealth: typeof fetchWithStealthFallback = fetchWithStealthFallback,
+  fetchDirect: typeof fetchPage = fetchPage,
 ): Promise<SourceReading> {
   const vacancies: UnifiedVacancy[] = [];
   const observedAt = new Date().toISOString();
@@ -14243,7 +14290,7 @@ async function fetchBaytSource(
   for (let page = 1; page <= BAYT_PAGES_PER_SYNC; page += 1) {
     if (page > 1) await sleep(jitter(BAYT_DELAY_MS, now));
     const pageUrl = baytRequestUrl(source.targetUrl, options?.query, page);
-    const result = await fetchStealth(pageUrl, {
+    const result = await fetchDirect(pageUrl, {
       method: 'GET',
       headers: baytHeaders(),
     });
@@ -14254,6 +14301,11 @@ async function fetchBaytSource(
     }
     if (result.status < 200 || result.status >= 400) {
       if (page === 1) throw new Error(`vacancy_source_unreachable: ${result.status}`);
+      return { vacancies, partial: true };
+    }
+
+    if (isChallengePage(result.body)) {
+      if (page === 1) throw challengeError();
       return { vacancies, partial: true };
     }
 
@@ -14366,10 +14418,12 @@ export const fetchRobotsTxt: RobotsFetcher = async (robotsUrl) => {
 };
 
 export interface MultiSourceFetcherDeps {
+  /** B911: темп и пауза jobs.gohire.io; без него — общий на процесс. */
+  readonly gohirePace?: GohirePace;
   readonly getKnownVacancy?: (id: string) => UnifiedVacancy | undefined;
   readonly sleep?: (ms: number) => Promise<void>;
   readonly now?: () => number;
-  readonly fetchWithStealth?: typeof fetchWithStealthFallback;
+  readonly fetchPage?: typeof fetchPage;
   readonly linkedinCrawlerDeps?: LinkedinCrawlerDeps;
   readonly fetchLinkedinCrawler?: (deps?: LinkedinCrawlerDeps) => Promise<SourceReading>;
   /** Карточки поиска вакансий на сессиях пула (решение владельца 03.11); всегда частичное чтение. */
@@ -14500,11 +14554,11 @@ async function fetchJsonOrCareerSite(
   if (named) return named;
 
   if (source.type === 'career_site' && source.id === BAYT_SOURCE_ID) {
-    return fetchBaytSource(source, sleep, now, options, deps.fetchWithStealth);
+    return fetchBaytSource(source, sleep, now, options, deps.fetchPage);
   }
   if (source.type === 'career_site') {
     const generic = () =>
-      fetchGenericCorporateVacancies(source, deps.fetchWithStealth, deps.renderScriptPage);
+      fetchGenericCorporateVacancies(source, deps.renderScriptPage);
     const read = await (deps.readingRules ? deps.readingRules.read(source, generic) : generic());
     return isPartialReading(read) ? { vacancies: read, partial: true } : read;
   }
@@ -14519,12 +14573,12 @@ async function fetchJsonOrCareerSite(
     if (source.id === LINKEDIN_SOURCE_ID)
       return fetchLinkedinGuestSource(sleep, linkedinBudget, deps.linkedinFetch ?? fetch);
     if (source.id === BAYT_SOURCE_ID) {
-      return fetchBaytSource(source, sleep, now, options, deps.fetchWithStealth);
+      return fetchBaytSource(source, sleep, now, options, deps.fetchPage);
     }
     const board = parseAtsBoardSourceId(source.id);
-    if (board?.provider === 'paycom') return fetchPaycomSource(source, board.board, sleep);
+    if (board?.provider === 'paycom') return fetchPaycomSource(source, board.board, sleep, deps);
     if (pagingPlanFor(source.id)) {
-      return fetchPagedJsonApi(source, sleep, now, deps.fetchWithStealth);
+      return fetchPagedJsonApi(source, sleep, now);
     }
     return fetchJsonApi(source, options, deps);
   }

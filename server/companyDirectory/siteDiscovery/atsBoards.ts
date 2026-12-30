@@ -3,7 +3,6 @@
  * the provider's public API. A board counts only when the API lists jobs.
  */
 import { ATS_PROVIDERS, atsBoardEndpoint, type AtsProvider } from '../../vacancies/atsBoardAdapters';
-import { fetchWithStealthFallback } from '../../vacancies/jobspyAdapters';
 import { inploiCredentials, unflattenNuxtPayload } from '../../vacancies/freehire/atsFamilies';
 import { createFeedClient } from '../../vacancies/freehire/feedClient';
 import {
@@ -1786,13 +1785,9 @@ export async function boardJobs(
         headers,
         signal: AbortSignal.timeout(timeoutMs),
       });
-      let body = '';
-      if (response.status === 200) body = await response.text();
-      else if (response.status === 403 || response.status === 202) {
-        const fallback = await fetchWithStealthFallback(url, { headers });
-        if (fallback.status < 200 || fallback.status >= 300) return -1;
-        body = fallback.body;
-      } else return -1;
+      // B998: отказ и проверка браузера не обходятся: доска не прочитана.
+      if (response.status !== 200) return -1;
+      const body = await response.text();
       const ids = new Set([...body.matchAll(/href=["'][^"']*\/[a-z0-9-]+-([a-z0-9]{12})\/?["']/gi)].map((match) => match[1]));
       return ids.size;
     } catch {
@@ -3008,13 +3003,8 @@ export async function boardJobs(
         body,
         signal: AbortSignal.timeout(timeoutMs),
       });
-      let textBody = '';
-      if (response.status === 200) textBody = await response.text();
-      else if (response.status === 403) {
-        const fallback = await fetchWithStealthFallback(url, { method: 'POST', headers, body });
-        if (fallback.status < 200 || fallback.status >= 300) return -1;
-        textBody = fallback.body;
-      } else return -1;
+      if (response.status !== 200) return -1;
+      const textBody = await response.text();
       const payload = JSON.parse(textBody) as Record<string, unknown>;
       return payload.status === 'success' && Array.isArray(payload.data) && Number.isFinite(Number(payload.job_counts))
         ? Number(payload.job_counts)

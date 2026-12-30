@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fetchGenericCorporateVacancies } from './genericCorporateSiteAdapter';
-import { fetchWithStealthFallback } from './jobspyAdapters';
+import { fetchPage } from './jobspyAdapters';
 import type { VacancySourceConfig } from '../domain/unifiedVacancy';
 
 vi.mock('../connectors/publicHost', async (importOriginal) => ({
@@ -70,8 +70,8 @@ describe('network reads have their own deadline (B761)', () => {
     await expect(settledWithin(work, 300_000)).resolves.toBe(true);
   });
 
-  it('ends the direct request of the stealth fallback', async () => {
-    const work = fetchWithStealthFallback('https://acme.example.com/feed');
+  it('ends a direct page request that never answers', async () => {
+    const work = fetchPage('https://acme.example.com/feed');
 
     await expect(settledWithin(work, 120_000)).resolves.toBe(true);
   });

@@ -82,6 +82,8 @@ export interface SourceObservations {
   readonly windowSuccessful: number;
   /** Перепись последнего непустого улова; `null` — непустого улова не было. */
   readonly census: ReadingCensus | null;
+  /** B911: доска «всё старше 180 дней»: прочитана порцией; `deferred` — новые ждут места. */
+  readonly agedBoard?: 'done' | 'deferred';
   /** Consecutive 404 answers; an employer board that keeps answering 404 is closed. */
   readonly consecutiveNotFound?: number;
   /** B878: последний провал не 404 после сбоя сети или 5xx; `null` — такого сбоя не было. */
@@ -251,6 +253,7 @@ export function recordReading(
         : (previous.consecutiveNotFound ?? 0) + (reading.notFound && quiet ? 1 : 0),
     outageAt: outageAfterReading(outageBefore, reading, at),
     ...(previous.openPage ? { openPage: previous.openPage } : {}),
+    ...(previous.agedBoard ? { agedBoard: previous.agedBoard } : {}),
   };
 }
 

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { VacancySourceConfig } from '../domain/unifiedVacancy';
+import type { UnifiedVacancy, VacancySourceConfig } from '../domain/unifiedVacancy';
 import { buildMultiSourceFetcher } from './multiSourceFetcher';
 import {
   ATS_PROVIDERS,
@@ -51,9 +51,7 @@ describe('B646-5 контракты Paylocity, Join, Paycom', () => {
     expect(atsBoardEndpoint('paylocity', PAYLOCITY_GUID)).toBe(
       `https://recruiting.paylocity.com/Recruiting/Jobs/All/${PAYLOCITY_GUID}`,
     );
-    expect(atsBoardEndpoint('join', '167291')).toBe(
-      'https://join.com/candidate-api/graphql',
-    );
+    expect(atsBoardEndpoint('join', '167291')).toBe('https://join.com/candidate-api/graphql');
     expect(atsBoardContract('join').boardUrl('167291')).toBe('https://join.com/companies/167291');
     expect(atsBoardEndpoint('paycom', PAYCOM_KEY)).toBe(
       `https://www.paycomonline.net/v4/ats/web.php/portal/${PAYCOM_KEY}/jobs/1`,
@@ -188,13 +186,23 @@ describe('B646-5 Join: публичный список компании', () => 
         },
       },
     });
-    const firstPayload = page(1, 3, 201, Array.from({ length: 100 }, () => joinItem));
+    const firstPayload = page(
+      1,
+      3,
+      201,
+      Array.from({ length: 100 }, () => joinItem),
+    );
     const second = plan.next(first, firstPayload)!;
     expect(second.method).toBe('POST');
     expect((second.body as { query: string }).query).toContain('page: 2');
     const third = plan.next(
       second,
-      page(2, 3, 201, Array.from({ length: 100 }, () => joinItem)),
+      page(
+        2,
+        3,
+        201,
+        Array.from({ length: 100 }, () => joinItem),
+      ),
     )!;
     expect(plan.next(third, page(3, 3, 201, [joinItem]))).toBeNull();
     expect(plan.next(first, page(1, 0, 0, []))).toBeNull();
@@ -418,5 +426,54 @@ describe('B646-5 сборщик: доски через multiSourceFetcher', () =
     );
     expect(reading).toMatchObject({ partial: true });
     expect('vacancies' in reading && reading.vacancies).toHaveLength(50);
+  });
+});
+
+describe('B911 Paycom: суточный предел новых вакансий', () => {
+  const source = {
+    id: `ats-paycom-${PAYCOM_KEY}`,
+    name: 'CHOC',
+    type: 'json_api',
+    enabled: true,
+    syncIntervalMinutes: 360,
+  } as unknown as VacancySourceConfig;
+  const known = `${source.id}:1`;
+
+  const read = async (day: number) => {
+    vi.stubGlobal('fetch', fakePaycom([previews(1, 3, 3)]).impl);
+    const fetcher = buildMultiSourceFetcher(
+      async () => ({}) as never,
+      async () => ({}) as never,
+      undefined,
+      {
+        sleep: noSleep,
+        now: () => day * 86_400_000,
+        getKnownVacancy: (id) => (id === known ? ({ id } as UnifiedVacancy) : undefined),
+      },
+    );
+    const reading = await fetcher(source);
+    return Array.isArray(reading)
+      ? { ids: reading.map((v) => v.id), partial: false }
+      : { ids: reading.vacancies.map((v) => v.id), partial: reading.partial === true };
+  };
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it('сверх предела новые не берутся, известная остаётся, чтение неполное', async () => {
+    vi.stubEnv('OPENQAREER_PAYCOM_NEW_CARDS_PER_DAY', '1');
+    expect(await read(700)).toEqual({ ids: [known, `${source.id}:2`], partial: true });
+    expect(await read(700)).toEqual({ ids: [known], partial: true });
+  });
+
+  it('0 останавливает только новые', async () => {
+    vi.stubEnv('OPENQAREER_PAYCOM_NEW_CARDS_PER_DAY', '0');
+    expect(await read(710)).toEqual({ ids: [known], partial: true });
+  });
+
+  it('в пределах порции чтение остаётся полным', async () => {
+    expect(await read(720)).toMatchObject({ partial: false });
   });
 });

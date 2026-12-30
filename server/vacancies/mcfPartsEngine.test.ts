@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
+import { sharedWalkStore } from './freehire/walkStore';
 import { MultiSourceVacancyEngine } from './multiSourceVacancyEngine';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
 
@@ -97,5 +98,19 @@ describe('MyCareersFuture порциями в движке', () => {
     await engine.syncSource(ID, undefined, startMs);
     const [source] = engine.getSources().filter((s) => s.id === ID);
     expect(Date.parse(source!.lastSyncAt!)).toBeGreaterThan(startMs);
+  });
+});
+
+describe('отдых между обходами', () => {
+  it('пока идёт отдых, плановый такт площадку не берёт; потом берёт', async () => {
+    const day = { parts: [range(0, 5)], complete: true };
+    const { engine } = setup([day, day]);
+    const until = Date.now() + 24 * 60 * 60 * 1000;
+    sharedWalkStore.restUntil(until);
+    await engine.syncDue(until - 60_000);
+    expect(await engine.sideReads()).toEqual([]);
+    await engine.syncDue(until);
+    expect(await engine.sideReads()).toHaveLength(1);
+    sharedWalkStore.restUntil(0);
   });
 });

@@ -1,6 +1,7 @@
 import { readBounded, refusedResponse } from './boundedBody';
 import type { DetailFormat } from './detailTextSources';
 import { fetchJobPage } from './jobPageFetch';
+import { isPaycomRefusal } from './platforms/paycomRefusal';
 import { fetchPublicHops } from './publicSiteFetch';
 
 export const DETAIL_TIMEOUT_MS = 20_000;
@@ -47,6 +48,8 @@ export function createDetailFetch(timeoutMs: number = DETAIL_TIMEOUT_MS): Workda
     const res = await send(url, { headers, signal: AbortSignal.timeout(timeoutMs) });
     if (!res.ok) return refusedResponse(res);
     const body = await readBounded(res);
+    // Отказ по месту запроса — то же, что 403: площадку не спрашивают, отметку не ставят.
+    if (format !== 'json' && isPaycomRefusal(body)) return { status: 403 };
     return {
       status: res.status,
       payload: format === 'json' ? (JSON.parse(body) as unknown) : body,

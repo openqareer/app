@@ -328,6 +328,8 @@ export interface VacancyPoolStore {
   settleRelisting?(answers: RelistAnswers): number;
   /** B878: что из улова не пишут: вычищенные, а на полном диске и новые. */
   refusedIntake?(vacancies: readonly UnifiedVacancy[]): IntakeRefusal;
+  /** B973: вакансии этих записей показала другая доска того же узла (`markHoldersSeen`). */
+  markHoldersSeen?(holderIds: readonly string[], seenMs: number): number;
   /** Точечный поиск сохранённого кластера по ключу `member` (B247 S5). */
   clusterIdForMemberKey?(key: string): string | undefined;
   /** B879: участники склеек записей `seeds` и сами записи `own` — одним чтением. */

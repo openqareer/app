@@ -20,7 +20,7 @@ import type {
 import { scheduleNextWave } from './syncWaveChain';
 import { logTextFillTick, TextFillSummary, type WorkdayDescriptionReport } from './textFillSummary';
 import { startSelectionLiveness, type SelectionLivenessEngine } from './selectionLivenessStep';
-import { startSitePageChecks, type SitePageCheckEngine } from './sitePageCheckStep';
+import { startPageChecks, type SitePageCheckEngine } from './sitePageCheckStep';
 import type { HhCatalogTextReport } from '../vacancies/hhCatalogText';
 import {
   SYNC_BATCH_LIMIT,
@@ -382,7 +382,7 @@ export class MaintenanceWorker {
       this.refreshCatalogTotals();
       return report;
     });
-    // B886: `syncDue` начал боковые чтения до первого ожидания — такт их не ждёт.
+    // B886: обещание боковых чтений `syncDue` ставит до первого ожидания — такт их не ждёт.
     const side = followSideReads(this.engine.sideReads?.(), this.log, (o) => this.reportWave(o));
     void this.track(side, 'side-lane-failed', undefined);
     return this.track(
@@ -794,7 +794,7 @@ export class MaintenanceWorker {
     heavy(this.intervals.unclusteredCatchUpMs, () => this.catchUp.run(), 'runUnclusteredCatchUp');
     heavy(this.intervals.hhCatalogTextMs, () => this.runHhCatalogTextStep());
     this.timers.push(...startSelectionLiveness(this.engine, this.log, () => this.stopped));
-    this.timers.push(...startSitePageChecks(this.engine, this.log, () => this.stopped));
+    this.timers.push(...startPageChecks(this.engine, this.log, () => this.stopped));
     every(this.intervals.reportMs, () => this.reportMemory());
     if (this.purgeRecruiters) {
       every(this.intervals.recruiterPurgeMs, () =>

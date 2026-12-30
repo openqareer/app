@@ -49,7 +49,7 @@ describe('рендер страниц, нарисованных скриптом
   it('оболочка SPA: вакансии берутся из отрисованного HTML', async () => {
     serve(SHELL);
     const render = vi.fn(async () => RENDERED);
-    const jobs = await fetchGenericCorporateVacancies(source, undefined, render);
+    const jobs = await fetchGenericCorporateVacancies(source, render);
     expect(render).toHaveBeenCalledWith('https://acme.test/careers');
     expect(jobs.map((job) => job.title)).toEqual(['Backend Engineer', 'Product Designer']);
     expect(jobs[0]?.url).toBe('https://acme.test/jobs/101-backend-engineer');
@@ -58,7 +58,7 @@ describe('рендер страниц, нарисованных скриптом
   it('каскад нашёл вакансии — рендер не вызывается', async () => {
     serve(`<html><body><div id="root"></div>${RENDERED}</body></html>`);
     const render = vi.fn(async () => RENDERED);
-    const jobs = await fetchGenericCorporateVacancies(source, undefined, render);
+    const jobs = await fetchGenericCorporateVacancies(source, render);
     expect(jobs).toHaveLength(2);
     expect(render).not.toHaveBeenCalled();
   });
@@ -66,14 +66,14 @@ describe('рендер страниц, нарисованных скриптом
   it('нет признаков скриптовой страницы — рендер не вызывается', async () => {
     serve(STATIC_EMPTY);
     const render = vi.fn(async () => RENDERED);
-    await fetchGenericCorporateVacancies(source, undefined, render).catch(() => []);
+    await fetchGenericCorporateVacancies(source, render).catch(() => []);
     expect(render).not.toHaveBeenCalled();
   });
 
   it('рендер не дал HTML — честный ноль, без исключения от рендера', async () => {
     serve(SHELL);
     const render = vi.fn(async () => undefined);
-    const outcome = await fetchGenericCorporateVacancies(source, undefined, render).then(
+    const outcome = await fetchGenericCorporateVacancies(source, render).then(
       (jobs) => jobs.length,
       () => 0,
     );
