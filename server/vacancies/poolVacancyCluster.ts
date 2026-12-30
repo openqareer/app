@@ -2,10 +2,11 @@ import { isShownPosting } from '../domain/applyTarget/sameVacancy';
 import type { UnifiedVacancy, VacancyCluster } from '../domain/unifiedVacancy';
 import type { RouteDeps } from '../routes/deps';
 import { cardOwnRecord } from './cardOwnRecord';
-import { withOwnSources } from './hhApplySources';
+import { withOwnSources, withoutGoneSources } from './hhApplySources';
 import { clusterVacancies, createClusterFromVacancy, sourceMemberKey } from './vacancyDeduplicator';
 
-type Engine = Pick<RouteDeps['multiSourceEngine'], 'getActiveCluster' | 'getVacancy'>;
+type Engine = Pick<RouteDeps['multiSourceEngine'], 'getActiveCluster' | 'getVacancy'> &
+  Partial<Pick<RouteDeps['multiSourceEngine'], 'isRecordRemoved'>>;
 
 const ROW_PREFIX = 'cluster-';
 
@@ -60,7 +61,9 @@ function memberRecords(
  */
 export function resolveRowVacancyCluster(engine: Engine, id: string): VacancyCluster | undefined {
   const cluster = rowCluster(engine, id);
-  return cluster && withOwnSources(cluster, (key) => engine.getVacancy?.(key));
+  if (!cluster) return undefined;
+  const open = withoutGoneSources(cluster, (key) => engine.isRecordRemoved?.(key) === true);
+  return withOwnSources(open, (key) => engine.getVacancy?.(key));
 }
 
 /**

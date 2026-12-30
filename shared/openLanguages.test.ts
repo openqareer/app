@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildSitemapFiles } from '../server/seo/sitemapXml';
+import { REPORT_ROOT_PATH } from './foreignReport';
 import { LOCALIZED_ARTICLES, localizedArticlePath } from './guides/localized';
 import { applyLanguageHead } from './siteLanguageHead';
 import {
@@ -17,6 +18,8 @@ const PAGE =
   '<link rel="canonical" href="https://openqareer.com/tariffs"></head><body></body></html>';
 
 const TRANSLATED = ['en', 'de', 'es', 'pt-br', 'fr'] as const;
+/** B921: разделы с `noindex`. */
+const UNSEARCHED: readonly string[] = [SALARY_ROOT_PATH, REPORT_ROOT_PATH];
 
 describe('open languages', () => {
   it('opens all six', () => {
@@ -26,7 +29,7 @@ describe('open languages', () => {
   it('pairs every translated page across all languages, x-default is English', () => {
     // Каталог вакансий связывает только языковые корни: его проверяет siteLanguages.test.
     const paired = siteLanguage('de').translatedPaths.filter(
-      (path) => !path.startsWith(CATALOG_ROOT_PATH) && path !== SALARY_ROOT_PATH,
+      (path) => !path.startsWith(CATALOG_ROOT_PATH) && !UNSEARCHED.includes(path),
     );
     for (const path of paired) {
       const at = (code: string) => (path === '/' ? `/${code}` : `/${code}${path}`);
@@ -56,9 +59,9 @@ describe('open languages', () => {
   it('lists every translated page and article in the sitemap', () => {
     const paths = urls();
     for (const code of TRANSLATED) {
-      // Списки каталога (B918) и зарплаты (B921) открываются, но в поиск не идут.
+      // Списки каталога (B918), зарплаты, отчёты и руководства (B921) в поиск не идут.
       const listed = siteLanguage(code).translatedPaths.filter(
-        (path) => !CATALOG_LIST_PATHS.includes(path) && path !== SALARY_ROOT_PATH,
+        (path) => !CATALOG_LIST_PATHS.includes(path) && !UNSEARCHED.includes(path),
       );
       for (const path of listed) {
         expect(paths).toContain(path === '/' ? `/${code}` : `/${code}${path}`);
@@ -66,7 +69,8 @@ describe('open languages', () => {
       expect(paths).toContain(`/${code}/blog`);
       const articles = LOCALIZED_ARTICLES.filter((article) => article.language === code);
       expect(articles.length).toBeGreaterThan(0);
-      for (const article of articles) expect(paths).toContain(localizedArticlePath(article));
+      for (const article of articles.filter((row) => row.kind !== 'guides'))
+        expect(paths).toContain(localizedArticlePath(article));
     }
     expect(paths.some((path) => /^\/(de|es|pt-br|fr)\/legal\//u.test(path))).toBe(false);
   });

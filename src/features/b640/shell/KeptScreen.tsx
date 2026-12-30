@@ -42,6 +42,8 @@ export function KeptScreen({
   useLayoutEffect(() => {
     const element = document.createElement('div');
     element.className = 'kept';
+    // Сначала в страницу, потом содержимое: окна экрана при монтировании ищут корень `.b640`.
+    slot.current?.appendChild(element);
     setHost(element);
     return () => element.remove();
   }, []);

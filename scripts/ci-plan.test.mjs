@@ -198,6 +198,13 @@ describe('affectedParts: the light run splits what does not fit one runner (B915
     },
   );
 
+  it('splits the unit tests when an ordinary diff reaches many files', () => {
+    expect(affectedParts(['server/a.ts'], 40, 250)).toHaveLength(1);
+    const parts = affectedParts(['server/a.ts'], 40, 828);
+    expect(parts.map((part) => part.unit)).toEqual(['1/4', '2/4', '3/4', '4/4', '']);
+    expect(parts.at(-1)).toEqual({ part: 5, unit: '', browser: '1/1' });
+  });
+
   it('splits the browser specs too when the whole suite reaches many of them', () => {
     const parts = affectedParts(['package.json'], 900);
     expect(parts).toHaveLength(12);
@@ -219,6 +226,7 @@ describe('affectedParts: the light run splits what does not fit one runner (B915
     const workflow = readFileSync('.github/workflows/verify-and-deploy.yml', 'utf8');
     const job = workflow.split('\n  affected:\n')[1].split('\n  cabinet:\n')[0];
     expect(workflow).toContain('node scripts/ci-plan.mjs affected');
+    expect(workflow).toContain('npx vitest list --filesOnly --changed');
     expect(job).toContain('timeout-minutes: 30');
     expect(job).toContain('include: ${{ fromJSON(needs.plan.outputs.affected_parts) }}');
     expect(job).toContain('--shard=${{ matrix.unit }}');

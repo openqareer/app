@@ -1,4 +1,5 @@
 import type { ApplyTarget } from '../../shared/applyTarget';
+import { humanVacancyUrl } from '../../shared/humanVacancyUrl';
 import { applyAddress } from '../domain/applyTarget/applyAddress';
 import { resolveApplyTarget } from '../domain/applyTarget/applyTarget';
 import { isShownPosting } from '../domain/applyTarget/sameVacancy';
@@ -16,6 +17,22 @@ const MAX_MEMBERS = 30;
  * другой вакансией или уже снят: тогда её запись — участник с теми же названием и местом.
  */
 export function resolveVacancyApplyTarget(
+  engine: Pick<RouteDeps['multiSourceEngine'], 'getVacancy'>,
+  cluster: VacancyCluster,
+  redirected?: (url: string) => string | undefined,
+): ApplyTarget | null {
+  const found = storedApplyTarget(engine, cluster, redirected);
+  // B911: сверка выше идёт по сохранённым адресам, человеку отдаётся открывающийся.
+  return (
+    found && {
+      ...found,
+      url: humanVacancyUrl(found.url),
+      ...(found.formUrl ? { formUrl: humanVacancyUrl(found.formUrl) } : {}),
+    }
+  );
+}
+
+function storedApplyTarget(
   engine: Pick<RouteDeps['multiSourceEngine'], 'getVacancy'>,
   cluster: VacancyCluster,
   redirected?: (url: string) => string | undefined,

@@ -1,6 +1,7 @@
 import { mcfPartsEnabled, MYCAREERSFUTURE_SOURCE_ID } from './freehire/myCareersFutureFeed';
 import { sharedWalkStore } from './freehire/walkStore';
 import { PLATFORM_IDS } from './platforms/flags';
+import type { StalePlatform } from './platformStaleness';
 import type { VacancySourceConfig } from '../domain/unifiedVacancy';
 import type { SourceSyncOutcome, SyncTickStats } from './multiSourceVacancyEngine';
 
@@ -14,6 +15,8 @@ export const SIDE_LANE_SOURCE_IDS: ReadonlySet<string> = new Set([
   'src-himalayas-api',
   'src-trudvsem',
   'src-fh-mycareersfuture',
+  // Indeed в общей волне ждал за тысячами площадок.
+  'src-indeed',
 ]);
 
 /** Столько чтений полосы идёт одновременно и начинается за такт: записи у них крупные. */
@@ -99,6 +102,16 @@ export interface SyncWaveEngine {
   getLastTickStats?(): SyncTickStats | undefined;
   /** B886: чтения сверх волны, начатые последним `syncDue`. */
   sideReads?(): Promise<SourceSyncOutcome[]>;
+  reportStalePlatforms?(): readonly StalePlatform[];
+}
+
+export function logStalePlatforms(
+  engine: SyncWaveEngine,
+  log: { warn(fields: object, message: string): void },
+): void {
+  for (const platform of engine.reportStalePlatforms?.() ?? []) {
+    log.warn(platform, 'platform-not-read-over-a-day');
+  }
 }
 
 export function followSideReads<T extends SideRead>(

@@ -14324,7 +14324,8 @@ async function fetchPagedJsonApi(
       // Сбой на первой странице — ошибка источника. Дальше он обрывает только
       // окно: прочитанное уходит частичным чтением, а не выбрасывается
       // целиком (Indeed 31.10: 46 опросов подряд «fetch failed»).
-      if (pagesRead === 0) throw err;
+      // Отказ 403 — ответ площадки на любой странице: источник сразу в «ошибке».
+      if (pagesRead === 0 || (plan.fanWindow && /\b403\b/.test(String(err)))) throw err;
       return { vacancies, partial: true };
     }
     const { payload, observedAt } = fetchedPage;
@@ -14682,7 +14683,7 @@ async function fetchJsonOrCareerSite(
   }
   if (source.type === 'career_site') {
     const generic = () =>
-      fetchGenericCorporateVacancies(source, deps.renderScriptPage);
+      fetchGenericCorporateVacancies(source, deps.renderScriptPage, deps.getKnownVacancy);
     const read = await (deps.readingRules ? deps.readingRules.read(source, generic) : generic());
     return isPartialReading(read) ? { vacancies: read, partial: true } : read;
   }

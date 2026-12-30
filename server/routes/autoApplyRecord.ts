@@ -14,6 +14,7 @@ import { candidateRoleFunctionCodes } from '../vacancies/titleParse/candidateRol
 import { createClusterFromVacancy, sourceMemberKey } from '../vacancies/vacancyDeduplicator';
 import { sameVacancyTitle } from '../vacancies/vacancyIdentity';
 import { evaluateTitleRole } from '../vacancies/vacancyMatcher';
+import { mayWorkAt } from './autoApplyWorkRight';
 import { readCampaign } from './campaignContext';
 import type { RouteDeps } from './deps';
 import { engineListReads } from './matchedVacancyList';
@@ -31,7 +32,7 @@ const ROW_PREFIX = 'cluster-';
 const MAX_RECORDS = 100;
 
 /** Почему отклик снят из очереди без отправки. */
-export type RecordProblem = 'vacancy_closed' | 'role_mismatch' | 'place_mismatch' | 'place_unknown';
+export type RecordProblem = 'vacancy_closed' | 'role_mismatch' | 'place_mismatch' | 'place_unknown' | 'work_right';
 
 export const isTargetRole = (title: string, roles: readonly string[]): boolean =>
   evaluateTitleRole(title, roles, candidateRoleFunctionCodes(roles)) === 'target';
@@ -186,6 +187,13 @@ function goneProblem(
   return now.getTime() - Date.parse(goneAt) < REOPEN_WAIT_MS ? 'wait' : 'vacancy_closed';
 }
 
+/** Ссылка не ведёт ни на одну запись карточки: одна запись — страна сверяется по ней, остальное решают прежние проверки. */
+function unmatchedProblem(deps: RouteDeps, candidateId: string, ids: readonly string[]): RecordProblem | null {
+  if (ids.length > 1) return 'place_unknown';
+  const only = deps.multiSourceEngine.getVacancy?.(ids[0] ?? '');
+  return !only || mayWorkAt(deps, candidateId, only) ? null : 'work_right';
+}
+
 /**
  * Отклик из очереди нельзя отправлять: запись по его ссылке закрыта, другая или в другом месте. `wait` — судить
  * пока не по чему: отклик остаётся в очереди и сверяется снова.
@@ -200,8 +208,7 @@ export function queuedRecordProblem(
   if (!cluster) return goneProblem(deps, payload, now) ?? 'wait';
   const ids = [...new Set([recordIdOf(payload.clusterId), ...recordIdsOf(cluster)])];
   const record = targetRecord(deps, ids, payload.targetUrl);
-  // Одна запись, которой в пуле нет: судить не по чему, решают прежние проверки.
-  if (!record) return goneProblem(deps, payload, now) ?? (ids.length > 1 ? 'place_unknown' : null);
+  if (!record) return goneProblem(deps, payload, now) ?? unmatchedProblem(deps, candidateId, ids);
   const closed = closedRecords(deps);
   if (record.status !== 'active') return 'vacancy_closed';
   // Набор снятых отстаёт на минуту: живая запись в нём — только что открытая снова.
@@ -218,5 +225,6 @@ export function queuedRecordProblem(
   if (!isOwnVacancy(own, record)) return 'role_mismatch';
   const suits = createPlaceCheck(deps, candidateId)(record);
   if (suits === false) return 'place_mismatch';
-  return suits === null && hasSeveralPlaces(openRecords(deps, ids, closed)) ? 'place_unknown' : null;
+  if (suits === null && hasSeveralPlaces(openRecords(deps, ids, closed))) return 'place_unknown';
+  return mayWorkAt(deps, candidateId, record) ? null : 'work_right';
 }

@@ -1,3 +1,4 @@
+import type { ReadIntent } from './vacancyMatchReader';
 import { freshnessAnchorMs } from './poolLiveness';
 import { extractRemoteScope } from './remoteScopeExtraction';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
@@ -173,6 +174,8 @@ export const SEMANTIC_MATCH_CANDIDATE_LIMIT = 4000;
 export interface MatchCandidateQueryOptions {
   readonly limit?: number;
   readonly nowMs?: number;
+  /** B940: who the read is for; a background build has its own reader process. */
+  readonly intent?: ReadIntent;
 }
 
 const MATCH_STOP_WORDS = new Set([

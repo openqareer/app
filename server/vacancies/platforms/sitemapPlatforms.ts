@@ -28,6 +28,8 @@ export const XING: SitemapSpec = {
   file: /\/jobs\/\d+-sitemap\.xml\.gz$/,
   vacancy: /^https:\/\/www\.xing\.com\/jobs\/[a-z0-9-]+-(\d+)$/,
   datedEntries: true,
+  // Первый файл карты — вакансии прошлого декабря (замер 30.12).
+  newestFirst: true,
   pageDelayMs: 1_000,
   // Вилка в разметке XING часто его собственная оценка («XING estimate»), а не работодателя.
   read: async (client, entry, observedAt) => {

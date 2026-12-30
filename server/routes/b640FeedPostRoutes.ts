@@ -14,6 +14,7 @@ import { requireCabinetB640 } from './cabinetB640Flag';
 import { applyWorkflowTransition, prepareDraftText, type CandidateDraftRouteDeps } from './candidateDraftRoutes';
 import type { CandidateIdentity } from '../data/candidateStore';
 import { sendError } from './helpers';
+import { postAuthors } from './linkedinPostAuthors';
 
 const BASE = '/api/v1/candidate/b640/linkedin/feed-posts';
 const READ_LIMIT = { config: { rateLimit: { max: 120, timeWindow: '1 minute' } } };
@@ -119,7 +120,12 @@ function registerReads(app: FastifyInstance, deps: CandidateDraftRouteDeps, feed
     if (!ctx) return reply;
     const parsed = listSchema.safeParse(request.query);
     if (!parsed.success) return sendError(reply, request, 400, 'invalid_query', t('Проверьте параметры списка.'), false);
-    return ok(request, feed.list(ctx.candidate.id, parsed.data.offset, parsed.data.limit));
+    const page = feed.list(ctx.candidate.id, parsed.data.offset, parsed.data.limit);
+    const authorOf = postAuthors(deps, ctx.candidate.id, page.items.map((item) => item.postUrl));
+    return ok(request, {
+      ...page,
+      items: page.items.map((item) => ({ ...item, author: authorOf(item.postUrl) })),
+    });
   });
 }
 

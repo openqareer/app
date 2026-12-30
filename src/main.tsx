@@ -28,8 +28,12 @@ import { isTauriEnvironment } from './services/desktop/desktopBridge';
 import { installExternalLinkInterceptor } from './services/desktop/externalLinkInterceptor';
 import { openExternalLink } from './services/desktop/openExternalLink';
 import { installTitleTooltips } from './services/desktop/titleTooltips';
+import { installHumanVacancyLinks } from './services/vacancyLinks/installHumanVacancyLinks';
 
 document.documentElement.dataset.release = import.meta.env.VITE_OPENQAREER_RELEASE || 'local';
+
+// B911: раньше перехватчика `.app`, чтобы и он получил рабочий адрес.
+installHumanVacancyLinks(document);
 
 if (isTauriEnvironment()) {
   installExternalLinkInterceptor(document, openExternalLink);

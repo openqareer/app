@@ -247,6 +247,7 @@ export interface AdminVacancySource {
   refreshIntervalMinutes: number;
   lastSyncAt?: string;
   lastStatus?: 'healthy' | 'degraded' | 'error';
+  channelTier?: 1 | 2 | 3;
   lastErrorMessage?: string;
   itemsFoundTotal: number;
   itemsActiveTotal: number;

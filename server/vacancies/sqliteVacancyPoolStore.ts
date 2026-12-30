@@ -121,6 +121,7 @@ import {
   dueSelectionLiveness,
   markSelectionLivenessChecked,
   markSelectionLivenessTried,
+  recentlyTried,
   closedSelection,
   closedSelectionOffLoop,
   recentlyChecked,
@@ -198,7 +199,7 @@ import {
 } from './textCheckMarks';
 import { MATCH_ORDER_SCHEMA } from './vacancyMatchIndex';
 import { OverCapTokens } from './overCapTokens';
-import { VacancyMatchReader, type MatchRowReader } from './vacancyMatchReader';
+import { VacancyMatchReader, type MatchRowReader, type ReadIntent } from './vacancyMatchReader';
 import { matchPayload, matchRowMissing, hasPoolRecord } from './matchRowTable';
 import { parseVacancy } from './parseVacancy';
 import { matchRowWriter } from './matchRowWriter';
@@ -305,6 +306,9 @@ const CATALOG_TOTALS_SLICE_PAUSE_MS = 50;
 const SNAPSHOT_READ_TIMEOUT_MS = 120_000;
 /** B702: snapshot builds wait for a place of the reader instead of failing at once. */
 const SNAPSHOT_BUSY_WAIT = { waitMs: 60_000, maxWaiting: 32 } as const;
+const SCREEN_MAIN: ReadIntent = { background: false, kind: 'main' };
+/** B940: the server is short of memory, so the background reader does not stay between passes. */
+const BACKGROUND_READER_IDLE_MS = 2 * 60_000;
 
 export interface CatalogTotalsSliceOptions {
   /** B878: окно счёта на файловой базе, в потоке чтения. */
@@ -517,6 +521,8 @@ export interface SqliteVacancyPoolStoreOptions {
   /** Откат B901: переписывать и неизменившиеся записи. */
   readonly rewriteUnchanged?: boolean;
   readonly matchReader?: MatchRowReader;
+  /** Подставной читатель фоновых расчётов (B940) для тестов. */
+  readonly backgroundMatchReader?: MatchRowReader;
   /** Строк на одну транзакцию записи среза; по умолчанию `DEFAULT_POOL_WRITE_CHUNK`. */
   readonly writeChunkSize?: number;
   /** Работы на одну транзакцию записи среза; по умолчанию `DEFAULT_POOL_WRITE_BUDGET_MS`. */
@@ -591,6 +597,8 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
    * own reader with a budget that lets it finish; the snapshot, not the HTTP request, waits for it.
    */
   private snapshotReader?: MatchRowReader;
+  /** B940: one for the whole process; started by the first background build. */
+  private backgroundReader?: MatchRowReader;
   private readonly hhTextTargetNoted = new Map<string, { key: string; ms: number }>();
   private readonly writeChunkSize: number;
   private readonly writeBudgetMs: number;
@@ -640,7 +648,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   private readonly clock: () => number;
 
   constructor(options: SqliteVacancyPoolStoreOptions) {
-    this.matchReader = options.matchReader;
+    [this.matchReader, this.backgroundReader] = [options.matchReader, options.backgroundMatchReader];
     const { writeChunkSize = DEFAULT_POOL_WRITE_CHUNK, writeBudgetMs } = options;
     this.writeChunkSize = Math.max(1, Math.floor(writeChunkSize));
     this.writeBudgetMs = Math.max(0, writeBudgetMs ?? DEFAULT_POOL_WRITE_BUDGET_MS);
@@ -1296,7 +1304,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
         preferRemote,
         semanticLimit,
       );
-      const rows = await this.readSnapshotRows(query, false);
+      const rows = await this.readSnapshotRows(query, false, 'semantic', options?.intent);
       // B702: thousands of payloads parsed in one piece held the loop seconds on a cold read.
       const parsed = await mapYielding(rows, (row) => parseVacancy(row.payload));
       return parsed.filter((item): item is UnifiedVacancy => Boolean(item));
@@ -1308,7 +1316,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     for (const phase of terms.length ? [terms, []] : [[]]) {
       if (results.length >= limit) break;
       const query = this.matchQuery(phase, seenIds, window, preferRemote, limit - results.length);
-      const rows = await this.readSnapshotRows(query, phase.length > 0);
+      const rows = await this.readSnapshotRows(query, phase.length > 0, 'legacy', options?.intent);
       const parsed = await mapYielding(rows, (row) => parseVacancy(row.payload));
       for (const item of parsed) {
         if (item && !seenIds.has(item.id)) {
@@ -1383,6 +1391,22 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     return this.snapshotReader;
   }
 
+  /** B940: a background build never makes a screen's read wait for it. */
+  private rowReader(background: boolean): MatchRowReader {
+    if (!background) return this.snapshotRowReader();
+    this.backgroundReader ??=
+      this.matchReader && !(this.matchReader instanceof VacancyMatchReader)
+        ? this.matchReader
+        : new VacancyMatchReader(
+            this.databasePath,
+            SNAPSHOT_READ_TIMEOUT_MS,
+            undefined,
+            SNAPSHOT_BUSY_WAIT,
+            { idleMs: BACKGROUND_READER_IDLE_MS },
+          );
+    return this.backgroundReader;
+  }
+
   /** Роль, которой нет ни в одной записи, заставляет обойти весь пул — на
    * проде это ~20 с, дольше бюджета читателя. Такой отказ фазы по терминам
    * не отменяет подбор: кандидат получает свежие записи из фазы дополнения,
@@ -1390,10 +1414,12 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   private async readSnapshotRows(
     query: { sql: string; params: SQLInputValue[] },
     termPhase: boolean,
+    path: 'semantic' | 'legacy',
+    intent: ReadIntent = SCREEN_MAIN,
   ): Promise<{ payload: string }[]> {
-    const reader = this.snapshotRowReader();
+    const reader = this.rowReader(intent.background);
     try {
-      return await reader.read(query.sql, query.params);
+      return await reader.read(query.sql, query.params, { ...intent, path });
     } catch (error) {
       if (!termPhase) throw error;
       console.warn(
@@ -2578,6 +2604,10 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
 
   closedSelectionAsync(): Promise<ReadonlySet<string>> {
     return this.closedSelectionMemo();
+  }
+
+  selectionRecentlyTried(id: string, nowMs: number = Date.now()): boolean {
+    return recentlyTried(this.database, id, nowMs);
   }
 
   selectionRecentlyChecked(id: string, nowMs: number = Date.now()): boolean {
@@ -4507,10 +4537,15 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     return parseClusterSiblings(rows);
   }
 
-  async clusterSiblingsAsync(seeds: readonly string[]): Promise<ClusterSibling[]> {
+  async clusterSiblingsAsync(
+    seeds: readonly string[],
+    intent: ReadIntent = SCREEN_MAIN,
+  ): Promise<ClusterSibling[]> {
     if (this.databasePath === ':memory:') return this.clusterSiblings(seeds);
     const params = clusterSiblingsParams(seeds, []);
-    return parseClusterSiblings(await this.snapshotRowReader().read(CLUSTER_SIBLINGS_SQL, params));
+    const tag = { kind: 'siblings', background: intent.background } as const;
+    const reader = this.rowReader(intent.background);
+    return parseClusterSiblings(await reader.read(CLUSTER_SIBLINGS_SQL, params, tag));
   }
 
   getCluster(clusterId: string): VacancyCluster | undefined {
@@ -4529,6 +4564,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   close(): void {
     this.matchReader?.close();
     if (this.snapshotReader !== this.matchReader) this.snapshotReader?.close();
+    if (this.backgroundReader !== this.matchReader) this.backgroundReader?.close();
     try {
       this.database.close();
     } catch {

@@ -69,6 +69,31 @@ describe('B645 s07: подборка не читает весь список д�
     expect(vi.mocked(writeCachedMatchedPool).mock.lastCall?.[1]).toBe('latest');
   });
 
+  // B940 (прод 30.12): после смены ролей сборка шла 63–76 с, а чтение обрывалось на 20-й секунде.
+  it('своя первая страница ждёт сборку дольше срока одного запроса, уход с экрана её обрывает', async () => {
+    vi.useFakeTimers();
+    let asked: AbortSignal | undefined;
+    const firstPage = vi.fn((signal: AbortSignal) => {
+      asked = signal;
+      return new Promise<MatchedVacancyPage>((_resolve, reject) => {
+        signal.addEventListener('abort', () => reject(new Error('aborted')));
+      });
+    });
+    let pool!: MatchedPool;
+    function Reader() {
+      pool = useMatchedPool(undefined, { pageLimit: 1, firstPage });
+      return null;
+    }
+    const root = createRoot(document.createElement('div'));
+    await act(async () => root.render(<Reader />));
+    await act(async () => vi.advanceTimersByTimeAsync(90_000));
+    expect(pool).toMatchObject({ loading: true, failed: false });
+    expect(asked?.aborted).toBe(false);
+    await act(async () => root.unmount());
+    expect(asked?.aborted).toBe(true);
+    vi.useRealTimers();
+  });
+
   it('снятые роли читаются явно, без подстановки сервера', async () => {
     const firstPage = vi.fn(async () => ({ ...pageAt(0), facets: {} as MatchedVacancyPage['facets'] }));
     let pool!: MatchedPool;

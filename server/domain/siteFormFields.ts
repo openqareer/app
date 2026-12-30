@@ -1,0 +1,204 @@
+import type { QuestionnaireQuestion } from '../../shared/applicationQuestionnaire';
+import { AUTO_FACTS, labelFact, type LabelFact } from '../../shared/candidateField';
+import { parseRecruiteeQuestions, parseTeamtailorQuestions } from './boardFormQuestions';
+import { plain } from './boardFormText';
+import { isRecord, QUESTION_TEXT_MAX_LENGTH } from './questionText';
+
+/**
+ * B922: обязательные поля формы работодателя из открытых ответов площадок. По ним сервер заранее видит,
+ * уйдёт ли отклик без кандидата. Ответы площадок — чужие данные: незнакомый вид поля приложение не заполнит.
+ */
+export interface RequiredField {
+  readonly label: string;
+  /** `other` — выбор, галочка, место из списка и всё незнакомое: отвечает кандидат. */
+  readonly kind: 'text' | 'file' | 'other';
+}
+export type RequiredFields = readonly RequiredField[];
+
+type Row = Record<string, unknown>;
+const rows = (value: unknown): readonly Row[] => (Array.isArray(value) ? value.filter(isRecord) : []);
+
+/** Поле без подписи остаётся в списке: пустую подпись приложение не узнает. */
+const field = (label: unknown, kind: RequiredField['kind']): RequiredField => ({
+  label: typeof label === 'string' ? plain(label, QUESTION_TEXT_MAX_LENGTH) : '',
+  kind,
+});
+
+const RESUME = /resume|résumé|\bcv\b|резюме/iu;
+const COVER_LETTER = /cover letter|сопроводительн/iu;
+
+const GREENHOUSE_KINDS: Readonly<Record<string, RequiredField['kind']>> = {
+  input_text: 'text',
+  textarea: 'text',
+  input_file: 'file',
+};
+
+function greenhouseField({ label, fields }: Row): RequiredField {
+  const types = rows(fields).map(({ type }) => String(type));
+  // Резюме — это файл или текст одним вопросом: приложение прикладывает файл.
+  const type = types.includes('input_file') ? 'input_file' : (types[0] ?? '');
+  return field(label, Object.hasOwn(GREENHOUSE_KINDS, type) ? GREENHOUSE_KINDS[type]! : 'other');
+}
+
+const isHidden = ({ fields }: Row): boolean => {
+  const inputs = rows(fields);
+  return inputs.length > 0 && inputs.every(({ type }) => type === 'input_hidden');
+};
+
+/** Ответ Job Board API Greenhouse с `?questions=true`. */
+export function greenhouseRequired(payload: unknown): RequiredFields | null {
+  if (!isRecord(payload) || !Array.isArray(payload.questions)) return null;
+  const asked = [...rows(payload.questions), ...rows(payload.location_questions)];
+  const demographic = isRecord(payload.demographic_questions) ? rows(payload.demographic_questions.questions) : [];
+  // Обработку данных для отклика приложение отмечает само, хранение и общее согласие — только кандидат.
+  const consents = rows(payload.data_compliance).some(
+    (one) => one.requires_consent === true || one.requires_retention_consent === true,
+  );
+  const compliance = rows(payload.compliance).flatMap(({ questions }) => rows(questions));
+  return [
+    ...asked.filter((one) => one.required === true && !isHidden(one)).map(greenhouseField),
+    ...[...demographic, ...compliance].filter((one) => one.required === true).map(({ label }) => field(label, 'other')),
+    ...(consents ? [field('Consent', 'other')] : []),
+  ];
+}
+
+const ASHBY_KINDS: Readonly<Record<string, RequiredField['kind']>> = {
+  String: 'text',
+  LongText: 'text',
+  Email: 'text',
+  Phone: 'text',
+  Url: 'text',
+  SocialLink: 'text',
+  File: 'file',
+};
+
+/** Ответ Ashby на `ApiJobPosting`; снятая вакансия — `null`. */
+export function ashbyRequired(payload: unknown): RequiredFields | null {
+  const data = isRecord(payload) ? payload.data : null;
+  const posting = isRecord(data) ? data.jobPosting : null;
+  const form = isRecord(posting) ? posting.applicationForm : null;
+  if (!isRecord(posting) || !isRecord(form) || !Array.isArray(form.sections)) return null;
+  const entries = [form, ...rows(posting.surveyForms)]
+    .flatMap(({ sections }) => rows(sections))
+    .flatMap(({ fieldEntries }) => rows(fieldEntries));
+  if (entries.length === 0) return null;
+  return entries
+    .filter(({ isRequired }) => isRequired === true)
+    .map(({ field: raw }) => {
+      const { title, type } = isRecord(raw) ? raw : {};
+      const kind = typeof type === 'string' && Object.hasOwn(ASHBY_KINDS, type) ? ASHBY_KINDS[type]! : 'other';
+      return field(title, kind);
+    });
+}
+
+const LEVER_LABELS: Readonly<Record<string, string>> = { name: 'Full name', email: 'Email', phone: 'Phone' };
+const CONTROL = /<(?:input|select|textarea)\b[^<>]{0,2000}>/giu;
+const REQUIRED = /\srequired(?=[\s=/>])/iu;
+/** Вопросы работодателя лежат на странице ещё и описанием: так видны и группы галочек. */
+const REQUIRED_CARD = /(?:&quot;|")required(?:&quot;|"):\s*true/iu;
+
+function leverField(tag: string): RequiredField {
+  const name = /\sname="([^"]{1,200})"/iu.exec(tag)?.[1] ?? '';
+  if (Object.hasOwn(LEVER_LABELS, name)) return field(LEVER_LABELS[name], 'text');
+  if (name === 'resume') return field('Resume', 'file');
+  const link = /^urls\[([^\]]+)\]$/u.exec(name)?.[1];
+  return link ? field(link, 'text') : field(name, 'other');
+}
+
+/** Страница `/apply` Lever; без формы отклика — `null`. */
+export function leverRequired(html: string): RequiredFields | null {
+  const controls = html.match(CONTROL) ?? [];
+  if (!['name', 'email'].every((name) => controls.some((tag) => tag.includes(` name="${name}"`)))) return null;
+  const required = controls.filter((tag) => REQUIRED.test(tag)).map(leverField);
+  return REQUIRED_CARD.test(html) ? [...required, field('', 'other')] : required;
+}
+
+const BAMBOO_TEXT: ReadonlySet<string> = new Set(['firstName', 'lastName', 'email', 'phone', 'city', 'linkedinUrl']);
+const BAMBOO_FILES: ReadonlySet<string> = new Set(['resumeFileId', 'coverLetterFileId']);
+
+function bambooKind(name: string): RequiredField['kind'] {
+  if (BAMBOO_TEXT.has(name)) return 'text';
+  return BAMBOO_FILES.has(name) ? 'file' : 'other';
+}
+
+/** Ответ `/careers/<id>/detail` BambooHR; закрытая вакансия — `null`. */
+export function bambooRequired(payload: unknown): RequiredFields | null {
+  const result = isRecord(payload) ? payload.result : null;
+  if (!isRecord(result) || !isRecord(result.formFields) || !isRecord(result.jobOpening)) return null;
+  if (result.jobOpening.jobOpeningStatus !== 'Open') return null;
+  const { customQuestions, ...standard } = result.formFields;
+  return [
+    ...Object.entries(standard).flatMap(([name, raw]) =>
+      isRecord(raw) && raw.isRequired === true ? [field(raw.label, bambooKind(name))] : [],
+    ),
+    ...rows(customQuestions)
+      .filter(({ isRequired }) => isRequired === true)
+      .map(({ question }) => field(question, 'other')),
+  ];
+}
+
+const WORKABLE_KINDS: Readonly<Record<string, RequiredField['kind']>> = {
+  text: 'text',
+  paragraph: 'text',
+  email: 'text',
+  phone: 'text',
+  file: 'file',
+};
+
+/** Ответ `/api/v1/jobs/<код>/form` Workable: разделы с полями. */
+export function workableRequired(payload: unknown): RequiredFields | null {
+  const fields = rows(payload).flatMap((section) => rows(section.fields));
+  if (fields.length === 0) return null;
+  return fields
+    .filter(({ required }) => required === true)
+    .map(({ label, type }) =>
+      field(label, typeof type === 'string' && Object.hasOwn(WORKABLE_KINDS, type) ? WORKABLE_KINDS[type]! : 'other'),
+    );
+}
+
+const askedFields = (questions: readonly QuestionnaireQuestion[]): RequiredFields =>
+  questions.filter(({ required }) => required).map(({ text, kind }) => field(text, kind === 'text' ? kind : 'other'));
+
+const RECRUITEE_STANDARD: readonly (readonly [string, RequiredField])[] = [
+  ['options_phone', { label: 'Phone', kind: 'text' }],
+  ['options_cv', { label: 'Resume', kind: 'file' }],
+  ['options_cover_letter', { label: 'Cover letter', kind: 'file' }],
+  ['options_photo', { label: 'Photo', kind: 'file' }],
+  ['options_title', { label: 'Title', kind: 'other' }],
+  ['options_salutation', { label: 'Salutation', kind: 'other' }],
+];
+
+/** Ответ `/api/offers/<slug>` Recruitee: имя и почту форма просит всегда, остальное — по настройкам. */
+export function recruiteeRequired(payload: unknown, slug: string): RequiredFields | null {
+  const questions = parseRecruiteeQuestions(payload, slug);
+  const offer = isRecord(payload) ? payload.offer : null;
+  if (!questions || !isRecord(offer)) return null;
+  const standard = RECRUITEE_STANDARD.flatMap(([option, one]) => (offer[option] === 'required' ? [one] : []));
+  return [field('Full name', 'text'), field('Email', 'text'), ...standard, ...askedFields(questions)];
+}
+
+/** Подпись обязательного поля Teamtailor: звёздочка стоит в `<sup>` внутри неё. */
+const STARRED_LABEL = /<label\b[^<>]{0,1000}>([^<>]{1,600})<sup\b/giu;
+
+/** Страница формы Teamtailor; без формы отклика — `null`. */
+export function teamtailorRequired(html: string, jobId: string): RequiredFields | null {
+  const questions = parseTeamtailorQuestions(html, jobId);
+  if (!questions) return null;
+  const starred = [...html.matchAll(STARRED_LABEL)].map(([, label = '']) => field(label, RESUME.test(label) ? 'file' : 'text'));
+  return [...starred, ...askedFields(questions).filter(({ kind }) => kind === 'other')];
+}
+
+/** Настоящие формы короче: больше — чужой ответ, который не разбираем. */
+const MAX_FIELDS = 100;
+/** Приложение ответит на все обязательные поля само: контакты из профиля, резюме и письмо. */
+export function goesWithoutCandidate(fields: RequiredFields, known: ReadonlySet<LabelFact>): boolean {
+  if (fields.length > MAX_FIELDS) return false;
+  const labels = fields.map(({ label }) => label);
+  return fields.every(({ label, kind }) => {
+    if (kind === 'other') return false;
+    if (COVER_LETTER.test(label)) return true;
+    if (kind === 'file') return RESUME.test(label);
+    const fact = labelFact(label, labels);
+    return fact !== null && AUTO_FACTS.has(fact) && known.has(fact);
+  });
+}

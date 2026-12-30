@@ -15,6 +15,10 @@ export interface GreenhouseJobRef {
   readonly jobId: string;
 }
 
+/** Адрес вакансии с вопросами в открытом Job Board API. */
+export const greenhouseJobApi = ({ board, jobId }: GreenhouseJobRef): string =>
+  `${GREENHOUSE_API}/${encodeURIComponent(board)}/jobs/${jobId}?questions=true`;
+
 /** Страницы вакансий Greenhouse, включая домен EU: вопросы всех досок отдаёт один открытый API. */
 const BOARD_HOSTS: ReadonlySet<string> = new Set([
   'boards.greenhouse.io',
@@ -24,7 +28,7 @@ const BOARD_HOSTS: ReadonlySet<string> = new Set([
 ]);
 
 /** Доска и номер из адреса страницы: вакансия могла прийти не с самой доски Greenhouse. */
-function refFromUrl(value: string | undefined): GreenhouseJobRef | null {
+export function greenhouseUrlRef(value: string | undefined): GreenhouseJobRef | null {
   if (!value || !URL.canParse(value)) return null;
   const url = new URL(value);
   if (url.protocol !== 'https:' || url.port || url.username || url.password) return null;
@@ -42,7 +46,7 @@ export function greenhouseJobRef(
   if (ref?.provider === 'greenhouse' && BOARD.test(ref.board) && JOB_ID.test(jobId)) {
     return { board: ref.board, jobId };
   }
-  return refFromUrl(vacancy?.url);
+  return greenhouseUrlRef(vacancy?.url);
 }
 
 /**
@@ -54,7 +58,7 @@ export async function readGreenhouseQuestions(
   ref: GreenhouseJobRef,
   fetchImpl: typeof fetch = fetch,
 ): Promise<readonly QuestionnaireQuestion[] | null> {
-  const url = `${GREENHOUSE_API}/${encodeURIComponent(ref.board)}/jobs/${ref.jobId}?questions=true`;
+  const url = greenhouseJobApi(ref);
   const key = `${ref.board}:${ref.jobId}`;
   if ((failedUntil.get(key) ?? 0) > Date.now()) return null;
   const running = inFlight.get(key);

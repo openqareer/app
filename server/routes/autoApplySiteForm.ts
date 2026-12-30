@@ -1,0 +1,61 @@
+import type { LabelFact } from '../../shared/candidateField';
+import { splitName } from '../../shared/candidateName';
+import type { SqliteQuestionnaireRepository } from '../candidate/sqliteQuestionnaireRepository';
+import { STANDARD_QUESTION_PREFIX } from '../domain/manualApplyQuestions';
+import type { ResumeCandidateInput } from '../domain/resumeDraft';
+import { goesWithoutCandidate, type RequiredFields } from '../domain/siteFormFields';
+import type { SiteFormProblem, SiteFormReader } from '../vacancies/siteFormReader';
+import { siteFormOf } from './autoApplyPorts';
+import type { RouteDeps } from './deps';
+
+/**
+ * Приложение заполняет эти формы с ошибками: у Workable теряет обязательные «Да/Нет», у Ashby форму с
+ * городом не читает. До починки заполнения автоотклик на них не идёт, откликается сам кандидат.
+ */
+const MISFILLED_HOSTS: ReadonlySet<string> = new Set(['apply.workable.com', 'jobs.ashbyhq.com']);
+
+/** `candidate` — вопросы ждут кандидата или их не узнать заранее; `later` — сбой или пауза площадки. */
+export type SiteFormVerdict = 'goes' | 'candidate' | 'later';
+
+/** Что приложение возьмёт из профиля для формы — тот же набор, что у него самого. */
+export function knownContacts(candidate: ResumeCandidateInput | null): ReadonlySet<LabelFact> {
+  const { firstName, lastName } = splitName(candidate?.fullName ?? '');
+  const { email, phone, location, links = [] } = candidate?.contact ?? {};
+  const facts: readonly (readonly [LabelFact, string | undefined])[] = [
+    ['fullName', candidate?.fullName],
+    ['firstName', firstName],
+    ['lastName', lastName],
+    ['email', email],
+    ['phone', phone],
+    ['city', location],
+    ['linkedin', links.find((link) => /linkedin\.com\/in\//iu.test(link))],
+  ];
+  return new Set(facts.flatMap(([fact, value]) => (value?.trim() ? [fact] : [])));
+}
+
+/** Обязательные вопросы, которые приложение уже видело в самой форме; типовые не в счёт. */
+function seenRequired(forms: SqliteQuestionnaireRepository, candidateId: string, vacancyId: string): RequiredFields {
+  const questions = forms.get(candidateId, vacancyId)?.questions ?? [];
+  return questions
+    .filter(({ id, required }) => required && !id.startsWith(STANDARD_QUESTION_PREFIX))
+    .map(({ text, kind }) => ({ label: text, kind: kind === 'text' ? kind : 'other' }));
+}
+
+/** B922: уйдёт ли отклик через форму работодателя без кандидата. Непрочитанная форма сама не уходит. */
+export async function siteFormVerdict(
+  deps: RouteDeps,
+  forms: SqliteQuestionnaireRepository,
+  readForm: SiteFormReader,
+  candidateId: string,
+  clusterId: string,
+  report: (problem: SiteFormProblem) => void,
+): Promise<SiteFormVerdict> {
+  const form = siteFormOf(deps, clusterId);
+  if (!form || MISFILLED_HOSTS.has(form.host)) return 'candidate';
+  const required = await readForm(form.url, report);
+  if (required === 'failed' || required === 'paused') return 'later';
+  if (required === 'unreadable') return 'candidate';
+  const known = knownContacts(deps.candidateStore.getResumeCandidate(candidateId));
+  const goes = [required, seenRequired(forms, candidateId, clusterId)].every((fields) => goesWithoutCandidate(fields, known));
+  return goes ? 'goes' : 'candidate';
+}

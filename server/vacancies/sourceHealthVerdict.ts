@@ -1,3 +1,4 @@
+import type { NewToday } from './indeedIntake';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import type { VacancyAddressStatus } from './defaultVacancySources';
 import { UNKNOWN_PUBLISHED_AT } from './jsonVacancyRecord';
@@ -71,11 +72,16 @@ export interface ReadingCensus {
 
 /** Что опросы площадки успели про неё установить. */
 export interface SourceObservations {
+  /** B886: сколько новых записей принято за сутки (предел Indeed). */
+  readonly newToday?: NewToday;
   readonly firstReadingAt: string | null;
   readonly lastReadingAt: string | null;
   readonly lastReadingSucceeded: boolean | null;
   readonly lastNonEmptyReadingAt: string | null;
   readonly consecutiveEmptyReadings: number;
+  /** B886: последнее чтение без ошибки и когда о долгом молчании писали в журнал. */
+  readonly lastSucceededReadingAt?: string;
+  readonly staleReportedAt?: string;
   /** Начало окна постоянства: старше него опросы забываются. */
   readonly windowStartedAt: string | null;
   readonly windowReadings: number;
@@ -253,7 +259,14 @@ export function recordReading(
         : (previous.consecutiveNotFound ?? 0) + (reading.notFound && quiet ? 1 : 0),
     outageAt: outageAfterReading(outageBefore, reading, at),
     ...(previous.openPage ? { openPage: previous.openPage } : {}),
+    ...(previous.staleReportedAt ? { staleReportedAt: previous.staleReportedAt } : {}),
+    ...(reading.succeeded
+      ? { lastSucceededReadingAt: at }
+      : previous.lastSucceededReadingAt
+        ? { lastSucceededReadingAt: previous.lastSucceededReadingAt }
+        : {}),
     ...(previous.agedBoard ? { agedBoard: previous.agedBoard } : {}),
+    ...(previous.newToday ? { newToday: previous.newToday } : {}),
   };
 }
 

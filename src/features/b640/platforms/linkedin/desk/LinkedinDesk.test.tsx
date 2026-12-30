@@ -259,4 +259,60 @@ describe('LinkedIn на 1440 (linkedin.html)', () => {
     await flush();
     expect(vi.mocked(queue.approveFeedPosts).mock.calls).toEqual([[['1']], [['1']]]);
   });
+
+  const author = { name: 'Павел Ким', roleTitle: 'CTO', companyName: 'Гринкод' };
+
+  it('B876: у раскрытого поста автор с должностью и компанией, у строки — имя', async () => {
+    vi.mocked(queue.listFeedPosts).mockResolvedValue(
+      page([
+        { ...feedItem('1', 'draft'), author },
+        { ...feedItem('2', 'draft'), author: { name: 'Анна Ветрова', roleTitle: '', companyName: '' } },
+        feedItem('3', 'draft'),
+      ]),
+    );
+    vi.mocked(queue.listQueue).mockResolvedValue({ ...page([]), paused: false });
+    const view = await open('a05');
+    expect(view.container.querySelector('.b6-who b')?.textContent).toBe('Павел Ким');
+    expect(view.container.querySelector('.b6-who .avatar')?.textContent).toBe('ПК');
+    expect(view.container.querySelector('.b6-who .s')?.textContent).toBe('CTO · Гринкод');
+    expect(text(view, '.b6-rows .b6-row .b6-rt .s')).toEqual(['Анна Ветрова']);
+  });
+
+  it('B876: без автора блока нет', async () => {
+    vi.mocked(queue.listFeedPosts).mockResolvedValue(page([feedItem('1', 'draft')]));
+    vi.mocked(queue.listQueue).mockResolvedValue({ ...page([]), paused: false });
+    const view = await open('a05');
+    expect(view.container.querySelector('.b6-who')).toBeNull();
+  });
+
+  it('B876: в очереди и отправленных комментарий подписан автором', async () => {
+    vi.mocked(queue.listFeedPosts).mockResolvedValue(page([]));
+    vi.mocked(queue.listQueue).mockResolvedValue({
+      ...page([
+        {
+          id: 'q1', draftId: 'd1', kind: 'comment' as const, text: 'Мы прошли тот же путь',
+          scheduledAt: '2030-12-11T07:00:00.000Z', state: 'queued' as const,
+          updatedAt: '2026-12-01T07:00:00.000Z', remindedAt: null, openUrl: null, author,
+        },
+      ]),
+      paused: false,
+    });
+    vi.mocked(journal.getLinkedinJournal).mockResolvedValue({
+      events: [
+        {
+          id: 'queue:q0', kind: 'comment_published', at: '2026-11-24T08:00:00.000Z',
+          text: 'Согласен', url: null, contact: null, author,
+        },
+      ],
+      total: 1, offset: 0, limit: 20,
+      month: { month: '2026-11-01', posts: 0, comments: 1, replies: 0 },
+    });
+    const queued = await open('a05', '?stage=queue');
+    expect(queued.container.querySelector('.b6-rows .b6-rt b')?.textContent).toContain('· Павел Ким');
+    document.body.replaceChildren();
+    const sent = await open('a05', '?stage=sent');
+    expect(sent.container.querySelector('.b6-rows .b6-rt .s')?.textContent).toContain(
+      'Павел Ким · «Согласен»',
+    );
+  });
 });

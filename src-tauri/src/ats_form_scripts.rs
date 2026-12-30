@@ -1231,6 +1231,67 @@ mod tests {
         }
     }
 
+    const LOADED: &str = "Object.defineProperty(document, 'readyState', { value: 'complete' });";
+
+    fn answers(status: u16) -> String {
+        format!("{LOADED} window.fetch = () => Promise.resolve({{ status: {status} }});")
+    }
+
+    /// The boards' own pages of refusal (25.12.2026), reduced to their words.
+    #[test]
+    fn a_page_of_refusal_is_told_by_its_code_or_its_words() {
+        let paycom = include_str!("ats_fixtures/refused_paycom.html");
+        let cloudflare = include_str!("ats_fixtures/refused_cloudflare.html");
+        let dayforce = include_str!("ats_fixtures/refused_dayforce.html");
+        let careerplug = include_str!("ats_fixtures/refused_careerplug.html");
+        let checks = format!("{LOADED} window.fetch = () => Promise.resolve({{ status: 403, headers: new Map([['cf-mitigated', 'challenge']]) }});");
+        for (html, setup, refused) in [
+            // Paycom refuses with a plain 200.
+            (paycom, answers(200), true),
+            (cloudflare, answers(403), true),
+            (dayforce, answers(403), true),
+            (careerplug, answers(403), true),
+            // The page may forbid the second look: the words are enough.
+            (dayforce, LOADED.to_string(), true),
+            // iSolved and ApplicantPro send no page at all.
+            ("", answers(403), true),
+            ("", answers(429), true),
+            ("", answers(503), true),
+            ("<h1>Engineer</h1>", answers(200), false),
+            ("<h1>Engineer</h1>", answers(404), false),
+            ("<h1>Engineer</h1>", answers(405), false),
+            ("<title>Один момент…</title>", checks, false),
+            (
+                "<title>Один момент…</title>",
+                format!("{} window._cf_chl_opt = {{}};", answers(403)),
+                false,
+            ),
+            (r#"<input type="password">"#, answers(403), false),
+            // Still on its way: nothing is known yet.
+            (cloudflare, LOADED.replace("complete", "loading"), false),
+        ] {
+            let read = || op("read", json!(null));
+            let Some(out) = run(html, "/acme/jobs/1", &setup, &[read(), read()]) else {
+                return;
+            };
+            let page = parsed(&out, 1);
+            assert_eq!(page["refused"] == true, refused, "{setup} {html:.60}");
+            if refused {
+                assert_eq!(page["state"], "form_missing", "{html:.60}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_form_that_is_shown_is_read_even_if_the_second_look_is_refused() {
+        let scripts = [op("read", json!(null)), op("read", json!(null))];
+        let Some(out) = run(BOARD, "/acme/jobs/1", &answers(403), &scripts) else {
+            return;
+        };
+        assert_eq!(parsed(&out, 1)["state"], "ready");
+        assert!(parsed(&out, 1)["refused"].is_null());
+    }
+
     #[test]
     fn widgets_and_other_forms_of_the_page_get_nothing() {
         let page = format!(

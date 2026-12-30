@@ -439,3 +439,14 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* B921: у английского отчёта два рынка друг под другом. */
+.mr-market {
+  display: grid;
+  gap: var(--ps-space-4);
+}
+.mr-market-name {
+  font-size: var(--ps-text-lg);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}

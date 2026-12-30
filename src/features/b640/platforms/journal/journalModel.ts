@@ -32,7 +32,9 @@ const tags = (): Readonly<Record<LinkedinJournalEvent['kind'], JournalRowView['t
 
 /** Строка журнала a05c: что было, текст публикации и когда; реакций и ответов LinkedIn не читаем. */
 export function journalRow(event: LinkedinJournalEvent): JournalRowView {
-  const sub = [quoted(event.text), formatWhen(event.at) ?? ''].filter(Boolean).join(' · ');
+  const sub = [event.author?.name, quoted(event.text), formatWhen(event.at) ?? '']
+    .filter(Boolean)
+    .join(' · ');
   return { id: event.id, title: title(event), sub, tag: tags()[event.kind] };
 }
 

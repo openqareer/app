@@ -83,6 +83,8 @@ export interface SearchConditionsDraft {
     readonly remote: boolean;
   };
   readonly stopList: readonly StopCompany[];
+  /** B922: страны (ISO-коды), где кандидат может работать без визы; нет — экран их не показывает. */
+  readonly workCountries?: readonly string[];
 }
 
 /** Сводка рынка по ролям — из тех же данных, что и строки ролей. */

@@ -15,6 +15,8 @@ export interface ReadingCounts {
   readonly closed: number;
   /** Площадка показывает, а у нас закрыты: адрес вакансии отвечал, что её нет. */
   readonly shownClosed: number;
+  /** Новые, не принятые из-за суточного предела; повторное чтение считает их снова. */
+  readonly held?: number;
 }
 
 interface PlatformDay extends ReadingCounts {
@@ -46,7 +48,9 @@ const EMPTY: PlatformDay = {
 };
 
 function sum(left: PlatformDay, right: PlatformDay): PlatformDay {
+  const held = (left.held ?? 0) + (right.held ?? 0);
   return {
+    ...(held > 0 ? { held } : {}),
     readings: left.readings + right.readings,
     confirmed: left.confirmed + right.confirmed,
     added: left.added + right.added,
