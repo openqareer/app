@@ -3006,7 +3006,7 @@ export class MultiSourceVacancyEngine {
     // Название площадки едет вместе с записью: на экране кандидат читает
     // источник, а не тип адаптера (PRB-017).
     const kept = await this.relistedReading(source, fetched, readingPartial);
-    const { listed, freshFetched: intake, refusedClosed } = this.intakeOf(kept);
+    const { listed, freshFetched: intake, refusedClosed, holders } = this.intakeOf(kept);
     const freshFetched = this.pool.holdWorkFormats?.(intake) ?? intake;
     const known = this.pool.countListed?.(listed.map(({ id }) => id));
     logStaleIntake(source, fetched.length, listed.length, readingPartial);
@@ -3041,6 +3041,7 @@ export class MultiSourceVacancyEngine {
       if (dropObservedBefore) this.requiresFullRecluster = true;
       if (changedExistingMembership) this.requiresFullRecluster = true;
     }
+    await this.markHolders(source.id, holders, readAtMs ?? nowMs);
     const slice = await this.sourceSlice(source.id);
     return { slice, known, freshFetched, refusedClosed, partial, closed, replaceRefused };
   }
@@ -3183,15 +3184,29 @@ export class MultiSourceVacancyEngine {
   }
 
   /** Короткими транзакциями с уступкой циклу событий; остановка службы обрывает между порциями. */
-  private async inWriteChunks(
-    links: readonly VacancyLink[],
-    write: (chunk: readonly VacancyLink[]) => unknown,
+  private async inWriteChunks<Item>(
+    links: readonly Item[],
+    write: (chunk: readonly Item[]) => unknown,
   ): Promise<void> {
     for (let offset = 0; offset < links.length; offset += CONFIRM_WRITE_CHUNK) {
       if (this.signal?.aborted) throw new ReadingStopped();
       write(links.slice(offset, offset + CONFIRM_WRITE_CHUNK));
       await new Promise<void>((resolve) => setImmediate(resolve));
     }
+  }
+
+  /** B973: вакансию держит другая доска узла, а показала эта: её запись не должна стареть. */
+  private async markHolders(
+    sourceId: string,
+    holders: readonly string[],
+    seenMs: number,
+  ): Promise<void> {
+    if (holders.length === 0 || !this.pool.markHoldersSeen) return;
+    let marked = 0;
+    await this.inWriteChunks(holders, (chunk) => {
+      marked += this.pool.markHoldersSeen!(chunk, seenMs);
+    });
+    console.info(JSON.stringify({ event: 'oracle_holders_seen', sourceId, marked }));
   }
 
   /**
@@ -3204,6 +3219,7 @@ export class MultiSourceVacancyEngine {
     listed: UnifiedVacancy[];
     freshFetched: UnifiedVacancy[];
     refusedClosed: number;
+    holders: readonly string[];
   } {
     const refused = this.pool.refusedIntake?.(kept);
     const listed = refused?.closed.size ? kept.filter((v) => !refused.closed.has(v.id)) : kept;
@@ -3211,7 +3227,12 @@ export class MultiSourceVacancyEngine {
       refused?.noRoom.size || refused?.elsewhere.size
         ? listed.filter((v) => !refused.noRoom.has(v.id) && !refused.elsewhere.has(v.id))
         : listed;
-    return { listed, freshFetched, refusedClosed: refused?.closed.size ?? 0 };
+    return {
+      listed,
+      freshFetched,
+      refusedClosed: refused?.closed.size ?? 0,
+      holders: refused?.holders ?? [],
+    };
   }
 
   /** B891: улов площадки; показанное официальной лентой открывается до отказа вычищенным. */
