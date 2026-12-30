@@ -1,4 +1,5 @@
 import { hhVacancyIdFromUrl } from '../../shared/hhCandidateSession';
+import { isRecordLost } from '../vacancies/recordLost';
 import { linkedinJobId } from '../../shared/linkedinJobId';
 import { parseVacancyLocation } from '../../shared/locationTree';
 import { matchesWorkFormat } from '../../shared/workPreferences';
@@ -205,7 +206,8 @@ export function queuedRecordProblem(
   now = new Date(),
 ): RecordProblem | 'wait' | null {
   const cluster = resolvePoolVacancyCluster(deps.multiSourceEngine, payload.clusterId);
-  if (!cluster) return goneProblem(deps, payload, now) ?? 'wait';
+  // Записи по отклику в базе нет, а карточка держит чужие объявления: не уходит, по сроку снимается с причиной.
+  if (!cluster || isRecordLost(deps.multiSourceEngine, payload.clusterId)) return goneProblem(deps, payload, now) ?? 'wait';
   const ids = [...new Set([recordIdOf(payload.clusterId), ...recordIdsOf(cluster)])];
   const record = targetRecord(deps, ids, payload.targetUrl);
   if (!record) return goneProblem(deps, payload, now) ?? unmatchedProblem(deps, candidateId, ids);

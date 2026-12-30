@@ -24,7 +24,7 @@ import { russianTextProblems } from '../domain/russianText';
 import type { MatchedVacancyItem } from '../vacancies/multiSourceVacancyEngine';
 import { rowIds } from '../domain/sentApplication';
 import { sentVacancyKeys, vacancyKeys } from '../domain/vacancyKeys';
-import { resolveRowVacancyCluster } from '../vacancies/poolVacancyCluster';
+import { resolveSendableCluster } from '../vacancies/recordLost';
 import { isSiteFormPaused, readSiteForm, type SiteFormReader } from '../vacancies/siteFormReader';
 import type { CandidateAutomationRules } from '../domain/candidateAutomation';
 import { ensureSavedApplication } from './automationSavedApplication';
@@ -232,7 +232,7 @@ function saveCard(
   { clusterId, platform, targetUrl }: AutoApplyVacancy,
 ): string | null {
   // Карточка отклика — та запись, на которую он уходит, а не главный город склейки.
-  const cluster = resolveRowVacancyCluster(deps.multiSourceEngine, clusterId);
+  const cluster = resolveSendableCluster(deps.multiSourceEngine, clusterId);
   return cluster ? ensureSavedApplication(deps, app.log, candidateId, { cluster, source: SOURCES[platform], url: targetUrl }) : null;
 }
 
@@ -343,7 +343,7 @@ export function createAutoApplyFillPorts(
 /** B909: та же проверка, что у открытой карточки. Сбой сверки подготовку не останавливает. */
 async function goneBeforeLetter(app: Pick<FastifyInstance, 'log'>, deps: RouteDeps, clusterId: string): Promise<boolean> {
   if (deps.config.livenessBeforeApply !== true) return false;
-  const cluster = resolveRowVacancyCluster(deps.multiSourceEngine, clusterId);
+  const cluster = resolveSendableCluster(deps.multiSourceEngine, clusterId);
   if (!cluster) return false;
   try {
     return (await deps.multiSourceEngine.openedVacancyGone?.(cluster, true)) ?? false;

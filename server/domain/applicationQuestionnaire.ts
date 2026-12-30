@@ -179,7 +179,7 @@ export function carryAnswers(
     const answer = saved.find((item) => item.questionId === before.id);
     const isMoved = answer && (answer.text.trim() || !holds(question.id));
     return isMoved && before.id !== question.id
-      ? [{ questionId: question.id, text: answer.text }]
+      ? [{ ...answer, questionId: question.id }]
       : [];
   });
   const moved = new Set(carried.map((answer) => answer.questionId));
@@ -266,14 +266,12 @@ export function answersToStore(
   questions: readonly QuestionnaireQuestion[],
   answers: readonly QuestionnaireAnswer[],
 ): readonly QuestionnaireAnswer[] {
-  const byQuestion = new Map<string, string>();
+  const byQuestion = new Map<string, QuestionnaireAnswer>();
   for (const answer of answers) {
-    byQuestion.set(answer.questionId, answer.text.trim().slice(0, QUESTIONNAIRE_ANSWER_MAX_LENGTH));
+    const text = answer.text.trim().slice(0, QUESTIONNAIRE_ANSWER_MAX_LENGTH);
+    byQuestion.set(answer.questionId, { questionId: answer.questionId, text, ...(answer.own ? { own: true } : {}) });
   }
-  return questions.flatMap((question) => {
-    const text = byQuestion.get(question.id);
-    return text === undefined ? [] : [{ questionId: question.id, text }];
-  });
+  return questions.flatMap((question) => byQuestion.get(question.id) ?? []);
 }
 
 /** Сохранённые ответы и, где ответа ещё нет, подставленные из профиля — в порядке вопросов. */
@@ -298,10 +296,30 @@ function knownAnswers(input: QuestionnaireInput): readonly QuestionnaireSuggesti
   ];
 }
 
-/** Город есть в профиле — ответ только из него: сохранённый устаревает, когда кандидат сменил город. */
+/**
+ * Город есть в профиле — ответ из него: сохранённый устаревает, когда кандидат сменил город.
+ * Вписанный кандидатом вместо профильного (`own`) остаётся его ответом этой анкете.
+ */
 function profileCityQuestions(input: QuestionnaireInput): ReadonlySet<string> {
   if (!input.facts?.location?.trim()) return new Set();
-  return new Set(input.questions.filter(isCityQuestion).map(({ id }) => id));
+  const own = new Set(input.answers.filter((answer) => answer.own).map(({ questionId }) => questionId));
+  return new Set(input.questions.filter((item) => isCityQuestion(item) && !own.has(item.id)).map(({ id }) => id));
+}
+
+/** Помечает ответы о городе, отличные от того, что подставил бы профиль: это слова кандидата. */
+export function markOwnCity(
+  answers: readonly QuestionnaireAnswer[],
+  questions: readonly QuestionnaireQuestion[],
+  facts: QuestionnaireInput['facts'],
+): readonly QuestionnaireAnswer[] {
+  if (!facts?.location?.trim()) return answers;
+  const cities = new Set(questions.filter(isCityQuestion).map(({ id }) => id));
+  const fromProfile = new Map(profileAnswers(questions, facts).map((item) => [item.questionId, item.text]));
+  return answers.map(({ questionId, text }) =>
+    cities.has(questionId) && text && text !== fromProfile.get(questionId)
+      ? { questionId, text, own: true }
+      : { questionId, text },
+  );
 }
 
 /** Анкета для экрана: вопросы, ответы, подсказки и счётчики готовности. */

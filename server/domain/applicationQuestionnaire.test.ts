@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { QuestionnaireQuestion } from '../../shared/applicationQuestionnaire';
 import {
   answersToStore,
-  buildQuestionnaire,
+  buildQuestionnaire, markOwnCity,
   parseGreenhouseQuestions,
   salarySuggestions,
   salaryNoDataHint,
@@ -295,6 +295,19 @@ describe('B641: готовность анкеты', () => {
     const none = buildQuestionnaire({ ...base, facts: {} });
     expect(none.answers.map(({ text }) => text)).toEqual(['Dubai', 'Dubai']);
     expect(buildQuestionnaire({ ...base, answers: [], facts: {} }).answers).toEqual([]);
+  });
+
+  // 28.12: «Moscow» в анкете после перезагрузки снова становился городом профиля.
+  it('город, вписанный кандидатом вместо профильного, остаётся в анкете', () => {
+    const questions: QuestionnaireQuestion[] = [{ id: 'std-city', text: 'City', required: true, kind: 'text' }];
+    const facts = { location: 'Dubai, United Arab Emirates' };
+    const base = { vacancyId: 'v1', state: 'ready' as const, formUrl: null, questions, profile: null, readAt: null, submittedAt: null, facts };
+    const [typed] = markOwnCity([{ questionId: 'std-city', text: 'Moscow' }], questions, facts);
+    expect(typed).toEqual({ questionId: 'std-city', text: 'Moscow', own: true });
+    const stored = answersToStore(questions, [typed!]);
+    expect(buildQuestionnaire({ ...base, answers: stored }).answers).toEqual([{ questionId: 'std-city', text: 'Moscow' }]);
+    // Равный профилю своим не считается: сменит город в профиле — сменится и здесь.
+    expect(markOwnCity([{ questionId: 'std-city', text: 'Dubai' }], questions, facts)).toEqual([{ questionId: 'std-city', text: 'Dubai' }]);
   });
 
   it('B641: годы опыта из мест работы профиля подставляются в сохранённую анкету', () => {
