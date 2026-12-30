@@ -100,6 +100,27 @@ describe('B646-5 placement board rollout', () => {
     expect(plan.sources.filter((s) => ids.has(s.id)).every((s) => s.enabled)).toBe(true);
   });
 
+  it('does not read the sample Pinpoint board of Habitat Energy (B910)', () => {
+    const board = (atsSlug: string) => ({
+      companyKey: atsSlug,
+      companyName: 'Habitat Energy',
+      evidence: null,
+      websiteUrl: null,
+      careersUrl: null,
+      linkedinOrgId: null,
+      atsProvider: 'pinpoint',
+      atsSlug,
+    });
+    const plan = planCompanyChannels(
+      DEFAULT_VACANCY_SOURCES,
+      [board('habitatenergy'), board('realcompany')],
+      {},
+    );
+    const ids = plan.channels.map((channel) => channel.sourceId);
+    expect(ids).toContain('ats-pinpoint-realcompany');
+    expect(ids).not.toContain('ats-pinpoint-habitatenergy');
+  });
+
   it('reads nothing without the placement table', () => {
     expect(
       readRolloutPlacementBoards(new DatabaseSync(':memory:'), PLACEMENT_ROLLOUT_START_MS + 1),

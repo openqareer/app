@@ -602,6 +602,9 @@ const CORE_ATS_PROVIDERS: readonly AtsProviderContract[] = [
     endpoint: (board) => `https://${board}.pinpointhq.com/postings.json`,
     boardUrl: (board) => `https://${board}.pinpointhq.com`,
     crawlPermission: 'allowed',
+    blockedBoards: {
+      habitatenergy: 'Sample board with demo jobs (checked 2026-12-25); Habitat Energy hires through its Workable board.',
+    },
     robotsNote: 'Публичная JSON-лента вакансий компании (замер 2026-09-14)',
     measuredAt: '2026-09-14',
   },
