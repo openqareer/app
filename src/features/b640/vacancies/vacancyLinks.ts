@@ -82,6 +82,8 @@ export interface VacancyLinks {
   readonly toggleOwnSaved: (vacancy: OwnVacancy) => Promise<ApplicationView>;
   /** Отметить «уже откликнулись» с датой отклика; при сбое бросает ошибку. */
   readonly markApplied: (cluster: Cluster, occurredAt: string) => Promise<ApplicationView>;
+  /** То же для своей вакансии (B966): площадки в приложении у неё нет. */
+  readonly markOwnApplied: (vacancy: OwnVacancy, occurredAt: string) => Promise<ApplicationView>;
 }
 
 type SavedSnapshot = VacancyApplicationSnapshot | ManualVacancyInput;
@@ -119,7 +121,8 @@ async function persistSaved(
 }
 
 async function persistApplied(
-  cluster: Cluster,
+  clusterId: string,
+  snapshot: SavedSnapshot,
   existing: ApplicationView | undefined,
   occurredAt: string,
 ): Promise<ApplicationView> {
@@ -131,8 +134,8 @@ async function persistApplied(
     });
   }
   return createApplication({
-    clusterId: cluster.id,
-    manualVacancy: vacancySnapshot(cluster),
+    clusterId,
+    manualVacancy: snapshot,
     stage: 'applied',
     occurredAt,
   });
@@ -175,6 +178,30 @@ function useLoadedApplications(): LoadedApplications {
     refresh();
   }, [refresh]);
   return { applications, setApplications, loading, failed, reload, refresh };
+}
+
+type Write = (
+  clusterId: string,
+  persist: () => Promise<ApplicationView>,
+) => Promise<ApplicationView>;
+
+/** Отметка «отклик отправлен» — у вакансии подборки и у своей (B966). */
+function useMarkApplied(byCluster: VacancyLinks['byCluster'], write: Write) {
+  const markApplied = useCallback(
+    (cluster: Cluster, occurredAt: string) =>
+      write(cluster.id, () =>
+        persistApplied(cluster.id, vacancySnapshot(cluster), byCluster.get(cluster.id), occurredAt),
+      ),
+    [byCluster, write],
+  );
+  const markOwnApplied = useCallback(
+    (vacancy: OwnVacancy, occurredAt: string) =>
+      write(vacancy.id, () =>
+        persistApplied(vacancy.id, ownSnapshot(vacancy), byCluster.get(vacancy.id), occurredAt),
+      ),
+    [byCluster, write],
+  );
+  return { markApplied, markOwnApplied };
 }
 
 /** Карточки откликов кандидата: по ним строка знает «сохранена» и «откликнулся». */
@@ -221,11 +248,7 @@ export function useVacancyLinks(): VacancyLinks {
     [byCluster, write],
   );
 
-  const markApplied = useCallback(
-    (cluster: Cluster, occurredAt: string) =>
-      write(cluster.id, () => persistApplied(cluster, byCluster.get(cluster.id), occurredAt)),
-    [byCluster, write],
-  );
+  const { markApplied, markOwnApplied } = useMarkApplied(byCluster, write);
 
-  return { applications, byCluster, loading, failed, reload, refresh, toggleSaved, toggleOwnSaved, markApplied };
+  return { applications, byCluster, loading, failed, reload, refresh, toggleSaved, toggleOwnSaved, markApplied, markOwnApplied };
 }
