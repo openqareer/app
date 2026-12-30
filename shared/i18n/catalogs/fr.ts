@@ -1726,11 +1726,12 @@
 "{count, plural, one {# компания} few {# компании} many {# компаний} other {# компании}}":[["count","plural",{"one":["#"," entreprise"],"other":["#"," entreprises"]}]],\
 "{source} Города: {cities}.":[["source"]," Villes : ",["cities"],"."],\
 "Бразилия":["Brésil"],\
-"Вакансии, открытые сейчас в крупных городах: сколько их, где они и какие работодатели нанимают.":["Les offres ouvertes en ce moment dans les grandes villes : combien il y en a, où elles sont et qui recrute."],\
+"Вакансии, открытые сейчас в крупных городах: сколько их и сколько из них удалённых.":["Les offres ouvertes en ce moment dans les grandes villes : combien il y en a et combien sont à distance."],\
+"Вакансии, открытые сейчас в крупных городах: сколько их, где они и на какие роли.":["Les offres ouvertes en ce moment dans les grandes villes : combien il y en a, où elles sont et pour quels postes."],\
 "Зарплаты в вакансиях":["Salaires dans les offres"],\
 "Источник: открытый каталог OpenQareer. Выборка: {sample} с вилкой «от — до», {date}.":["Source : catalogue d’offres ouvert d’OpenQareer. Échantillon : ",["sample"]," avec une fourchette de salaire, ",["date"],"."],\
 "Источник: открытый каталог OpenQareer. Выборка: {sample}, {date}.":["Source : catalogue d’offres ouvert d’OpenQareer. Échantillon : ",["sample"],", ",["date"],"."],\
-"Медиана вилок {per} до налогов. Половина вакансий платит {range}.":["Médiane des fourchettes ",["per"],", en brut. La moitié des offres paie ",["range"],"."],\
+"Медиана вилок {per} до налогов. Половина вилок лежит между {low} и {high}.":["Médiane des fourchettes ",["per"],", en brut. La moitié des fourchettes se situe entre ",["low"]," et ",["high"],"."],\
 "Обновлено {date}":["Mis à jour le ",["date"]],\
 "открыто в крупных городах на {date}":["ouvertes dans les grandes villes au ",["date"]],\
 "Отчёты о рынке":["Rapports sur le marché"],\

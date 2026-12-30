@@ -106,4 +106,14 @@ describe('countryReportFrom', () => {
     const none = await countryReportFrom(database, { ...GB, roles: false }, { pauseMs: 0 });
     expect(none.roles).toEqual([]);
   });
+
+  it('собирает город из всех его написаний и складывает в один', async () => {
+    const database = databaseWith([
+      { id: 'a' },
+      { id: 'b', place: 'greater-london' },
+      { id: 'c', place: 'new-london' },
+    ]);
+    const report = await countryReportFrom(database, GB, { pauseMs: 0 });
+    expect(report.cities).toEqual([{ slug: 'london', count: 2 }]);
+  });
 });

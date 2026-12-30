@@ -1726,11 +1726,12 @@
 "{count, plural, one {# компания} few {# компании} many {# компаний} other {# компании}}":[["count","plural",{"one":["#"," company"],"other":["#"," companies"]}]],\
 "{source} Города: {cities}.":[["source"]," Cities: ",["cities"],"."],\
 "Бразилия":["Brazil"],\
-"Вакансии, открытые сейчас в крупных городах: сколько их, где они и какие работодатели нанимают.":["Jobs open right now in major cities: how many there are, where they are and who is hiring."],\
+"Вакансии, открытые сейчас в крупных городах: сколько их и сколько из них удалённых.":["Jobs open right now in major cities: how many there are and how many of them are remote."],\
+"Вакансии, открытые сейчас в крупных городах: сколько их, где они и на какие роли.":["Jobs open right now in major cities: how many there are, where they are and which roles they are for."],\
 "Зарплаты в вакансиях":["Salaries in job postings"],\
 "Источник: открытый каталог OpenQareer. Выборка: {sample} с вилкой «от — до», {date}.":["Source: the OpenQareer open job catalog. Sample: ",["sample"]," with a salary range, ",["date"],"."],\
 "Источник: открытый каталог OpenQareer. Выборка: {sample}, {date}.":["Source: the OpenQareer open job catalog. Sample: ",["sample"],", ",["date"],"."],\
-"Медиана вилок {per} до налогов. Половина вакансий платит {range}.":["Median of salary ranges ",["per"],", before tax. Half of the jobs pay ",["range"],"."],\
+"Медиана вилок {per} до налогов. Половина вилок лежит между {low} и {high}.":["Median of salary ranges ",["per"],", before tax. Half of the ranges fall between ",["low"]," and ",["high"],"."],\
 "Обновлено {date}":["Updated ",["date"]],\
 "открыто в крупных городах на {date}":["open in major cities as of ",["date"]],\
 "Отчёты о рынке":["Market reports"],\

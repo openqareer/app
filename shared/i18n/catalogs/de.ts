@@ -1726,11 +1726,12 @@
 "{count, plural, one {# компания} few {# компании} many {# компаний} other {# компании}}":[["count","plural",{"one":["#"," Unternehmen"],"other":["#"," Unternehmen"]}]],\
 "{source} Города: {cities}.":[["source"]," Städte: ",["cities"],"."],\
 "Бразилия":["Brasilien"],\
-"Вакансии, открытые сейчас в крупных городах: сколько их, где они и какие работодатели нанимают.":["Aktuell offene Stellen in den großen Städten: wie viele es sind, wo sie sind und wer einstellt."],\
+"Вакансии, открытые сейчас в крупных городах: сколько их и сколько из них удалённых.":["Aktuell offene Stellen in den großen Städten: wie viele es sind und wie viele davon remote sind."],\
+"Вакансии, открытые сейчас в крупных городах: сколько их, где они и на какие роли.":["Aktuell offene Stellen in den großen Städten: wie viele es sind, wo sie sind und für welche Rollen."],\
 "Зарплаты в вакансиях":["Gehälter in Stellenanzeigen"],\
 "Источник: открытый каталог OpenQareer. Выборка: {sample} с вилкой «от — до», {date}.":["Quelle: offener Stellenkatalog von OpenQareer. Stichprobe: ",["sample"]," mit Gehaltsspanne, ",["date"],"."],\
 "Источник: открытый каталог OpenQareer. Выборка: {sample}, {date}.":["Quelle: offener Stellenkatalog von OpenQareer. Stichprobe: ",["sample"],", ",["date"],"."],\
-"Медиана вилок {per} до налогов. Половина вакансий платит {range}.":["Median der Gehaltsspannen ",["per"],", brutto. Die Hälfte der Stellen zahlt ",["range"],"."],\
+"Медиана вилок {per} до налогов. Половина вилок лежит между {low} и {high}.":["Median der Gehaltsspannen ",["per"],", brutto. Die Hälfte der Spannen liegt zwischen ",["low"]," und ",["high"],"."],\
 "Обновлено {date}":["Stand: ",["date"]],\
 "открыто в крупных городах на {date}":["offen in großen Städten am ",["date"]],\
 "Отчёты о рынке":["Marktberichte"],\

@@ -5,7 +5,12 @@
  */
 import type { DatabaseSync } from 'node:sqlite';
 import { setTimeout } from 'node:timers/promises';
-import { reportCitySlugs, type CountryReport, type ReportMarket } from '../../shared/foreignReport';
+import {
+  reportCityAddresses,
+  reportCitySlugs,
+  type CountryReport,
+  type ReportMarket,
+} from '../../shared/foreignReport';
 import { MIN_REPORT_SAMPLE } from '../../shared/marketReport';
 import { parseSalaryLabel } from '../vacancies/catalogSalaryStats';
 import { isShownRole } from '../vacancies/catalogLanguageListings';
@@ -123,8 +128,9 @@ export async function countryReportFrom(
 ): Promise<CountryReport> {
   const total = tally(market);
   for (const slug of reportCitySlugs(market.code)) {
-    for await (const rows of cityRows(database, slug, options))
-      for (const row of rows) total.add(slug, row);
+    for (const address of reportCityAddresses(slug))
+      for await (const rows of cityRows(database, address, options))
+        for (const row of rows) total.add(slug, row);
     await setTimeout(options.pauseMs ?? PORTION_PAUSE_MS);
   }
   return total.result(new Date().toISOString());

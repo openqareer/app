@@ -1726,11 +1726,12 @@
 "{count, plural, one {# компания} few {# компании} many {# компаний} other {# компании}}":[["count","plural",{"one":["#"," empresa"],"other":["#"," empresas"]}]],\
 "{source} Города: {cities}.":[["source"]," Cidades: ",["cities"],"."],\
 "Бразилия":["Brasil"],\
-"Вакансии, открытые сейчас в крупных городах: сколько их, где они и какие работодатели нанимают.":["Vagas abertas agora nas grandes cidades: quantas são, onde estão e quem contrata."],\
+"Вакансии, открытые сейчас в крупных городах: сколько их и сколько из них удалённых.":["Vagas abertas agora nas grandes cidades: quantas são e quantas delas são remotas."],\
+"Вакансии, открытые сейчас в крупных городах: сколько их, где они и на какие роли.":["Vagas abertas agora nas grandes cidades: quantas são, onde estão e para quais cargos."],\
 "Зарплаты в вакансиях":["Salários nas vagas"],\
 "Источник: открытый каталог OpenQareer. Выборка: {sample} с вилкой «от — до», {date}.":["Fonte: catálogo aberto de vagas da OpenQareer. Amostra: ",["sample"]," com faixa salarial, ",["date"],"."],\
 "Источник: открытый каталог OpenQareer. Выборка: {sample}, {date}.":["Fonte: catálogo aberto de vagas da OpenQareer. Amostra: ",["sample"],", ",["date"],"."],\
-"Медиана вилок {per} до налогов. Половина вакансий платит {range}.":["Mediana das faixas ",["per"],", antes dos impostos. Metade das vagas paga ",["range"],"."],\
+"Медиана вилок {per} до налогов. Половина вилок лежит между {low} и {high}.":["Mediana das faixas ",["per"],", antes dos impostos. Metade das faixas fica entre ",["low"]," e ",["high"],"."],\
 "Обновлено {date}":["Atualizado em ",["date"]],\
 "открыто в крупных городах на {date}":["abertas nas grandes cidades em ",["date"]],\
 "Отчёты о рынке":["Relatórios de mercado"],\

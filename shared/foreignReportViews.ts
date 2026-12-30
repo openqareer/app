@@ -81,9 +81,10 @@ function payOf(market: ReportMarket, report: CountryReport): ReportMarketView['p
   const currency = market.pay.currency;
   return {
     median: money(pay.median, currency),
-    text: t('Медиана вилок {per} до налогов. Половина вакансий платит {range}.', {
+    text: t('Медиана вилок {per} до налогов. Половина вилок лежит между {low} и {high}.', {
       per,
-      range: `${money(pay.low, currency)} – ${money(pay.high, currency)}`,
+      low: money(pay.low, currency),
+      high: money(pay.high, currency),
     }),
     note: t(
       'Источник: открытый каталог OpenQareer. Выборка: {sample} с вилкой «от — до», {date}.',
@@ -132,7 +133,10 @@ function marketView(market: ReportMarket, report: CountryReport): ReportMarketVi
     ),
     remote: { value: percent(report.remote, report.openings), note: source },
     pay: payOf(market, report),
-    cities: report.cities.map((city) => bar(cityLabel(city.slug), city.count)),
+    cities:
+      market.cityBreakdown === false
+        ? []
+        : report.cities.map((city) => bar(cityLabel(city.slug), city.count)),
     // Доля одной роли от всех вакансий — доли процента: показываем только число.
     roles: report.roles.map((role) => ({
       label: role.label,
@@ -154,9 +158,9 @@ export function foreignReportView(
   const readAt = markets.map((row) => row.report.readAt).sort()[0]!;
   return {
     heading: HEADINGS[language](readAt.slice(0, 4)),
-    lead: t(
-      'Вакансии, открытые сейчас в крупных городах: сколько их, где они и какие работодатели нанимают.',
-    ),
+    lead: markets.some((row) => row.market.roles)
+      ? t('Вакансии, открытые сейчас в крупных городах: сколько их, где они и на какие роли.')
+      : t('Вакансии, открытые сейчас в крупных городах: сколько их и сколько из них удалённых.'),
     updated: t('Обновлено {date}', { date: longDate(readAt) }),
     crumbs: reportCrumbs(language),
     markets: markets.map((row) => marketView(row.market, row.report)),

@@ -6916,8 +6916,12 @@ msgid "Бразилия"
 msgstr "Brasilien"
 
 #. js-lingui-explicit-id
-msgid "Вакансии, открытые сейчас в крупных городах: сколько их, где они и какие работодатели нанимают."
-msgstr "Aktuell offene Stellen in den großen Städten: wie viele es sind, wo sie sind und wer einstellt."
+msgid "Вакансии, открытые сейчас в крупных городах: сколько их и сколько из них удалённых."
+msgstr "Aktuell offene Stellen in den großen Städten: wie viele es sind und wie viele davon remote sind."
+
+#. js-lingui-explicit-id
+msgid "Вакансии, открытые сейчас в крупных городах: сколько их, где они и на какие роли."
+msgstr "Aktuell offene Stellen in den großen Städten: wie viele es sind, wo sie sind und für welche Rollen."
 
 #. js-lingui-explicit-id
 msgid "Зарплаты в вакансиях"
@@ -6932,8 +6936,8 @@ msgid "Источник: открытый каталог OpenQareer. Выбор�
 msgstr "Quelle: offener Stellenkatalog von OpenQareer. Stichprobe: {sample}, {date}."
 
 #. js-lingui-explicit-id
-msgid "Медиана вилок {per} до налогов. Половина вакансий платит {range}."
-msgstr "Median der Gehaltsspannen {per}, brutto. Die Hälfte der Stellen zahlt {range}."
+msgid "Медиана вилок {per} до налогов. Половина вилок лежит между {low} и {high}."
+msgstr "Median der Gehaltsspannen {per}, brutto. Die Hälfte der Spannen liegt zwischen {low} und {high}."
 
 #. js-lingui-explicit-id
 msgid "Обновлено {date}"

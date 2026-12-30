@@ -68,6 +68,7 @@ describe('отчёты на других языках', () => {
     const page = await app().inject('/pt-br/reports');
     expect(page.statusCode).toBe(200);
     expect(page.body).not.toMatch(/£|R\$|salary-calculator|\/pt-br\/salaries/u);
+    expect(page.body).not.toContain('h-BR-cities');
     expect(page.body).not.toMatch(/[а-яё]/iu);
   });
 
