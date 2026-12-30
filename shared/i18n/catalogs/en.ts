@@ -4499,6 +4499,8 @@
 "Резюме прочитаны":["Resumes read"],\
 "Войдите в hh.ru заново":["Sign in to hh.ru again"],\
 "Не поднято":["Not boosted"],\
+"Не поднято: у этого резюме на hh.ru нет кнопки «Поднять в поиске»":["Not boosted: hh.ru shows no boost button for this resume"],\
+"Не поднято: этого резюме нет в вашем списке на hh.ru":["Not boosted: this resume is not in your list on hh.ru"],\
 "Пауза до {time}: hh.ru попросил капчу":["Paused until ",["time"],": hh.ru asked for a CAPTCHA"],\
 "Резюме будет поднято":["The resume will be boosted"],\
 "Резюме будет поднято · первое ≈ {time}":["The resume will be boosted · first ≈ ",["time"]],\

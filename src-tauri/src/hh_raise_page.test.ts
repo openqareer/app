@@ -237,4 +237,17 @@ describe('B699: список резюме hh.ru', () => {
     expect(page.clicks).toHaveLength(0);
     expect(list(raiseButton, true, 'https://hh.ru/vacancy/1').run()).toBe('error');
   });
+
+  it('B868: hh.ru увёл страницу резюме в раздел соискателя — это переход к списку, не ошибка', () => {
+    for (const url of [PROFILE, 'https://hh.ru/applicant/resumes', 'https://hh.ru/applicant/x']) {
+      const page = open(menu + raiseButton, url);
+      expect(page.run()).toBe('redirected');
+      expect(page.clicks).toHaveLength(0);
+    }
+  });
+
+  it('B868: полный список /applicant/my_resumes — тоже список', () => {
+    const page = list(card(ID, raiseLink(ID)), true, 'https://hh.ru/applicant/my_resumes');
+    expect(page.step()).toMatchObject({ code: 'waiting', pressed: true });
+  });
 });

@@ -18008,6 +18008,14 @@ msgid "Не поднято"
 msgstr "Pas remonté"
 
 #. js-lingui-explicit-id
+msgid "Не поднято: у этого резюме на hh.ru нет кнопки «Поднять в поиске»"
+msgstr "Pas remonté : hh.ru n’affiche pas de bouton de remontée pour ce CV"
+
+#. js-lingui-explicit-id
+msgid "Не поднято: этого резюме нет в вашем списке на hh.ru"
+msgstr "Pas remonté : ce CV ne figure pas dans votre liste sur hh.ru"
+
+#. js-lingui-explicit-id
 msgid "Пауза до {time}: hh.ru попросил капчу"
 msgstr "En pause jusqu’à {time} : hh.ru demande un captcha"
 

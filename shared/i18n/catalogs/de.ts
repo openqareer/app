@@ -4499,6 +4499,8 @@
 "Резюме прочитаны":["Lebensläufe gelesen"],\
 "Войдите в hh.ru заново":["Melden Sie sich erneut bei hh.ru an"],\
 "Не поднято":["Nicht hochgeschoben"],\
+"Не поднято: у этого резюме на hh.ru нет кнопки «Поднять в поиске»":["Nicht hochgeschoben: hh.ru zeigt für diesen Lebenslauf keine Schaltfläche zum Hochschieben"],\
+"Не поднято: этого резюме нет в вашем списке на hh.ru":["Nicht hochgeschoben: Dieser Lebenslauf ist nicht in Ihrer Liste auf hh.ru"],\
 "Пауза до {time}: hh.ru попросил капчу":["Pause bis ",["time"],": hh.ru verlangt ein Captcha"],\
 "Резюме будет поднято":["Der Lebenslauf wird hochgeschoben"],\
 "Резюме будет поднято · первое ≈ {time}":["Der Lebenslauf wird hochgeschoben · erstes ≈ ",["time"]],\

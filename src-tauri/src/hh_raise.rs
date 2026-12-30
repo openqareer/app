@@ -22,6 +22,8 @@ const RESUME_WAIT: Duration = Duration::from_secs(12);
 /// The same on the resume list, navigation included.
 const LIST_WAIT: Duration = Duration::from_secs(20);
 const LIST_URL: &str = "https://hh.ru/applicant/resumes";
+/// The unfolded list: the short one shows only the first cards.
+const FULL_LIST_URL: &str = "https://hh.ru/applicant/my_resumes";
 const PAGE_SCRIPT: &str = include_str!("hh_raise_page.js");
 const SIGNED_IN_PLACEHOLDER: &str = "__SIGNED_IN_SELECTOR__";
 const RESUME_ID_PLACEHOLDER: &str = "__RESUME_ID__";
@@ -37,7 +39,8 @@ pub struct HhRaiseRequest {
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct HhRaiseReport {
-    /// `ok`, `captcha`, `logged_out`, `foreign_page`, `too_early`, `error`,
+    /// `ok`, `captcha`, `logged_out`, `foreign_page`, `too_early`, `no_resume`,
+    /// `no_button`, `error`,
     /// or `busy` (the window is taken by a response or a person; nothing was done).
     pub outcome: String,
     /// With `too_early`: the HH:MM (Moscow) printed on the button.
@@ -123,12 +126,33 @@ fn is_timeout(code: &str) -> bool {
     )
 }
 
+/// The resume page settled nothing: the list is where to look next.
+fn goes_to_list(code: &str) -> bool {
+    code == "redirected" || is_timeout(code)
+}
+
 /// Maps the last page answer to one of the outcomes the server accepts.
 pub fn report_for(code: &str) -> HhRaiseReport {
     match code {
         "ok" | "captcha" | "logged_out" | "foreign_page" | "too_early" => HhRaiseReport::of(code),
+        // The reason the candidate can act on: no card of this resume, or no button on it.
+        "list_no_card" => HhRaiseReport::of("no_resume"),
+        "timeout_no_button" => HhRaiseReport::of("no_button"),
         _ => HhRaiseReport::of("error"),
     }
+}
+
+/// The section of an hh.ru address for the diagnostics log: words only, no ids.
+fn section_code(path: &str) -> String {
+    let words: Vec<&str> = path
+        .split('/')
+        .filter(|part| !part.is_empty())
+        .take(3)
+        .take_while(|part| part.chars().all(|c| c.is_ascii_lowercase() || c == '_'))
+        .collect();
+    let mut code = format!("from_{}", words.join("_"));
+    code.truncate(60);
+    code
 }
 
 /// Strictly HH:MM: nothing else from the page reaches the server.
@@ -192,20 +216,41 @@ async fn wait_for_answer(
     }
 }
 
-/// The resume page first; when it settles nothing in time, the resume list once.
-async fn raise(window: &tauri::Webview, resume_id: &str) -> Answer {
+/// Opens a list address and waits for its answer; `None` when it cannot be opened.
+async fn on_list(
+    window: &tauri::Webview,
+    resume_id: &str,
+    url: &str,
+    may_press: bool,
+) -> Option<Answer> {
+    window.navigate(url.parse().ok()?).ok()?;
+    tokio::time::sleep(STEP_POLL).await;
+    Some(wait_for_answer(window, resume_id, Page::List, may_press).await)
+}
+
+/// The resume page first; when it settles nothing, the resume list, and the full
+/// list when the short one has no card of this resume.
+async fn raise(app: &AppHandle, window: &tauri::Webview, resume_id: &str) -> Answer {
     let first = wait_for_answer(window, resume_id, Page::Resume, true).await;
-    if !is_timeout(&first.code) {
+    if !goes_to_list(&first.code) {
         return first;
     }
-    let Ok(list) = LIST_URL.parse() else {
+    if first.code == "redirected" {
+        if let Ok(url) = window.url() {
+            let section = section_code(url.path());
+            let _ = append_connector_diagnostic(app, "hh-raise", "redirected", Some(&section));
+        }
+    }
+    let may_press = !first.pressed;
+    let Some(listed) = on_list(window, resume_id, LIST_URL, may_press).await else {
         return first;
     };
-    if window.navigate(list).is_err() {
-        return first;
+    if listed.code != "list_no_card" {
+        return listed;
     }
-    tokio::time::sleep(STEP_POLL).await;
-    wait_for_answer(window, resume_id, Page::List, !first.pressed).await
+    on_list(window, resume_id, FULL_LIST_URL, may_press)
+        .await
+        .unwrap_or(listed)
 }
 
 fn on_hh(window: &tauri::Webview) -> bool {
@@ -245,7 +290,7 @@ pub async fn run_hh_raise(
     }
     let Answer {
         code, available, ..
-    } = raise(&window, &request.resume_id).await;
+    } = raise(app, &window, &request.resume_id).await;
     // Success is written too: without it the log cannot say how often the raise works.
     let event = if matches!(code.as_str(), "ok" | "too_early") {
         "done"
@@ -293,15 +338,38 @@ mod tests {
     }
 
     #[test]
+    fn a_redirect_and_a_timeout_lead_to_the_list() {
+        for code in ["redirected", "timeout_no_button", "timeout_unconfirmed"] {
+            assert!(goes_to_list(code), "{code}");
+        }
+        for code in ["ok", "captcha", "logged_out", "error"] {
+            assert!(!goes_to_list(code), "{code}");
+        }
+        assert_eq!(report_for("list_no_card").outcome, "no_resume");
+        assert_eq!(report_for("timeout_no_button").outcome, "no_button");
+    }
+
+    #[test]
+    fn logs_the_section_of_a_redirect_without_ids() {
+        assert_eq!(
+            section_code("/applicant/profile/me"),
+            "from_applicant_profile_me"
+        );
+        assert_eq!(
+            section_code("/applicant/resumes/0a1b2c"),
+            "from_applicant_resumes"
+        );
+    }
+
+    #[test]
     fn maps_page_answers_to_server_outcomes() {
         for known in ["ok", "captcha", "logged_out", "foreign_page", "too_early"] {
             assert_eq!(report_for(known), HhRaiseReport::of(known));
         }
         for other in [
             "error",
-            "timeout_no_button",
             "timeout_unconfirmed",
-            "list_no_card",
+            "redirected",
             "script_error",
             "waiting",
         ] {
