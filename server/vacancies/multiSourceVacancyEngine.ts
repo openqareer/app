@@ -813,6 +813,7 @@ interface WavePick {
 const CHECKED_COPIES = 5;
 
 export class MultiSourceVacancyEngine {
+  private readonly existenceRunning = new Map<string, Promise<Existence>>();
   private listingsCache: { at: number; value: CatalogListingSummary[] | undefined } | null = null;
   /** Whole-catalog total: the one count no listing summary covers. */
   private rootTotalCache: { at: number; total: number } | null = null;
@@ -2352,18 +2353,32 @@ export class MultiSourceVacancyEngine {
     }
   }
 
-  /** B909: проверка до отклика одной записи; площадку без ответа за последний срок не переспрашивает. */
-  private async existenceOf(vacancy: UnifiedVacancy): Promise<Existence> {
+  /** B909: одновременные запросы одной записи ждут одну проверку. */
+  private existenceOf(vacancy: UnifiedVacancy): Promise<Existence> {
+    const known = this.existenceRunning.get(vacancy.id);
+    if (known) return known;
+    const answer = this.askExistence(vacancy).finally(() =>
+      this.existenceRunning.delete(vacancy.id),
+    );
+    this.existenceRunning.set(vacancy.id, answer);
+    return answer;
+  }
+
+  /**
+   * Проверка до отклика: страница раньше списка, чтобы не откликнуться на снятую вчера. Площадку
+   * без ответа за последний срок не переспрашивает.
+   */
+  private async askExistence(vacancy: UnifiedVacancy): Promise<Existence> {
     if (this.seenWithinDay(vacancy)) return 'open';
     if (this.pool.selectionRecentlyTried?.(vacancy.id)) return 'unanswered';
     const answer = await askByLevels(vacancy, [
+      (record) => this.pageAnswer(record),
       (record) =>
         listedInLastReading(
           record,
           this.observations.get(record.provenance.sourceId),
           Date.now(),
         ),
-      (record) => this.pageAnswer(record),
     ]);
     this.settleExistence(vacancy, answer);
     return answer;

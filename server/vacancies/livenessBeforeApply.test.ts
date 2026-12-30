@@ -140,10 +140,28 @@ describe('B909: склейка и уровни проверки', () => {
     expect(await t.engine.openedVacancyGone(t.cluster, true)).toBe(true);
   });
 
-  it('есть в последнем чтении доски — открыта без запроса страницы', async () => {
+  it('человек: страница раньше списка — в списке есть, а страница 404, значит снята', async () => {
     const t = setup(vacancy(5, 48), { status: 404 }, undefined, 48);
+    expect(await t.engine.openedVacancyGone(t.cluster, true)).toBe(true);
+    expect(t.asked).toHaveLength(1);
+  });
+
+  it('человек: страница молчит — отвечает свежее чтение списка', async () => {
+    const journal = vi.spyOn(console, 'info').mockImplementation(() => undefined);
+    const t = setup(vacancy(7, 48), { status: 403 }, undefined, 48);
     expect(await t.engine.openedVacancyGone(t.cluster, true)).toBe(false);
-    expect(t.asked).toEqual([]);
+    expect(t.asked).toHaveLength(1);
+    expect(journal.mock.calls.flat().join()).not.toContain('vacancy_existence_unanswered');
+    journal.mockRestore();
+  });
+
+  it('две одновременные проверки спрашивают площадку один раз', async () => {
+    const t = setup(vacancy(8, 48), { status: 200 });
+    await Promise.all([
+      t.engine.openedVacancyGone(t.cluster, true),
+      t.engine.openedVacancyGone(t.cluster, true),
+    ]);
+    expect(t.asked).toHaveLength(1);
   });
 
   it('ни один уровень не ответил — запись в журнале с площадкой, не снята', async () => {
