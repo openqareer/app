@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { AutoApplyDrop } from '../../../../../shared/autoApplyDrop';
 import type { B640ResponseSummary } from '../../../../../shared/b640Offers';
 import { apiFetch, readDataObject } from '../../../coach/apiClient';
 
@@ -16,9 +17,11 @@ export interface ResponseMarks {
   readonly approvedLetters: ReadonlySet<string>;
   /** Отклики, которым нужно новое одобрение резюме (B955). */
   readonly outdatedResumes: ReadonlySet<string>;
+  /** Снятые автооткликом без отправки: причина по id отклика (B997). */
+  readonly drops: ReadonlyMap<string, AutoApplyDrop>;
 }
 
-const NO_MARKS: ResponseMarks = { auto: NONE, approvedLetters: NONE, outdatedResumes: NONE };
+const NO_MARKS: ResponseMarks = { auto: NONE, approvedLetters: NONE, outdatedResumes: NONE, drops: new Map() };
 
 /**
  * Отметки строк для списка и воронки: автоотклики и одобренные письма. Сводка — дополнение
@@ -34,6 +37,7 @@ export function useResponseMarks(): ResponseMarks {
           auto: new Set(summary.autoApplicationIds),
           approvedLetters: new Set(summary.approvedLetterIds ?? []),
           outdatedResumes: new Set(summary.outdatedResumeIds ?? []),
+          drops: new Map((summary.autoApplyDrops ?? []).map((drop) => [drop.applicationId, drop])),
         }),
       )
       .catch(() => setMarks(NO_MARKS));

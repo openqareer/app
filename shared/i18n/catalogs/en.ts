@@ -5183,6 +5183,7 @@
 "Приглашение на интервью":["Interview invitation"],\
 "Сайт компании":["Company site"],\
 "{count, plural, one {# вопрос} few {# вопроса} many {# вопросов} other {# вопроса}} без ответа":[["count","plural",{"one":["#"," question"],"other":["#"," questions"]}]," unanswered"],\
+"автоотклик":["auto-application"],\
 "анкета в чате hh.ru":["form in the hh.ru chat"],\
 "без ответа":["no reply"],\
 "Без ответа":["No reply"],\
@@ -5191,6 +5192,9 @@
 "в архиве":["archived"],\
 "в очереди с":["queued since"],\
 "вакансия закрыта":["job closed"],\
+"Вакансия закрыта, отклик не отправлен":["The job is closed, application not sent"],\
+"Вакансия изменилась, отклик не отправлен":["The job has changed, application not sent"],\
+"Вакансия не найдена, отклик не отправлен":["The job was not found, application not sent"],\
 "готовим":["preparing"],\
 "доставлен":["delivered"],\
 "Ждём компанию":["Waiting for the company"],\
@@ -5205,6 +5209,7 @@
 "не доставлен":["not delivered"],\
 "не отправлен":["not sent"],\
 "Не отправлен":["Not sent"],\
+"Не удалось определить город вакансии, отклик не отправлен":["Couldn’t determine the job’s city, application not sent"],\
 "нужна анкета":["form needed"],\
 "ответ":["answer"],\
 "ответили":["replied"],\
@@ -5214,6 +5219,7 @@
 "Ответьте на оффер":["Reply to the offer"],\
 "отказ":["rejected"],\
 "Отказ получен":["You were rejected"],\
+"Откликнуться можно только на сайте компании":["You can apply only on the company’s website"],\
 "отправлен":["sent"],\
 "Отправьте анкету":["Send the form"],\
 "Отправьте ещё раз":["Send it again"],\

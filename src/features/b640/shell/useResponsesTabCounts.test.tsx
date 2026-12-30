@@ -4,13 +4,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { listApplicationsPage } from '../../applications/applicationsApi';
 import { mount, type Mounted } from '../kit/testDom';
 import { getB640Offers } from '../offers/data/offersApi';
+import { getResponseSummary } from '../responses/data/responseSummaryApi';
 import { useResponsesTabCounts, withTabCounts } from './useResponsesTabCounts';
 
 vi.mock('../../applications/applicationsApi', () => ({ listApplicationsPage: vi.fn() }));
+vi.mock('../responses/data/responseSummaryApi', () => ({ getResponseSummary: vi.fn() }));
 vi.mock('../offers/data/offersApi', () => ({ getB640Offers: vi.fn() }));
 
 const page = vi.mocked(listApplicationsPage);
 const offers = vi.mocked(getB640Offers);
+const summary = vi.mocked(getResponseSummary);
 
 let view: Mounted | null = null;
 afterEach(() => view?.unmount());
@@ -29,6 +32,17 @@ describe('счётчики вкладок «Отклики · Интервью �
   beforeEach(() => {
     page.mockReset().mockResolvedValue({ items: [], meta: { total: 14 } } as never);
     offers.mockReset().mockResolvedValue([{}] as never);
+    summary.mockReset().mockRejectedValue(new Error('offline'));
+  });
+
+  it('B997: закрытые автоотклики из «Архива» в число раздела не входят', async () => {
+    summary.mockResolvedValue({
+      autoApplyDrops: [
+        { applicationId: 'a', reason: 'vacancy_closed', at: '' },
+        { applicationId: 'b', reason: 'place_unknown', at: '' },
+      ],
+    } as never);
+    expect(await read(true)).toEqual({ o01: 13, o06: 1 });
   });
 
   it('берёт числа из откликов и офферов', async () => {

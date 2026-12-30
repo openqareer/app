@@ -5183,6 +5183,7 @@
 "Приглашение на интервью":["Invitación a entrevista"],\
 "Сайт компании":["Sitio de la empresa"],\
 "{count, plural, one {# вопрос} few {# вопроса} many {# вопросов} other {# вопроса}} без ответа":[["count","plural",{"one":["#"," pregunta"],"other":["#"," preguntas"]}]," sin respuesta"],\
+"автоотклик":["candidatura automática"],\
 "анкета в чате hh.ru":["formulario en el chat de hh.ru"],\
 "без ответа":["sin respuesta"],\
 "Без ответа":["Sin respuesta"],\
@@ -5191,6 +5192,9 @@
 "в архиве":["archivada"],\
 "в очереди с":["en cola desde"],\
 "вакансия закрыта":["oferta cerrada"],\
+"Вакансия закрыта, отклик не отправлен":["La oferta está cerrada, candidatura no enviada"],\
+"Вакансия изменилась, отклик не отправлен":["La oferta ha cambiado, candidatura no enviada"],\
+"Вакансия не найдена, отклик не отправлен":["No se encontró la oferta, candidatura no enviada"],\
 "готовим":["preparando"],\
 "доставлен":["entregada"],\
 "Ждём компанию":["Esperando a la empresa"],\
@@ -5205,6 +5209,7 @@
 "не доставлен":["no entregada"],\
 "не отправлен":["no enviada"],\
 "Не отправлен":["No enviada"],\
+"Не удалось определить город вакансии, отклик не отправлен":["No se pudo determinar la ciudad de la oferta, candidatura no enviada"],\
 "нужна анкета":["falta el formulario"],\
 "ответ":["respuesta"],\
 "ответили":["respondieron"],\
@@ -5214,6 +5219,7 @@
 "Ответьте на оффер":["Responde a la oferta de trabajo"],\
 "отказ":["rechazada"],\
 "Отказ получен":["Recibiste un rechazo"],\
+"Откликнуться можно только на сайте компании":["Solo se puede enviar la candidatura en la web de la empresa"],\
 "отправлен":["enviada"],\
 "Отправьте анкету":["Envía el formulario"],\
 "Отправьте ещё раз":["Envíalo de nuevo"],\

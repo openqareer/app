@@ -20744,6 +20744,10 @@ msgid "{count, plural, one {# вопрос} few {# вопроса} many {# во�
 msgstr "{count, plural, one {# pregunta} other {# preguntas}} sin respuesta"
 
 #. js-lingui-explicit-id
+msgid "автоотклик"
+msgstr "candidatura automática"
+
+#. js-lingui-explicit-id
 msgid "анкета в чате hh.ru"
 msgstr "formulario en el chat de hh.ru"
 
@@ -20774,6 +20778,18 @@ msgstr "en cola desde"
 #. js-lingui-explicit-id
 msgid "вакансия закрыта"
 msgstr "oferta cerrada"
+
+#. js-lingui-explicit-id
+msgid "Вакансия закрыта, отклик не отправлен"
+msgstr "La oferta está cerrada, candidatura no enviada"
+
+#. js-lingui-explicit-id
+msgid "Вакансия изменилась, отклик не отправлен"
+msgstr "La oferta ha cambiado, candidatura no enviada"
+
+#. js-lingui-explicit-id
+msgid "Вакансия не найдена, отклик не отправлен"
+msgstr "No se encontró la oferta, candidatura no enviada"
 
 #. js-lingui-explicit-id
 msgid "готовим"
@@ -20832,6 +20848,10 @@ msgid "Не отправлен"
 msgstr "No enviada"
 
 #. js-lingui-explicit-id
+msgid "Не удалось определить город вакансии, отклик не отправлен"
+msgstr "No se pudo determinar la ciudad de la oferta, candidatura no enviada"
+
+#. js-lingui-explicit-id
 msgid "нужна анкета"
 msgstr "falta el formulario"
 
@@ -20866,6 +20886,10 @@ msgstr "rechazada"
 #. js-lingui-explicit-id
 msgid "Отказ получен"
 msgstr "Recibiste un rechazo"
+
+#. js-lingui-explicit-id
+msgid "Откликнуться можно только на сайте компании"
+msgstr "Solo se puede enviar la candidatura en la web de la empresa"
 
 #. js-lingui-explicit-id
 msgid "отправлен"
