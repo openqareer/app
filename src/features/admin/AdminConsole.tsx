@@ -20,13 +20,12 @@ import { CareerPartnerConsole } from './CareerPartnerConsole';
 import {
   ADMIN_PAGE_SIZE,
   listAdminUsers,
-  listAdminVacancySources,
-  syncAdminVacancySource,
   impersonateAdminUser,
   type AdminUser,
   type AdminUserPage,
 } from './adminApi';
 import { AdminVacancySourcesView } from './AdminVacancySourcesView';
+import { useVacancySourcesPage } from './vacancySourcesPage';
 import { AdminCoverageView } from './AdminCoverageView';
 import { AdminPaymentsView } from './AdminPaymentsView';
 import { useAdminCoverage } from './useAdminCoverage';
@@ -34,12 +33,6 @@ import { useAdminCompanies } from './useAdminCompanies';
 import { AdminCompaniesSection } from './AdminCompaniesSection';
 import { HhCrawlFilterView } from './HhCrawlFilterView';
 import { getHhCrawlFilter, type HhCrawlFilter } from './adminApi';
-import {
-  sourcesFailure,
-  sourcesLoaded,
-  sourcesLoading,
-  type VacancySourcesState,
-} from './vacancySourcesState';
 import { AdminVacanciesView } from './AdminVacanciesView';
 import { AdminAuditView } from './AdminAuditView';
 import { AdminUserProfileModal } from './AdminUserProfileModal';
@@ -61,42 +54,6 @@ type DirectoryState =
   | { status: 'loading' }
   | { status: 'ready'; page: AdminUserPage }
   | { status: 'failed'; message: string };
-
-function useVacancySourcesPage() {
-  const [state, setState] = useState<VacancySourcesState>(sourcesLoading);
-
-  const load = useCallback(async (signal?: AbortSignal) => {
-    setState(sourcesLoading());
-    try {
-      const data = await listAdminVacancySources(signal, (sources) => {
-        if (!signal?.aborted) setState(sourcesLoaded(sources, false));
-      });
-      if (!signal?.aborted) setState(sourcesLoaded(data));
-    } catch (reason: unknown) {
-      if (signal?.aborted) return;
-      // Отказ маршрута выглядел ровно как честный пустой список: администратор
-      // видел «источников нет» и не знал, что запрос не дошёл (B207).
-      const failure = sourcesFailure(reason);
-      if (failure) setState(failure);
-    }
-  }, []);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    void load(controller.signal);
-    return () => controller.abort();
-  }, [load]);
-
-  const sync = useCallback(
-    async (sourceId: string) => {
-      await syncAdminVacancySource(sourceId);
-      await load();
-    },
-    [load],
-  );
-
-  return { state, refresh: () => void load(), sync };
-}
 
 type AdminTab = 'users' | 'vacancies' | 'sources' | 'coverage' | 'payments' | 'audit' | 'linkedin' | 'seo';
 
@@ -174,24 +131,23 @@ function useHhCrawlFilter(): HhCrawlFilter | null {
   return filter;
 }
 
-function shouldShowHhCrawlFilter(state: VacancySourcesState): boolean {
-  return (
-    state.status === 'ready' &&
-    state.sources.some((source) => source.id === 'hh' || source.type === 'hh')
-  );
-}
-
 function AdminVacancySourcesTab() {
-  const { state, refresh, sync } = useVacancySourcesPage();
+  const { state, query, setQuery, loadMore, refresh, sync } = useVacancySourcesPage();
   // Фильтр обхода hh.ru стоит рядом с источниками: он и есть настройка одного
   // из них, и искать его в отдельной вкладке владельцу незачем (B214).
   const crawlFilter = useHhCrawlFilter();
-  const showHhFilter = shouldShowHhCrawlFilter(state);
 
   return (
     <>
-      <AdminVacancySourcesView state={state} onRefresh={refresh} onSync={sync} />
-      {showHhFilter ? <HhCrawlFilterView filter={crawlFilter} /> : null}
+      <AdminVacancySourcesView
+        state={state}
+        query={query}
+        onQueryChange={setQuery}
+        onLoadMore={loadMore}
+        onRefresh={refresh}
+        onSync={sync}
+      />
+      {state.status === 'ready' && state.hasHh ? <HhCrawlFilterView filter={crawlFilter} /> : null}
     </>
   );
 }
