@@ -146,11 +146,14 @@ describe('«Что изменено» только о напечатанных �
     ({ experience: [{ id: 'e1', bullets: ids.map((memoryId) => ({ memoryId })) }] }) as never;
   const edit = (patch: object) => ({ id: 'e1:c', text: 'Перевела платформу на Kubernetes, 2024', why: 'Kubernetes', cancelled: false, ...patch });
 
-  it.each([
-    ['переписанная', edit({ text: 'Перевела платформу на Kubernetes' })],
-    ['отменённая', edit({ cancelled: true })],
-  ])('%s строка вне листа не считается', (_name, value) => {
-    expect(shownEdits([value], slice, printed(['a', 'b']))).toEqual([]);
-    expect(shownEdits([value], slice, printed(['a', 'b', 'c']))).toEqual([value]);
+  it('переписанная строка вне листа не считается', () => {
+    const rewritten = edit({ text: 'Перевела платформу на Kubernetes' });
+    expect(shownEdits([rewritten], slice, printed(['a', 'b']))).toEqual([]);
+    expect(shownEdits([rewritten], slice, printed(['a', 'b', 'c']))).toEqual([rewritten]);
+  });
+
+  it('отменённая остаётся, чтобы её вернуть', () => {
+    const cancelled = edit({ cancelled: true });
+    expect(shownEdits([cancelled], slice, printed(['a', 'b']))).toEqual([cancelled]);
   });
 });

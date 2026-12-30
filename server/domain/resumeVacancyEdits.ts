@@ -116,8 +116,8 @@ export function tailorResumeSlice(
 }
 
 /**
- * Правки, которые есть в показанном резюме: пункт напечатан и стоит выше прежнего соседа. Отменённая и
- * переписанная кандидатом напечатанная строка остаётся в списке: своё решение можно вернуть.
+ * Правки, которые есть в показанном резюме: пункт напечатан и стоит выше прежнего соседа. Отменённая остаётся
+ * всегда (своё решение можно вернуть), переписанная кандидатом — пока напечатана.
  */
 export function shownEdits(
   edits: readonly ResumeVacancyEdit[],
@@ -128,11 +128,13 @@ export function shownEdits(
     slice.document.experience.some((place) => {
       const own = place.bullets.findIndex((bullet) => editId(place, bullet) === id);
       if (own === -1) return false;
+      // Отменённая в счётчик не входит и остаётся в списке: иначе её не вернуть.
+      if (cancelled) return true;
       const printed = shown.experience.find((item) => item.id === place.id)?.bullets.map(({ memoryId }) => memoryId) ?? [];
       const at = printed.indexOf(place.bullets[own]!.memoryId);
-      // Строки нет на листе («Не вошло») — и правки в этом резюме нет, чья бы она ни была.
+      // Строки нет на листе («Не вошло») — и правки в этом резюме нет, даже переписанной.
       if (at === -1) return false;
-      if (cancelled || text !== place.bullets[own]!.value) return true;
+      if (text !== place.bullets[own]!.value) return true;
       const above = new Set(place.bullets.slice(0, own).map(({ memoryId }) => memoryId));
       return printed.slice(at + 1).some((item) => above.has(item));
     });
