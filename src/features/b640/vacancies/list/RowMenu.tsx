@@ -1,6 +1,7 @@
 import { t } from '../../../../../shared/i18n/t';
 import { useEffect, useId, useRef, useState, type RefObject } from 'react';
 import { applyPath, useApplyTarget } from './useApplyTarget';
+import { filterMovesRecord } from '../cityChoice';
 import type { SkipReasonId } from '../../../../../shared/skipReasons';
 import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
 import { Icon, Link, type IconName } from '../../kit';
@@ -151,7 +152,8 @@ function ListView({ item, runner, actions, onView }: { item: MatchedVacancyItem;
   const wide = useWideList();
   const { cluster } = item;
   const applyId = useApplyTarget(cluster);
-  const href = safeHttpUrl(cluster.primaryUrl);
+  // B879: адрес есть только у основной записи; под фильтром другого города — он в карточке.
+  const href = filterMovesRecord(cluster) ? undefined : safeHttpUrl(cluster.primaryUrl);
   const copy = () =>
     runner.run(async () => {
       if (!href) throw new Error(t('У вакансии нет ссылки'));
