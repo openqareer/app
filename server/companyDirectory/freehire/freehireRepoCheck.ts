@@ -88,12 +88,16 @@ const FULL_PASS_EVERY_MS = 24 * 3_600_000;
 const PASS_TABLE =
   'CREATE TABLE IF NOT EXISTS freehire_repo_pass (id INTEGER PRIMARY KEY CHECK (id = 1), started_at INTEGER NOT NULL, cursor TEXT NOT NULL, done INTEGER NOT NULL)';
 
+/**
+ * B878: ключ доски всегда начинается с `ats:` (`recordCompanyPlacements`). Без верхней границы запрос после
+ * последней проверенной доски перебирал весь хвост таблицы — сайты, LinkedIn — около 3 с раз в полчаса.
+ */
 function pendingFrom(database: DatabaseSync, after: string, limit: number): readonly Pending[] {
   const providers = CHECKED_PROVIDERS.map((p) => `'${p}'`).join(',');
   return database
     .prepare(
       `SELECT p.placement_id, p.company_key, p.provider, p.slug FROM company_placement p
-        WHERE p.placement_id > ? AND p.discovered_by = 'freehire' AND p.type = 'ats' AND p.company_key IS NOT NULL
+        WHERE p.placement_id > ? AND p.placement_id < 'ats;' AND p.discovered_by = 'freehire' AND p.type = 'ats' AND p.company_key IS NOT NULL
           AND p.provider IN (${providers})
           AND NOT EXISTS (SELECT 1 FROM freehire_repo_check c WHERE c.placement_id = p.placement_id)
         ORDER BY p.placement_id LIMIT ?`,

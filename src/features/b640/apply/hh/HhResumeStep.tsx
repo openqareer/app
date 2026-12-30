@@ -1,16 +1,16 @@
 import { t } from '../../../../../shared/i18n/t';
 import { createPortal } from 'react-dom';
 import { createContext, useContext, useId, useState, type ReactNode } from 'react';
-import { hhSectionsRead, type HhResumeSections } from '../../../../../shared/hhCandidateSession';
-import { isPositionTerms } from '../../../../../shared/hhPositionTerms';
+import { hhSectionsRead } from '../../../../../shared/hhCandidateSession';
 import { isTauriEnvironment } from '../../../../services/desktop/desktopBridge';
 import { Button, Link, SegControl, StatusLine } from '../../kit';
 import { buildNodePath } from '../../routes';
 import { HhResumeSelect } from '../HhResumeSelect';
-import { WideApplyView } from '../inlineApply';
+import { InlineApply, WideApplyView } from '../inlineApply';
 import { useHhVpnBlocked } from '../../../connections/hhVpn';
 import { HhVpnLine } from './HhVpnLine';
 import { useResumePeek } from '../wide/useResumePeek';
+import { ResumeContent } from './HhResumeContent';
 import { editsForJob, HhEditsList } from './HhResumeEdits';
 import { HhResumeSheet } from './HhResumeSheet';
 import { showHhCaptcha } from './hhDesktop';
@@ -27,63 +27,6 @@ export interface HhResumeStepProps {
   readonly onConfirm: () => void;
   /** Полоса действия страницы (макет o03, от 768); без неё кнопка стоит под резюме. */
   readonly dock: HTMLElement | null;
-}
-
-function Section({ title, children }: { readonly title: string; readonly children: ReactNode }) {
-  const id = useId();
-  return (
-    <section className="hh2-sec" aria-labelledby={id}>
-      <h3 className="mod-title" id={id}>
-        {title}
-      </h3>
-      {children}
-    </section>
-  );
-}
-
-function Text({ text }: { readonly text: string }) {
-  return (
-    <p className="hh2-now">
-      {text.split('\n').map((line, index) => (
-        <span className="hh2-line" key={`${index}-${line.slice(0, 16)}`}>
-          {line}
-        </span>
-      ))}
-    </p>
-  );
-}
-
-/** Резюме так, как его прочитали на hh.ru. */
-function ResumeContent({ sections }: { readonly sections: HhResumeSections }) {
-  return (
-    <>
-      <Section title={t('Должность')}>
-        <Text text={sections.title} />
-      </Section>
-      <Section title={t('Опыт по местам')}>
-        <ul className="hh2-rows">
-          {sections.places.map((place, index) => (
-            <li className="hh2-r" key={`${index}-${place.employer}`}>
-              <p className="hh2-place">
-                {[place.employer, place.title, place.period].filter(Boolean).join(' · ')}
-              </p>
-              {place.text ? <Text text={place.text} /> : null}
-            </li>
-          ))}
-        </ul>
-      </Section>
-      {sections.skills.length > 0 ? (
-        <Section title={t('Навыки')}>
-          <Text text={sections.skills.join(', ')} />
-        </Section>
-      ) : null}
-      {sections.about && !isPositionTerms(sections.about) ? (
-        <Section title={t('О себе')}>
-          <Text text={sections.about} />
-        </Section>
-      ) : null}
-    </>
-  );
 }
 
 /** B868: лист резюме телефона сам объявляет широкий вид, поэтому страница отмечена отдельно. */
@@ -193,6 +136,27 @@ function offeredResumes(snapshot: NonNullable<HhResumesState['snapshot']>) {
   return snapshot.resumes.filter((item) => !snapshot.spoiled?.includes(item.id));
 }
 
+/** 390: «Резюме под эту вакансию» уже стоит в шапке листа — под ней не повторяется. */
+function useTitledBySheet(): boolean {
+  const beside = useContext(BesideSendButton);
+  const inline = useContext(InlineApply);
+  return useContext(WideApplyView) !== null && !beside && !inline;
+}
+
+function StepTitle({ editCount }: { readonly editCount: number }) {
+  const wide = useContext(WideApplyView) !== null;
+  const titled = useTitledBySheet();
+  if (titled && editCount === 0) return null;
+  const untitled = wide ? t('Резюме под эту вакансию') : t('Резюме');
+  return (
+    <div className="lead-head">
+      <h2 className="lead-title is-long" id="rs-title">
+        {editCount > 0 ? editsForJob(editCount) : untitled}
+      </h2>
+    </div>
+  );
+}
+
 function ResumeBody({
   resumes,
   edits: { edits, loading, failed, closed, retry },
@@ -205,15 +169,9 @@ function ResumeBody({
   const selected = resumes.snapshot?.selected ?? null;
   const read = selected !== null && hhSectionsRead(selected.sections) ? selected.sections : null;
   const running = copy.state.kind === 'running';
-  const wide = useContext(WideApplyView) !== null;
-  const untitled = wide ? t('Резюме под эту вакансию') : t('Резюме');
   return (
     <>
-      <div className="lead-head">
-        <h2 className="lead-title is-long" id="rs-title">
-          {edits.length > 0 ? editsForJob(edits.length) : untitled}
-        </h2>
-      </div>
+      <StepTitle editCount={edits.length} />
       {resumes.snapshot && !running ? (
         <HhResumeSelect
           resumes={offeredResumes(resumes.snapshot)}
@@ -284,6 +242,8 @@ function StepActions({ resumes, copy, offer, unfinished, confirmed, onConfirm }:
       {failed ? t('Повторить') : unfinished ? t('Продолжить создание') : t('Создать резюме под вакансию')}
     </Button>
   ) : null;
+  // B982: резюме есть, но ни одно не подставлено (все скрыты) — сначала выбор в списке.
+  const unpicked = !selected && resumes.snapshot !== null && offeredResumes(resumes.snapshot).length > 0;
   return (
     <>
       {/* v2: в узкой колонке «Создать» стоит своим рядом над одобрением. */}
@@ -292,7 +252,7 @@ function StepActions({ resumes, copy, offer, unfinished, confirmed, onConfirm }:
         <Button
           variant={create ? 'quiet' : 'primary'}
           icon="check"
-          disabled={resumes.loading || running || (wide && confirmed)}
+          disabled={resumes.loading || running || unpicked || (wide && confirmed)}
           onClick={onConfirm}
         >
           {confirmLabel(wide, confirmed, Boolean(selected))}
@@ -438,9 +398,11 @@ function HhResume({
   const action = <StepActions {...{ resumes, copy, offer, unfinished, confirmed, onConfirm }} />;
   const wide = useContext(WideApplyView) !== null;
   const peek = useHhPeek(snapshot?.selected);
+  const titled = useTitledBySheet() && edits.edits.length === 0;
+  const name = titled ? { 'aria-label': t('Резюме под эту вакансию') } : { 'aria-labelledby': 'rs-title' };
   const modes = { mode, disabled: copy.state.kind === 'running', onChange: setMode };
   return (
-    <section className="lead cv-lead" aria-labelledby="rs-title">
+    <section className="lead cv-lead" {...name}>
       {choice && !wide ? <EditModeChoice {...modes} /> : null}
       <ResumeBody
         resumes={resumes}

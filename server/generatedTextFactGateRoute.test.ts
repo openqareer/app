@@ -20,7 +20,7 @@ const sampleCluster: VacancyCluster = {
 
 /** Одноязычное письмо: смешанный текст с перевесом латиницы отсекает правило кириллицы (B601). */
 function letterOf(text: string): string {
-  return `${text}\n\n${/\p{Script=Cyrillic}/u.test(text) ? 'Буду рад обсудить.' : 'Happy to discuss.'}`;
+  return `${text}\n\n${/\p{Script=Cyrillic}/u.test(text) ? 'С удовольствием обсужу.' : 'Happy to discuss.'}`;
 }
 
 describe('B528 generated text fact gate', () => {
@@ -74,7 +74,7 @@ describe('B528 generated text fact gate', () => {
   });
 
   it('08.11, B623: a paraphrase of imported facts reaches the letter screen with no notes under it', async () => {
-    const body = 'Здравствуйте! Занимался логистикой для сети магазинов, команда выросла с 8 до 35 человек.. Буду рад обсудить задачи роли.';
+    const body = 'Здравствуйте! Занимался логистикой для сети магазинов, команда выросла с 8 до 35 человек.. С удовольствием обсужу задачи роли.';
     const { app, candidates } = await createApp([sampleCluster], {
       coverLetterWriter: { writeCoverLetter: async () => ({ body, stage: 'test:model' }) },
     });

@@ -15,6 +15,7 @@ import {
 import { scheduleCurrencyRatesRefresh } from './currency/cbrRatesSchedule';
 import { scheduleIpCountryRefresh } from './auth/userRegion/ipCountrySchedule';
 import { scheduleCatalogSitemapRefresh } from './seo/catalogSitemapSchedule';
+import { warmSheetFit } from './resumeBuilder/resumeSheetFit';
 import { buildCoachProvider } from './providers/coachProviderFactory';
 import { buildResumeStructurer } from './providers/resumeStructurer';
 import { buildRoleNamer } from './providers/roleNamer';
@@ -594,7 +595,9 @@ try {
     );
   scheduleLandingStatsRefresh(config.databasePath, scheduleLog);
   scheduleSalaryMarketRefresh(config.databasePath, scheduleLog);
-  scheduleCountryCatalogRefresh(config.databasePath, scheduleLog);
+  scheduleCountryCatalogRefresh(config.databasePath, scheduleLog, {
+    foreign: config.foreignSalary,
+  });
   scheduleCurrencyRatesRefresh(config.databasePath, scheduleLog);
   // B861: страна по IP из локальной таблицы DB-IP Lite (CC BY 4.0); файл в выпуске не лежит.
   scheduleIpCountryRefresh({
@@ -628,6 +631,7 @@ try {
   const warmSearch = webStep('web:title-search-warmup', () => vacancyEngine.pool.warmTitleSearch());
   setImmediate(warmSearch).unref();
   setInterval(warmSearch, TITLE_WARM_EVERY_MS).unref();
+  setImmediate(webStep('web:resume-sheet-warmup', warmSheetFit)).unref();
   // Снимки считаются через тот же изолированный reader, но до первого
   // кандидатского запроса и далее без параллельного дискового шквала.
   setImmediate(() => {

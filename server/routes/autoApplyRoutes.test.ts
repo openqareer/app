@@ -68,7 +68,7 @@ async function setup(options: { readonly primaryUrl?: string; readonly usernames
   }
   hh.saveSnapshot(candidateId, {
     resumes: [{ id: 'abc123', title: 'Инженер данных' }],
-    selected: { id: 'abc123', title: 'Инженер данных', text: 'Опыт', sections: hhSections() },
+    selected: { id: 'abc123', title: 'Инженер данных', text: 'Опыт', sections: hhSections(), visibility: 'visible', checkedAt: new Date().toISOString() },
     readAt: new Date().toISOString(),
   } as never);
   const hhResumes = async () => (await harness.get(HH_CONFIRM, 'flagged.test')).json().data.resumes as HhConfirmable[];
@@ -144,7 +144,7 @@ describe('автоотклики приложению', () => {
   });
 
   it('без имени в списке адресов нет, а в состоянии автоотклики не включены', async () => {
-    const empty = await setup({ usernames: [] });
+    const empty = await setup({ confirmHh: false, usernames: [] });
     expect((await empty.post(CLAIM, {}, 'flagged.test')).statusCode).toBe(404);
     expect((await empty.get(STATE, 'flagged.test')).json().data.autoApply).toBeNull();
 
@@ -184,9 +184,11 @@ describe('автоотклики приложению', () => {
   });
 
   it('в списке одно несуществующее имя: закрыто всем', async () => {
-    const h = await setup({ usernames: ['auto-apply-off'] });
+    const h = await setup({ confirmHh: false, usernames: ['auto-apply-off'] });
     h.approve();
     expect((await h.post(CLAIM, { protocol: AUTO_APPLY_PROTOCOL }, 'flagged.test')).statusCode).toBe(404);
+    // Окно «Сменить резюме» по этому ответу не показывает ничего об автооткликах.
+    expect((await h.get(HH_CONFIRM, 'flagged.test')).statusCode).toBe(404);
     expect((await h.get(STATE, 'flagged.test')).json().data.autoApply).toBeNull();
   });
 
@@ -682,7 +684,7 @@ describe('B982: резюме hh.ru для автооткликов подтве�
   const save = (h: Awaited<ReturnType<typeof setup>>, text: string) =>
     h.hh.saveSnapshot(h.candidateId, {
       resumes: [{ id: 'abc123', title: 'Инженер данных' }],
-      selected: { id: 'abc123', title: 'Инженер данных', text, sections: hhSections(text) },
+      selected: { id: 'abc123', title: 'Инженер данных', text, sections: hhSections(text), visibility: 'visible', checkedAt: new Date().toISOString() },
       readAt: new Date().toISOString(),
     } as never);
 
@@ -701,6 +703,100 @@ describe('B982: резюме hh.ru для автооткликов подтве�
     h.passPause();
     expect((await h.claim()).task).toMatchObject({ platform: 'hh', resumeId: 'abc123' });
     expect((await h.get(STATE, user)).json().data.autoApply.stop).toBeNull();
+  });
+
+  it.each([['есть отклик', true], ['очередь пуста', false]])('приложение без окна подтверждения просит обновиться, а не выбрать резюме: %s', async (_name, hasItem) => {
+    const h = await setup({ confirmHh: false });
+    if (hasItem) h.approve();
+    else h.repository.transitionQueueItem(h.candidateId, h.item.id, 'remove', new Date().toISOString());
+    const code = async () => (await h.get(STATE, user)).json().data.autoApply.stop.code;
+    await h.post(CLAIM, { platforms: ['hh', 'linkedin', 'site'], protocol: 2 }, user);
+    expect(await code()).toBe('app_update_required');
+    await h.claim();
+    expect(await code()).toBe('hh_resumes_not_read');
+  });
+
+  describe('прочитано больше 30 минут назад', () => {
+    const age = (h: Awaited<ReturnType<typeof setup>>, minutes: number | null) => {
+      const snapshot = h.hh.getSnapshot(h.candidateId)!;
+      const { checkedAt: _checkedAt, ...selected } = snapshot.selected!;
+      const checkedAt = minutes === null ? {} : { checkedAt: new Date(Date.now() - minutes * 60_000).toISOString() };
+      h.hh.saveSnapshot(h.candidateId, { ...snapshot, selected: { ...selected, ...checkedAt } });
+    };
+    const read = (h: Awaited<ReturnType<typeof setup>>, over: object = {}, text?: string) =>
+      h.app.inject({
+        method: 'PUT', url: `${HH_CONFIRM}/read`, headers: { authorization: `Bearer ${h.tokens[user]}` },
+        payload: { resume: { id: 'abc123', title: 'Инженер данных', text: 'Опыт', sections: hhSections(text) }, visibility: 'visible', ...over },
+      });
+
+    it.each([['31 минута', 31], ['без даты', null]])('%s: отклик ждёт, приложение получает резюме и после чтения отклик уходит', async (_name, minutes) => {
+      const h = await setup();
+      age(h, minutes);
+      h.approve();
+      expect(await h.claim()).toMatchObject({ task: null, staleHhResume: { id: 'abc123' } });
+      // Не прочиталось: очередь и подтверждение на месте, старым текстом отклик не уходит.
+      expect((await h.claim()).task).toBeNull();
+      expect(h.repository.getQueueItem(h.candidateId, h.item.id)?.status).toBe('approved');
+      expect((await h.get(STATE, user)).json().data.autoApply.stop).toBeNull();
+
+      expect((await read(h)).json().data.resumes).toMatchObject([{ id: 'abc123', state: 'confirmed' }]);
+      const claimed = await h.claim();
+      expect(claimed.task).toMatchObject({ resumeId: 'abc123' });
+      expect(claimed).not.toHaveProperty('staleHhResume');
+    });
+
+    it('29 минут — ещё свежее', async () => {
+      const h = await setup();
+      age(h, 29);
+      h.approve();
+      expect((await h.claim()).task).toMatchObject({ resumeId: 'abc123' });
+    });
+
+    it('перечитали, а текст другой или резюме скрыли: отклик ждёт нового подтверждения', async () => {
+      const h = await setup();
+      h.approve();
+      expect((await read(h, {}, 'Уже другой текст')).json().data.resumes).toMatchObject([{ state: 'changed' }]);
+      expect((await h.claim()).task).toBeNull();
+      expect((await read(h, { visibility: 'hidden' })).json().data.resumes).toMatchObject([{ state: 'changed', hidden: true }]);
+      expect((await h.claim()).task).toBeNull();
+      expect((await h.get(STATE, user)).json().data.autoApply.stop?.code).toBe('hh_resumes_not_read');
+      await h.confirmShown();
+      h.passPause();
+      expect((await h.claim()).task).toMatchObject({ resumeId: 'abc123' });
+    });
+
+    it('прочитано не целиком или не из списка: прежнее чтение и его дата остаются', async () => {
+      const h = await setup();
+      const before = h.hh.getSnapshot(h.candidateId);
+      const part = { id: 'abc123', title: 'Инженер данных', text: 'Опыт', sections: { ...hhSections(), placesComplete: false } };
+      expect((await read(h, { resume: part })).statusCode).toBe(409);
+      expect((await read(h, { resume: { ...part, id: 'zzz', sections: hhSections() } })).statusCode).toBe(409);
+      expect((await read(h, { visibility: 'all' })).statusCode).toBe(400);
+      expect(h.hh.getSnapshot(h.candidateId)).toEqual(before);
+    });
+
+    it('B982: список вместе с чтением: пометка «скрыто» сохраняется', async () => {
+      const h = await setup();
+      const resumes = [{ id: 'abc123', title: 'Инженер данных' }, { id: 'def456', title: 'Аналитик' }];
+      for (const sent of [resumes, [resumes[0], { ...resumes[1], hidden: true }]]) {
+        expect((await read(h, { resumes: sent })).statusCode).toBe(200);
+        expect(h.hh.getSnapshot(h.candidateId)?.resumes).toEqual(sent);
+      }
+    });
+
+    it('обычное сохранение выбора дату не обновляет, а выданное кабинету резюме сервер принимает обратно', async () => {
+      const h = await setup();
+      age(h, 40);
+      const { selected, resumes } = (await h.get('/api/v1/candidate/hh/resumes', user)).json().data;
+      expect(selected).not.toHaveProperty('checkedAt');
+      expect(selected).not.toHaveProperty('visibility');
+      const saved = await h.app.inject({
+        method: 'PUT', url: '/api/v1/candidate/hh/resumes', headers: { authorization: `Bearer ${h.tokens[user]}` }, payload: { resumes, selected },
+      });
+      expect(saved.statusCode).toBe(200);
+      h.approve();
+      expect(await h.claim()).toMatchObject({ task: null, staleHhResume: { id: 'abc123' } });
+    });
   });
 
   it('подтвердить можно только тот текст, который показали', async () => {

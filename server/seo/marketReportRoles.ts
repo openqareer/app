@@ -3,6 +3,7 @@
  * занимали 113 МБ из 113 (1,1 млн названий, прод 23.12) и переписывались целиком каждые 30 с.
  */
 import type { DatabaseSync } from 'node:sqlite';
+import type { ReportPause } from './marketReportPause';
 
 export interface RoleCount {
   readonly slug: string;
@@ -19,6 +20,14 @@ const nextTurn = () => new Promise<void>((resolve) => setImmediate(resolve));
 
 const byPopularity = (a: RoleCount, b: RoleCount): number =>
   b.count - a.count || a.slug.localeCompare(b.slug);
+
+/** Повторяет шаг, пока он возвращает истину: между шагами такт и пауза отчёта. */
+async function inPortions(step: () => boolean, pause?: ReportPause): Promise<void> {
+  while (step()) {
+    await nextTurn();
+    await pause?.();
+  }
+}
 
 export function openRoleTable(database: DatabaseSync, year: string) {
   database.exec(`CREATE TABLE IF NOT EXISTS market_report_roles (
@@ -67,8 +76,7 @@ export function openRoleTable(database: DatabaseSync, year: string) {
         await nextTurn();
       }
     },
-    async clear(): Promise<void> {
-      while (Number(remove.run(year).changes) === PORTION) await nextTurn();
-    },
+    clear: (pause?: ReportPause) =>
+      inPortions(() => Number(remove.run(year).changes) === PORTION, pause),
   };
 }

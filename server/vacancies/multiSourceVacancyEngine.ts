@@ -68,7 +68,7 @@ import {
 } from './vacancyDeduplicator';
 import { clusterSeeds, withRuntimePlaces } from './clusterPlaces';
 import type { ClusterSibling } from './clusterSiblingsQuery';
-import { clusterOfRecord } from './vacancyIdentity';
+import { clusterOfRecord, clusterOfSavedRecord, showsSameAd } from './vacancyIdentity';
 import { DEFAULT_VACANCY_SOURCES } from './defaultVacancySources';
 import { mapWithConcurrency } from './boundedConcurrency';
 import { admitPaced } from './pacedPlatforms';
@@ -98,15 +98,23 @@ import {
 } from './sourceHealthVerdict';
 import { matchCandidateWithVacancy, type CandidateMatchProfile } from './vacancyMatcher';
 import { MemoryVacancyPoolStore } from './memoryVacancyPoolStore';
-import { freshnessWindow, isWithin, parseMs, clusterProjectionOf } from './vacancyPoolQuery';
+import {
+  MAX_VACANCY_AGE_DAYS,
+  freshnessWindow,
+  isWithin,
+  parseMs,
+  clusterProjectionOf,
+} from './vacancyPoolQuery';
 import type { LinkedinLivenessProbe } from './linkedinGuestLiveness';
 import type { HostPace } from './hostPace';
 import { runSitePageCheck, type SitePageCheckReport } from './sitePageCheck';
 import {
   LIVENESS_REFUSED_RETRY_MS,
+  LONG_UNSEEN_MS,
   runSelectionLiveness,
   type LivenessVerdict,
   type SelectionLivenessReport,
+  type SelectionPlaces,
 } from './selectionLiveness';
 import type { VacancyLink, VacancyPoolStore } from './vacancyPoolStore';
 import {
@@ -365,7 +373,7 @@ export interface SourceOwnershipAudit {
 }
 
 function isVacancyFresh(publishedAt: string, nowMs: number = Date.now()): boolean {
-  return isWithin(parseMs(publishedAt), freshnessWindow(nowMs));
+  return isWithin(parseMs(publishedAt), freshnessWindow(nowMs, MAX_VACANCY_AGE_DAYS));
 }
 
 /** Что из улова вообще принимается, с названием площадки и читаемым текстом. */
@@ -1293,7 +1301,11 @@ export class MultiSourceVacancyEngine {
 
   public getPublicCatalogClusters(limit = 24): VacancyCluster[] {
     if (typeof this.pool.loadClustersPage === 'function') {
-      return this.pool.loadClustersPage(limit).filter((cluster) => cluster.status === 'active');
+      return this.pool
+        .loadClustersPage(limit)
+        .filter(
+          (cluster) => cluster.status === 'active' && !this.pool.isClosedCluster?.(cluster.id),
+        );
     }
     return this.getActiveClusters().slice(0, limit);
   }
@@ -1357,6 +1369,11 @@ export class MultiSourceVacancyEngine {
     } catch {
       return undefined;
     }
+  }
+
+  /** B996: какие из карточек заведены из-за закрытия другой. */
+  public movedCards(clusterIds: readonly string[]): ReadonlySet<string> {
+    return this.pool.movedCards?.(clusterIds) ?? new Set();
   }
 
   /** Обслуживание (B485): пересчёт итогов после сведения пула. */
@@ -1450,19 +1467,31 @@ export class MultiSourceVacancyEngine {
    * кластеры с диска и держал цикл событий минуты — сервер переставал
    * отвечать после одного нажатия (PRB-041).
    */
-  public getActiveCluster(clusterId: string): VacancyCluster | undefined {
+  public getActiveCluster(
+    clusterId: string,
+    choose: typeof clusterOfRecord = clusterOfRecord,
+  ): VacancyCluster | undefined {
     const cluster = this.resolveClusterForId(clusterId);
-    if (cluster?.status !== 'active') return undefined;
+    if (cluster?.status !== 'active' || this.pool.isClosedCluster?.(cluster.id)) return undefined;
     const prefix = 'cluster-';
     return clusterId.startsWith(prefix)
-      ? this.clusterOfRecordId(cluster, clusterId.slice(prefix.length))
+      ? this.clusterOfRecordId(cluster, clusterId.slice(prefix.length), choose)
       : cluster;
   }
 
+  /** B992: то же для сохранённой: без записи в базе карточка с другими работами не показывается. */
+  public getActiveClusterOfSaved(clusterId: string): VacancyCluster | undefined {
+    return this.getActiveCluster(clusterId, clusterOfSavedRecord);
+  }
+
   /** Кластер по id не подменяет запись чужой вакансией (24.11, склейки до B752). */
-  private clusterOfRecordId(cluster: VacancyCluster, recordId: string): VacancyCluster | undefined {
+  private clusterOfRecordId(
+    cluster: VacancyCluster,
+    recordId: string,
+    choose: typeof clusterOfRecord,
+  ): VacancyCluster | undefined {
     const read = (id: string) => this.pool.getVacancy(id);
-    return clusterOfRecord(
+    return choose(
       cluster,
       recordId,
       read,
@@ -1472,18 +1501,22 @@ export class MultiSourceVacancyEngine {
 
   /**
    * B550: активный кластер каталога по ключу участника (URL вакансии) — один
-   * индексированный запрос к `vacancy_cluster_keys`, без подъёма пула.
+   * индексированный запрос к `vacancy_cluster_keys`, без подъёма пула. С `savedId` карточка нужна
+   * сохранённой: общий адрес нескольких работ её не доказывает (B992).
    */
-  public getActiveClusterByMemberKey(key: string): VacancyCluster | undefined {
+  public getActiveClusterByMemberKey(key: string, savedId?: string): VacancyCluster | undefined {
     if (!key || typeof this.pool.clusterIdForMemberKey !== 'function') return undefined;
     const clusterId = this.pool.clusterIdForMemberKey(key);
     const cluster = clusterId ? this.getPublicCatalogCluster(clusterId) : undefined;
-    if (cluster?.status !== 'active') return undefined;
+    if (cluster?.status !== 'active' || this.pool.isClosedCluster?.(cluster.id)) return undefined;
     const source = cluster.sources.find(
-      (item) => item.sourceUrl === key || sourceMemberKey(item) === key,
+      (item) =>
+        (item.sourceUrl === key || sourceMemberKey(item) === key) &&
+        (savedId === undefined || showsSameAd(item, savedId, key)),
     );
+    if (!source && savedId !== undefined) return undefined;
     const recordId = source ? sourceMemberKey(source) : undefined;
-    return recordId ? this.clusterOfRecordId(cluster, recordId) : cluster;
+    return recordId ? this.clusterOfRecordId(cluster, recordId, clusterOfSavedRecord) : cluster;
   }
 
   /**
@@ -2000,8 +2033,8 @@ export class MultiSourceVacancyEngine {
   }
 
   /** B797: верх подборки — в очередь сверки живости; сеть здесь не трогается. */
-  public requestSelectionLiveness(ids: readonly string[]): void {
-    this.pool.requestSelectionLiveness?.(ids);
+  public requestSelectionLiveness(request: readonly string[] | SelectionPlaces): void {
+    this.pool.requestSelectionLiveness?.(request);
   }
 
   /** B797: записи верха подборок, которые сверка застала снятыми. */
@@ -2016,19 +2049,17 @@ export class MultiSourceVacancyEngine {
   }
 
   /**
-   * B797: снята ли открытая карточка. Запись hh, которую сутки не сверяли, читается с площадки.
+   * B797: снята ли открытая карточка. Запись hh, которую сутки не сверяли, читается с площадки;
+   * B941: так же проверяется страница любой записи, не виденной больше 30 дней. Нет ответа —
+   * карточка открывается как обычно.
    * Склейка закрыта, только когда сняты все её записи. Список снимает запись индексом; кластер
    * сведёт воркер, как у `retireArchivedVacancy`.
    */
   public async openedVacancyGone(cluster: VacancyCluster): Promise<boolean> {
     const id = cluster.id.replace(/^cluster-/u, '');
-    const vacancy = id.startsWith(HH_ID_PREFIX) ? this.pool.getVacancy(id) : undefined;
-    if (
-      vacancy &&
-      this.descriptionLoader?.recheck &&
-      this.pool.selectionRecentlyChecked?.(id) === false
-    ) {
-      await this.settleOpenedCheck(vacancy);
+    const vacancy = this.pool.getVacancy(id);
+    if (vacancy && this.pool.selectionRecentlyChecked?.(id) === false) {
+      await this.checkBeforeShow(vacancy);
     }
     const sources = cluster.sources;
     if (sources.length === 0) return this.recordGone(id);
@@ -2070,8 +2101,21 @@ export class MultiSourceVacancyEngine {
     return this.pool.getVacancy(id) === undefined && this.memberRecordExists(`cluster-${id}`);
   }
 
+  private async checkBeforeShow(vacancy: UnifiedVacancy): Promise<void> {
+    if (vacancy.id.startsWith(HH_ID_PREFIX)) {
+      if (this.descriptionLoader?.recheck) await this.settleOpenedCheck(vacancy);
+      return;
+    }
+    const seen = parseMs(vacancy.provenance.observedAt);
+    if (seen !== undefined && seen < Date.now() - LONG_UNSEEN_MS) {
+      await this.settleOpenedCheck(vacancy);
+    }
+  }
+
   private async settleOpenedCheck(vacancy: UnifiedVacancy): Promise<void> {
-    const verdict = await this.checkHhLiveness(vacancy);
+    const verdict = vacancy.id.startsWith(HH_ID_PREFIX)
+      ? await this.checkHhLiveness(vacancy)
+      : await this.checkLiveness(vacancy.id);
     // Нет ответа о вакансии — карточка не сверена: следующее открытие спросит снова.
     if (verdict !== 'open' && verdict !== 'gone') return;
     if (verdict === 'gone') this.pool.markExpired([vacancy.id], new Date().toISOString());
@@ -2107,7 +2151,9 @@ export class MultiSourceVacancyEngine {
       return this.weighPageVerdict(sourceId, id, verdict);
     }
     if (!this.linkProbe || !isPublicHttpUrl(vacancy.url)) return 'unknown';
-    const outcome = await this.linkProbe(vacancy.url);
+    // B911: у сайтов компаний переход на список не означает «закрыта».
+    const probe = closesByPageOnly(sourceId) ? strictClosureProbe(this.linkProbe) : this.linkProbe;
+    const outcome = await probe(vacancy.url);
     const judgement = judgeLinkOutcome(outcome, vacancy.url);
     const verdict = this.weighPageVerdict(sourceId, id, judgement.verdict);
     if (verdict === 'gone') {
@@ -2850,7 +2896,8 @@ export class MultiSourceVacancyEngine {
     // Название площадки едет вместе с записью: на экране кандидат читает
     // источник, а не тип адаптера (PRB-017).
     const kept = await this.relistedReading(source, fetched, readingPartial);
-    const { listed, freshFetched, refusedClosed } = this.intakeOf(kept);
+    const { listed, freshFetched: intake, refusedClosed } = this.intakeOf(kept);
+    const freshFetched = this.pool.holdWorkFormats?.(intake) ?? intake;
     const known = this.pool.countListed?.(listed.map(({ id }) => id));
     logStaleIntake(source, fetched.length, listed.length, readingPartial);
     const replaceRefused = await this.replaceRefusal(source.id, listed, readingPartial);
@@ -3244,6 +3291,7 @@ export class MultiSourceVacancyEngine {
       saveClusters: (clusters) => pool.saveClusters(clusters),
       mergeClusters: (merges) => pool.mergeClusters(merges),
       deleteCluster: (id) => pool.deleteCluster(id),
+      forIntake: (batch) => pool.forIntake?.(batch) ?? batch,
     };
   }
 

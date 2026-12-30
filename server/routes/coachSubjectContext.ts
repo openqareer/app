@@ -1,4 +1,5 @@
 import { workFormatLabel } from '../../shared/vacancyWorkFormat';
+import { agreedWorkFormat } from '../../shared/workFormat';
 import type { VacancyCluster, VacancySalary } from '../domain/unifiedVacancy';
 import { buildAdaptationContext } from './adaptationCoach';
 import type { CoachTurnSubject } from '../domain/coach';
@@ -39,7 +40,11 @@ function conditionLines(
   cluster: VacancyCluster | undefined,
   full: { readonly salary?: VacancySalary; readonly url?: string } | undefined,
 ): string[] {
-  const format = cluster?.workFormat ? workFormatLabel(cluster.workFormat) : undefined;
+  // B954: у склейки из базы своего формата нет — берём названный площадкой в её записях.
+  const known =
+    cluster?.workFormat ??
+    (cluster && !cluster.isRemote ? agreedWorkFormat(cluster.sources ?? []) : undefined);
+  const format = known ? workFormatLabel(known) : undefined;
   const url = cluster?.primaryUrl ?? full?.url;
   return [
     salaryLine(cluster?.salary ?? full?.salary),

@@ -1,6 +1,7 @@
 import { computeHeavyRead } from '../maintenance/heavyReads/heavyReadJobs';
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
+import { CLOSED_CARDS_TABLES } from '../data/closedCardsSchema';
 import { VACANCY_CATALOG_ENTRIES_TABLE, VACANCY_CLUSTERS_TABLE } from '../data/sqliteSchema';
 import { PRIVATE_EMPLOYER } from '../../shared/privateEmployer';
 import {
@@ -34,6 +35,7 @@ function database(cards: readonly Card[]): DatabaseSync {
   const db = new DatabaseSync(':memory:');
   db.exec(VACANCY_CATALOG_ENTRIES_TABLE);
   db.exec(VACANCY_CLUSTERS_TABLE);
+  db.exec(CLOSED_CARDS_TABLES);
   db.exec('CREATE TABLE vacancy_pool_index (id TEXT PRIMARY KEY, expired INTEGER NOT NULL)');
   db.exec(
     'CREATE TABLE vacancy_pool (id TEXT PRIMARY KEY, payload TEXT NOT NULL); CREATE TABLE vacancy_pool_text (id TEXT PRIMARY KEY, pack BLOB)',
@@ -277,7 +279,9 @@ describe('the jobs sitemap with the rollout', () => {
   it('lists admitted cards with no salary, and no others', async () => {
     const db = database([{ id: 'in' }, { id: 'waiting', posted: 2 }]);
     await admitCardRollout(db, NOW, 1);
-    const jobs = computeCatalogSitemaps(db, NOW).find((file) => file.name === 'jobs-1.xml')!;
+    const jobs = (await computeCatalogSitemaps(db, NOW)).find(
+      (file) => file.name === 'jobs-1.xml',
+    )!;
     expect(jobs.xml).toContain('project-manager-in');
     expect(jobs.xml).not.toContain('project-manager-waiting');
   });
@@ -285,7 +289,7 @@ describe('the jobs sitemap with the rollout', () => {
   it('drops an admitted card once it is out of the freshness window', async () => {
     const db = database([{ id: 'a' }]);
     await admitCardRollout(db, NOW, 1);
-    const files = computeCatalogSitemaps(db, new Date(NOW.getTime() + 15 * DAY));
+    const files = await computeCatalogSitemaps(db, new Date(NOW.getTime() + 15 * DAY));
     expect(files.some((file) => file.name.startsWith('jobs-'))).toBe(false);
   });
 });

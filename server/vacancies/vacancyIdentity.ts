@@ -1,4 +1,5 @@
 import type { UnifiedVacancy, VacancyCluster } from '../domain/unifiedVacancy';
+import { isSameAd } from './absorbRedirects/sameAd';
 import {
   createClusterFromVacancy,
   mergeVacancyIntoCluster,
@@ -81,4 +82,40 @@ export function clusterOfRecord(
   if (!collided && sameVacancyTitle(record.title, cluster.canonicalTitle)) return cluster;
   const live = read(recordId);
   return live?.status === 'active' ? rebuildAround(live, cluster, read) : undefined;
+}
+
+/**
+ * B992: источник показывает то же объявление, что запись `recordId` по адресу `url`. Адрес без номера —
+ * общая страница вакансий, а другой номер у той же площадки — другая работа, даже если адрес один.
+ */
+export function showsSameAd(
+  source: VacancyCluster['sources'][number],
+  recordId: string,
+  url: string | undefined,
+): boolean {
+  if (sourceMemberKey(source) === recordId) return true;
+  return !recordId.startsWith(`${source.sourceId}:`) && isSameAd(source.sourceUrl, url);
+}
+
+/**
+ * B992: кластер для сохранённой вакансии. Записи в базе уже нет — название и город сверить не с чем,
+ * поэтому карточка показывается, только если то же объявление держит другая её запись или в ней нет
+ * ничего, кроме него. Иначе данные были бы от другой работы.
+ */
+export function clusterOfSavedRecord(
+  cluster: VacancyCluster,
+  recordId: string,
+  read: ReadRecord,
+  readAny: ReadRecord = read,
+): VacancyCluster | undefined {
+  if (readAny(recordId)) return clusterOfRecord(cluster, recordId, read, readAny);
+  const own = cluster.sources.find((source) => sourceMemberKey(source) === recordId);
+  if (!own) return undefined;
+  const sameAd = cluster.sources.filter((source) => showsSameAd(source, recordId, own.sourceUrl));
+  if (sameAd.length === cluster.sources.length) return cluster;
+  for (const source of sameAd) {
+    const id = sourceMemberKey(source);
+    if (id && read(id)) return clusterOfRecord(cluster, id, read, readAny);
+  }
+  return undefined;
 }

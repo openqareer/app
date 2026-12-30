@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 import { CATALOG_RU_SUMMARY_VERSION } from './catalogRuSummary';
 import { CatalogRuSummaryStore } from './catalogRuSummaryStore';
+import { CLOSED_CARDS_TABLES } from '../data/closedCardsSchema';
 import { VACANCY_CATALOG_ENTRIES_TABLE, VACANCY_CLUSTERS_TABLE } from '../data/sqliteSchema';
 import { INDEXED_PLACE_MIN, INDEXED_PLACE_ROLE_MIN } from './catalogIndexing';
 import { readListingHistory } from './catalogListingHistory';
@@ -40,6 +41,7 @@ interface Row {
   posted?: number;
   seen?: number;
   summary?: string;
+  location?: string;
 }
 
 const JOB_TEXT = 'Build and run the hiring product. '.repeat(4);
@@ -47,24 +49,41 @@ const JOB_TEXT = 'Build and run the hiring product. '.repeat(4);
 function database(rows: readonly Row[]): DatabaseSync {
   const db = new DatabaseSync(':memory:');
   db.exec(VACANCY_CATALOG_ENTRIES_TABLE);
+  db.exec(CLOSED_CARDS_TABLES);
+  db.exec(VACANCY_CLUSTERS_TABLE);
+  db.exec('CREATE TABLE vacancy_pool (id TEXT PRIMARY KEY, payload TEXT NOT NULL)');
+  db.exec('CREATE TABLE vacancy_pool_text (id TEXT PRIMARY KEY, pack BLOB)');
+  const pool = db.prepare('INSERT INTO vacancy_pool (id, payload) VALUES (?, ?)');
+  // B976: без склейки источники неизвестны, и карточка в набор не идёт.
+  const cluster = db.prepare(
+    `INSERT INTO vacancy_clusters (id, fingerprint, title, company, cluster_json, items_count, updated_at)
+     VALUES (?, ?, 't', 'c', ?, 1, 0)`,
+  );
   const insert = db.prepare(
     `INSERT INTO catalog_entries (
        cluster_id, entry_key, path, title, company, location, is_remote, salary_label, summary,
        skills_json, source_url, source_name, published_at, last_seen_at, source_count, status,
        place_slug, place_label, role_slug, role_label, published_ms, last_seen_ms
-     ) VALUES (?, ?, ?, ?, ?, NULL, 0, ?, ?, '[]', 'https://x', NULL, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?)`,
+     ) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, '[]', 'https://x', NULL, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?)`,
   );
   for (const row of rows) {
     const posted = iso(row.posted ?? 1);
     const seen = iso(row.seen ?? 0);
     const role = row.role === undefined ? 'frontend-developer' : row.role;
     const place = row.place === undefined ? 'berlin' : row.place;
+    cluster.run(
+      `cluster-${row.id}`,
+      row.id,
+      JSON.stringify({ sources: [{ sourceId: `src-${row.id}` }] }),
+    );
+    pool.run(row.id, JSON.stringify({ fullDescription: JOB_TEXT }));
     insert.run(
       `cluster-${row.id}`,
       row.id,
       `/vacancies/job/frontend-developer-at-acme-${row.id}`,
       row.title ?? 'Frontend Developer',
       row.company ?? 'Acme',
+      row.location ?? 'Berlin, Germany',
       row.salary === undefined ? '5 000 USD' : row.salary,
       row.summary ?? JOB_TEXT,
       posted,
@@ -117,41 +136,38 @@ function parseSitemapXml(xml: string): string {
   return root;
 }
 
+it('B996: карточка, заведённая из-за закрытия другой, в карту сайта не идёт', async () => {
+  const db = database([{ id: 'moved' }, { id: 'plain' }]);
+  db.prepare("INSERT INTO closed_card_new VALUES ('cluster-moved', 1)").run();
+  const pages = (await computeCatalogSitemaps(db, NOW))
+    .flatMap((file) => locs(file.xml))
+    .filter((url) => url.includes('/vacancies/job/'));
+  expect(pages).toHaveLength(1);
+  expect(pages[0]).toContain('-plain');
+});
+
 describe('source restrictions in the jobs sitemap', () => {
-  function withCluster(db: DatabaseSync, id: string, sourceIds: readonly string[]): void {
-    db.exec(VACANCY_CLUSTERS_TABLE);
-    db.prepare(
-      `INSERT INTO vacancy_clusters (id, fingerprint, title, company, cluster_json, items_count, updated_at)
-       VALUES (?, ?, 't', 'c', ?, 1, 0)`,
-    ).run(
-      `cluster-${id}`,
-      id,
-      JSON.stringify({ sources: sourceIds.map((sourceId) => ({ sourceType: 'x', sourceId })) }),
+  it('leaves restricted cards and cards with unknown sources out of the file (B976)', async () => {
+    const db = database([{ id: 'hima' }, { id: 'free' }, { id: 'unknown' }]);
+    const setSources = db.prepare('UPDATE vacancy_clusters SET cluster_json = ? WHERE id = ?');
+    setSources.run(
+      JSON.stringify({ sources: [{ sourceId: 'src-himalayas-api' }] }),
+      'cluster-hima',
     );
-  }
+    db.prepare('DELETE FROM vacancy_clusters WHERE id = ?').run('cluster-unknown');
 
-  it('keeps a restricted card in the file and marks it for the Indexing API only', () => {
-    const db = database([{ id: 'hima' }, { id: 'pair' }, { id: 'free' }, { id: 'unknown' }]);
-    withCluster(db, 'hima', ['src-himalayas-api']);
-    withCluster(db, 'pair', ['src-indeed', 'src-himalayas']);
-    withCluster(db, 'free', ['src-indeed']);
+    const jobs = (await computeCatalogSitemaps(db, NOW)).find(
+      (file) => file.name === 'jobs-1.xml',
+    )!;
 
-    const jobs = computeCatalogSitemaps(db, NOW).find((file) => file.name === 'jobs-1.xml')!;
-
-    expect(jobs.urlCount).toBe(4);
-    expect(locs(jobs.xml)).toHaveLength(4);
-    const marked = (jobs.urls ?? [])
-      .filter((url) => url.noIndexingApi)
-      .map((url) => url.path.split('-').pop());
-    // A card whose cluster row is missing cannot be shown to be free of the restriction.
-    expect(marked.sort()).toEqual(['hima', 'pair', 'unknown']);
+    expect(locs(jobs.xml).map((loc) => loc.split('-').pop())).toEqual(['free']);
     db.close();
   });
 });
 
-describe('computeCatalogSitemaps', () => {
-  it('splits the sitemap into static, listings and job files', () => {
-    const files = computeCatalogSitemaps(database(berlinRows('a')), NOW);
+describe('computeCatalogSitemaps', async () => {
+  it('splits the sitemap into static, listings and job files', async () => {
+    const files = await computeCatalogSitemaps(database(berlinRows('a')), NOW);
     expect(files.map((file) => file.name)).toEqual([
       'static-1.xml',
       'languages-1.xml',
@@ -160,8 +176,8 @@ describe('computeCatalogSitemaps', () => {
     ]);
   });
 
-  it('keeps only fresh, salaried, named, English-role cards in the job files', () => {
-    const files = computeCatalogSitemaps(
+  it('keeps only fresh, salaried, named, English-role cards in the job files', async () => {
+    const files = await computeCatalogSitemaps(
       database([
         { id: 'good' },
         { id: 'nosalary', salary: null },
@@ -185,7 +201,7 @@ describe('computeCatalogSitemaps', () => {
     expect(jobs.urlCount).toBe(3);
   });
 
-  it('lists a card without a snippet once it has a Russian summary of the current version (03.11)', () => {
+  it('lists a card without a snippet once it has a Russian summary of the current version (03.11)', async () => {
     const db = database([
       { id: 'hh', summary: '' },
       { id: 'hhold', summary: '' },
@@ -202,21 +218,23 @@ describe('computeCatalogSitemaps', () => {
       'm',
       NOW.getTime(),
     );
-    const jobs = computeCatalogSitemaps(db, NOW).find((file) => file.name === 'jobs-1.xml')!;
+    const jobs = (await computeCatalogSitemaps(db, NOW)).find(
+      (file) => file.name === 'jobs-1.xml',
+    )!;
     expect(locs(jobs.xml)).toEqual([
       'https://openqareer.com/vacancies/job/frontend-developer-at-acme-hh',
     ]);
   });
 
-  it('keeps a live card listed past its first week (03.11)', () => {
-    const files = computeCatalogSitemaps(database([{ id: 'old', posted: 30, seen: 1 }]), NOW);
+  it('keeps a live card listed past its first week (03.11)', async () => {
+    const files = await computeCatalogSitemaps(database([{ id: 'old', posted: 30, seen: 1 }]), NOW);
     const jobs = files.find((file) => file.name === 'jobs-1.xml')!;
     expect(locs(jobs.xml)).toEqual([
       'https://openqareer.com/vacancies/job/frontend-developer-at-acme-old',
     ]);
   });
 
-  it('lists a listing only while it meets its threshold (11.11, no thin lists)', () => {
+  it('lists a listing only while it meets its threshold (11.11, no thin lists)', async () => {
     const db = database([
       ...Array.from({ length: INDEXED_PLACE_ROLE_MIN }, (_, index) => ({
         id: `m${index}`,
@@ -225,17 +243,17 @@ describe('computeCatalogSitemaps', () => {
       })),
     ]);
     const role = 'https://openqareer.com/vacancies/minsk/business-analyst';
-    const listed = (now: Date) =>
-      computeCatalogSitemaps(db, now).flatMap((file) =>
+    const listed = async (now: Date) =>
+      (await computeCatalogSitemaps(db, now)).flatMap((file) =>
         file.name.startsWith('listings') ? locs(file.xml) : [],
       );
-    expect(listed(NOW)).toContain(role);
+    expect(await listed(NOW)).toContain(role);
     db.exec("DELETE FROM catalog_entries WHERE entry_key = 'm0'");
-    expect(listed(new Date(NOW.getTime() + DAY))).not.toContain(role);
+    expect(await listed(new Date(NOW.getTime() + DAY))).not.toContain(role);
   });
 
-  it('lists a card only if it was seen within 3 days, so it outlives the crawl (11.11)', () => {
-    const files = computeCatalogSitemaps(
+  it('lists a card only if it was seen within 3 days, so it outlives the crawl (11.11)', async () => {
+    const files = await computeCatalogSitemaps(
       database([
         { id: 'fresh', seen: 2 },
         { id: 'fading', seen: 4 },
@@ -256,7 +274,7 @@ describe('computeCatalogSitemaps', () => {
       { id: 'p3', place: 'paris', role: null },
       { id: 'one', place: 'oslo', role: null },
     ]);
-    computeCatalogSitemaps(db, NOW);
+    await computeCatalogSitemaps(db, NOW);
     const history = await readListingHistory(db);
     expect(history.get('berlin/')).toEqual({
       firstQualifiedAt: NOW.toISOString(),
@@ -285,8 +303,8 @@ describe('computeCatalogSitemaps', () => {
     ]);
   });
 
-  it('gives each listing the date of its freshest vacancy', () => {
-    const files = computeCatalogSitemaps(
+  it('gives each listing the date of its freshest vacancy', async () => {
+    const files = await computeCatalogSitemaps(
       database([
         { id: 'b1', posted: 5 },
         { id: 'b2', posted: 2 },
@@ -308,8 +326,8 @@ describe('computeCatalogSitemaps', () => {
     expect(listings.lastmod).toBe(iso(2).slice(0, 10));
   });
 
-  it('never dates a listing or a card by a posting from the future (B895)', () => {
-    const files = computeCatalogSitemaps(
+  it('never dates a listing or a card by a posting from the future (B895)', async () => {
+    const files = await computeCatalogSitemaps(
       database([
         { id: 'real', posted: 2 },
         { id: 'early', posted: -14 },
@@ -336,8 +354,8 @@ describe('computeCatalogSitemaps', () => {
     expect(dates.filter((date) => date > today)).toEqual([]);
   });
 
-  it('never lists withdrawn vacancies or deep catalog pages', () => {
-    const files = computeCatalogSitemaps(database([{ id: 'gone', status: 'archived' }]), NOW);
+  it('never lists withdrawn vacancies or deep catalog pages', async () => {
+    const files = await computeCatalogSitemaps(database([{ id: 'gone', status: 'archived' }]), NOW);
     const all = files.flatMap((file) => locs(file.xml));
     expect(all.some((loc) => loc.includes('gone'))).toBe(false);
     expect(all.some((loc) => loc.includes('/page/'))).toBe(false);
@@ -346,7 +364,7 @@ describe('computeCatalogSitemaps', () => {
   });
 });
 
-describe('buildSitemapFiles', () => {
+describe('buildSitemapFiles', async () => {
   it('lists the landing, help pages, legal documents and the catalog root in the static file', () => {
     const [staticFile] = buildSitemapFiles({ listings: [], jobs: [] });
     const urls = locs(staticFile!.xml);
@@ -451,31 +469,31 @@ describe('sitemap XML', () => {
     );
   });
 
-  it('escapes XML-special characters in addresses', () => {
+  it('escapes XML-special characters in addresses', async () => {
     expect(renderUrlset([{ path: '/a?b=1&c=2' }])).toContain('/a?b=1&amp;c=2');
   });
 });
 
 describe('portion of cards in the jobs sitemap (02.12)', () => {
-  const jobPaths = (db: DatabaseSync, portion?: number): string[] => {
-    const files = computeCatalogSitemaps(db, NOW, db, () => undefined, portion);
+  const jobPaths = async (db: DatabaseSync, portion?: number): Promise<string[]> => {
+    const files = await computeCatalogSitemaps(db, NOW, db, () => undefined, portion);
     return files.filter((file) => file.name.startsWith('jobs-')).flatMap((file) => locs(file.xml));
   };
   const idOf = (loc: string): string => loc.split('-').pop() ?? '';
 
-  it('lists only the freshest cards up to the portion, the rest stay out of the file', () => {
+  it('lists only the freshest cards up to the portion, the rest stay out of the file', async () => {
     const db = database([
-      { id: 'a', posted: 5 },
-      { id: 'b', posted: 1 },
-      { id: 'c', posted: 3 },
-      { id: 'd', posted: 2 },
+      { id: 'a', posted: 5, location: 'Paris, France' },
+      { id: 'b', posted: 1, location: 'Berlin, Germany' },
+      { id: 'c', posted: 3, location: 'Madrid, Spain' },
+      { id: 'd', posted: 2, location: 'Rome, Italy' },
     ]);
-    expect(jobPaths(db, 2).map(idOf)).toEqual(['b', 'd']);
-    expect(jobPaths(db, 10).map(idOf)).toEqual(['b', 'd', 'c', 'a']);
+    expect((await jobPaths(db, 2)).map(idOf)).toEqual(['b', 'd']);
+    expect((await jobPaths(db, 10)).map(idOf)).toEqual(['b', 'd', 'c', 'a']);
     db.close();
   });
 
-  it('puts a card with a Russian summary ahead of a fresher one without', () => {
+  it('puts a card with a Russian summary ahead of a fresher one without', async () => {
     const db = database([
       { id: 'fresh', posted: 1 },
       { id: 'ru', posted: 9, summary: '' },
@@ -490,13 +508,13 @@ describe('portion of cards in the jobs sitemap (02.12)', () => {
       'm',
       NOW.getTime(),
     );
-    expect(jobPaths(db, 1).map(idOf)).toEqual(['ru']);
+    expect((await jobPaths(db, 1)).map(idOf)).toEqual(['ru']);
     db.close();
   });
 
-  it('keeps a portion of zero as an empty jobs list, not as no limit', () => {
+  it('keeps a portion of zero as an empty jobs list, not as no limit', async () => {
     const db = database([{ id: 'a' }]);
-    expect(jobPaths(db, 0)).toEqual([]);
+    expect(await jobPaths(db, 0)).toEqual([]);
     db.close();
   });
 
@@ -513,18 +531,21 @@ describe('portion of cards in the jobs sitemap (02.12)', () => {
 describe('address policy', () => {
   it('lists only addresses that pass the owner address rule', async () => {
     const { publicPathViolation } = await import('../../shared/seoSlugPolicy');
-    const files = computeCatalogSitemaps(database([{ id: 'p1' }, { id: 'p2' }, { id: 'p3' }]), NOW);
+    const files = await computeCatalogSitemaps(
+      database([{ id: 'p1' }, { id: 'p2' }, { id: 'p3' }]),
+      NOW,
+    );
     for (const loc of files.flatMap((file) => locs(file.xml))) {
       expect(publicPathViolation(new URL(loc).pathname), loc).toBeNull();
     }
   });
 });
 
-describe('catalog_sitemaps storage', () => {
-  it('replaces the stored files as a whole and reads them back', () => {
+describe('catalog_sitemaps storage', async () => {
+  it('replaces the stored files as a whole and reads them back', async () => {
     const db = database(berlinRows('a'));
     expect(readCatalogSitemaps(db)).toBeNull();
-    writeCatalogSitemaps(db, computeCatalogSitemaps(db, NOW), NOW);
+    writeCatalogSitemaps(db, await computeCatalogSitemaps(db, NOW), NOW);
     expect(readCatalogSitemaps(db)?.map((file) => file.name)).toEqual([
       'static-1.xml',
       'languages-1.xml',

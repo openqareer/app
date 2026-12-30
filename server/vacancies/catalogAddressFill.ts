@@ -21,6 +21,7 @@ import { catalogEntryRowOfCluster } from './vacancyCatalogProjection';
 import { poolPayload, registerPoolText } from './poolText';
 import { ensureTextCheckMarks, markSigSql, prepareMarkWriter } from './textCheckMarks';
 import { TEXT_NEED_TABLE } from './textNeedQueue';
+import { notClosed } from './closedCards';
 
 const POOL_ID_FROM = 'cluster-'.length + 1;
 /** Ширина окна по rowid кластеров; строк с записью в нём не больше этого числа. */
@@ -97,7 +98,7 @@ function prepareFill(database: DatabaseSync) {
          FROM vacancy_clusters c
          JOIN vacancy_pool_index i ON i.id = substr(c.id, ${POOL_ID_FROM}) AND i.expired = 0 AND i.is_active = 1
          LEFT JOIN vacancy_pool p ON p.id = i.id
-        WHERE c.rowid > ? AND c.rowid <= ?
+        WHERE c.rowid > ? AND c.rowid <= ? AND ${notClosed('c.id')}
           AND NOT EXISTS (SELECT 1 FROM catalog_entries e WHERE e.cluster_id = c.id)
           AND NOT EXISTS (SELECT 1 FROM vacancy_text_need n WHERE n.id = i.id)
           AND NOT EXISTS (SELECT 1 FROM vacancy_text_check_mark m

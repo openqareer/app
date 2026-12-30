@@ -40,19 +40,19 @@ describe('B726: число роли «Карьеры» = строкам «Под
     expect(withinLastDays([row('COO', 'не дата')], 30, NOW)).toHaveLength(0);
   });
 
-  it('считает по строкам списка тем же признаком роли и за 30 дней', () => {
+  it('считает по всем строкам списка тем же признаком роли, при любом возрасте', () => {
     const rows = [
       ...Array.from({ length: 9 }, () => row('COO', '2026-11-10T00:00:00.000Z')),
       row('COO', '2026-09-01T00:00:00.000Z'),
       row('COO', '2026-11-10T00:00:00.000Z', 'none'),
       row('Head of Platform', '2026-11-10T00:00:00.000Z'),
     ];
-    const [coo] = countRolesLikeTheList([role('COO')], rows, { skills: [], now: NOW });
-    expect(coo!.confirmation).toMatchObject({ state: 'observed', sampleSize: 9 });
+    const [coo] = countRolesLikeTheList([role('COO')], rows, { skills: [] });
+    expect(coo!.confirmation).toMatchObject({ state: 'observed', sampleSize: 10 });
   });
 
   it('роль без строк — «не найдено», а не прежнее число пула', () => {
-    const [lost] = countRolesLikeTheList([role('CFO')], [], { skills: [], now: NOW });
+    const [lost] = countRolesLikeTheList([role('CFO')], [], { skills: [] });
     expect(lost!.confirmation).toEqual({ state: 'not-found' });
   });
 

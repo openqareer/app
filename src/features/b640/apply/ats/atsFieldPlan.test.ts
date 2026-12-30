@@ -64,6 +64,37 @@ describe('план заполнения формы работодателя', ()
     ]);
   });
 
+  describe('B922: письмо в поле-файл', () => {
+    const letterFile = { name: 'Т Cover Letter.pdf', type: 'application/pdf', base64: 'AA==' };
+    const withLetter = (...fields: AtsField[]) =>
+      planForm(fields, { ...facts, coverLetter: 'Здравствуйте!', letterFile }, context(true));
+    const file = field('id:cover_letter', 'Cover Letter', { kind: 'file', required: false });
+
+    it('необязательное поле письма получает файл, резюме остаётся резюме', () => {
+      const cv = field('id:resume', 'Resume/CV', { kind: 'file' });
+      expect(withLetter(cv, file).entries).toEqual([
+        { key: 'id:resume', value: '', file: resume },
+        { key: 'id:cover_letter', value: '', file: letterFile },
+      ]);
+    });
+
+    it('письмо стоит текстом: необязательный файл не нужен, обязательный получает его', () => {
+      const text = field('id:letter', 'Cover letter', { kind: 'textarea', required: false });
+      const entry = { key: 'id:letter', value: 'Здравствуйте!' };
+      expect(withLetter(text, file).entries).toEqual([entry]);
+      expect(withLetter(text, { ...file, required: true }).entries).toEqual([
+        entry,
+        { key: 'id:cover_letter', value: '', file: letterFile },
+      ]);
+    });
+
+    it('другой файл и поле «Резюме и письмо» письмом не занимаются', () => {
+      const other = field('id:p', 'Portfolio', { kind: 'file', required: false });
+      const both = field('id:r', 'CV / Cover letter', { kind: 'file' });
+      expect(withLetter(other, both).entries).toEqual([{ key: 'id:r', value: '', file: resume }]);
+    });
+  });
+
   it('согласие на обработку ставит только при принятом поручении и пишет его в журнал', () => {
     const consent = box(
       'id:gdpr',

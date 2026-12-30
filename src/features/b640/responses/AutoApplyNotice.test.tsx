@@ -100,6 +100,27 @@ describe('B922: состояние автооткликов', () => {
     expect(api.resumeCandidateAutomation).toHaveBeenCalledOnce();
   });
 
+  it('B982: резюме подтверждают в приложении; браузер называет его и ведёт на его страницу', () => {
+    const link = () => view?.container.querySelector('.re-line a')?.getAttribute('href');
+    show(stopped('hh_resumes_not_read'));
+    expect(text()).toContain('Подтвердите резюме на hh.ru для автооткликов');
+    expect(labels()).toEqual(['Выбрать резюме']);
+    expect(link()).toBe('/app/account/connections?hh=resumes');
+    environment.tauri = false;
+    show(stopped('hh_resumes_not_read'));
+    expect(text()).toContain('Подтвердите резюме на hh.ru в приложении OpenQareer');
+    expect(labels()).toEqual(['Приложение OpenQareer']);
+    expect(link()).toBe('/app/account/app');
+  });
+
+  it.each([true, false])('старое приложение: строка ведёт на страницу обновления (в приложении: %s)', (tauri) => {
+    environment.tauri = tauri;
+    show(stopped('app_update_required'));
+    expect(text()).toContain('Обновите приложение OpenQareer, чтобы автоотклики продолжились');
+    expect(labels()).toEqual(['Приложение OpenQareer']);
+    expect(view?.container.querySelector('.re-line a')?.getAttribute('href')).toBe('/app/account/app');
+  });
+
   it('приложение закрыто: строка видна в браузере, а в самом приложении её нет', () => {
     show({ waitingForApp: 2 });
     expect(text()).toBe('');

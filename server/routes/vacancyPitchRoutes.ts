@@ -1,7 +1,5 @@
 import { t } from '../../shared/i18n/t';
 import { publicEmployerName } from '../../shared/privateEmployer';
-import { residenceForVacancy, type ResidenceVacancy } from '../../shared/residenceForVacancy';
-import { candidateGenderFromName } from '../../shared/candidateGender';
 import { preferredApplySource } from '../../shared/hhVacancySource';
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -36,6 +34,7 @@ import {
 } from './letterApprovalResume';
 import type { ResumeEditChoices } from '../../shared/resumeVacancyEdits';
 import { appliesOnHh } from '../vacancies/applyOnHh';
+import { isOtherComposition } from './resumeComposed';
 import { prepareVacancyLang } from './resumeDefaultLang';
 import { registerGeneralResumeRoutes } from './generalResumeRoutes';
 import { currentMaster } from './resumeMaster';
@@ -54,6 +53,7 @@ import {
   isCurrentLetter,
   letterSource,
 } from './readyLetter';
+import { candidateGenderOf } from '../domain/candidateGenderOf';
 import { letterBasis } from '../domain/letterBasis';
 import { letterChecks, letterConditions, pitchSourceId, resolvePitchVacancy, vacancyPitchInputSchema } from './letterVacancy';
 import { queueLetterReader } from './queueLetter';
@@ -77,6 +77,7 @@ import { latinEmployerNames, withLatinEmployerNames } from '../domain/letterLati
 import { letterCompanyLink } from '../domain/letterCompanyLink';
 import { EMPTY_RESUME_DRAFT } from '../domain/resumeDraft';
 import { checkPitchOutputFacts } from '../domain/generatedTextFactGate';
+import { registerLetterFileRoute } from './letterFileRoutes';
 import { startAutoApplyFill, type AutoApplyLetters } from './autoApplyFillJob';
 import { registerManualApplyRoutes, type ManualApplyService, type QueuedLetterWriter } from './manualApplyRoutes';
 import type { VacancyCluster } from '../domain/unifiedVacancy';
@@ -121,12 +122,6 @@ const LETTER_TRANSLATION_BUDGET_MS = 5_000;
 function isWantedCompany(deps: RouteDeps, candidateId: string, company: string | undefined): boolean {
   if (!company) return false;
   return wantedCompanyKeys(deps.candidateCompanyWantsRepo, candidateId).has(candidateCompanyKey(company));
-}
-
-/** B641: город проживания в письме допустим, только если вакансия в этом же городе. */
-function residenceInput(location: string | undefined, vacancy: ResidenceVacancy): { readonly residence?: string } {
-  const residence = residenceForVacancy(location, vacancy);
-  return residence ? { residence } : {};
 }
 
 function vacancyNotFoundResponse(
@@ -303,13 +298,12 @@ export async function writeVacancyPitch(
     deps,
     context,
   );
-  const gender = candidateGenderFromName(candidateName);
+  const gender = candidateGenderOf(context.draft, context.facts);
   const written = await writeCoverLetterBody(deps.coverLetterWriter, request, {
     vacancy: { ...vacancy, description: vacancy.fullDescription },
     profile,
     facts: translatedFacts,
     conditions: context.conditions,
-    ...residenceInput(context.draft.candidate?.contact?.location, vacancy),
     language,
     ...(gender ? { gender } : {}),
     ...(body?.language ? { chosenLanguage: body.language } : {}),
@@ -636,6 +630,10 @@ const handleAttachLetterResume = async (deps: LetterDeps, request: FastifyReques
   const cluster = resolveRowVacancyCluster(multiSourceEngine, vacancyId);
   if (!cluster) return vacancyNotFoundResponse(reply, request, multiSourceEngine, vacancyId);
   if (refuseWhenSent(deps, request, reply, candidate.id, vacancyId)) return undefined;
+  if ('versionId' in parsed.data) {
+    const choices = await prepareVacancyLang(deps, candidate.id, cluster);
+    if (isOtherComposition(deps, candidate.id, cluster, parsed.data.versionId, choices)) return changedShownResume(reply, request);
+  }
   const resume = candidateStore.transaction(() => {
     const applicationId = replaceableApplication(deps, candidate.id, vacancyId);
     if (!applicationId) return null;
@@ -708,6 +706,7 @@ const handleApproveVacancyLetter = async (deps: LetterDeps, request: FastifyRequ
   const onHh = appliesOnHh(deps, candidate.id, vacancyId, cluster);
   const choices = onHh ? null : await prepareVacancyLang(deps, candidate.id, cluster);
   const resumeKind = await letterResumeKind(deps, candidate.id);
+  if (choices && shownId && resumeKind === 'targeted' && isOtherComposition(deps, candidate.id, cluster, shownId, choices)) return changedShownResume(reply, request);
   const approvedAt = new Date().toISOString();
   let stored: ReturnType<typeof persistApprovedLetterSnapshot>;
   try {
@@ -809,6 +808,7 @@ export function registerVacancyPitchRoutes(app: FastifyInstance, deps: RouteDeps
     reader: async (candidateId) => queueLetterReader(letterDeps, candidateId, await letterChecks(deps, candidateId)),
   });
   const autoApplyLetters = startAutoApplyFill(app, editDeps, keptLetterWriter({ ...deps, letterTexts }, writeQueuedLetter));
+  registerLetterFileRoute(app, { ...deps, autoApplyLetters });
   app.post(
     '/api/v1/candidate/vacancies/:id/pitch',
     { config: { rateLimit: { max: 60, timeWindow: '1 hour' } } },

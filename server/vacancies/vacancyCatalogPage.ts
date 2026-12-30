@@ -11,6 +11,7 @@
  * `JobPosting` получает каждая живая карточка с полным текстом, если известны
  * обязательные поля Google (`canMarkPosting`, B904).
  */
+import { agreedWorkFormat, type StatedWorkFormat } from '../../shared/workFormat';
 import { shownRoleLabel } from './catalogRoleNamesRu';
 import { catalogSummarySourceText, type CatalogRuSummary } from '../seo/catalogRuSummary';
 import type { CatalogRuSummaryRead } from '../seo/catalogRuSummaryReader';
@@ -34,6 +35,8 @@ import type { VacancySalaryPeriod } from '../../shared/vacancySalaryPeriod';
 import { renderUnifiedVacancyView } from './renderVacancyTemplate';
 import { renderDescriptionHtml } from './catalogMarkdown';
 import { countryCodeOf } from '../domain/geoCoordinates';
+import { placeCountry } from '../domain/placeCountry';
+import { placeCountryEnabled } from '../domain/placeCountrySwitch';
 import { countLabel } from './catalogCopy';
 import { t } from '../../shared/i18n/t';
 import { applicantCountries } from './applicantLocations';
@@ -56,6 +59,8 @@ export interface CatalogEntry {
   readonly company: string;
   readonly location?: string;
   readonly isRemote: boolean;
+  /** B954: в таблицу карточек не пишется, только в её фасеты. */
+  readonly statedWorkFormat?: StatedWorkFormat;
   readonly salaryLabel?: string;
   readonly summary: string;
   readonly skills: readonly string[];
@@ -183,6 +188,7 @@ export function toCatalogEntry(
     ...(options.roleAddressOnly ? { roleAddressOnly: true } : {}),
   });
   if (!path) return null;
+  const statedWorkFormat = agreedWorkFormat(cluster.sources);
 
   return {
     key: vacancyKey(cluster.id),
@@ -191,6 +197,7 @@ export function toCatalogEntry(
     company,
     ...(cluster.canonicalLocation ? { location: cluster.canonicalLocation } : {}),
     isRemote: cluster.isRemote,
+    ...(statedWorkFormat ? { statedWorkFormat } : {}),
     ...(salaryLabelOf(cluster.salary, sourceKinds(cluster))
       ? { salaryLabel: salaryLabelOf(cluster.salary, sourceKinds(cluster)) }
       : {}),
@@ -367,7 +374,10 @@ function applicantRequirements(countries: readonly string[]): unknown {
  * with no applicant country gets `undefined`: Google needs at least one
  * Country with TELECOMMUTE, and without TELECOMMUTE a postal address (03.11).
  */
-/** Whether `JobPosting` gets the location Google requires. */
+/**
+ * Whether the card has a place to build `JobPosting` from. The card rollout reads it too, so it
+ * does not require a country; `postingLocation` does (B991).
+ */
 export function hasPostingLocation(
   entry: Pick<CatalogEntry, 'location' | 'title'>,
   isRemote: boolean,
@@ -382,13 +392,16 @@ function postingLocation(
 ): Record<string, unknown> | undefined {
   const applicants = isRemote ? applicantCountries(entry.location, entry.title) : [];
   if (isRemote && applicants.length === 0) return undefined;
-  const country = countryCodeOf(entry.location);
+  const enabled = placeCountryEnabled();
+  const country = enabled ? placeCountry(entry.location) : countryCodeOf(entry.location);
+  // Google requires `addressCountry` in every `jobLocation`: no country, no office markup.
+  if (enabled && !isRemote && !country) return undefined;
   // A remote country restriction is not a physical city or office.
   const countryOnly =
     isCountryName(entry.location) ||
     (country !== undefined && entry.location?.trim().toUpperCase() === country);
   return {
-    ...(entry.location && !(isRemote && countryOnly)
+    ...(entry.location && !(isRemote && countryOnly) && (country || !enabled)
       ? {
           jobLocation: {
             '@type': 'Place',

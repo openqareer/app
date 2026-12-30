@@ -1,5 +1,5 @@
 import { t } from '../../../../shared/i18n/t';
-import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from 'react';
+import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { hhVacancyIdFromUrl } from '../../../../shared/hhCandidateSession';
 import { listApplications, type ApplicationView } from '../../applications/applicationsApi';
 import { fetchTariffQuotas, type TariffQuotaStatus } from '../../tariffs/tariffQuotaApi';
@@ -35,6 +35,7 @@ import {
 import { QuotaBlock } from './QuotaBlock';
 import { readApplicationPeriod, type ApplicationPeriod } from './model/quotaPeriod';
 import { ResumeDates } from './ResumeDates';
+import { useResumeLists, type ResumeLists } from './ResumeComposition';
 import { ResumePending, ResumeStep } from './ResumeStep';
 import { useApplyLetter } from './useApplyLetter';
 import { useResumeWait } from './useResumeWait';
@@ -124,6 +125,8 @@ interface BodyProps {
   readonly resumeOk: boolean;
   /** Шаг «Резюме» уже открывали: его содержимое держим смонтированным. */
   readonly resumeSeen: boolean;
+  /** Раскрытые списки состава: смена ширины окна пересобирает страницу, а они остаются. */
+  readonly resumeLists: ResumeLists;
   readonly onResumeOk: ShownResume['approve'];
   readonly resume: ShownResume;
   readonly manual: ManualApplyFlow | null;
@@ -143,13 +146,18 @@ function AtsSendBody({
   const { letter, setStep, head, hhForm, ask, ats } = body;
   const approved = letter.approval.saved;
   const { askNow, onAsked } = ask;
+  const card = useRef<HTMLDivElement>(null);
   // Анкета открывает «Отправку»: работодатель и все ответы видны до нажатия.
   useEffect(() => {
-    if (askNow) onAsked();
+    if (!askNow) return;
+    // Карточка отправки уже могла стоять выше анкеты: без этого нажатие ничего не меняло на экране.
+    card.current?.scrollIntoView?.({ block: 'start' });
+    card.current?.querySelector<HTMLElement>('[tabindex="-1"]')?.focus({ preventScroll: true });
+    onAsked();
   }, [askNow, onAsked]);
   return (
     <>
-      <div className="col">
+      <div className="col" ref={card}>
         {approved ? (
           <AtsSendStep
             apply={apply}
@@ -284,6 +292,8 @@ function OwnResume({
       dock={props.dock ?? null}
       onDocument={onDocument}
       onShown={resume.see}
+      lists={props.resumeLists}
+      onComposed={resume.recompose}
     />
   );
 }
@@ -454,8 +464,9 @@ function useResumeStep(
   step: ApplyStep,
   setStep: (step: ApplyStep) => void,
   resume: ShownResume,
-): Pick<BodyProps, 'resumeOk' | 'resumeSeen' | 'onResumeOk'> {
+): Pick<BodyProps, 'resumeOk' | 'resumeSeen' | 'resumeLists' | 'onResumeOk'> {
   const [confirmed, setConfirmed] = useState(false);
+  const resumeLists = useResumeLists();
   const [resumeSeen, setResumeSeen] = useState(step === 'resume');
   if (step === 'resume' && !resumeSeen) setResumeSeen(true);
   const onResumeOk: ShownResume['approve'] = async (choice) => {
@@ -464,7 +475,7 @@ function useResumeStep(
     setStep('letter');
   };
   const resumeOk = resume.gate === 'open' && (confirmed || Boolean(resume.attached));
-  return { resumeOk, resumeSeen, onResumeOk };
+  return { resumeOk, resumeSeen, resumeLists, onResumeOk };
 }
 
 /** Шаг «Анкета» из адреса открывается, когда анкета прочитана; до того — письмо. */

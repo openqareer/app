@@ -10,6 +10,7 @@ import { importRepoChunk, readRepoFile, type RepoBoard } from './freehireRepoImp
 import { loadDirectoryIndex, type DirectoryIndex } from './freehireImport';
 import { checkRepoBoards, publicApiCounter } from './freehireRepoCheck';
 import { freeSpaceCritical } from '../../vacancies/diskGuard';
+import { runAsStep } from '../../maintenance/stallSteps';
 import { walPressureHigh } from '../../maintenance/walPressure';
 
 interface Log {
@@ -65,7 +66,7 @@ export function scheduleFreehireRepo(database: DatabaseSync, log: Log, env: Node
   let stopped = false;
   const next = (delay: number) => {
     if (stopped) return;
-    timer = setTimeout(() => void run(), delay);
+    timer = setTimeout(() => void runAsStep('runFreehireRepo', run), delay);
     timer.unref();
   };
   const run = async () => {

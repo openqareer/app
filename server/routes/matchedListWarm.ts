@@ -2,7 +2,8 @@ import type { RouteDeps } from './deps';
 import { readCampaign } from './campaignContext';
 import { withWantedCompanyOrder } from './matchedVacancyFit';
 import { engineListReads, warmMatchedListCache } from './matchedVacancyList';
-import { topSelectionIds } from './selectionTop';
+import type { SelectionPlaces } from '../vacancies/selectionLiveness';
+import { selectionPlaces } from './selectionTop';
 import { readSortedFilters } from './matchedVacancySort';
 import { readTargetLevel } from './vacancyRoleContext';
 import { matchGeographyOf } from '../vacancies/matchGeography';
@@ -65,7 +66,7 @@ export async function warmMatchedList(
   };
   const list = await backgroundStep('list:build', () => warmMatchedListCache(input, log));
   if (!list) return;
-  requestTopCheck(engine, topSelectionIds(list.filtered), log);
+  requestTopCheck(engine, selectionPlaces(list.filtered, Date.now()), log);
   const { prepareMs, prepareRows, listMs, phasesMs, filtered } = list;
   log?.info(
     { warmFitIdsMs, prepareMs, prepareRows, listMs, phasesMs, rows: filtered.length },
@@ -76,12 +77,12 @@ export async function warmMatchedList(
 /** B797: фоновая сборка ставит верх подборки в сверку до того, как кандидат откроет список. */
 function requestTopCheck(
   engine: RouteDeps['multiSourceEngine'],
-  ids: readonly string[],
+  places: SelectionPlaces,
   log: WarmLog | undefined,
 ): void {
-  if (ids.length === 0) return;
+  if (places.top.length === 0) return;
   try {
-    engine.requestSelectionLiveness?.(ids);
+    engine.requestSelectionLiveness?.(places);
   } catch (error: unknown) {
     // База занята: строки поставит следующая сборка или чтение списка.
     const errorName = error instanceof Error ? error.name : 'UnknownError';

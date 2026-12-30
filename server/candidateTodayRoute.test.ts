@@ -50,6 +50,7 @@ async function createApp(options?: {
   experienceTitle?: string;
   titleParseStore?: SqliteTitleParseStore;
   remoteOnly?: boolean;
+  movedCards?: readonly string[];
 }) {
   const candidateStore = new SqliteCandidateStore({
     databasePath: ':memory:',
@@ -97,6 +98,7 @@ async function createApp(options?: {
   const engine = {
     getMatchedVacanciesAsync: async () => pool(options?.roleMatches, options?.remoteFlags),
     isKnownVacancyGone: () => false,
+    movedCards: () => new Set(options?.movedCards),
     restore: () => ({ clusters: 0, sources: 0 }),
   };
 
@@ -122,6 +124,31 @@ async function createApp(options?: {
 const TODAY_URL = '/api/v1/candidate/today';
 
 describe('GET /candidate/today', () => {
+  it('B996: карточка, заведённая из-за закрытия другой, новой не считается и уведомления не даёт', async () => {
+    const read = async (movedCards: readonly string[]) => {
+      const { app, authorization, candidateStore, candidateId } = await createApp({
+        withMatchingEngine: true,
+        roleMatches: ['target'],
+        movedCards,
+      });
+      const today = await app.inject({
+        url: `${TODAY_URL}?tz=Europe/Moscow`,
+        headers: { authorization },
+      });
+      expect(today.statusCode).toBe(200);
+      const { items } = candidateStore.notificationRepository.list(candidateId, {
+        limit: 20,
+        now: new Date().toISOString(),
+      });
+      return {
+        fresh: today.json().data.digest.newVacancies,
+        notified: items.filter((item) => item.kind === 'new_vacancies_by_role').length,
+      };
+    };
+    expect(await read([])).toEqual({ fresh: 1, notified: 1 });
+    expect(await read(['cluster-1'])).toEqual({ fresh: 0, notified: 0 });
+  });
+
   it('names the connected sources so «Сегодня» needs no connections request (B534)', async () => {
     const { app, authorization, candidateStore, candidateId } = await createApp();
     const empty = await app.inject({

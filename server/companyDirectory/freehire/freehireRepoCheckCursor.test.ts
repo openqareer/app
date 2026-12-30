@@ -1,7 +1,9 @@
 import { DatabaseSync } from 'node:sqlite';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { takeStepTimes, watchSteps } from '../../maintenance/stallSteps';
 import { PLACEMENT_TABLES } from '../placement/placementSchema';
 import { checkRepoBoards } from './freehireRepoCheck';
+import { readOffset, scheduleFreehireRepo } from './freehireRepoSchedule';
 
 function database(ids: readonly string[]): DatabaseSync {
   const db = new DatabaseSync(':memory:');
@@ -11,7 +13,7 @@ function database(ids: readonly string[]): DatabaseSync {
     `INSERT INTO company_placement (placement_id, company_key, type, provider, slug, url, priority, discovered_by, updated_at)
      VALUES (?, ?, 'ats', 'greenhouse', ?, NULL, 1, 'freehire', 0)`,
   );
-  for (const id of ids) insert.run(id, `c-${id}`, id);
+  for (const id of ids) insert.run(`ats:${id}`, `c-${id}`, id);
   return db;
 }
 
@@ -30,7 +32,7 @@ describe('проверка досок freehire идёт с наибольшег�
 
     db.prepare(
       `INSERT INTO company_placement (placement_id, company_key, type, provider, slug, url, priority, discovered_by, updated_at)
-       VALUES ('a', 'c-a', 'ats', 'greenhouse', 'a', NULL, 1, 'freehire', 0)`,
+       VALUES ('ats:a', 'c-a', 'ats', 'greenhouse', 'a', NULL, 1, 'freehire', 0)`,
     ).run();
     await checkRepoBoards(db, count, 2, 100, () => 2_000);
     expect(counted).toEqual(['b', 'c', 'd']);
@@ -63,7 +65,7 @@ describe('суточный проход с курсором (B901)', () => {
        VALUES (?, ?, 'ats', 'greenhouse', ?, NULL, 1, 'freehire', 0)`,
     );
     const fresh = Array.from({ length: 50 }, (_, i) => `a${String(i).padStart(3, '0')}`);
-    for (const id of fresh) insert.run(id, `c-${id}`, id);
+    for (const id of fresh) insert.run(`ats:${id}`, `c-${id}`, id);
     counted.length = 0;
 
     // До суток новые с меньшим ключом ждут.
@@ -76,5 +78,39 @@ describe('суточный проход с курсором (B901)', () => {
     counted.length = 0;
     await checkRepoBoards(db, count, 20, 1_000, () => 1_000 + day + 100);
     expect(counted).toEqual([]);
+  });
+});
+
+describe('хвост таблицы после досок не перебирается (B878)', () => {
+  it('поиск досок ограничен ключами `ats:` с обеих сторон', async () => {
+    const db = database(['a']);
+    const prepare = vi.spyOn(db, 'prepare');
+    await checkRepoBoards(db, async () => 0, 2, 100, () => 1_000);
+    const sql = prepare.mock.calls.map(([text]) => text).find((text) => text.includes('p.slug FROM'));
+    prepare.mockRestore();
+
+    const plan = db.prepare(`EXPLAIN QUERY PLAN ${sql}`).all('', 2) as { detail: string }[];
+    expect(plan[0]?.detail).toContain('(placement_id>? AND placement_id<?)');
+  });
+
+  it('проверка досок идёт под своим именем в разборе стоянок', async () => {
+    vi.useFakeTimers();
+    const db = database([]);
+    // Файл каталога уже разобран: запуск сразу идёт к проверке досок.
+    readOffset(db);
+    db.exec("INSERT INTO freehire_repo_state VALUES (1, 1000000000, '{}', '')");
+    const log = { info: vi.fn(), error: vi.fn() };
+    const unwatch = watchSteps();
+    const stop = scheduleFreehireRepo(db, log, {});
+    let clock = 0;
+    const now = vi.spyOn(performance, 'now').mockImplementation(() => (clock += 5));
+    await vi.advanceTimersByTimeAsync(11 * 60_000);
+    const names = takeStepTimes().map((step) => step.name);
+    now.mockRestore();
+    unwatch();
+    stop();
+    vi.useRealTimers();
+    expect(log.error).not.toHaveBeenCalled();
+    expect(names).toContain('runFreehireRepo');
   });
 });

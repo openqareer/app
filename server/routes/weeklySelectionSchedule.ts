@@ -4,6 +4,8 @@ import { userDirectoryFor } from '../auth/userDirectory';
 import { candidateFlagsFor } from '../candidate/hhRaiseQueue';
 import type { SqliteCandidateStatusRepository } from '../candidate/sqliteCandidateStatusRepository';
 import { runWeeklySelection, type WeeklySelectionJobDeps } from '../candidate/weeklySelectionJob';
+import { withoutMovedCards } from '../vacancies/closedCards';
+import type { MatchedVacancyItem } from '../vacancies/multiSourceVacancyEngine';
 import { readTodayMatchedVacancies } from './applicationRoutes';
 import type { RouteDeps } from './deps';
 import { notificationRepositoryFor } from './notificationRepositoryAccess';
@@ -24,10 +26,26 @@ async function readFlagged(deps: RouteDeps, ids: readonly string[]): Promise<rea
   if (ids.length === 0) return [];
   const users = new DatabaseSync(deps.config.databasePath, { readOnly: true });
   try {
-    return flaggedCandidates(ids, await candidateFlagsFor(userDirectoryFor(deps.config, users), deps.config, ids));
+    return flaggedCandidates(
+      ids,
+      await candidateFlagsFor(userDirectoryFor(deps.config, users), deps.config, ids),
+    );
   } finally {
     users.close();
   }
+}
+
+/** Новое в ролях кандидата; карточка, заведённая из-за закрытия другой (B996), новой не считается. */
+export function freshForSelection(
+  engine: Parameters<typeof withoutMovedCards>[0],
+  matched: readonly MatchedVacancyItem[],
+  since: Date,
+): readonly string[] {
+  const from = since.toISOString();
+  const fresh = matched.filter(
+    (item) => item.explanation.roleMatch !== 'none' && item.cluster.firstObservedAt > from,
+  );
+  return withoutMovedCards(engine, fresh, (item) => item.cluster.id).map((item) => item.cluster.id);
 }
 
 function jobDeps(
@@ -41,12 +59,7 @@ function jobDeps(
     stillEligible: async (candidateId) => (await readFlagged(deps, [candidateId])).length === 1,
     freshVacancies: async (candidateId, since) => {
       const { matched } = await readTodayMatchedVacancies(deps, candidateId);
-      const from = since.toISOString();
-      return matched
-        .filter(
-          (item) => item.explanation.roleMatch !== 'none' && item.cluster.firstObservedAt > from,
-        )
-        .map((item) => item.cluster.id);
+      return freshForSelection(deps.multiSourceEngine, matched, since);
     },
     record: (candidateId, input) => notificationRepositoryFor(deps).recordEvent(candidateId, input),
     logError: (candidateId, error) =>

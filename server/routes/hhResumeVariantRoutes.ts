@@ -13,7 +13,7 @@ import type { VacancyCluster } from '../domain/unifiedVacancy';
 import { resolvePoolVacancyCluster } from '../vacancies/poolVacancyCluster';
 import type { RouteDeps } from './deps';
 import { sendError } from './helpers';
-import { resumesForVacancy } from './hhVacancyResume';
+import { candidateResumesFor } from './hhVacancyResume';
 import { hhEditsInput, selectedWithSections, type SelectedWithSections } from './hhResumeEditsInput';
 import { hhCandidateOf, hhResumeEditsOf, withVariantSubjects } from './hhSessionRoutes';
 import { currentMaster } from './resumeMaster';
@@ -41,7 +41,7 @@ function sourceOf(
   deps: RouteDeps, stores: Stores, request: FastifyRequest, reply: FastifyReply, candidateId: string, vacancyId: string,
 ): Source | null {
   const snapshot = stores.hh.getSnapshot(candidateId);
-  const resume = selectedWithSections(snapshot && resumesForVacancy(deps, snapshot, vacancyId));
+  const resume = selectedWithSections(snapshot && candidateResumesFor(deps, stores.hh, candidateId, snapshot, vacancyId));
   if (!resume) {
     sendError(reply, request, 409, 'hh_resume_sections_missing', t('Выберите резюме hh.ru ещё раз: его разделы не прочитаны.'), false);
     return null;
