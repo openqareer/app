@@ -210,6 +210,16 @@ import {
   oracleRestoreProbe,
   restoreAskLimit,
 } from './restoreOracle';
+import { walPressureHigh } from '../maintenance/walPressure';
+import {
+  OracleSweep,
+  sweepLimit,
+  sweepMode,
+  sweepShare,
+  sweepUndoScope,
+  type SweepReport,
+} from './oracleSweep';
+import { oracleSections, sweepLists } from './oracleSweepLists';
 import { ORACLE_REMOVED } from './restoreOracleList';
 import { RestoreRemoved, type RestoreItem, type RestoredFields } from './restoreRemoved';
 import type { TextFetchThread } from './textFetchInWorker';
@@ -848,6 +858,8 @@ export class MultiSourceVacancyEngine {
   private workdayDescriptions?: WorkdayDescriptionBackfill;
   private absentConfirm?: AbsentConfirm;
   private unparsedLogged = 0;
+  private oracleSweep?: OracleSweep;
+  private sweepStopped?: SweepReport['stopped'];
   /** B911: сбрасывается при любой смене набора источников. */
   private oracleBoards?: ReadonlyMap<string, readonly string[]>;
   private successFactors?: SuccessFactorsCheck;
@@ -1829,6 +1841,7 @@ export class MultiSourceVacancyEngine {
     this.workdayDescriptions ??= this.createTextBackfill(pool);
     this.confirmAbsentCards(pool);
     this.restoreRemovedCards(pool);
+    this.sweepOldLists(pool);
     return this.workdayDescriptions.step(stopped);
   }
 
@@ -1894,6 +1907,50 @@ export class MultiSourceVacancyEngine {
       })
       .catch((error: unknown) => {
         console.warn(JSON.stringify({ msg: 'restore-removed-failed', error: String(error) }));
+      });
+  }
+
+  /** B911: обход старых списков Oracle; выключен, пока `OPENQAREER_OLD_LIST_CHECK` пуст или off. */
+  private sweepOldLists(pool: VacancyPoolStore): void {
+    const database = pool.transactionDatabase?.();
+    const mode = () => sweepMode(process.env.OPENQAREER_OLD_LIST_CHECK);
+    const databaseFile = database?.location();
+    if (!database || !databaseFile || mode() === 'off') return;
+    this.oracleSweep ??= new OracleSweep({
+      database,
+      mode,
+      limit: () => sweepLimit(process.env.OPENQAREER_OLD_LIST_LIMIT),
+      undoScope: () => sweepUndoScope(process.env.OPENQAREER_OLD_LIST_CHECK),
+      sections: (node) => oracleSections(this.sources.values(), node),
+      company: (id) => pool.getVacancyIncludingExpired?.(id)?.company,
+      expiredAt: (id) => pool.expiredAtOf?.(id),
+      share: () => sweepShare(process.env.OPENQAREER_OLD_LIST_SHARE),
+      lists: () => sweepLists(this.sources.values()),
+      expire: (ids, atIso) => void pool.markExpired(ids, atIso),
+      detach: (links) => this.detachExpired(links),
+      reinstate: (ids) => this.reinstateVacancies(ids),
+      walMb: () => readDiskCapacity(databaseFile)?.walSizeMb ?? 0,
+      busy: walPressureHigh,
+      fetchDetail: this.workdayDetailFetch ?? fetchWorkdayDetail,
+    });
+    void this.oracleSweep
+      .step()
+      .then((report) => {
+        if (!report) return;
+        const done =
+          report.closed +
+          report.open +
+          report.unclear +
+          report.removed +
+          report.detached +
+          report.restored;
+        // Стоянка называется раз, а не каждым тактом.
+        if (done === 0 && report.stopped === this.sweepStopped) return;
+        this.sweepStopped = report.stopped;
+        console.info(JSON.stringify({ msg: 'oracle-sweep', ...report }));
+      })
+      .catch((error: unknown) => {
+        console.warn(JSON.stringify({ msg: 'oracle-sweep-failed', error: String(error) }));
       });
   }
 

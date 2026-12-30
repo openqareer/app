@@ -15,7 +15,7 @@ export function oracleNodeOf(sourceId: string): string | undefined {
   return match ? (match[1]?.toLowerCase().replaceAll('.', '-') ?? match[2]) : undefined;
 }
 
-const otherBoardsOf = (database: DatabaseSync, sourceId: string, node: string): string[] =>
+export const otherBoardsOf = (database: DatabaseSync, sourceId: string, node: string): string[] =>
   (
     database
       .prepare(
