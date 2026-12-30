@@ -1,4 +1,5 @@
 import { mcfPartsEnabled, MYCAREERSFUTURE_SOURCE_ID } from './freehire/myCareersFutureFeed';
+import { sharedWalkStore } from './freehire/walkStore';
 import { PLATFORM_IDS } from './platforms/flags';
 import type { VacancySourceConfig } from '../domain/unifiedVacancy';
 import type { SourceSyncOutcome, SyncTickStats } from './multiSourceVacancyEngine';
@@ -34,6 +35,12 @@ const dueMs = (source: VacancySourceConfig): number =>
  * MyCareersFuture порциями читается часами: своё место, чтобы площадки не ждали. В памяти у неё
  * одна порция, остальные ленты полосы и так читаются порциями.
  */
+/** B886: отдых MyCareersFuture порциями после полного обхода или отказа площадки. */
+export const restsAfterWalk = (id: string, nowMs: number): boolean =>
+  id === MYCAREERSFUTURE_SOURCE_ID &&
+  mcfPartsEnabled() &&
+  nowMs < (sharedWalkStore.restingUntil() ?? 0);
+
 const ownSeat = (id: string): boolean => id === MYCAREERSFUTURE_SOURCE_ID && mcfPartsEnabled();
 
 /** `ready` — те, кому пора и можно; первой идёт самая просроченная. */
