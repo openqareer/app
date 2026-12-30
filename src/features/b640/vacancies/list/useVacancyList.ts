@@ -10,6 +10,7 @@ import type { CurrencyRates } from '../../../../../shared/currencyRates';
 import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
 import type { MoneyCurrency } from '../format';
 import { appliedOn, type VacancyLinks } from '../vacancyLinks';
+import { setFilterCities } from '../cityChoice';
 import { DATE_OPTIONS, EMPTY_FILTERS, applyFilters, blockersOf, hasWideChoice, serverMoney, serverPlaces, type Blocker, type DateId, type FilterKind, type ListFilters } from './filterModel';
 import { defaultRoles } from './defaultRoles';
 import { buildOptions, countPending, listCount, serverCountState, type FilterOptions } from './filterOptions';
@@ -324,6 +325,8 @@ export function useVacancyList(links: VacancyLinks, hidden: ReadonlySet<string>)
   const pool = useMatchedPool(undefined, start.pool);
   const rates = useCurrencyRates();
   const [filters, setFilters] = useState<ListFilters>(start.filters);
+  // B879: до строк — их «Откликнуться» и карточка открывают запись города фильтра.
+  setFilterCities(filters.locations);
   const [currency, setCurrency] = usePreferredListCurrency();
   const [sortState, setSortState] = useState<SortState>(DEFAULT_LIST_SORT);
   const [openKind, setOpenKind] = useState<FilterKind | null>(null);

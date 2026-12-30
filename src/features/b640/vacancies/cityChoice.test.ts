@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { ApplicationView } from '../../applications/applicationsApi';
-import { groupApplication, preferredVacancyId, rememberCity, savedEntry } from './cityChoice';
+import {
+  filterMovesRecord,
+  groupApplication,
+  preferredVacancyId,
+  rememberCity,
+  savedEntry,
+  setFilterCities,
+} from './cityChoice';
+import { applyPath } from './list/useApplyTarget';
 import { makeItem } from './list/fixtures';
 
 /** Свои id на каждый тест: выбор человека живёт весь сеанс. */
@@ -66,5 +74,51 @@ describe('B879: отметки общей строки', () => {
     // Открытый отклик остаётся открытым, даже если раньше выбирали другой город.
     rememberCity('cluster-t2');
     expect(preferredVacancyId(vacancy, byCluster, [])).toBe('cluster-t0');
+  });
+});
+
+describe('B879: фильтр по городу', () => {
+  const none = new Map<string, ApplicationView>();
+  const two = (prefix: string) => {
+    const places = [
+      { city: 'Москва', location: 'Москва', vacancyId: `cluster-${prefix}0` },
+      {
+        city: 'Подольск',
+        location: 'Подольск (Московская область)',
+        vacancyId: `cluster-${prefix}1`,
+      },
+    ];
+    const item = makeItem({ id: `cluster-${prefix}0` }).cluster;
+    return { ...item, canonicalLocation: 'Москва', places };
+  };
+
+  it('карточка, письмо и адрес — от записи города фильтра; без фильтра как раньше', () => {
+    const vacancy = two('f');
+    setFilterCities(['Подольск (Московская область)']);
+    const target = preferredVacancyId(vacancy, none, ['Москва']);
+    expect(target).toBe('cluster-f1');
+    expect(applyPath(vacancy, target)).toBe('/app/responses/cluster-f1/letter');
+    expect(filterMovesRecord(vacancy)).toBe(true);
+    setFilterCities([]);
+    expect(preferredVacancyId(vacancy, none, ['Москва'])).toBe('cluster-f0');
+  });
+
+  it('фильтр оставляет оба города — своя запись; выбор в карточке после фильтра важнее', () => {
+    const vacancy = two('h');
+    setFilterCities(['Москва', 'Подольск (Московская область)']);
+    expect(preferredVacancyId(vacancy, none, [])).toBe('cluster-h0');
+    setFilterCities(['Подольск (Московская область)']);
+    rememberCity('cluster-h0');
+    setFilterCities(['Подольск (Московская область)']);
+    expect(preferredVacancyId(vacancy, none, [])).toBe('cluster-h0');
+    setFilterCities([]);
+  });
+
+  it('выбор, сделанный до фильтра, фильтр не перебивает', () => {
+    const vacancy = two('p');
+    rememberCity('cluster-p0');
+    setFilterCities(['Подольск (Московская область)']);
+    expect(preferredVacancyId(vacancy, none, [])).toBe('cluster-p1');
+    setFilterCities([]);
   });
 });
