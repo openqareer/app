@@ -585,12 +585,14 @@
   }
   // Required questions that were not read and nothing explains. A hidden field
   // under the name of one that was read is its double.
-  function droppedKeys(form, read) {
-    var taken = controls(form).map(nameOf).filter(Boolean);
-    return wanted(form)
+  function droppedKeys(form, all, offered, read) {
+    var taken = offered.map(nameOf).filter(Boolean);
+    return all
       .filter(function (node) {
         return (
-          !isOffered(node) && taken.indexOf(nameOf(node)) < 0 && isRequired(node, ownLabel(node))
+          offered.indexOf(node) < 0 &&
+          taken.indexOf(nameOf(node)) < 0 &&
+          isRequired(node, ownLabel(node))
         );
       })
       .map(function (node) {
@@ -886,7 +888,10 @@
     var fields = [];
     var asked = {};
     var unkeyed = 0;
-    controls(form).forEach(function (node) {
+    // Finding the controls is the slow part of a long form: once for both uses.
+    var all = wanted(form);
+    var offered = all.filter(isOffered);
+    offered.forEach(function (node) {
       var kind = fieldKind(form, node);
       var key = keyOf(node, kind);
       if (!key) {
@@ -920,7 +925,7 @@
         question: questionNumber(form, node, asked),
       });
     });
-    return { fields: fields, unkeyed: unkeyed + droppedKeys(form, seen).length };
+    return { fields: fields, unkeyed: unkeyed + droppedKeys(form, all, offered, seen).length };
   }
   // BambooHR shows the form only after this press; the button sends nothing.
   function openForm() {
@@ -975,7 +980,9 @@
   function linksToList() {
     return Array.prototype.slice.call(document.querySelectorAll('a[href]')).some(function (link) {
       var list = link.pathname.replace(/\/+$/, '');
-      return link.host === location.host && list !== '' && location.pathname.indexOf(list + '/') === 0;
+      return (
+        link.host === location.host && list !== '' && location.pathname.indexOf(list + '/') === 0
+      );
     });
   }
   // WebKit does not tell a page its own answer, so the same address is asked
