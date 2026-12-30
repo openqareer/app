@@ -4,6 +4,7 @@ import { isGenericEmployerName, type LinkHow } from './aggregatorLinkage';
 import { PLACEMENT_TABLES } from './placementSchema';
 import { recordCompanyPlacements } from './placementWriter';
 import { PRIVATE_EMPLOYER, publicEmployerName } from '../../../shared/privateEmployer';
+import { LATIN_LEGAL_FORMS, RUSSIAN_LEGAL_FORMS } from '../../domain/legalForms';
 import { transliterateToLatin } from '../../outreach/recruiterIntelligenceService';
 
 export interface AggregatorCompanyCandidate {
@@ -31,7 +32,8 @@ interface FreehireCardEvidence {
   boards?: readonly { provider: string; slug: string }[];
 }
 
-const LEGAL_FORM = /(?:^|[^a-z0-9а-яё])(inc|llc|ltd|limited|gmbh|ag|sa|sas|bv|corp|corporation|co|plc|oy|ab|as|srl|spa|pty|ооо|оао|зао|пао|ао)(?:\.|\b|$|[^a-z0-9а-яё])/gi;
+const LEGAL_FORMS = [...LATIN_LEGAL_FORMS, ...RUSSIAN_LEGAL_FORMS].join('|');
+const LEGAL_FORM = new RegExp(`(?:^|[^a-z0-9а-яё])(${LEGAL_FORMS})(?:\\.|\\b|$|[^a-z0-9а-яё])`, 'gi');
 
 /** Letters that Unicode does not split into a base letter and an accent. */
 const WHOLE_LETTERS: Readonly<Record<string, string>> = {
@@ -68,7 +70,7 @@ function keyWithLostLetters(name: string): string {
   return slug || nameKey(name);
 }
 
-const LEGAL_TAIL = /(?: (?:inc|llc|ltd|limited|gmbh|ag|sa|sas|bv|corp|corporation|co|plc|oy|ab|as|srl|spa|pty|ooo|oao|zao|pao|ao))+$/;
+const LEGAL_TAIL = new RegExp(`(?: (?:${LATIN_LEGAL_FORMS.join('|')}|ooo|oao|zao|pao|ao))+$`);
 const RUSSIAN_LEGAL_HEAD = /^(?:ooo|oao|zao|pao|ao) (?=.)/;
 
 /** The whole name without its legal form: «SA Recycling» and «Alchemy Group» keep every word. */
