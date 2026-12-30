@@ -23,6 +23,13 @@
     .b640 .rimp .re-line > span {
       flex: 1 1 0;
     }
+    /* Две кнопки рядом с текстом не помещаются: текст занимает свою строку, кнопки под ним. */
+    .b640 .rimp .re-line.is-ok:not(.is-update) {
+      row-gap: 0;
+    }
+    .b640 .rimp .re-line.is-ok:not(.is-update) > span {
+      flex-basis: calc(100% - var(--career-space-10));
+    }
     /* B987: длинная кнопка не помещается рядом с текстом и встаёт под него. */
     .b640 .rimp .re-line.is-update > span {
       flex: 1 1 auto;

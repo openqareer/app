@@ -260,6 +260,28 @@ test.describe('B594: остальные разделы', () => {
   }
 });
 
+test('подсказка не ложится поверх открытого окна «Роли поиска» и приходит после него', async ({
+  page,
+}) => {
+  await openCareer(page, '/app/career');
+  await mockHintsRoutes(page);
+  let answer = () => {};
+  const opened = new Promise<void>((resolve) => (answer = resolve));
+  await page.route(HINTS, async (route) => {
+    if (route.request().method() === 'GET') await opened;
+    await route.fallback();
+  });
+  await page.goto('/app/career', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Сменить роли' }).click();
+  const roles = page.getByRole('dialog', { name: 'Роли поиска' });
+  await expect(roles).toBeVisible();
+  answer();
+  await page.waitForTimeout(1500);
+  await expect(hint(page)).toHaveCount(0);
+  await roles.getByRole('button', { name: 'Отмена' }).click();
+  await expect(hint(page)).toBeVisible({ timeout: 5_000 });
+});
+
 test.describe('B594: плавная прокрутка к цели', () => {
   test.use({ reducedMotion: 'no-preference' });
   test('«Профиль»: окно встаёт после прокрутки, цель и окно видны вместе', async ({ page }) => {

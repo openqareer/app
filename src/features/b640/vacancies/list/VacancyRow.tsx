@@ -8,6 +8,7 @@ import { buildNodePath } from '../../routes';
 import { fitTierWord, rowMoneyView, rowDate, rowFormat, rowGeoCities, type MoneyCurrency } from '../format';
 import { appliedOn, isSaved } from '../vacancyLinks';
 import { NO_COMPANY, companyNodePath } from '../companyPath';
+import { PlaceInline } from './PlaceInline';
 import { RowMenu, type MenuView, type RowMenuActions } from './RowMenu';
 import { useWideList } from './useWideList';
 import { useNarrowScreen } from '../../career/useNarrowScreen';
@@ -229,9 +230,7 @@ function RoleCell({ item, application, wanted, open, pick, onToggleOpen }: Vacan
       </div>
       <div className="vt-co-u">
         <CompanyCell item={item} application={application} />
-        <span className="vt-geo-u">
-          <NarrowGeo item={item} geo={rowGeoCities(item)} />
-        </span>
+        <PlaceInline place={rowGeoCities(item)} format={rowFormat(item)} />
       </div>
     </td>
   );

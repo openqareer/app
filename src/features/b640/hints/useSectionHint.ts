@@ -3,7 +3,7 @@ import type { HintSection } from '../../../../shared/sectionHints';
 import { getResumeStudio } from '../../resume/resumeApi';
 import { getSectionHints, markSectionHintShown } from './hintsApi';
 import { pickHintSteps, type HintCandidateState, type HintStep } from './hintSteps';
-import { resolveTarget } from './hintTargets';
+import { hasOpenModal, resolveTarget } from './hintTargets';
 
 /** Разделы, с которыми в этой вкладке уже всё решено: повторного чтения не нужно. */
 const settled = new Set<HintSection>();
@@ -29,16 +29,26 @@ async function resumeFacts(): Promise<Pick<HintCandidateState, 'hasExperience' |
 
 /** Ждёт, пока в вёрстке появятся цели хотя бы двух шагов; потом отдаёт шаги с целью на экране. */
 function whenTargetsReady(steps: readonly HintStep[], onReady: (ready: HintStep[]) => void) {
-  const startedAt = Date.now();
+  let startedAt = Date.now();
   let settleTimer: ReturnType<typeof setTimeout> | undefined;
   const poll = setInterval(() => {
+    if (hasOpenModal()) {
+      // Человек уже занят окном: ждём, пока закроет, и отсчёт ожидания начинаем заново.
+      startedAt = Date.now();
+      clearTimeout(settleTimer);
+      settleTimer = undefined;
+      return;
+    }
+    if (settleTimer) return;
     if (steps.filter((step) => resolveTarget(step)).length < MIN_STEPS) {
       if (Date.now() - startedAt > GIVE_UP_MS) clearInterval(poll);
       return;
     }
-    clearInterval(poll);
     // Экран дорисовывается блоками: даём вёрстке осесть, потом считаем шаги.
-    settleTimer = setTimeout(() => onReady(steps.filter((step) => resolveTarget(step))), SETTLE_MS);
+    settleTimer = setTimeout(() => {
+      clearInterval(poll);
+      onReady(steps.filter((step) => resolveTarget(step)));
+    }, SETTLE_MS);
   }, POLL_MS);
   return () => {
     clearInterval(poll);
