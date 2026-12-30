@@ -68,7 +68,7 @@ import {
 } from './vacancyDeduplicator';
 import { clusterSeeds, withRuntimePlaces } from './clusterPlaces';
 import type { ClusterSibling } from './clusterSiblingsQuery';
-import { clusterOfRecord } from './vacancyIdentity';
+import { clusterOfRecord, clusterOfSavedRecord, showsSameAd } from './vacancyIdentity';
 import { DEFAULT_VACANCY_SOURCES } from './defaultVacancySources';
 import { mapWithConcurrency } from './boundedConcurrency';
 import { admitPaced } from './pacedPlatforms';
@@ -1467,19 +1467,31 @@ export class MultiSourceVacancyEngine {
    * кластеры с диска и держал цикл событий минуты — сервер переставал
    * отвечать после одного нажатия (PRB-041).
    */
-  public getActiveCluster(clusterId: string): VacancyCluster | undefined {
+  public getActiveCluster(
+    clusterId: string,
+    choose: typeof clusterOfRecord = clusterOfRecord,
+  ): VacancyCluster | undefined {
     const cluster = this.resolveClusterForId(clusterId);
     if (cluster?.status !== 'active' || this.pool.isClosedCluster?.(cluster.id)) return undefined;
     const prefix = 'cluster-';
     return clusterId.startsWith(prefix)
-      ? this.clusterOfRecordId(cluster, clusterId.slice(prefix.length))
+      ? this.clusterOfRecordId(cluster, clusterId.slice(prefix.length), choose)
       : cluster;
   }
 
+  /** B992: то же для сохранённой: без записи в базе карточка с другими работами не показывается. */
+  public getActiveClusterOfSaved(clusterId: string): VacancyCluster | undefined {
+    return this.getActiveCluster(clusterId, clusterOfSavedRecord);
+  }
+
   /** Кластер по id не подменяет запись чужой вакансией (24.11, склейки до B752). */
-  private clusterOfRecordId(cluster: VacancyCluster, recordId: string): VacancyCluster | undefined {
+  private clusterOfRecordId(
+    cluster: VacancyCluster,
+    recordId: string,
+    choose: typeof clusterOfRecord,
+  ): VacancyCluster | undefined {
     const read = (id: string) => this.pool.getVacancy(id);
-    return clusterOfRecord(
+    return choose(
       cluster,
       recordId,
       read,
@@ -1489,18 +1501,22 @@ export class MultiSourceVacancyEngine {
 
   /**
    * B550: активный кластер каталога по ключу участника (URL вакансии) — один
-   * индексированный запрос к `vacancy_cluster_keys`, без подъёма пула.
+   * индексированный запрос к `vacancy_cluster_keys`, без подъёма пула. С `savedId` карточка нужна
+   * сохранённой: общий адрес нескольких работ её не доказывает (B992).
    */
-  public getActiveClusterByMemberKey(key: string): VacancyCluster | undefined {
+  public getActiveClusterByMemberKey(key: string, savedId?: string): VacancyCluster | undefined {
     if (!key || typeof this.pool.clusterIdForMemberKey !== 'function') return undefined;
     const clusterId = this.pool.clusterIdForMemberKey(key);
     const cluster = clusterId ? this.getPublicCatalogCluster(clusterId) : undefined;
     if (cluster?.status !== 'active' || this.pool.isClosedCluster?.(cluster.id)) return undefined;
     const source = cluster.sources.find(
-      (item) => item.sourceUrl === key || sourceMemberKey(item) === key,
+      (item) =>
+        (item.sourceUrl === key || sourceMemberKey(item) === key) &&
+        (savedId === undefined || showsSameAd(item, savedId, key)),
     );
+    if (!source && savedId !== undefined) return undefined;
     const recordId = source ? sourceMemberKey(source) : undefined;
-    return recordId ? this.clusterOfRecordId(cluster, recordId) : cluster;
+    return recordId ? this.clusterOfRecordId(cluster, recordId, clusterOfSavedRecord) : cluster;
   }
 
   /**
