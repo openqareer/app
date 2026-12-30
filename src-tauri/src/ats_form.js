@@ -8,6 +8,10 @@
   var DAYFORCE_AGREE = '[test-id="client-privacy-policy-modal-agree-checkbox"]';
   // One board family per entry, known by its own markup. `block` is one question,
   // `title` its label, `mark` a required sign that is not an attribute.
+  // «Email* (required)», in any language of the page, is a marked «Email».
+  function requiredWords(node, kind, label) {
+    return label.replace(/\s*\*\s*\([^)]*\)\s*$/, ' *');
+  }
   // Manatal asks a salary as three fields under one question.
   function salaryPart(node, kind, label) {
     var clean = label.replace(/\s*:\s*(\*?)\s*$/, '$1');
@@ -97,6 +101,14 @@
       title: 'label',
       names: { terms_and_condition: 'I agree to the terms and conditions & privacy policy *' },
       full: salaryPart,
+    },
+    {
+      root: 'form[class*="DynamicForm_formContainer"]',
+      // The two parts of the name share one question and one mark.
+      names: { 'field-first_name': 'First name *', 'field-last_name': 'Last name *' },
+      full: requiredWords,
+      // Turnstile guards the button: the candidate presses it.
+      byHand: true,
     },
     {
       root: 'oc-oneclick-form-root',

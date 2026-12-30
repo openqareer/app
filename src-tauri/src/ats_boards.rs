@@ -140,6 +140,22 @@ fn breezy(host: &str, parts: &[&str]) -> Option<AtsTarget> {
     Some(target("breezy", host, &path, confirmation))
 }
 
+/// Personio keeps the form on the job's own page of the company's host.
+fn personio(host: &str, parts: &[&str]) -> Option<AtsTarget> {
+    let ["job", job] = parts else {
+        return None;
+    };
+    if job.is_empty() || !job.bytes().all(|byte| byte.is_ascii_digit()) {
+        return None;
+    }
+    Some(target(
+        "personio",
+        host,
+        &format!("/job/{job}"),
+        String::new(),
+    ))
+}
+
 /// Manatal's careers pages name the company and the job in the path.
 fn manatal(host: &str, parts: &[&str]) -> Option<AtsTarget> {
     let [company, "job", job, rest @ ..] = parts else {
@@ -306,6 +322,9 @@ pub fn resolve(url: &Url, board: Option<&str>) -> Option<Result<AtsTarget, Strin
         "apply.workable.com" => workable(host, &parts, board),
         "careers-page.com" | "www.careers-page.com" => manatal(host, &parts),
         _ if company(".applytojob.com") => jazzhr(host, &parts),
+        _ if company(".jobs.personio.de") || company(".jobs.personio.com") => {
+            personio(host, &parts)
+        }
         _ if company(".breezy.hr") => breezy(host, &parts),
         _ if company(".bamboohr.com") => bamboohr(host, &parts),
         _ if company(".pinpointhq.com") => pinpoint(host, &parts),
@@ -357,6 +376,11 @@ mod tests {
                 "https://www.careers-page.com/acme-hr/job/63698R9W".into(),
                 "manatal",
                 "https://www.careers-page.com/acme-hr/job/63698R9W/apply".into(),
+            ),
+            (
+                "https://acme.jobs.personio.de/job/2732827?language=en".into(),
+                "personio",
+                "https://acme.jobs.personio.de/job/2732827".into(),
             ),
             (
                 "https://acme.recruitee.com/o/engineer-3".into(),

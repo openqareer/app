@@ -50,5 +50,13 @@
     "send": "Submit Application",
     "sends": "candidate"
   },
-  { "adapter": "manatal", "sample": "manatal.html", "fields": 16, "required": 14, "send": "Apply" }
+  { "adapter": "manatal", "sample": "manatal.html", "fields": 16, "required": 14, "send": "Apply" },
+  {
+    "adapter": "personio",
+    "sample": "personio.html",
+    "fields": 11,
+    "required": 8,
+    "send": "Submit Application",
+    "sends": "candidate"
+  }
 ]

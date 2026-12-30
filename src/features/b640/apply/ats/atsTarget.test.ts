@@ -40,6 +40,11 @@ describe('адрес формы работодателя', () => {
     expect(knownAtsAddress(url)?.host).toBe('www.careers-page.com');
   });
 
+  it.each(['de', 'com'])('Personio (.%s) — известная площадка', (zone) => {
+    const host = `acme.jobs.personio.${zone}`;
+    expect(knownAtsAddress(`https://${host}/job/2732827`)?.host).toBe(host);
+  });
+
   it.each([
     'site',
     'teamtailor',
